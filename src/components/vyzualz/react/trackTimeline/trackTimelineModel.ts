@@ -452,11 +452,13 @@ export function buildTrackTimelineModel(input: {
   rgbWaveform: RgbWaveformAnalysis
   filename: string
   channels?: number | null
+  effectiveGrid?: BeatMarkerMI[]
+  resolvedSections?: readonly { id: string; label: string; type: string; startSec: number; endSec: number; intensity?: number; confidence?: number }[]
 }): TrackTimelineModel {
   const { analysis, rgbWaveform } = input
-  const beats = analysis.beatGrid.map(beatToTimeline).sort((a, b) => a.time - b.time)
+  const beats = (input.effectiveGrid ?? analysis.beatGrid).map(beatToTimeline).sort((a, b) => a.time - b.time)
   const bars = mergeBars(analysis, beats)
-  const sections = analysis.sections.map(normalizeSection).sort((a, b) => a.start - b.start)
+  const sections = input.resolvedSections ? input.resolvedSections.map(s => ({ id: s.id, label: s.label, type: s.type, start: s.startSec, end: s.endSec, intensity: s.intensity ?? .5, confidence: s.confidence ?? null })).sort((a, b) => a.start - b.start) : analysis.sections.map(normalizeSection).sort((a, b) => a.start - b.start)
   const phrases = analysis.phrases.map(normalizePhrase).sort((a, b) => a.time - b.time)
   const semanticMoments = analysis.semanticMoments.map(semanticToEvent).sort((a, b) => a.time - b.time)
 

@@ -24,11 +24,13 @@ export interface PresetCatalogSnapshot {
 
 export const EMPTY_PRESET_CATALOG: PresetCatalogSnapshot = { entries: [], heldPresetIds: [] }
 
+const PRIVATE_CINEMA2_PRESET_KEYS = new Set(['drmvyz.cinema2.goonz-corridor', 'drmvyz.cinema2.limit-break'])
+
 export function resolvePresetScope(snapshot: PresetCatalogSnapshot, engineId: string, presetKey: string): ResolvedPresetScope {
   const entry = snapshot.entries.find(candidate => candidate.engine_id === engineId && candidate.preset_key === presetKey)
-  // GOONZ CORRIDOR is explicitly private. Do not accidentally expose it as
-  // SYSTEM while the catalog loads, is offline, or its migration is pending.
-  if (engineId === 'cinema2' && presetKey === 'drmvyz.cinema2.goonz-corridor' && entry?.scope !== 'user') return 'hidden'
+  // GOONZ CORRIDOR and LIMIT BREAK are explicitly private. Do not accidentally expose them as
+  // SYSTEM while the catalog loads, is offline, or their migration is pending.
+  if (engineId === 'cinema2' && PRIVATE_CINEMA2_PRESET_KEYS.has(presetKey) && entry?.scope !== 'user') return 'hidden'
   if (!entry || entry.scope === 'system') return 'system'
   return snapshot.heldPresetIds.includes(entry.id) ? 'user' : 'hidden'
 }

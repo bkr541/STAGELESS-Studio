@@ -66,6 +66,7 @@ describe('Track Timeline ZIP export', () => {
     expect(JSON.parse(json)).toMatchObject({
       track: { title: data.track.title, durationSec: 6, channels: 2 },
       trackAnalysis: { bpm: 120, beatGrid: [{ timeSec: 0.25 }] },
+      analyzedGrid: { bpm: 120, beatGrid: [{ timeSec: 0.25 }] },
       effectiveGrid: { bpm: 126, isOverride: true, beatGrid: [{ timeSec: 0 }] },
       transport: { positionSec: 4, runtime: { gridStale: true } },
       timeline: { waveform: [{ start: 0, end: 3 }, { start: 3, end: 6 }] },

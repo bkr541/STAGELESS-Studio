@@ -960,3 +960,34 @@ summary.ttv-icon-btn::-webkit-details-marker {
   background: var(--az-yellow, #d8b95a);
   box-shadow: 0 0 0 2px rgba(12, 16, 19, 0.92);
 }
+
+/* Motif lanes share the existing label column, viewport and projected playhead. */
+.ttv-motif-source-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 10px 18px;
+  border: 0;
+  border-bottom: 1px solid var(--color-border, #273338);
+  color: var(--color-text-strong, #e8eef0);
+  background: var(--color-background, #090d0f);
+  text-align: left;
+}
+.ttv-motif-source-heading svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.ttv-motif-source-heading small { margin-left: auto; color: var(--color-text-muted, #9baeb8); }
+.ttv-motif-heading { color: #c5adf0; cursor: pointer; }
+.ttv-motif-row { min-height: 30px; }
+.ttv-motif-row canvas { display: block; width: 100%; min-width: 0; cursor: crosshair; }
+.ttv-motif-row canvas:focus-visible { outline: 2px solid var(--color-primary, #62c9ff); outline-offset: -2px; }
+.ttv-motif-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 18px; color: var(--color-text, #cedce3); }
+.ttv-motif-tools span { flex: 1 1 100%; }
+.ttv-motif-tools label { display: inline-flex; align-items: center; gap: 5px; }
+.ttv-motif-tools button, .ttv-motif-occurrences button { padding: 5px 8px; border: 1px solid var(--color-border, #39474e); border-radius: var(--radius-control, 4px); background: var(--color-background, #090d0f); color: var(--color-text, #cedce3); cursor: pointer; }
+.ttv-motif-inspector { padding: 12px 18px; color: var(--color-text, #cedce3); line-height: 1.6; border-block: 1px solid var(--color-border, #273338); }
+.ttv-motif-occurrences { display: flex; flex-wrap: wrap; gap: 5px; padding-top: 8px; }
+.ttv-motif-availability { margin: 0; padding: 6px 18px; color: var(--color-text-muted, #9baeb8); }
+
+.ttv-motif-row .ttv-row-label { padding-left: 44px; }
+.ttv-motif-row canvas { touch-action: pan-y; }

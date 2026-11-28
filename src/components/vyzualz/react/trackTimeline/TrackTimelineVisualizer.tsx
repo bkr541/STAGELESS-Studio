@@ -39,7 +39,6 @@ import {
 } from './trackTimelinePlayhead'
 import {
   createTrackTimelineViewport,
-  estimateTrackTimelineBarDuration,
   moveTrackTimelineViewport,
   normalizeTrackTimelineViewport,
   resolveTrackTimelineViewportRatio,
@@ -49,6 +48,9 @@ import {
   type TrackTimelineZoomPreset,
 } from './trackTimelineViewport'
 import { captureTrackTimelineExport } from './trackTimelineExportData'
+import { TrackTimelineMotifs } from './TrackTimelineMotifs'
+import { useTrackTimelineGestures } from './useTrackTimelineGestures'
+import { useMotifStore } from '../../../../features/musicIntelligence/motif/scheduling'
 import './trackTimeline.css'
 
 interface TrackTimelineVisualizerProps {
@@ -751,19 +753,20 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
   const engine = useSharedAudio()
   const engineRef = useRef(engine)
   engineRef.current = engine
-  const model = useMemo(() => buildTrackTimelineModel({ analysis, rgbWaveform, filename, channels }), [
+  const model = useMemo(() => buildTrackTimelineModel({ analysis, rgbWaveform, filename, channels, resolvedSections, effectiveGrid: engine.currentEffectiveBeatGrid ?? analysis.beatGrid }), [
     analysis,
     channels,
     filename,
     rgbWaveform,
+    resolvedSections,
+    engine.currentEffectiveBeatGrid,
   ])
+  const motif = useMotifStore()
+  const motifMatches = motif.trackId === engine.currentTrackId && motif.input?.analysis === engine.currentAnalysis
+  const motifResult = motifMatches ? motif.result : null
+  const motifInput = motifMatches ? motif.input : null
   const groups = useMemo(() => buildGroups(model), [model])
-  const barDuration = useMemo(() => estimateTrackTimelineBarDuration(
-    model.bars,
-    model.meta.bpm,
-    model.meta.timeSignature,
-  ), [model.bars, model.meta.bpm, model.meta.timeSignature])
-  const minimumViewportDuration = Math.min(model.durationSec || 1, Math.max(1, barDuration * 4))
+  const minimumViewportDuration = Math.min(model.durationSec || 1, Math.max(.25, model.durationSec / 128))
   const [activeZoom, setActiveZoom] = useState<TrackTimelineZoomPreset | 'custom'>(32)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [exporting, setExporting] = useState(false)
@@ -822,6 +825,14 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
     setViewport(normalizeTrackTimelineViewport(nextViewport, model.durationSec, minimumViewportDuration))
   }, [minimumViewportDuration, model.durationSec])
 
+  useTrackTimelineGestures(appShellRef, viewport, model.durationSec, minimumViewportDuration, () => engineRef.current.getCurrentTime(), updateViewport)
+
+  const seekAndCenter = useCallback((time: number) => {
+    engineRef.current.seek(time)
+    const width = viewport.endSec - viewport.startSec
+    updateViewport(moveTrackTimelineViewport(viewport, time - width / 2, model.durationSec))
+  }, [model.durationSec, updateViewport, viewport])
+
   const centerDetailOnPlayhead = useCallback(() => {
     const currentTime = clampTrackTimelinePlayheadTime(engineRef.current.getCurrentTime(), model.durationSec)
     const width = viewport.endSec - viewport.startSec
@@ -840,11 +851,15 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
   const analysisStatusText = downbeatAvailable
     ? (model.warnings[0] ?? 'Analysis ready')
     : 'Downbeat unavailable'
-  const analysisHasWarning = !downbeatAvailable || model.warnings.length > 0
+  const motifWarnings = motifResult?.warnings ?? []
+  const motifError = motifMatches ? motif.error : null
+  const analysisHasWarning = !downbeatAvailable || model.warnings.length > 0 || motifWarnings.length > 0 || !!motifError
 
   // The notification-drawer feed: the Analysis Status summary followed by each
   // distinct analysis warning, shown in the shared NotificationDrawer.
   const notificationCards: NotificationCard[] = [
+    ...(motifError ? [{ id: 'motif-error', tone: 'error' as const, title: 'Motif analysis', body: motifError }] : []),
+    ...motifWarnings.map((body, i) => ({ id: `motif-warning-${i}`, tone: 'warning' as const, title: 'Motif analysis', body })),
     ...(exportError ? [{ id: 'timeline-export', tone: 'error' as const, title: 'Timeline export failed', body: exportError, role: 'alert' as const }] : []),
     {
       id: 'analysis-status',
@@ -1017,8 +1032,17 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
                   </div>
                 </header>
 
+                <div className="ttv-motif-tools" role="group" aria-label="Comparison zoom">
+                  {[1, 2, 4, 8, 16, 32, 64, 128].map(factor => <button type="button" key={factor} onClick={() => {
+                    const width = Math.max(minimumViewportDuration, model.durationSec / factor)
+                    const startSec = Math.max(0, Math.min(model.durationSec - width, engineRef.current.getCurrentTime() - width / 2))
+                    updateViewport({ startSec, endSec: startSec + width })
+                  }}>{factor}×</button>)}
+                </div>
                 <DetailRuler model={model} viewport={viewport} />
                 <div className="ttv-detail-playhead-line" aria-hidden="true" />
+
+                <TrackTimelineMotifs onSeek={seekAndCenter} nativeSections={motifMatches ? motif.nativeSections : null} input={motifInput} result={motifResult} state={motif} engine={engine} model={model} viewport={viewport} />
 
                 {groups.map(group => (
                   <TimelineGroup

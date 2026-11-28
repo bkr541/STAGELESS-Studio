@@ -1,3 +1,4 @@
+import { useMotifStore } from '../../../../features/musicIntelligence/motif/scheduling'
 import { AudioFeatureBus } from '../../../../features/musicIntelligence/AudioFeatureBus'
 import type { TrackIntelligenceAnalysis } from '../../../../features/musicIntelligence/types'
 import type { RgbWaveformAnalysis } from '../../../../features/waveform/rgbWaveformTypes'
@@ -19,6 +20,7 @@ export function captureTrackTimelineExport({ engine, analysis, rgbWaveform, mode
   const track = engine.currentTrack
   const trackAnalysis = engine.currentAnalysis
   if (!track || !trackAnalysis || !rgbWaveform.binCount) throw new Error('Track analysis is unavailable.')
+  if (analysis !== trackAnalysis && (analysis.sections !== trackAnalysis.sections || analysis.energyCurves !== trackAnalysis.energyCurves)) throw new Error('The selected track changed before export. Retry after its timeline is ready.')
 
   const state = useReactStore.getState()
   const frame = AudioFeatureBus.getFrame()
@@ -30,9 +32,16 @@ export function captureTrackTimelineExport({ engine, analysis, rgbWaveform, mode
   const rekordboxSource = trackAnalysis.rekordboxSourceData ?? null
   const nativePhrases = track.importedRekordboxPhrases?.length
     ? track.importedRekordboxPhrases
-    : seed?.rekordboxPhrases ?? rekordboxSource?.phrases ?? []
+    : seed?.rekordboxPhrases?.length ? seed.rekordboxPhrases : rekordboxSource?.phrases ?? []
 
+  const motif = useMotifStore.getState()
+  const motifMatches = motif.trackId === track.id && motif.input?.analysis === trackAnalysis
+  const effectiveBeats = engine.currentEffectiveBeatGrid ?? analysis.beatGrid
   return {
+    motifAnalysis: motifMatches ? motif.result : null,
+    motifAnalysisState: motifMatches ? motif.status : 'not_analyzed',
+    nativeComparisonSections: motifMatches ? motif.result?.nativeSections ?? motif.nativeSections ?? null : null,
+    analyzedGrid: { bpm: trackAnalysis.bpmUsedForGrid ?? trackAnalysis.bpm, beatGrid: trackAnalysis.beatGrid, downbeats: trackAnalysis.downbeats },
     schemaVersion: 1,
     capturedAt: new Date().toISOString(),
     track: {
@@ -64,12 +73,12 @@ export function captureTrackTimelineExport({ engine, analysis, rgbWaveform, mode
     },
     trackAnalysis,
     effectiveGrid: {
-      bpm: analysis.bpmUsedForGrid ?? analysis.bpm,
+      bpm: engine.currentEffectiveBpm ?? analysis.bpmUsedForGrid ?? analysis.bpm,
       beatGridOffsetSec: analysis.beatGridOffsetSec,
       source: analysis.musicalGrid?.source ?? null,
       isOverride: engine.currentEffectiveBeatGrid !== null,
-      beatGrid: analysis.beatGrid,
-      downbeats: analysis.downbeats,
+      beatGrid: effectiveBeats,
+      downbeats: effectiveBeats.filter(beat => beat.isDownbeat),
     },
     rgbWaveform: {
       ...rgbWaveform,

@@ -80,6 +80,7 @@ describe('what Auto Performance does not move, and why', () => {
     }
     expect(left).toEqual({
       afterhours: ['Laser Count (structural)'],
+      interface: ['Flash Accents (exempt)', 'Music Reactivity (exempt)'],
       ...(userFacing.some(d=>slugOf(d.manifest.id)==='arc-angel') ? {'arc-angel':['Flash Accents (exempt)','Model Scale (exempt)','Music Reactivity (exempt)']} : {}),
       'atl-hoe': ['City Atmosphere (exempt)', 'Flicker (authority)'],
       blockshift: ['Block Size (exempt)', 'Depth (exempt)', 'Rotation Range (exempt)', 'Spread (exempt)'],
@@ -103,6 +104,7 @@ describe('what Auto Performance does not move, and why', () => {
       psylo: ['Fog Density (exempt)', 'Light Strength (exempt)'],
       'pulse-cubed': ['Pulse Count (structural)', 'Visible Layer Count (structural)'],
       overdrive: ['Reactivity (authority)'],
+      'limit-break': ['Reactivity (authority)'],
       reactor: ['Reactivity (authority)'],
       'say-it': ['Camera Motion (authority)', 'Glyph Scale (exempt)', 'Line Spacing (exempt)', 'Random Seed (structural)', 'Tracking (exempt)'],
       sixfold: ['Music Reactivity (authority)'],

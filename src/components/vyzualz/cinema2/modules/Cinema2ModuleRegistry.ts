@@ -1,3 +1,4 @@
+import { cinema2InterfaceNativeModuleDefinition } from './Cinema2InterfaceNativeModule'
 import { cinema2ArcAngelNativeModuleDefinition } from './Cinema2ArcAngelNativeModule'
 import { cinema2SpectrumNativeModuleDefinition } from './Cinema2SpectrumNativeModule'
 import { cinema2FractureNativeModuleDefinition } from './Cinema2FractureNativeModule'
@@ -372,3 +373,6 @@ const exoskeletonRegistration = cinema2NativeModuleRegistry.register(cinema2Exos
 const monumentRegistration = cinema2NativeModuleRegistry.register(cinema2MonumentNativeModuleDefinition)
 if (!exoskeletonRegistration.ok) throw new Error('Cinema 2.0 EXOSKELETON module registration failed.')
 if (!monumentRegistration.ok) throw new Error('Cinema 2.0 MONUMENT module registration failed.')
+
+const interfaceRegistration = cinema2NativeModuleRegistry.register(cinema2InterfaceNativeModuleDefinition)
+if (!interfaceRegistration.ok) throw new Error('Cinema 2.0 INTERFACE module registration failed.')

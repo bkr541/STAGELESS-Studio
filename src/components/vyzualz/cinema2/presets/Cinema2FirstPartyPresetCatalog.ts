@@ -1,3 +1,4 @@
+import { CINEMA2_INTERFACE_PRESET_MANIFEST } from './Cinema2InterfacePreset'
 import { CINEMA2_ARC_ANGEL_PRESET_MANIFEST } from './Cinema2ArcAngelPreset'
 import { ARC_ANGEL_AVAILABLE } from '../modules/Cinema2ArcAngelNativeModule'
 import { CINEMA2_SPECTRUM_PRESET_MANIFEST } from './Cinema2SpectrumPreset'
@@ -27,6 +28,7 @@ import { CINEMA2_LIVEWIRE_PRESET_MANIFEST } from './Cinema2LivewirePreset'
 import { CINEMA2_CORRIDOR_PRESET_MANIFEST } from './Cinema2CorridorPreset'
 import { CINEMA2_GOONZ_CORRIDOR_PRESET_MANIFEST } from './Cinema2GoonzCorridorPreset'
 import { CINEMA2_OVERDRIVE_PRESET_MANIFEST } from './Cinema2OverdrivePreset'
+import { CINEMA2_LIMIT_BREAK_PRESET_MANIFEST } from './Cinema2LimitBreakPreset'
 import { CINEMA2_EVERYWHERE_PRESET_MANIFEST } from './Cinema2EverywherePreset'
 import { CINEMA2_PSYLO_PRESET_MANIFEST } from './Cinema2PsyloPreset'
 import { CINEMA2_WAR_OF_WORLDS_PRESET_MANIFEST } from './Cinema2WarOfWorldsPreset'
@@ -81,6 +83,7 @@ import { CINEMA2_TRIPPY_BRO_PRESET_MANIFEST } from './Cinema2TrippyBroPreset'
  * the runtime and schema-driven Inspector remain preset-agnostic.
  */
 const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
+  defineCinema2FirstPartyPreset({role:'reference',manifest:CINEMA2_INTERFACE_PRESET_MANIFEST}),
   // Local review until the supplied model clears the shipped-asset gate.
   ...(ARC_ANGEL_AVAILABLE ? [defineCinema2FirstPartyPreset({role:'reference',manifest:CINEMA2_ARC_ANGEL_PRESET_MANIFEST})] : []),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_COLOSSUS_PRESET_MANIFEST }),
@@ -115,6 +118,7 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_FRACTURE_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_MOSAIC_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'keeper', manifest: CINEMA2_OVERDRIVE_PRESET_MANIFEST }),
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_LIMIT_BREAK_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'keeper', manifest: CINEMA2_ORBITAL_PRESET_MANIFEST }),
   // Selectable native review preset; keeper promotion follows production visual acceptance.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_PULSE_CUBED_PRESET_MANIFEST }),

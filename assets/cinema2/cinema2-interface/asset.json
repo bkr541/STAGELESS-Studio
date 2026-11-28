@@ -1,0 +1,11 @@
+{
+  "id": "cinema2-interface",
+  "kind": "model",
+  "compression": "none",
+  "license": "CC-BY-4.0",
+  "origin": "Owner-supplied original Sketchfab GLB retained unchanged. STAGELESS adds procedural articulation, optics and industrial stage at runtime.",
+  "attribution": "Robot Head \u2014 3D Model | Game Ready | PBR Texture by stevestudent (https://sketchfab.com/stevestudent), https://sketchfab.com/3d-models/robot-head-3d-model-game-ready-pbr-texture-653ae0c5afe64033908619025179fd00, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
+  "files": {
+    "high": "public/cinema2/models/interface.glb"
+  }
+}

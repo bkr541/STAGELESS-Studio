@@ -1,3 +1,4 @@
+import { useMotifScheduling } from '../features/musicIntelligence/motif/scheduling'
 import { MediaLoadRetry, watchAudioContext } from '../lib/audioSelfHealing'
 import { useRef, useState, useCallback, useEffect, type MutableRefObject } from 'react'
 import {
@@ -1302,6 +1303,7 @@ export function useAudioEngine(): AudioEngine {
   const currentAnalysis        = currentTrack?.analysisRuntime.analysis ?? null
   const currentAnalysisStatus  = currentTrack?.analysisRuntime.status ?? ('not_analyzed' as TrackAnalysisStatus)
   const currentAnalysisError   = currentTrack?.analysisRuntime.error ?? null
+  useMotifScheduling(currentTrack, currentAnalysis, id => coordinatorRef.current?.getDecodedBuffer(id))
   const currentAnalyzedBpm     = currentAnalysis?.bpm ?? null
 
   // ── Track-change: apply/clear MI engine and prioritize coordinator ────────────

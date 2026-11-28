@@ -22,6 +22,10 @@ export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Reco
       ...(kind === 'dust' ? { [`${prefix}-dust-density`]: 'User-owned particle density and performance budget.' } : {}),
     })]
   })),
+  interface: Object.freeze({
+    'interface-reactivity':'User-owned musical gain.',
+    'interface-flash-accents':'User-owned flash safety limit.',
+  }),
   'arc-angel': Object.freeze({
     'arc-angel-reactivity':'User-owned strength of all musical contributions.',
     'arc-angel-model-scale':'User-owned framing within the safe animated model envelope.',

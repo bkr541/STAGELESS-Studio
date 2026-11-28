@@ -488,3 +488,13 @@
   font: var(--type-field-value);
   color: var(--color-text-muted, rgba(232, 244, 248, .65));
 }
+
+/* Track Timeline comparison uses the shared parent, nested and field roles. */
+.ttv-motif-source-heading { font: var(--type-window-heading); letter-spacing: var(--type-window-heading-tracking, .15em); }
+.ttv-motif-row .ttv-row-label strong { font: var(--type-nested-group-heading); }
+.ttv-motif-source-heading small,
+.ttv-motif-tools,
+.ttv-motif-inspector,
+.ttv-motif-availability,
+.ttv-motif-tools button,
+.ttv-motif-occurrences button { font: var(--type-field-value); letter-spacing: normal; }

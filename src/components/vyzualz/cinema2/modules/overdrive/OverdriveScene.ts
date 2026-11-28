@@ -35,6 +35,8 @@ export interface OverdriveLook {
   radialLighting: number; reactorLighting: number; blackoutDepth: number;
   brightness: number; roughness: number; reflection: number; spill: number; key: number; detail: number;
   mode: string; style: string; text: string; mediaScale: number; mediaRotation: number;
+  /** LIMIT BREAK: filled LED panels in the centre of the ten inner-bank sockets, lit like the speaker rings. */
+  bearingLeds: boolean;
   colors: {[K in keyof typeof OVERDRIVE_COLORS]: Cinema2Color};
   energy: number; bass: number; mid: number; high: number; vocal: number; kick: number; snare: number; beat: number; build: number; drop: number; phrase: number;
 }
@@ -42,7 +44,7 @@ export const DEFAULT_OVERDRIVE_LOOK: OverdriveLook = {
   pattern:'core-lock',pose:OVERDRIVE_POSES['core-lock'],phase:0,motion:.65,intensity:.85,reactivity:.75,
   size:1,separation:.02,rotation:.35,compression:.15,piston:.35,speaker:.45,aperture:.2,relay:.5,
   radialLighting:1,reactorLighting:1,blackoutDepth:.72,
-  brightness:1.1,roughness:.32,reflection:.65,spill:.65,key:.7,detail:1,mode:'auto',style:'led',text:'OVERDRIVE',mediaScale:1,mediaRotation:0,
+  brightness:1.1,roughness:.32,reflection:.65,spill:.65,key:.7,detail:1,mode:'auto',style:'led',text:'OVERDRIVE',mediaScale:1,mediaRotation:0,bearingLeds:false,
   colors:OVERDRIVE_COLORS,energy:0,bass:0,mid:0,high:0,vocal:0,kick:0,snare:0,beat:0,build:0,drop:0,phrase:0,
 }
 /** Source exposure follows the existing LED Intensity, not the reactive machine gain. */
@@ -69,8 +71,17 @@ export function overdriveAssemblyPose(index:number,look:OverdriveLook) {
     shutter: (look.aperture+p[4]*m)*.35, relay: Math.max(.03,look.relay*(.24+p[6]*Math.max(0,Math.cos(phase*1.4-a))*.75+look.high*.3+look.snare*(index%2?.65:.10))) };
 }
 type Merge = typeof import('three/examples/jsm/utils/BufferGeometryUtils.js')['mergeGeometries']
+/** Construction-time variants. LIMIT BREAK is a deep perspective chamber (see Cinema2LimitBreakPreset). */
+export interface OverdriveSceneOptions { limitBreak?: boolean }
+/** LIMIT BREAK: the machine as a funnel. The core sits deep, the inner bank between, the acoustic bank forward and tilted inward. */
+export const LIMIT_BREAK_CORE_Z = -2.4
+export const LIMIT_BREAK_INNER_Z = -1.25
+export function limitBreakAssemblyZ(index:number) { return index%2 ? 1.55 : .75 }
+export function limitBreakAssemblyTilt(index:number) { return index%2 ? 1.08 : .92 }
+/** LIMIT BREAK: purple is a sparse accent; structure is revealed by the key light instead of by every emitter. */
+export const LIMIT_BREAK_ZONE_GAIN: Record<OverdriveLightZone,number> = { speaker:.06, inner:0, spoke:.30, ring:.42, core:1, rear:.34, cavity:.55, panel:.28 }
 const vertex=`varying vec3 vLocal; void main(){vLocal=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`
-const fragment=`varying vec3 vLocal; uniform sampler2D uMedia,uText; uniform vec3 uColor; uniform float uMode,uStyle,uGain,uMediaGain,uPhase,uAspect,uScale,uAngle,uBass;
+const fragment=`varying vec3 vLocal; uniform sampler2D uMedia,uText; uniform vec3 uColor; uniform float uMode,uStyle,uGain,uMediaGain,uPhase,uAspect,uScale,uAngle,uBass,uShade;
 void main(){vec2 uv=vLocal.xy/2.92+.5; vec2 grid=vec2(144.,55.);vec2 gridUv=vec2(uv.x,(vLocal.y+1.425)/2.85);vec2 pix=(floor(gridUv*grid)+.5)/grid;pix.y=(pix.y-.5)*2.85/2.92+.5; vec2 q=(uStyle<.5?pix:uv)-.5;
 float c=cos(uAngle),s=sin(uAngle);q=mat2(c,-s,s,c)*q/max(.1,uScale);q.x/=min(1.,uAspect);q.y*=max(1.,uAspect);q+=.5;
 float inside=step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.);vec3 rgb=uColor;float a=0.;
@@ -93,7 +104,11 @@ else {// Broad, filled signal rather than a one-pixel outline; no borrowed logo.
   a=(1.-smoothstep(w,w+.018,abs(pix.y-y)))*smoothstep(.08,.19,pix.x)*(1.-smoothstep(.81,.92,pix.x));}
 vec2 cell=abs(fract(gridUv*grid)-.5);float dotMask=(1.-smoothstep(.33,.48,cell.x))*(1.-smoothstep(.22,.43,cell.y));if(uStyle<.5)a*=dotMask;
 float curvature=smoothstep(0.,.67,vLocal.z/1.46);
-  a*=curvature;gl_FragColor=vec4(vec3(.006,.008,.013)+rgb*a*uGain,1.);}`
+  a*=curvature;
+  // Lit sphere (LIMIT BREAK): diffuse falloff and a soft highlight so the core reads as a ribbed ball, not a disc.
+  vec3 n=normalize(vLocal);vec3 ld=normalize(vec3(-.45,.62,.64));float diff=max(0.,dot(n,ld));float spec=pow(max(0.,dot(reflect(-ld,n),vec3(0.,0.,1.))),22.);
+  vec3 shade=uShade*(vec3(.030,.032,.040)*diff+vec3(.16,.16,.19)*spec+vec3(.006)*n.z);
+  gl_FragColor=vec4(vec3(.006,.008,.013)+shade+rgb*a*uGain,1.);}`
 
 /** Authored world-space machine. Shared geometry and merged static components,
  * independently articulated telescoping rods, imported acoustic drivers, and spherical ribs. */
@@ -103,7 +118,7 @@ export class OverdriveScene {
   private readonly lighting: {zone:OverdriveLightZone;sector:number;track:number;material:Three.MeshStandardMaterial}[]=[]
   private readonly reactorLights: Three.PointLight[]=[]
   private readonly rings: Three.Mesh[]=[]
-  private readonly assemblies: {root:Three.Group;rod:Three.Group;cone:Three.Group;shutter:Three.Group;light:Three.MeshStandardMaterial}[]=[]
+  private readonly assemblies: {root:Three.Group;rod:Three.Group;cone:Three.Group;shutter:Three.Group;light:Three.MeshStandardMaterial;baseZ:number}[]=[]
   private readonly metal: Three.MeshStandardMaterial
   private readonly titanium: Three.MeshStandardMaterial
   private readonly carbon: Three.MeshStandardMaterial
@@ -123,6 +138,12 @@ export class OverdriveScene {
   private readonly rear: Three.Group
   private readonly geometries=new Set<Three.BufferGeometry>()
   private readonly materials=new Set<Three.Material>()
+  private readonly bearingLeds: Three.Mesh[]=[]
+  private readonly innerRings: Three.Mesh[]=[]
+  private readonly limitBreak: boolean
+  private dust: Three.Points|null=null
+  private dustMaterial: Three.PointsMaterial|null=null
+  private fogScene: Three.Scene|null=null
   private renderer: Three.WebGLRenderer|null=null
   private media: Readonly<Cinema2ManagedMediaResource>|null=null
   private lastText=''
@@ -133,8 +154,9 @@ export class OverdriveScene {
   private disposed=false
   get speakersReady(){return this.speakerSource!==null}
   private readonly weave: Three.DataTexture
-  constructor(private readonly library:Cinema2ThreeLibrary,merge:Merge,root:Three.Object3D) {
+  constructor(private readonly library:Cinema2ThreeLibrary,merge:Merge,root:Three.Object3D,options:OverdriveSceneOptions={}) {
     const T=library.THREE; this.group=new T.Group();root.add(this.group);
+    const lb=this.limitBreak=options.limitBreak===true;
     const mat=(color:number,metalness:number,roughness:number)=>{const m=new T.MeshStandardMaterial({color,metalness,roughness});this.materials.add(m);return m};
     this.metal=mat(0x30343f,.83,.36);this.titanium=mat(0x9299a6,.91,.30);
     this.carbon=mat(0x14161a,.24,.55);this.dark=mat(0x090b10,.08,.82);
@@ -183,20 +205,23 @@ export class OverdriveScene {
       const g=arc(r,t,z,Math.PI/5*.83);
       for(let i=0;i<10;i++)fixture(parent,g,zone,i,track).rotation.z=i*Math.PI/5+Math.PI/2;
     };
-    this.core=new T.Group();this.group.add(this.core);
+    this.core=new T.Group();this.group.add(this.core);if(lb)this.core.position.z=LIMIT_BREAK_CORE_Z;
     this.mediaTexture=new T.Texture();this.textTexture=new T.DataTexture(new Uint8Array(512*128*4),512,128);this.textTexture.needsUpdate=true;
-    this.screen=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,toneMapped:false,uniforms:{uMedia:{value:this.mediaTexture},uText:{value:this.textTexture},uColor:{value:new T.Color()},uMode:{value:0},uStyle:{value:0},uGain:{value:2},uMediaGain:{value:1},uPhase:{value:0},uAspect:{value:1},uScale:{value:1},uAngle:{value:0},uBass:{value:0}}});this.materials.add(this.screen);
+    this.screen=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,toneMapped:false,uniforms:{uMedia:{value:this.mediaTexture},uText:{value:this.textTexture},uColor:{value:new T.Color()},uMode:{value:0},uStyle:{value:0},uGain:{value:2},uMediaGain:{value:1},uPhase:{value:0},uAspect:{value:1},uScale:{value:1},uAngle:{value:0},uBass:{value:0},uShade:{value:lb?1:0}}});this.materials.add(this.screen);
     const display=add(this.core,new T.SphereGeometry(1.448,96,64),this.screen,0,0,0,false);display.name="overdrive-led-surface";
     display.onBeforeRender=renderer=>{this.renderer=renderer;const p=renderer.properties.get(this.mediaTexture) as {__webglTexture?:WebGLTexture;__version?:number};if(this.media){p.__webglTexture=this.media.texture;p.__version=this.mediaTexture.version}else{delete p.__webglTexture;delete p.__version}};
     // The ribs nearly meet the display surface: only a thin dark machined edge is visible.
     // Each rib retains its independent fracture transform and uses real spherical curvature.
-    for(let i=0;i<OVERDRIVE_RIB_COUNT;i++){
-      const y=-1.425+i*2.85/(OVERDRIVE_RIB_COUNT-1),r=overdriveBandRadius(y);
-      const rib=add(this.core,new T.TorusGeometry(r,.009,5,96).rotateX(Math.PI/2),this.ribMaterial,0,y,0,false);
+    // LIMIT BREAK: fewer, heavier machined slats that catch the key light, so the sphere reads in depth.
+    const ribCount=lb?30:OVERDRIVE_RIB_COUNT;
+    for(let i=0;i<ribCount;i++){
+      const y=-1.425+i*2.85/(ribCount-1),r=overdriveBandRadius(y);
+      const rib=add(this.core,new T.TorusGeometry(r+(lb?.012:0),lb?.034:.009,lb?8:5,96).rotateX(Math.PI/2),this.ribMaterial,0,y,0,lb);
       rib.name='overdrive-core-rib';this.rings.push(rib);
     }
     hoop(this.core,1.49,.28,.025,'core');
     this.rotor=new T.Group();this.rotor.name='overdrive-inner-bank';this.rear=new T.Group();this.rear.name='overdrive-chamber';this.group.add(this.rotor,this.rear);
+    if(lb)this.rotor.position.z=LIMIT_BREAK_INNER_Z;
     // Layered chamber: thick internal hoops are partly occluded by the equipment,
     // not brightly exposed chrome rings in front of a flat wall.
     for(const [r,z] of [[2.08,-.55],[3.35,-1.65],[4.75,-2.8],[6.45,-4.2],[7.8,1.1]] as const){
@@ -256,18 +281,23 @@ export class OverdriveScene {
       ...[-1,1].map(sign=>plate(.18,2.14,.25,sign*.53,6.11,3.21,.035))]);
     const mountTrim=combine([-1,1].flatMap(sign=>[pipe([[sign*.51,5.0,2.5],[sign*.73,5.36,2.77],[sign*.79,6.35,3.14],[sign*.63,7.1,3.22]],.064),
       ...Array.from({length:4},(_,j)=>cyl(.051,.08,sign*.47,5.77+j*.32,3.32,6))]));
-    const bearingBody=combine([lathe([[0,-.40],[.24,-.40],[.31,-.28],[.34,-.04],[.34,.18],[.28,.25],[.21,.25],[.21,.10],[0,.10]],32),
+    // LIMIT BREAK: octagonal machined bearing caps with bolt heads instead of round sockets.
+    const facets=lb?8:32;
+    const bearingBody=combine([lathe([[0,-.40],[.24,-.40],[.31,-.28],[.34,-.04],[.34,.18],[.28,.25],[.21,.25],[.21,.10],[0,.10]],facets),
       plate(.48,.96,.42,0,.58,-.28),plate(.63,.27,.49,0,.79,-.29)]);
     const bearingTrim=combine([tor(.30,.035,0,0,.175,36),tor(.19,.026,0,0,.225,32),
       ...Array.from({length:8},(_,j)=>cyl(.035,.065,.273*Math.cos(j*Math.PI/4),.273*Math.sin(j*Math.PI/4),.21,6)),
       ...[-1,1].map(sign=>plate(.07,.83,.12,sign*.24,.56,-.02,.015))]);
-    const bearingCap=combine([cyl(.18,.075,0,0,.14,24),tor(.095,.025,0,0,.19,24)]);
+    const bearingCap=combine(lb?[cyl(.18,.075,0,0,.14,8),cyl(.11,.09,0,0,.2,8),...Array.from({length:8},(_,j)=>cyl(.026,.05,.15*Math.cos(j*Math.PI/4+Math.PI/8),.15*Math.sin(j*Math.PI/4+Math.PI/8),.2,6))]
+      :[cyl(.18,.075,0,0,.14,24),tor(.095,.025,0,0,.19,24)]);
     const shoulder=combine([plate(.65,1.44,.46,0,3.70,-.65),plate(.87,.24,.58,0,3.16,-.54),plate(.81,.26,.61,0,4.19,-.51)]);
     const shoulderTrim=combine([-1,1].flatMap(sign=>[plate(.08,1.40,.15,sign*.32,3.70,-.33,.02),pipe([[sign*.24,3.03,-.5],[sign*.47,3.35,-.25],[sign*.47,4.15,-.29],[sign*.28,4.45,-.61]],.035)]));
     // Trim follows the actual model dimensions and the existing mounting planes.
     const speakerRing=tor(OVERDRIVE_SPEAKER_DIAMETER*.5+.035,.021,0,0,OVERDRIVE_SPEAKER_FACE_Z+.012,64);
     const speakerHalo=tor(OVERDRIVE_SPEAKER_DIAMETER*.5+.035,.030,0,0,OVERDRIVE_SPEAKER_FACE_Z-.19,48);
     const innerRing=tor(.296,.018,0,0,.212,40);
+    // A filled LED panel over the centre of each socket, filling the trim's inner .19 lip, in front of the cap (front at .215).
+    const bearingLedRing=new T.CircleGeometry(.175,48).translate(0,0,.232);
     const spokeLights=combine([-1,1].flatMap(sign=>[
       box(.045,.67,.032,sign*.515,.99,.004),box(.045,.46,.032,sign*.515,1.64,.004),
       box(.044,.37,.034,sign*.515,-.48,.004)]));
@@ -276,11 +306,21 @@ export class OverdriveScene {
     const underPanel=combine([-1,1].map(sign=>box(.06,1.32,.055,sign*.68,6.09,2.98)));
     const rearRails=combine([-1,1].map(sign=>box(.055,2.65,.05,sign*.69,4.16,-1.60)));
     const shoulderLights=combine([-1,1].map(sign=>box(.045,1.12,.04,sign*.32,3.70,-.225)));
+    // LIMIT BREAK only: deep speaker cans (so tilted drivers show their barrels), chains and hydraulic struts along each arm.
+    const speakerCan=lb?combine([new T.CylinderGeometry(OVERDRIVE_SPEAKER_DIAMETER*.5+.07,OVERDRIVE_SPEAKER_DIAMETER*.5+.02,1.15,40,1,true).rotateX(Math.PI/2).translate(0,0,OVERDRIVE_SPEAKER_FACE_Z-.6),
+      cyl(OVERDRIVE_SPEAKER_DIAMETER*.5+.02,.06,0,0,OVERDRIVE_SPEAKER_FACE_Z-1.17,40)]):null;
+    const canTrim=lb?combine([tor(OVERDRIVE_SPEAKER_DIAMETER*.5+.075,.045,0,0,OVERDRIVE_SPEAKER_FACE_Z-.02,48),tor(OVERDRIVE_SPEAKER_DIAMETER*.5+.06,.03,0,0,OVERDRIVE_SPEAKER_FACE_Z-.62,40),
+      ...Array.from({length:12},(_,j)=>cyl(.03,.07,(OVERDRIVE_SPEAKER_DIAMETER*.5+.075)*Math.cos(j*Math.PI/6),(OVERDRIVE_SPEAKER_DIAMETER*.5+.075)*Math.sin(j*Math.PI/6),OVERDRIVE_SPEAKER_FACE_Z+.01,6))]):null;
+    const chain=lb?combine([-1,1].flatMap(sign=>Array.from({length:11},(_,j)=>{const link=new T.TorusGeometry(.085,.022,6,14);if(j%2)link.rotateY(Math.PI/2);return link.translate(sign*.86,4.05+j*.24,.55);}))):null;
+    const struts=lb?combine([-1,1].flatMap(sign=>[new T.CylinderGeometry(.085,.085,1.25,14).translate(sign*.52,2.55,-.55),new T.CylinderGeometry(.05,.05,1.1,12).translate(sign*.52,3.5,-.55),
+      cyl(.11,.12,sign*.52,1.92,-.55,12),cyl(.09,.1,sign*.52,4.05,-.55,12)])):null;
     for(let i=0;i<10;i++){
       const a=i*Math.PI/5;const unit=new T.Group();unit.rotation.z=a;this.group.add(unit);
-      const radial=new T.Group();radial.name='overdrive-acoustic-assembly';unit.add(radial);radial.position.set(0,3.24,OVERDRIVE_FOREGROUND_Z);
+      const baseZ=lb?limitBreakAssemblyZ(i):OVERDRIVE_FOREGROUND_Z;
+      const radial=new T.Group();radial.name='overdrive-acoustic-assembly';unit.add(radial);radial.position.set(0,3.24,baseZ);
       // Inward tilt aims acoustic cones into the chamber/camera rather than along a flat plane.
-      const head=new T.Group();head.rotation.x=.49;radial.add(head);
+      const head=new T.Group();head.rotation.x=lb?limitBreakAssemblyTilt(i):.49;radial.add(head);
+      if(speakerCan&&canTrim){add(head,speakerCan,this.carbon);add(head,canTrim,this.metal);}
       add(head,body,this.metal);add(head,rail,this.titanium);add(head,fin,this.carbon);add(head,inset,this.dark);add(head,cableG,this.dark);
       const cone=new T.Group();cone.name='overdrive-speaker-pulse';head.add(cone);
       fixture(head,speakerRing,'speaker',i);fixture(head,speakerHalo,'rear',i);
@@ -288,13 +328,16 @@ export class OverdriveScene {
       const rod=new T.Group();head.add(rod);add(rod,shaft,this.titanium);
       const shutter=new T.Group();head.add(shutter);add(shutter,shutterG,this.metal);
       const glow=mat(0x190b20,.12,.42);glow.emissive.setHex(0xb012c8);add(head,indicators,glow,0,0,0,false);
-      this.assemblies.push({root:radial,rod,cone,shutter,light:glow});
+      this.assemblies.push({root:radial,rod,cone,shutter,light:glow,baseZ});
+      if(chain&&struts){add(unit,chain,this.titanium);add(unit,struts,this.metal);}
       const mount=new T.Group();unit.add(mount);add(mount,foreMount,this.carbon);add(mount,mountTrim,this.titanium);fixture(mount,panelLights,'panel',i);fixture(mount,underPanel,'cavity',i);
       const rib=new T.Group();rib.rotation.z=a;this.rear.add(rib);add(rib,backing,this.metal);add(rib,backingRails,this.titanium);add(rib,backingFins,this.carbon);fixture(rib,rearRails,'rear',i);
       const mid=new T.Group();mid.rotation.z=a+Math.PI/10;this.rear.add(mid);add(mid,shoulder,this.carbon);add(mid,shoulderTrim,this.metal);fixture(mid,shoulderLights,'spoke',i);
       const bearing=new T.Group();bearing.rotation.z=a+Math.PI/10;this.rotor.add(bearing);
-      const socket=new T.Group();socket.position.set(0,1.79,.12);socket.rotation.x=.20;bearing.add(socket);
-      add(socket,bearingBody,this.metal);add(socket,bearingTrim,this.titanium);add(socket,bearingCap,this.dark);fixture(socket,innerRing,'inner',i);
+      const socket=new T.Group();socket.position.set(0,1.79,.12);socket.rotation.x=lb?.62:.20;bearing.add(socket);
+      add(socket,bearingBody,this.metal);add(socket,bearingTrim,this.titanium);add(socket,bearingCap,lb?this.titanium:this.dark);
+      const inner=fixture(socket,innerRing,'inner',i);if(lb){inner.visible=false;this.innerRings.push(inner);}
+      const led=fixture(socket,bearingLedRing,'speaker',i);led.name='overdrive-light-bearing-led';led.visible=false;this.bearingLeds.push(led);
     }
     // Four bounded, shadowless sources provide actual grazing illumination, not
     // just emissive bloom. They are held behind the front speaker bank.
@@ -309,6 +352,17 @@ export class OverdriveScene {
     this.spill=new T.PointLight(0xff22ee,0,6.5,2);this.spill.position.set(0,0,1.05);
     this.accent=new T.PointLight(0xffffff,0,7,2);this.accent.position.set(0,-4,4.0);
     this.fill=new T.HemisphereLight(0xbfc8e2,0x11121c,0);this.group.add(this.key,this.rim,this.spill,this.accent,this.fill);
+    if(lb){
+      // A high front key rakes across the hardware (the reference's strong top-left light); the spill sits at the recessed core.
+      this.key.position.set(-4,5,7);this.rim.position.set(3,-3,-6);this.accent.position.set(0,3.5,6.5);this.spill.position.set(0,0,LIMIT_BREAK_CORE_Z+1.7);
+      // Floating purple specks through the chamber volume.
+      const count=360,positions=new Float32Array(count*3);
+      for(let i=0;i<count;i++){const r=1.8+((i*7919)%1000)/1000*6.2,t=i*2.399963,z=-4.5+((i*104729)%1000)/1000*8.5;positions.set([Math.cos(t)*r,Math.sin(t)*r,z],i*3);}
+      const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.BufferAttribute(positions,3));this.geometries.add(geometry);
+      const material=new T.PointsMaterial({size:.05,sizeAttenuation:true,transparent:true,opacity:.85,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});this.materials.add(material);
+      const dust=new T.Points(geometry,material);dust.name='limit-break-dust';this.group.add(dust);
+      this.dust=dust;this.dustMaterial=material;
+    }
   }
   /** Ownership of the source transfers here, including on failure or late completion. */
   installSpeakers(source:Three.Object3D){
@@ -338,11 +392,12 @@ export class OverdriveScene {
   }
   private updateText(text:string){if(text===this.lastText)return;this.lastText=text; if(typeof document==='undefined')return;const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const c=canvas.getContext('2d');if(!c)return;c.fillStyle='#000';c.fillRect(0,0,512,128);c.font='bold 86px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(text.slice(0,40),256,64,490);const d=c.getImageData(0,0,512,128).data;const out=this.textTexture.image.data as Uint8Array;for(let y=0;y<128;y++)out.set(d.subarray(y*2048,(y+1)*2048),(127-y)*2048);this.textTexture.needsUpdate=true;}
   apply(l:OverdriveLook,media:Readonly<Cinema2ManagedMediaResource>|null,quality:string,_aspect:number){
+    for(const led of this.bearingLeds)led.visible=l.bearingLeds;
     const color=(out:Three.Color,c:Cinema2Color)=>out.setRGB(c[0],c[1],c[2]);const p=l.pose,m=l.motion;
     this.core.scale.setScalar(l.size);this.rotor.scale.setScalar(overdriveInnerBankScale(l.size));this.core.rotation.y=Math.sin(l.phase*.22)*.10*l.rotation*m;
     this.rings.forEach((r,i)=>{const y=-1.425+i*2.85/(OVERDRIVE_RIB_COUNT-1);r.position.y=y*(1+l.separation*.26+p[3]*m*.36+l.drop*.17);r.rotation.y=l.phase*l.rotation*.12*(i%2?1:-1);r.rotation.z=Math.sin(l.phase*.7+i*.26)*p[3]*m*.12});
     this.rotor.rotation.z=l.phase*l.rotation*p[2]*m*.19+Math.sin(l.phase*.7)*l.mid*.12+l.phrase*.09;this.rear.rotation.z=-l.phase*l.rotation*p[2]*m*.06;
-    this.assemblies.forEach((a,i)=>{const v=overdriveAssemblyPose(i,l);a.root.position.y=v.radial;a.root.position.z=OVERDRIVE_FOREGROUND_Z+v.stroke*.40;a.rod.position.y=v.stroke;const vibration=overdriveSpeakerMotion(i,l);a.cone.position.z=Math.max(-.09,Math.min(.09,v.cone*.18+vibration.axial));a.cone.rotation.set(vibration.tiltX,vibration.tiltY,0);a.cone.scale.set(vibration.scale,vibration.scale,1);applyOverdriveDiaphragm(a.cone,vibration.diaphragm);a.shutter.rotation.z=v.shutter*(i%2?1:-1);color(a.light.emissive,l.colors.conduit);a.light.emissiveIntensity=v.relay*l.intensity*p[7]*2.7;});
+    this.assemblies.forEach((a,i)=>{const v=overdriveAssemblyPose(i,l);a.root.position.y=v.radial;a.root.position.z=a.baseZ+v.stroke*.40;a.rod.position.y=v.stroke;const vibration=overdriveSpeakerMotion(i,l);a.cone.position.z=Math.max(-.09,Math.min(.09,v.cone*.18+vibration.axial));a.cone.rotation.set(vibration.tiltX,vibration.tiltY,0);a.cone.scale.set(vibration.scale,vibration.scale,1);applyOverdriveDiaphragm(a.cone,vibration.diaphragm);a.shutter.rotation.z=v.shutter*(i%2?1:-1);color(a.light.emissive,l.colors.conduit);a.light.emissiveIntensity=v.relay*l.intensity*p[7]*2.7;});
     // Palette values stay user editable; distinct finishes keep chrome restricted to trim.
     color(this.metal.color,l.colors.metal);color(this.titanium.color,l.colors.titanium);
     color(this.carbon.color,l.colors.carbon);color(this.dark.color,l.colors.background);this.shellMaterial.color.copy(this.dark.color);
@@ -350,7 +405,7 @@ export class OverdriveScene {
     const visibility=Math.min(1,l.intensity*p[7]*1.5);
     this.metal.color.multiplyScalar(visibility);this.titanium.color.multiplyScalar(visibility);
     this.carbon.color.multiplyScalar(visibility);this.dark.color.multiplyScalar(visibility);this.shellMaterial.color.multiplyScalar(visibility);
-    this.ribMaterial.color.copy(this.metal.color).multiplyScalar(.29);
+    this.ribMaterial.color.copy(this.metal.color).multiplyScalar(this.limitBreak?1.15:.29);
     // Keep authored GLB finishes and textures; only attenuate for master intensity/blackout.
     for(const [material,base] of this.speakerMaterials){material.color.copy(base.color).multiplyScalar(visibility);material.emissiveIntensity=base.emissiveIntensity*visibility;}
     this.metal.roughness=l.roughness;this.titanium.roughness=Math.max(.19,l.roughness*.83);
@@ -372,7 +427,7 @@ export class OverdriveScene {
       const concealed=channel.zone==='rear'||channel.zone==='cavity'||channel.zone==='panel';
       color(channel.material.emissive,channel.zone==='core'?l.colors.core:l.colors.conduit);
       channel.material.emissive.lerp(impactColor,Math.min(.28,l.snare*.18+l.drop*.10));
-      channel.material.emissiveIntensity=overdriveLightingLevel(channel.zone,channel.sector,l,channel.track)*(concealed?3.4:5.6);
+      channel.material.emissiveIntensity=overdriveLightingLevel(channel.zone,channel.sector,l,channel.track)*(concealed?3.4:5.6)*(this.limitBreak?LIMIT_BREAK_ZONE_GAIN[channel.zone]:1);
     }
     this.reactorLights.forEach((light,i)=>{
       color(light.color,l.colors.conduit);
@@ -380,11 +435,25 @@ export class OverdriveScene {
     });
     const gain=l.intensity*p[7];
     const reveal=1-.57*l.blackoutDepth*Math.min(1,l.reactorLighting);
-    this.fill.intensity=.075*gain*reveal;this.key.intensity=1.45*l.key*gain*reveal;this.rim.intensity=1.85*l.key*gain*reveal;
+    const lbKey=this.limitBreak?2.2:1;
+    this.fill.intensity=.075*gain*reveal*(this.limitBreak?3.2:1);this.key.intensity=1.45*l.key*gain*reveal*lbKey;this.rim.intensity=1.85*l.key*gain*reveal*(this.limitBreak?.7:1);
     color(this.rim.color,l.colors.rim);color(this.spill.color,l.colors.core);
     this.spill.intensity=24*l.spill*gain*(.68+l.bass*.44+l.drop*.55)*( .72+.28*reveal);
     color(this.accent.color,l.colors.accent);this.accent.intensity=(5+12*l.snare)*l.key*gain*reveal;
+    if(this.limitBreak)this.applyAtmosphere(l,gain);
     this.media=media;const u=this.screen.uniforms;u.uMode.value=l.mode==='text'?2:l.mode==='waveform'?1:(l.mode==='media'||l.mode==='pool')&&media?3:0;u.uStyle.value=l.style==='raster'?1:l.style==='color'?2:0;u.uGain.value=l.brightness*gain*(3.0+l.beat*.65+l.energy*.5+l.vocal*.15);u.uMediaGain.value=overdriveFullColorGain(l);color(u.uColor.value,l.colors.core);u.uPhase.value=l.phase;u.uBass.value=l.bass;u.uAspect.value=media?media.width/Math.max(1,media.height):l.mode==='text'?4:1;u.uScale.value=l.mediaScale;u.uAngle.value=l.mediaRotation*Math.PI/180;if(l.mode==='text')this.updateText(l.text);
   }
-  dispose(){if(this.disposed)return;this.disposed=true;this.speakerAbort.abort();if(this.speakerSource)disposeObject(this.speakerSource);this.speakerSource=null;this.speakerMaterials.clear();this.assemblies.forEach(assembly=>assembly.cone.clear());this.renderer?.properties.remove(this.mediaTexture);this.mediaTexture.dispose();this.textTexture.dispose();this.weave.dispose();this.brushed.dispose();this.geometries.forEach(g=>g.dispose());this.materials.forEach(m=>m.dispose());this.group.removeFromParent();}
+  /** LIMIT BREAK: depth haze in the background colour and slowly drifting specks that answer the music. */
+  private applyAtmosphere(l:OverdriveLook,gain:number){
+    const T=this.library.THREE;
+    if(!this.fogScene){let top:Three.Object3D=this.group;while(top.parent)top=top.parent;const scene=top as Three.Scene;if(scene.isScene&&!scene.fog){scene.fog=new T.Fog(0x000000,7.5,20);this.fogScene=scene;}}
+    const fog=this.fogScene?.fog as Three.Fog|undefined;
+    if(fog){fog.color.setRGB(l.colors.background[0],l.colors.background[1],l.colors.background[2]);}
+    if(this.dust&&this.dustMaterial){
+      this.dust.rotation.z=l.phase*.035;this.dust.position.z=Math.sin(l.phase*.11)*.35;
+      this.dustMaterial.color.setRGB(l.colors.conduit[0],l.colors.conduit[1],l.colors.conduit[2]).multiplyScalar(1.6+l.high*1.2+l.snare*1.5);
+      this.dustMaterial.opacity=Math.min(1,.55*gain+.25*l.energy);
+    }
+  }
+  dispose(){if(this.disposed)return;this.disposed=true;if(this.fogScene){this.fogScene.fog=null;this.fogScene=null;}this.speakerAbort.abort();if(this.speakerSource)disposeObject(this.speakerSource);this.speakerSource=null;this.speakerMaterials.clear();this.assemblies.forEach(assembly=>assembly.cone.clear());this.renderer?.properties.remove(this.mediaTexture);this.mediaTexture.dispose();this.textTexture.dispose();this.weave.dispose();this.brushed.dispose();this.geometries.forEach(g=>g.dispose());this.materials.forEach(m=>m.dispose());this.group.removeFromParent();}
 }

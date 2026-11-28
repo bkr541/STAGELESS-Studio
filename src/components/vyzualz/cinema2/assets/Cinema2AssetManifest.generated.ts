@@ -442,6 +442,25 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
+    "id": "cinema2-interface",
+    "kind": "model",
+    "compression": "none",
+    "license": "CC-BY-4.0",
+    "attribution": "Robot Head — 3D Model | Game Ready | PBR Texture by stevestudent (https://sketchfab.com/stevestudent), https://sketchfab.com/3d-models/robot-head-3d-model-game-ready-pbr-texture-653ae0c5afe64033908619025179fd00, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/interface.glb",
+        "bytes": 2664800,
+        "triangles": 20000
+      }
+    },
+    "gpuBytes": {
+      "high": 6456245,
+      "medium": 6456245,
+      "low": 6456245
+    }
+  },
+  {
     "id": "cinema2-mainframe",
     "kind": "model",
     "compression": "none",

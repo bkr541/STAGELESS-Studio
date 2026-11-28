@@ -214,9 +214,19 @@ const trackMapCues = [
   ...trackMap.presetAutomationCues.map(cue => ({time:cue.timeSec, label:cue.label || cue.id, detail:['Preset cue', cue.enabled ? 'Enabled' : 'Disabled']})),
   ...trackMap.pixGridActionCues.map(cue => ({time:cue.timeSec, label:cue.label || cue.id, detail:['PixGrid action', pretty(cue.action?.type), cue.enabled ? 'Enabled' : 'Disabled']})),
 ];
+const motif = data.motifAnalysis;
+const motifRanges = (events, kind) => (events ?? []).map(e => ({time:e.startSec,end:e.endSec,label:e.familyId || (e.role === 'rest' ? 'REST' : 'Unmatched'),detail:[kind, e.noteLabel ? e.noteLabel + '? (estimated)' : '', 'Similarity ' + num(e.minWithinFamilySimilarity ?? e.prototypeSimilarity), 'Pitch prominence ' + num(e.pitchProminence)]}));
+const motifLanes = motif ? [
+  {name:'Motif boundaries',kind:'points',color:'#c4a8ee',items:motif.boundaries.map(b=>({time:b.timeSec,label:'Boundary',detail:b.reasons.map(r=>r.label + (r.sourceConfidence == null ? '' : ' · source confidence ' + num(r.sourceConfidence)))}))},
+  {name:'Recurring passages',kind:'ranges',color:'#c4a8ee',items:motifRanges(motif.passages,'Passage recurrence candidate')},
+  {name:'Low tonal',kind:'ranges',color:'#e8c56d',items:motifRanges(motif.low,'Low tonal candidate')},
+  {name:'Percussive',kind:'ranges',color:'#71d4ab',items:motifRanges(motif.percussion,'Percussive candidate')},
+  {name:'Mid/high tonal',kind:'ranges',color:'#e4a0db',items:motifRanges(motif.tonal,'Tonal candidate')},
+] : [];
 const lanes = [
+  ...motifLanes,
   {name:'STAGELESS beats', kind:'beats', items:beatItems(timeline.beats, 'Effective grid'), color:'#68daca'},
-  {name:'STAGELESS sections', kind:'ranges', items:sectionItems(analysis.sections)},
+  {name:'STAGELESS sections', kind:'ranges', items:sectionItems(data.nativeComparisonSections ?? analysis.sections)},
   {name:'Playback sections', kind:'ranges', items:trackMap.manualSections.length || trackMap.suppressedSectionIds.length ? sectionItems(trackMap.resolvedSections) : []},
   {name:'STAGELESS phrases', kind:'points', color:'#7be1cb', items:analysis.phrases.map(phrase => ({
     time:phrase.timeSec, label:(phrase.lengthBars ?? phrase.phraseLength) + ' bars',
