@@ -26,7 +26,7 @@ export const cinema2TrunkRattleNativeModuleDefinition:Readonly<Cinema2ModuleType
             }),value=>value.dispose())
           }catch(error){scene?.dispose();fail(error);return}
         }
-        if(bridge){bridge.draw(execution,{...CINEMA2_THREE_DEFAULT_OVERRIDES,environmentIntensity:performance.n('reflection',.6)});if(bridge.ready&&reported<0){reported=bridge.estimateGpuBytes();context.resources.reportGpuBytes(reported)}}
+        if(bridge){bridge.draw(execution,{...CINEMA2_THREE_DEFAULT_OVERRIDES,environmentIntensity:performance.n('reflection',.6)*.30});if(bridge.ready&&reported<0){reported=bridge.estimateGpuBytes();context.resources.reportGpuBytes(reported)}}
       }}]},
       getDiagnostics:()=>[...diagnostics,...(bridge?.getDiagnostics().map(d=>({...d,path:'$.config'}))??[])],
       inspect:()=>({...performance.inspect(),...scene?.inspect(),renderReady:bridge?.ready===true}),

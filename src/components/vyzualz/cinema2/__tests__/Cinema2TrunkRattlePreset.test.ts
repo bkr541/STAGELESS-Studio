@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import * as THREE from 'three'
+import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary'
+import { TrunkRattleScene } from '../modules/trunkRattle/TrunkRattleScene'
 import { CINEMA2_TRUNK_RATTLE_PRESET_MANIFEST as manifest } from '../presets/Cinema2TrunkRattlePreset'
 import { CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS } from '../presets/Cinema2FirstPartyPresetCatalog'
 import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
@@ -49,6 +52,42 @@ describe('TRUNK RATTLE native system preset',()=>{
     update(paused);expect(perf.phase).toBe(phase)
     values.pattern='relay';update(paused);expect(perf.pattern).toBe('relay')
     update(music.silent());expect(perf.response.bass).toBe(0)
+  })
+  it('constructs dark textured drivers, recessed armor and independent light banks on real Three objects',()=>{
+    const root=new THREE.Group(),scene=new TrunkRattleScene({THREE} as unknown as Cinema2ThreeLibrary,root)
+    const perf=new TrunkRattlePerformance(i=>(i*.137)%1)
+    const materials=new Map<string,THREE.MeshStandardMaterial>(),geometries=new Set<THREE.BufferGeometry>()
+    root.traverse(object=>{
+      const mesh=object as THREE.Mesh
+      if(!mesh.isMesh)return
+      geometries.add(mesh.geometry)
+      for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material]){
+        if((material as THREE.MeshStandardMaterial).isMeshStandardMaterial)materials.set(material.name,material as THREE.MeshStandardMaterial)
+      }
+    })
+    scene.apply(perf,'high')
+    expect(scene.inspect()).toMatchObject({driverCount:12,ringSegments:96,routeCount:12,activeLocalLights:6})
+    const cone=materials.get('trunk-rattle-matte-diaphragm') as THREE.MeshPhysicalMaterial
+    const hose=materials.get('trunk-rattle-braided-hose')!
+    expect(cone.roughness).toBeGreaterThan(.9);expect(cone.specularIntensity).toBeLessThan(.3)
+    expect(cone.color.r).toBeLessThan(.04);expect(cone.bumpMap?.name).toBe('trunk-rattle-cone-weave')
+    expect(hose.bumpMap?.name).toBe('trunk-rattle-cable-braid')
+    expect(materials.get('trunk-rattle-gunmetal')!.color.r).toBeLessThan(.10)
+    expect([...geometries].some(g=>g.type==='ExtrudeGeometry')).toBe(true)
+    const rings=[...materials.values()].filter(m=>m.name.startsWith('trunk-rattle-ring-'))
+    const cables=[...materials.values()].filter(m=>m.name.startsWith('trunk-rattle-cable-'))
+    expect(rings).toHaveLength(96);expect(cables).toHaveLength(96)
+    expect(new Set(rings.map(m=>m.emissiveIntensity)).size).toBeGreaterThan(1)
+    expect(rings.every(m=>m.emissiveIntensity>=0&&m.emissiveIntensity<=5.5)).toBe(true)
+    expect(root.getObjectByName('trunk-rattle-driver-6')?.scale.x).toBeGreaterThan(root.getObjectByName('trunk-rattle-driver-4')!.scale.x)
+    scene.apply(perf,'low');expect(scene.inspect().activeLocalLights).toBe(2)
+    const music=moodMusic(),values:Record<string,Cinema2JsonValue>={'ring-light':0,'cable-light':0,'chassis-light':0,'selective-light':0}
+    const parameters:Cinema2ModuleParameterReadFacet={get:k=>values[k],getAuthored:k=>values[k],resolve:()=>null}
+    perf.update({frame:music.next(),parameters} as Cinema2ModuleUpdateContext);scene.apply(perf,'high')
+    expect(rings.every(m=>m.emissiveIntensity===0)).toBe(true);expect(cables.every(m=>m.emissiveIntensity===0)).toBe(true)
+    expect(scene.inspect().activeLocalLights).toBe(0)
+    let released=0;cone.bumpMap!.addEventListener('dispose',()=>{released++});hose.bumpMap!.addEventListener('dispose',()=>{released++})
+    scene.dispose();scene.dispose();expect(released).toBe(2);expect(root.children).toHaveLength(0)
   })
   it('runs shared mood choreography without rewriting the authored manifest',()=>{
     const before=JSON.stringify(manifest),twin=moodTwin(manifest,'trunk-rattle-auto-performance' as Cinema2ParameterId)

@@ -16,12 +16,12 @@ const fract=(x:number)=>x-Math.floor(x)
 const pulse=(x:number,width=.15)=>Math.exp(-((Math.min(fract(x),1-fract(x))/width)**2))
 // Reference composition normalized to a 14.4 x 8.1 frontal wall. Partial edge drivers are deliberate.
 export const TRUNK_RATTLE_DRIVERS=[
-  [-6.55,1.68,2.06],[-4.02,3.93,.82],[.36,3.25,2.39],[6.91,2.47,1.99],
-  [-3.14,.12,2.18],[-.25,.27,.78],[3.70,-1.23,3.04],[-5.84,-1.10,.69],
-  [-5.45,-3.35,1.61],[-1.27,-3.55,1.51],[7.02,-3.85,1.54],[.47,-5.02,1.13],
+  [-7.02,1.98,2.26],[-4.30,3.93,1.18],[.25,3.45,2.53],[6.95,2.23,2.10],
+  [-3.43,-.38,2.42],[-.30,.22,.76],[3.39,-.87,3.02],[-2.65,4.08,.68],
+  [-5.77,-3.92,1.76],[-.17,-4.08,1.75],[6.78,-4.18,1.56],[4.48,4.16,1.03],
 ] as const
 export const TRUNK_RATTLE_ROUTES=[
-  [0,1],[1,2],[2,3],[2,5],[4,5],[5,6],[4,7],[7,8],[8,9],[9,6],[6,10],[9,11],
+  [0,1],[4,2],[2,3],[2,5],[4,5],[5,6],[1,7],[4,8],[8,9],[9,6],[6,10],[11,3],
 ] as const
 export function trunkRattlePatternWeights(pattern:TrunkRattlePattern,previous:TrunkRattlePattern,blend:number,from?:readonly number[]):number[]{
   const t=clamp01(blend),k=t*t*(3-2*t)

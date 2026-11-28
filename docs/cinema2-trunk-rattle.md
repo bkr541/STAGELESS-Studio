@@ -6,6 +6,14 @@ A front-facing, tightly packed asymmetric industrial speaker wall inspired by th
 
 Cinema 2.0 retains ownership of shared audio intelligence, transport, beat clock, Visual Director, mood conductor, choreography, parameter state, camera, effects, render graph and output. The native module owns the wall mesh, local light budget, pattern spatial functions and driver poses only. The shared bridge owns WebGL context, camera matrices, HDR and disposal. Existing presets and the shared engine are unchanged.
 
+## Dark industrial reference refinement
+
+The revised frontal composition uses deeper matte woven diaphragms, low-profile dust caps, separate rubber surrounds, dark recessed collars, bevelled gunmetal armor and socket fasteners. Unequal LED arcs sit inside dark pockets; grille banks and junction indicators share the existing chassis warning channels. The repeating background tiles are replaced by recessed trusses and machinery. Paired/tripled braided hoses and compression collars pass through visible inter-driver gaps. Two deterministic 128 × 128 relief textures are generated once, mipmapped, shared and disposed with the scene. No asset files or external dependencies were added.
+
+The shared lighting manifest now uses lower fill and shorter warm spill; the existing Reflection slider scales the shared environment into a darker material range. Local lighting remains limited to 2/4/6 active lights by quality. Emission is calibrated for narrow HDR highlights and remains driven by the existing eight patterns, audio channels and mood controls. Static repeated meshes are instanced within their moving parent; the diaphragms remain independently movable. The authored palette, parameter identifiers, preset revision, camera rigs, transport and Auto Performance behavior are unchanged. This applies the visual refinement without requiring a saved-state migration.
+
+Regression coverage inspects the actual Three geometry/material tree, per-bank emission, light budgets and texture disposal. Production-canvas comparison against the supplied artwork is still required; the refinement was not approved as pixel-identical.
+
 ## Inspector and authority
 
 | Group | Controls and visible output | Authority |
