@@ -9,7 +9,7 @@ import { overdriveLightingLevel, overdriveSpeakerMotion, type OverdriveLightZone
 
 export const OVERDRIVE_COLORS = {
   background: [.006,.009,.018,1], metal: [.040,.049,.069,1], titanium: [.30,.33,.40,1], carbon: [.035,.041,.056,1],
-  core: [.94,.025,.87,1], conduit: [.62,.025,.58,1], rim: [.77,.83,1,1], accent: [1,.94,1,1],
+  core: [.94,.025,.87,1], conduit: [.62,.025,.58,1], rim: [.12,.72,1,1], accent: [1,.94,1,1],
 } as const satisfies Record<string,Cinema2Color>
 export const OVERDRIVE_PATTERNS = [
   {value:'core-lock',label:'Core Lock'}, {value:'piston-wave',label:'Piston Wave'},

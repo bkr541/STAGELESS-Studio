@@ -8,6 +8,15 @@ const SEGMENTS=8
 type Glow=Three.MeshStandardMaterial
 type Driver={root:Three.Group;cone:Three.Group;radius:number;x:number;y:number;rings:Glow[];warnings:Glow;light:Three.PointLight}
 type Route={x:number;y:number;segments:Glow[];lane:number}
+/** How far each driver stands off the wall (world units toward the camera), so the bank reads as layered relief rather than a flat
+ * plane: the hero pair and the small centre tweeter stand proud, the outer and upper drivers sit back. */
+export const TRUNK_RATTLE_DRIVER_DEPTH=[-.25,.5,.35,.7,1.1,2.0,1.6,1.3,.2,.9,-.1,1.0] as const
+/** Front face of the wall trusses: mounting sleeves run from here to each driver's back. */
+const WALL_FRONT=-1.0
+/** Raised drivers are placed along the camera's sight line and shrunk by the same perspective, so the authored composition is unchanged from the
+ * front while the depth shows in overlap, cast shadows and parallax as the camera moves. */
+const CAMERA_Z=10.6
+export function trunkRattleDriverPlacement(x:number,y:number,r:number,depth:number){const k=(CAMERA_Z-depth)/CAMERA_Z;return {x:x*k,y:y*k,z:depth,r:r*k}}
 /** Native 3D content; the shared bridge owns the renderer, camera, output and depth. */
 export class TrunkRattleScene {
   private readonly geometries=new Set<Three.BufferGeometry>()
@@ -48,6 +57,7 @@ export class TrunkRattleScene {
     fabric.name='trunk-rattle-cone-weave';braid.name='trunk-rattle-cable-braid';this.coneMat.name='trunk-rattle-matte-diaphragm';wire.name='trunk-rattle-braided-hose';this.metal.name='trunk-rattle-gunmetal';this.trim.name='trunk-rattle-machined-edge'
     this.coneMat.bumpMap=fabric;this.coneMat.bumpScale=.010
     this.coneMat.map=fabric;wire.bumpMap=braid;wire.bumpScale=.026;wire.map=braid
+    const sleeve=this.geo(new T.CylinderGeometry(1,1,1,40,1,true).rotateX(Math.PI/2)),flange=this.geo(new T.CylinderGeometry(1,1,1,40).rotateX(Math.PI/2))
     const box=this.geo(new T.BoxGeometry(1,1,1)),bolt=this.geo(new T.CylinderGeometry(1,1,1,18)),hex=this.geo(new T.CylinderGeometry(1,1,1,6))
     const torus=this.geo(new T.TorusGeometry(1,.023,10,96)),surround=this.geo(new T.TorusGeometry(.782,.054,16,112))
     const panel=(parent:Three.Object3D,x:number,y:number,z:number,w:number,h:number,d:number,mat:Three.Material,angle=0)=>{const m=new T.Mesh(box,mat);m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.z=angle;parent.add(m);return m}
@@ -111,11 +121,18 @@ export class TrunkRattleScene {
       for(let k=0;k<5;k++)panel(root,x,y+(k-2)*h*.11,-.30,w*.37,.048,.07,edge)
     }
     // Driver geometry is shared; each of the eight banks remains independently choreographed.
-    TRUNK_RATTLE_DRIVERS.forEach(([x,y,r],i)=>{
+    TRUNK_RATTLE_DRIVERS.forEach(([authoredX,authoredY,authoredR],i)=>{
+      const {x,y,r}=trunkRattleDriverPlacement(authoredX,authoredY,authoredR,TRUNK_RATTLE_DRIVER_DEPTH[i]!)
       const holder=new T.Group();holder.name=`trunk-rattle-driver-${i}`
       // The partially occluded upper/edge speakers are physically behind the hero pair.
-      holder.position.set(x,y,[4,5,6].includes(i)?.10:-.12-(i%3)*.035);holder.scale.setScalar(r);root.add(holder)
+      holder.position.set(x,y,TRUNK_RATTLE_DRIVER_DEPTH[i]!);holder.scale.setScalar(r);root.add(holder)
       mesh(holder,housingGeo,this.metal);mesh(holder,socketGeo,gasket)
+      // Mounting sleeve from the wall to the housing's back, with a wall flange and two clamp collars, so raised drivers stand on real hardware.
+      const reach=(TRUNK_RATTLE_DRIVER_DEPTH[i]!-WALL_FRONT)/r-.40
+      if(reach>.05){
+        const back=-.40,wall=back-reach,part=(g:Three.BufferGeometry,mat:Three.Material,rad:number,len:number,z:number)=>{const m=new T.Mesh(g,mat);m.scale.set(rad,rad,len);m.position.z=z;holder.add(m)}
+        part(sleeve,this.metal,.6,reach,back-reach/2);part(flange,gasket,.82,.08,wall+.04);part(flange,this.trim,.66,.05,back-reach*.3);part(flange,this.trim,.66,.05,back-reach*.7)
+      }
       ring(holder,1.012,-.085,gasket);ring(holder,.858,.095,recess)
       const susp=new T.Mesh(surround,rubber);susp.position.z=.046;holder.add(susp)
       const cone=new T.Group();cone.name='trunk-rattle-diaphragm';holder.add(cone);cone.add(new T.Mesh(coneGeo,this.coneMat),new T.Mesh(capGeo,this.coneMat))
@@ -168,10 +185,15 @@ export class TrunkRattleScene {
     // Parallel braided hoses with real steel compression collars. Behind the faces, they emerge through irregular gaps.
     const bend=[.38,.65,-.55,.23,-.24,.35,.30,-.35,.63,-.52,.32,.28]
     TRUNK_RATTLE_ROUTES.forEach(([a,b],lane)=>{
-      const [ax,ay,ar]=TRUNK_RATTLE_DRIVERS[a]!,[bx,by,br]=TRUNK_RATTLE_DRIVERS[b]!
+      const place=(i:number)=>{const [x,y,r]=TRUNK_RATTLE_DRIVERS[i]!;return trunkRattleDriverPlacement(x,y,r,TRUNK_RATTLE_DRIVER_DEPTH[i]!)}
+      const {x:ax,y:ay,r:ar}=place(a),{x:bx,y:by,r:br}=place(b)
       const dx=bx-ax,dy=by-ay,d=Math.hypot(dx,dy),ux=dx/d,uy=dy/d
-      const start=new T.Vector3(ax+ux*ar*.79,ay+uy*ar*.79,-.43),end=new T.Vector3(bx-ux*br*.79,by-uy*br*.79,-.43)
-      const mid=start.clone().lerp(end,.5);mid.x-=uy*bend[lane]!;mid.y+=ux*bend[lane]!;mid.z=-.25
+      // Hoses plug into the mounting sleeve of a raised driver, part way up from the wall.
+      const za=TRUNK_RATTLE_DRIVER_DEPTH[a]!,zb=TRUNK_RATTLE_DRIVER_DEPTH[b]!,raised=(z:number,r:number)=>z-.40*r>WALL_FRONT+.3
+      const plug=(z:number,r:number)=>raised(z,r)?{k:.6,z:Math.max(WALL_FRONT+.2,z-.40*r-.35)}:{k:.79,z:-.43}
+      const pa=plug(za,ar),pb=plug(zb,br)
+      const start=new T.Vector3(ax+ux*ar*pa.k,ay+uy*ar*pa.k,pa.z),end=new T.Vector3(bx-ux*br*pb.k,by-uy*br*pb.k,pb.z)
+      const mid=start.clone().lerp(end,.5);mid.x-=uy*bend[lane]!;mid.y+=ux*bend[lane]!;mid.z=Math.min(-.25,Math.max(start.z,end.z)-.1)
       // Three foreground routes bow through the reference's open channels instead of
       // taking the shortest path underneath two nearly touching driver housings.
       if(lane===1){start.set(-4.03,1.75,-.29);mid.set(-3.55,2.83,-.20);end.set(-1.89,2.79,-.30)}
@@ -220,6 +242,8 @@ export class TrunkRattleScene {
         inst.instanceMatrix.needsUpdate=true;this.instances.add(inst);parent.add(inst)
       }
     };batch(root)
+    // Real cast shadows from the preset's shadow key: every solid part casts and receives; the LEDs only receive.
+    root.traverse(o=>{const m=o as Three.Mesh;if(!m.isMesh)return;const lit=(m.material as Three.MeshStandardMaterial).emissiveIntensity>0&&(m.material as Three.MeshStandardMaterial).emissive?.getHex()!==0;m.castShadow=!lit;m.receiveShadow=true})
   }
   private geo<T extends Three.BufferGeometry>(g:T):T{this.geometries.add(g);return g}
   private mat<T extends Three.Material>(m:T):T{this.materials.add(m);return m}

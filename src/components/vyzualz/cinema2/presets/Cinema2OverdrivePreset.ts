@@ -71,7 +71,7 @@ const parameters: readonly Cinema2ParameterManifest[] = [
   slider('media-rotation','Display Rotation','design','Core Display',7,0,-180,180,'Rotate content on the screen.'),
   slider('camera-motion','Camera Motion','design','Camera',1,.25,0,1,'Subtle bounded camera drift.'),
   slider('camera-orbit','Orbit Angle','design','Camera',2,0,-8,8,'Rotate the viewpoint around the front of the core.'),
-  slider('camera-distance','Camera Distance','design','Camera',3,10.1,9.4,10.9,'Dolly within the enclosed chamber.'),
+  slider('camera-distance','Camera Distance','design','Camera',3,20,18,23,'Dolly within the orbital chamber.'),
   slider('brightness','LED Intensity','effects','Lighting',1,1.1,0,2,'Emission from the pixel matrix. In Full Color media mode this is source exposure (1 = original RGB), independent of reactive machine illumination except Blackout.'),
   slider('key','Key Lighting','effects','Lighting',2,.7,0,2,'Cool key and rim illumination.'),
   slider('spill','Core Light Spill','effects','Lighting',3,.65,0,1.5,'Local point lighting from the core.'),
@@ -83,7 +83,7 @@ const parameters: readonly Cinema2ParameterManifest[] = [
   slider('detail','Carbon Detail','effects','Materials',3,1,0,1,'Carbon-fiber texture visibility.'),
   slider('bloom','Bloom','effects','Finish',1,.43,0,1.2,'HDR bloom around emissive components.'),
   slider('finish','Cinematic Finish','effects','Finish',2,.66,0,1,'Mix of cinematic grading.'),
-  ...Object.entries({background:'Background',metal:'Primary Metal',titanium:'Titanium',carbon:'Carbon Fiber',core:'Core Emission',conduit:'Energy Conduits',rim:'Rim Light',accent:'Impact Accent'}).map(([key,label],i)=>swatch(key as keyof typeof OVERDRIVE_COLORS,label,i+1,`Color of ${label.toLowerCase()}.`)),
+  ...Object.entries({background:'Background',metal:'Primary Metal',titanium:'Titanium',carbon:'Carbon Fiber',core:'Core Emission',conduit:'Energy Conduits',rim:'Rim / Cyan Light',accent:'Impact Accent'}).map(([key,label],i)=>swatch(key as keyof typeof OVERDRIVE_COLORS,label,i+1,`Color of ${label.toLowerCase()}.`)),
 ]
 const bindings = {
   intensity:ref('intensity'),motion:ref('motion'),bpmSync:ref('bpm-sync'),autoPerformance:auto,
@@ -114,7 +114,7 @@ const manifest: Cinema2NativePresetManifest = {
   revision: 1,
   metadata: {
     name: 'OVERDRIVE', author: 'STAGELESS', category: 'Architecture',
-    description: 'A colossal radial cybernetic machine with a ribbed LED core, articulated pistons, bass-driven acoustic drivers and twelve radial lighting and mechanical performance programs.',
+    description: 'An orbital machine: a giant LED sphere in a gantry frame, circled by tilted rails carrying bass-driven speaker pods, inside a lit chamber with towers, an arch, a stage and haze, with twelve lighting and mechanical performance programs.',
     tags: ['3d','mechanical','industrial','media','audio-reactive'],
   },
   capabilities: [
@@ -137,7 +137,7 @@ const manifest: Cinema2NativePresetManifest = {
   mediaSlots: [{ id: CINEMA2_OVERDRIVE_MEDIA_SLOT, label: 'Core Media', accepts: ['image', 'video', 'svg'] }],
   modules: [{
     id: moduleId, typeId: CINEMA2_OVERDRIVE_MODULE_TYPE_ID, version: 1,
-    parameters: { ...defaults, energy: 0, bass: 0, mid: 0, high: 0, vocal: 0, build: 0, kick: 0, snare: 0, drop: 0, beat:0, phrase:0 },
+    parameters: { ...defaults, orbital: true, energy: 0, bass: 0, mid: 0, high: 0, vocal: 0, build: 0, kick: 0, snare: 0, drop: 0, beat:0, phrase:0 },
     parameterBindings: bindings, media: { coreMedia: cinema2Ref(CINEMA2_OVERDRIVE_MEDIA_SLOT) },
   }],
   scene: {
@@ -151,11 +151,11 @@ const manifest: Cinema2NativePresetManifest = {
   layers: [{ id: layer, label: 'Mechanical Chamber', source: cinema2Ref(root), role: 'world', depthPolicy: 'read-write', order: 0 }],
   cameras: [{
     id: camera, label: 'Core Perspective', projection: 'perspective', fovDegrees: 46,
-    near: 0.2, far: 40, transform: { position: [0, 0, 10.1] },
-    targetNode: cinema2Ref(aim), rig: { kind: 'orbit', radius:10.1, azimuthDegrees:0, elevationDegrees:0, angularVelocityDegreesPerSecond:0 },
+    near: 0.2, far: 120, transform: { position: [0, 0, 20] },
+    targetNode: cinema2Ref(aim), rig: { kind: 'orbit', radius:20, azimuthDegrees:0, elevationDegrees:0, angularVelocityDegreesPerSecond:0 },
     motion:{drift:{position:.20,target:.025,rollDegrees:.7,fovDegrees:.45,speed:.10,seed:624}},
     controls:{motionAmount:ref('camera-motion'),masterMotionAmount:ref('motion'),orbitAzimuthDegrees:ref('camera-orbit'),orbitRadius:ref('camera-distance')},
-    safety:{minPosition:[-2,-.5,9],maxPosition:[2,.5,11.2],maxTargetOffset:[.08,.08,.08],minFovDegrees:45,maxFovDegrees:47},
+    safety:{minPosition:[-4,-1.5,17.5],maxPosition:[4,1.5,23.5],maxTargetOffset:[.08,.08,.08],minFovDegrees:45,maxFovDegrees:47},
   }],
   // A restrained shared shadow key gives contact definition without washing the chamber.
   // Low quality automatically skips the shadow map in the existing Three light budget.

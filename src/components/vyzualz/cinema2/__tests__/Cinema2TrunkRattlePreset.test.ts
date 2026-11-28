@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary'
-import { TrunkRattleScene } from '../modules/trunkRattle/TrunkRattleScene'
+import { TrunkRattleScene, trunkRattleDriverPlacement } from '../modules/trunkRattle/TrunkRattleScene'
 import { CINEMA2_TRUNK_RATTLE_PRESET_MANIFEST as manifest } from '../presets/Cinema2TrunkRattlePreset'
 import { CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS } from '../presets/Cinema2FirstPartyPresetCatalog'
 import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
@@ -52,6 +52,17 @@ describe('TRUNK RATTLE native system preset',()=>{
     update(paused);expect(perf.phase).toBe(phase)
     values.pattern='relay';update(paused);expect(perf.pattern).toBe('relay')
     update(music.silent());expect(perf.response.bass).toBe(0)
+  })
+  it('stands the drivers at different depths off the wall, keeps their framing, casts real shadows and authors a shadow key',()=>{
+    const root=new THREE.Group(),scene=new TrunkRattleScene({THREE} as unknown as Cinema2ThreeLibrary,root)
+    const depths=Array.from({length:12},(_,i)=>root.getObjectByName(`trunk-rattle-driver-${i}`)!.position.z)
+    expect(Math.max(...depths)-Math.min(...depths)).toBeGreaterThan(2)
+    // From the camera, a raised driver projects onto its authored place and size.
+    const placed=trunkRattleDriverPlacement(3.39,-.87,3.02,1.6)
+    expect(placed.x/(10.6-placed.z)*10.6).toBeCloseTo(3.39,6);expect(placed.r/(10.6-placed.z)*10.6).toBeCloseTo(3.02,6)
+    let casters=0;root.traverse(o=>{const m=o as THREE.Mesh;if(m.isMesh){expect(m.receiveShadow).toBe(true);if(m.castShadow)casters++}});expect(casters).toBeGreaterThan(20)
+    expect(manifest.lighting?.lights?.some(l=>l.type==='spot'&&(l.config as {threeShadow?:boolean}|undefined)?.threeShadow===true)).toBe(true)
+    scene.dispose()
   })
   it('constructs dark textured drivers, recessed armor and independent light banks on real Three objects',()=>{
     const root=new THREE.Group(),scene=new TrunkRattleScene({THREE} as unknown as Cinema2ThreeLibrary,root)

@@ -181,6 +181,39 @@ describe('OVERDRIVE',()=>{
     }finally{scene.dispose()}
     scene.dispose();expect(disposals).toBe(1);expect(root.children).toHaveLength(0)
   })
+  it('builds the orbital chamber for Overdrive: an enlarged sphere, two speaker rails with ten pods, every light zone, and clean disposal',async()=>{
+    const THREE=await import('three')
+    const {mergeGeometries}=await import('three/examples/jsm/utils/BufferGeometryUtils.js')
+    const {OverdriveOrbitalScene,OVERDRIVE_ORBITAL_CORE_RADIUS,OVERDRIVE_ORBITAL_RINGS}=await import('../modules/overdrive/OverdriveOrbitalScene'),{OVERDRIVE_CORE_RADIUS}=await import('../modules/overdrive/OverdriveScene')
+    expect(OVERDRIVE_ORBITAL_CORE_RADIUS).toBeCloseTo(OVERDRIVE_CORE_RADIUS*3,6)
+    expect(OVERDRIVE_ORBITAL_RINGS.reduce((n,ring)=>n+ring.pods.length,0)).toBe(10)
+    expect(manifest.modules?.[0]?.parameters?.orbital).toBe(true)
+    const root=new THREE.Group()
+    const scene=new OverdriveOrbitalScene({THREE} as unknown as Cinema2ThreeLibrary,mergeGeometries,root)
+    const g=new THREE.CylinderGeometry(1,1,.3,16).rotateX(Math.PI/2),source=new THREE.Group();source.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial()))
+    try{
+      scene.installSpeakers(source);expect(scene.speakersReady).toBe(true)
+      const objects=(name:string)=>{const found:import('three').Object3D[]=[];root.traverse(o=>{if(o.name===name)found.push(o)});return found}
+      scene.apply(DEFAULT_OVERDRIVE_LOOK,null,'high',16/9)
+      expect(objects('overdrive-acoustic-assembly')).toHaveLength(10)
+      expect(objects('overdrive-orbital-ring')).toHaveLength(2)
+      const pulses=objects('overdrive-speaker-pulse');expect(pulses).toHaveLength(10)
+      for(const zone of OVERDRIVE_LIGHT_ZONES){
+        const lights=objects(`overdrive-light-${zone}`) as import('three').Mesh[]
+        expect(lights.length,zone).toBeGreaterThan(0)
+        expect(lights.some(m=>(m.material as import('three').MeshStandardMaterial).emissiveIntensity>0),zone).toBe(true)
+      }
+      const rest=pulses[0]!.position.z
+      scene.apply({...DEFAULT_OVERDRIVE_LOOK,kick:1},null,'high',16/9)
+      expect(pulses[0]!.position.z).toBeGreaterThan(rest)
+      const ring=objects('overdrive-orbital-ring')[0]!,before=ring.rotation.y
+      scene.apply({...DEFAULT_OVERDRIVE_LOOK,phase:4},null,'high',16/9)
+      expect(ring.rotation.y).not.toBe(before)
+      const sphere=objects('overdrive-led-surface')[0] as import('three').Mesh
+      sphere.geometry.computeBoundingSphere();expect(sphere.geometry.boundingSphere!.radius).toBeCloseTo(OVERDRIVE_ORBITAL_CORE_RADIUS,2)
+    }finally{scene.dispose()}
+    expect(root.children).toHaveLength(0)
+  })
   it('honors manual pattern edits and resets phase on timeline revisions',()=>{
     const perf=new Cinema2OverdrivePerformance(i=>(i%7)/7)
     const controls:Record<string,unknown>={pattern:'core-lock',bpmSync:true,autoPerformance:false,patternChange:false}

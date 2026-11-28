@@ -8,11 +8,15 @@ import type { Cinema2MediaPoolSource } from '../media/Cinema2MediaPoolSource'
 import { CINEMA2_AFTERHOURS_TRIGGER_IDS, resolveCinema2AfterhoursTriggerEventIdentity, type Cinema2AfterhoursTriggerId } from './Cinema2AfterhoursNativeModule'
 import { Cinema2BeatClock } from './Cinema2BeatClock'
 import type { Cinema2ModuleCreateContext, Cinema2ModuleDiagnostic, Cinema2ModuleTypeDefinition, Cinema2ModuleUpdateContext } from './Cinema2ModuleContracts'
+import { OverdriveOrbitalScene } from './overdrive/OverdriveOrbitalScene'
 import { DEFAULT_OVERDRIVE_LOOK, OVERDRIVE_COLORS, OVERDRIVE_PATTERNS, OVERDRIVE_POSES, overdriveEnvironmentGain, OverdriveScene, type OverdriveLook, type OverdrivePattern, type OverdrivePose } from './overdrive/OverdriveScene'
 import { Cinema2MainframePatternController, createCinema2MainframePatternCycle } from './mainframe/Cinema2MainframePatternController'
 import { loadCinema2ThreeLibrary, type Cinema2ThreeLibrary } from './three/Cinema2ThreeLibrary'
 import { Cinema2ThreeSceneBridge, CINEMA2_THREE_DEFAULT_OVERRIDES } from './three/Cinema2ThreeSceneBridge'
 import { describeCinema2LoadedModel } from './three/Cinema2ThreeAssetMetadata'
+
+/** Overdrive's scenes share one contract: the orbital chamber (Overdrive) and the funnel chamber (LIMIT BREAK). */
+type OverdriveChamber=Pick<OverdriveScene,'speakersReady'|'loadSpeakers'|'apply'|'dispose'>
 
 export const CINEMA2_OVERDRIVE_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('overdrive-native')
 const poolSlot=cinema2StableId<Cinema2MediaSlotId>('overdrive-pool-channel')
@@ -97,7 +101,7 @@ export const cinema2OverdriveNativeModuleDefinition:Readonly<Cinema2ModuleTypeDe
     const musicalPresetId=typeof context.module.parameters?.musicalPresetId==='string'?context.module.parameters.musicalPresetId:''
     const performance=new Cinema2OverdrivePerformance(i=>context.randomness.sample('overdrive-pattern-order',i),musicalAuthoring,musicalPresetId)
     const pool=context.mediaPoolSource?context.resources.acquire('overdrive:pool','OverdriveMediaPool',gl=>new OverdrivePool(context.mediaPoolSource!,new Cinema2MediaSlotRuntime(gl,poolSlots)),p=>p.dispose()):null
-    let setup:{library:Cinema2ThreeLibrary;merge:Merge}|null=null,scene:OverdriveScene|null=null,bridge:Cinema2ThreeSceneBridge|null=null
+    let setup:{library:Cinema2ThreeLibrary;merge:Merge}|null=null,scene:OverdriveChamber|null=null,bridge:Cinema2ThreeSceneBridge|null=null
     let starting=false,disposed=false,aspect=16/9,reported=-1
     const diagnostics:Cinema2ModuleDiagnostic[]=[]
     const report=(error:unknown)=>diagnostics.push({code:'CINEMA2_OVERDRIVE_FAILED',message:error instanceof Error?error.message:String(error),path:'$.modules'})
@@ -105,7 +109,7 @@ export const cinema2OverdriveNativeModuleDefinition:Readonly<Cinema2ModuleTypeDe
       id:`${context.module.id}:chamber`,moduleId:context.module.id,intent:'world' as const,
       execute(execution){if(disposed||diagnostics.length)return;aspect=execution.camera?.aspect??execution.width/Math.max(1,execution.height)
         if(!starting){starting=true;void Promise.all([loadCinema2ThreeLibrary(),import('three/examples/jsm/utils/BufferGeometryUtils.js')]).then(([library,{mergeGeometries}])=>{if(!disposed)setup={library,merge:mergeGeometries}}).catch(e=>{if(!disposed)report(e)})}
-        if(setup&&!bridge){const {library,merge}=setup;const root=new library.THREE.Group();try{bridge=context.resources.acquire('overdrive:scene','OverdriveThreeChamber',gl=>new Cinema2ThreeSceneBridge(gl,library,[{asset:{id:'overdrive-geometry',scene:root,animations:[],triangleCount:0,gpuBytes:0,metadata:describeCinema2LoadedModel(root)},node:null,preserveMaterials:true}],{hdr:true,modelController:{attach:r=>{const chamber=new OverdriveScene(library,merge,r,{limitBreak:context.module.parameters?.limitBreak===true});scene=chamber;void chamber.loadSpeakers().catch(e=>{if(!disposed&&scene===chamber)report(e)})},beforeDraw:quality=>{const look=performance.look;const direct=context.media.get('coreMedia');const usePool=look.mode==='pool'||(look.mode==='auto'&&context.mediaPoolSource?.getSelection()!=null);const media=usePool?pool?.resource??null:direct;scene?.apply({...look,mode:look.mode==='auto'?(media?'media':'procedural'):look.mode},media,quality,aspect)},dispose:()=>scene?.dispose()}}),v=>v.dispose())}catch(e){scene?.dispose();scene=null;report(e);return}}
+        if(setup&&!bridge){const {library,merge}=setup;const root=new library.THREE.Group();try{bridge=context.resources.acquire('overdrive:scene','OverdriveThreeChamber',gl=>new Cinema2ThreeSceneBridge(gl,library,[{asset:{id:'overdrive-geometry',scene:root,animations:[],triangleCount:0,gpuBytes:0,metadata:describeCinema2LoadedModel(root)},node:null,preserveMaterials:true}],{hdr:true,modelController:{attach:r=>{const limitBreak=context.module.parameters?.limitBreak===true;const chamber:OverdriveChamber=!limitBreak&&context.module.parameters?.orbital===true?new OverdriveOrbitalScene(library,merge,r):new OverdriveScene(library,merge,r,{limitBreak});scene=chamber;void chamber.loadSpeakers().catch(e=>{if(!disposed&&scene===chamber)report(e)})},beforeDraw:quality=>{const look=performance.look;const direct=context.media.get('coreMedia');const usePool=look.mode==='pool'||(look.mode==='auto'&&context.mediaPoolSource?.getSelection()!=null);const media=usePool?pool?.resource??null:direct;scene?.apply({...look,mode:look.mode==='auto'?(media?'media':'procedural'):look.mode},media,quality,aspect)},dispose:()=>scene?.dispose()}}),v=>v.dispose())}catch(e){scene?.dispose();scene=null;report(e);return}}
         if(bridge){bridge.draw(execution,{...CINEMA2_THREE_DEFAULT_OVERRIDES,environmentIntensity:overdriveEnvironmentGain(performance.look)});if(bridge.ready){const bytes=bridge.estimateGpuBytes()+(pool?.resource?pool.resource.width*pool.resource.height*4:0);if(bytes!==reported){reported=bytes;context.resources.reportGpuBytes(bytes)}}}
       },
     }]},getDiagnostics:()=>diagnostics,inspect:()=>({...performance.inspect(),musicalCapability:musicalAuthoring?'enabled':authored?'invalid-fallback':'legacy',renderReady:bridge?.ready===true&&scene?.speakersReady===true,userMedia:context.media.get('coreMedia')!=null,poolReady:pool?.resource!=null})}
