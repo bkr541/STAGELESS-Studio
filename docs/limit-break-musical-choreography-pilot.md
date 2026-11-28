@@ -1,0 +1,54 @@
+# Limit Break musical choreography pilot
+
+## Scope and activation
+
+This is the loaded-track arrangement/choreography pilot for LIMIT BREAK. Select that existing private user preset, load a track and enable its existing Auto Performance control. While analysis is pending or unavailable the existing performance path remains available. When motif and arrangement analysis complete, the pilot reconstructs its composition at the current media time; it does not restart playback or replay expired attacks. Disable Auto Performance to remove the new runtime contributions and restore normal saved controls.
+
+Only LIMIT BREAK declares the versioned `musicalChoreography` capability and native module binding. OVERDRIVE and all other first-party presets keep their existing behavior. No preset catalog migration or live-input recognition is enabled. Approval of this pilot is required before a wider rollout; other presets will need suitable authored target roles and individual validation. Shared analysis, score compilation, sampling, bridge and bounded camera integration are reusable now, avoiding a later rewrite.
+
+LIMIT BREAK retains its type, twelve named parent patterns, Design/Source/Output structure, media behavior, palette, quality controls and user-authored look. Preexisting uncommitted scene and preset changes were preserved. Stale effective grids are excluded from beat-dependent analysis; a separate imported reference or time-domain fallback remains available. No new user tuning controls, renderer, transport, source-separation dependency or database migration were introduced.
+
+## Data and decisions
+
+The motif analyzer now retains compact measured timbre and envelope descriptors for downstream ordered-sequence recognition. Its numerical detection/clustering rules remain the V4 baseline; `v4-native-2` versions the additional outputs and refreshes only motif caches, not base track analysis. Offline V4 reference artifacts without descriptors can be inspected with an explicit reduced-feature diagnostic; application motif caches refresh automatically, and cross-family matching requires actual descriptors.
+
+`ordered-arrangement-1` consumes immutable motif results plus the matching source snapshot in a separate cancellable worker. It recognizes sequences of 2–32 actual events, supports one missing/extra event, distinguishes same/variant outcomes and compares recurrence across separate passages. Occurrences never cross accepted passage boundaries. Independent low, percussive and tonal lanes remain concurrent. Matching uses measured family/timbre, timing, duration, pitch contour when available and accent. Initial block weights are .35/.30/.15/.15/.05, renormalized for missing pitch. Core timing/timbre evidence remains required. Acceptance requires at least .75 matched events, composite >= .85 and mean residual <= .12 actual local beat or 60 ms in time-domain fallback. Measured descriptor cosine >= .95 can support cross-family candidates; family equality supplies conservative fallback when descriptors are unavailable. Complete-pair checks prevent transitive chaining within an occurrence family.
+
+Activity spans retain independent family entry/return and cessation evidence. Stops, quiet passages and qualified short Pre-Drop sections remain distinguishable as detected stop, quiet and authored visual rest. Original STAGELESS and Rekordbox labels are preserved. Validated PSSI Chorus can enrich a performance role without becoming a confirmed Drop. Only explicit drop/drop_impact moments with confidence >= .70 qualify for coordinated impacts; coincident major-impact evidence is deduplicated. Other impact candidates stay visible as evidence, not full-rig triggers.
+
+The arrangement artifact is independently versioned against motif/audio/base/grid/manual/source revisions. Its provider publishes only the matching track/base-analysis revision through an optional bounded Cinema 2.0 Audio Intelligence snapshot. Heavy offline arrays are not copied onto the per-frame bus. Work is cancelled on supersession, and a bounded IndexedDB store retains up to 12 compact artifacts / 24 MiB estimated serialized size. Recognition is bounded to 64 motif candidates and 10,000 alignment comparisons per lane, with explicit diagnostics and sound-family fallback when limits are reached. The score cache holds at most four revision/preset/authoring combinations.
+
+## Authored performance
+
+LIMIT BREAK binds the existing ten bearing/inner LED sectors to the primary role, ten spokes to secondary development, speaker rings to percussive accents, selected rings/core to coordinated impacts, rear lighting to atmosphere and its existing world camera to bounded motion. Target addresses refer to actual native module channels; shared sequencing has no fixed eight-element assumption. User palette and master/intensity/reactivity controls still bound the rendered result.
+
+The pure score compiler assigns stable track-local family/ordered-motif gestures and independent counters. Actual matching attacks advance primary and accent sequences. True activity returns restart their established order; structural cuts alone do not reset continuous activity. Secondary layers progressively join an established composition. Additional scheduled subdivisions require grid confidence >= .85 and are marked separately from detected attacks; BPM Sync off suppresses their runtime activation. Parent patterns stay stable within a role and respect an authored minimum four-bar hold using actual grid coordinates; unknown-grid policy uses a conservative time hold. Rest release and qualified drops can leave the hold immediately.
+
+Rest gates suppress configured reactive roles without accumulating deferred hits. Rear atmosphere remains readable. Core media exposure is suppressed only during the opted-in visual rest. Qualified drop release produces one sampled impact envelope. Camera intent is composed inside the existing world-camera runtime, honors master motion and existing safety bounds, and evaluates the real authored pose at rest entry instead of resetting to a neutral origin. Cue envelopes, target order and camera intent sample absolute audio time, supporting pause, resume, seek and loop reconstruction.
+
+The existing module consumes transient target levels; no runtime score values are written to persistent preset parameters. Inspector policy, manual triggers and non-opted-in paths retain their existing authority. Current lower-level legacy trigger semantics are not broadened or globally replaced by the pilot.
+
+## Inspection and export
+
+The existing Track Timeline Visualizer has an optional Arrangement & performance group. It shows role/development chapters, ordered motif occurrences and variants, overlapping family activity, classified rests and, when an enhanced preset is active, its compiled primary/secondary/accent/impact cues and parent compositions. Selecting a cue seeks and inspects its source, target addresses, gesture and authored strength. This is labelled a compiled score, distinct from the native rendered output. The Audio Intelligence side panel and its styles were not altered.
+
+The existing ZIP export adds optional arrangement data/state and the matching active score plus sampled performance state. These include track/revision IDs, exact times, source IDs, target bindings, sequence modes, similarity and candidate authority. The HTML report adds arrangement and score lanes. It preserves prior data and old-export compatibility, and embeds no source audio.
+
+## Validation and limitations
+
+Focused tests cover ordered timing/transposition/missing attacks, timbre distinction, concurrent lanes, recurrence/return, boundary preservation, artifact validation, stale revisions, exclusive pilot opt-in, arbitrary target counts, parent holds, actual-onset cue provenance, rest/impact deduplication, manual/legacy fallback, real camera hold/seek reconstruction and extended ZIP export. Related existing bridge, camera, Overdrive, choreography, Pattern Control and timeline tests are retained.
+
+Private benchmark artifacts are read locally under `.development/limit-break-pilot/`; WAVs and render evidence are not added to tracked production assets. Benchmark review uses the three existing real-track V4 analyses and the actual native Cinema 2.0 renderer. Existing V4 caches lacking the new compact descriptors exercise the explicitly labelled family-identity fallback; newly analyzed tracks supply descriptors. Candidate counts are bounded implementation outputs, not transcription accuracy or listening-quality claims. Thresholds and authored development need human review with the actual music.
+
+Full catalog migration, real-time/live recognition, physical trackpad/Safari and packaged Electron acceptance are outside this pilot. This implementation does not promise isolated instrument or vocal identities. Standard repository typechecking has two preexisting `effectiveGeometry` fixture errors in `src/features/models/state/modelEditorStore.test.ts`; these are unrelated to this feature.
+
+
+### Recorded validation
+
+- 70 distinct focused tests passed across arrangement, motif DSP, pilot/camera/legacy behavior, shared Pattern Control/choreography and ZIP export. Subsequent focused checks covered the final cache guards, source-grid freshness and camera-intent fields.
+- Actual native renderer checks passed for Dance, Huey and Black Ice, with no page errors or failed native render passes. Black Ice's 116.809–118.910 stop held the real camera and suppressed configured cues; the explicit release impact was present once. Auto Performance off cleared the pilot, and switching to OVERDRIVE left its original path active.
+- Timeline browser checks passed shared playhead-centered zoom, playback advancement, selection/filter controls, 12px/11px heading roles, actual worker/cache reuse and cancellation. The complete app styles were loaded; the existing Audio Intelligence panel was retained.
+- Scoped ESLint and Vite production bundling passed. Standard `tsc --noEmit` remains blocked only by the two existing model-editor fixture errors noted above. Asset audit passed with zero policy violations; no runtime media assets were added or removed.
+- Local cached-reference arrangement plus score compilation took approximately 24–58 ms per track before rendering. These are development CPU observations using the explicit descriptor-unavailable fallback, not hardware FPS or recognition-accuracy guarantees. Native renderer evidence and private fixture outputs remain ignored under `.development/limit-break-pilot/` (about 10 MiB). Source/documentation growth is approximately 90 KiB, excluding unrelated concurrent edits.
+
+The pilot is uncommitted and ready for human listening/visual review. No other presets have been opted in. Bulk migration and live input remain deferred pending separate approval and validation.

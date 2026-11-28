@@ -1,0 +1,10 @@
+import { analyzeArrangement } from '../analyzeArrangement'
+import type { ArrangementSound } from '../types'
+import type { MotifInput, MotifAnalysis } from '../../motif/types'
+export const sound = (startSec:number,familyId='B01',midi=48,descriptor=[1,0]):ArrangementSound => ({id:`${startSec}`,startSec,endSec:startSec+.15,lane:'low',familyId,midi,noteLabel:'C3',pitchProminence:.8,normalizedPeakLevel:.8,prototypeSimilarity:1,timbreDescriptor:descriptor,beat:startSec*2,passageIndex:0})
+export function syntheticArrangement() {
+  const sounds=[0,.5,1,1.5,4,4.5,5,5.5,8,8.5,9,9.5].map(t=>sound(t))
+  const input={trackId:'synthetic',revision:'motif-test',durationSec:12,sections:[{id:'groove',label:'Groove',type:'verse',startSec:0,endSec:6,confidence:.9},{id:'build',label:'Build',type:'build',startSec:6,endSec:10,confidence:.9},{id:'drop',label:'Drop',type:'drop',dropConfidence:.9,startSec:10,endSec:12,confidence:.9}],effectiveGrid:Array.from({length:25},(_,i)=>({timeSec:i*.5})),originalGrid:[],phrases:[],analysis:{analysisVersion:'test',createdAt:'one',durationMs:12000,bpm:120,semanticMoments:[{id:'stop',type:'silence_or_stop',timeSec:9.6,durationSec:.4,confidence:.9},{id:'impact',type:'drop_impact',timeSec:10,confidence:.9},{id:'duplicate',type:'major_impact',timeSec:10.01,confidence:.95},{id:'candidate',type:'major_impact',timeSec:11,confidence:.9}]}} as unknown as MotifInput
+  const motif={trackId:'synthetic',revision:'motif-test',gridReference:{source:'effective',bpm:120,confidence:.99},low:sounds,percussion:sounds.map(e=>({...e,lane:'percussion',familyId:'D01',midi:null})),tonal:sounds.map(e=>({...e,lane:'tonal',familyId:'T01'})),boundaries:[0,4,8,9.6,10,12].map(timeSec=>({timeSec,reasons:[{kind:'edge',label:'Test',sourceConfidence:null}]})),passages:[0,4,8,9.6,10].map((t,i)=>({startSec:t,endSec:[4,8,9.6,10,12][i],familyId:i<3?'M01':null,role:i===3?'rest':'recurrence_candidate',startBoundaryIndex:i,endBoundaryIndex:i+1})),nativeSections:[]} as unknown as MotifAnalysis
+  return {input,motif,artifact:analyzeArrangement(input,motif)}
+}

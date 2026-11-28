@@ -50,6 +50,7 @@ import {
 import { captureTrackTimelineExport } from './trackTimelineExportData'
 import { TrackTimelineMotifs } from './TrackTimelineMotifs'
 import { useTrackTimelineGestures } from './useTrackTimelineGestures'
+import { useArrangementStore } from '../../../../features/musicIntelligence/arrangement/scheduling'
 import { useMotifStore } from '../../../../features/musicIntelligence/motif/scheduling'
 import './trackTimeline.css'
 
@@ -762,6 +763,7 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
     engine.currentEffectiveBeatGrid,
   ])
   const motif = useMotifStore()
+  const arrangement = useArrangementStore()
   const motifMatches = motif.trackId === engine.currentTrackId && motif.input?.analysis === engine.currentAnalysis
   const motifResult = motifMatches ? motif.result : null
   const motifInput = motifMatches ? motif.input : null
@@ -853,11 +855,13 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
     : 'Downbeat unavailable'
   const motifWarnings = motifResult?.warnings ?? []
   const motifError = motifMatches ? motif.error : null
-  const analysisHasWarning = !downbeatAvailable || model.warnings.length > 0 || motifWarnings.length > 0 || !!motifError
+  const arrangementError = motifMatches ? arrangement.error : null
+  const analysisHasWarning = !downbeatAvailable || model.warnings.length > 0 || motifWarnings.length > 0 || !!motifError || !!arrangementError
 
   // The notification-drawer feed: the Analysis Status summary followed by each
   // distinct analysis warning, shown in the shared NotificationDrawer.
   const notificationCards: NotificationCard[] = [
+    ...(arrangementError ? [{ id: 'arrangement-error', tone: 'warning' as const, title: 'Arrangement intelligence', body: arrangementError }] : []),
     ...(motifError ? [{ id: 'motif-error', tone: 'error' as const, title: 'Motif analysis', body: motifError }] : []),
     ...motifWarnings.map((body, i) => ({ id: `motif-warning-${i}`, tone: 'warning' as const, title: 'Motif analysis', body })),
     ...(exportError ? [{ id: 'timeline-export', tone: 'error' as const, title: 'Timeline export failed', body: exportError, role: 'alert' as const }] : []),

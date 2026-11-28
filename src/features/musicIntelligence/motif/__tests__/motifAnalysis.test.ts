@@ -65,11 +65,12 @@ describe('motif numerical and source contracts', () => {
   it('keeps an imported reference grid separate from an effective override', () => {
     const a = input().analysis
     a.rekordboxSourceData = { phrases: [{ sourceLabel: 'Chorus 2' }] } as unknown as TrackIntelligenceAnalysis['rekordboxSourceData']
-    const track = { id:'track', importedRekordboxPhrases: [], importedAnalysisSeed: { beatGrid: [{ timeSec:.2 }], rekordboxPhrases:[] }, analysisRuntime: { effectiveBeatGrid:[{timeSec:.4}], bpmOverride:100 } } as unknown as Track
+    const track = { id:'track', importedRekordboxPhrases: [], importedAnalysisSeed: { beatGrid: [{ timeSec:.2 }], rekordboxPhrases:[] }, analysisRuntime: { effectiveBeatGrid:[{timeSec:.4}], bpmOverride:100, gridStale:true } } as unknown as Track
     const snapshot = sourceSnapshot(track, a, [])
     expect(snapshot.originalGrid[0].timeSec).toBe(.2)
     expect(snapshot.effectiveGrid[0].timeSec).toBe(.4)
     expect(snapshot.phrases[0].sourceLabel).toBe('Chorus 2')
     expect(snapshot.originalGrid).not.toBe(snapshot.effectiveGrid)
+    expect(snapshot.gridStale).toBe(true)
   })
 })

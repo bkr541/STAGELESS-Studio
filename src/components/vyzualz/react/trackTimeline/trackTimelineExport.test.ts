@@ -1,5 +1,11 @@
+import { useMotifStore } from '../../../../features/musicIntelligence/motif/scheduling'
+import { useArrangementStore } from '../../../../features/musicIntelligence/arrangement/scheduling'
+import { syntheticArrangement } from '../../../../features/musicIntelligence/arrangement/__tests__/fixtures'
+import { publishMusicalPerformance } from '../../cinema2/choreography/musical/integration'
+import { compileMusicalScore, sampleMusicalScore } from '../../cinema2/choreography/musical/MusicalChoreography'
+import { LIMIT_BREAK_MUSICAL_AUTHORING, CINEMA2_LIMIT_BREAK_PRESET_ID } from '../../cinema2/presets/Cinema2LimitBreakPreset'
 import { strFromU8, unzipSync } from 'fflate'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { TrackIntelligenceAnalysis } from '../../../../features/musicIntelligence/types'
 import type { RgbWaveformAnalysis } from '../../../../features/waveform/rgbWaveformTypes'
 import type { AudioEngine } from '../../../../hooks/useAudioEngine'
@@ -17,7 +23,7 @@ vi.mock('../../../../stores/visualStore', () => ({ useVisualStore: { getState: (
 }) } }))
 vi.mock('../../../../utils/wavExport', () => ({ downloadBlob: vi.fn() }))
 
-function snapshot() {
+function snapshot(decorate?: (engine: AudioEngine) => void) {
   const beat = { timeSec: 0.25, confidence: 0.8, isDownbeat: true }
   const section = { id: 's1', label: 'Intro', type: 'intro' as const, startSec: 0, endSec: 6, intensity: 0.4, confidence: 0.5 }
   const source: TrackIntelligenceAnalysis = {
@@ -47,11 +53,31 @@ function snapshot() {
     currentAnalysis: source, currentAnalysisStatus: 'complete', currentEffectiveBeatGrid: analysis.beatGrid,
     currentEffectiveBpm: 126, currentAnalyzedBpm: 120, getCurrentTime: () => 4, isPlaying: false,
   } as unknown as AudioEngine
+  decorate?.(engine)
   const model = buildTrackTimelineModel({ analysis, rgbWaveform, filename: 'track.wav', channels: 2 })
   return captureTrackTimelineExport({ engine, analysis, rgbWaveform, model, resolvedSections: [section] })
 }
 
+afterEach(() => { useMotifStore.setState({input:null,result:null,trackId:null}); useArrangementStore.setState({result:null,status:'unavailable',error:null}); publishMusicalPerformance(null) })
 describe('Track Timeline ZIP export', () => {
+  it('captures the matching arrangement and active compiled score without duplicating the artifact', async () => {
+    const data = snapshot(engine => {
+      const {input,artifact:source} = syntheticArrangement()
+      const artifact = {...source,trackId:'track-1',motifRevision:'pilot'}
+      useMotifStore.setState({trackId:'track-1',revision:'pilot',input:{...input,trackId:'track-1',revision:'pilot',analysis:engine.currentAnalysis!}})
+      useArrangementStore.setState({result:artifact,status:'complete',error:null})
+      const score = compileMusicalScore(artifact,LIMIT_BREAK_MUSICAL_AUTHORING,CINEMA2_LIMIT_BREAK_PRESET_ID)
+      publishMusicalPerformance({score,performance:sampleMusicalScore(score,LIMIT_BREAK_MUSICAL_AUTHORING,4.55)!})
+    })
+    expect(data.arrangementAnalysis?.occurrences.length).toBeGreaterThan(0)
+    expect(data.musicalChoreography?.score.presetId).toBe(CINEMA2_LIMIT_BREAK_PRESET_ID)
+    expect(data.musicalChoreography?.score.artifact).toBeUndefined()
+    const entries = unzipSync(new Uint8Array(await createTrackTimelineArchive(data).arrayBuffer()))
+    const json = JSON.parse(strFromU8(entries['track-timeline.json']!))
+    expect(json.arrangementAnalysis.trackId).toBe('track-1')
+    expect(json.musicalChoreography.performance.timeSec).toBe(4.55)
+    expect(strFromU8(entries['track-timeline.html']!)).toContain('Ordered motifs')
+  })
   it('packages the full timeline and exact matching embedded JSON with distinct grid sources', async () => {
     const data = snapshot()
     const archive = createTrackTimelineArchive(data)

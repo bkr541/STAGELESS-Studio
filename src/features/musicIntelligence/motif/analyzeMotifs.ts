@@ -53,16 +53,17 @@ export function analyzeMotifs(input: MotifInput, channels: Float32Array[], sampl
   const warnings: string[] = []
   const pssiTrusted = trustedPhrases(input)
   if (input.phrases.length && !pssiTrusted) warnings.push('Rekordbox phrase data failed integrity/timing validation; retained for inspection, excluded from boundary authority.')
-  const strong = input.analysis.musicalGrid?.authoritative === true && (input.analysis.barGridConfidence ?? 0) >= .65
+  const strong = !input.gridStale && input.analysis.musicalGrid?.authoritative === true && (input.analysis.barGridConfidence ?? 0) >= .65
   const validGrid = (grid: typeof input.effectiveGrid) => grid.filter(b => Number.isFinite(b.timeSec) && b.timeSec >= 0 && b.timeSec <= input.durationSec).sort((a, b) => a.timeSec - b.timeSec)
   const effective = validGrid(input.effectiveGrid), original = validGrid(input.originalGrid)
   const grid = strong && effective.length ? effective : original.length ? original : effective
   const source = grid === original ? 'rekordbox' : grid.length ? 'effective' : 'fallback'
   const intervals = grid.slice(1).map((b, i) => b.timeSec - grid[i].timeSec).filter(v => v > .1 && v < 3)
   const bpm = source === 'effective' && input.effectiveBpm && input.effectiveBpm > 0 ? input.effectiveBpm : intervals.length ? 60 / percentile(intervals, .5) : null
-  const usableGrid = bpm !== null && Number.isFinite(bpm) && bpm > 0 && grid.length > 1
+  const usableGrid = (source !== 'effective' || !input.gridStale) && bpm !== null && Number.isFinite(bpm) && bpm > 0 && grid.length > 1
   // A half-second time window is a DSP fallback only. Never publish invented beats.
   const beat = usableGrid ? 60 / bpm : .5
+  if (input.gridStale) warnings.push('Effective grid is stale; beat-dependent motif analysis uses a separate imported reference when available, otherwise time-domain fallback.')
   if (!usableGrid) warnings.push('No usable BPM/grid: time-domain boundaries and sound candidates only; beat-dependent passage recurrence is unavailable.')
   const missing = curveKeys.filter(k => !input.curves[k]?.length)
   const chromaAvailable = input.analysis.barFeatures?.some(b => b.chromaSummary?.some(v => v > 0))
@@ -215,7 +216,7 @@ export function analyzeMotifs(input: MotifInput, channels: Float32Array[], sampl
       const feature = [...unit(spec).map(v => v * .92), ...unit(shape).map(v => v * .39)]
       if (lane !== 'percussion') feature.push(...Array.from({ length: 12 }, (_, i) => midi !== null && midi % 12 === i ? .38 : 0))
       features.push(unit(feature))
-      events.push({ startSec: round(t), endSec: round(Math.min(input.durationSec, end / 100)), lane, familyId: null, midi, noteLabel: midi === null ? null : note(midi), pitchProminence: prominence, normalizedPeakLevel: round(Math.min(1, Math.max(...norm.slice(p, end))), 2), prototypeSimilarity: null })
+      events.push({ timbreDescriptor: unit(spec).map(v => round(v, 6)), envelopeDescriptor: unit(shape).map(v => round(v, 6)), startSec: round(t), endSec: round(Math.min(input.durationSec, end / 100)), lane, familyId: null, midi, noteLabel: midi === null ? null : note(midi), pitchProminence: prominence, normalizedPeakLevel: round(Math.min(1, Math.max(...norm.slice(p, end))), 2), prototypeSimilarity: null })
     }
     const matrixSimilarity = pairMatrix(features)
     let id = 0

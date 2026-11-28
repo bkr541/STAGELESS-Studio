@@ -1,7 +1,7 @@
 import type { BeatMarkerMI, TrackIntelligenceAnalysis, TrackSectionMI } from '../types'
 import type { RekordboxPhrase, RekordboxPssiIntegrity } from '../../rekordboxImport/sourceTypes'
 
-export const MOTIF_VERSION = 'v4-native-1'
+export const MOTIF_VERSION = 'v4-native-2'
 export interface MotifInput {
   trackId: string
   revision: string
@@ -10,6 +10,7 @@ export interface MotifInput {
   sections: TrackSectionMI[]
   effectiveGrid: BeatMarkerMI[]
   effectiveBpm: number | null
+  gridStale?: boolean
   originalGrid: BeatMarkerMI[]
   phrases: RekordboxPhrase[]
   integrity?: RekordboxPssiIntegrity | null
@@ -27,6 +28,8 @@ export interface MotifPassage {
   startBoundaryIndex: number; endBoundaryIndex: number; occurrenceCount?: number
 }
 export interface MotifSoundEvent {
+  /** Compact measured descriptors for ordered arrangement matching; never a stem identity. */
+  timbreDescriptor?: number[]; envelopeDescriptor?: number[]
   startSec: number; endSec: number; lane: 'low' | 'percussion' | 'tonal'; familyId: string | null
   midi: number | null; noteLabel: string | null; pitchProminence: number | null
   normalizedPeakLevel: number; prototypeSimilarity: number | null

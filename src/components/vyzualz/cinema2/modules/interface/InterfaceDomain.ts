@@ -8,7 +8,7 @@ export const INTERFACE_PATTERNS=[
   {value:'overload',label:'Overload'}, {value:'hibernation',label:'Hibernation'},
 ] as const
 export type InterfacePattern=typeof INTERFACE_PATTERNS[number]['value']
-export const INTERFACE_PALETTE={background:[.009,.011,.015,1],structural:[.19,.20,.23,1],primary:[1,.025,.018,1],secondary:[1,.13,.035,1],accent:[1,.035,.025,1],body:[.87,.91,.96,1]} as const
+export const INTERFACE_PALETTE={background:[.009,.011,.015,1],structural:[.30,.32,.36,1],primary:[1,.025,.018,1],secondary:[1,.13,.035,1],accent:[1,.035,.025,1],body:[.87,.91,.96,1]} as const
 export const INTERFACE_CAMERA={position:[0,.2,10.6],target:[0,.35,.2],fovDegrees:42,minPosition:[-2,-.7,8.7],maxPosition:[2,1.5,12.5],minFovDegrees:39,maxFovDegrees:47} as const
 export const clamp01=(x:number)=>Math.max(0,Math.min(1,x))
 const wave=(v:number)=>.5+.5*Math.sin(v*Math.PI*2)

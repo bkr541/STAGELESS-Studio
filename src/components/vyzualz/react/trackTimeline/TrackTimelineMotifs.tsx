@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { TrackTimelineArrangement } from './TrackTimelineArrangement'
 import { AppIcon } from '../../../shared/icons/AppIcon'
 import type { AudioEngine } from '../../../../hooks/useAudioEngine'
 import type { BeatMarkerMI, TrackSectionMI } from '../../../../features/musicIntelligence/types'
@@ -7,14 +8,14 @@ import { retryMotifAnalysis } from '../../../../features/musicIntelligence/motif
 import type { MotifAnalysis, MotifInput, MotifPassage, MotifSoundEvent, MotifState } from '../../../../features/musicIntelligence/motif/types'
 import type { TrackTimelineModel } from './trackTimelineModel'
 import type { TrackTimelineViewport } from './trackTimelineViewport'
-interface Item { start: number; end: number; label: string; family?: string | null; role?: string; details: string[]; kind?: string; color?: string }
+export interface Item { start: number; end: number; label: string; family?: string | null; role?: string; details: string[]; kind?: string; color?: string }
 const stamp = (t: number) => `${t.toFixed(3)} s`
 function familyColor(id: string | null | undefined, lane: string) {
   if (!id) return '#879299'
   const n = Number(id.slice(1)) || 0
   return `hsl(${lane === 'Low tonal' ? 35 + n * 7 % 30 : lane === 'Percussive' ? 140 + n * 11 % 60 : lane === 'Mid/high tonal' ? 285 + n * 7 % 50 : 200 + n * 47 % 150} 65% 65%)`
 }
-function Lane({ label, items, grid = [], waveform, viewport, selected, notes = true, warm = false, onSelect, onSeek }: {
+export function Lane({ label, items, grid = [], waveform, viewport, selected, notes = true, warm = false, onSelect, onSeek }: {
   label: string; items: Item[]; grid?: BeatMarkerMI[]; waveform?: TrackTimelineModel['waveform']; viewport: TrackTimelineViewport
   selected: Item | null; notes?: boolean; warm?: boolean; onSelect: (item: Item) => void; onSeek: (t: number) => void
 }) {
@@ -43,7 +44,7 @@ function Lane({ label, items, grid = [], waveform, viewport, selected, notes = t
     for (const item of visible) {
       const left = x(item.start), right = Math.max(left + 2, x(item.end)), color = item.color ?? (waveform ? tint : familyColor(item.family, label))
       ctx.globalAlpha = selected?.family && item.family !== selected.family ? .18 : 1
-      if (label === 'Boundaries' || label === 'PSSI fills') {
+      if (item.kind && item.start === item.end) {
         ctx.strokeStyle = color; ctx.fillStyle = color; ctx.beginPath()
         if (item.kind === 'acoustic') ctx.arc(left, height / 2, 3, 0, Math.PI * 2)
         else if (item.kind === 'fill') { ctx.moveTo(left - 5, 6); ctx.lineTo(left + 5, 6); ctx.lineTo(left, 16); ctx.closePath() }
@@ -78,7 +79,7 @@ function Lane({ label, items, grid = [], waveform, viewport, selected, notes = t
       onClick={event => {
         const rect = event.currentTarget.getBoundingClientRect(), t = viewport.startSec + (event.clientX - rect.left) / rect.width * (viewport.endSec - viewport.startSec)
         const tolerance = (viewport.endSec - viewport.startSec) * 6 / Math.max(1, rect.width)
-        const hits = visible.filter(i => (label === 'Boundaries' || label === 'PSSI fills') ? Math.abs(i.start - t) <= tolerance : i.start <= t && i.end > t)
+        const hits = visible.filter(i => (i.kind && i.start === i.end) ? Math.abs(i.start - t) <= tolerance : i.start <= t && i.end > t)
         // Cycle coincident hit targets so every boundary remains inspectable.
         const item = hits.length ? hits[(Math.max(-1, hits.indexOf(selected!)) + 1) % hits.length] : null
         if (item) { setCursor(visible.indexOf(item)); onSelect(item) } else onSeek(t)
@@ -142,5 +143,6 @@ export function TrackTimelineMotifs({ input, result, state, engine, model, viewp
         {!!occurrences.length && <div className="ttv-motif-occurrences">{occurrences.slice(page * 20, page * 20 + 20).map((o, i) => <button type="button" key={`${o.start}-${i}`} onClick={() => { setSelected(o); seek(o.start) }}>{stamp(o.start)}</button>)}{page > 0 && <button type="button" onClick={() => setPage(p => p - 1)}>Previous occurrences</button>}{(page + 1) * 20 < occurrences.length && <button type="button" onClick={() => setPage(p => p + 1)}>More occurrences</button>}</div>}
       </div>
     </>}
+    <TrackTimelineArrangement input={input} viewport={viewport} onSeek={seek} />
   </section>
 }

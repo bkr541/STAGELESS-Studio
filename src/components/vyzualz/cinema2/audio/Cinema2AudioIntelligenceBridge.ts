@@ -1,3 +1,5 @@
+import { getArrangementArtifact, sampleArrangement } from '../../../../features/musicIntelligence/arrangement/runtime'
+import type { ArrangementFrame } from '../../../../features/musicIntelligence/arrangement/types'
 import {
   AudioFeatureBus,
   type AudioFeatureBusPublicationKind,
@@ -173,6 +175,8 @@ export interface Cinema2AudioIntelligenceCapabilities {
 }
 
 export interface Cinema2AudioIntelligenceFrame {
+  /** Optional, bounded loaded-track arrangement snapshot. Legacy frames remain valid. */
+  arrangement?: Readonly<ArrangementFrame> | null
   version: typeof CINEMA2_AUDIO_INTELLIGENCE_FRAME_VERSION
   visualFrameId: number
   /** Cinema 2.0 consumes upstream smoothing as-is and performs no hidden smoothing here. */
@@ -404,7 +408,9 @@ function buildSnapshot(input: {
   const section = currentSection(frame)
   const vocalPresence = resolveVocalPresence(frame, publication)
 
+  const arrangement = getArrangementArtifact(frame.trackId ?? null, frame.analysisRevision)
   const snapshot: Cinema2AudioIntelligenceFrame = {
+    arrangement: arrangement ? sampleArrangement(arrangement, frame.timeSec) : null,
     version: CINEMA2_AUDIO_INTELLIGENCE_FRAME_VERSION,
     visualFrameId: input.visualFrameId,
     smoothingOwnership: 'upstream-music-intelligence',

@@ -1,3 +1,5 @@
+import { useArrangementStore } from '../../../../features/musicIntelligence/arrangement/scheduling'
+import { getMusicalPerformance } from '../../cinema2/choreography/musical/integration'
 import { useMotifStore } from '../../../../features/musicIntelligence/motif/scheduling'
 import { AudioFeatureBus } from '../../../../features/musicIntelligence/AudioFeatureBus'
 import type { TrackIntelligenceAnalysis } from '../../../../features/musicIntelligence/types'
@@ -36,8 +38,15 @@ export function captureTrackTimelineExport({ engine, analysis, rgbWaveform, mode
 
   const motif = useMotifStore.getState()
   const motifMatches = motif.trackId === track.id && motif.input?.analysis === trackAnalysis
+  const arrangement = useArrangementStore.getState()
+  const arrangementMatches = motifMatches && arrangement.result?.trackId === track.id && arrangement.result.motifRevision === motif.revision
+  const musical = getMusicalPerformance()
+  const scoreMatches = arrangementMatches && musical?.score.artifact.revision === arrangement.result?.revision
   const effectiveBeats = engine.currentEffectiveBeatGrid ?? analysis.beatGrid
   return {
+    arrangementAnalysis: arrangementMatches ? arrangement.result : null,
+    arrangementAnalysisState: arrangementMatches ? arrangement.status : 'unavailable',
+    musicalChoreography: scoreMatches && musical ? { score: { ...musical.score, artifact: undefined }, performance: musical.performance } : null,
     motifAnalysis: motifMatches ? motif.result : null,
     motifAnalysisState: motifMatches ? motif.status : 'not_analyzed',
     nativeComparisonSections: motifMatches ? motif.result?.nativeSections ?? motif.nativeSections ?? null : null,

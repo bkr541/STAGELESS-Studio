@@ -13,6 +13,7 @@ export function sourceSnapshot(track: Track, analysis: TrackIntelligenceAnalysis
   const seed = track.importedAnalysisSeed, source = analysis.rekordboxSourceData
   return {
     trackId: track.id, revision: '', durationSec: analysis.durationMs / 1000, analysis, sections,
+    gridStale: track.analysisRuntime.gridStale || analysis.gridStale || false,
     effectiveGrid: track.analysisRuntime.effectiveBeatGrid ?? analysis.beatGrid,
     effectiveBpm: track.analysisRuntime.bpmOverride ?? analysis.bpmUsedForGrid ?? analysis.bpm,
     originalGrid: seed?.beatGrid ?? [],

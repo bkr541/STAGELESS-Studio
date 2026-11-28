@@ -1,3 +1,6 @@
+import { resolveMusicalPerformance, publishMusicalPerformance, getMusicalPerformance } from '../choreography/musical/integration'
+import { validMusicalAuthoring } from '../choreography/musical/MusicalChoreography'
+import type { MusicalChoreographyAuthoring } from '../choreography/musical/types'
 import { Cinema2PatternControlResolver } from '../conductor/Cinema2PatternControls'
 import { cinema2StableId, type Cinema2Color, type Cinema2ModuleTypeId, type Cinema2MediaSlotId } from '../contracts/Cinema2NativePresetManifest'
 import { Cinema2MediaSlotRuntime } from '../media/Cinema2MediaSlotRuntime'
@@ -49,10 +52,10 @@ export class Cinema2OverdrivePerformance {
   private basePattern:OverdrivePattern='core-lock';private pose:OverdrivePose=OVERDRIVE_POSES['core-lock']
   look:OverdriveLook=DEFAULT_OVERDRIVE_LOOK
   poolFrame={identity:'',event:null as string|null,reset:false,paused:true}
-  constructor(sample:(index:number)=>number){this.controller=new Cinema2MainframePatternController(createCinema2MainframePatternCycle(sample,OVERDRIVE_PATTERNS.map(p=>p.value)),'core-lock')}
+  constructor(sample:(index:number)=>number,private readonly musicalAuthoring:MusicalChoreographyAuthoring|null=null,private readonly musicalPresetId=''){this.controller=new Cinema2MainframePatternController(createCinema2MainframePatternCycle(sample,OVERDRIVE_PATTERNS.map(p=>p.value)),'core-lock')}
   update({frame,parameters}:Cinema2ModuleUpdateContext){
     const time=frame.transport?.timeSec??frame.audio?.upstream.timeSec??frame.elapsedTimeSec
-    const identity=JSON.stringify([frame.contextGeneration,frame.transport?.trackId,frame.audio?.upstream.sourceId,frame.audio?.upstream.publisherId,frame.audio?.discontinuity.generation,frame.audio?.upstream.analysisRevision,frame.audio?.upstream.timelineRevision])
+    const identity=JSON.stringify([frame.contextGeneration,frame.transport?.trackId,frame.audio?.upstream.sourceId,frame.audio?.upstream.publisherId,frame.audio?.discontinuity.generation,frame.audio?.upstream.analysisRevision,frame.audio?.upstream.timelineRevision,this.musicalAuthoring?frame.audio?.arrangement?.revision??null:null])
     const reset=identity!==this.identity||(this.lastTime!=null&&(time<this.lastTime-.035||time-this.lastTime>Math.max(1,frame.deltaTimeSec*6)))
     if(reset){this.clock.reset();this.policy.reset();this.controller.reset();this.lastBeat=null;this.phase=0}
     const n=(key:string,fallback:number,min=0,max=1)=>{const v=parameters.get(key);return typeof v==='number'&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):fallback}
@@ -62,43 +65,49 @@ export class Cinema2OverdrivePerformance {
     const active=frame.transport?.playing===true&&frame.transport.animationActive&&!frame.transport.paused
     const paused=frame.transport?.paused===true&&!reset
     const auto=parameters.get('autoPerformance')===true&&frame.transport?.sourcePresent===true
+    const musical = resolveMusicalPerformance(frame,this.musicalAuthoring,this.musicalPresetId,auto&&(active||paused),parameters.get('bpmSync')!==false&&frame.transport?.bpmSync!==false)
+    if(this.musicalAuthoring){if(musical)publishMusicalPerformance(musical);else if(getMusicalPerformance()?.score.presetId===this.musicalPresetId)publishMusicalPerformance(null)}
     const motion=n('motion',.65),reactivity=n('reactivity',.75)
     const authored=OVERDRIVE_PATTERNS.find(p=>p.value===parameters.get('pattern'))?.value??'core-lock'
     const trigger=CINEMA2_AFTERHOURS_TRIGGER_IDS.find(v=>v===parameters.get('trigger'))??'bar4'
     const controls=this.policy.update({saved:{patternChange:parameters.get('patternChange')===true,trigger},mood:frame.mood,autoPerformance:auto&&(active||paused)})
     const silence=auto&&(frame.mood?.silence??0)>.5
     const hold=!reset&&authored===this.lastPattern&&silence&&controls.automatic&&!controls.patternChange
-    if(!hold){const next=this.controller.update({authoredPattern:authored,patternChange:controls.patternChange,trigger:controls.trigger,absoluteBeat:beat,reset,triggerEventId:active&&!silence?resolveCinema2AfterhoursTriggerEventIdentity(frame,controls.trigger,reset?null:this.lastTime):null});this.basePattern=next.activePattern}
+    if(!hold){const next=this.controller.update({authoredPattern:authored,patternChange:musical?false:controls.patternChange,trigger:controls.trigger,absoluteBeat:beat,reset,triggerEventId:active&&!silence?resolveCinema2AfterhoursTriggerEventIdentity(frame,controls.trigger,reset?null:this.lastTime):null});this.basePattern=next.activePattern}
     if(active&&!silence&&this.lastBeat!=null)this.phase+=Math.max(0,Math.min(1,beat-this.lastBeat))
     const signal=(key:'energy'|'bass'|'mid'|'high'|'vocal'|'kick'|'snare'|'beat'|'build'|'drop'|'phrase')=>paused?this.look[key]:active&&!silence?n(key,0):0
     const build=signal('build'),drop=signal('drop')
-    const pattern=auto&&drop>.18?'overload':auto&&build>.52?'compression':this.basePattern
+    const planned=musical?.performance.pattern
+    const pattern=planned&&OVERDRIVE_PATTERNS.some(p=>p.value===planned)?planned as OverdrivePattern:auto&&drop>.18?'overload':auto&&build>.52?'compression':this.basePattern
     const target=OVERDRIVE_POSES[pattern]
     const lerp=reset||authored!==this.lastPattern?1:paused?0:1-Math.exp(-Math.max(0,Math.min(.25,frame.deltaTimeSec))*7)
     this.pose=target.map((v,i)=>this.pose[i]!+(v-this.pose[i]!)*lerp) as unknown as OverdrivePose
-    this.look={pattern,pose:this.pose,phase:this.phase,motion,intensity:n('intensity',.85,0,2),reactivity,size:n('size',1,.7,1.35),separation:n('separation',.02),rotation:n('rotation',.35,0,1.5),compression:n('compression',.15),piston:n('piston',.35),speaker:n('speaker',.45),aperture:n('aperture',.2),relay:n('relay',.5),radialLighting:n('radialLighting',1,0,1.5),reactorLighting:n('reactorLighting',1,0,1.5),blackoutDepth:n('blackoutDepth',.72),brightness:n('brightness',1.1,0,2),roughness:n('roughness',.32,.12,.9),reflection:n('reflection',.65,0,1.5),spill:n('spill',.65,0,1.5),key:n('key',.7,0,2),detail:n('detail',1),mode:str('mode','auto'),style:str('style','led'),text:str('text','OVERDRIVE'),mediaScale:n('mediaScale',1,.5,1.5),mediaRotation:n('mediaRotation',0,-180,180),bearingLeds:parameters.get('bearingLeds')===true,colors:{background:rgba('background'),metal:rgba('metal'),titanium:rgba('titanium'),carbon:rgba('carbon'),core:rgba('core'),conduit:rgba('conduit'),rim:rgba('rim'),accent:rgba('accent')},energy:signal('energy'),bass:signal('bass'),mid:signal('mid'),high:signal('high'),vocal:signal('vocal'),kick:signal('kick'),snare:signal('snare'),beat:signal('beat'),build,drop,phrase:signal('phrase')}
+    this.look={musical:musical?.performance??null,musicalAuthoring:musical?this.musicalAuthoring:null,pattern,pose:this.pose,phase:this.phase,motion,intensity:n('intensity',.85,0,2),reactivity,size:n('size',1,.7,1.35),separation:n('separation',.02),rotation:n('rotation',.35,0,1.5),compression:n('compression',.15),piston:n('piston',.35),speaker:n('speaker',.45),aperture:n('aperture',.2),relay:n('relay',.5),radialLighting:n('radialLighting',1,0,1.5),reactorLighting:n('reactorLighting',1,0,1.5),blackoutDepth:n('blackoutDepth',.72),brightness:n('brightness',1.1,0,2),roughness:n('roughness',.32,.12,.9),reflection:n('reflection',.65,0,1.5),spill:n('spill',.65,0,1.5),key:n('key',.7,0,2),detail:n('detail',1),mode:str('mode','auto'),style:str('style','led'),text:str('text','OVERDRIVE'),mediaScale:n('mediaScale',1,.5,1.5),mediaRotation:n('mediaRotation',0,-180,180),bearingLeds:parameters.get('bearingLeds')===true,colors:{background:rgba('background'),metal:rgba('metal'),titanium:rgba('titanium'),carbon:rgba('carbon'),core:rgba('core'),conduit:rgba('conduit'),rim:rgba('rim'),accent:rgba('accent')},energy:signal('energy'),bass:signal('bass'),mid:signal('mid'),high:signal('high'),vocal:signal('vocal'),kick:signal('kick'),snare:signal('snare'),beat:signal('beat'),build,drop,phrase:signal('phrase')}
     const mediaTrigger=CINEMA2_AFTERHOURS_TRIGGER_IDS.find(v=>v===parameters.get('poolTrigger'))??'bar4'
     this.poolFrame={identity,reset,paused:!active,event:active&&!silence?resolveCinema2AfterhoursTriggerEventIdentity(frame,mediaTrigger,reset?null:this.lastTime):null}
     this.identity=identity;this.lastTime=time;this.lastBeat=beat;this.lastPattern=authored
   }
-  inspect(){return {...this.policy.inspect(),activePattern:this.look.pattern,basePattern:this.basePattern,phase:this.phase,drop:this.look.drop}}
+  inspect(){return {...this.policy.inspect(),activePattern:this.look.pattern,basePattern:this.basePattern,phase:this.phase,drop:this.look.drop,musical:this.look.musical??null}}
 }
 export const cinema2OverdriveNativeModuleDefinition:Readonly<Cinema2ModuleTypeDefinition>={
   typeId:CINEMA2_OVERDRIVE_MODULE_TYPE_ID,version:1,
   create(context:Cinema2ModuleCreateContext){
-    const performance=new Cinema2OverdrivePerformance(i=>context.randomness.sample('overdrive-pattern-order',i))
+    const authored=context.module.parameters?.musicalChoreography
+    const musicalAuthoring=validMusicalAuthoring(authored)&&authored.bindings.every(b=>b.targetKind==='camera'?b.targetIds.every(id=>id===authored.camera?.id):b.targetIds.every(id=>/^(speaker|inner|spoke|ring|core|rear|cavity|panel):[0-9]$/.test(id)))?authored:null
+    const musicalPresetId=typeof context.module.parameters?.musicalPresetId==='string'?context.module.parameters.musicalPresetId:''
+    const performance=new Cinema2OverdrivePerformance(i=>context.randomness.sample('overdrive-pattern-order',i),musicalAuthoring,musicalPresetId)
     const pool=context.mediaPoolSource?context.resources.acquire('overdrive:pool','OverdriveMediaPool',gl=>new OverdrivePool(context.mediaPoolSource!,new Cinema2MediaSlotRuntime(gl,poolSlots)),p=>p.dispose()):null
     let setup:{library:Cinema2ThreeLibrary;merge:Merge}|null=null,scene:OverdriveScene|null=null,bridge:Cinema2ThreeSceneBridge|null=null
     let starting=false,disposed=false,aspect=16/9,reported=-1
     const diagnostics:Cinema2ModuleDiagnostic[]=[]
     const report=(error:unknown)=>diagnostics.push({code:'CINEMA2_OVERDRIVE_FAILED',message:error instanceof Error?error.message:String(error),path:'$.modules'})
-    return {lifecycle:{update(update:Cinema2ModuleUpdateContext){performance.update(update);const f=performance.poolFrame;pool?.update(f.identity,f.event,f.reset,f.paused,(performance.look.mode==='pool'||performance.look.mode==='auto'))},dispose(){disposed=true}},render:{providers:[{
+    return {lifecycle:{update(update:Cinema2ModuleUpdateContext){performance.update(update);const f=performance.poolFrame;pool?.update(f.identity,f.event,f.reset,f.paused,(performance.look.mode==='pool'||performance.look.mode==='auto'))},dispose(){disposed=true;if(musicalAuthoring&&getMusicalPerformance()?.score.presetId===musicalPresetId)publishMusicalPerformance(null)}},render:{providers:[{
       id:`${context.module.id}:chamber`,moduleId:context.module.id,intent:'world' as const,
       execute(execution){if(disposed||diagnostics.length)return;aspect=execution.camera?.aspect??execution.width/Math.max(1,execution.height)
         if(!starting){starting=true;void Promise.all([loadCinema2ThreeLibrary(),import('three/examples/jsm/utils/BufferGeometryUtils.js')]).then(([library,{mergeGeometries}])=>{if(!disposed)setup={library,merge:mergeGeometries}}).catch(e=>{if(!disposed)report(e)})}
         if(setup&&!bridge){const {library,merge}=setup;const root=new library.THREE.Group();try{bridge=context.resources.acquire('overdrive:scene','OverdriveThreeChamber',gl=>new Cinema2ThreeSceneBridge(gl,library,[{asset:{id:'overdrive-geometry',scene:root,animations:[],triangleCount:0,gpuBytes:0,metadata:describeCinema2LoadedModel(root)},node:null,preserveMaterials:true}],{hdr:true,modelController:{attach:r=>{const chamber=new OverdriveScene(library,merge,r,{limitBreak:context.module.parameters?.limitBreak===true});scene=chamber;void chamber.loadSpeakers().catch(e=>{if(!disposed&&scene===chamber)report(e)})},beforeDraw:quality=>{const look=performance.look;const direct=context.media.get('coreMedia');const usePool=look.mode==='pool'||(look.mode==='auto'&&context.mediaPoolSource?.getSelection()!=null);const media=usePool?pool?.resource??null:direct;scene?.apply({...look,mode:look.mode==='auto'?(media?'media':'procedural'):look.mode},media,quality,aspect)},dispose:()=>scene?.dispose()}}),v=>v.dispose())}catch(e){scene?.dispose();scene=null;report(e);return}}
         if(bridge){bridge.draw(execution,{...CINEMA2_THREE_DEFAULT_OVERRIDES,environmentIntensity:overdriveEnvironmentGain(performance.look)});if(bridge.ready){const bytes=bridge.estimateGpuBytes()+(pool?.resource?pool.resource.width*pool.resource.height*4:0);if(bytes!==reported){reported=bytes;context.resources.reportGpuBytes(bytes)}}}
       },
-    }]},getDiagnostics:()=>diagnostics,inspect:()=>({...performance.inspect(),renderReady:bridge?.ready===true&&scene?.speakersReady===true,userMedia:context.media.get('coreMedia')!=null,poolReady:pool?.resource!=null})}
+    }]},getDiagnostics:()=>diagnostics,inspect:()=>({...performance.inspect(),musicalCapability:musicalAuthoring?'enabled':authored?'invalid-fallback':'legacy',renderReady:bridge?.ready===true&&scene?.speakersReady===true,userMedia:context.media.get('coreMedia')!=null,poolReady:pool?.resource!=null})}
   },
 }

@@ -1,3 +1,5 @@
+import { resolveMusicalPerformance } from '../choreography/musical/integration'
+import type { MusicalChoreographyAuthoring } from '../choreography/musical/types'
 import type {
   Cinema2CameraTempoManifest,
   Cinema2CameraControlBindingsManifest,
@@ -135,6 +137,8 @@ const SPLINE_SAMPLES_PER_SEGMENT = 200
  * Screen-space effects never participate in this service.
  */
 export class Cinema2CameraRuntime {
+  private readonly musicalAuthoring: MusicalChoreographyAuthoring | null
+  private readonly musicalPresetId: string
   private readonly authoredCamera: Readonly<Cinema2CameraManifest> | null
   private readonly targets: CameraTargetSet
   private previousPose: CameraPose | null = null
@@ -176,6 +180,8 @@ export class Cinema2CameraRuntime {
     private readonly spatial: Cinema2SpatialRuntime,
     private readonly readFraming?: () => Readonly<Cinema2CameraFraming>,
   ) {
+    this.musicalAuthoring = plan.manifest.musicalChoreography ?? null
+    this.musicalPresetId = plan.presetId
     this.authoredCamera = selectAuthoredCamera(plan)
     this.targets = indexCameraTargets(plan.targets.targets, this.authoredCamera?.id ?? null)
     for (const target of plan.targets.targets) {
@@ -195,6 +201,11 @@ export class Cinema2CameraRuntime {
 
   update(frame: Readonly<Cinema2ModuleFrameReadContext>): Readonly<Cinema2CameraFrame> {
     if (this.disposed) return this.currentFrame
+    const musical = resolveMusicalPerformance(frame, this.musicalAuthoring, this.musicalPresetId, !!this.musicalAuthoring && this.parameters.getValue(this.musicalAuthoring.autoPerformanceParameterId as Cinema2ParameterId) === true)?.performance ?? null
+    if (musical) {
+      const mediaTime = musical.restStartSec ?? frame.transport!.timeSec
+      frame = { ...frame, elapsedTimeSec: mediaTime }
+    }
     const previousFramedPose = this.readFraming ? this.previousPose : null
     const previousContinuousPose = this.authoredCamera?.motion?.preservePoseOnDiscontinuity ? this.previousPose : null
     if (frame.audio?.discontinuity.occurred && frame.audio.discontinuity.reason !== 'activation') {
@@ -321,9 +332,14 @@ export class Cinema2CameraRuntime {
         pose = { ...pose, position: rotate(pose.position), target: rotate(pose.target) }
       }
     }
+    if (musical && !hardMotionOff && this.authoredCamera.id === this.musicalAuthoring?.camera?.id) {
+      const angle = musical.cameraOrbitDegrees * Math.PI / 180 * motionPermission
+      const x = pose.position[0] - pose.target[0], z = pose.position[2] - pose.target[2]
+      pose = { ...pose, position: freezeVec3([pose.target[0] + x * Math.cos(angle) + z * Math.sin(angle), pose.position[1], pose.target[2] - x * Math.sin(angle) + z * Math.cos(angle) + musical.cameraDolly * motionPermission]) }
+    }
     const safe = clampPose(pose, safety, safetyReference)
     const smoothingMs = resolveSmoothingMs(camera, this.parameters)
-    let smoothed = hardMotionOff || (controlled && motionAmount === 0) || (!motionActive && controlsChanged) ? safe.pose
+    let smoothed = musical ? safe.pose : hardMotionOff || (controlled && motionAmount === 0) || (!motionActive && controlsChanged) ? safe.pose
       : !motionActive && this.previousPose && !controlsChanged ? clonePose(this.previousPose)
       : this.previousPose && smoothingMs > 0
         ? smoothPose(this.previousPose, safe.pose, motionDeltaTimeSec, smoothingMs)

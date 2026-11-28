@@ -223,7 +223,17 @@ const motifLanes = motif ? [
   {name:'Percussive',kind:'ranges',color:'#71d4ab',items:motifRanges(motif.percussion,'Percussive candidate')},
   {name:'Mid/high tonal',kind:'ranges',color:'#e4a0db',items:motifRanges(motif.tonal,'Tonal candidate')},
 ] : [];
+const arrangement = data.arrangementAnalysis, musical = data.musicalChoreography;
+const arrangementLanes = arrangement ? [
+  {name:'Arrangement roles',kind:'ranges',color:'#be9bf5',items:arrangement.chapters.map(c=>({time:c.startSec,end:c.endSec,label:c.role,detail:[c.source,'Development '+num(c.development)]}))},
+  {name:'Ordered motifs',kind:'ranges',color:'#e8c56d',items:arrangement.occurrences.map(o=>({time:o.startSec,end:o.endSec,label:o.motifId,detail:[o.lane,o.relation,'Composite similarity '+num(o.similarity)]}))},
+  {name:'Layer activity',kind:'ranges',color:'#71d4ab',items:arrangement.activity.map(a=>({time:a.startSec,end:a.endSec,label:a.familyId,detail:[a.lane,a.state]}))},
+  {name:'Visual rests',kind:'ranges',color:'#9baeb8',items:arrangement.rests.map(r=>({time:r.startSec,end:r.endSec,label:r.kind,detail:['Source confidence '+num(r.confidence)]}))},
+] : [];
+if(musical?.score)for(const role of ['primary','secondary','accent','impact'])arrangementLanes.push({name:'Compiled score · '+role,kind:'ranges',color:'#c4a8ee',items:musical.score.cues.filter(c=>c.role===role).map(c=>({time:c.startSec,end:c.endSec,label:c.familyId||c.source,detail:[c.source,c.bindingId,c.sequence,c.targetIds.join(', '),'Authored strength '+num(c.strength)]}))});
+if(musical?.score?.camera)arrangementLanes.push({name:'Camera intent',kind:'ranges',color:'#9db0d2',items:musical.score.camera.intents.map(c=>({time:c.startSec,end:c.endSec,label:c.mode,detail:[c.evidence,musical.score.camera.targetId]}))});
 const lanes = [
+  ...arrangementLanes,
   ...motifLanes,
   {name:'STAGELESS beats', kind:'beats', items:beatItems(timeline.beats, 'Effective grid'), color:'#68daca'},
   {name:'STAGELESS sections', kind:'ranges', items:sectionItems(data.nativeComparisonSections ?? analysis.sections)},

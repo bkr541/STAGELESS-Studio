@@ -45,7 +45,9 @@ export function overdriveLightingLevel(zone:OverdriveLightZone,sector:number,l:O
   const base=(.11+.56*program)*(concealed?.66:1)
   const selective=concealed ? (1-depth*.52)+depth*.52*program : 1-depth*.30*(1-program)
   const blackout=l.pattern==='blackout' ? .16 : 1
-  return clamp((base+reactive*program)*selective*blackout*l.pose[7]*l.intensity*(concealed?l.reactorLighting:l.radialLighting),0,2.2)
+  const address=`${zone}:${sector}`, musical=l.musical, binding=l.musicalAuthoring?.bindings.find(b=>b.targetIds.includes(address)&&b.role!=='impact')
+  const composed=musical&&binding ? musical.rest&&binding.allowRestSuppression?0:binding.role==='atmosphere'?1:1+((.38+1.8*(musical.targetLevels[address]??0))-1)*Math.max(0,l.reactivity) : musical?.rest&&l.musicalAuthoring?.bindings.some(b=>b.allowRestSuppression&&b.targetIds.includes(address))?0:1+(musical?.targetLevels[address]??0)*.8*Math.max(0,l.reactivity)
+  return clamp(composed*(base+reactive*program)*selective*blackout*l.pose[7]*l.intensity*(concealed?l.reactorLighting:l.radialLighting),0,2.2)
 }
 
 /** The low-frequency cone excursion is simulated at a visible, beat-derived

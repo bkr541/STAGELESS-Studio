@@ -1,3 +1,4 @@
+import type { MusicalChoreographyAuthoring } from '../choreography/musical/types'
 import type { Cinema2RenderTargetDescriptor, Cinema2RenderTargetOwnershipClass } from './Cinema2RenderTargets'
 import type { PresetDiscoveryFields } from '../../react/presetDiscovery'
 
@@ -964,6 +965,8 @@ export interface Cinema2RuntimeParameterConsumerManifest {
  * optional so a minimal preset is not forced to author unused engine domains.
  */
 export interface Cinema2NativePresetManifest {
+  /** Optional pilot capability. Absence preserves the existing performance path. */
+  musicalChoreography?: MusicalChoreographyAuthoring
   schemaId: typeof CINEMA2_NATIVE_PRESET_SCHEMA_ID
   schemaVersion: typeof CINEMA2_NATIVE_PRESET_SCHEMA_VERSION
   id: Cinema2PresetId
