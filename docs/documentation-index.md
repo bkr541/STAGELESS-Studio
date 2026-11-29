@@ -89,6 +89,7 @@ Each specification tracks its preset’s implementation status and requirements.
 
 | Document | Scope |
 | --- | --- |
+| `docs/layout-lab-cinema-still-artwork.md` | Custom Cinema Still background assets, generation provenance, and coordinated Midjourney prompts for all six engines |
 | `docs/preset-store/PHASE_00_AUDIT.md` | Preset Store current-tree audit and proposed middle-only architecture; Phase 01 approval gate |
 | `docs/preset-store/IMPLEMENTATION_CHECKLIST.md` | Preset Store requirement-to-phase acceptance map and baseline status |
 | `docs/preset-store/OPEN_DECISIONS.md` | Preset Store operator decisions and local/test, payment, content and publishing gates |

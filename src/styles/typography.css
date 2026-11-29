@@ -94,6 +94,16 @@
 :root body .rv-engine-card--compact .rv-engine-dropdown-label {
   font-size: clamp(11px, 11cqi, 16px);
 }
+/* Layout Lab's engine-name display role uses the bundled Modular face in every mockup variant. */
+:root {
+  --type-engine-mockup-family: 'STAGELESS Modular', var(--font-ui, sans-serif);
+  --type-engine-mockup-weight: 200;
+}
+:root body .ll-eng-card .rv-engine-dropdown-label {
+  font-family: var(--type-engine-mockup-family);
+  font-weight: var(--type-engine-mockup-weight);
+  font-synthesis: none;
+}
 .rv-engine-dropdown-pixel-label {
   width: auto;
   height: .75em;

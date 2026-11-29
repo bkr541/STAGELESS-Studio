@@ -127,6 +127,11 @@
 .ll-eng-row--cinema-still .rv-engine-dropdown-copy { height: 100%; align-content: center; }
 .ll-eng-row--cinema-still .ll-eng-mark { display: block; inset: 10px auto 10px 0; width: 2px; background: var(--ll-eng-art-accent); opacity: 0; }
 .ll-eng-row--cinema-still [aria-selected='true'] .ll-eng-mark { opacity: 1; }
+/* Keep the complete DJ pose and decks visible instead of cropping to a dark shoulder. */
+.ll-eng-row--cinema-still .ll-eng-card[data-engine='headliner'] .ll-eng-art img { object-fit: contain; }
+.ll-eng-row--cinema-still .ll-eng-card[data-engine='headliner'] .ll-eng-art::after {
+  background: linear-gradient(90deg, #06090f 0%, #06090fcc 32%, #06090f18 53%, transparent 64%);
+}
 
 .ll-eng-row--film-gate .ll-eng-card { border-radius: 2px; background: #1a1512; padding: 0 0 0 14px; }
 .ll-eng-row--film-gate .ll-eng-art {

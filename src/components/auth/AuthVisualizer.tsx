@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { drawCinemaPortal, drawCanvasBloom, drawHeadlinerEchoes } from './AuthCinemaStillScenes'
 
 /**
  * Pre-auth ambient visualizer for the login / signup card’s right panel. A
@@ -6,7 +7,8 @@ import { useEffect, useRef } from 'react'
  * React engines' signature looks — Sound Drawing scope, Cinema constellation,
  * CANVAS depth field, LaserDMX beam matrix, PixGrid, Headliner DJ/deck echoes
  * — on a synthetic 124 BPM
- * pulse. No audio, no engine runtime.
+ * pulse. Layout Lab can select procedural Cinema Still interpretations for Cinema 2.0,
+ * CANVAS and HEADLINER. No audio, no engine runtime.
  */
 
 const ICE = '142, 244, 255'
@@ -14,6 +16,20 @@ const CYAN = '74, 199, 219'
 const DEEP = '6, 120, 160'
 const MAGENTA = '184, 79, 201'
 const GREEN = '97, 214, 170'
+
+interface ScenePalette { ice: string; cyan: string; deep: string; magenta: string; lasers?: readonly string[] }
+const DEFAULT_PALETTE: ScenePalette = { ice: ICE, cyan: CYAN, deep: DEEP, magenta: MAGENTA }
+// Layout Lab Cinema Still artwork palettes, in the same order as SCENES.
+const CINEMA_STILL_PALETTES: readonly ScenePalette[] = [
+  { ice: '231,203,255', cyan: '175,100,248', deep: '94,40,167', magenta: '198,126,255' },
+  { ice: '177,226,255', cyan: '80,189,255', deep: '36,86,157', magenta: '159,121,255' },
+  { ice: '255,222,201', cyan: '244,157,132', deep: '143,65,55', magenta: '255,180,151' },
+  { ice: '191,241,255', cyan: '48,203,241', deep: '91,37,131', magenta: '245,66,181',
+    lasers: ['245,66,181','48,203,241','213,95,241','245,66,181','48,203,241','191,241,255','245,66,181','48,203,241','213,95,241','245,66,181','48,203,241','191,241,255'] },
+  { ice: '255,221,155', cyan: '255,164,53', deep: '155,67,17', magenta: '255,191,99' },
+  { ice: '160,241,242', cyan: '82,220,225', deep: '22,94,115', magenta: '58,171,187' },
+]
+
 
 const SCENE_MS = 4600
 const FADE_MS = 950
@@ -34,6 +50,7 @@ type SceneFn = (
   h: number,
   s: Signal,
   alpha: number,
+  palette?: ScenePalette,
 ) => void
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
@@ -107,7 +124,9 @@ function drawEngineLabel(
   s: Signal,
   reveal: number,
   exit: number,
+  palette: ScenePalette = DEFAULT_PALETTE,
 ) {
+  const { ice: ICE, cyan: CYAN, magenta: MAGENTA } = palette
   const mIn = clamp01(reveal)
   const mOut = clamp01(exit)
   if (mIn <= 0.001 || mOut >= 0.999) return
@@ -266,7 +285,8 @@ function drawEngineLabel(
 }
 
 // ── Scene: Sound Drawing — a glowing Lissajous scope trace ────────────────────
-const drawScope: SceneFn = (ctx, w, h, s, alpha) => {
+const drawScope: SceneFn = (ctx, w, h, s, alpha, palette = DEFAULT_PALETTE) => {
+  const { ice: ICE, cyan: CYAN, deep: DEEP } = palette
   const size = Math.min(w * .52, h * .65)
   const yaw = s.t * .17 + .55
   const pitch = .42 + Math.sin(s.t * .23) * .22
@@ -309,14 +329,14 @@ const drawScope: SceneFn = (ctx, w, h, s, alpha) => {
 }
 
 // A perspective particle volume adds near/far motion to every engine scene.
-function drawDepthField(ctx: CanvasRenderingContext2D, w: number, h: number, s: Signal) {
+function drawDepthField(ctx: CanvasRenderingContext2D, w: number, h: number, s: Signal, color = ICE) {
   ctx.save()
   for (let i = 0; i < 90; i++) {
     const z = 1 + ((hash01(i * 3) * 5 - s.t * .12) % 5 + 5) % 5
     const perspective = 1.8 / z
     const x = w / 2 + (hash01(i * 3 + 1) - .5) * w * perspective
     const y = h / 2 + (hash01(i * 3 + 2) - .5) * h * perspective
-    ctx.fillStyle = `rgba(${ICE}, ${.08 + .26 / z})`
+    ctx.fillStyle = `rgba(${color}, ${.08 + .26 / z})`
     ctx.beginPath()
     ctx.arc(x, y, Math.max(.4, 1.6 / z), 0, TAU)
     ctx.fill()
@@ -500,7 +520,9 @@ const drawTunnel: SceneFn = (ctx, w, h, s, alpha) => {
 // ── Scene: LaserDMX — festival rig, cue-sequenced to the beat grid ───────────
 const LASER_COLS = [CYAN, ICE, MAGENTA, GREEN, CYAN, ICE, CYAN, GREEN, ICE, MAGENTA, CYAN, ICE]
 
-const drawBeams: SceneFn = (ctx, w, h, s, alpha) => {
+const drawBeams: SceneFn = (ctx, w, h, s, alpha, palette = DEFAULT_PALETTE) => {
+  const ICE = palette.ice
+  const colors = palette.lasers ?? LASER_COLS
   const beat = s.t * (BPM / 60)
   const bar = Math.floor(beat / 4)
   const cue = bar % 5
@@ -509,7 +531,7 @@ const drawBeams: SceneFn = (ctx, w, h, s, alpha) => {
   const beatInBar = beat % 4
   // pre-drop blackout: last half beat of every 4th bar
   const blackout = bar % 4 === 3 && beatInBar > 3.5
-  const N = LASER_COLS.length
+  const N = colors.length
   // Rig around the whole frame: 0-2 ceiling truss, 3-4 side walls, 5-6 floor.
   const E: Array<[number, number]> = [
     [w * 0.12, h * 0.05],
@@ -580,7 +602,7 @@ const drawBeams: SceneFn = (ctx, w, h, s, alpha) => {
     const base = cue === 2 ? 0.5 : 0.16
     const bright = clamp01(base + kick * 0.55 + 0.12 * Math.sin(s.t * 1.7 + i)) * flick
     const hw = 1 + kick * 1.4
-    const col = LASER_COLS[i]
+    const col = colors[i]
 
     const g = ctx.createLinearGradient(sx, sy, sx + nx * bl, sy + ny * bl)
     g.addColorStop(0, `rgba(${col}, ${bright})`)
@@ -621,7 +643,8 @@ const drawBeams: SceneFn = (ctx, w, h, s, alpha) => {
 }
 
 // ── Scene: PixGrid — cell field with a beat wipe ─────────────────────────────
-const drawPixGrid: SceneFn = (ctx, w, h, s, alpha) => {
+const drawPixGrid: SceneFn = (ctx, w, h, s, alpha, palette = DEFAULT_PALETTE) => {
+  const { ice: ICE, cyan: CYAN } = palette
   const cols = 15
   const rows = 11
   const pad = Math.min(w, h) * 0.1
@@ -938,15 +961,17 @@ const LABEL_IN_MS = 900
 function drawEngineLabels(
   ctx: CanvasRenderingContext2D, w: number, h: number, signal: Signal,
   elapsed: number | null,
+  names: readonly string[] = SCENE_NAMES,
+  palettes?: readonly ScenePalette[],
 ) {
-  const mode = elapsed === null ? 1 : Math.floor(elapsed / SCENE_MS) % SCENE_NAMES.length
+  const mode = elapsed === null ? 1 : Math.floor(elapsed / SCENE_MS) % names.length
   const into = elapsed === null ? 0 : elapsed % SCENE_MS
   const reveal = elapsed === null ? 1 : clamp01(into / LABEL_IN_MS)
   const exit = elapsed === null ? 0 : clamp01((into - SCENE_MS + FADE_MS) / FADE_MS)
-  drawEngineLabel(ctx, w, h, SCENE_NAMES[mode], mode, signal, reveal, exit)
+  drawEngineLabel(ctx, w, h, names[mode], mode, signal, reveal, exit, palettes?.[mode])
 }
 
-export function AuthVisualizer() {
+export function AuthVisualizer({ cinemaStillScenes = false }: { cinemaStillScenes?: boolean } = {}) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -977,6 +1002,14 @@ export function AuthVisualizer() {
     let prev = performance.now()
     let beatEnv = 0
     const started = prev
+    const names = cinemaStillScenes ? SCENE_NAMES.map((name, index) => index === 1 ? 'CINEMA 2.0' : name) : SCENE_NAMES
+    const palettes = cinemaStillScenes ? CINEMA_STILL_PALETTES : undefined
+    const scenes = [...SCENES]
+    if (cinemaStillScenes) {
+      scenes[1] = drawCinemaPortal
+      scenes[2] = drawCanvasBloom
+      scenes[5] = drawHeadlinerEchoes
+    }
 
     const frame = (now: number) => {
       if (disposed || document.hidden || width < 2 || height < 2) return
@@ -1010,15 +1043,16 @@ export function AuthVisualizer() {
       const elapsed = t * 1000
       const idx = Math.floor(elapsed / SCENE_MS) % SCENES.length
       const into = elapsed % SCENE_MS
-      SCENES[idx](ctx, width, height, s, 1)
+      scenes[idx](ctx, width, height, s, 1, palettes?.[idx])
       if (into > SCENE_MS - FADE_MS) {
         const nextIdx = (idx + 1) % SCENES.length
         const k = (into - (SCENE_MS - FADE_MS)) / FADE_MS
-        SCENES[nextIdx](ctx, width, height, s, k * k)
+        scenes[nextIdx](ctx, width, height, s, k * k, palettes?.[nextIdx])
       }
 
-      drawDepthField(ctx, width, height, s)
-      drawEngineLabels(ctx, width, height, s, elapsed)
+      if (!cinemaStillScenes || ![1, 2, 5].includes(idx)) drawDepthField(ctx, width, height, s, palettes?.[idx].ice)
+      drawEngineLabels(ctx, width, height, s, elapsed, names, palettes)
+      if (cinemaStillScenes && canvas.dataset.authScene !== names[idx]) canvas.dataset.authScene = names[idx]
 
       raf = requestAnimationFrame(frame)
     }
@@ -1027,9 +1061,12 @@ export function AuthVisualizer() {
       const staticSig: Signal = { t: 0.6, beat: 0, energy: 0.5, low: 0.5, mid: 0.6, high: 0.5 }
       ctx.fillStyle = '#030508'
       ctx.fillRect(0, 0, width, height)
-      drawConstellation(ctx, width, height, staticSig, 1)
-      drawDepthField(ctx, width, height, staticSig)
-      drawEngineLabels(ctx, width, height, staticSig, null)
+      if (cinemaStillScenes) drawCinemaPortal(ctx, width, height, staticSig, 1)
+      else {
+        drawConstellation(ctx, width, height, staticSig, 1)
+        drawDepthField(ctx, width, height, staticSig)
+      }
+      drawEngineLabels(ctx, width, height, staticSig, null, names, palettes)
     }
 
     // ResizeObserver wakes the animation once layout is ready. Hidden mobile
@@ -1063,7 +1100,7 @@ export function AuthVisualizer() {
       window.removeEventListener('resize', start)
       document.removeEventListener('visibilitychange', onVisibility)
     }
-  }, [])
+  }, [cinemaStillScenes])
 
   return <canvas ref={canvasRef} className="auth-visualizer" aria-hidden="true" />
 }

@@ -45,10 +45,10 @@ describe('isolated Layout Lab', () => {
       await act(async () => root!.render(<LayoutLabModal onClose={onClose} />))
       const canvas = popupDocument.querySelector('main[aria-label="Layout Lab canvas"]')!
       expect(canvas).not.toBeNull()
-      expect(canvas.querySelectorAll('[role="tab"]')).toHaveLength(12)
+      expect(canvas.querySelectorAll('[role="tab"]')).toHaveLength(8)
       expect(canvas.querySelectorAll('#layout-lab-tab-15-panel [data-live-input-study]')).toHaveLength(4)
-      expect(canvas.querySelectorAll('[data-audio-dock-study]')).toHaveLength(5)
-      expect(canvas.querySelectorAll('[data-pad-study]')).toHaveLength(2)
+      expect(canvas.querySelectorAll('[data-audio-dock-study]')).toHaveLength(0)
+      expect(canvas.querySelectorAll('[data-pad-study]')).toHaveLength(0)
       expect(canvas.querySelectorAll('[data-engine-study]')).toHaveLength(9)
       expect(canvas.querySelectorAll('[data-nav-icon-study]')).toHaveLength(0)
       expect(canvas.querySelector('[data-left-nav-study], .az-sidebar')).toBeNull()

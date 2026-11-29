@@ -7,3 +7,50 @@
 .ll-auth-device figcaption { margin-bottom: 8px; color: rgba(196, 207, 211, .58); font: var(--type-window-heading); letter-spacing: var(--type-window-heading-tracking); text-transform: uppercase; }
 .ll-auth-frame { display: block; max-width: 100%; border: 1px solid rgba(154, 178, 188, .26); border-radius: 6px; background: #04060a; }
 .ll-auth-device--mobile .ll-auth-frame { border-radius: 28px; }
+
+/* Palette-only preview: preserve production markup, geometry, control treatments and animation. */
+.ll-auth-preview {
+  --auth-aqua: #a5eeee;
+  --auth-panel: #17272e;
+  --auth-page: #0b151a;
+  --auth-muted: #a1afb7;
+  --dv-control-accent: var(--auth-aqua);
+  --text-dim: var(--auth-muted);
+  background: var(--auth-page);
+}
+.ll-auth-preview::before {
+  background-image:
+    linear-gradient(rgba(165, 238, 238, .018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(165, 238, 238, .018) 1px, transparent 1px);
+}
+.ll-auth-preview .auth-panels { border-color: #405860; }
+.ll-auth-preview .auth-panel--form { background: var(--auth-panel); }
+.ll-auth-preview .auth-panel--emblem { background: var(--auth-page); }
+.ll-auth-preview .auth-form-title { color: #e8eff2; }
+.ll-auth-preview .auth-form-sub,
+.ll-auth-preview .auth-switch,
+.ll-auth-preview .auth-checkbox { color: var(--auth-muted); }
+.ll-auth-preview .auth-link { color: var(--auth-aqua); }
+.ll-auth-preview .auth-link:hover,
+.ll-auth-preview .auth-field-eye:hover { color: #e8eff2; }
+.ll-auth-preview .auth-submit {
+  border-color: rgba(165, 238, 238, .4);
+  background: rgba(89, 133, 137, .16);
+  color: var(--auth-aqua);
+}
+.ll-auth-preview .auth-submit:hover:not(:disabled) {
+  border-color: rgba(165, 238, 238, .55);
+  background: rgba(89, 133, 137, .26);
+}
+.ll-auth-preview .auth-submit:disabled {
+  border-color: rgba(154, 178, 188, .12);
+  background: rgba(255, 255, 255, .02);
+  color: rgba(196, 207, 211, .4);
+}
+.ll-auth-preview .auth-emblem-mist {
+  background: linear-gradient(to top,
+    rgba(11, 21, 26, .95) 0%,
+    rgba(11, 21, 26, .5) 40%,
+    rgba(11, 21, 26, .1) 70%,
+    transparent 100%);
+}

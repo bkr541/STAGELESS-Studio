@@ -1,7 +1,8 @@
-import { useState, type CSSProperties } from 'react'
+import { useId, useState, type CSSProperties } from 'react'
 import { ReactEngineCardContents } from '../ReactEngineBrowser'
 import { REACT_ENGINE_CATALOG, REACT_ENGINE_IDS, type ReactLiveEngineId } from '../reactEngineCatalog'
 import studyStyles from './engineDropdownStudies.css?inline'
+import { CINEMA_STILL_ARTWORK } from './cinemaStillArtwork'
 
 /**
  * Blueprint and image treatments use the production card dimensions and shared engine typography.
@@ -27,11 +28,38 @@ const ENGINE_ART: Record<ReactLiveEngineId, { src: string; accent: string; posit
   headliner: { src: '/layout-lab/headliner.png', accent: '#52eef1', position: '75% 32%' },
 }
 
+/** Original cinematic backgrounds for this row; other studies keep their existing artwork. */
+const CINEMA_STILL_ART: typeof ENGINE_ART = {
+  ...ENGINE_ART,
+  cinema2: { ...ENGINE_ART.cinema2, src: CINEMA_STILL_ARTWORK.cinema2, position: '50% 50%' },
+  xyScope: { ...ENGINE_ART.xyScope, src: CINEMA_STILL_ARTWORK.xyScope, position: '50% 50%' },
+  canvas: { ...ENGINE_ART.canvas, src: CINEMA_STILL_ARTWORK.canvas, position: '50% 50%' },
+  laserDmx: { ...ENGINE_ART.laserDmx, src: CINEMA_STILL_ARTWORK.laserDmx, position: '50% 50%' },
+  headliner: { ...ENGINE_ART.headliner, position: '100% 50%' },
+}
+
 /** Visual studies only; choosing an option marks it locally and never changes the real engine. */
 export function EngineDropdownStudies() {
+  const headlinerExposureId = useId()
   const [selected, setSelected] = useState<Record<string, string>>(Object.fromEntries(ROWS.map(row => [row.id, REACT_ENGINE_IDS[0]])))
   return <div className="ll-eng-studies" aria-label="Engine dropdown design studies">
     <style>{studyStyles}</style>
+    <svg width="0" height="0" aria-hidden="true" style={{ position: 'absolute' }}>
+      <defs>
+        <filter id={headlinerExposureId} colorInterpolationFilters="sRGB">
+          <feComponentTransfer>
+            <feFuncR type="linear" slope="1" intercept="-0.03" />
+            <feFuncG type="linear" slope="1" intercept="-0.03" />
+            <feFuncB type="linear" slope="1" intercept="-0.03" />
+          </feComponentTransfer>
+          <feComponentTransfer>
+            <feFuncR type="gamma" amplitude="1" exponent="0.5" offset="0" />
+            <feFuncG type="gamma" amplitude="1" exponent="0.5" offset="0" />
+            <feFuncB type="gamma" amplitude="1" exponent="0.5" offset="0" />
+          </feComponentTransfer>
+        </filter>
+      </defs>
+    </svg>
     {ROWS.map(row => <section key={row.id} className={`ll-eng-row ll-eng-row--${row.id}`} data-engine-study={row.id}
       data-engine-study-artwork={'artwork' in row || undefined} aria-labelledby={`ll-eng-study-${row.id}`}>
       <header className="ll-eng-heading">
@@ -40,7 +68,7 @@ export function EngineDropdownStudies() {
       </header>
       <div className="ll-eng-strip" role="listbox" aria-label={`${row.name} engine options`}>
         {REACT_ENGINE_IDS.map((engineId, index) => {
-          const entry = REACT_ENGINE_CATALOG[engineId], art = ENGINE_ART[engineId]
+          const entry = REACT_ENGINE_CATALOG[engineId], art = (row.id === 'cinema-still' ? CINEMA_STILL_ART : ENGINE_ART)[engineId]
           return <div className="ll-eng-cell" key={engineId}>
             <button type="button" role="option" aria-selected={selected[row.id] === engineId}
               className={`rv-engine-card ll-eng-card${row.compact ? ' rv-engine-card--compact' : ''}`} data-engine={engineId}
@@ -48,10 +76,11 @@ export function EngineDropdownStudies() {
               style={{ '--i': index, '--ll-eng-art-accent': art.accent, '--ll-eng-art-position': art.position } as CSSProperties}
               onClick={() => setSelected(current => ({ ...current, [row.id]: engineId }))}>
               {'artwork' in row ? <>
-                <span className="ll-eng-art"><img src={art.src} alt="" loading="lazy" decoding="async" /></span>
+                <span className="ll-eng-art"><img src={art.src} alt="" loading="lazy" decoding="async"
+                  style={row.id === 'cinema-still' && engineId === 'headliner' ? { filter: `url(#${headlinerExposureId})` } : undefined} /></span>
                 <span className="rv-engine-dropdown-copy"><span className="rv-engine-dropdown-eyebrow">Engine</span><span className="rv-engine-dropdown-label">{entry.label}</span></span>
               </> : <>
-                <ReactEngineCardContents engineId={engineId} pixelLabel={engineId === 'pixGrid'} />
+                <ReactEngineCardContents engineId={engineId} />
                 <span className="ll-eng-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}<i>/{String(REACT_ENGINE_IDS.length).padStart(2, '0')}</i></span>
               </>}
               <span className="ll-eng-mark" aria-hidden="true" />

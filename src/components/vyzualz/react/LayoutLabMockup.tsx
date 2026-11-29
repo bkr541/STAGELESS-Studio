@@ -3,7 +3,6 @@ import canonicalStyles from './controls/canonicalControls.css?inline'
 import typographyStyles from '../../../styles/typography.css?inline'
 import tabStyles from '../../../styles/tabRows.css?inline'
 import workspaceStyles from './layoutLab/layoutLabWorkspace.css?inline'
-import { PerformancePadStudies } from './layoutLab/PerformancePadStudies'
 import { EngineDropdownStudies } from './layoutLab/EngineDropdownStudies'
 import { AuthStudies } from './layoutLab/AuthStudies'
 import { RecordListingStudies } from './layoutLab/RecordListingStudies'
@@ -11,10 +10,7 @@ import { BrandKitStudies } from './layoutLab/BrandKitStudies'
 import { UiPreviewStudies } from './layoutLab/UiPreviewStudies'
 import { MobileTab } from './layoutLab/MobileTab'
 import { LiveInputStudies } from './layoutLab/LiveInputStudies'
-import { AudioDockStudies } from './layoutLab/AudioDockStudies'
-import { OutputStudies } from './layoutLab/OutputStudies'
-import { PresetFilterStudies } from './layoutLab/PresetFilterStudies'
-import { LAYOUT_LAB_DOCK_OPTIONS_TAB_ID, LAYOUT_LAB_AUTH_TAB_ID, LAYOUT_LAB_BRAND_KIT_PLACEHOLDER_IDS, isBrandKitTabName, LAYOUT_LAB_LIVE_INPUT_TAB_ID, LAYOUT_LAB_PRESET_FILTER_TAB_ID, LAYOUT_LAB_OUTPUT_TAB_ID, LAYOUT_LAB_RECORD_LISTING_TAB_ID, LAYOUT_LAB_STORAGE_KEY, LAYOUT_LAB_UI_PREVIEW_TAB_ID, LAYOUT_LAB_MOBILE_TAB_ID, readLayoutLabTabs } from './layoutLab/layoutLabTabs'
+import { LAYOUT_LAB_AUTH_TAB_ID, LAYOUT_LAB_BRAND_KIT_PLACEHOLDER_IDS, isBrandKitTabName, LAYOUT_LAB_LIVE_INPUT_TAB_ID, LAYOUT_LAB_RECORD_LISTING_TAB_ID, LAYOUT_LAB_STORAGE_KEY, LAYOUT_LAB_UI_PREVIEW_TAB_ID, LAYOUT_LAB_MOBILE_TAB_ID, readLayoutLabTabs } from './layoutLab/layoutLabTabs'
 
 /** Visual workspace. Preview actions remain local; Record Listing reuses production presentation. */
 export function LayoutLabMockup() {
@@ -86,16 +82,12 @@ export function LayoutLabMockup() {
     </div>
     <p className="ll-workspace-hint" role={saveFailed ? 'status' : undefined}>{saveFailed ? 'Tab names could not be saved in this browser. They will last only for this session.' : 'Click the selected tab again to rename. Enter saves · Escape cancels.'}</p>
     {workspace.tabs.map(tab => <section key={tab.id} id={`${tab.id}-panel`} className="ll-tab-panel" role="tabpanel" aria-labelledby={tab.id} data-layout-lab-tab-id={tab.id} hidden={workspace.activeTabId !== tab.id}>
-      {tab.id === 'layout-lab-tab-01' && <PerformancePadStudies />}
       {tab.id === 'layout-lab-tab-03' && <EngineDropdownStudies />}
       {tab.id === LAYOUT_LAB_AUTH_TAB_ID && <AuthStudies />}
       {tab.id === LAYOUT_LAB_RECORD_LISTING_TAB_ID && <RecordListingStudies />}
       {tab.id === LAYOUT_LAB_UI_PREVIEW_TAB_ID && <UiPreviewStudies />}
       {tab.id === LAYOUT_LAB_MOBILE_TAB_ID && <MobileTab />}
       {tab.id === LAYOUT_LAB_LIVE_INPUT_TAB_ID && <LiveInputStudies />}
-      {tab.id === LAYOUT_LAB_PRESET_FILTER_TAB_ID && <PresetFilterStudies />}
-      {tab.id === LAYOUT_LAB_OUTPUT_TAB_ID && <OutputStudies />}
-      {tab.id === LAYOUT_LAB_DOCK_OPTIONS_TAB_ID && <AudioDockStudies />}
       {(LAYOUT_LAB_BRAND_KIT_PLACEHOLDER_IDS.includes(tab.id) && isBrandKitTabName(tab.name)) && <BrandKitStudies />}
     </section>)}
   </main>

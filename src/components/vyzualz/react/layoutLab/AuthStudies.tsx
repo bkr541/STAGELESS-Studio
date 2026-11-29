@@ -17,10 +17,10 @@ import studyStyles from './authStudies.css?inline'
  * The production sign-in and sign-up page (src/components/auth/AuthPage.tsx), shown as it is on a desktop and on a phone. Its markup, class names, copy and
  * stylesheets are the production page's own; the animated panel is the production `AuthVisualizer`. Each device is its own iframe so the production CSS (including
  * its `max-width: 640px` rules) answers to the frame's real width, not the Layout Lab window's. Layout Lab is itself a separate window that receives none of the app's
- * stylesheets, so the ones the page needs are carried into each frame here. Nothing is submitted: this page has no account behind it.
+ * stylesheets, so the ones the page needs are carried into each frame here. Local palette colors and procedural Cinema Still interpretations for the Cinema 2.0/CANVAS/HEADLINER scenes differ from production; layout, controls and the other scenes are preserved. Nothing is submitted: this page has no account behind it.
  */
 const asset = (file: string) => `${import.meta.env.BASE_URL ?? '/'}${file}`
-const FRAME_CSS = [baseStyles, appearanceStyles, typographyStyles, canonicalStyles, iconStyles, authStyles].join('\n')
+const FRAME_CSS = [baseStyles, appearanceStyles, typographyStyles, canonicalStyles, iconStyles, authStyles, studyStyles].join('\n')
 const FRAME_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="${BRAND_FONT_LINK}"></head><body></body></html>`
 
 function Field({ label, type, placeholder, icon, password }: { label: string; type: string; placeholder: string; icon: 'user' | 'mail' | 'lock' | 'mic'; password?: boolean }) {
@@ -82,7 +82,7 @@ function SignupForm({ onSwitch }: { onSwitch(): void }) {
 
 /** The production page: the form panel (logo and the login or sign-up form) beside the animated emblem panel. */
 function ProductionAuthPage({ mode, onMode }: { mode: 'login' | 'signup'; onMode(mode: 'login' | 'signup'): void }) {
-  return <div className="auth-root">
+  return <div className="auth-root ll-auth-preview">
     <div className={`auth-panels ${mode === 'signup' ? 'auth-panels--signup' : ''}`}>
       <div className="auth-panel auth-panel--form">
         <div className={`auth-logo ${mode === 'signup' ? 'auth-logo--compact' : ''}`}>
@@ -94,7 +94,7 @@ function ProductionAuthPage({ mode, onMode }: { mode: 'login' | 'signup'; onMode
         <div className="auth-emblem-panel" aria-hidden="true">
           <div className="auth-emblem-glow-outer" />
           <div className="auth-emblem-glow-inner" />
-          <AuthVisualizer />
+          <AuthVisualizer cinemaStillScenes />
           <div className="auth-emblem-mist" />
         </div>
       </div>

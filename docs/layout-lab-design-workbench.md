@@ -6,13 +6,12 @@ Click a tab to select it. Click the selected tab again, double-click a tab, or p
 
 Names and the selected slot persist in localStorage under `drmvyz.layoutLab.tabs.v1`, as `{ version: 1, tabs: [{ id, name }], activeTabId }`. Storage belongs to this browser/application origin; clearing its data removes saved names. If saving fails, Layout Lab displays a session-only message.
 
-The former Preset Cards slot (`layout-lab-tab-02`) was retired when Matte Frame became the [production poster style](react-preset-thumbnails.md). Saved workspaces keep the names and IDs of the remaining slots. The Left nav bar slot (`layout-lab-tab-05`) and its mockups are also retired after promotion to the production sidebar. The Audio Dock slot (`layout-lab-tab-14`) and its mockups are retired. A workspace last opened on a retired slot defaults to Tab 1.
+The former Preset Cards slot (`layout-lab-tab-02`) was retired when Matte Frame became the [production poster style](react-preset-thumbnails.md). Saved workspaces keep the names and IDs of the remaining slots. The Left nav bar slot (`layout-lab-tab-05`) and its mockups are also retired after promotion to the production sidebar. The Audio Dock slot (`layout-lab-tab-14`) and its mockups are retired. The Performance Pad slot (`layout-lab-tab-01`), Preset Filter (`layout-lab-tab-16`), Output (`layout-lab-tab-17`) and DOC OPTIONS (`layout-lab-tab-18`) are also retired. Their study sources remain available as references; their IDs are not reused. A workspace last opened on a retired slot defaults to Engine dropdown (`layout-lab-tab-03`); remaining names and IDs are preserved.
 
 ## Permanent content references
 
 | Default name | Permanent tab ID | Permanent panel ID |
 | --- | --- | --- |
-| Tab 1 | `layout-lab-tab-01` | `layout-lab-tab-01-panel` |
 | Engine dropdown | `layout-lab-tab-03` | `layout-lab-tab-03-panel` |
 | Tab 6 | `layout-lab-tab-06` | `layout-lab-tab-06-panel` |
 | Brand Kit | `layout-lab-tab-07` | `layout-lab-tab-07-panel` |
@@ -21,7 +20,6 @@ The former Preset Cards slot (`layout-lab-tab-02`) was retired when Matte Frame 
 | UI Preview | `layout-lab-tab-12` | `layout-lab-tab-12-panel` |
 | Mobile | `layout-lab-tab-13` | `layout-lab-tab-13-panel` |
 | Live Input | `layout-lab-tab-15` | `layout-lab-tab-15-panel` |
-| Preset Filter | `layout-lab-tab-16` | `layout-lab-tab-16-panel` |
 
 Renaming changes only `name`. Future elements must be associated with these permanent IDs, never a label or a slug derived from a label. Tab wrappers and panels expose `data-layout-lab-tab-id`; each tab's `aria-controls` points to its panel. Panels remain mounted while switching tabs. To locate a renamed study in a later session, read its current label and permanent ID from the DOM or the stored mapping above. This storage schema saves tab metadata, not study data.
 
@@ -31,7 +29,7 @@ The `layoutLab/` directory contains the tab metadata, study components, styles a
 
 Level Meter, Frequency Bars, Live Scope, and Meter with Expandable Detail are four static dock mockups. Each shows the selected device, live status, signal display, and source control at compact height. The last study shows the collapsed meter and the expanded spectrum together.
 
-## Preset Filter studies
+## Archived Preset Filter studies
 
 Five interactive Inspector previews start with Cinema 2.0 System presets. Inline Dropdown and Filter Popover share the Filters button beside search. Inline Dropdown uses the searchable shared dropdown and applies one value per group immediately. Filter Popover uses the shared popover to stage multiple selections before Apply. Criteria combine across groups. Categories and tags match any selected value within their group. Visual and audio capabilities require every selected value.
 
@@ -41,7 +39,11 @@ Quick Chips offer tag shortcuts. Expandable Facets show result counts for catego
 
 ## Engine Dropdown and AUTH studies
 
+All engine-name labels in the nine Engine Dropdown mockup rows use the bundled STAGELESS Modular ExtraLight face through the engine-mockup typography role in `src/styles/typography.css`. This includes PixGrid, which uses text rather than the production pixel wordmark in these studies. Existing card sizes, compact/noncompact title sizes, and Engine eyebrows are retained; production engine-selector typography is unchanged.
+
 Engine Dropdown adds **Cinema Still**, **Film Gate**, **Record Sleeve** and **Lightbox** to its five blueprint studies. The new rows use the same engine art with four crops and layouts. HEADLINER uses the supplied DJ silhouette. Cinema 2, CANVAS and LaserDMX use existing preset artwork. OpenAI ImageGen produced the remaining backdrops from these briefs. The cropped image assets for Layout Lab are stored in `public/layout-lab/`.
+
+Cinema Still uses original ImageGen backgrounds for Cinema 2.0 (blue architectural light portal), Sound Drawing XY (violet phosphor oscilloscope), CANVAS (coral media planes and refractive glass), and LaserDMX (magenta/cyan concert beams). Each leaves the left side dark for the existing title and keeps the subject in the banner's central crop. Headliner uses the original supplied DJ image unchanged, fitted in full on the right with a gamma exposure filter and lighter overlay to reveal its existing detail at card size; the person is not regenerated. PixGrid retains its existing background; the other artwork rows retain their previous sources. Full generation prompts and final asset paths are recorded in [Cinema Still artwork](layout-lab-cinema-still-artwork.md).
 
 | Engine | Image brief |
 | --- | --- |
@@ -49,35 +51,11 @@ Engine Dropdown adds **Cinema Still**, **Film Gate**, **Record Sleeve** and **Li
 | Sound Drawing XY | Violet stereo XY Lissajous trace on a dark CRT with a legible left edge. |
 | PixGrid | Amber physical LED matrix with stepped pixel patterns and a dark left edge. |
 
-AUTH contains **Backstage**, **Signal Room**, **Studio Pass** and **Marquee**. Each concept lets you switch between sign-in and account creation, reveal passwords and preview a local submission. Fields use `DreamVizTextInput`, and Remember me uses `IconMorphToggle`. A saved seven-tab workspace gains the AUTH slot and keeps its existing tab names and selection.
+AUTH preserves the original production sign-in/sign-up layout on desktop and mobile, including the original logo, `AuthVisualizer` animated engine scenes, glows/mist, responsive behavior, `DreamVizTextInput` underline fields, `IconMorphToggle`, and production button sizing and treatment. Cinema 2.0, CANVAS and HEADLINER use custom procedural interpretations of their Cinema Still artwork, drawn entirely with Canvas paths, projected surfaces and gradients in `AuthCinemaStillScenes.ts`; no artwork images are loaded or composited into AUTH. Cinema 2.0 has depth-sorted turning chrome toruses, luminous seams and stage reflections. CANVAS has deforming coral petals inside independently moving glass planes with caustic ribbons. HEADLINER uses a stationary, front-facing DJ in a hoodie and headphones, built from jointed limbs and back-lit with a cyan-to-mint rim light, working a booth of two players and a four-channel mixer drawn in perspective: the left hand rests on a jog wheel and the right reaches in to a channel fader, with lit jog rings and a glowing booth edge. Only the backlight haze, a pulsing aura and the cyan, mint and teal silhouette echoes behind the DJ animate, spreading and fading with the synthetic pulse to suggest Aura, Energy Outline and Outline Echo. These scenes share the existing scene timing, synthetic pulse, crossfades, cleanup and static reduced-motion treatment. The Sound Drawing XY, LaserDMX and PixGrid scenes retain their motion, with violet, magenta/cyan and amber palettes respectively to match the Cinema Still cards. Scene labels and depth particles use the matching engine palette; production authentication retains its existing colors. The CAST reference is applied as local palette colors: pale aqua `#a5eeee`, blue-green `#17272e`, near-black `#0b151a`, and muted teal accents. No panel reordering, replacement identity panels, control boxes, spacing changes, or font overrides are applied. Interactions remain local to isolated iframe previews; production authentication is unchanged.
 
-## Performance Pad studies
+## Retired Performance Pad tab
 
-`layout-lab-tab-01-panel` contains **Full** (the former row 02) followed by four compact variations: **Compact**, **Underline**, **Accent Rail**, and **Glow**. The previously removed rows 01, 03, 04 and 05 remain removed. The remaining row retains its stable `data-pad-study="signal"` identity and four fixtures: Reactor, Drop Cage, Infinity and Tunnel. Individual pads retain IDs such as `signal-drop-cage`. Renaming the tab does not change these references.
-
-The centered row retains its existing dimensions, rounded corners, preset-card titles, oversized outlined background numbers and horizontal colored accent. The accent is pad height minus 34px long, 2px thick and positioned at 50% + 16px. Its styling remains local to Layout Lab, with no production component, store or performance action imports.
-
-Pointer-down and held Space/Enter show an immediate perimeter halo. Release clears the strike immediately with a 60ms CSS fade. Cancellation, focus loss and unmount clear pending feedback; assistive clicks receive a 40ms pulse. Clicking selects a pad locally.
-
-The production `PerformancePad` component remains separate. Removing these Lab rows does not change Performance Manager or React pads.
-
-The four new rows use React's compact 40px outer height, 5px corners and responsive pad width at the same viewport with the standard collapsed app navigation and expanded side rails. Their independent sizing accounts for React's 8px grid inset and 4px gaps, rather than Full's 20px inset. Each row contains four fixtures at actual size, centered without stretching. Labels use the shared compact pad typography role. All four retain Full's dark surface, colored signal and decorative outlined shortcut, with centered, long-underline, inset-rail and glass-glow variations. Stable row IDs are `compact`, `underline`, `accent-rail` and `glow`; local selection and instant press previews are independent per row. No production components are imported.
-
-Validation: six focused pad/tab tests, focused ESLint and diff checks passed. Browser comparisons against actual React pads passed at 1600×1000 (147.796875×40px), 1280×844 (111.953125×40px), and 1180×844 (100.75×40px), with matching 5px corners and 8.5px labels. Pointer and keyboard release passed for all four new rows. The reviewed screenshot is `artifacts/layout-lab-tabs/compact-full-variations.png` (ignored).
-
-Full retains its original right-aligned, vertically centered numeral. Number placements differ across the compact rows: Compact centers its background numeral horizontally and vertically; Underline uses a cropped lower-center numeral; Accent Rail keeps its numeral right-aligned and vertically centered; Glow uses a cropped upper-center numeral. Titles, signals, pad dimensions and production pads are unchanged.
-
-Number placement validation: the browser verified the compact watermark anchors and retained compact heights at 1600×1000 and 1180×844. The final screenshot was reviewed at `artifacts/layout-lab-tabs/pad-number-placements.png` (ignored); diff checks passed.
-
-Correction: Full's original numeral placement is restored (right: 4px, top: 50%, translateY(-50%)). Only the four compact studies use the new placements. A focused CSS comparison verified the Full rule matches its original declaration and the compact rules remain intact.
-
-Compact placement adjustment: its background character uses left/top 50% with translate(-50%, -50%). Full and the other compact variations retain their existing placements. Focused CSS and diff checks passed.
-
-Accent Rail adjustment: its background numbers remain right-aligned at 4px and float vertically in the middle using top: 50% and translateY(-50%). Other rows retain their existing placement. Focused CSS and diff checks passed.
-
-React's existing store-free `PerformancePad` now uses Accent Rail for compact density: 40px height, 5px corners, left-aligned 8.5px titles, a 2px vertical inset marker, and a 32px outlined shortcut at right: 4px/top: 50%. Compact and Lab type roles share canonical typography rules. Expanded density retains Performance Manager's Full styling. The Lab continues rendering its own isolated mockups; it imports no production pad component.
-
-Accent Rail production validation: 11 focused component/engine tests and focused ESLint passed. Browser comparisons at 1600×1000, 1280×844 and 1180×844 verified matching normal/selected colors, card geometry, typography, inset marker and right-aligned vertically centered numbers against the Lab study. A focused final check verified matching press halos and immediate pointer/shortcut release. Expanded Full typography and corners were retained. Screenshot: `artifacts/layout-lab-tabs/react-accent-rail.png` (ignored).
+The Performance Pad tab (`layout-lab-tab-01`) and its panel are removed from Layout Lab. Saved names and selections for that slot are discarded on load, and its permanent ID is not reused. The study source remains available as a reference; production React and Performance Manager pads, and the separate Performance Pad styling column in Record Listing, retain their existing behavior.
 
 ## Record Listing
 
