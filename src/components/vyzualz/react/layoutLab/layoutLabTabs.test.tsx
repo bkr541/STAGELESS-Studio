@@ -84,8 +84,8 @@ describe('persistent Layout Lab tabs', () => {
 
   it('keeps content identity through renaming, switching tabs and reopening', async () => {
     await render()
-    expect(host.querySelectorAll('[role="tab"]')).toHaveLength(11)
-    expect(host.querySelectorAll('[role="tabpanel"]')).toHaveLength(11)
+    expect(host.querySelectorAll('[role="tab"]')).toHaveLength(12)
+    expect(host.querySelectorAll('[role="tabpanel"]')).toHaveLength(12)
     const panel = host.querySelector<HTMLElement>('#layout-lab-tab-01-panel')!
     const studies = panel.querySelector('.ll-pad-studies')
     const rows = [...panel.querySelectorAll('[data-pad-study]')]
@@ -128,11 +128,11 @@ describe('persistent Layout Lab tabs', () => {
     await key('Enter')
     expect(tab(1).textContent).toBe('Tab 1')
     await act(async () => tab(1).dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })))
-    expect(tab(17).getAttribute('aria-selected')).toBe('true')
-    await act(async () => tab(17).dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true })))
+    expect(tab(18).getAttribute('aria-selected')).toBe('true')
+    await act(async () => tab(18).dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true })))
     await type('Geometry')
     await act(async () => input().blur())
-    expect(tab(17).textContent).toBe('Geometry')
+    expect(tab(18).textContent).toBe('Geometry')
   })
 
   it('adds eight independent Output studies to existing saved Layout Lab workspaces', async () => {
@@ -520,6 +520,60 @@ describe('persistent Layout Lab tabs', () => {
     }
   })
 
+  it('adds doc options to saved workspaces with five independently switchable full dock previews', async () => {
+    window.localStorage.setItem(LAYOUT_LAB_STORAGE_KEY, JSON.stringify({
+      version: 1, activeTabId: 'layout-lab-tab-03', tabs: [{ id: 'layout-lab-tab-03', name: 'My engine menu' }],
+    }))
+    await render()
+    expect(tab(3).textContent).toBe('My engine menu')
+    expect(tab(18).textContent).toBe('doc options')
+    await act(async () => tab(18).click())
+    const panel = host.querySelector('#layout-lab-tab-18-panel')!
+    const studies = [...panel.querySelectorAll<HTMLElement>('[data-audio-dock-study]')]
+    expect(studies.map(study => study.dataset.audioDockStudy)).toEqual(['unified', 'matrix', 'signal', 'deck', 'dual'])
+    const clickText = async (study: HTMLElement, text: string) => {
+      const button = [...study.querySelectorAll<HTMLButtonElement>('button')].find(item => item.textContent === text)!
+      expect(button).toBeDefined()
+      await act(async () => button.click())
+    }
+    for (const study of studies) {
+      const dock = study.querySelector<HTMLElement>('.ll-do-preview')!
+      const center = dock.querySelector('[data-dock-region="center"]')!
+      const originalClass = dock.className
+      expect(dock.dataset.dockMode).toBe('track')
+      expect(center.querySelector('[data-dock-waveform]')).not.toBeNull()
+      expect(dock.querySelector('[data-dock-region="right"]')?.textContent).toContain('Ian Asher')
+      expect(dock.querySelector('[data-dock-region="left"]')?.textContent).not.toContain('Ian Asher')
+      await clickText(study, 'Live Input')
+      expect(study.querySelector('.ll-do-preview')).toBe(dock)
+      expect(dock.className).toBe(originalClass)
+      expect(dock.dataset.dockMode).toBe('live')
+      expect(dock.querySelector('[data-dock-region="center"]')).toBe(center)
+      expect(center.querySelector('[data-dock-waveform]')).toBeNull()
+      expect(center.querySelectorAll('.ll-do-band i')).toHaveLength(36)
+      expect([...center.querySelectorAll('.ll-do-band > span')].map(node => node.textContent)).toEqual(['Low', 'Mid', 'High'])
+      expect(center.querySelector('[role="meter"]')?.getAttribute('aria-valuenow')).toBe('-18')
+      expect(center.textContent).toContain('0 dBFS')
+      expect(dock.querySelector('[data-dock-region="right"]')?.textContent).toContain('No track data')
+      await act(async () => study.querySelector<HTMLButtonElement>('[aria-label="Stop live input"]')!.click())
+      expect(center.querySelector('[role="meter"]')?.getAttribute('aria-valuenow')).toBe('-48')
+      await clickText(study, 'Rekordbox')
+      expect(dock.dataset.trackProvider).toBe('rekordbox')
+      expect(dock.querySelector('[data-dock-region="right"]')?.textContent).toContain('DECK 1')
+      expect(center.querySelector('[data-dock-live-meters]')).not.toBeNull()
+      await clickText(study, 'Rekordbox')
+      await clickText(study, 'Track Input')
+      expect(dock.dataset.dockMode).toBe('track')
+      expect(center.querySelector('[data-dock-waveform]')).not.toBeNull()
+    }
+    await clickText(studies[0], 'Live Input')
+    expect(studies.slice(1).every(study => study.querySelector('.ll-do-preview')?.getAttribute('data-dock-mode') === 'track')).toBe(true)
+    await act(async () => tab(17).click())
+    await act(async () => tab(18).click())
+    expect(studies[0].querySelector('.ll-do-preview')?.getAttribute('data-dock-mode')).toBe('live')
+    expect(JSON.parse(window.localStorage.getItem(LAYOUT_LAB_STORAGE_KEY)!).activeTabId).toBe('layout-lab-tab-18')
+  })
+
   it('shows four static Live Input mockups, including both spectrum disclosure states', async () => {
     await render()
     expect(tab(15).textContent).toBe('Live Input')
@@ -556,7 +610,7 @@ describe('persistent Layout Lab tabs', () => {
     expect([...host.querySelectorAll('[role="tab"]')].map(item => item.textContent)).not.toContain('PixGrid Deck')
     expect(host.querySelector('#layout-lab-tab-10')).toBeNull()
     expect(host.querySelector('[aria-label="PixGrid Deck popover studies"]')).toBeNull()
-    expect(host.querySelectorAll('[role="tab"]')).toHaveLength(11)
+    expect(host.querySelectorAll('[role="tab"]')).toHaveLength(12)
     expect(tab(1).getAttribute('aria-selected')).toBe('true')
   })
 
@@ -582,7 +636,7 @@ describe('persistent Layout Lab tabs', () => {
     window.localStorage.setItem(LAYOUT_LAB_STORAGE_KEY, 'broken json')
     vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => { throw new Error('Storage blocked') })
     await render()
-    expect(host.querySelectorAll('[role="tab"]')).toHaveLength(11)
+    expect(host.querySelectorAll('[role="tab"]')).toHaveLength(12)
     expect(host.querySelector('[role="status"]')?.textContent).toContain('could not be saved')
     await act(async () => tab(3).click())
     expect(tab(3).getAttribute('aria-selected')).toBe('true')
