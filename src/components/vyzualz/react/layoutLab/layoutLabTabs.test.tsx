@@ -541,6 +541,8 @@ describe('persistent Layout Lab tabs', () => {
       const center = dock.querySelector('[data-dock-region="center"]')!
       const originalClass = dock.className
       expect(dock.dataset.dockMode).toBe('track')
+      expect(study.querySelector('.ll-do-height-label')?.textContent).toBe('100 px')
+      expect(study.querySelectorAll('[aria-label="Audio input mode"]')).toHaveLength(1)
       expect(center.querySelector('[data-dock-waveform]')).not.toBeNull()
       expect(dock.querySelector('[data-dock-region="right"]')?.textContent).toContain('Ian Asher')
       expect(dock.querySelector('[data-dock-region="left"]')?.textContent).not.toContain('Ian Asher')

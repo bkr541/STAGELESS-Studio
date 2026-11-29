@@ -26,7 +26,7 @@ const WAVE = Array.from({ length: 172 }, (_, i) => {
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
 
 function Key({ icon, label, active, disabled, onClick }: { icon: AppIconKind; label: string; active?: boolean; disabled?: boolean; onClick: () => void }) {
-  return <button type="button" className="ll-do-key" aria-label={label} title={label} data-active={active || undefined} disabled={disabled} onClick={onClick}><AppIcon kind={icon} size={16} /></button>
+  return <button type="button" className="ll-do-key" aria-label={label} title={label} data-active={active || undefined} disabled={disabled} onClick={onClick}><AppIcon kind={icon} size={17} /></button>
 }
 
 function Slider({ label, value, min, max, step = 1, onChange, disabled }: { label: string; value: number; min: number; max: number; step?: number; onChange: (value: number) => void; disabled?: boolean }) {
@@ -65,8 +65,8 @@ function LiveMeters({ active }: { active: boolean }) {
   </div>
 }
 
-function Identity({ label, value, detail }: { label: string; value: string; detail?: string }) {
-  return <div className="ll-do-identity"><span className="ll-do-label">{label}</span><div className="ll-do-identity-value"><strong title={value}>{value}</strong>{detail && <small>{detail}</small>}</div></div>
+function Identity({ label, value, detail, accessory }: { label: string; value: string; detail?: string; accessory?: ReactNode }) {
+  return <div className="ll-do-identity"><div className="ll-do-identity-head"><span className="ll-do-label">{label}</span>{accessory}</div><div className="ll-do-identity-value"><strong title={value}>{value}</strong>{detail && <small>{detail}</small>}</div></div>
 }
 
 function DockStudy({ study, index }: { study: Study; index: number }) {
@@ -108,11 +108,12 @@ function DockStudy({ study, index }: { study: Study; index: number }) {
   </div>
   const rbSwitch = <button className="ll-do-rb" type="button" aria-pressed={external} onClick={toggleExternal}><AppIcon kind="rekordbox" size={13} />Rekordbox</button>
   const settingsKey = <Key icon="sliders" label="Audio source settings" active={settings} onClick={() => setSettings(v => !v)} />
-  const sourceIdentity = <Identity label="Audio source" value={live ? device : 'Audio Track'} detail={live ? undefined : 'FILE'} />
-  const capture = live && <><Key icon={capturing ? 'stop' : 'play'} label={capturing ? 'Stop live input' : 'Start live input'} active={capturing} onClick={() => setCapturing(v => !v)} /><span className="ll-do-status" data-live={capturing}>{capturing ? 'Live' : 'Stopped'}</span></>
+  const capture = live && <Key icon={capturing ? 'stop' : 'play'} label={capturing ? 'Stop live input' : 'Start live input'} active={capturing} onClick={() => setCapturing(v => !v)} />
+  const sourceIdentity = <Identity label="Audio source" value={live ? device.replace(/^Default - /, '') : 'Audio Track'} detail={live ? undefined : 'FILE'} accessory={live && <span className="ll-do-status" data-live={capturing}>{capturing ? 'Live' : 'Stopped'}</span>} />
   const tempo = <div className="ll-do-tempo"><span className="ll-do-label">BPM</span><strong>{external ? '140.00' : live ? '—' : bpm.toFixed(2)}</strong><Slider label="BPM" min={60} max={220} step={.01} value={external ? 140 : bpm} onChange={setBpm} disabled={!local} /><Key icon="tap" label="Tap tempo" disabled={!local} onClick={tap} /><Key icon="sync" label="Reset BPM" disabled={!local} onClick={() => { setBpm(140); lastTap.current = null }} /></div>
   const syncKey = <Key icon="sync" label="Toggle tempo sync" active={sync} onClick={() => setSync(v => !v)} />
   const miniSignal = <div className="ll-do-mini-signal" aria-label="Example signal health">{['L', 'M', 'H'].map((label, n) => <span key={label}>{label}<i><b style={{ width: signalActive ? `${[76, 52, 28][n]}%` : '0%' }} /></i></span>)}<strong>{signalActive ? '−18' : '−48'} dBFS</strong></div>
+  const provider = <div className="ll-do-provider" role="group" aria-label="Track data provider"><button type="button" className="ll-do-rb" aria-pressed={!external} onClick={() => setExternal(false)}>Local</button>{rbSwitch}</div>
   const trackIdentity = <Identity label={external ? 'Track data · Rekordbox' : local ? 'Track input' : 'Track data'} value={trackName} detail={external ? 'DECK 1' : local ? 'FILE' : undefined} />
   const transport = <div className="ll-do-transport">
     <Key icon="plus" label="Add demo track" active={local} disabled={!local || trackCount >= TRACKS.length} onClick={() => { setTrackCount(n => n + 1); setQueue(true) }} />
@@ -123,32 +124,30 @@ function DockStudy({ study, index }: { study: Study; index: number }) {
     <Slider label="Volume" min={0} max={100} value={volume} onChange={setVolume} disabled={!local} />
     <Key icon="cue" label="Toggle cue marker" active={cue !== null} disabled={!local} onClick={() => setCue(v => v === null ? position : null)} />
   </div>
-  const externalStatus = <span className="ll-do-external-state">{external ? 'External deck · Preview' : live ? 'Awaiting track data' : 'Local playback'}</span>
+  const sourceRow = <div className="ll-do-row ll-do-source-row">{sourceIdentity}{capture}{settingsKey}</div>
+  const tempoRow = <div className="ll-do-row ll-do-tempo-row">{tempo}{syncKey}</div>
   let left: ReactNode
-  let right: ReactNode
+  let right: ReactNode = <>{trackIdentity}{transport}</>
   switch (study.id) {
     case 'matrix':
-      left = <><div className="ll-do-row">{modeSwitch}{rbSwitch}{settingsKey}</div><div className="ll-do-row">{capture}{sourceIdentity}</div><div className="ll-do-row">{tempo}</div></>
-      right = <>{trackIdentity}{transport}<div className="ll-do-row">{externalStatus}{syncKey}</div></>
+      left = <><div className="ll-do-row ll-do-source-tabs">{modeSwitch}{rbSwitch}</div>{sourceRow}{tempoRow}</>
       break
     case 'signal':
-      left = <><div className="ll-do-row">{capture}{sourceIdentity}{settingsKey}</div><div className="ll-do-row">{tempo}{syncKey}</div>{miniSignal}</>
-      right = <>{trackIdentity}{transport}<div className="ll-do-row">{rbSwitch}{externalStatus}</div></>
+      left = <>{sourceRow}{tempoRow}{miniSignal}</>
       break
     case 'deck':
-      left = <><div className="ll-do-row">{capture}{sourceIdentity}{settingsKey}</div><div className="ll-do-row">{modeSwitch}{rbSwitch}</div><div className="ll-do-row">{miniSignal}{syncKey}</div></>
-      right = <>{trackIdentity}<div className="ll-do-row">{tempo}</div>{transport}</>
+      left = <>{sourceRow}<div className="ll-do-row ll-do-signal-row">{miniSignal}{syncKey}</div></>
+      right = <>{trackIdentity}{tempo}{transport}</>
       break
     case 'dual':
-      left = <><div className="ll-do-row">{capture}{sourceIdentity}{settingsKey}</div><div className="ll-do-row">{tempo}</div><div className="ll-do-row">{modeSwitch}{syncKey}</div></>
-      right = <><div className="ll-do-row"><span className="ll-do-label">Track data provider</span><button type="button" className="ll-do-rb" aria-pressed={!external} onClick={() => setExternal(false)}>Local</button>{rbSwitch}</div>{trackIdentity}{transport}</>
+      left = <>{sourceRow}{tempoRow}</>
+      right = <><Identity label="Track data" value={trackName} detail={external ? 'DECK 1' : local ? 'FILE' : undefined} accessory={provider} />{transport}</>
       break
     default:
-      left = <><div className="ll-do-row">{capture}{sourceIdentity}{settingsKey}</div><div className="ll-do-row">{tempo}{syncKey}</div><div className="ll-do-row">{modeSwitch}</div></>
-      right = <>{trackIdentity}{transport}<div className="ll-do-row">{rbSwitch}{externalStatus}</div></>
+      left = <>{sourceRow}{tempoRow}</>
   }
   return <section className="ll-do-study" data-audio-dock-study={study.id} aria-labelledby={`${id}-title`}>
-    <header className="ll-do-heading"><div><h2 id={`${id}-title`}>{String(index + 1).padStart(2, '0')} · {study.name}</h2><p>{study.description}</p></div><div className="ll-do-heading-tools"><span>92 px</span>{study.id === 'signal' && modeSwitch}</div></header>
+    <header className="ll-do-heading"><div><h2 id={`${id}-title`}>{String(index + 1).padStart(2, '0')} · {study.name}</h2><p>{study.description}</p></div><div className="ll-do-heading-tools"><span className="ll-do-preview-label">Preview</span>{study.id !== 'matrix' && modeSwitch}{study.id !== 'matrix' && study.id !== 'dual' && rbSwitch}<span className="ll-do-height-label">100 px</span></div></header>
     <div className="ll-do-scroll"><div className="ll-do-preview" data-dock-mode={mode} data-track-provider={external ? 'rekordbox' : 'local'}>
       <div className="ll-do-region ll-do-left" data-dock-region="left">{left}</div>
       <div className="ll-do-region ll-do-center" data-dock-region="center">{live ? <LiveMeters active={capturing} /> : <Waveform position={position} zoom={zoom} onSeek={setPosition} onZoom={setZoom} cue={cue} />}</div>
@@ -160,5 +159,5 @@ function DockStudy({ study, index }: { study: Study; index: number }) {
 }
 
 export function AudioDockStudies() {
-  return <div className="ll-dock-options" aria-label="Audio dock layout options"><style>{styles}</style><p className="ll-do-intro">Five full-width dock studies · Independent preview controls · Simulated audio and Rekordbox data</p>{STUDIES.map((study, index) => <DockStudy key={study.id} study={study} index={index} />)}</div>
+  return <div className="ll-dock-options" aria-label="Audio dock layout options"><style>{styles}</style><p className="ll-do-intro">Five full-width dock studies · Input switches are preview controls · Simulated audio and Rekordbox data</p>{STUDIES.map((study, index) => <DockStudy key={study.id} study={study} index={index} />)}</div>
 }
