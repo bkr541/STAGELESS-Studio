@@ -14,6 +14,7 @@ export interface SystemSettings {
   autoQualityMin: SystemQualityLevel
   autoQualityMax: SystemQualityLevel
   autoPerformanceDefault: boolean
+  arrangementChoreographyEnabled: boolean
   bpmSync: boolean
   /** Settings > System Settings > Transitions in React: blend between presets (and engines) instead of cutting. */
   transitionsEnabled: boolean
@@ -21,7 +22,7 @@ export interface SystemSettings {
   transitionStyle: PresetTransitionChoice
 }
 
-export const SYSTEM_SETTING_KEYS = ['quality', 'autoQualityEnabled', 'autoQualityMin', 'autoQualityMax', 'autoPerformanceDefault', 'bpmSync', 'transitionsEnabled', 'transitionStyle'] as const satisfies readonly (keyof SystemSettings)[]
+export const SYSTEM_SETTING_KEYS = ['quality', 'autoQualityEnabled', 'autoQualityMin', 'autoQualityMax', 'autoPerformanceDefault', 'arrangementChoreographyEnabled', 'bpmSync', 'transitionsEnabled', 'transitionStyle'] as const satisfies readonly (keyof SystemSettings)[]
 
 export function isSystemQualityLevel(value: unknown): value is SystemQualityLevel {
   return typeof value === 'string' && (SYSTEM_QUALITY_LEVELS as readonly string[]).includes(value)
@@ -33,6 +34,7 @@ const VALIDATORS: { [K in keyof SystemSettings]: (value: unknown) => value is Sy
   autoQualityMin: isSystemQualityLevel,
   autoQualityMax: isSystemQualityLevel,
   autoPerformanceDefault: (value): value is boolean => typeof value === 'boolean',
+  arrangementChoreographyEnabled: (value): value is boolean => typeof value === 'boolean',
   bpmSync: (value): value is boolean => typeof value === 'boolean',
   transitionsEnabled: (value): value is boolean => typeof value === 'boolean',
   transitionStyle: isPresetTransitionChoice,

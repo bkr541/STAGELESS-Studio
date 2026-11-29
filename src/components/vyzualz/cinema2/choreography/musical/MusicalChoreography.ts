@@ -4,12 +4,18 @@ import type { ArrangementArtifact } from '../../../../../features/musicIntellige
 import type { MusicalChoreographyAuthoring, MusicalCue, MusicalPerformance, MusicalScore, MusicalSequence } from './types'
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x))
 const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0 }
+const authoringSignatures = new WeakMap<MusicalChoreographyAuthoring, number>()
+function authoringSignature(authoring: MusicalChoreographyAuthoring): number {
+  let signature = authoringSignatures.get(authoring)
+  if (signature === undefined) { signature = hash(JSON.stringify(authoring)); authoringSignatures.set(authoring, signature) }
+  return signature
+}
 export function validMusicalAuthoring(value: unknown): value is MusicalChoreographyAuthoring {
   try {
     const a = value as MusicalChoreographyAuthoring
     if (a?.version !== 1 || a.safeFallback !== 'existing-runtime' || !a.autoPerformanceParameterId || !Number.isFinite(a.defaultPatternHoldBars) || a.defaultPatternHoldBars < 1 || !Number.isFinite(a.beatsPerBar) || a.beatsPerBar < 1 || !Array.isArray(a.bindings) || !a.bindings.length || !a.preferredParentPatternsByRole) return false
     if(a.camera&&(!a.camera.id||!Number.isFinite(a.camera.maxDolly)||a.camera.maxDolly<0||a.camera.maxDolly>2||!Number.isFinite(a.camera.maxOrbitDegrees)||a.camera.maxOrbitDegrees<0||a.camera.maxOrbitDegrees>15))return false
-    return new Set(a.bindings.map(b => b.id)).size === a.bindings.length && a.bindings.every(b => ['primary','secondary','accent','atmosphere','camera','impact'].includes(b.role) && ['light','node','camera','effect'].includes(b.targetKind) && b.lanes.every((lane: string)=>['low','percussion','tonal'].includes(lane)) && b.id && b.targetIds.length > 0 && new Set(b.targetIds).size === b.targetIds.length && b.targetIds.every((id: string) => typeof id === 'string' && id.length > 0) && b.supportedSequences.length > 0 && b.supportedSequences.every((s: string) => ['forward','reverse','alternating','opposing','center_out','edges_in','all'].includes(s)) && [b.intensityMin,b.intensityMax,b.attackSec,b.releaseSec,b.priority].every(Number.isFinite) && b.intensityMin >= 0 && b.intensityMax <= 1 && b.intensityMax >= b.intensityMin && b.attackSec >= 0 && b.releaseSec >= .02)
+    return new Set(a.bindings.map(b => b.id)).size === a.bindings.length && a.bindings.every(b => ['primary','secondary','accent','atmosphere','camera','impact'].includes(b.role) && ['light','node','camera','effect','target'].includes(b.targetKind) && b.lanes.every((lane: string)=>['low','percussion','tonal'].includes(lane)) && b.id && b.targetIds.length > 0 && new Set(b.targetIds).size === b.targetIds.length && b.targetIds.every((id: string) => typeof id === 'string' && id.length > 0) && b.supportedSequences.length > 0 && b.supportedSequences.every((s: string) => ['forward','reverse','alternating','opposing','center_out','edges_in','all'].includes(s)) && [b.intensityMin,b.intensityMax,b.attackSec,b.releaseSec,b.priority].every(Number.isFinite) && b.intensityMin >= 0 && b.intensityMax <= 1 && b.intensityMax >= b.intensityMin && b.attackSec >= 0 && b.releaseSec >= .02)
   } catch { return false }
 }
 export function sequenceTargets(ids: readonly string[], step: number, mode: MusicalSequence): string[] {
@@ -86,11 +92,11 @@ export function compileMusicalScore(artifact: ArrangementArtifact, authoring: Mu
   }
   const cameraCuts=[...new Set([0,artifact.durationSec,...artifact.chapters.flatMap(c=>[c.startSec,c.endSec]),...artifact.rests.flatMap(r=>[r.startSec,r.endSec])])].sort((a,b)=>a-b)
   const camera:MusicalScore['camera']=authoring.camera?{targetId:authoring.camera.id,maxDolly:authoring.camera.maxDolly,maxOrbitDegrees:authoring.camera.maxOrbitDegrees,intents:cameraCuts.slice(0,-1).map((startSec,i)=>{const endSec=cameraCuts[i+1],t=(startSec+endSec)/2,rest=artifact.rests.find(r=>r.startSec<=t&&r.endSec>t),chapter=atTime(artifact.chapters,t);return {startSec,endSec,mode:rest?'hold':chapter?.role==='build'?'dolly_in':chapter?.role==='drop'?'reveal':'orbit',evidence:rest?.id??chapter?.id??'authored-policy'}})}:null
-  return {authoringVersion:authoring.version,roleBindings:authoring.bindings,camera,maxCueDuration:cues.reduce((max,c)=>Math.max(max,c.endSec-c.startSec),0),version:'musical-score-1',revision:`${artifact.revision}:${presetId}:${hash(JSON.stringify(authoring))}`,trackId:artifact.trackId,presetId,cues:cues.sort((a,b)=>a.startSec-b.startSec||a.id.localeCompare(b.id)),patterns,bindings,artifact}
+  return {authoringVersion:authoring.version,roleBindings:authoring.bindings,camera,maxCueDuration:cues.reduce((max,c)=>Math.max(max,c.endSec-c.startSec),0),version:'musical-score-1',revision:`${artifact.revision}:${presetId}:${authoringSignature(authoring)}`,trackId:artifact.trackId,presetId,cues:cues.sort((a,b)=>a.startSec-b.startSec||a.id.localeCompare(b.id)),patterns,bindings,artifact}
 }
 const cache = new Map<string,MusicalScore>()
 export function musicalScore(artifact: ArrangementArtifact, authoring: MusicalChoreographyAuthoring, presetId: string): MusicalScore {
-  const key=`${artifact.revision}:${presetId}:${hash(JSON.stringify(authoring))}`
+  const key=`${artifact.revision}:${presetId}:${authoringSignature(authoring)}`
   let score=cache.get(key)
   if(!score){score=compileMusicalScore(artifact,authoring,presetId);cache.set(key,score);while(cache.size>4)cache.delete(cache.keys().next().value!)}
   return score

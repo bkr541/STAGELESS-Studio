@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { setArrangementChoreographyEnabled } from '../../../../lib/arrangementChoreography'
 import { CINEMA2_LIMIT_BREAK_PRESET_MANIFEST as manifest, LIMIT_BREAK_MUSICAL_AUTHORING as authoring } from '../presets/Cinema2LimitBreakPreset'
 import { CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS } from '../presets/Cinema2FirstPartyPresetCatalog'
 import { CINEMA2_OVERDRIVE_PRESET_MANIFEST as original } from '../presets/Cinema2OverdrivePreset'
@@ -19,9 +20,10 @@ function update(time:number,auto=true,revision=artifact.baseAnalysisRevision):Ci
   const values:Record<string,unknown>={autoPerformance:auto,pattern:'iris',patternChange:false,bpmSync:true,motion:.65,reactivity:.75}
   return {parameters:{get:(k:string)=>values[k]},frame:{frameId:Math.floor(time*60),timestampMs:time*1000,viewport:{width:1280,height:720,dpr:1},contextGeneration:1,elapsedTimeSec:time,deltaTimeSec:1/60,transport:{trackId:artifact.trackId,timeSec:time,playing:true,paused:false,animationActive:true,sourcePresent:true,bpm:120},audio:{arrangement:sampleArrangement(artifact,time),upstream:{sourceId:artifact.trackId,trackId:artifact.trackId,analysisRevision:revision,timeSec:time},rhythm:{bpm:{available:true,value:120},fixedClocks:{4:{boundary:null}}},discontinuity:{occurred:false,generation:0}},director:null}} as unknown as Cinema2ModuleUpdateContext
 }
-afterEach(()=>publishArrangement(null))
+beforeEach(()=>setArrangementChoreographyEnabled(true))
+afterEach(()=>{ publishArrangement(null); setArrangementChoreographyEnabled(false) })
 describe('Limit Break musical choreography pilot',()=>{
-  it('opts in only the pilot and keeps the complete native preset contract',()=>{
+  it('retains LIMIT BREAK native authoring alongside shared compatibility for the other presets',()=>{
     expect(CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS.filter(d=>d.manifest.musicalChoreography).map(d=>d.manifest.id)).toEqual([manifest.id])
     expect(original.musicalChoreography).toBeUndefined()
     expect(original.modules!.some(m=>m.parameters?.musicalChoreography)).toBe(false)

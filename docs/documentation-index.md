@@ -48,6 +48,7 @@ When a historical document conflicts with canonical current documentation or the
 | `docs/cinema2-fracture.md` | FRACTURE irregular media shards, geometry, pool integration and pending visual validation |
 | `docs/cinema2-mosaic.md` | MOSAIC modular media wall, controls, pool workflow and pending validation |
 | `docs/cinema2-auto-performance.md` | Cinema 2.0 Auto Performance: inventory of every preset, the pattern-substitution and gated-choreography implementations, per-preset behavior, lifecycle, saved-settings rules and how to add it to a new preset |
+| `docs/cinema2-arrangement-choreography.md` | Shared arrangement-driven Auto Performance enhancement for every Cinema 2.0 preset, System Settings gate, compatible target roles, and native overrides |
 | `docs/cinema2-mainframe.md` | Mainframe operator controls, source regeneration, model attributes, patterns, quality policy, lifecycle, acceptance, and known limits |
 | `docs/cinema2-sixfold.md` | Sixfold recursive mirror chamber geometry, materials, controls, lifecycle, capture harness, and Phase C boundary |
 | `docs/cinema2-honey.md` | HONEY phased native geometry, visual and authority specification, implementation ledger and production acceptance plan |

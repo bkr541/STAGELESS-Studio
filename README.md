@@ -19,7 +19,7 @@ These are the canonical system names used throughout application copy, documenta
 | **Visual Animator** | Brings the performance to life through lighting, motion, cameras, media, effects, and rendering. |
 | **Live Visual Performance** | Presents the active visual output for the stage, recording, and supported casting/output paths. |
 
-These names describe responsibilities across shared infrastructure and engine-specific components. Capabilities vary by engine and audio source; motif and arrangement analysis use loaded tracks, and arrangement-driven musical choreography currently has the LIMIT BREAK pilot as its opted-in consumer. See [STAGELESS terminology](docs/stageless-terminology.md) for definitions and code mappings.
+These names describe responsibilities across shared infrastructure and engine-specific components. Capabilities vary by engine and audio source; motif and arrangement analysis use loaded tracks. Every Cinema 2.0 preset can use arrangement-driven choreography when **Settings > System Settings > Enable Arrangement Choreography** and its own **Auto Performance** are on. The system setting defaults to Off. See [STAGELESS terminology](docs/stageless-terminology.md) for definitions and code mappings, and [Cinema 2.0 arrangement choreography](docs/cinema2-arrangement-choreography.md) for behavior and compatibility.
 
 ## Implementation contract
 

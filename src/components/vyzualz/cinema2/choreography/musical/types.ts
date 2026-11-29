@@ -2,7 +2,7 @@ import type { ArrangementArtifact, ArrangementChapter } from '../../../../../fea
 export type MusicalRole = 'primary' | 'secondary' | 'accent' | 'atmosphere' | 'camera' | 'impact'
 export type MusicalSequence = 'forward' | 'reverse' | 'alternating' | 'opposing' | 'center_out' | 'edges_in' | 'all'
 export interface MusicalGestureBinding {
-  id: string; role: MusicalRole; targetIds: readonly string[]; targetKind: 'light' | 'node' | 'camera' | 'effect'
+  id: string; role: MusicalRole; targetIds: readonly string[]; targetKind: 'light' | 'node' | 'camera' | 'effect' | 'target'
   lanes: readonly ('low' | 'percussion' | 'tonal')[]; supportedSequences: readonly MusicalSequence[]
   intensityMin: number; intensityMax: number; attackSec: number; releaseSec: number
   blend: 'max' | 'add' | 'multiply' | 'replace'; priority: number; allowRestSuppression: boolean

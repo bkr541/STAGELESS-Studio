@@ -19,7 +19,7 @@ const LOOK: Record<string, number | Cinema2Color> = {
   'camera-distance': 6.6,
 }
 
-/** Pilot opt-in. These are authored addresses of the existing module's physical LED sectors. */
+/** Native arrangement override: authored addresses of the existing module's physical LED sectors. */
 export const LIMIT_BREAK_MUSICAL_AUTHORING: MusicalChoreographyAuthoring = {
   version: 1, autoPerformanceParameterId: 'overdrive-auto-performance', defaultPatternHoldBars: 4, beatsPerBar: 4, safeFallback: 'existing-runtime',
   camera: { id: 'overdrive-camera', maxDolly: .18, maxOrbitDegrees: 1.2 },

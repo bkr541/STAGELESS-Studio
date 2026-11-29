@@ -34,6 +34,7 @@ export function readLocalSystemSettings(): SystemSettings {
     autoQualityMin: state.autoQualityMin,
     autoQualityMax: state.autoQualityMax,
     autoPerformanceDefault: state.autoPerformanceDefault,
+    arrangementChoreographyEnabled: state.arrangementChoreographyEnabled,
     bpmSync: state.bpmSync,
     transitionsEnabled: state.transitionsEnabled,
     transitionStyle: state.transitionStyle,

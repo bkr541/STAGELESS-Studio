@@ -615,6 +615,7 @@ Current settings destinations include **Account, Appearance, Brand Kit, System S
 - **Appearance:** shared UI presentation preferences.
 - **Brand Kit:** reusable branding assets and palette authority.
 - **System Settings:** application/device behavior exposed by the current build.
+- **Enable Arrangement Choreography** in System Settings enhances every Cinema 2.0 preset's Auto Performance with loaded-track motifs, arrangement progression, rests, and impacts. It defaults to Off and requires the preset's Auto Performance to be on. Existing performance continues while analysis is unavailable. See [arrangement choreography](cinema2-arrangement-choreography.md).
 - **DJ Software:** supported DJ integration setup and status.
 - **Developer:** diagnostics and logging tools for investigation.
 

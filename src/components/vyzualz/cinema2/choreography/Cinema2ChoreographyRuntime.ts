@@ -1,4 +1,5 @@
 import { Cinema2ModelAudioChoreography, type ModelAudioEventSource } from '../model/Cinema2ModelAudioChoreography'
+import { Cinema2ArrangementChoreography } from './musical/Cinema2ArrangementChoreography'
 import { Cinema2BeatClock, CINEMA2_BEAT_CLOCK_REFERENCE_BPM } from '../modules/Cinema2BeatClock'
 import type {
   Cinema2CapabilityId,
@@ -141,6 +142,7 @@ const EVENT_ONLY_OPERATIONS = new Set(['pulse', 'envelope', 'toggle', 'trigger',
  * and publishes every writable value through Cinema2FinalValueResolver.
  */
 export class Cinema2ChoreographyRuntime {
+  private readonly arrangement: Cinema2ArrangementChoreography
   private readonly modelAudio: Cinema2ModelAudioChoreography | null
   private readonly choreographyTargets = new Map<string, Readonly<Cinema2CompiledChoreographyTargetHandle>>()
   private readonly parameterTargets = new Map<Cinema2ParameterId, Readonly<Cinema2TargetHandle>>()
@@ -180,6 +182,7 @@ export class Cinema2ChoreographyRuntime {
       stateKey: parameterState.serialize(),
     }),
   ) {
+    this.arrangement = new Cinema2ArrangementChoreography(plan, parameterState)
     this.modelAudio = Cinema2ModelAudioChoreography.create(plan, parameterState)
     for (const target of plan.targets.choreographyTargets) this.choreographyTargets.set(target.actionId, target)
     for (const target of plan.targets.targets) {
@@ -243,6 +246,7 @@ export class Cinema2ChoreographyRuntime {
     this.emitActiveState(frame, submissions)
     this.emitActiveVariation(submissions)
     if (this.modelAudio) submissions.push(...this.modelAudio.update(frame, { sample: sampleContinuousPath, events: modelAudioEvents }))
+    submissions.push(...this.arrangement.update(frame))
     const publication = this.resolver.replaceTransientContributions('choreography', submissions)
     for (const diagnostic of publication.diagnostics) this.diagnosticOnce(diagnostic.code, diagnostic.message, diagnostic.path)
     const targetIds = new Set(submissions.map(submission => submission.targetId))
@@ -282,6 +286,7 @@ export class Cinema2ChoreographyRuntime {
   }
 
   private resetTransientState(_reason: string): void {
+    this.arrangement.reset()
     // The model extension observes the same bridge discontinuity generation itself, so it can recover the section pose on seek.
     if (_reason !== 'audio-discontinuity') this.modelAudio?.reset()
     this.ruleSourceValues.clear()

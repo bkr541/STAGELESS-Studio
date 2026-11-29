@@ -11,7 +11,7 @@ vi.mock('../systemSettingsDb', () => ({
 import { useVisualStore } from '../../../stores/visualStore'
 import { readLocalSystemSettings, useSystemSettingsStore } from '../systemSettingsStore'
 
-const LOCAL: SystemSettings = { quality: 'High', autoQualityEnabled: false, autoQualityMin: 'Low', autoQualityMax: 'High', autoPerformanceDefault: false, bpmSync: false, transitionsEnabled: false, transitionStyle: 'dissolve' }
+const LOCAL: SystemSettings = { quality: 'High', autoQualityEnabled: false, autoQualityMin: 'Low', autoQualityMax: 'High', autoPerformanceDefault: false, arrangementChoreographyEnabled: false, bpmSync: false, transitionsEnabled: false, transitionStyle: 'dissolve' }
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -30,7 +30,7 @@ describe('System Settings account sync', () => {
   })
 
   it('applies the account\'s values on sign-in and uploads nothing when every setting is saved', async () => {
-    const remote: SystemSettings = { quality: 'Low', autoQualityEnabled: true, autoQualityMin: 'Medium', autoQualityMax: 'Medium', autoPerformanceDefault: true, bpmSync: true, transitionsEnabled: true, transitionStyle: 'random' }
+    const remote: SystemSettings = { quality: 'Low', autoQualityEnabled: true, autoQualityMin: 'Medium', autoQualityMax: 'Medium', autoPerformanceDefault: true, arrangementChoreographyEnabled: true, bpmSync: true, transitionsEnabled: true, transitionStyle: 'random' }
     readSystemSettings.mockResolvedValue({ settings: remote, error: null })
     await useSystemSettingsStore.getState().initializeForUser('u1')
     expect(readLocalSystemSettings()).toEqual(remote)
@@ -83,6 +83,16 @@ describe('System Settings account sync', () => {
     useVisualStore.setState({ bpm: 133 })
     await vi.advanceTimersByTimeAsync(500)
     expect(saveSystemSettings).not.toHaveBeenCalled()
+  })
+
+  it('syncs the arrangement gate and backfills older accounts without enabling it', async () => {
+    const { arrangementChoreographyEnabled: _missing, ...older } = LOCAL
+    readSystemSettings.mockResolvedValue({ settings: older, error: null })
+    await useSystemSettingsStore.getState().initializeForUser('u1')
+    expect(saveSystemSettings).toHaveBeenLastCalledWith('u1', LOCAL)
+    useVisualStore.getState().setArrangementChoreographyEnabled(true)
+    await vi.advanceTimersByTimeAsync(500)
+    expect(saveSystemSettings).toHaveBeenLastCalledWith('u1', { ...LOCAL, arrangementChoreographyEnabled: true })
   })
 
   it('never overwrites the account when it could not be read', async () => {

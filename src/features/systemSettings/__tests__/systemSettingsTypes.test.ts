@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { normalizeSystemSettings } from '../systemSettingsTypes'
 
 describe('normalizeSystemSettings', () => {
+  it('accepts only boolean arrangement gates and preserves absence for older accounts', () => {
+    expect(normalizeSystemSettings({ arrangementChoreographyEnabled: true })).toEqual({ arrangementChoreographyEnabled: true })
+    expect(normalizeSystemSettings({ arrangementChoreographyEnabled: false })).toEqual({ arrangementChoreographyEnabled: false })
+    expect(normalizeSystemSettings({ arrangementChoreographyEnabled: 'on' })).toEqual({})
+    expect(normalizeSystemSettings({})).toEqual({})
+  })
   it('keeps valid values and drops unknown keys and invalid values', () => {
     expect(normalizeSystemSettings({ quality: 'Medium', autoQualityEnabled: true, autoQualityMin: 'Ultra', bpmSync: 'yes', extra: 1, autoPerformanceDefault: false }))
       .toEqual({ quality: 'Medium', autoQualityEnabled: true, autoPerformanceDefault: false })

@@ -965,7 +965,7 @@ export interface Cinema2RuntimeParameterConsumerManifest {
  * optional so a minimal preset is not forced to author unused engine domains.
  */
 export interface Cinema2NativePresetManifest {
-  /** Optional pilot capability. Absence preserves the existing performance path. */
+  /** Optional engine-native target authoring; otherwise shared arrangement bindings are derived from the compiled preset. */
   musicalChoreography?: MusicalChoreographyAuthoring
   schemaId: typeof CINEMA2_NATIVE_PRESET_SCHEMA_ID
   schemaVersion: typeof CINEMA2_NATIVE_PRESET_SCHEMA_VERSION

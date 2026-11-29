@@ -13,7 +13,7 @@ let host: HTMLDivElement
 
 beforeEach(() => {
   localStorage.clear()
-  useVisualStore.setState({ autoPerformanceDefault: false })
+  useVisualStore.setState({ autoPerformanceDefault: false, arrangementChoreographyEnabled: false })
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -25,6 +25,19 @@ afterEach(() => {
 })
 
 describe('System Settings > Auto Performance', () => {
+  it('offers the arrangement enhancement as a separate off-by-default live setting', async () => {
+    await act(async () => { root.render(<SettingsModal onClose={vi.fn()} />) })
+    const tab = [...document.querySelectorAll('button')].find(element => element.textContent === 'System Settings')!
+    await act(async () => { tab.click() })
+    const toggle = document.querySelector('button[aria-label="Enable Arrangement Choreography"]') as HTMLButtonElement
+    expect(toggle).toBeTruthy()
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    await act(async () => { toggle.click() })
+    expect(useVisualStore.getState().arrangementChoreographyEnabled).toBe(true)
+    expect(useVisualStore.getState().autoPerformanceDefault).toBe(false)
+    await act(async () => { toggle.click() })
+    expect(useVisualStore.getState().arrangementChoreographyEnabled).toBe(false)
+  })
   it('shows a default row whose toggle sets the Cinema 2.0 Auto Performance default', async () => {
     await act(async () => { root.render(<SettingsModal onClose={vi.fn()} />) })
     const tab = [...document.querySelectorAll('button, [role="tab"]')].find(element => element.textContent === 'System Settings') as HTMLElement

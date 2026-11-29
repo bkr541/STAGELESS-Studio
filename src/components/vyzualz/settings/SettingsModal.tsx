@@ -317,6 +317,7 @@ function SystemSettingsPanel() {
     autoQualityEnabled, autoQualityMin, autoQualityMax, autoQualityReason,
     setAutoQualityEnabled, setAutoQualityMin, setAutoQualityMax,
     autoPerformanceDefault, setAutoPerformanceDefault,
+    arrangementChoreographyEnabled, setArrangementChoreographyEnabled,
     transitionsEnabled, setTransitionsEnabled, transitionStyle, setTransitionStyle,
   } = useVisualStore()
   const { storageAvailable, authRequired } = useMediaStore(useShallow(state => ({
@@ -355,6 +356,8 @@ function SystemSettingsPanel() {
       onAutoQualityMaxChange={setAutoQualityMax}
       autoPerformanceDefault={autoPerformanceDefault}
       onAutoPerformanceDefaultChange={setAutoPerformanceDefault}
+      arrangementChoreographyEnabled={arrangementChoreographyEnabled}
+      onArrangementChoreographyEnabledChange={setArrangementChoreographyEnabled}
       bpmSync={bpmSync}
       onToggleBpmSync={toggleBpmSync}
       bpm={bpm}
@@ -385,6 +388,7 @@ export function SystemSettingsView({
   quality, onQualityChange, autoQualityEnabled, autoQualityMin, autoQualityMax, autoQualityReason,
   onAutoQualityEnabledChange, onAutoQualityMinChange, onAutoQualityMaxChange, autoPerformanceDefault, onAutoPerformanceDefaultChange, bpmSync, onToggleBpmSync, bpm,
   transitionsEnabled, onTransitionsEnabledChange, transitionStyle, onTransitionStyleChange,
+  arrangementChoreographyEnabled, onArrangementChoreographyEnabledChange,
   storageAvailable, authRequired, onResetEffects, onResetModulation, diagnosticsStatus, onCopyDiagnostics,
 }: {
   quality: QualityLevel
@@ -398,6 +402,8 @@ export function SystemSettingsView({
   onAutoQualityMaxChange: (quality: QualityLevel) => void
   autoPerformanceDefault: boolean
   onAutoPerformanceDefaultChange: (enabled: boolean) => void
+  arrangementChoreographyEnabled: boolean
+  onArrangementChoreographyEnabledChange: (enabled: boolean) => void
   bpmSync: boolean
   onToggleBpmSync: () => void
   bpm: number
@@ -492,6 +498,24 @@ export function SystemSettingsView({
             aria-label="Auto Performance default"
           />
           <span>{autoPerformanceDefault ? 'Default: On — presets start with Auto Performance on' : 'Default: Off — presets start with Auto Performance off'}</span>
+        </div>
+      </section>
+
+      <section className="vsm-settings-group">
+        <div className="vsm-settings-group-heading">
+          <div>
+            <h2>Arrangement Choreography</h2>
+            <p>Enhance Cinema 2.0 Auto Performance with track arrangements, recurring motifs, musical rests, and progression. Each preset keeps its visual identity and manual settings.</p>
+          </div>
+        </div>
+        <div className="vsm-settings-inline-row">
+          <IconMorphToggle
+            checked={arrangementChoreographyEnabled}
+            onCheckedChange={onArrangementChoreographyEnabledChange}
+            className="vz-settings-seg-btn vsm-settings-toggle"
+            aria-label="Enable Arrangement Choreography"
+          />
+          <span>Enable Arrangement Choreography</span>
         </div>
       </section>
 

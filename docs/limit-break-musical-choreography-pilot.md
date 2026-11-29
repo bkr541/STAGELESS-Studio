@@ -1,10 +1,12 @@
 # Limit Break musical choreography pilot
 
+This document records the original native pilot. The pilot-only rollout restriction has been removed: [shared arrangement choreography](cinema2-arrangement-choreography.md) now supports every selectable Cinema 2.0 preset behind **Settings > System Settings > Enable Arrangement Choreography** and each preset's Auto Performance. The system setting defaults to Off. LIMIT BREAK retains its finer native LED-sector authoring.
+
 ## Scope and activation
 
 This is the loaded-track arrangement/choreography pilot for LIMIT BREAK. Select that existing private user preset, load a track and enable its existing Auto Performance control. While analysis is pending or unavailable the existing performance path remains available. When motif and arrangement analysis complete, the pilot reconstructs its composition at the current media time; it does not restart playback or replay expired attacks. Disable Auto Performance to remove the new runtime contributions and restore normal saved controls.
 
-Only LIMIT BREAK declares the versioned `musicalChoreography` capability and native module binding. OVERDRIVE and all other first-party presets keep their existing behavior. No preset catalog migration or live-input recognition is enabled. Approval of this pilot is required before a wider rollout; other presets will need suitable authored target roles and individual validation. Shared analysis, score compilation, sampling, bridge and bounded camera integration are reusable now, avoiding a later rewrite.
+LIMIT BREAK declares explicit `musicalChoreography` authoring and native module bindings. Other presets use shared bindings derived from their compiled Auto Performance targets. No live-input recognition is enabled. Shared analysis, score compilation, sampling, bridge and bounded camera integration underpin both paths; the current shared compatibility and validation contract is documented separately.
 
 LIMIT BREAK retains its type, twelve named parent patterns, Design/Source/Output structure, media behavior, palette, quality controls and user-authored look. Preexisting uncommitted scene and preset changes were preserved. Stale effective grids are excluded from beat-dependent analysis; a separate imported reference or time-domain fallback remains available. No new user tuning controls, renderer, transport, source-separation dependency or database migration were introduced.
 
@@ -40,7 +42,7 @@ Focused tests cover ordered timing/transposition/missing attacks, timbre distinc
 
 Private benchmark artifacts are read locally under `.development/limit-break-pilot/`; WAVs and render evidence are not added to tracked production assets. Benchmark review uses the three existing real-track V4 analyses and the actual native Cinema 2.0 renderer. Existing V4 caches lacking the new compact descriptors exercise the explicitly labelled family-identity fallback; newly analyzed tracks supply descriptors. Candidate counts are bounded implementation outputs, not transcription accuracy or listening-quality claims. Thresholds and authored development need human review with the actual music.
 
-Full catalog migration, real-time/live recognition, physical trackpad/Safari and packaged Electron acceptance are outside this pilot. This implementation does not promise isolated instrument or vocal identities. Standard repository typechecking has two preexisting `effectiveGeometry` fixture errors in `src/features/models/state/modelEditorStore.test.ts`; these are unrelated to this feature.
+The original pilot validation excluded full catalog adoption, real-time/live recognition, physical trackpad/Safari and packaged Electron acceptance. Shared catalog compatibility is now covered by the current enhancement's tests; live recognition and the platform-specific acceptance work remain separate. This implementation does not promise isolated instrument or vocal identities. Standard repository typechecking has two preexisting `effectiveGeometry` fixture errors in `src/features/models/state/modelEditorStore.test.ts`; these are unrelated to this feature.
 
 
 ### Recorded validation
@@ -51,4 +53,4 @@ Full catalog migration, real-time/live recognition, physical trackpad/Safari and
 - Scoped ESLint and Vite production bundling passed. Standard `tsc --noEmit` remains blocked only by the two existing model-editor fixture errors noted above. Asset audit passed with zero policy violations; no runtime media assets were added or removed.
 - Local cached-reference arrangement plus score compilation took approximately 24–58 ms per track before rendering. These are development CPU observations using the explicit descriptor-unavailable fallback, not hardware FPS or recognition-accuracy guarantees. Native renderer evidence and private fixture outputs remain ignored under `.development/limit-break-pilot/` (about 10 MiB). Source/documentation growth is approximately 90 KiB, excluding unrelated concurrent edits.
 
-The pilot is uncommitted and ready for human listening/visual review. No other presets have been opted in. Bulk migration and live input remain deferred pending separate approval and validation.
+These recorded results describe the original pilot milestone. Current shared catalog support is documented in [Cinema 2.0 arrangement choreography](cinema2-arrangement-choreography.md); real-track listening/visual review and live-input recognition are distinct from deterministic compatibility testing.

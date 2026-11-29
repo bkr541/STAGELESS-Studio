@@ -1,4 +1,5 @@
 import { resolveMusicalPerformance } from '../choreography/musical/integration'
+import { getCinema2ArrangementBindings } from '../choreography/musical/Cinema2ArrangementChoreography'
 import type { MusicalChoreographyAuthoring } from '../choreography/musical/types'
 import type {
   Cinema2CameraTempoManifest,
@@ -139,6 +140,7 @@ const SPLINE_SAMPLES_PER_SEGMENT = 200
 export class Cinema2CameraRuntime {
   private readonly musicalAuthoring: MusicalChoreographyAuthoring | null
   private readonly musicalPresetId: string
+  private readonly nativeMusicalCamera: boolean
   private readonly authoredCamera: Readonly<Cinema2CameraManifest> | null
   private readonly targets: CameraTargetSet
   private previousPose: CameraPose | null = null
@@ -180,7 +182,8 @@ export class Cinema2CameraRuntime {
     private readonly spatial: Cinema2SpatialRuntime,
     private readonly readFraming?: () => Readonly<Cinema2CameraFraming>,
   ) {
-    this.musicalAuthoring = plan.manifest.musicalChoreography ?? null
+    this.musicalAuthoring = getCinema2ArrangementBindings(plan).authoring
+    this.nativeMusicalCamera = plan.manifest.musicalChoreography != null
     this.musicalPresetId = plan.presetId
     this.authoredCamera = selectAuthoredCamera(plan)
     this.targets = indexCameraTargets(plan.targets.targets, this.authoredCamera?.id ?? null)
@@ -202,7 +205,7 @@ export class Cinema2CameraRuntime {
   update(frame: Readonly<Cinema2ModuleFrameReadContext>): Readonly<Cinema2CameraFrame> {
     if (this.disposed) return this.currentFrame
     const musical = resolveMusicalPerformance(frame, this.musicalAuthoring, this.musicalPresetId, !!this.musicalAuthoring && this.parameters.getValue(this.musicalAuthoring.autoPerformanceParameterId as Cinema2ParameterId) === true)?.performance ?? null
-    if (musical) {
+    if (musical && (this.nativeMusicalCamera || musical.rest)) {
       const mediaTime = musical.restStartSec ?? frame.transport!.timeSec
       frame = { ...frame, elapsedTimeSec: mediaTime }
     }
@@ -228,6 +231,12 @@ export class Cinema2CameraRuntime {
       const dt = this.lastAuthoredTimestamp == null ? frame.deltaTimeSec : clamp((frame.timestampMs - this.lastAuthoredTimestamp) / 1000, 0, .25)
       this.lastAuthoredTimestamp = frame.timestampMs
       frame = { ...frame, deltaTimeSec: active ? dt : 0, transport: { ...frame.transport, playing: active, animationActive: active } }
+    }
+    // Generic presets keep their existing camera clocks and smoothing during performance.
+    // A visual rest freezes incremental flight/orbit clocks as well as absolute authored time.
+    if (musical?.rest && !this.nativeMusicalCamera && frame.transport) {
+      frame = { ...frame, deltaTimeSec: 0, timestampMs: (musical.restStartSec ?? frame.transport.timeSec) * 1000,
+        transport: { ...frame.transport, timeSec: musical.restStartSec ?? frame.transport.timeSec, playing: false, paused: true, animationActive: false } }
     }
     const aspect = safeAspect(frame.viewport.width, frame.viewport.height)
     if (!this.authoredCamera) {
@@ -339,7 +348,7 @@ export class Cinema2CameraRuntime {
     }
     const safe = clampPose(pose, safety, safetyReference)
     const smoothingMs = resolveSmoothingMs(camera, this.parameters)
-    let smoothed = musical ? safe.pose : hardMotionOff || (controlled && motionAmount === 0) || (!motionActive && controlsChanged) ? safe.pose
+    let smoothed = musical && this.nativeMusicalCamera ? safe.pose : hardMotionOff || (controlled && motionAmount === 0) || (!motionActive && controlsChanged) ? safe.pose
       : !motionActive && this.previousPose && !controlsChanged ? clonePose(this.previousPose)
       : this.previousPose && smoothingMs > 0
         ? smoothPose(this.previousPose, safe.pose, motionDeltaTimeSec, smoothingMs)

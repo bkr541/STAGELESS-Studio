@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import { registerAccountScopedStore, scopeStorageToAccount } from '../lib/accountScopedPersistence'
 import { supabaseConfigured } from '../lib/supabase'
 import { setAutoPerformanceUserDefault } from '../lib/autoPerformanceDefault'
+import { setArrangementChoreographyEnabled } from '../lib/arrangementChoreography'
 import { DEFAULT_PRESET_TRANSITION_CHOICE, isPresetTransitionChoice, type PresetTransitionChoice } from '../lib/presetTransitions'
 import {
   dbCreateSession,
@@ -567,6 +568,9 @@ interface VisualState {
   /** System Settings > Auto Performance: the value every Cinema 2.0 preset's Auto Performance toggle starts, loads and resets with. */
   autoPerformanceDefault: boolean
   setAutoPerformanceDefault(v: boolean): void
+  /** Enhances Cinema 2.0 Auto Performance using loaded-track arrangement analysis. */
+  arrangementChoreographyEnabled: boolean
+  setArrangementChoreographyEnabled(v: boolean): void
 
   // ── Transitions in React ──────────────────────────────────────────────────
   /** System Settings > Transitions in React: whether a change of preset (or engine) blends instead of cutting. Off by default. */
@@ -682,6 +686,7 @@ export const useVisualStore = create<VisualState>()(
       autoQualityMax:     'High',
       autoQualityReason:  '',
       autoPerformanceDefault: false,
+      arrangementChoreographyEnabled: false,
       transitionsEnabled: false,
       transitionStyle: DEFAULT_PRESET_TRANSITION_CHOICE,
       audioReactivityEnabled: false,
@@ -1495,6 +1500,7 @@ export const useVisualStore = create<VisualState>()(
 
       // ── Auto Performance default ──────────────────────────────────────────
       setAutoPerformanceDefault(v) { set({ autoPerformanceDefault: v }) },
+      setArrangementChoreographyEnabled(v) { set({ arrangementChoreographyEnabled: v === true }) },
 
       // ── Transitions in React ──────────────────────────────────────────────
       setTransitionsEnabled(v) { set({ transitionsEnabled: v }) },
@@ -1542,6 +1548,7 @@ export const useVisualStore = create<VisualState>()(
         autoQualityMin:     s.autoQualityMin,
         autoQualityMax:     s.autoQualityMax,
         autoPerformanceDefault: s.autoPerformanceDefault,
+        arrangementChoreographyEnabled: s.arrangementChoreographyEnabled,
         transitionsEnabled: s.transitionsEnabled,
         transitionStyle: s.transitionStyle,
         // autoQualityReason is ephemeral — not persisted
@@ -1606,6 +1613,7 @@ export const useVisualStore = create<VisualState>()(
           autoQualityMax:     (p as Partial<VisualState>).autoQualityMax     ?? 'High',
           autoQualityReason:  '',
           autoPerformanceDefault: (p as Partial<VisualState>).autoPerformanceDefault ?? false,
+          arrangementChoreographyEnabled: p.arrangementChoreographyEnabled === true,
           transitionsEnabled: (p as Partial<VisualState>).transitionsEnabled === true,
           transitionStyle: isPresetTransitionChoice((p as Partial<VisualState>).transitionStyle) ? (p as Partial<VisualState>).transitionStyle as PresetTransitionChoice : DEFAULT_PRESET_TRANSITION_CHOICE,
           // Older saves without this field default to false (static canvas until user opts in)
@@ -1645,3 +1653,5 @@ registerAccountScopedStore('drmvyz-visual-store', useVisualStore)
 // Every engine with an Auto Performance toggle reads the user's default through this tiny module, so none of them imports the store.
 setAutoPerformanceUserDefault(useVisualStore.getState().autoPerformanceDefault)
 useVisualStore.subscribe(state => setAutoPerformanceUserDefault(state.autoPerformanceDefault))
+setArrangementChoreographyEnabled(useVisualStore.getState().arrangementChoreographyEnabled)
+useVisualStore.subscribe(state => setArrangementChoreographyEnabled(state.arrangementChoreographyEnabled))

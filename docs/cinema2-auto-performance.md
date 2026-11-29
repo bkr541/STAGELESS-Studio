@@ -1,5 +1,9 @@
 # Cinema 2.0 Auto Performance
 
+## Arrangement enhancement
+
+Every Cinema 2.0 preset can use the shared arrangement-driven enhancement. Turn on **Settings > System Settings > Enable Arrangement Choreography** (Off by default) and the preset's own Auto Performance. The shared runtime maps detected motifs, arrangement development, rests, and impacts to compatible existing targets while preserving saved parameters, manual edits, and preset identity. Missing or pending loaded-track analysis retains ordinary Auto Performance. See [Cinema 2.0 arrangement choreography](cinema2-arrangement-choreography.md).
+
 Every user-facing Cinema 2.0 performance preset has an **Auto Performance** toggle under **Design → Master Controls**. The runtime foundation, hidden diagnostics, and static reference scenes omit it. CHAMBER is a static reference with four empty Design groups. `Cinema2AutoPerformanceInventory.test.ts` enforces this distinction across the first-party catalog.
 
 Auto Performance never changes authored values. It adds temporary, music-driven behavior on top of the preset's own reactions, and turning it off removes exactly that and nothing else: normal animation, existing audio reactions, BPM Sync and independently enabled Pattern Change and Trigger keep running.
