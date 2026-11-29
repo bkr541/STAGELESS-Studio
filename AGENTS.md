@@ -34,6 +34,10 @@ If a clean handoff cannot be reached because of a blocker or usage constraint, s
 
 Keep progress updates concise. Lead with completed outcomes and concrete blockers rather than lengthy process narration.
 
+## Canonical product terminology
+
+Use the names and responsibility boundaries in `docs/stageless-terminology.md` consistently in application copy, documentation, marketing, and engineering discussions. The canonical terms are Music Input, Audio Intelligence, Music Synchronizer, Performance Architect, Creative Designer, Visual Producer, Visual Animator, and Live Visual Performance. When a request names one of these systems, use its implementation mapping to locate the affected code; the term can span shared infrastructure and engine-specific components.
+
 ## Asset hygiene
 
 Follow `docs/repository-asset-governance.md` and the final Production Finalization & Asset Hygiene gate in the Cinema 2.0 contract. Keep temporary visual evidence in ignored `artifacts/` or `.development/`, not documentation or runtime folders. Before completing asset work, run `npm run audit:assets -- --check` and report net storage impact; never remove unique originals without verified preservation or change visual quality to save space.

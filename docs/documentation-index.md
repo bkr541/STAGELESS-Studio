@@ -17,6 +17,7 @@ When a historical document conflicts with canonical current documentation or the
 | Document | Authority |
 | --- | --- |
 | `AI_IMPLEMENTATION_CONTRACT.md` | React View UI, implementation, reuse, lifecycle, persistence, and patch contract |
+| `docs/stageless-terminology.md` | Canonical STAGELESS product terminology, responsibility boundaries, and implementation mappings for application copy, marketing, and code requests |
 | `docs/react-view-architecture.md` | Current React View shell, engine registry, workspace composition, stage, rails, lower workspace, and recording ownership |
 | `docs/music-intelligence.md` | Live Music Intelligence frame, analysis sources, diagnostics, and consumer rules |
 | `docs/loaded-audio-analysis.md` | Loaded-track analysis authority, cache, fallback, and publication contract |

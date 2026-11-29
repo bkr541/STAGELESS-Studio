@@ -4,12 +4,30 @@ STAGELESS is a desktop-first VJ and audio-reactive visualization system for DVYD
 
 The default performance workspace is **React View**. The older modular **Visualizer** remains available for analyzer-style layouts and social-format capture.
 
+## STAGELESS Performance Architecture
+
+These are the canonical system names used throughout application copy, documentation, marketing, and engineering discussions:
+
+| System | Responsibility |
+| --- | --- |
+| **Music Input** | Supplies live audio, loaded tracks, and track metadata. |
+| **Audio Intelligence** | Understands the audio through audio analysis, rhythm and energy, musical structure, semantic analysis, motif analysis, and arrangement analysis. |
+| **Music Synchronizer** | Connects the Audio Feature Bus, timeline, transport, and musical context. |
+| **Performance Architect** | Structures the performance through programs, behavior routing, cadence, and progression. |
+| **Creative Designer** | Directs the performance through Visual Director, Mood Conductor, Auto Performance, and choreography responsibilities. |
+| **Visual Producer** | Defines the visual identity through the six engines, presets, compositions, media, and palettes. |
+| **Visual Animator** | Brings the performance to life through lighting, motion, cameras, media, effects, and rendering. |
+| **Live Visual Performance** | Presents the active visual output for the stage, recording, and supported casting/output paths. |
+
+These names describe responsibilities across shared infrastructure and engine-specific components. Capabilities vary by engine and audio source; motif and arrangement analysis use loaded tracks, and arrangement-driven musical choreography currently has the LIMIT BREAK pilot as its opted-in consumer. See [STAGELESS terminology](docs/stageless-terminology.md) for definitions and code mappings.
+
 ## Implementation contract
 
 Before changing the application, read:
 
 - [`AI_IMPLEMENTATION_CONTRACT.md`](AI_IMPLEMENTATION_CONTRACT.md)
 - [`docs/documentation-index.md`](docs/documentation-index.md)
+- [`docs/stageless-terminology.md`](docs/stageless-terminology.md)
 - [`docs/react-view-architecture.md`](docs/react-view-architecture.md)
 
 Historical patch records are useful evidence, but they are not automatically current architecture.
@@ -24,14 +42,14 @@ Historical patch records are useful evidence, but they are not automatically cur
 | **Media Manager** | Shared image, SVG, video, audio, and Brand Kit asset management, including offline image background removal |
 | **Lyric Manager** | Lyric extraction, timing, cue styling, editing, and preview |
 
-## React View engines
+## Visual Producer engines
 
 The selectable engine registry is `src/components/vyzualz/react/reactEngineCatalog.ts`.
 
 | Engine | Role |
 | --- | --- |
-| **Shader Pads** | Authored WebGL shader scenes with native performance programs and modulation |
-| **Cinematic Worlds** | Directed immersive worlds with camera, atmosphere, post-processing, and audio intelligence |
+| **Cinema 2.0** | Composition-native visuals with modules, 3D environments, cameras, lighting, effects, and Audio Intelligence |
+| **HEADLINER** | Live-camera effects and compositing with musical timing and reactive controls |
 | **Sound Drawing XY** | Text and SVG drawn as a phosphor beam in the style of an analog XY scope, plus oscillator instruments |
 | **CANVAS** | User media compositions, transitions, effect recipes, and authored full-song shows |
 | **LaserDMX** | Virtual fixture rigs, Beam Matrix compatibility, Show Director, cues, and production-output preparation |
@@ -83,7 +101,7 @@ npm run desktop:dist:linux
 
 Desktop artifacts are written to `release/`. Production distribution should add platform signing and notarization. Cross-platform installers are normally built on their target operating system.
 
-## Audio sources
+## Music Input sources
 
 | Source | Behavior |
 | --- | --- |
@@ -93,14 +111,14 @@ Desktop artifacts are written to `release/`. Production distribution should add 
 
 System audio from another application still requires operating-system routing such as BlackHole on macOS or VB-Cable on Windows, or capture through OBS.
 
-## Music Intelligence and performance timing
+## Audio Intelligence and Music Synchronizer
 
 STAGELESS uses one shared analysis and timing authority:
 
-1. The audio engine and loaded-track analysis publish Music Intelligence data.
-2. Shared Performance Core resolves authoritative beat, bar, phrase, section, occurrence, confidence, and transport state.
-3. Engine-specific performance programs interpret that context.
-4. Renderers consume engine-normalized state without creating competing beat grids or section detectors.
+1. Music Input supplies audio and track metadata to Audio Intelligence, implemented by the existing Music Intelligence and track-analysis systems.
+2. Music Synchronizer connects the shared analysis and authoritative timeline to musical context through the Audio Feature Bus, Shared Performance Core, and engine adapters.
+3. Performance Architect programs and Creative Designer controllers interpret that context for the active Visual Producer engine.
+4. Visual Animator runtimes render the Live Visual Performance without creating competing beat grids or section detectors.
 
 See:
 
