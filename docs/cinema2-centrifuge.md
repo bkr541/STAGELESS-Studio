@@ -54,3 +54,21 @@ Untextured primitive UVs are normalized; higher-effort lossless Meshopt attribut
 Revision verification passed: 4 geometry/encoding tests, 9 CENTRIFUGE contract/choreography tests, focused TypeScript and touched-file lint, asset-manifest checks, asset audit (zero policy violations), and Vite production bundling. The native browser rendered the revised static/active/build/drop poses with all three ring IDs and emitter topology intact, then checked low/medium/high assets and square/portrait output without runtime or WebGL errors. Full-size static/active evidence is retained in `artifacts/centrifuge/revision-rest.png` and `revision-active.png`; remaining quality/aspect checks used smaller software-rendered viewports.
 
 Revised GLBs: high **926,324 bytes / 100,424 triangles**, low **644,208 bytes / 58,568 triangles**. Medium uses high geometry. Relative to the preceding CENTRIFUGE revision, runtime model storage increased **61,760 bytes**; test-fixture/source-asset binaries changed **0 bytes**. Total Cinema 2.0 shipped assets remain **163.97 MiB**, within the unchanged 164 MiB budget. Encoded geometry error stayed below .000213 world units and custom topology stayed exact. Development-export selection includes both staged runtime GLBs. No commit was requested. Human visual acceptance and physical-GPU/CAST verification remain pending.
+
+## Reference-alignment revision (source patch; visual acceptance pending)
+
+This revision supersedes the physical appearance and camera values in the earlier revision, not its Cinema 2.0 architecture or its verification history. The low frontal camera intentionally crops the architectural stator at some aspects. The outer rotor is the dominant foreground band, with a stronger neutral tilt; the hub remains independently forward-facing. The stationary stator and concentric rear structure are wider, the supports have stepped load-bearing assemblies, the turbine uses pitched swept blades, and the floor is a solid multi-level foundation. Long visible windows each contain two independently routed logical sectors; all 207 logical emitter segments and all seven routes are retained. The material controller adds subtle derivative-filtered directional grain, without external textures. The new rest lighting, white utility treatment, core intensity, local spill, floor, haze and bloom are preset-local. No change to shared audio analysis, cue scheduling, Auto Performance or renderer ownership is intended.
+
+### Apply and regenerate
+
+The source-only patch intentionally does not include prebuilt GLBs or generated manifest hashes: the authoring environment could not install the required npm dependencies. From the repository root, after applying the patch and installing the project's locked dependencies (if needed):
+
+```sh
+node scripts/cinema2-assets/generate-centrifuge.mjs
+node --test scripts/cinema2-assets/centrifuge-geometry.test.mjs
+npm run assets:build
+npm run assets:check
+npx vitest run src/components/vyzualz/cinema2/__tests__/Cinema2Centrifuge.test.ts
+```
+
+Commit both regenerated `public/cinema2/models/centrifuge*.glb` files and the updated generated asset manifest/attributions. Do not ship the source-only patch with stale GLBs. Check installer budgets, GPU shader compilation, actual geometry clearances, native renderer screenshots at rest/build/drop and all quality tiers/aspects; the new numeric settings are initial calibration, not proof of visual equivalence. The historical verification results above apply to the previous revision only.

@@ -21,7 +21,8 @@ export function evaluateCentrifugeLight(p:Pick<CentrifugePerformance,'beat'|'ene
  level+=p.impulses[0]!*(route===0||route===3?.50:.03)+p.impulses[1]!*(route===1||route===2?.4:0)+p.impulses[2]!*(route===0?.15:.04)+p.impulses[4]!*.12+p.impulses[6]!*.1
  for(const age of p.dropAges){if(age<0)continue;const x=age-route*.4;level+=p.dropIntensity*(gaussian(x,.2+p.width*.45)*1.4+(x>=0?.22*Math.exp(-x/3):0))*Math.max(0,1-age/8)}
  const flutter=1-p.flicker*.45*smooth(.75,.95,fract(Math.sin(segment*41.7+route*12.3+Math.floor(t*4))*437.3))
- return .07*(1-p.master)+p.master*(.014+level*flutter*(1-p.silence*.9))
+ // Persistent fixture light is independent of the musical envelope.
+ return .11+p.master*(.12+level*flutter*(1-p.silence*.9))
 }
 /** CPU counterpart above is tested against these same formulas and ranges. */
 export const CENTRIFUGE_LIGHTING_GLSL=`
@@ -54,6 +55,6 @@ float cfLight(float route,float along,float segment){
   level+=cfDropIntensity*(cfGaussian(x,.2+cfControl.z*.45)*1.4+(x>=0.?.22*exp(-x/3.):0.))*max(0.,1.-age/8.);
  }
  float flutter=1.-cfControl.w*.45*smoothstep(.75,.95,fract(sin(segment*41.7+route*12.3+floor(t*4.))*437.3));
- return .07*(1.-cfControl.x)+cfControl.x*(.014+level*flutter*(1.-cfSilence*.9));
+ return .11+cfControl.x*(.12+level*flutter*(1.-cfSilence*.9));
 }
 `

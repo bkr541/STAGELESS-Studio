@@ -77,6 +77,11 @@ describe('CENTRIFUGE',()=>{
   for(let i=0;i<200;i++)r.cue('transient',String(i));expect(r.p.inspect().pendingCues).toBeLessThanOrEqual(24);expect(r.p.inspect().seenCues).toBeLessThanOrEqual(128)
   r.tick(300);expect(r.p.dropAges.every(v=>v===-1)).toBe(true)
  })
+ it('keeps an illuminated fixture baseline in silence without defeating master zero',()=>{
+  const p=rig().p;p.weights.fill(0);p.impulses.fill(0);p.dropAges.fill(-1);p.build=0;p.silence=1
+  p.master=0;expect(evaluateCentrifugeLight(p,3,.2,.2)).toBeCloseTo(.11)
+  p.master=1;expect(evaluateCentrifugeLight(p,3,.2,.2)).toBeCloseTo(.23)
+ })
  it('has six different spatial programs, density/width response, ordered discharge and a true zero drop',()=>{
   const p=rig().p;p.beat=5.3;p.energy=.7
   const sample=()=>Array.from({length:7*24},(_,i)=>evaluateCentrifugeLight(p,Math.floor(i/24),(i%24)/24,(i%24)/24))

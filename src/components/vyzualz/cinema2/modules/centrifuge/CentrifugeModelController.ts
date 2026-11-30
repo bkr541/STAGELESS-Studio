@@ -21,25 +21,54 @@ export class CentrifugeModelController {
   this.roots.add(root)
   for(const name of ['outer','middle','inner']){const rotor=root.getObjectByName(`centrifuge-ring-${name}`),gimbal=root.getObjectByName(`centrifuge-gimbal-${name}`);if(rotor&&gimbal){this.rotors.push(rotor);this.gimbals.push(gimbal)}}
   this.hub=root.getObjectByName('centrifuge-hub')??null
-  for(const [i,position] of [[0,[-3,5.6,2.6]],[1,[3,5.6,2.6]],[2,[0,.7,1.5]]] as const){const light=new this.library.THREE.PointLight(0xffffff,0,8,2);light.name=`centrifuge-local-spill-${i}`;light.position.set(position[0],position[1],position[2]);root.add(light);this.spills.push(light)}
+  // Keep the existing three-light quality budget; attach the first two to
+  // actual moving geometry so energy follows the hub and foreground ring.
+  const outer=root.getObjectByName('centrifuge-ring-outer')
+  const spillSpecs=[{parent:this.hub??root,position:this.hub?[0,0,.85]:[0,5.6,2.1]},{parent:outer??root,position:outer?[0,3.9,.85]:[3,5.6,2.6]},{parent:root,position:[0,.75,2.0]}]
+  for(const [i,{parent,position}] of spillSpecs.entries()){const light=new this.library.THREE.PointLight(0xffffff,0,8,2);light.name=`centrifuge-local-spill-${i}`;light.position.set(position[0]!,position[1]!,position[2]!);parent.add(light);this.spills.push(light)}
+  const authoredMaterials=new Set<Three.Material>()
   root.traverse(object=>{
    const mesh=object as Three.Mesh;if(!mesh.isMesh)return
    const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material]
    for(const material of materials){const m=material as Three.MeshStandardMaterial
-    if(m.name!=='energy'&&m.name!=='utility')continue
+    if(m.name!=='energy'&&m.name!=='utility'){
+     if(!authoredMaterials.has(m)&&['titanium','steel','chrome','bolts'].includes(m.name)){
+      authoredMaterials.add(m)
+      const previous=m.onBeforeCompile
+      m.onBeforeCompile=(shader,renderer)=>{
+       previous.call(m,shader,renderer)
+       shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vCfMetalUv;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCfMetalUv=uv;')
+       shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vCfMetalUv;').replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+        // Low-amplitude directional machining grain, filtered at distance.
+        float cfGrainPhase=vCfMetalUv.y*280.0+sin(vCfMetalUv.x*43.0)*.8;
+        float cfGrain=sin(cfGrainPhase)*(1.0-smoothstep(.4,2.0,fwidth(cfGrainPhase)));
+        float cfMottle=sin(vCfMetalUv.x*37.0+vCfMetalUv.y*13.0)*sin(vCfMetalUv.y*23.0);
+        roughnessFactor=clamp(roughnessFactor+cfGrain*.025+cfMottle*.035,.12,.85);
+        diffuseColor.rgb*=1.0+cfGrain*.018+cfMottle*.025;
+       `)
+      }
+      m.customProgramCacheKey=()=> 'centrifuge-machined-metal-v2';m.needsUpdate=true
+     }
+     continue
+    }
     if(!mesh.geometry.getAttribute('_centrifuge')){this.badAttributes++;continue}
     this.emitterCount++
+    if(authoredMaterials.has(m))continue
+    authoredMaterials.add(m)
     const previous=m.onBeforeCompile
     m.onBeforeCompile=(shader,renderer)=>{
      previous.call(m,shader,renderer);Object.assign(shader.uniforms,this.uniforms)
      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 _centrifuge;varying vec4 vCentrifuge;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCentrifuge=_centrifuge;')
      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\n'+CENTRIFUGE_LIGHTING_GLSL).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
       float level=cfLight(vCentrifuge.y,vCentrifuge.z,vCentrifuge.w);
-      vec3 energy=vCentrifuge.x<-.5?vec3(.91,.95,1.):cfColor;
-      totalEmissiveRadiance=energy*level*(vCentrifuge.x<-.5?3.5:7.0);
+      bool utility=vCentrifuge.x<-.5;
+      bool core=abs(vCentrifuge.y)<.1&&abs(vCentrifuge.w-.03125)<.0001;
+      vec3 energy=mix(cfColor,vec3(1.),core?.88:.16);
+      // Neutral architectural lights remain white and readable at rest.
+      totalEmissiveRadiance=utility?vec3(.91,.95,1.)*(1.9+min(level,1.5)*.65):energy*level*(core?15.0:7.5);
      `)
     }
-    m.customProgramCacheKey=()=> 'centrifuge-local-topology-v1';m.needsUpdate=true
+    m.customProgramCacheKey=()=> 'centrifuge-local-topology-v2';m.needsUpdate=true
    }
   })
  }
@@ -51,11 +80,15 @@ export class CentrifugeModelController {
   u.cfControl.value.set(p.master,p.density,p.width,p.flicker)
   u.cfDropIntensity.value=p.dropIntensity;u.cfSilence.value=p.silence
   const c=p.energyColor;u.cfColor.value.setRGB(c[0]??0,c[1]??1,c[2]??.7,this.library.THREE.SRGBColorSpace)
-  for(let i=0;i<this.spills.length;i++){const light=this.spills[i]!;light.visible=quality==='high'||quality==='medium'&&i!==1||i===2;light.color.copy(u.cfColor.value);light.intensity=Math.min(2,evaluateCentrifugeLight(p,i===2?6:3,.2+i*.3,.3+i*.2))*12}
+  for(let i=0;i<this.spills.length;i++){const light=this.spills[i]!;light.visible=quality==='high'||quality==='medium'&&i!==1||i===2;light.color.copy(u.cfColor.value);light.intensity=Math.min(18,2.2+evaluateCentrifugeLight(p,i===0?0:i===1?3:6,.2+i*.3,.3+i*.2)*10)}
   for(let i=0;i<this.rotors.length;i++){this.rotors[i]!.rotation.z=p.angles[i]!;const g=this.gimbals[i]!;g.rotation.set(i===1?p.tilts[i]!:0,i!==1?p.tilts[i]!:0,0)}
   if(this.hub)this.hub.rotation.z=p.angles[2]!*.42
  }
- detach(root:Three.Object3D){this.roots.delete(root);this.rotors=[];this.gimbals=[];this.hub=null}
+ detach(root:Three.Object3D){
+  this.roots.delete(root)
+  this.spills=this.spills.filter(light=>{let node:Three.Object3D|null=light;while(node&&node!==root)node=node.parent;if(node===root){light.removeFromParent();light.shadow.dispose();return false}return true})
+  this.rotors=[];this.gimbals=[];this.hub=null
+ }
  dispose(){for(const light of this.spills){light.removeFromParent();light.shadow.dispose()}this.spills=[];this.roots.clear();this.rotors=[];this.gimbals=[];this.hub=null;this.performance.reset()}
  getDiagnostics(){return this.badAttributes?[{code:'CINEMA2_CENTRIFUGE_ATTRIBUTES',message:'Emitter geometry lacks required _CENTRIFUGE attributes.'}]:[]}
  inspect(){return {...this.performance.inspect(),rotorCount:this.rotors.length,gimbalCount:this.gimbals.length,emitterMeshes:this.emitterCount,invalidEmitterMeshes:this.badAttributes}}

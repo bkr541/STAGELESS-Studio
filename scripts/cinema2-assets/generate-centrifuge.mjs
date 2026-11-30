@@ -12,10 +12,10 @@ import {writeGlb} from './cinema2-tube-kit.mjs'
 import {CENTRIFUGE_LAYOUT as L} from './centrifuge-layout.mjs'
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..')
 export const MATERIALS={
-  titanium:{baseColorFactor:[.18,.22,.27,1],metallicFactor:.9,roughnessFactor:.36},
-  chrome:{baseColorFactor:[.48,.54,.60,1],metallicFactor:1,roughnessFactor:.22},
-  cavity:{baseColorFactor:[.035,.048,.058,1],metallicFactor:.7,roughnessFactor:.56},
-  steel:{baseColorFactor:[.08,.115,.15,1],metallicFactor:.85,roughnessFactor:.44},
+  titanium:{baseColorFactor:[.27,.32,.39,1],metallicFactor:.92,roughnessFactor:.30},
+  chrome:{baseColorFactor:[.44,.49,.56,1],metallicFactor:1,roughnessFactor:.20},
+  cavity:{baseColorFactor:[.035,.048,.058,1],metallicFactor:.55,roughnessFactor:.68},
+  steel:{baseColorFactor:[.11,.15,.20,1],metallicFactor:.88,roughnessFactor:.36},
   bolts:{baseColorFactor:[.42,.46,.5,1],metallicFactor:1,roughnessFactor:.27},
   energy:{baseColorFactor:[.12,.22,.20,1],metallicFactor:0,roughnessFactor:.36,emissiveFactor:[.1,.4,.28]},
   utility:{baseColorFactor:[.3,.34,.36,1],metallicFactor:0,roughnessFactor:.4,emissiveFactor:[.7,.8,.85]},
@@ -72,29 +72,47 @@ export async function generateCentrifuge(output,low=false,compressed=true){
   const b=Math.min(w,h,d)*.13,s=new THREE.Shape();s.moveTo(-w/2+b,-h/2+b);s.lineTo(w/2-b,-h/2+b);s.lineTo(w/2-b,h/2-b);s.lineTo(-w/2+b,h/2-b);s.closePath()
   const g=new THREE.ExtrudeGeometry(s,{depth:d-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:low?1:2,steps:1});g.translate(0,0,-d/2+b);return g
  }
- const windows=(node,r,z,route,role=2,count=L.sectors,white=false,transform=null,faceWidth=.095)=>{
+ // Two logical sectors per long physical diffuser preserve the 24-sector
+ // choreography while removing the small repeated dashboard-like windows.
+ const windows=(node,r,z,route,role=2,count=L.sectors,white=false,transform=null,faceWidth=.095,logicalPerWindow=1)=>{
   for(let i=0;i<count;i++){
-   const from=i/count*Math.PI*2+.025,to=(i+.73)/count*Math.PI*2
+   const pitch=2*Math.PI/count,from=(i+.09)*pitch,to=(i+.83)*pitch
    const m=(transform??new THREE.Matrix4()).clone().multiply(matrix([0,0,z]))
    add(node,'cavity',ring(r,faceWidth+.06,.045,from-.008,to+.008),m)
-   add(node,white?'utility':'energy',ring(r,faceWidth,.032,from,to),m.clone().multiply(matrix([0,0,.025])),route,role,i/count)
+   for(let j=0;j<logicalPerWindow;j++){
+    const a=from+(to-from)*j/logicalPerWindow,b=from+(to-from)*(j+1)/logicalPerWindow
+    add(node,white?'utility':'energy',ring(r,faceWidth,.032,a,b),m.clone().multiply(matrix([0,0,.025])),route,role,(i*logicalPerWindow+j)/(count*logicalPerWindow))
+   }
   }
  }
- add(stator,'titanium',ring(L.stator.radius,L.stator.width,L.stator.depth))
- for(const z of [-L.stator.depth/2,L.stator.depth/2])add(stator,'chrome',ring(5.16,.08,.065),matrix([0,0,z]))
- windows(stator,5.12,L.stator.depth/2+.026,4,0);windows(stator,5.34,.15,4,0,12,true)
+ // Broad segmented metal fascia, a lower black channel and narrow machined lip.
+ // The LED channel is physically stepped back from the surrounding metal.
+ const band=(node,r,w,d,route,role,count)=>{
+  add(node,'steel',ring(r,w,d-.22),matrix([0,0,-.07]))
+  add(node,'cavity',ring(r-w*.21,w*.49,.16),matrix([0,0,d/2-.10]))
+  for(let i=0;i<12;i++){
+   const a=(i+.012)*Math.PI/6,b=(i+.988)*Math.PI/6
+   add(node,'titanium',ring(r+w*.22,w*.53,.24,a,b),matrix([0,0,d/2-.12]))
+  }
+  add(node,'chrome',ring(r+w*.43,w*.085,.07),matrix([0,0,d/2-.045]))
+  add(node,'steel',ring(r-w*.43,w*.12,.21),matrix([0,0,d/2-.095]))
+  windows(node,r-w*.20,d/2-.052,route,role,count,false,null,w*.32,2)
+ }
+ band(stator,L.stator.radius,L.stator.width,L.stator.depth,4,0,12)
+ // Six long neutral utility arcs sit on the stator's outer shoulder.
+ windows(stator,L.stator.radius+.32,L.stator.depth/2+.026,4,0,6,true,null,.13,2)
  let parent=rotorRig
  for(let index=0;index<L.rings.length;index++){
   const spec=L.rings[index],carrier=group(`centrifuge-axis-${spec.name}`,parent),gimbal=group(`centrifuge-gimbal-${spec.name}`,carrier),spin=group(`centrifuge-ring-${spec.name}`,gimbal)
   rolls.set(carrier,spec.roll)
-  add(spin,'titanium',ring(spec.radius,spec.width,spec.depth))
-  for(const z of [-spec.depth/2,spec.depth/2])add(spin,'chrome',ring(spec.radius+spec.width*.37,.075,.05),matrix([0,0,z]))
-  add(spin,'chrome',ring(spec.radius-spec.width*.36,.07,.05),matrix([0,0,spec.depth/2]))
-  windows(spin,spec.radius,spec.depth/2+.026,3-index,2,L.sectors,false,null,.17)
-  for(let i=0;i<8;i++){
-   const t=i/8*Math.PI*2,r=spec.radius
-   add(spin,'steel',box(.26,spec.width+.08,spec.depth+.12),matrix([r*Math.cos(t),r*Math.sin(t),0],[0,0,t+Math.PI/2]))
-   for(const sign of [-1,1])add(spin,'bolts',new THREE.CylinderGeometry(.035,.035,.032,low?6:8),matrix([(r+.12*sign)*Math.cos(t),(r+.12*sign)*Math.sin(t),spec.depth/2+.085],[Math.PI/2,0,0]))
+  band(spin,spec.radius,spec.width,spec.depth,3-index,2,12)
+  for(let i=0;i<6;i++){
+   const t=i/6*Math.PI*2,r=spec.radius
+   add(spin,'steel',box(.44,spec.width+.06,spec.depth+.08),matrix([r*Math.cos(t),r*Math.sin(t),0],[0,0,t+Math.PI/2]))
+   for(const sign of [-1,1])for(const side of [-1,1]){
+    const x=(r+sign*spec.width*.25)*Math.cos(t)-side*.13*Math.sin(t),y=(r+sign*spec.width*.25)*Math.sin(t)+side*.13*Math.cos(t)
+    add(spin,'bolts',new THREE.CylinderGeometry(.032,.032,.028,low?6:8),matrix([x,y,spec.depth/2+.052],[Math.PI/2,0,0]))
+   }
   }
   const yoke=group(`centrifuge-yoke-${spec.name}`,carrier)
   for(const sign of [-1,1]){
@@ -108,32 +126,47 @@ export async function generateCentrifuge(output,low=false,compressed=true){
   parent=gimbal
  }
  const hub=group('centrifuge-hub',rotorRig)
- add(hub,'cavity',new THREE.CylinderGeometry(1.2,1.2,.52,low?48:96),matrix([0,0,.08],[Math.PI/2,0,0]))
- add(hub,'chrome',ring(1.16,.12,.16),matrix([0,0,.35]));add(hub,'titanium',ring(.85,.25,.16),matrix([0,0,.39]))
- windows(hub,.9,.5,0,1,16)
- add(hub,'energy',new THREE.CylinderGeometry(.34,.34,.10,low?32:64),matrix([0,0,.48],[Math.PI/2,0,0]),0,1,.03125)
+ add(hub,'cavity',new THREE.CylinderGeometry(2.10,2.10,.23,low?48:96),matrix([0,0,-.49],[Math.PI/2,0,0]))
+ add(hub,'steel',ring(2.04,.11,.28),matrix([0,0,-.34]))
+ add(hub,'cavity',new THREE.CylinderGeometry(1.12,1.12,.64,low?48:96),matrix([0,0,.02],[Math.PI/2,0,0]))
+ add(hub,'titanium',ring(1.02,.19,.24),matrix([0,0,.34]));add(hub,'steel',ring(.70,.18,.16),matrix([0,0,.43]))
+ windows(hub,.89,.49,0,1,16,false,null,.13)
+ add(hub,'energy',new THREE.CylinderGeometry(.36,.36,.12,low?32:64),matrix([0,0,.48],[Math.PI/2,0,0]),0,1,.03125)
  for(let i=0;i<L.blades;i++){
   const node=group(`centrifuge-blade-${String(i).padStart(2,'0')}`,hub),t=i/L.blades*Math.PI*2
-  const s=new THREE.Shape();const points=[[1.18,-.08],[2.2,.08],[2.2,.24],[1.26,.20]]
-  s.moveTo(...points[0]);for(const p of points.slice(1))s.lineTo(...p);s.closePath()
-  const g=new THREE.ExtrudeGeometry(s,{depth:.11,bevelEnabled:true,bevelSize:.025,bevelThickness:.025,bevelSegments:low?1:2,steps:1})
-  add(node,i%2?'titanium':'chrome',g,matrix([0,0,-.14],[0,0,t]))
-  add(node,'energy',box(.65,.028,.025),matrix([1.7*Math.cos(t+.10),1.7*Math.sin(t+.10),.015],[0,0,t+.10]),0,1,i/L.blades)
+  // Swept, tapered fan blade with a pitched face and a real dark inter-blade cavity.
+  const shape=new THREE.Shape();shape.moveTo(1.06,-.075);shape.quadraticCurveTo(1.52,-.20,L.bladeRadius,-.14);shape.lineTo(L.bladeRadius,.27);shape.quadraticCurveTo(1.56,.34,1.10,.16);shape.closePath()
+  const g=new THREE.ExtrudeGeometry(shape,{depth:.18,bevelEnabled:true,bevelSize:.018,bevelThickness:.018,bevelSegments:low?1:2,steps:1,curveSegments:low?4:8})
+  const pos=g.getAttribute('position');for(let j=0;j<pos.count;j++)pos.setZ(j,pos.getZ(j)+pos.getY(j)*.72+(pos.getX(j)-1.06)*.12)
+  g.computeVertexNormals()
+  add(node,i%2?'titanium':'steel',g,matrix([0,0,-.28],[0,0,t]))
+  add(node,'energy',box(.50,.035,.025),matrix([1.52*Math.cos(t+.07),1.52*Math.sin(t+.07),.11],[0,0,t+.07]),0,1,i/L.blades)
  }
  // Recessed rear ribs and frame are real metal, set behind the entire rotor envelope.
  const rear=group('centrifuge-rear-frame',room,[0,L.center[1],-1.7])
- add(rear,'steel',ring(5.12,.34,.32));add(rear,'chrome',ring(5.50,.09,.10))
- for(let i=0;i<16;i++){const t=i/16*Math.PI*2;add(rear,'steel',box(.13,1.4,.18),matrix([4.25*Math.cos(t),4.25*Math.sin(t),-.1],[0,0,t-Math.PI/2]))}
+ add(rear,'steel',ring(5.45,.76,.54));add(rear,'cavity',ring(4.86,.40,.42))
+ add(rear,'titanium',ring(6.02,.48,.48),matrix([0,0,-.27]))
+ for(let i=0;i<16;i++){
+  const t=i/16*Math.PI*2
+  add(rear,'steel',box(.34,1.00,.36),matrix([5.15*Math.cos(t),5.15*Math.sin(t),-.12],[0,0,t-Math.PI/2]))
+  const a=(i+.025)*Math.PI/8,b=(i+.975)*Math.PI/8
+  add(rear,'titanium',ring(5.68,.40,.21,a,b),matrix([0,0,.32]))
+ }
  for(const side of [-1,1]){
   const pylon=group(`centrifuge-pylon-${side<0?'left':'right'}`,room,[side*7.1,5.4,0])
-  add(pylon,'steel',box(1.3,10.8,.8));add(pylon,'chrome',box(.12,10.6,.85),matrix([-side*.52,0,0]))
+  add(pylon,'steel',box(1.65,10.8,1.1));add(pylon,'titanium',box(.26,10.5,1.18),matrix([-side*.66,0,0]))
   for(let i=0;i<5;i++){
-   const y=-3.6+i*1.8;add(pylon,'cavity',box(.8,.8,.15),matrix([0,y,.46]))
-   for(let j=0;j<4;j++)add(pylon,'energy',box(.065,.52,.045),matrix([-.24+j*.16,y,.56]),5,0,(i*4+j)/20)
-   add(pylon,'titanium',box(1.6,.16,1.2),matrix([0,y-.6,0]))
+   const y=-3.6+i*1.8;add(pylon,'cavity',box(1.05,1.22,.19),matrix([0,y,.62]))
+   for(let j=0;j<4;j++)add(pylon,'energy',box(.11,i%2?.85:1.0,.065),matrix([-.33+j*.22,y,.75]),5,0,(i*4+j)/20)
+   add(pylon,'titanium',box(1.68,.22,1.4),matrix([0,y-.76,0]))
   }
-  add(room,'steel',box(2.3,.48,.6),matrix([side*5.98,L.center[1],0]))
-  for(let i=0;i<3;i++)add(room,'chrome',box(2.2,.045,.62),matrix([side*5.98,L.center[1]-.16+i*.16,0]))
+  // Wall-to-stator load path, with a stepped bearing housing and heavy gussets.
+  add(room,'steel',box(3.35,.88,1.45),matrix([side*6.75,L.center[1],-.05]))
+  add(room,'titanium',box(3.25,.23,1.50),matrix([side*6.75,L.center[1]+.48,-.05]))
+  add(room,'cavity',box(2.75,.25,1.20),matrix([side*6.75,L.center[1]-.47,-.05]))
+  add(room,'steel',box(.66,1.38,1.72),matrix([side*5.87,L.center[1],.03]))
+  add(room,'titanium',box(.38,1.52,1.78),matrix([side*6.78,L.center[1],.03]))
+  for(const y of [-.48,.48])for(const x of [5.87,6.78])add(room,'bolts',new THREE.CylinderGeometry(.065,.065,.06,low?6:12),matrix([side*x,L.center[1]+y,.94],[Math.PI/2,0,0]))
  }
  // Tangent quarter-circle corners join the rear plane to the forward side
  // walls. Surface normals and physical datum rails remain continuous at both ends.
@@ -168,15 +201,24 @@ export async function generateCentrifuge(output,low=false,compressed=true){
    add(wall,'steel',curvedShell(side,y-.075,y+.075,W.radius-.14,.16))
    add(room,'steel',box(.16,.15,W.frontZ-W.centerZ),matrix([side*(W.sideX-.06),y,(W.frontZ+W.centerZ)/2]))
   }
-  add(room,'steel',box(.18,.10,2.3),matrix([side*5.8,L.room[1]-.18,1.3]))
-  add(room,'utility',box(.075,.035,2.0),matrix([side*5.8,L.room[1]-.25,1.3]),5,0,side<0?.2:.7)
+  add(room,'steel',box(.25,.15,3.6),matrix([side*5.8,L.room[1]-.18,1.7],[0,side*.30,0]))
+  add(room,'utility',box(.14,.065,3.3),matrix([side*5.8,L.room[1]-.27,1.7],[0,side*.30,0]),5,0,side<0?.2:.7)
  }
  for(const y of [2,5.6,9])add(room,'steel',box(W.startX*2,.15,.16),matrix([0,y,W.backZ+.06]))
  add(room,'cavity',box(18,.15,12),matrix([0,L.room[1]-.05,-1]))
  add(room,'cavity',box(18,.12,16),matrix([0,-.08,0]));add(room,'cavity',box(W.startX*2,L.room[1],.16),matrix([0,L.room[1]/2,W.backZ-.08]))
- const floor=group('centrifuge-floor',room,[0,.12,.7]),flat=matrix([0,0,0],[Math.PI/2,0,0])
- add(floor,'steel',ring(4.5,.50,.16),flat);add(floor,'chrome',ring(4.72,.07,.18),flat)
- windows(floor,4.48,.13,6,2,24,false,matrix([0,0,0],[-Math.PI/2,0,0]))
+ const floor=group('centrifuge-floor',room,[0,.12,.40])
+ // Solid foundation with concentric plate courses and a recessed luminous race.
+ add(floor,'steel',new THREE.CylinderGeometry(5.38,5.45,.23,low?64:128),matrix([0,.005,0]))
+ add(floor,'cavity',new THREE.CylinderGeometry(5.16,5.16,.10,low?64:128),matrix([0,.15,0]))
+ add(floor,'titanium',ring(5.26,.24,.19),matrix([0,.16,0],[Math.PI/2,0,0]))
+ add(floor,'steel',new THREE.CylinderGeometry(4.65,4.72,.14,low?64:128),matrix([0,.24,0]))
+ add(floor,'chrome',ring(4.65,.085,.06),matrix([0,.31,0],[Math.PI/2,0,0]))
+ for(let i=0;i<12;i++){
+  const a=(i+.012)*Math.PI/6,b=(i+.988)*Math.PI/6
+  add(floor,'titanium',ring(3.70,1.52,.055,a,b),matrix([0,.32,0],[Math.PI/2,0,0]))
+ }
+ windows(floor,4.95,.23,6,2,12,false,matrix([0,0,0],[-Math.PI/2,0,0]),.23,2)
  const meshes=[...buckets.values()].map(b=>{
   const g=new THREE.BufferGeometry()
   for(const [name,array,size] of [['position',b.p,3],['normal',b.n,3],['uv',b.uv,2],['_centrifuge',b.a,4],['_phase',b.phase,1]])g.setAttribute(name,new THREE.Float32BufferAttribute(array,size))

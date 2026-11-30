@@ -39,7 +39,7 @@ test('CENTRIFUGE actual rotor radial bounds guarantee clearance for all combined
   assert(L.center[1]-ranges[0].max>.7)
   // Rotation is orthonormal: radial separation is invariant under any Y/X/Y
   // combination, including extremes. Sample the actual maximum-radius envelope.
-  for(const a of [-.55,0,.55])for(const b of [-.55,0,.55])for(const c of [-.45,0,.45])for(const t of Array.from({length:24},(_,i)=>i/24*Math.PI*2)){
+  for(const a of [-L.rings[0].tilt,0,L.rings[0].tilt])for(const b of [-L.rings[1].tilt,0,L.rings[1].tilt])for(const c of [-L.rings[2].tilt,0,L.rings[2].tilt])for(const t of Array.from({length:24},(_,i)=>i/24*Math.PI*2)){
    const v=new T.Vector3(Math.cos(t)*ranges[0].max,Math.sin(t)*ranges[0].max,0).applyEuler(new T.Euler(b,a+c,0));assert(v.y+L.center[1]>.7);assert(Math.abs(v.length()-ranges[0].max)<1e-8)
   }
  }
@@ -89,4 +89,20 @@ test('CENTRIFUGE encoding preserves topology and submillimeter geometry; regener
   }
   console.log(`CENTRIFUGE encoded maximum positional error: ${maxError.toFixed(7)} world units; topology float32 unchanged.`)
  }finally{await rm(folder,{recursive:true,force:true})}
+})
+test('CENTRIFUGE long diffusers retain logical sectors and the plinth has a solid center',async()=>{
+ for(const doc of await documents()){
+  for(const name of ['centrifuge-ring-outer','centrifuge-ring-middle','centrifuge-ring-inner','centrifuge-stator','centrifuge-floor']){
+   const mesh=doc.getRoot().listNodes().find(n=>n.getName()===`${name}.energy`)?.getMesh();assert(mesh,name)
+   const ids=new Set();for(const primitive of mesh.listPrimitives()){
+    const a=primitive.getAttribute('_CENTRIFUGE');assert(a)
+    for(let i=0;i<a.getCount();i++)ids.add(Math.round(a.getElement(i,[])[3]*24))
+   }
+   assert.deepEqual([...ids].sort((a,b)=>a-b),Array.from({length:24},(_,i)=>i),name)
+  }
+  const floor=doc.getRoot().listNodes().filter(n=>n.getMesh()&&n.getName().startsWith('centrifuge-floor.')).flatMap(points)
+  assert(floor.some(p=>Math.hypot(p.x,p.z-.40)<.01&&p.y>.30),'solid raised center')
+  assert(floor.some(p=>Math.hypot(p.x,p.z-.40)>5.35&&p.y<.26),'wide platform base')
+  assert(Math.max(...floor.map(p=>p.y))>.42,'multi-level top')
+ }
 })

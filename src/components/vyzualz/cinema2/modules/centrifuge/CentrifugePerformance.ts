@@ -14,8 +14,8 @@ export const CENTRIFUGE_PATTERNS=[
 export type CentrifugePattern=typeof CENTRIFUGE_PATTERNS[number]['value']
 export const CENTRIFUGE_CUES=['kick','snare','transient','beat','downbeat','bar','phrase','section','drop'] as const
 export type CentrifugeCue=typeof CENTRIFUGE_CUES[number]
-export const CF_MAX_SPEED=.66,CF_MAX_ACCEL=.20,CF_MAX_TILTS=[.55,.55,.45] as const
-export const CF_NEUTRAL_TILTS=[.42,-.48,.32] as const
+export const CF_MAX_SPEED=.66,CF_MAX_ACCEL=.20,CF_MAX_TILTS=[.82,.55,.45] as const
+export const CF_NEUTRAL_TILTS=[.72,-.23,.12] as const
 const TAU=Math.PI*2
 export const wrapAngle=(x:number)=>(x%TAU+TAU)%TAU
 export const shortestAngle=(x:number)=>Math.atan2(Math.sin(x),Math.cos(x))
