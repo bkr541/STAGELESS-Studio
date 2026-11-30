@@ -15,7 +15,7 @@ vi.mock('../../../stores/audioStore', () => ({
   useAudioStore: (selector: (state: Record<string, unknown>) => unknown) => selector(mocks.audioState),
 }))
 
-import { MediaStatusBar } from './MediaStatusBar'
+import { MediaStatusBar, describeUploadCleanup } from './MediaStatusBar'
 
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
@@ -65,7 +65,7 @@ describe('MediaStatusBar mutation recovery', () => {
 
   it('uses the canonical action button for upload cleanup and preserves retry', () => {
     mocks.mediaState.uploadCleanupStates = {
-      'upload-1': { jobId: 'upload-1', status: 'failed', message: 'Upload has not been finalized.', updatedAt: 30 },
+      'upload-1': { jobId: 'upload-1', status: 'pending', message: 'Upload has not been finalized.', updatedAt: 30, displayName: 'Night Drive', createdAt: 30, storagePaths: [], completedPaths: [] },
     }
     mocks.mediaState.retryUploadCleanup = vi.fn()
     act(() => root.render(<MediaStatusBar />))
@@ -74,6 +74,19 @@ describe('MediaStatusBar mutation recovery', () => {
     expect(button.classList.contains('vz-media-status-action')).toBe(false)
     act(() => button.click())
     expect(mocks.mediaState.retryUploadCleanup).toHaveBeenCalledWith('upload-1')
+  })
+
+  it('names the interrupted upload and shows retry progress on the card', () => {
+    mocks.mediaState.uploadCleanupStates = {
+      'upload-1': { jobId: 'upload-1', status: 'pending', message: null, updatedAt: 30, displayName: 'Night Drive', createdAt: 30, storagePaths: [], completedPaths: [], retrying: true },
+    }
+    mocks.mediaState.retryUploadCleanup = vi.fn()
+    act(() => root.render(<MediaStatusBar />))
+    expect(container.textContent).toContain('Interrupted upload needs cleanup')
+    expect(container.textContent).toContain('Cleaning up “Night Drive”…')
+    const button = container.querySelector<HTMLButtonElement>('.dv-notice-body button.dv-icon-chip')!
+    expect(button.textContent).toBe('Retrying…')
+    expect(button.disabled).toBe(true)
   })
 
   it('shows rejected collection order with a retry action', () => {
@@ -90,5 +103,19 @@ describe('MediaStatusBar mutation recovery', () => {
     const button = Array.from(container.querySelectorAll('button')).find(item => item.textContent === 'Retry')
     act(() => button?.click())
     expect(mocks.mediaState.retryCollectionReorder).toHaveBeenCalledWith('collection-1')
+  })
+})
+
+describe('describeUploadCleanup', () => {
+  const base = { jobId: 'j', operationId: 'o', status: 'pending' as const, message: 'Upload has not been finalized.', completedPaths: [], updatedAt: 1, createdAt: Date.UTC(2026, 10, 23, 12) }
+  it('names the media, or else the start date and file type', () => {
+    expect(describeUploadCleanup({ ...base, displayName: 'Night Drive', storagePaths: [] }).body)
+      .toBe('“Night Drive” didn\'t finish uploading. Retry cleanup removes anything it left in storage.')
+    const unnamed = describeUploadCleanup({ ...base, displayName: null, storagePaths: ['u/uploads/o/original.mp4', 'u/uploads/o/thumbnail.jpg'] }).body
+    expect(unnamed).toMatch(/^An upload started .*2026 \(MP4 file\) didn't finish uploading\./)
+  })
+  it('reports a failed cleanup as an error with its reason', () => {
+    expect(describeUploadCleanup({ ...base, status: 'failed', message: 'Storage is offline.', displayName: 'Night Drive', storagePaths: [] }))
+      .toEqual({ tone: 'error', body: '“Night Drive” could not be cleaned up: Storage is offline.' })
   })
 })

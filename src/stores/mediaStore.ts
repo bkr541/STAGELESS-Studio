@@ -12,6 +12,8 @@ import {
   replaceMediaItemContentAtomic,
   markMediaUploadCleanupPending,
   updateMediaCleanupJob,
+  setMediaUploadDisplayName,
+  uploadFolderHasObjects,
   requestMediaDeletion,
   finalizeMediaDeletion,
   listPendingMediaCleanup,
@@ -138,6 +140,12 @@ export interface MediaUploadCleanupState {
   storagePaths: string[]
   completedPaths: string[]
   updatedAt: number
+  /** The media's title or file name (0071); null for uploads recorded before names were kept. */
+  displayName: string | null
+  /** When the upload started, for the card's fallback when there is no name. */
+  createdAt: number
+  /** True while a Retry is running, so the card can say so and disable its button. */
+  retrying?: boolean
 }
 
 export function mediaMutationKey(itemId: string, operation: MediaMutationOperation): string {
@@ -648,7 +656,30 @@ async function cleanupFailedUpload(
   return { cleanupPending: false }
 }
 
+/** Upload operations running in this window. An interrupted-upload record for one of these is never closed automatically. */
+const activeUploadOperations = new Set<string>()
+
 async function uploadToSupabase(
+  file: File,
+  item: LocalItem,
+  userId: string,
+  operationId: string,
+  options: {
+    signal?: AbortSignal
+    onPhase?: (phase: UploadWorkflowPhase) => void
+    /** Swap this existing item over to the upload instead of creating a new one. */
+    replace?: { mediaItemId: string; expectedRevision: number }
+  } = {},
+): Promise<UploadResult> {
+  activeUploadOperations.add(operationId)
+  try {
+    return await runUploadToSupabase(file, item, userId, operationId, options)
+  } finally {
+    activeUploadOperations.delete(operationId)
+  }
+}
+
+async function runUploadToSupabase(
   file: File,
   item: LocalItem,
   userId: string,
@@ -667,11 +698,16 @@ async function uploadToSupabase(
     ? [{ kind: 'thumbnail', path: thumbPath, required: false, status: 'pending' }]
     : []
   const cleanupPaths: string[] = []
+  // Set once begin_media_upload has opened a new cleanup record for this upload (not a resumed, already-saved one).
+  let openedCleanupRecord = false
 
   const fail = async (error: string, phase: UploadWorkflowPhase): Promise<UploadResult> => {
-    if (!cleanupPaths.length) return { ok: false, error, phase }
+    // Nothing was stored by this attempt: close the cleanup record now so it never becomes an "interrupted upload" card.
+    // The planned paths are passed so any object left by an earlier attempt with this operation is removed too; deleting a
+    // missing object is a no-op, and the server refuses if the upload already produced a media item.
+    if (!cleanupPaths.length && !openedCleanupRecord) return { ok: false, error, phase }
     options.onPhase?.('cleanup_pending')
-    const cleanup = await cleanupFailedUpload(operationId, cleanupPaths, error)
+    const cleanup = await cleanupFailedUpload(operationId, cleanupPaths.length ? cleanupPaths : [storagePath, ...plannedDerivatives.map(derivative => derivative.path)], error)
     return {
       ok: false,
       error: cleanup.detail ?? error,
@@ -688,6 +724,11 @@ async function uploadToSupabase(
     const retryableDerivativeFailure = existingCanonical?.derivative_paths?.some(
       derivative => derivative.status === 'failed',
     ) === true
+    if (!existingCanonical) {
+      openedCleanupRecord = true
+      // Best effort: lets an interrupted upload's cleanup card name the media.
+      await setMediaUploadDisplayName(operationId, item.title?.trim() || file.name)
+    }
     if (existingCanonical && !retryableDerivativeFailure) {
       return {
         ok: true,
@@ -697,14 +738,14 @@ async function uploadToSupabase(
         mediaItem: existingCanonical,
       }
     }
-    if (uploadCancelled(options.signal)) return { ok: false, error: 'Upload cancelled before storage changes began.', phase: 'cancelled' }
+    if (uploadCancelled(options.signal)) return fail('Upload cancelled before storage changes began.', 'cancelled')
 
     options.onPhase?.('uploading_original')
     const contentType = item.metadata.svgValidation?.isValidSvg
       ? 'image/svg+xml'
       : (item.mimeType || file.type || 'application/octet-stream')
     const originalResult = await uploadMediaFile(storagePath, file, contentType)
-    if (originalResult.error) return { ok: false, error: interpretError(originalResult.error), phase: 'uploading_original' }
+    if (originalResult.error) return fail(interpretError(originalResult.error), 'uploading_original')
     if (!existingCanonical) cleanupPaths.push(storagePath)
     if (uploadCancelled(options.signal)) return fail('Upload cancelled. The uploaded original is being cleaned up.', 'cancelled')
 
@@ -936,7 +977,31 @@ function cleanupJobToUploadState(job: MediaCleanupJobRow): MediaUploadCleanupSta
     storagePaths: [...job.storage_paths],
     completedPaths: [...job.completed_paths],
     updatedAt: Date.parse(job.updated_at) || Date.now(),
+    displayName: job.display_name?.trim() || null,
+    createdAt: Date.parse(job.created_at) || Date.now(),
   }
+}
+
+/** An interrupted-upload record untouched for this long belongs to an upload that is no longer running on any device. */
+export const UPLOAD_CLEANUP_STALE_MS = 6 * 60 * 60 * 1000
+
+/**
+ * Closes interrupted-upload records that have nothing to clean up: the upload stopped before storing any file (for example the app
+ * closed mid-upload). Only records not touched for UPLOAD_CLEANUP_STALE_MS and not running in this window are considered, and only
+ * when storage confirms the upload's folder is empty. Returns the job ids it closed; anything uncertain is left for the card.
+ */
+async function closeEmptyAbandonedUploadRecords(states: readonly MediaUploadCleanupState[], userId: string, now = Date.now()): Promise<string[]> {
+  const closed: string[] = []
+  for (const state of states) {
+    if (activeUploadOperations.has(state.operationId) || state.retrying) continue
+    if (now - state.updatedAt < UPLOAD_CLEANUP_STALE_MS) continue
+    if (!state.storagePaths.every(path => isOwnedExactStoragePath(userId, path))) continue
+    const hasObjects = await uploadFolderHasObjects(`${userId}/uploads/${state.operationId}`)
+    if (hasObjects !== false) continue
+    const result = await updateMediaCleanupJob(state.jobId, [], 'complete', null)
+    if (result.ok) closed.push(state.jobId)
+  }
+  return closed
 }
 
 function uploadCleanupStatesFromRows(rows: MediaCleanupJobRow[]): Record<string, MediaUploadCleanupState> {
@@ -2028,6 +2093,13 @@ export const useMediaStore = create<MediaState>((set, get) => ({
             queryError: null,
             loadError: cleanupMessage,
           }))
+
+          void closeEmptyAbandonedUploadRecords(Object.values(get().uploadCleanupStates), userId).then(closedIds => {
+            if (!closedIds.length || get().accountId !== userId) return
+            set(state => ({
+              uploadCleanupStates: Object.fromEntries(Object.entries(state.uploadCleanupStates).filter(([id]) => !closedIds.includes(id))),
+            }))
+          }).catch(() => { /* Best effort: the card stays and Retry remains available. */ })
         } catch (error) {
           if (requestGeneration !== libraryRequestGeneration) return
           const message = error instanceof Error ? interpretError(error.message) : 'Unexpected error loading media'
@@ -2358,24 +2430,33 @@ export const useMediaStore = create<MediaState>((set, get) => ({
 
   async retryUploadCleanup(jobId) {
     const cleanup = get().uploadCleanupStates[jobId]
-    if (!cleanup) return false
-    const userId = await getCurrentUserId()
-    if (!userId) {
-      set({ authRequired: true, loadError: 'Sign in to retry failed upload cleanup.' })
+    if (!cleanup || cleanup.retrying) return false
+    // Every outcome is written to the card itself: the status bar shows this card ahead of general load errors.
+    const show = (next: MediaUploadCleanupState) => set(state => ({ uploadCleanupStates: { ...state.uploadCleanupStates, [jobId]: next } }))
+    show({ ...cleanup, retrying: true })
+    try {
+      // The library load already established the account; asking the auth server again can wait on its session lock.
+      const userId = get().accountId ?? await getCurrentUserId()
+      if (!userId) {
+        show({ ...cleanup, status: 'failed', retrying: false, message: 'Sign in again, then retry the cleanup.', updatedAt: Date.now() })
+        return false
+      }
+      const pending: MediaUploadCleanupState = { ...cleanup, status: 'pending', message: null, retrying: true, updatedAt: Date.now() }
+      show(pending)
+      const result = await runUploadRollbackCleanup(pending, userId)
+      if (!result.ok) {
+        show({ ...result.state, retrying: false })
+        return false
+      }
+      set(state => ({
+        uploadCleanupStates: Object.fromEntries(Object.entries(state.uploadCleanupStates).filter(([id]) => id !== jobId)),
+      }))
+      return true
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      show({ ...cleanup, status: 'failed', retrying: false, message: `Cleanup stopped unexpectedly: ${interpretError(message)}`, updatedAt: Date.now() })
       return false
     }
-    const pending = { ...cleanup, status: 'pending' as const, message: null, updatedAt: Date.now() }
-    set(state => ({ uploadCleanupStates: { ...state.uploadCleanupStates, [jobId]: pending }, loadError: null }))
-    const result = await runUploadRollbackCleanup(pending, userId)
-    if (!result.ok) {
-      set(state => ({ uploadCleanupStates: { ...state.uploadCleanupStates, [jobId]: result.state }, loadError: result.state.message }))
-      return false
-    }
-    set(state => ({
-      uploadCleanupStates: Object.fromEntries(Object.entries(state.uploadCleanupStates).filter(([id]) => id !== jobId)),
-      loadError: null,
-    }))
-    return true
   },
 
   async persistMediaMutation(id, operation, attempt) {

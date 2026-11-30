@@ -56,6 +56,7 @@ import {
   Cinema2MediaSlotRuntime,
   type Cinema2MediaLoader,
   type Cinema2MediaSlotRuntimeSnapshot,
+  type Cinema2MediaSlotSnapshot,
 } from '../media/Cinema2MediaSlotRuntime'
 import {
   Cinema2ResourceManager,
@@ -1044,7 +1045,7 @@ export class Cinema2Runtime {
     } else if (renderSnapshot.diagnostics.length > 0) {
       next = 'Cinema 2.0 is still running with a failed render pass isolated safely.'
     } else if (mediaSnapshot.errorCount > 0) {
-      next = 'Cinema 2.0 is still running while a media source failed or is unavailable.'
+      next = describeCinema2MediaFailure(mediaSnapshot.slots)
     }
     if (next === this.statusMessage) return false
     this.statusMessage = next
@@ -1167,4 +1168,16 @@ function readMonotonicTimeMs(): number {
 /** Shipped textures may take at most a fifth of the tier's GPU budget, so render targets, history and models keep the rest. */
 function textureBudgetBytes(gpuMemoryBudgetBytes: number): number {
   return Math.max(8 * 1024 * 1024, Math.floor(gpuMemoryBudgetBytes * 0.2))
+}
+
+/**
+ * The status notice for media that failed to load, naming each one by its library title or file name (the slot's label when no source
+ * is attached), so the user knows exactly which media to fix.
+ */
+export function describeCinema2MediaFailure(slots: readonly Pick<Cinema2MediaSlotSnapshot, 'label' | 'error' | 'source'>[]): string {
+  const names = slots.filter(slot => slot.error != null).map(slot => `“${slot.source?.label?.trim() || slot.label}”`)
+  if (names.length === 0) return 'Cinema 2.0 is still running while a media source failed or is unavailable.'
+  return names.length === 1
+    ? `Cinema 2.0 is still running while ${names[0]} failed to load or is unavailable.`
+    : `Cinema 2.0 is still running while ${names.length} media sources failed to load or are unavailable: ${names.join(', ')}.`
 }

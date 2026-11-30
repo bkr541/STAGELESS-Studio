@@ -454,6 +454,8 @@ export interface MediaCleanupJobRow {
   storage_paths: string[]
   completed_paths: string[]
   last_error: string | null
+  /** The media's title or file name, for upload_rollback jobs (0071). NULL for older jobs. */
+  display_name?: string | null
   created_at: string
   updated_at: string
   completed_at: string | null

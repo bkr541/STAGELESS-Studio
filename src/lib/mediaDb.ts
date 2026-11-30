@@ -559,6 +559,23 @@ export async function finalizeMediaDeletion(cleanupJobId: string): Promise<Final
   return { ok: true, mediaItemId: typeof data.media_item_id === 'string' ? data.media_item_id : null }
 }
 
+/** Records which media an upload is for, so an interrupted upload's cleanup card can name it (0071). Best effort. */
+export async function setMediaUploadDisplayName(operationId: string, displayName: string): Promise<boolean> {
+  try {
+    const { data, error } = await db.rpc('set_media_upload_display_name', { p_operation_id: operationId, p_display_name: displayName })
+    return !error && isRecord(data) && data.status === 'success'
+  } catch {
+    return false
+  }
+}
+
+/** Whether any object exists under an upload's storage folder (`<user>/uploads/<operation>`). Null when storage could not be read. */
+export async function uploadFolderHasObjects(folder: string): Promise<boolean | null> {
+  const { data, error } = await supabase.storage.from('media-items').list(folder, { limit: 1 })
+  if (error || !Array.isArray(data)) return null
+  return data.length > 0
+}
+
 export async function listPendingMediaCleanup(): Promise<DbListResult<MediaCleanupJobRow>> {
   const { data, error } = await db.rpc('list_pending_media_cleanup')
   if (error) return { rows: [], error: error.message }

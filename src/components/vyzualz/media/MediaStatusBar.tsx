@@ -1,6 +1,6 @@
 import { useShallow } from 'zustand/react/shallow'
 import { useMediaStore } from '../../../stores/mediaStore'
-import type { MediaMutationOperation } from '../../../stores/mediaStore'
+import type { MediaMutationOperation, MediaUploadCleanupState } from '../../../stores/mediaStore'
 import { useAudioStore } from '../../../stores/audioStore'
 import { DrawerNotice } from '../shared/DrawerNotice'
 import { IconChipButton } from '../react/controls/IconChipButton'
@@ -110,12 +110,20 @@ export function MediaStatusBar({ includeAudio = false }: { includeAudio?: boolea
     </DrawerNotice>
   )
 
-  if (uploadCleanupState) return (
-    <DrawerNotice tone={uploadCleanupState.status === 'failed' ? 'error' : 'warning'} role="alert" title="Upload cleanup needs attention">
-      Failed upload cleanup: {uploadCleanupState.message ?? `${uploadCleanupState.completedPaths.length}/${uploadCleanupState.storagePaths.length} objects removed.`}{' '}
-      <IconChipButton onClick={() => { void retryUploadCleanup(uploadCleanupState.jobId) }}>Retry cleanup</IconChipButton>
-    </DrawerNotice>
-  )
+  if (uploadCleanupState) {
+    const notice = describeUploadCleanup(uploadCleanupState)
+    return (
+      <DrawerNotice tone={notice.tone} role="alert" title="Interrupted upload needs cleanup">
+        {notice.body}{' '}
+        <IconChipButton
+          disabled={uploadCleanupState.retrying === true}
+          onClick={() => { void retryUploadCleanup(uploadCleanupState.jobId) }}
+        >
+          {uploadCleanupState.retrying ? 'Retrying…' : 'Retry cleanup'}
+        </IconChipButton>
+      </DrawerNotice>
+    )
+  }
 
   if (deletionState) return (
     <DrawerNotice tone={deletionState.status === 'failed' ? 'error' : 'info'} role="status" title="Media deletion">
@@ -153,4 +161,19 @@ export function MediaStatusBar({ includeAudio = false }: { includeAudio?: boolea
   )
 
   return null
+}
+
+/** The message the database stores on every upload while it runs (0024); it is not an error. */
+const UNFINISHED_UPLOAD_MESSAGE = 'Upload has not been finalized.'
+
+/** Names the upload (its title or file name, else its start date and file type) and says what state its cleanup is in. */
+export function describeUploadCleanup(state: MediaUploadCleanupState): { tone: 'warning' | 'error'; body: string } {
+  const extension = state.storagePaths.map(path => /\/original\.([a-z0-9]+)$/i.exec(path)?.[1]).find(Boolean)
+  const started = new Date(state.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+  const unnamed = `n upload started ${started}${extension ? ` (${extension.toUpperCase()} file)` : ''}`
+  const subject = state.displayName ? `“${state.displayName}”` : `A${unnamed}`
+  const reason = state.message && state.message !== UNFINISHED_UPLOAD_MESSAGE ? state.message : null
+  if (state.retrying) return { tone: 'warning', body: `Cleaning up ${state.displayName ? subject : `a${unnamed}`}…` }
+  if (state.status === 'failed') return { tone: 'error', body: `${subject} could not be cleaned up: ${reason ?? 'the cleanup did not finish.'}` }
+  return { tone: 'warning', body: `${subject} didn't finish uploading${reason ? ` (${reason})` : ''}. Retry cleanup removes anything it left in storage.` }
 }

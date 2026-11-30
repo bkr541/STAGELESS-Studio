@@ -17,6 +17,8 @@ const mediaDbMocks = vi.hoisted(() => ({
   replaceMediaItemContentAtomic: vi.fn(),
   markMediaUploadCleanupPending: vi.fn(),
   updateMediaCleanupJob: vi.fn(),
+  setMediaUploadDisplayName: vi.fn(),
+  uploadFolderHasObjects: vi.fn(),
   requestMediaDeletion: vi.fn(),
   finalizeMediaDeletion: vi.fn(),
   listPendingMediaCleanup: vi.fn(),
@@ -194,6 +196,8 @@ describe('Media Manager canonical workflows', () => {
     mediaDbMocks.deleteMediaFile.mockResolvedValue({ error: null })
     mediaDbMocks.uploadMediaFile.mockResolvedValue({ error: null, reused: false })
     mediaDbMocks.listPendingMediaCleanup.mockResolvedValue({ rows: [], error: null })
+    mediaDbMocks.setMediaUploadDisplayName.mockResolvedValue(true)
+    mediaDbMocks.uploadFolderHasObjects.mockResolvedValue(false)
     mediaDbMocks.requestMediaDeletion.mockResolvedValue({
       ok: true,
       reconciled: false,
@@ -605,6 +609,93 @@ describe('Media Manager canonical workflows', () => {
       'Selected collection is unavailable.',
     )
     expect(mediaDbMocks.deleteMediaFile).toHaveBeenCalledWith(`user-1/uploads/${queued.operationId}/original.png`)
+  })
+
+  it('names the upload and closes its cleanup record when the upload stops before storing anything', async () => {
+    const file = new File(['png'], 'visual.png', { type: 'image/png' })
+    useMediaStore.getState().addFilesToUploadQueue([file])
+    const queued = useMediaStore.getState().uploadQueue[0]
+    mediaDbMocks.uploadMediaFile.mockResolvedValueOnce({ error: 'Storage rejected the file.', reused: false })
+
+    const result = await useMediaStore.getState().uploadQueuedMedia()
+
+    expect(result.succeeded).toBe(0)
+    expect(mediaDbMocks.setMediaUploadDisplayName).toHaveBeenCalledWith(queued.operationId, 'visual')
+    expect(mediaDbMocks.markMediaUploadCleanupPending).toHaveBeenCalledWith(
+      queued.operationId, [`user-1/uploads/${queued.operationId}/original.png`], 'Storage rejected the file.',
+    )
+    expect(mediaDbMocks.updateMediaCleanupJob).toHaveBeenLastCalledWith(
+      'upload-cleanup-1', [`user-1/uploads/${queued.operationId}/original.png`], 'complete', null,
+    )
+  })
+
+  describe('interrupted upload cleanup', () => {
+    const uploadPaths = ['user-1/uploads/op-1/original.mp4', 'user-1/uploads/op-1/thumbnail.jpg']
+    const cleanupState = (overrides = {}) => ({
+      jobId: 'upload-cleanup-1', operationId: 'op-1', status: 'pending' as const, message: 'Upload has not been finalized.',
+      storagePaths: uploadPaths, completedPaths: [], updatedAt: 1, displayName: 'clip.mp4', createdAt: 1, ...overrides,
+    })
+    const rollbackRow = (updatedAt: string) => ({
+      id: 'upload-cleanup-1', user_id: 'user-1', media_item_id: null, upload_operation_id: 'op-1', kind: 'upload_rollback',
+      status: 'pending', storage_paths: uploadPaths, completed_paths: [], last_error: 'Upload has not been finalized.',
+      display_name: 'clip.mp4', created_at: updatedAt, updated_at: updatedAt, completed_at: null,
+    })
+
+    it('retries with the loaded account instead of asking the auth server, then clears the card', async () => {
+      useMediaStore.setState({ accountId: 'user-1', uploadCleanupStates: { 'upload-cleanup-1': cleanupState() } })
+
+      await expect(useMediaStore.getState().retryUploadCleanup('upload-cleanup-1')).resolves.toBe(true)
+
+      expect(supabase.auth.getUser).not.toHaveBeenCalled()
+      expect(mediaDbMocks.deleteMediaFile.mock.calls.map(call => call[0])).toEqual(uploadPaths)
+      expect(mediaDbMocks.updateMediaCleanupJob).toHaveBeenLastCalledWith('upload-cleanup-1', uploadPaths, 'complete', null)
+      expect(useMediaStore.getState().uploadCleanupStates).toEqual({})
+    })
+
+    it('shows a failed retry on the card instead of only in a hidden load error', async () => {
+      vi.mocked(supabase.auth.getUser).mockResolvedValueOnce({ data: { user: null } } as never)
+      useMediaStore.setState({ accountId: null, uploadCleanupStates: { 'upload-cleanup-1': cleanupState() } })
+
+      await expect(useMediaStore.getState().retryUploadCleanup('upload-cleanup-1')).resolves.toBe(false)
+
+      expect(useMediaStore.getState().uploadCleanupStates['upload-cleanup-1']).toMatchObject({
+        status: 'failed', retrying: false, message: 'Sign in again, then retry the cleanup.',
+      })
+
+      mediaDbMocks.deleteMediaFile.mockResolvedValueOnce({ error: 'Storage is offline.' })
+      useMediaStore.setState({ accountId: 'user-1' })
+      await expect(useMediaStore.getState().retryUploadCleanup('upload-cleanup-1')).resolves.toBe(false)
+      expect(useMediaStore.getState().uploadCleanupStates['upload-cleanup-1']).toMatchObject({
+        status: 'failed', retrying: false, message: expect.stringContaining('Storage is offline.'),
+      })
+    })
+
+    it('closes a stale record whose upload stored nothing, but keeps a recent one', async () => {
+      mediaDbMocks.listPendingMediaCleanup.mockResolvedValueOnce({ rows: [rollbackRow('2026-01-01T00:00:00.000Z')], error: null })
+      await useMediaStore.getState().refreshLibrary()
+      await vi.waitFor(() => expect(useMediaStore.getState().uploadCleanupStates).toEqual({}))
+      expect(mediaDbMocks.uploadFolderHasObjects).toHaveBeenCalledWith('user-1/uploads/op-1')
+      expect(mediaDbMocks.updateMediaCleanupJob).toHaveBeenCalledWith('upload-cleanup-1', [], 'complete', null)
+
+      vi.clearAllMocks()
+      mediaDbMocks.uploadFolderHasObjects.mockResolvedValue(false)
+      mediaDbMocks.listPendingMediaCleanup.mockResolvedValueOnce({ rows: [rollbackRow(new Date().toISOString())], error: null })
+      useMediaStore.setState({ invalidated: true })
+      await useMediaStore.getState().refreshLibrary()
+      await Promise.resolve()
+      expect(useMediaStore.getState().uploadCleanupStates['upload-cleanup-1']).toMatchObject({ displayName: 'clip.mp4' })
+      expect(mediaDbMocks.updateMediaCleanupJob).not.toHaveBeenCalled()
+    })
+
+    it('keeps a stale record whose upload left files in storage', async () => {
+      mediaDbMocks.uploadFolderHasObjects.mockResolvedValue(true)
+      mediaDbMocks.listPendingMediaCleanup.mockResolvedValueOnce({ rows: [rollbackRow('2026-01-01T00:00:00.000Z')], error: null })
+      await useMediaStore.getState().refreshLibrary()
+      await vi.waitFor(() => expect(mediaDbMocks.uploadFolderHasObjects).toHaveBeenCalled())
+      await Promise.resolve()
+      expect(useMediaStore.getState().uploadCleanupStates['upload-cleanup-1']).toBeDefined()
+      expect(mediaDbMocks.updateMediaCleanupJob).not.toHaveBeenCalled()
+    })
   })
 
   it('reconciles an ambiguous retry without re-uploading or creating a duplicate row', async () => {
