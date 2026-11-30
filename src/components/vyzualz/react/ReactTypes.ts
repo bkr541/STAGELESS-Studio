@@ -1,3 +1,6 @@
+import {DEFAULT_CANVAS_MEMBRANE_SETTINGS,type CanvasMembraneSettings} from './renderers/membrane/MembraneSettings'
+import {DEFAULT_CANVAS_INLAY_SETTINGS,type CanvasInlaySettings} from './renderers/inlay/InlaySettings'
+import {DEFAULT_CANVAS_CONTOUR_SETTINGS,type CanvasContourSettings} from './renderers/contour/ContourSettings'
 import { DEFAULT_CANVAS_SINGULARITY_SETTINGS, type CanvasSingularitySettings } from './renderers/singularity/SingularitySettings'
 import { createCinematicWorldConfig } from './CinematicWorldConfig'
 import type { CinematicWorldConfig } from './CinematicWorldConfig'
@@ -115,12 +118,15 @@ export type CanvasPresetId =
   | 'canvas-cellular'
   | 'canvas-terminal'
   | 'canvas-fluidity'
+  | 'canvas-contour'
+  | 'canvas-inlay'
+  | 'canvas-membrane'
   | 'canvas-morph'
   | 'canvas-singularity'
   | 'canvas-divinity'
   | 'canvas-vhs'
 
-export type CanvasPresetRendererKind = 'standard' | 'particleAura' | 'fragmentCollage' | 'laserImageFx' | 'cutbank' | 'shiftgrid' | 'imageMutation' | 'dataBleed' | 'phaseDrag' | 'cellular' | 'terminal' | 'fluidity' | 'morph' | 'singularity' | 'divinity' | 'vhs'
+export type CanvasPresetRendererKind = 'standard' | 'particleAura' | 'fragmentCollage' | 'laserImageFx' | 'cutbank' | 'shiftgrid' | 'imageMutation' | 'dataBleed' | 'phaseDrag' | 'cellular' | 'terminal' | 'fluidity' | 'morph' | 'contour' | 'inlay' | 'membrane' | 'singularity' | 'divinity' | 'vhs'
 export type CanvasPresetColorMode = 'original' | 'palette' | 'audioReactive'
 export type CanvasParticleQuality = 'low' | 'balanced' | 'high'
 export type CanvasLaserImageEffect =
@@ -309,6 +315,9 @@ export interface CanvasPresetSettings {
   cellular: CanvasCellularSettings
   terminal: CanvasTerminalSettings
   fluidity: CanvasFluiditySettings
+  membrane: CanvasMembraneSettings
+  inlay: CanvasInlaySettings
+  contour: CanvasContourSettings
   morph: CanvasMorphSettings
   singularity: CanvasSingularitySettings
   divinity: CanvasDivinitySettings
@@ -496,6 +505,9 @@ export const DEFAULT_CANVAS_PRESET_SETTINGS: CanvasPresetSettings = {
   cellular: DEFAULT_CANVAS_CELLULAR_SETTINGS,
   terminal: DEFAULT_CANVAS_TERMINAL_SETTINGS,
   fluidity: DEFAULT_CANVAS_FLUIDITY_SETTINGS,
+  membrane: DEFAULT_CANVAS_MEMBRANE_SETTINGS,
+  inlay: DEFAULT_CANVAS_INLAY_SETTINGS,
+  contour: DEFAULT_CANVAS_CONTOUR_SETTINGS,
   morph: DEFAULT_CANVAS_MORPH_SETTINGS,
   singularity: DEFAULT_CANVAS_SINGULARITY_SETTINGS,
   divinity: DEFAULT_CANVAS_DIVINITY_SETTINGS,
@@ -966,6 +978,17 @@ export const CANVAS_PRESETS: CanvasPresetDefinition[] = [
       fluidity: DEFAULT_CANVAS_FLUIDITY_SETTINGS,
     },
     controls: [],
+  },
+  {
+    id: 'canvas-contour',name:'Contour',description:'Source-derived signed-distance bands, inward and outward wavefronts, topographic lines and musical echoes.',accent:'#00d8e5',rendererKind:'contour',settings:{...DEFAULT_CANVAS_PRESET_SETTINGS,drySourceMix:0,sourceVisibility:0,intensity:0,contour:DEFAULT_CANVAS_CONTOUR_SETTINGS},controls:[],
+  },
+
+  {
+    id:'canvas-inlay',name:'Inlay',description:'Ferro reflections, thermal fronts, spectral interference and plasma filaments inside your artwork.',accent:'#a6b5c8',rendererKind:'inlay',settings:{...DEFAULT_CANVAS_PRESET_SETTINGS,drySourceMix:0,sourceVisibility:0,intensity:0,inlay:DEFAULT_CANVAS_INLAY_SETTINGS},controls:[],
+  },
+
+  {
+    id:'canvas-membrane',name:'Membrane',description:'A connected suspended surface with physical tension, localized impacts, torsion and damped folds.',accent:'#b4c7e5',rendererKind:'membrane',settings:{...DEFAULT_CANVAS_PRESET_SETTINGS,drySourceMix:0,sourceVisibility:0,intensity:0,membrane:DEFAULT_CANVAS_MEMBRANE_SETTINGS},controls:[],
   },
   {
     id: 'canvas-morph',

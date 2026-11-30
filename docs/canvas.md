@@ -8,7 +8,7 @@ The React View engine ID is `canvas`.
 
 ## Preset specifications
 
-Data Bleed, Phase Drag, Cellular, Terminal, Fluidity, Divinity, VHS and Morph are selectable presets.
+Data Bleed, Phase Drag, Cellular, Terminal, Fluidity, Divinity, VHS, Morph, Contour, Inlay and Membrane are selectable presets.
 
 - [Data Bleed — data moshing](canvas-data-bleed.md)
 - [Phase Drag — slit scan](canvas-phase-drag.md)
@@ -18,6 +18,10 @@ Data Bleed, Phase Drag, Cellular, Terminal, Fluidity, Divinity, VHS and Morph ar
 - [Divinity — god rays](canvas-divinity.md)
 - [VHS — CRT and analog treatment](canvas-vhs.md)
 - [Morph — liquid smear, halftone and recursive tunnels](canvas-morph.md)
+- [Contour — source-derived signed-distance choreography](canvas-contour.md)
+- [Inlay — animated materials inside source coverage](canvas-inlay.md)
+- [Membrane — suspended physical source surface](canvas-membrane.md)
+- [Proposed source-derived preset family](canvas-source-preset-family.md)
 
 ## Canonical implementation
 

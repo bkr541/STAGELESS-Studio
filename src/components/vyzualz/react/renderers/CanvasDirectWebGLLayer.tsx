@@ -28,7 +28,7 @@ type FrameInput<Settings, Frame> = {
 type DirectWebGLAdapter<Settings, Frame> = {
   label: string
   className: string
-  createRenderer: (canvas: HTMLCanvasElement) => { render(input: FrameInput<Settings, Frame>): boolean; dispose(): void }
+  createRenderer: (canvas: HTMLCanvasElement) => { render(input: FrameInput<Settings, Frame>): boolean; dispose(): void; getStatus?(): string | null }
   createController: () => {
     reset(): void
     update(settings: Settings, context: SharedPerformanceContext | null, time: number, delta: number, paused: boolean, audioActive: boolean): Frame
@@ -54,6 +54,7 @@ export function CanvasDirectWebGLLayer<Settings, Frame>(props: DirectWebGLLayerP
     let renderer: ReturnType<typeof adapter.createRenderer> | null = null
     let raf = 0
     let published = false
+    let lastStatus: string | null = null
     let ambient = 0
     let previousMs = performance.now()
     let track = live.current.trackIdentity
@@ -107,6 +108,8 @@ export function CanvasDirectWebGLLayer<Settings, Frame>(props: DirectWebGLLayerP
               source, settings: current.settings, frame, fitMode: current.fitMode,
               transform: current.sourceTransform, viewport, dpr: performanceRenderDpr(canvas),
             }))
+            const status = renderer.getStatus?.() ?? null
+            if (status !== lastStatus) { lastStatus = status; onStatusChange(status) }
           } catch (error) {
             fail(error instanceof Error ? error.message : `${adapter.label} rendering failed`)
             return

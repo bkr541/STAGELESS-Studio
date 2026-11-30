@@ -1,5 +1,6 @@
 import { CINEMA2_CENTRIFUGE_PRESET_MANIFEST } from './Cinema2CentrifugePreset'
 import { CINEMA2_TRANSIT_PRESET_MANIFEST } from './Cinema2TransitPreset'
+import { CINEMA2_SUBSTATION_PRESET_MANIFEST } from './Cinema2SubstationPreset'
 import { CINEMA2_TRUNK_RATTLE_PRESET_MANIFEST } from './Cinema2TrunkRattlePreset'
 import { CINEMA2_INTERFACE_PRESET_MANIFEST } from './Cinema2InterfacePreset'
 import { CINEMA2_ARC_ANGEL_PRESET_MANIFEST } from './Cinema2ArcAngelPreset'
@@ -130,6 +131,8 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   // Native speaker-chamber review; human visual acceptance precedes keeper promotion.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_REDLINE_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_LOUDMOUTH_PRESET_MANIFEST }),
+  // Public system preset: selectable native review entry; keeper promotion follows the owner's visual acceptance.
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_SUBSTATION_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'keeper', manifest: CINEMA2_ORBITAL_PRESET_MANIFEST }),
   // Selectable native review preset; keeper promotion follows production visual acceptance.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_PULSE_CUBED_PRESET_MANIFEST }),
