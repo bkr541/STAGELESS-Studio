@@ -1,10 +1,11 @@
 import type * as Three from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import {
-  SUBSTATION_COOLING, SUBSTATION_ROOM, SUBSTATION_WALL_STRIPS, substationFrontZ, substationNetwork, substationRowY, substationTerminalY,
+  SUBSTATION_ROOM, SUBSTATION_WALL_STRIPS, SUBSTATION_FLOOR_CENTER, SUBSTATION_RING_CENTER, substationFrontZ, substationNetwork, substationTerminals,
   type SubstationNetwork, type SubstationVec3,
 } from './SubstationNetwork'
 import type { SubstationLook } from './SubstationPerformance'
+import { SubstationElectricalArcs } from './SubstationElectricalArcs'
 
 type Merge = typeof import('three/examples/jsm/utils/BufferGeometryUtils.js')['mergeGeometries']
 
@@ -15,15 +16,7 @@ const SEGMENT_CORE = 0.35
 /** Neutral utility strips are dimmer than energy at full. */
 const WHITE_STRENGTH = 2.4
 
-/**
- * SUBSTATION's room, built in code from SubstationNetwork's layout: five staggered beveled towers with cooling-fin banks, recessed LED rows,
- * side service panels, stacked housings and ceramic insulator terminals; overhead busbars on insulated hangers; recessed floor channels with
- * junction plates; auxiliary cooling cabinets; and a dark paneled room with neutral utility strips.
- *
- * Static geometry is merged per group and material (a handful of draw calls); every LED diffuser is one instance of a single instanced mesh
- * whose per-instance light level comes from the choreography each frame. Rendering, camera, environment and postprocessing stay with the
- * shared Cinema2ThreeSceneBridge and render graph.
- */
+/** Native transformer chamber. Static meshes are merged by material; the network owns all diffuser positions. */
 export class SubstationScene {
   readonly root: Three.Group
   private readonly network: SubstationNetwork
@@ -32,6 +25,7 @@ export class SubstationScene {
   private readonly leds: Three.InstancedMesh
   private readonly glowAttribute: Three.InstancedBufferAttribute
   private readonly ledUniforms: { uEnergy: { value: Three.Color }; uWhite: { value: Three.Color }; uStrength: { value: number }; uWhiteStrength: { value: number }; uCore: { value: number } }
+  private readonly arcs: SubstationElectricalArcs
   private readonly sectorLights: Three.PointLight[] = []
   private readonly fill: Three.HemisphereLight
   private readonly energy: Three.Color
@@ -43,16 +37,16 @@ export class SubstationScene {
     this.root = new T.Group(); this.root.name = 'substation-root'; parent.add(this.root)
     const mat = (name: string, color: number, metalness: number, roughness: number) => { const m = new T.MeshStandardMaterial({ color, metalness, roughness }); m.name = name; this.materials.add(m); return m }
     // Structural steel, lighter satin fins, polished flanges, charcoal vents, dark ceramic, dark recessed channels and a dark floor.
-    const steel = mat('steel', 0x2a2f37, 0.88, 0.4)
-    const panel = mat('panel', 0x3a4049, 0.82, 0.44)
-    const fin = mat('fin', 0x6a717b, 0.85, 0.32)
-    const flange = mat('flange', 0xa6adb6, 1, 0.22)
+    const steel = mat('steel', 0x242e3c, 0.88, 0.30)
+    const panel = mat('panel', 0x344253, 0.82, 0.34)
+    const fin = mat('fin', 0x566373, 0.85, 0.26)
+    const flange = mat('flange', 0x8897a9, 1, 0.18)
     const vent = mat('vent', 0x0c0e11, 0.35, 0.6)
-    const ceramic = mat('ceramic', 0x17191d, 0, 0.32)
+    const ceramic = mat('ceramic', 0x10151d, 0, 0.20)
     const channel = mat('channel', 0x060708, 0.4, 0.55)
     const wall = mat('wall', 0x14171c, 0.55, 0.52)
-    const floor = mat('floor', 0x0a0c0f, 0.35, 0.5)
-    floor.envMapIntensity = 0.12
+    const floor = mat('floor', 0x101923, 0.35, 0.23)
+    floor.envMapIntensity = 0.35
     const utility = mat('utility', 0xc9ced6, 0.1, 0.5)
 
     // Static geometry is collected per named group and material, then merged.
@@ -87,11 +81,13 @@ export class SubstationScene {
       const byMaterial = buckets.get(group) ?? new Map<Three.Material, Three.BufferGeometry[]>(); buckets.set(group, byMaterial)
       const list = byMaterial.get(m) ?? []; list.push(placed); byMaterial.set(m, list)
     }
-    /** A ceramic insulator: a core rod with a stack of sheds and a polished cap. */
-    const insulator = (group: string, x: number, y: number, z: number, sheds: number, scale = 1) => {
-      cylinder(group, ceramic, 0.055 * scale, sheds * 0.13 * scale, x, y + sheds * 0.065 * scale, z, 10)
-      for (let k = 0; k < sheds; k++) cylinder(group, ceramic, 0.15 * scale, 0.05 * scale, x, y + (k + 0.5) * 0.13 * scale, z, 18)
-      cylinder(group, flange, 0.09 * scale, 0.08 * scale, x, y + sheds * 0.13 * scale + 0.04 * scale, z, 14)
+    const annulus = (g: string, m: Three.Material, radius: number, width: number, height: number, center: SubstationVec3, start = 0, sweep = Math.PI * 2) => {
+      const shape = new T.Shape(), inner = radius - width / 2, outer = radius + width / 2
+      const count = Math.max(4, Math.ceil(sweep / (Math.PI / 48)))
+      for (let i = 0; i <= count; i++) { const a = start + sweep * i / count; if (i === 0) shape.moveTo(Math.cos(a) * outer, Math.sin(a) * outer); else shape.lineTo(Math.cos(a) * outer, Math.sin(a) * outer) }
+      for (let i = count; i >= 0; i--) { const a = start + sweep * i / count; shape.lineTo(Math.cos(a) * inner, Math.sin(a) * inner) }
+      shape.closePath()
+      put(g, m, new T.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, steps: 1 }), ...center, 0, -Math.PI / 2)
     }
 
     // ── Room ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -110,88 +106,104 @@ export class SubstationScene {
     for (const z of [R.backZ + 1.2, -4.2, -1.0, 2.0]) box('substation-room', steel, R.halfWidth * 2, 0.45, 0.35, 0, R.height - 0.22, z, 0.04)
     for (const x of [-7.4, -2.2, 2.4, 7.6]) box('substation-room', steel, 0.3, 0.3, R.frontZ - R.backZ, x, R.height - 0.6, (R.frontZ + R.backZ) / 2, 0.03)
 
-    // ── Towers ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-    for (const s of network.sectors) {
-      const g = s.id, front = substationFrontZ(s), housing = s.height - 0.3
-      box(g, steel, s.width + 0.34, 0.3, s.depth + 0.34, s.x, 0.15, s.z, 0.05)
-      box(g, steel, s.width, housing, s.depth, s.x, 0.3 + housing / 2, s.z, 0.06)
-      // Front: one recessed dark channel per LED row, cooling-fin banks between rows, side LED channels at the corners.
-      const rowYs = Array.from({ length: s.rows }, (_, r) => substationRowY(s, r))
-      for (const y of rowYs) { box(g, channel, s.width * 0.82, 0.17, 0.06, s.x, y, front + 0.005, 0.01); box(g, panel, s.width * 0.86, 0.03, 0.08, s.x, y + 0.12, front + 0.02, 0.01); box(g, panel, s.width * 0.86, 0.03, 0.08, s.x, y - 0.12, front + 0.02, 0.01) }
-      for (let r = 1; r < rowYs.length; r++) {
-        const lo = rowYs[r - 1]! + 0.2, hi = rowYs[r]! - 0.2
-        for (let k = 0; k < s.fins; k++) box(g, fin, s.width * 0.8, 0.035, 0.13, s.x, lo + (k + 0.5) * ((hi - lo) / s.fins), front + 0.06, 0.01)
-      }
-      for (const side of [-1, 1]) box(g, channel, 0.12, s.height - 0.6, 0.05, s.x + side * (s.width / 2 - 0.09), s.height / 2 + 0.1, front + 0.004, 0.01)
-      // Base vent grille below the first row and a top cap rail.
-      box(g, vent, s.width * 0.7, 0.28, 0.05, s.x, 0.48, front + 0.01, 0.01)
-      for (let k = 0; k < 6; k++) box(g, panel, s.width * 0.68, 0.02, 0.06, s.x, 0.37 + k * 0.045, front + 0.03, 0.005)
-      box(g, flange, s.width + 0.06, 0.06, s.depth + 0.06, s.x, s.height, s.z, 0.02)
-      // Side service panels with handles, and a vent on each side.
+    // A layered, connected transformer silhouette, with a common foundation and stepped armour.
+    box('substation-foundation', steel, 17.1, 0.40, 3.55, 0, 0.20, -2.0, 0.09)
+    box('substation-foundation', panel, 16.5, 0.20, 3.15, 0, 0.48, -2.0, 0.05)
+    for (const sector of network.sectors) {
+      const g = sector.id, s = sector, front = substationFrontZ(s), h = s.height
+      box(g, steel, s.width, h - 0.5, s.depth, s.x, h / 2 + 0.25, s.z, 0.10)
+      box(g, channel, s.width * 0.72, h - 0.85, 0.14, s.x, h / 2 + 0.10, front + 0.045, 0.02)
+      box(g, panel, s.width * 0.88, 0.38, s.depth + 0.13, s.x, h - 0.08, s.z, 0.065)
+      // Recessed channels, segmented vertical emitters and raised bolted armor rails.
       for (const side of [-1, 1]) {
-        for (const yFrac of [0.32, 0.68]) {
-          box(g, panel, 0.05, housing * 0.26, s.depth * 0.62, s.x + side * (s.width / 2 + 0.02), housing * yFrac + 0.3, s.z, 0.015)
-          box(g, flange, 0.05, 0.05, 0.22, s.x + side * (s.width / 2 + 0.06), housing * yFrac + 0.3, s.z + s.depth * 0.2, 0.01)
+        const x = s.x + side * s.width * 0.43
+        box(g, panel, 0.32, h - 0.6, 0.42, x, h / 2 + 0.12, front + 0.16, 0.06)
+        box(g, flange, 0.10, h - 0.8, 0.12, x + side * 0.13, h / 2 + 0.1, front + 0.39, 0.015)
+        bar(g, steel, [x, h - 0.4, front + 0.36], [x, h + 0.24, s.z + 0.25], 0.38, 0.34)
+        for (const y of [0.82, h * 0.5, h - 0.55]) {
+          cylinder(g, flange, 0.048, 0.035, x, y, front + 0.39, 6, Math.PI / 2)
+          box(g, steel, 0.45, 0.18, 0.50, x, y, front + 0.13, 0.025)
         }
-        box(g, vent, 0.04, 0.6, s.depth * 0.5, s.x + side * (s.width / 2 + 0.02), 0.9, s.z, 0.01)
+        // Dark equipment side cooling grilles, no server-rack front face.
+        for (let k = 0; k < 6; k++) box(g, vent, 0.05, 0.10, s.depth * 0.66, s.x + side * (s.width / 2 + 0.02), 0.95 + k * 0.20, s.z, 0.01)
       }
-      // Stacked upper housing with its own fins, then the insulator terminals and their bus connection.
-      box(g, steel, s.width * 0.72, 0.55, s.depth * 0.72, s.x, s.height + 0.275, s.z, 0.05)
-      for (let k = 0; k < 3; k++) box(g, fin, s.width * 0.76, 0.03, s.depth * 0.76, s.x, s.height + 0.12 + k * 0.15, s.z, 0.008)
-      const terminals = s.index % 2 ? [-0.55, 0, 0.55] : [-0.4, 0.4, 0]
-      for (const dx of terminals) insulator(g, s.x + dx * (s.width / 3), s.height + 0.55, s.z, dx === 0 ? 7 : 5, dx === 0 ? 1 : 0.8)
-      const top: SubstationVec3 = [s.x, substationTerminalY(s), s.z]
-      box(g, flange, 0.32, 0.12, 0.32, top[0], top[1], top[2], 0.02)
+      if (s.index === 2) {
+        box(g, steel, 0.28, h - 0.65, 0.24, s.x, h / 2 + 0.04, front + 0.18, 0.025)
+        for (const side of [-1, 1]) box(g, channel, 0.33, h - 0.72, 0.10, s.x + side * 0.29, h / 2 + 0.04, front + 0.12, 0.015)
+      } else {
+        box(g, steel, 0.18, h - 0.75, 0.25, s.x, h / 2 + 0.05, front + 0.20, 0.02)
+      }
+      box(g, steel, s.width + 0.28, 0.65, 0.85, s.x, 0.38, front + 0.32, 0.075)
+      box(g, channel, s.width * 0.72, 0.29, 0.08, s.x, 0.38, front + 0.75, 0.025)
     }
-
-    // ── Floor distribution ────────────────────────────────────────────────────────────────────────────────────────────────────
+    // Seven large ribbed ceramic bushings; the terminal anchors are also used by the discharge mesh.
+    const terminals = substationTerminals(network.sectors)
+    for (const [i, t] of terminals.entries()) {
+      const g = 'substation-insulators', span = t.top - t.base, count = Math.max(7, Math.round(span / 0.26))
+      box(g, steel, t.radius * 2.8, 0.32, t.radius * 2.8, t.x, t.base - 0.12, t.z, 0.05)
+      if (i === 1 || i === 5) box(g, panel, 1.3, t.base - 0.5, 1.65, t.x, t.base / 2 + 0.25, t.z, 0.08)
+      cylinder(g, ceramic, t.radius * 0.42, span - 0.15, t.x, t.base + span / 2 - 0.04, t.z, 24)
+      cylinder(g, flange, t.radius * 0.82, 0.17, t.x, t.base + 0.1, t.z, 32)
+      for (let k = 0; k < count; k++) {
+        const y = t.base + 0.30 + k * (span - 0.62) / Math.max(1, count - 1)
+        put(g, ceramic, new T.CylinderGeometry(t.radius * 0.88, t.radius, 0.105, 32), t.x, y, t.z)
+        cylinder(g, panel, t.radius * 0.95, 0.025, t.x, y - 0.06, t.z, 32)
+      }
+      cylinder(g, flange, t.radius * 0.75, 0.13, t.x, t.top - 0.18, t.z, 32)
+      cylinder(g, flange, t.radius * 0.22, 0.28, t.x, t.top - 0.07, t.z, 16)
+      put(g, flange, new T.SphereGeometry(t.radius * 0.25, 16, 10), t.x, t.top, t.z)
+    }
+    // Physical side transfer pipes, ribbed couplings, reinforced pylons and latticework.
+    for (const side of [-1, 1]) {
+      const g = 'substation-conduits'
+      cylinder(g, steel, 0.48, 6.1, side * 7.35, 2.02, -1.0, 40, 0, Math.PI / 2)
+      for (const x of [4.45, 6.1, 8.7, 10.1]) {
+        cylinder(g, flange, 0.60, 0.23, side * x, 2.02, -1.0, 40, 0, Math.PI / 2)
+        for (let k = 0; k < 5; k++) cylinder(g, panel, 0.51, 0.06, side * (x + k * 0.085), 2.02, -1.0, 32, 0, Math.PI / 2)
+      }
+      for (const x of [9.8, 10.75]) box('substation-room', steel, 0.65, 9.6, 0.75, side * x, 4.8, -0.7, 0.08)
+      for (const y of [1.0, 4.4, 7.8]) {
+        box('substation-room', panel, 1.8, 0.50, 1.1, side * 10.25, y, -0.7, 0.07)
+        bar('substation-room', steel, [side * 9.8, y, -0.25], [side * 10.75, y + 2.5, -0.25], 0.24, 0.27)
+        bar('substation-room', steel, [side * 10.75, y, -0.24], [side * 9.8, y + 2.5, -0.24], 0.24, 0.27)
+      }
+      for (let j = 0; j < 3; j++) {
+        const z = -5.4 + j * 2.4
+        bar('substation-room', steel, [side * 10.75, 1, z], [side * 10.75, 8.8, z + 2.2], 0.30, 0.38)
+        bar('substation-room', panel, [side * 10.75, 8.8, z], [side * 10.75, 1, z + 2.2], 0.30, 0.38)
+      }
+    }
+    // Curved mechanical annular housing, divided into sectors with substantial clamps.
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4, center = SUBSTATION_RING_CENTER
+      annulus('substation-overhead-ring', steel, 4.7, 0.76, 0.42, [center[0], center[1] - 0.06, center[2]], a + 0.015, Math.PI / 4 - 0.03)
+      annulus('substation-overhead-ring', panel, 4.7, 0.99, 0.11, [center[0], center[1] + 0.38, center[2]], a + 0.015, Math.PI / 4 - 0.03)
+      const x = center[0] + 4.7 * Math.cos(a), z = center[2] - 4.7 * Math.sin(a)
+      box('substation-overhead-ring', flange, 0.33, 0.62, 1.04, x, center[1] + 0.15, z, 0.04, a + Math.PI / 2)
+      box('substation-overhead-ring', steel, 0.22, R.height - center[1] - 0.36, 0.32, x, (R.height + center[1] + 0.36) / 2, z, 0.03)
+    }
+    // Flush floor lighting circuits. Their windows are placed from the same polylines by the network.
+    for (const radius of [5.15, 3.65]) {
+      for (let i = 0; i < 8; i++) {
+        const start = i * Math.PI / 4
+        annulus('substation-floor-routes', channel, radius, 0.54, 0.010, SUBSTATION_FLOOR_CENTER, start, Math.PI / 4 - 0.002)
+        for (const off of [-0.25, 0.25]) annulus('substation-floor-routes', fin, radius + off, 0.034, 0.025, [0, 0.005, SUBSTATION_FLOOR_CENTER[2]], start, Math.PI / 4 - 0.002)
+      }
+    }
+    // Keep auxiliary routes as recessed hardware behind and beside the main performance area.
     for (const edge of network.edges) {
-      if (edge.kind === 'floor') {
-        for (let i = 1; i < edge.points.length; i++) {
-          const a = edge.points[i - 1]!, b = edge.points[i]!
-          bar('substation-floor-routes', channel, [a[0], 0.008, a[2]], [b[0], 0.008, b[2]], 0.28, 0.016)
-          const dx = b[0] - a[0], dz = b[2] - a[2], len = Math.hypot(dx, dz) || 1, nx = -dz / len, nz = dx / len
-          for (const side of [-1, 1]) bar('substation-floor-routes', fin, [a[0] + nx * 0.17 * side, 0.014, a[2] + nz * 0.17 * side], [b[0] + nx * 0.17 * side, 0.014, b[2] + nz * 0.17 * side], 0.045, 0.028)
-        }
-      } else if (edge.kind === 'bus' || edge.kind === 'riser') {
-        // Three phase conductors on the main and rear rails; a single conductor on risers and ties.
-        const phases = edge.kind === 'bus' && edge.id.includes('main') ? [-0.24, 0, 0.24] : edge.id.includes('rear-') ? [-0.18, 0, 0.18] : [0]
-        for (let i = 1; i < edge.points.length; i++) {
-          const a = edge.points[i - 1]!, b = edge.points[i]!, vertical = Math.abs(b[1] - a[1]) > Math.hypot(b[0] - a[0], b[2] - a[2])
-          for (const off of phases) {
-            const shift: SubstationVec3 = vertical ? [0, 0, 0] : Math.abs(b[0] - a[0]) > Math.abs(b[2] - a[2]) ? [0, 0, off] : [off, 0, 0]
-            bar('substation-bus', off === 0 ? fin : steel, [a[0] + shift[0], a[1], a[2] + shift[2]], [b[0] + shift[0], b[1], b[2] + shift[2]], off === 0 ? 0.13 : 0.08, off === 0 ? 0.16 : 0.09)
-          }
-          // Elbow flanges at every corner of the run.
-          box('substation-bus', flange, 0.3, 0.3, 0.3, b[0], b[1], b[2], 0.04)
-        }
-        // Insulated hangers up to the ceiling beams every few metres on the horizontal rails.
-        if (edge.kind === 'bus') {
-          const a = edge.points[0]!, b = edge.points[edge.points.length - 1]!, hangers = Math.max(1, Math.floor(edge.length / 3))
-          for (let k = 1; k <= hangers; k++) {
-            const t = k / (hangers + 1), x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z = a[2] + (b[2] - a[2]) * t
-            bar('substation-bus', steel, [x, y + 0.1, z], [x, R.height - 0.45, z], 0.07, 0.07)
-            insulator('substation-bus', x, y + 0.12, z, 3, 0.6)
-          }
-        }
+      if (edge.kind === 'tower' || (edge.id.includes('-ring-') && edge.id.includes('-arc-'))) continue
+      for (let i = 1; i < edge.points.length; i++) {
+        const a = edge.points[i - 1]!, b = edge.points[i]!
+        if (edge.kind === 'floor') bar('substation-floor-routes', channel, [a[0], 0.006, a[2]], [b[0], 0.006, b[2]], 0.20, 0.025)
+        else bar('substation-bus', steel, a, b, 0.12, 0.12)
       }
     }
     for (const j of network.junctions) {
-      if (j.layer === 'floor') { box('substation-floor-routes', steel, 0.9, 0.035, 0.9, j.position[0], 0.0175, j.position[2], 0.012); box('substation-floor-routes', flange, 0.22, 0.05, 0.22, j.position[0], 0.03, j.position[2], 0.01) }
-      else box('substation-bus', flange, 0.44, 0.34, 0.44, j.position[0], j.position[1], j.position[2], 0.05)
+      if (j.id.includes('-ring-') || j.id.includes('-terminal-')) continue
+      if (j.layer === 'floor') box('substation-floor-routes', steel, 0.68, 0.035, 0.68, j.position[0], 0.012, j.position[2], 0.012)
+      else box('substation-bus', panel, 0.32, 0.27, 0.32, ...j.position, 0.03)
     }
-
-    // ── Cooling and auxiliaries ───────────────────────────────────────────────────────────────────────────────────────────────
-    SUBSTATION_COOLING.forEach((unit, u) => {
-      const g = `substation-cooling-${u + 1}`
-      box(g, steel, unit.width, unit.height, unit.depth, unit.x, unit.height / 2, unit.z, 0.05)
-      box(g, vent, unit.width * 0.8, unit.height * 0.45, 0.05, unit.x, unit.height * 0.42, unit.z + unit.depth / 2 + 0.005, 0.01)
-      for (let k = 0; k < 7; k++) box(g, fin, unit.width * 0.78, 0.025, 0.07, unit.x, unit.height * 0.24 + k * unit.height * 0.055, unit.z + unit.depth / 2 + 0.03, 0.005)
-      for (let k = 0; k < 5; k++) box(g, fin, 0.04, 0.22, unit.depth * 0.8, unit.x - unit.width * 0.36 + k * unit.width * 0.18, unit.height + 0.11, unit.z, 0.008)
-      // A short cable bundle to the nearest tower plinth.
-      const target = network.sectors.reduce((best, s) => Math.hypot(s.x - unit.x, s.z - unit.z) < Math.hypot(best.x - unit.x, best.z - unit.z) ? s : best)
-      for (const off of [-0.08, 0, 0.08]) bar(g, vent, [unit.x + off, 0.06, unit.z + unit.depth / 2], [target.x + off * 2, 0.06, target.z - target.depth / 2 - 0.17], 0.06, 0.06)
-    })
 
     // ── Merge static geometry ─────────────────────────────────────────────────────────────────────────────────────────────────
     for (const [groupName, byMaterial] of buckets) {
@@ -224,13 +236,13 @@ export class SubstationScene {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;\nvWhite = aWhite;')
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform vec3 uEnergy;\nuniform vec3 uWhite;\nuniform float uStrength;\nuniform float uWhiteStrength;\nuniform float uCore;\nvarying float vGlow;\nvarying float vWhite;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nvec3 ledTint = mix(uEnergy * uStrength, uWhite * uWhiteStrength, vWhite);\nfloat ledLevel = vWhite > 0.5 ? min(vGlow, 1.0) : pow(min(vGlow, 1.0), 1.8);\ntotalEmissiveRadiance += ledTint * ledLevel + mix(uEnergy, vec3(1.0), 0.55) * uStrength * uCore * max(vGlow - 1.0, 0.0);')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nvec3 ledTint = mix(uEnergy * uStrength, uWhite * uWhiteStrength, vWhite);\nfloat ledLevel = vWhite > 0.5 ? min(vGlow, 1.0) : pow(min(vGlow, 1.0), 1.2);\ntotalEmissiveRadiance += ledTint * ledLevel + mix(uEnergy, vec3(1.0), 0.55) * uStrength * uCore * max(vGlow - 1.0, 0.0);')
     }
-    led.customProgramCacheKey = () => 'substation-led-v2'
+    led.customProgramCacheKey = () => 'substation-led-v3'
     this.leds = new T.InstancedMesh(ledGeometry, led, segments.length); this.leds.name = 'substation-led-segments'
     const matrix = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler()
     for (const s of segments) {
-      matrix.compose(new T.Vector3(...s.position), q.setFromEuler(e.set(0, s.yaw, 0)), new T.Vector3(Math.max(0.01, s.size[0]), Math.max(0.01, s.size[1]), Math.max(0.01, s.size[2])))
+      matrix.compose(new T.Vector3(...s.position), q.setFromEuler(e.set(0, s.yaw, s.roll ?? 0)), new T.Vector3(Math.max(0.01, s.size[0]), Math.max(0.01, s.size[1]), Math.max(0.01, s.size[2])))
       this.leds.setMatrixAt(s.index, matrix)
     }
     this.leds.instanceMatrix.needsUpdate = true
@@ -239,10 +251,11 @@ export class SubstationScene {
     this.root.add(this.leds)
 
     // ── Local light: a soft fill and one Energy-colored spill per tower (not one light per LED) ──────────────────────────────
-    this.fill = new T.HemisphereLight(0xb8c4d6, 0x06080b, 0.32); this.root.add(this.fill)
+    this.arcs = new SubstationElectricalArcs(library, this.root, terminals)
+    this.fill = new T.HemisphereLight(0xb8c4d6, 0x06080b, 0.44); this.root.add(this.fill)
     for (const s of network.sectors) {
       const light = new T.PointLight(0x65ddf6, 0, 6.5, 2); light.name = `${s.id}-spill`
-      light.position.set(s.x, 1.4, substationFrontZ(s) + 1.1); this.root.add(light); this.sectorLights.push(light)
+      light.position.set(s.x, s.height * 0.58, substationFrontZ(s) + 0.8); this.root.add(light); this.sectorLights.push(light)
     }
   }
 
@@ -256,17 +269,19 @@ export class SubstationScene {
     const glow = this.glowAttribute.array as Float32Array
     glow.set(look.glow)
     this.glowAttribute.needsUpdate = true
-    this.fill.intensity = 0.32
+    this.fill.intensity = 0.44
+    this.arcs.apply(look, this.energy, quality)
     // The spill follows each tower's own rows, so reflected light pools under the active sectors only; the low tier keeps the architecture's key and fill.
     this.sectorLights.forEach((light, s) => {
       light.color.copy(this.energy)
-      light.intensity = quality === 'low' ? 0 : Math.min(5, 9 * (look.sectorLight[s] ?? 0))
+      light.intensity = quality === 'low' ? 0 : Math.min(12, 15 * (look.sectorLight[s] ?? 0))
     })
   }
 
   dispose(): void {
     if (this.disposed) return
     this.disposed = true
+    this.arcs.dispose()
     this.leds.dispose()
     this.geometries.forEach(g => g.dispose()); this.materials.forEach(m => m.dispose())
     this.root.removeFromParent()

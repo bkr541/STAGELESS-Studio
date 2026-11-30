@@ -16,17 +16,8 @@ import { cinema2CinematicMotion } from './Cinema2CameraMotionAuthoring'
 import { cinema2LightRigRamp } from './Cinema2LightRigAuthoring'
 import { withCinema2MoodDrives } from './Cinema2MoodConductorAuthoring'
 
-/**
- * SUBSTATION: a distributed power facility. Five independent equipment towers of different size stand staggered across a dark industrial
- * room, joined by recessed floor channels and overhead busbars; every LED row, channel window, busbar window and junction is lit by the
- * preset's own routing choreography (modules/substation), so energy only ever travels along hardware that physically connects two places.
- *
- * Six programs: Sector Relay, Load Balance, Grid Sweep, Frequency Routing, Blackout Recovery and Power Surge. Kick drives floor routes,
- * snare answers overhead, bars and phrases move leadership and direction, a build connects more sectors and charges the junctions, and a
- * drop stages distributed feeds, concentration at separate junctions, tower climbs, overhead transfer and a broad release with afterglow.
- *
- * Geometry is procedural and deterministic (SubstationScene / SubstationNetwork): no binary assets, nothing fetched at runtime.
- */
+/** SUBSTATION: a symmetric transformer chamber with five connected routing sectors, seven insulators,
+ * overhead and floor lighting rings, and terminal-to-terminal discharges. The shared Cinema 2.0 contracts remain unchanged. */
 export const CINEMA2_SUBSTATION_PRESET_ID = cinema2NamespacedId<Cinema2PresetId>('drmvyz.cinema2.substation')
 const id = (name: string) => cinema2StableId<Cinema2ParameterId>(`substation-${name}`)
 const ref = (name: string) => cinema2Ref(id(name))
@@ -63,7 +54,7 @@ export const CINEMA2_SUBSTATION_PARAMETERS: readonly Cinema2ParameterManifest[] 
   { ...base('auto-performance', 'Auto Performance', 'master-controls', 'Playback', 1, 'Lets the music choose the program: Power Surge after a drop, Grid Sweep through a build, Load Balance in quiet or vocal passages, Blackout Recovery in a breakdown, and otherwise a rotation of all six. Choosing a Pattern or enabling Pattern Change turns it off.'), type: 'boolean', defaultValue: true },
   { ...base('master-intensity', 'Master Intensity', 'master-controls', 'Playback', 2, 'How strongly the network reacts to the music. At 0 the room holds its steady service lighting with no audio-driven light.'), type: 'float', defaultValue: 1, min: 0, max: 1, step: 0.01 },
   { ...base('bpm-sync', 'BPM Sync', 'master-controls', 'Playback', 3, 'On: routed pulses and the camera sway follow the track\'s beat grid. Off: they run at a steady 120 BPM.'), type: 'boolean', defaultValue: true },
-  { ...base('camera-movement', 'Camera Movement', 'master-controls', 'Playback', 4, 'How far the camera dollies across the tower bank, pushes in through a build and pulls back on a drop. At 0 it holds still (Zoom on Kick works on its own).'), type: 'float', defaultValue: 0.5, min: 0, max: 1, step: 0.01 },
+  { ...base('camera-movement', 'Camera Movement', 'master-controls', 'Playback', 4, 'How far the camera moves around the transformer assembly, pushes in through a build and pulls back on a drop. At 0 it holds still (Zoom on Kick works on its own).'), type: 'float', defaultValue: 0.5, min: 0, max: 1, step: 0.01 },
   { ...base('zoom-on-kick', 'Zoom on Kick', 'master-controls', 'Playback', 5, 'A small lens punch on every kick (on the beat when the track gives no kick events).'), type: 'boolean', defaultValue: true },
   { ...base('pattern', 'Pattern', 'design', 'Routing', 1, 'How energy moves through the network. Choosing a Pattern turns Auto Performance off.'), type: 'enum', defaultValue: 'sector-relay', options: SUBSTATION_PATTERNS, metadata: turnsAutoOff },
   { ...base('pattern-change', 'Pattern Change', 'design', 'Routing', 2, 'Advances through all six programs when the selected Trigger occurs. Enabling it turns Auto Performance off.'), type: 'boolean', defaultValue: false, metadata: turnsAutoOff },
@@ -107,13 +98,13 @@ const CHOREOGRAPHY: readonly Cinema2ChoreographyRuleManifest[] = Object.freeze([
     id: ruleId('camera-build'), priority: 40, strengthParameter: ref('camera-movement'),
     source: { signal: 'continuous', path: 'director.build', capability: 'visual-director.significance', clamp: [0, 1], smoothingMs: 400 },
     conditions: [{ kind: 'not-silent' }],
-    actions: [{ id: actionId('camera-build-approach'), target: { kind: 'camera', ref: camera, property: 'transform.position' }, operation: 'add', value: [0.5, -0.3, -2.1] }],
+    actions: [{ id: actionId('camera-build-approach'), target: { kind: 'camera', ref: camera, property: 'transform.position' }, operation: 'add', value: [0.15, -0.18, -1.2] }],
   },
   {
     id: ruleId('camera-drop'), priority: 110, strengthParameter: ref('camera-movement'),
     source: { signal: 'drop', capability: 'music.drop' }, conditions: [{ kind: 'once-per-event' }],
     actions: [
-      { id: actionId('camera-drop-pull'), target: { kind: 'camera', ref: camera, property: 'transform.position' }, operation: 'envelope', composition: 'add', value: [-0.4, 0.35, 1.8], envelope: { attack: 0.4, hold: 0.6, release: 3, unit: 'seconds' }, retrigger: 'restart' },
+      { id: actionId('camera-drop-pull'), target: { kind: 'camera', ref: camera, property: 'transform.position' }, operation: 'envelope', composition: 'add', value: [-0.12, 0.18, 1.35], envelope: { attack: 0.4, hold: 0.6, release: 3, unit: 'seconds' }, retrigger: 'restart' },
       { id: actionId('camera-drop-lens'), target: { kind: 'camera', ref: camera, property: 'fovDegrees' }, operation: 'envelope', composition: 'add', value: 4, envelope: { attack: 0.4, hold: 0.6, release: 3, unit: 'seconds' }, retrigger: 'restart' },
     ],
   },
@@ -161,14 +152,14 @@ const AUTHORED: Cinema2NativePresetManifest = {
   revision: 1,
   metadata: {
     name: 'SUBSTATION', author: 'STAGELESS', category: 'Architecture',
-    description: 'A distributed power facility: five staggered equipment towers joined by floor channels and overhead busbars, with segmented cyan LEDs that route energy between sectors through relays, load balancing, grid sweeps, frequency routing, blackout recovery and power surges.',
+    description: 'A monumental electrical transformer chamber with seven ceramic insulators, suspended power ring, concentric floor circuits and audio-reactive electrical discharges across five connected sectors.',
     tags: ['3d', 'industrial', 'mechanical', 'led', 'audio-reactive', 'power', 'network'],
   },
   capabilities: [
     { id: 'render.webgl2', requirement: 'required', purpose: 'Native Cinema 2.0 Stage rendering and the 3D facility.' },
     { id: 'render.depth', requirement: 'required', purpose: 'Depth-tested towers, the reflective floor and depth-aware haze.' },
     { id: 'scene.3d', requirement: 'required', purpose: 'Towers, busbars, floor channels and cooling units are real 3D geometry.' },
-    { id: 'camera.world', requirement: 'required', purpose: 'Shared world camera in an elevated three-quarter view of the tower bank.' },
+    { id: 'camera.world', requirement: 'required', purpose: 'Shared world camera in a low, centered view of the transformer assembly.' },
     { id: 'lighting', requirement: 'required', purpose: 'A neutral key with contact shadows, a wall wash and Energy-colored spill at each tower.' },
     { id: 'audio.bands', requirement: 'optional', purpose: 'Bass, mid and high energy drive separate route and row families in Frequency Routing.' },
     { id: 'audio.features', requirement: 'optional', purpose: 'Energy, vocal presence and transients shape participation, density and junction detail.' },
@@ -193,44 +184,44 @@ const AUTHORED: Cinema2NativePresetManifest = {
     nodes: [
       { id: ROOT, kind: 'group', coordinateSpace: 'world' },
       { id: FACILITY, kind: 'module', parent: cinema2Ref(ROOT), module: cinema2Ref(CINEMA2_SUBSTATION_MODULE_ID) },
-      { id: AIM, kind: 'group', parent: cinema2Ref(ROOT), transform: { position: vec3(-0.4, 2.8, -2.4) } },
+      { id: AIM, kind: 'group', parent: cinema2Ref(ROOT), transform: { position: vec3(0, 3.9, -1.7) } },
       { id: WALL_AIM, kind: 'group', parent: cinema2Ref(ROOT), transform: { position: vec3(0, 4.5, -7.4) } },
     ],
     roots: [cinema2Ref(ROOT)],
   },
   layers: [{ id: LAYER, label: 'SUBSTATION World', source: cinema2Ref(ROOT), role: 'world', depthPolicy: 'read-write', order: 0 }],
   cameras: [{
-    id: CINEMA2_SUBSTATION_CAMERA_ID, label: 'Substation Three-Quarter', projection: 'perspective', fovDegrees: 46,
+    id: CINEMA2_SUBSTATION_CAMERA_ID, label: 'Substation Hero', projection: 'perspective', fovDegrees: 51,
     // Composed at 16:9; a narrower Stage widens vertically so all five towers and the network stay in frame.
     minAspect: 16 / 9, near: 0.1, far: 80,
-    transform: { position: vec3(-4.4, 5.1, 12.4) }, target: vec3(-0.4, 2.8, -2.4), rig: { kind: 'static' },
-    // A wide lateral weave over two bars reveals the towers' depth separation; Camera Movement scales it (0 = locked off).
+    transform: { position: vec3(0, 1.65, 14.8) }, target: vec3(0, 3.9, -1.7), rig: { kind: 'static' },
+    // A restrained lateral weave preserves the centered composition; Camera Movement scales it (0 = locked off).
     motion: cinema2CinematicMotion('gentle', { overrides: {
       drift: { position: 0.22, target: 0.06, rollDegrees: 0.25, fovDegrees: 0.5, speed: 0.07, seed: 2207 },
-      tempo: { referenceBpm: 120, flightSpeed: false, weave: 0.9, bob: 0.03, roll: 0.4, fov: 1.2, punch: 3 },
+      tempo: { referenceBpm: 120, flightSpeed: false, weave: 0.25, bob: 0.03, roll: 0.12, fov: 0.8, punch: 2 },
     } }),
     controls: { motionAmount: ref('camera-movement'), tempoSync: ref('bpm-sync'), kickZoom: ref('zoom-on-kick') },
-    safety: { minPosition: vec3(-6.6, 4.2, 9.8), maxPosition: vec3(-2.6, 6.2, 15.2), maxTargetOffset: vec3(0.3, 0.2, 0.3), minFovDegrees: 43, maxFovDegrees: 52 },
+    safety: { minPosition: vec3(-0.85, 1.25, 12.5), maxPosition: vec3(0.85, 2.8, 17.2), maxTargetOffset: vec3(0.3, 0.2, 0.3), minFovDegrees: 47, maxFovDegrees: 55 },
   }],
   defaults: { camera: camera },
   lighting: {
     groups: [{ id: ROOM_GROUP, label: 'Room Lights', lights: [cinema2Ref(KEY), cinema2Ref(WALL_WASH)] }],
     // Low quality keeps the first two: the shadowed key that models the towers and the wall wash that separates them from the room.
     lights: [
-      { id: KEY, type: 'spot', color: color(0.96, 0.97, 1), intensity: 0.85, transform: { position: vec3(-7, 9.6, 8.5) }, node: cinema2Ref(ROOT), targetNode: cinema2Ref(AIM), config: { coneAngleDegrees: 58, penumbra: 0.75, range: 32, threeShadow: true } },
-      { id: WALL_WASH, type: 'spot', color: color(0.88, 0.92, 1), intensity: 0.14, transform: { position: vec3(2, 9.2, 2.5) }, node: cinema2Ref(ROOT), targetNode: cinema2Ref(WALL_AIM), config: { coneAngleDegrees: 62, penumbra: 0.95, range: 26 } },
-      { id: AMBIENT, type: 'ambient', color: color(0.9, 0.94, 1), intensity: 0.06 },
+      { id: KEY, type: 'spot', color: color(0.96, 0.97, 1), intensity: 1.1, transform: { position: vec3(-4, 9.6, 7.5) }, node: cinema2Ref(ROOT), targetNode: cinema2Ref(AIM), config: { coneAngleDegrees: 58, penumbra: 0.75, range: 32, threeShadow: true } },
+      { id: WALL_WASH, type: 'spot', color: color(0.88, 0.92, 1), intensity: 0.32, transform: { position: vec3(2, 9.2, 2.5) }, node: cinema2Ref(ROOT), targetNode: cinema2Ref(WALL_AIM), config: { coneAngleDegrees: 62, penumbra: 0.95, range: 26 } },
+      { id: AMBIENT, type: 'ambient', color: color(0.9, 0.94, 1), intensity: 0.10 },
     ],
   },
   environment: { backgroundColor: BACKGROUND, exposure: 1 },
   effects: [
     // Darker than the emitters: localized reflected pools under lit routes and towers, not a mirror.
     { id: FLOOR, typeId: effectType('reflective-floor'), version: 1, enabled: true, order: 0, scope: 'output',
-      parameters: { mix: 1, floorY: FLOOR_Y, reflectivity: 0.2, lowReflectivity: 0.06, mediumReflectivity: 0.11, roughness: 0.42, fresnel: 1.5, albedo: 0.3, poolIntensity: 0.45, specular: 1.3, fadeDistance: 28, maxReflection: 12, thickness: 4, skyColor: color(0.1, 0.11, 0.13), baseColor: color(0.08, 0.09, 0.1), streak: 0.45, samplingStability: 1, edgeFallback: 0.5, grit: 0, gritScale: 6 } },
+      parameters: { mix: 1, floorY: FLOOR_Y, reflectivity: 0.38, lowReflectivity: 0.10, mediumReflectivity: 0.22, roughness: 0.23, fresnel: 1.5, albedo: 0.3, poolIntensity: 0.85, specular: 1.3, fadeDistance: 28, maxReflection: 12, thickness: 4, skyColor: color(0.1, 0.11, 0.13), baseColor: color(0.08, 0.09, 0.1), streak: 0.45, samplingStability: 1, edgeFallback: 0.5, grit: 0, gritScale: 6 } },
     { id: HAZE, typeId: effectType('volumetric-atmosphere'), version: 1, enabled: true, order: 1, scope: 'output',
-      parameters: { mix: 1, density: 0.0045, beamIntensity: 0.35, mistAmount: 0.22, mistHeight: 0.35, mistFloor: FLOOR_Y, floorY: FLOOR_Y, floorReflection: 0.3, anisotropy: 0.5, occlusion: 0.5, ambientHaze: 0.008, noiseScale: 0.3, noiseStrength: 0.4, drift: 0.07, maxDistance: 34, reactivity: 0.5 } },
+      parameters: { mix: 1, density: 0.0045, beamIntensity: 0.60, mistAmount: 0.38, mistHeight: 0.35, mistFloor: FLOOR_Y, floorY: FLOOR_Y, floorReflection: 0.3, anisotropy: 0.5, occlusion: 0.5, ambientHaze: 0.008, noiseScale: 0.3, noiseStrength: 0.4, drift: 0.07, maxDistance: 34, reactivity: 0.5 } },
     { id: BLOOM, typeId: effectType('hdr-bloom'), version: 1, enabled: true, order: 2, scope: 'output',
-      parameters: { mix: 1, threshold: 1.45, knee: 0.45, intensity: 0.75, spread: 0.6, levels: 7 } },
+      parameters: { mix: 1, threshold: 1.15, knee: 0.45, intensity: 1.10, spread: 0.6, levels: 7 } },
     { id: FINISH, typeId: effectType('cinematic-finish'), version: 1, enabled: true, order: 3, scope: 'output',
       parameters: { mix: 1, toneMap: 1, exposure: 1, temperature: -0.04, vignette: 0.18, grain: 0.02, aberration: 0, contrast: 1.1, saturation: 1.02 } },
   ],

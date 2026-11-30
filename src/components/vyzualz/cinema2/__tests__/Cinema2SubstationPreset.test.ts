@@ -13,7 +13,7 @@ import {
   SUBSTATION_DEFAULT_CONTROLS, SUBSTATION_NO_EVENTS, SUBSTATION_PATTERN_IDS, SUBSTATION_SILENT_SIGNALS, SubstationChoreography,
   type SubstationEvents, type SubstationPattern, type SubstationStepInput,
 } from '../modules/substation/SubstationChoreography'
-import { buildSubstationNetwork, substationNetwork, substationPath, substationPointAt } from '../modules/substation/SubstationNetwork'
+import { buildSubstationNetwork, substationNetwork, substationPath, substationPointAt, substationTerminals } from '../modules/substation/SubstationNetwork'
 import { SubstationScene } from '../modules/substation/SubstationScene'
 import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary'
 import { resolvePresetScope, EMPTY_PRESET_CATALOG } from '../../../../features/presetCatalog/presetScope'
@@ -67,17 +67,26 @@ describe('SUBSTATION manifest and catalog', () => {
 })
 
 describe('SUBSTATION network', () => {
-  it('is deterministic, fully connected, and has five distinct staggered sectors', () => {
+  it('is deterministic, fully connected, and has a symmetric central transformer with seven terminals', () => {
     expect(JSON.stringify(buildSubstationNetwork())).toBe(JSON.stringify(net))
     expect(net.sectors).toHaveLength(5)
-    expect(new Set(net.sectors.map(s => s.height)).size).toBe(5)
-    expect(new Set(net.sectors.map(s => s.z)).size).toBe(5)
-    // No tower dominates: the tallest is under 1.6x the shortest, none sits on the room's centre line.
-    const heights = net.sectors.map(s => s.height)
-    expect(Math.max(...heights) / Math.min(...heights)).toBeLessThan(1.6)
-    // Towers never overlap and keep visible gaps.
-    const sorted = [...net.sectors].sort((a, b) => a.x - b.x)
-    for (let i = 1; i < sorted.length; i++) expect(sorted[i]!.x - sorted[i]!.width / 2 - (sorted[i - 1]!.x + sorted[i - 1]!.width / 2)).toBeGreaterThan(0.6)
+    expect(net.sectors[2]!.x).toBe(0)
+    expect(net.sectors[2]!.height).toBe(Math.max(...net.sectors.map(s => s.height)))
+    for (const i of [0, 1]) {
+      expect(net.sectors[i]!.x).toBe(-net.sectors[4 - i]!.x)
+      expect(net.sectors[i]!.height).toBe(net.sectors[4 - i]!.height)
+      expect(net.sectors[i]!.z).toBe(net.sectors[4 - i]!.z)
+    }
+    const terminals = substationTerminals(net.sectors)
+    expect(terminals).toHaveLength(7)
+    expect(terminals[3]!.x).toBe(0)
+    expect(terminals.every(t => t.top > t.base)).toBe(true)
+    for (const id of ['substation-floor-route-ring-outer', 'substation-floor-route-ring-inner', 'substation-bus-ring']) {
+      const arcs = net.edges.filter(e => e.id.startsWith(`${id}-arc-`))
+      expect(arcs).toHaveLength(8)
+      expect(arcs.every(e => e.points.length === 9)).toBe(true)
+      expect(arcs[7]!.to).toBe(arcs[0]!.from)
+    }
     for (const row of net.distance) expect([...row].every(Number.isFinite)).toBe(true)
     expect(net.edges.every(e => e.length > 0)).toBe(true)
   })
@@ -94,7 +103,7 @@ describe('SUBSTATION network', () => {
     // Removing the main busbar between towers 1 and 3 still leaves an overhead route through the rear rail.
     const withoutMain = new Uint8Array(busMask); net.edges.forEach(e => { if (e.id.startsWith('substation-bus-main')) withoutMain[e.index] = 0 })
     expect(substationPath(net, net.sectorNodes[0]!.terminal, net.sectorNodes[2]!.terminal, withoutMain).length).toBeGreaterThan(0)
-    // Floor routes are angular polylines, never curved rings.
+    // All floor routes, including ring circuits, stay on the floor plane.
     expect(net.edges.filter(e => e.kind === 'floor').every(e => e.points.every(p => p[1] === 0))).toBe(true)
   })
   it('places every LED on physical hardware with stable names and full sector coverage', () => {
@@ -229,7 +238,7 @@ describe('SUBSTATION scene', () => {
     const parent = new T.Scene(), scene = new SubstationScene({ THREE: T } as Cinema2ThreeLibrary, mergeGeometries, parent)
     const names = new Set<string>(); parent.traverse(o => names.add(o.name))
     for (const s of net.sectors) expect(names.has(s.id)).toBe(true)
-    for (const name of ['substation-bus', 'substation-floor-routes', 'substation-cooling-1', 'substation-room', 'substation-led-segments']) expect(names.has(name)).toBe(true)
+    for (const name of ['substation-bus', 'substation-floor-routes', 'substation-foundation', 'substation-insulators', 'substation-conduits', 'substation-overhead-ring', 'substation-arc-core', 'substation-arc-halo', 'substation-room', 'substation-led-segments']) expect(names.has(name)).toBe(true)
     const leds = parent.getObjectByName('substation-led-segments') as T.InstancedMesh
     expect(leds.count).toBe(net.segments.length)
     expect((leds.geometry.getAttribute('aGlow') as T.InstancedBufferAttribute).count).toBe(net.segments.length)
@@ -240,6 +249,17 @@ describe('SUBSTATION scene', () => {
     const glow = new Float32Array(net.segments.length).fill(0.5)
     scene.apply({ glow, sectorLight: new Float32Array(5).fill(0.4), energyColor: [0.4, 0.87, 0.96, 1] as never, master: 1, pattern: 'sector-relay', energy: 0.5, drop: 0 }, 'high')
     expect((leds.geometry.getAttribute('aGlow').array as Float32Array)[3]).toBeCloseTo(0.5)
+    const arcs = parent.getObjectByName('substation-arc-core') as T.InstancedMesh
+    expect(arcs.visible).toBe(false)
+    const arcLook = { glow, sectorLight: new Float32Array(5).fill(0.9), energyColor: [0.4, 0.87, 0.96, 1] as never, master: 1, pattern: 'sector-relay' as const, energy: 0.8, drop: 0, active: true, beat: 2, high: 0.9, transient: 0.9 }
+    scene.apply(arcLook, 'high')
+    expect(arcs.visible).toBe(true)
+    const first = Array.from(arcs.instanceMatrix.array)
+    expect(first.every(Number.isFinite)).toBe(true)
+    scene.apply(arcLook, 'high')
+    expect(Array.from(arcs.instanceMatrix.array)).toEqual(first)
+    scene.apply({ ...arcLook, master: 0 }, 'high')
+    expect(arcs.visible).toBe(false)
     scene.dispose()
     expect(parent.children).toHaveLength(0)
   })

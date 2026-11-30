@@ -198,7 +198,10 @@ export class SubstationChoreography {
         const v = w.amp * Math.max(bump(x / w.width), x > 0 ? 0.42 * Math.exp(-x / w.tail) : 0)
         if (v > wave) wave = v
       }
+      // Rear collar faces retain a low-level service accent instead of flattening the entire chamber into one bright wash.
+      const rearCollar = s.id.startsWith('substation-coil-') && s.row > 8
       let level = service(s) + reactive * (this.base[i]! + wave)
+      if (rearCollar) level = Math.min(level, 0.13)
       if (flicker > 0 && level > 0.2 && s.white === 0 && fract(Math.sin((s.seed * 97 + flickerTick) * 12.9898) * 43758.5453) < flicker * 0.22) level *= 0.28
       glow[i] = clamp(level, 0, 3)
     }
@@ -447,11 +450,11 @@ export class SubstationChoreography {
 function service(s: Readonly<SubstationSegment>): number {
   switch (s.kind) {
     case 'wall': return 0.5
-    case 'floor': return 0.05
-    case 'bus': return 0.04
-    case 'junction': return 0.12
-    case 'row': return 0.03
-    case 'side': return 0.04
-    case 'vent': return 0.08
+    case 'floor': return s.id.includes('-ring-') ? 0.36 : 0.05
+    case 'bus': return s.id.includes('-ring-') ? 0.48 : 0.04
+    case 'junction': return s.id.startsWith('substation-coil-') ? (s.row <= 8 ? 0.40 : 0.08) : 0.12
+    case 'row': return s.sector === 2 ? 0.46 : 0.27
+    case 'side': return 0.25
+    case 'vent': return s.id.includes('-base-') || s.id.includes('-conduit-') ? 0.32 : 0.08
   }
 }

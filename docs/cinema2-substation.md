@@ -4,17 +4,9 @@
 
 ## Scene
 
-A distributed power facility where the whole interconnected room is the instrument. Five independent equipment towers of different width, height and depth stand staggered in X and Z across a 22 × 12 × 10 unit room (floor y = 0). No tower dominates and nothing sits on a centre platform: the attached mockup's central reactor, symmetric coils, suspended ring, circular stage and electrical arcs are deliberately not reproduced. What is kept from it: beveled gunmetal assemblies, cooling fins, cyan and white embedded LEDs, ceramic terminals, a reflective floor and physical conduit construction.
+A single monumental transformer chamber, composed around a dominant central housing, paired secondary housings and seven large ceramic insulators. Five logical sectors preserve the original routing controls, while a common mechanical foundation and side transfer pipes connect the hardware. The suspended segmented ring and two concentric floor circuits are physical geometry and graph-connected lighting paths. Electrical discharges connect actual terminal caps using a bounded pool of depth-tested instanced geometry.
 
-| Part | Construction (`modules/substation/SubstationScene.ts`) |
-| --- | --- |
-| `substation-sector-01` … `05` | Plinth, chamfered main housing, recessed LED row channels interleaved with satin cooling-fin banks, corner LED channels, base vent grille, side service panels with handles and vents, a stacked upper housing with fins, and two or three ceramic insulator terminals. Row count (4–7), columns (4–6) and fins per bank (3–5) differ per tower. |
-| `substation-bus` | Three-phase main busbar across the room at y 8.6, a rear rail at y 7.5 tying the back-row towers to the main bar, risers from every terminal, elbow flanges at every corner and insulated hangers to the ceiling beams. |
-| `substation-floor-routes` | Recessed dark channels with satin lips and LED windows: a front trunk entered from both walls, angular branches to every tower intake, a rear channel fed from the back wall, and two branches crossing the room's depth through the gaps between towers 1–2 and 4–5. Junction plates at every node. |
-| `substation-cooling-1` … `4` | Shorter cabinets with front vents, fins, top heat sinks, vent LEDs and a cable bundle to the nearest tower. |
-| `substation-room` | Dark paneled back and side walls, columns, ceiling beams, a tiled floor with seams, and neutral vertical utility strips. |
-
-Geometry is procedural and deterministic, built in code from `SubstationNetwork.ts`. Static geometry is merged per group and material, and every LED diffuser is one instance of a single instanced mesh. There are no binary assets, no generated asset-manifest records and no runtime fetches beyond the shared studio-neutral environment map. This follows REDLINE, LOUDMOUTH and OVERDRIVE rather than CONDUIT's GLB generators: the scene is modular repeated hardware, so code generation is reproducible, reviewable and costs no download.
+All geometry remains procedural, using the shared Cinema 2.0 renderer. Static geometry is merged by material and LED diffusers remain one instanced mesh. The original artwork should be recaptured after browser visual acceptance.
 
 ## Network and routing
 
@@ -22,7 +14,7 @@ Geometry is procedural and deterministic, built in code from `SubstationNetwork.
 
 - **Junctions** (`substation-junction-*`): trunk nodes, tower intakes, the rear channel, cross-depth nodes, tower terminals and busbar nodes. Three entries: the two trunk ends and the rear wall feed.
 - **Edges**: `floor` routes, `bus` rails, `riser`s, and one `tower` edge per sector running intake → up the front face → over the top → terminal, so tower rows sit in height order along it.
-- **Segments** (about 650): floor windows, busbar windows, tower rows, corner strips, junction bars, cooling vents and neutral wall strips. Each records its edge, distance along it, sector, tier, lateral position and a stable hash.
+- **Segments**: floor windows, busbar windows, tower rows, corner strips, junction bars, base banks, coil collars, transfer pipes and neutral wall strips. Each records its edge, distance along it, sector, tier, lateral position and a stable hash.
 
 Light moves as **waves**. A wave starts at a junction and travels through an allowed edge set by physical graph distance, at a speed in units per beat. A hand-off from one tower to another always passes through the floor channel or busbar that joins them, so there are no disconnected jumps. Route Density adds neighbouring branches along a path (seeded); Pulse Width sets the front's length.
 
@@ -57,13 +49,10 @@ Standard four parents only. Master Controls: Auto Performance (on), Master Inten
 
 ## Camera and rendering
 
-- **Camera**: an elevated three-quarter view (16:9 composition; narrower Stages widen vertically) with a shared tempo weave across the bank, drift and a three-degree kick punch. A build pushes in along the view axis and a drop pulls back and widens, both through shared camera choreography scaled by Camera Movement, inside an authored safety box.
+- **Camera**: a low centered hero view (16:9 composition; narrower Stages widen vertically) with restrained shared tempo weave, drift and a two-degree kick punch. A build pushes in along the view axis and a drop pulls back and widens, both through shared camera choreography scaled by Camera Movement, inside an authored safety box.
 - **Render graph**: scene → reflective floor → volumetric haze → HDR bloom → cinematic finish, in float targets with 8-bit fallback.
 - **Lighting**: a neutral shadowed key, a wall wash, a hemisphere fill and one Energy-colored spill per tower driven by that tower's own rows. The spills are off on low quality.
 
-## Verification and status (2026-11-30)
+## Verification and acceptance
 
-- Automated: `npx vitest run src/components/vyzualz/cinema2/__tests__/Cinema2SubstationPreset.test.ts` (14 tests: manifest compile and authoring, four parents, defaults, public SYSTEM scope, network determinism and connectivity, physical LED placement, six distinct programs, distance-ordered hand-offs, multi-stage drop, every control, zero intensity / no-track rest, quiet vs build participation, reset, bounded queues, crossfade, kick fallback, scene construction and disposal). `npm run test:cinema2:release-policy` and `npm run assets:check` pass.
-- Rendered through the real runtime and render graph in headless Chromium (SwiftShader), 16:9 high and a 900 × 900 Stage: rest, active, build, drop charge/climb/release, afterglow and each program; no page errors, module or render diagnostics. Evidence is local and git-ignored (`artifacts/substation/`, harness `harness.ts`, `capture.mjs`).
-- Artwork: `public/preset-artwork/drmvyz.cinema2.substation.webp` (480 × 270) from the production `captureCinema2PresetArtwork` helper.
-- Not yet done: low/medium quality captures, Electron/CAST/live-input playback, frame-timing on real GPU hardware, and the owner's visual and musical acceptance (required before keeper promotion).
+Run `npx vitest run src/components/vyzualz/cinema2/__tests__/Cinema2SubstationPreset.test.ts` and `npm run typecheck`. Capture the actual native renderer at rest, during a build and during a drop, on high and low quality and in a square Stage. Verify the seven terminals, unobstructed ring emitters, centered framing, visible floor reflection and depth-tested arcs. The prior version's screenshot and acceptance evidence do not establish visual acceptance for this reconstruction. Recapture the preset catalog artwork after approval.

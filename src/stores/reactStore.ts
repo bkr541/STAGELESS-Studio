@@ -3,6 +3,7 @@ import {normalizeCanvasMembraneSettings} from '../components/vyzualz/react/rende
 import {normalizeCanvasInlaySettings} from '../components/vyzualz/react/renderers/inlay/InlaySettings'
 import {normalizeCanvasStrataSettings} from '../components/vyzualz/react/renderers/strata/StrataSettings'
 import {normalizeCanvasErodeSettings} from '../components/vyzualz/react/renderers/erode/ErodeSettings'
+import {normalizeCanvasRiftSettings} from '../components/vyzualz/react/renderers/rift/RiftSettings'
 import {normalizeCanvasContourSettings} from '../components/vyzualz/react/renderers/contour/ContourSettings'
 import { normalizeCanvasSingularitySettings } from '../components/vyzualz/react/renderers/singularity/SingularitySettings'
 import { migrateCinema2LegacyPoolSelection, reconcileCinema2PoolReferences } from '../components/vyzualz/cinema2/runtime/Cinema2WorkspacePersistence'
@@ -4059,6 +4060,7 @@ export function normalizeCanvasPresetSettings(value: unknown): CanvasPresetSetti
     inlay: normalizeCanvasInlaySettings(source.inlay),
     strata: normalizeCanvasStrataSettings(source.strata),
     erode: normalizeCanvasErodeSettings(source.erode),
+    rift: normalizeCanvasRiftSettings(source.rift),
     contour: normalizeCanvasContourSettings(source.contour),
     morph: normalizeCanvasMorphSettings(source.morph),
     singularity: normalizeCanvasSingularitySettings(source.singularity),
@@ -7302,6 +7304,7 @@ export const useReactStore = create<ReactStoreState>()(
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-inlay' ? { canvasPresetSettings: { ...state.canvasPresetSettings, inlay: { ...state.canvasPresetSettings.inlay, sourceMode: 'single' as const } } } : {}),
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-strata' ? { canvasPresetSettings: { ...state.canvasPresetSettings, strata: { ...state.canvasPresetSettings.strata, sourceMode: 'single' as const } } } : {}),
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-erode' ? { canvasPresetSettings: { ...state.canvasPresetSettings, erode: { ...state.canvasPresetSettings.erode, sourceMode: 'single' as const } } } : {}),
+          ...(manualSelection && state.selectedCanvasPresetId === 'canvas-rift' ? { canvasPresetSettings: { ...state.canvasPresetSettings, rift: { ...state.canvasPresetSettings.rift, sourceMode: 'single' as const } } } : {}),
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-membrane' ? { canvasPresetSettings: { ...state.canvasPresetSettings, membrane: { ...state.canvasPresetSettings.membrane, sourceMode: 'single' as const } } } : {}),
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-inflate' ? { canvasPresetSettings: { ...state.canvasPresetSettings, inflate: { ...state.canvasPresetSettings.inflate, sourceMode: 'single' as const } } } : {}),
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-singularity' ? { canvasPresetSettings: { ...state.canvasPresetSettings, singularity: { ...state.canvasPresetSettings.singularity, sourceMode: 'single' as const } } } : {}),

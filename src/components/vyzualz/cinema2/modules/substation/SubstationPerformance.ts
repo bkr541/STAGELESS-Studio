@@ -21,6 +21,10 @@ export interface SubstationLook {
   pattern: SubstationPattern
   energy: number
   drop: number
+  beat?: number
+  active?: boolean
+  high?: number
+  transient?: number
 }
 
 const EVENT_KEYS = ['kick', 'snare', 'beat', 'downbeat', 'bar', 'phrase', 'drop'] as const satisfies readonly (keyof SubstationEvents & Cinema2AfterhoursTriggerId)[]
@@ -114,7 +118,7 @@ export class SubstationPerformance {
       else if (signals.vocal > 0.6 || (signals.energy < 0.2 && active)) pattern = 'load-balance'
     }
     this.choreography.step({ beat, dtSec: paused ? 0 : frame.deltaTimeSec, pattern, active, events, signals, controls: controlValues })
-    this.look = { glow: this.choreography.glow, sectorLight: this.choreography.sectorLight, energyColor: color(), master: controlValues.master, pattern, energy: signals.energy, drop: beat < this.dropUntilBeat ? 1 : 0 }
+    this.look = { glow: this.choreography.glow, sectorLight: this.choreography.sectorLight, energyColor: color(), master: controlValues.master, pattern, energy: signals.energy, drop: beat < this.dropUntilBeat ? 1 : 0, beat: paused ? this.look.beat ?? beat : beat, active: (active || paused) && !silence, high: paused ? this.look.high : signals.high, transient: paused ? this.look.transient : signals.transient }
     this.identity = identity; this.lastTime = time; this.lastPattern = authored
   }
 

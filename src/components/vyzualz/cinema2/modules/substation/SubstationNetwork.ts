@@ -1,5 +1,5 @@
 /**
- * SUBSTATION's physical power network, as pure deterministic data: five staggered equipment towers, the floor distribution channels and the
+ * SUBSTATION's physical power network, as pure deterministic data: five connected transformer sectors, the floor distribution channels and the
  * overhead busbars that connect them, and every LED segment placed on that hardware. The scene (SubstationScene) builds geometry from this
  * layout and the choreography (SubstationChoreography) routes light through the same graph, so a pulse can only travel along hardware that
  * physically exists. World frame: floor y = 0, metres-like units, the room spans x -11..11 and z -7.6..4.
@@ -28,25 +28,25 @@ export interface SubstationSector {
   readonly rearIntake: boolean
 }
 
-/** Five towers of different size, staggered in depth across the room; none is centred or dominant. */
+/** Five logical sectors of one symmetric transformer assembly; the central housing is the focal point. */
 export const SUBSTATION_SECTORS: readonly SubstationSector[] = Object.freeze([
-  { index: 0, id: 'substation-sector-01', x: -8.0, z: -3.0, width: 2.5, depth: 2.0, height: 5.2, rows: 5, columns: 5, fins: 4, rearIntake: true },
-  { index: 1, id: 'substation-sector-02', x: -4.2, z: -1.1, width: 3.0, depth: 2.4, height: 6.6, rows: 7, columns: 6, fins: 3, rearIntake: false },
-  { index: 2, id: 'substation-sector-03', x: -0.5, z: -3.7, width: 2.3, depth: 1.8, height: 4.6, rows: 4, columns: 4, fins: 5, rearIntake: true },
-  { index: 3, id: 'substation-sector-04', x: 3.7, z: -0.9, width: 3.2, depth: 2.6, height: 7.2, rows: 7, columns: 6, fins: 3, rearIntake: false },
-  { index: 4, id: 'substation-sector-05', x: 7.9, z: -2.8, width: 2.6, depth: 2.2, height: 5.7, rows: 6, columns: 5, fins: 4, rearIntake: true },
+  { index: 0, id: 'substation-sector-01', x: -7.0, z: -2.5, width: 2.5, depth: 2.2, height: 3.8, rows: 6, columns: 2, fins: 4, rearIntake: true },
+  { index: 1, id: 'substation-sector-02', x: -3.0, z: -2.0, width: 2.8, depth: 2.5, height: 4.8, rows: 8, columns: 2, fins: 3, rearIntake: false },
+  { index: 2, id: 'substation-sector-03', x: 0, z: -1.8, width: 3.0, depth: 2.6, height: 5.4, rows: 9, columns: 2, fins: 5, rearIntake: true },
+  { index: 3, id: 'substation-sector-04', x: 3.0, z: -2.0, width: 2.8, depth: 2.5, height: 4.8, rows: 8, columns: 2, fins: 3, rearIntake: false },
+  { index: 4, id: 'substation-sector-05', x: 7.0, z: -2.5, width: 2.5, depth: 2.2, height: 3.8, rows: 6, columns: 2, fins: 4, rearIntake: true },
 ].map(sector => Object.freeze(sector)))
 
-export const SUBSTATION_ROOM = Object.freeze({ halfWidth: 11.2, backZ: -7.6, frontZ: 4.2, height: 10.2 })
+export const SUBSTATION_ROOM = Object.freeze({ halfWidth: 11.2, backZ: -7.6, frontZ: 11.2, height: 10.2 })
 /** Floor channels: the front trunk, the rear channel, and the overhead rails. */
-export const SUBSTATION_TRUNK_Z = 1.9
+export const SUBSTATION_TRUNK_Z = 0.45
 export const SUBSTATION_REAR_Z = -6.1
-export const SUBSTATION_BUS_Y = 8.6
-export const SUBSTATION_BUS_Z = -2.2
+export const SUBSTATION_BUS_Y = 8.8
+export const SUBSTATION_BUS_Z = -6.5
 export const SUBSTATION_REAR_BUS_Y = 7.5
-export const SUBSTATION_REAR_BUS_Z = -5.5
+export const SUBSTATION_REAR_BUS_Z = -5.9
 /** Gaps used by the two cross-depth floor branches (between towers 1-2 and 4-5). */
-export const SUBSTATION_CROSS_X = Object.freeze([-6.1, 5.85])
+export const SUBSTATION_CROSS_X = Object.freeze([-5.1, 5.1])
 
 export type SubstationLayer = 'floor' | 'overhead'
 export interface SubstationJunction {
@@ -67,7 +67,7 @@ export interface SubstationEdge {
   readonly kind: SubstationEdgeKind
   readonly from: number
   readonly to: number
-  /** Polyline from `from` to `to` (angular, never radial). */
+  /** Polyline from `from` to `to` (including circular circuits). */
   readonly points: readonly SubstationVec3[]
   readonly length: number
   /** The tower an edge belongs to (tower and riser edges, intake branches), else -1. */
@@ -97,6 +97,7 @@ export interface SubstationSegment {
   /** Box size (x along the segment's local direction, y, z) and yaw about Y, for the instanced diffuser. */
   readonly size: SubstationVec3
   readonly yaw: number
+  readonly roll?: number
   /** 0 = Energy Color, 1 = neutral utility white. */
   readonly white: number
   /** Stable hash in [0, 1) for flicker and seeded variation. */
@@ -149,7 +150,15 @@ export const substationFrontZ = (s: SubstationSector) => s.z + s.depth / 2
 /** Height of the LED row `row` on tower `s` (rows interleave with cooling banks from 0.75 up to 88% of the housing). */
 export const substationRowY = (s: SubstationSector, row: number) => 0.75 + (s.height * 0.88 - 0.75) * (s.rows <= 1 ? 0 : row / (s.rows - 1))
 /** Terminal height: top of the upper housing plus the insulator stack. */
-export const substationTerminalY = (s: SubstationSector) => s.height + 0.55 + 0.95
+export const substationTerminalY = (s: SubstationSector) => s.height + (s.index === 0 || s.index === 4 ? 3.45 : s.index === 2 ? 2.15 : 1.85)
+
+export const SUBSTATION_FLOOR_CENTER: SubstationVec3 = [0, 0, 4.65]
+export const SUBSTATION_RING_CENTER: SubstationVec3 = [0, 8.65, -2.4]
+/** Seven visible discharge terminals, five logical routing sectors. */
+export function substationTerminals(sectors: readonly SubstationSector[]) {
+  return [...sectors.map(s => ({ sector: s.index, x: s.x, z: s.z, base: s.height + 0.25, top: substationTerminalY(s), radius: s.index === 0 || s.index === 4 ? 0.48 : 0.38 })),
+    ...[0, 4].map(i => ({ sector: i, x: sectors[i]!.x * 0.73, z: -2.9, base: 3.65, top: 6.45, radius: 0.32 }))].sort((a,b) => a.x-b.x)
+}
 
 export function buildSubstationNetwork(sectors: readonly SubstationSector[] = SUBSTATION_SECTORS): SubstationNetwork {
   const junctions: SubstationJunction[] = []
@@ -222,6 +231,20 @@ export function buildSubstationNetwork(sectors: readonly SubstationSector[] = SU
   for (let i = 1; i < rearBus.length; i++) addEdge(`substation-bus-rear-${i}`, 'bus', rearBus[i - 1]!, rearBus[i]!)
   sectors.filter(s => s.rearIntake).forEach((s, i) => addEdge(`substation-bus-tie-${s.index + 1}`, 'bus', rearBus[i]!, sectorNodes[s.index]!.overhead, [[s.x, SUBSTATION_BUS_Y - 0.2, SUBSTATION_REAR_BUS_Z]], s.index))
 
+  // Physical concentric circuits share the existing graph and its wave propagation.
+  const ring = (id: string, kind: 'floor' | 'bus', center: SubstationVec3, radius: number, feed: number) => {
+    const point = (a: number): SubstationVec3 => [center[0] + Math.sin(a) * radius, center[1], center[2] - Math.cos(a) * radius]
+    const nodes = Array.from({ length: 8 }, (_, i) => addJunction(`${id}-${i}`, point(i * Math.PI / 4), kind === 'floor' ? 'floor' : 'overhead'))
+    for (let i = 0; i < nodes.length; i++) {
+      const via = Array.from({ length: 7 }, (_, k) => point((i + (k + 1) / 8) * Math.PI / 4))
+      addEdge(`${id}-arc-${i}`, kind, nodes[i]!, nodes[(i + 1) % nodes.length]!, via)
+    }
+    addEdge(`${id}-feed`, kind, feed, nodes[0]!)
+  }
+  ring('substation-floor-route-ring-outer', 'floor', SUBSTATION_FLOOR_CENTER, 5.15, junction['trunk-3']!)
+  ring('substation-floor-route-ring-inner', 'floor', SUBSTATION_FLOOR_CENTER, 3.65, junction['trunk-3']!)
+  ring('substation-bus-ring', 'bus', SUBSTATION_RING_CENTER, 4.7, sectorNodes[2]!.overhead)
+
   const incident: number[][] = junctions.map(() => [])
   for (const edge of edges) { incident[edge.from]!.push(edge.index); incident[edge.to]!.push(edge.index) }
   const distance = junctions.map((_, source) => shortestPaths(junctions.length, edges, incident, source))
@@ -291,7 +314,8 @@ function placeSegments(
   for (const edge of edges) {
     if (edge.kind === 'tower') continue
     const floor = edge.kind === 'floor'
-    const spacing = floor ? 0.56 : 0.62
+    const ring = edge.id.includes("-ring-") && edge.id.includes("-arc-")
+    const spacing = ring ? 0.78 : floor ? 0.56 : 0.62
     const count = Math.max(1, Math.floor((edge.length - 0.5) / spacing))
     for (let k = 0; k < count; k++) {
       const along = 0.25 + (k + 0.5) * ((edge.length - 0.5) / count)
@@ -301,8 +325,8 @@ function placeSegments(
         id: `${edge.id}-led-${k + 1}`, kind: floor ? 'floor' : 'bus', sector: edge.sector, edge: edge.index, along, junction: -1, row: -1, lateral: 0,
         tier: floor ? 0 : 4,
         position: floor ? [position[0], 0.018, position[2]] : vertical ? [position[0] + 0.13, position[1], position[2]] : [position[0], position[1] - 0.13, position[2]],
-        size: floor ? [0.42, 0.03, 0.15] : vertical ? [0.08, 0.34, 0.08] : [0.4, 0.07, 0.1],
-        yaw: vertical ? 0 : yawOf(direction), white: 0,
+        size: ring ? (floor ? [0.65, 0.045, edge.id.includes("inner") ? 0.13 : 0.30] : [0.62, 0.085, 0.35]) : floor ? [0.36, 0.03, 0.12] : vertical ? [0.08, 0.34, 0.08] : [0.4, 0.07, 0.1],
+        yaw: vertical ? 0 : yawOf(direction), white: ring && (edge.id.includes("inner") || (edge.kind === "bus" && k % 4 === 0)) ? 1 : 0,
       })
     }
   }
@@ -320,7 +344,9 @@ function placeSegments(
           id: `substation-sector-led-${s.index + 1}-r${row + 1}-c${c + 1}`, kind: 'row', sector: s.index, edge: tower.index,
           along: footLeg + (y - 0.6), junction: -1, row, lateral,
           tier: y < 2.2 ? 1 : y < 4.4 ? 2 : 3,
-          position: [s.x + lateral * (usable / 2 - usable / s.columns / 2), y, front], size: [usable / s.columns - 0.07, 0.085, 0.05], yaw: 0, white: 0,
+          position: [s.x + lateral * (s.index === 2 ? 0.29 : usable * 0.28), y, front + 0.12],
+          size: s.index === 2 ? [0.20, (s.height * 0.88 - 0.75) / (s.rows - 1) - 0.025, 0.10] : [0.56, 0.14, 0.10],
+          yaw: 0, roll: s.index === 2 ? 0 : (s.index < 2 ? Math.PI / 4 : -Math.PI / 4), white: 0,
         })
       }
     }
@@ -330,7 +356,7 @@ function placeSegments(
       push({
         id: `substation-sector-led-${s.index + 1}-side-${side < 0 ? 'l' : 'r'}-${k + 1}`, kind: 'side', sector: s.index, edge: tower.index,
         along: footLeg + (y - 0.6), junction: -1, row: k, lateral: side, tier: y < 2.2 ? 1 : y < 4.4 ? 2 : 3,
-        position: [s.x + side * (s.width / 2 - 0.09), y, substationFrontZ(s) + 0.03], size: [0.055, (s.height - 0.75) / steps - 0.07, 0.05], yaw: 0, white: 0,
+        position: [s.x + side * (s.width / 2 - 0.52), y, substationFrontZ(s) + 0.16], size: [0.115, (s.height - 0.75) / steps - 0.07, 0.05], yaw: 0, white: 0,
       })
     }
   }
@@ -348,14 +374,20 @@ function placeSegments(
     }
   }
 
-  // Cooling cabinets' vent accents between towers, tied to the nearest floor junction.
-  SUBSTATION_COOLING.forEach((unit, u) => {
-    const nearest = nearestJunction(junctions, [unit.x, 0, unit.z], 'floor')
-    for (let k = 0; k < 4; k++) push({
-      id: `substation-cooling-${u + 1}-vent-${k + 1}`, kind: 'vent', sector: -1, edge: -1, along: 0, junction: nearest, row: k, lateral: 0, tier: 1,
-      position: [unit.x - unit.width * 0.3 + k * unit.width * 0.2, unit.height - 0.18, unit.z + unit.depth / 2 + 0.03], size: [unit.width * 0.14, 0.05, 0.04], yaw: 0, white: 0,
-    })
+  // Segmented base banks, collars and cylindrical transfer-conduit windows.
+  sectors.forEach(s => {
+    for (let k = 0; k < 5; k++) push({ id: `${s.id}-base-${k}`, kind: 'vent', sector: s.index, edge: -1, along: 0, junction: sectorNodes[s.index]!.intake, row: k, lateral: 0, tier: 1,
+      position: [s.x + (k - 2) * 0.32, 0.38, substationFrontZ(s) + 0.81], size: [0.26, 0.19, 0.08], yaw: 0, white: 0 })
   })
+  substationTerminals(sectors).forEach((t, i) => {
+    for (const y of [t.base + 0.13, t.top - 0.18]) for (let k = 0; k < 16; k++) {
+      const a = k * Math.PI / 8, r = t.radius * 0.89
+      push({ id: `substation-coil-${i}-${y}-${k}`, kind: 'junction', sector: t.sector, edge: -1, along: 0, junction: sectorNodes[t.sector]!.terminal, row: k, lateral: 0, tier: 3,
+        position: [t.x + Math.cos(a) * r, y, t.z + Math.sin(a) * r], size: [r * 0.39, 0.105, 0.09], yaw: -a - Math.PI / 2, white: 0 })
+    }
+  })
+  for (const side of [-1, 1]) for (let k = 0; k < 9; k++) push({ id: `substation-conduit-${side}-${k}`, kind: 'vent', sector: side < 0 ? 0 : 4, edge: -1, along: 0, junction: sectorNodes[side < 0 ? 0 : 4]!.intake, row: k, lateral: 0, tier: 2,
+    position: [side * (4.65 + k * 0.63), 2.02, -0.55], size: [0.57, 0.18, 0.09], yaw: 0, white: 0 })
 
   // Neutral utility strips on the back wall: service lighting, not energy.
   SUBSTATION_WALL_STRIPS.forEach((x, w) => {
@@ -383,7 +415,7 @@ export const SUBSTATION_COOLING = Object.freeze([
 ].map(unit => Object.freeze(unit)))
 
 /** X positions of the back wall's vertical utility strips. */
-export const SUBSTATION_WALL_STRIPS = Object.freeze([-10.4, -5.9, -1.4, 2.0, 6.0, 10.4])
+export const SUBSTATION_WALL_STRIPS = Object.freeze([-10.4, -6, -2, 2, 6, 10.4])
 
 let cached: SubstationNetwork | null = null
 /** The shared, immutable network (built once). */
