@@ -599,7 +599,7 @@ function Cinema2SchemaControlBody({
             description={description || undefined}
             onChange={onChange}
           />
-          {hasLivePolicy && livePolicy && <div className="rv-ctrl-live-policy" data-live-policy="true" title={livePolicy}>{livePolicy}</div>}
+          {hasLivePolicy && <div className="rv-ctrl-live-policy" data-live-policy={livePolicy ? 'true' : undefined} aria-hidden={!livePolicy} title={livePolicy ?? undefined}>{livePolicy}</div>}
         </div>
       )
     case 'enum':
@@ -614,7 +614,7 @@ function Cinema2SchemaControlBody({
             options={(definition.options ?? []).map(option => ({ value: option.value, label: option.label }))}
             onChange={onChange}
           />
-          {hasLivePolicy && livePolicy && <div className="rv-ctrl-live-policy" data-live-policy="true" title={livePolicy}>{livePolicy}</div>}
+          {hasLivePolicy && <div className="rv-ctrl-live-policy" data-live-policy={livePolicy ? 'true' : undefined} aria-hidden={!livePolicy} title={livePolicy ?? undefined}>{livePolicy}</div>}
         </div>
       )
     case 'color': {
