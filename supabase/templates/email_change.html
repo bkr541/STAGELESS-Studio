@@ -3,39 +3,78 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="color-scheme" content="dark light" />
-  <meta name="supported-color-schemes" content="dark light" />
+  <meta name="x-apple-disable-message-reformatting" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="supported-color-schemes" content="dark" />
   <title>Confirm your new email · STAGELESS</title>
+  <!--
+    Matches the app's authentication card (src/styles/auth.css, src/styles/typography.css), measured from the running login screen.
+    Colours are the app's translucent values pre-blended onto their backgrounds, because many mail clients drop rgba().
+    Fonts and the wordmark load from the deployed web app (public/email/). Clients without web-font support (Gmail, Outlook)
+    fall back to Helvetica Neue / Arial; see supabase/templates/README.md.
+  -->
+  <style>
+    @font-face { font-family: 'STAGELESS Sans'; src: url('https://app.stagelessstudio.com/email/fonts/STAGELESS_Sans-Light.otf') format('opentype'); font-weight: 300; font-style: normal; }
+    @font-face { font-family: 'STAGELESS Sans'; src: url('https://app.stagelessstudio.com/email/fonts/STAGELESS_Sans-Bold.otf') format('opentype'); font-weight: 700; font-style: normal; }
+    @font-face { font-family: 'STAGELESS Modular'; src: url('https://app.stagelessstudio.com/email/fonts/STAGELESS_Modular-ExtraLight-Updated.ttf') format('truetype'); font-weight: 400; font-style: normal; }
+    @media only screen and (max-width: 480px) {
+      .sl-content { padding-left: 24px !important; padding-right: 24px !important; }
+      .sl-code { font-size: 22px !important; letter-spacing: 0.24em !important; }
+    }
+  </style>
 </head>
-<body style="margin:0;padding:0;background-color:#020506;">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#020506;">Confirm your new STAGELESS email address.</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#020506;">
+<body style="margin:0;padding:0;background-color:#04060a;" bgcolor="#04060a">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#04060a;">Confirm your new STAGELESS email address.</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#04060a" style="background-color:#04060a;">
     <tr>
       <td align="center" style="padding:40px 16px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
+        <!-- Authentication card: .auth-panels + .auth-panel--form -->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#06090e" style="max-width:470px;background-color:#06090e;border:1px solid #07202b;border-radius:6px;">
           <tr>
-            <td align="center" style="padding:0 0 28px 0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:30px;line-height:1;letter-spacing:0.14em;">
-              <span style="font-weight:800;color:#4ac7db;">STAGE</span><span style="font-weight:200;color:#e8f4f8;">LESS</span>
+            <!-- HUD corner, top left (.auth-panel--form::before) -->
+            <td style="padding:0;line-height:0;font-size:0;">
+              <div style="width:32px;height:32px;border-top:1.5px solid #0f5b75;border-left:1.5px solid #0f5b75;border-radius:6px 0 0 0;"></div>
             </td>
           </tr>
           <tr>
-            <td style="background-color:#060d10;border:1px solid #12313a;border-radius:14px;padding:36px 32px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;color:#e8f4f8;">
-              <h1 style="margin:0 0 14px 0;font-size:22px;line-height:1.3;font-weight:700;color:#e8f4f8;">Confirm your new email</h1>
-              <p style="margin:0 0 26px 0;font-size:15px;line-height:1.6;color:#a9c3cc;">You asked to change your STAGELESS email from {{ .Email }} to {{ .NewEmail }}. Confirm the change to finish.</p>
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 4px auto;">
+            <td class="sl-content" style="padding:0 40px;font-family:'STAGELESS Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:300;color:#e0e6e8;">
+              <!-- Wordmark -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <td align="center" bgcolor="#4ac7db" style="border-radius:10px;">
-                    <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 32px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:15px;font-weight:700;letter-spacing:0.04em;color:#020506;text-decoration:none;border-radius:10px;">Confirm new email</a>
+                  <td align="center" style="padding:0 0 24px 0;">
+                    <img src="https://app.stagelessstudio.com/stageless_wordmark.png" width="200" height="67" alt="STAGELESS" style="display:block;width:200px;height:auto;max-width:100%;border:0;outline:none;text-decoration:none;font-family:'STAGELESS Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:22px;font-weight:700;letter-spacing:0.14em;color:#4ac7db;" />
                   </td>
                 </tr>
               </table>
-              <p style="margin:18px 0 0 0;font-size:12px;line-height:1.6;color:#6f8b95;word-break:break-all;">Button not working? Paste this link into your browser:<br /><a href="{{ .ConfirmationURL }}" style="color:#67f7ff;">{{ .ConfirmationURL }}</a></p>
-              <p style="margin:28px 0 0 0;font-size:13px;line-height:1.6;color:#6f8b95;">If you didn’t request this change, secure your account by resetting your password.</p>
+              <!-- Heading: the app's Modular page-heading style (--type-page-heading, as in the studio header) -->
+              <h1 style="margin:0;font-family:'STAGELESS Modular','STAGELESS Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:16px;line-height:1.2;font-weight:400;letter-spacing:0.15em;text-transform:uppercase;color:#e6eef1;-webkit-text-stroke:0.35px #e6eef1;">Confirm Your New Email</h1>
+              <!-- Subtitle: .auth-form-sub -->
+              <p style="margin:6px 0 0 0;font-family:'STAGELESS Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;font-weight:300;color:#65676a;">You asked to change your STAGELESS email from <strong style="font-weight:700;color:#b4b5b7;">{{ .Email }}</strong> to <strong style="font-weight:700;color:#b4b5b7;">{{ .NewEmail }}</strong>. Confirm the change to finish.</p>
+              <!-- Primary action: .auth-submit (the canonical .dv-icon-chip--primary treatment, full width) -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 0 0;">
+                <tr>
+                  <td align="center" bgcolor="#11272f" style="background-color:#11272f;border:1px solid #215560;border-radius:6px;">
+                    <a href="{{ .ConfirmationURL }}" style="display:block;padding:16px 13px;font-family:'STAGELESS Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11px;line-height:11px;font-weight:700;letter-spacing:0.66px;text-transform:uppercase;color:#8ef4ff;text-decoration:none;text-align:center;border-radius:6px;">Confirm New Email</a>
+                  </td>
+                </tr>
+              </table>
+              <!-- Fallback link: .auth-form-sub with an .auth-link -->
+              <p style="margin:14px 0 0 0;font-family:'STAGELESS Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;font-weight:300;color:#65676a;word-break:break-all;">Button not working? Paste this link into your browser:<br /><a href="{{ .ConfirmationURL }}" style="color:#4ac7db;text-decoration:none;">{{ .ConfirmationURL }}</a></p>
+              <!-- Notes: .auth-form-sub -->
+              <p style="margin:22px 0 0 0;font-family:'STAGELESS Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;font-weight:300;color:#65676a;">If you didn’t request this change, secure your account by resetting your password.</p>
             </td>
           </tr>
           <tr>
-            <td align="center" style="padding:22px 8px 0 8px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#4d666f;">
-              Sent by STAGELESS Studio. If you didn't expect this email, you can safely ignore it.
+            <!-- HUD corner, bottom right (.auth-panel--form::after) -->
+            <td align="right" style="padding:0;line-height:0;font-size:0;">
+              <div style="width:32px;height:32px;border-bottom:1.5px solid #0a2d3c;border-right:1.5px solid #0a2d3c;border-radius:0 0 6px 0;"></div>
+            </td>
+          </tr>
+        </table>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:470px;">
+          <tr>
+            <td align="center" style="padding:20px 8px 0 8px;font-family:'STAGELESS Sans','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:11px;line-height:1.6;font-weight:300;color:#555a5e;">
+              Sent by STAGELESS Studio. If you didn’t expect this email, you can safely ignore it.
             </td>
           </tr>
         </table>
