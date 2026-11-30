@@ -35,6 +35,7 @@ const CANONICAL_CANVAS_PRESET_FIELDS: ReadonlyArray<keyof CanvasPresetSettings> 
   'morph',
   'contour',
   'inlay',
+  'strata',
   'membrane',
   'inflate',
   'singularity',

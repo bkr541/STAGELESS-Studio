@@ -1,6 +1,7 @@
 import {DEFAULT_CANVAS_INFLATE_SETTINGS,type CanvasInflateSettings} from './renderers/inflate/InflateSettings'
 import {DEFAULT_CANVAS_MEMBRANE_SETTINGS,type CanvasMembraneSettings} from './renderers/membrane/MembraneSettings'
 import {DEFAULT_CANVAS_INLAY_SETTINGS,type CanvasInlaySettings} from './renderers/inlay/InlaySettings'
+import {DEFAULT_CANVAS_STRATA_SETTINGS,type CanvasStrataSettings} from './renderers/strata/StrataSettings'
 import {DEFAULT_CANVAS_CONTOUR_SETTINGS,type CanvasContourSettings} from './renderers/contour/ContourSettings'
 import { DEFAULT_CANVAS_SINGULARITY_SETTINGS, type CanvasSingularitySettings } from './renderers/singularity/SingularitySettings'
 import { createCinematicWorldConfig } from './CinematicWorldConfig'
@@ -121,6 +122,7 @@ export type CanvasPresetId =
   | 'canvas-fluidity'
   | 'canvas-contour'
   | 'canvas-inlay'
+  | 'canvas-strata'
   | 'canvas-membrane'
   | 'canvas-inflate'
   | 'canvas-morph'
@@ -128,7 +130,7 @@ export type CanvasPresetId =
   | 'canvas-divinity'
   | 'canvas-vhs'
 
-export type CanvasPresetRendererKind = 'standard' | 'particleAura' | 'fragmentCollage' | 'laserImageFx' | 'cutbank' | 'shiftgrid' | 'imageMutation' | 'dataBleed' | 'phaseDrag' | 'cellular' | 'terminal' | 'fluidity' | 'morph' | 'contour' | 'inlay' | 'membrane' | 'inflate' | 'singularity' | 'divinity' | 'vhs'
+export type CanvasPresetRendererKind = 'standard' | 'particleAura' | 'fragmentCollage' | 'laserImageFx' | 'cutbank' | 'shiftgrid' | 'imageMutation' | 'dataBleed' | 'phaseDrag' | 'cellular' | 'terminal' | 'fluidity' | 'morph' | 'contour' | 'inlay' | 'strata' | 'membrane' | 'inflate' | 'singularity' | 'divinity' | 'vhs'
 export type CanvasPresetColorMode = 'original' | 'palette' | 'audioReactive'
 export type CanvasParticleQuality = 'low' | 'balanced' | 'high'
 export type CanvasLaserImageEffect =
@@ -320,6 +322,7 @@ export interface CanvasPresetSettings {
   inflate: CanvasInflateSettings
   membrane: CanvasMembraneSettings
   inlay: CanvasInlaySettings
+  strata: CanvasStrataSettings
   contour: CanvasContourSettings
   morph: CanvasMorphSettings
   singularity: CanvasSingularitySettings
@@ -511,6 +514,7 @@ export const DEFAULT_CANVAS_PRESET_SETTINGS: CanvasPresetSettings = {
   inflate: DEFAULT_CANVAS_INFLATE_SETTINGS,
   membrane: DEFAULT_CANVAS_MEMBRANE_SETTINGS,
   inlay: DEFAULT_CANVAS_INLAY_SETTINGS,
+  strata: DEFAULT_CANVAS_STRATA_SETTINGS,
   contour: DEFAULT_CANVAS_CONTOUR_SETTINGS,
   morph: DEFAULT_CANVAS_MORPH_SETTINGS,
   singularity: DEFAULT_CANVAS_SINGULARITY_SETTINGS,
@@ -987,6 +991,9 @@ export const CANVAS_PRESETS: CanvasPresetDefinition[] = [
     id: 'canvas-contour',name:'Contour',description:'Source-derived signed-distance bands, inward and outward wavefronts, topographic lines and musical echoes.',accent:'#00d8e5',rendererKind:'contour',settings:{...DEFAULT_CANVAS_PRESET_SETTINGS,drySourceMix:0,sourceVisibility:0,intensity:0,contour:DEFAULT_CANVAS_CONTOUR_SETTINGS},controls:[],
   },
 
+  {
+    id:'canvas-strata',name:'Strata',description:'Your images and SVGs as a living depth heat map: near shapes in shadow, the distance glowing, pulsing and cutting palettes with the music.',accent:'#d1261c',rendererKind:'strata',settings:{...DEFAULT_CANVAS_PRESET_SETTINGS,drySourceMix:0,sourceVisibility:0,intensity:0,strata:DEFAULT_CANVAS_STRATA_SETTINGS},controls:[],
+  },
   {
     id:'canvas-inlay',name:'Inlay',description:'Ferro reflections, thermal fronts, spectral interference and plasma filaments inside your artwork.',accent:'#a6b5c8',rendererKind:'inlay',settings:{...DEFAULT_CANVAS_PRESET_SETTINGS,drySourceMix:0,sourceVisibility:0,intensity:0,inlay:DEFAULT_CANVAS_INLAY_SETTINGS},controls:[],
   },

@@ -1,6 +1,7 @@
 import {normalizeCanvasInflateSettings} from '../components/vyzualz/react/renderers/inflate/InflateSettings'
 import {normalizeCanvasMembraneSettings} from '../components/vyzualz/react/renderers/membrane/MembraneSettings'
 import {normalizeCanvasInlaySettings} from '../components/vyzualz/react/renderers/inlay/InlaySettings'
+import {normalizeCanvasStrataSettings} from '../components/vyzualz/react/renderers/strata/StrataSettings'
 import {normalizeCanvasContourSettings} from '../components/vyzualz/react/renderers/contour/ContourSettings'
 import { normalizeCanvasSingularitySettings } from '../components/vyzualz/react/renderers/singularity/SingularitySettings'
 import { migrateCinema2LegacyPoolSelection, reconcileCinema2PoolReferences } from '../components/vyzualz/cinema2/runtime/Cinema2WorkspacePersistence'
@@ -4055,6 +4056,7 @@ export function normalizeCanvasPresetSettings(value: unknown): CanvasPresetSetti
     inflate: normalizeCanvasInflateSettings(source.inflate),
     membrane: normalizeCanvasMembraneSettings(source.membrane),
     inlay: normalizeCanvasInlaySettings(source.inlay),
+    strata: normalizeCanvasStrataSettings(source.strata),
     contour: normalizeCanvasContourSettings(source.contour),
     morph: normalizeCanvasMorphSettings(source.morph),
     singularity: normalizeCanvasSingularitySettings(source.singularity),
@@ -7296,6 +7298,7 @@ export const useReactStore = create<ReactStoreState>()(
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-morph' ? { canvasPresetSettings: { ...state.canvasPresetSettings, morph: { ...state.canvasPresetSettings.morph, sourceMode: 'single' as const } } } : {}),
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-contour' ? { canvasPresetSettings: { ...state.canvasPresetSettings, contour: { ...state.canvasPresetSettings.contour, sourceMode: 'single' as const } } } : {}),
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-inlay' ? { canvasPresetSettings: { ...state.canvasPresetSettings, inlay: { ...state.canvasPresetSettings.inlay, sourceMode: 'single' as const } } } : {}),
+          ...(manualSelection && state.selectedCanvasPresetId === 'canvas-strata' ? { canvasPresetSettings: { ...state.canvasPresetSettings, strata: { ...state.canvasPresetSettings.strata, sourceMode: 'single' as const } } } : {}),
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-membrane' ? { canvasPresetSettings: { ...state.canvasPresetSettings, membrane: { ...state.canvasPresetSettings.membrane, sourceMode: 'single' as const } } } : {}),
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-inflate' ? { canvasPresetSettings: { ...state.canvasPresetSettings, inflate: { ...state.canvasPresetSettings.inflate, sourceMode: 'single' as const } } } : {}),
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-singularity' ? { canvasPresetSettings: { ...state.canvasPresetSettings, singularity: { ...state.canvasPresetSettings.singularity, sourceMode: 'single' as const } } } : {}),

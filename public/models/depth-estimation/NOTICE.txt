@@ -1,0 +1,9 @@
+depth-anything-v2-small-int8.onnx
+
+Depth Anything V2 (Small, ViT-S) by Lihe Yang, Bingyi Kang, Zilong Huang, Zhen Zhao, Xiaogang Xu, Jiashi Feng and Hengshuang Zhao.
+Source checkpoint: https://huggingface.co/depth-anything/Depth-Anything-V2-Small (Apache License 2.0).
+ONNX conversion: https://huggingface.co/onnx-community/depth-anything-v2-small, file onnx/model_quantized.onnx (int8), Apache License 2.0.
+Only the Small checkpoint is Apache-2.0; the Base, Large and Giant checkpoints are CC-BY-NC-4.0 and must not be shipped.
+
+Used by the CANVAS STRATA preset to estimate relative depth from the user's own still images, locally on the device.
+The full license text is in LICENSE-DEPTH-ANYTHING-V2.txt.
