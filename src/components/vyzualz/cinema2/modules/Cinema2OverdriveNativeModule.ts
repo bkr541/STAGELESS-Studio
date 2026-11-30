@@ -23,6 +23,7 @@ type OverdriveChamber=Pick<OverdriveScene,'speakersReady'|'loadSpeakers'|'apply'
 export const CINEMA2_OVERDRIVE_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('overdrive-native')
 const poolSlot=cinema2StableId<Cinema2MediaSlotId>('overdrive-pool-channel')
 const poolSlots=[{id:poolSlot,label:'Core Pool',accepts:['image','video','svg'] as const}]
+export { poolSlots as CINEMA2_ACOUSTIC_POOL_SLOTS }
 type Merge=typeof import('three/examples/jsm/utils/BufferGeometryUtils.js')['mergeGeometries']
 
 /** A single transient decoder. Keep the last ready picture until replacement completes. */

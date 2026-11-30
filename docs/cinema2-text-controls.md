@@ -10,7 +10,7 @@ Text a preset puts on screen is typed in the left window, under **Source → Inp
 | Monument | Font, Text, plus Line 2 and Line 3 added with **+** (up to 3); shown while Typed Text is the hero, below the model source |
 | MARQUEE | Front, Left and Right Marquee Text |
 | NIGHTSHIFT | Enable Signs, then Back, Left, Front and Right Sign Text while signs are enabled |
-| OVERDRIVE, LIMIT BREAK, REDLINE | Display Text, while Content Mode is Text (Content Mode stays in Design) |
+| OVERDRIVE, LIMIT BREAK, REDLINE, LOUDMOUTH | Display Text, while Content Mode is Text (Content Mode stays in Design) |
 
 - A preset marks each input parameter with `metadata.sourceInput` (`line`, `line-count`, `text`, `font` or `toggle`; see `createCinema2SourceInputModel` in `Cinema2InspectorModel.ts`). Marked parameters are left out of Design automatically, so new text presets need no UI code.
 - **+** and remove set the preset's existing Line Mode (One Line / Two Lines) rather than showing it as a menu. Removing a line moves any later lines up and empties the last one. Parameter IDs, values, saved text scenes, workspaces and pads are unchanged; no migration is needed.
@@ -34,7 +34,7 @@ Two options in Settings → System Settings → Transitions control how typed te
 | MARQUEE | A letterboard change: the old letters come down one at a time, the board stands bare a moment, then the new letters go up (1.8 s). |
 | NIGHTSHIFT | The old message's letters fail one after another like dying neon; the new letters strike on with an ignition flicker (1.6 s). |
 | OVERDRIVE | The old message scrolls up off the LED display as the new one rises into view (1 s). |
-| LIMIT BREAK, REDLINE | A ticker: the old message runs off to the left as the new one runs in from the right (1 s). |
+| LIMIT BREAK, REDLINE, LOUDMOUTH | A ticker: the old message runs off to the left as the new one runs in from the right (1 s). |
 | Monument | The old lettering sinks into the pedestal; the new lettering rises out of it and settles (1.8 s). |
 
 SAY IT, SUBMERGE, ORBITAL and LIVEWIRE share SAY IT's glyph core (`sayIt/Cinema2SayItTextTransition.ts`): during a change the new letters come first and the leaving letters (`out:` ids) after them, so the 20-glyph budget never drops letters of the message. Once the text is on screen, a changed glyph set warms and draws in the same frame, so an edit or a transition never blanks the scene for a frame; only the preset's first appearance waits one warmup frame.

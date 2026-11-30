@@ -27,6 +27,7 @@ import { cinema2PulseCubedNativeModuleDefinition } from './Cinema2PulseCubedNati
 import { cinema2SubmergeNativeModuleDefinition } from './Cinema2SubmergeNativeModule'
 import { cinema2LivewireNativeModuleDefinition } from './Cinema2LivewireNativeModule'
 import { cinema2CorridorNativeModuleDefinition, cinema2GoonzCorridorNativeModuleDefinition } from './Cinema2CorridorNativeModule'
+import { cinema2LoudmouthNativeModuleDefinition } from './Cinema2LoudmouthNativeModule'
 import { cinema2OverdriveNativeModuleDefinition } from './Cinema2OverdriveNativeModule'
 import { cinema2EverywhereNativeModuleDefinition } from './Cinema2EverywhereNativeModule'
 import { cinema2PsyloNativeModuleDefinition } from './Cinema2PsyloNativeModule'
@@ -363,6 +364,8 @@ const fractureRegistration = cinema2NativeModuleRegistry.register(cinema2Fractur
 if (!fractureRegistration.ok) throw new Error('Cinema 2.0 FRACTURE module registration failed.')
 const mosaicRegistration = cinema2NativeModuleRegistry.register(cinema2MosaicNativeModuleDefinition)
 if (!mosaicRegistration.ok) throw new Error('Cinema 2.0 MOSAIC module registration failed.')
+const loudmouthRegistration = cinema2NativeModuleRegistry.register(cinema2LoudmouthNativeModuleDefinition)
+if (!loudmouthRegistration.ok) throw new Error('Cinema 2.0 LOUDMOUTH module registration failed.')
 const overdriveRegistration = cinema2NativeModuleRegistry.register(cinema2OverdriveNativeModuleDefinition)
 if (!overdriveRegistration.ok) throw new Error('Cinema 2.0 OVERDRIVE module registration failed.')
 

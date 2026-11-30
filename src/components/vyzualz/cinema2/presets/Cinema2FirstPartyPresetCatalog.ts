@@ -29,6 +29,7 @@ import { CINEMA2_LIVEWIRE_PRESET_MANIFEST } from './Cinema2LivewirePreset'
 import { CINEMA2_CORRIDOR_PRESET_MANIFEST } from './Cinema2CorridorPreset'
 import { CINEMA2_GOONZ_CORRIDOR_PRESET_MANIFEST } from './Cinema2GoonzCorridorPreset'
 import { CINEMA2_OVERDRIVE_PRESET_MANIFEST } from './Cinema2OverdrivePreset'
+import { CINEMA2_LOUDMOUTH_PRESET_MANIFEST } from './Cinema2LoudmouthPreset'
 import { CINEMA2_REDLINE_PRESET_MANIFEST } from './Cinema2RedlinePreset'
 import { CINEMA2_LIMIT_BREAK_PRESET_MANIFEST } from './Cinema2LimitBreakPreset'
 import { CINEMA2_EVERYWHERE_PRESET_MANIFEST } from './Cinema2EverywherePreset'
@@ -124,6 +125,7 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_LIMIT_BREAK_PRESET_MANIFEST }),
   // Native speaker-chamber review; human visual acceptance precedes keeper promotion.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_REDLINE_PRESET_MANIFEST }),
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_LOUDMOUTH_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'keeper', manifest: CINEMA2_ORBITAL_PRESET_MANIFEST }),
   // Selectable native review preset; keeper promotion follows production visual acceptance.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_PULSE_CUBED_PRESET_MANIFEST }),

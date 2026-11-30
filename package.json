@@ -74,6 +74,7 @@
     "test:e2e:starters-budget": "node scripts/run-starters-gpu-budget.mjs",
     "test:e2e:hypnotize-budget": "node scripts/run-hypnotize-gpu-budget.mjs",
     "test:e2e:cinema2-inertia-elements": "node scripts/run-cinema2-inertia-elements-browser.mjs",
+    "test:e2e:cinema2-loudmouth": "node scripts/run-cinema2-loudmouth-browser.mjs",
     "test:e2e:cinema2-redline": "node scripts/run-cinema2-redline-browser.mjs",
     "test:e2e:cinema2-space-boi": "node scripts/run-cinema2-space-boi-browser.mjs",
     "test:e2e:pix-grid-deck-preset-manager": "node scripts/run-pix-grid-deck-preset-manager-browser.mjs",
