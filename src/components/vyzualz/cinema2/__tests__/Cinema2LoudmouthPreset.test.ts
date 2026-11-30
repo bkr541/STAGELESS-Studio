@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as T from 'three'
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { CINEMA2_LOUDMOUTH_PRESET_MANIFEST as manifest } from '../presets/Cinema2LoudmouthPreset'
 import { CINEMA2_REDLINE_PRESET_MANIFEST } from '../presets/Cinema2RedlinePreset'
@@ -51,11 +52,20 @@ describe('LOUDMOUTH native kinetic wall', () => {
     expect(signatures.size).toBe(8)
   })
   it('constructs ten screens, fifteen drivers and releases the authored world', () => {
-    const root = new T.Scene(), scene = new LoudmouthScene({ THREE: T } as Cinema2ThreeLibrary, mergeGeometries, root)
+    const root = new T.Scene(), scene = new LoudmouthScene({ THREE: T } as Cinema2ThreeLibrary, mergeGeometries, root, Reflector)
     try {
       const screens: T.Object3D[] = [], cones: T.Object3D[] = []
       root.traverse(o => { if (o.name.startsWith('loudmouth-display-')) screens.push(o); if (o.name === 'loudmouth-diaphragm') cones.push(o) })
       expect(screens).toHaveLength(10); expect(cones).toHaveLength(15)
+      const floor = root.getObjectByName('loudmouth-planar-floor') as Reflector
+      expect(floor).toBeInstanceOf(Reflector)
+      expect(root.getObjectsByProperty('name', 'loudmouth-screen-support')).toHaveLength(2)
+      scene.apply(DEFAULT_LOUDMOUTH_LOOK, null, 'high', 16 / 9)
+      expect(floor.visible).toBe(true); expect(floor.getRenderTarget().width).toBe(1024)
+      scene.apply({ ...DEFAULT_LOUDMOUTH_LOOK, reflection: 0 }, null, 'high', 16 / 9)
+      expect(floor.visible).toBe(false)
+      scene.apply(DEFAULT_LOUDMOUTH_LOOK, null, 'low', 16 / 9)
+      expect(floor.visible).toBe(false); expect(floor.getRenderTarget().width).toBe(1)
       const rim = root.getObjectByName('loudmouth-hero-led-rim') as T.Mesh<T.TorusGeometry, T.ShaderMaterial>
       expect(rim.parent).toBe(root.getObjectByName('loudmouth-hero-woofer'))
       expect(rim.geometry.parameters.radius).toBe(2.08)
