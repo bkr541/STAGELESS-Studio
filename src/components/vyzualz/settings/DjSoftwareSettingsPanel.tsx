@@ -168,8 +168,10 @@ export function DjSoftwareSettingsView({ software, onSoftwareChange, status, bus
           </div>
 
           <div className="vsm-settings-inline-row vsm-dj-directory-row">
-            <div className="vsm-acct-field vsm-dj-directory-control">
-              <label className="vsm-acct-label" htmlFor="vsm-dj-directory">Directory</label>
+            <div className="rv-ctrl-row vsm-dj-directory-control">
+              <span className="rv-ctrl-label-cluster">
+                <label className="rv-ctrl-label" htmlFor="vsm-dj-directory">Directory</label>
+              </span>
               <DreamVizTextInput
                 id="vsm-dj-directory"
                 value={status?.selectedRootPath ?? ''}

@@ -1,7 +1,7 @@
 import { AppIcon } from '../../../shared/icons/AppIcon'
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { DreamVizTextInput } from '../../react/controls/DreamVizTextInput'
-import { UnderlineDropdown } from '../../react/controls/UnderlineDropdown'
+import { SelectRow } from '../../react/ReactControlRows'
 import { getNativeDiagnosticsBridge } from '../../../../native/diagnosticsBridge'
 import { parseMainLogText, type MainLogEntry, type MainLogLevel } from '../../../../lib/mainLogParser'
 import { LOG_COMPONENTS, LOG_COMPONENT_LABELS, type LogComponent } from '../../../../lib/logComponents'
@@ -167,28 +167,30 @@ export function DeveloperLoggingPanel({ preview }: { preview?: DeveloperLogPrevi
           onChange={event => setSearch(event.target.value)}
           aria-label="Search log entries"
         />
-        <UnderlineDropdown
-          className="vsm-dev-log-level-select"
-          eyebrow="Level"
-          ariaLabel="Filter by level"
-          value={levelFilter}
-          onChange={value => setLevelFilter(value as LevelFilterValue)}
-          options={[
-            { value: 'all', label: 'All' },
-            ...LEVELS.map(level => ({ value: level, label: level.toUpperCase() })),
-          ]}
-        />
-        <UnderlineDropdown
-          className="vsm-dev-log-component-select"
-          eyebrow="Component"
-          ariaLabel="Filter by component"
-          value={componentFilter}
-          onChange={value => setComponentFilter(value as ComponentFilterValue)}
-          options={[
-            { value: 'all', label: 'All' },
-            ...LOG_COMPONENTS.map(component => ({ value: component, label: LOG_COMPONENT_LABELS[component] })),
-          ]}
-        />
+        <div className="vsm-dev-log-level-select">
+          <SelectRow
+            label="Level"
+            ariaLabel="Filter by level"
+            value={levelFilter}
+            onChange={value => setLevelFilter(value as LevelFilterValue)}
+            options={[
+              { value: 'all', label: 'All' },
+              ...LEVELS.map(level => ({ value: level, label: level.toUpperCase() })),
+            ]}
+          />
+        </div>
+        <div className="vsm-dev-log-component-select">
+          <SelectRow
+            label="Component"
+            ariaLabel="Filter by component"
+            value={componentFilter}
+            onChange={value => setComponentFilter(value as ComponentFilterValue)}
+            options={[
+              { value: 'all', label: 'All' },
+              ...LOG_COMPONENTS.map(component => ({ value: component, label: LOG_COMPONENT_LABELS[component] })),
+            ]}
+          />
+        </div>
         <span className={`vsm-media-sync-dot${live ? ' is-online' : ''}`} aria-hidden="true" />
         <span className="vsm-dev-log-count">{visibleRows.length} / {entries.length}</span>
       </div>
