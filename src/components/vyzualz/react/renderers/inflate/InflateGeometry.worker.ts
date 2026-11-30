@@ -1,0 +1,2 @@
+import {buildInflateMesh,type InflateGeometryInput} from './InflateGeometry'
+self.onmessage=(event:MessageEvent<{id:number;input:InflateGeometryInput}>)=>{try{const mesh=buildInflateMesh(event.data.input);self.postMessage({id:event.data.id,mesh},{transfer:[mesh.vertices.buffer as ArrayBuffer,mesh.indices.buffer as ArrayBuffer]})}catch(error){self.postMessage({id:event.data.id,error:error instanceof Error?error.message:'Geometry preparation failed'})}}

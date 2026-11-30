@@ -3,9 +3,10 @@ import { LibrarySearchRow } from '../../../components/vyzualz/react/controls/Lib
 import { DatePicker } from '../../../components/shared/DatePicker'
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
 import { NoticeCard } from '../../../components/vyzualz/react/controls/NoticeCard'
-import { Collapsible, TextInputRow } from '../../../components/vyzualz/react/ReactControlRows'
+import { ConfirmDialog } from '../../../components/vyzualz/react/controls/ConfirmDialog'
+import { Collapsible, TextInputRow, ToggleRow } from '../../../components/vyzualz/react/ReactControlRows'
 import { formatDate, formatDateTime } from '../formatting'
-import { loadAdminUsers } from './usersApi'
+import { deleteAdminUser, loadAdminUsers } from './usersApi'
 import { BetaInvitesPanel } from './BetaInvitesPanel'
 import { filterUsers, sortUsers, userLabel, type AdminUser, type SortDirection, type UserSortKey } from './userDirectory'
 
@@ -24,7 +25,43 @@ function Avatar({ user, size = 28 }: { user: AdminUser; size?: number }) {
   )
 }
 
-function UserDetail({ user }: { user: AdminUser }) {
+/** Permanent deletion: the admin types the user's email to confirm; the invite is kept unless revoked, so the email can sign up again. */
+function DeleteUserDialog({ user, onCancel, onDeleted }: { user: AdminUser; onCancel: () => void; onDeleted: (message: string) => void }) {
+  const [typed, setTyped] = useState('')
+  const [revokeInvite, setRevokeInvite] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const email = (user.email ?? '').trim().toLowerCase()
+  const matches = email.length > 0 && typed.trim().toLowerCase() === email
+  const confirm = async () => {
+    setBusy(true); setError(null)
+    try {
+      const result = await deleteAdminUser(user.id, typed, revokeInvite)
+      onDeleted(`${userLabel(user)} was deleted with ${result.storageObjects} stored file${result.storageObjects === 1 ? '' : 's'}.${result.inviteRevoked ? ' Their beta invite was revoked.' : email ? ' Their beta invite was kept, so the email can sign up again.' : ''}`)
+    } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); setBusy(false) }
+  }
+  return (
+    <ConfirmDialog
+      title="Delete User"
+      danger
+      message={<>Permanently delete <strong>{userLabel(user)}</strong> ({user.email ?? 'no email'}) with their profile, media, audio, presets, shows, settings and every stored file. This cannot be undone.</>}
+      notice={error ?? undefined}
+      noticeTone="error"
+      noticeTitle={error ? 'Deletion failed' : undefined}
+      confirmLabel="Delete User"
+      busyLabel="Deleting…"
+      busy={busy}
+      confirmDisabled={!matches}
+      onCancel={onCancel}
+      onConfirm={() => { void confirm() }}
+    >
+      <TextInputRow label="Type the user's email to confirm" value={typed} onChange={setTyped} maxLength={320} placeholder={user.email ?? ''} />
+      <ToggleRow label="Revoke Beta Invite" value={revokeInvite} onChange={setRevokeInvite} description="On: this email can no longer sign up (terms of service, failed payment). Off: the email can be invited-in again right away (testing, deletion request)." />
+    </ConfirmDialog>
+  )
+}
+
+function UserDetail({ user, onDelete }: { user: AdminUser; onDelete: () => void }) {
   return (
     <div className="rv-workspace-panel" aria-label={`${userLabel(user)} profile`}>
       <div className="rv-workspace-panel-body">
@@ -43,6 +80,10 @@ function UserDetail({ user }: { user: AdminUser }) {
               <TextInputRow label="Last Updated" value={formatDateTime(user.updated_at)} onChange={NOOP} readOnly maxLength={64} />
               <TextInputRow label="Last Sign-In" value={user.last_sign_in_at ? formatDateTime(user.last_sign_in_at) : 'Never signed in'} onChange={NOOP} readOnly maxLength={64} />
             </Collapsible>
+            <Collapsible label="Danger Zone">
+              <span className="rv-ctrl-description">Permanently deletes this user and everything they own, including stored files.</span>
+              <IconChipButton onClick={onDelete}>Delete User…</IconChipButton>
+            </Collapsible>
           </div>
         </div>
       </div>
@@ -50,7 +91,7 @@ function UserDetail({ user }: { user: AdminUser }) {
   )
 }
 
-/** Read-only user directory: no editing, deleting or suspending. */
+/** User directory: browse users and permanently delete one (with typed-email confirmation). No editing or suspending. */
 export function UsersTab() {
   const [users, setUsers] = useState<readonly AdminUser[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -62,6 +103,8 @@ export function UsersTab() {
   const [direction, setDirection] = useState<SortDirection>('desc')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [showInvites, setShowInvites] = useState(false)
+  const [deleting, setDeleting] = useState<AdminUser | null>(null)
+  const [deletedMessage, setDeletedMessage] = useState<string | null>(null)
 
   const load = useCallback(() => {
     setStatus('loading'); setError(null)
@@ -126,7 +169,9 @@ export function UsersTab() {
         )}
       </section>
       <aside className="adm-detail" aria-label={showInvites ? 'Beta invites' : 'User profile'}>
-        {showInvites ? <BetaInvitesPanel /> : selected ? <UserDetail user={selected} /> : <p className="adm-empty">Select a user to see their profile.</p>}
+        {deletedMessage && <NoticeCard tone="success" title="User deleted" role="status" onDismiss={() => setDeletedMessage(null)}>{deletedMessage}</NoticeCard>}
+        {showInvites ? <BetaInvitesPanel /> : selected ? <UserDetail user={selected} onDelete={() => setDeleting(selected)} /> : <p className="adm-empty">Select a user to see their profile.</p>}
+        {deleting && <DeleteUserDialog user={deleting} onCancel={() => setDeleting(null)} onDeleted={message => { setDeleting(null); setSelectedId(null); setDeletedMessage(message); void load() }} />}
       </aside>
     </div>
   )

@@ -1,3 +1,4 @@
+import {DEFAULT_CANVAS_INFLATE_SETTINGS,type CanvasInflateSettings} from './renderers/inflate/InflateSettings'
 import {DEFAULT_CANVAS_MEMBRANE_SETTINGS,type CanvasMembraneSettings} from './renderers/membrane/MembraneSettings'
 import {DEFAULT_CANVAS_INLAY_SETTINGS,type CanvasInlaySettings} from './renderers/inlay/InlaySettings'
 import {DEFAULT_CANVAS_CONTOUR_SETTINGS,type CanvasContourSettings} from './renderers/contour/ContourSettings'
@@ -121,12 +122,13 @@ export type CanvasPresetId =
   | 'canvas-contour'
   | 'canvas-inlay'
   | 'canvas-membrane'
+  | 'canvas-inflate'
   | 'canvas-morph'
   | 'canvas-singularity'
   | 'canvas-divinity'
   | 'canvas-vhs'
 
-export type CanvasPresetRendererKind = 'standard' | 'particleAura' | 'fragmentCollage' | 'laserImageFx' | 'cutbank' | 'shiftgrid' | 'imageMutation' | 'dataBleed' | 'phaseDrag' | 'cellular' | 'terminal' | 'fluidity' | 'morph' | 'contour' | 'inlay' | 'membrane' | 'singularity' | 'divinity' | 'vhs'
+export type CanvasPresetRendererKind = 'standard' | 'particleAura' | 'fragmentCollage' | 'laserImageFx' | 'cutbank' | 'shiftgrid' | 'imageMutation' | 'dataBleed' | 'phaseDrag' | 'cellular' | 'terminal' | 'fluidity' | 'morph' | 'contour' | 'inlay' | 'membrane' | 'inflate' | 'singularity' | 'divinity' | 'vhs'
 export type CanvasPresetColorMode = 'original' | 'palette' | 'audioReactive'
 export type CanvasParticleQuality = 'low' | 'balanced' | 'high'
 export type CanvasLaserImageEffect =
@@ -315,6 +317,7 @@ export interface CanvasPresetSettings {
   cellular: CanvasCellularSettings
   terminal: CanvasTerminalSettings
   fluidity: CanvasFluiditySettings
+  inflate: CanvasInflateSettings
   membrane: CanvasMembraneSettings
   inlay: CanvasInlaySettings
   contour: CanvasContourSettings
@@ -505,6 +508,7 @@ export const DEFAULT_CANVAS_PRESET_SETTINGS: CanvasPresetSettings = {
   cellular: DEFAULT_CANVAS_CELLULAR_SETTINGS,
   terminal: DEFAULT_CANVAS_TERMINAL_SETTINGS,
   fluidity: DEFAULT_CANVAS_FLUIDITY_SETTINGS,
+  inflate: DEFAULT_CANVAS_INFLATE_SETTINGS,
   membrane: DEFAULT_CANVAS_MEMBRANE_SETTINGS,
   inlay: DEFAULT_CANVAS_INLAY_SETTINGS,
   contour: DEFAULT_CANVAS_CONTOUR_SETTINGS,
@@ -989,6 +993,10 @@ export const CANVAS_PRESETS: CanvasPresetDefinition[] = [
 
   {
     id:'canvas-membrane',name:'Membrane',description:'A connected suspended surface with physical tension, localized impacts, torsion and damped folds.',accent:'#b4c7e5',rendererKind:'membrane',settings:{...DEFAULT_CANVAS_PRESET_SETTINGS,drySourceMix:0,sourceVisibility:0,intensity:0,membrane:DEFAULT_CANVAS_MEMBRANE_SETTINGS},controls:[],
+  },
+
+  {
+    id:'canvas-inflate',name:'Inflate',description:'Source-derived closed rounded volumes with pressure, chrome lighting, compression and sculptural views.',accent:'#c7d6ee',rendererKind:'inflate',settings:{...DEFAULT_CANVAS_PRESET_SETTINGS,drySourceMix:0,sourceVisibility:0,intensity:0,inflate:DEFAULT_CANVAS_INFLATE_SETTINGS},controls:[],
   },
   {
     id: 'canvas-morph',

@@ -1,3 +1,4 @@
+import {normalizeCanvasInflateSettings} from '../components/vyzualz/react/renderers/inflate/InflateSettings'
 import {normalizeCanvasMembraneSettings} from '../components/vyzualz/react/renderers/membrane/MembraneSettings'
 import {normalizeCanvasInlaySettings} from '../components/vyzualz/react/renderers/inlay/InlaySettings'
 import {normalizeCanvasContourSettings} from '../components/vyzualz/react/renderers/contour/ContourSettings'
@@ -4051,6 +4052,7 @@ export function normalizeCanvasPresetSettings(value: unknown): CanvasPresetSetti
     cellular: normalizeCanvasCellularSettings(source.cellular),
     terminal: normalizeCanvasTerminalSettings(source.terminal),
     fluidity: normalizeCanvasFluiditySettings(source.fluidity),
+    inflate: normalizeCanvasInflateSettings(source.inflate),
     membrane: normalizeCanvasMembraneSettings(source.membrane),
     inlay: normalizeCanvasInlaySettings(source.inlay),
     contour: normalizeCanvasContourSettings(source.contour),
@@ -7295,6 +7297,7 @@ export const useReactStore = create<ReactStoreState>()(
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-contour' ? { canvasPresetSettings: { ...state.canvasPresetSettings, contour: { ...state.canvasPresetSettings.contour, sourceMode: 'single' as const } } } : {}),
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-inlay' ? { canvasPresetSettings: { ...state.canvasPresetSettings, inlay: { ...state.canvasPresetSettings.inlay, sourceMode: 'single' as const } } } : {}),
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-membrane' ? { canvasPresetSettings: { ...state.canvasPresetSettings, membrane: { ...state.canvasPresetSettings.membrane, sourceMode: 'single' as const } } } : {}),
+          ...(manualSelection && state.selectedCanvasPresetId === 'canvas-inflate' ? { canvasPresetSettings: { ...state.canvasPresetSettings, inflate: { ...state.canvasPresetSettings.inflate, sourceMode: 'single' as const } } } : {}),
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-singularity' ? { canvasPresetSettings: { ...state.canvasPresetSettings, singularity: { ...state.canvasPresetSettings.singularity, sourceMode: 'single' as const } } } : {}),
           canvasOrchestrationSettings,
           ...(manualSelection ? { selectedCanvasLayerId: null } : {}),
