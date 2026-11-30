@@ -232,6 +232,45 @@ export function clearBrandKitCache(userId: string): void {
   try { localStorage.removeItem(brandKitCacheKey(userId)) } catch { /* non-fatal cache cleanup */ }
 }
 
+/** Cloud sync state of one kit, so each kit in the library reports its own status. */
+export interface BrandKitSyncState {
+  status: 'syncing' | 'synced' | 'error'
+  lastSyncedAt: string | null
+  error: string | null
+}
+
+/** Portable JSON export of one kit's settings. Linked media stays in the owner's library, so assets are listed for reference only. */
+export const BRAND_KIT_EXPORT_FORMAT = 'stageless.brand-kit'
+export function serializeBrandKitExport(kit: BrandKit, assets: BrandKitAssetWithMedia[]) {
+  return {
+    format: BRAND_KIT_EXPORT_FORMAT,
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    kit: {
+      name: kit.name,
+      palette: kit.palette,
+      extractedPalette: kit.extractedPalette,
+      defaultStrength: kit.defaultStrength,
+      engineRules: kit.engineRules,
+      presetRules: kit.presetRules,
+      useForAppAccent: kit.useForAppAccent,
+      autoApply: kit.autoApply,
+    },
+    assets: assets.map(asset => ({ role: asset.role, mediaName: asset.media?.name ?? null, isPaletteSource: asset.isPaletteSource })),
+  }
+}
+
+/** Next free "<name> copy" / "<name> copy 2" among the existing kit names. */
+export function duplicateBrandKitName(name: string, existing: readonly string[]): string {
+  const taken = new Set(existing.map(candidate => candidate.trim().toLowerCase()))
+  const base = `${name.trim()} copy`.slice(0, 120)
+  if (!taken.has(base.toLowerCase())) return base
+  for (let index = 2; ; index++) {
+    const next = `${name.trim()} copy ${index}`.slice(0, 120)
+    if (!taken.has(next.toLowerCase())) return next
+  }
+}
+
 interface BrandKitState {
   currentUserId: string | null
   kits: BrandKit[]
@@ -244,6 +283,7 @@ interface BrandKitState {
   syncing: boolean
   error: string | null
   usingCachedActiveKit: boolean
+  kitSync: Record<string, BrandKitSyncState>
 
   initializeForUser(userId: string): Promise<void>
   clearForSignedOut(): void
@@ -252,11 +292,26 @@ interface BrandKitState {
   createKit(input: Omit<BrandKitInsert, 'user_id'>): Promise<BrandKit | null>
   updateKit(id: string, patch: Partial<BrandKit>): Promise<BrandKit | null>
   deleteKit(id: string): Promise<boolean>
+  /** Copies a kit's settings and asset links into a new, inactive kit. */
+  duplicateKit(id: string): Promise<BrandKit | null>
   activateKit(id: string | null): Promise<boolean>
   addAsset(input: BrandKitAssetInsert): Promise<BrandKitAssetWithMedia | null>
   updateAsset(id: string, update: BrandKitAssetUpdate): Promise<BrandKitAssetWithMedia | null>
   removeAsset(id: string): Promise<boolean>
   clearError(): void
+}
+
+function syncStatus(status: BrandKitSyncState['status'], previous?: BrandKitSyncState, error: string | null = null): BrandKitSyncState {
+  return { status, lastSyncedAt: status === 'synced' ? new Date().toISOString() : previous?.lastSyncedAt ?? null, error }
+}
+
+function withKitSync(kitSync: Record<string, BrandKitSyncState>, id: string, status: BrandKitSyncState['status'], error: string | null = null) {
+  return { ...kitSync, [id]: syncStatus(status, kitSync[id], error) }
+}
+
+function kitIdForAsset(state: Pick<BrandKitState, 'activeAssets' | 'assetsByKitId'>, assetId: string): string | null {
+  return (state.activeAssets.find(asset => asset.id === assetId)
+    ?? Object.values(state.assetsByKitId).flat().find(asset => asset.id === assetId))?.brandKitId ?? null
 }
 
 function cacheActiveState(userId: string, kit: BrandKit | null, assets: BrandKitAssetWithMedia[]): void {
@@ -275,6 +330,7 @@ export const useBrandKitStore = create<BrandKitState>((set, get) => ({
   syncing: false,
   error: null,
   usingCachedActiveKit: false,
+  kitSync: {},
 
   async initializeForUser(userId) {
     const previousUserId = get().currentUserId
@@ -300,6 +356,7 @@ export const useBrandKitStore = create<BrandKitState>((set, get) => ({
         syncing: true,
         error: null,
         usingCachedActiveKit: Boolean(cached),
+        kitSync: {},
       })
     } else {
       set({ loading: true, syncing: true, error: null })
@@ -319,7 +376,9 @@ export const useBrandKitStore = create<BrandKitState>((set, get) => ({
 
     const active = activeResult.value
     cacheActiveState(userId, active?.kit ?? null, active?.assets ?? [])
+    const loadedAt = new Date().toISOString()
     set({
+      kitSync: Object.fromEntries(kitsResult.rows.map(kit => [kit.id, { status: 'synced', lastSyncedAt: loadedAt, error: null } satisfies BrandKitSyncState])),
       kits: kitsResult.rows,
       activeKit: active?.kit ?? null,
       activeAssets: active?.assets ?? [],
@@ -353,6 +412,7 @@ export const useBrandKitStore = create<BrandKitState>((set, get) => ({
       syncing: false,
       error: null,
       usingCachedActiveKit: false,
+      kitSync: {},
     })
   },
 
@@ -396,17 +456,21 @@ export const useBrandKitStore = create<BrandKitState>((set, get) => ({
     const result = await createBrandKit(userId, payload)
     if (get().currentUserId !== userId) return null
     if (result.error || !result.value) { set({ syncing: false, error: result.error ?? 'Brand Kit creation failed' }); return null }
-    set(state => ({ kits: [result.value!, ...state.kits], syncing: false }))
+    set(state => ({ kits: [result.value!, ...state.kits], kitSync: withKitSync(state.kitSync, result.value!.id, 'synced'), syncing: false }))
     return result.value
   },
 
   async updateKit(id, patch) {
     const userId = get().currentUserId
     if (!userId) { set({ error: 'No authenticated user' }); return null }
-    set({ syncing: true, error: null })
+    set(state => ({ syncing: true, error: null, kitSync: withKitSync(state.kitSync, id, 'syncing') }))
     const result = await updateBrandKit(id, userId, brandKitToDbUpdate(patch))
     if (get().currentUserId !== userId) return null
-    if (result.error || !result.value) { set({ syncing: false, error: result.error ?? 'Brand Kit update failed' }); return null }
+    if (result.error || !result.value) {
+      const error = result.error ?? 'Brand Kit update failed'
+      set(state => ({ syncing: false, error, kitSync: withKitSync(state.kitSync, id, 'error', error) }))
+      return null
+    }
     set(state => {
       const updatedActiveKit = state.activeKit?.id === id
       const activeKit = updatedActiveKit ? result.value! : state.activeKit
@@ -414,6 +478,7 @@ export const useBrandKitStore = create<BrandKitState>((set, get) => ({
       const syncedAt = new Date().toISOString()
       return {
         kits: state.kits.map(kit => kit.id === id ? result.value! : kit),
+        kitSync: withKitSync(state.kitSync, id, 'synced'),
         activeKit,
         activeMetadata: updatedActiveKit
           ? { activeKitId: activeKit?.id ?? null, source: 'database', loadedAt: syncedAt, lastSyncedAt: syncedAt }
@@ -427,17 +492,20 @@ export const useBrandKitStore = create<BrandKitState>((set, get) => ({
   async deleteKit(id) {
     const userId = get().currentUserId
     if (!userId) { set({ error: 'No authenticated user' }); return false }
-    set({ syncing: true, error: null })
+    set(state => ({ syncing: true, error: null, kitSync: withKitSync(state.kitSync, id, 'syncing') }))
     const result = await deleteBrandKit(id, userId)
     if (get().currentUserId !== userId) return false
-    if (result.error) { set({ syncing: false, error: result.error }); return false }
+    if (result.error) { set(state => ({ syncing: false, error: result.error, kitSync: withKitSync(state.kitSync, id, 'error', result.error) })); return false }
     set(state => {
       const wasActive = state.activeKit?.id === id
       if (wasActive) clearBrandAssetRuntimeForUser(userId)
       if (wasActive) cacheActiveState(userId, null, [])
       const assetsByKitId = { ...state.assetsByKitId }
       delete assetsByKitId[id]
+      const kitSync = { ...state.kitSync }
+      delete kitSync[id]
       return {
+        kitSync,
         kits: state.kits.filter(kit => kit.id !== id),
         activeKit: wasActive ? null : state.activeKit,
         activeAssets: wasActive ? [] : state.activeAssets,
@@ -449,6 +517,38 @@ export const useBrandKitStore = create<BrandKitState>((set, get) => ({
       }
     })
     return true
+  },
+
+  async duplicateKit(id) {
+    const source = get().kits.find(kit => kit.id === id)
+    if (!source) return null
+    const assets = await get().loadAssetsForKit(id)
+    const name = duplicateBrandKitName(source.name, get().kits.map(kit => kit.name))
+    const settings = brandKitToDbUpdate({
+      palette: source.palette,
+      extractedPalette: source.extractedPalette,
+      extractionMetadata: source.extractionMetadata,
+      defaultStrength: source.defaultStrength,
+      engineRules: source.engineRules,
+      presetRules: source.presetRules,
+      useForAppAccent: source.useForAppAccent,
+      autoApply: source.autoApply,
+    })
+    const created = await get().createKit({ ...settings, name })
+    if (!created) return null
+    for (const asset of assets) {
+      const linked = await get().addAsset({
+        brand_kit_id: created.id,
+        media_item_id: asset.mediaItemId,
+        asset_role: asset.role,
+        sort_order: asset.sortOrder,
+        is_palette_source: asset.isPaletteSource,
+        presentation: asset.presentation as unknown as BrandKitAssetInsert['presentation'],
+      })
+      if (!linked) break
+    }
+    set(state => ({ assetsByKitId: { ...state.assetsByKitId, [created.id]: state.assetsByKitId[created.id] ?? [] } }))
+    return created
   },
 
   async activateKit(id) {
@@ -491,10 +591,15 @@ export const useBrandKitStore = create<BrandKitState>((set, get) => ({
   async addAsset(input) {
     const userId = get().currentUserId
     if (!userId) { set({ error: 'No authenticated user' }); return null }
-    set({ syncing: true, error: null })
+    const kitId = input.brand_kit_id
+    set(state => ({ syncing: true, error: null, kitSync: withKitSync(state.kitSync, kitId, 'syncing') }))
     const result = await addBrandKitAsset(input)
     if (get().currentUserId !== userId) return null
-    if (result.error || !result.value) { set({ syncing: false, error: result.error ?? 'Brand asset link failed' }); return null }
+    if (result.error || !result.value) {
+      const error = result.error ?? 'Brand asset link failed'
+      set(state => ({ syncing: false, error, kitSync: withKitSync(state.kitSync, kitId, 'error', error) }))
+      return null
+    }
     set(state => {
       const updatesActiveKit = state.activeKit?.id === input.brand_kit_id
       const activeAssets = updatesActiveKit
@@ -508,6 +613,7 @@ export const useBrandKitStore = create<BrandKitState>((set, get) => ({
       return {
         activeAssets,
         assetsByKitId: { ...state.assetsByKitId, [input.brand_kit_id]: kitAssets },
+        kitSync: withKitSync(state.kitSync, kitId, 'synced'),
         activeMetadata: updatesActiveKit
           ? { ...state.activeMetadata, source: 'database', loadedAt: syncedAt, lastSyncedAt: syncedAt }
           : state.activeMetadata,
@@ -520,10 +626,15 @@ export const useBrandKitStore = create<BrandKitState>((set, get) => ({
   async updateAsset(id, update) {
     const userId = get().currentUserId
     if (!userId) { set({ error: 'No authenticated user' }); return null }
-    set({ syncing: true, error: null })
+    const ownerKitId = kitIdForAsset(get(), id)
+    set(state => ({ syncing: true, error: null, kitSync: ownerKitId ? withKitSync(state.kitSync, ownerKitId, 'syncing') : state.kitSync }))
     const result = await updateBrandKitAsset(id, update)
     if (get().currentUserId !== userId) return null
-    if (result.error || !result.value) { set({ syncing: false, error: result.error ?? 'Brand asset update failed' }); return null }
+    if (result.error || !result.value) {
+      const error = result.error ?? 'Brand asset update failed'
+      set(state => ({ syncing: false, error, kitSync: ownerKitId ? withKitSync(state.kitSync, ownerKitId, 'error', error) : state.kitSync }))
+      return null
+    }
     set(state => {
       const updatesActiveKit = state.activeAssets.some(asset => asset.id === id)
       const activeAssets = state.activeAssets.map(asset => asset.id === id ? result.value! : asset).sort((a, b) => a.sortOrder - b.sortOrder)
@@ -534,6 +645,7 @@ export const useBrandKitStore = create<BrandKitState>((set, get) => ({
       return {
         activeAssets,
         assetsByKitId: { ...state.assetsByKitId, [kitId]: kitAssets },
+        kitSync: withKitSync(state.kitSync, kitId, 'synced'),
         activeMetadata: updatesActiveKit
           ? { ...state.activeMetadata, source: 'database', loadedAt: syncedAt, lastSyncedAt: syncedAt }
           : state.activeMetadata,
@@ -546,10 +658,14 @@ export const useBrandKitStore = create<BrandKitState>((set, get) => ({
   async removeAsset(id) {
     const userId = get().currentUserId
     if (!userId) { set({ error: 'No authenticated user' }); return false }
-    set({ syncing: true, error: null })
+    const ownerKitId = kitIdForAsset(get(), id)
+    set(state => ({ syncing: true, error: null, kitSync: ownerKitId ? withKitSync(state.kitSync, ownerKitId, 'syncing') : state.kitSync }))
     const result = await removeBrandKitAsset(id)
     if (get().currentUserId !== userId) return false
-    if (result.error) { set({ syncing: false, error: result.error }); return false }
+    if (result.error) {
+      set(state => ({ syncing: false, error: result.error, kitSync: ownerKitId ? withKitSync(state.kitSync, ownerKitId, 'error', result.error) : state.kitSync }))
+      return false
+    }
     set(state => {
       const linkedAsset = state.activeAssets.find(asset => asset.id === id)
         ?? Object.values(state.assetsByKitId).flat().find(asset => asset.id === id)
@@ -564,6 +680,7 @@ export const useBrandKitStore = create<BrandKitState>((set, get) => ({
       return {
         activeAssets,
         assetsByKitId,
+        kitSync: ownerKitId ? withKitSync(state.kitSync, ownerKitId, 'synced') : state.kitSync,
         activeMetadata: updatesActiveKit
           ? { ...state.activeMetadata, source: 'database', loadedAt: syncedAt, lastSyncedAt: syncedAt }
           : state.activeMetadata,

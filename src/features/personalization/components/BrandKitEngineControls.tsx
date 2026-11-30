@@ -10,7 +10,7 @@ import type {
 import { BRAND_PERSONALIZATION_MODES } from '../BrandKitTypes'
 import { BrandKitPaletteEditor } from './BrandKitPaletteEditor'
 
-const ENGINES: ReadonlyArray<{
+export const BRAND_KIT_ENGINES: ReadonlyArray<{
   id: BrandKitEngineTarget
   label: string
   description: string
@@ -18,7 +18,7 @@ const ENGINES: ReadonlyArray<{
   { id: 'laserDmx', label: 'LaserDMX', description: 'Transient virtual RGBW adaptation for Beam Matrix.' },
 ]
 
-const MODE_LABELS: Record<BrandPersonalizationMode, string> = {
+export const BRAND_KIT_MODE_LABELS: Record<BrandPersonalizationMode, string> = {
   original: 'Original',
   hybrid: 'Hybrid',
   brand: 'Brand',
@@ -32,7 +32,7 @@ const MODE_DESCRIPTIONS: Record<BrandPersonalizationMode, string> = {
   custom: 'Use an engine-specific semantic palette.',
 }
 
-function effectiveRule(kit: BrandKit, engineId: BrandKitEngineTarget): BrandKitEngineRule {
+export function effectiveBrandKitEngineRule(kit: BrandKit, engineId: BrandKitEngineTarget): BrandKitEngineRule {
   return kit.engineRules[engineId] ?? {
     mode: 'hybrid',
     strength: kit.defaultStrength,
@@ -45,7 +45,7 @@ export function BrandKitEngineControls({ kit, onChange }: {
   onChange: (engineRules: BrandKit['engineRules']) => void
 }) {
   function updateRule(engineId: BrandKitEngineTarget, patch: Partial<BrandKitEngineRule>) {
-    const current = effectiveRule(kit, engineId)
+    const current = effectiveBrandKitEngineRule(kit, engineId)
     onChange({
       ...kit.engineRules,
       [engineId]: { ...current, ...patch },
@@ -60,8 +60,8 @@ export function BrandKitEngineControls({ kit, onChange }: {
 
   return (
     <div className="bk-engine-list">
-      {ENGINES.map(engine => {
-        const rule = effectiveRule(kit, engine.id)
+      {BRAND_KIT_ENGINES.map(engine => {
+        const rule = effectiveBrandKitEngineRule(kit, engine.id)
         const customPalette = rule.customPalette ?? kit.palette
         return (
           <Collapsible key={engine.id} label={engine.label}>
@@ -74,7 +74,7 @@ export function BrandKitEngineControls({ kit, onChange }: {
                 Reset to Brand Kit default
               </IconChipButton>
             </div>
-            <SelectRow label={`${engine.label} personalization mode`} value={rule.mode} onChange={value => updateRule(engine.id, {mode:value as BrandPersonalizationMode, ...(value === 'custom' && !rule.customPalette ? {customPalette:{...kit.palette}} : {})})} options={BRAND_PERSONALIZATION_MODES.map(value=>({value,label:MODE_LABELS[value]}))} />
+            <SelectRow label={`${engine.label} personalization mode`} value={rule.mode} onChange={value => updateRule(engine.id, {mode:value as BrandPersonalizationMode, ...(value === 'custom' && !rule.customPalette ? {customPalette:{...kit.palette}} : {})})} options={BRAND_PERSONALIZATION_MODES.map(value=>({value,label:BRAND_KIT_MODE_LABELS[value]}))} />
             <p className="bk-mode-description">{MODE_DESCRIPTIONS[rule.mode]}</p>
             <SliderRow id={`bk-strength-${engine.id}`} label="Strength" value={rule.strength} disabled={rule.mode === 'original'} onChange={strength => updateRule(engine.id, {strength})} />
             {engine.id === 'laserDmx' && (

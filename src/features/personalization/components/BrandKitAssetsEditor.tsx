@@ -12,7 +12,7 @@ import { DEFAULT_BRAND_ASSET_PRESENTATION } from '../brandKitNormalization'
 import { useBrandKitStore } from '../brandKitStore'
 import { DialogTitleIcon } from '../../../components/shared/DialogTitleIcon'
 
-const ROLE_LABELS: Record<BrandAssetRole, string> = {
+export const BRAND_ASSET_ROLE_LABELS: Record<BrandAssetRole, string> = {
   primaryLogo: 'Primary logo',
   secondaryLogo: 'Secondary logo',
   wordmark: 'Wordmark',
@@ -117,7 +117,7 @@ function AssetPicker({ role, onClose, onPick, onUpload }: {
       <div className="bk-picker" role="dialog" aria-modal="true" aria-labelledby="bk-picker-title" onMouseDown={event => event.stopPropagation()}>
         <div className="bk-picker-header">
           <div>
-            <h3 id="bk-picker-title"><DialogTitleIcon name="image" />Choose {ROLE_LABELS[role]}</h3>
+            <h3 id="bk-picker-title"><DialogTitleIcon name="image" />Choose {BRAND_ASSET_ROLE_LABELS[role]}</h3>
           </div>
           <IconChipButton type="button" className="bk-icon-action" onClick={onClose} aria-label="Close asset picker"><AppIcon kind="close" size={14} /></IconChipButton>
         </div>
@@ -251,7 +251,7 @@ export function BrandKitAssetsEditor({
   return (
     <div className="bk-assets-editor">
       <Collapsible label="Canvas branding">
-        <SelectRow id="bk-display-asset" label="Display asset" value={activeDisplayAsset?.id ?? ''} disabled={syncing || displayAssets.length === 0} onChange={value => void selectDisplayAsset(value)} options={[{value:'',label:'Disabled'}, ...displayAssets.map(asset => ({value:asset.id,label:`${ROLE_LABELS[asset.role]} · ${mediaByDbId.get(asset.mediaItemId)?.name ?? asset.media?.name ?? 'Missing media'}`}))]} />
+        <SelectRow id="bk-display-asset" label="Display asset" value={activeDisplayAsset?.id ?? ''} disabled={syncing || displayAssets.length === 0} onChange={value => void selectDisplayAsset(value)} options={[{value:'',label:'Disabled'}, ...displayAssets.map(asset => ({value:asset.id,label:`${BRAND_ASSET_ROLE_LABELS[asset.role]} · ${mediaByDbId.get(asset.mediaItemId)?.name ?? asset.media?.name ?? 'Missing media'}`}))]} />
         {activeDisplayAsset && (
           <div className="bk-compositor-grid">
             <SelectRow label="Placement" value={activePresentation.placement} onChange={value => void patchDisplayPresentation({placement:value as BrandAssetPresentation['placement']})} options={BRAND_ASSET_PLACEMENTS.map(value=>({value,label:value.replace('-',' ')}))} />
@@ -270,7 +270,7 @@ export function BrandKitAssetsEditor({
       {BRAND_ASSET_ROLES.map(role => {
         const linked = assets.filter(asset => asset.role === role)
         return (
-          <Collapsible key={role} label={ROLE_LABELS[role]}>
+          <Collapsible key={role} label={BRAND_ASSET_ROLE_LABELS[role]}>
             <div className="bk-asset-role-heading">
               <div>
                 <p className="bk-description">{ROLE_HINTS[role]}</p>
@@ -285,7 +285,7 @@ export function BrandKitAssetsEditor({
               ? <div className="bk-linked-assets">{linked.map(asset => (
                   <AssetPreview key={asset.id} asset={asset} media={mediaByDbId.get(asset.mediaItemId) ?? null} onRemove={() => void removeAsset(asset.id)} />
                 ))}</div>
-              : <span className="bk-description">No {ROLE_LABELS[role].toLowerCase()} selected.</span>}
+              : <span className="bk-description">No {BRAND_ASSET_ROLE_LABELS[role].toLowerCase()} selected.</span>}
           </Collapsible>
         )
       })}

@@ -15,7 +15,7 @@ function paletteFingerprint(values: readonly string[]): string {
   return (hash >>> 0).toString(16).padStart(8, '0')
 }
 
-export function BrandPersonalizationDiagnostics() {
+export function BrandPersonalizationDiagnostics({ defaultOpen = false }: { defaultOpen?: boolean } = {}) {
   const { activeKit, activeAssets, currentUserId, activeMetadata, error } = useBrandKitStore(useShallow(state => ({
     activeKit: state.activeKit,
     activeAssets: state.activeAssets,
@@ -43,7 +43,7 @@ export function BrandPersonalizationDiagnostics() {
     : Math.max(0, Math.min(1, presetRule?.strength ?? engineRule?.strength ?? activeKit?.defaultStrength ?? 0))
 
   return (
-    <DualRailCollapsible label="Personalization diagnostics" defaultOpen={false} className="bk-diagnostics">
+    <DualRailCollapsible label="Personalization diagnostics" defaultOpen={defaultOpen} className="bk-diagnostics">
       <dl>
         <div><dt>Active kit</dt><dd>{activeKit ? `${activeKit.name} (${activeKit.id})` : 'None'}</dd></div>
         <div><dt>Palette fingerprint</dt><dd>{activeKit ? paletteFingerprint(Object.values(activeKit.palette)) : 'standard'}</dd></div>

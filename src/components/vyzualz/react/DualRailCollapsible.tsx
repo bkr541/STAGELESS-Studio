@@ -31,6 +31,12 @@ export interface DualRailCollapsibleProps {
 /** How many reusable groups enclose this one; 0 is a parent group, anything deeper is a nested group. */
 const GroupDepthContext = createContext(0)
 
+/** Marks its children as nested one level below an enclosing heading that is not itself a DualRailCollapsible (e.g. a tabbed detail pane), so they use the nested-group header role. */
+export function DualRailNestedScope({ children }: { children: ReactNode }) {
+  const depth = useContext(GroupDepthContext)
+  return <GroupDepthContext.Provider value={depth + 1}>{children}</GroupDepthContext.Provider>
+}
+
 export function DualRailCollapsible({
   label,
   icon,

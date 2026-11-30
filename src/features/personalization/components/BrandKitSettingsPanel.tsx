@@ -1,7 +1,9 @@
 import { ToggleRow, TextInputRow, SelectRow } from '../../../components/vyzualz/react/ReactControlRows'
-import { DualRailCollapsible } from '../../../components/vyzualz/react/DualRailCollapsible'
+import { DualRailCollapsible, DualRailNestedScope } from '../../../components/vyzualz/react/DualRailCollapsible'
 import { StatusBadge } from '../../../components/vyzualz/react/controls/StatusBadge'
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
+import { UnderlineTabs } from '../../../components/vyzualz/react/controls/UnderlineTabs'
+import { ContextActionMenu, type ContextActionMenuItem } from '../../../components/vyzualz/context-menu/ContextActionMenu'
 import { AppIcon } from '../../../components/shared/icons/AppIcon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
@@ -10,19 +12,20 @@ import { createSignedMediaUrl } from '../../../lib/mediaDb'
 import { useMediaStore } from '../../../stores/mediaStore'
 import type {
   BrandKit,
+  BrandKitAssetWithMedia,
   BrandPaletteAnalysis,
   BrandPaletteCandidateId,
 } from '../BrandKitTypes'
 import { BRAND_PALETTE_CANDIDATE_IDS } from '../BrandKitTypes'
 import { DEFAULT_BRAND_PALETTE } from '../brandKitNormalization'
-import { useBrandKitStore } from '../brandKitStore'
+import { serializeBrandKitExport, useBrandKitStore } from '../brandKitStore'
 import {
   PALETTE_EXTRACTION_ALGORITHM_VERSION,
   extractPaletteFromImageFile,
 } from '../paletteExtraction'
-import { BrandKitAssetsEditor } from './BrandKitAssetsEditor'
+import { BRAND_ASSET_ROLE_LABELS, BrandKitAssetsEditor } from './BrandKitAssetsEditor'
 import { BrandPersonalizationDiagnostics } from './BrandPersonalizationDiagnostics'
-import { BrandKitEngineControls } from './BrandKitEngineControls'
+import { BRAND_KIT_ENGINES, BRAND_KIT_MODE_LABELS, BrandKitEngineControls, effectiveBrandKitEngineRule } from './BrandKitEngineControls'
 import { BrandKitPaletteEditor } from './BrandKitPaletteEditor'
 
 const CANDIDATE_LABELS: Record<BrandPaletteCandidateId, string> = {
@@ -37,36 +40,6 @@ function formatTimestamp(value: string | null | undefined): string {
   return Number.isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString()
 }
 
-
-function SyncStatus() {
-  const { loading, syncing, error, usingCachedActiveKit, activeMetadata, refresh, clearError } = useBrandKitStore(useShallow(state => ({
-    loading: state.loading,
-    syncing: state.syncing,
-    error: state.error,
-    usingCachedActiveKit: state.usingCachedActiveKit,
-    activeMetadata: state.activeMetadata,
-    refresh: state.refresh,
-    clearError: state.clearError,
-  })))
-  const label = loading ? 'Loading from cloud'
-    : syncing ? 'Syncing changes'
-      : usingCachedActiveKit ? 'Using cached Brand Kit'
-        : activeMetadata.source === 'database' ? 'Cloud synced'
-          : 'Not synced'
-  return (
-    <div className={`bk-sync-status vsm-settings-detail${error ? ' vsm-settings-detail--error' : ''}`} role="status" aria-live="polite">
-      <span>{label}</span>
-      {(error || activeMetadata.lastSyncedAt) && (
-        <span>{error ?? `Last synced ${formatTimestamp(activeMetadata.lastSyncedAt)}`}</span>
-      )}
-      {error && (
-        <IconChipButton type="button" onClick={() => { clearError(); void refresh() }}>
-          Retry
-        </IconChipButton>
-      )}
-    </div>
-  )
-}
 
 function ExtractedPalettePanel({
   analysis,
@@ -148,6 +121,81 @@ function ExtractedPalettePanel({
   )
 }
 
+
+type BrandKitTab = 'overview' | 'assets' | 'palette' | 'engines'
+const BRAND_KIT_TABS: ReadonlyArray<{ id: BrandKitTab; label: string }> = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'assets', label: 'Assets' },
+  { id: 'palette', label: 'Palette' },
+  { id: 'engines', label: 'Engines' },
+]
+
+/** This kit's own cloud state; the library cards and the detail footer read it independently of every other kit. */
+function KitSyncStatus({ kit, isActive }: { kit: BrandKit; isActive: boolean }) {
+  const { entry, loading, error, usingCachedActiveKit, refresh, clearError } = useBrandKitStore(useShallow(state => ({
+    entry: state.kitSync[kit.id],
+    loading: state.loading,
+    error: state.error,
+    usingCachedActiveKit: state.usingCachedActiveKit,
+    refresh: state.refresh,
+    clearError: state.clearError,
+  })))
+  const failed = entry?.status === 'error' || Boolean(error && !entry)
+  const label = loading ? 'Loading from cloud'
+    : entry?.status === 'syncing' ? 'Syncing changes'
+      : entry?.status === 'error' ? 'Sync failed'
+        : usingCachedActiveKit && isActive ? 'Using cached Brand Kit'
+          : entry?.status === 'synced' ? 'Cloud synced'
+            : 'Not synced'
+  const detail = entry?.error ?? (failed ? error : null)
+  return (
+    <div className={`bk-sync-status vsm-settings-detail${failed ? ' vsm-settings-detail--error' : ''}`} role="status" aria-live="polite">
+      <span className={`bk-sync-dot bk-sync-dot--${failed ? 'error' : entry?.status === 'syncing' || loading ? 'syncing' : entry?.status === 'synced' ? 'synced' : 'idle'}`} aria-hidden="true" />
+      <span>{label}</span>
+      {(detail || entry?.lastSyncedAt) && <span>{detail ?? `Last synced ${formatTimestamp(entry?.lastSyncedAt)}`}</span>}
+      {failed && (
+        <IconChipButton type="button" onClick={() => { clearError(); void refresh() }}>
+          Retry
+        </IconChipButton>
+      )}
+    </div>
+  )
+}
+
+/** Renders the selected kit's identity from its own palette, so edits show here before (or without) the kit driving the performance. */
+function BrandPreview({ kit, isActive }: { kit: BrandKit; isActive: boolean }) {
+  const { palette } = kit
+  return (
+    <div
+      className="bk-preview"
+      style={{ background: `color-mix(in srgb, ${palette.background} 78%, ${palette.primary} 10%)`, color: palette.text }}
+      aria-label={`${kit.name} brand preview`}
+    >
+      <span className="bk-preview-name" style={{ color: palette.primary }}>{kit.name}</span>
+      <span className="bk-preview-bars" aria-hidden="true">
+        {[palette.primary, palette.secondary, palette.accent, palette.highlight].map((color, index) => <i key={index} style={{ background: color }} />)}
+      </span>
+      <span className="bk-preview-caption">{isActive ? 'Live Brand Preview' : 'Brand Preview · not active in your performance'}</span>
+    </div>
+  )
+}
+
+function OverviewSummaryRow({ label, value }: { label: string; value: string }) {
+  return <div className="bk-summary-row"><dt>{label}</dt><dd>{value}</dd></div>
+}
+
+function downloadKitExport(kit: BrandKit, assets: BrandKitAssetWithMedia[]) {
+  const blob = new Blob([JSON.stringify(serializeBrandKitExport(kit, assets), null, 2)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${kit.name.trim().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'brand-kit'}.brand-kit.json`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 0)
+}
+
 export function BrandKitSettingsPanel() {
   const {
     currentUserId,
@@ -157,9 +205,11 @@ export function BrandKitSettingsPanel() {
     loadingAssetsForKitId,
     loading,
     syncing,
+    kitSync,
     createKit,
     updateKit,
     deleteKit,
+    duplicateKit,
     activateKit,
     loadAssetsForKit,
   } = useBrandKitStore(useShallow(state => ({
@@ -170,9 +220,11 @@ export function BrandKitSettingsPanel() {
     loadingAssetsForKitId: state.loadingAssetsForKitId,
     loading: state.loading,
     syncing: state.syncing,
+    kitSync: state.kitSync,
     createKit: state.createKit,
     updateKit: state.updateKit,
     deleteKit: state.deleteKit,
+    duplicateKit: state.duplicateKit,
     activateKit: state.activateKit,
     loadAssetsForKit: state.loadAssetsForKit,
   })))
@@ -181,23 +233,28 @@ export function BrandKitSettingsPanel() {
     updateMediaMetadata: state.updateMediaMetadata,
   })))
   const [selectedKitId, setSelectedKitId] = useState<string | null>(activeKit?.id ?? kits[0]?.id ?? null)
+  const [tab, setTab] = useState<BrandKitTab>('overview')
   const [suggestedName, setSuggestedName] = useState('My Brand Kit')
   const [creating, setCreating] = useState(false)
   const [newKitName, setNewKitName] = useState('')
+  const [renaming, setRenaming] = useState(false)
   const [renameDraft, setRenameDraft] = useState('')
   const [deleteConfirm, setDeleteConfirm] = useState(false)
+  const [showDiagnostics, setShowDiagnostics] = useState(false)
+  const [menuAnchor, setMenuAnchor] = useState<{ x: number; y: number } | null>(null)
   const [selectedCandidate, setSelectedCandidate] = useState<BrandPaletteCandidateId>('faithful')
   const [selectedSourceAssetId, setSelectedSourceAssetId] = useState<string | null>(null)
   const [analysisState, setAnalysisState] = useState<'idle' | 'analyzing' | 'error'>('idle')
   const [notice, setNotice] = useState<string | null>(null)
   const newNameInputRef = useRef<HTMLInputElement>(null)
+  const renameInputRef = useRef<HTMLInputElement>(null)
 
   const kit = useMemo(
     () => kits.find(candidate => candidate.id === selectedKitId) ?? activeKit ?? kits[0] ?? null,
     [kits, selectedKitId, activeKit],
   )
   const kitId = kit?.id ?? null
-  const kitName = kit?.name ?? ''
+  const isActive = Boolean(kit && activeKit?.id === kit.id)
   const assets = useMemo(
     () => kitId ? (assetsByKitId[kitId] ?? []) : [],
     [assetsByKitId, kitId],
@@ -220,11 +277,16 @@ export function BrandKitSettingsPanel() {
   }, [creating])
 
   useEffect(() => {
+    if (renaming) renameInputRef.current?.select()
+  }, [renaming])
+
+  useEffect(() => {
     if (!kitId) return
-    setRenameDraft(kitName)
+    setRenaming(false)
     setDeleteConfirm(false)
+    setMenuAnchor(null)
     void loadAssetsForKit(kitId)
-  }, [kitId, kitName, loadAssetsForKit])
+  }, [kitId, loadAssetsForKit])
 
   useEffect(() => {
     if (!currentUserId) return
@@ -251,21 +313,30 @@ export function BrandKitSettingsPanel() {
     const created = await createKit({ name })
     if (!created) return
     setSelectedKitId(created.id)
+    setTab('overview')
     setCreating(false)
     setNewKitName(suggestedName)
-    await activateKit(created.id)
+    // Creating a kit never replaces the active one; only a first kit becomes active so personalization has something to apply.
+    if (!useBrandKitStore.getState().activeKit) await activateKit(created.id)
   }
 
   async function commitRename() {
     if (!kit) return
     const name = renameDraft.trim()
-    if (!name || name === kit.name) { setRenameDraft(kit.name); return }
+    setRenaming(false)
+    if (!name || name === kit.name) return
     await updateKit(kit.id, { name })
   }
 
   async function patchKit(patch: Partial<BrandKit>) {
     if (!kit) return
     await updateKit(kit.id, patch)
+  }
+
+  async function handleDuplicate() {
+    if (!kit) return
+    const copy = await duplicateKit(kit.id)
+    if (copy) { setSelectedKitId(copy.id); setTab('overview') }
   }
 
   function applyAnalysis(analysis: BrandPaletteAnalysis) {
@@ -318,161 +389,254 @@ export function BrandKitSettingsPanel() {
     }
   }
 
-  return (
-    <div className="bk-settings">
-      <section className="vsm-settings-group" aria-labelledby="bk-settings-heading">
-        <div className="vsm-settings-group-heading vsm-settings-group-heading--action">
-          <h2 id="bk-settings-heading" className="vsm-settings-group-title">
-            <AppIcon kind="brand" size={15} />
-            Brand Kit
-          </h2>
-          {kit && !creating && (
-            <IconChipButton
-              type="button"
-              icon={<AppIcon kind="plus" size={14} />}
-              onClick={() => { setCreating(true); setNewKitName(suggestedName) }}
-              disabled={syncing}
-            >New Kit</IconChipButton>
-          )}
-        </div>
+  const newKitForm = (
+    <div className="bk-new-kit-form">
+      <TextInputRow
+        id={kit ? 'bk-new-name' : 'bk-first-name'}
+        inputRef={newNameInputRef}
+        label={kit ? 'New Brand Kit name' : 'Brand Kit name'}
+        value={newKitName}
+        onChange={setNewKitName}
+        placeholder={suggestedName}
+        maxLength={120}
+      />
+      <div className="vsm-settings-actions bk-kit-actions">
+        <IconChipButton type="button" tone="primary" onClick={() => void handleCreate()} disabled={syncing}>Create Brand Kit</IconChipButton>
+        {kit && <IconChipButton type="button" onClick={() => setCreating(false)}>Cancel</IconChipButton>}
+      </div>
+    </div>
+  )
 
-        {!currentUserId && !loading ? (
-          <p className="bk-description">Sign in to create and sync Brand Kits.</p>
-        ) : (
-          <div className="bk-kit-controls">
-            {kit && (
-              <>
-                <SelectRow
-                  id="bk-selected-kit"
-                  label="Kit to edit"
-                  value={kit.id}
-                  onChange={setSelectedKitId}
-                  options={kits.map(candidate => ({
-                    value: candidate.id,
-                    label: candidate.name,
-                    description: candidate.id === activeKit?.id ? 'Active kit' : undefined,
-                  }))}
-                  showOptionDescriptions
-                  menuSearch
-                  menuSearchPlaceholder="Search Brand Kits"
-                />
-                <TextInputRow
-                  id="bk-kit-name"
-                  label="Brand Kit name"
-                  value={renameDraft}
-                  maxLength={120}
-                  onChange={setRenameDraft}
-                  onBlur={() => void commitRename()}
-                />
-                <div className="vsm-settings-actions bk-kit-actions">
-                  {activeKit?.id === kit.id
-                    ? <StatusBadge tone="playing">Active kit</StatusBadge>
-                    : <IconChipButton type="button" tone="primary" onClick={() => void activateKit(kit.id)} disabled={syncing}>Activate</IconChipButton>}
-                  {deleteConfirm ? (
-                    <div className="vsm-settings-actions bk-delete-confirm" role="group" aria-label={`Confirm deletion of ${kit.name}`}>
-                      <span>Delete this kit?</span>
-                      <IconChipButton type="button" className="dv-icon-chip--danger" disabled={syncing} onClick={async () => {
-                        const deleted = await deleteKit(kit.id)
-                        if (deleted) setSelectedKitId(useBrandKitStore.getState().activeKit?.id ?? useBrandKitStore.getState().kits[0]?.id ?? null)
-                      }}>Confirm</IconChipButton>
-                      <IconChipButton type="button" onClick={() => setDeleteConfirm(false)}>Cancel</IconChipButton>
-                    </div>
-                  ) : <IconChipButton type="button" className="dv-icon-chip--danger" onClick={() => setDeleteConfirm(true)}>Delete</IconChipButton>}
-                </div>
-              </>
-            )}
-
-            {(creating || (!kit && !loading)) && (
-              <>
-                <TextInputRow
-                  id={kit ? 'bk-new-name' : 'bk-first-name'}
-                  inputRef={newNameInputRef}
-                  label={kit ? 'New Brand Kit name' : 'Brand Kit name'}
-                  value={newKitName}
-                  onChange={setNewKitName}
-                  placeholder={suggestedName}
-                  maxLength={120}
-                />
-                <div className="vsm-settings-actions bk-kit-actions">
-                  <IconChipButton type="button" tone="primary" onClick={() => void handleCreate()} disabled={syncing}>Create Brand Kit</IconChipButton>
-                  {kit && <IconChipButton type="button" onClick={() => setCreating(false)}>Cancel</IconChipButton>}
-                </div>
-              </>
-            )}
-
-            <SyncStatus />
+  if (!kit) {
+    return (
+      <div className="bk-settings">
+        <section className="vsm-settings-group" aria-labelledby="bk-settings-heading">
+          <div className="vsm-settings-group-heading">
+            <h2 id="bk-settings-heading" className="vsm-settings-group-title">
+              <AppIcon kind="brand" size={15} />
+              Brand Kit
+            </h2>
           </div>
+          {!currentUserId && !loading
+            ? <p className="bk-description">Sign in to create and sync Brand Kits.</p>
+            : loading
+              ? <div className="bk-sync-status vsm-settings-detail" role="status" aria-live="polite"><span className="bk-sync-dot bk-sync-dot--syncing" aria-hidden="true" /><span>Loading from cloud</span></div>
+              : newKitForm}
+        </section>
+      </div>
+    )
+  }
+
+  const menuItems: ContextActionMenuItem[] = [
+    ...(!isActive ? [{ id: 'activate', label: 'Set as Active', onSelect: () => void activateKit(kit.id), disabled: syncing }] : []),
+    { id: 'rename', label: 'Rename', onSelect: () => { setRenameDraft(kit.name); setRenaming(true) } },
+    { id: 'duplicate', label: 'Duplicate', onSelect: () => void handleDuplicate(), disabled: syncing },
+    { id: 'export', label: 'Export', onSelect: () => downloadKitExport(kit, assets) },
+    { id: 'diagnostics', label: showDiagnostics ? 'Hide personalization diagnostics' : 'Personalization diagnostics', onSelect: () => setShowDiagnostics(value => !value), dividerBefore: true },
+    { id: 'delete', label: 'Delete', onSelect: () => setDeleteConfirm(true), danger: true, dividerBefore: true },
+  ]
+
+  return (
+    <div className="bk-settings bk-settings--library">
+      <section className="bk-library" aria-labelledby="bk-library-heading">
+        <h2 id="bk-library-heading" className="vsm-settings-group-title">
+          <AppIcon kind="brand" size={15} />
+          Brand Library
+        </h2>
+        <ul className="bk-library-list" aria-label="Brand Kits">
+          {kits.map(candidate => {
+            const selected = candidate.id === kit.id
+            const active = candidate.id === activeKit?.id
+            const sync = kitSync[candidate.id]?.status
+            return (
+              <li key={candidate.id}>
+                <button
+                  type="button"
+                  className={`bk-kit-card${selected ? ' bk-kit-card--selected' : ''}`}
+                  aria-current={selected ? 'true' : undefined}
+                  onClick={() => { setSelectedKitId(candidate.id); setCreating(false) }}
+                >
+                  <span className="bk-kit-card-name" style={{ color: candidate.palette.primary }}>{candidate.name}</span>
+                  <span className="bk-kit-card-status">
+                    {active && <span className="bk-kit-card-dot" aria-hidden="true" />}
+                    {active ? 'Active kit' : 'Saved kit'}
+                    {sync === 'syncing' && <span className="bk-kit-card-sync"> · Syncing</span>}
+                    {sync === 'error' && <span className="bk-kit-card-sync bk-kit-card-sync--error"> · Sync failed</span>}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+        {creating ? newKitForm : (
+          <button type="button" className="bk-new-kit" onClick={() => { setCreating(true); setNewKitName(suggestedName) }} disabled={syncing}>
+            <AppIcon kind="plus" size={14} />
+            New Kit
+          </button>
         )}
       </section>
 
-      {kit && (
-        <>
-          <DualRailCollapsible label="Personalization" className="vsm-settings-group bk-settings-disclosure">
-            <ToggleRow
-              value={kit.autoApply}
-              onChange={autoApply => void patchKit({ autoApply })}
-              label="Automatic visual personalization"
-              description="Apply this kit at render and preview time. Turn it off to keep original preset palettes."
-              disabled={syncing}
-            />
-            <ToggleRow
-              value={kit.useForAppAccent}
-              onChange={useForAppAccent => void patchKit({ useForAppAccent })}
-              label="Use for application accents"
-              description="Use the Brand Kit primary color for selected STAGELESS interface accents."
-              disabled={syncing}
-            />
-            <BrandPersonalizationDiagnostics />
-          </DualRailCollapsible>
+      <section className="bk-detail" aria-labelledby="bk-detail-heading">
+        <div className="bk-detail-heading">
+          {renaming ? (
+            <form
+              className="bk-rename-form"
+              onSubmit={event => { event.preventDefault(); void commitRename() }}
+              onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setRenaming(false) } }}
+            >
+              <TextInputRow id="bk-kit-name" inputRef={renameInputRef} label="Brand Kit name" value={renameDraft} maxLength={120} onChange={setRenameDraft} />
+              <div className="vsm-settings-actions">
+                <IconChipButton type="submit" tone="primary" disabled={syncing}>Save</IconChipButton>
+                <IconChipButton type="button" onClick={() => setRenaming(false)}>Cancel</IconChipButton>
+              </div>
+            </form>
+          ) : (
+            <h2 id="bk-detail-heading" className="vsm-settings-group-title bk-detail-title">{kit.name}</h2>
+          )}
+          <div className="bk-detail-actions">
+            {isActive
+              ? <StatusBadge tone="playing">Active kit</StatusBadge>
+              : <IconChipButton type="button" tone="primary" onClick={() => void activateKit(kit.id)} disabled={syncing}>Set as Active</IconChipButton>}
+            <IconChipButton
+              type="button"
+              className="bk-overflow-button"
+              aria-label={`${kit.name} actions`}
+              aria-haspopup="menu"
+              aria-expanded={Boolean(menuAnchor)}
+              onClick={event => {
+                const rect = event.currentTarget.getBoundingClientRect()
+                setMenuAnchor({ x: rect.right, y: rect.bottom + 4 })
+              }}
+            >
+              <AppIcon kind="more" size={14} color="currentColor" />
+            </IconChipButton>
+          </div>
+        </div>
+        {menuAnchor && (
+          <ContextActionMenu
+            x={menuAnchor.x}
+            y={menuAnchor.y}
+            ariaLabel={`${kit.name} actions`}
+            items={menuItems}
+            onClose={() => setMenuAnchor(null)}
+          />
+        )}
 
-          <DualRailCollapsible label="Brand assets" className="vsm-settings-group bk-settings-disclosure" defaultOpen={false} keepMounted>
-            {loadingAssetsForKitId === kit.id
-              ? <div className="bk-state" role="status">Loading linked assets…</div>
-              : <BrandKitAssetsEditor kitId={kit.id} assets={assets} onPaletteAnalysis={applyAnalysis} />}
-          </DualRailCollapsible>
+        {deleteConfirm && (
+          <div className="vsm-settings-actions bk-delete-confirm" role="group" aria-label={`Confirm deletion of ${kit.name}`}>
+            <span>Delete {kit.name}? This cannot be undone.</span>
+            <IconChipButton type="button" className="dv-icon-chip--danger" disabled={syncing} onClick={async () => {
+              const deleted = await deleteKit(kit.id)
+              if (deleted) setSelectedKitId(useBrandKitStore.getState().activeKit?.id ?? useBrandKitStore.getState().kits[0]?.id ?? null)
+            }}>Confirm</IconChipButton>
+            <IconChipButton type="button" onClick={() => setDeleteConfirm(false)}>Cancel</IconChipButton>
+          </div>
+        )}
 
-          <DualRailCollapsible label="Palette" className="vsm-settings-group bk-settings-disclosure" defaultOpen={false}>
-            {paletteSources.length > 1 && (
-              <SelectRow
-                id="bk-palette-source"
-                label="Palette source to analyze"
-                value={selectedSource?.id ?? ''}
-                onChange={setSelectedSourceAssetId}
-                options={paletteSources.map(source => ({
-                  value: source.id,
-                  label: items.find(item => item.dbId === source.mediaItemId)?.name ?? source.media?.name ?? 'Missing media',
-                }))}
+        {showDiagnostics && (
+          <div className="bk-diagnostics-panel">
+            <DualRailNestedScope><BrandPersonalizationDiagnostics defaultOpen /></DualRailNestedScope>
+            <IconChipButton type="button" onClick={() => setShowDiagnostics(false)}>Close diagnostics</IconChipButton>
+          </div>
+        )}
+
+        <BrandPreview kit={kit} isActive={isActive} />
+
+        <UnderlineTabs tabs={BRAND_KIT_TABS} activeTab={tab} onChange={setTab} ariaLabel={`${kit.name} sections`} className="bk-detail-tabs" />
+
+        <div className="bk-tab-panel" role="tabpanel" aria-label={BRAND_KIT_TABS.find(entry => entry.id === tab)?.label}>
+          <DualRailNestedScope>
+          {tab === 'overview' && (
+            <>
+              <DualRailCollapsible label="Personalization" className="vsm-settings-group bk-settings-disclosure" defaultOpen={false}>
+                <ToggleRow
+                  value={kit.autoApply}
+                  onChange={autoApply => void patchKit({ autoApply })}
+                  label="Automatic visual personalization"
+                  description={isActive
+                    ? 'Apply this kit at render and preview time. Turn it off to keep original preset palettes.'
+                    : 'Applies at render and preview time once this kit is active. Turn it off to keep original preset palettes.'}
+                  disabled={syncing}
+                />
+                <ToggleRow
+                  value={kit.useForAppAccent}
+                  onChange={useForAppAccent => void patchKit({ useForAppAccent })}
+                  label="Use for application accents"
+                  description="Use the Brand Kit primary color for selected STAGELESS interface accents while this kit is active."
+                  disabled={syncing}
+                />
+              </DualRailCollapsible>
+              <DualRailCollapsible label="Brand Assets" className="vsm-settings-group bk-settings-disclosure" defaultOpen={false}>
+                {loadingAssetsForKitId === kit.id ? <div className="bk-state" role="status">Loading linked assets…</div> : (
+                  <dl className="bk-summary">
+                    {assets.length === 0
+                      ? <OverviewSummaryRow label="Linked assets" value="None yet" />
+                      : assets.map(asset => <OverviewSummaryRow key={asset.id} label={BRAND_ASSET_ROLE_LABELS[asset.role]} value={items.find(item => item.dbId === asset.mediaItemId)?.name ?? asset.media?.name ?? 'Missing media'} />)}
+                  </dl>
+                )}
+                <IconChipButton type="button" onClick={() => setTab('assets')}>Manage assets</IconChipButton>
+              </DualRailCollapsible>
+              <DualRailCollapsible label="Engine Configuration" className="vsm-settings-group bk-settings-disclosure" defaultOpen={false}>
+                <dl className="bk-summary">
+                  {BRAND_KIT_ENGINES.map(engine => {
+                    const rule = effectiveBrandKitEngineRule(kit, engine.id)
+                    return <OverviewSummaryRow key={engine.id} label={engine.label} value={`${BRAND_KIT_MODE_LABELS[rule.mode]} · ${Math.round(rule.strength * 100)}%`} />
+                  })}
+                </dl>
+                <IconChipButton type="button" onClick={() => setTab('engines')}>Configure engines</IconChipButton>
+              </DualRailCollapsible>
+            </>
+          )}
+
+          {tab === 'assets' && (loadingAssetsForKitId === kit.id
+            ? <div className="bk-state" role="status">Loading linked assets…</div>
+            : <BrandKitAssetsEditor kitId={kit.id} assets={assets} onPaletteAnalysis={applyAnalysis} />)}
+
+          {tab === 'palette' && (
+            <div className="bk-palette-tab">
+              {paletteSources.length > 1 && (
+                <SelectRow
+                  id="bk-palette-source"
+                  label="Palette source to analyze"
+                  value={selectedSource?.id ?? ''}
+                  onChange={setSelectedSourceAssetId}
+                  options={paletteSources.map(source => ({
+                    value: source.id,
+                    label: items.find(item => item.dbId === source.mediaItemId)?.name ?? source.media?.name ?? 'Missing media',
+                  }))}
+                />
+              )}
+              <ExtractedPalettePanel
+                analysis={kit.extractedPalette}
+                selectedCandidate={selectedCandidate}
+                analysisState={analysisState}
+                sourceName={sourceMediaItem?.title || sourceMediaItem?.name || selectedSource?.media?.name || null}
+                onSelectCandidate={id => {
+                  setSelectedCandidate(id)
+                  const palette = kit.extractedPalette?.candidates[id]
+                  if (palette) void patchKit({ palette })
+                }}
+                onRestore={() => {
+                  const palette = kit.extractedPalette?.candidates[selectedCandidate]
+                  if (palette) void patchKit({ palette })
+                }}
+                onReanalyze={() => void reanalyze()}
               />
-            )}
-            <ExtractedPalettePanel
-              analysis={kit.extractedPalette}
-              selectedCandidate={selectedCandidate}
-              analysisState={analysisState}
-              sourceName={sourceMediaItem?.title || sourceMediaItem?.name || selectedSource?.media?.name || null}
-              onSelectCandidate={id => {
-                setSelectedCandidate(id)
-                const palette = kit.extractedPalette?.candidates[id]
-                if (palette) void patchKit({ palette })
-              }}
-              onRestore={() => {
-                const palette = kit.extractedPalette?.candidates[selectedCandidate]
-                if (palette) void patchKit({ palette })
-              }}
-              onReanalyze={() => void reanalyze()}
-            />
-            {notice && <div className="bk-inline-success" role="status">{notice}</div>}
-            <BrandKitPaletteEditor
-              palette={kit.palette}
-              resetPalette={kit.extractedPalette?.candidates[selectedCandidate] ?? DEFAULT_BRAND_PALETTE}
-              onChange={palette => void patchKit({ palette })}
-            />
-          </DualRailCollapsible>
+              {notice && <div className="bk-inline-success" role="status">{notice}</div>}
+              <BrandKitPaletteEditor
+                palette={kit.palette}
+                resetPalette={kit.extractedPalette?.candidates[selectedCandidate] ?? DEFAULT_BRAND_PALETTE}
+                onChange={palette => void patchKit({ palette })}
+              />
+            </div>
+          )}
 
-          <DualRailCollapsible label="Engine personalization" className="vsm-settings-group bk-settings-disclosure" defaultOpen={false}>
-            <BrandKitEngineControls kit={kit} onChange={engineRules => void patchKit({ engineRules })} />
-          </DualRailCollapsible>
-        </>
-      )}
+          {tab === 'engines' && <BrandKitEngineControls kit={kit} onChange={engineRules => void patchKit({ engineRules })} />}
+          </DualRailNestedScope>
+        </div>
+
+        <KitSyncStatus kit={kit} isActive={isActive} />
+      </section>
     </div>
   )
 }

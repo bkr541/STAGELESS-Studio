@@ -25,9 +25,17 @@ Brand Kit is the shared personalization system for palettes, logos, image assets
 
 ## Settings interface
 
-Brand Kit uses the Settings popup's shared panels and scrolling content area. The Brand Kit group contains kit selection, creation, renaming, activation, deletion, and cloud sync status. Personalization, Brand assets, Palette, and Engine personalization use `DualRailCollapsible` groups in a single column. Asset roles and engine settings use nested disclosures. The panel uses shared form rows, underline dropdowns, icon chip actions, and palette rows.
+Brand Kit uses the Settings popup's scrolling content area in two columns (one column below 900px).
 
-The kit selector supports search. Selecting a saved kit opens it for editing, and Activate applies it. Creating a kit makes it active.
+- **Brand Library** lists every kit as a card: the name in the kit's primary color, and "Active kit" or "Saved kit". A card also shows "Syncing" or "Sync failed" for that kit only. "+ New Kit" opens an inline name field.
+- **Kit detail** shows the selected kit. The header holds the kit name, "Set as Active" (or the Active kit badge) and an overflow menu with Rename, Duplicate, Export, Personalization diagnostics and Delete. Delete asks for confirmation.
+- **Brand Preview** draws the selected kit's name and palette from the kit itself, so an inactive kit can be previewed and edited without changing the performance.
+- **Tabs:** Overview (Personalization toggles plus Brand Assets and Engine Configuration summaries), Assets, Palette, and Engines. Everything inside the detail uses the nested group-header role (`DualRailNestedScope`).
+- **Sync status** at the bottom reports this kit's own state from `kitSync` in the store, with Retry on failure.
+
+Selecting or editing a kit never activates it; only "Set as Active" does. A newly created kit becomes active only when no kit is active. Duplicate copies the settings and asset links into a new, inactive kit named "<name> copy". Export downloads a `stageless.brand-kit` JSON file of the kit's settings; linked media is listed by role and name, not embedded. There is no import yet.
+
+The personalization diagnostics describe the active kit and open only from the overflow menu.
 
 ## Data model
 
