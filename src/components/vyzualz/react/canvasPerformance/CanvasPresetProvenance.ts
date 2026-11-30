@@ -36,6 +36,7 @@ const CANONICAL_CANVAS_PRESET_FIELDS: ReadonlyArray<keyof CanvasPresetSettings> 
   'contour',
   'inlay',
   'strata',
+  'erode',
   'membrane',
   'inflate',
   'singularity',

@@ -2,6 +2,7 @@ import {DEFAULT_CANVAS_INFLATE_SETTINGS,type CanvasInflateSettings} from './rend
 import {DEFAULT_CANVAS_MEMBRANE_SETTINGS,type CanvasMembraneSettings} from './renderers/membrane/MembraneSettings'
 import {DEFAULT_CANVAS_INLAY_SETTINGS,type CanvasInlaySettings} from './renderers/inlay/InlaySettings'
 import {DEFAULT_CANVAS_STRATA_SETTINGS,type CanvasStrataSettings} from './renderers/strata/StrataSettings'
+import {DEFAULT_CANVAS_ERODE_SETTINGS,type CanvasErodeSettings} from './renderers/erode/ErodeSettings'
 import {DEFAULT_CANVAS_CONTOUR_SETTINGS,type CanvasContourSettings} from './renderers/contour/ContourSettings'
 import { DEFAULT_CANVAS_SINGULARITY_SETTINGS, type CanvasSingularitySettings } from './renderers/singularity/SingularitySettings'
 import { createCinematicWorldConfig } from './CinematicWorldConfig'
@@ -123,6 +124,7 @@ export type CanvasPresetId =
   | 'canvas-contour'
   | 'canvas-inlay'
   | 'canvas-strata'
+  | 'canvas-erode'
   | 'canvas-membrane'
   | 'canvas-inflate'
   | 'canvas-morph'
@@ -130,7 +132,7 @@ export type CanvasPresetId =
   | 'canvas-divinity'
   | 'canvas-vhs'
 
-export type CanvasPresetRendererKind = 'standard' | 'particleAura' | 'fragmentCollage' | 'laserImageFx' | 'cutbank' | 'shiftgrid' | 'imageMutation' | 'dataBleed' | 'phaseDrag' | 'cellular' | 'terminal' | 'fluidity' | 'morph' | 'contour' | 'inlay' | 'strata' | 'membrane' | 'inflate' | 'singularity' | 'divinity' | 'vhs'
+export type CanvasPresetRendererKind = 'standard' | 'particleAura' | 'fragmentCollage' | 'laserImageFx' | 'cutbank' | 'shiftgrid' | 'imageMutation' | 'dataBleed' | 'phaseDrag' | 'cellular' | 'terminal' | 'fluidity' | 'morph' | 'contour' | 'inlay' | 'strata' | 'erode' | 'membrane' | 'inflate' | 'singularity' | 'divinity' | 'vhs'
 export type CanvasPresetColorMode = 'original' | 'palette' | 'audioReactive'
 export type CanvasParticleQuality = 'low' | 'balanced' | 'high'
 export type CanvasLaserImageEffect =
@@ -323,6 +325,7 @@ export interface CanvasPresetSettings {
   membrane: CanvasMembraneSettings
   inlay: CanvasInlaySettings
   strata: CanvasStrataSettings
+  erode: CanvasErodeSettings
   contour: CanvasContourSettings
   morph: CanvasMorphSettings
   singularity: CanvasSingularitySettings
@@ -515,6 +518,7 @@ export const DEFAULT_CANVAS_PRESET_SETTINGS: CanvasPresetSettings = {
   membrane: DEFAULT_CANVAS_MEMBRANE_SETTINGS,
   inlay: DEFAULT_CANVAS_INLAY_SETTINGS,
   strata: DEFAULT_CANVAS_STRATA_SETTINGS,
+  erode: DEFAULT_CANVAS_ERODE_SETTINGS,
   contour: DEFAULT_CANVAS_CONTOUR_SETTINGS,
   morph: DEFAULT_CANVAS_MORPH_SETTINGS,
   singularity: DEFAULT_CANVAS_SINGULARITY_SETTINGS,
@@ -991,6 +995,9 @@ export const CANVAS_PRESETS: CanvasPresetDefinition[] = [
     id: 'canvas-contour',name:'Contour',description:'Source-derived signed-distance bands, inward and outward wavefronts, topographic lines and musical echoes.',accent:'#00d8e5',rendererKind:'contour',settings:{...DEFAULT_CANVAS_PRESET_SETTINGS,drySourceMix:0,sourceVisibility:0,intensity:0,contour:DEFAULT_CANVAS_CONTOUR_SETTINGS},controls:[],
   },
 
+  {
+    id:'canvas-erode',name:'Erode',description:'Your wordmarks and logos split into pieces that typeset, erode like decaying ink, stutter, smear and scatter with the music, under film grain, dust, RGB split and bloom.',accent:'#e8e8e8',rendererKind:'erode',settings:{...DEFAULT_CANVAS_PRESET_SETTINGS,drySourceMix:0,sourceVisibility:0,intensity:0,erode:DEFAULT_CANVAS_ERODE_SETTINGS},controls:[],
+  },
   {
     id:'canvas-strata',name:'Strata',description:'Your images and SVGs as a living depth heat map: near shapes in shadow, the distance glowing, pulsing and cutting palettes with the music.',accent:'#d1261c',rendererKind:'strata',settings:{...DEFAULT_CANVAS_PRESET_SETTINGS,drySourceMix:0,sourceVisibility:0,intensity:0,strata:DEFAULT_CANVAS_STRATA_SETTINGS},controls:[],
   },

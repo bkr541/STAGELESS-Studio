@@ -16,6 +16,10 @@ import {CanvasStrataLayer} from './renderers/strata/CanvasStrataLayer'
 import {StrataControls} from './renderers/strata/StrataControls'
 import {isStrataClean} from './renderers/strata/StrataSettings'
 import {resolveStrataPoolItem} from './renderers/strata/StrataSource'
+import {CanvasErodeLayer} from './renderers/erode/CanvasErodeLayer'
+import {ErodeControls} from './renderers/erode/ErodeControls'
+import {isErodeClean} from './renderers/erode/ErodeSettings'
+import {resolveErodePoolItem} from './renderers/erode/ErodeSource'
 import {CanvasContourLayer} from './renderers/contour/CanvasContourLayer'
 import {ContourControls} from './renderers/contour/ContourControls'
 import {isContourClean} from './renderers/contour/ContourSettings'
@@ -405,6 +409,8 @@ function CanvasMediaLibrary({ compact = false }: { compact?: boolean }) {
   const inlaySettings = useReactStore(s => s.canvasPresetSettings.inlay)
   const strataSelected = useReactStore(s => s.selectedCanvasPresetId === 'canvas-strata')
   const strataSettings = useReactStore(s => s.canvasPresetSettings.strata)
+  const erodeSelected = useReactStore(s => s.selectedCanvasPresetId === 'canvas-erode')
+  const erodeSettings = useReactStore(s => s.canvasPresetSettings.erode)
   const membraneSelected = useReactStore(s => s.selectedCanvasPresetId === 'canvas-membrane')
   const membraneSettings = useReactStore(s => s.canvasPresetSettings.membrane)
   const inflateSelected = useReactStore(s => s.selectedCanvasPresetId === 'canvas-inflate')
@@ -584,6 +590,10 @@ function CanvasMediaLibrary({ compact = false }: { compact?: boolean }) {
         {contourSettings.sourceMode === 'pool' && <CanvasSelectRow label="Media Pool" value={contourSettings.poolId ?? ''} options={[{ value: '', label: 'Active Pool' }, ...orchestration.mediaPools.map(pool => ({ value: pool.id, label: pool.name }))]} onChange={poolId => setMorphSettings({ contour: { ...contourSettings, poolId: poolId || null } })} />}
         <div className="rv-ctrl-action-row"><button type="button" className="rv-ctrl-toggle" onClick={() => setMorphSettings({ contour: { ...contourSettings, sourceMode: 'default' } })}>Clear Source</button></div>
       </>}
+      {erodeSelected && <>
+        <CanvasSelectRow label="ERODE Source" value={erodeSettings.sourceMode} options={[{ value: 'single', label: 'Active Media' }, { value: 'pool', label: 'Media Pool (Stills)' }]} onChange={sourceMode => setMorphSettings({ erode: { ...erodeSettings, sourceMode: sourceMode as typeof erodeSettings.sourceMode } })} />
+        {erodeSettings.sourceMode === 'pool' && <CanvasSelectRow label="Media Pool" value={erodeSettings.poolId ?? ''} options={[{ value: '', label: 'Active Pool' }, ...orchestration.mediaPools.map(pool => ({ value: pool.id, label: pool.name }))]} onChange={poolId => setMorphSettings({ erode: { ...erodeSettings, poolId: poolId || null } })} />}
+      </>}
       {strataSelected && <>
         <CanvasSelectRow label="STRATA Source" value={strataSettings.sourceMode} options={[{ value: 'single', label: 'Active Media' }, { value: 'pool', label: 'Media Pool (Stills)' }]} onChange={sourceMode => setMorphSettings({ strata: { ...strataSettings, sourceMode: sourceMode as typeof strataSettings.sourceMode } })} />
         {strataSettings.sourceMode === 'pool' && <CanvasSelectRow label="Media Pool" value={strataSettings.poolId ?? ''} options={[{ value: '', label: 'Active Pool' }, ...orchestration.mediaPools.map(pool => ({ value: pool.id, label: pool.name }))]} onChange={poolId => setMorphSettings({ strata: { ...strataSettings, poolId: poolId || null } })} />}
@@ -611,7 +621,7 @@ function CanvasMediaLibrary({ compact = false }: { compact?: boolean }) {
         <div className="rv-ctrl-action-row"><button type="button" className="rv-ctrl-toggle" onClick={() => setMorphSettings({ singularity: { ...singularitySettings, sourceMode: 'default' } })}>Clear Source</button></div>
       </>}
       <MediaLibraryBrowser
-        activeMediaId={(inflateSelected && inflateSettings.sourceMode !== 'single') || (membraneSelected && membraneSettings.sourceMode !== 'single') || (inlaySelected && inlaySettings.sourceMode !== 'single') || (strataSelected && strataSettings.sourceMode !== 'single') || (contourSelected && contourSettings.sourceMode !== 'single') || (singularitySelected && singularitySettings.sourceMode !== 'single') || morphSelected && morphSettings.sourceMode !== 'single' ? null : activeCanvasMediaId}
+        activeMediaId={(inflateSelected && inflateSettings.sourceMode !== 'single') || (membraneSelected && membraneSettings.sourceMode !== 'single') || (inlaySelected && inlaySettings.sourceMode !== 'single') || (strataSelected && strataSettings.sourceMode !== 'single') || (erodeSelected && erodeSettings.sourceMode !== 'single') || (contourSelected && contourSettings.sourceMode !== 'single') || (singularitySelected && singularitySettings.sourceMode !== 'single') || morphSelected && morphSettings.sourceMode !== 'single' ? null : activeCanvasMediaId}
         onCardActionRequest={openMediaActions}
         context="canvas"
         title="Media Library"
@@ -1710,6 +1720,7 @@ export function CanvasEngineSurface({
   const [membranePoolBlock,setMembranePoolBlock] = useState(0)
   const [inlayPoolBlock,setInlayPoolBlock] = useState(0)
   const [strataPoolBlock,setStrataPoolBlock] = useState(0)
+  const [erodePoolBlock,setErodePoolBlock] = useState(0)
   const [contourPoolBlock,setContourPoolBlock] = useState(0)
   const [morphPoolBlock, setMorphPoolBlock] = useState(0)
   // A plain primary layer without effects is still eligible for direct rendering.
@@ -1762,6 +1773,20 @@ export function CanvasEngineSurface({
     const timer = window.setInterval(tick, 100)
     return () => window.clearInterval(timer)
   }, [strataOwnsSource, strataSourceMode, strataPool, reactivityActive, activeAudioTrackId])
+  const erodeOwnsSource = selectedCanvasPresetId === 'canvas-erode' && !runtimeCanvasShow && orchestrationSettings.renderMode === 'single' && !morphHasEffects
+  const erodePool = orchestrationSettings.mediaPools.find(pool => pool.id === (canvasPresetSettings.erode.poolId ?? orchestrationSettings.activeMediaPoolId))
+  const erodeSourceMode = canvasPresetSettings.erode.sourceMode
+  useEffect(() => {
+    if (!erodeOwnsSource || erodeSourceMode !== 'pool') { setErodePoolBlock(0); return }
+    if (erodePool?.mediaIds.length) void useMediaStore.getState().ensureMediaSigned(erodePool.mediaIds, 'visible')
+    const tick = () => {
+      const context = particlePerformanceContextRef.current
+      if (reactivityActive && context?.capabilities.beatGrid && context.confidence.grid > .15) setErodePoolBlock(Math.max(0, context.performanceFourBarBlockIndex))
+    }
+    tick()
+    const timer = window.setInterval(tick, 100)
+    return () => window.clearInterval(timer)
+  }, [erodeOwnsSource, erodeSourceMode, erodePool, reactivityActive, activeAudioTrackId])
   const membraneOwnsSource = selectedCanvasPresetId === 'canvas-membrane' && !runtimeCanvasShow && orchestrationSettings.renderMode === 'single' && !morphHasEffects
   const membranePool = orchestrationSettings.mediaPools.find(pool => pool.id === (canvasPresetSettings.membrane.poolId ?? orchestrationSettings.activeMediaPoolId))
   const membraneSourceMode = canvasPresetSettings.membrane.sourceMode
@@ -1812,6 +1837,10 @@ export function CanvasEngineSurface({
       if(contourSourceMode === 'pool')return resolveContourPoolItem(contourPool?.mediaIds ?? [],mediaItems,contourPoolBlock)
       return selected
     }
+    if(erodeOwnsSource){
+      if(erodeSourceMode === 'pool')return resolveErodePoolItem(erodePool?.mediaIds ?? [],mediaItems,erodePoolBlock)
+      return selected
+    }
     if(strataOwnsSource){
       if(strataSourceMode === 'pool')return resolveStrataPoolItem(strataPool?.mediaIds ?? [],mediaItems,strataPoolBlock)
       return selected
@@ -1840,7 +1869,7 @@ export function CanvasEngineSurface({
     if (morphSourceMode === 'default') return MORPH_DEFAULT_SOURCE
     if (morphSourceMode === 'pool') return resolveMorphPoolItem(morphPool?.mediaIds ?? [], mediaItems, morphPoolBlock) ?? MORPH_DEFAULT_SOURCE
     return selected ?? MORPH_DEFAULT_SOURCE
-  }, [activeCanvasMediaId, mediaItems, inflateOwnsSource, inflateSourceMode, inflatePool, inflatePoolBlock, membraneOwnsSource, membraneSourceMode, membranePool, membranePoolBlock, inlayOwnsSource, inlaySourceMode, inlayPool, inlayPoolBlock, strataOwnsSource, strataSourceMode, strataPool, strataPoolBlock, contourOwnsSource, contourSourceMode, contourPool, contourPoolBlock, morphOwnsSource, morphSourceMode, morphPool, morphPoolBlock, singularityOwnsSource, singularitySourceMode, singularityPool, singularityPoolBlock])
+  }, [activeCanvasMediaId, mediaItems, inflateOwnsSource, inflateSourceMode, inflatePool, inflatePoolBlock, membraneOwnsSource, membraneSourceMode, membranePool, membranePoolBlock, inlayOwnsSource, inlaySourceMode, inlayPool, inlayPoolBlock, strataOwnsSource, strataSourceMode, strataPool, strataPoolBlock, erodeOwnsSource, erodeSourceMode, erodePool, erodePoolBlock, contourOwnsSource, contourSourceMode, contourPool, contourPoolBlock, morphOwnsSource, morphSourceMode, morphPool, morphPoolBlock, singularityOwnsSource, singularitySourceMode, singularityPool, singularityPoolBlock])
   useEffect(() => {
     if (!morphOwnsSource || morphSourceMode !== 'pool') { setMorphPoolBlock(0); return }
     if (morphPool?.mediaIds.length) void useMediaStore.getState().ensureMediaSigned(morphPool.mediaIds, 'visible')
@@ -1882,13 +1911,14 @@ export function CanvasEngineSurface({
   const membraneSelected = rendererKind === 'membrane'
   const inlaySelected = rendererKind === 'inlay'
   const strataSelected = rendererKind === 'strata'
+  const erodeSelected = rendererKind === 'erode'
   const contourSelected = rendererKind === 'contour'
   const morphSelected = rendererKind === 'morph'
   const singularitySelected = rendererKind === 'singularity'
   const fluiditySelected = rendererKind === 'fluidity'
   const divinitySelected = rendererKind === 'divinity'
   const vhsSelected = rendererKind === 'vhs'
-  const directImageSelected = mutagenSelected || dataBleedSelected || phaseDragSelected || cellularSelected || terminalSelected || morphSelected || contourSelected || inlaySelected || strataSelected || membraneSelected || inflateSelected || singularitySelected || fluiditySelected || divinitySelected || vhsSelected
+  const directImageSelected = mutagenSelected || dataBleedSelected || phaseDragSelected || cellularSelected || terminalSelected || morphSelected || contourSelected || inlaySelected || strataSelected || erodeSelected || membraneSelected || inflateSelected || singularitySelected || fluiditySelected || divinitySelected || vhsSelected
   const directImageSourceKey = `${rendererKind}:${fracturesSourceKey}`
   const cutbankActive = rendererKind === 'cutbank'
   const shiftgridDirectActive = canRenderShiftgridDirectPreset(rendererKind, runtimeCanvasShow != null)
@@ -1915,13 +1945,14 @@ export function CanvasEngineSurface({
   const membraneActive = directImageActive && membraneSelected
   const inlayActive = directImageActive && inlaySelected
   const strataActive = directImageActive && strataSelected
+  const erodeActive = directImageActive && erodeSelected
   const contourActive = directImageActive && contourSelected
   const morphActive = directImageActive && morphSelected
   const singularityActive = directImageActive && singularitySelected
   const fluidityActive = directImageActive && fluiditySelected
   const divinityActive = directImageActive && divinitySelected
   const vhsActive = directImageActive && vhsSelected
-  const directImageReconstructed = directImageActive && !singularitySelected && (inflateSelected ? isInflateClean(canvasPresetSettings.inflate) : membraneSelected ? isMembraneClean(canvasPresetSettings.membrane) : inlaySelected ? isInlayClean(canvasPresetSettings.inlay) : strataSelected ? isStrataClean(canvasPresetSettings.strata) : contourSelected ? isContourClean(canvasPresetSettings.contour) : vhsSelected
+  const directImageReconstructed = directImageActive && !singularitySelected && (inflateSelected ? isInflateClean(canvasPresetSettings.inflate) : membraneSelected ? isMembraneClean(canvasPresetSettings.membrane) : inlaySelected ? isInlayClean(canvasPresetSettings.inlay) : strataSelected ? isStrataClean(canvasPresetSettings.strata) : erodeSelected ? isErodeClean(canvasPresetSettings.erode) : contourSelected ? isContourClean(canvasPresetSettings.contour) : vhsSelected
     ? isVhsClean(canvasPresetSettings.vhs)
     : divinitySelected
     ? isDivinityClean(canvasPresetSettings.divinity)
@@ -2383,7 +2414,7 @@ export function CanvasEngineSurface({
       effectsContext.clearRect(0, 0, cssWidth, cssHeight)
 
       const source = particleSourceRef.current
-      const heldTemporalFrame = (dataBleedActive || phaseDragActive || cellularActive || terminalActive || morphActive || contourActive || inlayActive || strataActive || membraneActive || inflateActive || singularityActive || fluidityActive || divinityActive || vhsActive) && !directImageReconstructed && directImageOutputCanvasRef.current
+      const heldTemporalFrame = (dataBleedActive || phaseDragActive || cellularActive || terminalActive || morphActive || contourActive || inlayActive || strataActive || erodeActive || membraneActive || inflateActive || singularityActive || fluidityActive || divinityActive || vhsActive) && !directImageReconstructed && directImageOutputCanvasRef.current
       if (!activeItem || !source || (!heldTemporalFrame && !isCanvasParticleSourceReady(source)) || (directImageSelected && !directImageSourceReady)) {
         if (directImageSelected) captureContext.clearRect(0, 0, targetWidth, targetHeight)
         return
@@ -2562,7 +2593,7 @@ export function CanvasEngineSurface({
       window.cancelAnimationFrame(frameId)
       onLiveFps?.(0)
     }
-  }, [dataBleedActive, phaseDragActive, cellularActive, terminalActive, morphActive, contourActive, inlayActive, strataActive, membraneActive, inflateActive, singularityActive, fluidityActive, divinityActive, vhsActive, directImageSelected, directImageOwnerPending, directImageSourceReady, directImageActive, directImageReconstructed, activeItem, analyser, canvasPresetSettings, effectPassActive, effectiveBackgroundMode, cutbankActive, fragmentCollageActive, isPaused, isPlaying, laserImageFxActive, liveInputAnalysisOnly, onLiveFps, orchestrationRenderable, particleReconstructionActive, particleSourceRef, reactivityActive, shiftgridDirectActive])
+  }, [dataBleedActive, phaseDragActive, cellularActive, terminalActive, morphActive, contourActive, inlayActive, strataActive, erodeActive, membraneActive, inflateActive, singularityActive, fluidityActive, divinityActive, vhsActive, directImageSelected, directImageOwnerPending, directImageSourceReady, directImageActive, directImageReconstructed, activeItem, analyser, canvasPresetSettings, effectPassActive, effectiveBackgroundMode, cutbankActive, fragmentCollageActive, isPaused, isPlaying, laserImageFxActive, liveInputAnalysisOnly, onLiveFps, orchestrationRenderable, particleReconstructionActive, particleSourceRef, reactivityActive, shiftgridDirectActive])
 
   useEffect(() => {
     setMediaLoadError(EMPTY_CANVAS_MEDIA_LOAD_STATE)
@@ -3182,6 +3213,17 @@ export function CanvasEngineSurface({
             activeItem={activeItem} sourceRef={particleSourceRef}
             outputAlpha={directImageReconstructed ? 0 : directImageSourceAlpha}
             settings={canvasPresetSettings.contour} fitMode={settings.fitMode}
+            sourceTransform={{ scale: settings.scale, positionX: settings.positionX, positionY: settings.positionY, rotation: settings.rotation }}
+            performanceContextRef={particlePerformanceContextRef} trackIdentity={activeAudioTrackId ?? null}
+            audioActive={reactivityActive} getAudioTime={getAudioTime} isPlaying={isPlaying} isPaused={isPaused}
+            onCanvasReady={handleDirectImageCanvasReady} onStatusChange={setDirectImageRendererNotice}
+          />
+        )}
+        {erodeActive && (
+          <CanvasErodeLayer
+            activeItem={activeItem} sourceRef={particleSourceRef}
+            outputAlpha={directImageReconstructed ? 0 : directImageSourceAlpha}
+            settings={canvasPresetSettings.erode} fitMode={settings.fitMode}
             sourceTransform={{ scale: settings.scale, positionX: settings.positionX, positionY: settings.positionY, rotation: settings.rotation }}
             performanceContextRef={particlePerformanceContextRef} trackIdentity={activeAudioTrackId ?? null}
             audioActive={reactivityActive} getAudioTime={getAudioTime} isPlaying={isPlaying} isPaused={isPaused}
@@ -5140,6 +5182,7 @@ function CanvasPresetControls() {
   if (selectedPreset.rendererKind === 'membrane') return <MembraneControls />
   if (selectedPreset.rendererKind === 'inlay') return <InlayControls />
   if (selectedPreset.rendererKind === 'strata') return <StrataControls />
+  if (selectedPreset.rendererKind === 'erode') return <ErodeControls />
   if (selectedPreset.rendererKind === 'contour') return <ContourControls />
   if (selectedPreset.rendererKind === 'morph') return <MorphControls />
   if (selectedPreset.rendererKind === 'singularity') return <SingularityControls />
@@ -5306,6 +5349,7 @@ function CanvasPanelFooterActions({ showReset }: { showReset: boolean }) {
     && selectedPreset.rendererKind !== 'membrane'
     && selectedPreset.rendererKind !== 'inlay'
     && selectedPreset.rendererKind !== 'strata'
+    && selectedPreset.rendererKind !== 'erode'
     && selectedPreset.rendererKind !== 'contour'
     && selectedPreset.rendererKind !== 'morph'
     && selectedPreset.rendererKind !== 'singularity'
