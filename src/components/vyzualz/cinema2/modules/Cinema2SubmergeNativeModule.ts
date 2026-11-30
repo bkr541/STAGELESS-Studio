@@ -38,6 +38,7 @@ export function createCinema2SubmergeNativeModuleDefinition(options: GlyphModule
       const definition = createCinema2SayItNativeModuleDefinition({
         ...options,
         displayName: 'SUBMERGE',
+        textTransition: 'sink',
         createBridge: options.createBridge ?? ((gl, library, asset) => new Cinema2SubmergeBridge(gl, library, asset, () => state)),
       })
       const core = definition.create({ ...context, parameters: adapt(context.parameters) })

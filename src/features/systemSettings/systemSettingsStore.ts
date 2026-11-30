@@ -38,6 +38,8 @@ export function readLocalSystemSettings(): SystemSettings {
     bpmSync: state.bpmSync,
     transitionsEnabled: state.transitionsEnabled,
     transitionStyle: state.transitionStyle,
+    textInputPauseEnabled: state.textInputPauseEnabled,
+    textTransitionsEnabled: state.textTransitionsEnabled,
   }
 }
 

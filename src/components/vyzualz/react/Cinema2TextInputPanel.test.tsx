@@ -9,6 +9,8 @@ import { createCinema2DesignParentGroupModel, readCinema2SourceInputRole } from 
 import type { Cinema2Runtime } from '../cinema2/runtime/Cinema2Runtime'
 import type { Cinema2JsonValue, Cinema2PresetId } from '../cinema2/contracts/Cinema2NativePresetManifest'
 import { useReactStore } from '../../../stores/reactStore'
+import { useVisualStore } from '../../../stores/visualStore'
+import { CINEMA2_TEXT_INPUT_PAUSE_MS } from './Cinema2TextInputPanel'
 
 let host: HTMLDivElement, root: Root
 const testStorage = globalThis.localStorage
@@ -17,11 +19,15 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', testStorage)
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   host = document.createElement('div'); document.body.append(host); root = createRoot(host)
+  // Most tests check what each edit does; the pause itself is covered below.
+  useVisualStore.setState({ textInputPauseEnabled: false })
 })
 afterEach(async () => {
   await act(async () => root.unmount())
   host.remove()
   useReactStore.setState({ cinema2Workspace: originalWorkspace })
+  useVisualStore.setState({ textInputPauseEnabled: true })
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -132,5 +138,46 @@ describe('Cinema 2.0 Source Input group', () => {
     expect(field('say-it-text')!.disabled).toBe(false)
     await type('say-it-text', 'LIVE')
     expect(value(state, 'say-it-text')).toBe('LIVE')
+  })
+
+  describe('Pause before updating text', () => {
+    beforeEach(() => { vi.useFakeTimers(); useVisualStore.setState({ textInputPauseEnabled: true }) })
+
+    it('keeps typing in the field and sends the whole word a second after typing stops', async () => {
+      const { state, runtime } = runtimeFor('drmvyz.cinema2.say-it')
+      await act(async () => root.render(<Cinema2TextInputPanel runtime={runtime} />))
+      await type('say-it-text', 'H')
+      await act(async () => { vi.advanceTimersByTime(CINEMA2_TEXT_INPUT_PAUSE_MS - 100) })
+      await type('say-it-text', 'HELLO')
+      expect(field('say-it-text')!.value).toBe('HELLO')
+      await act(async () => { vi.advanceTimersByTime(CINEMA2_TEXT_INPUT_PAUSE_MS - 100) })
+      expect(value(state, 'say-it-text')).toBe('SAY IT')
+      await act(async () => { vi.advanceTimersByTime(100) })
+      expect(value(state, 'say-it-text')).toBe('HELLO')
+      expect(field('say-it-text')!.value).toBe('HELLO')
+    })
+
+    it('sends at once on Enter and on leaving the field', async () => {
+      const { state, runtime } = runtimeFor('drmvyz.cinema2.marquee')
+      await act(async () => root.render(<Cinema2TextInputPanel runtime={runtime} />))
+      await type('marquee-front-text', 'NOW SHOWING')
+      await act(async () => { field('marquee-front-text')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) })
+      expect(value(state, 'marquee-front-text')).toBe('NOW SHOWING')
+      await type('marquee-left-text', 'TONIGHT')
+      await act(async () => { field('marquee-left-text')!.focus(); field('marquee-left-text')!.blur() })
+      expect(value(state, 'marquee-left-text')).toBe('TONIGHT')
+    })
+
+    it('keeps an unsent line when a line is removed or added, and sends text still pending when the option is turned off', async () => {
+      const { state, runtime } = runtimeFor('drmvyz.cinema2.monument')
+      await act(async () => root.render(<Cinema2TextInputPanel runtime={runtime} />))
+      await press('Add text line')
+      await type('monument-line-2', 'MIDDLE')
+      await press('Add text line')
+      expect(value(state, 'monument-line-2')).toBe('MIDDLE')
+      await type('monument-line-3', 'LAST')
+      await act(async () => { useVisualStore.setState({ textInputPauseEnabled: false }) })
+      expect(value(state, 'monument-line-3')).toBe('LAST')
+    })
   })
 })

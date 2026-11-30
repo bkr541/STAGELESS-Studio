@@ -36,6 +36,7 @@ export function createCinema2LivewireNativeModuleDefinition(options: TypographyO
         glyphMetrics: LIVEWIRE_GLYPH_METRICS,
         defaultText: 'LIVEWIRE',
         displayName: 'LIVEWIRE',
+        textTransition: 'power',
         assets: { acquire: buildLivewireGlyphAsset, release: asset => disposeObject(asset.scene) },
         createBridge: (gl, library, asset) => new Cinema2LivewireBridge(gl, library, asset, () => state),
         ...options,

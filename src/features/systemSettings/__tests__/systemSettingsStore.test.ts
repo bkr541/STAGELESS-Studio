@@ -11,7 +11,7 @@ vi.mock('../systemSettingsDb', () => ({
 import { useVisualStore } from '../../../stores/visualStore'
 import { readLocalSystemSettings, useSystemSettingsStore } from '../systemSettingsStore'
 
-const LOCAL: SystemSettings = { quality: 'High', autoQualityEnabled: false, autoQualityMin: 'Low', autoQualityMax: 'High', autoPerformanceDefault: false, arrangementChoreographyEnabled: false, bpmSync: false, transitionsEnabled: false, transitionStyle: 'dissolve' }
+const LOCAL: SystemSettings = { quality: 'High', autoQualityEnabled: false, autoQualityMin: 'Low', autoQualityMax: 'High', autoPerformanceDefault: false, arrangementChoreographyEnabled: false, bpmSync: false, transitionsEnabled: false, transitionStyle: 'dissolve', textInputPauseEnabled: true, textTransitionsEnabled: true }
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -30,7 +30,7 @@ describe('System Settings account sync', () => {
   })
 
   it('applies the account\'s values on sign-in and uploads nothing when every setting is saved', async () => {
-    const remote: SystemSettings = { quality: 'Low', autoQualityEnabled: true, autoQualityMin: 'Medium', autoQualityMax: 'Medium', autoPerformanceDefault: true, arrangementChoreographyEnabled: true, bpmSync: true, transitionsEnabled: true, transitionStyle: 'random' }
+    const remote: SystemSettings = { quality: 'Low', autoQualityEnabled: true, autoQualityMin: 'Medium', autoQualityMax: 'Medium', autoPerformanceDefault: true, arrangementChoreographyEnabled: true, bpmSync: true, transitionsEnabled: true, transitionStyle: 'random', textInputPauseEnabled: false, textTransitionsEnabled: false }
     readSystemSettings.mockResolvedValue({ settings: remote, error: null })
     await useSystemSettingsStore.getState().initializeForUser('u1')
     expect(readLocalSystemSettings()).toEqual(remote)

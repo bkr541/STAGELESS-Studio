@@ -45,7 +45,9 @@ const created = Cinema2Runtime.create(canvas, {
   cancelAnimationFrame: id => { queuedFrames.delete(id) },
   transportSource: { getState: () => ({ sourcePresent: !!music.active, playing: !!music.active && !music.paused,
     analysisActive: !!music.active, paused: !!music.paused, trackId: music.active ? `${slug}-fixture` : null,
-    timeSec: music.active ? musicTime() : 0, bpmSync: true, bpm: music.bpm ?? 120 }) },
+    timeSec: music.active ? musicTime() : 0, bpmSync: true, bpm: music.bpm ?? 120,
+    // Opt-in (`?textTransitions=1`): Settings → Transitions → Animate text changes, for reviewing typed-text changes.
+    textTransitions: query.get('textTransitions') === '1' }) },
 })
 if (!created.runtime) throw new Error(created.error)
 const runtime = created.runtime

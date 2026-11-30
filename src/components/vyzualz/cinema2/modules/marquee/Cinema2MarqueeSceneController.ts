@@ -16,6 +16,7 @@ import {
 } from './Cinema2MarqueeFixtureMap'
 import { getCinema2MarqueeDebug } from './Cinema2MarqueeDebug'
 import { MARQUEE_LOOK } from './Cinema2MarqueeLook'
+import { Cinema2TextChangeTracker } from '../Cinema2TextChangeTransition'
 
 type Rgb = readonly [number, number, number]
 type StandardMaterial = ThreeNamespace.MeshStandardMaterial
@@ -34,6 +35,9 @@ export interface Cinema2MarqueeSceneFrame {
     architecture: Rgb
   }>
   readonly reflection: number
+  /** Wall-clock seconds for typed-text changes, and whether they animate (Settings → Transitions → Animate text changes). */
+  readonly textClockSec?: number
+  readonly animateText?: boolean
 }
 
 interface FixtureHandle {
@@ -58,8 +62,23 @@ interface SignHandle {
   readonly mesh: ThreeNamespace.Mesh
   readonly materials: readonly StandardMaterial[]
   texture: ThreeNamespace.Texture | null
+  /** What is painted on the board now: the text and which of its letters are down. */
   text: string | null
   colorKey: string | null
+  readonly changes: Cinema2TextChangeTracker<string>
+}
+
+/** A letterboard change: the old letters come down one at a time in reading order, the board stands empty a moment, then the new letters go up. */
+export const CINEMA2_MARQUEE_TEXT_CHANGE_SECONDS = 1.8
+export function cinema2MarqueeLetterboard(from: string, to: string, progress: number): { text: string; hidden: ReadonlySet<number> } {
+  const oldLetters = Array.from(from), newLetters = Array.from(to)
+  if (progress < 0.45) {
+    const down = Math.min(oldLetters.length, Math.floor(oldLetters.length * progress / 0.45 + 1e-9))
+    return { text: from, hidden: new Set(oldLetters.map((_, index) => index).filter(index => index < down)) }
+  }
+  if (progress < 0.55) return { text: '', hidden: new Set() }
+  const up = Math.min(newLetters.length, Math.floor(newLetters.length * (progress - 0.55) / 0.45 + 1e-9))
+  return { text: to, hidden: new Set(newLetters.map((_, index) => index).filter(index => index >= up)) }
 }
 
 const TEXT_CANVAS = Object.freeze({ width: 2048, height: 440 })
@@ -123,7 +142,7 @@ export class Cinema2MarqueeSceneController {
 
       if (cls.role === 'sign') {
         signCounts[cls.face] += 1
-        this.signs.set(cls.face, { face: cls.face, mesh, materials, texture: null, text: null, colorKey: null })
+        this.signs.set(cls.face, { face: cls.face, mesh, materials, texture: null, text: null, colorKey: null, changes: new Cinema2TextChangeTracker<string>(CINEMA2_MARQUEE_TEXT_CHANGE_SECONDS) })
         return
       }
       if (cls.role === 'fixture') {
@@ -453,8 +472,17 @@ export class Cinema2MarqueeSceneController {
     if (!sign) return
     const text = displayCinema2MarqueeText(value)
     const colorKey = frame.colors.marquee.join(',')
-    if (sign.text !== text || sign.colorKey !== colorKey) {
-      const next = this.createTextTexture(text, face, frame.colors.marquee)
+    const change = sign.changes.update(text, text, frame.textClockSec ?? 0, frame.animateText === true)
+    const board = change ? cinema2MarqueeLetterboard(change.from, change.to, change.progress) : { text, hidden: new Set<number>() }
+    const drawKey = `${board.text}\u0000${[...board.hidden].join(',')}`
+    const canvas = sign.texture?.image as HTMLCanvasElement | undefined
+    if (change && sign.colorKey === colorKey && sign.text !== drawKey && canvas && typeof canvas.getContext === 'function') {
+      // Mid-change steps repaint the board in place instead of uploading a new texture for every letter.
+      this.paintText(canvas, board.text, face, frame.colors.marquee, board.hidden)
+      sign.texture!.needsUpdate = true
+      sign.text = drawKey
+    } else if (sign.text !== drawKey || sign.colorKey !== colorKey) {
+      const next = this.createTextTexture(board.text, face, frame.colors.marquee, board.hidden)
       if (next) {
         const previous = sign.texture
         sign.texture = next
@@ -470,7 +498,7 @@ export class Cinema2MarqueeSceneController {
         }
         previous?.dispose()
       }
-      sign.text = text
+      sign.text = drawKey
       sign.colorKey = colorKey
     }
     const illumination = clamp01(frame.signIllumination) * clamp01(frame.masterIntensity)
@@ -479,15 +507,28 @@ export class Cinema2MarqueeSceneController {
     }
   }
 
-  private createTextTexture(text: string, face: Cinema2MarqueeFace, red: Rgb): ThreeNamespace.Texture | null {
+  private createTextTexture(text: string, face: Cinema2MarqueeFace, red: Rgb, hidden: ReadonlySet<number> = new Set()): ThreeNamespace.Texture | null {
     if (typeof document === 'undefined') return null
     const canvas = document.createElement('canvas')
     canvas.width = TEXT_CANVAS.width
     canvas.height = TEXT_CANVAS.height
-    const context = canvas.getContext('2d')
-    if (!context) return null
-    const { width, height } = canvas
-    // Letterboard: warm ivory with faint horizontal rails, as on the reference signs.
+    if (!this.paintText(canvas, text, face, red, hidden)) return null
+    const { THREE } = this.library
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.name = `MARQUEE runtime text · ${face}`
+    // glTF UV origin is top-left, matching the authored plane.
+    texture.flipY = false
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.generateMipmaps = true
+    texture.minFilter = THREE.LinearMipmapLinearFilter
+    texture.magFilter = THREE.LinearFilter
+    texture.anisotropy = 16
+    texture.needsUpdate = true
+    return texture
+  }
+
+  /** Letterboard: warm ivory with faint horizontal rails, as on the reference signs. */
+  private paintBoard(context: CanvasRenderingContext2D, width: number, height: number): void {
     context.fillStyle = '#f5f0e2'
     context.fillRect(0, 0, width, height)
     const board = context.createLinearGradient(0, 0, 0, height)
@@ -501,6 +542,14 @@ export class Cinema2MarqueeSceneController {
     for (let y = 40; y < height; y += 44) {
       context.beginPath(); context.moveTo(0, y); context.lineTo(width, y); context.stroke()
     }
+  }
+
+  /** Paints the board and its lettering; letters in `hidden` are taken down (the bare board shows where they hang). */
+  private paintText(canvas: HTMLCanvasElement, text: string, face: Cinema2MarqueeFace, red: Rgb, hidden: ReadonlySet<number>): boolean {
+    const context = canvas.getContext('2d')
+    if (!context) return false
+    const { width, height } = canvas
+    this.paintBoard(context, width, height)
     if (text) {
       const family = 'Anton, Impact, Haettenschweiler, "Arial Narrow Bold", "Arial Black", sans-serif'
       const safeWidth = width * 0.9
@@ -541,19 +590,23 @@ export class Cinema2MarqueeSceneController {
         context.fillText(text, 0, 0)
       }
       context.restore()
+      if (hidden.size) {
+        // Each letter's span comes from the same measurement that placed the full line, so the letters still up keep their exact spacing.
+        const letters = Array.from(text)
+        const total = context.measureText(text).width
+        const prefix = (count: number) => context.measureText(letters.slice(0, count).join('')).width
+        const pad = Math.max(8, size * 0.1) / 2 * squeeze
+        for (const index of hidden) {
+          const left = width / 2 + squeeze * (prefix(index) - total / 2) - pad
+          const right = width / 2 + squeeze * (prefix(index + 1) - total / 2) + pad
+          context.save()
+          context.beginPath(); context.rect(left, 0, right - left, height); context.clip()
+          this.paintBoard(context, width, height)
+          context.restore()
+        }
+      }
     }
-    const { THREE } = this.library
-    const texture = new THREE.CanvasTexture(canvas)
-    texture.name = `MARQUEE runtime text · ${face}`
-    // glTF UV origin is top-left, matching the authored plane.
-    texture.flipY = false
-    texture.colorSpace = THREE.SRGBColorSpace
-    texture.generateMipmaps = true
-    texture.minFilter = THREE.LinearMipmapLinearFilter
-    texture.magFilter = THREE.LinearFilter
-    texture.anisotropy = 16
-    texture.needsUpdate = true
-    return texture
+    return true
   }
 }
 

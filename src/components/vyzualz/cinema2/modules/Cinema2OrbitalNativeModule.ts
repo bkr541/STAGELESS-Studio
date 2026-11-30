@@ -42,6 +42,7 @@ export function createCinema2OrbitalNativeModuleDefinition(options: Pick<GlyphMo
       const typography = createCinema2SayItNativeModuleDefinition({
         ...options,
         displayName: 'ORBITAL',
+        textTransition: 'orbit',
         companionAssetId: SPHERE_ASSET_ID,
         optionalAssetIds: [CORE_ASSET_ID],
         createBridge: options.createBridge ?? ((gl, library, glyphs, companion) => {

@@ -579,6 +579,12 @@ interface VisualState {
   transitionStyle: PresetTransitionChoice
   setTransitionsEnabled(v: boolean): void
   setTransitionStyle(v: PresetTransitionChoice): void
+  /** Typed text (Cinema 2.0 Source → Input) reaches the visualizer one second after typing pauses, on Enter or on leaving the field, not on every keystroke. */
+  textInputPauseEnabled: boolean
+  /** A changed typed text plays the preset's own text transition instead of switching at once. */
+  textTransitionsEnabled: boolean
+  setTextInputPauseEnabled(v: boolean): void
+  setTextTransitionsEnabled(v: boolean): void
 
   // ── Audio reactivity master toggle ────────────────────────────────────────
   // Controls whether beat-driven modulation and scale pulsing affect rendering.
@@ -689,6 +695,8 @@ export const useVisualStore = create<VisualState>()(
       arrangementChoreographyEnabled: false,
       transitionsEnabled: false,
       transitionStyle: DEFAULT_PRESET_TRANSITION_CHOICE,
+      textInputPauseEnabled: true,
+      textTransitionsEnabled: true,
       audioReactivityEnabled: false,
       videoBaselineMode:      false,   // ephemeral — never persisted
       rendererType:           'canvas2d' as const,  // ephemeral — resolved from gpuPreference
@@ -1505,6 +1513,8 @@ export const useVisualStore = create<VisualState>()(
       // ── Transitions in React ──────────────────────────────────────────────
       setTransitionsEnabled(v) { set({ transitionsEnabled: v }) },
       setTransitionStyle(v) { set({ transitionStyle: isPresetTransitionChoice(v) ? v : DEFAULT_PRESET_TRANSITION_CHOICE }) },
+      setTextInputPauseEnabled(v) { set({ textInputPauseEnabled: v }) },
+      setTextTransitionsEnabled(v) { set({ textTransitionsEnabled: v }) },
 
       // ── Audio reactivity ──────────────────────────────────────────────────
       setAudioReactivityEnabled(v) { set({ audioReactivityEnabled: v }) },
@@ -1551,6 +1561,8 @@ export const useVisualStore = create<VisualState>()(
         arrangementChoreographyEnabled: s.arrangementChoreographyEnabled,
         transitionsEnabled: s.transitionsEnabled,
         transitionStyle: s.transitionStyle,
+        textInputPauseEnabled: s.textInputPauseEnabled,
+        textTransitionsEnabled: s.textTransitionsEnabled,
         // autoQualityReason is ephemeral — not persisted
         audioReactivityEnabled: s.audioReactivityEnabled,
         gpuPreference:          s.gpuPreference,
@@ -1616,6 +1628,9 @@ export const useVisualStore = create<VisualState>()(
           arrangementChoreographyEnabled: p.arrangementChoreographyEnabled === true,
           transitionsEnabled: (p as Partial<VisualState>).transitionsEnabled === true,
           transitionStyle: isPresetTransitionChoice((p as Partial<VisualState>).transitionStyle) ? (p as Partial<VisualState>).transitionStyle as PresetTransitionChoice : DEFAULT_PRESET_TRANSITION_CHOICE,
+          // Both typed-text options are on unless the user turned them off.
+          textInputPauseEnabled: (p as Partial<VisualState>).textInputPauseEnabled !== false,
+          textTransitionsEnabled: (p as Partial<VisualState>).textTransitionsEnabled !== false,
           // Older saves without this field default to false (static canvas until user opts in)
           audioReactivityEnabled: (p as Partial<VisualState>).audioReactivityEnabled ?? false,
           // INTENTIONAL: always reset to blank canvas on launch regardless of what

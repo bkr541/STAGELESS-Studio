@@ -6,6 +6,7 @@ import { disposeObject } from '../three/Cinema2ThreeAssetCache'
 import { loadOverdriveSpeakerModel, normalizeOverdriveSpeaker, prepareOverdriveDiaphragm, applyOverdriveDiaphragm } from './OverdriveSpeakers'
 import { overdriveLightingLevel, overdriveSpeakerMotion, type OverdriveLightZone } from './OverdriveLighting'
 import { OVERDRIVE_CORE_RADIUS, overdriveAssemblyPose, type OverdriveLook } from './OverdriveScene'
+import { OverdriveDisplayText } from './OverdriveDisplayText'
 
 type Merge = typeof import('three/examples/jsm/utils/BufferGeometryUtils.js')['mergeGeometries']
 const TAU = Math.PI * 2
@@ -90,7 +91,7 @@ export class OverdriveOrbitalScene {
   private speakerSource: Three.Object3D | null = null
   private renderer: Three.WebGLRenderer | null = null
   private media: Readonly<Cinema2ManagedMediaResource> | null = null
-  private lastText = ''
+  private readonly displayText = new OverdriveDisplayText('up')
   private disposed = false
   private readonly disposables: Three.Texture[] = []
   get speakersReady() { return this.speakerSource !== null }
@@ -300,12 +301,8 @@ export class OverdriveOrbitalScene {
     try { this.installSpeakers(await loadOverdriveSpeakerModel(this.library, this.speakerAbort.signal)) }
     catch (error) { if (!this.disposed) throw error }
   }
-  private updateText(text: string) {
-    if (text === this.lastText) return; this.lastText = text; if (typeof document === 'undefined') return
-    const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 128; const c = canvas.getContext('2d'); if (!c) return
-    c.fillStyle = '#000'; c.fillRect(0, 0, 512, 128); c.font = 'bold 86px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(text.slice(0, 40), 256, 64, 490)
-    const d = c.getImageData(0, 0, 512, 128).data, out = this.textTexture.image.data as Uint8Array
-    for (let y = 0; y < 128; y++) out.set(d.subarray(y * 2048, (y + 1) * 2048), (127 - y) * 2048); this.textTexture.needsUpdate = true
+  private updateText(l: OverdriveLook) {
+    this.displayText.update(this.textTexture, l.text, l.textClockSec ?? 0, l.animateText === true)
   }
 
   apply(l: OverdriveLook, media: Readonly<Cinema2ManagedMediaResource> | null, quality: string, _aspect: number) {
@@ -357,7 +354,7 @@ export class OverdriveOrbitalScene {
     color(u.uColor!.value, l.colors.core); color(u.uColor2!.value, l.colors.rim)
     u.uPhase!.value = l.phase; u.uBass!.value = l.bass; u.uEnergy!.value = l.energy
     u.uAspect!.value = media ? media.width / Math.max(1, media.height) : l.mode === 'text' ? 4 : 1; u.uScale!.value = l.mediaScale; u.uAngle!.value = l.mediaRotation * Math.PI / 180
-    if (l.mode === 'text') this.updateText(l.text)
+    if (l.mode === 'text') this.updateText(l)
   }
 
   dispose() {

@@ -12,7 +12,7 @@ let host: HTMLDivElement
 
 beforeEach(() => {
   localStorage.clear()
-  useVisualStore.setState({ transitionsEnabled: false, transitionStyle: 'dissolve' })
+  useVisualStore.setState({ transitionsEnabled: false, transitionStyle: 'dissolve', textInputPauseEnabled: true, textTransitionsEnabled: true })
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -64,5 +64,18 @@ describe('System Settings > Transitions', () => {
     expect(useVisualStore.getState().transitionsEnabled).toBe(false)
     expect(group.querySelector('[aria-label="Transition style"]')).toBeNull()
     expect(useVisualStore.getState().transitionStyle).toBe('random')   // the choice is remembered while Transitions is off
+  })
+
+  it('groups Pause before updating text and Animate text changes with the transition toggle, both on by default and each switching its own setting', async () => {
+    const group = await openGroup()
+    const labels = [...group.querySelectorAll('.vsm-settings-inline-row button')].map(button => button.getAttribute('aria-label'))
+    expect(labels).toEqual(['Transitions in React', 'Pause before updating text', 'Animate text changes'])
+    for (const [label, key] of [['Pause before updating text', 'textInputPauseEnabled'], ['Animate text changes', 'textTransitionsEnabled']] as const) {
+      const toggle = group.querySelector(`button[aria-label="${label}"]`) as HTMLButtonElement
+      expect(useVisualStore.getState()[key]).toBe(true)
+      await act(async () => { toggle.click() })
+      expect(useVisualStore.getState()[key]).toBe(false)
+    }
+    expect(useVisualStore.getState().transitionsEnabled).toBe(false)
   })
 })

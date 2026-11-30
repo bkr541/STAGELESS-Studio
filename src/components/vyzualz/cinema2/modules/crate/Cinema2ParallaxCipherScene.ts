@@ -24,6 +24,7 @@ import {
   blendParallaxCipherBank, blendParallaxCipherScene, evaluateParallaxCipherBank, evaluateParallaxCipherScene, parallaxCipherScatterVector,
   type Cinema2ParallaxCipherPattern, type ParallaxCipherBankPose, type ParallaxCipherScenePose,
 } from './Cinema2ParallaxCipherPatterns'
+import { cinema2TextClockSec, cinema2TextTransitionsEnabled } from '../Cinema2TextChangeTransition'
 
 type GlyphPose = ReturnType<typeof layoutParallaxCipherGlyphs>[number]
 type AssetMesh = Three.Mesh<Three.BufferGeometry, Three.Material | Three.Material[]>
@@ -51,6 +52,9 @@ const BACKDROP_RIGHT: Rgb = [.040, .020, .040]
 function readPattern(value: unknown): Cinema2ParallaxCipherPattern { return (CINEMA2_PARALLAX_CIPHER_PATTERN_IDS as readonly unknown[]).includes(value) ? value as Cinema2ParallaxCipherPattern : CINEMA2_PARALLAX_CIPHER_DEFAULT_PATTERN }
 
 /** Private scene objects built over the original plate and SAY IT glyph buffers. */
+/** How long a typed edit of the line on stage takes through the pattern's text transition. */
+const PARALLAX_CIPHER_TEXT_EDIT_SECONDS = 1.6
+
 export class Cinema2ParallaxCipherScene {
   private readonly THREE: Cinema2ThreeLibrary['THREE']
   private readonly materials: Three.Material[] = []
@@ -107,7 +111,14 @@ export class Cinema2ParallaxCipherScene {
   private lineBump = 0
   private lastDropId: string | null = null
   private lastBumpBeat: number | null = null
-  private textTransition: { start: number; pattern: Cinema2ParallaxCipherPattern; swapped: boolean } | null = null
+  /** A line change runs on the beat; a typed edit runs on the wall clock, so it also completes while the music is paused. */
+  private textTransition: { start: number; clock: 'beats' | 'seconds'; pattern: Cinema2ParallaxCipherPattern; swapped: boolean } | null = null
+  /** Settings → Transitions → Animate text changes, sampled each frame. */
+  private animateTextEdits = false
+  /** Wall clock for typed edits; `time` (the runtime's elapsed time) holds still while the music is stopped. */
+  private textClock = 0
+  /** The first text shown (preset load, restore) appears at once; only later edits animate. */
+  private textShown = false
   private letterGlow = 1
   private time = 0
   private knot: Three.Group | null = null
@@ -157,6 +168,8 @@ export class Cinema2ParallaxCipherScene {
     this.lines = this.readLines(parameters)
     this.stagger = this.number('depthStagger', 1, 0, 1.5)
     this.time = frame.elapsedTimeSec
+    this.animateTextEdits = cinema2TextTransitionsEnabled(frame)
+    this.textClock = cinema2TextClockSec(frame)
     this.updateTiming(frame, parameters)
   }
 
@@ -231,25 +244,40 @@ export class Cinema2ParallaxCipherScene {
     return (Math.floor(Math.max(0, this.beats) / hold) + this.lineBump) % 2
   }
 
-  /** Editing the shown line swaps it at once; the beat moving to the other line takes it through the transition, which swaps the text at its midpoint. */
+  private textProgress(): number {
+    const t = this.textTransition
+    if (!t) return 0
+    return t.clock === 'seconds' ? (this.textClock - t.start) / PARALLAX_CIPHER_TEXT_EDIT_SECONDS : (this.beats - t.start) / PARALLAX_CIPHER_TEXT_TRANSITION_BEATS
+  }
+
+  /**
+   * The beat moving to the other line takes it through the active pattern's transition, which swaps the text at its midpoint. Editing the line on stage
+   * plays the same transition (Animate text changes), or swaps at once with that setting off.
+   */
   private advanceText(): void {
     const line = this.currentLine()
     const desired = this.lines[Math.min(line, this.lines.length - 1)]!
     const t = this.textTransition
-    if (t && (this.beats < t.start || this.number('textMotion', 1, 0, 1.5) <= 0)) this.textTransition = null
+    if (t && ((t.clock === 'beats' && this.beats < t.start) || this.number('textMotion', 1, 0, 1.5) <= 0)) this.textTransition = null
     if (this.textTransition) {
-      const progress = (this.beats - this.textTransition.start) / PARALLAX_CIPHER_TEXT_TRANSITION_BEATS
+      const progress = this.textProgress()
       if (progress >= 0.5 && !this.textTransition.swapped) { this.shownText = desired; this.shownLine = line; this.textTransition.swapped = true }
       else if (this.textTransition.swapped) this.shownText = desired
       if (progress >= 1) this.textTransition = null
       return
     }
-    if (line !== this.shownLine && this.number('textMotion', 1, 0, 1.5) > 0 && this.shownText !== desired) {
-      this.textTransition = { start: this.beats, pattern: this.pattern, swapped: false }
+    const motion = this.number('textMotion', 1, 0, 1.5) > 0
+    if (line !== this.shownLine && motion && this.shownText !== desired) {
+      this.textTransition = { start: this.beats, clock: 'beats', pattern: this.pattern, swapped: false }
+      return
+    }
+    if (line === this.shownLine && this.textShown && motion && this.animateTextEdits && this.shownText !== desired) {
+      this.textTransition = { start: this.textClock, clock: 'seconds', pattern: this.pattern, swapped: false }
       return
     }
     this.shownLine = line
     this.shownText = desired
+    this.textShown = true
   }
 
   private computePoses(): void {
@@ -285,7 +313,7 @@ export class Cinema2ParallaxCipherScene {
     const count = this.glyphs.length
     const blend = this.transitionStart == null ? 1 : Math.min(1, Math.max(0, (this.beats - this.transitionStart) / TRANSITION_BEATS))
     const mix = blend * blend * (3 - 2 * blend)
-    const textProgress = this.textTransition ? (this.beats - this.textTransition.start) / PARALLAX_CIPHER_TEXT_TRANSITION_BEATS : 0
+    const textProgress = this.textProgress()
     let glowSum = 0
     this.glyphs.forEach(({ node, pose }, index) => {
       const phase = pose.glyph.characterIndex * 1.43

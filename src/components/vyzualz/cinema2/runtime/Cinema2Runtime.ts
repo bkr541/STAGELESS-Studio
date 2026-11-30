@@ -137,6 +137,8 @@ export interface Cinema2RuntimeTransportSnapshot {
   bpmSync?: boolean
   /** Optional canonical host BPM fallback for visual timing. */
   bpm?: number | null
+  /** System Settings → Transitions → Animate text changes. Omitted means typed text changes at once. */
+  textTransitions?: boolean
 }
 
 /** Host-owned transport source. Cinema 2.0 samples it once per visual frame. */
@@ -285,6 +287,7 @@ function normalizeTransportState(
     timeSec: Number.isFinite(state.timeSec) ? Math.max(0, state.timeSec) : 0,
     bpmSync: state.bpmSync === true,
     bpm: typeof state.bpm === 'number' && Number.isFinite(state.bpm) && state.bpm > 0 ? state.bpm : null,
+    textTransitions: state.textTransitions === true,
   })
 }
 

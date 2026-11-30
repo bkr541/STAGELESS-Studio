@@ -14,6 +14,7 @@ import { useReactStore } from '../../../../stores/reactStore'
 import { ReactEngineBrowser } from '../../react/ReactEngineBrowser'
 import { Cinema2InspectorPanel } from '../../react/Cinema2InspectorPanel'
 import { Cinema2TextInputPanel } from '../../react/Cinema2TextInputPanel'
+import { useVisualStore } from '../../../../stores/visualStore'
 import { Cinema2Stage } from '../../react/Cinema2Stage'
 import { createCinemaMockWebGL, CinemaResizeObserverMock } from '../../../../test/support/CinemaWebGLTestUtils'
 import {
@@ -331,7 +332,8 @@ describe('Cinema 2.0 schema-driven Inspector', () => {
     const runtime = createRuntimeForManifest(manifest)
     if (manifest.id === CINEMA2_NIGHTSHIFT_PRESET_MANIFEST.id) runtime.getParameterState().setPersistentValue(CINEMA2_NIGHTSHIFT_PARAMETER_IDS.signs, true)
     try {
-      // The Source Input group stores the workspace on every edit, as the Design tab's text rows did.
+      // With Pause before updating text off, the Source Input group stores the workspace on every edit, as the Design tab's text rows did.
+      useVisualStore.setState({ textInputPauseEnabled: false })
       await act(async () => root?.render(<Cinema2TextInputPanel runtime={runtime} />))
       for (const [index, id] of ids.entries()) {
         const input = host?.querySelector<HTMLInputElement>(`#cinema2-input-${id}`)
@@ -354,6 +356,7 @@ describe('Cinema 2.0 schema-driven Inspector', () => {
     } finally {
       runtime.dispose()
       useReactStore.setState({ cinema2Workspace: previousWorkspace })
+      useVisualStore.setState({ textInputPauseEnabled: true })
     }
   })
 

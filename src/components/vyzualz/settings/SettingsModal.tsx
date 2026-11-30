@@ -319,6 +319,7 @@ function SystemSettingsPanel() {
     autoPerformanceDefault, setAutoPerformanceDefault,
     arrangementChoreographyEnabled, setArrangementChoreographyEnabled,
     transitionsEnabled, setTransitionsEnabled, transitionStyle, setTransitionStyle,
+    textInputPauseEnabled, setTextInputPauseEnabled, textTransitionsEnabled, setTextTransitionsEnabled,
   } = useVisualStore()
   const { storageAvailable, authRequired } = useMediaStore(useShallow(state => ({
     storageAvailable: state.storageAvailable,
@@ -365,6 +366,10 @@ function SystemSettingsPanel() {
       onTransitionsEnabledChange={setTransitionsEnabled}
       transitionStyle={transitionStyle}
       onTransitionStyleChange={setTransitionStyle}
+      textInputPauseEnabled={textInputPauseEnabled}
+      onTextInputPauseEnabledChange={setTextInputPauseEnabled}
+      textTransitionsEnabled={textTransitionsEnabled}
+      onTextTransitionsEnabledChange={setTextTransitionsEnabled}
       storageAvailable={storageAvailable}
       authRequired={authRequired}
       onResetEffects={resetEffects}
@@ -388,6 +393,7 @@ export function SystemSettingsView({
   quality, onQualityChange, autoQualityEnabled, autoQualityMin, autoQualityMax, autoQualityReason,
   onAutoQualityEnabledChange, onAutoQualityMinChange, onAutoQualityMaxChange, autoPerformanceDefault, onAutoPerformanceDefaultChange, bpmSync, onToggleBpmSync, bpm,
   transitionsEnabled, onTransitionsEnabledChange, transitionStyle, onTransitionStyleChange,
+  textInputPauseEnabled, onTextInputPauseEnabledChange, textTransitionsEnabled, onTextTransitionsEnabledChange,
   arrangementChoreographyEnabled, onArrangementChoreographyEnabledChange,
   storageAvailable, authRequired, onResetEffects, onResetModulation, diagnosticsStatus, onCopyDiagnostics,
 }: {
@@ -411,6 +417,10 @@ export function SystemSettingsView({
   onTransitionsEnabledChange: (enabled: boolean) => void
   transitionStyle: PresetTransitionChoice
   onTransitionStyleChange: (style: PresetTransitionChoice) => void
+  textInputPauseEnabled: boolean
+  onTextInputPauseEnabledChange: (enabled: boolean) => void
+  textTransitionsEnabled: boolean
+  onTextTransitionsEnabledChange: (enabled: boolean) => void
   storageAvailable: boolean
   authRequired: boolean
   onResetEffects: () => void
@@ -541,7 +551,7 @@ export function SystemSettingsView({
         <div className="vsm-settings-group-heading">
           <div>
             <h2>Transitions</h2>
-            <p>Blend between presets, and between engines, instead of cutting.</p>
+            <p>Blend between presets and engines, and ease typed text onto the visualizer, instead of cutting.</p>
           </div>
         </div>
         <div className="vsm-settings-inline-row">
@@ -568,6 +578,24 @@ export function SystemSettingsView({
             </div>
           </div>
         )}
+        <div className="vsm-settings-inline-row">
+          <IconMorphToggle
+            checked={textInputPauseEnabled}
+            onCheckedChange={onTextInputPauseEnabledChange}
+            className="vz-settings-seg-btn vsm-settings-toggle"
+            aria-label="Pause before updating text"
+          />
+          <span>Pause before updating text</span>
+        </div>
+        <div className="vsm-settings-inline-row">
+          <IconMorphToggle
+            checked={textTransitionsEnabled}
+            onCheckedChange={onTextTransitionsEnabledChange}
+            className="vz-settings-seg-btn vsm-settings-toggle"
+            aria-label="Animate text changes"
+          />
+          <span>Animate text changes</span>
+        </div>
       </section>
 
       <section className="vsm-settings-group">

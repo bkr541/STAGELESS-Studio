@@ -6,6 +6,7 @@ import { Cinema2MainframePatternController, createCinema2MainframePatternCycle }
 import { Cinema2PatternAutoPerformance } from '../mainframe/Cinema2PatternAutoPerformance'
 import type { Cinema2ModuleParameterReadFacet, Cinema2ModuleUpdateContext } from '../Cinema2ModuleContracts'
 import { MONUMENT_PALETTE, MONUMENT_PATTERNS, type MonumentPattern } from './MonumentGeometry'
+import { cinema2TextClockSec, cinema2TextTransitionsEnabled } from '../Cinema2TextChangeTransition'
 
 export class MonumentPerformance {
   private readonly clock=new Cinema2BeatClock()
@@ -25,7 +26,11 @@ export class MonumentPerformance {
   get model(){return this.text('content-type','text')==='model'?(this.params?.get('userModel')??DEFAULT_MODEL_BINDING):DEFAULT_MODEL_BINDING}
   get safety(){const value=this.text('motion-safety','reduced');return value==='lockoff'?0:value==='reduced'?.45:1}
   get inputs(){return {pattern:this.pattern,previousPattern:this.previousPattern,blend:this.patternBlend,phase:this.phase,routePhase:this.routePhase,reveal:this.n('reveal-extent',.65),contour:this.n('contour-strength',.4),relay:this.n('floor-relay',.45),kick:this.n('kick',0),snare:this.n('snare',0),bass:(this.n('sub',0)+this.n('bass',0))*.5,mid:this.n('mid',0),high:(this.n('high',0)+this.n('air',0))*.5,build:this.n('build',0),drop:this.n('drop',0)*(.7+.3*this.n('impact',0)),vocal:this.n('vocal',0),intensity:this.n('intensity',.75),downbeat:this.n('downbeat',0),phrase:this.n('phrase',0),energy:this.n('energy',0)}}
+  /** Wall-clock seconds for typed-text changes, and whether they animate (Settings → Transitions → Animate text changes). */
+  textClockSec=0
+  animateText=false
   update({frame,parameters}:Cinema2ModuleUpdateContext){
+    this.textClockSec=cinema2TextClockSec(frame);this.animateText=cinema2TextTransitionsEnabled(frame)
     this.params=parameters
     const time=frame.transport?.timeSec??frame.audio?.upstream.timeSec??frame.elapsedTimeSec
     const identity=JSON.stringify([frame.contextGeneration,frame.transport?.trackId,frame.audio?.upstream.sourceId,frame.audio?.upstream.publisherId,frame.audio?.discontinuity.generation,frame.audio?.upstream.analysisRevision,frame.audio?.upstream.timelineRevision])

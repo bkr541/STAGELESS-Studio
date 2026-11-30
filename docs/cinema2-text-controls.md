@@ -17,6 +17,28 @@ Text a preset puts on screen is typed in the left window, under **Source → Inp
 - Typed text stays editable while Auto Performance runs, like media and model selections in Source. Its styling in Design still follows the Auto Performance lock.
 - Input uses each field's existing description and character guidance; the renderer limits below are unchanged.
 
+### Typing and text changes
+
+Two options in Settings → System Settings → Transitions control how typed text reaches the visualizer. Both are on by default and sync with the account.
+
+- **Pause before updating text:** what is typed stays in the field until typing stops for one second (`CINEMA2_TEXT_INPUT_PAUSE_MS`), Enter is pressed or the field is left; the whole word is then sent at once. Adding or removing a line, closing the panel or turning the option off sends anything still pending. Off: every keystroke is sent, as before. There is no note under the field.
+- **Animate text changes:** when the sent text differs from what is on screen, the preset plays its own transition instead of switching at once. The host passes the setting as `transport.textTransitions`; transitions run on the frame timestamp (`cinema2TextClockSec`), so a change made while the music is stopped or paused still completes. The first text a preset shows (load, restore) appears at once. Only the words animate: alignment, spacing, size, material and color edits apply immediately.
+
+| Preset | Text change |
+| --- | --- |
+| SAY IT | The old word tumbles apart, spinning out and away; the new word flies in and assembles letter by letter (1.4 s). |
+| SUBMERGE | The old letters sink and sway down out of view; the new letters rise from below and settle with a buoyant overshoot (1.4 s). |
+| ORBITAL | The old word slides on around the planet; the new word comes around from the other side (1.4 s). |
+| LIVEWIRE | Letters fold back off like switches in reading order, then the new letters spring upright one after another, without leaving the floor line (1.4 s). |
+| Paradox Weave | An edit of the line on stage plays the active pattern's own line transition, as when the beat changes lines (1.6 s). |
+| MARQUEE | A letterboard change: the old letters come down one at a time, the board stands bare a moment, then the new letters go up (1.8 s). |
+| NIGHTSHIFT | The old message's letters fail one after another like dying neon; the new letters strike on with an ignition flicker (1.6 s). |
+| OVERDRIVE | The old message scrolls up off the LED display as the new one rises into view (1 s). |
+| LIMIT BREAK | A ticker: the old message runs off to the left as the new one runs in from the right (1 s). |
+| Monument | The old lettering sinks into the pedestal; the new lettering rises out of it and settles (1.8 s). |
+
+SAY IT, SUBMERGE, ORBITAL and LIVEWIRE share SAY IT's glyph core (`sayIt/Cinema2SayItTextTransition.ts`): during a change the new letters come first and the leaving letters (`out:` ids) after them, so the 20-glyph budget never drops letters of the message. Once the text is on screen, a changed glyph set warms and draws in the same frame, so an edit or a transition never blanks the scene for a frame; only the preset's first appearance waits one warmup frame.
+
 ## Preset notes
 
 - **SAY IT:** Design → Layout starts with Alignment, then Tracking, Line Spacing and Glyph Scale. Line Mode, Line 1 and Line 2 are in Source → Input. Existing text values and parameter IDs are preserved.

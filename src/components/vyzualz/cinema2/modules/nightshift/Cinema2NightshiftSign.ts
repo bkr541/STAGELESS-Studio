@@ -4,6 +4,19 @@ import { evaluateNightshiftCell, type NightshiftCell } from './Cinema2Nightshift
 import type { NightshiftSceneFrame, shadeNightshiftMusicCell } from './Cinema2NightshiftSceneController'
 import fixedOutlines from './Cinema2NightshiftSign.generated.json'
 import alphabet from './Cinema2NightshiftSignAlphabet.generated.json'
+import { Cinema2TextChangeTracker, staggered } from '../Cinema2TextChangeTransition'
+
+/** A sign change: the old message's letters fail one after another like dying neon, then the new letters strike on with an ignition flicker. */
+export const NIGHTSHIFT_SIGN_CHANGE_SECONDS = 1.6
+/** Brightness 0 → 1 of a neon letter striking on: stuttering, uneven flashes that settle into a steady glow. */
+export function nightshiftNeonStrike(t: number, letter: number): number {
+  if (t <= 0) return 0
+  if (t >= 1) return 1
+  const step = Math.floor(t * 16)
+  const noise = Math.sin(step * 12.9898 + letter * 78.233) * 43758.5453
+  const flicker = noise - Math.floor(noise)
+  return flicker < t * 1.25 ? 0.3 + 0.7 * t : 0.04
+}
 
 type Glyph = { advance: number; contours: number[][][] }
 const glyphs = alphabet as Record<string, Glyph>
@@ -35,6 +48,9 @@ export class Cinema2NightshiftSign {
   private readonly cells: NightshiftCell[] = Array.from({ length: 100 }, (_, i) => ({ row: Math.floor(i / 10), column: i % 10, paletteIndex: 1, level: 2 }))
   private readonly levels = new Float32Array(100)
   private text: string | null = null
+  private readonly changes = new Cinema2TextChangeTracker<string>(NIGHTSHIFT_SIGN_CHANGE_SECONDS)
+  /** Per-letter brightness during a sign change; empty when no change is playing. */
+  private letterLevels: number[] = []
 
   constructor(private readonly library: Cinema2ThreeLibrary, private readonly side = 0) {
     const { THREE } = library
@@ -96,7 +112,20 @@ export class Cinema2NightshiftSign {
 
   apply(frame: NightshiftSceneFrame, shade: typeof shadeNightshiftMusicCell, viewAngle = 0): void {
     const { controls: c, pattern, outgoingPattern, blend, phase, music } = frame
-    this.setText(c.signTexts[this.side] ?? '')
+    const target = c.signTexts[this.side] ?? ''
+    const change = this.changes.update(target, target, frame.textClockSec ?? 0, frame.animateText === true)
+    this.letterLevels = []
+    if (change && change.progress < 0.45) {
+      this.setText(change.from)
+      const count = this.tubes.length
+      this.letterLevels = this.tubes.map((_, index) => 1 - nightshiftNeonStrike(staggered(change.progress / 0.45, index, count, 0.5), index + 7))
+    } else if (change && change.progress < 0.55) {
+      this.setText('')
+    } else if (change) {
+      this.setText(change.to)
+      const count = this.tubes.length
+      this.letterLevels = this.tubes.map((_, index) => nightshiftNeonStrike(staggered((change.progress - 0.55) / 0.45, index, count, 0.5), index))
+    } else this.setText(target)
     // Fade in one letter after another as this wall comes into view. The slow
     // room orbit provides the reveal clock; pause naturally holds the reveal.
     const facing = Math.cos(viewAngle - this.side * Math.PI / 2)
@@ -115,7 +144,7 @@ export class Cinema2NightshiftSign {
       this.levels[index] = Math.min(1.4, level + .2 * music.musicSnare + .18 * music.musicBuild + .2 * music.musicImpact)
     })
     for (const [index, { geometry, addresses }] of this.tubes.entries()) {
-      const fade = Math.max(0, Math.min(1, reveal * (this.tubes.length + 1) - index))
+      const fade = Math.max(0, Math.min(1, reveal * (this.tubes.length + 1) - index)) * (this.letterLevels[index] ?? 1)
       this.root.children[index].visible = fade > 0
       const colors = geometry.getAttribute('color') as Three.BufferAttribute
       addresses.forEach((address, i) => colors.setXYZ(i, this.levels[address] * fade, this.levels[address] * fade, this.levels[address] * fade))

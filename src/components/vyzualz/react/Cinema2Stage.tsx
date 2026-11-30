@@ -1,3 +1,4 @@
+import { useVisualStore } from '../../../stores/visualStore'
 import { cinema2SlotSupportsPool } from '../cinema2/media/Cinema2SourceCapabilities'
 import { createCinema2WorkspaceMediaPoolSource } from './Cinema2WorkspaceMediaPoolSource'
 import { measurePerformanceSurface, performanceRenderDpr } from './output/performanceOutputGeometry'
@@ -219,6 +220,7 @@ export function Cinema2Stage({
             timeSec: safeTimeSec,
             bpmSync: transport.bpmSync,
             bpm: transport.bpm,
+            textTransitions: useVisualStore.getState().textTransitionsEnabled,
           }
         },
       }

@@ -130,6 +130,8 @@ export interface Cinema2TransportFrameState {
   bpmSync?: boolean
   /** Optional canonical host BPM fallback when analyzed beat-grid timing is unavailable. */
   bpm?: number | null
+  /** System Settings → Transitions → Animate text changes. Omitted means typed text changes at once. */
+  textTransitions?: boolean
 }
 
 export interface Cinema2ModuleFrameReadContext {

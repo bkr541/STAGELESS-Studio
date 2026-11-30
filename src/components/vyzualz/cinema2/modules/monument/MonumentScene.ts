@@ -3,11 +3,16 @@ import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import type { MonumentPerformance } from './MonumentPerformance'
 import { MONUMENT_BAYS, MONUMENT_FLOOR_Y, monumentArchitectureTravel, monumentFit, monumentGroundedFit, monumentLines, monumentPose } from './MonumentGeometry'
 import fonts from './MonumentFonts.generated.json'
+import { Cinema2TextChangeTracker, clamp01, smooth } from '../Cinema2TextChangeTransition'
 
 type Font = {ccw:boolean;glyphs:Record<string,{advance:number;commands:readonly (readonly (string|number)[])[]}>}
 const FONT_DATA:Record<string,Font>=fonts
 interface Hero {root:T.Object3D;matrix:T.Matrix4;bounds:T.Box3;center:T.Vector3;fit:number;materials:{material:T.MeshStandardMaterial;metalness:number;roughness:number;emissive:T.Color;emission:number}[]}
 interface Relay {mesh:T.Mesh;material:T.MeshStandardMaterial;index:number;kind:'floor'|'wall'|'trim'|'crown'}
+
+export const MONUMENT_TEXT_CHANGE_SECONDS=1.8
+/** The new lettering rises out of the pedestal and settles with a slight overshoot. */
+export function monumentRise(t:number){const c=1.2,u=clamp01(t)-1;return 1+(c+1)*u*u*u+c*u*u}
 
 /** Procedural architecture and local glyph extrusion; leased model resources are owned by the bridge. */
 export class MonumentScene {
@@ -44,6 +49,8 @@ export class MonumentScene {
   private textHero:Hero|null=null
   private imported:Hero|null=null
   private textKey=''
+  /** Typed lines and typeface: a change sinks the old lettering into the pedestal, then raises the new lettering out of it. */
+  private readonly textChanges=new Cinema2TextChangeTracker<{lines:readonly string[];font:string}>(MONUMENT_TEXT_CHANGE_SECONDS)
   constructor(private readonly library:Cinema2ThreeLibrary,root:T.Object3D){
     const {THREE}=library
     this.vector=new THREE.Vector3();this.quat=new THREE.Quaternion();this.euler=new THREE.Euler();this.scale=new THREE.Vector3();this.translation=new THREE.Matrix4();this.transform=new THREE.Matrix4();this.rotationMatrix=new THREE.Matrix4();this.rotated=new THREE.Box3();this.extent=new THREE.Vector3()
@@ -125,9 +132,9 @@ export class MonumentScene {
       if(c.depth%2===0){const shape=new THREE.Shape();shape.curves=c.sub.curves.slice();shape.autoClose=true;byIndex.set(i,shape);shapes.push(shape)}else byIndex.get(c.parent)?.holes.push(c.sub)
     });return shapes
   }
-  private rebuildText(p:MonumentPerformance){
-    const lines=monumentLines(p.text('text','STAGELESS'),p.text('line-2',''),p.text('line-3',''))
-    const fontName=p.text('font','anton'),depth=p.n('text-depth',.12,.02,.3),bevel=p.n('bevel',.015,0,.05),spacing=p.n('letter-spacing',.025,-.05,.2),lineSpacing=p.n('line-spacing',1.1,.8,1.5),alignment=p.text('alignment','center')
+  private rebuildText(p:MonumentPerformance,shown?:{lines:readonly string[];font:string}){
+    const lines=shown?.lines??monumentLines(p.text('text','STAGELESS'),p.text('line-2',''),p.text('line-3',''))
+    const fontName=shown?.font??p.text('font','anton'),depth=p.n('text-depth',.12,.02,.3),bevel=p.n('bevel',.015,0,.05),spacing=p.n('letter-spacing',.025,-.05,.2),lineSpacing=p.n('line-spacing',1.1,.8,1.5),alignment=p.text('alignment','center')
     const key=JSON.stringify([lines,fontName,depth,bevel,spacing,lineSpacing,alignment]);if(key===this.textKey)return;this.textKey=key
     this.textRoot.clear();for(const g of this.textGeometry)g.dispose();this.textGeometry=[];this.textHero=null;this.textRoot.matrix.identity();this.textRoot.matrixWorldNeedsUpdate=true
     const {THREE}=this.library,font=FONT_DATA[fontName]??FONT_DATA.anton!
@@ -153,11 +160,19 @@ export class MonumentScene {
   }
   apply(p:MonumentPerformance,quality:string){
     const modelMode=p.text('content-type','text')==='model',imported=modelMode?this.imported:null
-    if(!imported)this.rebuildText(p)
+    // While a change plays, the first half still builds the outgoing lettering; the incoming lettering replaces it at the bottom of the sink.
+    let drop=0
+    if(!imported){
+      const lines=monumentLines(p.text('text','STAGELESS'),p.text('line-2',''),p.text('line-3','')),font=p.text('font','anton')
+      const change=this.textChanges.update(JSON.stringify([lines,font]),{lines,font},p.textClockSec,p.animateText)
+      if(change&&change.progress<.5){this.rebuildText(p,change.from);drop=smooth(change.progress/.5)}
+      else{this.rebuildText(p);if(change)drop=1-monumentRise((change.progress-.5)/.5)}
+    }
     this.textRoot.visible=!imported&&p.on('model-visible');if(this.imported)this.imported.root.visible=!!imported&&p.on('model-visible')
     const height=p.n('pedestal-height',.12,.05,.3),stepScale=Math.max(.35,.65+height*3.5+Math.min(0,p.n('model-y',0,-.2,.2))*2.0);this.podium.position.y=MONUMENT_FLOOR_Y;this.podium.scale.y=stepScale;const top=MONUMENT_FLOOR_Y+.54*stepScale
     this.hall.scale.z=p.n('hall-depth',1,.75,1.75)
     const hero=imported??this.textHero;if(hero)this.poseHero(hero,p,top,!imported)
+    if(hero&&!imported&&drop>0){hero.root.matrix.premultiply(this.translation.makeTranslation(0,-(this.extent.y*this.scale.y+.05)*drop,0));hero.root.matrixWorldNeedsUpdate=true}
     this.tint(this.structural,p.color('structural'));this.structural.emissiveIntensity=0;this.floor.envMapIntensity=p.n('reflection',.25)*1.5;this.floor.roughness=.56-.42*p.n('reflection',.25)
     const input=p.inputs;for(let i=0;i<13;i++)this.poses[i]=monumentPose(input,i)
     const pose=this.poses[0]!,primary=p.color('primary'),secondary=p.color('secondary'),accent=p.color('accent'),spill=p.n('spill',.3)

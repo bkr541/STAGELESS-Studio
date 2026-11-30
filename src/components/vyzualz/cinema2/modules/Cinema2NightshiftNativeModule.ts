@@ -13,6 +13,7 @@ import { readNightshiftControls, NightshiftPatternController, NightshiftPatternT
 import { Cinema2NightshiftAudio, selectNightshiftAudio, resolveNightshiftMusic, resolveNightshiftPatternEvent, readNightshiftAudioChannels } from './nightshift/Cinema2NightshiftAudio'
 import { Cinema2NightshiftDirector } from './nightshift/Cinema2NightshiftDirector'
 import { Cinema2NightshiftAutoPerformance } from './nightshift/Cinema2NightshiftAutoPerformance'
+import { cinema2TextClockSec, cinema2TextTransitionsEnabled } from './Cinema2TextChangeTransition'
 
 export const CINEMA2_NIGHTSHIFT_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('nightshift-native-render')
 const assets = new Cinema2ThreeAssetCache(cinema2ThreeAssetRegistry)
@@ -93,7 +94,7 @@ export const cinema2NightshiftNativeModuleDefinition: Readonly<Cinema2ModuleType
           const pattern = performing.pattern
           const immediate = performing.immediate || (lastPatternChange !== patternChange && !patternChange && !performing.kind)
           const blend = transition.update(pattern, visualTime, immediate, reset)
-          sceneFrame = { controls: c, phase, angle, pattern, music, glintPhase, ...blend }
+          sceneFrame = { controls: c, phase, angle, pattern, music, glintPhase, ...blend, textClockSec: cinema2TextClockSec(inputFrame), animateText: cinema2TextTransitionsEnabled(inputFrame) }
           lastPatternEdit = patternEdit; lastAuthoredPattern = c.pattern
           lastPatternChange = patternChange
           lastTimestamp = frame.timestampMs; lastTime = time; track = frame.transport?.trackId

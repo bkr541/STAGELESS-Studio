@@ -12,6 +12,7 @@ import { emptyTextLibrary, type Cinema2TextPresetId } from '../cinema2/text/Cine
 import { useCinema2TextLibraryStore } from '../../../features/cinema2Text/cinema2TextStore'
 import { requestTextSceneNavigation, useTextSceneNavigation } from '../../../features/cinema2Text/textSceneNavigation'
 import { useReactStore } from '../../../stores/reactStore'
+import { useVisualStore } from '../../../stores/visualStore'
 
 let host: HTMLDivElement, root: Root
 const testStorage = globalThis.localStorage
@@ -21,6 +22,7 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', testStorage)
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   host = document.createElement('div'); document.body.append(host); root = createRoot(host)
+  useVisualStore.setState({ textInputPauseEnabled: false })
   useCinema2TextLibraryStore.setState({ userId: 'alice', data: emptyTextLibrary(), pending: emptyTextLibrary(), syncing: false, error: null, sync: vi.fn(async () => {}) })
 })
 afterEach(async () => {

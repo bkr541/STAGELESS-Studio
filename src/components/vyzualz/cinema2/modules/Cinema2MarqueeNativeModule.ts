@@ -36,6 +36,7 @@ import { CINEMA2_MARQUEE_ASSET_ID, cinema2ThreeAssetRegistry } from './three/Cin
 import { CINEMA2_STUDIO_NEUTRAL_ENVIRONMENT_ASSET_ID, cinema2ThreeEnvironmentRegistry } from './three/Cinema2ThreeEnvironmentRegistry'
 import { loadCinema2ThreeLibrary, type Cinema2ThreeLibrary } from './three/Cinema2ThreeLibrary'
 import { CINEMA2_THREE_DEFAULT_OVERRIDES, Cinema2ThreeSceneBridge } from './three/Cinema2ThreeSceneBridge'
+import { cinema2TextClockSec, cinema2TextTransitionsEnabled } from './Cinema2TextChangeTransition'
 
 export const CINEMA2_MARQUEE_NATIVE_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('marquee-native-render')
 export const CINEMA2_MARQUEE_NATIVE_MODULE_VERSION = 1 as const
@@ -250,7 +251,8 @@ export const cinema2MarqueeNativeModuleDefinition: Readonly<Cinema2ModuleTypeDef
             impulses: Object.freeze({ ...impulse }),
           })
           sceneFrame = Object.freeze({ performance, text: staticFrame.text, masterIntensity: staticFrame.masterIntensity,
-            signIllumination: staticFrame.signIllumination, zoneIntensity: staticFrame.zoneIntensity, colors: staticFrame.colors, reflection: staticFrame.reflection })
+            signIllumination: staticFrame.signIllumination, zoneIntensity: staticFrame.zoneIntensity, colors: staticFrame.colors, reflection: staticFrame.reflection,
+            textClockSec: cinema2TextClockSec(frame), animateText: cinema2TextTransitionsEnabled(frame) })
           previousTimeSec = timeSec; previousTrackId = frame.transport?.trackId; previousGeneration = frame.contextGeneration
         },
         dispose() { disposed = true; patternControls.reset(); resetTimeline(); if (!bridge && held) { assets.release(held); held = null } },

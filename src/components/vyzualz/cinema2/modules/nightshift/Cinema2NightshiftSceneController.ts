@@ -4,7 +4,9 @@ import { evaluateNightshiftCell, NIGHTSHIFT_COLORS, nightshiftCoverageMask, type
 import type { NightshiftMusic } from './Cinema2NightshiftAudio'
 import { Cinema2NightshiftSign } from './Cinema2NightshiftSign'
 
-export interface NightshiftSceneFrame { controls: NightshiftControls; phase: number; angle: number; pattern: NightshiftPattern; outgoingPattern: NightshiftPattern | null; blend: number; music: NightshiftMusic; glintPhase: number }
+export interface NightshiftSceneFrame { controls: NightshiftControls; phase: number; angle: number; pattern: NightshiftPattern; outgoingPattern: NightshiftPattern | null; blend: number; music: NightshiftMusic; glintPhase: number
+  /** Wall-clock seconds for typed sign changes, and whether they animate (Settings → Transitions → Animate text changes). */
+  textClockSec?: number; animateText?: boolean }
 // Compensate for the textured glass emission and authored dim/medium tile levels.
 // Apply after spatial/audio shading so brighter peaks retain their travelling
 // dark intervals, coverage mask and authoritative master/floor zero states.

@@ -50,6 +50,8 @@ import {
   type Cinema2GlyphMetrics,
   type Cinema2SayItTextLayout,
 } from './sayIt/Cinema2SayItTextLayout'
+import { CINEMA2_SAY_IT_TEXT_TRANSITION_SECONDS, transitionCinema2SayItPoses, type Cinema2SayItTextTransitionStyle } from './sayIt/Cinema2SayItTextTransition'
+import { Cinema2TextChangeTracker, cinema2TextClockSec, cinema2TextTransitionsEnabled } from './Cinema2TextChangeTransition'
 import { Cinema2ThreeAssetCache, Cinema2ThreeAssetError, type Cinema2ThreeLoadedAsset } from './three/Cinema2ThreeAssetCache'
 import { CINEMA2_SAY_IT_GLYPH_ASSET_ID, cinema2ThreeAssetRegistry } from './three/Cinema2ThreeAssetManifest'
 import { cloneCinema2AssetScene } from './three/Cinema2ThreeAnimation'
@@ -130,6 +132,8 @@ export function createCinema2SayItNativeModuleDefinition(options: {
   loadLibrary?: () => Promise<Cinema2ThreeLibrary>
   createBridge?: (gl: WebGL2RenderingContext, library: Cinema2ThreeLibrary, asset: Readonly<Cinema2ThreeLoadedAsset>, companion?: Readonly<Cinema2TypographyCompanion>) => Cinema2SayItBridgeRuntime
   now?: () => number
+  /** How a typed-text change plays (Settings → Transitions → Animate text changes); each preset on this core picks its own. */
+  textTransition?: Cinema2SayItTextTransitionStyle
 } = {}): Readonly<Cinema2ModuleTypeDefinition> {
   const displayName = options.displayName ?? 'SAY IT'
   const defaultText = options.defaultText ?? CINEMA2_SAY_IT_DEFAULT_TEXT
@@ -173,6 +177,7 @@ export function createCinema2SayItNativeModuleDefinition(options: {
         alignment: 'center', lineMode: 'two', tracking: 0.06, lineSpacing: 0.7, glyphScale: 1,
       }, options.glyphMetrics)
       let layoutKey = ''
+      const textChanges = new Cinema2TextChangeTracker<Readonly<Cinema2SayItTextLayout>>(CINEMA2_SAY_IT_TEXT_TRANSITION_SECONDS)
       const patternControls = new Cinema2PatternControlResolver<Cinema2AfterhoursTriggerId>()
       const patternController = new Cinema2SayItPatternController(
         createCinema2SayItPatternCycle(index => typeof context.randomness.sample === 'function'
@@ -307,7 +312,9 @@ export function createCinema2SayItNativeModuleDefinition(options: {
             ? drawState
             : Object.freeze({ ...drawState, poses })
           renderedGlyphCount = poses.length
-          const omittedGlyphs = drawState.poses.length - poses.length
+          // Letters leaving in a text change are not part of the message, so dropping them for the budget is not reported.
+          const messageGlyphs = (list: readonly Readonly<{ id: string }>[]) => list.filter(pose => !pose.id.startsWith('out:')).length
+          const omittedGlyphs = messageGlyphs(drawState.poses) - messageGlyphs(poses)
           qualityDiagnostic = omittedGlyphs > 0
             ? {
                 code: 'CINEMA2_SAY_IT_QUALITY_GLYPH_BUDGET',
@@ -317,7 +324,9 @@ export function createCinema2SayItNativeModuleDefinition(options: {
             : null
 
           const prewarmStartedAt = now()
-          if (!bridge.prewarm(execution, qualityDrawState, profile)) {
+          // The first appearance waits one frame for the warmup. Once the text is on screen, a changed glyph set (a text edit, a text change starting
+          // or ending) warms and draws in the same frame, so the scene never blanks for a frame.
+          if (!bridge.prewarm(execution, qualityDrawState, profile) && state !== 'ready') {
             prewarmMs = elapsedMilliseconds(prewarmStartedAt, now())
             state = 'prewarming'
             const bytes = bridge.estimateGpuBytes()
@@ -454,18 +463,25 @@ export function createCinema2SayItNativeModuleDefinition(options: {
             const environmentIntensity = readNumber(parameters.get('environmentIntensity'), 0, 4) ?? 1.25
             const highlightSweep = readNumber(parameters.get('highlightSweep'), 0, 2) ?? 0.65
             materialStyle = readEnum(parameters.get('materialStyle'), CINEMA2_SAY_IT_MATERIAL_STYLES, 'chrome')
+            const glyphMotion = {
+              cycleSeconds,
+              motionAmount,
+              spread,
+              program: motionProgram,
+              glyphDelay,
+              direction: motionDirection,
+              axisWeights,
+              randomSeed,
+              safety: motionSafety,
+            }
+            const incomingPoses = resolveCinema2SayItGlyphPoses(timeSeconds, glyphMotion, layout.glyphs)
+            // Only a change to the typed words plays the transition; alignment, spacing and scale edits apply at once.
+            const textChange = textChanges.update(JSON.stringify(layout.lines), layout, cinema2TextClockSec(frame), cinema2TextTransitionsEnabled(frame))
             drawState = Object.freeze({
-              poses: resolveCinema2SayItGlyphPoses(timeSeconds, {
-                cycleSeconds,
-                motionAmount,
-                spread,
-                program: motionProgram,
-                glyphDelay,
-                direction: motionDirection,
-                axisWeights,
-                randomSeed,
-                safety: motionSafety,
-              }, layout.glyphs),
+              poses: textChange
+                ? transitionCinema2SayItPoses(resolveCinema2SayItGlyphPoses(timeSeconds, glyphMotion, textChange.from.glyphs), incomingPoses,
+                  textChange.progress, options.textTransition ?? 'tumble', Math.max(textChange.from.width, layout.width))
+                : incomingPoses,
               color: Object.freeze(color),
               ledOutlineEnabled,
               outlineColor: Object.freeze(outlineColor),

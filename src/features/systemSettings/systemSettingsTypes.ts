@@ -20,9 +20,13 @@ export interface SystemSettings {
   transitionsEnabled: boolean
   /** The style used for those transitions, or Random. A per-pad or per-cue override can replace it later (see lib/presetTransitions.ts). */
   transitionStyle: PresetTransitionChoice
+  /** Settings > System Settings > Transitions > Pause before updating text: typed text reaches the visualizer after a one-second pause. */
+  textInputPauseEnabled: boolean
+  /** Settings > System Settings > Transitions > Animate text changes: each typed-text preset plays its own text transition. */
+  textTransitionsEnabled: boolean
 }
 
-export const SYSTEM_SETTING_KEYS = ['quality', 'autoQualityEnabled', 'autoQualityMin', 'autoQualityMax', 'autoPerformanceDefault', 'arrangementChoreographyEnabled', 'bpmSync', 'transitionsEnabled', 'transitionStyle'] as const satisfies readonly (keyof SystemSettings)[]
+export const SYSTEM_SETTING_KEYS = ['quality', 'autoQualityEnabled', 'autoQualityMin', 'autoQualityMax', 'autoPerformanceDefault', 'arrangementChoreographyEnabled', 'bpmSync', 'transitionsEnabled', 'transitionStyle', 'textInputPauseEnabled', 'textTransitionsEnabled'] as const satisfies readonly (keyof SystemSettings)[]
 
 export function isSystemQualityLevel(value: unknown): value is SystemQualityLevel {
   return typeof value === 'string' && (SYSTEM_QUALITY_LEVELS as readonly string[]).includes(value)
@@ -38,6 +42,8 @@ const VALIDATORS: { [K in keyof SystemSettings]: (value: unknown) => value is Sy
   bpmSync: (value): value is boolean => typeof value === 'boolean',
   transitionsEnabled: (value): value is boolean => typeof value === 'boolean',
   transitionStyle: isPresetTransitionChoice,
+  textInputPauseEnabled: (value): value is boolean => typeof value === 'boolean',
+  textTransitionsEnabled: (value): value is boolean => typeof value === 'boolean',
 }
 
 /** Keeps only the recognised, valid settings of a stored object. A missing or invalid key simply means "not saved for this account". */

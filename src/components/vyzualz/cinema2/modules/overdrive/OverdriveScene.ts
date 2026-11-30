@@ -6,6 +6,7 @@ import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import { disposeObject } from '../three/Cinema2ThreeAssetCache'
 import { loadOverdriveSpeakerModel, normalizeOverdriveSpeaker, prepareOverdriveDiaphragm, applyOverdriveDiaphragm, OVERDRIVE_SPEAKER_DIAMETER, OVERDRIVE_SPEAKER_FACE_Z } from './OverdriveSpeakers'
 import { overdriveLightingLevel, overdriveSpeakerMotion, type OverdriveLightZone } from './OverdriveLighting'
+import { OverdriveDisplayText } from './OverdriveDisplayText'
 
 export const OVERDRIVE_COLORS = {
   background: [.006,.009,.018,1], metal: [.040,.049,.069,1], titanium: [.30,.33,.40,1], carbon: [.035,.041,.056,1],
@@ -31,6 +32,8 @@ export const OVERDRIVE_POSES: Record<OverdrivePattern,OverdrivePose> = {
   overload:[-.60,.85,.82,.82,-.45,1,1,1.3], blackout:[.05,.01,.02,0,.10,.01,.05,.11],
 }
 export interface OverdriveLook {
+  /** Wall-clock seconds for typed display-text changes, and whether they animate (Settings → Transitions → Animate text changes). */
+  textClockSec?: number; animateText?: boolean;
   musical?: MusicalPerformance | null; musicalAuthoring?: MusicalChoreographyAuthoring | null;
   pattern: OverdrivePattern; pose: OverdrivePose; phase: number; motion: number; intensity: number; reactivity: number;
   size: number; separation: number; rotation: number; compression: number; piston: number; speaker: number; aperture: number; relay: number;
@@ -170,7 +173,7 @@ export class OverdriveScene {
   private fogScene: Three.Scene|null=null
   private renderer: Three.WebGLRenderer|null=null
   private media: Readonly<Cinema2ManagedMediaResource>|null=null
-  private lastText=''
+  private readonly displayText:OverdriveDisplayText
   private lastDetail=-1
   private readonly speakerAbort = new AbortController()
   private speakerSource: Three.Object3D|null=null
@@ -179,6 +182,8 @@ export class OverdriveScene {
   get speakersReady(){return this.speakerSource!==null}
   private readonly weave: Three.DataTexture
   constructor(private readonly library:Cinema2ThreeLibrary,merge:Merge,root:Three.Object3D,options:OverdriveSceneOptions={}) {
+    // LIMIT BREAK's display runs a typed change as a ticker; OVERDRIVE's rolls it upward.
+    this.displayText=new OverdriveDisplayText(options.limitBreak?'left':'up')
     const T=library.THREE; this.group=new T.Group();root.add(this.group);
     const lb=this.limitBreak=options.limitBreak===true;
     const mat=(color:number,metalness:number,roughness:number)=>{const m=new T.MeshStandardMaterial({color,metalness,roughness});this.materials.add(m);return m};
@@ -443,7 +448,7 @@ export class OverdriveScene {
     try {this.installSpeakers(await loadOverdriveSpeakerModel(this.library,this.speakerAbort.signal));}
     catch(error){if(!this.disposed)throw error;}
   }
-  private updateText(text:string){if(text===this.lastText)return;this.lastText=text; if(typeof document==='undefined')return;const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const c=canvas.getContext('2d');if(!c)return;c.fillStyle='#000';c.fillRect(0,0,512,128);c.font='bold 86px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText(text.slice(0,40),256,64,490);const d=c.getImageData(0,0,512,128).data;const out=this.textTexture.image.data as Uint8Array;for(let y=0;y<128;y++)out.set(d.subarray(y*2048,(y+1)*2048),(127-y)*2048);this.textTexture.needsUpdate=true;}
+  private updateText(l:OverdriveLook){this.displayText.update(this.textTexture,l.text,l.textClockSec??0,l.animateText===true)}
   apply(l:OverdriveLook,media:Readonly<Cinema2ManagedMediaResource>|null,quality:string,_aspect:number){
     for(const led of this.bearingLeds)led.visible=l.bearingLeds;
     const color=(out:Three.Color,c:Cinema2Color)=>out.setRGB(c[0],c[1],c[2]);const p=l.pose,m=l.motion;
@@ -497,7 +502,7 @@ export class OverdriveScene {
     this.spill.intensity=musicalGate*24*l.spill*gain*(.68+l.bass*.44+l.drop*.55)*( .72+.28*reveal);
     color(this.accent.color,l.colors.accent);this.accent.intensity=musicalGate*(5+12*l.snare)*l.key*gain*reveal;
     if(this.limitBreak)this.applyAtmosphere(l,gain);
-    this.media=media;const u=this.screen.uniforms;u.uMode.value=l.mode==='text'?2:l.mode==='waveform'?1:(l.mode==='media'||l.mode==='pool')&&media?3:0;u.uStyle.value=l.style==='raster'?1:l.style==='color'?2:0;u.uGain.value=musicalGate*l.brightness*gain*(3.0+l.beat*.65+l.energy*.5+l.vocal*.15);u.uMediaGain.value=musicalGate*overdriveFullColorGain(l);color(u.uColor.value,l.colors.core);u.uPhase.value=l.phase;u.uBass.value=l.bass;u.uAspect.value=media?media.width/Math.max(1,media.height):l.mode==='text'?4:1;u.uScale.value=l.mediaScale;u.uAngle.value=l.mediaRotation*Math.PI/180;if(l.mode==='text')this.updateText(l.text);
+    this.media=media;const u=this.screen.uniforms;u.uMode.value=l.mode==='text'?2:l.mode==='waveform'?1:(l.mode==='media'||l.mode==='pool')&&media?3:0;u.uStyle.value=l.style==='raster'?1:l.style==='color'?2:0;u.uGain.value=musicalGate*l.brightness*gain*(3.0+l.beat*.65+l.energy*.5+l.vocal*.15);u.uMediaGain.value=musicalGate*overdriveFullColorGain(l);color(u.uColor.value,l.colors.core);u.uPhase.value=l.phase;u.uBass.value=l.bass;u.uAspect.value=media?media.width/Math.max(1,media.height):l.mode==='text'?4:1;u.uScale.value=l.mediaScale;u.uAngle.value=l.mediaRotation*Math.PI/180;if(l.mode==='text')this.updateText(l);
   }
   /** LIMIT BREAK: depth haze in the background colour and slowly drifting specks that answer the music. */
   private applyAtmosphere(l:OverdriveLook,gain:number){
