@@ -23,6 +23,7 @@ let lastDrop: { id: number; time: number } | null = null
 const canvas = document.querySelector<HTMLCanvasElement>('#review')!
 const query = new URLSearchParams(location.search)
 let presetId = query.get('preset') as Cinema2PresetId
+const fixtureBpm = Math.max(20,Math.min(400,Number(query.get('bpm'))||120))
 let quality = (query.get('quality') ?? 'high') as Cinema2RenderQualityLevel
 let callback: FrameRequestCallback | null = null
 let index = 0, source = false, stage: Stage = 'reference', stageFrame = 0, musicTime = 0
@@ -53,7 +54,7 @@ function createRuntime(serializedParameterState?: string) {
     randomness: { mode: 'deterministic', seed: 'sys04-review-v1' },
     audioIntelligenceBridge: bridge,
     transportSource: { getState: () => ({ sourcePresent: source, playing: source && !paused, analysisActive: source, paused,
-      trackId: source ? published.trackId : null, timeSec: musicTime, bpm: 120, bpmSync }) },
+      trackId: source ? published.trackId : null, timeSec: musicTime, bpm: fixtureBpm, bpmSync }) },
     requestAnimationFrame: next => { callback = next; return 1 },
     cancelAnimationFrame: () => { callback = null },
   })
@@ -91,7 +92,7 @@ function tick(wallTime?: number) {
     musicTime += delta
     const controlledOverride = controlled !== null && controlled !== 'staged'
     const energy = controlledOverride ? .75 : stage === 'build' ? .35 + Math.min((wallTime === undefined ? stageFrame / 60 : (musicTime - wallStageStart) / 2), 1) * .55 : stage === 'drop' ? .95 : .16
-    const fixtureBeat = Math.floor(musicTime * 2), fixtureHalfBeat = Math.floor(musicTime * 4)
+    const fixtureBeat = Math.floor(musicTime * fixtureBpm / 60), fixtureHalfBeat = Math.floor(musicTime * fixtureBpm / 30)
     const wallHit = stageFrame === 0 && stage === 'drop' ? 'drop' : fixtureBeat !== lastFixtureBeat ? (fixtureBeat % 4 === 0 ? 'downbeat' : 'kick') : fixtureHalfBeat !== lastFixtureHalfBeat && fixtureHalfBeat % 2 === 1 ? 'snare' : null
     lastFixtureBeat = fixtureBeat; lastFixtureHalfBeat = fixtureHalfBeat
     const hit = wallTime !== undefined ? wallHit : controlledOverride ? (controlled === 'none' ? null : 'drop') : stageFrame === 0 && stage === 'drop' ? 'drop' : stageFrame % 30 === 0 ? 'downbeat' : stageFrame % 15 === 0 ? 'kick' : stageFrame % 15 === 7 ? 'snare' : null
@@ -103,9 +104,9 @@ function tick(wallTime?: number) {
     if(explicit?.replay && lastTriggerPublication?.id !== explicit.id) throw Error('Invalid trigger replay fixture')
     const structural = explicit?.kind === 'drop' || explicit?.kind === 'phrase'
     const replay = explicit?.replay ? lastTriggerPublication : null
-    const upstream = trippyBroMusicFixture({ timeSec: musicTime, frameId: replay?.frameId ?? index, energy, bass: energy, high: energy * .7,
-      build: !controlledOverride && stage === 'build' ? Math.min((wallTime === undefined ? stageFrame / 60 : (musicTime - wallStageStart) / 2), 1) : 0, advanceBeatGrid: true, event: explicit ? explicit.kind : hit, beatIndex: explicit?.beat, eventId: explicit?.id ?? event?.id ?? index, eventTime: structural && replay ? replay.time : event?.time ?? musicTime })
-    published = { ...upstream, section: { ...upstream.section, type: stage === 'build' ? 'build' : stage === 'drop' ? 'drop' : 'breakdown',
+    const upstream = trippyBroMusicFixture({ timeSec: musicTime, bpm: fixtureBpm, frameId: replay?.frameId ?? index, energy, bass: energy, high: energy * .7,
+      build: !controlledOverride && stage === 'build' ? Math.min((wallTime === undefined ? stageFrame / 60 : (musicTime - wallStageStart) / 2), 1) : 0, advanceBeatGrid: true, event: explicit ? explicit.kind : hit, beatIndex: explicit?.beat ?? Math.floor(musicTime * fixtureBpm / 60), eventId: explicit?.id ?? event?.id ?? index, eventTime: structural && replay ? replay.time : event?.time ?? musicTime })
+    published = { ...upstream, rhythm: { ...upstream.rhythm, beatPhase: (musicTime * fixtureBpm / 60) % 1 }, section: { ...upstream.section, type: stage === 'build' ? 'build' : stage === 'drop' ? 'drop' : 'breakdown',
       startSec: controlledOverride ? 0 : musicTime - (wallTime === undefined ? stageFrame / 30 : musicTime - wallStageStart), endSec: controlledOverride ? 1000 : musicTime - (wallTime === undefined ? stageFrame / 30 : musicTime - wallStageStart) + 2, intensity: energy, progress: controlledOverride ? .5 : Math.min((wallTime === undefined ? stageFrame / 60 : (musicTime - wallStageStart) / 2), 1) } }
     publicationSequence++; publicationTime = wallTime ?? index * 1000 / 30
     stageFrame++

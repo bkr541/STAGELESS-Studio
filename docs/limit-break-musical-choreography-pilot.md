@@ -4,7 +4,7 @@ This document records the original native pilot. The pilot-only rollout restrict
 
 ## Scope and activation
 
-This is the loaded-track arrangement/choreography pilot for LIMIT BREAK. Select that existing private user preset, load a track and enable its existing Auto Performance control. While analysis is pending or unavailable the existing performance path remains available. When motif and arrangement analysis complete, the pilot reconstructs its composition at the current media time; it does not restart playback or replay expired attacks. Disable Auto Performance to remove the new runtime contributions and restore normal saved controls.
+This is the loaded-track arrangement/choreography pilot for LIMIT BREAK. Select the preset (a system preset since migration 0070), load a track and enable its existing Auto Performance control. While analysis is pending or unavailable the existing performance path remains available. When motif and arrangement analysis complete, the pilot reconstructs its composition at the current media time; it does not restart playback or replay expired attacks. Disable Auto Performance to remove the new runtime contributions and restore normal saved controls.
 
 LIMIT BREAK declares explicit `musicalChoreography` authoring and native module bindings. Other presets use shared bindings derived from their compiled Auto Performance targets. No live-input recognition is enabled. Shared analysis, score compilation, sampling, bridge and bounded camera integration underpin both paths; the current shared compatibility and validation contract is documented separately.
 

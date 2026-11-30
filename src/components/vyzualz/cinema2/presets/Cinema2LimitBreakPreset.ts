@@ -38,9 +38,10 @@ const base = CINEMA2_OVERDRIVE_PRESET_MANIFEST
 const overriddenIds = new Map(Object.entries(LOOK).map(([name, value]) => [overdriveParameter(name) as string, value]))
 
 /**
- * Owner-only Cinema 2.0 preset (private user preset, see migration 0068), built on Overdrive's machine and choreography but rendered as a
+ * System Cinema 2.0 preset (a private user preset until migration 0070), built on Overdrive's machine and choreography but rendered as a
  * deep perspective chamber: the ribbed core recessed at the centre, the inner bank behind the tilted acoustic bank, barrel speaker cans,
  * chains and struts, octagonal bearing caps with choreographed LED centres, a strong key light, depth haze and floating specks (OverdriveScene `limitBreak`).
+ * In Automatic content mode the centre sphere shows the STAGELESS mark until media is chosen.
  */
 export const CINEMA2_LIMIT_BREAK_PRESET_MANIFEST: Cinema2NativePresetManifest = {
   ...base,

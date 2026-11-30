@@ -1,3 +1,4 @@
+import { CINEMA2_CENTRIFUGE_PRESET_MANIFEST } from './Cinema2CentrifugePreset'
 import { CINEMA2_TRANSIT_PRESET_MANIFEST } from './Cinema2TransitPreset'
 import { CINEMA2_TRUNK_RATTLE_PRESET_MANIFEST } from './Cinema2TrunkRattlePreset'
 import { CINEMA2_INTERFACE_PRESET_MANIFEST } from './Cinema2InterfacePreset'
@@ -87,6 +88,7 @@ import { CINEMA2_TRIPPY_BRO_PRESET_MANIFEST } from './Cinema2TrippyBroPreset'
  * the runtime and schema-driven Inspector remain preset-agnostic.
  */
 const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_CENTRIFUGE_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({role:'reference',manifest:CINEMA2_TRUNK_RATTLE_PRESET_MANIFEST}),
   defineCinema2FirstPartyPreset({role:'reference',manifest:CINEMA2_INTERFACE_PRESET_MANIFEST}),
   // Local review until the supplied model clears the shipped-asset gate.

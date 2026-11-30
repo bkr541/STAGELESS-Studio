@@ -113,6 +113,30 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
+    "id": "cinema2-centrifuge",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "generated-in-house",
+    "attribution": null,
+    "files": {
+      "high": {
+        "url": "/cinema2/models/centrifuge.glb",
+        "bytes": 926324,
+        "triangles": 100424
+      },
+      "low": {
+        "url": "/cinema2/models/centrifuge-low.glb",
+        "bytes": 644208,
+        "triangles": 58568
+      }
+    },
+    "gpuBytes": {
+      "high": 2140264,
+      "medium": 2140264,
+      "low": 1322304
+    }
+  },
+  {
     "id": "cinema2-chamber",
     "kind": "model",
     "compression": "none",

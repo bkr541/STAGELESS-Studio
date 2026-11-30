@@ -50,3 +50,11 @@ describe('retired GOONZ CORRIDOR discovery', () => {
     expect(resolvePresetScope(held, 'cinema2', 'drmvyz.cinema2.corridor')).toBe('system')
   })
 })
+
+describe('LIMIT BREAK as a system preset (migration 0070)', () => {
+  const key = 'drmvyz.cinema2.limit-break'
+  it('is shown under SYSTEM to everyone, with or without its catalog row', () => {
+    expect(resolvePresetScope(EMPTY_PRESET_CATALOG, 'cinema2', key)).toBe('system')
+    expect(resolvePresetScope({ entries: [{ id: 'lb', engine_id: 'cinema2', preset_key: key, scope: 'system' }], heldPresetIds: [] }, 'cinema2', key)).toBe('system')
+  })
+})

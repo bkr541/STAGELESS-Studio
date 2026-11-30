@@ -79,6 +79,8 @@ export function overdriveAssemblyPose(index:number,look:OverdriveLook) {
 type Merge = typeof import('three/examples/jsm/utils/BufferGeometryUtils.js')['mergeGeometries']
 /** Construction-time variants. LIMIT BREAK is a deep perspective chamber (see Cinema2LimitBreakPreset). */
 export interface OverdriveSceneOptions { limitBreak?: boolean }
+/** LIMIT BREAK's default core image: the STAGELESS mark, shown in Automatic mode until media is chosen (Content Mode 'logo'). */
+export const LIMIT_BREAK_DEFAULT_LOGO_URL = `${import.meta.env.BASE_URL ?? '/'}stageless_logo.png`
 /** LIMIT BREAK: the machine as a funnel. The core sits deep, the inner bank between, the acoustic bank forward and tilted inward. */
 export const LIMIT_BREAK_CORE_Z = -2.4
 /** The inner bank sits just in front of the chamber's lit hoops, so they never cross its speakers. */
@@ -172,6 +174,9 @@ export class OverdriveScene {
   private dustMaterial: Three.PointsMaterial|null=null
   private fogScene: Three.Scene|null=null
   private renderer: Three.WebGLRenderer|null=null
+  /** LIMIT BREAK only: the default core image, uploaded once it has loaded. */
+  private readonly logoTexture: Three.Texture|null=null
+  private logoAspect=0
   private media: Readonly<Cinema2ManagedMediaResource>|null=null
   private readonly displayText:OverdriveDisplayText
   private lastDetail=-1
@@ -237,6 +242,11 @@ export class OverdriveScene {
     this.core=new T.Group();this.group.add(this.core);if(lb)this.core.position.z=LIMIT_BREAK_CORE_Z;
     this.mediaTexture=new T.Texture();this.textTexture=new T.DataTexture(new Uint8Array(512*128*4),512,128);this.textTexture.needsUpdate=true;
     this.screen=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,toneMapped:false,uniforms:{uMedia:{value:this.mediaTexture},uText:{value:this.textTexture},uColor:{value:new T.Color()},uMode:{value:0},uStyle:{value:0},uGain:{value:2},uMediaGain:{value:1},uPhase:{value:0},uAspect:{value:1},uScale:{value:1},uAngle:{value:0},uBass:{value:0},uShade:{value:lb?1:0},uSlats:{value:lb?1:0}}});this.materials.add(this.screen);
+    if(lb){
+      // Top-down like managed media (the screen shader flips v). Until it loads, the core keeps its procedural signal.
+      const logo=new T.TextureLoader().load(LIMIT_BREAK_DEFAULT_LOGO_URL,t=>{const img=t.image as {width?:number;height?:number};this.logoAspect=(img.width??1)/Math.max(1,img.height??1)},undefined,()=>{this.logoAspect=0})
+      logo.flipY=false;this.logoTexture=logo
+    }
     const display=add(this.core,new T.SphereGeometry(1.448,96,64),this.screen,0,0,0,false);display.name="overdrive-led-surface";
     display.onBeforeRender=renderer=>{this.renderer=renderer;const p=renderer.properties.get(this.mediaTexture) as {__webglTexture?:WebGLTexture;__version?:number};if(this.media){p.__webglTexture=this.media.texture;p.__version=this.mediaTexture.version}else{delete p.__webglTexture;delete p.__version}};
     // The ribs nearly meet the display surface: only a thin dark machined edge is visible.
@@ -502,7 +512,7 @@ export class OverdriveScene {
     this.spill.intensity=musicalGate*24*l.spill*gain*(.68+l.bass*.44+l.drop*.55)*( .72+.28*reveal);
     color(this.accent.color,l.colors.accent);this.accent.intensity=musicalGate*(5+12*l.snare)*l.key*gain*reveal;
     if(this.limitBreak)this.applyAtmosphere(l,gain);
-    this.media=media;const u=this.screen.uniforms;u.uMode.value=l.mode==='text'?2:l.mode==='waveform'?1:(l.mode==='media'||l.mode==='pool')&&media?3:0;u.uStyle.value=l.style==='raster'?1:l.style==='color'?2:0;u.uGain.value=musicalGate*l.brightness*gain*(3.0+l.beat*.65+l.energy*.5+l.vocal*.15);u.uMediaGain.value=musicalGate*overdriveFullColorGain(l);color(u.uColor.value,l.colors.core);u.uPhase.value=l.phase;u.uBass.value=l.bass;u.uAspect.value=media?media.width/Math.max(1,media.height):l.mode==='text'?4:1;u.uScale.value=l.mediaScale;u.uAngle.value=l.mediaRotation*Math.PI/180;if(l.mode==='text')this.updateText(l);
+    this.media=media;const u=this.screen.uniforms;const logo=l.mode==='logo'&&!media&&this.logoTexture&&this.logoAspect>0?this.logoTexture:null;u.uMedia.value=logo??this.mediaTexture;u.uMode.value=l.mode==='text'?2:l.mode==='waveform'?1:((l.mode==='media'||l.mode==='pool')&&media)||logo?3:0;u.uStyle.value=l.style==='raster'?1:l.style==='color'?2:0;u.uGain.value=musicalGate*l.brightness*gain*(3.0+l.beat*.65+l.energy*.5+l.vocal*.15);u.uMediaGain.value=musicalGate*overdriveFullColorGain(l);color(u.uColor.value,l.colors.core);u.uPhase.value=l.phase;u.uBass.value=l.bass;u.uAspect.value=media?media.width/Math.max(1,media.height):logo?this.logoAspect:l.mode==='text'?4:1;u.uScale.value=l.mediaScale;u.uAngle.value=l.mediaRotation*Math.PI/180;if(l.mode==='text')this.updateText(l);
   }
   /** LIMIT BREAK: depth haze in the background colour and slowly drifting specks that answer the music. */
   private applyAtmosphere(l:OverdriveLook,gain:number){
@@ -516,5 +526,5 @@ export class OverdriveScene {
       this.dustMaterial.opacity=Math.min(1,.55*gain+.25*l.energy);
     }
   }
-  dispose(){if(this.disposed)return;this.disposed=true;if(this.fogScene){this.fogScene.fog=null;this.fogScene=null;}this.speakerAbort.abort();if(this.speakerSource)disposeObject(this.speakerSource);this.speakerSource=null;this.speakerMaterials.clear();this.assemblies.forEach(assembly=>assembly.cone.clear());this.outerUnits.forEach(u=>u.cone.clear());this.renderer?.properties.remove(this.mediaTexture);this.mediaTexture.dispose();this.textTexture.dispose();this.weave.dispose();this.brushed.dispose();this.geometries.forEach(g=>g.dispose());this.materials.forEach(m=>m.dispose());this.group.removeFromParent();}
+  dispose(){if(this.disposed)return;this.disposed=true;if(this.fogScene){this.fogScene.fog=null;this.fogScene=null;}this.speakerAbort.abort();if(this.speakerSource)disposeObject(this.speakerSource);this.speakerSource=null;this.speakerMaterials.clear();this.assemblies.forEach(assembly=>assembly.cone.clear());this.outerUnits.forEach(u=>u.cone.clear());this.renderer?.properties.remove(this.mediaTexture);this.mediaTexture.dispose();this.logoTexture?.dispose();this.textTexture.dispose();this.weave.dispose();this.brushed.dispose();this.geometries.forEach(g=>g.dispose());this.materials.forEach(m=>m.dispose());this.group.removeFromParent();}
 }

@@ -1,0 +1,62 @@
+import type * as Three from 'three'
+import type {Cinema2ThreeLibrary} from '../three/Cinema2ThreeLibrary'
+import {CentrifugePerformance} from './CentrifugePerformance'
+import {CENTRIFUGE_LIGHTING_GLSL,evaluateCentrifugeLight} from './CentrifugeLighting'
+import type {Cinema2ModuleUpdateContext,Cinema2ModuleCreateContext} from '../Cinema2ModuleContracts'
+import type {Cinema2DispatchedTargetAction} from '../../parameters/Cinema2TargetRuntime'
+
+export class CentrifugeModelController {
+ readonly performance:CentrifugePerformance
+ private roots=new Set<Three.Object3D>()
+ private rotors:Three.Object3D[]=[];private gimbals:Three.Object3D[]=[];private hub:Three.Object3D|null=null
+ private readonly uniforms:{cfTime:{value:Three.Vector4};cfControl:{value:Three.Vector4};cfDrops:{value:Float32Array};cfWeights:{value:Float32Array};cfImpulses:{value:Float32Array};cfDropIntensity:{value:number};cfSilence:{value:number};cfColor:{value:Three.Color}}
+ private spills:Three.PointLight[]=[]
+ private emitterCount=0;private badAttributes=0
+ constructor(private library:Cinema2ThreeLibrary,context:Pick<Cinema2ModuleCreateContext,'randomness'>){
+  this.performance=new CentrifugePerformance(i=>context.randomness.sample('centrifuge-program-order',i))
+  const T=library.THREE,p=this.performance
+  this.uniforms={cfTime:{value:new T.Vector4()},cfControl:{value:new T.Vector4()},cfDrops:{value:p.dropAges},cfWeights:{value:p.weights},cfImpulses:{value:p.impulses},cfDropIntensity:{value:1},cfSilence:{value:0},cfColor:{value:new T.Color()}}
+ }
+ attach(root:Three.Object3D){
+  this.roots.add(root)
+  for(const name of ['outer','middle','inner']){const rotor=root.getObjectByName(`centrifuge-ring-${name}`),gimbal=root.getObjectByName(`centrifuge-gimbal-${name}`);if(rotor&&gimbal){this.rotors.push(rotor);this.gimbals.push(gimbal)}}
+  this.hub=root.getObjectByName('centrifuge-hub')??null
+  for(const [i,position] of [[0,[-3,5.6,2.6]],[1,[3,5.6,2.6]],[2,[0,.7,1.5]]] as const){const light=new this.library.THREE.PointLight(0xffffff,0,8,2);light.name=`centrifuge-local-spill-${i}`;light.position.set(position[0],position[1],position[2]);root.add(light);this.spills.push(light)}
+  root.traverse(object=>{
+   const mesh=object as Three.Mesh;if(!mesh.isMesh)return
+   const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material]
+   for(const material of materials){const m=material as Three.MeshStandardMaterial
+    if(m.name!=='energy'&&m.name!=='utility')continue
+    if(!mesh.geometry.getAttribute('_centrifuge')){this.badAttributes++;continue}
+    this.emitterCount++
+    const previous=m.onBeforeCompile
+    m.onBeforeCompile=(shader,renderer)=>{
+     previous.call(m,shader,renderer);Object.assign(shader.uniforms,this.uniforms)
+     shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 _centrifuge;varying vec4 vCentrifuge;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCentrifuge=_centrifuge;')
+     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\n'+CENTRIFUGE_LIGHTING_GLSL).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      float level=cfLight(vCentrifuge.y,vCentrifuge.z,vCentrifuge.w);
+      vec3 energy=vCentrifuge.x<-.5?vec3(.91,.95,1.):cfColor;
+      totalEmissiveRadiance=energy*level*(vCentrifuge.x<-.5?3.5:7.0);
+     `)
+    }
+    m.customProgramCacheKey=()=> 'centrifuge-local-topology-v1';m.needsUpdate=true
+   }
+  })
+ }
+ update(context:Cinema2ModuleUpdateContext){this.performance.update(context)}
+ handleAction(action:string,event:Readonly<Cinema2DispatchedTargetAction>){this.performance.handleAction(action,event)}
+ beforeDraw(quality:import('../../contracts/Cinema2NativePresetManifest').Cinema2RenderQualityLevel){
+  const p=this.performance,u=this.uniforms
+  u.cfTime.value.set(p.beat,p.energy,p.build*p.master,p.vocal)
+  u.cfControl.value.set(p.master,p.density,p.width,p.flicker)
+  u.cfDropIntensity.value=p.dropIntensity;u.cfSilence.value=p.silence
+  const c=p.energyColor;u.cfColor.value.setRGB(c[0]??0,c[1]??1,c[2]??.7,this.library.THREE.SRGBColorSpace)
+  for(let i=0;i<this.spills.length;i++){const light=this.spills[i]!;light.visible=quality==='high'||quality==='medium'&&i!==1||i===2;light.color.copy(u.cfColor.value);light.intensity=Math.min(2,evaluateCentrifugeLight(p,i===2?6:3,.2+i*.3,.3+i*.2))*12}
+  for(let i=0;i<this.rotors.length;i++){this.rotors[i]!.rotation.z=p.angles[i]!;const g=this.gimbals[i]!;g.rotation.set(i===1?p.tilts[i]!:0,i!==1?p.tilts[i]!:0,0)}
+  if(this.hub)this.hub.rotation.z=p.angles[2]!*.42
+ }
+ detach(root:Three.Object3D){this.roots.delete(root);this.rotors=[];this.gimbals=[];this.hub=null}
+ dispose(){for(const light of this.spills){light.removeFromParent();light.shadow.dispose()}this.spills=[];this.roots.clear();this.rotors=[];this.gimbals=[];this.hub=null;this.performance.reset()}
+ getDiagnostics(){return this.badAttributes?[{code:'CINEMA2_CENTRIFUGE_ATTRIBUTES',message:'Emitter geometry lacks required _CENTRIFUGE attributes.'}]:[]}
+ inspect(){return {...this.performance.inspect(),rotorCount:this.rotors.length,gimbalCount:this.gimbals.length,emitterMeshes:this.emitterCount,invalidEmitterMeshes:this.badAttributes}}
+}

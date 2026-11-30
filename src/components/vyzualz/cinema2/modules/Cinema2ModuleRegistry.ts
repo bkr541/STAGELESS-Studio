@@ -1,3 +1,4 @@
+import { cinema2CentrifugeNativeModuleDefinition } from './Cinema2CentrifugeNativeModule'
 import { cinema2TransitNativeModuleDefinition } from './Cinema2TransitNativeModule'
 import { cinema2TrunkRattleNativeModuleDefinition } from './Cinema2TrunkRattleNativeModule'
 import { cinema2InterfaceNativeModuleDefinition } from './Cinema2InterfaceNativeModule'
@@ -387,3 +388,6 @@ if (!trunkRattleRegistration.ok) throw new Error('Cinema 2.0 TRUNK RATTLE module
 
 const transitRegistration = cinema2NativeModuleRegistry.register(cinema2TransitNativeModuleDefinition)
 if (!transitRegistration.ok) throw new Error('Cinema 2.0 TRANSIT module registration failed.')
+
+const centrifugeRegistration = cinema2NativeModuleRegistry.register(cinema2CentrifugeNativeModuleDefinition)
+if (!centrifugeRegistration.ok) throw new Error('Cinema 2.0 CENTRIFUGE module registration failed.')
