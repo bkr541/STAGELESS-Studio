@@ -4,7 +4,7 @@ import { validateCinema2PresetAuthoringConventions } from '../presets/Cinema2Pre
 import { CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS } from '../presets/Cinema2FirstPartyPresetCatalog'
 import { CINEMA2_NIGHTSHIFT_PRESET_ID, CINEMA2_NIGHTSHIFT_PRESET_MANIFEST, CINEMA2_NIGHTSHIFT_PARAMETER_IDS as P } from '../presets/Cinema2NightshiftPreset'
 import { Cinema2ParameterState } from '../parameters/Cinema2ParameterState'
-import { createCinema2DesignParentGroupModel } from '../parameters/Cinema2InspectorModel'
+import { createCinema2DesignParentGroupModel, createCinema2SourceInputModel } from '../parameters/Cinema2InspectorModel'
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from '../presets/Cinema2AfterhoursPreset'
 import { CINEMA2_NIGHTSHIFT_PATTERNS, evaluateNightshiftCell, NightshiftPatternController } from '../modules/nightshift/Cinema2NightshiftDomain'
 import { cinema2NativeModuleRegistry } from '../modules/Cinema2ModuleRegistry'
@@ -53,24 +53,26 @@ describe('NIGHTSHIFT authorship and motion', () => {
     expect(state.serialize()).not.toContain('editRevision')
   })
 
-  it('groups four editable persistent wall messages under Signs', () => {
+  it('puts four editable persistent wall messages in Source Input and keeps Sign Size under Design Signs', () => {
     const result = compileCinema2NativePreset(CINEMA2_NIGHTSHIFT_PRESET_MANIFEST)
     if (!result.ok) throw new Error(JSON.stringify(result.diagnostics))
     const state = new Cinema2ParameterState(result.plan.parameters)
-    const groups = () => createCinema2DesignParentGroupModel(result.plan, state.getSnapshot())
-    const signs = () => groups().find(g => g.id === 'design')!.groups.find(g => g.label === 'Signs')!
-    expect(signs().controls.map(c => c.definition.id)).toEqual([P.signs])
+    const input = () => createCinema2SourceInputModel(result.plan, state.getSnapshot())
+    const signs = () => createCinema2DesignParentGroupModel(result.plan, state.getSnapshot()).find(g => g.id === 'design')!.groups.find(g => g.label === 'Signs')
+    expect(input().map(c => c.definition.id)).toEqual([P.signs])
+    expect(signs()).toBeUndefined()
     expect(state.getValue(P.signs)).toBe(false)
     state.setPersistentValue(P.signs, true)
-    expect(signs().controls.map(c => c.definition.label)).toEqual(['Enable Signs', 'Back Sign Text', 'Left Sign Text', 'Front Sign Text', 'Right Sign Text', 'Sign Size'])
-    const text = signs().controls[1]
+    expect(input().map(c => c.definition.label)).toEqual(['Enable Signs', 'Back Sign Text', 'Left Sign Text', 'Front Sign Text', 'Right Sign Text'])
+    expect(signs()!.controls.map(c => c.definition.label)).toEqual(['Sign Size'])
+    const text = input()[1]
     expect(text.value).toBe('')
     for (const id of [P.signText, P.signTextLeft, P.signTextFront, P.signTextRight]) expect(state.getValue(id)).toBe('')
     expect(text.enabled).toBe(true)
     expect(text.definition.type).toBe('string')
     for (const [index, id] of [P.signText, P.signTextLeft, P.signTextFront, P.signTextRight].entries()) expect(state.setPersistentValue(id, `WALL ${index}`).ok).toBe(true)
-    expect(signs().controls[2].enabled).toBe(true)
-    expect(signs().controls[5].value).toBe(1)
+    expect(input()[2].enabled).toBe(true)
+    expect(signs()!.controls[0].value).toBe(1)
     state.setPersistentValue(P.signSize, 1.5)
     state.setPersistentValue(P.signColor, [1, .2, .3, 1])
     state.setPersistentValue(P.signs, false)

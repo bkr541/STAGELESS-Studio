@@ -13,6 +13,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { useReactStore } from '../../../../stores/reactStore'
 import { ReactEngineBrowser } from '../../react/ReactEngineBrowser'
 import { Cinema2InspectorPanel } from '../../react/Cinema2InspectorPanel'
+import { Cinema2TextInputPanel } from '../../react/Cinema2TextInputPanel'
 import { Cinema2Stage } from '../../react/Cinema2Stage'
 import { createCinemaMockWebGL, CinemaResizeObserverMock } from '../../../../test/support/CinemaWebGLTestUtils'
 import {
@@ -304,35 +305,36 @@ describe('Cinema 2.0 schema-driven Inspector', () => {
     } finally { runtime.dispose() }
   })
 
-  it('renders SAY IT text between Line Mode and Alignment, and hides only Line 2 in one-line mode', async () => {
+  it('keeps SAY IT typed lines and Line Mode out of Design, which starts with the text styling', async () => {
     const runtime = createRuntimeForManifest(CINEMA2_SAY_IT_PRESET_MANIFEST)
     const render = () => root?.render(<Cinema2InspectorPanel runtime={runtime} surface="design" />)
     const designLabels = () => [...(host?.querySelectorAll('[data-cinema2-parent-group="design"] [data-cinema2-control-id]') ?? [])]
       .map(element => runtime.getParameterState().getDefinition(element.getAttribute('data-cinema2-control-id') as Cinema2ParameterId)?.label)
     await act(async () => { render() })
-    expect(designLabels().slice(0, 7)).toEqual(['Line Mode', 'Line 1', 'Line 2', 'Alignment', 'Tracking', 'Line Spacing', 'Glyph Scale'])
+    expect(designLabels().slice(0, 4)).toEqual(['Alignment', 'Tracking', 'Line Spacing', 'Glyph Scale'])
+    expect(designLabels()).not.toContain('Line Mode')
+    expect(designLabels()).not.toContain('Line 1')
     expect(host?.querySelector('[data-cinema2-parent-group="master-controls"]')?.textContent).not.toContain('Line 1')
     await act(async () => {
       runtime.getParameterState().setPersistentValue(CINEMA2_SAY_IT_LINE_MODE_ID, 'one')
       render()
     })
-    expect(designLabels().slice(0, 3)).toEqual(['Line Mode', 'Line 1', 'Alignment'])
+    expect(designLabels().slice(0, 1)).toEqual(['Alignment'])
     runtime.dispose()
   })
 
   it.each([
     { manifest: CINEMA2_MARQUEE_PRESET_MANIFEST, ids: [CINEMA2_MARQUEE_PARAMETER_IDS.frontText, CINEMA2_MARQUEE_PARAMETER_IDS.leftText, CINEMA2_MARQUEE_PARAMETER_IDS.rightText] },
     { manifest: CINEMA2_NIGHTSHIFT_PRESET_MANIFEST, ids: [CINEMA2_NIGHTSHIFT_PARAMETER_IDS.signText, CINEMA2_NIGHTSHIFT_PARAMETER_IDS.signTextLeft, CINEMA2_NIGHTSHIFT_PARAMETER_IDS.signTextFront, CINEMA2_NIGHTSHIFT_PARAMETER_IDS.signTextRight] },
-  ])('checkpoints $manifest.metadata.name text before runtime retirement, including cleared fields', async ({ manifest, ids }) => {
+  ])('checkpoints $manifest.metadata.name text typed in Input before runtime retirement, including cleared fields', async ({ manifest, ids }) => {
     const previousWorkspace = useReactStore.getState().cinema2Workspace
     const runtime = createRuntimeForManifest(manifest)
     if (manifest.id === CINEMA2_NIGHTSHIFT_PRESET_MANIFEST.id) runtime.getParameterState().setPersistentValue(CINEMA2_NIGHTSHIFT_PARAMETER_IDS.signs, true)
     try {
-      await act(async () => root?.render(<Cinema2InspectorPanel runtime={runtime} surface="design" onTextChange={() => {
-        useReactStore.getState().storeCinema2WorkspacePresetState(captureCinema2WorkspacePresetState(runtime))
-      }} />))
+      // The Source Input group stores the workspace on every edit, as the Design tab's text rows did.
+      await act(async () => root?.render(<Cinema2TextInputPanel runtime={runtime} />))
       for (const [index, id] of ids.entries()) {
-        const input = host?.querySelector<HTMLInputElement>(`#cinema2-parameter-${id}`)
+        const input = host?.querySelector<HTMLInputElement>(`#cinema2-input-${id}`)
         expect(input).toBeTruthy()
         await act(async () => {
           const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!
@@ -340,7 +342,7 @@ describe('Cinema 2.0 schema-driven Inspector', () => {
           input!.dispatchEvent(new Event('input', { bubbles: true }))
         })
       }
-      const lastInput = host!.querySelector<HTMLInputElement>(`#cinema2-parameter-${ids.at(-1)}`)!
+      const lastInput = host!.querySelector<HTMLInputElement>(`#cinema2-input-${ids.at(-1)}`)!
       await act(async () => {
         Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!.call(lastInput, '')
         lastInput.dispatchEvent(new Event('input', { bubbles: true }))

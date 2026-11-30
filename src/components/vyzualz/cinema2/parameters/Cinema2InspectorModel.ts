@@ -294,8 +294,51 @@ export function createCinema2InspectorModel(
 /** Source descriptors are managed by the common Source surface, not editable text rows. */
 function isSourceSelection(plan: Readonly<Cinema2CompiledPresetPlan>, definition: Readonly<Cinema2CompiledParameterDefinition>): boolean {
   if (definition.type === 'media' && definition.mediaSlot && plan.manifest.mediaSlots?.some(slot => slot.id === definition.mediaSlot?.$ref)) return true
+  if (readCinema2SourceInputRole(definition.metadata) !== null) return true
   return definition.metadata?.editor === 'user-model-selector' && (plan.manifest.modules ?? []).some(module =>
     !!module.config?.userModel && module.parameterBindings?.userModel?.$ref === definition.id)
+}
+
+/**
+ * What a user types into the visualizer belongs to the Source surface's Input group, not the Design tab. A preset marks each such parameter with
+ * `metadata.sourceInput`:
+ * - `line`: a typed line in an ordered list the user can extend with + and shorten with remove (Line 1, Line 2, …);
+ * - `line-count`: the enum that says how many `line` fields are in use (One Line / Two Lines); the + and remove buttons set it instead of a menu;
+ * - `text`: a fixed, named text field (a marquee face, a sign);
+ * - `font`: the typeface for the typed text;
+ * - `toggle`: a switch that decides whether the typed text is shown at all.
+ * Styling of the text (alignment, spacing, materials, colors) stays in Design.
+ */
+export type Cinema2SourceInputRole = 'line' | 'line-count' | 'text' | 'font' | 'toggle'
+const SOURCE_INPUT_ROLES: ReadonlySet<string> = new Set<Cinema2SourceInputRole>(['line', 'line-count', 'text', 'font', 'toggle'])
+
+export function readCinema2SourceInputRole(metadata: Readonly<Record<string, Cinema2JsonValue>> | undefined): Cinema2SourceInputRole | null {
+  const role = metadata?.sourceInput
+  return typeof role === 'string' && SOURCE_INPUT_ROLES.has(role) ? role as Cinema2SourceInputRole : null
+}
+
+export interface Cinema2SourceInputControlModel extends Cinema2InspectorControlModel {
+  role: Cinema2SourceInputRole
+}
+
+/**
+ * The Source Input group's controls, in authored order. Each uses the same visibility and enablement rules as the Design tab, so a field that depends on
+ * another setting (OVERDRIVE's Content Mode, Monument's Typed Text) appears only when it applies. Typed content is never locked by Auto Performance, like
+ * media and model selections.
+ */
+export function createCinema2SourceInputModel(
+  plan: Readonly<Cinema2CompiledPresetPlan>,
+  state: Readonly<Cinema2ParameterStateSnapshot>,
+): readonly Readonly<Cinema2SourceInputControlModel>[] {
+  const availableCapabilities = new Set(plan.capabilities.available)
+  const values = { ...state.persistentValues, ...state.runtimeOnlyValues }
+  return plan.parameters.definitions
+    .map((definition, authoredIndex) => ({ definition, authoredIndex, role: readCinema2SourceInputRole(definition.metadata) }))
+    .filter((entry): entry is typeof entry & { role: Cinema2SourceInputRole } => entry.role !== null)
+    .filter(({ definition }) => definition.exposure !== 'hidden' && definition.exposure !== 'diagnostic')
+    .filter(({ definition }) => conditionsPass(definition.visibleWhen, values, availableCapabilities))
+    .sort((a, b) => (a.definition.order ?? a.authoredIndex) - (b.definition.order ?? b.authoredIndex) || a.authoredIndex - b.authoredIndex)
+    .map(({ definition, role }) => ({ ...createBaseControlModel(definition, values, availableCapabilities), role }))
 }
 
 export type Cinema2InspectorSourceMode = 'native' | 'single' | 'pool'

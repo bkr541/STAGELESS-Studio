@@ -64,7 +64,7 @@ const parameters: readonly Cinema2ParameterManifest[] = [
   slider('relay','Energy Flow','design','Mechanics',6,.5,0,1,'Conduit illumination and traveling energy.'),
   enumParam('mode','Content Mode','Core Display',1,'auto',[{value:'auto',label:'Automatic source'},{value:'procedural',label:'Procedural'},{value:'waveform',label:'Waveform'},{value:'text',label:'Text'},{value:'media',label:'Media'},{value:'pool',label:'Pool'}],'Source for the spherical display.'),
   enumParam('style','Display Style','Core Display',2,'led',[{value:'led',label:'Micro LED'},{value:'raster',label:'Raster'},{value:'color',label:'Full Color'}],'Physical display sampling style.'),
-  {...base('text','Display Text','design','Core Display',3,'Short custom lettering.'),type:'string',defaultValue:'OVERDRIVE',visibleWhen:[{kind:'parameter-equals',parameterId:id('mode'),value:'text'}]},
+  {...base('text','Display Text','design','Core Display',3,'Short custom lettering.'),type:'string',defaultValue:'OVERDRIVE',metadata:{sourceInput:'text'},visibleWhen:[{kind:'parameter-equals',parameterId:id('mode'),value:'text'}]},
   {...base('core-media','Core Media','design','Core Display',4,'Choose an image, SVG or video in Source.'),type:'media',defaultValue:null,mediaSlot:cinema2Ref(CINEMA2_OVERDRIVE_MEDIA_SLOT)},
   enumParam('pool-trigger','Pool Trigger','Core Display',5,'bar4',CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,'Independent media pool cadence.'),
   slider('media-scale','Display Scale','design','Core Display',6,1,.5,1.5,'Scale content on the curved screen.'),

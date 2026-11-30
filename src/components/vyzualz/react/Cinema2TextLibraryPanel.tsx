@@ -1,10 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent } from 'react'
 import type { Cinema2Runtime } from '../cinema2/runtime/Cinema2Runtime'
-import { type Cinema2InspectorControlModel } from '../cinema2/parameters/Cinema2InspectorModel'
 import type { Cinema2ParameterState } from '../cinema2/parameters/Cinema2ParameterState'
 import {
-  CINEMA2_TEXT_FIELDS, applySavedText, cinema2TextLineFields, createTextDraft, isCinema2TextPreset, textContentError, textLines, textParameters,
-  type Cinema2SavedText, type Cinema2TextPresetId,
+  applySavedText, isCinema2TextPreset, textContentError, textLines, textParameters, type Cinema2SavedText, type Cinema2TextPresetId,
 } from '../cinema2/text/Cinema2TextConfiguration'
 import { captureCinema2WorkspacePresetState } from '../cinema2/runtime/Cinema2WorkspaceSession'
 import { requestTextSceneNavigation, useTextSceneNavigation } from '../../../features/cinema2Text/textSceneNavigation'
@@ -17,7 +15,6 @@ import { HeaderIconKey } from '../layout/HeaderIconKey'
 import '../layout/HeaderControlGroup.css'
 import { ContextActionMenu, ContextMenuItemsList } from '../context-menu/ContextActionMenu'
 import { Collapsible, TextInputRow } from './ReactControlRows'
-import { Cinema2PaletteControls, Cinema2SchemaControl } from './Cinema2InspectorPanel'
 import { IconChipButton } from './controls/IconChipButton'
 import { LibraryViewToggle } from './controls/LibraryViewToggle'
 import { LibrarySearchRow } from './controls/LibrarySearchRow'
@@ -35,14 +32,13 @@ function TextLibrary({ runtime, presetId, mode }: { runtime: Cinema2Runtime; pre
   const [query, setQuery] = useState('')
   const [view, setView] = useState<'grid' | 'list'>('grid')
   const [listingOpen, setListingOpen] = useState(true)
-  const [draft, setDraft] = useState<Cinema2ParameterState | null>(null)
+  // Saving names what is on screen now: the text typed in Input plus the preset's text styling from Design.
+  const [naming, setNaming] = useState(false)
   const [name, setName] = useState('')
-  const initialDraftParameters = useRef('')
   const screenRef = useRef<HTMLDivElement>(null)
-  const previousScreen = useRef<{ draft: Cinema2ParameterState | null; height: number } | null>(null)
+  const previousScreen = useRef<{ naming: boolean; height: number } | null>(null)
   const screenAnimations = useRef<Animation[]>([])
   const session = useRef<{ isDirty: () => boolean; save: () => boolean; discard: () => void }>({ isDirty: () => false, save: () => false, discard: () => {} })
-  const [, setDraftRevision] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [poolName, setPoolName] = useState('')
   const [selectedPoolId, setSelectedPoolId] = useState<string | null>(null)
@@ -54,17 +50,20 @@ function TextLibrary({ runtime, presetId, mode }: { runtime: Cinema2Runtime; pre
     .filter(record => [record.name, ...textLines(presetId, record.parameters, true)].join('\n').toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
   const run = (action: () => void) => { try { action(); setError(null) } catch (cause) { setError(cause instanceof Error ? cause.message : 'Text action could not be completed.') } }
-  const closeEditor = () => { setDraft(null); setListingOpen(true); setError(null) }
-  const begin = (capture: boolean) => requestTextSceneNavigation(() => {
-    const next = createTextDraft(presetId, capture ? runtime.getParameterState() : undefined)
-    initialDraftParameters.current = JSON.stringify(textParameters(presetId, next))
-    setDraft(next)
+  const closeEditor = () => { setNaming(false); setListingOpen(true); setError(null) }
+  const begin = () => requestTextSceneNavigation(() => {
+    setNaming(true)
     setName(''); setError(null); setListingOpen(false); setMenu(null)
   })
+  const current = textParameters(presetId, runtime.getParameterState())
+  const contentError = naming ? textContentError(presetId, current) : null
   const saveDraft = () => {
     try {
-      if (!draft) return false
-      library.save(presetId, name, textParameters(presetId, draft))
+      if (!naming) return false
+      const values = textParameters(presetId, runtime.getParameterState())
+      const invalid = textContentError(presetId, values)
+      if (invalid) throw new Error(invalid)
+      library.save(presetId, name, values)
       closeEditor(); setQuery('')
       return true
     } catch (cause) {
@@ -73,21 +72,21 @@ function TextLibrary({ runtime, presetId, mode }: { runtime: Cinema2Runtime; pre
     }
   }
   session.current = {
-    isDirty: () => draft !== null && (name !== '' || JSON.stringify(textParameters(presetId, draft)) !== initialDraftParameters.current),
+    isDirty: () => naming && name !== '',
     save: saveDraft,
     discard: closeEditor,
   }
   useLayoutEffect(() => {
-    if (!draft) return
+    if (!naming) return
     return useTextSceneNavigation.getState().register({
       owner: Symbol('text-scene-editor'),
       isDirty: () => session.current.isDirty(),
       save: () => session.current.save(),
       discard: () => session.current.discard(),
     })
-  }, [draft])
+  }, [naming])
   useEffect(() => {
-    if (!draft) return
+    if (!naming) return
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (!session.current.isDirty()) return
       event.preventDefault()
@@ -95,7 +94,7 @@ function TextLibrary({ runtime, presetId, mode }: { runtime: Cinema2Runtime; pre
     }
     window.addEventListener('beforeunload', beforeUnload)
     return () => window.removeEventListener('beforeunload', beforeUnload)
-  }, [draft])
+  }, [naming])
 
   // Animate the group height as well as its contents in both navigation directions.
   useLayoutEffect(() => {
@@ -103,15 +102,15 @@ function TextLibrary({ runtime, presetId, mode }: { runtime: Cinema2Runtime; pre
     if (!screen) return
     const previous = previousScreen.current
     const height = screen.scrollHeight
-    previousScreen.current = { draft, height }
-    if (!previous || previous.draft === draft) return
+    previousScreen.current = { naming, height }
+    if (!previous || previous.naming === naming) return
     screenAnimations.current.forEach(animation => animation.cancel())
     if (!screen.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
     const timing = { duration: 320, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
     screenAnimations.current = [
       screen.animate([{ height: `${previous.height}px` }, { height: `${height}px` }], timing),
       screen.firstElementChild!.animate([
-        { opacity: 0, transform: `translateY(${draft ? 6 : -6}px)` },
+        { opacity: 0, transform: `translateY(${naming ? 6 : -6}px)` },
         { opacity: 1, transform: 'translateY(0)' },
       ], timing),
     ]
@@ -127,20 +126,6 @@ function TextLibrary({ runtime, presetId, mode }: { runtime: Cinema2Runtime; pre
     const rect = event.currentTarget.getBoundingClientRect()
     setMenu({ record, x: event.clientX || rect.left, y: event.clientY || rect.bottom })
   }
-  const draftValues = draft ? textParameters(presetId, draft) : null
-  const contentError = draftValues ? textContentError(presetId, draftValues) : null
-  // Reuse canonical definitions and controls; signs remain editable while disabled in the draft.
-  const controls: Cinema2InspectorControlModel[] = draft ? CINEMA2_TEXT_FIELDS[presetId].flatMap(id => {
-    const definition = draft.getDefinition(id as Parameters<Cinema2ParameterState['getDefinition']>[0])!
-    const lineFields = cinema2TextLineFields(presetId)
-    if (lineFields && id === lineFields.line2 && draftValues?.[lineFields.mode] !== 'two') return []
-    return [{ definition, value: draft.getValue(definition.id), enabled: true, disabledReason: null }]
-  }) : []
-  const change = (control: Cinema2InspectorControlModel, value: Parameters<Cinema2ParameterState['setPersistentValue']>[1]) => {
-    const result = draft!.setPersistentValue(control.definition.id, value)
-    if (!result.ok) setError(result.diagnostics[0]?.message ?? 'Invalid setting.')
-    else { setError(null); setDraftRevision(revision => revision + 1) }
-  }
   return <div className="rv-cinema2-text-library" aria-label={`${runtime.getCompiledPresetPlan().manifest.metadata.name} ${mode === 'source' ? 'text scenes' : 'text scene pools'}`}>
     {mode === 'pool' && <Collapsible bodyClassName="dv-library-body" label="Text Scene Pools" icon={<AppIcon kind="folder" size={15} />}>
       <form className="rv-cinema2-text-pool-create" onSubmit={event => { event.preventDefault(); run(() => { const pool = library.createPool(presetId, poolName); setSelectedPoolId(pool.id); setPoolName('') }) }}>
@@ -154,13 +139,12 @@ function TextLibrary({ runtime, presetId, mode }: { runtime: Cinema2Runtime; pre
     </Collapsible>}
     {!library.userId && <div className="rv-ctrl-info">Sign in to access your text scenes.</div>}
     <div ref={screenRef} className="rv-cinema2-text-screen">
-    {!draft && <Collapsible bodyClassName="dv-library-body" label={mode === 'source' ? 'Text Scenes' : selectedPool?.name ?? 'Pool Scenes'} icon={<AppIcon kind="list" size={15} />} open={listingOpen} onOpenChange={setListingOpen}>
+    {!naming && <Collapsible bodyClassName="dv-library-body" label={mode === 'source' ? 'Text Scenes' : selectedPool?.name ?? 'Pool Scenes'} icon={<AppIcon kind="list" size={15} />} open={listingOpen} onOpenChange={setListingOpen}>
 
       <LibrarySearchRow value={query} onChange={setQuery} placeholder="Search text scenes…" label="Search text scenes" clearable>
         <div className="vz-md-view-toggles"><LibraryViewToggle view={view} onChange={setView} /></div>
         {mode === 'source' && <div className="vz-header-group rv-cinema2-text-actions" role="toolbar" aria-label="Text scene actions">
-          <HeaderIconKey label="Capture Current" icon={<HeaderActionIcon action="capture" />} onClick={() => begin(true)} disabled={!library.userId} />
-          <HeaderIconKey label="Add Text Scene" icon={<HeaderActionIcon action="create" />} onClick={() => begin(false)} disabled={!library.userId} />
+          <HeaderIconKey label="Save Current Text" icon={<HeaderActionIcon action="capture" />} onClick={begin} disabled={!library.userId} />
         </div>}
       </LibrarySearchRow>
       {records.length > 0 && <div className={`rv-cinema2-text-records is-${view}`} role="list" aria-label="Text scenes">
@@ -176,16 +160,19 @@ function TextLibrary({ runtime, presetId, mode }: { runtime: Cinema2Runtime; pre
           </button></div>
         })}
       </div>}
-      {!records.length && <div className="rv-ctrl-info">{query ? 'No matching text scenes.' : mode === 'source' ? 'Add a text scene or capture your current configuration to get started.' : 'Add text scenes to this pool from Source.'}</div>}
+      {!records.length && <div className="rv-ctrl-info">{query ? 'No matching text scenes.' : mode === 'source' ? 'Type your text in Input, then save it here as a text scene.' : 'Add text scenes to this pool from Source.'}</div>}
     </Collapsible>}
-    {draft && <Collapsible bodyClassName="dv-library-body" label="New Text Scene" icon={<AppIcon kind="plus" size={15} />}>
+    {naming && <Collapsible bodyClassName="dv-library-body" label="New Text Scene" icon={<AppIcon kind="plus" size={15} />}>
       <div className="rv-cinema2-text-editor-navigation">
         <div className="vz-header-group rv-cinema2-text-actions"><HeaderIconKey label="Back to Text Scenes" icon={<HeaderActionIcon action="back" />} onClick={() => requestTextSceneNavigation(closeEditor)} /></div>
       </div>
       <form className="rv-cinema2-text-editor" noValidate onSubmit={event => { event.preventDefault(); saveDraft() }}>
-        <TextInputRow label="Name" value={name} maxLength={100} onChange={setName} />
-        {controls.filter(control => control.definition.type !== 'color').map(control => <Cinema2SchemaControl key={control.definition.id} idPrefix="cinema2-text-draft" control={control} onChange={value => change(control, value)} onTrigger={() => {}} />)}
-        <Cinema2PaletteControls idPrefix="cinema2-text-draft" controls={controls.filter(control => control.definition.type === 'color')} onChange={change} />
+        <TextInputRow id="cinema2-text-scene-name" label="Name" value={name} maxLength={100} onChange={setName} />
+        <div className="rv-ctrl-row">
+          <span className="rv-ctrl-label">Text</span>
+          <span className="rv-cinema2-text-preview dv-library-record-copy" data-cinema2-text-scene-preview="true">{textLines(presetId, current).filter(Boolean).join('\n') || 'No text entered'}</span>
+          <span className="rv-ctrl-description">Saves the text in Input with its current Design styling.</span>
+        </div>
         {contentError && <div className="rv-ctrl-info" role="status">{contentError}</div>}
         <div className="rv-cinema2-text-toolbar">
           <IconChipButton type="submit" disabled={!name.trim() || Boolean(contentError) || !library.userId}>Save</IconChipButton>

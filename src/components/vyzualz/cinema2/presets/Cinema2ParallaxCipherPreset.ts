@@ -88,18 +88,18 @@ export function withCinema2ParallaxCipher(manifest: Readonly<Cinema2NativePreset
     // The two typed lines follow SAY IT's input style: a Line Mode, then Line 1 and Line 2 (12 characters each, 20 in all). One line is on stage at a time;
     // with both typed, the patterns take the word off and the other line on through their own text transitions.
     {
-      ...base, id: CINEMA2_PARALLAX_CIPHER_LINE_MODE_ID, label: 'Line Mode', type: 'enum', defaultValue: 'two', designParentGroup: 'design', group: 'Typography', order: 0,
+      ...base, id: CINEMA2_PARALLAX_CIPHER_LINE_MODE_ID, label: 'Line Mode', type: 'enum', defaultValue: 'two', designParentGroup: 'design', group: 'Typography', order: 0, metadata: { sourceInput: 'line-count' },
       options: [{ value: 'one', label: 'One Line' }, { value: 'two', label: 'Two Lines' }],
       description: 'One line, or two lines that take turns on stage with 20 characters in all. Only one line is shown at a time so the word keeps reading from the reveal camera.',
     },
     {
-      id: CINEMA2_PARALLAX_CIPHER_TEXT_ID, label: 'Line 1', type: 'string', defaultValue: PARALLAX_CIPHER_TEXT,
+      id: CINEMA2_PARALLAX_CIPHER_TEXT_ID, label: 'Line 1', type: 'string', defaultValue: PARALLAX_CIPHER_TEXT, metadata: { sourceInput: 'line' },
       description: 'First line of printable English letters, numbers and punctuation; limited to 12 characters.',
       section: 'Design', designParentGroup: 'design', group: 'Typography', order: 1,
       exposure: 'primary', persistence: 'preset', reset: 'authored-default', modulatable: false, choreographable: false,
     },
     {
-      id: CINEMA2_PARALLAX_CIPHER_LINE_TWO_TEXT_ID, label: 'Line 2', type: 'string', defaultValue: '',
+      id: CINEMA2_PARALLAX_CIPHER_LINE_TWO_TEXT_ID, label: 'Line 2', type: 'string', defaultValue: '', metadata: { sourceInput: 'line' },
       description: 'Second line of printable English letters, numbers and punctuation; limited to 12 characters and 20 total across both lines. It takes the stage after Line 1, through the active pattern\'s transition.',
       section: 'Design', designParentGroup: 'design', group: 'Typography', order: 2,
       exposure: 'primary', persistence: 'preset', reset: 'authored-default', modulatable: false, choreographable: false,

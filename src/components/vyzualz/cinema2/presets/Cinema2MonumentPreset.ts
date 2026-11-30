@@ -45,8 +45,8 @@ const parameters:readonly Cinema2ParameterManifest[]=[
   slider('hero-emission','Hero Emission','design','Hero',11,.2,0,1,'Hero-local rim lighting and emission.'),
   // Retain the saved enum and bindings; source switching is now owned by Active Source.
   {...choice('content-type','Content Type','design','Hero Source',1,'text',[{value:'model',label:'Imported Model'},{value:'text',label:'Typed Text'}],'Switch hero sources without changing either saved input.'),exposure:'hidden',automatable:false},
-  ...['text','line-2','line-3'].map((key,i):Cinema2ParameterManifest=>({...base(key,i===0?'Text':`Line ${i+1}`,'design','Typography',i+1,'Editable extruded typography; 80 characters total, up to three lines.'),type:'string',defaultValue:i===0?'STAGELESS':'',modulatable:false,choreographable:false,visibleWhen:[{kind:'parameter-equals',parameterId:id('content-type'),value:'text'}]})),
-  {...choice('font','Font','design','Typography',4,'anton',[{value:'anton',label:'Anton'},{value:'stageless',label:'STAGELESS Sans Bold'}],'Select local glyph outlines.'),visibleWhen:[{kind:'parameter-equals',parameterId:id('content-type'),value:'text'}]},
+  ...['text','line-2','line-3'].map((key,i):Cinema2ParameterManifest=>({...base(key,i===0?'Text':`Line ${i+1}`,'design','Typography',i+1,'Editable extruded typography; 80 characters total, up to three lines.'),type:'string',defaultValue:i===0?'STAGELESS':'',metadata:{sourceInput:'line'},modulatable:false,choreographable:false,visibleWhen:[{kind:'parameter-equals',parameterId:id('content-type'),value:'text'}]})),
+  {...choice('font','Font','design','Typography',4,'anton',[{value:'anton',label:'Anton'},{value:'stageless',label:'STAGELESS Sans Bold'}],'Select local glyph outlines.'),metadata:{sourceInput:'font'},visibleWhen:[{kind:'parameter-equals',parameterId:id('content-type'),value:'text'}]},
   ...[
     slider('text-depth','Text Depth','design','Typography',5,.12,.02,.30,'Actual glyph extrusion.',true),
     slider('bevel','Bevel','design','Typography',6,.015,0,.05,'Physical glyph edge bevel, safely clamped.',true,.005),

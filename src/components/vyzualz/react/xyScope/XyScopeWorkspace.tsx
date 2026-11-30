@@ -5,6 +5,7 @@ import { useReactStore } from '../../../../stores/reactStore'
 import { Collapsible, PaletteColorRow, SelectRow, SliderRow, TextInputRow, ToggleRow, type SelectOption } from '../ReactControlRows'
 import { ReactAudioPanel } from '../ReactAudioPanel'
 import { IconChipButton } from '../controls/IconChipButton'
+import { AddTextEntryButton, RemovableTextEntry } from '../controls/TextEntryControls'
 import { VisualPresetSearch } from '../controls/VisualPresetSearch'
 import { useVisualPresetSearch } from '../controls/useVisualPresetSearch'
 import { ReactPresetCard } from '../ReactPresetCard'
@@ -229,7 +230,16 @@ export function XyScopeEnginePanel() {
             onChange={text => setXyScopeSettings({ text })}
           />
           {settings.additionalTexts.map((text, index) => (
-            <div key={index} className="rv-xyscope-text-entry">
+            <RemovableTextEntry
+              key={index}
+              removeLabel={`Clear and remove Text ${index + 2}`}
+              onRemove={() => {
+                const entries = useReactStore.getState().xyScopeSettings.additionalTexts.filter((_, i) => i !== index)
+                setXyScopeSettings({ additionalTexts: entries })
+                const focusId = entries.length ? `xyscope-text-${Math.min(index, entries.length - 1) + 2}` : 'xyscope-text'
+                requestAnimationFrame(() => document.getElementById(focusId)?.focus())
+              }}
+            >
               <TextInputRow
                 id={`xyscope-text-${index + 2}`}
                 label={`Text ${index + 2}`}
@@ -239,36 +249,19 @@ export function XyScopeEnginePanel() {
                 description={settings.presetId === PHASE_PORTAL_PRESET_ID ? 'Drawn on its own line in the portal.' : 'Included in random playback when filled in.'}
                 onChange={value => setXyScopeSettings({ additionalTexts: settings.additionalTexts.map((entry, i) => i === index ? value : entry) })}
               />
-              <IconChipButton
-                className="rv-xyscope-text-clear"
-                aria-label={`Clear and remove Text ${index + 2}`}
-                title="Clear and remove text input"
-                onClick={() => {
-                  const entries = useReactStore.getState().xyScopeSettings.additionalTexts.filter((_, i) => i !== index)
-                  setXyScopeSettings({ additionalTexts: entries })
-                  const focusId = entries.length ? `xyscope-text-${Math.min(index, entries.length - 1) + 2}` : 'xyscope-text'
-                  requestAnimationFrame(() => document.getElementById(focusId)?.focus())
-                }}
-              >
-                <AppIcon kind="close" size={14} />
-              </IconChipButton>
-            </div>
+            </RemovableTextEntry>
           ))}
-          <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <IconChipButton
-              aria-label="Add text input"
-              title={settings.additionalTexts.length >= XY_SCOPE_MAX_TEXT_INPUTS - 1 ? 'Maximum of 5 text inputs' : 'Add text input (up to 5)'}
-              disabled={settings.additionalTexts.length >= XY_SCOPE_MAX_TEXT_INPUTS - 1}
-              onClick={() => {
-                const entries = useReactStore.getState().xyScopeSettings.additionalTexts
-                if (entries.length >= XY_SCOPE_MAX_TEXT_INPUTS - 1) return
-                setXyScopeSettings({ additionalTexts: [...entries, ''] })
-                requestAnimationFrame(() => document.getElementById(`xyscope-text-${entries.length + 2}`)?.focus())
-              }}
-            >
-              <AppIcon kind="plus" size={16} />
-            </IconChipButton>
-          </div>
+          <AddTextEntryButton
+            label="Add text input"
+            title={settings.additionalTexts.length >= XY_SCOPE_MAX_TEXT_INPUTS - 1 ? 'Maximum of 5 text inputs' : 'Add text input (up to 5)'}
+            disabled={settings.additionalTexts.length >= XY_SCOPE_MAX_TEXT_INPUTS - 1}
+            onAdd={() => {
+              const entries = useReactStore.getState().xyScopeSettings.additionalTexts
+              if (entries.length >= XY_SCOPE_MAX_TEXT_INPUTS - 1) return
+              setXyScopeSettings({ additionalTexts: [...entries, ''] })
+              requestAnimationFrame(() => document.getElementById(`xyscope-text-${entries.length + 2}`)?.focus())
+            }}
+          />
         </div>
       </Collapsible>}
     </section>

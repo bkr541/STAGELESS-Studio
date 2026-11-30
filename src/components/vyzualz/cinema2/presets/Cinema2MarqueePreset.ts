@@ -88,6 +88,7 @@ const colorParameter = (id: Cinema2ParameterId, label: string, defaultValue: Cin
 })
 const textParameter = (id: Cinema2ParameterId, label: string, defaultValue: string, order: number) => Object.freeze({
   ...baseParameter, id, label, type: 'string' as const, defaultValue, designParentGroup: 'design' as const, group: 'Marquee Copy', order,
+  metadata: Object.freeze({ sourceInput: 'text' }),
 })
 
 const PARAMETERS = Object.freeze([

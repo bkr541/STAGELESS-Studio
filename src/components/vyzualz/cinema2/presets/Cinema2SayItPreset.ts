@@ -257,6 +257,7 @@ export const CINEMA2_SAY_IT_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePres
       ...base(CINEMA2_SAY_IT_LINE_ONE_TEXT_ID, 'Line 1', 'First line of printable English letters, numbers and punctuation; limited to 12 characters.', 'design', 2, 'Layout'),
       type: 'string' as const,
       defaultValue: 'SAY IT',
+      metadata: Object.freeze({ sourceInput: 'line' }),
       modulatable: false,
       choreographable: false,
     }),
@@ -264,6 +265,7 @@ export const CINEMA2_SAY_IT_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePres
       ...base(CINEMA2_SAY_IT_LINE_TWO_TEXT_ID, 'Line 2', 'Second line of printable English letters, numbers and punctuation; limited to 12 characters and 20 total across both lines.', 'design', 3, 'Layout'),
       type: 'string' as const,
       defaultValue: '',
+      metadata: Object.freeze({ sourceInput: 'line' }),
       modulatable: false,
       choreographable: false,
       visibleWhen: Object.freeze([Object.freeze({ kind: 'parameter-equals' as const, parameterId: CINEMA2_SAY_IT_LINE_MODE_ID, value: 'two' })]),
@@ -292,6 +294,7 @@ export const CINEMA2_SAY_IT_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePres
     Object.freeze({
       ...base(CINEMA2_SAY_IT_LINE_MODE_ID, 'Line Mode', 'Choose a single 12-character line or allow two lines with 20 characters total.', 'design', 1, 'Layout'),
       type: 'enum' as const,
+      metadata: Object.freeze({ sourceInput: 'line-count' }),
       defaultValue: 'two',
       options: Object.freeze([
         Object.freeze({ value: 'one', label: 'One Line' }),

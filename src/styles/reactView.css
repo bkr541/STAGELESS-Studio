@@ -1486,16 +1486,16 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.rv-xyscope-text-entry {
+.rv-text-entry {
   position: relative;
   min-width: 0;
 }
 
-.rv-xyscope-text-entry .rv-ctrl-text-input {
+.rv-text-entry .rv-ctrl-text-input {
   padding-right: 38px;
 }
 
-.rv-xyscope-text-entry > .rv-xyscope-text-clear {
+.rv-text-entry > .rv-text-entry-remove {
   position: absolute;
   top: 50%;
   right: 4px;
@@ -1508,14 +1508,14 @@
   pointer-events: none;
 }
 
-.rv-xyscope-text-entry:hover > .rv-xyscope-text-clear,
-.rv-xyscope-text-entry:focus-within > .rv-xyscope-text-clear {
+.rv-text-entry:hover > .rv-text-entry-remove,
+.rv-text-entry:focus-within > .rv-text-entry-remove {
   opacity: 1;
   pointer-events: auto;
 }
 
 @media (hover: none) {
-  .rv-xyscope-text-entry > .rv-xyscope-text-clear {
+  .rv-text-entry > .rv-text-entry-remove {
     opacity: 1;
     pointer-events: auto;
   }

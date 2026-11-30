@@ -68,10 +68,10 @@ const parameters: Cinema2ParameterManifest[] = [
   { ...base, id: P.rotation, label: 'Ball Rotation', type: 'boolean', defaultValue: true, designParentGroup: 'design', group: 'Installation', order: 10 },
   float(P.floor, 'Floor Intensity', .8, 'design', 11), float(P.ball, 'Ball Highlight Intensity', .75, 'design', 12),
   float(P.ceiling, 'Ceiling Intensity', .7, 'design', 13), float(P.coverage, 'Pattern Coverage', .75, 'design', 14),
-  { ...base, id: P.signs, label: 'Enable Signs', type: 'boolean', defaultValue: false, designParentGroup: 'design', group: 'Signs', order: 20 },
+  { ...base, id: P.signs, label: 'Enable Signs', type: 'boolean', defaultValue: false, designParentGroup: 'design', group: 'Signs', order: 20, metadata: { sourceInput: 'toggle' } },
   ...(['signText', 'signTextLeft', 'signTextFront', 'signTextRight'] as const).map((key, index): Cinema2ParameterManifest => ({
     ...base, id: P[key], label: ['Back Sign Text', 'Left Sign Text', 'Front Sign Text', 'Right Sign Text'][index], type: 'string',
-    defaultValue: index === 0 ? NIGHTSHIFT_SIGN_TEXT : '', modulatable: false, choreographable: false,
+    defaultValue: index === 0 ? NIGHTSHIFT_SIGN_TEXT : '', modulatable: false, choreographable: false, metadata: { sourceInput: 'text' },
     designParentGroup: 'design', group: 'Signs', order: 21 + index,
     visibleWhen: [{ kind: 'parameter-equals', parameterId: P.signs, value: true }],
     description: 'Neon text on this side of the room (up to 64 characters). Leave empty to hide it.',

@@ -6,6 +6,7 @@ import { PixGridEnginePanel } from './pixGrid/PixGridEnginePanel'
 import { HeadlinerEnginePanel } from './headliner/HeadlinerWorkspace'
 import { XyScopeEnginePanel } from './xyScope/XyScopeWorkspace'
 import { Cinema2TextLibraryPanel } from './Cinema2TextLibraryPanel'
+import { Cinema2TextInputPanel } from './Cinema2TextInputPanel'
 import { isCinema2TextPreset } from '../cinema2/text/Cinema2TextConfiguration'
 import { Cinema2MediaSourcePanel } from './Cinema2MediaSourcePanel'
 import { Cinema2ModelSourcePanel, resolveCinema2SourcePanels } from './Cinema2ModelSourcePanel'
@@ -190,18 +191,18 @@ export function ReactEnginePanel({
     : null
   return (
     <div className="rv-ctrl-group">
-      {activeReactEngineId === 'cinema2' && (
-        isCinema2TextPreset(cinema2Runtime?.getCompiledPresetPlan().presetId)
-          ? <Cinema2TextLibraryPanel runtime={cinema2Runtime} />
-          : (() => {
-            const plan = cinema2Runtime?.getCompiledPresetPlan()
-            const { modelParameter, media } = resolveCinema2SourcePanels(plan?.manifest)
-            return <>
-              {cinema2Runtime && modelParameter && <Cinema2ModelSourcePanel key={`${plan?.presetId}:model`} runtime={cinema2Runtime} parameterId={modelParameter} />}
-              {media && <Cinema2MediaSourcePanel key={`${plan?.presetId}:media`} runtime={cinema2Runtime} />}
-            </>
-          })()
-      )}
+      {/* Source order: the model in use, then what the user types (Input), then saved text scenes or the media slots. */}
+      {activeReactEngineId === 'cinema2' && (() => {
+        const plan = cinema2Runtime?.getCompiledPresetPlan()
+        const { modelParameter, media } = resolveCinema2SourcePanels(plan?.manifest)
+        return <>
+          {cinema2Runtime && modelParameter && <Cinema2ModelSourcePanel key={`${plan?.presetId}:model`} runtime={cinema2Runtime} parameterId={modelParameter} />}
+          {cinema2Runtime && <Cinema2TextInputPanel key={`${plan?.presetId}:input`} runtime={cinema2Runtime} />}
+          {isCinema2TextPreset(plan?.presetId)
+            ? <Cinema2TextLibraryPanel runtime={cinema2Runtime} />
+            : media && <Cinema2MediaSourcePanel key={`${plan?.presetId}:media`} runtime={cinema2Runtime} />}
+        </>
+      })()}
 
       {/* Cinematic Worlds source selection lives in the left rail. */}
       {activeReactEngineId === 'cinematicPortal' && (
