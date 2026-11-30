@@ -2,7 +2,7 @@
 
 ## Activation
 
-**Settings > System Settings > Enable Arrangement Choreography** enables the shared enhancement for every selectable Cinema 2.0 preset, including LIMIT BREAK. It defaults to **Off** for new and existing installations, persists locally, and synchronizes through the existing account System Settings document. No database migration is required.
+**Settings > System Settings > Performance > Arrangement Choreography** enables the shared enhancement for every selectable Cinema 2.0 preset, including LIMIT BREAK. It defaults to **Off** for new and existing installations, persists locally, and synchronizes through the existing account System Settings document. No database migration is required.
 
 The active preset's **Auto Performance** must also be on. This is an enhancement within Auto Performance. Turning either gate off removes arrangement contributions on the next runtime update and retains the preset's saved settings and ordinary performance behavior. Analysis pending, missing audio, live input without a matching loaded-track artifact, stale revisions, or stopped playback use the existing performance path. Paused playback holds the sample at its current media position.
 

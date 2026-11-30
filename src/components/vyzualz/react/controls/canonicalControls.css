@@ -601,6 +601,28 @@ label:has(> .dv-icon-morph-checkbox) {
   cursor: not-allowed;
 }
 
+/* Icon-only chip: the same 32px square with a 16px glyph as Media Manager's Edit transform toolbar
+   (.mmi-edit-transform-toolbar > .dv-icon-chip), for icon-only actions outside that toolbar. */
+.dv-icon-chip.dv-icon-chip--icon-only {
+  flex: 0 0 32px;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  justify-content: center;
+  --app-icon-accent: currentColor;
+}
+
+.dv-icon-chip.dv-icon-chip--icon-only .dv-icon-chip__icon {
+  width: 16px;
+  height: 16px;
+}
+
+.dv-icon-chip.dv-icon-chip--icon-only:focus-visible {
+  outline: 2px solid var(--az-cyan, #4ac7db);
+  outline-offset: -2px;
+}
+
 /* Canonical DRMVYZ confirmation dialog (ConfirmDialog). One backdrop +
    centered card — icon badge, title, message, Cancel/danger-action button
    pair, all centered (Layout Lab / Template's "Centered Icon Focus"

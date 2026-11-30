@@ -240,7 +240,6 @@ body,
    The extra specificity prevents the theme layer from flattening ON back to OFF. */
 [data-theme] :is(
   .rv-ctrl-toggle:is(.rv-ctrl-toggle--on, [aria-pressed='true'], [data-state='on']),
-  .vz-settings-seg-btn.vsm-settings-toggle:is(.vz-settings-seg-btn--active, [aria-pressed='true']),
   .rv-track-map-lane-icons-toggle:is(.is-active, [aria-pressed='true']),
   .rv-stage-focus-btn:is(.is-active, [aria-pressed='true']),
   .rv-cast-trigger.is-active,
@@ -301,7 +300,6 @@ body,
   .vsm-settings-inline-row,
   .vsm-settings-detail,
   .vsm-theme-copy span,
-  .vsm-theme-sync,
   .rv-panel-title,
   .rv-ctrl-label,
   .rv-right-subtabs button,
@@ -359,8 +357,22 @@ body,
 }
 
 /* Settings modal layout */
-.vsm-system-settings,
-.vsm-appearance,
+/* Settings-only exception to the shared field-label role (approved by the owner on 2026-11-30): setting names in
+   the pop-up use weight 500 and the theme's main text colour so they stand out from their values and descriptions.
+   Only the weight is overridden (the shared role sets it with !important), so each typography preset keeps its
+   label size, face and line height. React, Media Manager and the other windows keep the shared role. */
+:root body .vsm-content [class].rv-ctrl-label {
+  font-weight: 500 !important;
+  color: var(--color-text, rgba(232, 238, 240, 0.88));
+}
+
+/* System Settings stacks standard parent groups (DualRailCollapsible) with the React rails' control gap. */
+.vsm-system-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--workspace-control-gap, 9px);
+}
+
 .vsm-dj-software,
 .bk-settings {
   display: flex;
@@ -427,50 +439,11 @@ body,
   align-items: center;
 }
 
-.vsm-settings-segment-row,
 .vsm-settings-actions,
-.vsm-settings-inline-row,
-.vsm-auto-quality-row {
+.vsm-settings-inline-row {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.vsm-settings-segment-row .vz-settings-seg-btn {
-  flex: 1 1 0;
-  min-height: 30px;
-}
-
-.vsm-settings-segment-row--compact {
-  flex: 1;
-}
-
-.vsm-settings-segment-row--compact .vz-settings-seg-btn {
-  min-height: 26px;
-  padding: 3px 8px;
-}
-
-.vsm-settings-toggle {
-  flex: 0 0 auto;
-  min-width: 58px;
-}
-
-.vsm-auto-quality {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.vsm-auto-quality-row .vsm-transition-style {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.vsm-auto-quality-row > span:first-child {
-  width: 34px;
-  flex: 0 0 34px;
-  color: var(--color-text-faint);
-  font: 600 10px/1 var(--az-font-data);
 }
 
 .vsm-settings-detail,
@@ -936,29 +909,6 @@ body,
 .vsm-theme-card.is-selected .vsm-theme-radio {
   border: 3px solid var(--color-primary);
   background: var(--color-text-on-primary);
-}
-
-.vsm-theme-sync {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--color-border-faint);
-  font: 500 9px/1.4 var(--az-font-data);
-}
-
-.vsm-theme-sync--error {
-  color: var(--color-accent);
-}
-
-.vsm-theme-sync button {
-  border: 0;
-  background: transparent;
-  color: var(--color-primary);
-  font: 700 9px/1 var(--az-font-data);
-  cursor: pointer;
 }
 
 @media (max-width: 760px) {

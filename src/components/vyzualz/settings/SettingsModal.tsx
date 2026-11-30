@@ -1,13 +1,12 @@
 import { useDeveloperAccess } from '../../../lib/developerAccess'
 import { AppIcon } from '../../shared/icons/AppIcon'
-import { IconMorphToggle } from '../react/controls/IconMorphToggle'
-import { Dropdown, type DropdownOption } from '../../shared/Dropdown/Dropdown'
+import { Collapsible, SelectRow, ToggleRow, type SelectOption } from '../react/ReactControlRows'
+import { SettingsActionRow } from './SettingsActionRow'
+import '../../../styles/reactView.css'
 import { PRESET_TRANSITION_CHOICES, PRESET_TRANSITION_DESCRIPTIONS, PRESET_TRANSITION_LABELS, isPresetTransitionChoice, type PresetTransitionChoice } from '../../../lib/presetTransitions'
 import { DreamVizTextInput } from '../react/controls/DreamVizTextInput'
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { useShallow } from 'zustand/react/shallow'
 import { useVisualStore } from '../../../stores/visualStore'
-import { useMediaStore } from '../../../stores/mediaStore'
 import { supabase, supabaseConfigured } from '../../../lib/supabase'
 import { getProfile, updateProfile, uploadAvatar } from '../../../lib/profileDb'
 import type { Profile } from '../../../types/database'
@@ -321,10 +320,6 @@ function SystemSettingsPanel() {
     transitionsEnabled, setTransitionsEnabled, transitionStyle, setTransitionStyle,
     textInputPauseEnabled, setTextInputPauseEnabled, textTransitionsEnabled, setTextTransitionsEnabled,
   } = useVisualStore()
-  const { storageAvailable, authRequired } = useMediaStore(useShallow(state => ({
-    storageAvailable: state.storageAvailable,
-    authRequired: state.authRequired,
-  })))
   const [diagnosticsStatus, setDiagnosticsStatus] = useState<'idle' | 'copied' | 'error'>('idle')
   const diagnosticsStatusTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -346,6 +341,7 @@ function SystemSettingsPanel() {
 
   return (
     <SystemSettingsView
+      appearance={<AppearanceSettingsPanel />}
       quality={quality}
       onQualityChange={setQuality}
       autoQualityEnabled={autoQualityEnabled}
@@ -370,8 +366,6 @@ function SystemSettingsPanel() {
       onTextInputPauseEnabledChange={setTextInputPauseEnabled}
       textTransitionsEnabled={textTransitionsEnabled}
       onTextTransitionsEnabledChange={setTextTransitionsEnabled}
-      storageAvailable={storageAvailable}
-      authRequired={authRequired}
       onResetEffects={resetEffects}
       onResetModulation={resetModulationRoutes}
       diagnosticsStatus={diagnosticsStatus}
@@ -382,21 +376,31 @@ function SystemSettingsPanel() {
 
 type QualityLevel = typeof QUALITY_LEVELS[number]
 
-const TRANSITION_DROPDOWN_OPTIONS: readonly DropdownOption[] = PRESET_TRANSITION_CHOICES.map(choice => ({
+const QUALITY_OPTIONS: SelectOption[] = QUALITY_LEVELS.map(level => ({ value: level, label: level }))
+const isQualityLevel = (value: string): value is QualityLevel => (QUALITY_LEVELS as readonly string[]).includes(value)
+
+const TRANSITION_OPTIONS: SelectOption[] = PRESET_TRANSITION_CHOICES.map(choice => ({
   value: choice,
   label: PRESET_TRANSITION_LABELS[choice],
   description: PRESET_TRANSITION_DESCRIPTIONS[choice],
 }))
 
-/** The System Settings tab's markup. Layout Lab mounts it with placeholder values instead of the visual and media stores. */
+/**
+ * The System Settings tab: the same parent groups, rows, toggles and dropdowns as React's left and right windows
+ * (Collapsible, ToggleRow, SelectRow), with settings grouped by area. Toggles and icon-only actions sit on the right
+ * of their rows. Layout Lab can mount it with placeholder values instead of the visual store.
+ */
 export function SystemSettingsView({
+  appearance,
   quality, onQualityChange, autoQualityEnabled, autoQualityMin, autoQualityMax, autoQualityReason,
   onAutoQualityEnabledChange, onAutoQualityMinChange, onAutoQualityMaxChange, autoPerformanceDefault, onAutoPerformanceDefaultChange, bpmSync, onToggleBpmSync, bpm,
   transitionsEnabled, onTransitionsEnabledChange, transitionStyle, onTransitionStyleChange,
   textInputPauseEnabled, onTextInputPauseEnabledChange, textTransitionsEnabled, onTextTransitionsEnabledChange,
   arrangementChoreographyEnabled, onArrangementChoreographyEnabledChange,
-  storageAvailable, authRequired, onResetEffects, onResetModulation, diagnosticsStatus, onCopyDiagnostics,
+  onResetEffects, onResetModulation, diagnosticsStatus, onCopyDiagnostics,
 }: {
+  /** The Appearance group's content (the theme chooser). */
+  appearance?: React.ReactNode
   quality: QualityLevel
   onQualityChange: (quality: QualityLevel) => void
   autoQualityEnabled: boolean
@@ -421,267 +425,104 @@ export function SystemSettingsView({
   onTextInputPauseEnabledChange: (enabled: boolean) => void
   textTransitionsEnabled: boolean
   onTextTransitionsEnabledChange: (enabled: boolean) => void
-  storageAvailable: boolean
-  authRequired: boolean
   onResetEffects: () => void
   onResetModulation: () => void
   diagnosticsStatus: 'idle' | 'copied' | 'error'
   onCopyDiagnostics: () => void
 }) {
+  const autoQualityDescription = autoQualityEnabled
+    ? `Adjusting within the bounds below. Current: ${quality}${autoQualityReason ? ` · ${autoQualityReason}` : ''}`
+    : 'Let STAGELESS adjust quality within set bounds.'
   return (
     <div className="vsm-system-settings">
-      <section className="vsm-settings-group">
-        <div className="vsm-settings-group-heading">
-          <div>
-            <h2>Canvas Quality</h2>
-            <p>Set the base renderer quality used by the visual canvas.</p>
-          </div>
-        </div>
-        <div className="vsm-settings-segment-row">
-          {QUALITY_LEVELS.map(q => (
-            <button
-              key={q}
-              className={`vz-settings-seg-btn${quality === q ? ' vz-settings-seg-btn--active' : ''}`}
-              onClick={() => onQualityChange(q)}
-            >{q}</button>
-          ))}
-        </div>
-      </section>
+      {appearance != null && (
+        <Collapsible label="Appearance">{appearance}</Collapsible>
+      )}
 
-      <section className="vsm-settings-group">
-        <div className="vsm-settings-group-heading vsm-settings-group-heading--action">
-          <div>
-            <h2>Auto Quality</h2>
-            <p>Allow STAGELESS to adjust quality inside the selected bounds.</p>
-          </div>
-          <IconMorphToggle
-            checked={autoQualityEnabled}
-            onCheckedChange={onAutoQualityEnabledChange}
-            className="vz-settings-seg-btn vsm-settings-toggle"
-            aria-label="Auto Quality"
-          />
-        </div>
+      <Collapsible label="Rendering">
+        <SelectRow
+          label="Canvas Quality"
+          value={quality}
+          options={QUALITY_OPTIONS}
+          onChange={value => { if (isQualityLevel(value)) onQualityChange(value) }}
+          description="Base renderer quality for the visual canvas."
+        />
+        <ToggleRow label="Auto Quality" value={autoQualityEnabled} onChange={onAutoQualityEnabledChange} description={autoQualityDescription} />
         {autoQualityEnabled && (
-          <div className="vsm-auto-quality">
-            <div className="vsm-auto-quality-row">
-              <span>Min</span>
-              <div className="vsm-settings-segment-row vsm-settings-segment-row--compact">
-                {QUALITY_LEVELS.map(q => (
-                  <button key={q}
-                    className={`vz-settings-seg-btn${autoQualityMin === q ? ' vz-settings-seg-btn--active' : ''}`}
-                    onClick={() => onAutoQualityMinChange(q)}
-                  >{q}</button>
-                ))}
-              </div>
-            </div>
-            <div className="vsm-auto-quality-row">
-              <span>Max</span>
-              <div className="vsm-settings-segment-row vsm-settings-segment-row--compact">
-                {QUALITY_LEVELS.map(q => (
-                  <button key={q}
-                    className={`vz-settings-seg-btn${autoQualityMax === q ? ' vz-settings-seg-btn--active' : ''}`}
-                    onClick={() => onAutoQualityMaxChange(q)}
-                  >{q}</button>
-                ))}
-              </div>
-            </div>
-            <div className="vsm-settings-detail">
-              Current: <span>{quality}</span>
-              {autoQualityReason && <span className="vsm-settings-detail-reason">{autoQualityReason}</span>}
-            </div>
-          </div>
+          <>
+            <SelectRow label="Minimum Quality" value={autoQualityMin} options={QUALITY_OPTIONS} onChange={value => { if (isQualityLevel(value)) onAutoQualityMinChange(value) }} />
+            <SelectRow label="Maximum Quality" value={autoQualityMax} options={QUALITY_OPTIONS} onChange={value => { if (isQualityLevel(value)) onAutoQualityMaxChange(value) }} />
+          </>
         )}
-      </section>
+      </Collapsible>
 
-      <section className="vsm-settings-group">
-        <div className="vsm-settings-group-heading">
-          <div>
-            <h2>Auto Performance</h2>
-            <p>Choose whether Cinema 2.0 presets start with Auto Performance on or off.</p>
-          </div>
-        </div>
-        <div className="vsm-settings-inline-row">
-          <IconMorphToggle
-            checked={autoPerformanceDefault}
-            onCheckedChange={onAutoPerformanceDefaultChange}
-            className="vz-settings-seg-btn vsm-settings-toggle"
-            aria-label="Auto Performance default"
-          />
-          <span>{autoPerformanceDefault ? 'Default: On — presets start with Auto Performance on' : 'Default: Off — presets start with Auto Performance off'}</span>
-        </div>
-      </section>
+      <Collapsible label="Performance">
+        <ToggleRow
+          label="Auto Performance Default"
+          value={autoPerformanceDefault}
+          onChange={onAutoPerformanceDefaultChange}
+          description={autoPerformanceDefault ? 'Default: On — Cinema 2.0 presets start with Auto Performance on.' : 'Default: Off — Cinema 2.0 presets start with Auto Performance off.'}
+        />
+        <ToggleRow
+          label="Arrangement Choreography"
+          value={arrangementChoreographyEnabled}
+          onChange={onArrangementChoreographyEnabledChange}
+          description="Adds track arrangement, recurring motifs, musical rests and progression to Auto Performance. Each preset keeps its visual identity and manual settings."
+        />
+        <ToggleRow
+          label="BPM Sync"
+          value={bpmSync}
+          onChange={() => onToggleBpmSync()}
+          description={bpmSync ? `Locked to ${bpm} BPM.` : 'Free-running beat phase.'}
+        />
+      </Collapsible>
 
-      <section className="vsm-settings-group">
-        <div className="vsm-settings-group-heading">
-          <div>
-            <h2>Arrangement Choreography</h2>
-            <p>Enhance Cinema 2.0 Auto Performance with track arrangements, recurring motifs, musical rests, and progression. Each preset keeps its visual identity and manual settings.</p>
-          </div>
-        </div>
-        <div className="vsm-settings-inline-row">
-          <IconMorphToggle
-            checked={arrangementChoreographyEnabled}
-            onCheckedChange={onArrangementChoreographyEnabledChange}
-            className="vz-settings-seg-btn vsm-settings-toggle"
-            aria-label="Enable Arrangement Choreography"
-          />
-          <span>Enable Arrangement Choreography</span>
-        </div>
-      </section>
-
-      <section className="vsm-settings-group">
-        <div className="vsm-settings-group-heading">
-          <div>
-            <h2>BPM Sync</h2>
-            <p>Lock visual timing to the active track tempo.</p>
-          </div>
-        </div>
-        <div className="vsm-settings-inline-row">
-          <IconMorphToggle
-            checked={bpmSync}
-            onCheckedChange={() => onToggleBpmSync()}
-            className="vz-settings-seg-btn vsm-settings-toggle"
-            aria-label="BPM Sync"
-          />
-          <span>{bpmSync ? `Locked to ${bpm} BPM` : 'Free-running beat phase'}</span>
-        </div>
-      </section>
-
-      <section className="vsm-settings-group">
-        <div className="vsm-settings-group-heading">
-          <div>
-            <h2>Transitions</h2>
-            <p>Blend between presets and engines, and ease typed text onto the visualizer, instead of cutting.</p>
-          </div>
-        </div>
-        <div className="vsm-settings-inline-row">
-          <IconMorphToggle
-            checked={transitionsEnabled}
-            onCheckedChange={onTransitionsEnabledChange}
-            className="vz-settings-seg-btn vsm-settings-toggle"
-            aria-label="Transitions in React"
-          />
-          <span>Transitions in React</span>
-        </div>
+      <Collapsible label="Transitions">
+        <ToggleRow
+          label="Transitions in React"
+          value={transitionsEnabled}
+          onChange={onTransitionsEnabledChange}
+          description="Blend between presets and engines instead of cutting."
+        />
         {transitionsEnabled && (
-          <div className="vsm-auto-quality">
-            <div className="vsm-auto-quality-row">
-              <span>Style</span>
-              <Dropdown
-                className="vsm-transition-style"
-                ariaLabel="Transition style"
-                size="compact"
-                value={transitionStyle}
-                options={TRANSITION_DROPDOWN_OPTIONS}
-                onChange={value => { if (isPresetTransitionChoice(value)) onTransitionStyleChange(value) }}
-              />
-            </div>
-          </div>
+          <SelectRow
+            label="Transition Style"
+            ariaLabel="Transition style"
+            value={transitionStyle}
+            options={TRANSITION_OPTIONS}
+            showOptionDescriptions
+            onChange={value => { if (isPresetTransitionChoice(value)) onTransitionStyleChange(value) }}
+          />
         )}
-        <div className="vsm-settings-inline-row">
-          <IconMorphToggle
-            checked={textInputPauseEnabled}
-            onCheckedChange={onTextInputPauseEnabledChange}
-            className="vz-settings-seg-btn vsm-settings-toggle"
-            aria-label="Pause before updating text"
-          />
-          <span>Pause before updating text</span>
-        </div>
-        <div className="vsm-settings-inline-row">
-          <IconMorphToggle
-            checked={textTransitionsEnabled}
-            onCheckedChange={onTextTransitionsEnabledChange}
-            className="vz-settings-seg-btn vsm-settings-toggle"
-            aria-label="Animate text changes"
-          />
-          <span>Animate text changes</span>
-        </div>
-      </section>
+        <ToggleRow label="Pause Before Updating Text" value={textInputPauseEnabled} onChange={onTextInputPauseEnabledChange} />
+        <ToggleRow label="Animate Text Changes" value={textTransitionsEnabled} onChange={onTextTransitionsEnabledChange} />
+      </Collapsible>
 
-      <section className="vsm-settings-group">
-        <div className="vsm-settings-group-heading">
-          <div>
-            <h2>Media Sync</h2>
-            <p>Shows whether media changes can be persisted to cloud storage.</p>
-          </div>
-        </div>
-        <div className="vsm-settings-inline-row">
-          <span
-            className={`vsm-media-sync-dot${storageAvailable && !authRequired ? ' is-online' : ''}`}
-            aria-hidden="true"
-          />
-          <span>
-            {!storageAvailable ? 'Local only — Supabase not configured'
-              : authRequired   ? 'Signed out — media stored locally'
-              :                  'Cloud sync enabled'}
-          </span>
-        </div>
-      </section>
+      <Collapsible label="Reset &amp; Diagnostics">
+        <SettingsActionRow label="Reset Effects" icon={<AppIcon kind="undo" size={16} />} onClick={onResetEffects} description="Set all effect sliders back to their defaults." />
+        <SettingsActionRow label="Reset Modulation" icon={<AppIcon kind="undo" size={16} />} onClick={onResetModulation} description="Restore the default audio modulation routing." />
+        <SettingsActionRow
+          label="Copy Diagnostics"
+          icon={<AppIcon kind="copy" size={16} />}
+          onClick={onCopyDiagnostics}
+          description={diagnosticsStatus === 'copied' ? 'Copied to clipboard.'
+            : diagnosticsStatus === 'error' ? 'Could not copy — clipboard unavailable.'
+              : 'Copy recent app activity to share when reporting an issue.'}
+          descriptionRole="status"
+        />
+      </Collapsible>
 
-      <section className="vsm-settings-group">
-        <div className="vsm-settings-group-heading">
-          <div>
-            <h2>Reset</h2>
-            <p>Restore effect or modulation settings without changing saved media.</p>
-          </div>
-        </div>
-        <div className="vsm-settings-actions">
-          <button
-            className="vz-settings-reset-btn"
-            onClick={onResetEffects}
-            title="Set all effect sliders back to defaults"
-          >Reset Effects</button>
-          <button
-            className="vz-settings-reset-btn"
-            onClick={onResetModulation}
-            title="Restore default audio modulation routing"
-          >Reset Modulation</button>
-        </div>
-      </section>
-
-      <section className="vsm-settings-group">
-        <div className="vsm-settings-group-heading">
-          <div>
-            <h2>Keyboard Shortcuts</h2>
-            <p>Quick performance controls available from the main workspace.</p>
-          </div>
-        </div>
+      <Collapsible label="Keyboard Shortcuts">
         <ShortcutPanel />
-      </section>
-
-      <section className="vsm-settings-group">
-        <div className="vsm-settings-group-heading">
-          <div>
-            <h2>Diagnostics</h2>
-            <p>Copy recent app activity to share when reporting an issue.</p>
-          </div>
-        </div>
-        <div className="vsm-settings-actions">
-          <button
-            className="vz-settings-reset-btn"
-            onClick={onCopyDiagnostics}
-            title="Copy recent log activity and basic environment info to the clipboard"
-          >Copy Diagnostics</button>
-        </div>
-        {diagnosticsStatus !== 'idle' && (
-          <div
-            className={`vsm-settings-detail${diagnosticsStatus === 'error' ? ' vsm-settings-detail--error' : ''}`}
-            role="status"
-            aria-live="polite"
-          >
-            <span>{diagnosticsStatus === 'copied' ? 'Copied to clipboard.' : 'Could not copy — clipboard unavailable.'}</span>
-          </div>
-        )}
-      </section>
+      </Collapsible>
     </div>
   )
 }
 
-export type SettingsTab = 'account' | 'appearance' | 'brand' | 'system' | 'dj-software' | 'beta' | 'developer'
+export type SettingsTab = 'account' | 'brand' | 'system' | 'dj-software' | 'beta' | 'developer'
 
 export const SETTINGS_TABS: Array<{ id: SettingsTab; label: string }> = [
   { id: 'account', label: 'Account' },
-  { id: 'appearance', label: 'Appearance' },
   { id: 'brand', label: 'Brand Kit' },
   { id: 'system', label: 'System Settings' },
   { id: 'dj-software', label: 'DJ Software' },
@@ -824,7 +665,6 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         modalRef={modalRef}
       >
         {tab === 'account' && <AccountPanel />}
-        {tab === 'appearance' && <AppearanceSettingsPanel />}
         {tab === 'brand' && <BrandKitSettingsPanel />}
         {tab === 'system' && <SystemSettingsPanel />}
         {tab === 'dj-software' && <DjSoftwareSettingsPanel />}

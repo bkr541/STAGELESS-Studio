@@ -20,6 +20,7 @@ The former Preset Cards slot (`layout-lab-tab-02`) was retired when Matte Frame 
 | UI Preview | `layout-lab-tab-12` | `layout-lab-tab-12-panel` |
 | Mobile | `layout-lab-tab-13` | `layout-lab-tab-13-panel` |
 | Live Input | `layout-lab-tab-15` | `layout-lab-tab-15-panel` |
+| Track Manager | `layout-lab-tab-19` | `layout-lab-tab-19-panel` |
 
 Renaming changes only `name`. Future elements must be associated with these permanent IDs, never a label or a slug derived from a label. Tab wrappers and panels expose `data-layout-lab-tab-id`; each tab's `aria-controls` points to its panel. Panels remain mounted while switching tabs. To locate a renamed study in a later session, read its current label and permanent ID from the DOM or the stored mapping above. This storage schema saves tab metadata, not study data.
 
@@ -28,6 +29,12 @@ The `layoutLab/` directory contains the tab metadata, study components, styles a
 ## Live Input studies
 
 Level Meter, Frequency Bars, Live Scope, and Meter with Expandable Detail are four static dock mockups. Each shows the selected device, live status, signal display, and source control at compact height. The last study shows the collapsed meter and the expanded spectrum together.
+
+## Track Manager studies
+
+Proposal mockups for renaming Lyric Manager to Track Manager, for approval before production work. Each study renders the production Lyric Manager components and stylesheets inside its own iframe: Overview, Overview with details being edited, Track Map, Lyrics, the four AI Extract steps (No lyrics yet, Choose source, Extracting, Done), the 960px laptop layout (Tracks as a slide-over drawer, Inspector docked) and the renamed sidebar item. The page loads only the production `layoutLab*Fixture.ts` fixtures and `trackManagerFixture.ts`; nothing reads or writes app data. Stem linking, the Rekordbox card, the per-card status line and the Track Details inspector are proposals and not yet in production.
+
+Each frame mounts its page only after its iframe has a width. The timeline canvases size themselves on mount, and the popup's `ResizeObserver` does not report elements inside the iframe.
 
 ## Archived Preset Filter studies
 

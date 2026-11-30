@@ -1,0 +1,53 @@
+/* Layout Lab · Track Manager mockup. Only arrangement lives here: the study's captions and frames, and inside each frame the layout of the
+   proposed page. Every control keeps the production stylesheet's own treatment (no font, colour or control overrides). */
+
+/* ── Study page (Layout Lab window) ──────────────────────────────────────────────────────────── */
+.ll-tmg-studies { display: grid; gap: 30px; padding: 18px 2px 44px; }
+.ll-tmg-figure { margin: 0; display: grid; gap: 8px; justify-items: start; }
+.ll-tmg-figure figcaption { display: grid; gap: 4px; }
+.ll-tmg-caption { color: rgba(196, 207, 211, .58); font: var(--type-window-heading); letter-spacing: var(--type-window-heading-tracking); text-transform: uppercase; }
+.ll-tmg-note { color: rgba(196, 207, 211, .5); font: var(--type-field-label); }
+.ll-tmg-frame { display: block; max-width: 100%; border: 1px solid rgba(154, 178, 188, .26); border-radius: 6px; background: #04060a; }
+.ll-tmg-steps { width: min(100%, 640px); }
+
+/* ── Inside a frame ──────────────────────────────────────────────────────────────────────────── */
+body:has(.tmg-root), body:has(.tmg-entry) { margin: 0; background: #071014; overflow: hidden; }
+.tmg-root { height: 100vh; }
+
+/* Page tabs sit under the track header, with the workspace side inset. */
+.tmg-page-tabs { flex-shrink: 0; margin: 0 var(--workspace-rail-inset, 12px); }
+
+/* Overview: the groups in two columns. */
+.tmg-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px 22px; padding: 16px var(--workspace-rail-inset, 12px) 32px; }
+.tmg-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tmg-note { margin: 0; color: var(--text-dim, rgba(196, 207, 211, .42)); font: var(--type-field-label); line-height: 1.5; }
+.tmg-swatch { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 2px; }
+.tmg-cue-value, .tmg-stem-value { display: inline-flex; align-items: center; gap: 6px; }
+.tmg-rail-body { display: grid; gap: 14px; padding: 12px var(--workspace-rail-inset, 12px) 24px; overflow-y: auto; }
+
+/* The status line is the card's last row: it uses the card's icon metadata row, starts on the metadata row's 13px inset (measured), and the
+   card gains 20px at the bottom to hold it (its own padding is 8px 12px). In the app this becomes a slot inside AudioTrackCard. */
+.lmv-left-rail .lmv-track-grid .lmv-track-group:has(> .tmg-status-line) { position: relative; }
+.lmv-left-rail .lmv-track-grid .lmv-track-group:has(> .tmg-status-line) > .vz-track-row { padding-bottom: 28px; }
+.lmv-left-rail .lmv-track-grid .tmg-status-line { position: absolute; left: 13px; right: 12px; bottom: 9px; margin: 0; padding: 0; justify-content: flex-start; }
+
+/* Track Map: the section list. */
+.tmg-trackmap { display: grid; gap: 18px; padding: 0 var(--workspace-rail-inset, 12px) 32px; }
+.tmg-section-list { display: grid; }
+.tmg-section-row {
+  display: grid; grid-template-columns: 8px minmax(0, 1fr) auto 92px; align-items: center; gap: 10px;
+  padding: 8px 6px; border: 0; border-bottom: 1px solid rgba(154, 178, 188, .1); background: transparent; color: inherit; font: var(--type-field-value); text-align: left; cursor: pointer;
+}
+.tmg-section-row:hover { background: rgba(255, 255, 255, .03); }
+.tmg-section-row.is-selected { box-shadow: inset 2px 0 var(--dv-control-accent, #4ac7db); background: rgba(74, 199, 219, .06); }
+.tmg-section-time, .tmg-section-source { color: var(--text-dim, rgba(196, 207, 211, .42)); }
+.tmg-section-source { text-align: right; }
+
+/* Lyrics: the version bar above the existing editor windows. */
+.tmg-lyrics { display: grid; align-content: start; gap: 10px; padding: 12px var(--workspace-rail-inset, 12px) 32px; }
+.tmg-version-bar { display: grid; grid-template-columns: minmax(220px, 360px) 1fr; align-items: end; gap: 16px; }
+.tmg-version-bar .tmg-actions { justify-content: flex-end; margin-top: 0; }
+
+/* Entry point frame: just the sidebar item. */
+.tmg-entry { padding: 12px; }
+.tmg-entry .az-sidebar { position: static; height: auto; }

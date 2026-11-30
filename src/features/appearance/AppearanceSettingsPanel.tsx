@@ -1,3 +1,5 @@
+import { AppIcon } from '../../components/shared/icons/AppIcon'
+import { SettingsActionRow } from '../../components/vyzualz/settings/SettingsActionRow'
 import { useAppearanceStore } from './appearanceStore'
 import type { AppearanceTheme } from './appearanceTypes'
 
@@ -40,7 +42,7 @@ export function AppearanceSettingsPanel() {
   )
 }
 
-/** The Appearance tab's markup. Layout Lab mounts it with placeholder state instead of the appearance store. */
+/** System Settings → Appearance: the theme chooser and its sync status. Layout Lab can mount it with placeholder state. */
 export function AppearanceSettingsView({ theme, loading, syncing, error, currentUserId, onSetTheme, onRetrySync }: {
   theme: AppearanceTheme
   loading: boolean
@@ -60,51 +62,37 @@ export function AppearanceSettingsView({ theme, loading, syncing, error, current
           ? 'Saved locally and synced to Supabase.'
           : 'Saved locally on this device.'
 
+  // The content of System Settings → Appearance (a standard parent group supplies the heading).
   return (
-    <div className="vsm-appearance">
-      <section className="vsm-settings-group" aria-labelledby="vsm-theme-heading">
-        <div className="vsm-settings-group-heading">
-          <div>
-            <h2 id="vsm-theme-heading">Theme</h2>
-            <p>Choose the standard UI surface and control palette used throughout STAGELESS.</p>
-          </div>
-        </div>
-
-        <div className="vsm-theme-grid" role="radiogroup" aria-label="Application theme">
-          {THEME_OPTIONS.map(option => (
-            <button
-              key={option.id}
-              type="button"
-              role="radio"
-              aria-checked={theme === option.id}
-              className={`vsm-theme-card vsm-theme-card--${option.id}${theme === option.id ? ' is-selected' : ''}`}
-              onClick={() => void onSetTheme(option.id)}
-            >
-              <span className="vsm-theme-preview" aria-hidden="true">
-                <span className="vsm-theme-preview-sidebar" />
-                <span className="vsm-theme-preview-panel">
-                  <span className="vsm-theme-preview-control" />
-                  <span className="vsm-theme-preview-control vsm-theme-preview-control--active" />
-                </span>
+    <>
+      <div className="vsm-theme-grid" role="radiogroup" aria-label="Application theme">
+        {THEME_OPTIONS.map(option => (
+          <button
+            key={option.id}
+            type="button"
+            role="radio"
+            aria-checked={theme === option.id}
+            className={`vsm-theme-card vsm-theme-card--${option.id}${theme === option.id ? ' is-selected' : ''}`}
+            onClick={() => void onSetTheme(option.id)}
+          >
+            <span className="vsm-theme-preview" aria-hidden="true">
+              <span className="vsm-theme-preview-sidebar" />
+              <span className="vsm-theme-preview-panel">
+                <span className="vsm-theme-preview-control" />
+                <span className="vsm-theme-preview-control vsm-theme-preview-control--active" />
               </span>
-              <span className="vsm-theme-copy">
-                <strong>{option.label}</strong>
-                <span>{option.description}</span>
-              </span>
-              <span className="vsm-theme-radio" aria-hidden="true" />
-            </button>
-          ))}
-        </div>
-
-        <div className={`vsm-theme-sync${error ? ' vsm-theme-sync--error' : ''}`} role="status" aria-live="polite">
-          <span>{status}</span>
-          {error && (
-            <button type="button" onClick={() => void onRetrySync()}>
-              Retry cloud sync
-            </button>
-          )}
-        </div>
-      </section>
-    </div>
+            </span>
+            <span className="vsm-theme-copy">
+              <strong>{option.label}</strong>
+              <span>{option.description}</span>
+            </span>
+            <span className="vsm-theme-radio" aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+      {error
+        ? <SettingsActionRow label="Retry Cloud Sync" icon={<AppIcon kind="sync" size={16} />} onClick={() => void onRetrySync()} description={status} descriptionRole="status" />
+        : <span className="rv-ctrl-description" role="status" aria-live="polite">{status}</span>}
+    </>
   )
 }

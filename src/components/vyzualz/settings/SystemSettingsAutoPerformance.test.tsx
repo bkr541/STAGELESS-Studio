@@ -24,12 +24,25 @@ afterEach(() => {
   setCinema2AutoPerformanceUserDefault(null)
 })
 
-describe('System Settings > Auto Performance', () => {
+async function openSystemSettings() {
+  await act(async () => { root.render(<SettingsModal onClose={vi.fn()} />) })
+  const tab = [...document.querySelectorAll('button, [role="tab"]')].find(element => element.textContent === 'System Settings') as HTMLElement
+  await act(async () => { tab.click() })
+}
+
+function groupNamed(label: string) {
+  return [...document.querySelectorAll('.drc-group')].find(element => element.querySelector('.drc-header')?.textContent?.trim() === label) as HTMLElement | undefined
+}
+
+function toggleFor(group: HTMLElement, label: string) {
+  const line = [...group.querySelectorAll('.rv-ctrl-toggle-line')].find(element => element.querySelector('.rv-ctrl-label')?.textContent === label)
+  return line?.querySelector('button') as HTMLButtonElement
+}
+
+describe('System Settings > Performance', () => {
   it('offers the arrangement enhancement as a separate off-by-default live setting', async () => {
-    await act(async () => { root.render(<SettingsModal onClose={vi.fn()} />) })
-    const tab = [...document.querySelectorAll('button')].find(element => element.textContent === 'System Settings')!
-    await act(async () => { tab.click() })
-    const toggle = document.querySelector('button[aria-label="Enable Arrangement Choreography"]') as HTMLButtonElement
+    await openSystemSettings()
+    const toggle = toggleFor(groupNamed('Performance')!, 'Arrangement Choreography')
     expect(toggle).toBeTruthy()
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
     await act(async () => { toggle.click() })
@@ -39,19 +52,39 @@ describe('System Settings > Auto Performance', () => {
     expect(useVisualStore.getState().arrangementChoreographyEnabled).toBe(false)
   })
   it('shows a default row whose toggle sets the Cinema 2.0 Auto Performance default', async () => {
-    await act(async () => { root.render(<SettingsModal onClose={vi.fn()} />) })
-    const tab = [...document.querySelectorAll('button, [role="tab"]')].find(element => element.textContent === 'System Settings') as HTMLElement
-    await act(async () => { tab.click() })
-    const group = [...document.querySelectorAll('.vsm-settings-group')].find(section => section.querySelector('h2')?.textContent === 'Auto Performance')
+    await openSystemSettings()
+    const group = groupNamed('Performance')
     expect(group).toBeTruthy()
     expect(group!.textContent).toContain('Default: Off')
     expect(getCinema2AutoPerformanceUserDefault()).toBe(false)
 
-    const toggle = group!.querySelector('button[aria-label="Auto Performance default"]') as HTMLButtonElement
+    const toggle = toggleFor(group!, 'Auto Performance Default')
     expect(toggle).toBeTruthy()
     await act(async () => { toggle.click() })
     expect(useVisualStore.getState().autoPerformanceDefault).toBe(true)
     expect(getCinema2AutoPerformanceUserDefault()).toBe(true)
     expect(group!.textContent).toContain('Default: On')
+  })
+})
+
+describe('System Settings layout', () => {
+  it('groups settings by area, includes Appearance, and has no Media Sync group or Appearance tab', async () => {
+    await openSystemSettings()
+    const headers = [...document.querySelectorAll('.vsm-system-settings > .drc-group > .drc-header')].map(header => header.textContent?.trim())
+    expect(headers).toEqual(['Appearance', 'Rendering', 'Performance', 'Transitions', 'Reset & Diagnostics', 'Keyboard Shortcuts'])
+    expect(groupNamed('Appearance')!.querySelector('[role="radiogroup"][aria-label="Application theme"]')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('Media Sync')
+    expect([...document.querySelectorAll('[role="tab"]')].map(tab => tab.textContent)).not.toContain('Appearance')
+  })
+  it('makes every action an icon-only button on the right of its row, named by the row label', async () => {
+    await openSystemSettings()
+    const actions = [...groupNamed('Reset & Diagnostics')!.querySelectorAll('.rv-ctrl-toggle-line')]
+    expect(actions.map(line => line.querySelector('.rv-ctrl-label')?.textContent)).toEqual(['Reset Effects', 'Reset Modulation', 'Copy Diagnostics'])
+    for (const line of actions) {
+      const button = line.lastElementChild as HTMLButtonElement
+      expect(button.classList.contains('dv-icon-chip--icon-only')).toBe(true)
+      expect(button.textContent).toBe('')
+      expect(document.getElementById(button.getAttribute('aria-labelledby')!)?.textContent).toBe(line.querySelector('.rv-ctrl-label')?.textContent)
+    }
   })
 })
