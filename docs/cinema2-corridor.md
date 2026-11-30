@@ -1,6 +1,10 @@
-# Corridor
+# CORRIDOR
 
-First-party Cinema 2.0 preset based on the approved reference and authority matrix.
+The system preset now uses the enhanced GOONZ composition. See [current CORRIDOR programming](cinema2-goonz-corridor.md) for its twelve patterns, per-program pool cadence, screen choreography, CRT effects, environmental light controls and compatibility policy. The system ID, authored parameter IDs, media slot, camera, render graph and saved settings remain stable. The old GOONZ ID is loadable for saved sessions but hidden from discovery.
+
+## Original composition reference (historical)
+
+The following records the original six-pattern composition retained as an internal authoring base. Fixture counts, media layouts, cadence and default lighting described here apply to that historical base, not the enhanced system preset.
 
 ## Reference and visual target
 

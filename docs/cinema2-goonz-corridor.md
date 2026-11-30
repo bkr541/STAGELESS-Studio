@@ -1,6 +1,8 @@
-# GOONZ CORRIDOR: fixture performance and media programming
+# CORRIDOR: enhanced fixture performance and media programming
 
-The existing GOONZ user-preset ID, media slot, geometry, camera, native module and local parameter IDs remain unchanged. The system Corridor keeps its original six patterns and phrase-based pool cadence. No catalog or database changes are required by this patch.
+The enhanced GOONZ composition is now the system **CORRIDOR** (`drmvyz.cinema2.corridor`). It uses the twelve programs, larger square fixtures, environmental lighting and media programming below. Existing CORRIDOR parameter IDs, revision and `corridor-panel-media` slot remain stable: saved values are restored, and newly added controls receive authored defaults. Fresh/Reset settings use Panel Intensity 1.15 and Bloom 0.55.
+
+The former `drmvyz.cinema2.goonz-corridor` ID remains registered for saved sessions, including its parameter serialization, individual media and pool references. It is hidden from registry discovery and both SYSTEM/USER tabs, even for existing holders. Catalog and ownership rows are retained; no database deletion or migration is needed. Existing GOONZ sessions keep their own saved state under that ID rather than overwriting the system preset's settings. The original six-pattern composition remains an internal authoring base in `Cinema2CorridorBasePreset.ts`, not a second selectable preset. A distinct replacement composition is deferred to a separate design step.
 
 ## Programming
 
@@ -26,6 +28,12 @@ Explicit Pool Trigger overrides program cadence. The same existing pool leases u
 ## Lighting and controls
 
 The rectangular perimeter approximation uses the same deterministic fixture shape as the vertex shader. It samples the current and adjacent bays and neighboring banks, computes falloff in physical corridor coordinates, and shades backing, casing and rail spill separately. This is a local analytic light approximation, not a global illumination or ray-traced shadow solution. No extra render pass or decoder is allocated. The existing inspector exposes all controls under its four canonical parent groups. Existing saved brightness values are not overwritten; Reset restores the updated authored defaults.
+
+## System promotion validation
+
+The promotion passed 36 focused tests covering Corridor, GOONZ, registry/compiler behavior, authored-state restoration, workspace media restoration and discovery scope. Focused TypeScript checks passed for all 11 affected source/test files; the Vite production bundle passed with the existing chunk-size advisory. A browser check using the production Cinema 2.0 runtime on Chromium/SwiftShader rendered all twelve programs, exercised an Auto Performance drop, loaded image media and restored a legacy GOONZ session after switching presets, without runtime or WebGL errors. The contact sheet was inspected; this is not target-hardware or human performance approval.
+
+The asset audit passed with zero policy violations, and the development-export dry run passed. Runtime binaries, test-fixture binaries and source assets each changed by **0 bytes**. Only source, tests and documentation changed; temporary screenshots/scripts remain in ignored `artifacts/corridor-promotion/`. No unique original or user data was removed.
 
 ## Production acceptance checklist (pending on target hardware)
 

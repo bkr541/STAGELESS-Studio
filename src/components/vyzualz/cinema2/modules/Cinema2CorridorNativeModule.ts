@@ -36,27 +36,34 @@ export function corridorPoolTrigger(_pattern: CorridorPattern): Cinema2Afterhour
   return 'phrase'
 }
 
+export interface CorridorPerformanceProgram {
+  patterns: readonly { value: string; label: string }[]
+  initialPattern: string
+  poolTrigger(pattern: string): Cinema2AfterhoursTriggerId
+  travelGain?(pattern: string, phase: number): number
+}
+
 /** Runtime-only phase and pattern authority; persistent values remain in Parameter State. */
 export class Cinema2CorridorPerformance {
   private readonly clock = new Cinema2BeatClock()
   private readonly policy = new Cinema2PatternControlResolver<Cinema2AfterhoursTriggerId>()
-  private readonly patterns: Cinema2MainframePatternController<GoonzCorridorPattern>
+  private readonly patterns: Cinema2MainframePatternController<string>
   private identity = ''
   private previousTime: number | null = null
   private lastBeat: number | null = null
   private distance = 0
   private phase = 0
-  private authored: GoonzCorridorPattern = 'night-transit'
+  private authored: string = 'night-transit'
   private look: Readonly<CorridorLook> = DEFAULT_LOOK
   private lastMediaTrigger: Cinema2AfterhoursTriggerId | null = null
   poolFrame = { identity: '', reset: false, paused: true, event: null as string | null, patternChanged: false }
 
   private routineStart = 0
   private routineBeat = 0
-  constructor(sample: (index: number) => number, private readonly goonz = false) {
+  constructor(sample: (index: number) => number, private readonly goonz = false, private readonly program?: CorridorPerformanceProgram) {
     this.patterns = new Cinema2MainframePatternController(createCinema2MainframePatternCycle(
-      sample, (goonz ? GOONZ_CORRIDOR_PATTERNS : CORRIDOR_PATTERNS).map(pattern => pattern.value),
-    ), 'night-transit')
+      sample, (program?.patterns ?? (goonz ? GOONZ_CORRIDOR_PATTERNS : CORRIDOR_PATTERNS)).map(pattern => pattern.value),
+    ), program?.initialPattern ?? 'night-transit')
   }
 
   update({ frame, parameters }: Cinema2ModuleUpdateContext) {
@@ -96,7 +103,7 @@ export class Cinema2CorridorPerformance {
     }
     const beat = this.clock.update(frame, parameters.get('bpmSync') !== false && frame.transport?.bpmSync !== false).beats
     const delta = this.lastBeat == null ? 0 : Math.max(0, Math.min(1, beat - this.lastBeat))
-    const desired = (this.goonz ? GOONZ_CORRIDOR_PATTERNS : CORRIDOR_PATTERNS).find(pattern => pattern.value === parameters.get('pattern'))?.value ?? 'night-transit'
+    const desired = (this.program?.patterns ?? (this.goonz ? GOONZ_CORRIDOR_PATTERNS : CORRIDOR_PATTERNS)).find(pattern => pattern.value === parameters.get('pattern'))?.value ?? this.program?.initialPattern ?? 'night-transit'
     const savedTrigger = CINEMA2_AFTERHOURS_TRIGGER_IDS.find(trigger => trigger === parameters.get('trigger')) ?? 'bar4'
     const controls = this.policy.update({
       saved: { patternChange: parameters.get('patternChange') === true, trigger: savedTrigger },
@@ -130,7 +137,7 @@ export class Cinema2CorridorPerformance {
     const roll = read('roll', 0.54, 0, 1)
     const density = read('density', 0.38, 0.05, 0.85)
     if (playing) {
-      this.distance += delta * motion * read('transit', CORRIDOR_TRANSIT_DEFAULT, 0.2, CORRIDOR_TRANSIT_MAX) * CORRIDOR_TRANSIT_SPEED_SCALE * (1.24 + build * 0.42 + read('bass', 0, 0, 1) * (auto ? 0.20 : 0))
+      this.distance += delta * motion * read('transit', CORRIDOR_TRANSIT_DEFAULT, 0.2, CORRIDOR_TRANSIT_MAX) * CORRIDOR_TRANSIT_SPEED_SCALE * (1.24 + build * 0.42 + read('bass', 0, 0, 1) * (auto ? 0.20 : 0)) * (this.program?.travelGain?.(selection?.activePattern ?? desired, this.phase) ?? 1)
       this.phase += delta * motion * (0.45 + build * 0.14)
     }
     this.look = {
@@ -157,7 +164,8 @@ export class Cinema2CorridorPerformance {
       voidColor: color('voidColor'), wall: color('wall'), amber: color('amber'), hot: color('hot'), markings: color('markings'),
     }
     const mediaTrigger = CINEMA2_AFTERHOURS_TRIGGER_IDS.find(trigger => trigger === parameters.get('poolTrigger'))
-      ?? (this.goonz ? goonzPoolTrigger(this.look.pattern) : corridorPoolTrigger(this.look.pattern as CorridorPattern))
+      ?? this.program?.poolTrigger(this.look.pattern)
+      ?? (this.goonz ? goonzPoolTrigger(this.look.pattern as GoonzCorridorPattern) : corridorPoolTrigger(this.look.pattern as CorridorPattern))
     this.poolFrame = { identity, reset, paused: !playing,
       // Only a cadence change re-arms the shared pool. A simultaneous pattern
       // change must not swallow a fresh phrase event.

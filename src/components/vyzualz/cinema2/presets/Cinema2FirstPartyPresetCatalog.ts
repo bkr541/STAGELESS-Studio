@@ -1,3 +1,4 @@
+import { CINEMA2_TRANSIT_PRESET_MANIFEST } from './Cinema2TransitPreset'
 import { CINEMA2_TRUNK_RATTLE_PRESET_MANIFEST } from './Cinema2TrunkRattlePreset'
 import { CINEMA2_INTERFACE_PRESET_MANIFEST } from './Cinema2InterfacePreset'
 import { CINEMA2_ARC_ANGEL_PRESET_MANIFEST } from './Cinema2ArcAngelPreset'
@@ -115,7 +116,8 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   // Native production entry pending human visual acceptance.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_LIVEWIRE_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_CORRIDOR_PRESET_MANIFEST }),
-  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_GOONZ_CORRIDOR_PRESET_MANIFEST }),
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_TRANSIT_PRESET_MANIFEST }),
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_GOONZ_CORRIDOR_PRESET_MANIFEST, discoverable: false }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_EVERYWHERE_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_SPECTRUM_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_REFRACTION_PRESET_MANIFEST }),

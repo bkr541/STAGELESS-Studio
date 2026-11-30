@@ -1,3 +1,4 @@
+import { cinema2TransitNativeModuleDefinition } from './Cinema2TransitNativeModule'
 import { cinema2TrunkRattleNativeModuleDefinition } from './Cinema2TrunkRattleNativeModule'
 import { cinema2InterfaceNativeModuleDefinition } from './Cinema2InterfaceNativeModule'
 import { cinema2ArcAngelNativeModuleDefinition } from './Cinema2ArcAngelNativeModule'
@@ -383,3 +384,6 @@ if (!interfaceRegistration.ok) throw new Error('Cinema 2.0 INTERFACE module regi
 
 const trunkRattleRegistration = cinema2NativeModuleRegistry.register(cinema2TrunkRattleNativeModuleDefinition)
 if (!trunkRattleRegistration.ok) throw new Error('Cinema 2.0 TRUNK RATTLE module registration failed.')
+
+const transitRegistration = cinema2NativeModuleRegistry.register(cinema2TransitNativeModuleDefinition)
+if (!transitRegistration.ok) throw new Error('Cinema 2.0 TRANSIT module registration failed.')

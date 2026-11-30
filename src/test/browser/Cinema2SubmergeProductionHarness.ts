@@ -1,3 +1,4 @@
+import { CINEMA2_TRANSIT_PRESET_ID } from '../../components/vyzualz/cinema2/presets/Cinema2TransitPreset'
 import { createCinema2WorkspaceMediaPoolSource } from '../../components/vyzualz/react/Cinema2WorkspaceMediaPoolSource'
 /** Deterministic review of the real Cinema 2.0 typography preset registry, renderer, modules, effects and audio bridge. */
 import { Cinema2Runtime } from '../../components/vyzualz/cinema2/runtime/Cinema2Runtime'
@@ -14,10 +15,10 @@ import { nightshiftMusicFixture, type NightshiftFixtureOptions } from '../suppor
 
 const canvas = document.querySelector<HTMLCanvasElement>('canvas')!
 const query = new URLSearchParams(location.search)
-const presets = { orbital: CINEMA2_ORBITAL_PRESET_ID, submerge: CINEMA2_SUBMERGE_PRESET_ID, livewire: CINEMA2_LIVEWIRE_PRESET_ID, corridor: CINEMA2_CORRIDOR_PRESET_ID, everywhere: CINEMA2_EVERYWHERE_PRESET_ID }
+const presets = { transit: CINEMA2_TRANSIT_PRESET_ID, orbital: CINEMA2_ORBITAL_PRESET_ID, submerge: CINEMA2_SUBMERGE_PRESET_ID, livewire: CINEMA2_LIVEWIRE_PRESET_ID, corridor: CINEMA2_CORRIDOR_PRESET_ID, everywhere: CINEMA2_EVERYWHERE_PRESET_ID }
 const requested = query.get('preset')
-const slug = requested === 'livewire' || requested === 'orbital' || requested === 'corridor' || requested === 'everywhere' ? requested : 'submerge'
-if (slug === 'livewire' || slug === 'corridor' || slug === 'everywhere') setAutoPerformanceUserDefault(query.get('auto') === 'on')
+const slug = requested === 'transit' || requested === 'livewire' || requested === 'orbital' || requested === 'corridor' || requested === 'everywhere' ? requested : 'submerge'
+if (slug === 'transit' || slug === 'livewire' || slug === 'corridor' || slug === 'everywhere') setAutoPerformanceUserDefault(query.get('auto') === 'on')
 const quality = query.get('quality') === 'low' ? 'low' : query.get('quality') === 'medium' ? 'medium' : 'high'
 let timestampMs = 0, publication = 0, nextFrameId = 0
 const queuedFrames = new Map<number, FrameRequestCallback>()
@@ -126,7 +127,7 @@ const api = {
   status,
 }
 Object.assign(window, { [`__${slug}`]: api })
-if ((slug === 'corridor' || slug === 'everywhere') && query.has('inspector')) {
+if ((slug === 'transit' || slug === 'corridor' || slug === 'everywhere') && query.has('inspector')) {
   void Promise.all([
     import('react'), import('react-dom/client'), import('../../components/vyzualz/react/Cinema2InspectorPanel'),
     import('../../styles/typography.css'), import('../../styles/reactView.css'),

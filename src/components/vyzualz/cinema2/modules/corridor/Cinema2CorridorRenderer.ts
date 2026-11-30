@@ -8,6 +8,8 @@ import { Cinema2GlStateGuard } from '../three/Cinema2GlStateGuard'
 import { GOONZ_EXTRA_PATTERNS, GOONZ_CHOREOGRAPHY_GLSL, type GoonzExtraPattern } from './Cinema2GoonzCorridorChoreography'
 import { GOONZ_LIGHTING_GLSL } from './Cinema2GoonzCorridorLighting'
 import { GOONZ_MEDIA_GLSL } from './Cinema2GoonzCorridorMediaMotion'
+import { buildTransitGeometry, TRANSIT_DEFAULTS, TRANSIT_PATTERNS, type TransitLook } from '../transit/TransitDesign'
+import { TRANSIT_VERTEX, TRANSIT_FRAGMENT, TRANSIT_UNIFORMS } from '../transit/TransitShaders'
 
 export const CORRIDOR_BAY_LENGTH = 2.8
 const BAY_COUNT = 12
@@ -52,8 +54,9 @@ export interface CorridorLook {
   density: number
   intensity: number
   haze: number
-  pattern: GoonzCorridorPattern
+  pattern: string
   goonz?: GoonzLook
+  transit?: TransitLook
   kick: number
   bass: number
   extensionBuild: number
@@ -701,7 +704,8 @@ export function buildCorridorGeometry(squareCassettes = false) {
   return Float32Array.from(data)
 }
 
-// The original shader branch remains the default for the system Corridor.
+// Preserve both historical layouts; TRANSIT authors different physical content
+// through the same renderer, camera, media bindings and engine-owned GL lease.
 function corridorShaderVariant(source: string, squareCassettes: boolean): string {
   return squareCassettes ? source.replace('#version 300 es', '#version 300 es\n#define GOONZ_LAYOUT 1') : source
 }
@@ -715,9 +719,9 @@ export class Cinema2CorridorRenderer {
   private readonly count: number
   readonly bytes: number
 
-  constructor(private readonly gl: WebGL2RenderingContext, private readonly squareCassettes = false) {
+  constructor(private readonly gl: WebGL2RenderingContext, private readonly squareCassettes: boolean | 'transit' = false) {
     this.guard = new Cinema2GlStateGuard(gl)
-    const data = buildCorridorGeometry(squareCassettes)
+    const data = squareCassettes === 'transit' ? buildTransitGeometry() : buildCorridorGeometry(squareCassettes)
     this.count = data.length / CORRIDOR_VERTEX_FLOATS
     this.bytes = data.byteLength + 4
     this.guard.capture()
@@ -733,8 +737,10 @@ export class Cinema2CorridorRenderer {
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
       this.emptyFeed = emptyFeed
       const compiled = ShaderProgram.create(gl, new ShaderCompiler(gl), {
-        vertSrc: corridorShaderVariant(VERTEX, squareCassettes), fragSrc: corridorShaderVariant(FRAGMENT, squareCassettes), label: squareCassettes ? 'cinema2/goonz-corridor' : 'cinema2/corridor',
-        requiredUniforms: ['uView', 'uProjection', 'uPose', 'uLook', 'uAccents', 'uMechanical', 'uTravel', 'uPattern', 'uHaze', 'uVoid', 'uWall', 'uAmber', 'uHot', 'uMarkings', 'uFeed0', 'uFeed1', 'uFeed2', 'uFeedAspect', 'uFeedCount', 'uPoolStep', 'uCorridorWidth', ...(squareCassettes ? ['uGoonzTime','uGoonzDesign','uGoonzSpill','uGoonzMedia','uGoonzSection'] : [])],
+        vertSrc: squareCassettes === 'transit' ? TRANSIT_VERTEX : corridorShaderVariant(VERTEX, squareCassettes),
+        fragSrc: squareCassettes === 'transit' ? TRANSIT_FRAGMENT : corridorShaderVariant(FRAGMENT, squareCassettes),
+        label: squareCassettes === 'transit' ? 'cinema2/transit' : squareCassettes ? 'cinema2/goonz-corridor' : 'cinema2/corridor',
+        requiredUniforms: squareCassettes === 'transit' ? TRANSIT_UNIFORMS : ['uView', 'uProjection', 'uPose', 'uLook', 'uAccents', 'uMechanical', 'uTravel', 'uPattern', 'uHaze', 'uVoid', 'uWall', 'uAmber', 'uHot', 'uMarkings', 'uFeed0', 'uFeed1', 'uFeed2', 'uFeedAspect', 'uFeedCount', 'uPoolStep', 'uCorridorWidth', ...(squareCassettes ? ['uGoonzTime','uGoonzDesign','uGoonzSpill','uGoonzMedia','uGoonzSection'] : [])],
       })
       if (!compiled.program) throw new Error(compiled.error.log)
       this.program = compiled.program
@@ -780,7 +786,7 @@ export class Cinema2CorridorRenderer {
       program.setVec4('uAccents',look.kick,look.transient,look.build,look.drop)
       program.setVec2('uMechanical',look.bass,look.extensionBuild)
       program.setFloat('uTravel',look.travel - bay * CORRIDOR_BAY_LENGTH)
-      program.setInt('uPattern',(this.squareCassettes ? GOONZ_CORRIDOR_PATTERNS : CORRIDOR_PATTERNS).findIndex(pattern => pattern.value === look.pattern))
+      program.setInt('uPattern',(this.squareCassettes === 'transit' ? TRANSIT_PATTERNS : this.squareCassettes ? GOONZ_CORRIDOR_PATTERNS : CORRIDOR_PATTERNS).findIndex(pattern => pattern.value === look.pattern))
       program.setFloat('uHaze',look.haze)
       for (const [name,value] of [['uVoid',look.voidColor],['uWall',look.wall],['uAmber',look.amber],['uHot',look.hot],['uMarkings',look.markings]] as const) {
         program.setVec3(name,value[0],value[1],value[2])
@@ -793,7 +799,12 @@ export class Cinema2CorridorRenderer {
       program.setInt('uFeedCount',Math.min(3,feeds.length))
       program.setFloat('uPoolStep',poolStep)
       program.setFloat('uCorridorWidth',look.width)
-      if (this.squareCassettes) {
+      if (this.squareCassettes === 'transit') {
+        const t = look.transit ?? TRANSIT_DEFAULTS
+        program.setVec4('uTransitDesign',t.angle,t.reveal,t.edge,t.guide)
+        program.setVec4('uTransitLights',Number(t.screenPower),Number(t.readability),look.goonz?.silence ?? 0,t.status)
+        program.setVec4('uTransitEvents',look.goonz?.snare ?? 0,look.goonz?.downbeat ?? 0,look.goonz?.phrase ?? 0,look.goonz?.section ?? 0)
+      } else if (this.squareCassettes) {
         const g=look.goonz ?? { beat:0,snare:0,downbeat:0,phrase:0,section:0,build:0,silence:0,vocal:0,perimeter:1.25,rail:1.1,complexity:.85,spill:1,reach:.65,reflection:.85,screenPower:1,readability:1,contentMotion:.75,crt:.25 }
         program.setVec4('uGoonzTime',g.beat,g.snare,g.downbeat,g.phrase)
         program.setVec4('uGoonzDesign',g.perimeter,g.rail,g.complexity,g.silence)

@@ -17,6 +17,8 @@ export type Cinema2FirstPartyPresetRole = 'foundation' | 'reference' | 'keeper'
 export interface Cinema2FirstPartyPresetDeclaration {
   role: Cinema2FirstPartyPresetRole
   manifest: Readonly<Cinema2NativePresetManifest>
+  /** Compatibility-only presets remain loadable but are omitted from discovery. */
+  discoverable?: boolean
 }
 
 export interface Cinema2PresetAuthoringValidationResult {
@@ -33,8 +35,8 @@ interface CapabilityUse {
 }
 
 /**
- * Tiny authoring helper for the first-party catalog. It deliberately carries no
- * compatibility state and does not alter the native preset manifest.
+ * Tiny authoring helper for the first-party catalog. Discovery policy stays in
+ * the catalog and does not alter the native preset manifest.
  */
 export function defineCinema2FirstPartyPreset(
   declaration: Cinema2FirstPartyPresetDeclaration,

@@ -28,8 +28,9 @@ export interface Cinema2PresetRegistryCompileOptions {
 export class Cinema2PresetRegistry {
   private readonly compiled = new Map<string, Cinema2PresetCompilationResult>()
   private readonly manifests = new Map<Cinema2PresetId, Readonly<Cinema2NativePresetManifest>>()
+  private readonly hiddenPresetIds = new Set<Cinema2PresetId>()
 
-  register(value: unknown): Cinema2PresetRegistryRegisterResult {
+  register(value: unknown, options: { discoverable?: boolean } = {}): Cinema2PresetRegistryRegisterResult {
     const compiled = compileCinema2NativePreset(value)
     if (!compiled.ok) return { ok: false, diagnostics: compiled.diagnostics }
     const presetId = compiled.plan.presetId
@@ -45,6 +46,7 @@ export class Cinema2PresetRegistry {
       }
     }
     this.manifests.set(presetId, compiled.plan.manifest)
+    if (options.discoverable === false) this.hiddenPresetIds.add(presetId)
     return { ok: true, diagnostics: compiled.diagnostics }
   }
 
@@ -57,7 +59,9 @@ export class Cinema2PresetRegistry {
   }
 
   list(): readonly Readonly<Cinema2NativePresetManifest>[] {
-    return Object.freeze([...this.manifests.values()].sort((left, right) => left.id.localeCompare(right.id)))
+    return Object.freeze([...this.manifests.values()]
+      .filter(manifest => !this.hiddenPresetIds.has(manifest.id))
+      .sort((left, right) => left.id.localeCompare(right.id)))
   }
 
   compile(
@@ -105,7 +109,7 @@ for (const declaration of CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS) {
       `Cinema 2.0 ${declaration.role} preset authoring validation failed for "${declaration.manifest.id}": ${authoringValidation.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`,
     )
   }
-  const registration = cinema2NativePresetRegistry.register(declaration.manifest)
+  const registration = cinema2NativePresetRegistry.register(declaration.manifest, { discoverable: declaration.discoverable })
   if (!registration.ok) {
     throw new Error(
       `Cinema 2.0 ${declaration.role} preset registration failed for "${declaration.manifest.id}": ${registration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`,

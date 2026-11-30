@@ -35,16 +35,16 @@ describe('preset scope', () => {
 })
 
 
-describe('GOONZ CORRIDOR ownership', () => {
+describe('retired GOONZ CORRIDOR discovery', () => {
   const key = 'drmvyz.cinema2.goonz-corridor'
   const entry = { id: 'goonz', engine_id: 'cinema2', preset_key: key, scope: 'user' as const }
   it('never falls through to SYSTEM when the migration or catalog is missing', () => {
     expect(resolvePresetScope(EMPTY_PRESET_CATALOG, 'cinema2', key)).toBe('hidden')
     expect(resolvePresetScope({ entries: [{ ...entry, scope: 'system' }], heldPresetIds: ['goonz'] }, 'cinema2', key)).toBe('hidden')
   })
-  it('appears only under USER for the holder', () => {
+  it('hides the duplicate from holders while the enhanced CORRIDOR is SYSTEM', () => {
     const held = { entries: [entry], heldPresetIds: ['goonz'] }
-    expect(createPresetScopeFilter(held, 'cinema2', 'user')(key)).toBe(true)
+    expect(createPresetScopeFilter(held, 'cinema2', 'user')(key)).toBe(false)
     expect(createPresetScopeFilter(held, 'cinema2', 'system')(key)).toBe(false)
     expect(resolvePresetScope({ ...held, heldPresetIds: [] }, 'cinema2', key)).toBe('hidden')
     expect(resolvePresetScope(held, 'cinema2', 'drmvyz.cinema2.corridor')).toBe('system')

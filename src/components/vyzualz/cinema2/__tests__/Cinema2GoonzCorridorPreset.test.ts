@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CINEMA2_CORRIDOR_MODULE_TYPE_ID, CINEMA2_GOONZ_CORRIDOR_MODULE_TYPE_ID, Cinema2CorridorPerformance } from '../modules/Cinema2CorridorNativeModule'
 import { buildCorridorGeometry, GOONZ_CORRIDOR_PATTERNS, CORRIDOR_BANK_SPAN, CORRIDOR_BAY_LENGTH, CORRIDOR_MAX_INSET, CORRIDOR_VERTEX_FLOATS, GOONZ_MIN_SIDE, GOONZ_MAX_PAIR_SIDE, GOONZ_MAX_AXIAL_SIDE, GOONZ_PAIR_SPAN, GOONZ_PAIR_GAP, GOONZ_MAX_SINGLE_SIDE, CORRIDOR_RAIL_PART, CORRIDOR_RAIL_VERTEX_COUNT } from '../modules/corridor/Cinema2CorridorRenderer'
-import { CINEMA2_CORRIDOR_PRESET_ID, CINEMA2_CORRIDOR_PRESET_MANIFEST } from '../presets/Cinema2CorridorPreset'
+import { CINEMA2_CORRIDOR_PRESET_ID, CINEMA2_CORRIDOR_BASE_PRESET_MANIFEST } from '../presets/Cinema2CorridorBasePreset'
 import { CINEMA2_GOONZ_CORRIDOR_PRESET_ID, CINEMA2_GOONZ_CORRIDOR_PRESET_MANIFEST } from '../presets/Cinema2GoonzCorridorPreset'
 import { cinema2NativePresetRegistry } from '../presets/Cinema2PresetRegistry'
 
@@ -9,8 +9,8 @@ import { goonzPoolTrigger, goonzRoutineBeat } from '../modules/corridor/Cinema2G
 import type { Cinema2ModuleUpdateContext } from '../modules/Cinema2ModuleContracts'
 
 describe('GOONZ CORRIDOR', () => {
-  it('compiles separately with expanded controls and stable media, camera and render graph', () => {
-    const original = CINEMA2_CORRIDOR_PRESET_MANIFEST
+  it('retains the legacy ID with expanded controls and stable media, camera and render graph', () => {
+    const original = CINEMA2_CORRIDOR_BASE_PRESET_MANIFEST
     const variant = CINEMA2_GOONZ_CORRIDOR_PRESET_MANIFEST
     expect(variant.id).not.toBe(original.id)
     expect(variant.metadata.name).toBe('GOONZ CORRIDOR')

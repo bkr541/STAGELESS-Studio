@@ -16,12 +16,12 @@ const parameter = (name: string) => manifest.parameters!.find(item => item.id ==
 afterEach(() => setAutoPerformanceUserDefault(null))
 
 describe('Corridor', () => {
-  it('registers the production graph, six patterns, and all canonical trigger options', () => {
+  it('registers the production graph, twelve patterns, and all canonical trigger options', () => {
     const result = cinema2NativePresetRegistry.compile(CINEMA2_CORRIDOR_PRESET_ID)
     expect(result.diagnostics).toEqual([])
     expect(result.ok).toBe(true)
     expect(validateCinema2PresetAuthoringConventions({ role: 'keeper', manifest }).diagnostics).toEqual([])
-    expect(parameter('pattern').options).toHaveLength(6)
+    expect(parameter('pattern').options).toHaveLength(12)
     expect(parameter('pattern-change')).toMatchObject({ defaultValue: false, metadata: { moodPolicy: 'patternChange' } })
     expect(parameter('trigger')).toMatchObject({
       options: CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,
@@ -77,10 +77,10 @@ describe('Corridor', () => {
     expect(manifest.layers?.[0]?.role).toBe('world')
     expect(manifest.output?.alphaMode).toBe('opaque')
     expect(manifest.effects?.find(effect => effect.typeId === 'hdr-bloom')?.parameters).toMatchObject({
-      protectMedia: 1, threshold: 1.45, intensity: .36,
+      protectMedia: 1, threshold: 1.15, intensity: .55,
     })
     expect(manifest.effects?.find(effect => effect.typeId === 'cinematic-finish')?.parameters).toMatchObject({
-      protectMedia: 1, mix: .72, exposure: .86,
+      protectMedia: 1, mix: .72, exposure: .95,
     })
   })
 

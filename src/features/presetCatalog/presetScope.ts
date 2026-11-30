@@ -24,11 +24,14 @@ export interface PresetCatalogSnapshot {
 
 export const EMPTY_PRESET_CATALOG: PresetCatalogSnapshot = { entries: [], heldPresetIds: [] }
 
-const PRIVATE_CINEMA2_PRESET_KEYS = new Set(['drmvyz.cinema2.goonz-corridor', 'drmvyz.cinema2.limit-break'])
+const PRIVATE_CINEMA2_PRESET_KEYS = new Set(['drmvyz.cinema2.limit-break'])
 
 export function resolvePresetScope(snapshot: PresetCatalogSnapshot, engineId: string, presetKey: string): ResolvedPresetScope {
+  // Superseded by system CORRIDOR. Keep the old catalog/ownership records and
+  // runtime ID for saved sessions, but suppress the duplicate for every user.
+  if (engineId === 'cinema2' && presetKey === 'drmvyz.cinema2.goonz-corridor') return 'hidden'
   const entry = snapshot.entries.find(candidate => candidate.engine_id === engineId && candidate.preset_key === presetKey)
-  // GOONZ CORRIDOR and LIMIT BREAK are explicitly private. Do not accidentally expose them as
+  // LIMIT BREAK is explicitly private. Do not accidentally expose it as
   // SYSTEM while the catalog loads, is offline, or their migration is pending.
   if (engineId === 'cinema2' && PRIVATE_CINEMA2_PRESET_KEYS.has(presetKey) && entry?.scope !== 'user') return 'hidden'
   if (!entry || entry.scope === 'system') return 'system'

@@ -1,10 +1,10 @@
 import { cinema2NamespacedId, cinema2Ref, cinema2StableId, type Cinema2NativePresetManifest, type Cinema2PresetId, type Cinema2ParameterId, type Cinema2ParameterManifest, type Cinema2ChoreographyRuleId, type Cinema2ChoreographyActionId, type Cinema2ChoreographyRuleManifest } from '../contracts/Cinema2NativePresetManifest'
 import { CINEMA2_GOONZ_CORRIDOR_MODULE_TYPE_ID } from '../modules/Cinema2CorridorNativeModule'
 import { GOONZ_CORRIDOR_PATTERNS } from '../modules/corridor/Cinema2CorridorRenderer'
-import { CINEMA2_CORRIDOR_PRESET_MANIFEST } from './Cinema2CorridorPreset'
+import { CINEMA2_CORRIDOR_BASE_PRESET_MANIFEST } from './Cinema2CorridorBasePreset'
 
 export const CINEMA2_GOONZ_CORRIDOR_PRESET_ID = cinema2NamespacedId<Cinema2PresetId>('drmvyz.cinema2.goonz-corridor')
-const original = CINEMA2_CORRIDOR_PRESET_MANIFEST
+const original = CINEMA2_CORRIDOR_BASE_PRESET_MANIFEST
 const id = (name: string) => cinema2StableId<Cinema2ParameterId>(`corridor-${name}`)
 const base = (name: string,label: string,parent: 'design'|'effects',group: string,order: number,description: string) => ({
   id:id(name),label,section:'Design' as const,designParentGroup:parent,group,order,description,
@@ -38,8 +38,8 @@ const pulse = (name:'snare'|'downbeat'|'phrase'|'section-change', property:strin
     envelope:{attack:.016,hold:.04,release,unit:'seconds'},retrigger:'restart',
   }],
 })
-// Local IDs and source slots remain stable. Only the GOONZ variant gets the
-// expanded authoring, while the standard Corridor manifest is untouched.
+// Retained under its original ID for saved sessions. The system CORRIDOR
+// now uses this enhanced composition with the same local IDs and media slot.
 export const CINEMA2_GOONZ_CORRIDOR_PRESET_MANIFEST: Cinema2NativePresetManifest = {
   ...original,
   id: CINEMA2_GOONZ_CORRIDOR_PRESET_ID,

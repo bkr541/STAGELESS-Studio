@@ -450,8 +450,8 @@ export function SystemSettingsView({
         <ToggleRow label="Auto Quality" value={autoQualityEnabled} onChange={onAutoQualityEnabledChange} description={autoQualityDescription} />
         {autoQualityEnabled && (
           <>
-            <SelectRow label="Minimum Quality" value={autoQualityMin} options={QUALITY_OPTIONS} onChange={value => { if (isQualityLevel(value)) onAutoQualityMinChange(value) }} />
-            <SelectRow label="Maximum Quality" value={autoQualityMax} options={QUALITY_OPTIONS} onChange={value => { if (isQualityLevel(value)) onAutoQualityMaxChange(value) }} />
+            <SelectRow label="Minimum Quality" value={autoQualityMin} options={QUALITY_OPTIONS} onChange={value => { if (isQualityLevel(value)) onAutoQualityMinChange(value) }} description="Auto Quality never drops below this level." />
+            <SelectRow label="Maximum Quality" value={autoQualityMax} options={QUALITY_OPTIONS} onChange={value => { if (isQualityLevel(value)) onAutoQualityMaxChange(value) }} description="Auto Quality never rises above this level." />
           </>
         )}
       </Collapsible>
@@ -491,11 +491,12 @@ export function SystemSettingsView({
             value={transitionStyle}
             options={TRANSITION_OPTIONS}
             showOptionDescriptions
+            description="How one preset or engine blends into the next. Random never repeats a style back to back."
             onChange={value => { if (isPresetTransitionChoice(value)) onTransitionStyleChange(value) }}
           />
         )}
-        <ToggleRow label="Pause Before Updating Text" value={textInputPauseEnabled} onChange={onTextInputPauseEnabledChange} />
-        <ToggleRow label="Animate Text Changes" value={textTransitionsEnabled} onChange={onTextTransitionsEnabledChange} />
+        <ToggleRow label="Pause Before Updating Text" value={textInputPauseEnabled} onChange={onTextInputPauseEnabledChange} description="Cinema 2.0 text updates once typing stops for a second or Enter is pressed, instead of on every keystroke." />
+        <ToggleRow label="Animate Text Changes" value={textTransitionsEnabled} onChange={onTextTransitionsEnabledChange} description="Cinema 2.0 presets play their own transition when the words on screen change." />
       </Collapsible>
 
       <Collapsible label="Reset &amp; Diagnostics">

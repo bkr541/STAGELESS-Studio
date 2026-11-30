@@ -42,8 +42,13 @@ describe('Cinema 2.0 direct runtime parameter consumers', () => {
 
   it('initializes the complete production catalog and retains every registration', () => {
     expect(cinema2NativePresetRegistry.list().map(manifest => manifest.id)).toEqual(
-      CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS.map(declaration => declaration.manifest.id).sort((a, b) => a.localeCompare(b)),
+      CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS.filter(declaration => declaration.discoverable !== false)
+        .map(declaration => declaration.manifest.id).sort((a, b) => a.localeCompare(b)),
     )
+    for (const { manifest } of CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS) {
+      expect(cinema2NativePresetRegistry.has(manifest.id)).toBe(true)
+      expect(cinema2NativePresetRegistry.get(manifest.id)?.id).toBe(manifest.id)
+    }
   })
 
   it('still rejects real direct inputs when their consumer declaration is absent', () => {

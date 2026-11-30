@@ -3,7 +3,7 @@ import { DreamVizTextInput } from '../react/controls/DreamVizTextInput'
 import { IconChipButton } from '../react/controls/IconChipButton'
 import { NoticeCard } from '../react/controls/NoticeCard'
 import { StatusBadge } from '../react/controls/StatusBadge'
-import { UnderlineDropdown } from '../react/controls/UnderlineDropdown'
+import { SelectRow, type SelectOption } from '../react/ReactControlRows'
 import {
   getNativeRekordboxBridge,
   type RekordboxIndexStatus,
@@ -14,13 +14,13 @@ export type DjSoftware = 'rekordbox' | 'serato' | 'virtualdj' | 'traktor' | 'eng
 
 const DJ_SOFTWARE_STORAGE_KEY = 'drmvyz.settings.djSoftware.v1'
 const djSoftwareLog = createLogger('react', 'DjSoftwareSettings')
-const DJ_SOFTWARE_OPTIONS = [
+const DJ_SOFTWARE_OPTIONS: SelectOption[] = [
   { value: 'rekordbox', label: 'Rekordbox' },
   { value: 'serato', label: 'Serato DJ Pro', description: 'Coming soon' },
   { value: 'virtualdj', label: 'VirtualDJ', description: 'Coming soon' },
   { value: 'traktor', label: 'Traktor Pro', description: 'Coming soon' },
   { value: 'engine-dj', label: 'Engine DJ', description: 'Coming soon' },
-] as const
+]
 
 function readSelectedSoftware(): DjSoftware {
   try {
@@ -141,17 +141,14 @@ export function DjSoftwareSettingsView({ software, onSoftwareChange, status, bus
             <p>Select the DJ library provider STAGELESS should use for track metadata.</p>
           </div>
         </div>
-        <div className="vsm-acct-field vsm-dj-provider-control">
-          <UnderlineDropdown
-            id="vsm-dj-software-select"
-            triggerId="vsm-dj-software-select-trigger"
-            eyebrow="Software"
+        <div className="vsm-dj-provider-control">
+          <SelectRow
+            id="vsm-dj-software-select-trigger"
+            label="Software"
             ariaLabel="DJ Software"
-            menuLabel="DJ Software"
             value={software}
             options={DJ_SOFTWARE_OPTIONS}
             onChange={onSoftwareChange}
-            size="compact"
           />
         </div>
         {!rekordboxSelected && (
