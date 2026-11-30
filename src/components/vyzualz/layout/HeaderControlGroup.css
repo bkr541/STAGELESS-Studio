@@ -262,7 +262,8 @@
 }
 .vz-header-brand-name {
   position: relative;
-  font: var(--type-page-heading, 400 16px/1.2 'STAGELESS Modular', sans-serif);
+  font: var(--type-page-heading, 200 16px/1.2 'STAGELESS Modular', sans-serif);
+  font-synthesis: none;
   -webkit-text-stroke: var(--type-page-heading-stroke, 0) currentColor;
   letter-spacing: var(--type-window-heading-tracking, 0.15em);
   text-transform: uppercase;

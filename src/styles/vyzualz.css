@@ -6382,7 +6382,7 @@ input[type='range'].vz-slider::-webkit-slider-thumb {
 .bk-settings .dv-icon-chip:disabled,
 .bk-picker .dv-icon-chip:disabled { color: var(--color-text-faint); border-color: var(--color-border-faint); background: var(--color-muted); }
 .bk-kit-controls { display: grid; gap: 10px; }
-.bk-kit-controls > .rv-ctrl-row { width: min(420px, 100%); }
+.bk-kit-controls > .rv-ctrl-row { width: min(var(--vsm-field-max-width, 420px), 100%); }
 .bk-kit-actions,
 .bk-delete-confirm { flex-wrap: wrap; }
 .bk-delete-confirm { color: var(--color-danger); font-size: 10px; }

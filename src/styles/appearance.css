@@ -366,6 +366,16 @@ body,
   color: var(--color-text, rgba(232, 238, 240, 0.88));
 }
 
+/* Every text input, text area and dropdown in the Settings pop-up shares one maximum width; none spans the full panel. */
+.vsm-content {
+  --vsm-field-max-width: 420px;
+}
+
+.vsm-content .dv-text-input,
+.vsm-content .dv-underline-dropdown {
+  max-width: var(--vsm-field-max-width);
+}
+
 /* System Settings stacks standard parent groups (DualRailCollapsible) with the React rails' control gap. */
 .vsm-system-settings {
   display: flex;
@@ -381,15 +391,16 @@ body,
 }
 
 .vsm-dj-provider-control {
-  width: min(420px, 100%);
+  width: min(var(--vsm-field-max-width), 100%);
 }
 
 .vsm-dj-directory-row {
   align-items: flex-end;
 }
 
+/* The Directory field stops at the shared cap so its buttons sit beside it, not at the panel's far edge. */
 .vsm-dj-directory-control {
-  flex: 1;
+  flex: 0 1 var(--vsm-field-max-width);
   min-width: 0;
 }
 

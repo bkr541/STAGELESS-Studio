@@ -43,7 +43,9 @@
 }
 @font-face {
   font-family: 'STAGELESS Modular';
+  /* Final supplied revision; retain the existing asset URL for consumers. */
   src: url('../assets/fonts/STAGELESS_Modular-ExtraLight-Updated.ttf') format('truetype');
+  font-style: normal;
   font-weight: 200;
   font-display: swap;
 }
@@ -131,7 +133,7 @@
   --type-tab-family: var(--font-ui);
   --type-tab: 700 11px/1 var(--type-tab-family);
   --type-tab-active-nested: 800 11px/1 var(--type-tab-family);
-  --type-page-heading: 400 16px/1.2 'STAGELESS Modular', var(--font-ui, sans-serif);
+  --type-page-heading: 200 16px/1.2 'STAGELESS Modular', var(--font-ui, sans-serif);
   /* Modular ships in ExtraLight. A small stroke adds weight to page titles. */
   --type-page-heading-stroke: 0.35px;
   --type-window-heading: 700 12px/1.2 var(--font-ui, 'Space Grotesk', sans-serif);
