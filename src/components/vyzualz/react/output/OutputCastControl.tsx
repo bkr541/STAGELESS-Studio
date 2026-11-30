@@ -1,6 +1,7 @@
 import { useWebCast, CAST_ORIGIN, type WebCastController } from './useWebCast'
 import { webCastQrPath } from './webCastQr'
 import './WebCast.css'
+import '../../shared/notificationDrawer.css'
 import { CastPreviewWindow } from './CastPreviewWindow'
 import { BRAND_RECEIVERS } from '../../../../brand'
 import { isCanvasFrameReady } from '../../../../lib/canvasFrameReadiness'
@@ -56,7 +57,7 @@ const WINDOW_OPTIONS: ReadonlyArray<{ id: OutputWindowMode; label: string; descr
 const ASPECT_OPTIONS: readonly OutputAspectRatio[] = ['16:9', '16:10', '4:3', '3:2', '1:1', '9:16']
 
 const CAST_CATEGORIES = [
-  { id: 'web', label: 'Browser' },
+  { id: 'web', label: 'Cast' },
   { id: 'wireless', label: 'Wireless' },
   { id: 'local', label: 'Local' },
   { id: 'receiver', label: 'Receivers' },
@@ -594,8 +595,12 @@ function WebCastSection({ controller, aspect, canvasReady, nativeBusy, hidden }:
   return <section className="rv-cast-device-category rv-cast-category--web" aria-label="Web casting" hidden={hidden}>
     <span className="rv-cast-device-category-hdr">Web Casting</span>
     <div className={`rv-webcast-card${view.session || view.busy || view.error || nativeBusy || !controller.configured ? ' rv-webcast-card--expanded' : ''}`}>
-      <div className="rv-webcast-header"><span className="rv-cast-tile-icon"><CastIcon /></span><div><strong>STAGELESS Cast</strong><small>Live visuals on any compatible browser. No receiver app required.</small></div></div>
-      {!view.session ? <button type="button" className="rv-webcast-action" disabled={view.busy || nativeBusy || !canvasReady || !controller.configured} onClick={() => void controller.start(aspect ?? '16:9')}>{view.busy ? 'Creating session…' : 'Create Cast Session'}</button> : <>
+      <div className="rv-cast-tile rv-webcast-header">
+        <span className="rv-cast-tile-icon"><CastIcon /></span>
+        <span className="rv-cast-device-copy"><strong>STAGELESS Cast</strong><span className="rv-cast-tile-detail">Live visuals on any compatible browser. No receiver app required.</span></span>
+        {!view.session && <button type="button" className="rv-cast-tile-pill rv-webcast-start" disabled={view.busy || nativeBusy || !canvasReady || !controller.configured} onClick={() => void controller.start(aspect ?? '16:9')}>{view.busy ? 'Creating session…' : 'Create Cast Session'}</button>}
+      </div>
+      {view.session && <>
         <div className="rv-webcast-pair">
           <svg role="img" aria-label="Scan to join this cast" viewBox="0 0 45 45" shapeRendering="crispEdges"><rect width="45" height="45" fill="white"/><path d={qr} fill="#000"/></svg>
           <div>
@@ -829,6 +834,8 @@ function OutputCastPopover({
     : null
 
   return createPortal(
+    <>
+    <button type="button" className="vz-notifications-scrim rv-cast-scrim" aria-label="Close cast output" onClick={onClose} />
     <section
       ref={popoverRef}
       className={`rv-cast-popover rv-cast-popover--${placement} rv-cast-layout--tabs`}
@@ -1037,7 +1044,8 @@ function OutputCastPopover({
           </div>
         </div>
       </div>
-    </section>,
+    </section>
+    </>,
     document.body,
   )
 }

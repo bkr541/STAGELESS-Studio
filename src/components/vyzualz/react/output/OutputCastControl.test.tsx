@@ -239,7 +239,7 @@ describe('OutputCastControl', () => {
       .toEqual(['window', 'borderless', 'expand'])
     expect(dialog?.classList.contains('rv-cast-popover')).toBe(true)
     expect(dialog?.getAttribute('aria-modal')).toBeNull()
-    expect(document.body.querySelector('.rv-cast-overlay')).toBeNull()
+    expect(document.body.querySelector('.rv-cast-scrim')).not.toBeNull()
     await act(async () => buttonWithText('Local').click())
     const device = buttonWithText('Stage Screen')
     expect(device.disabled).toBe(true)
@@ -269,7 +269,7 @@ describe('OutputCastControl', () => {
     expect(header.querySelector('[aria-label="Close cast panel"]')).not.toBeNull()
     expect(body.contains(header)).toBe(false)
     const tabs = dialog.querySelector('[aria-label="Output categories"]')!
-    expect([...tabs.querySelectorAll('button')].map(button => button.textContent)).toEqual(['Browser', 'Wireless', 'Local', 'Receivers'])
+    expect([...tabs.querySelectorAll('button')].map(button => button.textContent)).toEqual(['Cast', 'Wireless', 'Local', 'Receivers'])
     expect(dialog.querySelector('.rv-cast-device-heading')?.nextElementSibling).toBe(tabs)
     const web = dialog.querySelector<HTMLElement>('[aria-label="Web casting"]')!
     const local = dialog.querySelector<HTMLElement>('[aria-label="Local displays"]')!
@@ -286,7 +286,7 @@ describe('OutputCastControl', () => {
     await act(async () => buttonWithText('Stop Output').click())
     await act(async () => header.querySelector<HTMLButtonElement>('[aria-label="Close cast panel"]')!.click())
     await act(async () => trigger.click())
-    expect(document.querySelector('[aria-label="Output categories"] button[aria-pressed="true"]')?.textContent).toBe('Browser')
+    expect(document.querySelector('[aria-label="Output categories"] button[aria-pressed="true"]')?.textContent).toBe('Cast')
   })
 
   it('copies the pairing code, independently toggles the URL, and launches the exact session', async () => {
@@ -380,7 +380,7 @@ describe('OutputCastControl', () => {
     expect(document.querySelector('.rv-cast-popover')).toBeNull()
     await act(async () => trigger.click())
     expect(document.querySelector('.rv-cast-popover')).not.toBeNull()
-    expect(document.querySelector('[aria-label="Output categories"] button[aria-pressed="true"]')?.textContent).toBe('Browser')
+    expect(document.querySelector('[aria-label="Output categories"] button[aria-pressed="true"]')?.textContent).toBe('Cast')
   })
 
   it('shows discovered network receivers in the same chooser', async () => {
@@ -833,13 +833,23 @@ describe('OutputCastControl', () => {
     expect(startCast).not.toHaveBeenCalled()
   })
 
-  it('closes the anchored popover when the trigger is clicked again or the page is clicked', async () => {
+  it('closes the anchored popover and backdrop via the trigger, backdrop, Escape or outside click', async () => {
     const trigger = container.querySelector<HTMLButtonElement>('[aria-label="Cast visual output"]')
     await act(async () => trigger?.click())
     expect(document.body.querySelector('.rv-cast-popover')).not.toBeNull()
 
     await act(async () => trigger?.click())
     expect(document.body.querySelector('.rv-cast-popover')).toBeNull()
+
+    await act(async () => trigger?.click())
+    await act(async () => document.querySelector<HTMLButtonElement>('.rv-cast-scrim')!.click())
+    expect(document.body.querySelector('.rv-cast-popover')).toBeNull()
+    expect(document.body.querySelector('.rv-cast-scrim')).toBeNull()
+
+    await act(async () => trigger?.click())
+    await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })))
+    expect(document.body.querySelector('.rv-cast-popover')).toBeNull()
+    expect(document.body.querySelector('.rv-cast-scrim')).toBeNull()
 
     await act(async () => trigger?.click())
     await act(async () => {

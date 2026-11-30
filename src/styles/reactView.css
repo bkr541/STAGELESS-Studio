@@ -14156,6 +14156,12 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   box-shadow: 0 0 7px rgba(103, 247, 255, 0.8);
 }
 
+.rv-cast-scrim.vz-notifications-scrim {
+  position: fixed;
+  z-index: 2147483001;
+  border-radius: 0;
+}
+
 .rv-cast-popover {
   position: fixed;
   z-index: 2147483002;
