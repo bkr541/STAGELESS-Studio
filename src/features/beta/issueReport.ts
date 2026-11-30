@@ -23,16 +23,34 @@ const MAX_TEXT = 4000
  * Makes diagnostic text safe to send: links keep only their origin and path (signed Storage links carry tokens in the query), local file
  * paths lose the user folder, and tokens, long identifiers and email addresses are removed.
  */
+/** A removed file path keeps only its extension (`.mp3`, `.glb`), which helps diagnose a problem without naming the file or its folders. */
+function redactPath(path: string): string {
+  const extension = /\.[A-Za-z0-9]{1,5}$/.exec(path)?.[0] ?? ''
+  return `<path>${extension}`
+}
+
+/**
+ * What the report form promises (audit SUPPORT-05): links, file paths, sign-in tokens and email addresses are removed.
+ * - Links keep only their site, never the path or query, which can hold account ids, file names and signed tokens.
+ * - Every absolute file path goes: macOS and Linux folders (including external drives under /Volumes, where a DJ's track names live),
+ *   Windows drives and network shares.
+ */
 export function sanitizeDiagnosticText(text: string): string {
   return text
     .replace(/\b(?:https?|wss?):\/\/[^\s"'<>)\]]+/gi, match => {
-      try { const url = new URL(match); return `${url.origin}${url.pathname}` } catch { return '<link>' }
+      try { const url = new URL(match); return url.pathname.length > 1 || url.search ? `${url.origin}/…` : url.origin } catch { return '<link>' }
     })
     .replace(/\b(?:file|drmvyz-app):\/\/[^\s"'<>)\]]+/gi, '<app-file>')
     .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '<token>')
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '<email>')
-    .replace(/(\/Users\/|\/home\/)[^/\s"']+/g, '~')
-    .replace(/[A-Za-z]:\\Users\\[^\\\s"']+/g, '~')
+    // File names often contain spaces ("Artist - Track.mp3"): a path runs on through spaces up to a file extension. Where two paths sit close
+    // together this can also remove the words between them, which errs on the side of removing too much.
+    .replace(/(?:\\\\|\b[A-Za-z]:\\)(?:[^"'<>\n\\]+\\)*[^"'<>\n\\]*?\.[A-Za-z0-9]{1,5}(?=[\s"'<>),;:]|$)/g, redactPath)
+    .replace(/(?<![\w.:/~-])\/(?:[^"'<>\n/]+\/)+[^"'<>\n/]*?\.[A-Za-z0-9]{1,5}(?=[\s"'<>),;:]|$)/g, redactPath)
+    // Then any remaining folder path (no file extension), which ends at the first space.
+    .replace(/\\\\[^\s"'<>]+/g, redactPath)
+    .replace(/\b[A-Za-z]:\\[^\s"'<>]*/g, redactPath)
+    .replace(/(?<![\w.:/~-])\/(?:[^\s"'<>/]+\/)+[^\s"'<>/]*/g, redactPath)
     .replace(/\b[A-Za-z0-9_-]{32,}\b/g, '<id>')
 }
 

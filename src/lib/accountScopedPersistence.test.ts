@@ -5,8 +5,10 @@ import {
   accountScopedStorageName,
   disableAccountScopedPersistence,
   enableAccountScopedPersistence,
+  getPersistenceLoadFailures,
   isPersistenceAccount,
   registerAccountScopedStore,
+  retryPersistenceAccountLoad,
   scopeStorageToAccount,
   switchPersistenceAccount,
   whenPersistenceAccountReady,
@@ -149,5 +151,34 @@ describe('account-scoped persistence', () => {
     expect(isPersistenceAccount('user-b')).toBe(false)
     expect(await whenPersistenceAccountReady('user-a')).toBe(true)
     expect(await whenPersistenceAccountReady('user-b')).toBe(false)
+  })
+
+  it('keeps an account closed and its saved work untouched when its data fails to load, until a retry succeeds (audit PRIV-04)', async () => {
+    const key = accountScopedStorageName(NAME, 'user-a')
+    localStorage.setItem(key, JSON.stringify({ state: { projects: ['Friday set'] }, version: 0 }))
+    let failing = true
+    const inner = createJSONStorage(() => localStorage)!
+    const flaky: PersistStorage<unknown, unknown> = {
+      getItem: name => { if (failing) throw new Error('storage unavailable'); return inner.getItem(name) },
+      setItem: (name, value) => inner.setItem(name, value),
+      removeItem: name => inner.removeItem(name),
+    }
+    enableAccountScopedPersistence(null)
+    const store = projectStore(scopeStorageToAccount(flaky))
+    expect(await switchPersistenceAccount('user-a')).toBe(false)
+    expect(getPersistenceLoadFailures()).toEqual([NAME])
+    expect(isPersistenceAccount('user-a')).toBe(false)
+    expect(await whenPersistenceAccountReady('user-a')).toBe(false)
+    // The store holds defaults; a change now must not be written over the saved projects.
+    store.getState().add('Overwrite')
+    expect(saved(key)).toEqual(['Friday set'])
+
+    failing = false
+    expect(await retryPersistenceAccountLoad()).toBe(true)
+    expect(getPersistenceLoadFailures()).toEqual([])
+    expect(store.getState().projects).toEqual(['Friday set'])
+    expect(isPersistenceAccount('user-a')).toBe(true)
+    store.getState().add('Saturday set')
+    expect(saved(key)).toEqual(['Friday set', 'Saturday set'])
   })
 })

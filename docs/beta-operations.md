@@ -4,11 +4,11 @@ Beta remediation packages 05 (authentication and beta access) and 06 (performanc
 
 ## Before handing out a build
 
-1. **Apply migrations** `0064_preset_catalog_off_switch.sql`, `0065_beta_invites.sql`, `0066_beta_issue_reports.sql` and `0067_retire_sound_drawing_catalog.sql` (each has a rollback in `supabase/rollback/`; 0067 deletes rows, so back them up first if you want to keep them). Run `supabase/tests/beta_invites_security.sql` and `beta_issue_reports_security.sql` on a staging database first.
+1. **Apply migrations** `0064_preset_catalog_off_switch.sql`, `0065_beta_invites.sql`, `0066_beta_issue_reports.sql`, `0067_retire_sound_drawing_catalog.sql` and `0069_account_email_identity_and_report_limit.sql` (each has a rollback in `supabase/rollback/`; 0067 deletes rows, so back them up first if you want to keep them). Run `supabase/tests/beta_invites_security.sql`, `beta_issue_reports_security.sql` and `account_email_identity_security.sql` on a staging database first.
 2. **Supabase dashboard › Authentication:**
    - **Policies:** set the minimum password length to 10 (the app asks for 10; only the server enforces it).
    - **Emails › Templates:** paste `supabase/templates/recovery.html` into *Reset password*. The app's reset screen asks for the 6-digit code (`{{ .Token }}`); a template that only sends a link leaves testers stuck. Paste the other templates too (see `supabase/templates/README.md`).
-   - Then try sign-up, email confirmation, password reset and the new password with a fresh test account.
+   - Then try sign-up, email confirmation, password reset and the new password with a fresh test account. During the reset, switch to another window and back, and reload, on the Set New Password screen: it must stay until the new password is saved (or **Cancel and sign out** is chosen).
 3. **Invite the testers:** Admin Console › User Accounts › **Beta Invites**. Add each tester's email (no email is sent; tell them yourself), and only then let them sign up.
 4. **Bump the version** in `package.json` for every build you hand out (`1.0.0-beta.1`, `1.0.0-beta.2`, …) and commit before building, so the build reads as a clean commit.
 
@@ -24,7 +24,11 @@ The sign-up form's **Terms & Privacy Policy** link opens `src/components/auth/Be
 
 ## Offline sign-in (AUTH-03)
 
-Offline, the app opens only as the account the server last confirmed on this computer, and only for 14 days after that confirmation (`src/lib/offlineSessionFallback.ts`). Every confirmed sign-in and token refresh renews it; signing out clears it. Admin pages and anything checked on the server stay unavailable until the app is back online. After this update, each tester needs one online start before offline use works.
+Offline, the app opens only as the account the server last confirmed on this computer, and only for 14 days after that confirmation (`src/lib/offlineSessionFallback.ts`). Every confirmed sign-in and token refresh renews it; signing out clears it.
+
+A password reset (verifying the emailed code) leads only to **Set New Password** until the new password is saved or the user chooses **Cancel and sign out**; returning to the window, a token refresh, a reload or a restart all come back to that screen (`src/lib/authGateDecision.ts`, `src/lib/passwordRecoveryState.ts`).
+
+If an account's saved work on this computer cannot be read when it signs in, the studio stays closed and shows **Saved Work Not Loaded** with **Try Again** and **Sign out**; nothing is written over that work while it shows (`src/lib/accountScopedPersistence.ts`). Admin pages and anything checked on the server stay unavailable until the app is back online. After this update, each tester needs one online start before offline use works.
 
 ## Recording (PERF-01)
 
@@ -41,6 +45,6 @@ Every build carries its version, commit (with `-modified` if built from uncommit
 
 ## Issue reports (UX-01)
 
-Settings › **Beta & Support** › **Report an Issue**: a category, what happened, steps to reproduce, and **Include Diagnostics** (on by default). Diagnostics carry the build, platform, graphics, screen, what was active (engine and presets) and the last 150 log lines, with links reduced to origin and path, local user folders, sign-in tokens, long identifiers and email addresses removed (`src/features/beta/issueReport.ts`). Media is never included. Each tester can send up to 20 reports a day. Settings › System Settings › **Copy Diagnostics** uses the same clean-up.
+Settings › **Beta & Support** › **Report an Issue**: a category, what happened, steps to reproduce, and **Include Diagnostics** (on by default). Diagnostics carry the build, platform, graphics, screen, what was active (engine and presets) and the last 150 log lines, with links reduced to their site, every absolute file path (user folders, external drives under `/Volumes`, Windows drives and network shares; file names with spaces included) replaced by `<path>` plus its file type, sign-in tokens, long identifiers and email addresses removed (`src/features/beta/issueReport.ts`). The log is cleared whenever the signed-in account changes or signs out, so a report never carries another account's activity. Media is never included. Each tester can send up to 20 reports a day; the database stamps each report's time itself (migration 0069), so the limit cannot be bypassed with a backdated report. Settings › System Settings › **Copy Diagnostics** uses the same clean-up.
 
 Reports are in the `beta_issue_reports` table (Supabase › Table Editor). Testers can read their own; admins read all and can set `status` to `triaged`, `fixed` or `closed`.

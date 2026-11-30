@@ -1571,7 +1571,8 @@ export const useVisualStore = create<VisualState>()(
       }),
       // Re-inject default presets after rehydration so they are never missing
       merge: (persisted, current) => {
-        const p = persisted as Partial<VisualState>
+        // An account with nothing saved yet loads `undefined`: start from the defaults instead of failing the load.
+        const p = (persisted ?? {}) as Partial<VisualState>
         // Ensure all rehydrated sessions have a source field (backward compat with
         // sessions saved before the source field was added)
         const sessions = (p.sessions ?? []).map(s => ({

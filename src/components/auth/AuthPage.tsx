@@ -499,7 +499,7 @@ function ResetPasswordForm({ onSwitch }: { onSwitch: () => void }) {
 
 // ── Reset password (set new password, after code verification) ─────────────
 
-export function ResetPasswordCompletionScreen() {
+export function ResetPasswordCompletionScreen({ onPasswordSaved }: { onPasswordSaved: (userId: string) => void }) {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm]   = useState('')
   const [showPwd, setShowPwd]   = useState(false)
@@ -512,11 +512,19 @@ export function ResetPasswordCompletionScreen() {
     if (password !== confirm) { setError('Passwords do not match'); return }
     setError(null)
     setLoading(true)
-    const { error: err } = await supabase.auth.updateUser({ password })
+    const { data, error: err } = await supabase.auth.updateUser({ password })
     setLoading(false)
-    if (err) setError(err.message)
-    // On success, App's auth-state listener picks up the resulting
-    // USER_UPDATED event and moves on to the authenticated app.
+    if (err || !data.user) { setError(err?.message ?? 'The new password could not be saved. Try again.'); return }
+    // Only now does the recovery end: App opens the studio for this account.
+    onPasswordSaved(data.user.id)
+  }
+
+  // Leaving without a new password ends the recovery session. If the server cannot be reached, the session is still removed from this device.
+  async function handleCancel() {
+    setLoading(true)
+    const { error: err } = await supabase.auth.signOut()
+    if (err) await supabase.auth.signOut({ scope: 'local' })
+    setLoading(false)
   }
 
   return (
@@ -547,7 +555,40 @@ export function ResetPasswordCompletionScreen() {
             <button className="auth-submit" type="submit" disabled={loading}>
               {loading ? <span className="auth-spinner"/> : 'Set Password'}
             </button>
+            <p className="auth-switch">
+              <button type="button" className="auth-link" onClick={() => { void handleCancel() }} disabled={loading}>Cancel and sign out</button>
+            </p>
           </form>
+        </div>
+        <div className="auth-panel auth-panel--emblem"><EmblemPanel/></div>
+      </div>
+    </div>
+  )
+}
+
+// ── Saved work could not be loaded (audit PRIV-04) ─────────────────────────────
+
+/** Shown instead of the studio when this account's saved work failed to load on this computer: nothing is overwritten while it shows. */
+export function AccountDataLoadFailedScreen({ onRetry, onSignOut }: { onRetry: () => Promise<void>; onSignOut: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false)
+  const run = (action: () => Promise<void>) => { setBusy(true); void action().finally(() => setBusy(false)) }
+  return (
+    <div className="auth-root">
+      <div className="auth-panels">
+        <div className="auth-panel auth-panel--form">
+          <AuthLogo/>
+          <div className="auth-form" role="alert">
+            <div className="auth-form-heading">
+              <h1 className="auth-form-title">Saved Work Not Loaded</h1>
+              <p className="auth-form-sub">Your projects, presets and settings on this computer could not be read. Nothing has been changed or overwritten. Try again, or sign out and back in.</p>
+            </div>
+            <button className="auth-submit" type="button" disabled={busy} onClick={() => run(onRetry)}>
+              {busy ? <span className="auth-spinner"/> : 'Try Again'}
+            </button>
+            <p className="auth-switch">
+              <button type="button" className="auth-link" disabled={busy} onClick={() => run(onSignOut)}>Sign out</button>
+            </p>
+          </div>
         </div>
         <div className="auth-panel auth-panel--emblem"><EmblemPanel/></div>
       </div>

@@ -1,10 +1,13 @@
-import { lazy, Suspense, useState, useEffect } from 'react'
+import { lazy, Suspense, useState, useEffect, useRef } from 'react'
 import { supabase, supabaseConfigured } from './lib/supabase'
 import { clearVerifiedSession, isNetworkAuthError, offlineSessionUserId, recordVerifiedSession } from './lib/offlineSessionFallback'
-import { isAccountScopedPersistenceEnabled, switchPersistenceAccount } from './lib/accountScopedPersistence'
+import { clearLogRingBuffer } from './lib/logger'
+import { clearPasswordRecoveryPending } from './lib/passwordRecoveryState'
+import { decideAuthEvent, decideStartupSession } from './lib/authGateDecision'
+import { getPersistenceLoadFailures, isAccountScopedPersistenceEnabled, retryPersistenceAccountLoad, switchPersistenceAccount } from './lib/accountScopedPersistence'
 import { AnnouncementPopover } from './features/announcements/AnnouncementPopover'
 import { AudioEngineProvider } from './context/AudioEngineContext'
-import { AuthPage, ResetPasswordCompletionScreen } from './components/auth/AuthPage'
+import { AccountDataLoadFailedScreen, AuthPage, ResetPasswordCompletionScreen } from './components/auth/AuthPage'
 import { VyzualzErrorBoundary } from './components/vyzualz/VyzualzErrorBoundary'
 import { ActiveTrackLyricsBridge } from './features/lyrics/ActiveTrackLyricsBridge'
 import { useBrandKitStore } from './features/personalization/brandKitStore'
@@ -46,6 +49,10 @@ export default function App() {
   // The account whose own saved projects, shows, pads and presets are loaded. The studio opens only once it is the
   // signed-in account's, so nobody ever sees, or edits, the previous account's local work.
   const [loadedAccount, setLoadedAccount] = useState<string | null>(null)
+  // The account whose saved work failed to load: the studio stays closed and nothing is written over that work until a retry succeeds.
+  const [failedAccount, setFailedAccount] = useState<string | null>(null)
+  // Set by the auth effect: finishes a password recovery once the new password is saved.
+  const completeRecoveryRef = useRef<((userId: string) => void) | null>(null)
   const accountDataReady = !isAccountScopedPersistenceEnabled() || (userId !== null && loadedAccount === userId)
   usePerformancePadSync(authGate === 'authenticated' && accountDataReady ? userId : null)
   const studioOpen = authGate === 'authenticated' && accountDataReady
@@ -97,10 +104,16 @@ export default function App() {
     let activeUserId: string | null = null
 
     function activateUser(userId: string) {
+      // The diagnostics log is per account: a report or copied diagnostics never carry another account's activity (audit SUPPORT-06).
+      if (activeUserId !== userId) clearLogRingBuffer()
       activeUserId = userId
       setUserId(userId)
       setAuthGate('authenticated')
-      void switchPersistenceAccount(userId).then(loaded => { if (loaded && activeUserId === userId) setLoadedAccount(userId) })
+      void switchPersistenceAccount(userId).then(loaded => {
+        if (activeUserId !== userId) return
+        if (loaded) setLoadedAccount(userId)
+        else if (getPersistenceLoadFailures().length) setFailedAccount(userId)
+      })
       void useBrandKitStore.getState().initializeForUser(userId)
       void useAppearanceStore.getState().initializeForUser(userId)
       void useSystemSettingsStore.getState().initializeForUser(userId)
@@ -108,9 +121,11 @@ export default function App() {
     }
 
     function deactivateUser() {
+      clearLogRingBuffer()
       activeUserId = null
       setUserId(null)
       setLoadedAccount(null)
+      setFailedAccount(null)
       // Unloads the previous account's work from memory; nothing is saved while no account is signed in.
       void switchPersistenceAccount(null)
       setAuthGate('signed-out')
@@ -132,40 +147,49 @@ export default function App() {
       return
     }
 
+    // A recovery session opens only the Set New Password screen until the password is saved (audit AUTH-01; passwordRecoveryState.ts).
+    function holdPasswordRecovery() {
+      setAuthGate('password-recovery')
+    }
+    completeRecoveryRef.current = userId => {
+      clearPasswordRecoveryPending()
+      recordVerifiedSession(userId)
+      activateUser(userId)
+    }
+
     supabase.auth.getSession().then(({ data, error }) => {
       const userId = data.session?.user.id ?? null
       useMediaStore.getState().clear()
-      if (userId) { recordVerifiedSession(userId); activateUser(userId); return }
+      const startup = decideStartupSession(userId)
+      if (startup?.kind === 'password-recovery') { holdPasswordRecovery(); return }
+      if (startup?.kind === 'activate') { recordVerifiedSession(startup.userId); activateUser(startup.userId); return }
       // A refresh that failed purely because the network is down still
       // leaves the cached refresh token in storage — fall back to it instead
       // of forcing a sign-out the user can't recover from while offline.
       if (isNetworkAuthError(error)) {
         // Only an account confirmed online on this computer within the grace period (offlineSessionFallback.ts).
         const cachedUserId = offlineSessionUserId()
-        if (cachedUserId) { activateUser(cachedUserId); return }
+        const offline = decideStartupSession(cachedUserId)
+        if (offline?.kind === 'password-recovery') { holdPasswordRecovery(); return }
+        if (offline?.kind === 'activate') { activateUser(offline.userId); return }
       }
       deactivateUser()
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       const userId = session?.user.id ?? null
-
-      // A password-reset code verification lands here first. Hold on this
-      // state (rendering the "set new password" screen) instead of treating
-      // the recovery session as a normal sign-in.
-      if (event === 'PASSWORD_RECOVERY') {
-        setAuthGate('password-recovery')
-        return
-      }
+      // Recovery holds, sign-in confirmation and sign-out rules live in authGateDecision.ts.
+      const decision = decideAuthEvent(event, userId)
+      if (decision.kind === 'password-recovery') { holdPasswordRecovery(); return }
 
       if (activeUserId !== userId) {
         productionOutputController.handleAuthChange()
         useMediaStore.getState().clear()
       }
-      if (userId) {
+      if (decision.kind === 'activate') {
         // A session the server just issued or refreshed is a confirmed one; the INITIAL_SESSION event may be a cached copy.
-        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') recordVerifiedSession(userId)
-        activateUser(userId)
+        if (decision.confirmed) recordVerifiedSession(decision.userId)
+        activateUser(decision.userId)
       } else {
         if (event === 'SIGNED_OUT') clearVerifiedSession()
         deactivateUser()
@@ -173,6 +197,7 @@ export default function App() {
     })
 
     return () => {
+      completeRecoveryRef.current = null
       subscription.unsubscribe()
       productionOutputController.shutdown('Authentication lifecycle disposed')
     }
@@ -181,14 +206,26 @@ export default function App() {
   // Still checking session — render blank to avoid flash
   if (authGate === 'checking') return <div className="auth-loading" role="status" aria-label="Checking authentication" />
 
-  // Mid password-reset — collect the new password before rejoining the app.
-  // (The auth-state listener above moves this to 'authenticated' once the
-  // new password is saved, so no local transition is wired here.)
-  if (authGate === 'password-recovery') return <ResetPasswordCompletionScreen />
+  // Mid password-reset — collect the new password before rejoining the app. Only a successful save (or signing out) leaves this screen.
+  if (authGate === 'password-recovery') return <ResetPasswordCompletionScreen onPasswordSaved={id => completeRecoveryRef.current?.(id)} />
 
   // Not authenticated — show auth gate
   if (authGate !== 'authenticated') {
     return <AuthPage onAuth={() => setAuthGate('authenticated')} />
+  }
+
+  // Signed in, but this account's saved work could not be read on this computer.
+  if (failedAccount !== null && failedAccount === userId && !accountDataReady) {
+    return <AccountDataLoadFailedScreen
+      onRetry={async () => {
+        const loaded = await retryPersistenceAccountLoad()
+        if (loaded) { setFailedAccount(null); setLoadedAccount(failedAccount) }
+      }}
+      onSignOut={async () => {
+        const { error } = await supabase.auth.signOut()
+        if (error) await supabase.auth.signOut({ scope: 'local' })
+      }}
+    />
   }
 
   // Signed in, but this account's own saved work is still loading.

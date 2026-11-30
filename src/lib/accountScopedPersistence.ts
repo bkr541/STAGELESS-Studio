@@ -33,6 +33,8 @@ interface ScopedStoreApi {
   name: string
   reset: () => void
   rehydrate: () => Promise<void> | void
+  /** False after a load that failed: zustand reports the error to the store, resolves `rehydrate()` anyway and keeps the defaults. */
+  hasHydrated: () => boolean
 }
 
 let mode: Mode = 'device'
@@ -42,6 +44,11 @@ let ready: Promise<boolean> = Promise.resolve(true)
 /** The account whose data has finished loading into every scoped store (null while loading, or with no account). */
 let loadedAccount: string | null = null
 const stores = new Map<string, ScopedStoreApi>()
+/**
+ * Stores whose saved data could not be loaded for the current account (audit PRIV-04). They hold defaults, so nothing they hold may be
+ * written over the account's saved data; the account is not reported loaded until a retry succeeds.
+ */
+let failedStores: ReadonlySet<string> = new Set()
 
 export function accountScopedStorageName(name: string, userId: string): string {
   return `${name}::account:${userId}`
@@ -112,6 +119,7 @@ export function disableAccountScopedPersistence(): void {
   mode = 'device'
   account = null
   loadedAccount = null
+  failedStores = new Set()
   generation += 1
   ready = Promise.resolve(true)
 }
@@ -171,12 +179,12 @@ export function scopeStorageToAccount<S>(inner: PersistStorage<S, unknown>): Per
     },
     setItem(name, value) {
       if (mode !== 'account') return inner.setItem(name, value)
-      if (!account) return undefined
+      if (!account || failedStores.has(name)) return undefined
       return inner.setItem(accountScopedStorageName(name, account), value)
     },
     removeItem(name) {
       if (mode !== 'account') return inner.removeItem(name)
-      if (!account) return undefined
+      if (!account || failedStores.has(name)) return undefined
       return inner.removeItem(accountScopedStorageName(name, account))
     },
   }
@@ -209,6 +217,7 @@ export function registerAccountScopedStore(name: string, store: PersistedZustand
     name,
     reset: () => store.setState(store.getInitialState() as never, true),
     rehydrate: () => store.persist.rehydrate(),
+    hasHydrated: () => store.persist.hasHydrated(),
   })
   if (mode === 'account') {
     const registeredAt = generation
@@ -231,10 +240,43 @@ export function switchPersistenceAccount(userId: string | null): Promise<boolean
   account = null
   for (const store of stores.values()) store.reset()
   account = userId
-  const loads = userId ? [...stores.values()].map(store => Promise.resolve(store.rehydrate())) : []
-  ready = Promise.all(loads).then(() => switchGeneration === generation, () => switchGeneration === generation)
+  return loadAccount(userId, switchGeneration)
+}
+
+/**
+ * Loads `userId`'s data into every scoped store. Resolves true once all of it is in place; false if another switch started first, or if any
+ * store failed to load (see `getPersistenceLoadFailures`), in which case that store's writes stay off and the account is not marked loaded.
+ */
+function loadAccount(userId: string | null, switchGeneration: number): Promise<boolean> {
+  const entries = userId ? [...stores.values()] : []
+  failedStores = new Set()
+  const loads = entries.map(store => Promise.resolve().then(() => store.rehydrate()))
+  ready = Promise.allSettled(loads).then(results => {
+    if (switchGeneration !== generation) return false
+    const failed = entries.filter((store, index) => results[index]!.status === 'rejected' || !store.hasHydrated()).map(store => store.name)
+    if (failed.length === 0) return true
+    failedStores = new Set(failed)
+    return false
+  })
   trackReady(switchGeneration, userId)
   return ready
+}
+
+/** The scoped stores whose data failed to load for the current account (empty when everything loaded). */
+export function getPersistenceLoadFailures(): readonly string[] {
+  return [...failedStores]
+}
+
+/** Loads the current account's data again after a failure. Resolves like `switchPersistenceAccount`. */
+export function retryPersistenceAccountLoad(): Promise<boolean> {
+  if (mode !== 'account' || !account) return Promise.resolve(mode !== 'account')
+  const userId = account
+  const switchGeneration = ++generation
+  loadedAccount = null
+  account = null
+  for (const store of stores.values()) store.reset()
+  account = userId
+  return loadAccount(userId, switchGeneration)
 }
 
 /**

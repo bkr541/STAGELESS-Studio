@@ -12,7 +12,7 @@ where email = 'YOUR-EMAIL';
 
 ## User Accounts (read-only)
 
-`admin_list_users()` joins `auth.users` to `profiles` (id, email, display name, artist name, avatar, created, last updated, last sign-in). Searchable (name, artist, email), sortable (every column), filterable by registration date, total shown; a row opens the profile. Nothing can be edited, deleted or suspended.
+`admin_list_users()` joins `auth.users` to `profiles` (id, email, display name, artist name, avatar, created, last updated, last sign-in). The email is the account's login email (`auth.users.email`, migration 0069); users can no longer edit the profile's email copy, which the database keeps in step with the login email. Searchable (name, artist, email), sortable (every column), filterable by registration date, total shown; a row opens the profile. Nothing can be edited, deleted or suspended.
 
 ## Preset Catalog
 

@@ -11,9 +11,20 @@ vi.mock('../../lib/logger', () => ({
 const { collectIssueDiagnostics, issueReportRow, sanitizeDiagnosticText, validateIssueReport } = await import('./issueReport')
 
 describe('issue reports (UX-01)', () => {
-  it('removes links\' query strings, local user folders, tokens, emails and long ids from diagnostics', () => {
+  it('removes link paths and queries, file paths, tokens, emails and long ids from diagnostics', () => {
     const text = sanitizeDiagnosticText('see https://abc.supabase.co/storage/v1/object/sign/a.mp3?token=secret and /Users/kody/Music and eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abcdefgh and dj@example.com and file:///Users/kody/a.mp3')
-    expect(text).toBe('see https://abc.supabase.co/storage/v1/object/sign/a.mp3 and ~/Music and <token> and <email> and <app-file>')
+    expect(text).toBe('see https://abc.supabase.co/… and <path> and <token> and <email> and <app-file>')
+  })
+
+  it('removes every absolute path, keeping only the file type (audit SUPPORT-05)', () => {
+    expect(sanitizeDiagnosticText('loaded /Volumes/REVERIE/Contents/Huey/Artist - Track.mp3 ok')).toBe('loaded <path>.mp3 ok')
+    expect(sanitizeDiagnosticText('C:\\Users\\dj\\My Music\\Opening Set.wav, next')).toBe('<path>.wav, next')
+    expect(sanitizeDiagnosticText('read "/Volumes/REVERIE/PIONEER/rekordbox/export.pdb" failed')).toBe('read "<path>.pdb" failed')
+    expect(sanitizeDiagnosticText('open D:\\Sets\\Friday\\intro.wav')).toBe('open <path>.wav')
+    expect(sanitizeDiagnosticText('share \\\\nas\\music\\set.flac')).toBe('share <path>.flac')
+    expect(sanitizeDiagnosticText('/private/var/folders/x1/T/stageless-render.png')).toBe('<path>.png')
+    // Ordinary words with slashes, relative app paths and kept origins are left alone.
+    expect(sanitizeDiagnosticText('and/or src/components/Stage.tsx https://example.com')).toBe('and/or src/components/Stage.tsx https://example.com')
   })
 
   it('collects the build, platform and a sanitized log, and nothing personal', () => {
