@@ -38,3 +38,5 @@ Use the model tools before registering anything: `npm run cinema2:asset:inspect 
 1. Put the shipped file(s) under `public/cinema2/models/` or `public/cinema2/textures/` (models: meshopt-compressed GLB with textures embedded; data textures: lossless WebP or PNG).
 2. Add `assets/cinema2/<id>/asset.json`, run `npm run assets:build`, then `npm run assets:check`.
 3. Register nothing by hand: the model and texture registries are filled from the generated manifest. Reference the id from a preset (`three-scene` instance `asset`, or the reflective floor's `surfaceTexture`).
+
+BRAIN DRAIN adds the supplied CC BY 4.0 android as a 6.82 MiB losslessly compressed, fully detailed runtime model with a weighted articulated rig. Its 175,702 source triangles and 1024px texture resolution are retained. The installer asset allowance increases by 7 MiB to account for this requested model; the repository-wide budget is unchanged. Source/runtime hashes and attribution are in `cinema2-brain-drain-android/`. Original cable geometry replaces the supplied non-commercial cable artifact.

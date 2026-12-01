@@ -13,6 +13,13 @@ const MAPPED_BY_RULE = 'The preset maps this saved value to its targets through 
 const NEVER_ZOOMS = 'Open Decks never zooms or turns: its only camera movement is the slight left and right sway authored in the preset.'
 
 export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.freeze({
+  'lil-boy': Object.freeze({
+    'lil-boy-reactivity': 'User-owned strength of shared musical and mood contributions; never self-modulated.',
+  }),
+  'brain-drain': Object.freeze({
+    'brain-drain-reactivity': 'User-owned strength of musical contributions; never self-modulated.',
+    'brain-drain-model-scale': 'Authored hero framing; continuous scaling changes body and core alignment with the cable crown.',
+  }),
   optical: Object.freeze({
     'optical-reactivity': 'User-owned strength of shared choreography and mood drives; never self-modulated.',
     'optical-sectors': 'Discrete mirror topology; continuous interpolation would pop between angular sector counts.',

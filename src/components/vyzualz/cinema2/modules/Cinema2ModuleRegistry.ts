@@ -1,3 +1,4 @@
+import { cinema2BrainDrainNativeModuleDefinition } from './Cinema2BrainDrainNativeModule'
 import { cinema2OpticalNativeModuleDefinition } from './Cinema2OpticalNativeModule'
 import { cinema2CentrifugeNativeModuleDefinition } from './Cinema2CentrifugeNativeModule'
 import { cinema2TransitNativeModuleDefinition } from './Cinema2TransitNativeModule'
@@ -404,3 +405,6 @@ const roboticBirthRegistration = cinema2NativeModuleRegistry.register(cinema2Rob
 if (!roboticBirthRegistration.ok) throw new Error('Cinema 2.0 ROBOTIC BIRTH module registration failed.')
 const lilBoyRegistration = cinema2NativeModuleRegistry.register(cinema2LilBoyNativeModuleDefinition)
 if (!lilBoyRegistration.ok) throw new Error('Cinema 2.0 LIL BOY module registration failed.')
+
+const brainDrainRegistration = cinema2NativeModuleRegistry.register(cinema2BrainDrainNativeModuleDefinition)
+if (!brainDrainRegistration.ok) throw new Error('Cinema 2.0 BRAIN DRAIN module registration failed.')

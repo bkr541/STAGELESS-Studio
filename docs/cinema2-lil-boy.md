@@ -2,9 +2,9 @@
 
 LIL BOY is a chunky, faceted skull mech that grins from under a cap. It has a six-barrel spinner on one side and a twin cannon on the other, and three thrusters hold it in a hover over a lit pad.
 
-The geometry is original and procedural: no model or texture assets are shipped. A reference image set the character and the clay-white, softly lit look.
+The geometry is original and procedural: no model or texture assets are shipped. The original reference set the character and a clay-white first-pass look; the latest reference below supersedes that material treatment.
 
-**Status (2026-12-01): first pass.** The 3D element and a beat-locked idle performance exist. Pattern programs and Audio Intelligence choreography are not built yet; see [Next steps](#next-steps).
+**Status (2026-12-01): production implementation completed; human visual acceptance pending.** Eight native combat programs, shared Audio Intelligence choreography, Mood Conductor policy, five pooled laser lanes, camera permissions/safety and standard controls are implemented. The production completion specification and recorded checks below supersede the historical first-pass notes.
 
 ## Files
 
@@ -41,7 +41,7 @@ Everything runs on the shared beat clock. With BPM Sync on it follows the track 
 - **Flames:** they swell on a 2-beat cycle and flicker on wall-clock time.
 - **Lights:** the eyes and the pad ring pulse on every beat.
 
-`lilBoyPose()` is pure. It already takes musical inputs (energy, kick, snare, drop), which are zero for now:
+`lilBoyPose()` is pure and receives resolved musical inputs (energy, kick, snare, drop) through the shared choreography runtime:
 
 - A kick fires both cannon barrels.
 - A snare makes the grin chomp.
@@ -52,13 +52,17 @@ Everything runs on the shared beat clock. With BPM Sync on it follows the track 
 
 | Group | Controls |
 |---|---|
-| Master Controls | Auto Performance, BPM Sync, Master Intensity, Music Reactivity |
-| Design → Mech | Hover, Look Around, Animation Rate |
-| Design → Weapons | Spinner Speed, Cannon Recoil |
-| Design → Thrusters | Flame Length |
-| Effects → Lighting | Eye Glow, Panel Lights, Pad Light, Reflection |
+| Master Controls | Auto Performance, BPM Sync, Master Intensity, Music Reactivity, Motion Safety |
+| Design → Pattern | Pattern, Pattern Change, Trigger (only when saved Pattern Change is on) |
+| Design → Mech | Hover, Look Around, Animation Rate, Grin Motion |
+| Design → Weapons | Spinner Speed, Cannon Recoil, Weapon Tracking, Main Lasers |
+| Design → Camera | Camera Motion, Camera Amount |
+| Design → Thrusters | Thruster Extension |
+| Design → Sentinels | Sentinels Visible, Sentinel Size, Sentinel Spacing, Sentinel Motion, Sentinel Lasers |
+| Effects → Lighting | Eye Glow, Panel Lights, Pad Light, Reflection, Sentinel Lights |
+| Effects → Lasers | Laser Power, Laser Width |
 | Effects → Finish | Bloom, Cinematic Finish |
-| Palette | Background, Body, Trim, Lights, Thruster Flame |
+| Palette | Background, Body, Trim, Lights, Silver Metal |
 
 Auto Performance has four authored mood drives:
 
@@ -69,16 +73,11 @@ Auto Performance has four authored mood drives:
 
 The catalog's coverage step drives the remaining numeric controls.
 
-## Next steps
+## Production behavior
 
-1. **Music:** wire choreography rules (energy, kick, snare, drop) to module properties, and pass them to `lilBoyPose()` in place of `LIL_BOY_SILENCE`.
-2. **Patterns:** add pattern programs, with Pattern, Pattern Change and Trigger as in ARC ANGEL. Examples: Patrol, Barrage, Taunt, Lift-off.
-3. **Camera:** add authored camera routes.
-4. **Look:** refine toward the reference.
-   - Add the hangar architecture: the ceiling halo ring and the wall light strips.
-   - Give the flames a jagged shape.
-   - Add a raised cap visor and a more detailed emblem.
-   - Add muzzle flashes and spent-shell particles for the weapons.
+The shared Performance Architect and Creative Designer now select and transition eight authored combat programs. Continuous energy/bands, rhythmic envelopes, vocal restraint and structural build/drop/phrase/section inputs reach real character, gun, thruster, light and laser geometry. Main guns fire on musical accents; sentinels retain a low idle performance without music. Pattern Change uses the canonical shared event controller and Trigger resolver. Camera drift/build/drop accents are shared-camera contributions, bounded by Camera Motion, Camera Amount and Motion Safety. All geometry, model transforms and materials remain original procedural content in the existing rendering bridge.
+
+Historical implementation/finish notes below describe earlier checkpoints; the production specification and acceptance record at the end define the current behavior.
 
 ## Verification
 
@@ -89,3 +88,124 @@ The catalog's coverage step drives the remaining numeric controls.
   - The scene builds, animates and disposes cleanly.
 - **Catalog-wide tests:** Auto Performance coverage and its inventory leave nothing uncovered for this preset.
 - **Render:** a review through the real runtime on the Mac GPU. The harness is in `.development/lil-boy/` (git-ignored); run `node .development/lil-boy/run.mjs` against the dev server. Frames are saved to `artifacts/lil-boy/`.
+
+## Charcoal / red industrial finish — 2026-12-01
+
+The latest supplied reference (`codex-clipboard-ee98744d-9080-4ace-958d-13a07d015b23.png`) defines charcoal graphite armor, black weapon housings/cavities, brushed silver teeth/emblem/thruster cones, a silver hover-pad ring, red recessed eyes and red cap/collar/muzzle/nozzle inlays. Neutral upper-left key light and a restrained cool rim define metal edges against a dark neutral studio backdrop. Bloom stays local to the red sources; the silver surfaces reflect light instead of appearing as white flames.
+
+Scope is character appearance and the supporting lighting/grade. Existing procedural silhouette and the current first-pass motion/authority remain; this task does not implement the pending pattern/audio phases. Fine object-space grain and brushing are generated within the shared PBR material shader, with no bitmap/model asset. Stable preset/revision/control IDs remain. The existing `flame` palette ID now presents Silver Metal, and `flame-length` presents Thruster Extension; the same values drive the real metal cone geometry. Body, Trim, Lights, Silver Metal and Background remain independent palette roles. Saved custom colors are preserved; Reset Parameters applies the new authored palette.
+
+Required validation: material/role assertions and existing motion tests; production-canvas look, each palette role, red light controls at minimum/default/maximum, bloom/reflection states, held-pose stability, resize/re-entry/resource teardown; focused lint/typecheck/build and asset/export checks. Updated visual approval remains pending.
+
+### Finish implementation and recorded checks
+
+Armor uses metallic charcoal with fine deterministic object-space grain; hardware uses darker metal, and the teeth/nozzles use restrained directional brushing. The badge has a darker satin variant of the Silver Metal role. Red emitter materials suppress white specular contamination; actual point sources add local socket/cap/collar spill. Eye halos are source-local, depth-tested geometry gated by both Eye Glow and Bloom. Added red geometry follows the cap, forehead, collar, weapon bores/barrels and thruster cuffs. The pad ring remains silver. Reflection defaults to 0.12 and Bloom to 0.26. Cone extension is bounded to keep the physical silver tips clear of the pad; legacy IDs remain compatible.
+
+Eight focused tests passed: five LIL BOY authoring/motion/material/lifecycle cases and three catalog Auto Coverage cases (other presets skipped). The real production canvas on Apple M3 Pro / ANGLE Metal passed five independent palette roles; red sources and dark neutral composition; Eye Glow, Panel Lights, Pad Light, Reflection, Bloom and Finish at zero/default/maximum; real metal-nozzle extension; held-surface stability and retained mechanical movement; portrait/ultrawide, re-entry and zero active resource leases at teardown. No browser/shader/module/pass/effect errors occurred. Targeted ESLint and focused TypeScript passed. Vite production bundling passed with the existing large-chunk advisory. Asset audit passed with zero policy violations (529.66 MiB / 650 MiB); standard development-export dry-run passed at 348.90 MiB including concurrent work.
+
+Fresh actual-renderer evidence: `artifacts/lil-boy-finish/lil-boy-charcoal-red-eb25ce85-d887-4573-949d-fe91e7353f29.png`; measurements are in ignored `artifacts/lil-boy-finish/report.json`. The retained production harness is `src/test/browser/cinema2-lil-boy.html`, with checks in `scripts/run-cinema2-lil-boy-finish.mjs`. The earlier matte-white and intermediate finish captures are superseded.
+
+Storage change for this update: runtime binary assets **0 bytes**, binary test fixtures **0 bytes**, source/tests/harness/tooling/documentation **20207 bytes net**. No originals or unique assets were removed. Changes are uncommitted; this task created no commit. Human visual approval of this finish remains pending. The preset's pre-existing first-pass Pattern/Audio Intelligence limitations above are unchanged; this task changes appearance, not those later phases.
+
+## Paired sentinel elements — authored before implementation
+
+The latest supplied reference (`codex-clipboard-bce30794-ab44-48cf-be3b-ed55c072cfab.png`) defines a compact faceted octagonal sentinel with a recessed red core, four diagonal armor plates, a top three-slot indicator, vertical side lights, a lower vent, a pointed luminous thruster and a red landing ring. Exactly two original procedural sentinels are added, one on each side of the main creature. They share the existing charcoal/black/silver/red palette and PBR surface treatment; the image is not a billboard or texture.
+
+Y-up world space. Sentinel roots rest at x=±3.75, y=-.05, z=-.65, beyond the weapon tips. Uniform scale defaults .60 (.45–.70); spread is 3.45–3.95. Front-facing core, octagonal frame, armor and top panel stay readable; the core is inset behind its lip. Body and landing-ring are separate children: the ring stays level while the body bobs and gimbals. The pad is at local y=-2.05, with a deliberate gap beneath the thruster tip. Geometry is shared across both instances; two independently pulsing emitter sets own only their derived materials and local source lights.
+
+Design > Sentinels exposes Sentinels Visible (hard permission), Sentinel Size, Sentinel Spacing and Sentinel Motion. Effects > Lighting exposes Sentinel Lights, independent of the main eye/collar amounts. New numeric controls use the existing shared Auto Performance coverage and Inspector lock; zero motion/light and visibility OFF remain absolute. All authored IDs, main creature controls and current motion remain unchanged. Timing comes only from the existing shared beat-clock phase: slow opposing hover, small inward-facing gimbal movement and alternating core/perimeter pulses. No new audio detector or free-running clock is introduced; this does not fill the previously documented pending full pattern/audio phases.
+
+Validate both actual side silhouettes on the production canvas; every new control at min/default/max; zero/off permissions; scale/spread clearance and aspect safety; shared-palette response; deterministic held pose, movement and re-entry; geometry sharing and exactly-once resource disposal. Evidence remains ignored. No runtime binary asset is added. Human visual acceptance of these new elements remains pending.
+
+### Sentinel implementation and validation — 2026-12-01
+
+Both companions now use original beveled extrusions, octagonal recessed cores, layered armor, indicator strips and physical thruster/pad geometry. Their housings share one geometry allocation per part; coated metal and satin armor reuse the main creature's material roles. Each companion owns its red emissive set and short-range point source. Hiding the pair extinguishes those sources without altering the main creature's pose; zero Sentinel Lights extinguishes every companion emitter. Zero Sentinel Motion holds body transforms while the shared beat phase continues. Disposal is idempotent and shared materials remain owned by the main scene.
+
+Nine focused LIL BOY/catalog tests passed, covering authoring, original mechanics/materials, exactly two companions, shared geometry, size/spacing, zero light/motion, hard visibility OFF and exactly-once disposal. The production runtime on Apple M3 Pro / ANGLE Metal passed actual left/right silhouette differences, size/spacing/light controls at min/default/max, motion zero/full, five palette roles, pause/resume, portrait/ultrawide, re-entry and zero active resource leases at disposal. No browser, shader, module, pass or effect errors occurred. Focused TypeScript and ESLint passed.
+
+Fresh actual-renderer evidence: `artifacts/lil-boy-finish/lil-boy-paired-sentinels-b8dd0bc3-be28-40c3-9578-2a9225be5c01.png`; the ignored `report.json` records the measurements. This is the production 3D scene, not the supplied reference or a generated mockup. Human visual approval remains pending; no preset keeper/promotion status was changed. No runtime or test binary asset was added, and no original was removed. Changes remain uncommitted.
+
+Final checks: production Vite bundling passed with the existing large-chunk advisory; asset audit passed at 529.67 MiB / 650 MiB with zero policy violations; development-export dry-run passed at 348.92 MiB. Incremental source/tests/tooling/documentation storage is approximately 18 KiB; runtime binary assets and binary test fixtures remain 0 bytes. No commit was requested or created. The working diff was reviewed for unintended changes; unrelated BRAIN DRAIN work was left intact.
+
+## Sentinel attack performance — authored before implementation
+
+The two sentinels actively aim their bodies, hover higher and recoil as their red central cores fire. Each uses the existing shared beat phase: a two-beat charge/burst/recovery cycle, offset by one beat between sides. Two short pulses per cycle alternate between near-camera shots and authored targets above, below and across the stage. Camera shots use the final resolved world camera supplied by the shared Three bridge, ending just short of the lens. No private camera, audio analyzer, animation loop or clock is added. Idle uses the existing slow beat phase; pause holds every pose, beam and impact.
+
+Geometry stays in Y-up world space. Rays start at each transformed core, travel through the depth-tested scene and terminate at bounded world targets; they use a thin hot red center, wider translucent red sheath, expanding muzzle ring and brief endpoint ring/sparks. Environment destinations stay within roughly x=±6, y=-2.6..3, z=-3..3; camera endpoints are about one unit in front of the final lens. A fixed pool of two beams, rings and small spark sets is allocated once, reused and disposed with the scene. No runtime bitmap or model asset.
+
+| Control | Authority / actual effect |
+|---|---|
+| Sentinel Lasers | User permission; OFF hides every beam, muzzle and impact immediately. Sentinels Visible OFF also disables all attacks. |
+| Laser Power | User base × shared modulation; zero extinguishes every laser element and firing spill. Also gated by Master Intensity and Sentinel Lights, so zero remains OFF. |
+| Laser Width | User base × shared modulation, bounded .35–2; changes world-space beam radius. |
+| Sentinel Motion | Existing user base × shared modulation; bounds aiming, hover, roll and recoil. Zero holds body transforms, independently of firing permission. |
+
+The existing shared Animation Rate and BPM Sync govern the entire sequence. Palette Lights supplies red by default and continues to recolor the emitters. Validate camera tracking and world targets, actual animated pixels and visible beam depth, zero/OFF authority (including Auto Performance), pause/resume, size/aspect safety, re-entry and disposal. This scoped attack sequence does not claim completion of the preset's previously deferred full Pattern/Audio Intelligence work. Human visual approval remains pending.
+
+### Attack implementation and recorded checks — 2026-12-01
+
+The two companions now track targets with their whole bodies, using a larger opposing hover and firing recoil. A quaternion alignment check verifies that the actual core normal aims at the target. Two beat-offset salvos each contain two traveling red rays, with a charging core, muzzle ring, bloom-ready hot center and red sheath, endpoint ring and eight short sparks. Camera impact geometry is reduced to 16% of the environment-impact scale to preserve composition near the lens. Beams, rings and sparks share three geometry allocations; all resources are pooled and released exactly once. Renderer and camera ownership stay in the shared bridge; the native controller forwards its final camera into the scene.
+
+Eleven focused tests passed (eight preset cases plus three catalog Auto Coverage cases). Production-canvas checks on Apple M3 Pro / ANGLE Metal passed both camera and environment salvos, real laser visibility and power/width at min/default/max, Auto Performance respecting OFF/zero, held paused beams/impacts, retained mechanics and palette controls, portrait/ultrawide, re-entry and zero resource leases after teardown. No browser, shader, module, render-pass or effect errors occurred. Focused TypeScript and targeted ESLint passed. Production Vite bundling passed with the existing chunk-size advisory. Asset audit passed at 529.68 MiB / 650 MiB with zero policy violations; standard development-export dry-run passed at 348.93 MiB, including concurrent unrelated work.
+
+Current production-renderer evidence: `artifacts/lil-boy-finish/lil-boy-laser-salvos-92e5c561-b24f-4275-a529-2a0df3b2bc59.png`. Motion evidence: `artifacts/lil-boy-finish/lil-boy-laser-salvos-227f5134-c92d-49cf-857a-3d3e679caa7f.webm` (MP4 preview alongside it). Measurements: ignored `artifacts/lil-boy-finish/report.json`. Human visual approval remains pending. No keeper/promotion status changed. Source, tests, tooling and documentation add approximately 20 KiB; runtime binary assets and binary test fixtures add 0 bytes. Evidence stays ignored and excluded from exports. No original was removed. The diff was reviewed for unintended changes, unrelated BRAIN DRAIN work was left intact, and this update remains uncommitted; no commit was requested.
+
+## Production completion specification — 2026-12-01
+
+This supersedes the earlier first-pass scope. Preserve the charcoal skull mech, two faceted red-core sentinels and their landing rings. Add all missing standard functionality using shared engine services, stable preset/control IDs and revision 1. Retain the reference classification until human visual acceptance; production implementation does not manufacture keeper approval.
+
+### Native combat programs
+
+| Pattern | Character / laser identity |
+|---|---|
+| Patrol | Existing opposing hover, alternating camera and environmental shots; approved baseline. |
+| Crossfire | Sentinels bank inward and cross their rays above/below the mech; alternating weapon recoil. |
+| Lock On | Stable threatening formation, both cores track the final camera and deliver deliberate lens salvos. |
+| Rotor Barrage | Fast spinner, rapid alternating rays, wide scanning banks and sharp barrel kick. |
+| Lift Off | Main creature rises, sentinels lift to escort height, thrusters extend and rays climb overhead. |
+| Siege | Lower anchored formation, slow floor-level sweeps and heavy cannon recoil. |
+| Overload | Build program: compressed formation, charging cores, converging target lanes and restrained emission. |
+| Redline | Drop program: expanded formation, broad rays, stronger recoil, ring/LED chase and release from compression. |
+
+Programs crossfade over 400 ms for automatic changes, including interrupted transitions; manual edits preview immediately. Pattern / Pattern Change / Trigger use the canonical 11 shared trigger options and controller/resolver/Auto Performance. Saved Pattern Change defaults OFF. A manual edit while ON establishes the base until a fresh event; repeated/held events cannot double-switch. Auto temporarily stages Overload on a build and Redline for eight beats on a fresh drop; the underlying base continues and resumes afterward. Shared Mood Conductor chooses effective pattern cadence while Auto is on; saved settings never change. Pause/silence hold the current program; seek, loop, track/revision changes and re-entry reset transient state.
+
+### Audio and authority matrix
+
+All channels below are shared choreography targets, scaled by Music Reactivity (0–1), never local detectors. Continuous channels use bounded replace into private zero-based musical inputs (not user settings); event envelopes use replace composition and once-per-event, with not-silent on every event except drop. Body/camera outputs remain multiplied by their own user amounts.
+
+| Shared source → target input | Smoothing / envelope seconds | Visual consumer |
+|---|---|---|
+| Sub / bass → sub / bass | .16 / .12 | Thruster extension, vertical body/escort response |
+| Mids / highs / air → mid / high / air | .15 / .10 / .12 | Weapon aiming, core/rim shimmer and impact detail |
+| Overall energy → energy | .18 | Hover range, mechanical momentum and firing weight |
+| Vocal presence → vocal | .22 | Reduces volley density/power to leave space |
+| Director build / impact → build / impact | .20 / .15 | Formation compression, charge and bounded recoil |
+| Kick → kick | .015 attack, .025 hold, .24 release | Cannon recoil and muzzle/beam accents |
+| Snare → snare | .02 attack, .02 hold, .20 release | Grin chomp, alternating sentinel salvos |
+| Downbeat / bar → downbeat / bar | .04/.06 attack, .05 hold, .38/.45 release | Formation and landing-ring accents |
+| Phrase / section → phrase / section | .12/.2 attack, .1/.2 hold, .8/1.1 release | Target-route variation and formation transition |
+| Drop → drop | .08 attack, .12 hold, 1.25 release | Redline release, laser impact and thruster lift |
+
+Auto mood drives span Design (gun spin, sentinel motion, hover) and Effects (laser power, core emission, bloom); zero strength removes them. User palette remains independent (five roles). Visibility, Sentinel Lasers, Main Lasers and Camera Motion are hard permissions. Zero motion, intensity, light/power and camera amount remain zero. Motion Safety offers Full, Reduced and Lock Off through the shared camera safety path and bounded character motion. Camera Motion/Amount authorize shared rig drift plus bounded build approach/drop recovery, both scaled by musical strength; no native camera, analyser, competing clock or render path.
+
+Main gun muzzles join the same pooled depth-tested laser implementation, with physical mounts aiming toward their targets and firing in response to resolved musical accents. No synthetic main-gun shots without music. Laser bounds, compact near-camera impacts, original geometry and pooled ownership remain. Every new numeric control must demonstrate min/default/max on the real canvas; pattern, trigger, transport, shared mood/Inspector authority, audio differentials, re-entry/aspects, resource cleanup, asset audit and development export are production gates. Human visual acceptance remains a final review gate after implementation and evidence.
+
+### Production acceptance record — 2026-12-01
+
+Implemented all previously deferred functionality: eight native combat programs, canonical Pattern/Pattern Change/Trigger controls, real musical channel routes, bounded temporary build/drop programs, shared Mood Conductor policy and live Inspector projection, three additional main-gun laser lanes with physical weapon tracking, camera permission/amount/safety, and discontinuity-safe transport behavior. No preset-local analyzer, musical detector, clock, mood ladder, camera or renderer was introduced. Existing authored control IDs and preset revision 1 remain compatible. Spinner Speed zero now actually stops the spinner; eye/hover/grin/recoil zero limits remain authoritative under musical accents. Additional shared silence drives quiet authored motion/emission and bloom instead of leaving the first-pass idle show loud through a silent stop.
+
+Fifteen focused tests passed: 12 preset tests and three catalog Auto Coverage cases. Coverage includes strict production/keeper authoring conventions (without granting keeper approval), canonical trigger options/conditional visibility, eight finite distinct native scene states, interrupted pattern crossfades, original materials and mechanics, source geometry sharing/disposal, hard permissions/zero controls, baseline-relative shared mood across motion/effects, zero reactivity and actual silent-stop attenuation, and compiler rejection of an incomplete trigger ladder.
+
+The real runtime on Apple M3 Pro / ANGLE Metal passed baseline hero visibility; all character/weapon/sentinel/laser/light/finish numeric controls at min/default/max (time-based controls separately); eight distinct rendered programs; five independent palette roles; quiet/energy/build/snare/drop/vocal pixel differences; actual audio-driven main-gun rays; hard OFF and zero power; BPM Sync + Audio Dock authority (0.5 s advances: 1.50 synced beats at 180 BPM, 0.833 free-running, 0.833 with host Sync off); fresh-trigger advancement and manual re-selection while Pattern Change stays on; held pause/resume, lockoff, seek/loop/track change; camera amount and bounds; saved-state preservation, effective automatic controls, real Inspector lock/refused edit/live markers/policy/no layout shift; temporary drop program returning to base; silence holding progression and fresh drop releasing it; portrait/ultrawide; re-entry; zero failed modules/effects/passes and zero active resource leases after teardown. No browser/shader errors or external model requests occurred. Detailed measurements are in ignored `artifacts/lil-boy-production/report.json`; checks are retained in `scripts/run-cinema2-lil-boy-production.mjs`.
+
+Fresh actual renderer image: `artifacts/lil-boy-production/lil-boy-d66cd846-9b61-4dcd-bdda-963192fa78e6.png`. Real-time audio fixture performance (kick/snare/drop): `artifacts/lil-boy-production/lil-boy-production-2d7f8a38-17d4-4b26-b988-2934c15ce95c.mp4` (WebM original alongside). This is executable production geometry responding to shared Audio Intelligence, not a generated mockup. Human visual acceptance remains pending; the reference classification is retained and no keeper approval is claimed. No commit was requested or created. Unrelated BRAIN DRAIN work remains intact.
+
+Final handoff: focused TypeScript and ESLint passed; production Vite bundling passed (existing large-chunk advisory only). Asset audit passed with zero policy violations, and standard development-export dry-run passed at 348.99 MiB. An additional actual browser navigation/retirement test switched LIL BOY → OPTICAL → LIL BOY, verified the restored combat program and musical response, and recorded zero failed passes/modules/effects and zero leases after every disposal (`artifacts/lil-boy-production/cross-preset.json`). Net source/tests/tooling/documentation growth for this production completion is approximately 53 KiB; runtime binary assets and binary test fixtures add 0 bytes. No originals were removed. Working-tree changes were reviewed; all work remains uncommitted. The sole release-acceptance gate still pending is human visual approval under section 20 of the Cinema 2.0 contract.
+
+## Side-laser clearance — 2026-12-01
+
+Before the renderer draws, the two sentinels publish their charged/firing world-space paths. An inward path crossing the central flight corridor makes the mech retreat 3.8 units; a low crossing instead makes it climb 1.0 unit while retreating 3.2 units. Reduced Motion lowers climb/lean and slows the response; Lock Off disables evasion and rays. Motion uses the existing performance time only, anticipates charge where possible, holds during pause, resets on the existing epoch, and returns smoothly after the volley. The main guns remain attached to the moving creature; its landing pad stays on the stage.
+
+After weapon tracking and flight are resolved, the final hero bounds (including weapons and a beam-width margin) clip each side ray before its first possible body intersection. This protects transitions and sudden musical accents even before the mech has cleared the lane. Clipped shots terminate with their impact at the obstruction; no segment or spark reappears beyond the body. Visibility/light/laser OFF removes the flight request. Validate inward/low/outward paths, beam-width clearance, shared pause/reset and safety authority, then inspect a real-runtime crossing volley. No new detector, clock, renderer or binary asset.
+
+Clearance validation: all 14 focused LIL BOY tests pass, including a forced blocked shot before takeoff, beam-width safety margin, clearance after retreat, inward/low/outward planning, held shared-time flight, epoch reset and Lock Off. The production renderer checked 150 frames across Crossfire, Siege and Patrol: no active side segment entered the final hero bounds; 149 frames showed retreat and 38 showed climb. In this run anticipation cleared paths before contact, so the fallback clipping transition is covered by the forced unit case rather than credited to the GPU run. Pause hold, smooth return after laser OFF, safety lockoff, portrait/ultrawide and zero resource leases passed; no browser/shader/module/pass/effect errors occurred. Focused TypeScript and lint passed. Evidence: `artifacts/lil-boy-clearance/report.json` and `artifacts/lil-boy-clearance/evasive-flight-b4d19edb-bfdd-4ec3-ae14-b0821f0f2df5.mp4`. Asset audit passed with zero violations; development-export dry-run passed at 349.00 MiB. Source/tests/tooling/documentation add approximately 14 KiB, runtime binary assets and binary test fixtures add 0 bytes. No originals were removed. Changes remain uncommitted; human visual approval remains pending.

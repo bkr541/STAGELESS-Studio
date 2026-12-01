@@ -37,6 +37,13 @@
       "origin": "User-supplied docs/BLOCKSHIFT/impossible_cube.glb (historical origin; canonical public/cinema2/models/blockshift-impossible-cube.glb); original source: https://sketchfab.com/3d-models/impossible-cube-044a6f65abc14b959ff636ce0f37a858. Shipped GLB unchanged."
     },
     {
+      "id": "cinema2-brain-drain-android",
+      "kind": "model",
+      "license": "CC-BY-4.0",
+      "attribution": "Humanoid robot Ai by 3dUVpro (https://sketchfab.com/3dUVpro), https://sketchfab.com/3d-models/humanoid-robot-ai-e5de866d076646be8f20c610fefbbbcf, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Modified by STAGELESS: weighted articulated skeleton added, material workflow converted to PBR and whole-body emission removed, geometry losslessly compressed. All source triangles and texture resolution retained.",
+      "origin": "User-supplied Downloads/brain drain/humanoid_robot_ai.glb. Prepared by scripts/cinema2-assets/prepare-brain-drain-android.mjs: all 175702 triangles and original 1024px texture resolution retained; legacy specular/glossiness converted to PBR, whole-body baked emission removed, weighted 12-joint rig added, geometry compressed losslessly. Original retained in Downloads; source/runtime hashes in preparation.json. One file serves all quality tiers within their GPU budgets."
+    },
+    {
       "id": "cinema2-centrifuge",
       "kind": "model",
       "license": "generated-in-house",

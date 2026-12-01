@@ -1,6 +1,9 @@
 import type * as Three from 'three'
 import type { Cinema2RenderQualityLevel } from '../../contracts/Cinema2NativePresetManifest'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
+import { LilBoySentinelLasers, type LilBoyWorldCamera } from './LilBoySentinelLasers'
+import { lilBoyClearanceTarget } from './LilBoyClearance'
+import { LilBoySentinels } from './LilBoySentinels'
 import type { LilBoyPerformance } from './LilBoyPerformance'
 
 type Rgb = readonly number[]
@@ -35,24 +38,44 @@ export class LilBoyScene {
   private readonly trim: Three.MeshStandardMaterial
   private readonly panel: Three.MeshStandardMaterial
   private readonly eyes: Three.MeshBasicMaterial
-  private readonly flameOuter: Three.MeshBasicMaterial
-  private readonly flameInner: Three.MeshBasicMaterial
-  private readonly padRing: Three.MeshBasicMaterial
+  private readonly badge: Three.MeshStandardMaterial
+  private readonly eyeHalo: Three.ShaderMaterial
+  private readonly silver: Three.MeshStandardMaterial
+  private readonly padRing: Three.MeshStandardMaterial
+  private readonly redSources: Three.PointLight[] = []
   private readonly backdrop: Three.ShaderMaterial
+  private readonly evasion: Three.Vector3
+  private readonly heroBounds: Three.Box3
+  private lastEvasionTime: number | null = null
+  private evasionEpoch = -1
+  private flightMode: 'hold' | 'climb' | 'retreat' = 'hold'
+  private readonly mainLasers: LilBoySentinelLasers
+  private readonly gunMounts: Three.Group[] = []
+  private readonly muzzles: Three.Group[] = []
+  private readonly aimPoint: Three.Vector3
+  private readonly aimQuaternion: Three.Quaternion
+  private readonly aimBase: Three.Quaternion
+  private readonly rayOrigin: Three.Vector3
+  private readonly rayTarget: Three.Vector3
+  private readonly rayForward: Three.Vector3
+  private readonly sentinels: LilBoySentinels
   private disposed = false
 
   constructor(lib: Cinema2ThreeLibrary, root: Three.Object3D) {
     const T = this.T = lib.THREE
+    this.evasion=new T.Vector3();this.heroBounds=new T.Box3()
+    this.aimPoint=new T.Vector3();this.aimQuaternion=new T.Quaternion();this.aimBase=new T.Quaternion();this.rayOrigin=new T.Vector3();this.rayTarget=new T.Vector3();this.rayForward=new T.Vector3()
     this.group = new T.Group(); this.group.name = 'lil-boy'; root.add(this.group)
-    // Clay-like faceted surfaces, as in the reference: flat shading shows every chamfer.
-    this.body = this.mat(new T.MeshStandardMaterial({ roughness: .55, metalness: .05, flatShading: true }))
-    this.trim = this.mat(new T.MeshStandardMaterial({ roughness: .5, metalness: .15, flatShading: true }))
-    const cavity = this.mat(new T.MeshStandardMaterial({ color: 0x17191c, roughness: .85, metalness: 0 }))
-    this.panel = this.mat(new T.MeshStandardMaterial({ color: 0x202224, emissive: 0xffffff, emissiveIntensity: 2, roughness: .4 }))
+    this.body = this.metal(.66, .53, false); this.body.name = 'lil-boy-charcoal-coat'
+    this.trim = this.metal(.78, .40, false); this.trim.name = 'lil-boy-black-hardware'
+    this.silver = this.metal(.92, .28, true); this.silver.name = 'lil-boy-brushed-silver'
+    this.badge = this.metal(.78, .46, true); this.badge.name = 'lil-boy-satin-badge'
+    this.eyeHalo = this.mat(new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { tint: { value: new T.Color(1, 0, 0) }, gain: { value: 0 } }, vertexShader: 'varying vec2 vUV;void main(){vUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 vUV;uniform vec3 tint;uniform float gain;void main(){vec2 q=(vUV-.5)*2.;float r=length(q);float halo=exp(-r*r*6.)*(1.-smoothstep(.55,1.,r));gl_FragColor=vec4(tint,halo*gain);\n#include <colorspace_fragment>\n}' }))
+    const cavity = this.mat(new T.MeshStandardMaterial({ color: 0x08090b, roughness: .88, metalness: .05 }))
+    this.panel = this.mat(new T.MeshPhysicalMaterial({ color: 0x030303, emissive: 0xff0010, emissiveIntensity: 1.4, roughness: .6, metalness: 0, specularIntensity: 0 }))
+    this.panel.name = 'lil-boy-red-inlays'
     this.eyes = this.mat(new T.MeshBasicMaterial({ toneMapped: false }))
-    this.flameOuter = this.mat(new T.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: .82, depthWrite: false }))
-    this.flameInner = this.mat(new T.MeshBasicMaterial({ toneMapped: false }))
-    this.padRing = this.mat(new T.MeshBasicMaterial({ toneMapped: false }))
+    this.padRing = this.metal(.9, .25, true); this.padRing.name = 'lil-boy-silver-pad-ring'
     this.backdrop = this.mat(new T.ShaderMaterial({ vertexShader: BACKDROP_VERTEX, fragmentShader: BACKDROP_FRAGMENT, side: T.BackSide, depthWrite: false, uniforms: { uBase: { value: new T.Color() } } }))
     const backdrop = new T.Mesh(this.geo(new T.SphereGeometry(30, 32, 16)), this.backdrop); backdrop.name = 'lil-boy-backdrop'; backdrop.renderOrder = -100; this.group.add(backdrop)
 
@@ -78,7 +101,11 @@ export class LilBoyScene {
     const skullOutline: Point[] = [[-.78, 1], [.78, 1], [1, .78], [1, -.05], [.88, -.42], [.6, -.62], [-.6, -.62], [-.88, -.42], [-1, -.05], [-1, .78]]
     mesh(slab(shape(skullOutline, [octagon(-.43, .4, .3), octagon(.43, .4, .3), [[-.1, -.14], [.1, -.14], [0, .08]]]), 1.1, .07), this.body, this.mech, 0, 0, 0, 'lil-boy-skull')
     mesh(new T.BoxGeometry(1.7, 1, .06), cavity, this.mech, 0, .3, -.25)
-    for (const x of [-.43, .43]) mesh(new T.CircleGeometry(.17, 8), this.eyes, this.mech, x, .4, -.2, 'lil-boy-eye')
+    for (const x of [-.43, .43]) {
+      mesh(new T.CircleGeometry(.17, 8), this.eyes, this.mech, x, .4, -.2, 'lil-boy-eye')
+      const halo = mesh(new T.PlaneGeometry(.8, .8), this.eyeHalo, this.mech, x, .4, .645, 'lil-boy-eye-halo'); halo.castShadow = false; halo.receiveShadow = false
+      const source = new T.PointLight(0xff0010, .3, 1.5, 2); source.position.set(x, .4, .12); this.mech.add(source); this.redSources.push(source)
+    }
     mesh(new T.BoxGeometry(.025, .42, .03), cavity, this.mech, 0, .8, .62)
 
     // The grin: a dark mouth band following the smile, and a row of chunky teeth that drop open on the chomp.
@@ -87,7 +114,7 @@ export class LilBoyScene {
     this.jaw = new T.Group(); this.jaw.name = 'lil-boy-grin'; this.mech.add(this.jaw)
     for (let i = 0; i < 7; i++) {
       const x = -.66 + i * .22, top = grinTop(x), bottom = grinBottom(x)
-      const tooth = mesh(new T.BoxGeometry(.19, (top - bottom) * .86, .14), this.body, this.jaw, x, (top + bottom) / 2, .66)
+      const tooth = mesh(new T.BoxGeometry(.19, (top - bottom) * .86, .14), this.silver, this.jaw, x, (top + bottom) / 2, .66, 'lil-boy-silver-tooth')
       tooth.rotation.z = Math.atan(.37 * 2 * x / .78 ** 2 / 2)
     }
 
@@ -95,9 +122,17 @@ export class LilBoyScene {
     mesh(slab(shape([[-.82, 0], [.82, 0], [.82, .42], [.6, .64], [-.6, .64], [-.82, .42]]), .95, .05), this.body, this.mech, 0, 1.06, 0, 'lil-boy-cap')
     mesh(new T.BoxGeometry(1.78, .14, 1.04), this.trim, this.mech, 0, 1.07)
     mesh(new T.BoxGeometry(.5, .08, .5), this.trim, this.mech, 0, 1.73)
-    const emblem = mesh(new T.CylinderGeometry(.17, .17, .05, 8), this.trim, this.mech, 0, 1.4, .53); emblem.rotation.x = Math.PI / 2
+    const emblem = mesh(new T.CylinderGeometry(.17, .17, .05, 8), this.badge, this.mech, 0, 1.4, .53); emblem.rotation.x = Math.PI / 2
     for (const x of [-.06, .06]) mesh(new T.BoxGeometry(.06, .035, .02), cavity, this.mech, x, 1.43, .56)
     mesh(new T.BoxGeometry(.16, .035, .02), cavity, this.mech, 0, 1.35, .56)
+
+    // Recessed red channels trace the cap, forehead and collar instead of tinting the whole shell.
+    mesh(new T.BoxGeometry(1.68, .025, .02), this.panel, this.mech, 0, 1.08, .55, 'lil-boy-cap-inlay')
+    mesh(new T.BoxGeometry(.014, .39, .012), this.panel, this.mech, 0, .83, .64, 'lil-boy-forehead-inlay')
+    for (const side of [-1, 1]) mesh(new T.BoxGeometry(.015, .40, .018), this.panel, this.mech, side * 1.11, .31, .40, 'lil-boy-side-inlay')
+    for (const [y, level] of [[1.08, .10], [-.68, .16]]) {
+      const source = new T.PointLight(0xff0010, level, 1.5, 2); source.position.set(0, y!, .7); this.mech.add(source); this.redSources.push(source)
+    }
 
     // Side mounts that carry the weapons.
     mesh(new T.BoxGeometry(.44, .34, .72), this.trim, this.mech, -1.18, .62, 0)
@@ -116,6 +151,8 @@ export class LilBoyScene {
       mesh(tube(.072, .072, .95), this.body, this.barrels, x, y, .2)
       mesh(tube(.092, .092, .08), this.body, this.barrels, x, y, .66)
       mesh(new T.CircleGeometry(.05, 8), cavity, this.barrels, x, y, .701)
+      mesh(new T.CircleGeometry(.034, 8), this.panel, this.barrels, x, y, .703, 'lil-boy-spinner-bore')
+      mesh(new T.BoxGeometry(.018, .018, .57), this.panel, this.barrels, Math.cos(a) * .245, Math.sin(a) * .245, .22, 'lil-boy-spinner-inlay')
     }
 
     // Twin cannon (screen right): two octagonal tubes on separate slides so each can recoil.
@@ -126,7 +163,12 @@ export class LilBoyScene {
       mesh(tube(.17, .17, 1), this.body, slide, 0, 0, .35)
       mesh(tube(.195, .195, .1), this.trim, slide, 0, 0, .82)
       mesh(new T.CircleGeometry(.115, 8), cavity, slide, 0, 0, .872)
+      mesh(new T.CircleGeometry(.085, 8), this.panel, slide, 0, 0, .874, 'lil-boy-cannon-bore')
+      mesh(new T.TorusGeometry(.174, .012, 6, 32), this.panel, slide, 0, 0, -.10, 'lil-boy-cannon-cuff')
     }
+
+    this.gunMounts.push(spinner,cannon)
+    for(const [parent,point]of [[this.barrels,[.17,0,.72]],[this.cannons[0]!,[0,0,.89]],[this.cannons[1]!,[0,0,.89]]]as const){const marker=new T.Group();marker.position.set(point[0]!,point[1]!,point[2]!);parent.add(marker);this.muzzles.push(marker)}
 
     // Collar under the grin with stepped light slots on each side and a centre block.
     mesh(slab(shape([[-1.15, -.45], [1.15, -.45], [1.15, -.72], [.85, -.95], [-.85, -.95], [-1.15, -.72]]), .9, .05), this.trim, this.mech, 0, 0, -.12, 'lil-boy-collar')
@@ -134,33 +176,62 @@ export class LilBoyScene {
     mesh(new T.BoxGeometry(.44, .4, .62), this.trim, this.mech, 0, -1.02, .02)
     mesh(new T.BoxGeometry(.2, .05, .03), this.panel, this.mech, 0, -.95, .34)
 
-    // Thrusters: a ring, a nozzle and a two-layer flame each; the centre one hangs lowest.
-    const flameOuter = new T.ConeGeometry(.24, .8, 8); flameOuter.rotateX(Math.PI); flameOuter.translate(0, -.4, 0); this.geometries.add(flameOuter)
-    const flameInner = new T.ConeGeometry(.13, .52, 8); flameInner.rotateX(Math.PI); flameInner.translate(0, -.26, 0); this.geometries.add(flameInner)
+    const collarPath = [[-.99, -.77], [-.80, -.90], [.80, -.90], [.99, -.77]] as const
+    for (let i = 1; i < collarPath.length; i++) {
+      const start = new T.Vector3(...collarPath[i - 1]!, .405), end = new T.Vector3(...collarPath[i]!, .405), direction = end.clone().sub(start)
+      const inlay = mesh(new T.CylinderGeometry(.009, .009, direction.length(), 6), this.panel, this.mech, 0, 0, 0, 'lil-boy-collar-inlay')
+      inlay.position.copy(start).add(end).multiplyScalar(.5); inlay.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), direction.normalize())
+    }
+    // Silver physical thruster cones with red emitter cuffs; legacy motion/control IDs stay compatible.
+    const flameOuter = new T.ConeGeometry(.24, .8, 48); flameOuter.rotateX(Math.PI); flameOuter.translate(0, -.4, 0); this.geometries.add(flameOuter)
     for (const [x, y] of [[-.78, -1.08], [0, -1.28], [.78, -1.08]] as const) {
       mesh(new T.CylinderGeometry(.27, .27, .13, 8), this.trim, this.mech, x, y)
       mesh(new T.CylinderGeometry(.2, .25, .22, 8), this.body, this.mech, x, y - .17)
       const flame = new T.Group(); flame.name = 'lil-boy-flame'; flame.position.set(x, y - .28, 0); this.mech.add(flame); this.flames.push(flame)
-      flame.add(new T.Mesh(flameOuter, this.flameOuter), new T.Mesh(flameInner, this.flameInner))
+      const cone = new T.Mesh(flameOuter, this.silver); cone.name = 'lil-boy-silver-thruster'; cone.castShadow = true; cone.receiveShadow = true; flame.add(cone)
+      mesh(new T.TorusGeometry(.252, .012, 6, 48), this.panel, this.mech, x, y - .265, 0, 'lil-boy-thruster-cuff').rotation.x = Math.PI / 2
     }
 
     // Hover pad below: a low disc with a lit ring that pulses on the beat.
     mesh(new T.CylinderGeometry(1.35, 1.45, .1, 48), this.trim, this.group, 0, -2.85, 0, 'lil-boy-pad')
     mesh(new T.TorusGeometry(1.02, .035, 8, 96), this.padRing, this.group, 0, -2.79, 0).rotation.x = Math.PI / 2
+    this.sentinels = new LilBoySentinels(lib, this.group, { body: this.body, trim: this.trim, armor: this.badge })
+    this.mainLasers=new LilBoySentinelLasers(lib,this.group,3,true)
   }
 
   private geo<G extends Three.BufferGeometry>(geometry: G): G { this.geometries.add(geometry); return geometry }
   private mat<M extends Three.Material>(material: M): M { this.materials.add(material); return material }
 
-  apply(performance: LilBoyPerformance, _quality: Cinema2RenderQualityLevel): void {
+  /** Object-space micrograin and directional brushing, inside the shared PBR material pipeline. */
+  private metal(metalness: number, roughness: number, brushed: boolean) {
+    const material = this.mat(new this.T.MeshStandardMaterial({ metalness, roughness, flatShading: !brushed }))
+    material.onBeforeCompile = shader => {
+      shader.vertexShader = 'varying vec3 lilMetalPosition;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nlilMetalPosition=position;')
+      shader.fragmentShader = 'varying vec3 lilMetalPosition;\n' + shader.fragmentShader
+      shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        vec3 cell=floor(lilMetalPosition*vec3(${brushed ? '180.,34.,180.' : '150.,150.,150.'}));
+        float metalGrain=fract(sin(dot(cell,vec3(12.9898,78.233,37.719)))*43758.5453);
+        float metalBrush=${brushed ? 'sin(lilMetalPosition.x*500.+metalGrain*.5)' : '0.'};
+        roughnessFactor=clamp(roughnessFactor+(metalGrain-.5)*${brushed ? '.008' : '.045'}+metalBrush*.002,.16,.9);
+        diffuseColor.rgb*=${brushed ? '.999+metalGrain*.002' : '.975+metalGrain*.035'};
+      `)
+    }
+    material.customProgramCacheKey = () => `lil-boy-industrial-${brushed ? 'brushed' : 'coated'}`
+    return material
+  }
+
+  apply(performance: LilBoyPerformance, _quality: Cinema2RenderQualityLevel, camera?: LilBoyWorldCamera): void {
     if (this.disposed) return
-    const T = this.T, pose = performance.pose(), master = performance.n('intensity', .85), t = performance.time
-    const set = (color: Three.Color, rgb: Rgb, scale = 1) => color.setRGB(rgb[0]! * scale, rgb[1]! * scale, rgb[2]! * scale, T.SRGBColorSpace)
+    const T = this.T, pose = performance.pose(), master = performance.n('intensity', .85)
+    const set = (color: Three.Color, rgb: Rgb, scale = 1) => color.setRGB(rgb[0]!, rgb[1]!, rgb[2]!, T.SRGBColorSpace).multiplyScalar(scale)
     set(this.body.color, performance.color('body')); set(this.trim.color, performance.color('trim'))
     set(this.backdrop.uniforms.uBase!.value as Three.Color, performance.color('background'))
-    const glow = performance.color('glow'), flame = performance.color('flame')
+    const glow = performance.color('glow'), silver = performance.color('flame')
+    set(this.silver.color, silver); this.badge.color.copy(this.silver.color).multiplyScalar(.55); set(this.padRing.color, silver)
+    const eyeSetting = performance.n('eye-glow', .6), eyePulse = eyeSetting > 0 ? pose.eyes / eyeSetting : 0
+    const eyeLevel = eyeSetting * (2.0 + 1.2 * Math.min(2, eyePulse)) * master
 
-    this.mech.position.y = pose.lift
+    this.mech.position.set(0,pose.lift,0)
     this.mech.rotation.set(0, pose.yaw, pose.roll)
     this.jaw.position.y = -.07 * pose.chomp
     this.barrels.rotation.z = pose.spin
@@ -168,23 +239,51 @@ export class LilBoyScene {
     this.cannons[1]!.position.z = -.2 * pose.recoilLower
 
     set(this.panel.emissive, glow); this.panel.emissiveIntensity = 2.4 * performance.n('panel-lights', .7) * master * (.75 + .25 * pose.pad)
-    set(this.eyes.color, glow, 2.2 * pose.eyes * master)
-    set(this.flameOuter.color, flame, 1.5 * master); set(this.flameInner.color, flame, 3 * master)
-    this.flames.forEach((group, i) => {
-      // Flicker on wall-clock time so the flames stay alive between beats.
-      group.scale.set(1 + .05 * Math.sin(t * 23 + i * 2), pose.flame * (1 + .12 * Math.sin(t * 31 + i * 2.3) * Math.sin(t * 17 + i)), 1 + .05 * Math.sin(t * 19 + i))
-      group.rotation.y = t * 1.5 + i
+    set(this.eyes.color, glow, eyeLevel)
+    set(this.eyeHalo.uniforms.tint!.value as Three.Color, glow); this.eyeHalo.uniforms.gain!.value = eyeLevel * performance.n('bloom', .26) * .55
+    this.flames.forEach(group => {
+      // The existing extension program now moves a metal nozzle; its diameter and finish stay stable.
+      group.scale.set(1, .55 + .42 * pose.flame, 1)
+      group.rotation.y = 0
     })
-    set(this.padRing.color, glow, (.5 + 1.6 * pose.pad) * performance.n('pad-light', .7) * master)
+    set(this.padRing.emissive, silver); this.padRing.emissiveIntensity = (.06 + .22 * pose.pad) * performance.n('pad-light', .7) * master * (1+.5*(performance.response.bar??0))
+    this.redSources.forEach((source, i) => { set(source.color, glow); source.intensity = i < 2 ? eyeLevel * .32 : performance.n('panel-lights', .7) * master * (i === 2 ? .18 : .28) })
+    this.sentinels.apply(performance, camera)
+    if(this.evasionEpoch!==performance.epoch){this.evasion.set(0,0,0);this.lastEvasionTime=null;this.evasionEpoch=performance.epoch}
+    const flight=lilBoyClearanceTarget(this.sentinels.inspectLasers()),delta=this.lastEvasionTime===null?0:Math.min(.1,Math.max(0,performance.time-this.lastEvasionTime))
+    this.lastEvasionTime=performance.time;this.flightMode=flight.mode
+    if(performance.safety===0)this.evasion.set(0,0,0)
+    else {
+      const alpha=1-Math.exp(-delta*(flight.mode==='hold'?3:14)*Math.max(.5,performance.safety))
+      this.evasion.y+=(flight.y*performance.safety-this.evasion.y)*alpha;this.evasion.z+=(flight.z-this.evasion.z)*alpha
+    }
+    this.mech.position.y+=this.evasion.y;this.mech.position.z=this.evasion.z;this.mech.rotation.x=this.evasion.z*.028*performance.safety
+    for(const [i,muzzle]of this.muzzles.entries()){
+      const attack=this.mainLasers.aim(i,performance,i===0?-1:1,camera),mount=this.gunMounts[i===0?0:1]!
+      if(i<2){
+        mount.rotation.set(0,i===0?-1:1,0);this.aimBase.copy(mount.quaternion)
+        if(performance.musicPresent&&performance.safety>0){
+          mount.lookAt(this.group.localToWorld(this.aimPoint.copy(attack.target)));this.aimQuaternion.copy(mount.quaternion)
+          mount.quaternion.slerpQuaternions(this.aimBase,this.aimQuaternion,performance.n('weapon-aim',1)*performance.safety*(.7+.3*(performance.response.mid??0)))
+        }
+      }
+      muzzle.updateWorldMatrix(true,false);muzzle.getWorldPosition(this.rayOrigin);muzzle.getWorldQuaternion(this.aimQuaternion)
+      this.rayForward.set(0,0,1).applyQuaternion(this.aimQuaternion);this.group.worldToLocal(this.rayOrigin)
+      this.rayTarget.copy(this.rayOrigin).addScaledVector(this.rayForward,Math.min(9,Math.max(2,this.rayOrigin.distanceTo(attack.target))))
+      this.mainLasers.retarget(i,this.rayTarget);this.mainLasers.draw(i,performance,this.rayOrigin)
+    }
+    this.mech.updateWorldMatrix(true,true);this.heroBounds.setFromObject(this.mech);this.sentinels.clipLasers(performance,this.heroBounds)
   }
 
   inspect() {
-    return { lift: this.mech.position.y, yaw: this.mech.rotation.y, spin: this.barrels.rotation.z, recoil: this.cannons.map(c => c.position.z), flame: this.flames[0]?.scale.y ?? 0, grin: this.jaw.position.y }
+    return { clearance:{mode:this.flightMode,offset:this.evasion.toArray(),bounds:{min:this.heroBounds.min.toArray(),max:this.heroBounds.max.toArray()}},lasers: [...this.sentinels.inspectLasers(),...this.mainLasers.inspect()], sentinels: this.sentinels.inspect(), lift: this.mech.position.y, yaw: this.mech.rotation.y, spin: this.barrels.rotation.z, recoil: this.cannons.map(c => c.position.z), flame: this.flames[0]?.scale.y ?? 0, grin: this.jaw.position.y }
   }
 
   dispose(): void {
     if (this.disposed) return
     this.disposed = true
+    this.mainLasers.dispose()
+    this.sentinels.dispose()
     this.group.removeFromParent()
     for (const geometry of this.geometries) geometry.dispose()
     for (const material of this.materials) material.dispose()

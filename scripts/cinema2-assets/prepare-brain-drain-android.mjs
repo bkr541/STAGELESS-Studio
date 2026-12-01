@@ -32,7 +32,7 @@ for(const node of meshNodes){
   const position=p.getAttribute('POSITION'),a=position.getArray(),count=position.getCount(),joints=new Uint16Array(count*4),weights=new Float32Array(count*4)
   for(let i=0;i<count;i++){
    const x=a[i*3],y=a[i*3+1],side=x<0?-1:1,ax=Math.abs(x),w=[]
-   const head=smooth(.66,.75,y),arm=smooth(.18,.28,ax)*(1-smooth(.63,.71,y))*smooth(-.32,-.18,y)
+   const head=smooth(.66,.75,y),arm=smooth(y<.08?.268:.19,y<.08?.29:.28,ax)*(1-smooth(.63,.71,y))*(y>-.35?1:0)
    if(head>.001)w.push([1,head])
    else if(arm>.001){const shoulder=side<0?2:5,elbow=shoulder+1,wrist=shoulder+2,e=1-smooth(.20,.36,y),h=1-smooth(-.04,.07,y);w.push([shoulder,arm*(1-e)],[elbow,arm*e*(1-h)],[wrist,arm*e*h])}
    else if(y<-.05){const hip=side<0?8:10,knee=hip+1,k=1-smooth(-.58,-.43,y),leg=1-smooth(-.16,-.035,y);w.push([hip,leg*(1-k)],[knee,leg*k])}

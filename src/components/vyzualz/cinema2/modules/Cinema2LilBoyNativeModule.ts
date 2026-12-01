@@ -13,7 +13,7 @@ export const cinema2LilBoyNativeModuleDefinition: Readonly<Cinema2ModuleTypeDefi
     ? []
     : [{ code: 'LIL_BOY_GEOMETRY_REQUIRED', message: 'LIL BOY requires its original procedural geometry.', path: '$.config.geometry' }],
   create(context) {
-    const performance = new LilBoyPerformance()
+    const performance = new LilBoyPerformance(i => context.randomness.sample('lil-boy-pattern-cycle', i))
     let disposed = false, starting = false, failed = false, reported = -1
     let library: Cinema2ThreeLibrary | null = null
     let bridge: Cinema2ThreeSceneBridge | null = null, scene: LilBoyScene | null = null
@@ -32,12 +32,12 @@ export const cinema2LilBoyNativeModuleDefinition: Readonly<Cinema2ModuleTypeDefi
           try {
             bridge = context.resources.acquire('lil-boy:scene', 'LilBoyThreeScene', gl => new Cinema2ThreeSceneBridge(gl, lib, [{ asset: { id: 'lil-boy-original-world', scene: root, animations: [], triangleCount: 0, gpuBytes: 0, metadata: describeCinema2LoadedModel(root) }, node: null, preserveMaterials: true }], {
               hdr: true,
-              modelController: { afterVisibility: true, attach: r => { scene = new LilBoyScene(lib, r) }, beforeDraw: quality => scene?.apply(performance, quality), dispose: () => scene?.dispose() },
+              modelController: { afterVisibility: true, attach: r => { scene = new LilBoyScene(lib, r) }, beforeDraw: (quality, camera) => scene?.apply(performance, quality, camera), dispose: () => scene?.dispose() },
             }), value => value.dispose())
           } catch (error) { scene?.dispose(); fail(error); return }
         }
         if (bridge) {
-          bridge.draw(execution, { ...CINEMA2_THREE_DEFAULT_OVERRIDES, environmentIntensity: performance.n('reflection', .25) })
+          bridge.draw(execution, { ...CINEMA2_THREE_DEFAULT_OVERRIDES, environmentIntensity: performance.n('reflection', .12) })
           if (bridge.ready && reported < 0) { reported = bridge.estimateGpuBytes(); context.resources.reportGpuBytes(reported) }
         }
       } }] },

@@ -1,7 +1,7 @@
 {
   "sourceSha256": "ce124f1101326d1941b3a5b48f9806af7607c979fefecf558414e5d55e666d05",
-  "runtimeSha256": "d4cecf723e58ecb006d801cab8f1342f1a19afd10892f549d47e25d0325910fe",
-  "runtimeBytes": 7190092,
+  "runtimeSha256": "15ca0c68cac011527e5160754ace8c3cf2cc4342df927127eccbf42458f869a3",
+  "runtimeBytes": 7128752,
   "joints": [
     "drain-root",
     "drain-head",

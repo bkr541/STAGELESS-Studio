@@ -113,6 +113,25 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
+    "id": "cinema2-brain-drain-android",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Humanoid robot Ai by 3dUVpro (https://sketchfab.com/3dUVpro), https://sketchfab.com/3d-models/humanoid-robot-ai-e5de866d076646be8f20c610fefbbbcf, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Modified by STAGELESS: weighted articulated skeleton added, material workflow converted to PBR and whole-body emission removed, geometry losslessly compressed. All source triangles and texture resolution retained.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/brain-drain-android.glb",
+        "bytes": 7128752,
+        "triangles": 175702
+      }
+    },
+    "gpuBytes": {
+      "high": 30645604,
+      "medium": 30645604,
+      "low": 30645604
+    }
+  },
+  {
     "id": "cinema2-centrifuge",
     "kind": "model",
     "compression": "meshopt",
