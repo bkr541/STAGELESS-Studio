@@ -1,27 +1,22 @@
 import { cinema2StableId, type Cinema2ModuleTypeId } from '../../contracts/Cinema2NativePresetManifest'
 
 /**
- * ROBOTIC BIRTH: two articulated robotic hands, one reaching down and one reaching up, cradling a newborn core of light.
- * Original procedural geometry; the reference image only sets the mood (silver armour, warm amber joint lights, a dark studio).
+ * ROBOTIC BIRTH: two articulated robotic hands, one reaching down and one reaching up, cradling a newborn core of light. The hands
+ * are the shipped "Etherium Hand Prosthetic" (CC BY 4.0, see assets/cinema2/cinema2-robotic-birth-hand); the core is procedural.
  */
 export const CINEMA2_ROBOTIC_BIRTH_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('robotic-birth-native')
+/** The shipped hand model, prepared by scripts/cinema2-assets/prepare-robotic-birth-hand.mjs with named finger joints. */
+export const CINEMA2_ROBOTIC_BIRTH_ASSET_ID = 'cinema2-robotic-birth-hand'
 
 export const ROBOTIC_BIRTH_PALETTE = {
   background: [.035, .042, .05, 1],
-  metal: [.74, .77, .8, 1],
   joints: [1, .64, .24, 1],
   core: [1, .78, .45, 1],
 } as const
 export type RoboticBirthColor = keyof typeof ROBOTIC_BIRTH_PALETTE
 
-export const ROBOTIC_BIRTH_CAMERA = { position: [.9, -.45, 4.6], target: [0, 0, 0], fovDegrees: 40 } as const
+export const ROBOTIC_BIRTH_CAMERA = { position: [.8, -.45, 4.5], target: [0, .05, 0], fovDegrees: 34 } as const
 
-/** Finger order: index, middle, ring, little. Lengths are relative to the middle finger. */
-export const ROBOTIC_BIRTH_FINGERS = [
-  { x: -.34, length: .92 }, { x: -.11, length: 1 }, { x: .12, length: .95 }, { x: .34, length: .78 },
-] as const
-/** Share of a finger's curl taken by each joint (knuckle, middle, tip). */
-export const ROBOTIC_BIRTH_JOINT_SHARE = [.55, .85, .7] as const
 
 export interface RoboticBirthControls {
   readonly reach: number
@@ -43,7 +38,7 @@ export const ROBOTIC_BIRTH_SILENCE: RoboticBirthMusic = Object.freeze({ energy: 
 export interface RoboticBirthHandPose {
   /** How far the hand has advanced toward the core, in world units (negative pulls back). */
   readonly advance: number
-  /** Curl per finger (radians at full share), index → little, then the thumb. */
+  /** Curl per finger (radians), index → little, then the thumb. About 0.76 is the shipped model's own relaxed curl. */
   readonly curls: readonly number[]
   readonly wristRoll: number
   readonly wristBend: number

@@ -1,6 +1,8 @@
 # ARC ANGEL — reference-matched procedural composition
 
-## Authored target — 2026-12-01
+The current character specification is the **Updated character specification** below, based on the latest supplied faceted front-view angel. Earlier reference details and validation records are retained as history.
+
+## Earlier authored target — 2026-12-01 (superseded character shape)
 
 The supplied simplified reference is the visual authority: one faceted grey humanoid with **two arms**, open upward-facing hands, joined descending legs, broad layered wings, and one bright tilted halo above the head. The left wing rises steeply beyond the upper frame; the right wing spreads outward. A low, close perspective makes the figure monumental. Thin interrupted orbital rings, a few floating cubes/prisms and tiny circular markers sit in an open dark teal/amber atmosphere. Warm upper-left light and cool right rim light define pale polygon edges. Fine panel lines describe the body and feathers. There is no cathedral, floor, dais, robe, hood, extra arm fan or bronze mechanical clockwork.
 
@@ -64,3 +66,19 @@ A uniquely named 1920×1080 PNG and silent VP9/WebM motion preview were captured
 - Location: ignored `artifacts/arc-angel-review/`
 
 Runtime binary assets, binary test fixtures and preserved original models each change by **0 bytes**. The source/documentation net change is approximately **-19.9 KiB** relative to the Git checkpoint, excluding unrelated Brand Kit work. Temporary preview media stays ignored for human review. Existing saved parameters can retain earlier values; Reset Parameters restores this authored look. Human artistic approval and the application's end-to-end recording/casting workflow remain outside these automated checks. Changes are uncommitted.
+
+## Updated character specification — 2026-12-01
+
+The latest supplied front-view reference (`codex-clipboard-d826564f-f160-4282-8e4d-4809f985f32a.png`) supersedes the earlier character anatomy: upright, broad angular shoulders and chest, a narrow waist, a compact pelvis, long close-set legs, a small featureless faceted head, two lowered bent arms ending in compact polygonal hands, and symmetric arched wings with broad overlapping triangular feather plates. Body and wings use the same pale material family. Cylindrical muscles, tubular fingers, dense quad-grid seams, the waist belt and asymmetric swept feather silhouette are removed. The image is a shape reference only, not a runtime texture or model.
+
+Geometry stays Y-up with connected shoulder/elbow/wrist and hip/knee pivots. Authored polygon rings, capped ends and triangulated surfaces produce the large facets; wing roots rise from behind the shoulders into three articulated spans per side. Twelve broad primaries plus twelve smaller coverts per wing retain inexpensive instancing; low quality uses nine of each. Existing twelve patterns, Audio Intelligence channels, shared timing, camera authority, palette controls and hard-zero permissions remain. The scene/halo/orbits retain their existing identity. No preset ID, revision or parameter migration is needed for this geometry-only change.
+
+Validation will check actual anatomy, symmetric rest wings and close-set legs in addition to the existing audio, controls and resource tests. Production-canvas review and unique fresh captures are required; human approval of the updated character remains separate.
+
+### Updated-character validation and evidence
+
+Thirteen focused tests passed (seven preset authoring; six anatomy, symmetry, articulation, hard-zero and resource-lifecycle tests). The production GPU suite passed on Apple M3 Pro / ANGLE Metal: twelve patterns, manual body/wing controls, six palette roles, quiet/build/snare/drop response, canonical event progression, pause/resume/seek/lockoff, shared camera modes, Auto Performance saved authority, portrait/ultrawide resize, re-entry and resource release. No external model payloads or module/render/effect errors occurred. Focused TypeScript and ESLint passed; Vite production bundling passed with its existing large-chunk advisory. Asset audit reported zero policy violations and the standard development-export dry-run passed.
+
+Fresh actual-renderer evidence: `artifacts/arc-angel-review/arc-angel-finished-89ef605a-402f-458c-bd57-ea01c9891284.png` and `.webm`. The silent 1080p motion demonstration uses deterministic quiet/build/drop/vocal cues. The video was decoded and its moving wing/arm pose checked. Evidence stays ignored; the supplied image is not copied into runtime assets. The earlier palm-facing test is intentionally replaced by broad shoulder-to-waist, lowered angular hand, close-hip and mirrored resting-wing assertions for the latest reference.
+
+Storage for this change: runtime binaries **0 bytes**, binary test fixtures **0 bytes**, source/tests/documentation **2665 bytes net** relative to the starting checkpoint. No originals were removed. Changes are uncommitted. Human acceptance of this new character shape remains pending; existing recording/casting limitations are unchanged.

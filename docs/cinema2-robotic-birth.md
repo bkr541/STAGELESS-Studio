@@ -1,49 +1,76 @@
 # ROBOTIC BIRTH (Cinema 2.0)
 
-Two articulated silver robotic hands, one reaching down from the right and one reaching up from the left, cradle a small, pulsing core of warm light. The geometry is original and procedural (no shipped model or texture assets). A reference image set the mood: silver armour, amber joint lights and a dark studio.
+Two articulated chrome prosthetic hands cradle a small, pulsing core of warm light in haze. One hand descends from the top right and the other rises from the bottom left.
 
-**Status (2026-12-01): first pass.** The 3D element and a beat-locked idle performance exist. Pattern programs and Audio Intelligence choreography are not built yet; see [Next steps](#next-steps).
+**Status (2026-12-01):** the 3D element and a beat-locked idle performance exist. Pattern programs and Audio Intelligence choreography are not built yet; see [Next steps](#next-steps).
+
+## The hand model
+
+The hands are the owner-supplied **"Etherium Hand Prosthetic"** by ekngo92. It is licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and the source is <https://sketchfab.com/3d-models/etherium-hand-prosthetic-f6990a38c634427589d3ee2b459768b2>. The asset record `assets/cinema2/cinema2-robotic-birth-hand/asset.json` credits it, and the record appears in `public/cinema2/attributions.json`.
+
+`scripts/cinema2-assets/prepare-robotic-birth-hand.mjs` builds `public/cinema2/models/robotic-birth-hand.glb` from the original `robohands.glb`. Run it with:
+
+```
+node scripts/cinema2-assets/prepare-robotic-birth-hand.mjs /path/to/robohands.glb
+```
+
+The original is not in the repository; it stays in the owner's Downloads folder. The script keeps every surface and material. It does four things:
+
+1. **Mesh names:** gives each mesh a unique name. The source repeats `defaultMaterial`, which defeats the optimizer's round-trip check.
+2. **Finger joints:** splits the finger and knuckle meshes into their rigid pieces and nests them under named joint nodes, `finger-<f>-joint-<j>`.
+   - `f` is 0 for the thumb, then 1 (index) to 4 (little).
+   - `j` runs from 0 (knuckle) to 3 (tip). The thumb has 3 joints and each finger 4, so 19 joints in all.
+   - Each joint's origin is its pivot, so the runtime curls a finger by rotating its joints about local X.
+3. **Geometry:** simplifies to 72% (235,682 triangles, under the 250,000 per-asset limit) and compresses losslessly with meshopt.
+4. **Textures:** converts colour maps to WebP and caps all textures at 384 px. One file serves every quality tier.
+
+| | Value |
+|---|---|
+| File | 7,129,932 bytes (6.80 MiB) |
+| GPU | 24.3 MB (7.8 MB geometry, 16.5 MB textures); within the project's 32 MiB low-tier per-asset limit |
+| Installer budget | Raised from 164 MiB to 171 MiB, owner-approved on 2026-12-01 (`assets/cinema2/budgets.json`). The shipped total is 170.77 MB. |
 
 ## Files
 
 | Part | File |
 |---|---|
-| Domain: palette, camera, finger layout, the pure pose function | `src/components/vyzualz/cinema2/modules/roboticBirth/RoboticBirthDomain.ts` |
+| Domain: palette, camera, asset id, the pure pose function | `src/components/vyzualz/cinema2/modules/roboticBirth/RoboticBirthDomain.ts` |
 | Performance: shared beat clock, control reads | `src/components/vyzualz/cinema2/modules/roboticBirth/RoboticBirthPerformance.ts` |
-| Scene: hands, core, backdrop | `src/components/vyzualz/cinema2/modules/roboticBirth/RoboticBirthScene.ts` |
-| Native module (shared Three bridge) | `src/components/vyzualz/cinema2/modules/Cinema2RoboticBirthNativeModule.ts` |
+| Scene: hand placement and articulation, core, backdrop | `src/components/vyzualz/cinema2/modules/roboticBirth/RoboticBirthScene.ts` |
+| Native module: leases the hand model and drives the shared Three bridge | `src/components/vyzualz/cinema2/modules/Cinema2RoboticBirthNativeModule.ts` |
 | Preset manifest | `src/components/vyzualz/cinema2/presets/Cinema2RoboticBirthPreset.ts` |
 | Tests | `src/components/vyzualz/cinema2/__tests__/Cinema2RoboticBirthPreset.test.ts` |
 
-The preset is registered in `Cinema2FirstPartyPresetCatalog.ts` (role `reference`), and its module in `Cinema2ModuleRegistry.ts`.
+## The scene
 
-## The 3D element
-
-- **Each hand:**
-  - A palm block with a domed dorsal plate, a knuckle bar and amber status lights.
-  - Four three-joint fingers with dark joint caps, lit pivot pins, dorsal plates, amber sensors and lit fingertip rings.
-  - An opposed thumb.
-  - A ribbed forearm with an amber band and two pistons, ending in a drum shoulder covered in amber lights.
-- **Pose:** each palm faces the core and its fingers reach past it and curl around it. The lower hand mirrors the upper one, so together they read as one turning gesture.
-- **Core:** a hot HDR sphere inside a segmented shell of light dashes, a camera-facing halo with two sets of turning rays, and a warm point light that falls on the hands.
-- **Backdrop:** a dark slate studio, slightly lifted behind the core.
+- **Hands:** two clones of the leased model; the lower hand is a mirrored copy.
+  - Each hand's orientation is measured from its own palm frame (fingers along +Z, palm facing -Y). The palm faces the core and tilts toward the camera.
+  - The fingers get a cupping curl on top of the model's nearly straight rest pose.
+  - The clones share the lease's geometry and textures. The scene owns only its glowing copies of the `Gold` material, so the gold cables carry the warm joint light. It never changes or disposes the asset's own materials.
+- **Core:** a hot HDR sphere inside a segmented shell of light dashes, with a camera-facing halo of turning rays and a warm point light that falls on the chrome.
+- **Lighting:**
+  - A low cool fill.
+  - A soft cool key with shadows.
+  - A cool rim behind, for chrome edges.
+  - A warm shaft from above that scatters in the haze.
+- **Finish:** volumetric atmosphere (haze and light shafts), bloom and a cinematic finish.
 
 ## Performance
 
-Everything runs on the shared beat clock: locked to the track tempo with BPM Sync, a slow idle performance with no track, and held still while paused.
+Everything runs on the shared beat clock. With BPM Sync on, it follows the track tempo. With no track, it keeps a slow idle performance. While paused, it holds still.
 
 - **Breath:** the hands close in on the core and ease back every 16 beats.
-- **Ripple:** the fingers open and close one after another every 8 beats; the two hands are half a cycle apart.
+- **Finger ripple:** the fingers open and close one after another every 8 beats, the two hands half a cycle apart.
 - **Wrists:** a slow roll and bend.
-- **Heartbeat:** the core throbs on every beat, stronger on each bar.
-- **Lights:** the joint lights of the two hands breathe in opposite phase, and the shoulder drums turn slowly.
+- **Core:** it throbs on every beat, stronger on each bar.
+- **Cables:** the gold cables on the two hands breathe in opposite phase.
 
-`roboticBirthPose()` is pure. It already takes musical inputs (energy, kick, build, drop), which are zero for now:
+`roboticBirthPose()` is pure, and it already takes musical inputs, which are zero for now:
 
-- A build moves the hands closer in.
+- A build moves the hands in.
 - Energy tightens the fingers.
 - A kick flares the core.
-- A drop throws the hands open and flares the core hard.
+- A drop opens the hands and flares the core hard.
 
 ## Controls
 
@@ -52,35 +79,25 @@ Everything runs on the shared beat clock: locked to the track tempo with BPM Syn
 | Master Controls | Auto Performance, BPM Sync, Master Intensity, Music Reactivity |
 | Design → Hands | Reach, Finger Curl, Finger Motion, Wrist Motion, Animation Rate |
 | Design → Core | Core Size, Core Pulse, Core Rays |
-| Effects → Lighting | Core Light, Joint Lights, Reflection |
-| Effects → Finish | Bloom, Cinematic Finish |
-| Palette | Background, Metal, Joint Lights, Core |
-
-Auto Performance has four authored mood drives:
-- Reach follows the build.
-- Finger Curl follows the tension.
-- Core Light follows the peak.
-- Intensity drops in silence.
-
-The catalog's coverage step drives the remaining numeric controls.
+| Effects → Lighting | Core Light, Joint Lights (the gold cable glow), Reflection |
+| Effects → Finish | Bloom, Cinematic Finish, Atmosphere |
+| Palette | Background, Joint Lights, Core (the hands keep the model's own textured chrome) |
 
 ## Next steps
 
-1. **Music:** wire choreography rules (energy, kick, build, drop) to module properties and pass them to `roboticBirthPose()` in place of `ROBOTIC_BIRTH_SILENCE`.
-2. **Patterns:** add pattern programs (for example Cradle, Grasp, Release, Ignite) with Pattern, Pattern Change and Trigger, following ARC ANGEL.
+1. **Music:** wire choreography rules (energy, kick, build, drop) to module properties. Then pass them to `roboticBirthPose()` in place of `ROBOTIC_BIRTH_SILENCE`.
+2. **Patterns:** add pattern programs with Pattern, Pattern Change and Trigger, following ARC ANGEL. For example: Cradle, Grasp, Release, Ignite.
 3. **Camera:** add authored camera routes.
-4. **Look:** refine toward the reference.
-   - Steeper hand angles, so the forearms come in from the top and bottom of the frame, not across it.
-   - Rounder palms and fingertips.
-   - A better-placed thumb.
-   - Atmosphere and particles.
+4. **Look:**
+   - Consider a darker, smaller core so the chrome carries more of the frame.
+   - Add particles or embers in the light shaft.
 
 ## Verification
 
-- **Unit tests:** `Cinema2RoboticBirthPreset.test.ts` covers four things:
-  - The preset compiles and passes the first-party authoring gate.
-  - The beat-locked heartbeat and the finger ripple.
-  - The musical hooks.
-  - The scene builds, animates, keeps the fingertips outside the core, and disposes cleanly.
-- **Catalog-wide tests:** Auto Performance coverage and its inventory pass with this preset in the catalog.
-- **Render:** a review through the real runtime on the Mac GPU. The harness is `.development/robotic-birth/` (git-ignored; run it with `node .development/robotic-birth/run.mjs` against the dev server). The frames are in `artifacts/robotic-birth/`.
+- **Unit tests:** `Cinema2RoboticBirthPreset.test.ts` covers:
+  - The preset compiles, passes the first-party authoring gate, and is in the catalog.
+  - The shipped GLB has all 19 named joints, and its asset record carries the CC BY 4.0 credit.
+  - The beat-locked heartbeat, the finger ripple, and the musical hooks.
+  - The scene poses both hands from the joint layout, keeps the fingertips outside the core, and glows only its own gold copies. It disposes only what it created.
+- **Assets:** `npm run assets:check` passes (49 assets, 170.77 MB). `npm run audit:assets -- --check` reports 0 policy violations.
+- **Render:** two review passes through the real runtime on the Mac GPU. The harness is `.development/robotic-birth/` (git-ignored); run `node .development/robotic-birth/run.mjs` against the dev server. Frames are saved to `artifacts/robotic-birth/`.

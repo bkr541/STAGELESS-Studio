@@ -1,0 +1,11 @@
+{
+  "id": "cinema2-robotic-birth-hand",
+  "kind": "model",
+  "compression": "meshopt",
+  "license": "CC-BY-4.0",
+  "origin": "Owner-supplied Downloads/robohands.glb; prepared with scripts/cinema2-assets/prepare-robotic-birth-hand.mjs. Unique mesh names; finger and knuckle meshes split into their rigid pieces under named joint nodes (finger-<f>-joint-<j>) for articulation; geometry simplified to 72% to fit the per-asset triangle limit and compressed losslessly; color textures converted to WebP; all textures capped to 384px. One file serves every quality tier.",
+  "files": {
+    "high": "public/cinema2/models/robotic-birth-hand.glb"
+  },
+  "attribution": "Etherium Hand Prosthetic by ekngo92 (https://sketchfab.com/ekngo92), https://sketchfab.com/3d-models/etherium-hand-prosthetic-f6990a38c634427589d3ee2b459768b2, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: finger pieces split into a joint hierarchy, geometry simplified and compressed, textures resized and color maps converted to WebP."
+}

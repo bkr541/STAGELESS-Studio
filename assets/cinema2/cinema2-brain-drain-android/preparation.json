@@ -1,0 +1,23 @@
+{
+  "sourceSha256": "ce124f1101326d1941b3a5b48f9806af7607c979fefecf558414e5d55e666d05",
+  "runtimeSha256": "d4cecf723e58ecb006d801cab8f1342f1a19afd10892f549d47e25d0325910fe",
+  "runtimeBytes": 7190092,
+  "joints": [
+    "drain-root",
+    "drain-head",
+    "drain-shoulder--1",
+    "drain-elbow--1",
+    "drain-wrist--1",
+    "drain-shoulder-1",
+    "drain-elbow-1",
+    "drain-wrist-1",
+    "drain-hip--1",
+    "drain-knee--1",
+    "drain-hip-1",
+    "drain-knee-1"
+  ],
+  "triangles": 175702,
+  "textureLimit": 1024,
+  "losslessGeometry": true,
+  "notes": []
+}

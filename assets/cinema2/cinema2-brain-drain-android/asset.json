@@ -1,0 +1,9 @@
+{
+  "id": "cinema2-brain-drain-android",
+  "kind": "model",
+  "compression": "meshopt",
+  "license": "CC-BY-4.0",
+  "origin": "User-supplied Downloads/brain drain/humanoid_robot_ai.glb. Prepared by scripts/cinema2-assets/prepare-brain-drain-android.mjs: all 175702 triangles and original 1024px texture resolution retained; legacy specular/glossiness converted to PBR, whole-body baked emission removed, weighted 12-joint rig added, geometry compressed losslessly. Original retained in Downloads; source/runtime hashes in preparation.json. One file serves all quality tiers within their GPU budgets.",
+  "files": { "high": "public/cinema2/models/brain-drain-android.glb" },
+  "attribution": "Humanoid robot Ai by 3dUVpro (https://sketchfab.com/3dUVpro), https://sketchfab.com/3d-models/humanoid-robot-ai-e5de866d076646be8f20c610fefbbbcf, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Modified by STAGELESS: weighted articulated skeleton added, material workflow converted to PBR and whole-body emission removed, geometry losslessly compressed. All source triangles and texture resolution retained."
+}

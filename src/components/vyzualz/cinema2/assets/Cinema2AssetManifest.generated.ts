@@ -699,6 +699,25 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
+    "id": "cinema2-robotic-birth-hand",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Etherium Hand Prosthetic by ekngo92 (https://sketchfab.com/ekngo92), https://sketchfab.com/3d-models/etherium-hand-prosthetic-f6990a38c634427589d3ee2b459768b2, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: finger pieces split into a joint hierarchy, geometry simplified and compressed, textures resized and color maps converted to WebP.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/robotic-birth-hand.glb",
+        "bytes": 7129932,
+        "triangles": 235682
+      }
+    },
+    "gpuBytes": {
+      "high": 24308028,
+      "medium": 24308028,
+      "low": 24308028
+    }
+  },
+  {
     "id": "cinema2-say-it-glyphs",
     "kind": "model",
     "compression": "none",

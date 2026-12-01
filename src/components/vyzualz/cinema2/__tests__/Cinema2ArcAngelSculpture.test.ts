@@ -24,7 +24,7 @@ describe('ARC ANGEL original procedural sculpture', () => {
     const { root, sculpture } = make(); sculpture.apply(performance(), 'high', .8)
     expect(root.getObjectByName('neck-pivot')?.children).toHaveLength(2)
     expect(root.getObjectByName('floating-halo')).toBeTruthy()
-    expect(sculpture.inspect()).toMatchObject({ provenance: 'original-procedural', armRigs: 2, wingRigs: 2, wingJoints: 6, featherCount: 36, clipGroups: 0 })
+    expect(sculpture.inspect()).toMatchObject({ provenance: 'original-procedural', armRigs: 2, wingRigs: 2, wingJoints: 6, featherCount: 24, clipGroups: 0 })
     let triangles = 0
     root.traverse(o => {
       const mesh = o as THREE.Mesh
@@ -39,14 +39,26 @@ describe('ARC ANGEL original procedural sculpture', () => {
     expect(bounds.min.y).toBeGreaterThan(-4.1); expect(bounds.max.y).toBeGreaterThan(2.7)
     sculpture.dispose()
   })
-  it('presents both open palms to the low reference camera', () => {
-    const { sculpture } = make(); sculpture.apply(performance(), 'high', .8)
-    sculpture.root.updateMatrixWorld(true)
+  it('matches the new broad-shouldered anatomy, lowered angular hands and mirrored rest wings', () => {
+    const { root, sculpture } = make(); sculpture.apply(performance('awakening', { movement: 0 }), 'high', .8)
+    root.updateMatrixWorld(true)
+    const torso = root.getObjectByName('arc-angel-faceted-torso') as THREE.Mesh
+    const positions = torso.geometry.getAttribute('position')
+    const widthAt = (y: number) => Array.from({ length: positions.count }, (_, i) => i).filter(i => Math.abs(positions.getY(i) - y) < .001).reduce((max, i) => Math.max(max, Math.abs(positions.getX(i))), 0)
+    expect(widthAt(.82)).toBeGreaterThan(widthAt(-.42) * 2)
+    expect(positions.count).toBeLessThan(100)
     for (const wrist of sculpture.wrists) {
-      const normal = new THREE.Vector3(0, 0, 1).applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(wrist.matrixWorld))
-      const view = new THREE.Vector3(-2.8, -1.7, 10.3).sub(wrist.getWorldPosition(new THREE.Vector3())).normalize()
-      expect(normal.dot(view)).toBeGreaterThan(.4)
+      expect(wrist.children).toHaveLength(1)
+      expect(wrist.children[0]!.name).toMatch(/^arc-angel-angular-hand-/)
+      const hand = wrist.getWorldPosition(new THREE.Vector3())
+      expect(hand.y).toBeLessThan(-.5); expect(Math.abs(hand.x)).toBeGreaterThan(1.7)
     }
+    const hips = [-1, 1].map(side => root.getObjectByName(`hip-${side}`)!)
+    expect(hips[1]!.position.x - hips[0]!.position.x).toBeCloseTo(.36)
+    const left = root.getObjectByName('wing-root--1')!, right = root.getObjectByName('wing-root-1')!
+    const lb = new THREE.Box3().setFromObject(left), rb = new THREE.Box3().setFromObject(right)
+    expect(lb.min.x).toBeCloseTo(-rb.max.x, 3); expect(lb.max.y).toBeCloseTo(rb.max.y, 3)
+    expect(root.getObjectByName('wing-1-leading-panel-0')).toBeTruthy()
     sculpture.dispose()
   })
   it('gives every pattern distinct joint targets and advances actual wrists and feather matrices', () => {
@@ -79,7 +91,7 @@ describe('ARC ANGEL original procedural sculpture', () => {
   })
   it('reduces feather detail, respects visibility and disposes owned resources once', () => {
     const { root, sculpture } = make(); sculpture.apply(performance('awakening', { 'model-visible': 0 }), 'low', .8)
-    expect(sculpture.root.visible).toBe(false); expect(sculpture.inspect().featherCount).toBe(24)
+    expect(sculpture.root.visible).toBe(false); expect(sculpture.inspect().featherCount).toBe(18)
     let geometry: THREE.BufferGeometry | undefined
     root.traverse(o => { if ((o as THREE.Mesh).isMesh) geometry ??= (o as THREE.Mesh).geometry })
     const dispose = vi.spyOn(geometry!, 'dispose')
