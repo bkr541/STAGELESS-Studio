@@ -34,31 +34,73 @@ describe('ARC ANGEL original procedural sculpture', () => {
       triangles += (mesh.geometry.index?.count ?? mesh.geometry.getAttribute('position').count) / 3 * ((mesh as THREE.InstancedMesh).count ?? 1)
     })
     expect(triangles).toBeLessThan(200000)
-    for (const wrist of sculpture.wrists) { expect(wrist.parent?.name).toMatch(/^elbow-/); expect(wrist.position.x).toBe(.87) }
+    for (const wrist of sculpture.wrists) {
+      expect(wrist.parent?.name).toMatch(/^elbow-/)
+      expect(wrist.position.length()).toBeCloseTo(Math.hypot(.88,.34))
+    }
     const bounds = new THREE.Box3().setFromObject(root)
     expect(bounds.min.y).toBeGreaterThan(-4.1); expect(bounds.max.y).toBeGreaterThan(2.7)
     sculpture.dispose()
   })
-  it('matches the new broad-shouldered anatomy, lowered angular hands and mirrored rest wings', () => {
+  it('builds sculpted anatomical volume, open palms and a staggered levitation bind pose', () => {
     const { root, sculpture } = make(); sculpture.apply(performance('awakening', { movement: 0 }), 'high', .8)
     root.updateMatrixWorld(true)
     const torso = root.getObjectByName('arc-angel-faceted-torso') as THREE.Mesh
     const positions = torso.geometry.getAttribute('position')
     const widthAt = (y: number) => Array.from({ length: positions.count }, (_, i) => i).filter(i => Math.abs(positions.getY(i) - y) < .001).reduce((max, i) => Math.max(max, Math.abs(positions.getX(i))), 0)
-    expect(widthAt(.82)).toBeGreaterThan(widthAt(-.42) * 2)
-    expect(positions.count).toBeLessThan(100)
+    expect(widthAt(.60)).toBeGreaterThan(widthAt(-.55) * 2)
+    expect(positions.count).toBeLessThan(200)
+    const centerZ = (y: number) => {
+      const values = Array.from({length:positions.count},(_,i)=>i).filter(i=>Math.abs(positions.getY(i)-y)<.001).map(i=>positions.getZ(i))
+      return (Math.min(...values)+Math.max(...values))/2
+    }
+    expect(centerZ(-.96)-centerZ(.60)).toBeGreaterThan(.14)
+    const head = root.getObjectByName('arc-angel-featureless-head') as THREE.Mesh
+    head.geometry.computeBoundingBox()
+    const skull = head.geometry.boundingBox!.getSize(new THREE.Vector3())
+    expect(skull.z).toBeGreaterThan(.35); expect(skull.x).toBeGreaterThan(.42)
     for (const wrist of sculpture.wrists) {
       expect(wrist.children).toHaveLength(1)
       expect(wrist.children[0]!.name).toMatch(/^arc-angel-angular-hand-/)
       const hand = wrist.getWorldPosition(new THREE.Vector3())
-      expect(hand.y).toBeLessThan(-.5); expect(Math.abs(hand.x)).toBeGreaterThan(1.7)
+      expect(hand.y).toBeLessThan(0); expect(Math.abs(hand.x)).toBeGreaterThan(1.7)
+      // An open palm plus thumb and four fingers, all closed components in one draw.
+      const mesh = wrist.children[0] as THREE.Mesh, g = mesh.geometry
+      const parents = Array.from({length:g.getAttribute('position').count},(_,i)=>i)
+      const find = (i:number):number => parents[i]===i?i:(parents[i]=find(parents[i]!))
+      for(let i=0;i<g.index!.count;i+=3){const a=find(g.index!.getX(i));parents[find(g.index!.getX(i+1))]=a;parents[find(g.index!.getX(i+2))]=a}
+      expect(new Set(parents.map((_,i)=>find(i))).size).toBe(6)
+      const palmNormal = new THREE.Vector3(-Math.sin(.90)*Math.cos(.45),Math.cos(.90)*Math.cos(.45),Math.sin(.45)).transformDirection(mesh.matrixWorld)
+      expect(palmNormal.y).toBeGreaterThan(.8)
     }
-    const hips = [-1, 1].map(side => root.getObjectByName(`hip-${side}`)!)
-    expect(hips[1]!.position.x - hips[0]!.position.x).toBeCloseTo(.36)
+    const hips = [-1, 1].map(side => root.getObjectByName(`arc-angel-hip-bind-${side}`)!)
+    expect(hips[0]!.position.z - hips[1]!.position.z).toBeGreaterThan(.2)
+    for(const side of [-1,1])expect(root.getObjectByName(`arc-angel-knee-bind-${side}`)!.rotation.x).toBeGreaterThan(.2)
     const left = root.getObjectByName('wing-root--1')!, right = root.getObjectByName('wing-root-1')!
     const lb = new THREE.Box3().setFromObject(left), rb = new THREE.Box3().setFromObject(right)
     expect(lb.min.x).toBeCloseTo(-rb.max.x, 3); expect(lb.max.y).toBeCloseTo(rb.max.y, 3)
     expect(root.getObjectByName('wing-1-leading-panel-0')).toBeTruthy()
+    sculpture.dispose()
+  })
+  it('creates closed, nondegenerate anatomy once and keeps geometry stable through animation', () => {
+    const {root,sculpture}=make(),geometries=new Map<THREE.BufferGeometry,Float32Array>()
+    root.traverse(o=>{
+      const mesh=o as THREE.Mesh
+      if(!mesh.isMesh||!/^arc-angel-(faceted-torso|featureless-head|integrated-neck|upper-arm-|forearm-|angular-hand-|thigh-|calf-|foot-)/.test(mesh.name))return
+      const g=mesh.geometry,p=g.getAttribute('position'),normal=g.getAttribute('normal'),edges=new Map<string,number>()
+      for(let i=0;i<normal.count;i++)expect(new THREE.Vector3().fromBufferAttribute(normal,i).length()).toBeCloseTo(1,4)
+      for(let i=0;i<g.index!.count;i+=3){
+        const ids=[g.index!.getX(i),g.index!.getX(i+1),g.index!.getX(i+2)]
+        const a=new THREE.Vector3().fromBufferAttribute(p,ids[0]!),b=new THREE.Vector3().fromBufferAttribute(p,ids[1]!),c=new THREE.Vector3().fromBufferAttribute(p,ids[2]!)
+        expect(b.sub(a).cross(c.sub(a)).lengthSq()).toBeGreaterThan(1e-14)
+        for(let j=0;j<3;j++){const edge=[ids[j]!,ids[(j+1)%3]!].sort((a,b)=>a-b).join(':');edges.set(edge,(edges.get(edge)??0)+1)}
+      }
+      expect([...edges.values()].every(count=>count===2)).toBe(true)
+      geometries.set(g,new Float32Array(p.array))
+    })
+    expect(geometries.size).toBe(9)
+    for(const {value} of ARC_ANGEL_PATTERNS)sculpture.apply(performance(value,{}, {kick:1,snare:1,drop:1},12),'high',.8)
+    for(const [geometry,positions]of geometries)expect(geometry.getAttribute('position').array).toEqual(positions)
     sculpture.dispose()
   })
   it('gives every pattern distinct joint targets and advances actual wrists and feather matrices', () => {

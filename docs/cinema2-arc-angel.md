@@ -1,6 +1,6 @@
 # ARC ANGEL — reference-matched procedural composition
 
-The current character specification is the **Updated character specification** below, based on the latest supplied faceted front-view angel. Earlier reference details and validation records are retained as history.
+The current character specification is **Anatomical geometry reconstruction** below, based on the second supplied levitating humanoid reference. Earlier reference details and validation records are retained as history.
 
 ## Earlier authored target — 2026-12-01 (superseded character shape)
 
@@ -82,3 +82,41 @@ Thirteen focused tests passed (seven preset authoring; six anatomy, symmetry, ar
 Fresh actual-renderer evidence: `artifacts/arc-angel-review/arc-angel-finished-89ef605a-402f-458c-bd57-ea01c9891284.png` and `.webm`. The silent 1080p motion demonstration uses deterministic quiet/build/drop/vocal cues. The video was decoded and its moving wing/arm pose checked. Evidence stays ignored; the supplied image is not copied into runtime assets. The earlier palm-facing test is intentionally replaced by broad shoulder-to-waist, lowered angular hand, close-hip and mirrored resting-wing assertions for the latest reference.
 
 Storage for this change: runtime binaries **0 bytes**, binary test fixtures **0 bytes**, source/tests/documentation **2665 bytes net** relative to the starting checkpoint. No originals were removed. Changes are uncommitted. Human acceptance of this new character shape remains pending; existing recording/casting limitations are unchanged.
+
+## Anatomical geometry reconstruction — 2026-12-01
+
+The current anatomy target is the second reference supplied with the ARCHANGEL reconstruction request: a slender, sculpted, faceted celestial humanoid with a raised abstract cranium, integrated neck/clavicles, rib cage and abdominal planes flowing into the pelvis, relaxed open palms, staggered bent legs and anatomical descending feet. This supersedes the upright block-profile body described above. Preserve the current wings, feathers, halo, environment, palette, shaders, light setup, camera and all existing musical/transport/permission logic.
+
+Implementation scope: construct bounded closed BufferGeometry from nonuniform anatomical cross-sections, with authored centerline curvature and localized front/back volume. Keep the named dynamic joints and their existing musical offsets; use static anatomical bind groups to establish the levitating pose without rotating the wing rig. Geometry and normals are built once per sculpture construction and disposed through its existing ownership set. Compare identical production-camera/time/settings captures before and after, plus diagnostic front/three-quarter/side rotations; measure body and whole-sculpture triangles, vertices, unique geometry bytes and mesh counts. Verify finite, nondegenerate geometry, connected joint envelopes, all twelve programs, zero motion/Lock Off, wing invariance and disposal.
+
+
+### Implementation and measured geometry
+
+The audit confirmed that the prior figure was not an imported or skeletal model: it used closed, custom indexed ring profiles, independent meshes and named transform groups. The old shared six/eight-sided profiles used uniform circumferential samples, computed vertex normals and the existing flat-shaded PBR/rim material. The current reconstruction replaces the body profiles in `ArcAngelAnatomy.ts`; `ArcAngelSculpture.ts` still owns materials, dynamic joints, feather instances and resource disposal.
+
+- Head/neck: shaped rounded cranial sections, forehead/occipital volume, jaw/chin taper and an abstract raised facial plane; tapered neck sections overlap the trapezius and jaw.
+- Torso/pelvis: one continuous closed mesh from clavicle/rib cage through paired pectoral planes, sternum, obliques, abdomen and lumbar curvature into the rounded pelvis. Width, depth, anterior/posterior fullness and section centerlines vary independently.
+- Arms/hands: rounded faceted deltoid and upper-arm contours, curved forearm sections, narrow wrists, and a palm, thumb and four gently curved fingers consolidated into one hand geometry. Baked wrist extension and supination expose the palms.
+- Legs/feet: shaped thigh/calf/knee profiles, narrow ankles, recognizable heel/instep/forefoot volumes and blunt toe regions. Static hip/knee bind groups provide counter-rotation, slight inward convergence, depth staggering and knee flexion. Extended thigh roots overlap inside the pelvis.
+- Pose: a static body-only frame supplies the three-quarter turn and backward extension. The existing `sternum-pivot`, neck, shoulder, elbow, wrist, hip and knee identifiers remain; all formulas in `apply()` and all Performance/Pattern/Audio Intelligence/transport code remain unchanged. Wings remain attached directly to the original sternum group and the halo remains on the original figure root.
+
+| Sculpture measurement, High quality | Before | After |
+| --- | ---: | ---: |
+| Rendered body triangles | 740 | 2,792 |
+| Unique body position vertices | 301 | 884 |
+| Unique body geometry buffers, including normals/UV/index | 12,560 B | 38,560 B |
+| Body meshes | 15 | 15 |
+| Whole figure triangles, including instanced feathers and halo | 3,628 | 5,680 |
+| Whole figure meshes | 34 | 34 |
+
+The increase is 2,052 rendered triangles and 26,000 buffer bytes (25.4 KiB). Geometry is constructed once, shared between paired limbs, and never rewritten by animation. Hand construction disposes its temporary CPU-only component geometries after merging. There are no new materials, shader programs, runtime dependencies, textures or external models. Actual FPS/long-duration performance certification is not inferred from triangle counts.
+
+### Reconstruction verification
+
+Fourteen focused tests passed: seven preset integration checks and seven sculpture checks. Coverage includes finite unit normals, closed two-manifold edges, nondegenerate triangles, anatomical volumes/open palms, static geometry buffers across all twelve programs, musical articulation, zero Movement/Articulation/Wing Motion and Lock Off, visibility/quality and disposal. Focused TypeScript and ESLint passed. The existing real Cinema 2.0 GPU suite passed on Apple M3 Pro / ANGLE Metal: all twelve programs, geometry controls, palette, shared music/build/snare/drop, Pattern Change, pause/resume, Lock Off, seek, camera modes, Auto Performance, portrait/ultrawide, re-entry and resource cleanup; no page errors, external model requests or module/pass/effect failures.
+
+Matched 1500×864 production captures and geometry snapshots are retained in ignored `artifacts/archangel-anatomy/`: `before-production.png`, `after-production.png`, `before.json` and `after.json`. Camera values, material properties, wing vertex/index buffers and feather instance transforms compare identically at the same held state. Diagnostic `after-front.png`, `after-three-quarter.png` and `after-side.png` rotate the figure for inspection and hide the wings/halo only in the test capture, so the anatomy is unobstructed; these are not shipped scene changes. The production GPU suite report remains in ignored `artifacts/arc-angel-review/report.json`.
+
+The figure remains intentionally abstract and faceted. Limbs retain overlapping closed meshes at articulated joints rather than a welded/skinned surface; fingers have authored relaxed curves and follow their wrist, without independent finger animation. Human artistic acceptance of the silhouette remains pending. No commit or publication was requested.
+
+Asset audit passed with zero policy violations; the development-export dry run passed. Net runtime binary assets: **0 bytes**. Net binary test fixtures: **0 bytes**. No originals were removed. Net source/tests/documentation: **16322 bytes**. Temporary reference/render evidence remains ignored.

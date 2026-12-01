@@ -3,11 +3,11 @@ import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import { blendArcAngelPose, clamp01 } from './ArcAngelDomain'
 import { blendArcAngelStage } from './ArcAngelPatterns'
 import type { ArcAngelPerformance } from './ArcAngelPerformance'
+import { createArcAngelAnatomy } from './ArcAngelAnatomy'
 
-type Profile = readonly (readonly [number, number, number])[]
 type Arm = { shoulder: Three.Group; elbow: Three.Group; wrist: Three.Group; side: number }
 type Wing = { joints: Three.Group[]; feathers: Three.InstancedMesh[]; coverts: Three.InstancedMesh[]; side: number }
-const TAU = Math.PI * 2, FEATHERS = 4
+const FEATHERS = 4
 const WING_ANGLES = [.78, -.36, -.24] as const
 
 /** Reference composition: a two-armed faceted figure, swept layered wings, and a floating tilted halo. */
@@ -38,30 +38,43 @@ export class ArcAngelSculpture {
     this.plumage = this.panelMaterial(0xb0b7bc, .08)
     this.haloMaterial = this.ownMaterial(new T.MeshStandardMaterial({ color: 0xffe7c9, emissive: 0xffdfb3, emissiveIntensity: 2.8, roughness: .4 }))
     this.torso = new T.Group(); this.torso.name = 'sternum-pivot'; this.root.add(this.torso)
-    const chest = this.mesh(this.torso, this.profile([[-1.40,.20,.17],[-1.19,.38,.23],[-.84,.35,.22],[-.42,.27,.18],[-.08,.30,.21],[.46,.52,.30],[.82,.64,.29],[1.04,.30,.18],[1.17,.13,.12]], 8), this.body)
+    const anatomy = createArcAngelAnatomy(lib)
+    for (const geometry of Object.values(anatomy)) this.geo(geometry)
+    // Static body bind frame establishes the pose; the existing live joints keep their offsets.
+    // Wings remain on sternum-pivot, so the anatomical turn does not change their arrangement.
+    const bodyAxis = new T.Group(); bodyAxis.name = 'arc-angel-anatomical-axis'
+    bodyAxis.rotation.set(-.08,.30,-.018); this.torso.add(bodyAxis)
+    const chest = this.mesh(bodyAxis, anatomy.torso, this.body)
     chest.name = 'arc-angel-faceted-torso'
-    this.head = new T.Group(); this.head.name = 'neck-pivot'; this.head.position.y = 1.15; this.torso.add(this.head)
-    this.mesh(this.head, this.profile([[0,.105,.10],[.17,.11,.10]], 6), this.body)
-    const face = this.mesh(this.head, this.profile([[.13,.14,.12],[.24,.22,.18],[.55,.23,.19],[.76,.17,.16],[.79,.10,.10]], 8), this.body)
+    this.head = new T.Group(); this.head.name = 'neck-pivot'; this.head.position.y = 1.10; bodyAxis.add(this.head)
+    this.mesh(this.head, anatomy.neck, this.body).name = 'arc-angel-integrated-neck'
+    const face = this.mesh(this.head, anatomy.head, this.body)
     face.name = 'arc-angel-featureless-head'
-    const upper = this.profile([[0,.14,.14],[.22,.22,.19],[.55,.17,.15],[1.04,.105,.10]], 6); upper.rotateZ(-Math.PI / 2)
-    const forearm = this.profile([[0,.105,.10],[.22,.155,.13],[.59,.10,.09],[.87,.065,.065]], 6); forearm.rotateZ(-Math.PI / 2)
-    const hand = this.profile([[0,.065,.06],[.10,.11,.085],[.26,.10,.075],[.33,.055,.055]], 6); hand.rotateZ(-Math.PI / 2)
+    // Bake relaxed forearm supination/curvature into the bind geometry, not the musical controller.
+    const forearmRest = .18
+    anatomy.forearm.rotateZ(forearmRest); anatomy.hand.rotateX(.45); anatomy.hand.rotateZ(.90)
     for (const side of [-1,1]) {
-      const shoulder = new T.Group(); shoulder.name = `shoulder-${side}`; shoulder.position.set(side*.58,.80,0); shoulder.scale.x = side; this.torso.add(shoulder)
-      this.mesh(shoulder,upper,this.body)
-      const elbow = new T.Group(); elbow.name = `elbow-${side}`; elbow.position.x = 1.04; shoulder.add(elbow); this.mesh(elbow,forearm,this.body)
-      const wrist = new T.Group(); wrist.name = `wrist-${side}`; wrist.position.x = .87; elbow.add(wrist)
-      this.mesh(wrist,hand,this.body).name = `arc-angel-angular-hand-${side}`
+      const shoulder = new T.Group(); shoulder.name = `shoulder-${side}`; shoulder.position.set(side*.52,.74,-.09); shoulder.scale.x = side; bodyAxis.add(shoulder)
+      this.mesh(shoulder,anatomy.upperArm,this.body).name = `arc-angel-upper-arm-${side}`
+      const elbow = new T.Group(); elbow.name = `elbow-${side}`; elbow.position.x = 1.04; shoulder.add(elbow)
+      this.mesh(elbow,anatomy.forearm,this.body).name = `arc-angel-forearm-${side}`
+      const wrist = new T.Group(); wrist.name = `wrist-${side}`
+      wrist.position.set(.88*Math.cos(forearmRest)-.34*Math.sin(forearmRest),.88*Math.sin(forearmRest)+.34*Math.cos(forearmRest),0); elbow.add(wrist)
+      this.mesh(wrist,anatomy.hand,this.body).name = `arc-angel-angular-hand-${side}`
       this.arms.push({ shoulder,elbow,wrist,side }); this.wrists.push(wrist)
     }
-    const thigh = this.profile([[-1.28,.115,.12],[-.80,.17,.17],[-.22,.215,.21],[0,.19,.20]], 6)
-    const shin = this.profile([[-1.18,.055,.07],[-.70,.11,.12],[-.30,.14,.14],[0,.115,.12]], 6)
-    const foot = this.profile([[-.29,.015,.025],[-.14,.065,.10],[.10,.065,.11]], 6)
     for (const side of [-1,1]) {
-      const hip = new T.Group(); hip.name = `hip-${side}`; hip.position.set(side*.18,-1.22,0); this.torso.add(hip); this.mesh(hip,thigh,this.body)
-      const knee = new T.Group(); knee.name = `knee-${side}`; knee.position.y = -1.28; hip.add(knee); this.mesh(knee,shin,this.body)
-      this.mesh(knee,foot,this.body,[0,-1.16,.04]); this.legs.push({ hip,knee,side })
+      const bind = new T.Group(); bind.name = `arc-angel-hip-bind-${side}`
+      bind.position.set(side*.155,-1.22,side<0?.13:-.08)
+      bind.rotation.set(side<0?-.19:-.11,-.12,-side*.035); bodyAxis.add(bind)
+      const hip = new T.Group(); hip.name = `hip-${side}`; bind.add(hip)
+      this.mesh(hip,anatomy.thigh,this.body).name = `arc-angel-thigh-${side}`
+      const kneeBind = new T.Group(); kneeBind.name = `arc-angel-knee-bind-${side}`
+      kneeBind.position.set(0,-1.28,.025); kneeBind.rotation.x=side<0?.27:.22; hip.add(kneeBind)
+      const knee = new T.Group(); knee.name = `knee-${side}`; kneeBind.add(knee)
+      this.mesh(knee,anatomy.shin,this.body).name = `arc-angel-calf-${side}`
+      this.mesh(knee,anatomy.foot,this.body,[0,-1.16,-.025]).name = `arc-angel-foot-${side}`
+      this.legs.push({ hip,knee,side })
     }
     const feather = this.featherGeometry()
     for (const side of [-1,1]) {
@@ -101,17 +114,6 @@ export class ArcAngelSculpture {
     }
     material.customProgramCacheKey=()=>`arc-angel-facets-${edge}`
     return material
-  }
-  /** Authored polygon rings, not interpolated cylinders. Caps close every limb and head. */
-  private profile(profile:Profile,segments:number) {
-    const positions:number[]=[],uv:number[]=[],indices:number[]=[]
-    for(const [i,[y,w,d]] of profile.entries())for(let j=0;j<=segments;j++) {
-      const angle=j*TAU/segments;positions.push(Math.sin(angle)*w,y,Math.cos(angle)*d);uv.push(j/segments,i/(profile.length-1))
-      if(i<profile.length-1&&j<segments){const a=i*(segments+1)+j,b=a+segments+1;indices.push(a,a+1,b,a+1,b+1,b)}
-    }
-    const top=(profile.length-1)*(segments+1)
-    for(let j=1;j<segments-1;j++)indices.push(0,j+1,j,top,top+j,top+j+1)
-    return this.indexedGeometry(positions,uv,indices)
   }
   private indexedGeometry(positions:number[],uv:number[],indices:number[]) {
     const T=this.lib.THREE,g=this.geo(new T.BufferGeometry());g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();return g
