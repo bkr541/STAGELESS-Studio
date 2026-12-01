@@ -1125,6 +1125,7 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
       {!backgrounded && <VyzualzAudioDock
         compact={stageFocus}
         expandable
+        compactLayout
         unifiedTimeline={
           activeLowerSurface === 'trackMap' &&
           !lowerWorkspaceCollapsed &&

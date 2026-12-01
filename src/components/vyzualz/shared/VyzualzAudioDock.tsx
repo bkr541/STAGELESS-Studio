@@ -193,10 +193,14 @@ export interface VyzualzAudioDockProps {
   lowerReservedAction?: ReactNode
   /** Header activity destination for this dock's track-analysis work. */
   activityPage?: AppPageId
+  /** Reduced-height expanded layout (React, Performance Manager): title over one transport row (load, playlist,
+   *  previous / play / next, audio source) on the left; BPM over volume, then Sync / reserved key / Cue on the right. */
+  compactLayout?: boolean
 }
 
 export function VyzualzAudioDock({
   compact = false,
+  compactLayout = false,
   expandable = false,
   deckLabel,
   unifiedTimeline = false,
@@ -873,6 +877,7 @@ export function VyzualzAudioDock({
     'vz-transport-dock',
     expandable ? 'vz-transport-dock--expandable' : '',
     !liveInputSelected && dockCollapsed ? 'vz-transport-dock--collapsed' : '',
+    compactLayout && !liveInputSelected && !dockCollapsed ? 'vz-transport-dock--compact' : '',
     compact ? 'vz-transport-dock--focus' : '',
     liveInputSelected ? 'vz-transport-dock--live-input' : '',
   ].filter(Boolean).join(' ')
@@ -1050,35 +1055,17 @@ export function VyzualzAudioDock({
         title={liveInputSelected ? 'Audio Source' : 'Audio source & Rekordbox'}
       >
         <AppIcon kind="sliders" size="16" />
+        {compactLayout && !dockCollapsed && !liveInputSelected && (
+          <span className="vz-dock-source-trigger-label" data-audio-source-kind={sourceIndicator.kind}>{sourceIndicator.name}</span>
+        )}
       </button>
       {audioSourcePopover}
     </>
   )
 
-  return (
-    <>
-    {!liveInputSelected && rekordboxMenuPortalTarget && createPortal(rekordboxMenu, rekordboxMenuPortalTarget)}
-    <div
-      className={dockClassName}
-      data-collapsed={liveInputSelected ? undefined : dockCollapsed ? 'true' : 'false'}
-      data-has-deck-label={deckLabel ? 'true' : undefined}
-      onClick={handleDockClick}
-    >
-
-      {liveInputSelected ? <LiveInputDock
-        active={engine.liveInputActive}
-        deviceLabel={engine.liveInputDeviceLabel ?? 'System Default'}
-        analyser={engine.analyserMaster}
-        fftSize={engine.fftSize}
-        onToggleCapture={handleTogglePlayback}
-        sourceControl={audioSourceControl}
-      /> : <>
-      {/* ── LEFT: sidebar + left-inspector footprint ─────────────────── */}
-      <div className="vz-dock-region">
-      <div className="vz-dock-left vz-dock-card">
-        {deckLabel && <div className="vz-dock-card-label">{deckLabel}</div>}
-        {/* Playlist transport sits where the track cover used to. */}
-        <div className="vz-dock-play-slot">
+  const compactDock = compactLayout && !dockCollapsed
+  const playSlotEl = (
+    <div className="vz-dock-play-slot">
           <button
             type="button"
             className="vz-dock-track-nav-btn vz-dock-track-nav-btn--previous"
@@ -1111,15 +1098,15 @@ export function VyzualzAudioDock({
             <AppIcon kind="next" size="16" />
           </button>
         </div>
-
-        <div className="vz-dock-left-body">
-          <div className="vz-dock-track-row">
+  )
+  const trackRowEl = (
+    <div className="vz-dock-track-row">
             <span className="vz-dock-track-title" title={title}>{title}</span>
             {artist && <span className="vz-dock-track-artist" title={artist}>{artist}</span>}
           </div>
-
-          {/* A dedicated full-width row prevents the volume control collapsing. */}
-          <div className="az-dock-volume vz-dock-volume-row">
+  )
+  const volumeRowEl = (
+    <div className="az-dock-volume vz-dock-volume-row">
             <span className="az-dock-vol-icon" aria-hidden="true">
               <AppIcon kind="volume" size="14" />
             </span>
@@ -1139,9 +1126,9 @@ export function VyzualzAudioDock({
               style={{ '--pct': volPct } as React.CSSProperties}
             />
           </div>
-        </div>
-
-        <div className="vz-dock-track-load-tools">
+  )
+  const loadToolsEl = (
+    <div className="vz-dock-track-load-tools">
           <label
             className="vz-dock-addtrack-btn"
             htmlFor={trackSourceLocked ? undefined : fileInputId}
@@ -1173,6 +1160,79 @@ export function VyzualzAudioDock({
             <AppIcon kind="playlist" size="16" />
           </button>
         </div>
+  )
+  const cueBtnEl = (
+    <button
+            className="vz-dock-cue-btn"
+            onClick={handleCue}
+            title={engine.isPlaying ? 'Set cue point here' : `Jump to cue (${fmtPlayTime(cuePoint)})`}
+            disabled={!hasTrack || !transportReady}
+            aria-label={engine.isPlaying ? 'Set cue point here' : `Jump to cue (${fmtPlayTime(cuePoint)})`}
+          >
+            <span className="vz-dock-action-icon vz-dock-cue-icon" aria-hidden="true"><AppIcon kind="cue" size="100%" /></span>
+          </button>
+  )
+  const syncBtnEl = (
+    <button
+            className={`vz-dock-sync-master-btn${bpmSync ? ' vz-dock-sync-master-btn--on' : ''}`}
+            onClick={toggleBpmSync}
+            title={bpmSync ? 'BPM Sync: ON' : 'BPM Sync: OFF'}
+            aria-label={bpmSync ? 'BPM Sync: ON' : 'BPM Sync: OFF'}
+            aria-pressed={bpmSync}
+          >
+            {bpmSync && <span className="vz-dock-sync-dot" />}
+            <AppIcon kind="sync" className="vz-dock-action-icon" size="16" />
+          </button>
+  )
+  const blankGroupEl = (
+    <div className="vz-dock-blank-group">
+            {lowerReservedAction ?? <div className="vz-dock-blank-btn" />}
+          </div>
+  )
+
+  return (
+    <>
+    {!liveInputSelected && rekordboxMenuPortalTarget && createPortal(rekordboxMenu, rekordboxMenuPortalTarget)}
+    <div
+      className={dockClassName}
+      data-collapsed={liveInputSelected ? undefined : dockCollapsed ? 'true' : 'false'}
+      data-has-deck-label={deckLabel ? 'true' : undefined}
+      onClick={handleDockClick}
+    >
+
+      {liveInputSelected ? <LiveInputDock
+        active={engine.liveInputActive}
+        deviceLabel={engine.liveInputDeviceLabel ?? 'System Default'}
+        analyser={engine.analyserMaster}
+        fftSize={engine.fftSize}
+        onToggleCapture={handleTogglePlayback}
+        sourceControl={audioSourceControl}
+      /> : <>
+      {/* ── LEFT: sidebar + left-inspector footprint ─────────────────── */}
+      <div className="vz-dock-region">
+      <div className="vz-dock-left vz-dock-card">
+        {deckLabel && <div className="vz-dock-card-label">{deckLabel}</div>}
+        {compactDock ? (
+          <div className="vz-dock-left-body">
+            {trackRowEl}
+            <div className="vz-dock-transport-row">
+              {loadToolsEl}
+              {playSlotEl}
+              {showAudioSourceControl && audioSourceControl}
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Playlist transport sits where the track cover used to. */}
+            {playSlotEl}
+            {/* A dedicated full-width row prevents the volume control collapsing. */}
+            <div className="vz-dock-left-body">
+              {trackRowEl}
+              {volumeRowEl}
+            </div>
+            {loadToolsEl}
+          </>
+        )}
 
       </div>
       </div>
@@ -1325,7 +1385,7 @@ export function VyzualzAudioDock({
             </span>
           )}
 
-          <span
+          {!(compactDock && showAudioSourceControl) && <span
             className={`vz-dock-source-inline vz-dock-source-inline--${sourceIndicator.kind}`}
             title={sourceIndicator.description}
             aria-label={sourceIndicator.description}
@@ -1336,7 +1396,7 @@ export function VyzualzAudioDock({
               <strong className="vz-dock-source-inline-name">{sourceIndicator.name}</strong>
               <span className="vz-dock-source-inline-tag" aria-hidden="true">{sourceIndicator.tag}</span>
             </span>
-          </span>
+          </span>}
         </div>
 
         {/* ── Stale-analysis banner ─────────────────────────────────── */}
@@ -1379,7 +1439,12 @@ export function VyzualzAudioDock({
         )}
         </div>{/* end vz-dock-bpm-wrap */}
 
-        {showAudioSourceControl ? (
+        {compactDock ? (
+          <>
+            {volumeRowEl}
+            {!showAudioSourceControl && !rekordboxMenuPortalTarget && rekordboxMenu}
+          </>
+        ) : showAudioSourceControl ? (
           audioSourceControl
         ) : (
           !rekordboxMenuPortalTarget && rekordboxMenu
@@ -1387,29 +1452,8 @@ export function VyzualzAudioDock({
         </div>
 
         <div className="vz-dock-right-btns">
-          <button
-            className="vz-dock-cue-btn"
-            onClick={handleCue}
-            title={engine.isPlaying ? 'Set cue point here' : `Jump to cue (${fmtPlayTime(cuePoint)})`}
-            disabled={!hasTrack || !transportReady}
-            aria-label={engine.isPlaying ? 'Set cue point here' : `Jump to cue (${fmtPlayTime(cuePoint)})`}
-          >
-            <span className="vz-dock-action-icon vz-dock-cue-icon" aria-hidden="true"><AppIcon kind="cue" size="100%" /></span>
-          </button>
-          <button
-            className={`vz-dock-sync-master-btn${bpmSync ? ' vz-dock-sync-master-btn--on' : ''}`}
-            onClick={toggleBpmSync}
-            title={bpmSync ? 'BPM Sync: ON' : 'BPM Sync: OFF'}
-            aria-label={bpmSync ? 'BPM Sync: ON' : 'BPM Sync: OFF'}
-            aria-pressed={bpmSync}
-          >
-            {bpmSync && <span className="vz-dock-sync-dot" />}
-            <AppIcon kind="sync" className="vz-dock-action-icon" size="16" />
-          </button>
-          {/* React uses the lower slot for Track Timeline. */}
-          <div className="vz-dock-blank-group">
-            {lowerReservedAction ?? <div className="vz-dock-blank-btn" />}
-          </div>
+          {/* React uses the reserved slot for Track Timeline. Compact order: Sync, reserved, Cue. */}
+          {compactDock ? <>{syncBtnEl}{blankGroupEl}{cueBtnEl}</> : <>{cueBtnEl}{syncBtnEl}{blankGroupEl}</>}
           <InfoPopover
             open={playlistPopoverOpen}
             anchorRef={playlistTriggerRef}

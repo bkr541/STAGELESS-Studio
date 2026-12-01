@@ -6,6 +6,7 @@ const BLANK_SPACE_CLASSES = [
   'vz-dock-region',
   'vz-dock-card',
   'vz-dock-left-body',
+  'vz-dock-transport-row',
   'vz-dock-right-main',
   'vz-dock-right-btns',
 ]

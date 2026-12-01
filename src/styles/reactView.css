@@ -23997,3 +23997,138 @@ button.llhr-chip { cursor: pointer; }
   font: var(--type-field-value);
   text-align: left;
 }
+
+/* ── Compact expanded dock (React, Performance Manager; VyzualzAudioDock `compactLayout`) ─────────────────────────
+   The same three cards at a reduced height. Left: title over one transport row (load, playlist, previous / play / next,
+   audio source with its name). Right: BPM and Tap over volume, then Sync, the reserved key and Cue. The collapsed dock
+   and Show Manager's dock keep their own layouts. */
+.rv-shell:has(> .vz-transport-dock--compact) { --rv-react-dock-height: 84px; }
+.rv-shell > .az-dock.vz-transport-dock.vz-transport-dock--compact { height: var(--rv-react-dock-height); }
+
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 8px 14px;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-left-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-track-row {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: flex-start;
+  align-self: stretch;
+  gap: 8px;
+  padding-right: 0;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-track-title,
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-track-artist {
+  width: auto;
+  flex: 0 1 auto;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-transport-row {
+  display: flex;
+  justify-content: flex-start;
+  align-self: stretch;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-track-load-tools {
+  position: static;
+  flex: none;
+  gap: 4px;
+  transform: none;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) :is(.vz-dock-addtrack-btn, .vz-dock-playlist-trigger, .vz-dock-track-nav-btn) {
+  width: 26px;
+  height: 26px;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-play-slot {
+  width: auto;
+  height: auto;
+  flex: none;
+  gap: 6px;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-play-slot .az-play-btn {
+  width: 32px;
+  height: 32px;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-transport-row > .vz-dock-source-trigger {
+  flex: 0 1 auto;
+  width: auto;
+  height: 26px;
+  min-width: 0;
+  margin: 0 0 0 4px;
+  gap: 6px;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-source-trigger-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-center {
+  padding: 6px 8px;
+}
+
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-right {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: none;
+  align-items: center;
+  column-gap: 14px;
+  padding: 8px 14px;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-right-main {
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-bpm-wrap {
+  grid-column: auto;
+  grid-row: auto;
+}
+/* The scrub bar gives way to the volume row; BPM stays editable by double-click and Tap. */
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-bpm-track-bar {
+  display: none;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-volume-row {
+  align-items: center;
+  gap: 8px;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-volume-row .vz-dock-vol-db {
+  display: none;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-volume-row .az-dock-vol-icon {
+  display: inline-flex;
+  align-items: center;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-right-btns {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-right-btns > :is(button, .vz-dock-blank-group),
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-blank-group > * {
+  grid-column: auto;
+  grid-row: auto;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-blank-group {
+  display: flex;
+}

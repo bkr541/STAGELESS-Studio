@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { existsSync, readFileSync } from 'node:fs'
-import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { ARC_ANGEL_PATTERNS, arcAngelPatternWeights, arcAngelPose, blendArcAngelPose } from '../modules/arcAngel/ArcAngelDomain'
-import { arcAngelClipTime, arcAngelStageCue, blendArcAngelStage } from '../modules/arcAngel/ArcAngelPatterns'
+import { arcAngelStageCue, blendArcAngelStage } from '../modules/arcAngel/ArcAngelPatterns'
 import { CINEMA2_ARC_ANGEL_PRESET_MANIFEST as manifest } from '../presets/Cinema2ArcAngelPreset'
 import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { MOOD_CAPABILITIES, moodTwin } from './support/MoodMigrationHarness'
@@ -25,8 +24,6 @@ describe('ARC ANGEL native authoring', () => {
     expect(new Set(signatures).size).toBe(12)
     for(const {value} of ARC_ANGEL_PATTERNS) for(let i=0;i<64;i++) {
       const pose=arcAngelPose(value,i/4,i%10,i%7)
-      expect(pose.time).toBeGreaterThan(0)
-      expect(pose.time).toBeLessThan(14.58)
       expect(Object.values(pose).every(Number.isFinite)).toBe(true)
     }
   })
@@ -38,20 +35,14 @@ describe('ARC ANGEL native authoring', () => {
       expect(Object.values(cue).every(v=>Number.isFinite(v)&&v>=-1e-8&&v<=1+1e-8)).toBe(true)
     }
   })
-  it('samples a broader authored clip range while retaining lockoff and duration bounds', () => {
-    expect(arcAngelClipTime(14.58,12,3,0)).toBeCloseTo(4)
-    expect(arcAngelClipTime(14.58,8,0,1)).toBeGreaterThan(10)
-    for(const duration of [3,14.58,20])for(const time of [-2,0,4,8,14,18]){
-      const sample=arcAngelClipTime(duration,time,2,1)
-      expect(sample).toBeGreaterThan(0);expect(sample).toBeLessThan(duration)
-    }
-  })
   it('declares all six shared camera modes and keeps paths inside the chamber', () => {
     const camera=manifest.cameras![0]!
     expect(camera.rig?.kind).toBe('path')
     expect(Object.keys(camera.rigVariants??{})).toHaveLength(6)
     for(const rig of Object.values(camera.rigVariants??{}))if(rig.kind==='path')for(const point of rig.points){
-      expect(Math.hypot(point.position[0],point.position[2])).toBeLessThan(17)
+      expect(Math.hypot(point.position[0],point.position[2])).toBeLessThan(12.6)
+      expect(point.position[2]).toBeGreaterThan(9)
+      expect(point.fovDegrees).toBeLessThan(49)
       expect(point.position[1]).toBeGreaterThan(-4)
       expect(point.position[1]).toBeLessThan(9)
     }
@@ -72,15 +63,12 @@ describe('ARC ANGEL native authoring', () => {
     twin.play(6,{energy:.95,section:'drop'})
     expect(JSON.stringify(manifest)).toBe(before)
   })
-  const source='.asset-sources/arc-angel/angel.glb'
-  it.skipIf(!existsSync(source))('preserves all ten arm rigs, original tracks and local source fingerprint',()=>{
-    const bytes=readFileSync(source)
-    expect(createHash('sha256').update(bytes).digest('hex')).toBe('5b03dfe8eb72f6b487b84b8154da7b5bfb1ea3c8618a65f06731319049dae84c')
-    expect(bytes.readUInt32LE(0)).toBe(0x46546c67)
-    const json=JSON.parse(bytes.toString('utf8',20,20+bytes.readUInt32LE(12)))
-    expect(json.skins).toHaveLength(11)
-    expect(json.animations[0].channels).toHaveLength(711)
-    expect(json.meshes).toHaveLength(20)
-    expect(json.images).toHaveLength(8)
+  it('ships original geometry without a model loader, private asset route or development gate', () => {
+    expect(manifest.modules![0]!.config).toEqual({ geometry: 'original-automaton' })
+    const native = readFileSync('src/components/vyzualz/cinema2/modules/Cinema2ArcAngelNativeModule.ts', 'utf8')
+    expect(native).not.toMatch(/AssetCache|cloneCinema2AssetScene|Sketchfab|__stageless_arc_angel|import\.meta\.env\.DEV/)
+    expect(readFileSync('vite.config.ts', 'utf8')).not.toContain('arcAngelPreviewPlugin')
+    expect(manifest.parameters!.find(p => p.id === 'arc-angel-wing-spread')).toMatchObject({ min: 0, max: 1, defaultValue: .82 })
+    expect(manifest.parameters!.find(p => p.id === 'arc-angel-wing-motion')).toMatchObject({ min: 0, max: 1, defaultValue: .85 })
   })
 })

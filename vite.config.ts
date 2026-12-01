@@ -4,7 +4,6 @@ import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { arcAngelPreviewPlugin } from './src/dev/arcAngelPreviewPlugin.ts'
 import { reviewNotesPlugin } from './src/dev/reviewNotes/reviewNotesPlugin.ts'
 import { contentSecurityPolicyPlugin } from './src/dev/contentSecurityPolicyPlugin.ts'
 
@@ -28,7 +27,7 @@ export default defineConfig({
   base: './',
   // Development only: the review notes endpoints (see docs/review-notes.md). `apply: 'serve'` keeps them out of every build.
   // Production only: the Content Security Policy in every built page (`apply: 'build'`).
-  plugins: [react(), reviewNotesPlugin(), arcAngelPreviewPlugin(), contentSecurityPolicyPlugin()],
+  plugins: [react(), reviewNotesPlugin(), contentSecurityPolicyPlugin()],
   server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.asset-sources/**'] } },
   // Standalone generation engine: Phase 03 can import it lazily without adding
   // tracing or WASM to the app's initial renderer bundle.

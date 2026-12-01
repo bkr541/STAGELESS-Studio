@@ -27,8 +27,3 @@ export function blendArcAngelStage(weights:readonly number[],phase:number,index=
   ARC_ANGEL_PATTERNS.forEach(({value},i)=>{const w=weights[i]??0;if(w<=0)return;const cue=arcAngelStageCue(value,phase,index,level);for(const k of Object.keys(out) as (keyof ArcAngelStageCue)[])out[k]+=cue[k]*w})
   return out
 }
-/** Smooth, bounded sampling over the authored clip, without assuming unverified bone axes. */
-export function arcAngelClipTime(duration:number,authoredTime:number,delay:number,amount:number):number{
-  const center=4/14.58, target=clamp01((4+(authoredTime-4)*1.95+delay)/14.58)
-  return Math.max(.001,Math.min(duration-.001,duration*(center+(target-center)*clamp01(amount))))
-}

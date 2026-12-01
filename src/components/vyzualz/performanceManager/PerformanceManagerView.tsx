@@ -89,6 +89,6 @@ export function PerformanceManagerView() {
     {padTools.dialog}
     {padActions.popover}
     {padActions.cancelDialog}
-    <VyzualzAudioDock expandable waveformAppearance="deck" showAudioSourceControl activityPage="performance-manager" />
+    <VyzualzAudioDock expandable compactLayout waveformAppearance="deck" showAudioSourceControl activityPage="performance-manager" />
   </div>
 }

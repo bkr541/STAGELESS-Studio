@@ -114,5 +114,5 @@ export class ArcAngelArchitecture {
       const m=this.fragments[i]!,a=i*TAU/24+phase*.045*move*(i%2?1:-1),r=7.1+move*(overall.fragment*1.5+drop*.9);m.visible=fragments>0&&i<Math.ceil(density*(quality==='low'?8:quality==='medium'?16:24));m.position.set(Math.sin(a)*r,-1.8+(i%4)*1.6+Math.sin(phase*.17+i)*move*overall.fragment,Math.cos(a)*r);m.rotation.set(.2+phase*.04*move,a,.25*Math.sin(a));tint(m.material.emissive,'primary');m.material.emissiveIntensity=levelGain*fragments*(.15+overall.fragment*1.6+hit)
     }
   }
-  dispose(){this.group.removeFromParent();for(const g of this.geometries)g.dispose();for(const m of this.materials)m.dispose();this.group.clear()}
+  dispose(){this.group.traverse(o=>{if((o as Three.InstancedMesh).isInstancedMesh)(o as Three.InstancedMesh).dispose()});this.group.removeFromParent();for(const g of this.geometries)g.dispose();for(const m of this.materials)m.dispose();this.group.clear()}
 }
