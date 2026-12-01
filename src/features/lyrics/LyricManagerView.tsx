@@ -12,7 +12,7 @@ import {
   deleteLyricDocument,
   getFullLyricDocument,
 } from '../../lib/lyricsDb'
-import { useAudioStore } from '../../stores/audioStore'
+import { useAudioStore, type SavedAudioMetadataPatch } from '../../stores/audioStore'
 import type { SavedAudioTrack } from '../../stores/audioStore'
 import { useSharedAudio } from '../../context/AudioEngineContext'
 import { useReactStore } from '../../stores/reactStore'
@@ -35,6 +35,21 @@ import {
 import { LyricManagerHeader } from './components/LyricManagerHeader'
 import { ApplicationHeaderControls } from '../../components/vyzualz/layout/ApplicationWorkspaceFrame'
 import { LyricTrackBrowser } from './components/LyricTrackBrowser'
+import { LyricTrackMetaHeader } from './components/LyricTrackMetaHeader'
+import { TrackOverviewWorkstation, toOverviewCues, formatTrackDuration } from '../trackManager/TrackOverviewWorkstation'
+import { TrackMapPanel } from '../trackManager/TrackMapPanel'
+import {
+  fetchRekordboxLibraryTracks,
+  fetchRekordboxTrackDetail,
+  isRekordboxOnlyTrack,
+  matchRekordboxTracks,
+  rekordboxIdFromTrack,
+  rekordboxTrackToManagerTrack,
+  type RekordboxLibraryTrack,
+  type RekordboxTrackDetail,
+} from '../trackManager/rekordboxLibraryTracks'
+import { getNativeRekordboxBridge } from '../rekordboxImport/nativeBridge'
+import { useRekordboxLibraryStore } from '../rekordboxLibrary/rekordboxLibraryStore'
 import { JsonLyricImporter } from './components/JsonLyricImporter'
 import { AiLyricExtractor } from './components/AiLyricExtractor'
 import { LyricLivePreviewPanel, LyricPreviewPanel } from './components/LyricPreviewPanel'
@@ -84,6 +99,13 @@ import {
 
 type WorkflowTab = 'manual' | 'json' | 'ai'
 type WorkspaceTab = 'tracks' | 'import' | 'aiExtract'
+/** Track Manager's page tabs: the track's timeline, its Audio Intelligence sections, and its lyric editor. */
+type PageTab = 'overview' | 'trackMap' | 'lyrics'
+const PAGE_TABS: RailTabOption<PageTab>[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'trackMap', label: 'Track Map' },
+  { id: 'lyrics', label: 'Lyrics' },
+]
 
 interface Props {
   onBack: () => void
@@ -93,6 +115,7 @@ interface Props {
 }
 
 const PAGE_SIZE = 18
+const NO_SAVED_TRACKS: SavedAudioTrack[] = []
 
 // Left-rail Track Workspace tabs. 'import'/'aiExtract' surface the same JSON /
 // AI Extract flows that used to be center tabs; kept in sync with the legacy
@@ -286,6 +309,14 @@ export function LyricManagerView({
   >([])
   const [documentsLoading, setDocumentsLoading] = useState(false)
   const [activeTab, setActiveTab] = useState<WorkflowTab>('manual')
+  const [pageTab, setPageTab] = useState<PageTab>('overview')
+  // Rekordbox: the user's imported library, a selected Rekordbox-only track (no uploaded audio), and its loaded analysis.
+  const [rekordboxLibrary, setRekordboxLibrary] = useState<RekordboxLibraryTrack[]>([])
+  const [selectedRekordboxOnly, setSelectedRekordboxOnly] = useState<LyricManagerTrack | null>(null)
+  const [rekordboxDetail, setRekordboxDetail] = useState<{ trackId: string; detail: RekordboxTrackDetail | null; loading: boolean; error: string | null } | null>(null)
+  const [usbLoaded, setUsbLoaded] = useState<{ dbId: string; runtimeTrackId: string } | null>(null)
+  const [usbLoadingId, setUsbLoadingId] = useState<string | null>(null)
+  const [timelineZoom, setTimelineZoom] = useState(2)
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
   const [recoveryCandidate, setRecoveryCandidate] = useState<LyricRecoveryRecord | null>(null)
   const [recoveryReviewing, setRecoveryReviewing] = useState(false)
@@ -1035,6 +1066,8 @@ export function LyricManagerView({
       `Save changes before opening “${track.title}”?`,
       async () => {
         markEditorDirty(false)
+        setSelectedRekordboxOnly(null)
+        if (workflow === 'active-lyrics' || workflow === 'ai-extract') setPageTab('lyrics')
         selectTrackState(track)
         prepareTrackDraft(track, false)
         const workflowIntent = selectedDocumentIntentRef.current
@@ -1088,6 +1121,19 @@ export function LyricManagerView({
 
   const handleSelectTrack = useCallback(
     (track: LyricManagerTrack) => {
+      if (isRekordboxOnlyTrack(track)) {
+        if (selectedRekordboxOnly?.dbId === track.dbId) { setSelectedRekordboxOnly(null); return }
+        requestTransition(
+          `Save changes before opening “${track.title}”?`,
+          () => {
+            markEditorDirty(false)
+            selectTrackState(null)
+            setSelectedRekordboxOnly(track)
+            setPageTab(current => (current === 'lyrics' ? 'overview' : current))
+          },
+        )
+        return
+      }
       if (selectedTrack?.dbId === track.dbId) {
         requestTransition(
           `Save changes before deselecting “${track.title}”?`,
@@ -1099,7 +1145,7 @@ export function LyricManagerView({
       }
       openTrackWorkflow(track, 'timeline')
     },
-    [openTrackWorkflow, requestTransition, selectTrackState, selectedTrack?.dbId],
+    [markEditorDirty, openTrackWorkflow, requestTransition, selectTrackState, selectedRekordboxOnly?.dbId, selectedTrack?.dbId],
   )
 
   const handleSelectDocument = useCallback(
@@ -1108,6 +1154,7 @@ export function LyricManagerView({
       requestTransition(
         `Save changes before opening “${document.title}”?`,
         async () => {
+          setPageTab('lyrics')
           clearStatus()
           markEditorDirty(false)
           selectedDocumentIntentRef.current += 1
@@ -1128,6 +1175,7 @@ export function LyricManagerView({
     requestTransition(
       'Save changes before creating a blank lyric version?',
       () => {
+        setPageTab('lyrics')
         prepareTrackDraft(
           selectedTrack,
           true,
@@ -1150,6 +1198,7 @@ export function LyricManagerView({
     requestTransition(
       'Save changes before importing a new lyric version?',
       () => {
+        setPageTab('lyrics')
         prepareTrackDraft(
           selectedTrack,
           true,
@@ -1462,6 +1511,7 @@ export function LyricManagerView({
       requestTransition(
         'Save changes before opening the extracted lyric draft?',
         async () => {
+          setPageTab('lyrics')
           clearStatus()
           markEditorDirty(false)
           selectedDocumentIntentRef.current += 1
@@ -1503,6 +1553,7 @@ export function LyricManagerView({
   const handleImportToDraft = useCallback(
     (result: LyricDocumentImportResult) => {
       if (result.errors.length > 0) return
+      setPageTab('lyrics')
       applyDraftCues(result.cues)
       const patch = result.documentPatch
       if (patch.title) setDraftTitle(patch.title)
@@ -1709,7 +1760,7 @@ export function LyricManagerView({
       try {
         const { data } = await supabase.auth.getUser()
         const accountId = data.user?.id ?? null
-        if (!accountId) throw new Error('Sign in to open this saved track in Lyric Manager.')
+        if (!accountId) throw new Error('Sign in to open this saved track in Track Manager.')
         const existing = tracksRef.current.find(track => track.dbId === navigationIntent.targetAudioTrackId) ?? null
         const target = existing ?? await loadLyricManagerTrackById(accountId, navigationIntent.targetAudioTrackId)
         if (cancelled || !mountedRef.current) return
@@ -1718,7 +1769,7 @@ export function LyricManagerView({
         openTrackWorkflow(target, navigationIntent.workflow)
       } catch (navigationError) {
         if (!cancelled && mountedRef.current) {
-          setError(navigationError instanceof Error ? navigationError.message : 'Lyric Manager navigation failed.')
+          setError(navigationError instanceof Error ? navigationError.message : 'Track Manager navigation failed.')
         }
       } finally {
         if (!cancelled) onNavigationIntentConsumed?.(navigationIntent.id)
@@ -1985,6 +2036,145 @@ export function LyricManagerView({
   const [laneIconsExpanded, setLaneIconsExpanded] = useState(true)
   const hasMore = tracks.length < trackTotal
 
+  // ── Rekordbox library ─────────────────────────────────────────────────────────────────────────────
+  // Imported in Settings → DJ Software. Uploaded tracks that match a Rekordbox track (file name, then title and artist) are
+  // badged and show its cues; unmatched Rekordbox tracks are listed after the uploaded ones and play from their USB.
+  const savedTracks = useAudioStore(state => state.savedTracks) ?? NO_SAVED_TRACKS
+  const updateSavedTrackMetadata = useAudioStore(state => state.updateSavedTrackMetadata)
+  const rekordboxImportPhase = useRekordboxLibraryStore(state => state.phase)
+  useEffect(() => {
+    if (!signedInAccountId) { setRekordboxLibrary([]); return }
+    if (rekordboxImportPhase === 'running') return
+    let cancelled = false
+    fetchRekordboxLibraryTracks()
+      .then(rows => { if (!cancelled) setRekordboxLibrary(rows) })
+      .catch(() => { if (!cancelled) setRekordboxLibrary([]) })
+    return () => { cancelled = true }
+  }, [signedInAccountId, rekordboxImportPhase])
+  const rekordboxMatches = useMemo(() => matchRekordboxTracks(savedTracks, rekordboxLibrary), [rekordboxLibrary, savedTracks])
+  const browserTracks = useMemo(() => {
+    const matchedIds = new Set([...rekordboxMatches.values()].map(track => track.id))
+    const uploaded = tracks.map(track => (rekordboxMatches.has(track.dbId) && !track.isRekordbox ? { ...track, isRekordbox: true } : track))
+    const rekordboxOnly = rekordboxLibrary.filter(track => !matchedIds.has(track.id)).map(rekordboxTrackToManagerTrack)
+    return [...uploaded, ...rekordboxOnly]
+  }, [rekordboxLibrary, rekordboxMatches, tracks])
+  const selectedRekordbox = selectedRekordboxOnly
+    ? rekordboxLibrary.find(track => track.id === rekordboxIdFromTrack(selectedRekordboxOnly)) ?? null
+    : selectedTrack ? rekordboxMatches.get(selectedTrack.dbId) ?? null : null
+  const selectedRekordboxId = selectedRekordbox?.id ?? null
+  useEffect(() => {
+    if (!selectedRekordboxId) { setRekordboxDetail(null); return }
+    let cancelled = false
+    setRekordboxDetail({ trackId: selectedRekordboxId, detail: null, loading: true, error: null })
+    fetchRekordboxTrackDetail(selectedRekordboxId)
+      .then(detail => { if (!cancelled) setRekordboxDetail({ trackId: selectedRekordboxId, detail, loading: false, error: null }) })
+      .catch(error => { if (!cancelled) setRekordboxDetail({ trackId: selectedRekordboxId, detail: null, loading: false, error: error instanceof Error ? error.message : String(error) }) })
+    return () => { cancelled = true }
+  }, [selectedRekordboxId])
+  const rekordboxTrackDetail = rekordboxDetail?.trackId === selectedRekordboxId ? rekordboxDetail.detail : null
+
+  /** Plays a Rekordbox-only track from its USB (desktop app, USB plugged in). The path is resolved natively from the import. */
+  const handleLoadRekordboxTrack = useCallback(async (track: LyricManagerTrack, autoplay: boolean) => {
+    const libraryTrack = rekordboxLibrary.find(item => item.id === rekordboxIdFromTrack(track))
+    const bridge = getNativeRekordboxBridge()
+    if (!libraryTrack) return false
+    if (!bridge?.readTrackFile) {
+      setError('Playing a Rekordbox track from its USB requires the STAGELESS desktop app.')
+      return false
+    }
+    setUsbLoadingId(track.dbId)
+    try {
+      const found = await bridge.readTrackFile(libraryTrack.identityKey)
+      if (!found) {
+        const usb = libraryTrack.sources.length ? libraryTrack.sources.join(' or ') : 'its Rekordbox USB'
+        setError(`Plug in ${usb} to play “${track.title}”. Its cues, beat grid and waveform stay available without it.`)
+        return false
+      }
+      const file = new File([found.bytes as BlobPart], found.fileName, { type: found.mimeType })
+      const current = engineRef.current
+      if (current.isPlaying) current.pause()
+      if (current.source !== 'file') await current.setSource('file')
+      const [runtime] = engineRef.current.replaceTracks([file])
+      if (!runtime) return false
+      setUsbLoaded({ dbId: track.dbId, runtimeTrackId: runtime.id })
+      if (autoplay) engineRef.current.play()
+      showStatus(`Loaded “${track.title}” from ${found.rootName}`)
+      return true
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'The track could not be read from the USB.')
+      return false
+    } finally {
+      setUsbLoadingId(null)
+    }
+  }, [rekordboxLibrary, setError, showStatus])
+
+  const displayTrack = selectedRekordboxOnly ?? selectedTrack
+  const rekordboxOnlyLoaded = Boolean(selectedRekordboxOnly && usbLoaded?.dbId === selectedRekordboxOnly.dbId && engine.currentTrackId === usbLoaded.runtimeTrackId)
+  const displayTrackLoaded = selectedRekordboxOnly ? rekordboxOnlyLoaded : selectedTrackLoaded
+  const displayTrackPlaying = displayTrackLoaded && engine.isPlaying
+  const getDisplayTimeMs = useCallback(
+    () => displayTrackLoaded && engine.duration > 0 ? Math.round(engine.getCurrentTime() * 1000) : null,
+    [displayTrackLoaded, engine],
+  )
+  const displayDurationMs = selectedRekordboxOnly
+    ? Math.round((rekordboxOnlyLoaded && engine.duration > 0 ? engine.duration : rekordboxTrackDetail?.durationSec ?? selectedRekordboxOnly.durationSec ?? 0) * 1000)
+    : editorDurationMs || Math.round((rekordboxTrackDetail?.durationSec ?? 0) * 1000)
+  // Sections, beats and waveform: the track's own Audio Intelligence first, then its Rekordbox analysis.
+  const displaySections = selectedRekordboxOnly ? (rekordboxTrackDetail?.sections ?? []) : activeEditorSections.length ? activeEditorSections : (rekordboxTrackDetail?.sections ?? [])
+  const displayBeatGrid = selectedRekordboxOnly ? (rekordboxTrackDetail?.beatGrid ?? []) : trustedRawBeatGrid.length >= 2 ? trustedRawBeatGrid : (rekordboxTrackDetail?.beatGrid ?? [])
+  const displayPeaks = selectedRekordboxOnly ? (rekordboxTrackDetail?.peaks ?? null) : (cueEditor.peaks ?? rekordboxTrackDetail?.peaks ?? null)
+  const displayPeaksLoading = selectedRekordboxOnly ? Boolean(rekordboxDetail?.loading) : (cueEditor.loading && !rekordboxTrackDetail?.peaks)
+  const overviewCues = useMemo(() => toOverviewCues(rekordboxTrackDetail?.cues ?? []), [rekordboxTrackDetail])
+  const overviewLyricCues = selectedRekordboxOnly || !editorDocument ? [] : storeCues
+  const overviewFacts = useMemo(() => {
+    if (!displayTrack) return []
+    const facts: { label: string; tone?: 'accent' | 'neutral' | 'source' }[] = []
+    const bpm = displayTrack.bpm ?? selectedRekordbox?.bpm ?? null
+    const key = displayTrack.musicalKey ?? selectedRekordbox?.musicalKey ?? null
+    if (bpm) facts.push({ label: `${Math.round(bpm * 100) / 100} BPM`, tone: 'accent' })
+    if (key) facts.push({ label: key, tone: 'accent' })
+    const durationSec = displayDurationMs / 1000
+    if (durationSec > 0) facts.push({ label: formatTrackDuration(durationSec) })
+    const hot = overviewCues.filter(cue => cue.kind === 'hot').length
+    if (overviewCues.length) facts.push({ label: `${hot} hot · ${overviewCues.length - hot} memory cues` })
+    if (displaySections.length) facts.push({ label: `${displaySections.length} sections` })
+    if (selectedRekordbox) facts.push({ label: selectedRekordbox.sources.length ? `Rekordbox · ${selectedRekordbox.sources.join(', ')}` : 'Rekordbox', tone: 'source' })
+    if (selectedRekordboxOnly) facts.push({ label: 'Not uploaded' })
+    return facts
+  }, [displayDurationMs, displaySections.length, displayTrack, overviewCues, selectedRekordbox, selectedRekordboxOnly])
+  const handleDisplaySeek = useCallback((timeMs: number) => {
+    if (selectedRekordboxOnly) { if (rekordboxOnlyLoaded) engine.seek(timeMs / 1000); return }
+    handleTimelineSeek(timeMs)
+  }, [engine, handleTimelineSeek, rekordboxOnlyLoaded, selectedRekordboxOnly])
+  const handlePlayFromCue = useCallback(async (timeMs: number) => {
+    const target = selectedRekordboxOnly ?? selectedTrack
+    if (!target) return
+    let loaded = displayTrackLoaded
+    if (!loaded) loaded = selectedRekordboxOnly ? await handleLoadRekordboxTrack(selectedRekordboxOnly, false) : await handleLoadTrack(target, false)
+    if (!loaded) return
+    engineRef.current.seek(timeMs / 1000)
+    engineRef.current.play()
+  }, [displayTrackLoaded, handleLoadRekordboxTrack, handleLoadTrack, selectedRekordboxOnly, selectedTrack])
+  const handleSaveTrackDetails = useCallback(async (patch: SavedAudioMetadataPatch) => {
+    if (!selectedTrack) return false
+    const saved = await updateSavedTrackMetadata(selectedTrack.id, patch)
+    if (!saved) return false
+    const apply = (track: LyricManagerTrack) => (track.dbId === selectedTrack.dbId ? { ...track, ...patch } : track)
+    setTracks(current => current.map(apply))
+    setSelectedTrack(current => (current ? apply(current) : current))
+    showStatus('Track details saved')
+    return true
+  }, [selectedTrack, showStatus, updateSavedTrackMetadata])
+  const handleToggleDisplayPlayback = useCallback(() => {
+    if (!selectedRekordboxOnly) { handleTogglePlayback(); return }
+    if (!rekordboxOnlyLoaded) { void handleLoadRekordboxTrack(selectedRekordboxOnly, true); return }
+    if (engine.isPlaying) engine.pause()
+    else engine.play()
+  }, [engine, handleLoadRekordboxTrack, handleTogglePlayback, rekordboxOnlyLoaded, selectedRekordboxOnly])
+  const showInspector = pageTab === 'lyrics' && !selectedRekordboxOnly
+  // Space follows whichever track the centre shows, including a Rekordbox track playing from its USB.
+  togglePlaybackRef.current = handleToggleDisplayPlayback
+
   const editorPlaceholder = useMemo(() => {
     if (!selectedTrack && !editorDocument)
       return 'Select a track to begin editing lyrics.'
@@ -2068,9 +2258,9 @@ export function LyricManagerView({
           className="lmv-status-bar"
           tone={error ? 'error' : 'info'}
           role={error ? 'alert' : 'status'}
-          title={error ? 'Lyric Manager error' : 'Lyric Manager status'}
+          title={error ? 'Track Manager error' : 'Track Manager status'}
           onDismiss={error ? () => setError(null) : undefined}
-          dismissLabel="Dismiss lyric manager error"
+          dismissLabel="Dismiss Track Manager error"
         >
           {error || statusMsg}
         </DrawerNotice>
@@ -2079,14 +2269,15 @@ export function LyricManagerView({
       <div
         className="lmv-body"
         data-left-collapsed={!drawers.left && leftRailCollapsed ? 'true' : undefined}
-        data-right-collapsed={!drawers.right && rightRailCollapsed ? 'true' : undefined}
+        data-right-collapsed={showInspector && !drawers.right && rightRailCollapsed ? 'true' : undefined}
+        data-right-rail={showInspector ? undefined : 'none'}
       >
         {openDrawer && (
           <div className="lmv-drawer-scrim" data-testid="lyric-drawer-scrim" onClick={() => setOpenDrawer(null)} aria-hidden="true" />
         )}
         <WorkspaceRail
           side="left"
-          label="Lyric Manager library and versions"
+          label="Track Manager library and versions"
           collapsed={drawers.left ? false : leftRailCollapsed}
           onToggleCollapsed={drawers.left ? undefined : () => setLeftRailCollapsed(value => !value)}
           className={`lmv-left-rail${drawerClass('left', drawers.left)}`}
@@ -2121,19 +2312,25 @@ export function LyricManagerView({
             >
             {workspaceTabForWorkflow(activeTab) === 'tracks' && (
           <LyricTrackBrowser
-            tracks={tracks}
-            selectedTrackId={selectedTrack?.dbId ?? null}
-            loadedAudioTrackId={engine.currentAudioTrackId}
+            tracks={browserTracks}
+            selectedTrackId={selectedRekordboxOnly?.dbId ?? selectedTrack?.dbId ?? null}
+            loadedAudioTrackId={rekordboxOnlyLoaded || (usbLoaded && engine.currentTrackId === usbLoaded.runtimeTrackId) ? usbLoaded!.dbId : engine.currentAudioTrackId}
             playingAudioTrackId={
-              engine.isPlaying ? engine.currentAudioTrackId : null
+              engine.isPlaying
+                ? (usbLoaded && engine.currentTrackId === usbLoaded.runtimeTrackId ? usbLoaded.dbId : engine.currentAudioTrackId)
+                : null
             }
+            loadingTrackId={usbLoadingId}
             search={trackSearch}
             loading={tracksLoading}
             error={tracksError}
             hasMore={hasMore}
             onSearchChange={setTrackSearch}
             onSelectTrack={handleSelectTrack}
-            onLoadTrack={(track, autoplay) => { void handleLoadTrack(track, autoplay) }}
+            onLoadTrack={(track, autoplay) => {
+              if (isRekordboxOnlyTrack(track)) void handleLoadRekordboxTrack(track, autoplay)
+              else void handleLoadTrack(track, autoplay)
+            }}
             onOpenActiveLyrics={handleOpenActiveLyrics}
             onOpenAiExtract={handleOpenAiExtract}
             onMakeOpenVersionActive={handleMakeOpenVersionActive}
@@ -2191,8 +2388,8 @@ export function LyricManagerView({
           </div>
         </WorkspaceRail>
 
-        <main className="lmv-center" aria-label="Lyric editing workspace">
-          {(drawers.left || drawers.right) && (
+        <main className="lmv-center" aria-label="Selected track">
+          {(drawers.left || (drawers.right && showInspector)) && (
             <div className="lmv-drawer-bar">
               {drawers.left && (
                 <button
@@ -2204,7 +2401,7 @@ export function LyricManagerView({
                   ☰ Tracks &amp; Versions
                 </button>
               )}
-              {drawers.right && (
+              {drawers.right && showInspector && (
                 <button
                   type="button"
                   className="lmv-drawer-toggle lmv-drawer-toggle--end"
@@ -2216,6 +2413,31 @@ export function LyricManagerView({
               )}
             </div>
           )}
+          {pageTab !== 'lyrics' && (
+            <LyricTrackMetaHeader
+              track={displayTrack}
+              loading={displayTrack ? (usbLoadingId === displayTrack.dbId || audioPreviewStates[displayTrack.dbId]?.status === 'loading') : false}
+              selectedTrackLoaded={displayTrackLoaded}
+              selectedTrackPlaying={displayTrackPlaying}
+              onLoadTrack={() => {
+                if (selectedRekordboxOnly) void handleLoadRekordboxTrack(selectedRekordboxOnly, false)
+                else void handleLoadSelectedTrack()
+              }}
+              controls={displayTrack ? (
+                <LyricTimelineToolbar
+                  selectedTrackLoaded={displayTrackLoaded}
+                  selectedTrackPlaying={displayTrackPlaying}
+                  currentTimeMs={displayTrackLoaded ? currentAudioTimeMs : null}
+                  durationMs={displayDurationMs}
+                  volume={engine.volume}
+                  onTogglePlayback={handleToggleDisplayPlayback}
+                  onVolumeChange={engine.setVolume}
+                  onSeek={handleDisplaySeek}
+                />
+              ) : undefined}
+            />
+          )}
+          {pageTab === 'lyrics' && (
           <LyricLivePreviewPanel
             cues={storeCues}
             document={editorDocument}
@@ -2242,7 +2464,78 @@ export function LyricManagerView({
               />
             )}
           />
+          )}
 
+          <RailTabs
+            tabs={PAGE_TABS}
+            activeTab={pageTab}
+            onChange={setPageTab}
+            ariaLabel="Track sections"
+            className="tmv-page-tabs"
+            variant="underline"
+          />
+
+          {pageTab === 'overview' && (
+            <div className="lmv-tab-content" role="tabpanel" aria-label="Overview">
+              {displayTrack ? (
+                <TrackOverviewWorkstation
+                  track={displayTrack}
+                  durationMs={displayDurationMs}
+                  currentTimeMs={displayTrackLoaded ? (currentAudioTimeMs ?? 0) : null}
+                  getCurrentTimeMs={getDisplayTimeMs}
+                  sections={displaySections}
+                  beatGrid={displayBeatGrid}
+                  peaks={displayPeaks}
+                  peaksLoading={displayPeaksLoading}
+                  cues={overviewCues}
+                  lyricCues={overviewLyricCues}
+                  facts={overviewFacts}
+                  zoom={timelineZoom}
+                  onZoomChange={setTimelineZoom}
+                  laneIconsExpanded={laneIconsExpanded}
+                  onSeek={handleDisplaySeek}
+                  onPlayFromCue={timeMs => { void handlePlayFromCue(timeMs) }}
+                  onSaveDetails={selectedRekordboxOnly ? undefined : handleSaveTrackDetails}
+                  notice={rekordboxDetail?.error ? <p className="tmv-empty-note" role="alert">{rekordboxDetail.error}</p> : undefined}
+                />
+              ) : (
+                <div className="lmv-editor-placeholder"><div>Select a track to see its timeline, cues and sections.</div></div>
+              )}
+            </div>
+          )}
+
+          {pageTab === 'trackMap' && (
+            <div className="lmv-tab-content" role="tabpanel" aria-label="Track Map">
+              {displayTrack ? (
+                <TrackMapPanel
+                  key={displayTrack.dbId}
+                  durationMs={displayDurationMs}
+                  currentTimeMs={displayTrackLoaded ? (currentAudioTimeMs ?? 0) : null}
+                  getCurrentTimeMs={getDisplayTimeMs}
+                  sections={displaySections}
+                  beatGrid={displayBeatGrid}
+                  peaks={displayPeaks}
+                  peaksLoading={displayPeaksLoading}
+                  zoom={timelineZoom}
+                  onZoomChange={setTimelineZoom}
+                  laneIconsExpanded={laneIconsExpanded}
+                  onSeek={handleDisplaySeek}
+                />
+              ) : (
+                <div className="lmv-editor-placeholder"><div>Select a track to see its sections and beat grid.</div></div>
+              )}
+            </div>
+          )}
+
+          {pageTab === 'lyrics' && selectedRekordboxOnly && (
+            <div className="lmv-tab-content" role="tabpanel" aria-label="Lyric editor">
+              <div className="lmv-editor-placeholder">
+                <div>“{selectedRekordboxOnly.title}” is in your Rekordbox library but has not been uploaded to STAGELESS. Upload the track to add lyrics.</div>
+              </div>
+            </div>
+          )}
+
+          {pageTab === 'lyrics' && !selectedRekordboxOnly && (
           <div className="lmv-tab-content" role="tabpanel" aria-label="Lyric editor">
           {editorPlaceholder ? (
             <div className="lmv-editor-placeholder">
@@ -2295,11 +2588,13 @@ export function LyricManagerView({
             </>
           )}
           </div>
+          )}
         </main>
 
+        {showInspector && (
         <WorkspaceRail
           side="right"
-          label="Lyric Manager preview and validation"
+          label="Track Manager lyric inspector"
           collapsed={drawers.right ? false : rightRailCollapsed}
           onToggleCollapsed={drawers.right ? undefined : () => setRightRailCollapsed(value => !value)}
           className={`lmv-right-rail${drawerClass('right', drawers.right)}`}
@@ -2380,6 +2675,7 @@ export function LyricManagerView({
             )}
           />
         </WorkspaceRail>
+        )}
       </div>
 
       <LyricLiveAnnouncer />

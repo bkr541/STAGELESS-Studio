@@ -348,10 +348,18 @@ async function waitFor(assertion: () => void) {
   throw lastError
 }
 
-async function render(onBack = vi.fn()) {
+/** Track Manager opens on Overview; these workflows are about the lyric editor, so they start on the Lyrics tab. */
+async function render(onBack = vi.fn(), { tab = 'Lyrics' }: { tab?: 'Overview' | 'Track Map' | 'Lyrics' } = {}) {
   await act(async () => root.render(<LyricManagerView onBack={onBack} />))
   await waitFor(() => expect(container.textContent).toContain('Reverie'))
+  await openPageTab(tab)
   return onBack
+}
+
+async function openPageTab(label: 'Overview' | 'Track Map' | 'Lyrics') {
+  const tab = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find(candidate => candidate.textContent === label)
+  if (!tab) throw new Error(`Page tab not found: ${label}`)
+  await act(async () => tab.click())
 }
 
 function trackCard(title: string): HTMLElement {
@@ -426,7 +434,7 @@ describe('LyricManagerView track-first workflow', () => {
       </ApplicationWorkspaceFrame>,
     ))
     await waitFor(() => expect(container.textContent).toContain('Reverie'))
-    const toolbar = container.querySelector('.fw-app-header [aria-label="Lyric Manager controls"]')!
+    const toolbar = container.querySelector('.fw-app-header [aria-label="Track Manager controls"]')!
     const addTracks = buttonWithText('Add tracks', toolbar)
     expect(container.querySelectorAll('button[aria-label="Add tracks"]')).toHaveLength(1)
     await act(async () => addTracks.click())
@@ -906,7 +914,7 @@ describe('LyricManagerView track-first workflow', () => {
     // Snap and Overlays are not offered; all cue-editing commands share one icon-only row.
     expect(container.textContent).not.toMatch(/Snap|Overlays/)
     expect(container.querySelector('[aria-label="Snap resolution"]')).toBeNull()
-    const editActions = container.querySelector('[aria-label="Lyric Manager controls"]')
+    const editActions = container.querySelector('[aria-label="Track Manager controls"]')
     // Add, save/display, eleven cue commands, analysis and lane controls are direct buttons in one group.
     expect(editActions?.querySelectorAll('button')).toHaveLength(17)
     expect([...editActions!.children].every(child => child.tagName === 'BUTTON')).toBe(true)

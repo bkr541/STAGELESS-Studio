@@ -72,7 +72,7 @@ export const HELP_SEARCH_ENTRIES: readonly HelpSearchEntry[] = [
   { id: 'media-manager', title: 'Media Manager', category: 'Workspace', summary: 'Upload and organise images, video and fonts.', keywords: ['media', 'upload', 'image', 'video', 'font', 'files'],
     whatItDoes: ['Holds the images, videos, tracks and fonts you have uploaded.', 'Items can be grouped into collections.'],
     whenToUse: 'When you want to bring your own material into a visual.', tip: 'Use collections to keep a show’s material together.' },
-  { id: 'lyric-manager', title: 'Lyric Manager', category: 'Workspace', summary: 'Prepare lyrics and cues for tracks.', keywords: ['lyrics', 'cues', 'karaoke', 'text', 'words'],
+  { id: 'lyric-manager', title: 'Track Manager', category: 'Workspace', summary: 'See each track’s timeline, cues and sections, and prepare its lyrics.', keywords: ['tracks', 'rekordbox', 'cue points', 'waveform', 'lyrics', 'cues', 'karaoke', 'text', 'words'],
     whatItDoes: ['Lets you write lyrics for a track and time them as cues.', 'Cues can then be shown with the music.'],
     whenToUse: 'When a track needs words on screen.' },
   { id: 'system-settings', title: 'System Settings', category: 'App', summary: 'App-wide options that follow your account.', keywords: ['settings', 'preferences', 'options', 'account', 'default'],

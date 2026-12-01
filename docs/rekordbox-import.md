@@ -47,6 +47,10 @@ Every table is owner-only through RLS, and admin user deletion empties the bucke
 
 Measured on a 360-track USB: about 12 KB of row data and 22 KB of compressed waveform per track, and a 2.6 s local parse.
 
+### In Track Manager
+
+Track Manager lists the imported library with the user's uploaded tracks and shows each track's Rekordbox cues, beat grid, phrases and waveform on its Overview. Rekordbox-only tracks play from their USB in the desktop app. See `docs/lyric-manager.md`.
+
 ### Newer-export prompt
 
 While the app runs, the main process checks every 15 s whether a synced USB is mounted with a newer export file than the one last synced. If so, Settings → DJ Software and the main page's Notifications drawer offer **Sync now**. A sync never starts on its own.

@@ -97,18 +97,18 @@ export function VyzualzSidebarLayout({
           <span className="az-nav-label">Show Manager</span>
         </button>
 
-        {/* Lyric Manager icon */}
+        {/* Track Manager icon */}
         <button
           type="button"
           className={`az-nav-item${appView === 'lyrics' ? ' az-nav-item--active' : ''}`}
           onClick={() => onAppViewChange?.('lyrics')}
-          title="Lyric Manager"
-          aria-label="Lyric Manager"
+          title="Track Manager"
+          aria-label="Track Manager"
           aria-current={appView === 'lyrics' ? 'page' : undefined}
         >
           <span className="az-nav-fill" aria-hidden="true" />
           <NavMedallionIcon kind="navLyrics" size={NAV_ICON_SIZE} />
-          <span className="az-nav-label">Lyric Manager</span>
+          <span className="az-nav-label">Track Manager</span>
         </button>
 
         {/* Media Manager icon */}

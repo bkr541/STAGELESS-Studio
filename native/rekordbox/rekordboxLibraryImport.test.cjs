@@ -175,3 +175,23 @@ test('index store records a library import and only marks the export synced afte
   const hit = await store.lookupTracks(['/Volumes/REVERIE/Contents/a.wav'])
   assert.equal(hit.library.tracks[0].rekordboxIdentityKey, 'm:1:2')
 })
+
+test('resolves a library track to its audio file on a mounted USB, and never outside that USB', async t => {
+  const baseDir = await fs.mkdtemp(path.join(os.tmpdir(), 'stageless-rb-resolve-index-'))
+  const usb = await fs.mkdtemp(path.join(os.tmpdir(), 'stageless-rb-resolve-usb-'))
+  t.after(() => Promise.all([fs.rm(baseDir, { recursive: true, force: true }), fs.rm(usb, { recursive: true, force: true })]))
+  await fs.mkdir(path.join(usb, 'Contents'), { recursive: true })
+  await fs.writeFile(path.join(usb, 'Contents', 'a.wav'), 'RIFF')
+  const store = createRekordboxIndexStore({ baseDir })
+  const tracks = [
+    { trackId: 'a', name: 'A', location: '/Contents/a.wav', rekordboxIdentityKey: 'm:1:2', cues: [], beatGrid: [] },
+    { trackId: 'b', name: 'B', location: '/../outside.wav', rekordboxIdentityKey: 'm:1:3', cues: [], beatGrid: [] },
+    { trackId: 'c', name: 'C', location: '/Contents/missing.wav', rekordboxIdentityKey: 'm:1:4', cues: [], beatGrid: [] },
+  ]
+  await store.persistLibraryImport(usb, { indexLibrary: { tracks, stats: {} }, summary: { trackCount: 3, warnings: [] } })
+  const found = await store.resolveTrackFile('m:1:2')
+  assert.equal(found.filePath, path.join(usb, 'Contents', 'a.wav'))
+  assert.equal(await store.resolveTrackFile('m:1:3'), null)
+  assert.equal(await store.resolveTrackFile('m:1:4'), null)
+  assert.equal(await store.resolveTrackFile('m:9:9'), null)
+})

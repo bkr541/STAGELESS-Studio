@@ -21,7 +21,7 @@ export const APP_VIEW_LABELS: Readonly<Record<AppView, string>> = {
   performanceManager: 'Performance Manager',
   presetManager: 'Preset Manager',
   showManager: 'Show Manager',
-  lyrics: 'Lyric Manager',
+  lyrics: 'Track Manager',
   media: 'Media Manager',
   admin: 'Admin',
 }

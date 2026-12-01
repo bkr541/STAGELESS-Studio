@@ -130,7 +130,7 @@ export function AudioTrackCard({
     : []
   const lyricsMenuItems = [
     ...(onLoadAndPlay ? [{ id: 'load-play', label: 'Load and Play', onSelect: onLoadAndPlay }] : []),
-    ...(onOpenTimeline ? [{ id: 'timeline', label: 'Open in Lyric Manager', onSelect: onOpenTimeline }] : []),
+    ...(onOpenTimeline ? [{ id: 'timeline', label: 'Open in Track Manager', onSelect: onOpenTimeline }] : []),
     ...(onOpenActiveLyrics ? [{ id: 'active', label: 'Open Active Lyrics', onSelect: onOpenActiveLyrics }] : []),
     ...(onOpenAiExtract ? [{ id: 'extract', label: 'AI Extract Lyrics', onSelect: onOpenAiExtract }] : []),
     ...(onMakeActiveVersion ? [{ id: 'make-active', label: 'Make Active Version', onSelect: onMakeActiveVersion }] : []),

@@ -555,7 +555,7 @@ export function AiLyricExtractor({
           ? 'Browser audio preparation could not decode this file. Extraction queued through the secure server fallback if it is configured.'
           : preparation.prepared
             ? `Groq-ready ${extractionSourceMode === 'vocal_reference' ? 'vocal-reference ' : ''}audio prepared privately and extraction queued.`
-            : 'Extraction queued. You can leave Lyric Manager and return without losing the job.')
+            : 'Extraction queued. You can leave Track Manager and return without losing the job.')
     } catch (startError) {
       const wasCancelled = startError instanceof DOMException && startError.name === 'AbortError'
       let recovered = false

@@ -15,6 +15,7 @@ export type LyricTrackFilter =
   | 'no-active'
   | 'loaded'
   | 'needs-review'
+  | 'rekordbox'
 
 const TRACK_FILTER_LABELS: Record<LyricTrackFilter, string> = {
   all: 'All Tracks',
@@ -23,7 +24,11 @@ const TRACK_FILTER_LABELS: Record<LyricTrackFilter, string> = {
   'no-active': 'No Active Lyrics',
   loaded: 'Loaded Track',
   'needs-review': 'Tracks Needing Review',
+  rekordbox: 'Rekordbox Tracks',
 }
+
+/** Rekordbox library tracks that are not uploaded to STAGELESS (see features/trackManager/rekordboxLibraryTracks.ts). */
+const isRekordboxOnly = (track: LyricManagerTrack) => track.dbId.startsWith('rekordbox:')
 
 export function filterLyricManagerTracks(
   tracks: readonly LyricManagerTrack[],
@@ -40,6 +45,7 @@ export function filterLyricManagerTracks(
     if (filter === 'no-active') return !track.activeLyricDocumentId
     if (filter === 'loaded') return track.dbId === loadedAudioTrackId
     if (filter === 'needs-review') return track.needsReview === true
+    if (filter === 'rekordbox') return track.isRekordbox === true
     return true
   })
 }
@@ -64,6 +70,8 @@ interface Props {
   selectedTrackId: string | null
   loadedAudioTrackId: string | null
   playingAudioTrackId: string | null
+  /** A track being read from its Rekordbox USB. */
+  loadingTrackId?: string | null
   search: string
   loading: boolean
   error: string | null
@@ -86,6 +94,7 @@ export function LyricTrackBrowser({
   selectedTrackId,
   loadedAudioTrackId,
   playingAudioTrackId,
+  loadingTrackId = null,
   search,
   loading,
   error,
@@ -241,6 +250,7 @@ export function LyricTrackBrowser({
       <div className="lmv-track-grid">
         {visibleTracks.map(track => {
           const selected = selectedTrackId === track.dbId
+          const rekordboxOnly = isRekordboxOnly(track)
           const hasVersions = track.lyricVersionCount > 0 || Boolean(track.activeLyricDocumentId)
           // Unattached legacy documents are only listed with the selected track's versions.
           const showsLegacyDocuments = selected && (versions?.legacyDocuments?.length ?? 0) > 0
@@ -250,29 +260,29 @@ export function LyricTrackBrowser({
                 track={track}
                 onSelect={() => { setVersionsOpenId(null); onSelectTrack(track) }}
                 onLoad={() => onLoadTrack(track, false)}
-                loading={false}
+                loading={loadingTrackId === track.dbId}
                 loaded={loadedAudioTrackId === track.dbId}
                 loadedDot
                 playing={playingAudioTrackId === track.dbId}
                 canLoad
-                canOpenLyrics
+                canOpenLyrics={!rekordboxOnly}
                 isActive={selected}
                 selectedBadge
-                onOpenAiExtract={() => onOpenAiExtract(track)}
+                onOpenAiExtract={rekordboxOnly ? undefined : () => onOpenAiExtract(track)}
                 actionsInOverflow
                 cueStyleOverflowMenu
                 listRow
                 artistFirst
                 activeLyricsIcon="audioTrack"
                 metadataIcons
-                onOpenActiveLyrics={hasVersions || showsLegacyDocuments
+                onOpenActiveLyrics={!rekordboxOnly && (hasVersions || showsLegacyDocuments)
                   ? () => {
                       setVersionsOpenId(track.dbId)
                       if (hasVersions) onOpenActiveLyrics(track)
                     }
                   : undefined}
-                onMakeActiveVersion={canMakeOpenVersionActive(track) ? () => onMakeOpenVersionActive(track) : undefined}
-                canRemove
+                onMakeActiveVersion={!rekordboxOnly && canMakeOpenVersionActive(track) ? () => onMakeOpenVersionActive(track) : undefined}
+                canRemove={!rekordboxOnly}
                 // The Lyric Manager owns the delete confirmation (ConfirmTrackDeleteDialog); the card never deletes directly.
                 confirmRemove={false}
                 onRemove={() => onDeleteTrack(track)}

@@ -61,7 +61,7 @@ export function LyricManagerHeader({
 
   return (
     <header className="lmv-header" data-layout={layout}>
-      <HeaderControlGroup label="Lyric Manager controls" className="lmv-header-controls">
+      <HeaderControlGroup label="Track Manager controls" className="lmv-header-controls">
         <HeaderIconKey
           label="Add tracks"
           icon={<HeaderActionIcon action="create" />}

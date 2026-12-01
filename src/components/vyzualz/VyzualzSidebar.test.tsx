@@ -98,7 +98,7 @@ describe('VyzualzSidebar workspace navigation', () => {
 
     const navItems = [...container.querySelectorAll<HTMLElement>('.az-nav .az-nav-item')]
     const labels = navItems.map(item => item.getAttribute('aria-label'))
-    expect(labels).toEqual(['React', 'Performance Manager', 'Preset Manager', 'Show Manager', 'Lyric Manager', 'Media Manager'])
+    expect(labels).toEqual(['React', 'Performance Manager', 'Preset Manager', 'Show Manager', 'Track Manager', 'Media Manager'])
     expect(labels).not.toContain('Visualizer')
     expect(navItems.map(item => item.querySelector('svg')?.getAttribute('data-app-icon'))).toEqual([
       'navReact', 'navPerformance', 'navPreset', 'navShow', 'navLyrics', 'navMedia',
@@ -110,7 +110,7 @@ describe('VyzualzSidebar workspace navigation', () => {
     expect(iconAsset('navShow')).toBe(showManagerNavIcon)
     expect(iconAsset('navLyrics')).toBe(lyricManagerNavIcon)
     expect(iconAsset('navMedia')).toBe(mediaManagerNavIcon)
-    expect(labels.indexOf('Media Manager')).toBe(labels.indexOf('Lyric Manager') + 1)
+    expect(labels.indexOf('Media Manager')).toBe(labels.indexOf('Track Manager') + 1)
 
     const presetManagerItem = navItems.find(item => item.getAttribute('aria-label') === 'Preset Manager')
     expect(presetManagerItem?.querySelector('[data-app-icon="navPreset"]')).not.toBeNull()
@@ -126,7 +126,7 @@ describe('VyzualzSidebar workspace navigation', () => {
     expect(mediaItem).toBeInstanceOf(HTMLButtonElement)
     expect((mediaItem as HTMLButtonElement).type).toBe('button')
     expect(mediaItem?.getAttribute('aria-current')).toBeNull()
-    const lyricItem = navItems.find(item => item.getAttribute('aria-label') === 'Lyric Manager')
+    const lyricItem = navItems.find(item => item.getAttribute('aria-label') === 'Track Manager')
     expect(lyricItem?.getAttribute('aria-current')).toBe('page')
     act(() => mediaItem?.click())
     expect(onAppViewChange).toHaveBeenCalledWith('media')

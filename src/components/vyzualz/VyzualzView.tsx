@@ -244,7 +244,7 @@ export function VyzualzView({ initialAppView = DEFAULT_PERFORMANCE_VIEW }: Props
   return (
     <>
       <ManagedWorkspaceShell appView={appView} onAppViewChange={requestAppViewChange} reactHost={reactHost}>
-        <Suspense fallback={<WorkspaceLoader label="Lyric Manager" />}>
+        <Suspense fallback={<WorkspaceLoader label="Track Manager" />}>
           <NotificationPageProvider value="lyric-manager">
             <LyricManagerView
               returnView={originatingPerformanceView}
@@ -260,7 +260,7 @@ export function VyzualzView({ initialAppView = DEFAULT_PERFORMANCE_VIEW }: Props
       <UnsavedLyricChangesDialog
         open={pendingAppView !== null}
         busy={lyricEditorSaving}
-        message="Save your lyric edits before leaving Lyric Manager?"
+        message="Save your lyric edits before leaving Track Manager?"
         onCancel={() => setPendingAppView(null)}
         onDiscard={() => {
           const next = pendingAppView

@@ -175,6 +175,38 @@ function createRekordboxIndexStore({ baseDir }) {
       .map(entry => ({ rootPath: entry.rootPath, exportModifiedAt: entry.exportModifiedAt ?? null }))
   }
 
+  /**
+   * Finds the audio file for a Rekordbox library track (by its identity key) on any indexed USB that is mounted now.
+   * The path always comes from the index, never from the caller, and must stay inside that USB's root.
+   */
+  async function resolveTrackFile(identityKey) {
+    const key = String(identityKey || '')
+    if (!key) return null
+    const manifest = await readManifest()
+    for (const [indexKey, entry] of Object.entries(manifest.indexes || {})) {
+      const rootPath = entry?.rootPath ? path.resolve(entry.rootPath) : null
+      if (!rootPath) continue
+      let payload = payloadCache.get(indexKey)
+      if (!payload) {
+        payload = await readJson(path.join(baseDir, `${indexKey}.json`), null)
+        if (!payload?.library) continue
+        payloadCache.set(indexKey, payload)
+      }
+      const track = payload.library.tracks.find(candidate => candidate.rekordboxIdentityKey === key)
+      if (!track?.location) continue
+      const filePath = path.resolve(rootPath, `.${String(track.location).replace(/\\/g, '/').startsWith('/') ? '' : '/'}${String(track.location).replace(/\\/g, '/')}`)
+      const relative = path.relative(rootPath, filePath)
+      if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) continue
+      try {
+        const stat = await fs.stat(filePath)
+        if (stat.isFile()) return { filePath, rootName: path.basename(rootPath), size: stat.size }
+      } catch {
+        // Not mounted, or the file moved: try the next indexed USB.
+      }
+    }
+    return null
+  }
+
   async function lookupTracks(filePaths) {
     const manifest = await readManifest()
     const selectedRootPath = manifest.selectedRootPath ? path.resolve(manifest.selectedRootPath) : null
@@ -226,7 +258,7 @@ function createRekordboxIndexStore({ baseDir }) {
     }
   }
 
-  return { getStatus, selectRoot, persistScan, persistLibraryImport, markCloudSynced, listSyncedRoots, lookupTracks }
+  return { getStatus, selectRoot, persistScan, persistLibraryImport, markCloudSynced, listSyncedRoots, resolveTrackFile, lookupTracks }
 }
 
 module.exports = { createRekordboxIndexStore, buildTrackLookup, INDEX_SCHEMA_VERSION }

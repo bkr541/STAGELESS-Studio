@@ -213,7 +213,7 @@ export async function getRecentLyricTranscriptionJobs(
  * startLyricTranscription() addresses the file by audio_tracks.id.
  */
 export async function extractLyricsFromAudio(): Promise<never> {
-  throw new Error('Store the audio track first, then start extraction from its Lyric Manager track record.')
+  throw new Error('Store the audio track first, then start extraction from its Track Manager track record.')
 }
 
 // Backward-compatible exports. Runtime lyric interpolation now lives in the

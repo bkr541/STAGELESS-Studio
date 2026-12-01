@@ -127,6 +127,9 @@ function installRekordboxUsbBridge({
 }
 
 const EXPORT_WATCH_INTERVAL_MS = 15000
+const MAX_USB_AUDIO_BYTES = 1024 * 1024 * 1024
+const AUDIO_MIME_TYPES = { '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.aif': 'audio/aiff', '.aiff': 'audio/aiff', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.flac': 'audio/flac', '.ogg': 'audio/ogg' }
+const audioMimeType = filePath => AUDIO_MIME_TYPES[path.extname(filePath).toLowerCase()] || 'application/octet-stream'
 const IMPORT_BATCH_MAX = 250
 
 /**
@@ -198,6 +201,15 @@ function installRekordboxLibraryImport({ ipcMain, BrowserWindow, app, indexStore
     if (!session || !indexStore) return indexStore ? indexStore.getStatus() : null
     if (outcome?.succeeded) return indexStore.markCloudSynced(session.rootPath)
     return indexStore.getStatus()
+  })
+
+  ipcMain.handle('drmvyz:rekordbox:read-track-file', async (_event, identityKey) => {
+    if (!indexStore) throw new Error('Playing a Rekordbox track from its USB requires the STAGELESS desktop app.')
+    const found = await indexStore.resolveTrackFile(identityKey)
+    if (!found) return null
+    if (found.size > MAX_USB_AUDIO_BYTES) throw new Error('This audio file is too large to load from the USB.')
+    const bytes = await fs.readFile(found.filePath)
+    return { fileName: path.basename(found.filePath), rootName: found.rootName, mimeType: audioMimeType(found.filePath), bytes: new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) }
   })
 
   if (!indexStore) return

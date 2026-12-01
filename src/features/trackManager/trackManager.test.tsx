@@ -1,0 +1,120 @@
+// @vitest-environment jsdom
+;(globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true
+
+import React, { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { LyricManagerTrack } from '../lyrics/lyricManagerTypes'
+import {
+  expandBeatGrid,
+  isRekordboxOnlyTrack,
+  matchRekordboxTracks,
+  pwv3ToPeaks,
+  rekordboxTrackToManagerTrack,
+  type RekordboxLibraryTrack,
+} from './rekordboxLibraryTracks'
+import { TrackOverviewWorkstation, barBeatAt, toOverviewCues } from './TrackOverviewWorkstation'
+
+const rb = (patch: Partial<RekordboxLibraryTrack>): RekordboxLibraryTrack => ({
+  id: 'rb-1', identityKey: 'm:1:2', title: 'Black Ice', artist: 'Deezy', album: null, genre: null, musicalKey: '9A', bpm: 114.26,
+  durationSec: 189, fileName: '01 Black Ice.wav', createdAt: '2026-11-30', sources: ['REVERIE'], ...patch,
+})
+
+describe('Rekordbox library in Track Manager', () => {
+  it('links uploaded tracks by file name, then title and artist, and leaves ambiguous names unlinked', () => {
+    const library = [rb({}), rb({ id: 'rb-2', identityKey: 'm:1:3', title: 'Ahora', artist: 'Joncasey', fileName: 'ahora.mp3' }), rb({ id: 'rb-3', identityKey: 'm:1:4', title: 'Twin', artist: null, fileName: 'x.wav' }), rb({ id: 'rb-4', identityKey: 'm:1:5', title: 'Twin', artist: null, fileName: 'y.wav' })]
+    const matches = matchRekordboxTracks([
+      { dbId: 'a', fileName: '01 Black Ice.WAV', title: 'Something else', artist: null },
+      { dbId: 'b', fileName: 'upload-123.mp3', title: 'Ahora', artist: 'JONCASEY' },
+      { dbId: 'c', fileName: 'twin.mp3', title: 'Twin', artist: null },
+    ], library)
+    expect(matches.get('a')?.id).toBe('rb-1')
+    expect(matches.get('b')?.id).toBe('rb-2')
+    expect(matches.has('c')).toBe(false)
+  })
+
+  it('lists an unmatched Rekordbox track under its own id with no lyric or upload state', () => {
+    const track = rekordboxTrackToManagerTrack(rb({}))
+    expect(track).toMatchObject({ dbId: 'rekordbox:rb-1', isRekordbox: true, storagePath: null, lyricVersionCount: 0, bpm: 114.26 })
+    expect(isRekordboxOnlyTrack(track)).toBe(true)
+    expect(isRekordboxOnlyTrack({ dbId: '8f1c' })).toBe(false)
+  })
+
+  it('expands the compact beat grid and reduces the plain waveform to 0..1 peaks', () => {
+    expect(expandBeatGrid({ timesMs: [100, 569, 1038], downbeats: [0], tempo: [[0, 128], [2, 130]] })).toEqual([
+      { timeSec: 0.1, confidence: 0.98, isDownbeat: true, bpm: 128 },
+      { timeSec: 0.569, confidence: 0.98, isDownbeat: false, bpm: 128 },
+      { timeSec: 1.038, confidence: 0.98, isDownbeat: false, bpm: 130 },
+    ])
+    expect(expandBeatGrid(null)).toEqual([])
+    // Height lives in the low 5 bits; the high 3 bits (whiteness) are ignored.
+    expect(pwv3ToPeaks(new Uint8Array([0b11100000 | 31, 0, 15, 31]), 2)).toEqual([1, 1])
+    expect(pwv3ToPeaks(new Uint8Array([0, 31]), 4)).toEqual([0, 1])
+  })
+
+  it('orders cues by time and names unnamed ones by type', () => {
+    const cues = toOverviewCues([
+      { kind: 'memory_cue', startSec: 52, color: null },
+      { kind: 'hot_cue', slot: 'A', name: 'Intro', startSec: 0.13, color: '#3ad6c5' },
+      { kind: 'loop', startSec: 10, endSec: 14 },
+    ])
+    expect(cues.map(cue => [cue.kind, cue.name])).toEqual([['hot', 'Intro'], ['loop', 'Loop'], ['memory', 'Memory Cue']])
+    expect(barBeatAt([{ timeSec: 0, confidence: 1, isDownbeat: true }, { timeSec: 0.5, confidence: 1, isDownbeat: false }, { timeSec: 1, confidence: 1, isDownbeat: false },
+      { timeSec: 1.5, confidence: 1, isDownbeat: false }, { timeSec: 2, confidence: 1, isDownbeat: true }], 2.1)).toBe('Bar 2 · Beat 1')
+  })
+})
+
+describe('TrackOverviewWorkstation', () => {
+  let root: Root
+  let host: HTMLDivElement
+  const track = { ...rekordboxTrackToManagerTrack(rb({})), dbId: 'uploaded-1', id: 'audio-uploaded-1', isRekordbox: true } as LyricManagerTrack
+  const onSeek = vi.fn()
+  const onPlayFromCue = vi.fn()
+  const onSaveDetails = vi.fn(async () => true)
+
+  beforeEach(() => {
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    root = createRoot(host)
+    onSeek.mockClear(); onPlayFromCue.mockClear(); onSaveDetails.mockClear()
+  })
+  afterEach(async () => { await act(async () => root.unmount()); host.remove() })
+
+  const renderStation = (patch: Partial<React.ComponentProps<typeof TrackOverviewWorkstation>> = {}) => act(async () => root.render(
+    <TrackOverviewWorkstation track={track} durationMs={189000} currentTimeMs={null} sections={[]} beatGrid={[]} peaks={null} peaksLoading={false}
+      cues={toOverviewCues([{ kind: 'hot_cue', slot: 'A', name: 'Intro', startSec: 0.13, color: '#3ad6c5' }, { kind: 'memory_cue', name: 'Mix in', startSec: 15 }])}
+      lyricCues={[]} facts={[{ label: '114.26 BPM', tone: 'accent' }, { label: 'Rekordbox · REVERIE', tone: 'source' }]} zoom={1} onZoomChange={vi.fn()} laneIconsExpanded
+      onSeek={onSeek} onPlayFromCue={onPlayFromCue} onSaveDetails={onSaveDetails} {...patch} />,
+  ))
+
+  it('shows facts as chips, cue lanes and a cue row, with no form in the page', async () => {
+    await renderStation()
+    expect(host.querySelector('.tmv-facts')?.textContent).toContain('114.26 BPM')
+    expect([...host.querySelectorAll('.rv-timeline-lane-icon')].map(lane => lane.textContent)).toEqual(expect.arrayContaining(['Hot Cues', 'Memory', 'Lyrics']))
+    expect(host.querySelectorAll('.tmv-cue-chip')).toHaveLength(2)
+    expect(host.querySelector('.tmv-workstation input')).toBeNull()
+  })
+
+  it('opens a cue popover from a cue chip and plays from it; without the deck, clicks never seek', async () => {
+    await renderStation()
+    await act(async () => host.querySelector<HTMLButtonElement>('.tmv-cue-chip')!.click())
+    expect(onSeek).not.toHaveBeenCalled()
+    const popover = document.body.querySelector('.drm-info-popover, [role="dialog"]')
+    expect(popover?.textContent).toContain('A · Intro')
+    expect(popover?.textContent).toContain('Hot cue · from Rekordbox')
+    const play = [...document.body.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent?.includes('Play from Cue'))!
+    await act(async () => play.click())
+    expect(onPlayFromCue).toHaveBeenCalledWith(130)
+  })
+
+  it('seeks the deck when the track is loaded, and edits details in a popover only for uploaded tracks', async () => {
+    await renderStation({ currentTimeMs: 0 })
+    await act(async () => host.querySelectorAll<HTMLButtonElement>('.tmv-cue-chip')[1]!.click())
+    expect(onSeek).toHaveBeenCalledWith(15000)
+    const edit = [...host.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === 'Edit Details')!
+    await act(async () => edit.click())
+    expect(document.body.querySelector('#tmv-title')).toBeTruthy()
+    await renderStation({ onSaveDetails: undefined })
+    expect([...host.querySelectorAll('button')].some(button => button.textContent === 'Edit Details')).toBe(false)
+  })
+})

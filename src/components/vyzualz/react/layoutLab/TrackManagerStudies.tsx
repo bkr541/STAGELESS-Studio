@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { AppIcon, type AppIconKind } from '../../../shared/icons/AppIcon'
 import { AudioTrackCard } from '../../media/AudioTrackCard'
@@ -11,6 +11,10 @@ import { HeaderActionIcon } from '../../layout/HeaderActionIcon'
 import { NavMedallionIcon } from '../../navMedallionIcons'
 import { Collapsible, NumberInputRow, SelectRow, SliderRow, TextInputRow } from '../ReactControlRows'
 import { IconChipButton } from '../controls/IconChipButton'
+import { Badge } from '../controls/Badge'
+import { InfoPopover } from '../../../shared/InfoPopover/InfoPopover'
+import { LyricWaveformCanvas } from '../../../../features/lyrics/editor/LyricWaveformCanvas'
+import { computeWaveformViewport, timeToViewportRatio, type TimelineViewport } from '../../../../features/timeline/timelineViewport'
 import { SECTION_COLORS } from '../ReactTrackMapStrip'
 import { LyricSearchFilterRow } from '../../../../features/lyrics/components/LyricSearchFilterRow'
 import { LyricTrackMetaHeader } from '../../../../features/lyrics/components/LyricTrackMetaHeader'
@@ -21,7 +25,7 @@ import { LyricInspector, type LyricInspectorTab } from '../../../../features/lyr
 import { LyricWorkflowStatus } from '../../../../features/lyrics/components/LyricWorkflowStatus'
 import { LayoutLabLyricManagerWindows } from './LayoutLabLyricManagerWindows'
 import { LT_BEAT_GRID, LT_CUES, LT_DURATION_MS, LT_PLAYHEAD_MS, LT_WAVEFORM_PEAKS } from './layoutLabLyricTimelineFixture'
-import { TM_SECTIONS } from './layoutLabTrackMapFixture'
+import { TM_BPM, TM_SECTIONS } from './layoutLabTrackMapFixture'
 import {
   STEM_LABELS, TMG_ANALYSIS, TMG_FILTERS, TMG_LYRICS, TMG_REKORDBOX, TMG_SELECTED_ID, TMG_SHOWS, TMG_STEMS, TMG_TRACKS, TMG_VERSIONS,
   formatDuration, statusFor,
@@ -45,6 +49,7 @@ import librarySearchStyles from '../controls/LibrarySearchRow.css?inline'
 import libraryToggleStyles from '../controls/LibraryViewToggle.css?inline'
 import dropdownStyles from '../../../shared/Dropdown/Dropdown.css?inline'
 import iconStyles from '../../../shared/icons/appIcon.css?inline'
+import infoPopoverStyles from '../../../shared/InfoPopover/InfoPopover.css?inline'
 import sidebarStyles from '../../../../styles/sidebar.css?inline'
 import studyStyles from './trackManagerStudies.css?inline'
 
@@ -60,7 +65,7 @@ import studyStyles from './trackManagerStudies.css?inline'
  */
 
 type PageTab = 'overview' | 'trackMap' | 'lyrics'
-type Scenario = 'view' | 'edit' | 'extract-empty' | 'extract-setup' | 'extract-running' | 'extract-done'
+type Scenario = 'view' | 'edit' | 'cue' | 'extract-empty' | 'extract-setup' | 'extract-running' | 'extract-done'
 
 const PAGE_TABS = [
   { id: 'overview' as const, label: 'Overview' },
@@ -71,7 +76,7 @@ const PAGE_TABS = [
 const FRAME_CSS = [
   baseStyles, appearanceStyles, typographyStyles, vyzualzStyles, reactViewStyles, lyricManagerStyles, mediaManagerStyles, groupSpacingStyles,
   tabRowStyles, canonicalStyles, dualRailStyles, headerGroupStyles, railHeaderStyles, headerReadoutStyles, librarySearchStyles, libraryToggleStyles,
-  dropdownStyles, iconStyles, sidebarStyles, studyStyles,
+  dropdownStyles, iconStyles, infoPopoverStyles, sidebarStyles, studyStyles,
 ].join('\n')
 const FRAME_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="${BRAND_FONT_LINK}"></head><body></body></html>`
 
@@ -136,91 +141,166 @@ function Transport() {
     onTogglePlayback={noop} onVolumeChange={noop} onSeek={noop} />
 }
 
-// ── Overview ──────────────────────────────────────────────────────────────────────────────────────
+// ── Overview: the track's timeline workstation ─────────────────────────────────────────────────────
+// Click a track and the centre is its timeline, as in DropDex's Cue Points: an overview strip of the whole track, then the Track
+// Timeline's own lanes (time, beats, sections, audio) with hot cue, memory cue and lyric lanes added beneath in the same lane style.
+// Nothing in the centre is a form: facts are read-only chips, and a cue or the track's details open in the app's anchored popover.
 
-function OverviewTab({ onTab }: { onTab(tab: PageTab): void }) {
-  return <div className="tmg-overview">
-    <Collapsible label="Audio Intelligence" icon={<AppIcon kind="energy" size={15} color="currentColor" />}>
-      <DetailRow label="Status" value="Detected" />
-      <DetailRow label="BPM" value={`${TMG_ANALYSIS.bpm} · ${Math.round(TMG_ANALYSIS.bpmConfidence * 100)}% confidence`} />
-      <DetailRow label="Time Signature" value={TMG_ANALYSIS.timeSignature} />
-      <DetailRow label="Beat Grid" value={`${TMG_ANALYSIS.beatGridSource} · ${Math.round(TMG_ANALYSIS.barGridConfidence * 100)}%`} />
-      <DetailRow label="Sections" value={TMG_ANALYSIS.sections} />
-      <DetailRow label="Phrases" value={TMG_ANALYSIS.phrases} />
-      <DetailRow label="Analysed" value={`${TMG_ANALYSIS.analysedAt} · ${TMG_ANALYSIS.version}`} />
-      <Actions>
-        <IconChipButton tone="primary" onClick={() => onTab('trackMap')}>Open Track Map</IconChipButton>
-        <IconChipButton>Re-analyze Track</IconChipButton>
-      </Actions>
-    </Collapsible>
-    <Collapsible label="Lyrics" icon={<AppIcon kind="lyrics" size={15} color="currentColor" />}>
-      <DetailRow label="Active Version" value={TMG_LYRICS.active?.title ?? 'None'} />
-      <DetailRow label="Versions" value={TMG_LYRICS.versions} />
-      <DetailRow label="Cues" value={TMG_LYRICS.active?.cueCount ?? 0} />
-      <DetailRow label="Review" value={`${TMG_LYRICS.review.unreviewed} unreviewed · ${TMG_LYRICS.review.lowConfidence} low confidence`} />
-      <Actions>
-        <IconChipButton tone="primary" onClick={() => onTab('lyrics')}>Open Lyrics</IconChipButton>
-        <IconChipButton>Extract Lyrics</IconChipButton>
-        <IconChipButton>Import Lyrics</IconChipButton>
-      </Actions>
-    </Collapsible>
-    <Collapsible label="Rekordbox" icon={<AppIcon kind="rekordbox" size={15} color="currentColor" />}>
-      <DetailRow label="Source" value={TMG_REKORDBOX.source} />
-      <DetailRow label="Album" value={TMG_REKORDBOX.album} />
-      <DetailRow label="Label" value={TMG_REKORDBOX.label} />
-      <DetailRow label="Rating" value={'★'.repeat(TMG_REKORDBOX.rating) + '☆'.repeat(5 - TMG_REKORDBOX.rating)} />
-      <DetailRow label="Color" value={TMG_REKORDBOX.color} />
-      <DetailRow label="Comments" value={TMG_REKORDBOX.comments} />
-      <Collapsible label="Hot Cues" icon={false}>
-        {TMG_REKORDBOX.hotCues.map(cue => <DetailRow key={cue.slot} label={`${cue.slot} · ${cue.name}`}
-          value={<span className="tmg-cue-value"><span className="tmg-swatch" style={{ background: cue.color }} />{cue.time}</span>} />)}
-      </Collapsible>
-      <DetailRow label="Memory Cues" value={TMG_REKORDBOX.memoryCues} />
-      <DetailRow label="Loops" value={TMG_REKORDBOX.loops} />
-      <DetailRow label="Phrases" value={TMG_REKORDBOX.phrases} />
-      <DetailRow label="Beat Grid" value={TMG_REKORDBOX.beatGrid} />
-    </Collapsible>
-    <Collapsible label="Stems" icon={<AppIcon kind="layers" size={15} color="currentColor" />}>
-      {TMG_STEMS.map(stem => <DetailRow key={stem.id} label={STEM_LABELS[stem.kind]}
-        value={<span className="tmg-stem-value">{stem.title} · {formatDuration(stem.durationSec)}{stem.usedForLyrics && <span className="tmg-note"> · Lyric source</span>}</span>} />)}
-      <Actions>
-        <IconChipButton tone="primary">Add Stem</IconChipButton>
-      </Actions>
-    </Collapsible>
-    <Collapsible label="Used In" icon={<AppIcon kind="navShow" size={15} color="currentColor" />}>
-      {TMG_SHOWS.map(show => <DetailRow key={show.id} label={show.name} value={show.engines} />)}
-    </Collapsible>
+const DURATION_SEC = LT_DURATION_MS / 1000
+const cueSeconds = (time: string) => { const [minutes, seconds] = time.split(':'); return Number(minutes) * 60 + Number(seconds) }
+const HOT_CUES = TMG_REKORDBOX.hotCues.map(cue => ({ ...cue, id: `hot-${cue.slot}`, sec: cueSeconds(cue.time) }))
+const MEMORY_CUES = [
+  { id: 'mem-1', name: 'Mix in', sec: 15.03, color: '#e0526f' },
+  { id: 'mem-2', name: 'Vocal hook', sec: 52.1, color: '#e0526f' },
+  { id: 'mem-3', name: 'Mix out', sec: 96.0, color: '#e0526f' },
+]
+type CueView = { id: string; kind: 'hot' | 'memory'; label: string; name: string; sec: number; color: string }
+const ALL_CUES: CueView[] = [
+  ...HOT_CUES.map(cue => ({ id: cue.id, kind: 'hot' as const, label: cue.slot, name: cue.name, sec: cue.sec, color: cue.color })),
+  ...MEMORY_CUES.map(cue => ({ id: cue.id, kind: 'memory' as const, label: 'Memory', name: cue.name, sec: cue.sec, color: cue.color })),
+].sort((a, b) => a.sec - b.sec)
+
+const clock = (sec: number) => `${Math.floor(sec / 60)}:${(sec % 60).toFixed(2).padStart(5, '0')}`
+function barBeat(sec: number) {
+  let index = 0
+  LT_BEAT_GRID.forEach((beat, i) => { if (beat.timeSec <= sec + 0.001) index = i })
+  return `Bar ${Math.floor(index / 4) + 1} · Beat ${(index % 4) + 1}`
+}
+const sectionAt = (sec: number) => TM_SECTIONS.find(section => sec >= section.startSec && sec < section.endSec)
+
+/** A lane in the Track Timeline's own markup (label gutter + content), for the lanes the timeline does not draw itself. */
+function ExtraLane({ label, icon, className, children }: { label: string; icon: AppIconKind; className: string; children: ReactNode }) {
+  return <div className={`lmv-track-timeline-lane tmg-lane ${className}`}>
+    <span className="rv-timeline-lane-icon" title={label}><AppIcon kind={icon} size={16} /><span>{label}</span></span>
+    <div className="lmv-track-timeline-lane-body"><div className="lmv-track-timeline-lane-content">{children}</div></div>
   </div>
 }
 
-function DetailsInspector({ editing }: { editing: boolean }) {
-  const [title, setTitle] = useState(editing ? 'Neon Cathedral (Club Edit)' : selectedTrack.title)
+const pct = (sec: number, viewport: TimelineViewport) => timeToViewportRatio(sec, viewport) * 100
+const inView = (sec: number, viewport: TimelineViewport) => sec >= viewport.startSec && sec <= viewport.endSec
+
+function CueLanes({ viewport, selectedCue, onSelectCue, anchors }: {
+  viewport: TimelineViewport
+  selectedCue: string | null
+  onSelectCue(id: string): void
+  anchors: Record<string, RefObject<HTMLButtonElement>>
+}) {
+  return <>
+    <ExtraLane label="Hot Cues" icon="cue" className="tmg-lane--hot">
+      {ALL_CUES.filter(cue => cue.kind === 'hot' && inView(cue.sec, viewport)).map(cue => (
+        <button key={cue.id} ref={anchors[`lane-${cue.id}`]} type="button" className={`tmg-hot-cue${selectedCue === cue.id ? ' is-selected' : ''}`}
+          style={{ left: `${pct(cue.sec, viewport)}%`, '--cue-color': cue.color } as CSSProperties}
+          aria-label={`Hot cue ${cue.label}, ${cue.name}, ${clock(cue.sec)}`} onClick={() => onSelectCue(cue.id)}>
+          <span className="tmg-hot-cue-flag">{cue.label}</span><span className="tmg-hot-cue-name">{cue.name}</span>
+        </button>
+      ))}
+    </ExtraLane>
+    <ExtraLane label="Memory" icon="cue" className="tmg-lane--memory">
+      {ALL_CUES.filter(cue => cue.kind === 'memory' && inView(cue.sec, viewport)).map(cue => (
+        <button key={cue.id} ref={anchors[`lane-${cue.id}`]} type="button" className={`tmg-memory-cue${selectedCue === cue.id ? ' is-selected' : ''}`}
+          style={{ left: `${pct(cue.sec, viewport)}%`, '--cue-color': cue.color } as CSSProperties}
+          aria-label={`Memory cue, ${cue.name}, ${clock(cue.sec)}`} title={cue.name} onClick={() => onSelectCue(cue.id)} />
+      ))}
+    </ExtraLane>
+    <ExtraLane label="Lyrics" icon="lyrics" className="tmg-lane--lyrics">
+      {LT_CUES.filter(cue => cue.endMs / 1000 >= viewport.startSec && cue.startMs / 1000 <= viewport.endSec).map(cue => {
+        const left = Math.max(0, pct(cue.startMs / 1000, viewport))
+        const right = Math.min(100, pct(cue.endMs / 1000, viewport))
+        return <span key={cue.id} className="tmg-lyric-bar" style={{ left: `${left}%`, width: `${Math.max(0.4, right - left)}%` }} title={cue.text} />
+      })}
+    </ExtraLane>
+  </>
+}
+
+/** The whole track at a glance: waveform, cue ticks and the window the lanes below are showing. Click to move there. */
+function OverviewStrip({ viewport, playheadSec, onSeek }: { viewport: TimelineViewport; playheadSec: number; onSeek(sec: number): void }) {
+  const whole = useMemo(() => ({ startSec: 0, endSec: DURATION_SEC }), [])
+  return <div className="tmg-overview-strip" role="slider" aria-label="Track overview" aria-valuemin={0} aria-valuemax={Math.round(DURATION_SEC)} aria-valuenow={Math.round(playheadSec)}
+    onPointerDown={event => { const rect = event.currentTarget.getBoundingClientRect(); onSeek(((event.clientX - rect.left) / rect.width) * DURATION_SEC) }}>
+    <LyricWaveformCanvas peaks={LT_WAVEFORM_PEAKS} loading={false} durationSec={DURATION_SEC} currentTimeSec={playheadSec} viewport={whole} className="tmg-overview-wave" />
+    {ALL_CUES.map(cue => <span key={cue.id} className={`tmg-overview-tick tmg-overview-tick--${cue.kind}`} style={{ left: `${pct(cue.sec, whole)}%`, '--cue-color': cue.color } as CSSProperties} />)}
+    <span className="tmg-overview-window" style={{ left: `${pct(viewport.startSec, whole)}%`, width: `${pct(viewport.endSec, whole) - pct(viewport.startSec, whole)}%` }} />
+  </div>
+}
+
+function CuePopover({ cueId, anchorRef, onClose }: { cueId: string; anchorRef: RefObject<HTMLElement | null>; onClose(): void }) {
+  const cue = ALL_CUES.find(item => item.id === cueId)!
+  const section = sectionAt(cue.sec)
+  return <InfoPopover open anchorRef={anchorRef} width={260} placement="below" showBackdrop={false} onOpenChange={open => { if (!open) onClose() }}
+    headerIcon={<span className="tmg-swatch tmg-swatch--lg" style={{ background: cue.color }} />}
+    title={cue.kind === 'hot' ? `${cue.label} · ${cue.name}` : cue.name}
+    sections={[
+      { label: 'Time', content: clock(cue.sec) },
+      { label: 'Position', content: barBeat(cue.sec) },
+      { label: 'Section', content: section?.label ?? '—' },
+      { label: 'Type', content: `${cue.kind === 'hot' ? 'Hot cue' : 'Memory cue'} · from Rekordbox` },
+    ]}
+    footer={<IconChipButton tone="primary" onClick={onClose}><AppIcon kind="play" size={12} /> Play from Cue</IconChipButton>} />
+}
+
+function DetailsPopover({ anchorRef, onClose }: { anchorRef: RefObject<HTMLElement | null>; onClose(): void }) {
+  const [title, setTitle] = useState('Neon Cathedral (Club Edit)')
   const [artist, setArtist] = useState(selectedTrack.artist ?? '')
   const [genre, setGenre] = useState(selectedTrack.genre ?? '')
   const [bpm, setBpm] = useState<number | ''>(selectedTrack.bpm ?? '')
   const [key, setKey] = useState(selectedTrack.musicalKey ?? '')
-  return <div className="lmv-workspace-shell">
-    <RailWindowHeader side="right" icon={<AppIcon kind="edit" size={15} color="currentColor" aria-hidden="true" />} label="Track Details" />
-    <div className="tmg-rail-body">
-      <Collapsible label="Details" icon={false}>
-        <TextInputRow id="tmg-title" label="Title" value={title} onChange={setTitle} maxLength={200} />
-        <TextInputRow id="tmg-artist" label="Artist" value={artist} onChange={setArtist} maxLength={200} />
-        <TextInputRow id="tmg-genre" label="Genre" value={genre} onChange={setGenre} maxLength={100} />
-        <NumberInputRow id="tmg-bpm" label="BPM" value={bpm} min={40} max={260} step={0.01} onChange={value => setBpm(value)} onEmpty={() => setBpm('')}
-          description="Detected 129 by Audio Intelligence; Rekordbox reports 129." />
-        <TextInputRow id="tmg-key" label="Key" value={key} onChange={setKey} maxLength={8} />
-      </Collapsible>
-      <Collapsible label="File" icon={false} defaultOpen={false}>
-        <DetailRow label="File" value={selectedTrack.fileName} />
-        <DetailRow label="Duration" value={formatDuration(selectedTrack.durationSec ?? 0)} />
-        <DetailRow label="Format" value="WAV · 48 kHz · Stereo" />
-        <DetailRow label="Added" value="Nov 21, 2026" />
-      </Collapsible>
-      <Actions>
-        <IconChipButton tone="primary" disabled={!editing}>Save</IconChipButton>
-        <IconChipButton disabled={!editing}>Revert</IconChipButton>
-      </Actions>
+  return <InfoPopover open anchorRef={anchorRef} width={320} placement="below" align="end" showBackdrop={false} title="Track Details" onOpenChange={open => { if (!open) onClose() }}
+    footer={<Actions><IconChipButton tone="primary" onClick={onClose}>Save</IconChipButton><IconChipButton onClick={onClose}>Cancel</IconChipButton></Actions>}>
+    <div className="tmg-details-form">
+      <TextInputRow id="tmg-title" label="Title" value={title} onChange={setTitle} maxLength={200} />
+      <TextInputRow id="tmg-artist" label="Artist" value={artist} onChange={setArtist} maxLength={200} />
+      <TextInputRow id="tmg-genre" label="Genre" value={genre} onChange={setGenre} maxLength={100} />
+      <NumberInputRow id="tmg-bpm" label="BPM" value={bpm} min={40} max={260} step={0.01} onChange={value => setBpm(value)} onEmpty={() => setBpm('')}
+        description="Detected 129 by Audio Intelligence; Rekordbox reports 129." />
+      <TextInputRow id="tmg-key" label="Key" value={key} onChange={setKey} maxLength={8} />
     </div>
+  </InfoPopover>
+}
+
+function TrackWorkstation({ scenario }: { scenario: Scenario }) {
+  const [playheadMs, setPlayheadMs] = useState(scenario === 'cue' ? 30000 : LT_PLAYHEAD_MS)
+  const [zoom, setZoom] = useState(2)
+  const [selectedCue, setSelectedCue] = useState<string | null>(scenario === 'cue' ? 'hot-B' : null)
+  const [popoverFrom, setPopoverFrom] = useState<'lane' | 'chip'>('lane')
+  const [editing, setEditing] = useState(scenario === 'edit')
+  const editRef = useRef<HTMLButtonElement>(null)
+  const anchors = useMemo(() => Object.fromEntries(ALL_CUES.flatMap(cue => [[`lane-${cue.id}`, { current: null }], [`chip-${cue.id}`, { current: null }]])) as Record<string, RefObject<HTMLButtonElement>>, [])
+  const viewport = computeWaveformViewport(DURATION_SEC, playheadMs / 1000, zoom)
+  const select = (id: string, from: 'lane' | 'chip') => { setSelectedCue(current => current === id && popoverFrom === from ? null : id); setPopoverFrom(from) }
+  const hot = ALL_CUES.filter(cue => cue.kind === 'hot').length
+  return <div className="tmg-workstation">
+    <div className="tmg-facts" aria-label="Track facts">
+      <Badge label={`${TM_BPM} BPM`} tone="#4ac7db" />
+      <Badge label={selectedTrack.musicalKey ?? '8A'} tone="#4ac7db" />
+      <Badge label="4/4" tone="#9ab2bc" />
+      <Badge label={formatDuration(selectedTrack.durationSec ?? 0)} tone="#9ab2bc" />
+      <Badge label={`${hot} hot · ${MEMORY_CUES.length} memory cues`} tone="#9ab2bc" />
+      <Badge label="Rekordbox" tone="#61d6aa" />
+      <span className="tmg-facts-spacer" />
+      <IconChipButton ref={editRef} onClick={() => setEditing(open => !open)} aria-expanded={editing}><AppIcon kind="edit" size={12} /> Edit Details</IconChipButton>
+    </div>
+    <OverviewStrip viewport={viewport} playheadSec={playheadMs / 1000} onSeek={sec => setPlayheadMs(Math.round(sec * 1000))} />
+    <div className="tmg-timeline" data-workspace-layout="floating" data-app-workspace="lyrics">
+      <LyricTrackTimelineWindow laneIconsExpanded durationMs={LT_DURATION_MS} currentTimeMs={playheadMs} zoom={zoom} onZoomChange={setZoom} sections={TM_SECTIONS} beatGrid={LT_BEAT_GRID}
+        trackId={null} trackUrl={null} waveformPeaks={LT_WAVEFORM_PEAKS} waveformLoading={false} onSeek={setPlayheadMs}
+        cueTimeline={<CueLanes viewport={viewport} selectedCue={popoverFrom === 'lane' ? selectedCue : null} onSelectCue={id => select(id, 'lane')} anchors={anchors} />}
+        toolbar={<div className="tmg-zoom-row"><span className="tmg-note">Scroll over the lanes to zoom · {zoom.toFixed(1)}×</span>
+          <IconChipButton onClick={() => setZoom(value => Math.max(1, value / 1.5))} disabled={zoom <= 1}>−</IconChipButton>
+          <IconChipButton onClick={() => setZoom(value => Math.min(16, value * 1.5))}>+</IconChipButton></div>} />
+    </div>
+    <div className="tmg-cue-chips" role="list" aria-label="Cues">
+      {ALL_CUES.map(cue => (
+        <button key={cue.id} ref={anchors[`chip-${cue.id}`]} type="button" role="listitem" className={`tmg-cue-chip${selectedCue === cue.id && popoverFrom === 'chip' ? ' is-selected' : ''}`}
+          onClick={() => { setPlayheadMs(Math.round(cue.sec * 1000)); select(cue.id, 'chip') }}>
+          <span className="tmg-swatch" style={{ background: cue.color }} />
+          <span className="tmg-cue-chip-slot">{cue.kind === 'hot' ? cue.label : '▼'}</span>
+          <span className="tmg-cue-chip-name">{cue.name}</span>
+          <span className="tmg-cue-chip-time">{clock(cue.sec)}</span>
+        </button>
+      ))}
+    </div>
+    {selectedCue && <CuePopover key={`${selectedCue}-${popoverFrom}`} cueId={selectedCue} anchorRef={anchors[`${popoverFrom}-${selectedCue}`]!} onClose={() => setSelectedCue(null)} />}
+    {editing && <DetailsPopover anchorRef={editRef} onClose={() => setEditing(false)} />}
   </div>
 }
 
@@ -389,8 +469,7 @@ function TrackManagerPage({ initialTab, scenario, narrow }: { initialTab: PageTa
   const [section, setSection] = useState('s5')
   const extractStep = scenario === 'extract-setup' ? 'setup' : scenario === 'extract-running' ? 'running' : scenario === 'extract-done' ? 'done' : null
   const headerKeys = tab === 'overview'
-    ? <><HeaderIconKey label="Add Tracks" icon={<HeaderActionIcon action="create" />} onClick={noop} />
-        <HeaderIconKey label="Save Track Details" icon={<HeaderActionIcon action="save" />} onClick={noop} disabled={scenario !== 'edit'} /></>
+    ? <HeaderIconKey label="Add Tracks" icon={<HeaderActionIcon action="create" />} onClick={noop} />
     : tab === 'trackMap'
       ? <><HeaderIconKey label="Undo" icon={<HeaderActionIcon action="undo" />} onClick={noop} />
           <HeaderIconKey label="Redo" icon={<HeaderActionIcon action="redo" />} onClick={noop} disabled />
@@ -400,7 +479,7 @@ function TrackManagerPage({ initialTab, scenario, narrow }: { initialTab: PageTa
           <HeaderIconKey label="Save and Make Active" icon={<HeaderActionIcon action="saveActive" />} onClick={noop} />
           <HeaderIconKey label="Undo" icon={<HeaderActionIcon action="undo" />} onClick={noop} />
           <HeaderIconKey label="Redo" icon={<HeaderActionIcon action="redo" />} onClick={noop} disabled /></>
-  const rightRail = tab === 'overview' ? <DetailsInspector editing={scenario === 'edit'} />
+  const rightRail = tab === 'overview' ? null
     : tab === 'trackMap' ? <SectionInspector sectionId={section} />
       : extractStep ? <AiExtractPanel step={extractStep} /> : <LyricsInspector />
   // Lyric Manager's own responsive modes (lyricLayoutMode.ts): the 1342px frames resolve to 'standard'; the 960px frame to 'laptop',
@@ -410,7 +489,8 @@ function TrackManagerPage({ initialTab, scenario, narrow }: { initialTab: PageTa
     <header className="lmv-header">
       <HeaderControlGroup label="Track Manager controls" className="lmv-header-controls">{headerKeys}</HeaderControlGroup>
     </header>
-    <div className="lmv-body">
+    {/* Overview has no inspector rail: the page grid's right column closes so the timeline takes the width. */}
+    <div className="lmv-body" style={rightRail ? undefined : { '--lmv-right-width': '0px' } as CSSProperties}>
       {narrow && drawerOpen && <div className="lmv-drawer-scrim" onClick={() => setDrawerOpen(false)} aria-hidden="true" />}
       <WorkspaceRail side="left" label="Track Library" collapsed={false} onToggleCollapsed={narrow ? undefined : noop} className={`lmv-left-rail${narrow ? ` lmv-rail--drawer${drawerOpen ? ' lmv-rail--drawer-open' : ''}` : ''}`}>
         {narrow && <div className="lmv-drawer-head">
@@ -429,12 +509,12 @@ function TrackManagerPage({ initialTab, scenario, narrow }: { initialTab: PageTa
           : <LyricTrackMetaHeader track={selectedTrack} loading={false} selectedTrackLoaded selectedTrackPlaying={false} onLoadTrack={noop} controls={<Transport />} />}
         <RailTabs tabs={PAGE_TABS} activeTab={tab} onChange={setTab} ariaLabel="Track sections" className="tmg-page-tabs" variant="underline" />
         <div className="lmv-tab-content" role="tabpanel" aria-label={PAGE_TABS.find(item => item.id === tab)?.label}>
-          {tab === 'overview' && <OverviewTab onTab={setTab} />}
+          {tab === 'overview' && <TrackWorkstation scenario={scenario} />}
           {tab === 'trackMap' && <TrackMapTab selectedSection={section} onSelectSection={setSection} />}
           {tab === 'lyrics' && <LyricsTab scenario={scenario} />}
         </div>
       </main>
-      <WorkspaceRail side="right" label="Inspector" collapsed={false} onToggleCollapsed={noop} className="lmv-right-rail">{rightRail}</WorkspaceRail>
+      {rightRail && <WorkspaceRail side="right" label="Inspector" collapsed={false} onToggleCollapsed={noop} className="lmv-right-rail">{rightRail}</WorkspaceRail>}
     </div>
   </div>
 }
@@ -501,10 +581,13 @@ export function TrackManagerStudies(): ReactNode {
   const [extractStep, setExtractStep] = useState<Scenario>('extract-setup')
   return <div className="ll-tmg-studies" aria-label="Track Manager mockup">
     <style>{studyStyles}</style>
-    <Frame caption="Overview" note="Track Library with status lines · track header and transport · Overview groups · Track Details inspector." height={900}>
+    <Frame caption="Overview · Track Timeline" note="Click a track and the centre is its timeline, as in DropDex Cue Points: an overview strip of the whole track, then time, beats, sections, audio, hot cues, memory cues and lyrics on one zoomable timeline. Facts are read-only chips; no forms." height={900}>
       <TrackManagerPage initialTab="overview" scenario="view" />
     </Frame>
-    <Frame caption="Overview · Editing Details" note="Track details are edited here (moved from Media Manager). Save and Revert enable once something changes." height={900}>
+    <Frame caption="Overview · Cue Selected" note="Clicking a cue (on the timeline or in the cue row) opens a small popover: time, bar and beat, section, type. The playhead jumps to it." height={900}>
+      <TrackManagerPage initialTab="overview" scenario="cue" />
+    </Frame>
+    <Frame caption="Overview · Editing Details" note="Track details (moved from Media Manager) are edited in a popover from Edit Details, not in a side form." height={900}>
       <TrackManagerPage initialTab="overview" scenario="edit" />
     </Frame>
     <Frame caption="Track Map" note="Audio Intelligence for the track: sections, beat grid and waveform, a section list, and a Section inspector. React's Track Map editor stays as it is." height={900}>

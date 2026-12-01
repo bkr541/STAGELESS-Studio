@@ -1,6 +1,20 @@
-# Lyric Manager
+# Track Manager (formerly Lyric Manager)
 
-Lyric Manager is the track-first authoring and review surface for timed lyrics. It shares the canonical audio transport, decoded waveform, Track Map analysis, and runtime lyric state used elsewhere in DRMVYZ.
+Track Manager is the page for a DJ's tracks. It was Lyric Manager and still lives in `src/features/lyrics/LyricManagerView.tsx`; only user-facing text was renamed. Internal names (`lyrics` app view, `lmv-` classes) are unchanged, following the phased rename.
+
+- **Track Library (left rail):** uploaded tracks, then the user's imported Rekordbox tracks that are not uploaded. An uploaded track that matches a Rekordbox track by file name (then title and artist) is badged Rekordbox and shows its Rekordbox cues. The **Rekordbox Tracks** filter lists both kinds.
+- **Page tabs under the track header:**
+  - **Overview** (`features/trackManager/TrackOverviewWorkstation.tsx`): the track's timeline, as in DropDex's Cue Points. It has an overview strip, then time, beats, sections, audio, hot cue, memory cue and lyric lanes, and a cue row. Facts are read-only chips. A cue opens a popover (time, bar and beat, section, type, **Play from Cue**). **Edit Details** opens a popover that saves title, artist, genre, BPM and key for uploaded tracks.
+  - **Track Map** (`TrackMapPanel.tsx`): the same timeline and a list of sections. Section editing stays in React's Track Map editor.
+  - **Lyrics:** the lyric editor described below, with its inspector rail.
+- **Inspector:** Overview and Track Map have no right rail. Opening, creating or importing a lyric version, or starting AI Extract, switches to Lyrics.
+- **Rekordbox-only tracks** come from the imported library (`features/trackManager/rekordboxLibraryTracks.ts`): metadata on listing, then cues, beat grid, phrases (as sections) and the plain waveform on selection. In the desktop app they play from their USB when it is mounted (`drmvyz:rekordbox:read-track-file` resolves the file from the local import index by identity key and never takes a path from the renderer). Otherwise they are view-only. They have no lyric versions until uploaded.
+
+Below is the lyric editor (the Lyrics tab).
+
+# Lyrics tab
+
+The Lyrics tab is the track-first authoring and review surface for timed lyrics. It shares the canonical audio transport, decoded waveform, Track Map analysis, and runtime lyric state used elsewhere in DRMVYZ.
 
 ## Saved-track identity
 
