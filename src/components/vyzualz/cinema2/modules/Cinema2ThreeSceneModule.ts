@@ -279,12 +279,15 @@ export function createCinema2ThreeSceneModuleDefinition(options: Cinema2ThreeSce
           held = ok.map(entry => entry.asset)
           loaded = ok.map(entry => ({ asset: entry.asset, node: entry.instance.node, spin: entry.instance.spin, preserveMaterials: entry.instance.preserveMaterials }))
           if (userConfig) {
+            const defaultAsset=userConfig.defaultAsset?await assets.acquire(library!,userConfig.defaultAsset,quality).catch(error=>{report('CINEMA2_THREE_DEFAULT_MODEL_LOAD_FAILED',message(error),`module.${context.module.id}.config.userModel.defaultAsset`);return null}):null
+            if(disposed){if(defaultAsset)assets.release(defaultAsset);releaseHeld();return}
+            if(defaultAsset)held.push(defaultAsset)
             if (userConfig.neutralFloor) { const floor = createCinema2ModelNeutralFloor(library!); ownedTemplates.push(floor); loaded.push({ asset: floor, node: null, preserveMaterials: true }) }
             userSlot = new Cinema2UserModelSlot(library!, asset => {
               const instance = asset ? { asset, node: userConfig.node, spin: userConfig.spin, userModel: true } : null
               loaded = [...loaded.filter(entry => !entry.userModel), ...(instance ? [instance] : [])]
               bridge?.replaceUserModel(instance)
-            }, options.userModels, options.subscribeModelAccount)
+            }, options.userModels, options.subscribeModelAccount, defaultAsset)
             userSlot.select(userBinding)
           }
           state = loaded.length > 0 || userConfig ? 'building' : 'failed'
@@ -531,6 +534,7 @@ function validateConfig(module: Readonly<Cinema2ModuleManifest>, registry: Cinem
   const diagnostics: Cinema2ModuleDiagnostic[] = []
   const raw = module.config?.instances
   const userModel = parseUserModelConfig(module)
+  if(userModel?.defaultAsset&&!registry.has(userModel.defaultAsset))diagnostics.push({code:'CINEMA2_THREE_DEFAULT_MODEL_UNKNOWN',path:'$.config.userModel.defaultAsset',message:`Default model asset ${userModel.defaultAsset} is not registered.`})
   if (module.config?.userModelPreview !== undefined && (!userModel || !isCinema2UserModelPreview(module.config.userModelPreview))) diagnostics.push({ code: 'CINEMA2_USER_MODEL_PREVIEW_INVALID', path: '$.config.userModelPreview', message: 'A model preview requires one dynamic slot and a supported preview representation.' })
   if (module.config?.userModel !== undefined && !userModel) diagnostics.push({ code: 'CINEMA2_USER_MODEL_CONFIG_INVALID', path: '$.config.userModel', message: 'The dynamic model slot needs a node string (or null), optional spin and neutralFloor booleans.' })
   if ((!Array.isArray(raw) || raw.length === 0) && !userModel) {
@@ -783,12 +787,13 @@ function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-function parseUserModelConfig(module: Readonly<Cinema2ModuleManifest>): { node: string | null; spin: boolean; neutralFloor: boolean } | null {
+function parseUserModelConfig(module: Readonly<Cinema2ModuleManifest>): { node: string | null; spin: boolean; neutralFloor: boolean; defaultAsset: string | null } | null {
   const raw = module.config?.userModel
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const config = raw as Record<string, unknown>
   if (config.node !== null && (typeof config.node !== 'string' || !config.node.trim())) return null
   if (config.spin !== undefined && typeof config.spin !== 'boolean') return null
   if (config.neutralFloor !== undefined && typeof config.neutralFloor !== 'boolean') return null
-  return { node: config.node, spin: config.spin === true, neutralFloor: config.neutralFloor === true }
+  if(config.defaultAsset!==undefined&&(typeof config.defaultAsset!=='string'||!config.defaultAsset.trim()))return null
+  return { defaultAsset: typeof config.defaultAsset==='string'?config.defaultAsset:null,node: config.node, spin: config.spin === true, neutralFloor: config.neutralFloor === true }
 }

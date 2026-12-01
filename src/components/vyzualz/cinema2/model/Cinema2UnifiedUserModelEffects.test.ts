@@ -142,7 +142,15 @@ it('changes actual derived fragment geometry and reassembles it without mutating
   draw(controller, 'shatter', 1, { shatterSpread: .3, shardImpulse: 0 })
   const spread = controller.inspect().activeRepresentation
   expect(spread).toBe('shatter')
-  const positions = () => { const result: number[][] = []; root.getObjectByName('UnifiedRepresentation:shatter')!.traverseVisible(o => { if ((o as THREE.Mesh).isMesh) result.push(o.position.toArray()) }); return result }
+  // Fragment motion lives on parent pivots, so compare the rendered world transforms.
+  const positions = () => {
+    root.updateWorldMatrix(true, true)
+    const result: number[][] = []
+    root.getObjectByName('UnifiedRepresentation:shatter')!.traverseVisible(object => {
+      if ((object as THREE.Mesh).isMesh) result.push(object.matrixWorld.toArray())
+    })
+    return result
+  }
   const before = positions(); draw(controller, 'shatter', 1.05, { shatterSpread: .3, shardImpulse: 1 }); expect(positions()).not.toEqual(before)
   draw(controller, 'shatter', 1.1, { shatterSpread: .3, shardImpulse: 1, shardReassembly: 1 }); expect(visibleGeometry(root)).toBeGreaterThan(0)
   controller.dispose()

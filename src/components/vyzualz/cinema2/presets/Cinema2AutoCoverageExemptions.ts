@@ -27,6 +27,7 @@ export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Reco
   ...Object.fromEntries(['form', 'shatter', 'dust', 'hologram', 'slices', 'voxel'].map(kind => {
     const prefix = `user-model-${kind}`
     return [prefix, Object.freeze({
+      [`${prefix}-reactivity`]: 'User-owned musical and mood strength; never self-modulated.',
       [`${prefix}-model-scale`]: 'User-owned model framing.',
       [`${prefix}-model-yaw`]: 'User-owned model orientation.',
       [`${prefix}-camera-zoom`]: 'User-owned inspection framing.',

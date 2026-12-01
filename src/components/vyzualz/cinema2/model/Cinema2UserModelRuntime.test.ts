@@ -125,3 +125,15 @@ describe('generic binding persistence compatibility', () => {
     expect(JSON.stringify(document)).not.toContain('https:')
   })
 })
+
+
+it('borrows an authored built-in model, replaces it with a private model, and restores it on removal', async () => {
+  const fallback={id:'shipped-logo',scene:new THREE.Group(),animations:[],triangleCount:0,gpuBytes:0,metadata:{}},privateAsset={...fallback,id:'private-logo'},release=vi.fn()
+  const cache={acquire:vi.fn(async()=>({asset:privateAsset,release}))} as unknown as Cinema2UserModelCache
+  const attached:unknown[]=[]
+  const slot=new Cinema2UserModelSlot(library,asset=>attached.push(asset),cache,()=>()=>{},fallback as never)
+  expect(attached).toEqual([fallback]);slot.select('default-model');expect(attached).toHaveLength(1)
+  slot.select(serializeUserModelBinding(binding));await flush();expect(attached.at(-1)).toBe(privateAsset)
+  slot.select('default-model');expect(attached.at(-1)).toBe(fallback);expect(release).toHaveBeenCalledTimes(1)
+  slot.dispose();expect(release).toHaveBeenCalledTimes(1)
+})

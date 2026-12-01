@@ -26,7 +26,8 @@ export class Cinema2UserModelSlot {
   private snapshot: Cinema2UserModelSlotSnapshot = { status: 'ready', message: null, binding: DEFAULT_MODEL_BINDING }
   constructor(private readonly library: Cinema2ThreeLibrary,
     private readonly attach: (asset: Cinema2ThreeLoadedAsset | null) => void, private readonly cache: Cinema2UserModelCache = cinema2UserModelCache,
-    subscribeAccount = subscribeCinema2ModelAccount) {
+    subscribeAccount = subscribeCinema2ModelAccount, private readonly defaultAsset: Cinema2ThreeLoadedAsset | null = null) {
+    if(defaultAsset)this.attach(defaultAsset)
     this.unsubscribe = subscribeAccount(() => { const value = this.snapshot.binding; this.select(value, true) })
   }
   getSnapshot(): Cinema2UserModelSlotSnapshot { return this.snapshot }
@@ -37,7 +38,7 @@ export class Cinema2UserModelSlot {
     this.clear()
     try {
       const parsed = parseUserModelBinding(value)
-      if (parsed.kind === 'default-model') { this.snapshot = { binding, status: 'ready', message: null }; return }
+      if (parsed.kind === 'default-model') { if(this.defaultAsset)this.attach(this.defaultAsset);this.snapshot = { binding, status: 'ready', message: null }; return }
       this.controller = new AbortController(); const signal = this.controller.signal
       this.snapshot = { binding, status: 'loading', message: null }
       void this.cache.acquire(this.library, parsed, signal).then(lease => {

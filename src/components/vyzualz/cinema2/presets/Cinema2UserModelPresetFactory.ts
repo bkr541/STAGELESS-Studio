@@ -1,9 +1,11 @@
+import { cinema2ModelPresetChoreography } from './Cinema2ModelPresetChoreography'
 import { createCinema2ModelCinematicGraph } from './Cinema2ModelCinematicAuthoring'
 import { withCinema2MoodDrives } from './Cinema2MoodConductorAuthoring'
 import { CINEMA2_NATIVE_PRESET_SCHEMA_ID, CINEMA2_NATIVE_PRESET_SCHEMA_VERSION, cinema2NamespacedId, cinema2Ref, cinema2StableId, type Cinema2ModuleId, type Cinema2NativePresetManifest, type Cinema2ParameterId, type Cinema2ParameterManifest, type Cinema2PresetId } from '../contracts/Cinema2NativePresetManifest'
 import { createCinema2UserModelBaseEnvironment, createCinema2UserModelParameter } from '../model/Cinema2UserModelBaseEnvironment'
 import { CINEMA2_USER_MODEL_PREVIEWS, type Cinema2UserModelPreviewKind } from '../model/Cinema2UserModelPreviewPatterns'
 import { CINEMA2_STUDIO_NEUTRAL_ENVIRONMENT_ASSET_ID } from '../modules/three/Cinema2ThreeEnvironmentRegistry'
+import { CINEMA2_DVYDRM_LOGO_ASSET_ID } from '../modules/three/Cinema2ThreeAssetManifest'
 import { CINEMA2_THREE_SCENE_MODULE_TYPE_ID } from '../modules/Cinema2ThreeSceneModule'
 import { CINEMA2_QUALITY_MODE_PARAMETER } from '../parameters/Cinema2PerformanceParameters'
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from './Cinema2AfterhoursPreset'
@@ -25,7 +27,7 @@ export function cinema2UserModelPreviewParameterId(kind: Cinema2UserModelPreview
 export function createCinema2UserModelPreset(kind: Cinema2UserModelPreviewKind): Readonly<Cinema2NativePresetManifest> {
   const prefix = `user-model-${kind}`, moduleId = cinema2StableId<Cinema2ModuleId>(`${prefix}-scene`), base = createCinema2UserModelBaseEnvironment(moduleId, prefix)
   const id = (property: string) => cinema2UserModelPreviewParameterId(kind, property)
-  const parameter = (property: string, label: string, type: Cinema2ParameterManifest['type'], value: Cinema2ParameterManifest['defaultValue'], parent: Cinema2ParameterManifest['designParentGroup'], extra: Partial<Cinema2ParameterManifest> = {}): Cinema2ParameterManifest => ({ id: id(property), label, type, defaultValue: value, section: 'Design', designParentGroup: parent, exposure: 'primary', persistence: 'preset', reset: 'authored-default', modulatable: false, choreographable: false, automatable: false, ...extra })
+  const parameter = (property: string, label: string, type: Cinema2ParameterManifest['type'], value: Cinema2ParameterManifest['defaultValue'], parent: Cinema2ParameterManifest['designParentGroup'], extra: Partial<Cinema2ParameterManifest> = {}): Cinema2ParameterManifest => ({ id: id(property), label, type, defaultValue: value, section: 'Design', designParentGroup: parent, exposure: 'primary', persistence: 'preset', reset: 'authored-default', modulatable: type==='float'||type==='integer', choreographable:type==='float'||type==='integer', automatable:type==='float'||type==='integer', ...extra })
   // Each preview exposes only controls for its own representation. No operator-facing
   // representation switches, modulation matrix, look macros or competing cycle controls.
   const representationParameters: Record<Cinema2UserModelPreviewKind, Cinema2ParameterManifest[]> = {
@@ -90,8 +92,8 @@ export function createCinema2UserModelPreset(kind: Cinema2UserModelPreviewKind):
     parameter('primary', 'Primary', 'color', kind === 'dust' || kind === 'hologram' ? [.4,.8,1,1] : [1,.96,.9,1], 'palette', { order: 1 }),
     parameter('secondary', 'Secondary', 'color', kind === 'dust' ? [.8,.3,.85,1] : [.55,.65,1,1], 'palette', { order: 2 }),
     parameter('accent', 'Accent', 'color', [.15,.95,.65,1], 'palette', { order: 3 }),
-    parameter('reactivity', 'Reactive Strength', 'float', .6, undefined, { section: 'React', order: 0, min: 0, max: 1, step: .01 }),
-    parameter('response', 'Response Decay', 'float', .35, undefined, { section: 'React', order: 1, min: .05, max: 1.5, step: .01, unit: 's' }),
+    parameter('reactivity', 'Reactive Strength', 'float', .6, 'master-controls', { section: 'Design', order: 0, min: 0, max: 1, step: .01 }),
+    parameter('response', 'Response Decay', 'float', .35, 'effects', { section: 'Design', order: 1, min: .05, max: 1.5, step: .01, unit: 's' }),
     ...representationParameters[kind],
   ]
   const moduleParameters = Object.fromEntries(parameters.filter(p => !['model', 'background', 'cameraZoom', 'cinematicBloom'].some(key => id(key) === p.id) && p.id !== CINEMA2_QUALITY_MODE_PARAMETER.id).map(p => [String(p.id).slice(prefix.length + 1).replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()), p.defaultValue!]))
@@ -100,8 +102,8 @@ export function createCinema2UserModelPreset(kind: Cinema2UserModelPreviewKind):
   const manifest: Cinema2NativePresetManifest = {
     schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID, schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,
     id: cinema2NamespacedId<Cinema2PresetId>(`drmvyz.cinema2.${prefix}`), revision: 1,
-    metadata: { name: `3D ${kind.toUpperCase()} (Preview)`, description: `Reference preview: ${CINEMA2_USER_MODEL_PREVIEW_DESCRIPTIONS[kind]} Select a user model in Source; each pattern reveals, transforms and restores the model with musical timing.`, tags: ['reference', 'preview', 'user-model', '3d', kind] },
-    capabilities: [{ id: 'render.webgl2', requirement: 'required', purpose: 'The shared Three.js world render path.' }, { id: 'render.depth', requirement: 'required', purpose: 'Depth-tested model effects.' }, { id: 'scene.3d', requirement: 'required', purpose: 'Model placement in the shared Scene Graph.' }, { id: 'camera.world', requirement: 'required', purpose: 'Neutral stage framing.' }, { id: 'lighting', requirement: 'required', purpose: 'PBR model lighting.' }],
+    metadata: { name: `3D ${kind.toUpperCase()}`, description: `Native model performance: ${CINEMA2_USER_MODEL_PREVIEW_DESCRIPTIONS[kind]} Uses the shipped logo or a model selected in Source; each pattern reveals, transforms and restores the model with musical timing.`, tags: ['reference', 'user-model', '3d', kind] },
+    capabilities: [{ id: 'render.webgl2', requirement: 'required', purpose: 'The shared Three.js world render path.' }, { id: 'render.depth', requirement: 'required', purpose: 'Depth-tested model effects.' }, { id: 'scene.3d', requirement: 'required', purpose: 'Model placement in the shared Scene Graph.' }, { id: 'camera.world', requirement: 'required', purpose: 'Neutral stage framing.' }, { id: 'lighting', requirement: 'required', purpose: 'PBR model lighting.' },...(['audio.transport','audio.features','audio.bands','music.beat','music.rhythm-events','music.downbeat','music.bar','music.phrase','music.section','music.drop','visual-director.significance'] as const).map(id=>({id,requirement:'optional' as const,purpose:'Shared musical facts, structure and choreography; no preset-local detection.'}))],
     ...base.authored,
     cameras: base.authored.cameras?.map(camera => ({ ...camera, fovDegrees: 38, transform: { position: [0, 1.45, 5.8] as [number, number, number] }, rig: { kind: 'orbit' as const, radius: Math.hypot(.35, 5.8), azimuthDegrees: 0, elevationDegrees: Math.atan2(.35, 5.8) * 180 / Math.PI, angularVelocityDegreesPerSecond: 0 }, controls: { orbitRadius: cinema2Ref(id('cameraZoom')) } })),
     lighting: { lights: [
@@ -112,9 +114,10 @@ export function createCinema2UserModelPreset(kind: Cinema2UserModelPreviewKind):
     ] },
     environment: { ...base.authored.environment!, fog: { mode: 'exponential', color: [0,0,0,1], density: 0 }, controls: { backgroundColor: cinema2Ref(id('background')) } },
     parameters,
-    modules: [{ id: moduleId, typeId: CINEMA2_THREE_SCENE_MODULE_TYPE_ID, version: 1, parameters: { ...moduleParameters, stageBackground: [.025, .035, .045, 1], userModel: 'default-model', effectPose: 'logo-cycle', emission: kind === 'dust' || kind === 'hologram' ? .45 : 0, opacity: kind === 'hologram' ? .65 : 1 }, parameterBindings: { ...bindings, userModel: cinema2Ref(id('model')), stageBackground: cinema2Ref(id('background')) }, config: { ...base.moduleConfig, environment: CINEMA2_STUDIO_NEUTRAL_ENVIRONMENT_ASSET_ID, userModel: { ...base.moduleConfig.userModel, neutralFloor: false }, userModelPreview: kind, hdr: true } }],
+    modules: [{ id: moduleId, typeId: CINEMA2_THREE_SCENE_MODULE_TYPE_ID, version: 1, parameters: { ...moduleParameters, standardChoreography:true,choreographyRate:1,shardImpulse:0,dustImpulse:0,dustSparkle:0,hologramInterference:0,hologramDistortion:0,hologramFlash:0,sliceImpulse:0,stageBackground: [.025, .035, .045, 1], userModel: 'default-model', effectPose: 'logo-cycle', emission: kind === 'dust' || kind === 'hologram' ? .45 : 0, opacity: kind === 'hologram' ? .65 : 1 }, parameterBindings: { ...bindings, userModel: cinema2Ref(id('model')), stageBackground: cinema2Ref(id('background')) }, config: { ...base.moduleConfig, environment: CINEMA2_STUDIO_NEUTRAL_ENVIRONMENT_ASSET_ID, userModel: { ...base.moduleConfig.userModel, neutralFloor: false, defaultAsset: CINEMA2_DVYDRM_LOGO_ASSET_ID }, userModelPreview: kind, hdr: true } }],
     ...createCinema2ModelCinematicGraph(prefix, id, base.root, true),
+    choreography:{tempoSyncParameter:cinema2Ref(id('bpmSync')),rules:cinema2ModelPresetChoreography(prefix,moduleId,kind)},
   }
   // Standard shared Auto Performance policy; the six native pattern engines own the visual choreography.
-  return withCinema2MoodDrives(manifest, { idPrefix: prefix, enabledParameter: id('autoPerformance'), drives: [], patternControls: { patternChange: id('patternChange'), trigger: id('trigger') } })
+  return withCinema2MoodDrives(manifest, { idPrefix: prefix, enabledParameter: id('autoPerformance'), strengthParameter:id('reactivity'),drives: [{id:'motion',target:{kind:'module',ref:cinema2Ref(moduleId),property:'movement'},source:'mood.momentum',operation:'multiply',value:1.25},{id:'stage',target:{kind:'module',ref:cinema2Ref(moduleId),property:'stageIntensity'},source:'mood.energy',operation:'multiply',value:1.3},{id:'glow',target:{kind:'effect',ref:cinema2Ref(cinema2StableId(`${prefix}-bloom-effect`)),property:'intensity'},source:'mood.peak',operation:'multiply',value:1.3}], patternControls: { patternChange: id('patternChange'), trigger: id('trigger') } })
 }

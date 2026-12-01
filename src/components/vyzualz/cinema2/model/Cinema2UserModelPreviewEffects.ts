@@ -258,11 +258,12 @@ export class Cinema2UserModelPreviewEffects {
       this.dustImpulse *= reassembly
       this.dustCycle = { ...this.dustCycle, dissolve: clamp(Math.max(this.dustCycle.dissolve, this.dustImpulse * .65) * reassembly), spread: clamp(Math.max(this.dustCycle.spread, this.dustImpulse * .55) * reassembly) }
     }
+    if(this.kind==='slices')this.sliceSpread=Math.max(this.sliceSpread,number('sliceImpulse',0)*separation)
     if (this.kind === 'hologram') this.sliceSpread = Math.max(this.sliceSpread, this.holoFlash * .35)
     if (this.logoCycle) {
-      this.shardImpulse = this.kind === 'shatter' ? this.logoAmount * reaction * .65 : 0
-      this.holoFlash = this.kind === 'hologram' ? this.logoAmount * reaction : 0
-      this.dustSparkle = this.kind === 'dust' ? this.logoAmount * reaction : 0
+      this.shardImpulse = this.kind === 'shatter' ? Math.max(this.shardImpulse,this.logoAmount * reaction * .65) : 0
+      this.holoFlash = this.kind === 'hologram' ? Math.max(this.holoFlash,this.logoAmount * reaction) : 0
+      this.dustSparkle = this.kind === 'dust' ? Math.max(this.dustSparkle,this.logoAmount * reaction) : 0
     }
     this.manualPose = manualPose
     this.hologramLines = number('hologramLines', 1, .25, 2)

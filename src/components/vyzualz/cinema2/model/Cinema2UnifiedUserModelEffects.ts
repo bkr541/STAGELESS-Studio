@@ -196,7 +196,7 @@ export class Cinema2UnifiedUserModelEffects {
         reactivity: scalar(p.get('reactivity'), .6, 0, 1),
       }, fresh ? context.frame.deltaTimeSec : 0)
       this.stageLookContext = context
-      this.choreographyFrame = this.choreography.update(this.stageLook, { snare: this.stageSnare }, fresh ? context.frame.deltaTimeSec : 0, scalar(p.get('stagePresetElements'), .8, 0, 1))
+      this.choreographyFrame = p.get('standardChoreography')===true?{overrides:new Map(),motionRate:scalar(p.get('choreographyRate'),1,.1,4),dropAge:Infinity,pull:0}:this.choreography.update(this.stageLook, { snare: this.stageSnare }, fresh ? context.frame.deltaTimeSec : 0, scalar(p.get('stagePresetElements'), .8, 0, 1))
       this.warpMotion()
     }
     const palette: Cinema2PreviewStagePalette = {
@@ -339,7 +339,7 @@ export class Cinema2UnifiedUserModelEffects {
     return {
       get: name => {
         const value = this.fixedPreview && name === 'effectPose' ? 'logo-cycle' : this.fixedPreview && ['shatterSpread', 'sliceSeparation', 'voxelSeparation'].includes(name) ? scalar(original.get(name), 1, .05, 1) : name === 'modelYaw' ? 0 : name === 'modelScale' ? 1 : original.get(nameFor(name))
-        return this.fixedPreview && mode === this.defaultKind ? cinema2ChoreographedValue(this.choreographyFrame, name, value) : value
+        return this.fixedPreview && original.get('standardChoreography')!==true && mode === this.defaultKind ? cinema2ChoreographedValue(this.choreographyFrame, name, value) : value
       },
       getAuthored: name => original.getAuthored(nameFor(name)),
       resolve: name => original.resolve(nameFor(name)),
