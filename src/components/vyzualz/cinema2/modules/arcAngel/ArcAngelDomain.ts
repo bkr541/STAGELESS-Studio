@@ -11,12 +11,12 @@ export const ARC_ANGEL_PATTERNS = [
 ] as const
 export type ArcAngelPattern = typeof ARC_ANGEL_PATTERNS[number]['value']
 export const ARC_ANGEL_PALETTE = {
-  background:[.018,.009,.012,1], structural:[.27,.16,.09,1], primary:[1,.43,.09,1],
-  secondary:[1,.075,.035,1], accent:[1,.85,.55,1], body:[1,.94,.84,1],
+  background:[.012,.025,.035,1], structural:[.16,.22,.25,1], primary:[1,.60,.28,1],
+  secondary:[.26,.72,.9,1], accent:[1,.92,.8,1], body:[.62,.69,.72,1],
 } as const
 export const ARC_ANGEL_CAMERA = {
-  position:[3.6,.9,10.6], target:[0,.1,0], fovDegrees:43,
-  minPosition:[-6,-1.5,8.6], maxPosition:[6,5,13.5], minFovDegrees:38,maxFovDegrees:55,
+  position:[-2.8,-1.7,10.3], target:[-.35,.35,0], fovDegrees:48,
+  minPosition:[-6,-3,8.6], maxPosition:[6,4,13.5], minFovDegrees:42,maxFovDegrees:58,
 } as const
 export const clamp01=(x:number)=>Math.max(0,Math.min(1,x))
 const wave=(x:number)=>.5+.5*Math.sin(x*Math.PI*2)

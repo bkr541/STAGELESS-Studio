@@ -50,7 +50,7 @@ export function useCinema2LiveValue(parameterId: string): number | null {
 }
 
 /** Polls a map about eight times a second (and only re-renders when it changes), while `active`. */
-function usePolledMap<V extends number | string>(active: boolean, read: () => ReadonlyMap<string, V>, empty: ReadonlyMap<string, V>, intervalMs: number): ReadonlyMap<string, V> {
+function usePolledMap<V extends number | string | Cinema2LivePolicyChoice>(active: boolean, read: () => ReadonlyMap<string, V>, empty: ReadonlyMap<string, V>, intervalMs: number): ReadonlyMap<string, V> {
   const [values, setValues] = useState<ReadonlyMap<string, V>>(empty)
   // The latest reader and the last published signature live in refs, so a reader whose identity changes on a render (it closes over per-render model
   // objects) never restarts the poll or republishes an unchanged map: only a change in the values themselves re-renders.
@@ -59,7 +59,7 @@ function usePolledMap<V extends number | string>(active: boolean, read: () => Re
   useEffect(() => { readRef.current = read })
   useEffect(() => {
     if (!active) { lastRef.current = ''; setValues(empty); return }
-    const signature = (map: ReadonlyMap<string, V>) => [...map].map(([id, v]) => `${id}:${typeof v === 'number' ? v.toFixed(3) : v}`).sort().join('|')
+    const signature = (map: ReadonlyMap<string, V>) => [...map].map(([id, v]) => `${id}:${typeof v === 'number' ? v.toFixed(3) : typeof v === 'string' ? v : JSON.stringify(v)}`).sort().join('|')
     const tick = () => {
       const next = readRef.current()
       const key = signature(next)
@@ -81,16 +81,22 @@ export function useCinema2LiveValues(active: boolean, read: () => ReadonlyMap<st
 
 // ── Pattern Change and Trigger ───────────────────────────────────────────────
 
-const NO_LIVE_POLICY: ReadonlyMap<string, string> = new Map()
-const Cinema2LivePolicyContext = createContext<ReadonlyMap<string, string>>(NO_LIVE_POLICY)
+/** What Auto Performance is choosing for one control: the value the control shows while it is on, and why (for the tooltip). */
+export interface Cinema2LivePolicyChoice {
+  readonly value: boolean | string
+  readonly text: string
+}
+
+const NO_LIVE_POLICY: ReadonlyMap<string, Cinema2LivePolicyChoice> = new Map()
+const Cinema2LivePolicyContext = createContext<ReadonlyMap<string, Cinema2LivePolicyChoice>>(NO_LIVE_POLICY)
 export const Cinema2LivePolicyProvider = Cinema2LivePolicyContext.Provider
 
-/** What Auto Performance is choosing for this control (Pattern Change or the Trigger), as a short sentence, or null. */
-export function useCinema2LivePolicy(parameterId: string): string | null {
+/** What Auto Performance is choosing for this control (Pattern Change or the Trigger), or null when the saved value stands. */
+export function useCinema2LivePolicy(parameterId: string): Cinema2LivePolicyChoice | null {
   return useContext(Cinema2LivePolicyContext).get(parameterId) ?? null
 }
 
-export function useCinema2LivePolicies(active: boolean, read: () => ReadonlyMap<string, string>, intervalMs = 125): ReadonlyMap<string, string> {
+export function useCinema2LivePolicies(active: boolean, read: () => ReadonlyMap<string, Cinema2LivePolicyChoice>, intervalMs = 125): ReadonlyMap<string, Cinema2LivePolicyChoice> {
   return usePolledMap(active, read, NO_LIVE_POLICY, intervalMs)
 }
 
@@ -115,24 +121,24 @@ export function findCinema2PolicyControls(
 }
 
 /**
- * While Auto Performance is on, the music chooses Pattern Change and the Trigger (the saved values are never rewritten). This words the live choice for
- * the controls that are tagged `moodPolicy`: "Auto Performance is choosing: On, Every 4 Bars" on Pattern Change, and the Trigger it chose on Trigger.
- * Nothing is returned when Auto Performance is off or the music has no choice (no beat grid), so the saved values simply stand.
+ * While Auto Performance is on, the music chooses Pattern Change and the Trigger (the saved values are never rewritten). This returns the live choice
+ * for the controls tagged `moodPolicy`, which show it as their value: the Pattern Change toggle on or off and the Trigger it chose, each with the
+ * reason for its tooltip. Nothing is returned when Auto Performance is off or the music has no choice (no beat grid), so the saved values stand.
  */
 export function resolveCinema2LivePolicy(
   controls: readonly Cinema2PolicyControl[],
   autoOn: boolean,
   choice: Readonly<{ patternChange: boolean; trigger: string; reason: string }> | null | undefined,
-): ReadonlyMap<string, string> {
-  const out = new Map<string, string>()
+): ReadonlyMap<string, Cinema2LivePolicyChoice> {
+  const out = new Map<string, Cinema2LivePolicyChoice>()
   if (!autoOn || !choice) return out
   const trigger = controls.find(control => control.policy === 'trigger')
   const label = trigger?.options?.find(option => option.value === choice.trigger)?.label ?? choice.trigger
   const reasons: Record<string, string> = { calm: 'a calm passage', driving: 'a driving passage', tense: 'tension building', build: 'a build climbing', impact: 'a drop landing', approach: 'a section about to end', peak: 'a peak', silence: 'a silent stop' }
   const why = reasons[choice.reason] ?? choice.reason
   for (const control of controls) {
-    if (control.policy === 'patternChange') out.set(control.id, `Auto Performance is choosing: ${choice.patternChange ? `On, ${label}` : 'Off (holding the pattern)'} for ${why}`)
-    else out.set(control.id, `Auto Performance is choosing: ${label}${choice.patternChange ? '' : ' (holding the pattern)'}`)
+    if (control.policy === 'patternChange') out.set(control.id, { value: choice.patternChange, text: `Auto Performance is choosing: ${choice.patternChange ? `On, ${label}` : 'Off (holding the pattern)'} for ${why}` })
+    else out.set(control.id, { value: choice.trigger, text: `Auto Performance is choosing: ${label}${choice.patternChange ? '' : ' (holding the pattern)'}` })
   }
   return out
 }

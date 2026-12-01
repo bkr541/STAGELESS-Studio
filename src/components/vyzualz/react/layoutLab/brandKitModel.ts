@@ -64,33 +64,51 @@ export const BRAND_FIXED_COLORS: readonly BrandFixedColor[] = [
 export const BRAND_GRADIENT = 'linear-gradient(135deg, #00cfe1, #0090dc)'
 
 export interface BrandFont { id: string; role: string; family: string; token: string; stack: string; weights: readonly number[]; use: string }
+/** The brand typefaces: STAGELESS Sans for the interface and STAGELESS Modular for display, both bundled with the app (typography.css). */
 export const BRAND_FONTS: readonly BrandFont[] = [
-  { id: 'primary', role: 'Primary', family: 'Space Grotesk', token: '--font-ui', stack: "'Space Grotesk', 'Helvetica Neue', system-ui, sans-serif", weights: [300, 400, 500, 600, 700],
-    use: 'Headings, window titles, buttons, big engine names. The geometric, slightly technical voice.' },
-  { id: 'secondary', role: 'Secondary', family: 'Manrope', token: '--font-mono', stack: "'Manrope', 'Helvetica Neue', system-ui, sans-serif", weights: [400, 500, 600, 700, 800],
-    use: 'Field labels and values, tabs, library cards and preset names. Calm, even and very legible at 11px.' },
+  { id: 'primary', role: 'Primary', family: 'STAGELESS Sans', token: '--font-ui', stack: "'STAGELESS Sans', 'Space Grotesk', 'Helvetica Neue', system-ui, sans-serif", weights: [100, 200, 300, 400, 500, 600, 700],
+    use: 'The interface voice: window and group headings, tabs, field labels and values, buttons and engine names.' },
+  { id: 'display', role: 'Display', family: 'STAGELESS Modular', token: '--type-page-heading', stack: "'STAGELESS Modular', 'STAGELESS Sans', sans-serif", weights: [200],
+    use: 'Page titles and the engine names in Layout Lab mockups. Ships in ExtraLight only; page titles add a 0.35px stroke for weight.' },
 ]
+/** The font files behind BRAND_FONTS, as shipped in src/assets/fonts. */
+export const BRAND_FONT_FILES: readonly { family: string; weight: number; file: string; format: 'opentype' | 'truetype' }[] = [
+  { family: 'STAGELESS Sans', weight: 100, file: 'STAGELESS_Sans-Thin.otf', format: 'opentype' },
+  { family: 'STAGELESS Sans', weight: 200, file: 'STAGELESS_Sans-ExtraLight.otf', format: 'opentype' },
+  { family: 'STAGELESS Sans', weight: 300, file: 'STAGELESS_Sans-Light.otf', format: 'opentype' },
+  { family: 'STAGELESS Sans', weight: 400, file: 'STAGELESS_Sans-Regular.otf', format: 'opentype' },
+  { family: 'STAGELESS Sans', weight: 500, file: 'STAGELESS_Sans-Medium.otf', format: 'opentype' },
+  { family: 'STAGELESS Sans', weight: 600, file: 'STAGELESS_Sans-SemiBold.otf', format: 'opentype' },
+  { family: 'STAGELESS Sans', weight: 700, file: 'STAGELESS_Sans-Bold.otf', format: 'opentype' },
+  { family: 'STAGELESS Modular', weight: 200, file: 'STAGELESS_Modular-ExtraLight-Updated.ttf', format: 'truetype' },
+]
+/** @font-face rules a website uses to self-host the brand fonts from a `fonts/` folder next to its stylesheet. */
+export const BRAND_FONT_FACE_SNIPPET = BRAND_FONT_FILES.map(face => (
+  `@font-face { font-family: '${face.family}'; src: url('fonts/${face.file}') format('${face.format}'); font-weight: ${face.weight}; font-display: swap; }`
+)).join('\n')
 /** What the app loads from Google Fonts (index.html). */
 export const BRAND_FONT_LINK = 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Manrope:wght@200..800&display=swap'
 
 export interface BrandTypeRole { id: string; label: string; spec: string; css: string; sample: string; style: Record<string, string | number> }
 /** The shared type roles (src/styles/typography.css). `css` is the declaration as written there. */
 export const BRAND_TYPE_ROLES: readonly BrandTypeRole[] = [
-  { id: 'engine-label', label: 'Engine name', spec: 'Space Grotesk · 800 · 20–30px · uppercase', css: '800 clamp(20px, 8cqi, 30px)/1.1 var(--font-ui', sample: 'Cinema 2.0',
+  { id: 'page-heading', label: 'Page title', spec: 'STAGELESS Modular · 200 · 16px · 0.35px stroke', css: "--type-page-heading: 200 16px/1.2 'STAGELESS Modular'", sample: 'Track Manager',
+    style: { font: "200 16px/1.2 'STAGELESS Modular', 'STAGELESS Sans', sans-serif", WebkitTextStroke: '0.35px currentColor', letterSpacing: '.04em' } },
+  { id: 'engine-label', label: 'Engine name', spec: 'STAGELESS Sans · 800 · 20–30px · uppercase', css: '800 clamp(20px, 8cqi, 30px)/1.1 var(--font-ui', sample: 'Cinema 2.0',
     style: { font: "800 28px/1.1 var(--font-ui)", letterSpacing: '.015em', textTransform: 'uppercase' } },
-  { id: 'window-heading', label: 'Window heading', spec: 'Space Grotesk · 700 · 12px · tracking 0.15em', css: '--type-window-heading: 700 12px/1.2 var(--font-ui', sample: 'Preset Manager',
+  { id: 'window-heading', label: 'Window heading', spec: 'STAGELESS Sans · 700 · 12px · tracking 0.15em', css: '--type-window-heading: 700 12px/1.2 var(--font-ui', sample: 'Preset Manager',
     style: { font: 'var(--type-window-heading)', letterSpacing: 'var(--type-window-heading-tracking, .15em)', textTransform: 'uppercase' } },
-  { id: 'nested-heading', label: 'Nested group heading', spec: 'Space Grotesk · 800 · 11px', css: '--type-nested-group-heading: 800 11px/1 var(--font-ui', sample: 'Geometry',
+  { id: 'nested-heading', label: 'Nested group heading', spec: 'STAGELESS Sans · 800 · 11px', css: '--type-nested-group-heading: 800 11px/1 var(--font-ui', sample: 'Geometry',
     style: { font: 'var(--type-nested-group-heading)' } },
-  { id: 'engine-eyebrow', label: 'Eyebrow', spec: 'Space Grotesk · 500 · 9px · tracking 0.24em', css: 'font: 500 9px/1.2 var(--font-ui', sample: 'Engine',
+  { id: 'engine-eyebrow', label: 'Eyebrow', spec: 'STAGELESS Sans · 500 · 9px · tracking 0.24em', css: 'font: 500 9px/1.2 var(--font-ui', sample: 'Engine',
     style: { font: '500 9px/1.2 var(--font-ui)', letterSpacing: '.24em', textTransform: 'uppercase', color: 'var(--color-text-muted)' } },
   { id: 'preset-name', label: 'Preset name', spec: 'Manrope · 400 · 16px · tracking 0.12em · uppercase', css: '--type-preset-name-tracking: .12em', sample: 'Paradox Weave',
     style: { font: '400 16px/1.2 var(--type-preset-name-family, Manrope)', letterSpacing: '.12em', textTransform: 'uppercase' } },
-  { id: 'card-title', label: 'Card title', spec: 'Manrope · 700 · 12.5px', css: 'font: 700 12.5px/1.2 var(--type-tab-family)', sample: 'Midnight Run',
-    style: { font: '700 12.5px/1.2 var(--type-tab-family, Manrope)' } },
-  { id: 'tab', label: 'Tab', spec: 'Manrope · 700 · 11px', css: '--type-tab: 700 11px/1 var(--font-mono', sample: 'Presets',
+  { id: 'card-title', label: 'Card title', spec: 'STAGELESS Sans · 700 · 12.5px', css: 'font: 700 12.5px/1.2 var(--type-tab-family)', sample: 'Midnight Run',
+    style: { font: '700 12.5px/1.2 var(--type-tab-family, var(--font-ui))' } },
+  { id: 'tab', label: 'Tab', spec: 'STAGELESS Sans · 700 · 11px', css: '--type-tab: 700 11px/1 var(--type-tab-family)', sample: 'Presets',
     style: { font: 'var(--type-tab)' } },
-  { id: 'field', label: 'Field label and value', spec: 'Manrope · 600 · 11px', css: '--type-field-weight: 600', sample: 'Motion Speed  1.00',
+  { id: 'field', label: 'Field label and value', spec: 'STAGELESS Sans · 300 · 11px', css: '--type-field-weight: 300', sample: 'Motion Speed  1.00',
     style: { font: 'var(--type-field-value)' } },
 ]
 
@@ -141,9 +159,10 @@ export const contrastGrade = (ratio: number) => ratio >= 7 ? 'AAA' : ratio >= 4.
 export function buildBrandCss(values: Readonly<Record<string, string>>): string {
   const lines = BRAND_TOKEN_GROUPS.flatMap(group => group.tokens.map(token => `  ${token.token}: ${values[token.token] ?? token.fallback};`))
   return [
-    `/* STAGELESS brand tokens. Fonts: <link href="${BRAND_FONT_LINK}" rel="stylesheet"> */`,
+    '/* STAGELESS brand tokens. Fonts: STAGELESS Sans and STAGELESS Modular, self-hosted from fonts/. */',
+    BRAND_FONT_FACE_SNIPPET,
     ':root {', ...lines,
-    `  --font-ui: ${BRAND_FONTS[0]!.stack};`, `  --font-mono: ${BRAND_FONTS[1]!.stack};`,
+    `  --font-ui: ${BRAND_FONTS[0]!.stack};`, `  --font-display: ${BRAND_FONTS[1]!.stack};`,
     `  --radius: ${BRAND_RADIUS_PX}px;`, `  --brand-gradient: ${BRAND_GRADIENT};`,
     `  --brand-glow: ${BRAND_CARD_SHADOW};`, '}',
   ].join('\n')

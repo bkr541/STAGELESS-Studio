@@ -89,4 +89,4 @@ Arm Motion down in calm and up at a peak; Planet Motion down in calm; Intensity 
 - Human visual acceptance against the reference render is **not done**; the preset is registered as `reference` until it is.
 - With an arm raised, the shoulder goes with it (the shoulder dome is part of the arm region), so a raised arm reads as thin outline lines.
 - Checked on software WebGL in headless Chromium only, and not with real audio.
-- The shared Inspector adds two one-line "Auto Performance is choosing" notes (Pattern Change and Trigger) when Auto Performance is on and the music has a choice; no row changes height.
+- With Auto Performance on, the shared Inspector shows the music's choice as the Pattern Change and Trigger values themselves (reason and saved value in the tooltip); no row changes height.

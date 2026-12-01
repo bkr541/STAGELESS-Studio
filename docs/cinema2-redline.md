@@ -58,7 +58,7 @@ Required evidence: compiler/authoring and family regressions; production-path re
 
 ## Shared Inspector correction
 
-Production acceptance exposed a pre-existing choosing-note layout shift. The generic boolean/enum policy slot now remains mounted and reserves two lines using the shared field typography role. The actual note retains its full tooltip; empty slots are hidden from assistive technology. This applies to every Cinema 2.0 policy control, with no REDLINE-specific CSS. Existing live-value regression coverage and the real Inspector acceptance verify the correction.
+Production acceptance exposed a pre-existing choosing-note layout shift. The generic boolean/enum policy slot now remains mounted and reserves two lines using the shared field typography role. The actual note retains its full tooltip; empty slots are hidden from assistive technology. This applies to every Cinema 2.0 policy control, with no REDLINE-specific CSS. (Superseded 2026-12-01: the choice is now shown as the controls' own values with the explanation in their tooltips, so there is no policy slot and no reserved space; see `docs/cinema2-mood-conductor.md`.) Existing live-value regression coverage and the real Inspector acceptance verify the correction.
 
 ## Validation record — November 30, 2026
 

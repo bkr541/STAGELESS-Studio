@@ -5,6 +5,8 @@ import { CARBON_GLYPHS, type CarbonGlyphKind } from './carbonGlyphs'
 
 /** Custom 32px artwork for icons Carbon has no equivalent for (brand, workspace, lighting and effect icons): 1.5px round strokes, subdued structural lines and cyan functional details. */
 const DRAWINGS = {
+  // User-supplied metronome1.svg (SVG Repo export), original 512px filled artwork.
+  metronome: ['M447.123,152.107c-6.42-6.42-16.83-6.42-23.251,0l-31.036,31.036l-1.53-1.53c-6.42-6.422-16.83-6.42-23.251,0 c-6.421,6.421-6.421,16.83,0,23.251l1.53,1.53L248.013,327.966V133.354c0-9.08-7.361-16.441-16.441-16.441 s-16.441,7.361-16.441,16.441v218.453H109.311L140.075,118.4c0.09-0.68,0.417-1.313,0.916-1.781l89.047-83.17 c0.86-0.803,2.209-0.801,3.067-0.001l89.048,83.172c0.502,0.468,0.828,1.1,0.917,1.781l5.633,42.733 c1.186,9.002,9.435,15.344,18.448,14.152c9.002-1.186,15.339-9.446,14.152-18.448l-5.633-42.732 c-1.082-8.218-5.015-15.86-11.074-21.517L255.549,9.416c-13.446-12.553-34.508-12.557-47.954,0.001l-89.05,83.172 c-6.056,5.658-9.988,13.3-11.07,21.515L60.373,471.465C57.544,492.938,74.28,512,95.917,512h271.311 c21.661,0,38.373-19.087,35.544-40.535l-22.349-169.565c-1.185-9.002-9.436-15.339-18.448-14.152 c-9.002,1.186-15.339,9.446-14.152,18.448l6.012,45.611h-83.159l122.161-122.162l1.531,1.531c6.419,6.421,16.829,6.422,23.251,0 c6.421-6.421,6.421-16.83,0-23.251l-1.531-1.531l31.036-31.036C453.544,168.938,453.544,158.528,447.123,152.107z M358.167,384.689l12.004,91.074c0.112,0.846-0.148,1.701-0.708,2.341c-0.566,0.645-1.38,1.014-2.235,1.014H95.917 c-0.855,0-1.668-0.369-2.231-1.011c-0.564-0.643-0.824-1.499-0.712-2.347l12.003-91.072H358.167z', ''],
   clearAll: ['M4 6h24M4 14h14M4 22h10', 'M21 19l8 8M29 19l-8 8'],
   // Circular profile badge, distinct from the standing user glyph.
   userProfile: ['M16 3a13 13 0 1 0 0 26 13 13 0 1 0 0-26M16 8a4.5 4.5 0 1 0 0 9 4.5 4.5 0 1 0 0-9M7.5 25.8C8.3 21.9 11.8 20 16 20s7.7 1.9 8.5 5.8', ''],
@@ -84,11 +86,11 @@ function isCarbonGlyph(kind: AppIconKind): kind is CarbonGlyphKind {
 /** Shared production renderer: Carbon glyphs where Carbon has an equivalent, custom linework otherwise. */
 export function AppIcon({ kind, size = 18, className, signalClassName, style, viewBox, ...props }: AppIconProps) {
   const appearance = useContext(AppIconAppearanceContext)
-  if (kind === 'lyricVersions') return (
+  if (kind === 'lyricVersions' || kind === 'metronome') return (
     <svg {...props} className={`app-icon${className ? ` ${className}` : ''}`} data-app-icon={kind}
-      viewBox={viewBox ?? '0 0 24 24'} width={size} height={size} aria-hidden="true"
+      viewBox={viewBox ?? (kind === 'metronome' ? '0 0 512 512' : '0 0 24 24')} width={size} height={size} aria-hidden="true"
       fill="currentColor" style={{ ...style, fill: 'currentColor', stroke: 'none' }}>
-      <path d={DRAWINGS.lyricVersions[0]} />
+      <path d={DRAWINGS[kind][0]} />
     </svg>
   )
   const outline = appearance === 'outline' ? OUTLINE_GLYPHS[kind] : undefined

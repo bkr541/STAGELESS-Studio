@@ -28,9 +28,8 @@ role in both workspace and fallback headers. The title uses STAGELESS Modular
 with a thin stroke to add weight to the bundled ExtraLight font. All page names
 render in uppercase through `.vz-header-brand-name`, including loading/fallback
 headers. The shared face loads the user-supplied
-`src/assets/fonts/STAGELESS_Modular-ExtraLight-Updated.ttf` (unchanged from the
-November 29, 2026 source file; SHA-256
-`fc0d2a3a9f72d81d39aa5fcb120b6bd7b2ee981816f1dee3ff69d9cc4d1337b3`).
+`src/assets/fonts/STAGELESS_Modular-ExtraLight-Updated.ttf`. Its revision history, including the owner-approved
+R and K outline fixes, and its current SHA-256 are recorded in `docs/repository-asset-governance.md`.
 The previous WOFF2 is preserved in ignored `.asset-sources/fonts/` and Git
 history. Replacing its 47,144 bytes with the 169,500-byte TTF adds 122,356 bytes
 to runtime font assets; no glyphs or outlines are reduced.

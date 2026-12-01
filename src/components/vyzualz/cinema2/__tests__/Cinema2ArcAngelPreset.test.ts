@@ -35,14 +35,14 @@ describe('ARC ANGEL native authoring', () => {
       expect(Object.values(cue).every(v=>Number.isFinite(v)&&v>=-1e-8&&v<=1+1e-8)).toBe(true)
     }
   })
-  it('declares all six shared camera modes and keeps paths inside the chamber', () => {
+  it('declares all six shared camera modes and keeps close paths in front of the figure', () => {
     const camera=manifest.cameras![0]!
     expect(camera.rig?.kind).toBe('path')
     expect(Object.keys(camera.rigVariants??{})).toHaveLength(6)
     for(const rig of Object.values(camera.rigVariants??{}))if(rig.kind==='path')for(const point of rig.points){
       expect(Math.hypot(point.position[0],point.position[2])).toBeLessThan(12.6)
       expect(point.position[2]).toBeGreaterThan(9)
-      expect(point.fovDegrees).toBeLessThan(49)
+      expect(point.fovDegrees).toBeLessThanOrEqual(50)
       expect(point.position[1]).toBeGreaterThan(-4)
       expect(point.position[1]).toBeLessThan(9)
     }

@@ -98,13 +98,13 @@ describe('Pattern Change and Trigger: what Auto Performance is choosing', () => 
   const options = [{ value: 'bar8', label: 'Every 8 Bars' }, { value: 'bar4', label: 'Every 4 Bars' }, { value: 'bar', label: 'Every Bar' }]
   const controls = [{ id: 'pc', policy: 'patternChange' as const }, { id: 'tr', policy: 'trigger' as const, options }]
 
-  it('words the music\'s choice on both controls, with the reason', () => {
+  it('returns the music\'s choice as each control\'s value, with the reason for its tooltip', () => {
     const out = resolveCinema2LivePolicy(controls, true, { patternChange: true, trigger: 'bar4', reason: 'driving' })
-    expect(out.get('pc')).toBe('Auto Performance is choosing: On, Every 4 Bars for a driving passage')
-    expect(out.get('tr')).toBe('Auto Performance is choosing: Every 4 Bars')
+    expect(out.get('pc')).toEqual({ value: true, text: 'Auto Performance is choosing: On, Every 4 Bars for a driving passage' })
+    expect(out.get('tr')).toEqual({ value: 'bar4', text: 'Auto Performance is choosing: Every 4 Bars' })
     const held = resolveCinema2LivePolicy(controls, true, { patternChange: false, trigger: 'bar', reason: 'silence' })
-    expect(held.get('pc')).toBe('Auto Performance is choosing: Off (holding the pattern) for a silent stop')
-    expect(held.get('tr')).toBe('Auto Performance is choosing: Every Bar (holding the pattern)')
+    expect(held.get('pc')).toEqual({ value: false, text: 'Auto Performance is choosing: Off (holding the pattern) for a silent stop' })
+    expect(held.get('tr')).toEqual({ value: 'bar', text: 'Auto Performance is choosing: Every Bar (holding the pattern)' })
   })
 
   it('says nothing with Auto Performance off, or when the music has no choice (no beat grid), so the saved values simply stand', () => {
@@ -113,19 +113,25 @@ describe('Pattern Change and Trigger: what Auto Performance is choosing', () => 
     expect(resolveCinema2LivePolicy([], true, { patternChange: true, trigger: 'bar4', reason: 'driving' }).size).toBe(0)
   })
 
-  it('shows the choice under the Pattern Change toggle and the Trigger dropdown, and only for those', async () => {
+  it('shows the choice as the Pattern Change toggle\'s and Trigger dropdown\'s value, with no extra line, and only for those', async () => {
     const toggle = { definition: { id: 'pc', label: 'Pattern Change', type: 'boolean', metadata: {moodPolicy:'patternChange'}, defaultValue: false, description: 'x' }, value: false, enabled: true, disabledReason: null } as never
     const select = { definition: { id: 'tr', label: 'Trigger', type: 'enum', metadata: {moodPolicy:'trigger'}, defaultValue: 'bar4', options, description: 'x' }, value: 'bar8', enabled: true, disabledReason: null } as never
     const other = { definition: { id: 'other', label: 'Other', type: 'boolean', defaultValue: false, description: 'x' }, value: false, enabled: true, disabledReason: null } as never
     await act(async () => root.render(
-      <Cinema2LivePolicyProvider value={new Map([['pc', 'Auto Performance is choosing: On, Every Bar'], ['tr', 'Auto Performance is choosing: Every Bar']])}>
+      <Cinema2LivePolicyProvider value={new Map([['pc', { value: true, text: 'Auto Performance is choosing: On, Every Bar' }], ['tr', { value: 'bar', text: 'Auto Performance is choosing: Every Bar' }]])}>
         <Cinema2SchemaControl control={toggle} onChange={() => {}} onTrigger={() => {}} />
         <Cinema2SchemaControl control={select} onChange={() => {}} onTrigger={() => {}} />
         <Cinema2SchemaControl control={other} onChange={() => {}} onTrigger={() => {}} />
       </Cinema2LivePolicyProvider>,
     ))
-    const lines = [...container.querySelectorAll('[data-live-policy]')].map(el => el.textContent)
-    expect(lines).toEqual(['Auto Performance is choosing: On, Every Bar', 'Auto Performance is choosing: Every Bar'])
+    // The saved values are Off and Every 8 Bars; the controls show the music's choice instead, and nothing is added below them.
+    expect(container.querySelector('#cinema2-parameter-pc')?.getAttribute('data-state')).toBe('on')
+    expect(container.querySelector('[data-cinema2-control-id="tr"] .drm-dropdown__value')?.textContent).toBe('Every Bar')
+    expect(container.querySelector('.rv-ctrl-live-policy')).toBeNull()
+    expect([...container.querySelectorAll('[data-live-choice="true"]')].map(el => el.getAttribute('data-cinema2-control-id'))).toEqual(['pc', 'tr'])
+    expect(container.querySelector('[data-cinema2-control-id="pc"]')?.getAttribute('title')).toBe('Auto Performance is choosing: On, Every Bar. Saved: Off.')
+    expect(container.querySelector('[data-cinema2-control-id="tr"]')?.getAttribute('title')).toBe('Auto Performance is choosing: Every Bar. Saved: Every 8 Bars.')
+    expect(container.querySelector('[data-cinema2-control-id="other"]')?.hasAttribute('title')).toBe(false)
   })
 
   it('has Depth\'s Pattern Change and Trigger tagged for it, and leaves the Pattern Change edit rule that turns Auto Performance off as it was', () => {
@@ -174,14 +180,14 @@ describe('the live-value poll', () => {
 })
 
 
-it('reserves the shared policy slot before music is available without displaying a false choice',async()=>{
+it('keeps the same layout with or without a live choice, and shows the saved value when there is none',async()=>{
  const definition={id:'pc',label:'Pattern Change',type:'boolean',defaultValue:false,metadata:{moodPolicy:'patternChange'}}
  const model={definition,value:false,enabled:true,disabledReason:null} as never
- const render=(message?:string)=><Cinema2LivePolicyProvider value={new Map(message?[['pc',message]]:[])}><Cinema2SchemaControl control={model} onChange={()=>{}} onTrigger={()=>{}} /></Cinema2LivePolicyProvider>
+ const render=(choice?:boolean)=><Cinema2LivePolicyProvider value={new Map(choice===undefined?[]:[['pc',{value:choice,text:'Auto Performance is choosing: On, Every Bar'}]])}><Cinema2SchemaControl control={model} onChange={()=>{}} onTrigger={()=>{}} /></Cinema2LivePolicyProvider>
  await act(async()=>root.render(render()))
- const slot=container.querySelector('.rv-ctrl-live-policy')!
- expect(slot.getAttribute('aria-hidden')).toBe('true');expect(container.querySelector('[data-live-policy]')).toBeNull()
- await act(async()=>root.render(render('Auto Performance is choosing: Every Bar')))
- expect(container.querySelector('.rv-ctrl-live-policy')).toBe(slot)
- expect(slot.getAttribute('aria-hidden')).toBe('false');expect(slot.textContent).toContain('Every Bar')
+ const before=container.querySelector('[data-cinema2-control-id="pc"]')!.children.length
+ expect(container.querySelector('#cinema2-parameter-pc')?.getAttribute('data-state')).toBe('off')
+ await act(async()=>root.render(render(true)))
+ expect(container.querySelector('#cinema2-parameter-pc')?.getAttribute('data-state')).toBe('on')
+ expect(container.querySelector('[data-cinema2-control-id="pc"]')!.children.length).toBe(before)
 })

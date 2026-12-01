@@ -1210,6 +1210,11 @@
   text-align: right;
 }
 
+/* A dropdown showing Auto Performance's live choice (Pattern Change and Trigger show the choice itself; the saved value is in the tooltip). */
+[data-live-choice='true'] .drm-dropdown__value {
+  color: var(--accent, #4ac7db);
+}
+
 /* The value the music is driving a control to (Cinema 2.0 Auto Performance), shown beside the saved value and as a marker on the slider's track. */
 .rv-ctrl-live-val {
   margin-right: 6px;

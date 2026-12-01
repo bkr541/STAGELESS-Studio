@@ -496,17 +496,6 @@
   }
 }
 
-/* Reserve the same two-line policy slot before and during Auto Performance.
-   Long musical explanations remain available in the title without resizing controls. */
-.rv-ctrl-live-policy {
-  font: var(--type-field-value);
-  block-size: 2lh;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  color: var(--color-text-muted, rgba(232, 244, 248, .65));
-}
 
 /* Track Timeline comparison uses the shared parent, nested and field roles. */
 .ttv-motif-source-heading { font: var(--type-window-heading); letter-spacing: var(--type-window-heading-tracking, .15em); }

@@ -30,6 +30,20 @@ Run from a Git checkout using Node 22.12+ and Git. No extra npm package is neede
 
 The Studio and public email copies of `STAGELESS_Modular-ExtraLight-Updated.ttf` contain the supplied `STAGELESS_Modular-ExtraLight-Final.ttf` revision (2026-11-30). Existing filenames remain stable for CSS and email-template consumers. Keep these two runtime copies byte-identical and retain the existing Inter/OFL attribution. The shared page-header title role uses the font's native 200 weight with font synthesis disabled; its existing title stroke remains defined in `src/styles/typography.css`.
 
+Owner-approved outline fixes (2026-12-01), applied to both runtime copies:
+
+- **R:** the stem and the leg now end flat on the baseline. They previously ended in round caps that touched the baseline at a single point. The leg's cut is perpendicular to the stroke with its lower corner on the baseline, as K's and X's legs are drawn. R's rounded top-left start is unchanged.
+- **K:** the separate vertical stem now spans 0–1490 units, the full capital height. It previously spanned 29–1458.
+
+No other glyph, metric or table changed, and the font has no hinting.
+
+| | sha256 |
+|---|---|
+| Supplied revision before these fixes | `3e5e85bbe597c318f208e10343436982cee40c60fa36410594afd232b806c532` |
+| Current file | `12fdc77c4401c91f1213d1f3499d3632c6fc0448d624e228306c649507870e7a` |
+
+To restore the supplied revision, run `git show b34a7432:src/assets/fonts/STAGELESS_Modular-ExtraLight-Updated.ttf > <path>`, then copy it to both runtime paths.
+
 ### Optional source regeneration
 
 VACANCY and NIGHTSHIFT originals now reside in `asset-sources/vacancy` and `asset-sources/nightshift`. The unique CDJ original is in `asset-sources/crate`. The included builders use their original inputs, never substitute optimized models. `STAGELESS_SOURCE_ASSETS` may point to an external directory containing `vacancy/`, `nightshift/`, `psylo/` or `neon-forest/` subdirectories (exact original basenames). On macOS: `STAGELESS_SOURCE_ASSETS=/path/to/models node scripts/cinema2-assets/build-vacancy-runtime.mjs`. In PowerShell: `$env:STAGELESS_SOURCE_ASSETS='C:\models'; node scripts/cinema2-assets/build-vacancy-runtime.mjs`. Missing originals produce explicit restoration instructions. PSYLO and NEON FOREST original GLBs remain included in standard export because their existing automated geometry tests verify source bytes and provenance. MARQUEE uses a procedural Python builder; original package assets and its outstanding visual comparison evidence remain retained, not silently disposed. BWC remains a reference/development case; preserve its distinct original inputs.

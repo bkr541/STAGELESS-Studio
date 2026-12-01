@@ -21,7 +21,7 @@ import type { Cinema2JsonValue } from '../cinema2/contracts/Cinema2NativePresetM
 import type { Cinema2Runtime } from '../cinema2/runtime/Cinema2Runtime'
 import { Collapsible, ColorRow, CtrlSection, NumberInputRow, PaletteColorRow, SelectRow, SliderRow, TextInputRow, ToggleRow } from './ReactControlRows'
 import { IconChipButton } from './controls/IconChipButton'
-import { findCinema2PolicyControls, Cinema2LivePolicyProvider, Cinema2LiveValuesProvider, resolveCinema2LivePolicy, resolveCinema2LiveValues, useCinema2LivePolicies, useCinema2LivePolicy, useCinema2LiveValue, useCinema2LiveValues, } from './Cinema2LiveValues'
+import { findCinema2PolicyControls, Cinema2LivePolicyProvider, type Cinema2LivePolicyChoice, Cinema2LiveValuesProvider, resolveCinema2LivePolicy, resolveCinema2LiveValues, useCinema2LivePolicies, useCinema2LivePolicy, useCinema2LiveValue, useCinema2LiveValues, } from './Cinema2LiveValues'
 import { PanelSubtabs } from './PanelSubtabs'
 import { ReactAudioPanel } from './ReactAudioPanel'
 import { useReactStore } from '../../../stores/reactStore'
@@ -112,7 +112,7 @@ export function Cinema2InspectorPanel({ runtime, surface, sharedAudioAnalysis = 
     [designParentGroups],
   )
   const readPolicies = useCallback(() => {
-    if (!runtime || policyControls.controls.length === 0 || !policyControls.autoId) return new Map<string, string>()
+    if (!runtime || policyControls.controls.length === 0 || !policyControls.autoId) return new Map<string, Cinema2LivePolicyChoice>()
     const autoOn = runtime.getParameterState().getSnapshot().persistentValues[policyControls.autoId] === true
     return resolveCinema2LivePolicy(policyControls.controls, autoOn, runtime.getMoodFrame()?.pattern ?? null)
   }, [runtime, policyControls])
@@ -588,35 +588,43 @@ function Cinema2SchemaControlBody({
         </ControlWithDescription>
       )
     }
-    case 'boolean':
+    case 'boolean': {
+      // While Auto Performance is on, the toggle shows the music's live choice; the saved value and the reason are in the tooltip.
+      const live = hasLivePolicy && livePolicy ? livePolicy : null
       return (
-        <div data-cinema2-control-id={definition.id} data-cinema2-control-type={definition.type}>
+        <div data-cinema2-control-id={definition.id} data-cinema2-control-type={definition.type} data-live-choice={live ? 'true' : undefined}
+          title={live ? `${live.text}. Saved: ${value === true ? 'On' : 'Off'}.` : undefined}>
           <ToggleRow
             id={controlId}
             label={definition.label}
-            value={value === true}
+            value={live ? live.value === true : value === true}
             disabled={disabled}
             description={description || undefined}
             onChange={onChange}
           />
-          {hasLivePolicy && <div className="rv-ctrl-live-policy" data-live-policy={livePolicy ? 'true' : undefined} aria-hidden={!livePolicy} title={livePolicy ?? undefined}>{livePolicy}</div>}
         </div>
       )
-    case 'enum':
+    }
+    case 'enum': {
+      // While Auto Performance is on, the dropdown shows the music's live choice; the saved value and the reason are in the tooltip.
+      const live = hasLivePolicy && livePolicy && typeof livePolicy.value === 'string' ? livePolicy : null
+      const options = (definition.options ?? []).map(option => ({ value: option.value, label: option.label }))
+      const saved = typeof value === 'string' ? value : ''
       return (
-        <div data-cinema2-control-id={definition.id} data-cinema2-control-type={definition.type}>
+        <div data-cinema2-control-id={definition.id} data-cinema2-control-type={definition.type} data-live-choice={live ? 'true' : undefined}
+          title={live ? `${live.text}. Saved: ${options.find(option => option.value === saved)?.label ?? saved}.` : undefined}>
           <SelectRow
             id={controlId}
             label={definition.label}
-            value={typeof value === 'string' ? value : ''}
+            value={live ? String(live.value) : saved}
             disabled={disabled}
             description={description || undefined}
-            options={(definition.options ?? []).map(option => ({ value: option.value, label: option.label }))}
+            options={options}
             onChange={onChange}
           />
-          {hasLivePolicy && <div className="rv-ctrl-live-policy" data-live-policy={livePolicy ? 'true' : undefined} aria-hidden={!livePolicy} title={livePolicy ?? undefined}>{livePolicy}</div>}
         </div>
       )
+    }
     case 'color': {
       const rgba = isNumericArray(value, 4) ? value : [1, 1, 1, 1]
       return (

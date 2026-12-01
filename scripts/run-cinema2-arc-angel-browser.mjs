@@ -36,6 +36,8 @@ try {
   await set('camera-motion', false); await advance(.1)
   assert.equal((await inspect()).provenance, 'original-procedural')
   assert.equal((await inspect()).wingJoints, 6)
+  assert.equal((await inspect()).armRigs, 2)
+  assert.equal((await inspect()).architecture, false)
   const baseline = await pixels(); await capture('original-baseline')
   await set('model-visible', false); const absent = await pixels()
   const heroDifference = difference(baseline, absent, [140, 35, 500, 330])
@@ -60,8 +62,9 @@ try {
     signatures.push(current); await capture(`pattern-${pattern}`)
   }
   report.passed.push('All twelve choreography programs render distinct poses')
-  for (const [role, value, restore] of [['body', [.05, .20, .9, 1], [1, .94, .84, 1]], ['primary', [.08, .6, 1, 1], [1, .43, .09, 1]], ['secondary', [.05, 1, .4, 1], [1, .075, .035, 1]], ['accent', [.1, .6, 1, 1], [1, .85, .55, 1]], ['structural', [.4, .05, .3, 1], [.27, .16, .09, 1]], ['background', [.1, .04, .22, 1], [.018, .009, .012, 1]]]) {
-    const before = await pixels(); await set(role, value); const change = difference(before, await pixels()); assert(change > .01, `${role} visibly changes its role`); await set(role, restore)
+  const paletteDefaults = JSON.parse((await snapshot()).saved).values
+  for (const [role, value] of [['body', [.05, .20, .9, 1], [1, .94, .84, 1]], ['primary', [.08, .6, 1, 1], [1, .43, .09, 1]], ['secondary', [.05, 1, .4, 1], [1, .075, .035, 1]], ['accent', [.1, .6, 1, 1], [1, .85, .55, 1]], ['structural', [.4, .05, .3, 1], [.27, .16, .09, 1]], ['background', [.1, .04, .22, 1], [.018, .009, .012, 1]]]) {
+    const before = await pixels(); await set(role, value); const change = difference(before, await pixels()); assert(change > .01, `${role} visibly changes its role`); await set(role, paletteDefaults[`arc-angel-${role}`])
     report.measurements.push({ palette: role, change })
   }
   report.passed.push('Six independently resolved palette roles change the rendered output')

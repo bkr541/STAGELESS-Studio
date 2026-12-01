@@ -1,10 +1,11 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ReactPresetCard } from '../ReactPresetCard'
 import {
-  BRAND_ASSETS, BRAND_CARD_SHADOW, BRAND_FIXED_COLORS, BRAND_FONT_LINK, BRAND_FONTS, BRAND_GRADIENT, BRAND_GRID, BRAND_RADIUS_PX, BRAND_THEMES, BRAND_TOKEN_GROUPS, BRAND_TYPE_ROLES,
+  BRAND_ASSETS, BRAND_CARD_SHADOW, BRAND_FIXED_COLORS, BRAND_FONT_FACE_SNIPPET, BRAND_FONTS, BRAND_GRADIENT, BRAND_GRID, BRAND_RADIUS_PX, BRAND_THEMES, BRAND_TOKEN_GROUPS, BRAND_TYPE_ROLES,
   buildBrandCss, contrastGrade, contrastRatio, parseCssColor, toHex, type BrandThemeId,
 } from './brandKitModel'
 import styles from './brandKitStudies.css?inline'
+import { STAGELESS_FONT_FACES_CSS } from './stagelessFonts'
 
 const asset = (file: string) => `${import.meta.env.BASE_URL ?? '/'}${file}`
 const ALL_TOKENS = BRAND_TOKEN_GROUPS.flatMap(group => group.tokens)
@@ -28,6 +29,13 @@ function Section({ id, title, blurb, children }: { id: string; title: string; bl
 function CopyButton({ text, label, copied, onCopy }: { text: string; label: string; copied: string | null; onCopy: (text: string) => void }) {
   return <button type="button" className="ll-brand-copy" onClick={() => onCopy(text)} aria-label={`Copy ${label}`}>{copied === text ? 'Copied' : 'Copy'}</button>
 }
+
+/** The character specimen under each font: one glyph per cell. */
+const GLYPH_SETS = [
+  { label: 'Uppercase', chars: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' },
+  { label: 'Lowercase', chars: 'abcdefghijklmnopqrstuvwxyz' },
+  { label: 'Figures and symbols', chars: '0123456789&.,!?@#%' },
+] as const
 
 export function BrandKitStudies() {
   const root = useRef<HTMLDivElement | null>(null)
@@ -53,7 +61,7 @@ export function BrandKitStudies() {
 
   return (
     <div className="ll-brand" data-theme={theme} ref={root} data-brand-kit>
-      <style>{styles}</style>
+      <style>{`${STAGELESS_FONT_FACES_CSS}\n.ll-brand { --font-ui: ${BRAND_FONTS[0]!.stack}; --font-display: ${BRAND_FONTS[1]!.stack}; --font-mono: var(--font-ui); }\n${styles}`}</style>
 
       <header className="ll-brand-hero">
         <img className="ll-brand-hero-mark" src={asset('stageless_wordmark.png')} alt="STAGELESS" />
@@ -154,14 +162,21 @@ export function BrandKitStudies() {
       </Section>
 
       {/* ── Type ─────────────────────────────────────────────────────────────────────────────────────────────── */}
-      <Section id="type" title="Typography" blurb="Two families do all the work: Space Grotesk speaks, Manrope explains. Roles below are drawn with the app's own type tokens.">
+      <Section id="type" title="Typography" blurb="Two bundled families: STAGELESS Sans carries the interface, STAGELESS Modular sets page titles. Roles below are drawn with the app's own type tokens.">
         <div className="ll-brand-fonts">
           {BRAND_FONTS.map(font => (
             <article className="ll-brand-font" key={font.id} style={{ fontFamily: font.stack }}>
               <header><span className="ll-brand-eyebrow">{font.role} font</span><code>{font.token}</code></header>
               <div className="ll-brand-aa" aria-hidden="true">Aa</div>
               <h3>{font.family}</h3>
-              <p className="ll-brand-glyphs">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br />abcdefghijklmnopqrstuvwxyz<br />0123456789 &amp; . , ! ? @ # %</p>
+              <div className="ll-brand-glyphs" aria-label={`${font.family} character set`}>
+                {GLYPH_SETS.map(set => (
+                  <div className="ll-brand-glyph-set" key={set.label}>
+                    <small>{set.label}</small>
+                    <ul className="ll-brand-glyph-grid">{[...set.chars].map(char => <li key={char}>{char}</li>)}</ul>
+                  </div>
+                ))}
+              </div>
               <ul className="ll-brand-weights">{font.weights.map(weight => <li key={weight} style={{ fontWeight: weight }}>{weight}<span>Stage</span></li>)}</ul>
               <p className="ll-brand-note">{font.use}</p>
             </article>
@@ -232,7 +247,7 @@ export function BrandKitStudies() {
             <div className="ll-brand-tabs" role="group" aria-label="Example tabs">
               {['Presets', 'Layers', 'Media'].map(name => <button key={name} type="button" aria-pressed={tab === name} className={`dv-underline-tab${tab === name ? ' is-active' : ''}`} onClick={() => setTab(name)}>{name}</button>)}
             </div>
-            <p className="ll-brand-note">Manrope 700 at 11px, with a primary underline on the active tab.</p>
+            <p className="ll-brand-note">STAGELESS Sans 700 at 11px, with a primary underline on the active tab.</p>
           </div>
           <div className="ll-brand-panel">
             <h3>Fields</h3>
@@ -276,7 +291,7 @@ export function BrandKitStudies() {
             <p>Audio-reactive visuals that follow your music, built for the booth and the big screen.</p>
             <div className="ll-brand-row"><button type="button" className="ll-brand-btn ll-brand-btn--solid">Get started</button><button type="button" className="ll-brand-btn ll-brand-btn--ghost">Watch the demo</button></div>
           </div>
-          <div className="ll-brand-site-cards">{['Engines', 'Presets', 'Shows'].map(name => <div key={name}><b>{name}</b><span>A line about {name.toLowerCase()} in Manrope, muted.</span></div>)}</div>
+          <div className="ll-brand-site-cards">{['Engines', 'Presets', 'Shows'].map(name => <div key={name}><b>{name}</b><span>A line about {name.toLowerCase()} in STAGELESS Sans, muted.</span></div>)}</div>
         </div>
         <div className="ll-brand-split">
           <div className="ll-brand-panel ll-brand-panel--wide">
@@ -285,9 +300,10 @@ export function BrandKitStudies() {
           </div>
           <div className="ll-brand-panel">
             <h3>Fonts</h3>
-            <pre className="ll-brand-code ll-brand-code--short" tabIndex={0}>{`<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="${BRAND_FONT_LINK}" rel="stylesheet">`}</pre>
-            <CopyButton text={`<link href="${BRAND_FONT_LINK}" rel="stylesheet">`} label="font link" copied={copied} onCopy={copy} />
-            <ul className="ll-brand-checklist"><li>Page background <code>--color-background</code>, text <code>--color-text</code></li><li>Headings in Space Grotesk, body and labels in Manrope</li><li>One {BRAND_RADIUS_PX}px corner and hairline borders</li><li>Wordmark on dark surfaces only</li></ul>
+            <pre className="ll-brand-code ll-brand-code--short" tabIndex={0}>{BRAND_FONT_FACE_SNIPPET}</pre>
+            <CopyButton text={BRAND_FONT_FACE_SNIPPET} label="font faces" copied={copied} onCopy={copy} />
+            <p className="ll-brand-note">Self-hosted: copy the files from <code>src/assets/fonts</code> into the site's <code>fonts/</code> folder.</p>
+            <ul className="ll-brand-checklist"><li>Page background <code>--color-background</code>, text <code>--color-text</code></li><li>Interface text in STAGELESS Sans, page titles in STAGELESS Modular</li><li>One {BRAND_RADIUS_PX}px corner and hairline borders</li><li>Wordmark on dark surfaces only</li></ul>
           </div>
         </div>
       </Section>

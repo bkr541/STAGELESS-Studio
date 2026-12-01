@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 ;(globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true
 
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BrandKitStudies } from './BrandKitStudies'
 import {
-  BRAND_ASSETS, BRAND_CARD_SHADOW, BRAND_FIXED_COLORS, BRAND_FONT_LINK, BRAND_FONTS, BRAND_GRADIENT, BRAND_GRID, BRAND_THEMES, BRAND_TOKEN_GROUPS, BRAND_TYPE_ROLES,
+  BRAND_ASSETS, BRAND_CARD_SHADOW, BRAND_FIXED_COLORS, BRAND_FONT_FILES, BRAND_FONT_LINK, BRAND_FONTS, BRAND_GRADIENT, BRAND_GRID, BRAND_THEMES, BRAND_TOKEN_GROUPS, BRAND_TYPE_ROLES,
   buildBrandCss, contrastGrade, contrastRatio, parseCssColor, toHex,
 } from './brandKitModel'
 
@@ -103,7 +103,9 @@ describe('Brand Kit helpers', () => {
   it('writes the brand as a stylesheet a website can use', () => {
     const css = buildBrandCss({ '--color-primary': '#123456' })
     expect(css).toContain('--color-primary: #123456;'); expect(css).toContain('--color-background: #090d0f;')
-    expect(css).toContain(BRAND_FONTS[0]!.stack); expect(css).toContain(BRAND_FONTS[1]!.stack); expect(css).toContain(BRAND_GRADIENT); expect(css).toContain(BRAND_FONT_LINK)
+    expect(css).toContain(BRAND_FONTS[0]!.stack); expect(css).toContain(BRAND_FONTS[1]!.stack); expect(css).toContain(BRAND_GRADIENT)
+    for (const face of BRAND_FONT_FILES) expect(css).toContain(`url('fonts/${face.file}')`)
+    expect(css).not.toContain('fonts.googleapis.com')
     expect(css.startsWith('/*')).toBe(true); expect(css.trimEnd().endsWith('}')).toBe(true)
   })
 })
@@ -135,10 +137,17 @@ describe('Brand Kit stays true to the app', () => {
 
   it('names the fonts and weights the app loads, and the type roles it defines', () => {
     const html = read('index.html'), styles = read('src/styles.css'), typography = read('src/styles/typography.css')
-    expect(html).toContain('family=Space+Grotesk:wght@300..700'); expect(html).toContain('family=Manrope:wght@200..800'); expect(BRAND_FONT_LINK).toContain('family=Space+Grotesk:wght@300..700&family=Manrope:wght@200..800')
-    expect(styles).toContain(`--font-ui:   ${BRAND_FONTS[0]!.stack.replace(/'/g, "'").replace(/, /g, ',')}`)
-    expect(styles).toContain(`--font-mono: ${BRAND_FONTS[1]!.stack.replace(/, /g, ',')}`)
-    expect(styles).toContain('Space Grotesk for UI, Manrope for secondary text')
+    // Other Layout Lab frames still link the app's Google Fonts; the Brand Kit's own faces are the bundled STAGELESS files.
+    expect(html).toContain('family=Space+Grotesk:wght@300..700'); expect(BRAND_FONT_LINK).toContain('family=Space+Grotesk:wght@300..700')
+    expect(styles).toContain(`--font-ui:   ${BRAND_FONTS[0]!.stack.replace(/, /g, ',')}`)
+    for (const face of BRAND_FONT_FILES) {
+      expect(typography, face.file).toContain(`url('../assets/fonts/${face.file}')`)
+      expect(existsSync(resolve(process.cwd(), 'src/assets/fonts', face.file)), face.file).toBe(true)
+    }
+    expect(BRAND_FONTS.map(font => font.weights)).toEqual([
+      BRAND_FONT_FILES.filter(face => face.family === 'STAGELESS Sans').map(face => face.weight),
+      BRAND_FONT_FILES.filter(face => face.family === 'STAGELESS Modular').map(face => face.weight),
+    ])
     for (const role of BRAND_TYPE_ROLES) expect(typography, role.id).toContain(role.css)
     expect(styles).toContain('--radius-group: 6px')
   })

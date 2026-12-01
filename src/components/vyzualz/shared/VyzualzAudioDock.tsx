@@ -1335,7 +1335,7 @@ export function VyzualzAudioDock({
               title={engine.source === 'file' && track ? 'Tap tempo' : 'Tap tempo (requires a file track)'}
               aria-label="Tap tempo"
             >
-              <AppIcon kind="tap" className="vz-dock-action-icon" size="16" />
+              <AppIcon kind="metronome" className="vz-dock-action-icon" size="16" />
             </button>
 
             {hasOverride && (

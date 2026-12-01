@@ -94,7 +94,12 @@
 .ll-brand-font header { display: flex; align-items: center; justify-content: space-between; }
 .ll-brand-aa { font-size: 96px; line-height: .95; font-weight: 600; letter-spacing: -.02em; background: var(--bk-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .ll-brand-font h3 { font-size: 22px; font-weight: 700; color: var(--color-text-strong); letter-spacing: .01em; text-transform: none; }
-.ll-brand-glyphs { font-size: 15px; line-height: 1.6; color: var(--color-text); letter-spacing: .04em; }
+.ll-brand-glyphs { display: grid; gap: 14px; }
+.ll-brand-glyph-set { display: grid; gap: 6px; }
+.ll-brand-glyph-set > small { font: 600 9px/1 var(--font-ui); letter-spacing: .2em; text-transform: uppercase; color: var(--color-text-muted); }
+.ll-brand-glyph-grid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 4px; }
+.ll-brand-glyph-grid li { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid var(--color-border-faint); border-radius: 4px; background: rgba(255, 255, 255, .02);
+  font-size: 40px; line-height: 1; color: var(--color-text-strong); }
 .ll-brand-weights { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; }
 .ll-brand-weights li { display: flex; flex-direction: column; padding: 8px; border: 1px solid var(--color-border-faint); border-radius: 4px; font-size: 11px; color: var(--color-text-muted); }
 .ll-brand-weights li span { font-size: 18px; color: var(--color-text-strong); }

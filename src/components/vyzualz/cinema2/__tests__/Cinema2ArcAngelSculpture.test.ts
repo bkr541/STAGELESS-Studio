@@ -22,7 +22,9 @@ function wrists(sculpture: ArcAngelSculpture) { sculpture.root.updateMatrixWorld
 describe('ARC ANGEL original procedural sculpture', () => {
   it('builds connected limbs and six wing joints with bounded, original geometry', () => {
     const { root, sculpture } = make(); sculpture.apply(performance(), 'high', .8)
-    expect(sculpture.inspect()).toMatchObject({ provenance: 'original-procedural', armRigs: 10, wingRigs: 2, wingJoints: 6, featherCount: 72, clipGroups: 0 })
+    expect(root.getObjectByName('neck-pivot')?.children).toHaveLength(2)
+    expect(root.getObjectByName('floating-halo')).toBeTruthy()
+    expect(sculpture.inspect()).toMatchObject({ provenance: 'original-procedural', armRigs: 2, wingRigs: 2, wingJoints: 6, featherCount: 36, clipGroups: 0 })
     let triangles = 0
     root.traverse(o => {
       const mesh = o as THREE.Mesh
@@ -35,6 +37,16 @@ describe('ARC ANGEL original procedural sculpture', () => {
     for (const wrist of sculpture.wrists) { expect(wrist.parent?.name).toMatch(/^elbow-/); expect(wrist.position.x).toBe(.87) }
     const bounds = new THREE.Box3().setFromObject(root)
     expect(bounds.min.y).toBeGreaterThan(-4.1); expect(bounds.max.y).toBeGreaterThan(2.7)
+    sculpture.dispose()
+  })
+  it('presents both open palms to the low reference camera', () => {
+    const { sculpture } = make(); sculpture.apply(performance(), 'high', .8)
+    sculpture.root.updateMatrixWorld(true)
+    for (const wrist of sculpture.wrists) {
+      const normal = new THREE.Vector3(0, 0, 1).applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(wrist.matrixWorld))
+      const view = new THREE.Vector3(-2.8, -1.7, 10.3).sub(wrist.getWorldPosition(new THREE.Vector3())).normalize()
+      expect(normal.dot(view)).toBeGreaterThan(.4)
+    }
     sculpture.dispose()
   })
   it('gives every pattern distinct joint targets and advances actual wrists and feather matrices', () => {
@@ -67,7 +79,7 @@ describe('ARC ANGEL original procedural sculpture', () => {
   })
   it('reduces feather detail, respects visibility and disposes owned resources once', () => {
     const { root, sculpture } = make(); sculpture.apply(performance('awakening', { 'model-visible': 0 }), 'low', .8)
-    expect(sculpture.root.visible).toBe(false); expect(sculpture.inspect().featherCount).toBe(48)
+    expect(sculpture.root.visible).toBe(false); expect(sculpture.inspect().featherCount).toBe(24)
     let geometry: THREE.BufferGeometry | undefined
     root.traverse(o => { if ((o as THREE.Mesh).isMesh) geometry ??= (o as THREE.Mesh).geometry })
     const dispose = vi.spyOn(geometry!, 'dispose')
@@ -75,9 +87,11 @@ describe('ARC ANGEL original procedural sculpture', () => {
   })
   it('releases every instanced scene buffer on preset exit', () => {
     const root = new THREE.Group(), scene = new ArcAngelScene(library, root)
+    expect(scene.inspect()).toMatchObject({ armRigs: 2, ringCount: 3, architecture: false, openBackground: true })
+    expect(root.getObjectByName('arc-angel-celestial-sanctum')).toBeUndefined()
     const disposals: ReturnType<typeof vi.spyOn>[] = []
     root.traverse(o => { if ((o as THREE.InstancedMesh).isInstancedMesh) disposals.push(vi.spyOn(o as THREE.InstancedMesh, 'dispose')) })
-    expect(disposals.length).toBeGreaterThan(20)
+    expect(disposals.length).toBeGreaterThanOrEqual(15)
     scene.dispose(); scene.dispose()
     for (const dispose of disposals) expect(dispose).toHaveBeenCalledTimes(1)
     expect(root.children).toHaveLength(0)

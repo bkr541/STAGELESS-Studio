@@ -99,3 +99,7 @@ Focused tests cover every SVG and label, valid source references, label/screen f
 Kinds without a Carbon equivalent keep the custom two-tone linework described above (43 kinds): `brand`, `rekordbox`, `navReact`, `navPreset`, `navShow`, `navLyrics`, `navMedia`, `ratio16x9`, `ratio16x10`, `ratio4x3`, `ratio3x2`, `ratio1x1`, `ratio9x16`, `blackout`, `rhythm`, `shader`, `cinema`, `canvas`, `pixGrid`, `headliner`, `scope`, `shape`, `orbit`, `mirror`, `constellation`, `corridor`, `storm`, `laser`, `movingHead`, `ledBar`, `ledTube`, `strobe`, `blinder`, `wash`, `videoWall`, `haze`, `co2`, `particles`, `texture`, `fx`, `apple`, `windows`, `google`.
 
 Stylesheet rules that target `path` with `fill: none` / `stroke` must not match an `AppIcon`, because they blank filled glyphs. Inline `fill`/`stroke` on the `<svg>` already outranks `svg` selectors.
+
+## Audio dock Tap tempo artwork
+
+The Tap tempo control to the right of the BPM value uses the user-supplied `metronome1.svg` artwork, embedded as the `metronome` kind in `AppIcon.tsx`. Its SVG metadata identifies an SVG Repo export; no more specific author or license was supplied. The original 512 × 512 path is preserved, with `currentColor` replacing the fixed black fill so hover and disabled colors follow the existing button. This adds no standalone runtime asset.
