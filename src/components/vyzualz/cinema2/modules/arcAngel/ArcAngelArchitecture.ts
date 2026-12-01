@@ -81,7 +81,7 @@ export class ArcAngelArchitecture {
     this.group.traverse(o=>{const m=o as Three.Mesh;if(!m.isMesh||m.geometry!==box||Array.isArray(m.material)||![this.shell,this.metal,dark].includes(m.material as Three.MeshStandardMaterial))return;let parent=m.parent;while(parent&&parent!==this.group){if(parent===this.crown||this.fixtures.some(f=>f.head===parent))return;parent=parent.parent}const batch=batches.get(m.material)??[];batch.push(m);batches.set(m.material,batch)})
     const inverse=this.group.matrixWorld.clone().invert(),matrix=new T.Matrix4()
     for(const [material,meshes] of batches){const instanced=new T.InstancedMesh(box,material,meshes.length);meshes.forEach((m,i)=>{matrix.multiplyMatrices(inverse,m.matrixWorld);instanced.setMatrixAt(i,matrix);m.removeFromParent()});instanced.instanceMatrix.needsUpdate=true;this.group.add(instanced)}
-    const shard=this.geo(new T.OctahedronGeometry(1,0));for(let i=0;i<24;i++){const m=new T.Mesh(shard,lightMaterial());m.scale.set(.17,.65,.24);this.group.add(m);this.fragments.push(m)}
+    const shard=this.geo(new T.OctahedronGeometry(1,0));for(let i=0;i<24;i++){const m=new T.Mesh(shard,lightMaterial());m.scale.set(.035,.13,.05);this.group.add(m);this.fragments.push(m)}
   }
   private geo<G extends Three.BufferGeometry>(g:G):G{this.geometries.add(g);return g}
   private mat<M extends Three.Material>(m:M):M{this.materials.add(m);return m}
@@ -94,7 +94,7 @@ export class ArcAngelArchitecture {
     for(let i=0;i<BAYS;i++)for(let l=0;l<LEVELS;l++){
       const cue=blendArcAngelStage(weights,phase,i,l),m=this.panels[i]![l]!.material,f=this.floors[l]![i]!.material
       tint(m.emissive,i%4===0?'secondary':'primary');tint(f.emissive,i%3===0?'accent':'primary')
-      m.emissiveIntensity=levelGain*lighting*(.05+3.5*clamp01(cue.pillar+build*.32+hit*.28));f.emissiveIntensity=levelGain*floor*(.06+3.4*clamp01(cue.floor+drop*.28+hit*.3))
+      m.emissiveIntensity=levelGain*lighting*(.03+1.1*clamp01(cue.pillar+build*.32+hit*.28));f.emissiveIntensity=levelGain*floor*(.025+.85*clamp01(cue.floor+drop*.28+hit*.3))
     }
     this.crown.rotation.y=phase*.025*move*n('platform-movement',.6)
     for(let i=0;i<BAYS;i++){
@@ -106,8 +106,8 @@ export class ArcAngelArchitecture {
       f.target.position.copy(this.destination);f.light.position.copy(f.head.position);f.head.lookAt(this.destination);f.head.rotateX(-Math.PI/2)
       this.dummy.position.subVectors(f.head.position,this.destination);const length=this.dummy.position.length();f.beam.position.copy(this.destination).addScaledVector(this.dummy.position,.5);f.beam.quaternion.setFromUnitVectors(this.dummy.up,this.dummy.position.normalize());const width=.06+n('beam-width',.55)*.16;f.beam.scale.set(length*width,length,length*width)
       const power=levelGain*fixtures*clamp01(cue.fixture*.8+build*.18+hit*.3),stride=quality==='low'?6:quality==='medium'?3:2
-      f.light.visible=i%stride===0;f.light.intensity=power*190;f.light.angle=Math.atan(width);tint(f.light.color,i%4===0?'secondary':'accent');tint(f.lens.material.emissive,'accent');f.lens.material.emissiveIntensity=power*3
-      if(i%2===0){const wash=this.washes[i/2]!;wash.visible=quality!=='low'||i%4===0;wash.intensity=levelGain*lighting*(1+cue.pillar*18+hit*9);tint(wash.color,i%4===0?'secondary':'primary')}
+      f.light.visible=i%stride===0;f.light.intensity=power*42;f.light.angle=Math.atan(width);tint(f.light.color,i%4===0?'secondary':'accent');tint(f.lens.material.emissive,'accent');f.lens.material.emissiveIntensity=power*3
+      if(i%2===0){const wash=this.washes[i/2]!;wash.visible=quality!=='low'||i%4===0;wash.intensity=levelGain*lighting*(.1+cue.pillar*4+hit*3);tint(wash.color,i%4===0?'secondary':'primary')}
       f.beam.visible=quality!=='low'&&power>.02;f.beam.material.uniforms.gain!.value=power*.075;tint(f.beam.material.uniforms.tint!.value as Three.Color,i%4===0?'secondary':'accent')
     }
     for(let i=0;i<this.fragments.length;i++){

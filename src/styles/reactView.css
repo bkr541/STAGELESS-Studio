@@ -23999,23 +23999,23 @@ button.llhr-chip { cursor: pointer; }
 }
 
 /* ── Compact expanded dock (React, Performance Manager; VyzualzAudioDock `compactLayout`) ─────────────────────────
-   The same three cards at a reduced height. Left: title over one transport row (load, playlist, previous / play / next,
+   The same three cards at the collapsed dock's height (72px). Left: title over one transport row (load, playlist, previous / play / next,
    audio source with its name). Right: BPM and Tap over volume, then Sync, the reserved key and Cue. The collapsed dock
    and Show Manager's dock keep their own layouts. */
-.rv-shell:has(> .vz-transport-dock--compact) { --rv-react-dock-height: 84px; }
+.rv-shell:has(> .vz-transport-dock--compact) { --rv-react-dock-height: 72px; }
 .rv-shell > .az-dock.vz-transport-dock.vz-transport-dock--compact { height: var(--rv-react-dock-height); }
 
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-left {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 8px 14px;
+  padding: 6px 14px;
 }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-left-body {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 7px;
+  gap: 5px;
   align-items: stretch;
   width: 100%;
   min-width: 0;
@@ -24048,8 +24048,8 @@ button.llhr-chip { cursor: pointer; }
   transform: none;
 }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) :is(.vz-dock-addtrack-btn, .vz-dock-playlist-trigger, .vz-dock-track-nav-btn) {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
 }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-play-slot {
   width: auto;
@@ -24058,13 +24058,13 @@ button.llhr-chip { cursor: pointer; }
   gap: 6px;
 }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-play-slot .az-play-btn {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
 }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-transport-row > .vz-dock-source-trigger {
   flex: 0 1 auto;
   width: auto;
-  height: 26px;
+  height: 24px;
   min-width: 0;
   margin: 0 0 0 4px;
   gap: 6px;
@@ -24076,7 +24076,7 @@ button.llhr-chip { cursor: pointer; }
 }
 
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-center {
-  padding: 6px 8px;
+  padding: 5px 8px;
 }
 
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-right {
@@ -24084,14 +24084,14 @@ button.llhr-chip { cursor: pointer; }
   grid-template-rows: none;
   align-items: center;
   column-gap: 14px;
-  padding: 8px 14px;
+  padding: 6px 14px;
 }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-right-main {
   grid-column: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-bpm-wrap {
@@ -24124,8 +24124,8 @@ button.llhr-chip { cursor: pointer; }
   grid-column: auto;
   grid-row: auto;
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   margin: 0;
   padding: 0;
 }

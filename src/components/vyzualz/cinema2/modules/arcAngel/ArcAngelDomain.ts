@@ -15,7 +15,7 @@ export const ARC_ANGEL_PALETTE = {
   secondary:[1,.075,.035,1], accent:[1,.85,.55,1], body:[1,.94,.84,1],
 } as const
 export const ARC_ANGEL_CAMERA = {
-  position:[0,.8,10.8], target:[0,.1,0], fovDegrees:43,
+  position:[3.6,.9,10.6], target:[0,.1,0], fovDegrees:43,
   minPosition:[-6,-1.5,8.6], maxPosition:[6,5,13.5], minFovDegrees:38,maxFovDegrees:55,
 } as const
 export const clamp01=(x:number)=>Math.max(0,Math.min(1,x))

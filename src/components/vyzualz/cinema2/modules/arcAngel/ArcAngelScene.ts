@@ -74,7 +74,7 @@ export class ArcAngelScene {
       dummy.position.set(Math.cos(theta)*5.6,Math.sin(theta)*5.6,-3.1);dummy.rotation.set(0,0,theta-Math.PI/2);dummy.scale.set(1,1,1);dummy.updateMatrix();spires.setMatrixAt(i,dummy.matrix)
     }
     this.architecture.add(ribs,spires)
-    // A fixed pool of local point lights provides actual selective illumination on the skinned hero and bronze rings.
+    // A fixed pool of local point lights provides actual selective illumination on the sculpted hero and bronze rings.
     for(let i=0;i<5;i++){const light=new T.PointLight(0xff913c,0,9,2);root.add(light);this.lights.push(light)}
     const shockGeo=this.geo(new T.TorusGeometry(1,.013,6,96));for(let i=0;i<4;i++){const wave=new T.Mesh(shockGeo,this.own(new T.MeshBasicMaterial({color:0xffa644,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending})));wave.position.y=-3.65+i*.035;wave.rotation.x=-Math.PI/2;root.add(wave);this.shockwaves.push(wave)}
     const pg=this.geo(new T.BufferGeometry());pg.setAttribute('position',new T.BufferAttribute(this.particlePositions,3).setUsage(T.DynamicDrawUsage));this.particles=new T.Points(pg,this.own(new T.PointsMaterial({color:0xffa342,size:.034,transparent:true,opacity:.6,depthWrite:false,blending:T.AdditiveBlending})));this.particles.frustumCulled=false;root.add(this.particles)
@@ -95,7 +95,7 @@ export class ArcAngelScene {
     const flash=n('flash-accents',.45),hit=clamp01((kick*.4+snare*.26+drop*.68+a('downbeat')*.16+impact*.17)*flash),lightGain=intensity*silence*(.84+.16*a('energy'))
     const move=motion*(1-.20*vocal),cue=blendArcAngelStage(weights,phase)
     this.sculpture.apply(p,quality,lightGain)
-    this.tint(this.structure.color,p,'structural');this.tint(this.trim.color,p,'accent');this.tint(this.trim.emissive,p,'primary');this.tint(this.jewel.emissive,p,'primary');this.trim.emissiveIntensity=.07+lightGain*hit*.22;this.jewel.emissiveIntensity=lightGain*(.45+hit*2)
+    this.tint(this.structure.color,p,'structural');this.structure.color.multiplyScalar(.45);this.tint(this.trim.color,p,'accent');this.trim.color.multiplyScalar(.38);this.tint(this.trim.emissive,p,'primary');this.tint(this.jewel.emissive,p,'primary');this.trim.emissiveIntensity=.07+lightGain*hit*.22;this.jewel.emissiveIntensity=lightGain*(.10+hit*.6)
     const density=n('environment-density',.88),depth=n('spatial-depth',1,.6,1.5),speed=n('ring-rotation',.65),ringLight=n('ring-intensity',.8)
     this.architecture.visible=density>0;this.architecture.scale.set(1,1,depth)
     this.sanctum.apply(p,quality,hit,lightGain,move)
@@ -109,10 +109,10 @@ export class ArcAngelScene {
       for(const [j,segment] of r.segments.entries()){
         const theta=j/SEGMENTS,run=.5+.5*Math.sin(TAU*(theta*(i%2?1:-1)-phase*(.12+Math.abs(program.ringSpeed)*.18)+i*.15))
         const alternating=(j%2===i%2?snare:kick)*flash,charge=clamp01(program.emission*(.3+.7*run)+build*.25+a('bar')*.10+alternating*.33+drop*.5*flash+a('section')*.12)
-        this.tint(segment.material.emissive,p,(j+i)%4===0?'secondary':'primary');segment.material.emissiveIntensity=lightGain*ringLight*(.12+charge*3.1)*(.45+.55*density)
+        this.tint(segment.material.emissive,p,(j+i)%4===0?'secondary':'primary');segment.material.emissiveIntensity=lightGain*ringLight*(.05+charge*.85)*(.45+.55*density)
       }
     }
-    for(const [i,l] of this.lights.entries()){const angle=phase*.22*move+i*TAU/5;l.position.set(Math.cos(angle)*3.1,Math.sin(angle)*2.5,i===0?2.8:-.15);this.tint(l.color,p,i%2?'secondary':'primary');l.intensity=(quality==='low'&&i>=3?0:1)*lightGain*n('selective-light',.7)*(7+12*hit+7*pose.emission+3*a('phrase'))}
+    for(const [i,l] of this.lights.entries()){const angle=phase*.22*move+i*TAU/5;l.position.set(Math.cos(angle)*3.1,Math.sin(angle)*2.5,i===0?2.8:-.15);this.tint(l.color,p,i%2?'secondary':'primary');l.intensity=(quality==='low'&&i>=3?0:1)*lightGain*n('selective-light',.7)*(1.5+5*hit+3*pose.emission+a('phrase'))}
     for(const [i,w] of this.shockwaves.entries()){const f=fract(phase*.13*move+i*.23);w.scale.setScalar(1.4+f*13);this.tint(w.material.color,p,i%2?'secondary':'primary');w.material.opacity=lightGain*n('impact-waves',.65)*(1-f)*clamp01(pose.shock*.24+hit+drop*.45*flash);w.visible=w.material.opacity>.005}
     const count=Math.floor((quality==='low'?100:quality==='medium'?240:PARTICLES)*n('particles',.65)*(0.7+.3*a('high')))
     this.particles.geometry.setDrawRange(0,count);this.particles.visible=count>0;this.tint(this.particles.material.color,p,'primary');this.particles.material.opacity=lightGain*(.28+.4*pose.emission+.18*a('air'))

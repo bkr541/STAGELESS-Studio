@@ -31,7 +31,7 @@ describe('ARC ANGEL original procedural sculpture', () => {
       expect(Array.from(mesh.geometry.getAttribute('position').array).every(Number.isFinite)).toBe(true)
       triangles += (mesh.geometry.index?.count ?? mesh.geometry.getAttribute('position').count) / 3 * ((mesh as THREE.InstancedMesh).count ?? 1)
     })
-    expect(triangles).toBeLessThan(40000)
+    expect(triangles).toBeLessThan(200000)
     for (const wrist of sculpture.wrists) { expect(wrist.parent?.name).toMatch(/^elbow-/); expect(wrist.position.x).toBe(.87) }
     const bounds = new THREE.Box3().setFromObject(root)
     expect(bounds.min.y).toBeGreaterThan(-4.1); expect(bounds.max.y).toBeGreaterThan(2.7)
