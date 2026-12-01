@@ -408,6 +408,65 @@ body,
   margin-top: 12px;
 }
 
+/* Rekordbox import steps: marker, label and status on one line; the running step's counts get a thin bar beneath. */
+.vsm-dj-import-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(var(--vsm-field-max-width, 420px), 100%);
+  margin: 14px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.vsm-dj-import-step {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 6px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.vsm-dj-import-step-marker {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+}
+
+.vsm-dj-import-step-detail { font-variant-numeric: tabular-nums; }
+.vsm-dj-import-step--active { color: var(--color-text-strong); }
+.vsm-dj-import-step--active .vsm-dj-import-step-marker { border-color: var(--color-primary); background: var(--color-primary); animation: vsm-dj-step-pulse 0.9s ease-in-out infinite alternate; }
+.vsm-dj-import-step--done .vsm-dj-import-step-marker { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 45%, transparent); }
+.vsm-dj-import-step--error { color: var(--color-danger, #ef7373); }
+.vsm-dj-import-step--error .vsm-dj-import-step-marker { border-color: var(--color-danger, #ef7373); background: var(--color-danger, #ef7373); }
+
+.vsm-dj-import-step-bar {
+  grid-column: 2 / -1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-text) 10%, transparent);
+}
+
+.vsm-dj-import-step-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+  transition: width 0.2s ease;
+}
+
+.vsm-dj-import-warnings {
+  margin: 0;
+  padding-left: 16px;
+  overflow-wrap: anywhere;
+}
+
+@keyframes vsm-dj-step-pulse { from { opacity: 0.4; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .vsm-dj-import-step--active .vsm-dj-import-step-marker { animation: none; } }
+
 @media (max-width: 760px) {
   .vsm-dj-directory-row { align-items: stretch; flex-direction: column; }
   .vsm-dj-index-summary { align-items: flex-start; flex-direction: column; }
@@ -939,3 +998,8 @@ body,
 .vsm-build-info dd { margin: 0; color: var(--color-text-strong); font: var(--type-field-value); font-variant-numeric: tabular-nums; }
 .vsm-report { display: grid; gap: 4px; margin-top: 12px; }
 .vsm-report .vsm-settings-actions { margin-top: 8px; }
+
+.vsm-dj-change-actions {
+  display: flex;
+  margin-top: 8px;
+}

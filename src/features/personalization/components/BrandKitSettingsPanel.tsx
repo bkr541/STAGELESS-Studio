@@ -1,6 +1,5 @@
 import { ToggleRow, TextInputRow, SelectRow } from '../../../components/vyzualz/react/ReactControlRows'
 import { DualRailCollapsible, DualRailNestedScope } from '../../../components/vyzualz/react/DualRailCollapsible'
-import { StatusBadge } from '../../../components/vyzualz/react/controls/StatusBadge'
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
 import { UnderlineTabs } from '../../../components/vyzualz/react/controls/UnderlineTabs'
 import { ContextActionMenu, type ContextActionMenuItem } from '../../../components/vyzualz/context-menu/ContextActionMenu'
@@ -171,7 +170,7 @@ function BrandPreview({ kit, isActive }: { kit: BrandKit; isActive: boolean }) {
       style={{ background: `color-mix(in srgb, ${palette.background} 78%, ${palette.primary} 10%)`, color: palette.text }}
       aria-label={`${kit.name} brand preview`}
     >
-      <span className="bk-preview-name" style={{ color: palette.primary }}>{kit.name}</span>
+      <h2 id="bk-detail-heading" className="bk-preview-name" style={{ color: palette.primary }}>{kit.name}</h2>
       <span className="bk-preview-bars" aria-hidden="true">
         {[palette.primary, palette.secondary, palette.accent, palette.highlight].map((color, index) => <i key={index} style={{ background: color }} />)}
       </span>
@@ -284,7 +283,6 @@ export function BrandKitSettingsPanel() {
     if (!kitId) return
     setRenaming(false)
     setDeleteConfirm(false)
-    setMenuAnchor(null)
     void loadAssetsForKit(kitId)
   }, [kitId, loadAssetsForKit])
 
@@ -439,22 +437,34 @@ export function BrandKitSettingsPanel() {
   return (
     <div className="bk-settings bk-settings--library">
       <section className="bk-library" aria-labelledby="bk-library-heading">
-        <h2 id="bk-library-heading" className="vsm-settings-group-title">
-          <AppIcon kind="brand" size={15} />
-          Brand Library
-        </h2>
+        <div className="bk-library-heading">
+          <h2 id="bk-library-heading" className="vsm-settings-group-title">
+            <AppIcon kind="folder" size={15} color="currentColor" />
+            Brand Library
+          </h2>
+          <IconChipButton
+            type="button"
+            className="bk-icon-action"
+            aria-label="New Kit"
+            title="New Kit"
+            onClick={() => { setCreating(true); setNewKitName(suggestedName) }}
+            disabled={syncing || creating}
+          >
+            <AppIcon kind="plus" size={14} color="currentColor" />
+          </IconChipButton>
+        </div>
         <ul className="bk-library-list" aria-label="Brand Kits">
           {kits.map(candidate => {
             const selected = candidate.id === kit.id
             const active = candidate.id === activeKit?.id
             const sync = kitSync[candidate.id]?.status
             return (
-              <li key={candidate.id}>
+              <li key={candidate.id} className="bk-kit-record">
                 <button
                   type="button"
                   className={`bk-kit-card${selected ? ' bk-kit-card--selected' : ''}`}
                   aria-current={selected ? 'true' : undefined}
-                  onClick={() => { setSelectedKitId(candidate.id); setCreating(false) }}
+                  onClick={() => { setSelectedKitId(candidate.id); setCreating(false); setMenuAnchor(null) }}
                 >
                   <span className="bk-kit-card-name" style={{ color: candidate.palette.primary }}>{candidate.name}</span>
                   <span className="bk-kit-card-status">
@@ -464,21 +474,47 @@ export function BrandKitSettingsPanel() {
                     {sync === 'error' && <span className="bk-kit-card-sync bk-kit-card-sync--error"> · Sync failed</span>}
                   </span>
                 </button>
+                <IconChipButton
+                  type="button"
+                  className="bk-icon-action bk-overflow-button"
+                  aria-label={`${candidate.name} actions`}
+                  title={`${candidate.name} actions`}
+                  aria-haspopup="menu"
+                  aria-expanded={selected && Boolean(menuAnchor)}
+                  onClick={event => {
+                    setSelectedKitId(candidate.id)
+                    setCreating(false)
+                    const rect = event.currentTarget.getBoundingClientRect()
+                    setMenuAnchor({ x: rect.right, y: rect.bottom + 4 })
+                  }}
+                >
+                  <AppIcon kind="more" size={14} color="currentColor" />
+                </IconChipButton>
               </li>
             )
           })}
         </ul>
-        {creating ? newKitForm : (
-          <button type="button" className="bk-new-kit" onClick={() => { setCreating(true); setNewKitName(suggestedName) }} disabled={syncing}>
-            <AppIcon kind="plus" size={14} />
-            New Kit
-          </button>
-        )}
+        {creating && newKitForm}
       </section>
 
       <section className="bk-detail" aria-labelledby="bk-detail-heading">
-        <div className="bk-detail-heading">
-          {renaming ? (
+        {menuAnchor && (
+          <ContextActionMenu
+            x={menuAnchor.x}
+            y={menuAnchor.y}
+            ariaLabel={`${kit.name} actions`}
+            items={menuItems}
+            onClose={() => setMenuAnchor(null)}
+          />
+        )}
+
+        <div className="bk-detail-header">
+          <BrandPreview kit={kit} isActive={isActive} />
+          <UnderlineTabs tabs={BRAND_KIT_TABS} activeTab={tab} onChange={setTab} ariaLabel={`${kit.name} sections`} className="bk-detail-tabs" />
+        </div>
+
+        <div className="bk-tab-panel" role="tabpanel" tabIndex={0} aria-label={BRAND_KIT_TABS.find(entry => entry.id === tab)?.label}>
+          {renaming && (
             <form
               className="bk-rename-form"
               onSubmit={event => { event.preventDefault(); void commitRename() }}
@@ -490,61 +526,25 @@ export function BrandKitSettingsPanel() {
                 <IconChipButton type="button" onClick={() => setRenaming(false)}>Cancel</IconChipButton>
               </div>
             </form>
-          ) : (
-            <h2 id="bk-detail-heading" className="vsm-settings-group-title bk-detail-title">{kit.name}</h2>
           )}
-          <div className="bk-detail-actions">
-            {isActive
-              ? <StatusBadge tone="playing">Active kit</StatusBadge>
-              : <IconChipButton type="button" tone="primary" onClick={() => void activateKit(kit.id)} disabled={syncing}>Set as Active</IconChipButton>}
-            <IconChipButton
-              type="button"
-              className="bk-overflow-button"
-              aria-label={`${kit.name} actions`}
-              aria-haspopup="menu"
-              aria-expanded={Boolean(menuAnchor)}
-              onClick={event => {
-                const rect = event.currentTarget.getBoundingClientRect()
-                setMenuAnchor({ x: rect.right, y: rect.bottom + 4 })
-              }}
-            >
-              <AppIcon kind="more" size={14} color="currentColor" />
-            </IconChipButton>
-          </div>
-        </div>
-        {menuAnchor && (
-          <ContextActionMenu
-            x={menuAnchor.x}
-            y={menuAnchor.y}
-            ariaLabel={`${kit.name} actions`}
-            items={menuItems}
-            onClose={() => setMenuAnchor(null)}
-          />
-        )}
+          {deleteConfirm && (
+            <div className="vsm-settings-actions bk-delete-confirm" role="group" aria-label={`Confirm deletion of ${kit.name}`}>
+              <span>Delete {kit.name}? This cannot be undone.</span>
+              <IconChipButton type="button" className="dv-icon-chip--danger" disabled={syncing} onClick={async () => {
+                const deleted = await deleteKit(kit.id)
+                if (deleted) setSelectedKitId(useBrandKitStore.getState().activeKit?.id ?? useBrandKitStore.getState().kits[0]?.id ?? null)
+              }}>Confirm</IconChipButton>
+              <IconChipButton type="button" onClick={() => setDeleteConfirm(false)}>Cancel</IconChipButton>
+            </div>
+          )}
 
-        {deleteConfirm && (
-          <div className="vsm-settings-actions bk-delete-confirm" role="group" aria-label={`Confirm deletion of ${kit.name}`}>
-            <span>Delete {kit.name}? This cannot be undone.</span>
-            <IconChipButton type="button" className="dv-icon-chip--danger" disabled={syncing} onClick={async () => {
-              const deleted = await deleteKit(kit.id)
-              if (deleted) setSelectedKitId(useBrandKitStore.getState().activeKit?.id ?? useBrandKitStore.getState().kits[0]?.id ?? null)
-            }}>Confirm</IconChipButton>
-            <IconChipButton type="button" onClick={() => setDeleteConfirm(false)}>Cancel</IconChipButton>
-          </div>
-        )}
+          {showDiagnostics && (
+            <div className="bk-diagnostics-panel">
+              <DualRailNestedScope><BrandPersonalizationDiagnostics defaultOpen /></DualRailNestedScope>
+              <IconChipButton type="button" onClick={() => setShowDiagnostics(false)}>Close diagnostics</IconChipButton>
+            </div>
+          )}
 
-        {showDiagnostics && (
-          <div className="bk-diagnostics-panel">
-            <DualRailNestedScope><BrandPersonalizationDiagnostics defaultOpen /></DualRailNestedScope>
-            <IconChipButton type="button" onClick={() => setShowDiagnostics(false)}>Close diagnostics</IconChipButton>
-          </div>
-        )}
-
-        <BrandPreview kit={kit} isActive={isActive} />
-
-        <UnderlineTabs tabs={BRAND_KIT_TABS} activeTab={tab} onChange={setTab} ariaLabel={`${kit.name} sections`} className="bk-detail-tabs" />
-
-        <div className="bk-tab-panel" role="tabpanel" aria-label={BRAND_KIT_TABS.find(entry => entry.id === tab)?.label}>
           <DualRailNestedScope>
           {tab === 'overview' && (
             <>
@@ -633,9 +633,8 @@ export function BrandKitSettingsPanel() {
 
           {tab === 'engines' && <BrandKitEngineControls kit={kit} onChange={engineRules => void patchKit({ engineRules })} />}
           </DualRailNestedScope>
+          <KitSyncStatus kit={kit} isActive={isActive} />
         </div>
-
-        <KitSyncStatus kit={kit} isActive={isActive} />
       </section>
     </div>
   )

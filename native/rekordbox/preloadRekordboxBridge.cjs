@@ -29,6 +29,20 @@ contextBridge.exposeInMainWorld('drmvyzNative', Object.freeze({
     selectIndexDirectory: () => ipcRenderer.invoke('drmvyz:rekordbox:select-index-directory'),
     syncIndex: () => ipcRenderer.invoke('drmvyz:rekordbox:sync-index'),
     lookupIndexedTracks: filePaths => ipcRenderer.invoke('drmvyz:rekordbox:lookup-indexed-tracks', filePaths),
+    importLibrary: rootPath => ipcRenderer.invoke('drmvyz:rekordbox:import-library', rootPath ?? null),
+    getImportBatch: (sessionId, offset, limit) => ipcRenderer.invoke('drmvyz:rekordbox:import-batch', sessionId, offset, limit),
+    finishImport: (sessionId, outcome) => ipcRenderer.invoke('drmvyz:rekordbox:finish-import', sessionId, outcome),
+    checkSources: () => ipcRenderer.invoke('drmvyz:rekordbox:check-sources'),
+    onImportProgress: callback => {
+      const listener = (_event, progress) => callback(progress)
+      ipcRenderer.on('drmvyz:rekordbox:import-progress', listener)
+      return () => ipcRenderer.removeListener('drmvyz:rekordbox:import-progress', listener)
+    },
+    onSourceChanged: callback => {
+      const listener = (_event, change) => callback(change)
+      ipcRenderer.on('drmvyz:rekordbox:source-changed', listener)
+      return () => ipcRenderer.removeListener('drmvyz:rekordbox:source-changed', listener)
+    },
   }),
   output: Object.freeze({
     copyWebCastCode: code => ipcRenderer.invoke('drmvyz:output:copy-web-cast-code', code),

@@ -704,6 +704,114 @@ export interface FontAssetInsert {
   collection_ids?:   string[]
 }
 
+// ── Rekordbox library (0072) ─────────────────────────────────────────────────
+export interface RekordboxSourceRow {
+  id: string
+  user_id: string
+  source_key: string
+  root_name: string
+  device_name: string | null
+  parser_mode: 'device-library' | 'export-pdb' | 'analysis-only'
+  db_version: string | null
+  db_created_date: string | null
+  master_db_id: number | null
+  export_modified_at: string | null
+  track_count: number
+  playlist_count: number
+  last_synced_at: string | null
+  created_at: string
+  updated_at: string
+}
+export type RekordboxSourceInsert = Omit<RekordboxSourceRow, 'id' | 'created_at' | 'updated_at'>
+
+export interface RekordboxTrackRow {
+  id: string
+  user_id: string
+  identity_key: string
+  master_db_id: number | null
+  master_content_id: number | null
+  title: string
+  artist: string | null
+  remixer: string | null
+  original_artist: string | null
+  album: string | null
+  genre: string | null
+  label: string | null
+  musical_key: string | null
+  color: string | null
+  bpm: number | null
+  duration_sec: number | null
+  rating: number | null
+  comment: string | null
+  release_year: number | null
+  date_added: string | null
+  file_name: string | null
+  file_size: number | null
+  file_type: number | null
+  bitrate: number | null
+  bit_depth: number | null
+  sample_rate: number | null
+  isrc: string | null
+  cues: Json
+  beat_grid: Json | null
+  phrases: Json
+  pssi_integrity: Json | null
+  waveform_preview: string | null
+  waveform_path: string | null
+  fingerprint: string
+  import_format: number
+  created_at: string
+  updated_at: string
+}
+export type RekordboxTrackInsert = Omit<RekordboxTrackRow, 'id' | 'created_at' | 'updated_at'>
+
+export interface RekordboxTrackSourceRow {
+  id: string
+  user_id: string
+  source_id: string
+  track_id: string
+  content_id: number | null
+  device_path: string | null
+  analysis_path: string | null
+  created_at: string
+}
+export type RekordboxTrackSourceInsert = Omit<RekordboxTrackSourceRow, 'id' | 'created_at'>
+
+export interface RekordboxPlaylistRow {
+  id: string
+  user_id: string
+  source_id: string
+  source_playlist_id: number
+  parent_source_playlist_id: number | null
+  name: string
+  sort_order: number
+  attribute: number
+  is_folder: boolean
+  created_at: string
+}
+export type RekordboxPlaylistInsert = Omit<RekordboxPlaylistRow, 'id' | 'created_at'>
+
+export interface RekordboxPlaylistTrackRow {
+  playlist_id: string
+  user_id: string
+  track_id: string
+  position: number
+}
+
+export interface RekordboxImportRow {
+  id: string
+  user_id: string
+  source_id: string | null
+  status: 'running' | 'succeeded' | 'failed'
+  stage: string | null
+  counts: Json
+  warnings: Json
+  error: string | null
+  started_at: string
+  finished_at: string | null
+}
+export type RekordboxImportInsert = Pick<RekordboxImportRow, 'user_id' | 'status' | 'stage'> & Partial<Pick<RekordboxImportRow, 'source_id' | 'counts' | 'warnings' | 'error'>>
+
 // ── Database type map (for createClient<Database>) ────────────────────────────
 
 // TypeScript interface types don't satisfy Record<string, unknown> in conditional
@@ -1011,6 +1119,12 @@ export interface Database {
           { foreignKeyName: 'brand_kits_user_id_fkey'; columns: ['user_id']; isOneToOne: false; referencedRelation: 'profiles'; referencedColumns: ['id'] },
         ]
       }
+      rekordbox_sources:        { Row: DBRec<RekordboxSourceRow>;       Insert: DBRec<RekordboxSourceInsert>;       Update: DBRec<Partial<RekordboxSourceInsert>>; Relationships: [] }
+      rekordbox_tracks:         { Row: DBRec<RekordboxTrackRow>;        Insert: DBRec<RekordboxTrackInsert>;        Update: DBRec<Partial<RekordboxTrackInsert>>; Relationships: [] }
+      rekordbox_track_sources:  { Row: DBRec<RekordboxTrackSourceRow>;  Insert: DBRec<RekordboxTrackSourceInsert>;  Update: never; Relationships: [] }
+      rekordbox_playlists:      { Row: DBRec<RekordboxPlaylistRow>;     Insert: DBRec<RekordboxPlaylistInsert>;     Update: never; Relationships: [] }
+      rekordbox_playlist_tracks:{ Row: DBRec<RekordboxPlaylistTrackRow>; Insert: DBRec<RekordboxPlaylistTrackRow>; Update: never; Relationships: [] }
+      rekordbox_imports:        { Row: DBRec<RekordboxImportRow>;       Insert: DBRec<RekordboxImportInsert>;       Update: DBRec<Partial<RekordboxImportRow>>; Relationships: [] }
       brand_kit_assets: {
         Row: DBRec<BrandKitAssetRow>
         Insert: DBRec<BrandKitAssetInsert>

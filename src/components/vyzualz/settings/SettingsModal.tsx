@@ -600,7 +600,7 @@ export function SettingsModalFrame({
           </nav>
           <div
             id={`${idPrefix}-panel-${tab}`}
-            className={`vsm-content${tab === 'developer' ? ' vsm-content--developer' : ''}`}
+            className={`vsm-content${tab === 'developer' ? ' vsm-content--developer' : tab === 'brand' ? ' vsm-content--brand' : ''}`}
             role="tabpanel"
             aria-labelledby={`${idPrefix}-tab-${tab}`}
             tabIndex={0}

@@ -8,7 +8,7 @@
  */
 
 /** Buckets whose objects live under `<user id>/`. Admin-authored buckets (announcements, catalog pack artwork) are not touched. */
-export const USER_STORAGE_BUCKETS = Object.freeze(['audio-tracks', 'avatars', 'canvas-exports', 'font-assets', 'media-items', 'model-assets', 'ring-buffers'])
+export const USER_STORAGE_BUCKETS = Object.freeze(['audio-tracks', 'avatars', 'canvas-exports', 'font-assets', 'media-items', 'model-assets', 'rekordbox-analysis', 'ring-buffers'])
 
 /** Tables whose user foreign key is ON DELETE SET NULL: their rows would survive the auth deletion as ownerless data, so they go first. */
 export const USER_SET_NULL_TABLES = Object.freeze(['audio_tracks', 'ring_buffer_exports', 'canvas_exports'])

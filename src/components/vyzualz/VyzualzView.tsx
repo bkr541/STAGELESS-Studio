@@ -9,6 +9,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useState } fro
 import { useLyricsStore } from '../../stores/lyricsStore'
 import { LyricRuntimePreviewIndicator } from '../../features/lyrics/components/LyricRuntimePreviewIndicator'
 import { NotificationPageProvider } from '../../stores/notificationStore'
+import { RekordboxSyncPrompt } from '../../features/rekordboxLibrary/RekordboxSyncPrompt'
 import { UnsavedLyricChangesDialog } from '../../features/lyrics/components/UnsavedLyricChangesDialog'
 import { UnsavedMediaChangesDialog } from './media/UnsavedMediaChangesDialog'
 import { selectMediaEditNeedsGuard, useMediaEditStore } from '../../stores/mediaEditStore'
@@ -152,6 +153,7 @@ export function VyzualzView({ initialAppView = DEFAULT_PERFORMANCE_VIEW }: Props
           <div style={{ flex: 1, overflow: 'hidden' }}>
             <Suspense fallback={<WorkspaceLoader label="React View" />}>
               <NotificationPageProvider value="react">
+                <RekordboxSyncPrompt />
                 <ReactView
                   onOpenMediaManager={() => requestAppViewChange('media')}
                   onOpenLyricManager={openLyricManager}

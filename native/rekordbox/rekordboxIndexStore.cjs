@@ -64,6 +64,10 @@ function createRekordboxIndexStore({ baseDir }) {
       detectedPdbFiles: indexed?.detectedPdbFiles ?? 0,
       detectedAnlzFiles: indexed?.detectedAnlzFiles ?? 0,
       warningCount: indexed?.warningCount ?? 0,
+      playlistCount: indexed?.playlistCount ?? 0,
+      sourceKey: indexed?.sourceKey ?? null,
+      exportModifiedAt: indexed?.exportModifiedAt ?? null,
+      cloudSyncedAt: indexed?.cloudSyncedAt ?? null,
     }
   }
 
@@ -111,6 +115,64 @@ function createRekordboxIndexStore({ baseDir }) {
     }
     await writeJson(manifestPath, manifest)
     return toStatus(manifest)
+  }
+
+  /** Saves a library import's track-load index and what it was imported from; cloud sync is recorded separately. */
+  async function persistLibraryImport(rootPath, { indexLibrary, summary }) {
+    const resolvedRoot = path.resolve(rootPath)
+    const key = rootKey(resolvedRoot)
+    const syncedAt = new Date().toISOString()
+    const payload = {
+      schemaVersion: INDEX_SCHEMA_VERSION,
+      rootPath: resolvedRoot,
+      rootName: path.basename(resolvedRoot),
+      syncedAt,
+      library: indexLibrary,
+      lookup: buildTrackLookup(indexLibrary.tracks),
+    }
+    await writeJson(path.join(baseDir, `${key}.json`), payload)
+    payloadCache.set(key, payload)
+    const manifest = await readManifest()
+    manifest.schemaVersion = INDEX_SCHEMA_VERSION
+    manifest.selectedRootPath = resolvedRoot
+    manifest.indexes ||= {}
+    const previous = manifest.indexes[key] || {}
+    manifest.indexes[key] = {
+      ...previous,
+      rootPath: resolvedRoot,
+      syncedAt,
+      parserMode: summary.parserMode ?? null,
+      trackCount: summary.trackCount ?? indexLibrary.tracks.length,
+      playlistCount: summary.playlistCount ?? 0,
+      detectedPdbFiles: indexLibrary.stats?.detectedPdbFiles ?? 0,
+      detectedAnlzFiles: summary.analysisFileCount ?? 0,
+      warningCount: summary.warnings?.length ?? 0,
+      sourceKey: summary.sourceKey ?? null,
+      pendingExportModifiedAt: summary.exportModifiedAt ?? null,
+    }
+    await writeJson(manifestPath, manifest)
+    return toStatus(manifest)
+  }
+
+  /** Records a finished cloud upload: the export it came from is now the one known to be in the library. */
+  async function markCloudSynced(rootPath) {
+    const key = rootKey(path.resolve(rootPath))
+    const manifest = await readManifest()
+    const entry = manifest.indexes?.[key]
+    if (!entry) return toStatus(manifest)
+    entry.cloudSyncedAt = new Date().toISOString()
+    entry.exportModifiedAt = entry.pendingExportModifiedAt ?? entry.exportModifiedAt ?? null
+    delete entry.pendingExportModifiedAt
+    await writeJson(manifestPath, manifest)
+    return toStatus(manifest)
+  }
+
+  /** Every root that has finished a cloud sync, with the export time it was synced from. */
+  async function listSyncedRoots() {
+    const manifest = await readManifest()
+    return Object.values(manifest.indexes || {})
+      .filter(entry => entry?.rootPath && entry.cloudSyncedAt)
+      .map(entry => ({ rootPath: entry.rootPath, exportModifiedAt: entry.exportModifiedAt ?? null }))
   }
 
   async function lookupTracks(filePaths) {
@@ -164,7 +226,7 @@ function createRekordboxIndexStore({ baseDir }) {
     }
   }
 
-  return { getStatus, selectRoot, persistScan, lookupTracks }
+  return { getStatus, selectRoot, persistScan, persistLibraryImport, markCloudSynced, listSyncedRoots, lookupTracks }
 }
 
 module.exports = { createRekordboxIndexStore, buildTrackLookup, INDEX_SCHEMA_VERSION }

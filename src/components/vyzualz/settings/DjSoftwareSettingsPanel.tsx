@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { DreamVizTextInput } from '../react/controls/DreamVizTextInput'
 import { IconChipButton } from '../react/controls/IconChipButton'
 import { NoticeCard } from '../react/controls/NoticeCard'
@@ -6,8 +7,18 @@ import { StatusBadge } from '../react/controls/StatusBadge'
 import { SelectRow, type SelectOption } from '../react/ReactControlRows'
 import {
   getNativeRekordboxBridge,
+  type RekordboxImportStage,
+  type RekordboxImportSummary,
   type RekordboxIndexStatus,
+  type RekordboxSourceChange,
 } from '../../../features/rekordboxImport/nativeBridge'
+import type { RekordboxCloudCounts } from '../../../features/rekordboxLibrary/rekordboxLibraryCloud'
+import {
+  REKORDBOX_IMPORT_STEPS,
+  attachRekordboxLibraryListeners,
+  useRekordboxLibraryStore,
+  type RekordboxImportPhase,
+} from '../../../features/rekordboxLibrary/rekordboxLibraryStore'
 import { createLogger } from '../../../lib/logger'
 
 export type DjSoftware = 'rekordbox' | 'serato' | 'virtualdj' | 'traktor' | 'engine-dj'
@@ -33,104 +44,136 @@ function readSelectedSoftware(): DjSoftware {
 }
 
 function formatSyncDate(value?: string | null): string {
-  if (!value) return 'Not synced yet'
+  if (!value) return 'Not imported yet'
   const parsed = new Date(value)
   return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString()
 }
 
 export function DjSoftwareSettingsPanel() {
   const [software, setSoftware] = useState<DjSoftware>(readSelectedSoftware)
-  const [status, setStatus] = useState<RekordboxIndexStatus | null>(null)
-  const [busy, setBusy] = useState<'loading' | 'selecting' | 'syncing' | null>('loading')
-  const [error, setError] = useState<string | null>(null)
+  const library = useRekordboxLibraryStore(useShallow(state => ({
+    status: state.status,
+    loadingStatus: state.loadingStatus,
+    selecting: state.selecting,
+    phase: state.phase,
+    stage: state.stage,
+    completed: state.completed,
+    total: state.total,
+    failedStage: state.failedStage,
+    error: state.error,
+    summary: state.summary,
+    counts: state.counts,
+    pendingChange: state.pendingChange,
+  })))
   const bridge = getNativeRekordboxBridge()
 
   useEffect(() => {
-    let active = true
-    if (!bridge?.getIndexStatus) {
-      setBusy(null)
-      return
-    }
-    void bridge.getIndexStatus()
-      .then(next => { if (active) setStatus(next) })
-      .catch(cause => { if (active) setError(cause instanceof Error ? cause.message : String(cause)) })
-      .finally(() => { if (active) setBusy(null) })
-    return () => { active = false }
-  }, [bridge])
+    attachRekordboxLibraryListeners()
+    void useRekordboxLibraryStore.getState().loadStatus()
+  }, [])
 
   const handleSoftwareChange = (value: string) => {
     const next = value as DjSoftware
     setSoftware(next)
-    setError(null)
     try { window.localStorage.setItem(DJ_SOFTWARE_STORAGE_KEY, next) } catch { /* optional preference */ }
+    djSoftwareLog.info('DJ software selected', { software: next })
   }
 
-  const chooseDirectory = async () => {
-    if (!bridge?.selectIndexDirectory) return
-    setBusy('selecting')
-    setError(null)
-    try {
-      const next = await bridge.selectIndexDirectory()
-      if (!next.cancelled) {
-        setStatus(next)
-        djSoftwareLog.info('Rekordbox index directory selected', { rootName: next.selectedRootName })
-      }
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause))
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const syncDirectory = async () => {
-    if (!bridge?.syncIndex || !status?.selectedRootPath) return
-    setBusy('syncing')
-    setError(null)
-    try {
-      const next = await bridge.syncIndex()
-      setStatus(next)
-      djSoftwareLog.info('Rekordbox index sync completed', {
-        rootName: next.selectedRootName,
-        trackCount: next.trackCount,
-        detectedAnlzFiles: next.detectedAnlzFiles,
-      })
-    } catch (cause) {
-      const message = cause instanceof Error ? cause.message : String(cause)
-      setError(message)
-      djSoftwareLog.error('Rekordbox index sync failed', { error: message })
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const nativeIndexAvailable = Boolean(bridge?.getIndexStatus && bridge.selectIndexDirectory && bridge.syncIndex)
+  const nativeIndexAvailable = Boolean(bridge?.getIndexStatus && bridge.selectIndexDirectory && bridge.importLibrary)
 
   return (
     <DjSoftwareSettingsView
       software={software}
       onSoftwareChange={handleSoftwareChange}
-      status={status}
-      busy={busy}
-      error={error}
+      {...library}
       nativeIndexAvailable={nativeIndexAvailable}
-      onChooseDirectory={() => void chooseDirectory()}
-      onSync={() => void syncDirectory()}
+      onChooseDirectory={() => void useRekordboxLibraryStore.getState().chooseDirectory()}
+      onImport={rootPath => void useRekordboxLibraryStore.getState().runImport(rootPath)}
+      onDismissChange={() => useRekordboxLibraryStore.getState().dismissChange()}
     />
   )
 }
 
-/** The DJ Software tab's markup. Layout Lab mounts it with a placeholder index status instead of the native Rekordbox bridge. */
-export function DjSoftwareSettingsView({ software, onSoftwareChange, status, busy, error, nativeIndexAvailable, onChooseDirectory, onSync }: {
+function stepState(step: RekordboxImportStage, phase: RekordboxImportPhase, stage: RekordboxImportStage | null, failedStage: RekordboxImportStage | null) {
+  const order = REKORDBOX_IMPORT_STEPS.map(entry => entry.stage as RekordboxImportStage)
+  const index = order.indexOf(step)
+  if (phase === 'succeeded') return 'done'
+  if (phase === 'failed') {
+    const failedIndex = failedStage ? order.indexOf(failedStage) : -1
+    return index < failedIndex ? 'done' : index === failedIndex ? 'error' : 'pending'
+  }
+  const current = stage === 'complete' ? order.length : stage ? order.indexOf(stage) : -1
+  return index < current ? 'done' : index === current ? 'active' : 'pending'
+}
+
+const STEP_STATE_LABEL = { done: 'Done', active: 'In progress', error: 'Failed', pending: 'Waiting' } as const
+
+/** The import's steps (Scanning → Reading → Parsing → Importing), with counts on the step that has them. */
+export function RekordboxImportSteps({ phase, stage, completed, total, failedStage }: {
+  phase: RekordboxImportPhase
+  stage: RekordboxImportStage | null
+  completed: number
+  total: number
+  failedStage: RekordboxImportStage | null
+}) {
+  return (
+    <ol className="vsm-dj-import-steps" aria-label="Import progress">
+      {REKORDBOX_IMPORT_STEPS.map(step => {
+        const state = stepState(step.stage, phase, stage, failedStage)
+        const counted = state === 'active' && total > 0 && (step.stage === 'parsing' || step.stage === 'uploading')
+        const unit = step.stage === 'parsing' ? 'files' : 'tracks'
+        return (
+          <li key={step.stage} className={`vsm-dj-import-step vsm-dj-import-step--${state}`} aria-current={state === 'active' ? 'step' : undefined}>
+            <span className="vsm-dj-import-step-marker" aria-hidden="true" />
+            <span className="vsm-dj-import-step-label">{step.label}</span>
+            <span className="vsm-dj-import-step-detail">
+              {counted ? `${completed.toLocaleString()} / ${total.toLocaleString()} ${unit}` : STEP_STATE_LABEL[state]}
+            </span>
+            {counted && (
+              <span className="vsm-dj-import-step-bar" role="progressbar" aria-label={`${step.label} progress`} aria-valuemin={0} aria-valuemax={total} aria-valuenow={completed}>
+                <span style={{ width: `${Math.min(100, (completed / total) * 100)}%` }} />
+              </span>
+            )}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function importResultText(summary: RekordboxImportSummary, counts: RekordboxCloudCounts) {
+  const tracks = `${summary.trackCount.toLocaleString()} tracks (${counts.added.toLocaleString()} new, ${counts.updated.toLocaleString()} updated, ${counts.unchanged.toLocaleString()} unchanged)`
+  return `${tracks} · ${summary.playlistCount.toLocaleString()} playlists · ${summary.cueCount.toLocaleString()} cues · ${summary.waveformCount.toLocaleString()} waveforms`
+}
+
+/** The DJ Software tab's markup, driven by props so it can be rendered without the native Rekordbox bridge. */
+export function DjSoftwareSettingsView({
+  software, onSoftwareChange, status, loadingStatus, selecting, phase, stage, completed, total, failedStage, error, summary, counts,
+  pendingChange, nativeIndexAvailable, onChooseDirectory, onImport, onDismissChange,
+}: {
   software: DjSoftware
   onSoftwareChange: (value: string) => void
   status: RekordboxIndexStatus | null
-  busy: 'loading' | 'selecting' | 'syncing' | null
+  loadingStatus: boolean
+  selecting: boolean
+  phase: RekordboxImportPhase
+  stage: RekordboxImportStage | null
+  completed: number
+  total: number
+  failedStage: RekordboxImportStage | null
   error: string | null
+  summary: RekordboxImportSummary | null
+  counts: RekordboxCloudCounts | null
+  pendingChange: RekordboxSourceChange | null
   nativeIndexAvailable: boolean
   onChooseDirectory: () => void
-  onSync: () => void
+  onImport: (rootPath?: string | null) => void
+  onDismissChange: () => void
 }) {
   const rekordboxSelected = software === 'rekordbox'
+  const running = phase === 'running'
+  const imported = Boolean(status?.cloudSyncedAt)
+  const failedStep = REKORDBOX_IMPORT_STEPS.find(step => step.stage === failedStage)
 
   return (
     <div className="vsm-dj-software">
@@ -159,11 +202,11 @@ export function DjSoftwareSettingsView({ software, onSoftwareChange, status, bus
       </section>
 
       {rekordboxSelected && (
-        <section className="vsm-settings-group" aria-busy={busy === 'syncing'}>
+        <section className="vsm-settings-group" aria-busy={running}>
           <div className="vsm-settings-group-heading">
             <div>
-              <h2>Rekordbox Library Index</h2>
-              <p>Pre-scan a Rekordbox library or prepared USB so metadata is ready before a performance.</p>
+              <h2>Rekordbox Library</h2>
+              <p>Import a Rekordbox USB into your STAGELESS library: tracks, playlists, cues, beat grids, phrases and waveforms, linked by their Rekordbox IDs.</p>
             </div>
           </div>
 
@@ -181,36 +224,71 @@ export function DjSoftwareSettingsView({ software, onSoftwareChange, status, bus
                 tabIndex={-1}
               />
             </div>
-            <IconChipButton
-              onClick={onChooseDirectory}
-              disabled={!nativeIndexAvailable || busy !== null}
-            >{busy === 'selecting' ? 'Choosing…' : 'Choose Directory'}</IconChipButton>
+            <IconChipButton onClick={onChooseDirectory} disabled={!nativeIndexAvailable || selecting || running || loadingStatus}>
+              {selecting ? 'Choosing…' : 'Choose Directory'}
+            </IconChipButton>
             {status?.selectedRootPath && (
-              <IconChipButton
-                tone="primary"
-                onClick={onSync}
-                disabled={!nativeIndexAvailable || busy !== null}
-              >{busy === 'syncing' ? 'Syncing…' : 'Sync'}</IconChipButton>
+              <IconChipButton tone="primary" onClick={() => onImport(null)} disabled={!nativeIndexAvailable || selecting || running}>
+                {running ? 'Importing…' : phase === 'failed' ? 'Try again' : imported ? 'Sync' : 'Import Library'}
+              </IconChipButton>
             )}
           </div>
 
-          {!nativeIndexAvailable && busy !== 'loading' && (
+          {!nativeIndexAvailable && !loadingStatus && (
             <NoticeCard title="Desktop app required" tone="warning" role="status">
-              Library indexing requires the STAGELESS desktop app.
+              Importing a Rekordbox library requires the STAGELESS desktop app.
             </NoticeCard>
           )}
-          {error && (
-            <NoticeCard title="Rekordbox sync failed" tone="error" role="alert">{error}</NoticeCard>
+
+          {pendingChange && !running && (
+            <NoticeCard
+              title={`${pendingChange.rootName} has a newer Rekordbox export`}
+              tone="info"
+              role="status"
+              onDismiss={onDismissChange}
+              dismissLabel="Not now"
+            >
+              Sync to bring new and changed tracks and playlists into your library.
+              <span className="vsm-settings-actions vsm-dj-change-actions">
+                <IconChipButton tone="primary" onClick={() => onImport(pendingChange.rootPath)} disabled={!nativeIndexAvailable}>Sync now</IconChipButton>
+              </span>
+            </NoticeCard>
           )}
-          {status?.selectedRootPath && (
+
+          {phase !== 'idle' && <RekordboxImportSteps phase={phase} stage={stage} completed={completed} total={total} failedStage={failedStage} />}
+
+          {phase === 'failed' && error && (
+            <NoticeCard
+              title={failedStep ? `Import failed while ${failedStep.label.toLowerCase()}` : 'Import failed'}
+              tone="error"
+              role="alert"
+            >
+              {error} Nothing on your USB was changed.
+            </NoticeCard>
+          )}
+          {phase !== 'failed' && error && (
+            <NoticeCard title="Rekordbox library unavailable" tone="error" role="alert">{error}</NoticeCard>
+          )}
+
+          {phase === 'succeeded' && summary && counts && (
+            <NoticeCard title={`${summary.rootName} imported`} tone="success" role="status">
+              {importResultText(summary, counts)}
+            </NoticeCard>
+          )}
+          {phase === 'succeeded' && summary && summary.warnings.length > 0 && (
+            <NoticeCard title={`${summary.warnings.length.toLocaleString()} import ${summary.warnings.length === 1 ? 'warning' : 'warnings'}`} tone="warning" role="status">
+              <ul className="vsm-dj-import-warnings">
+                {summary.warnings.slice(0, 5).map(warning => <li key={warning}>{warning}</li>)}
+              </ul>
+            </NoticeCard>
+          )}
+
+          {status?.selectedRootPath && phase !== 'running' && (
             <div className="vsm-settings-inline-row vsm-dj-index-summary" aria-live="polite">
-              <StatusBadge tone={busy === 'syncing' ? 'playing' : status.hasIndex ? 'loaded' : 'dirty'}>
-                {busy === 'syncing' ? 'Syncing' : status.hasIndex ? 'Indexed' : 'Ready to sync'}
-              </StatusBadge>
+              <StatusBadge tone={imported ? 'loaded' : 'dirty'}>{imported ? 'In your library' : 'Not imported'}</StatusBadge>
               <span>
-                Last sync: {formatSyncDate(status.syncedAt)}
-                {' · '}{(status.trackCount ?? 0).toLocaleString()} tracks
-                {' · '}{(status.detectedAnlzFiles ?? 0).toLocaleString()} ANLZ files
+                Last import: {formatSyncDate(status.cloudSyncedAt)}
+                {imported && <>{' · '}{(status.trackCount ?? 0).toLocaleString()} tracks{' · '}{(status.playlistCount ?? 0).toLocaleString()} playlists</>}
               </span>
             </div>
           )}

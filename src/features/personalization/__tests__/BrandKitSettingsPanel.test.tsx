@@ -177,8 +177,7 @@ describe('Brand Kit Settings states and accessibility', () => {
     expect(updateKit).toHaveBeenCalledWith('kit-9', { name: 'Renamed' })
     expect(activateKit).not.toHaveBeenCalled()
 
-    const activate = [...container.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === 'Set as Active')!
-    await act(async () => activate.click())
+    await chooseMenuItem('Brand 10', 'Set as Active')
     expect(activateKit).toHaveBeenCalledWith('kit-9')
   })
 
@@ -219,23 +218,17 @@ describe('Brand Kit Settings states and accessibility', () => {
     const onClose = vi.fn()
     await render(<SettingsModal onClose={onClose} />)
     const account = container.querySelector('#vsm-tab-account') as HTMLButtonElement
-    const appearance = container.querySelector('#vsm-tab-appearance') as HTMLButtonElement
     const brand = container.querySelector('#vsm-tab-brand') as HTMLButtonElement
     const system = container.querySelector('#vsm-tab-system') as HTMLButtonElement
     const modal = container.querySelector('.vsm-modal') as HTMLDivElement
-    const contentClassName = container.querySelector('.vsm-content')?.className
     const initialModalClassName = modal.className
     expect(account.getAttribute('aria-selected')).toBe('true')
     expect(container.querySelector('#vsm-tab-shortcuts')).toBeNull()
 
     await act(async () => account.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })))
-    expect(appearance.getAttribute('aria-selected')).toBe('true')
-    expect(container.querySelector('[role="tabpanel"]')?.getAttribute('aria-labelledby')).toBe('vsm-tab-appearance')
-
-    await act(async () => appearance.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })))
     expect(brand.getAttribute('aria-selected')).toBe('true')
     expect(container.querySelector('[role="tabpanel"]')?.getAttribute('aria-labelledby')).toBe('vsm-tab-brand')
-    expect(container.querySelector('[role="tabpanel"]')?.className).toBe(contentClassName)
+    expect(container.querySelector('[role="tabpanel"]')?.classList.contains('vsm-content--brand')).toBe(true)
     expect(modal.className).toBe(initialModalClassName)
 
     await act(async () => system.click())

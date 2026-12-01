@@ -1,6 +1,55 @@
 # Rekordbox Import Intelligence
 
-DRMVYZ supports two Rekordbox metadata paths: a native Electron USB parser and a browser-compatible XML importer.
+STAGELESS supports three Rekordbox paths: the **Rekordbox Library import** (Settings → DJ Software), a native Electron USB parser used when tracks load, and a browser-compatible XML importer.
+
+## Rekordbox Library import (Settings → DJ Software)
+
+The desktop app imports a Rekordbox-prepared USB into the user's STAGELESS library, one merged library per account.
+
+1. **Choose Directory** selects the USB root (the folder holding `/PIONEER`).
+2. **Import Library** (later **Sync**) runs four steps, each shown in Settings with its state and counts:
+   - **Scanning USB**: finds `/PIONEER/rekordbox/exportLibrary.db`, `export.pdb` and the `/PIONEER/USBANLZ` `.DAT`/`.EXT` files.
+   - **Reading Rekordbox library**: reads `exportLibrary.db`, falling back to `export.pdb` and then to the analysis files alone.
+   - **Parsing analysis**: beat grids, hot and memory cues, loops, phrases (PSSI) and the plain waveforms (PWV3 detail, PWAV overview).
+   - **Importing to your library**: uploads to Supabase, skipping tracks whose data did not change.
+3. The result card shows tracks (new / updated / unchanged), playlists, cues and waveforms, plus any warnings. A failure names the step that failed and the main button becomes **Try again**.
+
+Nothing on the USB is written. The import also refreshes the local track-load index, so loading a track from the USB stays instant and works offline.
+
+### Reading `exportLibrary.db`
+
+`exportLibrary.db` (Rekordbox Device Library Plus) is SQLCipher 4 encrypted with a fixed key that every Rekordbox export uses. `native/rekordbox/rekordboxDeviceLibrary.cjs` decrypts it page by page with `node:crypto` and checks each page's integrity first. It writes a private plaintext copy, reads it read-only with the built-in `node:sqlite`, and deletes the copy. No native module or Python is involved. The key and approach follow pyrekordbox (MIT).
+
+### Track identity
+
+Each track has an `identity_key`, strongest first:
+
+| Key | When |
+|---|---|
+| `m:<masterDbId>:<masterContentId>` | The USB has a device library. This is the track's id in the Rekordbox collection it was exported from, stable across exports and USBs. |
+| `c:<sourceKey>:<contentId>` | A device library without master ids. |
+| `p:<sourceKey>:<device path>` | `export.pdb`-only or analysis-only USBs. |
+
+The same Rekordbox track on two USBs is one library track. Each USB is a **source** with its own track locations and playlists, which are replaced as a whole on every sync.
+
+### Storage (migration `0072_rekordbox_library`)
+
+| Table / bucket | Holds |
+|---|---|
+| `rekordbox_sources` | One row per USB: name, parser mode, export time, counts, last sync. |
+| `rekordbox_tracks` | Metadata, cues, compact beat grid (`timesMs`, `downbeats`, `tempo`), phrases and the 400-byte waveform overview (base64). Unique on `(user_id, identity_key)`. |
+| `rekordbox_track_sources` | Where each track sits on each USB (device path, content id, analysis path). |
+| `rekordbox_playlists`, `rekordbox_playlist_tracks` | Each USB's playlists and their ordered tracks. |
+| `rekordbox_imports` | One row per import attempt: status, stage, counts, warnings, error. |
+| `rekordbox-analysis` bucket | `<user id>/waveforms/<sha1(identity key)>.gz`: the gzip of a track's PWV3 bytes. |
+
+Every table is owner-only through RLS, and admin user deletion empties the bucket folder. A track's `fingerprint` hashes everything stored for it, including its waveform. A re-sync rewrites only tracks whose fingerprint changed.
+
+Measured on a 360-track USB: about 12 KB of row data and 22 KB of compressed waveform per track, and a 2.6 s local parse.
+
+### Newer-export prompt
+
+While the app runs, the main process checks every 15 s whether a synced USB is mounted with a newer export file than the one last synced. If so, Settings → DJ Software and the main page's Notifications drawer offer **Sync now**. A sync never starts on its own.
 
 ## Recommended desktop USB flow
 

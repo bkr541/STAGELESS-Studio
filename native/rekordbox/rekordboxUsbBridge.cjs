@@ -85,6 +85,8 @@ function installRekordboxUsbBridge({
     return nextStatus
   })
 
+  installRekordboxLibraryImport({ ipcMain, BrowserWindow, app, indexStore, scanCoordinator, log })
+
   ipcMain.handle('drmvyz:rekordbox:lookup-indexed-tracks', async (_event, filePaths) => {
     if (!indexStore) return { available: false, hasIndex: false, hitCount: 0, library: null }
     const startedAt = Date.now()
@@ -122,6 +124,109 @@ function installRekordboxUsbBridge({
     }
     return prepareResultForIpc(await scanCoordinator.scan(rootPath, log))
   })
+}
+
+const EXPORT_WATCH_INTERVAL_MS = 15000
+const IMPORT_BATCH_MAX = 250
+
+/**
+ * Library import IPC: `import-library` parses the selected root (progress on `import-progress`), keeps the session's
+ * tracks in memory and its waveforms on disk, and the renderer pulls them with `import-batch` while it uploads, then
+ * calls `finish-import`. A watcher reports `source-changed` when a synced USB is mounted with a newer export.
+ */
+function installRekordboxLibraryImport({ ipcMain, BrowserWindow, app, indexStore, scanCoordinator, log }) {
+  const { importRekordboxLibrary, readSessionWaveform, waveformObjectName } = require('./rekordboxLibraryImport.cjs')
+  const sessionsDir = app?.getPath ? path.join(app.getPath('userData'), 'rekordbox-import-sessions') : null
+  const sessions = new Map()
+  const importLog = log ? log.scope('rekordbox:import') : null
+  if (sessionsDir) void fs.rm(sessionsDir, { recursive: true, force: true }) // leftovers from a crash or quit mid-import
+
+  async function closeSession(sessionId) {
+    const session = sessions.get(sessionId)
+    sessions.delete(sessionId)
+    if (session) await fs.rm(session.dir, { recursive: true, force: true })
+    return session
+  }
+
+  ipcMain.handle('drmvyz:rekordbox:import-library', async (event, requestedRoot) => {
+    if (!indexStore || !sessionsDir) throw new Error('Rekordbox library import requires the STAGELESS desktop app.')
+    if (requestedRoot != null) {
+      // Only a USB that was already chosen and synced may be named by the renderer (the "newer export" prompt).
+      const known = (await indexStore.listSyncedRoots()).some(entry => path.resolve(entry.rootPath) === path.resolve(String(requestedRoot)))
+      if (!known) throw new Error('That USB has not been imported before. Choose it in Settings first.')
+      await indexStore.selectRoot(String(requestedRoot))
+    }
+    const status = await indexStore.getStatus()
+    if (!status.selectedRootPath) throw new Error('Choose your Rekordbox USB before importing.')
+    if (!(await fileExists(path.join(status.selectedRootPath, 'PIONEER', 'rekordbox', 'exportLibrary.db')))
+      && !(await fileExists(path.join(status.selectedRootPath, 'PIONEER', 'rekordbox', 'export.pdb')))
+      && !(await directoryExists(path.join(status.selectedRootPath, 'PIONEER', 'USBANLZ')))) {
+      throw new Error(`${status.selectedRootName} is not connected, or it is not a Rekordbox USB.`)
+    }
+    for (const id of [...sessions.keys()]) await closeSession(id) // one import at a time
+    const sessionId = crypto.randomUUID()
+    const dir = path.join(sessionsDir, sessionId)
+    const send = progress => { if (!event.sender.isDestroyed()) event.sender.send('drmvyz:rekordbox:import-progress', { sessionId, ...progress }) }
+    try {
+      const result = await importRekordboxLibrary(status.selectedRootPath, { sessionDir: dir, workDir: dir, onProgress: send, log })
+      sessions.set(sessionId, { dir, rootPath: status.selectedRootPath, tracks: result.tracks })
+      scanCoordinator.invalidate(status.selectedRootPath)
+      await indexStore.persistLibraryImport(status.selectedRootPath, result)
+      return { sessionId, summary: result.summary, playlists: result.playlists }
+    } catch (error) {
+      await fs.rm(dir, { recursive: true, force: true })
+      importLog?.error('Rekordbox library import failed', { rootName: status.selectedRootName, error: error instanceof Error ? error.message : String(error) })
+      throw error
+    }
+  })
+
+  ipcMain.handle('drmvyz:rekordbox:import-batch', async (_event, sessionId, offset, limit) => {
+    const session = sessions.get(String(sessionId))
+    if (!session) throw new Error('This Rekordbox import is no longer available. Start the import again.')
+    const start = Math.max(0, Math.floor(Number(offset) || 0))
+    const count = Math.max(1, Math.min(IMPORT_BATCH_MAX, Math.floor(Number(limit) || IMPORT_BATCH_MAX)))
+    const slice = session.tracks.slice(start, start + count)
+    const tracks = await Promise.all(slice.map(async track => {
+      const waveform = track.hasWaveform ? await readSessionWaveform(session.dir, track.identityKey) : null
+      return { ...track, waveformObjectName: waveform ? waveformObjectName(track.identityKey) : null, waveformGzip: waveform ? new Uint8Array(waveform) : null }
+    }))
+    return { tracks, total: session.tracks.length }
+  })
+
+  ipcMain.handle('drmvyz:rekordbox:finish-import', async (_event, sessionId, outcome) => {
+    const session = await closeSession(String(sessionId))
+    if (!session || !indexStore) return indexStore ? indexStore.getStatus() : null
+    if (outcome?.succeeded) return indexStore.markCloudSynced(session.rootPath)
+    return indexStore.getStatus()
+  })
+
+  if (!indexStore) return
+  const notified = new Map()
+  const timer = setInterval(() => { void checkSyncedRoots() }, EXPORT_WATCH_INTERVAL_MS)
+  timer.unref?.()
+  async function checkSyncedRoots() {
+    for (const { rootPath, exportModifiedAt } of await indexStore.listSyncedRoots().catch(() => [])) {
+      const dir = path.join(rootPath, 'PIONEER', 'rekordbox')
+      const stat = await fs.stat(path.join(dir, 'exportLibrary.db')).catch(() => null) ?? await fs.stat(path.join(dir, 'export.pdb')).catch(() => null)
+      if (!stat) { notified.delete(rootPath); continue } // not mounted
+      const modifiedAt = stat.mtime.toISOString()
+      if (exportModifiedAt && modifiedAt <= exportModifiedAt) continue
+      if (notified.get(rootPath) === modifiedAt) continue
+      notified.set(rootPath, modifiedAt)
+      for (const window of BrowserWindow?.getAllWindows?.() ?? []) {
+        if (!window.isDestroyed()) window.webContents.send('drmvyz:rekordbox:source-changed', { rootPath, rootName: path.basename(rootPath), exportModifiedAt: modifiedAt })
+      }
+    }
+  }
+  ipcMain.handle('drmvyz:rekordbox:check-sources', async () => { notified.clear(); await checkSyncedRoots(); return true })
+}
+
+async function directoryExists(dirPath) {
+  try {
+    return (await fs.stat(dirPath)).isDirectory()
+  } catch {
+    return false
+  }
 }
 
 function prepareResultForIpc(result) {
@@ -298,12 +403,18 @@ async function parseAnlzLibrary(files, rootPath, options = {}) {
     Math.max(1, files.length),
   ))
   const orderedFiles = [...files].sort((a, b) => a.localeCompare(b))
+  const onProgress = typeof options.onProgress === 'function' ? options.onProgress : null
+  let completed = 0
   const parsedFiles = await mapWithConcurrency(orderedFiles, concurrency, async filePath => {
+    let outcome
     try {
-      return { filePath, parsed: parseAnlzBuffer(await readFile(filePath), filePath), error: null }
+      outcome = { filePath, parsed: parseAnlzBuffer(await readFile(filePath), filePath), error: null }
     } catch (error) {
-      return { filePath, parsed: null, error }
+      outcome = { filePath, parsed: null, error }
     }
+    completed += 1
+    onProgress?.(completed, orderedFiles.length)
+    return outcome
   })
 
   const byAudioPath = new Map()
@@ -331,6 +442,11 @@ async function parseAnlzLibrary(files, rootPath, options = {}) {
     existing.durationSec = Math.max(existing.durationSec || 0, parsed.durationSec || 0) || null
     existing.location = location || existing.location
     existing.analysisFilePaths = Array.from(new Set([...(existing.analysisFilePaths || []), normalizeDevicePath(filePath)]))
+    // Waveforms are only kept when asked for (the library import); the track-load index never carries them.
+    if (options.collectWaveforms) {
+      if (parsed.waveformDetail) existing.waveformDetail = parsed.waveformDetail
+      if (parsed.waveformPreview) existing.waveformPreview = parsed.waveformPreview
+    }
     byAudioPath.set(key, existing)
   }
   return { tracks: Array.from(byAudioPath.values()), warnings }
@@ -365,6 +481,8 @@ function parseAnlzBuffer(buffer, filePath) {
     pssiIntegrity: null,
     warnings: [],
     durationSec: null,
+    waveformDetail: null,
+    waveformPreview: null,
   }
 
   const cueBuckets = { extended: [], legacy: [] }
@@ -389,6 +507,15 @@ function parseAnlzBuffer(buffer, filePath) {
       cueBuckets.extended.push(...parseExtendedCueTag(buffer, offset, tagLen, filePath))
     } else if (fourcc === 'PCOB') {
       cueBuckets.legacy.push(...parseLegacyCueTag(buffer, offset, tagLen, filePath))
+    } else if (fourcc === 'PWV3' || fourcc === 'PWAV') {
+      // Plain (monochrome) waveforms: PWV3 is the full-track detail (one byte per 1/150 s), PWAV the 400-byte overview.
+      // Each byte keeps Rekordbox's encoding (low 5 bits height, high 3 bits whiteness); colour waveforms are not read.
+      const bodyStart = offset + (safeReadU32BE(buffer, offset + 4) || 0)
+      if (bodyStart > offset && bodyStart <= offset + tagLen) {
+        const body = Buffer.from(buffer.subarray(bodyStart, offset + tagLen))
+        if (fourcc === 'PWV3') result.waveformDetail = body
+        else result.waveformPreview = body
+      }
     } else if (fourcc === 'PSSI') {
       const pssi = parsePssiTag(buffer, offset, tagLen)
       result.phrases.push(...pssi.phrases)
@@ -830,6 +957,11 @@ module.exports = {
   scanRekordboxUsbRoot,
   parseAnlzLibrary,
   parseAnlzBuffer,
+  parsePdbIfParserAvailable,
+  listFiles,
+  fileExists,
+  normalizeDevicePath,
+  inferBpmFromBeatGrid,
   isPlausibleRemovableRoot,
   ANLZ_PARSE_CONCURRENCY,
   DEFAULT_SCAN_CACHE_TTL_MS,

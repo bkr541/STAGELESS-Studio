@@ -33,6 +33,105 @@ export interface NativeRekordboxBridge {
   selectIndexDirectory?: () => Promise<RekordboxIndexStatus & { cancelled?: boolean }>
   syncIndex?: () => Promise<RekordboxIndexStatus>
   lookupIndexedTracks?: (filePaths: string[]) => Promise<RekordboxIndexLookupResult>
+  /** Library import (desktop): parse the selected USB, then pull its tracks in batches while uploading. */
+  importLibrary?: (rootPath?: string | null) => Promise<RekordboxLibraryImportSession>
+  getImportBatch?: (sessionId: string, offset: number, limit: number) => Promise<{ tracks: RekordboxImportTrack[]; total: number }>
+  finishImport?: (sessionId: string, outcome: { succeeded: boolean }) => Promise<RekordboxIndexStatus | null>
+  checkSources?: () => Promise<boolean>
+  onImportProgress?: (callback: (progress: RekordboxImportProgress) => void) => () => void
+  onSourceChanged?: (callback: (change: RekordboxSourceChange) => void) => () => void
+}
+
+export type RekordboxImportStage = 'scanning' | 'reading' | 'parsing' | 'uploading' | 'complete'
+
+export interface RekordboxImportProgress {
+  sessionId?: string
+  stage: RekordboxImportStage
+  completed: number
+  total: number
+  message?: string
+}
+
+export interface RekordboxSourceChange {
+  rootPath: string
+  rootName: string
+  exportModifiedAt: string
+}
+
+export interface RekordboxImportSummary {
+  rootName: string
+  rootPath: string
+  sourceKey: string
+  parserMode: 'device-library' | 'export-pdb' | 'analysis-only'
+  deviceName: string | null
+  dbVersion: string | null
+  dbCreatedDate: string | null
+  masterDbId: number | null
+  exportModifiedAt: string | null
+  trackCount: number
+  playlistCount: number
+  cueCount: number
+  waveformCount: number
+  analysisFileCount: number
+  warnings: string[]
+  elapsedMs: number
+}
+
+export interface RekordboxImportPlaylist {
+  playlistId: number
+  parentId: number | null
+  name: string
+  sortOrder: number
+  attribute: number
+  isFolder: boolean
+  trackIdentityKeys: string[]
+}
+
+export interface RekordboxLibraryImportSession {
+  sessionId: string
+  summary: RekordboxImportSummary
+  playlists: RekordboxImportPlaylist[]
+}
+
+/** One normalized Rekordbox track from an import session (see native/rekordbox/rekordboxLibraryImport.cjs). */
+export interface RekordboxImportTrack {
+  identityKey: string
+  contentId: number | null
+  masterDbId: number | null
+  masterContentId: number | null
+  title: string
+  artist: string | null
+  remixer: string | null
+  originalArtist: string | null
+  album: string | null
+  genre: string | null
+  label: string | null
+  key: string | null
+  color: string | null
+  bpm: number | null
+  durationSec: number | null
+  rating: number | null
+  comment: string | null
+  releaseYear: number | null
+  dateAdded: string | null
+  devicePath: string | null
+  fileName: string | null
+  fileSize: number | null
+  fileType: number | null
+  bitrate: number | null
+  bitDepth: number | null
+  sampleRate: number | null
+  isrc: string | null
+  analysisPath: string | null
+  cues: unknown[]
+  beatGrid: { timesMs: number[]; downbeats: number[]; tempo: [number, number][] } | null
+  phrases: unknown[]
+  pssiIntegrity: unknown | null
+  waveformPreview: string | null
+  hasWaveform: boolean
+  fingerprint: string
+  waveformObjectName: string | null
+  waveformGzip: Uint8Array | null
 }
 
 export interface RekordboxIndexLookupResult {
@@ -57,6 +156,10 @@ export interface RekordboxIndexStatus {
   detectedPdbFiles?: number
   detectedAnlzFiles?: number
   warningCount?: number
+  playlistCount?: number
+  sourceKey?: string | null
+  exportModifiedAt?: string | null
+  cloudSyncedAt?: string | null
 }
 
 export interface NativeFileBridge {

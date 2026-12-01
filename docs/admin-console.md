@@ -16,7 +16,7 @@ where email = 'YOUR-EMAIL';
 
 **Delete User** (profile panel → Danger Zone) permanently deletes the account through the `admin-delete-user` edge function (`supabase/functions/admin-delete-user`, rules in `_shared/adminDeleteUserCore.ts`). The admin types the user's email to confirm. The function checks the caller's token for admin `app_metadata` (the same rule as `is_admin()`), refuses self-deletion and admin accounts, and checks the typed email server-side. Then, in order:
 
-1. Every object under the user's `<user id>/` folder in `audio-tracks`, `avatars`, `canvas-exports`, `font-assets`, `media-items`, `model-assets` and `ring-buffers` (admin buckets are untouched).
+1. Every object under the user's `<user id>/` folder in `audio-tracks`, `avatars`, `canvas-exports`, `font-assets`, `media-items`, `model-assets`, `rekordbox-analysis` and `ring-buffers` (admin buckets are untouched).
 2. Rows whose user foreign key is `ON DELETE SET NULL` and would otherwise survive ownerless: `audio_tracks`, `ring_buffer_exports`, `canvas_exports`.
 3. The auth user (hard delete), which cascades to `profiles` and every other user-owned table.
 4. Optionally the email's beta invite (**Revoke Beta Invite**). Kept by default, so the same email can sign up again at once (testing, deletion requests); revoke it for terms-of-service removals.
