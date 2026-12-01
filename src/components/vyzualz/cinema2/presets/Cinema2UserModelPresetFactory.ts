@@ -70,6 +70,13 @@ export function createCinema2UserModelPreset(kind: Cinema2UserModelPreviewKind):
     parameter('modelYaw', 'Model Rotation', 'float', 0, 'design', { order: 6, min: -180, max: 180, step: 1, unit: '°' }),
     parameter('modelScale', 'Model Scale', 'float', 1, 'design', { order: 7, min: .5, max: 1.2, step: .01 }),
     parameter('cameraZoom', 'Camera Distance', 'float', Math.hypot(.35, 5.8), 'design', { group: 'Camera', order: 2, min: 3, max: 12 }),
+    // Shared stage (Cinema2PreviewStage): backdrop, haze, LED wall, reflective floor, halo, beams and section lighting.
+    parameter('stageIntensity', 'Stage Intensity', 'float', 1, 'design', { group: 'Stage', order: 1, min: 0, max: 1.5, step: .01, description: 'Brightness of the whole stage around the model. 0 leaves only the background colour.' }),
+    parameter('stageSectionLighting', 'Section Lighting', 'boolean', true, 'design', { group: 'Stage', order: 2, description: 'Dim in intros, rising haze and beams in builds, a blackout just before the drop, full power with a floor shockwave on the drop, and a single spotlight in breakdowns.' }),
+    parameter('stageHaze', 'Haze', 'float', .5, 'design', { group: 'Stage', order: 3, min: 0, max: 1, step: .01, description: 'Slow drifting haze behind the model, in the palette colours.' }),
+    parameter('stageWall', 'LED Wall', 'float', .6, 'design', { group: 'Stage', order: 4, min: 0, max: 1, step: .01, description: 'Vertical light bars behind the model that fill with the music\u2019s energy and flare on drops.' }),
+    parameter('stageBeams', 'Beams', 'float', .7, 'design', { group: 'Stage', order: 5, min: 0, max: 1, step: .01, description: 'Light beams from the floor behind the model: they sweep through builds and fan out on drops.' }),
+    parameter('stageReflection', 'Floor Reflection', 'float', .5, 'design', { group: 'Stage', order: 6, min: 0, max: 1, step: .01, description: 'Reflection of the model and stage in the black floor. Off at Low quality.' }),
     parameter('cinematicBloom', 'Glow', 'float', kind === 'dust' || kind === 'hologram' ? .35 : .15, 'effects', { order: 0, min: 0, max: 1.5, step: .01 }),
     parameter('background', 'Background', 'color', [.025, .035, .045, 1], 'palette', { order: 0 }),
     parameter('primary', 'Primary', 'color', kind === 'dust' || kind === 'hologram' ? [.4,.8,1,1] : [1,.96,.9,1], 'palette', { order: 1 }),
@@ -97,7 +104,7 @@ export function createCinema2UserModelPreset(kind: Cinema2UserModelPreviewKind):
     ] },
     environment: { ...base.authored.environment!, fog: { mode: 'exponential', color: [0,0,0,1], density: 0 }, controls: { backgroundColor: cinema2Ref(id('background')) } },
     parameters,
-    modules: [{ id: moduleId, typeId: CINEMA2_THREE_SCENE_MODULE_TYPE_ID, version: 1, parameters: { ...moduleParameters, userModel: 'default-model', effectPose: 'logo-cycle', emission: kind === 'dust' || kind === 'hologram' ? .45 : 0, opacity: kind === 'hologram' ? .65 : 1 }, parameterBindings: { ...bindings, userModel: cinema2Ref(id('model')) }, config: { ...base.moduleConfig, environment: CINEMA2_STUDIO_NEUTRAL_ENVIRONMENT_ASSET_ID, userModel: { ...base.moduleConfig.userModel, neutralFloor: false }, userModelPreview: kind, hdr: true } }],
+    modules: [{ id: moduleId, typeId: CINEMA2_THREE_SCENE_MODULE_TYPE_ID, version: 1, parameters: { ...moduleParameters, stageBackground: [.025, .035, .045, 1], userModel: 'default-model', effectPose: 'logo-cycle', emission: kind === 'dust' || kind === 'hologram' ? .45 : 0, opacity: kind === 'hologram' ? .65 : 1 }, parameterBindings: { ...bindings, userModel: cinema2Ref(id('model')), stageBackground: cinema2Ref(id('background')) }, config: { ...base.moduleConfig, environment: CINEMA2_STUDIO_NEUTRAL_ENVIRONMENT_ASSET_ID, userModel: { ...base.moduleConfig.userModel, neutralFloor: false }, userModelPreview: kind, hdr: true } }],
     ...createCinema2ModelCinematicGraph(prefix, id, base.root, true),
   }
   // Standard shared Auto Performance policy; the six native pattern engines own the visual choreography.

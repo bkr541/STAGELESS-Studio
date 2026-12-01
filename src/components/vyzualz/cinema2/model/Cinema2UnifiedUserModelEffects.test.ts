@@ -106,7 +106,11 @@ it.each(CINEMA2_SELECTABLE_USER_MODEL_PREVIEWS)('keeps the %s original logo visi
   const manifest = createCinema2UserModelPreset(kind), find = (key: string) => manifest.parameters!.find(p => p.id === cinema2UserModelPreviewParameterId(kind, key))
   for (const key of ['representation', 'defaultRepresentation', 'audioMappingsEnabled', 'audioMap1Target', 'cinematicLook', 'effectPose']) expect(find(key)).toBeUndefined()
   expect(manifest.runtimeParameterConsumers).toBeUndefined()
-  expect(manifest.parameters!.length).toBeLessThanOrEqual(25)
+  // The preview's own controls stay within 25; the shared Stage group (six controls) is counted on its own.
+  const stage = manifest.parameters!.filter(p => p.group === 'Stage')
+  expect(stage.map(p => p.label)).toEqual(['Stage Intensity', 'Section Lighting', 'Haze', 'LED Wall', 'Beams', 'Floor Reflection'])
+  expect(manifest.parameters!.length - stage.length).toBeLessThanOrEqual(25)
+  expect(manifest.modules![0].parameterBindings?.stageBackground).toEqual({ $ref: cinema2UserModelPreviewParameterId(kind, 'background') })
   expect(manifest.modules![0].parameters?.effectPose).toBe('logo-cycle')
   const root = logo(), controller = new Cinema2UnifiedUserModelEffects(library, kind, true)
   controller.attach(root, true, [], identity)
@@ -114,12 +118,17 @@ it.each(CINEMA2_SELECTABLE_USER_MODEL_PREVIEWS)('keeps the %s original logo visi
   expect(controller.inspect().activeRepresentation).toBe(kind)
   expect(visibleGeometry(root)).toBeGreaterThan(0)
   expect(root.getObjectByName('CinematicModelStage')).toBeUndefined()
+  // The shared stage sits beside the model (never inside the representation) and is drawn each frame.
+  const stageGroup = root.getObjectByName('ModelPreviewStage')!
+  expect(stageGroup.parent).toBe(root)
+  for (const name of ['StageBackdrop', 'StageLedWall', 'StageFloor', 'StageLightPool', 'StageHalo', 'StageShockwave']) expect(stageGroup.getObjectByName(name), name).toBeDefined()
   const original = root.getObjectByName('UnifiedModelSource')!.children[0] as THREE.Mesh
   const restored = root.getObjectByName('UserModelPreviewSource')!
   expect(restored.visible).toBe(true)
   expect((restored.children[0] as THREE.Mesh).geometry).toBe(original.geometry)
   expect(controller.inspect().logoAmount).toBe(0)
   controller.dispose()
+  expect(root.getObjectByName('ModelPreviewStage')).toBeUndefined()
 })
 it('changes actual derived fragment geometry and reassembles it without mutating the source', () => {
   const root = car(), controller = new Cinema2UnifiedUserModelEffects(library, 'shatter')

@@ -7,12 +7,18 @@ import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary'
 import { Cinema2UserModelPreviewEffects } from './Cinema2UserModelPreviewEffects'
 import { prepareCinema2UserModel, type Cinema2PreparedUserModel } from './Cinema2UserModelPreparation'
 import { Cinema2MainframeBeatClockResolver, resolveCinema2MainframeTimeSec, type Cinema2MainframeBeatClockFrame } from '../modules/mainframe/Cinema2MainframePatternEngine'
-import { resolveCinema2MainframeSourceIdentity, selectCinema2MainframeAudio } from '../modules/mainframe/Cinema2MainframeAudioDelivery'
+import { resolveCinema2MainframePlaybackState, resolveCinema2MainframeSourceIdentity, selectCinema2MainframeAudio, type Cinema2MainframePlaybackState } from '../modules/mainframe/Cinema2MainframeAudioDelivery'
+import { shouldResetCinema2MainframeDropState } from '../modules/mainframe/Cinema2MainframeMusicAdapter'
+import { Cinema2AtlHoeMusicAdapter } from '../modules/atlHoe/Cinema2AtlHoeMusicAdapter'
+import { Cinema2PreviewStage, type Cinema2PreviewStagePalette } from './Cinema2PreviewStage'
+import { Cinema2PreviewStageDirector, type Cinema2PreviewStageLook, type Cinema2PreviewStageMusic } from './Cinema2PreviewStageDirector'
 import { cinema2RepresentationPatternProperty, cinema2ResolveFractureDetail, CINEMA2_USER_MODEL_PROXY_LIMITS, isCinema2UserModelPreview, type Cinema2UserModelPreviewKind } from './Cinema2UserModelPreviewPatterns'
 
 const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value))
 const scalar = (value: unknown, fallback: number, min: number, max: number) => typeof value === 'number' && Number.isFinite(value) ? clamp(value, min, max) : fallback
 const vector = (value: unknown, min: number, max: number) => Array.isArray(value) && value.length === 3 ? value.map(v => scalar(v, 0, min, max)) : [0, 0, 0]
+const rgb = (value: unknown, fallback: readonly [number, number, number]): readonly [number, number, number] => Array.isArray(value) && value.length >= 3 ? [scalar(value[0], fallback[0], 0, 1), scalar(value[1], fallback[1], 0, 1), scalar(value[2], fallback[2], 0, 1)] : fallback
+const NO_STAGE_MUSIC: Cinema2PreviewStageMusic = Object.freeze({ available: false, overall: 0, bass: 0, high: 0, kick: 0, drop: 0, stage: 'rest', section: 'unknown', buildProgress: 0, buildConfidence: 0 })
 
 /** A mode owns derived GPU buffers/materials, never the private model lease or its source geometry. */
 interface Representation {
@@ -35,6 +41,8 @@ interface Attachment {
   readonly source: Three.Group
   readonly pivot: Three.Group
   readonly stage: Cinema2ModelCinematicStage | null
+  /** The four shipped previews' shared stage (fixed previews only). */
+  readonly previewStage: Cinema2PreviewStage | null
   readonly prepared: Cinema2PreparedUserModel | null
   readonly textures: readonly SourceTexture[]
   readonly residents: Map<string, Representation>
@@ -77,6 +85,16 @@ export class Cinema2UnifiedUserModelEffects {
   private previousGeneration: number | null = null
   private fallbackBeats = 0
   private stageContext: Cinema2ModuleUpdateContext | null = null
+  // Shared stage: one music reading per published frame, and the director that turns it into the stage's look.
+  private readonly stageMusicAdapter = new Cinema2AtlHoeMusicAdapter()
+  private readonly stageDirector = new Cinema2PreviewStageDirector()
+  private stageMusic: Cinema2PreviewStageMusic = NO_STAGE_MUSIC
+  private stageMusicTime: number | null = null
+  private stageMusicIdentity: string | null = null
+  private stageMusicGeneration: number | null = null
+  private stageMusicPlayback: Cinema2MainframePlaybackState | null = null
+  private stageLook: Cinema2PreviewStageLook | null = null
+  private stageLookContext: Cinema2ModuleUpdateContext | null = null
   constructor(private readonly library: Cinema2ThreeLibrary, readonly defaultKind: Cinema2UserModelPreviewKind, private readonly fixedPreview = false) {}
 
   update(context: Cinema2ModuleUpdateContext): void {
@@ -91,7 +109,26 @@ export class Cinema2UnifiedUserModelEffects {
     if (this.previousTime === null || identity !== this.previousIdentity || frame.contextGeneration !== this.previousGeneration || time < this.previousTime || time - this.previousTime > .75) this.fallbackBeats = timing.beats
     else if (!audio && frame.transport?.playing && frame.transport.sourcePresent && !frame.transport.paused) this.fallbackBeats += clamp(time - this.previousTime, 0, .25) * timing.bpm / 60
     this.sharedTiming = { timing, motionBeats: audio ? timing.beats : this.fallbackBeats }
+    if (this.fixedPreview) this.readStageMusic(context)
     this.previousTime = time; this.previousIdentity = identity; this.previousGeneration = frame.contextGeneration
+  }
+
+  private readStageMusic(context: Cinema2ModuleUpdateContext): void {
+    const { frame } = context
+    const audio = selectCinema2MainframeAudio(frame.audio, frame.transport?.trackId)
+    const accepted = audio === frame.audio ? frame : { ...frame, audio }
+    const playback = resolveCinema2MainframePlaybackState(accepted, audio), timeSec = resolveCinema2MainframeTimeSec(accepted), sourceIdentity = resolveCinema2MainframeSourceIdentity(accepted, audio)
+    const reset = shouldResetCinema2MainframeDropState(accepted, { timeSec, sourceIdentity, playback }, {
+      timeSec: this.stageMusicTime, sourceIdentity: this.stageMusicIdentity, contextGeneration: this.stageMusicGeneration, playback: this.stageMusicPlayback,
+    })
+    if (reset) { this.stageMusicAdapter.reset(); this.stageDirector.reset() }
+    const music = this.stageMusicAdapter.update(accepted, this.stageMusicTime, frame.deltaTimeSec, playback, reset)
+    const c = music.continuous
+    this.stageMusic = playback === 'playing' && audio ? {
+      available: true, overall: c.overall, bass: c.bass, high: c.high, kick: music.impulses.kick, drop: music.impulses.drop,
+      stage: music.stage, section: music.section, buildProgress: c.buildProgress, buildConfidence: c.buildConfidence,
+    } : NO_STAGE_MUSIC
+    this.stageMusicTime = timeSec; this.stageMusicIdentity = sourceIdentity; this.stageMusicGeneration = frame.contextGeneration; this.stageMusicPlayback = playback
   }
 
   attach(root: Three.Object3D, userModel?: boolean, _animations?: readonly Three.AnimationClip[], assetId?: string): void {
@@ -113,7 +150,43 @@ export class Cinema2UnifiedUserModelEffects {
     for (const child of [...root.children]) source.add(child)
     if (prepared) { pivot.position.copy(prepared.center); source.position.copy(prepared.center).multiplyScalar(-1) }
     pivot.add(source); root.add(pivot)
-    this.attachment = { root, stage: this.fixedPreview ? null : new Cinema2ModelCinematicStage(this.library, root), identity: assetId, source, pivot, prepared, textures, residents: new Map(), failed: new Map(), active: null, outgoing: null, elapsed: 0, duration: 0, easing: 'linear', requested: null, problem }
+    const previewStage = this.fixedPreview ? this.createPreviewStage(root, source, prepared) : null
+    this.attachment = { root, stage: this.fixedPreview ? null : new Cinema2ModelCinematicStage(this.library, root), previewStage, identity: assetId, source, pivot, prepared, textures, residents: new Map(), failed: new Map(), active: null, outgoing: null, elapsed: 0, duration: 0, easing: 'linear', requested: null, problem }
+  }
+
+  private createPreviewStage(root: Three.Object3D, source: Three.Object3D, prepared: Cinema2PreparedUserModel | null): Cinema2PreviewStage | null {
+    try {
+      if (prepared) return new Cinema2PreviewStage(this.library, root, { center: prepared.center, size: prepared.size, extent: prepared.extent })
+      const T = this.library.THREE, box = new T.Box3().setFromObject(source), center = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3())
+      return box.isEmpty() ? null : new Cinema2PreviewStage(this.library, root, { center, size, extent: Math.max(size.x, size.y, size.z) })
+    } catch {
+      // The stage is decoration: a failure leaves the model preview exactly as it was.
+      return null
+    }
+  }
+
+  private updatePreviewStage(a: Attachment, p: Cinema2ModuleParameterReadFacet, context: Cinema2ModuleUpdateContext, quality: Cinema2RenderQualityLevel): void {
+    if (!a.previewStage) return
+    const fresh = this.stageLookContext !== context
+    if (fresh || !this.stageLook) {
+      this.stageLook = this.stageDirector.update(this.stageMusic, {
+        intensity: scalar(p.get('stageIntensity'), 1, 0, 1.5),
+        haze: scalar(p.get('stageHaze'), .5, 0, 1),
+        wall: scalar(p.get('stageWall'), .6, 0, 1),
+        beams: scalar(p.get('stageBeams'), .7, 0, 1),
+        reflection: scalar(p.get('stageReflection'), .5, 0, 1),
+        sectionLighting: p.get('stageSectionLighting') !== false,
+        reactivity: scalar(p.get('reactivity'), .6, 0, 1),
+      }, fresh ? context.frame.deltaTimeSec : 0)
+      this.stageLookContext = context
+    }
+    const palette: Cinema2PreviewStagePalette = {
+      background: rgb(p.get('stageBackground'), [.025, .035, .045]),
+      primary: rgb(p.get('primary'), [.4, .8, 1]),
+      secondary: rgb(p.get('secondary'), [.55, .65, 1]),
+      accent: rgb(p.get('accent'), [.15, .95, .65]),
+    }
+    a.previewStage.update(this.stageLook, palette, quality, fresh ? context.frame.deltaTimeSec : 0, this.stageMusic.high)
   }
 
   private create(a: Attachment, kind: Cinema2UserModelPreviewKind, key: string, detail: number, sliceCount = 14, sliceAxis = 'y'): Representation | null {
@@ -261,6 +334,7 @@ export class Cinema2UnifiedUserModelEffects {
       a.pivot.scale.setScalar(scalar(p.get('modelScale'), 1, .5, 1.2))
     }
     a.stage?.update(p, this.stageContext === context ? 0 : context.frame.deltaTimeSec, quality); this.stageContext = context
+    this.updatePreviewStage(a, p, context, quality)
     const progress = a.outgoing ? this.progress(a) : 1
     if (a.outgoing && progress >= 1) { a.outgoing.root.visible = false; a.outgoing = null }
     a.source.visible = !a.active
@@ -306,10 +380,10 @@ export class Cinema2UnifiedUserModelEffects {
     a.pending?.cancel(); a.pending = undefined
     for (const resident of a.residents.values()) this.release(a, resident)
     for (const child of [...a.source.children]) root.add(child)
-    a.stage?.dispose(); this.stageContext = null; a.pivot.removeFromParent(); a.prepared?.dispose(); this.attachment = null
+    a.stage?.dispose(); a.previewStage?.dispose(); this.stageContext = null; this.stageLook = null; this.stageLookContext = null; a.pivot.removeFromParent(); a.prepared?.dispose(); this.attachment = null
   }
   dispose(): void { if (this.attachment) this.detach(this.attachment.root); this.latest = null; this.timestamp = null; this.clock.reset(); this.sharedTiming = undefined; this.previousTime = null; this.previousIdentity = null; this.previousGeneration = null; this.fallbackBeats = 0 }
-  estimateAdditionalGpuBytes(): number { return [...(this.attachment?.residents.values() ?? [])].reduce((sum, mode) => sum + mode.effects.estimateAdditionalGpuBytes(), 0) }
+  estimateAdditionalGpuBytes(): number { return [...(this.attachment?.residents.values() ?? [])].reduce((sum, mode) => sum + mode.effects.estimateAdditionalGpuBytes(), 0) + (this.attachment?.previewStage?.estimateGpuBytes() ?? 0) }
   getDiagnostics(): readonly { code: string; message: string }[] {
     const a = this.attachment
     if (!a) return []

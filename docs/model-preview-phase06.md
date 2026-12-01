@@ -477,3 +477,42 @@ standard parameter exposure rule. Its thumbnail, pinned-model summary, search,
 dropdown and Create in Media Manager action no longer appear there. The model
 parameter and its saved binding remain intact; the left Source library continues
 to select the model. Pattern is the first visible control in the Design group.
+
+## Shared stage (2026-12-01)
+
+The four shipped previews (3D Dust, Holographic, Shatter and Slices) share a performance stage in place of the flat black background. `Cinema2PreviewStage` draws it, and `Cinema2PreviewStageDirector` decides its look from the shared music analysis (the same adapter Atl Hoe uses). It sits beside the model pivot in the model root's space, sized from the rest-pose bounds, so representation motion never moves the stage.
+
+### Elements
+
+- **Backdrop:** a deep horizon gradient in the palette's Background colour, with a glow behind the model.
+- **Haze:** drifting haze planes.
+- **LED wall:** slim bars that fade out toward their ends. They fill from the centre with the music's energy and flare on drops.
+- **Floor:** near black, with a planar reflection (three.js `Reflector`, as in Loudmouth). The reflection is off at Low quality and on the RGBA8 fallback.
+- **Light pool:** under the model, pulsing on kicks.
+- **Halo ring:** on the floor. It brightens and grows on kicks and goes dark in breakdowns.
+- **Shockwave:** an expanding floor ring, once per drop.
+- **Beams:** four beams from behind the model. They sweep through builds and fan out on drops.
+- **Spotlight:** a cone and a real spot light for breakdowns.
+
+### Section lighting
+
+| Section | Stage |
+|---|---|
+| Intro | dim |
+| Groove | follows energy |
+| Build | rising haze and beams |
+| Pre-drop | near blackout, entered only when the build is confident and past 92% |
+| Drop | full power, plus the shockwave |
+| Breakdown | the model alone under the spotlight |
+
+With no track playing, the stage holds a calm idle look.
+
+### Controls
+
+The **Stage** group under Design has Stage Intensity, Section Lighting, Haze, LED Wall, Beams and Floor Reflection. With Section Lighting off, the stage only follows energy and kicks. These six controls are counted separately from the preview's own limit of 25 controls.
+
+### Verification
+
+- **Unit tests:** `Cinema2PreviewStageDirector.test.ts` covers the phases, the blackout, one shockwave per drop, the spotlight, the controls and idle. `Cinema2UnifiedUserModelEffects.test.ts` checks that the stage is built beside the model and disposed with it.
+- **Render:** `.development/preview-stage-capture.mjs` renders all four presets through the real runtime, with groove, late-build and drop frames, into `artifacts/preview-stage/`.
+- **Not reproduced in that render:** the deterministic music fixture did not produce the pre-drop blackout, and it cannot simulate a breakdown section. Both are covered only by the director unit tests.
