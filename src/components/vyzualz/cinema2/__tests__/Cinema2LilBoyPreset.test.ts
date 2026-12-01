@@ -14,6 +14,8 @@ import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { LIL_BOY_PATTERNS, lilBoyPatternWeights, lilBoyProgram } from '../modules/lilBoy/LilBoyPatterns'
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from '../presets/Cinema2AfterhoursPreset'
 import type { Cinema2ParameterId } from '../contracts/Cinema2NativePresetManifest'
+import { Cinema2ParameterState } from '../parameters/Cinema2ParameterState'
+import { LIL_BOY_PALETTE } from '../modules/lilBoy/LilBoyDomain'
 import { MOOD_CAPABILITIES, moodTwin } from './support/MoodMigrationHarness'
 
 const controls: LilBoyControls = { hover: .6, sway: .5, gunSpin: .6, recoil: .6, flameLength: 1, eyeGlow: .6 }
@@ -114,7 +116,7 @@ describe('LIL BOY preset', () => {
     const read = performance.n.bind(performance)
     vi.spyOn(performance, 'n').mockImplementation((key, fallback, min, max) => values[key] ?? read(key, fallback, min, max))
     vi.spyOn(performance, 'on').mockImplementation(key => permissions[key] !== false)
-    performance.phase = .45; scene.apply(performance, 'high', { position: [1, 2, 8] })
+    performance.performing=true;performance.phase = .45; scene.apply(performance, 'high', { position: [1, 2, 8] })
     const camera = scene.inspect().lasers[0]!
     expect(camera.firing && camera.camera).toBe(true)
     expect(camera.target[0]).toBeCloseTo(1.18); expect(camera.target[1]).toBeCloseTo(1.91); expect(camera.target[2]).toBeCloseTo(6.9)
@@ -199,7 +201,7 @@ describe('LIL BOY preset', () => {
 
   it('clips crossing rays during takeoff, clears them after retreat, and holds/resets shared-time flight', () => {
     const root=new THREE.Group(),scene=new LilBoyScene(library,root),performance=new LilBoyPerformance()
-    performance.pattern='crossfire';performance.phase=2.45;scene.apply(performance,'high')
+    performance.performing=true;performance.pattern='crossfire';performance.phase=2.45;scene.apply(performance,'high')
     const first=scene.inspect(),hero=root.getObjectByName('lil-boy-mech')!
     expect(first.clearance.mode).toBe('retreat');expect(first.lasers[0]!.blocked).toBe(true)
     const safeSegment=()=>{
@@ -219,6 +221,24 @@ describe('LIL BOY preset', () => {
     vi.spyOn(performance,'text').mockImplementation((key,fallback)=>key==='motion-safety'?'lockoff':fallback)
     performance.time+=.1;scene.apply(performance,'high');expect(scene.inspect().clearance.offset).toEqual([0,0,0]);expect(scene.inspect().lasers.every(l=>!l.visible)).toBe(true)
     scene.dispose()
+  })
+
+  it('migrates the saved original white stock palette once, preserving controls and intentional palettes', () => {
+    const compiled=compileCinema2NativePreset(manifest,{availableCapabilities:MOOD_CAPABILITIES});if(!compiled.ok)throw new Error('compile')
+    const state=new Cinema2ParameterState(compiled.plan.parameters),saved=JSON.parse(state.serialize())
+    const clay={background:[.2,.205,.215,1],body:[.72,.73,.75,1],trim:[.48,.5,.53,1],glow:[.92,.96,1,1],flame:[1,.98,.94,1]}
+    delete saved.presetDefaultsVersion
+    for(const [key,value]of Object.entries(clay))saved.values[`lil-boy-${key}`]=value
+    saved.values['lil-boy-hover']=.37
+    expect(state.restore(saved).ok).toBe(true)
+    for(const [key,value]of Object.entries(LIL_BOY_PALETTE))expect(state.getValue(`lil-boy-${key}` as Cinema2ParameterId)).toEqual(value)
+    expect(state.getValue('lil-boy-hover' as Cinema2ParameterId)).toBe(.37)
+    expect(JSON.parse(state.serialize()).presetDefaultsVersion).toBe(1)
+    saved.presetDefaultsVersion=1;expect(state.restore(saved).ok).toBe(true)
+    expect(state.getValue('lil-boy-body' as Cinema2ParameterId)).toEqual(clay.body)
+    delete saved.presetDefaultsVersion;saved.values['lil-boy-glow']=[.1,.8,.6,1]
+    expect(state.restore(saved).ok).toBe(true);expect(state.getValue('lil-boy-glow' as Cinema2ParameterId)).toEqual([.1,.8,.6,1])
+    expect(state.getValue('lil-boy-body' as Cinema2ParameterId)).toEqual(clay.body)
   })
 
 })

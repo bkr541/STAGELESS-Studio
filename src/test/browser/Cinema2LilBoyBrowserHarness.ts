@@ -58,7 +58,7 @@ const api = {
   event(kind: NightshiftFixtureOptions['event']) { music = { ...music, event: kind, eventId: ++eventId, eventTime: musicTime + .1 }; revision++ },
   timing(options: { paused?: boolean; bpm?: number; sync?: boolean }) { if (options.paused != null) paused = options.paused; if (options.bpm != null) bpm = options.bpm; if (options.sync != null) sync = options.sync },
   seek(time: number) { musicTime = time; revision++ },
-  restart() { const saved = runtime.getParameterState().serialize(); runtime.dispose(); timestamp = targetTime = musicTime = 0;music={...music,event:null};lastEmitted=-1; revision++; const result = create(saved); if (!result.runtime) throw new Error(String(result.error)); runtime = result.runtime; resize(); runtime.start(); refresh() },
+  restart(serialized?:string) { const saved = serialized??runtime.getParameterState().serialize(); runtime.dispose(); timestamp = targetTime = musicTime = 0;music={...music,event:null};lastEmitted=-1; revision++; const result = create(saved); if (!result.runtime) throw new Error(String(result.error)); runtime = result.runtime; resize(); runtime.start(); refresh() },
   realtime(enabled:boolean){realtime=enabled;lastWall=null;targetTime=timestamp},
   showInspector(show: boolean) { host.style.display = show ? 'block' : 'none'; refresh() },
   capture() { return new Promise<string>(resolve => requestAnimationFrame(() => { targetTime = timestamp; resolve(canvas.toDataURL('image/png')) })) },

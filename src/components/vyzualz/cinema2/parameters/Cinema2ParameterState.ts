@@ -9,6 +9,7 @@ import {
   type Cinema2CompiledParameterPlan,
   type Cinema2ParameterSchemaDiagnostic,
 } from './Cinema2ParameterSchema'
+import { cinema2PresetDefaultsVersion, migrateCinema2PresetDefaults } from './Cinema2PresetDefaultsMigration'
 import { isRetiredCinema2ModelPreviewParameter } from './Cinema2ModelPreviewParameterMigration'
 import { getCinema2AutoPerformanceUserDefault, isCinema2AutoPerformanceToggle } from './Cinema2AutoPerformanceDefault'
 
@@ -16,6 +17,7 @@ export const CINEMA2_PARAMETER_STATE_SCHEMA_ID = 'drmvyz.cinema2.parameter-state
 export const CINEMA2_PARAMETER_STATE_SCHEMA_VERSION = 1 as const
 
 export interface Cinema2SerializedParameterState {
+  presetDefaultsVersion?: number
   schemaId: typeof CINEMA2_PARAMETER_STATE_SCHEMA_ID
   schemaVersion: typeof CINEMA2_PARAMETER_STATE_SCHEMA_VERSION
   presetId: Cinema2PresetId
@@ -204,6 +206,7 @@ export class Cinema2ParameterState {
       presetId: this.plan.presetId,
       presetRevision: this.plan.presetRevision,
       values: sortRecord(this.persistentValues),
+      ...(cinema2PresetDefaultsVersion(this.plan.presetId,this.plan.presetRevision)>0?{presetDefaultsVersion:cinema2PresetDefaultsVersion(this.plan.presetId,this.plan.presetRevision)}:{}),
     }
     return JSON.stringify(payload)
   }
@@ -232,7 +235,7 @@ export class Cinema2ParameterState {
     }
     const diagnostics: Cinema2ParameterSchemaDiagnostic[] = []
     const followUserAutoPerformanceDefault = getCinema2AutoPerformanceUserDefault() !== null
-    for (const [key, candidate] of Object.entries(parsed.values)) {
+    for (const [key, candidate] of Object.entries(migrateCinema2PresetDefaults(this.plan.presetId,this.plan.presetRevision,parsed.values,parsed.presetDefaultsVersion))) {
       const definition = this.definitions.get(key as Cinema2ParameterId)
       if (!definition) {
         if (isRetiredCinema2ModelPreviewParameter(this.plan.presetId, this.plan.presetRevision, key)) continue

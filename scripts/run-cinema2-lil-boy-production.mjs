@@ -34,8 +34,8 @@ try {
  const base = await pixels(); await set('intensity', 0); const absent = await pixels(); assert(difference(base, absent) > 1, 'LED hero is visible independently of the background'); await set('intensity', defaults.intensity)
  pass('Visible main mech, two sentinels and five pooled world-space laser lanes')
  await set('motion-safety','full');await api('music',{energy:.65,bass:.7,high:.5});await advance(.6);await api('event','kick');await advance(.15);await api('event','snare');await advance(.15)
- // Hold pose so geometry and effects comparisons do not credit incidental motion.
- await api('timing', { paused: true }); await advance(.1)
+ // Hold simulated time between advance calls with audible input still authorized.
+ // Pausing deliberately suppresses every ray, so it cannot test beam power/width.
  for (const d of definitions.filter(d => ['float', 'integer'].includes(d.type) && !['lil-boy-reactivity', 'lil-boy-animation-rate', 'lil-boy-sentinel-motion', 'lil-boy-camera-amount'].includes(d.id))) {
    const name = d.id.replace('lil-boy-', '')
    await set(name, d.min); const low = await pixels(); await set(name, d.defaultValue); const normal = await pixels(); await set(name, d.max); const high = await pixels()

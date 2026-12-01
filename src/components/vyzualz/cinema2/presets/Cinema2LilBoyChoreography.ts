@@ -16,6 +16,8 @@ export function lilBoyChoreography(module: Cinema2ModuleId, camera: Cinema2Camer
     actions: [{ id: aid(`${name}-pulse`), target: { kind: 'module', ref: cinema2Ref(module), property: name === 'section-change' ? 'section' : name }, operation: 'envelope', composition: 'replace', value: 1, envelope: { attack, hold, release, unit: 'seconds' }, retrigger: 'restart' }],
   })
   return [
+    // Audio permission is independent of Music Reactivity: an armed but silent input cannot drive camera drift.
+    {id:rid('camera-audio-permission'),priority:120,source:{signal:'continuous',path:'audio.features.overallEnergy',capability:'audio.features',scale:-1,offset:1,clamp:[0,1]},actions:[{id:aid('camera-audio-gate'),target:{kind:'camera',ref:cinema2Ref(camera),property:'control.motionAmount'},operation:'multiply',value:0}]},
     continuous('sub', 'audio.bands.sub', 'audio.bands', 160), continuous('bass', 'audio.bands.bass', 'audio.bands', 120), continuous('mid', 'audio.bands.mid', 'audio.bands', 150),
     continuous('high', 'audio.bands.high', 'audio.bands', 100), continuous('air', 'audio.bands.air', 'audio.bands', 120), continuous('energy', 'audio.features.overallEnergy', 'audio.features', 180),
     continuous('vocal', 'audio.features.vocalPresence', 'audio.features', 220), continuous('build', 'director.build', 'visual-director.significance', 200), continuous('impact', 'director.impact', 'visual-director.significance', 150),

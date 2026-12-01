@@ -13,7 +13,7 @@ export class LilBoyPerformance {
   private readonly controller:Cinema2MainframePatternController<LilBoyPattern>
   private readonly auto=new Cinema2PatternAutoPerformance<LilBoyPattern>({buildPattern:'overload',dropPattern:'redline',dropBeats:8,mood:{options:{calm:['patrol','lock-on','siege'],driving:['crossfire','rotor-barrage','lift-off'],tense:['overload','siege','lock-on'],peak:['redline','crossfire','rotor-barrage']}}})
   private identity='';private lastTime:number|null=null;private lastBeat:number|null=null;private lastPattern:LilBoyPattern|null=null;private wasPlaying=false
-  private lastTimestamp:number|null=null;private lastRevision:number|null=null;private lastAuto=false;private suppressEvent:string|null=null;private lastSavedChange=false;private lastSavedTrigger:Cinema2AfterhoursTriggerId='bar4'
+  private lastRevision:number|null=null;private lastAuto=false;private suppressEvent:string|null=null;private lastSavedChange=false;private lastSavedTrigger:Cinema2AfterhoursTriggerId='bar4'
   previousPattern:LilBoyPattern='patrol';patternBlend=1;private fromWeights:readonly number[]|undefined
   private params:Cinema2ModuleParameterReadFacet|null=null
   phase=0;routePhase=0;pattern:LilBoyPattern='patrol';basePattern:LilBoyPattern='patrol'
@@ -28,8 +28,8 @@ export class LilBoyPerformance {
   get musicActive(){return this.wasPlaying}
   musicPresent=false
   time=0
-  get running(){return this.wasPlaying || this.idle}
-  private idle=false
+  performing=false
+  get running(){return this.wasPlaying}
   /** Musical channels are resolved by choreography. At pause the last pose remains held. */
   get response(){return this.audioResponse}
   private audioResponse:Record<string,number>={}
@@ -38,14 +38,13 @@ export class LilBoyPerformance {
     this.params=parameters;this.musicPresent=frame.transport?.sourcePresent===true
     const time=frame.transport?.timeSec??frame.audio?.upstream.timeSec??frame.elapsedTimeSec
     const identity=JSON.stringify([frame.contextGeneration,frame.transport?.trackId,frame.audio?.upstream.sourceId,frame.audio?.upstream.publisherId,frame.audio?.discontinuity.generation,frame.audio?.upstream.analysisRevision,frame.audio?.upstream.timelineRevision])
-    const active=frame.transport?.playing===true&&frame.transport.animationActive&&!frame.transport.paused
-    const idle=!frame.transport?.sourcePresent&&!frame.transport?.paused
-    this.idle=idle
-    const delta=Math.min(.1,Math.max(0,idle&&this.lastTimestamp!==null?(frame.timestampMs-this.lastTimestamp)/1000:frame.deltaTimeSec))
-    this.lastTimestamp=frame.timestampMs
+    const levelEvidence=[frame.audio?.features.overallEnergy,frame.audio?.features.rms].some(s=>s?.available&&typeof s.value==='number'&&Number.isFinite(s.value)&&s.value>0)
+    const active=frame.transport?.sourcePresent===true&&frame.transport.playing&&frame.transport.animationActive&&!frame.transport.paused&&levelEvidence&&(frame.mood?.silence??0)<.5
+    this.performing=active
+    const delta=Math.min(.1,Math.max(0,frame.deltaTimeSec))
     const reset=identity!==this.identity||(this.lastTime!=null&&(time<this.lastTime-.035||time-this.lastTime>Math.max(1,frame.deltaTimeSec*6)))
     if(reset){this.epoch++;this.clock.reset();this.resolver.reset();this.controller.reset();this.auto.reset();this.lastBeat=null;this.phase=0;this.time=0;this.routePhase=0;this.suppressEvent=null;this.patternBlend=1;this.fromWeights=undefined}
-    const timingFrame={...frame,deltaTimeSec:active||idle?delta:0,...(frame.transport?{transport:{...frame.transport,animationActive:active||idle}}:{})}
+    const timingFrame={...frame,deltaTimeSec:active?delta:0,...(frame.transport?{transport:{...frame.transport,animationActive:active}}:{})}
     const beat=this.clock.update(timingFrame,parameters.get('bpm-sync')!==false&&frame.transport?.bpmSync!==false,100).beats
     const authored=LIL_BOY_PATTERNS.find(p=>p.value===parameters.get('pattern'))?.value??'patrol'
     const revision=parameters.getEditRevision?.('pattern')??0
@@ -54,7 +53,7 @@ export class LilBoyPerformance {
     const savedChange=parameters.get('pattern-change')===true
     const automatic=parameters.get('auto-performance')===true&&this.n('reactivity',.75)>0&&frame.transport?.sourcePresent===true&&frame.mood!=null&&(active||frame.transport.paused)
     const controls=this.resolver.update({saved:{patternChange:savedChange,trigger},mood:frame.mood,autoPerformance:automatic})
-    const silence=automatic&&(frame.mood?.silence??0)>.5
+    const silence=!active&&!frame.transport?.paused
     if(active||reset||!frame.transport?.paused||this.n('reactivity',.75)===0){for(const key of ['sub','bass','mid','high','air','energy','vocal','build','impact','kick','snare','downbeat','phrase','drop','bar','section'])this.audioResponse[key]=active&&this.n('reactivity',.75)>0?this.n(key,0):0}
     if(!frame.transport?.paused||reset)this.audioResponse.silence=this.n('reactivity',.75)>0?(frame.mood?.silence??0):0
     const resume=active&&!this.wasPlaying
@@ -76,11 +75,11 @@ export class LilBoyPerformance {
         this.previousPattern=this.pattern;this.pattern=next
         // Automatic changes catch up over 400 ms; explicit manual selection is immediate.
         // While paused, an explicit user edit still previews the selected program immediately.
-        this.patternBlend=reset||changed||(!active&&!idle)||this.safety===0?1:0
+        this.patternBlend=reset||changed||(!active)||this.safety===0?1:0
       }
     }
-    if(this.lastBeat!==null&&this.safety>0&&(active||idle)){
-      const beatDelta=Math.max(0,Math.min(1,beat-this.lastBeat));this.phase+=beatDelta*this.n('animation-rate',1,.25,2)*(active?1:.6);this.time+=delta;this.routePhase=(this.routePhase+beatDelta*.25)%1
+    if(this.lastBeat!==null&&this.safety>0&&active){
+      const beatDelta=Math.max(0,Math.min(1,beat-this.lastBeat));this.phase+=beatDelta*this.n('animation-rate',1,.25,2);this.time+=delta;this.routePhase=(this.routePhase+beatDelta*.25)%1
       this.patternBlend=Math.min(1,this.patternBlend+delta*2.5);if(this.patternBlend===1)this.fromWeights=undefined
     }
     this.lastRevision=revision;this.lastAuto=automatic;this.lastSavedChange=savedChange;this.lastSavedTrigger=trigger
@@ -94,5 +93,5 @@ export class LilBoyPerformance {
       spin:safety*pose.spin*cue.spin,recoilUpper:safety*pose.recoilUpper*cue.recoil*(1+.25*(r.impact??0)),recoilLower:safety*pose.recoilLower*cue.recoil*(1+.25*(r.impact??0)),
       chomp:safety*pose.chomp*this.n('grin',1),flame:Math.min(1.9,pose.flame*cue.thrust),eyes:pose.eyes,pad:pose.pad}
   }
-  inspect(){return {...this.resolver.inspect(),activePattern:this.pattern,basePattern:this.basePattern,patternBlend:this.patternBlend,phase:this.phase,time:this.time,epoch:this.epoch,routePhase:this.routePhase,response:{...this.audioResponse},program:this.program}}
+  inspect(){return {...this.resolver.inspect(),activePattern:this.pattern,basePattern:this.basePattern,patternBlend:this.patternBlend,performing:this.performing,phase:this.phase,time:this.time,epoch:this.epoch,routePhase:this.routePhase,response:{...this.audioResponse},program:this.program}}
 }
