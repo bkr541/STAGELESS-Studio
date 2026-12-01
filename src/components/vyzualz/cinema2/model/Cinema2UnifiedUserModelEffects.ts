@@ -12,6 +12,8 @@ import { shouldResetCinema2MainframeDropState } from '../modules/mainframe/Cinem
 import { Cinema2AtlHoeMusicAdapter } from '../modules/atlHoe/Cinema2AtlHoeMusicAdapter'
 import { Cinema2PreviewStage, type Cinema2PreviewStagePalette } from './Cinema2PreviewStage'
 import { Cinema2PreviewStageDirector, type Cinema2PreviewStageLook, type Cinema2PreviewStageMusic } from './Cinema2PreviewStageDirector'
+import { Cinema2PreviewStageExtras } from './Cinema2PreviewStageExtras'
+import { Cinema2PreviewChoreography, cinema2ChoreographedValue, type Cinema2PreviewChoreographyFrame } from './Cinema2PreviewChoreography'
 import { cinema2RepresentationPatternProperty, cinema2ResolveFractureDetail, CINEMA2_USER_MODEL_PROXY_LIMITS, isCinema2UserModelPreview, type Cinema2UserModelPreviewKind } from './Cinema2UserModelPreviewPatterns'
 
 const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value))
@@ -43,6 +45,8 @@ interface Attachment {
   readonly stage: Cinema2ModelCinematicStage | null
   /** The four shipped previews' shared stage (fixed previews only). */
   readonly previewStage: Cinema2PreviewStage | null
+  /** The preset's own stage elements (fixed previews only). */
+  readonly previewExtras: Cinema2PreviewStageExtras | null
   readonly prepared: Cinema2PreparedUserModel | null
   readonly textures: readonly SourceTexture[]
   readonly residents: Map<string, Representation>
@@ -95,7 +99,15 @@ export class Cinema2UnifiedUserModelEffects {
   private stageMusicPlayback: Cinema2MainframePlaybackState | null = null
   private stageLook: Cinema2PreviewStageLook | null = null
   private stageLookContext: Cinema2ModuleUpdateContext | null = null
-  constructor(private readonly library: Cinema2ThreeLibrary, readonly defaultKind: Cinema2UserModelPreviewKind, private readonly fixedPreview = false) {}
+  // Per-preset moments: the stage's reading shapes the effect's own controls (and Shatter's motion speed) for a frame.
+  private readonly choreography: Cinema2PreviewChoreography
+  private choreographyFrame: Cinema2PreviewChoreographyFrame | null = null
+  private stageSnare = 0
+  private warpedBeats: number | null = null
+  private warpSourceBeats: number | null = null
+  constructor(private readonly library: Cinema2ThreeLibrary, readonly defaultKind: Cinema2UserModelPreviewKind, private readonly fixedPreview = false) {
+    this.choreography = new Cinema2PreviewChoreography(defaultKind)
+  }
 
   update(context: Cinema2ModuleUpdateContext): void {
     const now = context.frame.timestampMs
@@ -121,13 +133,14 @@ export class Cinema2UnifiedUserModelEffects {
     const reset = shouldResetCinema2MainframeDropState(accepted, { timeSec, sourceIdentity, playback }, {
       timeSec: this.stageMusicTime, sourceIdentity: this.stageMusicIdentity, contextGeneration: this.stageMusicGeneration, playback: this.stageMusicPlayback,
     })
-    if (reset) { this.stageMusicAdapter.reset(); this.stageDirector.reset() }
+    if (reset) { this.stageMusicAdapter.reset(); this.stageDirector.reset(); this.choreography.reset(); this.warpedBeats = null }
     const music = this.stageMusicAdapter.update(accepted, this.stageMusicTime, frame.deltaTimeSec, playback, reset)
     const c = music.continuous
     this.stageMusic = playback === 'playing' && audio ? {
       available: true, overall: c.overall, bass: c.bass, high: c.high, kick: music.impulses.kick, drop: music.impulses.drop,
       stage: music.stage, section: music.section, buildProgress: c.buildProgress, buildConfidence: c.buildConfidence,
     } : NO_STAGE_MUSIC
+    this.stageSnare = playback === 'playing' && audio ? music.impulses.snare : 0
     this.stageMusicTime = timeSec; this.stageMusicIdentity = sourceIdentity; this.stageMusicGeneration = frame.contextGeneration; this.stageMusicPlayback = playback
   }
 
@@ -150,19 +163,23 @@ export class Cinema2UnifiedUserModelEffects {
     for (const child of [...root.children]) source.add(child)
     if (prepared) { pivot.position.copy(prepared.center); source.position.copy(prepared.center).multiplyScalar(-1) }
     pivot.add(source); root.add(pivot)
-    const previewStage = this.fixedPreview ? this.createPreviewStage(root, source, prepared) : null
-    this.attachment = { root, stage: this.fixedPreview ? null : new Cinema2ModelCinematicStage(this.library, root), previewStage, identity: assetId, source, pivot, prepared, textures, residents: new Map(), failed: new Map(), active: null, outgoing: null, elapsed: 0, duration: 0, easing: 'linear', requested: null, problem }
+    const { previewStage, previewExtras } = this.fixedPreview ? this.createPreviewStage(root, source, prepared) : { previewStage: null, previewExtras: null }
+    this.attachment = { root, stage: this.fixedPreview ? null : new Cinema2ModelCinematicStage(this.library, root), previewStage, previewExtras, identity: assetId, source, pivot, prepared, textures, residents: new Map(), failed: new Map(), active: null, outgoing: null, elapsed: 0, duration: 0, easing: 'linear', requested: null, problem }
   }
 
-  private createPreviewStage(root: Three.Object3D, source: Three.Object3D, prepared: Cinema2PreparedUserModel | null): Cinema2PreviewStage | null {
+  private createPreviewStage(root: Three.Object3D, source: Three.Object3D, prepared: Cinema2PreparedUserModel | null): { previewStage: Cinema2PreviewStage | null; previewExtras: Cinema2PreviewStageExtras | null } {
+    // The stage and its elements are decoration: a failure leaves the model preview exactly as it was.
+    let bounds: ConstructorParameters<typeof Cinema2PreviewStage>[2] | null = null, previewStage: Cinema2PreviewStage | null = null, previewExtras: Cinema2PreviewStageExtras | null = null
     try {
-      if (prepared) return new Cinema2PreviewStage(this.library, root, { center: prepared.center, size: prepared.size, extent: prepared.extent })
-      const T = this.library.THREE, box = new T.Box3().setFromObject(source), center = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3())
-      return box.isEmpty() ? null : new Cinema2PreviewStage(this.library, root, { center, size, extent: Math.max(size.x, size.y, size.z) })
-    } catch {
-      // The stage is decoration: a failure leaves the model preview exactly as it was.
-      return null
-    }
+      if (prepared) bounds = { center: prepared.center, size: prepared.size, extent: prepared.extent }
+      else {
+        const T = this.library.THREE, box = new T.Box3().setFromObject(source), center = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3())
+        if (!box.isEmpty()) bounds = { center, size, extent: Math.max(size.x, size.y, size.z) }
+      }
+      if (bounds) previewStage = new Cinema2PreviewStage(this.library, root, bounds)
+    } catch { previewStage = null }
+    try { if (bounds) previewExtras = new Cinema2PreviewStageExtras(this.library, root, this.defaultKind, bounds) } catch { previewExtras = null }
+    return { previewStage, previewExtras }
   }
 
   private updatePreviewStage(a: Attachment, p: Cinema2ModuleParameterReadFacet, context: Cinema2ModuleUpdateContext, quality: Cinema2RenderQualityLevel): void {
@@ -179,6 +196,8 @@ export class Cinema2UnifiedUserModelEffects {
         reactivity: scalar(p.get('reactivity'), .6, 0, 1),
       }, fresh ? context.frame.deltaTimeSec : 0)
       this.stageLookContext = context
+      this.choreographyFrame = this.choreography.update(this.stageLook, { snare: this.stageSnare }, fresh ? context.frame.deltaTimeSec : 0, scalar(p.get('stagePresetElements'), .8, 0, 1))
+      this.warpMotion()
     }
     const palette: Cinema2PreviewStagePalette = {
       background: rgb(p.get('stageBackground'), [.025, .035, .045]),
@@ -187,6 +206,25 @@ export class Cinema2UnifiedUserModelEffects {
       accent: rgb(p.get('accent'), [.15, .95, .65]),
     }
     a.previewStage.update(this.stageLook, palette, quality, fresh ? context.frame.deltaTimeSec : 0, this.stageMusic.high)
+    if (a.previewExtras && this.choreographyFrame) {
+      const active = a.active, axis = p.get('sliceAxis')
+      const separation = scalar(cinema2ChoreographedValue(this.choreographyFrame, 'sliceSeparation', scalar(p.get('sliceSeparation'), 1, .05, 1)), 1, 0, 1)
+      a.previewExtras.update(this.stageLook, palette, quality, fresh ? context.frame.deltaTimeSec : 0, {
+        level: scalar(p.get('stagePresetElements'), .8, 0, 1) * scalar(p.get('stageIntensity'), 1, 0, 1.5),
+        kick: this.stageMusic.kick, high: this.stageMusic.high, dropAge: this.choreographyFrame.dropAge, pull: this.choreographyFrame.pull,
+        spread: active ? active.effects.logoEffectAmount() * (active.kind === 'slices' ? separation : 1) : 0,
+        sliceAxis: axis === 'x' || axis === 'z' ? axis : 'y', sliceCount: scalar(p.get('sliceCount'), 14, 2, 24),
+      })
+    }
+  }
+
+  /** Shatter's slow motion before the drop: its motion timeline runs at the choreography's rate, then rejoins the music on a seek. */
+  private warpMotion(): void {
+    const source = this.sharedTiming?.motionBeats, rate = this.choreographyFrame?.motionRate ?? 1
+    if (source === undefined) return
+    const step = this.warpSourceBeats === null ? NaN : source - this.warpSourceBeats
+    this.warpedBeats = this.warpedBeats === null || !Number.isFinite(step) || step < 0 || step > 4 ? source : this.warpedBeats + step * rate
+    this.warpSourceBeats = source
   }
 
   private create(a: Attachment, kind: Cinema2UserModelPreviewKind, key: string, detail: number, sliceCount = 14, sliceAxis = 'y'): Representation | null {
@@ -299,7 +337,10 @@ export class Cinema2UnifiedUserModelEffects {
   private parametersFor(mode: Cinema2UserModelPreviewKind, original: Cinema2ModuleParameterReadFacet): Cinema2ModuleParameterReadFacet {
     const nameFor = (name: string) => name === 'pattern' && mode !== this.defaultKind ? cinema2RepresentationPatternProperty(mode) : name
     return {
-      get: name => this.fixedPreview && name === 'effectPose' ? 'logo-cycle' : this.fixedPreview && ['shatterSpread', 'sliceSeparation', 'voxelSeparation'].includes(name) ? scalar(original.get(name), 1, .05, 1) : name === 'modelYaw' ? 0 : name === 'modelScale' ? 1 : original.get(nameFor(name)),
+      get: name => {
+        const value = this.fixedPreview && name === 'effectPose' ? 'logo-cycle' : this.fixedPreview && ['shatterSpread', 'sliceSeparation', 'voxelSeparation'].includes(name) ? scalar(original.get(name), 1, .05, 1) : name === 'modelYaw' ? 0 : name === 'modelScale' ? 1 : original.get(nameFor(name))
+        return this.fixedPreview && mode === this.defaultKind ? cinema2ChoreographedValue(this.choreographyFrame, name, value) : value
+      },
       getAuthored: name => original.getAuthored(nameFor(name)),
       resolve: name => original.resolve(nameFor(name)),
       getEditRevision: original.getEditRevision ? name => original.getEditRevision!(nameFor(name)) : undefined,
@@ -342,7 +383,8 @@ export class Cinema2UnifiedUserModelEffects {
       try {
       // Keep cached pattern controllers on the same published musical timeline, even while not drawn.
       if (resident.lastUpdate !== context) {
-        resident.effects.update({ ...context, parameters: this.parametersFor(resident.kind, p) }, this.sharedTiming)
+        const warped = this.fixedPreview && resident.kind === 'shatter' && this.sharedTiming && this.warpedBeats !== null ? { ...this.sharedTiming, motionBeats: this.warpedBeats } : this.sharedTiming
+        resident.effects.update({ ...context, parameters: this.parametersFor(resident.kind, p) }, warped)
         resident.lastUpdate = context
       }
       const gain = resident === a.active ? progress : resident === a.outgoing ? 1 - progress : 0
@@ -380,10 +422,10 @@ export class Cinema2UnifiedUserModelEffects {
     a.pending?.cancel(); a.pending = undefined
     for (const resident of a.residents.values()) this.release(a, resident)
     for (const child of [...a.source.children]) root.add(child)
-    a.stage?.dispose(); a.previewStage?.dispose(); this.stageContext = null; this.stageLook = null; this.stageLookContext = null; a.pivot.removeFromParent(); a.prepared?.dispose(); this.attachment = null
+    a.stage?.dispose(); a.previewStage?.dispose(); a.previewExtras?.dispose(); this.stageContext = null; this.stageLook = null; this.stageLookContext = null; this.choreographyFrame = null; this.warpedBeats = null; this.warpSourceBeats = null; a.pivot.removeFromParent(); a.prepared?.dispose(); this.attachment = null
   }
   dispose(): void { if (this.attachment) this.detach(this.attachment.root); this.latest = null; this.timestamp = null; this.clock.reset(); this.sharedTiming = undefined; this.previousTime = null; this.previousIdentity = null; this.previousGeneration = null; this.fallbackBeats = 0 }
-  estimateAdditionalGpuBytes(): number { return [...(this.attachment?.residents.values() ?? [])].reduce((sum, mode) => sum + mode.effects.estimateAdditionalGpuBytes(), 0) + (this.attachment?.previewStage?.estimateGpuBytes() ?? 0) }
+  estimateAdditionalGpuBytes(): number { return [...(this.attachment?.residents.values() ?? [])].reduce((sum, mode) => sum + mode.effects.estimateAdditionalGpuBytes(), 0) + (this.attachment?.previewStage?.estimateGpuBytes() ?? 0) + (this.attachment?.previewExtras?.estimateGpuBytes() ?? 0) }
   getDiagnostics(): readonly { code: string; message: string }[] {
     const a = this.attachment
     if (!a) return []

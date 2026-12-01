@@ -509,10 +509,47 @@ With no track playing, the stage holds a calm idle look.
 
 ### Controls
 
-The **Stage** group under Design has Stage Intensity, Section Lighting, Haze, LED Wall, Beams and Floor Reflection. With Section Lighting off, the stage only follows energy and kicks. These six controls are counted separately from the preview's own limit of 25 controls.
+The **Stage** group under Design has Stage Intensity, Section Lighting, Haze, LED Wall, Beams, Floor Reflection and Preset Elements (see below). With Section Lighting off, the stage only follows energy and kicks. These seven controls are counted separately from the preview's own limit of 25 controls.
 
 ### Verification
 
 - **Unit tests:** `Cinema2PreviewStageDirector.test.ts` covers the phases, the blackout, one shockwave per drop, the spotlight, the controls and idle. `Cinema2UnifiedUserModelEffects.test.ts` checks that the stage is built beside the model and disposed with it.
 - **Render:** `.development/preview-stage-capture.mjs` renders all four presets through the real runtime, with groove, late-build and drop frames, into `artifacts/preview-stage/`.
 - **Not reproduced in that render:** the deterministic music fixture did not produce the pre-drop blackout, and it cannot simulate a breakdown section. Both are covered only by the director unit tests.
+
+## Per-preset elements and moments (2026-12-01)
+
+Each preview adds its own stage elements (`Cinema2PreviewStageExtras`) and section moments (`Cinema2PreviewChoreography`). Both follow the shared stage director's reading.
+
+- **Elements:** additive light, animated on the GPU and drawn beside the model, never inside the representation. They dim with the section, so they go quiet in the pre-drop blackout and the breakdown.
+- **Moments:** they change only what the effect reads for one frame. Saved values are never rewritten.
+
+The **Preset Elements** Stage control (0–1, default 0.8) scales both; at 0 the preview behaves as before.
+
+| Preset | Elements | Moments |
+|---|---|---|
+| 3D Dust | Embers drift down and glow where they land. A vortex funnel spirals in during builds and stays lit through the blackout. | A build lowers Drift and raises Turbulence, pulling the cloud in. The drop raises the dust impulse, blowing the cloud and embers outward. |
+| 3D Holographic | A floor emitter with a projector light cone. Transmission rings rise through the model. Data rain falls in front of the LED wall. | Snares add interference and distortion. The drop adds flash and glow, and sends a full-height scan plane up the model. A breakdown flickers the opacity toward out. |
+| 3D Shatter | Glints orbit the model. Sparks fly on kicks (a bigger burst on the drop). Floor debris jumps as the drop shockwave passes. | Pre-drop runs the shard motion at 10% speed. The drop runs it at up to 4× while the shard impulse bursts the pieces apart. |
+| 3D Slices | A laser plane sweeps through the model along the slice axis. Light leaks from each cut while the slices are open. Soft floor stripes. | A build stacks the slices by lowering Separation (never below the preview minimum of 0.05). The drop releases them with laser fans from behind the model. |
+
+### Not built
+
+These three need changes inside the representations themselves, so they were left out of this pass:
+
+- Dust "Halo Orbit" locking to the stage halo.
+- True mirror-reflective shards. The glints stand in for them.
+- Hi-hat offsets of alternating slices.
+
+Two more were not built:
+
+- **Rejoined Clusters snapping together on the downbeat:** not built.
+- **Light leaks:** they sit at the rest-pose cut positions, widened as the slices open. They do not follow each slice's exact moved position.
+
+### Verification
+
+- **Unit tests:** `Cinema2PreviewChoreography.test.ts` covers each preset's moments, the Preset Elements off switch, and the elements' visibility, quality counts and slice leaks. `Cinema2UnifiedUserModelEffects.test.ts` checks that each preset's elements are built beside the model and disposed with it.
+- **Render:** `.development/preview-stage-capture.mjs` renders all four presets with groove, late-build and drop frames.
+- **Not confirmed by that render:**
+  - The Dust vortex is not visible in the late-build frame.
+  - Motion-only moments (Shatter's slow motion and release, the hologram breakdown flicker) cannot be judged from still frames.

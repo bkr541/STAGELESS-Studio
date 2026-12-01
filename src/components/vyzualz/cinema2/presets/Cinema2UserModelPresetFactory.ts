@@ -15,6 +15,12 @@ export const CINEMA2_USER_MODEL_PREVIEW_DESCRIPTIONS = {
   slices: 'The intact model separates into material-preserving sections and returns to its original geometry.',
   voxel: 'Mesh-intersecting voxel grids fill closed models; open models use an explicitly diagnosed surface shell.',
 } as const
+const PRESET_ELEMENTS_DESCRIPTION: Partial<Record<Cinema2UserModelPreviewKind, string>> = {
+  dust: 'Embers that drift down and glow where they land, and a vortex in builds. A build pulls the dust in; the drop blows it out.',
+  hologram: 'A floor projector with its light cone, rising rings and data rain. Snares glitch the hologram, the drop flashes and scans it, and a breakdown flickers it.',
+  shatter: 'Glints around the model, sparks on kicks and floor debris. The shards slow to near stillness just before the drop, then burst apart on it.',
+  slices: 'A laser plane sweeping through the model, light from the cuts and floor stripes. A build stacks the slices; the drop opens them with laser fans.',
+}
 export function cinema2UserModelPreviewParameterId(kind: Cinema2UserModelPreviewKind, property: string): Cinema2ParameterId { return cinema2StableId<Cinema2ParameterId>(`user-model-${kind}-${property.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase())}`) }
 export function createCinema2UserModelPreset(kind: Cinema2UserModelPreviewKind): Readonly<Cinema2NativePresetManifest> {
   const prefix = `user-model-${kind}`, moduleId = cinema2StableId<Cinema2ModuleId>(`${prefix}-scene`), base = createCinema2UserModelBaseEnvironment(moduleId, prefix)
@@ -77,6 +83,8 @@ export function createCinema2UserModelPreset(kind: Cinema2UserModelPreviewKind):
     parameter('stageWall', 'LED Wall', 'float', .6, 'design', { group: 'Stage', order: 4, min: 0, max: 1, step: .01, description: 'Vertical light bars behind the model that fill with the music\u2019s energy and flare on drops.' }),
     parameter('stageBeams', 'Beams', 'float', .7, 'design', { group: 'Stage', order: 5, min: 0, max: 1, step: .01, description: 'Light beams from the floor behind the model: they sweep through builds and fan out on drops.' }),
     parameter('stageReflection', 'Floor Reflection', 'float', .5, 'design', { group: 'Stage', order: 6, min: 0, max: 1, step: .01, description: 'Reflection of the model and stage in the black floor. Off at Low quality.' }),
+    // Per-preset elements and moments (Cinema2PreviewStageExtras and Cinema2PreviewChoreography).
+    parameter('stagePresetElements', 'Preset Elements', 'float', .8, 'design', { group: 'Stage', order: 7, min: 0, max: 1, step: .01, description: PRESET_ELEMENTS_DESCRIPTION[kind] ?? 'Stage elements and section moments that belong to this preset.' }),
     parameter('cinematicBloom', 'Glow', 'float', kind === 'dust' || kind === 'hologram' ? .35 : .15, 'effects', { order: 0, min: 0, max: 1.5, step: .01 }),
     parameter('background', 'Background', 'color', [.025, .035, .045, 1], 'palette', { order: 0 }),
     parameter('primary', 'Primary', 'color', kind === 'dust' || kind === 'hologram' ? [.4,.8,1,1] : [1,.96,.9,1], 'palette', { order: 1 }),

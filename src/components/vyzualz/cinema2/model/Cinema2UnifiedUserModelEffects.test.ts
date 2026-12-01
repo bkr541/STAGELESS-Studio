@@ -106,9 +106,9 @@ it.each(CINEMA2_SELECTABLE_USER_MODEL_PREVIEWS)('keeps the %s original logo visi
   const manifest = createCinema2UserModelPreset(kind), find = (key: string) => manifest.parameters!.find(p => p.id === cinema2UserModelPreviewParameterId(kind, key))
   for (const key of ['representation', 'defaultRepresentation', 'audioMappingsEnabled', 'audioMap1Target', 'cinematicLook', 'effectPose']) expect(find(key)).toBeUndefined()
   expect(manifest.runtimeParameterConsumers).toBeUndefined()
-  // The preview's own controls stay within 25; the shared Stage group (six controls) is counted on its own.
+  // The preview's own controls stay within 25; the shared Stage group (seven controls) is counted on its own.
   const stage = manifest.parameters!.filter(p => p.group === 'Stage')
-  expect(stage.map(p => p.label)).toEqual(['Stage Intensity', 'Section Lighting', 'Haze', 'LED Wall', 'Beams', 'Floor Reflection'])
+  expect(stage.map(p => p.label)).toEqual(['Stage Intensity', 'Section Lighting', 'Haze', 'LED Wall', 'Beams', 'Floor Reflection', 'Preset Elements'])
   expect(manifest.parameters!.length - stage.length).toBeLessThanOrEqual(25)
   expect(manifest.modules![0].parameterBindings?.stageBackground).toEqual({ $ref: cinema2UserModelPreviewParameterId(kind, 'background') })
   expect(manifest.modules![0].parameters?.effectPose).toBe('logo-cycle')
@@ -122,6 +122,11 @@ it.each(CINEMA2_SELECTABLE_USER_MODEL_PREVIEWS)('keeps the %s original logo visi
   const stageGroup = root.getObjectByName('ModelPreviewStage')!
   expect(stageGroup.parent).toBe(root)
   for (const name of ['StageBackdrop', 'StageLedWall', 'StageFloor', 'StageLightPool', 'StageHalo', 'StageShockwave']) expect(stageGroup.getObjectByName(name), name).toBeDefined()
+  // The preset's own elements sit beside the stage, also outside the representation.
+  const extras = root.getObjectByName(`ModelPreviewStageExtras:${kind}`)!
+  expect(extras.parent).toBe(root)
+  const own = { dust: ['Embers', 'Vortex'], hologram: ['ProjectorCone', 'Emitter', 'Ring0', 'Scan', 'DataRain'], shatter: ['Glints', 'Sparks', 'Debris'], slices: ['LaserPlane', 'Leak0', 'FloorStripes', 'LaserFan'] }[kind as 'dust']
+  for (const name of own) expect(extras.getObjectByName(`StageExtra${name}`), name).toBeDefined()
   const original = root.getObjectByName('UnifiedModelSource')!.children[0] as THREE.Mesh
   const restored = root.getObjectByName('UserModelPreviewSource')!
   expect(restored.visible).toBe(true)
@@ -129,6 +134,7 @@ it.each(CINEMA2_SELECTABLE_USER_MODEL_PREVIEWS)('keeps the %s original logo visi
   expect(controller.inspect().logoAmount).toBe(0)
   controller.dispose()
   expect(root.getObjectByName('ModelPreviewStage')).toBeUndefined()
+  expect(root.getObjectByName(`ModelPreviewStageExtras:${kind}`)).toBeUndefined()
 })
 it('changes actual derived fragment geometry and reassembles it without mutating the source', () => {
   const root = car(), controller = new Cinema2UnifiedUserModelEffects(library, 'shatter')
