@@ -93,6 +93,16 @@
   margin-top: calc(var(--drc-nested-group-spacing) - var(--drc-group-follow));
 }
 
+/* A group that follows controls rather than another group (e.g. a parent's own sliders, then a nested group) sits
+   --drc-group-after-controls-spacing (20px) below them, so the heading reads as a new section, not one more row. */
+:root {
+  --drc-group-after-controls-spacing: 20px;
+}
+
+.drc-body :where(:not(.drc-group) + .drc-group) {
+  margin-top: calc(var(--drc-group-after-controls-spacing) - var(--drc-group-follow));
+}
+
 .drc-group[data-drc-depth='1'] > .drc-header {
   padding-left: var(--drc-nested-inset);
 }

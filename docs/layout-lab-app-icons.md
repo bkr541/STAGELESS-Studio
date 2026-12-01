@@ -103,3 +103,5 @@ Stylesheet rules that target `path` with `fill: none` / `stroke` must not match 
 ## Audio dock Tap tempo artwork
 
 The Tap tempo control to the right of the BPM value uses the user-supplied `metronome1.svg` artwork, embedded as the `metronome` kind in `AppIcon.tsx`. Its SVG metadata identifies an SVG Repo export; no more specific author or license was supplied. The original 512 × 512 path is preserved, with `currentColor` replacing the fixed black fill so hover and disabled colors follow the existing button. This adds no standalone runtime asset.
+
+The Track Manager left-navigation icon uses the user-supplied `usb-svgrepo-com.svg` (SVG Repo export) at the existing `src/assets/navigation/lyric-manager.svg` asset path. Its supplied paths are unchanged; the navigation mask applies the standard idle and active colors. No specific author or license was supplied.

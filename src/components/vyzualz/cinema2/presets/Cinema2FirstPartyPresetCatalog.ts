@@ -1,9 +1,12 @@
+import { CINEMA2_OPTICAL_PRESET_MANIFEST } from './Cinema2OpticalPreset'
 import { CINEMA2_CENTRIFUGE_PRESET_MANIFEST } from './Cinema2CentrifugePreset'
 import { CINEMA2_TRANSIT_PRESET_MANIFEST } from './Cinema2TransitPreset'
 import { CINEMA2_SUBSTATION_PRESET_MANIFEST } from './Cinema2SubstationPreset'
 import { CINEMA2_TRUNK_RATTLE_PRESET_MANIFEST } from './Cinema2TrunkRattlePreset'
 import { CINEMA2_INTERFACE_PRESET_MANIFEST } from './Cinema2InterfacePreset'
 import { CINEMA2_ARC_ANGEL_PRESET_MANIFEST } from './Cinema2ArcAngelPreset'
+import { CINEMA2_ROBOTIC_BIRTH_PRESET_MANIFEST } from './Cinema2RoboticBirthPreset'
+import { CINEMA2_LIL_BOY_PRESET_MANIFEST } from './Cinema2LilBoyPreset'
 import { CINEMA2_SPECTRUM_PRESET_MANIFEST } from './Cinema2SpectrumPreset'
 import { CINEMA2_FRACTURE_PRESET_MANIFEST } from './Cinema2FracturePreset'
 import { CINEMA2_REFRACTION_PRESET_MANIFEST } from './Cinema2RefractionPreset'
@@ -91,7 +94,10 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_CENTRIFUGE_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({role:'reference',manifest:CINEMA2_TRUNK_RATTLE_PRESET_MANIFEST}),
   defineCinema2FirstPartyPreset({role:'reference',manifest:CINEMA2_INTERFACE_PRESET_MANIFEST}),
+  defineCinema2FirstPartyPreset({role:'reference',manifest:CINEMA2_OPTICAL_PRESET_MANIFEST}),
   defineCinema2FirstPartyPreset({role:'reference',manifest:CINEMA2_ARC_ANGEL_PRESET_MANIFEST}),
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_ROBOTIC_BIRTH_PRESET_MANIFEST }),
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_LIL_BOY_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_COLOSSUS_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_EXOSKELETON_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_MONUMENT_PRESET_MANIFEST }),

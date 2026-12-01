@@ -13,6 +13,10 @@ const MAPPED_BY_RULE = 'The preset maps this saved value to its targets through 
 const NEVER_ZOOMS = 'Open Decks never zooms or turns: its only camera movement is the slight left and right sway authored in the preset.'
 
 export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.freeze({
+  optical: Object.freeze({
+    'optical-reactivity': 'User-owned strength of shared choreography and mood drives; never self-modulated.',
+    'optical-sectors': 'Discrete mirror topology; continuous interpolation would pop between angular sector counts.',
+  }),
   ...Object.fromEntries(['form', 'shatter', 'dust', 'hologram', 'slices', 'voxel'].map(kind => {
     const prefix = `user-model-${kind}`
     return [prefix, Object.freeze({

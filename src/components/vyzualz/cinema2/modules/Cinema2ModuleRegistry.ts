@@ -1,9 +1,12 @@
+import { cinema2OpticalNativeModuleDefinition } from './Cinema2OpticalNativeModule'
 import { cinema2CentrifugeNativeModuleDefinition } from './Cinema2CentrifugeNativeModule'
 import { cinema2TransitNativeModuleDefinition } from './Cinema2TransitNativeModule'
 import { cinema2SubstationNativeModuleDefinition } from './Cinema2SubstationNativeModule'
 import { cinema2TrunkRattleNativeModuleDefinition } from './Cinema2TrunkRattleNativeModule'
 import { cinema2InterfaceNativeModuleDefinition } from './Cinema2InterfaceNativeModule'
 import { cinema2ArcAngelNativeModuleDefinition } from './Cinema2ArcAngelNativeModule'
+import { cinema2RoboticBirthNativeModuleDefinition } from './Cinema2RoboticBirthNativeModule'
+import { cinema2LilBoyNativeModuleDefinition } from './Cinema2LilBoyNativeModule'
 import { cinema2SpectrumNativeModuleDefinition } from './Cinema2SpectrumNativeModule'
 import { cinema2FractureNativeModuleDefinition } from './Cinema2FractureNativeModule'
 import { cinema2RefractionNativeModuleDefinition } from './Cinema2RefractionNativeModule'
@@ -395,3 +398,9 @@ if (!substationRegistration.ok) throw new Error('Cinema 2.0 SUBSTATION module re
 
 const centrifugeRegistration = cinema2NativeModuleRegistry.register(cinema2CentrifugeNativeModuleDefinition)
 if (!centrifugeRegistration.ok) throw new Error('Cinema 2.0 CENTRIFUGE module registration failed.')
+const opticalRegistration = cinema2NativeModuleRegistry.register(cinema2OpticalNativeModuleDefinition)
+if (!opticalRegistration.ok) throw new Error('Cinema 2.0 OPTICAL module registration failed.')
+const roboticBirthRegistration = cinema2NativeModuleRegistry.register(cinema2RoboticBirthNativeModuleDefinition)
+if (!roboticBirthRegistration.ok) throw new Error('Cinema 2.0 ROBOTIC BIRTH module registration failed.')
+const lilBoyRegistration = cinema2NativeModuleRegistry.register(cinema2LilBoyNativeModuleDefinition)
+if (!lilBoyRegistration.ok) throw new Error('Cinema 2.0 LIL BOY module registration failed.')
