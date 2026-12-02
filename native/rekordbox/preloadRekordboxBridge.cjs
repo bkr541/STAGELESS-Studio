@@ -45,6 +45,16 @@ contextBridge.exposeInMainWorld('drmvyzNative', Object.freeze({
       return () => ipcRenderer.removeListener('drmvyz:rekordbox:source-changed', listener)
     },
   }),
+  rekordboxLink: Object.freeze({
+    start: () => ipcRenderer.invoke('drmvyz:rekordbox-link:start'),
+    stop: () => ipcRenderer.invoke('drmvyz:rekordbox-link:stop'),
+    getState: () => ipcRenderer.invoke('drmvyz:rekordbox-link:get-state'),
+    onState: callback => {
+      const listener = (_event, state) => callback(state)
+      ipcRenderer.on('drmvyz:rekordbox-link:state', listener)
+      return () => ipcRenderer.removeListener('drmvyz:rekordbox-link:state', listener)
+    },
+  }),
   output: Object.freeze({
     copyWebCastCode: code => ipcRenderer.invoke('drmvyz:output:copy-web-cast-code', code),
     listTargets: () => ipcRenderer.invoke('drmvyz:output:list-targets'),

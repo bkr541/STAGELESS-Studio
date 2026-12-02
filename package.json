@@ -15,6 +15,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
+    "build:rekordbox-link": "node scripts/build-rekordbox-link.mjs",
     "test": "node scripts/run-vitest-partitions.mjs",
     "test:native": "node --test native/**/*.test.cjs",
     "test:watch": "vitest",
@@ -202,6 +203,9 @@
       "package.json"
     ],
     "asar": true,
+    "asarUnpack": [
+      "native/rekordbox/link/bin/**"
+    ],
     "compression": "maximum",
     "mac": {
       "category": "public.app-category.music",

@@ -21,6 +21,7 @@ for (const { scope, status, error } of profileMigration) {
   else if (status !== 'no-old' && status !== 'already-migrated') entry.info(`${scope} migration: ${status}`)
 }
 const { installRekordboxUsbBridge } = require('../native/rekordbox/rekordboxUsbBridge.cjs')
+const { installRekordboxLinkBridge } = require('../native/rekordbox/rekordboxLinkBridge.cjs')
 const { installOutputCastBridge } = require('../native/output/outputCastBridge.cjs')
 const { installDiagnosticsBridge } = require('../native/diagnostics/diagnosticsBridge.cjs')
 const { redactUrlForLog } = require('../native/diagnostics/redactUrl.cjs')
@@ -291,6 +292,7 @@ if (!app.requestSingleInstanceLock()) {
     // Every native bridge receives the checked ipcMain: a request is served only from the app's own page (native/security/trustedIpc.cjs).
     const trustedIpcMain = createTrustedIpcMain({ ipcMain, isTrustedAppUrl, log })
     installRekordboxUsbBridge({ ipcMain: trustedIpcMain, dialog, BrowserWindow, app, log })
+    installRekordboxLinkBridge({ ipcMain: trustedIpcMain, BrowserWindow, app, log })
     installOutputCastBridge({ app, BrowserWindow, ipcMain: trustedIpcMain, screen, shell, clipboard, dialog, isTrustedAppUrl })
     installDiagnosticsBridge({ ipcMain: trustedIpcMain, log, app })
     installSystemMetricsBridge({ app, ipcMain: trustedIpcMain, log })

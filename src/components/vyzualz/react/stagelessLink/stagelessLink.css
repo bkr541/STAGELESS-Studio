@@ -29,3 +29,5 @@
 .sl-metric-label { font: 400 9px/1 var(--type-dock-family, sans-serif); letter-spacing: .1em; color: rgba(196, 207, 211, .58); }
 .sl-metric-value { font: 700 14px/1.1 var(--type-dock-family, sans-serif); font-variant-numeric: tabular-nums; color: #e8f4f8; }
 .sl-foot { font: 400 10px/1.4 var(--type-dock-family, sans-serif); color: rgba(196, 207, 211, .58); }
+.sl-warning { margin: 0; padding: 8px 10px; border: 1px solid rgba(228, 182, 106, .4); border-radius: 6px; font: 400 11px/1.4 var(--type-dock-family, sans-serif); color: #e4b66a; }
+.sl-decks[data-sample='true'] { opacity: .55; }

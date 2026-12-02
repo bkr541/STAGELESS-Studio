@@ -57,6 +57,7 @@ import {
   createLaserDmxShowManagerRuntimeSectionPrograms,
 } from '../showManager/LaserDmxShowManagerDomain'
 import { useRgbWaveformStore } from '../../../features/waveform/rgbWaveformStorage'
+import { startRekordboxLink } from '../../../features/stagelessLink/rekordboxLinkStore'
 import { useStagelessLinkIntegrationEnabled } from '../../../features/stagelessLink/stagelessLinkSettings'
 import { TrackTimelineIcon } from './trackTimeline/TrackTimelineIcon'
 import { resolveTrackTimelineAvailability } from './trackTimeline/trackTimelineAvailability'
@@ -370,6 +371,8 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
   // Turning the integration off closes the window and removes the dock key.
   const stagelessLinkOpen = stagelessLinkEnabled && stagelessLinkRequested
   useEffect(() => { if (!stagelessLinkEnabled) setStagelessLinkOpen(false) }, [stagelessLinkEnabled])
+  // The Rekordbox reader runs only while the Integration setting is on.
+  useEffect(() => (stagelessLinkEnabled ? startRekordboxLink() : undefined), [stagelessLinkEnabled])
   const mediaSourceCapability = getReactMediaSourceCapability(activeReactEngineId)
   const activeMediaId = getReactMediaSourceId(mediaSourceCapability, pixGridState)
   const getMediaDisabledReason = useCallback(
