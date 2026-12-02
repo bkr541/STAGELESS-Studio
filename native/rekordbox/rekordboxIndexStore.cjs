@@ -167,15 +167,18 @@ function createRekordboxIndexStore({ baseDir }) {
     return toStatus(manifest)
   }
 
-  /** The library was deleted from the account: this USB is no longer known to be in it (its scanned index stays for playback). */
-  async function clearCloudSynced(rootPath) {
-    const key = rootKey(path.resolve(rootPath))
+  /** A library was deleted from the account: the USB it came from is no longer known to be in it (its scanned index stays for playback). Works whether or not that USB is mounted. */
+  async function clearCloudSynced(sourceKey) {
     const manifest = await readManifest()
-    const entry = manifest.indexes?.[key]
-    if (!entry) return toStatus(manifest)
-    delete entry.cloudSyncedAt
-    delete entry.pendingExportModifiedAt
-    await writeJson(manifestPath, manifest)
+    let changed = false
+    for (const entry of Object.values(manifest.indexes || {})) {
+      if (entry?.sourceKey === sourceKey && (entry.cloudSyncedAt || entry.pendingExportModifiedAt)) {
+        delete entry.cloudSyncedAt
+        delete entry.pendingExportModifiedAt
+        changed = true
+      }
+    }
+    if (changed) await writeJson(manifestPath, manifest)
     return toStatus(manifest)
   }
 

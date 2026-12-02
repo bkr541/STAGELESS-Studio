@@ -203,10 +203,10 @@ function installRekordboxLibraryImport({ ipcMain, BrowserWindow, app, indexStore
     return indexStore.getStatus()
   })
 
-  ipcMain.handle('drmvyz:rekordbox:forget-library', async (_event, rootPath) => {
+  ipcMain.handle('drmvyz:rekordbox:forget-library', async (_event, sourceKey) => {
     if (!indexStore) return null
-    if (typeof rootPath !== 'string' || !rootPath) return indexStore.getStatus()
-    return indexStore.clearCloudSynced(rootPath)
+    if (typeof sourceKey !== 'string' || !sourceKey) return indexStore.getStatus()
+    return indexStore.clearCloudSynced(sourceKey)
   })
 
   ipcMain.handle('drmvyz:rekordbox:read-track-file', async (_event, identityKey) => {

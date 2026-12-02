@@ -280,3 +280,30 @@ export async function deleteRekordboxLibrary({ userId, sourceKey }: { userId: st
   }
   return { tracksDeleted: orphans.length, tracksKept: trackIds.length - orphans.length }
 }
+
+/** One imported USB in the account's Rekordbox library. */
+export interface RekordboxLibraryEntry {
+  sourceKey: string
+  name: string
+  deviceName: string | null
+  trackCount: number
+  playlistCount: number
+  lastSyncedAt: string | null
+}
+
+/** Every USB library the user has imported, newest first. Read from the account, so it does not depend on any USB being plugged in. */
+export async function listRekordboxLibraries(userId: string): Promise<RekordboxLibraryEntry[]> {
+  const { data, error } = await supabase.from('rekordbox_sources')
+    .select('source_key, root_name, device_name, track_count, playlist_count, last_synced_at, created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+  fail(error, 'Could not read your Rekordbox libraries')
+  return (data ?? []).map(row => ({
+    sourceKey: row.source_key,
+    name: row.root_name,
+    deviceName: row.device_name,
+    trackCount: row.track_count,
+    playlistCount: row.playlist_count,
+    lastSyncedAt: row.last_synced_at,
+  }))
+}

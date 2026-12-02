@@ -23,6 +23,7 @@ import {
 } from '../../../features/rekordboxLibrary/rekordboxLibraryStore'
 import { createLogger } from '../../../lib/logger'
 import { useNotifyCurrentPage } from '../../../stores/notificationStore'
+import type { RekordboxLibraryEntry } from '../../../features/rekordboxLibrary/rekordboxLibraryCloud'
 import { REKORDBOX_VERSIONS, readRekordboxVersion, writeRekordboxVersion } from '../../../features/stagelessLink/stagelessLinkSettings'
 
 export type DjSoftware = 'rekordbox' | 'serato' | 'virtualdj' | 'traktor' | 'engine-dj'
@@ -71,6 +72,8 @@ export function DjSoftwareSettingsPanel() {
     pendingChange: state.pendingChange,
     cancelling: state.cancelling,
     deleting: state.deleting,
+    libraries: state.libraries,
+    loadingLibraries: state.loadingLibraries,
   })))
   const bridge = getNativeRekordboxBridge()
   const notify = useNotifyCurrentPage()
@@ -98,6 +101,7 @@ export function DjSoftwareSettingsPanel() {
   useEffect(() => {
     attachRekordboxLibraryListeners()
     void useRekordboxLibraryStore.getState().loadStatus()
+    void useRekordboxLibraryStore.getState().loadLibraries()
   }, [])
 
   const handleSoftwareChange = (value: string) => {
@@ -120,10 +124,9 @@ export function DjSoftwareSettingsPanel() {
       onChooseDirectory={() => void useRekordboxLibraryStore.getState().chooseDirectory()}
       onImport={rootPath => void useRekordboxLibraryStore.getState().runImport(rootPath)}
       onCancelImport={() => useRekordboxLibraryStore.getState().cancelImport()}
-      onDeleteLibrary={async () => {
-        const rootName = useRekordboxLibraryStore.getState().status?.selectedRootName ?? 'Library'
-        const deleted = await useRekordboxLibraryStore.getState().deleteLibrary()
-        if (deleted) notify({ tone: 'success', title: 'Library deleted', message: `${rootName} was removed from your STAGELESS library.` })
+      onDeleteLibrary={async library => {
+        const deleted = await useRekordboxLibraryStore.getState().deleteLibrary(library.sourceKey)
+        if (deleted) notify({ tone: 'success', title: 'Library deleted', message: `${library.name} was removed from your STAGELESS library.` })
         else notify({ tone: 'error', title: 'Library not deleted', message: useRekordboxLibraryStore.getState().error ?? 'Something went wrong.' })
         return deleted
       }}
@@ -190,7 +193,7 @@ function importResultText(summary: RekordboxImportSummary, counts: RekordboxClou
 /** The DJ Software tab's markup, driven by props so it can be rendered without the native Rekordbox bridge. */
 export function DjSoftwareSettingsView({
   software, onSoftwareChange, version = '7.2.17', onVersionChange = () => undefined, status, loadingStatus, selecting, phase, stage, completed, total, failedStage,
-  error, pendingChange, nativeIndexAvailable, cancelling = false, deleting = false, onChooseDirectory, onImport, onCancelImport = () => undefined,
+  error, pendingChange, nativeIndexAvailable, cancelling = false, deleting = null, libraries = [], loadingLibraries = false, onChooseDirectory, onImport, onCancelImport = () => undefined,
   onDeleteLibrary = () => undefined, onDismissChange,
 }: {
   software: DjSoftware
@@ -212,19 +215,23 @@ export function DjSoftwareSettingsView({
   pendingChange: RekordboxSourceChange | null
   nativeIndexAvailable: boolean
   cancelling?: boolean
-  deleting?: boolean
+  /** Source key of the library being deleted. */
+  deleting?: string | null
+  /** Every library in the account; listed whether or not its USB is plugged in. */
+  libraries?: readonly RekordboxLibraryEntry[]
+  loadingLibraries?: boolean
   onChooseDirectory: () => void
   onImport: (rootPath?: string | null) => void
   onCancelImport?: () => void
-  onDeleteLibrary?: () => void | Promise<boolean>
+  onDeleteLibrary?: (library: RekordboxLibraryEntry) => void | Promise<boolean>
   onDismissChange: () => void
 }) {
   const rekordboxSelected = software === 'rekordbox'
   const running = phase === 'running'
   const imported = Boolean(status?.cloudSyncedAt)
-  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<RekordboxLibraryEntry | null>(null)
   const [typedName, setTypedName] = useState('')
-  const libraryName = status?.selectedRootName ?? ''
+  const libraryName = deleteTarget?.name ?? ''
 
   return (
     <div className="vsm-dj-software">
@@ -297,19 +304,35 @@ export function DjSoftwareSettingsView({
             )}
           </div>
 
-          {imported && status?.selectedRootPath && (
-            <div className="vsm-settings-inline-row vsm-dj-delete-row">
-              <IconChipButton
-                labeled
-                className="dv-icon-chip--danger"
-                icon={<AppIcon kind="delete" size={16} color="currentColor" />}
-                disabled={running || deleting}
-                onClick={() => { setTypedName(''); setDeleteOpen(true) }}
-              >
-                Delete Library
-              </IconChipButton>
-            </div>
-          )}
+          <div className="vsm-dj-libraries" role="group" aria-label="Imported libraries">
+            <span className="rv-ctrl-label">Imported libraries</span>
+            {libraries.length === 0 ? (
+              <span className="vsm-dj-libraries-empty">{loadingLibraries ? 'Loading…' : 'No library imported yet.'}</span>
+            ) : (
+              <ul className="vsm-dj-library-list">
+                {libraries.map(library => (
+                  <li key={library.sourceKey} className="vsm-dj-library-row">
+                    <span className="vsm-dj-library-info">
+                      <span className="vsm-dj-library-name">{library.name}</span>
+                      <span className="vsm-dj-library-detail">
+                        {library.trackCount.toLocaleString()} tracks · {library.playlistCount.toLocaleString()} playlists · Last import: {formatSyncDate(library.lastSyncedAt)}
+                      </span>
+                    </span>
+                    <IconChipButton
+                      className="dv-icon-chip--danger"
+                      icon={<AppIcon kind="delete" size={16} color="currentColor" />}
+                      title={`Delete ${library.name}`}
+                      aria-label={`Delete ${library.name}`}
+                      disabled={running || deleting !== null}
+                      onClick={() => { setTypedName(''); setDeleteTarget(library) }}
+                    >
+                      {`Delete ${library.name}`}
+                    </IconChipButton>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
 
           {!nativeIndexAvailable && !loadingStatus && (
             <DrawerNotice title="Desktop app required" tone="warning" role="status">
@@ -365,16 +388,16 @@ export function DjSoftwareSettingsView({
         </ConfirmDialog>
       )}
 
-      {deleteOpen && (
+      {deleteTarget && (
         <ConfirmDialog
           title="Delete Rekordbox library?"
-          message={`This removes ${libraryName || 'this library'} and the tracks, playlists, cues, beat grids, phrases and waveforms imported from it from your STAGELESS account. Your USB and Rekordbox are not changed. You can import it again later.`}
+          message={`This removes ${libraryName} and the tracks, playlists, cues, beat grids, phrases and waveforms imported from it from your STAGELESS account. Your USB and Rekordbox are not changed, and the USB does not need to be plugged in. You can import it again later.`}
           confirmLabel="Delete Library"
           busyLabel="Deleting…"
-          busy={deleting}
-          confirmDisabled={!libraryName || typedName.trim() !== libraryName}
-          onCancel={() => { if (!deleting) setDeleteOpen(false) }}
-          onConfirm={() => { void Promise.resolve(onDeleteLibrary()).then(deleted => { if (deleted !== false) setDeleteOpen(false) }) }}
+          busy={deleting === deleteTarget.sourceKey}
+          confirmDisabled={typedName.trim() !== libraryName}
+          onCancel={() => { if (!deleting) setDeleteTarget(null) }}
+          onConfirm={() => { void Promise.resolve(onDeleteLibrary(deleteTarget)).then(deleted => { if (deleted !== false) setDeleteTarget(null) }) }}
         >
           <div className="rv-ctrl-row vsm-dj-delete-confirm">
             <span className="rv-ctrl-label-cluster">

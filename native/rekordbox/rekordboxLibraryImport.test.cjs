@@ -174,6 +174,10 @@ test('index store records a library import and only marks the export synced afte
   assert.deepEqual(await store.listSyncedRoots(), [{ rootPath: path.resolve('/Volumes/REVERIE'), exportModifiedAt: '2026-11-29T07:45:26.000Z' }])
   const hit = await store.lookupTracks(['/Volumes/REVERIE/Contents/a.wav'])
   assert.equal(hit.library.tracks[0].rekordboxIdentityKey, 'm:1:2')
+  // Deleting that library from the account clears its mark by source key; the USB does not have to be selected or mounted.
+  assert.equal((await store.clearCloudSynced('other')).cloudSyncedAt, synced.cloudSyncedAt)
+  assert.equal((await store.clearCloudSynced('abc')).cloudSyncedAt, null)
+  assert.deepEqual(await store.listSyncedRoots(), [])
 })
 
 test('resolves a library track to its audio file on a mounted USB, and never outside that USB', async t => {

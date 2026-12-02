@@ -10,7 +10,7 @@ import { RekordboxImportCancelled } from '../../../features/rekordboxLibrary/rek
 import { useRekordboxLibraryStore } from '../../../features/rekordboxLibrary/rekordboxLibraryStore'
 import { NotificationPageProvider, useNotificationStore } from '../../../stores/notificationStore'
 
-const upload = vi.hoisted(() => ({ uploadRekordboxImport: vi.fn(), deleteRekordboxLibrary: vi.fn() }))
+const upload = vi.hoisted(() => ({ uploadRekordboxImport: vi.fn(), deleteRekordboxLibrary: vi.fn(), listRekordboxLibraries: vi.fn() }))
 vi.mock('../../../features/rekordboxLibrary/rekordboxLibraryCloud', async importOriginal => ({ ...(await importOriginal<typeof import('../../../features/rekordboxLibrary/rekordboxLibraryCloud')>()), ...upload }))
 vi.mock('../../../lib/supabase', () => ({ supabase: { auth: { getSession: vi.fn(async () => ({ data: { session: { user: { id: 'user-a' } } } })) } } }))
 
@@ -37,6 +37,8 @@ beforeEach(async () => {
   localStorage.clear()
   useRekordboxLibraryStore.setState(initialStore, true)
   upload.uploadRekordboxImport.mockReset()
+  upload.deleteRekordboxLibrary.mockReset()
+  upload.listRekordboxLibraries.mockReset(); upload.listRekordboxLibraries.mockResolvedValue([])
   releaseImport = null
   progress = null
   useNotificationStore.setState({ events: { ...useNotificationStore.getState().events, react: [] } })
@@ -141,29 +143,38 @@ describe('DjSoftwareSettingsPanel', () => {
     expect(events().some(event => event.tone === 'error')).toBe(false)
   })
 
-  it('deletes the library only after its name is typed', async () => {
-    useRekordboxLibraryStore.setState({ status: { available: true, selectedRootPath: '/Volumes/REVERIE', selectedRootName: 'REVERIE', hasIndex: true, cloudSyncedAt: '2026-11-30T10:00:00.000Z', sourceKey: 'src' } as never })
-    await flush()
+  it('lists every imported library, mounted or not, and deletes only the one whose button was pressed', async () => {
+    const library = (sourceKey: string, name: string) => ({ sourceKey, name, deviceName: null, trackCount: 360, playlistCount: 3, lastSyncedAt: '2026-12-02T10:00:00.000Z' })
+    // REVERIE is the USB selected here; GIGBAG is in the account but is not plugged in (not the selected USB, nothing mounted).
+    upload.listRekordboxLibraries.mockResolvedValue([library('src', 'REVERIE'), library('gig', 'GIGBAG')])
+    const forgetLibrary = vi.fn(async () => ({ available: true, selectedRootPath: '/Volumes/REVERIE', selectedRootName: 'REVERIE', hasIndex: true, cloudSyncedAt: '2026-11-30T10:00:00.000Z', sourceKey: 'src' }))
+    ;(window.drmvyzNative!.rekordbox as { forgetLibrary?: unknown }).forgetLibrary = forgetLibrary
+    await act(async () => { await useRekordboxLibraryStore.getState().loadLibraries() })
+    const rows = [...host.querySelectorAll('.vsm-dj-library-row')]
+    expect(rows.map(row => row.querySelector('.vsm-dj-library-name')?.textContent)).toEqual(['REVERIE', 'GIGBAG'])
+    expect(rows.every(row => row.querySelector('button'))).toBe(true)
+
     upload.deleteRekordboxLibrary.mockResolvedValueOnce({ tracksDeleted: 360, tracksKept: 0 })
-    ;(window.drmvyzNative!.rekordbox as { forgetLibrary?: unknown }).forgetLibrary = vi.fn(async () => ({ available: true, selectedRootPath: '/Volumes/REVERIE', selectedRootName: 'REVERIE', hasIndex: true, cloudSyncedAt: null }))
-    await act(async () => button('Delete Library')?.click())
+    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Delete GIGBAG"]')?.click())
     const confirm = () => [...dialog()!.querySelectorAll('button')].find(b => b.textContent === 'Delete Library') as HTMLButtonElement
-    expect(dialog()?.textContent).toContain('Type REVERIE to confirm')
+    expect(dialog()?.textContent).toContain('Type GIGBAG to confirm')
     expect(confirm().disabled).toBe(true)
     const input = dialog()!.querySelector<HTMLInputElement>('#vsm-dj-delete-name')!
     const type = async (value: string) => act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
       input.dispatchEvent(new Event('input', { bubbles: true }))
     })
-    await type('reverie'); expect(confirm().disabled).toBe(true)
-    await type('REVERIE'); expect(confirm().disabled).toBe(false)
+    await type('gigbag'); expect(confirm().disabled).toBe(true)
+    await type('REVERIE'); expect(confirm().disabled).toBe(true) // another library's name does not unlock it
+    await type('GIGBAG'); expect(confirm().disabled).toBe(false)
     await act(async () => confirm().click())
     await flush()
-    expect(upload.deleteRekordboxLibrary).toHaveBeenCalledWith({ userId: 'user-a', sourceKey: 'src' })
+    expect(upload.deleteRekordboxLibrary).toHaveBeenCalledTimes(1)
+    expect(upload.deleteRekordboxLibrary).toHaveBeenCalledWith({ userId: 'user-a', sourceKey: 'gig' })
+    expect(forgetLibrary).toHaveBeenCalledWith('gig')
     expect(dialog()).toBeNull()
+    expect([...host.querySelectorAll('.vsm-dj-library-name')].map(node => node.textContent)).toEqual(['REVERIE'])
     expect(events().some(event => event.title === 'Library deleted')).toBe(true)
-    expect(host.textContent).toContain('Not imported')
-    expect(button('Delete Library')).toBeUndefined()
   })
 
   it('offers non-functional DJ providers as coming-soon choices', async () => {

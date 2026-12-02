@@ -33,7 +33,7 @@ contextBridge.exposeInMainWorld('drmvyzNative', Object.freeze({
     getImportBatch: (sessionId, offset, limit) => ipcRenderer.invoke('drmvyz:rekordbox:import-batch', sessionId, offset, limit),
     finishImport: (sessionId, outcome) => ipcRenderer.invoke('drmvyz:rekordbox:finish-import', sessionId, outcome),
     checkSources: () => ipcRenderer.invoke('drmvyz:rekordbox:check-sources'),
-    forgetLibrary: rootPath => ipcRenderer.invoke('drmvyz:rekordbox:forget-library', rootPath),
+    forgetLibrary: sourceKey => ipcRenderer.invoke('drmvyz:rekordbox:forget-library', sourceKey),
     readTrackFile: identityKey => ipcRenderer.invoke('drmvyz:rekordbox:read-track-file', identityKey),
     onImportProgress: callback => {
       const listener = (_event, progress) => callback(progress)

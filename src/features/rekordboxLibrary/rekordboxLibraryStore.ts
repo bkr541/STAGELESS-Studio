@@ -8,7 +8,7 @@ import {
   type RekordboxIndexStatus,
   type RekordboxSourceChange,
 } from '../rekordboxImport/nativeBridge'
-import { deleteRekordboxLibrary, RekordboxImportCancelled, throwIfCancelled, uploadRekordboxImport, type RekordboxCloudCounts } from './rekordboxLibraryCloud'
+import { deleteRekordboxLibrary, listRekordboxLibraries, RekordboxImportCancelled, type RekordboxLibraryEntry, throwIfCancelled, uploadRekordboxImport, type RekordboxCloudCounts } from './rekordboxLibraryCloud'
 
 const log = createLogger('react', 'RekordboxLibrary')
 
@@ -37,7 +37,11 @@ interface RekordboxLibraryState {
   counts: RekordboxCloudCounts | null
   /** Cancel was pressed; the import stops at its next safe point. */
   cancelling: boolean
-  deleting: boolean
+  /** The source key of the library being deleted, if one is. */
+  deleting: string | null
+  /** Every USB library in the account (read from the account, so it lists libraries whose USB is not plugged in). */
+  libraries: RekordboxLibraryEntry[]
+  loadingLibraries: boolean
   /** A synced USB that is mounted with a newer Rekordbox export than the one in the library. */
   pendingChange: RekordboxSourceChange | null
   loadStatus(): Promise<void>
@@ -46,8 +50,9 @@ interface RekordboxLibraryState {
   runImport(rootPath?: string | null): Promise<boolean>
   /** Stops a running import at its next safe point (the native read cannot be interrupted; the upload stops before its next batch). */
   cancelImport(): void
-  /** Deletes the selected USB's library from the account. Resolves true when it is gone. */
-  deleteLibrary(): Promise<boolean>
+  loadLibraries(): Promise<void>
+  /** Deletes that one library from the account; its USB does not need to be plugged in. Resolves true when it is gone. */
+  deleteLibrary(sourceKey: string): Promise<boolean>
   dismissChange(): void
 }
 
@@ -72,7 +77,9 @@ export const useRekordboxLibraryStore = create<RekordboxLibraryState>((set, get)
   summary: null,
   counts: null,
   cancelling: false,
-  deleting: false,
+  deleting: null,
+  libraries: [],
+  loadingLibraries: false,
   pendingChange: null,
 
   async loadStatus() {
@@ -132,6 +139,7 @@ export const useRekordboxLibraryStore = create<RekordboxLibraryState>((set, get)
       const status = await bridge.finishImport(sessionId, { succeeded: true })
       activeImport = null
       set({ phase: 'succeeded', stage: 'complete', counts, status: status ?? get().status, pendingChange: null, cancelling: false })
+      void get().loadLibraries()
       log.info('Rekordbox library import completed', { rootName: session.summary.rootName, tracks: session.summary.trackCount, ...counts })
       return true
     } catch (error) {
@@ -158,18 +166,35 @@ export const useRekordboxLibraryStore = create<RekordboxLibraryState>((set, get)
     set({ cancelling: true })
   },
 
-  async deleteLibrary() {
+  async loadLibraries() {
+    set({ loadingLibraries: true })
+    try {
+      const userId = await currentUserId()
+      set({ libraries: userId ? await listRekordboxLibraries(userId) : [] })
+    } catch (error) {
+      log.error('Rekordbox libraries could not be listed', { error: error instanceof Error ? error.message : String(error) })
+    } finally {
+      set({ loadingLibraries: false })
+    }
+  },
+
+  async deleteLibrary(sourceKey) {
     const bridge = getNativeRekordboxBridge()
-    const status = get().status
-    if (get().deleting || get().phase === 'running' || !status?.sourceKey || !status.selectedRootPath) return false
-    set({ deleting: true, error: null })
+    if (get().deleting || get().phase === 'running' || !sourceKey) return false
+    set({ deleting: sourceKey, error: null })
     try {
       const userId = await currentUserId()
       if (!userId) throw new Error('Sign in to delete your Rekordbox library.')
-      await deleteRekordboxLibrary({ userId, sourceKey: status.sourceKey })
-      const next = await bridge?.forgetLibrary?.(status.selectedRootPath)
-      set({ status: next ?? { ...status, cloudSyncedAt: null }, phase: 'idle', stage: null, summary: null, counts: null, pendingChange: null })
-      log.info('Rekordbox library deleted', { rootName: status.selectedRootName })
+      await deleteRekordboxLibrary({ userId, sourceKey })
+      // The deleted library's USB, if it is the one selected here, stops being marked as in the library.
+      const next = await bridge?.forgetLibrary?.(sourceKey)
+      const status = get().status
+      set({
+        status: next ?? (status?.sourceKey === sourceKey ? { ...status, cloudSyncedAt: null } : status),
+        libraries: get().libraries.filter(library => library.sourceKey !== sourceKey),
+        pendingChange: null,
+      })
+      log.info('Rekordbox library deleted', { sourceKey })
       return true
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
@@ -177,7 +202,7 @@ export const useRekordboxLibraryStore = create<RekordboxLibraryState>((set, get)
       log.error('Rekordbox library delete failed', { error: message })
       return false
     } finally {
-      set({ deleting: false })
+      set({ deleting: null })
     }
   },
 
