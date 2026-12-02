@@ -40,7 +40,16 @@ try {
   assert.equal((await inspect()).wingJoints, 6)
   assert.equal((await inspect()).armRigs, 2)
   assert.equal((await inspect()).architecture, false)
+  assert.equal((await inspect()).celestialSatellites, 7)
+  assert.equal((await inspect()).celestialTetrahedra, 2)
+  assert.equal((await inspect()).celestialDiamondCages, 2)
+  assert.equal((await inspect()).celestialOrbs, 3)
+  assert.equal((await inspect()).celestialDiagramSegments, 20)
+  assert.equal((await inspect()).celestialDiagramNodes, 22)
   assert.equal((await inspect()).ascensionPose, 0, 'Idle does not enter the enhanced performance pose')
+  await page.setViewportSize({ width: 1500, height: 864 }); await advance(.04); await capture('celestial-enhanced-production')
+  await set('model-visible', false); await capture('celestial-geometry-only'); await set('model-visible', true)
+  await page.setViewportSize({ width: W, height: H }); await advance(.04)
   const baseline = await pixels(); await capture('original-baseline')
   await set('model-visible', false); const absent = await pixels()
   const heroDifference = difference(baseline, absent, [140, 35, 500, 330])
@@ -57,6 +66,12 @@ try {
     await set(control, defaults[control])
   }
   report.passed.push('Wing/arm spread, articulation, motion, scale, blend, levitation and halo controls visibly change geometry')
+  for (const [control, value] of Object.entries({ 'environment-density': .55, 'ring-intensity': .8, 'fragment-formation': .7, 'platform-lighting': .8, 'crown-reactor': .8, 'fixture-lighting': .8, 'pillar-lighting': .85 })) {
+    await set(control, 0); const off = await pixels(); await set(control, 1); const change = difference(off, await pixels())
+    assert(change > .01, `${control} visibly controls the celestial geometry (${change})`)
+    report.measurements.push({ control, change }); await set(control, value)
+  }
+  report.passed.push('Seven reference satellites and celestial diagram present; backdrop, fragments, frame inlays, nodes and arcs obey their controls')
 
   const signatures = []
   for (const pattern of ['awakening', 'divine-orbit', 'communion', 'ascension', 'revelation', 'eclipse', 'judgment', 'transcendence', 'procession', 'incantation', 'cathedral', 'dissolution']) {

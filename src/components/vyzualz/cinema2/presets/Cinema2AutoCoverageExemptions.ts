@@ -122,6 +122,14 @@ export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Reco
     'monument-pedestal-height': 'Authored geometry, fit, typography or modulation authority; never changed by Auto Performance.',
     'monument-hall-depth': 'Authored geometry, fit, typography or modulation authority; never changed by Auto Performance.',
   }),
+  'ion-field': Object.freeze({
+    'ion-field-reactivity': 'User-owned modulation authority; never changed by Auto Performance.',
+    'ion-field-model-scale': 'User-owned fit; never changed by Auto Performance.',
+    'ion-field-model-yaw': 'User-owned alignment; never changed by Auto Performance.',
+    'ion-field-arc-intensity': 'Flash-safety brightness limit; never raised by Auto Performance.',
+    'ion-field-key-light': 'Authored key light; Auto Performance moves rim, fog and arcs instead.',
+    'ion-field-under-light': 'Authored underlight; never modulated.',
+  }),
   exoskeleton: Object.freeze({
     'exoskeleton-reactivity': 'User-owned fit, alignment or modulation authority; never changed by Auto Performance.',
     'exoskeleton-model-scale': 'User-owned fit, alignment or modulation authority; never changed by Auto Performance.',

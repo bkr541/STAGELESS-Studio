@@ -1,3 +1,4 @@
+import { applyCinema2FakeDiamondMaterial } from '../../model/Cinema2FakeDiamondMaterial'
 import { resolveCinema2ModelPresentation, type Cinema2ModelPresentation } from '../../model/Cinema2ModelPresentation'
 import type * as ThreeNamespace from 'three'
 import type { Cinema2RenderQualityLevel } from '../../contracts/Cinema2NativePresetManifest'
@@ -482,6 +483,7 @@ export class Cinema2ThreeSceneBridge {
       // Per-instance material clones so overrides never touch the shared asset; textures and geometry stay shared.
       const cloned = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((material, index) => {
         const standard = material.clone() as ThreeNamespace.MeshStandardMaterial
+        applyCinema2FakeDiamondMaterial(this.library.THREE, standard)
         if ((standard as { isMeshStandardMaterial?: boolean }).isMeshStandardMaterial) {
           const physical = standard as Partial<ThreeNamespace.MeshPhysicalMaterial>
           materials.push({

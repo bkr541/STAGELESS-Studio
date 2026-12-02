@@ -1,3 +1,4 @@
+import { applyCinema2FakeDiamondMaterial } from './Cinema2FakeDiamondMaterial'
 import type * as Three from 'three'
 import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary'
 import type { Cinema2PreparedUserModel } from './Cinema2UserModelPreparation'
@@ -160,7 +161,11 @@ export function buildCinema2UserModelSlices(library: Cinema2ThreeLibrary, prepar
     if (!(height > epsilon)) throw new Error('This model has no vertical thickness to slice. The original model is kept visible.')
     const offsets = meshes.map(mesh => {
       const offset = result.materials.length
-      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) result.materials.push(material.clone())
+      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        const clone = material.clone()
+        applyCinema2FakeDiamondMaterial(T, clone)
+        result.materials.push(clone)
+      }
       return offset
     })
     const budget = { triangles: 0, groups: 0 }, boundaries = Array.from({ length: count + 1 }, (_, i) => -height / 2 + height * (i + (i > 0 && i < count ? Math.sin(i * 4.71 + seed * 2.399) * Math.min(.4, Math.max(0, irregularity)) : 0)) / count)

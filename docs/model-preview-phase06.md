@@ -494,7 +494,7 @@ The director's fields drive them: `wall` and `wallFlare` the overhead light, `po
 
 ### Logo fit
 
-`Cinema2PreviewFit.ts` scales the rest pose so it nearly fills the middle area (78% of the visible width or height, whichever limits it), for any logo or model and any window shape. Small logos scale up, and oversized models scale down so they are never cropped. The camera is fixed (38 degree vertical field of view, authored distance), so the visible rectangle follows from the Stage's aspect. The footprint includes depth so a deep model stays inside the frame as it turns. Model Scale (0.5 to 1.2) and Camera Distance still apply on top, and the preset's own elements grow with the model.
+`Cinema2PreviewFit.ts` scales the rest pose so it nearly fills the middle area (55% of the visible width or height, whichever limits it), for any logo or model and any window shape. Small logos scale up, and oversized models scale down so they are never cropped. The camera is fixed (38 degree vertical field of view, authored distance), so the visible rectangle follows from the Stage's aspect. The footprint includes depth so a deep model stays inside the frame as it turns. Model Scale (0.5 to 1.2) and Camera Distance still apply on top, and the preset's own elements grow with the model.
 
 ### Section lighting
 

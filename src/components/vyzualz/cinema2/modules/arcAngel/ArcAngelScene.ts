@@ -1,12 +1,11 @@
 import type * as Three from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import { ArcAngelSculpture } from './ArcAngelSculpture'
+import { ArcAngelCelestialGeometry } from './ArcAngelCelestialGeometry'
 import { blendArcAngelPose, clamp01 } from './ArcAngelDomain'
 import { blendArcAngelStage } from './ArcAngelPatterns'
 import type { ArcAngelPerformance } from './ArcAngelPerformance'
 
-type Ring = { root: Three.Group; arcs: Three.Mesh<Three.TorusGeometry,Three.MeshStandardMaterial>[] }
-type Prism = { root: Three.Group; mesh: Three.Mesh<Three.BufferGeometry,Three.MeshStandardMaterial>; edge: Three.InstancedMesh<Three.CylinderGeometry,Three.MeshBasicMaterial>; base: Three.Vector3 }
 const TAU=Math.PI*2,HISTORY=12,PARTICLES=90
 const seed=(n:number)=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)}
 
@@ -15,11 +14,7 @@ export class ArcAngelScene {
   private readonly geometry=new Set<Three.BufferGeometry>()
   private readonly materials=new Set<Three.Material>()
   private readonly sculpture:ArcAngelSculpture
-  private readonly orbit:Three.Group
-  private readonly rings:Ring[]=[]
-  private readonly prisms:Prism[]=[]
-  private readonly markers:Three.LineLoop<Three.BufferGeometry,Three.LineBasicMaterial>[]=[]
-  private readonly ticks:Three.MeshStandardMaterial
+  private readonly celestial:ArcAngelCelestialGeometry
   private readonly sky:Three.ShaderMaterial
   private readonly ripples:Three.Mesh<Three.TorusGeometry,Three.MeshBasicMaterial>[]=[]
   private readonly particles:Three.Points<Three.BufferGeometry,Three.PointsMaterial>
@@ -51,37 +46,7 @@ export class ArcAngelScene {
         #include <colorspace_fragment>
       }`}))
     const sky=new T.Mesh(this.geo(new T.SphereGeometry(42,32,16)),this.sky);sky.name='arc-angel-open-atmosphere';sky.renderOrder=-100;root.add(sky)
-    this.orbit=new T.Group();this.orbit.name='arc-angel-sparse-orbits';this.orbit.position.set(0,.1,-1.6);root.add(this.orbit)
-    this.ticks=this.mat(new T.MeshStandardMaterial({color:0x8d9693,emissive:0xb6b6a7,emissiveIntensity:.35,roughness:.7,metalness:.15}))
-    const dummy=new T.Object3D(),tickGeometry=this.geo(new T.BoxGeometry(.012,.046,.012))
-    for(let i=0;i<3;i++) {
-      const radius=[3.65,4.55,5.45][i]!,group=new T.Group();group.name=`arc-angel-orbit-${i}`;group.position.z=-i*.42;group.rotation.set(.04+i*.04,-.08+i*.02,.1+i*.36);this.orbit.add(group)
-      const wire=this.mat(new T.MeshBasicMaterial({color:0x9a9d93,transparent:true,opacity:.38}));group.add(new T.Mesh(this.geo(new T.TorusGeometry(radius,.006,5,192)),wire))
-      const tickCount=64+i*16,ticks=new T.InstancedMesh(tickGeometry,this.ticks,tickCount)
-      for(let j=0;j<tickCount;j++){const angle=j*TAU/tickCount;dummy.position.set(Math.cos(angle)*radius,Math.sin(angle)*radius,.012);dummy.rotation.set(0,0,angle-Math.PI/2);dummy.scale.set(1,j%8===0?2.3:.7,1);dummy.updateMatrix();ticks.setMatrixAt(j,dummy.matrix)}group.add(ticks)
-      const arcs:Ring['arcs']=[]
-      for(let j=0;j<4;j++) {
-        const material=this.mat(new T.MeshStandardMaterial({color:0xa3afb1,emissive:0xe1c9a8,emissiveIntensity:.7,metalness:.18,roughness:.6}))
-        const arc=new T.Mesh(this.geo(new T.TorusGeometry(radius,.035+(j%2)*.018,5,24,.16+j*.055)),material);arc.rotation.z=j*TAU/4+i*.65;arc.position.z=.02;group.add(arc);arcs.push(arc)
-      }
-      this.rings.push({root:group,arcs})
-    }
-    const cube=this.geo(new T.BoxGeometry(1,1,1)),tetra=this.geo(new T.TetrahedronGeometry(1,0)),edgeGeometry=this.geo(new T.CylinderGeometry(.012,.012,1,6))
-    const specs=[[-4.7,-1.6,1.6,.75,0],[3.0,-2.5,1.5,.35,0],[5.7,-2.8,1.8,1.65,1],[-6.1,3.1,1.8,2.0,1],[4.0,-1.1,-.4,.22,0],[-3.1,3.0,-1.4,.10,0]]
-    for(let i=0;i<specs.length;i++) {
-      const [x,y,z,size,shape]=specs[i]!,group=new T.Group();group.name=`arc-angel-floating-prism-${i}`;group.position.set(x!,y!,z!);group.scale.setScalar(size!);root.add(group)
-      const material=this.mat(new T.MeshStandardMaterial({color:0x243840,roughness:.58,metalness:.3,flatShading:true}))
-      const geometry=shape?tetra:cube,mesh=new T.Mesh(geometry,material);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh)
-      const edges=this.geo(new T.EdgesGeometry(geometry)),positions=edges.getAttribute('position'),edge=new T.InstancedMesh(edgeGeometry,this.mat(new T.MeshBasicMaterial({color:0xffe5bd,transparent:true,opacity:.8})),positions.count/2)
-      const start=new T.Vector3(),end=new T.Vector3(),direction=new T.Vector3(),up=new T.Vector3(0,1,0)
-      for(let j=0;j<positions.count;j+=2){start.fromBufferAttribute(positions,j);end.fromBufferAttribute(positions,j+1);direction.subVectors(end,start);const length=direction.length();dummy.position.addVectors(start,end).multiplyScalar(.5);dummy.quaternion.setFromUnitVectors(up,direction.normalize());dummy.scale.set(1,length,1);dummy.updateMatrix();edge.setMatrixAt(j/2,dummy.matrix)}
-      group.add(edge)
-      this.prisms.push({root:group,mesh,edge,base:group.position.clone()})
-    }
-    const circle=this.geo(new T.BufferGeometry().setFromPoints(Array.from({length:49},(_,i)=>new T.Vector3(Math.cos(i*TAU/48),Math.sin(i*TAU/48),0))))
-    for(const [i,point] of [[-5.0,2.2,-.5],[4.8,3.0,-2],[5.7,-.5,-1],[-4.9,-1.0,-1],[1.2,4.2,-2],[-1.9,3.8,-2],[3.7,4.6,-2]].entries()) {
-      const marker=new T.LineLoop(circle,this.mat(new T.LineBasicMaterial({color:0xe8e3cf,transparent:true,opacity:.8})));marker.position.fromArray(point);marker.scale.setScalar(.045+(i%3)*.027);marker.name='arc-angel-celestial-marker';root.add(marker);this.markers.push(marker)
-    }
+    this.celestial=new ArcAngelCelestialGeometry(lib,root)
     const waveGeometry=this.geo(new T.TorusGeometry(1,.008,5,160))
     for(let i=0;i<2;i++){const wave=new T.Mesh(waveGeometry,this.mat(new T.MeshBasicMaterial({color:0xf2d1ae,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending})));wave.position.set(0,.1,-1.3-i*.3);root.add(wave);this.ripples.push(wave)}
     const particles=this.geo(new T.BufferGeometry());particles.setAttribute('position',new T.BufferAttribute(this.particlePositions,3).setUsage(T.DynamicDrawUsage));this.particles=new T.Points(particles,this.mat(new T.PointsMaterial({color:0xe6e9df,size:.016,transparent:true,opacity:.35,depthWrite:false,blending:T.AdditiveBlending})));this.particles.frustumCulled=false;root.add(this.particles)
@@ -100,21 +65,7 @@ export class ArcAngelScene {
     this.sculpture.apply(p,quality,gain)
     this.tint(this.sky.uniforms.background!.value as Three.Color,p,'background');this.tint(this.sky.uniforms.warm!.value as Three.Color,p,'primary');this.tint(this.sky.uniforms.cool!.value as Three.Color,p,'secondary');this.sky.uniforms.beamWidth!.value=n('beam-width',.55)
     this.sky.uniforms.celestial!.value=celestial*n('atmosphere',.28)*Math.min(1,n('flash-accents',.45)*2)
-    const density=n('environment-density',.55),ringGain=n('ring-intensity',.8)*gain
-    this.orbit.visible=density>0;this.orbit.scale.z=n('spatial-depth',1,.6,1.5)
-    this.tint(this.ticks.color,p,'structural');this.tint(this.ticks.emissive,p,'accent');this.ticks.emissiveIntensity=gain*n('pillar-lighting',.85)*(.15+.25*cue.pillar+.25*hit)
-    for(const [i,ring] of this.rings.entries()) {
-      ring.root.visible=i<Math.ceil(density*3);ring.root.rotation.z=.1+i*.36+motion*n('ring-rotation',.65)*(.12*phase*pose.ringSpeed+.06*Math.sin(phase*.13+i))
-      for(const [j,arc] of ring.arcs.entries()){this.tint(arc.material.color,p,'structural');this.tint(arc.material.emissive,p,j%2?'secondary':'accent');arc.material.emissiveIntensity=ringGain*(.45+.65*cue.floor+.5*hit)*(.3+.7*n('fixture-lighting',.8))}
-    }
-    for(const [i,prism] of this.prisms.entries()) {
-      const drift=motion*n('platform-movement',.6)*n('fixture-movement',.7)
-      prism.root.position.copy(prism.base);prism.root.position.y+=drift*.12*Math.sin(phase*.25+i)
-      prism.root.rotation.set(.35+i*.45+drift*.035*phase,.3+i*.72+drift*.04*phase,.25+i*.38)
-      prism.root.visible=n('fragment-formation',.7)>0&&i<Math.max(1,Math.ceil(n('fragment-formation',.7)*specCount))
-      this.tint(prism.mesh.material.color,p,'structural');this.tint(prism.edge.material.color,p,i%2?'secondary':'accent');prism.edge.material.color.multiplyScalar(1.2+gain*1.5*n('platform-lighting',.8));prism.edge.material.opacity=.25+.55*n('platform-lighting',.8)
-    }
-    for(const marker of this.markers){this.tint(marker.material.color,p,'accent');marker.material.opacity=gain*n('crown-reactor',.8)*(.6+.25*cue.crown)}
+    this.celestial.apply(p,gain)
     for(const [i,wave] of this.ripples.entries()){const f=(phase*.12*motion+i*.43)%1;wave.scale.setScalar(3.4+f*2.8);this.tint(wave.material.color,p,'accent');wave.material.opacity=gain*n('impact-waves',.65)*Math.max(hit,celestial*n('flash-accents',.45))*(1-f)*.25}
     const count=Math.floor((quality==='low'?30:PARTICLES)*n('particles',.65));this.particles.geometry.setDrawRange(0,count);this.tint(this.particles.material.color,p,'accent');this.particles.material.opacity=gain*(.15+.2*a('air')+.5*celestial*n('flash-accents',.45))
     for(let i=0;i<count;i++){
@@ -135,7 +86,6 @@ export class ArcAngelScene {
     this.trails.geometry.setDrawRange(0,offset/3);this.trails.geometry.attributes.position!.needsUpdate=true;this.tint(this.trails.material.color,p,'accent');this.trails.material.opacity=gain*n('energy-trails',.55)*pose.trail*.22
     this.lastEpoch=p.epoch;this.lastPhase=phase
   }
-  inspect(){return{...this.sculpture.inspect(),ringCount:this.rings.length,architecture:false,openBackground:true}}
-  dispose(){if(this.disposed)return;this.disposed=true;this.sculpture.dispose();this.root.traverse(o=>{if((o as Three.InstancedMesh).isInstancedMesh)(o as Three.InstancedMesh).dispose()});for(const g of this.geometry)g.dispose();for(const m of this.materials)m.dispose();this.root.clear()}
+  inspect(){return{...this.sculpture.inspect(),...this.celestial.inspect(),architecture:false,openBackground:true}}
+  dispose(){if(this.disposed)return;this.disposed=true;this.sculpture.dispose();this.celestial.dispose();this.root.traverse(o=>{if((o as Three.InstancedMesh).isInstancedMesh)(o as Three.InstancedMesh).dispose()});for(const g of this.geometry)g.dispose();for(const m of this.materials)m.dispose();this.root.clear()}
 }
-const specCount=6

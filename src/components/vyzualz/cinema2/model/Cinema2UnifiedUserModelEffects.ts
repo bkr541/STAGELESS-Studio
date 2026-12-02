@@ -1,3 +1,4 @@
+import { applyCinema2FakeDiamondMaterial } from './Cinema2FakeDiamondMaterial'
 import { Cinema2ModelCinematicMaterials } from './Cinema2ModelCinematicMaterials'
 import { Cinema2ModelCinematicStage } from './Cinema2ModelCinematicStage'
 import type * as Three from 'three'
@@ -247,6 +248,7 @@ export class Cinema2UnifiedUserModelEffects {
         const originals = materialList(sourceMeshes[meshIndex]!)
         const clones = originals.map((material, index) => {
           const clone = material.clone(); sourceMaterials.push(clone)
+          applyCinema2FakeDiamondMaterial(T, clone)
           // Preserve original texture identity even if this mode is constructed at a lower quality tier.
           for (const binding of a.textures) if (binding.mesh === sourceMeshes[meshIndex] && binding.index === index) setTexture(clone, binding.slot, binding.original)
           return clone

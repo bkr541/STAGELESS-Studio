@@ -1,0 +1,168 @@
+import type * as Three from 'three'
+import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
+import type { ArcAngelPerformance } from './ArcAngelPerformance'
+import { blendArcAngelPose, clamp01 } from './ArcAngelDomain'
+import { blendArcAngelStage } from './ArcAngelPatterns'
+
+type ColoredInstances = { mesh: Three.InstancedMesh; blends: number[] }
+type Satellite = { root: Three.Group; base: Three.Vector3; size: number; frame?: Three.MeshStandardMaterial; core?: Three.MeshBasicMaterial; colors?: ColoredInstances[]; orb?: Three.MeshStandardMaterial }
+const TAU = Math.PI * 2
+
+/** Reference-built solid geometry. All motion follows the existing performance clock and permissions. */
+export class ArcAngelCelestialGeometry {
+  readonly root: Three.Group
+  private readonly diagram: Three.Group
+  private readonly geometry = new Set<Three.BufferGeometry>()
+  private readonly materials = new Set<Three.Material>()
+  private readonly satellites: Satellite[] = []
+  private readonly wires: Three.MeshBasicMaterial[] = []
+  private readonly arcs: { root: Three.Mesh; material: Three.MeshBasicMaterial; cool: boolean; angle: number }[] = []
+  private readonly diagramLines: ColoredInstances
+  private readonly nodes: ColoredInstances
+  private readonly lineMaterial: Three.MeshBasicMaterial
+  private readonly nodeMaterial: Three.MeshBasicMaterial
+  private readonly warm: Three.Color
+  private readonly cool: Three.Color
+  private readonly color: Three.Color
+  private disposed = false
+
+  constructor(private readonly lib: Cinema2ThreeLibrary, parent: Three.Object3D) {
+    const T = lib.THREE
+    this.warm = new T.Color(); this.cool = new T.Color(); this.color = new T.Color()
+    this.root = new T.Group(); this.root.name = 'arc-angel-celestial-geometry'; parent.add(this.root)
+    this.diagram = new T.Group(); this.diagram.name = 'arc-angel-celestial-diagram'; this.diagram.position.set(0, .55, -2.4); this.root.add(this.diagram)
+    for (const [index, radius] of [4.6, 5.15, 5.55].entries()) {
+      const ring = new T.Group(); ring.name = `arc-angel-celestial-circle-${index}`; ring.position.z = -index * .12; this.diagram.add(ring)
+      for (let side = 0; side < 2; side++) {
+        const material = this.mat(new T.MeshBasicMaterial({ transparent: true, opacity: .7 }))
+        const half = new T.Mesh(this.geo(new T.TorusGeometry(radius, .009, 5, 144, Math.PI)), material)
+        half.rotation.z = side ? -Math.PI / 2 : Math.PI / 2; ring.add(half); this.wires.push(material)
+      }
+    }
+    for (const [angle, cool] of [[.72, true], [2.05, false], [3.94, false], [5.2, true]] as const) {
+      const material = this.mat(new T.MeshBasicMaterial())
+      const arc = new T.Mesh(this.geo(new T.TorusGeometry(5.15, .028, 8, 40, .46)), material)
+      arc.name = 'arc-angel-celestial-luminous-arc'; arc.rotation.z = angle; arc.position.z = .035; this.diagram.add(arc)
+      this.arcs.push({ root: arc, material, cool, angle })
+    }
+    const vertices: Three.Vector3[] = [], segments: [Three.Vector3, Three.Vector3][] = []
+    const polygon = (count: number, radius: number, offset: number) => {
+      const points = Array.from({ length: count }, (_, i) => new T.Vector3(Math.cos(offset + i * TAU / count) * radius, Math.sin(offset + i * TAU / count) * radius, .06))
+      points.forEach((point, i) => { vertices.push(point); segments.push([point, points[(i + 1) % count]!]) })
+    }
+    polygon(3, 5.35, Math.PI / 2); polygon(3, 5.35, -Math.PI / 2)
+    polygon(6, 2.05, Math.PI / 2); polygon(6, 2.85, Math.PI / 2)
+    segments.push([new T.Vector3(0, -5.55, 0), new T.Vector3(0, 5.55, 0)], [new T.Vector3(-5.55, 0, 0), new T.Vector3(5.55, 0, 0)])
+    vertices.push(...[[-5.55, 0], [5.55, 0], [0, 5.55], [0, -5.55]].map(([x, y]) => new T.Vector3(x, y, .06)))
+    this.lineMaterial = this.mat(new T.MeshBasicMaterial())
+    this.diagramLines = this.bars(segments, this.geo(new T.CylinderGeometry(.009, .009, 1, 5)), this.lineMaterial, this.diagram)
+    this.diagramLines.mesh.name = 'arc-angel-celestial-triangles-and-hexagons'
+    this.nodeMaterial = this.mat(new T.MeshBasicMaterial())
+    const nodes = new T.InstancedMesh(this.geo(new T.SphereGeometry(.052, 10, 8)), this.nodeMaterial, vertices.length)
+    nodes.name = 'arc-angel-celestial-intersection-nodes'
+    const dummy = new T.Object3D()
+    vertices.forEach((point, i) => { dummy.position.copy(point); dummy.updateMatrix(); nodes.setMatrixAt(i, dummy.matrix) })
+    this.diagram.add(nodes); this.nodes = { mesh: nodes, blends: vertices.map(p => clamp01(.5 + p.x / 5)) }
+
+    const beam = this.geo(new T.CylinderGeometry(.038, .038, 1, 8))
+    const tetra = this.geo(new T.BufferGeometry().setFromPoints([new T.Vector3(0, 1, .35), new T.Vector3(-.866, -.5, .35), new T.Vector3(.866, -.5, .35), new T.Vector3(0, 0, -.95)]))
+    tetra.setIndex([0, 1, 2, 0, 3, 1, 0, 2, 3, 1, 3, 2]); tetra.computeVertexNormals()
+    const diamond = this.geo(new T.OctahedronGeometry(1, 0))
+    const orbGeometry = this.geo(new T.IcosahedronGeometry(1, 0))
+    // Nonindexed triangular faces preserve the crisp mineral-like faceting in the supplied studies.
+    const positions = orbGeometry.getAttribute('position'), colors = new Float32Array(positions.count * 3)
+    for (let i = 0; i < positions.count; i++) { const tone = .62 + .38 * ((Math.floor(i / 3) * 7 % 19) / 18); colors.set([tone, tone, tone], i * 3) }
+    orbGeometry.setAttribute('color', new T.BufferAttribute(colors, 3))
+    const specs = [
+      { shape: 'tetrahedron', x: -6, y: -.7, z: -.8, size: .95 },
+      { shape: 'tetrahedron', x: 6.8, y: -2.6, z: -1, size: 1.05 },
+      { shape: 'diamond', x: -5.7, y: -2.8, z: -.7, size: .62 },
+      { shape: 'diamond', x: 6.9, y: 1.05, z: -1.2, size: .77 },
+      { shape: 'orb', x: -6, y: 1.65, z: -1, size: .3 },
+      { shape: 'orb', x: 5.75, y: -.65, z: -.8, size: .28 },
+      { shape: 'orb', x: 4.8, y: -3.3, z: -.7, size: .48 },
+    ]
+    for (const [index, spec] of specs.entries()) {
+      const root = new T.Group(); root.name = `arc-angel-celestial-${spec.shape}-${index}`; root.position.set(spec.x, spec.y, spec.z); root.scale.setScalar(spec.size); this.root.add(root)
+      const satellite: Satellite = { root, base: root.position.clone(), size: spec.size }
+      if (spec.shape === 'orb') {
+        satellite.orb = this.mat(new T.MeshStandardMaterial({ flatShading: true, vertexColors: true, metalness: .25, roughness: .46 }))
+        const mesh = new T.Mesh(orbGeometry, satellite.orb); mesh.castShadow = true; mesh.receiveShadow = true; root.add(mesh)
+      } else {
+        satellite.frame = this.mat(new T.MeshStandardMaterial({ metalness: .45, roughness: .3 }))
+        satellite.core = this.mat(new T.MeshBasicMaterial())
+        const edges = this.geo(new T.EdgesGeometry(spec.shape === 'diamond' ? diamond : tetra)), positions = edges.getAttribute('position')
+        const segments: [Three.Vector3, Three.Vector3][] = []
+        for (let i = 0; i < positions.count; i += 2) segments.push([new T.Vector3().fromBufferAttribute(positions, i), new T.Vector3().fromBufferAttribute(positions, i + 1)])
+        const frame = this.bars(segments, beam, satellite.frame, root)
+        const core = this.bars(segments, beam, satellite.core, root, .3)
+        frame.mesh.name = 'arc-angel-open-cage-bars'; core.mesh.name = 'arc-angel-open-cage-light'
+        satellite.colors = [frame, core]
+      }
+      this.satellites.push(satellite)
+    }
+  }
+  private geo<G extends Three.BufferGeometry>(g: G): G { this.geometry.add(g); return g }
+  private mat<M extends Three.Material>(m: M): M { this.materials.add(m); return m }
+  private bars(segments: [Three.Vector3, Three.Vector3][], geometry: Three.BufferGeometry, material: Three.Material, parent: Three.Group, width = 1): ColoredInstances {
+    const T = this.lib.THREE, mesh = new T.InstancedMesh(geometry, material, segments.length), dummy = new T.Object3D(), direction = new T.Vector3(), up = new T.Vector3(0, 1, 0)
+    const blends: number[] = []
+    segments.forEach(([start, end], i) => {
+      direction.subVectors(end, start); const length = direction.length()
+      dummy.position.addVectors(start, end).multiplyScalar(.5)
+      // The narrow luminous inlay sits on the frame's front surface, outside its opaque metal.
+      if (width < 1) dummy.position.z += .038
+      dummy.quaternion.setFromUnitVectors(up, direction.normalize()); dummy.scale.set(width, length, width); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix)
+      blends.push(clamp01(.5 + dummy.position.x / (parent === this.diagram ? 5 : 1.4)))
+    })
+    parent.add(mesh); return { mesh, blends }
+  }
+  private palette(instances: ColoredInstances) {
+    instances.blends.forEach((blend, i) => instances.mesh.setColorAt(i, this.color.copy(this.warm).lerp(this.cool, blend)))
+    if (instances.mesh.instanceColor) instances.mesh.instanceColor.needsUpdate = true
+  }
+  apply(p: ArcAngelPerformance, gain: number) {
+    if (this.disposed) return
+    const n = (key: string, fallback: number) => p.n(key, fallback), phase = p.phase
+    const pose = blendArcAngelPose(p.weights, phase), cue = blendArcAngelStage(p.weights, phase)
+    const motion = p.safety * n('movement', .95), density = n('environment-density', .55)
+    const hit = clamp01((p.response.kick ?? 0) * .4 + (p.response.snare ?? 0) * .28 + (p.response.drop ?? 0) * .7) * n('flash-accents', .45)
+    const warm = p.color('primary'), cool = p.color('secondary')
+    this.warm.setRGB(warm[0]!, warm[1]!, warm[2]!, this.lib.THREE.SRGBColorSpace); this.cool.setRGB(cool[0]!, cool[1]!, cool[2]!, this.lib.THREE.SRGBColorSpace)
+    const ringGain = n('ring-intensity', .8) * gain
+    this.diagram.visible = density > 0 && ringGain > 0
+    this.diagram.scale.z = p.n('spatial-depth', 1, .6, 1.5)
+    this.diagram.rotation.z = motion * n('ring-rotation', .65) * phase * .015 * pose.ringSpeed
+    this.wires.forEach((material, i) => { material.color.copy(i % 2 ? this.cool : this.warm).multiplyScalar(.65 + ringGain); material.opacity = .32 + density * .5 })
+    this.arcs.forEach(arc => { arc.root.rotation.z = arc.angle + motion * n('ring-rotation', .65) * phase * .035 * pose.ringSpeed; arc.material.color.copy(arc.cool ? this.cool : this.warm).multiplyScalar(ringGain * n('fixture-lighting', .8) * (5 + cue.floor + hit * 1.5)) })
+    this.palette(this.diagramLines); this.palette(this.nodes)
+    this.lineMaterial.color.setScalar(ringGain * (.9 + density * .65 + hit * .8))
+    this.nodeMaterial.color.setScalar(ringGain * n('crown-reactor', .8) * (8 + cue.crown + hit * 2))
+    this.nodes.mesh.visible = n('crown-reactor', .8) > 0
+    // Orbit Markers controls the intersection lights as well as the fine diagram structure.
+    this.nodeMaterial.color.multiplyScalar(n('pillar-lighting', .85))
+    const drift = motion * n('platform-movement', .6) * n('fixture-movement', .7)
+    for (const [index, satellite] of this.satellites.entries()) {
+      satellite.root.visible = n('fragment-formation', .7) > 0
+      satellite.root.scale.setScalar(satellite.size * (.65 + .5 * n('fragment-formation', .7)))
+      satellite.root.position.copy(satellite.base); satellite.root.position.y += drift * .16 * Math.sin(phase * .25 + index)
+      satellite.root.rotation.set(.12 + drift * phase * .035, (index === 0 ? .3 : index === 1 ? -.6 : Math.PI / 4) + drift * phase * .05, index < 2 ? -.2 + index * .7 : .08)
+      if (satellite.frame && satellite.core && satellite.colors) {
+        satellite.colors.forEach(instances => this.palette(instances))
+        const structural = p.color('structural')
+        satellite.frame.color.setRGB(structural[0]!, structural[1]!, structural[2]!, this.lib.THREE.SRGBColorSpace).lerp(this.color.setScalar(.65), .5)
+        satellite.core.color.setScalar(gain * n('platform-lighting', .8) * (5 + cue.fragment * .6 + hit))
+        satellite.colors[1]!.mesh.visible = n('platform-lighting', .8) > 0
+      }
+      if (satellite.orb) { const body = p.color('body'); satellite.orb.color.setRGB(body[0]!, body[1]!, body[2]!, this.lib.THREE.SRGBColorSpace) }
+    }
+  }
+  inspect() { return { ringCount: 3, celestialSatellites: 7, celestialTetrahedra: 2, celestialDiamondCages: 2, celestialOrbs: 3, celestialDiagramNodes: this.nodes.mesh.count, celestialDiagramSegments: this.diagramLines.mesh.count } }
+  dispose() {
+    if (this.disposed) return
+    this.disposed = true
+    this.root.traverse(object => { if ((object as Three.InstancedMesh).isInstancedMesh) (object as Three.InstancedMesh).dispose() })
+    this.geometry.forEach(geometry => geometry.dispose()); this.materials.forEach(material => material.dispose())
+    this.root.removeFromParent(); this.root.clear()
+  }
+}

@@ -10,8 +10,8 @@
 export const CINEMA2_PREVIEW_FOV_DEGREES = 38
 /** The authored camera distance (the Camera Distance control's default); the fit is computed for it so zooming stays meaningful. */
 export const CINEMA2_PREVIEW_REFERENCE_DISTANCE = Math.hypot(.35, 5.8)
-/** Share of the visible width or height the model's rest pose fills: most of it, leaving a margin for pattern motion and yaw. */
-export const CINEMA2_PREVIEW_FILL = .78
+/** Share of the visible width or height the model's rest pose fills. About half: the rest of the frame belongs to the environment around the model, and leaves a margin for pattern motion and yaw. */
+export const CINEMA2_PREVIEW_FILL = .55
 const MIN_FIT = .25
 const MAX_FIT = 8
 

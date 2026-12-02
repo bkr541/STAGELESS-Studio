@@ -15,6 +15,7 @@ import { cinema2MosaicNativeModuleDefinition } from './Cinema2MosaicNativeModule
 import { cinema2ColossusNativeModuleDefinition } from './Cinema2ColossusNativeModule'
 import { cinema2ExoskeletonNativeModuleDefinition } from './Cinema2ExoskeletonNativeModule'
 import { cinema2MonumentNativeModuleDefinition } from './Cinema2MonumentNativeModule'
+import { cinema2IonFieldNativeModuleDefinition } from './Cinema2IonFieldNativeModule'
 import { artifactNativeModuleDefinitions } from './Cinema2ArtifactNativeModule'
 import { cinema2OrganismNativeModuleDefinition } from './Cinema2OrganismNativeModule'
 import { cinema2HudNativeModuleDefinition } from './Cinema2HudNativeModule'
@@ -384,6 +385,8 @@ const exoskeletonRegistration = cinema2NativeModuleRegistry.register(cinema2Exos
 const monumentRegistration = cinema2NativeModuleRegistry.register(cinema2MonumentNativeModuleDefinition)
 if (!exoskeletonRegistration.ok) throw new Error('Cinema 2.0 EXOSKELETON module registration failed.')
 if (!monumentRegistration.ok) throw new Error('Cinema 2.0 MONUMENT module registration failed.')
+const ionFieldRegistration = cinema2NativeModuleRegistry.register(cinema2IonFieldNativeModuleDefinition)
+if (!ionFieldRegistration.ok) throw new Error('Cinema 2.0 ION FIELD module registration failed.')
 
 const interfaceRegistration = cinema2NativeModuleRegistry.register(cinema2InterfaceNativeModuleDefinition)
 if (!interfaceRegistration.ok) throw new Error('Cinema 2.0 INTERFACE module registration failed.')

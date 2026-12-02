@@ -10,7 +10,7 @@ function fill(size: { x: number; y: number; z: number }, aspect: number) {
 describe('model preview auto-fit', () => {
   it('scales a small square logo up until it fills the height of a wide Stage', () => {
     const { scale, height } = fill({ x: .5, y: .5, z: .1 }, 16 / 9)
-    expect(scale).toBeGreaterThan(5)
+    expect(scale).toBeGreaterThan(3.5)
     expect(height).toBeGreaterThan(CINEMA2_PREVIEW_FILL - .03); expect(height).toBeLessThanOrEqual(CINEMA2_PREVIEW_FILL + .01)
   })
 

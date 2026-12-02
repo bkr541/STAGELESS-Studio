@@ -93,6 +93,7 @@ describe('what Auto Performance does not move, and why', () => {
       mosaic: ['Columns (structural)', 'Frame Width (exempt)', 'Gap (exempt)', 'Media Brightness (exempt)', 'Media Opacity (exempt)', 'Media Rotation (exempt)', 'Media Scale (exempt)', 'Media X Offset (exempt)', 'Media Y Offset (exempt)', 'Music Reactivity (exempt)', 'Rows (structural)', 'Tile Thickness (exempt)', 'Transition Duration (exempt)'],
       colossus: ['Model Pitch (exempt)', 'Model Roll (exempt)', 'Model Scale (exempt)', 'Model X (exempt)', 'Model Y (exempt)', 'Model Yaw (exempt)', 'Model Z (exempt)', 'Music Reactivity (exempt)'],
       monument: ['Bevel (exempt)', 'Hall Depth (exempt)', 'Letter Spacing (exempt)', 'Line Spacing (exempt)', 'Model Pitch (exempt)', 'Model Roll (exempt)', 'Model Scale (exempt)', 'Model X (exempt)', 'Model Y (exempt)', 'Model Yaw (exempt)', 'Model Z (exempt)', 'Music Reactivity (exempt)', 'Pedestal Height (exempt)', 'Text Depth (exempt)'],
+      'ion-field': ['Arc Intensity (exempt)', 'Key Light (exempt)', 'Model Scale (exempt)', 'Model Yaw (exempt)', 'Music Reactivity (exempt)', 'Underlight (exempt)'],
       exoskeleton: ['Front Aperture (exempt)', 'Model Pitch (exempt)', 'Model Roll (exempt)', 'Model Scale (exempt)', 'Model X (exempt)', 'Model Y (exempt)', 'Model Yaw (exempt)', 'Model Z (exempt)', 'Music Reactivity (exempt)', 'Plate Thickness (exempt)', 'Seam Gap (exempt)', 'Shell Clearance (exempt)'],
       depth: ['Random Seed (structural)'],
       'event-horizon': ['Music Reactivity (authority)'],
