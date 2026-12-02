@@ -43,7 +43,7 @@ function createRekordboxLinkReader({ platform = process.platform, binaryPath = r
     let message
     try { message = JSON.parse(line) } catch { return }
     if (message.type === 'status') {
-      if (message.status === 'permission-missing') reset('permission-missing', 'Allow STAGELESS in System Settings → Privacy & Security → Accessibility, then turn the integration off and on.')
+      if (message.status === 'permission-missing') reset('permission-missing', 'Waiting for permission. Allow STAGELESS in System Settings → Privacy & Security → Accessibility; it connects as soon as you do.')
       else if (message.status === 'not-running') reset('not-running', 'Rekordbox is not running.')
       else if (message.status === 'running') publish({ status: 'connected', message: null })
     } else if (message.type === 'snapshot') {
@@ -71,8 +71,7 @@ function createRekordboxLinkReader({ platform = process.platform, binaryPath = r
     proc.on('exit', code => {
       if (child !== proc) return
       child = null
-      // The reader stops itself with code 2 when macOS has not granted Accessibility; the status line already said so.
-      if (state.status !== 'permission-missing' && state.status !== 'off') reset('error', `The reader stopped (exit ${code}).`)
+      if (state.status !== 'off') reset('error', `The reader stopped (exit ${code}).`)
     })
     return state
   }

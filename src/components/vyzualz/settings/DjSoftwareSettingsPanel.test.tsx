@@ -89,7 +89,8 @@ const dialog = () => host.querySelector('[role="alertdialog"]')
 describe('DjSoftwareSettingsPanel', () => {
   it('imports the chosen USB in a blocking dialog that shows each step, then reports the result in Notifications', async () => {
     expect(host.querySelector<HTMLInputElement>('#vsm-dj-directory')?.value).toBe('/Volumes/REVERIE')
-    expect(host.textContent).toContain('Not imported')
+    expect(button('Import Library')).toBeTruthy()
+    expect(host.textContent).not.toContain('Last import: Not imported yet') // no separate status row; the library list carries it
     upload.uploadRekordboxImport.mockResolvedValueOnce({ counts: { added: 350, updated: 4, unchanged: 6, waveformsUploaded: 354, playlists: 3 }, sourceId: 'x' })
 
     await act(async () => button('Import Library')?.click())
@@ -111,7 +112,6 @@ describe('DjSoftwareSettingsPanel', () => {
     expect(host.textContent).not.toContain('REVERIE imported') // no result card beside the inputs
     expect(events().map(event => event.title)).toEqual(expect.arrayContaining(['REVERIE imported', '1 import warning']))
     expect(events().find(event => event.title === 'REVERIE imported')?.message).toContain('360 tracks (350 new, 4 updated, 6 unchanged)')
-    expect(host.textContent).toContain('In your library')
     expect(button('Sync')).toBeTruthy()
   })
 
@@ -174,6 +174,8 @@ describe('DjSoftwareSettingsPanel', () => {
     expect(forgetLibrary).toHaveBeenCalledWith('gig')
     expect(dialog()).toBeNull()
     expect([...host.querySelectorAll('.vsm-dj-library-name')].map(node => node.textContent)).toEqual(['REVERIE'])
+    expect(host.querySelectorAll('.vsm-dj-library-title .dv-badge')).toHaveLength(1) // the badge is beside the name of the selected USB's library
+    expect(host.querySelector('.vsm-dj-index-summary')).toBeNull()
     expect(events().some(event => event.title === 'Library deleted')).toBe(true)
   })
 

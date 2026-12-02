@@ -418,9 +418,14 @@ body,
 .vsm-dj-libraries { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .vsm-dj-libraries-empty { color: var(--color-text-muted); font-size: 11px; }
 .vsm-dj-library-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.vsm-dj-library-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--color-border-faint); }
+.vsm-dj-library-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--color-border-faint); }
 .vsm-dj-library-row:last-child { border-bottom: 0; }
+.vsm-dj-library-row > .dv-icon-chip.dv-icon-chip--icon-only { flex: 0 0 26px; width: 26px; height: 26px; }
 .vsm-dj-library-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.vsm-dj-library-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* A compact badge beside the library name. */
+.vsm-dj-library-title .dv-badge { gap: 4px; padding: 2px 5px 2px 6px; font-size: 7px; }
+.vsm-dj-library-title .dv-badge-dot { width: 4px; height: 4px; }
 .vsm-dj-library-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-strong); font-size: 12px; font-weight: 600; }
 .vsm-dj-library-detail { color: var(--color-text-muted); font-size: 10px; }
 

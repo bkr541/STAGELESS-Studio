@@ -5,7 +5,7 @@ import ApplicationServices
 // It reads no audio and no screen pixels, and it changes nothing in Rekordbox.
 //   rbax check            -> {"accessibility":bool,"rekordbox":bool}
 //   rbax stream [--prompt] -> one JSON object per line on stdout:
-//       {"type":"status","status":"permission-missing"|"not-running"|"running"}   when that changes
+//       {"type":"status","status":"permission-missing"|"not-running"|"running"}   when that changes (it waits, and carries on, while permission is missing)
 //       {"type":"snapshot","t":ms,"readMs":n,"window":{x,y,w,h},"elements":[{r,v,t,h,x,y,w,hh,e}]}   about 4 times a second while
 //       Rekordbox's window shows something new, and once a second otherwise.
 //   `--prompt` asks macOS to show its Accessibility permission prompt when the permission is missing.
@@ -73,7 +73,11 @@ var trusted = AXIsProcessTrusted()
 if !trusted && prompt {
     trusted = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
 }
-if !trusted { status("permission-missing"); exit(2) }
+// Without Accessibility permission, say so and keep checking once a second: the reader connects by itself as soon as it is granted.
+if !trusted {
+    status("permission-missing")
+    while !AXIsProcessTrusted() { usleep(1_000_000) }
+}
 
 var previousKey = ""
 var lastEmit = 0.0

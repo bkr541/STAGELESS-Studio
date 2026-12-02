@@ -51,12 +51,14 @@ test('infers play and pause from the elapsed time moving', () => {
   assert.equal(reader.getState().status, 'connected')
 })
 
-test('reports a missing permission or a closed Rekordbox, and stops its process', () => {
+test('waits for a missing permission and connects when it is granted; reports a closed Rekordbox; stops its process', () => {
   const { reader, send, proc } = fakeReader()
   reader.start()
   send({ type: 'status', status: 'not-running' }); assert.equal(reader.getState().status, 'not-running')
   send({ type: 'status', status: 'permission-missing' }); assert.equal(reader.getState().status, 'permission-missing')
-  proc.emit('exit', 2); assert.equal(reader.getState().status, 'permission-missing') // the exit does not hide the reason
+  assert.match(reader.getState().message, /Waiting for permission/)
+  send({ type: 'status', status: 'running' }); assert.equal(reader.getState().status, 'connected') // granted: no restart or toggle needed
+  proc.emit('exit', 1); assert.equal(reader.getState().status, 'error') // any exit while on is an error now, not a missing permission
   reader.start(); reader.stop(); assert.equal(reader.getState().status, 'off')
 })
 

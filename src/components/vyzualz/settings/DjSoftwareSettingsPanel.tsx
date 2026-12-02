@@ -313,7 +313,10 @@ export function DjSoftwareSettingsView({
                 {libraries.map(library => (
                   <li key={library.sourceKey} className="vsm-dj-library-row">
                     <span className="vsm-dj-library-info">
-                      <span className="vsm-dj-library-name">{library.name}</span>
+                      <span className="vsm-dj-library-title">
+                        <span className="vsm-dj-library-name">{library.name}</span>
+                        {imported && status?.sourceKey === library.sourceKey && <StatusBadge tone="loaded">In your library</StatusBadge>}
+                      </span>
                       <span className="vsm-dj-library-detail">
                         {library.trackCount.toLocaleString()} tracks · {library.playlistCount.toLocaleString()} playlists · Last import: {formatSyncDate(library.lastSyncedAt)}
                       </span>
@@ -359,15 +362,6 @@ export function DjSoftwareSettingsView({
             <DrawerNotice title="Rekordbox library unavailable" tone="error" role="alert">{error}</DrawerNotice>
           )}
 
-          {status?.selectedRootPath && !running && (
-            <div className="vsm-settings-inline-row vsm-dj-index-summary" aria-live="polite">
-              <StatusBadge tone={imported ? 'loaded' : 'dirty'}>{imported ? 'In your library' : 'Not imported'}</StatusBadge>
-              <span>
-                Last import: {formatSyncDate(status.cloudSyncedAt)}
-                {imported && <>{' · '}{(status.trackCount ?? 0).toLocaleString()} tracks{' · '}{(status.playlistCount ?? 0).toLocaleString()} playlists</>}
-              </span>
-            </div>
-          )}
         </section>
       )}
 
