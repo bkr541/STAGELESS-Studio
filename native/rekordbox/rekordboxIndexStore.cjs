@@ -167,6 +167,18 @@ function createRekordboxIndexStore({ baseDir }) {
     return toStatus(manifest)
   }
 
+  /** The library was deleted from the account: this USB is no longer known to be in it (its scanned index stays for playback). */
+  async function clearCloudSynced(rootPath) {
+    const key = rootKey(path.resolve(rootPath))
+    const manifest = await readManifest()
+    const entry = manifest.indexes?.[key]
+    if (!entry) return toStatus(manifest)
+    delete entry.cloudSyncedAt
+    delete entry.pendingExportModifiedAt
+    await writeJson(manifestPath, manifest)
+    return toStatus(manifest)
+  }
+
   /** Every root that has finished a cloud sync, with the export time it was synced from. */
   async function listSyncedRoots() {
     const manifest = await readManifest()
@@ -258,7 +270,7 @@ function createRekordboxIndexStore({ baseDir }) {
     }
   }
 
-  return { getStatus, selectRoot, persistScan, persistLibraryImport, markCloudSynced, listSyncedRoots, resolveTrackFile, lookupTracks }
+  return { getStatus, selectRoot, persistScan, persistLibraryImport, markCloudSynced, clearCloudSynced, listSyncedRoots, resolveTrackFile, lookupTracks }
 }
 
 module.exports = { createRekordboxIndexStore, buildTrackLookup, INDEX_SCHEMA_VERSION }

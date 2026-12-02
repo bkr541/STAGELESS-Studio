@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { AppIcon } from '../../shared/icons/AppIcon'
 import { DreamVizTextInput } from '../react/controls/DreamVizTextInput'
 import { IconChipButton } from '../react/controls/IconChipButton'
-import { NoticeCard } from '../react/controls/NoticeCard'
+import { ConfirmDialog } from '../react/controls/ConfirmDialog'
+import { DrawerNotice } from '../shared/DrawerNotice'
 import { StatusBadge } from '../react/controls/StatusBadge'
 import { SelectRow, type SelectOption } from '../react/ReactControlRows'
 import {
@@ -20,6 +22,7 @@ import {
   type RekordboxImportPhase,
 } from '../../../features/rekordboxLibrary/rekordboxLibraryStore'
 import { createLogger } from '../../../lib/logger'
+import { useNotifyCurrentPage } from '../../../stores/notificationStore'
 import { REKORDBOX_VERSIONS, readRekordboxVersion, writeRekordboxVersion } from '../../../features/stagelessLink/stagelessLinkSettings'
 
 export type DjSoftware = 'rekordbox' | 'serato' | 'virtualdj' | 'traktor' | 'engine-dj'
@@ -66,8 +69,31 @@ export function DjSoftwareSettingsPanel() {
     summary: state.summary,
     counts: state.counts,
     pendingChange: state.pendingChange,
+    cancelling: state.cancelling,
+    deleting: state.deleting,
   })))
   const bridge = getNativeRekordboxBridge()
+  const notify = useNotifyCurrentPage()
+  const previousPhase = useRef(library.phase)
+
+  // An import's outcome is reported in the page's Notifications (the header bell), not drawn beside the inputs.
+  useEffect(() => {
+    const before = previousPhase.current
+    previousPhase.current = library.phase
+    if (before !== 'running' || library.phase === 'running') return
+    const { summary, counts, error, failedStage } = library
+    if (library.phase === 'succeeded' && summary && counts) {
+      notify({ tone: 'success', title: `${summary.rootName} imported`, message: importResultText(summary, counts) })
+      if (summary.warnings.length > 0) {
+        notify({ tone: 'warning', title: `${summary.warnings.length.toLocaleString()} import ${summary.warnings.length === 1 ? 'warning' : 'warnings'}`, message: summary.warnings.slice(0, 5).join(' · ') })
+      }
+    } else if (library.phase === 'failed') {
+      const failedStep = REKORDBOX_IMPORT_STEPS.find(step => step.stage === failedStage)
+      notify({ tone: 'error', title: failedStep ? `Import failed while ${failedStep.label.toLowerCase()}` : 'Import failed', message: `${error ?? 'Something went wrong.'} Nothing on your USB was changed.` })
+    } else if (library.phase === 'cancelled') {
+      notify({ tone: 'info', title: 'Import cancelled', message: 'Tracks already uploaded stay in your library. Run the import again to continue; unchanged tracks are skipped.' })
+    }
+  }, [library, notify])
 
   useEffect(() => {
     attachRekordboxLibraryListeners()
@@ -93,6 +119,14 @@ export function DjSoftwareSettingsPanel() {
       nativeIndexAvailable={nativeIndexAvailable}
       onChooseDirectory={() => void useRekordboxLibraryStore.getState().chooseDirectory()}
       onImport={rootPath => void useRekordboxLibraryStore.getState().runImport(rootPath)}
+      onCancelImport={() => useRekordboxLibraryStore.getState().cancelImport()}
+      onDeleteLibrary={async () => {
+        const rootName = useRekordboxLibraryStore.getState().status?.selectedRootName ?? 'Library'
+        const deleted = await useRekordboxLibraryStore.getState().deleteLibrary()
+        if (deleted) notify({ tone: 'success', title: 'Library deleted', message: `${rootName} was removed from your STAGELESS library.` })
+        else notify({ tone: 'error', title: 'Library not deleted', message: useRekordboxLibraryStore.getState().error ?? 'Something went wrong.' })
+        return deleted
+      }}
       onDismissChange={() => useRekordboxLibraryStore.getState().dismissChange()}
     />
   )
@@ -128,10 +162,13 @@ export function RekordboxImportSteps({ phase, stage, completed, total, failedSta
         const unit = step.stage === 'parsing' ? 'files' : 'tracks'
         return (
           <li key={step.stage} className={`vsm-dj-import-step vsm-dj-import-step--${state}`} aria-current={state === 'active' ? 'step' : undefined}>
-            <span className="vsm-dj-import-step-marker" aria-hidden="true" />
             <span className="vsm-dj-import-step-label">{step.label}</span>
             <span className="vsm-dj-import-step-detail">
-              {counted ? `${completed.toLocaleString()} / ${total.toLocaleString()} ${unit}` : STEP_STATE_LABEL[state]}
+              {counted
+                ? `${completed.toLocaleString()} / ${total.toLocaleString()} ${unit}`
+                : state === 'done'
+                  ? <span className="vsm-dj-import-step-done" role="img" aria-label="Done"><AppIcon kind="checkCircle" size={14} color="currentColor" /></span>
+                  : STEP_STATE_LABEL[state]}
             </span>
             {counted && (
               <span className="vsm-dj-import-step-bar" role="progressbar" aria-label={`${step.label} progress`} aria-valuemin={0} aria-valuemax={total} aria-valuenow={completed}>
@@ -152,8 +189,9 @@ function importResultText(summary: RekordboxImportSummary, counts: RekordboxClou
 
 /** The DJ Software tab's markup, driven by props so it can be rendered without the native Rekordbox bridge. */
 export function DjSoftwareSettingsView({
-  software, onSoftwareChange, version = '7.2.17', onVersionChange = () => undefined, status, loadingStatus, selecting, phase, stage, completed, total, failedStage, error, summary, counts,
-  pendingChange, nativeIndexAvailable, onChooseDirectory, onImport, onDismissChange,
+  software, onSoftwareChange, version = '7.2.17', onVersionChange = () => undefined, status, loadingStatus, selecting, phase, stage, completed, total, failedStage,
+  error, pendingChange, nativeIndexAvailable, cancelling = false, deleting = false, onChooseDirectory, onImport, onCancelImport = () => undefined,
+  onDeleteLibrary = () => undefined, onDismissChange,
 }: {
   software: DjSoftware
   onSoftwareChange: (value: string) => void
@@ -168,18 +206,25 @@ export function DjSoftwareSettingsView({
   total: number
   failedStage: RekordboxImportStage | null
   error: string | null
-  summary: RekordboxImportSummary | null
-  counts: RekordboxCloudCounts | null
+  /** Left over from earlier callers; the result is reported in Notifications, not drawn here. */
+  summary?: RekordboxImportSummary | null
+  counts?: RekordboxCloudCounts | null
   pendingChange: RekordboxSourceChange | null
   nativeIndexAvailable: boolean
+  cancelling?: boolean
+  deleting?: boolean
   onChooseDirectory: () => void
   onImport: (rootPath?: string | null) => void
+  onCancelImport?: () => void
+  onDeleteLibrary?: () => void | Promise<boolean>
   onDismissChange: () => void
 }) {
   const rekordboxSelected = software === 'rekordbox'
   const running = phase === 'running'
   const imported = Boolean(status?.cloudSyncedAt)
-  const failedStep = REKORDBOX_IMPORT_STEPS.find(step => step.stage === failedStage)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [typedName, setTypedName] = useState('')
+  const libraryName = status?.selectedRootName ?? ''
 
   return (
     <div className="vsm-dj-software">
@@ -213,9 +258,9 @@ export function DjSoftwareSettingsView({
           )}
         </div>
         {!rekordboxSelected && (
-          <NoticeCard title="Integration coming soon" tone="info" role="status">
+          <DrawerNotice title="Integration coming soon" tone="info" role="status">
             This integration is not available yet. Rekordbox is currently the only functional provider.
-          </NoticeCard>
+          </DrawerNotice>
         )}
       </section>
 
@@ -246,20 +291,34 @@ export function DjSoftwareSettingsView({
               {selecting ? 'Choosing…' : 'Choose Directory'}
             </IconChipButton>
             {status?.selectedRootPath && (
-              <IconChipButton tone="primary" onClick={() => onImport(null)} disabled={!nativeIndexAvailable || selecting || running}>
+              <IconChipButton tone="primary" icon={<AppIcon kind="cloudUpload" size={16} color="currentColor" />} onClick={() => onImport(null)} disabled={!nativeIndexAvailable || selecting || running}>
                 {running ? 'Importing…' : phase === 'failed' ? 'Try again' : imported ? 'Sync' : 'Import Library'}
               </IconChipButton>
             )}
           </div>
 
+          {imported && status?.selectedRootPath && (
+            <div className="vsm-settings-inline-row vsm-dj-delete-row">
+              <IconChipButton
+                labeled
+                className="dv-icon-chip--danger"
+                icon={<AppIcon kind="delete" size={16} color="currentColor" />}
+                disabled={running || deleting}
+                onClick={() => { setTypedName(''); setDeleteOpen(true) }}
+              >
+                Delete Library
+              </IconChipButton>
+            </div>
+          )}
+
           {!nativeIndexAvailable && !loadingStatus && (
-            <NoticeCard title="Desktop app required" tone="warning" role="status">
+            <DrawerNotice title="Desktop app required" tone="warning" role="status">
               Importing a Rekordbox library requires the STAGELESS desktop app.
-            </NoticeCard>
+            </DrawerNotice>
           )}
 
           {pendingChange && !running && (
-            <NoticeCard
+            <DrawerNotice
               title={`${pendingChange.rootName} has a newer Rekordbox export`}
               tone="info"
               role="status"
@@ -270,38 +329,14 @@ export function DjSoftwareSettingsView({
               <span className="vsm-settings-actions vsm-dj-change-actions">
                 <IconChipButton tone="primary" onClick={() => onImport(pendingChange.rootPath)} disabled={!nativeIndexAvailable}>Sync now</IconChipButton>
               </span>
-            </NoticeCard>
+            </DrawerNotice>
           )}
 
-          {phase !== 'idle' && <RekordboxImportSteps phase={phase} stage={stage} completed={completed} total={total} failedStage={failedStage} />}
-
-          {phase === 'failed' && error && (
-            <NoticeCard
-              title={failedStep ? `Import failed while ${failedStep.label.toLowerCase()}` : 'Import failed'}
-              tone="error"
-              role="alert"
-            >
-              {error} Nothing on your USB was changed.
-            </NoticeCard>
-          )}
-          {phase !== 'failed' && error && (
-            <NoticeCard title="Rekordbox library unavailable" tone="error" role="alert">{error}</NoticeCard>
+          {error && phase !== 'failed' && (
+            <DrawerNotice title="Rekordbox library unavailable" tone="error" role="alert">{error}</DrawerNotice>
           )}
 
-          {phase === 'succeeded' && summary && counts && (
-            <NoticeCard title={`${summary.rootName} imported`} tone="success" role="status">
-              {importResultText(summary, counts)}
-            </NoticeCard>
-          )}
-          {phase === 'succeeded' && summary && summary.warnings.length > 0 && (
-            <NoticeCard title={`${summary.warnings.length.toLocaleString()} import ${summary.warnings.length === 1 ? 'warning' : 'warnings'}`} tone="warning" role="status">
-              <ul className="vsm-dj-import-warnings">
-                {summary.warnings.slice(0, 5).map(warning => <li key={warning}>{warning}</li>)}
-              </ul>
-            </NoticeCard>
-          )}
-
-          {status?.selectedRootPath && phase !== 'running' && (
+          {status?.selectedRootPath && !running && (
             <div className="vsm-settings-inline-row vsm-dj-index-summary" aria-live="polite">
               <StatusBadge tone={imported ? 'loaded' : 'dirty'}>{imported ? 'In your library' : 'Not imported'}</StatusBadge>
               <span>
@@ -311,6 +346,51 @@ export function DjSoftwareSettingsView({
             </div>
           )}
         </section>
+      )}
+
+      {running && (
+        <ConfirmDialog
+          title="Importing Rekordbox library"
+          message="Keep STAGELESS open until the import finishes. You can cancel it here."
+          danger={false}
+          dismissible={false}
+          hideConfirm
+          busy={cancelling}
+          busyLabel="Cancelling…"
+          cancelLabel={cancelling ? 'Cancelling…' : 'Cancel upload'}
+          onCancel={onCancelImport}
+          onConfirm={() => undefined}
+        >
+          <RekordboxImportSteps phase={phase} stage={stage} completed={completed} total={total} failedStage={failedStage} />
+        </ConfirmDialog>
+      )}
+
+      {deleteOpen && (
+        <ConfirmDialog
+          title="Delete Rekordbox library?"
+          message={`This removes ${libraryName || 'this library'} and the tracks, playlists, cues, beat grids, phrases and waveforms imported from it from your STAGELESS account. Your USB and Rekordbox are not changed. You can import it again later.`}
+          confirmLabel="Delete Library"
+          busyLabel="Deleting…"
+          busy={deleting}
+          confirmDisabled={!libraryName || typedName.trim() !== libraryName}
+          onCancel={() => { if (!deleting) setDeleteOpen(false) }}
+          onConfirm={() => { void Promise.resolve(onDeleteLibrary()).then(deleted => { if (deleted !== false) setDeleteOpen(false) }) }}
+        >
+          <div className="rv-ctrl-row vsm-dj-delete-confirm">
+            <span className="rv-ctrl-label-cluster">
+              <label className="rv-ctrl-label" htmlFor="vsm-dj-delete-name">Type {libraryName} to confirm</label>
+            </span>
+            <DreamVizTextInput
+              id="vsm-dj-delete-name"
+              value={typedName}
+              placeholder={libraryName}
+              autoComplete="off"
+              spellCheck={false}
+              autoFocus
+              onChange={event => setTypedName(event.target.value)}
+            />
+          </div>
+        </ConfirmDialog>
       )}
     </div>
   )

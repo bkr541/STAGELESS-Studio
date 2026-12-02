@@ -26,6 +26,10 @@ export const CARBON_GLYPHS = {
   saveAs: ['M22 19h2v3h3v2h-3v3h-2v-3h-3v-2h3Z', 'M6 4H22L28 10V18H18V28H6A2 2 0 0 1 4 26V6A2 2 0 0 1 6 4ZM6 6V26H16V16H26V10.83L21.17 6ZM12 6H20V10H12ZM8 18H14V24H8Z'],
   saveActive: ['m22 27.18l-2.59-2.59L18 26l4 4l8-8l-1.41-1.41z', 'M25 5h-3V4a2.006 2.006 0 0 0-2-2h-8a2.006 2.006 0 0 0-2 2v1H7a2.006 2.006 0 0 0-2 2v21a2.006 2.006 0 0 0 2 2h9v-2H7V7h3v3h12V7h3v11h2V7a2.006 2.006 0 0 0-2-2m-5 3h-8V4h8Z'],
   folder: ['m11.17 6l3.42 3.41l.58.59H28v16H4V6zm0-2H4a2 2 0 0 0-2 2v20a2 2 0 0 0 2 2h24a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2H16l-3.41-3.41A2 2 0 0 0 11.17 4'],
+  // IBM Carbon `cloud--upload` (the Streamline "Carbon Free" cloud upload icon); its arrow polygon is written as a path.
+  cloudUpload: ['M11 18l1.41 1.41L15 16.83V29h2V16.83l2.59 2.59L21 18l-5-5z', 'M23.5 22H23v-2h.5a4.5 4.5 0 0 0 .36-9L23 11l-.1-.82a7 7 0 0 0-13.88 0L9 11l-.86 0a4.5 4.5 0 0 0 .36 9H9v2h-.5A6.5 6.5 0 0 1 7.2 9.14a9 9 0 0 1 17.6 0A6.5 6.5 0 0 1 23.5 22'],
+  // IBM Carbon `checkmark--outline`; its check polygon is written as a path.
+  checkCircle: ['M14 21.414l-5-5.001L10.413 15 14 18.586 21.585 11 23 12.415z', 'M16 2a14 14 0 1 0 14 14A14 14 0 0 0 16 2m0 26a12 12 0 1 1 12-12 12 12 0 0 1-12 12'],
   folderAdd: ['M26 20h-2v4h-4v2h4v4h2v-4h4v-2h-4z', 'M28 8H16l-3.4-3.4c-.4-.4-.9-.6-1.4-.6H4c-1.1 0-2 .9-2 2v20c0 1.1.9 2 2 2h14v-2H4V6h7.2l3.4 3.4l.6.6H28v8h2v-8c0-1.1-.9-2-2-2'],
   file: ['m25.7 9.3l-7-7c-.2-.2-.4-.3-.7-.3H8c-1.1 0-2 .9-2 2v24c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V10c0-.3-.1-.5-.3-.7M18 4.4l5.6 5.6H18zM24 28H8V4h8v6c0 1.1.9 2 2 2h6z', 'M10 22h12v2H10zm0-6h12v2H10z'],
   fileAdd: ['M30 24h-4v-4h-2v4h-4v2h4v4h2v-4h4z', 'M16 28H8V4h8v6a2.006 2.006 0 0 0 2 2h6v4h2v-6a.91.91 0 0 0-.3-.7l-7-7A.9.9 0 0 0 18 2H8a2.006 2.006 0 0 0-2 2v24a2.006 2.006 0 0 0 2 2h8Zm2-23.6l5.6 5.6H18Z'],

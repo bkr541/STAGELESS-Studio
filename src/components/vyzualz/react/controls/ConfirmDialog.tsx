@@ -38,6 +38,8 @@ export interface ConfirmDialogProps {
   cancelDanger?: boolean
   /** 'neutral' swaps the red icon badge for the accent tone on non-destructive dialogs. */
   iconTone?: 'danger' | 'neutral'
+  /** Leaves out the confirm button, for a dialog whose only action is Cancel (a blocking progress dialog). */
+  hideConfirm?: boolean
   onCancel: () => void
   onConfirm: () => void
 }
@@ -74,6 +76,7 @@ export function ConfirmDialog({
   dismissible = true,
   cancelDanger = false,
   iconTone = danger ? 'danger' : 'neutral',
+  hideConfirm = false,
   onCancel,
   onConfirm,
 }: ConfirmDialogProps) {
@@ -120,7 +123,7 @@ export function ConfirmDialog({
               {secondary.label}
             </IconChipButton>
           )}
-          <IconChipButton
+          {!hideConfirm && <IconChipButton
             type="button"
             labeled
             tone={confirmTone === 'primary' ? 'primary' : 'default'}
@@ -129,7 +132,7 @@ export function ConfirmDialog({
             disabled={busy || confirmDisabled}
           >
             {busy ? busyLabel : confirmLabel}
-          </IconChipButton>
+          </IconChipButton>}
         </div>
       </div>
     </div>

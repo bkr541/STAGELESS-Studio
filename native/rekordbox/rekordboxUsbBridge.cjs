@@ -203,6 +203,12 @@ function installRekordboxLibraryImport({ ipcMain, BrowserWindow, app, indexStore
     return indexStore.getStatus()
   })
 
+  ipcMain.handle('drmvyz:rekordbox:forget-library', async (_event, rootPath) => {
+    if (!indexStore) return null
+    if (typeof rootPath !== 'string' || !rootPath) return indexStore.getStatus()
+    return indexStore.clearCloudSynced(rootPath)
+  })
+
   ipcMain.handle('drmvyz:rekordbox:read-track-file', async (_event, identityKey) => {
     if (!indexStore) throw new Error('Playing a Rekordbox track from its USB requires the STAGELESS desktop app.')
     const found = await indexStore.resolveTrackFile(identityKey)

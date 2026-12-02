@@ -38,6 +38,8 @@ export interface NativeRekordboxBridge {
   getImportBatch?: (sessionId: string, offset: number, limit: number) => Promise<{ tracks: RekordboxImportTrack[]; total: number }>
   finishImport?: (sessionId: string, outcome: { succeeded: boolean }) => Promise<RekordboxIndexStatus | null>
   checkSources?: () => Promise<boolean>
+  /** The library was deleted from the account: clears this USB's "in your library" mark. */
+  forgetLibrary?: (rootPath: string) => Promise<RekordboxIndexStatus | null>
   /** Reads a Rekordbox library track's audio from whichever indexed USB is mounted; null when none has it. */
   readTrackFile?: (identityKey: string) => Promise<{ fileName: string; rootName: string; mimeType: string; bytes: Uint8Array } | null>
   onImportProgress?: (callback: (progress: RekordboxImportProgress) => void) => () => void

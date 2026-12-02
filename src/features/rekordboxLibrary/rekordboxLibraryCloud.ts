@@ -83,6 +83,13 @@ export function playlistMembership(playlists: readonly RekordboxImportPlaylist[]
   }))
 }
 
+export class RekordboxImportCancelled extends Error {
+  constructor() { super('The import was cancelled.'); this.name = 'RekordboxImportCancelled' }
+}
+export function throwIfCancelled(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new RekordboxImportCancelled()
+}
+
 function fail(error: { message: string } | null, action: string): void {
   if (error) throw new Error(`${action}: ${error.message}`)
 }
@@ -119,11 +126,13 @@ async function insertInBatches<T extends object>(table: 'rekordbox_track_sources
  * Uploads an import session into the user's merged library. Unchanged tracks (same fingerprint) are not rewritten.
  * The USB's own track locations and playlists are replaced as a whole, so they always match the latest export.
  */
-export async function uploadRekordboxImport({ session, bridge, userId, onProgress }: {
+export async function uploadRekordboxImport({ session, bridge, userId, onProgress, signal }: {
   session: RekordboxLibraryImportSession
   bridge: Required<Pick<NativeRekordboxBridge, 'getImportBatch'>>
   userId: string
   onProgress?: (progress: RekordboxImportProgress) => void
+  /** Aborting stops before the next batch; what was already uploaded stays (a later import skips unchanged tracks). */
+  signal?: AbortSignal
 }): Promise<{ counts: RekordboxCloudCounts; sourceId: string }> {
   const { summary } = session
   const counts: RekordboxCloudCounts = { added: 0, updated: 0, unchanged: 0, waveformsUploaded: 0, playlists: 0 }
@@ -167,6 +176,7 @@ export async function uploadRekordboxImport({ session, bridge, userId, onProgres
     const locations: { user_id: string; source_id: string; track_id: string; content_id: number | null; device_path: string | null; analysis_path: string | null }[] = []
 
     for (let offset = 0; offset < total; offset += TRACK_BATCH) {
+      throwIfCancelled(signal)
       const { tracks } = await bridge.getImportBatch(session.sessionId, offset, TRACK_BATCH)
       const changed = tracks.filter(track => classifyTrack(existing, track) !== 'unchanged')
       for (const track of tracks) {
@@ -197,6 +207,7 @@ export async function uploadRekordboxImport({ session, bridge, userId, onProgres
       onProgress?.({ stage: 'uploading', completed: Math.min(total, offset + tracks.length), total, message: 'Uploading tracks' })
     }
 
+    throwIfCancelled(signal)
     // This USB's track locations and playlists are replaced as a whole (playlist membership cascades with its playlist).
     fail((await supabase.from('rekordbox_track_sources').delete().eq('source_id', sourceId)).error, 'Could not refresh track locations')
     await insertInBatches('rekordbox_track_sources', locations, 'Could not save track locations')
@@ -231,4 +242,41 @@ export async function uploadRekordboxImport({ session, bridge, userId, onProgres
     await finishImportRow({ status: 'failed', error: error instanceof Error ? error.message : String(error) }).catch(() => undefined)
     throw error
   }
+}
+
+/**
+ * Deletes one USB's library from the account: the USB itself (its track locations and playlists go with it), then every track that no
+ * other USB still has, with those tracks' waveform files. Tracks that another imported USB also holds are kept.
+ */
+export async function deleteRekordboxLibrary({ userId, sourceKey }: { userId: string; sourceKey: string }): Promise<{ tracksDeleted: number; tracksKept: number }> {
+  const { data: source, error: sourceError } = await supabase.from('rekordbox_sources').select('id').eq('user_id', userId).eq('source_key', sourceKey).maybeSingle()
+  fail(sourceError, 'Could not find this library')
+  if (!source) return { tracksDeleted: 0, tracksKept: 0 }
+
+  const trackIds: string[] = []
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase.from('rekordbox_track_sources').select('track_id').eq('source_id', source.id).order('track_id').range(from, from + PAGE - 1)
+    fail(error, 'Could not read this library')
+    for (const row of data ?? []) trackIds.push(row.track_id)
+    if (!data || data.length < PAGE) break
+  }
+
+  fail((await supabase.from('rekordbox_sources').delete().eq('id', source.id)).error, 'Could not delete this library')
+
+  const stillHeld = new Set<string>()
+  for (let i = 0; i < trackIds.length; i += TRACK_BATCH) {
+    const { data, error } = await supabase.from('rekordbox_track_sources').select('track_id').in('track_id', trackIds.slice(i, i + TRACK_BATCH))
+    fail(error, 'Could not check which tracks other libraries hold')
+    for (const row of data ?? []) stillHeld.add(row.track_id)
+  }
+  const orphans = trackIds.filter(id => !stillHeld.has(id))
+  for (let i = 0; i < orphans.length; i += TRACK_BATCH) {
+    const batch = orphans.slice(i, i + TRACK_BATCH)
+    const { data: rows, error: readError } = await supabase.from('rekordbox_tracks').select('waveform_path').in('id', batch)
+    fail(readError, 'Could not read the tracks to delete')
+    const paths = (rows ?? []).map(row => row.waveform_path).filter((value): value is string => Boolean(value))
+    if (paths.length > 0) fail((await supabase.storage.from(REKORDBOX_ANALYSIS_BUCKET).remove(paths)).error, 'Could not delete waveforms')
+    fail((await supabase.from('rekordbox_tracks').delete().in('id', batch).eq('user_id', userId)).error, 'Could not delete tracks')
+  }
+  return { tracksDeleted: orphans.length, tracksKept: trackIds.length - orphans.length }
 }

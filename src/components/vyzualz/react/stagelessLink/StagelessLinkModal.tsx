@@ -24,7 +24,11 @@ export function StagelessLinkModal({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     const popup = window.open('', STAGELESS_LINK_POPUP_NAME, POPUP_FEATURES)
-    if (!popup) { onCloseRef.current(); return }
+    if (!popup) {
+      // The window was refused (a pop-up blocker, or a main process that predates the STAGELESS Link window rule). Say so instead of failing silently.
+      console.warn('STAGELESS Link: the window could not be opened. Restart the desktop app if its main process is older than this feature.')
+      onCloseRef.current(); return
+    }
     popup.document.title = `${BRAND_NAME} — STAGELESS Link`
     const { documentElement, body } = popup.document
     documentElement.style.background = 'var(--color-background, #090d0f)'

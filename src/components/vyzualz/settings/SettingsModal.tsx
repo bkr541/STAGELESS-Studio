@@ -588,14 +588,14 @@ export function SettingsModalFrame({
                   onTabChange(next.id)
                   requestAnimationFrame(() => document.getElementById(`${idPrefix}-tab-${next.id}`)?.focus())
                 }}
-              ><AppIcon kind={item.icon} size={15} color="currentColor" />{item.label}</button>
+              title={item.label}><AppIcon kind={item.icon} size={15} color="currentColor" /><span className="vsm-nav-label">{item.label}</span></button>
             ))}
             <div className="vsm-nav-footer">
               <button
                 type="button"
                 className="vsm-nav-item vsm-nav-signout"
                 onClick={onSignOut}
-              ><AppIcon kind="power" size={15} color="currentColor" />Sign Out</button>
+              title="Sign Out"><AppIcon kind="power" size={15} color="currentColor" /><span className="vsm-nav-label">Sign Out</span></button>
             </div>
           </nav>
           <div

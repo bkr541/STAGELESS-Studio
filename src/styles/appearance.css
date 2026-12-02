@@ -432,7 +432,7 @@ body,
 
 .vsm-dj-import-step {
   display: grid;
-  grid-template-columns: 12px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 10px;
   row-gap: 6px;
@@ -447,7 +447,8 @@ body,
   border-radius: 50%;
 }
 
-.vsm-dj-import-step-detail { font-variant-numeric: tabular-nums; }
+.vsm-dj-import-step-detail { display: inline-flex; align-items: center; justify-content: flex-end; font-variant-numeric: tabular-nums; }
+.vsm-dj-import-step-done { display: inline-flex; color: var(--az-green, #61d6aa); }
 .vsm-dj-import-step--active { color: var(--color-text-strong); }
 .vsm-dj-import-step--active .vsm-dj-import-step-marker { border-color: var(--color-primary); background: var(--color-primary); animation: vsm-dj-step-pulse 0.9s ease-in-out infinite alternate; }
 .vsm-dj-import-step--done .vsm-dj-import-step-marker { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 45%, transparent); }
@@ -455,7 +456,7 @@ body,
 .vsm-dj-import-step--error .vsm-dj-import-step-marker { border-color: var(--color-danger, #ef7373); background: var(--color-danger, #ef7373); }
 
 .vsm-dj-import-step-bar {
-  grid-column: 2 / -1;
+  grid-column: 1 / -1;
   height: 3px;
   overflow: hidden;
   border-radius: 2px;
