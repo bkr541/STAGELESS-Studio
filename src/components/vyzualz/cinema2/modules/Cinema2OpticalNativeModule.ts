@@ -9,7 +9,7 @@ import { Cinema2ThreeSceneBridge, CINEMA2_THREE_DEFAULT_OVERRIDES } from './thre
 /** Fully original scene content. The shared Three bridge remains the only rendering authority. */
 export const cinema2OpticalNativeModuleDefinition: Readonly<Cinema2ModuleTypeDefinition> = {
   typeId: CINEMA2_OPTICAL_MODULE_TYPE_ID, version: 1,
-  validate: module => module.config?.geometry === 'original-led-chamber' ? [] : [{ code: 'OPTICAL_GEOMETRY_REQUIRED', message: 'ARC ANGEL requires its original procedural geometry.', path: '$.config.geometry' }],
+  validate: module => module.config?.geometry === 'original-led-chamber' ? [] : [{ code: 'OPTICAL_GEOMETRY_REQUIRED', message: 'OPTICAL requires its original procedural geometry.', path: '$.config.geometry' }],
   create(context) {
     const performance = new OpticalPerformance(i => context.randomness.sample('optical-pattern-order', i))
     let disposed = false, starting = false, failed = false, reported = -1
@@ -30,7 +30,7 @@ export const cinema2OpticalNativeModuleDefinition: Readonly<Cinema2ModuleTypeDef
           try {
             bridge = context.resources.acquire('optical:scene', 'OpticalThreeScene', gl => new Cinema2ThreeSceneBridge(gl, lib, [{ asset: { id: 'optical-original-world', scene: root, animations: [], triangleCount: 0, gpuBytes: 0, metadata: describeCinema2LoadedModel(root) }, node: null, preserveMaterials: true }], {
               hdr: true,
-              modelController: { afterVisibility: true, attach: r => { scene = new OpticalScene(lib, r) }, beforeDraw: quality => scene?.apply(performance, quality), dispose: () => scene?.dispose() },
+              modelController: { afterVisibility: true, attach: r => { scene = new OpticalScene(lib, r) }, beforeDraw: (quality, camera) => scene?.apply(performance, quality, camera), dispose: () => scene?.dispose() },
             }), value => value.dispose())
           } catch (error) { scene?.dispose(); fail(error); return }
         }

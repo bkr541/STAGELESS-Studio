@@ -5,6 +5,7 @@ import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from '../presets/Cinema2AfterhoursPreset'
 import { MOOD_CAPABILITIES, moodTwin } from './support/MoodMigrationHarness'
 import { OPTICAL_PALETTE, OPTICAL_PATTERNS, opticalPose, opticalPatternWeights, type OpticalPattern } from '../modules/optical/OpticalDomain'
+import { OPTICAL_GATES, opticalApproachOpening } from '../modules/optical/OpticalGates'
 import { OpticalScene } from '../modules/optical/OpticalScene'
 import type { OpticalPerformance } from '../modules/optical/OpticalPerformance'
 import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary'
@@ -39,14 +40,59 @@ describe('OPTICAL original Cinema 2.0 preset', () => {
   it('builds actual wide/thick and thin profiles with addressable segments and bounded draw count', () => {
     const { root, scene } = make(); scene.apply(performance(), 'high')
     const data = scene.inspect()
-    expect(data.stripCount).toBe(30); expect(data.ledSegments).toBe(360)
+    expect(data.stripCount).toBe(60); expect(data.ledSegments).toBe(720); expect(data.edgeLightCount).toBe(92)
     expect(new Set(data.dimensions.map(d => d.width)).size).toBe(3)
     expect(new Set(data.dimensions.map(d => d.thickness)).size).toBe(3)
-    expect(root.children).toHaveLength(6)
+    expect(root.children).toHaveLength(8)
     const before = mesh(root, 'optical-metal-housings').instanceMatrix.array.slice()
     scene.apply(performance('counter-rotation', { 'strip-width': 2, 'strip-thickness': 2 }), 'high')
     expect(mesh(root, 'optical-metal-housings').instanceMatrix.array).not.toEqual(before)
-    scene.apply(performance('counter-rotation', { 'strip-count': 36 }), 'low'); expect(scene.inspect().stripCount).toBe(24)
+    scene.apply(performance('counter-rotation', { 'strip-count': 72 }), 'low'); expect(scene.inspect().stripCount).toBe(36)
+    scene.dispose()
+  })
+  it('tiles six fully opaque platforms with different mechanisms and opens only on camera approach', () => {
+    const { root, scene } = make()
+    scene.apply(performance(), 'high')
+    expect(scene.inspect()).toMatchObject({ gateCount: 6, mechanicalLeaves: 26 })
+    expect(new Set(scene.inspect().gateStyles).size).toBe(6)
+    root.updateMatrixWorld(true)
+    for (const definition of OPTICAL_GATES) {
+      const bank = OPTICAL_GATES.indexOf(definition)
+      scene.apply(performance(), 'high', { position: [0,0,-bank*14+12] })
+      expect(scene.inspect().openingProgress[bank]).toBe(0)
+      root.updateMatrixWorld(true)
+      const stage = mesh(root, `optical-${definition.style}`)
+      expect(stage.castShadow && stage.receiveShadow).toBe(true)
+      expect((stage.material as THREE.MeshStandardMaterial).transparent).toBe(false)
+      const z = scene.inspect().gatePositions[OPTICAL_GATES.indexOf(definition)]!
+      // Sample center and off-center frame regions, rather than trusting an export or mesh count.
+      for (const [x,y] of [[.01,.01],[-8,-4],[8,4],[-8,4],[8,-4]]) {
+        const origin = new THREE.Vector3(0,0,z+10)
+        const ray = new THREE.Raycaster(origin,new THREE.Vector3(x,y,-10).normalize())
+        expect(ray.intersectObject(stage).length, `${definition.style} ${x},${y} z=${z}`).toBeGreaterThan(0)
+      }
+    }
+    scene.apply(performance(), 'high', { position: [0,0,2] })
+    expect(scene.inspect().openingProgress[0]).toBeGreaterThan(.8)
+    expect(scene.inspect().openingProgress[1]).toBe(0)
+    expect(opticalApproachOpening(9,1)).toBe(0)
+    expect(opticalApproachOpening(1,1)).toBe(1)
+    expect(manifest.parameters!.find(p => p.id === 'optical-kaleidoscope')!.defaultValue).toBe(0)
+    scene.dispose()
+  })
+  it('streams successive gates and recycles them behind the camera, preserving close-only opening', () => {
+    const { scene } = make()
+    scene.apply(performance('helix', {}, {}, 0), 'high')
+    const seen = new Set<string>()
+    for (let phase=0;phase<12;phase+=.1) {
+      scene.apply(performance('helix', {}, {}, phase), 'high')
+      const state = scene.inspect()
+      for (let i=0;i<6;i++) {
+        if (state.gateDistances[i]! > 8.5) expect(state.openingProgress[i]).toBe(0)
+        if (state.gateDistances[i]! > 0 && state.openingProgress[i]! > .5) seen.add(state.gateStyles[i]!)
+      }
+    }
+    expect(seen.size).toBe(6)
     scene.dispose()
   })
   it('changes physical poses across patterns and musical channels while zero movement holds geometry', () => {
@@ -66,7 +112,7 @@ describe('OPTICAL original Cinema 2.0 preset', () => {
     expect(root.getObjectByName('optical-triangulated-framework')!.visible).toBe(false)
     expect(root.getObjectByName('optical-faceted-panels')!.visible).toBe(false)
     expect(root.getObjectByName('optical-local-light-volumes')!.visible).toBe(false)
-    const disposals = root.children.filter(o => (o as THREE.InstancedMesh).isInstancedMesh).map(o => vi.spyOn(o as THREE.InstancedMesh, 'dispose'))
+    const disposals: ReturnType<typeof vi.spyOn>[] = []; root.traverse(o => { if ((o as THREE.InstancedMesh).isInstancedMesh) disposals.push(vi.spyOn(o as THREE.InstancedMesh, 'dispose')) })
     scene.dispose(); scene.dispose(); expect(root.children).toHaveLength(0)
     for (const dispose of disposals) expect(dispose).toHaveBeenCalledTimes(1)
   })

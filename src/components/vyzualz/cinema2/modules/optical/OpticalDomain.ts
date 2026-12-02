@@ -15,7 +15,7 @@ export type OpticalPattern = typeof OPTICAL_PATTERNS[number]['value']
 export const OPTICAL_PALETTE = {
   background: [.002, .008, .012, 1], structural: [.085, .17, .19, 1],
   primary: [.02, .94, 1, 1], secondary: [.13, .48, .71, 1],
-  accent: [.82, .98, 1, 1], 'atmosphere-tint': [.015, .43, .49, 1],
+  accent: [.82, .98, 1, 1], 'atmosphere-tint': [.015, .5, .8, 1],
 } as const
 export const OPTICAL_PROFILES = [
   { name: 'Ribbon', width: .055, thickness: .035 },
