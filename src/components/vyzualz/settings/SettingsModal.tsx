@@ -1,5 +1,5 @@
 import { useDeveloperAccess } from '../../../lib/developerAccess'
-import { AppIcon } from '../../shared/icons/AppIcon'
+import { AppIcon, type AppIconKind } from '../../shared/icons/AppIcon'
 import { Collapsible, SelectRow, ToggleRow, type SelectOption } from '../react/ReactControlRows'
 import { SettingsActionRow } from './SettingsActionRow'
 import '../../../styles/reactView.css'
@@ -522,13 +522,13 @@ export function SystemSettingsView({
 
 export type SettingsTab = 'account' | 'brand' | 'system' | 'stageless-link' | 'beta' | 'developer'
 
-export const SETTINGS_TABS: Array<{ id: SettingsTab; label: string }> = [
-  { id: 'account', label: 'Account' },
-  { id: 'brand', label: 'Brand Kit' },
-  { id: 'system', label: 'System Settings' },
-  { id: 'stageless-link', label: 'STAGELESS Link' },
-  { id: 'beta', label: 'Beta & Support' },
-  { id: 'developer', label: 'Developer' },
+export const SETTINGS_TABS: Array<{ id: SettingsTab; label: string; icon: AppIconKind }> = [
+  { id: 'account', label: 'Account', icon: 'user' },
+  { id: 'brand', label: 'Brand Kit', icon: 'image' },
+  { id: 'system', label: 'System Settings', icon: 'settings' },
+  { id: 'stageless-link', label: 'STAGELESS Link', icon: 'cast' },
+  { id: 'beta', label: 'Beta & Support', icon: 'mail' },
+  { id: 'developer', label: 'Developer', icon: 'cpu' },
 ]
 
 /** The pop-up's surface: header, section navigation and content pane around whichever panel is active. Layout Lab renders it inline. */
@@ -588,14 +588,14 @@ export function SettingsModalFrame({
                   onTabChange(next.id)
                   requestAnimationFrame(() => document.getElementById(`${idPrefix}-tab-${next.id}`)?.focus())
                 }}
-              >{item.label}</button>
+              ><AppIcon kind={item.icon} size={15} color="currentColor" />{item.label}</button>
             ))}
             <div className="vsm-nav-footer">
               <button
                 type="button"
                 className="vsm-nav-item vsm-nav-signout"
                 onClick={onSignOut}
-              >Sign Out</button>
+              ><AppIcon kind="power" size={15} color="currentColor" />Sign Out</button>
             </div>
           </nav>
           <div

@@ -60,6 +60,10 @@ export async function applyModelMaterialTextures(group: Group, recipe: ModelGene
           }
           const name = material.name
           material.copy(authored); material.name = name
+          material.flatShading = !object.geometry.hasAttribute('normal')
+          material.vertexColors = object.geometry.hasAttribute('color')
+          if (!object.geometry.hasAttribute('tangent')) { material.normalScale.y *= -1; material.clearcoatNormalScale.y *= -1 }
+          material.needsUpdate = true
           material.color.set(region.color); material.metalness = region.metalness; material.roughness = region.roughness
           material.opacity = region.opacity; material.transparent = authored.transparent || region.opacity < 1; material.emissive.set(region.emissive); material.emissiveIntensity = region.emissiveIntensity ?? 1
           material.clearcoat = region.clearcoat ?? authored.clearcoat; material.clearcoatRoughness = region.clearcoatRoughness ?? authored.clearcoatRoughness

@@ -391,6 +391,10 @@ body,
 }
 
 .vsm-dj-provider-control {
+  display: flex;
+  flex-direction: column;
+  /* The same 12px between stacked fields as the System Settings groups. */
+  gap: 12px;
   width: min(var(--vsm-field-max-width), 100%);
 }
 

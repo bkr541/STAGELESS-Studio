@@ -94,8 +94,27 @@ export function createBuiltinModelEdit(group: Group, stats: ModelGeometryStats) 
       metalness: material.metalness, roughness: material.roughness,
     })),
   }
-  function replaceMaterial(index: number, next: MeshStandardMaterial) {
+  function replaceMaterial(index: number, next: MeshStandardMaterial, adaptToGeometry = false) {
     const previous = materials[index]
+    if (adaptToGeometry) {
+      // Material dependencies extracted from a GLB have not passed GLTFLoader.assignFinalMaterial.
+      // Match that loader's destination-geometry adjustments without touching positions or normals.
+      const profiles = new Set<string>()
+      group.traverse(object => {
+        if (!(object instanceof Mesh) || !(Array.isArray(object.material) ? object.material.includes(previous) : object.material === previous)) return
+        profiles.add(`${!object.geometry.hasAttribute('normal')}:${!object.geometry.hasAttribute('tangent')}:${object.geometry.hasAttribute('color')}`)
+      })
+      if (profiles.size > 1) throw new Error('This material slot spans different normal/tangent layouts. Separate the material slots before replacing it.')
+      const [missingNormals, derivativeTangents, vertexColors] = [...profiles][0].split(':').map(value => value === 'true')
+      next.flatShading = previous.flatShading || missingNormals
+      next.vertexColors = vertexColors
+      if (derivativeTangents) {
+        next.normalScale.y *= -1
+        const physical = next as import('three').MeshPhysicalMaterial
+        if (physical.clearcoatNormalScale) physical.clearcoatNormalScale.y *= -1
+      }
+      next.needsUpdate = true
+    }
     // Preserve authored UV channels rather than silently sampling a different coordinate set.
     group.traverse(object => {
       if (!(object instanceof Mesh) || !(Array.isArray(object.material) ? object.material.includes(previous) : object.material === previous)) return
@@ -143,7 +162,7 @@ export function createBuiltinModelEdit(group: Group, stats: ModelGeometryStats) 
     let mapsChanged = false
     for (const [index, value] of values.materials.entries()) {
       if (replacement?.index === index && replacement.material) {
-        replaceMaterial(index, replacement.material); replaced.add(index); mapsChanged = true
+        replaceMaterial(index, replacement.material, true); replaced.add(index); mapsChanged = true
       } else if (!value.materialId && replaced.delete(index)) {
         replaceMaterial(index, originalMaterials[index].clone()); mapsChanged = true
       }

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IDBFactory } from 'fake-indexeddb'
-import { BoxGeometry, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Texture } from 'three'
+import { BoxGeometry, BufferAttribute, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Texture } from 'three'
 import { inspectModelMaterialCompatibility } from './modelMaterialCompatibility'
 import { importModelLibraryMaterial, listModelLibraryMaterials, loadModelLibraryMaterial, removeModelLibraryMaterial } from './modelMaterialLibrary'
 import { createBuiltinModelEdit } from '../geometry/builtinModelEdits'
@@ -52,6 +52,22 @@ describe('full material import and ownership', () => {
     expect(restored.transmission).toBe(.9); expect(restored.clearcoat).toBe(.7); expect(restored.ior).toBe(2.1); expect(restored.map).toBe(texture)
     expect(dispose).not.toHaveBeenCalled(); expect([...geometry.attributes.position.array]).toEqual(positions)
     geometry.dispose(); restored.dispose(); texture.dispose()
+  })
+  it.each([false, true])('adapts normal-less geometry and destination tangent convention (tangents=%s)', tangent => {
+    const source = new MeshStandardMaterial({ flatShading: true }), geometry = new BoxGeometry()
+    geometry.deleteAttribute('normal')
+    if (tangent) geometry.setAttribute('tangent', new BufferAttribute(new Float32Array(geometry.attributes.position.count * 4), 4))
+    const positions = [...geometry.attributes.position.array], group = new Group(), mesh = new Mesh(geometry, source); group.add(mesh)
+    const edit = createBuiltinModelEdit(group, { triangles: 12, vertices: 24, meshes: 1, bounds: { min: [0,0,0], max: [1,1,1] } })
+    const imported = new MeshPhysicalMaterial({ normalMap: new Texture(), clearcoatNormalMap: new Texture() })
+    imported.normalScale.set(.8, .8); imported.clearcoatNormalScale.set(.5, .5)
+    edit.apply({ ...edit.original, materials: [{ ...edit.original.materials[0], materialId: 'imported' }] }, { index: 0, material: imported })
+    expect(imported.flatShading).toBe(true)
+    expect(imported.normalScale.toArray()).toEqual([.8, tangent ? .8 : -.8])
+    expect(imported.clearcoatNormalScale.toArray()).toEqual([.5, tangent ? .5 : -.5])
+    expect(geometry.hasAttribute('normal')).toBe(false); expect([...geometry.attributes.position.array]).toEqual(positions)
+    edit.apply(edit.original); expect((mesh.material as MeshStandardMaterial).flatShading).toBe(true)
+    geometry.dispose(); mesh.material.dispose(); imported.normalMap!.dispose(); imported.clearcoatNormalMap!.dispose()
   })
   it('refuses missing UV channels before replacing the visible surface', () => {
     const source = new MeshStandardMaterial(), geometry = new BoxGeometry(), group = new Group(), mesh = new Mesh(geometry, source); group.add(mesh)

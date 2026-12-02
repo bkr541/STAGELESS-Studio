@@ -24,7 +24,7 @@ export function ModelMaterialSelect({ value, disabled, onChange, ariaLabel = 'Ma
   const [removeOpen, setRemoveOpen] = useState(false)
   const warnings = value ? library.find(item => item.id === value)?.warnings ?? materialPresetWarnings(value) : []
   return <>
-    <SelectRow menuSearch menuSearchPlaceholder="Search materials…" label="Material" ariaLabel={ariaLabel} disabled={disabled || loading} value={value ?? ''}
+    <SelectRow placement="below" menuSearch menuSearchPlaceholder="Search materials…" label="Material" ariaLabel={ariaLabel} disabled={disabled || loading} value={value ?? ''}
       options={[{ value: '', label: 'Original / Custom' }, ...Object.keys(MODEL_MATERIAL_PRESETS).map(name => ({ value: name, label: name })), ...library.map(item => ({ value: item.id, label: `Imported · ${item.name}` })), ...(value && isModelLibraryMaterialId(value) && !library.some(item => item.id === value) ? [{ value, label: 'Applied material (source unavailable)' }] : [])]}
       onChange={id => { setError(null); setLoading(true); void onChange(id || undefined).catch(e => setError(e instanceof Error ? e.message : 'Could not apply this material.')).finally(() => setLoading(false)) }} />
     <input ref={input} type="file" accept=".glb,model/gltf-binary" hidden onChange={async event => {

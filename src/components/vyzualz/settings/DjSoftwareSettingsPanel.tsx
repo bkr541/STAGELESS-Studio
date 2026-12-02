@@ -152,7 +152,7 @@ function importResultText(summary: RekordboxImportSummary, counts: RekordboxClou
 
 /** The DJ Software tab's markup, driven by props so it can be rendered without the native Rekordbox bridge. */
 export function DjSoftwareSettingsView({
-  software, onSoftwareChange, version = '7', onVersionChange = () => undefined, status, loadingStatus, selecting, phase, stage, completed, total, failedStage, error, summary, counts,
+  software, onSoftwareChange, version = '7.2.17', onVersionChange = () => undefined, status, loadingStatus, selecting, phase, stage, completed, total, failedStage, error, summary, counts,
   pendingChange, nativeIndexAvailable, onChooseDirectory, onImport, onDismissChange,
 }: {
   software: DjSoftware
@@ -206,6 +206,8 @@ export function DjSoftwareSettingsView({
               ariaLabel="Rekordbox Version"
               value={version}
               options={REKORDBOX_VERSIONS.map(entry => ({ ...entry }))}
+              menuSearch
+              menuSearchPlaceholder="Search versions…"
               onChange={onVersionChange}
             />
           )}

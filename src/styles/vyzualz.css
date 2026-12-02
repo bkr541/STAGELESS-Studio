@@ -4820,6 +4820,38 @@ input[type='range'].vz-slider::-webkit-slider-thumb {
 }
 .vsm-nav-signout { color: var(--color-danger, #ef7373); }
 .vsm-nav-signout:hover { color: var(--color-danger, #ef7373); background: rgba(239,115,115,0.1); }
+
+/* The Settings window's section list uses the app's tab treatment (the Underline Tabs look: uppercase tracked labels, cyan when
+   active) set vertically: a cyan bar on the active item's left edge in place of the underline. */
+:root body .vsm-nav .vsm-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(196, 207, 211, 0.5);
+  transition: color 140ms ease;
+}
+:root body .vsm-nav .vsm-nav-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 999px;
+  background: #4ac7db;
+  box-shadow: 0 0 8px rgba(74, 199, 219, 0.6);
+  transform: scaleY(0);
+  transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+:root body .vsm-nav .vsm-nav-item:hover { color: rgba(230, 240, 243, 0.85); background: transparent; }
+:root body .vsm-nav .vsm-nav-item.vsm-nav-item--active { color: #8ef4ff; background: transparent; border-color: transparent; }
+:root body .vsm-nav .vsm-nav-item.vsm-nav-item--active::before { transform: scaleY(1); }
+:root body .vsm-nav .vsm-nav-item.vsm-nav-signout { color: var(--color-danger, #ef7373); }
+:root body .vsm-nav .vsm-nav-item.vsm-nav-signout:hover { color: var(--color-danger, #ef7373); background: rgba(239, 115, 115, 0.1); }
+@media (max-width: 760px) { :root body .vsm-nav .vsm-nav-item::before { display: none; } }
 .vsm-content {
   flex: 1;
   min-height: 0;
@@ -6392,12 +6424,12 @@ input[type='range'].vz-slider::-webkit-slider-thumb {
 .vsm-content--brand > .bk-settings { flex: 1; min-height: 0; padding: 20px 24px; }
 .bk-settings.bk-settings--library { display: grid; grid-template-columns: minmax(200px, 240px) minmax(0, 1fr); align-items: start; gap: 16px; }
 .vsm-content--brand > .bk-settings--library { align-items: stretch; padding: 0; }
-.vsm-content--brand .bk-library { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 0 24px 24px; }
+.vsm-content--brand .bk-library { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 0 16px 12px; }
 .vsm-content--brand .bk-detail { min-height: 0; overflow: hidden; padding: 24px; border-left: 1px solid rgba(255,255,255,0.06); }
 .bk-library-list--nav { gap: 2px; }
 .bk-kit-nav { display: flex; align-items: center; gap: 8px; padding-right: 44px; }
 .bk-kit-nav-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bk-kit-nav .bk-kit-card-dot { flex: none; background: var(--az-cyan); }
+.bk-kit-nav .bk-kit-card-dot { flex: none; width: 5px; height: 5px; background: var(--az-green, #61d6aa); }
 .vsm-link-nav { display: flex; flex-direction: column; gap: 2px; }
 .vsm-link-detail-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .bk-library-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
