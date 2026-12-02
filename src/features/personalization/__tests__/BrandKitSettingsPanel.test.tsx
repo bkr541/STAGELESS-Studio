@@ -213,7 +213,10 @@ describe('Brand Kit Settings states and accessibility', () => {
     expect(container.querySelector('.bk-assets-editor')).toBeNull()
     await clickTab('Assets')
     const editor = container.querySelector('.bk-assets-editor')!
-    expect(editor.querySelectorAll(':scope > .drc-group[data-drc-depth="1"]')).toHaveLength(10)
+    // Two groups: Canvas branding, and one Linked assets group holding a row for each of the nine asset roles.
+    expect([...editor.querySelectorAll(':scope > .drc-group[data-drc-depth="1"] > .drc-header')].map(header => header.textContent)).toEqual(['Canvas branding', 'Linked assets'])
+    expect([...editor.querySelectorAll('.bk-asset-row')].map(row => row.getAttribute('data-asset-role'))).toEqual(['primaryLogo', 'secondaryLogo', 'wordmark', 'monogram', 'keyArt', 'watermark', 'texture', 'background', 'paletteSource'])
+    expect(editor.querySelectorAll('.bk-asset-row .drc-group')).toHaveLength(0)
     expect(container.querySelector('#bk-display-asset')?.closest('.dv-underline-dropdown')).toBeTruthy()
   })
 

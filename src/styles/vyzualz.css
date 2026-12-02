@@ -6484,7 +6484,15 @@ input[type='range'].vz-slider::-webkit-slider-thumb {
   text-align: center;
 }
 .bk-state--error { color: #fca5a5; border-color: rgba(248,113,113,.24); background: rgba(248,113,113,.045); }
-.bk-assets-editor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 8px 20px; }
+.bk-assets-editor { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 8px; }
+/* The asset roles are rows of one group, divided by hairlines. */
+.bk-asset-rows { display: grid; }
+.bk-asset-row { display: grid; gap: 8px; min-width: 0; padding: 12px 0; }
+.bk-asset-row + .bk-asset-row { border-top: 1px solid var(--color-border-faint); }
+.bk-asset-row:first-child { padding-top: 4px; }
+.bk-asset-row:last-child { padding-bottom: 4px; }
+.bk-asset-row .bk-asset-role-heading { margin-bottom: 0; }
+.bk-asset-row .bk-asset-role-heading h4 { margin: 0; }
 .bk-assets-editor > .drc-group { min-width: 0; }
 .bk-tab-panel { --drc-nested-inset: var(--drc-parent-label-inset); }
 @container brand-kit-detail (max-width: 600px) {

@@ -267,28 +267,34 @@ export function BrandKitAssetsEditor({
         )}
         {displayAssets.length === 0 && <div className="bk-missing-slot">Link a logo, wordmark, monogram, watermark, or key art asset to enable canvas branding.</div>}
       </Collapsible>
-      {BRAND_ASSET_ROLES.map(role => {
-        const linked = assets.filter(asset => asset.role === role)
-        return (
-          <Collapsible key={role} label={BRAND_ASSET_ROLE_LABELS[role]}>
-            <div className="bk-asset-role-heading">
-              <div>
-                <p className="bk-description">{ROLE_HINTS[role]}</p>
-              </div>
-              <IconChipButton
-                type="button"
-                onClick={() => setPickerRole(role)}
-                disabled={syncing}
-              >{linked.length ? (role === 'paletteSource' ? 'Add source' : 'Replace') : 'Choose media'}</IconChipButton>
-            </div>
-            {linked.length > 0
-              ? <div className="bk-linked-assets">{linked.map(asset => (
-                  <AssetPreview key={asset.id} asset={asset} media={mediaByDbId.get(asset.mediaItemId) ?? null} onRemove={() => void removeAsset(asset.id)} />
-                ))}</div>
-              : <span className="bk-description">No {BRAND_ASSET_ROLE_LABELS[role].toLowerCase()} selected.</span>}
-          </Collapsible>
-        )
-      })}
+      {/* Every asset role lives in this one group, as plain rows, instead of a collapsible group per role. */}
+      <Collapsible label="Linked assets">
+        <div className="bk-asset-rows">
+          {BRAND_ASSET_ROLES.map(role => {
+            const linked = assets.filter(asset => asset.role === role)
+            return (
+              <section key={role} className="bk-asset-row" data-asset-role={role} aria-label={BRAND_ASSET_ROLE_LABELS[role]}>
+                <div className="bk-asset-role-heading">
+                  <div>
+                    <h4>{BRAND_ASSET_ROLE_LABELS[role]}</h4>
+                    <p className="bk-description">{ROLE_HINTS[role]}</p>
+                  </div>
+                  <IconChipButton
+                    type="button"
+                    onClick={() => setPickerRole(role)}
+                    disabled={syncing}
+                  >{linked.length ? (role === 'paletteSource' ? 'Add source' : 'Replace') : 'Choose media'}</IconChipButton>
+                </div>
+                {linked.length > 0
+                  ? <div className="bk-linked-assets">{linked.map(asset => (
+                      <AssetPreview key={asset.id} asset={asset} media={mediaByDbId.get(asset.mediaItemId) ?? null} onRemove={() => void removeAsset(asset.id)} />
+                    ))}</div>
+                  : <span className="bk-description">No {BRAND_ASSET_ROLE_LABELS[role].toLowerCase()} selected.</span>}
+              </section>
+            )
+          })}
+        </div>
+      </Collapsible>
       {pickerRole && (
         <AssetPicker
           role={pickerRole}
