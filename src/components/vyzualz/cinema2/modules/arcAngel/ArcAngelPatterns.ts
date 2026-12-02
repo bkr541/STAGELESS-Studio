@@ -27,3 +27,12 @@ export function blendArcAngelStage(weights:readonly number[],phase:number,index=
   ARC_ANGEL_PATTERNS.forEach(({value},i)=>{const w=weights[i]??0;if(w<=0)return;const cue=arcAngelStageCue(value,phase,index,level);for(const k of Object.keys(out) as (keyof ArcAngelStageCue)[])out[k]+=cue[k]*w})
   return out
 }
+
+/** Reference raised-wing pose, composed from existing musical facts and shared pattern weights. */
+export function blendArcAngelAscension(weights:readonly number[],phase:number,response:Readonly<Record<string,number>>):number {
+  const crest=wave(phase/16)
+  const program=ARC_ANGEL_PATTERNS.reduce((sum,{value},i)=>sum+(weights[i]??0)*(value==='ascension'?crest:value==='transcendence'?.4+.6*crest:value==='judgment'?.55*crest:0),0)
+  const energy=smooth(clamp01((response.energy??0)*1.6))
+  const musical=Math.max(program*energy,clamp01(response.drop??0),program*clamp01(response.build??0)*.55)
+  return clamp01(musical)*(1-.45*clamp01(response.vocal??0))
+}

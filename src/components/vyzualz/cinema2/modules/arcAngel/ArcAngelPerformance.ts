@@ -24,6 +24,8 @@ export class ArcAngelPerformance {
   get safety(){const value=this.text('motion-safety','reduced');return value==='lockoff'?0:value==='reduced'?.45:1}
   get weights(){return arcAngelPatternWeights(this.pattern,this.previousPattern,this.patternBlend,this.fromWeights)}
   get running(){return this.wasPlaying || this.idle}
+  get choreographyActive(){return this.choreographyRunning}
+  private choreographyRunning=false
   private idle=false
   /** Musical channels are resolved by choreography. At pause the last pose remains held. */
   get response(){return this.audioResponse}
@@ -39,6 +41,8 @@ export class ArcAngelPerformance {
     const delta=Math.min(.1,Math.max(0,idle&&this.lastTimestamp!==null?(frame.timestampMs-this.lastTimestamp)/1000:frame.deltaTimeSec))
     this.lastTimestamp=frame.timestampMs
     const reset=identity!==this.identity||(this.lastTime!=null&&(time<this.lastTime-.035||time-this.lastTime>Math.max(1,frame.deltaTimeSec*6)))
+    // Hold an entered performance pose through pause; idle/source changes never start one.
+    this.choreographyRunning=active||(!reset&&frame.transport?.sourcePresent===true&&frame.transport.paused===true&&this.choreographyRunning)
     if(reset){this.epoch++;this.clock.reset();this.resolver.reset();this.controller.reset();this.auto.reset();this.lastBeat=null;this.phase=0;this.routePhase=0;this.suppressEvent=null;this.patternBlend=1;this.fromWeights=undefined}
     const timingFrame={...frame,deltaTimeSec:active||idle?delta:0,...(frame.transport?{transport:{...frame.transport,animationActive:active||idle}}:{})}
     const beat=this.clock.update(timingFrame,parameters.get('bpm-sync')!==false&&frame.transport?.bpmSync!==false,90).beats
@@ -50,7 +54,7 @@ export class ArcAngelPerformance {
     const automatic=parameters.get('auto-performance')===true&&this.n('reactivity',.75)>0&&frame.transport?.sourcePresent===true&&frame.mood!=null&&(active||frame.transport.paused)
     const controls=this.resolver.update({saved:{patternChange:savedChange,trigger},mood:frame.mood,autoPerformance:automatic})
     const silence=automatic&&(frame.mood?.silence??0)>.5
-    if(active||reset||!frame.transport?.paused){for(const key of ['sub','bass','mid','high','air','energy','vocal','build','impact','kick','snare','downbeat','phrase','drop','bar','section'])this.audioResponse[key]=active?this.n(key,0):0}
+    if(active||reset||!frame.transport?.paused){for(const key of ['sub','bass','mid','high','air','energy','vocal','build','impact','kick','snare','downbeat','phrase','drop','drop-pose','bar','section'])this.audioResponse[key]=active?this.n(key,0):0}
     this.audioResponse.silence=automatic?(frame.mood?.silence??0):0
     const resume=active&&!this.wasPlaying
     const rawEvent=active&&(!silence||controls.trigger==='drop')?resolveCinema2AfterhoursTriggerEventIdentity(frame,controls.trigger,reset||resume?null:this.lastTime):null

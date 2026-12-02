@@ -147,6 +147,8 @@ function KitSyncStatus({ kit, isActive }: { kit: BrandKit; isActive: boolean }) 
           : entry?.status === 'synced' ? 'Cloud synced'
             : 'Not synced'
   const detail = entry?.error ?? (failed ? error : null)
+  // The routine states (Cloud synced, Last synced, Syncing, Not synced) are not shown; a failure still is, with its Retry.
+  if (!failed) return null
   return (
     <div className={`bk-sync-status vsm-settings-detail${failed ? ' vsm-settings-detail--error' : ''}`} role="status" aria-live="polite">
       <span className={`bk-sync-dot bk-sync-dot--${failed ? 'error' : entry?.status === 'syncing' || loading ? 'syncing' : entry?.status === 'synced' ? 'synced' : 'idle'}`} aria-hidden="true" />
@@ -545,10 +547,10 @@ export function BrandKitSettingsPanel() {
             </div>
           )}
 
-          <DualRailNestedScope>
+          {/* The Overview groups are parent groups, like the Inspector's: icon, window-title header, no card. The other tabs' groups sit under the tab row. */}
           {tab === 'overview' && (
             <>
-              <DualRailCollapsible label="Personalization" className="vsm-settings-group bk-settings-disclosure" defaultOpen={false}>
+              <DualRailCollapsible label="Personalization" className="bk-overview-group" defaultOpen={false}>
                 <ToggleRow
                   value={kit.autoApply}
                   onChange={autoApply => void patchKit({ autoApply })}
@@ -566,7 +568,7 @@ export function BrandKitSettingsPanel() {
                   disabled={syncing}
                 />
               </DualRailCollapsible>
-              <DualRailCollapsible label="Brand Assets" className="vsm-settings-group bk-settings-disclosure" defaultOpen={false}>
+              <DualRailCollapsible label="Brand Assets" className="bk-overview-group" defaultOpen={false}>
                 {loadingAssetsForKitId === kit.id ? <div className="bk-state" role="status">Loading linked assets…</div> : (
                   <dl className="bk-summary">
                     {assets.length === 0
@@ -576,7 +578,7 @@ export function BrandKitSettingsPanel() {
                 )}
                 <IconChipButton type="button" onClick={() => setTab('assets')}>Manage assets</IconChipButton>
               </DualRailCollapsible>
-              <DualRailCollapsible label="Engine Configuration" className="vsm-settings-group bk-settings-disclosure" defaultOpen={false}>
+              <DualRailCollapsible label="Engine Configuration" className="bk-overview-group" defaultOpen={false}>
                 <dl className="bk-summary">
                   {BRAND_KIT_ENGINES.map(engine => {
                     const rule = effectiveBrandKitEngineRule(kit, engine.id)
@@ -588,6 +590,7 @@ export function BrandKitSettingsPanel() {
             </>
           )}
 
+          <DualRailNestedScope>
           {tab === 'assets' && (loadingAssetsForKitId === kit.id
             ? <div className="bk-state" role="status">Loading linked assets…</div>
             : <BrandKitAssetsEditor kitId={kit.id} assets={assets} onPaletteAnalysis={applyAnalysis} />)}

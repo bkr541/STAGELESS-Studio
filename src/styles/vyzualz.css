@@ -6429,7 +6429,9 @@ input[type='range'].vz-slider::-webkit-slider-thumb {
 .bk-preview-bars { display: flex; gap: 6px; }
 .bk-preview-bars > i { width: 34px; height: 5px; border-radius: 3px; }
 .bk-preview-caption { font-size: 12px; opacity: .85; }
-.bk-detail-tabs { justify-content: space-between; }
+/* Four equal tabs: each name is centred in its tab and the active cyan line spans the whole tab. */
+.dv-underline-tabs.bk-detail-tabs { gap: 0; }
+.dv-underline-tabs.bk-detail-tabs .dv-underline-tab { flex: 1 1 0; min-width: 0; text-align: center; }
 .bk-tab-panel { display: flex; flex-direction: column; gap: var(--workspace-control-gap, 9px); min-height: 0; }
 .vsm-content--brand .bk-tab-panel { flex: 1 1 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .bk-tab-panel > * { flex-shrink: 0; }
@@ -6451,8 +6453,6 @@ input[type='range'].vz-slider::-webkit-slider-thumb {
   .vsm-content--brand > .bk-settings--library { grid-template-rows: minmax(100px, 30%) minmax(0, 1fr); gap: 0; }
   .vsm-content--brand .bk-library { padding: 16px 24px; }
 }
-.bk-settings-disclosure > .drc-header { padding-bottom: 0; border-bottom: 0; }
-.bk-settings-disclosure > .drc-body { background: transparent; padding-bottom: 0; }
 .bk-assets-editor .bk-asset-role-heading { align-items: center; margin-bottom: 8px; }
 .bk-assets-editor .bk-asset-role-heading > div { min-width: 0; flex: 1; }
 .bk-assets-editor .bk-asset-role-heading > .dv-icon-chip { flex-shrink: 0; }
@@ -6760,20 +6760,20 @@ input[type='range'].vz-slider::-webkit-slider-thumb {
 
 
 /* Shared application context menu. Uses the established Show Director visual language without depending on that workspace's lazy stylesheet. */
-.vz-app-context-menu {
+.vz-app-context-menu.vz-app-context-menu {
   position: fixed;
   z-index: 2147483000;
   min-width: 210px;
   max-height: min(78vh, 560px);
   overflow-y: auto;
   padding: 6px;
-  border: 1px solid rgba(103,247,255,0.24);
+  border: 1px solid var(--az-border, #314550);
   border-radius: var(--radius-group);
-  background: rgba(4,10,15,0.96);
-  box-shadow: 0 18px 42px rgba(0,0,0,0.42), 0 0 24px rgba(74,199,219,0.12);
-  backdrop-filter: blur(10px);
+  background: var(--color-panel-alt, #111b25);
+  color: #fcfbff;
+  box-shadow: 0 22px 70px rgba(0, 0, 0, 0.55);
 }
-.vz-app-context-menu button {
+.vz-app-context-menu.vz-app-context-menu button {
   display: flex;
   width: 100%;
   align-items: center;
@@ -6782,35 +6782,34 @@ input[type='range'].vz-slider::-webkit-slider-thumb {
   border: 0;
   border-radius: var(--radius-group);
   background: transparent;
-  color: rgba(232,244,248,0.9);
+  color: #fcfbff;
   cursor: pointer;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font: var(--type-header-readout-primary);
+  letter-spacing: normal;
+  text-transform: none;
 }
-.vz-app-context-menu button:hover,
-.vz-app-context-menu button:focus-visible {
-  background: rgba(103,247,255,0.12);
+.vz-app-context-menu.vz-app-context-menu button:hover,
+.vz-app-context-menu.vz-app-context-menu button:focus-visible {
+  background: #ffffff10;
   color: #fff;
   outline: none;
 }
-.vz-app-context-menu .rv-show-director-context-menu__divider {
+.vz-app-context-menu.vz-app-context-menu .rv-show-director-context-menu__divider {
   display: block;
   height: 1px;
   margin: 5px 2px;
-  background: rgba(103,247,255,0.14);
+  background: #ffffff13;
 }
-.vz-app-context-menu button.rv-show-director-context-menu__danger { color: rgba(255,135,150,0.94); }
-.vz-app-context-menu button.rv-show-director-context-menu__danger:hover,
-.vz-app-context-menu button.rv-show-director-context-menu__danger:focus-visible {
-  background: rgba(255,82,115,0.14);
-  color: #fff;
+.vz-app-context-menu.vz-app-context-menu button.rv-show-director-context-menu__danger { color: #f98b7d; }
+.vz-app-context-menu.vz-app-context-menu button.rv-show-director-context-menu__danger:hover,
+.vz-app-context-menu.vz-app-context-menu button.rv-show-director-context-menu__danger:focus-visible {
+  background: #f98b7d1f;
+  color: #ffb0a4;
 }
-.vz-app-context-menu button:disabled { cursor: not-allowed; opacity: 0.38; }
+.vz-app-context-menu.vz-app-context-menu button:disabled { cursor: not-allowed; opacity: 0.38; }
 .vz-app-context-menu__meta { display: grid; gap: 2px; padding: 5px 7px 7px; }
-.vz-app-context-menu__meta strong { color: rgba(232,244,248,0.94); font-size: 11px; }
-.vz-app-context-menu__meta span { color: rgba(196,207,211,0.58); font-size: 9px; }
+.vz-app-context-menu__meta strong { color: #fcfbff; font: var(--type-header-readout-primary); }
+.vz-app-context-menu__meta span { color: #90909c; font: var(--type-header-readout-secondary); }
 
 /* Hover-cascading submenu rows (e.g. media card right-click → Add To) */
 .vz-app-context-menu__submenu-trigger { justify-content: space-between !important; gap: 10px; }

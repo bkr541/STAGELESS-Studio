@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { HEALTH_LABELS, HEALTH_SYSTEMS, useHealthStore, type HealthState, type HealthSystem, type SystemHealth } from '../../../stores/healthStore'
 import { InfoPopover } from '../../shared/InfoPopover'
+import { AppIcon, type AppIconKind } from '../../shared/icons/AppIcon'
 import './HeaderReadout.css'
 
-const SYSTEM_LABEL: Readonly<Record<HealthSystem, string>> = { cast: 'Cast', audio: 'Audio', graphics: 'GFX' }
+/** The header shows each system as an icon only; the full name is in the chip's tooltip and the readout's accessible name. */
+const SYSTEM_ICON: Readonly<Record<HealthSystem, AppIconKind>> = { cast: 'cast', audio: 'volume', graphics: 'monitor' }
 const SYSTEM_TEXT: Readonly<Record<HealthSystem, string>> = { cast: 'Output Cast', audio: 'Audio Engine', graphics: 'Graphics Engine' }
 const STATE_TEXT: Readonly<Record<HealthState, string>> = {
   idle: 'Idle', ok: 'Operational', degraded: 'Degraded', healing: 'Recovering', failed: 'Failed',
@@ -17,7 +19,7 @@ function healthDetail(system: HealthSystem, health: SystemHealth): string {
   return health.detail ?? (system === 'cast' && health.state === 'idle' ? 'No active casting session.' : STATE_DETAIL[health.state])
 }
 
-/** Distinct silhouettes carry the state even when its color cannot be distinguished. */
+/** The popover's rows keep distinct silhouettes, so the state is readable even when its color cannot be distinguished. */
 function HealthStatusIcon({ state }: { state: HealthState }) {
   return <svg className="vz-health-status-icon" data-health={state} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
     {state === 'degraded' ? <><path d="M8 1.8 14.5 13.5H1.5L8 1.8Z" /><path d="M8 5.8v3.3m0 2.2v.1" /></>
@@ -53,8 +55,8 @@ export function HealthReadout() {
           const health = systems[system]
           return <span key={system} className="vz-health-chip" data-health={health.state} data-health-system={system}
             title={`${SYSTEM_TEXT[system]}: ${STATE_TEXT[health.state]}. ${healthDetail(system, health)}`}>
-            <HealthStatusIcon state={health.state} />
-            <span className="vz-health-system-label">{SYSTEM_LABEL[system]}</span>
+            <i className="vz-header-readout-led vz-health-dot" data-health={health.state} aria-hidden="true" />
+            <AppIcon kind={SYSTEM_ICON[system]} size={12} viewBox="2 2 28 28" className="vz-health-system-icon" />
           </span>
         })}
       </span>

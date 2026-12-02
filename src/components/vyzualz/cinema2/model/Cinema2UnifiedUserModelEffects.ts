@@ -11,6 +11,7 @@ import { resolveCinema2MainframePlaybackState, resolveCinema2MainframeSourceIden
 import { shouldResetCinema2MainframeDropState } from '../modules/mainframe/Cinema2MainframeMusicAdapter'
 import { Cinema2AtlHoeMusicAdapter } from '../modules/atlHoe/Cinema2AtlHoeMusicAdapter'
 import { Cinema2PreviewStage, type Cinema2PreviewStagePalette } from './Cinema2PreviewStage'
+import { cinema2PreviewFitForRoot } from './Cinema2PreviewFit'
 import { Cinema2PreviewStageDirector, type Cinema2PreviewStageLook, type Cinema2PreviewStageMusic } from './Cinema2PreviewStageDirector'
 import { Cinema2PreviewStageExtras } from './Cinema2PreviewStageExtras'
 import { Cinema2PreviewChoreography, cinema2ChoreographedValue, type Cinema2PreviewChoreographyFrame } from './Cinema2PreviewChoreography'
@@ -205,6 +206,8 @@ export class Cinema2UnifiedUserModelEffects {
       secondary: rgb(p.get('secondary'), [.55, .65, 1]),
       accent: rgb(p.get('accent'), [.15, .95, .65]),
     }
+    const { width, height } = context.frame.viewport
+    a.previewStage.setAspect(height > 0 ? width / height : 16 / 9)
     a.previewStage.update(this.stageLook, palette, quality, fresh ? context.frame.deltaTimeSec : 0, this.stageMusic.high)
     if (a.previewExtras && this.choreographyFrame) {
       const active = a.active, axis = p.get('sliceAxis')
@@ -355,6 +358,13 @@ export class Cinema2UnifiedUserModelEffects {
     }
   }
 
+  /** The uniform scale that fills the Stage with the model's rest pose (see Cinema2PreviewFit). */
+  private previewFit(a: Attachment, context: Cinema2ModuleUpdateContext): number {
+    if (!a.prepared) return 1
+    const { width, height } = context.frame.viewport, worldScale = a.root.getWorldScale(this.fitScratch ??= new this.library.THREE.Vector3()).x
+    return cinema2PreviewFitForRoot(a.prepared.size, worldScale, height > 0 ? width / height : 16 / 9)
+  }
+  private fitScratch: Three.Vector3 | null = null
   /** Render-camera offset is scoped to the four fixed model previews. */
   cameraOrbitRadians(): number { return this.fixedPreview ? this.attachment?.active?.effects.logoOrbitRadians() ?? 0 : 0 }
   beforeDraw(quality: Cinema2RenderQualityLevel = 'high'): void {
@@ -369,10 +379,15 @@ export class Cinema2UnifiedUserModelEffects {
     this.select(a, kind, detail, duration, p.get('transitionEasing') === 'linear' ? 'linear' : 'smoothstep', sliceCount, sliceAxis)
     if (a.prepared) {
       const pos = vector(p.get('modelPosition'), -2, 2), rot = vector(p.get('modelRotation'), -180, 180), yaw = scalar(p.get('modelYaw'), 0, -180, 180)
-      const unit = a.prepared.extent / 2
+      // The four fixed previews fill the Stage: the rest pose is scaled up (or down) until it nearly fills the visible area. Model
+      // Scale and Camera Distance still work on top of that framing.
+      const fit = this.fixedPreview ? this.previewFit(a, context) : 1, total = scalar(p.get('modelScale'), 1, .5, 1.2) * fit
+      const unit = a.prepared.extent / 2 * fit
       a.pivot.position.set(a.prepared.center.x + pos[0] * unit, a.prepared.center.y + pos[1] * unit, a.prepared.center.z + pos[2] * unit)
       a.pivot.rotation.set(rot[0] * Math.PI / 180, (rot[1] + yaw) * Math.PI / 180, rot[2] * Math.PI / 180)
-      a.pivot.scale.setScalar(scalar(p.get('modelScale'), 1, .5, 1.2))
+      a.pivot.scale.setScalar(total)
+      // The preset's own elements are built around the rest pose, so they grow with the model about its centre.
+      if (a.previewExtras) { const c = a.prepared.center, g = a.previewExtras.group; g.scale.setScalar(total); g.position.set(c.x * (1 - total), c.y * (1 - total), c.z * (1 - total)) }
     }
     a.stage?.update(p, this.stageContext === context ? 0 : context.frame.deltaTimeSec, quality); this.stageContext = context
     this.updatePreviewStage(a, p, context, quality)

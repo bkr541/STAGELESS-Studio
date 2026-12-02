@@ -1,4 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
+import { readFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import * as THREE from 'three'
 import { ArcAngelScene } from '../modules/arcAngel/ArcAngelScene'
 import { ArcAngelSculpture } from '../modules/arcAngel/ArcAngelSculpture'
@@ -139,6 +142,65 @@ describe('ARC ANGEL original procedural sculpture', () => {
     const dispose = vi.spyOn(geometry!, 'dispose')
     sculpture.dispose(); sculpture.dispose(); expect(dispose).toHaveBeenCalledTimes(1); expect(root.children).toHaveLength(0)
   })
+  it('enters the reference pose during performance and obeys body and wing permissions', () => {
+    const {root,sculpture}=make()
+    const full={movement:1,articulation:1,'animation-blend':1,'wing-motion':1,'wing-spread':1}
+    const pose=(controls:Record<string,number>=full,active=true,safety=1)=>Object.assign(performance('ascension',controls,{energy:1},8,safety),{choreographyActive:active})
+    sculpture.apply(pose(full,false),'high',.8)
+    const wing=root.getObjectByName('wing-1-joint-2')!
+    const wingAngle=()=>[0,1,2].reduce((sum,i)=>sum+root.getObjectByName(`wing-1-joint-${i}`)!.rotation.z,0)
+    const restWing=wingAngle()
+    const shoulder=root.getObjectByName('shoulder-1')!,restArm=shoulder.rotation.z
+    sculpture.apply(pose(),'high',.8)
+    expect(sculpture.inspect().ascensionPose).toBe(1)
+    expect(wingAngle()-restWing).toBeGreaterThan(.1)
+    expect(wingAngle()).toBeLessThan(Math.PI/2)
+    expect(shoulder.rotation.z).toBeLessThan(restArm)
+    expect(root.getObjectByName('neck-pivot')!.rotation.z).toBeCloseTo(-.26)
+    expect(root.getObjectByName('knee-1')!.rotation.x).toBeGreaterThan(.15)
+    for(const key of ['movement','articulation','animation-blend']){
+      sculpture.apply(pose({...full,[key]:0}),'high',.8)
+      expect(sculpture.inspect().ascensionPose).toBe(0)
+    }
+    sculpture.apply(pose(full,true,0),'high',.8);expect(sculpture.inspect().ascensionPose).toBe(0)
+    for(const key of ['wing-motion','wing-spread']){
+      sculpture.apply(pose({...full,[key]:0},false),'high',.8);const rest=wing.rotation.z
+      sculpture.apply(pose({...full,[key]:0}),'high',.8);expect(wing.rotation.z).toBe(rest)
+    }
+    sculpture.dispose()
+  })
+  it('prioritizes the outstretched drop pose and returns to ascension without rebuilding meshes', () => {
+    const {root,sculpture}=make(),controls={movement:1,articulation:1,'animation-blend':1,'wing-motion':1,'wing-spread':1}
+    const frame=(amount:number,active=true,overrides:Record<string,number>={})=>Object.assign(performance('ascension',{...controls,...overrides},{energy:1,'drop-pose':amount},8),{choreographyActive:active})
+    sculpture.apply(frame(0),'high',.8);expect(sculpture.inspect().ascensionPose).toBe(1)
+    sculpture.apply(frame(1),'high',.8)
+    expect(sculpture.inspect()).toMatchObject({ascensionPose:0,dropPose:1})
+    expect(root.getObjectByName('shoulder-1')!.rotation.z).toBeCloseTo(-.16)
+    for(const side of [-1,1]){
+      const knee=root.getObjectByName(`knee-${side}`)!
+      expect(knee.rotation.x+knee.parent!.rotation.x).toBeCloseTo(.055)
+    }
+    expect(root.getObjectByName('wing-1-joint-0')!.rotation.z).toBeCloseTo(.50)
+    expect(root.getObjectByName('arc-angel-anatomical-axis')!.rotation.y).toBeCloseTo(-.18)
+    const halo=root.getObjectByName('floating-halo')!.children[0] as THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>,flare=halo.material.emissiveIntensity
+    sculpture.apply(frame(0),'high',.8);expect(sculpture.inspect()).toMatchObject({ascensionPose:1,dropPose:0});expect(halo.material.emissiveIntensity).toBeLessThan(flare)
+    sculpture.apply(frame(1,false),'high',.8);expect(sculpture.inspect().dropPose).toBe(0)
+    for(const key of ['movement','articulation','animation-blend']){sculpture.apply(frame(1,true,{[key]:0}),'high',.8);expect(sculpture.inspect().dropPose).toBe(0)}
+    sculpture.apply(frame(1,true,{'wing-motion':0}),'high',.8);const wing=root.getObjectByName('wing-1-joint-0')!.rotation.z
+    sculpture.apply(frame(0,true,{'wing-motion':0}),'high',.8);expect(root.getObjectByName('wing-1-joint-0')!.rotation.z).toBe(wing)
+    sculpture.dispose()
+  })
+  it('gates celestial sky and particle enhancements with the existing effect amounts', () => {
+    const root=new THREE.Group(),scene=new ArcAngelScene(library,root)
+    const frame=(amount:number,controls:Record<string,number>={})=>Object.assign(performance('awakening',controls,{'drop-pose':amount},4),{choreographyActive:true})
+    const sky=root.getObjectByName('arc-angel-open-atmosphere') as THREE.Mesh<THREE.BufferGeometry,THREE.ShaderMaterial>
+    const particles=root.children.find(o=>(o as THREE.Points).isPoints) as THREE.Points<THREE.BufferGeometry,THREE.PointsMaterial>
+    scene.apply(frame(0),'high');const quiet=particles.material.opacity
+    scene.apply(frame(1),'high');expect(sky.material.uniforms.celestial!.value).toBeGreaterThan(0);expect(particles.material.opacity).toBeGreaterThan(quiet)
+    scene.apply(frame(1,{'flash-accents':0}),'high');expect(sky.material.uniforms.celestial!.value).toBe(0);expect(particles.material.opacity).toBe(quiet)
+    scene.apply(frame(1,{atmosphere:0,particles:0}),'high');expect(sky.material.uniforms.celestial!.value).toBe(0);expect(particles.geometry.drawRange.count).toBe(0)
+    scene.dispose()
+  })
   it('releases every instanced scene buffer on preset exit', () => {
     const root = new THREE.Group(), scene = new ArcAngelScene(library, root)
     expect(scene.inspect()).toMatchObject({ armRigs: 2, ringCount: 3, architecture: false, openBackground: true })
@@ -149,6 +211,83 @@ describe('ARC ANGEL original procedural sculpture', () => {
     scene.dispose(); scene.dispose()
     for (const dispose of disposals) expect(dispose).toHaveBeenCalledTimes(1)
     expect(root.children).toHaveLength(0)
+  })
+
+  it('skins the supplied continuous anatomy forward with downward feet and stable source ownership', async () => {
+    const bytes=await readFile('public/cinema2/models/arc-angel/body-source.glb')
+    expect(createHash('sha256').update(bytes).digest('hex')).toBe('32c950dd7a153cb4e9384cf0f446cc17ca3f970534c9492c20cec5906b2dc373')
+    const source=(await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')).scene
+    let original:THREE.BufferGeometry|undefined
+    source.traverse(o=>{if((o as THREE.Mesh).isMesh)original=(o as THREE.Mesh).geometry})
+    const rest=new Float32Array(original!.getAttribute('position').array),dispose=vi.spyOn(original!,'dispose')
+    const root=new THREE.Group(),sculpture=new ArcAngelSculpture(library,root,source)
+    sculpture.apply(performance('awakening',{movement:0}),'high',.8);root.updateMatrixWorld(true)
+    expect(sculpture.inspect()).toMatchObject({provenance:'supplied-body-adaptation',bodyTopology:'continuous-skinned',bodyVertices:2591,bodyTriangles:5176,bodyBones:14})
+    const mesh=root.getObjectByName('arc-angel-continuous-body') as THREE.SkinnedMesh
+    expect(mesh.isSkinnedMesh).toBe(true)
+    const weights=mesh.geometry.getAttribute('skinWeight'),indices=mesh.geometry.getAttribute('skinIndex')
+    for(let i=0;i<weights.count;i++){
+      expect(weights.getX(i)+weights.getY(i)+weights.getZ(i)+weights.getW(i)).toBeCloseTo(1,5)
+      for(let j=0;j<4;j++)expect(indices.getComponent(i,j)).toBeLessThan(14)
+    }
+    const sourcePositions=original!.getAttribute('position')
+    const fitted=mesh.geometry.getAttribute('position')
+    // A single source-space fit preserves the face, short neck, projecting chest and abdominal contour.
+    // No part may receive a separate fit, planar clamp or arm transform before skinning.
+    for(let i=0;i<sourcePositions.count;i++){
+      expect(fitted.getX(i)).toBeCloseTo(sourcePositions.getX(i)*3.6,5)
+      expect(fitted.getY(i)).toBeCloseTo(sourcePositions.getY(i)*3.6-3.95,5)
+      expect(fitted.getZ(i)).toBeCloseTo(sourcePositions.getZ(i)*3.6,5)
+    }
+    const restPoints=Array.from({length:fitted.count},(_,i)=>mesh.getVertexPosition(i,new THREE.Vector3()))
+    const stretches:number[]=[]
+    for(let i=0;i<mesh.geometry.index!.count;i+=3)for(let j=0;j<3;j++){
+      const a=mesh.geometry.index!.getX(i+j),b=mesh.geometry.index!.getX(i+(j+1)%3)
+      const length=new THREE.Vector3().fromBufferAttribute(fitted,a).distanceTo(new THREE.Vector3().fromBufferAttribute(fitted,b))
+      if(length>.002)stretches.push(restPoints[a]!.distanceTo(restPoints[b]!)/length)
+    }
+    stretches.sort((a,b)=>a-b)
+    expect(stretches[Math.floor(stretches.length*.99)]).toBeLessThan(1.3)
+    // Individual joint-ring edges stretch more than the surface percentile during the held bind gesture.
+    expect(stretches.at(-1)).toBeLessThan(2.6)
+    const mean=(predicate:(x:number,y:number,z:number)=>boolean)=>{
+      const center=new THREE.Vector3();let count=0
+      for(let i=0;i<sourcePositions.count;i++)if(predicate(sourcePositions.getX(i),sourcePositions.getY(i),sourcePositions.getZ(i))){center.add(mesh.getVertexPosition(i,new THREE.Vector3()));count++}
+      expect(count).toBeGreaterThan(0);return center.divideScalar(count)
+    }
+    const front=mean((_x,y,z)=>y>1.18&&y<1.25&&z>.04),back=mean((_x,y,z)=>y>1.18&&y<1.25&&z<-.05)
+    expect(front.z).toBeGreaterThan(back.z)
+    const toes=mean((_x,y,z)=>y<.06&&z>-.02),heels=mean((_x,y,z)=>y<.10&&z<-.075)
+    expect(toes.y).toBeLessThan(heels.y)
+    const buffer=new Float32Array(mesh.geometry.getAttribute('position').array)
+    let clearanceSamples=0
+    for(const [patternIndex,{value}] of ARC_ANGEL_PATTERNS.entries()){
+      sculpture.apply(Object.assign(performance(value,{movement:1,articulation:1,'animation-blend':1,'wing-motion':1,'wing-spread':1}, {energy:1,'drop-pose':patternIndex%2},8),{choreographyActive:true}),'high',.8);root.updateMatrixWorld(true)
+      for(let i=0;i<weights.count;i+=17)expect(mesh.getVertexPosition(i,new THREE.Vector3()).toArray().every(Number.isFinite)).toBe(true)
+      const torso=root.getObjectByName('sternum-pivot')!,inverse=torso.matrixWorld.clone().invert()
+      for(const side of [-1,1])for(const [startRole,endRole,radius] of [['shoulder','elbow',.22],['elbow','wrist',.17]] as const){
+        const start=root.getObjectByName(`arc-angel-skin-${startRole}-${side}`)!.getWorldPosition(new THREE.Vector3()).applyMatrix4(inverse)
+        const end=root.getObjectByName(`arc-angel-skin-${endRole}-${side}`)!.getWorldPosition(new THREE.Vector3()).applyMatrix4(inverse)
+        const dx=end.x-start.x,dy=end.y-start.y,length=dx*dx+dy*dy
+        for(const wingSide of [-1,1])root.getObjectByName(`wing-root-${wingSide}`)!.traverse(o=>{
+          const wing=o as THREE.Mesh;if(!wing.isMesh)return
+          const positions=wing.geometry.getAttribute('position'),count=(wing as THREE.InstancedMesh).isInstancedMesh?(wing as THREE.InstancedMesh).count:1
+          for(let instance=0;instance<count;instance++){
+            const matrix=new THREE.Matrix4().multiplyMatrices(inverse,wing.matrixWorld)
+            if((wing as THREE.InstancedMesh).isInstancedMesh){const instanceMatrix=new THREE.Matrix4();(wing as THREE.InstancedMesh).getMatrixAt(instance,instanceMatrix);matrix.multiply(instanceMatrix)}
+            for(let i=0;i<positions.count;i++){
+              const p=new THREE.Vector3().fromBufferAttribute(positions,i).applyMatrix4(matrix),t=Math.max(0,Math.min(1,((p.x-start.x)*dx+(p.y-start.y)*dy)/length))
+              if((p.x-start.x-dx*t)**2+(p.y-start.y-dy*t)**2>radius*radius)continue
+              expect(p.z).toBeLessThan(start.z+(end.z-start.z)*t-radius-.10);clearanceSamples++
+            }
+          }
+        })
+      }
+    }
+    expect(clearanceSamples).toBeGreaterThan(10)
+    expect(mesh.geometry.getAttribute('position').array).toEqual(buffer)
+    expect(original!.getAttribute('position').array).toEqual(rest)
+    sculpture.dispose();sculpture.dispose();expect(dispose).not.toHaveBeenCalled();expect(root.children).toHaveLength(0)
   })
 
 })

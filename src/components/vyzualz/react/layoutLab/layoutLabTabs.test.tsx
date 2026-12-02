@@ -115,8 +115,8 @@ describe('persistent Layout Lab tabs', () => {
 
   it('keeps content identity through renaming, switching tabs and reopening', async () => {
     await render()
-    expect(host.querySelectorAll('[aria-label="Layout Lab tabs"] [role="tab"]')).toHaveLength(9)
-    expect(host.querySelectorAll('[role="tabpanel"][id$="-panel"]')).toHaveLength(9)
+    expect(host.querySelectorAll('[aria-label="Layout Lab tabs"] [role="tab"]')).toHaveLength(10)
+    expect(host.querySelectorAll('[role="tabpanel"][id$="-panel"]')).toHaveLength(10)
     const panel = host.querySelector<HTMLElement>('#layout-lab-tab-03-panel')!
     const studies = panel.querySelector('.ll-eng-studies')
     expect(studies).not.toBeNull()
@@ -154,11 +154,11 @@ describe('persistent Layout Lab tabs', () => {
     await key('Enter')
     expect(tab(3).textContent).toBe('Engine dropdown')
     await act(async () => tab(3).dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })))
-    expect(tab(19).getAttribute('aria-selected')).toBe('true')
-    await act(async () => tab(19).dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true })))
+    expect(tab(20).getAttribute('aria-selected')).toBe('true')
+    await act(async () => tab(20).dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true })))
     await type('Geometry')
     await act(async () => input().blur())
-    expect(tab(19).textContent).toBe('Geometry')
+    expect(tab(20).textContent).toBe('Geometry')
   })
 
   it('adds the UI Preview tab, with its own permanent id and one window frame', async () => {
@@ -188,6 +188,69 @@ describe('persistent Layout Lab tabs', () => {
     expect(tab(3).getAttribute('aria-selected')).toBe('true')
     expect(JSON.parse(window.localStorage.getItem(LAYOUT_LAB_STORAGE_KEY)!).tabs)
       .not.toContainEqual(expect.objectContaining({ id: retiredId }))
+  })
+
+  it('adds an Audio Source tab with eight inline designs, each beside the dock left card and with STAGELESS Link available', async () => {
+    await render()
+    expect(tab(20).textContent).toBe('Audio Source')
+    await act(async () => tab(20).click())
+    const panel = host.querySelector('#layout-lab-tab-20-panel')!
+    const studies = [...panel.querySelectorAll('[data-audio-source-study]')]
+    expect(studies.map(row => row.getAttribute('data-audio-source-study'))).toEqual(['rail', 'switch', 'cards', 'selector', 'drawer', 'chain', 'hub', 'tabs'])
+    for (const study of studies) {
+      // The Inline Selector and the Drawer keep their lists closed until opened.
+      if (study.getAttribute('data-audio-source-study') === 'selector') await act(async () => study.querySelector<HTMLButtonElement>('.ll-as-field')!.click())
+      if (study.getAttribute('data-audio-source-study') === 'drawer') await act(async () => [...study.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.startsWith('Change source'))!.click())
+      expect(study.querySelectorAll('[data-dock-left-card]')).toHaveLength(1)
+      // Named in full: as visible text, or as the accessible name of a short-labelled control.
+      expect(study.textContent?.includes('STAGELESS Link') || study.querySelector('[aria-label="STAGELESS Link"]') !== null).toBe(true)
+      // Inline in the dock, never a floating dialog.
+      expect(study.querySelector('[role="dialog"], .drm-info-popover')).toBeNull()
+    }
+    // The left card keeps the production controls: title, load keys, prev / play / next, volume.
+    const left = studies[0]!.querySelector('[data-dock-left-card]')!
+    expect([...left.querySelectorAll('button')].map(b => b.getAttribute('aria-label'))).toEqual(['Add track', 'Playlist', 'Previous track', 'Pause', 'Next track'])
+    expect(left.querySelector('input[type="range"]')?.getAttribute('aria-label')).toBe('Volume')
+  })
+
+  it('switches source and connects STAGELESS Link in a design, with the left card and centre display following', async () => {
+    vi.useFakeTimers()
+    try {
+      await render()
+      await act(async () => tab(20).click())
+      const study = host.querySelector('[data-audio-source-study="switch"]')!
+      const radio = (name: RegExp) => [...study.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find(b => name.test(b.textContent ?? ''))!
+      const title = () => study.querySelector('.ll-as-title')?.textContent
+      expect(study.querySelector('[data-dock-center]')?.getAttribute('data-dock-center')).toBe('track')
+      await act(async () => radio(/Live Input/).click())
+      expect(study.querySelector('[data-dock-center]')?.getAttribute('data-dock-center')).toBe('live')
+      expect(study.querySelector<HTMLButtonElement>('[aria-label="Previous track"]')!.disabled).toBe(true)
+      await act(async () => radio(/STAGELESS Link/).click())
+      expect(study.querySelector('[data-dock-center]')?.getAttribute('data-dock-center')).toBe('waiting')
+      expect(title()).toBe('STAGELESS Link')
+      const connect = [...study.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent === 'Connect')!
+      await act(async () => connect.click())
+      expect(study.textContent).toContain('Looking for DJ software')
+      await act(async () => { vi.advanceTimersByTime(1200) })
+      expect(study.querySelector('[data-dock-center]')?.getAttribute('data-dock-center')).toBe('link')
+      expect(title()).toBe('Desire (PAPAJAY REMIX)')
+      expect(study.textContent).toContain('Rekordbox connected')
+      await act(async () => [...study.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent === 'Deck 2')!.click())
+      expect(title()).toBe('Demo Track 02')
+    } finally { vi.useRealTimers() }
+  })
+
+  it('grows the Drawer design upward when opened, and lists the sources inline in the Inline Selector', async () => {
+    await render()
+    await act(async () => tab(20).click())
+    const drawer = host.querySelector('[data-audio-source-study="drawer"]')!
+    expect(drawer.querySelector('.ll-as-drawer-body')).toBeNull()
+    await act(async () => [...drawer.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.startsWith('Change source'))!.click())
+    expect(drawer.querySelectorAll('.ll-as-panel')).toHaveLength(3)
+    expect(drawer.querySelector('.ll-as-dock')?.getAttribute('data-open')).toBe('true')
+    const selector = host.querySelector('[data-audio-source-study="selector"]')!
+    await act(async () => selector.querySelector<HTMLButtonElement>('.ll-as-field')!.click())
+    expect([...selector.querySelectorAll('[role="option"]')].map(o => o.textContent)).toEqual(expect.arrayContaining([expect.stringContaining('Track Input'), expect.stringContaining('Live Input'), expect.stringContaining('STAGELESS Link')]))
   })
 
   it('shows four static Live Input mockups, including both spectrum disclosure states', async () => {
@@ -226,7 +289,7 @@ describe('persistent Layout Lab tabs', () => {
     expect([...host.querySelectorAll('[role="tab"]')].map(item => item.textContent)).not.toContain('PixGrid Deck')
     expect(host.querySelector('#layout-lab-tab-10')).toBeNull()
     expect(host.querySelector('[aria-label="PixGrid Deck popover studies"]')).toBeNull()
-    expect(host.querySelectorAll('[aria-label="Layout Lab tabs"] [role="tab"]')).toHaveLength(9)
+    expect(host.querySelectorAll('[aria-label="Layout Lab tabs"] [role="tab"]')).toHaveLength(10)
     expect(tab(3).getAttribute('aria-selected')).toBe('true')
   })
 
@@ -252,7 +315,7 @@ describe('persistent Layout Lab tabs', () => {
     window.localStorage.setItem(LAYOUT_LAB_STORAGE_KEY, 'broken json')
     vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => { throw new Error('Storage blocked') })
     await render()
-    expect(host.querySelectorAll('[aria-label="Layout Lab tabs"] [role="tab"]')).toHaveLength(9)
+    expect(host.querySelectorAll('[aria-label="Layout Lab tabs"] [role="tab"]')).toHaveLength(10)
     expect(host.querySelector('[role="status"]')?.textContent).toContain('could not be saved')
     await act(async () => tab(3).click())
     expect(tab(3).getAttribute('aria-selected')).toBe('true')

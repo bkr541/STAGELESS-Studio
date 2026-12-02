@@ -3,6 +3,25 @@ import type { Cinema2GeneratedAssetRecord } from './Cinema2GeneratedAssetTypes'
 
 export const CINEMA2_ASSET_RECORDS = [
   {
+    "id": "cinema2-arc-angel-body",
+    "kind": "model",
+    "compression": "none",
+    "license": "CC-BY-4.0",
+    "attribution": "Female_2500_ Base Mesh by EbiosDesigner (https://sketchfab.com/KuzzuK), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Source: https://sketchfab.com/3d-models/female-2500--base-mesh-f59219d3c8a34c6380120ec280338c5b. Adapted in STAGELESS Studio: uniform scene scaling, hierarchical skin weights and choreography pose retargeting.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/arc-angel/body-source.glb",
+        "bytes": 126048,
+        "triangles": 5176
+      }
+    },
+    "gpuBytes": {
+      "high": 124296,
+      "medium": 124296,
+      "low": 124296
+    }
+  },
+  {
     "id": "cinema2-atl-hoe",
     "kind": "model",
     "compression": "none",

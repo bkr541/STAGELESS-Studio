@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { ARC_ANGEL_PATTERNS, arcAngelPatternWeights, arcAngelPose, blendArcAngelPose } from '../modules/arcAngel/ArcAngelDomain'
-import { arcAngelStageCue, blendArcAngelStage } from '../modules/arcAngel/ArcAngelPatterns'
+import { arcAngelStageCue, blendArcAngelStage, blendArcAngelAscension } from '../modules/arcAngel/ArcAngelPatterns'
 import { CINEMA2_ARC_ANGEL_PRESET_MANIFEST as manifest } from '../presets/Cinema2ArcAngelPreset'
 import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { MOOD_CAPABILITIES, moodTwin } from './support/MoodMigrationHarness'
@@ -56,6 +56,29 @@ describe('ARC ANGEL native authoring', () => {
       expect(Object.values(blendArcAngelPose(weights,4,2,3)).every(Number.isFinite)).toBe(true)
     }
   })
+  it('blends the raised-wing pose through musical patterns, accents and vocal restraint', () => {
+    const ascension=arcAngelPatternWeights('ascension','ascension',1)
+    expect(blendArcAngelAscension(ascension,0,{energy:1})).toBe(0)
+    expect(blendArcAngelAscension(ascension,8,{energy:1})).toBe(1)
+    expect(blendArcAngelAscension(ascension,8,{energy:0})).toBe(0)
+    expect(blendArcAngelAscension(ascension,8,{energy:1,vocal:1})).toBeCloseTo(.55)
+    const awakening=arcAngelPatternWeights('awakening','awakening',1)
+    expect(blendArcAngelAscension(awakening,8,{drop:1})).toBe(1)
+    const samples=Array.from({length:101},(_,i)=>blendArcAngelAscension(arcAngelPatternWeights('ascension','awakening',i/100),8,{energy:1}))
+    expect(samples[0]).toBe(0);expect(samples.at(-1)).toBe(1)
+    for(let i=1;i<samples.length;i++)expect(samples[i]!-samples[i-1]!).toBeLessThan(.016)
+  })
+  it('authors a deduplicated shared drop pose and matching bounded effect envelopes', () => {
+    const pose=manifest.choreography!.rules!.find(r=>r.id==='arc-angel-drop-pose-rule')!
+    expect(pose.source.signal).toBe('drop');expect(pose.conditions).toContainEqual({kind:'once-per-event'})
+    expect(pose.strengthParameter?.$ref).toBe('arc-angel-reactivity')
+    expect(pose.actions[0]).toMatchObject({target:{property:'drop-pose'},envelope:{attack:.28,hold:.55,release:1.65}})
+    const effects=manifest.choreography!.rules!.find(r=>r.id==='arc-angel-drop-celestial')!
+    expect(effects.enabledWhen).toContainEqual({kind:'parameter-not-equals',parameterId:'arc-angel-flash-accents',value:0})
+    expect(effects.actions).toHaveLength(2)
+    for(const action of effects.actions)expect(action).toMatchObject({composition:'multiply',envelope:{attack:.28,hold:.55,release:1.65}})
+    expect(manifest.modules![0]!.parameters!['drop-pose']).toBe(0)
+  })
   it('can run the shared mood harness without changing the authored manifest', () => {
     const before=JSON.stringify(manifest)
     const twin=moodTwin(manifest,'arc-angel-auto-performance' as Cinema2ParameterId)
@@ -63,10 +86,11 @@ describe('ARC ANGEL native authoring', () => {
     twin.play(6,{energy:.95,section:'drop'})
     expect(JSON.stringify(manifest)).toBe(before)
   })
-  it('ships original geometry without a model loader, private asset route or development gate', () => {
+  it('ships a registered supplied body with original scene geometry and no private/development route', () => {
     expect(manifest.modules![0]!.config).toEqual({ geometry: 'original-automaton' })
     const native = readFileSync('src/components/vyzualz/cinema2/modules/Cinema2ArcAngelNativeModule.ts', 'utf8')
-    expect(native).not.toMatch(/AssetCache|cloneCinema2AssetScene|Sketchfab|__stageless_arc_angel|import\.meta\.env\.DEV/)
+    expect(native).toContain("bodyAssetId='cinema2-arc-angel-body'")
+    expect(native).not.toMatch(/cloneCinema2AssetScene|__stageless_arc_angel|import\.meta\.env\.DEV/)
     expect(readFileSync('vite.config.ts', 'utf8')).not.toContain('arcAngelPreviewPlugin')
     expect(manifest.parameters!.find(p => p.id === 'arc-angel-wing-spread')).toMatchObject({ min: 0, max: 1, defaultValue: .82 })
     expect(manifest.parameters!.find(p => p.id === 'arc-angel-wing-motion')).toMatchObject({ min: 0, max: 1, defaultValue: .85 })

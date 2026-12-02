@@ -7,7 +7,6 @@ import type { Cinema2ModuleFrameReadContext } from '../modules/Cinema2ModuleCont
 import { Cinema2ParameterState } from '../parameters/Cinema2ParameterState'
 import { Cinema2FinalValueResolver } from '../parameters/Cinema2TargetRuntime'
 import { CINEMA2_ELECTRIC_STORM_PRESET_MANIFEST } from '../presets/Cinema2ElectricStormPreset'
-import { CINEMA2_GO_TO_PRESET_MANIFEST } from '../presets/Cinema2GoToPreset'
 import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { CINEMA2_REACTOR_PRESET_MANIFEST } from '../presets/Cinema2ReactorPreset'
 import { CINEMA2_RELIQUARY_PRESET_MANIFEST } from '../presets/Cinema2ReliquaryPreset'
@@ -27,7 +26,6 @@ const PRESETS = [
   { name: 'Electric Storm', manifest: CINEMA2_ELECTRIC_STORM_PRESET_MANIFEST, prefix: 'electric-storm', strength: 'electric-storm-music-reactivity' },
   { name: 'Reactor', manifest: CINEMA2_REACTOR_PRESET_MANIFEST, prefix: 'reactor', strength: 'reactor-reactivity' },
   { name: 'Threshold', manifest: CINEMA2_THRESHOLD_PRESET_MANIFEST, prefix: 'threshold', strength: 'threshold-master-reactivity' },
-  { name: 'GO-TO', manifest: CINEMA2_GO_TO_PRESET_MANIFEST, prefix: 'go-to', strength: 'go-to-master-intensity' },
   { name: 'Reliquary', manifest: CINEMA2_RELIQUARY_PRESET_MANIFEST, prefix: 'reliquary', strength: 'reliquary-master-intensity' },
   { name: 'War Of Worlds', manifest: CINEMA2_WAR_OF_WORLDS_PRESET_MANIFEST, prefix: 'war-of-worlds', strength: null },
 ] as const

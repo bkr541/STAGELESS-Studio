@@ -478,58 +478,60 @@ dropdown and Create in Media Manager action no longer appear there. The model
 parameter and its saved binding remain intact; the left Source library continues
 to select the model. Pattern is the first visible control in the Design group.
 
-## Shared stage (2026-12-01)
+## Shared atmosphere (2026-12-01, replaced the first stage)
 
-The four shipped previews (3D Dust, Holographic, Shatter and Slices) share a performance stage in place of the flat black background. `Cinema2PreviewStage` draws it, and `Cinema2PreviewStageDirector` decides its look from the shared music analysis (the same adapter Atl Hoe uses). It sits beside the model pivot in the model root's space, sized from the rest-pose bounds, so representation motion never moves the stage.
+The four shipped previews (3D Dust, Holographic, Shatter and Slices) share a dark, smoky atmosphere in place of the flat black background. It replaced a first stage (LED wall, mirror floor, light pool, ring and beams) that read as a concert stage rather than an environment. `Cinema2PreviewStage` draws it, and `Cinema2PreviewStageDirector` decides its look from the shared music analysis (the same adapter Atl Hoe uses). The logo hangs in the fog: there is no floor, wall or props.
 
 ### Elements
 
-- **Backdrop:** a deep horizon gradient in the palette's Background colour, with a glow behind the model.
-- **Haze:** drifting haze planes.
-- **LED wall:** slim bars that fade out toward their ends. They fill from the centre with the music's energy and flare on drops.
-- **Floor:** near black, with a planar reflection (three.js `Reflector`, as in Loudmouth). The reflection is off at Low quality and on the RGBA8 fallback.
-- **Light pool:** under the model, pulsing on kicks.
-- **Halo ring:** on the floor. It brightens and grows on kicks and goes dark in breakdowns.
-- **Shockwave:** an expanding floor ring, once per drop.
-- **Beams:** four beams from behind the model. They sweep through builds and fan out on drops.
-- **Spotlight:** a cone and a real spot light for breakdowns.
+- **Fog:** drifting smoke (domain-warped noise) in a full-screen pass behind the model, tinted by the palette. A thinner second layer is drawn in front of the model, thicker toward the frame edges so the logo stays crisp. It is off at Low quality, and Low and Medium use fewer noise octaves.
+- **Off-camera lights:** an overhead light, an underlight, a left and a right light, and a glow with a rim light behind the logo. Each is a cone that starts outside the frame and is visible only where the fog scatters it, and each is also a real directional light that puts highlights on the model. Overhead and sides drift slowly and fan wider on drops.
+- **Spotlight:** a single shaft from above for breakdowns.
+- **Pressure wave:** an expanding ring through the fog, once per drop.
+- **Colour:** overhead and rim use Primary, the underlight and left light use Secondary, and the right light uses Accent. Background is the fog's base colour.
+
+The director's fields drive them: `wall` and `wallFlare` the overhead light, `pool` x `reflection` the underlight, `beams` the side lights, `halo` the glow and rim light, `spot` the spotlight, `shockwave` the wave, `haze` the fog and `backdrop` the ambient fog tint. The authored scene lights are kept low (ambient 0.12, key 0.55) so the stage lights do the lighting choreography. The shared neutral HDR environment still supplies the reflections in chrome.
+
+### Logo fit
+
+`Cinema2PreviewFit.ts` scales the rest pose so it nearly fills the middle area (78% of the visible width or height, whichever limits it), for any logo or model and any window shape. Small logos scale up, and oversized models scale down so they are never cropped. The camera is fixed (38 degree vertical field of view, authored distance), so the visible rectangle follows from the Stage's aspect. The footprint includes depth so a deep model stays inside the frame as it turns. Model Scale (0.5 to 1.2) and Camera Distance still apply on top, and the preset's own elements grow with the model.
 
 ### Section lighting
 
-| Section | Stage |
+| Section | Atmosphere |
 |---|---|
 | Intro | dim |
 | Groove | follows energy |
-| Build | rising haze and beams |
+| Build | rising fog and light |
 | Pre-drop | near blackout, entered only when the build is confident and past 92% |
-| Drop | full power, plus the shockwave |
-| Breakdown | the model alone under the spotlight |
+| Drop | every light at full power, plus the pressure wave |
+| Breakdown | the logo alone under the spotlight |
 
-With no track playing, the stage holds a calm idle look.
+With no track playing, the atmosphere holds a calm idle look.
 
 ### Controls
 
-The **Stage** group under Design has Stage Intensity, Section Lighting, Haze, LED Wall, Beams, Floor Reflection and Preset Elements (see below). With Section Lighting off, the stage only follows energy and kicks. These seven controls are counted separately from the preview's own limit of 25 controls.
+The **Atmosphere** group under Design has Atmosphere Intensity, Section Lighting, Fog, Overhead Light, Side Lights, Underlight and Preset Elements (see below). The control ids keep their earlier names (`stageIntensity`, `stageHaze`, `stageWall`, `stageBeams`, `stageReflection`) so saved settings still apply: Overhead Light was LED Wall, Side Lights was Beams and Underlight was Floor Reflection. With Section Lighting off, the atmosphere only follows energy and kicks. These seven controls are counted separately from the preview's own limit of 25 controls.
 
 ### Verification
 
-- **Unit tests:** `Cinema2PreviewStageDirector.test.ts` covers the phases, the blackout, one shockwave per drop, the spotlight, the controls and idle. `Cinema2UnifiedUserModelEffects.test.ts` checks that the stage is built beside the model and disposed with it.
-- **Render:** `.development/preview-stage-capture.mjs` renders all four presets through the real runtime, with groove, late-build and drop frames, into `artifacts/preview-stage/`.
-- **Not reproduced in that render:** the deterministic music fixture did not produce the pre-drop blackout, and it cannot simulate a breakdown section. Both are covered only by the director unit tests.
+- **Unit tests:** `Cinema2PreviewFit.test.ts` covers the fit for small, wide, tall and oversized models, window shapes and degenerate sizes. `Cinema2PreviewStageDirector.test.ts` covers the phases, the blackout, one wave per drop, the spotlight, the controls and idle. `Cinema2UnifiedUserModelEffects.test.ts` checks that the atmosphere and its lights are built beside the model and disposed with it.
+- **Render:** `.development/preview-stage-capture.mjs` renders the four presets through the real runtime into `artifacts/preview-stage/`.
+- **Not reproduced in the render:** the deterministic music fixture does not produce the pre-drop blackout, and it cannot simulate a breakdown section. Both are covered only by the director unit tests.
 
 ## Per-preset elements and moments (2026-12-01)
 
-Each preview adds its own stage elements (`Cinema2PreviewStageExtras`) and section moments (`Cinema2PreviewChoreography`). Both follow the shared stage director's reading.
+Each preview adds its own stage elements (`Cinema2PreviewStageExtras`) and section moments (`Cinema2PreviewChoreography`). Both follow the shared atmosphere director's reading.
 
 - **Elements:** additive light, animated on the GPU and drawn beside the model, never inside the representation. They dim with the section, so they go quiet in the pre-drop blackout and the breakdown.
 - **Moments:** they change only what the effect reads for one frame. Saved values are never rewritten.
 
-The **Preset Elements** Stage control (0–1, default 0.8) scales both; at 0 the preview behaves as before.
+The **Preset Elements** Atmosphere control (0–1, default 0.8) scales both; at 0 the preview behaves as before.
 
 | Preset | Elements | Moments |
 |---|---|---|
 | 3D Dust | Embers drift down and glow where they land. A vortex funnel spirals in during builds and stays lit through the blackout. | A build lowers Drift and raises Turbulence, pulling the cloud in. The drop raises the dust impulse, blowing the cloud and embers outward. |
-| 3D Holographic | A floor emitter with a projector light cone. Transmission rings rise through the model. Data rain falls in front of the LED wall. | Snares add interference and distortion. The drop adds flash and glow, and sends a full-height scan plane up the model. A breakdown flickers the opacity toward out. |
+| 3D Holographic | A floor emitter with a projector light cone. Transmission rings rise through the model. Data rain falls in front of the model. | Snares add interference and distortion. The drop adds flash and glow, and sends a full-height scan plane up the model. A breakdown flickers the opacity toward out. |
 | 3D Shatter | Glints orbit the model. Sparks fly on kicks (a bigger burst on the drop). Floor debris jumps as the drop shockwave passes. | Pre-drop runs the shard motion at 10% speed. The drop runs it at up to 4× while the shard impulse bursts the pieces apart. |
 | 3D Slices | A laser plane sweeps through the model along the slice axis. Light leaks from each cut while the slices are open. Soft floor stripes. | A build stacks the slices by lowering Separation (never below the preview minimum of 0.05). The drop releases them with laser fans from behind the model. |
 

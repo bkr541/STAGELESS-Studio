@@ -96,7 +96,6 @@ describe('what Auto Performance does not move, and why', () => {
       exoskeleton: ['Front Aperture (exempt)', 'Model Pitch (exempt)', 'Model Roll (exempt)', 'Model Scale (exempt)', 'Model X (exempt)', 'Model Y (exempt)', 'Model Yaw (exempt)', 'Model Z (exempt)', 'Music Reactivity (exempt)', 'Plate Thickness (exempt)', 'Seam Gap (exempt)', 'Shell Clearance (exempt)'],
       depth: ['Random Seed (structural)'],
       'event-horizon': ['Music Reactivity (authority)'],
-      'go-to': ['Master Intensity (authority)'],
       ifrit: ['Blade Count (structural)', 'Fragments Per Edge (structural)', 'Frame Count (structural)', 'Satellite Count (structural)'],
       'neon-forest': ['Fog Density (exempt)', 'Light Strength (exempt)'],
       'open-decks': ['Camera Distance (exempt)', 'Camera Elevation (exempt)', 'Camera Heading (exempt)'],

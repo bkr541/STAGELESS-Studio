@@ -618,6 +618,19 @@ label:has(> .dv-icon-morph-checkbox) {
   height: 16px;
 }
 
+/* The chip's name stays in the DOM for assistive technology and text lookups, but is not drawn. */
+.dv-icon-chip__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .dv-icon-chip.dv-icon-chip--icon-only:focus-visible {
   outline: 2px solid var(--az-cyan, #4ac7db);
   outline-offset: -2px;

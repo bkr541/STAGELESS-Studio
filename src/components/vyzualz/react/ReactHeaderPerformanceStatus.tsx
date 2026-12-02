@@ -33,6 +33,13 @@ export function MetricChip({
   )
 }
 
+/** The frame rate and frame time the header shows (null = not measured yet); the same rule buildReactHeaderMetrics uses. */
+export function headerRenderReading(fps: number, frameTimeMs?: number | null): { fps: number | null; frameMs: number | null } {
+  const validFps = Number.isFinite(fps) && fps > 0 ? fps : null
+  const frameMs = frameTimeMs != null && Number.isFinite(frameTimeMs) && frameTimeMs > 0 ? frameTimeMs : validFps == null ? null : 1000 / validFps
+  return { fps: validFps, frameMs }
+}
+
 type MetricChipProps = Parameters<typeof MetricChip>[0]
 
 /** The three performance readings (FPS, Frame Time, Quality) as chip props, so a header can lay them out as it likes. */

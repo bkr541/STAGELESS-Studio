@@ -106,9 +106,9 @@ it.each(CINEMA2_SELECTABLE_USER_MODEL_PREVIEWS)('keeps the %s original logo visi
   const manifest = createCinema2UserModelPreset(kind), find = (key: string) => manifest.parameters!.find(p => p.id === cinema2UserModelPreviewParameterId(kind, key))
   for (const key of ['representation', 'defaultRepresentation', 'audioMappingsEnabled', 'audioMap1Target', 'cinematicLook', 'effectPose']) expect(find(key)).toBeUndefined()
   expect(manifest.runtimeParameterConsumers).toBeUndefined()
-  // The preview's own controls stay within 25; the shared Stage group (seven controls) is counted on its own.
-  const stage = manifest.parameters!.filter(p => p.group === 'Stage')
-  expect(stage.map(p => p.label)).toEqual(['Stage Intensity', 'Section Lighting', 'Haze', 'LED Wall', 'Beams', 'Floor Reflection', 'Preset Elements'])
+  // The preview's own controls stay within 25; the shared Atmosphere group (seven controls) is counted on its own.
+  const stage = manifest.parameters!.filter(p => p.group === 'Atmosphere')
+  expect(stage.map(p => p.label)).toEqual(['Atmosphere Intensity', 'Section Lighting', 'Fog', 'Overhead Light', 'Side Lights', 'Underlight', 'Preset Elements'])
   expect(manifest.parameters!.length - stage.length).toBeLessThanOrEqual(25)
   expect(manifest.modules![0].parameterBindings?.stageBackground).toEqual({ $ref: cinema2UserModelPreviewParameterId(kind, 'background') })
   expect(manifest.modules![0].parameters?.effectPose).toBe('logo-cycle')
@@ -121,7 +121,7 @@ it.each(CINEMA2_SELECTABLE_USER_MODEL_PREVIEWS)('keeps the %s original logo visi
   // The shared stage sits beside the model (never inside the representation) and is drawn each frame.
   const stageGroup = root.getObjectByName('ModelPreviewStage')!
   expect(stageGroup.parent).toBe(root)
-  for (const name of ['StageBackdrop', 'StageLedWall', 'StageFloor', 'StageLightPool', 'StageHalo', 'StageShockwave']) expect(stageGroup.getObjectByName(name), name).toBeDefined()
+  for (const name of ['StageBackdrop', 'StageFogVeil', 'StageTopLight', 'StageUnderLight', 'StageLeftLight', 'StageRightLight', 'StageRimLight']) expect(stageGroup.getObjectByName(name), name).toBeDefined()
   // The preset's own elements sit beside the stage, also outside the representation.
   const extras = root.getObjectByName(`ModelPreviewStageExtras:${kind}`)!
   expect(extras.parent).toBe(root)

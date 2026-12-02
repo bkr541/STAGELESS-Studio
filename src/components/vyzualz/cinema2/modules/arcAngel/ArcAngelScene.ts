@@ -31,10 +31,10 @@ export class ArcAngelScene {
   private lastEpoch=-1;private lastPhase=NaN;private historyCount=0
   private disposed=false
 
-  constructor(private readonly lib:Cinema2ThreeLibrary,private readonly root:Three.Object3D) {
-    const T=lib.THREE;this.position=new T.Vector3();this.sculpture=new ArcAngelSculpture(lib,root)
-    this.sky=this.mat(new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{background:{value:new T.Color()},warm:{value:new T.Color()},cool:{value:new T.Color()},beamWidth:{value:.55}},vertexShader:'varying vec3 skyPosition; void main(){skyPosition=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
-      varying vec3 skyPosition; uniform vec3 background,warm,cool; uniform float beamWidth;
+  constructor(private readonly lib:Cinema2ThreeLibrary,private readonly root:Three.Object3D,bodySource?:Three.Object3D) {
+    const T=lib.THREE;this.position=new T.Vector3();this.sculpture=new ArcAngelSculpture(lib,root,bodySource)
+    this.sky=this.mat(new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{background:{value:new T.Color()},warm:{value:new T.Color()},cool:{value:new T.Color()},beamWidth:{value:.55},celestial:{value:0}},vertexShader:'varying vec3 skyPosition; void main(){skyPosition=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
+      varying vec3 skyPosition; uniform vec3 background,warm,cool; uniform float beamWidth,celestial;
       void main(){
         vec3 d=normalize(skyPosition);
         vec3 peach=mix(warm,vec3(1.0,.83,.68),.55),teal=mix(cool,vec3(.22,.45,.52),.45);
@@ -44,7 +44,9 @@ export class ArcAngelScene {
         float rays=pow(.5+.5*sin(angle*22.+sin(angle*5.)*.6),mix(10.,3.,beamWidth));
         float falloff=exp(-length(delta)*.9)*smoothstep(-.45,.35,d.y)*smoothstep(.55,-.50,d.x);
         vec3 field=background*1.6+teal*.020+vec3(.002,.003,.004);
-        field+=peach*(glow*.38+rays*falloff*.30)+teal*blue*.10;
+        field+=peach*(glow*.38+rays*falloff*.30)*(1.+celestial*1.4)+teal*blue*(.10+celestial*.12);
+        float crownRay=exp(-pow(d.x/.16,2.))*smoothstep(-.05,.7,d.y);
+        field+=mix(peach,teal,.35)*crownRay*celestial*.18;
         gl_FragColor=vec4(field,1.);
         #include <colorspace_fragment>
       }`}))
@@ -94,8 +96,10 @@ export class ArcAngelScene {
     const n=(key:string,fallback:number,min=0,max=1)=>p.n(key,fallback,min,max),a=(key:string)=>p.response[key]??0,phase=p.phase
     const pose=blendArcAngelPose(p.weights,phase),cue=blendArcAngelStage(p.weights,phase),motion=p.safety*n('movement',.95),gain=n('intensity',.75)*(1-.78*a('silence'))
     const hit=clamp01(a('kick')*.4+a('snare')*.28+a('drop')*.7)*n('flash-accents',.45)
+    const celestial=p.choreographyActive?clamp01(a('drop-pose')):0,celestialMotion=celestial*motion
     this.sculpture.apply(p,quality,gain)
     this.tint(this.sky.uniforms.background!.value as Three.Color,p,'background');this.tint(this.sky.uniforms.warm!.value as Three.Color,p,'primary');this.tint(this.sky.uniforms.cool!.value as Three.Color,p,'secondary');this.sky.uniforms.beamWidth!.value=n('beam-width',.55)
+    this.sky.uniforms.celestial!.value=celestial*n('atmosphere',.28)*Math.min(1,n('flash-accents',.45)*2)
     const density=n('environment-density',.55),ringGain=n('ring-intensity',.8)*gain
     this.orbit.visible=density>0;this.orbit.scale.z=n('spatial-depth',1,.6,1.5)
     this.tint(this.ticks.color,p,'structural');this.tint(this.ticks.emissive,p,'accent');this.ticks.emissiveIntensity=gain*n('pillar-lighting',.85)*(.15+.25*cue.pillar+.25*hit)
@@ -111,9 +115,13 @@ export class ArcAngelScene {
       this.tint(prism.mesh.material.color,p,'structural');this.tint(prism.edge.material.color,p,i%2?'secondary':'accent');prism.edge.material.color.multiplyScalar(1.2+gain*1.5*n('platform-lighting',.8));prism.edge.material.opacity=.25+.55*n('platform-lighting',.8)
     }
     for(const marker of this.markers){this.tint(marker.material.color,p,'accent');marker.material.opacity=gain*n('crown-reactor',.8)*(.6+.25*cue.crown)}
-    for(const [i,wave] of this.ripples.entries()){const f=(phase*.12*motion+i*.43)%1;wave.scale.setScalar(3.4+f*2.8);this.tint(wave.material.color,p,'accent');wave.material.opacity=gain*n('impact-waves',.65)*hit*(1-f)*.25}
-    const count=Math.floor((quality==='low'?30:PARTICLES)*n('particles',.65));this.particles.geometry.setDrawRange(0,count);this.tint(this.particles.material.color,p,'accent');this.particles.material.opacity=gain*(.15+.2*a('air'))
-    for(let i=0;i<count;i++)this.particlePositions.set([(seed(i*3)-.5)*15,(seed(i*3+1)-.5)*10+motion*.05*Math.sin(phase*.1+i),-3+seed(i*3+2)*5],i*3)
+    for(const [i,wave] of this.ripples.entries()){const f=(phase*.12*motion+i*.43)%1;wave.scale.setScalar(3.4+f*2.8);this.tint(wave.material.color,p,'accent');wave.material.opacity=gain*n('impact-waves',.65)*Math.max(hit,celestial*n('flash-accents',.45))*(1-f)*.25}
+    const count=Math.floor((quality==='low'?30:PARTICLES)*n('particles',.65));this.particles.geometry.setDrawRange(0,count);this.tint(this.particles.material.color,p,'accent');this.particles.material.opacity=gain*(.15+.2*a('air')+.5*celestial*n('flash-accents',.45))
+    for(let i=0;i<count;i++){
+      const angle=seed(i*3)*TAU+phase*.13*motion,radius=1.3+seed(i*3+1)*3
+      const x=(seed(i*3)-.5)*15,y=(seed(i*3+1)-.5)*10+motion*.05*Math.sin(phase*.1+i),z=-3+seed(i*3+2)*5
+      this.particlePositions.set([x+(Math.cos(angle)*radius-x)*celestialMotion,y+(Math.sin(angle)*radius*.85+.2-y)*celestialMotion,z+(-1.2+seed(i*3+2)-z)*celestialMotion],i*3)
+    }
     this.root.updateMatrixWorld(true)
     const reset=p.epoch!==this.lastEpoch,changed=phase!==this.lastPhase;if(reset)this.historyCount=0
     for(const [i,wrist] of this.sculpture.wrists.entries()) {

@@ -32,7 +32,7 @@
   .vz-header-readout { padding-inline: 7px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .vz-header-readout[data-busy='true'] .vz-header-readout-led { animation: none; }
+  .vz-header-readout[data-busy='true'] .vz-header-readout-led, .vz-health-dot[data-health='healing'] { animation: none; }
 }
 
 /* Option E's three readout groups keep stable widths as live values change. */
@@ -88,10 +88,16 @@
 .vz-health-trigger[aria-expanded='true'] .vz-header-readout-label { color: #90909c; }
 .vz-health-trigger:focus-visible { outline: 1px solid var(--az-cyan, #66c2c6); outline-offset: -2px; }
 .vz-header-readout-values.vz-health-chips { display: flex; align-items: center; gap: 4px; min-width: 0; min-height: 1.25em; }
-.vz-health-chip { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+.vz-health-chip { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .vz-health-chip + .vz-health-chip { border-left: 1px solid #ffffff13; padding-left: 4px; }
-.vz-health-chip .vz-health-system-label { color: #fcfbff; white-space: nowrap; }
-.vz-health-chip[data-health='idle'] .vz-health-system-label { color: #90909c; }
+.vz-health-chip .vz-health-system-icon { display: block; flex: 0 0 12px; color: #fcfbff; }
+.vz-health-chip[data-health='idle'] .vz-health-system-icon { color: #90909c; }
+/* The status is the same small LED as LOAD / SAVE's (.vz-header-readout-led); its colour follows the system's health state. */
+.vz-health-dot[data-health='idle'] { background: #777984; }
+.vz-health-dot[data-health='ok'] { background: #a0cbb7; }
+.vz-health-dot[data-health='degraded'], .vz-health-dot[data-health='healing'] { background: #e4b66a; }
+.vz-health-dot[data-health='failed'] { background: #f98b7d; }
+.vz-health-dot[data-health='healing'] { animation: vz-header-activity-pulse 1s ease-in-out infinite; }
 .vz-health-status-icon { display: block; width: 12px; height: 12px; flex: 0 0 12px; }
 .vz-health-status-icon[data-health='idle'], .vz-health-diagnostic[data-health='idle'] .vz-health-state-text { color: #777984; }
 .vz-health-status-icon[data-health='ok'], .vz-health-diagnostic[data-health='ok'] .vz-health-state-text { color: #a0cbb7; }
@@ -104,24 +110,7 @@
   .vz-health-status-icon[data-health='healing'] { animation: none; }
 }
 
-/* A compact, non-blocking variant of the shared information popover. */
-.drm-info-popover.vz-health-popover {
-  --drm-info-border: var(--az-border, #314550);
-  --drm-info-divider: #ffffff13;
-  --drm-info-surface-deep: var(--color-panel-alt, #111b25);
-  --drm-info-text: #fcfbff;
-  --drm-info-muted: #90909c;
-  min-width: 0;
-  box-sizing: border-box;
-  font: var(--type-header-readout-secondary);
-  -webkit-app-region: no-drag;
-}
-.vz-health-popover .drm-info-popover__header { padding: 12px 14px 10px; text-align: left; border-bottom: 1px solid var(--drm-info-divider); }
-.vz-health-popover .drm-info-popover__header-row { flex-direction: row; gap: 8px; padding-right: 24px; }
-.vz-health-popover .drm-info-popover__header-icon { order: 1; width: 16px; height: 16px; flex: 0 0 16px; background: none; border-radius: 0; color: #90909c; }
-.vz-health-popover .drm-info-popover__header-icon svg { width: 16px; height: 16px; }
-.vz-health-popover .drm-info-popover__close { top: 7px; right: 8px; width: 24px; height: 24px; color: #90909c; }
-.vz-health-popover .drm-info-popover__body { padding: 0 14px; }
+/* The health rows inside the shared information popover (the panel itself is styled in InfoPopover.css). */
 .vz-health-diagnostic { display: flex; align-items: flex-start; gap: 9px; padding: 10px 0; }
 .vz-health-diagnostic + .vz-health-diagnostic { border-top: 1px solid var(--drm-info-divider); }
 .vz-health-diagnostic .vz-health-status-icon { width: 16px; height: 16px; flex-basis: 16px; }
@@ -131,5 +120,38 @@
 .vz-health-state-text { font: var(--type-header-readout-secondary); white-space: nowrap; }
 .vz-health-diagnostic-copy p { margin: 4px 0 0; color: var(--drm-info-muted); overflow-wrap: anywhere; line-height: 1.4; }
 .vz-health-diagnostic-copy time { display: block; margin-top: 4px; color: var(--drm-info-muted); }
-.vz-health-popover .drm-info-popover__footer { justify-content: space-between; padding: 10px 14px; border-top: 1px solid var(--drm-info-divider); color: var(--drm-info-muted); font: var(--type-header-readout-secondary); }
 .vz-health-recovery-enabled { color: #a0cbb7; }
+
+/* RENDER / FPS and QUALITY / CPU popovers: stats, a 30-second chart and short notes, in the HEALTH popover's shell and type roles. */
+.vz-perf-body { padding: 2px 0 10px; }
+.vz-perf-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 0; padding: 10px 0; }
+.vz-perf-stat { min-width: 0; }
+.vz-perf-stat dt { font: var(--type-header-readout-label); letter-spacing: .08em; text-transform: uppercase; color: var(--drm-info-muted); }
+.vz-perf-stat dd { margin: 3px 0 0; font: var(--type-header-readout-primary); color: var(--drm-info-text); }
+.vz-perf-stat dd em { font: var(--type-header-readout-secondary); font-style: normal; color: var(--drm-info-muted); }
+.vz-perf-chart { padding: 2px 0 8px; }
+.vz-perf-chart-scale, .vz-perf-chart-axis { display: flex; justify-content: space-between; gap: 8px; font: var(--type-header-readout-secondary); color: var(--drm-info-muted); }
+.vz-perf-chart-scale { margin-bottom: 4px; }
+.vz-perf-chart-axis { margin-top: 3px; }
+.vz-sparkline { display: block; width: 100%; height: 44px; overflow: hidden; border-radius: 2px; background: #ffffff08; }
+.vz-sparkline-line { fill: none; stroke: #66c2c6; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.vz-sparkline-area { fill: #66c2c61f; stroke: none; }
+.vz-sparkline-threshold { stroke: #ffffff2e; stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.vz-perf-bands { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 8px 0 0; list-style: none; border-top: 1px solid var(--drm-info-divider); }
+.vz-perf-bands li { display: flex; justify-content: space-between; gap: 8px; color: var(--drm-info-muted); font: var(--type-header-readout-secondary); }
+.vz-perf-bands li strong { font: var(--type-header-readout-secondary); }
+.vz-perf-bands li[data-current] { color: var(--drm-info-text); }
+.vz-perf-bands li[data-current] strong { font: var(--type-header-readout-primary); color: #a0cbb7; }
+.vz-perf-note, .vz-perf-section p { margin: 8px 0 0; color: var(--drm-info-muted); line-height: 1.4; overflow-wrap: anywhere; }
+.vz-perf-section { padding: 8px 0; }
+.vz-perf-section + .vz-perf-section { border-top: 1px solid var(--drm-info-divider); }
+.vz-perf-section p { margin-top: 3px; }
+.vz-perf-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.vz-perf-row:first-child { margin-top: 0; }
+.vz-perf-row strong { font: var(--type-header-readout-primary); }
+.vz-perf-value { font: var(--type-header-readout-secondary); color: #a0cbb7; white-space: nowrap; }
+.vz-perf-value[data-tier='medium'], .vz-perf-value[data-pressure='1'] { color: #e4b66a; }
+.vz-perf-value[data-tier='low'], .vz-perf-value[data-pressure='2'] { color: #f98b7d; }
+.vz-perf-sources { margin: 6px 0 0; padding: 0; list-style: none; }
+.vz-perf-sources li { display: flex; justify-content: space-between; gap: 8px; color: var(--drm-info-text); font: var(--type-header-readout-secondary); }
+.vz-perf-sources li span { color: #e4b66a; }

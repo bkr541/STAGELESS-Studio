@@ -22,10 +22,10 @@ import { getCinema2AudioIntelligenceBridgeDiagnostics } from '../audio/Cinema2Au
 import { getCinema2RuntimeDiagnostics, type Cinema2Runtime } from '../runtime/Cinema2Runtime'
 import {
   CINEMA2_ELECTRIC_STORM_PRESET_ID,
-  CINEMA2_GO_TO_PRESET_ID,
   CINEMA2_REACTOR_PRESET_ID,
   CINEMA2_REFERENCE_VISUAL_OUTPUT_ENABLED_ID,
   CINEMA2_REFERENCE_VISUAL_PRESET_ID,
+  CINEMA2_RELIQUARY_PRESET_ID,
   CINEMA2_SPATIAL_REFERENCE_PRESET_ID,
   cinema2WorkspaceSessionStore,
   type Cinema2PresetId,
@@ -442,20 +442,20 @@ describe('Cinema 2.0 production sibling path', () => {
       toJSON: () => ({}),
     })
     const runtimeRef: { current: Cinema2Runtime | null } = { current: null }
-    cinema2WorkspaceSessionStore.selectPreset(CINEMA2_GO_TO_PRESET_ID)
+    cinema2WorkspaceSessionStore.selectPreset(CINEMA2_RELIQUARY_PRESET_ID)
     useReactStore.getState().selectReactEngine('cinema2')
 
     await act(async () => root?.render(
       <React.StrictMode>
         <StrictModeRestoreHarness
-          presetId={CINEMA2_GO_TO_PRESET_ID}
+          presetId={CINEMA2_RELIQUARY_PRESET_ID}
           onCinema2RuntimeReady={runtime => { runtimeRef.current = runtime }}
         />
       </React.StrictMode>,
     ))
 
-    expect(runtimeRef.current?.getCompiledPresetPlan().presetId).toBe(CINEMA2_GO_TO_PRESET_ID)
-    expect(cinema2WorkspaceSessionStore.getPresetState(CINEMA2_GO_TO_PRESET_ID)).not.toBeNull()
+    expect(runtimeRef.current?.getCompiledPresetPlan().presetId).toBe(CINEMA2_RELIQUARY_PRESET_ID)
+    expect(cinema2WorkspaceSessionStore.getPresetState(CINEMA2_RELIQUARY_PRESET_ID)).not.toBeNull()
     expect(callbacks.size).toBe(1)
     expect(getCinema2RuntimeDiagnostics()).toMatchObject({
       createdRuntimeCount: before.createdRuntimeCount + 2,

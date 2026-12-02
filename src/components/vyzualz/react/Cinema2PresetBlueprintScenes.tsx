@@ -24,7 +24,6 @@ export const ADDITIONAL_BLUEPRINT_MOTIFS = {
   'drmvyz.cinema2.elevhate': ['Vertical megastructure', 'Stacked crossings', 'Light-lined passages', 'Receding platforms'],
   'drmvyz.cinema2.event-horizon': ['Gravitational aperture', 'Accretion disk', 'Orbiting fragments', 'Polar jets'],
   'drmvyz.cinema2.glassfall': ['Raised triangle facets', 'Layered black panels', 'Edge light inlays', 'Detached foreground triangle'],
-  'drmvyz.cinema2.go-to': ['Pearl cloud sculpture', 'Polished outline', 'Turntable', 'Studio light cones'],
   'drmvyz.cinema2.hum-n': ['Faceted portrait', 'Angular shoulders', 'Wire topology', 'Floating face panels'],
   'drmvyz.cinema2.hypnotize': ['Curved turbine vanes', 'Recursive shaft', 'Braided conductors', 'Exterior resonators'],
   'drmvyz.cinema2.ifrit': ['Extruded hex portals', 'Mechanical wall ribs', 'Segmented portal lights', 'Central rift'],
@@ -68,7 +67,6 @@ const SUBJECT_PLANES: Record<SceneId, readonly [string, string, string, string]>
   'drmvyz.cinema2.elevhate': ['translate(-25 0)', '', '', 'translate(10 -6)'],
   'drmvyz.cinema2.event-horizon': ['translate(-25 25)', 'translate(-25 25)', 'translate(8 -17)', 'translate(-25 25)'],
   'drmvyz.cinema2.glassfall': ['', '', '', 'translate(10 -18)'],
-  'drmvyz.cinema2.go-to': ['translate(-25 30)', 'translate(-25 30)', 'translate(-15 -20)', 'translate(10 0)'],
   'drmvyz.cinema2.hum-n': ['translate(-25 38)', 'translate(-25 0)', 'translate(-25 38)', 'translate(10 -16)'],
   'drmvyz.cinema2.hypnotize': ['translate(-25 35)', 'translate(-25 35)', '', 'translate(8 -17)'],
   'drmvyz.cinema2.ifrit': ['translate(-30 25)', 'translate(-15 0)', 'translate(-30 25)', 'translate(-30 25)'],
@@ -185,14 +183,6 @@ function Glassfall() {
     <g opacity=".45"><path d="M58-18 243-5 257 58 78 45ZM143 83 256 79 263 156 158 149ZM-12 120 54 103 67 154-9 164Z" fill="currentColor" fillOpacity=".085" /></g>
     <g>{tiles.map(({ x, y, r }, i) => <path key={i} transform={`translate(${x} ${y}) rotate(${i % 2 ? 180 : 0})`} d={`M0 ${-r + 4} ${r * .87 - 4} ${r * .5 - 3}H${-r * .87 + 4}Z`} opacity=".6" />)}</g>
     <g transform="translate(43 119) rotate(-20)"><path d="M0-20 19 13H-19ZM0-20 5-24 24 9 19 13M5-24-14 9-19 13" fill="currentColor" fillOpacity=".085" /></g>
-  </Scene>
-}
-function GoTo() {
-  return <Scene id="drmvyz.cinema2.go-to">
-    <g transform="rotate(-12 165 40)"><Cloud x={116} y={-9} width={98} /></g>
-    <g opacity=".5" transform="rotate(-12 165 40)"><Cloud x={113} y={-12} width={104} /></g>
-    <g><ellipse cx="160" cy="127" rx="68" ry="15" fill="currentColor" fillOpacity=".085" /><path d="M92 127V134Q160 162 228 134V127M97 130Q160 151 222 130" /><ellipse cx="160" cy="127" rx="53" ry="10" opacity=".5" /></g>
-    <g opacity=".45"><path d="M24-12 40-6 96 141 69 137ZM234-12 218-6 197 138 224 133Z" fill="currentColor" fillOpacity=".085" /><path d="M24 20 33 38M32 45 41 63" strokeDasharray="3 5" /></g>
   </Scene>
 }
 function HumN() {
@@ -466,7 +456,7 @@ export const ADDITIONAL_BLUEPRINT_DRAWINGS = {
   'drmvyz.cinema2.echoform': Echoform, 'drmvyz.cinema2.echowave': Echowave,
   'drmvyz.cinema2.electric-storm': ElectricStorm, 'drmvyz.cinema2.elevhate': Elevhate,
   'drmvyz.cinema2.event-horizon': EventHorizon, 'drmvyz.cinema2.glassfall': Glassfall,
-  'drmvyz.cinema2.go-to': GoTo, 'drmvyz.cinema2.hum-n': HumN,
+  'drmvyz.cinema2.hum-n': HumN,
   'drmvyz.cinema2.hypnotize': Hypnotize, 'drmvyz.cinema2.ifrit': Ifrit,
   'drmvyz.cinema2.inertia': Inertia, 'drmvyz.cinema2.mainframe': Mainframe,
   'drmvyz.cinema2.marquee': Marquee, 'drmvyz.cinema2.nightshift': Nightshift,
@@ -495,7 +485,6 @@ export const ADDITIONAL_BLUEPRINT_FRAMING = {
   'drmvyz.cinema2.elevhate': 'translate(113 80) rotate(-5) scale(1.04) translate(-120 -75)',
   'drmvyz.cinema2.event-horizon': 'translate(112 82) rotate(-4) scale(1.03) translate(-120 -75)',
   'drmvyz.cinema2.glassfall': 'translate(114 81) rotate(-7) scale(1.02) translate(-120 -75)',
-  'drmvyz.cinema2.go-to': 'translate(112 78) rotate(-6) scale(1.04) translate(-120 -75)',
   'drmvyz.cinema2.hum-n': 'translate(109 82) rotate(-5) scale(1.02) translate(-120 -75)',
   'drmvyz.cinema2.hypnotize': 'translate(113 79) rotate(-7) scale(1.01) translate(-120 -75)',
   'drmvyz.cinema2.ifrit': 'translate(112 84) rotate(-8) scale(1.03) translate(-120 -75)',

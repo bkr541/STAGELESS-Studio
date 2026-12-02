@@ -206,7 +206,10 @@ describe('Brand Kit Settings states and accessibility', () => {
     useBrandKitStore.setState({ currentUserId: 'user-a', kits: [kit], activeKit: kit, assetsByKitId: { [kit.id]: [] }, loading: false, syncing: false, loadAssetsForKit: vi.fn(async () => []) })
     await render(<BrandKitSettingsPanel />)
     expect([...container.querySelectorAll('[role="tab"]')].map(tab => tab.textContent)).toEqual(['Overview', 'Assets', 'Palette', 'Engines'])
-    expect([...container.querySelectorAll('.bk-tab-panel > .vsm-settings-group .drc-header')].map(header => header.textContent)).toEqual(['Personalization', 'Brand Assets', 'Engine Configuration'])
+    expect([...container.querySelectorAll('.bk-tab-panel > .bk-overview-group .drc-header')].map(header => header.textContent)).toEqual(['Personalization', 'Brand Assets', 'Engine Configuration'])
+    // Parent groups, like the Inspector's: depth 0 with a header icon.
+    expect([...container.querySelectorAll('.bk-tab-panel > .bk-overview-group')].map(group => group.getAttribute('data-drc-depth'))).toEqual(['0', '0', '0'])
+    expect(container.querySelectorAll('.bk-tab-panel > .bk-overview-group > .drc-header .drc-header-icon')).toHaveLength(3)
     expect(container.querySelector('.bk-assets-editor')).toBeNull()
     await clickTab('Assets')
     const editor = container.querySelector('.bk-assets-editor')!

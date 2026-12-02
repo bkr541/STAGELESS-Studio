@@ -31,6 +31,16 @@ export function getPerformancePressure(now: number = Date.now()): PerformancePre
   return level
 }
 
+/** Which sources currently hold pressure, and at what level (for the header's QUALITY / CPU popover). */
+export function getPerformancePressureSources(now: number = Date.now()): readonly { source: PerformancePressureSource; level: PerformancePressureLevel }[] {
+  const held: { source: PerformancePressureSource; level: PerformancePressureLevel }[] = []
+  for (const [source, state] of sources) {
+    if (state.level === 0 || (state.until !== null && state.until <= now)) continue
+    held.push({ source, level: state.level })
+  }
+  return held
+}
+
 function notifyIfChanged(): void {
   const level = getPerformancePressure()
   scheduleExpiryCheck()
