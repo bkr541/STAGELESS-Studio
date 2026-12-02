@@ -6,7 +6,7 @@ import { useShallow } from 'zustand/react/shallow'
 import type { CSSProperties, ReactNode } from 'react'
 import { useModelEditorStore, type ModelEditorState } from '../../../features/models/state/modelEditorStore'
 import type { BuiltinModel } from '../../../features/models/domain/builtinModels'
-import { MODEL_TEXTURES, isModelTextureId, modelTextureUrl, type ModelTextureId } from '../../../features/models/domain/modelTextures'
+import { MODEL_TEXTURES, isModelTextureId, modelTextureUrl, stoneMaterialDefaults, type ModelTextureId } from '../../../features/models/domain/modelTextures'
 import { BUILTIN_MODEL_SCALE_RANGE, type BuiltinMaterialValues, type ModelRotation } from '../../../features/models/geometry/builtinModelEdits'
 import { MODEL_MATERIAL_PRESETS } from '../../../features/models/materials/modelMaterials'
 import { Collapsible, NumberInputRow, PaletteColorRow, SelectRow, SliderRow, TextAreaRow, TextInputRow, ToggleRow } from '../react/ReactControlRows'
@@ -68,7 +68,7 @@ function ModelTextureRow({ value, defaultLabel, disabled, ariaLabel, onChange }:
   onChange: (id: ModelTextureId | undefined) => void
 }) {
   return <div className="mm-model-texture">
-    <SelectRow label="Base color texture" ariaLabel={ariaLabel} value={value ?? ''} disabled={disabled} menuClassName="mm-model-texture-menu"
+    <SelectRow label="Surface texture" ariaLabel={ariaLabel} value={value ?? ''} disabled={disabled} menuClassName="mm-model-texture-menu"
       options={[{ value: '', label: defaultLabel }, ...textureOptions]}
       onChange={id => onChange(isModelTextureId(id) ? id : undefined)} />
   </div>
@@ -198,12 +198,12 @@ function EditableModelInspector({ onSelectSource }: { onSelectSource?: () => voi
       const existing = recipe.materials.some(m => m.region === region)
       s.setRecipe({ materials: existing ? recipe.materials.map(m => m.region === region ? { ...m, ...patch } : m) : [...recipe.materials, { ...value, ...patch }] })
     }
-    const preset = Object.entries(MODEL_MATERIAL_PRESETS).find(([, p]) => p.color === value.color && p.metalness === value.metalness && p.roughness === value.roughness && p.opacity === value.opacity && p.emissive === value.emissive)?.[0] ?? 'custom'
+    const preset = Object.entries(MODEL_MATERIAL_PRESETS).find(([, p]) => ('textureId' in p ? p.textureId : undefined) === value.textureId && p.color === value.color && p.metalness === value.metalness && p.roughness === value.roughness && p.opacity === value.opacity && p.emissive === value.emissive)?.[0] ?? 'custom'
     return <Collapsible label={region === 'front' ? 'Front / Caps' : 'Sides'} defaultOpen>
       <SelectRow label="Material preset" value={preset} disabled={locked} options={[{ value: 'custom', label: 'Custom', disabled: true }, ...Object.keys(MODEL_MATERIAL_PRESETS).map(name => ({ value: name, label: name }))]}
-        onChange={name => { const picked = MODEL_MATERIAL_PRESETS[name as keyof typeof MODEL_MATERIAL_PRESETS]; if (picked) update({ ...picked, emissiveIntensity: 1, clearcoat: 0, clearcoatRoughness: 0.1 }) }} />
+        onChange={name => { const picked = MODEL_MATERIAL_PRESETS[name as keyof typeof MODEL_MATERIAL_PRESETS]; if (picked) update({ ...picked, textureId: 'textureId' in picked ? picked.textureId : undefined, emissiveIntensity: 1, clearcoat: 0, clearcoatRoughness: 0.1 }) }} />
       <ModelTextureRow value={value.textureId} defaultLabel="None" disabled={locked}
-        ariaLabel={region === 'front' ? 'Front / Caps base color texture' : 'Sides base color texture'} onChange={textureId => update({ textureId })} />
+        ariaLabel={region === 'front' ? 'Front / Caps surface texture' : 'Sides surface texture'} onChange={textureId => update({ ...stoneMaterialDefaults(textureId), textureId })} />
       <div className="rv-palette-color-grid">
         <PaletteColorRow label="Color" value={value.color} disabled={locked} onChange={color => update({ color })} />
         <PaletteColorRow label="Emissive" value={value.emissive} disabled={locked} onChange={emissive => update({ emissive })} />
@@ -307,7 +307,7 @@ function EditableModelInspector({ onSelectSource }: { onSelectSource?: () => voi
         {!!s.versions.length && <SelectRow label="Model version" value={String(s.activeVersion)} disabled={busy || s.builtinTextureLoading} options={s.versions.map(v => ({ value: String(v.version), label: `Version ${v.version}` }))} onChange={version => loadVersion(Number(version))} />}
         {s.versions.length >= 50 && <IconChipButton onClick={() => { void s.moreVersions() }}>Load older versions</IconChipButton>}
       </Collapsible>}
-      {(s.status === 'loading-source' || s.status === 'loading-model' || s.status === 'generating' || busy) && <div role="status">{s.progress ?? s.generationStage ?? (s.generationPending ? 'Updating 3D geometry…' : 'Loading model source…')} <IconChipButton disabled={s.status === 'deleting'} onClick={s.cancel}>Cancel operation</IconChipButton></div>}
+      {(s.status === 'loading-source' || s.status === 'loading-model' || s.status === 'generating' || busy) && <div role="status">{s.progress ?? s.generationStage ?? (s.generationPending ? 'Updating 3D geometry…' : 'Loading model source…')} {s.status !== 'loading-model' && <IconChipButton disabled={s.status === 'deleting'} onClick={s.cancel}>Cancel operation</IconChipButton>}</div>}
       {s.cleanupNotice && <DrawerNotice tone="warning" title="Geometry cleanup">{s.cleanupNotice}</DrawerNotice>}
       {s.error && <DrawerNotice tone="error" role="alert" title="Model operation failed">{s.error}
         {s.generationErrorCode && <p>{modelGenerationRecovery(s.generationErrorCode, s.recipe, s.error).text}</p>}

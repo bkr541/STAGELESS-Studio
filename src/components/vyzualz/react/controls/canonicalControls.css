@@ -618,6 +618,16 @@ label:has(> .dv-icon-morph-checkbox) {
   height: 16px;
 }
 
+/* A labeled chip draws its name beside the icon (confirmation dialogs): the icon-and-text chip. */
+.dv-icon-chip--labeled .dv-icon-chip__label {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+}
+
 /* The chip's name stays in the DOM for assistive technology and text lookups, but is not drawn. */
 .dv-icon-chip__label {
   position: absolute;
@@ -652,8 +662,9 @@ label:has(> .dv-icon-morph-checkbox) {
   background: rgba(4, 6, 8, 0.6);
 }
 
+/* 400px: the widest real action rows (three buttons, or a long engine name) leave a margin instead of touching the card's edge. */
 .dv-confirm-dialog {
-  width: min(380px, calc(100vw - 32px));
+  width: min(400px, calc(100vw - 32px));
   padding: 22px 20px;
   display: grid;
   justify-items: center;
@@ -720,11 +731,16 @@ label:has(> .dv-icon-morph-checkbox) {
 
 .dv-confirm-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
   gap: 7px;
   margin-top: 4px;
+  width: 100%;
 }
+/* Every confirmation's buttons share one row: labels are kept short, the chips are a little tighter than elsewhere, and a label that
+   still cannot fit ends in an ellipsis (its full text stays in the tooltip) rather than wrapping the row. */
+.dv-confirm-actions .dv-icon-chip--labeled { flex: 0 1 auto; min-width: 0; padding-inline: 10px; white-space: nowrap; }
+.dv-confirm-actions .dv-icon-chip--labeled .dv-icon-chip__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* The pill for tags, collections and packs (TagPill): a rounded outline, the label, and a round × when it can be removed. */
 

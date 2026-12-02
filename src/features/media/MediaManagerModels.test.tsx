@@ -136,7 +136,7 @@ describe('model mode selection and guards', () => {
     expect(button('Save').disabled).toBe(true)
     await act(async () => button('Cancel').click())
     expect(useModelEditorStore.getState().dirty).toBe(true)
-    await invoke(callback, value); await act(async () => button('Discard Changes').click())
+    await invoke(callback, value); await act(async () => button('Discard').click())
     expect(useModelEditorStore.getState().dirty).toBe(false)
     expect(document.querySelector('[role="alertdialog"]')).toBeNull()
   })

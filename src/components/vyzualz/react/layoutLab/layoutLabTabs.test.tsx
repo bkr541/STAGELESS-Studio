@@ -190,67 +190,92 @@ describe('persistent Layout Lab tabs', () => {
       .not.toContainEqual(expect.objectContaining({ id: retiredId }))
   })
 
-  it('adds an Audio Source tab with eight inline designs, each beside the dock left card and with STAGELESS Link available', async () => {
+  it('adds an Audio Source tab with eight inline designs, each only the production left card, with STAGELESS Link available', async () => {
     await render()
     expect(tab(20).textContent).toBe('Audio Source')
     await act(async () => tab(20).click())
     const panel = host.querySelector('#layout-lab-tab-20-panel')!
     const studies = [...panel.querySelectorAll('[data-audio-source-study]')]
-    expect(studies.map(row => row.getAttribute('data-audio-source-study'))).toEqual(['rail', 'switch', 'cards', 'selector', 'drawer', 'chain', 'hub', 'tabs'])
+    expect(studies.map(row => row.getAttribute('data-audio-source-study'))).toEqual(['keys', 'cycle', 'dropdown', 'title-tabs', 'picker-row', 'link-hub', 'detail-row', 'rail'])
     for (const study of studies) {
-      // The Inline Selector and the Drawer keep their lists closed until opened.
-      if (study.getAttribute('data-audio-source-study') === 'selector') await act(async () => study.querySelector<HTMLButtonElement>('.ll-as-field')!.click())
-      if (study.getAttribute('data-audio-source-study') === 'drawer') await act(async () => [...study.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.startsWith('Change source'))!.click())
-      expect(study.querySelectorAll('[data-dock-left-card]')).toHaveLength(1)
-      // Named in full: as visible text, or as the accessible name of a short-labelled control.
-      expect(study.textContent?.includes('STAGELESS Link') || study.querySelector('[aria-label="STAGELESS Link"]') !== null).toBe(true)
-      // Inline in the dock, never a floating dialog.
+      // Only the left card, in the production compact dock markup; no centre or right card, no popover.
+      expect(study.querySelectorAll('.az-dock.vz-transport-dock.vz-transport-dock--compact')).toHaveLength(1)
+      expect(study.querySelectorAll('.vz-dock-card')).toHaveLength(1)
+      expect(study.querySelector('.vz-dock-left.vz-dock-card')).not.toBeNull()
+      expect(study.querySelector('.vz-dock-center, .vz-dock-right')).toBeNull()
       expect(study.querySelector('[role="dialog"], .drm-info-popover')).toBeNull()
+      // The left card keeps the production controls, in the production order.
+      const left = study.querySelector('[data-dock-left-card]')!
+      expect(left.querySelector('.vz-dock-track-row .vz-dock-track-title')).not.toBeNull()
+      expect([...left.querySelectorAll('.vz-dock-transport-row button, .vz-dock-transport-row label')].slice(0, 5).map(b => b.getAttribute('aria-label'))).toEqual(['Add track', 'Playlist', 'Previous track', 'Pause', 'Next track'])
     }
-    // The left card keeps the production controls: title, load keys, prev / play / next, volume.
-    const left = studies[0]!.querySelector('[data-dock-left-card]')!
-    expect([...left.querySelectorAll('button')].map(b => b.getAttribute('aria-label'))).toEqual(['Add track', 'Playlist', 'Previous track', 'Pause', 'Next track'])
-    expect(left.querySelector('input[type="range"]')?.getAttribute('aria-label')).toBe('Volume')
+    // STAGELESS Link is reachable in every design (some keep it behind the source key, the list or the cycle until used).
+    const click = async (el: Element | null) => act(async () => (el as HTMLElement).click())
+    const reaches = (study: Element) => (study.textContent ?? '').includes('STAGELESS Link') || study.querySelector('[aria-label*="STAGELESS Link"], [title*="STAGELESS Link"]') !== null
+    for (const study of studies) {
+      const id = study.getAttribute('data-audio-source-study')
+      if (id === 'picker-row') await click(study.querySelector('.vz-dock-source-trigger'))
+      if (id === 'cycle' || id === 'detail-row') { await click(study.querySelector('.vz-dock-source-trigger')); await click(study.querySelector('.vz-dock-source-trigger')) }
+      if (id === 'dropdown') { await click(study.querySelector('[id$="-src"]')); expect(document.body.textContent).toContain('STAGELESS Link'); continue }
+      expect(reaches(study), id ?? '').toBe(true)
+    }
   })
 
-  it('switches source and connects STAGELESS Link in a design, with the left card and centre display following', async () => {
+  it('switches source and connects STAGELESS Link from the title row, with the left card following', async () => {
     vi.useFakeTimers()
     try {
       await render()
       await act(async () => tab(20).click())
-      const study = host.querySelector('[data-audio-source-study="switch"]')!
-      const radio = (name: RegExp) => [...study.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find(b => name.test(b.textContent ?? ''))!
-      const title = () => study.querySelector('.ll-as-title')?.textContent
-      expect(study.querySelector('[data-dock-center]')?.getAttribute('data-dock-center')).toBe('track')
-      await act(async () => radio(/Live Input/).click())
-      expect(study.querySelector('[data-dock-center]')?.getAttribute('data-dock-center')).toBe('live')
+      const study = host.querySelector('[data-audio-source-study="keys"]')!
+      const key = (name: string) => study.querySelector<HTMLButtonElement>(`[role="radio"][aria-label="${name}"]`)!
+      const title = () => study.querySelector('.vz-dock-track-title')?.textContent
+      const action = () => study.querySelector<HTMLButtonElement>('.ll-as-textlink')
+      expect(title()).toBe('Desire (PAPAJAY REMIX)'); expect(action()).toBeNull()
+      await act(async () => key('Live Input').click())
+      expect(title()).toBe('Live Input')
       expect(study.querySelector<HTMLButtonElement>('[aria-label="Previous track"]')!.disabled).toBe(true)
-      await act(async () => radio(/STAGELESS Link/).click())
-      expect(study.querySelector('[data-dock-center]')?.getAttribute('data-dock-center')).toBe('waiting')
-      expect(title()).toBe('STAGELESS Link')
-      const connect = [...study.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent === 'Connect')!
-      await act(async () => connect.click())
-      expect(study.textContent).toContain('Looking for DJ software')
+      await act(async () => key('STAGELESS Link').click())
+      expect(title()).toBe('STAGELESS Link'); expect(study.querySelector('.vz-dock-track-artist')?.textContent).toBe('Not connected')
+      expect(action()?.textContent).toBe('Connect')
+      await act(async () => action()!.click())
+      expect(action()?.textContent).toBe('Looking…'); expect(action()?.disabled).toBe(true)
       await act(async () => { vi.advanceTimersByTime(1200) })
-      expect(study.querySelector('[data-dock-center]')?.getAttribute('data-dock-center')).toBe('link')
-      expect(title()).toBe('Desire (PAPAJAY REMIX)')
-      expect(study.textContent).toContain('Rekordbox connected')
-      await act(async () => [...study.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent === 'Deck 2')!.click())
+      expect(title()).toBe('Desire (PAPAJAY REMIX)'); expect(action()?.textContent).toBe('Master')
+      await act(async () => action()!.click())
+      expect(action()?.textContent).toBe('Deck 1')
+      await act(async () => action()!.click())
       expect(title()).toBe('Demo Track 02')
     } finally { vi.useRealTimers() }
   })
 
-  it('grows the Drawer design upward when opened, and lists the sources inline in the Inline Selector', async () => {
+  it('swaps rows inside the card for the Source Row, Link Hub and Detail Row, and adds the Rail, without changing the card', async () => {
     await render()
     await act(async () => tab(20).click())
-    const drawer = host.querySelector('[data-audio-source-study="drawer"]')!
-    expect(drawer.querySelector('.ll-as-drawer-body')).toBeNull()
-    await act(async () => [...drawer.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.startsWith('Change source'))!.click())
-    expect(drawer.querySelectorAll('.ll-as-panel')).toHaveLength(3)
-    expect(drawer.querySelector('.ll-as-dock')?.getAttribute('data-open')).toBe('true')
-    const selector = host.querySelector('[data-audio-source-study="selector"]')!
-    await act(async () => selector.querySelector<HTMLButtonElement>('.ll-as-field')!.click())
-    expect([...selector.querySelectorAll('[role="option"]')].map(o => o.textContent)).toEqual(expect.arrayContaining([expect.stringContaining('Track Input'), expect.stringContaining('Live Input'), expect.stringContaining('STAGELESS Link')]))
+    const study = (id: string) => host.querySelector(`[data-audio-source-study="${id}"]`)!
+    const click = async (el: Element | null) => act(async () => (el as HTMLElement).click())
+    // Source Row: the transport row gives way to the three sources, then comes back after a choice.
+    const row = study('picker-row')
+    expect(row.querySelector('.vz-dock-play-slot')).not.toBeNull()
+    await click(row.querySelector('.vz-dock-source-trigger'))
+    expect(row.querySelectorAll('.ll-as-picker [role="radio"]')).toHaveLength(3)
+    expect(row.querySelector('.vz-dock-play-slot')).toBeNull()
+    await click(row.querySelector('.ll-as-picker [aria-label="Live Input"]'))
+    expect(row.querySelector('.ll-as-picker')).toBeNull(); expect(row.querySelector('.vz-dock-play-slot')).not.toBeNull()
+    expect(row.querySelector('.vz-dock-track-title')?.textContent).toBe('Live Input')
+    // Link Hub: both rows become the Link view.
+    const hub = study('link-hub')
+    await click(hub.querySelector('[aria-label="STAGELESS Link"]'))
+    expect(hub.querySelector('.vz-dock-track-row .ll-as-hub-title')?.textContent).toContain('STAGELESS Link')
+    expect(hub.querySelectorAll('.vz-dock-transport-row [role="tab"]')).toHaveLength(3)
+    expect(hub.querySelector('.vz-dock-track-row [aria-label="Deck to follow"]')).not.toBeNull()
+    // Detail Row: the settings key swaps the transport row for the source's settings.
+    const detail = study('detail-row')
+    await click(detail.querySelector('[aria-label="Source settings"]'))
+    expect(detail.querySelector('.ll-as-detail-text')?.textContent).toBe('Desire (PAPAJAY REMIX)')
+    expect(detail.querySelector('.vz-dock-play-slot')).toBeNull()
+    // Rail: three keys inside the card.
+    expect(study('rail').querySelectorAll('.vz-dock-left .ll-as-rail [role="radio"]')).toHaveLength(3)
+    for (const id of ['picker-row', 'link-hub', 'detail-row', 'rail']) expect(study(id).querySelectorAll('.vz-dock-card')).toHaveLength(1)
   })
 
   it('shows four static Live Input mockups, including both spectrum disclosure states', async () => {

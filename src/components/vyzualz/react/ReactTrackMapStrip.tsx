@@ -1054,8 +1054,8 @@ export function EditSectionForm({
           confirmDelete ? (
             <>
               <span className="rv-confirm-delete-label">Remove?</span>
-              <IconChipButton className="rv-glyph-upload-btn--danger" onClick={onDelete}>Yes</IconChipButton>
-              <IconChipButton onClick={() => setConfirmDelete(false)}>No</IconChipButton>
+              <IconChipButton labeled className="rv-glyph-upload-btn--danger" onClick={onDelete}>Yes</IconChipButton>
+              <IconChipButton labeled onClick={() => setConfirmDelete(false)}>No</IconChipButton>
             </>
           ) : (
             <IconChipButton className="rv-glyph-upload-btn--danger" onClick={() => setConfirmDelete(true)}>

@@ -985,7 +985,7 @@ describe('LyricManagerView track-first workflow', () => {
     expect(recoveryDialog.querySelector('h2')?.textContent).toBe('Recovered lyric draft conflicts with the server')
     await act(async () => buttonWithText('Review', recoveryDialog).click())
     expect(container.textContent).toContain('Cue timing, text, or metadata changed')
-    await act(async () => buttonWithText('Restore as Unsaved', recoveryDialog).click())
+    await act(async () => buttonWithText('Restore', recoveryDialog).click())
 
     expect(useLyricsStore.getState()).toMatchObject({
       draftTitle: 'Recovered title',

@@ -1,6 +1,6 @@
 import type { BuiltinModel } from '../domain/builtinModels'
 import { create } from 'zustand'
-import { Box3, type Group, type Texture } from 'three'
+import { Box3, type Group } from 'three'
 import type { UploadedMedia } from '../../../stores/mediaStore'
 import { useMediaStore } from '../../../stores/mediaStore'
 import { modelAssetRepository, parseModelOrganization, type ModelMetadata } from '../data/modelAssetRepository'
@@ -8,7 +8,8 @@ import { ModelAssetError, parseModelRecipe, text, type ModelAsset, type ModelAss
 import type { ModelArtifact } from '../generator/createModelArtifact'
 import { checkAbort, MODEL_INPUT_LIMITS, ModelGenerationError } from '../geometry/modelQualityBudget'
 import type { BuiltinModelEditValues, createBuiltinModelEdit } from '../geometry/builtinModelEdits'
-import type { ModelTextureId } from '../domain/modelTextures'
+import { stoneMaterialDefaults, type ModelTextureId } from '../domain/modelTextures'
+import type { ModelTextureSet } from '../materials/loadModelTexture'
 import { captureModelPreview } from './modelViewportBridge'
 export interface PreviewModel { group: Group; stats: ModelGeometryStats; dispose(): void }
 export type ModelSaveOutcome = { ok: true; id: string; version: number } | { ok: false }
@@ -155,7 +156,7 @@ export const useModelEditorStore = create<ModelEditorState>((set, get) => {
     s.model?.dispose()
     if (s.artifact && s.artifact !== s.model) s.artifact.dispose()
   }
-  function applyBuiltinEdits(patch: Partial<BuiltinModelEditValues>, replacement?: { index: number; texture: Texture }) {
+  function applyBuiltinEdits(patch: Partial<BuiltinModelEditValues>, replacement?: { index: number; texture: ModelTextureSet }) {
     const { model, builtinEdit, asset } = get()
     if (!model || !builtinEdit) return
     const values = { ...builtinEdit.values, ...patch }
@@ -308,16 +309,16 @@ export const useModelEditorStore = create<ModelEditorState>((set, get) => {
       const state = get(), materials = state.builtinEdit?.values.materials
       const material = materials?.[index]
       if (!state.model || !materials || !material || material.textureId === id || busy(state)) return
-      const patch = { materials: materials.map((value, slot) => slot === index ? { ...value, textureId: id } : value) }
+      const patch = { materials: materials.map((value, slot) => slot === index ? { ...value, ...stoneMaterialDefaults(id), textureId: id } : value) }
       set({ builtinTextureError: null })
       if (!id) { applyBuiltinEdits(patch); return }
 
       const token = revision
       set({ builtinTextureLoading: true })
       try {
-        const { loadModelTexture } = await import('../materials/loadModelTexture')
-        const texture = await loadModelTexture(id)
-        if (!current(token)) { texture.dispose(); return }
+        const { loadModelTextureSet, disposeModelTextureSet } = await import('../materials/loadModelTexture')
+        const texture = await loadModelTextureSet(id)
+        if (!current(token)) { disposeModelTextureSet(texture); return }
         applyBuiltinEdits(patch, { index, texture })
       } catch (error) {
         if (current(token)) set({ builtinTextureError: message(error) })

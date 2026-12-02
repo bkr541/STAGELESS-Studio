@@ -9,9 +9,9 @@ export function UnsavedModelChangesDialog({ open, onCancel, onProceed }: { open:
   useEffect(() => { if (open && !blocked) onProceed() }, [open, blocked, onProceed])
   if (!open) return null
   return <ConfirmDialog title="Unsaved model" message={needsExport ? 'Download your edited model before continuing?' : 'Save your model changes before continuing?'}
-    confirmLabel={needsExport ? 'Download Edited GLB' : 'Save'} confirmDisabled={!needsExport && !canSave} danger={false} confirmTone="primary" busy={busy} busyLabel={needsExport ? 'Preparing GLB…' : 'Saving model…'} allowCancelWhileBusy
+    confirmLabel={needsExport ? 'Download Model' : 'Save'} confirmDisabled={!needsExport && !canSave} danger={false} confirmTone="primary" busy={busy} busyLabel={needsExport ? 'Preparing GLB…' : 'Saving model…'} allowCancelWhileBusy
     notice={error ?? undefined} noticeTitle={needsExport ? 'GLB download failed' : 'Save failed'} noticeTone="error"
-    secondary={{ label: 'Discard Changes', danger: true, onClick: () => useModelEditorStore.getState().reset() }}
+    secondary={{ label: 'Discard', danger: true, onClick: () => useModelEditorStore.getState().reset() }}
     onCancel={onCancel} onConfirm={() => {
       const state = useModelEditorStore.getState()
       if (needsExport) void state.download('glb')

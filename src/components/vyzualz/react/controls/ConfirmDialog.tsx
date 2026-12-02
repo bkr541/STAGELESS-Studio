@@ -23,7 +23,7 @@ export interface ConfirmDialogProps {
   danger?: boolean
   /** Optional extra content (e.g. a text field) between the message and the notice. */
   children?: ReactNode
-  /** A third action between Cancel and the confirm button (e.g. "Discard Changes"). */
+  /** A third action between Cancel and the confirm button (e.g. "Discard"). */
   secondary?: { label: string; onClick: () => void; danger?: boolean; pressed?: boolean }
   /** 'primary' fills the confirm button with the accent tone instead of using danger red. */
   confirmTone?: 'primary' | 'default'
@@ -107,10 +107,11 @@ export function ConfirmDialog({
           </NoticeCard>
         )}
         <div className="dv-confirm-actions">
-          <IconChipButton type="button" className={cancelDanger ? 'dv-icon-chip--danger' : undefined} onClick={onCancel} disabled={busy && !allowCancelWhileBusy}>{cancelLabel}</IconChipButton>
+          <IconChipButton type="button" labeled className={cancelDanger ? 'dv-icon-chip--danger' : undefined} onClick={onCancel} disabled={busy && !allowCancelWhileBusy}>{cancelLabel}</IconChipButton>
           {secondary && (
             <IconChipButton
               type="button"
+              labeled
               className={secondary.danger ? 'dv-icon-chip--danger' : undefined}
               onClick={secondary.onClick}
               disabled={busy}
@@ -121,6 +122,7 @@ export function ConfirmDialog({
           )}
           <IconChipButton
             type="button"
+            labeled
             tone={confirmTone === 'primary' ? 'primary' : 'default'}
             className={danger ? 'dv-icon-chip--danger' : undefined}
             onClick={onConfirm}

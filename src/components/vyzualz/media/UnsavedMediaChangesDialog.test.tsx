@@ -47,14 +47,14 @@ afterEach(() => {
 })
 
 describe('UnsavedMediaChangesDialog', () => {
-  it('shows the specified copy and the Cancel / Discard Changes / Save actions', async () => {
+  it('shows the specified copy and the Cancel / Discard / Save actions', async () => {
     makeDirty()
     await renderDialog()
     expect(document.querySelector('.dv-confirm-dialog h2')?.textContent).toBe('Unsaved changes')
     expect(document.querySelector('.dv-confirm-dialog > p')?.textContent)
       .toBe('You have unsaved media changes. If you continue, those changes will be lost.')
     expect([...document.querySelectorAll('.dv-confirm-dialog button')].map(b => b.textContent))
-      .toEqual(['Cancel', 'Discard Changes', 'Save'])
+      .toEqual(['Cancel', 'Discard', 'Save'])
   })
 
   it('renders nothing while closed', async () => {
@@ -72,10 +72,10 @@ describe('UnsavedMediaChangesDialog', () => {
     expect(useMediaEditStore.getState().edit.brightness).toBe(30)
   })
 
-  it('Discard Changes resets the session and lets the caller continue', async () => {
+  it('Discard resets the session and lets the caller continue', async () => {
     makeDirty()
     await renderDialog()
-    await click('Discard Changes')
+    await click('Discard')
     expect(selectMediaEditDirty(useMediaEditStore.getState())).toBe(false)
     expect(useMediaEditStore.getState().edit.brightness).toBe(0)
     expect(onProceed).toHaveBeenCalledTimes(1)
@@ -121,7 +121,7 @@ describe('UnsavedMediaChangesDialog', () => {
     useMediaEditStore.setState({ busy: 'saving' })
     await renderDialog()
     expect(button('Saving…')!.disabled).toBe(true)
-    expect(button('Discard Changes')!.disabled).toBe(true)
+    expect(button('Discard')!.disabled).toBe(true)
     expect(onProceed).not.toHaveBeenCalled()
   })
 

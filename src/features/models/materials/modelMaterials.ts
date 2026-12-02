@@ -1,8 +1,8 @@
-import { Mesh, MeshPhysicalMaterial, type Group, type Texture } from 'three'
+import { Mesh, MeshPhysicalMaterial, type Group } from 'three'
 import type { ModelGeneratorRecipe } from '../domain/modelAssetTypes'
 import type { ModelTextureId } from '../domain/modelTextures'
 import { checkAbort } from '../geometry/modelQualityBudget'
-import { loadModelTexture } from './loadModelTexture'
+import { applyModelTextureSet, disposeModelTextureSet, loadModelTextureSet, type ModelTextureSet } from './loadModelTexture'
 export const MODEL_MATERIAL_PRESETS = {
   Chrome: { color: '#d7dce5', metalness: 1, roughness: 0.1, opacity: 1, emissive: '#000000' },
   'Black Chrome': { color: '#15171c', metalness: 1, roughness: 0.18, opacity: 1, emissive: '#000000' },
@@ -11,6 +11,8 @@ export const MODEL_MATERIAL_PRESETS = {
   Gloss: { color: '#eeeeee', metalness: 0, roughness: 0.1, opacity: 1, emissive: '#000000' },
   Matte: { color: '#bcbcbc', metalness: 0, roughness: 0.9, opacity: 1, emissive: '#000000' },
   Clay: { color: '#bb7964', metalness: 0, roughness: 1, opacity: 1, emissive: '#000000' },
+  Slate: { color: '#ffffff', metalness: 0, roughness: 0.87, opacity: 1, emissive: '#000000', textureId: 'slate' },
+  'Rough Granite': { color: '#ffffff', metalness: 0, roughness: 0.94, opacity: 1, emissive: '#000000', textureId: 'rough-granite' },
 } satisfies Record<string, Omit<ModelGeneratorRecipe['materials'][number], 'region'>>
 function materialRegions(recipe: ModelGeneratorRecipe) {
   const front = recipe.materials.find(m => m.region === 'front') ?? recipe.materials[0]
@@ -33,9 +35,9 @@ export async function applyModelMaterialTextures(group: Group, recipe: ModelGene
   const { front, side } = materialRegions(recipe)
   const textureIds = new Set([front.textureId, side.textureId].filter((id): id is ModelTextureId => id !== undefined))
   if (!textureIds.size) return
-  const textures = new Map<ModelTextureId, Texture>()
+  const textures = new Map<ModelTextureId, ModelTextureSet>()
   const results = await Promise.allSettled([...textureIds].map(async id => {
-    textures.set(id, await loadModelTexture(id))
+    textures.set(id, await loadModelTextureSet(id))
   }))
   try {
     checkAbort(signal)
@@ -45,13 +47,12 @@ export async function applyModelMaterialTextures(group: Group, recipe: ModelGene
       for (const [index, material] of object.material.entries()) {
         const id = index === 0 ? front.textureId : side.textureId
         const texture = id && textures.get(id)
-        if (!(material instanceof MeshPhysicalMaterial) || !texture || material.map === texture) continue
-        material.map = texture
-        material.needsUpdate = true
+        if (!(material instanceof MeshPhysicalMaterial) || !texture || material.map === texture.map) continue
+        applyModelTextureSet(material, texture)
       }
     })
   } catch (error) {
-    textures.forEach(texture => texture.dispose())
+    textures.forEach(disposeModelTextureSet)
     throw error
   }
 }

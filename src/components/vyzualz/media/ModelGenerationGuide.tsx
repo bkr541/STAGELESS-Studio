@@ -19,10 +19,19 @@ export function modelGenerationRecovery(code: string | null, recipe: ModelGenera
 }
 export function ModelGenerationGuide({ overlay = false }: { overlay?: boolean }) {
   const s = useModelEditorStore(), canGenerate = selectModelCanGenerate(s)
-  if (s.status === 'generating' || s.status === 'loading-source' || s.status === 'loading-model') {
+  if (s.status === 'loading-model') {
+    return <div className="mm-model-loading" role="status" aria-label="Loading 3D model">
+      <div className="mm-model-loading__scene" aria-hidden="true">
+        <div className="mm-model-loading__cube">
+          {['front', 'back', 'left', 'right', 'top', 'bottom'].map(face => <span key={face} className={`mm-model-loading__face mm-model-loading__face--${face}`} />)}
+        </div>
+      </div>
+    </div>
+  }
+  if (s.status === 'generating' || s.status === 'loading-source') {
     const step = s.generationStage ? stages.indexOf(s.generationStage) : -1
     return <div className="mm-model-generation-guide" role="status">
-      <h3>{s.status === 'generating' ? overlay ? 'Updating 3D model' : 'Generating 3D model' : s.status === 'loading-model' ? 'Loading saved model' : s.status === 'loading-source' ? 'Loading source image' : 'Preparing source'}</h3>
+      <h3>{s.status === 'generating' ? overlay ? 'Updating 3D model' : 'Generating 3D model' : 'Loading source image'}</h3>
       {s.status === 'generating' && (overlay ? <p>{s.generationStage ?? 'Starting generation'}… Last successful model remains visible.</p> : <ol className="mm-model-generation-steps">{stages.slice(0, 4).map((stage, index) => <li key={stage} data-state={index === step ? 'active' : index < step ? 'done' : 'pending'}>{stage}{index === step ? '…' : ''}</li>)}</ol>)}
       <IconChipButton onClick={s.cancel}>Cancel operation</IconChipButton>
     </div>

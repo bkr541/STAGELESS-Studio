@@ -532,11 +532,11 @@ export function BrandKitSettingsPanel() {
           {deleteConfirm && (
             <div className="vsm-settings-actions bk-delete-confirm" role="group" aria-label={`Confirm deletion of ${kit.name}`}>
               <span>Delete {kit.name}? This cannot be undone.</span>
-              <IconChipButton type="button" className="dv-icon-chip--danger" disabled={syncing} onClick={async () => {
+              <IconChipButton type="button" labeled className="dv-icon-chip--danger" disabled={syncing} onClick={async () => {
                 const deleted = await deleteKit(kit.id)
                 if (deleted) setSelectedKitId(useBrandKitStore.getState().activeKit?.id ?? useBrandKitStore.getState().kits[0]?.id ?? null)
               }}>Confirm</IconChipButton>
-              <IconChipButton type="button" onClick={() => setDeleteConfirm(false)}>Cancel</IconChipButton>
+              <IconChipButton type="button" labeled onClick={() => setDeleteConfirm(false)}>Cancel</IconChipButton>
             </div>
           )}
 

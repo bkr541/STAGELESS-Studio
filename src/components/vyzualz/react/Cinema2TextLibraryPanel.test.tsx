@@ -69,7 +69,7 @@ describe('Cinema 2.0 text scene library UI', () => {
     await click('Back to Text Scenes')
     const dialog = document.querySelector('[role="alertdialog"]')!
     expect(dialog.classList.contains('dv-confirm-dialog')).toBe(true)
-    expect([...dialog.querySelectorAll('.dv-confirm-actions button')].map(button => button.textContent)).toEqual(['Cancel', 'Discard Changes', 'Save'])
+    expect([...dialog.querySelectorAll('.dv-confirm-actions button')].map(button => button.textContent)).toEqual(['Cancel', 'Discard', 'Save'])
     await act(async () => (dialog.querySelector('button') as HTMLButtonElement).click())
     expect(document.querySelector('[role="alertdialog"]')).toBeNull()
     expect(host.querySelector<HTMLInputElement>(NAME)?.value).toBe('Unsaved opening')
@@ -77,7 +77,7 @@ describe('Cinema 2.0 text scene library UI', () => {
     window.dispatchEvent(unload)
     expect(unload.defaultPrevented).toBe(true)
     await click('Back to Text Scenes')
-    const discard = [...document.querySelectorAll('.dv-confirm-actions button')].find(button => button.textContent === 'Discard Changes') as HTMLButtonElement
+    const discard = [...document.querySelectorAll('.dv-confirm-actions button')].find(button => button.textContent === 'Discard') as HTMLButtonElement
     await act(async () => discard.click())
     expect(host.querySelector('[aria-label="Search text scenes"]')).toBeTruthy()
     expect(useCinema2TextLibraryStore.getState().data.records).toHaveLength(0)

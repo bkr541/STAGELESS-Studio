@@ -137,7 +137,7 @@ describe('Media Manager unsaved-edit navigation guard', () => {
     await makeMediaDirty()
     await flush()
     await clickLabel('React')
-    await press('Discard Changes')
+    await press('Discard')
 
     expect(has('react-workspace')).toBe(true)
     expect(document.querySelector('.dv-confirm-dialog')).toBeNull()
@@ -193,7 +193,7 @@ describe('Media Manager unsaved-edit navigation guard', () => {
     await clickLabel('Open Track Lyrics')
     expect(has('lyric-manager')).toBe(false)
     expect(document.querySelector('.dv-confirm-dialog h2')?.textContent).toBe('Unsaved changes')
-    await press('Discard Changes')
+    await press('Discard')
     expect(container?.querySelector('[data-testid="lyric-manager"]')?.getAttribute('data-target-track')).toBe('track-a')
   })
 
@@ -266,7 +266,7 @@ describe('Model draft workspace navigation', () => {
     await press('Cancel')
     expect(has('media-manager')).toBe(true)
     expect(useModelEditorStore.getState().dirty).toBe(true)
-    await clickLabel('React'); await press('Discard Changes')
+    await clickLabel('React'); await press('Discard')
     expect(has('react-workspace')).toBe(true)
     expect(useModelEditorStore.getState().dirty).toBe(false)
   })

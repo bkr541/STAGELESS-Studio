@@ -2835,7 +2835,7 @@ export function ShowManagerView() {
         <ConfirmDialog
           title="Change Section Engine?"
           message={`“${pendingSectionEngineReplacement.sectionLabel}” is already used by ${REACT_ENGINE_CATALOG[pendingSectionEngineReplacement.currentEngineId].label}. Using ${REACT_ENGINE_CATALOG[pendingSectionEngineReplacement.targetEngineId].label} here will clear the existing elements and settings from this section.`}
-          confirmLabel={`Clear Section & Use ${REACT_ENGINE_CATALOG[pendingSectionEngineReplacement.targetEngineId].label}`}
+          confirmLabel={`Clear & Use ${REACT_ENGINE_CATALOG[pendingSectionEngineReplacement.targetEngineId].label}`}
           onCancel={() => setPendingSectionEngineReplacement(null)}
           onConfirm={confirmSectionEngineReplacement}
         />

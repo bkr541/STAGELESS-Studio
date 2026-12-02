@@ -204,6 +204,7 @@ export function LaserDmxShowDirectorGlobalControls() {
           <IconChipButton disabled={!hasFixtures} onClick={() => mirrorLayout('horizontal')}>Mirror Rig H</IconChipButton>
           <IconChipButton disabled={!hasFixtures} onClick={() => mirrorLayout('vertical')}>Mirror Rig V</IconChipButton>
           <IconChipButton
+            labeled={isConfirmingReset}
             className={isConfirmingReset ? 'rv-glyph-upload-btn--danger' : undefined}
             onClick={requestResetLayout}
             aria-pressed={isConfirmingReset}
@@ -211,7 +212,7 @@ export function LaserDmxShowDirectorGlobalControls() {
             {isConfirmingReset ? 'Confirm Reset' : 'Reset Layout'}
           </IconChipButton>
           {isConfirmingReset && (
-            <IconChipButton onClick={() => setIsConfirmingReset(false)}>Cancel</IconChipButton>
+            <IconChipButton labeled onClick={() => setIsConfirmingReset(false)}>Cancel</IconChipButton>
           )}
           <IconChipButton className="rv-glyph-upload-btn--danger" disabled={!hasFixtures} onClick={clearFixtures}>Clear Rig</IconChipButton>
         </div>

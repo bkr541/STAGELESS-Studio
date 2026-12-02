@@ -128,12 +128,12 @@ describe('Media Manager selection guard', () => {
     expect(useMediaEditStore.getState().edit.hue).toBe(40)
   })
 
-  it('Discard Changes loads the requested item with a clean session', async () => {
+  it('Discard loads the requested item with a clean session', async () => {
     await renderView()
     await selectMedia('db-1')
     await act(async () => { useMediaEditStore.getState().setSlider('hue', 40) })
     await selectMedia('db-2')
-    await act(async () => { dialogButton('Discard Changes')!.click() })
+    await act(async () => { dialogButton('Discard')!.click() })
 
     expect(activeMediaId()).toBe('db-2')
     expect(useMediaEditStore.getState().mediaId).toBe('db-2')

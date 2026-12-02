@@ -57,7 +57,7 @@ export function UnsavedMediaChangesView({ busy, error, onCancel, onDiscard, onSa
       allowCancelWhileBusy
       danger={false}
       confirmTone="primary"
-      secondary={{ label: 'Discard Changes', danger: true, onClick: onDiscard }}
+      secondary={{ label: 'Discard', danger: true, onClick: onDiscard }}
       notice={error ?? undefined}
       noticeTone="error"
       noticeTitle="Save failed"

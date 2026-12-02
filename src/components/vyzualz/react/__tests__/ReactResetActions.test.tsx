@@ -51,7 +51,7 @@ describe('ReactResetActionsControls', () => {
 
     await act(async () => button('Clear Authored Automation & Project Content…').click())
     expect(clearProject).not.toHaveBeenCalled()
-    await act(async () => button('Confirm Clear Project Content').click())
+    await act(async () => button('Clear Content').click())
     expect(clearProject).toHaveBeenCalledTimes(1)
   })
 })

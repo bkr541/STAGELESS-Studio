@@ -1,7 +1,7 @@
 import { Box3, Float32BufferAttribute, Mesh, MeshStandardMaterial, MathUtils, Vector3, type BufferGeometry, type Group, type Texture } from 'three'
 import type { ModelGeometryStats } from '../domain/modelAssetTypes'
 import type { ModelTextureId } from '../domain/modelTextures'
-import { savedModelTextureLabel } from '../materials/loadModelTexture'
+import { applyModelTextureSet, savedModelTextureLabel, type ModelTextureSet } from '../materials/loadModelTexture'
 import { applyTwoSidedOverlay, twoSidedSupport, type TwoSidedOverlay, type TwoSidedSupport } from './twoSidedModel'
 
 export type ModelRotation = [number, number, number]
@@ -66,6 +66,9 @@ export function createBuiltinModelEdit(group: Group, stats: ModelGeometryStats) 
   const materials = [...editable]
   const colors = materials.map(material => material.color.clone())
   const originalMaps = materials.map(material => material.map)
+  const originalNormals = materials.map(material => material.normalMap)
+  const originalRoughness = materials.map(material => material.roughnessMap)
+  const originalNormalScales = materials.map(material => material.normalScale.clone())
   const originalTextureLabels = originalMaps.map(savedModelTextureLabel)
   const original: BuiltinModelEditValues = {
     scale: 1,
@@ -76,20 +79,27 @@ export function createBuiltinModelEdit(group: Group, stats: ModelGeometryStats) 
       metalness: material.metalness, roughness: material.roughness,
     })),
   }
-  function swapTexture(index: number, texture: Texture | null) {
+  function swapTexture(index: number, texture: Texture | null, surface?: ModelTextureSet) {
     const material = materials[index]
-    const previous = material.map
-    if (previous === texture) return false
+    if (material.map === texture) return false
+    const previous = [material.map, material.normalMap, material.roughnessMap]
+    const originals = [originalMaps[index], originalNormals[index], originalRoughness[index]]
     material.map = texture
+    if (surface) applyModelTextureSet(material, surface)
+    else {
+      material.normalMap = originalNormals[index]
+      material.roughnessMap = originalRoughness[index]
+      material.normalScale.copy(originalNormalScales[index])
+    }
     material.needsUpdate = true
-    if (previous !== originalMaps[index]) previous?.dispose()
+    new Set(previous).forEach(map => { if (map && !originals.includes(map)) map.dispose() })
     return true
   }
 
-  function apply(values: BuiltinModelEditValues, replacement?: { index: number; texture: Texture }): ModelGeometryStats {
+  function apply(values: BuiltinModelEditValues, replacement?: { index: number; texture: ModelTextureSet }): ModelGeometryStats {
     let mapsChanged = false
     for (const [index, value] of values.materials.entries()) {
-      if (replacement?.index === index) mapsChanged = swapTexture(index, replacement.texture) || mapsChanged
+      if (replacement?.index === index) mapsChanged = swapTexture(index, replacement.texture.map, replacement.texture) || mapsChanged
       else if (!value.textureId) mapsChanged = swapTexture(index, originalMaps[index]) || mapsChanged
     }
     if (mapsChanged && unmapped.size) {

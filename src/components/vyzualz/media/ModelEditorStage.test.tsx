@@ -14,6 +14,17 @@ afterEach(() => { act(() => root.unmount()); container.remove(); useModelEditorS
 const message = () => container.querySelector('.mm-model-stage-empty')?.textContent
 
 describe('3D model stage message', () => {
+  it('shows a 3D loader without a cancel X or heading while opening a saved model', async () => {
+    useModelEditorStore.setState({ status: 'loading-model' })
+    await act(async () => root.render(<ModelEditorStage />))
+    const loader = container.querySelector('[role="status"][aria-label="Loading 3D model"]')
+    expect(loader).not.toBeNull()
+    expect(loader!.querySelectorAll('.mm-model-loading__face')).toHaveLength(6)
+    expect(container.querySelector('.mm-model-stage-empty button')).toBeNull()
+    expect(message()).not.toContain('Loading saved model')
+    await act(async () => useModelEditorStore.setState({ status: 'idle' }))
+    expect(container.querySelector('.mm-model-loading')).toBeNull()
+  })
   it('keeps detailed failures out of the visualizer', async () => {
     useModelEditorStore.setState({ status: 'error', error: 'SVG exceeds the 1 MiB input budget.' })
     await act(async () => root.render(<ModelEditorStage />))

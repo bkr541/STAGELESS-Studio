@@ -28,7 +28,7 @@ export function UnsavedTextSceneChangesDialog({ error }: { error: string | null 
       confirmLabel="Save"
       danger={false}
       confirmTone="primary"
-      secondary={{ label: 'Discard Changes', danger: true, onClick: navigation.discardAndProceed }}
+      secondary={{ label: 'Discard', danger: true, onClick: navigation.discardAndProceed }}
       notice={navigation.error ?? error ?? undefined}
       noticeTone="error"
       noticeTitle="Save failed"

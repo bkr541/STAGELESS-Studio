@@ -39,11 +39,11 @@ export function LyricRecoveryDialog({
     <ConfirmDialog
       title={title}
       message={message}
-      cancelLabel="Discard Recovery"
+      cancelLabel="Discard"
       cancelDanger
       dismissible={false}
-      secondary={{ label: reviewing ? 'Hide Review' : 'Review', onClick: onReview, pressed: reviewing }}
-      confirmLabel="Restore as Unsaved"
+      secondary={{ label: reviewing ? 'Hide' : 'Review', onClick: onReview, pressed: reviewing }}
+      confirmLabel="Restore"
       busyLabel="Restoring…"
       busy={busy}
       danger={false}
