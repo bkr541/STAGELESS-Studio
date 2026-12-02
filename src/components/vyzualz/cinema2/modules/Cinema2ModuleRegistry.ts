@@ -15,6 +15,8 @@ import { cinema2MosaicNativeModuleDefinition } from './Cinema2MosaicNativeModule
 import { cinema2ColossusNativeModuleDefinition } from './Cinema2ColossusNativeModule'
 import { cinema2ExoskeletonNativeModuleDefinition } from './Cinema2ExoskeletonNativeModule'
 import { cinema2MonumentNativeModuleDefinition } from './Cinema2MonumentNativeModule'
+import { cinema2CrystalDustNativeModuleDefinition } from './Cinema2CrystalDustNativeModule'
+import { cinema2GravityFieldNativeModuleDefinition } from './Cinema2GravityFieldNativeModule'
 import { cinema2IonFieldNativeModuleDefinition } from './Cinema2IonFieldNativeModule'
 import { artifactNativeModuleDefinitions } from './Cinema2ArtifactNativeModule'
 import { cinema2OrganismNativeModuleDefinition } from './Cinema2OrganismNativeModule'
@@ -411,3 +413,9 @@ if (!lilBoyRegistration.ok) throw new Error('Cinema 2.0 LIL BOY module registrat
 
 const brainDrainRegistration = cinema2NativeModuleRegistry.register(cinema2BrainDrainNativeModuleDefinition)
 if (!brainDrainRegistration.ok) throw new Error('Cinema 2.0 BRAIN DRAIN module registration failed.')
+
+const gravityFieldRegistration = cinema2NativeModuleRegistry.register(cinema2GravityFieldNativeModuleDefinition)
+if (!gravityFieldRegistration.ok) throw new Error('Cinema 2.0 GRAVITY FIELD module registration failed.')
+
+const crystalDustRegistration = cinema2NativeModuleRegistry.register(cinema2CrystalDustNativeModuleDefinition)
+if (!crystalDustRegistration.ok) throw new Error('Cinema 2.0 CRYSTAL DUST module registration failed.')

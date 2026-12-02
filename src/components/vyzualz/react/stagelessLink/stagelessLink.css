@@ -31,3 +31,5 @@
 .sl-foot { font: 400 10px/1.4 var(--type-dock-family, sans-serif); color: rgba(196, 207, 211, .58); }
 .sl-warning { margin: 0; padding: 8px 10px; border: 1px solid rgba(228, 182, 106, .4); border-radius: 6px; font: 400 11px/1.4 var(--type-dock-family, sans-serif); color: #e4b66a; }
 .sl-decks[data-sample='true'] { opacity: .55; }
+.sl-recording { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; margin-left: 16px; font: 700 9px/1 var(--type-dock-family, sans-serif); letter-spacing: .1em; text-transform: uppercase; color: #f98b7d; }
+.sl-recording i { width: 6px; height: 6px; border-radius: 50%; background: #f98b7d; }

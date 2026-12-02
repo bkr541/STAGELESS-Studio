@@ -20,14 +20,14 @@ const OFF = Object.freeze({ status: 'off', message: null, layout: '', mode: '', 
  * Runs the reader while STAGELESS Link is on and keeps the latest values.
  * status: off | starting | unsupported | missing-reader | permission-missing | not-running | connected | error
  */
-function createRekordboxLinkReader({ platform = process.platform, binaryPath = resolveReaderBinary(), spawn = nodeSpawn, exists = fs.existsSync, now = Date.now, log = null, onState = () => {} } = {}) {
+function createRekordboxLinkReader({ platform = process.platform, binaryPath = resolveReaderBinary(), spawn = nodeSpawn, exists = fs.existsSync, now = Date.now, log = null, onState = () => {}, trace = null } = {}) {
   let child = null
   let state = OFF
   let buffer = ''
   const tracking = new Map() // deck -> { elapsed, movedAt }
 
   const publish = next => { state = { ...state, ...next }; onState(state) }
-  const reset = (status, message = null) => { tracking.clear(); state = { ...OFF, status, message }; onState(state) }
+  const reset = (status, message = null) => { tracking.clear(); state = { ...OFF, status, message }; onState(state); trace?.({ t: now(), kind: 'status', status, message }) }
 
   function inferPlaying(decks, at) {
     return decks.map(deck => {
@@ -45,11 +45,13 @@ function createRekordboxLinkReader({ platform = process.platform, binaryPath = r
     if (message.type === 'status') {
       if (message.status === 'permission-missing') reset('permission-missing', 'Waiting for permission. Allow STAGELESS in System Settings → Privacy & Security → Accessibility; it connects as soon as you do.')
       else if (message.status === 'not-running') reset('not-running', 'Rekordbox is not running.')
-      else if (message.status === 'running') publish({ status: 'connected', message: null })
+      else if (message.status === 'running') { publish({ status: 'connected', message: null }); trace?.({ t: now(), kind: 'status', status: 'running', message: null }) }
     } else if (message.type === 'snapshot') {
       const at = now()
       const parsed = parseRekordboxSnapshot(message)
+      trace?.({ t: at, kind: 'snapshot', readMs: message.readMs ?? null, window: message.window ?? null, elements: message.elements })
       publish({ status: 'connected', message: null, layout: parsed.layout, mode: parsed.mode, layoutSupported: parsed.layoutSupported, decks: inferPlaying(parsed.decks, at), readMs: message.readMs ?? null, updatedAt: at })
+      trace?.({ t: at, kind: 'state', layout: parsed.layout, mode: parsed.mode, layoutSupported: parsed.layoutSupported, readMs: message.readMs ?? null, decks: state.decks })
     }
   }
 
@@ -58,6 +60,7 @@ function createRekordboxLinkReader({ platform = process.platform, binaryPath = r
     if (platform !== 'darwin') { reset('unsupported', 'STAGELESS Link reads Rekordbox through macOS accessibility, so it is available on macOS only.'); return state }
     if (!exists(binaryPath)) { reset('missing-reader', 'The STAGELESS Link reader is not built. Run npm run build:rekordbox-link.'); return state }
     reset('starting')
+    trace?.({ t: now(), kind: 'start', prompt })
     buffer = ''
     const proc = spawn(binaryPath, ['stream', ...(prompt ? ['--prompt'] : [])], { stdio: ['pipe', 'pipe', 'pipe'] })
     child = proc

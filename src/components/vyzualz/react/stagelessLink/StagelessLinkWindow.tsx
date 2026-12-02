@@ -60,6 +60,7 @@ function Deck({ deck }: { deck: LinkDeckState }) {
 
 export function StagelessLinkWindow() {
   const link = useRekordboxLinkStore(store => store.state)
+  const testLogActive = useRekordboxLinkStore(store => store.testLogActive)
   const connected = link.status === 'connected' && link.decks.length === 2
   const decks = connected ? (link.decks as unknown as readonly [LinkDeckState, LinkDeckState]) : LINK_SAMPLE_DECKS
   const statusText = connected
@@ -69,6 +70,7 @@ export function StagelessLinkWindow() {
     <div className="sl-root">
       <header className="sl-header">
         <h1 className="sl-title">STAGELESS LINK</h1>
+        {testLogActive && <span className="sl-recording" role="status"><i aria-hidden="true" />Recording a test log</span>}
         <span className="sl-status" data-connected={connected ? 'true' : 'false'}>
           <i className="sl-led" aria-hidden="true" />{statusText}
         </span>

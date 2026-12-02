@@ -20,5 +20,8 @@ Phrases and beat grids come from the imported Rekordbox library (Settings → ST
 - Renderer: `src/features/stagelessLink/rekordboxLinkStore.ts` (starts the reader only while Settings → STAGELESS Link → Integration is on) and the Link window `src/components/vyzualz/react/stagelessLink/`.
 - Tests: `native/rekordbox/rekordboxLink.test.cjs` (a real Rekordbox window captured on 2026-12-01 is the fixture).
 
+## Test log (opt-in)
+Start the app with `./launch-link-test.command` (or `STAGELESS_LINK_LOG=1 ./launch.command`) and recording begins with the app, for as long as it runs; no window needs to be open and nothing has to be switched on. Each reading is written, timestamped, to `<userData>/stageless-link-logs/link-<time>.jsonl` (the exact path is written to the main log, `rekordbox:link`). Lines are `session` (a header), `status`, `start` and `state` (each deck's values and the reader's read time). `./launch-link-test.command raw` (`STAGELESS_LINK_LOG=raw`) also writes each snapshot's raw elements (several MB a minute). With the variable set, Settings → STAGELESS Link → Integration shows **Record test log** (on) to pause and resume it, and the Link window shows "Recording a test log" while it is on. Without the variable nothing is recorded and the switch is not shown. Needs an app restart.
+
 ## Not done / untested
 Other layouts (4-deck), minimised or full-screen windows, other Rekordbox versions, latency against the audio, forward-counting elapsed time between readings, master-deck inference, code signing of `rbax` for a hardened-runtime build, a live run inside the packaged app.

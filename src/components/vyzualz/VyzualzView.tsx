@@ -9,6 +9,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useState } fro
 import { useLyricsStore } from '../../stores/lyricsStore'
 import { LyricRuntimePreviewIndicator } from '../../features/lyrics/components/LyricRuntimePreviewIndicator'
 import { NotificationPageProvider } from '../../stores/notificationStore'
+import { useRekordboxLinkRuntime } from '../../features/stagelessLink/rekordboxLinkStore'
 import { RekordboxSyncPrompt } from '../../features/rekordboxLibrary/RekordboxSyncPrompt'
 import { UnsavedLyricChangesDialog } from '../../features/lyrics/components/UnsavedLyricChangesDialog'
 import { UnsavedMediaChangesDialog } from './media/UnsavedMediaChangesDialog'
@@ -92,6 +93,8 @@ interface Props {
  * Application-view router for the current production workspaces.
  */
 export function VyzualzView({ initialAppView = DEFAULT_PERFORMANCE_VIEW }: Props) {
+  // The Rekordbox reader belongs to the app, not to a page: it keeps running on every page, with or without the STAGELESS Link window.
+  useRekordboxLinkRuntime()
   const [appView, setAppView] = useState<AppView>(initialAppView)
   const [originatingPerformanceView, setOriginatingPerformanceView] =
     useState<PerformanceAppView>(() => isPerformanceAppView(initialAppView)

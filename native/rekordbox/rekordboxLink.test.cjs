@@ -67,3 +67,71 @@ test('ignores partial and broken lines, and joins a line split across reads', ()
   reader.start(); proc.stdout.emit('data', Buffer.from('not json\n{"type":"status",')); proc.stdout.emit('data', Buffer.from('"status":"not-running"}\n'))
   assert.equal(reader.getState().status, 'not-running')
 })
+
+test('the opt-in test log records status, state and (raw only) snapshots, and does nothing unless enabled', () => {
+  const os = require('node:os'); const fsx = require('node:fs'); const pathx = require('node:path')
+  const { createLinkTrace } = require('./rekordboxLinkBridge.cjs')
+  const dir = fsx.mkdtempSync(pathx.join(os.tmpdir(), 'link-log-'))
+  const app = { getPath: () => dir }
+  assert.equal(createLinkTrace({ env: {}, app }), null)
+  assert.equal(createLinkTrace({ env: { STAGELESS_LINK_LOG: '0' }, app }), null)
+  const run = async env => {
+    const trace = createLinkTrace({ env, app })
+    const { reader, send } = fakeReader({ trace: entry => trace.write(entry) })
+    reader.start(); send({ type: 'status', status: 'running' }); send(fixture); trace.close()
+    await new Promise(resolve => setTimeout(resolve, 50))
+    const files = fsx.readdirSync(pathx.join(dir, 'stageless-link-logs')).sort()
+    return fsx.readFileSync(pathx.join(dir, 'stageless-link-logs', files[files.length - 1]), 'utf8').trim().split('\n').map(line => JSON.parse(line))
+  }
+  return run({ STAGELESS_LINK_LOG: '1' }).then(async lines => {
+    assert.deepEqual(lines.map(line => line.kind), ['session', 'status', 'start', 'status', 'state'])
+    assert.equal(lines.at(-1).decks[0].title, 'Ayesha Er__ica - Yummy [CHOMP Remix]')
+    await new Promise(resolve => setTimeout(resolve, 5))
+    const raw = await run({ STAGELESS_LINK_LOG: 'raw' })
+    assert.ok(raw.some(line => line.kind === 'snapshot' && line.elements.length > 100))
+  })
+})
+
+test('with the variable set the bridge records from launch, writes a session header, and the Settings switch can pause it', async () => {
+  const os = require('node:os'); const fsx = require('node:fs'); const pathx = require('node:path')
+  const { installRekordboxLinkBridge } = require('./rekordboxLinkBridge.cjs')
+  const dir = fsx.mkdtempSync(pathx.join(os.tmpdir(), 'link-bridge-'))
+  const handlers = {}
+  let emit
+  const previous = process.env.STAGELESS_LINK_LOG
+  process.env.STAGELESS_LINK_LOG = '1'
+  try {
+    installRekordboxLinkBridge({
+      ipcMain: { handle: (channel, fn) => { handlers[channel] = fn } },
+      BrowserWindow: { getAllWindows: () => [] }, app: { getPath: () => dir, on() {} },
+      createReader: ({ trace }) => { emit = entry => trace?.(entry); return { start: () => ({}), stop: () => ({}), getState: () => ({}) } },
+    })
+  } finally { if (previous === undefined) delete process.env.STAGELESS_LINK_LOG; else process.env.STAGELESS_LINK_LOG = previous }
+  const files = () => { try { return fsx.readdirSync(pathx.join(dir, 'stageless-link-logs')).sort() } catch { return [] } }
+  const read = file => fsx.readFileSync(pathx.join(dir, 'stageless-link-logs', file), 'utf8').trim().split('\n').map(line => JSON.parse(line))
+  assert.deepEqual(await handlers['drmvyz:rekordbox-link:get-test-log'](), { available: true, active: true }) // recording from launch
+  emit({ t: 1, kind: 'status', status: 'running' })
+  emit({ t: 2, kind: 'state', decks: [] })
+  assert.deepEqual(await handlers['drmvyz:rekordbox-link:set-test-log'](null, false), { available: true, active: false }) // paused
+  emit({ t: 3, kind: 'state', decks: [] }) // not written
+  await new Promise(resolve => setTimeout(resolve, 50))
+  assert.equal(files().length, 1)
+  assert.deepEqual(read(files()[0]).map(line => line.kind), ['session', 'status', 'state'])
+  await handlers['drmvyz:rekordbox-link:set-test-log'](null, true) // resumed
+  emit({ t: 4, kind: 'state', decks: [] })
+  await handlers['drmvyz:rekordbox-link:set-test-log'](null, false)
+  await new Promise(resolve => setTimeout(resolve, 50))
+  assert.equal(files().length, 2)
+})
+
+test('the test-log session is unavailable without the variable', async () => {
+  const { installRekordboxLinkBridge } = require('./rekordboxLinkBridge.cjs')
+  const handlers = {}
+  const previous = process.env.STAGELESS_LINK_LOG
+  delete process.env.STAGELESS_LINK_LOG
+  try {
+    installRekordboxLinkBridge({ ipcMain: { handle: (channel, fn) => { handlers[channel] = fn } }, BrowserWindow: { getAllWindows: () => [] }, app: { getPath: () => '/nowhere', on() {} }, createReader: () => ({ start() {}, stop() {}, getState() {} }) })
+  } finally { if (previous !== undefined) process.env.STAGELESS_LINK_LOG = previous }
+  assert.deepEqual(await handlers['drmvyz:rekordbox-link:set-test-log'](null, true), { available: false, active: false })
+  assert.deepEqual(await handlers['drmvyz:rekordbox-link:get-test-log'](), { available: false, active: false })
+})

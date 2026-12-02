@@ -122,6 +122,18 @@ export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Reco
     'monument-pedestal-height': 'Authored geometry, fit, typography or modulation authority; never changed by Auto Performance.',
     'monument-hall-depth': 'Authored geometry, fit, typography or modulation authority; never changed by Auto Performance.',
   }),
+  'crystal-dust': Object.freeze({
+    'crystal-dust-reactivity': 'User-owned modulation authority.',
+    'crystal-dust-model-scale': 'User-owned model fit.',
+    'crystal-dust-model-yaw': 'User-owned model alignment.',
+    'crystal-dust-clearance': 'User-owned minimum model clearance.',
+  }),
+  'gravity-field': Object.freeze({
+    'gravity-field-reactivity': 'User-owned modulation authority.',
+    'gravity-field-model-scale': 'User-owned model fit.',
+    'gravity-field-model-yaw': 'User-owned model alignment.',
+    'gravity-field-clearance': 'User-owned minimum model clearance.',
+  }),
   'ion-field': Object.freeze({
     'ion-field-reactivity': 'User-owned modulation authority; never changed by Auto Performance.',
     'ion-field-model-scale': 'User-owned fit; never changed by Auto Performance.',

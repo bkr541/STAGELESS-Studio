@@ -1,6 +1,6 @@
 # Cinema 2.0 environment presets: phased plan
 
-**Status (2026-12-02):** Phase 1 (ION FIELD) is implemented (see `docs/cinema2-ion-field.md`). Phases 2 to 4 are planned, not started.
+**Status (2026-12-02):** Phase 1 (ION FIELD) is implemented (see `docs/cinema2-ion-field.md`). Phase 4 (GRAVITY FIELD) and Phase 3 (CRYSTAL DUST, including floating embers) are implemented for visual review at the user's request (see `docs/cinema2-gravity-field.md` and `docs/cinema2-crystal-dust.md`). Phase 2 remains planned, not started.
 
 Four new presets, each a **dark cinematic environment around the user's own 3D model**. Pressure Wave was dropped (it needs a screen-space pass and a visible backdrop to distort; it was the riskiest and is not wanted).
 
@@ -57,6 +57,7 @@ Each preset is self-contained, like LIL BOY and MONUMENT: its own module type, s
 - Palette: platinum, frosted silver, cool white. Lighting: a soft white key with a cool rim and a slow orbiting glint light.
 - Verse: slow drifting particles. Build: they form circulating currents around the logo. Drop: particle bursts and synchronized directional lighting.
 - GPU particle field with a light-direction sparkle term, since the scene's environment lighting is deliberately dark.
+- User-requested extension: warm floating embers throughout the same depth-tested 3D environment, with buoyancy, turbulence and lifecycle cooling adapted from the supplied GlitterFX archive.
 
 ## Phase 4: GRAVITY FIELD
 

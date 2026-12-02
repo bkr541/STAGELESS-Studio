@@ -50,6 +50,8 @@ contextBridge.exposeInMainWorld('drmvyzNative', Object.freeze({
     start: () => ipcRenderer.invoke('drmvyz:rekordbox-link:start'),
     stop: () => ipcRenderer.invoke('drmvyz:rekordbox-link:stop'),
     getState: () => ipcRenderer.invoke('drmvyz:rekordbox-link:get-state'),
+    getTestLog: () => ipcRenderer.invoke('drmvyz:rekordbox-link:get-test-log'),
+    setTestLog: enabled => ipcRenderer.invoke('drmvyz:rekordbox-link:set-test-log', enabled === true),
     onState: callback => {
       const listener = (_event, state) => callback(state)
       ipcRenderer.on('drmvyz:rekordbox-link:state', listener)

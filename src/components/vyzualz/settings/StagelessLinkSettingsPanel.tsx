@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { ToggleRow } from '../react/ReactControlRows'
 import { DjSoftwareSettingsPanel } from './DjSoftwareSettingsPanel'
+import { refreshRekordboxLinkTestLog, setRekordboxLinkTestLog, useRekordboxLinkStore } from '../../../features/stagelessLink/rekordboxLinkStore'
 import { useStagelessLinkIntegrationEnabled, writeStagelessLinkIntegrationEnabled } from '../../../features/stagelessLink/stagelessLinkSettings'
 
 type LinkSection = 'dj-software' | 'integration'
@@ -10,6 +11,9 @@ type LinkSection = 'dj-software' | 'integration'
 export function StagelessLinkSettingsPanel() {
   const [section, setSection] = useState<LinkSection>('dj-software')
   const integration = useStagelessLinkIntegrationEnabled()
+  const testLogAvailable = useRekordboxLinkStore(store => store.testLogAvailable)
+  const testLogActive = useRekordboxLinkStore(store => store.testLogActive)
+  useEffect(() => { void refreshRekordboxLinkTestLog() }, [])
   const options: Array<{ id: LinkSection; label: string }> = [
     { id: 'dj-software', label: 'DJ Software' },
     { id: 'integration', label: 'Integration' },
@@ -52,6 +56,16 @@ export function StagelessLinkSettingsPanel() {
                 value={integration}
                 onChange={writeStagelessLinkIntegrationEnabled}
               />
+              {testLogAvailable && (
+                <ToggleRow
+                  id="vsm-link-test-log"
+                  label="Record test log"
+                  description="For testing: the app was started to record, so each Rekordbox reading is being written to a file in the app's data folder. Turn this off to pause it."
+                  value={testLogActive}
+                  disabled={!integration}
+                  onChange={value => void setRekordboxLinkTestLog(value)}
+                />
+              )}
             </div>
           )}
         </div>
