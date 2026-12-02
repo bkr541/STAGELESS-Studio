@@ -57,6 +57,7 @@ import {
   createLaserDmxShowManagerRuntimeSectionPrograms,
 } from '../showManager/LaserDmxShowManagerDomain'
 import { useRgbWaveformStore } from '../../../features/waveform/rgbWaveformStorage'
+import { useStagelessLinkIntegrationEnabled } from '../../../features/stagelessLink/stagelessLinkSettings'
 import { TrackTimelineIcon } from './trackTimeline/TrackTimelineIcon'
 import { resolveTrackTimelineAvailability } from './trackTimeline/trackTimelineAvailability'
 import { RailTabs } from '../layout/RailTabs'
@@ -139,6 +140,11 @@ const ReactTrackMapStrip = lazy(() =>
 const LaserDmxLayersPanel = lazy(() =>
   import('./LaserDmxLayersPanel').then((module) => ({
     default: module.LaserDmxLayersPanel,
+  })),
+)
+const StagelessLinkModal = lazy(() =>
+  import('./stagelessLink/StagelessLinkModal').then((module) => ({
+    default: module.StagelessLinkModal,
   })),
 )
 const TrackTimelineModal = lazy(() =>
@@ -359,6 +365,11 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
   const [castAspectRatio, setCastAspectRatio] = useState<OutputAspectRatio | null>(null)
   const [trackMapLaneIconsExpanded, setTrackMapLaneIconsExpanded] = useState(false)
   const [trackTimelineOpen, setTrackTimelineOpen] = useState(false)
+  const [stagelessLinkRequested, setStagelessLinkOpen] = useState(false)
+  const stagelessLinkEnabled = useStagelessLinkIntegrationEnabled()
+  // Turning the integration off closes the window and removes the dock key.
+  const stagelessLinkOpen = stagelessLinkEnabled && stagelessLinkRequested
+  useEffect(() => { if (!stagelessLinkEnabled) setStagelessLinkOpen(false) }, [stagelessLinkEnabled])
   const mediaSourceCapability = getReactMediaSourceCapability(activeReactEngineId)
   const activeMediaId = getReactMediaSourceId(mediaSourceCapability, pixGridState)
   const getMediaDisabledReason = useCallback(
@@ -688,6 +699,11 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
           />
         </div>
       </ApplicationHeaderControls>}
+      {!backgrounded && stagelessLinkOpen && (
+        <Suspense fallback={null}>
+          <StagelessLinkModal onClose={() => setStagelessLinkOpen(false)} />
+        </Suspense>
+      )}
       {!backgrounded
         && trackTimelineOpen
         && trackTimelineAvailability.enabled
@@ -1145,6 +1161,20 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
             onClick={() => setTrackTimelineOpen(true)}
           >
             <TrackTimelineIcon />
+          </button>
+        )}
+        onOpenStagelessLink={stagelessLinkEnabled ? () => setStagelessLinkOpen(true) : undefined}
+        lowerTrailingAction={!stagelessLinkEnabled ? undefined : (
+          <button
+            type="button"
+            className="vz-dock-link-btn"
+            data-state={stagelessLinkOpen ? 'active' : 'idle'}
+            title="STAGELESS Link"
+            aria-label="STAGELESS Link"
+            aria-pressed={stagelessLinkOpen}
+            onClick={() => setStagelessLinkOpen(true)}
+          >
+            <AppIcon kind="cast" size="16" />
           </button>
         )}
       />}

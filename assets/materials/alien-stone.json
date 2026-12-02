@@ -1,0 +1,99 @@
+{
+  "sourceFile": "Alien_stone.blend",
+  "sourceSha256": "59b78ca037440a9551b7ccb218669c588d6982007266ae407f638800982fe076",
+  "material": "Alien stone",
+  "blender": "5.3.0",
+  "nodes": 22,
+  "links": 31,
+  "packedImages": [
+    {
+      "name": "abstract alien surface bump.jpg",
+      "sha256": "98a748981530d6db24558562de96b99152c517d3a80f7199067546f656a7bfff",
+      "size": [
+        2048,
+        2048
+      ],
+      "colorSpace": "Non-Color"
+    },
+    {
+      "name": "abstract alien surface diff.jpg",
+      "sha256": "5e306b761213820b8dc1fd5dd102ec3ce002a11a573248103c6f3350a635e881",
+      "size": [
+        2048,
+        2048
+      ],
+      "colorSpace": "sRGB"
+    },
+    {
+      "name": "abstract alien surface displace.jpg",
+      "sha256": "96e79b92f18a94367c2f0724ce80236c1f6e95445494ed3751a038db0587f80c",
+      "size": [
+        2048,
+        2048
+      ],
+      "colorSpace": "Non-Color"
+    },
+    {
+      "name": "abstract alien surface rough.jpg",
+      "sha256": "44f90b67a38b4f6729a893a3b08682dbd5bd327f9c3125bd4d34eb3203d0bf6b",
+      "size": [
+        2048,
+        2048
+      ],
+      "colorSpace": "Non-Color"
+    },
+    {
+      "name": "abstract alien surface spec.jpg",
+      "sha256": "d979257343af1035e1fb1cfc89172da706c0e096371125b9d3862025951ad501",
+      "size": [
+        2048,
+        2048
+      ],
+      "colorSpace": "Non-Color"
+    },
+    {
+      "name": "normal.png",
+      "sha256": "9e2df035a9df18905c8a9682dbfbbc68e079d01041b7c43f78cd5db0b5067815",
+      "size": [
+        2048,
+        2048
+      ],
+      "colorSpace": "Non-Color"
+    }
+  ],
+  "mappingScale": [
+    1.5,
+    1.5,
+    1.5
+  ],
+  "ior": 1.4500000476837158,
+  "limits": [
+    "Subsurface and translucent shader mixing approximated by surface color.",
+    "Displacement represented in normal detail; no geometry or silhouette displacement.",
+    "Generated-coordinate noise sampled on a unit surface; no volume-space procedural evaluation.",
+    "Specular IOR-level map approximated by standard dielectric reflection."
+  ],
+  "license": "User-supplied evaluation material; author and redistribution license not provided.",
+  "runtimeMaps": [
+    {
+      "path": "public/model-textures/alien-stone.webp",
+      "bytes": 5562970,
+      "sha256": "8bb3b0f256b665010eb06abac3163e782cf518c1aab5a8ca1261a3e1f774be7a"
+    },
+    {
+      "path": "public/model-textures/alien-stone-normal.webp",
+      "bytes": 9962412,
+      "sha256": "34d1af86b1103e190dbd91f43d69b793720561c4e44f83323ae10498ff896942"
+    },
+    {
+      "path": "public/model-textures/alien-stone-roughness.webp",
+      "bytes": 2111938,
+      "sha256": "cc7f59a40f652f3dba0ceb84e22b21ebaa7de982b2f67c8fcb0560d33df98014"
+    },
+    {
+      "path": "public/model-textures/alien-stone-emissive.webp",
+      "bytes": 2721898,
+      "sha256": "3b5b75e8325eef70411b5803a3dc12603284bbf2e0fcaa70e039f48f42bf0219"
+    }
+  ]
+}

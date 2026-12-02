@@ -1,4 +1,6 @@
 export const MODEL_TEXTURES = {
+  'alien-stone': 'Alien Stone',
+  'gray-diagonal-ribbed-rock': 'Gray Diagonal Ribbed Rock',
   slate: 'Slate',
   'rough-granite': 'Rough Granite',
   'brushed-metal': 'Brushed metal',
@@ -18,6 +20,8 @@ export const MODEL_TEXTURES = {
 export type ModelTextureId = keyof typeof MODEL_TEXTURES
 
 export function stoneMaterialDefaults(id: ModelTextureId | undefined) {
+  if (id === 'gray-diagonal-ribbed-rock') return { color: '#ffffff', metalness: 0, roughness: 1, emissive: '#000000' }
+  if (id === 'alien-stone') return { color: '#ffffff', metalness: 0, roughness: 1, emissive: '#ffffff' }
   return id === 'slate' || id === 'rough-granite'
     ? { color: '#ffffff', metalness: 0, roughness: id === 'slate' ? 0.87 : 0.94 }
     : undefined

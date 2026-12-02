@@ -23,3 +23,10 @@ export async function captureModelPreview(group: Group, signal?: AbortSignal, ed
  * needs no knowledge of the stage. */
 export function fitModelViewport(): void { bridge?.fit() }
 export function resetModelCamera(): void { bridge?.resetCamera() }
+
+/** Whether the viewport camera is at the view Reset Camera would give it. The stage reports it; Reset Camera is greyed out while it is true. */
+let cameraAtReset = true
+const cameraListeners = new Set<() => void>()
+export function setModelCameraAtReset(value: boolean): void { if (cameraAtReset !== value) { cameraAtReset = value; cameraListeners.forEach(listener => listener()) } }
+export function subscribeModelCameraAtReset(listener: () => void): () => void { cameraListeners.add(listener); return () => { cameraListeners.delete(listener) } }
+export const getModelCameraAtReset = () => cameraAtReset

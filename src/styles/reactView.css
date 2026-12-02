@@ -22723,7 +22723,8 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 .rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-cue-btn,
 .rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-sync-master-btn,
 .rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-source-trigger,
-.rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-track-timeline-btn {
+.rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-track-timeline-btn,
+.rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-link-btn {
   position: relative;
   box-sizing: border-box;
   display: inline-flex;
@@ -22744,13 +22745,15 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 .rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-cue-btn:hover:not(:disabled),
 .rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-sync-master-btn:hover:not(:disabled),
 .rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-source-trigger:hover,
-.rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-track-timeline-btn:hover:not(:disabled) {
+.rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-track-timeline-btn:hover:not(:disabled),
+.rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-link-btn:hover:not(:disabled) {
   border-color: rgba(74, 199, 219, 0.55);
   background: rgba(74, 199, 219, 0.1);
   color: var(--dock-cyan-bright);
 }
 
-.rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-track-timeline-btn[data-state='active'] {
+.rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-track-timeline-btn[data-state='active'],
+.rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-link-btn[data-state='active'] {
   border-color: rgba(74, 199, 219, 0.42);
   background: rgba(74, 199, 219, 0.1);
   color: var(--dock-cyan-bright);
@@ -23782,7 +23785,7 @@ button.llhr-chip { cursor: pointer; }
 .rv-shell > .az-dock.vz-transport-dock .vz-dock-region :is(
   .vz-dock-addtrack-btn, .vz-dock-playlist-trigger, .vz-dock-track-nav-btn,
   .az-play-btn, .vz-dock-tap-btn, .vz-dock-bpm-reset-btn, .vz-dock-cue-btn,
-  .vz-dock-sync-master-btn, .vz-dock-source-trigger, .vz-dock-track-timeline-btn,
+  .vz-dock-sync-master-btn, .vz-dock-source-trigger, .vz-dock-track-timeline-btn, .vz-dock-link-btn,
   .vz-live-dock-transport, .vz-dock-bpm-stale-btn, .vz-dock-bpm-failed
 ) {
   background: transparent !important;
@@ -23793,12 +23796,12 @@ button.llhr-chip { cursor: pointer; }
 .rv-shell > .az-dock.vz-transport-dock .vz-dock-region :is(
   .vz-dock-addtrack-btn, .vz-dock-playlist-trigger, .vz-dock-track-nav-btn,
   .az-play-btn, .vz-dock-tap-btn, .vz-dock-bpm-reset-btn, .vz-dock-cue-btn,
-  .vz-dock-sync-master-btn, .vz-dock-source-trigger, .vz-dock-track-timeline-btn,
+  .vz-dock-sync-master-btn, .vz-dock-source-trigger, .vz-dock-track-timeline-btn, .vz-dock-link-btn,
   .vz-live-dock-transport, .vz-dock-bpm-stale-btn, .vz-dock-bpm-failed
 ):hover:not(:disabled):not([aria-disabled='true']),
 .rv-shell > .az-dock.vz-transport-dock .vz-dock-region :is(
   .vz-dock-sync-master-btn--on, .vz-dock-source-trigger[aria-expanded='true'],
-  .vz-dock-playlist-trigger[aria-expanded='true'], .vz-dock-track-timeline-btn[data-state='active'],
+  .vz-dock-playlist-trigger[aria-expanded='true'], .vz-dock-track-timeline-btn[data-state='active'], .vz-dock-link-btn[data-state='active'],
   .vz-live-dock-transport.dv-icon-chip--primary
 ) {
   color: var(--dock-cyan-bright, var(--az-cyan)) !important;
@@ -23806,7 +23809,7 @@ button.llhr-chip { cursor: pointer; }
 .rv-shell > .az-dock.vz-transport-dock .vz-dock-region :is(
   .vz-dock-addtrack-btn, .vz-dock-playlist-trigger, .vz-dock-track-nav-btn,
   .az-play-btn, .vz-dock-tap-btn, .vz-dock-bpm-reset-btn, .vz-dock-cue-btn,
-  .vz-dock-sync-master-btn, .vz-dock-source-trigger, .vz-dock-track-timeline-btn,
+  .vz-dock-sync-master-btn, .vz-dock-source-trigger, .vz-dock-track-timeline-btn, .vz-dock-link-btn,
   .vz-live-dock-transport, .vz-dock-bpm-stale-btn, .vz-dock-bpm-failed
 ):focus-visible {
   outline: 1px solid var(--dock-cyan-bright, var(--az-cyan));
@@ -24089,3 +24092,7 @@ button.llhr-chip { cursor: pointer; }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-blank-group {
   display: flex;
 }
+
+/* STAGELESS Link in the Audio Source popover. */
+.vz-dock-source-popover .vz-dock-link-field { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.vz-dock-source-popover .vz-dock-link-note { margin: 0; font: var(--type-dock-track-detail, 400 9.5px/1.4 sans-serif); color: rgba(196, 207, 211, .7); }

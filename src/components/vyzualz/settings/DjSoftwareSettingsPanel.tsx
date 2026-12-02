@@ -20,6 +20,7 @@ import {
   type RekordboxImportPhase,
 } from '../../../features/rekordboxLibrary/rekordboxLibraryStore'
 import { createLogger } from '../../../lib/logger'
+import { REKORDBOX_VERSIONS, readRekordboxVersion, writeRekordboxVersion } from '../../../features/stagelessLink/stagelessLinkSettings'
 
 export type DjSoftware = 'rekordbox' | 'serato' | 'virtualdj' | 'traktor' | 'engine-dj'
 
@@ -51,6 +52,7 @@ function formatSyncDate(value?: string | null): string {
 
 export function DjSoftwareSettingsPanel() {
   const [software, setSoftware] = useState<DjSoftware>(readSelectedSoftware)
+  const [version, setVersion] = useState<string>(readRekordboxVersion)
   const library = useRekordboxLibraryStore(useShallow(state => ({
     status: state.status,
     loadingStatus: state.loadingStatus,
@@ -85,6 +87,8 @@ export function DjSoftwareSettingsPanel() {
     <DjSoftwareSettingsView
       software={software}
       onSoftwareChange={handleSoftwareChange}
+      version={version}
+      onVersionChange={value => { setVersion(value); writeRekordboxVersion(value) }}
       {...library}
       nativeIndexAvailable={nativeIndexAvailable}
       onChooseDirectory={() => void useRekordboxLibraryStore.getState().chooseDirectory()}
@@ -148,11 +152,13 @@ function importResultText(summary: RekordboxImportSummary, counts: RekordboxClou
 
 /** The DJ Software tab's markup, driven by props so it can be rendered without the native Rekordbox bridge. */
 export function DjSoftwareSettingsView({
-  software, onSoftwareChange, status, loadingStatus, selecting, phase, stage, completed, total, failedStage, error, summary, counts,
+  software, onSoftwareChange, version = '7', onVersionChange = () => undefined, status, loadingStatus, selecting, phase, stage, completed, total, failedStage, error, summary, counts,
   pendingChange, nativeIndexAvailable, onChooseDirectory, onImport, onDismissChange,
 }: {
   software: DjSoftware
   onSoftwareChange: (value: string) => void
+  version?: string
+  onVersionChange?: (value: string) => void
   status: RekordboxIndexStatus | null
   loadingStatus: boolean
   selecting: boolean
@@ -193,6 +199,16 @@ export function DjSoftwareSettingsView({
             options={DJ_SOFTWARE_OPTIONS}
             onChange={onSoftwareChange}
           />
+          {rekordboxSelected && (
+            <SelectRow
+              id="vsm-dj-version-select-trigger"
+              label="Version"
+              ariaLabel="Rekordbox Version"
+              value={version}
+              options={REKORDBOX_VERSIONS.map(entry => ({ ...entry }))}
+              onChange={onVersionChange}
+            />
+          )}
         </div>
         {!rekordboxSelected && (
           <NoticeCard title="Integration coming soon" tone="info" role="status">

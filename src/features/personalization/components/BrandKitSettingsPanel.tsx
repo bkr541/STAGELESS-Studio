@@ -455,7 +455,7 @@ export function BrandKitSettingsPanel() {
             <AppIcon kind="plus" size={14} color="currentColor" />
           </IconChipButton>
         </div>
-        <ul className="bk-library-list" aria-label="Brand Kits">
+        <ul className="bk-library-list bk-library-list--nav" aria-label="Brand Kits">
           {kits.map(candidate => {
             const selected = candidate.id === kit.id
             const active = candidate.id === activeKit?.id
@@ -464,17 +464,13 @@ export function BrandKitSettingsPanel() {
               <li key={candidate.id} className="bk-kit-record">
                 <button
                   type="button"
-                  className={`bk-kit-card${selected ? ' bk-kit-card--selected' : ''}`}
+                  className={`vsm-nav-item bk-kit-nav${selected ? ' vsm-nav-item--active' : ''}`}
                   aria-current={selected ? 'true' : undefined}
+                  title={`${candidate.name}${active ? ' · Active kit' : ''}${sync === 'syncing' ? ' · Syncing' : sync === 'error' ? ' · Sync failed' : ''}`}
                   onClick={() => { setSelectedKitId(candidate.id); setCreating(false); setMenuAnchor(null) }}
                 >
-                  <span className="bk-kit-card-name" style={{ color: candidate.palette.primary }}>{candidate.name}</span>
-                  <span className="bk-kit-card-status">
-                    {active && <span className="bk-kit-card-dot" aria-hidden="true" />}
-                    {active ? 'Active kit' : 'Saved kit'}
-                    {sync === 'syncing' && <span className="bk-kit-card-sync"> · Syncing</span>}
-                    {sync === 'error' && <span className="bk-kit-card-sync bk-kit-card-sync--error"> · Sync failed</span>}
-                  </span>
+                  <span className="bk-kit-nav-name">{candidate.name}</span>
+                  {active && <span className="bk-kit-card-dot" role="img" aria-label="Active kit" />}
                 </button>
                 <IconChipButton
                   type="button"

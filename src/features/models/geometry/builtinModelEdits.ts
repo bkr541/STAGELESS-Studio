@@ -1,7 +1,9 @@
+import { applyModelMaterialRelief } from '../materials/modelMaterialRelief'
 import { Box3, Float32BufferAttribute, Mesh, MeshStandardMaterial, MathUtils, Vector3, type BufferGeometry, type Group, type Texture } from 'three'
 import type { ModelGeometryStats } from '../domain/modelAssetTypes'
 import type { ModelTextureId } from '../domain/modelTextures'
 import { applyModelTextureSet, savedModelTextureLabel, type ModelTextureSet } from '../materials/loadModelTexture'
+import { disposeOwnedModelMaterial } from '../materials/modelMaterialLibrary'
 import { applyTwoSidedOverlay, twoSidedSupport, type TwoSidedOverlay, type TwoSidedSupport } from './twoSidedModel'
 
 export type ModelRotation = [number, number, number]
@@ -11,6 +13,7 @@ export interface BuiltinMaterialValues {
   metalness: number
   roughness: number
   textureId?: ModelTextureId
+  materialId?: string
 }
 export interface BuiltinModelEditValues {
   scale: number
@@ -18,6 +21,7 @@ export interface BuiltinModelEditValues {
   materials: BuiltinMaterialValues[]
   /** Keep the front and add a matching back, so the model reads correctly from both sides as it turns. */
   twoSided: boolean
+  relief?: boolean
 }
 
 export const BUILTIN_MODEL_SCALE_RANGE = { min: 0.25, max: 2 } as const
@@ -63,11 +67,22 @@ export function createBuiltinModelEdit(group: Group, stats: ModelGeometryStats) 
       unmapped.set(object.geometry, users)
     }
   })
+  const geometryUsers = new Map<BufferGeometry, number>()
+  group.traverse(object => { if (object instanceof Mesh) geometryUsers.set(object.geometry, (geometryUsers.get(object.geometry) ?? 0) + 1) })
+  const reliefWarning = [...geometryUsers.values()].some(count => count > 1) ? 'Geometry relief needs independent mesh geometry. This model shares vertex buffers between mesh instances.' : null
   const materials = [...editable]
+  const originalMaterials = materials.map(material => material.clone())
+  const replaced = new Set<number>()
+  const originalTextures = new Set<Texture>()
+  for (const material of originalMaterials) for (const value of Object.values(material)) if (value && (value as Texture).isTexture) originalTextures.add(value as Texture)
   const colors = materials.map(material => material.color.clone())
   const originalMaps = materials.map(material => material.map)
   const originalNormals = materials.map(material => material.normalMap)
   const originalRoughness = materials.map(material => material.roughnessMap)
+  const originalEmissionMaps = materials.map(material => material.emissiveMap)
+  const originalEmissionColors = materials.map(material => material.emissive.clone())
+  const originalEmissionIntensity = materials.map(material => material.emissiveIntensity)
+  const originalIors = materials.map(material => 'ior' in material ? material.ior : undefined)
   const originalNormalScales = materials.map(material => material.normalScale.clone())
   const originalTextureLabels = originalMaps.map(savedModelTextureLabel)
   const original: BuiltinModelEditValues = {
@@ -79,13 +94,41 @@ export function createBuiltinModelEdit(group: Group, stats: ModelGeometryStats) 
       metalness: material.metalness, roughness: material.roughness,
     })),
   }
+  function replaceMaterial(index: number, next: MeshStandardMaterial) {
+    const previous = materials[index]
+    // Preserve authored UV channels rather than silently sampling a different coordinate set.
+    group.traverse(object => {
+      if (!(object instanceof Mesh) || !(Array.isArray(object.material) ? object.material.includes(previous) : object.material === previous)) return
+      for (const value of Object.values(next)) if (value && (value as Texture).isTexture) {
+        const channel = (value as Texture).channel
+        if (channel > 0 && !object.geometry.hasAttribute(`uv${channel}`)) throw new Error(`This material requires UV channel ${channel + 1}, which the selected model does not have.`)
+      }
+    })
+    next.name = originalMaterials[index].name
+    if (overlay) { overlay.remove(); overlay = null }
+    group.traverse(object => {
+      if (!(object instanceof Mesh)) return
+      if (Array.isArray(object.material)) object.material = object.material.map(material => material === previous ? next : material)
+      else if (object.material === previous) object.material = next
+    })
+    for (const users of unmapped.values()) if (users.delete(previous)) users.add(next)
+    materials[index] = next
+    disposeOwnedModelMaterial(previous, originalTextures)
+  }
   function swapTexture(index: number, texture: Texture | null, surface?: ModelTextureSet) {
     const material = materials[index]
     if (material.map === texture) return false
-    const previous = [material.map, material.normalMap, material.roughnessMap]
-    const originals = [originalMaps[index], originalNormals[index], originalRoughness[index]]
+    const previous = [material.map, material.normalMap, material.roughnessMap, material.emissiveMap]
+    const originals = [originalMaps[index], originalNormals[index], originalRoughness[index], originalEmissionMaps[index]]
     material.map = texture
-    if (surface) applyModelTextureSet(material, surface)
+    material.emissiveMap = originalEmissionMaps[index]
+    material.emissive.copy(originalEmissionColors[index])
+    material.emissiveIntensity = originalEmissionIntensity[index]
+    if ('ior' in material) material.ior = originalIors[index]
+    if (surface) {
+      if (surface.emissiveMap) { material.emissive.set('#ffffff'); material.emissiveIntensity = 1 }
+      applyModelTextureSet(material, surface)
+    }
     else {
       material.normalMap = originalNormals[index]
       material.roughnessMap = originalRoughness[index]
@@ -96,10 +139,16 @@ export function createBuiltinModelEdit(group: Group, stats: ModelGeometryStats) 
     return true
   }
 
-  function apply(values: BuiltinModelEditValues, replacement?: { index: number; texture: ModelTextureSet }): ModelGeometryStats {
+  function apply(values: BuiltinModelEditValues, replacement?: { index: number; texture?: ModelTextureSet; material?: MeshStandardMaterial }): ModelGeometryStats {
     let mapsChanged = false
     for (const [index, value] of values.materials.entries()) {
-      if (replacement?.index === index) mapsChanged = swapTexture(index, replacement.texture.map, replacement.texture) || mapsChanged
+      if (replacement?.index === index && replacement.material) {
+        replaceMaterial(index, replacement.material); replaced.add(index); mapsChanged = true
+      } else if (!value.materialId && replaced.delete(index)) {
+        replaceMaterial(index, originalMaterials[index].clone()); mapsChanged = true
+      }
+      if (value.materialId) continue
+      if (replacement?.index === index && replacement.texture) mapsChanged = swapTexture(index, replacement.texture.map, replacement.texture) || mapsChanged
       else if (!value.textureId) mapsChanged = swapTexture(index, originalMaps[index]) || mapsChanged
     }
     if (mapsChanged && unmapped.size) {
@@ -114,6 +163,7 @@ export function createBuiltinModelEdit(group: Group, stats: ModelGeometryStats) 
     }
     if (values.twoSided && !overlay && twoSidedAvailable.ok) overlay = applyTwoSidedOverlay(group)
     else if (!values.twoSided && overlay) { overlay.remove(); overlay = null }
+    group.traverse(object => { if (object instanceof Mesh) applyModelMaterialRelief(object, !!values.relief && !reliefWarning) })
     group.scale.setScalar(values.scale)
     const [x, y, z] = values.rotation.map(MathUtils.degToRad)
     group.rotation.set(x, y, z, 'XYZ')
@@ -130,8 +180,12 @@ export function createBuiltinModelEdit(group: Group, stats: ModelGeometryStats) 
   }
   // Put the imported maps back so the model's disposer also releases maps detached during editing.
   function restoreOriginalTextures() {
-    originalMaps.forEach((texture, index) => swapTexture(index, texture))
+    originalMaps.forEach((texture, index) => {
+      if (replaced.delete(index)) replaceMaterial(index, originalMaterials[index].clone())
+      else swapTexture(index, texture)
+    })
+    originalMaterials.forEach(material => material.dispose())
   }
 
-  return { original, originalTextureLabels, apply, restoreOriginalTextures, twoSidedAvailable }
+  return { original, originalTextureLabels, apply, restoreOriginalTextures, twoSidedAvailable, reliefWarning, reliefAvailable: () => materials.some(material => material.displacementMap && material.userData.modelHeight) }
 }

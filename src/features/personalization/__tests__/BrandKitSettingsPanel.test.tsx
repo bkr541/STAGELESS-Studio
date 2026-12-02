@@ -112,7 +112,7 @@ describe('Brand Kit Settings states and accessibility', () => {
     })
     await render(<BrandKitSettingsPanel />)
 
-    expect(container.textContent).toContain('Active kit')
+    expect(container.querySelector('[aria-label="Active kit"]')).not.toBeNull()
     expect(container.textContent).toContain('Cloud refresh failed')
     expect([...container.querySelectorAll('button')].some(button => button.textContent === 'Retry')).toBe(true)
 
@@ -147,12 +147,12 @@ describe('Brand Kit Settings states and accessibility', () => {
       kitSync: { 'kit-9': { status: 'error', lastSyncedAt: null, error: 'Offline' } },
     })
     await render(<BrandKitSettingsPanel />)
-    const cards = [...container.querySelectorAll<HTMLButtonElement>('.bk-kit-card')]
+    const cards = [...container.querySelectorAll<HTMLButtonElement>('.bk-kit-nav')]
     expect(cards).toHaveLength(10)
-    expect(cards[0].textContent).toContain('Active kit')
-    expect(cards[1].textContent).toContain('Saved kit')
-    expect(cards[9].textContent).toContain('Sync failed')
-    expect(cards[0].querySelector<HTMLElement>('.bk-kit-card-name')?.style.color).toBe('rgb(255, 51, 102)')
+    // The active kit is marked by a single dot after its name; the rest are plain nav items.
+    expect(cards[0].querySelector('[aria-label="Active kit"]')).not.toBeNull()
+    expect(container.querySelectorAll('[aria-label="Active kit"]')).toHaveLength(1)
+    expect(cards[9].title).toContain('Sync failed')
 
     await act(async () => cards[9].click())
     expect(cards[9].getAttribute('aria-current')).toBe('true')

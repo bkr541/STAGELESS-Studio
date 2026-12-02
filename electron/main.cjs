@@ -215,16 +215,18 @@ function createMainWindow() {
         ? { title: `${BRAND_NAME} — Lyric Manager Layout`, backgroundColor: '#060d10' }
         : frameName === 'drmvyz-track-timeline'
           ? { title: `${BRAND_NAME} — Track Timeline Visualizer`, backgroundColor: '#090d0f' }
-          : null
+          : frameName === 'drmvyz-stageless-link'
+            ? { title: `${BRAND_NAME} — STAGELESS Link`, backgroundColor: '#090d0f', width: 1100, height: 640, minWidth: 720, minHeight: 480 }
+            : null
 
     if (popupConfig) {
       return {
         action: 'allow',
         overrideBrowserWindowOptions: {
-          width: 1600,
-          height: 1000,
-          minWidth: 1180,
-          minHeight: 760,
+          width: popupConfig.width ?? 1600,
+          height: popupConfig.height ?? 1000,
+          minWidth: popupConfig.minWidth ?? 1180,
+          minHeight: popupConfig.minHeight ?? 760,
           backgroundColor: popupConfig.backgroundColor,
           title: popupConfig.title,
           icon: APP_ICON,

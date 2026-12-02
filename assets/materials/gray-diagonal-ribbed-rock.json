@@ -1,0 +1,87 @@
+{
+  "sourceFile": "Gray_Diagonal_Ribbed_Rock.blend",
+  "sourceSha256": "324954a445974c6f6ebbb253ca3ef00f47ac94754394374934aa98080425e038",
+  "material": "Gray Diagonal Ribbed Rock",
+  "blender": "5.3.0",
+  "nodes": 16,
+  "links": 14,
+  "tier": {
+    "name": "balanced",
+    "size": 2048,
+    "reason": "Source 16K maps exceed the runtime 8192px image limit and decoded texture budgets."
+  },
+  "images": [
+    {
+      "name": "ao.jpg",
+      "size": [
+        16384,
+        16384
+      ],
+      "colorSpace": "Non-Color",
+      "sha256": "54622246b1b2b0dd97608c1b0d3f257a7b1c332e1994e97b3cc51a5fd94b18bf"
+    },
+    {
+      "name": "basecolor.jpg",
+      "size": [
+        16384,
+        16384
+      ],
+      "colorSpace": "sRGB",
+      "sha256": "7e656c80a6eaa9d2a2b814a0671d5e3e7e87389aef01f5df79ae08098664d49b"
+    },
+    {
+      "name": "height-up.png",
+      "size": [
+        16384,
+        16384
+      ],
+      "colorSpace": "Non-Color",
+      "sha256": "3d6a66b5c4da9c47e1ee911f57b7093cfc3c095b01df77b60956462aad53e677"
+    },
+    {
+      "name": "normal.png",
+      "size": [
+        8192,
+        8192
+      ],
+      "colorSpace": "Non-Color",
+      "sha256": "dc918c0cf78b1859b26c3e97dc10a547a399aa111dc03ce2bf9815502eaf0e98"
+    },
+    {
+      "name": "roughness.jpg",
+      "size": [
+        16384,
+        16384
+      ],
+      "colorSpace": "Non-Color",
+      "sha256": "1e25530fac12662b9696257de092fb27a93e942e7dac5864afd4cf20c11e22aa"
+    }
+  ],
+  "displacement": {
+    "scale": 0.16000977158546448,
+    "midlevel": 0.499969482421875
+  },
+  "license": "User supplied material. Author and redistribution license not supplied.",
+  "runtimeMaps": [
+    {
+      "path": "public/model-textures/gray-diagonal-ribbed-rock.webp",
+      "bytes": 5682784,
+      "sha256": "d824b53cd263dc834f4a43651604d5feadc068c5f1065744ef98f44f0149ec60"
+    },
+    {
+      "path": "public/model-textures/gray-diagonal-ribbed-rock-normal.webp",
+      "bytes": 7446068,
+      "sha256": "df1e248866251f2bb73b84ff6f2d8cf933a0ed312c01981a748560b78b3f8cb4"
+    },
+    {
+      "path": "public/model-textures/gray-diagonal-ribbed-rock-roughness.webp",
+      "bytes": 1960614,
+      "sha256": "7cc0d1fdd82faa9efe4c5de4235fed0d2d2b682800943bf3f5ee36a022a23e58"
+    },
+    {
+      "path": "public/model-textures/gray-diagonal-ribbed-rock-height.webp",
+      "bytes": 726110,
+      "sha256": "859d94cfc887f4a48279b237d736a877bdd09d198bcf876a5012f2fea533453e"
+    }
+  ]
+}

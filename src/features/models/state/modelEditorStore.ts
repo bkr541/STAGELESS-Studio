@@ -46,6 +46,7 @@ export interface ModelEditorState extends ModelMetadata {
   loadBuiltinOrganization(): Promise<void>
   editBuiltin(patch: Partial<BuiltinModelEditValues>): void
   editBuiltinTexture(index: number, id: ModelTextureId | undefined): Promise<void>
+  editBuiltinMaterial(index: number, id: string | undefined): Promise<void>
   resetBuiltinEdits(): void
   retrySource(): Promise<void>; prepare(): Promise<boolean>
   setRecipe(patch: Partial<ModelGeneratorRecipe>): void
@@ -156,7 +157,7 @@ export const useModelEditorStore = create<ModelEditorState>((set, get) => {
     s.model?.dispose()
     if (s.artifact && s.artifact !== s.model) s.artifact.dispose()
   }
-  function applyBuiltinEdits(patch: Partial<BuiltinModelEditValues>, replacement?: { index: number; texture: ModelTextureSet }) {
+  function applyBuiltinEdits(patch: Partial<BuiltinModelEditValues>, replacement?: { index: number; texture?: ModelTextureSet; material?: import('three').MeshStandardMaterial }) {
     const { model, builtinEdit, asset } = get()
     if (!model || !builtinEdit) return
     const values = { ...builtinEdit.values, ...patch }
@@ -309,7 +310,7 @@ export const useModelEditorStore = create<ModelEditorState>((set, get) => {
       const state = get(), materials = state.builtinEdit?.values.materials
       const material = materials?.[index]
       if (!state.model || !materials || !material || material.textureId === id || busy(state)) return
-      const patch = { materials: materials.map((value, slot) => slot === index ? { ...value, ...stoneMaterialDefaults(id), textureId: id } : value) }
+      const patch = { materials: materials.map((value, slot) => slot === index ? { ...value, ...stoneMaterialDefaults(id), materialId: undefined, textureId: id } : value) }
       set({ builtinTextureError: null })
       if (!id) { applyBuiltinEdits(patch); return }
 
@@ -325,6 +326,28 @@ export const useModelEditorStore = create<ModelEditorState>((set, get) => {
       } finally {
         if (current(token)) set({ builtinTextureLoading: false })
       }
+    },
+    async editBuiltinMaterial(index, id) {
+      const state = get(), session = state.builtinEdit, model = state.model
+      if (!session || !model || busy(state) || !session.values.materials[index]) return
+      if (!id) {
+        const values = session.values.materials.map((value, slot) => slot === index ? { ...session.original.materials[index] } : value)
+        applyBuiltinEdits({ materials: values }); return
+      }
+      const token = revision
+      set({ builtinTextureLoading: true, builtinTextureError: null })
+      let material: import('three').MeshPhysicalMaterial | null = null
+      try {
+        const [{ loadModelMaterialPreset }, { disposeOwnedModelMaterial }] = await Promise.all([import('../materials/modelMaterialPresets'), import('../materials/modelMaterialLibrary')])
+        material = await loadModelMaterialPreset(id)
+        if (!current(token)) { disposeOwnedModelMaterial(material); return }
+        const values = session.values.materials.map((value, slot) => slot === index ? { name: value.name, color: '#' + material!.color.getHexString(), metalness: material!.metalness, roughness: material!.roughness, materialId: id } : value)
+        applyBuiltinEdits({ materials: values }, { index, material })
+        material = null
+      } catch (error) {
+        if (material) { const { disposeOwnedModelMaterial } = await import('../materials/modelMaterialLibrary'); disposeOwnedModelMaterial(material) }
+        if (current(token)) set({ builtinTextureError: message(error) })
+      } finally { if (current(token)) set({ builtinTextureLoading: false }) }
     },
     resetBuiltinEdits() {
       const edit = get().builtinEdit

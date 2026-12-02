@@ -8,7 +8,7 @@ export interface ModelGeneratorRecipe {
   foreground: { mode: 'alpha' | 'luminance' | 'prepared'; threshold: number; invert: boolean }
   trace: { colorMode: 'silhouette' | 'color'; threshold: number; smoothing: number; maxColors: number }
   geometry: { depth: number; bevelEnabled: boolean; bevelThickness: number; bevelSize: number; bevelSegments: number; curveSegments: number }
-  materials: Array<{ region: string; color: string; metalness: number; roughness: number; opacity: number; emissive: string; emissiveIntensity?: number; clearcoat?: number; clearcoatRoughness?: number; textureId?: ModelTextureId }>
+  materials: Array<{ region: string; color: string; metalness: number; roughness: number; opacity: number; emissive: string; emissiveIntensity?: number; clearcoat?: number; clearcoatRoughness?: number; textureId?: ModelTextureId; materialLibraryId?: string }>
   transform: { position: [number, number, number]; rotation: [number, number, number]; scale: [number, number, number]; pivot: 'center' | 'bottom' }
   preview: { background: string; lightIntensity: number; environment: 'neutral' | 'studio'; grid?: boolean; shadows?: boolean; turntable?: boolean }
   /** Keep the front half and add a matching back, so the model reads correctly from both sides as it turns. Off when absent. */
@@ -135,11 +135,14 @@ export function parseModelRecipe(value: unknown): ModelGeneratorRecipe {
   const materials = v.materials.map(value => {
     const m = record(value)
     if (m.textureId !== undefined && !isModelTextureId(m.textureId)) invalid('Unknown model texture.')
+    if (m.materialLibraryId !== undefined && (typeof m.materialLibraryId !== 'string' || !/^[a-f0-9]{64}:[0-9]{1,3}$/.test(m.materialLibraryId))) invalid('Invalid library material reference.')
+    if (m.materialLibraryId && m.textureId) invalid('Choose a material or a surface texture, not both.')
     return { region: text(m.region, 80), color: color(m.color), metalness: number(m.metalness, 0, 1), roughness: number(m.roughness, 0, 1), opacity: number(m.opacity, 0, 1), emissive: color(m.emissive),
       ...(m.emissiveIntensity === undefined ? {} : { emissiveIntensity: number(m.emissiveIntensity, 0, 20) }),
       ...(m.clearcoat === undefined ? {} : { clearcoat: number(m.clearcoat, 0, 1) }),
       ...(m.clearcoatRoughness === undefined ? {} : { clearcoatRoughness: number(m.clearcoatRoughness, 0, 1) }),
       ...(m.textureId === undefined ? {} : { textureId: m.textureId }),
+      ...(m.materialLibraryId === undefined ? {} : { materialLibraryId: m.materialLibraryId }),
     }
   })
   if (new Set(materials.map(m => m.region)).size !== materials.length) invalid('Duplicate model material region.')

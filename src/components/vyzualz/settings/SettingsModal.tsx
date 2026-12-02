@@ -14,7 +14,7 @@ import { BrandKitSettingsPanel } from '../../../features/personalization/compone
 import { AppearanceSettingsPanel } from '../../../features/appearance/AppearanceSettingsPanel'
 import { getRecentLogEntries } from '../../../lib/logger'
 import { DeveloperPanel } from './developer/DeveloperPanel'
-import { DjSoftwareSettingsPanel } from './DjSoftwareSettingsPanel'
+import { StagelessLinkSettingsPanel } from './StagelessLinkSettingsPanel'
 import { BetaSupportPanel } from './BetaSupportPanel'
 import { sanitizeDiagnosticText } from '../../../features/beta/issueReport'
 import { buildLabel } from '../../../lib/buildInfo'
@@ -520,13 +520,13 @@ export function SystemSettingsView({
   )
 }
 
-export type SettingsTab = 'account' | 'brand' | 'system' | 'dj-software' | 'beta' | 'developer'
+export type SettingsTab = 'account' | 'brand' | 'system' | 'stageless-link' | 'beta' | 'developer'
 
 export const SETTINGS_TABS: Array<{ id: SettingsTab; label: string }> = [
   { id: 'account', label: 'Account' },
   { id: 'brand', label: 'Brand Kit' },
   { id: 'system', label: 'System Settings' },
-  { id: 'dj-software', label: 'DJ Software' },
+  { id: 'stageless-link', label: 'STAGELESS Link' },
   { id: 'beta', label: 'Beta & Support' },
   { id: 'developer', label: 'Developer' },
 ]
@@ -600,7 +600,7 @@ export function SettingsModalFrame({
           </nav>
           <div
             id={`${idPrefix}-panel-${tab}`}
-            className={`vsm-content${tab === 'developer' ? ' vsm-content--developer' : tab === 'brand' ? ' vsm-content--brand' : ''}`}
+            className={`vsm-content${tab === 'developer' ? ' vsm-content--developer' : tab === 'brand' || tab === 'stageless-link' ? ' vsm-content--brand' : ''}`}
             role="tabpanel"
             aria-labelledby={`${idPrefix}-tab-${tab}`}
             tabIndex={0}
@@ -668,7 +668,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         {tab === 'account' && <AccountPanel />}
         {tab === 'brand' && <BrandKitSettingsPanel />}
         {tab === 'system' && <SystemSettingsPanel />}
-        {tab === 'dj-software' && <DjSoftwareSettingsPanel />}
+        {tab === 'stageless-link' && <StagelessLinkSettingsPanel />}
         {tab === 'beta' && <BetaSupportPanel />}
         {tab === 'developer' && developerAccess && <DeveloperPanel />}
       </SettingsModalFrame>

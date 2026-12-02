@@ -1,6 +1,6 @@
 import type { BuiltinModel } from '../models/domain/builtinModels'
 import { AppIcon } from '../../components/shared/icons/AppIcon'
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { useAudioStore } from '../../stores/audioStore'
 import { useMediaStore } from '../../stores/mediaStore'
@@ -23,7 +23,7 @@ import { SaveAsPopover, type SaveAsInput } from '../../components/vyzualz/media/
 import { VyzualzHeaderActions } from '../../components/vyzualz/shared/VyzualzHeaderActions'
 import type { LyricManagerNavigationIntent } from '../lyrics/lyricNavigation'
 import { selectBuiltinModelEdited, selectModelCanGenerate, selectModelCanRevert, selectModelCanSave, selectModelCanSaveAs, selectModelEditorNeedsGuard, useModelEditorStore } from '../models/state/modelEditorStore'
-import { fitModelViewport, resetModelCamera } from '../models/state/modelViewportBridge'
+import { fitModelViewport, getModelCameraAtReset, resetModelCamera, subscribeModelCameraAtReset } from '../models/state/modelViewportBridge'
 import type { MediaManagerSelection, ModelAsset } from '../models/domain/modelAssetTypes'
 import type { UploadedMedia } from '../../stores/mediaStore'
 import { UnsavedModelChangesDialog } from '../../components/vyzualz/media/UnsavedModelChangesDialog'
@@ -62,6 +62,7 @@ export function MediaManagerView({ onOpenLyricManager }: MediaManagerViewProps) 
   const builtinEdited = useModelEditorStore(selectBuiltinModelEdited)
   const builtinExporting = useModelEditorStore(state => state.builtinExporting)
   const modelLoaded = useModelEditorStore(state => !!state.model)
+  const cameraAtReset = useSyncExternalStore(subscribeModelCameraAtReset, getModelCameraAtReset, getModelCameraAtReset)
   const modelGenerationPending = useModelEditorStore(state => state.generationPending)
   const modelCanGenerate = useModelEditorStore(selectModelCanGenerate)
   const modelId = useModelEditorStore(state => state.id), modelStatus = useModelEditorStore(state => state.status), modelAsset = useModelEditorStore(state => state.asset)
@@ -171,7 +172,7 @@ export function MediaManagerView({ onOpenLyricManager }: MediaManagerViewProps) 
             {modelSelected && <>
               {!builtinModel && <HeaderIconKey label={modelLoaded ? 'Regenerate 3D Model' : 'Generate 3D Model'} title={modelCanGenerate ? undefined : 'Available once the source is prepared (and its foreground confirmed)'} icon={<AppIcon kind="wand" size={15} />} disabled={!modelCanGenerate} onClick={() => { void useModelEditorStore.getState().generate() }} />}
               <HeaderIconKey label="Fit Model" title="Fit the model in the viewport" icon={<AppIcon kind="cameraFocus" size={15} />} disabled={!modelLoaded} onClick={fitModelViewport} />
-              <HeaderIconKey label="Reset Camera" title="Reset the viewport camera" icon={<HeaderActionIcon action="reset" />} disabled={!modelLoaded} onClick={resetModelCamera} />
+              <HeaderIconKey label="Reset Camera" title="Reset the viewport camera" icon={<HeaderActionIcon action="reset" />} disabled={!modelLoaded || cameraAtReset} onClick={resetModelCamera} />
             </>}
             <HeaderIconKey
               label="Save Changes"

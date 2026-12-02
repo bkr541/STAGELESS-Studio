@@ -1,3 +1,6 @@
+import { ModelMaterialSelect } from './ModelMaterialSelect'
+import { loadModelMaterialPreset } from '../../../features/models/materials/modelMaterialPresets'
+import { disposeOwnedModelMaterial, isModelLibraryMaterialId } from '../../../features/models/materials/modelMaterialLibrary'
 import { modelGenerationRecovery } from './ModelGenerationGuide'
 import { ModelCleanupControls } from './ModelCleanupControls'
 import '../../../styles/reactView.css'
@@ -54,7 +57,7 @@ function ModelRotationRows({ rotation, disabled, onChange }: { rotation: ModelRo
 
 const TWO_SIDED_DESCRIPTION = 'Keeps the front and adds a matching back, so a logo or wordmark reads correctly (not mirrored) as the model turns. Best for flat or extruded shapes. To keep your original, use Save As New Model in the Output tab.'
 
-const textureOptions = (Object.keys(MODEL_TEXTURES) as ModelTextureId[]).map(id => ({
+const textureOptions = (Object.keys(MODEL_TEXTURES) as ModelTextureId[]).filter(id => id !== 'alien-stone' && id !== 'gray-diagonal-ribbed-rock').map(id => ({
   value: id,
   label: MODEL_TEXTURES[id],
   style: { '--model-texture-swatch': `url("${modelTextureUrl(id)}")` } as CSSProperties,
@@ -69,8 +72,9 @@ function ModelTextureRow({ value, defaultLabel, disabled, ariaLabel, onChange }:
 }) {
   return <div className="mm-model-texture">
     <SelectRow label="Surface texture" ariaLabel={ariaLabel} value={value ?? ''} disabled={disabled} menuClassName="mm-model-texture-menu"
-      options={[{ value: '', label: defaultLabel }, ...textureOptions]}
+      options={[{ value: '', label: defaultLabel }, ...(value && !textureOptions.some(option => option.value === value) ? [{ value, label: `${MODEL_TEXTURES[value]} (saved surface)` }] : []), ...textureOptions]}
       onChange={id => onChange(isModelTextureId(id) ? id : undefined)} />
+    {value === 'alien-stone' && <p className="rv-ctrl-description">Alien Stone adds color, glow and surface detail. The model’s shape stays unchanged.</p>}
   </div>
 }
 
@@ -106,11 +110,16 @@ function BuiltinModelEditPanel() {
         description={sides.ok ? TWO_SIDED_DESCRIPTION : sides.reason} />
     </Collapsible>
     {material && <Collapsible label="Materials" icon={<AppIcon kind="edit" size={14} />}>
-      <SelectRow label="Material" value={String(materialIndex)} disabled={disabled} options={materials.map((value, index) => ({
+      {materials.length > 1 && <SelectRow label="Material slot" value={String(materialIndex)} disabled={disabled} options={materials.map((value, index) => ({
         value: String(index), label: value.name,
-      }))} onChange={value => setMaterialIndex(Number(value))} />
-      <ModelTextureRow value={material.textureId} defaultLabel={originalTexture ? `Original · ${originalTexture}` : 'Original'} disabled={disabled}
+      }))} onChange={value => setMaterialIndex(Number(value))} />}
+      <ModelMaterialSelect value={material.materialId} disabled={disabled} onChange={id => useModelEditorStore.getState().editBuiltinMaterial(materialIndex, id)} />
+      <ModelTextureRow value={material.textureId} defaultLabel={material.materialId ? 'Included with material' : originalTexture ? `Original · ${originalTexture}` : 'Original'} disabled={disabled}
         onChange={id => { void editBuiltinTexture(materialIndex, id) }} />
+      {edit.reliefAvailable() && <>
+        {edit.reliefWarning && <p className="rv-ctrl-description">{edit.reliefWarning}</p>}
+        <ToggleRow label="Geometry relief" value={!!edit.values.relief} disabled={disabled || !!edit.reliefWarning} onChange={relief => editBuiltin({ relief })} description="Moves existing vertices using the material’s height map. Detail depends on mesh density; saved GLBs keep the changed shape." />
+      </>}
       {textureLoading && <span className="rv-ctrl-description" role="status">Loading texture…</span>}
       {textureError && <DrawerNotice tone="error" role="alert" title="Texture unavailable">{textureError}</DrawerNotice>}
       <PaletteColorRow label="Base color" value={material.color} disabled={disabled} onChange={color => changeMaterial({ color })} />
@@ -200,10 +209,18 @@ function EditableModelInspector({ onSelectSource }: { onSelectSource?: () => voi
     }
     const preset = Object.entries(MODEL_MATERIAL_PRESETS).find(([, p]) => ('textureId' in p ? p.textureId : undefined) === value.textureId && p.color === value.color && p.metalness === value.metalness && p.roughness === value.roughness && p.opacity === value.opacity && p.emissive === value.emissive)?.[0] ?? 'custom'
     return <Collapsible label={region === 'front' ? 'Front / Caps' : 'Sides'} defaultOpen>
-      <SelectRow label="Material preset" value={preset} disabled={locked} options={[{ value: 'custom', label: 'Custom', disabled: true }, ...Object.keys(MODEL_MATERIAL_PRESETS).map(name => ({ value: name, label: name }))]}
-        onChange={name => { const picked = MODEL_MATERIAL_PRESETS[name as keyof typeof MODEL_MATERIAL_PRESETS]; if (picked) update({ ...picked, textureId: 'textureId' in picked ? picked.textureId : undefined, emissiveIntensity: 1, clearcoat: 0, clearcoatRoughness: 0.1 }) }} />
-      <ModelTextureRow value={value.textureId} defaultLabel="None" disabled={locked}
-        ariaLabel={region === 'front' ? 'Front / Caps surface texture' : 'Sides surface texture'} onChange={textureId => update({ ...stoneMaterialDefaults(textureId), textureId })} />
+      <ModelMaterialSelect ariaLabel={region === 'front' ? 'Front / Caps material' : 'Sides material'} value={value.materialLibraryId ?? (value.textureId === 'alien-stone' ? 'Alien Stone' : value.textureId === 'gray-diagonal-ribbed-rock' ? 'Gray Diagonal Ribbed Rock' : preset === 'custom' ? undefined : preset)} disabled={locked} onChange={async id => {
+        if (!id) return
+        const picked = MODEL_MATERIAL_PRESETS[id as keyof typeof MODEL_MATERIAL_PRESETS]
+        if (picked) { update({ ...picked, materialLibraryId: undefined, textureId: 'textureId' in picked ? picked.textureId : undefined, emissiveIntensity: 1, clearcoat: 0, clearcoatRoughness: 0.1 }); return }
+        if (!isModelLibraryMaterialId(id)) throw new Error('Unknown material.')
+        const session = s.sessionKey
+        const imported = await loadModelMaterialPreset(id)
+        try { if (useModelEditorStore.getState().sessionKey !== session) return; update({ materialLibraryId: id, textureId: undefined, color: '#' + imported.color.getHexString(), metalness: imported.metalness, roughness: imported.roughness, opacity: imported.opacity, emissive: '#' + imported.emissive.getHexString(), emissiveIntensity: imported.emissiveIntensity, clearcoat: imported.clearcoat, clearcoatRoughness: imported.clearcoatRoughness }) }
+        finally { disposeOwnedModelMaterial(imported) }
+      }} />
+      <ModelTextureRow value={value.textureId === 'alien-stone' || value.textureId === 'gray-diagonal-ribbed-rock' ? undefined : value.textureId} defaultLabel={value.textureId === 'alien-stone' || value.textureId === 'gray-diagonal-ribbed-rock' || value.materialLibraryId ? 'Included with material' : 'None'} disabled={locked}
+        ariaLabel={region === 'front' ? 'Front / Caps surface texture' : 'Sides surface texture'} onChange={textureId => update({ materialLibraryId: undefined, ...(value.textureId === 'alien-stone' && textureId !== 'alien-stone' ? { emissive: '#000000' } : {}), ...stoneMaterialDefaults(textureId), textureId })} />
       <div className="rv-palette-color-grid">
         <PaletteColorRow label="Color" value={value.color} disabled={locked} onChange={color => update({ color })} />
         <PaletteColorRow label="Emissive" value={value.emissive} disabled={locked} onChange={emissive => update({ emissive })} />

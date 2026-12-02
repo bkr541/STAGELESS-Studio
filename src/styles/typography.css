@@ -245,6 +245,11 @@
   font: var(--type-tab) !important;
 }
 
+:root body .vsm-nav .vsm-nav-item {
+  /* The Settings window's primary section list is larger than the shared tab role; family and weight still come from it. */
+  font-size: 14px !important;
+}
+
 :root body .rv-right-subtabs > button.is-active {
   font: var(--type-tab-active-nested) !important;
 }

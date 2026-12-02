@@ -16,7 +16,7 @@ vi.mock('../../components/vyzualz/media/MediaManagerInspector', async importOrig
 }))
 import { MediaManagerView } from './MediaManagerView'
 import { useModelEditorStore } from '../models/state/modelEditorStore'
-import { registerModelViewport } from '../models/state/modelViewportBridge'
+import { registerModelViewport, setModelCameraAtReset } from '../models/state/modelViewportBridge'
 import { MEDIA_DECK_CAPABILITIES, MEDIA_MANAGER_CAPABILITIES } from '../../components/vyzualz/media/mediaLibraryCapabilities'
 import { useMediaEditStore } from '../../stores/mediaEditStore'
 import { BUILTIN_MODELS } from '../models/domain/builtinModels'
@@ -78,10 +78,15 @@ describe('model mode selection and guards', () => {
     const model = { group: {}, dispose: vi.fn(), stats: { triangles: 1, vertices: 1, meshes: 1, bounds: { min: [0, 0, 0], max: [1, 1, 1] } } } as never
     await act(async () => { useModelEditorStore.setState({ model }) })
     expect(button('Fit Model').disabled).toBe(false)
+    // Reset Camera is greyed out while the camera is already at the reset view, and live once the user has moved it.
+    expect(button('Reset Camera').disabled).toBe(true)
+    await act(async () => setModelCameraAtReset(false))
+    expect(button('Reset Camera').disabled).toBe(false)
     await act(async () => button('Fit Model').click())
     await act(async () => button('Reset Camera').click())
     expect(fit).toHaveBeenCalledTimes(1)
     expect(resetCamera).toHaveBeenCalledTimes(1)
+    setModelCameraAtReset(true)
     unregister()
     await act(async () => { useModelEditorStore.setState({ model: null }) })
   })

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AxesHelper, Box3, Color, DirectionalLight, GridHelper, Group, HemisphereLight, LineSegments, Mesh, MeshBasicMaterial, Raycaster, Vector2, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, Vector3, WebGLRenderer } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { registerModelViewport } from '../../../features/models/state/modelViewportBridge'
+import { registerModelViewport, setModelCameraAtReset } from '../../../features/models/state/modelViewportBridge'
 import { selectBuiltinModelEdited, selectBuiltinModelNeedsExport, selectModelCanCleanup, useModelEditorStore } from '../../../features/models/state/modelEditorStore'
 import { IconChipButton } from '../react/controls/IconChipButton'
 import { DrawerNotice } from '../shared/DrawerNotice'
@@ -78,11 +78,15 @@ export function ModelEditorStage() {
     let lastFrame = performance.now()
     const draw = () => { frame = 0; if (!disposed && visible && !lost) { const now = performance.now(); if (controls.autoRotate) controls.update(Math.min(0.1, (now - lastFrame) / 1000)); lastFrame = now; renderer.render(scene, camera); if (controls.autoRotate) invalidate() } }
     const invalidate = () => { if (!frame && visible && !lost && !disposed) frame = requestAnimationFrame(draw) }
+    // The view Reset Camera gives, so the toolbar can grey the key out while the camera is already there.
+    const resetPosition = new Vector3(), resetTarget = new Vector3()
+    const syncCameraAtReset = () => { const tolerance = Math.max(1e-6, extent * 1e-3); setModelCameraAtReset(camera.position.distanceTo(resetPosition) <= tolerance && controls.target.distanceTo(resetTarget) <= tolerance) }
     const fit = () => {
       const distance = extent / (2 * Math.tan(camera.fov * Math.PI / 360)) * Math.max(1, 1 / camera.aspect) * 1.5
       controls.target.copy(center); camera.position.copy(center).add(new Vector3(0.8, 0.5, 1).normalize().multiplyScalar(distance))
       controls.minDistance = extent * 0.15; controls.maxDistance = extent * 30
       camera.near = Math.max(0.001, extent / 1000); camera.far = extent * 100; camera.updateProjectionMatrix(); controls.update(); invalidate()
+      resetPosition.copy(camera.position); resetTarget.copy(controls.target); syncCameraAtReset()
     }
     const resize = () => {
       const width = Math.max(1, host.clientWidth), height = Math.max(1, host.clientHeight)
@@ -174,7 +178,7 @@ export function ModelEditorStage() {
       if (next.cleanupActive !== previous.cleanupActive || next.selectedComponents !== previous.selectedComponents || next.generationPending !== previous.generationPending || next.model !== previous.model || next.status !== previous.status) { hovered = null; refreshHighlights() }
       if (next.recipe?.preview !== previous.recipe?.preview) applyPreview()
       if (next.model?.group !== group || next.builtinEdit?.values === previous.builtinEdit?.values) return
-      if (next.builtinEdit?.values.rotation !== previous.builtinEdit?.values.rotation || next.builtinEdit?.values.scale !== previous.builtinEdit?.values.scale) updateBounds()
+      if (next.builtinEdit?.values.rotation !== previous.builtinEdit?.values.rotation || next.builtinEdit?.values.scale !== previous.builtinEdit?.values.scale || next.builtinEdit?.values.relief !== previous.builtinEdit?.values.relief || next.builtinEdit?.values.materials !== previous.builtinEdit?.values.materials) updateBounds()
       invalidate()
     })
     const stopTurntable = () => { const state = useModelEditorStore.getState(); if (state.recipe?.preview.turntable) state.setRecipe({ preview: { ...state.recipe.preview, turntable: false } }) }
@@ -203,10 +207,10 @@ export function ModelEditorStage() {
       } finally { highlights.visible = true; resources.visible = helpersVisible; camera.position.copy(position); controls.target.copy(target); controls.autoRotate = automatic; controls.update(); thumbnail.width = thumbnail.height = 0; invalidate() }
     }
     let unregister = registerModelViewport({ group, fit, resetCamera: fit, capture })
-    controls.addEventListener('change', invalidate); document.addEventListener('visibilitychange', visibility)
+    controls.addEventListener('change', invalidate); controls.addEventListener('change', syncCameraAtReset); document.addEventListener('visibilitychange', visibility)
     canvas.addEventListener('webglcontextlost', onLost); canvas.addEventListener('webglcontextrestored', onRestored)
     observer.observe(host); intersection?.observe(host)
-    try { studio(); applyPreview(); resize(); fit(); const pose = cameraPose.current; if (pose?.session === sessionKey) { camera.position.copy(pose.position); controls.target.copy(pose.target); controls.update(); invalidate() } } catch { lost = true; setError('The studio preview could not initialize. Retry the viewport.') }
+    try { studio(); applyPreview(); resize(); fit(); const pose = cameraPose.current; if (pose?.session === sessionKey) { camera.position.copy(pose.position); controls.target.copy(pose.target); controls.update(); invalidate(); syncCameraAtReset() } } catch { lost = true; setError('The studio preview could not initialize. Retry the viewport.') }
     return () => {
       cameraPose.current = { session: sessionKey, position: camera.position.clone(), target: controls.target.clone() }
       unregister(); unsubscribe(); applyGuides.current = null; controls.removeEventListener('start', stopTurntable)

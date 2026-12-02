@@ -394,8 +394,15 @@ body,
   width: min(var(--vsm-field-max-width), 100%);
 }
 
-.vsm-dj-directory-row {
+.vsm-settings-inline-row.vsm-dj-directory-row {
   align-items: flex-end;
+}
+/* Buttons beside a labelled field are as tall as the input only (not the label above it), and sit on its line. */
+.vsm-dj-directory-control .dv-text-input { height: 26px; }
+.vsm-dj-directory-row > .dv-icon-chip.dv-icon-chip--icon-only {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
 }
 
 /* The Directory field stops at the shared cap so its buttons sit beside it, not at the panel's far edge. */

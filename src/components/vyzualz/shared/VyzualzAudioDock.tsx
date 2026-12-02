@@ -30,6 +30,7 @@ import { cueMarkerBelongsToTrack } from '../../../types/cue'
 import { DropdownSelect } from '../../shared/Dropdown/Dropdown'
 import { UnderlineDropdown } from '../react/controls/UnderlineDropdown'
 import { InfoPopover } from '../../shared/InfoPopover'
+import { IconChipButton } from '../react/controls/IconChipButton'
 import { DrawerNotice } from './DrawerNotice'
 import {
   getAudioSourcePolicySnapshot,
@@ -191,6 +192,10 @@ export interface VyzualzAudioDockProps {
   showAudioSourceControl?: boolean
   /** Optional action rendered in the lower reserved key immediately left of Cue. */
   lowerReservedAction?: ReactNode
+  /** A key after Cue at the bottom right (React: STAGELESS Link). */
+  lowerTrailingAction?: ReactNode
+  /** Adds STAGELESS Link to the Audio Source popover; called to open its window. */
+  onOpenStagelessLink?: () => void
   /** Header activity destination for this dock's track-analysis work. */
   activityPage?: AppPageId
   /** Reduced-height expanded layout (React, Performance Manager): title over one transport row (load, playlist,
@@ -208,6 +213,8 @@ export function VyzualzAudioDock({
   rekordboxMenuPortalTarget = null,
   showAudioSourceControl = false,
   lowerReservedAction,
+  lowerTrailingAction,
+  onOpenStagelessLink,
   activityPage = 'react',
 }: VyzualzAudioDockProps) {
   const {
@@ -245,6 +252,8 @@ export function VyzualzAudioDock({
   const playlistTriggerRef = useRef<HTMLButtonElement>(null)
   const rekordboxLoadGenerationRef = useRef(0)
   const [audioSourcePopoverOpen, setAudioSourcePopoverOpen] = useState(false)
+  // STAGELESS Link is an input choice of the popover only; the audio engine's source is unchanged (Phase 1 has no live reader yet).
+  const [stagelessLinkSelected, setStagelessLinkSelected] = useState(false)
   const [playlistPopoverOpen, setPlaylistPopoverOpen] = useState(false)
   const [playlistLoadMode, setPlaylistLoadMode] = useState<PlaylistLoadMode>('replace')
   const [rekordboxLibrary, setRekordboxLibrary] = useState<RekordboxLibrary | null>(null)
@@ -1003,12 +1012,17 @@ export function VyzualzAudioDock({
           <label className="mum-field-label" htmlFor={audioSourceSelectId}>INPUT</label>
           <UnderlineDropdown
             triggerId={audioSourceSelectId}
-            value={engine.source}
-            onChange={value => engine.setSource(value as typeof engine.source)}
+            value={stagelessLinkSelected && onOpenStagelessLink ? 'link' : engine.source}
+            onChange={value => {
+              if (value === 'link') { setStagelessLinkSelected(true); return }
+              setStagelessLinkSelected(false)
+              engine.setSource(value as typeof engine.source)
+            }}
             options={[
               { value: 'file', label: 'Track Input' },
               { value: 'microphone', label: 'Live Input' },
               { value: 'demo', label: 'Demo Signal' },
+              ...(onOpenStagelessLink ? [{ value: 'link', label: 'STAGELESS Link' }] : []),
             ]}
             ariaLabel="Input"
             menuLabel="Input"
@@ -1036,7 +1050,13 @@ export function VyzualzAudioDock({
             />
           </div>
         )}
-        {!liveInputSelected && rekordboxPopoverMenu}
+        {stagelessLinkSelected && onOpenStagelessLink && !liveInputSelected ? (
+          <div className="mum-field vz-dock-link-field">
+            <span className="mum-field-label">STAGELESS LINK</span>
+            <p className="vz-dock-link-note">Mirrors your Rekordbox decks in its own window. Not connected yet.</p>
+            <IconChipButton icon={<AppIcon kind="cast" size={16} color="currentColor" />} onClick={onOpenStagelessLink}>Open STAGELESS Link window</IconChipButton>
+          </div>
+        ) : !liveInputSelected && rekordboxPopoverMenu}
       </div>
     </InfoPopover>
   )
@@ -1453,7 +1473,7 @@ export function VyzualzAudioDock({
 
         <div className="vz-dock-right-btns">
           {/* React uses the reserved slot for Track Timeline. Compact order: Sync, reserved, Cue. */}
-          {compactDock ? <>{syncBtnEl}{blankGroupEl}{cueBtnEl}</> : <>{cueBtnEl}{syncBtnEl}{blankGroupEl}</>}
+          {compactDock ? <>{syncBtnEl}{blankGroupEl}{cueBtnEl}{lowerTrailingAction}</> : <>{cueBtnEl}{syncBtnEl}{blankGroupEl}{lowerTrailingAction}</>}
           <InfoPopover
             open={playlistPopoverOpen}
             anchorRef={playlistTriggerRef}
