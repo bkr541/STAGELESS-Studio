@@ -3,18 +3,20 @@
 const path = require('node:path')
 const fs = require('node:fs')
 const { spawn: nodeSpawn } = require('node:child_process')
-const { parseRekordboxSnapshot } = require('./rekordboxLinkParser.cjs')
+const { parseRekordboxSnapshot, isMainWindowSnapshot } = require('./rekordboxLinkParser.cjs')
 
 // Play/pause is not shown by Rekordbox's window. A deck is playing when its elapsed time moved since the previous reading and the
 // reading is fresh; it is paused when the time held still for this long (observed: inferred within about 0.5 s).
 const PAUSE_AFTER_MS = 600
+// A reading of something other than Rekordbox's main window keeps the last values for this long before the decks are cleared.
+const HOLD_OTHER_WINDOW_MS = 10_000
 
 /** Where the compiled reader is: next to the source in development, in app.asar.unpacked in the built app. */
 function resolveReaderBinary(baseDir = __dirname) {
   return path.join(baseDir, 'bin', 'rbax').replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`)
 }
 
-const OFF = Object.freeze({ status: 'off', message: null, layout: '', mode: '', layoutSupported: false, decks: [], readMs: null, updatedAt: null })
+const OFF = Object.freeze({ status: 'off', message: null, layout: '', mode: '', layoutSupported: false, master: null, decks: [], readMs: null, updatedAt: null })
 
 /**
  * Runs the reader while STAGELESS Link is on and keeps the latest values.
@@ -50,8 +52,9 @@ function createRekordboxLinkReader({ platform = process.platform, binaryPath = r
       const at = now()
       const parsed = parseRekordboxSnapshot(message)
       trace?.({ t: at, kind: 'snapshot', readMs: message.readMs ?? null, window: message.window ?? null, elements: message.elements })
-      publish({ status: 'connected', message: null, layout: parsed.layout, mode: parsed.mode, layoutSupported: parsed.layoutSupported, decks: inferPlaying(parsed.decks, at), readMs: message.readMs ?? null, updatedAt: at })
-      trace?.({ t: at, kind: 'state', layout: parsed.layout, mode: parsed.mode, layoutSupported: parsed.layoutSupported, readMs: message.readMs ?? null, decks: state.decks })
+      if (!isMainWindowSnapshot(parsed) && state.updatedAt !== null && at - state.updatedAt < HOLD_OTHER_WINDOW_MS) return
+      publish({ status: 'connected', message: null, layout: parsed.layout, mode: parsed.mode, layoutSupported: parsed.layoutSupported, master: parsed.master, decks: inferPlaying(parsed.decks, at), readMs: message.readMs ?? null, updatedAt: at })
+      trace?.({ t: at, kind: 'state', layout: parsed.layout, mode: parsed.mode, layoutSupported: parsed.layoutSupported, master: parsed.master, readMs: message.readMs ?? null, decks: state.decks })
     }
   }
 
@@ -90,4 +93,4 @@ function createRekordboxLinkReader({ platform = process.platform, binaryPath = r
   return { start, stop, getState: () => state, handleLine }
 }
 
-module.exports = { createRekordboxLinkReader, resolveReaderBinary, PAUSE_AFTER_MS }
+module.exports = { createRekordboxLinkReader, resolveReaderBinary, PAUSE_AFTER_MS, HOLD_OTHER_WINDOW_MS }

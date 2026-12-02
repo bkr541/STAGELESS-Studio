@@ -161,3 +161,25 @@
 }
 .ll-eng-row--lightbox .ll-eng-mark { display: block; inset: auto 0 0; height: 2px; background: var(--ll-eng-art-accent); opacity: 0; }
 .ll-eng-row--lightbox [aria-selected='true'] .ll-eng-mark { opacity: 1; }
+
+/* Supplied HTML rows 1, 2, 3, 5 and 6: original SVG fields at production card size.
+   Typography continues to come from the shared engine roles in typography.css. */
+[data-engine-study-source-row] .ll-eng-card {
+  --c-primary: #4ac7db;
+  --color-text-muted: #f0f3f4;
+  --color-text-strong: #f0f3f4;
+  /* Retain production size even when shared card CSS arrives after the study styles. */
+  width: 330px; height: 84px; min-height: 84px;
+  display: flex; align-items: center;
+  background: #0b1012; border-color: rgba(212, 215, 219, .42); box-shadow: none;
+}
+[data-engine-study-source-row] .ll-eng-card::before { content: none; }
+[data-engine-study-source-row] .ll-eng-art { inset: 0; }
+[data-engine-study-source-row] .ll-eng-art img { object-position: right center; }
+[data-engine-study-source-row] .ll-eng-art::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(9, 14, 17, .22), transparent 70%);
+}
+[data-engine-study-source-row] .rv-engine-dropdown-copy { gap: 5px; max-width: 100%; text-shadow: 0 1px 5px rgba(0, 0, 0, .75); }
+[data-engine-study-source-row] .ll-eng-card:hover { border-color: rgba(74, 199, 219, .75); }
+[data-engine-study-source-row] .ll-eng-card[aria-selected='true'] { border-color: #4ac7db; box-shadow: inset 0 0 0 1px #4ac7db66; }

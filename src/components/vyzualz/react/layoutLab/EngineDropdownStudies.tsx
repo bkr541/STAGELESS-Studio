@@ -3,6 +3,7 @@ import { ReactEngineCardContents } from '../ReactEngineBrowser'
 import { REACT_ENGINE_CATALOG, REACT_ENGINE_IDS, type ReactLiveEngineId } from '../reactEngineCatalog'
 import studyStyles from './engineDropdownStudies.css?inline'
 import { CINEMA_STILL_ARTWORK } from './cinemaStillArtwork'
+import { IMPORTED_ENGINE_STUDIES } from './importedEngineStudies'
 
 /**
  * Blueprint and image treatments use the production card dimensions and shared engine typography.
@@ -17,6 +18,7 @@ const ROWS = [
   { id: 'film-gate', name: 'Film gate', detail: 'Warm film frame with a separate title block', compact: true, artwork: true },
   { id: 'sleeve', name: 'Record sleeve', detail: 'Square cover art with a night-blue catalog label', compact: true, artwork: true },
   { id: 'lightbox', name: 'Lightbox', detail: 'Wide illuminated window with a bottom title rail', compact: true, artwork: true },
+  ...IMPORTED_ENGINE_STUDIES,
 ] as const
 
 const ENGINE_ART: Record<ReactLiveEngineId, { src: string; accent: string; position: string }> = {
@@ -61,6 +63,7 @@ export function EngineDropdownStudies() {
       </defs>
     </svg>
     {ROWS.map(row => <section key={row.id} className={`ll-eng-row ll-eng-row--${row.id}`} data-engine-study={row.id}
+      data-engine-study-source-row={'sourceRow' in row ? row.sourceRow : undefined}
       data-engine-study-artwork={'artwork' in row || undefined} aria-labelledby={`ll-eng-study-${row.id}`}>
       <header className="ll-eng-heading">
         <h2 id={`ll-eng-study-${row.id}`}>{row.name}</h2>
@@ -76,7 +79,7 @@ export function EngineDropdownStudies() {
               style={{ '--i': index, '--ll-eng-art-accent': art.accent, '--ll-eng-art-position': art.position } as CSSProperties}
               onClick={() => setSelected(current => ({ ...current, [row.id]: engineId }))}>
               {'artwork' in row ? <>
-                <span className="ll-eng-art"><img src={art.src} alt="" loading="lazy" decoding="async"
+                <span className="ll-eng-art"><img src={'sources' in row ? row.sources[engineId] : art.src} alt="" loading="lazy" decoding="async"
                   style={row.id === 'cinema-still' && engineId === 'headliner' ? { filter: `url(#${headlinerExposureId})` } : undefined} /></span>
                 <span className="rv-engine-dropdown-copy"><span className="rv-engine-dropdown-eyebrow">Engine</span><span className="rv-engine-dropdown-label">{entry.label}</span></span>
               </> : <>

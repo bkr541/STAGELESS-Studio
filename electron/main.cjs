@@ -217,7 +217,7 @@ function createMainWindow() {
         : frameName === 'drmvyz-track-timeline'
           ? { title: `${BRAND_NAME} — Track Timeline Visualizer`, backgroundColor: '#090d0f' }
           : frameName === 'drmvyz-stageless-link'
-            ? { title: `${BRAND_NAME} — STAGELESS Link`, backgroundColor: '#090d0f', width: 1100, height: 640, minWidth: 720, minHeight: 480 }
+            ? { title: `${BRAND_NAME} — STAGELESS Link`, backgroundColor: '#090d0f', width: 1280, height: 860, minWidth: 720, minHeight: 480 }
             : null
 
     if (popupConfig) {

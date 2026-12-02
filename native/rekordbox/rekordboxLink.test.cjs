@@ -4,7 +4,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const { EventEmitter } = require('node:events')
 const { parseRekordboxSnapshot } = require('./link/rekordboxLinkParser.cjs')
-const { createRekordboxLinkReader, PAUSE_AFTER_MS } = require('./link/rekordboxLinkReader.cjs')
+const { createRekordboxLinkReader, PAUSE_AFTER_MS, HOLD_OTHER_WINDOW_MS } = require('./link/rekordboxLinkReader.cjs')
 const fixture = require('./link/rekordboxLinkFixture.json')
 
 // The fixture is Rekordbox 7.2.17's window (Performance mode, 2Deck Horizontal) from the 2026-12-01 recording; the expected values are
@@ -134,4 +134,32 @@ test('the test-log session is unavailable without the variable', async () => {
   } finally { if (previous !== undefined) process.env.STAGELESS_LINK_LOG = previous }
   assert.deepEqual(await handlers['drmvyz:rekordbox-link:set-test-log'](null, true), { available: false, active: false })
   assert.deepEqual(await handlers['drmvyz:rekordbox-link:get-test-log'](), { available: false, active: false })
+})
+
+test('Rekordbox messages in the title place are empty decks, and a missing playing tempo comes from the track BPM and pitch', () => {
+  const withTitle = title => ({ ...fixture, elements: fixture.elements.map(el => el.v === 'Black Ice x My Humps - Rezz, Subtronics, and Black Eyed Peas' ? { ...el, v: title } : el) })
+  for (const message of ['Not Loaded.', 'Initializing STEMS Engine. ', 'Reading Tracks....']) {
+    const deck = parseRekordboxSnapshot(withTitle(message)).decks[1]
+    assert.deepEqual([deck.loaded, deck.title, deck.trackBpm], [false, '', null], message)
+  }
+  // Deck 2 of the fixture shows no playing tempo: 114.26 BPM at -16.3% pitch.
+  assert.equal(parseRekordboxSnapshot(fixture).decks[1].currentBpm, 95.64)
+})
+
+test('a tooltip or menu window keeps the last values instead of blanking the decks', () => {
+  const { reader, send, tick } = fakeReader()
+  reader.start(); send(fixture)
+  const tooltip = { type: 'snapshot', window: { x: 0, y: 0, w: 154, h: 40 }, elements: [] }
+  tick(2000); send(tooltip); assert.equal(reader.getState().decks[0].loaded, true)
+  tick(HOLD_OTHER_WINDOW_MS); send(tooltip); assert.ok(reader.getState().decks.every(deck => !deck.loaded)) // but not forever
+})
+
+test('reads the mixer channels, switches and master section beside each deck', () => {
+  const { decks, master } = parseRekordboxSnapshot(fixture)
+  assert.deepEqual(master, { volume: 80, crossfader: 0, headphoneMix: 0, headphoneLevel: 50 })
+  for (const deck of decks) {
+    assert.equal(deck.syncMode, 'beat'); assert.equal(typeof deck.keySync, 'boolean'); assert.equal(typeof deck.headphoneCue, 'boolean')
+    assert.equal(deck.mixer.fader, 100); assert.equal(deck.mixer.trim, 0); assert.equal(deck.mixer.killLow, false)
+  }
+  assert.ok(decks[0].hotCues.some(cue => cue.slot === 'A' && /^\d\d:\d\d$/.test(cue.time)))
 })

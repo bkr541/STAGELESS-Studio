@@ -13,10 +13,12 @@ beforeEach(() => { host = document.createElement('div'); document.body.append(ho
 afterEach(async () => { await act(async () => root.unmount()); host.remove() })
 
 describe('Layout Lab engine dropdown studies', () => {
-  it('shows five blueprint rows and four artwork rows with every engine choice', async () => {
+  it('shows the existing studies and the five selected HTML rows with every engine choice', async () => {
     await act(async () => root.render(<EngineDropdownStudies />))
     const rows = [...host.querySelectorAll<HTMLElement>('[data-engine-study]')]
-    expect(rows.map(row => row.dataset.engineStudy)).toEqual(['rail', 'tile', 'wash', 'grid', 'inset', 'cinema-still', 'film-gate', 'sleeve', 'lightbox'])
+    expect(rows.map(row => row.dataset.engineStudy)).toEqual(['rail', 'tile', 'wash', 'grid', 'inset', 'cinema-still', 'film-gate', 'sleeve', 'lightbox',
+      'luminous-performance-fields', 'engine-architecture-diagrams', 'minimal-dark-material-surfaces', 'branded-abstract-worlds', 'prismatic-optics'])
+    expect(rows.filter(row => row.dataset.engineStudySourceRow).map(row => row.dataset.engineStudySourceRow)).toEqual(['1', '2', '3', '5', '6'])
     for (const row of rows) {
       const cards = [...row.querySelectorAll<HTMLButtonElement>('button[role="option"]')]
       expect(cards.map(card => card.dataset.engine)).toEqual([...REACT_ENGINE_IDS])
@@ -25,7 +27,11 @@ describe('Layout Lab engine dropdown studies', () => {
         const sources = cards.map(card => card.querySelector('img')?.getAttribute('src'))
         expect(sources.every(Boolean)).toBe(true)
         expect(new Set(sources).size).toBe(REACT_ENGINE_IDS.length)
-        expect(cards.find(card => card.dataset.engine === 'headliner')?.querySelector('img')?.getAttribute('src')).toBe('/layout-lab/headliner.png')
+        if (row.dataset.engineStudySourceRow) {
+          expect(sources).toEqual(REACT_ENGINE_IDS.map(id => `/layout-lab/engine-backgrounds/${row.dataset.engineStudy}-${id}.svg`))
+        } else {
+          expect(cards.find(card => card.dataset.engine === 'headliner')?.querySelector('img')?.getAttribute('src')).toBe('/layout-lab/headliner.png')
+        }
       } else {
         expect(cards.every(card => card.querySelector('.rv-engine-dropdown-icon svg'))).toBe(true)
       }
@@ -40,5 +46,10 @@ describe('Layout Lab engine dropdown studies', () => {
     expect(item('rail', 'canvas').getAttribute('aria-selected')).toBe('true')
     expect(item('rail', 'cinema2').getAttribute('aria-selected')).toBe('false')
     expect(item('inset', 'cinema2').getAttribute('aria-selected')).toBe('true')
+    await act(async () => item('prismatic-optics', 'headliner').click())
+    expect(item('prismatic-optics', 'headliner').getAttribute('aria-selected')).toBe('true')
+    expect(item('prismatic-optics', 'cinema2').getAttribute('aria-selected')).toBe('false')
+    expect(item('branded-abstract-worlds', 'cinema2').getAttribute('aria-selected')).toBe('true')
+    expect(item('rail', 'canvas').getAttribute('aria-selected')).toBe('true')
   })
 })

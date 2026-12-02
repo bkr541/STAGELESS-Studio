@@ -89,7 +89,10 @@ while true {
     status("running")
     let root = AXUIElementCreateApplication(app.processIdentifier)
     let windows = (attr(root, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-    if let window = windows.first {
+    // Rekordbox's main window is the largest one. The first listed window is not it while a tooltip or menu is showing (a tooltip is its
+    // own small window), which blanked both decks every time the pointer rested on a control.
+    func area(_ w: AXUIElement) -> CGFloat { let s = size(attr(w, "AXSize")) ?? .zero; return s.width * s.height }
+    if let window = windows.max(by: { area($0) < area($1) }) {
         let origin = point(attr(window, "AXPosition")) ?? .zero
         let extent = size(attr(window, "AXSize")) ?? .zero
         var elements: [[String: Any]] = []

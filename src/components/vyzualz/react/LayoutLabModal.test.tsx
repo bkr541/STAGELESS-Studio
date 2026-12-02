@@ -49,7 +49,7 @@ describe('isolated Layout Lab', () => {
       expect(canvas.querySelectorAll('#layout-lab-tab-15-panel [data-live-input-study]')).toHaveLength(4)
       expect(canvas.querySelectorAll('[data-audio-dock-study]')).toHaveLength(0)
       expect(canvas.querySelectorAll('[data-pad-study]')).toHaveLength(0)
-      expect(canvas.querySelectorAll('[data-engine-study]')).toHaveLength(9)
+      expect(canvas.querySelectorAll('[data-engine-study]')).toHaveLength(14)
       expect(canvas.querySelectorAll('[data-nav-icon-study]')).toHaveLength(0)
       expect(canvas.querySelector('[data-left-nav-study], .az-sidebar')).toBeNull()
       expect(canvas.querySelectorAll('[data-auth-device] iframe')).toHaveLength(4)

@@ -4,7 +4,7 @@ import { BRAND_NAME } from '../../../../brand'
 import { StagelessLinkWindow } from './StagelessLinkWindow'
 
 export const STAGELESS_LINK_POPUP_NAME = 'drmvyz-stageless-link'
-const POPUP_FEATURES = 'width=1100,height=640,menubar=no,toolbar=no,location=no,status=no'
+const POPUP_FEATURES = 'width=1280,height=860,menubar=no,toolbar=no,location=no,status=no'
 
 function cloneAppStylesInto(targetDocument: Document) {
   document.querySelectorAll('link[rel="stylesheet"], style').forEach(node => { targetDocument.head.appendChild(node.cloneNode(true)) })

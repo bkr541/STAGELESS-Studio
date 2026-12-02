@@ -33,9 +33,11 @@ STAMP="$(date -r "$START_EPOCH" +%Y-%m-%d_%H-%M-%S)"
 OUT="$DIR/artifacts/link-test/$STAMP"
 mkdir -p "$OUT/shots"
 MARK="$OUT/.start-marker"; : > "$MARK"
-MAIN_LOG="$DIR/logs/main.log"
-MAIN_LOG_START_LINE=1
-[[ -f "$MAIN_LOG" ]] && MAIN_LOG_START_LINE=$(( $(wc -l < "$MAIN_LOG") + 1 ))
+# The app's main log is followed live into the run folder. (Copying it afterwards by line number lost it: the app rotates main.log when it
+# grows, so the lines of this run were no longer where they started.) `tail -F` keeps following across a rotation.
+MAIN_LOG="${LINK_MAIN_LOG:-$DIR/logs/main.log}"
+tail -n 0 -F "$MAIN_LOG" > "$OUT/main.log" 2>/dev/null &
+TAIL_PID=$!
 
 REKORDBOX_APP="$(mdfind "kMDItemCFBundleIdentifier == 'com.pioneerdj.rekordboxdj'" 2>/dev/null | head -1)"
 REKORDBOX_VERSION="unknown"
@@ -67,10 +69,12 @@ collect() {
   # The app writes its test log under its own data folder; gather the files this run created.
   mkdir -p "$OUT/link-log"
   find "$HOME/Library/Application Support" -path '*stageless-link-logs/*.jsonl' -newer "$MARK" -exec cp {} "$OUT/link-log/" \; 2>/dev/null
-  [[ -f "$MAIN_LOG" ]] && tail -n +"$MAIN_LOG_START_LINE" "$MAIN_LOG" > "$OUT/main.log"
+  sleep 1 # let the last lines written on quit reach the copy
+  [[ -n "$TAIL_PID" ]] && kill "$TAIL_PID" 2>/dev/null
+  TAIL_PID=""
   echo
   echo "Collected in: $OUT"
-  echo "  link-log/   $(ls "$OUT/link-log" 2>/dev/null | wc -l | tr -d ' ') file(s)   shots/   $(ls "$OUT/shots" 2>/dev/null | wc -l | tr -d ' ') screenshot(s)   main.log   session.txt"
+  echo "  link-log/   $(ls "$OUT/link-log" 2>/dev/null | wc -l | tr -d ' ') file(s)   shots/   $(ls "$OUT/shots" 2>/dev/null | wc -l | tr -d ' ') screenshot(s)   main.log   $(wc -l < "$OUT/main.log" | tr -d ' ') line(s)   session.txt"
 }
 trap collect EXIT
 trap 'exit 130' INT TERM

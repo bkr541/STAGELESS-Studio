@@ -12,7 +12,14 @@ STAGELESS (the desktop app) needs **Accessibility** permission in System Setting
 |---|---|
 | Title, artist, elapsed and remaining time (0.1 s), track BPM, current BPM, key, pitch %, pitch range, Beat Sync | Play/pause (inferred: the deck is playing while its elapsed time moves), master deck, bar counter, phrases |
 
-Phrases and beat grids come from the imported Rekordbox library (Settings → STAGELESS Link → DJ Software), not from the live reader.
+Phrases and beat grids come from the imported Rekordbox library (Settings → STAGELESS Link → DJ Software), not from the live reader. Each loaded deck is linked to its library track by the name Rekordbox shows (`linkLibraryMatch.ts`), which gives its id and original BPM; names shared by several tracks are not linked.
+
+- **Main window:** the reader reads Rekordbox's largest window; a tooltip or menu is a separate window (found in the 2026-12-02 live session, where hovering a control blanked both decks).
+- **Playing tempo:** often absent from the window; it is then the track BPM moved by the pitch (within about 0.1 BPM).
+- **Empty decks:** Rekordbox's messages in the title place ("Not Loaded.", "Initializing STEMS Engine.", "Reading Tracks....") are not tracks.
+
+## What the Link window shows
+Per deck: title, artist, play state (inferred), elapsed and remaining, BPM, track BPM, key, pitch, pitch range, Beat/BPM Sync, Key Sync, Slip, headphone cue, channel fader, trim, EQ high/mid/low, kill switches and hot cues (slot and time). Master column: master volume, crossfader, headphone mix and level, layout and mode. Mixer numbers are the ones Rekordbox reports for each control. A value not read shows as a dash; nothing is sampled. Not read: which deck is master, level meters (never captured), shifted key under Key Sync, bar counter, phrases.
 
 ## Where it lives
 - `rbax.swift` → build with `npm run build:rekordbox-link` (needs the Xcode command line tools). The binary is git-ignored (`native/rekordbox/link/bin/`) and unpacked from the asar in the built app (`asarUnpack`).
