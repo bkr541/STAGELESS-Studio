@@ -1,3 +1,4 @@
+import { CINEMA2_STAGELESS_LOGO_ASSET_ID } from '../modules/three/Cinema2ThreeAssetManifest'
 import {
   CINEMA2_NATIVE_PRESET_SCHEMA_ID, CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,
   cinema2NamespacedId, cinema2Ref, cinema2StableId,
@@ -146,7 +147,7 @@ const authored: Readonly<Cinema2NativePresetManifest> = {
     config: {
       instances: [{ asset: 'cinema2-chamber', node: room, preserveMaterials: true, spin: false }], hdr: true,
       // The model chosen in the Source tab stands in the middle of the structure. It has no scene node: the module places it in world space (see Cinema2ChamberNativeModule).
-      userModel: { node: null, neutralFloor: false, spin: false },
+      userModel: { defaultAsset: CINEMA2_STAGELESS_LOGO_ASSET_ID, node: null, neutralFloor: false, spin: false },
       // A few faint motes of dust in the room's air (high quality draws all of them, medium half, low none).
       particles: [{ count: 140, center: [0, 4.6, 0], size: [8.5, 7.6, 8.5], pointSize: .035, color: [.45, .8, 1], brightness: .12, drift: [.03, .05, .03], twinkle: .5 }],
     },

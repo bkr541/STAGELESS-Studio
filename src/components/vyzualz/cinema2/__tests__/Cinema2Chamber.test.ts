@@ -461,7 +461,7 @@ describe('CHAMBER model slot', () => {
 
   it('declares a model slot the way Bass Sigil does: a hidden Model parameter bound as userModel, a slot with no scene node, and three controls', () => {
     const module = manifest.modules![0]!
-    expect(module.config!.userModel).toEqual({ node: null, neutralFloor: false, spin: false })
+    expect(module.config!.userModel).toEqual({ defaultAsset: 'cinema2-stageless-logo', node: null, neutralFloor: false, spin: false })
     expect(module.parameterBindings!.userModel).toEqual(cinema2Ref(chamberParameterId('model')))
     expect(module.parameters!.userModel).toBe('default-model')
     expect(byLabel('Model')).toMatchObject({ type: 'string', defaultValue: 'default-model', exposure: 'hidden', modulatable: false })

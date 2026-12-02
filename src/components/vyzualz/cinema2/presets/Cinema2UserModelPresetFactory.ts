@@ -5,7 +5,7 @@ import { CINEMA2_NATIVE_PRESET_SCHEMA_ID, CINEMA2_NATIVE_PRESET_SCHEMA_VERSION, 
 import { createCinema2UserModelBaseEnvironment, createCinema2UserModelParameter } from '../model/Cinema2UserModelBaseEnvironment'
 import { CINEMA2_USER_MODEL_PREVIEWS, type Cinema2UserModelPreviewKind } from '../model/Cinema2UserModelPreviewPatterns'
 import { CINEMA2_STUDIO_NEUTRAL_ENVIRONMENT_ASSET_ID } from '../modules/three/Cinema2ThreeEnvironmentRegistry'
-import { CINEMA2_DVYDRM_LOGO_ASSET_ID } from '../modules/three/Cinema2ThreeAssetManifest'
+import { CINEMA2_STAGELESS_LOGO_ASSET_ID } from '../modules/three/Cinema2ThreeAssetManifest'
 import { CINEMA2_THREE_SCENE_MODULE_TYPE_ID } from '../modules/Cinema2ThreeSceneModule'
 import { CINEMA2_QUALITY_MODE_PARAMETER } from '../parameters/Cinema2PerformanceParameters'
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from './Cinema2AfterhoursPreset'
@@ -114,7 +114,7 @@ export function createCinema2UserModelPreset(kind: Cinema2UserModelPreviewKind):
     ] },
     environment: { ...base.authored.environment!, fog: { mode: 'exponential', color: [0,0,0,1], density: 0 }, controls: { backgroundColor: cinema2Ref(id('background')) } },
     parameters,
-    modules: [{ id: moduleId, typeId: CINEMA2_THREE_SCENE_MODULE_TYPE_ID, version: 1, parameters: { ...moduleParameters, standardChoreography:true,choreographyRate:1,shardImpulse:0,dustImpulse:0,dustSparkle:0,hologramInterference:0,hologramDistortion:0,hologramFlash:0,sliceImpulse:0,stageBackground: [.025, .035, .045, 1], userModel: 'default-model', effectPose: 'logo-cycle', emission: kind === 'dust' || kind === 'hologram' ? .45 : 0, opacity: kind === 'hologram' ? .65 : 1 }, parameterBindings: { ...bindings, userModel: cinema2Ref(id('model')), stageBackground: cinema2Ref(id('background')) }, config: { ...base.moduleConfig, environment: CINEMA2_STUDIO_NEUTRAL_ENVIRONMENT_ASSET_ID, userModel: { ...base.moduleConfig.userModel, neutralFloor: false, defaultAsset: CINEMA2_DVYDRM_LOGO_ASSET_ID }, userModelPreview: kind, hdr: true } }],
+    modules: [{ id: moduleId, typeId: CINEMA2_THREE_SCENE_MODULE_TYPE_ID, version: 1, parameters: { ...moduleParameters, standardChoreography:true,choreographyRate:1,shardImpulse:0,dustImpulse:0,dustSparkle:0,hologramInterference:0,hologramDistortion:0,hologramFlash:0,sliceImpulse:0,stageBackground: [.025, .035, .045, 1], userModel: 'default-model', effectPose: 'logo-cycle', emission: kind === 'dust' || kind === 'hologram' ? .45 : 0, opacity: kind === 'hologram' ? .65 : 1 }, parameterBindings: { ...bindings, userModel: cinema2Ref(id('model')), stageBackground: cinema2Ref(id('background')) }, config: { ...base.moduleConfig, environment: CINEMA2_STUDIO_NEUTRAL_ENVIRONMENT_ASSET_ID, userModel: { ...base.moduleConfig.userModel, neutralFloor: false, defaultAsset: CINEMA2_STAGELESS_LOGO_ASSET_ID }, userModelPreview: kind, hdr: true } }],
     ...createCinema2ModelCinematicGraph(prefix, id, base.root, true),
     choreography:{tempoSyncParameter:cinema2Ref(id('bpmSync')),rules:cinema2ModelPresetChoreography(prefix,moduleId,kind)},
   }

@@ -3,7 +3,9 @@ import { Cinema2ThreeAssetRegistry } from './Cinema2ThreeAssetRegistry'
 
 export const CINEMA2_SWITCH_IT_MASK_ASSET_ID: Cinema2AssetId = 'switch-it'
 export const CINEMA2_REFERENCE_TORUS_KNOT_ASSET_ID: Cinema2AssetId = 'cinema2-reference-torus-knot'
-/** The owner's DVYDRM logo as a 3D model with two parts (nodes `outline`, `crystal`); shared by every logo preset. */
+/** Bundled STAGELESS brand mark for replaceable model slots on first use. */
+export const CINEMA2_STAGELESS_LOGO_ASSET_ID: Cinema2AssetId = 'cinema2-stageless-logo'
+/** The owner's DVYDRM logo for authored logo scenes (nodes `outline`, `crystal`). */
 export const CINEMA2_DVYDRM_LOGO_ASSET_ID: Cinema2AssetId = 'cinema2-dvydrm-logo'
 /** The cut-crystal variant of the logo (same parts, `outline` and `crystal`, with a faceted crystal body): RELIQUARY's clear crystal. */
 export const CINEMA2_DVYDRM_LOGO_FACETED_ASSET_ID: Cinema2AssetId = 'cinema2-dvydrm-logo-faceted'

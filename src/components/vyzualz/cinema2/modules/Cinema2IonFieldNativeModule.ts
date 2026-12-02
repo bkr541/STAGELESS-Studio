@@ -5,7 +5,7 @@ import { CINEMA2_ION_FIELD_MODULE_TYPE_ID } from './ionField/IonFieldDomain'
 import { IonFieldPerformance } from './ionField/IonFieldPerformance'
 import { IonFieldScene } from './ionField/IonFieldScene'
 import { Cinema2ThreeAssetCache, type Cinema2ThreeLoadedAsset } from './three/Cinema2ThreeAssetCache'
-import { cinema2ThreeAssetRegistry, CINEMA2_DVYDRM_LOGO_ASSET_ID } from './three/Cinema2ThreeAssetManifest'
+import { cinema2ThreeAssetRegistry, CINEMA2_STAGELESS_LOGO_ASSET_ID } from './three/Cinema2ThreeAssetManifest'
 import { describeCinema2LoadedModel } from './three/Cinema2ThreeAssetMetadata'
 import { loadCinema2ThreeLibrary, type Cinema2ThreeLibrary } from './three/Cinema2ThreeLibrary'
 import { Cinema2ThreeSceneBridge, CINEMA2_THREE_DEFAULT_OVERRIDES } from './three/Cinema2ThreeSceneBridge'
@@ -34,7 +34,7 @@ export const cinema2IonFieldNativeModuleDefinition: Readonly<Cinema2ModuleTypeDe
             let acquired: Cinema2ThreeLoadedAsset | null = null
             try {
               const lib = await loadCinema2ThreeLibrary(); if (disposed) return
-              acquired = await assets.acquire(lib, CINEMA2_DVYDRM_LOGO_ASSET_ID, execution.lightingEnvironment?.quality ?? 'high')
+              acquired = await assets.acquire(lib, CINEMA2_STAGELESS_LOGO_ASSET_ID, execution.lightingEnvironment?.quality ?? 'high')
               if (disposed) { assets.release(acquired); return }
               logo = acquired; library = lib; acquired = null
             } catch (error) { if (acquired) assets.release(acquired); if (!disposed) report('CINEMA2_ION_FIELD_FAILED', error) }
@@ -45,7 +45,7 @@ export const cinema2IonFieldNativeModuleDefinition: Readonly<Cinema2ModuleTypeDe
           try {
             bridge = context.resources.acquire('ion-field:scene', 'IonFieldThreeScene', gl => new Cinema2ThreeSceneBridge(gl, lib, [{ asset: { id: 'ion-field-world', scene: root, animations: [], triangleCount: 0, gpuBytes: 0, metadata: describeCinema2LoadedModel(root) }, node: null, preserveMaterials: true }], {
               hdr: true,
-              modelController: { afterVisibility: true, attach: (r, user) => { if (user) scene?.attachModel(r); else scene = new IonFieldScene(lib, r) }, detach: r => scene?.detachModel(r), beforeDraw: (quality,camera) => scene?.apply(performance, quality,camera), dispose: () => scene?.dispose() },
+              modelController: { afterVisibility: true, attach: (r, user) => { if (user) scene?.attachModel(r); else scene = new IonFieldScene(lib, r) }, detach: r => scene?.detachModel(r), beforeDraw: (quality,camera) => scene?.apply(performance, quality,camera), prepareRender:(renderer,world,camera,width,height)=>scene?.prepareRender(renderer,world,camera,width,height), dispose: () => scene?.dispose() },
             }), value => { value.dispose(); slot?.dispose(); slot = null; releaseLogo() })
             slot = new Cinema2UserModelSlot(lib, asset => bridge?.replaceUserModel(asset ? { asset, node: null, preserveMaterials: true, userModel: true } : null), undefined, undefined, defaultAsset)
             slot.select(performance.model)

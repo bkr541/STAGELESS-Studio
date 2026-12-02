@@ -95,9 +95,9 @@ describe('the model Source panel', () => {
   })
 
 
-  it('asks for a model when none is chosen', async () => {
+  it('shows the bundled STAGELESS model before the user chooses a model', async () => {
     await render('default-model')
-    expect(text()).toContain('Built-in model'); expect(text()).toContain('Pick one of your 3D models'); expect(button(/Remove model/)).toBeUndefined()
+    expect(text()).toContain('STAGELESS · Built-in model'); expect(container.querySelector('[data-cinema2-active-source] img')?.getAttribute('src')).toBe('/cinema2/models/stageless-logo.svg'); expect(mocks.get).not.toHaveBeenCalled(); expect(text()).toContain('Pick one of your 3D models'); expect(button(/Remove model/)).toBeUndefined()
   })
 
   it('pins the current version of the model that is clicked', async () => {
@@ -124,7 +124,7 @@ describe('the model Source panel', () => {
     expect(source().querySelector('img')?.getAttribute('src')).toContain('v2.png')
     await openActions(); await act(async () => button(/Remove model/)!.click()); await flush()
     expect(source().textContent).toContain('Built-in model')
-    expect(source().querySelector('img')).toBeNull()
+    expect(source().querySelector('img')?.getAttribute('src')).toBe('/cinema2/models/stageless-logo.svg')
     await act(async () => { (mocks.selectProps.onSelect as (asset: ModelAsset) => void)(asset({ currentVersion: 1 })) }); await flush()
     expect(source().textContent).toContain('Pure Diamond · v1')
   })

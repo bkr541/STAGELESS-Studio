@@ -9,7 +9,7 @@ import { CINEMA2_PREVIEW_FILL, cinema2PreviewFitScale } from '../../model/Cinema
 export const CINEMA2_ION_FIELD_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('ion-field-native')
 
 export const ION_FIELD_PALETTE = {
-  background: [.006, .009, .016, 1],
+  background: [.004, .004, .004, 1],
   primary: [.12, .42, 1, 1],
   secondary: [.92, .97, 1, 1],
   accent: [.62, .91, 1, 1],

@@ -78,3 +78,7 @@ or the author's permission obtained first. The shipped file is byte for byte the
 ## STAGELESS Link icon
 
 The user-supplied `stageless_link.svg` identifies its source as “Ibm Cloud Direct Link 2 Connect Streamline Icon” (https://streamlinehq.com). Its two visible 16px paths are preserved in the dedicated `stagelessLink` drawing in `src/components/shared/icons/AppIcon.tsx`; fill inherits the current UI color. The transparent helper rectangle is omitted. Other cast and connection icons are unchanged.
+
+## ION FIELD volume and lightning sources
+
+The user supplied `Donitzo-three.js-volume-renderer-5bce883.zip` and `eXoddiS-lightning-arc-ca694ab.zip`. Adapted runtime sources live under `src/components/vyzualz/cinema2/modules/ionField/vendor/`. Donitzo (2025) and eXoddiS (2026) release these sources under MIT; their complete notices are retained beside the source files. LightningArc bundles Three.js LightningStrike (yomboprime/Three contributors) and SimplexNoise; the Three.js MIT notice is retained there as well. Integration patches and excluded sample assets are documented in `docs/cinema2-ion-field.md`.

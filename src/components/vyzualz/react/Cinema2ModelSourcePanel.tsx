@@ -135,8 +135,8 @@ export function Cinema2ModelSourcePanel({ runtime, parameterId }: { runtime: Cin
 
   return (
     <div className="rv-canvas-engine-panel" data-cinema2-model-source="slot">
-      <Cinema2ActiveSource name={typographyActive ? typographyName : currentPinned ? `${currentPinned.asset.name} · v${pinnedVersion}` : pinnedId ? `Pinned model · v${pinnedVersion}` : 'Built-in model'}
-        type={typographyActive ? typographyType : modelFallback ? '3D model · Typography fallback' : pinnedId ? '3D model' : 'Built-in content'} preview={<Cinema2SourceThumbnail url={activePinnedId && currentPinned && thumbnail?.lookupKey === lookupKey ? thumbnail.url : null} />}
+      <Cinema2ActiveSource name={typographyActive ? typographyName : currentPinned ? `${currentPinned.asset.name} · v${pinnedVersion}` : pinnedId ? `Pinned model · v${pinnedVersion}` : 'STAGELESS · Built-in model'}
+        type={typographyActive ? typographyType : modelFallback ? '3D model · Typography fallback' : pinnedId ? '3D model' : 'Built-in content'} preview={<Cinema2SourceThumbnail url={activePinnedId && currentPinned && thumbnail?.lookupKey === lookupKey ? thumbnail.url : !pinnedId && !typographyActive ? '/cinema2/models/stageless-logo.svg' : null} />}
         status={status}
         error={typographyActive ? null : pinnedProblem ?? runtimeProblem} actions={[
           { id: 'replace', label: activePinnedId ? 'Replace model' : 'Choose model', onSelect: replace },

@@ -122,6 +122,8 @@ export interface Cinema2ThreeSceneOptions {
     detach?(root: ThreeNamespace.Object3D): void
     /** `camera` is the final world camera for this draw (after the rig, the user controls and the safety clamp). */
     beforeDraw?(quality: Cinema2RenderQualityLevel, camera?: Readonly<{ position: readonly [number, number, number] }>): void
+    /** Optional depth preparation using this bridge's renderer and final camera; no second renderer is created. */
+    prepareRender?(renderer: ThreeNamespace.WebGLRenderer, scene: ThreeNamespace.Scene, camera: ThreeNamespace.Camera, width:number, height:number):void
     /** Optional preset-local orbit around the already resolved camera target, in radians. */
     cameraOrbitRadians?(): number
     dispose?(): void
@@ -650,6 +652,7 @@ export class Cinema2ThreeSceneBridge {
         this.warmUp()
         return
       }
+      this.options.modelController?.prepareRender?.(renderer,this.scene,this.camera,exec.width,exec.height)
       ;(renderer as unknown as ExternalFramebufferRenderer).setRenderTargetFramebuffer(this.target, exec.target as WebGLFramebuffer)
       this.target.viewport.set(0, 0, exec.width, exec.height)
       this.target.scissor.set(0, 0, exec.width, exec.height)

@@ -181,7 +181,7 @@ it('does not restart the logo cycle on each beat-driven Pattern Change', () => {
 it('authors the four model presets with an existing shipped asset and standard musical controls', () => {
   for(const kind of CINEMA2_SELECTABLE_USER_MODEL_PREVIEWS){
     const manifest=createCinema2UserModelPreset(kind),find=(key:string)=>manifest.parameters!.find(p=>p.id===cinema2UserModelPreviewParameterId(kind,key))!
-    expect(manifest.modules![0]!.config!.userModel).toMatchObject({defaultAsset:'cinema2-dvydrm-logo'})
+    expect(manifest.modules![0]!.config!.userModel).toMatchObject({defaultAsset:'cinema2-stageless-logo'})
     expect(manifest.modules![0]!.parameters).toMatchObject({standardChoreography:true,shardImpulse:0,dustImpulse:0,hologramFlash:0,sliceImpulse:0})
     expect(find('reactivity').designParentGroup).toBe('master-controls');expect(find('response').designParentGroup).toBe('effects')
     expect(find('pattern').options!.length).toBeGreaterThanOrEqual(6)

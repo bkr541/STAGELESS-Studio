@@ -867,6 +867,25 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
+    "id": "cinema2-stageless-logo",
+    "kind": "model",
+    "compression": "none",
+    "license": "generated-in-house",
+    "attribution": null,
+    "files": {
+      "high": {
+        "url": "/cinema2/models/stageless-logo.glb",
+        "bytes": 252464,
+        "triangles": 8412
+      }
+    },
+    "gpuBytes": {
+      "high": 248588,
+      "medium": 248588,
+      "low": 248588
+    }
+  },
+  {
     "id": "cinema2-studio-environment",
     "kind": "environment",
     "license": "generated-in-house",

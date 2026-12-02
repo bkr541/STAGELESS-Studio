@@ -28,14 +28,19 @@ describe('ION FIELD preset', () => {
   })
   it('defaults to the environment colours and exposes the user model and Motion Safety', () => {
     for (const key of ['background', 'primary', 'secondary', 'accent'] as const) expect(param(key).defaultValue).toEqual(ION_FIELD_PALETTE[key])
+    expect(new Set(ION_FIELD_PALETTE.background.slice(0,3)).size).toBe(1)
     expect(param('model').exposure).toBe('hidden')
     expect(param('motion-safety').options!.map(o => o.value)).toEqual(['full', 'reduced', 'lockoff'])
     expect(param('pattern').options).toEqual(ION_FIELD_PATTERNS)
   })
   it('authors an unrestricted shared 360-degree camera orbit', () => {
-    expect(manifest.cameras![0]!.rig).toMatchObject({kind:'orbit',radius:5.8,angularVelocityDegreesPerSecond:12})
+    expect(manifest.cameras![0]!.rig).toMatchObject({kind:'orbit',radius:5.8,angularVelocityDegreesPerSecond:0})
     expect(manifest.cameras![0]!.safety?.minPosition?.[2]).toBeLessThan(-5)
     expect(manifest.cameras![0]!.safety?.maxPosition?.[2]).toBeGreaterThan(5)
+    expect(manifest.cameras![0]!.motion?.orbit).toMatchObject({angularSpeedDegreesPerSecond:6,center:[0,0,0]})
+    expect(manifest.cameras![0]!.motion?.drift).toBeUndefined()
+    expect(manifest.cameras![0]!.motion?.tempo).toBeUndefined()
+    expect(manifest.choreography!.rules.some(rule=>rule.actions.some(action=>action.target.kind==='camera'))).toBe(false)
   })
   it('fits the model to about 55% of the frame', () => {
     const fit = ionFieldFit({ x: 2, y: 1, z: .3 })
@@ -80,13 +85,15 @@ describe('ION FIELD scene', () => {
     const state = scene.inspect()
     expect(state.heroAttached).toBe(true); expect(state.heroFit).toBeCloseTo(ionFieldFit({ x: 8, y: 2, z: .5 }), 5); expect(state.filaments).toBeGreaterThan(0)
     expect(scene.estimateGpuBytes()).toBeGreaterThan(0)
-    scene.apply(performance(5, { build: .95 }), 'low'); expect(scene.inspect().levels.blackout).toBeGreaterThan(.5)
+    scene.apply(performance(5, { build: .95 }), 'low'); expect(scene.inspect().levels.blackout).toBeGreaterThan(.2)
+    expect((model.material as THREE.MeshStandardMaterial).envMapIntensity).toBeLessThan(.1)
     scene.dispose(); scene.dispose()
+    expect((model.material as THREE.MeshStandardMaterial).envMapIntensity).toBe(1)
   })
 })
 
 describe('ION FIELD cloud transmittance',()=>{
-  it('places fog in front/behind the model and restores material hooks without replacing textures',()=>{
+  it('raymarches a depth-aware world volume and restores material hooks without replacing textures',()=>{
     const root=new THREE.Group(),clouds=new IonStormClouds({THREE} as Cinema2ThreeLibrary,root)
     const texture=new THREE.Texture(),material=new THREE.MeshPhysicalMaterial({map:texture}),mesh=new THREE.Mesh(new THREE.BoxGeometry(),material),compile=material.onBeforeCompile,key=material.customProgramCacheKey
     clouds.attach(mesh);expect(material.onBeforeCompile).not.toBe(compile);expect(material.map).toBe(texture)
@@ -94,9 +101,18 @@ describe('ION FIELD cloud transmittance',()=>{
     material.onBeforeCompile(shader as unknown as Parameters<typeof compile>[0],{} as THREE.WebGLRenderer)
     expect(shader.fragmentShader).toContain('reflectedLight.directSpecular*=ionTransmission')
     clouds.update(1,.8,'high',{position:[0,0,5.8]})
-    const volumes=root.getObjectByName('IonStormCloudVolumes') as THREE.InstancedMesh,m=new THREE.Matrix4(),z=[]
-    for(let i=0;i<volumes.count;i++){volumes.getMatrixAt(i,m);z.push(m.elements[14]!)}
-    expect(Math.min(...z)).toBeLessThan(-1);expect(Math.max(...z)).toBeGreaterThan(1)
+    const volume=clouds.volume
+    expect(volume.material.defines.USE_VOLUMETRIC_DEPTH_TEST).toBe(1)
+    expect(volume.material.defines.USE_DIR_LIGHTS).toBe(0)
+    expect(volume.material.defines.USE_CUSTOM_LIGHTING).toBe(1)
+    expect(volume.material.uniforms.ionCloudLight!.value).toBeGreaterThan(.2)
+    expect(volume.material.fragmentShader).toContain('return vec3(scatter*ionCloudLight)')
+    const palette=volume.material.uniforms.palette!.value.image.data as Uint8Array
+    for(let i=0;i<palette.length;i+=4){expect(palette[i]).toBe(palette[i+1]);expect(palette[i]).toBe(palette[i+2])}
+    expect(volume.material.defines.RAY_STEPS).toBe(56)
+    expect(volume.material.uniforms.volumeOrigin!.value.z).toBeLessThan(-1)
+    expect(volume.material.uniforms.volumeSize!.value.z).toBeGreaterThan(6)
+    expect(mesh.layers.isEnabled(1)).toBe(true)
     clouds.detach();expect(material.onBeforeCompile).toBe(compile);expect(material.customProgramCacheKey).toBe(key);clouds.dispose()
   })
 })

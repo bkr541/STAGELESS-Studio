@@ -1,3 +1,4 @@
+import { CINEMA2_STAGELESS_LOGO_ASSET_ID } from '../modules/three/Cinema2ThreeAssetManifest'
 import { createCinema2ModelPresentationParameter } from '../model/Cinema2ModelPresentation'
 import { createCinema2UserModelParameter } from '../model/Cinema2UserModelBaseEnvironment'
 import { finishBassSigil } from './Cinema2BassSigilFinish'
@@ -90,7 +91,7 @@ const authored: Readonly<Cinema2NativePresetManifest> = {
     ...(['audio.transport','audio.bands','audio.features','music.rhythm-events','music.downbeat','music.phrase','music.drop','music.vocal-presence','visual-director.significance'] as const).map(id=>({id,requirement:'optional' as const,purpose:'Shared tempo, available audio features and canonical events; no local detection.'})),
   ],
   parameters,
-  modules: [{ id: moduleId, typeId: CINEMA2_BASS_SIGIL_MODULE_TYPE_ID, version: 1, parameters: {...Object.fromEntries(Object.entries(bindings).map(([name,ref])=>[name,parameters.find(p=>p.id===ref.$ref)!.defaultValue!])),...Object.fromEntries(BASS_SIGIL_SCORE_CHANNELS.map(name=>[name,0]))}, parameterBindings: bindings, config: { hdr:true, userModel: { node: model, neutralFloor: false, spin: false }, instances: [{ asset: 'cinema2-crate-bass-sigil', node: model, preserveMaterials: true, spin: false }] } }],
+  modules: [{ id: moduleId, typeId: CINEMA2_BASS_SIGIL_MODULE_TYPE_ID, version: 1, parameters: {...Object.fromEntries(Object.entries(bindings).map(([name,ref])=>[name,parameters.find(p=>p.id===ref.$ref)!.defaultValue!])),...Object.fromEntries(BASS_SIGIL_SCORE_CHANNELS.map(name=>[name,0]))}, parameterBindings: bindings, config: { hdr:true, userModel: { defaultAsset: CINEMA2_STAGELESS_LOGO_ASSET_ID, node: model, neutralFloor: false, spin: false }, instances: [{ asset: 'cinema2-crate-bass-sigil', node: model, preserveMaterials: true, spin: false }] } }],
   scene: { nodes: [{ id: root, kind: 'group', coordinateSpace: 'world' }, { id: model, kind: 'module', parent: cinema2Ref(root), module: cinema2Ref(moduleId) }], roots: [cinema2Ref(root)] },
   cameras: [{ id: camera, label: 'Sphere orbit', projection: 'perspective', fovDegrees: 40, minAspect: 16 / 9, minAspectAnchor: 0, near: .05, far: 100, target: [0,0,0],
     rig: { kind: 'path', points: orbitPoints, durationSeconds: 32, loop: true },
