@@ -45,7 +45,7 @@ export const cinema2IonFieldNativeModuleDefinition: Readonly<Cinema2ModuleTypeDe
           try {
             bridge = context.resources.acquire('ion-field:scene', 'IonFieldThreeScene', gl => new Cinema2ThreeSceneBridge(gl, lib, [{ asset: { id: 'ion-field-world', scene: root, animations: [], triangleCount: 0, gpuBytes: 0, metadata: describeCinema2LoadedModel(root) }, node: null, preserveMaterials: true }], {
               hdr: true,
-              modelController: { afterVisibility: true, attach: (r, user) => { if (user) scene?.attachModel(r); else scene = new IonFieldScene(lib, r) }, detach: r => scene?.detachModel(r), beforeDraw: quality => scene?.apply(performance, quality), dispose: () => scene?.dispose() },
+              modelController: { afterVisibility: true, attach: (r, user) => { if (user) scene?.attachModel(r); else scene = new IonFieldScene(lib, r) }, detach: r => scene?.detachModel(r), beforeDraw: (quality,camera) => scene?.apply(performance, quality,camera), dispose: () => scene?.dispose() },
             }), value => { value.dispose(); slot?.dispose(); slot = null; releaseLogo() })
             slot = new Cinema2UserModelSlot(lib, asset => bridge?.replaceUserModel(asset ? { asset, node: null, preserveMaterials: true, userModel: true } : null), undefined, undefined, defaultAsset)
             slot.select(performance.model)
@@ -53,7 +53,7 @@ export const cinema2IonFieldNativeModuleDefinition: Readonly<Cinema2ModuleTypeDe
         }
         if (bridge) {
           bridge.setUserModelPresentation(performance.text('material-mode', 'original'))
-          bridge.draw(execution, { ...CINEMA2_THREE_DEFAULT_OVERRIDES, environmentIntensity: performance.n('reflection', .6) })
+          bridge.draw(execution, { ...CINEMA2_THREE_DEFAULT_OVERRIDES, environmentIntensity: performance.n('reflection', .6)*.035 })
           if (bridge.ready) { const bytes = bridge.estimateGpuBytes() + (scene?.estimateGpuBytes() ?? 0); if (bytes !== reported) { reported = bytes; context.resources.reportGpuBytes(bytes) } }
         }
       } }] },

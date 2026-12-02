@@ -1,5 +1,7 @@
 import type { Cinema2CompiledLayerDefinition, Cinema2Runtime } from '../cinema2'
 import { LayerRow } from './controls/LayerRow'
+import { Collapsible } from './ReactControlRows'
+import { AppIcon } from '../../shared/icons/AppIcon'
 
 const CINEMA2_LAYER_TONES = ['#4ac7db', '#67f7ff', '#6b4cff', '#61d6aa', '#d8b95a']
 
@@ -15,35 +17,42 @@ export function Cinema2LayersPanel({ runtime }: Cinema2LayersPanelProps) {
   return <Cinema2LayersList layers={scene.layers} />
 }
 
-/** The Layers tab's list: the heading with its count, then one reusable LayerRow per declared layer. Layout Lab mounts it with a compiled preset's layers. */
+/** Uses the same parent group and outer inset as Active Source. Layout Lab also mounts this authored layer list. */
 export function Cinema2LayersList({ layers }: { layers: readonly Readonly<Cinema2CompiledLayerDefinition>[] }) {
   return (
-    <section className="rv-engine-panel-list" aria-label="Cinema 2.0 layers" data-cinema2-layers="scene">
-      <div className="rv-engine-panel-list__header"><strong>Layers</strong><span>{layers.length}</span></div>
-      <div className="rv-engine-layer-tree">
-        {layers.map((layer, index) => {
-          const role = layer.role ? `${layer.role} · ` : ''
-          const status = `${role}${layer.visible ? `${Math.round(layer.opacity * 100)}%` : 'Hidden'} · ${layer.blendMode}`
-          return (
-            <LayerRow
-              key={layer.id}
-              index={index + 1}
-              label={layer.label}
-              status={status}
-              tone={CINEMA2_LAYER_TONES[index % CINEMA2_LAYER_TONES.length]}
-              data-cinema2-layer-id={layer.id}
-              data-cinema2-layer-source={layer.sourceNodeId}
-              data-cinema2-layer-depth={layer.depthPolicy}
-              aria-label={`${layer.label}, ${status}`}
-              disabled
-            />
-          )
-        })}
-      </div>
+    <section className="rv-ctrl-group" aria-label="Cinema 2.0 layers" data-cinema2-layers="scene">
+      <Collapsible label="Layers" icon={<AppIcon kind="layers" size={15} />} headerAccessory={<span title="Layer count">{layers.length}</span>}>
+        <div className="rv-engine-layer-tree">
+          {layers.map((layer, index) => {
+            const role = layer.role ? `${layer.role} · ` : ''
+            const status = `${role}${layer.visible ? `${Math.round(layer.opacity * 100)}%` : 'Hidden'} · ${layer.blendMode}`
+            return (
+              <LayerRow
+                key={layer.id}
+                index={index + 1}
+                label={layer.label}
+                status={status}
+                tone={CINEMA2_LAYER_TONES[index % CINEMA2_LAYER_TONES.length]}
+                data-cinema2-layer-id={layer.id}
+                data-cinema2-layer-source={layer.sourceNodeId}
+                data-cinema2-layer-depth={layer.depthPolicy}
+                aria-label={`${layer.label}, ${status}`}
+                disabled
+              />
+            )
+          })}
+        </div>
+      </Collapsible>
     </section>
   )
 }
 
 function EmptyCinema2Layers({ copy }: { copy: string }) {
-  return <div className="rv-ctrl-group"><div className="rv-ctrl-info" data-cinema2-layers="empty">{copy}</div></div>
+  return (
+    <section className="rv-ctrl-group" aria-label="Cinema 2.0 layers">
+      <Collapsible label="Layers" icon={<AppIcon kind="layers" size={15} />}>
+        <div className="rv-ctrl-info" data-cinema2-layers="empty">{copy}</div>
+      </Collapsible>
+    </section>
+  )
 }

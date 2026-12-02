@@ -4,6 +4,7 @@ import { disposeOwnedModelMaterial, isModelLibraryMaterialId } from '../../../fe
 import { modelGenerationRecovery } from './ModelGenerationGuide'
 import { ModelCleanupControls } from './ModelCleanupControls'
 import '../../../styles/reactView.css'
+import '../react/trackTimeline/trackTimeline.css'
 import { useEffect, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import type { CSSProperties, ReactNode } from 'react'
@@ -20,9 +21,9 @@ import { MediaDetailsHeader, TagsCollectionsGroup, type MediaInspectorTab } from
 import { AppIcon } from '../../shared/icons/AppIcon'
 
 function ModelInfoRow({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="rv-ctrl-row">
-    <span className="rv-ctrl-label-cluster"><span className="rv-ctrl-label">{label}</span></span>
-    <span className="mmi-readonly">{children}</span>
+  return <div className="ttv-track-info-row">
+    <span className="ttv-track-info-label">{label}</span>
+    <span className="ttv-track-info-value">{children}</span>
   </div>
 }
 
@@ -63,8 +64,9 @@ const textureOptions = (Object.keys(MODEL_TEXTURES) as ModelTextureId[]).filter(
   style: { '--model-texture-swatch': `url("${modelTextureUrl(id)}")` } as CSSProperties,
 }))
 
-function ModelTextureRow({ value, defaultLabel, disabled, ariaLabel, onChange }: {
+function ModelTextureRow({ value, defaultLabel, disabled, ariaLabel, originalSwatch, onChange }: {
   value?: ModelTextureId
+  originalSwatch?: string
   defaultLabel: string
   disabled: boolean
   ariaLabel?: string
@@ -72,7 +74,7 @@ function ModelTextureRow({ value, defaultLabel, disabled, ariaLabel, onChange }:
 }) {
   return <div className="mm-model-texture">
     <SelectRow label="Surface texture" ariaLabel={ariaLabel} value={value ?? ''} disabled={disabled} menuClassName="mm-model-texture-menu"
-      options={[{ value: '', label: defaultLabel }, ...(value && !textureOptions.some(option => option.value === value) ? [{ value, label: `${MODEL_TEXTURES[value]} (saved surface)` }] : []), ...textureOptions]}
+      options={[{ value: '', label: defaultLabel, style: { '--model-texture-swatch': originalSwatch ?? 'linear-gradient(#ffffff, #ffffff)' } as CSSProperties }, ...(value && !textureOptions.some(option => option.value === value) ? [{ value, label: `${MODEL_TEXTURES[value]} (saved surface)` }] : []), ...textureOptions]}
       onChange={id => onChange(isModelTextureId(id) ? id : undefined)} />
     {value === 'alien-stone' && <p className="rv-ctrl-description">Alien Stone adds color, glow and surface detail. The model’s shape stays unchanged.</p>}
   </div>
@@ -103,19 +105,19 @@ function BuiltinModelEditPanel() {
         <ModelRotationRows rotation={rotation} disabled={disabled} onChange={(axis, degrees) => {
           const next: ModelRotation = [...rotation]; next[axis] = degrees; editBuiltin({ rotation: next })
         }} />
+        <div className="mm-model-field-grid__wide"><ToggleRow label="Readable from both sides" value={twoSided} disabled={disabled || !sides.ok} onChange={value => editBuiltin({ twoSided: value })}
+          description={sides.ok ? TWO_SIDED_DESCRIPTION : sides.reason} /></div>
       </div>
-    </Collapsible>
-    <Collapsible label="Sides" icon={<AppIcon kind="layers" size={14} />}>
-      <ToggleRow label="Readable from both sides" value={twoSided} disabled={disabled || !sides.ok} onChange={value => editBuiltin({ twoSided: value })}
-        description={sides.ok ? TWO_SIDED_DESCRIPTION : sides.reason} />
     </Collapsible>
     {material && <Collapsible label="Materials" icon={<AppIcon kind="edit" size={14} />}>
       {materials.length > 1 && <SelectRow label="Material slot" value={String(materialIndex)} disabled={disabled} options={materials.map((value, index) => ({
         value: String(index), label: value.name,
       }))} onChange={value => setMaterialIndex(Number(value))} />}
+      <div className="mm-model-field-grid">
       <ModelMaterialSelect value={material.materialId} disabled={disabled} onChange={id => useModelEditorStore.getState().editBuiltinMaterial(materialIndex, id)} />
-      <ModelTextureRow value={material.textureId} defaultLabel={material.materialId ? 'Included with material' : originalTexture ? `Original · ${originalTexture}` : 'Original'} disabled={disabled}
+      <ModelTextureRow originalSwatch={edit.originalTextureSwatches[materialIndex]} value={material.textureId} defaultLabel={material.materialId ? 'Included with material' : originalTexture ? `Original · ${originalTexture}` : 'Original'} disabled={disabled}
         onChange={id => { void editBuiltinTexture(materialIndex, id) }} />
+      </div>
       {edit.reliefAvailable() && <>
         {edit.reliefWarning && <p className="rv-ctrl-description">{edit.reliefWarning}</p>}
         <ToggleRow label="Geometry relief" value={!!edit.values.relief} disabled={disabled || !!edit.reliefWarning} onChange={relief => editBuiltin({ relief })} description="Moves existing vertices using the material’s height map. Detail depends on mesh density; saved GLBs keep the changed shape." />
@@ -123,8 +125,10 @@ function BuiltinModelEditPanel() {
       {textureLoading && <span className="rv-ctrl-description" role="status">Loading texture…</span>}
       {textureError && <DrawerNotice tone="error" role="alert" title="Texture unavailable">{textureError}</DrawerNotice>}
       <PaletteColorRow label="Base color" value={material.color} disabled={disabled} onChange={color => changeMaterial({ color })} />
-      <SliderRow label="Metalness" value={material.metalness} disabled={disabled} onChange={metalness => changeMaterial({ metalness })} />
+      <div className="mm-model-field-grid">
+      <SliderRow label="Metallic" value={material.metalness} disabled={disabled} onChange={metalness => changeMaterial({ metalness })} />
       <SliderRow label="Roughness" value={material.roughness} disabled={disabled} onChange={roughness => changeMaterial({ roughness })} />
+      </div>
     </Collapsible>}
   </>
 }
@@ -145,7 +149,7 @@ function BuiltinModelInspector({ model }: { model: BuiltinModel }) {
         <ModelInfoRow label="Description">{model.description}</ModelInfoRow>
       </Collapsible>
       <ModelOrganizationFields state={state} disabled={!state.savedMetadata || state.status === 'saving'} />
-      <Collapsible label="Additional Info" defaultOpen={false}>
+      <Collapsible label="Additional Info" defaultOpen={false} bodyClassName="ttv-track-info-grid">
         <ModelInfoRow label="Dimensions">{modelDimensions(state.model)}</ModelInfoRow>
         {state.model && <>
           <ModelInfoRow label="Triangles">{state.model.stats.triangles.toLocaleString()}</ModelInfoRow>
@@ -209,6 +213,7 @@ function EditableModelInspector({ onSelectSource }: { onSelectSource?: () => voi
     }
     const preset = Object.entries(MODEL_MATERIAL_PRESETS).find(([, p]) => ('textureId' in p ? p.textureId : undefined) === value.textureId && p.color === value.color && p.metalness === value.metalness && p.roughness === value.roughness && p.opacity === value.opacity && p.emissive === value.emissive)?.[0] ?? 'custom'
     return <Collapsible label={region === 'front' ? 'Front / Caps' : 'Sides'} defaultOpen>
+      <div className="mm-model-field-grid">
       <ModelMaterialSelect ariaLabel={region === 'front' ? 'Front / Caps material' : 'Sides material'} value={value.materialLibraryId ?? (value.textureId === 'alien-stone' ? 'Alien Stone' : value.textureId === 'gray-diagonal-ribbed-rock' ? 'Gray Diagonal Ribbed Rock' : preset === 'custom' ? undefined : preset)} disabled={locked} onChange={async id => {
         if (!id) return
         const picked = MODEL_MATERIAL_PRESETS[id as keyof typeof MODEL_MATERIAL_PRESETS]
@@ -221,12 +226,15 @@ function EditableModelInspector({ onSelectSource }: { onSelectSource?: () => voi
       }} />
       <ModelTextureRow value={value.textureId === 'alien-stone' || value.textureId === 'gray-diagonal-ribbed-rock' ? undefined : value.textureId} defaultLabel={value.textureId === 'alien-stone' || value.textureId === 'gray-diagonal-ribbed-rock' || value.materialLibraryId ? 'Included with material' : 'None'} disabled={locked}
         ariaLabel={region === 'front' ? 'Front / Caps surface texture' : 'Sides surface texture'} onChange={textureId => update({ materialLibraryId: undefined, ...(value.textureId === 'alien-stone' && textureId !== 'alien-stone' ? { emissive: '#000000' } : {}), ...stoneMaterialDefaults(textureId), textureId })} />
+      </div>
       <div className="rv-palette-color-grid">
         <PaletteColorRow label="Color" value={value.color} disabled={locked} onChange={color => update({ color })} />
         <PaletteColorRow label="Emissive" value={value.emissive} disabled={locked} onChange={emissive => update({ emissive })} />
       </div>
-      <SliderRow label="Metalness" value={value.metalness} disabled={locked} onChange={metalness => update({ metalness })} />
+      <div className="mm-model-field-grid">
+      <SliderRow label="Metallic" value={value.metalness} disabled={locked} onChange={metalness => update({ metalness })} />
       <SliderRow label="Roughness" value={value.roughness} disabled={locked} onChange={roughness => update({ roughness })} />
+      </div>
       <SliderRow label="Emissive intensity" value={value.emissiveIntensity ?? 1} min={0} max={5} disabled={locked || value.emissive === '#000000'} onChange={emissiveIntensity => update({ emissiveIntensity })} />
       <SliderRow label="Clearcoat" value={value.clearcoat ?? 0} disabled={locked} onChange={clearcoat => update({ clearcoat })} />
       {(value.clearcoat ?? 0) > 0 && <SliderRow label="Clearcoat roughness" value={value.clearcoatRoughness ?? 0.1} disabled={locked} onChange={clearcoatRoughness => update({ clearcoatRoughness })} />}
@@ -243,7 +251,7 @@ function EditableModelInspector({ onSelectSource }: { onSelectSource?: () => voi
           <TextAreaRow label="Description" value={s.description ?? ''} disabled={busy} onChange={description => s.setMetadata({ description: description.slice(0, 4000) || null })} />
         </Collapsible>
         <ModelOrganizationFields state={s} disabled={busy || s.status === 'loading-model'} />
-        <Collapsible label="Additional Info" defaultOpen={false}>
+        <Collapsible label="Additional Info" defaultOpen={false} bodyClassName="ttv-track-info-grid">
           <ModelInfoRow label="Version">{s.asset?.currentVersion ? `${s.activeVersion} · Latest ${s.asset.currentVersion}` : 'Draft / Unsaved'}{s.dirty ? ' · Modified' : ''}</ModelInfoRow>
           <ModelInfoRow label="Dimensions">{modelDimensions(s.model)}</ModelInfoRow>
           {s.model && <ModelInfoRow label="Geometry">{s.model.stats.triangles.toLocaleString()} triangles · {s.model.stats.vertices.toLocaleString()} vertices · {s.artifact?.materialCount ?? s.versions.find(v => v.version === s.activeVersion)?.geometryStats.materialCount ?? '—'} materials</ModelInfoRow>}
@@ -254,12 +262,11 @@ function EditableModelInspector({ onSelectSource }: { onSelectSource?: () => voi
           {s.sourceInfo && <p>Source snapshot: {s.sourceInfo.width} × {s.sourceInfo.height} · {s.sourceInfo.mimeType}</p>}
           {s.sourceMediaId && <IconChipButton disabled={!onSelectSource || busy} onClick={onSelectSource}>View source image</IconChipButton>}
           {!s.sourceMediaId && s.source && <p>Using the independent source snapshot.</p>}
-          {s.asset && <><p>Owner: {s.asset.userId}</p><p>Modified: {new Date(s.asset.updatedAt).toLocaleString()}</p></>}
+          {s.asset && <><ModelInfoRow label="Owner">{s.asset.userId}</ModelInfoRow><ModelInfoRow label="Modified">{new Date(s.asset.updatedAt).toLocaleString()}</ModelInfoRow></>}
         </Collapsible>
       </>}
       {tab === 'edit' && imported && <>
         <BuiltinModelEditPanel key={s.sessionKey} />
-        <p>Edits and selected textures are embedded in a new GLB. <strong>Save New Version</strong> keeps the earlier version, and <strong>Save As New Model</strong> makes a separate model.</p>
       </>}
       {tab === 'edit' && recipe && <>
         <Collapsible label="Source Preparation" icon={<AppIcon kind="image" size={14} />}>
@@ -290,6 +297,7 @@ function EditableModelInspector({ onSelectSource }: { onSelectSource?: () => voi
               rotation[axis] = degrees * Math.PI / 180
               s.setRecipe({ transform: { ...recipe.transform, rotation } })
             }} />
+            <div className="mm-model-field-grid__wide"><ToggleRow label="Readable from both sides" value={recipe.twoSided ?? false} disabled={locked} description={TWO_SIDED_DESCRIPTION} onChange={twoSided => s.setRecipe({ twoSided })} /></div>
           </div>
         </Collapsible>
         {geometry && <Collapsible label="Geometry" icon={<AppIcon kind="layers" size={14} />}>
@@ -297,7 +305,6 @@ function EditableModelInspector({ onSelectSource }: { onSelectSource?: () => voi
             <NumberInputRow label="Depth" value={geometry.depth} min={0.01} max={10} step={0.01} disabled={locked} onChange={depth => s.setRecipe({ geometry: { ...geometry, depth } })} />
             <NumberInputRow label="Curve detail" value={geometry.curveSegments} min={1} max={64} step={1} disabled={locked} onChange={curveSegments => s.setRecipe({ geometry: { ...geometry, curveSegments } })} />
             <SelectRow label="Pivot" value={recipe.transform.pivot} disabled={locked} options={[{ value: 'center', label: 'Center' }, { value: 'bottom', label: 'Bottom' }]} onChange={pivot => s.setRecipe({ transform: { ...recipe.transform, pivot: pivot as 'center' | 'bottom' } })} />
-            <div className="mm-model-field-grid__wide"><ToggleRow label="Readable from both sides" value={recipe.twoSided ?? false} disabled={locked} description={TWO_SIDED_DESCRIPTION} onChange={twoSided => s.setRecipe({ twoSided })} /></div>
             <div className="mm-model-field-grid__wide"><ToggleRow label="Bevel" value={geometry.bevelEnabled} disabled={locked} onChange={bevelEnabled => s.setRecipe({ geometry: { ...geometry, bevelEnabled,
               ...(bevelEnabled ? { bevelSize: geometry.bevelSize > 1e-7 ? geometry.bevelSize : 0.015, bevelThickness: geometry.bevelThickness || 0.015, bevelSegments: geometry.bevelSegments || 3 } : {}) } })} /></div>
             {geometry.bevelEnabled && <>

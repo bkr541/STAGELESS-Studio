@@ -150,3 +150,5 @@ npm run desktop:dist:linux
 ```
 
 Electron Builder writes outputs to `release/`. macOS microphone permission text is included in the packaged application. Code signing and notarization credentials are intentionally not committed to the repository.
+
+The Settings DJ Software selector exposes only Rekordbox. Unsupported provider preferences from older versions fall back to Rekordbox; the provider group no longer displays coming-soon notice cards.

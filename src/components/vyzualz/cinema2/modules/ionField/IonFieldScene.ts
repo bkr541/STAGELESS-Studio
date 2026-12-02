@@ -1,3 +1,4 @@
+import { IonStormClouds } from './IonStormClouds'
 import type * as T from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import { ION_FIELD_PALETTE, ION_FIELD_UNIT, ionFieldFit } from './IonFieldDomain'
@@ -19,9 +20,9 @@ import type { IonFieldPerformance } from './IonFieldPerformance'
  * pool of two jagged ribbons rebuilt when one fires (IonArcScheduler decides when, and enforces the flash limits), each with a point light.
  */
 
-export const ION_FIELD_FILAMENTS = { low: 18, medium: 32, high: 52 } as const
+export const ION_FIELD_FILAMENTS = { low: 12, medium: 20, high: 32 } as const
 const SEGMENTS = 42
-const ARC_POINTS = 17
+const ARC_POINTS = 129
 const ARC_SLOTS = 2
 const OCTAVES = { low: 3, medium: 4, high: 5 } as const
 
@@ -44,17 +45,17 @@ float shaft(vec2 p, vec2 src, vec2 aim, float tight, float reach){
 void main(){
   vec2 p = (vUv - .5) * vec2(uAspect, 1.);
   float t = uTime, sw = uSweep;
-  vec2 q = p * 1.1 + vec2(t * .02, -t * .008);
+  vec2 q = p * 3.2 + vec2(t * .02, -t * .008);
   float warp = fbm(q * .8 + t * .01);
   float smoke = clamp(fbm(q * 1.7 + warp * 1.6) * 1.25 + fbm(q * 3.4 - t * .015 + 9.) * .25 - .1, 0., 1.);
-  float scatter = .08 + 1.1 * smoke;
+  smoke=smoothstep(.3,.78,smoke);float scatter = .015 + .35 * smoke;
   float tight = mix(20., 6., uSpread) * uTightK;
   vec2 sTop = vec2(-.5 * uAspect + sin(sw * .45) * .35 * uAspect, 1.3), aTop = vec2(sin(sw * .5) * .25, -.1);
   vec2 sUnder = vec2(.22 * uAspect * sin(sw * .4 + 2.), -1.35), aUnder = vec2(sin(sw * .4 + 1.) * .3, .12);
   vec2 sLeft = vec2(-.62 * uAspect - .4, .15 + sin(sw * .6) * .35), aLeft = vec2(.1, cos(sw * .6) * .2);
   vec2 sRight = vec2(.62 * uAspect + .4, -.1 + sin(sw * .5 + 1.7) * .35), aRight = vec2(-.1, cos(sw * .5 + 1.7) * .2);
   vec3 col = uBase * (1.25 - .55 * length(p));
-  col += (uB * .35 + uA * .65) * smoke * uFog * clamp(uBackdrop, 0., 1.5) * .045;
+  col += (uB * .35 + uA * .65) * smoke * uFog * clamp(uBackdrop, 0., 1.5) * .38;
   col += uTopC * shaft(p, sTop, aTop, tight, 1.7) * uTop * scatter;
   col += uUnderC * shaft(p, sUnder, aUnder, tight * .9, 1.5) * uUnder * scatter;
   col += uSideLC * shaft(p, sLeft, aLeft, tight, 1.5) * uSide * scatter;
@@ -70,13 +71,15 @@ void main(){
 const FILAMENT_VERTEX = `uniform float uTime; uniform vec3 uCenter; uniform float uUnit; uniform float uSpread; uniform float uWidth; uniform float uJitter;
 attribute vec4 aSeed; attribute vec4 aSeed2;
 varying float vS; varying float vSide; varying vec4 vSeed;
+float boltHash(float x){return fract(sin(x*127.1)*43758.5453);}
+float boltNoise(float s,float seed){float i=floor(s);return mix(boltHash(i+seed),boltHash(i+1.+seed),fract(s))-.5;}
 vec3 path(float s, vec4 a, vec4 b, float t){
-  float ang = a.x * 6.2831 + s * (1.2 + a.y * 2.4) * (a.z > .5 ? 1. : -1.) + t * (.06 + a.w * .12);
-  float rad = (.7 + a.y * 1.3 + b.x * .35 * sin(s * 5. + t * .3)) * uSpread;
-  float elev = (b.y - .5) * 2.0 + sin(s * (2. + b.z * 3.) + t * (.2 + b.w * .25) + a.x * 9.) * .35;
-  vec3 p = vec3(cos(ang) * rad, elev, sin(ang) * rad * .85 + (b.z - .5) * 1.4);
-  p += vec3(sin(s * 47. + t * 13. + a.x * 20.), sin(s * 53. + t * 11. + a.y * 20.), sin(s * 41. + t * 17. + b.x * 20.)) * .035 * uJitter;
-  return p;
+  float angle=a.x*6.283185;vec3 start=vec3(cos(angle)*3.8,(b.y-.5)*5.,sin(angle)*3.8);
+  vec3 end=vec3(cos(angle+1.3+a.y)*1.5,(a.w-.5)*2.,sin(angle+1.3+a.y)*1.7);
+  float seed=a.x*918.+b.x*47.;float j=boltNoise(s*8.,seed)*.4+boltNoise(s*23.,seed+12.)*.16+boltNoise(s*61.,seed+71.)*.055;
+  vec3 p=mix(start,end,s)+vec3(j,boltNoise(s*17.,seed+47.)*.3,j*.7)*sin(s*3.14159);
+  if(b.w>.5){float attach=b.w<1.5?.38:.68;vec3 pivot=mix(start,end,attach);vec3 branchEnd=pivot+vec3(cos(angle+b.w)*1.2,(a.z-.5)*2.4,sin(angle+b.w));p=mix(pivot,branchEnd,s)+vec3(j,j*.7,-j)*sin(s*3.14159);}
+  return p*uSpread+vec3(0.,sin(t*.06+seed)*.06,0.);
 }
 void main(){
   float s = position.x, side = position.y;
@@ -96,8 +99,8 @@ void main(){
   float speed = (.16 + vSeed.y * .34) * uSpeed;
   float ph = fract(vS * (1.2 + vSeed.z * 1.8) - uTime * speed + vSeed.w);
   float head = smoothstep(0., .04, ph) * (1. - smoothstep(.04, .5, ph));
-  float base = .07 + .05 * sin(uTime * (1. + vSeed.x * 3.) + vSeed.y * 20.);
-  float k = (base + head * (1.15 + uBurst * 2.2 + uPulse * .8)) * sin(3.14159 * vS) * edge * uLevel;
+  float base = .13 + .08 * sin(uTime * (1. + vSeed.x * 3.) + vSeed.y * 20.);
+  float k = (base + head * (1.4 + uBurst * 2.2 + uPulse * .7)) * sin(3.14159 * vS) * edge * uLevel;
   vec3 col = mix(uColA, uColB, clamp(head * .9 + uBurst * .3, 0., 1.)) * k;
   gl_FragColor = vec4(col, 1.);
 }`
@@ -115,7 +118,7 @@ const ARC_FRAGMENT = `uniform vec3 uCore; uniform vec3 uEdge; uniform float uAlp
 varying float vT; varying float vSide;
 void main(){
   float e = 1. - abs(vSide), core = e * e * e;
-  gl_FragColor = vec4(mix(uEdge, uCore, core) * (.35 + .65 * e) * uAlpha * (1.2 + core * 1.8), 1.);
+  gl_FragColor = vec4(mix(uEdge, uCore, core) * (.35 + .65 * e) * uAlpha * (2. + core * 12.), 1.);
 }`
 
 function mulberry32(seed: number): () => number {
@@ -139,6 +142,7 @@ type LightName = keyof typeof LIGHTS
 export interface IonFieldLevels { top: number; under: number; left: number; right: number; rim: number; fog: number; backdrop: number; blackout: number; activity: number; level: number }
 
 export class IonFieldScene {
+  private readonly clouds: IonStormClouds
   private readonly THREE: Cinema2ThreeLibrary['THREE']
   private readonly group: T.Group
   private readonly backdrop: T.Mesh
@@ -173,6 +177,7 @@ export class IonFieldScene {
   constructor(private readonly library: Cinema2ThreeLibrary, private readonly root: T.Object3D) {
     const THREE = this.THREE = library.THREE
     this.group = new THREE.Group(); this.group.name = 'IonField'; root.add(this.group)
+    this.clouds = new IonStormClouds(library, this.group)
     this.scratchA = new THREE.Color(); this.scratchB = new THREE.Color()
     this.shaftColors = { top: new THREE.Color(), under: new THREE.Color(), left: new THREE.Color(), right: new THREE.Color(), rim: new THREE.Color() }
     const unit = ION_FIELD_UNIT
@@ -191,8 +196,10 @@ export class IonFieldScene {
     const count = ION_FIELD_FILAMENTS.high, vertices = (SEGMENTS + 1) * 2
     const position = new Float32Array(count * vertices * 3), seed = new Float32Array(count * vertices * 4), seed2 = new Float32Array(count * vertices * 4)
     const index = new Uint32Array(count * SEGMENTS * 6), random = mulberry32(20261202)
+    let trunkA=[0,0,0,0],trunkB=[0,0,0,0]
     for (let f = 0; f < count; f++) {
-      const a = [random(), random(), random(), random()], b = [random(), random(), random(), random()]
+      if(f%3===0){trunkA=[random(),random(),random(),random()];trunkB=[random(),random(),random(),0]}
+      const a=trunkA,b=[...trunkB];b[3]=f%3
       for (let i = 0; i <= SEGMENTS; i++) for (let side = 0; side < 2; side++) {
         const v = f * vertices + i * 2 + side
         position.set([i / SEGMENTS, side ? 1 : -1, 0], v * 3); seed.set(a, v * 4); seed2.set(b, v * 4)
@@ -217,8 +224,9 @@ export class IonFieldScene {
       geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(points * 3), 3))
       geometry.setAttribute('aNext', new THREE.BufferAttribute(new Float32Array(points * 3), 3))
       const info = new Float32Array(points * 2), arcIndex = new Uint16Array((ARC_POINTS - 1) * 6)
-      for (let i = 0; i < ARC_POINTS; i++) { info.set([i / (ARC_POINTS - 1), -1], i * 4); info.set([i / (ARC_POINTS - 1), 1], i * 4 + 2) }
-      for (let i = 0; i < ARC_POINTS - 1; i++) arcIndex.set([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2], i * 6)
+      for (let i = 0; i < ARC_POINTS; i++) { const t=i<65?i/64:((i-65)%16)/15, width=i<65?1:.4; info.set([t,-width],i*4);info.set([t,width],i*4+2) }
+      let edge=0;for (let i = 0; i < ARC_POINTS - 1; i++) { if(i===64||i===80||i===96||i===112)continue;arcIndex.set([i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2],edge++*6) }
+      geometry.setDrawRange(0,edge*6)
       geometry.setAttribute('aInfo', new THREE.BufferAttribute(info, 2)); geometry.setIndex(new THREE.BufferAttribute(arcIndex, 1))
       const material = new THREE.ShaderMaterial({ vertexShader: ARC_VERTEX, fragmentShader: ARC_FRAGMENT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
         uniforms: { uWidth: { value: unit * .02 }, uCore: { value: new THREE.Color() }, uEdge: { value: new THREE.Color() }, uAlpha: { value: 0 } } })
@@ -242,9 +250,10 @@ export class IonFieldScene {
     const bounds = new THREE.Box3().setFromObject(root)
     if (bounds.isEmpty()) { this.hero = null; return }
     const matrix = root.matrix.clone(); root.matrixAutoUpdate = false
+    this.clouds.attach(root)
     this.hero = { root, matrix, center: bounds.getCenter(new THREE.Vector3()), size: bounds.getSize(new THREE.Vector3()) }
   }
-  detachModel(root: T.Object3D): void { if (this.hero?.root === root) this.hero = null }
+  detachModel(root: T.Object3D): void { if (this.hero?.root === root) {this.clouds.detach();this.hero = null} }
 
   /** A jagged bolt from outside the field to a point on the model's face, by midpoint displacement; also where its light sits. */
   private buildArc(slot: number, arc: IonArc): void {
@@ -252,15 +261,25 @@ export class IonFieldScene {
     const reach = unit * .5 * (1.7 + random() * .7)
     const start: [number, number, number] = [arc.direction[0] * reach, arc.direction[1] * reach, arc.direction[2] * reach]
     const end: [number, number, number] = [(random() * 2 - 1) * hx * .4, (random() * 2 - 1) * hy * .4, hz * .5 + unit * .04]
+    if(this.hero){
+      this.hero.root.updateWorldMatrix(true,true)
+      const origin=this.group.localToWorld(new this.THREE.Vector3(...start)),center=this.group.localToWorld(new this.THREE.Vector3())
+      const ray=new this.THREE.Raycaster(origin,center.sub(origin).normalize()),hit=ray.intersectObject(this.hero.root,true)[0]
+      if(hit){const point=this.group.worldToLocal(hit.point.clone());end[0]=point.x;end[1]=point.y;end[2]=point.z}
+    }
     this.slotTarget[slot] = end
     let points: [number, number, number][] = [start, end], amplitude = Math.hypot(end[0] - start[0], end[1] - start[1], end[2] - start[2]) * .2
-    for (let level = 0; level < 4; level++) {
+    for (let level = 0; level < 6; level++) {
       const next: [number, number, number][] = [points[0]!]
       for (let i = 0; i < points.length - 1; i++) {
         const a = points[i]!, b = points[i + 1]!
         next.push([(a[0] + b[0]) / 2 + (random() - .5) * 2 * amplitude, (a[1] + b[1]) / 2 + (random() - .5) * 2 * amplitude, (a[2] + b[2]) / 2 + (random() - .5) * amplitude], b)
       }
       points = next; amplitude *= .55
+    }
+    for(let branch=0;branch<4;branch++){
+      const origin=points[10+Math.floor(random()*42)]!,length=unit*(.25+random()*.6),angle=random()*Math.PI*2
+      for(let j=0;j<16;j++){const u=j/15,noise=(random()-.5)*unit*.08*Math.sin(u*Math.PI);points.push([origin[0]+Math.cos(angle)*length*u+noise,origin[1]+Math.sin(angle)*length*u+noise,origin[2]+(random()-.5)*length*u*.5])}
     }
     const geometry = this.arcGeometries[slot]!, position = geometry.getAttribute('position') as T.BufferAttribute, nextAttribute = geometry.getAttribute('aNext') as T.BufferAttribute
     for (let i = 0; i < ARC_POINTS; i++) {
@@ -273,7 +292,7 @@ export class IonFieldScene {
 
   private set(target: T.Color, rgb: readonly number[]) { return target.setRGB(rgb[0]!, rgb[1]!, rgb[2]!, this.THREE.SRGBColorSpace) }
 
-  apply(p: IonFieldPerformance, quality: string): void {
+  apply(p: IonFieldPerformance, quality: string, camera?: Readonly<{position:readonly [number,number,number]}>): void {
     if (this.disposed) return
     const q = quality === 'low' || quality === 'medium' ? quality : 'high'
     const program = p.program, r = p.response, motion = p.motion, safety = p.safety
@@ -315,9 +334,12 @@ export class IonFieldScene {
       hero.root.matrix.copy(transform); hero.root.matrixWorldNeedsUpdate = true
     }
 
+    this.clouds.update(this.clock,fog,quality,camera)
+
     // Fog and shafts.
     const stageUniforms = this.backdropMaterial.uniforms as Record<string, { value: any }>
     const primary = p.color('primary'), secondary = p.color('secondary'), accent = p.color('accent')
+    this.set(this.clouds.uniforms.ionTint.value,primary).multiplyScalar(intensity*.6)
     this.set(stageUniforms.uBase!.value, p.color('background')); this.set(stageUniforms.uA!.value, primary); this.set(stageUniforms.uB!.value, secondary); this.set(stageUniforms.uC!.value, accent)
     const shaft = (target: T.Color, a: readonly number[], b: readonly number[] | null, mix: number, gain: number) => {
       this.set(this.scratchA, a); if (b) { this.set(this.scratchB, b); this.scratchA.lerp(this.scratchB, mix) }; target.copy(this.scratchA).multiplyScalar(gain * .6)
@@ -332,9 +354,9 @@ export class IonFieldScene {
     for (const name of Object.keys(LIGHTS) as LightName[]) {
       const light = this.lights[name], spec = LIGHTS[name]
       this.set(light.color, spec.role === 'primary' ? primary : secondary)
-      light.intensity = spec.gain * lightLevels[name]; light.visible = light.intensity > .002
+      light.intensity = spec.gain * lightLevels[name] * .65; light.visible = light.intensity > .002
     }
-    this.ambient.intensity = .06 * intensity; this.set(this.ambient.color, primary)
+    this.ambient.intensity = .012 * intensity; this.set(this.ambient.color, primary)
 
     // Filaments.
     const burst = music ? Math.exp(-Math.min(this.dropAge, 8) / .7) * (motion === 'reduced' ? .5 : 1) : 0
@@ -343,7 +365,7 @@ export class IonFieldScene {
     this.set(u.uColA!.value, primary); this.set(u.uColB!.value, secondary)
     u.uTime!.value = this.clock; u.uSpeed!.value = p.n('filament-speed', 1, 0, 2); u.uLevel!.value = level; u.uBurst!.value = burst
     u.uSpread!.value = Math.max(.35, program.spread * (1 - .42 * converge) + .55 * burst); u.uJitter!.value = motion === 'reduced' ? .4 : motion === 'lockoff' ? 0 : 1
-    u.uPulse!.value = kick * clamp01(p.n('reactivity', .75)); u.uWidth!.value = ION_FIELD_UNIT * .012 * (q === 'low' ? 1.3 : 1)
+    u.uPulse!.value = kick * clamp01(p.n('reactivity', .75)); u.uWidth!.value = ION_FIELD_UNIT * .005 * (q === 'low' ? 1.3 : 1)
     this.visibleFilaments = Math.max(1, Math.round(ION_FIELD_FILAMENTS[q] * clamp01(p.n('filament-density', .6, .1, 1) * program.density)))
     this.filamentGeometry.setDrawRange(0, this.visibleFilaments * SEGMENTS * 6)
     this.filaments.visible = level > .004
@@ -360,17 +382,18 @@ export class IonFieldScene {
     const arcPower = p.n('arc-intensity', 1, 0, 1.5)
     for (let slot = 0; slot < ARC_SLOTS; slot++) {
       const arc = arcs.find(a => a.id === this.slotArc[slot]), mesh = this.arcMeshes[slot]!, light = this.arcLights[slot]!, material = this.arcMaterials[slot]!
-      if (!arc) { mesh.visible = false; light.visible = false; light.intensity = 0; continue }
+      if (!arc) { mesh.visible = false; light.visible = false; light.intensity = 0; this.clouds.flash(slot,[0,0,0],0); continue }
       const age = this.scheduler.age(arc)
       // A jagged flicker under full motion; a smooth fade under Reduced Motion.
       const flicker = motion === 'reduced' ? Math.exp(-age / (arc.life * .6)) : Math.exp(-age / (ION_ARC_LIFE_SEC * .45)) * (.7 + .3 * Math.abs(Math.sin(age * 140 + arc.seed)))
       const alpha = arc.power * flicker * arcPower * Math.min(1, level * 1.5)
       const m = material.uniforms as Record<string, { value: any }>
-      this.set(m.uCore!.value, secondary); this.set(m.uEdge!.value, primary); m.uAlpha!.value = alpha; m.uWidth!.value = ION_FIELD_UNIT * .02
+      this.set(m.uCore!.value, secondary); this.set(m.uEdge!.value, primary); m.uAlpha!.value = alpha; m.uWidth!.value = ION_FIELD_UNIT * .009
       mesh.visible = alpha > .004
       const target = this.slotTarget[slot]!
       light.position.set(target[0], target[1], target[2] + ION_FIELD_UNIT * .35); this.set(light.color, accent)
-      light.intensity = 3.2 * alpha; light.visible = alpha > .004
+      this.clouds.flash(slot,target,alpha*2.5)
+      light.intensity = 14 * alpha; light.visible = alpha > .004
     }
   }
 
@@ -381,12 +404,13 @@ export class IonFieldScene {
 
   inspect() {
     const s = this.scheduler.inspect()
-    return { filaments: this.visibleFilaments, arcsActive: s.active, arcsFiredLastSecond: s.firedLastSecond, heroFit: this.heroScale, heroAttached: this.hero !== null, levels: { ...this.levels }, clock: this.clock }
+    return { stormClouds:true,cloudShadowing:'world-density-transmittance',lightningBranches:4, filaments: this.visibleFilaments, arcsActive: s.active, arcsFiredLastSecond: s.firedLastSecond, heroFit: this.heroScale, heroAttached: this.hero !== null, levels: { ...this.levels }, clock: this.clock }
   }
 
   dispose(): void {
     if (this.disposed) return
     this.disposed = true
+    this.clouds.dispose()
     this.group.removeFromParent()
     this.backdrop.geometry.dispose(); this.backdropMaterial.dispose()
     this.filamentGeometry.dispose(); this.filamentMaterial.dispose()

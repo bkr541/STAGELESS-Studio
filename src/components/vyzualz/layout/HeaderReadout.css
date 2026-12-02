@@ -41,11 +41,14 @@
    by the -8px margin. Its three readouts use tighter side padding than a standalone readout. */
 .rv-header-status {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 160px;
+  /* The HEALTH column is as wide as its caption and three icons (95px, padding included), not the 160px it was given, which left empty
+     space to the right of the graphics engine icon. The cluster is 65px narrower by the same amount, so the other three keep their widths. */
+  --vz-health-col: 95px;
+  grid-template-columns: 1.4fr 1fr 1fr var(--vz-health-col);
   flex: 0 0 auto;
   align-items: center;
   box-sizing: border-box;
-  width: calc(clamp(414px, 25vw, 442px) + 26px);
+  width: calc(clamp(414px, 25vw, 442px) + 26px - (160px - var(--vz-health-col)));
   margin-right: -8px;
 }
 .rv-header-status > .vz-header-readout { width: auto; padding-inline: 8px; }
@@ -67,7 +70,7 @@
 .rv-header-search .dv-library-search-row .dv-library-search-input.dv-text-input.has-clear { padding-right: 18px !important; }
 .rv-header-search .dv-library-search-clear { right: 0; top: 50%; }
 @media (max-width: 1100px) {
-  .rv-header-status { width: calc(clamp(340px, 37vw, 390px) + 26px); }
+  .rv-header-status { width: calc(clamp(340px, 37vw, 390px) + 26px - (160px - var(--vz-health-col))); }
 }
 
 /* HEALTH keeps the neighboring readouts' caption, divider and 37px rhythm. Its

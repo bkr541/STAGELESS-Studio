@@ -1,3 +1,4 @@
+import { ModelMaterialImport } from '../../components/vyzualz/media/ModelMaterialImport'
 import type { BuiltinModel } from '../models/domain/builtinModels'
 import { AppIcon } from '../../components/shared/icons/AppIcon'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -170,6 +171,7 @@ export function MediaManagerView({ onOpenLyricManager }: MediaManagerViewProps) 
               onClick={() => createFromImage(selectedMedia)}
             />}
             {modelSelected && <>
+              <ModelMaterialImport disabled={!modelLoaded || modelStatus === 'saving' || builtinExporting} />
               {!builtinModel && <HeaderIconKey label={modelLoaded ? 'Regenerate 3D Model' : 'Generate 3D Model'} title={modelCanGenerate ? undefined : 'Available once the source is prepared (and its foreground confirmed)'} icon={<AppIcon kind="wand" size={15} />} disabled={!modelCanGenerate} onClick={() => { void useModelEditorStore.getState().generate() }} />}
               <HeaderIconKey label="Fit Model" title="Fit the model in the viewport" icon={<AppIcon kind="cameraFocus" size={15} />} disabled={!modelLoaded} onClick={fitModelViewport} />
               <HeaderIconKey label="Reset Camera" title="Reset the viewport camera" icon={<HeaderActionIcon action="reset" />} disabled={!modelLoaded || cameraAtReset} onClick={resetModelCamera} />

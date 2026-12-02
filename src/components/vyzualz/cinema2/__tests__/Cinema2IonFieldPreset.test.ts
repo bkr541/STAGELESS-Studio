@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { IonStormClouds } from '../modules/ionField/IonStormClouds'
 import { describe, expect, it } from 'vitest'
 import { CINEMA2_ION_FIELD_PRESET_MANIFEST as manifest } from '../presets/Cinema2IonFieldPreset'
 import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
@@ -30,6 +31,11 @@ describe('ION FIELD preset', () => {
     expect(param('model').exposure).toBe('hidden')
     expect(param('motion-safety').options!.map(o => o.value)).toEqual(['full', 'reduced', 'lockoff'])
     expect(param('pattern').options).toEqual(ION_FIELD_PATTERNS)
+  })
+  it('authors an unrestricted shared 360-degree camera orbit', () => {
+    expect(manifest.cameras![0]!.rig).toMatchObject({kind:'orbit',radius:5.8,angularVelocityDegreesPerSecond:12})
+    expect(manifest.cameras![0]!.safety?.minPosition?.[2]).toBeLessThan(-5)
+    expect(manifest.cameras![0]!.safety?.maxPosition?.[2]).toBeGreaterThan(5)
   })
   it('fits the model to about 55% of the frame', () => {
     const fit = ionFieldFit({ x: 2, y: 1, z: .3 })
@@ -76,5 +82,21 @@ describe('ION FIELD scene', () => {
     expect(scene.estimateGpuBytes()).toBeGreaterThan(0)
     scene.apply(performance(5, { build: .95 }), 'low'); expect(scene.inspect().levels.blackout).toBeGreaterThan(.5)
     scene.dispose(); scene.dispose()
+  })
+})
+
+describe('ION FIELD cloud transmittance',()=>{
+  it('places fog in front/behind the model and restores material hooks without replacing textures',()=>{
+    const root=new THREE.Group(),clouds=new IonStormClouds({THREE} as Cinema2ThreeLibrary,root)
+    const texture=new THREE.Texture(),material=new THREE.MeshPhysicalMaterial({map:texture}),mesh=new THREE.Mesh(new THREE.BoxGeometry(),material),compile=material.onBeforeCompile,key=material.customProgramCacheKey
+    clouds.attach(mesh);expect(material.onBeforeCompile).not.toBe(compile);expect(material.map).toBe(texture)
+    const shader={uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <lights_fragment_end>'}
+    material.onBeforeCompile(shader as unknown as Parameters<typeof compile>[0],{} as THREE.WebGLRenderer)
+    expect(shader.fragmentShader).toContain('reflectedLight.directSpecular*=ionTransmission')
+    clouds.update(1,.8,'high',{position:[0,0,5.8]})
+    const volumes=root.getObjectByName('IonStormCloudVolumes') as THREE.InstancedMesh,m=new THREE.Matrix4(),z=[]
+    for(let i=0;i<volumes.count;i++){volumes.getMatrixAt(i,m);z.push(m.elements[14]!)}
+    expect(Math.min(...z)).toBeLessThan(-1);expect(Math.max(...z)).toBeGreaterThan(1)
+    clouds.detach();expect(material.onBeforeCompile).toBe(compile);expect(material.customProgramCacheKey).toBe(key);clouds.dispose()
   })
 })

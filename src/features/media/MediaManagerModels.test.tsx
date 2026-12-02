@@ -236,7 +236,7 @@ it('opens the wordmark with organization fields and editing controls for the loa
  expect(Array.from(container.querySelectorAll('.mm-model-inspector .drc-header')).map(header => header.textContent)).toEqual(['Details', 'Tags & Collections', 'Additional Info'])
  expect(container.querySelector<HTMLInputElement>('#model-tags')?.disabled).toBe(false)
  await act(async () => button('Edit').click())
- expect(Array.from(container.querySelectorAll('.mm-model-inspector .drc-header')).map(header => header.textContent)).toEqual(['Transform', 'Sides', 'Materials'])
+ expect(Array.from(container.querySelectorAll('.mm-model-inspector .drc-header')).map(header => header.textContent)).toEqual(['Transform', 'Materials'])
  expect(container.querySelectorAll('.mm-model-inspector input[type="range"]')).toHaveLength(6)
  expect(button('Download Edited GLB').disabled).toBe(true)
  await act(async () => useModelEditorStore.getState().editBuiltin({ scale: 1.4 }))

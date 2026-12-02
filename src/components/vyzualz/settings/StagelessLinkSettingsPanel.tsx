@@ -19,7 +19,7 @@ export function StagelessLinkSettingsPanel() {
       <section className="bk-library" aria-labelledby="vsm-link-heading">
         <div className="bk-library-heading">
           <h2 id="vsm-link-heading" className="vsm-settings-group-title">
-            <AppIcon kind="cast" size={15} color="currentColor" />
+            <AppIcon kind="stagelessLink" size={15} color="currentColor" />
             STAGELESS Link
           </h2>
         </div>

@@ -31,11 +31,15 @@ try {
   await api('music', { energy: .9, build: 1 }); await api('advance', 1); await shot('04-preDropBlackout')
   const built = await state(); assert(built.levels.blackout > .4, `build blackout engages (build ${built.levels.build})`)
   await api('music', { energy: 1, build: 0, bass: .9, high: .8 }); await api('event', 'drop')
-  let maxArcs = 0, worst = 0
-  for (let i = 0; i < 24; i++) { await api('advance', .08); const s = await state(); maxArcs = Math.max(maxArcs, s.arcsActive); worst = Math.max(worst, s.arcsFiredLastSecond); if (i === 3) await shot('05-drop-a'); if (i === 9) await shot('06-drop-b') }
+  let maxArcs = 0, worst = 0, capturedStrike=false
+  for (let i = 0; i < 24; i++) { await api('advance', .08); const s = await state(); maxArcs = Math.max(maxArcs, s.arcsActive); worst = Math.max(worst, s.arcsFiredLastSecond); if (s.arcsActive>0&&!capturedStrike){await shot('05-active-lightning');capturedStrike=true}if (i === 3) await shot('05-drop-a'); if (i === 9) await shot('06-drop-b') }
   assert(worst <= 3, `at most 3 arcs per rolling second (saw ${worst})`)
   await set('motion-safety', 'lockoff'); await api('event', 'kick'); await api('advance', 1)
   assert((await state()).arcsActive === 0, 'Lock Off shows no arcs'); await shot('07-lockoff')
+  await set('motion-safety','full');await set('camera-motion',true);await set('camera-amount',1)
+  const orbit=[];for(let i=0;i<4;i++){await api('advance',8);const snap=await api('snapshot');orbit.push(snap.camera);await shot(`08-orbit-${i}`)}
+  await set('fog',0);await shot('09-fog-off');await set('fog',.7);await shot('10-fog-on')
+  await writeFile(path.join(out,'orbit.json'),JSON.stringify(orbit,null,2))
   assert.deepEqual(errors, [])
   await writeFile(path.join(out, 'report.json'), JSON.stringify({ maxArcs, worst, idle }, null, 2)); console.log(`ION FIELD captures: ${out}; arcs max ${maxArcs}, worst per second ${worst}`)
 } finally { await browser?.close(); server.kill() }

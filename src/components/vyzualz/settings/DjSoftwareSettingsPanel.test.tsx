@@ -179,15 +179,12 @@ describe('DjSoftwareSettingsPanel', () => {
     expect(events().some(event => event.title === 'Library deleted')).toBe(true)
   })
 
-  it('offers non-functional DJ providers as coming-soon choices', async () => {
+  it('offers only Rekordbox and omits the coming-soon notice', async () => {
     const trigger = host.querySelector<HTMLButtonElement>('#vsm-dj-software-select-trigger')
     await act(async () => trigger?.click())
-    const option = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')]
-      .find(candidate => candidate.textContent?.includes('Serato DJ Pro'))
-    await act(async () => option?.click())
-    // The notice is a Notifications entry, not a card beside the inputs.
-    expect(useNotificationStore.getState().pages.react.some(entry => entry.tone === 'info')).toBe(true)
-    expect(host.textContent).not.toContain('not available yet')
-    expect(host.textContent).not.toContain('Rekordbox Library')
+    const options = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')]
+    expect(options.map(option => option.textContent?.trim())).toEqual(['Rekordbox'])
+    expect(host.textContent).not.toContain('Integration coming soon')
+    expect(host.textContent).toContain('Rekordbox Library')
   })
 })

@@ -74,3 +74,7 @@ This license allows non-commercial use only. The owner accepted that restriction
 model on 2026-11-22 (it is the only entry on the Cinema asset allowlist with a non-commercial
 license), so a build that ships Space Boi must stay non-commercial, or the preset must be removed
 or the author's permission obtained first. The shipped file is byte for byte the supplied one.
+
+## STAGELESS Link icon
+
+The user-supplied `stageless_link.svg` identifies its source as “Ibm Cloud Direct Link 2 Connect Streamline Icon” (https://streamlinehq.com). Its two visible 16px paths are preserved in the dedicated `stagelessLink` drawing in `src/components/shared/icons/AppIcon.tsx`; fill inherits the current UI color. The transparent helper rectangle is omitted. Other cast and connection icons are unchanged.

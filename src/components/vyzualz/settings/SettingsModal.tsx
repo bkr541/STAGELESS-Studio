@@ -526,7 +526,7 @@ export const SETTINGS_TABS: Array<{ id: SettingsTab; label: string; icon: AppIco
   { id: 'account', label: 'Account', icon: 'user' },
   { id: 'brand', label: 'Brand Kit', icon: 'image' },
   { id: 'system', label: 'System Settings', icon: 'settings' },
-  { id: 'stageless-link', label: 'STAGELESS Link', icon: 'cast' },
+  { id: 'stageless-link', label: 'STAGELESS Link', icon: 'stagelessLink' },
   { id: 'beta', label: 'Beta & Support', icon: 'mail' },
   { id: 'developer', label: 'Developer', icon: 'cpu' },
 ]

@@ -1054,7 +1054,7 @@ export function VyzualzAudioDock({
           <div className="mum-field vz-dock-link-field">
             <span className="mum-field-label">STAGELESS LINK</span>
             <p className="vz-dock-link-note">Mirrors your Rekordbox decks in its own window. Not connected yet.</p>
-            <IconChipButton icon={<AppIcon kind="cast" size={16} color="currentColor" />} onClick={onOpenStagelessLink}>Open STAGELESS Link window</IconChipButton>
+            <IconChipButton icon={<AppIcon kind="stagelessLink" size={16} color="currentColor" />} onClick={onOpenStagelessLink}>Open STAGELESS Link window</IconChipButton>
           </div>
         ) : !liveInputSelected && rekordboxPopoverMenu}
       </div>

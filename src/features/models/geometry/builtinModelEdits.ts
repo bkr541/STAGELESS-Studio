@@ -85,6 +85,17 @@ export function createBuiltinModelEdit(group: Group, stats: ModelGeometryStats) 
   const originalIors = materials.map(material => 'ior' in material ? material.ior : undefined)
   const originalNormalScales = materials.map(material => material.normalScale.clone())
   const originalTextureLabels = originalMaps.map(savedModelTextureLabel)
+  const originalTextureSwatches = originalMaps.map((map, index) => {
+    try {
+      if (map?.image && typeof document !== 'undefined') {
+        const canvas = document.createElement('canvas'); canvas.width = canvas.height = 64
+        const context = canvas.getContext('2d')
+        if (context) { context.drawImage(map.image as CanvasImageSource, 0, 0, 64, 64); return `url("${canvas.toDataURL()}")` }
+      }
+    } catch { /* A non-readable texture still has its original material color. */ }
+    const color = `#${colors[index]!.getHexString()}`
+    return `linear-gradient(${color}, ${color})`
+  })
   const original: BuiltinModelEditValues = {
     scale: 1,
     rotation: [0, 0, 0],
@@ -206,5 +217,5 @@ export function createBuiltinModelEdit(group: Group, stats: ModelGeometryStats) 
     originalMaterials.forEach(material => material.dispose())
   }
 
-  return { original, originalTextureLabels, apply, restoreOriginalTextures, twoSidedAvailable, reliefWarning, reliefAvailable: () => materials.some(material => material.displacementMap && material.userData.modelHeight) }
+  return { original, originalTextureLabels, originalTextureSwatches, apply, restoreOriginalTextures, twoSidedAvailable, reliefWarning, reliefAvailable: () => materials.some(material => material.displacementMap && material.userData.modelHeight) }
 }

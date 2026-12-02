@@ -7,3 +7,7 @@ The canonical Design projection omits source descriptors already owned by the So
 Everywhere camera distance retains the original display range 11–17, step 0.1 and default 14, projected from the authored Z offset (-3 to 3, default 0). The generic vector presentation metadata is UI-only; editing preserves the other axes. Camera authority and bindings are unchanged.
 
 The four canonical parents use the existing disclosure and control primitives. No new dependencies or parameter schema migration.
+
+The Cinema 2.0 Layers tab uses the same shared parent disclosure (`Collapsible`) and outer control-group inset as Active Source, including the layer icon, heading typography, divider, chevron, body padding and spacing. Layer count stays in the header accessory; authored layer rows remain read-only. Empty and unavailable states use the same group treatment.
+
+Media Manager model editing pairs Material/Surface texture and Metallic/Roughness controls. Readable from both sides lives under Transform. Material GLB import uses an icon-only header action and adds options to the device material library; users choose the target surface with Material. Original surface swatches use the saved color texture, falling back to the original base color. Additional Info reuses the Track Timeline Audio Intelligence Track grid and typography.

@@ -32,19 +32,10 @@ const DJ_SOFTWARE_STORAGE_KEY = 'drmvyz.settings.djSoftware.v1'
 const djSoftwareLog = createLogger('react', 'DjSoftwareSettings')
 const DJ_SOFTWARE_OPTIONS: SelectOption[] = [
   { value: 'rekordbox', label: 'Rekordbox' },
-  { value: 'serato', label: 'Serato DJ Pro', description: 'Coming soon' },
-  { value: 'virtualdj', label: 'VirtualDJ', description: 'Coming soon' },
-  { value: 'traktor', label: 'Traktor Pro', description: 'Coming soon' },
-  { value: 'engine-dj', label: 'Engine DJ', description: 'Coming soon' },
 ]
 
 function readSelectedSoftware(): DjSoftware {
-  try {
-    const stored = window.localStorage.getItem(DJ_SOFTWARE_STORAGE_KEY)
-    if (stored === 'serato' || stored === 'virtualdj' || stored === 'traktor' || stored === 'engine-dj') return stored
-  } catch {
-    // Keep the production default when storage is unavailable.
-  }
+  // Unsupported providers saved by earlier versions resolve to the supported provider.
   return 'rekordbox'
 }
 
@@ -105,7 +96,8 @@ export function DjSoftwareSettingsPanel() {
   }, [])
 
   const handleSoftwareChange = (value: string) => {
-    const next = value as DjSoftware
+    if (value !== 'rekordbox') return
+    const next: DjSoftware = 'rekordbox'
     setSoftware(next)
     try { window.localStorage.setItem(DJ_SOFTWARE_STORAGE_KEY, next) } catch { /* optional preference */ }
     djSoftwareLog.info('DJ software selected', { software: next })
@@ -264,11 +256,6 @@ export function DjSoftwareSettingsView({
             />
           )}
         </div>
-        {!rekordboxSelected && (
-          <DrawerNotice title="Integration coming soon" tone="info" role="status">
-            This integration is not available yet. Rekordbox is currently the only functional provider.
-          </DrawerNotice>
-        )}
       </section>
 
       {rekordboxSelected && (

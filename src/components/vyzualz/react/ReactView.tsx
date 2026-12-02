@@ -1177,7 +1177,7 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
             aria-pressed={stagelessLinkOpen}
             onClick={() => setStagelessLinkOpen(true)}
           >
-            <AppIcon kind="cast" size="16" />
+            <AppIcon kind="stagelessLink" size="16" />
           </button>
         )}
       />}
