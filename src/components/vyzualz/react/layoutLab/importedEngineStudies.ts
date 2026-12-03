@@ -1,6 +1,6 @@
 import type { ReactLiveEngineId } from '../reactEngineCatalog'
 
-/** Backgrounds extracted byte-for-byte from the user-supplied HTML; see docs/layout-lab-design-workbench.md. */
+/** Imported HTML backgrounds, with authored Minimal Dark Material revisions; see docs/layout-lab-design-workbench.md. */
 export const IMPORTED_ENGINE_STUDIES = [
   {
     id: 'luminous-performance-fields', name: 'Luminous Performance Fields', detail: 'Imported HTML · row 1',
