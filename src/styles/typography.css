@@ -96,15 +96,18 @@
 :root body .rv-engine-card--compact .rv-engine-dropdown-label {
   font-size: clamp(11px, 11cqi, 16px);
 }
-/* Layout Lab's engine-name display role uses the bundled Modular face in every mockup variant. */
+/* Shared engine artwork display role, used by Layout Lab and the production selector. */
 :root {
   --type-engine-mockup-family: 'STAGELESS Modular', var(--font-ui, sans-serif);
   --type-engine-mockup-weight: 200;
 }
-:root body .ll-eng-card .rv-engine-dropdown-label {
+:root body :is(.ll-eng-card, .rv-engine-card--material) .rv-engine-dropdown-label {
   font-family: var(--type-engine-mockup-family);
   font-weight: var(--type-engine-mockup-weight);
   font-synthesis: none;
+}
+:root body .rv-engine-card--material :is(.rv-engine-dropdown-eyebrow, .rv-engine-dropdown-label) {
+  color: #f0f3f4;
 }
 .rv-engine-dropdown-pixel-label {
   width: auto;

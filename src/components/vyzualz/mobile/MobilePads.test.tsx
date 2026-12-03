@@ -87,6 +87,12 @@ describe('mobile engine dropdown', () => {
     const options = [...container.querySelectorAll<HTMLButtonElement>('.rv-engine-dropdown-option')]
     expect(options.map(option => option.getAttribute('data-engine')).sort()).toEqual([...MOBILE_DISABLED_ENGINES].sort())
     expect(options.every(option => option.disabled && option.getAttribute('aria-disabled') === 'true')).toBe(true)
+    const cards = [...container.querySelectorAll<HTMLButtonElement>('.rv-engine-card--material')]
+    expect(cards).toHaveLength(6)
+    for (const card of cards) {
+      expect(card.querySelector('img')?.getAttribute('src')).toBe(`/layout-lab/engine-backgrounds/minimal-dark-material-surfaces-${card.dataset.engine}.svg`)
+      expect(card.querySelector('.rv-engine-dropdown-icon')).toBeNull()
+    }
     await act(async () => options[0].click())
     expect(onEngineChange).not.toHaveBeenCalled()
   })

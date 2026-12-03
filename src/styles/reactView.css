@@ -5450,6 +5450,45 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   border-color: var(--rv-preset-neutral-border);
 }
 
+/* Approved Minimal Dark Material Surfaces, shared with the Layout Lab study. */
+.rv-engine-card--material {
+  display: flex;
+  align-items: center;
+  background: #0b1012;
+  border-color: rgba(212, 215, 219, .42);
+  box-shadow: none;
+}
+.rv-engine-card--material::before { content: none; }
+.rv-engine-dropdown-artwork {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.rv-engine-dropdown-artwork img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+}
+.rv-engine-dropdown-artwork::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(9, 14, 17, .22), transparent 70%);
+}
+.rv-engine-card--material .rv-engine-dropdown-copy {
+  width: 100%;
+  gap: 5px;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, .75);
+}
+.rv-engine-card--material .rv-engine-dropdown-preset[aria-hidden='true'] { display: none; }
+.rv-engine-card.rv-engine-card--material:not([aria-pressed='true']):is(:hover, :focus-visible, [aria-expanded='true']) {
+  border-color: #4ac7db;
+  box-shadow: inset 0 0 0 1px #4ac7db66;
+}
+
 .rv-engine-dropdown-popover {
   --rv-engine-menu-duration: 180ms;
   position: fixed;

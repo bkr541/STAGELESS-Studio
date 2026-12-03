@@ -6,6 +6,11 @@ import type { ReactEngineId } from './ReactTypes'
 import { REACT_ENGINE_CATALOG, REACT_ENGINE_IDS } from './reactEngineCatalog'
 import { ReactEngineBlueprint } from './ReactEngineBlueprint'
 
+/** The approved Layout Lab surfaces are shared with the live engine selector. */
+const ENGINE_MATERIAL_ARTWORK: Partial<Record<ReactEngineId, string>> = Object.fromEntries(
+  REACT_ENGINE_IDS.map(id => [id, `/layout-lab/engine-backgrounds/minimal-dark-material-surfaces-${id}.svg`]),
+)
+
 /** Decorative blueprint geometry for the Cinema engine identity. */
 export function Cinema2EngineBlueprint() {
   return (
@@ -22,17 +27,21 @@ export function Cinema2EngineBlueprint() {
   )
 }
 
-export function ReactEngineCardContents({ engineId, presetName, pixelLabel = false }: {
+export function ReactEngineCardContents({ engineId, presetName, pixelLabel = false, materialSurface = false }: {
   engineId: ReactEngineId
   presetName?: string | null
   pixelLabel?: boolean
+  materialSurface?: boolean
 }) {
   const label = REACT_ENGINE_CATALOG[engineId].label
+  const artwork = materialSurface ? ENGINE_MATERIAL_ARTWORK[engineId] : undefined
   return (
     <>
-      <span className="rv-engine-dropdown-icon" aria-hidden="true">
+      {artwork ? <span className="rv-engine-dropdown-artwork" aria-hidden="true">
+        <img src={artwork} alt="" decoding="async" />
+      </span> : <span className="rv-engine-dropdown-icon" aria-hidden="true">
         {engineId === 'cinema2' ? <Cinema2EngineBlueprint /> : <ReactEngineBlueprint engineId={engineId} />}
-      </span>
+      </span>}
       <span className="rv-engine-dropdown-copy">
         <span className="rv-engine-dropdown-eyebrow">Engine</span>
         <span className="rv-engine-dropdown-label">
@@ -159,7 +168,7 @@ export function ReactEngineBrowser({ presetName = null, engineId, onEngineChange
     }}>
       <button
         type="button"
-        className="rv-engine-dropdown-trigger rv-engine-card"
+        className="rv-engine-dropdown-trigger rv-engine-card rv-engine-card--material"
         ref={triggerRef}
         data-engine={activeReactEngineId}
         aria-haspopup="listbox"
@@ -169,7 +178,7 @@ export function ReactEngineBrowser({ presetName = null, engineId, onEngineChange
         title="Choose React engine"
         onClick={() => open ? close() : setOpen(true)}
       >
-        <ReactEngineCardContents engineId={activeReactEngineId} presetName={presetName} />
+        <ReactEngineCardContents engineId={activeReactEngineId} presetName={presetName} materialSurface />
       </button>
 
       <div className="rv-engine-dropdown-popover" {...popoverAttributes} ref={popoverRef}>
@@ -187,7 +196,7 @@ export function ReactEngineBrowser({ presetName = null, engineId, onEngineChange
               aria-disabled={unavailable || undefined}
               disabled={unavailable}
               data-unavailable={unavailable || undefined}
-              className="rv-engine-dropdown-option rv-engine-card"
+              className="rv-engine-dropdown-option rv-engine-card rv-engine-card--material"
               data-engine={engineId}
               title={unavailable ? `${REACT_ENGINE_CATALOG[engineId].label}: ${disabledReason}` : REACT_ENGINE_CATALOG[engineId].description}
               onClick={() => {
@@ -197,7 +206,7 @@ export function ReactEngineBrowser({ presetName = null, engineId, onEngineChange
                 triggerRef.current?.focus({ preventScroll: true })
               }}
             >
-              <ReactEngineCardContents engineId={engineId} pixelLabel={engineId === 'pixGrid'} />
+              <ReactEngineCardContents engineId={engineId} materialSurface />
             </button>
             )
           })}
