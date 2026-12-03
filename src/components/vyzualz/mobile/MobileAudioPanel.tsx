@@ -27,13 +27,22 @@ export function MobileAudioPanel() {
   const [tab, setTab] = useState<AudioTab>(engine.source === 'microphone' ? 'Mic' : 'Track')
   const [loadingTrackId, setLoadingTrackId] = useState<string | null>(null)
   const [trackError, setTrackError] = useState<string | null>(null)
+  const [micPending, setMicPending] = useState(false)
+  const [micStartError, setMicStartError] = useState<string | null>(null)
+  const micPendingRef = useRef(false)
 
   useEffect(() => { void useAudioStore.getState().loadSavedTracks() }, [])
 
   const listening = engine.source === 'microphone' && engine.liveInputActive
   const toggleMic = useCallback(() => {
-    // Starting must happen inside this tap: phone browsers only allow the microphone prompt from a user gesture.
-    void engine.setSource(listening ? 'file' : 'microphone')
+    if (micPendingRef.current) return
+    micPendingRef.current = true
+    setMicPending(true)
+    setMicStartError(null)
+    // Start directly from the tap; do not await a permissions query or another UI operation first.
+    void (listening ? engine.setSource('file') : engine.setSource('microphone', { useSystemMicrophone: true }))
+      .catch(error => setMicStartError(error instanceof Error ? error.message : 'Microphone could not start. Please retry.'))
+      .finally(() => { micPendingRef.current = false; setMicPending(false) })
   }, [engine, listening])
 
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -64,15 +73,19 @@ export function MobileAudioPanel() {
     }
   }, [engine])
 
+  const micError = micStartError ?? engine.micError
   return <section className="mobile-audio" aria-label="Audio source">
-    <UnderlineTabs className="dv-underline-tabs--equal" tabs={[{ id: 'Mic', label: 'Mic' }, { id: 'Track', label: 'Track' }]}
+    <UnderlineTabs className="dv-underline-tabs--equal" tabs={[{ id: 'Mic', label: 'Mic' }, { id: 'Track', label: 'Track', disabled: micPending }]}
       activeTab={tab} onChange={id => setTab(id as AudioTab)} ariaLabel="Audio source" />
     {tab === 'Mic' && <div className="mobile-audio-body">
-      <p className="mobile-audio-status" role="status" data-listening={listening || undefined}>
-        {listening ? 'Listening to the microphone' : engine.micError ?? 'The visuals react to sound this phone hears.'}
+      <p className="mobile-audio-status" role="status" data-listening={listening || undefined} data-error={!listening && !micPending && !!micError || undefined}>
+        {micPending ? 'Waiting for microphone access…' : listening ? 'Listening to the microphone' : micError ?? 'The visuals react to sound this phone hears.'}
       </p>
-      <IconChipButton tone={listening ? 'default' : 'primary'} icon={<AppIcon kind="waveform" size={16} />} onClick={toggleMic}>
-        {listening ? 'Stop listening' : 'Start listening'}
+      {!listening && !micPending && micError && <p className="mobile-audio-status">
+        If microphone access is blocked, allow Microphone for your browser in phone Settings and for this site in the browser. Then tap Start listening again. If no permission prompt appears, reload the page or open it directly in Safari or Chrome.
+      </p>}
+      <IconChipButton labeled disabled={micPending} tone={listening ? 'default' : 'primary'} icon={<AppIcon kind="waveform" size={16} />} onClick={toggleMic}>
+        {micPending ? 'Connecting…' : listening ? 'Stop listening' : 'Start listening'}
       </IconChipButton>
     </div>}
     {tab === 'Track' && <div className="mobile-audio-body">

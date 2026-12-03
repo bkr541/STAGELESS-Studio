@@ -367,6 +367,37 @@ describe('useAudioEngine Live Input lifecycle', () => {
     expect(FakeAudioContext.instances[0]?.gains[2]?.gain.value).toBe(1)
   })
 
+  it('uses the system microphone on mobile without changing the saved desktop device', async () => {
+    const stream = new FakeMediaStream()
+    getUserMedia.mockResolvedValue(stream as unknown as MediaStream)
+    const old = engine?.liveInputDeviceId ?? ''
+    try {
+      act(() => engine?.setLiveInputDevice('remembered-interface'))
+      await act(async () => { await engine?.setSource('microphone', { useSystemMicrophone: true }) })
+      expect(getUserMedia).toHaveBeenCalledWith({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false })
+      expect(engine?.liveInputActive).toBe(true)
+      expect(engine?.liveInputDeviceId).toBe('remembered-interface')
+    } finally {
+      await act(async () => { await engine?.setSource('file') })
+      act(() => engine?.setLiveInputDevice(old))
+    }
+  })
+
+  it('retries mobile processing-constraint failures with a basic audio request, never permission denial', async () => {
+    const stream = new FakeMediaStream()
+    getUserMedia.mockRejectedValueOnce(new DOMException('unsupported', 'OverconstrainedError'))
+      .mockResolvedValueOnce(stream as unknown as MediaStream)
+    await act(async () => { await engine?.setSource('microphone', { useSystemMicrophone: true }) })
+    expect(getUserMedia).toHaveBeenLastCalledWith({ audio: true, video: false })
+    expect(engine?.liveInputActive).toBe(true)
+    await act(async () => { await engine?.setSource('file') })
+    getUserMedia.mockClear().mockRejectedValueOnce(new DOMException('Permission denied', 'NotAllowedError'))
+    await act(async () => { await engine?.setSource('microphone', { useSystemMicrophone: true }) })
+    expect(getUserMedia).toHaveBeenCalledTimes(1)
+    expect(engine?.liveInputActive).toBe(false)
+    expect(engine?.micError).toContain('Permission denied')
+  })
+
   it('cleans up an acquired stream if Web Audio source-node initialization fails', async () => {
     const stream = new FakeMediaStream()
     getUserMedia.mockResolvedValue(stream as unknown as MediaStream)

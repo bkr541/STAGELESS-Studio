@@ -4,8 +4,8 @@ Phones use the same sign-in screen and Supabase session as desktop. After sign-i
 
 ## Who gets it
 `src/components/vyzualz/mobile/mobileDevice.ts`, decided once per page load in `App.tsx`.
-- A phone is touch-first (`pointer: coarse`, `hover: none`, touch points) with a short viewport side of at most 820 CSS px. iPads (including iPadOS, which reports a Mac user agent with touch points) and Android tablets stay on the desktop app.
-- Override: `?view=mobile` or `?view=desktop` in the address is remembered in `localStorage`. The Remote page has a "Use desktop version" link (it stores the choice and reloads).
+- Recognized phones use the mobile shell regardless of viewport size. Phone-sized touch screens can still be detected when the browser requests a desktop site; unknown touch-first devices use the short-viewport heuristic. iPads and typical Android tablets stay on desktop.
+- There is no user layout switch. Legacy `?view=` parameters and `drmvyz.mobile.viewPreference.v1` are ignored and removed on startup.
 - The Mobile App Preview frame is always a phone, so a desktop can see the mobile screens.
 - The shell is a lazy chunk (`MobileApp`), so desktop users never download it.
 
@@ -19,6 +19,9 @@ Phones use the same sign-in screen and Supabase session as desktop. After sign-i
 The stage is mounted by the shell, not by a page, and positioned over the Visualizer page's slot. It keeps its WebGL context while the user is on other pages (Perform's Controls needs the runtime), but rendering is suspended whenever the Visualizer page is not showing or the tab is hidden. A pad press or preset choice writes to the shared store (`cinema2Workspace`), which is what the stage renders.
 
 No preset is chosen for the user: the desktop auto-activates a default preset, the phone does not.
+
+## Mobile microphone
+Start listening requests the system-default microphone directly from the tap, resumes the shared Web Audio context and retries only unsupported capture constraints with basic audio capture. If access is denied, enable the browser and site microphone permissions before retrying. Audio analysis remains shared with desktop and microphone audio is not monitored through the speakers.
 
 ## Pad sync
 Pad assignments follow the account (`docs/mobile-stage-links.md`, table `performance_pad_sets`). `usePerformancePadSync` runs for both apps once signed in; `PerformancePadSync` holds the rules.

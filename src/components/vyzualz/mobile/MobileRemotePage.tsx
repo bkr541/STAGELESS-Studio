@@ -1,5 +1,4 @@
 import { AppIcon } from '../../shared/icons/AppIcon'
-import { switchView } from './mobileDevice'
 
 /** Remote: a mockup for now. Controlling a desktop from the phone is a later phase. */
 export function MobileRemotePage() {
@@ -13,6 +12,5 @@ export function MobileRemotePage() {
       <li data-state="online"><span className="mobile-remote-dot" aria-hidden="true" /><div><strong>Studio Mac</strong><small>Online · Cinema 2.0 · Afterhours</small></div><button type="button" disabled>Connect</button></li>
       <li data-state="offline"><span className="mobile-remote-dot" aria-hidden="true" /><div><strong>Laptop</strong><small>Offline · last seen yesterday</small></div><button type="button" disabled>Connect</button></li>
     </ul>
-    <button type="button" className="mobile-link-button" onClick={() => switchView('desktop')}>Use desktop version</button>
   </div>
 }

@@ -35,6 +35,7 @@ html, body { overscroll-behavior: none; touch-action: manipulation; -webkit-tap-
 .mobile-audio-body { display: flex; flex-direction: column; gap: 10px; }
 .mobile-audio-status { margin: 0; color: var(--color-text-muted); font: var(--type-field-value); line-height: 1.5; }
 .mobile-audio-status[data-listening] { color: var(--color-primary); }
+.mobile-audio-body > .dv-icon-chip--labeled { align-self: flex-start; min-height: 44px; }
 .mobile-audio-status[data-error] { color: var(--color-danger, #df706d); }
 .mobile-audio-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
 .mobile-audio-transport { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -61,7 +62,6 @@ html, body { overscroll-behavior: none; touch-action: manipulation; -webkit-tap-
 .mobile-remote-list button { min-height: 36px; padding: 0 14px; border: 1px solid var(--color-border); border-radius: 4px; background: transparent; color: var(--color-text-muted); font: var(--type-field-value); }
 .mobile-remote-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-text-muted); opacity: .5; }
 .mobile-remote-list [data-state='online'] .mobile-remote-dot { background: #64b98b; opacity: 1; box-shadow: 0 0 8px #64b98b; }
-.mobile-link-button { align-self: center; min-height: 44px; padding: 0 16px; border: 0; background: transparent; color: var(--color-primary); font: var(--type-field-value); text-decoration: underline; cursor: pointer; }
 
 /* Perform > Controls: the inspector is shown as production shows it in the React view: no extra surface, long descriptions hidden, and the
    parent groups 12px in from the edges (the same rules the Visualizer preview uses). */

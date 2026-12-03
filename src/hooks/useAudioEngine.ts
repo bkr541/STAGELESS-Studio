@@ -123,9 +123,12 @@ function readStoredLiveInputDeviceId(): string {
   try { return window.localStorage.getItem(LIVE_INPUT_DEVICE_STORAGE_KEY) ?? '' } catch { return '' }
 }
 
+/** A phone explicitly requests the system microphone, never a remembered desktop input. */
+export type AudioSourceOptions = AudioSourceMutationOptions & { useSystemMicrophone?: boolean }
+
 export interface AudioEngine {
   source: AudioSource
-  setSource: (s: AudioSource, options?: AudioSourceMutationOptions) => Promise<void>
+  setSource: (s: AudioSource, options?: AudioSourceOptions) => Promise<void>
   micError: string | null
   /** Why the current track's media element could not load or play. Cleared when the next track starts loading. */
   trackLoadError: string | null
@@ -577,7 +580,7 @@ export function useAudioEngine(): AudioEngine {
   // ── Build audio graph ───────────────────────────────────────────────────────
   const ensureContext = useCallback(() => {
     if (ctxRef.current) {
-      if (ctxRef.current.state === 'suspended') ctxRef.current.resume()
+      if (ctxRef.current.state === 'suspended') void ctxRef.current.resume().catch(() => undefined)
       return ctxRef.current
     }
 
@@ -876,7 +879,7 @@ export function useAudioEngine(): AudioEngine {
     } catch { /* Device listing is a convenience; Live Input still works on the default input. */ }
   }, [])
 
-  const connectMicSource = useCallback(async (requestId: number): Promise<boolean> => {
+  const connectMicSource = useCallback(async (requestId: number, useSystemMicrophone = false): Promise<boolean> => {
     setMicError(null)
     let ctx: AudioContext
     try {
@@ -893,12 +896,21 @@ export function useAudioEngine(): AudioEngine {
       return false
     }
 
+    // Initiate resume while the Start Listening tap still owns user activation.
+    // Do not await it before getUserMedia: that would defer the permission request.
+    let resumeAttempt: Promise<void> | undefined
     let stream: MediaStream | null = null
     let micNode: MediaStreamAudioSourceNode | null = null
     try {
       // Voice-call processing (echo cancellation, noise suppression, auto gain) flattens and suppresses music.
       const processing = { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-      const chosenDeviceId = liveInputDeviceIdRef.current
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error('Microphone capture is unavailable in this browser or context. Open the app directly over HTTPS.')
+      }
+      if (useSystemMicrophone && ctx.state !== 'running') {
+        resumeAttempt = ctx.resume().catch(() => undefined)
+      }
+      const chosenDeviceId = useSystemMicrophone ? '' : liveInputDeviceIdRef.current
       let usingSystemDefault = !chosenDeviceId
       try {
         stream = await navigator.mediaDevices.getUserMedia({
@@ -907,13 +919,35 @@ export function useAudioEngine(): AudioEngine {
         })
       } catch (err) {
         // A remembered device that is no longer connected falls back to the system default instead of failing Live Input.
-        if (!chosenDeviceId || !(err instanceof DOMException) || (err.name !== 'OverconstrainedError' && err.name !== 'NotFoundError')) throw err
-        stream = await navigator.mediaDevices.getUserMedia({ audio: processing, video: false })
-        usingSystemDefault = true
+        if (disposedRef.current || sourceRequestIdRef.current !== requestId) return false
+        const name = err && typeof err === 'object' && 'name' in err ? String(err.name) : ''
+        if (useSystemMicrophone && ['OverconstrainedError', 'NotSupportedError', 'TypeError'].includes(name)) {
+          // Some mobile browsers reject processing constraints. Never retry a denied permission.
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+        } else if (chosenDeviceId && ['OverconstrainedError', 'NotFoundError'].includes(name)) {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: processing, video: false })
+          usingSystemDefault = true
+        } else throw err
       }
       if (disposedRef.current || sourceRequestIdRef.current !== requestId) {
         stream.getTracks().forEach(track => track.stop())
         return false
+      }
+
+      if (useSystemMicrophone && ctx.state !== 'running') {
+        // A browser can leave resume pending indefinitely. Bound the wait after permission resolves.
+        let timeout: ReturnType<typeof setTimeout> | undefined
+        try {
+          await Promise.race([
+            resumeAttempt ?? ctx.resume().catch(() => undefined),
+            new Promise<void>(resolve => { timeout = setTimeout(resolve, 3000) }),
+          ])
+        } finally { if (timeout !== undefined) clearTimeout(timeout) }
+        if (disposedRef.current || sourceRequestIdRef.current !== requestId) {
+          stream.getTracks().forEach(track => track.stop())
+          return false
+        }
+        if (ctx.state !== 'running') throw new Error('Microphone permission was granted, but audio could not start. Tap Start listening again.')
       }
 
       // Silence the program path before the live node is connected. The shared
@@ -967,6 +1001,10 @@ export function useAudioEngine(): AudioEngine {
       setLiveInputDeviceLabel(tracks[0]?.label || (usingSystemDefault ? 'System Default' : 'Selected device'))
       return true
     } catch (err) {
+      if (disposedRef.current || sourceRequestIdRef.current !== requestId) {
+        stream?.getTracks().forEach(track => track.stop())
+        return false
+      }
       micEndedCleanupRef.current?.()
       micEndedCleanupRef.current = null
       if (micNode) {
@@ -1018,7 +1056,7 @@ export function useAudioEngine(): AudioEngine {
     activeSourceNodeRef.current = bassG
   }, [ensureContext])
 
-  const setSource = useCallback(async (s: AudioSource, options: AudioSourceMutationOptions = {}) => {
+  const setSource = useCallback(async (s: AudioSource, options: AudioSourceOptions = {}) => {
     if (!requestAudioSourceMutation(options)) return
     const requestId = ++sourceRequestIdRef.current
     const previousSource = sourceRef.current
@@ -1036,7 +1074,7 @@ export function useAudioEngine(): AudioEngine {
       setIsPlaying(previousSource === 'file' ? previousTransportPlaying : false)
       return
     } else if (s === 'microphone') {
-      const connected = await connectMicSource(requestId)
+      const connected = await connectMicSource(requestId, options.useSystemMicrophone)
       if (disposedRef.current || sourceRequestIdRef.current !== requestId) return
       if (!connected) {
         // A failed permission/device request must not commit a false Live Input

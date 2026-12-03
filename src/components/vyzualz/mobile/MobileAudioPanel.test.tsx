@@ -35,7 +35,7 @@ let container: HTMLElement
 let root: ReturnType<typeof createRoot>
 
 beforeEach(async () => {
-  Object.assign(engine, { source: 'file', currentTrack: null })
+  Object.assign(engine, { source: 'file', currentTrack: null, micError: null, liveInputActive: false })
   engine.replaceTracks.mockClear(); engine.setSource.mockClear(); engine.play.mockClear()
   container = document.createElement('div')
   document.body.appendChild(container)
@@ -52,6 +52,23 @@ async function choose(file: File) {
   Object.defineProperty(input, 'files', { value: [file], configurable: true })
   await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })) })
 }
+
+describe('phone microphone', () => {
+  it('requests the default microphone from the button tap', async () => {
+    await act(async () => [...container.querySelectorAll('button')].find(b => b.textContent === 'Mic')!.click())
+    const button = container.querySelector<HTMLButtonElement>('button[aria-label="Start listening"]')!
+    expect(button.textContent).toContain('Start listening')
+    await act(async () => button.click())
+    expect(engine.setSource).toHaveBeenCalledWith('microphone', { useSystemMicrophone: true })
+  })
+  it('shows recovery instructions and leaves retry available after permission denial', async () => {
+    engine.micError = 'Live Input access failed: Permission denied'
+    await act(async () => root.render(<MobileAudioPanel />))
+    await act(async () => [...container.querySelectorAll('button')].find(b => b.textContent === 'Mic')!.click())
+    expect(container.textContent).toContain('allow Microphone')
+    expect(container.querySelector<HTMLButtonElement>('button[aria-label="Start listening"]')?.disabled).toBe(false)
+  })
+})
 
 describe('phone file picker', () => {
   it('offers the system file picker for audio files', () => {
