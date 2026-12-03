@@ -163,10 +163,10 @@ describe('LIVEWIRE shared camera authority', () => {
     expect(disabled.position).toEqual([0, 0.19, 6.9])
   })
 
-  it('keeps the floor-anchored maximum text envelope inside both landscape and portrait projections', () => {
+  it.each(['unified', 'depth', 'offset', 'sequential', 'orbit'])('keeps the %s floor-anchored maximum text envelope inside landscape and portrait projections', layout => {
     // Use the maximum-size requested two-line layout and the real framing bounds.
     for (const viewport of [{ width: 1920, height: 1080, dpr: 1 }, { width: 540, height: 960, dpr: 1 }]) {
-      const settings = { 'auto-performance': true, 'camera-amount': 1, text: 'WWWWWWWWWWWW', 'line-2-text': 'WWWWWWWW', 'line-mode': 'two', 'glyph-scale': 1.5 }
+      const settings = { 'auto-performance': true, 'camera-amount': 1, text: 'WWWWWWWWWWWW', 'line-2-text': 'WWWWWWWW', 'line-mode': 'two', 'glyph-scale': 1.5, layout }
       const frames = cameraRun(settings, { sectionType: 'build', build: 0.95, event: 'drop', eventId: 23, eventTime: 1 }, viewport)
       const compiled = cinema2NativePresetRegistry.compile(CINEMA2_LIVEWIRE_PRESET_ID)
       if (!compiled.ok) throw new Error(JSON.stringify(compiled.diagnostics))

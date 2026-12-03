@@ -2,6 +2,7 @@ import { cinema2StableId, type Cinema2ModuleTypeId } from '../contracts/Cinema2N
 import type { Cinema2ModuleParameterReadFacet, Cinema2ModuleTypeDefinition, Cinema2ModuleUpdateContext } from './Cinema2ModuleContracts'
 import { createCinema2SayItNativeModuleDefinition } from './Cinema2SayItNativeModule'
 import { Cinema2LivewireBridge, LIVEWIRE_PATTERNS, type LivewirePerformance } from './livewire/Cinema2LivewireBridge'
+import { readLivewireLayout, resolveLivewireTextLayout } from './livewire/Cinema2LivewireTextLayout'
 import { buildLivewireGlyphAsset, LIVEWIRE_GLYPH_METRICS } from './livewire/Cinema2LivewireGlyphs'
 import { CINEMA2_SAY_IT_PATTERN_IDS } from './sayIt/Cinema2SayItPatternController'
 import { disposeObject } from './three/Cinema2ThreeAssetCache'
@@ -15,7 +16,7 @@ export function createCinema2LivewireNativeModuleDefinition(options: TypographyO
     version: 1,
     create(context) {
       let state: LivewirePerformance = {
-        coverage: 0.45, intensity: 1, period: 4, motion: 0.8, playing: false,
+        coverage: 0.45, intensity: 1, period: 4, motion: 0.8, playing: false, layout: 'unified',
         energy: 0, vocal: 0, kick: 0, snare: 0, transient: 0, build: 0, drop: 0, silence: 0,
       }
       const adapt = (parameters: Cinema2ModuleParameterReadFacet, hostSync = true): Cinema2ModuleParameterReadFacet => ({
@@ -37,6 +38,7 @@ export function createCinema2LivewireNativeModuleDefinition(options: TypographyO
         defaultText: 'LIVEWIRE',
         displayName: 'LIVEWIRE',
         textTransition: 'power',
+        resolveLayout: resolveLivewireTextLayout,
         assets: { acquire: buildLivewireGlyphAsset, release: asset => disposeObject(asset.scene) },
         createBridge: (gl, library, asset) => new Cinema2LivewireBridge(gl, library, asset, () => state),
         ...options,
@@ -61,6 +63,7 @@ export function createCinema2LivewireNativeModuleDefinition(options: TypographyO
               period: number('cycleSeconds', 4, 2, 12),
               motion: number('motionAmount', 0.8, 0, 1),
               playing,
+              layout: readLivewireLayout(parameters.get('layout')),
               energy: 0.72 * signal('energy') + 0.28 * signal('bass'),
               vocal: signal('vocal'),
               kick: signal('ledKick'),

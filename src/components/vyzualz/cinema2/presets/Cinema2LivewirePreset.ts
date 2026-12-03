@@ -7,7 +7,8 @@ import {
 import { CINEMA2_REFLECTIVE_FLOOR_EFFECT_TYPE_ID } from '../effects/Cinema2ReflectiveFloorEffect'
 import { CINEMA2_WET_CONCRETE_TEXTURE_ASSET_ID } from '../assets/Cinema2TextureAssetManifest'
 import { CINEMA2_LIVEWIRE_MODULE_TYPE_ID } from '../modules/Cinema2LivewireNativeModule'
-import { LIVEWIRE_FLOOR_Y, LIVEWIRE_PATTERNS } from '../modules/livewire/Cinema2LivewireBridge'
+import { LIVEWIRE_PATTERNS } from '../modules/livewire/Cinema2LivewireBridge'
+import { LIVEWIRE_FLOOR_Y, LIVEWIRE_LAYOUT_OPTIONS } from '../modules/livewire/Cinema2LivewireTextLayout'
 import { cinema2AutoTargets } from './Cinema2AutoPerformanceAuthoring'
 import { withCinema2MoodDrives } from './Cinema2MoodConductorAuthoring'
 import { CINEMA2_SAY_IT_AUTHORED_PRESET_MANIFEST } from './Cinema2SayItPreset'
@@ -32,8 +33,10 @@ const removed = new Set([
 const overrides: Record<string, Partial<Cinema2ParameterManifest>> = {
   text: { defaultValue: 'LIVEWIRE' },
   'line-mode': { defaultValue: 'one' },
+  // Preserve the old saved enum for backwards-compatible state restore; no longer exposed or bound.
+  alignment: { exposure: 'hidden' },
   tracking: { defaultValue: 0.04 },
-  'line-spacing': { defaultValue: 0.84 },
+  'line-spacing': { label: 'Word Spacing', defaultValue: 0.84, description: 'Separation between word groups in Unified, Depth, Offset and Orbit.', metadata: { livewireMultipleText: true, livewireSpacing: true } },
   'glyph-scale': { label: 'Letter Scale', defaultValue: 0.42 },
   motion: { defaultValue: 0.8, description: 'Scales LED sweep travel and musical accents. At zero the pattern holds a static pose.' },
   'auto-performance': { defaultValue: false, description: 'Let the music choose LED accents, pattern timing, camera shots and bloom. Follows the System Settings default.' },
@@ -57,7 +60,7 @@ function slider(name: string, label: string, group: 'design' | 'effects', initia
   }
 }
 
-const bindings = Object.fromEntries(Object.entries(sourceModule.parameterBindings ?? {}).filter(([, binding]) => !removed.has(binding.$ref)))
+const bindings = Object.fromEntries(Object.entries(sourceModule.parameterBindings ?? {}).filter(([, binding]) => !removed.has(binding.$ref) && binding.$ref !== id('alignment')))
 const active = ref('auto-performance')
 const cameraRef = cinema2Ref(template.cameras![0]!.id)
 const cameraPosition = { kind: 'camera' as const, ref: cameraRef, property: 'transform.position' }
@@ -122,6 +125,10 @@ const manifest: Cinema2NativePresetManifest = {
   ],
   parameters: [
     ...template.parameters!.filter(parameter => !removed.has(parameter.id)).map(parameter => ({ ...parameter, ...overrides[parameter.id.replace('livewire-', '')] }) as Cinema2ParameterManifest),
+    { ...template.parameters!.find(parameter => parameter.id === id('alignment'))!,
+      id: id('layout'), label: 'Layout', defaultValue: 'unified', options: LIVEWIRE_LAYOUT_OPTIONS,
+      description: 'Choose the floor-grounded arrangement of multiple words.', metadata: { livewireMultipleText: true },
+      modulatable: false, choreographable: false },
     { id: id('camera-motion'), label: 'Camera Motion', type: 'boolean', defaultValue: true,
       section: 'Design', designParentGroup: 'design', group: 'Camera', order: 20, exposure: 'primary', persistence: 'preset', reset: 'authored-default',
       description: 'Enable the bounded camera drift and musical shots.', modulatable: false, choreographable: false },
@@ -139,11 +146,11 @@ const manifest: Cinema2NativePresetManifest = {
   modules: [{
     ...sourceModule, typeId: CINEMA2_LIVEWIRE_MODULE_TYPE_ID,
     parameters: {
-      ...sourceModule.parameters, line1Text: 'LIVEWIRE', lineMode: 'one', pattern: 'trace',
+      ...sourceModule.parameters, line1Text: 'LIVEWIRE', lineMode: 'one', pattern: 'trace', layout: 'unified',
       highlightSweep: 0, environmentIntensity: 0.14, autoPerformance: false,
       coverage: 0.45, intensity: 1, energy: 0, bass: 0, highs: 0, vocal: 0,
     },
-    parameterBindings: { ...bindings, coverage: ref('coverage'), intensity: ref('intensity'), autoPerformance: active },
+    parameterBindings: { ...bindings, layout: ref('layout'), coverage: ref('coverage'), intensity: ref('intensity'), autoPerformance: active },
   }],
   scene: {
     ...scene,
@@ -164,7 +171,7 @@ const manifest: Cinema2NativePresetManifest = {
     controls: { motionEnabled: ref('camera-motion'), masterMotionAmount: ref('camera-amount'),
       motionSafety: ref('motion-safety'), tempoSync: ref('bpm-sync') },
     smoothingMs: 420,
-    safety: { ...camera.safety, minPosition: [-0.82, -0.25, 6.35], maxPosition: [0.82, 0.79, 7.8],
+    safety: { ...camera.safety, minPosition: [-2.45, -0.42, 6.0], maxPosition: [2.45, 4.9, 7.8],
       maxPositionOffset: [0.82, 0.6, 0.9], maxTargetOffset: [0.24, 2, 0], minFovDegrees: 35.4, maxFovDegrees: 35.6 },
   })),
   lighting: { ...template.lighting, lights: template.lighting!.lights.map(light => {

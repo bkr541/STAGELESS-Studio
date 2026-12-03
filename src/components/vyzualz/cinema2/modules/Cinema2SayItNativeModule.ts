@@ -47,6 +47,8 @@ import {
   CINEMA2_SAY_IT_DEFAULT_TEXT,
   resolveCinema2SayItTextLayout,
   type Cinema2SayItAlignment,
+  type Cinema2SayItLayoutOptions,
+  type Cinema2SayItTextInput,
   type Cinema2GlyphMetrics,
   type Cinema2SayItTextLayout,
 } from './sayIt/Cinema2SayItTextLayout'
@@ -134,6 +136,8 @@ export function createCinema2SayItNativeModuleDefinition(options: {
   now?: () => number
   /** How a typed-text change plays (Settings → Transitions → Animate text changes); each preset on this core picks its own. */
   textTransition?: Cinema2SayItTextTransitionStyle
+  /** Optional preset-specific spatial layout; other typography presets retain the shared resolver. */
+  resolveLayout?: (input: Cinema2SayItTextInput, options: Readonly<Cinema2SayItLayoutOptions>, variant: unknown) => Readonly<Cinema2SayItTextLayout>
 } = {}): Readonly<Cinema2ModuleTypeDefinition> {
   const displayName = options.displayName ?? 'SAY IT'
   const defaultText = options.defaultText ?? CINEMA2_SAY_IT_DEFAULT_TEXT
@@ -173,9 +177,11 @@ export function createCinema2SayItNativeModuleDefinition(options: {
       let motionProgram: Cinema2SayItMotionProgram = 'tumble'
       let motionSafety: Cinema2SayItMotionSafety = 'full'
       let materialStyle: Cinema2SayItMaterialStyle = 'chrome'
-      let layout: Readonly<Cinema2SayItTextLayout> = resolveCinema2SayItTextLayout({ line1: defaultText, line2: '' }, {
-        alignment: 'center', lineMode: 'two', tracking: 0.06, lineSpacing: 0.7, glyphScale: 1,
-      }, options.glyphMetrics)
+      const initialInput = { line1: defaultText, line2: '' }
+      const initialSettings = { alignment: 'center', lineMode: 'two', tracking: 0.06, lineSpacing: 0.7, glyphScale: 1 } as const
+      let layout: Readonly<Cinema2SayItTextLayout> = options.resolveLayout
+        ? options.resolveLayout(initialInput, initialSettings, context.parameters.get('layout'))
+        : resolveCinema2SayItTextLayout(initialInput, initialSettings, options.glyphMetrics)
       let layoutKey = ''
       const textChanges = new Cinema2TextChangeTracker<Readonly<Cinema2SayItTextLayout>>(CINEMA2_SAY_IT_TEXT_TRANSITION_SECONDS)
       const patternControls = new Cinema2PatternControlResolver<Cinema2AfterhoursTriggerId>()
@@ -190,7 +196,7 @@ export function createCinema2SayItNativeModuleDefinition(options: {
       let triggerSourceIdentity: string | null = null
       let triggerContextGeneration: number | null = null
       let drawState: Readonly<Cinema2SayItDrawState> = Object.freeze({
-        poses: resolveCinema2SayItGlyphPoses(0, { cycleSeconds: 8, motionAmount: 1, spread: 1, program: motionProgram }, layout.glyphs),
+        poses: resolveCinema2SayItGlyphPoses(0, { cycleSeconds: 8, motionAmount: options.resolveLayout ? 0 : 1, spread: 1, program: motionProgram }, layout.glyphs),
         color: Object.freeze([0.82, 0.84, 0.88] as const),
         ledOutlineEnabled: true,
         outlineColor: Object.freeze([0.16, 0.92, 1] as const),
@@ -412,10 +418,14 @@ export function createCinema2SayItNativeModuleDefinition(options: {
             const tracking = readNumber(parameters.get('tracking'), -0.15, 0.5) ?? 0.06
             const lineSpacing = readNumber(parameters.get('lineSpacing'), 0.55, 1.2) ?? 0.7
             const glyphScale = readNumber(parameters.get('glyphScale'), 0.35, 1.5) ?? 1
-            const nextLayoutKey = JSON.stringify([line1Text, line2Text, alignment, lineMode, tracking, lineSpacing, glyphScale])
+            const variant = options.resolveLayout ? parameters.get('layout') : undefined
+            const nextLayoutKey = JSON.stringify([line1Text, line2Text, alignment, lineMode, tracking, lineSpacing, glyphScale, variant])
             if (nextLayoutKey !== layoutKey) {
               layoutKey = nextLayoutKey
-              layout = resolveCinema2SayItTextLayout({ line1: line1Text, line2: line2Text }, { alignment, lineMode, tracking, lineSpacing, glyphScale }, options.glyphMetrics)
+              const input = { line1: line1Text, line2: line2Text }
+              const settings = { alignment, lineMode, tracking, lineSpacing, glyphScale }
+              layout = options.resolveLayout ? options.resolveLayout(input, settings, variant)
+                : resolveCinema2SayItTextLayout(input, settings, options.glyphMetrics)
               contentDiagnostics = []
               if (layout.truncated) contentDiagnostics.push({
                 code: 'CINEMA2_SAY_IT_TEXT_TRUNCATED',

@@ -136,7 +136,7 @@ export function resolveCinema2SayItGlyphPoses(
   })
 
   const separated = separateGlyphs(rawPoses, glyphs)
-  return Object.freeze(rawPoses.map((pose, index) => Object.freeze({ ...pose, position: separated[index]! })))
+  return Object.freeze(rawPoses.map((pose, index) => Object.freeze({ ...pose, position: separated[index]!, rotation: Object.freeze([pose.rotation[0], pose.rotation[1] + (glyphs[index]!.layoutYaw ?? 0), pose.rotation[2]] as const) })))
 }
 
 const SEPARATION_ITERATIONS = 32

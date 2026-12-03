@@ -1,3 +1,4 @@
+import { livewireTextGroups } from '../modules/livewire/Cinema2LivewireTextGroups'
 import {
   CINEMA2_DESIGN_PARENT_GROUP_IDS,
   type Cinema2DesignParentGroup,
@@ -664,6 +665,11 @@ function resolveSectionId(authored: string | undefined): Cinema2InspectorSection
 
 /** Optional authored selector with a fallback value and a show-all switch for automatic performances. */
 function matchesInspectorSelection(definition: Readonly<Cinema2CompiledParameterDefinition>, values: Readonly<Record<string, Cinema2JsonValue>>): boolean {
+  if (definition.metadata?.livewireMultipleText === true) {
+    const groups = livewireTextGroups({ line1: values['livewire-text'], line2: values['livewire-line-2-text'] }, values['livewire-line-mode'])
+    if (groups.length < 2) return false
+    if (definition.metadata.livewireSpacing === true && values['livewire-layout'] === 'sequential') return false
+  }
   const rule = definition.metadata?.inspectorSelection
   if (!rule || typeof rule !== 'object' || Array.isArray(rule)) return true
   const { selector, fallback, sentinel, expected, showAll, destination, trigger } = rule as Record<string, Cinema2JsonValue>

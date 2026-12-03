@@ -32,6 +32,8 @@ export interface Cinema2SayItLayoutGlyph {
   characterIndex: number
   position: readonly [number, number, number]
   scale: number
+  /** Optional static yaw for spatial typography layouts. */
+  layoutYaw?: number
 }
 
 export interface Cinema2SayItTextLayout {

@@ -82,6 +82,9 @@ export interface Cinema2CameraFraming {
   readonly target: Cinema2Vector3
   readonly min: Cinema2Vector3
   readonly max: Cinema2Vector3
+  /** Optional content-specific static shot and bounded, tempo-driven camera arc. */
+  readonly basePosition?: Cinema2Vector3
+  readonly orbitArcDegrees?: number
 }
 
 interface CameraPose {
@@ -269,7 +272,7 @@ export class Cinema2CameraRuntime {
     this.lastControlledTrack = track; this.lastControlledTime = time; this.lastControlledGeneration = frame.contextGeneration
     const framing = this.readFraming?.()
     const cameraControls = Object.values(camera.controls ?? {}).map(ref => this.parameters.getValue(ref.$ref as Cinema2ParameterId))
-    const signature = JSON.stringify(framing ? [cameraControls, framing.target] : cameraControls)
+    const signature = JSON.stringify(framing ? [cameraControls, framing.target, framing.basePosition, framing.orbitArcDegrees] : cameraControls)
     const controlsChanged = signature !== this.controlsSignature
     this.controlsSignature = signature
     const motionEnabled = !camera.controls?.motionEnabled || readToggleControl(camera.controls, 'motionEnabled', this.parameters)
@@ -284,6 +287,14 @@ export class Cinema2CameraRuntime {
     const authoredTimeSec = tempoState ? this.flightTimeSec : frame.elapsedTimeSec
     const motionTimeSec = motion?.povTraversal ? authoredTimeSec : hardMotionOff ? 0 : authoredTimeSec * motionSafety.travelScale
     let pose = this.resolveBaseRig(camera, frame, motionTimeSec, framing?.target)
+    if (framing?.basePosition) pose = { ...pose, position: framing.basePosition }
+    if (framing?.orbitArcDegrees && !hardMotionOff) {
+      const angle = degreesToRadians(framing.orbitArcDegrees) * motionPermission
+        * Math.sin((tempoState?.beats ?? motionTimeSec * 2) * Math.PI / 8)
+      const x = pose.position[0] - pose.target[0], z = pose.position[2] - pose.target[2]
+      pose = { ...pose, position: freezeVec3([pose.target[0] + x * Math.cos(angle) + z * Math.sin(angle),
+        pose.position[1], pose.target[2] - x * Math.sin(angle) + z * Math.cos(angle)]) }
+    }
     pose = applyAuthoredTransition(camera, pose, hardMotionOff ? 0 : frame.elapsedTimeSec * motionSafety.travelScale)
     const safetyReference = clonePose(pose)
     pose = this.applyUserControls(camera, pose, safety)
