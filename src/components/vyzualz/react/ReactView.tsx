@@ -57,7 +57,7 @@ import {
   createLaserDmxShowManagerRuntimeSectionPrograms,
 } from '../showManager/LaserDmxShowManagerDomain'
 import { useRgbWaveformStore } from '../../../features/waveform/rgbWaveformStorage'
-import { useStagelessLinkIntegrationEnabled } from '../../../features/stagelessLink/stagelessLinkSettings'
+import { useStagelessLinkIntegrationEnabled, useShowRekordboxDecks } from '../../../features/stagelessLink/stagelessLinkSettings'
 import { TrackTimelineIcon } from './trackTimeline/TrackTimelineIcon'
 import { resolveTrackTimelineAvailability } from './trackTimeline/trackTimelineAvailability'
 import { RailTabs } from '../layout/RailTabs'
@@ -140,6 +140,11 @@ const ReactTrackMapStrip = lazy(() =>
 const LaserDmxLayersPanel = lazy(() =>
   import('./LaserDmxLayersPanel').then((module) => ({
     default: module.LaserDmxLayersPanel,
+  })),
+)
+const RekordboxDecksPanel = lazy(() =>
+  import('./stagelessLink/RekordboxDecksPanel').then((module) => ({
+    default: module.RekordboxDecksPanel,
   })),
 )
 const StagelessLinkModal = lazy(() =>
@@ -316,9 +321,12 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
     () => resolveReactWorkspaceComposition(activeReactEngineId, laserDmxWorkspaceMode, beamEditorVisible, cinema2PresetId),
     [activeReactEngineId, laserDmxWorkspaceMode, beamEditorVisible, cinema2PresetId],
   )
+  const stagelessLinkEnabled = useStagelessLinkIntegrationEnabled()
+  const showDecksPreference = useShowRekordboxDecks()
+  const showRekordboxDecks = stagelessLinkEnabled && showDecksPreference
   const lowerSurfaces = useMemo(
-    () => getReactLowerSurfaces(workspaceComposition),
-    [workspaceComposition],
+    () => getReactLowerSurfaces(workspaceComposition, showRekordboxDecks),
+    [workspaceComposition, showRekordboxDecks],
   )
   const leftTabs = useMemo<RailTabOption<ReactLeftTab>[]>(
     () =>
@@ -357,7 +365,7 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
     const ceiling = column ? column.clientHeight - toolbarHeight - MIN_STAGE_HEIGHT : MAX_LOWER_SURFACE_HEIGHT
     setLowerSurfaceHeight(Math.max(MIN_LOWER_SURFACE_HEIGHT, Math.min(next, ceiling)))
   }, [])
-  const activeLowerSurface = isReactLowerSurfaceAvailable(lowerSurface, workspaceComposition)
+  const activeLowerSurface = isReactLowerSurfaceAvailable(lowerSurface, workspaceComposition, showRekordboxDecks)
     ? lowerSurface
     : (lowerSurfaces[0] ?? 'trackMap')
   const leftTab = isReactLeftTabAvailable(preferredLeftTab, workspaceComposition) ? preferredLeftTab : defaultLeftTab
@@ -366,7 +374,6 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
   const [trackMapLaneIconsExpanded, setTrackMapLaneIconsExpanded] = useState(false)
   const [trackTimelineOpen, setTrackTimelineOpen] = useState(false)
   const [stagelessLinkRequested, setStagelessLinkOpen] = useState(false)
-  const stagelessLinkEnabled = useStagelessLinkIntegrationEnabled()
   // Turning the integration off closes the window and removes the dock key.
   const stagelessLinkOpen = stagelessLinkEnabled && stagelessLinkRequested
   useEffect(() => { if (!stagelessLinkEnabled) setStagelessLinkOpen(false) }, [stagelessLinkEnabled])
@@ -959,6 +966,7 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
             <section
               ref={lowerWorkspaceRef}
               className="rv-lower-workspace"
+              data-rekordbox-decks={showRekordboxDecks ? 'true' : undefined}
               data-collapsed={lowerWorkspaceCollapsed ? 'true' : undefined}
               data-resized={lowerSurfaceHeight != null ? 'true' : undefined}
               style={lowerSurfaceHeight != null ? ({ '--rv-lower-surface-height': `${lowerSurfaceHeight}px` } as CSSProperties) : undefined}
@@ -986,7 +994,7 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
                   }
                   onClick={() => setLowerWorkspaceCollapsed((value) => !value)}
                 />
-                {!backgrounded && <div className="rv-lower-workspace-tabs dv-underline-tabs" role="tablist" aria-label="Timeline surfaces">
+                {!backgrounded && <div className={`rv-lower-workspace-tabs dv-underline-tabs${showRekordboxDecks ? ' dv-underline-tabs--wrap' : ''}`} role="tablist" aria-label="Timeline surfaces">
                   {lowerSurfaces.map((surface) => (
                     <span key={surface} className="rv-lower-workspace-tab-wrap">
                       <button
@@ -1060,6 +1068,13 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
                   className="rv-lower-workspace-surface"
                 >
                   <ReactPerformancePads embedded />
+                </div>
+              )}
+              {showRekordboxDecks && activeLowerSurface === 'rekordboxDecks' && !lowerWorkspaceCollapsed && !stageFocus && (
+                <div className="rv-lower-workspace-surface rv-lower-workspace-surface--rekordbox-decks">
+                  <Suspense fallback={<LazyWorkspaceFallback label="Rekordbox Decks" />}>
+                    <RekordboxDecksPanel />
+                  </Suspense>
                 </div>
               )}
               </>}

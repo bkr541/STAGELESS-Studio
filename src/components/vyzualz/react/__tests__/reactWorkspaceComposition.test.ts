@@ -12,6 +12,16 @@ import {
 } from '../reactWorkspaceComposition'
 
 describe('React workspace composition', () => {
+  it('appends Rekordbox Decks only when enabled, after Performance Pads on every engine', () => {
+    for (const engine of ['cinema2', 'headliner', 'xyScope', 'canvas', 'laserDmx', 'pixGrid'] as ReactEngineId[]) {
+      const composition = resolveReactWorkspaceComposition(engine, 'beamMatrix', false)
+      expect(getReactLowerSurfaces(composition)).toEqual(['trackMap', 'performancePads'])
+      expect(getReactLowerSurfaces(composition, true)).toEqual(['trackMap', 'performancePads', 'rekordboxDecks'])
+      expect(isReactLowerSurfaceAvailable('rekordboxDecks', composition, true)).toBe(true)
+      expect(isReactLowerSurfaceAvailable('rekordboxDecks', composition, false)).toBe(false)
+    }
+  })
+
   it('keeps shared Track Map visible for every engine', () => {
     const engines: ReactEngineId[] = [
       'shaderPads',

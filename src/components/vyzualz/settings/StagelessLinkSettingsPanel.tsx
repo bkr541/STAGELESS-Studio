@@ -3,7 +3,7 @@ import { AppIcon } from '../../shared/icons/AppIcon'
 import { ToggleRow } from '../react/ReactControlRows'
 import { DjSoftwareSettingsPanel } from './DjSoftwareSettingsPanel'
 import { refreshRekordboxLinkTestLog, setRekordboxLinkTestLog, useRekordboxLinkStore } from '../../../features/stagelessLink/rekordboxLinkStore'
-import { useStagelessLinkIntegrationEnabled, writeStagelessLinkIntegrationEnabled } from '../../../features/stagelessLink/stagelessLinkSettings'
+import { useStagelessLinkIntegrationEnabled, writeStagelessLinkIntegrationEnabled, useShowRekordboxDecks, writeShowRekordboxDecks } from '../../../features/stagelessLink/stagelessLinkSettings'
 
 type LinkSection = 'dj-software' | 'integration'
 
@@ -11,6 +11,7 @@ type LinkSection = 'dj-software' | 'integration'
 export function StagelessLinkSettingsPanel() {
   const [section, setSection] = useState<LinkSection>('dj-software')
   const integration = useStagelessLinkIntegrationEnabled()
+  const showDecks = useShowRekordboxDecks()
   const testLogAvailable = useRekordboxLinkStore(store => store.testLogAvailable)
   const testLogActive = useRekordboxLinkStore(store => store.testLogActive)
   useEffect(() => { void refreshRekordboxLinkTestLog() }, [])
@@ -47,7 +48,7 @@ export function StagelessLinkSettingsPanel() {
               <div className="vsm-settings-group-heading">
                 <div>
                   <h2>Integration</h2>
-                  <p>Gate for the Rekordbox integration. While off, the STAGELESS Link window, its dock key and its Audio Source option are hidden and STAGELESS does not read Rekordbox.</p>
+                  <p>Gate for the Rekordbox integration. While off, the STAGELESS Link window, its dock key and its Audio Source option and Rekordbox Decks tab are hidden and STAGELESS does not read Rekordbox.</p>
                 </div>
               </div>
               <ToggleRow
@@ -55,6 +56,14 @@ export function StagelessLinkSettingsPanel() {
                 label="Rekordbox Integration"
                 value={integration}
                 onChange={writeStagelessLinkIntegrationEnabled}
+              />
+              <ToggleRow
+                id="vsm-link-show-decks"
+                label="Show Rekordbox decks"
+                description="Show live Rekordbox deck information beside Performance Pads in React."
+                value={showDecks}
+                disabled={!integration}
+                onChange={writeShowRekordboxDecks}
               />
               {testLogAvailable && (
                 <ToggleRow

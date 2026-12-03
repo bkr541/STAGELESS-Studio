@@ -2,12 +2,13 @@ import { isCinema2TextPreset } from '../cinema2/text/Cinema2TextConfiguration'
 import type { ReactEngineId } from './ReactTypes'
 
 export type ReactLeftTab = 'workspace' | 'media' | 'layers' | 'pool'
-export type ReactLowerSurface = 'trackMap' | 'performancePads'
+export type ReactLowerSurface = 'trackMap' | 'performancePads' | 'rekordboxDecks'
 export type ReactWorkspaceTabLabel = 'SETUP' | 'SOURCE' | 'RIG' | 'LAYOUT'
 
 const REACT_LOWER_SURFACE_LABELS: Record<ReactLowerSurface, string> = {
   trackMap: 'Track Map',
   performancePads: 'Performance Pads',
+  rekordboxDecks: 'Rekordbox Decks',
 }
 
 export interface ReactWorkspaceComposition {
@@ -130,10 +131,12 @@ export function getReactDefaultLeftTab(
 /** Returns lower-workspace surfaces in their canonical left-to-right order. */
 export function getReactLowerSurfaces(
   composition: ReactWorkspaceComposition,
+  showRekordboxDecks = false,
 ): ReactLowerSurface[] {
   const surfaces: ReactLowerSurface[] = []
   if (composition.showTrackMap) surfaces.push('trackMap')
   if (composition.showPerformancePads) surfaces.push('performancePads')
+  if (showRekordboxDecks) surfaces.push('rekordboxDecks')
   return surfaces
 }
 
@@ -144,6 +147,7 @@ export function getReactLowerSurfaceLabel(surface: ReactLowerSurface): string {
 export function isReactLowerSurfaceAvailable(
   surface: ReactLowerSurface,
   composition: ReactWorkspaceComposition,
+  showRekordboxDecks = false,
 ): boolean {
-  return getReactLowerSurfaces(composition).includes(surface)
+  return getReactLowerSurfaces(composition, showRekordboxDecks).includes(surface)
 }

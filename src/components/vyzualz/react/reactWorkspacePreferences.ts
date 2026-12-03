@@ -30,7 +30,7 @@ export function readReactWorkspacePreferences(): ReactWorkspacePreferences {
         ? parsed.lowerWorkspaceCollapsed
         : DEFAULTS.lowerWorkspaceCollapsed,
       lowerSurface:
-        parsed.lowerSurface === 'performancePads'
+        parsed.lowerSurface === 'performancePads' || parsed.lowerSurface === 'rekordboxDecks'
           ? parsed.lowerSurface
           : 'trackMap',
       leftTab: parsed.leftTab === 'media' || parsed.leftTab === 'layers'

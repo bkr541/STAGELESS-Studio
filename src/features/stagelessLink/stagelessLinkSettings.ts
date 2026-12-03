@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 /** STAGELESS Link preferences (this device). The integration gate defaults to off; nothing reads Rekordbox until it is on. */
 export const STAGELESS_LINK_INTEGRATION_KEY = 'drmvyz.settings.stagelessLink.integration.v1'
+export const STAGELESS_LINK_SHOW_DECKS_KEY = 'drmvyz.settings.stagelessLink.showRekordboxDecks.v1'
 export const STAGELESS_LINK_REKORDBOX_VERSION_KEY = 'drmvyz.settings.stagelessLink.rekordboxVersion.v1'
 
 /**
@@ -46,3 +47,20 @@ export function readRekordboxVersion(): RekordboxVersion {
   return REKORDBOX_VERSION_NUMBERS.find(value => value === stored) ?? DEFAULT_REKORDBOX_VERSION
 }
 export function writeRekordboxVersion(version: string): void { write(STAGELESS_LINK_REKORDBOX_VERSION_KEY, version) }
+
+/** Display preference only: the integration gate continues to own the native reader. */
+export function readShowRekordboxDecks(): boolean { return read(STAGELESS_LINK_SHOW_DECKS_KEY) === 'true' }
+const showDecksListeners = new Set<() => void>()
+export function writeShowRekordboxDecks(enabled: boolean): void {
+  write(STAGELESS_LINK_SHOW_DECKS_KEY, String(enabled))
+  showDecksListeners.forEach(listener => listener())
+}
+export function subscribeShowRekordboxDecks(listener: () => void): () => void {
+  showDecksListeners.add(listener)
+  const onStorage = (event: StorageEvent) => { if (event.key === STAGELESS_LINK_SHOW_DECKS_KEY || event.key === null) listener() }
+  window.addEventListener('storage', onStorage)
+  return () => { showDecksListeners.delete(listener); window.removeEventListener('storage', onStorage) }
+}
+export function useShowRekordboxDecks(): boolean {
+  return useSyncExternalStore(subscribeShowRekordboxDecks, readShowRekordboxDecks, () => false)
+}

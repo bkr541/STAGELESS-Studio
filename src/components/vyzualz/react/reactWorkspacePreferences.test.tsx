@@ -4,7 +4,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { useReactWorkspacePreferences } from './reactWorkspacePreferences'
+import { readReactWorkspacePreferences, writeReactWorkspacePreferences, useReactWorkspacePreferences } from './reactWorkspacePreferences'
 
 function Harness() {
   const preferences = useReactWorkspacePreferences()
@@ -48,6 +48,11 @@ afterEach(() => {
 })
 
 describe('React workspace preferences', () => {
+  it('restores the Rekordbox Decks surface when saved', () => {
+    writeReactWorkspacePreferences({ ...readReactWorkspacePreferences(), lowerSurface: 'rekordboxDecks' })
+    expect(readReactWorkspacePreferences().lowerSurface).toBe('rekordboxDecks')
+  })
+
   it('survives React View unmount and remount', () => {
     const buttons = [...(container?.querySelectorAll<HTMLButtonElement>('button') ?? [])]
     act(() => buttons.forEach(button => button.click()))

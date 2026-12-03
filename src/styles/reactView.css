@@ -6255,6 +6255,10 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   gap: 4px;
 }
 
+/* Only the opt-in third-tab layout can wrap; leave the existing toolbar alone. */
+.rv-lower-workspace[data-rekordbox-decks='true'] .rv-lower-workspace-tabs { min-width: 0; }
+.rv-lower-workspace[data-rekordbox-decks='true'] .rv-lower-workspace-actions { flex-shrink: 0; }
+
 .rv-lower-workspace-tab-wrap {
   position: relative;
   display: inline-flex;

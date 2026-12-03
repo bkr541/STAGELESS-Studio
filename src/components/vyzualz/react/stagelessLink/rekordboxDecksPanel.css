@@ -1,0 +1,74 @@
+/* Embedded timeline surface: reuse the workspace, underline tabs and shared
+   Badge/NoticeCard treatments. No popup-specific dimensions or new theme. */
+.rb-decks-panel {
+  display: grid;
+  gap: var(--workspace-control-gap, 9px);
+  padding: 0 var(--workspace-rail-inset, 12px) var(--workspace-control-gap, 9px);
+  min-width: 0;
+  color: var(--color-text);
+  font: var(--type-field-value);
+}
+.rb-decks-session {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px var(--workspace-control-gap, 9px);
+  color: var(--color-text-muted);
+}
+.rb-decks-session > [role="status"] { min-width: 0; max-width: 100%; }
+.rb-decks-session .dv-badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.rb-decks-recording { color: var(--color-accent); }
+.rb-decks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--workspace-control-gap, 9px);
+}
+.rb-decks-channel {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: var(--workspace-control-gap, 9px);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-group, 6px);
+  background: var(--color-panel);
+}
+.rb-decks-channel-heading,
+.rb-decks-track-row,
+.rb-decks-transport {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--workspace-control-gap, 9px);
+  min-width: 0;
+}
+.rb-decks-channel-heading h3 {
+  margin: 0;
+  font: var(--type-nested-group-heading);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--color-text-strong);
+}
+.rb-decks-track { display: grid; gap: 3px; min-width: 0; }
+.rb-decks-track strong, .rb-decks-track > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-decks-track strong { font: var(--type-dock-track-title); color: var(--color-text-strong); }
+.rb-decks-track > span { font: var(--type-dock-track-detail); color: var(--color-text-muted); }
+.rb-decks-tempo { display: grid; gap: 3px; text-align: right; flex-shrink: 0; }
+.rb-decks-tempo strong { font: var(--type-dock-bpm); color: var(--color-primary); font-variant-numeric: tabular-nums; }
+.rb-decks-tempo > span { font: var(--type-dock-track-detail); color: var(--color-text-muted); }
+.rb-decks-transport { color: var(--color-text-muted); font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+.rb-decks-transport b { color: var(--color-text-strong); font-weight: 600; }
+.rb-decks-progress { height: 3px; border-radius: 2px; overflow: hidden; background: var(--color-border-faint); }
+.rb-decks-progress i { display: block; height: 100%; background: var(--color-primary); }
+.rb-decks-facts, .rb-decks-master {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px var(--workspace-control-gap, 9px);
+  margin: 0;
+  padding: 6px 0 0;
+  border-top: 1px solid var(--color-border-faint);
+}
+.rb-decks-master { padding: 0; border-top: 0; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+.rb-decks-fact { min-width: 0; display: grid; gap: 3px; }
+.rb-decks-fact dt { color: var(--color-text-muted); font: var(--type-field-label); line-height: 1.2; }
+.rb-decks-fact dd { margin: 0; color: var(--color-text-strong); font: var(--type-field-value); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

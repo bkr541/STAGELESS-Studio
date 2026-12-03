@@ -7,16 +7,7 @@ import { useRekordboxLinkStore, type RekordboxLinkDeck, type RekordboxLinkState 
  * shown as a dash. Play/pause is inferred from the time moving. Which deck is master, bar counter and phrases are not shown by Rekordbox.
  */
 
-const DASH = '—'
-const NO_TIME = '--:--.-'
-const clock = (seconds: number) => {
-  const total = Math.max(0, seconds), m = Math.floor(total / 60), s = total - m * 60
-  return `${String(m).padStart(2, '0')}:${s.toFixed(1).padStart(4, '0')}`
-}
-const signed = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(2)}%`
-const fixed = (value: number | null | undefined) => (value === null || value === undefined ? DASH : value.toFixed(2))
-const level = (value: number | null | undefined) => (value === null || value === undefined ? DASH : String(Math.round(value * 10) / 10))
-const onOff = (value: boolean | null | undefined) => (value === null || value === undefined ? DASH : value ? 'ON' : 'OFF')
+import { DASH, NO_TIME, clock, signed, fixed, level, onOff, linkStatusText } from './linkTelemetryDisplay'
 
 function Metric({ label, value }: { label: string; value: string }) {
   return <div className="sl-metric"><span className="sl-metric-label">{label}</span><span className="sl-metric-value">{value}</span></div>
@@ -110,9 +101,7 @@ export function StagelessLinkWindow() {
   const testLogActive = useRekordboxLinkStore(store => store.testLogActive)
   const connected = link.status === 'connected'
   const [one, two] = connected && link.decks.length === 2 ? link.decks : [emptyDeck(1), emptyDeck(2)]
-  const statusText = connected
-    ? `Rekordbox connected${link.readMs !== null ? ` · read ${link.readMs} ms` : ''}`
-    : link.status === 'starting' ? 'Connecting…' : link.message ?? 'Not connected'
+  const statusText = linkStatusText(link)
   return (
     <div className="sl-root">
       <header className="sl-header">
