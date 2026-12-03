@@ -202,8 +202,8 @@ void main(){
   float lampDistance=length(v_source-v_world);
   float radius=mix(4.0,1.65,u_localization)+v_spill.w*.34;
   float local=exp(-pow(lampDistance/max(radius,.1),2.));
-  float active=mix(mask(u_previous,vec2(.43,.57),v_spill.z,v_spill.y),mask(u_pattern,vec2(.43,.57),v_spill.z,v_spill.y),u_transition);
-  float illumination=v_light.y*v_spill.x*local*(.08+.92*active);
+  float activeMask=mix(mask(u_previous,vec2(.43,.57),v_spill.z,v_spill.y),mask(u_pattern,vec2(.43,.57),v_spill.z,v_spill.y),u_transition);
+  float illumination=v_light.y*v_spill.x*local*(.08+.92*activeMask);
   vec3 spill=u_perimeter*illumination*(.27+.60*diffuse);
   vec3 reflected=mix(u_perimeter,u_geometry,.13)*illumination*u_reflections*(spec*.8+fresnel*.35+edge*.28);
   vec3 color=tint*material*(diffuse+edge*.24)+spill+reflected;

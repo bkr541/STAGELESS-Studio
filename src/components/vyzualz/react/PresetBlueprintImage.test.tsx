@@ -21,16 +21,17 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove() })
 
 describe('missing native preset artwork', () => {
-  it('prefers a shipped file and shares a native capture after missing-file errors', async () => {
+  it('loads shipped Cinema images eagerly without rendering a missing image', async () => {
     const id = 'drmvyz.cinema2.monolith'
-    await act(async () => root.render(<><PresetBlueprintImage presetId={id} /><PresetBlueprintImage presetId={id} /></>))
-    const images = [...host.querySelectorAll('img')]
-    expect(images[0].src).toContain(`${id}.webp`)
+    await act(async () => root.render(<PresetBlueprintImage presetId={id} />))
+    const image = host.querySelector('img')!
+    expect(image.src).toContain(`${id}.webp`)
+    expect(image.getAttribute('loading')).toBe('eager')
+    expect(image.width).toBe(480)
+    expect(image.height).toBe(270)
+    await act(async () => image.dispatchEvent(new Event('error')))
+    expect(image.hidden).toBe(true)
     expect(capture).not.toHaveBeenCalled()
-    await act(async () => { images.forEach(img => img.dispatchEvent(new Event('error'))) })
-    await act(async () => { await vi.waitFor(() => expect(capture).toHaveBeenCalledTimes(1)) })
-    expect(capture).toHaveBeenCalledWith(id)
-    await vi.waitFor(() => expect(images.every(img => img.getAttribute('src') === renderedImage && !img.hidden)).toBe(true))
   })
 
   it('does not invoke the Cinema renderer for non-Cinema assets', async () => {
