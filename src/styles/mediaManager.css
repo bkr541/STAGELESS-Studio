@@ -1213,6 +1213,7 @@
 .mm-model-stage { position: relative; display: flex; flex: 1; min-width: 0; min-height: 0; flex-direction: column; overflow: hidden; }
 /* Related inputs share a row, two to a row; a toggle or dropdown takes the full width. */
 .mm-model-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+.mm-model-prepare-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .mm-model-field-grid > .rv-ctrl-row { min-width: 0; }
 .mm-model-field-grid__wide { grid-column: 1 / -1; min-width: 0; }
 .mm-model-canvas { flex: 1; min-width: 0; min-height: 0; overflow: hidden; }

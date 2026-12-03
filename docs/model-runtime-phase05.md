@@ -17,8 +17,11 @@ an explicit palette-tint permission may multiply the original colors, and turnin
 it off restores their saved values. No musical analysis or effect declarations
 are introduced by this phase.
 
-Private fetches authorize through the model repository on every acquire, including
-cache hits. Cache identity is authenticated owner, asset ID and immutable version.
+Private fetches normally authorize through the model repository on every acquire,
+including cache hits. The opt-in [Live Use preparation](model-live-use.md) lease
+allows an already authorized model to be borrowed during a short-lived account
+grant, with background revalidation and immediate invalidation on library changes.
+Cache identity is authenticated owner, asset ID and immutable version.
 Leases share geometry/textures; the scene bridge clones materials. The last lease
 frees the template, including CPU references. Stale loads are aborted or released.
 Unsupported private content falls back to the neutral built-in model with a

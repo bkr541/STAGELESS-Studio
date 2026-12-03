@@ -56,6 +56,15 @@ export default function App() {
   const accountDataReady = !isAccountScopedPersistenceEnabled() || (userId !== null && loadedAccount === userId)
   usePerformancePadSync(authGate === 'authenticated' && accountDataReady ? userId : null)
   const studioOpen = authGate === 'authenticated' && accountDataReady
+  useEffect(() => {
+    if (!studioOpen || !userId) return
+    let cancelled = false
+    let stop: (() => void) | undefined
+    void import('./components/vyzualz/cinema2/model/Cinema2LiveModelPreparationRuntime').then(({ startCinema2LiveModelPreparation }) => {
+      if (!cancelled) stop = startCinema2LiveModelPreparation(userId)
+    })
+    return () => { cancelled = true; stop?.() }
+  }, [studioOpen, userId])
   // Admins also see and use Designing and Draft presets; everyone else sees only released presets (presetAvailability.ts).
   const viewerIsAdmin = useAdminAccess()
   useEffect(() => { usePresetMetadataStore.getState().setViewerIsAdmin(viewerIsAdmin) }, [viewerIsAdmin])

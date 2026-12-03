@@ -66,6 +66,60 @@ describe('private user model authorization, binary decoding and bounded validati
   })
 })
 describe('private model cache and dynamic subtree ownership', () => {
+  it('retains a Live Use model across preset leases without downloading or authorizing again on selection', async () => {
+    const cache = new Cinema2UserModelCache(resolver)
+    cache.setLiveAccount(USER_A)
+    const prepared = await cache.retainForLiveUse(library, binding, USER_A, signal())
+    const mesh = prepared.asset.scene.children[0].children[0] as THREE.Mesh
+    const dispose = vi.spyOn(mesh.geometry, 'dispose')
+    for (let i = 0; i < 3; i++) {
+      const runtime = await cache.acquire(library, binding, signal())
+      expect(runtime.asset).toBe(prepared.asset)
+      runtime.release()
+    }
+    expect(repository.get).toHaveBeenCalledTimes(1)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(dispose).not.toHaveBeenCalled()
+    const active = await cache.acquire(library, binding, signal())
+    await cache.refreshLiveUse(binding, USER_A, signal())
+    prepared.release(); prepared.release()
+    expect(dispose).not.toHaveBeenCalled()
+    const normal = await cache.acquire(library, binding, signal())
+    expect(repository.get).toHaveBeenCalledTimes(3)
+    normal.release(); active.release()
+    expect(dispose).toHaveBeenCalledOnce()
+  })
+  it('invalidates prepared borrowing on account changes, expiry and library mutations', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000)
+    try {
+      const cache = new Cinema2UserModelCache(resolver)
+      cache.setLiveAccount(USER_A)
+      const prepared = await cache.retainForLiveUse(library, binding, USER_A, signal())
+      now.mockReturnValue(62_000)
+      const expired = await cache.acquire(library, binding, signal()); expired.release()
+      expect(repository.get).toHaveBeenCalledTimes(2)
+      await cache.refreshLiveUse(binding, USER_A, signal())
+      cache.invalidateLiveUse()
+      const invalidated = await cache.acquire(library, binding, signal()); invalidated.release()
+      expect(repository.get).toHaveBeenCalledTimes(4)
+      cache.setLiveAccount(USER_B); owner = USER_B
+      await expect(cache.acquire(library, binding, signal())).rejects.toMatchObject({ status: 'unauthorized' })
+      prepared.release()
+      expect(cache.getSnapshot()).toEqual({ entryCount: 0, heldCount: 0 })
+    } finally { now.mockRestore() }
+  })
+  it('cannot restore a borrowing grant after Live Use is disabled during validation', async () => {
+    const cache = new Cinema2UserModelCache(resolver)
+    cache.setLiveAccount(USER_A)
+    const prepared = await cache.retainForLiveUse(library, binding, USER_A, signal())
+    const active = await cache.acquire(library, binding, signal())
+    const validation = cache.refreshLiveUse(binding, USER_A, signal())
+    prepared.release()
+    await validation
+    const next = await cache.acquire(library, binding, signal())
+    expect(repository.get).toHaveBeenCalledTimes(3)
+    next.release(); active.release()
+  })
   it('shares two preset leases, reauthorizes cache hits, and frees the template only after the final release', async () => {
     const cache = new Cinema2UserModelCache(resolver)
     const [a, b] = await Promise.all([cache.acquire(library, binding, signal()), cache.acquire(library, binding, signal())])

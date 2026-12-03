@@ -3,6 +3,7 @@ import { loadModelMaterialPreset } from '../../../features/models/materials/mode
 import { disposeOwnedModelMaterial, isModelLibraryMaterialId } from '../../../features/models/materials/modelMaterialLibrary'
 import { modelGenerationRecovery } from './ModelGenerationGuide'
 import { ModelCleanupControls } from './ModelCleanupControls'
+import { ModelPrepareGroup } from './ModelPrepareGroup'
 import '../../../styles/reactView.css'
 import '../react/trackTimeline/trackTimeline.css'
 import { useEffect, useState } from 'react'
@@ -326,11 +327,15 @@ function EditableModelInspector({ onSelectSource }: { onSelectSource?: () => voi
           <ToggleRow label="Turntable" value={preview.turntable ?? false} disabled={locked} description="Stops when you navigate the viewport." onChange={turntable => s.setRecipe({ preview: { ...preview, turntable } })} />
         </Collapsible>}
       </>}
-      {tab === 'output' && <Collapsible label="Model Output" icon={<AppIcon kind="save" size={14} />}>
-        <p>{s.activeVersion ? `Viewing version ${s.activeVersion}` : 'Unsaved model'} · {(s.artifact?.glb.size ? s.artifact.glb.size.toLocaleString() : undefined) ?? s.versions.find(v => v.version === s.activeVersion)?.geometryStats.glbBytes?.toLocaleString() ?? '—'} GLB bytes</p>
-        {!!s.versions.length && <SelectRow label="Model version" value={String(s.activeVersion)} disabled={busy || s.builtinTextureLoading} options={s.versions.map(v => ({ value: String(v.version), label: `Version ${v.version}` }))} onChange={version => loadVersion(Number(version))} />}
-        {s.versions.length >= 50 && <IconChipButton onClick={() => { void s.moreVersions() }}>Load older versions</IconChipButton>}
-      </Collapsible>}
+      {tab === 'output' && <>
+        <ModelPrepareGroup assetId={s.asset?.id ?? null} ownerId={s.asset?.userId ?? null} version={s.activeVersion}
+          available={s.asset?.status === 'ready'} disabled={busy || s.status === 'loading-model'} />
+        <Collapsible label="Model Output" icon={<AppIcon kind="save" size={14} />}>
+          <p>{s.activeVersion ? `Viewing version ${s.activeVersion}` : 'Unsaved model'} · {(s.artifact?.glb.size ? s.artifact.glb.size.toLocaleString() : undefined) ?? s.versions.find(v => v.version === s.activeVersion)?.geometryStats.glbBytes?.toLocaleString() ?? '—'} GLB bytes</p>
+          {!!s.versions.length && <SelectRow label="Model version" value={String(s.activeVersion)} disabled={busy || s.builtinTextureLoading} options={s.versions.map(v => ({ value: String(v.version), label: `Version ${v.version}` }))} onChange={version => loadVersion(Number(version))} />}
+          {s.versions.length >= 50 && <IconChipButton onClick={() => { void s.moreVersions() }}>Load older versions</IconChipButton>}
+        </Collapsible>
+      </>}
       {(s.status === 'loading-source' || s.status === 'loading-model' || s.status === 'generating' || busy) && <div role="status">{s.progress ?? s.generationStage ?? (s.generationPending ? 'Updating 3D geometry…' : 'Loading model source…')} {s.status !== 'loading-model' && <IconChipButton disabled={s.status === 'deleting'} onClick={s.cancel}>Cancel operation</IconChipButton>}</div>}
       {s.cleanupNotice && <DrawerNotice tone="warning" title="Geometry cleanup">{s.cleanupNotice}</DrawerNotice>}
       {s.error && <DrawerNotice tone="error" role="alert" title="Model operation failed">{s.error}
