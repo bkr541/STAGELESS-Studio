@@ -43,8 +43,8 @@ export function isXyScopeTextSource(source: XyScopeSourceMode | undefined): sour
 }
 
 /** User-facing source cards group instruments without changing their persisted runtime modes. */
-export function getXyScopeSourceCategory(source: XyScopeSourceMode): 'text' | 'svg' | 'oscillator' | 'wire' {
-  return isXyScopeTextSource(source) ? 'text' : source === 'svg' ? 'svg' : source === 'wire' ? 'wire' : 'oscillator'
+export function getXyScopeSourceCategory(source: XyScopeSourceMode): 'text' | 'svg' | 'oscillator' {
+  return isXyScopeTextSource(source) ? 'text' : source === 'svg' ? 'svg' : 'oscillator'
 }
 export type XyScopeSvgProcessing = 'outline' | 'segments' | 'points'
 export const XY_SCOPE_SVG_PROCESSING = [{ value: 'outline', label: 'Outline' }, { value: 'segments', label: 'Dashed Trace' }, { value: 'points', label: 'Point Trace' }] as const
@@ -248,7 +248,7 @@ export interface XyScopePreset {
   name: string
   description: string
   /** Instrument presets belong to one source; standard parameter presets work across sources. */
-  source?: 'text' | 'oscillator' | 'wire'
+  source?: 'text' | 'oscillator'
   parameters: Readonly<Record<string, XyScopeParameterValue>>
 }
 
@@ -291,31 +291,31 @@ export const XY_SCOPE_PRESETS: readonly XyScopePreset[] = Object.freeze([
     parameters: {} as Readonly<Record<string, XyScopeParameterValue>>,
   },
   {
-    // INIT is an instrument preset of the OSCILATOR source: one to three oscilloscope lines, with its own inspector.
+    // INIT is an instrument preset of the OSCILLATOR source: one to three oscilloscope lines, with its own inspector.
     id: INIT_PRESET_ID, name: 'INIT', source: 'oscillator',
     description: 'One to three oscilloscope lines that follow the music: stacked, side by side, overlaid or placed anywhere.',
     parameters: {} as Readonly<Record<string, XyScopeParameterValue>>,
   },
   {
-    // OCTA is an instrument preset of the OSCILATOR source: the Reference Video's five-octahedron scope figure, distorted by the music's energy.
+    // OCTA is an instrument preset of the OSCILLATOR source: the Reference Video's five-octahedron scope figure, distorted by the music's energy.
     id: OCTA_PRESET_ID, name: 'OCTA', source: 'oscillator',
     description: 'Five wireframe octahedra drawn by one green phosphor beam, distorted by the music\'s energy: tumble, loops, a cage of rings, then dots.',
     parameters: {} as Readonly<Record<string, XyScopeParameterValue>>,
   },
   {
-    // The WIREFRAME source's presets: each draws one figure with a core and orbiting satellites by one beam, moved by the music within bounds.
+    // Wireframe instruments belong to OSCILLATOR; their persisted 'wire' mode still selects the original runtime and controls.
     // Every edge is a sine oscillator that follows the music, and Auto Performance drives the whole figure from the audio intelligence.
-    id: CUBES_PRESET_ID, name: 'CUBES', source: 'wire',
+    id: CUBES_PRESET_ID, name: 'CUBES', source: 'oscillator',
     description: 'A core cube and orbiting satellite cubes. Every edge is a sine oscillator that follows the music; kicks and bass move the cubes in bounds, and they settle back to the clean figure.',
     parameters: {} as Readonly<Record<string, XyScopeParameterValue>>,
   },
   {
-    id: SOLIDS_PRESET_ID, name: 'SOLIDS', source: 'wire',
+    id: SOLIDS_PRESET_ID, name: 'SOLIDS', source: 'oscillator',
     description: 'A dodecahedron core with a tetrahedron, octahedron, icosahedron and cube orbiting it, each edge an oscillator driven by the music.',
     parameters: {} as Readonly<Record<string, XyScopeParameterValue>>,
   },
   {
-    id: TESSERACT_PRESET_ID, name: 'TESSERACT', source: 'wire',
+    id: TESSERACT_PRESET_ID, name: 'TESSERACT', source: 'oscillator',
     description: 'A four-dimensional hypercube turning through the fourth dimension, with solids orbiting it. Its edges are chaotic oscillators that follow the music.',
     parameters: {} as Readonly<Record<string, XyScopeParameterValue>>,
   },

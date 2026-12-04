@@ -1,74 +1,59 @@
-/* Embedded timeline surface: reuse the workspace, underline tabs and shared
-   Badge/NoticeCard treatments. No popup-specific dimensions or new theme. */
+/* The condensed STAGELESS Link view in the React view's lower workspace: Deck | Master | Deck, within the 205px surface. */
 .rb-decks-panel {
-  display: grid;
-  gap: var(--workspace-control-gap, 9px);
-  padding: 0 var(--workspace-rail-inset, 12px) var(--workspace-control-gap, 9px);
+  container-type: inline-size;
   min-width: 0;
+  padding: 0 var(--workspace-rail-inset, 12px) 6px;
   color: var(--color-text);
   font: var(--type-field-value);
 }
-.rb-decks-session {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px var(--workspace-control-gap, 9px);
-  color: var(--color-text-muted);
-}
-.rb-decks-session > [role="status"] { min-width: 0; max-width: 100%; }
-.rb-decks-session .dv-badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-.rb-decks-recording { color: var(--color-accent); }
-.rb-decks-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  gap: var(--workspace-control-gap, 9px);
-}
+.rb-decks-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, .34fr) minmax(0, 1fr); gap: var(--workspace-control-gap, 9px); align-items: stretch; }
+@container (max-width: 720px) { .rb-decks-grid { grid-template-columns: minmax(0, 1fr); } }
 .rb-decks-channel {
-  display: grid;
-  align-content: start;
-  gap: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   min-width: 0;
-  padding: var(--workspace-control-gap, 9px);
+  padding: 5px 8px;
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-group, 6px);
   background: var(--color-panel);
 }
-.rb-decks-channel-heading,
-.rb-decks-track-row,
-.rb-decks-transport {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--workspace-control-gap, 9px);
-  min-width: 0;
-}
-.rb-decks-channel-heading h3 {
-  margin: 0;
-  font: var(--type-nested-group-heading);
-  letter-spacing: .09em;
-  text-transform: uppercase;
-  color: var(--color-text-strong);
-}
-.rb-decks-track { display: grid; gap: 3px; min-width: 0; }
-.rb-decks-track strong, .rb-decks-track > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-decks-line { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
+.rb-decks-line h3 { flex-shrink: 0; margin: 0; font: var(--type-nested-group-heading); letter-spacing: .09em; text-transform: uppercase; color: var(--color-text-strong); }
+.rb-decks-track { display: flex; align-items: baseline; gap: 6px; min-width: 0; overflow: hidden; }
+.rb-decks-track strong, .rb-decks-track > span { overflow: hidden; text-overflow: ellipsis; }
 .rb-decks-track strong { font: var(--type-dock-track-title); color: var(--color-text-strong); }
 .rb-decks-track > span { font: var(--type-dock-track-detail); color: var(--color-text-muted); }
-.rb-decks-tempo { display: grid; gap: 3px; text-align: right; flex-shrink: 0; }
-.rb-decks-tempo strong { font: var(--type-dock-bpm); color: var(--color-primary); font-variant-numeric: tabular-nums; }
-.rb-decks-tempo > span { font: var(--type-dock-track-detail); color: var(--color-text-muted); }
-.rb-decks-transport { color: var(--color-text-muted); font-variant-numeric: tabular-nums; flex-wrap: wrap; }
-.rb-decks-transport b { color: var(--color-text-strong); font-weight: 600; }
-.rb-decks-progress { height: 3px; border-radius: 2px; overflow: hidden; background: var(--color-border-faint); }
+.rb-decks-readout { align-items: baseline; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.rb-decks-time { font: var(--type-dock-bpm); color: var(--color-text-strong); }
+.rb-decks-bpm { margin-left: auto; font: var(--type-dock-bpm); color: var(--color-primary); }
+.rb-decks-barbeat { color: #7fd4ab; font-variant-numeric: tabular-nums; }
+.rb-decks-progress { display: block; height: 3px; flex-shrink: 0; border-radius: 2px; overflow: hidden; background: var(--color-border-faint); }
 .rb-decks-progress i { display: block; height: 100%; background: var(--color-primary); }
-.rb-decks-facts, .rb-decks-master {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px var(--workspace-control-gap, 9px);
-  margin: 0;
-  padding: 6px 0 0;
-  border-top: 1px solid var(--color-border-faint);
-}
-.rb-decks-master { padding: 0; border-top: 0; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
-.rb-decks-fact { min-width: 0; display: grid; gap: 3px; }
-.rb-decks-fact dt { color: var(--color-text-muted); font: var(--type-field-label); line-height: 1.2; }
-.rb-decks-fact dd { margin: 0; color: var(--color-text-strong); font: var(--type-field-value); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rb-decks-facts { overflow: hidden; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.rb-decks-facts b { color: var(--color-text-strong); font-weight: 600; }
+.rb-decks-fader { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 40px; }
+.rb-decks-fader .rb-decks-progress { flex: 1; }
+.rb-decks-fader b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rb-decks-cues { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.rb-decks-cues li { display: flex; gap: 5px; padding: 1px 6px; border: 1px solid var(--color-border-subtle); border-radius: 4px; }
+.rb-decks-cues b { color: #7fd4ab; font-weight: 400; }
+/* The whole-track view, shortened. */
+.rb-decks-panel .sl-visual { height: 76px; padding: 4px 6px 6px; }
+.rb-decks-panel .sl-visual-lanes { gap: 3px; }
+.rb-decks-panel .sl-wave { height: 30px; }
+.rb-decks-panel .sl-wave-cue { height: 6px; }
+.rb-decks-panel .sl-grid { height: 8px; }
+.rb-decks-panel .sl-grid i { height: 5px; }
+.rb-decks-panel .sl-grid i[data-major] { height: 8px; }
+.rb-decks-panel .sl-lane { height: 13px; }
+.rb-decks-panel .sl-lane:last-of-type { height: 7px; }
+.rb-decks-panel .sl-playhead { bottom: -3px; }
+/* Master column. */
+.rb-decks-master { gap: 6px; align-items: flex-start; }
+.rb-decks-master dl { display: grid; align-self: stretch; gap: 5px; margin: 0; }
+.rb-decks-shared { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
+.rb-decks-shared dt { color: var(--color-text-muted); font: var(--type-field-label); }
+.rb-decks-shared dd { margin: 0; color: var(--color-text-strong); font-variant-numeric: tabular-nums; }
+.rb-decks-session { color: var(--color-text-muted); }
+.rb-decks-recording { color: var(--color-accent); }

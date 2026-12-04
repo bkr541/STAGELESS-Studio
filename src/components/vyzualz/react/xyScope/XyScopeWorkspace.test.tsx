@@ -216,7 +216,7 @@ describe('Sound Drawing XY source, presets and React tab', () => {
   it('defaults to TEXT and preserves text settings while browsing source cards', async () => {
     await act(async () => root.render(<XyScopeEnginePanel />))
     const cards = Array.from(container.querySelectorAll<HTMLButtonElement>('.rv-xyscope-source-grid button'))
-    expect(cards.map(card => card.textContent)).toEqual(['TEXT', 'SVG', 'OSCILATOR', 'WIREFRAME'])
+    expect(cards.map(card => card.textContent)).toEqual(['TEXT', 'SVG', 'OSCILLATOR'])
     expect(cards[0].getAttribute('aria-pressed')).toBe('true')
     const settings = useReactStore.getState().xyScopeSettings
     for (const card of cards.slice(1)) {
@@ -226,7 +226,7 @@ describe('Sound Drawing XY source, presets and React tab', () => {
       expect(container.querySelector('#xyscope-font')).toBeNull()
       expect(useReactStore.getState().xyScopeSettings.text).toBe(settings.text)
       expect(useReactStore.getState().xyScopeSettings.fontId).toBe(settings.fontId)
-      expect(useReactStore.getState().xyScopeSettings.sourceMode).toBe(card === cards[1] ? 'svg' : card === cards[3] ? 'wire' : 'oscillator')
+      expect(useReactStore.getState().xyScopeSettings.sourceMode).toBe(card === cards[1] ? 'svg' : 'oscillator')
     }
     await act(async () => cards[0].click())
     expect(container.querySelector<HTMLInputElement>('#xyscope-text')?.value).toBe(settings.text)
@@ -350,9 +350,9 @@ describe('Sound Drawing XY source, presets and React tab', () => {
     expect(state().phasePortal.values.gain).toBe(2.4)
   })
 
-  it('offers INIT under the OSCILATOR source with an Input group, the four standard groups and its own controls', async () => {
+  it('offers INIT under the OSCILLATOR source with an Input group, the four standard groups and its own controls', async () => {
     await act(async () => root.render(<><XyScopeEnginePanel /><XyScopePresetsPanel /><XyScopeDesignPanel /></>))
-    const sourceCard = [...container.querySelectorAll<HTMLElement>('.rv-sound-source-card')].find(el => el.textContent === 'OSCILATOR')!
+    const sourceCard = [...container.querySelectorAll<HTMLElement>('.rv-sound-source-card')].find(el => el.textContent === 'OSCILLATOR')!
     await act(async () => sourceCard.click())
     const card = container.querySelector<HTMLElement>('[data-xyscope-preset-id="init"]')!
     expect(card.textContent).toContain('INIT')
@@ -361,7 +361,7 @@ describe('Sound Drawing XY source, presets and React tab', () => {
     const state = () => useReactStore.getState().xyScopeSettings
     expect(state().sourceMode).toBe('init')
     expect(state().presetId).toBe('init')
-    // The OSCILATOR source card stays lit; INIT is a preset of it.
+    // The OSCILLATOR source card stays lit; INIT is a preset of it.
     expect(sourceCard.getAttribute('aria-pressed')).toBe('true')
     // Source tab: an Input group with the oscillator count, below the source cards.
     const input = container.querySelector('[data-xyscope-input-group="init"]')!
@@ -402,9 +402,9 @@ describe('Sound Drawing XY source, presets and React tab', () => {
     expect(state().presetId).not.toBe('init')
   })
 
-  it('offers OCTA under the OSCILATOR source with the four standard groups and its own controls', async () => {
+  it('offers OCTA under the OSCILLATOR source with the four standard groups and its own controls', async () => {
     await act(async () => root.render(<><XyScopeEnginePanel /><XyScopePresetsPanel /><XyScopeDesignPanel /></>))
-    const sourceCard = [...container.querySelectorAll<HTMLElement>('.rv-sound-source-card')].find(el => el.textContent === 'OSCILATOR')!
+    const sourceCard = [...container.querySelectorAll<HTMLElement>('.rv-sound-source-card')].find(el => el.textContent === 'OSCILLATOR')!
     await act(async () => sourceCard.click())
     const card = container.querySelector<HTMLElement>('[data-xyscope-preset-id="octa"]')!
     expect(card.textContent).toContain('OCTA')
@@ -431,18 +431,22 @@ describe('Sound Drawing XY source, presets and React tab', () => {
     expect(state().sourceMode).toBe('oscillator')
   })
 
-  it('offers WIREFRAME as its own source with the CUBES preset, the four standard groups and its own controls', async () => {
+  it('combines wireframe scenes under Oscillator with their original controls and saved settings', async () => {
     await act(async () => root.render(<><XyScopeEnginePanel /><XyScopePresetsPanel /><XyScopeDesignPanel /></>))
     const state = () => useReactStore.getState().xyScopeSettings
     const cards = [...container.querySelectorAll<HTMLElement>('.rv-sound-source-card')].map(el => el.textContent)
-    expect(cards).toEqual(['TEXT', 'SVG', 'OSCILATOR', 'WIREFRAME'])
-    const sourceCard = [...container.querySelectorAll<HTMLElement>('.rv-sound-source-card')].find(el => el.textContent === 'WIREFRAME')!
+    expect(cards).toEqual(['TEXT', 'SVG', 'OSCILLATOR'])
+    const sourceCard = [...container.querySelectorAll<HTMLElement>('.rv-sound-source-card')].find(el => el.textContent === 'OSCILLATOR')!
     await act(async () => sourceCard.click())
-    // Choosing the source switches the engine, and only its own preset is offered (the lettering presets do not apply to cubes).
+    expect(state().sourceMode).toBe('oscillator')
+    const oscillatorScenes = ['conversation', 'clean-scope', 'storm', 'init', 'octa', 'cubes', 'solids', 'tesseract'].sort()
+    expect([...container.querySelectorAll('[data-xyscope-preset-id]')].map(el => el.getAttribute('data-xyscope-preset-id')).sort()).toEqual(oscillatorScenes)
+    await act(async () => container.querySelector<HTMLElement>('[data-xyscope-preset-id="cubes"]')!.click())
+    // Loading a wireframe scene keeps Oscillator active and uses the original wire renderer and inspector.
     expect(state().sourceMode).toBe('wire')
     expect(state().presetId).toBe('cubes')
     expect(sourceCard.getAttribute('aria-pressed')).toBe('true')
-    expect([...container.querySelectorAll('[data-xyscope-preset-id]')].map(el => el.getAttribute('data-xyscope-preset-id'))).toEqual(['cubes', 'solids', 'tesseract'])
+    expect([...container.querySelectorAll('[data-xyscope-preset-id]')].map(el => el.getAttribute('data-xyscope-preset-id')).sort()).toEqual(oscillatorScenes)
     expect(container.querySelector('[data-xyscope-preset-id="cubes"]')!.textContent).toContain('CUBES')
     expect(container.querySelector('[data-wire-design]')).not.toBeNull()
     expect([...container.querySelectorAll('[data-xyscope-parent-group]')].map(el => el.getAttribute('data-xyscope-parent-group'))).toEqual(['master-controls', 'design', 'react', 'palette'])
@@ -462,18 +466,40 @@ describe('Sound Drawing XY source, presets and React tab', () => {
     expect(state().wire.values.flashLimit).toBe(false)
     await act(async () => container.querySelector<HTMLElement>('#xyscope-wire-outline')!.click())
     expect(state().wire.values.outline).toBe(false)
-    // Leaving for another source and coming back keeps the settings.
-    const oscillator = [...container.querySelectorAll<HTMLElement>('.rv-sound-source-card')].find(el => el.textContent === 'OSCILATOR')!
-    await act(async () => oscillator.click())
-    expect(state().sourceMode).toBe('oscillator')
+    const tuned = state().wire
+    // Clicking the combined source never resets an active wireframe scene.
     await act(async () => sourceCard.click())
     expect(state().sourceMode).toBe('wire')
-    expect(state().wire.autoPerformance).toBe(true)
+    expect(state().wire).toEqual(tuned)
+    // Every former Wireframe scene is reachable without leaving Oscillator.
+    for (const id of ['solids', 'tesseract', 'cubes']) {
+      await act(async () => container.querySelector<HTMLElement>(`[data-xyscope-preset-id="${id}"]`)!.click())
+      expect(state().sourceMode).toBe('wire')
+      expect(state().presetId).toBe(id)
+      expect(state().wire.values.figure).toBe(id)
+      expect(state().wire.autoPerformance).toBe(true)
+      expect(state().wire.values.flashLimit).toBe(false)
+      expect(state().wire.values.outline).toBe(false)
+      expect(state().wire.rules).toEqual(tuned.rules)
+      expect(sourceCard.getAttribute('aria-pressed')).toBe('true')
+    }
+    const saved = JSON.parse(JSON.stringify(state()))
+    await act(async () => container.querySelector<HTMLElement>('[data-xyscope-preset-id="init"]')!.click())
+    expect(state().sourceMode).toBe('init')
+    expect(sourceCard.getAttribute('aria-pressed')).toBe('true')
+    // Saved wire-mode documents restore the same instrument inside the combined source.
+    await act(async () => useReactStore.getState().setXyScopeSettings(saved))
+    expect(state()).toEqual(saved)
+    expect(sourceCard.getAttribute('aria-pressed')).toBe('true')
+    await act(async () => container.querySelector<HTMLElement>('[data-xyscope-preset-id="clean-scope"]')!.click())
+    expect(state().sourceMode).toBe('oscillator')
+    expect(state().presetId).toBe('clean-scope')
+    expect(state().wire).toEqual(saved.wire)
   })
 
   it('gives every preset and option, in every source, both an Auto Performance and a BPM Sync toggle in Master Controls', async () => {
     const audited: string[] = []
-    // The instrument presets each own their engine; the standard presets (Converse, Clean Scope, Storm) work in the TEXT, SVG and OSCILATOR sources.
+    // The instrument presets each own their engine; the standard presets (Converse, Clean Scope, Storm) work in the TEXT, SVG and OSCILLATOR sources.
     const cases: { label: string; presetId: string; source?: XyScopeSourceMode }[] = []
     for (const preset of XY_SCOPE_PRESETS) {
       if (preset.parameters && Object.keys(preset.parameters).length > 0) for (const source of ['text', 'svg', 'oscillator'] as const) cases.push({ label: `${preset.name} in ${source}`, presetId: preset.id, source })
@@ -515,16 +541,19 @@ describe('Sound Drawing XY source, presets and React tab', () => {
 
   it('filters instrument presets by source and searches within that source', async () => {
     await act(async () => root.render(<><XyScopeEnginePanel /><XyScopePresetsPanel /></>))
-    const ids = () => [...container.querySelectorAll('[data-xyscope-preset-id]')].map(el => el.getAttribute('data-xyscope-preset-id'))
-    expect(ids()).toEqual(['textV2', 'conversation', 'clean-scope', 'storm', 'osc1', 'osc2', 'phase-portal'])
+    const ids = () => [...container.querySelectorAll('[data-xyscope-preset-id]')].map(el => el.getAttribute('data-xyscope-preset-id')).sort()
+    expect(ids()).toEqual(['textV2', 'conversation', 'clean-scope', 'storm', 'osc1', 'osc2', 'phase-portal'].sort())
     const source = (label: string) => [...container.querySelectorAll<HTMLElement>('.rv-sound-source-card')].find(el => el.textContent === label)!
-    await act(async () => source('OSCILATOR').click())
-    expect(ids()).toEqual(['conversation', 'clean-scope', 'storm', 'init', 'octa'])
+    await act(async () => source('OSCILLATOR').click())
+    expect(ids()).toEqual(['conversation', 'clean-scope', 'storm', 'init', 'octa', 'cubes', 'solids', 'tesseract'].sort())
+    await act(async () => setInputValue(container.querySelector<HTMLInputElement>('input[aria-label="Search Sound Drawing scenes"]')!, 'wire'))
+    expect(ids()).toEqual(['cubes', 'solids', 'tesseract'])
+    await act(async () => setInputValue(container.querySelector<HTMLInputElement>('input[aria-label="Search Sound Drawing scenes"]')!, ''))
     await act(async () => source('SVG').click())
-    expect(ids()).toEqual(['conversation', 'clean-scope', 'storm'])
+    expect(ids()).toEqual(['conversation', 'clean-scope', 'storm'].sort())
     await act(async () => source('TEXT').click())
     await act(async () => setInputValue(container.querySelector<HTMLInputElement>('input[aria-label="Search Sound Drawing scenes"]')!, 'OSC'))
-    expect(ids()).toEqual(['textV2', 'osc1', 'osc2', 'phase-portal'])
+    expect(ids()).toEqual(['osc1', 'osc2'])
   })
 
   it('renders this engine in the left panel through the shared engine panel', async () => {

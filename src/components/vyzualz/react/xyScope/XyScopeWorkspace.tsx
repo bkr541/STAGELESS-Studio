@@ -39,6 +39,7 @@ import { PHASE_PORTAL_PRESET_ID } from './XyScopePhasePortalSettings'
 import { XyScopeInitDesignPanel } from './XyScopeInitDesignPanel'
 import { XyScopeOctaDesignPanel } from './XyScopeOctaDesignPanel'
 import { XyScopeWireDesignPanel } from './XyScopeWireDesignPanel'
+import { WIRE_PRESET_FIGURES } from './XyScopeWireSettings'
 import { INIT_COUNTS } from './XyScopeInitSettings'
 import { useXyScopeFont } from './XyScopeFontLibrary'
 import { useMediaStore } from '../../../../stores/mediaStore'
@@ -127,8 +128,7 @@ function XyScopeParameterControl({
 const XY_SOURCE_CARDS = [
   { id: 'text', label: 'TEXT', icon: 'text' },
   { id: 'svg', label: 'SVG', icon: 'svg' },
-  { id: 'oscillator', label: 'OSCILATOR', icon: 'scope' },
-  { id: 'wire', label: 'WIREFRAME', icon: 'shape' },
+  { id: 'oscillator', label: 'OSCILLATOR', icon: 'scope' },
 ] as const
 
 /** Left SOURCE tab: persisted source selection and source-specific Input controls. */
@@ -278,10 +278,10 @@ export function XyScopePresetsPanel() {
   const [scope, setScope] = useState<'system' | 'user'>('system')
   const category = getXyScopeSourceCategory(source)
   const inScope = usePresetScopeFilter('xyScope', scope)
-  // Standard parameter presets work with text/oscillators; wireframe has its own library.
-  const scoped = XY_SCOPE_PRESETS.filter(preset => preset.source ? preset.source === category : category !== 'wire')
+  // Oscillator groups the standard, INIT, OCTA and wireframe instruments without changing their runtimes.
+  const scoped = XY_SCOPE_PRESETS.filter(preset => !preset.source || preset.source === category)
   const search = useVisualPresetSearch('xyScope', scoped.map(preset => ({ ...preset,
-    category: preset.source ?? 'shared', tags: [preset.source ?? 'parameter', 'sound drawing'] })), scope, setScope, inScope, `xyScope:${category}`, id => setXyScopeSettings(applyXyScopePreset(useReactStore.getState().xyScopeSettings, id)))
+    category: preset.source ?? 'shared', tags: [preset.source ?? 'parameter', 'sound drawing', ...(WIRE_PRESET_FIGURES[preset.id] ? ['wire', 'wireframe'] : [])] })), scope, setScope, inScope, `xyScope:${category}`, id => setXyScopeSettings(applyXyScopePreset(useReactStore.getState().xyScopeSettings, id)))
   const query = search.query
   const presets = search.sortByName(scoped.filter(preset => search.matchingIds.has(preset.id)), preset => preset.id, preset => preset.name)
 

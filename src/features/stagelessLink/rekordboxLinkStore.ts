@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { create } from 'zustand'
 import { useStagelessLinkIntegrationEnabled } from './stagelessLinkSettings'
 import { applyLibraryMatches, createLinkLibraryIndex } from './linkLibraryMatch'
+import type { RekordboxLibraryTrack } from '../trackManager/rekordboxLibraryTracks'
 
 /** What the STAGELESS Link reader reads from one Rekordbox deck (null: Rekordbox's window did not show it). */
 export interface RekordboxLinkDeck {
@@ -66,7 +67,9 @@ export function getNativeRekordboxLink(): NativeRekordboxLinkBridge | null {
   return bridge && typeof bridge.start === 'function' && typeof bridge.stop === 'function' && typeof bridge.onState === 'function' ? bridge : null
 }
 
-export const useRekordboxLinkStore = create<{ state: RekordboxLinkState; set: (state: RekordboxLinkState) => void; testLogActive: boolean; testLogAvailable: boolean }>(set => ({
+export const useRekordboxLinkStore = create<{ state: RekordboxLinkState; set: (state: RekordboxLinkState) => void; testLogActive: boolean; testLogAvailable: boolean; libraryTracks: RekordboxLibraryTrack[] }>(set => ({
+  /** The imported library the decks are matched against, identical copies listed once. */
+  libraryTracks: [],
   state: REKORDBOX_LINK_IDLE,
   set: state => set({ state }),
   testLogActive: false,
@@ -98,7 +101,9 @@ async function loadLinkLibrary(): Promise<void> {
   try {
     const { collapseDuplicateTracks, fetchRekordboxLibraryTracks } = await import('../trackManager/rekordboxLibraryTracks')
     // Identical copies count as one track, as in Track Manager, so they do not make a name look ambiguous.
-    libraryIndex = createLinkLibraryIndex(collapseDuplicateTracks(await fetchRekordboxLibraryTracks()))
+    const libraryTracks = collapseDuplicateTracks(await fetchRekordboxLibraryTracks())
+    libraryIndex = createLinkLibraryIndex(libraryTracks)
+    useRekordboxLinkStore.setState({ libraryTracks })
     useRekordboxLinkStore.getState().set(applyLibraryMatches(useRekordboxLinkStore.getState().state, libraryIndex))
   } catch {
     // Signed out or offline: the live values stand on their own.

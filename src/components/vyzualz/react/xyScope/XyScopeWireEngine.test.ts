@@ -7,7 +7,7 @@ import { NO_BOUNDARIES } from './XyScopeWireDirector'
 import { silentReading, type WireReading } from './XyScopeWireModulation'
 import { shapeHash, verticesOfGroups } from './XyScopeWireShape'
 import { CUBES_PRESET_ID, SOLIDS_PRESET_ID, TESSERACT_PRESET_ID, DEFAULT_WIRE_SETTINGS, normalizeWireSettings, normalizeWireValues, WIRE_DEFAULTS, type WireValues } from './XyScopeWireSettings'
-import { applyXyScopePreset, DEFAULT_XY_SCOPE_SETTINGS, normalizeXyScopeSettings, XY_SCOPE_PRESETS } from './XyScopeSettings'
+import { applyXyScopePreset, DEFAULT_XY_SCOPE_SETTINGS, getXyScopeSourceCategory, normalizeXyScopeSettings, XY_SCOPE_PRESETS } from './XyScopeSettings'
 /** The figure alone: no background, and no transition when the figure changes (these tests are about the figure). */
 const NOBG: WireValues = { ...WIRE_DEFAULTS, background: 'none', transition: 'cut' }
 
@@ -58,13 +58,15 @@ describe('WIREFRAME settings', () => {
       .toMatchObject({ satellites: 4, duplicates: 1, seed: 13, spread: .6, color: WIRE_DEFAULTS.color, hiddenEdges: 'dim', travel: 'dim', sceneEvery: 'bar4', flashLimit: true, glowColor: '#abcdef' })
   })
 
-  it('is its own source: choosing CUBES switches the engine, the two agree, and it offers one preset per figure', () => {
+  it('groups wireframe scenes under Oscillator while keeping the original instrument mode', () => {
     const next = applyXyScopePreset(DEFAULT_XY_SCOPE_SETTINGS, CUBES_PRESET_ID)
     expect(next.sourceMode).toBe('wire')
     expect(next.presetId).toBe('cubes')
     expect(normalizeXyScopeSettings({ ...next, presetId: 'conversation' }).presetId).toBe('cubes')
     expect(normalizeXyScopeSettings({ ...next, sourceMode: 'oscillator' }).presetId).toBe('conversation')
-    expect(XY_SCOPE_PRESETS.filter(preset => preset.source === 'wire').map(preset => preset.id)).toEqual(['cubes', 'solids', 'tesseract'])
+    expect(getXyScopeSourceCategory(next.sourceMode)).toBe('oscillator')
+    expect(XY_SCOPE_PRESETS.filter(preset => preset.source === 'oscillator').map(preset => preset.id)).toEqual(['init', 'octa', 'cubes', 'solids', 'tesseract'])
+    expect(applyXyScopePreset(next, 'clean-scope').sourceMode).toBe('oscillator')
     expect(normalizeXyScopeSettings({ sourceMode: 'wire' }).wire).toEqual({ ...DEFAULT_WIRE_SETTINGS, values: WIRE_DEFAULTS })
   })
 })

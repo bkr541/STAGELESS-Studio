@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Sound Drawing draws a word as a single phosphor beam in the style of an analog XY scope. The letters answer each other in time with the loaded track, then dissolve along their outlines into a waveform and a series of oscillator figures, perform as them, and are drawn again as crisp, bold letters. Uploaded vector SVGs use the same beam, choreography and shared audio path. The OSCILATOR source draws the stereo scope signal; built-in shape authoring remains separate from this engine.
+Sound Drawing draws a word as a single phosphor beam in the style of an analog XY scope. The letters answer each other in time with the loaded track, then dissolve along their outlines into a waveform and a series of oscillator figures, perform as them, and are drawn again as crisp, bold letters. Uploaded vector SVGs use the same beam, choreography and shared audio path. The Oscillator source groups the stereo scope, INIT, OCTA and the CUBES, SOLIDS and TESSERACT wireframe scenes; built-in shape authoring remains separate from this engine.
 
 The engine ID is `xyScope` and its catalog label is **Sound Drawing** (formerly **Sound Drawing XY**, retained as a search alias). It replaces the Legacy Sound Drawing engine (`oscilloscope`), which has been removed together with its renderer, store slices, timeline lane, Fonts tab and presets. `oscilloscope` is now a retired identity: it is kept only so saved projects and imports can be read, and it restores as `xyScope`.
 
@@ -134,13 +134,13 @@ Cinema 2.0 and Headliner use **Effects** as the third group. Sound Drawing uses 
 
 Pattern Change defaults to **on** so the engine performs when it is first opened. The Clean Scope preset turns it off, retaining the Word performance; Motion Amount or Audio Reactivity at zero provides a still word.
 
-The left rail has SOURCE and MEDIA tabs. SOURCE has TEXT, SVG, OSCILATOR and WIREFRAME cards with persisted selection. TEXT holds the standard **Input** group with the word (up to 16 characters, drawn in capitals) and Font dropdown. SVG holds its own **Input** group with an uploaded SVG selector and processing mode. MEDIA remains a disabled placeholder; uploads are managed in Media Manager; a disabled tab can never be the open tab (`disabledLeftTabs` in `reactWorkspaceComposition.ts`). The PRESETS tab follows the selected source. TEXT includes Text V2, Converse, Clean Scope, Storm, OSC 1, OSC 2 and Phase Portal; OSCILATOR includes INIT and OCTA alongside the three shared parameter presets. SVG offers the three shared parameter presets. The TEXT card stays active for Text V2, OSC 1, OSC 2 and Phase Portal; OSCILATOR stays active for INIT and OCTA; WIREFRAME offers CUBES, SOLIDS and TESSERACT. Clicking an already active source card keeps its current instrument. A shared parameter preset returns an instrument to its base source (TEXT or OSCILATOR), sets Master Controls, the Pattern group, and React values and leaves the word, font, letters, beam and palette alone. A manual edit keeps the preset id and the card shows Modified.
+The left rail has SOURCE and MEDIA tabs. SOURCE has TEXT, SVG, OSCILLATOR and WIREFRAME cards with persisted selection. TEXT holds the standard **Input** group with the word (up to 16 characters, drawn in capitals) and Font dropdown. SVG holds its own **Input** group with an uploaded SVG selector and processing mode. MEDIA remains a disabled placeholder; uploads are managed in Media Manager; a disabled tab can never be the open tab (`disabledLeftTabs` in `reactWorkspaceComposition.ts`). The PRESETS tab follows the selected source. TEXT includes Text V2, Converse, Clean Scope, Storm, OSC 1, OSC 2 and Phase Portal; OSCILLATOR includes INIT and OCTA alongside the three shared parameter presets. SVG offers the three shared parameter presets. The TEXT card stays active for Text V2, OSC 1, OSC 2 and Phase Portal; OSCILLATOR stays active for INIT and OCTA; WIREFRAME offers CUBES, SOLIDS and TESSERACT. Clicking an already active source card keeps its current instrument. A shared parameter preset returns an instrument to its base source (TEXT or OSCILLATOR), sets Master Controls, the Pattern group, and React values and leaves the word, font, letters, beam and palette alone. A manual edit keeps the preset id and the card shows Modified.
 
 `XY_SCOPE_PARAMETERS` is the single source of truth for labels, ranges, defaults and visibility; the panel, the store normalizer and the runtime all read it.
 
 ## Auto Performance and BPM Sync in every option
 
-**Every preset and option in Sound Drawing has both an Auto Performance toggle and a BPM Sync toggle in its Master Controls.** A test renders every preset's Design panel (the standard presets in each of the TEXT, SVG and OSCILATOR sources) and fails if either is missing.
+**Every preset and option in Sound Drawing has both an Auto Performance toggle and a BPM Sync toggle in its Master Controls.** A test renders every preset's Design panel (the standard presets in each of the TEXT, SVG and OSCILLATOR sources) and fails if either is missing.
 
 What the two toggles mean here, and so what each engine has to do for them:
 
@@ -149,7 +149,7 @@ What the two toggles mean here, and so what each engine has to do for them:
 
 | Option | BPM Sync | Auto Performance |
 | --- | --- | --- |
-| Converse, Clean Scope, Storm (TEXT, SVG, OSCILATOR) | beat-locked figure turn and choreography (existing) | **new**: `XyScopeStandardPerformance.ts` |
+| Converse, Clean Scope, Storm (TEXT, SVG, OSCILLATOR) | beat-locked figure turn and choreography (existing) | **new**: `XyScopeStandardPerformance.ts` |
 | Text V2 | **new**: departure, hold and return beats follow the track's tempo; off is a steady 120 BPM | existing conductor |
 | OSC 1 | **new**: Attack and Release follow the tempo (`scaleOsc1Times`) | existing conductor |
 | OSC 2 | **new**: camera sweep and terrain scroll run on the beat clock | existing conductor |
@@ -207,11 +207,11 @@ option's font family through its typography variable, including in portaled menu
 
 ### SOURCE cards
 
-SOURCE begins with TEXT, SVG and OSCILATOR cards, using the shared Sound Drawing
+SOURCE begins with TEXT, SVG and OSCILLATOR cards, using the shared Sound Drawing
 source-card styling. TEXT is selected initially and shows the existing Input
 group with Text and Font controls. SVG replaces those fields with its uploaded-file
-and processing selectors. Returning to TEXT preserves its settings. OSCILATOR
-draws the live stereo trace, with the existing procedural stand-in when no stereo signal is available.
+and processing selectors. Returning to TEXT preserves its settings. OSCILLATOR
+includes the live stereo trace (with the existing procedural stand-in when no stereo signal is available), INIT, OCTA, CUBES, SOLIDS and TESSERACT. The wireframe scenes keep their existing renderer, Design controls, reactions and performance readouts inside this combined source.
 
 ### Dropdown window bounds
 
@@ -252,7 +252,7 @@ The original `text` and up to four `additionalTexts` persist in project settings
 
 ### TEXT V2
 
-**Text V2** is a preset within **TEXT**, sharing the five editable text inputs and font library with the original text presets, OSC 1 and OSC 2. Selecting it activates its original signal-driven oscillator performance and compact controls; selecting Converse, Clean Scope or Storm returns to the original text behavior. Each instrument retains its own configuration when switching presets. V2 keeps its persisted `sourceMode: 'textV2'` and separate `textV2` configuration; older projects with that source automatically select the Text V2 preset without resetting authored settings. INIT and OCTA remain presets within OSCILATOR.
+**Text V2** is a preset within **TEXT**, sharing the five editable text inputs and font library with the original text presets, OSC 1 and OSC 2. Selecting it activates its original signal-driven oscillator performance and compact controls; selecting Converse, Clean Scope or Storm returns to the original text behavior. Each instrument retains its own configuration when switching presets. V2 keeps its persisted `sourceMode: 'textV2'` and separate `textV2` configuration; older projects with that source automatically select the Text V2 preset without resetting authored settings. INIT and OCTA remain presets within OSCILLATOR.
 
 #### Text V2 oscillator and Auto Performance
 
@@ -307,7 +307,7 @@ The **Effects** group controls the amount of stereo deflection (**Trace Coupling
 
 ## INIT
 
-INIT is a preset of the OSCILATOR source (Presets tab → INIT). Choosing it switches the engine to `init`; the OSCILATOR card in the Sources tab stays lit, and an **Input** group below the source cards holds the **Oscillators** dropdown (1, 2 or 3 oscillators), which sets how many oscilloscope lines are drawn.
+INIT is a preset of the OSCILLATOR source (Presets tab → INIT). Choosing it switches the engine to `init`; the OSCILLATOR card in the Sources tab stays lit, and an **Input** group below the source cards holds the **Oscillators** dropdown (1, 2 or 3 oscillators), which sets how many oscilloscope lines are drawn.
 
 Each oscilloscope is a straight line with a start and an end point carrying a triggered slice of the live waveform. The left window has the four standard groups:
 
@@ -322,7 +322,7 @@ Code: `XyScopeInitSettings.ts` (values, ranges), `XyScopeInitEngine.ts` (layout,
 
 ## OCTA
 
-OCTA is a preset of the OSCILATOR source (Presets tab → OCTA) that reproduces the Reference Video (`~/Desktop/Reference Video.mov`): a plus-shaped cluster of five wireframe octahedra (one in the centre, one above, below, left and right), each with its three axes, drawn by one green phosphor beam that hops from octahedron to octahedron. Choosing it switches the engine to `octa`; the OSCILATOR card stays lit.
+OCTA is a preset of the OSCILLATOR source (Presets tab → OCTA) that reproduces the Reference Video (`~/Desktop/Reference Video.mov`): a plus-shaped cluster of five wireframe octahedra (one in the centre, one above, below, left and right), each with its three axes, drawn by one green phosphor beam that hops from octahedron to octahedron. Choosing it switches the engine to `octa`; the OSCILLATOR card stays lit.
 
 What the video shows, and how it is built:
 
@@ -340,7 +340,11 @@ Code: `XyScopeOctaSettings.ts`, `XyScopeOctaEngine.ts` (geometry, distortion, be
 
 ## WIREFRAME
 
-WIREFRAME is its own source card (SOURCE → WIREFRAME) with three presets, one per figure: **CUBES** (a core cube and up to four satellite cubes), **SOLIDS** (a dodecahedron core with a tetrahedron, octahedron, icosahedron and cube orbiting it) and **TESSERACT** (a four-dimensional hypercube with an octahedron, tetrahedron, cube and icosahedron orbiting it). Each is drawn in 3D by one green phosphor beam, and each is a whole show: choosing a preset sets its **Figure**, the **Background Shapes** behind it and the **Transitions** style (CUBES: horizon floor and glitch; SOLIDS: giant shells and morph; TESSERACT: tunnel of rings and zoom-through) and keeps the rest of the user's WIREFRAME settings, including their Reactions. It follows the "reactive vector" mode described in the research in `Sound Drawing/` (the guide's Appendix B and the engineering package): the drawing is an **immutable shape**, and the music only moves it, within bounds, and it always settles back. It is not a literal stereo-XY view of the track, and it does not make sound.
+The **Oscillator** source combines the standard scope, INIT, OCTA and the former Wireframe option. The Source tab offers **Text**, **SVG** and **Oscillator**. Its Scenes tab includes the three wireframe scenes, one per figure: **CUBES** (a core cube and up to four satellite cubes), **SOLIDS** (a dodecahedron core with a tetrahedron, octahedron, icosahedron and cube orbiting it) and **TESSERACT** (a four-dimensional hypercube with an octahedron, tetrahedron, cube and icosahedron orbiting it). Each is drawn in 3D by one green phosphor beam, and each is a whole show: choosing a preset sets its **Figure**, the **Background Shapes** behind it and the **Transitions** style (CUBES: horizon floor and glitch; SOLIDS: giant shells and morph; TESSERACT: tunnel of rings and zoom-through) and keeps the rest of the user's WIREFRAME settings, including their Reactions. It follows the "reactive vector" mode described in the research in `Sound Drawing/` (the guide's Appendix B and the engineering package): the drawing is an **immutable shape**, and the music only moves it, within bounds, and it always settles back. It is not a literal stereo-XY view of the track, and it does not make sound.
+
+This is a source-selector and scene-library consolidation. Existing `sourceMode: "wire"` projects, scene IDs, wire settings, reactions, enhancements, rendering, Auto Performance, BPM Sync, inspector controls and live Wireframe Performance readouts keep their original implementation. Loading CUBES, SOLIDS or TESSERACT selects that instrument while the Oscillator source stays active; clicking the active Oscillator card does not reset it. Shared scenes switch back to the standard oscillator renderer while preserving the saved wireframe settings. Search still accepts wire/wireframe terms.
+
+Consolidation verification: 149 distinct targeted tests passed across the workspace, wireframe performance/readouts, settings and persistence checks. One unrelated persistence-default assertion remains failing (`src/stores/xyScopePersistence.test.ts:24`): Text V2 Auto Performance initializes to true while that assertion expects false. Focused lint and diff checks passed. Chromium verified the three source cards, all six Oscillator instruments, original wireframe Design controls and saved wire-mode restoration with no page errors; evidence stays in ignored `artifacts/xy-source-merge/`. No runtime asset changes or commit were required.
 
 ### How an XY oscilloscope draws, and what this does about it
 
@@ -450,7 +454,7 @@ The four standard groups. Master Controls: Master Intensity, Audio Reactivity, B
 
 The guide also describes a shared `ShapeDocument` across both Sound Drawing engines, an authentic shape-to-stereo-audio synthesizer and WAV export, 3D import of arbitrary meshes, and a reference-video fitting tool. Those are separate projects; this source implements the reactive-vector slice for a fixed set of solids. Not tested in the full app with a real analysed track and live microphone: the conductor, oscillators, backgrounds, transitions and reactions are covered by unit tests and a Chromium render of the real engine and renderer with synthetic audio, beat grid and moods. The backgrounds share one beam with the figure, so a dense background (All layers) leaves the figure a smaller share of each scan; the background lines are weighted and brightened to compensate, and the figure's own lines were checked to stay bright, but this has not been tuned against a real display.
 
-Code: `XyScopeWireShape.ts`, `XyScopeWireRoute.ts`, `XyScopeWireProject.ts`, `XyScopeWireModulation.ts`, `XyScopeWireDeformer.ts`, `XyScopeWireDirector.ts`, `XyScopeWireConductor.ts`, `XyScopeWireBackground.ts`, `XyScopeWireTransitions.ts`, `XyScopeWireReactions.ts`, `XyScopeWireReactionsEditor.tsx`, `XyScopeWireIntelligencePanel.tsx`, `XyScopeWireCues.ts`, `XyScopeWireEngine.ts`, `XyScopeWireSettings.ts`, `XyScopeWireDesignPanel.tsx`, `XyScopeWireLive.ts`; rendering in `XyScopeOsc1Renderer.ts`; wiring in `XyScopeRuntime.ts` (`renderWire`) and `XyScopeSurface.tsx`. Tests: `XyScopeWire.test.ts`, `XyScopeWireEngine.test.ts`, `XyScopeWireSolids.test.ts`, `XyScopeWireOscillator.test.ts`, `XyScopeWireConductor.test.ts`, `XyScopeWireShow.test.ts`, `XyScopeWireIntelligencePanel.test.tsx`, and the WIREFRAME case in `XyScopeWorkspace.test.tsx`.
+Code: `XyScopeWireShape.ts`, `XyScopeWireRoute.ts`, `XyScopeWireProject.ts`, `XyScopeWireModulation.ts`, `XyScopeWireDeformer.ts`, `XyScopeWireDirector.ts`, `XyScopeWireConductor.ts`, `XyScopeWireBackground.ts`, `XyScopeWireTransitions.ts`, `XyScopeWireReactions.ts`, `XyScopeWireReactionsEditor.tsx`, `XyScopeWireIntelligencePanel.tsx`, `XyScopeWireCues.ts`, `XyScopeWireEngine.ts`, `XyScopeWireSettings.ts`, `XyScopeWireDesignPanel.tsx`, `XyScopeWireLive.ts`; rendering in `XyScopeOsc1Renderer.ts`; wiring in `XyScopeRuntime.ts` (`renderWire`) and `XyScopeSurface.tsx`. Tests: `XyScopeWire.test.ts`, `XyScopeWireEngine.test.ts`, `XyScopeWireSolids.test.ts`, `XyScopeWireOscillator.test.ts`, `XyScopeWireConductor.test.ts`, `XyScopeWireShow.test.ts`, `XyScopeWireIntelligencePanel.test.tsx`, and the combined Oscillator/wireframe case in `XyScopeWorkspace.test.tsx`.
 
 ## Live readouts: the REACT tab's Performance groups
 

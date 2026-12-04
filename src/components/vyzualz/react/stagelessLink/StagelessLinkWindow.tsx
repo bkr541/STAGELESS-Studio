@@ -1,97 +1,112 @@
 import './stagelessLink.css'
+import type { ReactNode } from 'react'
 import { useRekordboxLinkStore, type RekordboxLinkDeck, type RekordboxLinkState } from '../../../../features/stagelessLink/rekordboxLinkStore'
+import { useLinkDeckView } from './useLinkDeckView'
+import { LinkTrackVisual } from './LinkTrackVisual'
 
 /**
- * STAGELESS Link: a live mirror of a Rekordbox session. It shows only what the reader reads from Rekordbox's own window (Rekordbox 7,
- * Performance mode, 2Deck Horizontal), updated as the reader updates. Nothing is sampled or filled in: a value that has not been read is
- * shown as a dash. Play/pause is inferred from the time moving. Which deck is master, bar counter and phrases are not shown by Rekordbox.
+ * STAGELESS Link: a live mirror of a Rekordbox session (Rekordbox 7, Performance mode, 2Deck Horizontal), with each deck's track looked up in
+ * the user's imported library. Live values come from the reader and are updated as it updates; waveform, grid, phrases, cues and lyrics come
+ * from the library, and the bar counter is worked out from the library's beat grid. Nothing is sampled or filled in: a value that is not known
+ * is shown as a dash. Play/pause is inferred from the time moving. Rekordbox does not show which deck is master.
  */
 
 import { DASH, NO_TIME, clock, signed, fixed, level, onOff, linkStatusText } from './linkTelemetryDisplay'
 
-function Metric({ label, value }: { label: string; value: string }) {
-  return <div className="sl-metric"><span className="sl-metric-label">{label}</span><span className="sl-metric-value">{value}</span></div>
+function Bar({ value }: { value: number | null | undefined }) {
+  return <span className="sl-bar" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, value ?? 0))}%` }} /></span>
 }
 
-/** One mixer control: its number, and a bar when the control's range is known (faders and volumes read 0 to 100). */
-function Control({ label, value, percent }: { label: string; value: number | null | undefined; percent?: boolean }) {
-  return (
-    <div className="sl-control">
-      <span className="sl-metric-label">{label}</span>
-      {percent && <span className="sl-control-bar" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, value ?? 0))}%` }} /></span>}
-      <span className="sl-metric-value">{level(value)}</span>
-    </div>
-  )
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return <div className="sl-fact"><dt>{label}</dt><dd>{children}</dd></div>
 }
 
 const emptyDeck = (deck: 1 | 2): RekordboxLinkDeck => ({ deck, loaded: false, playing: false, title: '', artist: '', elapsed: null, remaining: null, trackBpm: null, currentBpm: null, key: '', pitchPercent: null, pitchRange: '', beatSync: null })
 
 function Deck({ deck }: { deck: RekordboxLinkDeck }) {
-  const hasTime = deck.loaded && deck.elapsed !== null && deck.remaining !== null
-  const total = hasTime ? deck.elapsed! + deck.remaining! : 0, progress = hasTime && total > 0 ? deck.elapsed! / total : 0
+  const { analysis, track, position, barBeat, progress: liveProgress, hotCues, message } = useLinkDeckView(deck)
+  const progress = liveProgress ?? 0
   const state = !deck.loaded ? 'EMPTY' : deck.playing ? 'PLAYING' : 'PAUSED'
   const mixer = deck.mixer
   const kills = mixer ? ([['HIGH', mixer.killHigh], ['MID', mixer.killMid], ['LOW', mixer.killLow]] as const).filter(([, on]) => on).map(([band]) => band) : []
   return (
-    <section className="sl-deck" aria-label={`Deck ${deck.deck}`} data-state={state.toLowerCase()}>
-      <header className="sl-deck-head">
-        <h2 className="sl-deck-title">DECK {deck.deck}</h2>
-        <span className="sl-pill" data-state={state.toLowerCase()} title="Rekordbox does not show play state; it is inferred from the time moving.">{state}</span>
-      </header>
-      <div className="sl-track">
-        <span className="sl-track-title">{deck.loaded ? deck.title : 'No track loaded'}</span>
-        <span className="sl-track-artist">{deck.artist || DASH}</span>
+    <section className="sl-panel sl-deck" aria-label={`Deck ${deck.deck}`} data-state={state.toLowerCase()}>
+      <header className="sl-panel-head"><h2 className="sl-panel-title">DECK {deck.deck}</h2></header>
+      <div className="sl-panel-body">
+        <span className="sl-track-title" title={deck.loaded ? deck.title : undefined}>{deck.loaded ? deck.title : 'No track loaded'}</span>
+        <div className="sl-readout">
+          <span className="sl-time-value" aria-label="Elapsed">{deck.loaded && deck.elapsed !== null ? clock(deck.elapsed) : NO_TIME}</span>
+          <span className="sl-bpm-value" aria-label="Playing BPM">{deck.loaded && deck.currentBpm !== null ? deck.currentBpm.toFixed(1) : DASH}</span>
+        </div>
+        <div className="sl-progress" role="progressbar" aria-label={`Deck ${deck.deck} position`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}><i style={{ width: `${progress * 100}%` }} /></div>
+        <LinkTrackVisual analysis={analysis} positionSec={position} message={message} />
+        <span className="sl-barbeat">BAR {barBeat?.bar ?? DASH} / BEAT {barBeat?.beat ?? DASH}</span>
+        <span className="sl-metric-label">MIXER CHANNEL</span>
+        <Bar value={mixer?.fader} />
+        <ul className="sl-cues" aria-label="Hot cues">
+          {hotCues.map(cue => <li key={cue.slot} data-set={cue.time ? 'true' : undefined}><b>{cue.slot}</b>{cue.time && <span>{cue.time}</span>}</li>)}
+        </ul>
+        <details className="sl-metadata">
+          <summary>TRACK METADATA</summary>
+          <dl>
+            <Fact label="State"><span title="Rekordbox does not show play state; it is inferred from the time moving.">{state}</span></Fact>
+            <Fact label="Artist">{(deck.loaded && (deck.artist || track?.artist)) || DASH}</Fact>
+            <Fact label="Remaining">{deck.loaded && deck.remaining !== null ? `-${clock(deck.remaining)}` : NO_TIME}</Fact>
+            <Fact label="Track BPM">{fixed(deck.loaded ? deck.trackBpm : null)}</Fact>
+            <Fact label="Key">{(deck.loaded && deck.key) || DASH}</Fact>
+            <Fact label="Pitch">{deck.loaded && deck.pitchPercent !== null ? signed(deck.pitchPercent) : DASH}</Fact>
+            <Fact label="Pitch range">{deck.pitchRange || DASH}</Fact>
+            <Fact label={deck.syncMode === 'bpm' ? 'BPM sync' : 'Beat sync'}>{onOff(deck.beatSync)}</Fact>
+            <Fact label="Key sync">{onOff(deck.keySync)}</Fact>
+            <Fact label="Slip">{onOff(deck.slip)}</Fact>
+            <Fact label="Headphone cue">{onOff(deck.headphoneCue)}</Fact>
+            <Fact label="Channel fader">{level(mixer?.fader)}</Fact>
+            <Fact label="Trim">{level(mixer?.trim)}</Fact>
+            <Fact label="EQ high">{level(mixer?.eqHigh)}</Fact>
+            <Fact label="EQ mid">{level(mixer?.eqMid)}</Fact>
+            <Fact label="EQ low">{level(mixer?.eqLow)}</Fact>
+            <Fact label="Kill switches">{mixer ? (kills.length ? kills.join(' · ') : 'NONE') : DASH}</Fact>
+            <Fact label="Album">{track?.album || DASH}</Fact>
+            <Fact label="Genre">{track?.genre || DASH}</Fact>
+            <Fact label="Library key">{track?.musicalKey || DASH}</Fact>
+            <Fact label="Memory cues">{analysis ? analysis.detail.cues.filter(cue => cue.kind === 'memory_cue').length : DASH}</Fact>
+            <Fact label="Loops">{analysis ? analysis.detail.cues.filter(cue => cue.kind === 'loop').length : DASH}</Fact>
+            <Fact label="Lyric cues">{analysis ? analysis.lyrics.length : DASH}</Fact>
+            <Fact label="USB">{track?.sources.join(', ') || DASH}</Fact>
+            <Fact label="File">{track?.fileName || DASH}</Fact>
+          </dl>
+        </details>
       </div>
-      <div className="sl-times" aria-label="Elapsed and remaining">
-        <div className="sl-time"><span className="sl-metric-label">ELAPSED</span><span className="sl-time-value">{deck.loaded && deck.elapsed !== null ? clock(deck.elapsed) : NO_TIME}</span></div>
-        <div className="sl-time sl-time--remaining"><span className="sl-metric-label">REMAINING</span><span className="sl-time-value">{deck.loaded && deck.remaining !== null ? `-${clock(deck.remaining)}` : NO_TIME}</span></div>
-      </div>
-      <div className="sl-progress" role="progressbar" aria-label={`Deck ${deck.deck} position`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}><i style={{ width: `${progress * 100}%` }} /></div>
-      <div className="sl-metrics">
-        <Metric label="BPM" value={fixed(deck.currentBpm)} />
-        <Metric label="TRACK BPM" value={fixed(deck.trackBpm)} />
-        <Metric label="KEY" value={deck.key || DASH} />
-        <Metric label="PITCH" value={deck.pitchPercent !== null ? signed(deck.pitchPercent) : DASH} />
-        <Metric label="PITCH RANGE" value={deck.pitchRange || DASH} />
-        <Metric label={deck.syncMode === 'bpm' ? 'BPM SYNC' : 'BEAT SYNC'} value={onOff(deck.beatSync)} />
-        <Metric label="KEY SYNC" value={onOff(deck.keySync)} />
-        <Metric label="SLIP" value={onOff(deck.slip)} />
-        <Metric label="HEADPHONE CUE" value={onOff(deck.headphoneCue)} />
-      </div>
-      <h3 className="sl-subhead">MIXER CHANNEL</h3>
-      <div className="sl-controls">
-        <Control label="CHANNEL FADER" value={mixer?.fader} percent />
-        <Control label="TRIM" value={mixer?.trim} />
-        <Control label="EQ HIGH" value={mixer?.eqHigh} />
-        <Control label="EQ MID" value={mixer?.eqMid} />
-        <Control label="EQ LOW" value={mixer?.eqLow} />
-        <div className="sl-control"><span className="sl-metric-label">KILL SWITCHES</span><span className="sl-metric-value">{mixer ? (kills.length ? kills.join(' · ') : 'NONE') : DASH}</span></div>
-      </div>
-      <h3 className="sl-subhead">HOT CUES</h3>
-      {deck.hotCues?.length
-        ? <ul className="sl-cues">{deck.hotCues.map(cue => <li key={cue.slot}><b>{cue.slot}</b><span>{cue.time}</span></li>)}</ul>
-        : <p className="sl-none">None shown</p>}
     </section>
+  )
+}
+
+/** One shared mixer control: its number, and a bar for the volumes (which read 0 to 100). */
+function Control({ label, value, bar }: { label: string; value: number | null | undefined; bar?: boolean }) {
+  return (
+    <div className="sl-control">
+      <div className="sl-control-row"><span className="sl-metric-label">{label}</span><span className="sl-metric-value">{level(value)}</span></div>
+      {bar && <Bar value={value} />}
+    </div>
   )
 }
 
 function Master({ link }: { link: RekordboxLinkState }) {
   const master = link.master
+  const matches = link.status === 'connected' ? link.decks.filter(deck => deck.loaded && deck.libraryTrackId).length : 0
   return (
-    <section className="sl-master" aria-label="Master">
-      <header className="sl-deck-head"><h2 className="sl-deck-title">MASTER</h2></header>
-      <div className="sl-controls sl-controls--stacked">
-        <Control label="MASTER VOLUME" value={master?.volume} percent />
+    <section className="sl-panel sl-master" aria-label="Master">
+      <header className="sl-panel-head"><h2 className="sl-panel-title">MASTER</h2></header>
+      <div className="sl-panel-body">
+        <Control label="MASTER VOLUME" value={master?.volume} bar />
         <Control label="CROSSFADER" value={master?.crossfader} />
         <Control label="HEADPHONE MIX" value={master?.headphoneMix} />
-        <Control label="HEADPHONE LEVEL" value={master?.headphoneLevel} percent />
+        <Control label="HEADPHONE LEVEL" value={master?.headphoneLevel} bar />
+        <h3 className="sl-subhead">SESSION</h3>
+        <span className="sl-session">{link.layout || DASH}</span>
+        <span className="sl-session">{link.mode || DASH}</span>
+        <span className="sl-matches">LIBRARY MATCHES · {matches}</span>
       </div>
-      <h3 className="sl-subhead">SESSION</h3>
-      <div className="sl-controls sl-controls--stacked">
-        <div className="sl-control"><span className="sl-metric-label">LAYOUT</span><span className="sl-metric-value">{link.layout || DASH}</span></div>
-        <div className="sl-control"><span className="sl-metric-label">MODE</span><span className="sl-metric-value">{link.mode || DASH}</span></div>
-      </div>
-      <p className="sl-none">Rekordbox does not show which deck is master.</p>
     </section>
   )
 }
@@ -101,13 +116,13 @@ export function StagelessLinkWindow() {
   const testLogActive = useRekordboxLinkStore(store => store.testLogActive)
   const connected = link.status === 'connected'
   const [one, two] = connected && link.decks.length === 2 ? link.decks : [emptyDeck(1), emptyDeck(2)]
-  const statusText = linkStatusText(link)
+  const statusText = connected ? 'Connected' : linkStatusText(link)
   return (
     <div className="sl-root">
       <header className="sl-header">
         <h1 className="sl-title">STAGELESS LINK</h1>
         {testLogActive && <span className="sl-recording" role="status"><i aria-hidden="true" />Recording a test log</span>}
-        <span className="sl-status" data-connected={connected ? 'true' : 'false'}>
+        <span className="sl-status" data-connected={connected ? 'true' : 'false'} title={connected ? linkStatusText(link) : undefined}>
           <i className="sl-led" aria-hidden="true" />{statusText}
         </span>
       </header>

@@ -12,7 +12,7 @@ export const WIRE_SOURCE_MODE = 'wire' as const
 export const CUBES_PRESET_ID = 'cubes'
 export const SOLIDS_PRESET_ID = 'solids'
 export const TESSERACT_PRESET_ID = 'tesseract'
-/** Every preset of the WIREFRAME source, with the figure each one draws. */
+/** Wireframe instruments within the Oscillator source, with the figure each one draws. */
 export const WIRE_PRESET_FIGURES: Readonly<Record<string, WireFigureId>> = Object.freeze({ [CUBES_PRESET_ID]: 'cubes', [SOLIDS_PRESET_ID]: 'solids', [TESSERACT_PRESET_ID]: 'tesseract' })
 /** What each preset sets: its figure, the background that fills the space around it and how it changes figure. Every preset is a whole show. */
 export const WIRE_PRESET_LOOKS: Readonly<Record<string, { figure: WireFigureId; background: WireBackgroundId; transition: WireTransitionStyle }>> = Object.freeze({
