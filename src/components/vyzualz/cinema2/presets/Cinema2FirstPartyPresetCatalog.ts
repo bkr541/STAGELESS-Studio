@@ -1,3 +1,5 @@
+import { CINEMA2_HEADCASE_PRESET_MANIFEST } from './Cinema2HeadcasePreset'
+import { CINEMA2_DEATH_RAY_PRESET_MANIFEST } from './Cinema2DeathRayPreset'
 import { CINEMA2_BRAIN_DRAIN_PRESET_MANIFEST } from './Cinema2BrainDrainPreset'
 import { CINEMA2_OPTICAL_PRESET_MANIFEST } from './Cinema2OpticalPreset'
 import { CINEMA2_CENTRIFUGE_PRESET_MANIFEST } from './Cinema2CentrifugePreset'
@@ -120,6 +122,9 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_CHAMBER_PRESET_MANIFEST }),
   // Complete native implementation; human visual acceptance pending.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_SPACE_BOI_PRESET_MANIFEST }),
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_DEATH_RAY_PRESET_MANIFEST }),
+  // Artifact rendering/animation review only; full performance authoring is outside this phase.
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_HEADCASE_PRESET_MANIFEST }),
   // Explicitly reference previews; not promoted to keeper.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_USER_MODEL_SHATTER_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_USER_MODEL_DUST_PRESET_MANIFEST }),

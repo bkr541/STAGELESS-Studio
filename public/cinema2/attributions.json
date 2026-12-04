@@ -142,6 +142,13 @@
       "origin": "Unmodified owner-supplied GLB from 3D Cinema 2.0 Crate/lightweight.glb (historical origin; canonical public/cinema2/models/crate/lightweight.glb)"
     },
     {
+      "id": "cinema2-death-ray-skull",
+      "kind": "model",
+      "license": "CC-BY-4.0",
+      "attribution": "Robot skull by stayalivedudexxx (https://sketchfab.com/stayalivedudexxx), https://sketchfab.com/3d-models/robot-skull-e1c9d2cc44c840d2885f1cc26ea7607f, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). DEATH RAY material adaptation by STAGELESS.",
+      "origin": "Owner-supplied robot_skull.glb; full geometry and full-resolution normal/AO maps preserved. Neutral base texture and component materials prepared by scripts/cinema2-assets/prepare-death-ray-skull.mjs."
+    },
+    {
       "id": "cinema2-dvydrm-logo",
       "kind": "model",
       "license": "generated-in-house",

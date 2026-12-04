@@ -24,7 +24,7 @@ beforeEach(()=>setArrangementChoreographyEnabled(true))
 afterEach(()=>{ publishArrangement(null); setArrangementChoreographyEnabled(false) })
 describe('Limit Break musical choreography pilot',()=>{
   it('retains LIMIT BREAK native authoring alongside shared compatibility for the other presets',()=>{
-    expect(CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS.filter(d=>d.manifest.musicalChoreography).map(d=>d.manifest.id)).toEqual([manifest.id])
+    expect(CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS.filter(d=>d.manifest.musicalChoreography).map(d=>d.manifest.id).sort()).toEqual(['drmvyz.cinema2.death-ray',manifest.id].sort())
     expect(original.musicalChoreography).toBeUndefined()
     expect(original.modules!.some(m=>m.parameters?.musicalChoreography)).toBe(false)
     expect(manifest.musicalChoreography).toBe(authoring);expect(validMusicalAuthoring(authoring)).toBe(true)

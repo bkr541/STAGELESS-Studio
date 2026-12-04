@@ -1,0 +1,27 @@
+{
+  "sourceSha256": "129263a9e615bb9bfc8a693a4d01ae8b4d09236a820b72480d260d30616b6a9f",
+  "runtimeSha256": "0f8b72f8d0f1a084407f7a64074b0b5c1ce8d9c7ee201111db3ed9a17394fc42",
+  "sourceBytes": 2859708,
+  "runtimeBytes": 2951568,
+  "triangles": 19582,
+  "geometry": "Unchanged; no simplification or quantization",
+  "textureTreatment": "Grayscale base color, original full resolution; AO, metallic/roughness and normal maps preserved",
+  "opticalOrigins": [
+    [
+      -0.32,
+      -0.18,
+      0.925
+    ],
+    [
+      0.32,
+      -0.18,
+      0.925
+    ]
+  ],
+  "jawHinge": [
+    0,
+    -0.4,
+    0.1
+  ],
+  "source": "robot_skull.glb"
+}

@@ -408,6 +408,25 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
+    "id": "cinema2-death-ray-skull",
+    "kind": "model",
+    "compression": "none",
+    "license": "CC-BY-4.0",
+    "attribution": "Robot skull by stayalivedudexxx (https://sketchfab.com/stayalivedudexxx), https://sketchfab.com/3d-models/robot-skull-e1c9d2cc44c840d2885f1cc26ea7607f, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). DEATH RAY material adaptation by STAGELESS.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/death-ray-skull.glb",
+        "bytes": 2951568,
+        "triangles": 19582
+      }
+    },
+    "gpuBytes": {
+      "high": 23164380,
+      "medium": 23164380,
+      "low": 23164380
+    }
+  },
+  {
     "id": "cinema2-dvydrm-logo",
     "kind": "model",
     "compression": "none",

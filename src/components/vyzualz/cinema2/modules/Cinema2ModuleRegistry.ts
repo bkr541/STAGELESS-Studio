@@ -1,3 +1,5 @@
+import { cinema2HeadcaseModuleDefinition } from './Cinema2HeadcaseNativeModule'
+import { cinema2DeathRayModuleDefinition } from './Cinema2DeathRayNativeModule'
 import { cinema2BrainDrainNativeModuleDefinition } from './Cinema2BrainDrainNativeModule'
 import { cinema2OpticalNativeModuleDefinition } from './Cinema2OpticalNativeModule'
 import { cinema2CentrifugeNativeModuleDefinition } from './Cinema2CentrifugeNativeModule'
@@ -419,3 +421,9 @@ if (!gravityFieldRegistration.ok) throw new Error('Cinema GRAVITY FIELD module r
 
 const crystalDustRegistration = cinema2NativeModuleRegistry.register(cinema2CrystalDustNativeModuleDefinition)
 if (!crystalDustRegistration.ok) throw new Error('Cinema CRYSTAL DUST module registration failed.')
+
+const deathRayRegistration = cinema2NativeModuleRegistry.register(cinema2DeathRayModuleDefinition)
+if (!deathRayRegistration.ok) throw new Error('Cinema DEATH RAY module registration failed.')
+
+const headcaseRegistration=cinema2NativeModuleRegistry.register(cinema2HeadcaseModuleDefinition)
+if(!headcaseRegistration.ok)throw new Error('Cinema headcase module registration failed.')
