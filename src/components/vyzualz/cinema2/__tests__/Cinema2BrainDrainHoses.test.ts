@@ -1,0 +1,30 @@
+import { expect,it } from 'vitest'
+import { CubicBezierCurve3,Vector3 } from 'three'
+import { BRAIN_DRAIN_PATTERNS,brainDrainPose } from '../modules/brainDrain/BrainDrainDomain'
+import { brainDrainHoseRoute,brainDrainHoseRadius,BRAIN_DRAIN_HOSE_RADIUS } from '../modules/brainDrain/BrainDrainHoses'
+
+it('routes every pattern and hose behind the back and upward, including spread and musical extremes',()=>{
+ const point=new Vector3(),tangent=new Vector3()
+ for(const {value} of BRAIN_DRAIN_PATTERNS)for(const phase of [0,4,13])for(const spread of [0,1])for(const movement of [0,1])for(let i=0;i<12;i++){
+  const pose=brainDrainPose(value,phase,i),points=brainDrainHoseRoute(i,pose,spread,movement,1,1)
+  expect(Math.abs(points[0][0])).toBeLessThan(.7);expect(points[0][2]).toBeLessThan(-.55)
+  const curve=new CubicBezierCurve3(...points.map(p=>new Vector3(...p)) as [Vector3,Vector3,Vector3,Vector3])
+  for(let j=0;j<=32;j++){
+   curve.getPoint(j/32,point);curve.getTangent(j/32,tangent)
+   expect(point.z).toBeLessThan(-.55)
+   expect(Math.abs(point.x)).toBeLessThan(2.5)
+   expect(tangent.y).toBeGreaterThan(0)
+   if(point.y<2.7)expect(Math.abs(point.x)).toBeLessThan(1.6)
+  }
+  expect(points[3][1]).toBeGreaterThan(6.5)
+  expect(curve.getTangent(0,tangent).z).toBeLessThan(-.9)
+ }
+})
+it('has consistent hose walls, shallow reinforcement ribs and rigid rear sockets across patterns',()=>{
+ for(let i=0;i<=128;i++){const radius=brainDrainHoseRadius(i/128);expect(radius).toBeGreaterThanOrEqual(BRAIN_DRAIN_HOSE_RADIUS);expect(radius).toBeLessThanOrEqual(BRAIN_DRAIN_HOSE_RADIUS+.0018)}
+ for(let i=0;i<12;i++){
+  const rest=brainDrainHoseRoute(i,brainDrainPose('neural-pulse',0),0,0,0,0)
+  const active=brainDrainHoseRoute(i,brainDrainPose('feedback-spiral',8),1,1,1,1)
+  expect(active[0]).toEqual(rest[0]);expect(active[1]).toEqual(rest[1])
+ }
+})

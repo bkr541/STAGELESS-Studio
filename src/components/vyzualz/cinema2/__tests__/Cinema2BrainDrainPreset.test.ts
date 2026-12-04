@@ -20,7 +20,7 @@ describe('BRAIN DRAIN native authoring and prepared android',()=>{
   expect(parameter('bpm-sync')).toMatchObject({type:'boolean',defaultValue:true,designParentGroup:'master-controls'})
   expect(parameter('trigger')).toMatchObject({options:CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,visibleWhen:[{kind:'parameter-equals',parameterId:'brain-drain-pattern-change',value:true}]})
   expect(parameter('pattern-change').defaultValue).toBe(false);expect(parameter('auto-performance').metadata?.moodPolicy).toBe('autoPerformance')
-  expect(manifest.parameters!.filter(p=>p.type==='color'&&p.designParentGroup==='palette')).toHaveLength(6)
+  expect(manifest.parameters!.filter(p=>p.type==='color'&&p.designParentGroup==='palette')).toHaveLength(7)
  })
  it('has eight finite and distinct authored cable/rig/lighting programs and continuous crossfade weights',()=>{
   const signatures=BRAIN_DRAIN_PATTERNS.map(({value})=>JSON.stringify(Array.from({length:48},(_,i)=>brainDrainPose(value,i/3,i%10))))
@@ -80,4 +80,14 @@ describe('BRAIN DRAIN native authoring and prepared android',()=>{
    const result=compileCinema2NativePreset({...manifest,parameters},{availableCapabilities:MOOD_CAPABILITIES});expect(result.ok).toBe(false);expect(result.diagnostics.some(d=>d.code.startsWith('CINEMA2_PRESET_MOOD_POLICY_'))).toBe(true)
   }
  })
+})
+
+it('matches the supplied sRGB material swatches and pure-black, scenery-free composition',()=>{
+ const color=(key:string)=>manifest.parameters!.find(p=>p.id===`brain-drain-${key}`)!.defaultValue as number[]
+ const hex=(key:string)=>color(key).slice(0,3).map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('')
+ expect(hex('primary')).toBe('39ff14');expect(hex('secondary')).toBe('087c30')
+ expect(hex('metal')).toBe('a8b4b8');expect(hex('gunmetal')).toBe('252c30');expect(hex('atmosphere-tint')).toBe('030504')
+ expect(hex('background')).toBe('000000')
+ expect(manifest.effects!.map(e=>e.typeId).some(id=>String(id).includes('atmosphere'))).toBe(false)
+ expect(manifest.parameters!.some(p=>p.id==='brain-drain-energy-column'||p.id==='brain-drain-atmosphere')).toBe(false)
 })
