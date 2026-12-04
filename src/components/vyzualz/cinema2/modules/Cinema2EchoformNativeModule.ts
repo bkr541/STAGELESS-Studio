@@ -161,8 +161,8 @@ export function createCinema2EchoformModuleDefinition(figure: Readonly<Cinema2Ec
       intent: 'world' as const,
       execute: (execution: Cinema2ModuleRenderExecutionContext) => {
         if (!draw) return
-        if (!execution.depthAvailable) throw new Error(`Cinema 2.0 Echoform module "${context.module.id}" requires a depth target.`)
-        if (!execution.camera) throw new Error(`Cinema 2.0 Echoform module "${context.module.id}" requires the final world camera.`)
+        if (!execution.depthAvailable) throw new Error(`Cinema Echoform module "${context.module.id}" requires a depth target.`)
+        if (!execution.camera) throw new Error(`Cinema Echoform module "${context.module.id}" requires the final world camera.`)
         const node = (execution.spatialNodes ?? []).find(candidate => candidate.visible && candidate.coordinateSpace === 'world')
         if (!node) return
         const renderer = context.resources.acquire(

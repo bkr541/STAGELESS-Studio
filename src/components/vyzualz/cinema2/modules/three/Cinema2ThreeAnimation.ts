@@ -101,7 +101,7 @@ export class Cinema2ThreeAnimationController {
   ) {
     this.mixer = new THREE.AnimationMixer(root)
     for (const clip of clips) {
-      if (this.clips.has(clip.name)) throw new Error(`Cinema 2.0 animation controller: two clips are named "${clip.name}".`)
+      if (this.clips.has(clip.name)) throw new Error(`Cinema animation controller: two clips are named "${clip.name}".`)
       this.clips.set(clip.name, clip)
     }
   }
@@ -118,7 +118,7 @@ export class Cinema2ThreeAnimationController {
   play(name: string, options: Readonly<Cinema2AnimationPlayOptions> = {}): void {
     if (this.disposed) return
     const clip = this.clips.get(name)
-    if (!clip) throw new Error(`Cinema 2.0 animation controller has no clip "${name}".`)
+    if (!clip) throw new Error(`Cinema animation controller has no clip "${name}".`)
     const { THREE } = this
     let action = this.actions.get(name)
     if (!action) {

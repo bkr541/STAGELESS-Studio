@@ -140,7 +140,7 @@ export class Cinema2Object3DRenderer {
     readonly meshKey: string,
     private readonly mesh: Readonly<CinemaVectorCpuMesh>,
   ) {
-    if (!meshKey.trim()) throw new Error('Cinema 2.0 Object3D mesh key must be non-empty.')
+    if (!meshKey.trim()) throw new Error('Cinema Object3D mesh key must be non-empty.')
     validateMesh(mesh)
     const vao = gl.createVertexArray()
     const positionBuffer = gl.createBuffer()
@@ -151,7 +151,7 @@ export class Cinema2Object3DRenderer {
       if (positionBuffer) gl.deleteBuffer(positionBuffer)
       if (normalBuffer) gl.deleteBuffer(normalBuffer)
       if (indexBuffer) gl.deleteBuffer(indexBuffer)
-      throw new Error('Cinema 2.0 could not allocate Object3D mesh GPU resources.')
+      throw new Error('Cinema could not allocate Object3D mesh GPU resources.')
     }
     this.vao = vao
     this.positionBuffer = positionBuffer
@@ -171,8 +171,8 @@ export class Cinema2Object3DRenderer {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer)
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW)
       gl.bindVertexArray(null)
-      if (gl.getError() === gl.OUT_OF_MEMORY) throw new Error('Cinema 2.0 could not allocate GPU memory for an Object3D mesh.')
-      if (gl.isContextLost()) throw new Error('Cinema 2.0 lost WebGL2 while allocating an Object3D mesh.')
+      if (gl.getError() === gl.OUT_OF_MEMORY) throw new Error('Cinema could not allocate GPU memory for an Object3D mesh.')
+      if (gl.isContextLost()) throw new Error('Cinema lost WebGL2 while allocating an Object3D mesh.')
       this.program = createProgram(gl)
       this.modelLocation = gl.getUniformLocation(this.program, 'uModel')
       this.worldToClipLocation = gl.getUniformLocation(this.program, 'uWorldToClip')
@@ -204,7 +204,7 @@ export class Cinema2Object3DRenderer {
   }
 
   draw(request: Readonly<Cinema2Object3DDrawRequest>): void {
-    if (this.disposed) throw new Error('Cinema 2.0 Object3D renderer is disposed.')
+    if (this.disposed) throw new Error('Cinema Object3D renderer is disposed.')
     const color = normalizeColor(request.material?.color ?? DEFAULT_COLOR)
     const emissive = Math.max(0, finite(request.material?.emissiveIntensity, 0))
     const lightingEnvironment = request.lightingEnvironment
@@ -285,14 +285,14 @@ function createProgram(gl: WebGL2RenderingContext): WebGLProgram {
   if (!program) {
     gl.deleteShader(vertex)
     gl.deleteShader(fragment)
-    throw new Error('Cinema 2.0 could not allocate an Object3D shader program.')
+    throw new Error('Cinema could not allocate an Object3D shader program.')
   }
   try {
     gl.attachShader(program, vertex)
     gl.attachShader(program, fragment)
     gl.linkProgram(program)
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      throw new Error(`Cinema 2.0 Object3D shader link failed: ${gl.getProgramInfoLog(program) || 'unknown link error'}`)
+      throw new Error(`Cinema Object3D shader link failed: ${gl.getProgramInfoLog(program) || 'unknown link error'}`)
     }
     return program
   } catch (error) {
@@ -306,13 +306,13 @@ function createProgram(gl: WebGL2RenderingContext): WebGLProgram {
 
 function compileShader(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
   const shader = gl.createShader(type)
-  if (!shader) throw new Error('Cinema 2.0 could not allocate an Object3D shader.')
+  if (!shader) throw new Error('Cinema could not allocate an Object3D shader.')
   gl.shaderSource(shader, source)
   gl.compileShader(shader)
   if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
     const log = gl.getShaderInfoLog(shader) || 'unknown compile error'
     gl.deleteShader(shader)
-    throw new Error(`Cinema 2.0 Object3D shader compilation failed: ${log}`)
+    throw new Error(`Cinema Object3D shader compilation failed: ${log}`)
   }
   return shader
 }
@@ -326,7 +326,7 @@ function createNormalMatrix(model: ArrayLike<number>): Float32Array {
   const b21 = a21 * a10 - a11 * a20
   const determinant = a00 * b01 + a01 * b11 + a02 * b21
   if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-12) {
-    throw new Error('Cinema 2.0 Object3D transform has a singular normal matrix.')
+    throw new Error('Cinema Object3D transform has a singular normal matrix.')
   }
   const inverseDeterminant = 1 / determinant
   return new Float32Array([
@@ -360,12 +360,12 @@ function normalizeVector3(value: Cinema2Vector3): Cinema2Vector3 {
 }
 
 function validateMesh(mesh: Readonly<CinemaVectorCpuMesh>): void {
-  if (mesh.positions.length === 0 || mesh.positions.length % 3 !== 0) throw new Error('Cinema 2.0 Object3D mesh positions must contain xyz triplets.')
-  if (!(mesh.normals instanceof Float32Array) || mesh.normals.length !== mesh.positions.length) throw new Error('Cinema 2.0 Object3D mesh normals must match the position vertex layout.')
-  if (mesh.normals.some(value => !Number.isFinite(value))) throw new Error('Cinema 2.0 Object3D mesh normals must contain finite values.')
-  if (mesh.indices.length === 0 || mesh.indices.length % 3 !== 0) throw new Error('Cinema 2.0 Object3D mesh indices must contain triangles.')
+  if (mesh.positions.length === 0 || mesh.positions.length % 3 !== 0) throw new Error('Cinema Object3D mesh positions must contain xyz triplets.')
+  if (!(mesh.normals instanceof Float32Array) || mesh.normals.length !== mesh.positions.length) throw new Error('Cinema Object3D mesh normals must match the position vertex layout.')
+  if (mesh.normals.some(value => !Number.isFinite(value))) throw new Error('Cinema Object3D mesh normals must contain finite values.')
+  if (mesh.indices.length === 0 || mesh.indices.length % 3 !== 0) throw new Error('Cinema Object3D mesh indices must contain triangles.')
   const vertexCount = mesh.positions.length / 3
-  for (const index of mesh.indices) if (!Number.isInteger(index) || index < 0 || index >= vertexCount) throw new Error('Cinema 2.0 Object3D mesh contains an out-of-range index.')
+  for (const index of mesh.indices) if (!Number.isInteger(index) || index < 0 || index >= vertexCount) throw new Error('Cinema Object3D mesh contains an out-of-range index.')
 }
 
 function finite(value: number | undefined, fallback: number): number {

@@ -161,7 +161,7 @@ export function installCinema2RenderDiagnosticsGlobal(target: Record<string, unk
       } else {
         gl = source
       }
-      if (!gl) throw new Error('Cinema 2.0 diagnostics could not find a WebGL2 context to attach to.')
+      if (!gl) throw new Error('Cinema diagnostics could not find a WebGL2 context to attach to.')
       current = new Cinema2RenderDiagnostics(gl).attach()
       return current
     },

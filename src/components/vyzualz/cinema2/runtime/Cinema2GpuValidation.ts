@@ -40,7 +40,7 @@ export function assertCinema2NoGlErrors(
   }
   if (errors.length === 0) return
   const labels = errors.map(describeCinema2GlError).join(', ')
-  throw new Error(`Cinema 2.0 ${operation} reported WebGL error${errors.length === 1 ? '' : 's'} ${labels}${detail ? ` (${detail})` : ''}.`)
+  throw new Error(`Cinema ${operation} reported WebGL error${errors.length === 1 ? '' : 's'} ${labels}${detail ? ` (${detail})` : ''}.`)
 }
 
 export function describeCinema2FramebufferStatus(status: number): string {

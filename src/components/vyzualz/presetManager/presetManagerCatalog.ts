@@ -100,7 +100,7 @@ const cinema2Presets = cinema2NativePresetRegistry.list().flatMap(manifest => {
     manifest.id,
     manifest.metadata.name,
     manifest.metadata.description ?? manifest.metadata.name,
-    'Cinema 2.0',
+    'Cinema',
     discovery.category,
     discovery.tags,
     'cinema2',

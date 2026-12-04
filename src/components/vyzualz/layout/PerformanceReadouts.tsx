@@ -51,7 +51,7 @@ export function RenderPopoverBody({ fps, frameMs }: { fps: number | null; frameM
     <ul className="vz-perf-bands" aria-label="Frame-rate bands">
       {BANDS.map(({ tier, range }) => <li key={tier} data-current={band === tier || undefined}><strong>{TIER_LABEL[tier]}</strong><span>{range}</span></li>)}
     </ul>
-    <p className="vz-perf-note">Cinema 2.0 reports its own CPU frame time, and the frame rate shown is 1000 divided by it. Other engines use their live frame-rate counter.</p>
+    <p className="vz-perf-note">Cinema reports its own CPU frame time, and the frame rate shown is 1000 divided by it. Other engines use their live frame-rate counter.</p>
   </div>
 }
 

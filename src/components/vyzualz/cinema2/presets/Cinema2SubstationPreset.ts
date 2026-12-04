@@ -156,7 +156,7 @@ const AUTHORED: Cinema2NativePresetManifest = {
     tags: ['3d', 'industrial', 'mechanical', 'led', 'audio-reactive', 'power', 'network'],
   },
   capabilities: [
-    { id: 'render.webgl2', requirement: 'required', purpose: 'Native Cinema 2.0 Stage rendering and the 3D facility.' },
+    { id: 'render.webgl2', requirement: 'required', purpose: 'Native Cinema Stage rendering and the 3D facility.' },
     { id: 'render.depth', requirement: 'required', purpose: 'Depth-tested towers, the reflective floor and depth-aware haze.' },
     { id: 'scene.3d', requirement: 'required', purpose: 'Towers, busbars, floor channels and cooling units are real 3D geometry.' },
     { id: 'camera.world', requirement: 'required', purpose: 'Shared world camera in a low, centered view of the transformer assembly.' },

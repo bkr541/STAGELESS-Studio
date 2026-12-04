@@ -217,8 +217,8 @@ export const cinema2AfterhoursNativeModuleDefinition: Readonly<Cinema2ModuleType
       moduleId: context.module.id,
       intent: 'world' as const,
       execute(execution: Cinema2ModuleRenderExecutionContext) {
-        if (!execution.depthAvailable) throw new Error(`Cinema 2.0 Afterhours module "${context.module.id}" requires a render target with a depth attachment.`)
-        if (!execution.camera) throw new Error(`Cinema 2.0 Afterhours module "${context.module.id}" requires final Camera Runtime state.`)
+        if (!execution.depthAvailable) throw new Error(`Cinema Afterhours module "${context.module.id}" requires a render target with a depth attachment.`)
+        if (!execution.camera) throw new Error(`Cinema Afterhours module "${context.module.id}" requires final Camera Runtime state.`)
         const renderer = context.resources.acquire(
           'afterhours-native-renderer',
           'Cinema2AfterhoursRenderer',

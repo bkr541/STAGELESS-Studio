@@ -1,4 +1,4 @@
-# Cinema 2.0 · ION FIELD
+# Cinema · ION FIELD
 
 Phase 1 of `docs/cinema2-environment-presets-plan.md`. A standalone preset: the user's 3D model (the shipped logo until they pick one in Source) in a dark field of thin electrical filaments, with arcs that strike the model and light its metal.
 

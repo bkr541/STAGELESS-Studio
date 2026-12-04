@@ -75,7 +75,7 @@ export function Cinema2MediaSourcePanel({ runtime }: Cinema2MediaSourcePanelProp
   }, [selectedSlotId, snapshot.slots])
 
   if (!runtime) {
-    return <div className="rv-ctrl-info" data-cinema2-media-source="unavailable">Cinema 2.0 media is unavailable until the runtime is active.</div>
+    return <div className="rv-ctrl-info" data-cinema2-media-source="unavailable">Cinema media is unavailable until the runtime is active.</div>
   }
   if (snapshot.slots.length === 0) {
     return <Cinema2ActiveSource name="Native preset content" type="Built-in content" status="This preset has no replaceable media slots." />
@@ -149,7 +149,7 @@ export function Cinema2MediaSourcePanel({ runtime }: Cinema2MediaSourcePanelProp
         />
       </div>
       {poolCapable && actionMenu && (
-        <ContextActionMenu x={actionMenu.x} y={actionMenu.y} ariaLabel="Cinema 2.0 media actions"
+        <ContextActionMenu x={actionMenu.x} y={actionMenu.y} ariaLabel="Cinema media actions"
           onClose={() => setActionMenu(null)} items={[
             { id: 'make-active', label: 'Make Active', onSelect: () => makeActive(actionMenu.mediaId) },
             { id: 'add-to-pool', label: 'Add to Pool', submenu: <MediaAddToPoolPicker targetIds={[actionMenu.mediaId]}

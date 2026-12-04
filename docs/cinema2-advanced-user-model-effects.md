@@ -1,4 +1,4 @@
-# Cinema 2.0 unified model effects: Phase 02
+# Cinema unified model effects: Phase 02
 
 This is an additive upgrade to [Phase 01](cinema2-unified-3d-effects.md). The six compatibility preset IDs, revision 1, private model version lease, normalized model pivot, camera, shared quality tier, beat clock, Pattern/Pattern Change/Trigger and Auto Performance authority are unchanged. No extra runtime package is required: Three's existing wide-line addons load with the lazy Three library.
 

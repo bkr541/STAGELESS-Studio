@@ -1,14 +1,14 @@
-# Cinema 2.0 arrangement choreography
+# Cinema arrangement choreography
 
 ## Activation
 
-**Settings > System Settings > Performance > Arrangement Choreography** enables the shared enhancement for every selectable Cinema 2.0 preset, including LIMIT BREAK. It defaults to **Off** for new and existing installations, persists locally, and synchronizes through the existing account System Settings document. No database migration is required.
+**Settings > System Settings > Performance > Arrangement Choreography** enables the shared enhancement for every selectable Cinema preset, including LIMIT BREAK. It defaults to **Off** for new and existing installations, persists locally, and synchronizes through the existing account System Settings document. No database migration is required.
 
 The active preset's **Auto Performance** must also be on. This is an enhancement within Auto Performance. Turning either gate off removes arrangement contributions on the next runtime update and retains the preset's saved settings and ordinary performance behavior. Analysis pending, missing audio, live input without a matching loaded-track artifact, stale revisions, or stopped playback use the existing performance path. Paused playback holds the sample at its current media position.
 
 ## Shared compatibility
 
-Audio Intelligence owns motif recognition and ordered arrangement analysis. The existing workers, artifact cache, source/grid validation, and optional Cinema 2.0 audio-bridge snapshot remain authoritative. This enhancement introduces no detector, playback clock, transport, or per-frame persistent state.
+Audio Intelligence owns motif recognition and ordered arrangement analysis. The existing workers, artifact cache, source/grid validation, and optional Cinema audio-bridge snapshot remain authoritative. This enhancement introduces no detector, playback clock, transport, or per-frame persistent state.
 
 `Cinema2ArrangementChoreography` runs inside `Cinema2ChoreographyRuntime`, before the existing atomic `choreography` publication to `Cinema2FinalValueResolver`. Every compiled preset goes through this runtime. A preset does not need to declare a pilot capability or add a bespoke module consumer.
 

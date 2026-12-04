@@ -1,4 +1,4 @@
-# CHAMBER (Cinema 2.0)
+# CHAMBER (Cinema)
 
 Rowan Design's *Darkspore Editor Chamber* (CC BY 4.0, credited in the asset records). The shipped file is `public/cinema2/models/chamber.glb`, byte for byte the supplied `dark chamber.glb` (23 meshes, 10 materials, one embedded 1024 px emissive texture, 44,650 triangles, no animation). The preset (`Cinema2ChamberPreset.ts`, revision 5; the model slot below was added without a revision change, since nothing already saved is affected) is built on the native module `Cinema2ChamberNativeModule.ts`.
 

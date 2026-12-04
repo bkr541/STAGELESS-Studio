@@ -1,3 +1,5 @@
+@import '../../../styles/popoverBackdrop.css';
+
 /* ── Notifications drawer (shared) ─────────────────────────────────────────
    Pressing a bell drops a dark gradient scrim over the whole surface and slides a right-edge drawer of NoticeCards in,
    staggered. Used by the Track Timeline Visualizer and by every page header. */
@@ -19,9 +21,7 @@
   padding: 0;
   border: 0;
   cursor: pointer;
-  background:
-    radial-gradient(circle at 82% 8%, rgba(0, 0, 0, 0.32), transparent 44%),
-    linear-gradient(210deg, rgba(4, 7, 9, 0.68) 0%, rgba(3, 5, 7, 0.9) 55%, rgba(2, 3, 4, 0.96) 100%);
+  background: var(--popover-backdrop-background);
   animation: vz-notifications-scrim-in 180ms ease-out both;
 }
 

@@ -1,4 +1,4 @@
-# Cinema 2.0 cinematic model effects (Phase 03)
+# Cinema cinematic model effects (Phase 03)
 
 ## Integration and use
 

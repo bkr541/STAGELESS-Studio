@@ -201,7 +201,7 @@ export class Cinema2AfterhoursRenderer {
       if (vao) gl.deleteVertexArray(vao)
       if (baseBuffer) gl.deleteBuffer(baseBuffer)
       if (instanceBuffer) gl.deleteBuffer(instanceBuffer)
-      throw new Error('Cinema 2.0 Afterhours could not allocate laser geometry resources.')
+      throw new Error('Cinema Afterhours could not allocate laser geometry resources.')
     }
     this.vao = vao
     this.baseBuffer = baseBuffer
@@ -233,7 +233,7 @@ export class Cinema2AfterhoursRenderer {
       gl.bindVertexArray(null)
 
       assertCinema2NoGlErrors(gl, 'Afterhours laser resource allocation')
-      if (gl.isContextLost()) throw new Error('Cinema 2.0 lost WebGL2 while allocating Afterhours laser resources.')
+      if (gl.isContextLost()) throw new Error('Cinema lost WebGL2 while allocating Afterhours laser resources.')
     } catch (error) {
       gl.bindVertexArray(null)
       gl.deleteBuffer(this.instanceBuffer)
@@ -245,7 +245,7 @@ export class Cinema2AfterhoursRenderer {
   }
 
   draw(request: Readonly<Cinema2AfterhoursRendererDrawRequest>): void {
-    if (this.disposed) throw new Error('Cinema 2.0 Afterhours renderer is disposed.')
+    if (this.disposed) throw new Error('Cinema Afterhours renderer is disposed.')
     const instanceCount = this.packInstances(request)
     this.lastInstanceCount = instanceCount
     if (instanceCount === 0) return
@@ -352,14 +352,14 @@ function createProgram(gl: WebGL2RenderingContext): WebGLProgram {
   if (!program) {
     gl.deleteShader(vertex)
     gl.deleteShader(fragment)
-    throw new Error('Cinema 2.0 Afterhours could not allocate its laser shader program.')
+    throw new Error('Cinema Afterhours could not allocate its laser shader program.')
   }
   try {
     gl.attachShader(program, vertex)
     gl.attachShader(program, fragment)
     gl.linkProgram(program)
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      throw new Error(`Cinema 2.0 Afterhours laser shader link failed: ${gl.getProgramInfoLog(program) || 'unknown link error'}`)
+      throw new Error(`Cinema Afterhours laser shader link failed: ${gl.getProgramInfoLog(program) || 'unknown link error'}`)
     }
     return program
   } catch (error) {
@@ -373,13 +373,13 @@ function createProgram(gl: WebGL2RenderingContext): WebGLProgram {
 
 function compileShader(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
   const shader = gl.createShader(type)
-  if (!shader) throw new Error('Cinema 2.0 Afterhours could not allocate a laser shader.')
+  if (!shader) throw new Error('Cinema Afterhours could not allocate a laser shader.')
   gl.shaderSource(shader, source)
   gl.compileShader(shader)
   if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
     const log = gl.getShaderInfoLog(shader) || 'unknown compile error'
     gl.deleteShader(shader)
-    throw new Error(`Cinema 2.0 Afterhours laser shader compilation failed: ${log}`)
+    throw new Error(`Cinema Afterhours laser shader compilation failed: ${log}`)
   }
   return shader
 }

@@ -1,4 +1,4 @@
-# PURITY — native Cinema 2.0 architectural light instrument
+# PURITY — native Cinema architectural light instrument
 
 Status: native first-party **reference** preset; not promoted to keeper. User-approved implementation scope combines two recordings: a cold industrial travelling light corridor and a stationary architectural installation with individually changing illuminated faces. Final in-app visual acceptance is separate from permission to implement all phases.
 
@@ -11,7 +11,7 @@ Status: native first-party **reference** preset; not promoted to keeper. User-ap
 | `Cinema2PurityPatterns` | Eighteen pattern IDs, runtime-only base/performing selection, 320 ms crossfade, bounded temporary build/drop overrides |
 | `Cinema2PurityMaze` / `Cinema2PurityArchitecture` | Shared closed route, corridor and junction coordinates, eight architectural silhouettes |
 | `Cinema2PurityRenderer` | Instanced 3D housings and UV-addressed faces, side/ceiling panels, peripheral angled beams, material lighting, depth testing and GPU disposal |
-| Existing Cinema 2.0 runtime | Audio Intelligence, Visual Director, Mood Conductor, choreography evaluation, target resolution, camera safety, production canvas/output, quality and history |
+| Existing Cinema runtime | Audio Intelligence, Visual Director, Mood Conductor, choreography evaluation, target resolution, camera safety, production canvas/output, quality and history |
 | Existing effects | Depth-aware reflective floor → atmosphere → HDR bloom → horizontal glare → cinematic finish |
 | Existing Inspector and catalog | Four Design parents, live values, automatic lock/choosing notes, preset registration and saved state |
 

@@ -36,7 +36,7 @@ export function cinema2LodSkippedLevels(levelCount: number, tier: Cinema2RenderQ
 
 /** Builds a `LOD` from levels (sorted by distance), applying the tier's detail cap and distance scale. Levels dropped by the tier are not added. */
 export function createCinema2Lod(THREE: Cinema2ThreeNamespace, levels: readonly Readonly<Cinema2LodLevel>[], options: Readonly<Cinema2LodOptions> = {}): ThreeNamespace.LOD {
-  if (levels.length === 0) throw new Error('Cinema 2.0 LOD needs at least one level.')
+  if (levels.length === 0) throw new Error('Cinema LOD needs at least one level.')
   const tier = options.tier ?? 'high'
   const sorted = [...levels].sort((a, b) => a.distance - b.distance)
   const skip = cinema2LodSkippedLevels(sorted.length, tier)

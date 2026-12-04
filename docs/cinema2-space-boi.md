@@ -1,4 +1,4 @@
-# Space Boi (Cinema 2.0)
+# Space Boi (Cinema)
 
 *space boi* by silvercrow101 (**CC BY-NC 4.0**, credited in the asset records and `THIRD_PARTY_NOTICES.md`). The shipped file is `public/cinema2/models/space-boi.glb`, byte for byte the supplied `space_boi.glb` (21 meshes, 2 materials, 80,664 triangles, no textures, no animation). The preset is `presets/Cinema2SpaceBoiPreset.ts` (revision 1, id `drmvyz.cinema2.space-boi`, role `reference`: human visual acceptance is still pending); the native module is `modules/Cinema2SpaceBoiNativeModule.ts`, with `modules/spaceBoi/` for the palette and the patterns.
 

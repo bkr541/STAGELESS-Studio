@@ -1,4 +1,4 @@
-# Cinema 2.0 Legacy Preset Port Backlog
+# Cinema Legacy Preset Port Backlog
 
 > **Frozen historical backlog:** The owner has completed the native ports they
 > intend to carry forward. Remaining unchecked concepts are not new legacy
@@ -7,7 +7,7 @@
 
 ## Purpose
 
-This document is the implementation and acceptance backlog for carrying the strongest ideas from the legacy Cinema catalog into native Cinema 2.0 presets.
+This document is the implementation and acceptance backlog for carrying the strongest ideas from the legacy Cinema catalog into native Cinema presets.
 
 The legacy catalog currently contains 40 user-facing entries:
 
@@ -15,16 +15,16 @@ The legacy catalog currently contains 40 user-facing entries:
 - 32 Cinematic Worlds presets; and
 - engineering-only Cinema reference compositions, which are intentionally excluded from this backlog.
 
-The goal is not to reproduce every legacy entry as a separate Cinema 2.0 preset. Closely related entries should be consolidated into one native keeper with meaningful authored looks, design modes, or quality profiles. Every implementation must follow `DRMVYZ_Cinema_2_0_Preset_Creation_Contract.md`: preserve the visual identity first, keep user controls authoritative, consume shared Audio Intelligence, and route temporary musical behavior through native choreography targets.
+The goal is not to reproduce every legacy entry as a separate Cinema preset. Closely related entries should be consolidated into one native keeper with meaningful authored looks, design modes, or quality profiles. Every implementation must follow `DRMVYZ_Cinema_2_0_Preset_Creation_Contract.md`: preserve the visual identity first, keep user controls authoritative, consume shared Audio Intelligence, and route temporary musical behavior through native choreography targets.
 
 ## Status legend
 
 - [ ] Not started
 - [~] In progress or partially incorporated
 - [x] Complete and accepted
-- **Port** — retain the legacy concept through native Cinema 2.0 ownership.
+- **Port** — retain the legacy concept through native Cinema ownership.
 - **Rebuild** — retain the identity but replace legacy rendering, audio, lifecycle, or state ownership.
-- **Enhance** — incorporate the concept into an existing Cinema 2.0 keeper.
+- **Enhance** — incorporate the concept into an existing Cinema keeper.
 - **Consolidate** — combine multiple related legacy entries into one keeper or authored mode.
 - **Skip** — do not carry the entry forward as an independent preset.
 
@@ -40,7 +40,7 @@ The goal is not to reproduce every legacy entry as a separate Cinema 2.0 preset.
 - [ ] **Liquid Forms 2.0** — rebuild Liquid Metaballs as a native depth-aware liquid world.
 - [ ] **Mirror Dimension 2.0** — consolidate Sixfold Chamber, Crystal Mandala, and Infinite Gallery after the higher-priority keepers.
 
-### Enhancements to existing Cinema 2.0 keepers
+### Enhancements to existing Cinema keepers
 
 - [ ] **Depth architectural modes** — incorporate Prism Tunnel, Prism Transit, and Obsidian Vault.
 - [ ] **Electric Storm environment modes** — incorporate Tempest Eye, Electric Front, and Ashen Cyclone.
@@ -143,7 +143,7 @@ A monumental, traversable cathedral of repeating arches and structural ribs. The
 - [x] Focused manifest, compiler, deterministic-layout, production-runtime, render-pass, and GPU-resource checks pass.
 - [x] Static composition accepted for the Cathedral 2.0 backlog item.
 - [x] Quality behavior and production runtime path accepted for the Cathedral 2.0 backlog item.
-- [x] Resource ownership and disposal use the native Cinema 2.0 lifecycle.
+- [x] Resource ownership and disposal use the native Cinema lifecycle.
 - [x] Final owner acceptance received.
 
 ---
@@ -666,7 +666,7 @@ This table accounts for every active legacy source and provides the single check
 
 ### Shader scenes
 
-| Done | Legacy preset | Decision | Cinema 2.0 destination |
+| Done | Legacy preset | Decision | Cinema destination |
 |---|---|---|---|
 | [ ] | Prism Tunnel | Enhance | Depth architectural modes |
 | [ ] | Liquid Metaballs | Rebuild | Liquid Forms 2.0 |
@@ -679,7 +679,7 @@ This table accounts for every active legacy source and provides the single check
 
 ### Cinematic Worlds
 
-| Done | Legacy preset | Decision | Cinema 2.0 destination |
+| Done | Legacy preset | Decision | Cinema destination |
 |---|---|---|---|
 | [~] | Singularity Crown | Consolidate | Event Horizon 2.0 — implemented, awaiting visual acceptance |
 | [~] | Quasar Maw | Consolidate | Event Horizon 2.0 — implemented, awaiting visual acceptance |
@@ -725,7 +725,7 @@ An item may be marked complete only after all applicable requirements below are 
 - [ ] Visual geometry, coordinate space, pivots, safe bounds, and scale behavior are documented.
 - [ ] Every user-facing control visibly affects a consumed native target.
 - [ ] Audio Intelligence is the sole source of musical facts; no preset-local beat, BPM, phrase, section, build, or drop detector exists.
-- [ ] Choreography uses compiled Cinema 2.0 targets and bounded modulation envelopes.
+- [ ] Choreography uses compiled Cinema targets and bounded modulation envelopes.
 - [ ] User-owned, user-base-plus-modulation, and intelligence-owned domains are explicit.
 - [ ] Manual edits reclaim authority from automatic control for the edited domain.
 - [ ] Camera, lighting, environment, effects, media, render targets, history, and GPU resources remain engine-owned.
@@ -754,4 +754,4 @@ An item may be marked complete only after all applicable requirements below are 
 11. Interlock/Afterhours lattice prototype
 12. Mirror Dimension 2.0
 
-The order intentionally starts with concepts that can reuse proven Cinema 2.0 architecture and then proceeds toward systems requiring specialized simulation, refraction, liquid rendering, or bounded recursive-reflection techniques.
+The order intentionally starts with concepts that can reuse proven Cinema architecture and then proceeds toward systems requiring specialized simulation, refraction, liquid rendering, or bounded recursive-reflection techniques.

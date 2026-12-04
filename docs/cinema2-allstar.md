@@ -1,4 +1,4 @@
-# ALLSTAR — native Cinema 2.0 review preset
+# ALLSTAR — native Cinema review preset
 
 ## Behavior specification (reference video)
 Sixfold, centered, metallic hexagonal corridor. Recycled world-space segments with recessed fixtures, layered rails, panel details and independent emissive polygon/star frames at separate depths. Magenta architecture, cyan geometry, white accents, purple atmosphere. No screen-space kaleidoscope or video texture. Subtle camera sway; no orbit. Default appearance must be recognizable with audio and post-processing disabled. The visual vocabulary is original; the reference is the acceptance baseline.
@@ -15,6 +15,6 @@ Release gate: reference/review role only until real production canvas control sw
 
 - `npx vitest run src/components/vyzualz/cinema2/__tests__/Cinema2AllstarPreset.test.ts`
 - `npm run test:e2e:cinema2-allstar` (production-runtime capture harness, native parameter/palette sweeps, shared Trigger events, Inspector lock, re-entry and resize; requires installed dependencies and Chromium). Capture output goes to `artifacts/cinema2-allstar/acceptance`.
-- Open ALLSTAR through the normal Cinema 2.0 registry in STAGELESS and review against the clip before promoting its reference role to keeper.
+- Open ALLSTAR through the normal Cinema registry in STAGELESS and review against the clip before promoting its reference role to keeper.
 
 Patch preparation validation: the actual native manifest compiler and first-party authoring gate passed, including the catalog's expanded Auto Performance coverage. A local TypeScript-transpiled check exercised all twelve CPU instance layouts (finite, distinct, within budget), hard geometry/fixture/rail permissions and all eleven trigger selection cases. Full project typecheck/Vitest/browser acceptance could not run here: the dependency archive is not installed and offline npm ci failed on an uncached `zustand@5.0.13`. No human approval or GPU performance claim is made. The production browser test is supplied but has not been executed. The analytic reflections are not actual screen-space reflections or ray tracing.

@@ -15,7 +15,7 @@ abort pending jobs, remove borrowing grants, and release preparation leases.
 
 Status is Not Prepared, Queued, Preparing, Ready or Failed. Ready means the saved
 model has been authorized, downloaded, validated and decoded, and its template is
-retained for Cinema 2.0. Compatible presets acquire this same template, sharing
+retained for Cinema. Compatible presets acquire this same template, sharing
 geometry and textures while cloning their own scene materials. Preset changes do
 not release the preparation lease. Turning Live Use off drops that lease; an
 active preset keeps its own lease until it stops using the model.

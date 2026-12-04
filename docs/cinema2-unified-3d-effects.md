@@ -1,4 +1,4 @@
-# Cinema 2.0 unified private-model effects (Phase 01)
+# Cinema unified private-model effects (Phase 01)
 
 ## Architecture audit and ownership
 
@@ -39,11 +39,11 @@ A GPU/browser review is required before asserting seamless frames, visual fideli
 
 ## Phase 02
 
-The additive advanced representation upgrade is documented in [Cinema 2.0 advanced user-model effects](cinema2-advanced-user-model-effects.md), including controls, quality budgets, lifecycle and acceptance limits.
+The additive advanced representation upgrade is documented in [Cinema advanced user-model effects](cinema2-advanced-user-model-effects.md), including controls, quality budgets, lifecycle and acceptance limits.
 
 ## Standard preset loading repair — 2026-12-01
 
-Shatter, Dust, Hologram and Slices must render through the ordinary Cinema 2.0 asset/scene/model pipeline on first selection, without requiring an uploaded private model and without a newly generated placeholder. Their authored default now points to the existing shared DVYDRM logo asset. The same model slot replaces it with a pinned private model, and removing the private assignment restores the authored asset. A slot without an explicitly authored default (including Chamber) retains its existing empty/removal behavior. The shared asset cache owns the shipped asset lease; the slot borrows that asset, and bridge teardown precedes lease release. Saved preset IDs, revision 1, model bindings and custom appearance values stay compatible.
+Shatter, Dust, Hologram and Slices must render through the ordinary Cinema asset/scene/model pipeline on first selection, without requiring an uploaded private model and without a newly generated placeholder. Their authored default now points to the existing shared DVYDRM logo asset. The same model slot replaces it with a pinned private model, and removing the private assignment restores the authored asset. A slot without an explicitly authored default (including Chamber) retains its existing empty/removal behavior. The shared asset cache owns the shipped asset lease; the slot borrows that asset, and bridge teardown precedes lease release. Saved preset IDs, revision 1, model bindings and custom appearance values stay compatible.
 
 The four presets retain their native six-pattern engines, canonical Pattern Change/Trigger policy, shared music/transport clock, Mood Conductor and standard Inspector. Reactive Strength is in Master Controls and Response Decay is in Effects. Energy, build, vocal restraint and per-effect rhythm/drop envelopes publish through registered shared choreography targets. Zero Reactive Strength neutralizes these contributions. The logo cycle preserves the resolved shard, hologram and sparkle impulses, and Slices consumes its shared impulse target. No new model file or rendering path is introduced. Stable internal preview identifiers remain compatible; selectable names no longer carry the Preview suffix. Form and Voxel remain retired from the selectable catalog. Human visual acceptance remains a review gate.
 

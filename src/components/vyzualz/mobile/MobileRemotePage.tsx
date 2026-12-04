@@ -9,7 +9,7 @@ export function MobileRemotePage() {
       <p>Switch presets and fire pads on your computer from this phone. This screen is a preview; remote control is not available yet.</p>
     </div>
     <ul className="mobile-remote-list" aria-label="Your desktops (preview)">
-      <li data-state="online"><span className="mobile-remote-dot" aria-hidden="true" /><div><strong>Studio Mac</strong><small>Online · Cinema 2.0 · Afterhours</small></div><button type="button" disabled>Connect</button></li>
+      <li data-state="online"><span className="mobile-remote-dot" aria-hidden="true" /><div><strong>Studio Mac</strong><small>Online · Cinema · Afterhours</small></div><button type="button" disabled>Connect</button></li>
       <li data-state="offline"><span className="mobile-remote-dot" aria-hidden="true" /><div><strong>Laptop</strong><small>Offline · last seen yesterday</small></div><button type="button" disabled>Connect</button></li>
     </ul>
   </div>

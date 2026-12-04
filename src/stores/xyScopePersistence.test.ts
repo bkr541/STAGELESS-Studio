@@ -6,6 +6,7 @@ import {
   migrateReactStore,
   REACT_PROJECT_STATE_KEYS,
   reactStorePartialize,
+  retireSoundDrawingEngineState,
   useReactStore,
 } from './reactStore'
 import { DEFAULT_XY_SCOPE_SETTINGS } from '../components/vyzualz/react/xyScope/XyScopeSettings'
@@ -74,6 +75,28 @@ describe('Sound Drawing XY store and persistence contract', () => {
     const restored = mergeReactStoreState(persisted, useReactStore.getState())
     expect(restored.activeReactEngineId).toBe('xyScope')
     expect(restored.activeReactPresetId).toBeNull()
+  })
+
+  it('keeps legacy retirement and current XY settings intact after the display rename', () => {
+    const settings = { ...DEFAULT_XY_SCOPE_SETTINGS, text: 'KEEP THIS' }
+    const retired = retireSoundDrawingEngineState({
+      activeReactEngineId: 'oscilloscope',
+      activeReactPresetId: 'preset-xy-cyan-scope',
+      xyScopeSettings: settings,
+      oscillatorSettings: { legacy: true },
+      reactPresets: [{ id: 'preset-xy-cyan-scope', engine: 'oscilloscope' }],
+      performancePads: [{ id: 'old-pad', presetId: 'preset-xy-cyan-scope' }],
+    })
+    expect(retired.activeReactEngineId).toBe('xyScope')
+    expect(retired.activeReactPresetId).toBeNull()
+    expect(retired.xyScopeSettings).toBe(settings)
+    expect(retired).not.toHaveProperty('oscillatorSettings')
+    expect(retired.reactPresets).toEqual([])
+    expect(retired.performancePads).toEqual([expect.objectContaining({
+      id: 'old-pad', presetId: null,
+      destination: { schemaVersion: 1, engineId: 'xyScope', presetId: 'conversation' },
+    })])
+    expect(retireSoundDrawingEngineState(retired)).toEqual(retired)
   })
 
   it('gives projects saved before this engine existed safe defaults, and repairs corrupt saved values', () => {

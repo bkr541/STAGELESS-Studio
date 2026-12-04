@@ -216,7 +216,7 @@ export function XyScopeSurface({
     <section
       ref={hostRef}
       className="rv-xyscope-surface"
-      aria-label="Sound Drawing XY workspace"
+      aria-label="Sound Drawing workspace"
       data-xyscope-surface="true"
       data-xyscope-scope-source={scopeSource}
       data-xyscope-font-status={resolution.status}
@@ -227,7 +227,7 @@ export function XyScopeSurface({
       {settings.sourceMode === 'svg' && svg.status === 'loading' && <div className="rv-xyscope-note rv-xyscope-note--top" role="status">Loading SVG…</div>}
       {settings.sourceMode === 'svg' && svg.error && <>
         <div className="rv-xyscope-note rv-xyscope-note--top" role="alert">{svg.error}</div>
-        <DrawerNotice tone="error" title="Sound Drawing XY SVG">{svg.error}</DrawerNotice>
+        <DrawerNotice tone="error" title="Sound Drawing SVG">{svg.error}</DrawerNotice>
       </>}
       {settings.sourceMode === 'textV2' && performanceStatus && (resolution.status === 'ready' || resolution.status === 'default') && (
         <div className="rv-xyscope-note rv-xyscope-note--top" data-text-v2-performance="true">

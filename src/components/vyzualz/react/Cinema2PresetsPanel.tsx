@@ -29,8 +29,8 @@ export function Cinema2PresetsPanel({ activePresetId, onSelectPreset, catalog }:
   const presets = search.sortByName(scoped.filter(manifest => search.matchingIds.has(manifest.id)), manifest => manifest.id, manifest => manifest.metadata.name)
 
   return (
-    <section className="rv-engine-panel-list rv-engine-panel-list--rail-presets" aria-label="Cinema 2.0 presets" data-preset-scope={scope}>
-      <VisualPresetSearch {...search.searchProps} ariaLabel="Search Cinema 2.0 presets" />
+    <section className="rv-engine-panel-list rv-engine-panel-list--rail-presets" aria-label="Cinema presets" data-preset-scope={scope}>
+      <VisualPresetSearch {...search.searchProps} ariaLabel="Search Cinema presets" />
       <div className="rv-preset-scroll">
         <div className="rv-preset-group-cards rv-preset-group-cards--poster" data-preset-grid data-preset-columns="2" data-cinema2-preset-grid="true">
           {presets.map((manifest, index) => (
@@ -49,7 +49,7 @@ export function Cinema2PresetsPanel({ activePresetId, onSelectPreset, catalog }:
           ))}
           {presets.length === 0 && (
             <div className="rv-ctrl-info">
-              {needle ? `No Cinema 2.0 presets match “${query}”.` : scope === 'user' ? 'No user presets yet.' : 'No Cinema 2.0 presets.'}
+              {needle ? `No Cinema presets match “${query}”.` : scope === 'user' ? 'No user presets yet.' : 'No Cinema presets.'}
             </div>
           )}
         </div>

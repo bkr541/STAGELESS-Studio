@@ -12,7 +12,7 @@ export function Cinema2RuntimeDiagnostics({ runtime, snapshot }: Cinema2RuntimeD
   const [, setRevision] = useState(0)
 
   if (!snapshot) {
-    return <div className="rv-ctrl-info" data-cinema2-output-status="unavailable">Cinema 2.0 runtime status is unavailable.</div>
+    return <div className="rv-ctrl-info" data-cinema2-output-status="unavailable">Cinema runtime status is unavailable.</div>
   }
 
   if (!runtime) {

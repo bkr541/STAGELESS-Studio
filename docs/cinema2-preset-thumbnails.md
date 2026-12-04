@@ -1,4 +1,4 @@
-# Cinema 2.0 preset thumbnails
+# Cinema preset thumbnails
 
 Every discoverable built-in preset has its own `public/preset-artwork/<preset-id>.webp`.
 The refresh captures each preset's current authored appearance at a fixed point
@@ -17,7 +17,7 @@ Use `--preset=<full-preset-id>` to retry an individual capture. The command writ
 the image to its preset's runtime path and records diagnostics and review sheets.
 This explicit thumbnail refresh does not certify renderer release acceptance.
 
-Cinema 2.0 cards request shipped images eagerly. Missing artwork never starts a
+Cinema cards request shipped images eagerly. Missing artwork never starts a
 WebGL renderer or queues a runtime capture. Other engines retain their existing
 lazy image behavior. `Cinema2ThumbnailCoverage.test.ts` checks complete catalog
 coverage, image dimensions, encoding, and size budgets in the normal test suite.

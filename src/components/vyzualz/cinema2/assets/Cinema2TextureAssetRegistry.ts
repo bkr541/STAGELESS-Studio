@@ -43,12 +43,12 @@ export class Cinema2TextureAssetRegistry {
 
   register(record: Cinema2TextureAssetRecord): void {
     const id = record.id?.trim()
-    if (!id) throw new Error('Cinema 2.0 texture asset ids must be non-empty.')
-    if (this.records.has(id)) throw new Error(`Cinema 2.0 texture asset "${id}" is already registered.`)
+    if (!id) throw new Error('Cinema texture asset ids must be non-empty.')
+    if (this.records.has(id)) throw new Error(`Cinema texture asset "${id}" is already registered.`)
     assertAppOriginPath(id, record.url)
     for (const variant of Object.values(record.variants ?? {})) if (variant) assertAppOriginPath(id, variant.url)
-    if (!record.license?.trim()) throw new Error(`Cinema 2.0 texture asset "${id}" needs a license record.`)
-    if (!(record.width > 0) || !(record.height > 0)) throw new Error(`Cinema 2.0 texture asset "${id}" needs positive pixel dimensions.`)
+    if (!record.license?.trim()) throw new Error(`Cinema texture asset "${id}" needs a license record.`)
+    if (!(record.width > 0) || !(record.height > 0)) throw new Error(`Cinema texture asset "${id}" needs positive pixel dimensions.`)
     this.records.set(id, Object.freeze({ ...record, id }))
   }
 
@@ -82,6 +82,6 @@ export class Cinema2TextureAssetRegistry {
 
 function assertAppOriginPath(id: string, url: string): void {
   if (!url || !url.startsWith('/') || url.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(url)) {
-    throw new Error(`Cinema 2.0 texture asset "${id}" must use an app-origin path (starting with "/"), not "${url}".`)
+    throw new Error(`Cinema texture asset "${id}" must use an app-origin path (starting with "/"), not "${url}".`)
   }
 }

@@ -1,3 +1,4 @@
+import { normalizeEngineSearchQuery } from '../react/engineSearch'
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
@@ -287,12 +288,12 @@ export function PresetManagerView() {
   )
 
   const visiblePresets = useMemo(() => {
-    const needle = query.trim().toLowerCase()
+    const needle = normalizeEngineSearchQuery(query).trim().toLowerCase()
     return presetList.filter(preset => {
       if (tab === 'favorites' && !favoriteIds.has(preset.id)) return false
       if (tab === 'custom' && !preset.custom) return false
       if (category !== 'all' && preset.category.toLowerCase() !== category) return false
-      return !needle || [preset.name, preset.description, preset.engineName, preset.category, ...preset.tags].some(value => value.toLowerCase().includes(needle))
+      return !needle || [preset.name, preset.description, preset.engineName, preset.category, ...preset.tags].some(value => normalizeEngineSearchQuery(value).toLowerCase().includes(needle))
     })
   }, [category, favoriteIds, presetList, query, tab])
 

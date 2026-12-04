@@ -90,7 +90,7 @@ export class Cinema2RenderTargetPool {
   }
 
   acquire(width: number, height: number, format: Cinema2PooledFormat, filter: 'linear' | 'nearest' = 'linear'): Cinema2PooledTarget {
-    if (this.disposed) throw new Error('Cinema 2.0 render-target pool was disposed.')
+    if (this.disposed) throw new Error('Cinema render-target pool was disposed.')
     const w = Math.max(1, Math.floor(width))
     const h = Math.max(1, Math.floor(height))
     const resolved = this.resolveFormat(format)
@@ -195,7 +195,7 @@ export class Cinema2RenderTargetPool {
     if (!texture || !framebuffer) {
       if (texture) gl.deleteTexture(texture)
       if (framebuffer) gl.deleteFramebuffer(framebuffer)
-      throw new Error(`Cinema 2.0 render-target pool could not allocate a ${width}x${height} ${format} target.`)
+      throw new Error(`Cinema render-target pool could not allocate a ${width}x${height} ${format} target.`)
     }
     const glFilter = filter === 'linear' ? gl.LINEAR : gl.NEAREST
     gl.bindTexture(gl.TEXTURE_2D, texture)
@@ -215,7 +215,7 @@ export class Cinema2RenderTargetPool {
     if (status !== gl.FRAMEBUFFER_COMPLETE) {
       gl.deleteTexture(texture)
       gl.deleteFramebuffer(framebuffer)
-      throw new Error(`Cinema 2.0 render-target pool: ${width}x${height} ${format} target is incomplete (status 0x${status.toString(16)}).`)
+      throw new Error(`Cinema render-target pool: ${width}x${height} ${format} target is incomplete (status 0x${status.toString(16)}).`)
     }
     return Object.freeze({ width, height, requestedFormat: requested, format, texture, framebuffer, bytes: width * height * BYTES_PER_PIXEL[format] })
   }

@@ -91,7 +91,7 @@ function defineBlock(defines: Record<string, string> | undefined, drop: readonly
 export function portSmaaVertex(shader: Cinema2ThreeShaderSource): string {
   const body = shader.vertexShader.replace(/void\s+main\s*\(\s*\)\s*\{[\s\S]*$/, '')
   const call = /(SMAA\w+VS)\s*\(\s*vUv\s*\)/.exec(shader.vertexShader)?.[1]
-  if (!call) throw new Error('Cinema 2.0 anti-aliasing could not find the SMAA vertex setup call in the installed Three.js shader.')
+  if (!call) throw new Error('Cinema anti-aliasing could not find the SMAA vertex setup call in the installed Three.js shader.')
   return `#version 300 es
 precision highp float;
 #define varying out
@@ -104,7 +104,7 @@ export function portSmaaFragment(shader: Cinema2ThreeShaderSource, options: { hd
   if (options.hdrEdges) {
     const before = source
     source = source.replace(/texture2D\(\s*colorTex\s*,\s*([^()]*?)\s*\)\.rgb/g, 'aaCompress( texture2D( colorTex, $1 ).rgb )')
-    if (source === before) throw new Error('Cinema 2.0 anti-aliasing could not adapt the SMAA edge shader (installed Three.js changed).')
+    if (source === before) throw new Error('Cinema anti-aliasing could not adapt the SMAA edge shader (installed Three.js changed).')
     source = source.replace(/vec2\(\s*SMAA_THRESHOLD\s*,\s*SMAA_THRESHOLD\s*\)/, 'vec2( u_smaaThreshold )')
     extra = `${COMPRESS_FN}\nuniform float u_smaaThreshold;\n`
   }
@@ -117,7 +117,7 @@ export function portFxaaFragment(shader: Cinema2ThreeShaderSource): string {
     /return\s+dot\(\s*Sample\(\s*tex2D\s*,\s*uv\s*\)\.rgb\s*,\s*vec3\(\s*0\.3\s*,\s*0\.59\s*,\s*0\.11\s*\)\s*\)\s*;/,
     'return aaCompress( dot( Sample( tex2D, uv ).rgb, vec3( 0.3, 0.59, 0.11 ) ) );',
   )
-  if (source === before) throw new Error('Cinema 2.0 anti-aliasing could not adapt the FXAA shader (installed Three.js changed).')
+  if (source === before) throw new Error('Cinema anti-aliasing could not adapt the FXAA shader (installed Three.js changed).')
   return `${FRAGMENT_PREFIX}${COMPRESS_FN}${defineBlock(shader.defines)}${source}`
 }
 
@@ -185,7 +185,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image()
     image.onload = () => resolve(image)
-    image.onerror = () => reject(new Error('Cinema 2.0 anti-aliasing could not decode an SMAA lookup image.'))
+    image.onerror = () => reject(new Error('Cinema anti-aliasing could not decode an SMAA lookup image.'))
     image.src = url
   })
 }
@@ -344,7 +344,7 @@ class AntiAliasingEffectInstance implements Cinema2EffectInstance {
   private uploadLookup(image: HTMLImageElement, filter: number): WebGLTexture {
     const { gl } = this
     const texture = gl.createTexture()
-    if (!texture) throw new Error('Cinema 2.0 anti-aliasing could not allocate an SMAA lookup texture.')
+    if (!texture) throw new Error('Cinema anti-aliasing could not allocate an SMAA lookup texture.')
     const flip = gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL)
     const premultiply = gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL)
     const colorspace = gl.getParameter(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL)

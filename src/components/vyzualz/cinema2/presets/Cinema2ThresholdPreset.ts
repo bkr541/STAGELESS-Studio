@@ -201,7 +201,7 @@ const CINEMA2_THRESHOLD_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMa
     tags: Object.freeze(['stage', 'monolith', 'led', 'atmosphere', 'volumetric']),
   }),
   capabilities: Object.freeze([
-    Object.freeze({ id: 'render.webgl2' as const, requirement: 'required' as const, purpose: 'Native Cinema 2.0 Stage rendering.' }),
+    Object.freeze({ id: 'render.webgl2' as const, requirement: 'required' as const, purpose: 'Native Cinema Stage rendering.' }),
     Object.freeze({ id: 'render.depth' as const, requirement: 'required' as const, purpose: 'Depth-tested monoliths, floor reflections and depth-aware fog.' }),
     Object.freeze({ id: 'scene.3d' as const, requirement: 'required' as const, purpose: 'World-space monolith environment.' }),
     Object.freeze({ id: 'camera.world' as const, requirement: 'required' as const, purpose: 'Shared final camera for the flight and for view-ray fog and reflections.' }),

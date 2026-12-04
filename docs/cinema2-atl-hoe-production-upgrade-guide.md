@@ -2,7 +2,7 @@
 
 **Status:** In progress — fixes 1–9 implemented, fix 10's production gate implemented and passing on the deterministic matrix; real-track tuning and owner approval remain open
 
-**Scope:** Upgrade the existing Cinema 2.0 `ATL HOE` preset without replacing its approved Atlanta/Waffle House art direction.  
+**Scope:** Upgrade the existing Cinema `ATL HOE` preset without replacing its approved Atlanta/Waffle House art direction.
 **Order:** The ten work packages below are dependency ordered. Do not begin a later package until the preceding package's acceptance gate passes.
 
 ## Goal
@@ -44,7 +44,7 @@ Recommended new files:
 - `src/components/vyzualz/cinema2/modules/atlHoe/Cinema2AtlHoeLighting.ts`
 - Focused tests matching each file under `src/components/vyzualz/cinema2/__tests__/`
 
-The native module should reuse the shared Cinema 2.0 context, asset cache, camera, lighting, choreography delivery, diagnostics, and Three.js bridge. It must not create a second renderer, canvas, animation loop, audio analyzer, or private beat detector.
+The native module should reuse the shared Cinema context, asset cache, camera, lighting, choreography delivery, diagnostics, and Three.js bridge. It must not create a second renderer, canvas, animation loop, audio analyzer, or private beat detector.
 
 ---
 
@@ -248,7 +248,7 @@ Focused validation: 58 ATL HOE/PBR tests passed, including independent spill rou
 
 ### Objective
 
-Bring ATL HOE to the standard Cinema 2.0 performance workflow used by Mainframe and CONDUIT.
+Bring ATL HOE to the standard Cinema performance workflow used by Mainframe and CONDUIT.
 
 ### Required code changes
 
@@ -383,7 +383,7 @@ Add synthetic-frame tests covering every signal and event independently, plus co
 
 ## 8. Make motion visible by default without destabilizing the composition
 
-**Implementation:** Complete. Camera Movement now defaults to a restrained `0.32`, with bounded lateral parallax, target drift, lens breathing, an independent Camera Impacts toggle, smoothing, and explicit pose/FOV safety limits. Tempo-driven camera state freezes during pause. Haze drift, star parallax, and foliage shimmer add small depth cues; the existing Cinema 2.0 motion-safety policy remains authoritative. A deterministic 30-second path test covers the tall embedded Stage and 16:9 output.
+**Implementation:** Complete. Camera Movement now defaults to a restrained `0.32`, with bounded lateral parallax, target drift, lens breathing, an independent Camera Impacts toggle, smoothing, and explicit pose/FOV safety limits. Tempo-driven camera state freezes during pause. Haze drift, star parallax, and foliage shimmer add small depth cues; the existing Cinema motion-safety policy remains authoritative. A deterministic 30-second path test covers the tall embedded Stage and 16:9 output.
 
 ### Objective
 
@@ -410,7 +410,7 @@ Use camera and limited environmental motion to increase depth while preserving t
 
 4. Clamp motion for the embedded Stage and 16:9 output independently so the sign text, skyline crowns, and road do not leave safe framing.
 
-5. Respect reduced-motion/flash policy already supplied by Cinema 2.0.
+5. Respect reduced-motion/flash policy already supplied by Cinema.
 
 ### Checklist
 
@@ -463,7 +463,7 @@ Add screen-resolvable construction detail and material separation where it impro
 - [x] Hero areas receive more detail than distant silhouettes.
 - [x] Materials remain distinguishable with emission disabled.
 - [x] High, medium, and low tiers retain every primary reactive landmark.
-- [x] Triangle, GPU-memory, and shader costs remain within Cinema 2.0 budgets (measured at 300 frames: 4.6 ms average CPU, 8.4 ms GPU at high on 1920×1080). Draw-call count is reported by the runtime snapshot but has no Cinema 2.0 budget to compare against.
+- [x] Triangle, GPU-memory, and shader costs remain within Cinema budgets (measured at 300 frames: 4.6 ms average CPU, 8.4 ms GPU at high on 1920×1080). Draw-call count is reported by the runtime snapshot but has no Cinema budget to compare against.
 - [x] No added detail compromises sign lettering or focal hierarchy.
 
 ### Acceptance gate
@@ -474,7 +474,7 @@ Approve emission-off material captures, normal performance captures, and high/me
 
 ## 10. Perform real-track tuning and production acceptance
 
-**Implementation:** The gate is complete; real-track tuning and owner approval are open. `npm run visual:atl-hoe:production -- [--audio track]... [--matrix matrix.json] [--sample-frames N]` (`scripts/cinema2-assets/accept-atl-hoe-production.mjs`, driven by `src/test/browser/Cinema2AtlHoeProductionBrowserHarness.ts`) runs the real Cinema 2.0 runtime for all six programs at 16:9 (1920×1080) and the embedded Stage (2048×1041), plus an emission-off capture and medium and low tier captures, at deterministic timestamps, with program and control overrides, local audio (the harness measures RMS, peak, low and high content from the decoded track and blends it with the scenario profile), an HTML contact sheet and a `manifest.json` of diagnostics, per-capture runtime status, and CPU/GPU/memory. It requires the six program captures to be distinct at each size, and then runs a sustained-playback profile followed by pause, resume, seek, track replacement, resize and WebGL context-loss recovery, each requiring a clean runtime (no failed or degraded module, no failed effect). A missing model must produce `CINEMA2_THREE_ASSET_LOAD_FAILED` on its module. The default matrix covers the seven scenario profiles (quiet, vocal, percussion, build, drop, false-drop, half-time). The synthetic run passes. It is **not** a substitute for the owner's review of real recordings: rerun with `--audio` and review `contact-sheet.html`.
+**Implementation:** The gate is complete; real-track tuning and owner approval are open. `npm run visual:atl-hoe:production -- [--audio track]... [--matrix matrix.json] [--sample-frames N]` (`scripts/cinema2-assets/accept-atl-hoe-production.mjs`, driven by `src/test/browser/Cinema2AtlHoeProductionBrowserHarness.ts`) runs the real Cinema runtime for all six programs at 16:9 (1920×1080) and the embedded Stage (2048×1041), plus an emission-off capture and medium and low tier captures, at deterministic timestamps, with program and control overrides, local audio (the harness measures RMS, peak, low and high content from the decoded track and blends it with the scenario profile), an HTML contact sheet and a `manifest.json` of diagnostics, per-capture runtime status, and CPU/GPU/memory. It requires the six program captures to be distinct at each size, and then runs a sustained-playback profile followed by pause, resume, seek, track replacement, resize and WebGL context-loss recovery, each requiring a clean runtime (no failed or degraded module, no failed effect). A missing model must produce `CINEMA2_THREE_ASSET_LOAD_FAILED` on its module. The default matrix covers the seven scenario profiles (quiet, vocal, percussion, build, drop, false-drop, half-time). The synthetic run passes. It is **not** a substitute for the owner's review of real recordings: rerun with `--audio` and review `contact-sheet.html`.
 
 ### Objective
 

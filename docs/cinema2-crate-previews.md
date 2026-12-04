@@ -1,6 +1,6 @@
-# Cinema 2.0 crate previews
+# Cinema crate previews
 
-The Cinema 2.0 crate presets use the owner’s `3D Cinema 2.0 Crate` files. The canonical shipped GLBs (historical duplicate source copies removed) live in `public/cinema2/models/crate/`. Glyph Sphere and Wireframe Portal each have their own performance, described below. Paradox Weave’s Parallax Cipher uses an authored camera move. Beam Lattice, Bass Sigil and Moire Orb have their own performances described below.
+The Cinema crate presets use the owner’s `3D Cinema Crate` files. The canonical shipped GLBs (historical duplicate source copies removed) live in `public/cinema2/models/crate/`. Glyph Sphere and Wireframe Portal each have their own performance, described below. Paradox Weave’s Parallax Cipher uses an authored camera move. Beam Lattice, Bass Sigil and Moire Orb have their own performances described below.
 
 | Preset | Source GLB | Appearance |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ The user withdrew Laser Loom and supplied `Reference_vid.mov` to define the requ
 
 Bass Sigil’s Source tab retains the selectable 3D-model library but omits the selected-model summary, Remove Model button and Open Media Manager shortcut. Other model-slot presets retain those controls.
 
-Glitch Array and Nested Pulse have been removed from the Cinema 2.0 catalog and module registry. Their original supplied GLBs and asset attributions remain preserved.
+Glitch Array and Nested Pulse have been removed from the Cinema catalog and module registry. Their original supplied GLBs and asset attributions remain preserved.
 
 
 ## Glyph Sphere (Glyph Armillary), revision 3

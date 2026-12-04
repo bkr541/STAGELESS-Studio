@@ -128,11 +128,11 @@ export const CINEMA2_SPATIAL_REFERENCE_PRESET_MANIFEST: Readonly<Cinema2NativePr
   revision: 1,
   metadata: Object.freeze({
     name: 'Spatial Reference',
-    description: 'Neutral Cinema 2.0 3D, camera, lighting, overlay, effect and choreography reference.',
+    description: 'Neutral Cinema 3D, camera, lighting, overlay, effect and choreography reference.',
     tags: Object.freeze(['reference', 'diagnostic', 'spatial', 'internal']),
   }),
   capabilities: Object.freeze([
-    Object.freeze({ id: 'render.webgl2' as const, requirement: 'required' as const, purpose: 'Native Cinema 2.0 Stage rendering.' }),
+    Object.freeze({ id: 'render.webgl2' as const, requirement: 'required' as const, purpose: 'Native Cinema Stage rendering.' }),
     Object.freeze({ id: 'render.depth' as const, requirement: 'required' as const, purpose: 'Depth-tested world composition.' }),
     Object.freeze({ id: 'scene.3d' as const, requirement: 'required' as const, purpose: 'World-space Scene Graph objects.' }),
     Object.freeze({ id: 'camera.world' as const, requirement: 'required' as const, purpose: 'Shared final world camera.' }),
@@ -281,7 +281,7 @@ export const CINEMA2_SPATIAL_REFERENCE_PRESET_MANIFEST: Readonly<Cinema2NativePr
       version: 1,
       enabled: true,
       config: Object.freeze({
-        label: 'Cinema 2.0 Spatial Reference Overlay',
+        label: 'Cinema Spatial Reference Overlay',
         fragmentSource: SPATIAL_REFERENCE_OVERLAY_FRAGMENT,
       }),
     }),

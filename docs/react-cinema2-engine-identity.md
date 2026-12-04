@@ -1,6 +1,6 @@
 # React engine selector identity
 
-All six engines use Cinema 2.0's card styling in both the selected engine and dropdown options. Engine and title text are left-aligned at a 12px internal inset, with the same bold uppercase display typography. Preset names share the right-aligned lower row; cards without a preset reserve that line to keep text positions identical.
+All six engines use Cinema's card styling in both the selected engine and dropdown options. Engine and title text are left-aligned at a 12px internal inset, with the same bold uppercase display typography. Preset names share the right-aligned lower row; cards without a preset reserve that line to keep text positions identical.
 
 The active preset name uses 16px display type. Three decorative copies recede upward and left into the artwork, with progressively lower opacity and greater blur under a fading mask. The foreground name remains crisp and truncates independently. Echoes use the same primary color, ignore pointer events, and are hidden from assistive technology; cards without preset names do not render them.
 

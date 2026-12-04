@@ -185,7 +185,7 @@ describe('Cinema 2.0 production sibling path', () => {
     const trigger = host?.querySelector<HTMLButtonElement>('.rv-engine-dropdown-trigger')
     await act(async () => trigger?.click())
     const cinema2Option = [...(host?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? [])]
-      .find(option => option.textContent?.includes('Cinema 2.0'))
+      .find(option => option.textContent?.includes('Cinema'))
     expect(cinema2Option).toBeDefined()
     await act(async () => cinema2Option?.click())
 
@@ -634,7 +634,7 @@ describe('Cinema 2.0 production sibling path', () => {
     await act(async () => root?.render(<ProductionSiblingHarness />))
     const stage = host?.querySelector('[data-cinema2-stage="runtime"]')
     expect(stage?.getAttribute('data-runtime-available')).toBe('false')
-    expect(host?.textContent).toContain('Cinema 2.0 requires WebGL2')
+    expect(host?.textContent).toContain('Cinema requires WebGL2')
     expect(getReactLiveEngineOwnershipDiagnosticsForTests()).toMatchObject({
       activeEngine: 'cinema2',
       activeOwnerCount: 1,

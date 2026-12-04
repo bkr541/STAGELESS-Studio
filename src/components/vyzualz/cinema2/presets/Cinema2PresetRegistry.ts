@@ -40,7 +40,7 @@ export class Cinema2PresetRegistry {
         diagnostics: Object.freeze([Object.freeze({
           code: 'CINEMA2_PRESET_REGISTRY_DUPLICATE_ID',
           severity: 'error' as const,
-          message: `Cinema 2.0 preset "${presetId}" is already registered.`,
+          message: `Cinema preset "${presetId}" is already registered.`,
           path: '$.id',
         })]),
       }
@@ -76,7 +76,7 @@ export class Cinema2PresetRegistry {
         diagnostics: Object.freeze([Object.freeze({
           code: 'CINEMA2_PRESET_REGISTRY_NOT_FOUND',
           severity: 'error' as const,
-          message: `Cinema 2.0 preset "${presetId}" is not registered.`,
+          message: `Cinema preset "${presetId}" is not registered.`,
           path: '$.id',
         })]),
       }
@@ -106,13 +106,13 @@ for (const declaration of CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS) {
   const authoringValidation = validateCinema2PresetAuthoringConventions(declaration)
   if (!authoringValidation.ok) {
     throw new Error(
-      `Cinema 2.0 ${declaration.role} preset authoring validation failed for "${declaration.manifest.id}": ${authoringValidation.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`,
+      `Cinema ${declaration.role} preset authoring validation failed for "${declaration.manifest.id}": ${authoringValidation.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`,
     )
   }
   const registration = cinema2NativePresetRegistry.register(declaration.manifest, { discoverable: declaration.discoverable })
   if (!registration.ok) {
     throw new Error(
-      `Cinema 2.0 ${declaration.role} preset registration failed for "${declaration.manifest.id}": ${registration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`,
+      `Cinema ${declaration.role} preset registration failed for "${declaration.manifest.id}": ${registration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`,
     )
   }
 }

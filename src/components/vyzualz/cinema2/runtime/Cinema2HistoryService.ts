@@ -301,7 +301,7 @@ export class Cinema2HistoryService {
 
 function normalizeName(name: string): string {
   const normalized = String(name ?? '').trim()
-  if (!normalized) throw new Error('Cinema 2.0 history buffer name must be non-empty.')
+  if (!normalized) throw new Error('Cinema history buffer name must be non-empty.')
   return normalized
 }
 

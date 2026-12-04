@@ -8,7 +8,7 @@ Starters draws its whole scene (case, three balls, grass, woodland) by **ray mar
 - Every ray marched the flat ground in many small steps, though a plane needs none.
 - Per-ball rotations (about 50 `sin`/`cos`) were recomputed on every step although they only depend on the controls.
 - Shadows marched up to 42 steps from every pixel, even when nothing could shade it.
-- Cinema 2.0's quality levels only shrink the render target, and this shader has no quality input, so even `low` stayed far over budget.
+- Cinema's quality levels only shrink the render target, and this shader has no quality input, so even `low` stayed far over budget.
 
 ## What changed (all exact unless noted)
 

@@ -1,21 +1,21 @@
-# Sound Drawing XY
+# Sound Drawing
 
 ## Purpose
 
-Sound Drawing XY draws a word as a single phosphor beam in the style of an analog XY scope. The letters answer each other in time with the loaded track, then dissolve along their outlines into a waveform and a series of oscillator figures, perform as them, and are drawn again as crisp, bold letters. Uploaded vector SVGs use the same beam, choreography and shared audio path. The OSCILATOR source draws the stereo scope signal; built-in shape authoring remains separate from this engine.
+Sound Drawing draws a word as a single phosphor beam in the style of an analog XY scope. The letters answer each other in time with the loaded track, then dissolve along their outlines into a waveform and a series of oscillator figures, perform as them, and are drawn again as crisp, bold letters. Uploaded vector SVGs use the same beam, choreography and shared audio path. The OSCILATOR source draws the stereo scope signal; built-in shape authoring remains separate from this engine.
 
-The engine ID is `xyScope` and its catalog label is **Sound Drawing XY**. It replaces the legacy Sound Drawing engine (`oscilloscope`), which has been removed together with its renderer, store slices, timeline lane, Fonts tab and presets. `oscilloscope` is now a retired identity: it is kept only so saved projects and imports can be read, and it restores as `xyScope`.
+The engine ID is `xyScope` and its catalog label is **Sound Drawing** (formerly **Sound Drawing XY**, retained as a search alias). It replaces the Legacy Sound Drawing engine (`oscilloscope`), which has been removed together with its renderer, store slices, timeline lane, Fonts tab and presets. `oscilloscope` is now a retired identity: it is kept only so saved projects and imports can be read, and it restores as `xyScope`.
 
 ### Retirement of the legacy engine
 
 Every load and import runs `retireSoundDrawingEngineState` (`src/stores/reactStore.ts`, store version 86) before any other upgrade step:
 
-- a saved Sound Drawing selection (the engine, or one of its presets) opens Sound Drawing XY, preset-free;
-- a performance pad that opened a Sound Drawing preset opens the paired XY preset (`RETIRED_SOUND_DRAWING_XY_REPLACEMENTS`; for example XY Cyan Scope → Converse, Bass Triangle Reactor → OCTA), or Converse for user-made Sound Drawing presets;
-- automation cues that switched to a Sound Drawing preset are removed, because cues cannot target XY presets;
-- built-in and user-made Sound Drawing presets are dropped, and the engine's own persisted state (`oscillatorSettings`, `soundDrawingPerformanceSettings`, `oscillatorGlyphAssets`, `soundDrawingLayersByTrackId`, `soundDrawingClipsByTrackId`) is discarded.
+- a saved Legacy Sound Drawing selection (the engine, or one of its presets) opens Sound Drawing, preset-free;
+- a performance pad that opened a Legacy Sound Drawing preset opens the paired XY preset (`RETIRED_SOUND_DRAWING_XY_REPLACEMENTS`; for example XY Cyan Scope → Converse, Bass Triangle Reactor → OCTA), or Converse for user-made Legacy Sound Drawing presets;
+- automation cues that switched to a Legacy Sound Drawing preset are removed, because cues cannot target XY presets;
+- built-in and user-made Legacy Sound Drawing presets are dropped, and the engine's own persisted state (`oscillatorSettings`, `soundDrawingPerformanceSettings`, `oscillatorGlyphAssets`, `soundDrawingLayersByTrackId`, `soundDrawingClipsByTrackId`) is discarded.
 
-`selectReactEngine('oscilloscope')` opens Sound Drawing XY. The default performance pads that used Sound Drawing presets now open XY presets. The Font Library (Media Manager › Fonts) is unaffected. Modules only the legacy engine used were removed with it: the professional scope signal core in `src/audio/scope/` (only the stereo capture XY reads remains), the Living Ribbon physics domain, the shader `GeometryPass` and `ShaderCapabilities`, and the vector-beam rasterizer and scanner kinematics. Migration `0067_retire_sound_drawing_catalog.sql` deletes the Admin Console catalog rows for the engine (`soundDrawing`), keeping any `presets` row still referenced by store history; it has not been applied.
+`selectReactEngine('oscilloscope')` opens Sound Drawing. The default performance pads that used Legacy Sound Drawing presets now open XY presets. The Font Library (Media Manager › Fonts) is unaffected. Modules only the legacy engine used were removed with it: the professional scope signal core in `src/audio/scope/` (only the stereo capture XY reads remains), the Living Ribbon physics domain, the shader `GeometryPass` and `ShaderCapabilities`, and the vector-beam rasterizer and scanner kinematics. Migration `0067_retire_sound_drawing_catalog.sql` deletes the Admin Console catalog rows for the engine (`soundDrawing`), keeping any `presets` row still referenced by store history; it has not been applied.
 
 ## Choreography
 
@@ -115,7 +115,7 @@ Each fresh audio frame is processed once (`frame.frameId` changes), so a one-fra
 
 The dissolve cloud is a mid/side trace (`x = (R - L)/sqrt(2)`, `y = (R + L)/sqrt(2)`) of the last 2048 stereo samples from `StereoScopeAudioTap.readLatest()`. A centred signal is a vertical line, as on a real vectorscope. Gain drops at once and recovers slowly, so the trace never clips.
 
-When no stereo capture is available the cloud is a slow procedural figure. The surface shows no notice about it: stereo capture is a developer-side detail that a performer has nothing to act on, and the engines that follow the shared audio analysis (Text V2, OSC 1/2, INIT, OCTA, WIREFRAME) draw from it either way (the WIREFRAME inspector's Signal readout still says which source it is using). Anything about Sound Drawing XY that does need a message (an SVG error) is a notice card (`DrawerNotice`), never an overlay on the canvas.
+When no stereo capture is available the cloud is a slow procedural figure. The surface shows no notice about it: stereo capture is a developer-side detail that a performer has nothing to act on, and the engines that follow the shared audio analysis (Text V2, OSC 1/2, INIT, OCTA, WIREFRAME) draw from it either way (the WIREFRAME inspector's Signal readout still says which source it is using). Anything about Sound Drawing that does need a message (an SVG error) is a notice card (`DrawerNotice`), never an overlay on the canvas.
 
 ## Inspector standard
 
@@ -130,7 +130,7 @@ The Design tab follows the same hierarchy as the Cinema 2.0 and Headliner Design
 | React | Form Response, Line Vibration, Snare Fray, Answer Delay |
 | Palette | Beam Core, Beam Glow, Background |
 
-Cinema 2.0 and Headliner use **Effects** as the third group. Sound Drawing XY uses **React** there because the music's effect on the word is this engine's effects. The REACT tab keeps the shared music-analysis panel and points to Design → React.
+Cinema 2.0 and Headliner use **Effects** as the third group. Sound Drawing uses **React** there because the music's effect on the word is this engine's effects. The REACT tab keeps the shared music-analysis panel and points to Design → React.
 
 Pattern Change defaults to **on** so the engine performs when it is first opened. The Clean Scope preset turns it off, retaining the Word performance; Motion Amount or Audio Reactivity at zero provides a still word.
 
@@ -140,7 +140,7 @@ The left rail has SOURCE and MEDIA tabs. SOURCE has TEXT, SVG, OSCILATOR and WIR
 
 ## Auto Performance and BPM Sync in every option
 
-**Every preset and option in Sound Drawing XY has both an Auto Performance toggle and a BPM Sync toggle in its Master Controls.** A test renders every preset's Design panel (the standard presets in each of the TEXT, SVG and OSCILATOR sources) and fails if either is missing.
+**Every preset and option in Sound Drawing has both an Auto Performance toggle and a BPM Sync toggle in its Master Controls.** A test renders every preset's Design panel (the standard presets in each of the TEXT, SVG and OSCILATOR sources) and fails if either is missing.
 
 What the two toggles mean here, and so what each engine has to do for them:
 
@@ -454,7 +454,7 @@ Code: `XyScopeWireShape.ts`, `XyScopeWireRoute.ts`, `XyScopeWireProject.ts`, `Xy
 
 ## Live readouts: the REACT tab's Performance groups
 
-The live readings of an instrument's Auto Performance are information, not controls, so they are not in Master Controls. For INIT, OSC 1, OSC 2 and OCTA they are in a **Performance group in the REACT tab, beneath Audio Intelligence** (`XyScopeInstrumentIntelligencePanel.tsx`, mounted by `ReactAudioPanel` for the Sound Drawing XY engine), the way WIREFRAME's Wireframe Performance group already was. The group uses Audio Intelligence's own markup and classes: a `MiSection` titled "Performance", and the two-column `vz-mi-beat-grid-summary` of `vz-mi-summary-metric` cells, each a `vz-mi-kv-label` with its plain `vz-mi-kv-val` beneath. No chips or custom styles.
+The live readings of an instrument's Auto Performance are information, not controls, so they are not in Master Controls. For INIT, OSC 1, OSC 2 and OCTA they are in a **Performance group in the REACT tab, beneath Audio Intelligence** (`XyScopeInstrumentIntelligencePanel.tsx`, mounted by `ReactAudioPanel` for the Sound Drawing engine), the way WIREFRAME's Wireframe Performance group already was. The group uses Audio Intelligence's own markup and classes: a `MiSection` titled "Performance", and the two-column `vz-mi-beat-grid-summary` of `vz-mi-summary-metric` cells, each a `vz-mi-kv-label` with its plain `vz-mi-kv-val` beneath. No chips or custom styles.
 
 | Instrument | Group | Readings |
 |---|---|---|

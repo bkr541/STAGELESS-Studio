@@ -76,7 +76,7 @@ Reconstruction captures the native source. See the
 [VHS specification](canvas-vhs.md).
 
 
-Cinema 2.0 publishes the visible `Cinema2Stage` canvas. The removed legacy
+Cinema publishes the visible `Cinema2Stage` canvas. The removed legacy
 Cinema runtime has no recording or casting target and must never be used as a
 fallback canvas source.
 

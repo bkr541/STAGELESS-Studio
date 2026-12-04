@@ -1,4 +1,4 @@
-# SIGNS | Cinema 2.0 first-party preset
+# SIGNS | Cinema first-party preset
 
 ## Visual specification and asset provenance
 

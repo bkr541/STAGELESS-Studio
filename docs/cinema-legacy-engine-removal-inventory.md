@@ -1,5 +1,7 @@
 # Legacy Cinema Engine Removal Inventory
 
+Naming note: this historical document uses **Cinema 2.0** for the current **Cinema** engine (`cinema2`) and **Cinema** for **Legacy Cinema** (`cinema`). Technical identities and migration behavior are unchanged.
+
 ## Authority and freeze
 
 This is the Phase 1 removal-boundary inventory for the legacy Cinema engine.

@@ -118,7 +118,7 @@ export function validateCinema2ParameterDefinitions(
     } else if (authoredDefault === undefined) {
       diagnostics.push(issue(
         'CINEMA2_PARAMETER_DEFAULT_REQUIRED',
-        'Cinema 2.0 value-bearing parameters must declare an authored default.',
+        'Cinema value-bearing parameters must declare an authored default.',
         `${path}.defaultValue`,
       ))
     } else {
@@ -245,7 +245,7 @@ export function normalizeCinema2ParameterValue(
       if (candidate !== undefined) diagnostics.push(issue('CINEMA2_PARAMETER_TRIGGER_VALUE_INVALID', 'Trigger parameters carry actions, not stored values.', path))
       break
     default:
-      diagnostics.push(issue('CINEMA2_PARAMETER_TYPE_INVALID', `Unsupported Cinema 2.0 parameter type "${String(definition.type)}".`, path))
+      diagnostics.push(issue('CINEMA2_PARAMETER_TYPE_INVALID', `Unsupported Cinema parameter type "${String(definition.type)}".`, path))
   }
 
   return deepFreeze({ ok: diagnostics.length === 0, value: diagnostics.length === 0 ? value : undefined, diagnostics })
@@ -259,7 +259,7 @@ function validateDefinition(
   diagnostics: Cinema2ParameterSchemaDiagnostic[],
 ): void {
   if (!PARAMETER_TYPES.has(definition.type)) {
-    diagnostics.push(issue('CINEMA2_PARAMETER_TYPE_INVALID', `Unsupported Cinema 2.0 parameter type "${String(definition.type)}".`, `${path}.type`))
+    diagnostics.push(issue('CINEMA2_PARAMETER_TYPE_INVALID', `Unsupported Cinema parameter type "${String(definition.type)}".`, `${path}.type`))
     return
   }
   if (typeof definition.label !== 'string' || definition.label.trim().length === 0) {

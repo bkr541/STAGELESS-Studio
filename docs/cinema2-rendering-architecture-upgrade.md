@@ -1,4 +1,4 @@
-# Cinema 2.0 rendering architecture upgrade
+# Cinema rendering architecture upgrade
 
 Status: implemented and validated on 2026-10-14. This is an **engine-level** upgrade. No existing preset file, manifest, default parameter, asset or
 shader was changed; every new capability is opt-in and costs nothing for a preset that does not use it.
@@ -99,10 +99,10 @@ public/cinema2/decoders/{draco,basis}/        bundled WASM decoders (not part of
 ## 5. Rendering effect integration points
 
 **Why not `GTAOPass` / `SMAAPass` through `EffectComposer`.** `EffectComposer` allocates its own ping-pong targets and renders the scene again into
-its own normal/depth targets. Cinema 2.0's Render Graph owns every framebuffer and already provides a sampleable `depth` attachment; a composer would
+its own normal/depth targets. Cinema's Render Graph owns every framebuffer and already provides a sampleable `depth` attachment; a composer would
 double the scene cost and fight the engine's framebuffer ownership and color management. So:
 
-- **Ambient occlusion is a Cinema 2.0-native effect.** It reads the Render Graph's `depth` input (as depth of field does), reconstructs world position
+- **Ambient occlusion is a Cinema-native effect.** It reads the Render Graph's `depth` input (as depth of field does), reconstructs world position
   and normals from it, and needs **no extra scene pass** and no normal buffer. `GTAOPass` is therefore *not* used (documented, not deferred: the
   engine-native version is the compatible equivalent the brief asks for).
 - **FXAA and SMAA use Three's own shader sources** (`FXAAShader`, `SMAAShader`, and the SMAA lookup tables from `SMAAPass`), adapted at load time to
@@ -207,7 +207,7 @@ tiers and restore the authored value on a higher tier. Switching a feature acros
 ## 8. Animation support
 
 A loaded asset carries `animations` and `metadata`; loading plays nothing. A scene creates a `Cinema2ThreeAnimationController(THREE, root, clips)`,
-calls `play(name, { loop, weight, timeScale, startTime })` and drives it with **`sync(timelineSeconds)`** (pose is a pure function of the Cinema 2.0
+calls `play(name, { loop, weight, timeScale, startTime })` and drives it with **`sync(timelineSeconds)`** (pose is a pure function of the Cinema
 timeline: seek, loop, pause and track replacement land on the right frame, captures are repeatable) or **`update(delta)`** (free-running, honours
 `pause`/`resume`/`setSpeed`/`seek`). `cloneCinema2AssetScene` uses `SkeletonUtils.clone` only when a skinned mesh is present. `dispose()` stops all
 actions and uncaches the mixer. Morph-target animation and skeletal animation are exercised by `fixture-animated.glb` (clips `spin`, `breathe`,
@@ -282,7 +282,7 @@ There is no global switch because nothing is on. A feature exists for a preset o
 7. **Diagnostics wrap GL methods** while attached (a small CPU cost) and only see resources created after attaching. GPU timing needs
    `EXT_disjoint_timer_query_webgl2`; it is unavailable in some headless/Safari configurations and then reported as unsupported. The pool's per-section timers
    cannot run beside `Cinema2PerformanceDiagnostics`'s whole-frame query on the same context (WebGL allows one active `TIME_ELAPSED` query).
-8. **Pre-existing, not fixed:** the Cinema 2.0 suite already had 40 failing tests / 16 files and 103 `tsc` errors before this work (baseline recorded below),
+8. **Pre-existing, not fixed:** the Cinema suite already had 40 failing tests / 16 files and 103 `tsc` errors before this work (baseline recorded below),
    including the Conduit low-tier GPU budget test, and the Khronos validator reports errors on some shipped models (Mainframe normals).
 9. The validation scene exercises the effects through the real effect instances and the real Three host, but not through a full `Cinema2Runtime`
    (which would need a harness-only preset manifest). The Render Graph and executor are unchanged, so their own tests still apply.
@@ -347,7 +347,7 @@ its default GPU path. All numbers below were produced by the commands shown.
 | Check | Result |
 |---|---|
 | TypeScript | **0 new errors** (diff of the sorted error list against the baseline is empty; the upgrade's own files, tests and harness type-check) |
-| Cinema 2.0 vitest | **1097 tests, 40 failed in 16 files: the identical set as the baseline**; 82 new tests, all passing; no test that passed before fails now |
+| Cinema vitest | **1097 tests, 40 failed in 16 files: the identical set as the baseline**; 82 new tests, all passing; no test that passed before fails now |
 | New vitest files | quality profiles + pool + ledger (12), material kit (15), lighting/shadows/environment/LOD/instancing (17), animation + metadata (8), asset import through the real `GLTFLoader` + Meshopt, decoder pool, cache wiring (12), AO + AA effects (11), diagnostics (7) |
 | `npm run test:assets` (node) | 60 pass: `assets-core` 20 (incl. Draco/KTX2/extension/EXR cases and a loader-extension cross-check), asset tools 10 (incl. safeguards and CLI) |
 | `npm run assets:check`, `cinema2:decoders:check` | pass; the generated manifest and attributions are byte-identical |

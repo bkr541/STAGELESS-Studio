@@ -78,7 +78,7 @@ const CINEMA2_ELECTRIC_STORM_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePre
   revision: 2,
   metadata: Object.freeze({
     name: 'Electric Storm',
-    description: 'Production Cinema 2.0 procedural lightning with deterministic topology, musical strike tiers, atmosphere, and shaped thunder illumination.',
+    description: 'Production Cinema procedural lightning with deterministic topology, musical strike tiers, atmosphere, and shaped thunder illumination.',
     tags: Object.freeze(['electric-storm', 'native', 'procedural-lightning', 'keeper']),
   }),
   capabilities: Object.freeze([

@@ -27,7 +27,7 @@ describe('searchHelpEntries', () => {
   })
   it('matches keywords the title does not contain', () => {
     expect(titles('bpm')).toContain('Tap Tempo')
-    expect(titles('oscilloscope')).toContain('Sound Drawing XY')
+    expect(titles('oscilloscope')).toContain('Sound Drawing')
   })
   it('requires every typed word to match', () => {
     expect(titles('tap tempo')).toEqual(['Tap Tempo'])

@@ -325,7 +325,7 @@ function validateConfig(config: Cinema2JsonObject | undefined): readonly Cinema2
   if (asset !== CINEMA2_MAINFRAME_ASSET_ID) diagnostics.push({ code: 'CINEMA2_MAINFRAME_ASSET_REQUIRED', path: '$.config.asset', message: `Mainframe requires the shipped ${CINEMA2_MAINFRAME_ASSET_ID} model.` })
   const environment = config?.environment
   if (environment !== undefined && (typeof environment !== 'string' || cinema2ThreeEnvironmentRegistry.resolveUrl(environment, 'high') == null)) {
-    diagnostics.push({ code: 'CINEMA2_MAINFRAME_ENVIRONMENT_UNKNOWN', path: '$.config.environment', message: 'Mainframe environment must reference a shipped Cinema 2.0 environment.' })
+    diagnostics.push({ code: 'CINEMA2_MAINFRAME_ENVIRONMENT_UNKNOWN', path: '$.config.environment', message: 'Mainframe environment must reference a shipped Cinema environment.' })
   }
   if (config?.pattern !== undefined && !isMainframePattern(config.pattern)) diagnostics.push({ code: 'CINEMA2_MAINFRAME_PATTERN_UNKNOWN', path: '$.config.pattern', message: 'Mainframe pattern must be one of the six shipped Stage 4 programs.' })
   return Object.freeze(diagnostics.map(diagnostic => Object.freeze(diagnostic)))

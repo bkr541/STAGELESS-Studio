@@ -72,7 +72,7 @@ export const cinema2ThresholdNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
       const boxes = countThresholdInstances(layout, tier)
       const smoke = countThresholdInstances(puffs, tier)
       if (boxes > budget.boxes || smoke > budget.puffs) {
-        throw new Error(`Cinema 2.0 Threshold module "${context.module.id}" needs ${boxes} boxes and ${smoke} smoke puffs on ${quality}, above the ${budget.boxes} / ${budget.puffs} instance budget for that tier.`)
+        throw new Error(`Cinema Threshold module "${context.module.id}" needs ${boxes} boxes and ${smoke} smoke puffs on ${quality}, above the ${budget.boxes} / ${budget.puffs} instance budget for that tier.`)
       }
     }
     const renderer = context.resources.acquire(
@@ -105,9 +105,9 @@ export const cinema2ThresholdNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
       moduleId: context.module.id,
       intent: 'world' as const,
       execute(execution: Cinema2ModuleRenderExecutionContext) {
-        if (!execution.depthAvailable) throw new Error(`Cinema 2.0 Threshold module "${context.module.id}" requires a render target with a depth attachment.`)
+        if (!execution.depthAvailable) throw new Error(`Cinema Threshold module "${context.module.id}" requires a render target with a depth attachment.`)
         const camera = execution.camera
-        if (!camera) throw new Error(`Cinema 2.0 Threshold module "${context.module.id}" requires final Camera Runtime state.`)
+        if (!camera) throw new Error(`Cinema Threshold module "${context.module.id}" requires final Camera Runtime state.`)
 
         // Rotation-only view: monolith positions are made camera-relative in JS, so the shader never sees large world coordinates.
         const viewRotation = new Float32Array(camera.viewMatrix)

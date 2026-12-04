@@ -1,6 +1,6 @@
 # BRAIN DRAIN — reference specification and acceptance
 
-New first-party Cinema 2.0 preset, revision 1, `reference` role until human visual acceptance. The user authorized the supplied android and other Downloads/brain drain artifacts as usable/reference material. The supplied image defines the suspended full-body android, open arms, bright green chest core/eyes, arched cable crown, thin rear circle, black negative space and selective illumination. Its exact photographed shading is inspirational; no bitmap is used as the scene.
+New first-party Cinema preset, revision 1, `reference` role until human visual acceptance. The user authorized the supplied android and other Downloads/brain drain artifacts as usable/reference material. The supplied image defines the suspended full-body android, open arms, bright green chest core/eyes, arched cable crown, thin rear circle, black negative space and selective illumination. Its exact photographed shading is inspirational; no bitmap is used as the scene.
 
 ## Assets and geometry (before implementation)
 

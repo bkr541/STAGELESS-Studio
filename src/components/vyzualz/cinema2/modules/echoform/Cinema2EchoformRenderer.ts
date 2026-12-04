@@ -481,7 +481,7 @@ export class Cinema2EchoformRenderer {
 function createBatch(gl: WebGL2RenderingContext, data: Float32Array, count: number): GpuBatch {
   const vao = gl.createVertexArray()
   const buffer = gl.createBuffer()
-  if (!vao || !buffer) throw new Error('Cinema 2.0 Echoform could not allocate GPU resources.')
+  if (!vao || !buffer) throw new Error('Cinema Echoform could not allocate GPU resources.')
   gl.bindVertexArray(vao)
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
@@ -506,7 +506,7 @@ function createProgram(gl: WebGL2RenderingContext, vertexSource: string, fragmen
   const vertex = compile(gl, gl.VERTEX_SHADER, vertexSource)
   const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource)
   const program = gl.createProgram()
-  if (!program) throw new Error('Cinema 2.0 Echoform could not allocate a shader program.')
+  if (!program) throw new Error('Cinema Echoform could not allocate a shader program.')
   gl.attachShader(program, vertex)
   gl.attachShader(program, fragment)
   gl.linkProgram(program)
@@ -515,20 +515,20 @@ function createProgram(gl: WebGL2RenderingContext, vertexSource: string, fragmen
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     const log = gl.getProgramInfoLog(program) ?? 'unknown link error'
     gl.deleteProgram(program)
-    throw new Error(`Cinema 2.0 Echoform shader link failed: ${log}`)
+    throw new Error(`Cinema Echoform shader link failed: ${log}`)
   }
   return program
 }
 
 function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
   const shader = gl.createShader(type)
-  if (!shader) throw new Error('Cinema 2.0 Echoform could not allocate a shader.')
+  if (!shader) throw new Error('Cinema Echoform could not allocate a shader.')
   gl.shaderSource(shader, source)
   gl.compileShader(shader)
   if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
     const log = gl.getShaderInfoLog(shader) ?? 'unknown compile error'
     gl.deleteShader(shader)
-    throw new Error(`Cinema 2.0 Echoform shader compilation failed: ${log}`)
+    throw new Error(`Cinema Echoform shader compilation failed: ${log}`)
   }
   return shader
 }

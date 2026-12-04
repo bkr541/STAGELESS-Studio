@@ -19,7 +19,7 @@ These are the canonical system names used throughout application copy, documenta
 | **Visual Animator** | Brings the performance to life through lighting, motion, cameras, media, effects, and rendering. |
 | **Live Visual Performance** | Presents the active visual output for the stage, recording, and supported casting/output paths. |
 
-These names describe responsibilities across shared infrastructure and engine-specific components. Capabilities vary by engine and audio source; motif and arrangement analysis use loaded tracks. Every Cinema 2.0 preset can use arrangement-driven choreography when **Settings > System Settings > Enable Arrangement Choreography** and its own **Auto Performance** are on. The system setting defaults to Off. See [STAGELESS terminology](docs/stageless-terminology.md) for definitions and code mappings, and [Cinema 2.0 arrangement choreography](docs/cinema2-arrangement-choreography.md) for behavior and compatibility.
+These names describe responsibilities across shared infrastructure and engine-specific components. Capabilities vary by engine and audio source; motif and arrangement analysis use loaded tracks. Every Cinema preset can use arrangement-driven choreography when **Settings > System Settings > Enable Arrangement Choreography** and its own **Auto Performance** are on. The system setting defaults to Off. See [STAGELESS terminology](docs/stageless-terminology.md) for definitions and code mappings, and [Cinema arrangement choreography](docs/cinema2-arrangement-choreography.md) for behavior and compatibility.
 
 ## Implementation contract
 
@@ -48,9 +48,9 @@ The selectable engine registry is `src/components/vyzualz/react/reactEngineCatal
 
 | Engine | Role |
 | --- | --- |
-| **Cinema 2.0** | Composition-native visuals with modules, 3D environments, cameras, lighting, effects, and Audio Intelligence |
+| **Cinema** | Composition-native visuals with modules, 3D environments, cameras, lighting, effects, and Audio Intelligence |
 | **HEADLINER** | Live-camera effects and compositing with musical timing and reactive controls |
-| **Sound Drawing XY** | Text and SVG drawn as a phosphor beam in the style of an analog XY scope, plus oscillator instruments |
+| **Sound Drawing** | Text and SVG drawn as a phosphor beam in the style of an analog XY scope, plus oscillator instruments |
 | **CANVAS** | User media compositions, transitions, effect recipes, and authored full-song shows |
 | **LaserDMX** | Virtual fixture rigs, Beam Matrix compatibility, Show Director, cues, and production-output preparation |
 | **PixGrid** | Programmable LED-cell artwork, media conversion, smart groups, routing, and full-song pixel choreography |
@@ -165,7 +165,7 @@ downloads GLB/PNG, or creates an independent asset with **Save As New Model**.
 Deleting the original image preserves the saved model's independent source
 snapshot. Unsaved edits must be saved before closing the application.
 
-In Cinema 2.0 select **3D FORM / SHATTER / DUST / HOLOGRAM / SLICES / VOXEL
+In Cinema select **3D FORM / SHATTER / DUST / HOLOGRAM / SLICES / VOXEL
 (Preview)**, then choose a saved model/version under **Design → Model**. Each
 preview has six patterns and shared musical triggers. These are basic reactive
 reference effects: fragment, particle, ribbon and voxel representations use
@@ -193,7 +193,7 @@ The LUFS and true-peak displays are approximate visual tools, not broadcast-comp
 
 ## Authentication UI
 
-Authentication fields use `DreamVizTextInput` with the same label, value, placeholder, and focus styling as reusable groups. Remember Me uses the shared `IconMorphToggle` after its label, matching Cinema 2.0's Pattern Change control: an outlined circle off and a cyan dot with a thin outline on. The outer focus ring appears for keyboard navigation. Auth typography is defined in `src/styles/typography.css`, using Space Grotesk for primary UI and Manrope for supporting copy.
+Authentication fields use `DreamVizTextInput` with the same label, value, placeholder, and focus styling as reusable groups. Remember Me uses the shared `IconMorphToggle` after its label, matching Cinema's Pattern Change control: an outlined circle off and a cyan dot with a thin outline on. The outer focus ring appears for keyboard navigation. Auth typography is defined in `src/styles/typography.css`, using Space Grotesk for primary UI and Manrope for supporting copy.
 
 The auth panel's ambient Canvas 2D animation cycles through Sound Drawing, Cinema, CANVAS, LaserDMX, PixGrid, and Headliner. Each scene lasts 4.6 seconds with a 950 ms transition, driven by a synthetic 124 BPM pulse. Headliner depicts a headphone-wearing DJ working twin decks and a mixer, with delayed cyan/magenta silhouette echoes and a centered animated name; it does not request camera access or load the engine runtime. Reduced-motion mode keeps the existing static Cinema constellation.
 

@@ -93,7 +93,7 @@ export function textContentError(presetId: Cinema2TextPresetId, parameters: Text
   return null
 }
 export function applySavedText(runtime: Cinema2Runtime, record: Cinema2SavedText): void {
-  if (runtime.getCompiledPresetPlan().presetId !== record.presetId) throw new Error('Select the matching Cinema 2.0 preset first.')
+  if (runtime.getCompiledPresetPlan().presetId !== record.presetId) throw new Error('Select the matching Cinema preset first.')
   const values = validateTextParameters(record.presetId, record.parameters)
   const result = runtime.getParameterState().setPersistentValues(values)
   if (!result.ok) throw new Error(result.diagnostics[0]?.message ?? 'Text could not be activated.')

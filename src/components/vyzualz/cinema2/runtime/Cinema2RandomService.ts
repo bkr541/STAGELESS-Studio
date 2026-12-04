@@ -128,10 +128,10 @@ function defaultActivationEntropy(): string {
 }
 
 function validateNamespace(namespace: Readonly<Cinema2RandomNamespace>): void {
-  if (!namespace.moduleId.trim()) throw new Error('Cinema 2.0 random namespaces require a non-empty moduleId.')
-  if (!namespace.purpose.trim()) throw new Error('Cinema 2.0 random namespaces require a non-empty purpose.')
-  if (namespace.eventId != null && !namespace.eventId.trim()) throw new Error('Cinema 2.0 random eventId must be non-empty when provided.')
-  if (namespace.substream != null && !namespace.substream.trim()) throw new Error('Cinema 2.0 random substream must be non-empty when provided.')
+  if (!namespace.moduleId.trim()) throw new Error('Cinema random namespaces require a non-empty moduleId.')
+  if (!namespace.purpose.trim()) throw new Error('Cinema random namespaces require a non-empty purpose.')
+  if (namespace.eventId != null && !namespace.eventId.trim()) throw new Error('Cinema random eventId must be non-empty when provided.')
+  if (namespace.substream != null && !namespace.substream.trim()) throw new Error('Cinema random substream must be non-empty when provided.')
 }
 
 function namespaceKey(namespace: Readonly<Cinema2RandomNamespace>): string {

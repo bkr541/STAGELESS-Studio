@@ -230,7 +230,7 @@ function validateConfig(config: Cinema2JsonObject | undefined): readonly Cinema2
   }
   const environment = config?.environment
   if (environment !== undefined && (typeof environment !== 'string' || cinema2ThreeEnvironmentRegistry.resolveUrl(environment, 'high') == null)) {
-    diagnostics.push({ code: 'CINEMA2_BACKSTREET_ENVIRONMENT_UNKNOWN', path: '$.config.environment', message: 'Backstreet environment must reference a shipped Cinema 2.0 environment.' })
+    diagnostics.push({ code: 'CINEMA2_BACKSTREET_ENVIRONMENT_UNKNOWN', path: '$.config.environment', message: 'Backstreet environment must reference a shipped Cinema environment.' })
   }
   return Object.freeze(diagnostics.map(diagnostic => Object.freeze(diagnostic)))
 }

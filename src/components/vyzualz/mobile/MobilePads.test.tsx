@@ -90,7 +90,7 @@ describe('mobile engine dropdown', () => {
     const cards = [...container.querySelectorAll<HTMLButtonElement>('.rv-engine-card--material')]
     expect(cards).toHaveLength(6)
     for (const card of cards) {
-      expect(card.querySelector('img')?.getAttribute('src')).toBe(`/layout-lab/engine-backgrounds/minimal-dark-material-surfaces-${card.dataset.engine}.svg`)
+      expect(card.querySelector('img')?.getAttribute('src')).toBe(`/layout-lab/engine-backgrounds/minimal-dark-material-surfaces-${card.dataset.engine}.svg?v=extended-field-2`)
       expect(card.querySelector('.rv-engine-dropdown-icon')).toBeNull()
     }
     await act(async () => options[0].click())

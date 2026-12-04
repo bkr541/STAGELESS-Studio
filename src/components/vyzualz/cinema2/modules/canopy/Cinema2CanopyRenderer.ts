@@ -190,7 +190,7 @@ export class Cinema2CanopyRenderer {
 
     const stride = CANOPY_INSTANCE_FLOATS * 4
     const instanceBuffer = gl.createBuffer()
-    if (!instanceBuffer) throw new Error('Cinema 2.0 CANOPY could not allocate a buffer.')
+    if (!instanceBuffer) throw new Error('Cinema CANOPY could not allocate a buffer.')
     this.instanceBuffer = instanceBuffer
     this.buffers.push(instanceBuffer)
     gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer)
@@ -280,7 +280,7 @@ export class Cinema2CanopyRenderer {
   private createBatch(vertices: WebGLBuffer, indices: WebGLBuffer, indexCount: number, instances: WebGLBuffer, instanceByteStart: number): CanopyBatch {
     const { gl } = this
     const vao = gl.createVertexArray()
-    if (!vao) throw new Error('Cinema 2.0 CANOPY could not allocate a vertex array.')
+    if (!vao) throw new Error('Cinema CANOPY could not allocate a vertex array.')
     gl.bindVertexArray(vao)
     gl.bindBuffer(gl.ARRAY_BUFFER, vertices)
     gl.enableVertexAttribArray(0)
@@ -300,7 +300,7 @@ export class Cinema2CanopyRenderer {
 
   private createBuffer(target: number, data: Float32Array | Uint16Array): WebGLBuffer {
     const buffer = this.gl.createBuffer()
-    if (!buffer) throw new Error('Cinema 2.0 CANOPY could not allocate a buffer.')
+    if (!buffer) throw new Error('Cinema CANOPY could not allocate a buffer.')
     this.gl.bindBuffer(target, buffer)
     this.gl.bufferData(target, data as ArrayBufferView<ArrayBuffer>, this.gl.STATIC_DRAW)
     this.buffers.push(buffer)

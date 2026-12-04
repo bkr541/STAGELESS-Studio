@@ -30,5 +30,8 @@ Per deck: title, artist, play state (inferred), elapsed and remaining, BPM, trac
 ## Test log (opt-in)
 Start the app with `./launch-link-test.command` (or `STAGELESS_LINK_LOG=1 ./launch.command`) and recording begins with the app, for as long as it runs; no window needs to be open and nothing has to be switched on. Each reading is written, timestamped, to `<userData>/stageless-link-logs/link-<time>.jsonl` (the exact path is written to the main log, `rekordbox:link`). Lines are `session` (a header), `status`, `start` and `state` (each deck's values and the reader's read time). `./launch-link-test.command raw` (`STAGELESS_LINK_LOG=raw`) also writes each snapshot's raw elements (several MB a minute). With the variable set, Settings → STAGELESS Link → Integration shows **Record test log** (on) to pause and resume it, and the Link window shows "Recording a test log" while it is on. Without the variable nothing is recorded and the switch is not shown. Needs an app restart.
 
+## Comprehensive discovery
+`./launch_logging.command` also runs `rbax-discover`, which records everything Rekordbox exposes to Accessibility: see `docs/stageless-link-discovery.md`.
+
 ## Not done / untested
 Other layouts (4-deck), minimised or full-screen windows, other Rekordbox versions, latency against the audio, forward-counting elapsed time between readings, master-deck inference, code signing of `rbax` for a hardened-runtime build, a live run inside the packaged app.

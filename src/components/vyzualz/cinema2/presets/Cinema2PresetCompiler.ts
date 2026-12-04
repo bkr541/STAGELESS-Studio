@@ -319,7 +319,7 @@ function validateAndAddId(
   if (!isCinema2StableId(id)) {
     diagnostics.push(error(
       'CINEMA2_PRESET_ID_INVALID',
-      'Cinema 2.0 authored object IDs must be lowercase stable IDs.',
+      'Cinema authored object IDs must be lowercase stable IDs.',
       path,
     ))
     return false
@@ -327,7 +327,7 @@ function validateAndAddId(
   if (ids.has(id)) {
     diagnostics.push(error(
       'CINEMA2_PRESET_DUPLICATE_ID',
-      `Duplicate Cinema 2.0 authored ID "${id}".`,
+      `Duplicate Cinema authored ID "${id}".`,
       path,
     ))
     return false
@@ -362,7 +362,7 @@ function validateCapabilities(
       if (!CAPABILITY_IDS.has(String(capability.id))) {
         diagnostics.push(error(
           'CINEMA2_PRESET_CAPABILITY_UNSUPPORTED',
-          `Unsupported Cinema 2.0 capability "${String(capability.id)}".`,
+          `Unsupported Cinema capability "${String(capability.id)}".`,
           `${path}.id`,
         ))
         continue
@@ -392,13 +392,13 @@ function validateCapabilities(
     if (capability.requirement === 'required') {
       diagnostics.push(error(
         'CINEMA2_PRESET_REQUIRED_CAPABILITY_UNAVAILABLE',
-        `Required Cinema 2.0 capability "${capability.id}" is unavailable at this activation boundary.`,
+        `Required Cinema capability "${capability.id}" is unavailable at this activation boundary.`,
         capability.path,
       ))
     } else {
       diagnostics.push(warning(
         'CINEMA2_PRESET_OPTIONAL_CAPABILITY_UNAVAILABLE',
-        `Optional Cinema 2.0 capability "${capability.id}" is unavailable and will remain explicitly unavailable.`,
+        `Optional Cinema capability "${capability.id}" is unavailable and will remain explicitly unavailable.`,
         capability.path,
       ))
     }

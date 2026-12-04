@@ -171,8 +171,8 @@ export function XyScopeEnginePanel() {
         : 'Pick one of your uploaded fonts, or keep the built-in default.'
 
   return (
-    <section className="rv-xyscope-engine-panel" aria-label="Sound Drawing XY source" data-xyscope-engine-panel="true">
-      <div className="rv-sound-source-grid rv-xyscope-source-grid" role="group" aria-label="Sound Drawing XY source types">
+    <section className="rv-xyscope-engine-panel" aria-label="Sound Drawing source" data-xyscope-engine-panel="true">
+      <div className="rv-sound-source-grid rv-xyscope-source-grid" role="group" aria-label="Sound Drawing source types">
         {XY_SOURCE_CARDS.map(option => (
           <button key={option.id} type="button"
             className={`rv-sound-source-card${isCardActive(option.id) ? ' is-active' : ''}`}
@@ -286,8 +286,8 @@ export function XyScopePresetsPanel() {
   const presets = search.sortByName(scoped.filter(preset => search.matchingIds.has(preset.id)), preset => preset.id, preset => preset.name)
 
   return (
-    <section className="rv-engine-panel-list" aria-label="Sound Drawing XY presets" data-preset-scope={scope}>
-      <VisualPresetSearch key={category} {...search.searchProps} ariaLabel="Search Sound Drawing XY presets" />
+    <section className="rv-engine-panel-list" aria-label="Sound Drawing presets" data-preset-scope={scope}>
+      <VisualPresetSearch key={category} {...search.searchProps} ariaLabel="Search Sound Drawing presets" />
       <div className="rv-preset-scroll">
         <div className="rv-preset-group-cards rv-preset-group-cards--poster" data-preset-grid data-preset-columns="2" data-xyscope-preset-grid="true">
           {presets.map(preset => (

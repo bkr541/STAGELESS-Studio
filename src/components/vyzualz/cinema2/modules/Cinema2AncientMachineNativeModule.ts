@@ -72,8 +72,8 @@ export function createCinema2AncientMachineNativeModuleDefinition(options: {
       const provider = Object.freeze({
         id: `${context.module.id}:ancient-machine-world`, moduleId: context.module.id, intent: 'world' as const,
         execute(execution: Cinema2ModuleRenderExecutionContext) {
-          if (!execution.depthAvailable) throw new Error(`Cinema 2.0 Ancient Machine module "${context.module.id}" requires depth.`)
-          if (!execution.camera) throw new Error(`Cinema 2.0 Ancient Machine module "${context.module.id}" requires a camera.`)
+          if (!execution.depthAvailable) throw new Error(`Cinema Ancient Machine module "${context.module.id}" requires depth.`)
+          if (!execution.camera) throw new Error(`Cinema Ancient Machine module "${context.module.id}" requires a camera.`)
           // The pattern's own build and drop, plus Auto Performance's live build and drop (zero without it; both are scaled by Music Reactivity).
           const build = clamp(onStage.build + readNumber(context.parameters, 'buildAmount', 0), 0, 1)
           const drop = clamp(onStage.drop + readNumber(context.parameters, 'dropAccent', 0), 0, 1)

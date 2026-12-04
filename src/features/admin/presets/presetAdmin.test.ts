@@ -10,14 +10,14 @@ const record = (source: PresetManagerRecord['artwork'], sourceId: string, name: 
   id: `${source}:${sourceId}`, sourceId, name, description: `${name} description`, engineName, category, tags, artwork: source, activation: 'react',
   hasCamera: false, canIntegrateUserMedia: false, is3dEnvironment: false, sourceData: {},
 })
-const RECORDS = [record('cinema2', 'x', 'Xenon', 'Cinema 2.0'), record('cinema2', 'a', 'Alpha', 'Cinema 2.0', 'Dark'), record('canvas', 'c', 'Cube', 'CANVAS')]
+const RECORDS = [record('cinema2', 'x', 'Xenon', 'Cinema'), record('cinema2', 'a', 'Alpha', 'Cinema', 'Dark'), record('canvas', 'c', 'Cube', 'CANVAS')]
 const row = (engine: string, key: string, patch: Partial<PresetMetadataRow> = {}): PresetMetadataRow => ({
   engine_id: engine, preset_key: key, name: null, description: null, category: null, tags: null, display_order: null, publication_status: null,
   store_title: null, store_subtitle: null, store_cover_ref: null, store_preview_ref: null, ...patch,
 })
 const PACKS: CatalogPack[] = [{ id: 'p2', name: 'Second', description: null, display_order: 2 }, { id: 'p1', name: 'First', description: null, display_order: 1 }, { id: 'p3', name: 'Empty', description: null, display_order: 3 }]
 const MEMBERS: PackMember[] = [{ pack_id: 'p1', engine_id: 'cinema2', preset_key: 'x', position: 1 }, { pack_id: 'p2', engine_id: 'cinema2', preset_key: 'x', position: 1 }, { pack_id: 'p2', engine_id: 'canvas', preset_key: 'c', position: 2 }]
-const RECORDS_FOR_OFF_SWITCH = [record('cinema2', 'off', 'Offline', 'Cinema 2.0')]
+const RECORDS_FOR_OFF_SWITCH = [record('cinema2', 'off', 'Offline', 'Cinema')]
 const OFF_ROW = row('cinema2', 'off', { disabled: true, disabled_reason: 'being fixed', publication_status: 'published' })
 const OPEN: PresetFilter = { query: '', engine: ALL, category: ALL, packId: ALL, status: ALL }
 const names = (list: { name: string }[]) => list.map(item => item.name)
@@ -51,7 +51,7 @@ describe('admin preset catalog', () => {
   })
 
   it('groups by engine, and by pack with empty packs kept and unpacked presets last', () => {
-    expect(groupByEngine(presets).map(group => [group.label, names(group.presets)])).toEqual([['Cinema 2.0', ['Xenon', 'Alpha Prime']], ['CANVAS', ['Cube']]])
+    expect(groupByEngine(presets).map(group => [group.label, names(group.presets)])).toEqual([['Cinema', ['Xenon', 'Alpha Prime']], ['CANVAS', ['Cube']]])
     expect(groupByPack(presets, PACKS).map(group => [group.label, names(group.presets)])).toEqual([
       ['First', ['Xenon']], ['Second', ['Xenon', 'Cube']], ['Empty', []], ['No pack', ['Alpha Prime']],
     ])

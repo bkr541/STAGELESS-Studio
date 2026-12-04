@@ -98,8 +98,8 @@ export function createCinema2CathedralNativeModuleDefinition(options: {
         moduleId: context.module.id,
         intent: 'world' as const,
         execute(execution: Cinema2ModuleRenderExecutionContext) {
-          if (!execution.depthAvailable) throw new Error(`Cinema 2.0 Cathedral module "${context.module.id}" requires a depth attachment.`)
-          if (!execution.camera) throw new Error(`Cinema 2.0 Cathedral module "${context.module.id}" requires final Camera Runtime state.`)
+          if (!execution.depthAvailable) throw new Error(`Cinema Cathedral module "${context.module.id}" requires a depth attachment.`)
+          if (!execution.camera) throw new Error(`Cinema Cathedral module "${context.module.id}" requires final Camera Runtime state.`)
           const auto = readBoolean(context, 'autoPerformance', true)
           const build = clamp(readNumber(context, 'buildAmount', 0), 0, 1)
           const drop = clamp(readNumber(context, 'dropAccent', 0), 0, 1)

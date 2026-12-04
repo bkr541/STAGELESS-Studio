@@ -97,7 +97,7 @@ export const TMG_STEMS: StemRow[] = [
 export const STEM_LABELS: Record<StemKind, string> = { vocals: 'Vocals', drums: 'Drums', bass: 'Bass', other: 'Other' }
 
 export const TMG_SHOWS = [
-  { id: 'show-1', name: 'Friday Main Stage', engines: 'Cinema 2.0 · LaserDMX' },
+  { id: 'show-1', name: 'Friday Main Stage', engines: 'Cinema · LaserDMX' },
   { id: 'show-2', name: 'Warehouse Set', engines: 'PixGrid' },
 ]
 

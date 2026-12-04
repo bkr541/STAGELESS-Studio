@@ -20,11 +20,11 @@ import {
 import { getPopupSections, type PopupChoice, type SearchMode } from './presetFilterPopupModel'
 
 const studies = [
-  { id: 'filter-menu', title: 'Filter Menu', icon: 'sliders', description: 'Cinema 2.0 · Compact cascading filter menu.' },
-  { id: 'filter-checklist', title: 'Filter Checklist', icon: 'checklist', description: 'Cinema 2.0 · Searchable multi-select filter popover.' },
-  { id: 'grouped-search', title: 'Grouped Search', icon: 'search', description: 'Cinema 2.0 · Search results grouped by match type.' },
-  { id: 'metadata-suggestions', title: 'Search Suggestions', icon: 'tag', description: 'Cinema 2.0 · Choose matching presets or metadata.' },
-  { id: 'visual-search', title: 'Visual Search', icon: 'image', description: 'Cinema 2.0 · Autocomplete with preset artwork.' },
+  { id: 'filter-menu', title: 'Filter Menu', icon: 'sliders', description: 'Cinema · Compact cascading filter menu.' },
+  { id: 'filter-checklist', title: 'Filter Checklist', icon: 'checklist', description: 'Cinema · Searchable multi-select filter popover.' },
+  { id: 'grouped-search', title: 'Grouped Search', icon: 'search', description: 'Cinema · Search results grouped by match type.' },
+  { id: 'metadata-suggestions', title: 'Search Suggestions', icon: 'tag', description: 'Cinema · Choose matching presets or metadata.' },
+  { id: 'visual-search', title: 'Visual Search', icon: 'image', description: 'Cinema · Autocomplete with preset artwork.' },
 ] as const
 
 type Study = typeof studies[number]

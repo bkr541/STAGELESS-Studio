@@ -1,4 +1,5 @@
 import type { HelpSearchEntry } from './helpSearchEntries'
+import { normalizeEngineSearchQuery } from '../react/engineSearch'
 
 const words = (text: string) => text.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
 
@@ -20,7 +21,7 @@ function scoreWord(word: string, entry: HelpSearchEntry): number {
 
 /** Finds the topics that match every word typed, best first (ties keep the list's own order). A blank query finds nothing. */
 export function searchHelpEntries(query: string, entries: readonly HelpSearchEntry[]): HelpSearchEntry[] {
-  const queryWords = words(query)
+  const queryWords = words(normalizeEngineSearchQuery(query))
   if (queryWords.length === 0) return []
   return entries
     .map((entry, index) => {

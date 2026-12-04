@@ -28,13 +28,13 @@ export class Cinema2ModuleResourceScope implements Cinema2ModuleResourceFacet {
     create: (gl: WebGL2RenderingContext) => T,
     dispose: (value: T) => void,
   ): T {
-    if (this.disposed) throw new Error(`Cinema 2.0 module resource scope is disposed; cannot acquire "${key}".`)
+    if (this.disposed) throw new Error(`Cinema module resource scope is disposed; cannot acquire "${key}".`)
     const normalizedKey = key.trim()
-    if (!normalizedKey) throw new Error('Cinema 2.0 module resource keys must be non-empty.')
+    if (!normalizedKey) throw new Error('Cinema module resource keys must be non-empty.')
     const existing = this.resources.get(normalizedKey)
     if (existing) {
       if (existing.kind !== kind) {
-        throw new Error(`Cinema 2.0 module resource key \"${normalizedKey}\" is already leased as ${existing.kind}, not ${kind}.`)
+        throw new Error(`Cinema module resource key \"${normalizedKey}\" is already leased as ${existing.kind}, not ${kind}.`)
       }
       return existing.value as T
     }

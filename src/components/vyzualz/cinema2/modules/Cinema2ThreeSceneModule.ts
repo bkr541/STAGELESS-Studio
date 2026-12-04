@@ -252,7 +252,7 @@ export function createCinema2ThreeSceneModuleDefinition(options: Cinema2ThreeSce
           try {
             library = await loadLibrary()
           } catch (error) {
-            if (!disposed) { state = 'failed'; report('CINEMA2_THREE_LIBRARY_LOAD_FAILED', `Cinema 2.0 could not load the 3D library: ${message(error)}`, `module.${context.module.id}`) }
+            if (!disposed) { state = 'failed'; report('CINEMA2_THREE_LIBRARY_LOAD_FAILED', `Cinema could not load the 3D library: ${message(error)}`, `module.${context.module.id}`) }
             return
           }
           if (panels.length > 0) {
@@ -260,7 +260,7 @@ export function createCinema2ThreeSceneModuleDefinition(options: Cinema2ThreeSce
               areaLightTables = await library.loadAreaLightTables()
             } catch (error) {
               // Without the tables the panels cannot light anything, but the models still draw.
-              report('CINEMA2_THREE_AREA_LIGHTS_UNAVAILABLE', `Cinema 2.0 could not load the panel-light tables; panel lights are off: ${message(error)}`, `module.${context.module.id}.config.panels`)
+              report('CINEMA2_THREE_AREA_LIGHTS_UNAVAILABLE', `Cinema could not load the panel-light tables; panel lights are off: ${message(error)}`, `module.${context.module.id}.config.panels`)
             }
           }
           const results = await Promise.all(requested.map(async instance => {
@@ -310,7 +310,7 @@ export function createCinema2ThreeSceneModuleDefinition(options: Cinema2ThreeSce
         } catch (error) {
           bridgeCreateFailed = true
           state = 'failed'
-          report('CINEMA2_THREE_SCENE_BUILD_FAILED', `Cinema 2.0 could not build the 3D scene: ${message(error)}`, `module.${context.module.id}`)
+          report('CINEMA2_THREE_SCENE_BUILD_FAILED', `Cinema could not build the 3D scene: ${message(error)}`, `module.${context.module.id}`)
           releaseHeld()
         }
       }

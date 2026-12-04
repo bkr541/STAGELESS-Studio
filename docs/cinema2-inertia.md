@@ -7,7 +7,7 @@ Status: complete and user-approved. Automated production acceptance passed, and 
 
 ## Use Inertia
 
-Open Cinema 2.0's **SYSTEM** preset list and select **Inertia**. Its stable manifest ID is registered in the normal first-party catalog; no external asset download is needed. Inertia is available as an approved first-party preset.
+Open Cinema's **SYSTEM** preset list and select **Inertia**. Its stable manifest ID is registered in the normal first-party catalog; no external asset download is needed. Inertia is available as an approved first-party preset.
 
 The default appearance preserves the approved black-and-white dotted sphere and surrounding lattice. With no active track it stays in its authored static pose. During playback, native motion follows the selected Pattern and shared music provides bounded force/recovery. Palette, sizes, density, camera framing, and user ceilings remain authored state.
 
@@ -74,7 +74,7 @@ These counts exclude additional non-pixel assertions in the runners. They do not
 
 All six production output aspect options are covered: 16:9, 16:10, 4:3, 3:2, 1:1, and 9:16. Extra portrait and ultrawide cases were also inspected. Combined size/deformation/sprite extremes retain safe padding. Low/medium/high native sampling and DPR 2 output render successfully. WebGL context loss/restoration recreated the module with one active resource owner, and preset re-entry retired the previous RAF/context owner.
 
-Real playback used the reference video's extracted soundtrack, Web Audio PCM, the existing canonical analyzer frame pump/engine, AudioFeatureBus, and Cinema 2.0's bridge. The final pass recorded eight snapshots and 143 shared analyzer samples, with nonzero resolved energy/bass. Deterministic shared fixtures cover structural events whose offline timeline cannot be recovered merely from the short recording. No soundtrack BPM or source implementation was invented.
+Real playback used the reference video's extracted soundtrack, Web Audio PCM, the existing canonical analyzer frame pump/engine, AudioFeatureBus, and Cinema's bridge. The final pass recorded eight snapshots and 143 shared analyzer samples, with nonzero resolved energy/bass. Deterministic shared fixtures cover structural events whose offline timeline cannot be recovered merely from the short recording. No soundtrack BPM or source implementation was invented.
 
 Type checking, targeted ESLint, and diff whitespace checks passed. Full unrelated repository suites/builds were not needed. Production performance snapshots reported no degradation and remained within the engine budgets: for example, the balanced 954px scene used approximately 7.34 MB of pooled render targets plus its small native buffers. Measured frame timings are machine/run-specific diagnostics, not a guaranteed frame rate.
 

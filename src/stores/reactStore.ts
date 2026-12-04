@@ -3280,7 +3280,7 @@ export function retireSoundDrawingEngineState(persistedState: unknown): Record<s
       : isRecord(pad.destination) && typeof pad.destination.presetId === 'string' ? pad.destination.presetId : null
     const xyPresetId = (legacyPresetId && RETIRED_SOUND_DRAWING_XY_REPLACEMENTS.get(legacyPresetId)) || defaultXyPresetId
     const destination: ReactEngineDestination = { schemaVersion: 1, engineId: 'xyScope', presetId: xyPresetId }
-    return { ...pad, presetId: null, destination, label: getXyScopePreset(xyPresetId)?.name ?? 'Sound Drawing XY' }
+    return { ...pad, presetId: null, destination, label: getXyScopePreset(xyPresetId)?.name ?? 'Sound Drawing' }
   }
 
   if (Array.isArray(state.reactPresets)) {

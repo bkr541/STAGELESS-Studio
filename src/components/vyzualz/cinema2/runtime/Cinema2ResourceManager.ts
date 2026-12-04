@@ -207,10 +207,10 @@ export class Cinema2ResourceManager {
     const safeSurfaceIndex = Math.floor(surfaceIndex)
     const surface = Number.isFinite(surfaceIndex) ? record.surfaces[safeSurfaceIndex] : undefined
     if (!surface) {
-      throw new Error(`Cinema 2.0 render target "${lease.leaseId}" has no surface at index ${surfaceIndex}.`)
+      throw new Error(`Cinema render target "${lease.leaseId}" has no surface at index ${surfaceIndex}.`)
     }
     if (!surface.framebuffer || !surface.colorTexture) {
-      throw new Error(`Cinema 2.0 render target "${lease.leaseId}" is not resident in the current WebGL2 context.`)
+      throw new Error(`Cinema render target "${lease.leaseId}" is not resident in the current WebGL2 context.`)
     }
     return Object.freeze({
       framebuffer: surface.framebuffer,
@@ -413,7 +413,7 @@ export class Cinema2ResourceManager {
     const requestedBytes = estimateDescriptorBytes(descriptor, width, height)
     const residentBytes = this.contextAvailable ? this.allRecords().reduce((sum, record) => sum + estimateRecordBytes(record), 0) : 0
     if (residentBytes + requestedBytes > this.maximumEstimatedGpuMemoryBytes) {
-      throw new Error(`Cinema 2.0 resource budget exceeded: ${residentBytes + requestedBytes} estimated bytes requested with a ${this.maximumEstimatedGpuMemoryBytes} byte budget.`)
+      throw new Error(`Cinema resource budget exceeded: ${residentBytes + requestedBytes} estimated bytes requested with a ${this.maximumEstimatedGpuMemoryBytes} byte budget.`)
     }
   }
 
@@ -459,9 +459,9 @@ export class Cinema2ResourceManager {
     height: number,
     sampleableDepth: boolean,
   ): TargetSurface[] {
-    if (!this.contextAvailable) throw new Error('Cinema 2.0 cannot allocate render targets while its WebGL2 context is unavailable.')
+    if (!this.contextAvailable) throw new Error('Cinema cannot allocate render targets while its WebGL2 context is unavailable.')
     if ((descriptor.colorFormat === 'rgba16f' || descriptor.colorFormat === 'rgba32f') && !supportsFloatColorTargets(this.gl)) {
-      throw new Error(`Cinema 2.0 render-target format "${descriptor.colorFormat}" requires EXT_color_buffer_float.`)
+      throw new Error(`Cinema render-target format "${descriptor.colorFormat}" requires EXT_color_buffer_float.`)
     }
     const count = descriptor.surfaceLayout === 'paired' ? 2 : 1
     const surfaces: TargetSurface[] = []
@@ -482,14 +482,14 @@ export class Cinema2ResourceManager {
   ): TargetSurface {
     const gl = this.gl
     const framebuffer = gl.createFramebuffer()
-    if (!framebuffer) throw new Error('Cinema 2.0 could not allocate a render-target framebuffer.')
+    if (!framebuffer) throw new Error('Cinema could not allocate a render-target framebuffer.')
     let colorTexture: WebGLTexture | null = null
     let depthTexture: WebGLTexture | null = null
     let depthRenderbuffer: WebGLRenderbuffer | null = null
     try {
       gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer)
       colorTexture = gl.createTexture()
-      if (!colorTexture) throw new Error('Cinema 2.0 could not allocate a render-target color texture.')
+      if (!colorTexture) throw new Error('Cinema could not allocate a render-target color texture.')
       gl.bindTexture(gl.TEXTURE_2D, colorTexture)
       configureTexture(gl, descriptor.filter, descriptor.wrap)
       allocateColorTexture(gl, descriptor.colorFormat, width, height)
@@ -498,7 +498,7 @@ export class Cinema2ResourceManager {
       if (descriptor.depthFormat !== 'none') {
         if (sampleableDepth) {
           depthTexture = gl.createTexture()
-          if (!depthTexture) throw new Error('Cinema 2.0 could not allocate a sampleable render-target depth attachment.')
+          if (!depthTexture) throw new Error('Cinema could not allocate a sampleable render-target depth attachment.')
           gl.bindTexture(gl.TEXTURE_2D, depthTexture)
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
@@ -518,7 +518,7 @@ export class Cinema2ResourceManager {
           gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depthTexture, 0)
         } else {
           depthRenderbuffer = gl.createRenderbuffer()
-          if (!depthRenderbuffer) throw new Error('Cinema 2.0 could not allocate a render-target depth attachment.')
+          if (!depthRenderbuffer) throw new Error('Cinema could not allocate a render-target depth attachment.')
           gl.bindRenderbuffer(gl.RENDERBUFFER, depthRenderbuffer)
           gl.renderbufferStorage(
             gl.RENDERBUFFER,
@@ -533,7 +533,7 @@ export class Cinema2ResourceManager {
       const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER)
       if (status !== gl.FRAMEBUFFER_COMPLETE) {
         throw new Error(
-          `Cinema 2.0 render-target framebuffer is incomplete: ${describeCinema2FramebufferStatus(status)} `
+          `Cinema render-target framebuffer is incomplete: ${describeCinema2FramebufferStatus(status)} `
           + `for ${width}x${height} ${descriptor.colorFormat}/${descriptor.depthFormat}.`,
         )
       }
@@ -600,18 +600,18 @@ export class Cinema2ResourceManager {
   private requireActiveRecord(lease: Cinema2RenderTargetLease): TargetRecord {
     const record = this.active.get(lease.leaseId)
     if (!record || record.lease !== lease) {
-      throw new Error(`Cinema 2.0 render-target lease "${lease.leaseId}" is not active.`)
+      throw new Error(`Cinema render-target lease "${lease.leaseId}" is not active.`)
     }
     return record
   }
 
   private assertUsable(operation: string): void {
     this.assertNotDisposed()
-    if (!this.contextAvailable) throw new Error(`Cinema 2.0 cannot ${operation} while its WebGL2 context is unavailable.`)
+    if (!this.contextAvailable) throw new Error(`Cinema cannot ${operation} while its WebGL2 context is unavailable.`)
   }
 
   private assertNotDisposed(): void {
-    if (this.disposed) throw new Error('Cinema 2.0 resource manager is disposed.')
+    if (this.disposed) throw new Error('Cinema resource manager is disposed.')
   }
 }
 
@@ -632,9 +632,9 @@ function createLease(
 }
 
 function normalizeDescriptor(descriptor: Cinema2RenderTargetDescriptor): Readonly<Cinema2NormalizedRenderTargetDescriptor> {
-  if (!descriptor || typeof descriptor !== 'object') throw new Error('Cinema 2.0 render-target descriptor is required.')
+  if (!descriptor || typeof descriptor !== 'object') throw new Error('Cinema render-target descriptor is required.')
   const size = descriptor.size
-  if (!size || typeof size !== 'object') throw new Error('Cinema 2.0 render-target descriptor requires a size.')
+  if (!size || typeof size !== 'object') throw new Error('Cinema render-target descriptor requires a size.')
   const normalizedSize = size.kind === 'fixed'
     ? Object.freeze({
         kind: 'fixed' as const,
@@ -648,25 +648,25 @@ function normalizeDescriptor(descriptor: Cinema2RenderTargetDescriptor): Readonl
           heightScale: finiteScale(size.heightScale),
         })
       : null
-  if (!normalizedSize) throw new Error(`Cinema 2.0 render-target size kind "${String((size as { kind?: unknown }).kind)}" is unsupported.`)
+  if (!normalizedSize) throw new Error(`Cinema render-target size kind "${String((size as { kind?: unknown }).kind)}" is unsupported.`)
   if (!isColorFormat(descriptor.colorFormat)) {
-    throw new Error(`Cinema 2.0 render-target color format "${String(descriptor.colorFormat)}" is unsupported.`)
+    throw new Error(`Cinema render-target color format "${String(descriptor.colorFormat)}" is unsupported.`)
   }
   const fallbackColorFormat = descriptor.fallbackColorFormat ?? null
   if (fallbackColorFormat !== null && !isColorFormat(fallbackColorFormat)) {
-    throw new Error(`Cinema 2.0 render-target fallback color format "${String(fallbackColorFormat)}" is unsupported.`)
+    throw new Error(`Cinema render-target fallback color format "${String(fallbackColorFormat)}" is unsupported.`)
   }
   const depthFormat = descriptor.depthFormat ?? 'none'
   if (depthFormat !== 'none' && depthFormat !== 'depth16' && depthFormat !== 'depth24') {
-    throw new Error(`Cinema 2.0 render-target depth format "${String(depthFormat)}" is unsupported.`)
+    throw new Error(`Cinema render-target depth format "${String(depthFormat)}" is unsupported.`)
   }
   const filter = descriptor.filter ?? 'linear'
-  if (filter !== 'linear' && filter !== 'nearest') throw new Error(`Cinema 2.0 render-target filter "${String(filter)}" is unsupported.`)
+  if (filter !== 'linear' && filter !== 'nearest') throw new Error(`Cinema render-target filter "${String(filter)}" is unsupported.`)
   const wrap = descriptor.wrap ?? 'clamp'
-  if (wrap !== 'clamp' && wrap !== 'repeat' && wrap !== 'mirror') throw new Error(`Cinema 2.0 render-target wrap "${String(wrap)}" is unsupported.`)
+  if (wrap !== 'clamp' && wrap !== 'repeat' && wrap !== 'mirror') throw new Error(`Cinema render-target wrap "${String(wrap)}" is unsupported.`)
   const surfaceLayout = descriptor.surfaceLayout ?? 'single'
   if (surfaceLayout !== 'single' && surfaceLayout !== 'paired') {
-    throw new Error(`Cinema 2.0 render-target surface layout "${String(surfaceLayout)}" is unsupported.`)
+    throw new Error(`Cinema render-target surface layout "${String(surfaceLayout)}" is unsupported.`)
   }
   return Object.freeze({
     size: normalizedSize,
@@ -730,7 +730,7 @@ function sameViewport(left: Readonly<Cinema2ResourceViewport>, right: Readonly<C
 
 function normalizeOwnerId(ownerId: string): string {
   const normalized = String(ownerId ?? '').trim()
-  if (!normalized) throw new Error('Cinema 2.0 render-target ownerId must be non-empty.')
+  if (!normalized) throw new Error('Cinema render-target ownerId must be non-empty.')
   return normalized
 }
 

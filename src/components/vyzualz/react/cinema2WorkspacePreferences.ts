@@ -20,6 +20,6 @@ export function writeCinema2LastPresetId(presetId: Cinema2PresetId): void {
   try {
     localStorage.setItem(STORAGE_KEY, presetId)
   } catch (error) {
-    console.warn('[ReactView] Cinema 2.0 last preset could not be saved', error)
+    console.warn('[ReactView] Cinema last preset could not be saved', error)
   }
 }

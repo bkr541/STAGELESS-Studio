@@ -57,7 +57,7 @@ export function BetaInvitesPanel() {
                 description="They sign up in the app with this email. No email is sent: let them know yourself." />
               {email.trim() && !isValidInviteEmail(email) && <p className="adm-field-error" role="alert">Enter a full email address.</p>}
               {duplicate && <p className="adm-field-error" role="alert">This email is already invited.</p>}
-              <TextInputRow label="Note" value={note} onChange={setNote} maxLength={200} placeholder="Optional, for example: Tester 2, Cinema 2.0" />
+              <TextInputRow label="Note" value={note} onChange={setNote} maxLength={200} placeholder="Optional, for example: Tester 2, Cinema" />
               <div className="adm-inline-actions"><IconChipButton tone="primary" disabled={!canAdd} onClick={() => void add()}>Invite</IconChipButton></div>
             </Collapsible>
             <Collapsible label={`Invites (${invites.length})`}>

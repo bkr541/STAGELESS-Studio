@@ -255,7 +255,7 @@ export function BrandKitStudies() {
             <div className="ll-brand-row ll-brand-row--controls">
               <span className="ll-brand-toggle" data-on aria-hidden="true" />
               <span className="ll-brand-slider" aria-hidden="true"><i /></span>
-              <span className="ll-brand-chipbtn">Cinema 2.0</span>
+              <span className="ll-brand-chipbtn">Cinema</span>
             </div>
           </div>
           <div className="ll-brand-panel">
@@ -273,7 +273,7 @@ export function BrandKitStudies() {
             {[['inertia', 'Inertia'], ['crate-paradox-weave', 'Paradox Weave'], ['crate-bass-sigil', 'Bass Sigil']].map(([key, title], index) => (
               <div className="ll-brand-card" key={key}>
                 <ReactPresetCard id={`brand-kit-${key}`} title={title!} description="" activateLabel={`Example card: ${title}`} onActivate={() => undefined} isActive={index === 0}
-                  backdrop={<img className="ll-brand-card-art" src={asset(`preset-artwork/drmvyz.cinema2.${key}.webp`)} alt="" />} chips={[{ label: 'Cinema 2.0' }]} />
+                  backdrop={<img className="ll-brand-card-art" src={asset(`preset-artwork/drmvyz.cinema2.${key}.webp`)} alt="" />} chips={[{ label: 'Cinema' }]} />
               </div>
             ))}
           </div>

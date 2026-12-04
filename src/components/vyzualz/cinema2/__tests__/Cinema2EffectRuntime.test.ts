@@ -177,7 +177,7 @@ describe('Cinema 2.0 effect registry and instance runtime', () => {
       presetRegistry: registry,
     })
     expect(result.runtime).toBeNull()
-    expect(result.error).toContain('No Cinema 2.0 effect implementation is registered')
+    expect(result.error).toContain('No Cinema effect implementation is registered')
     expect(canvas.getContext).not.toHaveBeenCalled()
   })
 

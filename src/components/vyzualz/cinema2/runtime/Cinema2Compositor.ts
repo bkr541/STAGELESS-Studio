@@ -35,7 +35,7 @@ export class Cinema2Compositor {
       requiredUniforms: ['u_source', 'u_opacity'],
     })
     if (!result.program) {
-      throw new Error(`Cinema 2.0 compositor shader failed at ${result.error.stage}: ${result.error.log}`)
+      throw new Error(`Cinema compositor shader failed at ${result.error.stage}: ${result.error.log}`)
     }
     this.program = result.program
     this.pass = new FullscreenPass(gl)

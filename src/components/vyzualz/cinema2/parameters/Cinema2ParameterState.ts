@@ -102,7 +102,7 @@ export class Cinema2ParameterState {
 
   setPersistentValue(parameterId: Cinema2ParameterId, candidate: unknown): Cinema2ParameterStateMutationResult {
     const definition = this.definitions.get(parameterId)
-    if (!definition) return failure('CINEMA2_PARAMETER_STATE_UNKNOWN_ID', `Unknown Cinema 2.0 parameter "${parameterId}".`, `values.${parameterId}`)
+    if (!definition) return failure('CINEMA2_PARAMETER_STATE_UNKNOWN_ID', `Unknown Cinema parameter "${parameterId}".`, `values.${parameterId}`)
     if (definition.persistence === 'runtime-only' || definition.readOnly || definition.type === 'trigger') {
       return failure('CINEMA2_PARAMETER_STATE_NOT_PERSISTENT', `Parameter "${parameterId}" does not accept persistent authored/user values.`, `values.${parameterId}`)
     }
@@ -137,7 +137,7 @@ export class Cinema2ParameterState {
       const definition = this.definitions.get(parameterId)
       if (!definition) {
         if (isRetiredCinema2ModelPreviewParameter(this.plan.presetId, this.plan.presetRevision, key)) continue
-        diagnostics.push({ code: 'CINEMA2_PARAMETER_STATE_UNKNOWN_ID', message: `Unknown Cinema 2.0 parameter "${key}".`, path: `values.${key}` })
+        diagnostics.push({ code: 'CINEMA2_PARAMETER_STATE_UNKNOWN_ID', message: `Unknown Cinema parameter "${key}".`, path: `values.${key}` })
         continue
       }
       if (definition.persistence === 'runtime-only' || definition.readOnly || definition.type === 'trigger') {
@@ -156,7 +156,7 @@ export class Cinema2ParameterState {
 
   setRuntimeOnlyValue(parameterId: Cinema2ParameterId, candidate: unknown): Cinema2ParameterStateMutationResult {
     const definition = this.definitions.get(parameterId)
-    if (!definition) return failure('CINEMA2_PARAMETER_STATE_UNKNOWN_ID', `Unknown Cinema 2.0 parameter "${parameterId}".`, `runtimeValues.${parameterId}`)
+    if (!definition) return failure('CINEMA2_PARAMETER_STATE_UNKNOWN_ID', `Unknown Cinema parameter "${parameterId}".`, `runtimeValues.${parameterId}`)
     if (definition.persistence !== 'runtime-only' || definition.type === 'trigger') {
       return failure('CINEMA2_PARAMETER_STATE_NOT_RUNTIME_ONLY', `Parameter "${parameterId}" is not a runtime-only value channel.`, `runtimeValues.${parameterId}`)
     }
@@ -168,7 +168,7 @@ export class Cinema2ParameterState {
 
   reset(parameterId: Cinema2ParameterId): Cinema2ParameterStateMutationResult {
     const definition = this.definitions.get(parameterId)
-    if (!definition) return failure('CINEMA2_PARAMETER_STATE_UNKNOWN_ID', `Unknown Cinema 2.0 parameter "${parameterId}".`, `values.${parameterId}`)
+    if (!definition) return failure('CINEMA2_PARAMETER_STATE_UNKNOWN_ID', `Unknown Cinema parameter "${parameterId}".`, `values.${parameterId}`)
     if (definition.reset === 'none' || definition.type === 'trigger') return success()
     const authoredDefault = this.authoredDefaults[parameterId]
     if (authoredDefault === undefined) {

@@ -1,4 +1,4 @@
-# LIL BOY (Cinema 2.0)
+# LIL BOY (Cinema)
 
 LIL BOY is a chunky, faceted skull mech that grins from under a cap. It has a six-barrel spinner on one side and a twin cannon on the other, and three thrusters hold it in a hover over a lit pad.
 
@@ -200,7 +200,7 @@ The real runtime on Apple M3 Pro / ANGLE Metal passed baseline hero visibility; 
 
 Fresh actual renderer image: `artifacts/lil-boy-production/lil-boy-d66cd846-9b61-4dcd-bdda-963192fa78e6.png`. Real-time audio fixture performance (kick/snare/drop): `artifacts/lil-boy-production/lil-boy-production-2d7f8a38-17d4-4b26-b988-2934c15ce95c.mp4` (WebM original alongside). This is executable production geometry responding to shared Audio Intelligence, not a generated mockup. Human visual acceptance remains pending; the reference classification is retained and no keeper approval is claimed. No commit was requested or created. Unrelated BRAIN DRAIN work remains intact.
 
-Final handoff: focused TypeScript and ESLint passed; production Vite bundling passed (existing large-chunk advisory only). Asset audit passed with zero policy violations, and standard development-export dry-run passed at 348.99 MiB. An additional actual browser navigation/retirement test switched LIL BOY → OPTICAL → LIL BOY, verified the restored combat program and musical response, and recorded zero failed passes/modules/effects and zero leases after every disposal (`artifacts/lil-boy-production/cross-preset.json`). Net source/tests/tooling/documentation growth for this production completion is approximately 53 KiB; runtime binary assets and binary test fixtures add 0 bytes. No originals were removed. Working-tree changes were reviewed; all work remains uncommitted. The sole release-acceptance gate still pending is human visual approval under section 20 of the Cinema 2.0 contract.
+Final handoff: focused TypeScript and ESLint passed; production Vite bundling passed (existing large-chunk advisory only). Asset audit passed with zero policy violations, and standard development-export dry-run passed at 348.99 MiB. An additional actual browser navigation/retirement test switched LIL BOY → OPTICAL → LIL BOY, verified the restored combat program and musical response, and recorded zero failed passes/modules/effects and zero leases after every disposal (`artifacts/lil-boy-production/cross-preset.json`). Net source/tests/tooling/documentation growth for this production completion is approximately 53 KiB; runtime binary assets and binary test fixtures add 0 bytes. No originals were removed. Working-tree changes were reviewed; all work remains uncommitted. The sole release-acceptance gate still pending is human visual approval under section 20 of the Cinema contract.
 
 ## Side-laser clearance — 2026-12-01
 

@@ -88,7 +88,7 @@ The artwork-inspired gradient recipe is `linear-gradient(135deg, #00cfe1, #0090d
 
 ### Naming and voice
 
-Use **STAGELESS**, **STAGELESS Studio**, and **STAGELESS Receiver** exactly as defined in src/brand.ts. Preserve engine names: **Cinema 2.0**, **CANVAS**, **HEADLINER**, **PixGrid**, **LaserDMX**, **Sound Drawing XY**.
+Use **STAGELESS**, **STAGELESS Studio**, and **STAGELESS Receiver** exactly as defined in src/brand.ts. Preserve engine names: **Cinema 2.0**, **CANVAS**, **HEADLINER**, **PixGrid**, **LaserDMX**, **Sound Drawing**.
 
 Use the responsibility names in [stageless-terminology.md](stageless-terminology.md): Music Input, Audio Intelligence, Music Synchronizer, Performance Architect, Creative Designer, Visual Producer, Visual Animator, and Live Visual Performance. Historical `drmvyz`, `az`, `vz`, and `rv` identifiers are implementation names, not public-facing brand vocabulary.
 

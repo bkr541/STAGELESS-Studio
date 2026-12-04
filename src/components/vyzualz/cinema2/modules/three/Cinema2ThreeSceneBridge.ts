@@ -609,10 +609,10 @@ export class Cinema2ThreeSceneBridge {
   ): void {
     if (this.disposed) return
     if (this.shaderPreparationError) throw this.shaderPreparationError
-    if (!exec.depthAvailable) throw new Error('Cinema 2.0 Three scene module requires a render target with a depth attachment.')
+    if (!exec.depthAvailable) throw new Error('Cinema Three scene module requires a render target with a depth attachment.')
     const camera = exec.camera
     const lighting = exec.lightingEnvironment
-    if (!camera || !lighting) throw new Error('Cinema 2.0 Three scene module requires final Camera and Lighting state.')
+    if (!camera || !lighting) throw new Error('Cinema Three scene module requires final Camera and Lighting state.')
 
     this.guard.capture()
     const { renderer } = this
@@ -1411,7 +1411,7 @@ export function addSegmentLighting(shader: ShaderSource, shared: SegmentUniforms
 }
 
 // The shader loop unrolls over the wave count; keep the two modules agreeing.
-if (CINEMA2_THREE_SEGMENT_WAVE_COUNT !== 4) throw new Error('Cinema 2.0 segment lighting packs its waves into vec4 uniforms.')
+if (CINEMA2_THREE_SEGMENT_WAVE_COUNT !== 4) throw new Error('Cinema segment lighting packs its waves into vec4 uniforms.')
 
 interface AtlHoeUniforms {
   uCinema2AtlHoeStrength: { value: number }
@@ -1887,7 +1887,7 @@ const initializedAreaLightTables = new WeakSet<object>()
 
 /** `RectAreaLightUniformsLib.init()` fills global look-up tables: run it once per loaded Three library. */
 function initializeAreaLightTables(tables: { init(): void } | null): void {
-  if (!tables) throw new Error('Cinema 2.0 Three scene has panel lights but the area-light tables were not loaded.')
+  if (!tables) throw new Error('Cinema Three scene has panel lights but the area-light tables were not loaded.')
   if (initializedAreaLightTables.has(tables)) return
   initializedAreaLightTables.add(tables)
   tables.init()

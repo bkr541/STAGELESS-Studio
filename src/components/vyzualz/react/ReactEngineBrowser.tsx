@@ -8,7 +8,7 @@ import { ReactEngineBlueprint } from './ReactEngineBlueprint'
 
 /** The approved Layout Lab surfaces are shared with the live engine selector. */
 const ENGINE_MATERIAL_ARTWORK: Partial<Record<ReactEngineId, string>> = Object.fromEntries(
-  REACT_ENGINE_IDS.map(id => [id, `/layout-lab/engine-backgrounds/minimal-dark-material-surfaces-${id}.svg`]),
+  REACT_ENGINE_IDS.map(id => [id, `/layout-lab/engine-backgrounds/minimal-dark-material-surfaces-${id}.svg?v=extended-field-2`]),
 )
 
 /** Decorative blueprint geometry for the Cinema engine identity. */

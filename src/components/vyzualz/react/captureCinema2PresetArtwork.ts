@@ -58,7 +58,7 @@ export function scoreCinema2Artwork(pixels: Uint8ClampedArray): Cinema2ArtworkPi
 /** Offline only: render real production presets after asset readiness, capture the fixed drop-marker frame. */
 export async function captureCinema2PeakArtwork(id: string) {
   const presetId = id as Cinema2PresetId, manifest = cinema2NativePresetRegistry.get(presetId)
-  if (!manifest) throw new Error(`Unknown Cinema 2.0 preset: ${id}`)
+  if (!manifest) throw new Error(`Unknown Cinema preset: ${id}`)
   const { width, height } = CINEMA2_ARTWORK_CAPTURE
   const scene = document.createElement('canvas'), output = document.createElement('canvas'), probe = document.createElement('canvas')
   scene.width = output.width = width; scene.height = output.height = height

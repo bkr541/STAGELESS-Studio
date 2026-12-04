@@ -1,10 +1,10 @@
-# TRUNK RATTLE — native Cinema 2.0 reference preset
+# TRUNK RATTLE — native Cinema reference preset
 
 ## Visual and ownership specification
 
 A front-facing, tightly packed asymmetric industrial speaker wall inspired by the supplied concept: dominant lower-right subwoofer, offset center-left woofer, cropped perimeter drivers, small tweeters, corrugated concave cones with dust caps, metallic guards, fasteners, warm orange LEDs and routed hoses. Twelve independently mounted drivers, 96 separately addressable ring segments and twelve cable routes are procedural native Three geometry, not an image plane or an asset-specific renderer. The wall extends beyond the viewport. No external asset or new dependency; no reference screenshot shipped. Artwork uses the existing native capture fallback. The catalog role is `reference` until real-canvas human visual approval.
 
-Cinema 2.0 retains ownership of shared audio intelligence, transport, beat clock, Visual Director, mood conductor, choreography, parameter state, camera, effects, render graph and output. The native module owns the wall mesh, local light budget, pattern spatial functions and driver poses only. The shared bridge owns WebGL context, camera matrices, HDR and disposal. Existing presets and the shared engine are unchanged.
+Cinema retains ownership of shared audio intelligence, transport, beat clock, Visual Director, mood conductor, choreography, parameter state, camera, effects, render graph and output. The native module owns the wall mesh, local light budget, pattern spatial functions and driver poses only. The shared bridge owns WebGL context, camera matrices, HDR and disposal. Existing presets and the shared engine are unchanged.
 
 ## Dark industrial reference refinement
 

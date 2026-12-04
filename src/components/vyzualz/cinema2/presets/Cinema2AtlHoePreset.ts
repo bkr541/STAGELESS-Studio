@@ -176,7 +176,7 @@ const CINEMA2_ATL_HOE_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMani
     tags: Object.freeze(['atlanta', 'waffle-house', 'night', '3d', 'three', 'keeper']),
   }),
   capabilities: Object.freeze([
-    Object.freeze({ id: 'render.webgl2' as const, requirement: 'required' as const, purpose: 'Native Cinema 2.0 HDR rendering of the complete night scene.' }),
+    Object.freeze({ id: 'render.webgl2' as const, requirement: 'required' as const, purpose: 'Native Cinema HDR rendering of the complete night scene.' }),
     Object.freeze({ id: 'render.depth' as const, requirement: 'required' as const, purpose: 'Depth-tested sign, skyline layers, foliage and depth-aware atmospheric haze.' }),
     Object.freeze({ id: 'scene.3d' as const, requirement: 'required' as const, purpose: 'The sign, letterforms, towers, windows, freeway and trees are modeled geometry.' }),
     Object.freeze({ id: 'camera.world' as const, requirement: 'required' as const, purpose: 'A locked cinematic camera composes the foreground sign against the Atlanta landmarks.' }),

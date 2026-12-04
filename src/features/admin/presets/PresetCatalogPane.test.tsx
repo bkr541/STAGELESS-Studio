@@ -16,7 +16,7 @@ import { buildAdminPresets, type CatalogPack, type PackMember } from './presetAd
 // The live preview needs WebGL; the preview window shows the artwork here.
 vi.mock('../../../components/vyzualz/react/Cinema2Stage', () => ({ Cinema2Stage: () => <div data-testid="live-stage" /> }))
 
-const record = (sourceId: string, name: string, engineName = 'Cinema 2.0', category = 'cinematic'): PresetManagerRecord => ({
+const record = (sourceId: string, name: string, engineName = 'Cinema', category = 'cinematic'): PresetManagerRecord => ({
   id: `cinema2:${sourceId}`, sourceId, name, description: `${name} description`, engineName, category, tags: ['one'], artwork: 'cinema2', activation: 'cinema2',
   hasCamera: true, canIntegrateUserMedia: false, is3dEnvironment: true, sourceData: {},
 })
@@ -130,7 +130,7 @@ describe('Preset Catalog: library', () => {
     expect(detail.firstElementChild?.classList.contains('adm-detail-scroll')).toBe(true)
     expect(detail.querySelector('.rw-window-header')).toBeNull()
     expect(detail.querySelector('.adm-preview-art')).not.toBeNull()
-    expect(detail.querySelector('.adm-facts')!.textContent).toContain('Cinema 2.0')
+    expect(detail.querySelector('.adm-facts')!.textContent).toContain('Cinema')
     expect(detail.querySelector('.adm-preview-description')!.textContent).toBe('Alpha description')
     expect(q('.pmv-stage')).toBeNull()
     expect(q('.rw-frame--left')).toBeNull()
@@ -214,7 +214,7 @@ describe('Preset Catalog: preview and inspector', () => {
   it('shows the selected preset in the preview window and offers a live preview for a Cinema 2.0 preset only where WebGL2 exists', async () => {
     await click(byLabel('Select Charlie'))
     expect(q('.adm-preview-title h2')!.textContent).toBe('Charlie')
-    expect(q('.adm-facts')!.textContent).toContain('Cinema 2.0')
+    expect(q('.adm-facts')!.textContent).toContain('Cinema')
     expect(q('.adm-summary .adm-preview-art')).not.toBeNull()
   })
 

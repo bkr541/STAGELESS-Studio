@@ -320,7 +320,7 @@ class HdrBloomEffectInstance implements Cinema2EffectInstance {
     if (!texture || !framebuffer) {
       if (texture) gl.deleteTexture(texture)
       if (framebuffer) gl.deleteFramebuffer(framebuffer)
-      throw new Error('Cinema 2.0 HDR bloom could not allocate a mip level.')
+      throw new Error('Cinema HDR bloom could not allocate a mip level.')
     }
     gl.bindTexture(gl.TEXTURE_2D, texture)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
@@ -337,7 +337,7 @@ class HdrBloomEffectInstance implements Cinema2EffectInstance {
     if (status !== gl.FRAMEBUFFER_COMPLETE) {
       gl.deleteTexture(texture)
       gl.deleteFramebuffer(framebuffer)
-      throw new Error(`Cinema 2.0 HDR bloom mip level ${width}x${height} is incomplete (status 0x${status.toString(16)}).`)
+      throw new Error(`Cinema HDR bloom mip level ${width}x${height} is incomplete (status 0x${status.toString(16)}).`)
     }
     return { texture, framebuffer }
   }

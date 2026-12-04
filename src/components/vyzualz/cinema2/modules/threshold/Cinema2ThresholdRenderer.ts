@@ -513,11 +513,11 @@ export class ThresholdRenderer {
     if (!shadow.program) throw new Error(`Shader compilation failed at ${shadow.error.stage} for "${shadow.error.label}": ${shadow.error.log}`)
     this.shadowProgram = shadow.program
     const glowVao = gl.createVertexArray()
-    if (!glowVao) throw new Error('Cinema 2.0 Threshold could not allocate a vertex array.')
+    if (!glowVao) throw new Error('Cinema Threshold could not allocate a vertex array.')
     this.glowVao = glowVao
 
     const vao = gl.createVertexArray()
-    if (!vao) throw new Error('Cinema 2.0 Threshold could not allocate a vertex array.')
+    if (!vao) throw new Error('Cinema Threshold could not allocate a vertex array.')
     this.vao = vao
     gl.bindVertexArray(vao)
     const { vertices, indices } = buildBox()
@@ -556,7 +556,7 @@ export class ThresholdRenderer {
     const puffs = options.puffs ?? new Float32Array(0)
     this.puffCount = Math.floor(puffs.length / THRESHOLD_PUFF_FLOATS)
     const smokeVao = gl.createVertexArray()
-    if (!smokeVao) throw new Error('Cinema 2.0 Threshold could not allocate a vertex array.')
+    if (!smokeVao) throw new Error('Cinema Threshold could not allocate a vertex array.')
     this.smokeVao = smokeVao
     gl.bindVertexArray(smokeVao)
     this.createBuffer(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5, -0.5, 0.5]))
@@ -605,7 +605,7 @@ export class ThresholdRenderer {
   private createBuffer(target: number, data: Float32Array | Uint16Array): WebGLBuffer {
     const { gl } = this
     const buffer = gl.createBuffer()
-    if (!buffer) throw new Error('Cinema 2.0 Threshold could not allocate a buffer.')
+    if (!buffer) throw new Error('Cinema Threshold could not allocate a buffer.')
     gl.bindBuffer(target, buffer)
     gl.bufferData(target, data as ArrayBufferView<ArrayBuffer>, gl.STATIC_DRAW)
     this.buffers.push(buffer)

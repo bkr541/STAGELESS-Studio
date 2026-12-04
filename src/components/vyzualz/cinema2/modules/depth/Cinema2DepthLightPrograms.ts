@@ -68,7 +68,7 @@ export function updateCinema2DepthLightFrame(
     || output.portalLevels.length !== layout.portalCount
     || output.segmentLevels.length !== layout.portalCount * 4
   ) {
-    throw new Error('Cinema 2.0 Depth light-frame buffers must match the layout instance and portal counts.')
+    throw new Error('Cinema Depth light-frame buffers must match the layout instance and portal counts.')
   }
 
   const portalLevels = output.portalLevels

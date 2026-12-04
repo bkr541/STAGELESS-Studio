@@ -8,7 +8,7 @@ Posters use generated production frames or a supplied renderer backdrop without 
 
 The blueprint catalog below documents the separate illustrations used by those other consumers.
 
-All 36 public Cinema 2.0 presets use composed SVG drawings, built from four defining motifs per preset. The original ten were (BWC has since been removed, leaving nine):
+All 36 public Cinema presets use composed SVG drawings, built from four defining motifs per preset. The original ten were (BWC has since been removed, leaving nine):
 
 | Preset | Four primary motifs |
 | --- | --- |
@@ -26,7 +26,7 @@ The original ten illustrations recreate their authored opening scenes as compose
 
 All cards use the same right-weighted oversized artwork window, individual angled camera framing, rounded-border cropping, cyan line weight, translucent surfaces, and Engine-matched background lighting. Titles retain their independent centered layout.
 
-`PresetBlueprintArtwork.tsx` draws these motifs as original technical compositions with the Engine dropdown's cyan strokes, low-opacity facet fills, construction guides, and dashed axes. `blueprintDrawing.ts` shares the dropdown's 0.8-unit line weight; vector strokes normalize its standard 170px / 150-unit scale and remain the same visible thickness at different thumbnail sizes. All 37 Cinema 2.0 cards bypass both the captured image and contour filter. Preset titles remain centered above the art; the motif phrases are art-direction metadata, not additional text over the picture.
+`PresetBlueprintArtwork.tsx` draws these motifs as original technical compositions with the Engine dropdown's cyan strokes, low-opacity facet fills, construction guides, and dashed axes. `blueprintDrawing.ts` shares the dropdown's 0.8-unit line weight; vector strokes normalize its standard 170px / 150-unit scale and remain the same visible thickness at different thumbnail sizes. All 37 Cinema cards bypass both the captured image and contour filter. Preset titles remain centered above the art; the motif phrases are art-direction metadata, not additional text over the picture.
 
 Presets from other engines retain cyan contours extracted from a representative renderer frame, on the same dark technical grid and restrained glow as the React Engine dropdown. Fallback artwork uses the same right-weighted, edge-cropped window. Names, accessibility labels, selection, keyboard navigation, and preset activation retain their original values and behavior.
 
@@ -53,7 +53,7 @@ Preset names in the engine dropdown (both rails, selected trigger, open menu, an
 
 ATL HOE’s towers are individually stretched upward from their bases, with small independent offsets and opposing tilts. Its two-tier sign is translated exactly 12 CSS pixels left using an inverse camera transform that updates on SVG resize, independently of the buildings. A subdued outlined tree sits at the lower left inside the existing edge fade.
 
-## Full Cinema 2.0 catalog coverage
+## Full Cinema catalog coverage
 
 `Cinema2PresetBlueprintScenes.tsx` supplies 27 additional scene compositions. Logo-bearing scenes reuse the shipped master vector paths as individual drawn subjects, with all fills and strokes restyled by the shared blueprint role. They do not trace pixels or render live scenes. Each composition separates foreground, peripheral, and background objects around the title, without a title-area mask. The six approved compositions and the four previously authored Canopy/Cathedral/Constellation/Depth drawings are preserved.
 
@@ -90,8 +90,8 @@ ATL HOE’s towers are individually stretched upward from their bases, with smal
 
 `node scripts/verify-preset-thumbnails.mjs` derives the review catalog from the public native registry and checks all 36 unique IDs at 240px and 160px widths. It verifies four motif groups per scene, the shared Engine line weight, translucent surfaces, clipping, title typography and centering, and unchanged background lighting. Review sheets are written to `/tmp/drmvyz-preset-review/cinema2-catalog-1.png` and `cinema2-catalog-2.png`.
 
-### Missing Cinema 2.0 rendered artwork
+### Missing Cinema rendered artwork
 
-Shipped WebP frames remain the preferred poster backdrop. When a native Cinema 2.0 artwork file fails to load, the shared artwork component queues a detached 480 × 270 native runtime capture, rejects blank frames and caches the result for the session. This does not change preset activation or use the user's media. On hardware without working WebGL2, a missing frame remains unavailable.
+Shipped WebP frames remain the preferred poster backdrop. When a native Cinema artwork file fails to load, the shared artwork component queues a detached 480 × 270 native runtime capture, rejects blank frames and caches the result for the session. This does not change preset activation or use the user's media. On hardware without working WebGL2, a missing frame remains unavailable.
 
-To generate and ship actual WebP files for every missing public Cinema 2.0 preset, start the Vite dev server (`npm run dev`) and, in another terminal, run `node scripts/generate-preset-artwork.mjs --cinema --missing`. Commit the resulting `public/preset-artwork` files. The generator and fallback use the same native capture path.
+To generate and ship actual WebP files for every missing public Cinema preset, start the Vite dev server (`npm run dev`) and, in another terminal, run `node scripts/generate-preset-artwork.mjs --cinema --missing`. Commit the resulting `public/preset-artwork` files. The generator and fallback use the same native capture path.

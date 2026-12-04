@@ -61,7 +61,7 @@ export class Cinema2InstancedBatch {
     readonly capacity: number,
     options: Readonly<Cinema2InstancedBatchOptions> = {},
   ) {
-    if (!Number.isInteger(capacity) || capacity < 1) throw new Error('Cinema 2.0 instanced batch capacity must be a positive integer.')
+    if (!Number.isInteger(capacity) || capacity < 1) throw new Error('Cinema instanced batch capacity must be a positive integer.')
     this.mesh = new THREE.InstancedMesh(geometry, material, capacity)
     this.mesh.name = options.name ?? 'cinema2-instances'
     this.mesh.count = 0
@@ -117,7 +117,7 @@ export class Cinema2InstancedBatch {
 
   setColor(index: number, color: Cinema2ColorInput): void {
     this.assertIndex(index)
-    if (!this.mesh.instanceColor) throw new Error('Cinema 2.0 instanced batch was created without perInstanceColor.')
+    if (!this.mesh.instanceColor) throw new Error('Cinema instanced batch was created without perInstanceColor.')
     if (typeof color === 'string' || typeof color === 'number') this.colorScratch.set(color as ThreeNamespace.ColorRepresentation)
     else this.colorScratch.setRGB(color[0], color[1], color[2])
     this.mesh.setColorAt(index, this.colorScratch)
@@ -126,7 +126,7 @@ export class Cinema2InstancedBatch {
 
   /** Replaces every instance: sets the count and each transform. */
   setAll(transforms: readonly Readonly<Cinema2InstanceTransform>[]): void {
-    if (transforms.length > this.capacity) throw new Error(`Cinema 2.0 instanced batch holds ${this.capacity} instances; ${transforms.length} were given.`)
+    if (transforms.length > this.capacity) throw new Error(`Cinema instanced batch holds ${this.capacity} instances; ${transforms.length} were given.`)
     this.setCount(transforms.length)
     transforms.forEach((transform, index) => this.set(index, transform))
     this.commit()
@@ -166,7 +166,7 @@ export class Cinema2InstancedBatch {
   }
 
   private assertIndex(index: number): void {
-    if (!Number.isInteger(index) || index < 0 || index >= this.capacity) throw new RangeError(`Cinema 2.0 instanced batch index ${index} is outside 0..${this.capacity - 1}.`)
+    if (!Number.isInteger(index) || index < 0 || index >= this.capacity) throw new RangeError(`Cinema instanced batch index ${index} is outside 0..${this.capacity - 1}.`)
   }
 }
 

@@ -1,6 +1,6 @@
-# Cinema 2.0 Mainframe preset
+# Cinema Mainframe preset
 
-Mainframe (`drmvyz.cinema2.mainframe`) is a first-party Cinema 2.0 keeper preset. It renders a deterministic, shallow 3D circuit-board wall around the DVYDRM cloud logo. The shipped model contains independently addressable circuits, terminals, vias, radar assemblies, chip assemblies, and three logo zones; audio intelligence changes their emission without changing the physical geometry.
+Mainframe (`drmvyz.cinema2.mainframe`) is a first-party Cinema keeper preset. It renders a deterministic, shallow 3D circuit-board wall around the DVYDRM cloud logo. The shipped model contains independently addressable circuits, terminals, vias, radar assemblies, chip assemblies, and three logo zones; audio intelligence changes their emission without changing the physical geometry.
 
 The staged design and implementation history remains in `docs/cinema2-mainframe-production-plan.md`. This document is the current operating contract.
 
@@ -76,7 +76,7 @@ The runtime must preserve these attributes when cloning/uploading the model. The
 | Medium | 0.82 | Up to two 512 px maps | 6 levels | Full 13-part model |
 | Low | 0.67 | Disabled | 5 levels | Full 13-part model |
 
-Radar and chip families remain visible at every tier because they are primary reactive landmarks. Mainframe uses the shared Cinema 2.0 WebGL context, asset cache, lighting, targets, diagnostics, and context lifecycle; it does not create another renderer, canvas, animation loop, or audio analyser.
+Radar and chip families remain visible at every tier because they are primary reactive landmarks. Mainframe uses the shared Cinema WebGL context, asset cache, lighting, targets, diagnostics, and context lifecycle; it does not create another renderer, canvas, animation loop, or audio analyser.
 
 Run the deterministic production gate with:
 
@@ -91,5 +91,5 @@ The gate captures rest plus all six patterns at 1920×1080 and 2048×1041, mediu
 - Mainframe is intentionally a front-facing hard-surface wall, not a freely orbitable environment.
 - Cover framing crops surplus horizontal or vertical content by aspect ratio; the center logo and primary routes remain protected.
 - All quality tiers retain the same semantic geometry. Performance scaling comes from render resolution, shadows, and bloom rather than removing audio-reactive landmarks.
-- The shipped model does not require external textures or third-party rendering libraries. Any future normal/AO asset must enter the Cinema 2.0 asset registry with provenance and budget metadata.
+- The shipped model does not require external textures or third-party rendering libraries. Any future normal/AO asset must enter the Cinema asset registry with provenance and budget metadata.
 - Replacing an owner master requires an intentional checksum update, contract review, model regeneration, and a fresh production acceptance run.

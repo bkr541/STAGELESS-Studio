@@ -474,7 +474,7 @@ const CINEMA2_RELIQUARY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMa
     tags: Object.freeze(['reliquary', 'logo', 'native', '3d', 'crystal', 'gold', 'forest', 'strobe', 'three', 'keeper']),
   }),
   capabilities: Object.freeze([
-    Object.freeze({ id: 'render.webgl2' as const, requirement: 'required' as const, purpose: 'Native Cinema 2.0 Stage rendering and the 3D scene.' }),
+    Object.freeze({ id: 'render.webgl2' as const, requirement: 'required' as const, purpose: 'Native Cinema Stage rendering and the 3D scene.' }),
     Object.freeze({ id: 'render.depth' as const, requirement: 'required' as const, purpose: 'Depth-tested models, depth-aware haze and ground.' }),
     Object.freeze({ id: 'scene.3d' as const, requirement: 'required' as const, purpose: 'The logo, the golden tree and the forest are real 3D models placed in the Scene Graph.' }),
     Object.freeze({ id: 'camera.world' as const, requirement: 'required' as const, purpose: 'Shared world camera framing the logo between the trees.' }),

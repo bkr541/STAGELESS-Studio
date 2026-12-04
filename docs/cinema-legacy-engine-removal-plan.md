@@ -1,5 +1,7 @@
 # Legacy Cinema Engine Removal Plan
 
+Naming note: this historical document uses **Cinema 2.0** for the current **Cinema** engine (`cinema2`) and **Cinema** for **Legacy Cinema** (`cinema`). Technical identities and migration behavior are unchanged.
+
 ## Purpose
 
 This document tracks the staged removal of the legacy Cinema engine (`cinema`)

@@ -1,4 +1,4 @@
-# Cinema 2.0 Sixfold
+# Cinema Sixfold
 
 Sixfold is the native Three.js successor to the legacy Sixfold Chamber mirror shader. Its production identity is a recursive mechanical mirror chamber rather than a collection of floating primitives.
 
@@ -22,11 +22,11 @@ The renderer constructs one managed scene with six independently choreographed s
 5. Recessed illumination rails built from three individually housed LED segments per hexagon side, plus an aperture light.
 6. Six structural locking arms joined to the chamber by longitudinal trusses.
 
-Repeated pieces share geometry. Medium and high quality enable progressively finer trusses and gear detail without rebuilding the scene each frame. The renderer reports its geometry and shared environment estimate to the Cinema 2.0 GPU budget and disposes all module-owned materials, geometry, and targets through the managed resource lifecycle.
+Repeated pieces share geometry. Medium and high quality enable progressively finer trusses and gear detail without rebuilding the scene each frame. The renderer reports its geometry and shared environment estimate to the Cinema GPU budget and disposes all module-owned materials, geometry, and targets through the managed resource lifecycle.
 
 ## Audio-reactive choreography
 
-Sixfold consumes Cinema 2.0's canonical Audio Intelligence signals; it does not run a local beat or transient detector. A shared beat clock provides deterministic phase motion when BPM Sync is enabled, while the non-synced mode advances from render time.
+Sixfold consumes Cinema's canonical Audio Intelligence signals; it does not run a local beat or transient detector. A shared beat clock provides deterministic phase motion when BPM Sync is enabled, while the non-synced mode advances from render time.
 
 Each system owns a different response lane:
 
@@ -48,7 +48,7 @@ The six programs are intentionally different compositions rather than speed vari
 - Lockstep quantizes the mechanisms and locks to the shared beat grid.
 - Singularity compresses the chamber during a build and releases it on a drop.
 
-Pattern Change and Trigger use the same trigger vocabulary and automatic-performance authority model as the established Cinema 2.0 presets. A direct Pattern edit disables Auto Performance, preserving manual performer control.
+Pattern Change and Trigger use the same trigger vocabulary and automatic-performance authority model as the established Cinema presets. A direct Pattern edit disables Auto Performance, preserving manual performer control.
 
 ## Materials and lighting
 
@@ -68,7 +68,7 @@ The default camera is a 43-degree frontal hero composition with width-safe frami
 
 ## Controls consumed by the renderer
 
-Chamber Radius, Chamber Depth, Mirror Facet Scale, Mechanical Detail, Perspective Reveal, Resting Fold, Chamber Travel, Mechanical Drift, Chamber Rotation, Light Rail Intensity, Iris Intensity, and Fine Detail all reach the native module or renderer. Existing effects and palette controls remain wired through the Cinema 2.0 manifest.
+Chamber Radius, Chamber Depth, Mirror Facet Scale, Mechanical Detail, Perspective Reveal, Resting Fold, Chamber Travel, Mechanical Drift, Chamber Rotation, Light Rail Intensity, Iris Intensity, and Fine Detail all reach the native module or renderer. Existing effects and palette controls remain wired through the Cinema manifest.
 
 ## Production validation
 

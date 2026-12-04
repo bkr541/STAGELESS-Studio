@@ -162,11 +162,11 @@ describe('Preset Store', () => {
     expect(container?.querySelector('.pms-section[aria-label="Presets in this pack"] h3')?.textContent).toBe('Presets in this pack (8)')
     expect([...(container?.querySelectorAll('.pms-detail-row dt') ?? [])].map(row => row.textContent))
       .toEqual(['Type', 'Presets', 'Engines', 'Category', 'Author', 'Version', 'Download Size', 'Released', 'License', 'Tags'])
-    expect(container?.querySelector('.pms-detail-meta')?.textContent).toBe('8 Presets • Cinema 2.0 + PixGrid')
+    expect(container?.querySelector('.pms-detail-meta')?.textContent).toBe('8 Presets • Cinema + PixGrid')
 
     act(() => rows?.[2]?.dispatchEvent(new MouseEvent('click', { bubbles: true })))
     expect(container?.querySelector('.pms-preview-caption strong')?.textContent).toBe('Sleepless Grid')
-    expect(container?.querySelector('.pms-preview-caption span')?.textContent).toBe('Cinema 2.0 • 3 of 8')
+    expect(container?.querySelector('.pms-preview-caption span')?.textContent).toBe('Cinema • 3 of 8')
     expect(container?.querySelector('.pms-content-row.is-active')?.getAttribute('data-pack-preset')).toBe('pack-midnight-signals:3')
   })
 

@@ -1,4 +1,4 @@
-# Cinema 2.0 SYS-02: imported-model presentation
+# Cinema SYS-02: imported-model presentation
 
 ## Ownership and saved state
 

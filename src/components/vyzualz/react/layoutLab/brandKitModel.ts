@@ -94,7 +94,7 @@ export interface BrandTypeRole { id: string; label: string; spec: string; css: s
 export const BRAND_TYPE_ROLES: readonly BrandTypeRole[] = [
   { id: 'page-heading', label: 'Page title', spec: 'STAGELESS Modular · 200 · 16px · 0.35px stroke', css: "--type-page-heading: 200 16px/1.2 'STAGELESS Modular'", sample: 'Track Manager',
     style: { font: "200 16px/1.2 'STAGELESS Modular', 'STAGELESS Sans', sans-serif", WebkitTextStroke: '0.35px currentColor', letterSpacing: '.04em' } },
-  { id: 'engine-label', label: 'Engine name', spec: 'STAGELESS Sans · 800 · 20–30px · uppercase', css: '800 clamp(20px, 8cqi, 30px)/1.1 var(--font-ui', sample: 'Cinema 2.0',
+  { id: 'engine-label', label: 'Engine name', spec: 'STAGELESS Sans · 800 · 20–30px · uppercase', css: '800 clamp(20px, 8cqi, 30px)/1.1 var(--font-ui', sample: 'Cinema',
     style: { font: "800 28px/1.1 var(--font-ui)", letterSpacing: '.015em', textTransform: 'uppercase' } },
   { id: 'window-heading', label: 'Window heading', spec: 'STAGELESS Sans · 700 · 12px · tracking 0.15em', css: '--type-window-heading: 700 12px/1.2 var(--font-ui', sample: 'Preset Manager',
     style: { font: 'var(--type-window-heading)', letterSpacing: 'var(--type-window-heading-tracking, .15em)', textTransform: 'uppercase' } },

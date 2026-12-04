@@ -42,9 +42,9 @@ export class Cinema2EnvironmentProfileRegistry {
   private readonly profiles = new Map<string, Readonly<Cinema2EnvironmentProfile>>(Object.entries(CINEMA2_ENVIRONMENT_PROFILES))
 
   register(profile: Cinema2EnvironmentProfile): void {
-    if (!profile.id.trim()) throw new Error('Cinema 2.0 environment profile ids must be non-empty.')
-    if (this.profiles.has(profile.id)) throw new Error(`Cinema 2.0 environment profile "${profile.id}" is already registered.`)
-    if (!cinema2ThreeEnvironmentRegistry.has(profile.assetId)) throw new Error(`Cinema 2.0 environment profile "${profile.id}" names "${profile.assetId}", which is not a registered environment asset.`)
+    if (!profile.id.trim()) throw new Error('Cinema environment profile ids must be non-empty.')
+    if (this.profiles.has(profile.id)) throw new Error(`Cinema environment profile "${profile.id}" is already registered.`)
+    if (!cinema2ThreeEnvironmentRegistry.has(profile.assetId)) throw new Error(`Cinema environment profile "${profile.id}" names "${profile.assetId}", which is not a registered environment asset.`)
     this.profiles.set(profile.id, Object.freeze({ ...profile }))
   }
 
@@ -197,7 +197,7 @@ export function loadCinema2EnvironmentAsset(
   options: Readonly<Cinema2LoadEnvironmentOptions>,
 ): Promise<ThreeNamespace.Texture> {
   const url = cinema2ThreeEnvironmentRegistry.resolveUrl(assetId, options.tier)
-  if (!url) return Promise.reject(new Error(`Cinema 2.0 has no shipped environment "${assetId}".`))
+  if (!url) return Promise.reject(new Error(`Cinema has no shipped environment "${assetId}".`))
   return loadCinema2EnvironmentTexture(library, renderer, url, options)
 }
 

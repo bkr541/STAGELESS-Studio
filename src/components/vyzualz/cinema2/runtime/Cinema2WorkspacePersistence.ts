@@ -135,7 +135,7 @@ export function parseCinema2WorkspaceDocument(
     ? input.activePresetId as Cinema2PresetId
     : null
   if (input.activePresetId != null && activePresetId == null) {
-    diagnostics.push(diagnostic('CINEMA2_WORKSPACE_ACTIVE_PRESET_INVALID', 'The active Cinema 2.0 preset is not registered.', '$.activePresetId'))
+    diagnostics.push(diagnostic('CINEMA2_WORKSPACE_ACTIVE_PRESET_INVALID', 'The active Cinema preset is not registered.', '$.activePresetId'))
   }
   const archive = parseLegacyArchive(input.legacyArchive, diagnostics)
   const value = deepFreeze({
@@ -391,7 +391,7 @@ function mergeMediaPatch(
   for (const [index, candidate] of (patch ?? []).entries()) {
     const manifest = manifests.find(item => item.id === candidate?.slotId)
     if (!manifest || !validSource(candidate?.source) || !manifest.accepts.includes(candidate.source.kind) || !validPresentation(candidate.presentation)) {
-      diagnostics.push(diagnostic('CINEMA2_WORKSPACE_MEDIA_INVALID', 'Media assignment does not match an accepted Cinema 2.0 media slot.', `mediaPatch[${index}]`))
+      diagnostics.push(diagnostic('CINEMA2_WORKSPACE_MEDIA_INVALID', 'Media assignment does not match an accepted Cinema media slot.', `mediaPatch[${index}]`))
       continue
     }
     slots.set(candidate.slotId, deepFreeze(cloneJsonValue(candidate) as unknown as Cinema2WorkspaceMediaSlotState))

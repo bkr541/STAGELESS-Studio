@@ -443,7 +443,7 @@ export class Cinema2AncientMachineRenderer {
     this.coreProgram = coreResult.program
     const sphere = buildSphere(20, 14)
     const coreVao = gl.createVertexArray()
-    if (!coreVao) throw new Error('Cinema 2.0 Ancient Machine could not allocate the energy crystal vertex array.')
+    if (!coreVao) throw new Error('Cinema Ancient Machine could not allocate the energy crystal vertex array.')
     this.coreVao = coreVao
     gl.bindVertexArray(coreVao)
     this.createBuffer(gl.ARRAY_BUFFER, sphere.vertices)
@@ -463,7 +463,7 @@ export class Cinema2AncientMachineRenderer {
     if (!shaftResult.program) throw new Error(`Shader compilation failed at ${shaftResult.error.stage} for "${shaftResult.error.label}": ${shaftResult.error.log}`)
     this.shaftProgram = shaftResult.program
     const shaftVao = gl.createVertexArray()
-    if (!shaftVao) throw new Error('Cinema 2.0 Ancient Machine could not allocate the reactor shaft vertex array.')
+    if (!shaftVao) throw new Error('Cinema Ancient Machine could not allocate the reactor shaft vertex array.')
     this.shaftVao = shaftVao
     const shaft = buildCinema2AncientMachineShaft()
     gl.bindVertexArray(shaftVao)
@@ -474,7 +474,7 @@ export class Cinema2AncientMachineRenderer {
     gl.bindVertexArray(null)
     this.shaftVertexCount = shaft.byteLength / ANCIENT_MACHINE_SHAFT_VERTEX_BYTES
     const fallbackRockMaterial = gl.createTexture()
-    if (!fallbackRockMaterial) throw new Error('Cinema 2.0 Ancient Machine could not allocate a fallback rock texture.')
+    if (!fallbackRockMaterial) throw new Error('Cinema Ancient Machine could not allocate a fallback rock texture.')
     this.fallbackRockMaterial = fallbackRockMaterial
     const previousTexture = gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture | null
     gl.bindTexture(gl.TEXTURE_2D, fallbackRockMaterial)
@@ -561,7 +561,7 @@ export class Cinema2AncientMachineRenderer {
   private createMechanismBatch(mesh: { vertices: Float32Array; indices: Uint16Array }, instances: Float32Array): MechanismBatch {
     const { gl } = this
     const vao = gl.createVertexArray()
-    if (!vao) throw new Error('Cinema 2.0 Ancient Machine could not allocate a mechanism vertex array.')
+    if (!vao) throw new Error('Cinema Ancient Machine could not allocate a mechanism vertex array.')
     gl.bindVertexArray(vao)
     this.createBuffer(gl.ARRAY_BUFFER, mesh.vertices)
     for (const [attribute, size, offset] of [[0, 3, 0], [1, 3, 12], [2, 2, 24], [7, 3, 32]]) {
@@ -587,7 +587,7 @@ export class Cinema2AncientMachineRenderer {
 
   private createBuffer(target: number, data: Float32Array | Uint16Array): void {
     const buffer = this.gl.createBuffer()
-    if (!buffer) throw new Error('Cinema 2.0 Ancient Machine could not allocate a buffer.')
+    if (!buffer) throw new Error('Cinema Ancient Machine could not allocate a buffer.')
     this.gl.bindBuffer(target, buffer); this.gl.bufferData(target, data as ArrayBufferView<ArrayBuffer>, this.gl.STATIC_DRAW)
     this.buffers.push(buffer)
   }

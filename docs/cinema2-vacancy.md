@@ -1,4 +1,4 @@
-# Cinema 2.0 VACANCY — behavior specification
+# Cinema VACANCY — behavior specification
 
 Status: **phases 3–6 implemented; final human visual review pending.** The user approved their static composition in commit `54fbd893` and requested the remaining phases. That stacking implementation and its standard layout are unchanged. This document records the implemented behavior; validation and limitations are in [the implementation report](cinema2-vacancy-implementation-report.md).
 
@@ -98,7 +98,7 @@ Every parameter sits under exactly one of the four parent groups.
 
 ### BPM Sync timing contract
 
-BPM Sync is a boolean under **Master Controls**. **On:** pattern progression, band roll and channel-hop advance in beats from the shared Cinema 2.0 beat clock. **Off:** the same motion free-runs on a fixed authored 100 BPM rate. It never disables event reactions (kick, snare, drop), Pattern Change or Auto Performance. It is independent of the Audio Dock's BPM Sync and stays correct across play, pause, resume, seek, loop, track change and re-entry.
+BPM Sync is a boolean under **Master Controls**. **On:** pattern progression, band roll and channel-hop advance in beats from the shared Cinema beat clock. **Off:** the same motion free-runs on a fixed authored 100 BPM rate. It never disables event reactions (kick, snare, drop), Pattern Change or Auto Performance. It is independent of the Audio Dock's BPM Sync and stays correct across play, pause, resume, seek, loop, track change and re-entry.
 
 ## 7. Pattern library
 

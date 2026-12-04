@@ -37,7 +37,7 @@ export class Cinema2EffectRegistry {
     if (this.definitions.has(key)) {
       return failure(
         'CINEMA2_EFFECT_REGISTRY_VERSION_CONFLICT',
-        `Cinema 2.0 effect type "${definition.typeId}" version ${definition.version} is already registered.`,
+        `Cinema effect type "${definition.typeId}" version ${definition.version} is already registered.`,
         '$.version',
       )
     }
@@ -58,7 +58,7 @@ export class Cinema2EffectRegistry {
           code: 'CINEMA2_EFFECT_TYPE_VERSION_UNAVAILABLE',
           path: `$.effects[${index}]`,
           effectId: effect.id,
-          message: `No Cinema 2.0 effect implementation is registered for "${effect.typeId}" version ${effect.version}.`,
+          message: `No Cinema effect implementation is registered for "${effect.typeId}" version ${effect.version}.`,
         })
         continue
       }
@@ -115,6 +115,6 @@ for (const definition of [
 ]) {
   const registration = cinema2NativeEffectRegistry.register(definition)
   if (!registration.ok) {
-    throw new Error(`Cinema 2.0 built-in effect registration failed: ${registration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+    throw new Error(`Cinema built-in effect registration failed: ${registration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
   }
 }

@@ -69,7 +69,7 @@ export function StagelessLinkSettingsPanel() {
                 <ToggleRow
                   id="vsm-link-test-log"
                   label="Record test log"
-                  description="For testing: the app was started to record, so each Rekordbox reading is being written to a file in the app's data folder. Turn this off to pause it."
+                  description="For testing: the app was started to record, so each Rekordbox reading (and, in a discovery run, everything Rekordbox exposes to Accessibility) is being written to files on this computer. Turn this off to pause it."
                   value={testLogActive}
                   disabled={!integration}
                   onChange={value => void setRekordboxLinkTestLog(value)}

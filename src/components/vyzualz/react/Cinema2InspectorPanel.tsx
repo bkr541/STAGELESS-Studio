@@ -121,7 +121,7 @@ export function Cinema2InspectorPanel({ runtime, surface, sharedAudioAnalysis = 
   const refresh = () => setRevision(current => current + 1)
 
   if (!runtime || !plan || !snapshot) {
-    return <EmptyCinema2Inspector copy="Cinema 2.0 controls are unavailable until the runtime is active." />
+    return <EmptyCinema2Inspector copy="Cinema controls are unavailable until the runtime is active." />
   }
 
   const parameterState = runtime.getParameterState()
@@ -173,7 +173,7 @@ export function Cinema2InspectorPanel({ runtime, surface, sharedAudioAnalysis = 
 
   const hasDesignControls = designParentGroups.some(parent => parent.controls.length > 0 || parent.groups.some(group => group.controls.length > 0))
   const sectionsContent = sections.length === 0
-    ? hasDesignControls ? null : <div className="rv-ctrl-group"><div className="rv-ctrl-info">No Cinema 2.0 parameters are declared for this workspace.</div></div>
+    ? hasDesignControls ? null : <div className="rv-ctrl-group"><div className="rv-ctrl-info">No Cinema parameters are declared for this workspace.</div></div>
     : (
       <>
         {sections.map(section => {
@@ -228,7 +228,7 @@ export function Cinema2InspectorPanel({ runtime, surface, sharedAudioAnalysis = 
         <PanelSubtabs
           value={designSurface}
           onChange={setDesignSurface}
-          ariaLabel="Cinema 2.0 design surfaces"
+          ariaLabel="Cinema design surfaces"
           options={[
             { id: 'engine', label: 'ENGINE' },
             { id: 'selection', label: 'SELECTION', disabled: true },
@@ -269,7 +269,7 @@ export function Cinema2InspectorPanel({ runtime, surface, sharedAudioAnalysis = 
       <PanelSubtabs
         value={reactSurface}
         onChange={setReactSurface}
-        ariaLabel="Cinema 2.0 reactivity surfaces"
+        ariaLabel="Cinema reactivity surfaces"
         options={[
           { id: 'performance', label: 'PERFORMANCE' },
           { id: 'analysis', label: 'ANALYSIS', disabled: !sharedAudioAnalysis },

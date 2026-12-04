@@ -36,7 +36,7 @@ When a historical document conflicts with canonical current documentation or the
 | `docs/cinematic-worlds.md` | Cinematic Worlds configuration, renderer, camera direction, and lifecycle |
 | `docs/cinema-legacy-engine-removal-plan.md` | Completed seven-phase removal record and active compatibility-reader support policy |
 | `docs/cinema-legacy-engine-removal-inventory.md` | Historical removal boundary, deletion inventory, and retained data policy |
-| `docs/cinema2-say-it-preset-plan.md` | Current architecture, scope and staged implementation plan for the Cinema 2.0 SAY IT kinetic-type keeper preset |
+| `docs/cinema2-say-it-preset-plan.md` | Current architecture, scope and staged implementation plan for the Cinema SAY IT kinetic-type keeper preset |
 | `docs/cinema2-hypnotize-phase-a.md` | Hypnotize Phase A specification, Phase B Three.js environment, Phase C choreography, Phase D cinematic polish, and final technical-acceptance record |
 | `docs/NEON_FOREST/NEON_FOREST-behavior-spec.md` | NEON FOREST crystal environment, controls, timing, choreography, ownership and reproducible acceptance |
 | `docs/cinema2-unified-3d-effects.md` | Current unified private-model representation controller, six compatibility presets, inspector controls, lifecycle and verification |
@@ -47,8 +47,8 @@ When a historical document conflicts with canonical current documentation or the
 | `docs/cinema2-refraction.md` | REFRACTION optical gallery, media and pool integration, controls and review gates |
 | `docs/cinema2-fracture.md` | FRACTURE irregular media shards, geometry, pool integration and pending visual validation |
 | `docs/cinema2-mosaic.md` | MOSAIC modular media wall, controls, pool workflow and pending validation |
-| `docs/cinema2-auto-performance.md` | Cinema 2.0 Auto Performance: inventory of every preset, the pattern-substitution and gated-choreography implementations, per-preset behavior, lifecycle, saved-settings rules and how to add it to a new preset |
-| `docs/cinema2-arrangement-choreography.md` | Shared arrangement-driven Auto Performance enhancement for every Cinema 2.0 preset, System Settings gate, compatible target roles, and native overrides |
+| `docs/cinema2-auto-performance.md` | Cinema Auto Performance: inventory of every preset, the pattern-substitution and gated-choreography implementations, per-preset behavior, lifecycle, saved-settings rules and how to add it to a new preset |
+| `docs/cinema2-arrangement-choreography.md` | Shared arrangement-driven Auto Performance enhancement for every Cinema preset, System Settings gate, compatible target roles, and native overrides |
 | `docs/cinema2-mainframe.md` | Mainframe operator controls, source regeneration, model attributes, patterns, quality policy, lifecycle, acceptance, and known limits |
 | `docs/cinema2-sixfold.md` | Sixfold recursive mirror chamber geometry, materials, controls, lifecycle, capture harness, and Phase C boundary |
 | `docs/cinema2-honey.md` | HONEY phased native geometry, visual and authority specification, implementation ledger and production acceptance plan |
@@ -58,7 +58,7 @@ When a historical document conflicts with canonical current documentation or the
 | `docs/cinema2-relic.md` | RELIC native geometry, dynamic shadows, shared choreography and review checkpoints |
 | `docs/cinema2-monolith.md` | MONOLITH native geometry, dynamic shadows, shared choreography and review checkpoints |
 | `docs/cinema2-purity.md` | PURITY native architectural tunnel, controls, lighting patterns, audio authority and acceptance plan |
-| `docs/sound-drawing-xy.md` | Sound Drawing XY (which replaced the retired legacy Sound Drawing engine): the text-first phosphor-beam engine, its musical events, scope window, inspector standard, fonts, lifecycle, and limits |
+| `docs/sound-drawing-xy.md` | Sound Drawing (which replaced the retired legacy Sound Drawing engine): the text-first phosphor-beam engine, its musical events, scope window, inspector standard, fonts, lifecycle, and limits |
 | `docs/canvas.md` | CANVAS media, authored composition, playback, effects, transitions, and limits |
 | `docs/pixgrid.md` | PixGrid state, canonical controls, media, groups, routing, choreography, rendering, diagnostics, and acceptance |
 | `docs/laser-dmx-production-rig-architecture.md` | Current LaserDMX normalized rig, fixture, cue, stage, and output boundary |

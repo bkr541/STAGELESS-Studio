@@ -1,4 +1,4 @@
-# FRACTURE — native Cinema 2.0 review preset
+# FRACTURE — native Cinema review preset
 
 ID `drmvyz.cinema2.fracture`, revision 1. Selectable reference, not a keeper. Procedural geometry and blueprint are original repository-local code; no external assets, licenses, dependencies or network services added.
 

@@ -196,7 +196,7 @@ class GlareEffectInstance implements Cinema2EffectInstance {
     const { gl } = this
     const texture = gl.createTexture()
     const framebuffer = gl.createFramebuffer()
-    if (!texture || !framebuffer) throw new Error('Cinema 2.0 glare could not allocate a surface.')
+    if (!texture || !framebuffer) throw new Error('Cinema glare could not allocate a surface.')
     gl.bindTexture(gl.TEXTURE_2D, texture)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)

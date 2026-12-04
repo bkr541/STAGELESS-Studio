@@ -37,7 +37,7 @@ import { compositeBrandAsset } from '../../../features/personalization/brandAsse
 const ENGINE_ACCESSIBLE_LABELS: Partial<Record<ReactEngineId, string>> = {
   shaderPads:      'Shader',
   cinematicPortal: 'Cinematic Worlds',
-  cinema2:         'Cinema 2.0',
+  cinema2:         'Cinema',
   canvas:          'CANVAS',
   laserDmx:        'LaserDMX',
   pixGrid:         'PixGrid',

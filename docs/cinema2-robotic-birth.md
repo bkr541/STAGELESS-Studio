@@ -1,4 +1,4 @@
-# ROBOTIC BIRTH (Cinema 2.0)
+# ROBOTIC BIRTH (Cinema)
 
 Two articulated chrome prosthetic hands cradle a small, pulsing core of warm light in haze. One hand descends from the top right and the other rises from the bottom left.
 

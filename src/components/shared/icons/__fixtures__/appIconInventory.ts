@@ -122,7 +122,7 @@ export const APP_ICON_INVENTORY: readonly AppIconEntry[] = [
     ['Play lyric preview', 'play'], ['Pause lyric preview', 'pause'], ['Preview volume', 'volume'],
   ]),
   ...inventory('Engines', ['src/components/vyzualz/react/reactEngineCatalog.ts', 'src/components/vyzualz/react/reactEngineIcons.tsx'], [
-    ['Shader Pads', 'shader'], ['Cinematic Worlds', 'orbit'], ['Cinema 2.0', 'cinema'],
+    ['Shader Pads', 'shader'], ['Cinematic Worlds', 'orbit'], ['Cinema', 'cinema'],
     ['Sound Drawing', 'waveform'], ['CANVAS', 'canvas'], ['LaserDMX', 'laser'], ['PixGrid', 'pixGrid'], ['HEADLINER', 'headliner'],
   ]),
   ...inventory('Cinematic Worlds', ['src/components/vyzualz/react/ReactEnginePanel.tsx', 'src/components/vyzualz/react/CinematicWorldControlSchema.ts'], [

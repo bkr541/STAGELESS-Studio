@@ -1,16 +1,16 @@
-# Cinema 2.0 Auto Performance
+# Cinema Auto Performance
 
 ## Arrangement enhancement
 
-Every Cinema 2.0 preset can use the shared arrangement-driven enhancement. Turn on **Settings > System Settings > Enable Arrangement Choreography** (Off by default) and the preset's own Auto Performance. The shared runtime maps detected motifs, arrangement development, rests, and impacts to compatible existing targets while preserving saved parameters, manual edits, and preset identity. Missing or pending loaded-track analysis retains ordinary Auto Performance. See [Cinema 2.0 arrangement choreography](cinema2-arrangement-choreography.md).
+Every Cinema preset can use the shared arrangement-driven enhancement. Turn on **Settings > System Settings > Enable Arrangement Choreography** (Off by default) and the preset's own Auto Performance. The shared runtime maps detected motifs, arrangement development, rests, and impacts to compatible existing targets while preserving saved parameters, manual edits, and preset identity. Missing or pending loaded-track analysis retains ordinary Auto Performance. See [Cinema arrangement choreography](cinema2-arrangement-choreography.md).
 
-Every user-facing Cinema 2.0 performance preset has an **Auto Performance** toggle under **Design → Master Controls**. The runtime foundation, hidden diagnostics, and static reference scenes omit it. CHAMBER is a static reference with four empty Design groups. `Cinema2AutoPerformanceInventory.test.ts` enforces this distinction across the first-party catalog.
+Every user-facing Cinema performance preset has an **Auto Performance** toggle under **Design → Master Controls**. The runtime foundation, hidden diagnostics, and static reference scenes omit it. CHAMBER is a static reference with four empty Design groups. `Cinema2AutoPerformanceInventory.test.ts` enforces this distinction across the first-party catalog.
 
 Auto Performance never changes authored values. It adds temporary, music-driven behavior on top of the preset's own reactions, and turning it off removes exactly that and nothing else: normal animation, existing audio reactions, BPM Sync and independently enabled Pattern Change and Trigger keep running.
 
 ## Master Controls placement
 
-Cinema 2.0's shared Inspector projection puts the standard boolean **BPM Sync**
+Cinema's shared Inspector projection puts the standard boolean **BPM Sync**
 control followed by **Auto Performance** in the final two slots of Master
 Controls, matching Glassfall. All other controls retain their authored relative
 order. This presentation rule changes no parameter IDs, values, bindings,
@@ -71,7 +71,7 @@ Switching the toggle off releases everything at once, including a pulse still in
 
 ## The shared Mood Conductor
 
-Electric Storm, Depth and Mainframe also use the **Cinema 2.0 Mood Conductor** (`docs/cinema2-mood-conductor.md`): a shared reading of how the passage feels (calm, driving, tense, peak) and a decaying drop shock, from the Visual Director, used both to drive parameters continuously (`mood.*` choreography sources, gated by the same toggle) and to choose among a preset's own patterns on musical boundaries. It adds to, and never replaces, the gestures and programs described here. For Depth and Mainframe it also **chooses Pattern Change and Trigger** from the music (feel, build, drop impact, section progress, silence) instead of the saved values, which are never rewritten and apply again when the toggle is off; with no beat grid the saved values stand. The inspector shows what it is choosing under those two controls. In a silent stop the conductor's drives are pulled out by 90% and the beat-grid gestures (build, pre-drop downbeats, bar lift) and Depth's accents wait for sound (the `not-silent` condition); a drop is never gated.
+Electric Storm, Depth and Mainframe also use the **Cinema Mood Conductor** (`docs/cinema2-mood-conductor.md`): a shared reading of how the passage feels (calm, driving, tense, peak) and a decaying drop shock, from the Visual Director, used both to drive parameters continuously (`mood.*` choreography sources, gated by the same toggle) and to choose among a preset's own patterns on musical boundaries. It adds to, and never replaces, the gestures and programs described here. For Depth and Mainframe it also **chooses Pattern Change and Trigger** from the music (feel, build, drop impact, section progress, silence) instead of the saved values, which are never rewritten and apply again when the toggle is off; with no beat grid the saved values stand. The inspector shows what it is choosing under those two controls. In a silent stop the conductor's drives are pulled out by 90% and the beat-grid gestures (build, pre-drop downbeats, bar lift) and Depth's accents wait for sound (the `not-silent` condition); a drop is never gated.
 
 ## Saved settings
 
@@ -81,7 +81,7 @@ The preset revision is **not** bumped: saved parameter state is bound to the rev
 
 Settings > System Settings > **Auto Performance** has one toggle: the default for every Auto Performance toggle in the app. It is stored in `visualStore.autoPerformanceDefault` (off for a new install), synced to the account with the other System Settings, and published through `src/lib/autoPerformanceDefault.ts` so no engine imports a store. The setting wins on load: a toggle flipped by hand lasts until the app, preset or engine is loaded again.
 
-- **Cinema 2.0:** `Cinema2ParameterState` replaces the authored default of every boolean tagged `moodPolicy: 'autoPerformance'`, or labelled "Auto Performance" (presets not migrated yet), with the user's value. That covers a new state, Reset and Reset All; `restore()` skips the saved value of that toggle, and a running preset follows a change through its `Cinema2Runtime` subscription.
+- **Cinema:** `Cinema2ParameterState` replaces the authored default of every boolean tagged `moodPolicy: 'autoPerformance'`, or labelled "Auto Performance" (presets not migrated yet), with the user's value. That covers a new state, Reset and Reset All; `restore()` skips the saved value of that toggle, and a running preset follows a change through its `Cinema2Runtime` subscription.
 - **CANVAS renderers and XY Scope:** `reactStore` applies it (`stores/autoPerformanceDefaultReact.ts`) to the ten CANVAS renderers, the six XY Scope instruments and the XY Scope parameter when the app hydrates, when a preset or engine is chosen, and when the setting changes.
 - **Sound Drawing:** its toggle only works while a show is selected, so the default is applied when a show is chosen and when the setting changes while one is.
 

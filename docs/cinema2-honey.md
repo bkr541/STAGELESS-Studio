@@ -1,4 +1,4 @@
-# HONEY | Cinema 2.0 native preset
+# HONEY | Cinema native preset
 
 ## P01: native foundation and selectable static geometry
 

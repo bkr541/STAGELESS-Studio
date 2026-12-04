@@ -207,7 +207,7 @@ const CINEMA2_AFTERHOURS_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetM
   revision: 7,
   metadata: Object.freeze({
     name: 'Afterhours',
-    description: 'Native Cinema 2.0 world-space DJ laser rig with fixed 3D fixtures, disciplined topology, real symmetry, and renderer-owned atmosphere.',
+    description: 'Native Cinema world-space DJ laser rig with fixed 3D fixtures, disciplined topology, real symmetry, and renderer-owned atmosphere.',
     tags: Object.freeze(['afterhours', 'native', 'laser', '3d', 'keeper']),
   }),
   capabilities: Object.freeze([
@@ -215,7 +215,7 @@ const CINEMA2_AFTERHOURS_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetM
     Object.freeze({ id: 'render.depth' as const, requirement: 'required' as const, purpose: 'Depth-tested world-space laser geometry.' }),
     Object.freeze({ id: 'render.history' as const, requirement: 'required' as const, purpose: 'Engine-owned temporal feedback for restrained scanner trails.' }),
     Object.freeze({ id: 'scene.3d' as const, requirement: 'required' as const, purpose: 'World-space 32-fixture stage rig and laser field.' }),
-    Object.freeze({ id: 'camera.world' as const, requirement: 'required' as const, purpose: 'Shared final Cinema 2.0 perspective camera frame.' }),
+    Object.freeze({ id: 'camera.world' as const, requirement: 'required' as const, purpose: 'Shared final Cinema perspective camera frame.' }),
     Object.freeze({ id: 'audio.transport' as const, requirement: 'optional' as const, purpose: 'Pause/source lifecycle and transport-safe non-musical motion.' }),
     Object.freeze({ id: 'music.beat' as const, requirement: 'optional' as const, purpose: 'Beat, beat2/beat4 trigger routing and the beat-locked laser cues.' }),
     Object.freeze({ id: 'music.bar' as const, requirement: 'optional' as const, purpose: 'Bar and true bar4/bar8 trigger routing.' }),
@@ -296,7 +296,7 @@ const CINEMA2_AFTERHOURS_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetM
     Object.freeze({
       id: CINEMA2_AFTERHOURS_AUTO_PERFORMANCE_ID,
       label: 'Auto Performance', type: 'boolean' as const, defaultValue: false,
-      description: 'Lets Cinema 2.0 choose patterns to suit the music: high-energy looks on drops, risers in builds, sparse looks under vocals. Side/Top Lasers, Laser Count and other hard user controls always remain authoritative.',
+      description: 'Lets Cinema choose patterns to suit the music: high-energy looks on drops, risers in builds, sparse looks under vocals. Side/Top Lasers, Laser Count and other hard user controls always remain authoritative.',
       section: 'Design', group: 'Pattern', designParentGroup: 'master-controls' as const, order: 31,
       exposure: 'primary' as const, persistence: 'preset' as const, reset: 'authored-default' as const,
     }),
@@ -367,7 +367,7 @@ const CINEMA2_AFTERHOURS_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetM
     Object.freeze({
       id: CINEMA2_AFTERHOURS_RESET_TRAILS_ID,
       label: 'Reset Trails', type: 'trigger' as const,
-      description: 'Internal structural-history reset routed through the shared Cinema 2.0 action path.',
+      description: 'Internal structural-history reset routed through the shared Cinema action path.',
       section: 'Effects', group: 'Feedback', designParentGroup: 'effects' as const, order: 900,
       exposure: 'hidden' as const, persistence: 'runtime-only' as const, reset: 'none' as const,
     }),

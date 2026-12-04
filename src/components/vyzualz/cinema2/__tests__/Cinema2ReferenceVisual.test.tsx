@@ -42,7 +42,7 @@ function createRafHarness() {
     cancelAnimationFrame: vi.fn((id: number) => callbacks.delete(id)),
     runNext(timestamp = 16.67) {
       const entry = [...callbacks.entries()][0]
-      if (!entry) throw new Error('No Cinema 2.0 frame is scheduled.')
+      if (!entry) throw new Error('No Cinema frame is scheduled.')
       callbacks.delete(entry[0])
       entry[1](timestamp)
     },

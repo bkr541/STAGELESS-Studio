@@ -37,7 +37,7 @@ function nextKeeperManifest(): Cinema2NativePresetManifest {
     capabilities: [{
       id: 'render.webgl2',
       requirement: 'required',
-      purpose: 'Native Cinema 2.0 output.',
+      purpose: 'Native Cinema output.',
     }],
     parameters: [{
       id: FIXTURE_GAIN_ID,

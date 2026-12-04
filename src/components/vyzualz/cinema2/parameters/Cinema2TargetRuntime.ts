@@ -444,7 +444,7 @@ export class Cinema2FinalValueResolver {
     for (const submission of submissions) {
       const target = this.targets.get(submission.targetId) ?? null
       if (!target) {
-        diagnostics.push(issue('CINEMA2_TARGET_UNKNOWN', `Unknown Cinema 2.0 target "${submission.targetId}" in transient write batch.`, String(submission.targetId)))
+        diagnostics.push(issue('CINEMA2_TARGET_UNKNOWN', `Unknown Cinema target "${submission.targetId}" in transient write batch.`, String(submission.targetId)))
         invalid = true
         continue
       }
@@ -499,7 +499,7 @@ export class Cinema2FinalValueResolver {
   private authorizeTransientWriter(writerId: string): Cinema2TargetDiagnostic | null {
     const normalized = writerId.trim()
     if (normalized && this.authorizedTransientWriterIds.has(normalized)) return null
-    return issue('CINEMA2_TARGET_UNAUTHORIZED_WRITER', `Writer "${writerId}" is not authorized to mutate shared Cinema 2.0 transient target state.`, '$.targets.transient')
+    return issue('CINEMA2_TARGET_UNAUTHORIZED_WRITER', `Writer "${writerId}" is not authorized to mutate shared Cinema transient target state.`, '$.targets.transient')
   }
 
   getTransientContributions(targetId: Cinema2TargetId): readonly Readonly<Cinema2TargetContribution>[] {
@@ -512,7 +512,7 @@ export class Cinema2FinalValueResolver {
     userAuthority: Cinema2TargetUserAuthority = 'base',
   ): Cinema2ResolvedTargetValue {
     const target = this.targets.get(targetId) ?? null
-    if (!target) return failureValue('CINEMA2_TARGET_UNKNOWN', `Unknown Cinema 2.0 target "${targetId}".`, String(targetId))
+    if (!target) return failureValue('CINEMA2_TARGET_UNKNOWN', `Unknown Cinema target "${targetId}".`, String(targetId))
     const rawBase = this.resolveBaseValue(target) ?? target.authoredBaseValue
     return this.resolveTargetFromBase(target, rawBase, contributions, userAuthority)
   }
@@ -529,7 +529,7 @@ export class Cinema2FinalValueResolver {
     userAuthority: Cinema2TargetUserAuthority = 'base',
   ): Cinema2ResolvedTargetValue {
     const target = this.targets.get(targetId) ?? null
-    if (!target) return failureValue('CINEMA2_TARGET_UNKNOWN', `Unknown Cinema 2.0 target "${targetId}".`, String(targetId))
+    if (!target) return failureValue('CINEMA2_TARGET_UNKNOWN', `Unknown Cinema target "${targetId}".`, String(targetId))
     return this.resolveTargetFromBase(target, baseValue, contributions, userAuthority)
   }
 
@@ -617,7 +617,7 @@ export class Cinema2FinalValueResolver {
     contributions: readonly Readonly<Cinema2TargetContribution>[],
   ): Cinema2ActionDispatchResult {
     const target = this.targets.get(targetId) ?? null
-    if (!target) return failureAction('CINEMA2_TARGET_UNKNOWN', `Unknown Cinema 2.0 target "${targetId}".`, String(targetId))
+    if (!target) return failureAction('CINEMA2_TARGET_UNKNOWN', `Unknown Cinema target "${targetId}".`, String(targetId))
     if (target.capabilityAvailability !== 'available') {
       return failureAction(
         target.capabilityAvailability === 'unavailable' ? 'CINEMA2_TARGET_CAPABILITY_UNAVAILABLE' : 'CINEMA2_TARGET_CAPABILITY_UNRESOLVED',

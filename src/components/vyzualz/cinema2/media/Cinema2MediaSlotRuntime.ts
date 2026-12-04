@@ -189,12 +189,12 @@ export class Cinema2MediaSlotRuntime {
     presentation: Partial<Cinema2MediaPresentation> = {},
   ): Promise<Readonly<Cinema2MediaSlotSnapshot>> {
     const record = this.requireRecord(slotId)
-    if (this.disposed) throw new Error('Cinema 2.0 media-slot runtime is disposed.')
+    if (this.disposed) throw new Error('Cinema media-slot runtime is disposed.')
     if (!record.manifest.accepts.includes(source.kind)) {
-      throw new Error(`Cinema 2.0 media slot "${record.manifest.label}" does not accept ${source.kind} media.`)
+      throw new Error(`Cinema media slot "${record.manifest.label}" does not accept ${source.kind} media.`)
     }
     if (!source.id.trim() || !source.url.trim()) {
-      throw new Error(`Cinema 2.0 media slot "${record.manifest.label}" requires a media source ID and runtime URL.`)
+      throw new Error(`Cinema media slot "${record.manifest.label}" requires a media source ID and runtime URL.`)
     }
 
     record.abortController?.abort()
@@ -368,7 +368,7 @@ export class Cinema2MediaSlotRuntime {
 
   private requireRecord(slotId: Cinema2MediaSlotId): SlotRecord {
     const record = this.records.get(slotId)
-    if (!record) throw new Error(`Unknown Cinema 2.0 media slot "${slotId}".`)
+    if (!record) throw new Error(`Unknown Cinema media slot "${slotId}".`)
     return record
   }
 
@@ -397,7 +397,7 @@ export class Cinema2MediaSlotRuntime {
 
   private createTexture(pixelSource: TexImageSource): WebGLTexture {
     const texture = this.gl.createTexture()
-    if (!texture) throw new Error('WebGL2 could not allocate a Cinema 2.0 media texture.')
+    if (!texture) throw new Error('WebGL2 could not allocate a Cinema media texture.')
     try {
       this.gl.bindTexture(this.gl.TEXTURE_2D, texture)
       this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MIN_FILTER, this.gl.LINEAR)
@@ -479,7 +479,7 @@ function errorMessage(error: unknown): string {
 }
 
 function abortError(): DOMException {
-  return new DOMException('Cinema 2.0 media loading was cancelled.', 'AbortError')
+  return new DOMException('Cinema media loading was cancelled.', 'AbortError')
 }
 
 export const browserCinema2MediaLoader: Cinema2MediaLoader = Object.freeze({
@@ -508,7 +508,7 @@ function loadBrowserImage(source: Readonly<Cinema2MediaSource>, signal: AbortSig
       reject(error)
     }
     const onAbort = () => fail(abortError())
-    const onError = () => fail(new Error(`Failed to load Cinema 2.0 ${source.kind} media "${source.label}".`))
+    const onError = () => fail(new Error(`Failed to load Cinema ${source.kind} media "${source.label}".`))
     const onLoad = () => {
       if (settled) return
       settled = true
@@ -556,7 +556,7 @@ function loadBrowserVideo(source: Readonly<Cinema2MediaSource>, signal: AbortSig
       reject(error)
     }
     const onAbort = () => fail(abortError())
-    const onError = () => fail(new Error(`Failed to load Cinema 2.0 video media "${source.label}".`))
+    const onError = () => fail(new Error(`Failed to load Cinema video media "${source.label}".`))
     const onLoaded = () => {
       if (settled) return
       settled = true

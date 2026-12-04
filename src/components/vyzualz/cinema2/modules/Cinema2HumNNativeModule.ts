@@ -166,8 +166,8 @@ export const cinema2HumNNativeModuleDefinition: Readonly<Cinema2ModuleTypeDefini
       moduleId: context.module.id,
       intent: 'world' as const,
       execute: ({ camera, depthAvailable, height }: Cinema2ModuleRenderExecutionContext) => {
-        if (!depthAvailable) throw new Error(`Cinema 2.0 HUM:N module "${context.module.id}" requires a render target with a depth attachment.`)
-        if (!camera) throw new Error(`Cinema 2.0 HUM:N module "${context.module.id}" requires final Camera Runtime state.`)
+        if (!depthAvailable) throw new Error(`Cinema HUM:N module "${context.module.id}" requires a render target with a depth attachment.`)
+        if (!camera) throw new Error(`Cinema HUM:N module "${context.module.id}" requires final Camera Runtime state.`)
         if (!draw) return
         const renderer = context.resources.acquire(
           `hum-n:figure:${density}`,

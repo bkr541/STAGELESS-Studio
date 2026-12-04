@@ -1,8 +1,8 @@
-# Cinema 2.0 text controls
+# Cinema text controls
 
 ## Source → Input
 
-Text a preset puts on screen is typed in the left window, under **Source → Input**, in the same group and controls as Sound Drawing XY's text input (`controls/TextEntryControls.tsx` is shared by both engines). How the text looks (alignment, tracking, spacing, materials, colors) stays in the right window's **Design** tab.
+Text a preset puts on screen is typed in the left window, under **Source → Input**, in the same group and controls as Sound Drawing's text input (`controls/TextEntryControls.tsx` is shared by both engines). How the text looks (alignment, tracking, spacing, materials, colors) stays in the right window's **Design** tab.
 
 | Preset | Input group |
 | --- | --- |
@@ -45,18 +45,18 @@ SAY IT, SUBMERGE, ORBITAL and LIVEWIRE share SAY IT's glyph core (`sayIt/Cinema2
 - **MARQUEE:** Returning users restore their saved front, left, and right messages, including intentionally empty messages. First-use copy is front `MARQUEE` and left/right `SHOWINGS`.
 - **NIGHTSHIFT:** Signs are disabled and all four message fields are empty for first-time users. Existing saved messages remain available when signs are enabled; hiding signs does not clear them.
 
-Text edits in Source → Input checkpoint the existing Cinema 2.0 workspace immediately, without waiting for preset switching or runtime retirement. Existing project/workspace restore behavior remains in effect.
+Text edits in Source → Input checkpoint the existing Cinema workspace immediately, without waiting for preset switching or runtime retirement. Existing project/workspace restore behavior remains in effect.
 
 
 ## Text Scenes MVP
 
-SAY IT, MARQUEE, NIGHTSHIFT, SUBMERGE, ORBITAL and Paradox Weave expose their account-owned Text Scenes library in Source, below Input. Other Cinema 2.0 presets retain their existing Source and Layers surfaces. The text presets show Pool in place of Layers.
+SAY IT, MARQUEE, NIGHTSHIFT, SUBMERGE, ORBITAL and Paradox Weave expose their account-owned Text Scenes library in Source, below Input. Other Cinema presets retain their existing Source and Layers surfaces. The text presets show Pool in place of Layers.
 
 - **Save Current Text** sits inside the Text Scenes group, immediately to the right of the single grid/list toggle in the search row, using the shared Lyric Manager/header icon keys. It opens a New Text Scene group with a Name field and a preview of the text in Input. Save stores the text typed in Input together with the preset's current authored text styling from Design, excluding transient musical modulation. Text is edited in Input, not in the library.
 - Save Current Text and Back animate the group height and fade/slide its contents over 320 ms, respecting reduced-motion preferences. The New Text Scene navigation row contains only the shared header-style Back icon at its top left. Search, view mode, and pool selection are retained. Saving leaves the live visualizer unchanged; Save creates an independent record and restores the library.
 - Popover and confirmation headings capitalize each word through the shared typography role.
 - Dirty drafts use the existing canonical Unsaved changes dialog with Cancel, Discard Changes, and Save. Back, Source/Pool navigation, preset/engine/pad changes, workspace navigation, and React reset wait for a decision. Cancel preserves the typed name; failed Save keeps both the name and destination pending. A successful durable local Save or Discard continues the original action once. A new scene is clean when opened; the prompt appears only once a name has been typed, and clearing the name makes it clean again. Browser reload/close uses the standard beforeunload protection.
-- The library body is flat and transparent, with no extra horizontal inset or search-row divider. Search shares its component with Lyric Manager Tracks: 32px field, inset magnifier, and the canonical underline. Grid records use the Cinema 2.0 preset poster shell: two columns, matching tile proportions, centered scene names, neutral borders, hover/focus treatment, and active glow. A message preview and palette swatches remain visible; list records use the same transparent preset surface, title typography, neutral border, hover/focus treatment, and active glow in compact horizontal rows, with message copy on the left and palette/sync status on the right.
+- The library body is flat and transparent, with no extra horizontal inset or search-row divider. Search shares its component with Lyric Manager Tracks: 32px field, inset magnifier, and the canonical underline. Grid records use the Cinema preset poster shell: two columns, matching tile proportions, centered scene names, neutral borders, hover/focus treatment, and active glow. A message preview and palette swatches remain visible; list records use the same transparent preset surface, title typography, neutral border, hover/focus treatment, and active glow in compact horizontal rows, with message copy on the left and palette/sync status on the right.
 - Grid/list uses one shared action icon throughout the app, including Media Manager and Layout Lab. It shows the next view; each click switches views and updates its icon and accessible label.
 - Search matches the record name and all its message fields. Grid and list use the shared Media Manager search/view controls and shared UI typography. Cards show text and palette swatches; they do not run extra renderers.
 - Clicking or right-clicking a record opens Make Active and Add to Pool. Make Active validates the complete saved parameter patch and applies it atomically to the existing runtime; Design updates immediately. Other performance, camera, and effect controls remain unchanged.
@@ -85,5 +85,5 @@ Cloud integration is covered with mocked service boundaries and account/cache te
 ### Focused verification
 
 - Unit/UI: Cinema2TextConfiguration, cinema2TextStore, cinema2TextDb, Cinema2TextInputPanel, Cinema2TextLibraryPanel, and Cinema2ParameterSchemaState.
-- Review page: start Vite on localhost port 5176 and open `/src/test/browser/cinema2-text-library.html`. It shows Source (Input and Text Scenes) beside Sound Drawing XY's Input group and the Design tab, for all ten text presets.
+- Review page: start Vite on localhost port 5176 and open `/src/test/browser/cinema2-text-library.html`. It shows Source (Input and Text Scenes) beside Sound Drawing's Input group and the Design tab, for all ten text presets.
 - Browser script: `node scripts/verify-cinema2-text-library.mjs` predates Source → Input and still drives the removed draft editor; it needs updating before use. It exercises the real Source forms beside Design, list/search, conditional lines, portaled dropdowns/context menus, activation, pools, and duplicate DOM IDs. Captures and typography measurements are written under `artifacts/cinema2-text-library/`.

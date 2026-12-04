@@ -46,7 +46,7 @@ Every screen borrows the original eye texture; a preset-local shader displaces o
 
 The shared Mood Conductor increases Screen Coverage by up to 0.18 on activity and reduces it by up to 0.47 in silence (baseline 0.96, range 0.18–1). Brightness can gain 0.20 on activity (baseline 1.06, range 0–1.8). Peak adds up to 0.22 Bloom, silence subtracts up to 0.20 (baseline 0.34, range 0–1.2). All drives scale with Motion Amount. Shared Audio Intelligence publishes signals, Visual Director publishes build/drop meaning, Choreography routes bounded contributions, and the native renderer consumes them. Parameter State and the workspace session own authored state.
 
-The left Source tab uses the existing Cinema 2.0 Media Source panel and Media Library browser. It accepts images, video and SVG. Selecting an item replaces the default eye feed through the existing media slot. The same media library supports search, collection/library navigation, and opening Media Manager. The native CRT material borrows the shared GPU texture and preserves its presentation. With an unassigned or cleared slot the packaged eye feed returns.
+The left Source tab uses the existing Cinema Media Source panel and Media Library browser. It accepts images, video and SVG. Selecting an item replaces the default eye feed through the existing media slot. The same media library supports search, collection/library navigation, and opening Media Manager. The native CRT material borrows the shared GPU texture and preserves its presentation. With an unassigned or cleared slot the packaged eye feed returns.
 
 ## Named media pools
 

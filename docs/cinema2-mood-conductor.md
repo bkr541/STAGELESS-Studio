@@ -1,8 +1,8 @@
-# Cinema 2.0 Mood Conductor
+# Cinema Mood Conductor
 
 A shared conductor for Auto Performance. The Visual Director already reads the audio intelligence into a phase, an intensity, a momentum, a build and a section context, and the choreography runtime already turns music events into transient contributions. What was missing is one coherent, smoothed reading of **how the passage feels**, plus the **impact of a drop** that rises at once and decays, so a preset's whole look can move together instead of through a few unrelated accent rules. The Mood Conductor computes that, once per frame, for every preset.
 
-Adopted so far by **Mainframe, Depth and Electric Storm** (their own Auto Performance toggle gates everything; no preset gained a parameter and no revision changed). Sound Drawing XY's conductors (`XyScopeWireConductor`, `XyScopeStandardPerformance`) are the same idea for that engine; this one is built on Cinema 2.0's own director and target runtime.
+Adopted so far by **Mainframe, Depth and Electric Storm** (their own Auto Performance toggle gates everything; no preset gained a parameter and no revision changed). Sound Drawing's conductors (`XyScopeWireConductor`, `XyScopeStandardPerformance`) are the same idea for that engine; this one is built on Cinema's own director and target runtime.
 
 ## What it is, and what it is not
 
@@ -116,7 +116,7 @@ A preset's pattern-by-feel lists (Mainframe's `Cinema2PatternAutoPerformance` `m
 
 ## Seeing what Auto Performance is doing
 
-Contributions never rewrite a saved value, so a slider's thumb and readout keep showing what the user saved (that is what dragging edits). The Cinema 2.0 Design inspector therefore shows the **live** value too: a second readout ("2.00 →" before the saved "1.10") and a yellow marker on the slider's track, for every numeric control whose live value differs from the saved one by more than 0.4% of its range. It reads what the renderer reads: `resolveCinema2LiveValues` resolves each module or effect target bound to the control (the parameter's own target is the saved value), polled about eight times a second and only re-rendering when something changes. `SliderRow` takes an optional `liveValue`; without it nothing about the slider changes. Any preset with drives gets this for free.
+Contributions never rewrite a saved value, so a slider's thumb and readout keep showing what the user saved (that is what dragging edits). The Cinema Design inspector therefore shows the **live** value too: a second readout ("2.00 →" before the saved "1.10") and a yellow marker on the slider's track, for every numeric control whose live value differs from the saved one by more than 0.4% of its range. It reads what the renderer reads: `resolveCinema2LiveValues` resolves each module or effect target bound to the control (the parameter's own target is the saved value), polled about eight times a second and only re-rendering when something changes. `SliderRow` takes an optional `liveValue`; without it nothing about the slider changes. Any preset with drives gets this for free.
 
 A note on Depth: **choosing a Pattern (or turning Pattern Change on) turns Auto Performance off** (the parameters carry `userEditSetParameters`), so after picking a pattern the toggle has to be switched back on for any of the drives to act.
 

@@ -51,7 +51,7 @@ export function compileCinema2Object3DTextGeometry(
     tessellation: request.tessellation,
   })
   if (!result.ok) return { ok: false, error: result.error.message }
-  if (!result.value.mesh) return { ok: false, error: 'Cinema 2.0 text geometry produced no drawable outline mesh.' }
+  if (!result.value.mesh) return { ok: false, error: 'Cinema text geometry produced no drawable outline mesh.' }
   return { ok: true, value: Object.freeze({ key: result.value.cacheKey, mesh: result.value.mesh }) }
 }
 

@@ -44,7 +44,7 @@ export async function inspectModelFile(file: File, signal: AbortSignal, companio
       let triangles = 0, vertices = 0, meshes = 0
       const converted = new Map<Material, MeshStandardMaterial>()
       group.traverse(object => {
-        if ((object as Object3D & { isSkinnedMesh?: boolean }).isSkinnedMesh) throw new Error('Rigged models are not supported in Cinema 2.0. Export a static mesh.')
+        if ((object as Object3D & { isSkinnedMesh?: boolean }).isSkinnedMesh) throw new Error('Rigged models are not supported in Cinema. Export a static mesh.')
         if (object.animations.length) warnings.push('Embedded animation is not retained in this static conversion.')
         if (!(object instanceof Mesh)) {
           if ((object as Object3D & { isLine?: boolean; isPoints?: boolean }).isLine || (object as Object3D & { isPoints?: boolean }).isPoints) throw new Error('Line and point-cloud models are not supported. Export triangle meshes.')

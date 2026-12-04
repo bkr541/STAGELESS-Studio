@@ -1,4 +1,4 @@
-# Cinema 2.0 SYS-04 / VIS-01: visual acceptance and thumbnail publication
+# Cinema SYS-04 / VIS-01: visual acceptance and thumbnail publication
 
 ## Scope and provenance
 

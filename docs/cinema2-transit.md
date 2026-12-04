@@ -2,7 +2,7 @@
 
 ## Authored visual and ownership specification
 
-TRANSIT is a new system preset with its own persisted identity and media slot. It uses Cinema 2.0's existing corridor world renderer, native module lifecycle, shared world camera, HDR bloom/finish graph, musical clock, pattern controller and media pool. It does not change CORRIDOR or legacy GOONZ sessions.
+TRANSIT is a new system preset with its own persisted identity and media slot. It uses Cinema's existing corridor world renderer, native module lifecycle, shared world camera, HDR bloom/finish graph, musical clock, pattern controller and media pool. It does not change CORRIDOR or legacy GOONZ sessions.
 
 The hero is a sequence of elongated, clipped-corner 3:1 display fins projecting from alternating sidewalls. Deep layered graphite housings, brushed lips, rear ventilation, glass, pivot joints, cantilever beams and cable conduits make their silhouette distinct even with power off. There are twelve recycled depth bays: one side display per bay and an overhead display bridge every fourth world bay. Screen placement is stable in world coordinates. Floor and ceiling do not repeat wall screens. A clear central aisle, recessed floor guide lights, station ribs and structural seams emphasize forward travel. Palette: Void, Structural Metal, Signal Cyan, Arrival Ivory and Status Amber, all independently editable.
 

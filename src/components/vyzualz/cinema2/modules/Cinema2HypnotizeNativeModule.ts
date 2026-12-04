@@ -73,8 +73,8 @@ export function createCinema2HypnotizeNativeModuleDefinition(
         moduleId: context.module.id,
         intent: 'world' as const,
         execute(execution: Cinema2ModuleRenderExecutionContext) {
-          if (!execution.depthAvailable) throw new Error(`Cinema 2.0 Hypnotize module "${context.module.id}" requires a render target with a depth attachment.`)
-          if (!execution.camera) throw new Error(`Cinema 2.0 Hypnotize module "${context.module.id}" requires final Camera Runtime state.`)
+          if (!execution.depthAvailable) throw new Error(`Cinema Hypnotize module "${context.module.id}" requires a render target with a depth attachment.`)
+          if (!execution.camera) throw new Error(`Cinema Hypnotize module "${context.module.id}" requires final Camera Runtime state.`)
           const parameters = context.parameters
           const authoredPattern = readPattern(parameters.get('look'))
           const audio = execution.frame.audio

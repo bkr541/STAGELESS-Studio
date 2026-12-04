@@ -141,7 +141,7 @@ function PresetFilterPreview({ records }: { records: readonly FilterPreset[] }) 
 
   return <section className="ll-pf-study" data-preset-filter-study="dropdowns" aria-labelledby={titleId}>
     <h2 id={titleId}><AppIcon kind="chevronDown" size={14} />Inline Dropdown</h2>
-    <p className="ll-pf-description">Cinema 2.0 · Filter the engine's presets without leaving the Inspector.</p>
+    <p className="ll-pf-description">Cinema · Filter the engine's presets without leaving the Inspector.</p>
     <div className="ll-pf-inspector">
       <RailWindowHeader side="right" icon={<AppIcon kind="settings" size={15} />} label="Inspector" />
       <div className="dv-underline-tabs ll-pf-workspace-tabs">
@@ -215,7 +215,7 @@ function SmartPresetFilterPreview({ records }: { records: readonly FilterPreset[
 
   return <section className="ll-pf-study" data-preset-filter-study="smart-search" aria-labelledby={titleId}>
     <h2 id={titleId}><AppIcon kind="search" size={14} />Smart Search</h2>
-    <p className="ll-pf-description">Cinema 2.0 · Search preset metadata within System or User.</p>
+    <p className="ll-pf-description">Cinema · Search preset metadata within System or User.</p>
     <div className="ll-pf-inspector">
       <RailWindowHeader side="right" icon={<AppIcon kind="settings" size={15} />} label="Inspector" />
       <div className="dv-underline-tabs ll-pf-workspace-tabs">

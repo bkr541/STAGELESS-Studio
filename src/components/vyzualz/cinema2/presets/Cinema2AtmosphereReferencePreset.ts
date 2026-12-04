@@ -290,7 +290,7 @@ export const CINEMA2_ATMOSPHERE_REFERENCE_AUTHORED_PRESET_MANIFEST: Readonly<Cin
     tags: Object.freeze(['reference', 'diagnostic', 'atmosphere', 'volumetric']),
   }),
   capabilities: Object.freeze([
-    Object.freeze({ id: 'render.webgl2' as const, requirement: 'required' as const, purpose: 'Native Cinema 2.0 Stage rendering.' }),
+    Object.freeze({ id: 'render.webgl2' as const, requirement: 'required' as const, purpose: 'Native Cinema Stage rendering.' }),
     Object.freeze({ id: 'render.depth' as const, requirement: 'required' as const, purpose: 'Depth-tested world composition and depth-aware atmosphere.' }),
     Object.freeze({ id: 'scene.3d' as const, requirement: 'required' as const, purpose: 'World-space Scene Graph objects.' }),
     Object.freeze({ id: 'camera.world' as const, requirement: 'required' as const, purpose: 'Shared final world camera used to reconstruct view rays.' }),

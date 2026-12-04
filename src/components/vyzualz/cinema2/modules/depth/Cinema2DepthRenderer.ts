@@ -233,7 +233,7 @@ export class Cinema2DepthRenderer {
   ): Cinema2DepthGeometryBatch {
     const { gl } = this
     const vao = gl.createVertexArray()
-    if (!vao) throw new Error('Cinema 2.0 Depth could not allocate a vertex array.')
+    if (!vao) throw new Error('Cinema Depth could not allocate a vertex array.')
     gl.bindVertexArray(vao)
     this.createBuffer(gl.ARRAY_BUFFER, vertices)
     gl.enableVertexAttribArray(0)
@@ -255,7 +255,7 @@ export class Cinema2DepthRenderer {
 
   private updateLighting(emissions: Float32Array, spills: Float32Array): void {
     if (emissions.length !== this.instanceCount || spills.length !== this.instanceCount) {
-      throw new Error('Cinema 2.0 Depth lighting buffers must match the renderer instance count.')
+      throw new Error('Cinema Depth lighting buffers must match the renderer instance count.')
     }
     for (let index = 0; index < this.instanceCount; index += 1) {
       const offset = index * CINEMA2_DEPTH_INSTANCE_FLOATS
@@ -269,7 +269,7 @@ export class Cinema2DepthRenderer {
 
   private createBuffer(target: number, data: Float32Array | Uint16Array, usage: number = this.gl.STATIC_DRAW): WebGLBuffer {
     const buffer = this.gl.createBuffer()
-    if (!buffer) throw new Error('Cinema 2.0 Depth could not allocate a buffer.')
+    if (!buffer) throw new Error('Cinema Depth could not allocate a buffer.')
     this.gl.bindBuffer(target, buffer)
     this.gl.bufferData(target, data as ArrayBufferView<ArrayBuffer>, usage)
     this.buffers.push(buffer)
@@ -290,7 +290,7 @@ function assertSphereBatchIsContiguous(packed: Float32Array, sphereStart: number
   for (let index = sphereStart; index < instanceCount; index += 1) {
     const kind = packed[index * CINEMA2_DEPTH_INSTANCE_FLOATS + 6]
     if (kind !== 2 && kind !== 4) {
-      throw new Error('Cinema 2.0 Depth instances must group box geometry before spherical nodes and center geometry.')
+      throw new Error('Cinema Depth instances must group box geometry before spherical nodes and center geometry.')
     }
   }
 }

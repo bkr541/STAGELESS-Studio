@@ -383,7 +383,7 @@ export class Cinema2RenderGraphExecutor {
     inputs: readonly ResolvedRenderInput[],
   ): void {
     if (pass.effect) {
-      if (!this.effectRuntime) throw new Error(`Render pass "${pass.id}" requires the Cinema 2.0 effect runtime.`)
+      if (!this.effectRuntime) throw new Error(`Render pass "${pass.id}" requires the Cinema effect runtime.`)
       const colorInputs = inputs.filter(input => input.attachment === 'color')
       if (colorInputs.length !== 1) throw new Error(`Effect render pass "${pass.id}" requires exactly one executable color input.`)
       const result = this.effectRuntime.execute(pass.effect.id, {
@@ -688,7 +688,7 @@ export class Cinema2RenderGraphExecutor {
   }
 
   private copyDepth(source: Readonly<Cinema2RenderTargetBinding>, target: Readonly<Cinema2RenderTargetBinding>): void {
-    if (typeof this.gl.blitFramebuffer !== 'function') throw new Error('Cinema 2.0 depth propagation requires WebGL2 blitFramebuffer support.')
+    if (typeof this.gl.blitFramebuffer !== 'function') throw new Error('Cinema depth propagation requires WebGL2 blitFramebuffer support.')
     this.gl.disable(this.gl.SCISSOR_TEST)
     this.gl.bindFramebuffer(this.gl.READ_FRAMEBUFFER, source.framebuffer)
     this.gl.bindFramebuffer(this.gl.DRAW_FRAMEBUFFER, target.framebuffer)
@@ -765,7 +765,7 @@ export class Cinema2RenderGraphExecutor {
   }
 
   private requireCompositor(): Cinema2Compositor {
-    if (!this.contextAvailable) throw new Error('Cinema 2.0 compositor is unavailable while the WebGL2 context is lost.')
+    if (!this.contextAvailable) throw new Error('Cinema compositor is unavailable while the WebGL2 context is lost.')
     if (!this.compositor) this.compositor = new Cinema2Compositor(this.gl)
     return this.compositor
   }
@@ -775,7 +775,7 @@ export class Cinema2RenderGraphExecutor {
     frame: Readonly<Cinema2ModuleFrameReadContext>,
   ): void {
     if (typeof this.gl.blitFramebuffer !== 'function') {
-      throw new Error('Cinema 2.0 final output presentation requires WebGL2 blitFramebuffer support.')
+      throw new Error('Cinema final output presentation requires WebGL2 blitFramebuffer support.')
     }
     this.gl.disable(this.gl.SCISSOR_TEST)
     this.gl.colorMask(true, true, true, true)
@@ -807,7 +807,7 @@ export class Cinema2RenderGraphExecutor {
     }
     const sourceBinding = this.findBindingForTexture(inputs[0].texture)
     if (!sourceBinding || typeof this.gl.blitFramebuffer !== 'function') {
-      throw new Error('Cinema 2.0 output/composite pass requires a framebuffer-backed color input and WebGL2 blitFramebuffer support.')
+      throw new Error('Cinema output/composite pass requires a framebuffer-backed color input and WebGL2 blitFramebuffer support.')
     }
     this.gl.disable(this.gl.SCISSOR_TEST)
     this.gl.colorMask(true, true, true, true)

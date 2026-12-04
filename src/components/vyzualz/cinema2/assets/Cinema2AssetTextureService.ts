@@ -261,7 +261,7 @@ export class Cinema2AssetTextureService {
     const previousTexture = gl.getParameter(volume ? gl.TEXTURE_BINDING_3D : gl.TEXTURE_BINDING_2D) as WebGLTexture | null
     const previousUnit = gl.getParameter(gl.ACTIVE_TEXTURE) as number
     const texture = gl.createTexture()
-    if (!texture) throw new Error('Cinema 2.0 could not allocate a texture.')
+    if (!texture) throw new Error('Cinema could not allocate a texture.')
     try {
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(target, texture)

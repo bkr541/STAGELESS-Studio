@@ -732,7 +732,7 @@ export class Cinema2StartersRenderer {
       'u_leather', 'u_ballRed', 'u_ballWhite', 'u_metal',
     ]
     const compiled = ShaderProgram.create(gl, new ShaderCompiler(gl), {
-      label: 'Cinema 2.0 Starters procedural 3D scene',
+      label: 'Cinema Starters procedural 3D scene',
       vertSrc: FULLSCREEN_VERT_SRC,
       fragSrc: FRAGMENT_SOURCE,
       requiredUniforms: uniforms,

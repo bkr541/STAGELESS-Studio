@@ -156,14 +156,14 @@ function retired(
  */
 export const CINEMA2_LEGACY_SOURCE_MIGRATIONS: readonly Cinema2LegacySourceMigration[] = Object.freeze([
   // Shader Pads sources currently projected into the Cinema catalog.
-  retired('shaderPads', 'shader-neon-tunnel', cinemaCatalog, 'Prism Tunnel was not selected for the native Cinema 2.0 carry-forward set.'),
-  retired('shaderPads', 'shader-liquid-metaballs', cinemaCatalog, 'Liquid Metaballs was not selected for the native Cinema 2.0 carry-forward set.'),
-  retired('shaderPads', 'shader-brand-echo-signal', cinemaCatalog, 'Signal DNA was not selected for the native Cinema 2.0 carry-forward set.'),
+  retired('shaderPads', 'shader-neon-tunnel', cinemaCatalog, 'Prism Tunnel was not selected for the native Cinema carry-forward set.'),
+  retired('shaderPads', 'shader-liquid-metaballs', cinemaCatalog, 'Liquid Metaballs was not selected for the native Cinema carry-forward set.'),
+  retired('shaderPads', 'shader-brand-echo-signal', cinemaCatalog, 'Signal DNA was not selected for the native Cinema carry-forward set.'),
   mapped('shaderPads', 'shader-reactor', cinemaCatalog, CINEMA2_REACTOR_PRESET_ID),
   mapped('shaderPads', 'shader-bass-cathedral', cinemaCatalog, CINEMA2_CATHEDRAL_PRESET_ID),
-  retired('shaderPads', 'shader-laser-lattice-overdrive', cinemaCatalog, 'Laser Lattice Overdrive was not selected for the native Cinema 2.0 carry-forward set.'),
-  retired('shaderPads', 'shader-wobble-glyph-forge', cinemaCatalog, 'Wobble Glyph Forge was not selected for the native Cinema 2.0 carry-forward set.'),
-  retired('shaderPads', 'shader-melodic-rift-bloom', cinemaCatalog, 'Melodic Rift Bloom was not selected for the native Cinema 2.0 carry-forward set.'),
+  retired('shaderPads', 'shader-laser-lattice-overdrive', cinemaCatalog, 'Laser Lattice Overdrive was not selected for the native Cinema carry-forward set.'),
+  retired('shaderPads', 'shader-wobble-glyph-forge', cinemaCatalog, 'Wobble Glyph Forge was not selected for the native Cinema carry-forward set.'),
+  retired('shaderPads', 'shader-melodic-rift-bloom', cinemaCatalog, 'Melodic Rift Bloom was not selected for the native Cinema carry-forward set.'),
 
   // Shader compatibility identities retained by the source registry audit.
   mapped('shaderPads', 'shader-semantic-drop-reactor', compatibilityOnly, CINEMA2_REACTOR_PRESET_ID),
@@ -179,18 +179,18 @@ export const CINEMA2_LEGACY_SOURCE_MIGRATIONS: readonly Cinema2LegacySourceMigra
 
   // Cathedral and corridor family.
   mapped('cinematicPortal', 'preset-cathedral-run', compatibilityOnly, CINEMA2_CATHEDRAL_PRESET_ID),
-  retired('cinematicPortal', 'preset-neon-transit', cinemaCatalog, 'Prism Transit was not selected for the native Cinema 2.0 carry-forward set.'),
-  retired('cinematicPortal', 'preset-obsidian-vault', compatibilityOnly, 'Obsidian Vault was not selected for the native Cinema 2.0 carry-forward set.'),
+  retired('cinematicPortal', 'preset-neon-transit', cinemaCatalog, 'Prism Transit was not selected for the native Cinema carry-forward set.'),
+  retired('cinematicPortal', 'preset-obsidian-vault', compatibilityOnly, 'Obsidian Vault was not selected for the native Cinema carry-forward set.'),
 
   // Fracture Rift family.
-  retired('cinematicPortal', 'preset-glass-wound', cinemaCatalog, 'The Fracture Rift family was not selected for the native Cinema 2.0 carry-forward set.'),
-  retired('cinematicPortal', 'preset-wildspace-tear', compatibilityOnly, 'The Fracture Rift family was not selected for the native Cinema 2.0 carry-forward set.'),
-  retired('cinematicPortal', 'preset-prismatic-fault', compatibilityOnly, 'The Fracture Rift family was not selected for the native Cinema 2.0 carry-forward set.'),
+  retired('cinematicPortal', 'preset-glass-wound', cinemaCatalog, 'The Fracture Rift family was not selected for the native Cinema carry-forward set.'),
+  retired('cinematicPortal', 'preset-wildspace-tear', compatibilityOnly, 'The Fracture Rift family was not selected for the native Cinema carry-forward set.'),
+  retired('cinematicPortal', 'preset-prismatic-fault', compatibilityOnly, 'The Fracture Rift family was not selected for the native Cinema carry-forward set.'),
 
   // Mirror Dimension family.
   mapped('cinematicPortal', 'preset-sixfold-chamber', cinemaCatalog, CINEMA2_SIXFOLD_PRESET_ID),
-  retired('cinematicPortal', 'preset-crystal-mandala', compatibilityOnly, 'Crystal Mandala was not selected for the native Cinema 2.0 carry-forward set.'),
-  retired('cinematicPortal', 'preset-infinite-gallery', compatibilityOnly, 'Infinite Gallery was not selected for the native Cinema 2.0 carry-forward set.'),
+  retired('cinematicPortal', 'preset-crystal-mandala', compatibilityOnly, 'Crystal Mandala was not selected for the native Cinema carry-forward set.'),
+  retired('cinematicPortal', 'preset-infinite-gallery', compatibilityOnly, 'Infinite Gallery was not selected for the native Cinema carry-forward set.'),
 
   // Ancient Machine family.
   mapped('cinematicPortal', 'preset-oracle-lock', cinemaCatalog, CINEMA2_ANCIENT_MACHINE_PRESET_ID, ancientMachineLook('oracleLock')),
@@ -198,9 +198,9 @@ export const CINEMA2_LEGACY_SOURCE_MIGRATIONS: readonly Cinema2LegacySourceMigra
   mapped('cinematicPortal', 'preset-epoch-engine', compatibilityOnly, CINEMA2_ANCIENT_MACHINE_PRESET_ID, ancientMachineLook('epochEngine')),
 
   // Storm family and independent ports.
-  retired('cinematicPortal', 'preset-tempest-eye', cinemaCatalog, 'Tempest Eye was not selected for the native Cinema 2.0 carry-forward set.'),
-  retired('cinematicPortal', 'preset-electric-front', compatibilityOnly, 'Electric Front was not selected for the native Cinema 2.0 carry-forward set.'),
-  retired('cinematicPortal', 'preset-ashen-cyclone', compatibilityOnly, 'Ashen Cyclone was not selected for the native Cinema 2.0 carry-forward set.'),
+  retired('cinematicPortal', 'preset-tempest-eye', cinemaCatalog, 'Tempest Eye was not selected for the native Cinema carry-forward set.'),
+  retired('cinematicPortal', 'preset-electric-front', compatibilityOnly, 'Electric Front was not selected for the native Cinema carry-forward set.'),
+  retired('cinematicPortal', 'preset-ashen-cyclone', compatibilityOnly, 'Ashen Cyclone was not selected for the native Cinema carry-forward set.'),
   mapped('cinematicPortal', 'preset-electric-storm', cinemaCatalog, CINEMA2_ELECTRIC_STORM_PRESET_ID),
   mapped('cinematicPortal', 'preset-afterhours', cinemaCatalog, CINEMA2_AFTERHOURS_PRESET_ID),
 
@@ -222,7 +222,7 @@ export const CINEMA2_LEGACY_SOURCE_MIGRATIONS: readonly Cinema2LegacySourceMigra
 const migrationsBySource = new Map<string, Cinema2LegacySourceMigration>()
 for (const migration of CINEMA2_LEGACY_SOURCE_MIGRATIONS) {
   const key = cinema2LegacySourceKey(migration.sourceEngineId, migration.sourceId)
-  if (migrationsBySource.has(key)) throw new Error(`Duplicate Cinema 2.0 legacy migration source "${key}".`)
+  if (migrationsBySource.has(key)) throw new Error(`Duplicate Cinema legacy migration source "${key}".`)
   migrationsBySource.set(key, migration)
 }
 

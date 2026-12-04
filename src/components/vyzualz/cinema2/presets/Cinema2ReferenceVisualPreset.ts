@@ -95,7 +95,7 @@ export const CINEMA2_REFERENCE_VISUAL_PRESET_MANIFEST: Readonly<Cinema2NativePre
   revision: 1,
   metadata: Object.freeze({
     name: 'Reference Visual',
-    description: 'Minimal native Cinema 2.0 vertical-slice diagnostic.',
+    description: 'Minimal native Cinema vertical-slice diagnostic.',
     tags: Object.freeze(['reference', 'diagnostic', 'internal']),
   }),
   capabilities: Object.freeze([
@@ -198,7 +198,7 @@ export const CINEMA2_REFERENCE_VISUAL_PRESET_MANIFEST: Readonly<Cinema2NativePre
     version: 1,
     enabled: true,
     config: Object.freeze({
-      label: 'Cinema 2.0 Reference Visual',
+      label: 'Cinema Reference Visual',
       fragmentSource: REFERENCE_FRAGMENT_SOURCE,
     }),
   })]),

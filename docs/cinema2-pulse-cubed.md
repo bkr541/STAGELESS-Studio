@@ -1,4 +1,4 @@
-# Cinema 2.0 — PULSE CUBED
+# Cinema — PULSE CUBED
 
 Native reference/review preset, pending production visual acceptance. The preset reuses `cinema2-crate-nested-pulse` (`public/cinema2/models/crate/pulse_cubed.glb`), byte-identical to the supplied GLB (SHA-256 `ad8ee7e2423d1be7158356d21dd0a9e42ef332b8e8a253d313d0750b535a7840`). Original *Pulse Cubed* by Tycho Magnetic Anomaly, CC BY 4.0; see the existing asset attribution. Runtime changes include independent clip sampling, recoloring and procedural motion; the file itself is unchanged.
 

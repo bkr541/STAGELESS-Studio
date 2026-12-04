@@ -238,7 +238,7 @@ export const CINEMA2_SAY_IT_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePres
     tags: Object.freeze(['keeper', 'kinetic-type', '3d', 'chrome', 'say-it']),
   }),
   capabilities: Object.freeze([
-    Object.freeze({ id: 'render.webgl2' as const, requirement: 'required' as const, purpose: 'Native Cinema 2.0 3D rendering.' }),
+    Object.freeze({ id: 'render.webgl2' as const, requirement: 'required' as const, purpose: 'Native Cinema 3D rendering.' }),
     Object.freeze({ id: 'render.depth' as const, requirement: 'required' as const, purpose: 'Correct depth ordering while independently rotating letters cross one another.' }),
     Object.freeze({ id: 'scene.3d' as const, requirement: 'required' as const, purpose: 'World-space extruded glyph meshes and transforms.' }),
     Object.freeze({ id: 'camera.world' as const, requirement: 'required' as const, purpose: 'A shared perspective camera frames the complete wordmark.' }),

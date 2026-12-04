@@ -26,7 +26,7 @@ export async function inspectGlbFile(file: File, signal: AbortSignal): Promise<G
   const bytes = await file.arrayBuffer()
   if (signal.aborted) throw new DOMException('Import cancelled.', 'AbortError')
   const container = scanGlbContainer(bytes)
-  if (Array.isArray(container.json.skins) && container.json.skins.length) throw new Error('Rigged models are not supported in Cinema 2.0. Export a static mesh.')
+  if (Array.isArray(container.json.skins) && container.json.skins.length) throw new Error('Rigged models are not supported in Cinema. Export a static mesh.')
   if (container.images.length > 64) throw new Error('The model has more than 64 embedded images.')
   assertImageBudget(container.images)
   const decoded = await decodeModelPreview(bytes, signal, true)

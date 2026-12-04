@@ -287,7 +287,7 @@ export class Cinema2HumNRenderer {
     this.program = compiled.program
     const vao = gl.createVertexArray()
     const buffer = gl.createBuffer()
-    if (!vao || !buffer) throw new Error('Cinema 2.0 HUM:N could not allocate its vertex buffers.')
+    if (!vao || !buffer) throw new Error('Cinema HUM:N could not allocate its vertex buffers.')
     this.vao = vao
     this.buffer = buffer
     this.vertexCount = mesh.vertexCount

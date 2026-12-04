@@ -2,7 +2,7 @@ import { cinema2NativePresetRegistry } from '../../../components/vyzualz/cinema2
 import type { PresetManagerRecord } from '../../../components/vyzualz/presetManager/presetManagerCatalog'
 
 const ACTIVATION_LABEL: Record<PresetManagerRecord['activation'], string> = {
-  cinema2: 'Cinema 2.0 native preset', react: 'React engine preset', canvas: 'CANVAS preset', laserDmxBeamMatrix: 'LaserDMX beam matrix',
+  cinema2: 'Cinema native preset', react: 'React engine preset', canvas: 'CANVAS preset', laserDmxBeamMatrix: 'LaserDMX beam matrix',
   laserDmxPerformance: 'LaserDMX performance', laserDmxTemplate: 'LaserDMX Show Director template', headliner: 'HEADLINER effect',
 }
 

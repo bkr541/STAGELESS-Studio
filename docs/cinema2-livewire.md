@@ -50,7 +50,7 @@ The six existing patterns retain their identities and canonical Pattern Change /
 | Effects | Floor Reflection, Floor Roughness, Bloom and Cinematic Finish | Mood peak raises bloom within its range. The depth-aware floor runs before bloom and reflects active LED geometry. | Locked while Auto Performance is on. |
 | Palette | Background, Metal Tint, LED Color and Floor Tint | Each is an independent authored color. | Always editable. |
 
-BPM Sync follows the shared Cinema 2.0 beat clock when both host and preset BPM Sync are enabled. Turning sync off uses the clock's continuous 120 BPM reference rate for the LED sweep. Shared musical events retain their identities in either mode. Paused transport holds the visual pose unless authored framing or camera controls are edited. Same-track seeks reset transient timing and ease from the previously presented camera pose during playback. Track changes, seeks, loops, context recovery and re-entry reset transient timing through the shared typography lifecycle.
+BPM Sync follows the shared Cinema beat clock when both host and preset BPM Sync are enabled. Turning sync off uses the clock's continuous 120 BPM reference rate for the LED sweep. Shared musical events retain their identities in either mode. Paused transport holds the visual pose unless authored framing or camera controls are edited. Same-track seeks reset transient timing and ease from the previously presented camera pose during playback. Track changes, seeks, loops, context recovery and re-entry reset transient timing through the shared typography lifecycle.
 
 | Mood drive | Target baseline | Source and direction | Bound |
 |---|---|---|---|

@@ -27,12 +27,12 @@ export class Cinema2ThreeAssetRegistry {
 
   register(record: Cinema2ThreeAssetRecord): void {
     const id = record.id?.trim()
-    if (!id) throw new Error('Cinema 2.0 Three asset ids must be non-empty.')
-    if (this.records.has(id)) throw new Error(`Cinema 2.0 Three asset "${id}" is already registered.`)
+    if (!id) throw new Error('Cinema Three asset ids must be non-empty.')
+    if (this.records.has(id)) throw new Error(`Cinema Three asset "${id}" is already registered.`)
     if (!record.url || !record.url.startsWith('/') || record.url.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(record.url)) {
-      throw new Error(`Cinema 2.0 Three asset "${id}" must use an app-origin path (starting with "/"), not "${record.url}".`)
+      throw new Error(`Cinema Three asset "${id}" must use an app-origin path (starting with "/"), not "${record.url}".`)
     }
-    if (!record.license?.trim()) throw new Error(`Cinema 2.0 Three asset "${id}" needs a license record.`)
+    if (!record.license?.trim()) throw new Error(`Cinema Three asset "${id}" needs a license record.`)
     this.records.set(id, Object.freeze({ ...record, id }))
   }
 

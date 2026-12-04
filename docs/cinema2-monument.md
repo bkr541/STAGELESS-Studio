@@ -1,4 +1,4 @@
-# MONUMENT — native Cinema 2.0 reference preset
+# MONUMENT — native Cinema reference preset
 
 Status: selectable reference, human and production visual acceptance pending. ID `drmvyz.cinema2.monument`, revision 1. This is not a keeper promotion.
 

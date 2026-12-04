@@ -189,7 +189,7 @@ export class Cinema2CathedralRenderer {
     this.program = result.program
     const box = buildBox()
     const vao = gl.createVertexArray()
-    if (!vao) throw new Error('Cinema 2.0 Cathedral could not allocate a vertex array.')
+    if (!vao) throw new Error('Cinema Cathedral could not allocate a vertex array.')
     this.vao = vao
     gl.bindVertexArray(vao)
     this.createBuffer(gl.ARRAY_BUFFER, box.vertices)
@@ -275,7 +275,7 @@ export class Cinema2CathedralRenderer {
 
   private createBuffer(target: number, data: Float32Array | Uint16Array): WebGLBuffer {
     const buffer = this.gl.createBuffer()
-    if (!buffer) throw new Error('Cinema 2.0 Cathedral could not allocate a buffer.')
+    if (!buffer) throw new Error('Cinema Cathedral could not allocate a buffer.')
     this.gl.bindBuffer(target, buffer)
     this.gl.bufferData(target, data as ArrayBufferView<ArrayBuffer>, this.gl.STATIC_DRAW)
     this.buffers.push(buffer)

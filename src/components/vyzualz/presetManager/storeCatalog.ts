@@ -1,3 +1,4 @@
+import { normalizeEngineSearchQuery } from '../react/engineSearch'
 export type StoreItemKind = 'pack' | 'preset'
 export type StoreMotif = 'triangle' | 'ring' | 'crystal' | 'cube' | 'peaks' | 'waves' | 'frame' | 'noise'
 export type StoreSortId = 'featured' | 'newest' | 'priceLow' | 'priceHigh' | 'name'
@@ -70,13 +71,13 @@ const BASE_ITEMS: readonly StoreItemBase[] = [
   {
     id: 'pack-midnight-signals', kind: 'pack', name: 'Midnight Signals', subtitle: 'Expansion Pack',
     description: 'Atmospheric audiovisual presets for the late hours. Neon lightscapes, analog textures and ethereal motion.',
-    engines: ['Cinema 2.0', 'PixGrid'], presetCount: 8, priceCents: 2400, bannerRank: 1, featuredRank: 1,
+    engines: ['Cinema', 'PixGrid'], presetCount: 8, priceCents: 2400, bannerRank: 1, featuredRank: 1,
     releasedAt: '2026-10-20', art: { motif: 'peaks', hue: 214, accentHue: 196 },
   },
   {
     id: 'pack-lumen-vault', kind: 'pack', name: 'Lumen Vault', subtitle: 'Expansion Pack',
     description: 'Cut-glass geometry lit from within. Volumetric beams, ember glare and slow, heavy camera moves.',
-    engines: ['Cinema 2.0'], presetCount: 12, priceCents: 3200, bannerRank: 2, featuredRank: 2,
+    engines: ['Cinema'], presetCount: 12, priceCents: 3200, bannerRank: 2, featuredRank: 2,
     releasedAt: '2026-10-12', art: { motif: 'cube', hue: 18, accentHue: 205 },
   },
   {
@@ -88,13 +89,13 @@ const BASE_ITEMS: readonly StoreItemBase[] = [
   {
     id: 'pack-afterglow-district', kind: 'pack', name: 'Afterglow District', subtitle: 'Expansion Pack',
     description: 'Rain-slick streets and sodium haze. A neon-noir city block that follows the beat.',
-    engines: ['Cinema 2.0', 'LaserDMX'], presetCount: 10, priceCents: 2800, bannerRank: 4, featuredRank: 4,
+    engines: ['Cinema', 'LaserDMX'], presetCount: 10, priceCents: 2800, bannerRank: 4, featuredRank: 4,
     releasedAt: '2026-09-14', art: { motif: 'frame', hue: 330, accentHue: 190 },
   },
   {
     id: 'preset-prism-drift', kind: 'preset', name: 'Prism Drift', subtitle: 'Preset',
     description: 'Refracted light and fluid motion for organic visuals.',
-    engines: ['Cinema 2.0'], priceCents: 700, popularRank: 1,
+    engines: ['Cinema'], priceCents: 700, popularRank: 1,
     releasedAt: '2026-10-18', art: { motif: 'crystal', hue: 200, accentHue: 300 },
   },
   {
@@ -106,7 +107,7 @@ const BASE_ITEMS: readonly StoreItemBase[] = [
   {
     id: 'preset-monochrome-pulse', kind: 'preset', name: 'Monochrome Pulse', subtitle: 'Preset',
     description: 'Minimal forms. Maximum impact.',
-    engines: ['Cinema 2.0'], priceCents: 0, popularRank: 3,
+    engines: ['Cinema'], priceCents: 0, popularRank: 3,
     releasedAt: '2026-10-05', art: { motif: 'ring', hue: 0, accentHue: 0 },
   },
   {
@@ -149,28 +150,28 @@ const PACK_MOTIFS: readonly StoreMotif[] = ['triangle', 'ring', 'crystal', 'cube
 /** [name, description, engine] per preset record; art is derived from the pack's own hues. */
 const PACK_RECORDS: Readonly<Record<string, readonly (readonly [string, string, string])[]>> = {
   'pack-midnight-signals': [
-    ['Moonlit Static', 'Pale lunar haze over a field of slow analog grain.', 'Cinema 2.0'],
-    ['Harbor Lights', 'Reflected dock lights ripple across black water.', 'Cinema 2.0'],
-    ['Sleepless Grid', 'A city grid that never quite goes dark.', 'Cinema 2.0'],
-    ['Tidal Neon', 'Neon tubes swell and recede with the low end.', 'Cinema 2.0'],
-    ['Low Orbit', 'A slow camera drift above a glowing horizon.', 'Cinema 2.0'],
+    ['Moonlit Static', 'Pale lunar haze over a field of slow analog grain.', 'Cinema'],
+    ['Harbor Lights', 'Reflected dock lights ripple across black water.', 'Cinema'],
+    ['Sleepless Grid', 'A city grid that never quite goes dark.', 'Cinema'],
+    ['Tidal Neon', 'Neon tubes swell and recede with the low end.', 'Cinema'],
+    ['Low Orbit', 'A slow camera drift above a glowing horizon.', 'Cinema'],
     ['Obsidian Rain', 'Glossy dark columns of falling light.', 'PixGrid'],
     ['Afterimage', 'Trails of color that linger after every hit.', 'PixGrid'],
     ['Signal Fade', 'A signal that dissolves into pixel dust.', 'PixGrid'],
   ],
   'pack-lumen-vault': [
-    ['Cut Glass', 'Faceted glass lit from behind.', 'Cinema 2.0'],
-    ['Ember Hall', 'A long hall of drifting embers.', 'Cinema 2.0'],
-    ['Prism Atrium', 'Light splits into color across a tall atrium.', 'Cinema 2.0'],
-    ['Gilded Beam', 'A single warm shaft through heavy fog.', 'Cinema 2.0'],
-    ['Slow Refraction', 'Bending light with a patient camera.', 'Cinema 2.0'],
-    ['Vault Door', 'A circular door opening onto cold light.', 'Cinema 2.0'],
-    ['Lantern Court', 'Hanging lanterns pulse on the downbeat.', 'Cinema 2.0'],
-    ['Amber Drift', 'Slow amber particles in a still room.', 'Cinema 2.0'],
-    ['Crown Facet', 'A rotating crown of crystal edges.', 'Cinema 2.0'],
-    ['Quiet Chandelier', 'Restrained light that swells on the chorus.', 'Cinema 2.0'],
-    ['Shaft Light', 'Volumetric shafts that follow the melody.', 'Cinema 2.0'],
-    ['Reliquary Glow', 'A glowing relic in a dark stone chamber.', 'Cinema 2.0'],
+    ['Cut Glass', 'Faceted glass lit from behind.', 'Cinema'],
+    ['Ember Hall', 'A long hall of drifting embers.', 'Cinema'],
+    ['Prism Atrium', 'Light splits into color across a tall atrium.', 'Cinema'],
+    ['Gilded Beam', 'A single warm shaft through heavy fog.', 'Cinema'],
+    ['Slow Refraction', 'Bending light with a patient camera.', 'Cinema'],
+    ['Vault Door', 'A circular door opening onto cold light.', 'Cinema'],
+    ['Lantern Court', 'Hanging lanterns pulse on the downbeat.', 'Cinema'],
+    ['Amber Drift', 'Slow amber particles in a still room.', 'Cinema'],
+    ['Crown Facet', 'A rotating crown of crystal edges.', 'Cinema'],
+    ['Quiet Chandelier', 'Restrained light that swells on the chorus.', 'Cinema'],
+    ['Shaft Light', 'Volumetric shafts that follow the melody.', 'Cinema'],
+    ['Reliquary Glow', 'A glowing relic in a dark stone chamber.', 'Cinema'],
   ],
   'pack-static-bloom': [
     ['Snowfall Tape', 'Worn tape snow with bright dropouts.', 'CANVAS'],
@@ -181,14 +182,14 @@ const PACK_RECORDS: Readonly<Record<string, readonly (readonly [string, string, 
     ['Phosphor Garden', 'Glowing phosphor shapes growing in rows.', 'PixGrid'],
   ],
   'pack-afterglow-district': [
-    ['Sodium Haze', 'Orange street haze with soft halos.', 'Cinema 2.0'],
-    ['Wet Asphalt', 'Neon puddles that shiver with the bass.', 'Cinema 2.0'],
-    ['Crosswalk', 'Signal lights that count the bars.', 'Cinema 2.0'],
-    ['Rooftop Signs', 'Buzzing signs above a dark skyline.', 'Cinema 2.0'],
-    ['Night Bus', 'A lit bus crossing the frame in the rain.', 'Cinema 2.0'],
-    ['Neon Alley', 'A narrow alley of flickering color.', 'Cinema 2.0'],
-    ['Late Diner', 'Warm window light and cold street blue.', 'Cinema 2.0'],
-    ['Underpass', 'Echoing light under a concrete span.', 'Cinema 2.0'],
+    ['Sodium Haze', 'Orange street haze with soft halos.', 'Cinema'],
+    ['Wet Asphalt', 'Neon puddles that shiver with the bass.', 'Cinema'],
+    ['Crosswalk', 'Signal lights that count the bars.', 'Cinema'],
+    ['Rooftop Signs', 'Buzzing signs above a dark skyline.', 'Cinema'],
+    ['Night Bus', 'A lit bus crossing the frame in the rain.', 'Cinema'],
+    ['Neon Alley', 'A narrow alley of flickering color.', 'Cinema'],
+    ['Late Diner', 'Warm window light and cold street blue.', 'Cinema'],
+    ['Underpass', 'Echoing light under a concrete span.', 'Cinema'],
     ['Laser Skyline', 'Beams sweep a distant skyline.', 'LaserDMX'],
     ['Beam Matrix', 'A crossing matrix of colored beams.', 'LaserDMX'],
   ],
@@ -266,13 +267,13 @@ function sortItems(items: readonly StoreItem[], sort: StoreSortId, featuredOrder
 const rank = (value: number | undefined) => value ?? Number.MAX_SAFE_INTEGER
 
 export function matchStoreItems(catalog: StoreCatalog, query: StoreQuery): StoreItem[] {
-  const needle = query.text.trim().toLowerCase()
+  const needle = normalizeEngineSearchQuery(query.text).trim().toLowerCase()
   const matches = catalog.items.filter(item => {
     if (query.type !== 'all' && item.kind !== query.type) return false
     if (query.price === 'free' && item.priceCents !== 0) return false
     if (query.price === 'paid' && item.priceCents === 0) return false
-    if (query.engine !== 'all' && !item.engines.includes(query.engine)) return false
-    return !needle || [item.name, item.subtitle, item.description, ...item.engines].some(value => value.toLowerCase().includes(needle))
+    if (query.engine !== 'all' && !item.engines.some(engine => normalizeEngineSearchQuery(engine) === normalizeEngineSearchQuery(query.engine))) return false
+    return !needle || [item.name, item.subtitle, item.description, ...item.engines].some(value => normalizeEngineSearchQuery(value).toLowerCase().includes(needle))
   })
   return sortItems(matches, query.sort, item => rank(item.featuredRank ?? item.popularRank))
 }

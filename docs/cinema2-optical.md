@@ -2,7 +2,7 @@
 
 **Current implementation: revision 3.** Earlier geometry descriptions and visual acceptance records below are historical and superseded by the revision 3 section.
 
-New original Cinema 2.0 preset, revision 1. The user's approval to proceed with the proposed reference interpretation establishes this design and authority specification. It is not a legacy port. Source reference: the supplied 10.87-second screen recording (2026-12-01 04:10:16), reviewed locally; its media and branding are not runtime assets. Human artistic acceptance remains pending; catalog role stays `reference`.
+New original Cinema preset, revision 1. The user's approval to proceed with the proposed reference interpretation establishes this design and authority specification. It is not a legacy port. Source reference: the supplied 10.87-second screen recording (2026-12-01 04:10:16), reviewed locally; its media and branding are not runtime assets. Human artistic acceptance remains pending; catalog role stays `reference`.
 
 ## Visual and geometry contract (written before implementation)
 

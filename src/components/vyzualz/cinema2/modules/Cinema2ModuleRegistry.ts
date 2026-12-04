@@ -101,7 +101,7 @@ export class Cinema2ModuleRegistry {
     if (this.definitions.has(key)) {
       return failure(
         'CINEMA2_MODULE_REGISTRY_VERSION_CONFLICT',
-        `Cinema 2.0 module type "${definition.typeId}" version ${definition.version} is already registered.`,
+        `Cinema module type "${definition.typeId}" version ${definition.version} is already registered.`,
         '$.version',
       )
     }
@@ -122,7 +122,7 @@ export class Cinema2ModuleRegistry {
           code: 'CINEMA2_MODULE_TYPE_VERSION_UNAVAILABLE',
           path: `$.modules[${index}]`,
           moduleId: module.id,
-          message: `No Cinema 2.0 module implementation is registered for "${module.typeId}" version ${module.version}.`,
+          message: `No Cinema module implementation is registered for "${module.typeId}" version ${module.version}.`,
         })
         continue
       }
@@ -151,191 +151,191 @@ function failure(code: string, message: string, path: string): Cinema2ModuleRegi
 
 export const cinema2NativeModuleRegistry = new Cinema2ModuleRegistry()
 const psyloRegistration = cinema2NativeModuleRegistry.register(cinema2PsyloNativeModuleDefinition)
-if (!psyloRegistration.ok) throw new Error('Cinema 2.0 PSYLO module registration failed.')
+if (!psyloRegistration.ok) throw new Error('Cinema PSYLO module registration failed.')
 const glassfallRegistration = cinema2NativeModuleRegistry.register(cinema2GlassfallNativeModule)
-if (!glassfallRegistration.ok) throw new Error('Cinema 2.0 GLASSFALL module registration failed.')
+if (!glassfallRegistration.ok) throw new Error('Cinema GLASSFALL module registration failed.')
 const ifritRegistration = cinema2NativeModuleRegistry.register(cinema2IfritNativeModuleDefinition)
-if (!ifritRegistration.ok) throw new Error('Cinema 2.0 Ifrit module registration failed.')
+if (!ifritRegistration.ok) throw new Error('Cinema Ifrit module registration failed.')
 const inertiaRegistration = cinema2NativeModuleRegistry.register(cinema2InertiaNativeModuleDefinition)
-if (!inertiaRegistration.ok) throw new Error('Cinema 2.0 Inertia module registration failed.')
+if (!inertiaRegistration.ok) throw new Error('Cinema Inertia module registration failed.')
 const trippyBroRegistration = cinema2NativeModuleRegistry.register(cinema2TrippyBroNativeModuleDefinition)
-if (!trippyBroRegistration.ok) throw new Error('Cinema 2.0 Trippy, Bro module registration failed.')
+if (!trippyBroRegistration.ok) throw new Error('Cinema Trippy, Bro module registration failed.')
 const switchItRegistration=cinema2NativeModuleRegistry.register(cinema2SwitchItNativeModuleDefinition)
 if(!switchItRegistration.ok)throw new Error(JSON.stringify(switchItRegistration.diagnostics))
 
 const elevhateRegistration = cinema2NativeModuleRegistry.register(cinema2ElevhateNativeModuleDefinition)
-if (!elevhateRegistration.ok) throw new Error('Cinema 2.0 Elevhate module registration failed.')
+if (!elevhateRegistration.ok) throw new Error('Cinema Elevhate module registration failed.')
 const crystalizedRegistration = cinema2NativeModuleRegistry.register(cinema2CrystalizedNativeModuleDefinition)
-if (!crystalizedRegistration.ok) throw new Error('Cinema 2.0 Crystalized module registration failed.')
+if (!crystalizedRegistration.ok) throw new Error('Cinema Crystalized module registration failed.')
 const nightshiftRegistration = cinema2NativeModuleRegistry.register(cinema2NightshiftNativeModuleDefinition)
-if (!nightshiftRegistration.ok) throw new Error('Cinema 2.0 NIGHTSHIFT module registration failed.')
+if (!nightshiftRegistration.ok) throw new Error('Cinema NIGHTSHIFT module registration failed.')
 const blockshiftRegistration = cinema2NativeModuleRegistry.register(cinema2BlockshiftNativeModuleDefinition)
 if (!blockshiftRegistration.ok) {
-  throw new Error(`Cinema 2.0 BLOCKSHIFT native module registration failed: ${blockshiftRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema BLOCKSHIFT native module registration failed: ${blockshiftRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 const fullscreenShaderRegistration = cinema2NativeModuleRegistry.register(cinema2FullscreenShaderModuleDefinition)
 if (!fullscreenShaderRegistration.ok) {
-  throw new Error(`Cinema 2.0 fullscreen shader module registration failed: ${fullscreenShaderRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema fullscreen shader module registration failed: ${fullscreenShaderRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 const reactorNativeRegistration = cinema2NativeModuleRegistry.register(cinema2ReactorNativeModuleDefinition)
 if (!reactorNativeRegistration.ok) {
-  throw new Error(`Cinema 2.0 Reactor native module registration failed: ${reactorNativeRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema Reactor native module registration failed: ${reactorNativeRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 const object3DRegistration = cinema2NativeModuleRegistry.register(cinema2Object3DModuleDefinition)
 if (!object3DRegistration.ok) {
-  throw new Error(`Cinema 2.0 Object3D module registration failed: ${object3DRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema Object3D module registration failed: ${object3DRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 const electricStormRegistration = cinema2NativeModuleRegistry.register(cinema2ElectricStormNativeModuleDefinition)
 if (!electricStormRegistration.ok) {
-  throw new Error(`Cinema 2.0 Electric Storm native module registration failed: ${electricStormRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema Electric Storm native module registration failed: ${electricStormRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 const afterhoursNativeRegistration = cinema2NativeModuleRegistry.register(cinema2AfterhoursNativeModuleDefinition)
 if (!afterhoursNativeRegistration.ok) {
-  throw new Error(`Cinema 2.0 Afterhours native module registration failed: ${afterhoursNativeRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema Afterhours native module registration failed: ${afterhoursNativeRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 const humNNativeRegistration = cinema2NativeModuleRegistry.register(cinema2HumNNativeModuleDefinition)
 if (!humNNativeRegistration.ok) {
-  throw new Error(`Cinema 2.0 HUM:N native module registration failed: ${humNNativeRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema HUM:N native module registration failed: ${humNNativeRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 const thresholdNativeRegistration = cinema2NativeModuleRegistry.register(cinema2ThresholdNativeModuleDefinition)
 if (!thresholdNativeRegistration.ok) {
-  throw new Error(`Cinema 2.0 Threshold native module registration failed: ${thresholdNativeRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema Threshold native module registration failed: ${thresholdNativeRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 const beamLatticeRegistration = cinema2NativeModuleRegistry.register(cinema2BeamLatticeModuleDefinition)
-if (!beamLatticeRegistration.ok) throw new Error('Cinema 2.0 Beam Lattice module registration failed.')
+if (!beamLatticeRegistration.ok) throw new Error('Cinema Beam Lattice module registration failed.')
 const moireOrbRegistration = cinema2NativeModuleRegistry.register(cinema2MoireOrbModuleDefinition)
-if (!moireOrbRegistration.ok) throw new Error('Cinema 2.0 Moire Orb module registration failed.')
+if (!moireOrbRegistration.ok) throw new Error('Cinema Moire Orb module registration failed.')
 const glyphSphereRegistration = cinema2NativeModuleRegistry.register(cinema2GlyphSphereModuleDefinition)
-if (!glyphSphereRegistration.ok) throw new Error('Cinema 2.0 Glyph Sphere module registration failed.')
+if (!glyphSphereRegistration.ok) throw new Error('Cinema Glyph Sphere module registration failed.')
 const wireframePortalRegistration = cinema2NativeModuleRegistry.register(cinema2WireframePortalModuleDefinition)
-if (!wireframePortalRegistration.ok) throw new Error('Cinema 2.0 Wireframe Portal module registration failed.')
+if (!wireframePortalRegistration.ok) throw new Error('Cinema Wireframe Portal module registration failed.')
 const bassSigilRegistration = cinema2NativeModuleRegistry.register(cinema2BassSigilModuleDefinition)
-if (!bassSigilRegistration.ok) throw new Error('Cinema 2.0 Bass Sigil module registration failed.')
+if (!bassSigilRegistration.ok) throw new Error('Cinema Bass Sigil module registration failed.')
 const chamberRegistration = cinema2NativeModuleRegistry.register(cinema2ChamberModuleDefinition)
-if (!chamberRegistration.ok) throw new Error('Cinema 2.0 Chamber module registration failed.')
+if (!chamberRegistration.ok) throw new Error('Cinema Chamber module registration failed.')
 const spaceBoiRegistration = cinema2NativeModuleRegistry.register(cinema2SpaceBoiModuleDefinition)
-if (!spaceBoiRegistration.ok) throw new Error('Cinema 2.0 Space Boi module registration failed.')
+if (!spaceBoiRegistration.ok) throw new Error('Cinema Space Boi module registration failed.')
 const openDecksClubRegistration = cinema2NativeModuleRegistry.register(cinema2OpenDecksClubModuleDefinition)
-if (!openDecksClubRegistration.ok) throw new Error('Cinema 2.0 Open Decks club module registration failed.')
+if (!openDecksClubRegistration.ok) throw new Error('Cinema Open Decks club module registration failed.')
 const threeSceneRegistration = cinema2NativeModuleRegistry.register(cinema2ThreeSceneModuleDefinition)
 if (!threeSceneRegistration.ok) {
-  throw new Error(`Cinema 2.0 Three scene module registration failed: ${threeSceneRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema Three scene module registration failed: ${threeSceneRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 for (const definition of cinema2CratePresentationModules) {
   const result = cinema2NativeModuleRegistry.register(definition)
-  if (!result.ok) throw new Error(`Cinema 2.0 crate presentation module registration failed for "${definition.typeId}".`)
+  if (!result.ok) throw new Error(`Cinema crate presentation module registration failed for "${definition.typeId}".`)
 }
 const orbitalRegistration = cinema2NativeModuleRegistry.register(cinema2OrbitalNativeModuleDefinition)
-if (!orbitalRegistration.ok) throw new Error('Cinema 2.0 ORBITAL module registration failed.')
+if (!orbitalRegistration.ok) throw new Error('Cinema ORBITAL module registration failed.')
 const signsRegistration = cinema2NativeModuleRegistry.register(cinema2SignsNativeModuleDefinition)
-if (!signsRegistration.ok) throw new Error('Cinema 2.0 SIGNS module registration failed.')
+if (!signsRegistration.ok) throw new Error('Cinema SIGNS module registration failed.')
 const pulseCubedRegistration = cinema2NativeModuleRegistry.register(cinema2PulseCubedNativeModuleDefinition)
-if (!pulseCubedRegistration.ok) throw new Error('Cinema 2.0 PULSE CUBED module registration failed.')
+if (!pulseCubedRegistration.ok) throw new Error('Cinema PULSE CUBED module registration failed.')
 const submergeRegistration = cinema2NativeModuleRegistry.register(cinema2SubmergeNativeModuleDefinition)
-if (!submergeRegistration.ok) throw new Error('Cinema 2.0 SUBMERGE module registration failed.')
+if (!submergeRegistration.ok) throw new Error('Cinema SUBMERGE module registration failed.')
 const livewireRegistration = cinema2NativeModuleRegistry.register(cinema2LivewireNativeModuleDefinition)
 const corridorRegistration = cinema2NativeModuleRegistry.register(cinema2CorridorNativeModuleDefinition)
-if (!corridorRegistration.ok) throw new Error('Cinema 2.0 Corridor module registration failed.')
+if (!corridorRegistration.ok) throw new Error('Cinema Corridor module registration failed.')
 const goonzCorridorRegistration = cinema2NativeModuleRegistry.register(cinema2GoonzCorridorNativeModuleDefinition)
-if (!goonzCorridorRegistration.ok) throw new Error('Cinema 2.0 GOONZ CORRIDOR module registration failed.')
+if (!goonzCorridorRegistration.ok) throw new Error('Cinema GOONZ CORRIDOR module registration failed.')
 const everywhereRegistration = cinema2NativeModuleRegistry.register(cinema2EverywhereNativeModuleDefinition)
-if (!everywhereRegistration.ok) throw new Error('Cinema 2.0 EVERYWHERE module registration failed.')
-if (!livewireRegistration.ok) throw new Error('Cinema 2.0 LIVEWIRE module registration failed.')
+if (!everywhereRegistration.ok) throw new Error('Cinema EVERYWHERE module registration failed.')
+if (!livewireRegistration.ok) throw new Error('Cinema LIVEWIRE module registration failed.')
 const sayItRegistration = cinema2NativeModuleRegistry.register(cinema2SayItNativeModuleDefinition)
 if (!sayItRegistration.ok) {
-  throw new Error(`Cinema 2.0 SAY IT native module registration failed: ${sayItRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema SAY IT native module registration failed: ${sayItRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 const depthRegistration = cinema2NativeModuleRegistry.register(cinema2DepthNativeModuleDefinition)
 if (!depthRegistration.ok) {
-  throw new Error(`Cinema 2.0 Depth native module registration failed: ${depthRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema Depth native module registration failed: ${depthRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 const mainframeRegistration = cinema2NativeModuleRegistry.register(cinema2MainframeNativeModuleDefinition)
 if (!mainframeRegistration.ok) {
-  throw new Error(`Cinema 2.0 Mainframe native module registration failed: ${mainframeRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema Mainframe native module registration failed: ${mainframeRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 const marqueeRegistration = cinema2NativeModuleRegistry.register(cinema2MarqueeNativeModuleDefinition)
 if (!marqueeRegistration.ok) {
-  throw new Error(`Cinema 2.0 MARQUEE native module registration failed: ${marqueeRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema MARQUEE native module registration failed: ${marqueeRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 
 const backstreetRegistration = cinema2NativeModuleRegistry.register(cinema2BackstreetNativeModuleDefinition)
 if (!backstreetRegistration.ok) {
-  throw new Error(`Cinema 2.0 Backstreet native module registration failed: ${backstreetRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema Backstreet native module registration failed: ${backstreetRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 
 const conduitRegistration = cinema2NativeModuleRegistry.register(cinema2ConduitNativeModuleDefinition)
 if (!conduitRegistration.ok) {
-  throw new Error(`Cinema 2.0 Conduit native module registration failed: ${conduitRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema Conduit native module registration failed: ${conduitRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 
 const echoformRegistration = cinema2NativeModuleRegistry.register(cinema2EchoformNativeModuleDefinition)
 if (!echoformRegistration.ok) {
-  throw new Error(`Cinema 2.0 Echoform native module registration failed: ${echoformRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema Echoform native module registration failed: ${echoformRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 
 const echowaveRegistration = cinema2NativeModuleRegistry.register(cinema2EchowaveNativeModuleDefinition)
 if (!echowaveRegistration.ok) {
-  throw new Error(`Cinema 2.0 Echowave native module registration failed: ${echowaveRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema Echowave native module registration failed: ${echowaveRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 
 const cathedralRegistration = cinema2NativeModuleRegistry.register(cinema2CathedralNativeModuleDefinition)
 if (!cathedralRegistration.ok) {
-  throw new Error(`Cinema 2.0 Cathedral native module registration failed: ${cathedralRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema Cathedral native module registration failed: ${cathedralRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 
 const ancientMachineRegistration = cinema2NativeModuleRegistry.register(cinema2AncientMachineNativeModuleDefinition)
 if (!ancientMachineRegistration.ok) {
-  throw new Error(`Cinema 2.0 Ancient Machine native module registration failed: ${ancientMachineRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema Ancient Machine native module registration failed: ${ancientMachineRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 
 const eventHorizonRegistration = cinema2NativeModuleRegistry.register(cinema2EventHorizonNativeModuleDefinition)
 if (!eventHorizonRegistration.ok) {
-  throw new Error(`Cinema 2.0 Event Horizon native module registration failed: ${eventHorizonRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema Event Horizon native module registration failed: ${eventHorizonRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 
 const constellationRegistration = cinema2NativeModuleRegistry.register(cinema2ConstellationNativeModuleDefinition)
 if (!constellationRegistration.ok) {
-  throw new Error(`Cinema 2.0 Constellation native module registration failed: ${constellationRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema Constellation native module registration failed: ${constellationRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 
 const sixfoldRegistration = cinema2NativeModuleRegistry.register(cinema2SixfoldNativeModuleDefinition)
 if (!sixfoldRegistration.ok) {
-  throw new Error(`Cinema 2.0 Sixfold native module registration failed: ${sixfoldRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema Sixfold native module registration failed: ${sixfoldRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 
 const allstarRegistration = cinema2NativeModuleRegistry.register(cinema2AllstarNativeModuleDefinition)
 if (!allstarRegistration.ok) {
-  throw new Error(`Cinema 2.0 ALLSTAR native module registration failed: ${allstarRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema ALLSTAR native module registration failed: ${allstarRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 
 const purityRegistration = cinema2NativeModuleRegistry.register(cinema2PurityNativeModuleDefinition)
 if (!purityRegistration.ok) {
-  throw new Error(`Cinema 2.0 PURITY native module registration failed: ${purityRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema PURITY native module registration failed: ${purityRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 
 const hypnotizeRegistration = cinema2NativeModuleRegistry.register(cinema2HypnotizeNativeModuleDefinition)
 if (!hypnotizeRegistration.ok) {
-  throw new Error(`Cinema 2.0 Hypnotize native module registration failed: ${hypnotizeRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema Hypnotize native module registration failed: ${hypnotizeRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 
 const startersRegistration = cinema2NativeModuleRegistry.register(cinema2StartersNativeModuleDefinition)
 if (!startersRegistration.ok) {
-  throw new Error(`Cinema 2.0 Starters native module registration failed: ${startersRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema Starters native module registration failed: ${startersRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 
 const canopyRegistration = cinema2NativeModuleRegistry.register(cinema2CanopyNativeModuleDefinition)
 if (!canopyRegistration.ok) {
-  throw new Error(`Cinema 2.0 CANOPY native module registration failed: ${canopyRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema CANOPY native module registration failed: ${canopyRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 
 const vacancyRegistration = cinema2NativeModuleRegistry.register(cinema2VacancyNativeModuleDefinition)
 if (!vacancyRegistration.ok) {
-  throw new Error(`Cinema 2.0 VACANCY native module registration failed: ${vacancyRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema VACANCY native module registration failed: ${vacancyRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 
 const neonForestRegistration = cinema2NativeModuleRegistry.register(cinema2NeonForestNativeModuleDefinition)
 if (!neonForestRegistration.ok) {
-  throw new Error(`Cinema 2.0 NEON FOREST native module registration failed: ${neonForestRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema NEON FOREST native module registration failed: ${neonForestRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 
 function moduleDiagnosticPath(index: number, path: string): string {
@@ -350,72 +350,72 @@ function errorMessage(error: unknown): string {
 
 const honeyRegistration = cinema2NativeModuleRegistry.register(cinema2HoneyNativeModuleDefinition)
 if (!honeyRegistration.ok) {
-  throw new Error(`Cinema 2.0 HONEY native module registration failed: ${honeyRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema HONEY native module registration failed: ${honeyRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 
 const hudRegistration = cinema2NativeModuleRegistry.register(cinema2HudNativeModuleDefinition)
 if (!hudRegistration.ok) {
-  throw new Error(`Cinema 2.0 HUD native module registration failed: ${hudRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+  throw new Error(`Cinema HUD native module registration failed: ${hudRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
 
 const organismRegistration = cinema2NativeModuleRegistry.register(cinema2OrganismNativeModuleDefinition)
-if (!organismRegistration.ok) throw new Error(`Cinema 2.0 ORGANISM native module registration failed: ${organismRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
+if (!organismRegistration.ok) throw new Error(`Cinema ORGANISM native module registration failed: ${organismRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 
 for(const definition of artifactNativeModuleDefinitions){
  const registration=cinema2NativeModuleRegistry.register(definition)
- if(!registration.ok) throw new Error(`Cinema 2.0 artifact module registration failed: ${registration.diagnostics.map(d=>d.message).join('; ')}`)
+ if(!registration.ok) throw new Error(`Cinema artifact module registration failed: ${registration.diagnostics.map(d=>d.message).join('; ')}`)
 }
 
 const spectrumRegistration = cinema2NativeModuleRegistry.register(cinema2SpectrumNativeModuleDefinition)
-if (!spectrumRegistration.ok) throw new Error('Cinema 2.0 SPECTRUM module registration failed.')
+if (!spectrumRegistration.ok) throw new Error('Cinema SPECTRUM module registration failed.')
 const refractionRegistration = cinema2NativeModuleRegistry.register(cinema2RefractionNativeModuleDefinition)
-if (!refractionRegistration.ok) throw new Error('Cinema 2.0 REFRACTION module registration failed.')
+if (!refractionRegistration.ok) throw new Error('Cinema REFRACTION module registration failed.')
 const fractureRegistration = cinema2NativeModuleRegistry.register(cinema2FractureNativeModuleDefinition)
-if (!fractureRegistration.ok) throw new Error('Cinema 2.0 FRACTURE module registration failed.')
+if (!fractureRegistration.ok) throw new Error('Cinema FRACTURE module registration failed.')
 const mosaicRegistration = cinema2NativeModuleRegistry.register(cinema2MosaicNativeModuleDefinition)
-if (!mosaicRegistration.ok) throw new Error('Cinema 2.0 MOSAIC module registration failed.')
+if (!mosaicRegistration.ok) throw new Error('Cinema MOSAIC module registration failed.')
 const loudmouthRegistration = cinema2NativeModuleRegistry.register(cinema2LoudmouthNativeModuleDefinition)
-if (!loudmouthRegistration.ok) throw new Error('Cinema 2.0 LOUDMOUTH module registration failed.')
+if (!loudmouthRegistration.ok) throw new Error('Cinema LOUDMOUTH module registration failed.')
 const overdriveRegistration = cinema2NativeModuleRegistry.register(cinema2OverdriveNativeModuleDefinition)
-if (!overdriveRegistration.ok) throw new Error('Cinema 2.0 OVERDRIVE module registration failed.')
+if (!overdriveRegistration.ok) throw new Error('Cinema OVERDRIVE module registration failed.')
 
 const arcAngelRegistration = cinema2NativeModuleRegistry.register(cinema2ArcAngelNativeModuleDefinition)
-if (!arcAngelRegistration.ok) throw new Error('Cinema 2.0 ARC ANGEL module registration failed.')
+if (!arcAngelRegistration.ok) throw new Error('Cinema ARC ANGEL module registration failed.')
 const colossusRegistration = cinema2NativeModuleRegistry.register(cinema2ColossusNativeModuleDefinition)
-if (!colossusRegistration.ok) throw new Error('Cinema 2.0 COLOSSUS module registration failed.')
+if (!colossusRegistration.ok) throw new Error('Cinema COLOSSUS module registration failed.')
 const exoskeletonRegistration = cinema2NativeModuleRegistry.register(cinema2ExoskeletonNativeModuleDefinition)
 const monumentRegistration = cinema2NativeModuleRegistry.register(cinema2MonumentNativeModuleDefinition)
-if (!exoskeletonRegistration.ok) throw new Error('Cinema 2.0 EXOSKELETON module registration failed.')
-if (!monumentRegistration.ok) throw new Error('Cinema 2.0 MONUMENT module registration failed.')
+if (!exoskeletonRegistration.ok) throw new Error('Cinema EXOSKELETON module registration failed.')
+if (!monumentRegistration.ok) throw new Error('Cinema MONUMENT module registration failed.')
 const ionFieldRegistration = cinema2NativeModuleRegistry.register(cinema2IonFieldNativeModuleDefinition)
-if (!ionFieldRegistration.ok) throw new Error('Cinema 2.0 ION FIELD module registration failed.')
+if (!ionFieldRegistration.ok) throw new Error('Cinema ION FIELD module registration failed.')
 
 const interfaceRegistration = cinema2NativeModuleRegistry.register(cinema2InterfaceNativeModuleDefinition)
-if (!interfaceRegistration.ok) throw new Error('Cinema 2.0 INTERFACE module registration failed.')
+if (!interfaceRegistration.ok) throw new Error('Cinema INTERFACE module registration failed.')
 
 const trunkRattleRegistration = cinema2NativeModuleRegistry.register(cinema2TrunkRattleNativeModuleDefinition)
-if (!trunkRattleRegistration.ok) throw new Error('Cinema 2.0 TRUNK RATTLE module registration failed.')
+if (!trunkRattleRegistration.ok) throw new Error('Cinema TRUNK RATTLE module registration failed.')
 
 const transitRegistration = cinema2NativeModuleRegistry.register(cinema2TransitNativeModuleDefinition)
-if (!transitRegistration.ok) throw new Error('Cinema 2.0 TRANSIT module registration failed.')
+if (!transitRegistration.ok) throw new Error('Cinema TRANSIT module registration failed.')
 
 const substationRegistration = cinema2NativeModuleRegistry.register(cinema2SubstationNativeModuleDefinition)
-if (!substationRegistration.ok) throw new Error('Cinema 2.0 SUBSTATION module registration failed.')
+if (!substationRegistration.ok) throw new Error('Cinema SUBSTATION module registration failed.')
 
 const centrifugeRegistration = cinema2NativeModuleRegistry.register(cinema2CentrifugeNativeModuleDefinition)
-if (!centrifugeRegistration.ok) throw new Error('Cinema 2.0 CENTRIFUGE module registration failed.')
+if (!centrifugeRegistration.ok) throw new Error('Cinema CENTRIFUGE module registration failed.')
 const opticalRegistration = cinema2NativeModuleRegistry.register(cinema2OpticalNativeModuleDefinition)
-if (!opticalRegistration.ok) throw new Error('Cinema 2.0 OPTICAL module registration failed.')
+if (!opticalRegistration.ok) throw new Error('Cinema OPTICAL module registration failed.')
 const roboticBirthRegistration = cinema2NativeModuleRegistry.register(cinema2RoboticBirthNativeModuleDefinition)
-if (!roboticBirthRegistration.ok) throw new Error('Cinema 2.0 ROBOTIC BIRTH module registration failed.')
+if (!roboticBirthRegistration.ok) throw new Error('Cinema ROBOTIC BIRTH module registration failed.')
 const lilBoyRegistration = cinema2NativeModuleRegistry.register(cinema2LilBoyNativeModuleDefinition)
-if (!lilBoyRegistration.ok) throw new Error('Cinema 2.0 LIL BOY module registration failed.')
+if (!lilBoyRegistration.ok) throw new Error('Cinema LIL BOY module registration failed.')
 
 const brainDrainRegistration = cinema2NativeModuleRegistry.register(cinema2BrainDrainNativeModuleDefinition)
-if (!brainDrainRegistration.ok) throw new Error('Cinema 2.0 BRAIN DRAIN module registration failed.')
+if (!brainDrainRegistration.ok) throw new Error('Cinema BRAIN DRAIN module registration failed.')
 
 const gravityFieldRegistration = cinema2NativeModuleRegistry.register(cinema2GravityFieldNativeModuleDefinition)
-if (!gravityFieldRegistration.ok) throw new Error('Cinema 2.0 GRAVITY FIELD module registration failed.')
+if (!gravityFieldRegistration.ok) throw new Error('Cinema GRAVITY FIELD module registration failed.')
 
 const crystalDustRegistration = cinema2NativeModuleRegistry.register(cinema2CrystalDustNativeModuleDefinition)
-if (!crystalDustRegistration.ok) throw new Error('Cinema 2.0 CRYSTAL DUST module registration failed.')
+if (!crystalDustRegistration.ok) throw new Error('Cinema CRYSTAL DUST module registration failed.')

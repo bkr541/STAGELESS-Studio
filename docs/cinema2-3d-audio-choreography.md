@@ -1,4 +1,4 @@
-# Cinema 2.0 unified 3D effects: musical choreography (Phase 04)
+# Cinema unified 3D effects: musical choreography (Phase 04)
 
 ## Operating the controls
 

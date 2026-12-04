@@ -461,7 +461,7 @@ export function SystemSettingsView({
           label="Auto Performance Default"
           value={autoPerformanceDefault}
           onChange={onAutoPerformanceDefaultChange}
-          description={autoPerformanceDefault ? 'Default: On — Cinema 2.0 presets start with Auto Performance on.' : 'Default: Off — Cinema 2.0 presets start with Auto Performance off.'}
+          description={autoPerformanceDefault ? 'Default: On — Cinema presets start with Auto Performance on.' : 'Default: Off — Cinema presets start with Auto Performance off.'}
         />
         <ToggleRow
           label="Arrangement Choreography"
@@ -495,8 +495,8 @@ export function SystemSettingsView({
             onChange={value => { if (isPresetTransitionChoice(value)) onTransitionStyleChange(value) }}
           />
         )}
-        <ToggleRow label="Pause Before Updating Text" value={textInputPauseEnabled} onChange={onTextInputPauseEnabledChange} description="Cinema 2.0 text updates once typing stops for a second or Enter is pressed, instead of on every keystroke." />
-        <ToggleRow label="Animate Text Changes" value={textTransitionsEnabled} onChange={onTextTransitionsEnabledChange} description="Cinema 2.0 presets play their own transition when the words on screen change." />
+        <ToggleRow label="Pause Before Updating Text" value={textInputPauseEnabled} onChange={onTextInputPauseEnabledChange} description="Cinema text updates once typing stops for a second or Enter is pressed, instead of on every keystroke." />
+        <ToggleRow label="Animate Text Changes" value={textTransitionsEnabled} onChange={onTextTransitionsEnabledChange} description="Cinema presets play their own transition when the words on screen change." />
       </Collapsible>
 
       <Collapsible label="Reset &amp; Diagnostics">

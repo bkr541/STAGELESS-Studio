@@ -47,10 +47,10 @@ export interface Cinema2StageProps {
 
 function statusCopy(snapshot: Cinema2RuntimeSnapshot | null): string | null {
   if (snapshot?.phase === 'context-lost') {
-    return 'WebGL2 context lost. Cinema 2.0 will resume when the context is restored.'
+    return 'WebGL2 context lost. Cinema will resume when the context is restored.'
   }
   if (snapshot?.phase === 'unavailable') {
-    return snapshot.statusMessage ?? 'Cinema 2.0 WebGL2 output is unavailable.'
+    return snapshot.statusMessage ?? 'Cinema WebGL2 output is unavailable.'
   }
   return snapshot?.statusMessage ?? null
 }
@@ -285,7 +285,7 @@ export function Cinema2Stage({
         viewport: { width: 1, height: 1, dpr: 1 },
         frameCount: 0,
         contextGeneration: 0,
-        statusMessage: `Cinema 2.0 Stage setup failed: ${message}`,
+        statusMessage: `Cinema Stage setup failed: ${message}`,
         resources: {
           activeAnimationFrameCount: 0,
           activeEventListenerCount: 0,
@@ -297,7 +297,7 @@ export function Cinema2Stage({
         viewport: { width: 1, height: 1, dpr: 1 },
         frameCount: 0,
         contextGeneration: 0,
-        statusMessage: `Cinema 2.0 Stage setup failed: ${message}`,
+        statusMessage: `Cinema Stage setup failed: ${message}`,
         resources: {
           activeAnimationFrameCount: 0,
           activeEventListenerCount: 0,
@@ -318,7 +318,7 @@ export function Cinema2Stage({
   return (
     <section
       className="rv-cinema2-stage"
-      aria-label="Cinema 2.0 workspace"
+      aria-label="Cinema workspace"
       data-cinema2-stage="runtime"
       data-runtime-phase={runtimeSnapshot?.phase ?? 'initializing'}
       data-runtime-available={runtimeSnapshot?.phase === 'unavailable' ? 'false' : 'true'}
@@ -327,14 +327,14 @@ export function Cinema2Stage({
         ref={canvasRef}
         className="rv-cinema2-canvas"
         data-cinema2-output-canvas="true"
-        aria-label="Cinema 2.0 live output"
+        aria-label="Cinema live output"
       />
       <Cinema2ModelRuntimeNotices runtime={activeRuntime} />
       {message && (
         <DrawerNotice
           tone={runtimeSnapshot?.phase === 'unavailable' ? 'error' : 'warning'}
           role="status"
-          title={runtimeSnapshot?.phase === 'unavailable' ? 'Cinema 2.0 unavailable' : runtimeSnapshot?.phase === 'context-lost' ? 'Cinema 2.0 recovering' : 'Cinema 2.0'}
+          title={runtimeSnapshot?.phase === 'unavailable' ? 'Cinema unavailable' : runtimeSnapshot?.phase === 'context-lost' ? 'Cinema recovering' : 'Cinema'}
         >
           {message}
         </DrawerNotice>

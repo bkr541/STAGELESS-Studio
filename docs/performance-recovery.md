@@ -1,6 +1,6 @@
 # Performance pressure, cast load shedding and freeze recovery
 
-The engines already lower their own quality when their frame rate drops (Cinema 2.0's Auto quality, PixGrid's adaptive quality). Both measure frames **inside their render loop**, so they can react to a loop that is slow but not to one that has stopped, and neither sees what the cast stream or the GPU process is doing. This adds three things that watch from outside.
+The engines already lower their own quality when their frame rate drops (Cinema's Auto quality, PixGrid's adaptive quality). Both measure frames **inside their render loop**, so they can react to a loop that is slow but not to one that has stopped, and neither sees what the cast stream or the GPU process is doing. This adds three things that watch from outside.
 
 ## 1. Shared performance pressure (`src/lib/performancePressure.ts`)
 
@@ -8,11 +8,11 @@ One signal, three levels: `0` none, `1` elevated, `2` severe. Sources (`cast`, `
 
 | Consumer | Level 1 | Level 2 |
 | --- | --- | --- |
-| Cinema 2.0 **Auto** quality (`Cinema2PerformanceDiagnostics.getPolicy`) | at most Medium | Low |
+| Cinema **Auto** quality (`Cinema2PerformanceDiagnostics.getPolicy`) | at most Medium | Low |
 | PixGrid **Adaptive** quality (`PixGridAdaptiveQualityController`) | at least stage 1 (effects reduced) | stage 3 (logical resolution lowered) |
 | WebRTC cast relay (`bindCadenceToPressure`) | unchanged | at most 30 fps copied and encoded |
 
-Pressure only lowers quality, and never overrides an explicit choice: Cinema 2.0's Performance/Balanced/Quality modes and PixGrid's Fixed mode ignore it. When it ends, the engines return to where their own frame-rate logic has them.
+Pressure only lowers quality, and never overrides an explicit choice: Cinema's Performance/Balanced/Quality modes and PixGrid's Fixed mode ignore it. When it ends, the engines return to where their own frame-rate logic has them.
 
 ## 2. Cast load shedding (`src/lib/castLoadShedding.ts`, `OutputCastControl.tsx`)
 
@@ -27,7 +27,7 @@ Electron's main process used to only log `renderer unresponsive`, `render-proces
 - the GPU process dies while the renderer is unresponsive -> the window loads again at once;
 - the GPU process dies and the renderer is fine -> nothing is reloaded (the engines recover their own graphics contexts); the renderer is told and holds level 1 for 60 s.
 
-A recovery load adds `?recovery=<reason>` to the page address. The renderer reads it once, removes it (a manual reload is a normal start), and starts safely: it opens **Inertia** (the cheapest Cinema 2.0 preset in the app's own render telemetry, about 2 ms a frame against 5-6 ms for the default) and holds level 2 for 2 minutes, then posts a notice on the React page. The previous preset is not deleted; it is one click away in the Preset Manager. If Inertia is ever renamed, `recoverySafePresetIsAvailable()` (tested) fails and a recovery start falls back to reduced quality on the current preset.
+A recovery load adds `?recovery=<reason>` to the page address. The renderer reads it once, removes it (a manual reload is a normal start), and starts safely: it opens **Inertia** (the cheapest Cinema preset in the app's own render telemetry, about 2 ms a frame against 5-6 ms for the default) and holds level 2 for 2 minutes, then posts a notice on the React page. The previous preset is not deleted; it is one click away in the Preset Manager. If Inertia is ever renamed, `recoverySafePresetIsAvailable()` (tested) fails and a recovery start falls back to reduced quality on the current preset.
 
 Safeguards: at most 3 recoveries in 5 minutes (after that the window is left as it is and one error is logged); nothing is recovered while the app is quitting; `DRMVYZ_RENDERER_RECOVERY=off` turns recovery off. Recovery and its reasons are logged under `system:recovery`.
 

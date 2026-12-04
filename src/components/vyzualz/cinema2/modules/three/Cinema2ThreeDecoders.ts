@@ -191,7 +191,7 @@ export class Cinema2ThreeDecoderPool {
       return loader
     }).catch(error => {
       slot.creating = null
-      throw new Cinema2ThreeDecoderError('CINEMA2_DRACO_DECODER_UNAVAILABLE', `Cinema 2.0 could not load the Draco decoder: ${error instanceof Error ? error.message : String(error)}`)
+      throw new Cinema2ThreeDecoderError('CINEMA2_DRACO_DECODER_UNAVAILABLE', `Cinema could not load the Draco decoder: ${error instanceof Error ? error.message : String(error)}`)
     })
     return slot.creating
   }
@@ -208,7 +208,7 @@ export class Cinema2ThreeDecoderPool {
       return loader
     }).catch(error => {
       slot.creating = null
-      throw new Cinema2ThreeDecoderError('CINEMA2_KTX2_DECODER_UNAVAILABLE', `Cinema 2.0 could not load the KTX2 texture decoder: ${error instanceof Error ? error.message : String(error)}`)
+      throw new Cinema2ThreeDecoderError('CINEMA2_KTX2_DECODER_UNAVAILABLE', `Cinema could not load the KTX2 texture decoder: ${error instanceof Error ? error.message : String(error)}`)
     })
     return slot.creating
   }

@@ -163,7 +163,7 @@ export function buildCinema2LightingRig(
   options: Readonly<Cinema2LightingRigOptions> = {},
 ): Cinema2LightingRigInstance {
   const definition = typeof rig === 'string' ? CINEMA2_LIGHTING_RIGS[rig] : rig
-  if (!definition) throw new Error(`Cinema 2.0 has no lighting rig "${String(rig)}".`)
+  if (!definition) throw new Error(`Cinema has no lighting rig "${String(rig)}".`)
   const center = options.center ?? [0, 0, 0]
   const scale = options.scale ?? 1
   const intensityScale = options.intensityScale ?? 1
@@ -175,7 +175,7 @@ export function buildCinema2LightingRig(
   let areaLights = false
 
   for (const spec of definition.lights) {
-    if (lights[spec.role]) throw new Error(`Cinema 2.0 lighting rig "${definition.id}" has two lights with the role "${spec.role}".`)
+    if (lights[spec.role]) throw new Error(`Cinema lighting rig "${definition.id}" has two lights with the role "${spec.role}".`)
     const color = options.colors?.[spec.role] ?? spec.color
     const base = spec.intensity * intensityScale
     const distanceScaled = base * scale * scale

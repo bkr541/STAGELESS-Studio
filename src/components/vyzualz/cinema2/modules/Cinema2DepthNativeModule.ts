@@ -118,8 +118,8 @@ export function createCinema2DepthNativeModuleDefinition(options: {
         moduleId: context.module.id,
         intent: 'world' as const,
         execute(execution: Cinema2ModuleRenderExecutionContext) {
-          if (!execution.depthAvailable) throw new Error(`Cinema 2.0 Depth module "${context.module.id}" requires a render target with a depth attachment.`)
-          if (!execution.camera) throw new Error(`Cinema 2.0 Depth module "${context.module.id}" requires final Camera Runtime state.`)
+          if (!execution.depthAvailable) throw new Error(`Cinema Depth module "${context.module.id}" requires a render target with a depth attachment.`)
+          if (!execution.camera) throw new Error(`Cinema Depth module "${context.module.id}" requires final Camera Runtime state.`)
           updateOrchestration(execution.frame)
           const light = readColor(context, 'lightColor', DEFAULT_LIGHT)
           const body = readColor(context, 'bodyColor', DEFAULT_BODY)

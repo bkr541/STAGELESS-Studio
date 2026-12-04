@@ -1,4 +1,4 @@
-# Cinema 2.0 — Backstreet
+# Cinema — Backstreet
 
 A white neon outline of the DVYDRM wordmark, mounted on a black painted brick wall. It has the same audio intelligence and choreography engine as Mainframe.
 

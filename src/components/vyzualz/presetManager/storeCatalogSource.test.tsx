@@ -57,11 +57,11 @@ describe('buildStoreCatalog', () => {
     expect(catalog.items.map(item => item.id)).toEqual(['p-pack', 'p-ghost'])
     expect(pack).toMatchObject({ kind: 'pack', name: 'Midnight Signals (Test)', subtitle: 'Expansion Pack', presetCount: 2, priceCents: 0 })
     expect(pack?.contents?.map(member => member.name)).toEqual(['Moonlit Static', 'Harbor Lights'])
-    expect(pack?.engines).toEqual(['Cinema 2.0', 'PixGrid'])
+    expect(pack?.engines).toEqual(['Cinema', 'PixGrid'])
   })
 
   it('turns a preset row into a free preset with its release version and engine', () => {
-    expect(preset).toMatchObject({ kind: 'preset', subtitle: 'Preset', priceCents: 0, engines: ['Cinema 2.0'], releasedAt: '2026-10-29' })
+    expect(preset).toMatchObject({ kind: 'preset', subtitle: 'Preset', priceCents: 0, engines: ['Cinema'], releasedAt: '2026-10-29' })
     expect(preset?.details).toEqual({ tags: ['test', 'cinema2'], version: '1.0.0' })
   })
 

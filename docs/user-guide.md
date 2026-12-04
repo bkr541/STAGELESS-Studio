@@ -13,9 +13,9 @@
 5. [Audio sources, transport, and Track Map](#audio-sources-transport-and-track-map)
 6. [Music Intelligence and performance authority](#music-intelligence-and-performance-authority)
 7. [Engine selection reference](#engine-selection-reference)
-8. [Cinema 2.0](#cinema-20)
+8. [Cinema](#cinema-20)
 9. [Sound Drawing](#sound-drawing)
-10. [Sound Drawing XY](#sound-drawing-xy)
+10. [Sound Drawing](#sound-drawing-xy)
 11. [CANVAS](#canvas)
 12. [LaserDMX](#laserdmx)
 13. [PixGrid](#pixgrid)
@@ -135,9 +135,9 @@ The shell stays consistent while tools change with the engine. An engine should 
 
 | Engine | Current composition |
 | --- | --- |
-| Cinema 2.0 | SOURCE plus LAYERS, or POOL for supported text presets |
+| Cinema | SOURCE plus LAYERS, or POOL for supported text presets |
 | Sound Drawing | SOURCE, MEDIA, FONTS |
-| Sound Drawing XY | SOURCE; a separate MEDIA tab is reserved/disabled in the composition resolver. SVG selection is available through the supported source controls. |
+| Sound Drawing | SOURCE; a separate MEDIA tab is reserved/disabled in the composition resolver. SVG selection is available through the supported source controls. |
 | CANVAS | SOURCE and LAYERS |
 | LaserDMX | RIG and LAYERS; beam-editor presentation is conditional |
 | PixGrid | SOURCE, LAYERS, MEDIA |
@@ -225,7 +225,7 @@ The distinction explains an important failure mode: a renderer can be drawing su
 | Audio Reactivity | Scale the engine's musical contribution; zero behavior is engine specific |
 | Auto Performance | Let the engine's supported conductor/program coordinate several responses over time |
 
-**Pattern Change off does not mean animation off.** A routine may contain an entire evolving performance. Sound Drawing XY, for example, can leave lettering, perform a figure, and return while the same Pattern remains selected.
+**Pattern Change off does not mean animation off.** A routine may contain an entire evolving performance. Sound Drawing, for example, can leave lettering, perform a figure, and return while the same Pattern remains selected.
 
 Auto Performance is not a second transport and does not imply every setting is automatically controlled. In Cinema's shared pattern policy, temporary build/drop routines can take precedence over a base routine, and mood can choose effective changes at boundaries. Other engines use their own authored programs and parameter ownership. Read the selected engine's behavior rather than assuming universal automation.
 
@@ -239,9 +239,9 @@ Sound Drawing explicitly distinguishes **Manual, Program, Locked, Mixed, and Una
 
 | Selectable engine | Best suited to | Key input |
 | --- | --- | --- |
-| Cinema 2.0 | Native 3D scenes, typography, materials, lights and authored environments | Preset, optional model/text/media, shared audio |
+| Cinema | Native 3D scenes, typography, materials, lights and authored environments | Preset, optional model/text/media, shared audio |
 | Sound Drawing | Waveform, shapes, text, SVG, lyric and authored drawing performances | Engine Mode and prepared source geometry |
-| Sound Drawing XY | Phosphor-style beam drawings and evolving text/SVG performances | Word, SVG, or supported scope source |
+| Sound Drawing | Phosphor-style beam drawings and evolving text/SVG performances | Word, SVG, or supported scope source |
 | CANVAS | Uploaded media with compositing and reactive visual treatments | Video, image, SVG or authored media layers |
 | LaserDMX | Virtual lighting rigs, beam matrices and show programming | Rig, fixtures, cues and musical context |
 | PixGrid | LED-cell artwork, animation, media conversion and pixel shows | Artwork/layers, prepared media and performance program |
@@ -249,17 +249,17 @@ Sound Drawing explicitly distinguishes **Manual, Program, Locked, Mixed, and Una
 
 Shader Pads, Cinematic Worlds, and legacy Cinema remain known compatibility identities in code, but are not selectable engines in the current live catalog. Do not use an old screenshot as the current engine list.
 
-## Cinema 2.0
+## Cinema
 
 ### What it does
 
-Cinema 2.0 is a native composition runtime. Presets describe scene nodes, cameras, lights, modules, parameters, effects, capabilities, choreography, and a render graph. The compiler validates that description; the stage executes it; the Inspector builds controls from the same manifests.
+Cinema is a native composition runtime. Presets describe scene nodes, cameras, lights, modules, parameters, effects, capabilities, choreography, and a render graph. The compiler validates that description; the stage executes it; the Inspector builds controls from the same manifests.
 
 This architecture allows very different scenes to share the shell without copying a full workspace for each preset. A preset can use procedural geometry, imported GLBs, text, materials, lighting, and post-processing while preserving a single published output canvas.
 
 ### Guided workflow
 
-1. Choose Cinema 2.0 and load a preset from its current catalog.
+1. Choose Cinema and load a preset from its current catalog.
 2. Check SOURCE for prerequisites: text, a private model, a media selection, or no additional input.
 3. Open Design. Review Master Controls, Design, Effects where offered, and Palette.
 4. Begin with the saved/default pattern and moderate movement.
@@ -304,11 +304,11 @@ Cinema quality tiers budget textures, geometry, effects and render targets. Curr
 
 Further reference: [cinema2-crate-previews.md](cinema2-crate-previews.md), [model-preview-phase06.md](model-preview-phase06.md), and [cinema2-rendering-architecture-upgrade.md](cinema2-rendering-architecture-upgrade.md).
 
-## Sound Drawing XY
+## Sound Drawing
 
 ### Visual concept
 
-Sound Drawing XY uses a phosphor-like beam to move between recognizable source artwork and full-field oscillator figures. Text is a recurring destination, not a permanent overlay. A complete routine can hold the word, unfold its outlines into traces, perform a large figure, and reconstruct the word.
+Sound Drawing uses a phosphor-like beam to move between recognizable source artwork and full-field oscillator figures. Text is a recurring destination, not a permanent overlay. A complete routine can hold the word, unfold its outlines into traces, perform a large figure, and reconstruct the word.
 
 Its dedicated runtime is separate from the original Sound Drawing renderer. It uses the application's shared audio and transport evidence rather than a separate beat detector.
 
@@ -614,7 +614,7 @@ Current settings destinations include **Account, Brand Kit, System Settings, DJ 
 - **Account:** identity/session-related settings and account workflows.
 - **Brand Kit:** reusable branding assets and palette authority.
 - **System Settings:** application/device behavior exposed by the current build, in the same collapsible groups, rows and toggles as React's windows: **Appearance** (theme), **Rendering** (canvas quality and Auto Quality), **Performance** (Auto Performance default, Arrangement Choreography, BPM Sync), **Transitions**, **Reset & Diagnostics** (icon buttons on the right of each row) and **Keyboard Shortcuts**.
-- **Arrangement Choreography** in System Settings → Performance enhances every Cinema 2.0 preset's Auto Performance with loaded-track motifs, arrangement progression, rests, and impacts. It defaults to Off and requires the preset's Auto Performance to be on. Existing performance continues while analysis is unavailable. See [arrangement choreography](cinema2-arrangement-choreography.md).
+- **Arrangement Choreography** in System Settings → Performance enhances every Cinema preset's Auto Performance with loaded-track motifs, arrangement progression, rests, and impacts. It defaults to Off and requires the preset's Auto Performance to be on. Existing performance continues while analysis is unavailable. See [arrangement choreography](cinema2-arrangement-choreography.md).
 - **DJ Software:** supported DJ integration setup and status.
 - **Developer:** diagnostics and logging tools for investigation.
 
@@ -685,12 +685,12 @@ Touch-first phones can receive a dedicated mobile shell after sign-in. Tablets r
 
 | Screen | Current role |
 | --- | --- |
-| Perform | Engine selection and Cinema 2.0 Presets/Controls |
+| Perform | Engine selection and Cinema Presets/Controls |
 | Pads | Shared pads in banks of twelve; supported Cinema destinations perform, other-engine destinations are disabled |
 | Visualizer | Live Cinema stage and Mic/Track audio selection |
 | Remote | Static example/mockup desktop list with disabled controls |
 
-Only Cinema 2.0 is selectable in the documented mobile engine implementation. No default preset is selected on the user's behalf. The phone can choose one local audio file up to **100 MB**; this playback path does not upload it into the account. Saved account tracks are a separate source.
+Only Cinema is selectable in the documented mobile engine implementation. No default preset is selected on the user's behalf. The phone can choose one local audio file up to **100 MB**; this playback path does not upload it into the account. Saved account tracks are a separate source.
 
 The stage keeps its runtime/context while navigating between pages, but visual rendering is suspended when the Visualizer is not displayed or the browser tab is hidden. Mobile Controls can therefore address the same runtime without each screen creating a new engine.
 
@@ -1019,7 +1019,7 @@ This guide intentionally does not invent a universal Space/record/blackout keybo
 | Cinema imported scenes and removals | [Cinema crate previews](cinema2-crate-previews.md) |
 | User-model effects and later corrections | [Model preview implementation](model-preview-phase06.md) |
 | Native Cinema rendering | [Rendering architecture](cinema2-rendering-architecture-upgrade.md) |
-| XY performance | [Sound Drawing XY](sound-drawing-xy.md) |
+| XY performance | [Sound Drawing](sound-drawing-xy.md) |
 | Media performances | [CANVAS](canvas.md) |
 | Pixel authoring and Decks | [PixGrid](pixgrid.md) |
 | Rig architecture | [LaserDMX rig](laser-dmx-production-rig-architecture.md) |

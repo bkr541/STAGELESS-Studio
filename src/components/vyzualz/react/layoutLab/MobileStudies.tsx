@@ -80,7 +80,7 @@ export function Pads({ phone, columns = 3, rows, height }: { phone: Phone; colum
 export function PresetCards({ phone, layout }: { phone: Phone; layout: 'grid' | 'carousel' }) {
   const cards = PRESETS.map((preset, index) => (
     <ReactPresetCard key={preset.key} id={`m-${preset.key}`} title={preset.name} description="" activateLabel={`Load ${preset.name}`} isActive={phone.preset === index} onActivate={() => phone.setPreset(index)}
-      backdrop={<img className="ll-m-card-art" src={asset(`preset-artwork/drmvyz.cinema2.${preset.key}.webp`)} alt="" />} chips={[{ label: 'Cinema 2.0' }]} />
+      backdrop={<img className="ll-m-card-art" src={asset(`preset-artwork/drmvyz.cinema2.${preset.key}.webp`)} alt="" />} chips={[{ label: 'Cinema' }]} />
   ))
   return layout === 'carousel'
     ? <div className="ll-m-carousel" role="list" aria-label="Presets">{cards.map((card, i) => <div role="listitem" key={i}>{card}</div>)}</div>
@@ -208,7 +208,7 @@ function LayoutStudy({ study }: { study: typeof STUDIES[number] }) {
 export function MobileStudies({ children }: { children?: ReactNode }) {
   return <div className="ll-mobile" aria-label="Mobile layout studies">
     <style>{studyStyles}</style>
-    <p className="ll-mobile-intro">Portrait, 390 × 844, Cinema 2.0 only. Each layout shows the phone in its two jobs: a DJ performing, and a party or event. Pads, preset cards and the audio source respond; the stage is a still of the preset's artwork. Nothing here changes the real mobile app.</p>
+    <p className="ll-mobile-intro">Portrait, 390 × 844, Cinema only. Each layout shows the phone in its two jobs: a DJ performing, and a party or event. Pads, preset cards and the audio source respond; the stage is a still of the preset's artwork. Nothing here changes the real mobile app.</p>
     {children}
     {STUDIES.map(study => <LayoutStudy key={study.id} study={study} />)}
   </div>

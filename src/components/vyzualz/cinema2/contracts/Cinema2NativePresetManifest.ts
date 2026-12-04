@@ -1021,14 +1021,14 @@ export function isCinema2NamespacedId(value: unknown): value is Cinema2StableId 
 
 export function cinema2StableId<Id extends Cinema2StableId>(value: string): Id {
   if (!isCinema2StableId(value)) {
-    throw new TypeError(`Invalid Cinema 2.0 stable ID "${value}".`)
+    throw new TypeError(`Invalid Cinema stable ID "${value}".`)
   }
   return value as Id
 }
 
 export function cinema2NamespacedId<Id extends Cinema2StableId>(value: string): Id {
   if (!isCinema2NamespacedId(value)) {
-    throw new TypeError(`Invalid Cinema 2.0 namespaced ID "${value}".`)
+    throw new TypeError(`Invalid Cinema namespaced ID "${value}".`)
   }
   return value as Id
 }
@@ -1050,7 +1050,7 @@ export function validateCinema2NativePresetManifestIdentity(value: unknown): Cin
       manifest: null,
       diagnostics: [{
         code: 'CINEMA2_MANIFEST_NOT_OBJECT',
-        message: 'Cinema 2.0 native preset manifest must be a plain object.',
+        message: 'Cinema native preset manifest must be a plain object.',
         path: '$',
       }],
     }
@@ -1059,35 +1059,35 @@ export function validateCinema2NativePresetManifestIdentity(value: unknown): Cin
   if (value.schemaId !== CINEMA2_NATIVE_PRESET_SCHEMA_ID) {
     diagnostics.push({
       code: 'CINEMA2_MANIFEST_SCHEMA_ID_UNSUPPORTED',
-      message: `Unsupported Cinema 2.0 native preset schema "${String(value.schemaId)}".`,
+      message: `Unsupported Cinema native preset schema "${String(value.schemaId)}".`,
       path: '$.schemaId',
     })
   }
   if (value.schemaVersion !== CINEMA2_NATIVE_PRESET_SCHEMA_VERSION) {
     diagnostics.push({
       code: 'CINEMA2_MANIFEST_SCHEMA_VERSION_UNSUPPORTED',
-      message: `Unsupported Cinema 2.0 native preset schema version "${String(value.schemaVersion)}".`,
+      message: `Unsupported Cinema native preset schema version "${String(value.schemaVersion)}".`,
       path: '$.schemaVersion',
     })
   }
   if (!isCinema2NamespacedId(value.id)) {
     diagnostics.push({
       code: 'CINEMA2_MANIFEST_ID_INVALID',
-      message: 'Cinema 2.0 native preset ID must be a lowercase namespaced stable ID.',
+      message: 'Cinema native preset ID must be a lowercase namespaced stable ID.',
       path: '$.id',
     })
   }
   if (!Number.isInteger(value.revision) || (value.revision as number) < 1) {
     diagnostics.push({
       code: 'CINEMA2_MANIFEST_REVISION_INVALID',
-      message: 'Cinema 2.0 native preset revision must be a positive integer.',
+      message: 'Cinema native preset revision must be a positive integer.',
       path: '$.revision',
     })
   }
   if (!isPlainObject(value.metadata) || typeof value.metadata.name !== 'string' || value.metadata.name.trim().length === 0) {
     diagnostics.push({
       code: 'CINEMA2_MANIFEST_METADATA_INVALID',
-      message: 'Cinema 2.0 native preset metadata must include a non-empty name.',
+      message: 'Cinema native preset metadata must include a non-empty name.',
       path: '$.metadata',
     })
   }
@@ -1118,13 +1118,13 @@ export const CINEMA2_RUNTIME_FOUNDATION_PRESET_MANIFEST: Readonly<Cinema2NativeP
   schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,
   id: cinema2NamespacedId<Cinema2PresetId>('drmvyz.cinema2.foundation'),
   revision: 1,
-  metadata: Object.freeze({ name: 'Cinema 2.0 Foundation', tags: Object.freeze(['internal']) }),
+  metadata: Object.freeze({ name: 'Cinema Foundation', tags: Object.freeze(['internal']) }),
   modules: Object.freeze([{
     id: CINEMA2_FOUNDATION_MODULE_ID,
     typeId: CINEMA2_FOUNDATION_MODULE_TYPE_ID,
     version: 1,
     enabled: true,
-    config: Object.freeze({ label: 'Cinema 2.0 Foundation Fullscreen' }),
+    config: Object.freeze({ label: 'Cinema Foundation Fullscreen' }),
   }]),
   scene: Object.freeze({
     nodes: Object.freeze([{

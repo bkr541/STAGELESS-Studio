@@ -1,3 +1,5 @@
+import { normalizeEngineSearchQuery } from './engineSearch'
+
 /** Search and classification metadata shared by every React visual engine. */
 export interface PresetDiscoveryMetadata {
   category: string
@@ -46,8 +48,8 @@ export function presetMatchesDiscoveryQuery(
   query: string,
   source: PresetDiscoverySource,
 ): boolean {
-  const needle = query.trim().toLowerCase()
+  const needle = normalizeEngineSearchQuery(query).trim().toLowerCase()
   if (!needle) return true
   return [source.name, source.description ?? '', source.category ?? '', ...(source.tags ?? [])]
-    .some(value => value.toLowerCase().includes(needle))
+    .some(value => normalizeEngineSearchQuery(value).toLowerCase().includes(needle))
 }

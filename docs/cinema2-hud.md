@@ -1,4 +1,4 @@
-# HUD | Native Cinema 2.0 review candidate
+# HUD | Native Cinema review candidate
 
 ## Visual specification and ownership
 

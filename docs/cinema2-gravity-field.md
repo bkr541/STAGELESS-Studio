@@ -1,4 +1,4 @@
-# Cinema 2.0 · GRAVITY FIELD
+# Cinema · GRAVITY FIELD
 
 ## Authored specification
 
@@ -20,7 +20,7 @@ Validate registration/authoring, six distinct programs, model preservation and c
 
 - Focused tests cover authoring/catalog compilation, six programs, maximum-size fragment clearance, model geometry/maps, build/drop radius contrast, pause/zero movement/lockoff, master zero, matrix/fog restoration and shared Auto Performance baseline preservation.
 - Validation result: all eight focused tests, focused ESLint, production build and whitespace checks pass. The build retains its existing large-chunk advisory.
-- The actual Cinema 2.0 GPU runtime review passed default model loading, clearance, build/drop contrast, pattern switching, pause/lockoff, constant-radius/elevation camera orbit, portrait output and disposal (zero active leases). Console errors and failed modules: zero. Front and side captures were inspected for readable model lighting and solid fragment depth.
+- The actual Cinema GPU runtime review passed default model loading, clearance, build/drop contrast, pattern switching, pause/lockoff, constant-radius/elevation camera orbit, portrait output and disposal (zero active leases). Console errors and failed modules: zero. Front and side captures were inspected for readable model lighting and solid fragment depth.
 - The global Auto Performance coverage run passed 269 checks; its remaining inventory assertion differs for existing Brain Drain, Lil Boy, Optical and Purity controls. The new Gravity Field inventory matches. This unrelated inventory was left unchanged.
 - Standard asset audit: zero policy violations; development export dry run succeeds. No runtime binary or test-media bytes are added, removed or recompressed. Source, documentation and test harnesses are the only tracked storage additions. Render evidence is ignored and excluded from production/export.
 - Net storage impact: approximately 70 KiB of source/documentation/test code; runtime binary +0 bytes, test media +0 bytes. No unique originals were removed.

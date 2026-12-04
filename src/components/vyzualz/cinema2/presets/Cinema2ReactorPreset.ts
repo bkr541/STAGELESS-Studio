@@ -98,7 +98,7 @@ const CINEMA2_REACTOR_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMani
   revision: 3,
   metadata: Object.freeze({
     name: 'Reactor',
-    description: 'Production Cinema 2.0 Reactor with full-stage shrapnel, procedural core motion, impact shockwaves, media refraction, feedback trails, and bloom.',
+    description: 'Production Cinema Reactor with full-stage shrapnel, procedural core motion, impact shockwaves, media refraction, feedback trails, and bloom.',
     tags: Object.freeze(['reactor', 'native', 'multipass', 'keeper']),
   }),
   capabilities: Object.freeze([
@@ -204,7 +204,7 @@ const CINEMA2_REACTOR_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMani
     Object.freeze({
       id: CINEMA2_REACTOR_REACTIVITY_ID,
       label: 'Reactivity',
-      description: 'Scales shared Cinema 2.0 musical mappings without changing authored design values.',
+      description: 'Scales shared Cinema musical mappings without changing authored design values.',
       type: 'float' as const,
       defaultValue: 0.82,
       min: 0, max: 1.5, step: 0.01,

@@ -32,7 +32,7 @@ export function useCinema2LegacyPersistenceMigration(): void {
           }
         })
       }).catch(error => {
-        console.warn('[Cinema 2.0] Legacy persistence migration could not be read.', error)
+        console.warn('[Cinema] Legacy persistence migration could not be read.', error)
       })
     }
     let unsubscribe: () => void = () => undefined

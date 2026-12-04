@@ -11,16 +11,16 @@ export interface Cinema2LayersPanelProps {
 
 /** Read-only authored Scene/Layer view. Editable layer state is not invented here. */
 export function Cinema2LayersPanel({ runtime }: Cinema2LayersPanelProps) {
-  if (!runtime) return <EmptyCinema2Layers copy="Cinema 2.0 layers are unavailable until the runtime is active." />
+  if (!runtime) return <EmptyCinema2Layers copy="Cinema layers are unavailable until the runtime is active." />
   const scene = runtime.getSceneGraph()
-  if (scene.layers.length === 0) return <EmptyCinema2Layers copy="This Cinema 2.0 preset does not declare user-facing layers." />
+  if (scene.layers.length === 0) return <EmptyCinema2Layers copy="This Cinema preset does not declare user-facing layers." />
   return <Cinema2LayersList layers={scene.layers} />
 }
 
 /** Uses the same parent group and outer inset as Active Source. Layout Lab also mounts this authored layer list. */
 export function Cinema2LayersList({ layers }: { layers: readonly Readonly<Cinema2CompiledLayerDefinition>[] }) {
   return (
-    <section className="rv-ctrl-group" aria-label="Cinema 2.0 layers" data-cinema2-layers="scene">
+    <section className="rv-ctrl-group" aria-label="Cinema layers" data-cinema2-layers="scene">
       <Collapsible label="Layers" icon={<AppIcon kind="layers" size={15} />} headerAccessory={<span title="Layer count">{layers.length}</span>}>
         <div className="rv-engine-layer-tree">
           {layers.map((layer, index) => {
@@ -49,7 +49,7 @@ export function Cinema2LayersList({ layers }: { layers: readonly Readonly<Cinema
 
 function EmptyCinema2Layers({ copy }: { copy: string }) {
   return (
-    <section className="rv-ctrl-group" aria-label="Cinema 2.0 layers">
+    <section className="rv-ctrl-group" aria-label="Cinema layers">
       <Collapsible label="Layers" icon={<AppIcon kind="layers" size={15} />}>
         <div className="rv-ctrl-info" data-cinema2-layers="empty">{copy}</div>
       </Collapsible>

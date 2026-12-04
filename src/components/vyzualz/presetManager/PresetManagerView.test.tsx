@@ -193,7 +193,7 @@ describe('Preset Manager view', () => {
     expect(metadata?.querySelector('[role="img"][aria-label="User Media"]')).toBeTruthy()
     expect(metadata?.querySelector('[role="img"][aria-label="3D Environment"]')).toBeNull()
     expect(card?.querySelector('.pmv-card-main')?.getAttribute('aria-describedby')).toBe(metadata?.id)
-    expect(container?.textContent).toContain('Cinema 2.0')
+    expect(container?.textContent).toContain('Cinema')
     expect(container?.textContent).toContain('CANVAS')
     expect(container?.textContent).toContain('LaserDMX')
     expect(container?.textContent).toContain('PixGrid')

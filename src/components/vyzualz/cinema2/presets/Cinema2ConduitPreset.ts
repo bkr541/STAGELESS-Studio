@@ -495,7 +495,7 @@ const CINEMA2_CONDUIT_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMani
     tags: Object.freeze(['conduit', 'logo', 'wordmark', 'native', '3d', 'sci-fi', 'led', 'three', 'keeper']),
   }),
   capabilities: Object.freeze([
-    Object.freeze({ id: 'render.webgl2' as const, requirement: 'required' as const, purpose: 'Native Cinema 2.0 Stage rendering and the 3D scene.' }),
+    Object.freeze({ id: 'render.webgl2' as const, requirement: 'required' as const, purpose: 'Native Cinema Stage rendering and the 3D scene.' }),
     Object.freeze({ id: 'render.depth' as const, requirement: 'required' as const, purpose: 'Depth-tested models, the reflective floor and depth-aware haze.' }),
     Object.freeze({ id: 'scene.3d' as const, requirement: 'required' as const, purpose: 'The wordmark, the tubes and the chamber are real 3D models placed in the Scene Graph.' }),
     Object.freeze({ id: 'camera.world' as const, requirement: 'required' as const, purpose: 'Shared world camera framing the wordmark in the chamber.' }),

@@ -340,20 +340,20 @@ export class Cinema2Runtime {
       availableCapabilities: CINEMA2_RUNTIME_AVAILABLE_CAPABILITIES,
     })
     if (!compilation.ok) {
-      const message = `Cinema 2.0 preset activation was rejected before runtime setup: ${compilation.diagnostics.map(diagnostic => `${diagnostic.path}: ${diagnostic.message}`).join('; ')}`
+      const message = `Cinema preset activation was rejected before runtime setup: ${compilation.diagnostics.map(diagnostic => `${diagnostic.path}: ${diagnostic.message}`).join('; ')}`
       return { runtime: null, error: message, snapshot: unavailableSnapshot(message) }
     }
 
     const moduleRegistry = options.moduleRegistry ?? cinema2NativeModuleRegistry
     const moduleValidation = moduleRegistry.validateModules(compilation.plan.manifest.modules ?? [])
     if (!moduleValidation.ok) {
-      const message = `Cinema 2.0 module activation was rejected before runtime setup: ${moduleValidation.diagnostics.map(diagnostic => `${diagnostic.path}: ${diagnostic.message}`).join('; ')}`
+      const message = `Cinema module activation was rejected before runtime setup: ${moduleValidation.diagnostics.map(diagnostic => `${diagnostic.path}: ${diagnostic.message}`).join('; ')}`
       return { runtime: null, error: message, snapshot: unavailableSnapshot(message) }
     }
     const effectRegistry = options.effectRegistry ?? cinema2NativeEffectRegistry
     const effectValidation = effectRegistry.validateEffects(compilation.plan.manifest.effects ?? [])
     if (!effectValidation.ok) {
-      const message = `Cinema 2.0 effect activation was rejected before runtime setup: ${effectValidation.diagnostics.map(diagnostic => `${diagnostic.path}: ${diagnostic.message}`).join('; ')}`
+      const message = `Cinema effect activation was rejected before runtime setup: ${effectValidation.diagnostics.map(diagnostic => `${diagnostic.path}: ${diagnostic.message}`).join('; ')}`
       return { runtime: null, error: message, snapshot: unavailableSnapshot(message) }
     }
 
@@ -361,7 +361,7 @@ export class Cinema2Runtime {
     if (options.serializedParameterState != null) {
       const restored = parameterState.restore(options.serializedParameterState)
       if (!restored.ok) {
-        const message = `Cinema 2.0 parameter state was rejected before runtime setup: ${restored.diagnostics.map(diagnostic => `${diagnostic.path}: ${diagnostic.message}`).join('; ')}`
+        const message = `Cinema parameter state was rejected before runtime setup: ${restored.diagnostics.map(diagnostic => `${diagnostic.path}: ${diagnostic.message}`).join('; ')}`
         return { runtime: null, error: message, snapshot: unavailableSnapshot(message) }
       }
     }
@@ -378,12 +378,12 @@ export class Cinema2Runtime {
         desynchronized: true,
       }) as WebGL2RenderingContext | null
     } catch (error) {
-      const message = `Cinema 2.0 could not initialize WebGL2: ${errorMessage(error)}`
+      const message = `Cinema could not initialize WebGL2: ${errorMessage(error)}`
       return { runtime: null, error: message, snapshot: unavailableSnapshot(message) }
     }
 
     if (!gl) {
-      const message = 'Cinema 2.0 requires WebGL2, but WebGL2 is unavailable.'
+      const message = 'Cinema requires WebGL2, but WebGL2 is unavailable.'
       return { runtime: null, error: message, snapshot: unavailableSnapshot(message) }
     }
 
@@ -395,7 +395,7 @@ export class Cinema2Runtime {
       return { runtime, error: null, snapshot }
     } catch (error) {
       runtime?.dispose()
-      const message = `Cinema 2.0 runtime setup failed: ${errorMessage(error)}`
+      const message = `Cinema runtime setup failed: ${errorMessage(error)}`
       return { runtime: null, error: message, snapshot: unavailableSnapshot(message) }
     }
   }
@@ -545,7 +545,7 @@ export class Cinema2Runtime {
       recordPerformanceEvent('cinema2', 'context-lost', { presetId: this.compiledPresetPlan.presetId })
       this.contextLost = true
       this.phase = 'context-lost'
-      this.statusMessage = 'Cinema 2.0 paused because its WebGL2 context was lost.'
+      this.statusMessage = 'Cinema paused because its WebGL2 context was lost.'
       this.cancelScheduledFrame()
       this.lastFrameTimestampMs = null
       this.runCleanupSteps('context loss', [
@@ -589,7 +589,7 @@ export class Cinema2Runtime {
         this.emitSnapshot()
         this.scheduleFrame()
       } catch (error) {
-        this.failUnrecoverably('Cinema 2.0 could not recover its WebGL2 context', error)
+        this.failUnrecoverably('Cinema could not recover its WebGL2 context', error)
       }
     }
 
@@ -623,7 +623,7 @@ export class Cinema2Runtime {
     this.runningRequested = true
     this.phase = this.contextLost ? 'context-lost' : this.suspended ? 'suspended' : 'running'
     this.statusMessage = this.contextLost
-      ? 'Cinema 2.0 paused because its WebGL2 context was lost.'
+      ? 'Cinema paused because its WebGL2 context was lost.'
       : null
     this.emitSnapshot()
     this.scheduleFrame()
@@ -665,7 +665,7 @@ export class Cinema2Runtime {
       this.resourceManager.resize(nextViewport)
     } catch (error) {
       this.performanceDiagnostics.markDegraded(`Resize was isolated: ${errorMessage(error)}`)
-      this.statusMessage = 'Cinema 2.0 kept the previous output size because render targets could not be resized safely.'
+      this.statusMessage = 'Cinema kept the previous output size because render targets could not be resized safely.'
       this.emitSnapshot()
       return false
     }
@@ -679,7 +679,7 @@ export class Cinema2Runtime {
         this.gl.viewport(0, 0, nextViewport.width, nextViewport.height)
         this.renderSafeFrame()
       } catch (error) {
-        this.failUnrecoverably('Cinema 2.0 stopped after an unrecoverable resize output failure', error)
+        this.failUnrecoverably('Cinema stopped after an unrecoverable resize output failure', error)
         return false
       }
     }
@@ -1009,7 +1009,7 @@ export class Cinema2Runtime {
       if (qualityChanged || autoQualityChanged || recoveryStatusChanged) this.emitSnapshot()
     } catch (error) {
       this.runCleanupSteps('frame failure', [['choreography', () => this.choreographyRuntime.reset('frame-failure')]])
-      this.failUnrecoverably('Cinema 2.0 stopped after an unrecoverable frame failure', error)
+      this.failUnrecoverably('Cinema stopped after an unrecoverable frame failure', error)
       return
     }
     this.scheduleFrame()
@@ -1026,24 +1026,24 @@ export class Cinema2Runtime {
     const loadedAssetBytes = moduleSnapshot.estimatedGpuBytes + textureSnapshot.estimatedGpuBytes + this.shadowService.getSnapshot().estimatedGpuBytes
     let next: string | null = null
     if (performanceSnapshot.degradationReason?.startsWith('Resize was isolated:')) {
-      next = 'Cinema 2.0 kept the previous output size because render targets could not be resized safely.'
+      next = 'Cinema kept the previous output size because render targets could not be resized safely.'
     } else if (renderSnapshot.diagnostics.some(diagnostic => diagnostic.code === 'CINEMA2_RENDER_RESOURCE_BUDGET_EXCEEDED')) {
-      next = 'Cinema 2.0 is running with a constrained render path because the GPU resource budget was reached.'
+      next = 'Cinema is running with a constrained render path because the GPU resource budget was reached.'
     } else if (
       loadedAssetBytes > 0
       && loadedAssetBytes + this.resourceManager.getSnapshot().estimatedGpuMemoryBytes > performanceSnapshot.gpuMemoryBudgetBytes
     ) {
-      next = 'Cinema 2.0 is running above its GPU memory budget because of loaded 3D assets.'
+      next = 'Cinema is running above its GPU memory budget because of loaded 3D assets.'
     } else if (moduleSnapshot.failedModuleCount > 0) {
-      next = 'Cinema 2.0 is still running after isolating a failed visual module.'
+      next = 'Cinema is still running after isolating a failed visual module.'
     } else if (moduleSnapshot.degradedModuleCount > 0) {
-      next = 'Cinema 2.0 is still running while a visual module skips an asset it could not load.'
+      next = 'Cinema is still running while a visual module skips an asset it could not load.'
     } else if (textureSnapshot.failedTextureCount > 0) {
-      next = 'Cinema 2.0 is still running while an effect skips a texture it could not load.'
+      next = 'Cinema is still running while an effect skips a texture it could not load.'
     } else if (effectSnapshot.failedEffectCount > 0) {
-      next = 'Cinema 2.0 is still running with a failed effect safely bypassed.'
+      next = 'Cinema is still running with a failed effect safely bypassed.'
     } else if (renderSnapshot.diagnostics.length > 0) {
-      next = 'Cinema 2.0 is still running with a failed render pass isolated safely.'
+      next = 'Cinema is still running with a failed render pass isolated safely.'
     } else if (mediaSnapshot.errorCount > 0) {
       next = describeCinema2MediaFailure(mediaSnapshot.slots)
     }
@@ -1176,8 +1176,8 @@ function textureBudgetBytes(gpuMemoryBudgetBytes: number): number {
  */
 export function describeCinema2MediaFailure(slots: readonly Pick<Cinema2MediaSlotSnapshot, 'label' | 'error' | 'source'>[]): string {
   const names = slots.filter(slot => slot.error != null).map(slot => `“${slot.source?.label?.trim() || slot.label}”`)
-  if (names.length === 0) return 'Cinema 2.0 is still running while a media source failed or is unavailable.'
+  if (names.length === 0) return 'Cinema is still running while a media source failed or is unavailable.'
   return names.length === 1
-    ? `Cinema 2.0 is still running while ${names[0]} failed to load or is unavailable.`
-    : `Cinema 2.0 is still running while ${names.length} media sources failed to load or are unavailable: ${names.join(', ')}.`
+    ? `Cinema is still running while ${names[0]} failed to load or is unavailable.`
+    : `Cinema is still running while ${names.length} media sources failed to load or are unavailable: ${names.join(', ')}.`
 }

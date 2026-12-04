@@ -1,4 +1,4 @@
-# Cinema 2.0 CANOPY
+# Cinema CANOPY
 
 Crown Observatory places the camera inside a circular steel installation, looking up through two staggered rings toward CANOPY's overhead array. Each rod hangs below a cap on a thin stem. The original array performs its six formations across the center, and the near and far arcs give that motion depth.
 

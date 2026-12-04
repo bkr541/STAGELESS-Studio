@@ -1,3 +1,5 @@
+@import './popoverBackdrop.css';
+
 /* ─────────────────────────────────────────────────────────────────────────────
    React View — DRMVYZ performance mode shell
    Palette: cyan #4ac7db · emerald #61d6aa · black #060d10 · white #e8f4f8
@@ -5452,8 +5454,7 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 
 /* Approved Minimal Dark Material Surfaces, shared with the Layout Lab study. */
 .rv-engine-card--material {
-  display: flex;
-  align-items: center;
+  padding-top: 12px;
   background: #0b1012;
   border-color: rgba(212, 215, 219, .42);
   box-shadow: none;
@@ -5479,11 +5480,8 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   background: linear-gradient(90deg, rgba(9, 14, 17, .22), transparent 70%);
 }
 .rv-engine-card--material .rv-engine-dropdown-copy {
-  width: 100%;
-  gap: 5px;
   text-shadow: 0 1px 5px rgba(0, 0, 0, .75);
 }
-.rv-engine-card--material .rv-engine-dropdown-preset[aria-hidden='true'] { display: none; }
 .rv-engine-card.rv-engine-card--material:not([aria-pressed='true']):is(:hover, :focus-visible, [aria-expanded='true']) {
   border-color: #4ac7db;
   box-shadow: inset 0 0 0 1px #4ac7db66;
@@ -5518,7 +5516,7 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
     var(--rv-engine-trigger-right) var(--rv-engine-trigger-bottom),
     var(--rv-engine-trigger-left) var(--rv-engine-trigger-bottom),
     var(--rv-engine-trigger-left) var(--rv-engine-trigger-top));
-  background: linear-gradient(145deg, rgba(2, 6, 12, 0.22), rgba(2, 6, 12, 0.46));
+  background: var(--popover-backdrop-background);
   opacity: 0;
   transition: opacity var(--rv-engine-menu-duration) ease;
 }
@@ -5547,6 +5545,10 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 .rv-engine-dropdown-popover:popover-open > :is(.rv-engine-dropdown-scrim, .rv-engine-dropdown-menu) {
   opacity: 1;
   pointer-events: auto;
+}
+
+.rv-engine-dropdown-popover:popover-open > .rv-engine-dropdown-scrim {
+  opacity: .5;
 }
 
 .rv-engine-dropdown-popover:popover-open > .rv-engine-dropdown-menu {
@@ -8181,7 +8183,7 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 /* The field labels read in the same white as the labels in the System Health popover. */
 .vz-dock-source-popover .mum-field-label { color: #fcfbff; }
 .drm-info-popover-backdrop:has(+ .vz-dock-source-popover) {
-  background: rgba(4, 6, 8, 0.6);
+  background: var(--popover-backdrop-background);
   backdrop-filter: none;
 }
 /* Dropdown menus portal to <body> at z-index 12000, under the popover (12200). */

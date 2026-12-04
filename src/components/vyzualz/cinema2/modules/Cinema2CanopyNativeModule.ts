@@ -104,8 +104,8 @@ export function createCinema2CanopyNativeModuleDefinition(
         moduleId: context.module.id,
         intent: 'world' as const,
         execute(execution: Cinema2ModuleRenderExecutionContext) {
-          if (!execution.depthAvailable) throw new Error(`Cinema 2.0 CANOPY module "${context.module.id}" requires a render target with a depth attachment.`)
-          if (!execution.camera) throw new Error(`Cinema 2.0 CANOPY module "${context.module.id}" requires final Camera Runtime state.`)
+          if (!execution.depthAvailable) throw new Error(`Cinema CANOPY module "${context.module.id}" requires a render target with a depth attachment.`)
+          if (!execution.camera) throw new Error(`Cinema CANOPY module "${context.module.id}" requires final Camera Runtime state.`)
           const p = context.parameters
           renderer.draw({
             viewProjection: execution.camera.viewProjectionMatrix,

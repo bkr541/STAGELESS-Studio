@@ -11,9 +11,9 @@ Phones use the same sign-in screen and Supabase session as desktop. After sign-i
 
 ## Screens
 `MobileApp.tsx` owns the shell: header (`RailWindowHeader` with the real page-scoped Notifications bell), the page body, and the bottom navigation.
-- **Perform** (`MobilePerformPage`): the production engine dropdown (all engines listed; only Cinema 2.0 is selectable on mobile, the rest are disabled), then Presets and Controls tabs. Presets is the real `Cinema2PresetsPanel` (SYSTEM / USER, search; USER comes from the signed-in account's preset catalog). Controls is the real `Cinema2InspectorPanel` (Design and React surfaces) bound to the live runtime.
-- **Pads** (`MobilePadsPage`): the real `ReactPerformancePads`, twelve a bank (Pads 1 and Pads 2). A pad whose destination is a Cinema 2.0 preset loads that preset; pads for other engines are disabled (`isMobileUsablePad`).
-- **Visualizer** (`MobileVisualizerPage`, `MobileAudioPanel`): the live Cinema 2.0 output, with a "Select preset to display" notice when no preset is loaded, and the audio source below it: Mic (Live Input) or Track. Track has a **Choose a file from this phone** button (the system file picker, one audio file at most 100 MB, played from the tap and not uploaded to the account) above the list of the user's saved tracks (loaded through `loadSavedTrackIntoEngine`).
+- **Perform** (`MobilePerformPage`): the production engine dropdown (all engines listed; only Cinema is selectable on mobile, the rest are disabled), then Presets and Controls tabs. Presets is the real `Cinema2PresetsPanel` (SYSTEM / USER, search; USER comes from the signed-in account's preset catalog). Controls is the real `Cinema2InspectorPanel` (Design and React surfaces) bound to the live runtime.
+- **Pads** (`MobilePadsPage`): the real `ReactPerformancePads`, twelve a bank (Pads 1 and Pads 2). A pad whose destination is a Cinema preset loads that preset; pads for other engines are disabled (`isMobileUsablePad`).
+- **Visualizer** (`MobileVisualizerPage`, `MobileAudioPanel`): the live Cinema output, with a "Select preset to display" notice when no preset is loaded, and the audio source below it: Mic (Live Input) or Track. Track has a **Choose a file from this phone** button (the system file picker, one audio file at most 100 MB, played from the tap and not uploaded to the account) above the list of the user's saved tracks (loaded through `loadSavedTrackIntoEngine`).
 - **Remote**: a mockup (static list of example desktops, buttons disabled).
 
 The stage is mounted by the shell, not by a page, and positioned over the Visualizer page's slot. It keeps its WebGL context while the user is on other pages (Perform's Controls needs the runtime), but rendering is suspended whenever the Visualizer page is not showing or the tab is hidden. A pad press or preset choice writes to the shared store (`cinema2Workspace`), which is what the stage renders.
@@ -33,8 +33,8 @@ Pad assignments follow the account (`docs/mobile-stage-links.md`, table `perform
 ## Not built yet
 - Casting (stage links over WebRTC: `docs/mobile-stage-links.md`).
 - Remote control of a desktop.
-- Engines other than Cinema 2.0.
+- Engines other than Cinema.
 - A phone-side fullscreen stage.
 
 ## Validation
-`mobileDevice.test.ts`, `MobilePads.test.tsx` (banks, pad to preset, unusable pads, disabled engines), `PerformancePadSync.test.ts`. Rendered in Chromium at 393 × 852 with the real Cinema 2.0 runtime (software GL): Perform, Controls, Pads, Visualizer, Remote, the empty Visualizer notice, a pad changing the loaded preset, and Live Input from a fake microphone. Not run on a real phone.
+`mobileDevice.test.ts`, `MobilePads.test.tsx` (banks, pad to preset, unusable pads, disabled engines), `PerformancePadSync.test.ts`. Rendered in Chromium at 393 × 852 with the real Cinema runtime (software GL): Perform, Controls, Pads, Visualizer, Remote, the empty Visualizer notice, a pad changing the loaded preset, and Live Input from a fake microphone. Not run on a real phone.

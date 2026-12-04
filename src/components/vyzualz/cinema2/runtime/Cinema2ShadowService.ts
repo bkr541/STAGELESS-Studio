@@ -173,7 +173,7 @@ export class Cinema2ShadowService {
     if (!texture || !framebuffer) {
       if (texture) gl.deleteTexture(texture)
       if (framebuffer) gl.deleteFramebuffer(framebuffer)
-      this.lastDiagnostic = 'Cinema 2.0 could not allocate the shadow map; shadows are off.'
+      this.lastDiagnostic = 'Cinema could not allocate the shadow map; shadows are off.'
       return null
     }
     const previousTexture = gl.getParameter(gl.TEXTURE_BINDING_2D) as WebGLTexture | null
@@ -198,7 +198,7 @@ export class Cinema2ShadowService {
     } catch (error) {
       gl.deleteFramebuffer(framebuffer)
       gl.deleteTexture(texture)
-      this.lastDiagnostic = `Cinema 2.0 could not create the shadow map (${error instanceof Error ? error.message : String(error)}); shadows are off.`
+      this.lastDiagnostic = `Cinema could not create the shadow map (${error instanceof Error ? error.message : String(error)}); shadows are off.`
       return null
     } finally {
       gl.bindTexture(gl.TEXTURE_2D, previousTexture)

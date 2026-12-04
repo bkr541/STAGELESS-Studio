@@ -60,7 +60,7 @@ export const CINEMA2_THREE_MODEL_REFERENCE_PRESET_MANIFEST: Readonly<Cinema2Nati
   revision: 1,
   metadata: Object.freeze({
     name: 'Three Model Reference',
-    description: 'Shipped glTF models lit by the shared Cinema 2.0 light rig, reflected in the wet floor and haze: the acceptance scene for the Three.js module.',
+    description: 'Shipped glTF models lit by the shared Cinema light rig, reflected in the wet floor and haze: the acceptance scene for the Three.js module.',
     tags: Object.freeze(['internal', 'reference', 'diagnostic', 'three']),
   }),
   scene: CINEMA2_ATMOSPHERE_REFERENCE_PILLAR_SCENE,

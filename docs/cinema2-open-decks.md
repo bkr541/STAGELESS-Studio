@@ -1,4 +1,4 @@
-# OPEN DECKS (Cinema 2.0)
+# OPEN DECKS (Cinema)
 
 Open Decks (`drmvyz.cinema2.open-decks`, reference role, revision 9) is a complete, stylized 3D CDJ. The complete CDJ sits horizontally on a wooden DJ table. Its lower chassis, circular jog wheel, transport buttons, search controls and tempo fader follow the supplied full-device layout while retaining the established gold-and-ink illustration style.
 

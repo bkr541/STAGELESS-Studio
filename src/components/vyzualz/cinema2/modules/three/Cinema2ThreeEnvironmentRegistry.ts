@@ -24,14 +24,14 @@ export class Cinema2ThreeEnvironmentRegistry {
 
   register(record: Cinema2ThreeEnvironmentRecord): void {
     const id = record.id?.trim()
-    if (!id) throw new Error('Cinema 2.0 environment ids must be non-empty.')
-    if (this.records.has(id)) throw new Error(`Cinema 2.0 environment "${id}" is already registered.`)
+    if (!id) throw new Error('Cinema environment ids must be non-empty.')
+    if (this.records.has(id)) throw new Error(`Cinema environment "${id}" is already registered.`)
     for (const url of [record.url, ...Object.values(record.variants ?? {})]) {
       if (!url || !url.startsWith('/') || url.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(url)) {
-        throw new Error(`Cinema 2.0 environment "${id}" must use an app-origin path (starting with "/"), not "${url}".`)
+        throw new Error(`Cinema environment "${id}" must use an app-origin path (starting with "/"), not "${url}".`)
       }
     }
-    if (!record.license?.trim()) throw new Error(`Cinema 2.0 environment "${id}" needs a license record.`)
+    if (!record.license?.trim()) throw new Error(`Cinema environment "${id}" needs a license record.`)
     this.records.set(id, Object.freeze({ ...record, id }))
   }
 

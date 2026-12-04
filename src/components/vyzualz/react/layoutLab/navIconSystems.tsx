@@ -409,7 +409,7 @@ const ring7 = (radius: number) => Array.from({ length: 7 }, (_, k) => {
   return { x: 16 + Math.cos(a) * radius, y: 16 + Math.sin(a) * radius }
 })
 export const NAV_REACT_ENGINE_OPTIONS: readonly ReactOption[] = Object.freeze([
-  { id: 'reactopt-e1', name: 'Cinema 2.0', detail: 'Composition-native visuals: a clapperboard over its frame', art: () => [P('b', 's', rr(8, 13, 16, 10, 2)), P('c', 'a', 'M8 10.6l16-3.2M12.2 9.8l-1.6 3.4M16.6 8.9 15 12.3M21 8l-1.6 3.4'), P('p', 'fa', 'M14.2 16.2v4l3.4-2Z')] },
+  { id: 'reactopt-e1', name: 'Cinema', detail: 'Composition-native visuals: a clapperboard over its frame', art: () => [P('b', 's', rr(8, 13, 16, 10, 2)), P('c', 'a', 'M8 10.6l16-3.2M12.2 9.8l-1.6 3.4M16.6 8.9 15 12.3M21 8l-1.6 3.4'), P('p', 'fa', 'M14.2 16.2v4l3.4-2Z')] },
   { id: 'reactopt-e2', name: 'Sound Drawing', detail: 'The oscilloscope: a screen, its graticule and the live trace', art: () => [P('m', 's', rr(7.5, 9, 17, 14, 3)), P('g', 's', 'M16 9.5v13M8 16h16', { style: { opacity: .3 } }), P('w', 'a', 'M9.5 16h2l1.5-4.5 2.5 9 2-4.5h3')] },
   { id: 'reactopt-e3', name: 'CANVAS', detail: 'Uploaded media in layers: a photo card over the stack', art: () => [P('b', 's', rr(10.5, 8, 13.5, 10, 2), { style: { opacity: .5 } }), P('f', 'ts', rr(8, 12, 13.5, 11, 2)), P('m', 'a', 'M10 20.5l3-4 2.2 2.6 1.8-2 2.4 3.4'), P('s', 'fa', circle(18, 15.6, 1.1))] },
   { id: 'reactopt-e4', name: 'LaserDMX', detail: 'A beam matrix: one source fanning five beams through the haze', art: () => [P('h', 's', 'M8.6 9.8Q16 6.4 23.4 9.8', { style: { opacity: .5 } }), P('b', 'a', 'M16 22L9 11.2M16 22 12.3 9.2M16 22V8.4M16 22l3.7-12.8M16 22l7-10.8'), P('d', 'fa', circle(16, 22.2, 1.7))] },

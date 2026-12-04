@@ -21,7 +21,7 @@ npm run verify:fast
 
 1. Repository hygiene
 2. The zero-import legacy Cinema boundary check
-3. Cinema 2.0 asset and decoder integrity checks
+3. Cinema asset and decoder integrity checks
 4. Asset-tool tests
 5. ESLint
 6. TypeScript type-checking

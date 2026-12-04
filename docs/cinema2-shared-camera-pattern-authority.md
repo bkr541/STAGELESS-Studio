@@ -1,4 +1,4 @@
-# Cinema 2.0 SYS-03: shared camera and pattern authority
+# Cinema SYS-03: shared camera and pattern authority
 
 ## Ownership and compatibility
 

@@ -71,7 +71,7 @@ export class Cinema2ThreeAssetCache {
   acquire(library: Cinema2ThreeLibrary, id: string, quality: Cinema2RenderQualityLevel): Promise<Cinema2ThreeLoadedAsset> {
     const record = this.registry.get(id)
     const url = this.registry.resolveUrl(id, quality)
-    if (!record || !url) return Promise.reject(new Cinema2ThreeAssetError('CINEMA2_THREE_ASSET_UNKNOWN', `Cinema 2.0 has no shipped 3D asset "${id}".`))
+    if (!record || !url) return Promise.reject(new Cinema2ThreeAssetError('CINEMA2_THREE_ASSET_UNKNOWN', `Cinema has no shipped 3D asset "${id}".`))
     const key = `${id}@${url}`
     let entry = this.entries.get(key)
     if (!entry) {
@@ -119,7 +119,7 @@ export class Cinema2ThreeAssetCache {
       loaded = await this.loadModel(library, record, url)
     } catch (error) {
       if (error instanceof Cinema2ThreeAssetError) throw error
-      throw new Cinema2ThreeAssetError('CINEMA2_THREE_ASSET_LOAD_FAILED', `Cinema 2.0 could not load 3D asset "${record.id}" from ${url}: ${error instanceof Error ? error.message : String(error)}`)
+      throw new Cinema2ThreeAssetError('CINEMA2_THREE_ASSET_LOAD_FAILED', `Cinema could not load 3D asset "${record.id}" from ${url}: ${error instanceof Error ? error.message : String(error)}`)
     }
     const model: Cinema2ThreeLoadedModel = (loaded as ThreeNamespace.Object3D).isObject3D ? { scene: loaded as ThreeNamespace.Object3D } : loaded as Cinema2ThreeLoadedModel
     const scene = model.scene

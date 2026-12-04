@@ -1,4 +1,4 @@
-# Cinema 2.0 · CRYSTAL DUST
+# Cinema · CRYSTAL DUST
 
 ## Authored specification · 2026-12-02
 
@@ -29,7 +29,7 @@ User-owned: model, palette, fit/yaw, minimum clearance, particle counts, reactiv
 
 ## Supplied source analysis and provenance
 
-Inspected `FarazShahid-glitterfx-v2.0.0-alpha.0-7-gb2d57d1.zip`, commit `b2d57d101f6f3417c75b3a461af1a69ee8500aa9`: README, architecture, WebGL particle renderer, glitter-shimmer/ember-storm GLSL, common behavior functions and ember CPU reference. Its renderer uses `depthTest: false`, screen-resolution placement and additive particles, so directly embedding it would repeat the overlay/depth problem. This implementation adapts its slow two-frequency shimmer, drag-limited buoyancy, turbulence and lifecycle fade into true 3D seeded shader motion, using Cinema 2.0's depth buffer and light/view-dependent crystal highlights. No package engine or second canvas is embedded.
+Inspected `FarazShahid-glitterfx-v2.0.0-alpha.0-7-gb2d57d1.zip`, commit `b2d57d101f6f3417c75b3a461af1a69ee8500aa9`: README, architecture, WebGL particle renderer, glitter-shimmer/ember-storm GLSL, common behavior functions and ember CPU reference. Its renderer uses `depthTest: false`, screen-resolution placement and additive particles, so directly embedding it would repeat the overlay/depth problem. This implementation adapts its slow two-frequency shimmer, drag-limited buoyancy, turbulence and lifecycle fade into true 3D seeded shader motion, using Cinema's depth buffer and light/view-dependent crystal highlights. No package engine or second canvas is embedded.
 
 The archive's LICENSE is the Unlicense (public-domain dedication, unrestricted adaptation, no warranty). The supplied archive remains in Downloads; inspected originals and visual evidence are ignored under `artifacts/crystal-dust/`. No external binary asset is needed. Authored shader adaptations are attributed in source.
 
@@ -41,6 +41,6 @@ Reference catalog role pending artistic acceptance. Validate manifest/convention
 
 - Ten focused preset tests and three targeted shared Auto Performance coverage checks pass. They cover compilation/authoring/catalog binding, programs, persistent GPU budgets, model replacement/material/transform restoration, exclusion uniforms, build/drop, pause/zero/lockoff/seek, velocity continuity, hard zeros, fog cleanup and baseline authority. The previously reported unrelated global coverage inventory mismatch was not rerun.
 - Focused ESLint, production build and whitespace checks pass. The production build retains the existing large-chunk advisory.
-- Actual Cinema 2.0 GPU runtime checks pass: default model, two depth-tested populations, zero ember count, build/drop envelopes, programs, zero/pause/lockoff, extreme particle budget/size, steady camera radius/elevation, portrait resize, re-entry and complete resource disposal (zero active leases). Shader/console errors and failed modules: zero. Front and side renders were visually inspected. A follow-up GPU run was necessary after correcting velocity continuity; no further visual tuning was made afterward.
+- Actual Cinema GPU runtime checks pass: default model, two depth-tested populations, zero ember count, build/drop envelopes, programs, zero/pause/lockoff, extreme particle budget/size, steady camera radius/elevation, portrait resize, re-entry and complete resource disposal (zero active leases). Shader/console errors and failed modules: zero. Front and side renders were visually inspected. A follow-up GPU run was necessary after correcting velocity continuity; no further visual tuning was made afterward.
 - Asset audit: zero policy violations. Standard development export dry run: 388.40 MiB uncompressed. Net addition: approximately 77 KiB of source, documentation and test harness code; runtime binary +0 bytes; test media +0 bytes. No originals removed, assets recompressed or package dependencies added. Temporary source inspection and render evidence remain ignored under `artifacts/crystal-dust/`.
 - Remaining acceptance: the user's artistic review, account-backed library selection through the full Studio UI, and measured frame-rate performance on lower-end hardware. Embers use aggregate warm spill lighting rather than hundreds of shadow-casting lights. Crystal grains have shader facet/specular highlights rather than refractive solid geometry; they are intentionally tiny particles. Haze is restrained depth fog, not a volumetric cloud simulation. Preset-card artwork was not generated. Changes remain uncommitted.

@@ -1,12 +1,12 @@
 # SUBSTATION
 
-`drmvyz.cinema2.substation` · public Cinema 2.0 system preset · catalog role `reference` (selectable review entry; keeper promotion follows the owner's visual acceptance)
+`drmvyz.cinema2.substation` · public Cinema system preset · catalog role `reference` (selectable review entry; keeper promotion follows the owner's visual acceptance)
 
 ## Scene
 
 A single monumental transformer chamber, composed around a dominant central housing, paired secondary housings and seven large ceramic insulators. Five logical sectors preserve the original routing controls, while a common mechanical foundation and side transfer pipes connect the hardware. The suspended segmented ring and two concentric floor circuits are physical geometry and graph-connected lighting paths. Electrical discharges connect actual terminal caps using a bounded pool of depth-tested instanced geometry.
 
-All geometry remains procedural, using the shared Cinema 2.0 renderer. Static geometry is merged by material and LED diffusers remain one instanced mesh. The original artwork should be recaptured after browser visual acceptance.
+All geometry remains procedural, using the shared Cinema renderer. Static geometry is merged by material and LED diffusers remain one instanced mesh. The original artwork should be recaptured after browser visual acceptance.
 
 ## Network and routing
 

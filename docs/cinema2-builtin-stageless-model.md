@@ -1,6 +1,6 @@
-# Cinema 2.0 built-in STAGELESS model
+# Cinema built-in STAGELESS model
 
-Cinema 2.0 bundles `public/cinema2/models/stageless-logo.glb` as the first-use model for replaceable model presets: the shared model effects, ION FIELD, COLOSSUS, EXOSKELETON, CHAMBER and BASS SIGIL. A saved user model still takes precedence. Removing the selection restores the built-in model. MONUMENT retains its authored typography default and typography fallback; authored scenes with their own assets retain their visual identity.
+Cinema bundles `public/cinema2/models/stageless-logo.glb` as the first-use model for replaceable model presets: the shared model effects, ION FIELD, COLOSSUS, EXOSKELETON, CHAMBER and BASS SIGIL. A saved user model still takes precedence. Removing the selection restores the built-in model. MONUMENT retains its authored typography default and typography fallback; authored scenes with their own assets retain their visual identity.
 
 The Source tab identifies the default as **STAGELESS · Built-in model**, with the brand silhouette as its thumbnail. The GLB ships inside the app, is loaded by the preset before rendering and uses the existing reference-counted asset/slot lifecycle. It requires no upload, signed URL, account lookup, texture download or additional decoder. The default is not inserted into users' private model libraries.
 

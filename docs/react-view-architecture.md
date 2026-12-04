@@ -165,14 +165,14 @@ Playlist sits immediately after Add Track on the left. Tap Tempo sits beside the
 
 | ID | Label | Live renderer ownership |
 | --- | --- | --- |
-| `cinema2` | Cinema 2.0 | `Cinema2Stage` → `Cinema2Runtime` |
-| `xyScope` | Sound Drawing XY | `XyScopeSurface` phosphor-beam text renderer (standalone, preset-free; see `docs/sound-drawing-xy.md`) |
+| `cinema2` | Cinema | `Cinema2Stage` → `Cinema2Runtime` |
+| `xyScope` | Sound Drawing | `XyScopeSurface` phosphor-beam text renderer (standalone, preset-free; see `docs/sound-drawing-xy.md`) |
 | `canvas` | CANVAS | `CanvasEngineSurface` from `ReactCanvasEngineShell.tsx` |
 | `laserDmx` | LaserDMX | `ReactPlaceholderCanvas` → LaserDMX renderer |
 | `pixGrid` | PixGrid | `PixGridSurface` |
 | `headliner` | HEADLINER | `HeadlinerStage` camera-effects renderer |
 
-Legacy Cinema, Shader Pads, Cinematic Worlds, and Sound Drawing IDs remain restore aliases only; none owns a public canvas, animation loop, or selectable workspace. Historical content is migrated into Cinema 2.0, and Sound Drawing selections and pads into Sound Drawing XY (see `docs/sound-drawing-xy.md`).
+Legacy Cinema, Shader Pads, Cinematic Worlds, and Sound Drawing IDs remain restore aliases only; none owns a public canvas, animation loop, or selectable workspace. Historical content is migrated into Cinema, and Sound Drawing selections and pads into Sound Drawing (see `docs/sound-drawing-xy.md`).
 
 Adding an engine requires updating the typed engine ID, catalog, workspace composition, state defaults and migrations, renderer routing, controls, presets or scene surface, diagnostics, tests, and documentation.
 
@@ -182,8 +182,8 @@ Current composition is resolved centrally:
 
 | Engine | Left rail | Preset surface | Lower workspace | Authoring overlay |
 | --- | --- | --- | --- | --- |
-| Cinema 2.0 | SOURCE + LAYERS | Native Cinema 2.0 presets | Track Map | None |
-| Sound Drawing XY | SOURCE + MEDIA (disabled until SVG artwork exists) | Native XY presets | Track Map + Performance Pads | None |
+| Cinema | SOURCE + LAYERS | Native Cinema presets | Track Map | None |
+| Sound Drawing | SOURCE + MEDIA (disabled until SVG artwork exists) | Native XY presets | Track Map + Performance Pads | None |
 | CANVAS | SOURCE + LAYERS | PRESETS | Track Map + Performance Pads | None |
 | LaserDMX | RIG + LAYERS | PRESETS | Track Map + Performance Pads | Show Director stage editor or Beam Matrix editor when enabled |
 | PixGrid | SETUP + MEDIA | PRESETS | Track Map + Performance Pads | PixGrid editor when enabled |
@@ -192,7 +192,7 @@ Current composition is resolved centrally:
 Track Map is shared by every React engine.
 
 Former Shader Pads and Cinematic Worlds identities are migration inputs only.
-They resolve to mapped Cinema 2.0 presets or a recoverable archive and never
+They resolve to mapped Cinema presets or a recoverable archive and never
 mount separate React-engine surfaces.
 
 ## Right-rail composition
@@ -200,7 +200,7 @@ mount separate React-engine surfaces.
 ### PRESETS / SCENES
 
 - Standard engine presets use `ReactPresetsPanel` and `ReactPresetCard`.
-- Cinema 2.0 uses `Cinema2PresetsPanel`, backed directly by the native preset registry.
+- Cinema uses `Cinema2PresetsPanel`, backed directly by the native preset registry.
 - Preset resolution remains within the active public engine family.
 - Legacy Cinema, Shader, and Cinematic identifiers resolve through the isolated
   compatibility migration instead of activating a retired preset surface.
@@ -302,7 +302,7 @@ See `docs/brand-kit.md` for personalization and overlay flow.
 
 ## Persistence
 
-Cinema 2.0 authored state is stored in the versioned `cinema2Workspace`
+Cinema authored state is stored in the versioned `cinema2Workspace`
 document. A data-only compatibility reader may read `drmvyz:cinema-store`,
 archive the complete historical document, and map known built-in provenance;
 it cannot import or construct the retired runtime, store, or workspace. Invalid

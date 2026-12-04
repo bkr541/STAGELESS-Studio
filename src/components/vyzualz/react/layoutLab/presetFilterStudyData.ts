@@ -1,3 +1,5 @@
+import { normalizeEngineSearchQuery } from '../engineSearch'
+
 export type Facet = 'name' | 'category' | 'favorite' | 'tag' | 'collection'
 export type Filters = Partial<Record<Facet, string[]>>
 export const DEFAULT_FILTERS: Filters = {}
@@ -37,7 +39,7 @@ export function toggleValue(values: readonly string[], value: string): string[] 
 }
 
 export function matchesPreset(preset: FilterPreset, query: string, filters: Filters): boolean {
-  if (!preset.name.toLowerCase().includes(query.trim().toLowerCase())) return false
+  if (!normalizeEngineSearchQuery(preset.name).toLowerCase().includes(normalizeEngineSearchQuery(query).trim().toLowerCase())) return false
   const fields: Record<Facet, readonly string[]> = {
     name: [preset.id], category: [preset.category], favorite: [preset.favorite ? 'yes' : 'no'],
     tag: preset.tags, collection: preset.collections.map(collection => collection.id),
@@ -56,7 +58,7 @@ export function appliedFilters(groups: readonly FilterGroup[], filters: Filters)
 
 // Treat search tokens as literal text, including punctuation in real tags.
 function searchTokens(query: string): string[] {
-  return query.trim().split(/\s+/).filter(Boolean).map(token => token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  return normalizeEngineSearchQuery(query).trim().split(/\s+/).filter(Boolean).map(token => token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
 }
 
 function metadataValues(preset: FilterPreset): readonly string[] {
@@ -97,13 +99,13 @@ export function getStudyMatchParts(value: string, query: string): { text: string
 /** Smart study only: every typed token must match at least one searchable field.
  * Rank title matches first; preserve the catalog's order within each rank. */
 export function searchStudyPresets(presets: readonly FilterPreset[], query: string): FilterPreset[] {
-  const needle = query.trim().toLowerCase()
+  const needle = normalizeEngineSearchQuery(query).trim().toLowerCase()
   if (!needle) return [...presets]
   const patterns = searchTokens(query).map(token => new RegExp(token, 'iu'))
   return presets.flatMap(preset => {
-    const name = preset.name.toLowerCase()
+    const name = normalizeEngineSearchQuery(preset.name).toLowerCase()
     const fields = [preset.name, ...metadataValues(preset)]
-    if (!patterns.every(pattern => fields.some(field => pattern.test(field)))) return []
+    if (!patterns.every(pattern => fields.some(field => pattern.test(normalizeEngineSearchQuery(field))))) return []
     const rank = name === needle ? 0 : name.startsWith(needle) ? 1 : name.includes(needle) ? 2 : 3
     return [{ preset, rank }]
   }).sort((a, b) => a.rank - b.rank).map(result => result.preset)

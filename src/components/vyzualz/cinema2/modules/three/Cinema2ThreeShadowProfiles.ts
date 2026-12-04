@@ -67,7 +67,7 @@ type ShadowLight = ThreeNamespace.DirectionalLight | ThreeNamespace.SpotLight | 
  * new one. Rect-area, hemisphere and ambient lights cannot cast shadows in Three; passing one is a programming error and throws.
  */
 export function applyCinema2ShadowToLight(light: ShadowLight, profile: Readonly<Cinema2ShadowProfile>): void {
-  if (!light.shadow) throw new Error(`Cinema 2.0 shadows: ${light.type} cannot cast shadows.`)
+  if (!light.shadow) throw new Error(`Cinema shadows: ${light.type} cannot cast shadows.`)
   const shadow = light.shadow
   if (shadow.mapSize.x !== profile.mapSize || shadow.mapSize.y !== profile.mapSize) {
     shadow.mapSize.set(profile.mapSize, profile.mapSize)

@@ -78,7 +78,7 @@ export const cinema2Object3DModuleDefinition: Readonly<Cinema2ModuleTypeDefiniti
           lineHeight: config.source.lineHeight,
           alignment: config.source.alignment,
         })
-    if (!geometry.ok) throw new Error(`Cinema 2.0 Object3D ${config.source.kind} geometry failed: ${geometry.error}`)
+    if (!geometry.ok) throw new Error(`Cinema Object3D ${config.source.kind} geometry failed: ${geometry.error}`)
 
     const renderer = context.resources.acquire(
       `object3d:${geometry.value.key}`,
@@ -96,10 +96,10 @@ export const cinema2Object3DModuleDefinition: Readonly<Cinema2ModuleTypeDefiniti
         const drawable = nodes.filter(node => node.visible && node.coordinateSpace === 'world')
         if (drawable.length === 0) return
         if (!execution.depthAvailable) {
-          throw new Error(`Cinema 2.0 Object3D module "${context.module.id}" requires a render target with a depth attachment.`)
+          throw new Error(`Cinema Object3D module "${context.module.id}" requires a render target with a depth attachment.`)
         }
         if (!execution.camera) {
-          throw new Error(`Cinema 2.0 Object3D module "${context.module.id}" requires final Camera Runtime state.`)
+          throw new Error(`Cinema Object3D module "${context.module.id}" requires final Camera Runtime state.`)
         }
         const color = resolveColor(context, 'color', config.material.color)
         const emissiveIntensity = resolveNumber(context, 'emissiveIntensity', config.material.emissiveIntensity, 0)
@@ -216,7 +216,7 @@ function parseFontData(value: string): opentype.Font {
     for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index)
     return opentype.parse(bytes.buffer)
   } catch (error) {
-    throw new Error(`Cinema 2.0 Object3D text font could not be parsed: ${error instanceof Error ? error.message : String(error)}`)
+    throw new Error(`Cinema Object3D text font could not be parsed: ${error instanceof Error ? error.message : String(error)}`)
   }
 }
 
