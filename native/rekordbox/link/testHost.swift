@@ -49,13 +49,6 @@ final class Fixture: NSObject, NSApplicationDelegate, NSTableViewDataSource, NST
         outline.expandItem(tree, expandChildren: true)
         table.selectRowIndexes(IndexSet(integer: 2), byExtendingSelection: false)
         print("ready"); fflush(stdout)
-        // An element that is destroyed and made again in the same place, so a kept reference to it goes stale.
-        var volatile = NSTextField(labelWithString: "volatile label")
-        volatile.frame = NSRect(x: 220, y: 20, width: 200, height: 24); content.addSubview(volatile)
-        Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { _ in
-            let next = NSTextField(labelWithString: "volatile label")
-            next.frame = volatile.frame; volatile.removeFromSuperview(); content.addSubview(next); volatile = next
-        }
         // Changes while being observed: a selection, a label and the row count.
         Timer.scheduledTimer(withTimeInterval: 2.5, repeats: true) { _ in
             let next = (self.table.selectedRow + 1) % 10

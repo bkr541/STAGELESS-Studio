@@ -2,7 +2,7 @@
 
 A test-recording mode that captures everything Rekordbox exposes through the macOS Accessibility API, so the next phase can be designed from evidence. It does not match tracks, change the database or change any visual behaviour.
 
-**Status (2026-12-04):** the first Rekordbox session has run ([results](stageless-link-sessions/2026-12-04/README.md)). A [maximum mode](stageless-link-sessions/2026-12-04/maximum-accessibility/README.md) was added afterwards; it is now what `./launch_logging.command` runs, and has not yet run against Rekordbox. This page describes ordinary discovery (`--basic`).
+**Status (2026-12-03):** built and tested against a stand-in macOS app. **Not yet run against Rekordbox.** Nothing here says what Rekordbox exposes; the next session will.
 
 ## 1. Where the original reader dropped information
 
@@ -34,12 +34,12 @@ after the session: scripts/rekordbox-discovery-report.mjs ─► catalogs, brows
 ### macOS Accessibility APIs used
 `AXUIElementCreateApplication`, `CopyAttributeNames`, `CopyAttributeValue`, `CopyMultipleAttributeValues`, `GetAttributeValueCount`, `CopyAttributeValues`, `CopyParameterizedAttributeNames`, `CopyParameterizedAttributeValue`, `CopyActionNames`, `CopyActionDescription`, `IsAttributeSettable`, `CopyElementAtPosition`, `GetPid`, `SetMessagingTimeout` (limits only this process's waiting), `AXObserverCreate`, `AddNotification`, `RemoveNotification`.
 
-**Ordinary discovery is read only.** No `PerformAction`, no posted input events, no process memory. The single `SetAttributeValue` call is limited to two accessibility activation attributes in maximum mode and is refused otherwise; tests check both.
+**Read only.** No `PerformAction`, no `SetAttributeValue`, no posted input events, no process memory; a test checks the source for these.
 
 ### What a scan records
 - Every element: role, subrole, every advertised attribute with its type, structural attributes asked even if not advertised, actions (names and descriptions, never performed), parameterized attribute names.
 - Typed values: string, int, float, bool, array, dict, url, date, data, point, size, rect, range, color, attributed string (with runs), element reference, error code, unknown (with Core Foundation type).
-- Parameterized reads: every table cell (`AXCellForColumnAndRow`, up to 200 rows × 40 columns; again when the row count changes and every 20th scan); text, attributed text, bounds, line and point queries on every element, with parameters derived from the element; run again when it changes. Unknown parameter types are listed as not evaluated.
+- Parameterized reads: every table cell (`AXCellForColumnAndRow`, up to 200 rows × 40 columns; again when the row count changes and every 20th scan); text, attributed text, bounds, line and point queries on up to 5 elements per role. Unknown parameter types are listed as not evaluated.
 - Whether each attribute is settable (information only).
 - Hit tests: a grid over every Rekordbox window (first scan, then after changes, at most every 30 s), plus **the pointer**: hold it still for 1 second over anything in Rekordbox and that element and its ancestors are recorded in full.
 - Notifications: 37 names registered on the application, windows, tables, outlines and fields; each registration's success or error is recorded.
@@ -84,7 +84,7 @@ Availability is classified as Successfully extracted, Partially extracted, Adver
 - Settings → STAGELESS Link → Integration on. Rekordbox layout: 2Deck Horizontal.
 - Do not use this during a real performance: whether scanning slows Rekordbox is not yet known.
 
-**Start:** `./launch_logging.command --basic` (other options: `--no-shots`, `--no-discovery`). Accept the Screen Recording and Accessibility prompts if asked.
+**Start:** `./launch_logging.command` (options: `--no-shots`, `--no-discovery`). Accept the Screen Recording and Accessibility prompts if asked.
 
 **During:** keep the screen unlocked. **Wait about 20 seconds after each step**, so a scan completes while that state is on screen. Where it says *point*, hold the pointer still over the item for 2 seconds.
 

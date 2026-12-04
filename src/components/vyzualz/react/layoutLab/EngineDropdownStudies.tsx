@@ -8,6 +8,7 @@ import { CinemaEngineConcepts } from './CinemaEngineConcepts'
 import { CanvasEngineConcepts } from './CanvasEngineConcepts'
 import { CinemaSculptureHybrids } from './CinemaSculptureHybrids'
 import { CinemaPortalConcepts } from './CinemaPortalConcepts'
+import { CinemaDomeConcepts } from './CinemaDomeConcepts'
 
 /**
  * Blueprint and image treatments use the production card dimensions and shared engine typography.
@@ -100,5 +101,6 @@ export function EngineDropdownStudies() {
     <CanvasEngineConcepts />
     <CinemaSculptureHybrids />
     <CinemaPortalConcepts />
+    <CinemaDomeConcepts />
   </div>
 }

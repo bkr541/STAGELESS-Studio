@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { CINEMA2_DEATH_RAY_PRESET_MANIFEST as manifest, CINEMA2_DEATH_RAY_PRESET_ID, deathRayParameterId } from '../presets/Cinema2DeathRayPreset';
 import { cinema2NativePresetRegistry } from '../presets/Cinema2PresetRegistry';
 import { validateCinema2PresetAuthoringConventions } from '../presets/Cinema2PresetAuthoring';
-import { DEATH_RAY_FORMATIONS, DEATH_RAY_LASERS, DEATH_RAY_PATTERN_IDS, deathRayFormation, deathRayLaserTarget, deathRayProgram } from '../modules/deathRay/Cinema2DeathRayPatterns';
+import { DEATH_RAY_FORMATIONS, DEATH_RAY_LASERS, DEATH_RAY_PATTERN_IDS, deathRayEyeFiring, deathRayFormation, deathRayLaserTarget, deathRayProgram } from '../modules/deathRay/Cinema2DeathRayPatterns';
 describe('DEATH RAY production contract', () => {
     it('is registered, compiles, and uses the shared renderer and four parent groups', () => {
         expect(cinema2NativePresetRegistry.has(CINEMA2_DEATH_RAY_PRESET_ID)).toBe(true);
@@ -147,3 +147,80 @@ it('locks native motion to the local BPM Sync control, freezes pause and resets 
  expect(run(120,true)).toBeCloseTo(2,4);expect(run(60,true)).toBeCloseTo(1,4)
  expect(run(60,false)).toBeCloseTo(run(120,false),4)
 })
+
+
+describe('DEATH RAY independent firing', () => {
+    it('gives every skull and eye its own repeating bursts and true rests in every pattern and optical mode', () => {
+        const patternSignatures = new Set<string>();
+        for (const pattern of DEATH_RAY_PATTERN_IDS) {
+            for (const mode of DEATH_RAY_LASERS) {
+                const heads = Array.from({ length: 6 }, (_, head) => [0, 1].map(eye =>
+                    Array.from({ length: 1024 }, (_, tick) => deathRayEyeFiring(pattern, head, eye, tick / 64, mode))));
+                for (const eyes of heads) {
+                    for (const samples of eyes) {
+                        expect(samples.every(value => Number.isFinite(value) && value >= 0 && value <= 1)).toBe(true);
+                        expect(samples.some(value => value > .5)).toBe(true);
+                        expect(samples.filter(value => value === 0).length).toBeGreaterThan(samples.length / 2);
+                    }
+                    expect(eyes[0]).not.toEqual(eyes[1]);
+                }
+                const signatures = heads.map(eyes => eyes.map(samples => samples.map(value => value > .01 ? '1' : '0').join('')).join('/'));
+                expect(new Set(signatures).size).toBe(6);
+                if (mode === 'focus') patternSignatures.add(signatures.join('|'));
+            }
+        }
+        expect(patternSignatures.size).toBe(8);
+        for (const beat of [-.1, 0, .0625, 17.3, 1000000.1]) {
+            const sample = deathRayEyeFiring('crossfire', 4, 1, beat);
+            deathRayEyeFiring('annihilation', 0, 0, beat + 100);
+            expect(deathRayEyeFiring('crossfire', 4, 1, beat)).toBe(sample);
+        }
+        expect(deathRayEyeFiring('sentinel', 0, 0, NaN)).toBe(0);
+    });
+
+    it('drives pooled beams independently, keeps accents inside firing windows, and fully suppresses muted/resting optics', async () => {
+        const root = await structuralModel();
+        const scene = new Cinema2DeathRayScene({ THREE } as unknown as Cinema2ThreeLibrary, root);
+        const values = new Map(manifest.parameters!.map(p => [String(p.id).replace('death-ray-', '').replace(/-([a-z])/g, (_, c: string) => c.toUpperCase()), p.defaultValue]));
+        values.set('formation', 'legion'); values.set('laserMode', 'focus'); values.set('pulse', 2);
+        const parameters = { get: (name: string) => values.get(name) } as never;
+        const signatures = Array.from({ length: 6 }, () => '');
+        let fireBeat = 0;
+        try {
+            for (let tick = 0; tick < 128; tick++) {
+                const beat = tick / 16;
+                scene.update(parameters, deathRayProgram('crossfire', beat), beat, .016, tick === 0, [3, 1, 12]);
+                scene.heads.forEach((head, index) => {
+                    signatures[index] += head.beams.map(beam => beam.visible ? '1' : '0').join('');
+                    head.beams.forEach((beam, eye) => {
+                        if (beam.visible) fireBeat = beat;
+                        if (deathRayEyeFiring('crossfire', index, eye, beat, 'focus') === 0) {
+                            expect(beam.material.uniforms.power!.value).toBe(0);
+                            expect(beam.visible).toBe(false);
+                            expect(head.impacts[eye]!.visible).toBe(false);
+                        }
+                        const core = head.cores[eye]!;
+                        expect(core.geometry.type).toBe('CylinderGeometry');
+                        expect(core.visible).toBe(beam.visible);
+                        expect(core.position.distanceTo(beam.position)).toBeLessThan(1e-8);
+                        expect(core.quaternion.angleTo(beam.quaternion)).toBeLessThan(1e-7);
+                        expect(core.scale.y).toBe(beam.scale.y);
+                        expect(beam.scale.x).toBeGreaterThan(core.scale.x * 6);
+                    });
+                });
+            }
+            expect(new Set(signatures).size).toBe(6);
+            expect(new Set(scene.heads.flatMap(head => head.eyes.map(eye => (eye as THREE.Mesh).material))).size).toBe(12);
+            expect(new Set(scene.heads.flatMap(head => head.impacts.map(hit => hit.material))).size).toBe(12);
+            const program = deathRayProgram('crossfire', fireBeat);
+            for (const name of ['laserIntensity', 'opticalActivity', 'intensity']) {
+                const saved = values.get(name)!; values.set(name, 0);
+                scene.update(parameters, program, fireBeat, .016, false, [3, 1, 12]);
+                expect(scene.heads.every(head => head.beams.every(beam => !beam.visible && beam.material.uniforms.power!.value === 0) && head.cores.every(core => !core.visible))).toBe(true);
+                values.set(name, saved);
+            }
+            scene.update(parameters, program, fireBeat, .016, false, [3, 1, 12], { rest: true, targetLevels: {} } as never);
+            expect(scene.heads.every(head => head.beams.every(beam => !beam.visible) && head.cores.every(core => !core.visible))).toBe(true);
+        } finally { scene.dispose(); }
+    });
+});

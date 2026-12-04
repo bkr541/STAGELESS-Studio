@@ -6,6 +6,7 @@ export type DeathRayFormation = typeof DEATH_RAY_FORMATIONS[number];
 export const DEATH_RAY_LASERS = ['focus', 'sweep', 'cross', 'fan', 'pulse', 'radial'] as const;
 export type DeathRayLaser = typeof DEATH_RAY_LASERS[number];
 export interface DeathRayProgram {
+    pattern: DeathRayPattern;
     formation: DeathRayFormation;
     laser: DeathRayLaser;
     speed: number;
@@ -15,21 +16,45 @@ export interface DeathRayProgram {
     lock: number;
 }
 const smooth = (v: number) => { const x = Math.max(0, Math.min(1, v)); return x * x * (3 - 2 * x); };
+// Each skull owns a different sixteen-step rhythm; the second eye answers it
+// three steps later. No random/timer state: pause and seek use the same beat.
+const FIRING_RHYTHMS = [
+    '1000100010001000', '0010010000100100', '0001000100010001',
+    '1010000010100000', '0000101000010010', '0100000101000000',
+] as const;
+const FIRING_PROFILES: Record<DeathRayPattern, readonly [number, number, number]> = {
+    sentinel: [2, .38, 0], surveillance: [2, .58, 2], crossfire: [4, .5, 3],
+    overclock: [4, .45, 5], lockdown: [2, .42, 7], inversion: [3, .5, 9],
+    annihilation: [4, .38, 11], singularity: [1, .55, 13],
+};
+/** Short firing envelopes with real rests, independent for every skull/eye. */
+export function deathRayEyeFiring(pattern: DeathRayPattern, head: number, eye: number, beat: number, mode?: DeathRayLaser): number {
+    if (!Number.isFinite(beat)) return 0;
+    const [rate, authoredDuty, offset] = FIRING_PROFILES[pattern];
+    const time = beat * Math.min(4, rate * (mode === 'pulse' ? 2 : 1));
+    const step = Math.floor(time), phase = time - step;
+    const duty = mode === 'pulse' ? Math.max(.36, authoredDuty * .8) : authoredDuty;
+    const index = ((step + offset + eye * 3) % 16 + 16) % 16;
+    const rhythm = FIRING_RHYTHMS[head]!;
+    if (rhythm[index] !== '1' || phase >= duty) return 0;
+    const attack = smooth(phase / .035), release = 1 - smooth((phase - duty * .65) / (duty * .35));
+    return attack * release * ((step + head + eye) % 3 === 0 ? 1 : .78);
+}
 /** Phrase-authored programs, not an energy classifier. They run with the shared beat clock in silence/idle too. */
 export function deathRayProgram(pattern: DeathRayPattern, beat: number): DeathRayProgram {
     const phrase = ((beat % 32) + 32) % 32, wave = Math.sin(beat * Math.PI / 8);
     switch (pattern) {
-        case 'surveillance': return { formation: 'duality', laser: 'sweep', speed: .22, tilt: .18, optical: .45, compression: 0, lock: 0 };
-        case 'crossfire': return { formation: 'trinity', laser: 'cross', speed: .48, tilt: -.14, optical: .8, compression: 0, lock: 0 };
-        case 'overclock': return { formation: 'orbital', laser: 'fan', speed: .55 + .8 * smooth(phrase / 24), tilt: .25, optical: .85, compression: .12 * wave, lock: 0 };
-        case 'lockdown': return { formation: 'trinity', laser: 'focus', speed: .65, tilt: 0, optical: .65, compression: .1, lock: 1 - smooth((((beat % 4) + 4) % 4 - 2.7) / .8) };
-        case 'inversion': return { formation: 'orbital', laser: 'sweep', speed: .65 * Math.cos(beat * Math.PI / 16), tilt: .65 * wave, optical: .6, compression: .15 * wave, lock: 0 };
-        case 'annihilation': return { formation: 'legion', laser: phrase % 8 < 4 ? 'radial' : 'cross', speed: 1.15, tilt: .25 * wave, optical: phrase % 8 < 6 ? 1 : .25, compression: .12 * wave, lock: phrase % 8 > 6 ? .65 : 0 };
+        case 'surveillance': return { pattern, formation: 'duality', laser: 'sweep', speed: .22, tilt: .18, optical: .45, compression: 0, lock: 0 };
+        case 'crossfire': return { pattern, formation: 'trinity', laser: 'cross', speed: .48, tilt: -.14, optical: .8, compression: 0, lock: 0 };
+        case 'overclock': return { pattern, formation: 'orbital', laser: 'fan', speed: .55 + .8 * smooth(phrase / 24), tilt: .25, optical: .85, compression: .12 * wave, lock: 0 };
+        case 'lockdown': return { pattern, formation: 'trinity', laser: 'focus', speed: .65, tilt: 0, optical: .65, compression: .1, lock: 1 - smooth((((beat % 4) + 4) % 4 - 2.7) / .8) };
+        case 'inversion': return { pattern, formation: 'orbital', laser: 'sweep', speed: .65 * Math.cos(beat * Math.PI / 16), tilt: .65 * wave, optical: .6, compression: .15 * wave, lock: 0 };
+        case 'annihilation': return { pattern, formation: 'legion', laser: phrase % 8 < 4 ? 'radial' : 'cross', speed: 1.15, tilt: .25 * wave, optical: phrase % 8 < 6 ? 1 : .25, compression: .12 * wave, lock: phrase % 8 > 6 ? .65 : 0 };
         case 'singularity': {
             const charge = smooth(phrase / 22), release = smooth((phrase - 24) / 6);
-            return { formation: 'convergence', laser: 'focus', speed: .55 * (1 - charge) + release, tilt: 0, optical: .2 + .8 * charge, compression: .62 * charge * (1 - release), lock: charge * (1 - release) };
+            return { pattern, formation: 'convergence', laser: 'focus', speed: .55 * (1 - charge) + release, tilt: 0, optical: .2 + .8 * charge, compression: .62 * charge * (1 - release), lock: charge * (1 - release) };
         }
-        default: return { formation: 'sentinel', laser: 'pulse', speed: .09, tilt: .04, optical: .42, compression: 0, lock: 0 };
+        default: return { pattern, formation: 'sentinel', laser: 'pulse', speed: .09, tilt: .04, optical: .42, compression: 0, lock: 0 };
     }
 }
 export interface DeathRayPose {

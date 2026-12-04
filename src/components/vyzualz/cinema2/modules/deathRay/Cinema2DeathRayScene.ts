@@ -2,20 +2,24 @@ import type { MusicalPerformance } from '../../choreography/musical/types';
 import type * as T from 'three';
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary';
 import type { Cinema2ModuleParameterReadFacet } from '../Cinema2ModuleContracts';
-import { deathRayFormation, deathRayLaserTarget, type DeathRayFormation, type DeathRayLaser, type DeathRayProgram } from './Cinema2DeathRayPatterns';
+import { deathRayEyeFiring, deathRayFormation, deathRayLaserTarget, type DeathRayFormation, type DeathRayLaser, type DeathRayProgram } from './Cinema2DeathRayPatterns';
 type Head = {
     root: T.Group;
     jaw: T.Group;
     eyes: T.Object3D[];
     beams: T.Mesh<T.PlaneGeometry, T.ShaderMaterial>[];
+    cores: T.Mesh<T.CylinderGeometry, T.MeshBasicMaterial>[];
     impacts: T.Mesh[];
     direction: T.Vector3[];
 };
 const beamVertex = `varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const beamFragment = `varying vec2 vUv; uniform vec3 color; uniform vec3 highlight; uniform float power; uniform float phase;
-void main(){float x=abs(vUv.x-.5)*2.;float core=1.-smoothstep(.025,.025+fwidth(x)*1.1,x);float sheath=exp(-x*x*55.);float mist=exp(-x*x*8.)*.09;
-float ends=smoothstep(0.,.025,vUv.y)*(1.-smoothstep(.94,1.,vUv.y));float modulation=.92+.08*sin(vUv.y*55.-phase*3.);
-vec3 light=color*(sheath*.8+mist)+highlight*core*2.;gl_FragColor=vec4(light*power*modulation,clamp((core+sheath*.65+mist)*ends,0.,1.));}`;
+const beamFragment = `varying vec2 vUv; uniform vec3 color; uniform vec3 highlight; uniform float power;
+void main(){float x=abs(vUv.x-.5)*2.;float aa=max(fwidth(x),.001);
+float core=1.-smoothstep(max(0.,.18-aa*.5),.18+aa*.5,x);
+float sheath=1.-smoothstep(.16,.6,x);float halo=exp(-x*x*7.)*.25;
+float ends=smoothstep(0.,.006,vUv.y)*(1.-smoothstep(.985,1.,vUv.y));
+vec3 light=mix(color,highlight,.6)*core*3.2+color*(sheath*2.+halo);
+gl_FragColor=vec4(light*power,clamp((core+sheath*.85+halo)*ends,0.,1.));}`;
 /** Owns only this preset's pooled meshes. Cinema owns the renderer, camera, cache, IBL and output graph. */
 export class Cinema2DeathRayScene {
     readonly group: T.Group;
@@ -38,7 +42,6 @@ export class Cinema2DeathRayScene {
     private readonly normal: T.Vector3;
     private readonly eyeCamera: T.Vector3;
     private readonly basis: T.Matrix4;
-    private readonly up: T.Vector3;
     private readonly lightPhase = { value: 0 };
     private initialized = false;
     private materialKey = '';
@@ -59,7 +62,6 @@ export class Cinema2DeathRayScene {
         this.right = new THREE.Vector3();
         this.normal = new THREE.Vector3();
         this.eyeCamera = new THREE.Vector3();
-        this.up = new THREE.Vector3(0, 1, 0);
         this.basis = new THREE.Matrix4();
         const template = root.clone(true);
         root.traverse(o => { const mesh = o as T.Mesh; if (!mesh.isMesh)
@@ -74,8 +76,7 @@ export class Cinema2DeathRayScene {
         this.original.forEach(o => { o.visible = false; });
         root.add(this.group);
         const plane = this.own(new THREE.PlaneGeometry(1, 1)), sphere = this.own(new THREE.SphereGeometry(1, 12, 8));
-        const socket = this.mat(new THREE.MeshBasicMaterial({ color: 0xff1838, toneMapped: false }));
-        const impact = this.mat(new THREE.MeshBasicMaterial({ color: 0xff1838, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+        const shaft = this.own(new THREE.CylinderGeometry(1, 1, 1, 8, 1, true));
         for (let i = 0; i < 6; i++) {
             const head = new THREE.Group();
             head.name = `death-ray-head-${i}`;
@@ -94,27 +95,40 @@ export class Cinema2DeathRayScene {
             model.traverse(o => { if (o.name === 'Jaw' || o.name === 'LowTeeth')
                 moving.push(o); });
             moving.forEach(o => jaw.attach(o));
-            const eyes: T.Object3D[] = [], beams: Head['beams'] = [], impacts: T.Mesh[] = [];
+            const eyes: T.Object3D[] = [], beams: Head['beams'] = [], cores: Head['cores'] = [], impacts: T.Mesh[] = [];
             for (let eye = 0; eye < 2; eye++) {
+                const socket = this.mat(new THREE.MeshBasicMaterial({ color: 0xff1838, toneMapped: false }));
+                const impact = this.mat(new THREE.MeshBasicMaterial({ color: 0xff1838, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
                 const socketMesh = new THREE.Mesh(sphere, socket);
                 socketMesh.name = `death-ray-eye-${eye}`;
                 socketMesh.position.set(eye === 0 ? -.32 : .32, -.18, .925);
                 socketMesh.scale.setScalar(.055);
                 model.add(socketMesh);
                 eyes.push(socketMesh);
-                const material = this.mat(new THREE.ShaderMaterial({ vertexShader: beamVertex, fragmentShader: beamFragment, uniforms: { color: { value: new THREE.Color('#ff1838') }, highlight: { value: new THREE.Color('#fff2ef') }, power: { value: 1 }, phase: { value: 0 } }, side: THREE.DoubleSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+                const material = this.mat(new THREE.ShaderMaterial({ vertexShader: beamVertex, fragmentShader: beamFragment, uniforms: { color: { value: new THREE.Color('#ff1838') }, highlight: { value: new THREE.Color('#fff2ef') }, power: { value: 1 } }, side: THREE.DoubleSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
                 const beam = new THREE.Mesh(plane, material);
                 beam.name = `death-ray-beam-${i}-${eye}`;
                 beam.frustumCulled = false;
+                beam.visible = false;
                 this.group.add(beam);
                 beams.push(beam);
+                const core = new THREE.Mesh(shaft, this.mat(new THREE.MeshBasicMaterial({
+                    color: '#fff2ef', transparent: true, blending: THREE.AdditiveBlending,
+                    depthWrite: false, toneMapped: false, fog: false,
+                })));
+                core.name = `death-ray-core-${i}-${eye}`;
+                core.frustumCulled = false;
+                core.visible = false;
+                this.group.add(core);
+                cores.push(core);
                 const hit = new THREE.Mesh(sphere, impact);
                 hit.scale.setScalar(.055);
+                hit.visible = false;
                 this.group.add(hit);
                 impacts.push(hit);
             }
             this.formation.add(head);
-            this.heads.push({ root: head, jaw, eyes, beams, impacts, direction: [new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, 1)] });
+            this.heads.push({ root: head, jaw, eyes, beams, cores, impacts, direction: [new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, 1)] });
         }
         template.clear();
         this.buildMachine();
@@ -215,14 +229,12 @@ export class Cinema2DeathRayScene {
             this.lamps[0]!.emissive.copy(laser);
             this.lamps[1]!.emissive.copy(support);
             this.heads.forEach(h => h.beams.forEach(b => { (b.material.uniforms.color!.value as T.Color).copy(laser); (b.material.uniforms.highlight!.value as T.Color).copy(color('highlightColor', '#fff2ef')); }));
-            (this.heads[0]!.eyes[0] as T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>).material.color.copy(laser);
-            (this.heads[0]!.impacts[0]!.material as T.MeshBasicMaterial).color.copy(laser);
+            this.heads.forEach(h => h.impacts.forEach(hit => (hit.material as T.MeshBasicMaterial).color.copy(laser)));
             this.lights.forEach(l => l.color.copy(laser));
             this.materialKey = key;
         }
         const optical = n('opticalActivity', 1, 0, 2) * program.optical, charge = n('laserIntensity', 1, 0, 3), pulse = n('pulse', 0, 0, 2), width = n('beamWidth', 1, .25, 3);
-        const energy = optical * charge * (mode === 'pulse' ? .18 + .82 * Math.pow(Math.max(0, Math.cos(beat * Math.PI)), 18) : .75 + .25 * Math.sin(beat * Math.PI) ** 2) + pulse * charge;
-        (this.heads[0]!.eyes[0] as T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>).material.color.copy(this.heads[0]!.beams[0]!.material.uniforms.color!.value as T.Color).multiplyScalar(n('intensity',1,0,2));
+        const energy = optical * charge * (1 + pulse * .75);
         this.eyeCamera.set(...(camera ?? [0, 0, 12]));
         this.formation.rotation.set(program.tilt * .15 * motion, .08 * Math.sin(beat * .09) * motion, program.tilt * .3 * motion);
         this.formation.updateMatrixWorld(true);
@@ -259,20 +271,29 @@ export class Cinema2DeathRayScene {
                 this.end.copy(this.origin).addScaledVector(this.dir, length);
                 this.right.copy(this.eyeCamera).sub(this.origin).cross(this.dir).normalize();
                 if (this.right.lengthSq() < .01)
-                    this.right.copy(this.up).cross(this.dir).normalize();
+                    this.right.set(Math.abs(this.dir.y) > .9 ? 1 : 0, Math.abs(this.dir.y) > .9 ? 0 : 1, 0).cross(this.dir).normalize();
                 this.normal.copy(this.right).cross(this.dir).normalize();
                 this.basis.makeBasis(this.right, this.dir, this.normal);
                 beam.quaternion.setFromRotationMatrix(this.basis);
                 beam.position.copy(this.origin).addScaledVector(this.dir, length * .5);
-                beam.scale.set(.16 * width, length, 1);
-                const score = musical ? (musical.rest ? .08 : .6 + .8 * (musical.targetLevels[`eye:${i * 2 + eye}`] ?? 0)) : 1;
-                const level = energy * score * n('intensity', 1, 0, 2) * (formation === 'legion' ? .4 + .6 * Math.max(0, Math.cos(beat * .8 - i)) : 1);
+                beam.scale.set(.34 * width, length, 1);
+                const score = musical ? (musical.rest ? 0 : .6 + .8 * (musical.targetLevels[`eye:${i * 2 + eye}`] ?? 0)) : 1;
+                const firing = deathRayEyeFiring(program.pattern, i, eye, beat, mode);
+                const level = energy * score * firing * n('intensity', 1, 0, 2);
                 beam.material.uniforms.power!.value = level;
-                beam.material.uniforms.phase!.value = beat;
                 beam.visible = h.root.position.z > -35 && level > .005;
+                const core = h.cores[eye]!;
+                core.position.copy(beam.position);
+                core.quaternion.copy(beam.quaternion);
+                core.scale.set(.024 * width, length, .024 * width);
+                core.material.color.copy(beam.material.uniforms.color!.value as T.Color)
+                    .lerp(beam.material.uniforms.highlight!.value as T.Color, .72).multiplyScalar(level * 1.8);
+                core.visible = beam.visible;
                 hit.position.copy(this.end);
                 hit.scale.setScalar(.035 + .045 * level);
                 hit.visible = beam.visible && length >= Math.min(wall, cap) - .01;
+                (hit.material as T.MeshBasicMaterial).opacity = Math.min(.9, level);
+                (socket as T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>).material.color.copy(beam.material.uniforms.color!.value as T.Color).multiplyScalar(n('intensity',1,0,2) * (.12 + Math.min(2, level) * .85));
                 socket.scale.setScalar((.044 + .013 * n('opticalGlow', 1, 0, 3)) * (1 + Math.min(1, level) * .25));
                 if (i === 0) {
                     this.lights[eye]!.position.copy(this.origin);
@@ -303,6 +324,6 @@ export class Cinema2DeathRayScene {
         for (const material of this.metals)
             material.envMap = scene.environment;
     }
-    inspect() { return { heads: this.heads.map(h => ({ position: h.root.position.toArray(), rotation: h.root.rotation.toArray().slice(0, 3), eyes: h.eyes.map(e => e.getWorldPosition(this.v).toArray()), beamOrigins: h.beams.map(b => b.position.clone().addScaledVector(this.dir.set(0, 1, 0).applyQuaternion(b.quaternion), -b.scale.y * .5).toArray()) })), layers: this.layers.map((g, i) => ({ name: g.name, rotation: g.rotation.toArray().slice(0, 3), speed: this.speed[i] })), ownedGeometries: this.geometry.length, ownedMaterials: this.materials.length }; }
+    inspect() { return { heads: this.heads.map(h => ({ position: h.root.position.toArray(), rotation: h.root.rotation.toArray().slice(0, 3), eyes: h.eyes.map(e => e.getWorldPosition(this.v).toArray()), beamLevels: h.beams.map(b => b.material.uniforms.power!.value as number), beamVisible: h.beams.map(b => b.visible), beamWidths: h.beams.map(b => b.scale.x), beamOrigins: h.beams.map(b => b.position.clone().addScaledVector(this.dir.set(0, 1, 0).applyQuaternion(b.quaternion), -b.scale.y * .5).toArray()) })), layers: this.layers.map((g, i) => ({ name: g.name, rotation: g.rotation.toArray().slice(0, 3), speed: this.speed[i] })), ownedGeometries: this.geometry.length, ownedMaterials: this.materials.length }; }
     dispose(): void { this.group.removeFromParent(); this.geometry.forEach(g => g.dispose()); this.materials.forEach(m => m.dispose()); this.original.forEach(o => { o.visible = true; }); this.heads.length = 0; this.layers.length = 0; }
 }
