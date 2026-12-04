@@ -17,10 +17,10 @@ describe('Layout Lab engine dropdown studies', () => {
     await act(async () => root.render(<EngineDropdownStudies />))
     const rows = [...host.querySelectorAll<HTMLElement>('[data-engine-study]')]
     expect(rows.map(row => row.dataset.engineStudy)).toEqual(['rail', 'tile', 'wash', 'grid', 'inset', 'cinema-still', 'film-gate', 'sleeve', 'lightbox',
-      'luminous-performance-fields', 'engine-architecture-diagrams', 'minimal-dark-material-surfaces', 'branded-abstract-worlds', 'prismatic-optics', 'cinema-concepts'])
+      'luminous-performance-fields', 'engine-architecture-diagrams', 'minimal-dark-material-surfaces', 'branded-abstract-worlds', 'prismatic-optics', 'cinema-concepts', 'canvas-concepts', 'cinema-hybrids', 'cinema-portals'])
     expect(rows.filter(row => row.dataset.engineStudySourceRow).map(row => row.dataset.engineStudySourceRow)).toEqual(['1', '2', '3', '5', '6'])
     for (const row of rows) {
-      if (row.dataset.engineStudy === 'cinema-concepts') continue
+      if (['cinema-concepts', 'canvas-concepts', 'cinema-hybrids', 'cinema-portals'].includes(row.dataset.engineStudy!)) continue
       const cards = [...row.querySelectorAll<HTMLButtonElement>('button[role="option"]')]
       expect(cards.map(card => card.dataset.engine)).toEqual([...REACT_ENGINE_IDS])
       expect(cards.map(card => card.querySelector('.rv-engine-dropdown-label')?.textContent)).toEqual(REACT_ENGINE_IDS.map(id => REACT_ENGINE_CATALOG[id].label))
@@ -42,7 +42,7 @@ describe('Layout Lab engine dropdown studies', () => {
   it('appends six distinct Cinema concepts and keeps their selection local', async () => {
     await act(async () => root.render(<EngineDropdownStudies />))
     const row = host.querySelector('[data-engine-study="cinema-concepts"]')!
-    expect(host.querySelector('.ll-eng-studies')?.lastElementChild).toBe(row)
+    expect(row.nextElementSibling?.getAttribute('data-engine-study')).toBe('canvas-concepts')
     const cards = [...row.querySelectorAll<HTMLButtonElement>('[data-cinema-concept]')]
     expect(cards.map(card => card.dataset.cinemaConcept)).toEqual(['miniature-scene', 'transforming-sculpture', 'architectural-world', 'particle-environment', 'sculptural-typography', 'scene-transformation'])
     expect(cards.every(card => card.dataset.engine === 'cinema2' && card.querySelector('.rv-engine-dropdown-label')?.textContent === 'Cinema')).toBe(true)
@@ -50,6 +50,34 @@ describe('Layout Lab engine dropdown studies', () => {
     await act(async () => cards[3].click())
     expect(cards.map(card => card.getAttribute('aria-selected'))).toEqual(['false', 'false', 'false', 'true', 'false', 'false'])
     expect(host.querySelector('[data-engine-study-item="rail-cinema2"]')?.getAttribute('aria-selected')).toBe('true')
+    const canvas = host.querySelector('[data-engine-study="canvas-concepts"]')!
+    expect(canvas.nextElementSibling?.getAttribute('data-engine-study')).toBe('cinema-hybrids')
+    const options = [...canvas.querySelectorAll<HTMLButtonElement>('[data-canvas-concept]')]
+    expect(options.map(card => card.dataset.canvasConcept)).toEqual(['layered-media', 'fracture-field', 'particle-imprint', 'liquid-motion', 'kinetic-collage'])
+    expect(options.every(card => card.dataset.engine === 'canvas' && card.querySelector('.rv-engine-dropdown-label')?.textContent === 'CANVAS')).toBe(true)
+    expect(new Set(options.map(card => card.querySelector('img')?.getAttribute('src'))).size).toBe(5)
+    await act(async () => options[2].click())
+    expect(options.map(card => card.getAttribute('aria-selected'))).toEqual(['false', 'false', 'true', 'false', 'false'])
+    expect(cards[3].getAttribute('aria-selected')).toBe('true')
+    const hybrids = host.querySelector('[data-engine-study="cinema-hybrids"]')!
+    expect(hybrids.nextElementSibling?.getAttribute('data-engine-study')).toBe('cinema-portals')
+    const hybridCards = [...hybrids.querySelectorAll<HTMLButtonElement>('[data-cinema-hybrid]')]
+    expect(hybridCards.map(card => card.dataset.cinemaHybrid)).toEqual(['core-weave', 'twin-satellites', 'rising-helix', 'fractured-halo', 'ribbon-bridge'])
+    expect(hybridCards.every(card => card.dataset.engine === 'cinema2' && card.querySelector('.rv-engine-dropdown-label')?.textContent === 'Cinema')).toBe(true)
+    expect(new Set(hybridCards.map(card => card.querySelector('img')?.getAttribute('src'))).size).toBe(5)
+    await act(async () => hybridCards[1].click())
+    expect(hybridCards.map(card => card.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false', 'false', 'false'])
+    expect(options[2].getAttribute('aria-selected')).toBe('true')
+    const portals = host.querySelector('[data-engine-study="cinema-portals"]')!
+    expect(host.querySelector('.ll-eng-studies')?.lastElementChild).toBe(portals)
+    const portalCards = [...portals.querySelectorAll<HTMLButtonElement>('[data-cinema-portal]')]
+    expect(portalCards.map(card => card.dataset.cinemaPortal)).toEqual(['world-window', 'vr-horizon', 'infinite-threshold', 'folded-realities', 'worlds-in-motion'])
+    expect(portalCards.every(card => card.dataset.engine === 'cinema2' && card.querySelector('.rv-engine-dropdown-label')?.textContent === 'Cinema')).toBe(true)
+    expect(new Set(portalCards.map(card => card.querySelector('img')?.getAttribute('src'))).size).toBe(5)
+    expect(portalCards.every(card => card.querySelector('img')?.getAttribute('src')?.includes('.svg?'))).toBe(true)
+    await act(async () => portalCards[0].click())
+    expect(portalCards.map(card => card.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false', 'false', 'false'])
+    expect(hybridCards[1].getAttribute('aria-selected')).toBe('true')
   })
 
   it('keeps selection local to each row', async () => {

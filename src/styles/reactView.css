@@ -5530,7 +5530,7 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
     var(--rv-engine-trigger-right) var(--rv-engine-trigger-bottom),
     var(--rv-engine-trigger-left) var(--rv-engine-trigger-bottom),
     var(--rv-engine-trigger-left) var(--rv-engine-trigger-top));
-  background: var(--popover-backdrop-background);
+  background: linear-gradient(rgba(0, 0, 0, .12), rgba(0, 0, 0, .12)), var(--popover-backdrop-background);
   opacity: 0;
   transition: opacity var(--rv-engine-menu-duration) ease;
 }
@@ -10970,6 +10970,24 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   padding-left: 0;
   padding-right: 0;
   gap: 10px;
+}
+
+/* The scroll surface owns the common 10px inset for every library tab and
+   view mode. Folder/list wrappers must not add a second inset inside it. */
+.rv-canvas-library-shell :is(.vz-media-grid, .vz-media-sheet, .vz-media-list, .vz-coll-list, .vz-pool-text__list) {
+  padding: 0;
+}
+
+.rv-canvas-library-shell .vz-pool-create {
+  padding: 0 0 8px;
+}
+
+.rv-canvas-library-shell .vz-pool-create__error {
+  padding-inline: 0;
+}
+
+.rv-canvas-library-shell .vz-coll-breadcrumb {
+  padding: 0 0 6px;
 }
 
 /* Cap the grid to roughly 4 rows of cards (44px thumb + name/meta/tag stack,

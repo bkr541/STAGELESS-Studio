@@ -298,6 +298,8 @@ Current contextual media paths include:
 
 CANVAS owns its source flow inside `ReactCanvasEngineShell` but still uses the shared Media Library and media records.
 
+Embedded Media Library surfaces share a single 10px inset on their scroll container across All, Collections, Pools, Favorites, Images, Videos, and SVG. Grid, list, folder, and pool-text wrappers add no second inset; pool creation rows and collection/pool breadcrumbs align to that same edge.
+
 See `docs/brand-kit.md` for personalization and overlay flow.
 
 ## Persistence

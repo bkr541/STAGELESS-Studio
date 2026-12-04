@@ -8,7 +8,7 @@ import { ReactEngineBlueprint } from './ReactEngineBlueprint'
 
 /** The approved Layout Lab surfaces are shared with the live engine selector. */
 const ENGINE_MATERIAL_ARTWORK: Partial<Record<ReactEngineId, string>> = Object.fromEntries(
-  REACT_ENGINE_IDS.map(id => [id, `/layout-lab/engine-backgrounds/minimal-dark-material-surfaces-${id}.svg?v=cinema-particles-2`]),
+  REACT_ENGINE_IDS.map(id => [id, `/layout-lab/engine-backgrounds/minimal-dark-material-surfaces-${id}.svg?v=${id === 'cinema2' ? 'cinema-fragments-architecture-3' : id === 'canvas' ? 'canvas-faceted-grid-2' : 'cinema-particles-2'}`]),
 )
 
 /** Decorative blueprint geometry for the Cinema engine identity. */

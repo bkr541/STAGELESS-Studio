@@ -5,6 +5,9 @@ import studyStyles from './engineDropdownStudies.css?inline'
 import { CINEMA_STILL_ARTWORK } from './cinemaStillArtwork'
 import { IMPORTED_ENGINE_STUDIES } from './importedEngineStudies'
 import { CinemaEngineConcepts } from './CinemaEngineConcepts'
+import { CanvasEngineConcepts } from './CanvasEngineConcepts'
+import { CinemaSculptureHybrids } from './CinemaSculptureHybrids'
+import { CinemaPortalConcepts } from './CinemaPortalConcepts'
 
 /**
  * Blueprint and image treatments use the production card dimensions and shared engine typography.
@@ -94,5 +97,8 @@ export function EngineDropdownStudies() {
       </div>
     </section>)}
     <CinemaEngineConcepts />
+    <CanvasEngineConcepts />
+    <CinemaSculptureHybrids />
+    <CinemaPortalConcepts />
   </div>
 }

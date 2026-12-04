@@ -12,7 +12,8 @@ import { MobileTab } from './layoutLab/MobileTab'
 import { LiveInputStudies } from './layoutLab/LiveInputStudies'
 import { TrackManagerStudies } from './layoutLab/TrackManagerStudies'
 import { AudioSourceStudies } from './layoutLab/AudioSourceStudies'
-import { LAYOUT_LAB_AUTH_TAB_ID, LAYOUT_LAB_AUDIO_SOURCE_TAB_ID, LAYOUT_LAB_BRAND_KIT_PLACEHOLDER_IDS, isBrandKitTabName, LAYOUT_LAB_LIVE_INPUT_TAB_ID, LAYOUT_LAB_RECORD_LISTING_TAB_ID, LAYOUT_LAB_STORAGE_KEY, LAYOUT_LAB_UI_PREVIEW_TAB_ID, LAYOUT_LAB_MOBILE_TAB_ID, LAYOUT_LAB_TRACK_MANAGER_TAB_ID, readLayoutLabTabs } from './layoutLab/layoutLabTabs'
+import { ToggleStudies } from './layoutLab/ToggleStudies'
+import { LAYOUT_LAB_TOGGLE_TAB_ID, LAYOUT_LAB_AUTH_TAB_ID, LAYOUT_LAB_AUDIO_SOURCE_TAB_ID, LAYOUT_LAB_BRAND_KIT_PLACEHOLDER_IDS, isBrandKitTabName, LAYOUT_LAB_LIVE_INPUT_TAB_ID, LAYOUT_LAB_RECORD_LISTING_TAB_ID, LAYOUT_LAB_STORAGE_KEY, LAYOUT_LAB_UI_PREVIEW_TAB_ID, LAYOUT_LAB_MOBILE_TAB_ID, LAYOUT_LAB_TRACK_MANAGER_TAB_ID, readLayoutLabTabs } from './layoutLab/layoutLabTabs'
 
 /** Visual workspace. Preview actions remain local; Record Listing reuses production presentation. */
 export function LayoutLabMockup() {
@@ -92,6 +93,7 @@ export function LayoutLabMockup() {
       {tab.id === LAYOUT_LAB_LIVE_INPUT_TAB_ID && <LiveInputStudies />}
       {tab.id === LAYOUT_LAB_TRACK_MANAGER_TAB_ID && <TrackManagerStudies />}
       {tab.id === LAYOUT_LAB_AUDIO_SOURCE_TAB_ID && <AudioSourceStudies />}
+      {tab.id === LAYOUT_LAB_TOGGLE_TAB_ID && <ToggleStudies />}
       {(LAYOUT_LAB_BRAND_KIT_PLACEHOLDER_IDS.includes(tab.id) && isBrandKitTabName(tab.name)) && <BrandKitStudies />}
     </section>)}
   </main>

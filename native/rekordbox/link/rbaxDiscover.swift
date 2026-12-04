@@ -7,17 +7,22 @@ import ApplicationServices
 // attributes, action names, hit tests and notifications) and writes it straight to files in the session folder. It runs as its own
 // process beside the production reader (rbax), so a long scan never delays the live deck values.
 //
-// READ ONLY. It never performs an action, never sets an attribute, never posts input events and never reads process memory.
+// It never performs an action, never posts input events and never reads process memory. The ONLY writes it can make are the two
+// accessibility activation attributes in rbaxDiscoverMax.swift (Activation.write), only with --allow-activation, only when Rekordbox
+// reports them as readable and settable, and it restores the original value.
 // (AXUIElementSetMessagingTimeout only limits how long THIS process waits for a reply.)
 //
 //   rbax-discover --out <session dir> [--pid <n>] [--bundle <id>] [--once] [--prompt]
+//       [--max] [--allow-activation] [--experiment] [--stabilize-ms 3000] [--fine-step 12] [--max-fine-points 20000]
+//       [--max-observed 1500] [--min-free-bytes 800000000]
 //       [--interval-ms 15000] [--min-gap-ms 3000] [--slice-ms 200] [--rest-ms 120] [--timeout-ms 1000]
 //       [--max-elements 60000] [--max-depth 80] [--max-array 20000] [--grid-step 48] [--max-grid-points 1500]
 //       [--max-bytes 3000000000] [--rotate-bytes 200000000]
 //   stdin: "snapshot <reason>", "pause", "resume", "stop"; end of input stops it.
+//   With --max it also takes commands appended to <session dir>/control/commands.jsonl (see scripts/rekordbox-max-guide.mjs).
 //   stdout: small JSON status lines only. The data goes to files.
 
-let SCHEMA = "stageless.rekordbox-discovery/1"
+let SCHEMA = "stageless.rekordbox-discovery/2"
 let maxStringLength = 1_000_000
 
 // MARK: configuration
@@ -28,6 +33,10 @@ struct Config {
     var bundle = "com.pioneerdj.rekordboxdj"
     var once = false
     var prompt = false
+    var maximum = false, allowActivation = false, experiment = false
+    var stabilizeMs = 3000.0
+    var fineStep = 12, maxFinePoints = 20000, maxObserved = 1500
+    var minFreeBytes = 800_000_000
     var intervalMs = 15000.0, minGapMs = 3000.0, sliceMs = 200.0, restMs = 120.0, timeoutMs = 1000.0
     var maxElements = 60000, maxDepth = 80, maxArray = 20000, gridStep = 48, maxGridPoints = 1500
     var maxBytes = 3_000_000_000, rotateBytes = 200_000_000
@@ -44,6 +53,14 @@ func parseConfig() -> Config {
         case "--bundle": c.bundle = take()
         case "--once": c.once = true
         case "--prompt": c.prompt = true
+        case "--max": c.maximum = true
+        case "--allow-activation": c.allowActivation = true
+        case "--experiment": c.experiment = true
+        case "--stabilize-ms": c.stabilizeMs = Double(take()) ?? c.stabilizeMs
+        case "--fine-step": c.fineStep = max(4, Int(take()) ?? c.fineStep)
+        case "--max-fine-points": c.maxFinePoints = Int(take()) ?? c.maxFinePoints
+        case "--max-observed": c.maxObserved = Int(take()) ?? c.maxObserved
+        case "--min-free-bytes": c.minFreeBytes = Int(take()) ?? c.minFreeBytes
         case "--interval-ms": c.intervalMs = Double(take()) ?? c.intervalMs
         case "--min-gap-ms": c.minGapMs = Double(take()) ?? c.minGapMs
         case "--slice-ms": c.sliceMs = Double(take()) ?? c.sliceMs
@@ -71,11 +88,40 @@ func screenLocked() -> Bool {
     return (session?["CGSSessionScreenIsLocked"] as? Bool) ?? false
 }
 func nowMs() -> Int { Int(Date().timeIntervalSince1970 * 1000) }
+let sayLock = NSLock()
+/// A parent that has gone away must not take the reader down: it still has an activation attribute to restore.
 func say(_ object: [String: Any]) {
     guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]) else { return }
     var line = data; line.append(0x0A)
-    FileHandle.standardOutput.write(line)
+    sayLock.lock(); defer { sayLock.unlock() }
+    line.withUnsafeBytes { bytes in
+        var offset = 0
+        while offset < bytes.count {
+            let written = Darwin.write(STDOUT_FILENO, bytes.baseAddress! + offset, bytes.count - offset)
+            if written <= 0 { return }
+            offset += written
+        }
+    }
 }
+
+// MARK: the test context every record is labelled with
+
+/// Which configuration and test step a record was captured under. A change of context (`epoch`) makes every parameterized query run again.
+final class Context {
+    private let lock = NSLock()
+    private var _config = "baseline", _step = "", _epoch = 0
+    let run = "\(nowMs())-\(getpid())"
+    var label: (config: String, step: String) { lock.lock(); defer { lock.unlock() }; return (_config, _step) }
+    var epoch: Int { lock.lock(); defer { lock.unlock() }; return _epoch }
+    func set(config: String? = nil, step: String? = nil) {
+        lock.lock(); defer { lock.unlock() }
+        if let c = config { _config = c }
+        if let s = step { _step = s }
+        _epoch += 1
+    }
+    func newEpoch() { lock.lock(); _epoch += 1; lock.unlock() }
+}
+let context = Context()
 
 // MARK: files (incremental, rotated, bounded queue: a full queue slows the scan instead of dropping data)
 
@@ -85,13 +131,13 @@ final class Writer {
     private var handles: [String: FileHandle] = [:]
     private var sizes: [String: Int] = [:]
     private var parts: [String: Int] = [:]
-    private var total = 0
+    private var total = 0, sinceDiskCheck = 0
     private(set) var capped = false
     let root: URL
 
     init(root: URL) {
         self.root = root
-        for sub in ["accessibility", "diagnostics", "browser"] {
+        for sub in ["accessibility", "diagnostics", "browser", "control"] {
             try? FileManager.default.createDirectory(at: root.appendingPathComponent(sub), withIntermediateDirectories: true)
         }
     }
@@ -115,9 +161,24 @@ final class Writer {
         return h
     }
 
-    /// `essential` records (errors, performance, session notes) are written even after the size cap.
+    private func cap(_ reason: String) {
+        if capped { return }
+        capped = true
+        say(["type": "discovery", "event": "size-cap", "reason": reason, "bytes": total])
+        // Written directly (this runs on the writer's own queue), so the session files say why they stop.
+        if let h = handle("diagnostics/capture-performance"), let data = try? JSONSerialization.data(withJSONObject: ["kind": "size-cap", "reason": reason, "bytes": total, "t": nowMs(), "run": context.run], options: [.sortedKeys]) {
+            var line = data; line.append(0x0A); h.write(line)
+        }
+    }
+
+    /// `essential` records (errors, performance, session notes, control) are written even after the size or disk cap.
     func write(_ name: String, _ object: [String: Any], essential: Bool = false) {
-        guard JSONSerialization.isValidJSONObject(object), let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]) else {
+        var labelled = object
+        let label = context.label
+        if labelled["config"] == nil { labelled["config"] = label.config }
+        if labelled["step"] == nil && !label.step.isEmpty { labelled["step"] = label.step }
+        labelled["run"] = context.run
+        guard JSONSerialization.isValidJSONObject(labelled), let data = try? JSONSerialization.data(withJSONObject: labelled, options: [.sortedKeys]) else {
             if name != "accessibility/accessibility-errors" { write("accessibility/accessibility-errors", ["t": nowMs(), "kind": "serialization", "stream": name, "keys": Array(object.keys)], essential: true) }
             return
         }
@@ -125,13 +186,13 @@ final class Writer {
         slots.wait()
         queue.async {
             defer { self.slots.signal() }
-            if self.total + line.count > config.maxBytes && !essential {
-                if !self.capped {
-                    self.capped = true
-                    say(["type": "discovery", "event": "size-cap", "bytes": self.total])
-                }
-                return
+            self.sinceDiskCheck += line.count
+            if self.sinceDiskCheck > 20_000_000 || self.total == 0 {
+                self.sinceDiskCheck = 0
+                if let free = (try? FileManager.default.attributesOfFileSystem(forPath: self.root.path))?[.systemFreeSize] as? Int, free < config.minFreeBytes { self.cap("low-disk-space") }
             }
+            if self.total + line.count > config.maxBytes { self.cap("max-bytes") }
+            if self.capped && !essential { return }
             guard let h = self.handle(name) else { return }
             h.write(line)
             self.sizes[name, default: 0] += line.count
@@ -167,7 +228,8 @@ let registry = Registry()
 
 struct Errors {
     static var counts: [String: Int] = [:]
-    /// Each distinct failure is written once with its first element; totals are written with every snapshot.
+    /// Each distinct failure is written once with its first element; totals are written with every snapshot. (Every attribute's own error
+    /// code is also kept on its element record.)
     static func note(_ writer: Writer, _ operation: String, _ role: String, _ attribute: String, _ code: Int, _ element: Int) {
         let key = "\(operation)|\(role)|\(attribute)|\(code)"
         locked {
@@ -189,6 +251,12 @@ func copyValue(_ e: AXUIElement, _ name: String) -> (AXError, AnyObject?) {
 }
 func value(_ e: AXUIElement, _ name: String) -> AnyObject? { copyValue(e, name).1 }
 func string(_ e: AXUIElement, _ name: String) -> String? { cfString(value(e, name)) }
+func elementValue(_ e: AXUIElement, _ name: String) -> AXUIElement? {
+    guard let v = value(e, name), CFGetTypeID(v) == AXUIElementGetTypeID() else { return nil }
+    return (v as! AXUIElement)
+}
+func elements(_ e: AXUIElement, _ name: String) -> [AXUIElement] { (value(e, name) as? [AXUIElement]) ?? [] }
+func pid(of e: AXUIElement) -> pid_t { var p: pid_t = 0; AXUIElementGetPid(e, &p); return p }
 func point(_ v: AnyObject?) -> CGPoint? {
     guard let v = v, CFGetTypeID(v) == AXValueGetTypeID() else { return nil }
     var p = CGPoint.zero
@@ -216,6 +284,7 @@ func finite(_ d: Double) -> Any { d.isFinite ? d : String(d) }
 /// Turns any Accessibility value into JSON that keeps its type. Element references become ids and are reported to `found`.
 func encode(_ v: AnyObject, _ found: (AXUIElement) -> Void, _ depth: Int = 0) -> [String: Any] {
     if depth > 8 { return ["ty": "omitted", "reason": "nesting deeper than 8"] }
+    if v is NSNull { return ["ty": "error", "code": Int(AXError.noValue.rawValue)] }
     let type = CFGetTypeID(v)
     if type == CFStringGetTypeID() { return clipped((v as! CFString) as String) }
     if type == CFBooleanGetTypeID() { return ["ty": "bool", "v": CFBooleanGetValue((v as! CFBoolean))] }
@@ -281,11 +350,6 @@ let relationAttributes: [String] = [
     "AXSelectedColumns", "AXCells", "AXVisibleCells", "AXSelectedCells", "AXSelectedChildren", "AXDisclosedRows", "AXLinkedUIElements",
     "AXTabs", "AXRowHeaderUIElements", "AXColumnHeaderUIElements", "AXChildrenInNavigationOrder",
 ]
-/// Asked for even when an element does not advertise them: some apps answer for attributes they do not list.
-let probeAttributes: [String] = [
-    "AXIdentifier", "AXLabel", "AXURL", "AXDocument", "AXFilename", "AXDOMIdentifier", "AXDOMClassList", "AXHelp", "AXDescription",
-    "AXRows", "AXVisibleRows", "AXSelectedRows", "AXColumns", "AXContents", "AXHeader", "AXVisibleChildren", "AXValueDescription", "AXPlaceholderValue",
-]
 
 var settableCache: Set<String> = []
 var actionDescriptions: [String: String] = [:]
@@ -293,22 +357,27 @@ var actionDescriptions: [String: String] = [:]
 struct ElementRecord {
     var json: [String: Any]
     var links: [(AXUIElement, String)]
+    var invalid = false
 }
 
-/// Everything one element advertises, plus the structural attributes asked for regardless.
+/// Everything one element advertises, plus every attribute asked for whether it is advertised or not. Each of those questions is recorded
+/// with its answer or its error.
 func readElement(_ e: AXUIElement, _ writer: Writer, evaluateParameterized: Bool) -> ElementRecord {
     locked {
         let id = registry.id(e)
         var links: [(AXUIElement, String)] = []
         var attributes: [String: Any] = [:]
         var truncated: [[String: Any]] = []
-        let role = string(e, "AXRole") ?? ""
-        let subrole = string(e, "AXSubrole")
+        let (roleError, roleValue) = copyValue(e, "AXRole")
+        let role = cfString(roleValue) ?? ""
 
         var namesRef: CFArray?
         let namesError = AXUIElementCopyAttributeNames(e, &namesRef)
         let names = (namesRef as? [String]) ?? []
         if namesError != .success { Errors.note(writer, "attributeNames", role, "", Int(namesError.rawValue), id) }
+        if roleError == .invalidUIElement || namesError == .invalidUIElement {
+            return ElementRecord(json: ["id": id, "role": role, "attributes": [String: Any](), "attributeNamesError": Int(namesError.rawValue)], links: [], invalid: true)
+        }
 
         let relations = names.filter { relationAttributes.contains($0) }
         let plain = names.filter { !relationAttributes.contains($0) }
@@ -333,16 +402,14 @@ func readElement(_ e: AXUIElement, _ writer: Writer, evaluateParameterized: Bool
         }
 
         // Element lists in counted chunks, so a long table is read completely or says how far it got.
-        func readList(_ name: String, advertised: Bool) {
+        func readList(_ name: String) {
             var count: CFIndex = 0
             let countError = AXUIElementGetAttributeValueCount(e, name as CFString, &count)
             if countError != .success {
-                if advertised {
-                    // Not a countable list after all (or unreadable): read it as a plain value.
-                    let (error, item) = copyValue(e, name)
-                    if let item = item { attributes[name] = encode(item, { links.append(($0, name)) }) }
-                    else { attributes[name] = ["ty": "error", "code": Int(error.rawValue)]; Errors.note(writer, "value", role, name, Int(error.rawValue), id) }
-                }
+                // Not a countable list after all (or unreadable): read it as a plain value.
+                let (error, item) = copyValue(e, name)
+                if let item = item { attributes[name] = encode(item, { links.append(($0, name)) }) }
+                else { attributes[name] = ["ty": "error", "code": Int(error.rawValue)]; Errors.note(writer, "value", role, name, Int(error.rawValue), id) }
                 return
             }
             var items: [[String: Any]] = []
@@ -360,22 +427,15 @@ func readElement(_ e: AXUIElement, _ writer: Writer, evaluateParameterized: Bool
                 index += list.count
             }
             if Int(count) > limit { truncated.append(["attribute": name, "reason": "max-array", "read": limit, "count": Int(count)]) }
-            if advertised || count > 0 { attributes[name] = ["ty": "array", "count": Int(count), "v": items] }
+            attributes[name] = ["ty": "array", "count": Int(count), "v": items]
         }
-        for name in relations { readList(name, advertised: true) }
+        for name in relations { readList(name) }
 
-        var unadvertised: [String] = []
-        for name in probeAttributes where !names.contains(name) {
-            if relationAttributes.contains(name) {
-                readList(name, advertised: false)
-                if attributes[name] != nil { unadvertised.append(name) }
-            } else if case (.success, let item?) = copyValue(e, name) {
-                attributes[name] = encode(item, { links.append(($0, name)) })
-                unadvertised.append(name)
-            }
-        }
+        // Asked for even though not advertised: some apps answer for attributes they do not list. Every answer is kept.
+        let asked = explicitAttributes.filter { !names.contains($0) }
+        let explicit = queryExplicit(e, asked, &attributes, &links)
 
-        // Whether each attribute could be written, asked once per role. Information only; nothing is ever set.
+        // Whether each attribute could be written, asked once per role. Information only.
         for name in names where settableCache.insert("\(role)|\(name)").inserted {
             var settable: DarwinBoolean = false
             let error = AXUIElementIsAttributeSettable(e, name as CFString, &settable)
@@ -397,86 +457,19 @@ func readElement(_ e: AXUIElement, _ writer: Writer, evaluateParameterized: Bool
         var parameterizedRef: CFArray?
         var parameterized: [String] = []
         if AXUIElementCopyParameterizedAttributeNames(e, &parameterizedRef) == .success { parameterized = (parameterizedRef as? [String]) ?? [] }
-        if evaluateParameterized && !parameterized.isEmpty { evaluate(e, id, role, parameterized, attributes, writer, &links) }
+        var parameterizedState: String? = nil
+        if evaluateParameterized { parameterizedState = parameterizedEngine.evaluate(e, id, role, parameterized, attributes, writer, &links) }
 
-        var json: [String: Any] = ["id": id, "role": role, "attributes": attributes]
-        if let subrole = subrole { json["subrole"] = subrole }
+        var json: [String: Any] = ["id": id, "role": role, "attributes": attributes, "advertised": names.count]
+        if let subrole = string(e, "AXSubrole") { json["subrole"] = subrole }
         if !actions.isEmpty { json["actions"] = actions }
         if !parameterized.isEmpty { json["parameterized"] = parameterized }
-        if !unadvertised.isEmpty { json["unadvertised"] = unadvertised }
+        if let state = parameterizedState { json["parameterizedState"] = state }
+        if !explicit.report.isEmpty { json["explicit"] = explicit.report }
+        if !explicit.answered.isEmpty { json["unadvertised"] = explicit.answered }
         if !truncated.isEmpty { json["truncated"] = truncated }
         if namesError != .success { json["attributeNamesError"] = Int(namesError.rawValue) }
         return ElementRecord(json: json, links: links)
-    }
-}
-
-// MARK: parameterized attributes (read-only queries with parameters known to be valid)
-
-var parameterizedSamples: [String: Int] = [:]
-/// Reading a table cell by cell is thousands of queries: done when a table is first seen, when its row count changes, and every 20th sighting.
-var cellReads: [String: Int] = [:]
-
-func evaluate(_ e: AXUIElement, _ id: Int, _ role: String, _ names: [String], _ attributes: [String: Any], _ writer: Writer, _ links: inout [(AXUIElement, String)]) {
-    var characters: Int? = nil
-    if case (.success, let n?) = copyValue(e, "AXNumberOfCharacters"), let number = n as? NSNumber { characters = number.intValue }
-
-    func query(_ name: String, _ parameter: CFTypeRef, _ shown: Any) {
-        var result: AnyObject?
-        let error = AXUIElementCopyParameterizedAttributeValue(e, name as CFString, parameter, &result)
-        var record: [String: Any] = ["t": nowMs(), "element": id, "role": role, "attribute": name, "parameter": shown, "code": Int(error.rawValue), "evaluated": true]
-        if error == .success, let result = result { record["value"] = encode(result, { links.append(($0, name)) }) }
-        writer.write("accessibility/parameterized", record)
-    }
-    func skip(_ name: String, _ reason: String) {
-        writer.write("accessibility/parameterized", ["t": nowMs(), "element": id, "role": role, "attribute": name, "evaluated": false, "reason": reason])
-    }
-
-    for name in names {
-        // Table cells are the point of the exercise: read them for every table, within bounds.
-        if name == "AXCellForColumnAndRow" {
-            var rows: CFIndex = 0, columns: CFIndex = 0
-            _ = AXUIElementGetAttributeValueCount(e, "AXRows" as CFString, &rows)
-            _ = AXUIElementGetAttributeValueCount(e, "AXColumns" as CFString, &columns)
-            if rows == 0 || columns == 0 { skip(name, "the table reports no rows or columns"); continue }
-            let seen = cellReads["\(id)|\(rows)|\(columns)", default: 0]
-            cellReads["\(id)|\(rows)|\(columns)"] = seen + 1
-            if seen % 20 != 0 { continue }
-            let rowLimit = min(Int(rows), 200), columnLimit = min(Int(columns), 40)
-            for row in 0..<rowLimit {
-                for column in 0..<columnLimit {
-                    query(name, [NSNumber(value: column), NSNumber(value: row)] as NSArray, ["column": column, "row": row])
-                }
-            }
-            if Int(rows) > rowLimit || Int(columns) > columnLimit { skip(name, "bounded to \(rowLimit) of \(rows) rows and \(columnLimit) of \(columns) columns") }
-            continue
-        }
-        let sample = "\(role)|\(name)"
-        if (parameterizedSamples[sample] ?? 0) >= 5 { continue }
-        parameterizedSamples[sample, default: 0] += 1
-        switch name {
-        case "AXStringForRange", "AXAttributedStringForRange", "AXBoundsForRange", "AXRTFForRange":
-            guard let n = characters, n > 0 else { skip(name, "no AXNumberOfCharacters to bound a range"); continue }
-            var range = CFRange(location: 0, length: min(n, 10000))
-            guard let parameter = AXValueCreate(.cfRange, &range) else { continue }
-            query(name, parameter, ["range": [0, range.length]])
-        case "AXLineForIndex", "AXStyleRangeForIndex", "AXRangeForIndex":
-            guard let n = characters, n > 0 else { skip(name, "no characters to index"); continue }
-            query(name, 0 as CFNumber, ["index": 0])
-        case "AXRangeForLine":
-            query(name, 0 as CFNumber, ["line": 0])
-        case "AXRangeForPosition":
-            guard let r = frame(e) else { skip(name, "no frame"); continue }
-            var centre = CGPoint(x: r.midX, y: r.midY)
-            guard let parameter = AXValueCreate(.cgPoint, &centre) else { continue }
-            query(name, parameter, ["point": [Double(centre.x), Double(centre.y)]])
-        case "AXLayoutPointForScreenPoint", "AXScreenPointForLayoutPoint":
-            guard let r = frame(e) else { skip(name, "no frame"); continue }
-            var centre = CGPoint(x: r.midX, y: r.midY)
-            guard let parameter = AXValueCreate(.cgPoint, &centre) else { continue }
-            query(name, parameter, ["point": [Double(centre.x), Double(centre.y)]])
-        default:
-            skip(name, "parameter type unknown; not guessed")
-        }
     }
 }
 
@@ -499,8 +492,7 @@ func findTarget() -> Target? {
 
 func windowSummaries(_ target: Target) -> [[String: Any]] {
     locked {
-        let windows = (value(target.element, "AXWindows") as? [AXUIElement]) ?? []
-        return windows.map { w in
+        elements(target.element, "AXWindows").map { w in
             var item: [String: Any] = ["id": registry.id(w), "role": string(w, "AXRole") ?? "", "subrole": string(w, "AXSubrole") ?? "", "title": string(w, "AXTitle") ?? ""]
             if let r = frame(w) { item["frame"] = rectArray(r) }
             for name in ["AXMain", "AXMinimized", "AXFullScreen", "AXModal", "AXFocused", "AXHidden"] {
@@ -511,21 +503,38 @@ func windowSummaries(_ target: Target) -> [[String: Any]] {
     }
 }
 
+/// An element worth watching for its own notifications, and how much (lower is first).
+struct Candidate { let element: AXUIElement; let id: Int; let role: String; let window: Int?; let priority: Int }
+
 final class Scanner {
     let writer: Writer
     private var previous: [Int: [String: String]] = [:]
     private var extraRoots: [AXUIElement] = []
     private var extraSeen: Set<AXUIElement> = []
+    private var extraCapNoted = false
     private(set) var snapshots = 0
-    private var scannedMenuBar = false
-    private(set) var tablesAndOutlines: [AXUIElement] = []
+    private var menuBarEpoch = -1
+    private(set) var candidates: [Candidate] = []
+    /// Containers with many children (a browser panel, a list): the areas the fine hit-test grid covers.
+    private(set) var denseAreas: [CGRect] = []
 
     init(writer: Writer) { self.writer = writer }
 
-    func reset() { previous = [:]; extraRoots = []; extraSeen = []; scannedMenuBar = false; tablesAndOutlines = []; parameterizedSamples = [:]; cellReads = [:] }
+    func reset() { locked { previous = [:]; extraRoots = []; extraSeen = []; extraCapNoted = false; menuBarEpoch = -1; candidates = []; denseAreas = [] } }
 
-    /// Elements a hit test found are traversed too: they may not be reachable from the hierarchy.
-    func addRoot(_ e: AXUIElement) { locked { if extraSeen.insert(e).inserted && extraRoots.count < 2000 { extraRoots.append(e) } } }
+    /// Elements a hit test, focus or notification found are traversed too: they may not be reachable from the hierarchy.
+    func addRoot(_ e: AXUIElement) {
+        locked {
+            if extraSeen.contains(e) { return }
+            if extraRoots.count >= 5000 {
+                if !extraCapNoted { extraCapNoted = true; writer.write("accessibility/accessibility-errors", ["t": nowMs(), "kind": "extra-roots-full", "limit": 5000], essential: true) }
+                return
+            }
+            extraSeen.insert(e); extraRoots.append(e)
+        }
+    }
+    /// A destroyed element is not asked again.
+    func dropRoot(_ e: AXUIElement) { locked { if extraSeen.remove(e) != nil { extraRoots.removeAll { CFEqual($0, e) } } } }
 
     /// Breadth first over every element-bearing attribute, in slices with rests so Rekordbox keeps serving its own UI.
     func snapshot(_ target: Target, reason: String, shouldStop: () -> Bool) {
@@ -536,27 +545,34 @@ final class Scanner {
         let screenWasLocked = screenLocked()
         writer.write("accessibility/full-snapshots", ["kind": "snapshot-start", "snapshot": number, "pid": Int(target.pid), "t": started, "reason": reason, "windows": windows, "screenLocked": screenWasLocked, "schema": SCHEMA])
 
-        struct Item { let element: AXUIElement; let depth: Int; let window: Int?; let parent: Int?; let via: String }
+        struct Item { let element: AXUIElement; let depth: Int; let window: Int?; let parent: Int?; let parentElement: AXUIElement?; let via: String }
         var queue: [Item] = []
         var queued: Set<AXUIElement> = []
-        func push(_ element: AXUIElement, _ depth: Int, _ window: Int?, _ parent: Int?, _ via: String) {
-            if queued.insert(element).inserted { queue.append(Item(element: element, depth: depth, window: window, parent: parent, via: via)) }
+        func push(_ element: AXUIElement, _ depth: Int, _ window: Int?, _ parent: Int?, _ parentElement: AXUIElement?, _ via: String) {
+            if queued.insert(element).inserted { queue.append(Item(element: element, depth: depth, window: window, parent: parent, parentElement: parentElement, via: via)) }
         }
         // Windows first, so every element is attributed to the window it was reached through.
         locked {
-            for w in (value(target.element, "AXWindows") as? [AXUIElement]) ?? [] { push(w, 1, registry.id(w), registry.id(target.element), "AXWindows") }
+            for w in elements(target.element, "AXWindows") { push(w, 1, registry.id(w), registry.id(target.element), target.element, "AXWindows") }
         }
-        push(target.element, 0, nil, nil, "application")
-        if !scannedMenuBar, let bar = value(target.element, "AXMenuBar") { push(bar as! AXUIElement, 1, nil, registry.id(target.element), "AXMenuBar") }
-        locked { for e in extraRoots { push(e, 1, nil, nil, "hit-test") } }
+        push(target.element, 0, nil, nil, nil, "application")
+        // The menu bar is read once per configuration or step: it is large and does not change with the music.
+        let menuBar = elementValue(target.element, "AXMenuBar")
+        let readMenuBar = menuBarEpoch != context.epoch
+        if readMenuBar, let bar = menuBar { push(bar, 1, nil, registry.id(target.element), target.element, "AXMenuBar") }
+        for name in ["AXFocusedUIElement", "AXFocusedWindow", "AXMainWindow"] {
+            if let e = elementValue(target.element, name) { push(e, 1, nil, registry.id(target.element), target.element, name) }
+        }
+        locked { for e in extraRoots { push(e, 1, nil, nil, nil, "hit-test") } }
 
         var index = 0, slices = 0, depthSkipped = 0, busyMs = 0
+        var inspected = 0, invalid = 0, recovered = 0, timeouts = 0
         var current: [Int: [String: String]] = [:]
-        var collections: [AXUIElement] = []
+        var found: [Candidate] = []
+        var dense: [CGRect] = []
         var truncatedLists = 0
         var capped = false, cancelled = false
-        // The menu bar is read once per process: it is large and its structure does not change with the music.
-        let menuBar = value(target.element, "AXMenuBar").map { $0 as! AXUIElement }
+        recovery.beginScan()
 
         while index < queue.count {
             let sliceStart = nowMs()
@@ -566,48 +582,74 @@ final class Scanner {
                 if index >= config.maxElements { capped = true; break }
                 let item = queue[index]; index += 1
                 let record = readElement(item.element, writer, evaluateParameterized: true)
+                let id = (record.json["id"] as? Int) ?? 0
+                if record.invalid {
+                    invalid += 1
+                    dropRoot(item.element)
+                    if let replacement = recovery.recover(item.element, id: id, target: target, writer: writer) {
+                        recovered += 1
+                        push(replacement, item.depth, item.window, item.parent, item.parentElement, "recovered")
+                    }
+                    continue
+                }
+                inspected += 1
                 var json = record.json
-                json["kind"] = "element"; json["snapshot"] = number; json["t"] = nowMs(); json["depth"] = item.depth; json["via"] = item.via
+                json["kind"] = "element"; json["snapshot"] = number; json["t"] = nowMs(); json["depth"] = item.depth; json["via"] = item.via; json["scope"] = "application"
                 if let w = item.window { json["window"] = w }
                 if let p = item.parent { json["parent"] = p }
                 writer.write("accessibility/full-snapshots", json)
-                let id = (json["id"] as? Int) ?? 0
+
+                let attributes = (json["attributes"] as? [String: Any]) ?? [:]
                 var flat: [String: String] = [:]
-                for (name, v) in (json["attributes"] as? [String: Any]) ?? [:] {
+                for (name, v) in attributes {
                     if let data = try? JSONSerialization.data(withJSONObject: v, options: [.sortedKeys, .fragmentsAllowed]) { flat[name] = String(decoding: data, as: UTF8.self) }
                 }
-                flat["#role"] = (json["role"] as? String) ?? ""
+                let role = (json["role"] as? String) ?? ""
+                flat["#role"] = role
                 current[id] = flat
                 if let t = json["truncated"] as? [[String: Any]] { truncatedLists += t.count }
-                let role = (json["role"] as? String) ?? ""
-                if ["AXTable", "AXOutline", "AXList", "AXBrowser", "AXTextField", "AXSearchField"].contains(role) { collections.append(item.element) }
+                if let explicit = json["explicit"] as? [String: Any], let list = explicit["timeout"] as? [String] { timeouts += list.count }
+
+                let itemFrame = frame(item.element)
+                recovery.remember(id, item.element, parent: item.parentElement, role: role, frame: itemFrame)
+                let children = record.links.filter { $0.1 == "AXChildren" }.count
+                if children >= 20, let r = itemFrame, !["AXApplication", "AXWindow", "AXMenuBar", "AXMenu"].contains(role) { dense.append(r) }
+                if config.maximum { if let priority = observePriority(role, children: children, frame: itemFrame) { found.append(Candidate(element: item.element, id: id, role: role, window: item.window, priority: priority)) } }
+                else if ["AXTable", "AXOutline", "AXList", "AXBrowser", "AXTextField", "AXTextArea", "AXSearchField"].contains(role) { found.append(Candidate(element: item.element, id: id, role: role, window: item.window, priority: 0)) }
+
                 for (child, via) in record.links {
-                    if let bar = menuBar, scannedMenuBar, CFEqual(child, bar) { continue }
+                    if let bar = menuBar, !readMenuBar, CFEqual(child, bar) { continue }
                     if item.depth + 1 > config.maxDepth { depthSkipped += 1; continue }
                     let isWindow = via == "AXWindows"
-                    push(child, item.depth + 1, isWindow ? registry.id(child) : item.window, id, via)
+                    push(child, item.depth + 1, isWindow ? registry.id(child) : item.window, id, item.element, via)
                 }
             }
             busyMs += nowMs() - sliceStart
             if cancelled || capped { break }
             if index < queue.count { usleep(useconds_t(config.restMs * 1000)) }
         }
-        scannedMenuBar = true
-        tablesAndOutlines = collections
+        if !cancelled { menuBarEpoch = context.epoch }
+        locked {
+            candidates = found.sorted { $0.priority < $1.priority }
+            denseAreas = dense
+        }
+        // Traversal finishing is not the same as every question being answered: both are reported.
         let complete = !cancelled && !capped && depthSkipped == 0 && truncatedLists == 0
         if !cancelled && !capped { writeChanges(number, current) ; previous = current }
         let ended = nowMs()
         var end: [String: Any] = [
             "kind": "snapshot-end", "snapshot": number, "t": ended, "startedAt": started, "durationMs": ended - started, "busyMs": busyMs, "slices": slices,
-            "elements": index, "complete": complete, "reason": reason, "queuedUnread": queue.count - index, "depthSkipped": depthSkipped,
+            "elements": inspected, "invalidElements": invalid, "recoveredElements": recovered, "explicitTimeouts": timeouts,
+            "complete": complete, "inspectionComplete": complete && invalid == recovered && timeouts == 0, "reason": reason, "queuedUnread": queue.count - index, "depthSkipped": depthSkipped,
             "truncatedLists": truncatedLists, "cappedByMaxElements": capped, "cancelled": cancelled, "screenLocked": screenWasLocked || screenLocked(),
         ]
         writer.write("accessibility/full-snapshots", end)
         end["errorTotals"] = locked { Errors.counts }
         end["bytesWritten"] = writer.bytesWritten
+        end["resources"] = resourceUsage()
         writer.write("diagnostics/capture-performance", end, essential: true)
         writer.flush()
-        say(["type": "discovery", "event": "snapshot", "snapshot": number, "elements": index, "durationMs": ended - started, "complete": complete, "reason": reason])
+        say(["type": "discovery", "event": "snapshot", "snapshot": number, "elements": inspected, "invalid": invalid, "durationMs": ended - started, "complete": complete, "reason": reason])
     }
 
     private func writeChanges(_ number: Int, _ current: [Int: [String: String]]) {
@@ -643,8 +685,8 @@ func describeBriefly(_ e: AXUIElement) -> [String: Any] {
 func ancestors(_ e: AXUIElement) -> [[String: Any]] {
     var chain: [[String: Any]] = []
     var current = e
-    while chain.count < 20, let parent = value(current, "AXParent") {
-        current = parent as! AXUIElement
+    while chain.count < 20, let parent = elementValue(current, "AXParent") {
+        current = parent
         var item: [String: Any] = ["id": registry.id(current), "role": string(current, "AXRole") ?? ""]
         if let t = string(current, "AXTitle"), !t.isEmpty { item["title"] = t }
         chain.append(item)
@@ -653,16 +695,17 @@ func ancestors(_ e: AXUIElement) -> [[String: Any]] {
 }
 
 /// What is at one screen point, asked of the target application only, so nothing of any other application is returned.
-func hitTest(_ target: Target, _ p: CGPoint, kind: String, writer: Writer, scanner: Scanner, detail: Bool) {
+@discardableResult
+func hitTest(_ target: Target, _ p: CGPoint, kind: String, writer: Writer, scanner: Scanner, detail: Bool) -> AXUIElement? {
     locked {
         var found: AXUIElement?
         let error = AXUIElementCopyElementAtPosition(target.element, Float(p.x), Float(p.y), &found)
-        var record: [String: Any] = ["t": nowMs(), "kind": kind, "point": [Double(p.x), Double(p.y)], "code": Int(error.rawValue)]
+        var record: [String: Any] = ["t": nowMs(), "kind": kind, "point": [Double(p.x), Double(p.y)], "code": Int(error.rawValue), "scope": "application"]
+        var result: AXUIElement? = nil
         if error == .success, let element = found {
-            var pid: pid_t = 0
-            AXUIElementGetPid(element, &pid)
-            if pid != target.pid { record["result"] = "other-process-ignored" }
+            if pid(of: element) != target.pid { record["result"] = "other-process-ignored" }
             else {
+                result = element
                 let brief = describeBriefly(element)
                 let role = (brief["role"] as? String) ?? ""
                 let generic = ["AXWindow", "AXGroup", "AXApplication", "AXUnknown", "AXLayoutArea"].contains(role) && brief["title"] == nil && brief["value"] == nil
@@ -671,17 +714,19 @@ func hitTest(_ target: Target, _ p: CGPoint, kind: String, writer: Writer, scann
                 if detail {
                     record["ancestors"] = ancestors(element)
                     record["full"] = readElement(element, writer, evaluateParameterized: true).json
+                    if config.maximum { record["systemWide"] = systemHit(target, p, same: element, writer: writer, scanner: scanner) }
                 }
                 scanner.addRoot(element)
             }
         } else { record["result"] = error == .noValue ? "no-element" : "error" }
         writer.write("accessibility/hit-test-results", record)
+        return result
     }
 }
 
 /// A bounded grid over every window of the target.
 func gridHitTest(_ target: Target, writer: Writer, scanner: Scanner, shouldStop: () -> Bool) {
-    let rects: [CGRect] = locked { ((value(target.element, "AXWindows") as? [AXUIElement]) ?? []).compactMap { frame($0) } }
+    let rects: [CGRect] = locked { elements(target.element, "AXWindows").compactMap { frame($0) } }
     let area = rects.reduce(0.0) { $0 + Double($1.width * $1.height) }
     let step = max(Double(config.gridStep), (area / Double(max(1, config.maxGridPoints))).squareRoot())
     var points = 0
@@ -717,17 +762,30 @@ let notificationNames: [String] = [
     "AXResized", "AXMoved", "AXCreated", "AXLayoutChanged", "AXMenuOpened", "AXMenuClosed", "AXMenuItemSelected", "AXUnitsChanged",
     "AXAnnouncementRequested",
 ]
+/// Asked of individual elements as well as of the application and windows.
+let elementNotificationNames: [String] = [
+    "AXSelectedChildrenChanged", "AXSelectedRowsChanged", "AXSelectedCellsChanged", "AXSelectedTextChanged", "AXFocusedUIElementChanged",
+    "AXValueChanged", "AXCreated", "AXLayoutChanged", "AXRowCountChanged", "AXUIElementDestroyed", "AXTitleChanged", "AXSelectedChildrenMoved",
+    "AXRowExpanded", "AXRowCollapsed",
+]
 /// Notifications that suggest the browser or a deck changed, so a fresh snapshot is worth taking.
 let snapshotTriggers: Set<String> = ["AXSelectedRowsChanged", "AXSelectedChildrenChanged", "AXRowCountChanged", "AXRowExpanded", "AXRowCollapsed", "AXWindowCreated", "AXSheetCreated", "AXTitleChanged", "AXLayoutChanged", "AXMenuOpened"]
+/// Notifications whose source is read in full when they arrive.
+let inspectTriggers: Set<String> = ["AXSelectedRowsChanged", "AXSelectedChildrenChanged", "AXSelectedCellsChanged", "AXSelectedTextChanged", "AXFocusedUIElementChanged", "AXRowCountChanged", "AXTitleChanged", "AXLayoutChanged", "AXValueChanged", "AXWindowCreated", "AXCreated", "AXSheetCreated", "AXMenuOpened", "AXAnnouncementRequested"]
 
 final class Observer {
     let writer: Writer
     let requestSnapshot: (String) -> Void
+    var scanner: Scanner?
+    private var target: Target?
     private var observer: AXObserver?
     private var runLoop: CFRunLoop?
     private var registered: [(AXUIElement, String)] = []
     private var watched: Set<AXUIElement> = []
     private var recent: [String: (second: Int, count: Int)] = [:]
+    private var inspections: (second: Int, count: Int) = (0, 0)
+    private var destroyed: (second: Int, count: Int) = (0, 0)
+    private var limitNoted = false
     private(set) var suppressed: [String: Int] = [:]
     private(set) var received = 0
 
@@ -735,6 +793,7 @@ final class Observer {
 
     func start(_ target: Target) {
         stop()
+        self.target = target
         var created: AXObserver?
         let callback: AXObserverCallback = { _, element, notification, refcon in
             guard let refcon = refcon else { return }
@@ -754,39 +813,92 @@ final class Observer {
             CFRunLoopRun()
         }.start()
         ready.wait()
-        register(target.element, "application", record: true)
-        for w in (value(target.element, "AXWindows") as? [AXUIElement]) ?? [] { register(w, "window", record: true) }
+        register(target.element, "application", notificationNames, window: nil)
+        registerWindows()
     }
 
-    private func register(_ element: AXUIElement, _ scope: String, record: Bool) {
-        guard let observer = observer, watched.insert(element).inserted else { return }
-        let refcon = Unmanaged.passUnretained(self).toOpaque()
-        for name in notificationNames {
-            let error = AXObserverAddNotification(observer, element, name as CFString, refcon)
-            if error == .success { registered.append((element, name)) }
-            if record { writer.write("accessibility/notifications", ["t": nowMs(), "kind": "registration", "name": name, "scope": scope, "element": registry.id(element), "ok": error == .success, "code": Int(error.rawValue)], essential: true) }
+    /// Windows that appeared since the last look are watched too.
+    func registerWindows() {
+        guard let target = target else { return }
+        for w in elements(target.element, "AXWindows") { register(w, "window", notificationNames, window: registry.id(w)) }
+    }
+
+    private func register(_ element: AXUIElement, _ scope: String, _ names: [String], window: Int?) {
+        locked {
+            guard let observer = observer, watched.insert(element).inserted else { return }
+            let refcon = Unmanaged.passUnretained(self).toOpaque()
+            let id = registry.id(element)
+            let role = string(element, "AXRole") ?? ""
+            for name in names {
+                let error = AXObserverAddNotification(observer, element, name as CFString, refcon)
+                if error == .success { registered.append((element, name)) }
+                var record: [String: Any] = ["t": nowMs(), "kind": "registration", "name": name, "scope": scope, "element": id, "role": role, "ok": error == .success, "code": Int(error.rawValue)]
+                if let w = window { record["window"] = w }
+                writer.write("accessibility/notifications", record, essential: true)
+            }
         }
     }
 
-    /// Tables, outlines and fields found by a scan: some notifications are only delivered when asked of the element itself.
-    func watch(_ elements: [AXUIElement]) {
-        for element in elements.prefix(200) where watched.count < 400 { register(element, "collection", record: true) }
+    /// Whatever has keyboard focus is watched too, whatever its role and even past the limit for other elements (up to 200 more).
+    func watchFocused(_ element: AXUIElement) {
+        if watched.count < config.maxObserved + 200 { register(element, "focused", elementNotificationNames, window: elementValue(element, "AXWindow").map { registry.id($0) }) }
+    }
+
+    /// Containers, fields and controls found by a scan: some notifications are only delivered when asked of the element.
+    func watch(_ candidates: [Candidate]) {
+        let limit = config.maximum ? config.maxObserved : 400
+        for candidate in candidates {
+            if watched.count >= limit {
+                if !limitNoted { limitNoted = true; writer.write("accessibility/notifications", ["t": nowMs(), "kind": "registration-limit", "limit": limit, "candidates": candidates.count], essential: true) }
+                return
+            }
+            register(candidate.element, "element", elementNotificationNames, window: candidate.window)
+        }
     }
 
     private func receive(_ element: AXUIElement, _ name: String) {
         received += 1
         let id = registry.id(element)
-        // A value that changes many times a second (a running clock) is recorded twice a second and the rest are counted.
+        // A value that changes many times a second (a running clock) is recorded twice a second and the rest are counted. Window movement
+        // is kept much finer: a dragged track is shown as a small moving window.
         let key = "\(id)|\(name)", second = nowMs() / 1000
         var entry = recent[key] ?? (second, 0)
         if entry.second != second { entry = (second, 0) }
         entry.count += 1; recent[key] = entry
-        if entry.count > 2 { suppressed[name, default: 0] += 1; return }
+        let allowed = (name == "AXWindowMoved" || name == "AXMoved") && config.maximum ? 30 : 2
+        if entry.count > allowed { suppressed[name, default: 0] += 1; return }
+        // Rebuilding a list destroys hundreds of elements at once: all are forgotten, the first 100 a second are described.
+        if name == "AXUIElementDestroyed" {
+            if destroyed.second != second { destroyed = (second, 0) }
+            destroyed.count += 1
+            if destroyed.count > 100 {
+                locked { watched.remove(element); parameterizedEngine.forget(id); scanner?.dropRoot(element) }
+                suppressed[name, default: 0] += 1
+                return
+            }
+        }
         locked {
             var record = describeBriefly(element)
             record["t"] = nowMs(); record["kind"] = "notification"; record["name"] = name; record["element"] = id
             record["ancestors"] = ancestors(element)
-            if let w = value(element, "AXWindow") { record["window"] = registry.id(w as! AXUIElement) }
+            if let w = elementValue(element, "AXWindow") { record["window"] = registry.id(w) }
+            if config.maximum && name == "AXUIElementDestroyed" {
+                watched.remove(element) // frees its place under the registration limit
+                parameterizedEngine.forget(id)
+                scanner?.dropRoot(element)
+            } else if config.maximum && inspectTriggers.contains(name) {
+                if inspections.second != second { inspections = (second, 0) }
+                inspections.count += 1
+                if inspections.count <= 5 {
+                    parameterizedEngine.forget(id)
+                    let full = readElement(element, writer, evaluateParameterized: true)
+                    if !full.invalid {
+                        record["full"] = full.json
+                        scanner?.addRoot(element)
+                    }
+                    if let t = target, let focused = elementValue(t.element, "AXFocusedUIElement") { record["focused"] = describeBriefly(focused) }
+                } else { record["inspectionSkipped"] = "more than 5 inspections this second" }
+            }
             writer.write("accessibility/notifications", record)
         }
         if snapshotTriggers.contains(name) { requestSnapshot("notification:\(name)") }
@@ -798,7 +910,7 @@ final class Observer {
         }
         if !suppressed.isEmpty || received > 0 { writer.write("accessibility/notifications", ["t": nowMs(), "kind": "totals", "received": received, "rateLimited": suppressed], essential: true) }
         if let runLoop = runLoop { CFRunLoopStop(runLoop) }
-        observer = nil; runLoop = nil; registered = []; watched = []; recent = [:]; suppressed = [:]; received = 0
+        locked { observer = nil; runLoop = nil; registered = []; watched = []; recent = [:]; suppressed = [:]; received = 0; limitNoted = false }
     }
 }
 
@@ -813,130 +925,134 @@ final class Control {
     var paused: Bool { get { lock.lock(); defer { lock.unlock() }; return _paused } set { lock.lock(); _paused = newValue; lock.unlock(); wake.signal() } }
     func request(_ reason: String) { lock.lock(); if _requests.count < 50 { _requests.append(reason) }; lock.unlock(); wake.signal() }
     func takeRequests() -> [String] { lock.lock(); defer { _requests = []; lock.unlock() }; return _requests }
-    var hasRequests: Bool { lock.lock(); defer { lock.unlock() }; return !_requests.isEmpty }
 }
 
 // MARK: main
 
-if config.out.isEmpty { FileHandle.standardError.write("rbax-discover needs --out <session dir>\n".data(using: .utf8)!); exit(64) }
-let writer = Writer(root: URL(fileURLWithPath: config.out))
-let control = Control()
+@main
+struct Discover {
+    static func main() {
+        if config.out.isEmpty { FileHandle.standardError.write("rbax-discover needs --out <session dir>\n".data(using: .utf8)!); exit(64) }
+        let writer = Writer(root: URL(fileURLWithPath: config.out))
+        let control = Control()
+        let activation = Activation(writer: writer, pending: URL(fileURLWithPath: config.out).deletingLastPathComponent().appendingPathComponent(".stageless-activation-pending.json"))
 
-signal(SIGTERM, SIG_IGN); signal(SIGINT, SIG_IGN); signal(SIGHUP, SIG_IGN)
-let signalSources: [DispatchSourceSignal] = [SIGTERM, SIGINT, SIGHUP].map { number in
-    let source = DispatchSource.makeSignalSource(signal: number, queue: DispatchQueue.global())
-    source.setEventHandler { control.stop = true; DispatchQueue.global().asyncAfter(deadline: .now() + 4) { writer.flush(); exit(0) } }
-    source.resume()
-    return source
-}
-signal(SIGPIPE, SIG_IGN)
+        // Whatever ends this process (short of a forced kill), an activation attribute is put back first.
+        func shutDownSoon() {
+            control.stop = true
+            activation.restore(reason: "stopping")
+            DispatchQueue.global().asyncAfter(deadline: .now() + 4) { writer.flush(); exit(0) }
+        }
+        signal(SIGTERM, SIG_IGN); signal(SIGINT, SIG_IGN); signal(SIGHUP, SIG_IGN)
+        let signalSources: [DispatchSourceSignal] = [SIGTERM, SIGINT, SIGHUP].map { number in
+            let source = DispatchSource.makeSignalSource(signal: number, queue: DispatchQueue.global())
+            source.setEventHandler { shutDownSoon() }
+            source.resume()
+            return source
+        }
+        signal(SIGPIPE, SIG_IGN)
 
-if !config.once {
-    DispatchQueue.global().async {
-        while let line = readLine(strippingNewline: true) {
-            let parts = line.split(separator: " ", maxSplits: 1).map(String.init)
-            switch parts.first ?? "" {
-            case "snapshot": control.request(parts.count > 1 ? parts[1] : "requested")
-            case "pause": control.paused = true
-            case "resume": control.paused = false; control.request("resumed")
-            case "stop": control.stop = true
-            default: break
+        if !config.once {
+            DispatchQueue.global().async {
+                while let line = readLine(strippingNewline: true) {
+                    let parts = line.split(separator: " ", maxSplits: 1).map(String.init)
+                    switch parts.first ?? "" {
+                    case "snapshot": control.request(parts.count > 1 ? parts[1] : "requested")
+                    case "pause": control.paused = true
+                    case "resume": control.paused = false; control.request("resumed")
+                    case "stop": control.stop = true; activation.restore(reason: "stop")
+                    default: break
+                    }
+                }
+                control.stop = true // the parent is gone
+                activation.restore(reason: "input-closed")
             }
         }
-        control.stop = true // the parent is gone
+
+        var trusted = AXIsProcessTrusted()
+        if !trusted && config.prompt { trusted = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary) }
+        writer.write("diagnostics/configuration", ["t": nowMs(), "kind": "process", "identity": processIdentity(), "system": systemState()], essential: true)
+        if !trusted {
+            say(["type": "discovery", "event": "permission-missing"])
+            writer.write("diagnostics/capture-performance", ["kind": "permission-missing", "t": nowMs()], essential: true)
+            if config.once { writer.flush(); exit(2) }
+            while !AXIsProcessTrusted() && !control.stop { usleep(1_000_000) }
+        }
+        AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), Float(config.timeoutMs / 1000))
+
+        let scanner = Scanner(writer: writer)
+        let observer = Observer(writer: writer) { reason in control.request(reason) }
+        observer.scanner = scanner
+        let session = Session(writer: writer, scanner: scanner, observer: observer, control: control, activation: activation)
+
+        var currentPid: pid_t = 0
+        var lastSnapshotEnd = 0, lastGrid = 0
+        var waiting = false
+
+        while !control.stop {
+            // Lets NSWorkspace notice applications starting and stopping (VoiceOver, a restarted Rekordbox).
+            RunLoop.current.run(until: Date())
+            guard let target = findTarget() else {
+                if !waiting { waiting = true; say(["type": "discovery", "event": "not-running"]); session.status(["event": "not-running"]); observer.stop(); activation.forget(); session.target = nil; currentPid = 0 }
+                if config.once { break }
+                session.runCommands()
+                usleep(1_000_000)
+                continue
+            }
+            waiting = false
+            if target.pid != currentPid {
+                currentPid = target.pid
+                // A new Rekordbox process: nothing remembered about the old one applies.
+                registry.reset(); scanner.reset(); parameterizedEngine.reset(); recovery.reset(); settableCache = []; actionDescriptions = [:]
+                context.newEpoch()
+                session.target = target
+                sessionNote(target, writer)
+                activation.attach(target)
+                for attribute in session.armed {
+                    let on = activation.enable(attribute)
+                    writer.write("accessibility/activation", ["t": nowMs(), "kind": "armed-at-attach", "attribute": attribute, "active": on], essential: true)
+                }
+                observer.start(target)
+                say(["type": "discovery", "event": "target", "pid": Int(target.pid)])
+                session.status(["event": "target", "pid": Int(target.pid)])
+                lastSnapshotEnd = 0; lastGrid = 0
+                if !config.once { session.startSampler(target) }
+                if config.experiment { session.experiment() }
+            }
+            session.target = target
+            if control.paused { _ = control.wake.wait(timeout: .now() + .milliseconds(500)); continue }
+            session.runCommands()
+            if control.stop { break }
+
+            let requests = control.takeRequests()
+            let since = nowMs() - lastSnapshotEnd
+            let due = lastSnapshotEnd == 0 || Double(since) >= config.intervalMs || (!requests.isEmpty && Double(since) >= config.minGapMs)
+            if !due {
+                for r in requests { control.request(r) } // too soon: keep them for the next allowed scan
+                usleep(250_000)
+                continue
+            }
+            let reason = lastSnapshotEnd == 0 ? "initial" : requests.isEmpty ? "periodic" : requests.joined(separator: ",")
+            // The grid runs on the first pass and when a deck or the browser changed, at most every 30 s; what it finds is scanned too.
+            if lastGrid == 0 || (!requests.isEmpty && nowMs() - lastGrid > 30000) {
+                gridHitTest(target, writer: writer, scanner: scanner, shouldStop: { control.stop })
+                lastGrid = nowMs()
+            }
+            scanner.snapshot(target, reason: reason, shouldStop: { control.stop || control.paused })
+            observer.registerWindows()
+            observer.watch(scanner.candidates)
+            lastSnapshotEnd = nowMs()
+            if config.once { break }
+        }
+
+        // --once also listens briefly, so notifications that follow the scan are recorded.
+        if config.once && currentPid != 0 && !control.stop { usleep(useconds_t(config.intervalMs * 1000)) }
+        activation.restore(reason: "exit")
+        observer.stop()
+        writer.write("diagnostics/capture-performance", ["kind": "stopped", "t": nowMs(), "snapshots": scanner.snapshots, "elementsRegistered": registry.count, "errorTotals": locked { Errors.counts }, "sizeCapReached": writer.capped, "resources": resourceUsage()], essential: true)
+        writer.flush()
+        say(["type": "discovery", "event": "stopped", "snapshots": scanner.snapshots])
+        withExtendedLifetime(signalSources) {}
+        exit(0)
     }
 }
-
-var trusted = AXIsProcessTrusted()
-if !trusted && config.prompt { trusted = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary) }
-if !trusted {
-    say(["type": "discovery", "event": "permission-missing"])
-    writer.write("diagnostics/capture-performance", ["kind": "permission-missing", "t": nowMs()], essential: true)
-    if config.once { writer.flush(); exit(2) }
-    while !AXIsProcessTrusted() && !control.stop { usleep(1_000_000) }
-}
-AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), Float(config.timeoutMs / 1000))
-
-let scanner = Scanner(writer: writer)
-let observer = Observer(writer: writer) { reason in control.request(reason) }
-
-func sessionNote(_ target: Target) {
-    var note: [String: Any] = [
-        "kind": "target", "t": nowMs(), "schema": SCHEMA, "pid": Int(target.pid),
-        "name": target.app?.localizedName ?? "", "bundle": target.app?.bundleIdentifier ?? "",
-        "macos": ProcessInfo.processInfo.operatingSystemVersionString,
-        "screens": NSScreen.screens.map { rectArray($0.frame) },
-        "volumes": ((try? FileManager.default.contentsOfDirectory(atPath: "/Volumes")) ?? []),
-        "limits": ["maxElements": config.maxElements, "maxDepth": config.maxDepth, "maxArray": config.maxArray, "sliceMs": config.sliceMs, "restMs": config.restMs, "intervalMs": config.intervalMs, "minGapMs": config.minGapMs, "timeoutMs": config.timeoutMs, "gridStep": config.gridStep, "maxGridPoints": config.maxGridPoints, "maxBytes": config.maxBytes],
-    ]
-    if let url = target.app?.bundleURL, let info = Bundle(url: url)?.infoDictionary {
-        note["version"] = (info["CFBundleShortVersionString"] as? String) ?? ""
-        note["build"] = (info["CFBundleVersion"] as? String) ?? ""
-    }
-    writer.write("diagnostics/capture-performance", note, essential: true)
-}
-
-/// Pointer sampler: hold the pointer still over anything in Rekordbox for a second and what is there is recorded in full.
-func pointerLoop(_ target: Target) {
-    var last = CGPoint(x: -1, y: -1), since = nowMs(), recorded = CGPoint(x: -1, y: -1)
-    while !control.stop && kill(target.pid, 0) == 0 {
-        usleep(250_000)
-        if control.paused { continue }
-        guard let p = CGEvent(source: nil)?.location else { continue }
-        if abs(p.x - last.x) > 2 || abs(p.y - last.y) > 2 { last = p; since = nowMs(); continue }
-        if nowMs() - since < 1000 || (abs(p.x - recorded.x) <= 2 && abs(p.y - recorded.y) <= 2) { continue }
-        let inside = locked { ((value(target.element, "AXWindows") as? [AXUIElement]) ?? []).contains { frame($0)?.contains(p) ?? false } }
-        if inside { recorded = p; hitTest(target, p, kind: "pointer", writer: writer, scanner: scanner, detail: true) }
-    }
-}
-
-var currentPid: pid_t = 0
-var lastSnapshotEnd = 0, lastGrid = 0
-var waiting = false
-
-while !control.stop {
-    guard let target = findTarget() else {
-        if !waiting { waiting = true; say(["type": "discovery", "event": "not-running"]); observer.stop(); currentPid = 0 }
-        if config.once { break }
-        usleep(1_000_000)
-        continue
-    }
-    waiting = false
-    if target.pid != currentPid {
-        currentPid = target.pid
-        registry.reset(); scanner.reset()
-        sessionNote(target)
-        observer.start(target)
-        say(["type": "discovery", "event": "target", "pid": Int(target.pid)])
-        lastSnapshotEnd = 0; lastGrid = 0
-        if !config.once { Thread { pointerLoop(target) }.start() }
-    }
-    if control.paused { _ = control.wake.wait(timeout: .now() + .milliseconds(500)); continue }
-
-    let requests = control.takeRequests()
-    let since = nowMs() - lastSnapshotEnd
-    let due = lastSnapshotEnd == 0 || Double(since) >= config.intervalMs || (!requests.isEmpty && Double(since) >= config.minGapMs)
-    if !due {
-        for r in requests { control.request(r) } // too soon: keep them for the next allowed scan
-        usleep(250_000)
-        continue
-    }
-    let reason = lastSnapshotEnd == 0 ? "initial" : requests.isEmpty ? "periodic" : requests.joined(separator: ",")
-    // The grid runs on the first pass and when a deck or the browser changed, at most every 30 s; what it finds is scanned too.
-    if lastGrid == 0 || (!requests.isEmpty && nowMs() - lastGrid > 30000) {
-        gridHitTest(target, writer: writer, scanner: scanner, shouldStop: { control.stop })
-        lastGrid = nowMs()
-    }
-    scanner.snapshot(target, reason: reason, shouldStop: { control.stop || control.paused })
-    observer.watch(scanner.tablesAndOutlines)
-    lastSnapshotEnd = nowMs()
-    if config.once { break }
-}
-
-// --once also listens briefly, so notifications that follow the scan are recorded.
-if config.once && currentPid != 0 { usleep(useconds_t(Double(config.intervalMs) * 1000)) }
-observer.stop()
-writer.write("diagnostics/capture-performance", ["kind": "stopped", "t": nowMs(), "snapshots": scanner.snapshots, "elementsRegistered": registry.count, "errorTotals": locked { Errors.counts }, "sizeCapReached": writer.capped], essential: true)
-writer.flush()
-say(["type": "discovery", "event": "stopped", "snapshots": scanner.snapshots])
-exit(0)

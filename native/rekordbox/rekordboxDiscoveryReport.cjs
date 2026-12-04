@@ -133,6 +133,7 @@ async function generateDiscoveryReport(sessionDir, { appVersion = null } = {}) {
     file.add(record)
   }
 
+  let rowShaped = 0, rowShapedSize = ''
   /** The browser as one complete (or cut short) snapshot shows it. */
   function classify(snapshot) {
     const elements = [...snapshot.byId.values()]
@@ -197,10 +198,12 @@ async function generateDiscoveryReport(sessionDir, { appVersion = null } = {}) {
     }
 
     for (const element of elements) {
+      // Menu commands name drives and libraries too ("Macintosh HD" is a menu item): they are not the browser.
+      if (/^AXMenu/.test(element.role)) continue
       for (const value of ownText(element)) {
         if (AUDIO_FILE.test(value)) note('filename', value)
         if (FILE_PATH.test(value)) note('fullFilePath', value)
-        if (/^(onelibrary|device library)$/i.test(value) || /^collection\b/i.test(value)) note('libraryType', value)
+        if (/^(onelibrary|device library)$/i.test(value)) note('libraryType', value)
         if (volumes.has(value)) note('usbSource', value)
         const count = value.match(/\((\d[\d,]*) tracks?\)/i)
         if (count) { note('playlistTrackCount', value); state.trackCounts.push(value) }
@@ -214,6 +217,14 @@ async function generateDiscoveryReport(sessionDir, { appVersion = null } = {}) {
       }
     }
     writeIfChanged(files.state, 'state', state)
+
+    // Rows can be exposed as plain groups with no text: a stack of equally sized, row-shaped groups.
+    const sizes = new Map()
+    for (const element of elements) {
+      const size = element.attributes?.AXSize?.v
+      if (element.role === 'AXGroup' && size && size[0] >= 200 && size[1] >= 15 && size[1] <= 60 && !textOf(snapshot, element.id).length) sizes.set(size.join('x'), (sizes.get(size.join('x')) ?? 0) + 1)
+    }
+    for (const [size, count] of sizes) if (count >= 5) rowShaped = Math.max(rowShaped, count), rowShapedSize = size
   }
 
   function finishSnapshot(end) {
@@ -316,7 +327,7 @@ async function generateDiscoveryReport(sessionDir, { appVersion = null } = {}) {
     if (elementCount === 0) return { status: CLASSES.unexercised, note: 'No elements were captured.' }
     if (!sawContent) return { status: CLASSES.unknown, note: lockedSnapshots ? 'The screen was locked, so window content could not be read.' : 'No scan captured the contents of a window.' }
     if (names && unreadable(names)) return { status: CLASSES.unreadable, note: `${names.join(', ')} advertised, every read failed.` }
-    if (!hasCollections && sawContent) return { status: CLASSES.absent, note: 'No table, outline, list or row element appeared in any complete snapshot. This holds only if the browser was on screen.' }
+    if (!hasCollections && !rowShaped && sawContent) return { status: CLASSES.absent, note: 'No table, outline, list or row element appeared in any complete snapshot. This holds only if the browser was on screen.' }
     return { status: CLASSES.unknown, note: 'Nothing matched. It may not have been on screen, or may be exposed in a form the patterns do not recognise: check the raw files.' }
   }
   const items = [
@@ -343,6 +354,7 @@ async function generateDiscoveryReport(sessionDir, { appVersion = null } = {}) {
     if (key === 'trackLoadChanges' && deckChanges.length === 0) return { item: label, status: CLASSES.unexercised, basis, evidence, note: 'The deck reader recorded no track change.' }
     if ((key === 'trackTitle' || key === 'artist' || key === 'loadedDeckNumber') && (key === 'artist' ? deckArtists.size : deckTitles.size) === 0) return { item: label, status: CLASSES.unexercised, basis, evidence, note: 'No loaded deck to look for.' }
     if (key === 'browserNavigationChanges' && selections.size === 1) return { item: label, status: CLASSES.unexercised, basis, evidence, note: 'One selection only was seen.' }
+    if (key === 'trackRow' && rowShaped) return { item: label, status: CLASSES.partial, basis: 'row-shaped groups', evidence: [`${rowShaped} groups of ${rowShapedSize} points with no text: rows are exposed, their contents are not`] }
     return { item: label, basis, evidence, ...absentOrUnknown(names) }
   })
 
@@ -444,4 +456,4 @@ function readKeyValues(file) {
   return Object.fromEntries(fs.readFileSync(file, 'utf8').split('\n').filter(line => line.includes('=')).map(line => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]))
 }
 
-module.exports = { generateDiscoveryReport, CLASSES, REPORT_SCHEMA }
+module.exports = { generateDiscoveryReport, records, strings, CLASSES, REPORT_SCHEMA }

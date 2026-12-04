@@ -1,0 +1,147 @@
+/* Self-contained Layout Lab controls; production switches and typography are shared unchanged. */
+.ll-toggle-studies { --llt-on: var(--color-primary, #4ac7db); --llt-ink: #dce9ed; --llt-muted: #7e9098; --llt-edge: #3b4b53; color: var(--color-text-strong, #dce9ed); }
+.ll-toggle-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
+.ll-toggle-heading h2 { margin: 0 0 6px; font: var(--type-window-title, 700 12px/1.2 var(--font-ui)); letter-spacing: .15em; text-transform: uppercase; }
+.ll-toggle-heading p, .ll-toggle-note, .ll-toggle-study-detail { font: var(--type-field-value); color: var(--color-text-muted, #82939a); }
+.ll-toggle-heading p { margin: 0; }
+.ll-toggle-toolbar { display: flex; gap: 6px; flex-wrap: wrap; }
+.ll-toggle-toolbar button { min-height: 26px; padding: 4px 9px; border: 1px solid var(--llt-edge); border-radius: 4px; background: #151d21; color: var(--llt-ink); font: var(--type-field-value); cursor: pointer; }
+.ll-toggle-toolbar button[aria-pressed='true'] { border-color: var(--llt-on); color: var(--llt-on); }
+.ll-toggle-toolbar button:disabled { opacity: .35; cursor: default; }
+.ll-toggle-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 12px; }
+.ll-toggle-study { min-width: 0; border: 1px solid #344148; border-radius: 6px; background: #151b1e; padding: 10px 12px 9px; }
+.ll-toggle-study-row { display: flex; align-items: center; gap: 10px; min-height: 30px; }
+.ll-toggle-index { flex: 0 0 16px; font: var(--type-field-value); color: #647880; font-variant-numeric: tabular-nums; }
+.ll-toggle-name { flex: 1; min-width: 0; font: var(--type-field-value); color: var(--color-text-strong, #dce9ed); }
+.ll-toggle-study-detail { display: flex; gap: 12px; align-items: start; border-top: 1px solid #ffffff08; margin-top: 7px; padding-top: 8px; }
+.ll-toggle-study-detail p { margin: 0; flex: 1; }
+.ll-toggle-state { min-width: 19px; text-align: right; color: #71848b; transition: color 180ms ease; }
+.ll-toggle-state[data-on='true'] { color: var(--llt-on); }
+.ll-toggle-note { margin: 16px 0 0; }
+.ll-toggle-control { flex: 0 0 34px; box-sizing: border-box; width: 34px; min-width: 34px; height: 26px; min-height: 26px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--llt-ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ll-toggle-control:focus-visible, .ll-toggle-toolbar button:focus-visible { outline: 2px solid var(--llt-on); outline-offset: 3px; }
+.ll-toggle-control:disabled { opacity: .3; cursor: default; }
+.ll-toggle-control:not(:disabled):hover .ll-toggle-face { filter: brightness(1.15); }
+.ll-toggle-face { position: relative; display: block; width: 28px; height: 14px; }
+.ll-toggle-face > * { position: absolute; box-sizing: border-box; display: none; }
+.ll-toggle-face, .ll-toggle-face *, .ll-toggle-face *::after { transition: transform 240ms cubic-bezier(.22,.8,.3,1), background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 220ms ease, opacity 160ms ease, border-radius 220ms ease, stroke-dashoffset 260ms ease; }
+.ll-toggle-face .ll-toggle-track { display: block; inset: 0; border: 1px solid var(--llt-edge); border-radius: 9px; background: #263238; }
+.ll-toggle-face .ll-toggle-thumb { display: block; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #95a6ad; box-shadow: 0 1px 2px #0005; }
+.ll-toggle-thumb svg { display: none; }
+.ll-toggle-control[aria-checked='true'] .ll-toggle-track { background-color: #275c66; border-color: var(--llt-on); }
+.ll-toggle-control[aria-checked='true'] .ll-toggle-thumb { transform: translateX(14px); background: #d5f7fc; }
+/* 01: sliding I/O segmented well. */
+.ll-toggle-control--segmented .ll-toggle-face { width: 32px; height: 16px; }
+.ll-toggle-control--segmented .ll-toggle-track { background: #10171b; }
+.ll-toggle-control--segmented .ll-toggle-thumb { width: 13px; height: 12px; border: 1px solid #72959f; border-radius: 6px; background: #34505a; }
+.ll-toggle-control--segmented .ll-toggle-zero, .ll-toggle-control--segmented .ll-toggle-one { display: grid; place-items: center; top: 0; width: 15px; height: 16px; font: var(--type-field-value); font-size: 9px; color: #81969f; }
+.ll-toggle-control--segmented .ll-toggle-zero { left: 1px; }
+.ll-toggle-control--segmented .ll-toggle-one { right: 1px; }
+.ll-toggle-control--segmented[aria-checked='true'] .ll-toggle-track { background: #10171b; border-color: var(--llt-on); }
+.ll-toggle-control--segmented[aria-checked='true'] .ll-toggle-thumb { transform: translateX(15px); background: var(--llt-on); border-color: var(--llt-on); }
+.ll-toggle-control--segmented[aria-checked='false'] .ll-toggle-zero, .ll-toggle-control--segmented[aria-checked='true'] .ll-toggle-one { color: #d5f7fc; }
+.ll-toggle-control--segmented[aria-checked='true'] .ll-toggle-one { color: #09282f; }
+/* 02: oversized floating thumb on a 5px rail. */
+.ll-toggle-control--thin .ll-toggle-track { top: 5px; bottom: 4px; }
+.ll-toggle-control--thin .ll-toggle-thumb { width: 14px; height: 14px; top: 0; left: 0; border: 1px solid #b1bfc5; }
+/* 03: tiny enterprise pill. */
+.ll-toggle-control--enterprise .ll-toggle-face { width: 26px; height: 13px; }
+.ll-toggle-control--enterprise .ll-toggle-thumb { top: 1.5px; left: 1.5px; }
+.ll-toggle-control--enterprise[aria-checked='true'] .ll-toggle-track { background: var(--llt-on); border-color: #a7e9f1; }
+.ll-toggle-control--enterprise[aria-checked='true'] .ll-toggle-thumb { transform: translateX(13px); box-shadow: 0 0 0 1px #d5f7fc; }
+/* 04: drawing power ring. */
+.ll-toggle-control--power .ll-toggle-face { width: 16px; height: 16px; }
+.ll-toggle-control--power .ll-toggle-track, .ll-toggle-control--power .ll-toggle-thumb { display: none; }
+.ll-toggle-control--power .ll-toggle-power { display: block; inset: 0; width: 16px; height: 16px; fill: none; stroke: #71848c; stroke-width: 1.7; stroke-linecap: round; }
+.ll-toggle-power-ring { stroke-dasharray: 38; stroke-dashoffset: 6; transform-origin: 10px 10px; transform: rotate(-14deg); }
+.ll-toggle-control--power[aria-checked='true'] .ll-toggle-power { stroke: var(--llt-on); filter: drop-shadow(0 0 2px #4ac7db55); }
+.ll-toggle-control--power[aria-checked='true'] .ll-toggle-power-ring { stroke-dashoffset: 0; transform: rotate(0); }
+/* 05: square carriage, inset groove. */
+.ll-toggle-control--notch .ll-toggle-track { border-radius: 3px; background: #10171a; }
+.ll-toggle-control--notch .ll-toggle-thumb { border-radius: 2px; background: #7d919a; border: 1px solid #bcc7cb; }
+.ll-toggle-control--notch .ll-toggle-thumb::after { content: ''; position: absolute; left: 3px; top: 2px; bottom: 2px; width: 1px; background: #17343f; }
+/* 06: illuminated two-part rocker. */
+.ll-toggle-control--rocker .ll-toggle-face { width: 30px; height: 15px; perspective: 70px; }
+.ll-toggle-control--rocker .ll-toggle-track { border-radius: 3px; background: #0d1417; }
+.ll-toggle-control--rocker .ll-toggle-thumb { display: none; }
+.ll-toggle-control--rocker .ll-toggle-zero, .ll-toggle-control--rocker .ll-toggle-one { display: grid; place-items: center; top: 2px; width: 12px; height: 11px; border-radius: 2px; font: var(--type-field-value); font-size: 8px; }
+.ll-toggle-control--rocker .ll-toggle-zero { left: 2px; background: #42535b; transform: rotateY(-14deg); }
+.ll-toggle-control--rocker .ll-toggle-one { right: 2px; color: #687e87; background: #172126; transform: rotateY(-24deg); }
+.ll-toggle-control--rocker[aria-checked='true'] .ll-toggle-track { background: #0d1417; border-color: var(--llt-edge); }
+.ll-toggle-control--rocker[aria-checked='true'] .ll-toggle-zero { transform: rotateY(24deg); background: #172126; color: #687e87; }
+.ll-toggle-control--rocker[aria-checked='true'] .ll-toggle-one { transform: rotateY(14deg); color: #09282f; background: var(--llt-on); box-shadow: inset 0 1px #bff5fc; }
+/* 07: engraved check follows the thumb. */
+.ll-toggle-control--check .ll-toggle-thumb { width: 12px; height: 12px; top: 1px; left: 1px; }
+.ll-toggle-control--check .ll-toggle-thumb svg { display: block; width: 12px; height: 12px; fill: none; stroke: #164752; stroke-width: 1.5; opacity: 0; transform: scale(.4) rotate(-40deg); }
+.ll-toggle-control--check[aria-checked='true'] .ll-toggle-thumb svg { opacity: 1; transform: scale(1) rotate(0); }
+/* 08: dash contracts into a point. */
+.ll-toggle-control--dot .ll-toggle-face { width: 18px; height: 16px; }
+.ll-toggle-control--dot .ll-toggle-track { border-radius: 4px; background: #111b20; }
+.ll-toggle-control--dot .ll-toggle-thumb { top: 7px; left: 4px; width: 10px; height: 2px; border-radius: 1px; background: #8699a2; }
+.ll-toggle-control--dot[aria-checked='true'] .ll-toggle-track { background: #17383f; }
+.ll-toggle-control--dot[aria-checked='true'] .ll-toggle-thumb { transform: scaleX(.6) scaleY(3); border-radius: 50%; box-shadow: 0 0 4px #4ac7db55; background: var(--llt-on); }
+/* 09: linear light on a thin recessed slot. */
+.ll-toggle-control--rail .ll-toggle-face { width: 30px; height: 8px; }
+.ll-toggle-control--rail .ll-toggle-track { border-radius: 2px; background: #10181c; }
+.ll-toggle-control--rail .ll-toggle-thumb { width: 9px; height: 4px; top: 2px; left: 2px; border-radius: 1px; background: #637780; }
+.ll-toggle-control--rail[aria-checked='true'] .ll-toggle-thumb { transform: translateX(17px); background: var(--llt-on); box-shadow: 0 0 5px #4ac7db77; }
+/* 10: segmented iris and aperture. */
+.ll-toggle-control--iris .ll-toggle-face { width: 17px; height: 17px; }
+.ll-toggle-control--iris .ll-toggle-track, .ll-toggle-control--iris .ll-toggle-thumb { display: none; }
+.ll-toggle-control--iris .ll-toggle-iris { display: block; inset: 0; width: 17px; height: 17px; fill: none; stroke: #778b94; stroke-width: 1.7; stroke-dasharray: 9 2; transform: rotate(-65deg); }
+.ll-toggle-pupil { fill: #778b94; stroke: none; transform-origin: 10px 10px; transform: scale(.35); }
+.ll-toggle-control--iris[aria-checked='true'] .ll-toggle-iris { transform: rotate(0); stroke: var(--llt-on); }
+.ll-toggle-control--iris[aria-checked='true'] .ll-toggle-pupil { fill: var(--llt-on); transform: scale(1); }
+/* 11: sliding shutters reveal a light. */
+.ll-toggle-control--gate .ll-toggle-face { width: 24px; height: 14px; overflow: hidden; border-radius: 3px; }
+.ll-toggle-control--gate .ll-toggle-track { background: #174550; border-radius: 3px; }
+.ll-toggle-control--gate .ll-toggle-thumb { top: 3px; left: 10px; width: 4px; height: 8px; border-radius: 1px; background: var(--llt-on); opacity: .2; }
+.ll-toggle-control--gate .ll-toggle-shutter { display: block; top: 2px; bottom: 2px; width: 10px; background: #3e5059; border: 1px solid #647881; border-radius: 1px; }
+.ll-toggle-shutter--left { left: 2px; }
+.ll-toggle-shutter--right { right: 2px; }
+.ll-toggle-control--gate[aria-checked='true'] .ll-toggle-thumb { transform: none; opacity: 1; box-shadow: 0 0 5px var(--llt-on); }
+.ll-toggle-control--gate[aria-checked='true'] .ll-toggle-shutter--left { transform: translateX(-7px); }
+.ll-toggle-control--gate[aria-checked='true'] .ll-toggle-shutter--right { transform: translateX(7px); }
+/* 12: spring-docked carriage with a distinct elongated silhouette. */
+.ll-toggle-control--magnet .ll-toggle-face { width: 32px; height: 14px; }
+.ll-toggle-control--magnet .ll-toggle-track { background: #111a1f; border-color: #526b76; }
+.ll-toggle-control--magnet .ll-toggle-thumb { width: 13px; border-radius: 3px 7px 7px 3px; transition-timing-function: cubic-bezier(.2,1.45,.45,1); }
+.ll-toggle-control--magnet[aria-checked='true'] .ll-toggle-track { background: #1b3d48; }
+.ll-toggle-control--magnet[aria-checked='true'] .ll-toggle-thumb { transform: translateX(15px); border-radius: 7px 3px 3px 7px; background: #b3e7f1; }
+/* 13–16: compact enterprise silhouettes with articulated iris mechanisms. */
+.ll-toggle-control:where(.ll-toggle-control--iris-thumb, .ll-toggle-control--iris-center, .ll-toggle-control--iris-twin, .ll-toggle-control--iris-split) .ll-toggle-iris { display: block; width: 12px; height: 12px; top: 1px; left: 1px; fill: none; stroke: #3a5965; stroke-width: 1.7; stroke-dasharray: 9 2; transform: rotate(-65deg); }
+.ll-toggle-control:where(.ll-toggle-control--iris-thumb, .ll-toggle-control--iris-center, .ll-toggle-control--iris-twin, .ll-toggle-control--iris-split)[aria-checked='true'] .ll-toggle-track { background: var(--llt-on); border-color: #a7e9f1; }
+.ll-toggle-control:where(.ll-toggle-control--iris-thumb, .ll-toggle-control--iris-center, .ll-toggle-control--iris-twin, .ll-toggle-control--iris-split) .ll-toggle-pupil { fill: #294b58; transform: scale(.25); }
+/* A traveling iris is engraved into the white enterprise thumb. */
+.ll-toggle-control--iris-thumb .ll-toggle-thumb { width: 12px; height: 12px; top: 1px; left: 1px; }
+.ll-toggle-control--iris-thumb[aria-checked='true'] .ll-toggle-iris { transform: translateX(14px) rotate(0); stroke: #16434c; }
+.ll-toggle-control--iris-thumb[aria-checked='true'] .ll-toggle-pupil { transform: scale(.85); fill: #16434c; }
+/* A centered aperture stays fixed while the entire pill lights up. */
+.ll-toggle-control--iris-center .ll-toggle-thumb { display: none; }
+.ll-toggle-control--iris-center .ll-toggle-iris { left: 8px; stroke: #94a7af; }
+.ll-toggle-control--iris-center[aria-checked='true'] .ll-toggle-iris { transform: rotate(0); stroke: #123e48; }
+.ll-toggle-control--iris-center[aria-checked='true'] .ll-toggle-pupil { transform: scale(1); fill: #123e48; }
+/* Two apertures exchange active ends, with no sliding solid thumb. */
+.ll-toggle-control--iris-twin .ll-toggle-face { width: 32px; height: 16px; }
+.ll-toggle-control--iris-twin .ll-toggle-thumb { display: none; }
+.ll-toggle-control--iris-twin .ll-toggle-iris { top: 2px; left: 2px; stroke: #b5c8d0; transform: rotate(0); }
+.ll-toggle-control--iris-twin .ll-toggle-iris--secondary { left: 18px; opacity: .35; transform: rotate(65deg); }
+.ll-toggle-control--iris-twin .ll-toggle-iris:not(.ll-toggle-iris--secondary) .ll-toggle-pupil { transform: scale(.85); fill: #b5c8d0; }
+.ll-toggle-control--iris-twin[aria-checked='true'] .ll-toggle-iris { opacity: .35; stroke: #16434c; transform: rotate(-65deg); }
+.ll-toggle-control--iris-twin[aria-checked='true'] .ll-toggle-iris .ll-toggle-pupil { transform: scale(.25); fill: #16434c; }
+.ll-toggle-control--iris-twin[aria-checked='true'] .ll-toggle-iris--secondary { opacity: 1; transform: rotate(0); }
+.ll-toggle-control--iris-twin[aria-checked='true'] .ll-toggle-iris--secondary .ll-toggle-pupil { transform: scale(.85); }
+/* Rounded shutters reveal the iris at the heart of an enterprise capsule. */
+.ll-toggle-control--iris-split .ll-toggle-face { width: 30px; height: 14px; overflow: hidden; border-radius: 8px; }
+.ll-toggle-control--iris-split .ll-toggle-thumb { display: none; }
+.ll-toggle-control--iris-split .ll-toggle-iris { left: 9px; opacity: 0; transform: rotate(-90deg); }
+.ll-toggle-control--iris-split .ll-toggle-shutter { display: block; top: 2px; height: 10px; width: 12px; background: #9cb0b8; border: 1px solid #b9c9ce; }
+.ll-toggle-control--iris-split .ll-toggle-shutter--left { left: 3px; border-radius: 6px 1px 1px 6px; }
+.ll-toggle-control--iris-split .ll-toggle-shutter--right { right: 3px; border-radius: 1px 6px 6px 1px; }
+.ll-toggle-control--iris-split[aria-checked='true'] .ll-toggle-shutter--left { transform: translateX(-6px); background: #d5f7fc; }
+.ll-toggle-control--iris-split[aria-checked='true'] .ll-toggle-shutter--right { transform: translateX(6px); background: #d5f7fc; }
+.ll-toggle-control--iris-split[aria-checked='true'] .ll-toggle-iris { opacity: 1; transform: rotate(0); stroke: #16434c; }
+.ll-toggle-control--iris-split[aria-checked='true'] .ll-toggle-pupil { transform: scale(.85); fill: #16434c; }
+@media (prefers-reduced-motion: reduce) {
+  .ll-toggle-studies *, .ll-toggle-studies *::after { transition: none !important; animation: none !important; }
+}

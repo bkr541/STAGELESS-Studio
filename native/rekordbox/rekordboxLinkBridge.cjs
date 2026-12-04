@@ -64,7 +64,7 @@ function createSessionDiscovery({ env = process.env, app, log, trace, createDisc
   const sessionDir = env.STAGELESS_LINK_SESSION_DIR
     || path.join(app.getPath('userData'), 'stageless-link-logs', `discovery-${new Date(now()).toISOString().replace(/[:.]/g, '-')}`)
   log?.info?.('STAGELESS Link discovery run', { sessionDir })
-  return createDiscovery({ sessionDir, env, log })
+  return createDiscovery({ sessionDir, env, log, app })
 }
 
 /** The STAGELESS Link reader for the renderer: start and stop (the Integration setting decides), and its values as they change. */

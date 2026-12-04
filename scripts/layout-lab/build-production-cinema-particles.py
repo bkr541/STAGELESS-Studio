@@ -32,6 +32,36 @@ def line(points, opacity, width=.25, color='#658CC2', glow=False):
         result.set('filter', 'url(#bloom)')
 
 
+# Incomplete stage architecture suggests a larger world beyond the card. The
+# broken lintels and recessed columns sit behind the particles and central orb.
+architecture = node('g', data_cinema_architecture='broken-stage-portals')
+for outline in [
+        'M147,54 V19 L164,5 H198 L211,12',
+        'M151,54 V21 L166,9 H196 L207,15',
+        'M266,18 V4 L285,-4 H325 V48',
+        'M271,19 V8 L288,0 H320 V47',
+        'M285,61 V24 L301,14 H335',
+        'M290,62 V27 L304,19 H335']:
+    E.SubElement(architecture, f'{{{NS}}}path', d=outline, fill='none',
+                 stroke='#719BCB', **{'stroke-width': '.48', 'opacity': '.38'})
+for face in [
+        '147,19 151,21 151,54 147,57',
+        '164,5 198,5 196,9 166,9',
+        '266,4 271,8 271,19 266,18',
+        '285,24 290,27 290,62 285,65',
+        '301,14 335,14 335,19 304,19']:
+    E.SubElement(architecture, f'{{{NS}}}polygon', points=face, fill='#3A587B',
+                 **{'fill-opacity': '.25', 'stroke': '#658CC2',
+                    'stroke-width': '.22', 'stroke-opacity': '.3'})
+for y in [31, 39, 47]:
+    line([(147, y), (151, y-1)], .4, .3)
+for y in [32, 40, 48, 56]:
+    line([(285, y), (290, y+3)], .3, .3)
+# A receding ceiling segment connects the isolated structures without enclosing
+# the illustration in a hard rectangular frame.
+line([(174, 0), (192, 13), (219, 17)], .22, .32)
+line([(183, 0), (198, 9), (220, 12)], .14, .25)
+
 # Distant undulating particle sheets travel through the middle behind the orb.
 # Vary depth, density and brightness instead of adding a flat colored backdrop.
 for ribbon in range(8):
@@ -59,6 +89,25 @@ for x, y, size in [(153, 27, 4), (181, 18, 5.5), (205, 9, 3.8),
          fill='#3A5F8A', opacity='.5')
     if size > 10:
         line([(x, y-size), (x+size*.6, y), (x, y+size)], .6, .35, '#8DB6E8')
+
+# Tilted slab fragments complement the crystalline solids with broader, broken
+# architectural shapes. Different scales fill the perimeter without hiding trails.
+fragments = node('g', data_cinema_fragments='suspended-stage-shards')
+for x, y, size, angle in [(137, 30, 7, -23), (164, 4, 9, 19),
+                          (222, 8, 8, -18), (252, -1, 5, 28),
+                          (309, 5, 11, -16), (322, 47, 7, 24),
+                          (151, 76, 10, -27), (180, 68, 4, 17)]:
+    shard = E.SubElement(fragments, f'{{{NS}}}g',
+                         transform=f'translate({x} {y}) rotate({angle}) scale({size})')
+    for points, fill, opacity in [
+            ('-.65,-.32 .32,-.5 .65,.18 -.3,.44', '#2C496A', '.64'),
+            ('-.3,.44 .65,.18 .49,.42 -.39,.66', '#172B43', '.85'),
+            ('-.65,-.32 -.3,.44 -.39,.66 -.76,-.12', '#47658A', '.55')]:
+        E.SubElement(shard, f'{{{NS}}}polygon', points=points, fill=fill,
+                     **{'fill-opacity': opacity, 'stroke': '#83ABDA',
+                        'stroke-opacity': '.5', 'stroke-width': '.035'})
+    E.SubElement(shard, f'{{{NS}}}path', d='M-.65,-.32 L.32,-.5 L.65,.18',
+                 fill='none', stroke='#A0C4EC', opacity='.6', **{'stroke-width': '.045'})
 
 # Broken spherical lattices flank the emitter, giving the particle field solid
 # spatial landmarks rather than relying only on tiny background specks.
@@ -122,4 +171,4 @@ for i in range(145):
 approved = next(child for child in root if child.get('data-production-composition'))
 root.insert(list(root).index(approved), environment)
 path.write_text(E.tostring(root, encoding='unicode') + '\n')
-print('Built native particle sheets, crystalline fragments, terrain and stage depth.')
+print('Built native particles, crystalline and slab fragments, broken architecture, terrain and stage depth.')
