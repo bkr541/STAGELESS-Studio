@@ -20,6 +20,7 @@ import { Cinema2FinalValueResolver } from '../parameters/Cinema2TargetRuntime'
 import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { Cinema2CameraRuntime, cinema2MinAspectLensShift, fitCinema2FovToMinAspect } from '../spatial/Cinema2CameraRuntime'
 import { Cinema2SpatialRuntime } from '../spatial/Cinema2SpatialRuntime'
+import { CINEMA2_HEADCASE_PRESET_MANIFEST, headcaseParameterId } from '../presets/Cinema2HeadcasePreset'
 
 const CAMERA_ID = cinema2StableId<Cinema2CameraId>('main-camera')
 const TARGET_NODE_ID = cinema2StableId<Cinema2SceneNodeId>('camera-target')
@@ -90,6 +91,39 @@ function discontinuityFrame(): Readonly<Cinema2AudioIntelligenceFrame> {
 }
 
 describe('Cinema 2.0 Stage 12B final Camera Runtime', () => {
+  it('adjusts HEADCASE distance, heading, elevation and lens in every cinematic composition and manual mode', () => {
+    const { state, camera } = compileRuntime(CINEMA2_HEADCASE_PRESET_MANIFEST)
+    const set = (name: string, value: string | number) => state.setPersistentValue(headcaseParameterId(name), value)
+    const radius = (p: readonly number[]) => Math.hypot(...p)
+    const heading = (p: readonly number[]) => Math.atan2(p[0], p[2]) * 180 / Math.PI
+    const elevation = (p: readonly number[]) => Math.atan2(p[1], Math.hypot(p[0], p[2])) * 180 / Math.PI
+    set('cameraSpeed', 0)
+    for (const mode of Object.keys(CINEMA2_HEADCASE_PRESET_MANIFEST.cameras![0].rigVariants!)) {
+      set('cameraMode', mode)
+      set('cameraDistance', 7); set('cameraHeading', 12); set('cameraElevation', 4); set('cameraFov', 38)
+      const baseline = camera.update(frame(0))
+      if (mode !== 'manual') {
+        const rig = CINEMA2_HEADCASE_PRESET_MANIFEST.cameras![0].rigVariants![mode]
+        if (rig.kind !== 'path') throw Error('Expected cinematic path')
+        baseline.position.forEach((v, i) => expect(v).toBeCloseTo(rig.points[0].position[i], 6))
+      }
+      set('cameraDistance', 14)
+      expect(radius(camera.update(frame(0)).position)).toBeCloseTo(radius(baseline.position) * 2, 6)
+      set('cameraDistance', 7); set('cameraHeading', 42)
+      expect(heading(camera.update(frame(0)).position) - heading(baseline.position)).toBeCloseTo(30, 6)
+      set('cameraHeading', 12); set('cameraElevation', 24)
+      expect(elevation(camera.update(frame(0)).position) - elevation(baseline.position)).toBeCloseTo(20, 6)
+      set('cameraFov', 55)
+      expect(camera.update(frame(0)).fovDegrees).toBe(55)
+    }
+    // Position adjustments must retain the selected shot's underlying camera travel.
+    set('cameraMode', 'three-quarter'); set('cameraSpeed', 1)
+    const start = camera.update(frame(0))
+    const moved = camera.update(frame(.5, .5))
+    expect(moved.rig).toBe('path')
+    expect(moved.position).not.toEqual(start.position)
+  })
+
   it('targets Scene Graph identity and composes bounded user controls with choreography before final projection', () => {
     const manifest = baseManifest('camera-orbit-runtime')
     manifest.cameras = [{

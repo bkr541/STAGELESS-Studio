@@ -110,3 +110,10 @@ The Track Manager left-navigation icon uses the user-supplied `usb-svgrepo-com.s
 ### React sidebar asset
 
 The production React navigation item uses the supplied `augmented-reality-vr-ar-sphere-svgrepo-com.svg`, with whitespace normalized in `src/assets/navigation/react.svg`. `NavMedallionIcon` keeps its existing alpha mask, dimensions, currentColor hover/active treatment and accessible React navigation label. The user's original remains in Downloads; the previous shipped icon remains preserved in Git history. The replacement reduces runtime storage by 600 bytes. Focused sidebar tests pass (4 tests); the asset audit reports zero policy violations.
+
+
+### Canonical I/O segmented toggle
+
+The production `IconMorphToggle`, `ToggleRow` and native `IconMorphCheckbox` now use Layout Lab's **I / O segmented** design: a 32 × 16px dark pill, sliding 13 × 12px selection well, O/I legends, muted blue-gray off selection and actual cyan `#4ac7db` on selection. The shared target is 34 × 26px. Typography uses the shared field-value role in `typography.css` at 9px. A 240ms eased slide animates both directions; reduced motion removes transitions.
+
+The native checkbox renders one persistent visual, with `:checked` driving its state, preserving keyboard use, form submission and reset without replacing the input. Button callbacks, disabled state, focus ring, accessible labels and switch semantics are retained. Three focused component tests and lint pass. Browser checks verify both animation directions, Space/Enter, native checkbox reset, disabled state, reduced motion, shared dimensions and ToggleRow alignment. Evidence is ignored under `artifacts/segmented-toggle/`; no runtime assets were added.

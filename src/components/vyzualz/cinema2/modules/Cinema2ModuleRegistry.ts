@@ -5,6 +5,7 @@ import { cinema2OpticalNativeModuleDefinition } from './Cinema2OpticalNativeModu
 import { cinema2CentrifugeNativeModuleDefinition } from './Cinema2CentrifugeNativeModule'
 import { cinema2TransitNativeModuleDefinition } from './Cinema2TransitNativeModule'
 import { cinema2SubstationNativeModuleDefinition } from './Cinema2SubstationNativeModule'
+import { cinema2CircuitBreakerNativeModuleDefinition } from './Cinema2CircuitBreakerNativeModule'
 import { cinema2TrunkRattleNativeModuleDefinition } from './Cinema2TrunkRattleNativeModule'
 import { cinema2InterfaceNativeModuleDefinition } from './Cinema2InterfaceNativeModule'
 import { cinema2ArcAngelNativeModuleDefinition } from './Cinema2ArcAngelNativeModule'
@@ -403,6 +404,9 @@ if (!transitRegistration.ok) throw new Error('Cinema TRANSIT module registration
 
 const substationRegistration = cinema2NativeModuleRegistry.register(cinema2SubstationNativeModuleDefinition)
 if (!substationRegistration.ok) throw new Error('Cinema SUBSTATION module registration failed.')
+
+const circuitBreakerRegistration = cinema2NativeModuleRegistry.register(cinema2CircuitBreakerNativeModuleDefinition)
+if (!circuitBreakerRegistration.ok) throw new Error('Cinema Circuit Breaker module registration failed.')
 
 const centrifugeRegistration = cinema2NativeModuleRegistry.register(cinema2CentrifugeNativeModuleDefinition)
 if (!centrifugeRegistration.ok) throw new Error('Cinema CENTRIFUGE module registration failed.')

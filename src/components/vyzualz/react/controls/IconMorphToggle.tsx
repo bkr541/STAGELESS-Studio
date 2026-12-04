@@ -7,12 +7,13 @@ export interface IconMorphToggleProps extends Omit<ButtonHTMLAttributes<HTMLButt
 }
 
 export function ToggleGlyph({ checked }: { checked: boolean }) {
-  return <svg className={`dv-icon-morph-toggle__icon${checked ? ' is-on' : ''}`} viewBox="0 0 12 12" width={12} height={12} aria-hidden="true">
-    <circle cx={6} cy={6} r={4.5} strokeWidth={1} fill={checked ? 'currentColor' : 'none'} stroke="currentColor" />
-  </svg>
+  return <span className={`dv-icon-morph-toggle__icon${checked ? ' is-on' : ''}`} aria-hidden="true">
+    <span className="dv-toggle-track" /><span className="dv-toggle-thumb" />
+    <span className="dv-toggle-zero">O</span><span className="dv-toggle-one">I</span>
+  </span>
 }
 
-/** Canonical boolean switch: a small outlined circle off, a bordered filled circle on. */
+/** Canonical boolean switch: Layout Lab's compact animated I/O segmented design. */
 export const IconMorphToggle = forwardRef<HTMLButtonElement, IconMorphToggleProps>(function IconMorphToggle({
   checked,
   onCheckedChange,
@@ -66,8 +67,7 @@ export const IconMorphCheckbox = forwardRef<HTMLInputElement, IconMorphCheckboxP
         disabled={disabled}
         className={`dv-icon-morph-checkbox__input${className ? ` ${className}` : ''}`}
       />
-      <span className="dv-icon-morph-checkbox__off"><ToggleGlyph checked={false} /></span>
-      <span className="dv-icon-morph-checkbox__on"><ToggleGlyph checked /></span>
+      <ToggleGlyph checked={false} />
     </span>
   )
 })

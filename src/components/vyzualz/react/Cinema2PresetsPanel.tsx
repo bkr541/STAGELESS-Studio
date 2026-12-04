@@ -29,7 +29,7 @@ export function Cinema2PresetsPanel({ activePresetId, onSelectPreset, catalog }:
   const presets = search.sortByName(scoped.filter(manifest => search.matchingIds.has(manifest.id)), manifest => manifest.id, manifest => manifest.metadata.name)
 
   return (
-    <section className="rv-engine-panel-list rv-engine-panel-list--rail-presets" aria-label="Cinema scenes" data-preset-scope={scope}>
+    <section className="rv-engine-panel-list" aria-label="Cinema scenes" data-preset-scope={scope}>
       <VisualPresetSearch {...search.searchProps} ariaLabel="Search Cinema scenes" />
       <div className="rv-preset-scroll">
         <div className="rv-preset-group-cards rv-preset-group-cards--poster" data-preset-grid data-preset-columns="2" data-cinema2-preset-grid="true">

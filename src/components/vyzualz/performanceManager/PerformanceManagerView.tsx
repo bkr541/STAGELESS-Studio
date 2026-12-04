@@ -73,7 +73,7 @@ export function PerformanceManagerView() {
         <RailWindowHeader side="right" label="Inspector" icon={<AppIcon kind="sliders" size={15} />} />
         <RailTabs variant="underline" className="rv-main-workspace-tabs" ariaLabel="Performance Manager inspector tabs" activeTab={rightTab} onChange={setRightTab} tabs={[{ id: 'presets', label: 'SCENES' }, { id: 'edit', label: 'EDIT' }, { id: 'placeholder', label: '—', disabled: true }]} />
         <div className="vz-panel-body">
-          {rightTab === 'presets' && <section className="rv-engine-panel-list rv-engine-panel-list--rail-presets" aria-label={`${REACT_ENGINE_CATALOG[engine].label} scenes`} data-preset-scope={scope}>
+          {rightTab === 'presets' && <section className="rv-engine-panel-list" aria-label={`${REACT_ENGINE_CATALOG[engine].label} scenes`} data-preset-scope={scope}>
             <PanelSubtabs value={scope} onChange={setScope} ariaLabel="Scene scope" options={[{ id: 'system', label: 'SYSTEM' }, { id: 'user', label: 'USER' }]} />
             <PresetSearchRow query={query} onQueryChange={setQuery} ariaLabel={`Search ${REACT_ENGINE_CATALOG[engine].label} scenes`} />
             {padActions.linkPad && <NoticeCard tone="info" title={`Link pad ${padActions.linkPad.keyBinding.toUpperCase()}`}>Choose a scene below. Clicking elsewhere will ask to cancel the link.</NoticeCard>}

@@ -513,6 +513,8 @@ export interface Cinema2CameraManifest {
   rig?: Cinema2CameraRigManifest
   /** Alternative authored rigs selected through controls.rigMode. All share final camera authority. */
   rigVariants?: Readonly<Record<string, Cinema2CameraRigManifest>>
+  /** Opt in to distance/heading/elevation adjustments on non-orbit rigs. These neutral control values preserve the authored shot; orbit rigs keep their absolute controls. */
+  orbitControlReference?: { radius: number; azimuthDegrees: number; elevationDegrees: number }
   transition?: Cinema2CameraTransitionManifest
   motion?: Cinema2CameraMotionManifest
   controls?: Cinema2CameraControlBindingsManifest

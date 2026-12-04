@@ -650,6 +650,17 @@ export class Cinema2CameraRuntime {
     pose: CameraPose,
     safety: Readonly<CameraSafety>,
   ): CameraPose {
+    const reference = camera.orbitControlReference
+    if (reference && camera.rig?.kind !== 'orbit') {
+      const offset = subVec3(pose.position, pose.target)
+      const distance = lengthVec3(offset)
+      const radius = distance * positive(this.readControl(camera.controls, 'orbitRadius') ?? undefined, reference.radius) / positive(reference.radius, 1)
+      const azimuth = Math.atan2(offset[0], offset[2]) + degreesToRadians((this.readControl(camera.controls, 'orbitAzimuthDegrees') ?? reference.azimuthDegrees) - reference.azimuthDegrees)
+      const elevation = degreesToRadians(clamp(radiansToDegrees(Math.atan2(offset[1], Math.hypot(offset[0], offset[2])))
+        + (this.readControl(camera.controls, 'orbitElevationDegrees') ?? reference.elevationDegrees) - reference.elevationDegrees, -89.9, 89.9))
+      const horizontal = radius * Math.cos(elevation)
+      pose = { ...pose, position: addVec3(pose.target, freezeVec3([Math.sin(azimuth) * horizontal, Math.sin(elevation) * radius, Math.cos(azimuth) * horizontal])) }
+    }
     const positionOffset = clampOffset(readVec3Control(camera.controls, 'positionOffset', this.parameters), safety.maxPositionOffset)
     const targetOffset = clampOffset(readVec3Control(camera.controls, 'targetOffset', this.parameters), safety.maxTargetOffset)
     const fovControl = readNumberControl(camera.controls, 'fovDegrees', this.parameters)
