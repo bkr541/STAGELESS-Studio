@@ -1491,6 +1491,8 @@
 
 .rv-xyscope-source-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Match the shared collapsible heading's breathing room below the workspace tabs. */
+  margin-top: var(--workspace-group-top, 12px);
 }
 
 .rv-text-entry {

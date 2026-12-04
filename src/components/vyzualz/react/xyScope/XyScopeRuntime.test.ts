@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSharedPerformanceFallbackContext, type SharedPerformanceContext } from '../../../../features/performanceCore'
-import { DEFAULT_XY_SCOPE_SETTINGS, normalizeXyScopeSettings, type XyScopeSettings } from './XyScopeSettings'
+import { applyXyScopePreset, DEFAULT_XY_SCOPE_SETTINGS, normalizeXyScopeSettings, type XyScopeSettings } from './XyScopeSettings'
 import { XyScopeBeamRenderer } from './XyScopeBeam'
 import { XY_SCOPE_PATTERN_IDS } from './XyScopePatterns'
 import { compileXyScopeSvg } from './XyScopeSvg'
@@ -233,6 +233,52 @@ describe('Sound Drawing XY choreography runtime', () => {
     expect(stroke).toHaveBeenCalled()
     runtime.dispose()
     expect(() => pump(runtime, clock, null)).not.toThrow()
+  })
+})
+
+describe('Clean Scope in Oscillator', () => {
+  const settings = (overrides: Record<string, unknown> = {}) => {
+    const clean = applyXyScopePreset({ ...DEFAULT_XY_SCOPE_SETTINGS, sourceMode: 'oscillator' }, 'clean-scope')
+    return normalizeXyScopeSettings({ ...clean, parameters: { ...clean.parameters, autoPerformance: false, motionAmount: 1, vibration: 0, ...overrides } })
+  }
+  const capture = (runtime: XyScopeRuntime, seconds = 0) => {
+    let result = { x: [] as number[], y: [] as number[] }
+    const spy = vi.spyOn(XyScopeBeamRenderer.prototype, 'draw').mockImplementation((_glyphs, buffers) => {
+      result = { x: Array.from(buffers[0].x), y: Array.from(buffers[0].y) }
+    })
+    for (let frame = 0; frame <= Math.round(seconds * 30); frame++) runtime.renderFrame({ nowSec: frame / 30, context: context({ absoluteBeat: frame / 15 }), fresh: true, stereo: null, playing: seconds > 0 })
+    spy.mockRestore()
+    return result
+  }
+  it.each(XY_SCOPE_PATTERN_IDS.filter(pattern => pattern !== 'word'))('actually draws the selected %s pattern instead of the unchanged XY trace', pattern => {
+    const base = makeRuntime(settings()), patterned = makeRuntime(settings({ pattern }))
+    try {
+      const live = capture(base, 3.3), shape = capture(patterned, 3.3)
+      expect(patterned.getStatus()).toMatchObject({ pattern, performingPattern: pattern, points: 512 })
+      const distance = Math.max(...shape.x.map((x, i) => Math.hypot(x - live.x[i], shape.y[i] - live.y[i])))
+      expect(distance).toBeGreaterThan(10)
+      expect([...shape.x, ...shape.y].every(Number.isFinite)).toBe(true)
+    } finally { base.dispose(); patterned.dispose() }
+  })
+  it('scales the whole trace linearly with Scope Size and keeps hidden font values intact', () => {
+    const small = makeRuntime(settings({ size: .3, minPieceSize: .3, letterSpacing: .3 }))
+    const large = makeRuntime(settings({ size: 1, minPieceSize: 0, letterSpacing: 0 }))
+    try {
+      const a = capture(small), b = capture(large)
+      expect(a.x).toHaveLength(512)
+      a.x.forEach((x, i) => expect(b.x[i]).toBeCloseTo(x / .3, 3))
+      a.y.forEach((y, i) => expect(b.y[i]).toBeCloseTo(y / .3, 3))
+    } finally { small.dispose(); large.dispose() }
+  })
+  it('holds the live trace when Motion Amount is zero and responds to Transition Length and Line Vibration', () => {
+    const sample = (parameters: Record<string, unknown>) => {
+      const runtime = makeRuntime(settings(parameters))
+      try { return capture(runtime, 3.3) } finally { runtime.dispose() }
+    }
+    expect(sample({ pattern: 'ring', motionAmount: 0 })).toEqual(sample({ pattern: 'word', motionAmount: 0 }))
+    expect(sample({ pattern: 'ring', audioReactivity: 0 })).toEqual(sample({ pattern: 'word', audioReactivity: 0 }))
+    expect(sample({ pattern: 'ring', transitionLength: '0.5' })).not.toEqual(sample({ pattern: 'ring', transitionLength: '4' }))
+    expect(sample({ vibration: 1.5 })).not.toEqual(sample({ vibration: 0 }))
   })
 })
 

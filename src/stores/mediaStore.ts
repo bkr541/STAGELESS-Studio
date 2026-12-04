@@ -335,6 +335,8 @@ export async function mapWithConcurrency<T, R>(
 }
 
 let libraryRequestGeneration = 0
+let svgLibraryPromise: Promise<void> | null = null
+let svgLibraryGeneration = 0
 let nextPagePromise: Promise<void> | null = null
 let refreshPromise: { queryKey: string; promise: Promise<void> } | null = null
 const mediaObjectUrlCache = new BoundedObjectUrlCache(512)
@@ -1286,6 +1288,8 @@ interface MediaState {
   setLibraryQuery(query: MediaLibraryQuery): void
   ensureLibraryLoaded(query?: MediaLibraryQuery, force?: boolean): Promise<void>
   loadFromSupabase(): Promise<void>
+  /** Load all SVG selector entries without changing the Media Manager query or cursor. */
+  loadSvgLibrary(): Promise<void>
   loadNextPage(): Promise<void>
   refreshLibrary(): Promise<void>
   invalidateLibrary(): void
@@ -2005,6 +2009,35 @@ export const useMediaStore = create<MediaState>((set, get) => ({
     const stale = state.lastSuccessfulLoad == null || Date.now() - state.lastSuccessfulLoad >= MEDIA_LIBRARY_STALE_AFTER_MS
     if (!force && !state.invalidated && !stale && state.queryItemIds.length > 0) return
     await get().refreshLibrary()
+  },
+
+  async loadSvgLibrary() {
+    if (!supabaseConfigured) return
+    if (svgLibraryPromise) return svgLibraryPromise
+    const request = (async () => {
+      const generation = svgLibraryGeneration
+      const userId = await getCurrentUserId()
+      if (generation !== svgLibraryGeneration) return
+      if (!userId) { if (get().accountId) get().clear(); return }
+      if (get().accountId && get().accountId !== userId) get().clear()
+      set({ accountId: userId })
+      const activeGeneration = svgLibraryGeneration
+      let cursor: MediaLibraryCursor | null = null
+      const seen = new Set<string>()
+      do {
+        const result = await listMediaItemsPage({ search: '', filter: 'svg', scope: 'all', collectionId: null, sort: 'created_desc' }, cursor, 100)
+        if (activeGeneration !== svgLibraryGeneration || get().accountId !== userId) return
+        if (!result.ok) throw new Error(result.message)
+        set(state => ({ items: reconcileLibraryItems(state.items, result.page.items, state.mutationStates) }))
+        if (!result.page.hasMore) return
+        cursor = result.page.nextCursor
+        const key = JSON.stringify(cursor)
+        if (!cursor || seen.has(key)) throw new Error('The SVG library could not finish loading. Please retry.')
+        seen.add(key)
+      } while (cursor)
+    })()
+    svgLibraryPromise = request
+    try { await request } finally { if (svgLibraryPromise === request) svgLibraryPromise = null }
   },
 
   async loadFromSupabase() {
@@ -2917,6 +2950,8 @@ export const useMediaStore = create<MediaState>((set, get) => ({
   clearDeleteError() { set({ deleteError: null, pendingDeletionWarning: null }) },
 
   clear() {
+    svgLibraryGeneration += 1
+    svgLibraryPromise = null
     const current = get()
     current.items.forEach(item => {
       releaseManagedObjectUrl(item.localObjectUrlKey, item.url)

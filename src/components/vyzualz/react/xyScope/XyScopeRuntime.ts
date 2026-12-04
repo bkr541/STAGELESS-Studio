@@ -13,7 +13,7 @@ import type { SharedPerformanceContext } from '../../../../features/performanceC
 import type { StereoScopeFrame } from '../../../../audio/scope/scopeTypes'
 import { Cinema2MainframePatternController } from '../../cinema2/modules/mainframe/Cinema2MainframePatternController'
 import { XyScopeBeamRenderer, parseXyScopeColor, type XyScopeRgb } from './XyScopeBeam'
-import { applyXyScopeBeamChoreography, xyScopeChoreographyPhrase, type XyScopeChoreographyPhase } from './XyScopeChoreography'
+import { applyXyScopeBeamChoreography, applyXyScopeOscillatorChoreography, xyScopeChoreographyPhrase, type XyScopeChoreographyPhase } from './XyScopeChoreography'
 import { XyScopeConversation } from './XyScopeConversation'
 import { deriveXyScopeEvents, hasXyScopeDiscontinuity, resolveXyScopeTriggerEventId } from './XyScopeEvents'
 import {
@@ -385,6 +385,13 @@ export class XyScopeRuntime {
     drive.traceGain = scopeFrame.traceGain
     drive.time = input.nowSec
     drive.vibration = params.vibration
+    if (this.settings?.sourceMode === 'oscillator') {
+      // The trace and every patterned figure use the same, linearly scaled scope size.
+      drive.radius = this.layout.scale
+      drive.halfWidth = this.width * params.size * .46
+      drive.halfHeight = this.height * params.size * .3
+      drive.vibration *= reactivity * this.performanceAmount
+    }
 
     // Audio Reactivity zero holds the letters perfectly still.
     const motion = { vibration: params.vibration * reactivity * this.performanceAmount, dissolveDepth: params.dissolveDepth }
@@ -398,12 +405,7 @@ export class XyScopeRuntime {
     for (let g = 0; g < glyphs.length; g += 1) {
       const state = this.conversation.states[g]
       if (this.settings?.sourceMode === 'oscillator') {
-        const out = this.buffers[g]
-        for (let i = 0; i < glyphs[g].count; i++) {
-          out.x[i] = scopeFrame.cloudX[i % scopeFrame.cloudX.length] * scopeFrame.cloudGain * drive.radius
-          out.y[i] = -scopeFrame.cloudY[i % scopeFrame.cloudY.length] * scopeFrame.cloudGain * drive.radius
-          out.form[i] = 1; out.dissolved[i] = 0; out.gap[i] = 0
-        }
+        applyXyScopeOscillatorChoreography(this.buffers[g], choreography)
         this.flashes[g] = state.flash
         continue
       }

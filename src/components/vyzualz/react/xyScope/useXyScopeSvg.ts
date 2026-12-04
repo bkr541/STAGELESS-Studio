@@ -8,6 +8,23 @@ export function isXyScopeSvgUpload(item: UploadedMedia): boolean {
   return isUnifiedSvgMediaItem(item) && !item.uploading && !item.uploadError && (!item.lifecycleStatus || item.lifecycleStatus === 'complete')
 }
 
+/** The selector and restored SVG scenes must not depend on visiting Media Manager first. */
+export function useXyScopeSvgLibrary(enabled: boolean) {
+  const load = useMediaStore(state => state.loadSvgLibrary)
+  const accountId = useMediaStore(state => state.accountId)
+  const [state, setState] = useState({ loading: enabled, error: null as string | null })
+  const [retry, setRetry] = useState(0)
+  useEffect(() => {
+    if (!enabled) return
+    let cancelled = false
+    setState({ loading: true, error: null })
+    void load().then(() => { if (!cancelled) setState({ loading: false, error: null }) })
+      .catch(error => { if (!cancelled) setState({ loading: false, error: error instanceof Error ? error.message : 'The SVG library could not be loaded.' }) })
+    return () => { cancelled = true }
+  }, [enabled, load, accountId, retry])
+  return { ...state, retry: () => setRetry(value => value + 1) }
+}
+
 export async function loadXyScopeSvg(item: UploadedMedia, signal: AbortSignal): Promise<XyScopeSvgSource> {
   let raw: string | null = null
   const read = async (url: string) => {
@@ -26,6 +43,7 @@ export async function loadXyScopeSvg(item: UploadedMedia, signal: AbortSignal): 
 }
 
 export function useXyScopeSvg(mediaId: string | null, enabled: boolean) {
+  const library = useXyScopeSvgLibrary(enabled)
   const items = useMediaStore(state => state.items)
   const loading = useMediaStore(state => state.loading)
   const item = items.find(candidate => candidate.id === mediaId && isXyScopeSvgUpload(candidate))
@@ -43,7 +61,7 @@ export function useXyScopeSvg(mediaId: string | null, enabled: boolean) {
     // Reload for identity/content changes, not unrelated library edits.
   }, [enabled, key]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!enabled || !mediaId) return { source: null, status: 'empty' as const, error: null }
-  if (!item) return { source: null, status: loading ? 'loading' as const : 'missing' as const, error: loading ? null : 'The selected SVG is no longer available in your uploads.' }
+  if (!item) return { source: null, status: loading || library.loading ? 'loading' as const : 'missing' as const, error: loading || library.loading ? null : library.error ?? 'The selected SVG is no longer available in your uploads.' }
   if (result?.key !== key) return { source: null, status: 'loading' as const, error: null }
   return { source: result.source, status: result.error ? 'error' as const : 'ready' as const, error: result.error }
 }

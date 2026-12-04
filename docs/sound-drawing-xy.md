@@ -207,11 +207,21 @@ option's font family through its typography variable, including in portaled menu
 
 ### SOURCE cards
 
+The source-card grid uses the shared `--workspace-group-top` spacing below the workspace tabs, matching Cinema’s first group header. Browser measurement confirms a 20px tab-to-content gap in both rails (8px panel inset plus 12px group spacing).
+
 SOURCE begins with TEXT, SVG and OSCILLATOR cards, using the shared Sound Drawing
 source-card styling. TEXT is selected initially and shows the existing Input
 group with Text and Font controls. SVG replaces those fields with its uploaded-file
 and processing selectors. Returning to TEXT preserves its settings. OSCILLATOR
 includes the live stereo trace (with the existing procedural stand-in when no stereo signal is available), INIT, OCTA, CUBES, SOLIDS and TESSERACT. The wireframe scenes keep their existing renderer, Design controls, reactions and performance readouts inside this combined source.
+
+### Clean scene names and Oscillator controls
+
+The shared clean recipe is presented as **Clean Text** under Text, **Clean Vector** under SVG, and **Clean Scope** under Oscillator, with descriptions specific to each source. Scene cards, alphabetical sorting and search use those names. The saved `clean-scope` recipe ID and parameter values remain compatible; switching sources does not migrate or discard authored settings.
+
+Oscillator uses **Scope Geometry → Scope Size** instead of Letters. Letter Spacing, Ignore Small Pieces, Snare Fray and Answer Delay are font-based controls and are absent from this source; their values remain available when returning to Text. The default stored `word` pattern is labeled **Live Trace** in Oscillator. It draws the live XY signal; Waveform, Stereo Scope, Ring, Rosette, Weave and Pinwheel morph from that trace into their figures and back using the existing phrase/beat clock. Pattern Change, Trigger, Transition Length, Motion Amount, Audio Reactivity and Auto Performance use the existing controller. Scope Size scales both the live trace and figures, and Line Vibration affects both. Text and SVG retain their original choreography.
+
+Focused runtime regression checks cover all six figure patterns, the zero-motion and zero-reactivity gates, size scaling, transition timing and vibration. Inspector checks cover contextual controls, retained font settings and the three Clean names/search results. Browser evidence for the production runtime and portaled Pattern menu stays in ignored `artifacts/clean-scope/`. No runtime assets were changed.
 
 ### Dropdown window bounds
 
@@ -469,3 +479,10 @@ The live readings of an instrument's Auto Performance are information, not contr
 
 With Auto Performance off, INIT, OSC 1 and OSC 2 show "Appears while Auto Performance is on." The readings come from the same live snapshots as before.
 
+
+
+### SVG library loading
+
+Sound Drawing's SVG source requests the current account's complete paginated SVG library through `mediaStore.loadSvgLibrary()`. The selector and restored SVG scenes no longer depend on opening Media Manager or on its current page/search/filter. Requests share an in-flight load and merge canonical entries into the existing media cache without changing Media Manager's query, result IDs or cursor. Account-cache clearing invalidates late responses. The selector shows loading, failure and retry states instead of reporting an empty library during a request. Genuine vector eligibility checks remain in place; image-wrapped SVGs are not admitted as drawable vector geometry.
+
+Focused verification covers all SVG pages, preserved browser state, late-response isolation, retries, cold-cache scene restoration and the existing workspace controls (40 passing tests in total). No live account data was changed; authenticated production-library verification remains a user-session check.

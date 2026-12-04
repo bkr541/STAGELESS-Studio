@@ -265,7 +265,7 @@ export const XY_SCOPE_PRESETS: readonly XyScopePreset[] = Object.freeze([
   },
   {
     id: 'clean-scope', name: 'Clean Scope',
-    description: 'Crisp letters held solid, with a light ring on each kick.',
+    description: 'A clean live scope trace with restrained glow. Choose a pattern to move into a figure and back.',
     parameters: { intensity: 1, audioReactivity: 0.8, motionAmount: 0.5, bpmSync: true, pattern: 'word', patternChange: false, trigger: 'bar', transitionLength: '2', trail: 70, glow: 0.8, formResponse: 0.7, vibration: 0.55, dissolveDepth: 0.35, answerDelay: 30 },
   },
   {
@@ -327,6 +327,15 @@ const ENGINE_PRESET_IDS = new Set<string>([...(Object.values(ENGINE_PRESETS) as 
 
 export function getXyScopePreset(id: string | null | undefined): XyScopePreset | undefined {
   return XY_SCOPE_PRESETS.find(preset => preset.id === id)
+}
+
+/** Source-specific scene copy; the shared recipe ID and saved parameter values stay compatible. */
+export function presentXyScopePreset(preset: XyScopePreset, source: XyScopeSourceMode): XyScopePreset {
+  if (preset.id !== 'clean-scope') return preset
+  const category = getXyScopeSourceCategory(source)
+  return category === 'text' ? { ...preset, name: 'Clean Text', description: 'Crisp letters held solid, with a light ring on each kick.' }
+    : category === 'svg' ? { ...preset, name: 'Clean Vector', description: 'Clean uploaded SVG contours, with a restrained glow and light accents on each kick.' }
+    : preset
 }
 
 // ── Persisted settings ────────────────────────────────────────────────────────

@@ -25,22 +25,21 @@
   height: 112px;
   min-height: 112px;
   padding: 10px 8px;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .pfm-engine-card.rv-engine-card .rv-engine-dropdown-label {
   white-space: normal;
   overflow-wrap: normal;
 }
 .pfm-engine-card .rv-engine-dropdown-preset { display: none; }
-.pfm-engine-card.rv-engine-card .rv-engine-dropdown-icon {
-  inset: -20px -20px auto auto;
-  width: 85%;
-  height: 145px;
-  opacity: .3;
-}
-.pfm-engine-card.rv-engine-card[data-engine='headliner'] .rv-engine-dropdown-icon {
-  inset: 0 0 0 auto;
-  height: 100%;
-  opacity: .7;
+.pfm-engine-card .rv-engine-dropdown-copy {
+  width: 100%;
+  align-items: center;
+  justify-items: center;
+  text-align: center;
 }
 .pfm-engine-card.rv-engine-card:not([aria-pressed='true']) {
   border-color: color-mix(in srgb, var(--color-primary) 35%, transparent);

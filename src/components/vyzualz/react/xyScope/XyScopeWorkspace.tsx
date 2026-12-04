@@ -15,6 +15,7 @@ import {
   getXyScopeDefaultParameters,
   getXyScopePreset,
   getXyScopeSourceCategory,
+  presentXyScopePreset,
   isXyScopeParameterVisible,
   isXyScopeTextSource,
   XY_SCOPE_DESIGN_SUBGROUPS,
@@ -43,7 +44,7 @@ import { WIRE_PRESET_FIGURES } from './XyScopeWireSettings'
 import { INIT_COUNTS } from './XyScopeInitSettings'
 import { useXyScopeFont } from './XyScopeFontLibrary'
 import { useMediaStore } from '../../../../stores/mediaStore'
-import { isXyScopeSvgUpload } from './useXyScopeSvg'
+import { isXyScopeSvgUpload, useXyScopeSvgLibrary } from './useXyScopeSvg'
 import { useFontPreviewPreload } from '../useFontPreviewPreload'
 
 export { XyScopeSurface } from './XyScopeSurface'
@@ -141,6 +142,7 @@ export function XyScopeEnginePanel() {
     fontAssets: state.oscillatorFontAssets,
   })))
   const source = settings.sourceMode
+  const svgLibrary = useXyScopeSvgLibrary(source === 'svg')
   const sourceCategory = getXyScopeSourceCategory(source)
   const setSource = (sourceMode: typeof XY_SOURCE_CARDS[number]['id']) => {
     if (sourceMode !== sourceCategory) setXyScopeSettings({ sourceMode })
@@ -196,14 +198,16 @@ export function XyScopeEnginePanel() {
           <SelectRow id="xyscope-svg" label="SVG" ariaLabel="Uploaded SVG" menuBoundarySelector=".vz-inspector" placement="below" menuSearch menuSearchPlaceholder="Search uploaded SVG files…"
             value={settings.svgMediaId ?? ''} options={[
               { value: '', label: 'Select an uploaded SVG…' },
-              ...(settings.svgMediaId && !svgOptions.some(item => item.id === settings.svgMediaId) ? [{ value: settings.svgMediaId, label: 'Unavailable SVG', disabled: true }] : []),
+              ...(settings.svgMediaId && !svgOptions.some(item => item.id === settings.svgMediaId) ? [{ value: settings.svgMediaId, label: svgLibrary.loading ? 'Loading selected SVG…' : svgLibrary.error ? 'SVG library unavailable' : 'Unavailable SVG', disabled: true }] : []),
               ...svgOptions.map(item => ({ value: item.id, label: item.title || item.name })),
             ]} onChange={svgMediaId => setXyScopeSettings({ svgMediaId: svgMediaId || null })}
             description="Choose a vector SVG from your uploads in Media Manager." />
           <SelectRow id="xyscope-svg-processing" label="SVG Processing" menuBoundarySelector=".vz-inspector" placement="below" value={settings.svgProcessing}
             options={[...XY_SCOPE_SVG_PROCESSING]} onChange={value => setXyScopeSettings({ svgProcessing: value as XyScopeSvgProcessing })}
             description="Outline traces the full paths; Dashed Trace lifts the beam between segments; Point Trace draws the sampled vertices." />
-          {!svgOptions.length && <div className="rv-ctrl-info">No uploaded vector SVG files yet. Upload one in Media Manager → SVG.</div>}
+          {svgLibrary.loading && <div className="rv-ctrl-info" role="status">Loading your SVG library…</div>}
+          {svgLibrary.error && <div className="rv-ctrl-info" role="alert">{svgLibrary.error} <IconChipButton onClick={svgLibrary.retry}>Retry SVG library</IconChipButton></div>}
+          {!svgLibrary.loading && !svgLibrary.error && !svgOptions.length && <div className="rv-ctrl-info">No uploaded vector SVG files yet. Upload one in Media Manager → SVG.</div>}
         </div>
       </Collapsible>}
       {isXyScopeTextSource(source) && <Collapsible label="Input" icon={<AppIcon kind="text" size={15} color="currentColor" />}>
@@ -279,7 +283,7 @@ export function XyScopePresetsPanel() {
   const category = getXyScopeSourceCategory(source)
   const inScope = usePresetScopeFilter('xyScope', scope)
   // Oscillator groups the standard, INIT, OCTA and wireframe instruments without changing their runtimes.
-  const scoped = XY_SCOPE_PRESETS.filter(preset => !preset.source || preset.source === category)
+  const scoped = XY_SCOPE_PRESETS.filter(preset => !preset.source || preset.source === category).map(preset => presentXyScopePreset(preset, source))
   const search = useVisualPresetSearch('xyScope', scoped.map(preset => ({ ...preset,
     category: preset.source ?? 'shared', tags: [preset.source ?? 'parameter', 'sound drawing', ...(WIRE_PRESET_FIGURES[preset.id] ? ['wire', 'wireframe'] : [])] })), scope, setScope, inScope, `xyScope:${category}`, id => setXyScopeSettings(applyXyScopePreset(useReactStore.getState().xyScopeSettings, id)))
   const query = search.query
@@ -318,6 +322,7 @@ export function XyScopeDesignPanel() {
   const setXyScopeSettings = useReactStore(state => state.setXyScopeSettings)
   const values = settings.parameters
   const isTextV2 = settings.sourceMode === 'textV2'
+  const isOscillator = settings.sourceMode === 'oscillator'
   const defaults = getXyScopeDefaultParameters()
   const preset = getXyScopePreset(settings.presetId)
   const baseline = { ...defaults, ...(preset?.parameters ?? {}) }
@@ -329,10 +334,22 @@ export function XyScopeDesignPanel() {
   }
   const resetParameters = () => setXyScopeSettings({ parameters: baseline })
 
+  const sourceDefinition = (definition: XyScopeParameterDefinition): XyScopeParameterDefinition => {
+    if (!isOscillator) return settings.sourceMode === 'svg' ? { ...definition, label: definition.id === 'size' ? 'SVG Size' : definition.label, description: definition.description.replace(/lettering|letters|letter|word|text/gi, 'shape') } : definition
+    if (definition.id === 'pattern' && definition.kind === 'select') return { ...definition,
+      description: 'Live Trace draws the scope signal. Other patterns move the trace into a figure and back.',
+      options: definition.options.map(option => option.value === 'word' ? { ...option, label: 'Live Trace' } : option) }
+    if (definition.id === 'size') return { ...definition, label: 'Scope Size', description: 'How much of the stage the live trace and pattern figures fill.' }
+    if (definition.id === 'transitionLength') return { ...definition, description: 'How long the live trace takes to move into a pattern figure and return.' }
+    if (definition.id === 'vibration') return { ...definition, description: 'Fine vibration along the live trace and pattern figures, following the music.' }
+    if (definition.id === 'formResponse') return { ...definition, description: 'How strongly pattern figures follow the music: bass swells them, mids add detail, highs sharpen the edge.' }
+    if (definition.id === 'autoPerformance') return { ...definition, description: 'The music chooses patterns and moves Transition Length, Motion Amount, Form Response, Line Vibration, Glow, Phosphor Trail and Master Intensity around your values. Switching off restores your own values.' }
+    return { ...definition, description: definition.description.replace(/\b(lettering|letters|word|text)\b/gi, 'live trace') }
+  }
   const renderControl = (definition: XyScopeParameterDefinition) => (
     <XyScopeParameterControl
       key={definition.id}
-      definition={settings.sourceMode === 'svg' ? { ...definition, label: definition.id === 'size' ? 'SVG Size' : definition.label, description: definition.description.replace(/lettering|letters|letter|word|text/gi, 'shape') } : definition}
+      definition={sourceDefinition(definition)}
       value={values[definition.id]}
       onChange={value => setValue(definition.id, value)}
     />
@@ -345,7 +362,7 @@ export function XyScopeDesignPanel() {
         const inGroup = controls.filter(definition => definition.subgroup === subgroup)
         if (inGroup.length === 0) return null
         return (
-          <Collapsible key={subgroup} label={subgroup === 'Letters' && settings.sourceMode === 'svg' ? 'SVG Geometry' : subgroup}>
+          <Collapsible key={subgroup} label={subgroup === 'Letters' ? isOscillator ? 'Scope Geometry' : settings.sourceMode === 'svg' ? 'SVG Geometry' : subgroup : subgroup}>
             <div data-xyscope-subgroup={subgroup} style={{ display: 'contents' }}>{inGroup.map(renderControl)}</div>
           </Collapsible>
         )
@@ -366,7 +383,7 @@ export function XyScopeDesignPanel() {
         <div className="rv-inspector rv-inspector-scroll">
           <div className="rv-ctrl-group" data-xyscope-design-groups={XY_SCOPE_GROUP_ORDER.join(' ')}>
             {XY_SCOPE_GROUP_ORDER.map(group => {
-              const controls = XY_SCOPE_PARAMETERS.filter(definition => definition.group === group && !(!isXyScopeTextSource(settings.sourceMode) && definition.id === 'letterSpacing') && isXyScopeParameterVisible(definition, values))
+              const controls = XY_SCOPE_PARAMETERS.filter(definition => definition.group === group && !(!isXyScopeTextSource(settings.sourceMode) && definition.id === 'letterSpacing') && !(isOscillator && ['minPieceSize', 'dissolveDepth', 'answerDelay'].includes(definition.id)) && isXyScopeParameterVisible(definition, values))
               return (
                 <Collapsible
                   key={group}

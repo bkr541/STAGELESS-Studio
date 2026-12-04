@@ -51,11 +51,11 @@ export function PerformanceManagerView() {
       <WorkspaceRail side="left" label="Performance Manager engines" collapsed={leftCollapsed} onToggleCollapsed={() => setLeftCollapsed(v => !v)} className="rw-frame--left">
         <RailWindowHeader side="left" label="Performance Workspace" icon={<AppIcon kind="grid" size={15} />} />
         <div className="rv-workspace-tabs-wrap">
-          <RailTabs variant="underline" className="rv-context-workspace-tabs" ariaLabel="Performance Manager library tabs" activeTab={leftTab} onChange={setLeftTab} tabs={[{ id: 'engine', label: 'ENGINE' }, { id: 'placeholder-1', label: '', disabled: true }, { id: 'placeholder-2', label: '', disabled: true }]} />
+          <RailTabs variant="underline" className="rv-context-workspace-tabs" ariaLabel="Performance Manager library tabs" activeTab={leftTab} onChange={setLeftTab} tabs={[{ id: 'engine', label: 'ENGINE' }]} />
         </div>
         <div className="vz-panel-body">
           {leftTab === 'engine' && <div className="pfm-engine-grid" role="group" aria-label="Engines">
-            {REACT_ENGINE_IDS.map(id => <button type="button" key={id} className="rv-engine-card rv-engine-card--compact pfm-engine-card" data-engine={id} aria-label={REACT_ENGINE_CATALOG[id].label} title={REACT_ENGINE_CATALOG[id].description} aria-pressed={engine === id} onClick={() => pickEngine(id)}><ReactEngineCardContents engineId={id} pixelLabel={id === 'pixGrid'} /></button>)}
+            {REACT_ENGINE_IDS.map(id => <button type="button" key={id} className="rv-engine-card rv-engine-card--compact rv-engine-card--material pfm-engine-card" data-engine={id} aria-label={REACT_ENGINE_CATALOG[id].label} title={REACT_ENGINE_CATALOG[id].description} aria-pressed={engine === id} onClick={() => pickEngine(id)}><ReactEngineCardContents engineId={id} materialSurface /></button>)}
           </div>}
         </div>
       </WorkspaceRail>

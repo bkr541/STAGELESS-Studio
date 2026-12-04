@@ -105,3 +105,8 @@ Stylesheet rules that target `path` with `fill: none` / `stroke` must not match 
 The Tap tempo control to the right of the BPM value uses the user-supplied `metronome1.svg` artwork, embedded as the `metronome` kind in `AppIcon.tsx`. Its SVG metadata identifies an SVG Repo export; no more specific author or license was supplied. The original 512 × 512 path is preserved, with `currentColor` replacing the fixed black fill so hover and disabled colors follow the existing button. This adds no standalone runtime asset.
 
 The Track Manager left-navigation icon uses the user-supplied `usb-svgrepo-com.svg` (SVG Repo export) at the existing `src/assets/navigation/lyric-manager.svg` asset path. Its supplied paths are unchanged; the navigation mask applies the standard idle and active colors. No specific author or license was supplied.
+
+
+### React sidebar asset
+
+The production React navigation item uses the supplied `augmented-reality-vr-ar-sphere-svgrepo-com.svg`, with whitespace normalized in `src/assets/navigation/react.svg`. `NavMedallionIcon` keeps its existing alpha mask, dimensions, currentColor hover/active treatment and accessible React navigation label. The user's original remains in Downloads; the previous shipped icon remains preserved in Git history. The replacement reduces runtime storage by 600 bytes. Focused sidebar tests pass (4 tests); the asset audit reports zero policy violations.

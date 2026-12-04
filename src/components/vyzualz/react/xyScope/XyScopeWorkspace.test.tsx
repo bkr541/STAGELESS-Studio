@@ -130,6 +130,43 @@ describe('Sound Drawing XY Design inspector standard', () => {
     expect(container.querySelector('#xyscope-parameter-patternChange')).not.toBeNull()
   })
 
+  it('gives Oscillator Clean Scope real scope controls while retaining the Text controls and saved font values', async () => {
+    const clean = applyXyScopePreset({ ...DEFAULT_XY_SCOPE_SETTINGS, sourceMode: 'oscillator' }, 'clean-scope')
+    useReactStore.getState().setXyScopeSettings({ ...clean, parameters: { ...clean.parameters, minPieceSize: .2, letterSpacing: .1, dissolveDepth: .8, answerDelay: 60 } })
+    await act(async () => root.render(<XyScopeDesignPanel />))
+    expect(container.textContent).toContain('Scope Geometry')
+    expect(container.textContent).toContain('Scope Size')
+    expect(container.querySelector('#xyscope-parameter-pattern')?.textContent).toContain('Live Trace')
+    for (const id of ['letterSpacing', 'minPieceSize', 'dissolveDepth', 'answerDelay']) expect(container.querySelector(`#xyscope-parameter-${id}`)).toBeNull()
+    await act(async () => setInputValue(container.querySelector<HTMLInputElement>('#xyscope-parameter-size')!, '.6'))
+    expect(useReactStore.getState().xyScopeSettings.parameters.size).toBe(.6)
+    await act(async () => useReactStore.getState().setXyScopeSettings({ sourceMode: 'text' }))
+    expect(container.textContent).toContain('Letters')
+    expect(container.textContent).toContain('Text Size')
+    expect(container.querySelector('#xyscope-parameter-pattern')?.textContent).toContain('Word')
+    for (const [id, value] of Object.entries({ minPieceSize: .2, letterSpacing: .1, dissolveDepth: .8, answerDelay: 60 })) {
+      expect(container.querySelector(`#xyscope-parameter-${id}`)).not.toBeNull()
+      expect(useReactStore.getState().xyScopeSettings.parameters[id]).toBe(value)
+    }
+  })
+
+  it('distinguishes Clean Text, Clean Vector and Clean Scope in source cards and search without changing the saved recipe', async () => {
+    await act(async () => root.render(<><XyScopeEnginePanel /><XyScopePresetsPanel /></>))
+    for (const [sourceMode, name] of [['text', 'Clean Text'], ['svg', 'Clean Vector'], ['oscillator', 'Clean Scope']] as const) {
+      await act(async () => useReactStore.getState().setXyScopeSettings({ sourceMode }))
+      const card = container.querySelector<HTMLElement>('[data-xyscope-preset-id="clean-scope"]')!
+      expect(card.textContent).toContain(name)
+      await act(async () => setInputValue(container.querySelector<HTMLInputElement>('input[aria-label="Search Sound Drawing scenes"]')!, name))
+      expect([...container.querySelectorAll('[data-xyscope-preset-id]')].map(node => node.getAttribute('data-xyscope-preset-id'))).toEqual(['clean-scope'])
+      await act(async () => card.click())
+      const settings = useReactStore.getState().xyScopeSettings
+      expect(settings.presetId).toBe('clean-scope')
+      expect(settings.sourceMode).toBe(sourceMode)
+      expect(settings.parameters.pattern).toBe('word')
+      await act(async () => setInputValue(container.querySelector<HTMLInputElement>('input[aria-label="Search Sound Drawing scenes"]')!, ''))
+    }
+  })
+
   it('writes a slider change to the store and keeps the preset id', async () => {
     await act(async () => root.render(<XyScopeDesignPanel />))
     const slider = container.querySelector<HTMLInputElement>('#xyscope-parameter-dissolveDepth')!

@@ -72,6 +72,26 @@ function sineTrace(glyph: XyScopeGlyphGeometry, i: number, index: number, width:
 
 const point = { x: 0, y: 0 }
 
+/** Oscillator phrases leave the live XY trace for a figure, then return to it. No font geometry is involved. */
+export function applyXyScopeOscillatorChoreography(buffer: XyScopePointBuffers, frame: XyScopeChoreographyFrame): void {
+  const d = frame.drive
+  const phrase = xyScopeChoreographyPhrase(frame.beat, frame.transitionBeats)
+  const morph = frame.pattern === 'word' ? 0 : phrase.morph * frame.amount
+  const vibration = d.radius * d.vibration * (.004 + .008 * d.high + .008 * d.kick)
+  for (let i = 0; i < buffer.x.length; i++) {
+    const u = i / Math.max(1, buffer.x.length - 1)
+    const sample = i % d.cloudX.length
+    const x = d.cloudX[sample] * d.cloudGain * d.radius + vibration * Math.sin(TAU * 42 * u + d.time * 89)
+    const y = -d.cloudY[sample] * d.cloudGain * d.radius + vibration * Math.cos(TAU * 38 * u - d.time * 79)
+    if (frame.pattern !== 'word' && morph > 0) computeXyScopeFormPoint(frame.pattern, u, d, point)
+    buffer.x[i] = morph > 0 ? x + (point.x - x) * morph : x
+    buffer.y[i] = morph > 0 ? y + (point.y - y) * morph : y
+    buffer.form[i] = 1
+    buffer.dissolved[i] = 0
+    buffer.gap[i] = frame.pattern !== 'word' && xyScopeFormBreak(frame.pattern, u, Math.min(1, u + 1 / buffer.x.length), d.variation) ? morph : 0
+  }
+}
+
 /** Coherent oscillator paths in stage coordinates. No per-point randomness. */
 function performancePoint(pattern: XyScopePattern, u: number, visit: number, frame: XyScopeChoreographyFrame) {
   const d = frame.drive

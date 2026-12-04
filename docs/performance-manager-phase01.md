@@ -140,3 +140,10 @@ Right-clicking an assigned or empty pad opens the same `ContextActionMenu` used 
 Assignments and colors use the existing persisted performance pad store; no database migration is required. The inspector uses the reusable parent group, color picker and shared typography. Its preset search row retains its normal placement.
 
 Validation for context actions: seven new focused tests passed, including every Random candidate's store validation, repeated colors, direct linking, cancellation, and target-only clearing. The eight existing manager workflow tests and seven cross-engine pad tests also passed. The rendered workspace check passed all four actions, outside-click cancellation, shared menu classes, and 12px/700/0.15em group typography; screenshots are in `artifacts/performance-manager-phase01/pad-editor.png` and `pad-actions.png` (ignored). Two older `ReactPerformancePads.test.tsx` tests fail in setup on an obsolete `[role="button"][aria-expanded]` header selector, before reaching pad behavior. Changes are uncommitted.
+
+
+### Engine rail presentation
+
+The left rail has one centered Engine tab with no blank placeholder tabs. Its six engine cards use `ReactEngineCardContents` with the same material-surface SVG illustrations as React's production dropdown. The shared `rv-engine-card--material` typography role in `typography.css` supplies STAGELESS Modular (200 weight); Performance Manager adds no font override. Engine eyebrow and title are centered in each card, including PixGrid's Modular text. Card dimensions, two-column layout and engine selection behavior remain intact.
+
+Focused tab test, lint and diff checks pass. A standalone browser check of the production tab/card components verifies all six loaded illustrations, Modular typography, centered text and tab, and card selection with no page errors. The full application workspace was not exercised in that standalone harness. Evidence remains ignored in `artifacts/pfm-engines/`. Existing assets are reused; net asset storage change is zero.

@@ -4,7 +4,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { useMediaStore, type UploadedMedia } from '../../../../stores/mediaStore'
-import { useXyScopeSvg, isXyScopeSvgUpload } from './useXyScopeSvg'
+import { useXyScopeSvg, useXyScopeSvgLibrary, isXyScopeSvgUpload } from './useXyScopeSvg'
 const item = (id: string): UploadedMedia => ({id,name:`${id}.svg`,type:'image',url:`https://local.test/${id}`,thumbnailUrl:null,meta:'SVG',favorite:false,mediaRole:'svg',mimeType:'image/svg+xml',tags:[],collectionIds:[],metadata:{}})
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0L100 50L50 100Z"/></svg>'
 let host: HTMLDivElement, root: ReturnType<typeof createRoot>
@@ -12,6 +12,29 @@ function Harness({id}: {id:string}) { const result=useXyScopeSvg(id,true); retur
 beforeEach(()=>{useMediaStore.setState({items:[item('one'),item('two')],loading:false});host=document.createElement('div');document.body.append(host);root=createRoot(host)})
 afterEach(async()=>{await act(async()=>root.unmount());host.remove();vi.unstubAllGlobals();useMediaStore.setState({items:[]})})
 describe('SVG upload selection lifecycle',()=>{
+ it('loads a restored SVG scene even when Media Manager has not populated the cache',async()=>{
+  useMediaStore.setState({items:[]})
+  const loader=vi.spyOn(useMediaStore.getState(),'loadSvgLibrary').mockImplementation(async()=>{
+    useMediaStore.setState({items:[item('restored')]})
+  })
+  vi.stubGlobal('fetch',vi.fn(async()=>new Response(SVG)))
+  try {
+   await act(async()=>root.render(<Harness id="restored"/>))
+   expect(loader).toHaveBeenCalled()
+   expect(host.firstElementChild?.getAttribute('data-status')).toBe('ready')
+   expect(host.firstElementChild?.getAttribute('data-id')).toBe('restored')
+  } finally {loader.mockRestore()}
+ })
+ it('shows library failures and clears them after a successful retry',async()=>{
+  const loader=vi.spyOn(useMediaStore.getState(),'loadSvgLibrary').mockRejectedValueOnce(new Error('Network unavailable')).mockResolvedValueOnce(undefined)
+  function Library(){const result=useXyScopeSvgLibrary(true);return <button onClick={result.retry}>{result.loading?'Loading':result.error??'Ready'}</button>}
+  try {
+   await act(async()=>root.render(<Library/>))
+   expect(host.textContent).toBe('Network unavailable')
+   await act(async()=>host.querySelector('button')!.click())
+   expect(host.textContent).toBe('Ready')
+  } finally {loader.mockRestore()}
+ })
  it('shows only genuine uploaded SVG entries',()=>{
   expect(isXyScopeSvgUpload(item('one'))).toBe(true)
   expect(isXyScopeSvgUpload({...item('fake'),mediaRole:'background_image',mimeType:'image/png'})).toBe(false)
