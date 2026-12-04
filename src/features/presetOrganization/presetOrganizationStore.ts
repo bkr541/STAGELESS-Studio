@@ -25,7 +25,7 @@ export const usePresetOrganizationStore = create<PresetOrganizationState>((set, 
     try {
       set({ records: await loadPresetOrganizations(), status: 'ready' })
     } catch (error) {
-      set({ status: 'ready', error: error instanceof Error ? error.message : 'Preset organization could not be loaded.' })
+      set({ status: 'ready', error: error instanceof Error ? error.message : 'Scene organization could not be loaded.' })
     }
   },
   async update(presetKey, organization) {
@@ -33,10 +33,10 @@ export const usePresetOrganizationStore = create<PresetOrganizationState>((set, 
     set(state => ({ records: { ...state.records, [presetKey]: next }, error: null }))
     try {
       const saved = await savePresetOrganization(presetKey, next)
-      if (!saved) set({ error: 'Sign in to save preset tags and collections.' })
+      if (!saved) set({ error: 'Sign in to save scene tags and collections.' })
       return saved
     } catch (error) {
-      set({ error: error instanceof Error ? error.message : 'Preset organization could not be saved.' })
+      set({ error: error instanceof Error ? error.message : 'Scene organization could not be saved.' })
       return false
     }
   },

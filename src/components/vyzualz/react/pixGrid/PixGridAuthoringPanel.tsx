@@ -81,7 +81,7 @@ export function PixGridAuthoringPanel({ onCreateDeck }: { onCreateDeck?: () => v
       {onCreateDeck && (
         <section className="rv-engine-panel-list pmv-custom-workflow-entry" aria-label="PixGrid custom workflow">
           <div className="rv-engine-panel-list__header"><strong>Custom Workflow</strong></div>
-          <div className="rv-ctrl-info rv-control-helper-copy">Build a preset from your own images. This opens the PixGrid Deck Builder in Preset Manager.</div>
+          <div className="rv-ctrl-info rv-control-helper-copy">Build a scene from your own images. This opens the PixGrid Deck Builder in Scene Manager.</div>
           <div className="rv-ctrl-action-row">
             <IconChipButton onClick={onCreateDeck}>Create PixGrid Deck</IconChipButton>
           </div>

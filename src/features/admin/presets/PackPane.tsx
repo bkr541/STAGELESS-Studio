@@ -93,8 +93,8 @@ function PackInspector({ pack, ...props }: { pack: CatalogPack } & Props) {
             <TextInputRow label="Display Order" value={orderText} onChange={setOrderText} maxLength={7} inputMode="numeric" description="Lower comes first." />
             {!orderValid && <p className="adm-field-error" role="alert">Use a whole number.</p>}
           </Collapsible>
-          <Collapsible label={`Presets (${ordered.length})`}>
-            {ordered.length === 0 && <p className="adm-muted">No presets in this pack yet.</p>}
+          <Collapsible label={`Scenes (${ordered.length})`}>
+            {ordered.length === 0 && <p className="adm-muted">No scenes in this pack yet.</p>}
             <ol className="adm-members">
               {ordered.map((member, index) => {
                 const preset = byKey.get(memberKey(member))
@@ -111,10 +111,10 @@ function PackInspector({ pack, ...props }: { pack: CatalogPack } & Props) {
               })}
             </ol>
             <div className="adm-pack-add">
-              <span className="adm-pack-add-label">Add Preset</span>
+              <span className="adm-pack-add-label">Add Scene</span>
               <div className="adm-inline-actions">
                 <VisualPresetSearch query={search} onQueryChange={value => { setSearch(value); setAdd('') }} records={records}
-                  selectedId={add} onSelect={preset => { setAdd(preset.id); setSearch(preset.name) }} ariaLabel="Add Preset" placeholder="Search presets…"
+                  selectedId={add} onSelect={preset => { setAdd(preset.id); setSearch(preset.name) }} ariaLabel="Add Scene" placeholder="Search scenes…"
                   portal disabled={busy || props.active === false} renderArtwork={preset => { const source = byKey.get(preset.id); return source ? presetArtworkBackdrop(source.record) : undefined }} />
                 <IconChipButton disabled={busy || !selectedCandidate} onClick={() => selectedCandidate && void run(async () => { await props.onAddMember(pack.id, selectedCandidate); setAdd(''); setSearch('') })}>Add</IconChipButton>
               </div>
@@ -123,7 +123,7 @@ function PackInspector({ pack, ...props }: { pack: CatalogPack } & Props) {
         </div>
       </div>
       {props.active !== false && confirmDelete && createPortal(
-        <ConfirmDialog title="Delete pack?" message={<>“{pack.name}” will be deleted. The presets in it are not deleted, only removed from the pack.</>} confirmLabel="Delete" busy={busy}
+        <ConfirmDialog title="Delete pack?" message={<>“{pack.name}” will be deleted. The scenes in it are not deleted, only removed from the pack.</>} confirmLabel="Delete" busy={busy}
           onCancel={() => setConfirmDelete(false)} onConfirm={() => void run(async () => { await props.onDelete(pack.id); setConfirmDelete(false) }, 'Pack deleted.')} />, document.body
       )}
     </div>
@@ -144,11 +144,11 @@ function PackStage({ pack, presets, members }: { pack: CatalogPack | null; prese
             <div className="adm-preview-title"><h2>{pack.name}</h2></div>
             <p className="adm-preview-description">{pack.description || 'No description.'}</p>
             <dl className="adm-facts">
-              <div className="adm-fact"><dt>Presets</dt><dd>{ordered.length}</dd></div>
+              <div className="adm-fact"><dt>Scenes</dt><dd>{ordered.length}</dd></div>
               <div className="adm-fact"><dt>Display order</dt><dd>{pack.display_order}</dd></div>
             </dl>
           </div>
-          {ordered.length === 0 ? <p className="adm-muted">No presets in this pack yet. Add some from the inspector.</p> : (
+          {ordered.length === 0 ? <p className="adm-muted">No scenes in this pack yet. Add some from the inspector.</p> : (
             <div className="adm-pack-grid">
               {ordered.map((member, index) => {
                 const preset = byKey.get(memberKey(member))
@@ -198,9 +198,9 @@ function PackCard({ pack, count, selected, onSelect, onUpload }: { pack: Catalog
       </button>
       <input ref={fileInput} type="file" accept={PACK_IMAGE_ACCEPT} hidden aria-label={`Artwork file for ${pack.name}`} onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (file) void upload(file) }} />
     </div>
-    <button type="button" className="adm-card-button adm-pack-cover-copy" aria-label={`Select ${pack.name} (${count} presets)`} aria-pressed={selected} onClick={onSelect} title={pack.name}>
+    <button type="button" className="adm-card-button adm-pack-cover-copy" aria-label={`Select ${pack.name} (${count} scenes)`} aria-pressed={selected} onClick={onSelect} title={pack.name}>
       <span className="adm-pack-cover-rule" aria-hidden="true" />
-      <span className="adm-pack-cover-text"><strong>{pack.name}</strong><span>{pack.subtitle || `${count} preset${count === 1 ? '' : 's'}`}</span></span>
+      <span className="adm-pack-cover-text"><strong>{pack.name}</strong><span>{pack.subtitle || `${count} scene${count === 1 ? '' : 's'}`}</span></span>
     </button>
   </li>
 }
@@ -224,7 +224,7 @@ export function PackPane(props: Props) {
   }
 
   return (
-    <div className="adm-surface adm-pc" role="region" aria-label="Preset packs">
+    <div className="adm-surface adm-pc" role="region" aria-label="Scene packs">
       <div className="adm-split adm-split--catalog">
         <section className="adm-main adm-browser" aria-label="Packs">
           <PresetSearchRow query={query} onQueryChange={setQuery} placeholder="Search packs…" ariaLabel="Search packs" className="adm-pack-search" />
@@ -237,7 +237,7 @@ export function PackPane(props: Props) {
             <span className="adm-count" role="status" aria-live="polite"><strong>{visible.length}</strong> of {props.packs.length} pack{props.packs.length === 1 ? '' : 's'}</span>
           </div>
           <div className="adm-table-wrap adm-list">
-            {props.packs.length === 0 ? <p className="adm-empty">No packs yet. Create one to group presets.</p> : visible.length === 0 ? <div className="pmv-empty">No packs match.</div> : (
+            {props.packs.length === 0 ? <p className="adm-empty">No packs yet. Create one to group scenes.</p> : visible.length === 0 ? <div className="pmv-empty">No packs match.</div> : (
               <ul className="adm-cards adm-pack-covers">
                 {visible.map(pack => <PackCard key={pack.id} pack={pack} count={count(pack.id)} selected={pack.id === selectedId}
                   onSelect={() => setSelectedId(pack.id)} onUpload={props.onUploadArtwork} />)}
@@ -250,7 +250,7 @@ export function PackPane(props: Props) {
             {selected ? <>
               <PackStage pack={selected} presets={props.presets} members={props.members} />
               <PackInspector key={selected.id} pack={selected} {...props} />
-            </> : <p className="adm-empty adm-inspector-empty">Select a pack to rename it, order it and arrange its presets.</p>}
+            </> : <p className="adm-empty adm-inspector-empty">Select a pack to rename it, order it and arrange its scenes.</p>}
           </div>
         </aside>
       </div>

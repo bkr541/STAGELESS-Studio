@@ -52,7 +52,7 @@ function createDeckPreset(deckId: string) {
     transitionProgress: 1,
     ready: true,
     errorCount: 0,
-    message: 'Ready to create Preset.',
+    message: 'Ready to create Scene.',
   })
 }
 
@@ -410,7 +410,7 @@ describe('PixGrid Deck project persistence and history', () => {
       transitionProgress: 1,
       ready: true,
       errorCount: 0,
-      message: 'Ready to create Preset.',
+      message: 'Ready to create Scene.',
     }
     expect(useReactStore.getState().createPixGridDeckPreset(initial.id, staleReadiness)).toMatchObject({
       ok: false,
@@ -494,7 +494,7 @@ describe('PixGrid Deck project persistence and history', () => {
       transitionProgress: 1,
       ready: true,
       errorCount: 0,
-      message: 'Ready to create Preset.',
+      message: 'Ready to create Scene.',
     })
     localStorage.setItem('drmvyz.reactPresetFavorites.v1', JSON.stringify([deck.generatedPresetId]))
     useReactStore.setState(state => ({
@@ -760,7 +760,7 @@ describe('PixGrid Deck project persistence and history', () => {
       transitionProgress: 1,
       ready: true,
       errorCount: 0,
-      message: 'Ready to create Preset.',
+      message: 'Ready to create Scene.',
     }
     useReactStore.getState().createPixGridDeckPreset(deck.id, readiness)
     const partialized = reactStorePartialize(useReactStore.getState())

@@ -27,7 +27,7 @@ describe('HelpSearch', () => {
     await type('tap')
     expect(options()).toEqual(['Tap Tempo'])
     await type('manager')
-    expect(options()).toEqual(['Preset Manager', 'Show Manager', 'Media Manager', 'Track Manager'])
+    expect(options()).toEqual(['Scene Manager', 'Show Manager', 'Media Manager', 'Track Manager'])
   })
   it('says so when nothing matches', async () => {
     await act(async () => root.render(<HelpSearch />))

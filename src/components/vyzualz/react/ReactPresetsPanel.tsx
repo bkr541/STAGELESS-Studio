@@ -185,7 +185,7 @@ function StandardReactPresetCard({
       engineId={preset.engine}
       title={preset.name}
       description={isActive && modified
-        ? `Source preset: ${preset.description} Current values have diverged from this recipe.`
+        ? `Source scene: ${preset.description} Current values have diverged from this recipe.`
         : preset.description}
       layout={layout}
       thumbnail={layout === 'row' ? <ReactPresetThumbnail preset={preset} generationKey={thumbnailGenerationKey} /> : undefined}
@@ -236,10 +236,10 @@ type PresetCollectionProps = {
   layout?: ReactPresetCardLayout
 }
 
-/** The empty-list message for a Presets tab: a search with no hits, or a sub-tab that has no presets. */
+/** The empty-list message for a Scenes tab: a search with no hits, or a scope that has no scenes. */
 function emptyScopeMessage(engineLabel: string, scope: PresetScopeTab, query: string): string {
-  if (query.trim()) return `No ${engineLabel} presets match your search.`
-  return scope === 'user' ? 'No user presets yet.' : `No ${engineLabel} presets.`
+  if (query.trim()) return `No ${engineLabel} scenes match your search.`
+  return scope === 'user' ? 'No user scenes yet.' : `No ${engineLabel} scenes.`
 }
 
 function reactPresetDiscoveryMetadata(preset: ReactPreset) {
@@ -315,7 +315,7 @@ function CinematicCurrentPresetBrowser({
     <div
       className="rv-preset-group-cards rv-preset-group-cards--current rv-cinematic-preset-browser"
       data-preset-grid
-      aria-label={`${activeGroup.world.label} presets`}
+      aria-label={`${activeGroup.world.label} scenes`}
     >
       {activeGroup.presets.map(preset => renderPresetCard(preset, { ...props, layout: 'row' }))}
     </div>
@@ -705,15 +705,15 @@ export function ReactPresetsPanel() {
     isShowDirectorLibrary
       ? <ShowDirectorPresetGrid query={presetQuery} scope={presetScope} inScope={matchesSearch} />
       : laserScopeIsEmpty
-        ? <div className="rv-ctrl-info">No user presets yet.</div>
+        ? <div className="rv-ctrl-info">No user scenes yet.</div>
         : <BeamMatrixRuntimePresets inScope={matchesSearch} />
   ) : filteredPresets.length === 0 ? (
     presetScope === 'user' && !presetQuery.trim() ? (
-      <div className="rv-ctrl-info">No user presets yet.</div>
+      <div className="rv-ctrl-info">No user scenes yet.</div>
     ) : (
       <div className="rv-preset-library-empty">
-        <strong>No {activeEngine.label} presets {presetQuery.trim() ? 'match your search' : 'found'}</strong>
-        <span>{presetQuery.trim() ? 'Clear the search to see every preset.' : 'Use the Design tab to edit the active engine look.'}</span>
+        <strong>No {activeEngine.label} scenes {presetQuery.trim() ? 'match your search' : 'found'}</strong>
+        <span>{presetQuery.trim() ? 'Clear the search to see every scene.' : 'Use the Design tab to edit the active engine look.'}</span>
       </div>
     )
   ) : activeReactEngineId === 'cinematicPortal' ? (
@@ -725,11 +725,11 @@ export function ReactPresetsPanel() {
   return (
     <div className="rv-presets-panel" data-preset-scope={presetScope}>
       {pendingBeamPresetId && activeReactEngineId === 'laserDmx' && !isShowDirectorLibrary && <ConfirmDialog
-        title="Replace modified program?" message="Applying this preset will replace your unsaved Beam Matrix program changes."
+        title="Replace modified program?" message="Applying this scene will replace your unsaved Beam Matrix program changes."
         confirmLabel="Replace" onCancel={() => setPendingBeamPresetId(null)} onConfirm={() => {
           useReactStore.getState().applyLaserDmxBeamMatrixPreset(pendingBeamPresetId); setPendingBeamPresetId(null)
         }} />}
-      <VisualPresetSearch key={searchContext} {...search.searchProps} ariaLabel={`Search ${activeEngine.label} presets`}
+      <VisualPresetSearch key={searchContext} {...search.searchProps} ariaLabel={`Search ${activeEngine.label} scenes`}
         renderArtwork={record => {
           const preset = activeReactEngineId === 'canvas' || activeReactEngineId === 'laserDmx' ? undefined : visiblePresets.find(item => item.id === record.id)
           return preset ? <ReactPresetThumbnail preset={preset} generationKey={thumbnailGenerationKey} /> : undefined

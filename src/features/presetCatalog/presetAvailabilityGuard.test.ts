@@ -15,7 +15,7 @@ const row = (engine: string, key: string, patch: Partial<PresetMetadataRow>): Pr
 })
 const activeCinema2 = () => useReactStore.getState().cinema2Workspace.activePresetId as string | null
 const activate = (presetId: string) => useReactStore.getState().activateCinema2Workspace({ presetId: presetId as never })
-const warnings = () => useNotificationStore.getState().events.react.filter(event => event.title === 'Preset unavailable').map(event => event.message)
+const warnings = () => useNotificationStore.getState().events.react.filter(event => event.title === 'Scene unavailable').map(event => event.message)
 
 let stopGuard: () => void = () => undefined
 beforeEach(() => {

@@ -66,7 +66,7 @@ describe('React performance action transient bus', () => {
     expect(useReactStore.getState().canvasPresetOverride).toMatchObject({
       source: 'manual',
       presetId: 'canvas-bass-bloom',
-      label: 'Performance pad preset',
+      label: 'Performance pad scene',
     })
     expect(useReactStore.getState().performanceActionEvent?.actionId).toBe('canvas.bassBloom')
 

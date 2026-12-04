@@ -157,7 +157,7 @@ function StudyPopover({ scenario, development, onClose }: { scenario: DeckStudyS
 }
 
 /**
- * Study for the PixGrid create-deck popover opened from the Preset Manager toolbar's PixGrid key. The popover is the same component Preset Manager
+ * Study for the PixGrid create-deck popover opened from the Scene Manager toolbar's PixGrid key. The popover is the same component Scene Manager
  * now opens (`PixGridDeckPopover`); here it is driven by local fixtures instead of the real Deck, so every state can be opened and nothing is
  * wired to the store, the Media Library or the compiler.
  */
@@ -173,15 +173,15 @@ export function PixGridDeckStudies() {
       <style>{appearance.replaceAll(':root', ':scope') + modalStyles + dropdownStyles + headerStyles + popoverStyles + styles}</style>
       <section className="ll-deck-lab">
         <h2>PixGrid Deck popover</h2>
-        <p>Preset Manager's Create PixGrid Deck key opens this popover. Here it runs on fixtures; open it in each state:</p>
-        <div className="ll-deck-toolbar-mock" aria-label="Preset Manager toolbar">
-          <span className="ll-deck-toolbar-label">Preset Manager toolbar</span>
-          <HeaderControlGroup label="Preset Manager controls">
-            <HeaderIconKey label="Create preset" icon={<HeaderActionIcon action="create" />} onClick={() => undefined} />
+        <p>Scene Manager's Create PixGrid Deck key opens this popover. Here it runs on fixtures; open it in each state:</p>
+        <div className="ll-deck-toolbar-mock" aria-label="Scene Manager toolbar">
+          <span className="ll-deck-toolbar-label">Scene Manager toolbar</span>
+          <HeaderControlGroup label="Scene Manager controls">
+            <HeaderIconKey label="Create scene" icon={<HeaderActionIcon action="create" />} onClick={() => undefined} />
             <HeaderIconKey label="Create PixGrid Deck" icon={<AppIcon kind={REACT_ENGINE_CATALOG.pixGrid.icon} size={16} color="currentColor" aria-hidden="true" />} pressed={open !== null} onClick={() => launch('new')} />
-            <HeaderIconKey label="Save preset" icon={<SaveGlyph />} onClick={() => undefined} />
-            <HeaderIconKey label="Duplicate preset" icon={<HeaderActionIcon action="duplicate" />} onClick={() => undefined} />
-            <HeaderIconKey label="Delete preset" icon={<HeaderActionIcon action="delete" />} danger onClick={() => undefined} />
+            <HeaderIconKey label="Save scene" icon={<SaveGlyph />} onClick={() => undefined} />
+            <HeaderIconKey label="Duplicate scene" icon={<HeaderActionIcon action="duplicate" />} onClick={() => undefined} />
+            <HeaderIconKey label="Delete scene" icon={<HeaderActionIcon action="delete" />} danger onClick={() => undefined} />
           </HeaderControlGroup>
         </div>
         <div className="ll-deck-scenarios" role="group" aria-label="Popover states">

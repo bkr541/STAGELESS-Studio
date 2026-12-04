@@ -119,7 +119,7 @@ describe('Create PixGrid Deck popover in Preset Manager', () => {
     act(() => root.render(<Harness deckId={deck.id} />))
     act(() => stepTab('Review').click())
     act(() => button('Delete Deck').click())
-    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Deleting this Deck will delete the Preset too.')
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Deleting this Deck will delete the Scene too.')
     act(() => button('Cancel').click())
     expect(storedDeck()).toBeDefined()
     expect(dialog()).not.toBeNull()

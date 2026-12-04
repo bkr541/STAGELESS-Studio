@@ -60,7 +60,7 @@ const CINEMA2_NEON_FOREST_AUTHORED_PRESET_MANIFEST:Readonly<Cinema2NativePresetM
     toggle('motion', 'Geometry Motion', true, 'Performance', 'master-controls', 1),
     num('amount', 'Motion Amount', .65, 0, 1, 'Performance', 'master-controls', 2),
     num('speed', 'Motion Speed', 1, 0, 2, 'Performance', 'master-controls', 3),
-    { ...toggle('bpmSync', 'BPM Sync', true, 'Performance', 'master-controls', 4), description: 'Required preset timing control. ON locks geometry, portal and camera to shared transport BPM; OFF uses the authored 100 BPM equivalent. Independent of Audio Dock BPM Sync; musical event reactions remain available.' },
+    { ...toggle('bpmSync', 'BPM Sync', true, 'Performance', 'master-controls', 4), description: 'Required scene timing control. ON locks geometry, portal and camera to shared transport BPM; OFF uses the authored 100 BPM equivalent. Independent of Audio Dock BPM Sync; musical event reactions remain available.' },
     num('musicResponse', 'Music Response', .8, 0, 1, 'Performance', 'master-controls', 5),
     { ...toggle('autoPerformance', 'Auto Performance', false, 'Performance', 'master-controls', 6), description: 'Temporary build/drop patterns only. Manual Pattern edits reclaim the base immediately. Camera and effects remain manual.' },
     { ...base, id: neonForestParameterId('pattern'), label: 'Pattern', type: 'enum', defaultValue: 'prism-tide', options: NEON_FOREST_PATTERNS, designParentGroup: 'design', group: 'Pattern', order: 0 },

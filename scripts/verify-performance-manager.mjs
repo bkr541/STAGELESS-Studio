@@ -47,7 +47,7 @@ try{
  const dock=await page.locator('.pfm-root .vz-transport-dock').elementHandle();
  for(const label of ['Cinema 2.0','Sound Drawing','Sound Drawing XY','CANVAS','LaserDMX','PixGrid','HEADLINER']){
   await page.getByRole('button',{name:label,exact:true}).click();
-  const search=page.getByRole('textbox',{name:'Search '+label+' presets',exact:true});await expect(search).toBeVisible();
+  const search=page.getByRole('textbox',{name:'Search '+label+' scenes',exact:true});await expect(search).toBeVisible();
   const count=await page.locator('.pfm-root [data-preset-card]').count();assert(count>0,label+' has presets');
   const first=page.locator('.pfm-root [data-preset-card]').first();await first.click();await expect(first).toHaveClass(/rv-preset-card--active/);
   assert.deepEqual(await state(),before,'Browsing must not mutate live state');
@@ -56,13 +56,13 @@ try{
   const presetStyle=await first.evaluate(n=>{const s=globalThis.getComputedStyle(n);return{border:s.borderTopColor,shadow:s.boxShadow}});
   assert.deepEqual(selectedStyle,presetStyle,'Engine and preset cards share the selected outline and glow');
   assert.deepEqual(await padColors(),colors,'Slot colors survive browsing engine changes');
-  console.log('Checking',label,count);await search.fill('no-presets-match-this-fixture');await page.screenshot({path:'artifacts/performance-manager-phase01/search-empty.png'});await expect(page.getByText('No presets match your search.',{exact:true})).toBeVisible();await search.fill('');
+  console.log('Checking',label,count);await search.fill('no-presets-match-this-fixture');await page.screenshot({path:'artifacts/performance-manager-phase01/search-empty.png'});await expect(page.getByText('No scenes match your search.',{exact:true})).toBeVisible();await search.fill('');
   if(label==='Cinema 2.0')assert.deepEqual(await page.locator('.pfm-root [data-preset-card]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-preset-card-id'))),await page.evaluate(()=>globalThis.performanceReview.cinemaPresets()));
   checks.push('Engine browsing/search/selection: '+label);
  }
  await page.getByRole('button',{name:'Cinema 2.0',exact:true}).click();await expect(page.locator('.pfm-pad-body .rv-pad:not(:disabled)').first()).toHaveAttribute('aria-disabled','true');await page.locator('.pfm-pad-body .rv-pad:not(:disabled)').first().dispatchEvent('click');await page.keyboard.press('1');assert.deepEqual(await state(),before);checks.push('Mirrored pads do not trigger live performance or keyboard shortcuts');
  await page.evaluate(()=>globalThis.performanceReview.updatePad());await expect(page.locator('.pfm-pad-body')).toContainText('Live pad update');checks.push('Pad mirror follows live assignment updates');
- await page.getByRole('tab',{name:'EDIT',exact:true}).click();assert.equal(await page.locator('.pfm-root .vz-inspector--right .vz-panel-body').innerHTML(),'');await page.getByRole('tab',{name:'PRESETS',exact:true}).click();
+ await page.getByRole('tab',{name:'EDIT',exact:true}).click();assert.equal(await page.locator('.pfm-root .vz-inspector--right .vz-panel-body').innerHTML(),'');await page.getByRole('tab',{name:'SCENES',exact:true}).click();
  assert.equal(await page.locator('.pfm-root [role="tab"]:disabled').count(),3);checks.push('Empty Edit and three disabled placeholder tabs');
  for(const [width,height]of [[1588,960],[1280,844],[1180,844]]){
   await page.setViewportSize({width,height});

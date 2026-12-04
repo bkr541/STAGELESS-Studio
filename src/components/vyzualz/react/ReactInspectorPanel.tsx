@@ -95,7 +95,7 @@ export function ReactInspectorPanel() {
     <div className="rv-ctrl-group">
       <CtrlSection label="Engine Summary" />
       <KvRow label="Engine" value={REACT_ENGINE_CATALOG[activeReactEngineId].label} />
-      <KvRow label="Active Preset" value={activePresetName} />
+      <KvRow label="Active Scene" value={activePresetName} />
     </div>
   )
 
@@ -176,7 +176,7 @@ export function ReactInspectorPanel() {
         <div className="rv-ctrl-group">
           <div className="rv-ctrl-info">
             Select a LaserDMX fixture, beam, or reaction group to inspect it.
-            Active presets are shown above as engine context and do not count as object selections.
+            Active scenes are shown above as engine context and do not count as object selections.
           </div>
         </div>
       </>

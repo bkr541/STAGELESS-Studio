@@ -61,7 +61,7 @@ describe('buildStoreCatalog', () => {
   })
 
   it('turns a preset row into a free preset with its release version and engine', () => {
-    expect(preset).toMatchObject({ kind: 'preset', subtitle: 'Preset', priceCents: 0, engines: ['Cinema'], releasedAt: '2026-10-29' })
+    expect(preset).toMatchObject({ kind: 'preset', subtitle: 'Scene', priceCents: 0, engines: ['Cinema'], releasedAt: '2026-10-29' })
     expect(preset?.details).toEqual({ tags: ['test', 'cinema2'], version: '1.0.0' })
   })
 
@@ -134,6 +134,6 @@ describe('LivePresetStore', () => {
     expect([...(container?.querySelectorAll('.pms-content-row strong') ?? [])].map(name => name.textContent)).toEqual(['Moonlit Static', 'Harbor Lights'])
     expect(container?.querySelector('.pms-content-desc')).toBeNull()
     const labels = [...(container?.querySelectorAll('.pms-detail-row dt') ?? [])].map(row => row.textContent)
-    expect(labels).toEqual(['Type', 'Presets', 'Engines', 'Released', 'Tags'])
+    expect(labels).toEqual(['Type', 'Scenes', 'Engines', 'Released', 'Tags'])
   })
 })

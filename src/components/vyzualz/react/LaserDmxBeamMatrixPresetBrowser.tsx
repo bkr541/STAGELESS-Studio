@@ -195,7 +195,7 @@ export function LaserDmxBeamMatrixPresetBrowser({ externalQuery, presetFilter, s
       {pendingId && (
         <ConfirmDialog
           title="Replace modified program?"
-          message="Applying this preset will replace your unsaved Beam Matrix program changes."
+          message="Applying this scene will replace your unsaved Beam Matrix program changes."
           confirmLabel="Replace"
           onConfirm={() => {
             applyLaserDmxBeamMatrixPreset(pendingId)
@@ -211,8 +211,8 @@ export function LaserDmxBeamMatrixPresetBrowser({ externalQuery, presetFilter, s
           <DreamVizTextInput
             className="vz-md-search-input"
             type="text"
-            aria-label="Search Beam Matrix presets"
-            placeholder="Search presets…"
+            aria-label="Search Beam Matrix scenes"
+            placeholder="Search scenes…"
             value={searchQuery}
             onChange={event => setSearchQuery(event.target.value)}
           />
@@ -222,7 +222,7 @@ export function LaserDmxBeamMatrixPresetBrowser({ externalQuery, presetFilter, s
               className="vz-md-search-clear"
               onClick={() => setSearchQuery('')}
               title="Clear search"
-              aria-label="Clear preset search"
+              aria-label="Clear scene search"
             ><AppIcon kind="close" size={14} /></button>
           )}
         </div>
@@ -230,7 +230,7 @@ export function LaserDmxBeamMatrixPresetBrowser({ externalQuery, presetFilter, s
 
       {showFilters && (
         <>
-          <div className="rv-laser-dmx-preset-filter-row" aria-label="Beam Matrix preset categories">
+          <div className="rv-laser-dmx-preset-filter-row" aria-label="Beam Matrix scene categories">
             <button
               type="button"
               className={filterChipClassName(activeCategory === null)}
@@ -293,7 +293,7 @@ export function LaserDmxBeamMatrixPresetBrowser({ externalQuery, presetFilter, s
       )}
 
       {grouped.length === 0 ? (
-        <div className="rv-ctrl-info rv-laser-dmx-preset-empty">No presets match.</div>
+        <div className="rv-ctrl-info rv-laser-dmx-preset-empty">No scenes match.</div>
       ) : (
         <div className="rv-preset-group-cards rv-preset-group-cards--poster rv-laser-dmx-preset-category-list" data-preset-grid data-preset-columns="2">
           {filtered.map(preset => {
@@ -310,12 +310,12 @@ export function LaserDmxBeamMatrixPresetBrowser({ externalQuery, presetFilter, s
                 palette={getBeamMatrixPresetPalette(preset).map(color => ({ color }))}
                 isActive={isActive}
                 isModified={isModified}
-                activateLabel={`Load Beam Matrix preset ${preset.name}`}
+                activateLabel={`Load Beam Matrix scene ${preset.name}`}
                 onActivate={() => handleApply(preset.id)}
                 secondaryActions={isActive ? [{
                   id: isModified ? 'restore' : 'reload',
                   label: isModified ? 'Restore' : 'Reload',
-                  ariaLabel: `${isModified ? 'Restore' : 'Reload'} Beam Matrix preset ${preset.name}`,
+                  ariaLabel: `${isModified ? 'Restore' : 'Reload'} Beam Matrix scene ${preset.name}`,
                   onSelect: () => applyLaserDmxBeamMatrixPreset(preset.id),
                 }] : []}
                 showMore={false}

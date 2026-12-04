@@ -148,7 +148,7 @@ describe('PixGrid duplicate control surfaces', () => {
 
   it('distinguishes broad and narrow program operations and exposes concise status accessibility', () => {
     act(() => root.render(<PixGridControls />))
-    expect(dropdownByLabel('Load Program Preset')).toBeDefined()
+    expect(dropdownByLabel('Load Program Scene')).toBeDefined()
     expect(host.querySelector('[role="status"][aria-label="PixGrid live performance summary"]')).not.toBeNull()
     expect(host.querySelector('[role="status"][aria-label="PixGrid requested and effective quality"]')).not.toBeNull()
     expect([...host.querySelectorAll('button')].some(button => button.textContent === 'Open Full Diagnostics')).toBe(true)

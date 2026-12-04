@@ -16,7 +16,7 @@ export function PerformancePadEditor({ padId }: { padId: string | null }) {
     <dl className="pfm-pad-details">
       <div><dt>Pad</dt><dd>{pad.id.replace('pad-', '')}</dd></div>
       <div><dt>Number / letter</dt><dd>{pad.keyBinding.toUpperCase()}</dd></div>
-      <div><dt>Assigned preset</dt><dd>{assigned ? preset?.name ?? pad.label : 'Empty'}</dd></div>
+      <div><dt>Assigned scene</dt><dd>{assigned ? preset?.name ?? pad.label : 'Empty'}</dd></div>
       <div><dt>Engine</dt><dd>{preset ? REACT_ENGINE_CATALOG[preset.engineId].label : pad.destination ? REACT_ENGINE_CATALOG[pad.destination.engineId]?.label : '—'}</dd></div>
     </dl>
     <PaletteColorRow key={pad.id} label="Pad color" value={getPerformancePadColor(pad)} description="The same color can be used on multiple pads." onChange={color => useReactStore.getState().updatePerformancePad(pad.id, { color, colorAssigned: true })} />

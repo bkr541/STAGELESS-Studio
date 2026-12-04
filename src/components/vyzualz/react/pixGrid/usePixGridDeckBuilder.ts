@@ -307,7 +307,7 @@ export function usePixGridDeckBuilder(options: PixGridDeckBuilderOptions = {}) {
         writer: createDirectoryHandleWriter(root),
         slug: pixGridShippedDeckSlug(deck.name),
       })
-      setShip({ busy: false, message: `Wrote ${result.manifestPath} and ${result.imagePaths.length} image(s). Restart the dev server to see it as a built-in preset.`, error: null })
+      setShip({ busy: false, message: `Wrote ${result.manifestPath} and ${result.imagePaths.length} image(s). Restart the dev server to see it as a built-in scene.`, error: null })
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') setShip({ busy: false, message: null, error: null })
       else setShip({ busy: false, message: null, error: error instanceof Error ? error.message : 'Export failed.' })

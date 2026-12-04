@@ -68,13 +68,13 @@ export function VyzualzSidebarLayout({
           type="button"
           className={`az-nav-item${appView === 'presetManager' ? ' az-nav-item--active' : ''}`}
           onClick={() => onAppViewChange?.('presetManager')}
-          title="Preset Manager"
-          aria-label="Preset Manager"
+          title="Scene Manager"
+          aria-label="Scene Manager"
           aria-current={appView === 'presetManager' ? 'page' : undefined}
         >
           <span className="az-nav-fill" aria-hidden="true" />
           <NavMedallionIcon kind="navPreset" size={NAV_ICON_SIZE} />
-          <span className="az-nav-label">Preset Manager</span>
+          <span className="az-nav-label">Scene Manager</span>
         </button>
 
         {/* Show Manager icon */}

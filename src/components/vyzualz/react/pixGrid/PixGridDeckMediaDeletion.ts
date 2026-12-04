@@ -48,7 +48,7 @@ function warningFor(item: UploadedMedia, affected: readonly AffectedDeck[]): Med
       })),
       action: 'confirm-deck-deletion',
       message: `Deleting this media would leave at least one PixGrid Deck below the two-image minimum (${deckNames}). The affected Deck must be deleted instead of committing an invalid Deck.`,
-      confirmationCopy: 'Deleting this Deck will delete the Preset too. Are you sure?',
+      confirmationCopy: 'Deleting this Deck will delete the Scene too. Are you sure?',
     }
   }
   return {

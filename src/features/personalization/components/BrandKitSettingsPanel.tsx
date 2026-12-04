@@ -552,8 +552,8 @@ export function BrandKitSettingsPanel() {
                   onChange={autoApply => void patchKit({ autoApply })}
                   label="Automatic visual personalization"
                   description={isActive
-                    ? 'Apply this kit at render and preview time. Turn it off to keep original preset palettes.'
-                    : 'Applies at render and preview time once this kit is active. Turn it off to keep original preset palettes.'}
+                    ? 'Apply this kit at render and preview time. Turn it off to keep original scene palettes.'
+                    : 'Applies at render and preview time once this kit is active. Turn it off to keep original scene palettes.'}
                   disabled={syncing}
                 />
                 <ToggleRow

@@ -42,7 +42,7 @@ describe('recovery start', () => {
     expect(d.notices[0]!.title).toBe('Recovered from a graphics stall')
     expect(d.notices[0]!.message).toContain('the display stopped responding')
     expect(d.notices[0]!.message).toContain('Inertia')
-    expect(d.notices[0]!.message).toContain('Preset Manager')
+    expect(d.notices[0]!.message).toContain('Scene Manager')
   })
 
   it('still sheds load and tells the user when the light preset is missing or will not open', () => {
@@ -51,7 +51,7 @@ describe('recovery start', () => {
       expect(d.holds).toEqual([RECOVERY_PRESSURE_HOLD_MS])
       expect(d.notices[0]!.message).toContain('the graphics process stopped')
       expect(d.notices[0]!.message).toContain('reduced quality')
-      expect(d.notices[0]!.message).not.toContain('Preset Manager')
+      expect(d.notices[0]!.message).not.toContain('Scene Manager')
     }
   })
 

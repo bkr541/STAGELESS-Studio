@@ -202,7 +202,7 @@ export function VyzualzView({ initialAppView = DEFAULT_PERFORMANCE_VIEW }: Props
   if (appView === 'presetManager') {
     return (
       <ManagedWorkspaceShell appView={appView} onAppViewChange={requestAppViewChange} reactHost={reactHost}>
-        <Suspense fallback={<WorkspaceLoader label="Preset Manager" />}>
+        <Suspense fallback={<WorkspaceLoader label="Scene Manager" />}>
           <NotificationPageProvider value="preset-manager">
             <PresetManagerView />
           </NotificationPageProvider>

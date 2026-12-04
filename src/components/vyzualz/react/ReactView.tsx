@@ -184,7 +184,7 @@ function TrackMapLaneIconsToggleIcon() {
 
 // Four top-level destinations keep the right rail compact and role-based.
 const REACT_RIGHT_BASE_TABS: Omit<RailTabOption<ReactRightPanel>, 'disabled'>[] = [
-  { id: 'presets', label: 'PRESETS' },
+  { id: 'presets', label: 'SCENES' },
   { id: 'design',  label: 'DESIGN'  },
   { id: 'react',   label: 'REACT'   },
   { id: 'output',  label: 'OUTPUT'  },
@@ -520,7 +520,7 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
   )
 
   // Right tab — persisted to localStorage after runtime validation.
-  // PRESETS is the default and is always a valid right-rail destination.
+  // SCENES is the default and is always a valid right-rail destination.
   const [activeRightPanel, setActiveRightPanel] = useState<ReactRightPanel>(readReactRightPanel)
   useEffect(() => {
     writeReactRightPanel(activeRightPanel)

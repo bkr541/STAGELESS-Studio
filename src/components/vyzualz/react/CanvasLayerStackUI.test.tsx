@@ -91,7 +91,7 @@ describe('CANVAS Stage 3 layer stack UI', () => {
     useReactStore.getState().selectCanvasPreset('canvas-laser-image-fx')
     act(() => root.render(<ReactInspectorPanel />))
 
-    expect(host.textContent).toContain('Active Preset')
+    expect(host.textContent).toContain('Active Scene')
     expect(host.textContent).toContain('Laser Image FX')
   })
 

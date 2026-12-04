@@ -27,13 +27,13 @@ export function ReactResetActionsControls({
     <div className="rv-reset-actions">
       <IconChipButton
         onClick={onResetCurrentEngineSettings}
-        title="Reset only the active engine's live render settings. Authored track automation, layers, clips, presets, pads, fixtures, beams, and cues are preserved."
+        title="Reset only the active engine's live render settings. Authored track automation, layers, clips, scenes, pads, fixtures, beams, and cues are preserved."
       >
         Reset Current Engine Settings
       </IconChipButton>
       <IconChipButton
         onClick={onResetReactViewPreferences}
-        title="Reset React-view engine, preset, workspace, editor, and selection preferences without deleting authored content."
+        title="Reset React-view engine, scene, workspace, editor, and selection preferences without deleting authored content."
       >
         Reset React View Preferences
       </IconChipButton>
@@ -41,7 +41,7 @@ export function ReactResetActionsControls({
       {confirmProjectClear ? (
         <ConfirmDialog
           title="Clear authored React project content?"
-          message="Permanently clear manual track sections, suppressed automatic sections, preset automation cues, Sound Drawing layers and clips, performance-pad edits, editable presets, and LaserDMX programs?"
+          message="Permanently clear manual track sections, suppressed automatic sections, scene automation cues, Sound Drawing layers and clips, performance-pad edits, editable scenes, and LaserDMX programs?"
           confirmLabel="Clear Content"
           onConfirm={handleConfirmProjectClear}
           onCancel={() => setConfirmProjectClear(false)}

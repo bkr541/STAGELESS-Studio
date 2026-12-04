@@ -71,7 +71,7 @@ describe('Preset Manager view', () => {
   it('keeps the three surfaces and puts Create, Create PixGrid Deck, Save, Duplicate and Delete in the header control group, with none in the library window header', () => {
     renderView()
     const keys = [...container!.querySelectorAll<HTMLButtonElement>('.pmv-header .vz-header-group button')]
-    expect(keys.map(key => key.getAttribute('aria-label'))).toEqual(['Create preset', 'Create PixGrid Deck', 'Save preset', 'Duplicate preset', 'Delete preset'])
+    expect(keys.map(key => key.getAttribute('aria-label'))).toEqual(['Create scene', 'Create PixGrid Deck', 'Save scene', 'Duplicate scene', 'Delete scene'])
     // Placeholders: live (not disabled) and without any effect.
     expect(keys.every(key => !key.disabled)).toBe(true)
     expect(container?.querySelector('.rw-window-header-actions')).toBeNull()
@@ -86,7 +86,7 @@ describe('Preset Manager view', () => {
     const preset = PRESET_MANAGER_PRESETS.find(candidate => candidate.artwork === 'canvas')!
     act(() => container?.querySelector<HTMLButtonElement>(`.pmv-card[data-preset-id="${preset.sourceId}"] .pmv-card-main`)?.click())
     const preview = container?.querySelector('.pmv-stage')
-    const previewGroup = preview?.querySelector('[role="group"][aria-label="Preset preview"]')
+    const previewGroup = preview?.querySelector('[role="group"][aria-label="Scene preview"]')
     const inspector = container?.querySelector('.pmv-inspector-body')
     expect(previewGroup?.querySelector('.pmv-selection-summary h2')?.textContent).toBe(preset.name)
     expect(inspector?.getAttribute('data-selected-preset')).toBe(preset.sourceId)
@@ -102,7 +102,7 @@ describe('Preset Manager view', () => {
 
     act(() => container?.querySelector<HTMLButtonElement>('[aria-label="Expand left inspector"]')?.click())
     act(() => container?.querySelector<HTMLButtonElement>('[aria-label="Expand right inspector"]')?.click())
-    const tabs = [...(container?.querySelectorAll<HTMLButtonElement>('[aria-label="Preset Manager inspector panels"] [role="tab"]') ?? [])]
+    const tabs = [...(container?.querySelectorAll<HTMLButtonElement>('[aria-label="Scene Manager inspector panels"] [role="tab"]') ?? [])]
     expect(tabs.map(tab => tab.textContent)).toEqual(['INFO', 'DESIGN', 'REACT', 'OUTPUT'])
     act(() => tabs.find(tab => tab.textContent === 'DESIGN')?.click())
     expect(container?.querySelector('.pmv-stage')).toBe(preview)
@@ -177,11 +177,11 @@ describe('Preset Manager view', () => {
 
   it('renders the reference library structure and searchable preset metadata', () => {
     renderView()
-    expect(container?.querySelector('[aria-label="Preset Library"]')).not.toBeNull()
+    expect(container?.querySelector('[aria-label="Scene Library"]')).not.toBeNull()
     expect(container?.querySelector('.pmv-content.vz-content')).not.toBeNull()
     expect(container?.querySelector('.vz-inspector.vz-inspector--left.rw-frame--left')).not.toBeNull()
     expect(container?.querySelector('.rw-window-header.rw-window-header--left')).not.toBeNull()
-    expect(container?.querySelector('.pmv-header [aria-label="Create preset"].vz-header-icon-key')).not.toBeNull()
+    expect(container?.querySelector('.pmv-header [aria-label="Create scene"].vz-header-icon-key')).not.toBeNull()
     expect(container?.querySelector('.pmv-tabs.dv-underline-tabs')).not.toBeNull()
     expect(container?.querySelector('.pmv-search.rv-preset-search-row')).not.toBeNull()
     expect(container?.querySelector('.pmv-category.dv-underline-dropdown')).not.toBeNull()
@@ -200,7 +200,7 @@ describe('Preset Manager view', () => {
     expect(container?.textContent).toContain('HEADLINER')
     expect(container?.textContent).not.toMatch(/\d+ BPM|Reactivity/)
 
-    const search = container?.querySelector<HTMLInputElement>('[placeholder="Search presets…"]')
+    const search = container?.querySelector<HTMLInputElement>('[placeholder="Search scenes…"]')
     act(() => {
       if (!search) return
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
@@ -220,12 +220,12 @@ describe('Preset Manager view', () => {
 
     act(() => tabs.find(tab => tab.textContent?.toLowerCase() === 'custom')?.click())
     expect(container?.querySelectorAll('.pmv-card')).toHaveLength(0)
-    expect(container?.textContent).toContain('No presets match this view.')
+    expect(container?.textContent).toContain('No scenes match this view.')
   })
 
   it('loads a selected preset into the matching React inspector configuration', () => {
     renderView()
-    const inspectorTabs = [...(container?.querySelectorAll<HTMLButtonElement>('[aria-label="Preset Manager inspector panels"] [role="tab"]') ?? [])]
+    const inspectorTabs = [...(container?.querySelectorAll<HTMLButtonElement>('[aria-label="Scene Manager inspector panels"] [role="tab"]') ?? [])]
     expect(inspectorTabs.map(tab => tab.textContent)).toEqual(['INFO', 'DESIGN', 'REACT', 'OUTPUT'])
 
     const preset = PRESET_MANAGER_PRESETS.find(candidate => candidate.artwork === 'pixGrid')
@@ -240,10 +240,10 @@ describe('Preset Manager view', () => {
     expect(useReactStore.getState().activeReactPresetId).toBe(preset?.sourceId)
     expect(card?.classList.contains('is-active')).toBe(true)
     expect(container?.querySelector('.pmv-inspector-body')?.getAttribute('data-selected-preset')).toBe(preset?.sourceId)
-    expect(container?.querySelector('.pmv-info-panel')?.getAttribute('aria-label')).toBe(`${preset?.name} preset information`)
+    expect(container?.querySelector('.pmv-info-panel')?.getAttribute('aria-label')).toBe(`${preset?.name} scene information`)
     expect(container?.querySelectorAll('.pmv-inspector-body .rv-ctrl-group').length).toBeGreaterThan(0)
     expect(container?.querySelectorAll('.pmv-info-panel .rv-ctrl-group > .drc-group')).toHaveLength(2)
-    expect(container?.querySelector('.pmv-info-panel .rv-ctrl-group > .drc-group > .drc-header')?.textContent).toContain('Preset Info')
+    expect(container?.querySelector('.pmv-info-panel .rv-ctrl-group > .drc-group > .drc-header')?.textContent).toContain('Scene Info')
     expect(container?.querySelector('.pmv-info-panel .rv-ctrl-section-label')).toBeNull()
     expect(container?.querySelector('.pmv-info-grid')).not.toBeNull()
     expect([...(container?.querySelectorAll('.pmv-info-wide .rv-ctrl-label') ?? [])].map(row => row.textContent)).toEqual(['Name', 'Description'])

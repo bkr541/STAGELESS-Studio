@@ -94,7 +94,7 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "visible engine controls and source browser"
     ],
     "doesNotAffect": [
-      "descriptions owned by engine presets, scenes, or worlds"
+      "descriptions owned by engine scenes or worlds"
     ],
     "relatedHelpIds": [
       "react.shared.engine.sourceSelection"
@@ -108,7 +108,7 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     "group": "Engine and workspace selection",
     "title": "Engine source / scene / world selection",
     "componentType": "selection",
-    "summary": "Selects the active preset, scene, world, media source, or workspace item for the current engine.",
+    "summary": "Selects the active scene, world, media source, or workspace item for the current engine.",
     "whatItDoes": [
       "Activates one engine-owned object in the current workspace.",
       "Uses the selected object’s own registry for its short description and identity."
@@ -140,7 +140,7 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "audio analysis and modulation available to React engines"
     ],
     "doesNotAffect": [
-      "the selected React engine or preset",
+      "the selected React engine or scene",
       "saved visual parameter values"
     ],
     "tip": "Use Demo Signal to confirm that a visual reacts before troubleshooting a track file or Live Input connection."
@@ -166,7 +166,7 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     ],
     "doesNotAffect": [
       "non-LaserDMX engine rendering",
-      "the selected preset or authored show data"
+      "the selected scene or authored show data"
     ],
     "tip": "Keep output disarmed while configuring the rig, then arm only after the destination and safety state have been verified."
   },
@@ -181,13 +181,13 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     "summary": "Maps beats, energy, sections, cues, and visual assignments against the loaded track.",
     "whatItDoes": [
       "Provides one timeline for reviewing and editing manual track sections.",
-      "Supplies section context and section-linked preset assignments to compatible performance systems."
+      "Supplies section context and section-linked scene assignments to compatible performance systems."
     ],
     "whenToUse": "Use Track Map when section timing or visual changes must follow the structure of the loaded track.",
     "affects": [
       "manual track sections",
       "section-aware performance context",
-      "track-linked preset assignments"
+      "track-linked scene assignments"
     ],
     "relatedHelpIds": [
       "react.shared.trackMap.sectionEditor.overview",
@@ -405,13 +405,13 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     "group": "Track Map",
     "title": "Visual Assignment",
     "componentType": "group",
-    "summary": "Assigns a React preset to the selected track section and reports its owning engine.",
+    "summary": "Assigns a React scene to the selected track section and reports its owning engine.",
     "whatItDoes": [
-      "Stores the section-to-preset link used by compatible section-following workflows."
+      "Stores the section-to-scene link used by compatible section-following workflows."
     ],
-    "whenToUse": "Use it when a specific section should recall a particular visual preset.",
+    "whenToUse": "Use it when a specific section should recall a particular visual scene.",
     "affects": [
-      "selected section preset assignment"
+      "selected section scene assignment"
     ],
     "relatedHelpIds": [
       "react.shared.trackMap.overview",
@@ -424,17 +424,17 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     "view": "react",
     "engine": "shared",
     "group": "Track Map",
-    "title": "Preset",
+    "title": "Scene",
     "componentType": "select",
-    "summary": "Selects the React preset assigned to the selected track section.",
+    "summary": "Selects the React scene assigned to the selected track section.",
     "whatItDoes": [
-      "Changes the stored preset ID for that section; preset descriptions remain in the preset registry."
+      "Changes the stored scene ID for that section; scene descriptions remain in the scene registry."
     ],
-    "whenToUse": "Choose a preset when the selected section should recall a different authored visual state.",
+    "whenToUse": "Choose a scene when the selected section should recall a different authored visual state.",
     "affects": [
-      "selected section preset assignment"
+      "selected section scene assignment"
     ],
-    "tip": "Assign presets only where a deliberate section-specific visual override is needed."
+    "tip": "Assign scenes only where a deliberate section-specific visual override is needed."
   },
   {
     "id": "react.shared.trackMap.visualAssignment.assignedEngine",
@@ -444,17 +444,17 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     "group": "Track Map",
     "title": "Engine",
     "componentType": "diagnostic",
-    "summary": "Reports which React engine owns the assigned preset.",
+    "summary": "Reports which React engine owns the assigned scene.",
     "whatItDoes": [
-      "Updates automatically from the selected preset and is not directly editable."
+      "Updates automatically from the selected scene and is not directly editable."
     ],
-    "whenToUse": "Check it before assigning a preset when engine ownership is not obvious from the preset name.",
+    "whenToUse": "Check it before assigning a scene when engine ownership is not obvious from the scene name.",
     "affects": [
-      "displayed preset ownership"
+      "displayed scene ownership"
     ],
     "doesNotAffect": [
       "active engine",
-      "preset assignment"
+      "scene assignment"
     ]
   },
   {
@@ -582,9 +582,9 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     "summary": "Opens the CANVAS source workspace where saved media, the performance pool, and media roles are managed.",
     "whatItDoes": [
       "Keeps CANVAS media ownership in the left rail while the center remains a render surface.",
-      "Shows the media sources that presets, Auto Select, and Performance Orchestration may use."
+      "Shows the media sources that scenes, Auto Select, and Performance Orchestration may use."
     ],
-    "whenToUse": "Use Source before adjusting CANVAS presets or reactive controls so the engine has media to render.",
+    "whenToUse": "Use Source before adjusting CANVAS scenes or reactive controls so the engine has media to render.",
     "affects": [
       "active CANVAS media",
       "performance media pool",
@@ -611,7 +611,7 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "Filters the shared media library to formats supported by CANVAS.",
       "Lets a source become active, join the deterministic performance pool, and receive explicit layer roles."
     ],
-    "whenToUse": "Choose media here before loading a CANVAS preset, enabling particles, or starting Auto Performance.",
+    "whenToUse": "Choose media here before loading a CANVAS scene, enabling particles, or starting Auto Performance.",
     "affects": [
       "active CANVAS source",
       "performance pool membership",
@@ -628,15 +628,15 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     "priority": 1,
     "view": "react",
     "engine": "canvas",
-    "group": "CANVAS presets",
-    "title": "CANVAS Presets",
+    "group": "CANVAS scenes",
+    "title": "CANVAS Scenes",
     "componentType": "selection",
     "summary": "Loads a CANVAS visual recipe that transforms the active media without replacing the media itself.",
     "whatItDoes": [
       "Selects a built-in CANVAS recipe such as clean playback, particles, fractures, or laser image treatment.",
       "Updates the CANVAS React Controls to the selected recipe values."
     ],
-    "whenToUse": "Choose a preset after selecting media, then refine the recipe in the React tab.",
+    "whenToUse": "Choose a scene after selecting media, then refine the recipe in the React tab.",
     "affects": [
       "selected CANVAS recipe",
       "CANVAS reactive and effect parameters"
@@ -700,9 +700,9 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     "group": "CANVAS Source Link and Display",
     "title": "Auto Select",
     "componentType": "toggle",
-    "summary": "Lets CANVAS choose a preset from track analysis while respecting manual source ownership.",
+    "summary": "Lets CANVAS choose a scene from track analysis while respecting manual source ownership.",
     "whatItDoes": [
-      "Track analysis may choose a preset.",
+      "Track analysis may choose a scene.",
       "A manual media override can keep the selected source locked."
     ],
     "whenToUse": "Turn Auto Select on when canvas source link and display should include this behavior; leave it off otherwise.",
@@ -1025,16 +1025,16 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     "view": "react",
     "engine": "canvas",
     "group": "Video Timing",
-    "title": "Restart on Manual Preset Change",
+    "title": "Restart on Manual Scene Change",
     "componentType": "toggle",
-    "summary": "Restarts the active video after a user manually changes the CANVAS preset.",
+    "summary": "Restarts the active video after a user manually changes the CANVAS scene.",
     "whatItDoes": [
-      "Sets whether Restart on Manual Preset Change participates in the active CANVAS video source.",
+      "Sets whether Restart on Manual Scene Change participates in the active CANVAS video source.",
       "The owning renderer, editor, or runtime reads the enabled state on its next update."
     ],
-    "whenToUse": "Turn Restart on Manual Preset Change on when video timing should include this behavior; leave it off otherwise.",
+    "whenToUse": "Turn Restart on Manual Scene Change on when video timing should include this behavior; leave it off otherwise.",
     "affects": [
-      "Restart on Manual Preset Change state in the active CANVAS video source"
+      "Restart on Manual Scene Change state in the active CANVAS video source"
     ],
     "defaultValue": "Off"
   },
@@ -1187,7 +1187,7 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     "summary": "Enables track-aware CANVAS orchestration for the selected performance program.",
     "whatItDoes": [
       "Uses Shared Performance Core context and the current CANVAS media pool.",
-      "When off, manual playback and preset behavior remain available."
+      "When off, manual playback and scene behavior remain available."
     ],
     "whenToUse": "Turn it on for automatic, music-structured media arrangement after the media pool is prepared.",
     "affects": [
@@ -1746,12 +1746,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The setting changes immediately; topology regeneration still waits for the selected topology boundary.",
       "The normalized intensity is part of deterministic plan reconstruction."
     ],
-    "whenToUse": "Adjust Fracture Intensity while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Fracture Intensity while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures structure planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "34%",
     "range": "0\u2013100%"
@@ -1771,12 +1771,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The selection is stored immediately and takes effect at the next topology boundary.",
       "The selected shape family is an explicit deterministic planner input."
     ],
-    "whenToUse": "Adjust Fracture Mode while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Fracture Mode while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures structure planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "Mixed"
   },
@@ -1795,12 +1795,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The selection changes immediately for the active plan and future boundaries.",
       "The mode is persisted and reconstructed identically after backward seeking."
     ],
-    "whenToUse": "Adjust Anchor Mode while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Anchor Mode while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures structure planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "Always Visible"
   },
@@ -1819,12 +1819,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The value changes immediately; geometry updates occur at the next applicable topology or layout boundary.",
       "The protection radius is a deterministic geometry input."
     ],
-    "whenToUse": "Adjust Focus Protection while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Focus Protection while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures structure planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "70%",
     "range": "0\u2013100%"
@@ -1844,12 +1844,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The value changes immediately and is consumed by the next geometry plan.",
       "The normalized focus coordinate is persisted for exact reconstruction."
     ],
-    "whenToUse": "Adjust Focus X while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Focus X while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures structure planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "50%",
     "range": "0\u2013100%"
@@ -1869,12 +1869,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The value changes immediately and is consumed by the next geometry plan.",
       "The normalized focus coordinate is persisted for exact reconstruction."
     ],
-    "whenToUse": "Adjust Focus Y while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Focus Y while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures structure planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "50%",
     "range": "0\u2013100%"
@@ -1894,12 +1894,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The value changes immediately; layout changes resolve at the selected layout boundary.",
       "The composition value is a deterministic placement input."
     ],
-    "whenToUse": "Adjust Composition while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Composition while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures structure planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "25%",
     "range": "Editorial to Chaotic"
@@ -1919,12 +1919,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The selection is stored immediately and applies at the next layout boundary.",
       "Random Mix uses the saved seed and revisions rather than Math.random()."
     ],
-    "whenToUse": "Adjust Placement Mode while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Placement Mode while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures structure planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "Editorial Grid"
   },
@@ -1943,12 +1943,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The dropdown changes immediately; topology itself changes only on the selected quantized boundary.",
       "Quantized identity is reconstructed from timeline position, seed, and topology revision."
     ],
-    "whenToUse": "Adjust Topology Change while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Topology Change while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures structure planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "Every 4 Bars"
   },
@@ -1967,12 +1967,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The dropdown changes immediately; placement changes only on the selected quantized boundary.",
       "Quantized layout identity is reconstructed from timeline position, seed, and layout revision."
     ],
-    "whenToUse": "Adjust Layout Change while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Layout Change while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures structure planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "Every Bar"
   },
@@ -1991,12 +1991,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The seed changes immediately and affects the next planned boundary.",
       "Using the same seed, revisions, settings, and timeline position must reproduce the same state."
     ],
-    "whenToUse": "Adjust Variation Seed while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Variation Seed while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures structure planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "1337",
     "range": "0\u2013999999"
@@ -2016,12 +2016,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The selection changes immediately; the placeholder remains source-safe in this foundation stage.",
       "Quality changes resource limits, not deterministic fragment identity."
     ],
-    "whenToUse": "Adjust Quality while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Quality while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures structure planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "Balanced"
   },
@@ -2040,12 +2040,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The value changes immediately and future interpolation will read it every frame.",
       "Motion is derived from stable plan state and timeline time, preserving deterministic reconstruction after backward seeks."
     ],
-    "whenToUse": "Adjust Motion while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Motion while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures motion planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "24%",
     "range": "0\u2013100%"
@@ -2065,12 +2065,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The selection changes immediately and is used at the next transition boundary.",
       "Transition identity and timing are reconstructed from the saved mode and quantized plan."
     ],
-    "whenToUse": "Adjust Transition while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Transition while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures motion planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "Staggered Assembly"
   },
@@ -2089,12 +2089,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The value changes immediately for subsequent interpolation.",
       "Speed changes interpolation only and preserves deterministic reconstruction without introducing random state."
     ],
-    "whenToUse": "Adjust Transition Speed while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Transition Speed while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures motion planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "45%",
     "range": "0\u2013100%"
@@ -2114,12 +2114,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The value changes immediately for subsequent transitions.",
       "Per-fragment stagger order is assigned deterministically."
     ],
-    "whenToUse": "Adjust Stagger while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Stagger while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures motion planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "28%",
     "range": "0\u2013100%"
@@ -2139,12 +2139,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The value changes immediately for subsequent transitions.",
       "Zoom interpolation is timeline-derived and preserves deterministic reconstruction after seeking."
     ],
-    "whenToUse": "Adjust Zoom while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Zoom while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures motion planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "18%",
     "range": "0\u2013100%"
@@ -2164,12 +2164,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The revision changes immediately; topology is adopted at the next allowed topology boundary.",
       "Repeating the same revision, seed, and boundary reconstructs the same topology."
     ],
-    "whenToUse": "Adjust Refracture while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Refracture while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures motion planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "Revision 0"
   },
@@ -2188,12 +2188,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The revision changes immediately; placement is adopted at the next allowed layout boundary.",
       "Repeating the same revision, seed, and boundary reconstructs the same layout."
     ],
-    "whenToUse": "Adjust Shuffle Layout while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Shuffle Layout while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures motion planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "Revision 0"
   },
@@ -2212,12 +2212,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The preference changes immediately.",
       "Unfreezing resumes from timeline-derived deterministic boundaries rather than accumulated frame state."
     ],
-    "whenToUse": "Adjust Freeze Layout while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Freeze Layout while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures motion planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "Off"
   },
@@ -2236,12 +2236,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The preference changes immediately for future interpolation.",
       "Anchor return uses deterministic interpolation and saved anchor settings."
     ],
-    "whenToUse": "Adjust Return to Anchor while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Return to Anchor while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures motion planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "On"
   },
@@ -2260,12 +2260,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The value changes immediately in the specialized fragment-collage renderer.",
       "Effect assignment is derived from deterministic fragment roles and the saved weights."
     ],
-    "whenToUse": "Adjust Effects Intensity while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Effects Intensity while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures effects planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "25%",
     "range": "0\u2013100%"
@@ -2285,12 +2285,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The value changes immediately in the specialized fragment-collage renderer.",
       "Effect assignment is derived from deterministic fragment roles and the saved weights."
     ],
-    "whenToUse": "Adjust Glow while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Glow while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures effects planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "18%",
     "range": "0\u2013100%"
@@ -2310,12 +2310,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The value changes immediately in the specialized fragment-collage renderer.",
       "Effect assignment is derived from deterministic fragment roles and the saved weights."
     ],
-    "whenToUse": "Adjust Glitch while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Glitch while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures effects planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "12%",
     "range": "0\u2013100%"
@@ -2335,12 +2335,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The value changes immediately in the specialized fragment-collage renderer.",
       "Effect assignment is derived from deterministic fragment roles and the saved weights."
     ],
-    "whenToUse": "Adjust Texture while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Texture while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures effects planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "20%",
     "range": "0\u2013100%"
@@ -2360,12 +2360,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The value changes immediately in the specialized fragment-collage renderer.",
       "Effect assignment is derived from deterministic fragment roles and the saved weights."
     ],
-    "whenToUse": "Adjust Trails while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Trails while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures effects planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "8%",
     "range": "0\u2013100%"
@@ -2385,12 +2385,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The value changes immediately in the specialized fragment-collage renderer.",
       "Effect assignment is derived from deterministic fragment roles and the saved weights."
     ],
-    "whenToUse": "Adjust Depth while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Depth while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures effects planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "22%",
     "range": "0\u2013100%"
@@ -2410,12 +2410,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The value changes immediately in the specialized fragment-collage renderer.",
       "Effect assignment is derived from deterministic fragment roles and the saved weights."
     ],
-    "whenToUse": "Adjust Duplication while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Duplication while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures effects planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "10%",
     "range": "0\u2013100%"
@@ -2435,12 +2435,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The value changes immediately in the specialized fragment-collage renderer.",
       "Effect assignment is derived from deterministic fragment roles and the saved weights."
     ],
-    "whenToUse": "Adjust Color Treatment while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Color Treatment while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures effects planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "18%",
     "range": "0\u2013100%"
@@ -2460,12 +2460,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The selection changes immediately in the specialized fragment-collage renderer.",
       "The selected color source is persisted, does not alter topology identity, and is replayed during deterministic reconstruction."
     ],
-    "whenToUse": "Adjust Color Source while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Color Source while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures effects planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "Image Sampled"
   },
@@ -2484,12 +2484,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The color changes immediately in canonical state and the specialized renderer consumes it on the next frame.",
       "The normalized hex color is persisted for deterministic reload."
     ],
-    "whenToUse": "Adjust Manual Primary Color while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Manual Primary Color while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures effects planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "#4AC7DB"
   },
@@ -2508,12 +2508,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "The color changes immediately in canonical state and the specialized renderer consumes it on the next frame.",
       "The normalized hex color is persisted for deterministic reload."
     ],
-    "whenToUse": "Adjust Manual Supporting Color while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Manual Supporting Color while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures effects planning"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "#61D6AA"
   },
@@ -2532,13 +2532,13 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "Changing the value deterministically reassigns roles without introducing frame-order state.",
       "All-zero role weights safely normalize to the canonical fallback distribution."
     ],
-    "whenToUse": "Adjust Clean Role Weight while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Clean Role Weight while Fractures is the active CANVAS scene.",
     "affects": [
       "per-fragment effect-role assignment"
     ],
     "doesNotAffect": [
       "fragment crops",
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "34%",
     "range": "0–100%"
@@ -2558,13 +2558,13 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "Changing the value deterministically reassigns roles without introducing frame-order state.",
       "All-zero role weights safely normalize to the canonical fallback distribution."
     ],
-    "whenToUse": "Adjust Glow Role Weight while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Glow Role Weight while Fractures is the active CANVAS scene.",
     "affects": [
       "per-fragment effect-role assignment"
     ],
     "doesNotAffect": [
       "fragment crops",
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "14%",
     "range": "0–100%"
@@ -2584,13 +2584,13 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "Changing the value deterministically reassigns roles without introducing frame-order state.",
       "All-zero role weights safely normalize to the canonical fallback distribution."
     ],
-    "whenToUse": "Adjust Outline Role Weight while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Outline Role Weight while Fractures is the active CANVAS scene.",
     "affects": [
       "per-fragment effect-role assignment"
     ],
     "doesNotAffect": [
       "fragment crops",
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "14%",
     "range": "0–100%"
@@ -2610,13 +2610,13 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "Changing the value deterministically reassigns roles without introducing frame-order state.",
       "All-zero role weights safely normalize to the canonical fallback distribution."
     ],
-    "whenToUse": "Adjust Glitch Role Weight while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Glitch Role Weight while Fractures is the active CANVAS scene.",
     "affects": [
       "per-fragment effect-role assignment"
     ],
     "doesNotAffect": [
       "fragment crops",
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "10%",
     "range": "0–100%"
@@ -2636,13 +2636,13 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "Changing the value deterministically reassigns roles without introducing frame-order state.",
       "All-zero role weights safely normalize to the canonical fallback distribution."
     ],
-    "whenToUse": "Adjust Luma Role Weight while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Luma Role Weight while Fractures is the active CANVAS scene.",
     "affects": [
       "per-fragment effect-role assignment"
     ],
     "doesNotAffect": [
       "fragment crops",
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "8%",
     "range": "0–100%"
@@ -2662,13 +2662,13 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "Changing the value deterministically reassigns roles without introducing frame-order state.",
       "All-zero role weights safely normalize to the canonical fallback distribution."
     ],
-    "whenToUse": "Adjust Displacement Role Weight while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Displacement Role Weight while Fractures is the active CANVAS scene.",
     "affects": [
       "per-fragment effect-role assignment"
     ],
     "doesNotAffect": [
       "fragment crops",
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "10%",
     "range": "0–100%"
@@ -2688,13 +2688,13 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "Changing the value deterministically reassigns roles without introducing frame-order state.",
       "All-zero role weights safely normalize to the canonical fallback distribution."
     ],
-    "whenToUse": "Adjust Texture Role Weight while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Texture Role Weight while Fractures is the active CANVAS scene.",
     "affects": [
       "per-fragment effect-role assignment"
     ],
     "doesNotAffect": [
       "fragment crops",
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "10%",
     "range": "0–100%"
@@ -2714,12 +2714,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "At zero, audio modulation is disabled while user-selected non-audio timing and the base visual remain active.",
       "Audio features remain temporary inputs, while topology and layout identities stay timeline- and seed-derived."
     ],
-    "whenToUse": "Adjust Audio Response while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Audio Response while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures audio rendering"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "35%",
     "range": "0\u2013100%"
@@ -2739,12 +2739,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "Attack and release smoothing reduce frame-to-frame chatter without modifying shared audio values.",
       "Backward seeking reconstructs plan state before applying the current temporary bass modulation."
     ],
-    "whenToUse": "Adjust Bass Motion while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Bass Motion while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures audio rendering"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "30%",
     "range": "0\u2013100%"
@@ -2764,12 +2764,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "Spectral flux adds temporary distortion while transient envelopes decay predictably.",
       "Transient responses use shared event timing and deterministic fragment-role selection without regenerating layouts."
     ],
-    "whenToUse": "Adjust Transient Glitch while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Transient Glitch while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures audio rendering"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "25%",
     "range": "0\u2013100%"
@@ -2789,12 +2789,12 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "Analyzed section changes commit on the musical downbeat while phrases retain deterministic timeline identities.",
       "Structural changes reconstruct from shared timeline boundaries, seed, and revisions without mutating user settings."
     ],
-    "whenToUse": "Adjust Structural Response while Fractures is the active CANVAS preset.",
+    "whenToUse": "Adjust Structural Response while Fractures is the active CANVAS scene.",
     "affects": [
       "Fractures audio rendering"
     ],
     "doesNotAffect": [
-      "other CANVAS presets"
+      "other CANVAS scenes"
     ],
     "defaultValue": "35%",
     "range": "0\u2013100%"
@@ -2863,23 +2863,23 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     "priority": 1,
     "view": "react",
     "engine": "laserDmx",
-    "group": "Preset library",
-    "title": "LaserDMX Presets",
+    "group": "Scene library",
+    "title": "LaserDMX Scenes",
     "componentType": "selection",
-    "summary": "Browses the preset collection for the active LaserDMX authoring surface.",
+    "summary": "Browses the scene collection for the active LaserDMX authoring surface.",
     "whatItDoes": [
       "Matrix mode shows Beam Matrix looks.",
       "Show Director mode shows Performance Shows and reusable rig layouts."
     ],
     "whenToUse": "Use the library to load a complete LaserDMX starting point before refining beams, fixtures, or performance behavior.",
     "affects": [
-      "active Beam Matrix preset",
+      "active Beam Matrix scene",
       "active Show Director Performance Show or rig layout"
     ],
     "doesNotAffect": [
-      "presets belonging to other React engines"
+      "scenes belonging to other React engines"
     ],
-    "tip": "Switch Matrix and Show Director from the left workspace to change which LaserDMX preset families appear."
+    "tip": "Switch Matrix and Show Director from the left workspace to change which LaserDMX scene families appear."
   },
   {
     "id": "react.laserDmx.design.previewOutputTrim",
@@ -3280,7 +3280,7 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "visible PixGrid left-rail workspace"
     ],
     "doesNotAffect": [
-      "the active PixGrid preset",
+      "the active PixGrid scene",
       "live output until a setup or media action is performed"
     ],
     "relatedHelpIds": [
@@ -3319,7 +3319,7 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     "group": "PixGrid setup and authoring",
     "title": "Scenes",
     "componentType": "group",
-    "summary": "Creates and selects the PixGrid scene containers used by presets, performance programs, and Track Map actions.",
+    "summary": "Creates and selects the PixGrid scene containers used by scenes, performance programs, and Track Map actions.",
     "whatItDoes": [
       "Selects the scene being edited in Setup.",
       "Supports renaming, adding, duplicating, and deleting scenes while preserving at least one scene."
@@ -3391,22 +3391,22 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     "priority": 1,
     "view": "react",
     "engine": "pixGrid",
-    "group": "PixGrid preset selection",
-    "title": "PixGrid Presets",
+    "group": "PixGrid scene selection",
+    "title": "PixGrid Scenes",
     "componentType": "selection",
     "summary": "Browses and loads PixGrid looks, including their artwork, presentation, and authored performance configuration.",
     "whatItDoes": [
-      "Current Engine filters the library to PixGrid presets.",
+      "Current Engine filters the library to PixGrid scenes.",
       "Favorites and All Engines retain the shared cross-engine library behavior.",
-      "Deck-backed presets remain unavailable until their prepared media and transitions are ready."
+      "Deck-backed scenes remain unavailable until their prepared media and transitions are ready."
     ],
-    "whenToUse": "Use the preset library to load a complete PixGrid starting point before refining its Setup, Design, or React controls.",
+    "whenToUse": "Use the scene library to load a complete PixGrid starting point before refining its Setup, Design, or React controls.",
     "affects": [
-      "active React preset",
-      "PixGrid state loaded by the selected preset"
+      "active React scene",
+      "PixGrid state loaded by the selected scene"
     ],
     "doesNotAffect": [
-      "the original preset definition when controls are edited afterward"
+      "the original scene definition when controls are edited afterward"
     ],
     "relatedHelpIds": [
       "react.pixGrid.performanceAndMatrix.performance.loadProgramPreset",
@@ -3546,7 +3546,7 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     "componentType": "group",
     "summary": "Maps continuously changing audio and musical-analysis values to PixGrid output, scene, layer, group, and presentation targets.",
     "whatItDoes": [
-      "Combines authored preset routes with editable user routes.",
+      "Combines authored scene routes with editable user routes.",
       "Exposes source shaping, ranges, thresholds, smoothing, eligibility, fallback, priority, and blend behavior for the selected route."
     ],
     "whenToUse": "Use continuous routes for behavior that should track energy, frequency bands, progress, stems, confidence, or other changing signals.",
@@ -3571,7 +3571,7 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     "componentType": "group",
     "summary": "Maps beats, transients, boundaries, section changes, semantic moments, and Track Map cues to triggered PixGrid actions.",
     "whatItDoes": [
-      "Combines authored preset events with editable user event routes.",
+      "Combines authored scene events with editable user event routes.",
       "Adds attack, hold, release, cooldown, quantization, and retrigger behavior to discrete reactions."
     ],
     "whenToUse": "Use event routes for flashes, reveals, palette changes, transitions, or other actions that should fire at a specific musical moment.",
@@ -3684,21 +3684,21 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     "view": "react",
     "engine": "pixGrid",
     "group": "Performance and LED Matrix",
-    "title": "Load Program Preset",
+    "title": "Load Program Scene",
     "componentType": "select",
-    "summary": "Loads a complete PixGrid preset, including artwork, presentation, and performance configuration.",
+    "summary": "Loads a complete PixGrid scene, including artwork, presentation, and performance configuration.",
     "whatItDoes": [
-      "Applies the preset’s artwork, presentation, and performance configuration together.",
+      "Applies the scene’s artwork, presentation, and performance configuration together.",
       "Use Change Performance Program Only when those other settings must stay unchanged."
     ],
-    "whenToUse": "Choose Load Program Preset when performance and led matrix needs a different active option.",
+    "whenToUse": "Choose Load Program Scene when performance and led matrix needs a different active option.",
     "affects": [
-      "Load Program Preset selection in the PixGrid live performance and LED presentation"
+      "Load Program Scene selection in the PixGrid live performance and LED presentation"
     ],
     "doesNotAffect": [
       "domain descriptions"
     ],
-    "tip": "Use this only when the complete preset is wanted; program-only changes have a separate control.",
+    "tip": "Use this only when the complete scene is wanted; program-only changes have a separate control.",
     "relatedHelpIds": [
       "react.pixGrid.performanceAndMatrix.performance.autoPerformance"
     ]
@@ -4647,7 +4647,7 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     ],
     "whenToUse": "Use this section when configuring lyric presentation effects.",
     "affects": [
-      "document or cue effect preset"
+      "document or cue effect scene"
     ]
   },
   {
@@ -5363,7 +5363,7 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
       "React workspace visibility"
     ],
     "doesNotAffect": [
-      "the selected engine or preset",
+      "the selected engine or scene",
       "saved visual parameters"
     ]
   },
@@ -5427,9 +5427,9 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     "view": "react",
     "engine": "shared",
     "group": "Track Map",
-    "title": "Cues and Presets Lane",
+    "title": "Cues and Scenes Lane",
     "componentType": "timeline",
-    "summary": "Collects cue points, section-linked preset assignments, musical landmarks, and PixGrid action cues on one lane.",
+    "summary": "Collects cue points, section-linked scene assignments, musical landmarks, and PixGrid action cues on one lane.",
     "whatItDoes": [
       "Shows when authored or imported cue events occur relative to the track.",
       "Cue interactions can seek playback, open an editable cue, or create a PixGrid action cue when that workflow is available."

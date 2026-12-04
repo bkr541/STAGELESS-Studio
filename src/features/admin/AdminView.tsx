@@ -13,7 +13,7 @@ import '../../styles/reactView.css'
 import './admin.css'
 
 type AdminTab = 'users' | 'presets' | 'messages'
-const TABS = [{ id: 'users', label: 'User Accounts' }, { id: 'presets', label: 'Preset Catalog' }, { id: 'messages', label: 'Message Center' }] as const
+const TABS = [{ id: 'users', label: 'User Accounts' }, { id: 'presets', label: 'Scene Catalog' }, { id: 'messages', label: 'Message Center' }] as const
 
 /**
  * The Admin Console. It checks admin access itself (the sidebar button and the navigation also do), so a stale or forced navigation to it shows nothing to

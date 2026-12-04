@@ -195,7 +195,7 @@ export function ReactPresetCard({
   ) : null
   const describedBy = [poster && hasStatusText ? statusId : null, engineBadge ? engineBadgeId : null].filter(Boolean).join(' ') || undefined
   const actions = (onToggleFavorite || secondaryActions.length > 0) ? (
-    <div className="rv-preset-spotlight-actions" aria-label={`${title} preset actions`}>
+    <div className="rv-preset-spotlight-actions" aria-label={`${title} scene actions`}>
       {onToggleFavorite && (
         <button
           type="button"

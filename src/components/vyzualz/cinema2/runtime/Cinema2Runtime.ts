@@ -1056,7 +1056,7 @@ export class Cinema2Runtime {
     this.runningRequested = false
     this.cancelScheduledFrame()
     this.phase = 'unavailable'
-    this.statusMessage = `${prefix}: ${errorMessage(error)} Reselect the preset or engine to retry.`
+    this.statusMessage = `${prefix}: ${errorMessage(error)} Reselect the scene or engine to retry.`
     this.releaseExternalOwnership()
     this.retireOwnedServices('unrecoverable failure')
     this.emitSnapshot()

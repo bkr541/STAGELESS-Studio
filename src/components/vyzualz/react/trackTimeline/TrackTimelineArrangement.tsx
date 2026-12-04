@@ -22,7 +22,7 @@ export function TrackTimelineArrangement({ input, viewport, onSeek }: { input: M
       { label:'Visual rests',items:artifact.rests.map(r=>({start:r.startSec,end:r.endSec,label:r.kind.replaceAll('_',' '),role:'rest',details:[`Rest: ${r.kind}`,`Source confidence: ${r.confidence??'unavailable'}`]})) },
     ]
     if (score) {
-      for (const role of ['primary','secondary','accent','impact'] as const) rows.push({label:`Score · ${role}`,items:score.cues.filter(c=>c.role===role).map(c=>({start:c.startSec,end:c.endSec,label:c.motifId??c.familyId??c.source.replaceAll('_',' '),family:c.motifId??c.familyId,details:[`Compiled score for active preset: ${score.presetId}`,`Source: ${c.source} · ${c.sourceId}`,`Gesture: ${c.bindingId} · ${c.sequence}`,`Targets: ${c.targetIds.join(', ')}`,`Authored strength: ${c.strength.toFixed(3)}`]}))})
+      for (const role of ['primary','secondary','accent','impact'] as const) rows.push({label:`Score · ${role}`,items:score.cues.filter(c=>c.role===role).map(c=>({start:c.startSec,end:c.endSec,label:c.motifId??c.familyId??c.source.replaceAll('_',' '),family:c.motifId??c.familyId,details:[`Compiled score for active scene: ${score.presetId}`,`Source: ${c.source} · ${c.sourceId}`,`Gesture: ${c.bindingId} · ${c.sequence}`,`Targets: ${c.targetIds.join(', ')}`,`Authored strength: ${c.strength.toFixed(3)}`]}))})
       if(score.camera)rows.push({label:'Camera intent',items:score.camera.intents.map(c=>({start:c.startSec,end:c.endSec,label:c.mode.replaceAll('_',' '),details:[`Authored camera intent: ${c.mode}`,`Target: ${score.camera!.targetId}`,`Evidence: ${c.evidence}`,`Bounds: dolly ${score.camera!.maxDolly}; orbit ${score.camera!.maxOrbitDegrees}°`]}))})
       rows.push({label:'Parent composition',items:score.patterns.map(p=>({start:p.startSec,end:p.endSec,label:p.pattern,details:[`Authored parent pattern: ${p.pattern}`,`Chapter: ${p.chapterId}`]}))})
     }
@@ -34,7 +34,7 @@ export function TrackTimelineArrangement({ input, viewport, onSeek }: { input: M
     {!artifact && <p className="ttv-motif-availability">Arrangement analysis {state.status === 'pending' ? 'pending' : 'unavailable'}</p>}
     {rows.map(row=><Lane key={row.label} label={row.label} items={row.items} viewport={viewport} selected={selected} onSelect={item=>{setSelected(item);onSeek(item.start)}} onSeek={onSeek}/>)}
     {artifact && <div className="ttv-motif-inspector" aria-label="Arrangement inspector" aria-live="polite">
-      <strong>{score?`Compiled score · ${presetLabel}`:'Arrangement available · no enhanced preset active'}</strong>
+      <strong>{score?`Compiled score · ${presetLabel}`:'Arrangement available · no enhanced scene active'}</strong>
       {selected && <><div>{selected.label} · {selected.start.toFixed(3)}–{selected.end.toFixed(3)} s</div>{selected.details.map((d,i)=><div key={i}>{d}</div>)}</>}
       {artifact.diagnostics.map((d,i)=><div key={i}>{d}</div>)}
     </div>}

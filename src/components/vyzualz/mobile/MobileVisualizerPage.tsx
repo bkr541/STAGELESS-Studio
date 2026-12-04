@@ -9,7 +9,7 @@ export const MobileVisualizerPage = forwardRef<HTMLDivElement, { hasPreset: bool
   return <div className="mpm-panel-content mpm-visualizer">
     <div className="mpm-output-canvas mobile-stage-slot" ref={slotRef} aria-label="Visualizer output" data-has-preset={hasPreset}>
       {!hasPreset && <div className="mobile-stage-empty" role="status">
-        <strong>Select preset to display</strong>
+        <strong>Select scene to display</strong>
         <span>Choose one on the Perform page, or fire a pad.</span>
       </div>}
     </div>

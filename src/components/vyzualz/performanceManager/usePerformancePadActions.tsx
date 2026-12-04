@@ -56,7 +56,7 @@ export function usePerformancePadActions({ selectPad, showTab }: Options) {
   const report = (title: string, message: string, success = true) => notify('performance-manager', { title, message, tone: success ? 'success' : 'error' })
   const assign = (padId: string, preset: Pick<PerformancePreset, 'id' | 'name' | 'engineId'>) => {
     const saved = assignPerformancePreset(padId, preset)
-    report(saved ? 'Preset linked to pad' : 'Preset could not be linked', saved ? `${preset.name} is now assigned to the selected performance pad.` : 'The preset or pad is no longer available.', saved)
+    report(saved ? 'Scene linked to pad' : 'Scene could not be linked', saved ? `${preset.name} is now assigned to the selected performance pad.` : 'The scene or pad is no longer available.', saved)
     return saved
   }
   const selectPreset = (preset: PerformancePreset) => {
@@ -79,7 +79,7 @@ export function usePerformancePadActions({ selectPad, showTab }: Options) {
   const random = () => {
     if (!menuPad) return
     const choices = getAllPerformancePresets(useReactStore.getState().reactPresets).filter(p => !isPadPreset(menuPad, p))
-    if (!choices.length) { report('No other presets available', 'Add another preset before choosing Random.', false); return }
+    if (!choices.length) { report('No other scenes available', 'Add another scene before choosing Random.', false); return }
     assign(menuPad.id, choices[Math.floor(Math.random() * choices.length)])
   }
   const popover = menu && menuPad ? <ContextActionMenu x={menu.x} y={menu.y} ariaLabel="Performance pad actions" onClose={() => setMenu(null)} items={[
@@ -88,6 +88,6 @@ export function usePerformancePadActions({ selectPad, showTab }: Options) {
     { id: 'random', label: 'Random', onSelect: random },
     { id: 'clear', label: 'Clear', disabled: !menuPad.presetId && !menuPad.destination, onSelect: clear },
   ]} /> : null
-  const cancelDialog = cancelOpen ? <div ref={dialogRef}><ConfirmDialog title="Cancel pad link?" message={`Stop choosing a preset for performance pad ${linkPad?.keyBinding.toUpperCase() ?? '—'}? Its current assignment will be kept.`} cancelLabel="Keep linking" confirmLabel="Cancel link" danger={false} confirmTone="primary" onCancel={() => setCancelOpen(false)} onConfirm={() => { setCancelOpen(false); setLinkPadId(null) }} /></div> : null
+  const cancelDialog = cancelOpen ? <div ref={dialogRef}><ConfirmDialog title="Cancel pad link?" message={`Stop choosing a scene for performance pad ${linkPad?.keyBinding.toUpperCase() ?? '—'}? Its current assignment will be kept.`} cancelLabel="Keep linking" confirmLabel="Cancel link" danger={false} confirmTone="primary" onCancel={() => setCancelOpen(false)} onConfirm={() => { setCancelOpen(false); setLinkPadId(null) }} /></div> : null
   return { onContextMenu, popover, cancelDialog, linkPad, selectPreset }
 }

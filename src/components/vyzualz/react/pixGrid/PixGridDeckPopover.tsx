@@ -306,7 +306,7 @@ function TransitionsScreen({ deck, onSettings }: Settings) {
     <div className="ll-deck-stack">
       <Section title="Transition" description="How one image becomes the next. Pair and section settings take precedence over these defaults.">
         <div className="ll-deck-grid">
-          <Field label="Motion profile" hint="Preset default · pair and scene overrides take precedence.">
+          <Field label="Motion profile" hint="Scene default · pair and scene overrides take precedence.">
             <Dropdown id="ll-deck-motion" ariaLabel="Deck motion profile" value={deck.motion} options={MOTION_PROFILE_OPTIONS} size="compact" onChange={value => onSettings({ motion: value })} />
             <button type="button" className="ll-deck-link" onClick={resetMotion}>Reset motion overrides</button>
           </Field>
@@ -408,7 +408,7 @@ function ReviewScreen({ deck, readiness, ship, onDelete }: { deck: PopoverDeck; 
   return (
     <div className="ll-deck-split ll-deck-split--review">
       <div className="ll-deck-col">
-        <Section title="Summary" description="Everything the Preset will be created with. Go back to any screen to change it.">
+        <Section title="Summary" description="Everything the Scene will be created with. Go back to any screen to change it.">
           <dl className="ll-deck-kv">{rows.map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
         </Section>
       </div>
@@ -423,7 +423,7 @@ function ReviewScreen({ deck, readiness, ship, onDelete }: { deck: PopoverDeck; 
           </section>
         </div>
         {ship && (
-          <Section title="Shipping (development only)" description="Writes this Deck into the repository as a built-in preset: a manifest plus images resized to 512 px. Pick the repository root.">
+          <Section title="Shipping (development only)" description="Writes this Deck into the repository as a built-in scene: a manifest plus images resized to 512 px. Pick the repository root.">
             <IconChipButton disabled={readiness.level !== 'ready' || ship.busy} onClick={ship.onExport}>{ship.busy ? 'Exporting…' : 'Export for shipping…'}</IconChipButton>
             {ship.message && <NoticeCard tone="success" role="status" title="Exported">{ship.message}</NoticeCard>}
             {ship.error && <NoticeCard tone="error" role="alert" title="Export failed">{ship.error}</NoticeCard>}
@@ -485,8 +485,8 @@ export function PixGridDeckPopover(props: PixGridDeckPopoverProps) {
         {created ? (
           <div className="mum-body ll-deck-body ll-deck-success" ref={bodyRef}>
             <span className="dv-confirm-icon dv-confirm-icon--neutral" aria-hidden="true"><AppIcon kind="check" size={22} color="currentColor" /></span>
-            <h2>Preset created</h2>
-            <p>“{deck.name}” is now in your Preset Library under Custom, with {enabledCount} images, generated transitions and your section settings.</p>
+            <h2>Scene created</h2>
+            <p>“{deck.name}” is now in your Scene Library under Custom, with {enabledCount} images, generated transitions and your section settings.</p>
           </div>
         ) : (
           <>
@@ -519,7 +519,7 @@ export function PixGridDeckPopover(props: PixGridDeckPopoverProps) {
                 ? <IconChipButton tone="primary" disabled={!canAdvance} onClick={() => setStep(STEPS[index + 1]!.id)}>Next</IconChipButton>
                 : presetCreated
                   ? <IconChipButton tone="primary" onClick={onClose}>Done</IconChipButton>
-                  : <IconChipButton tone="primary" disabled={readiness.level !== 'ready' || upload.active} onClick={props.onCreate}>Create Preset</IconChipButton>}
+                  : <IconChipButton tone="primary" disabled={readiness.level !== 'ready' || upload.active} onClick={props.onCreate}>Create Scene</IconChipButton>}
             </>
           )}
         </footer>
@@ -528,7 +528,7 @@ export function PixGridDeckPopover(props: PixGridDeckPopoverProps) {
     {/* A sibling of the backdrop, not a child: a press inside the confirmation must not dismiss the popover behind it. */}
     {deletePending && (
       <ConfirmDialog
-        title="Delete Deck" message="Deleting this Deck will delete the Preset too. Are you sure?"
+        title="Delete Deck" message="Deleting this Deck will delete the Scene too. Are you sure?"
         onCancel={props.onDeleteCancel} onConfirm={props.onDeleteConfirm}
       />
     )}

@@ -116,7 +116,7 @@ function CinematicWorldSourceGrid({
               role="radio"
               aria-checked={isActive}
               tabIndex={isActive || (!hasActiveWorld && optionIndex === 0) ? 0 : -1}
-              aria-label={`${group.world.label}, ${group.world.category} category, ${group.presets.length} presets`}
+              aria-label={`${group.world.label}, ${group.world.category} category, ${group.presets.length} scenes`}
               className={`rv-sound-source-card rv-cinematic-world-source-card${isActive ? ' is-active' : ''}`}
               title={group.world.description}
               data-cinematic-world-option
@@ -132,7 +132,7 @@ function CinematicWorldSourceGrid({
               </span>
               <span className="rv-sound-source-card-label">{group.world.label}</span>
               <span className="rv-cinematic-world-source-count">
-                {group.presets.length} preset
+                {group.presets.length} scene
                 {group.presets.length === 1 ? '' : 's'}
               </span>
             </button>
@@ -221,7 +221,7 @@ export function ReactEnginePanel({
       {activeReactEngineId === 'shaderPads' && (
         <Collapsible label="Shader Scenes" defaultOpen>
           <div className="rv-ctrl-info rv-control-helper-copy">
-            Shader uses Scenes rather than React presets. Choose and manage the active scene from the SCENES tab in the
+            Choose and manage the active Shader scene from the SCENES tab in the
             right rail.
           </div>
         </Collapsible>

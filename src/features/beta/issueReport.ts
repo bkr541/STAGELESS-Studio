@@ -7,7 +7,7 @@ import { supabase, supabaseConfigured } from '../../lib/supabase'
 export type IssueCategory = 'rendering' | 'audio' | 'media' | 'output' | 'account' | 'performance' | 'other'
 
 export const ISSUE_CATEGORIES: readonly { value: IssueCategory; label: string; description: string }[] = [
-  { value: 'rendering', label: 'Visuals and presets', description: 'A preset looks wrong, freezes, flickers or will not load.' },
+  { value: 'rendering', label: 'Visuals and scenes', description: 'A scene looks wrong, freezes, flickers or will not load.' },
   { value: 'performance', label: 'Speed and stability', description: 'Low frame rate, stutter, a crash or the app getting slower.' },
   { value: 'audio', label: 'Audio and music', description: 'Playback, live input, BPM or the music analysis.' },
   { value: 'media', label: 'Media and projects', description: 'Uploads, Media Pools, Shows, pads or saved work.' },

@@ -18,7 +18,7 @@ vi.mock('./react/ReactView', () => ({
 }))
 
 vi.mock('./presetManager/PresetManagerView', () => ({
-  PresetManagerView: () => <main className="pmv-root" data-testid="preset-manager" aria-label="Preset Manager" />,
+  PresetManagerView: () => <main className="pmv-root" data-testid="preset-manager" aria-label="Scene Manager" />,
 }))
 
 vi.mock('./showManager/ShowManagerView', () => ({
@@ -101,7 +101,7 @@ describe('Vyzualz production application-view routing', () => {
 
     const labels = [...(container?.querySelectorAll<HTMLElement>('.az-nav-item') ?? [])]
       .map(item => item.getAttribute('aria-label'))
-    expect(labels).toEqual(['React', 'Preset Manager', 'Show Manager', 'Lyric Manager', 'Media Manager'])
+    expect(labels).toEqual(['React', 'Scene Manager', 'Show Manager', 'Lyric Manager', 'Media Manager'])
     expect(labels).not.toContain('Visualizer')
     expect(container?.querySelector('[data-testid="react-workspace"]')).not.toBeNull()
 
@@ -120,7 +120,7 @@ describe('Vyzualz production application-view routing', () => {
   it('maps all five routes to exactly one floating chrome and the correct feature composition', async () => {
     const routes = [
       ['react', 'React', 'react-workspace'],
-      ['presetManager', 'Preset Manager', 'preset-manager'],
+      ['presetManager', 'Scene Manager', 'preset-manager'],
       ['showManager', 'Show Manager', 'show-manager'],
       ['lyrics', 'Lyric Manager', 'lyric-manager'],
       ['media', 'Media Manager', 'media-manager'],

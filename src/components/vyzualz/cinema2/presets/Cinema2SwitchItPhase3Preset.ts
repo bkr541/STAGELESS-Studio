@@ -10,7 +10,7 @@ const response:Cinema2ParameterManifest={id:switchItParameter('response'),label:
 const moduleId=SWITCH_IT_PHASE3_MODULE_ID
 export const SWITCH_IT_PHASE3_MANIFEST:Cinema2NativePresetManifest={
  ...SWITCH_IT_PHASE2_MANIFEST,id:SWITCH_IT_PHASE3_ID,
- metadata:{name:'Switch It — Phase 3 Review',description:'Shared audio response checkpoint; not a released catalog preset.',tags:['internal','diagnostic']},
+ metadata:{name:'Switch It — Phase 3 Review',description:'Shared audio response checkpoint; not a released catalog scene.',tags:['internal','diagnostic']},
  capabilities:[...(SWITCH_IT_PHASE2_MANIFEST.capabilities??[]),...(['audio.bands','music.build','music.vocal-presence'] as const).map(id=>({id,requirement:'optional' as const,purpose:'Shared facts for bounded presentation, without local musical detection.'}))],
  parameters:[...SWITCH_IT_PHASE2_MANIFEST.parameters!,response],
  modules:[{...SWITCH_IT_PHASE2_MANIFEST.modules![0],id:moduleId,typeId:SWITCH_IT_PHASE3_MODULE_TYPE,

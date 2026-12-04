@@ -43,11 +43,11 @@ describe('Performance pad context actions', () => {
     expect(button('Clear').disabled).toBe(true)
     await click(button('Edit'))
     expect(host.querySelector('dl')?.textContent).toContain('Number / letter5')
-    expect(host.querySelector('dl')?.textContent).toContain('Assigned presetEmpty')
+    expect(host.querySelector('dl')?.textContent).toContain('Assigned sceneEmpty')
   })
   it('links by a preset card without performing or a second confirmation', async () => {
     const before = useReactStore.getState().activeReactEngineId
-    await menu(); await click(button('Link')); await click(button('Preset card'))
+    await menu(); await click(button('Link')); await click(button('Scene card'))
     const preset = getPerformanceManagerPresets('cinema2', useReactStore.getState().reactPresets)[0]
     expect(isPadPreset(saved(), preset)).toBe(true)
     expect(useReactStore.getState().activeReactEngineId).toBe(before)

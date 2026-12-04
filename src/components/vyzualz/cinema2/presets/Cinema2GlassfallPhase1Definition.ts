@@ -22,7 +22,7 @@ const pass = cinema2StableId<Cinema2RenderPassId>('glassfall-static-pass')
 export const GLASSFALL_PHASE1_MANIFEST: Cinema2NativePresetManifest = {
   schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID, schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,
   id: GLASSFALL_PHASE1_ID, revision: 2,
-  metadata: { name: 'GLASSFALL — Phase 1 Study', description: 'Raised GLB triangle composition for review; not a completed preset.', tags: ['internal', 'diagnostic'] },
+  metadata: { name: 'GLASSFALL — Phase 1 Study', description: 'Raised GLB triangle composition for review; not a completed scene.', tags: ['internal', 'diagnostic'] },
   capabilities: (['render.webgl2', 'render.depth', 'scene.3d', 'camera.world'] as const).map(id => ({ id, requirement: 'required' as const, purpose: 'Raised meshes, depth-tested panels, shadows and a separate rear surface.' })),
   parameters: [...[{ id: GLASSFALL_REVIEW_DEPTH_ID, label: 'Review Depth', defaultValue: true }, { id: GLASSFALL_REVIEW_OBLIQUE_ID, label: 'Review Oblique View', defaultValue: false }].map(value => ({ ...value, type: 'boolean' as const, section: 'Diagnostics', group: 'Phase 1', exposure: 'diagnostic' as const, persistence: 'preset' as const, reset: 'authored-default' as const, modulatable: false, choreographable: false, automatable: false }))],
   modules: [{ id: moduleId, typeId: GLASSFALL_PHASE1_MODULE_TYPE, version: 1, enabled: true,

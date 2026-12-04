@@ -4373,7 +4373,7 @@ export const DEFAULT_REACT_PRESETS: ReactPreset[] = [
   {
     id: LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID,
     name: 'Beam Matrix',
-    description: 'LaserDMX Beam Matrix launcher. Keeps authored matrix presets, beams, groups, fog, and modulation in the Beam Matrix workspace.',
+    description: 'LaserDMX Beam Matrix launcher. Keeps authored matrix scenes, beams, groups, fog, and modulation in the Beam Matrix workspace.',
     engine: 'laserDmx',
     laserDmxWorkspace: 'beamMatrix',
     palette: PALETTE_LASER_DMX,

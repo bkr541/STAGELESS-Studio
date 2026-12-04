@@ -169,7 +169,7 @@ describe('CANVAS right-panel control contract', () => {
     act(() => root.render(<CanvasEngineSurface isPlaying={false} isPaused />))
 
     expect(host.textContent).toContain('Media Lock')
-    expect(host.textContent).toContain('Auto Select can change presets, but this source stays selected.')
+    expect(host.textContent).toContain('Auto Select can change scenes, but this source stays selected.')
   })
 
   it('exposes and activates the hybrid Pool automation controls with all required triggers', () => {
@@ -543,7 +543,7 @@ describe('CANVAS right-panel control contract', () => {
 
     // React (CanvasPresetFxControls): Clean Playback's FX controls live here instead.
     snapshot = renderSnapshot(<CanvasPresetFxControls />)
-    expect(groupLabelsIn(snapshot.host)).toContain('Preset FX')
+    expect(groupLabelsIn(snapshot.host)).toContain('Scene FX')
     expect(controlLabelsIn(snapshot.host)).toEqual(expect.arrayContaining([
       'Glow Amount',
       'Trail Amount',

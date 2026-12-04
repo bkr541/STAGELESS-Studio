@@ -113,12 +113,12 @@ describe('application floating chrome (every workspace)', () => {
   })
 
   it('uses one unbranded global header on the Preset Manager route', async () => {
-    await render(<Harness initialView="presetManager"><main className="pmv-root" aria-label="Preset Manager" /></Harness>)
+    await render(<Harness initialView="presetManager"><main className="pmv-root" aria-label="Scene Manager" /></Harness>)
     expect(host.querySelectorAll('.fw-app-header')).toHaveLength(1)
     expect(host.querySelectorAll('.fw-app-navigation .fw-sidebar-toggle')).toHaveLength(0)
     expect(host.querySelector('.fw-app-navigation .az-logo')).toBeNull()
     // Like every page, it has a stand-in header of its own while its controls are not in the slot.
-    expect(host.querySelector('.fw-app-header-fallback .vz-header-brand-name')?.textContent).toBe('Preset Manager')
+    expect(host.querySelector('.fw-app-header-fallback .vz-header-brand-name')?.textContent).toBe('Scene Manager')
     expect(host.querySelector('.fw-app-content > .pmv-root')).not.toBeNull()
     expect(host.querySelectorAll('.pmv-header')).toHaveLength(0)
   })
@@ -245,11 +245,11 @@ describe('application floating chrome (every workspace)', () => {
     expect(frame.querySelector('.fw-app-navigation .fw-sidebar-toggle')).toBeNull()
     expect(frame.querySelector('[data-workspace-slot="stage"] [data-testid="feature-content"]')).not.toBeNull()
     expect([...frame.querySelectorAll('.az-nav .az-nav-item')].map(item => item.getAttribute('aria-label'))).toEqual([
-      'React', 'Performance Manager', 'Preset Manager', 'Show Manager', 'Lyric Manager', 'Media Manager',
+      'React', 'Performance Manager', 'Scene Manager', 'Show Manager', 'Lyric Manager', 'Media Manager',
     ])
-    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Preset Manager"]')!.click())
+    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Scene Manager"]')!.click())
     expect(host.querySelector('[data-app-workspace="presetManager"]')).not.toBeNull()
-    expect(host.querySelector('[aria-label="Preset Manager"]')?.getAttribute('aria-current')).toBe('page')
+    expect(host.querySelector('[aria-label="Scene Manager"]')?.getAttribute('aria-current')).toBe('page')
     expect(host.querySelectorAll('[data-app-icon="brand"]')).toHaveLength(0)
   })
 

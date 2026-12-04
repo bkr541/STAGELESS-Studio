@@ -142,7 +142,7 @@ export function createCinema2TextLibraryStore(repository: Cinema2TextRepository 
       addToPool(poolId, recordId) {
         const pool = get().data.pools.find(item => item.id === poolId)
         const record = get().data.records.find(item => item.id === recordId)
-        if (!pool || !record || pool.presetId !== record.presetId) throw new Error('The pool and text must belong to the same preset.')
+        if (!pool || !record || pool.presetId !== record.presetId) throw new Error('The pool and text must belong to the same scene.')
         if (get().data.memberships.some(item => item.poolId === poolId && item.recordId === recordId)) return
         add({ ...emptyTextLibrary(), memberships: [{ poolId, recordId, presetId: pool.presetId }] })
       },

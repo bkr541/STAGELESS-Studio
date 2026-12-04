@@ -13,11 +13,17 @@ These names identify stable responsibilities. A responsibility can span shared i
 | **Music Synchronizer** | Connects the intelligence. | Connects the Audio Feature Bus, timeline, transport, and musical context so consumers agree on musical position and authoritative timing. |
 | **Performance Architect** | Structures the performance. | Performance programs, behavior routing, cadence, progression, scene selection, event scheduling, and deterministic performance reconstruction. |
 | **Creative Designer** | Directs the performance. | Visual Director, Mood Conductor, Auto Performance, and choreography: interpreting musical context into coordinated creative choices. |
-| **Visual Producer** | Defines the visual identity. | The visual engines and their authored presets, compositions, media, palettes, and design choices. |
+| **Visual Producer** | Defines the visual identity. | The visual engines and their authored scenes, compositions, media, palettes, and design choices. |
 | **Visual Animator** | Brings the performance to life. | Runtime lighting, motion, cameras, media playback, effects, simulation, and rendering. |
 | **Live Visual Performance** | Presents the result. | The active visual output shown on stage and made available to recording and supported casting/output paths. |
 
 The Visual Producer engines are **Cinema**, **CANVAS**, **HEADLINER**, **PixGrid**, **LaserDMX**, and **Sound Drawing**.
+
+## Engine scenes and compatibility
+
+A **Scene** is a selectable visual look and configuration within a Visual Producer engine. Application copy uses **Scenes**, **System scenes**, and **User scenes**, including selectors, search, empty states, tooltips, and accessibility labels. The management workspace is **Scene Manager**, its library is **Scene Library**, and the store is **Scene Store**. Performance pads, Shows, Track Map assignments, settings, mobile, admin controls, and help use the same scene vocabulary. This applies to Cinema, CANVAS, HEADLINER, PixGrid, LaserDMX, and Sound Drawing.
+
+This display-copy change preserves `preset` implementation names, tab IDs, persisted identifiers, database schemas, asset paths, and saved-data formats. Existing “preset” help-search keywords remain aliases. Material presets and lyric animation/effect presets are settings recipes, so they retain “preset.” Qualified concepts such as Cinema **Text Scenes** and PixGrid **Deck scenes** retain their existing meaning as content within an engine scene.
 
 ## Cinema name and compatibility
 
@@ -49,6 +55,6 @@ Paths below are relative to the repository root. Existing symbols and paths rema
 - Resolve a code request by responsibility and affected engine. For example, “change Performance Architect progression in PixGrid” points to its performance programs and cadence logic; “change Creative Designer mood response in Cinema” points to its conductor and choreography.
 - Preserve the distinction between Audio Intelligence's musical evidence, the Music Synchronizer's timing/context, the Performance Architect's structure, the Creative Designer's direction, the Visual Producer's identity, and the Visual Animator's execution. These responsibilities can cooperate within one runtime.
 - Apply this vocabulary when creating or revising application copy, documentation, and marketing. Existing class names, persisted IDs, and technical APIs can retain their implementation names; renaming them is a separate compatibility-sensitive change.
-- Describe capability coverage accurately. Universal terminology does not imply identical controls or implementations across engines. Motif/arrangement analysis is loaded-track analysis. Every Cinema preset can use the shared arrangement enhancement when Enable Arrangement Choreography and the preset's Auto Performance are on; the system setting defaults to Off. Cinema's named direction systems have engine-specific counterparts elsewhere.
+- Describe capability coverage accurately. Universal terminology does not imply identical controls or implementations across engines. Motif/arrangement analysis is loaded-track analysis. Every Cinema scene can use the shared arrangement enhancement when Enable Arrangement Choreography and the scene's Auto Performance are on; the system setting defaults to Off. Cinema's named direction systems have engine-specific counterparts elsewhere.
 
 Detailed architecture and capability authority remain in [React View architecture](react-view-architecture.md), [Audio Intelligence implementation](music-intelligence.md), [loaded-track analysis](loaded-audio-analysis.md), [Shared Performance Core](shared-performance-core.md), and the relevant engine documentation.

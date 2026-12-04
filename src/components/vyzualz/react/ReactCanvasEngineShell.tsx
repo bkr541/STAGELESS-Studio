@@ -271,7 +271,7 @@ function CanvasVisualizerOverrideNotices() {
   return settings.autoSelectEnabled && manualMediaOverrideActive ? (
     <CanvasOverrideStatus
       title="Media Lock"
-      message="Auto Select can change presets, but this source stays selected."
+      message="Auto Select can change scenes, but this source stays selected."
       clearLabel="Clear"
       clearAriaLabel="Clear CANVAS media lock"
       onClear={clearCanvasMediaOverride}
@@ -3769,10 +3769,10 @@ function CanvasAutoSelectControl() {
   const description = mediaCount === 0
     ? `Select saved media from your library first. ${autoDataDescription}`
     : settings.autoSelectEnabled && manualOverrideActive
-      ? `Auto Select is paused for the manually selected preset. Turn Auto Select off and back on to resume automatic preset selection. ${autoDataDescription}`
+      ? `Auto Select is paused for the manually selected scene. Turn Auto Select off and back on to resume automatic scene selection. ${autoDataDescription}`
       : manualMediaOverrideActive
         ? `${autoDataDescription} Lock Active Media keeps the manually selected source protected.`
-        : `${autoDataDescription} Auto Select can choose CANVAS presets and unlocked media.`
+        : `${autoDataDescription} Auto Select can choose CANVAS scenes and unlocked media.`
 
   return (
     <div className="rv-canvas-auto-select-block">
@@ -3884,11 +3884,11 @@ function CanvasTimingControls() {
         description="Restarts when the current Audio Intelligence section changes."
       />
       <ToggleRow
-        label="Restart on Manual Preset Change"
+        label="Restart on Manual Scene Change"
         value={timing.restartOnManualPresetChange}
         onChange={value => setTiming({ restartOnManualPresetChange: value })}
         disabled={!hasActiveVideo}
-        description="Restarts the clip when the user manually changes the CANVAS preset."
+        description="Restarts the clip when the user manually changes the CANVAS scene."
       />
     </Collapsible>
   )
@@ -4032,7 +4032,7 @@ export function CanvasPerformanceAutomationControls() {
         onChange={enabled => setSettings(enabled
           ? { enabled: true, poolAutomationEnabled: false }
           : { enabled: false })}
-        description="Uses the Shared Performance Core to arrange the selected pool. Existing presets and manual playback remain the fallback when disabled."
+        description="Uses the Shared Performance Core to arrange the selected pool. Existing scenes and manual playback remain the fallback when disabled."
       />
       <ToggleRow
         label="Pool Automation"
@@ -5200,7 +5200,7 @@ function CanvasPresetControls() {
     [selectedPreset],
   )
 
-  const customized = canvasPresetOverride?.source === 'manual' && canvasPresetOverride.label === 'User-adjusted preset'
+  const customized = canvasPresetOverride?.source === 'manual' && canvasPresetOverride.label === 'User-adjusted scene'
 
   if (isCanvasLegacyEffectPresetId(selectedCanvasPresetId)) return null
 
@@ -5253,7 +5253,7 @@ function CanvasPresetControls() {
       ))}
       {canvasPresetOverride?.source === 'auto' && (
         <div className="rv-canvas-engine-note">
-          {canvasPresetOverride.label ?? 'Auto-selected preset'}.
+          {canvasPresetOverride.label ?? 'Auto-selected scene'}.
         </div>
       )}
     </>
@@ -5300,7 +5300,7 @@ function CanvasPresetControlGroupSection({ title, label = title }: { title: stri
 // supports FX (Fractures and Laser Image FX do not). Displayed as "Preset FX"
 // to stay distinct from the "Add Effects" section beside it.
 export function CanvasPresetFxControls() {
-  return <CanvasPresetControlGroupSection title="FX" label="Preset FX" />
+  return <CanvasPresetControlGroupSection title="FX" label="Scene FX" />
 }
 
 // Generic Motion (Motion Amount, Turbulence) — renders only when the active
@@ -5379,7 +5379,7 @@ function CanvasPanelFooterActions({ showReset }: { showReset: boolean }) {
   const mediaItems = useCanvasRuntimeMediaItems()
   const hasActiveVideo = mediaItems.find(item => item.id === activeCanvasMediaId)?.type === 'video'
   const selectedPreset = CANVAS_PRESET_BY_ID[selectedCanvasPresetId] ?? CANVAS_PRESET_BY_ID[DEFAULT_CANVAS_PRESET_ID]
-  const customized = canvasPresetOverride?.source === 'manual' && canvasPresetOverride.label === 'User-adjusted preset'
+  const customized = canvasPresetOverride?.source === 'manual' && canvasPresetOverride.label === 'User-adjusted scene'
   const showRecipeReset = showReset
     && !isCanvasLegacyEffectPresetId(selectedCanvasPresetId)
     && selectedPreset.rendererKind !== 'fragmentCollage'

@@ -47,14 +47,14 @@ app.render(e(Harness));globalThis.profileCheck={dispose:()=>app.unmount(),notify
 })
 const button=page.getByRole('button',{name:'Profile and settings',exact:true})
 await button.waitFor();await page.evaluate(()=>globalThis.document.fonts.ready)
-for(const destination of ['React','Preset Manager','Show Manager','Lyric Manager','Media Manager']){
+for(const destination of ['React','Scene Manager','Show Manager','Lyric Manager','Media Manager']){
 await page.getByRole('button',{name:destination,exact:true}).click()
 check(await button.count()===1,`${destination}: one persistent navigation profile control`)
 check(await page.locator('.fw-app-header .vz-header-avatar, .fw-app-header .vz-profile-control, .fw-app-header .vz-header-notifications, .fw-app-header [title="Settings"]').count()===0,`${destination}: no profile or notification controls in header`)
 const header=page.locator('.fw-app-header')
 check(await header.locator('.fw-sidebar-toggle').count()===0,`${destination}: collapse control removed from header`)
 check(await page.locator('.az-sidebar-account .az-sidebar-layout-lab + .az-sidebar-notifications').count()===1,`${destination}: Layout Lab sits immediately above Notifications`)
-if(destination==='Preset Manager')check(!(await header.textContent()).includes('Preset Manager'),'Preset Manager: no header title')
+if(destination==='Scene Manager')check(!(await header.textContent()).includes('Scene Manager'),'Scene Manager: no header title')
 else {
 const style=await header.locator('.vz-header-group').evaluate(el=>{const s=globalThis.getComputedStyle(el),b=el.getBoundingClientRect(),h=el.closest('.fw-app-header-inner').getBoundingClientRect();return{x:b.x-h.x,position:s.position,background:s.backgroundImage,border:s.borderTopWidth,icons:[...el.querySelectorAll('button svg')].map(i=>{const c=globalThis.getComputedStyle(i);return{size:parseFloat(c.width),filter:c.filter}}),buttons:[...el.querySelectorAll('button')].map(i=>{const c=globalThis.getComputedStyle(i);return{height:parseFloat(c.height),border:c.borderTopWidth,background:c.backgroundColor}})}})
 check(style.x>=0&&style.x<=16&&style.position!=='absolute',`${destination}: actions align to the left of the header`)
@@ -89,7 +89,7 @@ check(true,'React: Escape and outside click close the engine menu')
 await page.setViewportSize({width:1280,height:800})
 await page.screenshot({path:resolve(out,'react-engine-header.png')})
 }
-const scope={'React':'react','Preset Manager':'preset-manager','Show Manager':'show-manager','Lyric Manager':'lyric-manager','Media Manager':'media-manager'}[destination]
+const scope={'React':'react','Scene Manager':'preset-manager','Show Manager':'show-manager','Lyric Manager':'lyric-manager','Media Manager':'media-manager'}[destination]
 await page.evaluate(v=>globalThis.profileCheck.notify(v.scope,`${v.destination} notice`),{scope,destination})
 const bell=page.locator('.az-sidebar-notifications')
 check(await bell.textContent()==='',`${destination}: notification control is icon-only`)

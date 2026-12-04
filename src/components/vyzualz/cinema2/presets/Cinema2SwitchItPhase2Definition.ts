@@ -42,7 +42,7 @@ const names=['master','speed','bpmSync','pattern','patternChange','trigger','por
 /** Private Phase 2 path; catalog release remains gated by later acceptance. */
 export const SWITCH_IT_PHASE2_MANIFEST: Cinema2NativePresetManifest={
   ...SWITCH_IT_PHASE1_MANIFEST,id:SWITCH_IT_PHASE2_ID,
-  metadata:{name:'Switch It — Phase 2 Review',description:'Native manual control and motion review; not a finished catalog preset.',tags:['internal','diagnostic']},
+  metadata:{name:'Switch It — Phase 2 Review',description:'Native manual control and motion review; not a finished catalog scene.',tags:['internal','diagnostic']},
   capabilities:[...(SWITCH_IT_PHASE1_MANIFEST.capabilities??[]),...(['audio.features','music.beat','music.rhythm-events','music.downbeat','music.bar','music.phrase','music.drop'] as const).map(id=>({id,requirement:'optional' as const,purpose:'Shared tempo and existing canonical event selection only; no musical accents.'}))],
   parameters,
   modules:[{id:moduleId,typeId:SWITCH_IT_PHASE2_MODULE_TYPE,version:1,enabled:true,

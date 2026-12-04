@@ -14,6 +14,6 @@ export function reportReactEngineFailure(engine: ReactEngineId, stage: 'setup-fa
   notify('react', {
     tone: 'error',
     title: stage === 'setup-failed' ? `${label} could not start` : `${label} stopped rendering`,
-    message: `${stage === 'setup-failed' ? 'The preview could not be set up.' : 'The preview hit an error and was stopped.'} Select the engine or preset again to restart it.${detail ? ` (${detail})` : ''}`,
+    message: `${stage === 'setup-failed' ? 'The preview could not be set up.' : 'The preview hit an error and was stopped.'} Select the engine or scene again to restart it.${detail ? ` (${detail})` : ''}`,
   })
 }

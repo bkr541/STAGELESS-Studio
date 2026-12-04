@@ -43,7 +43,7 @@ export async function runBlockshiftContextAcceptance(browser, output) {
 
 /** Actual chooser/canvas regression smoke; unit regressions separately cover neighboring behavior. */
 export async function runBlockshiftNeighborAcceptance(page, output) {
-  await page.getByRole('tablist', { name: 'React right workspace panels' }).getByRole('tab', { name: 'PRESETS' }).click()
+  await page.getByRole('tablist', { name: 'React right workspace panels' }).getByRole('tab', { name: 'SCENES' }).click()
   const results = []
   for (const name of ['depth', 'backstreet', 'afterhours']) {
     await page.locator(`[data-cinema2-preset-id="drmvyz.cinema2.${name}"]`).click()

@@ -312,8 +312,8 @@ function WorldStatus({ presetName, worldMode, modified }: { presetName: string; 
   return (
     <div className="rv-cinematic-status" aria-live="polite">
       <div><span>World</span><strong>{world.label}</strong></div>
-      <div><span>Preset</span><strong>{presetName}</strong></div>
-      <div><span>Status</span><strong>{modified ? 'Modified from preset' : 'Preset values'}</strong></div>
+      <div><span>Scene</span><strong>{presetName}</strong></div>
+      <div><span>Status</span><strong>{modified ? 'Modified from scene' : 'Scene values'}</strong></div>
     </div>
   )
 }
@@ -382,7 +382,7 @@ function AutoDirectorControls({ config, onChange, advanced }: { config: Cinemati
 
 export function CinematicWorldsDesignControls() {
   const active = useActiveCinematic()
-  if (!active.preset || !active.config) return <div className="rv-ctrl-info">No Cinematic Worlds preset is available.</div>
+  if (!active.preset || !active.config) return <div className="rv-ctrl-info">No Cinematic Worlds scene is available.</div>
   const { preset, config, modified, setConfig, clearConfig, seedLocked, setSeedLocked, uiMode } = active
   const world = CINEMATIC_WORLD_BY_ID[config.worldMode]
   const resolvedCameraRig = resolveSupportedCinematicCameraRig(config.cameraRig, world.cameraRigs, 'locked')
@@ -403,7 +403,7 @@ export function CinematicWorldsDesignControls() {
     <div className="rv-cinematic-controls" data-world={config.worldMode}>
       <CinematicModeSwitch />
       <WorldStatus presetName={preset.name} worldMode={config.worldMode} modified={modified} />
-      <div className="rv-ctrl-info">Choose a World from the left SOURCE panel and load its looks from PRESETS. Design controls below edit the active look.</div>
+      <div className="rv-ctrl-info">Choose a World from the left SOURCE panel and load its looks from SCENES. Design controls below edit the active look.</div>
 
       <ReactiveConstellationProfileControls config={config} onChange={save} />
 
@@ -446,7 +446,7 @@ export function CinematicWorldsDesignControls() {
           {resolvedCameraRig === 'handheld' && <SliderRow id="cinematic-camera-handheld" label="Handheld Strength" value={config.camera.handheld.strength} min={0} max={1} step={0.01} onChange={strength => saveCameraEdit({ ...config, camera: { ...config.camera, handheld: { ...config.camera.handheld, strength } } })} />}
           <CtrlSection label="Transitions" />
           <SelectRow id="cinematic-transition-mode" label="Transition" value={config.transition.mode} onChange={mode => save({ ...config, transition: { ...config.transition, mode: mode as CinematicTransitionMode } })} options={CINEMATIC_TRANSITION_MODES.map(mode => ({ value: mode, label: humanizeCinematicKey(mode) }))} />
-          <SliderRow id="cinematic-transition-duration" label="Duration" value={config.transition.durationMs} min={0} max={10000} step={50} onChange={durationMs => save({ ...config, transition: { ...config.transition, durationMs } })} description="Milliseconds used when switching compatible worlds or presets." />
+          <SliderRow id="cinematic-transition-duration" label="Duration" value={config.transition.durationMs} min={0} max={10000} step={50} onChange={durationMs => save({ ...config, transition: { ...config.transition, durationMs } })} description="Milliseconds used when switching compatible worlds or scenes." />
           <SelectRow id="cinematic-transition-easing" label="Easing" value={config.transition.easing} onChange={easing => save({ ...config, transition: { ...config.transition, easing: easing as CinematicTransitionEasing } })} options={CINEMATIC_TRANSITION_EASINGS.map(easing => ({ value: easing, label: humanizeCinematicKey(easing) }))} />
           <ToggleRow id="cinematic-transition-preserve-camera" label="Preserve Camera" value={config.transition.preserveCamera} onChange={preserveCamera => save({ ...config, transition: { ...config.transition, preserveCamera } })} />
         </>

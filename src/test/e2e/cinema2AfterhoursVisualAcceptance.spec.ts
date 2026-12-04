@@ -82,7 +82,7 @@ async function compare(page: Page, before: string, after: string): Promise<Cinem
   }, { beforeDataUrl: before, afterDataUrl: after })
 }
 
-async function selectRightTab(page: Page, name: 'PRESETS' | 'DESIGN' | 'REACT'): Promise<void> {
+async function selectRightTab(page: Page, name: 'SCENES' | 'DESIGN' | 'REACT'): Promise<void> {
   await page.getByRole('tablist', { name: 'React right workspace panels' }).getByRole('tab', { name }).click()
 }
 
@@ -172,7 +172,7 @@ test.describe('Cinema 2.0 After Hours 2.0 real-browser visual acceptance', () =>
     }, { timeout: 15_000, intervals: [100, 200, 400, 800] }).toBeGreaterThan(0)
     expect(redFrame!.metrics.meanRed).toBeGreaterThan(redFrame!.metrics.meanGreen)
 
-    await selectRightTab(page, 'PRESETS')
+    await selectRightTab(page, 'SCENES')
     await page.locator(`[data-cinema2-preset-id="${CINEMA2_REACTOR_PRESET_ID}"]`).click()
     await expect(page.locator(`[data-cinema2-preset-id="${CINEMA2_REACTOR_PRESET_ID}"]`)).toHaveAttribute('aria-pressed', 'true')
     await page.locator(`[data-cinema2-preset-id="${CINEMA2_AFTERHOURS_PRESET_ID}"]`).click()

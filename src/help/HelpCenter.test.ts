@@ -131,7 +131,7 @@ describe('Help Center registry', () => {
       componentType: 'selection',
     })
     expect(getHelpEntry('react.canvas.presetLibrary')).toMatchObject({
-      title: 'CANVAS Presets',
+      title: 'CANVAS Scenes',
       componentType: 'selection',
     })
     expect(getHelpEntry('react.canvas.sourceAndDisplay.display.fitMode')).toMatchObject({
@@ -215,7 +215,7 @@ describe('Help Center registry', () => {
       componentType: 'group',
     })
     expect(getHelpEntry('react.laserDmx.presetLibrary')).toMatchObject({
-      title: 'LaserDMX Presets',
+      title: 'LaserDMX Scenes',
       componentType: 'selection',
     })
     expect(getHelpEntry('react.laserDmx.design.previewOutputTrim')).toMatchObject({
@@ -246,7 +246,7 @@ describe('Help Center registry', () => {
       componentType: 'toggle',
     })
     expect(getHelpEntry('react.pixGrid.presetLibrary')).toMatchObject({
-      title: 'PixGrid Presets',
+      title: 'PixGrid Scenes',
       componentType: 'selection',
     })
     expect(getHelpEntry('react.pixGrid.design.editingContext.editTarget')).toMatchObject({

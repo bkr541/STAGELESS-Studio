@@ -26,8 +26,8 @@ export const BRAND_KIT_MODE_LABELS: Record<BrandPersonalizationMode, string> = {
 }
 
 const MODE_DESCRIPTIONS: Record<BrandPersonalizationMode, string> = {
-  original: 'Keep each preset exactly as designed.',
-  hybrid: 'Blend your identity into the preset while retaining its character.',
+  original: 'Keep each scene exactly as designed.',
+  hybrid: 'Blend your identity into the scene while retaining its character.',
   brand: 'Map the Brand Kit semantic colors directly.',
   custom: 'Use an engine-specific semantic palette.',
 }

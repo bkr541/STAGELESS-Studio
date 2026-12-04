@@ -43,7 +43,7 @@ export function isCinema2TextPreset(id: string | null | undefined): id is Cinema
 }
 export function createTextDraft(presetId: Cinema2TextPresetId, capture?: Cinema2ParameterState): Cinema2ParameterState {
   const compiled = cinema2NativePresetRegistry.compile(presetId as Parameters<typeof cinema2NativePresetRegistry.compile>[0])
-  if (!compiled.ok) throw new Error('This text preset is unavailable.')
+  if (!compiled.ok) throw new Error('This text scene is unavailable.')
   const draft = new Cinema2ParameterState(compiled.plan.parameters)
   if (capture) draft.setPersistentValues(textParameters(presetId, capture))
   else for (const id of CINEMA2_TEXT_FIELDS[presetId]) {
@@ -59,7 +59,7 @@ export function validateTextParameters(presetId: Cinema2TextPresetId, input: unk
   const retired = RETIRED_TEXT_FIELDS[presetId] ?? [], added = ADDED_TEXT_FIELDS[presetId] ?? []
   const parameters = Object.fromEntries(Object.entries(input as TextParameters).filter(([id]) => !retired.includes(id))) as TextParameters
   const fields: readonly string[] = CINEMA2_TEXT_FIELDS[presetId]
-  if (Object.keys(parameters).some(id => !fields.includes(id)) || fields.some(id => !added.includes(id) && !Object.hasOwn(parameters, id))) throw new Error('The text scene fields do not match this preset.')
+  if (Object.keys(parameters).some(id => !fields.includes(id)) || fields.some(id => !added.includes(id) && !Object.hasOwn(parameters, id))) throw new Error('The text scene fields do not match this engine scene.')
   const draft = createTextDraft(presetId)
   const result = draft.setPersistentValues(parameters)
   if (!result.ok) throw new Error(result.diagnostics[0]?.message ?? 'Invalid text settings.')
@@ -93,7 +93,7 @@ export function textContentError(presetId: Cinema2TextPresetId, parameters: Text
   return null
 }
 export function applySavedText(runtime: Cinema2Runtime, record: Cinema2SavedText): void {
-  if (runtime.getCompiledPresetPlan().presetId !== record.presetId) throw new Error('Select the matching Cinema preset first.')
+  if (runtime.getCompiledPresetPlan().presetId !== record.presetId) throw new Error('Select the matching Cinema scene first.')
   const values = validateTextParameters(record.presetId, record.parameters)
   const result = runtime.getParameterState().setPersistentValues(values)
   if (!result.ok) throw new Error(result.diagnostics[0]?.message ?? 'Text could not be activated.')

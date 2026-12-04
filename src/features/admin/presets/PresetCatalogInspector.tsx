@@ -74,14 +74,14 @@ export function PresetCatalogInspector({ preset, shown, edit, problems, busy, pa
           <Collapsible label="Publishing">
             <SelectRow label="Status" value={edit.status || 'unset'} onChange={value => onPatch({ status: value === 'unset' ? '' : value as PublicationStatus })} options={STATUS_OPTIONS} showOptionDescriptions disabled={busy} />
             <ToggleRow label="Switched Off" value={edit.disabled} onChange={value => onPatch({ disabled: value })} disabled={busy}
-              description="Takes the preset out of every app, including pads, cues and saved work, within minutes of saving, whatever its status." />
+              description="Takes the scene out of every app, including pads, cues and saved work, within minutes of saving, whatever its status." />
             {edit.disabled && (
               <TextInputRow label="Note for Users" value={edit.disabledReason} onChange={value => onPatch({ disabledReason: value })} maxLength={280}
-                placeholder="Optional, for example: being fixed for a display issue" description="Shown to anyone who tries to use the preset while it is off." />
+                placeholder="Optional, for example: being fixed for a display issue" description="Shown to anyone who tries to use the scene while it is off." />
             )}
             {problems.disabledReason && <p className="adm-field-error" role="alert">{problems.disabledReason}</p>}
           </Collapsible>
-          <Collapsible label="Preset Info">
+          <Collapsible label="Scene Info">
             <TextInputRow label="Name" value={edit.name} onChange={value => onPatch({ name: value })} maxLength={160} />
             {problems.name && <p className="adm-field-error" role="alert">{problems.name}</p>}
             <TextAreaRow label="Description" value={edit.description} onChange={value => onPatch({ description: value })} rows={4} spellCheck />
@@ -94,7 +94,7 @@ export function PresetCatalogInspector({ preset, shown, edit, problems, busy, pa
             {problems.order && <p className="adm-field-error" role="alert">{problems.order}</p>}
             <span className="rv-ctrl-label">Packs</span>
             {memberOf.length === 0 && <p className="adm-muted">Not in any pack.</p>}
-            <ul className="adm-chips" aria-label="Packs this preset is in">
+            <ul className="adm-chips" aria-label="Packs this scene is in">
               {memberOf.map(pack => (
                 <li key={pack.id}><TagPill label={pack.name} removeLabel="Remove from" disabled={busy} onRemove={() => onRemoveFromPack(pack.id)} /></li>
               ))}
@@ -113,7 +113,7 @@ export function PresetCatalogInspector({ preset, shown, edit, problems, busy, pa
             <TextInputRow label="Preview Reference" value={edit.storePreview} onChange={value => onPatch({ storePreview: value })} maxLength={500} />
           </Collapsible>
           <Collapsible label="Technical">
-            <TextInputRow label="Preset ID" value={record.id} onChange={NOOP} readOnly maxLength={400} />
+            <TextInputRow label="Scene ID" value={record.id} onChange={NOOP} readOnly maxLength={400} />
             <TextInputRow label="Source ID" value={record.sourceId} onChange={NOOP} readOnly maxLength={400} />
             <TextInputRow label="Activation Type" value={activationLabel(record)} onChange={NOOP} readOnly maxLength={100} />
             <TextInputRow label="Camera Support" value={record.hasCamera ? 'Yes' : 'No'} onChange={NOOP} readOnly maxLength={10} />

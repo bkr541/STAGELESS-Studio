@@ -113,7 +113,7 @@ export interface EditProblems { name?: string; order?: string; tags?: string; st
 
 export function validateEdit(edit: PresetEdit): EditProblems {
   const problems: EditProblems = {}
-  if (!edit.name.trim()) problems.name = 'A preset needs a name.'
+  if (!edit.name.trim()) problems.name = 'A scene needs a name.'
   else if (edit.name.trim().length > 160) problems.name = 'At most 160 characters.'
   if (edit.orderText.trim() && !/^-?\d{1,6}$/.test(edit.orderText.trim())) problems.order = 'Use a whole number.'
   else if (edit.orderText.trim() && Math.abs(Number(edit.orderText)) > 100000) problems.order = 'Between -100,000 and 100,000.'
@@ -151,7 +151,7 @@ export const STATUS_LABELS: Readonly<Record<PublicationStatus | 'unset', string>
 
 /** One sentence on what each status means, shown under it in the status dropdown. */
 export const STATUS_DESCRIPTIONS: Readonly<Record<PublicationStatus | 'unset', string>> = {
-  unset: 'No status is recorded, so the preset is available to everyone as it ships.',
+  unset: 'No status is recorded, so the scene is available to everyone as it ships.',
   designing: 'Still being designed, so only admins can see and use it.',
   draft: 'Ready to review but not released, so only admins can see and use it.',
   published: 'Released and available to everyone.',

@@ -6,7 +6,7 @@ export function MobileRemotePage() {
     <div className="mobile-remote-card">
       <AppIcon kind="cast" size={28} />
       <h2>Control your desktop</h2>
-      <p>Switch presets and fire pads on your computer from this phone. This screen is a preview; remote control is not available yet.</p>
+      <p>Switch scenes and fire pads on your computer from this phone. This screen is a preview; remote control is not available yet.</p>
     </div>
     <ul className="mobile-remote-list" aria-label="Your desktops (preview)">
       <li data-state="online"><span className="mobile-remote-dot" aria-hidden="true" /><div><strong>Studio Mac</strong><small>Online · Cinema · Afterhours</small></div><button type="button" disabled>Connect</button></li>

@@ -547,7 +547,7 @@ function RoutingOrEvents({ mode }: { mode: 'continuous' | 'event' }) {
     <div data-testid={`pix-grid-${mode}-workspace`}>
       <div className="rv-pix-grid-route-section">
         <Collapsible label={continuous ? 'CONTINUOUS ROUTES' : 'EVENT ROUTES'} defaultOpen>
-          <div className="rv-pix-grid-summary-strip"><span><strong>{continuous ? program.continuousRoutes.length : program.eventRoutes.length}</strong> preset</span><span><strong>{selections.filter(item => item.kind === 'user').length}</strong> user</span><span><strong>{program.metadata.name}</strong> active</span></div>
+          <div className="rv-pix-grid-summary-strip"><span><strong>{continuous ? program.continuousRoutes.length : program.eventRoutes.length}</strong> scene</span><span><strong>{selections.filter(item => item.kind === 'user').length}</strong> user</span><span><strong>{program.metadata.name}</strong> active</span></div>
           <div className="rv-ctrl-action-row"><IconChipButton onClick={() => addRoute()}>Add Route</IconChipButton><IconChipButton disabled={!selected} onClick={duplicate}>Duplicate</IconChipButton></div>
           <RouteList routes={routeRows} selectedId={selectedId} onSelect={setSelectedId} />
         </Collapsible>
@@ -631,7 +631,7 @@ function ChoreographyPanel() {
       <Collapsible label="VISUAL ROLES AND BANKS" defaultOpen={false}><div className="rv-pix-grid-inspection-list"><span>Roles: {program.visualRoles.map(label).join(' · ')}</span>{program.bindings.map(binding => <span key={binding.id}>{label(binding.id)}: {binding.target.kind} {label(binding.target.id)} → {binding.roles.map(label).join(', ')}</span>)}{program.banks.map(bank => <span key={bank.id}>{bank.label ?? label(bank.id)}: {bank.members.length} targets · {(bank.roles ?? []).map(label).join(', ')}</span>)}</div></Collapsible>
       <Collapsible label="ROUTE BANKS AND CAPABILITIES" defaultOpen={false}><div className="rv-pix-grid-inspection-list"><span>Continuous route bank: {program.continuousRoutes.length} authored routes</span><span>Event route bank: {program.eventRoutes.length} authored routes</span><span>Fallback order: {program.fallbackOrder?.map(label).join(' → ') || 'program default'}</span><span>Binding warnings: {runtime?.programBindingWarnings.length ? runtime.programBindingWarnings.join(' · ') : 'none'}</span><span>Manual precedence: {runtime?.manualOverridePrecedence ?? 'Program → cues → manual override'}</span></div></Collapsible>
       <Collapsible label="OVERRIDES" defaultOpen>
-        <div className="rv-pix-grid-origin-card"><strong>{runtime?.activeCueActions.length ? 'Track Map cue override active' : state.performance.lockedRoutes.length || state.layers.some(layer => layer.locked) ? 'Manual override active' : 'Program controls output'}</strong><span>{runtime?.activeCueActions.join(' · ') || state.performance.lockedRoutes.join(' · ') || 'No temporary override routes.'}</span><small>Track Map cue state is distinct from preset defaults and user-authored configuration.</small></div>
+        <div className="rv-pix-grid-origin-card"><strong>{runtime?.activeCueActions.length ? 'Track Map cue override active' : state.performance.lockedRoutes.length || state.layers.some(layer => layer.locked) ? 'Manual override active' : 'Program controls output'}</strong><span>{runtime?.activeCueActions.join(' · ') || state.performance.lockedRoutes.join(' · ') || 'No temporary override routes.'}</span><small>Track Map cue state is distinct from scene defaults and user-authored configuration.</small></div>
         <div className="rv-ctrl-action-row"><IconChipButton onClick={clearManualOverride}>Clear Override</IconChipButton><IconChipButton onClick={resetAll}>Reset Performance Configuration</IconChipButton></div>
       </Collapsible>
     </div>
@@ -838,7 +838,7 @@ function AnalysisPanel() {
       <Collapsible label="RUNTIME DIAGNOSTICS" defaultOpen={false}>
         <div className="rv-pix-grid-diagnostics-grid">
           {[
-            ['State schema', renderer?.stateSchemaVersion ?? runtime?.stateSchemaVersion ?? pixGridState.version], ['Preset config', renderer?.presetConfigurationVersion ?? runtime?.presetConfigurationVersion ?? pixGridState.configuration.presetConfigurationVersion],
+            ['State schema', renderer?.stateSchemaVersion ?? runtime?.stateSchemaVersion ?? pixGridState.version], ['Scene config', renderer?.presetConfigurationVersion ?? runtime?.presetConfigurationVersion ?? pixGridState.configuration.presetConfigurationVersion],
             ['Layer graph', renderer?.layerGraphVersion ?? runtime?.layerGraphVersion ?? pixGridState.configuration.layerGraphVersion], ['Canonical migration', (renderer?.canonicalMigrationCompleted ?? runtime?.canonicalMigrationCompleted ?? pixGridState.configuration.canonicalMigrationCompleted) ? 'Complete' : 'Incomplete'],
             ['Migration', (renderer?.migrationApplied ?? runtime?.migrationApplied ?? pixGridState.configuration.lastMigration?.applied) ? 'Applied' : 'Current'], ['Fallback routes', (renderer?.fallbackRoutesActive ?? runtime?.fallbackRoutesActive) ? 'Active' : 'Inactive'],
             ['Detected lineage', renderer?.migrationDetectedPresetLineage ?? runtime?.migrationDetectedPresetLineage ?? pixGridState.configuration.lastMigration?.detectedPresetLineage ?? 'Unknown'],
@@ -852,7 +852,7 @@ function AnalysisPanel() {
             ['Programs upgraded', renderer?.migrationProgramsUpgraded ?? runtime?.migrationProgramsUpgraded ?? pixGridState.configuration.lastMigration?.programsUpgraded ?? 0],
             ['Customizations preserved', (renderer?.migrationCustomizationsPreserved ?? runtime?.migrationCustomizationsPreserved ?? pixGridState.configuration.lastMigration?.customizationsPreserved) ? 'Yes' : 'No'],
             ['Migration conflicts / skipped', `${renderer?.migrationConflictCount ?? runtime?.migrationConflicts.length ?? 0} / ${renderer?.migrationSkippedUpgradeCount ?? runtime?.migrationSkippedUpgrades.length ?? 0}`],
-            ['Original built-in preset', pixGridState.configuration.lastMigration?.originalBuiltInPresetId ?? pixGridState.configuration.sourcePresetId ?? 'None'],
+            ['Original built-in scene', pixGridState.configuration.lastMigration?.originalBuiltInPresetId ?? pixGridState.configuration.sourcePresetId ?? 'None'],
             ['Active audio sources', renderer?.activeAudioSourceCount ?? runtime?.activeAudioSourceCount], ['Active assignments', renderer?.activeAssignmentCount ?? runtime?.activeAssignmentCount],
             ['Bass reactivity gain', `${Math.round((renderer?.effectiveBassReactivityGain ?? runtime?.effectiveBassReactivityGain ?? frame?.bassReactivityGain ?? 1) * 100)}%`], ['Motion multiplier', `${Math.round((renderer?.effectiveMotionMultiplier ?? runtime?.effectiveMotionMultiplier ?? frame?.motionMultiplier ?? 1) * 100)}%`],
             ['Affected groups', renderer?.affectedGroupCount ?? runtime?.affectedGroupCount], ['Affected group IDs', runtime?.activeAffectedGroupIds.join(', ') || 'None'], ['Affected cells', renderer?.affectedCellCount ?? runtime?.affectedCellCount],

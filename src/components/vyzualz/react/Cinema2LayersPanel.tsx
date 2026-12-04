@@ -13,7 +13,7 @@ export interface Cinema2LayersPanelProps {
 export function Cinema2LayersPanel({ runtime }: Cinema2LayersPanelProps) {
   if (!runtime) return <EmptyCinema2Layers copy="Cinema layers are unavailable until the runtime is active." />
   const scene = runtime.getSceneGraph()
-  if (scene.layers.length === 0) return <EmptyCinema2Layers copy="This Cinema preset does not declare user-facing layers." />
+  if (scene.layers.length === 0) return <EmptyCinema2Layers copy="This Cinema scene does not declare user-facing layers." />
   return <Cinema2LayersList layers={scene.layers} />
 }
 

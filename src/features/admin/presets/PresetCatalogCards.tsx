@@ -11,7 +11,7 @@ export function StatusBadge({ status }: { status: AdminPreset['status'] }) {
 
 /** Shown beside the status while the preset's off switch is on. */
 export function SwitchedOffBadge() {
-  return <span className="adm-status" data-status="off" title="Switched off: no user can see or use this preset">Off</span>
+  return <span className="adm-status" data-status="off" title="Switched off: no user can see or use this scene">Off</span>
 }
 
 /** The preset as users will see it once the admin's edits are saved: the stored record with the name, description, category and tags of the edit applied. */

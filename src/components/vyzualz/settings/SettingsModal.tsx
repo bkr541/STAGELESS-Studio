@@ -257,7 +257,7 @@ export function AccountPanelView(props: {
 // ── Shortcuts ─────────────────────────────────────────────────────────────────
 
 const SHORTCUTS = [
-  { key: '1–5', desc: 'Switch Preset' },
+  { key: '1–5', desc: 'Switch Scene' },
   { key: 'F',   desc: 'Fullscreen' },
   { key: 'G',   desc: 'Glitch Punch' },
   { key: 'B',   desc: 'Bass Pulse' },
@@ -461,13 +461,13 @@ export function SystemSettingsView({
           label="Auto Performance Default"
           value={autoPerformanceDefault}
           onChange={onAutoPerformanceDefaultChange}
-          description={autoPerformanceDefault ? 'Default: On — Cinema presets start with Auto Performance on.' : 'Default: Off — Cinema presets start with Auto Performance off.'}
+          description={autoPerformanceDefault ? 'Default: On — Cinema scenes start with Auto Performance on.' : 'Default: Off — Cinema scenes start with Auto Performance off.'}
         />
         <ToggleRow
           label="Arrangement Choreography"
           value={arrangementChoreographyEnabled}
           onChange={onArrangementChoreographyEnabledChange}
-          description="Adds track arrangement, recurring motifs, musical rests and progression to Auto Performance. Each preset keeps its visual identity and manual settings."
+          description="Adds track arrangement, recurring motifs, musical rests and progression to Auto Performance. Each scene keeps its visual identity and manual settings."
         />
         <ToggleRow
           label="BPM Sync"
@@ -482,7 +482,7 @@ export function SystemSettingsView({
           label="Transitions in React"
           value={transitionsEnabled}
           onChange={onTransitionsEnabledChange}
-          description="Blend between presets and engines instead of cutting."
+          description="Blend between scenes and engines instead of cutting."
         />
         {transitionsEnabled && (
           <SelectRow
@@ -491,12 +491,12 @@ export function SystemSettingsView({
             value={transitionStyle}
             options={TRANSITION_OPTIONS}
             showOptionDescriptions
-            description="How one preset or engine blends into the next. Random never repeats a style back to back."
+            description="How one scene or engine blends into the next. Random never repeats a style back to back."
             onChange={value => { if (isPresetTransitionChoice(value)) onTransitionStyleChange(value) }}
           />
         )}
         <ToggleRow label="Pause Before Updating Text" value={textInputPauseEnabled} onChange={onTextInputPauseEnabledChange} description="Cinema text updates once typing stops for a second or Enter is pressed, instead of on every keystroke." />
-        <ToggleRow label="Animate Text Changes" value={textTransitionsEnabled} onChange={onTextTransitionsEnabledChange} description="Cinema presets play their own transition when the words on screen change." />
+        <ToggleRow label="Animate Text Changes" value={textTransitionsEnabled} onChange={onTextTransitionsEnabledChange} description="Cinema scenes play their own transition when the words on screen change." />
       </Collapsible>
 
       <Collapsible label="Reset &amp; Diagnostics">

@@ -68,7 +68,7 @@ describe('Fractures CANVAS foundation', () => {
     expect(useReactStore.getState().canvasPresetOverride).toMatchObject({
       source: 'manual',
       presetId: 'canvas-fractures',
-      label: 'User-selected preset',
+      label: 'User-selected scene',
     })
   })
 

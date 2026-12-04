@@ -15,14 +15,14 @@ const fixture = (name: string) => readFileSync(`src/test/fixtures/pixGridDeck/${
 
 test('Preset Manager\'s PixGrid Deck popover builds, previews, edits and deletes a Deck from five uploaded images', async ({ page }) => {
   test.setTimeout(300_000)
-  test.skip(process.env.DRMVYZ_PIX_GRID_DECK_PRESET_MANAGER_BROWSER !== '1', 'Run through the PixGrid Deck Preset Manager browser script.')
+  test.skip(process.env.DRMVYZ_PIX_GRID_DECK_PRESET_MANAGER_BROWSER !== '1', 'Run through the PixGrid Deck Scene Manager browser script.')
   const pageErrors: string[] = []
   page.on('pageerror', error => pageErrors.push(error.message))
 
   await page.goto(process.env.DRMVYZ_PIX_GRID_DECK_PRESET_MANAGER_PAGE ?? '/pix-grid-deck-show-manager.html?view=presetManager')
   const status = page.locator('[data-pix-grid-deck-show-manager-status]')
   await expect(status).toHaveAttribute('data-result', 'ready', { timeout: 60_000 })
-  await expect(page.getByLabel('Preset Manager', { exact: true })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByLabel('Scene Manager', { exact: true })).toBeVisible({ timeout: 60_000 })
 
   // The builder opens as one popover from an icon-only key in the header control group; Preset Manager's own windows stay as they are.
   const headerKey = page.locator('.pmv-header').getByRole('button', { name: 'Create PixGrid Deck' })
@@ -33,12 +33,12 @@ test('Preset Manager\'s PixGrid Deck popover builds, previews, edits and deletes
   await expect(popover).toBeVisible()
   await expect(popover.getByText('Step 1 of 5')).toBeVisible()
   await expect(page.locator('.sm-deck-library')).toHaveCount(0)
-  await expect(page.getByLabel('Preset Library', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Scene Library', { exact: true })).toBeVisible()
   const step = (name: string) => popover.getByRole('tab', { name })
   await expect(popover.getByRole('button', { name: 'Next', exact: true })).toBeDisabled()
 
   // Five images in four formats become pixel frames; the real compiler worker prepares frames and transitions.
-  await popover.getByLabel('New Deck name').fill('Preset Manager Deck')
+  await popover.getByLabel('New Deck name').fill('Scene Manager Deck')
   await popover.locator('input[type="file"][accept="image/png,image/jpeg,image/svg+xml,image/webp"]').setInputFiles([
     { name: 'one.png', mimeType: 'image/png', buffer: fixture('opaque.png') },
     { name: 'two.png', mimeType: 'image/png', buffer: fixture('transparent.png') },
@@ -79,13 +79,13 @@ test('Preset Manager\'s PixGrid Deck popover builds, previews, edits and deletes
 
   // Review: the compiler prepares everything, then Create Preset confirms and the popover closes on Done.
   await step('Review').click()
-  const createPreset = popover.getByRole('button', { name: 'Create Preset' })
+  const createPreset = popover.getByRole('button', { name: 'Create Scene' })
   await expect(createPreset).toBeEnabled({ timeout: 120_000 })
   await createPreset.click()
-  await expect(popover.getByText('Preset created')).toBeVisible()
+  await expect(popover.getByText('Scene created')).toBeVisible()
   await expect(page.locator('.rv-pix-grid-surface-host')).toHaveCount(0)
   const created = statusPayload(await status.textContent())
-  expect(created.deck).toMatchObject({ name: 'Preset Manager Deck', itemCount: 5, enabledItemCount: 5, presetCreated: true })
+  expect(created.deck).toMatchObject({ name: 'Scene Manager Deck', itemCount: 5, enabledItemCount: 5, presetCreated: true })
   expect(created.compile?.ready).toBe(true)
   expect(created.transitions?.ready).toBe(true)
   expect(created.activeReactPresetId).toBe(created.deck?.generatedPresetId)
@@ -105,7 +105,7 @@ test('Preset Manager\'s PixGrid Deck popover builds, previews, edits and deletes
   await page.getByRole('button', { name: 'Edit Deck' }).click()
   const editor = page.getByRole('dialog', { name: 'EDIT PIXGRID DECK' })
   await expect(editor.locator('.ll-deck-image')).toHaveCount(5)
-  await expect(editor.getByLabel('Deck name', { exact: true })).toHaveValue('Preset Manager Deck')
+  await expect(editor.getByLabel('Deck name', { exact: true })).toHaveValue('Scene Manager Deck')
   await editor.getByRole('button', { name: 'Close' }).click()
   await expect(editor).toHaveCount(0)
 
@@ -128,14 +128,14 @@ test('Preset Manager\'s PixGrid Deck popover builds, previews, edits and deletes
 test('a shipped Deck is a built-in preset whose bundled images compile with every transition ready', async ({ page }) => {
   test.setTimeout(300_000)
   const slug = process.env.DRMVYZ_PIX_GRID_SHIPPED_SAMPLE_SLUG
-  test.skip(process.env.DRMVYZ_PIX_GRID_DECK_PRESET_MANAGER_BROWSER !== '1' || !slug, 'Run through the PixGrid Deck Preset Manager browser script.')
+  test.skip(process.env.DRMVYZ_PIX_GRID_DECK_PRESET_MANAGER_BROWSER !== '1' || !slug, 'Run through the PixGrid Deck Scene Manager browser script.')
   const pageErrors: string[] = []
   page.on('pageerror', error => pageErrors.push(error.message))
 
   await page.goto(process.env.DRMVYZ_PIX_GRID_DECK_PRESET_MANAGER_PAGE ?? '/pix-grid-deck-show-manager.html?view=presetManager')
   const status = page.locator('[data-pix-grid-deck-show-manager-status]')
   await expect(status).toHaveAttribute('data-result', 'ready', { timeout: 60_000 })
-  await expect(page.getByLabel('Preset Manager', { exact: true })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByLabel('Scene Manager', { exact: true })).toBeVisible({ timeout: 60_000 })
 
   // It is listed like any built-in PixGrid preset: not custom, no User Media, nothing to edit.
   const card = page.locator(`.pmv-card[data-preset-id="pix-grid-shipped-${slug}"]`)

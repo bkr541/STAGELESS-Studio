@@ -211,11 +211,11 @@ describe('canonical React preset card architecture', () => {
     })
     expect(container.querySelector('[data-preset-card-id="minimal-crossfire"][data-preset-card-shell]')?.textContent).toContain('Modified')
 
-    await click(container.querySelector('[aria-label="Restore Beam Matrix preset Minimal Crossfire"]')!)
+    await click(container.querySelector('[aria-label="Restore Beam Matrix scene Minimal Crossfire"]')!)
     expect(useReactStore.getState().laserDmxBeamMatrixPresetDirty).toBe(false)
     expect(useReactStore.getState().activeLaserDmxBeamMatrixPresetId).toBe('minimal-crossfire')
 
-    const search = container.querySelector<HTMLInputElement>('[aria-label="Search Beam Matrix presets"]')!
+    const search = container.querySelector<HTMLInputElement>('[aria-label="Search Beam Matrix scenes"]')!
     await input(search, 'cathedral')
     expect(container.querySelectorAll('[data-preset-card]')).toHaveLength(1)
     expect(container.textContent).toContain('Fog Cathedral')

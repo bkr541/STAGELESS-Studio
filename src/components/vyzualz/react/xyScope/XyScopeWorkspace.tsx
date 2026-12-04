@@ -268,7 +268,7 @@ export function XyScopeEnginePanel() {
   )
 }
 
-/** Right inspector, PRESETS tab: source-specific instruments plus shared parameter presets. */
+/** Right inspector, SCENES tab: source-specific instruments plus shared parameter presets. */
 export function XyScopePresetsPanel() {
   const source = useReactStore(state => state.xyScopeSettings.sourceMode)
   const activePresetId = useReactStore(state => state.xyScopeSettings.presetId)
@@ -286,8 +286,8 @@ export function XyScopePresetsPanel() {
   const presets = search.sortByName(scoped.filter(preset => search.matchingIds.has(preset.id)), preset => preset.id, preset => preset.name)
 
   return (
-    <section className="rv-engine-panel-list" aria-label="Sound Drawing presets" data-preset-scope={scope}>
-      <VisualPresetSearch key={category} {...search.searchProps} ariaLabel="Search Sound Drawing presets" />
+    <section className="rv-engine-panel-list" aria-label="Sound Drawing scenes" data-preset-scope={scope}>
+      <VisualPresetSearch key={category} {...search.searchProps} ariaLabel="Search Sound Drawing scenes" />
       <div className="rv-preset-scroll">
         <div className="rv-preset-group-cards rv-preset-group-cards--poster" data-preset-grid data-preset-columns="2" data-xyscope-preset-grid="true">
           {presets.map(preset => (
@@ -305,7 +305,7 @@ export function XyScopePresetsPanel() {
               dataAttributes={{ 'data-xyscope-preset-id': preset.id }}
             />
           ))}
-          {presets.length === 0 && <div className="rv-ctrl-info">{query.trim() ? `No presets match “${query}”.` : scope === 'user' ? 'No user presets yet.' : 'No presets.'}</div>}
+          {presets.length === 0 && <div className="rv-ctrl-info">{query.trim() ? `No scenes match “${query}”.` : scope === 'user' ? 'No user scenes yet.' : 'No scenes.'}</div>}
         </div>
       </div>
     </section>

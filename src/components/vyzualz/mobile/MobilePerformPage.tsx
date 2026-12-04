@@ -33,7 +33,7 @@ export function MobilePerformPage({ presetId, runtime }: { presetId: Cinema2Pres
   return <div className="mpm-panel-content mpm-perform">
     <ReactEngineBrowser engineId={MOBILE_ENGINE_ID} onEngineChange={() => {}} presetName={presetName} boundarySelector=".mobile-app"
       disabledEngines={MOBILE_DISABLED_ENGINES} disabledReason="Not available on mobile yet" />
-    <UnderlineTabs className="dv-underline-tabs--equal" tabs={[{ id: 'Presets', label: 'Presets' }, { id: 'Controls', label: 'Controls' }]}
+    <UnderlineTabs className="dv-underline-tabs--equal" tabs={[{ id: 'Presets', label: 'Scenes' }, { id: 'Controls', label: 'Controls' }]}
       activeTab={tab} onChange={id => setTab(id as PerformTab)} ariaLabel="Perform sections" />
     {tab === 'Presets' && <Cinema2PresetsPanel activePresetId={presetId ?? ('' as Cinema2PresetId)} onSelectPreset={select} />}
     {tab === 'Controls' && <>
@@ -41,7 +41,7 @@ export function MobilePerformPage({ presetId, runtime }: { presetId: Cinema2Pres
       <div className="mpm-scroll mpm-controls" data-mpm-scroll="controls">
         {runtime
           ? <Cinema2InspectorPanel runtime={runtime} surface={surface} />
-          : <div className="rv-ctrl-info mobile-empty-note" role="status">{presetId ? 'Loading the preset…' : 'Select a preset to edit its controls.'}</div>}
+          : <div className="rv-ctrl-info mobile-empty-note" role="status">{presetId ? 'Loading the scene…' : 'Select a scene to edit its controls.'}</div>}
       </div>
     </>}
   </div>

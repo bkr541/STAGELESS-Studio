@@ -31,7 +31,7 @@ export function resolveReactPresetProvenance(input: {
       status: 'custom',
       preset: null,
       label: 'Custom',
-      description: 'No source preset provenance is attached to the current look.',
+      description: 'No source scene provenance is attached to the current look.',
       changedFields: [],
     }
   }
@@ -40,8 +40,8 @@ export function resolveReactPresetProvenance(input: {
     return {
       status: 'unknownLegacy',
       preset: null,
-      label: 'Unknown legacy preset',
-      description: `Saved provenance “${input.activePresetId}” is retained, but the preset is not installed.`,
+      label: 'Unknown legacy scene',
+      description: `Saved provenance “${input.activePresetId}” is retained, but the scene is not installed.`,
       changedFields: [],
     }
   }
@@ -50,7 +50,7 @@ export function resolveReactPresetProvenance(input: {
       status: 'modified',
       preset,
       label: `Modified from ${preset.name}`,
-      description: 'The source preset belongs to a different engine than the currently resolved workspace.',
+      description: 'The source scene belongs to a different engine than the currently resolved workspace.',
       changedFields: ['engine'],
     }
   }
@@ -79,7 +79,7 @@ export function resolveReactPresetProvenance(input: {
     status: 'modified',
     preset,
     label: `Modified from ${preset.name}`,
-    description: `Source provenance is preserved. ${changedFields.length} preset-owned field${changedFields.length === 1 ? '' : 's'} differ from the installed recipe.`,
+    description: `Source provenance is preserved. ${changedFields.length} scene-owned field${changedFields.length === 1 ? '' : 's'} differ from the installed recipe.`,
     changedFields,
   }
 }
@@ -116,7 +116,7 @@ export function resolveEnginePresetProvenance(input: {
     return {
       status: 'custom',
       label: 'Custom',
-      description: 'No stable preset ID is attached to the current engine state.',
+      description: 'No stable scene ID is attached to the current engine state.',
     }
   }
   const exact = presetValuesEqual(input.expectedValues, input.actualValues)
@@ -129,6 +129,6 @@ export function resolveEnginePresetProvenance(input: {
     : {
         status: 'modified',
         label: `Modified from ${input.presetName}`,
-        description: 'The stable source preset ID is preserved while engine-owned values differ.',
+        description: 'The stable source scene ID is preserved while engine-owned values differ.',
       }
 }

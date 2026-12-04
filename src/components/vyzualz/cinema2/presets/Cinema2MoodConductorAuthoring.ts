@@ -92,7 +92,7 @@ export function withCinema2MoodDrives(manifest: Readonly<Cinema2NativePresetMani
     revision: manifest.revision,
     capabilities: Object.freeze([
       ...(manifest.capabilities ?? []),
-      ...(declared ? [] : [Object.freeze({ id: 'visual-director.significance' as const, requirement: 'optional' as const, purpose: 'The Mood Conductor reads the director to move the preset with the passage\'s mood.' })]),
+      ...(declared ? [] : [Object.freeze({ id: 'visual-director.significance' as const, requirement: 'optional' as const, purpose: 'The Mood Conductor reads the director to move the scene with the passage\'s mood.' })]),
     ]),
     choreography: Object.freeze({ ...(manifest.choreography ?? {}), rules: Object.freeze([...(manifest.choreography?.rules ?? []), ...rules]) }),
   })

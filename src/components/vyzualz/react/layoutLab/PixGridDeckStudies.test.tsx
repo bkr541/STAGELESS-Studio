@@ -66,7 +66,7 @@ describe('PixGrid Deck popover study', () => {
       for (const label of [`${section} image duration in beats`, `${section} assigned Deck image`, `${section} scene motion profile`]) expect(labelled(label), label).not.toBeNull()
     }
     act(() => stepTab('Review').click())
-    for (const text of ['Compile Readiness', 'Images', 'Transitions', 'Delete Deck', 'Export for shipping…', 'Create Preset']) expect(dialog()!.textContent, text).toContain(text)
+    for (const text of ['Compile Readiness', 'Images', 'Transitions', 'Delete Deck', 'Export for shipping…', 'Create Scene']) expect(dialog()!.textContent, text).toContain(text)
   })
 
   it('keeps Next off until the Deck is named and has two enabled images, then lets the sample images through', () => {
@@ -106,22 +106,22 @@ describe('PixGrid Deck popover study', () => {
   it('walks the compile states: working while preparing, ready to create, blocked on an error', () => {
     act(() => scenario('editing').click())
     act(() => stepTab('Review').click())
-    expect(button('Create Preset').disabled).toBe(true)
+    expect(button('Create Scene').disabled).toBe(true)
     expect(dialog()!.textContent).toContain('WORKING')
     advance(4000)
     expect(dialog()!.textContent).toContain('READY')
-    expect(button('Create Preset').disabled).toBe(false)
+    expect(button('Create Scene').disabled).toBe(false)
     act(() => close().click())
     act(() => scenario('error').click())
     act(() => stepTab('Review').click())
     expect(dialog()!.textContent).toContain('ERROR')
     expect(dialog()!.textContent).toContain('chrome-wave.png: The image could not be decoded')
-    expect(button('Create Preset').disabled).toBe(true)
+    expect(button('Create Scene').disabled).toBe(true)
     act(() => close().click())
     act(() => scenario('compiling').click())
     act(() => stepTab('Review').click())
     advance(10000)
-    expect(button('Create Preset').disabled).toBe(true)
+    expect(button('Create Scene').disabled).toBe(true)
   })
 
   it('creates the Preset and confirms it, and cancelling the delete confirmation leaves the popover open', () => {
@@ -136,8 +136,8 @@ describe('PixGrid Deck popover study', () => {
     act(() => button('Cancel').click())
     expect(document.querySelector('[role="alertdialog"]')).toBeNull()
     expect(dialog()).not.toBeNull()
-    act(() => button('Create Preset').click())
-    expect(dialog()!.textContent).toContain('Preset created')
+    act(() => button('Create Scene').click())
+    expect(dialog()!.textContent).toContain('Scene created')
     act(() => button('Done').click())
     expect(dialog()).toBeNull()
   })

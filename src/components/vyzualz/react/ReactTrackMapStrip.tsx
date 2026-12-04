@@ -980,10 +980,10 @@ export function EditSectionForm({
             <div className="rv-form-group-label">Visual Assignment</div>
             <SelectRow
               id={`${idPrefix}-preset`}
-              label="Preset"
+              label="Scene"
               value={assignedPresetId ?? ''}
               options={[
-                { value: '', label: 'No preset assignment' },
+                { value: '', label: 'No scene assignment' },
                 ...reactPresets.filter(p => isSelectableReactEngineId(p.engine)).map(p => ({ value: p.id, label: p.name })),
               ]}
               onChange={value => onAssignPreset(value || null)}
@@ -1495,7 +1495,7 @@ export const SectionTimeline = forwardRef<SectionTimelineHandle, SectionTimeline
               <div className="rv-section-header">
                 <span className="rv-section-label">{section.label.toUpperCase()}</span>
                 {presetAssignedSectionIds?.has(orig.id) && (
-                  <span className="rv-section-preset-dot" title="Preset assigned">●</span>
+                  <span className="rv-section-preset-dot" title="Scene assigned">●</span>
                 )}
               </div>
               <span className="rv-section-color-bar" aria-hidden="true" />
@@ -2551,7 +2551,7 @@ export function ReactTrackMapStrip({ audioDurationSec = 180, embedded = false, l
               ? reactPresets.find(p => p.id === selectedSectionPresetCue.presetId) ?? null
               : null
             const selectedSectionPresetLabel = selectedSectionPreset?.name
-              ?? (selectedSectionPresetCue?.destination?.engineId === 'cinema2' ? 'Cinema preset' : null)
+              ?? (selectedSectionPresetCue?.destination?.engineId === 'cinema2' ? 'Cinema scene' : null)
             const selectedSectionConfidence = selectedSection
               ? buildSectionConfidenceDisplayData(selectedSection)
               : null
@@ -2583,7 +2583,7 @@ export function ReactTrackMapStrip({ audioDurationSec = 180, embedded = false, l
                       <span>{selectedSectionDuration.toFixed(1)}s</span>
                       {selectedSectionBars && <span>Bars {selectedSectionBars}</span>}
                       <span>{Math.round(selectedSection.intensity * 100)}%</span>
-                      <span>{selectedSectionPresetLabel ?? 'No preset'}</span>
+                      <span>{selectedSectionPresetLabel ?? 'No scene'}</span>
                       {selectedSectionConfidence && (
                         <span
                           className={`rv-confidence-badge rv-confidence-badge--${selectedSectionConfidence.tier}`}
@@ -2671,7 +2671,7 @@ export function ReactTrackMapStrip({ audioDurationSec = 180, embedded = false, l
                   <div
                     className="rv-timeline-lane rv-timeline-lane--cues"
                     role="group"
-                    aria-label="Cues and Presets"
+                    aria-label="Cues and Scenes"
                   >
                     <TrackMapCueLaneIcons rows={timelineCueRows} />
                     <div

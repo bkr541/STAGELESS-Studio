@@ -78,12 +78,12 @@ export function PresetInAppCards({ shown }: { shown: ShownPreset }) {
   const record = shown.record
   return (
     <div className="adm-inapp" role="group" aria-label={`${shown.name} as users see it`}>
-      <section aria-label="In the preset library">
-        <h3 className="adm-inapp-title">In the preset library</h3>
+      <section aria-label="In the scene library">
+        <h3 className="adm-inapp-title">In the scene library</h3>
         <div className="adm-inapp-list"><PresetLibraryCard preset={record} active={false} favorite={false} onSelect={NOOP} onToggleFavorite={NOOP} /></div>
       </section>
-      <section aria-label="In the preset grid">
-        <h3 className="adm-inapp-title">In the preset grid</h3>
+      <section aria-label="In the scene grid">
+        <h3 className="adm-inapp-title">In the scene grid</h3>
         <div className="adm-inapp-grid">
           <ReactPresetCard id={record.sourceId} title={shown.name} description={shown.description} backdrop={presetArtworkBackdrop(record)} activateLabel={`${shown.name} as shown in the grid`} onActivate={NOOP} />
         </div>

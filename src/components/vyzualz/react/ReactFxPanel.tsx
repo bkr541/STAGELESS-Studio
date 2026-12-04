@@ -77,7 +77,7 @@ export function ReactFxPanel() {
             disabled={isShader && shaderMasterCapabilities?.intensity === false}
             color="#4ac7db"
             description={isPixGrid
-              ? 'Trims the authored React performance output after PixGrid Output Intensity. Kept separate for automation and legacy preset compatibility.'
+              ? 'Trims the authored React performance output after PixGrid Output Intensity. Kept separate for automation and legacy scene compatibility.'
               : isShader && shaderMasterCapabilities?.intensity === false
                 ? 'Not used by this scene.'
                 : isShader

@@ -36,7 +36,7 @@ it('opens on empty focus, highlights matching metadata, selects by keyboard, and
     expect(choose).toHaveBeenCalledWith('a')
     expect(input.value).toBe('First')
     expect(input.getAttribute('aria-expanded')).toBe('false')
-    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="User presets"]')!.click())
+    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="User scenes"]')!.click())
     expect(input.value).toBe('')
     expect(host.querySelector('[data-app-icon="grid"]')).not.toBeNull()
     await act(async () => input.click())

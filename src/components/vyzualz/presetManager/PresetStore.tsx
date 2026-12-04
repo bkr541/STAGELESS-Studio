@@ -32,7 +32,7 @@ const SORT_OPTIONS: { value: StoreSortId; label: string }[] = [
 const TYPE_OPTIONS = [
   { value: 'all', label: 'All Types' },
   { value: 'pack', label: 'Packs' },
-  { value: 'preset', label: 'Presets' },
+  { value: 'preset', label: 'Scenes' },
 ]
 const PRICE_OPTIONS = [
   { value: 'all', label: 'Any Price' },
@@ -57,7 +57,7 @@ function PackCard({ item, onOpen }: { item: StoreItem; onOpen: () => void }) {
       <div className="pms-pack-copy">
         <button type="button" className="pms-open" onClick={onOpen} aria-label={`Open ${item.name}`}>{item.name}</button>
         <span className="pms-pack-kind">{item.subtitle}</span>
-        <span className="pms-pack-meta">{item.presetCount} Presets • {item.engines.join(' + ')}</span>
+        <span className="pms-pack-meta">{item.presetCount} Scenes • {item.engines.join(' + ')}</span>
         <span className="pms-price">{formatStorePrice(item.priceCents)}</span>
       </div>
       <AppIcon kind="chevronRight" size={14} color="currentColor" className="pms-pack-chevron" />
@@ -107,7 +107,7 @@ function Banner({ items, onOpen }: { items: readonly StoreItem[]; onOpen: (id: s
         <span className="pms-badge">FEATURED</span>
         <h2 className="pms-banner-title">{words.map(word => <span key={word}>{word}</span>)}</h2>
         <span className="pms-banner-kind">{item.subtitle.toUpperCase()}</span>
-        <span className="pms-banner-meta">{item.presetCount} Presets <b aria-hidden="true">•</b> {item.engines.join(' + ')}</span>
+        <span className="pms-banner-meta">{item.presetCount} Scenes <b aria-hidden="true">•</b> {item.engines.join(' + ')}</span>
         <p>{item.description}</p>
         <div className="pms-banner-actions">
           <span className="pms-banner-price">{formatStorePrice(item.priceCents)}</span>
@@ -186,14 +186,14 @@ export function PresetStore({ catalog = MOCK_STORE_CATALOG, notice }: { catalog?
   }, [detailId, section])
 
   return (
-    <div className="pms-root" role="tabpanel" aria-label="Preset Store">
+    <div className="pms-root" role="tabpanel" aria-label="Scene Store">
       {notice && <p className="pms-notice" role="status">{notice}</p>}
       <div className="pms-toolbar">
         <PresetSearchRow
           className="pms-search"
           query={query.text}
           onQueryChange={text => patch({ text })}
-          placeholder="Search presets, packs, and effects…"
+          placeholder="Search scenes, packs, and effects…"
           ariaLabel="Search the store"
         />
         <button

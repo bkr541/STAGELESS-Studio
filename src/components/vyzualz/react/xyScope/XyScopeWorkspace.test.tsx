@@ -523,7 +523,7 @@ describe('Sound Drawing XY source, presets and React tab', () => {
     await act(async () => source('SVG').click())
     expect(ids()).toEqual(['conversation', 'clean-scope', 'storm'])
     await act(async () => source('TEXT').click())
-    await act(async () => setInputValue(container.querySelector<HTMLInputElement>('input[aria-label="Search Sound Drawing presets"]')!, 'OSC'))
+    await act(async () => setInputValue(container.querySelector<HTMLInputElement>('input[aria-label="Search Sound Drawing scenes"]')!, 'OSC'))
     expect(ids()).toEqual(['textV2', 'osc1', 'osc2', 'phase-portal'])
   })
 

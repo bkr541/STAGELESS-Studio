@@ -174,7 +174,7 @@ export function ReactEngineBrowser({ presetName = null, engineId, onEngineChange
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={menuId}
-        aria-label={`Selected React engine: ${activeEngine.label}${presetName ? `, preset ${presetName}` : ''}`}
+        aria-label={`Selected React engine: ${activeEngine.label}${presetName ? `, scene ${presetName}` : ''}`}
         title="Choose React engine"
         onClick={() => open ? close() : setOpen(true)}
       >

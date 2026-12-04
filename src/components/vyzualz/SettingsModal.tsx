@@ -6,7 +6,7 @@ import { useVisualStore } from '../../stores/visualStore'
 import { useMediaStore } from '../../stores/mediaStore'
 
 const SHORTCUTS = [
-  { key: '1–5', desc: 'Switch Preset' },
+  { key: '1–5', desc: 'Switch Scene' },
   { key: 'F',   desc: 'Fullscreen' },
   { key: 'G',   desc: 'Glitch Punch' },
   { key: 'B',   desc: 'Bass Pulse' },

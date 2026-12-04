@@ -44,12 +44,12 @@ test('authenticated production app reaches Deck ingestion, compiler, generated P
   ])
 
   await expect(page.locator('.sm-deck-image-card')).toHaveCount(2, { timeout: 90_000 })
-  const createPreset = page.getByRole('button', { name: 'Create Preset' })
+  const createPreset = page.getByRole('button', { name: 'Create Scene' })
   await expect(createPreset).toBeEnabled({ timeout: 120_000 })
   await createPreset.click()
 
   await expect(page.getByLabel('Show Manager workspace')).toBeVisible()
-  await expect(page.getByLabel('Show Manager PixGrid preset')).toContainText(deckName)
+  await expect(page.getByLabel('Show Manager PixGrid scene')).toContainText(deckName)
   const surface = page.getByRole('img', { name: `PixGrid visualization: ${deckName}` })
   await expect(surface).toBeVisible({ timeout: 30_000 })
   await expect(surface).toHaveAttribute('data-pix-grid-renderer', /^(webgl2|canvas2d-fallback)$/)

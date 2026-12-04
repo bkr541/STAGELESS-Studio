@@ -70,7 +70,7 @@ export interface StoreCatalog {
 const BASE_ITEMS: readonly StoreItemBase[] = [
   {
     id: 'pack-midnight-signals', kind: 'pack', name: 'Midnight Signals', subtitle: 'Expansion Pack',
-    description: 'Atmospheric audiovisual presets for the late hours. Neon lightscapes, analog textures and ethereal motion.',
+    description: 'Atmospheric audiovisual scenes for the late hours. Neon lightscapes, analog textures and ethereal motion.',
     engines: ['Cinema', 'PixGrid'], presetCount: 8, priceCents: 2400, bannerRank: 1, featuredRank: 1,
     releasedAt: '2026-10-20', art: { motif: 'peaks', hue: 214, accentHue: 196 },
   },
@@ -93,37 +93,37 @@ const BASE_ITEMS: readonly StoreItemBase[] = [
     releasedAt: '2026-09-14', art: { motif: 'frame', hue: 330, accentHue: 190 },
   },
   {
-    id: 'preset-prism-drift', kind: 'preset', name: 'Prism Drift', subtitle: 'Preset',
+    id: 'preset-prism-drift', kind: 'preset', name: 'Prism Drift', subtitle: 'Scene',
     description: 'Refracted light and fluid motion for organic visuals.',
     engines: ['Cinema'], priceCents: 700, popularRank: 1,
     releasedAt: '2026-10-18', art: { motif: 'crystal', hue: 200, accentHue: 300 },
   },
   {
-    id: 'preset-ghost-frequency', kind: 'preset', name: 'Ghost Frequency', subtitle: 'Preset',
+    id: 'preset-ghost-frequency', kind: 'preset', name: 'Ghost Frequency', subtitle: 'Scene',
     description: 'Haunting textures and spectral rhythms.',
     engines: ['PixGrid'], priceCents: 900, isNew: true, popularRank: 2,
     releasedAt: '2026-10-27', art: { motif: 'ring', hue: 215, accentHue: 220 },
   },
   {
-    id: 'preset-monochrome-pulse', kind: 'preset', name: 'Monochrome Pulse', subtitle: 'Preset',
+    id: 'preset-monochrome-pulse', kind: 'preset', name: 'Monochrome Pulse', subtitle: 'Scene',
     description: 'Minimal forms. Maximum impact.',
     engines: ['Cinema'], priceCents: 0, popularRank: 3,
     releasedAt: '2026-10-05', art: { motif: 'ring', hue: 0, accentHue: 0 },
   },
   {
-    id: 'preset-surface-noise', kind: 'preset', name: 'Surface Noise', subtitle: 'Preset',
+    id: 'preset-surface-noise', kind: 'preset', name: 'Surface Noise', subtitle: 'Scene',
     description: 'Slow-moving metallic grain with a soft specular sweep.',
     engines: ['CANVAS'], priceCents: 0,
     releasedAt: '2026-08-22', art: { motif: 'waves', hue: 225, accentHue: 250 },
   },
   {
-    id: 'preset-neon-flats', kind: 'preset', name: 'Neon Flats', subtitle: 'Preset',
+    id: 'preset-neon-flats', kind: 'preset', name: 'Neon Flats', subtitle: 'Scene',
     description: 'Flat, saturated neon frames that pulse with the kick.',
     engines: ['PixGrid'], priceCents: 0,
     releasedAt: '2026-08-10', art: { motif: 'frame', hue: 275, accentHue: 180 },
   },
   {
-    id: 'preset-echo-field', kind: 'preset', name: 'Echo Field', subtitle: 'Preset',
+    id: 'preset-echo-field', kind: 'preset', name: 'Echo Field', subtitle: 'Scene',
     description: 'Concentric echoes that trail the lead melody.',
     engines: ['Sound Drawing'], priceCents: 0,
     releasedAt: '2026-07-28', art: { motif: 'ring', hue: 210, accentHue: 190 },
@@ -284,8 +284,8 @@ export function storeBannerItems(catalog: StoreCatalog): StoreItem[] {
 
 export const STORE_SECTIONS: readonly { id: StoreSectionId; title: string }[] = [
   { id: 'packs', title: 'Featured Packs' },
-  { id: 'popular', title: 'Popular Presets' },
-  { id: 'free', title: 'Free Presets' },
+  { id: 'popular', title: 'Popular Scenes' },
+  { id: 'free', title: 'Free Scenes' },
 ]
 
 /** Items belonging to one home section, ordered by the active sort (Featured keeps the curated order). */

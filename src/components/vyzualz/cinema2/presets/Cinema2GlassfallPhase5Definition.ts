@@ -9,7 +9,7 @@ const module = GLASSFALL_PHASE4_MANIFEST.modules![0]
 export const GLASSFALL_PHASE5_MANIFEST: Cinema2NativePresetManifest = {
   ...GLASSFALL_PHASE4_MANIFEST, id: GLASSFALL_PHASE5_ID, revision: 1,
   metadata: { name: 'GLASSFALL — Phase 5 Review', description: 'Bounded Visual Director significance enhances existing shared choreography; no automatic pattern ownership.', tags: ['internal', 'diagnostic'] },
-  capabilities: [...GLASSFALL_PHASE4_MANIFEST.capabilities!, { id: 'visual-director.significance', requirement: 'optional', purpose: 'Preset-agnostic intensity, momentum, build and impact meaning.' }],
+  capabilities: [...GLASSFALL_PHASE4_MANIFEST.capabilities!, { id: 'visual-director.significance', requirement: 'optional', purpose: 'Scene-agnostic intensity, momentum, build and impact meaning.' }],
   parameters: [...GLASSFALL_PHASE4_MANIFEST.parameters!, { id: pid('directorInfluence'), label: 'Director Influence', description: 'Bounded significance enhancement of existing musical gestures. Zero restores phase-four choreography. Cannot choose patterns, colors or camera. Choreography OFF and Music Reactivity zero take precedence.', type: 'float', min: 0, max: 1, step: .01, defaultValue: .35, section: 'Design', designParentGroup: 'master-controls', group: 'Master', order: 4, exposure: 'primary', persistence: 'preset', reset: 'authored-default' }],
   modules: [{ ...module, typeId: GLASSFALL_PHASE5_MODULE_TYPE,
     parameters: { ...module.parameters, directorInfluence: .35, ...Object.fromEntries(GLASSFALL_DIRECTOR_CHANNELS.map(name => [`director-${name}`, 0])) },

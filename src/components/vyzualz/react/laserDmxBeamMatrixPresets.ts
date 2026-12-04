@@ -1928,7 +1928,7 @@ export const LASER_DMX_BEAM_MATRIX_PRESETS: LaserDmxBeamMatrixPreset[] = [
   {
     id:          'rgb-reaction-split',
     name:        'RGB Reaction Split',
-    description: 'A flagship four-family preset demonstrating bass, snare, beat, and custom Music Intelligence reactions.',
+    description: 'A flagship four-family scene demonstrating bass, snare, beat, and custom Music Intelligence reactions.',
     category:    'multiReactive',
     tags:        ['showcase', 'bass', 'snare', 'beat', 'spectral', 'multicolor'],
     createSettings: createRgbReactionSplitSettings,

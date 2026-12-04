@@ -346,7 +346,7 @@ export function HeadlinerBackdropPanel({ onOpenMediaManager }: { onOpenMediaMana
       </div>
       {!active && (
         <div className="rv-ctrl-info" data-headliner-backdrop-inactive="true">
-          Virtual Backdrop is not the active preset. Choosing a background turns it on.
+          Virtual Backdrop is not the active scene. Choosing a background turns it on.
         </div>
       )}
       {backdropMediaId && (
@@ -373,8 +373,8 @@ export function HeadlinerPresetsPanel() {
   const presets = search.sortByName(HEADLINER_PRESETS.filter(preset => search.matchingIds.has(preset.id)), preset => preset.id, preset => preset.name)
 
   return (
-    <section className="rv-engine-panel-list" aria-label="Headliner presets" data-preset-scope={scope}>
-      <VisualPresetSearch {...search.searchProps} ariaLabel="Search Headliner presets" />
+    <section className="rv-engine-panel-list" aria-label="Headliner scenes" data-preset-scope={scope}>
+      <VisualPresetSearch {...search.searchProps} ariaLabel="Search Headliner scenes" />
       <div className="rv-preset-scroll">
         <div className="rv-preset-group-cards rv-preset-group-cards--poster" data-preset-grid data-preset-columns="2" data-headliner-preset-grid="true">
           {presets.map(preset => (
@@ -393,7 +393,7 @@ export function HeadlinerPresetsPanel() {
           ))}
           {presets.length === 0 && (
             <div className="rv-ctrl-info">
-              {needle ? `No Headliner presets match \u201c${query}\u201d.` : scope === 'user' ? 'No user presets yet.' : 'No Headliner presets.'}
+              {needle ? `No Headliner scenes match \u201c${query}\u201d.` : scope === 'user' ? 'No user scenes yet.' : 'No Headliner scenes.'}
             </div>
           )}
         </div>

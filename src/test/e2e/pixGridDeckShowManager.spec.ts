@@ -57,7 +57,7 @@ test('release Show Manager creates, plays, exports, and imports a 12-image Deck 
   )
 
   await expect(page.locator('.sm-deck-image-card')).toHaveCount(12, { timeout: 45_000 })
-  const createPreset = page.getByRole('button', { name: 'Create Preset' })
+  const createPreset = page.getByRole('button', { name: 'Create Scene' })
   await expect(createPreset).toBeEnabled({ timeout: 90_000 })
 
   const onButtons = page.locator('.sm-deck-image-actions button', { hasText: 'On' })
@@ -72,7 +72,7 @@ test('release Show Manager creates, plays, exports, and imports a 12-image Deck 
   await createPreset.click()
   await expect(page.getByLabel('Show Manager workspace')).toBeVisible()
   await expect(page.getByLabel('Show Manager Deck Builder inspector')).toHaveCount(0)
-  await expect(page.getByLabel('Show Manager PixGrid preset')).toContainText('Browser Release Deck')
+  await expect(page.getByLabel('Show Manager PixGrid scene')).toContainText('Browser Release Deck')
   await expect(page.getByLabel('Browser Release Deck Deck summary')).toBeVisible()
   await expect(page.locator('.vz-dock-track-title')).toContainText('stage-8-selected-track')
 

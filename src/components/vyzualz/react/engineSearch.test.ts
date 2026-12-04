@@ -14,7 +14,7 @@ describe('Cinema product name compatibility', () => {
     expect(REACT_ENGINE_IDS).not.toContain('cinema')
   })
 
-  it.each(['Cinema 2.0', 'CINEMA 2', 'cinema2'])('keeps %s searchable in help and presets', alias => {
+  it.each(['Cinema 2.0', 'CINEMA 2', 'cinema2'])('keeps %s searchable in help and scenes', alias => {
     expect(searchHelpEntries(alias, HELP_SEARCH_ENTRIES)).toEqual(searchHelpEntries('Cinema', HELP_SEARCH_ENTRIES))
     expect(presetMatchesDiscoveryQuery(`${alias} portal`, { name: 'Cinema portal' })).toBe(true)
     expect(presetMatchesDiscoveryQuery(`${alias} custom`, { name: 'Cinema 2.0 custom' })).toBe(true)

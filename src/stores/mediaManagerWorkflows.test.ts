@@ -808,7 +808,7 @@ describe('Media Manager canonical workflows', () => {
       transitionProgress: 1,
       ready: true,
       errorCount: 0,
-      message: 'Ready to create Preset.',
+      message: 'Ready to create Scene.',
     })).toEqual({ ok: true, deckId: deck.id })
     useReactStore.getState().selectReactPreset(deck.generatedPresetId)
     localStorage.setItem('drmvyz.reactPresetFavorites.v1', JSON.stringify([deck.generatedPresetId]))
@@ -889,7 +889,7 @@ describe('Media Manager canonical workflows', () => {
       expect(await useMediaStore.getState().removeItem(source.id, { confirmation: 'remove-deck-references' })).toBe(false)
       expect(useMediaStore.getState().pendingDeletionWarning).toMatchObject({
         action: 'confirm-deck-deletion',
-        confirmationCopy: 'Deleting this Deck will delete the Preset too. Are you sure?',
+        confirmationCopy: 'Deleting this Deck will delete the Scene too. Are you sure?',
       })
       expect(useMediaStore.getState().pendingDeletionWarning?.affectedDecks).toHaveLength(2)
       expect(decks).toHaveLength(2)

@@ -78,7 +78,7 @@ export function Cinema2MediaSourcePanel({ runtime }: Cinema2MediaSourcePanelProp
     return <div className="rv-ctrl-info" data-cinema2-media-source="unavailable">Cinema media is unavailable until the runtime is active.</div>
   }
   if (snapshot.slots.length === 0) {
-    return <Cinema2ActiveSource name="Native preset content" type="Built-in content" status="This preset has no replaceable media slots." />
+    return <Cinema2ActiveSource name="Native scene content" type="Built-in content" status="This scene has no replaceable media slots." />
   }
 
   const makeActive = (mediaId: string) => {
@@ -126,7 +126,7 @@ export function Cinema2MediaSourcePanel({ runtime }: Cinema2MediaSourcePanelProp
       {snapshot.slots.length > 1 && <SelectRow id="cinema2-media-slot" label="Slot" value={selectedSlot.id}
         options={snapshot.slots.map(slot => ({ value: slot.id, label: `${slot.label}${slot.required ? ' · Required' : ''}` }))}
         onChange={setSelectedSlotId} />}
-      <Cinema2ActiveSource key={selectedSlot.id} name={activePool?.name ?? displayedSource?.label ?? (selectedSlot.required ? 'Source required' : everywhere ? 'Default Eyes' : 'Native preset content')}
+      <Cinema2ActiveSource key={selectedSlot.id} name={activePool?.name ?? displayedSource?.label ?? (selectedSlot.required ? 'Source required' : everywhere ? 'Default Eyes' : 'Native scene content')}
         type={activePool ? 'Media pool' : displayedSource ? displayedSource.kind.toUpperCase() : selectedSlot.required ? 'Required slot' : 'Built-in content'}
         preview={<Cinema2SourceThumbnail url={previewItem?.localThumbnailObjectUrl ?? previewItem?.thumbnailUrl ?? (!activePool && displayedSource?.kind !== 'video' ? displayedSource?.url ?? (everywhere ? '/cinema2/textures/everywhere-eye.webp' : null) : null)} />}
         status={pending || selectedSlot.status === 'loading' ? everywhere ? 'Loading replacement…' : 'Loading media…' : activePool ? `${compatiblePoolCount} media items${!compatiblePoolCount ? everywhere ? ' · Showing default eyes' : ' · Showing native content' : ''}` : selectedSlot.required && !selectedSlot.source ? 'Choose compatible media.' : undefined}

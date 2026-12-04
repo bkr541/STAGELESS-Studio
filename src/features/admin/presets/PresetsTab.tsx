@@ -106,7 +106,7 @@ export function PresetsTab() {
     },
   }
 
-  const sections = <UnderlineTabs ariaLabel="Preset catalog sections" activeTab={section} onChange={setSection} tabs={[{ id: 'presets', label: 'Presets' }, { id: 'packs', label: 'Packs' }]} className="pmv-tabs vz-filter-tabs dv-underline-tabs--equal adm-subtabs" />
+  const sections = <UnderlineTabs ariaLabel="Scene catalog sections" activeTab={section} onChange={setSection} tabs={[{ id: 'presets', label: 'Scenes' }, { id: 'packs', label: 'Packs' }]} className="pmv-tabs vz-filter-tabs dv-underline-tabs--equal adm-subtabs" />
   const notices = <>
     {status === 'error' && <DrawerNotice tone="warning" title="The catalog could not be loaded" role="alert">{error} <IconChipButton onClick={load}>Try again</IconChipButton></DrawerNotice>}
     {status === 'loading' && <p className="adm-empty" role="status">Loading the catalog…</p>}

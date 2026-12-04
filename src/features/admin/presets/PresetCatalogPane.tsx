@@ -114,7 +114,7 @@ export function PresetCatalogPane({ presets, packs, section, active = true, onSa
     const result = await onSaveMany(ready.map(preset => ({ preset, row: rowFromEdit(preset.record, currentEdit(preset, drafts)) })))
     dropDrafts(ready.slice(0, result.saved).map(preset => preset.record.id))
     if (result.error) throw new Error(`Saved ${result.saved} of ${ready.length}. ${result.error}`)
-    say(`Saved ${result.saved} preset${result.saved === 1 ? '' : 's'}.${skipped > 0 ? ` ${skipped} still need a fix before they can be saved.` : ''}`)
+    say(`Saved ${result.saved} scene${result.saved === 1 ? '' : 's'}.${skipped > 0 ? ` ${skipped} still need a fix before they can be saved.` : ''}`)
   })
   const resetSelectedToShipped = () => void run(async () => { if (!selected) return; await onSave(selected, null); dropDrafts([selected.record.id]); say('Back to what the app ships.') })
   const discardAll = () => setDrafts({})
@@ -122,7 +122,7 @@ export function PresetCatalogPane({ presets, packs, section, active = true, onSa
   const applyStatus = (list: readonly AdminPreset[], status: PublicationStatus) => run(async () => {
     const invalid = list.find(preset => Object.keys(validateEdit(currentEdit(preset, drafts))).length > 0)
     if (invalid) throw new Error(`Fix ${invalid.name} first: it has a change that cannot be saved.`)
-    const subject = list.length === 1 ? shownFor(list[0]!).name : `${list.length} presets`
+    const subject = list.length === 1 ? shownFor(list[0]!).name : `${list.length} scenes`
     const result = await onSaveMany(list.map(preset => ({ preset, row: rowWithStatus(preset, status, drafts[preset.record.id]) })))
     dropDrafts(list.slice(0, result.saved).map(preset => preset.record.id))
     setChecked(current => { const next = new Set(current); for (const preset of list.slice(0, result.saved)) next.delete(preset.record.id); return next })
@@ -157,25 +157,25 @@ export function PresetCatalogPane({ presets, packs, section, active = true, onSa
   const publishBlocked = targets.some(preset => Object.keys(validateEdit(currentEdit(preset, drafts))).length > 0)
 
   return (
-    <div className="adm-surface adm-pc" role="region" aria-label="Preset catalog" onKeyDown={onRootKeyDown}>
+    <div className="adm-surface adm-pc" role="region" aria-label="Scene catalog" onKeyDown={onRootKeyDown}>
       {active && <AdminHeaderActions>
         <HeaderIconKey label={`Save changes${changedPresets.length > 0 ? ` (${changedPresets.length})` : ''}`} icon={<HeaderActionIcon action="save" />} disabled={busy || changedPresets.length === 0} onClick={() => void saveAll()} />
-        <HeaderIconKey label={publishCount > 1 ? `Publish ${publishCount} presets` : 'Publish preset'} icon={<AppIcon kind="upload" size={12} color="currentColor" aria-hidden="true" />} disabled={busy || publishCount === 0 || publishBlocked} onClick={() => requestStatus(targets, 'published')} />
-        <HeaderIconKey label="Reset to shipped" title="Remove every saved change to the open preset and show what the app ships" icon={<HeaderActionIcon action="restore" />} disabled={busy || !selected?.row} onClick={resetSelectedToShipped} />
+        <HeaderIconKey label={publishCount > 1 ? `Publish ${publishCount} scenes` : 'Publish scene'} icon={<AppIcon kind="upload" size={12} color="currentColor" aria-hidden="true" />} disabled={busy || publishCount === 0 || publishBlocked} onClick={() => requestStatus(targets, 'published')} />
+        <HeaderIconKey label="Reset to shipped" title="Remove every saved change to the open scene and show what the app ships" icon={<HeaderActionIcon action="restore" />} disabled={busy || !selected?.row} onClick={resetSelectedToShipped} />
         <HeaderIconKey label="Discard unsaved changes" icon={<HeaderActionIcon action="reset" />} danger disabled={busy || changedPresets.length === 0} onClick={discardAll} />
       </AdminHeaderActions>}
       {section}
       <div className="adm-split adm-split--catalog">
-        <section className="adm-main adm-browser" aria-label="Presets">
+        <section className="adm-main adm-browser" aria-label="Scenes">
           <div className="adm-filter-grid">
-            <LibrarySearchRow value={filter.query} onChange={value => patchFilter({ query: value })} placeholder="Search presets" label="Search presets" clearable className="adm-search" />
+            <LibrarySearchRow value={filter.query} onChange={value => patchFilter({ query: value })} placeholder="Search scenes" label="Search scenes" clearable className="adm-search" />
             <UnderlineDropdown id="adm-engine" value={filter.engine} onChange={value => patchFilter({ engine: value })} ariaLabel="Filter by engine" menuLabel="Engine" title="Engine" size="dense" menuWidth={190} showDescriptions={false}
               options={[{ value: ALL, label: 'All Engines' }, ...engines.map(engine => ({ value: engine, label: engine }))]} />
             <UnderlineDropdown id="adm-category" value={filter.category} onChange={value => patchFilter({ category: value })} ariaLabel="Filter by category" menuLabel="Category" title="Category" size="dense" menuWidth={190} showDescriptions={false}
               options={[{ value: ALL, label: 'All Categories' }, ...categories.map(category => ({ value: category, label: category }))]} />
             <UnderlineDropdown id="adm-pack" value={filter.packId} onChange={value => patchFilter({ packId: value })} ariaLabel="Filter by pack" menuLabel="Pack" title="Pack" size="dense" menuWidth={190} showDescriptions={false}
               options={[{ value: ALL, label: 'All Packs' }, { value: NO_PACK, label: 'No Pack' }, ...packs.map(pack => ({ value: pack.id, label: pack.name }))]} />
-            <UnderlineDropdown id="adm-sort" value={sort} onChange={value => setSort(value as PresetSortKey)} ariaLabel="Sort presets" menuLabel="Sort" title="Sort" size="dense" menuWidth={190} showDescriptions={false} options={SORTS} />
+            <UnderlineDropdown id="adm-sort" value={sort} onChange={value => setSort(value as PresetSortKey)} ariaLabel="Sort scenes" menuLabel="Sort" title="Sort" size="dense" menuWidth={190} showDescriptions={false} options={SORTS} />
             <UnderlineDropdown id="adm-status-filter" value={filter.status} onChange={value => patchFilter({ status: value })} ariaLabel="Filter by status" menuLabel="Status" title="Status" size="dense" menuWidth={190} menuAlign="end" showDescriptions={false}
               options={STATUS_FILTERS.map(option => ({ value: option.value, label: `${option.value === ALL ? 'All Statuses' : option.label} (${counts[option.value as keyof typeof counts].toLocaleString()})` }))} />
           </div>
@@ -184,16 +184,16 @@ export function PresetCatalogPane({ presets, packs, section, active = true, onSa
               onClick={() => setChecked(current => { const next = new Set(current); for (const preset of visible) { if (allVisibleChecked) next.delete(preset.record.id); else next.add(preset.record.id) } return next })}>
               {allVisibleChecked ? 'Clear selection' : 'Select all shown'}
             </button>
-            <span className="adm-count" role="status" aria-live="polite"><strong>{visible.length.toLocaleString()}</strong> of {presets.length.toLocaleString()} presets</span>
+            <span className="adm-count" role="status" aria-live="polite"><strong>{visible.length.toLocaleString()}</strong> of {presets.length.toLocaleString()} scenes</span>
             <LibraryViewToggle view={view} onChange={setView} />
           </div>
           <div className="adm-table-wrap adm-list" aria-live="polite" onKeyDown={moveSelection}>
-            {visible.length === 0 ? <div className="pmv-empty">No presets match.</div> : view === 'grid'
+            {visible.length === 0 ? <div className="pmv-empty">No scenes match.</div> : view === 'grid'
               ? <div className="adm-grid">{visible.map(preset => <AdminPresetTile key={preset.record.id} {...cardProps(preset)} />)}</div>
               : (
                 <table className="adm-table adm-preset-table">
                   <thead>
-                    <tr><th scope="col" className="adm-cell-check"><span className="adm-visually-hidden">Select</span></th><th scope="col">Preset</th><th scope="col">Engine</th><th scope="col">Category</th><th scope="col">Status</th></tr>
+                    <tr><th scope="col" className="adm-cell-check"><span className="adm-visually-hidden">Select</span></th><th scope="col">Scene</th><th scope="col">Engine</th><th scope="col">Category</th><th scope="col">Status</th></tr>
                   </thead>
                   <tbody>{visible.map(preset => <AdminPresetTableRow key={preset.record.id} {...cardProps(preset)} />)}</tbody>
                 </table>
@@ -208,7 +208,7 @@ export function PresetCatalogPane({ presets, packs, section, active = true, onSa
             </div>
           )}
         </section>
-        <aside className="adm-detail adm-detail--preset" aria-label="Preset details">
+        <aside className="adm-detail adm-detail--preset" aria-label="Scene details">
           <div className="adm-detail-scroll rv-inspector-scroll">
           {selected && edit ? (
             <>
@@ -216,17 +216,17 @@ export function PresetCatalogPane({ presets, packs, section, active = true, onSa
               <PresetCatalogInspector
                 key={`inspector:${selected.record.id}`} preset={selected} shown={shownFor(selected)} edit={edit} problems={problems} busy={busy} packs={packs}
                 onPatch={patchEdit}
-                onAddToPack={packId => void run(async () => { await onAddToPack(selected, packId); say('Preset added to pack.') })} onRemoveFromPack={packId => void run(async () => { await onRemoveFromPack(selected, packId); say('Preset removed from pack.') })}
+                onAddToPack={packId => void run(async () => { await onAddToPack(selected, packId); say('Scene added to pack.') })} onRemoveFromPack={packId => void run(async () => { await onRemoveFromPack(selected, packId); say('Scene removed from pack.') })}
               />
             </>
-          ) : <p className="adm-empty adm-inspector-empty">Select a preset to see it and edit its details.</p>}
+          ) : <p className="adm-empty adm-inspector-empty">Select a scene to see it and edit its details.</p>}
           </div>
         </aside>
       </div>
       {active && confirm && createPortal(
         <ConfirmDialog
-          title={confirm.status === 'archived' ? `Archive ${confirm.targets.length === 1 ? shownFor(confirm.targets[0]!).name : `${confirm.targets.length} presets`}?` : confirm.status === 'published' ? `Publish ${confirm.targets.length} presets?` : `Set ${confirm.targets.length} presets to ${STATUS_LABELS[confirm.status].toLowerCase()}?`}
-          message={confirm.status === 'archived' ? 'Archived presets are marked as retired for the store. Their saved name, description, category, tags and order stay as they are.' : `This saves the status of ${confirm.targets.length} presets, together with any unsaved changes to them.`}
+          title={confirm.status === 'archived' ? `Archive ${confirm.targets.length === 1 ? shownFor(confirm.targets[0]!).name : `${confirm.targets.length} scenes`}?` : confirm.status === 'published' ? `Publish ${confirm.targets.length} scenes?` : `Set ${confirm.targets.length} scenes to ${STATUS_LABELS[confirm.status].toLowerCase()}?`}
+          message={confirm.status === 'archived' ? 'Archived scenes are marked as retired for the store. Their saved name, description, category, tags and order stay as they are.' : `This saves the status of ${confirm.targets.length} scenes, together with any unsaved changes to them.`}
           confirmLabel={confirm.status === 'archived' ? 'Archive' : confirm.status === 'published' ? 'Publish' : `Set to ${STATUS_LABELS[confirm.status]}`} danger={confirm.status === 'archived'} confirmTone={confirm.status === 'archived' ? 'default' : 'primary'} iconTone="neutral"
           busy={busy} onCancel={() => setConfirm(null)} onConfirm={() => { const pending = confirm; setConfirm(null); void applyStatus(pending.targets, pending.status) }}
         />, document.body

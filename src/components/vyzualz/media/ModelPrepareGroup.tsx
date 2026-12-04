@@ -38,7 +38,7 @@ export function ModelPrepareGroup({ assetId, ownerId, version, available, disabl
       {selected?.message && <p>{selected.message}</p>}
     </div>
     {selected?.status === 'error' && binding && <IconChipButton labeled onClick={() => preparation.retry(binding)}>Retry preparation</IconChipButton>}
-    {selected && <p className="rv-ctrl-description">Live Use memory: {mib(totalBytes)} / {mib(preparation.memoryBudget)} estimated. Presets may still need to prepare their lighting and effects.</p>}
+    {selected && <p className="rv-ctrl-description">Live Use memory: {mib(totalBytes)} / {mib(preparation.memoryBudget)} estimated. Scenes may still need to prepare their lighting and effects.</p>}
     {state.preferenceError && <p role="alert">{state.preferenceError}</p>}
   </Collapsible>
 }

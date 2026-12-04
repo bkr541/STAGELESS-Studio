@@ -60,7 +60,7 @@ function contextualHint(target: ReactPerformanceActionTarget, actions: readonly 
     : target.engineId === 'canvas'
       ? 'CANVAS'
       : 'Reactive Constellation'
-  return `${keys} = ${label} actions · remaining slots = presets`
+  return `${keys} = ${label} actions · remaining slots = scenes`
 }
 
 export function ReactPerformancePads({ embedded = false, mirror = false, presentation = 'compact', editor, range, isPadUsable }: {

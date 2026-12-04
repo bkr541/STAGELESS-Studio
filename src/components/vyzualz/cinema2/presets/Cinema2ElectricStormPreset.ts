@@ -90,7 +90,7 @@ const CINEMA2_ELECTRIC_STORM_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePre
     Object.freeze({ id: 'music.phrase' as const, requirement: 'optional' as const, purpose: 'Phrase-boundary storm variation.' }),
     Object.freeze({ id: 'music.section' as const, requirement: 'optional' as const, purpose: 'Section-change storm variation.' }),
     Object.freeze({ id: 'music.drop' as const, requirement: 'optional' as const, purpose: 'Drop-entry hero strikes.' }),
-    Object.freeze({ id: 'visual-director.significance' as const, requirement: 'optional' as const, purpose: 'Preset-agnostic visual significance and transition authority.' }),
+    Object.freeze({ id: 'visual-director.significance' as const, requirement: 'optional' as const, purpose: 'Scene-agnostic visual significance and transition authority.' }),
     Object.freeze({ id: 'media.image' as const, requirement: 'optional' as const, purpose: 'Engine-owned Electric Storm media slots.' }),
     Object.freeze({ id: 'media.video' as const, requirement: 'optional' as const, purpose: 'Engine-owned Electric Storm media slots.' }),
     Object.freeze({ id: 'media.svg' as const, requirement: 'optional' as const, purpose: 'Engine-owned Electric Storm media slots.' }),

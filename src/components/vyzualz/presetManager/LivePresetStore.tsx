@@ -7,7 +7,7 @@ export function LivePresetStore() {
   const source = useStoreCatalogSource()
   if (source.status === 'loading') {
     return (
-      <div className="pms-root" role="status" aria-label="Preset Store">
+      <div className="pms-root" role="status" aria-label="Scene Store">
         <div className="pms-empty">Loading the store…</div>
       </div>
     )

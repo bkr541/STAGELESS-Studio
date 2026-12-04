@@ -383,7 +383,7 @@ export function PixGridDeckBuilderInspector({
                   size="compact"
                 />
               </Field>
-              <small>Preset default · pair and scene overrides take precedence.</small>
+              <small>Scene default · pair and scene overrides take precedence.</small>
               <button
                 type="button"
                 className="sm-deck-reset-motion"
@@ -565,14 +565,14 @@ export function PixGridDeckBuilderInspector({
                 disabled={!readiness?.ready || upload.active || deck.presetCreated}
                 onClick={onCreatePreset}
               >
-                {deck.presetCreated ? 'Preset Created' : 'Create Preset'}
+                {deck.presetCreated ? 'Scene Created' : 'Create Scene'}
               </button>
             </section>
 
             {ship && (
               <section className="sm-deck-inspector-section sm-deck-ship" aria-label="Export for shipping">
                 <h3>Shipping (development only)</h3>
-                <small>Writes this Deck into the repository as a built-in preset: a manifest plus images resized to 512 px. Pick the repository root.</small>
+                <small>Writes this Deck into the repository as a built-in scene: a manifest plus images resized to 512 px. Pick the repository root.</small>
                 <button type="button" onClick={ship.onExport} disabled={!readiness?.ready || ship.busy}>{ship.busy ? 'Exporting…' : 'Export for shipping…'}</button>
                 {ship.message && <DrawerNotice tone="success" role="status" title="Exported">{ship.message}</DrawerNotice>}
                 {ship.error && <DrawerNotice tone="error" role="alert" title="Export failed">{ship.error}</DrawerNotice>}

@@ -3215,7 +3215,7 @@ describe('ShowManagerView production shell', () => {
       await Promise.resolve()
     })
 
-    const presetTrigger = container.querySelector<HTMLButtonElement>('button[aria-label="Show Manager PixGrid preset"]')
+    const presetTrigger = container.querySelector<HTMLButtonElement>('button[aria-label="Show Manager PixGrid scene"]')
     expect(presetTrigger?.textContent).toContain('Test PixGrid')
     expect(presetTrigger?.closest('.sm-inspector')).not.toBeNull()
     expect(presetTrigger?.closest('.sm-topbar')).toBeNull()

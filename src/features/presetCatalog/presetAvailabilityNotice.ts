@@ -9,7 +9,7 @@ export function reportUnavailablePreset(presetKey: string, name: string, availab
   const now = Date.now()
   if (now - (recent.get(presetKey) ?? 0) < 10_000) return
   recent.set(presetKey, now)
-  notify('react', { tone: 'warning', title: 'Preset unavailable', message: presetUnavailableMessage(name, availability) })
+  notify('react', { tone: 'warning', title: 'Scene unavailable', message: presetUnavailableMessage(name, availability) })
 }
 
 /**

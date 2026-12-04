@@ -76,7 +76,7 @@ const PRESET_MANAGER_STAGE_TABS: readonly UnderlineTabOption<PresetManagerStageT
 ]
 
 const PRESET_MANAGER_TABS = [
-  { id: 'presets', label: 'Presets' },
+  { id: 'presets', label: 'Scenes' },
   { id: 'favorites', label: 'Favorites' },
   { id: 'custom', label: 'Custom' },
 ] as const
@@ -141,11 +141,11 @@ function PresetInfoPanel({ preset, onEditDeck }: {
   }, [loadCollections, loadOrganization])
 
   return (
-    <div className="rv-workspace-panel pmv-info-panel" aria-label={`${preset.name} preset information`}>
+    <div className="rv-workspace-panel pmv-info-panel" aria-label={`${preset.name} scene information`}>
       <div className="rv-workspace-panel-body">
         <div className="rv-inspector rv-inspector-scroll">
           <div className="rv-ctrl-group">
-            <Collapsible label="Preset Info">
+            <Collapsible label="Scene Info">
               <div className="pmv-info-grid">
                 <InfoRow label="Name" value={preset.name} wide />
                 <InfoRow label="Description" value={preset.description} wide />
@@ -160,7 +160,7 @@ function PresetInfoPanel({ preset, onEditDeck }: {
             </Collapsible>
             {deckId && (
               <Collapsible label="Custom Workflow" defaultOpen>
-                <div className="rv-ctrl-info rv-control-helper-copy">This preset was built from your own images in the PixGrid Deck Builder.</div>
+                <div className="rv-ctrl-info rv-control-helper-copy">This scene was built from your own images in the PixGrid Deck Builder.</div>
                 <div className="rv-ctrl-action-row pmv-custom-workflow">
                   <IconChipButton onClick={() => onEditDeck(deckId)}>Edit Deck</IconChipButton>
                 </div>
@@ -418,13 +418,13 @@ export function PresetManagerView() {
   }
 
   return (
-    <main className="pmv-root" aria-label="Preset Manager">
+    <main className="pmv-root" aria-label="Scene Manager">
       <ApplicationHeaderControls fallbackWhenUnavailable>
         <header className="pmv-header">
           {/* Create, Save, Duplicate and Delete are placeholders: presets have no create/save/duplicate/delete actions yet. */}
-          <HeaderControlGroup label="Preset Manager controls">
+          <HeaderControlGroup label="Scene Manager controls">
             <HeaderIconKey
-              label="Create preset"
+              label="Create scene"
               icon={<HeaderActionIcon action="create" />}
               onClick={NOOP}
             />
@@ -434,16 +434,16 @@ export function PresetManagerView() {
               pressed={deckBuilder.active}
               onClick={() => openDeckBuilder(null)}
             />
-            <HeaderIconKey label="Save preset" icon={<SaveGlyph />} onClick={NOOP} />
-            <HeaderIconKey label="Duplicate preset" icon={<HeaderActionIcon action="duplicate" />} onClick={NOOP} />
-            <HeaderIconKey label="Delete preset" icon={<HeaderActionIcon action="delete" />} danger onClick={NOOP} />
+            <HeaderIconKey label="Save scene" icon={<SaveGlyph />} onClick={NOOP} />
+            <HeaderIconKey label="Duplicate scene" icon={<HeaderActionIcon action="duplicate" />} onClick={NOOP} />
+            <HeaderIconKey label="Delete scene" icon={<HeaderActionIcon action="delete" />} danger onClick={NOOP} />
           </HeaderControlGroup>
           <div className="pmv-summary">
             <VyzualzHeaderActions page="preset-manager" />
           </div>
         </header>
       </ApplicationHeaderControls>
-      <section className="pmv-workspace" aria-label="Preset Manager workspace">
+      <section className="pmv-workspace" aria-label="Scene Manager workspace">
         <div
           className="vz-content pmv-content"
           data-left-collapsed={leftCollapsed ? 'true' : 'false'}
@@ -451,7 +451,7 @@ export function PresetManagerView() {
         >
           <WorkspaceRail
             side="left"
-            label="Preset Library"
+            label="Scene Library"
             collapsed={leftCollapsed}
             onToggleCollapsed={() => setLeftCollapsed(value => !value)}
             className="rw-frame--left fw-surface"
@@ -459,14 +459,14 @@ export function PresetManagerView() {
             <RailWindowHeader
               side="left"
               icon={<AppIcon kind="layers" size={15} color="currentColor" aria-hidden="true" />}
-              label="Preset Library"
+              label="Scene Library"
             />
             <div className="vz-panel vz-media-browser vz-media-browser--manager pmv-browser">
               <UnderlineTabs
                 tabs={PRESET_MANAGER_TABS}
                 activeTab={tab}
                 onChange={setTab}
-                ariaLabel="Preset library views"
+                ariaLabel="Scene library views"
                 className="pmv-tabs vz-filter-tabs dv-underline-tabs--equal"
               />
               <PresetSearchRow
@@ -479,9 +479,9 @@ export function PresetManagerView() {
                     value={category}
                     options={categoryOptions(presetList)}
                     onChange={value => setCategory(value)}
-                    ariaLabel="Preset category"
-                    menuLabel="Preset category"
-                    title="Preset category"
+                    ariaLabel="Scene category"
+                    menuLabel="Scene category"
+                    title="Scene category"
                     size="dense"
                     menuWidth={180}
                     showDescriptions={false}
@@ -492,22 +492,22 @@ export function PresetManagerView() {
               <div className="vz-media-scroll pmv-list" aria-live="polite">
                 <div className="pmv-card-list">
                   {visiblePresets.map(preset => <PresetCard key={preset.id} preset={preset} active={preset.id === selectedId} favorite={favoriteIds.has(preset.id)} onSelect={() => activatePreset(preset)} onToggleFavorite={() => toggleFavorite(preset.id)} />)}
-                  {visiblePresets.length === 0 && <div className="pmv-empty">No presets match this view.</div>}
+                  {visiblePresets.length === 0 && <div className="pmv-empty">No scenes match this view.</div>}
                 </div>
               </div>
             </div>
           </WorkspaceRail>
-          <div className="pmv-stage fw-surface" aria-label="Preset Manager detail workspace">
+          <div className="pmv-stage fw-surface" aria-label="Scene Manager detail workspace">
             <RailWindowHeader
               side="left"
               icon={<AppIcon kind="monitor" size={15} color="currentColor" aria-hidden="true" />}
-              label="Preset Preview"
+              label="Scene Preview"
             />
             <UnderlineTabs
               tabs={PRESET_MANAGER_STAGE_TABS}
               activeTab={stageTab}
               onChange={setStageTab}
-              ariaLabel="Preset Manager workspace views"
+              ariaLabel="Scene Manager workspace views"
               className="rv-main-workspace-tabs pmv-preview-tabs"
             />
             {stageTab === 'store' ? (
@@ -515,10 +515,10 @@ export function PresetManagerView() {
             ) : stageTab === 'downloads' ? (
               <section className="pms-downloads" aria-label="My Downloads">
                 <h3>My Downloads</h3>
-                <p>Packs and presets you download will appear here. Coming soon.</p>
+                <p>Packs and scenes you download will appear here. Coming soon.</p>
               </section>
             ) : (
-              <div className="pmv-preview-group" role="group" aria-label="Preset preview">
+              <div className="pmv-preview-group" role="group" aria-label="Scene preview">
                 {/* The modal uses the same exclusive live renderer. Retire the background
                     preview until Done/Close, including the creation confirmation. */}
                 {deckBuilder.active ? null : selectedPreset?.activation === 'cinema2' && selectedCinema2PresetId && CAN_HOST_CINEMA2_STAGE ? (
@@ -556,7 +556,7 @@ export function PresetManagerView() {
           </div>
           <WorkspaceRail
             side="right"
-            label="Preset Inspector"
+            label="Scene Inspector"
             collapsed={rightCollapsed}
             onToggleCollapsed={() => setRightCollapsed(value => !value)}
             className="rw-frame--right pmv-inspector fw-surface"
@@ -570,7 +570,7 @@ export function PresetManagerView() {
               tabs={PRESET_MANAGER_INSPECTOR_TABS}
               activeTab={activeRightPanel}
               onChange={setActiveRightPanel}
-              ariaLabel="Preset Manager inspector panels"
+              ariaLabel="Scene Manager inspector panels"
               className="rv-main-workspace-tabs"
               variant="underline"
             />

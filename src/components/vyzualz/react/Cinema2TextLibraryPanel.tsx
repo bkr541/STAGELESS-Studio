@@ -23,7 +23,7 @@ import './Cinema2TextLibraryPanel.css'
 
 export function Cinema2TextLibraryPanel({ runtime, mode = 'source' }: { runtime: Cinema2Runtime | null; mode?: 'source' | 'pool' }) {
   const presetId = runtime?.getCompiledPresetPlan().presetId
-  if (!runtime || !isCinema2TextPreset(presetId)) return <div className="rv-ctrl-info">Select a text preset to open its text scene library.</div>
+  if (!runtime || !isCinema2TextPreset(presetId)) return <div className="rv-ctrl-info">Select a text scene to open its text scene library.</div>
   return <TextLibrary key={`${presetId}:${mode}`} runtime={runtime} presetId={presetId} mode={mode} />
 }
 function TextLibrary({ runtime, presetId, mode }: { runtime: Cinema2Runtime; presetId: Cinema2TextPresetId; mode: 'source' | 'pool' }) {

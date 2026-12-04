@@ -4086,7 +4086,7 @@ function normalizeCanvasPresetOverride(value: unknown, presetId: CanvasPresetId)
     presetId: rawPresetId,
     label: typeof value.label === 'string' && value.label.trim().length > 0
       ? value.label
-      : (source === 'auto' ? 'Auto-selected preset' : 'User-selected preset'),
+      : (source === 'auto' ? 'Auto-selected scene' : 'User-selected scene'),
   }
 }
 
@@ -5530,10 +5530,10 @@ export const useReactStore = create<ReactStoreState>()(
       cinema2Workspace: createEmptyCinema2WorkspaceDocument(),
       activateCinema2Workspace: (request) => {
         if (blockTextSceneNavigation(() => { get().activateCinema2Workspace(request) })) {
-          return { ok: false, document: get().cinema2Workspace, state: null, diagnostics: [{ code: 'CINEMA2_TEXT_SCENE_NAVIGATION_PENDING', message: 'Resolve unsaved Text Scene changes before switching presets.', path: '$.activePresetId' }] }
+          return { ok: false, document: get().cinema2Workspace, state: null, diagnostics: [{ code: 'CINEMA2_TEXT_SCENE_NAVIGATION_PENDING', message: 'Resolve unsaved Text Scene changes before switching scenes.', path: '$.activePresetId' }] }
         }
         if (!presetUsableOrReport('cinema2', request.presetId, cinema2NativePresetRegistry.get(request.presetId)?.metadata.name)) {
-          return { ok: false, document: get().cinema2Workspace, state: null, diagnostics: [{ code: 'CINEMA2_PRESET_UNAVAILABLE', message: 'This preset is not available.', path: '$.activePresetId' }] }
+          return { ok: false, document: get().cinema2Workspace, state: null, diagnostics: [{ code: 'CINEMA2_PRESET_UNAVAILABLE', message: 'This scene is not available.', path: '$.activePresetId' }] }
         }
         const result = activateCinema2WorkspaceDocument(get().cinema2Workspace, request)
         if (result.ok) set({ cinema2Workspace: result.document })
@@ -5839,7 +5839,7 @@ export const useReactStore = create<ReactStoreState>()(
         ) {
           return pixGridDeckFailure({
             code: 'deck-not-ready',
-            message: 'Every enabled Deck image and transition must be ready before creating a Preset.',
+            message: 'Every enabled Deck image and transition must be ready before creating a Scene.',
             path: 'readiness',
           })
         }
@@ -5850,7 +5850,7 @@ export const useReactStore = create<ReactStoreState>()(
           presetCreated: true,
         }).deck
         if (!nextDeck) {
-          return pixGridDeckFailure({ code: 'invalid-deck', message: 'The PixGrid Deck Preset could not be created.' })
+          return pixGridDeckFailure({ code: 'invalid-deck', message: 'The PixGrid Deck Scene could not be created.' })
         }
         const nextDecks = state.pixGridDecks.map(deck => deck.id === deckId ? nextDeck : deck)
         const transition = buildPixGridDeckHistoryPatch(state, nextDecks)
@@ -7119,7 +7119,7 @@ export const useReactStore = create<ReactStoreState>()(
             }
           : {}
 
-        const nextLabel = label ?? 'Auto-selected preset'
+        const nextLabel = label ?? 'Auto-selected scene'
         const presetChanged = Boolean(
           preset && (
             state.selectedCanvasPresetId !== preset.id ||
@@ -7177,7 +7177,7 @@ export const useReactStore = create<ReactStoreState>()(
           canvasPresetOverride: {
             source: 'manual' as const,
             presetId: preset.id,
-            label: 'User-selected preset',
+            label: 'User-selected scene',
           },
         }
       }),
@@ -7196,7 +7196,7 @@ export const useReactStore = create<ReactStoreState>()(
           canvasPresetOverride: {
             source: 'manual' as const,
             presetId: state.selectedCanvasPresetId,
-            label: 'User-adjusted preset',
+            label: 'User-adjusted scene',
           },
         }
       }),
@@ -7208,7 +7208,7 @@ export const useReactStore = create<ReactStoreState>()(
           canvasPresetOverride: {
             source: 'manual' as const,
             presetId: preset.id,
-            label: 'User-selected preset',
+            label: 'User-selected scene',
           },
         }
       }),
@@ -9249,7 +9249,7 @@ export const useReactStore = create<ReactStoreState>()(
               canvasPresetOverride: {
                 source: 'manual' as const,
                 presetId: preset.id,
-                label: 'Performance pad preset',
+                label: 'Performance pad scene',
               },
               performancePadTransition: null,
             }

@@ -106,7 +106,7 @@ describe('Preset Catalog: library', () => {
   it('shows every preset as a table row with its artwork, name and status, and counts each status in the filter dropdown', async () => {
     expect(names()).toEqual(['alpha', 'bravo', 'charlie', 'delta'])
     expect(qa('.adm-list [data-preset-id]').every(row => row.tagName === 'TR' && row.querySelector('img.rv-preset-blueprint-image'))).toBe(true)
-    expect(qa('th').map(cell => cell.textContent)).toEqual(['Select', 'Preset', 'Engine', 'Category', 'Status'])
+    expect(qa('th').map(cell => cell.textContent)).toEqual(['Select', 'Scene', 'Engine', 'Category', 'Status'])
     expect(q('[data-preset-id="cinema2:alpha"]')!.getAttribute('data-status')).toBe('published')
     expect(q('[data-preset-id="cinema2:bravo"]')!.getAttribute('data-status')).toBe('draft')
     expect(q('[data-preset-id="cinema2:charlie"]')!.getAttribute('data-status')).toBe('unset')
@@ -114,7 +114,7 @@ describe('Preset Catalog: library', () => {
     await openStatus()
     expect(statusLabels()).toEqual(['All Statuses (4)', 'Not set (2)', 'Designing (0)', 'Draft (1)', 'Published (1)', 'Archived (0)', 'Switched Off (0)'])
     await click(statusOptions()[0]!)
-    expect(q('.adm-count')!.textContent).toBe('4 of 4 presets')
+    expect(q('.adm-count')!.textContent).toBe('4 of 4 scenes')
   })
 
   it('opens with the first preset selected, so the detail panel is never empty', () => {
@@ -138,7 +138,7 @@ describe('Preset Catalog: library', () => {
     expect(detail.querySelector('.adm-preview-title h2')!.textContent).toBe('Bravo')
     expect(q('tr[data-preset-id="cinema2:bravo"]')!.classList.contains('is-selected')).toBe(true)
     // Clicking anywhere on the row opens the preset, not only its name.
-    await click(q('tr[data-preset-id="cinema2:charlie"] td:nth-child(3)'))
+    await click(q('tr[data-scene-id="cinema2:charlie"] td:nth-child(3)'))
     expect(detail.querySelector('.adm-preview-title h2')!.textContent).toBe('Charlie')
   })
 
@@ -152,7 +152,7 @@ describe('Preset Catalog: library', () => {
     expect(statusLabels()).toEqual(['All Statuses (1)', 'Not set (1)', 'Designing (0)', 'Draft (0)', 'Published (0)', 'Archived (0)', 'Switched Off (0)'])
     await click(statusOptions()[0]!)
     await type(q<HTMLInputElement>('.dv-library-search-input')!, 'zzz')
-    expect(q('.pmv-empty')!.textContent).toBe('No presets match.')
+    expect(q('.pmv-empty')!.textContent).toBe('No scenes match.')
   })
 
   it('switches between the table and the poster grid, with the same presets and statuses', async () => {
@@ -228,10 +228,10 @@ describe('Preset Catalog: preview and inspector', () => {
     const detail = q('.adm-detail-scroll')!
     expect(detail.querySelector('[role="tablist"]')).toBeNull()
     expect([...detail.querySelectorAll('.drc-header')].map(button => button.textContent)).toEqual([
-      'Publishing', 'Preset Info', 'Tags & Collections', 'Store Listing', 'Technical', 'In the App',
+      'Publishing', 'Scene Info', 'Tags & Collections', 'Store Listing', 'Technical', 'In the App',
     ])
     expect(field('Store Title')).toBeInstanceOf(HTMLInputElement)
-    expect(field('Preset ID').readOnly).toBe(true)
+    expect(field('Scene ID').readOnly).toBe(true)
     expect(detail.querySelector('.adm-inapp-grid')).not.toBeNull()
   })
 
@@ -266,8 +266,8 @@ describe('Preset Catalog: preview and inspector', () => {
 
   it('will not save a preset with no name, and says why', async () => {
     await type(field('Name'), '   ')
-    expect(q('.adm-field-error')!.textContent).toBe('A preset needs a name.')
-    expect(headerKey(/Publish preset/).disabled).toBe(true)
+    expect(q('.adm-field-error')!.textContent).toBe('A scene needs a name.')
+    expect(headerKey(/Publish scene/).disabled).toBe(true)
   })
 
   it('has no Save, Discard or Reset buttons in the inspector: they are icons in the page header', async () => {
@@ -283,10 +283,10 @@ describe('Preset Catalog: preview and inspector', () => {
     await click(headerKey(/Save changes/))
     expect(calls.saveMany[0]!.map(change => [change.preset.record.sourceId, change.row?.name, change.row?.publication_status])).toEqual([['alpha', 'Alpha Two', 'published']])
     expect(q('[data-preset-id="cinema2:alpha"]')!.textContent).not.toContain('Modified')
-    expect(useNotificationStore.getState().events.admin[0]).toMatchObject({ tone: 'success', title: 'Saved', message: 'Saved 1 preset.' })
+    expect(useNotificationStore.getState().events.admin[0]).toMatchObject({ tone: 'success', title: 'Saved', message: 'Saved 1 scene.' })
     expect(q('.adm-inspector-notice')).toBeNull()
-    expect(host.textContent).not.toContain('Saved 1 preset.')
-    expect(drawerText()).toContain('Saved 1 preset.')
+    expect(host.textContent).not.toContain('Saved 1 scene.')
+    expect(drawerText()).toContain('Saved 1 scene.')
   })
 
   it('resets the open preset to what the app ships from the header, and only when it has a saved change', async () => {
@@ -305,7 +305,7 @@ describe('Preset Catalog: publishing', () => {
     await type(field('Name'), 'Charlie Prime')
     expect(q('.adm-publish button')).toBeNull()
     expect(q('.adm-bulk button[aria-label="Publish"]')).toBeNull()
-    await click(headerKey(/Publish preset/))
+    await click(headerKey(/Publish scene/))
     expect(calls.saveMany).toHaveLength(1)
     expect(calls.saveMany[0]).toEqual([{ preset: expect.objectContaining({ name: 'Charlie' }), row: expect.objectContaining({ preset_key: 'charlie', name: 'Charlie Prime', publication_status: 'published' }) }])
     expect(q('[data-preset-id="cinema2:charlie"]')!.getAttribute('data-status')).toBe('published')
@@ -341,10 +341,10 @@ describe('Preset Catalog: publishing', () => {
   it('sets several presets to Designing from the bulk bar, after a confirmation', async () => {
     await click(byLabel('Select Charlie for bulk actions')); await click(byLabel('Select Delta for bulk actions'))
     await click(qa('.adm-bulk button').find(button => button.textContent === 'Designing')!)
-    expect(document.body.textContent).toContain('Set 2 presets to designing?')
+    expect(document.body.textContent).toContain('Set 2 scenes to designing?')
     await click([...document.querySelectorAll('button')].find(button => button.textContent === 'Set to Designing') ?? null)
     expect(calls.saveMany[0]!.map(change => [change.preset.record.sourceId, change.row?.publication_status])).toEqual([['charlie', 'designing'], ['delta', 'designing']])
-    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('2 presets set to designing.')
+    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('2 scenes set to designing.')
   })
 
   it('asks before archiving, saves nothing if it is cancelled, and archives once it is confirmed', async () => {
@@ -363,8 +363,8 @@ describe('Preset Catalog: publishing', () => {
   it('publishes several presets at once from the header, after a confirmation, and clears the selection', async () => {
     await click(byLabel('Select Charlie for bulk actions')); await click(byLabel('Select Delta for bulk actions'))
     expect(q('.adm-bulk')!.textContent).toContain('2 selected')
-    await click(headerKey(/Publish 2 presets/))
-    expect(document.body.textContent).toContain('Publish 2 presets?')
+    await click(headerKey(/Publish 2 scenes/))
+    expect(document.body.textContent).toContain('Publish 2 scenes?')
     expect(calls.saveMany).toHaveLength(0)
     await click([...document.querySelectorAll('button')].find(button => button.textContent === 'Publish' && button.closest('[role="dialog"], .dv-confirm, [class*="confirm"]')) ?? null)
     expect(calls.saveMany[0]!.map(change => [change.preset.record.sourceId, change.row?.publication_status])).toEqual([['charlie', 'published'], ['delta', 'published']])
@@ -387,7 +387,7 @@ describe('Preset Catalog: publishing', () => {
 
 describe('Preset Catalog: header actions and saving everything', () => {
   it('puts Save, Publish, Reset to shipped and Discard in the page header as icons, Save and Discard enabled only while there are unsaved changes', async () => {
-    expect(qa('[data-testid="header-actions"] button').map(button => button.getAttribute('aria-label'))).toEqual(['Save changes', 'Publish preset', 'Reset to shipped', 'Discard unsaved changes'])
+    expect(qa('[data-testid="header-actions"] button').map(button => button.getAttribute('aria-label'))).toEqual(['Save changes', 'Publish scene', 'Reset to shipped', 'Discard unsaved changes'])
     expect(headerKey(/Save changes/).disabled).toBe(true)
     expect(headerKey(/Discard/).disabled).toBe(true)
     await type(field('Name'), 'Alpha Two')
@@ -403,7 +403,7 @@ describe('Preset Catalog: header actions and saving everything', () => {
     expect(calls.saveMany).toHaveLength(1)
     expect(calls.saveMany[0]!.map(change => [change.preset.record.sourceId, change.row?.name])).toEqual([['alpha', 'Alpha Two'], ['bravo', 'Bravo Two']])
     expect(qa('.adm-edited').length + qa('.adm-list [data-preset-id]').filter(card => card.textContent?.includes('Modified')).length).toBe(0)
-    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('Saved 2 presets.')
+    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('Saved 2 scenes.')
   })
 
   it('keeps a bulk save confirmation out of the inspector until the Notifications bell is opened', async () => {
@@ -412,7 +412,7 @@ describe('Preset Catalog: header actions and saving everything', () => {
     await click(byLabel('Select Bravo')); await type(field('Name'), 'Bravo Two')
     await click(headerKey(/Save changes/))
 
-    const message = 'Saved 2 presets.'
+    const message = 'Saved 2 scenes.'
     expect(calls.saveMany).toHaveLength(1)
     expect(document.body.querySelector('.vz-notifications-drawer')).toBeNull()
     expect(host.textContent).not.toContain(message)

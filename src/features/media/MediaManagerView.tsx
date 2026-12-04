@@ -329,7 +329,7 @@ export function MediaManagerView({ onOpenLyricManager }: MediaManagerViewProps) 
       {revertModelOpen && <ConfirmDialog title={modelAsset ? 'Revert to saved version?' : 'Reset model?'} message="Your unsaved changes to this model will be discarded." confirmLabel={modelAsset ? 'Revert' : 'Reset'}
         onCancel={() => setRevertModelOpen(false)}
         onConfirm={() => { const state = useModelEditorStore.getState(); if (state.error && state.asset) void state.reloadLatest(); else state.revert(); setRevertModelOpen(false) }} />}
-      {deleteModelOpen && <ConfirmDialog title="Delete 3D Model" message="Delete this model, all versions and unsaved edits? Projects or presets referring to it will show a missing-model warning."
+      {deleteModelOpen && <ConfirmDialog title="Delete 3D Model" message="Delete this model, all versions and unsaved edits? Projects or scenes referring to it will show a missing-model warning."
         confirmLabel={modelAsset?.status === 'deletion_pending' ? 'Retry Delete' : 'Delete'} busy={modelStatus === 'deleting'} notice={modelError ?? undefined} noticeTitle="Deletion incomplete" noticeTone="error"
         onCancel={() => setDeleteModelOpen(false)} onConfirm={() => { void useModelEditorStore.getState().deleteModel().then(ok => { if (ok) setDeleteModelOpen(false) }) }} />}
       {needsModelGuard ? <UnsavedModelChangesDialog open={pending !== null} onCancel={() => setPending(null)} onProceed={proceed} />

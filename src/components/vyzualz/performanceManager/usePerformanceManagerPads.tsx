@@ -45,14 +45,14 @@ export function usePerformanceManagerPads(engine: ReactLiveEngineId, presets: re
       // Revalidate the catalog and target at confirmation, not just at drop time.
       const preset = presets.find(p => p.id === pending.preset.id)
       if (!pad || !preset || engine !== pending.engine) {
-        post('Preset could not be linked', 'The preset or pad is no longer available. Drag the preset again.', 'error')
+        post('Scene could not be linked', 'The scene or pad is no longer available. Drag the scene again.', 'error')
       } else {
         const reactPreset = state.reactPresets.find(p => p.id === preset.id && p.engine === engine)
         state.updatePerformancePad(pad.id, { label: preset.name, assignmentOverridesAction: true,
           ...(reactPreset ? { presetId: preset.id, destination: null } : { presetId: null, destination: { schemaVersion: 1, engineId: engine, presetId: preset.id } }) })
         const saved = useReactStore.getState().performancePads.find(p => p.id === pad.id)
-        if (saved?.presetId || saved?.destination) post('Preset linked to pad', `${preset.name} is now linked to performance pad ${pad.keyBinding.toUpperCase()} throughout the application.`, 'success')
-        else post('Preset could not be linked', 'This preset is no longer available. Choose another preset.', 'error')
+        if (saved?.presetId || saved?.destination) post('Scene linked to pad', `${preset.name} is now linked to performance pad ${pad.keyBinding.toUpperCase()} throughout the application.`, 'success')
+        else post('Scene could not be linked', 'This scene is no longer available. Choose another scene.', 'error')
       }
     } else if (pending.kind === 'clearAll') {
       useReactStore.setState({ performancePads: state.performancePads.map(empty), activePadId: null, performancePadTransition: null })
@@ -83,11 +83,11 @@ export function usePerformanceManagerPads(engine: ReactLiveEngineId, presets: re
       const order = new Map(DEFAULT_PERFORMANCE_PADS.map((p, index) => [p.id, index]))
       useReactStore.setState({ performancePads: [...pads, added].sort((a,b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99)) })
       setSelectedPadId(added.id)
-      post('Performance pad added', `Empty pad ${added.keyBinding.toUpperCase()} is ready for a preset.`, 'success')
-    } else post('Choose a preset and pad', 'Select a preset and a pad, then press Add, or drag a preset directly onto a pad.')
+      post('Performance pad added', `Empty pad ${added.keyBinding.toUpperCase()} is ready for a scene.`, 'success')
+    } else post('Choose a scene and pad', 'Select a scene and a pad, then press Add, or drag a scene directly onto a pad.')
   }
   const toolbar = <>
-    <HeaderIconKey label="Add pad link" title="Link selected preset, or restore the next missing pad" icon={<HeaderActionIcon action="create" />} onClick={add} />
+    <HeaderIconKey label="Add pad link" title="Link selected scene, or restore the next missing pad" icon={<HeaderActionIcon action="create" />} onClick={add} />
     <HeaderIconKey label="Clear pad" icon={<HeaderActionIcon action="clear" />} disabled={!selected} onClick={() => {
       if (!selected) return
       useReactStore.getState().updatePerformancePad(selected.id, empty(selected))
@@ -108,18 +108,18 @@ export function usePerformanceManagerPads(engine: ReactLiveEngineId, presets: re
     const padId = (event.target as Element).closest<HTMLElement>('[data-performance-pad-id]')?.dataset.performancePadId
     try {
       const value: unknown = JSON.parse(event.dataTransfer.getData(PERFORMANCE_PRESET_MIME))
-      if (!value || typeof value !== 'object') throw new Error('Invalid preset')
+      if (!value || typeof value !== 'object') throw new Error('Invalid scene')
       const payload = value as { engineId?: unknown; presetId?: unknown }
       const preset = payload.engineId === engine && typeof payload.presetId === 'string' ? presets.find(p => p.id === payload.presetId) : undefined
-      if (!padId || !preset) throw new Error('Preset no longer available')
+      if (!padId || !preset) throw new Error('Scene no longer available')
       beginLink(padId, preset)
-    } catch { post('Preset could not be dropped', 'Choose a preset from this window and drop it onto a performance pad.', 'error') }
+    } catch { post('Scene could not be dropped', 'Choose a scene from this window and drop it onto a performance pad.', 'error') }
   }
   const target = pending?.kind === 'link' ? pads.find(p => p.id === pending.padId) : null
   const dialog = pending ? <ConfirmDialog
-    title={pending.kind === 'link' ? 'Link preset to performance pad?' : pending.kind === 'reset' ? 'Reset performance pads?' : pending.kind === 'delete' ? 'Delete performance pad?' : 'Clear all performance pad links?'}
-    message={pending.kind === 'link' ? `Are you sure you want to have ${pending.preset.name} linked to performance pad ${target?.keyBinding.toUpperCase() ?? '—'}?` : pending.kind === 'reset' ? 'Restore the default pads and preset assignments throughout the application?' : pending.kind === 'delete' ? 'Remove the selected pad throughout the application?' : 'Remove all preset links while keeping the pad slots?'}
-    notice={pending.kind === 'link' ? 'Linking replaces the current assignment for this pad throughout the application. The preset will load when the pad is performed.' : undefined}
+    title={pending.kind === 'link' ? 'Link scene to performance pad?' : pending.kind === 'reset' ? 'Reset performance pads?' : pending.kind === 'delete' ? 'Delete performance pad?' : 'Clear all performance pad links?'}
+    message={pending.kind === 'link' ? `Are you sure you want to have ${pending.preset.name} linked to performance pad ${target?.keyBinding.toUpperCase() ?? '—'}?` : pending.kind === 'reset' ? 'Restore the default pads and scene assignments throughout the application?' : pending.kind === 'delete' ? 'Remove the selected pad throughout the application?' : 'Remove all scene links while keeping the pad slots?'}
+    notice={pending.kind === 'link' ? 'Linking replaces the current assignment for this pad throughout the application. The scene will load when the pad is performed.' : undefined}
     noticeTitle="Shared performance pad" noticeTone="info"
     confirmLabel={pending.kind === 'link' ? 'Link' : pending.kind === 'reset' ? 'Reset' : pending.kind === 'delete' ? 'Delete' : 'Clear all'}
     danger={pending.kind !== 'link'} confirmTone={pending.kind === 'link' ? 'primary' : 'default'}

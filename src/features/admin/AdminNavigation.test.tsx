@@ -63,7 +63,7 @@ describe('Admin entrance and workspace', () => {
     mount(<AdminView />)
     await act(async () => { await Promise.resolve() })
     const view = container!.querySelector('[data-testid="admin-view"]')!
-    expect([...view.querySelectorAll('[role="tab"]')].map(tab => tab.textContent)).toEqual(['User Accounts', 'Preset Catalog', 'Message Center'])
+    expect([...view.querySelectorAll('[role="tab"]')].map(tab => tab.textContent)).toEqual(['User Accounts', 'Scene Catalog', 'Message Center'])
     act(() => root?.unmount())
     container!.remove()
     fixture.admin = false

@@ -24,8 +24,8 @@ export interface PresetSearchRowProps {
 export function PresetSearchRow({
   query,
   onQueryChange,
-  placeholder = 'Search presets…',
-  ariaLabel = 'Search presets',
+  placeholder = 'Search scenes…',
+  ariaLabel = 'Search scenes',
   className = '',
   trailing,
 }: PresetSearchRowProps) {

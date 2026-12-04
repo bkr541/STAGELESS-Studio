@@ -83,7 +83,7 @@ export function applyRecoverySafeStart(request: RecoveryRequest, deps: RecoveryS
   deps.notifyUser(
     'Recovered from a graphics stall',
     opened
-      ? `STAGELESS restarted its display because ${cause}. It opened ${deps.presetName(id) ?? 'a light preset'} at reduced quality; quality returns to normal in about ${minutes} minutes. Your previous preset is still in the Preset Manager.`
+      ? `STAGELESS restarted its display because ${cause}. It opened ${deps.presetName(id) ?? 'a light scene'} at reduced quality; quality returns to normal in about ${minutes} minutes. Your previous scene is still in the Scene Manager.`
       : `STAGELESS restarted its display because ${cause}. It will run at reduced quality for about ${minutes} minutes.`,
   )
   return opened

@@ -1268,7 +1268,7 @@ export function ShowManagerView() {
       ;(preferred ?? document.querySelector<HTMLButtonElement>('.sm-create-deck-button'))?.focus()
     },
     onPresetCreated: generatedPresetId => setPreviewPresetId(generatedPresetId),
-    onDeleted: () => notify('show-manager', { tone: 'success', title: 'Deck Deleted', message: 'The Deck and its generated Preset were deleted.' }),
+    onDeleted: () => notify('show-manager', { tone: 'success', title: 'Deck Deleted', message: 'The Deck and its generated Scene were deleted.' }),
   })
   const workspaceMode: 'default' | typeof SHOW_MANAGER_PIX_GRID_DECK_BUILDER_MODE = deckBuilder.active ? SHOW_MANAGER_PIX_GRID_DECK_BUILDER_MODE : 'default'
   const {
@@ -2526,19 +2526,19 @@ export function ShowManagerView() {
           {rightInspectorTab === 'inspector' && (
           activeSectionEngineId === 'pixGrid' ? (
             <div className="sm-inspector-scroll">
-              <Collapsible label="Preset" defaultOpen>
+              <Collapsible label="Scene" defaultOpen>
                 <div className="sm-preset-browser">
                   <div className="sm-preset-browser-heading">
                     <span aria-hidden="true"><AppIcon kind={REACT_ENGINE_CATALOG.pixGrid.icon} /></span>
                     <div>
-                      <strong>PixGrid Presets</strong>
-                      <small>{pixGridPresets.length} preset{pixGridPresets.length === 1 ? '' : 's'} available</small>
+                      <strong>PixGrid Scenes</strong>
+                      <small>{pixGridPresets.length} scene{pixGridPresets.length === 1 ? '' : 's'} available</small>
                     </div>
                   </div>
                   <Dropdown
                     id="show-manager-pix-grid-preset"
-                    ariaLabel="Show Manager PixGrid preset"
-                    menuLabel="PixGrid presets"
+                    ariaLabel="Show Manager PixGrid scene"
+                    menuLabel="PixGrid scenes"
                     value={activePreset?.id ?? null}
                     onChange={value => {
                       const preset = pixGridPresets.find(candidate => candidate.id === value)
@@ -2554,8 +2554,8 @@ export function ShowManagerView() {
                       setPreviewPresetId(value)
                     }}
                     options={presetOptions}
-                    placeholder="No PixGrid presets"
-                    emptyMessage="No PixGrid presets"
+                    placeholder="No PixGrid scenes"
+                    emptyMessage="No PixGrid scenes"
                     disabled={pixGridPresets.length === 0}
                     size="compact"
                     className="sm-preset-dropdown"
@@ -2599,7 +2599,7 @@ export function ShowManagerView() {
               {/* The "Validation" group held only this card; it is now listed in the page's Notifications drawer. */}
               <DrawerNotice tone="success" title="PixGrid document · OK">
                 <p>No blocking PixGrid issues detected.</p>
-                <p>Preset controls are connected to the existing PixGrid state.</p>
+                <p>Scene controls are connected to the existing PixGrid state.</p>
               </DrawerNotice>
               <Collapsible label="Document Stats" defaultOpen={false}>
                 <section className="sm-document-stats">
@@ -2852,7 +2852,7 @@ export function ShowManagerView() {
       {deckBuilder.pendingDelete && (
         <ConfirmDialog
           title="Delete Deck"
-          message="Deleting this Deck will delete the Preset too. Are you sure?"
+          message="Deleting this Deck will delete the Scene too. Are you sure?"
           onCancel={deckBuilder.cancelDelete}
           onConfirm={deckBuilder.confirmDelete}
         />

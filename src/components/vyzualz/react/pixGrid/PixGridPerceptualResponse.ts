@@ -288,7 +288,7 @@ export function resolvePixGridTruthfulReactivityStatus(input: {
     message: 'Assignments are executing, but their compiled targets contain no visible cells.',
   }
   if (builtInCanonical && perceptible) return {
-    state: 'canonical-preset-fully-active', label: 'Canonical preset fully active', tone: 'positive', flags,
+    state: 'canonical-preset-fully-active', label: 'Canonical scene fully active', tone: 'positive', flags,
     message: 'Canonical migration, route execution, and visibly perceptible pixel response are all confirmed live.',
   }
   if (perceptible) return {

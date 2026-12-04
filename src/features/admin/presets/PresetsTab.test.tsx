@@ -72,17 +72,17 @@ beforeEach(async () => {
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
   await act(async () => root.render(<ApplicationWorkspaceFrame appView="admin" onAppViewChange={() => {}}><AdminView /></ApplicationWorkspaceFrame>))
   await until(() => !!q('[data-testid="admin-view"]'))
-  await click(qa('[role="tab"]').find(tab => tab.textContent === 'Preset Catalog')!)
+  await click(qa('[role="tab"]').find(tab => tab.textContent === 'Scene Catalog')!)
   await until(() => !!q('.adm-pc'))
 })
 afterEach(async () => { await act(async () => root.unmount()); host.remove() })
 
 describe('Admin Preset Catalog inside the real Admin page', () => {
   it('shows a stationary catalog shell with two columns and puts its actions in the page header', () => {
-    expect(qa('.adm-tabs-surface [role="tab"]').map(tab => tab.textContent)).toEqual(['User Accounts', 'Preset Catalog', 'Message Center'])
+    expect(qa('.adm-tabs-surface [role="tab"]').map(tab => tab.textContent)).toEqual(['User Accounts', 'Scene Catalog', 'Message Center'])
     expect(q('.adm-catalog-shell')).not.toBeNull()
     expect(qa('.adm-pane[data-active="true"] .adm-split > *').map(child => child.tagName)).toEqual(['SECTION', 'ASIDE'])
-    expect(qa('.fw-app-header [data-app-header-slot="controls"] .adm-header-actions button').map(button => button.getAttribute('aria-label'))).toEqual(['Save changes', 'Publish preset', 'Reset to shipped', 'Discard unsaved changes'])
+    expect(qa('.fw-app-header [data-app-header-slot="controls"] .adm-header-actions button').map(button => button.getAttribute('aria-label'))).toEqual(['Save changes', 'Publish scene', 'Reset to shipped', 'Discard unsaved changes'])
     // The header is the page's own, so the stand-in is not showing.
     expect(q('.fw-app-header-fallback')!.hidden).toBe(true)
     expect(qa('.adm-list [data-preset-id]')).toHaveLength(3)
@@ -92,7 +92,7 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     await click(qa('[role="tab"]').find(tab => tab.textContent === 'Message Center')!)
     expect(q('.adm-pc')).toBeNull()
     expect(qa('.adm-header-actions button')).toHaveLength(0)
-    await click(qa('[role="tab"]').find(tab => tab.textContent === 'Preset Catalog')!)
+    await click(qa('[role="tab"]').find(tab => tab.textContent === 'Scene Catalog')!)
     await until(() => !!q('.adm-pc'))
     expect(qa('.adm-header-actions button')).toHaveLength(4)
   })
@@ -101,7 +101,7 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     await click(q('[aria-label="Select Alpha for bulk actions"]'))
     await click(q('[aria-label="Select Bravo for bulk actions"]'))
     await click(q('[aria-label="Select Charlie for bulk actions"]'))
-    await click(q('.adm-header-actions button[aria-label="Publish 3 presets"]'))
+    await click(q('.adm-header-actions button[aria-label="Publish 3 scenes"]'))
     await click([...document.querySelectorAll('button')].find(button => button.textContent === 'Publish' && !button.closest('.adm-bulk') && !button.closest('.adm-publish')) ?? null)
     await until(() => qa('.adm-list [data-preset-id][data-status="published"]').length === 3)
     expect(data.saves.map(save => [save.key, save.status, save.before])).toEqual([['alpha', 'published', 0], ['bravo', 'published', 1], ['charlie', 'published', 2]])
@@ -189,7 +189,7 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
   it('uses the shared thumbnail smart search and excludes existing members before adding', async () => {
     await click(qa('[role="tab"]').find(tab => tab.textContent === 'Packs')!)
     await click(q('.adm-pack-cover-copy'))
-    const input = q('input[aria-label="Add Preset"]') as HTMLInputElement
+    const input = q('input[aria-label="Add Scene"]') as HTMLInputElement
     await act(async () => input.focus())
     const menu = () => document.querySelector('.rv-visual-preset-search-portal')!
     expect(menu().querySelectorAll('[role="option"]')).toHaveLength(2)
@@ -210,7 +210,7 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     expect(qa('.adm-header-actions button').map(button => button.getAttribute('aria-label'))[0]).toBe('Save changes (1)')
     await click(qa('[role="tab"]').find(tab => tab.textContent === 'Packs')!)
     expect(qa('.adm-header-actions button')).toHaveLength(0)
-    await click(qa('.adm-catalog-shell > [role="tablist"] [role="tab"]').find(tab => tab.textContent === 'Presets')!)
+    await click(qa('.adm-catalog-shell > [role="tablist"] [role="tab"]').find(tab => tab.textContent === 'Scenes')!)
     expect(nameInput().value).toBe('Alpha Edited')
     expect(qa('.adm-header-actions button').map(button => button.getAttribute('aria-label'))[0]).toBe('Save changes (1)')
   })

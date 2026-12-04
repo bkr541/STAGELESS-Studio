@@ -67,12 +67,12 @@ export function PresetStoreDetail({ item, favorite, onToggleFavorite, onBack }: 
         <aside className="pms-detail-summary" aria-label="Summary">
           <span className="pms-detail-kind">{item.subtitle}</span>
           <h2 className="pms-detail-title">{item.name}</h2>
-          <span className="pms-detail-meta">{isPack ? `${contents.length} Presets • ${engines}` : engines}</span>
+          <span className="pms-detail-meta">{isPack ? `${contents.length} Scenes • ${engines}` : engines}</span>
           <p className="pms-detail-desc">{item.description}</p>
           <div className="pms-detail-buy">
             {free ? <span className="pms-free">FREE</span> : <span className="pms-detail-price">{formatStorePrice(item.priceCents)}</span>}
             <InertButton className="pms-cta" label={free ? `Get ${item.name}` : `Buy ${item.name}`}>
-              {free ? 'Get Preset' : isPack ? 'Buy Pack' : 'Buy Preset'}
+              {free ? 'Get Scene' : isPack ? 'Buy Pack' : 'Buy Scene'}
             </InertButton>
             <StarButton item={item} favorite={favorite} onToggle={onToggleFavorite} />
           </div>
@@ -80,8 +80,8 @@ export function PresetStoreDetail({ item, favorite, onToggleFavorite, onBack }: 
       </div>
 
       {isPack && (
-        <section className="pms-section" aria-label="Presets in this pack">
-          <header className="pms-section-head"><h3>Presets in this pack ({contents.length})</h3></header>
+        <section className="pms-section" aria-label="Scenes in this pack">
+          <header className="pms-section-head"><h3>Scenes in this pack ({contents.length})</h3></header>
           <div className="pms-grid pms-grid--contents">
             {contents.map((preset, index) => (
               <button
@@ -106,11 +106,11 @@ export function PresetStoreDetail({ item, favorite, onToggleFavorite, onBack }: 
         </section>
       )}
 
-      <section className="pms-section" aria-label={isPack ? 'Pack details' : 'Preset details'}>
-        <header className="pms-section-head"><h3>{isPack ? 'Pack Details' : 'Preset Details'}</h3></header>
+      <section className="pms-section" aria-label={isPack ? 'Pack details' : 'Scene details'}>
+        <header className="pms-section-head"><h3>{isPack ? 'Pack Details' : 'Scene Details'}</h3></header>
         <dl className="pms-detail-list">
           <DetailRow label="Type" value={item.subtitle} />
-          {isPack && <DetailRow label="Presets" value={String(contents.length)} />}
+          {isPack && <DetailRow label="Scenes" value={String(contents.length)} />}
           <DetailRow label={item.engines.length > 1 ? 'Engines' : 'Engine'} value={engines} />
           <DetailRow label="Category" value={details.category} />
           <DetailRow label="Author" value={details.author} />

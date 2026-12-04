@@ -151,7 +151,7 @@ export function Cinema2InspectorPanel({ runtime, surface, sharedAudioAnalysis = 
       candidate.parameterId === control.definition.id && candidate.channel === 'action'
     ))
     if (!target) {
-      notify('react', { tone: 'warning', title: 'Action unavailable', message: `${control.definition.label ?? 'This action'} is not available for the current preset.` })
+      notify('react', { tone: 'warning', title: 'Action unavailable', message: `${control.definition.label ?? 'This action'} is not available for the current scene.` })
       if (import.meta.env.DEV) console.warn(`[Cinema2InspectorPanel] no action target for ${control.definition.id}`)
       return
     }

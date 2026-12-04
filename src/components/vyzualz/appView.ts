@@ -19,7 +19,7 @@ export const FLOATING_APP_VIEWS: Readonly<Record<AppView, boolean>> = {
 export const APP_VIEW_LABELS: Readonly<Record<AppView, string>> = {
   react: 'React',
   performanceManager: 'Performance Manager',
-  presetManager: 'Preset Manager',
+  presetManager: 'Scene Manager',
   showManager: 'Show Manager',
   lyrics: 'Track Manager',
   media: 'Media Manager',

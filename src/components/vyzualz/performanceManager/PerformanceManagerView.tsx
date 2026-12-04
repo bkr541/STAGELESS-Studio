@@ -71,15 +71,15 @@ export function PerformanceManagerView() {
       </div>
       <WorkspaceRail side="right" label="Performance Manager inspector" collapsed={rightCollapsed} onToggleCollapsed={() => setRightCollapsed(v => !v)} className="rw-frame--right">
         <RailWindowHeader side="right" label="Inspector" icon={<AppIcon kind="sliders" size={15} />} />
-        <RailTabs variant="underline" className="rv-main-workspace-tabs" ariaLabel="Performance Manager inspector tabs" activeTab={rightTab} onChange={setRightTab} tabs={[{ id: 'presets', label: 'PRESETS' }, { id: 'edit', label: 'EDIT' }, { id: 'placeholder', label: '—', disabled: true }]} />
+        <RailTabs variant="underline" className="rv-main-workspace-tabs" ariaLabel="Performance Manager inspector tabs" activeTab={rightTab} onChange={setRightTab} tabs={[{ id: 'presets', label: 'SCENES' }, { id: 'edit', label: 'EDIT' }, { id: 'placeholder', label: '—', disabled: true }]} />
         <div className="vz-panel-body">
-          {rightTab === 'presets' && <section className="rv-engine-panel-list rv-engine-panel-list--rail-presets" aria-label={`${REACT_ENGINE_CATALOG[engine].label} presets`} data-preset-scope={scope}>
-            <PanelSubtabs value={scope} onChange={setScope} ariaLabel="Preset scope" options={[{ id: 'system', label: 'SYSTEM' }, { id: 'user', label: 'USER' }]} />
-            <PresetSearchRow query={query} onQueryChange={setQuery} ariaLabel={`Search ${REACT_ENGINE_CATALOG[engine].label} presets`} />
-            {padActions.linkPad && <NoticeCard tone="info" title={`Link pad ${padActions.linkPad.keyBinding.toUpperCase()}`}>Choose a preset below. Clicking elsewhere will ask to cancel the link.</NoticeCard>}
+          {rightTab === 'presets' && <section className="rv-engine-panel-list rv-engine-panel-list--rail-presets" aria-label={`${REACT_ENGINE_CATALOG[engine].label} scenes`} data-preset-scope={scope}>
+            <PanelSubtabs value={scope} onChange={setScope} ariaLabel="Scene scope" options={[{ id: 'system', label: 'SYSTEM' }, { id: 'user', label: 'USER' }]} />
+            <PresetSearchRow query={query} onQueryChange={setQuery} ariaLabel={`Search ${REACT_ENGINE_CATALOG[engine].label} scenes`} />
+            {padActions.linkPad && <NoticeCard tone="info" title={`Link pad ${padActions.linkPad.keyBinding.toUpperCase()}`}>Choose a scene below. Clicking elsewhere will ask to cancel the link.</NoticeCard>}
             <div className="rv-preset-scroll"><div className="rv-preset-group-cards rv-preset-group-cards--poster" data-preset-grid data-preset-columns="2">
               {visible.map(p => <div key={p.id} draggable data-performance-preset={p.id} onDragStart={event => { event.dataTransfer.effectAllowed = 'link'; event.dataTransfer.setData(PERFORMANCE_PRESET_MIME, JSON.stringify({ engineId: engine, presetId: p.id })) }}><ReactPresetCard id={p.id} title={p.name} description={p.description} isActive={p.id === selectedPreset} activateLabel={`Select ${p.name}`} onActivate={() => { setSelectedPreset(p.id); padActions.selectPreset(p) }} /></div>)}
-              {!visible.length && <div className="rv-preset-library-empty" role="status">{query ? 'No presets match your search.' : scope === 'user' ? 'No user presets yet.' : 'No presets available.'}</div>}
+              {!visible.length && <div className="rv-preset-library-empty" role="status">{query ? 'No scenes match your search.' : scope === 'user' ? 'No user scenes yet.' : 'No scenes available.'}</div>}
             </div></div>
           </section>}
           {rightTab === 'edit' && <PerformancePadEditor padId={padTools.editor.selectedPadId} />}

@@ -53,7 +53,7 @@ export function Cinema2RuntimeDiagnostics({ runtime, snapshot }: Cinema2RuntimeD
         }}
       />
       <CtrlSection label="Runtime" />
-      <DiagnosticRow label="Preset" value={presetName} />
+      <DiagnosticRow label="Scene" value={presetName} />
       <DiagnosticRow label="Status" value={phase} />
       <DiagnosticRow label="Resolution" value={`${snapshot.viewport.width} × ${snapshot.viewport.height} @ ${formatDpr(snapshot.viewport.dpr)}×`} />
       <DiagnosticRow label="Render" value={`${executor.executedPassCount} executed · ${executor.failedPassCount} failed`} />

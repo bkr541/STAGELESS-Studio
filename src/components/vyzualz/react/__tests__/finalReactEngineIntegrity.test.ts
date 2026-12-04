@@ -74,7 +74,7 @@ describe('React engine final integrity audit', () => {
         expect(DEFAULT_REACT_PRESETS.find(preset => preset.id === pad.presetId)?.engine).not.toBe('cinematicPortal')
       }
       if (pad.destination?.engineId === 'cinema2') {
-        expect(cinema2NativePresetRegistry.list().some(preset => preset.id === pad.destination?.presetId), `pad ${pad.id} references missing Cinema preset`).toBe(true)
+        expect(cinema2NativePresetRegistry.list().some(preset => preset.id === pad.destination?.presetId), `pad ${pad.id} references missing Cinema scene`).toBe(true)
       }
     }
 

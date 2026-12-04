@@ -39,7 +39,7 @@ afterEach(() => {
   container = null
 })
 
-const stageTab = (label: string) => [...(container?.querySelectorAll<HTMLButtonElement>('[aria-label="Preset Manager workspace views"] [role="tab"]') ?? [])]
+const stageTab = (label: string) => [...(container?.querySelectorAll<HTMLButtonElement>('[aria-label="Scene Manager workspace views"] [role="tab"]') ?? [])]
   .find(tab => tab.textContent === label)
 
 function openStore() {
@@ -59,9 +59,9 @@ describe('Preset Manager stage tabs', () => {
     const stage = container!.querySelector('.pmv-stage.fw-surface')!
     const header = stage.firstElementChild!
     expect(header.matches('.rw-window-header.rw-window-header--left')).toBe(true)
-    expect(header.querySelector('.rw-window-header-label')?.textContent).toBe('Preset Preview')
+    expect(header.querySelector('.rw-window-header-label')?.textContent).toBe('Scene Preview')
     expect(header.nextElementSibling?.matches('.rv-main-workspace-tabs.dv-underline-tabs[role="tablist"]')).toBe(true)
-    expect([...(container?.querySelectorAll('[aria-label="Preset Manager workspace views"] [role="tab"]') ?? [])].map(tab => tab.textContent))
+    expect([...(container?.querySelectorAll('[aria-label="Scene Manager workspace views"] [role="tab"]') ?? [])].map(tab => tab.textContent))
       .toEqual(['Visualizer', 'Store', 'My Downloads'])
     expect(stageTab('Visualizer')?.getAttribute('aria-selected')).toBe('true')
     expect(container?.querySelector('.pmv-stage .pmv-selection-summary, .pmv-stage .rv-cinema2-stage')).not.toBeNull()
@@ -70,8 +70,8 @@ describe('Preset Manager stage tabs', () => {
     expect(stage.firstElementChild).toBe(header)
     expect(container?.querySelector('.pmv-stage .pms-root')).not.toBeNull()
     expect(container?.querySelector('.pmv-stage .pmv-selection-summary')).toBeNull()
-    expect(container?.querySelector('[aria-label="Preset Library"]')).not.toBeNull()
-    expect(container?.querySelector('[aria-label="Preset Manager inspector panels"]')).not.toBeNull()
+    expect(container?.querySelector('[aria-label="Scene Library"]')).not.toBeNull()
+    expect(container?.querySelector('[aria-label="Scene Manager inspector panels"]')).not.toBeNull()
     expect(container?.querySelectorAll('.pmv-content > .fw-surface')).toHaveLength(3)
 
     act(() => stageTab('My Downloads')?.click())
@@ -89,9 +89,9 @@ describe('Preset Store', () => {
     expect(container?.querySelector('.pms-banner-title')?.textContent).toBe('MIDNIGHTSIGNALS')
     expect(container?.querySelector('.pms-banner-price')?.textContent).toBe('$24.00')
     expect([...(container?.querySelectorAll('.pms-section-head h3') ?? [])].map(heading => heading.textContent))
-      .toEqual(['Featured Packs', 'Popular Presets', 'Free Presets'])
+      .toEqual(['Featured Packs', 'Popular Scenes', 'Free Scenes'])
     expect(container?.querySelectorAll('.pms-pack')).toHaveLength(2)
-    expect([...(container?.querySelectorAll('.pms-section[aria-label="Free Presets"] .pms-preset .pms-open') ?? [])].map(name => name.textContent))
+    expect([...(container?.querySelectorAll('.pms-section[aria-label="Free Scenes"] .pms-preset .pms-open') ?? [])].map(name => name.textContent))
       .toEqual(['Surface Noise', 'Neon Flats', 'Echo Field'])
     expect(container?.querySelector('.pms-new')?.textContent).toBe('NEW')
     expect(container?.querySelectorAll('.pms-free').length).toBeGreaterThan(0)
@@ -159,10 +159,10 @@ describe('Preset Store', () => {
     expect(container?.querySelector('.pms-preview-caption strong')?.textContent).toBe('Moonlit Static')
     const rows = container?.querySelectorAll('.pms-content-row')
     expect(rows).toHaveLength(8)
-    expect(container?.querySelector('.pms-section[aria-label="Presets in this pack"] h3')?.textContent).toBe('Presets in this pack (8)')
+    expect(container?.querySelector('.pms-section[aria-label="Scenes in this pack"] h3')?.textContent).toBe('Scenes in this pack (8)')
     expect([...(container?.querySelectorAll('.pms-detail-row dt') ?? [])].map(row => row.textContent))
-      .toEqual(['Type', 'Presets', 'Engines', 'Category', 'Author', 'Version', 'Download Size', 'Released', 'License', 'Tags'])
-    expect(container?.querySelector('.pms-detail-meta')?.textContent).toBe('8 Presets • Cinema + PixGrid')
+      .toEqual(['Type', 'Scenes', 'Engines', 'Category', 'Author', 'Version', 'Download Size', 'Released', 'License', 'Tags'])
+    expect(container?.querySelector('.pms-detail-meta')?.textContent).toBe('8 Scenes • Cinema + PixGrid')
 
     act(() => rows?.[2]?.dispatchEvent(new MouseEvent('click', { bubbles: true })))
     expect(container?.querySelector('.pms-preview-caption strong')?.textContent).toBe('Sleepless Grid')
@@ -177,7 +177,7 @@ describe('Preset Store', () => {
     expect(container?.querySelector('.pms-detail-top .pms-detail-summary')).not.toBeNull()
     expect(container?.querySelector('.pms-preview-caption strong')?.textContent).toBe('Ghost Frequency')
     expect(container?.querySelectorAll('.pms-content-row')).toHaveLength(0)
-    expect(container?.querySelector('.pms-section[aria-label="Presets in this pack"]')).toBeNull()
+    expect(container?.querySelector('.pms-section[aria-label="Scenes in this pack"]')).toBeNull()
     expect([...(container?.querySelectorAll('.pms-detail-row dt') ?? [])].map(row => row.textContent))
       .toEqual(['Type', 'Engine', 'Category', 'Author', 'Version', 'Download Size', 'Released', 'License', 'Tags'])
   })

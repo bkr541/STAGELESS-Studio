@@ -18,7 +18,7 @@ function Highlight({ value, query }: { value: string; query: string }) {
 }
 
 /** The Visual Search study's search row, used verbatim by the production browsers. */
-export function VisualPresetSearch({ query, onQueryChange, scope, onScopeChange, records, selectedId, onSelect, renderArtwork, ariaLabel = 'Search presets', placeholder = 'Search presets…', portal = false, disabled = false }: {
+export function VisualPresetSearch({ query, onQueryChange, scope, onScopeChange, records, selectedId, onSelect, renderArtwork, ariaLabel = 'Search scenes', placeholder = 'Search scenes…', portal = false, disabled = false }: {
   query: string; onQueryChange: (query: string) => void; scope?: PresetScopeTab;
   onScopeChange?: (scope: PresetScopeTab) => void; records: readonly FilterPreset[];
   selectedId?: string | null; onSelect: (preset: FilterPreset) => void; renderArtwork?: (preset: FilterPreset) => ReactNode; ariaLabel?: string; placeholder?: string; portal?: boolean; disabled?: boolean;
@@ -76,8 +76,8 @@ export function VisualPresetSearch({ query, onQueryChange, scope, onScopeChange,
   useEffect(() => { if (disabled) { setOpen(false); setHighlighted(null) } }, [disabled])
   const menu = <div ref={popup} className="ll-pf-smart-popover ll-pfp-search" style={portal ? { position: 'relative', inset: 'auto', maxHeight: placement?.maxHeight } : undefined}>
       <div className="ll-pf-smart-summary">{choices.length} {choices.length === 1 ? 'match' : 'matches'}</div>
-      <div id={popupId} role="listbox" aria-label="Matching presets and filters" className="ll-pf-smart-options">
-        <div role="group" aria-label="Presets" className="ll-pfp-result-group">
+      <div id={popupId} role="listbox" aria-label="Matching scenes and filters" className="ll-pf-smart-options">
+        <div role="group" aria-label="Scenes" className="ll-pfp-result-group">
           {choices.map((preset, index) => {
             const metadata = getStudyMatchingValues(preset, query)
             return <div id={optionId(index)} key={preset.id} role="option" aria-selected={activeIndex === index} className="ll-pfp-choice ll-pfp-visual-choice"
@@ -91,7 +91,7 @@ export function VisualPresetSearch({ query, onQueryChange, scope, onScopeChange,
           })}
         </div>
       </div>
-      {!choices.length && <p className="ll-pf-smart-no-results">No matching presets.</p>}
+      {!choices.length && <p className="ll-pf-smart-no-results">No matching scenes.</p>}
     </div>
   return <div ref={anchor} className="ll-pf-smart-anchor rv-visual-preset-search" onKeyDown={event => {
     if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); close() }
@@ -115,8 +115,8 @@ export function VisualPresetSearch({ query, onQueryChange, scope, onScopeChange,
         {query && <button type="button" className="vz-md-search-clear" disabled={disabled} aria-label="Clear search" title="Clear search" onMouseDown={event => event.preventDefault()} onClick={() => { changeQuery(''); input.current?.focus() }}><AppIcon kind="close" size={14} /></button>}
       </div>
       {scope && onScopeChange && <div className="vz-md-view-toggles">
-        <div className="vz-header-group dv-library-view-toggle" data-preset-scope={scope} role="group" aria-label={`Preset scope: ${scope === 'system' ? 'System' : 'User'}`}>
-          <HeaderIconKey label={nextScope === 'user' ? 'User presets' : 'System presets'} icon={<HeaderActionIcon action={nextScope === 'user' ? 'userProfile' : 'grid'} />}
+        <div className="vz-header-group dv-library-view-toggle" data-preset-scope={scope} role="group" aria-label={`Scene scope: ${scope === 'system' ? 'System' : 'User'}`}>
+          <HeaderIconKey label={nextScope === 'user' ? 'User scenes' : 'System scenes'} icon={<HeaderActionIcon action={nextScope === 'user' ? 'userProfile' : 'grid'} />}
             onClick={() => { onScopeChange(nextScope); close() }} />
         </div>
       </div>}

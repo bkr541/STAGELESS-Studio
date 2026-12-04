@@ -42,7 +42,7 @@ test('five floating workspaces preserve app chrome, stage geometry and drawer bo
   }
   const routes: Route[] = [
     { label: 'React', view: 'react', stage: '.rv-canvas-wrap', rails: '.rv-layout', dock: '.rv-shell--floating > .az-dock.vz-transport-dock', canvas: '.rv-canvas-wrap canvas', stageFocus: true },
-    { label: 'Preset Manager', view: 'presetManager', stage: '.pmv-stage', rails: '.pmv-content', surfaces: '.pmv-content > .fw-surface' },
+    { label: 'Scene Manager', view: 'presetManager', stage: '.pmv-stage', rails: '.pmv-content', surfaces: '.pmv-content > .fw-surface' },
     { label: 'Show Manager', view: 'showManager', stage: '.sm-center', dock: '.sm-root > .az-dock.vz-transport-dock' },
     { label: 'Track Manager', view: 'lyrics', stage: '.lmv-center' },
     { label: 'Media Manager', view: 'media', stage: '.mmv-stage-area', rails: '.mmv-content', surfaces: '.mmv-content > .fw-surface' },

@@ -26,11 +26,11 @@ export function BetaTermsDialog({ onClose }: { onClose: () => void }) {
         </header>
         <div className="auth-terms-body">
           <h3>The beta</h3>
-          <p>{BRAND_NAME} is pre-release software offered by invitation for testing. Features may change, break or be removed, and saved work may need to be recreated. Keep your own copies of anything you upload. Please do not share builds, invites or unreleased presets.</p>
+          <p>{BRAND_NAME} is pre-release software offered by invitation for testing. Features may change, break or be removed, and saved work may need to be recreated. Keep your own copies of anything you upload. Please do not share builds, invites or unreleased scenes.</p>
           <h3>What you upload</h3>
           <p>Music, images, videos, logos, fonts and 3D models you upload stay yours. They are stored in private storage for your account so the app can play and render them. Only upload material you have the right to use. You can delete your uploads in the Media Manager.</p>
           <h3>Account data</h3>
-          <p>We keep your email, display and artist names, profile picture and sign-in times to run your account, and your projects, Shows, pads and presets so they are there on every device. Admins can see account details to support the beta.</p>
+          <p>We keep your email, display and artist names, profile picture and sign-in times to run your account, and your projects, Shows, pads and scenes so they are there on every device. Admins can see account details to support the beta.</p>
           <h3>Camera and microphone</h3>
           <p>The camera and microphone are used only when you turn on a feature that needs them (for example HEADLINER camera effects or live audio input). Video and audio from them are processed on your computer and are not uploaded.</p>
           <h3>Lyric transcription</h3>

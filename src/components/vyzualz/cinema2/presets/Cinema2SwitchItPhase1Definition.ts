@@ -23,7 +23,7 @@ const depth = cinema2StableId<Cinema2RenderSlotId>('switch-it-depth')
 export const SWITCH_IT_PHASE1_MANIFEST: Cinema2NativePresetManifest = {
   schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID, schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,
   id: SWITCH_IT_PHASE1_ID, revision: 1,
-  metadata: { name: 'Switch It — Phase 1 Study', description: 'Static geometry and framing review; not a production preset.', tags: ['internal', 'diagnostic'] },
+  metadata: { name: 'Switch It — Phase 1 Study', description: 'Static geometry and framing review; not a production scene.', tags: ['internal', 'diagnostic'] },
   capabilities: [
     { id: 'render.webgl2', requirement: 'required', purpose: 'Native geometry rendering.' },
     { id: 'render.depth', requirement: 'required', purpose: 'Depth-tested subject.' },

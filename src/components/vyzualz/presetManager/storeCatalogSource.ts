@@ -87,7 +87,7 @@ export function buildStoreCatalog(rows: StoreCatalogRows): StoreCatalog {
         const preset = presetsById.get(member.preset_id)
         return {
           id: `${product.id}:${member.position}`,
-          name: preset?.name ?? 'Preset',
+          name: preset?.name ?? 'Scene',
           description: '',
           engine: preset ? storeEngineName(preset.engine_id) : 'Unknown engine',
           art: storeArtFor(preset?.preset_key ?? member.preset_id),
@@ -111,7 +111,7 @@ export function buildStoreCatalog(rows: StoreCatalogRows): StoreCatalog {
     return [{
       ...base,
       kind: 'preset',
-      subtitle: product.subtitle ?? 'Preset',
+      subtitle: product.subtitle?.trim().toLowerCase() === 'preset' ? 'Scene' : product.subtitle ?? 'Scene',
       engines: [preset ? storeEngineName(preset.engine_id) : 'Unknown engine'],
       details: { tags, version: release?.version },
     }]

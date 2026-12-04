@@ -36,7 +36,7 @@ beforeEach(() => { setArrangementChoreographyEnabled(true); publishArrangement(a
 afterEach(() => { setArrangementChoreographyEnabled(false); publishArrangement(null); publishMusicalPerformance(null) })
 
 describe('shared Cinema 2.0 arrangement choreography', () => {
-  it(`supports all ${selectable.length} selectable presets with real targets, rest cameras, and a sampled score through the production writer`, () => {
+  it(`supports all ${selectable.length} selectable scenes with real targets, rest cameras, and a sampled score through the production writer`, () => {
     expect(selectable.length).toBeGreaterThan(50)
     for (const { manifest } of selectable) {
       const stage = moodStage(manifest)

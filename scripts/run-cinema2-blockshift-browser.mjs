@@ -247,7 +247,7 @@ try {
   if (refinementMode || ledMode || polishMode || performanceMode || orbitMode || audioMode || motionMode || controlsMode || sizingMode || spreadMode) await page.screenshot({ path: path.join(output, 'production-inspector.png') })
   let lifecycle, reenteredGpu
   for (let switchIndex = 0; switchIndex < (polishMode ? 3 : 1); switchIndex++) {
-    await page.getByRole('tablist', { name: 'React right workspace panels' }).getByRole('tab', { name: 'PRESETS' }).click()
+    await page.getByRole('tablist', { name: 'React right workspace panels' }).getByRole('tab', { name: 'SCENES' }).click()
     await page.locator('[data-cinema2-preset-id="drmvyz.cinema2.reactor"]').click()
     await preset.click()
     await page.waitForFunction(() => document.querySelector('[data-cinema2-stage="runtime"]')?.getAttribute('data-runtime-phase') === 'running')

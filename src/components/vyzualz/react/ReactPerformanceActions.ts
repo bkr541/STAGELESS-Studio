@@ -100,9 +100,9 @@ const RC_ACTIONS: readonly ReactPerformanceActionDefinition[] = [
   { id: 'reactiveConstellation.beamFan',     padId: 'pad-5',  keyBinding: 'q', label: 'Beam Fan',     description: 'Open a persistent fan of brighter, wider historical beams.', color: '#ff3ea5', behavior: 'toggle', target: RC_TARGET },
   { id: 'reactiveConstellation.crystalOnly', padId: 'pad-6',  keyBinding: 'w', label: 'Crystal Only', description: 'Temporarily hide the network beams and leave the crystal sculpture.', color: '#8ddcff', behavior: 'toggle', exclusiveGroup: 'reactiveConstellation.renderMode', target: RC_TARGET },
   { id: 'reactiveConstellation.edgesOnly',   padId: 'pad-7',  keyBinding: 'e', label: 'Edges Only',   description: 'Temporarily hide crystal faces and leave the emissive network.', color: '#ff4fa3', behavior: 'toggle', exclusiveGroup: 'reactiveConstellation.renderMode', target: RC_TARGET },
-  { id: 'reactiveConstellation.paletteFlip', padId: 'pad-8',  keyBinding: 'r', label: 'Palette Flip', description: 'Swap the live primary and secondary palette roles without editing the preset.', color: '#9d76ff', behavior: 'toggle', target: RC_TARGET },
+  { id: 'reactiveConstellation.paletteFlip', padId: 'pad-8',  keyBinding: 'r', label: 'Palette Flip', description: 'Swap the live primary and secondary palette roles without editing the scene.', color: '#9d76ff', behavior: 'toggle', target: RC_TARGET },
   { id: 'reactiveConstellation.whiteFlash',  padId: 'pad-9',  keyBinding: 'a', label: 'White Flash',  description: 'Fire a bounded white flash over the final performance composition.', color: '#ffffff', behavior: 'momentary', envelope: { attackMs: 15, holdMs: 45, releaseMs: 260 }, target: RC_TARGET },
-  { id: 'reactiveConstellation.blackout',    padId: 'pad-10', keyBinding: 's', label: 'Blackout',     description: 'Toggle a temporary full blackout without changing the saved preset.', color: '#130b1d', behavior: 'toggle', target: RC_TARGET },
+  { id: 'reactiveConstellation.blackout',    padId: 'pad-10', keyBinding: 's', label: 'Blackout',     description: 'Toggle a temporary full blackout without changing the saved scene.', color: '#130b1d', behavior: 'toggle', target: RC_TARGET },
 ]
 
 export const REACT_VISUAL_PERFORMANCE_ACTIONS = [...LASER_DMX_ACTIONS, ...CANVAS_ACTIONS, ...RC_ACTIONS] as const
@@ -141,7 +141,7 @@ export function validateReactPerformanceActionRegistry(
       issues.push({ actionId: action.id, message: 'CANVAS actions must target the CANVAS engine.' })
     }
     if (action.canvasAction === 'selectPreset' && !action.canvasPresetId) {
-      issues.push({ actionId: action.id, message: 'CANVAS preset actions require a canvasPresetId.' })
+      issues.push({ actionId: action.id, message: 'CANVAS scene actions require a canvasPresetId.' })
     }
     if (action.behavior === 'momentary') {
       const envelope = action.envelope

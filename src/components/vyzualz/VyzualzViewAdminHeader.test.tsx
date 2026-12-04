@@ -63,7 +63,7 @@ const header = () => ({
 
 describe('every page keeps its own header across the Admin page', () => {
   it.each([
-    ['Preset Manager', 'preset-manager'], ['Media Manager', 'media-manager'], ['Show Manager', 'show-manager'], ['Lyric Manager', 'lyric-manager'], ['React', 'react'],
+    ['Scene Manager', 'preset-manager'], ['Media Manager', 'media-manager'], ['Show Manager', 'show-manager'], ['Lyric Manager', 'lyric-manager'], ['React', 'react'],
   ])('Admin, then %s: that page\'s own header is in the bar, with no stand-in and no header inside the page', async (label, who) => {
     await mount('react')
     await go('Admin')
@@ -74,7 +74,7 @@ describe('every page keeps its own header across the Admin page', () => {
 
   it('goes round every page and back through Admin twice, ending on the page it started on with its own header', async () => {
     await mount('performanceManager')
-    for (const label of ['Admin', 'Media Manager', 'Admin', 'Lyric Manager', 'Preset Manager', 'Admin', 'Show Manager', 'Admin', 'React']) {
+    for (const label of ['Admin', 'Media Manager', 'Admin', 'Lyric Manager', 'Scene Manager', 'Admin', 'Show Manager', 'Admin', 'React']) {
       await go(label)
       const state = header()
       expect(state.inline, label).toBe(false)

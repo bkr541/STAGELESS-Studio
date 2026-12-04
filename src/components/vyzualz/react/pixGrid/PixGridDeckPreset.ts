@@ -33,7 +33,7 @@ const SECTION_TYPES: ReactSectionType[] = [
 
 function deckLayer(deck: PixGridDeckDefinition): PixGridLayer {
   const fallback = createDefaultPixGridState().layers[0]
-  if (!fallback) throw new Error('PixGrid Deck Presets require a canonical PixGrid layer baseline.')
+  if (!fallback) throw new Error('PixGrid Deck Scenes require a canonical PixGrid layer baseline.')
   return {
     ...clonePixGridLayer(fallback),
     id: `pix-grid-deck-layer:${deck.id}`,
@@ -110,7 +110,7 @@ export function resolvePixGridDeckPresetReadiness(
       : level === 'degraded'
         ? 'Playable with optional transition failures; retry affected pairs when convenient.'
         : level === 'fullyPrepared'
-          ? 'Ready to create Preset.'
+          ? 'Ready to create Scene.'
           : level === 'playable'
             ? 'Playable; preparing upcoming transitions in the background…'
             : 'Preparing required images and transitions…'

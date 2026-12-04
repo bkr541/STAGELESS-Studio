@@ -580,7 +580,7 @@ export function AccountDataLoadFailedScreen({ onRetry, onSignOut }: { onRetry: (
           <div className="auth-form" role="alert">
             <div className="auth-form-heading">
               <h1 className="auth-form-title">Saved Work Not Loaded</h1>
-              <p className="auth-form-sub">Your projects, presets and settings on this computer could not be read. Nothing has been changed or overwritten. Try again, or sign out and back in.</p>
+              <p className="auth-form-sub">Your projects, scenes and settings on this computer could not be read. Nothing has been changed or overwritten. Try again, or sign out and back in.</p>
             </div>
             <button className="auth-submit" type="button" disabled={busy} onClick={() => run(onRetry)}>
               {busy ? <span className="auth-spinner"/> : 'Try Again'}

@@ -44,7 +44,7 @@ function DeleteUserDialog({ user, onCancel, onDeleted }: { user: AdminUser; onCa
     <ConfirmDialog
       title="Delete User"
       danger
-      message={<>Permanently delete <strong>{userLabel(user)}</strong> ({user.email ?? 'no email'}) with their profile, media, audio, presets, shows, settings and every stored file. This cannot be undone.</>}
+      message={<>Permanently delete <strong>{userLabel(user)}</strong> ({user.email ?? 'no email'}) with their profile, media, audio, scenes, shows, settings and every stored file. This cannot be undone.</>}
       notice={error ?? undefined}
       noticeTone="error"
       noticeTitle={error ? 'Deletion failed' : undefined}

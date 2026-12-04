@@ -52,7 +52,7 @@ describe('Performance Manager shared pad workflow', () => {
     await click(button('Link'))
     expect(useReactStore.getState().activeReactEngineId).toBe(engine)
     expect(useReactStore.getState().performancePads.find(p => p.id === 'pad-17')).toMatchObject({ label: preset.metadata.name, assignmentOverridesAction: true, destination: { engineId: 'cinema2', presetId: preset.id } })
-    expect(drawerText()).toContain('Preset linked to pad')
+    expect(drawerText()).toContain('Scene linked to pad')
     await act(async () => root.render(<ReactPerformancePads embedded />))
     await click(host.querySelector<HTMLElement>('[data-performance-pad-id="pad-17"]')!)
     expect(useReactStore.getState().activePadId).toBe('pad-17')
@@ -63,7 +63,7 @@ describe('Performance Manager shared pad workflow', () => {
     await drop('pad-1', '{invalid')
     expect(host.querySelector('[role="alertdialog"]')).toBeNull()
     expect(useReactStore.getState().performancePads).toEqual(before)
-    expect(drawerText()).toContain('Preset could not be dropped')
+    expect(drawerText()).toContain('Scene could not be dropped')
   })
   it('selects without performing and supports clear, confirmed clear-all, delete, add and reset', async () => {
     const engine = useReactStore.getState().activeReactEngineId
@@ -78,10 +78,10 @@ describe('Performance Manager shared pad workflow', () => {
     await click(button('Reset pads')); await click(button('Reset'))
     expect(useReactStore.getState().performancePads).toHaveLength(20)
     await click(button('Add pad link'))
-    expect(host.querySelector('[role="alertdialog"]')?.textContent).toContain('Link preset')
+    expect(host.querySelector('[role="alertdialog"]')?.textContent).toContain('Link scene')
   })
   for (const engine of ['canvas', 'headliner', 'xyScope', 'laserDmx'] as const satisfies readonly ReactLiveEngineId[]) {
-    it(`links and performs native ${engine} presets without silently clearing the assignment`, async () => {
+    it(`links and performs native ${engine} scenes without silently clearing the assignment`, async () => {
       const artwork = engine === 'xyScope' ? null : engine
       const entry = engine === 'xyScope' ? XY_SCOPE_PRESETS[0] : PRESET_MANAGER_PRESETS.find(p => p.artwork === artwork)!
       const id = 'sourceId' in entry ? entry.sourceId : entry.id

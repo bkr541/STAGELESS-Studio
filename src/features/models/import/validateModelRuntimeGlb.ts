@@ -13,7 +13,7 @@ export function validateModelRuntimeGlb(buffer: ArrayBuffer, profile: { imported
   }
   const rejectUris = (value: unknown): void => { if (!value || typeof value !== 'object') return; for (const [key, child] of Object.entries(value)) { if (key === 'uri') reject('External or URI-based model resources are unsupported.'); rejectUris(child) } }
   rejectUris(json)
-  if (json.skins?.length) reject('Models with a skeleton (skins) cannot be used in a Cinema preset. Export the model without a rig.')
+  if (json.skins?.length) reject('Models with a skeleton (skins) cannot be used in a Cinema scene. Export the model without a rig.')
   // Both kinds may embed textures (a created model's surface texture, an import's own maps), held to the same image budgets. Only an import may
   // carry animations (kept in the file, never played).
   if (json.images?.length || json.textures?.length) {

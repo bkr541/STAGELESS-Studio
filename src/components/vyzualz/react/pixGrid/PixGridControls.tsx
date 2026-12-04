@@ -20,7 +20,7 @@ import type {
 } from './PixGridTypes'
 
 const BACKGROUND_OPTIONS = [
-  { value: 'preset', label: 'Preset Background' },
+  { value: 'preset', label: 'Scene Background' },
   { value: 'black', label: 'Pure Black' },
   { value: 'custom', label: 'Custom Color' },
 ]
@@ -40,7 +40,7 @@ const COLOR_MODE_OPTIONS = [
   { value: 'original', label: 'Original Colors' },
   { value: 'hybrid', label: 'Hybrid · Original + Brand' },
   { value: 'brand', label: 'Brand Palette' },
-  { value: 'preset', label: 'Custom / Preset Palette' },
+  { value: 'preset', label: 'Custom / Scene Palette' },
 ]
 
 const DITHER_OPTIONS = [
@@ -50,7 +50,7 @@ const DITHER_OPTIONS = [
 ]
 
 const PERFORMANCE_PROGRAM_OPTIONS = [
-  { value: '', label: 'Choose preset to load…', disabled: true },
+  { value: '', label: 'Choose scene to load…', disabled: true },
   ...PIX_GRID_PERFORMANCE_PROGRAMS.filter(program => program.id !== 'pix-grid-media-deck-performance').map(program => ({
     value: program.id,
     label: program.metadata?.name ?? program.id,
@@ -117,13 +117,13 @@ export function PixGridControls() {
         onChange={intensity => setPerformance({ intensity })}
       /></PixGridHistoryGesture>
       <SelectRow
-        label="Load Program Preset"
+        label="Load Program Scene"
         value=""
         options={PERFORMANCE_PROGRAM_OPTIONS}
         onChange={value => {
           if (value) loadProgramPreset(value as PixGridPerformanceProgramId)
         }}
-        description="Loads the complete matching PixGrid preset, including artwork, presentation, and performance configuration."
+        description="Loads the complete matching PixGrid scene, including artwork, presentation, and performance configuration."
       />
       <div className="rv-ctrl-info" data-testid="pix-grid-performance-status" role="status" aria-label="PixGrid live performance summary">
         <strong>{runtimeStatus?.activeProgramName ?? 'Awaiting playback'}</strong>

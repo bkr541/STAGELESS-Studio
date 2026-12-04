@@ -161,7 +161,7 @@ export function withCinema2AutoPerformance(
     throw new Error(`Cinema preset "${manifest.id}" already declares ${parameter.id}.`)
   }
   const declared = new Set((manifest.capabilities ?? []).map(capability => capability.id))
-  const moodCapability = spec.mood && spec.mood.length > 0 ? [{ id: 'visual-director.significance' as Cinema2CapabilityId, purpose: 'The Mood Conductor reads the director to move the preset with the passage\'s mood.' }] : []
+  const moodCapability = spec.mood && spec.mood.length > 0 ? [{ id: 'visual-director.significance' as Cinema2CapabilityId, purpose: 'The Mood Conductor reads the director to move the scene with the passage\'s mood.' }] : []
   const addedCapabilities: Cinema2CapabilityRequirement[] = [...(spec.capabilities ?? []), ...moodCapability]
     .filter(capability => !declared.has(capability.id))
     .map(capability => Object.freeze({ id: capability.id, requirement: 'optional' as const, purpose: capability.purpose }))

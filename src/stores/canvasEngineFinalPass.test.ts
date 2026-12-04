@@ -88,7 +88,7 @@ describe('CANVAS final-pass store and workspace contract', () => {
     expect(useReactStore.getState().canvasPresetOverride).toMatchObject({
       source: 'manual',
       presetId: 'canvas-particle-aura',
-      label: 'User-selected preset',
+      label: 'User-selected scene',
     })
     expect(useReactStore.getState().activeCanvasMediaId).toBe('library-video-1')
   })
@@ -143,7 +143,7 @@ describe('CANVAS final-pass store and workspace contract', () => {
     expect(useReactStore.getState().canvasPresetOverride).toMatchObject({
       source: 'manual',
       presetId: 'canvas-particle-aura',
-      label: 'User-adjusted preset',
+      label: 'User-adjusted scene',
     })
 
     useReactStore.getState().resetCanvasPresetSettings()
