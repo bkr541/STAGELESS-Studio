@@ -1,4 +1,5 @@
 import { AppIcon, type AppIconKind } from '../../shared/icons/AppIcon'
+import { TrackFieldIcon } from '../../shared/icons/TrackFieldIcon'
 import { useState, type ReactNode } from 'react'
 
 import { ContextActionMenu, type ContextActionMenuItem } from '../context-menu/ContextActionMenu'
@@ -8,6 +9,11 @@ import type { SavedAudioTrack } from '../../../stores/audioStore'
 
 export interface AudioTrackCardProps {
   track: SavedAudioTrack
+  /** List row: above 1, a copy icon and this count sit to the left of the duration. */
+  copies?: number
+  copiesExpanded?: boolean
+  /** Makes the copy count a button that shows or hides the other copies. */
+  onToggleCopies?: () => void
   onLoad: () => void
   onRemove?: () => void
   loading: boolean
@@ -69,6 +75,9 @@ function fmtDuration(s: number | null): string {
  */
 export function AudioTrackCard({
   track,
+  copies,
+  copiesExpanded = false,
+  onToggleCopies,
   onLoad,
   onRemove,
   loading,
@@ -140,6 +149,7 @@ export function AudioTrackCard({
   if (track.bpm)         details.push(`${track.bpm} BPM`)
   if (track.musicalKey)  details.push(track.musicalKey)
   const stats = [
+    copies && copies > 1 ? { label: 'Copies', icon: 'copy' as const, value: String(copies) } : null,
     track.durationSec ? { label: 'Duration', icon: 'clock' as const, value: fmtDuration(track.durationSec) } : null,
     track.bpm ? { label: 'BPM', icon: 'rhythm' as const, value: String(track.bpm) } : null,
     track.musicalKey ? { label: 'Key', icon: 'music' as const, value: track.musicalKey } : null,
@@ -172,17 +182,17 @@ export function AudioTrackCard({
     >
       {artwork && <div className="vz-track-row-art vz-track-row-art--list" aria-hidden="true">{artwork}</div>}
       <div className="vz-track-row-info">
-        {artistFirst && (track.artist || hasStateBadges) && (
+        {artistFirst && (
           <div className="vz-track-row-artist-line">
-            {track.artist && <span className="vz-track-row-artist">{track.artist}</span>}
+            <span className="vz-track-row-artist"><TrackFieldIcon kind="user" />{track.artist?.trim() || '--'}</span>
             {stateBadges}
           </div>
         )}
         <div className="vz-track-row-title-line">
-          <span className="vz-track-row-title">{track.title}</span>
+          <span className="vz-track-row-title"><TrackFieldIcon kind="music" />{track.title}</span>
           {!artistFirst && stateBadges}
         </div>
-        {!artistFirst && track.artist && <div className="vz-track-row-artist">{track.artist}</div>}
+        {!artistFirst && <div className="vz-track-row-artist"><TrackFieldIcon kind="user" />{track.artist?.trim() || '--'}</div>}
         {listRow
           ? stats.length > 0 && (
               <dl className={`vz-track-row-stats${metadataIcons ? ' vz-track-row-stats--icons' : ''}`}>
@@ -190,8 +200,25 @@ export function AudioTrackCard({
                   <div key={stat.label} className="vz-track-row-stat">
                     <dt className={metadataIcons ? 'sr-only' : undefined}>{stat.label}</dt>
                     <dd className={metadataIcons ? 'lmv-track-stat-value' : undefined} title={metadataIcons ? `${stat.label}: ${stat.value}` : undefined}>
-                      {metadataIcons && <AppIcon kind={stat.icon} size={12} />}
-                      {stat.value}
+                      {stat.label === 'Copies' && onToggleCopies ? (
+                        <button
+                          type="button"
+                          className="vz-track-row-copies"
+                          aria-expanded={copiesExpanded}
+                          aria-label={`${copiesExpanded ? 'Hide' : 'Show'} ${stat.value} copies of ${track.title}`}
+                          // The row itself selects the track on click, Enter and Space.
+                          onClick={event => { event.stopPropagation(); onToggleCopies() }}
+                          onKeyDown={event => event.stopPropagation()}
+                        >
+                          <AppIcon kind={stat.icon} size={12} />
+                          {stat.value}
+                        </button>
+                      ) : (
+                        <>
+                          {metadataIcons && <AppIcon kind={stat.icon} size={12} />}
+                          {stat.value}
+                        </>
+                      )}
                     </dd>
                   </div>
                 ))}

@@ -6,6 +6,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LyricManagerTrack } from '../lyrics/lyricManagerTypes'
 import {
+  collapseDuplicateTracks,
   expandBeatGrid,
   isRekordboxOnlyTrack,
   matchRekordboxTracks,
@@ -31,6 +32,25 @@ describe('Rekordbox library in Track Manager', () => {
     expect(matches.get('a')?.id).toBe('rb-1')
     expect(matches.get('b')?.id).toBe('rb-2')
     expect(matches.has('c')).toBe(false)
+  })
+
+  it('lists identical tracks once, counting the copies on one USB and showing the copy with cues', () => {
+    const copy = (patch: Partial<RekordboxLibraryTrack>) => rb({ fileSize: 100, sourceIds: ['usb-a'], ...patch })
+    const listed = collapseDuplicateTracks([
+      copy({ id: 'short-name', fileName: 'Black I.wav' }),
+      copy({ id: 'cued', cueCount: 3, title: 'black ice', durationSec: 189.3 }),
+      copy({ id: 'other-usb', sourceIds: ['usb-b'], sources: ['SPARE'] }),
+      copy({ id: 'other-format', fileSize: 40 }),
+      copy({ id: 'unknown-size', fileSize: null }),
+    ])
+    expect(listed.map(track => [track.id, track.copies])).toEqual([['cued', 2], ['other-format', undefined], ['unknown-size', undefined]])
+    expect(listed[0]!.sources).toEqual(['REVERIE', 'SPARE'])
+    expect(rekordboxTrackToManagerTrack(listed[0]!).copyTracks?.map(item => item.dbId)).toEqual(['rekordbox:short-name'])
+    expect(rekordboxTrackToManagerTrack(listed[0]!).copyCount).toBe(2)
+    // An uploaded file named like a hidden copy still links to the one entry.
+    expect(matchRekordboxTracks([{ dbId: 'up', fileName: 'Black I.wav', title: 'x', artist: null }], listed).get('up')?.id).toBe('cued')
+    // The same track once on each of two USBs is one row with no count to show.
+    expect(collapseDuplicateTracks([copy({ id: '1' }), copy({ id: '2', sourceIds: ['usb-b'] })])[0]!.copies).toBe(1)
   })
 
   it('lists an unmatched Rekordbox track under its own id with no lyric or upload state', () => {

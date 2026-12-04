@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
 import { StatusBadge } from '../../../components/vyzualz/react/controls/StatusBadge'
+import { TrackFieldIcon } from '../../../components/shared/icons/TrackFieldIcon'
 import { useMountTransition } from '../../../hooks/useMountTransition'
 import type { LyricManagerTrack } from '../lyricManagerTypes'
 import { formatDuration, trackInitials } from '../utils/lyricManagerFormat'
@@ -56,11 +57,11 @@ export function LyricTrackMetaHeader({
 
             <div className="lmv-track-meta-identity">
               <div className="lmv-track-deck-title">
-                <span className="lmv-track-title" title={displayTrack.title || displayTrack.fileName}>{displayTrack.title || displayTrack.fileName}</span>
+                <span className="lmv-track-title" title={displayTrack.title || displayTrack.fileName}><TrackFieldIcon kind="music" />{displayTrack.title || displayTrack.fileName}</span>
                 {selectedTrackLoaded && <span className="lmv-track-led lmv-track-led--loaded" role="img" aria-label="Loaded" title="Loaded" />}
                 {selectedTrackPlaying && <span className="lmv-track-led lmv-track-led--playing" role="img" aria-label="Playing" title="Playing" />}
               </div>
-              <div className="lmv-track-byline">{[displayTrack.artist || 'Unknown artist', displayTrack.genre].filter(Boolean).join(' • ')}</div>
+              <div className="lmv-track-byline"><TrackFieldIcon kind="user" />{[displayTrack.artist?.trim() || '--', displayTrack.genre].filter(Boolean).join(' • ')}</div>
             </div>
 
             {(displayTrack.bpm || displayTrack.musicalKey) && (
@@ -85,8 +86,8 @@ export function LyricTrackMetaHeader({
 
             <div className="lmv-track-meta-identity">
               <div className="lmv-track-card-topline">
-                <span className="lmv-track-title">{displayTrack.title || displayTrack.fileName}</span>
-                <span className="lmv-track-artist">{displayTrack.artist || 'Unknown artist'}</span>
+                <span className="lmv-track-title"><TrackFieldIcon kind="music" />{displayTrack.title || displayTrack.fileName}</span>
+                <span className="lmv-track-artist"><TrackFieldIcon kind="user" />{displayTrack.artist?.trim() || '--'}</span>
                 <span className="lmv-track-state-badges">
                   {selectedTrackLoaded && <StatusBadge tone="loaded">Loaded</StatusBadge>}
                   {selectedTrackPlaying && <StatusBadge tone="playing">Playing</StatusBadge>}

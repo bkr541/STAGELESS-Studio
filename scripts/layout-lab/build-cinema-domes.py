@@ -128,14 +128,21 @@ def build():
     s.shards(421,55,5);s.finish()
 
     s=Dome('orbital-gardens',2)
-    s.planet(573,36,29);s.planet(363,31,10)
-    for x,y,w in [(393,66,66),(468,88,58),(620,94,74)]:
-        s.island(x,y,w)
-        for k in range(3):s.tree(x-15+k*11,y-2,9+k*3)
-    s.mountain(548,115,.6)
+    s.planet(581,43,41);s.planet(356,27,16)
+    environment=s.g
+    # Enlarge each landscape in place, including its trees, rock depth and falls.
+    # Restore the dome group before finish() so the stage and viewer stay exact.
+    for x,y,w in [(390,69,66),(478,88,58),(627,98,74)]:
+        s.g=node(environment,'g',transform=f'translate({x} {y}) scale(1.55)')
+        s.island(0,0,w)
+        for k in range(3):s.tree(-15+k*11,-2,9+k*3)
+    s.g=environment
+    s.mountain(543,115,.95)
+    s.g=node(environment,'g',transform='translate(460 95) scale(1.25) translate(-460 -95)')
     s.path('M340 119 Q442 54 567 111', '#0d1d2e', 9)
     s.path('M340 115 Q442 50 567 107', '#7f9fbe', 2, .8)
     s.path('M340 111 Q442 46 567 103', '#b1cce3', .5, .6)
+    s.g=environment
     s.finish()
 
     s=Dome('folded-metropolis',3)

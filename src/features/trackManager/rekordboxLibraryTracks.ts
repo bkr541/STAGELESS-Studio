@@ -21,6 +21,14 @@ export interface RekordboxLibraryTrack {
   createdAt: string
   /** The USBs this track was imported from. */
   sources: string[]
+  sourceIds?: string[]
+  fileSize?: number | null
+  cueCount?: number
+  /** Set by collapseDuplicateTracks: the most copies of this track any one USB holds, and the hidden copies' file names. */
+  copies?: number
+  otherFileNames?: string[]
+  /** The other copies on that USB (copies - 1 of them), which the list shows when the count is opened. */
+  duplicates?: RekordboxLibraryTrack[]
 }
 
 /** A Rekordbox cue as the native importer stores it. */
@@ -42,7 +50,7 @@ export interface RekordboxTrackDetail {
 }
 
 const PAGE = 1000
-const LIST_COLUMNS = 'id, identity_key, title, artist, album, genre, musical_key, bpm, duration_sec, file_name, created_at'
+const LIST_COLUMNS = 'id, identity_key, title, artist, album, genre, musical_key, bpm, duration_sec, file_name, file_size, cues, created_at'
 
 /** Track Manager ids for Rekordbox-only tracks, so they never collide with uploaded tracks' UUIDs. */
 export const REKORDBOX_TRACK_PREFIX = 'rekordbox:'
@@ -57,7 +65,7 @@ export async function fetchRekordboxLibraryTracks(): Promise<RekordboxLibraryTra
     for (const row of data ?? []) {
       rows.push({
         id: row.id, identityKey: row.identity_key, title: row.title, artist: row.artist, album: row.album, genre: row.genre,
-        musicalKey: row.musical_key, bpm: row.bpm, durationSec: row.duration_sec, fileName: row.file_name, createdAt: row.created_at, sources: [],
+        musicalKey: row.musical_key, bpm: row.bpm, durationSec: row.duration_sec, fileName: row.file_name, createdAt: row.created_at, sources: [], sourceIds: [], fileSize: row.file_size, cueCount: Array.isArray(row.cues) ? row.cues.length : 0,
       })
     }
     if (!data || data.length < PAGE) break
@@ -73,10 +81,50 @@ export async function fetchRekordboxLibraryTracks(): Promise<RekordboxLibraryTra
       const name = sourceNames.get(link.source_id)
       const track = byId.get(link.track_id)
       if (name && track && !track.sources.includes(name)) track.sources.push(name)
+      if (track && !track.sourceIds!.includes(link.source_id)) track.sourceIds!.push(link.source_id)
     }
     if (!data || data.length < PAGE) break
   }
   return rows
+}
+
+/** Identical tracks share title, artist, length (to the second) and file size. File names are ignored: USBs often truncate one copy's. */
+function duplicateKey(track: RekordboxLibraryTrack): string {
+  if (!track.durationSec || !track.fileSize) return track.id // not enough to call two tracks identical
+  const text = (value: string | null) => (value ?? '').toLocaleLowerCase().replace(/\s+/g, ' ').trim()
+  return JSON.stringify([text(track.title), text(track.artist), Math.round(track.durationSec), track.fileSize])
+}
+
+/**
+ * One entry per identical track, for Track Manager's list; the library itself keeps every copy. The copy with the most cues is the one
+ * shown (then the newest), so cues set on only one copy are not hidden.
+ */
+export function collapseDuplicateTracks(library: readonly RekordboxLibraryTrack[]): RekordboxLibraryTrack[] {
+  const groups = new Map<string, RekordboxLibraryTrack[]>()
+  for (const track of library) {
+    const key = duplicateKey(track)
+    const group = groups.get(key)
+    if (group) group.push(track)
+    else groups.set(key, [track])
+  }
+  return [...groups.values()].map(group => {
+    if (group.length === 1) return group[0]!
+    const ranked = [...group].sort((a, b) => (b.cueCount ?? 0) - (a.cueCount ?? 0) || b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
+    const shown = ranked[0]!
+    const perUsb = new Map<string, RekordboxLibraryTrack[]>()
+    for (const track of ranked) {
+      for (const usb of track.sourceIds ?? track.sources) perUsb.set(usb, [...(perUsb.get(usb) ?? []), track])
+    }
+    const busiest = [...perUsb.values()].reduce<RekordboxLibraryTrack[]>((most, held) => (held.length > most.length ? held : most), [])
+    const copies = Math.max(1, busiest.length)
+    return {
+      ...shown,
+      sources: [...new Set(group.flatMap(track => track.sources))],
+      copies,
+      duplicates: busiest.filter(track => track !== shown).slice(0, copies - 1),
+      otherFileNames: group.flatMap(track => (track !== shown && track.fileName ? [track.fileName] : [])),
+    }
+  })
 }
 
 const normalize = (value: string | null | undefined) => (value ?? '').toLocaleLowerCase().replace(/\.[a-z0-9]{2,4}$/, '').replace(/[^a-z0-9]+/g, ' ').trim()
@@ -89,8 +137,9 @@ export function matchRekordboxTracks(uploaded: readonly Pick<LyricManagerTrack, 
   const byFile = new Map<string, RekordboxLibraryTrack[]>()
   const byTitle = new Map<string, RekordboxLibraryTrack[]>()
   for (const track of library) {
-    const file = normalize(track.fileName)
-    if (file) byFile.set(file, [...(byFile.get(file) ?? []), track])
+    for (const file of new Set([track.fileName, ...(track.otherFileNames ?? [])].map(normalize))) {
+      if (file) byFile.set(file, [...(byFile.get(file) ?? []), track])
+    }
     const title = `${normalize(track.title)}|${normalize(track.artist)}`
     if (normalize(track.title)) byTitle.set(title, [...(byTitle.get(title) ?? []), track])
   }
@@ -127,6 +176,8 @@ export function rekordboxTrackToManagerTrack(track: RekordboxLibraryTrack): Lyri
     musicalKey: track.musicalKey,
     createdAt: track.createdAt,
     isRekordbox: true,
+    copyCount: track.copies,
+    copyTracks: track.duplicates?.map(rekordboxTrackToManagerTrack),
     lyricVersionCount: 0,
     activeLyricDocumentId: null,
     activeLyricDocumentName: null,

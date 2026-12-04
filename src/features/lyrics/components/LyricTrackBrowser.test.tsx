@@ -133,7 +133,8 @@ describe('LyricTrackBrowser', () => {
     expect(rows[0]!.querySelector('.vz-track-row-artist')?.textContent).toBe('UrBoiN8')
     expect(rows[0]!.querySelector('.vz-track-row-title')?.textContent).toBe('MPH - Raw (UrBoiN8 Remix)')
     for (const row of rows) {
-      expect(row.querySelector('.vz-track-row-title-line [data-app-icon]')).toBeNull()
+      expect(row.querySelector('.vz-track-row-title [data-app-icon="music"]')).toBeTruthy()
+      expect(row.querySelector('.vz-track-row-artist [data-app-icon="user"]')).toBeTruthy()
       const actions = row.querySelectorAll('.vz-track-action-btn')
       expect(actions[0]?.querySelector('[data-app-icon="audioTrack"][aria-hidden="true"]')).toBeTruthy()
       expect(actions[1]?.querySelector('[data-app-icon="more"]')).toBeTruthy()
@@ -457,4 +458,31 @@ describe('LyricTrackBrowser', () => {
     expect(container.textContent).toContain('Old Import')
   })
 
+})
+
+describe('identical Rekordbox tracks', () => {
+  it('opens the other copies from the count without selecting the track, and closes them again', () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const view = createRoot(host)
+    const onSelectTrack = vi.fn()
+    const copy = track({ dbId: 'rekordbox:copy', title: 'Second copy', lyricVersionCount: 0, activeLyricDocumentId: null })
+    act(() => view.render(<LyricTrackBrowser {...baseProps} onSelectTrack={onSelectTrack} tracks={[track({ copyCount: 2, copyTracks: [copy] })]} />))
+    const toggle = host.querySelector<HTMLButtonElement>('.vz-track-row-copies')!
+    const group = host.querySelector('.lmv-track-group')!
+    expect(host.querySelectorAll('.vz-track-row-copies')).toHaveLength(1)
+    expect(toggle.textContent).toBe('2')
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    act(() => toggle.click())
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(group.classList.contains('lmv-track-group--copies-open')).toBe(true)
+    expect(group.querySelector('.lmv-track-copy')?.textContent).toContain('Second copy')
+    expect(onSelectTrack).not.toHaveBeenCalled()
+    act(() => group.querySelector<HTMLElement>('.lmv-track-copy .vz-track-row')!.click())
+    expect(onSelectTrack).toHaveBeenCalledWith(copy)
+    act(() => toggle.click())
+    expect(group.classList.contains('lmv-track-group--copies-open')).toBe(false)
+    act(() => view.unmount())
+    host.remove()
+  })
 })

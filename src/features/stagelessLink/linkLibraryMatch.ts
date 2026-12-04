@@ -6,7 +6,7 @@ import type { RekordboxLinkDeck, RekordboxLinkState } from './rekordboxLinkStore
  * track's id (and through it the beat grid, cues and phrases) and its original BPM. The playing tempo is that BPM moved by the live pitch.
  *
  * Rekordbox's window gives only a title and an artist, no id, so a name held by several library tracks is not linked to any one of them
- * (their BPM is still used when they all agree).
+ * (their BPM is still used when they all agree). The caller passes identical copies in as one track.
  */
 
 export interface LinkLibraryMatch { trackId: string | null; bpm: number | null }

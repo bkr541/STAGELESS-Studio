@@ -13,6 +13,9 @@ export interface LyricManagerTrack extends SavedAudioTrack {
   activeLyricDocumentId: string | null
   activeLyricDocumentName: string | null
   needsReview?: boolean
+  /** Copies of this track on one Rekordbox USB; Track Manager lists them as one row. */
+  copyCount?: number
+  copyTracks?: LyricManagerTrack[]
   /** Hydrated full MI analysis, when available from track_analyses.analysis_payload. */
   analysisPayload?: TrackIntelligenceAnalysis | null
   /** Stored waveform peaks (track_analyses.waveform_peaks) so the timeline can draw an unloaded track. */

@@ -2,6 +2,7 @@ import { DrawerNotice } from '../../../components/vyzualz/shared/DrawerNotice'
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AppIcon } from '../../../components/shared/icons/AppIcon'
+import { TrackFieldIcon } from '../../../components/shared/icons/TrackFieldIcon'
 import { LyricSearchFilterRow } from './LyricSearchFilterRow'
 import { AudioTrackCard } from '../../../components/vyzualz/media/AudioTrackCard'
 import type { LyricDocumentVersion, LyricManagerTrack } from '../lyricManagerTypes'
@@ -150,6 +151,56 @@ export function LyricTrackBrowser({
     setVersionFilter('all')
   }, [versionsOpenId])
 
+  const [openCopies, setOpenCopies] = useState<ReadonlySet<string>>(new Set())
+  const toggleCopies = (trackId: string) => setOpenCopies(open => {
+    const next = new Set(open)
+    if (!next.delete(trackId)) next.add(trackId)
+    return next
+  })
+
+  const renderCard = (track: LyricManagerTrack, copyToggle: { copiesExpanded?: boolean; onToggleCopies?: () => void } = {}) => {
+    const selected = selectedTrackId === track.dbId
+    const rekordboxOnly = isRekordboxOnly(track)
+    const hasVersions = track.lyricVersionCount > 0 || Boolean(track.activeLyricDocumentId)
+    // Unattached legacy documents are only listed with the selected track's versions.
+    const showsLegacyDocuments = selected && (versions?.legacyDocuments?.length ?? 0) > 0
+    return (
+    <AudioTrackCard
+      track={track}
+      copies={track.copyCount}
+      {...copyToggle}
+      onSelect={() => { setVersionsOpenId(null); onSelectTrack(track) }}
+      onLoad={() => onLoadTrack(track, false)}
+      loading={loadingTrackId === track.dbId}
+      loaded={loadedAudioTrackId === track.dbId}
+      loadedDot
+      playing={playingAudioTrackId === track.dbId}
+      canLoad
+      canOpenLyrics={!rekordboxOnly}
+      isActive={selected}
+      selectedBadge
+      onOpenAiExtract={rekordboxOnly ? undefined : () => onOpenAiExtract(track)}
+      actionsInOverflow
+      cueStyleOverflowMenu
+      listRow
+      artistFirst
+      activeLyricsIcon="audioTrack"
+      metadataIcons
+      onOpenActiveLyrics={!rekordboxOnly && (hasVersions || showsLegacyDocuments)
+        ? () => {
+            setVersionsOpenId(track.dbId)
+            if (hasVersions) onOpenActiveLyrics(track)
+          }
+        : undefined}
+      onMakeActiveVersion={!rekordboxOnly && canMakeOpenVersionActive(track) ? () => onMakeOpenVersionActive(track) : undefined}
+      canRemove={!rekordboxOnly}
+      // The Lyric Manager owns the delete confirmation (ConfirmTrackDeleteDialog); the card never deletes directly.
+      confirmRemove={false}
+      onRemove={() => onDeleteTrack(track)}
+    />
+    )
+  }
+
   return (
     <section
       className={`lmv-track-browser${inVersions ? ' lmv-track-browser--versions' : ''}`}
@@ -196,8 +247,8 @@ export function LyricTrackBrowser({
             >
               <AppIcon kind="left" size={14} color="currentColor" />
               <span className="lmv-versions-back-copy">
-                <span className="lmv-versions-back-title">{versionsTrack.title}</span>
-                {versionsTrack.artist && <span className="lmv-versions-back-artist">{versionsTrack.artist}</span>}
+                <span className="lmv-versions-back-title"><TrackFieldIcon kind="music" />{versionsTrack.title}</span>
+                <span className="lmv-versions-back-artist"><TrackFieldIcon kind="user" />{versionsTrack.artist?.trim() || '--'}</span>
               </span>
             </button>
             <IconChipButton
@@ -249,44 +300,19 @@ export function LyricTrackBrowser({
 
       <div className="lmv-track-grid">
         {visibleTracks.map(track => {
-          const selected = selectedTrackId === track.dbId
-          const rekordboxOnly = isRekordboxOnly(track)
-          const hasVersions = track.lyricVersionCount > 0 || Boolean(track.activeLyricDocumentId)
-          // Unattached legacy documents are only listed with the selected track's versions.
-          const showsLegacyDocuments = selected && (versions?.legacyDocuments?.length ?? 0) > 0
+          const copiesOpen = openCopies.has(track.dbId)
+          const copyTracks = track.copyTracks ?? []
           return (
-            <div key={track.dbId} className="lmv-track-group">
-              <AudioTrackCard
-                track={track}
-                onSelect={() => { setVersionsOpenId(null); onSelectTrack(track) }}
-                onLoad={() => onLoadTrack(track, false)}
-                loading={loadingTrackId === track.dbId}
-                loaded={loadedAudioTrackId === track.dbId}
-                loadedDot
-                playing={playingAudioTrackId === track.dbId}
-                canLoad
-                canOpenLyrics={!rekordboxOnly}
-                isActive={selected}
-                selectedBadge
-                onOpenAiExtract={rekordboxOnly ? undefined : () => onOpenAiExtract(track)}
-                actionsInOverflow
-                cueStyleOverflowMenu
-                listRow
-                artistFirst
-                activeLyricsIcon="audioTrack"
-                metadataIcons
-                onOpenActiveLyrics={!rekordboxOnly && (hasVersions || showsLegacyDocuments)
-                  ? () => {
-                      setVersionsOpenId(track.dbId)
-                      if (hasVersions) onOpenActiveLyrics(track)
-                    }
-                  : undefined}
-                onMakeActiveVersion={!rekordboxOnly && canMakeOpenVersionActive(track) ? () => onMakeOpenVersionActive(track) : undefined}
-                canRemove={!rekordboxOnly}
-                // The Lyric Manager owns the delete confirmation (ConfirmTrackDeleteDialog); the card never deletes directly.
-                confirmRemove={false}
-                onRemove={() => onDeleteTrack(track)}
-              />
+            <div key={track.dbId} className={`lmv-track-group${copiesOpen ? ' lmv-track-group--copies-open' : ''}`}>
+              {renderCard(track, copyTracks.length > 0 ? { copiesExpanded: copiesOpen, onToggleCopies: () => toggleCopies(track.dbId) } : {})}
+              {copyTracks.length > 0 && (
+                // Always rendered so that it can animate both ways; hidden from focus and screen readers while closed.
+                <div className="lmv-track-copies" role="group" aria-label={`Other copies of ${track.title}`}>
+                  <div className="lmv-track-copies-inner">
+                    {copyTracks.map(copy => <div key={copy.dbId} className="lmv-track-copy">{renderCard(copy)}</div>)}
+                  </div>
+                </div>
+              )}
             </div>
           )
         })}

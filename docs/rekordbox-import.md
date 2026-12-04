@@ -152,3 +152,9 @@ npm run desktop:dist:linux
 Electron Builder writes outputs to `release/`. macOS microphone permission text is included in the packaged application. Code signing and notarization credentials are intentionally not committed to the repository.
 
 The Settings DJ Software selector exposes only Rekordbox. Unsupported provider preferences from older versions fall back to Rekordbox; the provider group no longer displays coming-soon notice cards.
+
+## Identical tracks in Track Manager
+
+Track Manager lists identical Rekordbox tracks once: same title, artist, length (to the second) and file size. Different formats of a song
+stay separate. When one USB holds more than one copy, a copy icon and the count appear to the left of the duration; clicking it opens and closes the other copies under the track. The copy with the most
+cues is the one shown. This is display only; the imported library keeps every copy and its playlists.

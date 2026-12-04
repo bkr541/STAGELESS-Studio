@@ -63,7 +63,7 @@ describe('LyricTrackMetaHeader', () => {
       expect([...container.querySelectorAll('.lmv-track-spec')]).toHaveLength(1)
       await render({ controls, track: { ...track, bpm: null, musicalKey: null, genre: null, artist: '' } as unknown as LyricManagerTrack })
       expect(container.querySelector('.lmv-track-specs')).toBeNull()
-      expect(container.querySelector('.lmv-track-byline')?.textContent).toBe('Unknown artist')
+      expect(container.querySelector('.lmv-track-byline')?.textContent).toBe('--')
     })
 
     it('shows loaded and playing as named LEDs rather than text badges', async () => {

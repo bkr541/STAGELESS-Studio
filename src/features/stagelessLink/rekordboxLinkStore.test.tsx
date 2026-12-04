@@ -5,8 +5,13 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useRekordboxLinkRuntime, useRekordboxLinkStore, REKORDBOX_LINK_IDLE, type RekordboxLinkState } from './rekordboxLinkStore'
+import { startRekordboxLink, useRekordboxLinkRuntime, useRekordboxLinkStore, REKORDBOX_LINK_IDLE, type RekordboxLinkState } from './rekordboxLinkStore'
 import { writeStagelessLinkIntegrationEnabled } from './stagelessLinkSettings'
+
+vi.mock('../trackManager/rekordboxLibraryTracks', async importOriginal => {
+  const copy = (id: string, cueCount: number) => ({ id, title: 'Twice', artist: 'A', bpm: 128, durationSec: 200, fileSize: 5000, cueCount, createdAt: '2026-01-01', sources: ['USB'], sourceIds: ['usb'], fileName: `${id}.mp3` })
+  return { ...await importOriginal<object>(), fetchRekordboxLibraryTracks: vi.fn(async () => [copy('plain', 0), copy('cued', 3)]) }
+})
 
 function Runtime() { useRekordboxLinkRuntime(); return null }
 
@@ -35,5 +40,13 @@ describe('Rekordbox link runtime', () => {
     expect(bridge.stop).toHaveBeenCalledTimes(1)
     expect(useRekordboxLinkStore.getState().state.status).toBe('off')
     await act(async () => root.unmount()); host.remove()
+  })
+
+  it('links a deck whose track is in the library as identical copies, to the copy with the most cues', async () => {
+    const stop = startRekordboxLink()
+    await Promise.resolve() // the start reply lands before the first reading
+    push?.({ ...REKORDBOX_LINK_IDLE, status: 'connected', decks: [{ deck: 1, loaded: true, playing: true, title: 'Twice', artist: 'A', elapsed: 1, remaining: 2, trackBpm: null, currentBpm: null, key: '', pitchPercent: 0, pitchRange: '', beatSync: null }] })
+    await vi.waitFor(() => expect(useRekordboxLinkStore.getState().state.decks[0]?.libraryTrackId).toBe('cued'))
+    stop()
   })
 })

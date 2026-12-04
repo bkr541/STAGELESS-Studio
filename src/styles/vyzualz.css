@@ -1243,6 +1243,11 @@
   gap: 2px;
 }
 
+/* Music / user mark before a track's title or artist; inline, so a long name still truncates with an ellipsis. */
+.vz-track-field-icon { display: inline-block; height: 1em; margin-right: 5px; line-height: 0; vertical-align: -0.125em; }
+/* Sized to the text and set as a block: the shared icon's own `vertical-align: middle` left it sitting low. */
+.vz-track-field-icon .app-icon { --app-icon-accent: currentColor; display: block; width: 1em; height: 1em; }
+
 .vz-track-row-title {
   font-size: 10.5px;
   font-weight: 700;

@@ -39,6 +39,7 @@ import { LyricTrackMetaHeader } from './components/LyricTrackMetaHeader'
 import { TrackOverviewWorkstation, toOverviewCues, formatTrackDuration } from '../trackManager/TrackOverviewWorkstation'
 import { TrackMapPanel } from '../trackManager/TrackMapPanel'
 import {
+  collapseDuplicateTracks,
   fetchRekordboxLibraryTracks,
   fetchRekordboxTrackDetail,
   isRekordboxOnlyTrack,
@@ -2051,15 +2052,21 @@ export function LyricManagerView({
       .catch(() => { if (!cancelled) setRekordboxLibrary([]) })
     return () => { cancelled = true }
   }, [signedInAccountId, rekordboxImportPhase])
-  const rekordboxMatches = useMemo(() => matchRekordboxTracks(savedTracks, rekordboxLibrary), [rekordboxLibrary, savedTracks])
+  const listedRekordbox = useMemo(() => collapseDuplicateTracks(rekordboxLibrary), [rekordboxLibrary])
+  const rekordboxMatches = useMemo(() => matchRekordboxTracks(savedTracks, listedRekordbox), [listedRekordbox, savedTracks])
   const browserTracks = useMemo(() => {
     const matchedIds = new Set([...rekordboxMatches.values()].map(track => track.id))
-    const uploaded = tracks.map(track => (rekordboxMatches.has(track.dbId) && !track.isRekordbox ? { ...track, isRekordbox: true } : track))
-    const rekordboxOnly = rekordboxLibrary.filter(track => !matchedIds.has(track.id)).map(rekordboxTrackToManagerTrack)
+    const uploaded = tracks.map(track => {
+      const match = rekordboxMatches.get(track.dbId)
+      return match ? { ...track, isRekordbox: true, copyCount: match.copies, copyTracks: match.duplicates?.map(rekordboxTrackToManagerTrack) } : track
+    })
+    const rekordboxOnly = listedRekordbox.filter(track => !matchedIds.has(track.id)).map(rekordboxTrackToManagerTrack)
     return [...uploaded, ...rekordboxOnly]
-  }, [rekordboxLibrary, rekordboxMatches, tracks])
+  }, [listedRekordbox, rekordboxMatches, tracks])
   const selectedRekordbox = selectedRekordboxOnly
-    ? rekordboxLibrary.find(track => track.id === rekordboxIdFromTrack(selectedRekordboxOnly)) ?? null
+    // A listed track first (it names every USB); otherwise one of the copies opened under it.
+    ? listedRekordbox.find(track => track.id === rekordboxIdFromTrack(selectedRekordboxOnly))
+      ?? rekordboxLibrary.find(track => track.id === rekordboxIdFromTrack(selectedRekordboxOnly)) ?? null
     : selectedTrack ? rekordboxMatches.get(selectedTrack.dbId) ?? null : null
   const selectedRekordboxId = selectedRekordbox?.id ?? null
   useEffect(() => {

@@ -96,8 +96,9 @@ let libraryLoadedAt = -Infinity
 async function loadLinkLibrary(): Promise<void> {
   libraryLoadedAt = Date.now()
   try {
-    const { fetchRekordboxLibraryTracks } = await import('../trackManager/rekordboxLibraryTracks')
-    libraryIndex = createLinkLibraryIndex(await fetchRekordboxLibraryTracks())
+    const { collapseDuplicateTracks, fetchRekordboxLibraryTracks } = await import('../trackManager/rekordboxLibraryTracks')
+    // Identical copies count as one track, as in Track Manager, so they do not make a name look ambiguous.
+    libraryIndex = createLinkLibraryIndex(collapseDuplicateTracks(await fetchRekordboxLibraryTracks()))
     useRekordboxLinkStore.getState().set(applyLibraryMatches(useRekordboxLinkStore.getState().state, libraryIndex))
   } catch {
     // Signed out or offline: the live values stand on their own.

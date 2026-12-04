@@ -1360,10 +1360,10 @@
    (.lmv-workspace-tabs, .lmv-workspace-tab-panel)
    so the Solid Bar Track Workspace header can reach the rail's true top
    and side edges with no surrounding gap, while everything else keeps its
-   original position. Bottom inset is untouched since nothing needs to
-   reach the bottom edge. */
+   original position. The tab panel supplies the bottom inset too; a second
+   one here made the bottom gap wider than the sides. */
 .lmv-left-rail .vz-inspector-inner {
-  padding: 0 0 8px;
+  padding: 0;
 }
 
 .lmv-left-rail .vz-inspector-inner {
@@ -3310,6 +3310,9 @@
   padding-inline: var(--workspace-rail-inset);
 }
 
+/* One bottom inset only (the tab panel's), so the list ends as far from the window's bottom as the cards sit from its side. */
+.lmv-left-rail .lmv-track-workspace { padding-bottom: 0; }
+
 .lmv-left-rail .lmv-workspace-tab-panel {
   padding-top: 8px;
   padding-bottom: 12px;
@@ -3339,7 +3342,8 @@
 
 .lmv-left-rail .lmv-track-library-body {
   margin-top: var(--workspace-group-body-top);
-  padding: 0 0 8px;
+  /* The tab panel's 12px is the whole bottom gap, matching the rail's side inset. */
+  padding: 0;
   gap: var(--workspace-group-gap);
 }
 
@@ -3988,3 +3992,31 @@
 .tmv-section-source { color: var(--text-dim, rgba(196, 207, 211, .42)); }
 .tmv-section-source { text-align: right; }
 .tmv-tab-message { padding: 24px var(--workspace-rail-inset, 12px); }
+
+/* Identical Rekordbox tracks: the copy count opens the other copies under their track. */
+.vz-track-row-copies {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.vz-track-row-copies:hover,
+.vz-track-row-copies[aria-expanded='true'] { color: #4ac7db; }
+.lmv-track-copies { display: grid; grid-template-rows: 0fr; visibility: hidden; }
+.lmv-track-copies-inner { min-height: 0; overflow: hidden; }
+.lmv-track-copy { margin-left: 12px; border-left: 2px solid rgba(74, 199, 219, 0.45); opacity: 0; transform: translateY(-8px); }
+.lmv-track-group--copies-open > .lmv-track-copies { grid-template-rows: 1fr; visibility: visible; }
+.lmv-track-group--copies-open > .lmv-track-copies .lmv-track-copy { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lmv-track-copies { transition: grid-template-rows 0.24s ease, visibility 0s linear 0.24s; }
+  .lmv-track-group--copies-open > .lmv-track-copies { transition: grid-template-rows 0.24s ease; }
+  .lmv-track-copy { transition: opacity 0.18s ease, transform 0.24s ease; }
+  .lmv-track-group--copies-open > .vz-track-row { animation: lmv-copies-open 0.24s ease; }
+}
+@keyframes lmv-copies-open { 50% { transform: scale(0.985); } }

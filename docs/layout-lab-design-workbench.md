@@ -154,4 +154,6 @@ The Engine dropdown tab ends with **Cinema spherical worlds**, five selectable C
 
 These are native SVG illustrations in `public/layout-lab/cinema-domes/`, reproduced with `python3 scripts/layout-lab/build-cinema-domes.py`. The supplied original remains untouched in user storage; the builder runs without that external file. No bitmap, external image, font, or image-generation service is embedded or required. The component uses the shared 330 × 84 px engine card and typography. Selection is local to the comparison row.
 
-The five SVGs add **136,159 bytes** of runtime artwork; new binary assets: **0 bytes**. Browser review verifies five loaded SVGs, production card dimensions and local selection; captures stay in ignored `artifacts/cinema-dome-mockups/`. Focused EngineDropdownStudies tests and lint cover the integration. Production dropdown artwork is unchanged.
+The five SVGs add **136,252 bytes** of runtime artwork; new binary assets: **0 bytes**. Browser review verifies five loaded SVGs, production card dimensions and local selection; captures stay in ignored `artifacts/cinema-dome-mockups/`. Focused EngineDropdownStudies tests and lint cover the integration. Production dropdown artwork is unchanged.
+
+Orbital Gardens enlarges the planetary bodies by roughly 40–60%, the floating landscapes (including trees, rock depth and waterfalls) by 55%, and the bridge by 25%. The stage and standing viewer retain their original geometry and scale.
