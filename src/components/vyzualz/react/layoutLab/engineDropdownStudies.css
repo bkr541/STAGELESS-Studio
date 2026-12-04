@@ -17,6 +17,11 @@
 .ll-eng-strip { display: flex; gap: 8px; padding: 12px; overflow-x: auto; background: var(--c-panel-alt); border: 1px solid var(--c-border-subtle); border-radius: 4px; scrollbar-width: thin; scrollbar-color: var(--c-primary) var(--c-popover); }
 .ll-eng-cell { flex: 0 0 330px; width: 330px; container-type: inline-size; }
 
+.ll-eng-row--cinema-concepts { --c-primary: #658cc2; --c-primary-rgb: 101, 140, 194; --ll-eng-art-accent: #658cc2; }
+.ll-eng-row--cinema-concepts .ll-eng-card { padding: 12px 12px 4px; }
+.ll-eng-row--cinema-concepts .ll-eng-card::before { content: none; }
+.ll-eng-concept-caption { margin: 8px 0 0; color: var(--c-text-muted); font: var(--type-field-value); }
+
 .ll-eng-card { box-sizing: border-box; position: relative; display: block; width: 330px; height: 84px; padding: 6px 12px 4px; overflow: hidden; text-align: left; cursor: pointer; font: inherit; color: var(--c-text-strong);
   background: var(--c-panel); border: 1px solid var(--c-option-border); border-radius: 4px; transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease; }
 .ll-eng-card:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }

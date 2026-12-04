@@ -4,6 +4,7 @@ import { REACT_ENGINE_CATALOG, REACT_ENGINE_IDS, type ReactLiveEngineId } from '
 import studyStyles from './engineDropdownStudies.css?inline'
 import { CINEMA_STILL_ARTWORK } from './cinemaStillArtwork'
 import { IMPORTED_ENGINE_STUDIES } from './importedEngineStudies'
+import { CinemaEngineConcepts } from './CinemaEngineConcepts'
 
 /**
  * Blueprint and image treatments use the production card dimensions and shared engine typography.
@@ -92,5 +93,6 @@ export function EngineDropdownStudies() {
         })}
       </div>
     </section>)}
+    <CinemaEngineConcepts />
   </div>
 }
