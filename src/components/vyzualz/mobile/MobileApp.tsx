@@ -7,6 +7,9 @@ import { AppIcon } from '../../shared/icons/AppIcon'
 import { RailWindowHeader } from '../layout/RailWindowHeader'
 import { HeaderNotificationsButton } from '../shared/HeaderNotificationsButton'
 import { MobileSettingsButton } from './MobileSettingsButton'
+import { MobileCastButton, MobileCastPanel } from './MobileCastButton'
+import { MobileFullscreenControls } from './MobileFullscreenControls'
+import { useMobileFullscreen } from './useMobileFullscreen'
 import { UnderlineTabs } from '../react/controls/UnderlineTabs'
 import { Cinema2Stage } from '../react/Cinema2Stage'
 import { useCinema2WorkspaceRestoreState } from '../react/useCinema2WorkspaceRestoreState'
@@ -52,6 +55,8 @@ export function MobileApp() {
     return { left: 0, top: 0, width, height: Math.round(width / MOBILE_STAGE_ASPECT) }
   })
   const visible = page === 'Visualizer'
+  const [headerPanel, setHeaderPanel] = useState<'cast' | 'settings' | null>(null)
+  const togglePanel = (panel: 'cast' | 'settings') => setHeaderPanel(current => current === panel ? null : panel)
 
   // The mobile app runs Cinema 2.0 only; a store restored from an older session may name another engine.
   useEffect(() => { if (activeReactEngineId !== MOBILE_ENGINE_ID) selectReactEngine(MOBILE_ENGINE_ID) }, [activeReactEngineId, selectReactEngine])
@@ -64,6 +69,8 @@ export function MobileApp() {
     getCinema2WorkspacePresetState(cinema2Workspace, presetId ?? CINEMA2_RUNTIME_FOUNDATION_PRESET_ID),
     cinema2Workspace.activationRevision,
   )
+  const { fullscreen, enter: enterFullscreen, exit: exitFullscreen } = useMobileFullscreen(presetId !== null)
+  useEffect(() => { if (fullscreen) setHeaderPanel(null) }, [fullscreen])
   const handleRetiring = useCallback((state: Readonly<Cinema2WorkspacePresetState>) => storeCinema2WorkspacePresetState(state), [storeCinema2WorkspacePresetState])
 
   const transportPaused = engine.source === 'file' && isReactTransportPaused({
@@ -92,18 +99,24 @@ export function MobileApp() {
   }, [visible, slot])
 
   // Rendering is the expensive part on a phone: it runs only while the stage is on screen (and the page is showing).
+  const stageShown = visible || fullscreen
   useEffect(() => {
     if (!runtime) return
-    const apply = () => runtime.setSuspended(!visible || document.visibilityState === 'hidden')
+    const apply = () => runtime.setSuspended(!stageShown || document.visibilityState === 'hidden')
     apply()
     document.addEventListener('visibilitychange', apply)
     return () => document.removeEventListener('visibilitychange', apply)
-  }, [runtime, visible])
+  }, [runtime, stageShown])
 
   const current = MOBILE_PAGES.find(item => item.id === page)!
   return <div className="mpm mpm--production mobile-app" ref={rootRef} data-mobile-page={page} data-workspace-layout="floating" aria-label={`${current.label} page`}>
     <section className="mpm-window fw-surface mpm-page-window" aria-label={`${current.label} header`}>
-      <RailWindowHeader side="left" label={current.label} icon={null} actions={<><MobileSettingsButton /><HeaderNotificationsButton page="react" iconOnly /></>} />
+      <RailWindowHeader side="left" label={current.label} icon={null} actions={<>
+        <MobileCastButton open={headerPanel === 'cast'} onToggle={() => togglePanel('cast')} />
+        <MobileSettingsButton open={headerPanel === 'settings'} onToggle={() => togglePanel('settings')} />
+        <HeaderNotificationsButton page="react" iconOnly />
+      </>} />
+      {headerPanel === 'cast' && <MobileCastPanel onFullscreen={enterFullscreen} hasScene={presetId !== null} />}
     </section>
     <div className="mpm-body" key={page} data-mobile-page={page}>
       {page === 'Performance' && <MobilePerformPage presetId={presetId} runtime={runtime} />}
@@ -115,7 +128,7 @@ export function MobileApp() {
       <UnderlineTabs className="dv-underline-tabs--equal mpm-tabs" tabs={MOBILE_PAGES.map(item => ({ id: item.id, label: item.label, icon: <AppIcon kind={item.icon} size={26} /> }))}
         activeTab={page} onChange={id => setPage(id as MobilePage)} ariaLabel="Mobile pages" />
     </nav>
-    {presetId && <div className="mobile-stage-host" data-visible={visible} aria-hidden={!visible} style={rect}>
+    {presetId && <div className="mobile-stage-host" data-visible={stageShown} data-fullscreen={fullscreen || undefined} aria-hidden={!stageShown} style={fullscreen ? undefined : rect}>
       <Cinema2Stage
         presetId={presetId}
         restoreState={restoreState}
@@ -132,5 +145,6 @@ export function MobileApp() {
         onRuntimeRetiring={handleRetiring}
       />
     </div>}
+    {fullscreen && <MobileFullscreenControls onExit={exitFullscreen} />}
   </div>
 }

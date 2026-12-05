@@ -36,10 +36,26 @@ html, body { overscroll-behavior: none; touch-action: manipulation; -webkit-tap-
   .mpm--production .mpm-pads-page button.performance-pad { min-height: 0; }
 }
 
-/* Header: the settings button sits beside the Notifications bell. Its panel floats over the page (and the stage) without moving the layout. */
+/* Header: the Cast and settings buttons sit beside the Notifications bell. Their panels float over the page (and the stage) without moving the layout. */
 .mobile-app .rw-window-header-actions { display: flex; align-items: center; gap: 6px; }
-.mobile-settings { position: absolute; z-index: 20; right: 0; top: calc(100% + 14px); width: min(280px, calc(100vw - 32px)); padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-group); background: var(--color-panel-alt); font: var(--type-field-value); text-transform: none; letter-spacing: normal; }
+.mobile-header-panel { position: absolute; z-index: 20; right: 0; top: calc(100% + 14px); width: min(280px, calc(100vw - 32px)); padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-group); background: var(--color-panel-alt); font: var(--type-field-value); text-transform: none; letter-spacing: normal; }
 .mobile-app .mpm-page-window { position: relative; z-index: 20; overflow: visible; }
+
+.mobile-header-panel.mobile-cast-panel { right: 8px; top: calc(100% + 6px); }
+.mobile-cast-title { display: block; margin-bottom: 8px; color: var(--color-text); font: var(--type-window-heading); letter-spacing: var(--type-window-heading-tracking); text-transform: uppercase; }
+.mobile-cast-steps { margin: 0 0 10px; padding-left: 18px; color: var(--color-text); line-height: 1.7; }
+.mobile-cast-note { margin: 8px 0 0; color: var(--color-text-muted); line-height: 1.5; }
+.mobile-header-panel .dv-icon-chip--labeled { min-height: 44px; }
+
+/* Full screen: the stage covers the whole phone, above every part of the app, with nothing else on the picture until a tap. */
+.mobile-stage-host[data-fullscreen='true'] { position: fixed; inset: 0; z-index: 2147483000; border-radius: 0; }
+.mobile-fullscreen { position: fixed; inset: 0; z-index: 2147483001; }
+.mobile-fullscreen-reveal { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.mobile-fullscreen-panel { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; box-sizing: border-box; visibility: hidden; background: rgb(0 0 0 / .35);
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+.mobile-fullscreen[data-shown] .mobile-fullscreen-panel { visibility: visible; }
+.mobile-fullscreen-exit { align-self: flex-end; min-height: 44px; }
+.mpm--production .mobile-fullscreen .mpm-pads-page { flex: 0 0 auto; }
 
 /* Visualizer: audio source below the stage. */
 .mpm--production .mpm-visualizer > .mpm-scroll { padding: 0 12px 12px; }

@@ -11,13 +11,15 @@ Phones use the same sign-in screen and Supabase session as desktop. After sign-i
 
 ## Screens
 `MobileApp.tsx` owns the shell: header (`RailWindowHeader` with a phone settings button and the real page-scoped Notifications bell), the page body, and the bottom navigation.
+- **Show on a TV** (`MobileCastButton`, header): a guide to the phone's Screen Mirroring (a web page cannot start it) and a **Full screen** button.
+- **Full screen** (`useMobileFullscreen`, `MobileFullscreenControls`): turning the phone sideways, or the button above, fills the screen with the visuals. It needs a loaded scene. A tap shows the pads and Exit, which hide after 5 seconds. The screen is kept awake while it is on. The browser's own bars are not removed.
 - **Phone settings** (`MobileSettingsButton`): **Quality** (Auto, High, Medium, Low). It belongs to the device and is not synced with the account.
 - **Perform** (`MobilePerformPage`): the production engine dropdown (all engines listed; only Cinema is selectable on mobile, the rest are disabled), then Presets and Controls tabs. Presets is the real `Cinema2PresetsPanel` (SYSTEM / USER, search; USER comes from the signed-in account's preset catalog). Controls is the real `Cinema2InspectorPanel` (Design and React surfaces) bound to the live runtime.
 - **Pads** (`MobilePadsPage`): the real `ReactPerformancePads`, twelve a bank (Pads 1 and Pads 2). A pad whose destination is a Cinema preset loads that preset; pads for other engines (`isMobileUsablePad`) and pads whose scene no longer exists are disabled. Held sideways, a bank is two rows of six.
 - **Visualizer** (`MobileVisualizerPage`, `MobileAudioPanel`): the live Cinema output, with a "Select preset to display" notice when no preset is loaded, and the audio source below it: Mic (Live Input) or Track. Track has a **Choose a file from this phone** button (the system file picker, one audio file at most 100 MB, played from the tap and not uploaded to the account) above the list of the user's saved tracks (loaded through `loadSavedTrackIntoEngine`). A saved track that is still loading is dropped if a file or the microphone is chosen first. If the browser refuses to play a track, the reason is shown and Play retries.
 - **Remote**: a mockup (static list of example desktops, buttons disabled).
 
-The stage is mounted by the shell, not by a page, and positioned over the Visualizer page's slot. It keeps its WebGL context while the user is on other pages (Perform's Controls needs the runtime), but rendering is suspended whenever the Visualizer page is not showing or the tab is hidden. A pad press or preset choice writes to the shared store (`cinema2Workspace`), which is what the stage renders.
+The stage is mounted by the shell, not by a page, and positioned over the Visualizer page's slot. It keeps its WebGL context while the user is on other pages (Perform's Controls needs the runtime), but rendering is suspended whenever neither the Visualizer page nor full screen is showing, or the tab is hidden. A pad press or preset choice writes to the shared store (`cinema2Workspace`), which is what the stage renders.
 
 No preset is chosen for the user: the desktop auto-activates a default preset, the phone does not.
 
@@ -32,10 +34,9 @@ Pad assignments follow the account (`docs/mobile-stage-links.md`, table `perform
 - Refreshed on focus, when the page becomes visible, when the network returns, and every minute while visible.
 
 ## Not built yet
-- Casting (stage links over WebRTC: `docs/mobile-stage-links.md`).
+- STAGELESS Cast from the phone (stage links over WebRTC: `docs/mobile-stage-links.md`). AirPlay video streaming was tested and rejected: about 9 seconds behind through a stream server.
 - Remote control of a desktop.
 - Engines other than Cinema.
-- A phone-side fullscreen stage.
 
 ## Validation
 `mobileDevice.test.ts`, `MobilePads.test.tsx` (banks, pad to preset, unusable pads, disabled engines), `PerformancePadSync.test.ts`. Rendered in Chromium at 393 × 852 with the real Cinema runtime (software GL): Perform, Controls, Pads, Visualizer, Remote, the empty Visualizer notice, a pad changing the loaded preset, and Live Input from a fake microphone. Not run on a real phone.
