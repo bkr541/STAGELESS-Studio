@@ -1,4 +1,5 @@
 import { useVisualStore } from '../../../stores/visualStore'
+import { cinema2QualityModeForSetting } from '../cinema2/parameters/Cinema2PerformanceParameters'
 import { cinema2SlotSupportsPool } from '../cinema2/media/Cinema2SourceCapabilities'
 import { createCinema2WorkspaceMediaPoolSource } from './Cinema2WorkspaceMediaPoolSource'
 import { measurePerformanceSurface, performanceRenderDpr } from './output/performanceOutputGeometry'
@@ -225,7 +226,9 @@ export function Cinema2Stage({
         },
       }
       const mediaPoolSource = createCinema2WorkspaceMediaPoolSource(presetId)
+      const qualityMode = () => cinema2QualityModeForSetting(useVisualStore.getState().renderQuality)
       let created = Cinema2Runtime.create(canvas, {
+        qualityMode,
         mediaPoolSource,
         onSnapshot: reportSnapshot,
         onFirstFrame: () => markCanvasFrameReady(canvas),
@@ -241,7 +244,7 @@ export function Cinema2Stage({
         if (import.meta.env.DEV) {
           console.warn('[Cinema2Stage] discarding incompatible session parameter state and retrying with defaults:', created.error)
         }
-        created = Cinema2Runtime.create(canvas, { onSnapshot: reportSnapshot, onFirstFrame: () => markCanvasFrameReady(canvas), onFrameRendered: () => notifyCanvasFrameRendered(canvas), presetId, transportSource, mediaPoolSource })
+        created = Cinema2Runtime.create(canvas, { onSnapshot: reportSnapshot, onFirstFrame: () => markCanvasFrameReady(canvas), onFrameRendered: () => notifyCanvasFrameRendered(canvas), presetId, transportSource, mediaPoolSource, qualityMode })
       }
       reportSnapshot(created.snapshot)
       if (!created.runtime) {

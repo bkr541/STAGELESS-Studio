@@ -270,9 +270,9 @@
 .dv-icon-morph-checkbox {
   position: relative;
   box-sizing: border-box;
-  width: 34px;
-  height: 26px;
-  flex: 0 0 34px;
+  width: 28px;
+  height: 22px;
+  flex: 0 0 28px;
   border: 0 !important;
   border-radius: 4px !important;
   background: transparent !important;
@@ -301,28 +301,21 @@ label:has(> .dv-icon-morph-checkbox) {
 /* Keep the shared compact target when legacy row sizing classes are present. */
 .rv-ctrl-toggle.dv-icon-morph-toggle,
 .rv-ctrl-toggle.dv-icon-morph-checkbox {
-  width: 34px !important;
-  height: 26px !important;
-  min-width: 34px !important;
-  min-height: 26px !important;
+  width: 28px !important;
+  height: 22px !important;
+  min-width: 28px !important;
+  min-height: 22px !important;
 }
 
-.dv-icon-morph-toggle__icon { position: relative; display: block; width: 32px; height: 16px; pointer-events: none; }
-.dv-icon-morph-toggle__icon > span { position: absolute; box-sizing: border-box; }
-.dv-toggle-track { inset: 0; border: 1px solid #3b4b53; border-radius: 9px; background: #10171b; }
-.dv-toggle-thumb { left: 2px; top: 2px; width: 13px; height: 12px; border: 1px solid #72959f; border-radius: 6px; background: #34505a; box-shadow: 0 1px 2px #0005; }
-.dv-icon-morph-toggle__icon :is(.dv-toggle-zero, .dv-toggle-one) { display: grid; place-items: center; top: 0; width: 15px; height: 16px; color: #81969f; }
-.dv-toggle-zero { left: 1px; }
-.dv-toggle-one { right: 1px; }
-.dv-icon-morph-toggle__icon .dv-toggle-zero { color: #d5f7fc; }
-:is(.dv-icon-morph-toggle__icon.is-on, .dv-icon-morph-checkbox:has(.dv-icon-morph-checkbox__input:checked) .dv-icon-morph-toggle__icon) .dv-toggle-track { border-color: #4ac7db; }
-:is(.dv-icon-morph-toggle__icon.is-on, .dv-icon-morph-checkbox:has(.dv-icon-morph-checkbox__input:checked) .dv-icon-morph-toggle__icon) .dv-toggle-thumb { transform: translateX(15px); background: #4ac7db; border-color: #4ac7db; }
-:is(.dv-icon-morph-toggle__icon.is-on, .dv-icon-morph-checkbox:has(.dv-icon-morph-checkbox__input:checked) .dv-icon-morph-toggle__icon) .dv-toggle-zero { color: #81969f; }
-:is(.dv-icon-morph-toggle__icon.is-on, .dv-icon-morph-checkbox:has(.dv-icon-morph-checkbox__input:checked) .dv-icon-morph-toggle__icon) .dv-toggle-one { color: #09282f; }
-.dv-icon-morph-toggle__icon > span { transition: transform 240ms cubic-bezier(.22,.8,.3,1), background-color 180ms ease, border-color 180ms ease, color 180ms ease; }
+.dv-icon-morph-toggle__icon { position: relative; display: block; width: 17px; height: 17px; pointer-events: none; }
+.dv-icon-morph-toggle__icon .dv-toggle-iris { display: block; position: absolute; inset: 0; width: 17px; height: 17px; fill: none; stroke: #778b94; stroke-width: 1.7; stroke-dasharray: 9 2; transform: rotate(-65deg); }
+.dv-toggle-iris .dv-toggle-pupil { fill: #778b94; stroke: none; transform-origin: 10px 10px; transform: scale(.35); }
+:is(.dv-icon-morph-toggle__icon.is-on, .dv-icon-morph-checkbox:has(.dv-icon-morph-checkbox__input:checked) .dv-icon-morph-toggle__icon) .dv-toggle-iris { transform: rotate(0); stroke: var(--color-primary, #4ac7db); }
+:is(.dv-icon-morph-toggle__icon.is-on, .dv-icon-morph-checkbox:has(.dv-icon-morph-checkbox__input:checked) .dv-icon-morph-toggle__icon) .dv-toggle-pupil { transform: scale(1); fill: var(--color-primary, #4ac7db); }
+.dv-toggle-iris, .dv-toggle-iris .dv-toggle-pupil { transition: transform 240ms cubic-bezier(.22,.8,.3,1), fill 180ms ease, stroke 180ms ease; }
 .dv-icon-morph-toggle:not(:disabled):hover .dv-icon-morph-toggle__icon,
 .dv-icon-morph-checkbox:not(.is-disabled):hover .dv-icon-morph-toggle__icon { filter: brightness(1.15); }
-@media (prefers-reduced-motion: reduce) { .dv-icon-morph-toggle__icon > span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .dv-toggle-iris, .dv-toggle-iris .dv-toggle-pupil { transition: none; } }
 
 .dv-icon-morph-toggle:focus-visible,
 .dv-icon-morph-checkbox:has(.dv-icon-morph-checkbox__input:focus-visible) {

@@ -25,13 +25,21 @@ e('label',{'data-alignment':`checkbox-${checked}`,key:`checkbox-${checked}`,clas
 e('label',{'data-alignment':`inline-${checked}`,key:`inline-${checked}`,className:'rv-ctrl-label'},e(IconMorphToggle,{checked,onCheckedChange:()=>{}}),' ',e('span',{'data-alignment-label':true},`Inline ${checked?'on':'off'}`))])))
 await globalThis.document.fonts.ready
 })
-await page.waitForSelector('[data-alignment] circle')
+await page.waitForSelector('[data-alignment] .dv-icon-morph-toggle__icon')
 const results=await page.evaluate(()=>[...globalThis.document.querySelectorAll('[data-alignment]')].map(row=>{
-const glyph=[...row.querySelectorAll('svg')].find(el=>el.getBoundingClientRect().height>0),label=row.querySelector('[data-alignment-label], .rv-ctrl-label'),a=glyph.getBoundingClientRect(),b=label.getBoundingClientRect()
-return{name:row.dataset.alignment,delta:Math.abs(a.y+a.height/2-b.y-b.height/2),glyph:{y:a.y,height:a.height},label:{y:b.y,height:b.height}}
+const glyph=row.querySelector('.dv-icon-morph-toggle__icon'),label=row.querySelector('[data-alignment-label], .rv-ctrl-label'),a=glyph.getBoundingClientRect(),b=label.getBoundingClientRect()
+const iris=glyph.querySelector('.dv-toggle-iris'),pupil=glyph.querySelector('.dv-toggle-pupil'),irisStyle=globalThis.getComputedStyle(iris),pupilStyle=globalThis.getComputedStyle(pupil)
+return{name:row.dataset.alignment,iris:{rotation:new globalThis.DOMMatrix(irisStyle.transform).a,pupilScale:new globalThis.DOMMatrix(pupilStyle.transform).a,stroke:irisStyle.stroke,fill:pupilStyle.fill},delta:Math.abs(a.y+a.height/2-b.y-b.height/2),glyph:{y:a.y,width:a.width,height:a.height},label:{y:b.y,height:b.height}}
 }))
+if(results.some(row=>{
+const on=row.name.endsWith('true')
+return Math.abs(row.iris.pupilScale-(on?1:.35))>.001||Math.abs(row.iris.rotation-(on?1:Math.cos(65*Math.PI/180)))>.001||row.iris.stroke!==row.iris.fill
+}))throw new Error(`Iris state differs: ${JSON.stringify(results)}`)
+await page.emulateMedia({reducedMotion:'reduce'})
+const reducedMotion=await page.locator('.dv-toggle-iris, .dv-toggle-pupil').evaluateAll(elements=>elements.every(el=>globalThis.getComputedStyle(el).transitionDuration==='0s'))
+if(!reducedMotion)throw new Error('Iris transitions ignore reduced motion')
 await page.screenshot({path:resolve(out,'toggles.png')})
 await writeFile(resolve(out,'report.json'),JSON.stringify(results,null,2))
-if(results.some(row=>row.delta>1.5))throw new Error(`Toggle alignment differs: ${JSON.stringify(results)}`)
+if(results.some(row=>row.delta>1.5||row.glyph.width!==17||row.glyph.height!==17))throw new Error(`Toggle alignment differs: ${JSON.stringify(results)}`)
 console.log(JSON.stringify({checks:results.length,results}))
 }finally{await browser?.close();await server.close()}

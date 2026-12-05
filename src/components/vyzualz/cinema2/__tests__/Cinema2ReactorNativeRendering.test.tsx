@@ -486,9 +486,9 @@ describe('Cinema 2.0 Reactor production selection path', () => {
       CINEMA2_REACTOR_RESET_TRAILS_ID, CINEMA2_REACTOR_BLOOM_INTENSITY_ID,
     ]) expect(host?.querySelector(`[data-cinema2-control-id="${id}"]`)).not.toBeNull()
     expect(host?.querySelector('[data-cinema2-media-source="slots"]')).not.toBeNull()
+    // The panel shows the selected slot; the others are options in its Slot dropdown.
     expect(host?.textContent).toContain('User Media')
-    expect(host?.textContent).toContain('Album Artwork')
-    expect(host?.textContent).toContain('Media Output')
+    expect(activeRuntimeRef.current?.getMediaSlotRuntime()?.getSnapshot().slots.map(slot => slot.label)).toEqual(['User Media', 'Album Artwork', 'Media Output'])
 
     await act(async () => raf.runNext())
     expect(activeRuntimeRef.current?.getRenderGraphExecutorSnapshot()).toMatchObject({ frameCount: 1, executedPassCount: 4, failedPassCount: 0 })
@@ -501,6 +501,7 @@ describe('Cinema 2.0 Reactor production selection path', () => {
     expect(host?.querySelector(`[data-cinema2-control-id="${CINEMA2_REACTOR_CORE_SIZE_ID}"]`)).toBeNull()
     expect(host?.querySelector(`[data-cinema2-control-id="${CINEMA2_SPATIAL_REFERENCE_ORBIT_RADIUS_ID}"]`)).not.toBeNull()
     expect(host?.querySelector('[data-cinema2-section="Camera"]')).not.toBeNull()
-    expect(host?.querySelector('[data-cinema2-media-source="empty"]')).not.toBeNull()
+    expect(host?.textContent).toContain('This scene has no replaceable media slots.')
+    expect(host?.querySelector('[data-cinema2-media-source="slots"]')).toBeNull()
   })
 })

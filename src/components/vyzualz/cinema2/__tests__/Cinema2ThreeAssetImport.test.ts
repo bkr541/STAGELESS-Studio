@@ -209,6 +209,7 @@ describe('cache wiring for compressed models', () => {
       setMeshoptDecoder() { calls.push('meshopt'); return this }
       setDRACOLoader(loader: unknown) { calls.push(`draco:${(loader as { id: string }).id}`); return this }
       setKTX2Loader(loader: unknown) { calls.push(`ktx2:${(loader as { id: string }).id}`); return this }
+      register() { return this }
       async parseAsync() { calls.push('parse'); return { scene: new THREE.Group(), animations: [], asset: {} } }
     }
     return { THREE, GLTFLoader: FakeGltfLoader, MeshoptDecoder: {} } as unknown as Cinema2ThreeLibrary
@@ -241,7 +242,7 @@ describe('cache wiring for compressed models', () => {
   it('releases the lease even when parsing fails', async () => {
     stubFetch({ '/m/draco.glb': fixture('fixture-draco.glb') })
     const released: string[] = []
-    class Failing { setMeshoptDecoder() { return this } setDRACOLoader() { return this } async parseAsync(): Promise<never> { throw new Error('corrupt draco stream') } }
+    class Failing { register() { return this } setMeshoptDecoder() { return this } setDRACOLoader() { return this } async parseAsync(): Promise<never> { throw new Error('corrupt draco stream') } }
     const cache = new Cinema2ThreeAssetCache(registry([{ id: 'draco', url: '/m/draco.glb', compression: 'draco' }]), { decoders: decoderPool(released) })
     const error = await cache.acquire({ THREE, GLTFLoader: Failing, MeshoptDecoder: {} } as unknown as Cinema2ThreeLibrary, 'draco', 'high').catch(caught => caught)
     expect((error as Cinema2ThreeAssetError).code).toBe('CINEMA2_THREE_ASSET_LOAD_FAILED')

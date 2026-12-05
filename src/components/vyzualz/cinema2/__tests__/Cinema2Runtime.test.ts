@@ -93,6 +93,26 @@ function createRuntime(
 }
 
 describe('Cinema2Runtime sibling foundation', () => {
+  it('follows the app-wide Quality setting over the preset value, picking up a change on the next frame', () => {
+    const raf = createRafHarness()
+    const canvas = new FakeCanvas(createMockWebGL())
+    let mode: 'performance' | 'quality' = 'performance'
+    const created = Cinema2Runtime.create(canvas as unknown as HTMLCanvasElement, {
+      requestAnimationFrame: raf.requestAnimationFrame,
+      cancelAnimationFrame: raf.cancelAnimationFrame,
+      qualityMode: () => mode,
+    })
+    const runtime = created.runtime
+    if (!runtime) throw new Error(created.error)
+    expect(runtime.getPerformanceSnapshot().resolvedQuality).toBe('low')
+    runtime.start()
+    raf.runNext(1000)
+    mode = 'quality'
+    raf.runNext(1033)
+    expect(runtime.getPerformanceSnapshot().resolvedQuality).toBe('high')
+    runtime.dispose()
+  })
+
   it('constructs independently, renders a deterministic safe frame, and disposes every owned resource', () => {
     const before = getCinema2RuntimeDiagnostics()
     const { runtime, gl } = createRuntime()
@@ -300,7 +320,7 @@ describe('Cinema2Runtime sibling foundation', () => {
         activeWebGLContextCount: 0,
       },
     })
-    expect(runtime.getSnapshot().statusMessage).toContain('Reselect the preset or engine to retry')
+    expect(runtime.getSnapshot().statusMessage).toContain('Reselect the scene or engine to retry')
     expect(runtime.getResourceManagerSnapshot()).toMatchObject({ disposed: true, activeLeaseCount: 0, pooledAllocationCount: 0 })
     expect(raf.callbacks.size).toBe(0)
     expect(getCinema2RuntimeDiagnostics()).toMatchObject({

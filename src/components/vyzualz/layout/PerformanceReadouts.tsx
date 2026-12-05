@@ -22,7 +22,7 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
 
 const TIER_LABEL: Readonly<Record<ReactHeaderQualityTier, string>> = { low: 'Low', medium: 'Medium', high: 'High' }
 const TIER_DETAIL: Readonly<Record<ReactHeaderQualityTier, string>> = {
-  high: 'Full detail.', medium: 'Reduced detail to hold the frame rate.', low: 'Lowest detail, to keep frames steady.',
+  high: 'Full detail.', medium: 'Reduced detail.', low: 'Lowest detail.',
 }
 const BANDS = [
   { tier: 'high', range: '55 FPS and up' }, { tier: 'medium', range: '30 to 55 FPS' }, { tier: 'low', range: 'Under 30 FPS' },
@@ -66,7 +66,7 @@ const PRESSURE_DETAIL: Readonly<Record<PerformancePressureLevel, string>> = {
 }
 
 /** QUALITY / CPU: the active tier, whether something is forcing it down, and the app's CPU over the last 30 seconds. */
-export function QualityCpuPopoverBody({ tier, cpu }: { tier: ReactHeaderQualityTier; cpu: AppCpuUsage }) {
+export function QualityCpuPopoverBody({ tier, cpu }: { tier: ReactHeaderQualityTier | null; cpu: AppCpuUsage }) {
   const now = useNow()
   const history = useHeaderPerformanceHistory()
   const level = useSyncExternalStore<PerformancePressureLevel>(subscribePerformancePressure, () => getPerformancePressure(), () => 0)
@@ -77,8 +77,8 @@ export function QualityCpuPopoverBody({ tier, cpu }: { tier: ReactHeaderQualityT
   const chartLabel = summary ? `App CPU over the last 30 seconds: average ${Math.round(summary.average)} percent, highest ${Math.round(summary.max)} percent.` : 'App CPU over the last 30 seconds: no readings.'
   return <div className="vz-perf-body" data-perf-body="quality">
     <div className="vz-perf-section">
-      <div className="vz-perf-row"><strong>Quality tier</strong><span className="vz-perf-value" data-tier={tier}>{TIER_LABEL[tier]}</span></div>
-      <p>{TIER_DETAIL[tier]} This is the tier the visible engine is rendering at.</p>
+      <div className="vz-perf-row"><strong>Quality tier</strong><span className="vz-perf-value" data-tier={tier ?? undefined}>{tier ? TIER_LABEL[tier] : '—'}</span></div>
+      <p>{tier ? `${TIER_DETAIL[tier]} This is the tier the Cinema scene is rendering at; choose it in Settings, under Rendering.` : 'Only Cinema scenes report a quality tier.'}</p>
       <div className="vz-perf-row"><strong>Load shedding</strong><span className="vz-perf-value" data-pressure={level}>{PRESSURE_TEXT[level]}</span></div>
       <p>{PRESSURE_DETAIL[level]}</p>
       {sources.length > 0 && <ul className="vz-perf-sources" aria-label="Sources of load">

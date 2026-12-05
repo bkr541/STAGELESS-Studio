@@ -15,7 +15,7 @@ import type { HeaderSaveTone } from '../shared/HeaderSaveChip'
 export function ReactHeaderStatusCluster({ fps = 0, frameTimeMs, qualityTier, page = 'react', saveStatus }: {
   fps?: number
   frameTimeMs?: number | null
-  qualityTier?: ReactHeaderQualityTier
+  qualityTier?: ReactHeaderQualityTier | null
   page?: AppPageId
   saveStatus?: { label: string; tone: HeaderSaveTone }
 }) {

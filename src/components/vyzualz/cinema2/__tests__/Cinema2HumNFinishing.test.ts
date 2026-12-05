@@ -407,6 +407,9 @@ describe('History and resource lifecycle', () => {
   it('recreates history at the new size after a resize and keeps drawing without failures', () => {
     const h = active()
     steady(h)
+    // Pin the quality: on Auto, the test's 30 fps frames step the render scale down to 0.82 partway through.
+    h.set('quality-mode' as never, 'quality')
+    h.step({ frames: 4 })
     const resets = history(h).resetCount
     h.runtime.resize({ width: 1280, height: 720, dpr: 1 })
     h.step({ frames: 4 })

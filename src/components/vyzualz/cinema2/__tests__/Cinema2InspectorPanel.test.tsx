@@ -579,6 +579,8 @@ describe('Cinema 2.0 schema-driven Inspector', () => {
 
   it('enters the production selector -> Stage -> runtime -> Inspector path', async () => {
     CinemaResizeObserverMock.reset()
+    // The production engine selector uses the native Popover API, absent from jsdom.
+    for (const key of ['showPopover', 'hidePopover']) if (!(key in HTMLElement.prototype)) Object.defineProperty(HTMLElement.prototype, key, { configurable: true, value: () => {} })
     vi.stubGlobal('ResizeObserver', CinemaResizeObserverMock)
     vi.stubGlobal('requestAnimationFrame', vi.fn(() => 1))
     vi.stubGlobal('cancelAnimationFrame', vi.fn())

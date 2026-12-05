@@ -1,6 +1,7 @@
 import type * as T from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import type { GravityFieldPerformance } from './GravityFieldPerformance'
+import { GravityFieldLightning, type GravityLightningClip } from './GravityFieldLightning'
 import { GRAVITY_FRAGMENT_LIMITS, gravityFieldFit } from './GravityFieldDomain'
 
 const random=(i:number)=>{let n=Math.imul(i+1202,374761393);n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296}
@@ -9,6 +10,8 @@ interface Hero{root:T.Object3D;matrix:T.Matrix4;matrixAutoUpdate:boolean;visible
 /** Four instanced solid fragment batches; the hero mesh is never fractured or replaced. */
 export class GravityFieldScene{
  private readonly group:T.Group
+ private readonly lightning:GravityFieldLightning|null
+ private readonly centers:T.Vector3[]
  private readonly rocks:T.InstancedMesh<T.BufferGeometry,T.MeshStandardMaterial>[]=[]
  private readonly basePositions:Float32Array[]=[]
  private readonly lights:T.DirectionalLight[]=[]
@@ -37,8 +40,9 @@ export class GravityFieldScene{
  private radii:number[]=[]
  private hazeDensity=.025
  private disposed=false
- constructor(private readonly lib:Cinema2ThreeLibrary,private readonly root:T.Object3D){
+ constructor(private readonly lib:Cinema2ThreeLibrary,private readonly root:T.Object3D,lightningClip?:GravityLightningClip){
   const THREE=lib.THREE;this.group=new THREE.Group();this.group.name='GravityField';root.add(this.group)
+  this.centers=Array.from({length:120},()=>new THREE.Vector3());this.lightning=lightningClip?new GravityFieldLightning(lib,lightningClip):null;if(this.lightning)this.group.add(this.lightning.group)
   this.dummy=new THREE.Object3D();this.cameraAxis=new THREE.Vector3(0,.5,7.5).normalize();this.point=new THREE.Vector3();this.tangent=new THREE.Vector3();this.color=new THREE.Color()
   for(let batch=0;batch<4;batch++){
    const geometry=batch%2?new THREE.IcosahedronGeometry(1,0):new THREE.DodecahedronGeometry(1,0)
@@ -99,6 +103,7 @@ export class GravityFieldScene{
     // Keep near-side stones off the central silhouette; their depth remains real.
     const depth=this.point.dot(this.cameraAxis),projected=this.tangent.copy(this.point).addScaledVector(this.cameraAxis,-depth),projectedRadius=projected.length(),screenClear=this.heroRadius*.65+bound
     if(depth>0&&projectedRadius<screenClear){if(projectedRadius<1e-5)projected.set(1,0,0);projected.normalize();const sine=Math.min(.92,screenClear/radius);this.point.copy(projected).multiplyScalar(radius*sine).addScaledVector(this.cameraAxis,radius*Math.sqrt(1-sine*sine))}
+    this.centers[i]!.copy(this.point)
     this.dummy.position.copy(this.point);this.dummy.rotation.set(seed*6.28+this.phase*.23*(random(i+20)+.2),random(i+30)*6.28+this.phase*.17*sign,random(i+40)*6.28+this.phase*.13);this.dummy.scale.set(scale,scale*(.7+random(i+50)*.3),scale*1.25);this.dummy.updateMatrix();mesh.setMatrixAt(slot,this.dummy.matrix)
     this.radii.push(radius);this.clearances.push(radius-bound-this.heroRadius)
    }
@@ -108,12 +113,13 @@ export class GravityFieldScene{
    this.tint(mesh.material.color,p.color(batch<2?'secondary':'primary'));mesh.material.color.multiplyScalar(batch<2?1.4:.65);mesh.material.roughness=clamp(roughness+(batch<2?0:-.08),.08,.9);mesh.material.envMapIntensity=reflection
    for(let i=0;i<mesh.count;i++){this.color.setRGB(1,1,1).multiplyScalar(.6+random(i*4+batch+1200)*.65);mesh.setColorAt(i,this.color)}if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
   })
+  this.lightning?.update(p,quality,p.time,this.centers,count,this.heroRadius,intensity)
   const key=n('key-light',.7)*intensity,rim=n('rim-light',.8)*intensity*program.rim*(1+.45*(r.kick??0)+.5*(r.drop??0))
   const eye=camera?.position??[0,.5,7.5];this.lights[0]!.position.set(eye[0],eye[1]+3,eye[2]);this.lights[0]!.intensity=key*1.8;this.tint(this.lights[0]!.color,p.color('accent'))
   this.lights[1]!.position.set(-5,3,-4);this.lights[2]!.position.set(4,-2,-3);for(const light of this.lights.slice(1)){light.intensity=rim*2.3;this.tint(light.color,p.color('accent'))}
   this.ambient.intensity=intensity*.1;this.tint(this.ambient.color,p.color('secondary'))
  }
- inspect(){return {heroAttached:!!this.hero,heroFit:this.heroFit,heroRadius:this.heroRadius,fragments:this.count,batches:4,minimumClearance:this.clearances.length?Math.min(...this.clearances):0,meanOrbitRadius:this.radii.length?this.radii.reduce((a,b)=>a+b,0)/this.radii.length:0,phase:this.phase,pull:this.pull,release:this.release,geometry:'independent-suspended-fragments'}}
- estimateGpuBytes(){let bytes=0;for(const mesh of this.rocks){for(const attr of Object.values(mesh.geometry.attributes))bytes+=attr.array.byteLength;bytes+=mesh.instanceMatrix.array.byteLength+(mesh.instanceColor?.array.byteLength??0)+(mesh.geometry.index?.array.byteLength??0)}return bytes}
- dispose(){if(this.disposed)return;this.disposed=true;if(this.hero)this.detachModel(this.hero.root);if(this.fogScene&&(this.fogScene.fog===this.haze||this.fogScene.fog===null))this.fogScene.fog=this.previousFog;for(const mesh of this.rocks){mesh.dispose();mesh.geometry.dispose();mesh.material.dispose()}for(const light of this.lights)light.dispose();this.group.removeFromParent()}
+ inspect(){return {heroAttached:!!this.hero,heroFit:this.heroFit,heroRadius:this.heroRadius,fragments:this.count,batches:4,minimumClearance:this.clearances.length?Math.min(...this.clearances):0,meanOrbitRadius:this.radii.length?this.radii.reduce((a,b)=>a+b,0)/this.radii.length:0,phase:this.phase,pull:this.pull,release:this.release,geometry:'independent-suspended-fragments',lightning:this.lightning?.inspect()??null}}
+ estimateGpuBytes(){let bytes=this.lightning?.estimateGpuBytes()??0;for(const mesh of this.rocks){for(const attr of Object.values(mesh.geometry.attributes))bytes+=attr.array.byteLength;bytes+=mesh.instanceMatrix.array.byteLength+(mesh.instanceColor?.array.byteLength??0)+(mesh.geometry.index?.array.byteLength??0)}return bytes}
+ dispose(){if(this.disposed)return;this.disposed=true;this.lightning?.dispose();if(this.hero)this.detachModel(this.hero.root);if(this.fogScene&&(this.fogScene.fog===this.haze||this.fogScene.fog===null))this.fogScene.fog=this.previousFog;for(const mesh of this.rocks){mesh.dispose();mesh.geometry.dispose();mesh.material.dispose()}for(const light of this.lights)light.dispose();this.group.removeFromParent()}
 }

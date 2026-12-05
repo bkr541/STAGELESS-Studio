@@ -8,12 +8,14 @@ export interface IconMorphToggleProps extends Omit<ButtonHTMLAttributes<HTMLButt
 
 export function ToggleGlyph({ checked }: { checked: boolean }) {
   return <span className={`dv-icon-morph-toggle__icon${checked ? ' is-on' : ''}`} aria-hidden="true">
-    <span className="dv-toggle-track" /><span className="dv-toggle-thumb" />
-    <span className="dv-toggle-zero">O</span><span className="dv-toggle-one">I</span>
+    <svg className="dv-toggle-iris" viewBox="0 0 20 20">
+      <circle cx="10" cy="10" r="7" />
+      <circle className="dv-toggle-pupil" cx="10" cy="10" r="3" />
+    </svg>
   </span>
 }
 
-/** Canonical boolean switch: Layout Lab's compact animated I/O segmented design. */
+/** Canonical boolean switch: Layout Lab's compact animated Iris switch design. */
 export const IconMorphToggle = forwardRef<HTMLButtonElement, IconMorphToggleProps>(function IconMorphToggle({
   checked,
   onCheckedChange,

@@ -349,12 +349,12 @@ export function triangulateCinemaVectorRegion(
     return failure('triangulation-failed', 'Vector region triangulation produced no complete triangles', componentId, region.id)
   }
 
-  const indices = Array.from(rawIndices)
+  const indices: number[] = []
   let triangleArea = 0
-  for (let index = 0; index < indices.length; index += 3) {
-    const aIndex = indices[index]
-    const bIndex = indices[index + 1]
-    const cIndex = indices[index + 2]
+  for (let index = 0; index < rawIndices.length; index += 3) {
+    const aIndex = rawIndices[index]
+    const bIndex = rawIndices[index + 1]
+    const cIndex = rawIndices[index + 2]
     if (!isValidTriangleIndex(aIndex, points.length) || !isValidTriangleIndex(bIndex, points.length) || !isValidTriangleIndex(cIndex, points.length)) {
       return failure('triangulation-failed', 'Vector region triangulation produced an out-of-range index', componentId, region.id)
     }
@@ -362,16 +362,14 @@ export function triangulateCinemaVectorRegion(
       return failure('triangulation-failed', 'Vector region triangulation produced a repeated triangle index', componentId, region.id)
     }
     const area = triangleSignedArea(points[aIndex], points[bIndex], points[cIndex])
-    if (!Number.isFinite(area) || Math.abs(area) <= resolvedEpsilon) {
+    if (!Number.isFinite(area)) {
       return failure('triangulation-failed', 'Vector region triangulation produced a degenerate triangle', componentId, region.id)
     }
-    if (area < 0) {
-      indices[index + 1] = cIndex
-      indices[index + 2] = bIndex
-      triangleArea += -area
-    } else {
-      triangleArea += area
-    }
+    // Collinear points along a straight edge can leave a zero-area sliver. It covers nothing, so it is left out; the area check below still rejects a real gap.
+    if (Math.abs(area) <= resolvedEpsilon) continue
+    if (area < 0) indices.push(aIndex, cIndex, bIndex)
+    else indices.push(aIndex, bIndex, cIndex)
+    triangleArea += Math.abs(area)
   }
 
   const expectedArea = Math.abs(region.outer.signedArea)

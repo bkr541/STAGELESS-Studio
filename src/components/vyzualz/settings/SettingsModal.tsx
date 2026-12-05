@@ -1,4 +1,5 @@
 import { useDeveloperAccess } from '../../../lib/developerAccess'
+import { RENDER_QUALITY_OPTIONS, isRenderQuality, type RenderQuality } from '../../../features/systemSettings/systemSettingsTypes'
 import { AppIcon, type AppIconKind } from '../../shared/icons/AppIcon'
 import { Collapsible, SelectRow, ToggleRow, type SelectOption } from '../react/ReactControlRows'
 import { SettingsActionRow } from './SettingsActionRow'
@@ -280,7 +281,6 @@ function ShortcutPanel() {
   )
 }
 
-const QUALITY_LEVELS = ['Low', 'Medium', 'High'] as const
 
 function safeStringify(value: unknown): string {
   try {
@@ -311,10 +311,8 @@ function buildDiagnosticsReport(): string {
 
 function SystemSettingsPanel() {
   const {
-    quality, setQuality, bpmSync, toggleBpmSync, bpm,
+    renderQuality, setRenderQuality, bpmSync, toggleBpmSync, bpm,
     resetEffects, resetModulationRoutes,
-    autoQualityEnabled, autoQualityMin, autoQualityMax, autoQualityReason,
-    setAutoQualityEnabled, setAutoQualityMin, setAutoQualityMax,
     autoPerformanceDefault, setAutoPerformanceDefault,
     arrangementChoreographyEnabled, setArrangementChoreographyEnabled,
     transitionsEnabled, setTransitionsEnabled, transitionStyle, setTransitionStyle,
@@ -342,15 +340,8 @@ function SystemSettingsPanel() {
   return (
     <SystemSettingsView
       appearance={<AppearanceSettingsPanel />}
-      quality={quality}
-      onQualityChange={setQuality}
-      autoQualityEnabled={autoQualityEnabled}
-      autoQualityMin={autoQualityMin}
-      autoQualityMax={autoQualityMax}
-      autoQualityReason={autoQualityReason}
-      onAutoQualityEnabledChange={setAutoQualityEnabled}
-      onAutoQualityMinChange={setAutoQualityMin}
-      onAutoQualityMaxChange={setAutoQualityMax}
+      renderQuality={renderQuality}
+      onRenderQualityChange={setRenderQuality}
       autoPerformanceDefault={autoPerformanceDefault}
       onAutoPerformanceDefaultChange={setAutoPerformanceDefault}
       arrangementChoreographyEnabled={arrangementChoreographyEnabled}
@@ -374,10 +365,7 @@ function SystemSettingsPanel() {
   )
 }
 
-type QualityLevel = typeof QUALITY_LEVELS[number]
-
-const QUALITY_OPTIONS: SelectOption[] = QUALITY_LEVELS.map(level => ({ value: level, label: level }))
-const isQualityLevel = (value: string): value is QualityLevel => (QUALITY_LEVELS as readonly string[]).includes(value)
+const QUALITY_OPTIONS: SelectOption[] = RENDER_QUALITY_OPTIONS.map(level => ({ value: level, label: level }))
 
 const TRANSITION_OPTIONS: SelectOption[] = PRESET_TRANSITION_CHOICES.map(choice => ({
   value: choice,
@@ -392,8 +380,8 @@ const TRANSITION_OPTIONS: SelectOption[] = PRESET_TRANSITION_CHOICES.map(choice 
  */
 export function SystemSettingsView({
   appearance,
-  quality, onQualityChange, autoQualityEnabled, autoQualityMin, autoQualityMax, autoQualityReason,
-  onAutoQualityEnabledChange, onAutoQualityMinChange, onAutoQualityMaxChange, autoPerformanceDefault, onAutoPerformanceDefaultChange, bpmSync, onToggleBpmSync, bpm,
+  renderQuality, onRenderQualityChange,
+  autoPerformanceDefault, onAutoPerformanceDefaultChange, bpmSync, onToggleBpmSync, bpm,
   transitionsEnabled, onTransitionsEnabledChange, transitionStyle, onTransitionStyleChange,
   textInputPauseEnabled, onTextInputPauseEnabledChange, textTransitionsEnabled, onTextTransitionsEnabledChange,
   arrangementChoreographyEnabled, onArrangementChoreographyEnabledChange,
@@ -401,15 +389,8 @@ export function SystemSettingsView({
 }: {
   /** The Appearance group's content (the theme chooser). */
   appearance?: React.ReactNode
-  quality: QualityLevel
-  onQualityChange: (quality: QualityLevel) => void
-  autoQualityEnabled: boolean
-  autoQualityMin: QualityLevel
-  autoQualityMax: QualityLevel
-  autoQualityReason?: string | null
-  onAutoQualityEnabledChange: (enabled: boolean) => void
-  onAutoQualityMinChange: (quality: QualityLevel) => void
-  onAutoQualityMaxChange: (quality: QualityLevel) => void
+  renderQuality: RenderQuality
+  onRenderQualityChange: (quality: RenderQuality) => void
   autoPerformanceDefault: boolean
   onAutoPerformanceDefaultChange: (enabled: boolean) => void
   arrangementChoreographyEnabled: boolean
@@ -430,9 +411,6 @@ export function SystemSettingsView({
   diagnosticsStatus: 'idle' | 'copied' | 'error'
   onCopyDiagnostics: () => void
 }) {
-  const autoQualityDescription = autoQualityEnabled
-    ? `Adjusting within the bounds below. Current: ${quality}${autoQualityReason ? ` · ${autoQualityReason}` : ''}`
-    : 'Let STAGELESS adjust quality within set bounds.'
   return (
     <div className="vsm-system-settings">
       {appearance != null && (
@@ -441,19 +419,12 @@ export function SystemSettingsView({
 
       <Collapsible label="Rendering">
         <SelectRow
-          label="Canvas Quality"
-          value={quality}
+          label="Quality"
+          value={renderQuality}
           options={QUALITY_OPTIONS}
-          onChange={value => { if (isQualityLevel(value)) onQualityChange(value) }}
-          description="Base renderer quality for the visual canvas."
+          onChange={value => { if (isRenderQuality(value)) onRenderQualityChange(value) }}
+          description={renderQuality === 'Auto' ? 'Cinema scenes adjust their detail to keep frames smooth.' : `Cinema scenes always render at ${renderQuality} quality.`}
         />
-        <ToggleRow label="Auto Quality" value={autoQualityEnabled} onChange={onAutoQualityEnabledChange} description={autoQualityDescription} />
-        {autoQualityEnabled && (
-          <>
-            <SelectRow label="Minimum Quality" value={autoQualityMin} options={QUALITY_OPTIONS} onChange={value => { if (isQualityLevel(value)) onAutoQualityMinChange(value) }} description="Auto Quality never drops below this level." />
-            <SelectRow label="Maximum Quality" value={autoQualityMax} options={QUALITY_OPTIONS} onChange={value => { if (isQualityLevel(value)) onAutoQualityMaxChange(value) }} description="Auto Quality never rises above this level." />
-          </>
-        )}
       </Collapsible>
 
       <Collapsible label="Performance">

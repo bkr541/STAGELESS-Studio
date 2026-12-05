@@ -1,16 +1,18 @@
 # Shared boolean toggle
 
-`IconMorphToggle`, `IconMorphCheckbox` and standalone `ToggleGlyph` use a small
-circle instead of the former check/minus artwork. Off is an unfilled outline;
-on is cyan with a lighter border. A 12px SVG draws a 10px outer circle, while
-the existing 17px control footprint keeps row alignment and click handling stable.
-The surrounding control has no fill or border. Keyboard focus, disabled styling,
-switch/checkbox semantics, native form submission and reset behavior are retained.
+`IconMorphToggle`, `IconMorphCheckbox` and standalone `ToggleGlyph` share Layout
+Lab's **Iris switch** design. A 17 × 17px segmented ring rotates from −65° to 0°
+when enabled, while its centre opens from 35% to full size. Off is muted grey;
+on uses the primary cyan colour. Switches and checkbox adapters retain the compact
+28 × 22px control target. The former I/O capsule and legends are replaced by the
+iris artwork. Reduced-motion preferences disable the transitions.
 
 Shared controls align themselves to the centre of flex rows and use middle inline
 alignment. Labels containing a direct switch or checkbox use centered inline-flex
-layout, so the circle and text align consistently without font-specific offsets.
+layout. Keyboard focus, disabled styling, switch/checkbox semantics, native form
+submission and reset behavior are retained.
 
-Alignment validation: six browser cases (shared rows, inline switches and native
-checkbox labels, each on/off) showed zero vertical centre difference. Screenshot
-reviewed; focused verification-script lint and diff whitespace checks passed.
+Run `node scripts/verify-toggle-alignment.mjs` to check the rendered dimensions
+and vertical alignment in six browser cases: shared rows, inline switches and
+native checkbox labels, each on/off. Visual evidence is saved under ignored
+`artifacts/toggle-alignment/`.

@@ -32,3 +32,8 @@ export const CINEMA2_QUALITY_MODE_PARAMETER: Readonly<Cinema2ParameterManifest> 
 export function readCinema2QualityMode(value: unknown): Cinema2QualityMode {
   return value === 'performance' || value === 'balanced' || value === 'quality' ? value : 'auto'
 }
+
+/** The mode for the app-wide Quality setting (Settings > System Settings > Rendering). */
+export function cinema2QualityModeForSetting(setting: 'Auto' | 'High' | 'Medium' | 'Low'): Cinema2QualityMode {
+  return setting === 'High' ? 'quality' : setting === 'Medium' ? 'balanced' : setting === 'Low' ? 'performance' : 'auto'
+}

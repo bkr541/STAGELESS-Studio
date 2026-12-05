@@ -69,7 +69,7 @@ it('preserves the supplied GLB bytes, 25 meshes and authored 22-target assembly 
     expect(j.asset.extras.license).toContain('CC-BY-NC-ND-4.0');
 });
 it('animates the skull and fragments, replaces surfaces, and restores source resources on dispose', () => {
-    const root = new THREE.Group(), geometry = new THREE.BoxGeometry(.4, .7, .3), material = new THREE.MeshStandardMaterial({ color: 0xe4d4b2 }), nodes = [-1, 0, 1].map((x, i) => { const node = new THREE.Mesh(geometry, material); node.name = `fragment-${i}`; node.position.set(x, i * .4, 0); root.add(node); return node; });
+    const root = new THREE.Group(), geometry = new THREE.BoxGeometry(.4, .7, .3), material = new THREE.MeshStandardMaterial({ color: 0xe4d4b2 }), nodes = [-1, 0, 1].map((x, i) => { const node = new THREE.Mesh(geometry, material); node.name = ['cranium', 'teeth', 'mandible'][i]!; node.position.set(x, i * .4, 0); root.add(node); return node; });
     const original = nodes.map(n => n.position.clone()), controller = new Cinema2HeadcaseController({ THREE } as unknown as Cinema2ThreeLibrary);
     controller.attach(root);
     const values = new Map(manifest.parameters!.map(p => [String(p.id).replace('headcase-', '').replace(/-([a-z])/g, (_, c: string) => c.toUpperCase()), p.defaultValue]));
@@ -81,9 +81,25 @@ it('animates the skull and fragments, replaces surfaces, and restores source res
     expect(moved.skullRotation).not.toEqual(initial.skullRotation);
     expect(moved.fragments).toBe(3);
     expect(moved.assemblyVerified).toBe(false);
-    expect(nodes.every(n => (n.material as THREE.MeshPhysicalMaterial).metalness >= .88)).toBe(true);
-    frame(4, true);
-    expect(controller.inspect().time).toBe(moved.time);
+    const rings = root.getObjectByName('headcase-segmented-containment-rings') as THREE.InstancedMesh;
+    const ringMetal = rings.material as THREE.MeshPhysicalMaterial;
+    const scene = new THREE.Scene(), environment = new THREE.Texture();scene.environment = environment;
+    controller.prepareRender(null as unknown as THREE.WebGLRenderer, scene);
+    const expectMatchingSurfaces = () => nodes.forEach(node => {
+        const surface = node.material as THREE.MeshPhysicalMaterial;
+        expect(surface.color).toEqual(ringMetal.color);
+        for (const key of ['metalness', 'roughness', 'clearcoat', 'clearcoatRoughness', 'envMapIntensity'] as const) expect(surface[key]).toBe(ringMetal[key]);
+        expect(surface.envMap).toBe(environment);
+        expect(surface.envMapRotation).toEqual(ringMetal.envMapRotation);
+        expect(surface.map).toBeNull();expect(surface.normalMap).toBeNull();
+    });
+    expectMatchingSurfaces();
+    values.set('roughness', .53);values.set('reflection', 1.7);values.set('titanium', [.3, .4, .5, 1]);frame(4.1);
+    expectMatchingSurfaces();expect(ringMetal.roughness).toBe(.53);
+    environment.dispose();
+    const beforePause = controller.inspect().time;
+    frame(4.1, true);
+    expect(controller.inspect().time).toBe(beforePause);
     frame(4.2,false,false);expect(controller.inspect().time).toBeGreaterThan(moved.time);
     let disposed = false;
     geometry.addEventListener('dispose', () => { disposed = true; });

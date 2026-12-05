@@ -160,6 +160,8 @@ export interface Cinema2RuntimeCreateOptions {
   moduleRegistry?: Cinema2ModuleRegistry
   effectRegistry?: Cinema2EffectRegistry
   renderQuality?: Cinema2RenderQualityLevel
+  /** The app-wide Quality setting, read every frame. When given, it replaces the preset's own `quality-mode` value. */
+  qualityMode?: () => Cinema2QualityMode
   diagnosticsEnabled?: boolean
   /** Explicit development/test-only sparse render-target/canvas readback. */
   debugVisibilityReadback?: boolean
@@ -429,6 +431,7 @@ export class Cinema2Runtime {
   private readonly renderGraphExecutor: Cinema2RenderGraphExecutor
   private readonly performanceDiagnostics: Cinema2PerformanceDiagnostics
   private readonly renderQualityOverride: Cinema2RenderQualityLevel | null
+  private readonly qualityModeSource: (() => Cinema2QualityMode) | null
   private activeRenderQuality: Cinema2RenderQualityLevel
 
   private phase: Cinema2RuntimePhase = 'initializing'
@@ -479,6 +482,7 @@ export class Cinema2Runtime {
       ...options.randomness,
     })
     this.renderQualityOverride = options.renderQuality ?? null
+    this.qualityModeSource = options.qualityMode ?? null
     const initialMode = this.resolveRequestedQualityMode()
     this.performanceDiagnostics = new Cinema2PerformanceDiagnostics(gl, initialMode, options.diagnosticsEnabled !== false)
     const initialPolicy = this.performanceDiagnostics.getPolicy()
@@ -1110,6 +1114,7 @@ export class Cinema2Runtime {
     if (this.renderQualityOverride === 'low') return 'performance'
     if (this.renderQualityOverride === 'medium') return 'balanced'
     if (this.renderQualityOverride === 'high') return 'quality'
+    if (this.qualityModeSource) return this.qualityModeSource()
     return readCinema2QualityMode(this.parameterState.getValue(CINEMA2_QUALITY_MODE_PARAMETER_ID))
   }
 

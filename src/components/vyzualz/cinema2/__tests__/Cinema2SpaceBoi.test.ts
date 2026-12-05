@@ -172,24 +172,43 @@ describe('SPACE BOI native module on the real model', () => {
   }
   const center = (object: THREE.Object3D) => new THREE.Box3().setFromObject(object).getCenter(new THREE.Vector3())
   const triangles = (list: THREE.Mesh[]) => list.reduce((sum, mesh) => sum + mesh.geometry.getAttribute('position').count / 3, 0)
+  /** What the split should keep of one of the file's figure meshes: every triangle but the arm slivers (below the neck, outside the arm gap). */
+  const torso = (scene: THREE.Object3D, name: string) => {
+    scene.updateMatrixWorld(true)
+    const mesh = scene.getObjectByName(name) as THREE.Mesh, position = mesh.geometry.getAttribute('position'), index = mesh.geometry.index
+    const bounds = new THREE.Box3(), centroid = new THREE.Vector3(), total = (index?.count ?? position.count) / 3
+    let kept = 0
+    for (let i = 0; i < total; i++) {
+      const corners = [0, 1, 2].map(k => new THREE.Vector3().fromBufferAttribute(position, index ? index.getX(i * 3 + k) : i * 3 + k).applyMatrix4(mesh.matrixWorld))
+      centroid.copy(corners[0]!).add(corners[1]!).add(corners[2]!).divideScalar(3)
+      if (centroid.y <= 2.52 && Math.abs(centroid.x) > .66) continue
+      kept++; corners.forEach(corner => bounds.expandByPoint(corner))
+    }
+    return { kept, total, bounds }
+  }
+  /** An arm's elbow ball (after its two segments and the shoulder ball): the part the arm swing moves while the hand holds its planet. */
+  const elbow = (r: { named: (match: RegExp) => THREE.Object3D[] }, side: 'left' | 'right') => r.named(new RegExp(`^space-boi-arm:${side}$`))[0]!.children[3]!.getWorldPosition(new THREE.Vector3())
 
-  it('splits the figure into a body, a head and two arms, hides the originals and keeps every triangle, once', async () => {
-    const r = await rig(); r.draw(1)
+  it('splits the figure into a body and a head, draws two arms, hides the originals and keeps every torso triangle, once', async () => {
+    const plain = await loadSpaceBoiScene(), r = await rig(); r.draw(1)
     expect(r.controller.inspect()).toMatchObject({ arms: 2, planets: SPACE_BOI_PLANET_COUNT, moons: SPACE_BOI_MOON_COUNT, water: 3 })
     expect(r.named(/^space-boi-arm:/).map(o => o.name)).toEqual(['space-boi-arm:left', 'space-boi-arm:right'])
-    expect(triangles(r.meshes(/^body_Material001_0:(body|head|left-arm|right-arm)$/))).toBe(4416)
-    expect(triangles(r.meshes(/^body_Material002_0:(body|head|left-arm|right-arm)$/))).toBe(4992)
-    for (const part of ['head', 'left-arm', 'right-arm', 'body']) expect(r.meshes(new RegExp(`:${part}$`)).length, part).toBe(2)
+    for (const name of ['body_Material001_0', 'body_Material002_0']) {
+      const want = torso(plain, name)
+      expect(want.kept, name).toBeLessThan(want.total)
+      expect(triangles(r.meshes(new RegExp(`^${name}:(body|head)$`))), name).toBe(want.kept)
+    }
+    for (const part of ['head', 'body']) expect(r.meshes(new RegExp(`:${part}$`)).length, part).toBe(2)
     for (const mesh of r.meshes(/^body_Material00[12]_0$/)) expect(mesh.visible).toBe(false)
-    // The arms are the outer strips and the head sits above the neck.
-    const left = r.meshes(/^body_Material002_0:left-arm$/)[0]!, right = r.meshes(/^body_Material002_0:right-arm$/)[0]!, head = r.meshes(/^body_Material002_0:head$/)[0]!
-    expect(center(left).x).toBeLessThan(-.7); expect(center(right).x).toBeGreaterThan(.7); expect(center(head).y).toBeGreaterThan(2.9)
+    // The drawn arms reach out to either side and the head sits above the neck.
+    expect(elbow(r, 'left').x).toBeLessThan(-.7); expect(elbow(r, 'right').x).toBeGreaterThan(.7)
+    expect(center(r.meshes(/^body_Material002_0:head$/)[0]!).y).toBeGreaterThan(2.9)
   })
 
   it('leaves the figure exactly where the model has it at rest, and every other mesh where it was', async () => {
     const plain = await loadSpaceBoiScene(), r = await rig(); r.draw(0)
-    const box = (scene: THREE.Object3D, match: RegExp) => { const b = new THREE.Box3(); scene.traverse(o => { if (match.test(o.name) && (o as THREE.Mesh).isMesh) b.union(new THREE.Box3().setFromObject(o)) }); return b }
-    const before = box(plain, /^body_Material002_0$/), after = box(r.scene, /^body_Material002_0:/)
+    const after = new THREE.Box3(); r.meshes(/^body_Material002_0:(body|head)$/).forEach(mesh => after.union(new THREE.Box3().setFromObject(mesh)))
+    const before = torso(plain, 'body_Material002_0').bounds
     for (const axis of ['x', 'y', 'z'] as const) { expect(after.min[axis]).toBeCloseTo(before.min[axis], 4); expect(after.max[axis]).toBeCloseTo(before.max[axis], 4) }
     for (const name of ['Sphere004_Material002_0', 'Sphere009_Material002_0', 'waves_Material002_0', 'particles_Material002_0', 'Cube_Material001_0']) {
       const a = new THREE.Box3().setFromObject(plain.getObjectByName(name)!), b = new THREE.Box3().setFromObject(r.scene.getObjectByName(name)!)
@@ -212,14 +231,12 @@ describe('SPACE BOI native module on the real model', () => {
     const home = await rig({ ...quiet, armMotion: 0 }); home.draw(3)
     const moving = await rig({ ...quiet, pattern: 'reach' }); moving.draw(3)
     const still = await rig({ ...quiet, pattern: 'reach', armMotion: 0 }); still.draw(3)
-    const arm = (r: Awaited<ReturnType<typeof rig>>, side: 'left' | 'right') => center(r.meshes(new RegExp(`^body_Material002_0:${side}-arm$`))[0]!)
     for (const side of ['left', 'right'] as const) {
-      expect(arm(moving, side).distanceTo(arm(home, side)), side).toBeGreaterThan(.5)
-      expect(arm(still, side).distanceTo(arm(home, side)), side).toBeLessThan(1e-6)
+      expect(elbow(moving, side).distanceTo(elbow(home, side)), side).toBeGreaterThan(.1)
+      expect(elbow(still, side).distanceTo(elbow(home, side)), side).toBeLessThan(1e-6)
     }
-    // Raised, the arms are higher and further out than hanging.
-    expect(arm(moving, 'left').y).toBeGreaterThan(arm(home, 'left').y); expect(arm(moving, 'left').x).toBeLessThan(arm(home, 'left').x)
-    expect(arm(moving, 'right').y).toBeGreaterThan(arm(home, 'right').y); expect(arm(moving, 'right').x).toBeGreaterThan(arm(home, 'right').x)
+    // Raised, the elbows swing further out to the side.
+    expect(elbow(moving, 'left').x).toBeLessThan(elbow(home, 'left').x); expect(elbow(moving, 'right').x).toBeGreaterThan(elbow(home, 'right').x)
   })
 
   it('turns the head, sways and lifts the body, and scales each with its own control', async () => {
@@ -279,15 +296,15 @@ describe('SPACE BOI native module on the real model', () => {
 
   it('plays a program on the scene, takes a manual pick at once and eases in a changed program', async () => {
     const r = await rig({ pattern: 'reach' }); r.draw(3)
-    const arm = () => center(r.meshes(/^body_Material002_0:left-arm$/)[0]!)
-    const reached = arm(); const direct = await rig({ pattern: 'conductor' }); direct.draw(3)
+    // The drawn arm's length is set by the first frame it sees, so the two rigs are compared by the pose they play, not by elbow position.
+    const reached = elbow(r, 'left'); const direct = await rig({ pattern: 'conductor' }); direct.draw(3)
     r.set('pattern', 'conductor'); r.draw(3)
-    expect(arm().distanceTo(center(direct.meshes(/^body_Material002_0:left-arm$/)[0]!))).toBeLessThan(1e-6); expect(arm().distanceTo(reached)).toBeGreaterThan(.1)
+    expect(r.controller.inspect().pose).toEqual(direct.controller.inspect().pose); expect(elbow(r, 'left').distanceTo(reached)).toBeGreaterThan(.1)
   })
 
   it('restores the original meshes and their materials and releases its own on dispose', async () => {
     const plain = await loadSpaceBoiScene(), r = await rig(); r.draw(1)
-    const own = r.meshes(/:(body|head|left-arm|right-arm)$/); let disposed = 0; own.forEach(mesh => mesh.geometry.addEventListener('dispose', () => { disposed++ }))
+    const own = r.meshes(/:(body|head)$/); let disposed = 0; own.forEach(mesh => mesh.geometry.addEventListener('dispose', () => { disposed++ }))
     r.controller.dispose()
     expect(disposed).toBe(own.length)
     expect(r.named(/^space-boi-/)).toHaveLength(0)

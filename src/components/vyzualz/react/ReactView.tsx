@@ -7,7 +7,6 @@ import { musicIntelligenceEngine } from '../../../features/musicIntelligence/Mus
 import { useShallow } from 'zustand/react/shallow'
 import { useSharedAudio } from '../../../context/AudioEngineContext'
 import { useRecorder } from '../../../hooks/useRecorder'
-import { qualityTierForFps } from './ReactHeaderPerformanceStatus'
 import { ReactHeaderStatusCluster } from './ReactHeaderStatusCluster'
 import { retainSharedPerformanceDiagnosticsEngine } from './SharedPerformanceDiagnosticsStore'
 import { useReactStore } from '../../../stores/reactStore'
@@ -686,9 +685,10 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
     ? cinema2RuntimeSnapshot?.performance?.cpuFrameTimeAverageMs ?? null
     : null
   const headerFps = cinema2FrameTimeMs && cinema2FrameTimeMs > 0 ? 1000 / cinema2FrameTimeMs : liveFps
+  // Only Cinema reports the tier it is rendering at; other engines show a dash rather than a guess from the frame rate.
   const headerQualityTier = activeReactEngineId === 'cinema2'
-    ? cinema2RuntimeSnapshot?.performance?.resolvedQuality ?? 'high'
-    : qualityTierForFps(headerFps)
+    ? cinema2RuntimeSnapshot?.performance?.resolvedQuality ?? null
+    : null
 
   return (
     <div className="rv-shell rv-shell--floating" data-help-engine={activeReactEngineId} data-stage-focus={stageFocus ? 'true' : undefined}>

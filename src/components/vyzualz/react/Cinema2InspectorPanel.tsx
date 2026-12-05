@@ -180,8 +180,8 @@ export function Cinema2InspectorPanel({ runtime, surface, sharedAudioAnalysis = 
           const visibleGroups = section.label === 'Advanced'
                 ? section.groups.filter(entry => {
                     // Quality / Performance is a rendering-cost control, not a
-                    // visual-design one — it now lives in the OUTPUT tab
-                    // (Cinema2RuntimeDiagnostics) instead of Design.
+                    // visual-design one — it is the app-wide Quality setting
+                    // (Settings > System Settings > Rendering), not a Design control.
                     if (entry.label === 'Performance') return false
                     return true
                   })

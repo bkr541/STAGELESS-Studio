@@ -190,7 +190,7 @@ export const APP_ICON_INVENTORY: readonly AppIconEntry[] = [
     ['EMAIL', 'mail'], ['EMAIL', 'user'], ['FULL NAME', 'user'], ['ARTIST NAME', 'mic'], ['PASSWORD', 'lock'],
     ['CONFIRM PASSWORD', 'lock'], ['NEW PASSWORD', 'lock'], ['CODE', 'lock'],
     ['PASSWORD', 'eye'], ['PASSWORD', 'eyeOff'], ['Check your inbox', 'check'],
-    ['Cloud sync is not configured.', 'warning'], ['Auto Quality', 'check'], ['BPM Sync', 'check'],
+    ['Cloud sync is not configured.', 'warning'], ['BPM Sync', 'check'],
   ]),
   ...inventory('Shared controls', [
     'src/components/vyzualz/react/controls/NoticeCard.tsx', 'src/components/vyzualz/react/controls/ConfirmDialog.tsx',

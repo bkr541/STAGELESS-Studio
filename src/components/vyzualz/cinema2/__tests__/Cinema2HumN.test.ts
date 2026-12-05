@@ -275,7 +275,8 @@ describe('BPM Sync', () => {
     const h = harness({ state: { [P.bpmSync]: options.sync, [P.motion]: 1, [P.auto]: false, ...(options.rate ? {} : {}) } })
     if (options.rate) h.set(P.rate, options.rate)
     h.transport.bpmSync = options.dock ?? false
-    h.step({ ...CALM, bpm, frames: 30 })
+    // The beat clock slides onto the track's grid at a capped rate, so let it lock before measuring.
+    h.step({ ...CALM, bpm, frames: 300 })
     const start = h.uniform('u_gradientScroll')
     h.step({ ...CALM, bpm, frames: 120 })
     return h.uniform('u_gradientScroll') - start

@@ -29,10 +29,7 @@ let saveTimer: ReturnType<typeof setTimeout> | null = null
 export function readLocalSystemSettings(): SystemSettings {
   const state = useVisualStore.getState()
   return {
-    quality: state.quality,
-    autoQualityEnabled: state.autoQualityEnabled,
-    autoQualityMin: state.autoQualityMin,
-    autoQualityMax: state.autoQualityMax,
+    renderQuality: state.renderQuality,
     autoPerformanceDefault: state.autoPerformanceDefault,
     arrangementChoreographyEnabled: state.arrangementChoreographyEnabled,
     bpmSync: state.bpmSync,

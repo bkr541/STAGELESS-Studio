@@ -16,6 +16,17 @@ export interface HeadcaseEnvironmentControls {
     white: readonly number[];
 }
 
+/** Shared titanium finish keeps the anatomy and orbital rings on the same surface model. */
+export function createHeadcaseMetal(library: Cinema2ThreeLibrary) {
+    return new library.THREE.MeshPhysicalMaterial({ color: 0x53616f, metalness: 1, roughness: .24, clearcoat: .3, clearcoatRoughness: .18 });
+}
+
+export function updateHeadcaseMetal(material: T.MeshPhysicalMaterial, library: Cinema2ThreeLibrary, color: readonly number[], roughness: number, reflection: number) {
+    material.color.setRGB(color[0]!, color[1]!, color[2]!, library.THREE.SRGBColorSpace).multiplyScalar(.65);
+    material.roughness = roughness;
+    material.envMapIntensity = reflection * .65;
+}
+
 /** The chamber, field and thunder cell consume the anatomy's field; none owns an audio clock. */
 export class HeadcaseEnvironment {
     readonly group: T.Group;
@@ -65,7 +76,7 @@ export class HeadcaseEnvironment {
         this.seamGeometry = new THREE.TorusGeometry(.975, .0035, 5, 28, arc);
         this.seamGeometry.translate(0, 0, .031);
         this.cylinder = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true);
-        this.metal = new THREE.MeshPhysicalMaterial({ color: 0x53616f, metalness: 1, roughness: .24, clearcoat: .3, clearcoatRoughness: .18 });
+        this.metal = createHeadcaseMetal(library);
         this.metal.name = 'headcase-containment-titanium';
         const emissive = (color: string, opacity: number) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
         this.accents = emissive('#00d9ff', .85);
@@ -119,9 +130,7 @@ export class HeadcaseEnvironment {
             + (field.pattern === 'discharge' ? field.blast * .65 : 0));
         const discharge = this.stormStrength * controls.storm * controls.intensity;
         this.lightning.visible = this.halo.visible = discharge > .001;
-        this.metal.color.setRGB(controls.metal[0]!, controls.metal[1]!, controls.metal[2]!, THREE.SRGBColorSpace).multiplyScalar(.65);
-        this.metal.roughness = controls.roughness;
-        this.metal.envMapIntensity = controls.reflection * .65;
+        updateHeadcaseMetal(this.metal, this.library, controls.metal, controls.roughness, controls.reflection);
         this.accents.color.setRGB(controls.cyan[0]!, controls.cyan[1]!, controls.cyan[2]!, THREE.SRGBColorSpace).multiplyScalar(controls.intensity * (.65 + field.charge * .8 + field.impulse));
         this.fieldMaterial.color.setRGB(controls.blue[0]!, controls.blue[1]!, controls.blue[2]!, THREE.SRGBColorSpace).lerp(this.accents.color, .45).multiplyScalar(2);
         this.fieldMaterial.opacity = Math.min(.6, (.18 + field.charge * .14 + field.blast * .12) * controls.magnetism * controls.intensity);

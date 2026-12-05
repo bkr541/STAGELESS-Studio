@@ -1,7 +1,8 @@
 import { isPresetTransitionChoice, type PresetTransitionChoice } from '../../lib/presetTransitions'
 
-export const SYSTEM_QUALITY_LEVELS = ['Low', 'Medium', 'High'] as const
-export type SystemQualityLevel = typeof SYSTEM_QUALITY_LEVELS[number]
+/** Settings > System Settings > Rendering > Quality: one app-wide choice. Auto (the default) adjusts detail to hold the frame rate. Cinema reads it. */
+export const RENDER_QUALITY_OPTIONS = ['Auto', 'High', 'Medium', 'Low'] as const
+export type RenderQuality = typeof RENDER_QUALITY_OPTIONS[number]
 
 /**
  * Every setting on Settings > System Settings that belongs to the user and survives a restart.
@@ -9,10 +10,7 @@ export type SystemQualityLevel = typeof SYSTEM_QUALITY_LEVELS[number]
  * Media Sync (status), and the tempo number beside BPM Sync (it follows the track).
  */
 export interface SystemSettings {
-  quality: SystemQualityLevel
-  autoQualityEnabled: boolean
-  autoQualityMin: SystemQualityLevel
-  autoQualityMax: SystemQualityLevel
+  renderQuality: RenderQuality
   autoPerformanceDefault: boolean
   arrangementChoreographyEnabled: boolean
   bpmSync: boolean
@@ -26,17 +24,14 @@ export interface SystemSettings {
   textTransitionsEnabled: boolean
 }
 
-export const SYSTEM_SETTING_KEYS = ['quality', 'autoQualityEnabled', 'autoQualityMin', 'autoQualityMax', 'autoPerformanceDefault', 'arrangementChoreographyEnabled', 'bpmSync', 'transitionsEnabled', 'transitionStyle', 'textInputPauseEnabled', 'textTransitionsEnabled'] as const satisfies readonly (keyof SystemSettings)[]
+export const SYSTEM_SETTING_KEYS = ['renderQuality', 'autoPerformanceDefault', 'arrangementChoreographyEnabled', 'bpmSync', 'transitionsEnabled', 'transitionStyle', 'textInputPauseEnabled', 'textTransitionsEnabled'] as const satisfies readonly (keyof SystemSettings)[]
 
-export function isSystemQualityLevel(value: unknown): value is SystemQualityLevel {
-  return typeof value === 'string' && (SYSTEM_QUALITY_LEVELS as readonly string[]).includes(value)
+export function isRenderQuality(value: unknown): value is RenderQuality {
+  return typeof value === 'string' && (RENDER_QUALITY_OPTIONS as readonly string[]).includes(value)
 }
 
 const VALIDATORS: { [K in keyof SystemSettings]: (value: unknown) => value is SystemSettings[K] } = {
-  quality: isSystemQualityLevel,
-  autoQualityEnabled: (value): value is boolean => typeof value === 'boolean',
-  autoQualityMin: isSystemQualityLevel,
-  autoQualityMax: isSystemQualityLevel,
+  renderQuality: isRenderQuality,
   autoPerformanceDefault: (value): value is boolean => typeof value === 'boolean',
   arrangementChoreographyEnabled: (value): value is boolean => typeof value === 'boolean',
   bpmSync: (value): value is boolean => typeof value === 'boolean',

@@ -3,6 +3,7 @@ import { Cinema2UserModelSlot } from '../model/Cinema2UserModelSlot'
 import type { Cinema2ModuleDiagnostic, Cinema2ModuleTypeDefinition } from './Cinema2ModuleContracts'
 import { CINEMA2_GRAVITY_FIELD_MODULE_TYPE_ID } from './gravityField/GravityFieldDomain'
 import { GravityFieldPerformance } from './gravityField/GravityFieldPerformance'
+import { parseGravityLightningClip, type GravityLightningClip } from './gravityField/GravityFieldLightning'
 import { GravityFieldScene } from './gravityField/GravityFieldScene'
 import { Cinema2ThreeAssetCache, type Cinema2ThreeLoadedAsset } from './three/Cinema2ThreeAssetCache'
 import { cinema2ThreeAssetRegistry, CINEMA2_STAGELESS_LOGO_ASSET_ID } from './three/Cinema2ThreeAssetManifest'
@@ -19,13 +20,15 @@ export const cinema2GravityFieldNativeModuleDefinition: Readonly<Cinema2ModuleTy
     const performance = new GravityFieldPerformance(i => context.randomness.sample('gravity-field-pattern-order', i))
     let library: Cinema2ThreeLibrary | null = null, logo: Cinema2ThreeLoadedAsset | null = null
     let scene: GravityFieldScene | null = null, bridge: Cinema2ThreeSceneBridge | null = null, slot: Cinema2UserModelSlot | null = null
+    let lightning:GravityLightningClip|null=null
+    const loading=new AbortController()
     let starting = false, disposed = false, reported = -1
     const diagnostics: Cinema2ModuleDiagnostic[] = []
     const releaseLogo = () => { if (logo) { assets.release(logo); logo = null } }
     const report = (code: string, error: unknown) => diagnostics.push({ code, message: error instanceof Error ? error.message : String(error), path: '$.modules' })
     const unsubscribeLibrary = useModelEditorStore.subscribe((next, previous) => { if (next.libraryRevision !== previous.libraryRevision) slot?.revalidate() })
     return {
-      lifecycle: { update(update) { performance.update(update); slot?.select(performance.model) }, dispose() { disposed = true; unsubscribeLibrary(); slot?.stop(); if (!bridge) releaseLogo() } },
+      lifecycle: { update(update) { performance.update(update); slot?.select(performance.model) }, dispose() { disposed = true; loading.abort();lightning=null;unsubscribeLibrary(); slot?.stop(); if (!bridge) releaseLogo() } },
       render: { providers: [{ id: `${context.module.id}:field`, moduleId: context.module.id, intent: 'world' as const, execute(execution) {
         if (disposed || diagnostics.length) return
         if (!starting) {
@@ -33,19 +36,20 @@ export const cinema2GravityFieldNativeModuleDefinition: Readonly<Cinema2ModuleTy
           void (async () => {
             let acquired: Cinema2ThreeLoadedAsset | null = null
             try {
-              const lib = await loadCinema2ThreeLibrary(); if (disposed) return
+              const [lib,clip] = await Promise.all([loadCinema2ThreeLibrary(),fetch('/cinema2/geometry/gravity-field-lightning.bin',{signal:loading.signal}).then(async response=>{if(!response.ok)throw new Error(`Lightning arcs failed to load: ${response.status}`);return parseGravityLightningClip(await response.arrayBuffer())})]); if (disposed) return
+              lightning=clip
               acquired = await assets.acquire(lib, CINEMA2_STAGELESS_LOGO_ASSET_ID, execution.lightingEnvironment?.quality ?? 'high')
               if (disposed) { assets.release(acquired); return }
               logo = acquired; library = lib; acquired = null
             } catch (error) { if (acquired) assets.release(acquired); if (!disposed) report('CINEMA2_GRAVITY_FIELD_FAILED', error) }
           })()
         }
-        if (library && logo && !bridge) {
+        if (library && logo && lightning && !bridge) {
           const lib = library, root = new lib.THREE.Group(), defaultAsset = logo
           try {
             bridge = context.resources.acquire('gravity-field:scene', 'GravityFieldThreeScene', gl => new Cinema2ThreeSceneBridge(gl, lib, [{ asset: { id: 'gravity-field-world', scene: root, animations: [], triangleCount: 0, gpuBytes: 0, metadata: describeCinema2LoadedModel(root) }, node: null, preserveMaterials: true }], {
               hdr: true,
-              modelController: { afterVisibility: true, attach: (r, user) => { if (user) scene?.attachModel(r); else scene = new GravityFieldScene(lib, r) }, detach: r => scene?.detachModel(r), beforeDraw: (quality,camera) => scene?.apply(performance, quality,camera), prepareRender:(renderer,world)=>scene?.prepareRender(renderer,world), dispose: () => scene?.dispose() },
+              modelController: { afterVisibility: true, attach: (r, user) => { if (user) scene?.attachModel(r); else scene = new GravityFieldScene(lib, r, lightning!) }, detach: r => scene?.detachModel(r), beforeDraw: (quality,camera) => scene?.apply(performance, quality,camera), prepareRender:(renderer,world)=>scene?.prepareRender(renderer,world), dispose: () => scene?.dispose() },
             }), value => { value.dispose(); slot?.dispose(); slot = null; releaseLogo() })
             slot = new Cinema2UserModelSlot(lib, asset => bridge?.replaceUserModel(asset ? { asset, node: null, preserveMaterials: true, userModel: true } : null), undefined, undefined, defaultAsset)
             slot.select(performance.model)

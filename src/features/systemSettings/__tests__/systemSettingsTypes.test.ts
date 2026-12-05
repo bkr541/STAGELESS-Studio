@@ -9,8 +9,8 @@ describe('normalizeSystemSettings', () => {
     expect(normalizeSystemSettings({})).toEqual({})
   })
   it('keeps valid values and drops unknown keys and invalid values', () => {
-    expect(normalizeSystemSettings({ quality: 'Medium', autoQualityEnabled: true, autoQualityMin: 'Ultra', bpmSync: 'yes', extra: 1, autoPerformanceDefault: false }))
-      .toEqual({ quality: 'Medium', autoQualityEnabled: true, autoPerformanceDefault: false })
+    expect(normalizeSystemSettings({ renderQuality: 'Medium', quality: 'Ultra', bpmSync: 'yes', extra: 1, autoPerformanceDefault: false }))
+      .toEqual({ renderQuality: 'Medium', autoPerformanceDefault: false })
   })
   it('accepts the Transitions settings, and drops an unknown transition style or a non-boolean switch', () => {
     expect(normalizeSystemSettings({ transitionsEnabled: true, transitionStyle: 'random' })).toEqual({ transitionsEnabled: true, transitionStyle: 'random' })

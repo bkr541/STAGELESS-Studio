@@ -7,7 +7,7 @@ import type { Cinema2ModuleUpdateContext } from './Cinema2ModuleContracts';
 import { Cinema2BeatClock } from './Cinema2BeatClock';
 import { HeadcasePerformance, type HeadcaseField } from './headcase/HeadcasePerformance';
 import { HeadcaseEnergy } from './headcase/HeadcaseEnergy';
-import { HeadcaseEnvironment } from './headcase/HeadcaseEnvironment';
+import { HeadcaseEnvironment, createHeadcaseMetal, updateHeadcaseMetal } from './headcase/HeadcaseEnvironment';
 export const CINEMA2_HEADCASE_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('headcase-native');
 export const headcaseAssetRegistry = new Cinema2ThreeAssetRegistry();
 headcaseAssetRegistry.register({ id:'headcase-skull-review',url:'/cinema2/models/headcase-skull.glb',compression:'none',license:'CC-BY-NC-ND-4.0. Owner-supplied for local review; distribution clearance remains separate.',attribution:'Visible Interactive Human - Exploding skull, WitmerLab at Ohio University. https://sketchfab.com/3d-models/visible-interactive-human-exploding-skull-252887e2e755427c90d9e3d0c6d3025f' });
@@ -60,9 +60,8 @@ export class Cinema2HeadcaseController {
   this.rig=new THREE.Group();this.rig.name='headcase-skull-motion';this.normalized=new THREE.Group();
   const scale=3.8/Math.max(.001,size.y);this.normalized.scale.setScalar(scale);this.normalized.position.copy(this.center).multiplyScalar(-scale);
   this.rig.add(this.normalized);root.add(this.rig);for(const node of this.source)this.normalized.add(node);
-  const looks=[{color:0x8996a5,metalness:.96,roughness:.25},{color:0xc2cbd3,metalness:1,roughness:.18},{color:0x20252b,metalness:.9,roughness:.34}];
-  this.owned=looks.map((look,i)=>{const m=new THREE.MeshPhysicalMaterial({...look,clearcoat:.2,clearcoatRoughness:.22});m.name=['headcase-polished-titanium','headcase-liquid-chrome','headcase-graphite-chrome'][i]!;return m;});
-  this.normalized.traverse(node=>{const mesh=node as T.Mesh;if(!mesh.isMesh)return;this.originals.set(mesh,mesh.material);mesh.material=this.owned[/teeth|mandible/i.test(mesh.name)?1:0]!;});
+  const metal=createHeadcaseMetal(this.library);metal.name='headcase-containment-titanium';this.owned=[metal];
+  this.normalized.traverse(node=>{const mesh=node as T.Mesh;if(!mesh.isMesh)return;this.originals.set(mesh,mesh.material);mesh.material=metal;});
   this.endpoints=this.fragments.map(f=>f.end);
   this.energy=new HeadcaseEnergy(this.library,this.fragments.length);this.rig.add(this.energy.group);
   this.environment=new HeadcaseEnvironment(this.library);this.rig.add(this.environment.group);
@@ -113,7 +112,7 @@ export class Cinema2HeadcaseController {
    reflection:this.number('reflection',.9,0,3),roughness:this.number('roughness',.25,.1,.7),
    metal:this.color('titanium',[.5,.53,.57]),cyan:this.color('energyColor',[0,.85,1]),blue:this.color('energyBlue',[0,.48,1]),white:this.color('filaments',[.65,.96,1]),
   });
-  this.owned.forEach((m,i)=>{const color=this.params?.get(['titanium','chrome','gunmetal'][i]!);if(Array.isArray(color))m.color.setRGB(Number(color[0]),Number(color[1]),Number(color[2]),this.library.THREE.SRGBColorSpace);m.roughness=Math.min(.7,this.number('roughness',.25,.1,.7)*(i===1?.72:i===2?1.35:1));m.envMapIntensity=this.number('reflection',.9,0,3);m.envMapRotation.y=time*.035;});
+  this.owned.forEach(m=>updateHeadcaseMetal(m,this.library,this.color('titanium',[.5,.53,.57]),this.number('roughness',.25,.1,.7),this.number('reflection',.9,0,3)));
  }
  prepareRender(_renderer:T.WebGLRenderer,scene:T.Scene):void{for(const material of this.owned)material.envMap=scene.environment;this.environment?.prepareRender(scene);}
  private color(name:string,fallback:readonly number[]):readonly number[]{const value=this.params?.get(name);return Array.isArray(value)?value as number[]:fallback;}

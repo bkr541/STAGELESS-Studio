@@ -509,9 +509,3 @@
 .ttv-motif-availability,
 .ttv-motif-tools button,
 .ttv-motif-occurrences button { font: var(--type-field-value); letter-spacing: normal; }
-
-/* Canonical I/O segmented toggle legends share the field-value type role. */
-:root body .dv-icon-morph-toggle__icon :is(.dv-toggle-zero, .dv-toggle-one) {
-  font: var(--type-field-value);
-  font-size: 9px;
-}

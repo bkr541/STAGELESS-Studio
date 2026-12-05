@@ -319,7 +319,9 @@ describe('Cinema 2.0 shipped asset manifest', () => {
       expect(record.license).toBeTruthy()
       expect(registryOf(record.kind).has(record.id)).toBe(true)
     }
-    expect(cinema2ThreeAssetRegistry.list().length + cinema2TextureAssetRegistry.list().length + cinema2ThreeEnvironmentRegistry.list().length).toBe(CINEMA2_ASSET_RECORDS.length)
+    // The one hand registration is a development-only local texture that is never shipped.
+    const shippedTextures = cinema2TextureAssetRegistry.list().filter(record => record.id !== 'local-ancient-machine-rock')
+    expect(cinema2ThreeAssetRegistry.list().length + shippedTextures.length + cinema2ThreeEnvironmentRegistry.list().length).toBe(CINEMA2_ASSET_RECORDS.length)
   })
 
   it('keeps every first-party preset within the shipped-asset GPU budget of each quality tier', () => {

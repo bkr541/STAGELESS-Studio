@@ -10,7 +10,8 @@ const CASES: readonly MoodMigrationCase[] = [
     // Nothing in HUM:N falls below its authored value with the music: its authority model leaves calm passages to the preset's own rules.
     down: [],
     shock: [['hum-n-emergence', 'facetFill'], ['hum-n-bloom', 'mix']],
-    minLive: 2,
+    // Facet Fill is the one continuous drive; the Glow nudge exists only for the moment of a drop.
+    minLive: 1,
   },
   {
     name: 'Starters', manifest: CINEMA2_STARTERS_PRESET_MANIFEST, auto: 'starters-auto-performance', strength: 'starters-reactivity',

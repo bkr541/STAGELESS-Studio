@@ -66,7 +66,7 @@ describe('the coverage drives move the controls they cover', () => {
   })
 })
 
-const USER_MODEL_LEFT = ['Camera Distance (exempt)', 'Model Rotation (exempt)', 'Model Scale (exempt)']
+const USER_MODEL_LEFT = ['Camera Distance (exempt)', 'Model Rotation (exempt)', 'Model Scale (exempt)', 'Reactive Strength (exempt)']
 
 describe('what Auto Performance does not move, and why', () => {
   it('names every numeric control left out: counts, seeds, the controls that set the strength of the choreography, and the module changes still to make', () => {
@@ -118,7 +118,12 @@ describe('what Auto Performance does not move, and why', () => {
       fracture: ['Crack Width (exempt)', 'Debris Density (exempt)', 'Media Brightness (exempt)', 'Media Opacity (exempt)', 'Media Rotation (exempt)', 'Media Scale (exempt)', 'Media X Offset (exempt)', 'Media Y Offset (exempt)', 'Music Reactivity (exempt)', 'Reassembly Time (exempt)', 'Seed (structural)', 'Shard Count (structural)', 'Shard Thickness (exempt)', 'Transition Duration (exempt)'],
       hypnotize: ['Music Reactivity (authority)'],
       livewire: ['Camera Amount (unbound)'],
-      purity: ['Camera Impact (authority)', 'Frame Thickness (exempt)', 'Music Reactivity (exempt)', 'Tunnel Depth (exempt)', 'Tunnel Width (exempt)'],
+      purity: ['Acceleration (exempt)', 'Camera Impact (authority)', 'Corner Anticipation (exempt)', 'Corridor Width (exempt)', 'Frame Thickness (exempt)', 'Head Bob (exempt)', 'Music Reactivity (exempt)', 'Zone Length (exempt)'],
+      'brain-drain': ['Cable Count (structural)', 'Model Scale (exempt)', 'Music Reactivity (exempt)'],
+      'death-ray': ['Skull Count (structural)'],
+      'lil-boy': ['Music Reactivity (exempt)'],
+      optical: ['Music Reactivity (exempt)', 'Sectors (exempt)', 'Strip Count (structural)'],
+      redline: ['Reactivity (authority)'],
       'user-model-dust': [...USER_MODEL_LEFT, 'Particle Density (exempt)'].sort(),
       'user-model-hologram': USER_MODEL_LEFT,
       'user-model-shatter': USER_MODEL_LEFT,

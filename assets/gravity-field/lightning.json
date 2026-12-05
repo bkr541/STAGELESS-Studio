@@ -1,0 +1,19 @@
+{
+  "sourceFile": "Lightning_Arcs_Generator.blend",
+  "sourceSha256": "e43de274ce795f463e6b627bf9a77b471342f3edd210c185720df34b699e7d55",
+  "sourceBytes": 169682,
+  "sourceNodeGroup": "Lightning Arcs Generator",
+  "sourceAttribution": "Owner-supplied artifact; embedded catalog description references Assets (By Bipro).",
+  "license": "No license field embedded in the supplied Geometry Nodes asset.",
+  "blenderVersion": "4.5.0",
+  "runtimePath": "/cinema2/geometry/gravity-field-lightning.bin",
+  "runtimeSha256": "29ef9fc29a3fcf21661d8573740ebe44ed37c3202f3e2b0550234f8b93c53ded",
+  "runtimeBytes": 730500,
+  "format": "GFAR v1: uint32 version/fps/frameCount/arcCount; per frame/arc uint32 pointCount, float32 x/y/z/thickness",
+  "fps": 24,
+  "frameCount": 48,
+  "arcCount": 14,
+  "maxPointsPerArc": 128,
+  "totalPoints": 45487,
+  "adaptation": "Original default source geometry, node deformation, trimming and timing evaluated at frames 1\u201348. Each connected arc is expressed in its endpoint basis for attachment to orbiting Gravity Field fragments. No source file or node graph is saved."
+}

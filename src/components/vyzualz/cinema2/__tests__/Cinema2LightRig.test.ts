@@ -186,8 +186,19 @@ function rigHarness() {
   let visualFrameId = 0
   let priorMs = 0
 
+  // The preset keeps its own tempo clock (BPM Sync), which moves at most a quarter second per frame and ticks only when it crosses a boundary: so the rig
+  // plays every frame in between, from just before the start. The offset is a whole number of beat, bar and two-phrase cycles, so positions keep their phase.
+  const OFFSET = 64, FRAME = 0.25
+  let position: number | null = null
+
   /** Advances to a position in beats. A whole-beat position emits that beat (and the bar/phrase boundary it lands on). */
-  function step(beats: number, extra: Partial<Omit<HumFrameInput, 'frameId' | 'timeSec'>> = {}) {
+  function step(target: number, extra: Partial<Omit<HumFrameInput, 'frameId' | 'timeSec'>> = {}) {
+    const end = target + OFFSET
+    if (position == null) play(position = end - FRAME, extra)
+    while (position < end - 1e-9) play(position = Math.min(end, position + FRAME), extra)
+  }
+
+  function play(beats: number, extra: Partial<Omit<HumFrameInput, 'frameId' | 'timeSec'>>) {
     const beatIndex = Math.floor(beats)
     const onBeat = Math.abs(beats - beatIndex) < 1e-9
     sequence += 1

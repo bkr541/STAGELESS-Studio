@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { isRenderQuality, type RenderQuality } from '../features/systemSettings/systemSettingsTypes'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { registerAccountScopedStore, scopeStorageToAccount } from '../lib/accountScopedPersistence'
 import { supabaseConfigured } from '../lib/supabase'
@@ -553,16 +554,9 @@ interface VisualState {
   updateCueMarker(id: string, patch: Partial<Omit<VzCueMarker, 'id'>>): void
   clearCueMarkers(): void
 
-  // ── Auto quality ──────────────────────────────────────────────────────────
-  autoQualityEnabled: boolean
-  autoQualityMin:     Quality
-  autoQualityMax:     Quality
-  autoQualityReason:  string        // ephemeral — not persisted
-
-  setAutoQualityEnabled(v: boolean): void
-  setAutoQualityMin(q: Quality): void
-  setAutoQualityMax(q: Quality): void
-  setAutoQualityReason(r: string): void
+  // ── Render quality (Settings > System Settings > Rendering) ───────────────
+  renderQuality: RenderQuality
+  setRenderQuality(quality: RenderQuality): void
 
   // ── Auto Performance default ──────────────────────────────────────────────
   /** System Settings > Auto Performance: the value every Cinema 2.0 preset's Auto Performance toggle starts, loads and resets with. */
@@ -687,10 +681,7 @@ export const useVisualStore = create<VisualState>()(
       beatGridEnabled:   false,
       waveformZoom:      1,
       cueMarkers:        [],
-      autoQualityEnabled: false,
-      autoQualityMin:     'Low',
-      autoQualityMax:     'High',
-      autoQualityReason:  '',
+      renderQuality:     'Auto',
       autoPerformanceDefault: false,
       arrangementChoreographyEnabled: false,
       transitionsEnabled: false,
@@ -1500,11 +1491,8 @@ export const useVisualStore = create<VisualState>()(
       },
       clearCueMarkers() { set({ cueMarkers: [] }) },
 
-      // ── Auto quality ──────────────────────────────────────────────────────
-      setAutoQualityEnabled(v) { set({ autoQualityEnabled: v }) },
-      setAutoQualityMin(q)     { set({ autoQualityMin: q }) },
-      setAutoQualityMax(q)     { set({ autoQualityMax: q }) },
-      setAutoQualityReason(r)  { set({ autoQualityReason: r }) },
+      // ── Render quality ────────────────────────────────────────────────────
+      setRenderQuality(renderQuality) { set({ renderQuality }) },
 
       // ── Auto Performance default ──────────────────────────────────────────
       setAutoPerformanceDefault(v) { set({ autoPerformanceDefault: v }) },
@@ -1554,16 +1542,13 @@ export const useVisualStore = create<VisualState>()(
         layerConfigs:      s.layerConfigs,
         beatGridEnabled:    s.beatGridEnabled,
         cueMarkers:         s.cueMarkers,
-        autoQualityEnabled: s.autoQualityEnabled,
-        autoQualityMin:     s.autoQualityMin,
-        autoQualityMax:     s.autoQualityMax,
+        renderQuality:      s.renderQuality,
         autoPerformanceDefault: s.autoPerformanceDefault,
         arrangementChoreographyEnabled: s.arrangementChoreographyEnabled,
         transitionsEnabled: s.transitionsEnabled,
         transitionStyle: s.transitionStyle,
         textInputPauseEnabled: s.textInputPauseEnabled,
         textTransitionsEnabled: s.textTransitionsEnabled,
-        // autoQualityReason is ephemeral — not persisted
         audioReactivityEnabled: s.audioReactivityEnabled,
         gpuPreference:          s.gpuPreference,
         masterDimmer:           s.masterDimmer,
@@ -1621,10 +1606,7 @@ export const useVisualStore = create<VisualState>()(
           }),
           beatGridEnabled:    p.beatGridEnabled    ?? false,
           cueMarkers:         (p.cueMarkers ?? []) as VzCueMarker[],
-          autoQualityEnabled: (p as Partial<VisualState>).autoQualityEnabled ?? false,
-          autoQualityMin:     (p as Partial<VisualState>).autoQualityMin     ?? 'Low',
-          autoQualityMax:     (p as Partial<VisualState>).autoQualityMax     ?? 'High',
-          autoQualityReason:  '',
+          renderQuality: isRenderQuality(p.renderQuality) ? p.renderQuality : 'Auto',
           autoPerformanceDefault: (p as Partial<VisualState>).autoPerformanceDefault ?? false,
           arrangementChoreographyEnabled: p.arrangementChoreographyEnabled === true,
           transitionsEnabled: (p as Partial<VisualState>).transitionsEnabled === true,

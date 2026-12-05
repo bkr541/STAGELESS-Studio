@@ -16,14 +16,15 @@ export function MetricChip({
   label: string
   value: string
   title: string
-  level: ReactHeaderQualityTier
+  /** Null when there is nothing to grade (no quality tier is reported). */
+  level: ReactHeaderQualityTier | null
   metric: 'fps' | 'frame-time' | 'quality'
 }) {
   return (
     <span
       className="vsm-settings-btn vz-header-status-chip vz-header-chip vz-header-cpu vz-header-performance-metric"
       data-performance-metric={metric}
-      data-cpu-level={level}
+      data-cpu-level={level ?? undefined}
       title={title}
       aria-label={`${label} ${value}`}
     >
@@ -46,11 +47,12 @@ type MetricChipProps = Parameters<typeof MetricChip>[0]
 export function buildReactHeaderMetrics({
   fps,
   frameTimeMs,
-  qualityTier = qualityTierForFps(fps),
+  qualityTier = null,
 }: {
   fps: number
   frameTimeMs?: number | null
-  qualityTier?: ReactHeaderQualityTier
+  /** The tier the engine reports it is rendering at. Never derived from the frame rate: null shows as a dash. */
+  qualityTier?: ReactHeaderQualityTier | null
 }): { fps: MetricChipProps; frameTime: MetricChipProps; quality: MetricChipProps } {
   const validFps = Number.isFinite(fps) && fps > 0 ? fps : null
   const measuredFrameTime = frameTimeMs != null && Number.isFinite(frameTimeMs) && frameTimeMs > 0
@@ -62,14 +64,14 @@ export function buildReactHeaderMetrics({
   return {
     fps: { label: 'FPS', value: fpsText, title: validFps == null ? 'Measuring frames per second…' : `${validFps.toFixed(1)} frames per second`, level: fpsLevel, metric: 'fps' },
     frameTime: { label: 'FRAME TIME', value: frameTimeText, title: measuredFrameTime == null ? 'Measuring frame time…' : `Average frame time ${measuredFrameTime.toFixed(1)} milliseconds`, level: fpsLevel, metric: 'frame-time' },
-    quality: { label: 'QUALITY', value: qualityTier, title: `Active quality tier: ${qualityTier}`, level: qualityTier, metric: 'quality' },
+    quality: { label: 'QUALITY', value: qualityTier ?? '—', title: qualityTier ? `Active quality tier: ${qualityTier}` : 'Quality is not reported', level: qualityTier, metric: 'quality' },
   }
 }
 
 export function ReactHeaderPerformanceStatus(props: {
   fps: number
   frameTimeMs?: number | null
-  qualityTier?: ReactHeaderQualityTier
+  qualityTier?: ReactHeaderQualityTier | null
 }) {
   const metrics = buildReactHeaderMetrics(props)
   return (

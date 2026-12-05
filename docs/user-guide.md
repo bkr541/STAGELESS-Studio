@@ -613,7 +613,7 @@ Current settings destinations include **Account, Brand Kit, System Settings, DJ 
 
 - **Account:** identity/session-related settings and account workflows.
 - **Brand Kit:** reusable branding assets and palette authority.
-- **System Settings:** application/device behavior exposed by the current build, in the same collapsible groups, rows and toggles as React's windows: **Appearance** (theme), **Rendering** (canvas quality and Auto Quality), **Performance** (Auto Performance default, Arrangement Choreography, BPM Sync), **Transitions**, **Reset & Diagnostics** (icon buttons on the right of each row) and **Keyboard Shortcuts**.
+- **System Settings:** application/device behavior exposed by the current build, in the same collapsible groups, rows and toggles as React's windows: **Appearance** (theme), **Rendering** (one **Quality** choice for Cinema scenes: Auto, the default, adjusts detail to keep frames smooth; High, Medium and Low hold that level. Other engines are not affected), **Performance** (Auto Performance default, Arrangement Choreography, BPM Sync), **Transitions**, **Reset & Diagnostics** (icon buttons on the right of each row) and **Keyboard Shortcuts**.
 - **Arrangement Choreography** in System Settings → Performance enhances every Cinema preset's Auto Performance with loaded-track motifs, arrangement progression, rests, and impacts. It defaults to Off and requires the preset's Auto Performance to be on. Existing performance continues while analysis is unavailable. See [arrangement choreography](cinema2-arrangement-choreography.md).
 - **DJ Software:** supported DJ integration setup and status.
 - **Developer:** diagnostics and logging tools for investigation.

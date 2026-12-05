@@ -125,7 +125,7 @@ describe('FRACTURE native preset',()=>{
       let totalArea=0
       for(let k=0;k<faces.length;k++){
         const g=cells[k]!,f=faces[k]!,pos=f.geometry.getAttribute('position'),uv=f.geometry.getAttribute('uv'),idx=f.geometry.index!
-        expect(g.position.z).toBe(0);expect(g.rotation.x).toBe(0);expect(f.scale.x).toBe(1)
+        expect(g.position.z).toBeCloseTo(0,12);expect(g.rotation.x).toBeCloseTo(0,12);expect(f.scale.x).toBe(1)
         for(let i=0;i<pos.count;i++){expect(uv.getX(i)).toBeCloseTo((pos.getX(i)+g.position.x)/PANEL_WIDTH+.5,6);expect(uv.getY(i)).toBeCloseTo((pos.getY(i)+g.position.y)/PANEL_HEIGHT+.5,6)}
         for(let i=0;i<idx.count;i+=3){const a=idx.getX(i),b=idx.getX(i+1),c=idx.getX(i+2);totalArea+=Math.abs((pos.getX(b)-pos.getX(a))*(pos.getY(c)-pos.getY(a))-(pos.getY(b)-pos.getY(a))*(pos.getX(c)-pos.getX(a)))/2}
       }

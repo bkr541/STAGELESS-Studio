@@ -22,6 +22,8 @@ export class GravityFieldPerformance {
   private params: Cinema2ModuleParameterReadFacet | null = null
   phase = 0; routePhase = 0; pattern: GravityFieldPattern = 'drift'; basePattern: GravityFieldPattern = 'drift'
   time = 0; epoch = 0
+  private suppressedKick:string|null=null
+  kickEvent:string|null=null
   musicPresent = false
   private idle = false
   private audioResponse: Record<string, number> = {}
@@ -70,6 +72,10 @@ export class GravityFieldPerformance {
     if (active || reset || !frame.transport?.paused || reactivity === 0) for (const key of RESPONSE_KEYS) this.audioResponse[key] = active && reactivity > 0 ? this.n(key, 0) : 0
     if (!frame.transport?.paused || reset) this.audioResponse.silence = reactivity > 0 ? (frame.mood?.silence ?? 0) : 0
     const resume = active && !this.wasPlaying
+    const rawKick=active&&reactivity>0?resolveCinema2AfterhoursTriggerEventIdentity(frame,'kick',this.lastTime):null
+    if(reset||resume)this.suppressedKick=rawKick
+    if(rawKick!==null&&rawKick!==this.suppressedKick)this.suppressedKick=null
+    this.kickEvent=rawKick===this.suppressedKick?null:rawKick
     const rawEvent = active && (!silence || controls.trigger === 'drop') ? resolveCinema2AfterhoursTriggerEventIdentity(frame, controls.trigger, reset || resume ? null : this.lastTime) : null
     if (resume) this.suppressEvent = rawEvent
     if (rawEvent !== null && rawEvent !== this.suppressEvent) this.suppressEvent = null
