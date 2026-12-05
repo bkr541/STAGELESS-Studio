@@ -70,6 +70,25 @@ describe('mobile pads', () => {
     expect(useReactStore.getState().cinema2Workspace.activePresetId).toBe(presetId)
   })
 
+  it('disables a pad whose scene no longer exists, and never lights it', async () => {
+    const presetId = 'drmvyz.cinema2.afterhours'
+    useReactStore.setState({
+      performancePads: [cinema2Pad('pad-1', 'Afterhours', presetId), cinema2Pad('pad-2', 'Removed', 'drmvyz.cinema2.removed-scene')],
+    })
+    await act(async () => root.render(<MobilePadsPage />))
+    const [good, missing] = padButtons()
+    expect(missing.disabled).toBe(true)
+
+    await act(async () => good.click())
+    await act(async () => useReactStore.getState().setActivePadId('pad-2'))
+    expect(useReactStore.getState().activePadId).toBe('pad-1')
+    expect(useReactStore.getState().cinema2Workspace.activePresetId).toBe(presetId)
+
+    // Pressing the scene that is already showing keeps its pad lit.
+    await act(async () => good.click())
+    expect(useReactStore.getState().activePadId).toBe('pad-1')
+  })
+
   it('does not fire an unusable pad from its keyboard shortcut', async () => {
     useReactStore.setState({
       performancePads: [{ ...DEFAULT_PERFORMANCE_PADS[0], id: 'pad-1', keyBinding: '1', presetId: null, destination: { schemaVersion: 1, engineId: 'canvas', presetId: 'x' } }],
@@ -90,7 +109,8 @@ describe('mobile engine dropdown', () => {
     const cards = [...container.querySelectorAll<HTMLButtonElement>('.rv-engine-card--material')]
     expect(cards).toHaveLength(6)
     for (const card of cards) {
-      expect(card.querySelector('img')?.getAttribute('src')).toBe(`/layout-lab/engine-backgrounds/minimal-dark-material-surfaces-${card.dataset.engine}.svg?v=cinema-particles-2`)
+      // The `?v=` cache tag changes whenever the artwork does, so only the file is checked.
+      expect(card.querySelector('img')?.getAttribute('src')?.split('?')[0]).toBe(`/layout-lab/engine-backgrounds/minimal-dark-material-surfaces-${card.dataset.engine}.svg`)
       expect(card.querySelector('.rv-engine-dropdown-icon')).toBeNull()
     }
     await act(async () => options[0].click())

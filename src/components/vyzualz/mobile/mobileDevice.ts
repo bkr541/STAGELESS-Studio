@@ -1,6 +1,7 @@
 /** Phones always use the dedicated mobile shell. Desktop's explicit preview frame is handled by App.tsx. */
 export const MOBILE_MAX_SHORT_SIDE_PX = 820
-const PHONE_SCREEN_MAX_SHORT_SIDE_PX = 600
+/** Android counts 600 CSS px and wider as a tablet, so a screen must be narrower than this to be treated as a phone by size alone. */
+const TABLET_SCREEN_MIN_SHORT_SIDE_PX = 600
 export const MOBILE_VIEW_PREFERENCE_KEY = 'drmvyz.mobile.viewPreference.v1'
 export const MOBILE_VIEW_PARAM = 'view'
 
@@ -26,7 +27,7 @@ export function shouldUseMobileApp(environment: MobileEnvironment): boolean {
   // A phone UA is stronger than viewport/pointer heuristics (desktop-site mode, external mouse, rotation).
   if (/iPhone|iPod/i.test(userAgent) || /Android.*Mobile/i.test(userAgent)) return true
   // Request Desktop Site can hide the phone UA and enlarge the viewport. A genuinely phone-sized touch screen still wins.
-  if (maxTouchPoints > 0 && screenShortSide && screenShortSide <= PHONE_SCREEN_MAX_SHORT_SIDE_PX) return true
+  if (maxTouchPoints > 0 && screenShortSide && screenShortSide < TABLET_SCREEN_MIN_SHORT_SIDE_PX) return true
   if (isTabletUserAgent(userAgent, maxTouchPoints)) return false
   return coarsePointer && hoverNone && maxTouchPoints > 0 && shortSide > 0 && shortSide <= MOBILE_MAX_SHORT_SIDE_PX
 }

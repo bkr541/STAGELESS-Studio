@@ -312,6 +312,17 @@ export function describeMediaElementError(code: number | undefined): string {
   }
 }
 
+/**
+ * The message for a rejected `HTMLMediaElement.play()`, or null when there is nothing to tell the user: a play() cut short by a newer load or a
+ * pause is normal, and a broken file is reported by the element's own `error` event.
+ */
+export function describePlaybackRejection(error: unknown, trackLabel: string, mediaErrored: boolean): string | null {
+  const name = (error as { name?: unknown } | null)?.name
+  if (name === 'AbortError' || mediaErrored) return null
+  if (name === 'NotAllowedError') return `The browser blocked playback of "${trackLabel}". Press Play to start it.`
+  return `"${trackLabel}" could not be played. Press Play to try again.`
+}
+
 export function useAudioEngine(): AudioEngine {
   const [source, setSourceState] = useState<AudioSource>('file')
   const [micError, setMicError] = useState<string | null>(null)
@@ -414,6 +425,17 @@ export function useAudioEngine(): AudioEngine {
   } | null>(null)
 
   const mediaRetryRef = useRef<MediaLoadRetry | null>(null)
+  const reportPlaybackRejection = useCallback((error: unknown, track: (typeof tracksRef.current)[number]) => {
+    const el = audioRef.current
+    // A newer track has taken over the element: this rejection no longer describes anything on screen.
+    if (!el || el.src !== track.url) return
+    const message = describePlaybackRejection(error, track.title?.trim() || track.displayName || track.name, Boolean(el.error))
+    if (!message) return
+    audioLog.warn('playback was rejected', { trackId: track.id, reason: (error as { name?: string } | null)?.name ?? 'unknown' })
+    setIsPlaying(false)
+    setTrackLoadError(message)
+  }, [])
+
   const beginMediaLoadDiagnostics = useCallback((track: Track) => {
     mediaRetryRef.current?.onTrackChanged()
     mediaLoadDiagnosticRef.current = {
@@ -1186,7 +1208,7 @@ export function useAudioEngine(): AudioEngine {
       connectFileSource()
       const ctx = ensureContext()
       if (ctx.state === 'suspended') ctx.resume()
-      el.play().catch(() => setIsPlaying(false))
+      el.play().catch(error => { setIsPlaying(false); reportPlaybackRejection(error, track) })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentIndex, tracks])
@@ -1694,8 +1716,8 @@ export function useAudioEngine(): AudioEngine {
     connectFileSource()
     const ctx = ensureContext()
     if (ctx.state === 'suspended') ctx.resume()
-    el.play().then(() => setIsPlaying(true)).catch(() => { /**/ })
-  }, [beginMediaLoadDiagnostics, connectFileSource, ensureContext])
+    el.play().then(() => { setIsPlaying(true); setTrackLoadError(null) }).catch(error => reportPlaybackRejection(error, track))
+  }, [beginMediaLoadDiagnostics, connectFileSource, ensureContext, reportPlaybackRejection])
 
   const pause  = useCallback(() => {
     // Pausing is always safe: Show Manager uses this to silence a stale source

@@ -11,7 +11,7 @@ vi.mock('../systemSettingsDb', () => ({
 import { useVisualStore } from '../../../stores/visualStore'
 import { readLocalSystemSettings, useSystemSettingsStore } from '../systemSettingsStore'
 
-const LOCAL: SystemSettings = { renderQuality: 'Auto', autoPerformanceDefault: false, arrangementChoreographyEnabled: false, bpmSync: false, transitionsEnabled: false, transitionStyle: 'dissolve', textInputPauseEnabled: true, textTransitionsEnabled: true }
+const LOCAL: SystemSettings = { autoPerformanceDefault: false, arrangementChoreographyEnabled: false, bpmSync: false, transitionsEnabled: false, transitionStyle: 'dissolve', textInputPauseEnabled: true, textTransitionsEnabled: true }
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -30,7 +30,7 @@ describe('System Settings account sync', () => {
   })
 
   it('applies the account\'s values on sign-in and uploads nothing when every setting is saved', async () => {
-    const remote: SystemSettings = { renderQuality: 'Low', autoPerformanceDefault: true, arrangementChoreographyEnabled: true, bpmSync: true, transitionsEnabled: true, transitionStyle: 'random', textInputPauseEnabled: false, textTransitionsEnabled: false }
+    const remote: SystemSettings = { autoPerformanceDefault: true, arrangementChoreographyEnabled: true, bpmSync: true, transitionsEnabled: true, transitionStyle: 'random', textInputPauseEnabled: false, textTransitionsEnabled: false }
     readSystemSettings.mockResolvedValue({ settings: remote, error: null })
     await useSystemSettingsStore.getState().initializeForUser('u1')
     expect(readLocalSystemSettings()).toEqual(remote)
@@ -39,11 +39,13 @@ describe('System Settings account sync', () => {
 
   it('uploads this device\'s value for a setting the account has never saved, and keeps the account\'s other values', async () => {
     useVisualStore.setState({ bpmSync: true, renderQuality: 'Medium' })
-    readSystemSettings.mockResolvedValue({ settings: { renderQuality: 'Low' }, error: null })
+    readSystemSettings.mockResolvedValue({ settings: { transitionStyle: 'random' }, error: null })
     await useSystemSettingsStore.getState().initializeForUser('u1')
-    expect(useVisualStore.getState().renderQuality).toBe('Low')
+    expect(useVisualStore.getState().transitionStyle).toBe('random')
+    // Quality belongs to this device: it is neither replaced by the account nor uploaded.
+    expect(useVisualStore.getState().renderQuality).toBe('Medium')
     expect(saveSystemSettings).toHaveBeenCalledTimes(1)
-    expect(saveSystemSettings).toHaveBeenCalledWith('u1', { ...LOCAL, renderQuality: 'Low', bpmSync: true })
+    expect(saveSystemSettings).toHaveBeenCalledWith('u1', { ...LOCAL, transitionStyle: 'random', bpmSync: true })
   })
 
   it('saves each later change to the account, once, after a short pause', async () => {
@@ -54,7 +56,7 @@ describe('System Settings account sync', () => {
     expect(saveSystemSettings).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(500)
     expect(saveSystemSettings).toHaveBeenCalledTimes(1)
-    expect(saveSystemSettings).toHaveBeenCalledWith('u1', { ...LOCAL, autoPerformanceDefault: true, renderQuality: 'Low' })
+    expect(saveSystemSettings).toHaveBeenCalledWith('u1', { ...LOCAL, autoPerformanceDefault: true })
   })
 
   it('saves the Transitions settings to the account, and an account that never saved them gets this device\'s values', async () => {
@@ -98,14 +100,14 @@ describe('System Settings account sync', () => {
   it('never overwrites the account when it could not be read', async () => {
     readSystemSettings.mockResolvedValue({ settings: {}, error: 'offline' })
     await useSystemSettingsStore.getState().initializeForUser('u1')
-    useVisualStore.getState().setRenderQuality('Low')
+    useVisualStore.getState().setAutoPerformanceDefault(true)
     await vi.advanceTimersByTimeAsync(500)
     expect(saveSystemSettings).not.toHaveBeenCalled()
     expect(useSystemSettingsStore.getState().error).toBe('offline')
   })
 
   it('does not echo the account\'s own values back as a save', async () => {
-    readSystemSettings.mockResolvedValue({ settings: { ...LOCAL, renderQuality: 'Low' }, error: null })
+    readSystemSettings.mockResolvedValue({ settings: { ...LOCAL, transitionStyle: 'random' }, error: null })
     await useSystemSettingsStore.getState().initializeForUser('u1')
     await vi.advanceTimersByTimeAsync(500)
     expect(saveSystemSettings).not.toHaveBeenCalled()

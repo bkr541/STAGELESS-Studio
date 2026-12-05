@@ -24,12 +24,19 @@ const engine = {
 
 vi.mock('../../../context/AudioEngineContext', () => ({ useSharedAudio: () => engine }))
 vi.mock('../../../stores/audioStore', () => {
-  const state = { savedTracks: [], loading: false, loadError: null, loadSavedTracks: vi.fn(), getSignedUrl: vi.fn() }
+  const state = { savedTracks: [] as unknown[], loading: false, loadError: null, loadSavedTracks: vi.fn(), getSignedUrl: vi.fn() }
   const useAudioStore = Object.assign((selector: (s: typeof state) => unknown) => selector(state), { getState: () => state })
   return { useAudioStore }
 })
 
+const loads: { options: { shouldCommit?: () => boolean }; resolve: () => void; reject: (error: Error) => void }[] = []
+vi.mock('../../../audio/savedTrackLoader', () => ({
+  SavedTrackLoadCancelledError: class extends Error {},
+  loadSavedTrackIntoEngine: vi.fn((_engine, _track, _deps, options) => new Promise<void>((resolve, reject) => { loads.push({ options, resolve, reject }) })),
+}))
+
 const { MobileAudioPanel } = await import('./MobileAudioPanel')
+const { useAudioStore } = await import('../../../stores/audioStore')
 
 let container: HTMLElement
 let root: ReturnType<typeof createRoot>
@@ -112,6 +119,31 @@ describe('phone file picker', () => {
     engine.currentTrack = { name: 'set.mp3' }
     await act(async () => root.render(<MobileAudioPanel />))
     expect(container.querySelector('.mobile-audio-now strong')?.textContent).toBe('set.mp3')
+  })
+})
+
+describe('a slow saved track', () => {
+  beforeEach(async () => {
+    loads.length = 0
+    useAudioStore.getState().savedTracks.splice(0, Infinity, { dbId: 'a', title: 'Slow one', fileName: 'a.mp3', storagePath: 'a' } as never)
+    await act(async () => root.render(<MobileAudioPanel />))
+    await act(async () => container.querySelector<HTMLButtonElement>('.mobile-track')!.click())
+  })
+  afterEach(() => { useAudioStore.getState().savedTracks.length = 0 })
+
+  it('may start while it is still the latest choice', () => {
+    expect(loads[0].options.shouldCommit!()).toBe(true)
+  })
+  it('gives way to a file chosen from the phone, without showing an error later', async () => {
+    await choose(new File(['abc'], 'newer.mp3', { type: 'audio/mpeg' }))
+    expect(loads[0].options.shouldCommit!()).toBe(false)
+    await act(async () => loads[0].reject(new Error('stale failure')))
+    expect(container.textContent).not.toContain('stale failure')
+  })
+  it('gives way to the microphone', async () => {
+    await act(async () => [...container.querySelectorAll('button')].find(b => b.textContent === 'Mic')!.click())
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Start listening"]')!.click())
+    expect(loads[0].options.shouldCommit!()).toBe(false)
   })
 })
 

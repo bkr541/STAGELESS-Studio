@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useSharedAudio } from '../../../context/AudioEngineContext'
 import { useAudioStore, type SavedAudioTrack } from '../../../stores/audioStore'
-import { loadSavedTrackIntoEngine } from '../../../audio/savedTrackLoader'
+import { loadSavedTrackIntoEngine, SavedTrackLoadCancelledError } from '../../../audio/savedTrackLoader'
 import { UnderlineTabs } from '../react/controls/UnderlineTabs'
 import { IconChipButton } from '../react/controls/IconChipButton'
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { describeUnplayableFile, PHONE_TRACK_ACCEPT } from './mobileAudioFiles'
 
 type AudioTab = 'Mic' | 'Track'
+
+/** Counts the user's audio choices. A saved track that is still loading may only start if no newer choice was made, even after a page change. */
+let latestAudioChoice = 0
 
 function formatTime(seconds: number): string {
   const safe = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0
@@ -39,6 +42,8 @@ export function MobileAudioPanel() {
     micPendingRef.current = true
     setMicPending(true)
     setMicStartError(null)
+    latestAudioChoice += 1
+    setLoadingTrackId(null)
     // Start directly from the tap; do not await a permissions query or another UI operation first.
     void (listening ? engine.setSource('file') : engine.setSource('microphone', { useSystemMicrophone: true }))
       .catch(error => setMicStartError(error instanceof Error ? error.message : 'Microphone could not start. Please retry.'))
@@ -54,6 +59,8 @@ export function MobileAudioPanel() {
     const problem = describeUnplayableFile(file)
     if (problem) { setTrackError(problem); return }
     setTrackError(null)
+    latestAudioChoice += 1
+    setLoadingTrackId(null)
     // Everything below is synchronous inside the picker's change event, so playback starts from the user's own action.
     const loaded = engine.replaceTracks([file])
     if (loaded.length === 0) return
@@ -64,12 +71,14 @@ export function MobileAudioPanel() {
   const playTrack = useCallback(async (track: SavedAudioTrack) => {
     setTrackError(null)
     setLoadingTrackId(track.dbId)
+    const choice = ++latestAudioChoice
+    const isLatest = () => choice === latestAudioChoice
     try {
-      await loadSavedTrackIntoEngine(engine, track, { getSignedUrl: path => useAudioStore.getState().getSignedUrl(path) }, { autoplay: true })
+      await loadSavedTrackIntoEngine(engine, track, { getSignedUrl: path => useAudioStore.getState().getSignedUrl(path) }, { autoplay: true, shouldCommit: isLatest })
     } catch (error) {
-      setTrackError(error instanceof Error ? error.message : 'The track could not be loaded.')
+      if (isLatest() && !(error instanceof SavedTrackLoadCancelledError)) setTrackError(error instanceof Error ? error.message : 'The track could not be loaded.')
     } finally {
-      setLoadingTrackId(null)
+      if (isLatest()) setLoadingTrackId(null)
     }
   }, [engine])
 

@@ -2,10 +2,17 @@ import { useState } from 'react'
 import { ReactPerformancePads } from '../react/ReactPerformancePads'
 import { UnderlineTabs } from '../react/controls/UnderlineTabs'
 import { isMobileUsablePad } from '../../../features/performancePads/performancePadSets'
+import type { ReactPerformancePad } from '../react/ReactTypes'
+import { cinema2NativePresetRegistry, type Cinema2PresetId } from '../cinema2'
 
 /** A 3 × 4 grid: twelve pads a bank, so the 20 pads are Pads 1 (1–12) and Pads 2 (13–20). */
 export const MOBILE_PADS_PER_BANK = 12
 type Bank = 'Pads 1' | 'Pads 2'
+
+/** A Cinema 2.0 pad whose scene still exists. A pad pointing at a removed scene is shown disabled. */
+function isPerformablePad(pad: ReactPerformancePad): boolean {
+  return isMobileUsablePad(pad) && cinema2NativePresetRegistry.has(pad.destination?.presetId as Cinema2PresetId)
+}
 
 /**
  * Pads: the production performance pads, driven by the shared store. A pad that loads a Cinema 2.0 preset changes what the Visualizer
@@ -17,7 +24,7 @@ export function MobilePadsPage() {
     <UnderlineTabs className="dv-underline-tabs--equal" tabs={[{ id: 'Pads 1', label: 'Pads 1' }, { id: 'Pads 2', label: 'Pads 2' }]}
       activeTab={bank} onChange={id => setBank(id as Bank)} ariaLabel="Pad banks" />
     <div className="mpm-pads" role="group" aria-label={`Performance ${bank}`}>
-      <ReactPerformancePads embedded presentation="expanded" isPadUsable={isMobileUsablePad}
+      <ReactPerformancePads embedded presentation="expanded" isPadUsable={isPerformablePad}
         range={bank === 'Pads 1' ? { start: 0, end: MOBILE_PADS_PER_BANK } : { start: MOBILE_PADS_PER_BANK }} />
     </div>
   </div>

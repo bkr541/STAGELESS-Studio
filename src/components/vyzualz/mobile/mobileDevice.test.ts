@@ -18,6 +18,10 @@ describe('shouldUseMobileApp', () => {
     expect(shouldUseMobileApp(phone({ userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-X710) Chrome/130.0 Safari/537.36', shortSide: 800, screenShortSide: 800 }))).toBe(false)
     expect(shouldUseMobileApp(phone({ coarsePointer: false, hoverNone: false, maxTouchPoints: 0, userAgent: MAC, shortSide: 600, screenShortSide: 1080 }))).toBe(false)
   })
+  it('keeps a small Android tablet on the full application', () => {
+    const tablet = 'Mozilla/5.0 (Linux; Android 14; Tab A7 Lite) Chrome/130.0 Safari/537.36'
+    expect(shouldUseMobileApp(phone({ userAgent: tablet, shortSide: 600, screenShortSide: 600 }))).toBe(false)
+  })
   it('recognizes a phone requesting the desktop site by its screen and touch support', () => {
     expect(shouldUseMobileApp(phone({ userAgent: MAC, shortSide: 980, coarsePointer: false, hoverNone: false }))).toBe(true)
     expect(shouldUseMobileApp(phone({ userAgent: 'Mozilla/5.0 (Linux; Android 15) Chrome/130.0', shortSide: 980 }))).toBe(true)

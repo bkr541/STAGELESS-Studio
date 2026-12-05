@@ -4,16 +4,17 @@ Phones use the same sign-in screen and Supabase session as desktop. After sign-i
 
 ## Who gets it
 `src/components/vyzualz/mobile/mobileDevice.ts`, decided once per page load in `App.tsx`.
-- Recognized phones use the mobile shell regardless of viewport size. Phone-sized touch screens can still be detected when the browser requests a desktop site; unknown touch-first devices use the short-viewport heuristic. iPads and typical Android tablets stay on desktop.
+- Recognized phones use the mobile shell regardless of viewport size. Phone-sized touch screens can still be detected when the browser requests a desktop site; unknown touch-first devices use the short-viewport heuristic. iPads and Android tablets, including small ones 600 CSS px wide, stay on desktop.
 - There is no user layout switch. Legacy `?view=` parameters and `drmvyz.mobile.viewPreference.v1` are ignored and removed on startup.
 - The Mobile App Preview frame is always a phone, so a desktop can see the mobile screens.
 - The shell is a lazy chunk (`MobileApp`), so desktop users never download it.
 
 ## Screens
-`MobileApp.tsx` owns the shell: header (`RailWindowHeader` with the real page-scoped Notifications bell), the page body, and the bottom navigation.
+`MobileApp.tsx` owns the shell: header (`RailWindowHeader` with a phone settings button and the real page-scoped Notifications bell), the page body, and the bottom navigation.
+- **Phone settings** (`MobileSettingsButton`): **Quality** (Auto, High, Medium, Low). It belongs to the device and is not synced with the account.
 - **Perform** (`MobilePerformPage`): the production engine dropdown (all engines listed; only Cinema is selectable on mobile, the rest are disabled), then Presets and Controls tabs. Presets is the real `Cinema2PresetsPanel` (SYSTEM / USER, search; USER comes from the signed-in account's preset catalog). Controls is the real `Cinema2InspectorPanel` (Design and React surfaces) bound to the live runtime.
-- **Pads** (`MobilePadsPage`): the real `ReactPerformancePads`, twelve a bank (Pads 1 and Pads 2). A pad whose destination is a Cinema preset loads that preset; pads for other engines are disabled (`isMobileUsablePad`).
-- **Visualizer** (`MobileVisualizerPage`, `MobileAudioPanel`): the live Cinema output, with a "Select preset to display" notice when no preset is loaded, and the audio source below it: Mic (Live Input) or Track. Track has a **Choose a file from this phone** button (the system file picker, one audio file at most 100 MB, played from the tap and not uploaded to the account) above the list of the user's saved tracks (loaded through `loadSavedTrackIntoEngine`).
+- **Pads** (`MobilePadsPage`): the real `ReactPerformancePads`, twelve a bank (Pads 1 and Pads 2). A pad whose destination is a Cinema preset loads that preset; pads for other engines (`isMobileUsablePad`) and pads whose scene no longer exists are disabled. Held sideways, a bank is two rows of six.
+- **Visualizer** (`MobileVisualizerPage`, `MobileAudioPanel`): the live Cinema output, with a "Select preset to display" notice when no preset is loaded, and the audio source below it: Mic (Live Input) or Track. Track has a **Choose a file from this phone** button (the system file picker, one audio file at most 100 MB, played from the tap and not uploaded to the account) above the list of the user's saved tracks (loaded through `loadSavedTrackIntoEngine`). A saved track that is still loading is dropped if a file or the microphone is chosen first. If the browser refuses to play a track, the reason is shown and Play retries.
 - **Remote**: a mockup (static list of example desktops, buttons disabled).
 
 The stage is mounted by the shell, not by a page, and positioned over the Visualizer page's slot. It keeps its WebGL context while the user is on other pages (Perform's Controls needs the runtime), but rendering is suspended whenever the Visualizer page is not showing or the tab is hidden. A pad press or preset choice writes to the shared store (`cinema2Workspace`), which is what the stage renders.

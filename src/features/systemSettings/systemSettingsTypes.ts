@@ -1,16 +1,15 @@
 import { isPresetTransitionChoice, type PresetTransitionChoice } from '../../lib/presetTransitions'
 
-/** Settings > System Settings > Rendering > Quality: one app-wide choice. Auto (the default) adjusts detail to hold the frame rate. Cinema reads it. */
+/** Settings > System Settings > Rendering > Quality: one app-wide choice per device. Auto (the default) adjusts detail to hold the frame rate. Cinema reads it. */
 export const RENDER_QUALITY_OPTIONS = ['Auto', 'High', 'Medium', 'Low'] as const
 export type RenderQuality = typeof RENDER_QUALITY_OPTIONS[number]
 
 /**
  * Every setting on Settings > System Settings that belongs to the user and survives a restart.
- * Not included on purpose: Reset Effects / Reset Modulation / Copy Diagnostics (actions), Keyboard Shortcuts (a fixed list),
+ * Not included on purpose: Quality (it belongs to the device, because a phone and a computer need different levels), Reset Effects / Reset Modulation / Copy Diagnostics (actions), Keyboard Shortcuts (a fixed list),
  * Media Sync (status), and the tempo number beside BPM Sync (it follows the track).
  */
 export interface SystemSettings {
-  renderQuality: RenderQuality
   autoPerformanceDefault: boolean
   arrangementChoreographyEnabled: boolean
   bpmSync: boolean
@@ -24,14 +23,13 @@ export interface SystemSettings {
   textTransitionsEnabled: boolean
 }
 
-export const SYSTEM_SETTING_KEYS = ['renderQuality', 'autoPerformanceDefault', 'arrangementChoreographyEnabled', 'bpmSync', 'transitionsEnabled', 'transitionStyle', 'textInputPauseEnabled', 'textTransitionsEnabled'] as const satisfies readonly (keyof SystemSettings)[]
+export const SYSTEM_SETTING_KEYS = ['autoPerformanceDefault', 'arrangementChoreographyEnabled', 'bpmSync', 'transitionsEnabled', 'transitionStyle', 'textInputPauseEnabled', 'textTransitionsEnabled'] as const satisfies readonly (keyof SystemSettings)[]
 
 export function isRenderQuality(value: unknown): value is RenderQuality {
   return typeof value === 'string' && (RENDER_QUALITY_OPTIONS as readonly string[]).includes(value)
 }
 
 const VALIDATORS: { [K in keyof SystemSettings]: (value: unknown) => value is SystemSettings[K] } = {
-  renderQuality: isRenderQuality,
   autoPerformanceDefault: (value): value is boolean => typeof value === 'boolean',
   arrangementChoreographyEnabled: (value): value is boolean => typeof value === 'boolean',
   bpmSync: (value): value is boolean => typeof value === 'boolean',

@@ -6,6 +6,7 @@ import { useVisualStore } from '../../../stores/visualStore'
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { RailWindowHeader } from '../layout/RailWindowHeader'
 import { HeaderNotificationsButton } from '../shared/HeaderNotificationsButton'
+import { MobileSettingsButton } from './MobileSettingsButton'
 import { UnderlineTabs } from '../react/controls/UnderlineTabs'
 import { Cinema2Stage } from '../react/Cinema2Stage'
 import { useCinema2WorkspaceRestoreState } from '../react/useCinema2WorkspaceRestoreState'
@@ -102,7 +103,7 @@ export function MobileApp() {
   const current = MOBILE_PAGES.find(item => item.id === page)!
   return <div className="mpm mpm--production mobile-app" ref={rootRef} data-mobile-page={page} data-workspace-layout="floating" aria-label={`${current.label} page`}>
     <section className="mpm-window fw-surface mpm-page-window" aria-label={`${current.label} header`}>
-      <RailWindowHeader side="left" label={current.label} icon={null} actions={<HeaderNotificationsButton page="react" iconOnly />} />
+      <RailWindowHeader side="left" label={current.label} icon={null} actions={<><MobileSettingsButton /><HeaderNotificationsButton page="react" iconOnly /></>} />
     </section>
     <div className="mpm-body" key={page} data-mobile-page={page}>
       {page === 'Performance' && <MobilePerformPage presetId={presetId} runtime={runtime} />}

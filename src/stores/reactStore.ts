@@ -8919,7 +8919,8 @@ export const useReactStore = create<ReactStoreState>()(
                   performancePadTransition: null,
                   ...clearPerformanceActionPatch(),
                 }
-              : { activePadId: id, performancePadTransition: null }
+              // The scene is missing or invalid and the stage did not change, so the lit pad must not change either.
+              : {}
           }
           if (!pad?.presetId) return { activePadId: id }
           const safePresetId = replaceLockedLaserDmxPresetId(pad.presetId) ?? pad.presetId

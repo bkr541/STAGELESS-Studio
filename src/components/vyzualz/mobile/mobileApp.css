@@ -29,6 +29,18 @@ html, body { overscroll-behavior: none; touch-action: manipulation; -webkit-tap-
 .mpm--production .mpm-pads-page .rv-pads-section { border: 0; }
 .mpm--production .mpm-pads-page .rv-pads-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, 94px); max-height: none; overflow: visible; padding: 0; gap: 4px; }
 
+/* Landscape: two rows of six, so every pad and the bank tabs stay on screen. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .mpm--production .mpm-pads-page .rv-pads-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 72px)); }
+  /* The shared pad's 94px floor does not fit two rows on a phone held sideways. */
+  .mpm--production .mpm-pads-page button.performance-pad { min-height: 0; }
+}
+
+/* Header: the settings button sits beside the Notifications bell. Its panel floats over the page (and the stage) without moving the layout. */
+.mobile-app .rw-window-header-actions { display: flex; align-items: center; gap: 6px; }
+.mobile-settings { position: absolute; z-index: 20; right: 0; top: calc(100% + 14px); width: min(280px, calc(100vw - 32px)); padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-group); background: var(--color-panel-alt); font: var(--type-field-value); text-transform: none; letter-spacing: normal; }
+.mobile-app .mpm-page-window { position: relative; z-index: 20; overflow: visible; }
+
 /* Visualizer: audio source below the stage. */
 .mpm--production .mpm-visualizer > .mpm-scroll { padding: 0 12px 12px; }
 .mobile-audio { display: flex; flex-direction: column; gap: 10px; }
