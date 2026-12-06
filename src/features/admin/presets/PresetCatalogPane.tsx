@@ -16,7 +16,7 @@ import { PresetCatalogBulkEditor } from './PresetCatalogBulkEditor'
 import { PresetCatalogInspector } from './PresetCatalogInspector'
 import { PresetCatalogSummary } from './PresetCatalogSummary'
 import {
-  ALL, EMPTY_BULK_CHANGE, NO_PACK, NO_TRAIT, STATUS_LABELS, STATUS_ORDER, SWITCHED_OFF, applyBulkToEdit, currentEdit, describeBulkChange, filterAdminPresets, isBulkChangeEmpty, isEditChanged, parseTags, rowFromEdit, rowWithStatus, sortAdminPresets, sortTraits, statusCounts, validateBulkChange, validateEdit,
+  ALL, EMPTY_BULK_CHANGE, NO_PACK, NO_TRAIT, STATUS_LABELS, STATUS_ORDER, SWITCHED_OFF, applyBulkToEdit, currentEdit, describeBulkChange, filterAdminPresets, isBulkChangeEmpty, isEditChanged, parseTags, rowFromEdit, rowWithStatus, sortAdminPresets, sortTraits, validateBulkChange, validateEdit,
   type AdminPreset, type BulkChange, type CatalogPack, type PresetEdit, type PresetTrait, type PresetFilter, type PresetSortKey, type PublicationStatus,
 } from './presetAdmin'
 
@@ -67,6 +67,7 @@ const errorText = (reason: unknown) => (reason instanceof Error ? reason.message
 export function PresetCatalogPane({ presets, packs, traits, section, active = true, onSave, onSaveMany, onAddToPack, onRemoveFromPack, onAddTrait, onRemoveTrait, onAddTraitMany, onRemoveTraitMany, onAddToPackMany, onRemoveFromPackMany }: Props) {
   const [filter, setFilter] = useState<PresetFilter>({ query: '', engine: ALL, category: ALL, packId: ALL, traitId: ALL, status: ALL })
   const [sort, setSort] = useState<PresetSortKey>('name')
+  const [direction, setDirection] = useState<'asc' | 'desc'>('asc')
   const [view, setView] = useState<LibraryView>('list')
   // Opens on the first preset (by name), so the detail panel is never empty on arrival.
   const [selectedId, setSelectedId] = useState<string | null>(() => sortAdminPresets(presets, 'name')[0]?.record.id ?? null)
@@ -80,9 +81,7 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
 
   const engines = useMemo(() => [...new Set(presets.map(preset => preset.record.engineName))].sort(), [presets])
   const categories = useMemo(() => [...new Set(presets.map(preset => preset.category))].sort(), [presets])
-  // The options count what selecting them would show, so they follow every filter except their own.
-  const counts = useMemo(() => statusCounts(filterAdminPresets(presets, { ...filter, status: ALL })), [presets, filter])
-  const visible = useMemo(() => sortAdminPresets(filterAdminPresets(presets, filter), sort), [presets, filter, sort])
+  const visible = useMemo(() => { const sorted = sortAdminPresets(filterAdminPresets(presets, filter), sort); return direction === 'asc' ? sorted : sorted.reverse() }, [presets, filter, sort, direction])
   const byId = useMemo(() => new Map(presets.map(preset => [preset.record.id, preset])), [presets])
   const selected = selectedId ? byId.get(selectedId) ?? null : null
 
@@ -230,9 +229,15 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
               options={[{ value: ALL, label: 'All Packs' }, { value: NO_PACK, label: 'No Pack' }, ...packs.map(pack => ({ value: pack.id, label: pack.name }))]} />
             <UnderlineDropdown id="adm-trait" value={filter.traitId} onChange={value => patchFilter({ traitId: value })} ariaLabel="Filter by trait" menuLabel="Trait" title="Trait" size="dense" menuWidth={190} showDescriptions={false}
               options={[{ value: ALL, label: 'All Traits' }, { value: NO_TRAIT, label: 'No Trait' }, ...sortTraits(traits).map(trait => ({ value: trait.id, label: trait.label }))]} />
-            <UnderlineDropdown id="adm-sort" value={sort} onChange={value => setSort(value as PresetSortKey)} ariaLabel="Sort scenes" menuLabel="Sort" title="Sort" size="dense" menuWidth={190} showDescriptions={false} options={SORTS} />
+            <div className="adm-sort-control">
+              <UnderlineDropdown id="adm-sort" value={sort} onChange={value => setSort(value as PresetSortKey)} ariaLabel="Sort scenes" menuLabel="Sort" title="Sort" size="dense" menuWidth={190} showDescriptions={false} options={SORTS} />
+              <button type="button" className="adm-sort-direction" aria-label={direction === 'asc' ? 'Sorted ascending. Switch to descending' : 'Sorted descending. Switch to ascending'} title={direction === 'asc' ? 'Ascending' : 'Descending'}
+                onClick={() => setDirection(current => (current === 'asc' ? 'desc' : 'asc'))}>
+                <AppIcon kind={direction === 'asc' ? 'up' : 'down'} size={14} color="currentColor" aria-hidden="true" />
+              </button>
+            </div>
             <UnderlineDropdown id="adm-status-filter" value={filter.status} onChange={value => patchFilter({ status: value })} ariaLabel="Filter by status" menuLabel="Status" title="Status" size="dense" menuWidth={190} menuAlign="end" showDescriptions={false}
-              options={STATUS_FILTERS.map(option => ({ value: option.value, label: `${option.value === ALL ? 'All Statuses' : option.label} (${counts[option.value as keyof typeof counts].toLocaleString()})` }))} />
+              options={STATUS_FILTERS.map(option => ({ value: option.value, label: option.value === ALL ? 'All Statuses' : option.label }))} />
           </div>
           <div className="adm-status-row">
             <span className="adm-selection">
@@ -254,7 +259,7 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
                         <input className="adm-checkbox" type="checkbox" checked={allVisibleChecked} ref={node => { if (node) node.indeterminate = !allVisibleChecked && visible.some(preset => checked.has(preset.record.id)) }}
                           onChange={toggleAllVisible} aria-label="Select all shown scenes for bulk actions" />
                       </th>
-                      <th scope="col">Scene</th><th scope="col">Description</th><th scope="col">Engine</th><th scope="col">Category</th><th scope="col">Traits</th><th scope="col">Status</th>
+                      <th scope="col" className="adm-col-scene">Scene</th><th scope="col" className="adm-col-status">Status</th><th scope="col">Description</th><th scope="col" className="adm-col-engine">Engine</th><th scope="col" className="adm-col-category">Category</th><th scope="col" className="adm-col-traits">Traits</th>
                     </tr>
                   </thead>
                   <tbody>{visible.map(preset => <AdminPresetTableRow key={preset.record.id} {...cardProps(preset)} traitLabels={traitLabelsFor(preset)} />)}</tbody>

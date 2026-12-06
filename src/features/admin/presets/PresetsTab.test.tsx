@@ -118,7 +118,7 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     await until(() => qa('.adm-list [data-preset-id][data-status="published"]').length === 3)
     expect(data.saves.map(save => [save.key, save.status, save.before])).toEqual([['alpha', 'published', 0], ['bravo', 'published', 1], ['charlie', 'published', 2]])
     expect(qa('.adm-list [data-preset-id]').map(card => card.getAttribute('data-status'))).toEqual(['published', 'published', 'published'])
-    expect(q('[aria-label="Filter by status"]')!.textContent).toContain('All Statuses (3)')
+    expect(q('[aria-label="Filter by status"]')!.textContent).toBe('All Statuses')
   })
 
   it('keeps the ones that were saved when a later one fails, and reports where it stopped', async () => {

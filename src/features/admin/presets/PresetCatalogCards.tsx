@@ -66,18 +66,20 @@ export function AdminPresetTableRow({ preset, shown, active, checked, changed, t
       <td className="adm-cell-check" onClick={event => event.stopPropagation()}>
         <input className="adm-checkbox" type="checkbox" checked={checked} onChange={onToggleChecked} aria-label={`Select ${shown.name} for bulk actions`} />
       </td>
-      <td>
+      <td className="adm-cell-scene">
         <button type="button" className="adm-row-button" aria-pressed={active} aria-label={`Select ${shown.name}`} onClick={event => { event.stopPropagation(); onSelect() }}>
           <ReactPresetArtwork appearance="frame" id={record.sourceId} backdrop={presetArtworkBackdrop(record)} className="adm-thumb" />
-          <span className="adm-row-name">{shown.name}</span>
-          {changed && <span className="adm-modified" title="Has changes that are not saved yet">Modified</span>}
+          <span className="adm-row-text">
+            <span className="adm-row-name" title={shown.name}>{shown.name}</span>
+            {changed && <span className="adm-modified" title="Has changes that are not saved yet">Modified</span>}
+          </span>
         </button>
       </td>
-      <td className="adm-cell-muted adm-cell-description" title={shown.description || undefined}>{shown.description || <span className="adm-cell-empty">—</span>}</td>
+      <td><span className="adm-status-cell"><StatusBadge status={preset.status} />{preset.disabled && <SwitchedOffBadge />}</span></td>
+      <td className="adm-cell-muted adm-cell-description" title={shown.description || undefined}>{shown.description ? <span className="adm-clamp">{shown.description}</span> : <span className="adm-cell-empty">—</span>}</td>
       <td className="adm-cell-muted">{record.engineName}</td>
       <td className="adm-cell-muted adm-ellipsis" title={preset.category}>{shown.record.category}</td>
       <td className="adm-cell-muted adm-cell-traits" title={traits || undefined}>{traits || <span className="adm-cell-empty">—</span>}</td>
-      <td><span className="adm-status-cell"><StatusBadge status={preset.status} />{preset.disabled && <SwitchedOffBadge />}</span></td>
     </tr>
   )
 }

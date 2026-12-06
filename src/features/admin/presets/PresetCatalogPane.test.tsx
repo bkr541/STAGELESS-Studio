@@ -2,6 +2,8 @@
 ;(globalThis as Record<string, unknown>)['IS_REACT_ACT_ENVIRONMENT'] = true
 
 import React, { act, useState } from 'react'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NotificationPageProvider, useNotificationStore } from '../../../stores/notificationStore'
@@ -114,16 +116,16 @@ const typeTag = async (label: string, value: string) => {
 const selectStatus = async (label: string) => { await openStatus(); await click(statusOptions().find(entry => entry.textContent?.startsWith(label))!) }
 
 describe('Preset Catalog: library', () => {
-  it('shows every preset as a table row with its artwork, name and status, and counts each status in the filter dropdown', async () => {
+  it('shows every preset as a table row with its artwork, name and status, and lists each status in the filter dropdown without a count', async () => {
     expect(names()).toEqual(['alpha', 'bravo', 'charlie', 'delta'])
     expect(qa('.adm-list [data-preset-id]').every(row => row.tagName === 'TR' && row.querySelector('img.rv-preset-blueprint-image'))).toBe(true)
-    expect(qa('th').map(cell => cell.textContent)).toEqual(['', 'Scene', 'Description', 'Engine', 'Category', 'Traits', 'Status'])
+    expect(qa('th').map(cell => cell.textContent)).toEqual(['', 'Scene', 'Status', 'Description', 'Engine', 'Category', 'Traits'])
     expect(q('[data-preset-id="cinema2:alpha"]')!.getAttribute('data-status')).toBe('published')
     expect(q('[data-preset-id="cinema2:bravo"]')!.getAttribute('data-status')).toBe('draft')
     expect(q('[data-preset-id="cinema2:charlie"]')!.getAttribute('data-status')).toBe('unset')
     expect(q('.adm-status-chip')).toBeNull()
     await openStatus()
-    expect(statusLabels()).toEqual(['All Statuses (4)', 'Not set (2)', 'Designing (0)', 'Draft (1)', 'Published (1)', 'Archived (0)', 'Switched Off (0)'])
+    expect(statusLabels()).toEqual(['All Statuses', 'Not set', 'Designing', 'Draft', 'Published', 'Archived', 'Switched Off'])
     await click(statusOptions()[0]!)
     expect(q('.adm-count')!.textContent).toBe('4 of 4 scenes')
   })
@@ -153,15 +155,12 @@ describe('Preset Catalog: library', () => {
     expect(detail.querySelector('.adm-preview-title h2')!.textContent).toBe('Charlie')
   })
 
-  it('filters by status dropdown and by search, with counts following the other filters', async () => {
+  it('filters by status dropdown and by search', async () => {
     await selectStatus('Draft'); expect(names()).toEqual(['bravo'])
     await selectStatus('All Statuses')
     await type(q<HTMLInputElement>('.dv-library-search-input')!, 'cha')
     expect(names()).toEqual(['charlie'])
-    // With a search active, the chips count only what matches it.
-    await openStatus()
-    expect(statusLabels()).toEqual(['All Statuses (1)', 'Not set (1)', 'Designing (0)', 'Draft (0)', 'Published (0)', 'Archived (0)', 'Switched Off (0)'])
-    await click(statusOptions()[0]!)
+    expect(byLabel('Filter by status').textContent).toBe('All Statuses')
     await type(q<HTMLInputElement>('.dv-library-search-input')!, 'zzz')
     expect(q('.pmv-empty')!.textContent).toBe('No scenes match.')
   })
@@ -204,6 +203,30 @@ describe('Preset Catalog: library', () => {
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
     expect(q('.adm-bulk-editor')).toBeNull()
     expect(q('.adm-preview-title h2')!.textContent).toBe('Alpha')
+  })
+
+  it('sorts ascending or descending: the icon beside the sort dropdown flips the order and its arrow', async () => {
+    const direction = () => byLabel(q('.adm-sort-direction')!.getAttribute('aria-label')!)
+    expect(names()).toEqual(['alpha', 'bravo', 'charlie', 'delta'])
+    expect(q('.adm-sort-direction')!.getAttribute('aria-label')).toBe('Sorted ascending. Switch to descending')
+    const upArrow = q('.adm-sort-direction svg')!.innerHTML
+    await click(direction())
+    expect(names()).toEqual(['delta', 'charlie', 'bravo', 'alpha'])
+    expect(q('.adm-sort-direction')!.getAttribute('aria-label')).toBe('Sorted descending. Switch to ascending')
+    expect(q('.adm-sort-direction svg')!.innerHTML).not.toBe(upArrow)
+    await click(direction())
+    expect(names()).toEqual(['alpha', 'bravo', 'charlie', 'delta'])
+  })
+
+  it('lists the status before the description, in its own colour for every status, and lets the description wrap to two lines', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/features/admin/admin.css'), 'utf8')
+    const colours = ['published', 'designing', 'draft', 'archived', 'unset', 'off'].map(status => css.match(new RegExp(`\\.adm-status\\[data-status='${status}'\\] \\{ color: ([^;]+);`))?.[1])
+    expect(colours.every(Boolean)).toBe(true)
+    expect(new Set(colours.map(colour => colour!.replace('var(--adm-', '').replace(')', ''))).size).toBe(6)
+    expect(css).toMatch(/--adm-archived: #6fa8ff/)
+    expect(css).toMatch(/\.adm-clamp \{[^}]*-webkit-line-clamp: 2/)
+    expect(css).toMatch(/\.adm-row-name \{[^}]*text-transform: uppercase/)
+    expect(css).toMatch(/\.adm-col-scene \{ width: 270px; \}/)
   })
 
   it('anchors the rightmost status menu to the trigger end in a body portal', async () => {
