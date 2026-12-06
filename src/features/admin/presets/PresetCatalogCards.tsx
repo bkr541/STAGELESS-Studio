@@ -58,13 +58,13 @@ export function AdminPresetTile({ preset, shown, active, checked, changed, onSel
  * A preset as a table row, like a user in the User Accounts table: the first cell is the round select button for the bulk selection, then the preset's
  * artwork and name ("Modified" while it has unsaved changes), its engine, category and status. Clicking anywhere on the row opens it in the detail panel.
  */
-export function AdminPresetTableRow({ preset, shown, active, checked, changed, onSelect, onToggleChecked }: CardProps) {
+export function AdminPresetTableRow({ preset, shown, active, checked, changed, traitLabels, onSelect, onToggleChecked }: CardProps & { traitLabels: readonly string[] }) {
   const record = shown.record
+  const traits = traitLabels.join(', ')
   return (
     <tr className={active ? 'is-selected' : undefined} data-checked={checked || undefined} data-status={preset.status ?? 'unset'} data-preset-id={preset.record.id} onClick={onSelect}>
-      <td className="adm-cell-check">
-        <button className="adm-check" type="button" aria-pressed={checked} onClick={event => { event.stopPropagation(); onToggleChecked() }}
-          aria-label={`${checked ? 'Deselect' : 'Select'} ${shown.name} for bulk actions`} title={checked ? 'Remove from the selection' : 'Add to the selection'} />
+      <td className="adm-cell-check" onClick={event => event.stopPropagation()}>
+        <input className="adm-checkbox" type="checkbox" checked={checked} onChange={onToggleChecked} aria-label={`Select ${shown.name} for bulk actions`} />
       </td>
       <td>
         <button type="button" className="adm-row-button" aria-pressed={active} aria-label={`Select ${shown.name}`} onClick={event => { event.stopPropagation(); onSelect() }}>
@@ -73,8 +73,10 @@ export function AdminPresetTableRow({ preset, shown, active, checked, changed, o
           {changed && <span className="adm-modified" title="Has changes that are not saved yet">Modified</span>}
         </button>
       </td>
-      <td>{record.engineName}</td>
-      <td className="adm-ellipsis" title={preset.category}>{shown.record.category}</td>
+      <td className="adm-cell-muted adm-cell-description" title={shown.description || undefined}>{shown.description || <span className="adm-cell-empty">—</span>}</td>
+      <td className="adm-cell-muted">{record.engineName}</td>
+      <td className="adm-cell-muted adm-ellipsis" title={preset.category}>{shown.record.category}</td>
+      <td className="adm-cell-muted adm-cell-traits" title={traits || undefined}>{traits || <span className="adm-cell-empty">—</span>}</td>
       <td><span className="adm-status-cell"><StatusBadge status={preset.status} />{preset.disabled && <SwitchedOffBadge />}</span></td>
     </tr>
   )

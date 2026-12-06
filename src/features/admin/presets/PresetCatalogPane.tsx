@@ -184,6 +184,8 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
     preset, shown: shownFor(preset), active: preset.record.id === selectedId, checked: checked.has(preset.record.id), changed: changedIds.has(preset.record.id),
     onSelect: () => setSelectedId(preset.record.id), onToggleChecked: () => toggleChecked(preset.record.id),
   })
+  const toggleAllVisible = () => setChecked(current => { const next = new Set(current); for (const preset of visible) { if (allVisibleChecked) next.delete(preset.record.id); else next.add(preset.record.id) } return next })
+  const traitLabelsFor = (preset: AdminPreset) => sortTraits(traits).filter(trait => preset.traitIds.includes(trait.id)).map(trait => trait.label)
   const publishCount = targets.length
   const publishBlocked = targets.some(preset => Object.keys(validateEdit(currentEdit(preset, drafts))).length > 0)
 
@@ -213,10 +215,11 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
               options={STATUS_FILTERS.map(option => ({ value: option.value, label: `${option.value === ALL ? 'All Statuses' : option.label} (${counts[option.value as keyof typeof counts].toLocaleString()})` }))} />
           </div>
           <div className="adm-status-row">
-            <button type="button" className="adm-link" disabled={visible.length === 0}
-              onClick={() => setChecked(current => { const next = new Set(current); for (const preset of visible) { if (allVisibleChecked) next.delete(preset.record.id); else next.add(preset.record.id) } return next })}>
-              {allVisibleChecked ? 'Clear selection' : 'Select all shown'}
-            </button>
+            {view === 'grid' ? (
+              <button type="button" className="adm-link" disabled={visible.length === 0} onClick={toggleAllVisible}>
+                {allVisibleChecked ? 'Clear selection' : 'Select all shown'}
+              </button>
+            ) : <span />}
             <span className="adm-count" role="status" aria-live="polite"><strong>{visible.length.toLocaleString()}</strong> of {presets.length.toLocaleString()} scenes</span>
             <LibraryViewToggle view={view} onChange={setView} />
           </div>
@@ -226,9 +229,15 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
               : (
                 <table className="adm-table adm-preset-table">
                   <thead>
-                    <tr><th scope="col" className="adm-cell-check"><span className="adm-visually-hidden">Select</span></th><th scope="col">Scene</th><th scope="col">Engine</th><th scope="col">Category</th><th scope="col">Status</th></tr>
+                    <tr>
+                      <th scope="col" className="adm-cell-check">
+                        <input className="adm-checkbox" type="checkbox" checked={allVisibleChecked} ref={node => { if (node) node.indeterminate = !allVisibleChecked && visible.some(preset => checked.has(preset.record.id)) }}
+                          onChange={toggleAllVisible} aria-label="Select all shown scenes for bulk actions" />
+                      </th>
+                      <th scope="col">Scene</th><th scope="col">Description</th><th scope="col">Engine</th><th scope="col">Category</th><th scope="col">Traits</th><th scope="col">Status</th>
+                    </tr>
                   </thead>
-                  <tbody>{visible.map(preset => <AdminPresetTableRow key={preset.record.id} {...cardProps(preset)} />)}</tbody>
+                  <tbody>{visible.map(preset => <AdminPresetTableRow key={preset.record.id} {...cardProps(preset)} traitLabels={traitLabelsFor(preset)} />)}</tbody>
                 </table>
               )}
           </div>

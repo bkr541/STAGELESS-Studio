@@ -1,3 +1,4 @@
+import { cinema2CrystalVaultNativeModuleDefinition } from './Cinema2CrystalVaultNativeModule'
 import { cinema2HeadcaseModuleDefinition } from './Cinema2HeadcaseNativeModule'
 import { cinema2DeathRayModuleDefinition } from './Cinema2DeathRayNativeModule'
 import { cinema2BrainDrainNativeModuleDefinition } from './Cinema2BrainDrainNativeModule'
@@ -431,3 +432,6 @@ if (!deathRayRegistration.ok) throw new Error('Cinema DEATH RAY module registrat
 
 const headcaseRegistration=cinema2NativeModuleRegistry.register(cinema2HeadcaseModuleDefinition)
 if(!headcaseRegistration.ok)throw new Error('Cinema headcase module registration failed.')
+
+const crystalVaultRegistration = cinema2NativeModuleRegistry.register(cinema2CrystalVaultNativeModuleDefinition)
+if (!crystalVaultRegistration.ok) throw new Error('Cinema CRYSTAL VAULT module registration failed.')

@@ -180,8 +180,19 @@
 .adm-status-row .adm-link:disabled { opacity: 0.4; cursor: default; }
 .adm-split--catalog .adm-list { padding: 0; }
 .adm-split--catalog .adm-bulk { border: 1px solid var(--color-border-subtle, rgba(154, 178, 188, 0.18)); border-radius: var(--radius-group, 8px); }
-.adm-preset-table td { vertical-align: middle; }
-.adm-preset-table .adm-cell-check { width: 40px; padding-inline: 8px 0; }
+.adm-preset-table td { vertical-align: middle; padding-block: 8px; }
+.adm-preset-table th { padding-block: 9px; background: rgba(255, 255, 255, 0.035); border-bottom: 1px solid rgba(255, 255, 255, 0.14); color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); font: 700 11px/1 var(--type-tab-family, var(--font-ui)); letter-spacing: 0.1em; text-transform: uppercase; }
+.adm-preset-table .adm-cell-check { width: 36px; padding-inline: 10px 0; }
+.adm-preset-table th.adm-cell-check { vertical-align: middle; }
+.adm-checkbox { display: block; width: 14px; height: 14px; margin: 0; accent-color: var(--color-primary, #4ac7db); cursor: pointer; }
+.adm-preset-table .adm-row-name { color: var(--color-text-strong, #e8f4f8); font-weight: 600; }
+.adm-preset-table .adm-cell-muted { color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); }
+.adm-preset-table .adm-cell-empty { opacity: 0.5; }
+.adm-preset-table .adm-cell-description { width: 32%; min-width: 160px; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.adm-preset-table .adm-cell-traits { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.adm-preset-table .adm-status, .adm-preset-table .adm-modified { padding: 0 6px; font-size: 10px; line-height: 16px; letter-spacing: 0.05em; }
+.adm-preset-table .adm-status { gap: 4px; }
+.adm-preset-table .adm-status::before { width: 4px; height: 4px; }
 .adm-preset-table tbody tr[data-checked] { box-shadow: inset 3px 0 0 var(--color-primary, #4ac7db); }
 .adm-check { all: unset; display: grid; place-items: center; }
 .adm-check, .adm-tile .rv-preset-spotlight-action[aria-pressed] { box-sizing: border-box; padding: 0; width: 22px; height: 22px; border: 1px solid var(--color-border-subtle, rgba(154, 178, 188, 0.3)); border-radius: 50%; background: transparent; color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); cursor: pointer; }

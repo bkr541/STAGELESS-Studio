@@ -13,6 +13,10 @@ const MAPPED_BY_RULE = 'The preset maps this saved value to its targets through 
 const NEVER_ZOOMS = 'Open Decks never zooms or turns: its only camera movement is the slight left and right sway authored in the preset.'
 
 export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.freeze({
+  'crystal-vault': Object.freeze({
+    'crystal-vault-reactivity': 'User-owned strength of shared musical contributions; never self-modulated.',
+    'crystal-vault-crystal-scale': 'Authored mineral fit inside the containment opening; never changed by Auto Performance.',
+  }),
   'lil-boy': Object.freeze({
     'lil-boy-reactivity': 'User-owned strength of shared musical and mood contributions; never self-modulated.',
   }),
