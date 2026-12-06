@@ -63,7 +63,7 @@ vi.mock('./presetsApi', () => ({
     data.packs = data.packs.map(item => item.id === pack.id ? saved : item)
     return saved
   },
-  addPackMember: async (member: typeof data.members[number]) => { data.members = [...data.members, member]; return member }, removePackMember: async () => undefined, createPack: async (name: string, order: number) => { const pack = { id: `pack-${data.packs.length + 1}`, name, description: null, display_order: order }; data.packs = [...data.packs, pack]; return pack }, updatePack: async () => undefined, deletePack: async () => undefined, movePackMember: async () => undefined,
+  addPackMember: async (member: typeof data.members[number]) => { data.members = [...data.members, member]; return member }, removePackMember: async () => undefined, addPackMembers: async (list: typeof data.members) => { data.members = [...data.members, ...list.filter(item => !data.members.some(member => member.pack_id === item.pack_id && member.preset_key === item.preset_key))] }, removePackMembers: async (packId: string, _engine: string, keys: string[]) => { data.members = data.members.filter(member => !(member.pack_id === packId && keys.includes(member.preset_key))) }, createPack: async (name: string, order: number) => { const pack = { id: `pack-${data.packs.length + 1}`, name, description: null, display_order: order }; data.packs = [...data.packs, pack]; return pack }, updatePack: async () => undefined, deletePack: async () => undefined, movePackMember: async () => undefined,
 }))
 
 import { AdminView } from '../AdminView'
@@ -126,10 +126,11 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     await click(q('[aria-label="Select Alpha for bulk actions"]'))
     await click(q('[aria-label="Select Bravo for bulk actions"]'))
     await click(q('[aria-label="Select Charlie for bulk actions"]'))
-    await click(qa('.adm-bulk button').find(button => button.textContent === 'Draft')!)
-    await click([...document.querySelectorAll('button')].find(button => button.textContent === 'Set to Draft') ?? null)
-    await until(() => !!useNotificationStore.getState().events.admin[0]?.message.includes('of 3 saved'))
-    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('1 of 3 saved')
+    await bulkPick('Status', 'Draft')
+    await click(bulkApplyButton())
+    await confirmWith('Apply')
+    await until(() => !!useNotificationStore.getState().events.admin[0]?.message.includes('of 3 scenes'))
+    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('Saved 1 of 3 scenes')
     expect(q('[data-preset-id="cinema2:alpha"]')!.getAttribute('data-status')).toBe('draft')
     expect(q('[data-preset-id="cinema2:bravo"]')!.getAttribute('data-status')).toBe('unset')
     expect(q('[data-preset-id="cinema2:charlie"]')!.getAttribute('data-status')).toBe('unset')
@@ -283,6 +284,8 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
   const options = () => [...document.body.querySelectorAll('[role="listbox"] [role="option"]')] as HTMLElement[]
   const pick = async (label: string, option: string) => { await click(q(`[aria-label="${label}"]`)); await click(options().find(entry => entry.textContent?.startsWith(option)) ?? null) }
   const listed = () => qa('.adm-list [data-preset-id]').map(row => row.getAttribute('data-preset-id'))
+  const bulkPick = async (label: string, option: string) => { await click(q(`.adm-bulk-editor [aria-label="${label}"]`)); await click(options().find(entry => entry.textContent?.startsWith(option)) ?? null) }
+  const bulkApplyButton = () => qa('.adm-bulk-apply button').find(button => button.textContent?.startsWith('Apply to')) as HTMLButtonElement
   const confirmWith = (label: string) => click([...document.querySelectorAll('[role="alertdialog"] button')].find(button => button.textContent === label) ?? null)
 
   it('filters the scenes by a trait, and finds the ones that have no trait yet', async () => {
@@ -300,25 +303,38 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
   it('gives a trait to several selected scenes at once, leaving the ones that already have it alone, and takes it off again', async () => {
     await click(q('[aria-label="Select Alpha for bulk actions"]'))
     await click(q('[aria-label="Select Bravo for bulk actions"]'))
-    const actions = qa('.adm-bulk button').filter(button => ['Add Trait', 'Remove Trait'].includes(button.textContent ?? ''))
-    expect(actions).toHaveLength(2)
-    expect(actions.every(button => (button as HTMLButtonElement).disabled)).toBe(true)
-    await pick('Trait for the selected scenes', '3D World')
-    await click(qa('.adm-bulk button').find(button => button.textContent === 'Add Trait')!)
-    expect(document.body.textContent).toContain('Add 3D World to 2 scenes?')
-    await confirmWith('Add Trait')
+    expect(bulkApplyButton().disabled).toBe(true)
+    await bulkPick('Add Trait', '3D World')
+    expect(q('.adm-bulk-editor [aria-label="Traits to add"]')!.textContent).toContain('3D World')
+    await click(bulkApplyButton())
+    expect(document.body.textContent).toContain('Add traits: 3D World')
+    await confirmWith('Apply')
     await until(() => data.traitAssignments.length === 2)
     expect(data.traitAssignments).toEqual([{ engine_id: 'cinema2', preset_key: 'bravo', trait_id: 'world' }, { engine_id: 'cinema2', preset_key: 'alpha', trait_id: 'world' }])
-    expect(useNotificationStore.getState().events.admin[0]?.message).toBe('3D World added to 1 scene. 1 already had it.')
+    expect(useNotificationStore.getState().events.admin[0]?.message).toBe('1 change applied to 2 scenes.')
     await pick('Filter by trait', '3D World')
     expect(listed()).toEqual(['cinema2:alpha', 'cinema2:bravo'])
 
-    await click(qa('.adm-bulk button').find(button => button.textContent === 'Remove Trait')!)
-    expect(document.body.textContent).toContain('Remove 3D World from 2 scenes?')
-    await confirmWith('Remove Trait')
+    await bulkPick('Remove Trait', '3D World')
+    await click(bulkApplyButton())
+    await confirmWith('Apply')
     await until(() => data.traitAssignments.length === 0)
-    expect(useNotificationStore.getState().events.admin[0]?.message).toBe('3D World removed from 2 scenes.')
     expect(listed()).toEqual([])
+  })
+
+  it('adds the checked scenes to a pack and takes them out again, in one request each', async () => {
+    await click(q('[aria-label="Select Alpha for bulk actions"]'))
+    await click(q('[aria-label="Select Bravo for bulk actions"]'))
+    await bulkPick('Add to Pack', 'Starters')
+    await click(bulkApplyButton())
+    await confirmWith('Apply')
+    // Bravo was already in Starters, so only Alpha is added.
+    await until(() => data.members.length === 2)
+    expect(data.members.map(member => member.preset_key)).toEqual(['bravo', 'alpha'])
+    await bulkPick('Remove from Pack', 'Starters')
+    await click(bulkApplyButton())
+    await confirmWith('Apply')
+    await until(() => data.members.length === 0)
   })
 
   it('places the search and all six dropdowns in one filter grid and supports reduced motion', () => {

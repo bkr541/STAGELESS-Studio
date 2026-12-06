@@ -30,7 +30,7 @@ interface Props {
 }
 
 /** Tags as chips: type one and press Enter or a comma to add it, click a chip's × to remove it. */
-function TagEditor({ tagsText, onChange, error }: { tagsText: string; onChange: (text: string) => void; error?: string }) {
+export function TagEditor({ tagsText, onChange, error, label = 'Tags', inputLabel = 'Add a tag' }: { tagsText: string; onChange: (text: string) => void; error?: string; label?: string; inputLabel?: string }) {
   const [draft, setDraft] = useState('')
   const tags = parseTags(tagsText)
   const add = (raw: string) => {
@@ -41,16 +41,16 @@ function TagEditor({ tagsText, onChange, error }: { tagsText: string; onChange: 
   }
   return (
     <div className="adm-tags">
-      <span className="rv-ctrl-label">Tags</span>
+      <span className="rv-ctrl-label">{label}</span>
       {tags.length > 0 && (
-        <ul className="adm-chips" aria-label="Tags">
+        <ul className="adm-chips" aria-label={label}>
           {tags.map(tag => (
             <li key={tag}><TagPill label={tag} removeLabel="Remove tag" onRemove={() => onChange(tags.filter(entry => entry !== tag).join(', '))} /></li>
           ))}
         </ul>
       )}
       <DreamVizTextInput
-        aria-label="Add a tag" placeholder="Type a tag and press Enter" value={draft} maxLength={40}
+        aria-label={inputLabel} placeholder="Type a tag and press Enter" value={draft} maxLength={40}
         onChange={event => { const value = event.target.value; if (value.includes(',')) add(value); else setDraft(value) }}
         onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); add(draft) } else if (event.key === 'Backspace' && draft === '' && tags.length > 0) onChange(tags.slice(0, -1).join(', ')) }}
         onBlur={() => add(draft)}

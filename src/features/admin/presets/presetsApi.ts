@@ -42,6 +42,14 @@ export const addPackMember = (member: PackMember) =>
 export const removePackMember = (packId: string, engineId: string, presetKey: string) =>
   adminRequest<null>(() => adminDb.from('catalog_pack_members').delete().eq('pack_id', packId).eq('engine_id', engineId).eq('preset_key', presetKey)).then(() => undefined)
 
+/** Adds many scenes to a pack in one request. A scene already in it is left as it is. */
+export const addPackMembers = (members: readonly PackMember[]) =>
+  adminRequest<null>(() => adminDb.from('catalog_pack_members').upsert([...members], { onConflict: 'pack_id,engine_id,preset_key', ignoreDuplicates: true })).then(() => undefined)
+
+/** Takes many scenes of one engine out of a pack in one request. */
+export const removePackMembers = (packId: string, engineId: string, presetKeys: readonly string[]) =>
+  adminRequest<null>(() => adminDb.from('catalog_pack_members').delete().eq('pack_id', packId).eq('engine_id', engineId).in('preset_key', [...presetKeys])).then(() => undefined)
+
 export const movePackMember = (packId: string, engineId: string, presetKey: string, position: number) =>
   adminRequest<null>(() => adminDb.from('catalog_pack_members').update({ position }).eq('pack_id', packId).eq('engine_id', engineId).eq('preset_key', presetKey)).then(() => undefined)
 

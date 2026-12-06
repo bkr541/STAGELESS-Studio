@@ -254,3 +254,82 @@ export function traitPatchFromDraft(trait: PresetTrait, draft: TraitDraft): Pres
   if (Number(draft.orderText) !== trait.display_order) patch.display_order = Number(draft.orderText)
   return patch
 }
+
+// ── Bulk editing (several scenes at once) ────────────────────────────────────────────────────────────────────────────────────────
+
+/** `keep` leaves the switch as each scene has it; `off` switches the scenes off; `on` switches them back on. */
+export type BulkSwitch = 'keep' | 'off' | 'on'
+
+/**
+ * One set of changes to give every checked scene. Each field starts on "leave unchanged": a field only changes the scenes when the admin sets it. Status, switch,
+ * category and display order are set to one value; traits, packs and tags are added or removed, so each scene keeps the ones it already has.
+ */
+export interface BulkChange {
+  status: PublicationStatus | 'unset' | 'keep'
+  switchedOff: BulkSwitch
+  disabledReason: string
+  category: string
+  orderText: string
+  tagsAdd: readonly string[]; tagsRemove: readonly string[]
+  traitsAdd: readonly string[]; traitsRemove: readonly string[]
+  packsAdd: readonly string[]; packsRemove: readonly string[]
+}
+
+export const EMPTY_BULK_CHANGE: BulkChange = {
+  status: 'keep', switchedOff: 'keep', disabledReason: '', category: '', orderText: '',
+  tagsAdd: [], tagsRemove: [], traitsAdd: [], traitsRemove: [], packsAdd: [], packsRemove: [],
+}
+
+export function isBulkChangeEmpty(change: BulkChange): boolean {
+  return change.status === 'keep' && change.switchedOff === 'keep' && !change.category.trim() && !change.orderText.trim()
+    && [change.tagsAdd, change.tagsRemove, change.traitsAdd, change.traitsRemove, change.packsAdd, change.packsRemove].every(list => list.length === 0)
+}
+
+export interface BulkProblems { order?: string; category?: string; disabledReason?: string; tags?: string; traits?: string; packs?: string }
+
+export function validateBulkChange(change: BulkChange): BulkProblems {
+  const problems: BulkProblems = {}
+  const order = change.orderText.trim()
+  if (order && !/^-?\d{1,6}$/.test(order)) problems.order = 'Use a whole number.'
+  else if (order && Math.abs(Number(order)) > 100000) problems.order = 'Between -100,000 and 100,000.'
+  if (change.category.trim().length > 80) problems.category = 'At most 80 characters.'
+  if (change.disabledReason.trim().length > 280) problems.disabledReason = 'At most 280 characters.'
+  const overlaps = (add: readonly string[], remove: readonly string[]) => add.some(value => remove.includes(value))
+  if (overlaps(change.tagsAdd, change.tagsRemove)) problems.tags = 'A tag cannot be both added and removed.'
+  if (overlaps(change.traitsAdd, change.traitsRemove)) problems.traits = 'A trait cannot be both added and removed.'
+  if (overlaps(change.packsAdd, change.packsRemove)) problems.packs = 'A scene cannot be both added to and removed from the same pack.'
+  return problems
+}
+
+/** What the bulk change does to one scene's edit. Traits and packs are saved separately (they are assignments, not part of the edit). */
+export function applyBulkToEdit(edit: PresetEdit, change: BulkChange): PresetEdit {
+  let tags = parseTags(edit.tagsText)
+  if (change.tagsAdd.length > 0) tags = [...new Set([...tags, ...change.tagsAdd])]
+  if (change.tagsRemove.length > 0) tags = tags.filter(tag => !change.tagsRemove.includes(tag))
+  return {
+    ...edit,
+    status: change.status === 'keep' ? edit.status : change.status === 'unset' ? '' : change.status,
+    disabled: change.switchedOff === 'keep' ? edit.disabled : change.switchedOff === 'off',
+    disabledReason: change.switchedOff === 'off' && change.disabledReason.trim() ? change.disabledReason.trim() : edit.disabledReason,
+    category: change.category.trim() || edit.category,
+    orderText: change.orderText.trim() || edit.orderText,
+    tagsText: tags.join(', '),
+  }
+}
+
+/** The bulk change as plain sentences, for the confirmation and the toast. */
+export function describeBulkChange(change: BulkChange, names: { traits: ReadonlyMap<string, string>; packs: ReadonlyMap<string, string> }): string[] {
+  const list = (ids: readonly string[], lookup?: ReadonlyMap<string, string>) => ids.map(id => lookup?.get(id) ?? id).join(', ')
+  const lines: string[] = []
+  if (change.status !== 'keep') lines.push(`Status: ${STATUS_LABELS[change.status]}`)
+  if (change.switchedOff !== 'keep') lines.push(change.switchedOff === 'off' ? 'Switch the scenes off' : 'Switch the scenes back on')
+  if (change.category.trim()) lines.push(`Category: ${change.category.trim()}`)
+  if (change.orderText.trim()) lines.push(`Display order: ${change.orderText.trim()}`)
+  if (change.traitsAdd.length > 0) lines.push(`Add traits: ${list(change.traitsAdd, names.traits)}`)
+  if (change.traitsRemove.length > 0) lines.push(`Remove traits: ${list(change.traitsRemove, names.traits)}`)
+  if (change.tagsAdd.length > 0) lines.push(`Add tags: ${list(change.tagsAdd)}`)
+  if (change.tagsRemove.length > 0) lines.push(`Remove tags: ${list(change.tagsRemove)}`)
+  if (change.packsAdd.length > 0) lines.push(`Add to packs: ${list(change.packsAdd, names.packs)}`)
+  if (change.packsRemove.length > 0) lines.push(`Remove from packs: ${list(change.packsRemove, names.packs)}`)
+  return lines
+}

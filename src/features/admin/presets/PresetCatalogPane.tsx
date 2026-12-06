@@ -12,11 +12,12 @@ import { UnderlineDropdown } from '../../../components/vyzualz/react/controls/Un
 import type { PresetMetadataRow } from '../../presetCatalog/presetMetadata'
 import { AdminHeaderActions } from '../AdminHeaderActions'
 import { AdminPresetTableRow, AdminPresetTile, type ShownPreset } from './PresetCatalogCards'
+import { PresetCatalogBulkEditor } from './PresetCatalogBulkEditor'
 import { PresetCatalogInspector } from './PresetCatalogInspector'
 import { PresetCatalogSummary } from './PresetCatalogSummary'
 import {
-  ALL, NO_PACK, NO_TRAIT, STATUS_LABELS, STATUS_ORDER, SWITCHED_OFF, currentEdit, filterAdminPresets, isEditChanged, parseTags, rowFromEdit, rowWithStatus, sortAdminPresets, sortTraits, statusCounts, validateEdit,
-  type AdminPreset, type CatalogPack, type PresetEdit, type PresetTrait, type PresetFilter, type PresetSortKey, type PublicationStatus,
+  ALL, EMPTY_BULK_CHANGE, NO_PACK, NO_TRAIT, STATUS_LABELS, STATUS_ORDER, SWITCHED_OFF, applyBulkToEdit, currentEdit, describeBulkChange, filterAdminPresets, isBulkChangeEmpty, isEditChanged, parseTags, rowFromEdit, rowWithStatus, sortAdminPresets, sortTraits, statusCounts, validateBulkChange, validateEdit,
+  type AdminPreset, type BulkChange, type CatalogPack, type PresetEdit, type PresetTrait, type PresetFilter, type PresetSortKey, type PublicationStatus,
 } from './presetAdmin'
 
 const SORTS: { value: PresetSortKey; label: string }[] = [{ value: 'name', label: 'Sort: Name' }, { value: 'engine', label: 'Sort: Engine' }, { value: 'category', label: 'Sort: Category' }, { value: 'order', label: 'Sort: Display order' }]
@@ -47,10 +48,14 @@ interface Props {
   onAddTraitMany: (presets: readonly AdminPreset[], traitId: string) => Promise<void>
   /** Takes one trait off several scenes at once (the caller passes only the ones that have it). */
   onRemoveTraitMany: (presets: readonly AdminPreset[], traitId: string) => Promise<void>
+  /** Adds several scenes to a pack at once (the caller passes only the ones that are not in it). */
+  onAddToPackMany: (presets: readonly AdminPreset[], packId: string) => Promise<void>
+  /** Takes several scenes out of a pack at once (the caller passes only the ones that are in it). */
+  onRemoveFromPackMany: (presets: readonly AdminPreset[], packId: string) => Promise<void>
 }
 
 interface PendingConfirm { status: PublicationStatus; targets: readonly AdminPreset[] }
-interface PendingTraitChange { mode: 'add' | 'remove'; traitId: string; targets: readonly AdminPreset[] }
+interface PendingBulk { change: BulkChange; targets: readonly AdminPreset[] }
 
 const errorText = (reason: unknown) => (reason instanceof Error ? reason.message : 'That did not work.')
 
@@ -59,7 +64,7 @@ const errorText = (reason: unknown) => (reason instanceof Error ? reason.message
  * grid, and a multi-select with bulk Publish, Draft and Archive) and, on the right, the open preset: its thumbnail and facts, then its editable details.
  * Edits are kept as drafts per preset until saved, so the admin can move around and push everything at once from the header.
  */
-export function PresetCatalogPane({ presets, packs, traits, section, active = true, onSave, onSaveMany, onAddToPack, onRemoveFromPack, onAddTrait, onRemoveTrait, onAddTraitMany, onRemoveTraitMany }: Props) {
+export function PresetCatalogPane({ presets, packs, traits, section, active = true, onSave, onSaveMany, onAddToPack, onRemoveFromPack, onAddTrait, onRemoveTrait, onAddTraitMany, onRemoveTraitMany, onAddToPackMany, onRemoveFromPackMany }: Props) {
   const [filter, setFilter] = useState<PresetFilter>({ query: '', engine: ALL, category: ALL, packId: ALL, traitId: ALL, status: ALL })
   const [sort, setSort] = useState<PresetSortKey>('name')
   const [view, setView] = useState<LibraryView>('list')
@@ -69,8 +74,8 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
   const [drafts, setDrafts] = useState<Readonly<Record<string, PresetEdit>>>({})
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null)
-  const [bulkTrait, setBulkTrait] = useState('')
-  const [confirmTrait, setConfirmTrait] = useState<PendingTraitChange | null>(null)
+  const [bulk, setBulk] = useState<BulkChange>(EMPTY_BULK_CHANGE)
+  const [confirmBulk, setConfirmBulk] = useState<PendingBulk | null>(null)
   const patchFilter = (value: Partial<PresetFilter>) => setFilter(current => ({ ...current, ...value }))
 
   const engines = useMemo(() => [...new Set(presets.map(preset => preset.record.engineName))].sort(), [presets])
@@ -147,24 +152,39 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
     else void applyStatus(list, status)
   }
 
-  /** Gives a trait to, or takes it off, the checked scenes. Scenes already in the wanted state are left out and counted in the message. */
-  const applyTrait = (change: PendingTraitChange) => run(async () => {
-    const trait = traits.find(item => item.id === change.traitId)
-    if (!trait) throw new Error('That trait no longer exists.')
-    const needed = change.targets.filter(preset => preset.traitIds.includes(change.traitId) === (change.mode === 'remove'))
-    const skipped = change.targets.length - needed.length
-    if (needed.length > 0) await (change.mode === 'add' ? onAddTraitMany(needed, change.traitId) : onRemoveTraitMany(needed, change.traitId))
-    const count = `${needed.length} scene${needed.length === 1 ? '' : 's'}`
-    say(needed.length === 0
-      ? `${trait.label}: nothing to change, every selected scene ${change.mode === 'add' ? 'already has' : 'does not have'} it.`
-      : `${trait.label} ${change.mode === 'add' ? 'added to' : 'removed from'} ${count}.${skipped > 0 ? ` ${skipped} ${change.mode === 'add' ? 'already had' : 'did not have'} it.` : ''}`)
+  const bulkProblems = useMemo(() => validateBulkChange(bulk), [bulk])
+  const bulkNames = useMemo(() => ({ traits: new Map(traits.map(trait => [trait.id, trait.label])), packs: new Map(packs.map(pack => [pack.id, pack.name])) }), [traits, packs])
+  const patchBulk = (patch: Partial<BulkChange>) => setBulk(current => ({ ...current, ...patch }))
+
+  /**
+   * Gives every checked scene the bulk change, saving at once. The scenes' fields (status, switch, category, order, tags) are written together with any unsaved
+   * edits to those scenes, as a status change is; traits and packs are assignments, added to or removed from only the scenes that need it.
+   */
+  const applyBulk = (pending: PendingBulk) => run(async () => {
+    const { change, targets: list } = pending
+    const edits = list.map(preset => { const before = currentEdit(preset, drafts); return { preset, before, after: applyBulkToEdit(before, change) } })
+    const invalid = edits.find(item => Object.keys(validateEdit(item.after)).length > 0)
+    if (invalid) throw new Error(`Fix ${invalid.preset.name} first: this change would leave it with a value that cannot be saved.`)
+    const rowChanges = edits.filter(item => JSON.stringify(item.before) !== JSON.stringify(item.after))
+    if (rowChanges.length > 0) {
+      const result = await onSaveMany(rowChanges.map(item => ({ preset: item.preset, row: rowFromEdit(item.preset.record, item.after) })))
+      dropDrafts(rowChanges.slice(0, result.saved).map(item => item.preset.record.id))
+      if (result.error) throw new Error(`Saved ${result.saved} of ${rowChanges.length} scenes. ${result.error}`)
+    }
+    for (const id of change.traitsAdd) { const needed = list.filter(preset => !preset.traitIds.includes(id)); if (needed.length > 0) await onAddTraitMany(needed, id) }
+    for (const id of change.traitsRemove) { const needed = list.filter(preset => preset.traitIds.includes(id)); if (needed.length > 0) await onRemoveTraitMany(needed, id) }
+    for (const id of change.packsAdd) { const needed = list.filter(preset => !preset.packIds.includes(id)); if (needed.length > 0) await onAddToPackMany(needed, id) }
+    for (const id of change.packsRemove) { const needed = list.filter(preset => preset.packIds.includes(id)); if (needed.length > 0) await onRemoveFromPackMany(needed, id) }
+    const changes = describeBulkChange(change, bulkNames).length
+    setBulk(EMPTY_BULK_CHANGE)
+    say(`${changes} change${changes === 1 ? '' : 's'} applied to ${list.length === 1 ? shownFor(list[0]!).name : `${list.length} scenes`}.`)
   })
-  /** A change to several scenes asks first, as a status change does; a single selected scene is changed at once. */
-  const requestTrait = (mode: 'add' | 'remove') => {
-    if (!bulkTrait || checkedPresets.length === 0 || busy) return
-    const change = { mode, traitId: bulkTrait, targets: checkedPresets }
-    if (checkedPresets.length > 1) setConfirmTrait(change)
-    else void applyTrait(change)
+  /** A change to several scenes asks first, and so does archiving; one scene is changed at once. */
+  const requestBulk = () => {
+    if (checkedPresets.length === 0 || busy || isBulkChangeEmpty(bulk) || Object.keys(bulkProblems).length > 0) return
+    const pending = { change: bulk, targets: checkedPresets }
+    if (checkedPresets.length > 1 || bulk.status === 'archived') setConfirmBulk(pending)
+    else void applyBulk(pending)
   }
 
   const moveSelection = (event: KeyboardEvent<HTMLElement>) => {
@@ -215,11 +235,11 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
               options={STATUS_FILTERS.map(option => ({ value: option.value, label: `${option.value === ALL ? 'All Statuses' : option.label} (${counts[option.value as keyof typeof counts].toLocaleString()})` }))} />
           </div>
           <div className="adm-status-row">
-            {view === 'grid' ? (
-              <button type="button" className="adm-link" disabled={visible.length === 0} onClick={toggleAllVisible}>
-                {allVisibleChecked ? 'Clear selection' : 'Select all shown'}
-              </button>
-            ) : <span />}
+            <span className="adm-selection">
+              {checkedPresets.length > 0 && <span className="adm-selection-count" role="status"><strong>{checkedPresets.length.toLocaleString()}</strong> selected</span>}
+              {checkedPresets.length > 0 && <IconChipButton labeled disabled={busy} onClick={() => setChecked(new Set())}>Clear selection</IconChipButton>}
+              {view === 'grid' && !allVisibleChecked && <IconChipButton labeled disabled={visible.length === 0} icon={<AppIcon kind="checklist" size={16} color="currentColor" aria-hidden="true" />} onClick={toggleAllVisible}>Select all shown</IconChipButton>}
+            </span>
             <span className="adm-count" role="status" aria-live="polite"><strong>{visible.length.toLocaleString()}</strong> of {presets.length.toLocaleString()} scenes</span>
             <LibraryViewToggle view={view} onChange={setView} />
           </div>
@@ -241,25 +261,12 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
                 </table>
               )}
           </div>
-          {checkedPresets.length > 0 && (
-            <div className="adm-bulk" role="region" aria-label="Bulk actions">
-              <span className="adm-bulk-count"><strong>{checkedPresets.length}</strong> selected <button type="button" className="adm-link" onClick={() => setChecked(new Set())}>Clear</button></span>
-              <IconChipButton disabled={busy} onClick={() => requestStatus(checkedPresets, 'designing')}>Designing</IconChipButton>
-              <IconChipButton disabled={busy} onClick={() => requestStatus(checkedPresets, 'draft')}>Draft</IconChipButton>
-              <IconChipButton disabled={busy} onClick={() => requestStatus(checkedPresets, 'archived')}>Archive</IconChipButton>
-              <span className="adm-bulk-trait">
-                <UnderlineDropdown id="adm-bulk-trait" value={bulkTrait} onChange={setBulkTrait} ariaLabel="Trait for the selected scenes" menuLabel="Trait" title="Trait" size="dense" menuWidth={190} showDescriptions={false}
-                  placeholder="Trait" disabled={traits.length === 0}
-                  options={sortTraits(traits).map(trait => ({ value: trait.id, label: trait.label }))} />
-                <IconChipButton disabled={busy || !bulkTrait} onClick={() => requestTrait('add')}>Add Trait</IconChipButton>
-                <IconChipButton disabled={busy || !bulkTrait} onClick={() => requestTrait('remove')}>Remove Trait</IconChipButton>
-              </span>
-            </div>
-          )}
         </section>
         <aside className="adm-detail adm-detail--preset" aria-label="Scene details">
           <div className="adm-detail-scroll rv-inspector-scroll">
-          {selected && edit ? (
+          {checkedPresets.length > 0 ? (
+            <PresetCatalogBulkEditor targets={checkedPresets} packs={packs} traits={traits} change={bulk} problems={bulkProblems} busy={busy} onChange={patchBulk} onApply={requestBulk} onReset={() => setBulk(EMPTY_BULK_CHANGE)} />
+          ) : selected && edit ? (
             <>
               <PresetCatalogSummary key={`summary:${selected.record.id}`} preset={selected} shown={shownFor(selected)} packs={packs} traits={traits} changed={changedIds.has(selected.record.id)} active={active} />
               <PresetCatalogInspector
@@ -281,12 +288,12 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
           busy={busy} onCancel={() => setConfirm(null)} onConfirm={() => { const pending = confirm; setConfirm(null); void applyStatus(pending.targets, pending.status) }}
         />, document.body
       )}
-      {active && confirmTrait && createPortal(
+      {active && confirmBulk && createPortal(
         <ConfirmDialog
-          title={`${confirmTrait.mode === 'add' ? 'Add' : 'Remove'} ${traits.find(trait => trait.id === confirmTrait.traitId)?.label ?? 'trait'} ${confirmTrait.mode === 'add' ? 'to' : 'from'} ${confirmTrait.targets.length} scenes?`}
-          message={confirmTrait.mode === 'add' ? 'Scenes that already have this trait are left as they are.' : 'Scenes that do not have this trait are left as they are.'}
-          confirmLabel={confirmTrait.mode === 'add' ? 'Add Trait' : 'Remove Trait'} confirmTone="primary" iconTone="neutral"
-          busy={busy} onCancel={() => setConfirmTrait(null)} onConfirm={() => { const pending = confirmTrait; setConfirmTrait(null); void applyTrait(pending) }}
+          title={`Apply these changes to ${confirmBulk.targets.length === 1 ? shownFor(confirmBulk.targets[0]!).name : `${confirmBulk.targets.length} scenes`}?`}
+          message={<>{describeBulkChange(confirmBulk.change, bulkNames).map(line => <span key={line} style={{ display: 'block' }}>{line}</span>)}<span style={{ display: 'block', marginTop: 8 }}>Everything is saved at once, together with any unsaved changes to these scenes. Scenes that already have a value are left as they are.</span></>}
+          confirmLabel="Apply" danger={confirmBulk.change.status === 'archived'} confirmTone={confirmBulk.change.status === 'archived' ? 'default' : 'primary'} iconTone="neutral"
+          busy={busy} onCancel={() => setConfirmBulk(null)} onConfirm={() => { const pending = confirmBulk; setConfirmBulk(null); void applyBulk(pending) }}
         />, document.body
       )}
     </div>

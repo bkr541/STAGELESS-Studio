@@ -55,6 +55,7 @@ function Harness() {
       }}
       onAddToPack={async () => undefined} onRemoveFromPack={async () => undefined}
       onAddTrait={async () => undefined} onRemoveTrait={async () => undefined} onAddTraitMany={async () => undefined} onRemoveTraitMany={async () => undefined}
+      onAddToPackMany={async () => undefined} onRemoveFromPackMany={async () => undefined}
     />
   )
 }
@@ -101,6 +102,15 @@ const headerKey = (label: RegExp) => qa<HTMLButtonElement>('[data-testid="header
 const statusOptions = () => [...document.body.querySelectorAll('[role="listbox"] [role="option"]')]
 const statusLabels = () => statusOptions().map(entry => entry.querySelector('.drm-dropdown__option-label')?.textContent)
 const openStatus = () => click(byLabel('Filter by status'))
+/** Chooses an option in one of the bulk editor's dropdowns. */
+const bulkPick = async (label: string, option: string) => { await click(q(`.adm-bulk-editor [aria-label="${label}"]`)); await click(statusOptions().find(entry => entry.textContent?.startsWith(option)) as Element ?? null) }
+const bulkApply = () => qa<HTMLButtonElement>('.adm-bulk-apply button').find(button => button.textContent?.startsWith('Apply to'))!
+const confirmWith = (label: string) => click([...document.querySelectorAll('[role="alertdialog"] button')].find(button => button.textContent === label) ?? null)
+const typeTag = async (label: string, value: string) => {
+  const input = q<HTMLInputElement>(`input[aria-label="${label}"]`)!
+  await type(input, value)
+  await act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
+}
 const selectStatus = async (label: string) => { await openStatus(); await click(statusOptions().find(entry => entry.textContent?.startsWith(label))!) }
 
 describe('Preset Catalog: library', () => {
@@ -175,7 +185,9 @@ describe('Preset Catalog: library', () => {
     expect((toggle as HTMLInputElement).checked).toBe(false)
     await click(toggle)
     expect((checkbox('Select Charlie for bulk actions')).checked).toBe(true)
-    expect(q('.adm-preview-title h2')!.textContent).toBe('Alpha')
+    // While scenes are checked the right-hand panel is the bulk editor; it gives the inspector back when the selection is cleared.
+    expect(q('.adm-bulk-title')!.textContent).toContain('1 scene selected')
+    expect(q('.adm-preview-title')).toBeNull()
     const all = checkbox('Select all shown scenes for bulk actions')
     expect(all.indeterminate).toBe(true)
     await click(all)
@@ -190,7 +202,7 @@ describe('Preset Catalog: library', () => {
     expect(toggle.getAttribute('aria-pressed')).toBe('true')
     await click(toggle)
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
-    expect(q('.adm-bulk')).toBeNull()
+    expect(q('.adm-bulk-editor')).toBeNull()
     expect(q('.adm-preview-title h2')!.textContent).toBe('Alpha')
   })
 
@@ -347,50 +359,118 @@ describe('Preset Catalog: publishing', () => {
     expect(q('.adm-detail')!.textContent).not.toContain('recorded for the store')
   })
 
-  it('sets several presets to Designing from the bulk bar, after a confirmation', async () => {
+  it('puts the selection count and a Clear selection button in a row above the table, and the bulk editor in the right-hand panel, never below the list', async () => {
     await click(byLabel('Select Charlie for bulk actions')); await click(byLabel('Select Delta for bulk actions'))
-    await click(qa('.adm-bulk button').find(button => button.textContent === 'Designing')!)
-    expect(document.body.textContent).toContain('Set 2 scenes to designing?')
-    await click([...document.querySelectorAll('button')].find(button => button.textContent === 'Set to Designing') ?? null)
-    expect(calls.saveMany[0]!.map(change => [change.preset.record.sourceId, change.row?.publication_status])).toEqual([['charlie', 'designing'], ['delta', 'designing']])
-    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('2 scenes set to designing.')
+    expect(q('.adm-bulk')).toBeNull()
+    expect(q('.adm-status-row .adm-selection-count')!.textContent).toBe('2 selected')
+    const clear = qa<HTMLButtonElement>('.adm-status-row button').find(button => button.textContent === 'Clear selection')!
+    expect(clear.className).toContain('dv-icon-chip')
+    expect(clear.className).not.toContain('adm-link')
+    expect(q('.adm-detail .adm-bulk-title')!.textContent).toContain('2 scenes selected')
+    await click(clear)
+    expect(q('.adm-bulk-editor')).toBeNull()
+    expect(q('.adm-selection-count')).toBeNull()
+  })
+
+  it('leaves every field unchanged until one is set: Apply and Reset stay disabled, and the buttons say what they do', async () => {
+    await click(byLabel('Select Charlie for bulk actions'))
+    expect(bulkApply().disabled).toBe(true)
+    expect(bulkApply().textContent).toBe('Apply to 1 scene')
+    expect(qa('.adm-bulk-apply button').every(button => button.className.includes('dv-icon-chip--labeled'))).toBe(true)
+    await bulkPick('Status', 'Draft')
+    expect(q('.adm-bulk-ready')!.textContent).toBe('1 change ready')
+    expect(bulkApply().disabled).toBe(false)
+    await click(qa('.adm-bulk-apply button').find(button => button.textContent === 'Reset changes')!)
+    expect(bulkApply().disabled).toBe(true)
+  })
+
+  it('changes several fields of the checked scenes in one Apply, after one confirmation', async () => {
+    await click(byLabel('Select Charlie for bulk actions')); await click(byLabel('Select Delta for bulk actions'))
+    await bulkPick('Status', 'Designing')
+    await type(field('Category'), 'Special')
+    await type(field('Display Order'), '5')
+    await typeTag('Tags to add', 'neon')
+    expect(q('.adm-bulk-ready')!.textContent).toBe('4 changes ready')
+    await click(bulkApply())
+    expect(document.body.textContent).toContain('Apply these changes to 2 scenes?')
+    expect(document.body.textContent).toContain('Category: Special')
+    expect(calls.saveMany).toHaveLength(0)
+    await confirmWith('Apply')
+    expect(calls.saveMany).toHaveLength(1)
+    expect(calls.saveMany[0]!.map(change => [change.preset.record.sourceId, change.row?.publication_status, change.row?.category, change.row?.display_order, change.row?.tags])).toEqual([
+      ['charlie', 'designing', 'Special', 5, expect.arrayContaining(['neon'])], ['delta', 'designing', 'Special', 5, expect.arrayContaining(['neon'])],
+    ])
+    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('4 changes applied to 2 scenes.')
+    // The selection stays so more can be done to the same scenes, and the form starts again from "leave unchanged".
+    expect(q('.adm-selection-count')!.textContent).toBe('2 selected')
+    expect(bulkApply().disabled).toBe(true)
+  })
+
+  it('adds and removes tags without touching the tags a scene already has', async () => {
+    await click(byLabel('Select Alpha for bulk actions'))
+    await typeTag('Tags to add', 'neon')
+    await typeTag('Tags to remove', 'one')
+    await click(bulkApply())
+    expect(calls.saveMany[0]!.map(change => change.row?.tags)).toEqual([['neon']])
+  })
+
+  it('refuses a display order that is not a whole number and a trait or tag that is both added and removed', async () => {
+    await click(byLabel('Select Charlie for bulk actions'))
+    await type(field('Display Order'), 'abc')
+    expect(q('.adm-bulk-editor [role="alert"]')!.textContent).toBe('Use a whole number.')
+    expect(bulkApply().disabled).toBe(true)
+    await type(field('Display Order'), '')
+    await typeTag('Tags to add', 'x'); await typeTag('Tags to remove', 'x')
+    expect(q('.adm-bulk-editor')!.textContent).toContain('A tag cannot be both added and removed.')
+    expect(bulkApply().disabled).toBe(true)
   })
 
   it('asks before archiving, saves nothing if it is cancelled, and archives once it is confirmed', async () => {
     await click(byLabel('Select Charlie for bulk actions'))
-    await click(qa('.adm-bulk button').find(button => button.textContent === 'Archive')!)
-    expect(document.body.textContent).toContain('Archive Charlie?')
+    await bulkPick('Status', 'Archived')
+    await click(bulkApply())
+    expect(document.body.textContent).toContain('Apply these changes to Charlie?')
     await click([...document.querySelectorAll('button')].find(button => button.textContent === 'Cancel') ?? null)
-    expect(document.body.textContent).not.toContain('Archive Charlie?')
+    expect(document.body.textContent).not.toContain('Apply these changes to Charlie?')
     expect(calls.saveMany).toHaveLength(0)
-    await click(qa('.adm-bulk button').find(button => button.textContent === 'Archive')!)
-    await click([...document.querySelectorAll('button')].find(button => button.textContent === 'Archive' && !button.closest('.adm-bulk')) ?? null)
+    await click(bulkApply())
+    await confirmWith('Apply')
     expect(calls.saveMany[0]!.map(change => [change.preset.record.sourceId, change.row?.publication_status])).toEqual([['charlie', 'archived']])
     expect(q('[data-preset-id="cinema2:charlie"]')!.getAttribute('data-status')).toBe('archived')
   })
 
+  it('changes one scene at once, without asking, when it is not an archive', async () => {
+    await click(byLabel('Select Charlie for bulk actions'))
+    await bulkPick('Status', 'Draft')
+    await click(bulkApply())
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull()
+    expect(calls.saveMany[0]!.map(change => [change.preset.record.sourceId, change.row?.publication_status])).toEqual([['charlie', 'draft']])
+  })
+
   it('publishes several presets at once from the header, after a confirmation, and clears the selection', async () => {
     await click(byLabel('Select Charlie for bulk actions')); await click(byLabel('Select Delta for bulk actions'))
-    expect(q('.adm-bulk')!.textContent).toContain('2 selected')
+    expect(q('.adm-selection-count')!.textContent).toContain('2 selected')
     await click(headerKey(/Publish 2 scenes/))
     expect(document.body.textContent).toContain('Publish 2 scenes?')
     expect(calls.saveMany).toHaveLength(0)
     await click([...document.querySelectorAll('button')].find(button => button.textContent === 'Publish' && button.closest('[role="dialog"], .dv-confirm, [class*="confirm"]')) ?? null)
     expect(calls.saveMany[0]!.map(change => [change.preset.record.sourceId, change.row?.publication_status])).toEqual([['charlie', 'published'], ['delta', 'published']])
-    expect(q('.adm-bulk')).toBeNull()
+    expect(q('.adm-bulk-editor')).toBeNull()
     expect(q('[data-preset-id="cinema2:delta"]')!.getAttribute('data-status')).toBe('published')
   })
 
-  it('says exactly how far a bulk change got when one save fails, and keeps the rest selected', async () => {
+  it('says exactly how far a bulk change got when one save fails, and keeps the selection and the form', async () => {
     nextResult = () => ({ saved: 1, error: 'The database refused it.' })
     await click(byLabel('Select Charlie for bulk actions')); await click(byLabel('Select Delta for bulk actions'))
-    await click(qa('.adm-bulk button').find(button => button.textContent === 'Draft')!)
-    await click([...document.querySelectorAll('button')].find(button => button.textContent === 'Set to Draft') ?? null)
-    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('1 of 2 saved')
+    await bulkPick('Status', 'Draft')
+    await click(bulkApply())
+    await confirmWith('Apply')
+    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('Saved 1 of 2 scenes')
     expect(useNotificationStore.getState().events.admin[0]?.message).toContain('The database refused it.')
     expect(q('[data-preset-id="cinema2:charlie"]')!.getAttribute('data-status')).toBe('draft')
     expect(q('[data-preset-id="cinema2:delta"]')!.getAttribute('data-status')).toBe('unset')
-    expect(q('.adm-bulk')!.textContent).toContain('1 selected')
+    expect(q('.adm-selection-count')!.textContent).toBe('2 selected')
+    expect(bulkApply().disabled).toBe(false)
   })
 })
 

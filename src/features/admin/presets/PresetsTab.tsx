@@ -9,7 +9,7 @@ import { buildAdminPresets, recordKey, type AdminPreset, type CatalogPack, type 
 import { PackPane } from './PackPane'
 import { PresetCatalogPane, type SaveManyResult } from './PresetCatalogPane'
 import { TraitPane, type NewTrait } from './TraitPane'
-import { addPackMember, addTraitAssignment, addTraitAssignments, createPack, createTrait, deletePack, deleteTrait, loadPackMembers, loadPacks, loadPresetMetadata, loadTraitAssignments, loadTraits, movePackMember, removePackMember, removeTraitAssignment, removeTraitAssignments, savePresetMetadata, updatePack, updateTrait, uploadPackArtwork } from './presetsApi'
+import { addPackMember, addPackMembers, addTraitAssignment, addTraitAssignments, createPack, createTrait, deletePack, deleteTrait, loadPackMembers, loadPacks, loadPresetMetadata, loadTraitAssignments, loadTraits, movePackMember, removePackMember, removePackMembers, removeTraitAssignment, removeTraitAssignments, savePresetMetadata, updatePack, updateTrait, uploadPackArtwork } from './presetsApi'
 
 type Section = 'presets' | 'packs' | 'traits'
 
@@ -78,6 +78,22 @@ export function PresetsTab() {
       const key = recordKey(preset.record)
       await removePackMember(packId, key.engine_id, key.preset_key)
       setMembers(current => current.filter(member => !(member.pack_id === packId && member.engine_id === key.engine_id && member.preset_key === key.preset_key)))
+    },
+    /** Adds the scenes that are not in the pack yet, in one request, each at the end in the order given. */
+    onAddToPackMany: async (list: readonly AdminPreset[], packId: string) => {
+      const start = nextPosition(packId)
+      const added = list.map((preset, index) => ({ pack_id: packId, ...recordKey(preset.record), position: start + index }))
+      await addPackMembers(added)
+      setMembers(current => [...current, ...added.filter(item => !current.some(member => member.pack_id === packId && member.engine_id === item.engine_id && member.preset_key === item.preset_key))])
+    },
+    /** Takes the scenes that are in the pack out of it, one request per engine; what was removed before a failure stays removed. */
+    onRemoveFromPackMany: async (list: readonly AdminPreset[], packId: string) => {
+      const keys = list.map(preset => recordKey(preset.record))
+      for (const engineId of [...new Set(keys.map(key => key.engine_id))]) {
+        const presetKeys = keys.filter(key => key.engine_id === engineId).map(key => key.preset_key)
+        await removePackMembers(packId, engineId, presetKeys)
+        setMembers(current => current.filter(member => !(member.pack_id === packId && member.engine_id === engineId && presetKeys.includes(member.preset_key))))
+      }
     },
   }
   const traitHandlers = {

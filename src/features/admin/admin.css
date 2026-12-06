@@ -124,11 +124,6 @@
 .adm-status[data-status='off'] { color: #e0687d; }
 .adm-status-cell { display: inline-flex; align-items: center; gap: 6px; }
 
-.adm-bulk { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--color-border-subtle, rgba(154, 178, 188, 0.18)); background: var(--color-panel-alt, #0b1115); }
-.adm-bulk-count { flex: 1 0 100%; margin-right: auto; color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); font: var(--type-field-value); }
-.adm-bulk-trait { display: inline-flex; align-items: end; gap: 8px; flex-wrap: wrap; margin-left: auto; }
-.adm-bulk-trait .drm-dropdown { min-width: 130px; }
-.adm-bulk-count strong { color: var(--color-text-strong, #e8f4f8); }
 
 /* Centre window. */
 .adm-stage-empty { align-items: center; justify-content: center; }
@@ -179,7 +174,6 @@
 .adm-status-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; flex: 0 0 auto; }
 .adm-status-row .adm-link:disabled { opacity: 0.4; cursor: default; }
 .adm-split--catalog .adm-list { padding: 0; }
-.adm-split--catalog .adm-bulk { border: 1px solid var(--color-border-subtle, rgba(154, 178, 188, 0.18)); border-radius: var(--radius-group, 8px); }
 .adm-preset-table td { vertical-align: middle; padding-block: 8px; }
 .adm-preset-table th { padding-block: 9px; background: rgba(255, 255, 255, 0.035); border-bottom: 1px solid rgba(255, 255, 255, 0.14); color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); font: 700 11px/1 var(--type-tab-family, var(--font-ui)); letter-spacing: 0.1em; text-transform: uppercase; }
 .adm-preset-table .adm-cell-check { width: 36px; padding-inline: 10px 0; }
@@ -211,6 +205,15 @@
 .adm-detail--preset .adm-inspector-body { flex: 0 0 auto; }
 .adm-detail--preset .rv-inspector > .rv-ctrl-group { padding-inline: var(--workspace-panel-inset, 6px); }
 .adm-detail--preset .adm-summary + .adm-inspector-body { margin-top: var(--workspace-group-gap, 12px); }
+/* The selection row above the table: how many scenes are checked, and the button that clears them. */
+.adm-selection { display: inline-flex; align-items: center; gap: 10px; min-height: 28px; }
+.adm-selection-count { color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); font: var(--type-field-value); }
+.adm-selection-count strong { color: var(--color-text-strong, #e8f4f8); }
+/* The bulk editor that replaces the inspector while scenes are checked. */
+.adm-bulk-title { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--color-text-strong, #f5f8fa); font: var(--type-window-heading); letter-spacing: var(--type-window-heading-tracking); text-transform: uppercase; }
+.adm-bulk-names { margin-top: 6px; overflow-wrap: anywhere; }
+.adm-bulk-apply { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.adm-bulk-ready { flex: 1 0 100%; color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); font: var(--type-field-value); }
 .adm-detail--preset .adm-preview-title { flex-wrap: wrap; }
 .adm-detail--preset .adm-stage-preview { overflow: visible; display: grid; gap: var(--workspace-group-gap, 12px); }
 .adm-detail--preset .adm-pack-grid .adm-tile { aspect-ratio: 16 / 10; }

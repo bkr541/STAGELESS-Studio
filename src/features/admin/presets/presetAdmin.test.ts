@@ -4,6 +4,7 @@ import type { PresetMetadataRow } from '../../presetCatalog/presetMetadata'
 import {
   ALL, NO_PACK, NO_TRAIT, STATUS_DESCRIPTIONS, STATUS_LABELS, STATUS_ORDER, SWITCHED_OFF, buildAdminPresets, currentEdit, editFromPreset, filterAdminPresets, groupByEngine, groupByPack, isEditChanged, parseTags, rowFromEdit, rowWithStatus, sharedStatus, sortAdminPresets, statusCounts, validateEdit,
   type CatalogPack, type PackMember, type PresetFilter, type PresetTrait,
+  EMPTY_BULK_CHANGE, applyBulkToEdit, describeBulkChange, isBulkChangeEmpty, validateBulkChange,
   defaultTraitIconKey, sortTraits, traitDraftFrom, traitIdFromLabel, traitPatchFromDraft, validateTrait,
 } from './presetAdmin'
 
@@ -200,5 +201,50 @@ describe('traits', () => {
     expect(traitPatchFromDraft(current, { ...traitDraftFrom(current), label: '  3D World ', group: ' Look ' })).toEqual({})
     expect(traitPatchFromDraft(current, { ...traitDraftFrom(current), label: '3D Space', iconKey: 'trait-space', orderText: '5' })).toEqual({ label: '3D Space', icon_key: 'trait-space', display_order: 5 })
     expect(traitPatchFromDraft(current, { ...traitDraftFrom(current), description: ' ', group: '' })).toEqual({ description: null, trait_group: null })
+  })
+})
+
+describe('bulk editing', () => {
+  const edit = editFromPreset(buildAdminPresets(RECORDS, [row('cinema2', 'a', { category: 'Old', tags: ['x', 'y'], display_order: 4, publication_status: 'published' })], [])[0]!)
+
+  it('starts empty, and any field that is set makes it non-empty', () => {
+    expect(isBulkChangeEmpty(EMPTY_BULK_CHANGE)).toBe(true)
+    expect(isBulkChangeEmpty({ ...EMPTY_BULK_CHANGE, category: '  ' })).toBe(true)
+    for (const patch of [{ status: 'draft' as const }, { switchedOff: 'on' as const }, { category: 'A' }, { orderText: '1' }, { tagsAdd: ['t'] }, { traitsRemove: ['w'] }, { packsAdd: ['p'] }]) expect(isBulkChangeEmpty({ ...EMPTY_BULK_CHANGE, ...patch })).toBe(false)
+  })
+
+  it('leaves a scene as it is for every field left unchanged', () => {
+    expect(applyBulkToEdit(edit, EMPTY_BULK_CHANGE)).toEqual(edit)
+  })
+
+  it('sets status, category and order, and clears the status with "unset"', () => {
+    const next = applyBulkToEdit(edit, { ...EMPTY_BULK_CHANGE, status: 'archived', category: ' 3D ', orderText: ' 9 ' })
+    expect([next.status, next.category, next.orderText]).toEqual(['archived', '3D', '9'])
+    expect(applyBulkToEdit(edit, { ...EMPTY_BULK_CHANGE, status: 'unset' }).status).toBe('')
+  })
+
+  it('switches scenes off with a note (keeping their own note when none is given) and back on', () => {
+    expect(applyBulkToEdit(edit, { ...EMPTY_BULK_CHANGE, switchedOff: 'off', disabledReason: ' fixing ' })).toMatchObject({ disabled: true, disabledReason: 'fixing' })
+    expect(applyBulkToEdit({ ...edit, disabledReason: 'own note' }, { ...EMPTY_BULK_CHANGE, switchedOff: 'off' })).toMatchObject({ disabled: true, disabledReason: 'own note' })
+    expect(applyBulkToEdit({ ...edit, disabled: true }, { ...EMPTY_BULK_CHANGE, switchedOff: 'on' }).disabled).toBe(false)
+  })
+
+  it('adds and removes tags without losing the ones a scene already has', () => {
+    expect(applyBulkToEdit({ ...edit, tagsText: 'x, y' }, { ...EMPTY_BULK_CHANGE, tagsAdd: ['z', 'x'], tagsRemove: ['y'] }).tagsText).toBe('x, z')
+  })
+
+  it('validates the order, the note, and values that are both added and removed', () => {
+    expect(validateBulkChange({ ...EMPTY_BULK_CHANGE, orderText: 'abc' }).order).toBe('Use a whole number.')
+    expect(validateBulkChange({ ...EMPTY_BULK_CHANGE, orderText: '100001' }).order).toBe('Between -100,000 and 100,000.')
+    expect(validateBulkChange({ ...EMPTY_BULK_CHANGE, orderText: '-5' })).toEqual({})
+    expect(validateBulkChange({ ...EMPTY_BULK_CHANGE, disabledReason: 'x'.repeat(281) }).disabledReason).toBeDefined()
+    expect(validateBulkChange({ ...EMPTY_BULK_CHANGE, tagsAdd: ['a'], tagsRemove: ['a'] }).tags).toBeDefined()
+    expect(validateBulkChange({ ...EMPTY_BULK_CHANGE, traitsAdd: ['a'], traitsRemove: ['a'] }).traits).toBeDefined()
+    expect(validateBulkChange({ ...EMPTY_BULK_CHANGE, packsAdd: ['a'], packsRemove: ['a'] }).packs).toBeDefined()
+  })
+
+  it('describes the change in plain sentences, using names rather than ids', () => {
+    const lines = describeBulkChange({ ...EMPTY_BULK_CHANGE, status: 'draft', category: '3D', traitsAdd: ['world'], packsRemove: ['p1'], tagsAdd: ['neon'] }, { traits: new Map([['world', '3D World']]), packs: new Map([['p1', 'Starters']]) })
+    expect(lines).toEqual(['Status: Draft', 'Category: 3D', 'Add traits: 3D World', 'Add tags: neon', 'Remove from packs: Starters'])
   })
 })
