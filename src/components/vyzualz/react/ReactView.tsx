@@ -2,7 +2,6 @@ import { requestTextSceneNavigation } from '../../../features/cinema2Text/textSc
 import { recordPerformanceEvent } from '../../../lib/performanceTelemetry'
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { lazy, Suspense, useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef, type CSSProperties } from 'react'
-import { adaptMIAnalysis, resolveTrackSections } from '../../../features/trackIntelligence/trackMapAdapter'
 import { musicIntelligenceEngine } from '../../../features/musicIntelligence/MusicIntelligenceEngine'
 import { useShallow } from 'zustand/react/shallow'
 import { useSharedAudio } from '../../../context/AudioEngineContext'
@@ -73,6 +72,7 @@ import { ReactEngineBrowser } from './ReactEngineBrowser'
 import { useActiveEnginePresetName, useStageIdentity } from './activeEnginePresetName'
 import { StageTransitionLayer, type StageTransitionTempoHints } from './StageTransitionLayer'
 import { Cinema2InspectorPanel } from './Cinema2InspectorPanel'
+import { useCurrentTrackAnalysis } from './useCurrentTrackAnalysis'
 import { Cinema2TextLibraryPanel } from './Cinema2TextLibraryPanel'
 import { Cinema2LayersPanel } from './Cinema2LayersPanel'
 import { Cinema2PresetsPanel } from './Cinema2PresetsPanel'
@@ -233,8 +233,6 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
     performanceActionEvent,
     performanceActionEvents,
     performanceActionToggleStates,
-    manualTrackSectionsByTrackId,
-    suppressedAutoSectionsByTrackId,
     beamEditorVisible,
     laserDmxBeamMatrix,
     laserDmxBeamMatrixAuthoringMode,
@@ -269,8 +267,6 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
     performanceActionEvent:         s.performanceActionEvent,
     performanceActionEvents:        s.performanceActionEvents,
     performanceActionToggleStates:  s.performanceActionToggleStates,
-    manualTrackSectionsByTrackId:   s.manualTrackSectionsByTrackId,
-    suppressedAutoSectionsByTrackId: s.suppressedAutoSectionsByTrackId,
     beamEditorVisible:              s.laserDmxBeamMatrix.editor.beamEditorVisible,
     laserDmxBeamMatrix:             s.laserDmxBeamMatrix,
     laserDmxBeamMatrixAuthoringMode: s.laserDmxBeamMatrixAuthoringMode,
@@ -596,32 +592,9 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
     return trackId ? (pixGridActionCuesByTrackId[trackId] ?? []) : []
   }, [engine.currentTrackId, pixGridActionCuesByTrackId])
 
-  const activeManualTrackSections = useMemo(() => {
-    const trackId = engine.currentTrackId
-    return trackId ? (manualTrackSectionsByTrackId[trackId] ?? []) : []
-  }, [engine.currentTrackId, manualTrackSectionsByTrackId])
-
-  // Resolved sections for the current track: auto + manual merged.
-  // This is the single section timeline consumed by Track Map, the renderer,
-  // and any preset automation.  Manual overrides always take precedence.
-  const resolvedTrackSections = useMemo(() => {
-    const trackId = engine.currentTrackId
-    const analysis = engine.currentAnalysis
-    const analyzedSections = analysis ? adaptMIAnalysis(analysis) : []
-    const suppressedIds  = trackId ? (suppressedAutoSectionsByTrackId[trackId]  ?? []) : []
-    return resolveTrackSections({
-      analyzedSections,
-      manualSections: activeManualTrackSections,
-      durationSec: audioDurationSec,
-      suppressedIds,
-    })
-  }, [
-    engine.currentTrackId,
-    engine.currentAnalysis,
-    activeManualTrackSections,
-    suppressedAutoSectionsByTrackId,
-    audioDurationSec,
-  ])
+  // Resolved sections for the current track (auto + manual merged) and the grid with any BPM override applied. This is the single section
+  // timeline consumed by Track Map, the renderer, preset automation and the Inspector's Analysis tab.
+  const { effectiveTrackAnalysis, resolvedTrackSections } = useCurrentTrackAnalysis()
 
   useEffect(() => {
     musicIntelligenceEngine.setResolvedTimeline(resolvedTrackSections, engine.currentTrackId)
@@ -634,21 +607,6 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
     [engine.currentTrackId],
   )
 
-  // Manual BPM overrides regenerate the Track Map grid. Show Director receives
-  // that exact effective grid while still using the same audio-engine playhead.
-  const effectiveTrackAnalysis = useMemo(() => {
-    const analysis = engine.currentAnalysis
-    const beatGrid = engine.currentEffectiveBeatGrid
-    const bpm = engine.currentEffectiveBpm
-    if (!analysis || !beatGrid || bpm == null || bpm <= 0) return analysis
-    return {
-      ...analysis,
-      bpmUsedForGrid: bpm,
-      beatGridOffsetSec: beatGrid[0]?.timeSec ?? analysis.beatGridOffsetSec,
-      beatGrid,
-      downbeats: beatGrid.filter((marker) => marker.isDownbeat),
-    }
-  }, [engine.currentAnalysis, engine.currentEffectiveBeatGrid, engine.currentEffectiveBpm])
   const trackTimelineAnalysisKey = engine.currentTrack?.analysisRuntime.analysisKey ?? ''
   const trackTimelineWaveformEntry = useRgbWaveformStore((state) =>
     trackTimelineAnalysisKey ? state.waveforms[trackTimelineAnalysisKey] : undefined,

@@ -53,6 +53,7 @@ import { useTrackTimelineGestures } from './useTrackTimelineGestures'
 import { useArrangementStore } from '../../../../features/musicIntelligence/arrangement/scheduling'
 import { useMotifStore } from '../../../../features/musicIntelligence/motif/scheduling'
 import './trackTimeline.css'
+import { TrackInfoGrid } from './TrackInfoGrid'
 
 interface TrackTimelineVisualizerProps {
   analysis: TrackIntelligenceAnalysis
@@ -459,19 +460,6 @@ function DetailRuler({ model, viewport }: {
           height={DETAIL_RULER_HEIGHT}
         />
       </div>
-    </div>
-  )
-}
-
-function TrackInfoRow({ label, value, valueRef }: {
-  label: string
-  value: string
-  valueRef?: RefObject<HTMLSpanElement>
-}) {
-  return (
-    <div className="ttv-track-info-row">
-      <span className="ttv-track-info-label">{label}</span>
-      <span ref={valueRef} className="ttv-track-info-value">{value}</span>
     </div>
   )
 }
@@ -1078,18 +1066,7 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
                     beatGridStale={engine.currentTrack?.analysisRuntime.gridStale ?? analysis.gridStale ?? false}
                     headerRowLabel="Track"
                     headerRow={(
-                      <div className="ttv-track-info-grid">
-                        <TrackInfoRow label="Track Title" value={trackTitle?.trim() || model.meta.filename} />
-                        <TrackInfoRow label="Artist Name" value={artistName?.trim() || '—'} />
-                        <TrackInfoRow label="Length" value={formatTime(model.durationSec)} />
-                        <TrackInfoRow label="BPM" value={model.meta.bpm ? String(Math.round(model.meta.bpm)) : '—'} />
-                        <TrackInfoRow label="Time Signature" value={model.meta.timeSignature ? `${model.meta.timeSignature}/4` : '—'} />
-                        <TrackInfoRow label="Key" value={model.meta.dominantKey || '—'} />
-                        <TrackInfoRow label="Beats" value={model.beats.length.toLocaleString()} />
-                        <TrackInfoRow label="Sections" value={String(model.sections.length)} />
-                        <TrackInfoRow label="Sample Rate" value={model.meta.sampleRate ? `${Math.round(model.meta.sampleRate).toLocaleString()} Hz` : '—'} />
-                        <TrackInfoRow label="Position" value={`${formatTime(0)} / ${formatTime(model.durationSec)}`} valueRef={playheadTimeRef} />
-                      </div>
+                      <TrackInfoGrid model={model} trackTitle={trackTitle} artistName={artistName} positionRef={playheadTimeRef} />
                     )}
                   />
                 </div>
