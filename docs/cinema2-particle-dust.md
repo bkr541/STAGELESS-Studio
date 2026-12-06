@@ -1,0 +1,55 @@
+# Particle Dust
+
+New Cinema scene combining SAY IT's bounded two-line typography and lifecycle, LIVEWIRE's original machined glyph geometry and native typography adapter, the existing model-dust particle elements, and Electric Storm's strike generator and thunder illumination envelope. No new binary assets or rendering host.
+
+## Visual and geometry specification
+
+One floating, extruded wordmark (up to two lines, 12 printable Basic Latin characters per line, 20 total) sits at the world origin. Standard Source > Input controls add/remove the second line; standard text scenes, persistence and delayed typing apply. Text fits within 5.4 × 3.45 world units. Surface grains originate on actual glyph triangles, including sides and counters. A spatial dissolve front releases those same grains, a smooth envelope carries them through a bounded flow field, and they return to their exact rest positions before solid faces reform. No random respawn or opacity-only substitution for disintegration.
+
+Six patterns adapt the existing dust motion vocabulary specifically to the wordmark: Dispersal (radial release), Updraft (rising helical lanes), Dust Globe (spherical circulation), Split Stream (opposing banks), Curl Current (woven three-axis flow), and Gravity Well (compact gathering). Pattern changes blend trajectories over 0.8 seconds. Idle holds assembled text with ambient dust; active playback cycles through solid, dissolving, drifting, gathering and reforming stages. Motion Amount zero holds solid text and silences musical geometry modulation. Vocal presence restrains travel; builds increase curl; drops expand flow and charge the storm.
+
+The shared camera orbits the origin through the full 360 degrees, horizontal radius 10, elevation supplied by its starting position, 40-degree FOV. The particle envelope remains inside radius 3.13; near/far planes 0.1/60. Portrait framing uses the standard minimum-aspect policy. Back and side views intentionally reveal real extrusion; text is not a camera-facing billboard. Camera Motion off restores the front view. Pause freezes motion. No source holds the hero assembled.
+
+Existing smoke-volume haze surrounds and intersects the wordmark. Electric Storm supplies deterministic bounded strikes and thunder's light envelope; distant world-space bolts and restrained scattered illumination briefly reveal the haze, without full-screen white flashes. Thunder means visual illumination, as in Electric Storm; this scene does not generate sound.
+
+## Ownership and authority
+
+| Property | Manual control / visible output | Audio / Director / Mood modulation | Auto Performance / manual edit |
+| --- | --- | --- | --- |
+| Text, line count | Standard text input, one/two-line layout | None | Source remains editable |
+| Alignment, tracking, spacing, scale | Exact typeset geometry | None | Locked while Auto Performance is on |
+| Motion, cycle length | Release/travel envelope and cycle period | Shared clock; activity shortens cycle by at most 2 seconds, calm adds 2 | Locked while Auto Performance is on; zero motion silences drives |
+| Spread, turbulence | Flow extent and curl | Energy/bass/kick expand flow; build adds curl; vocals restrain; peak multiplies spread by up to 1.25, silence by 0.5 | Baseline-relative, bounded; locked while Auto Performance is on |
+| Pattern / Pattern Change / Trigger | Six flows, default Pattern Change off; canonical 11 triggers | Shared pattern resolver chooses effective switch/trigger from Mood | Saved values never rewritten; no temporary pattern override; off restores saved values |
+| Pattern manual edit | Immediately selects base | Existing event cannot cancel edit; next fresh trigger advances | Leaves Pattern Change on; shared lock while Auto Performance is on |
+| Dust density / size | Grain count / world-space diameter | None | Locked while Auto Performance is on |
+| Letter roughness | PBR surface finish | None | Locked while Auto Performance is on |
+| Camera Motion | Hard permission for full orbit | Shared tempo scales orbit | Off stays off; locked while Auto Performance is on |
+| Storm | Bolt and thunder-light strength, zero disables | Kick/snare/drop envelopes, continuous energy | Baseline-relative, strength-scaled; locked while Auto Performance is on |
+| Haze | Depth-aware volumetric mix | Mood tension multiplies haze by up to 1.267, silence by 0.6 | Locked while Auto Performance is on |
+| Bloom / finish | Shared HDR glow / filmic output | Peak bloom ×1.5, silence ×0.5 | Locked while Auto Performance is on |
+| Background / Letter / Dust / Atmosphere / Lightning colors | Five distinct consumers | Never replaced | Always editable |
+| Auto Performance / BPM Sync | Standard shared controls | Auto gates all musical choreography, Motion Amount scales drives | Always editable; system default honored |
+
+Audio Intelligence owns facts, the Music Synchronizer supplies transport/beat position, the shared Creative Designer director/conductor/choreography resolves temporary targets, and the native module consumes those resolved values. No local audio, mood, beat or section detector.
+
+BPM Sync follows both the scene toggle and host permission. The existing BeatClock drives dust cycles; the shared camera owns its orbit clock. Sync off runs at the authored 120 BPM reference without disabling reactive envelopes. Pause holds; seek/loop/track/context changes reset transient storm and shared pattern state. Re-entry releases generated geometry/materials and returns through the normal typography prewarm lifecycle.
+
+The catalog's standard Auto Coverage also modulates roughness (activity −10% of range, shock +10%), curl (activity +18%, calm −10%), density (activity +12%, peak +12%, calm −8%), grain size and finish (activity −12%, shock −20%). Zero-minimum drives multiply so authored off states stay off; generated drives remain strength-scaled and range-clamped. Tracking, line spacing and glyph scale are explicitly exempt because live modulation would rebuild the glyphs every frame. The camera gate and palette are never automated.
+
+Line spacing is limited to 0.85–1.2 with a default of 0.95, preserving clearance between the taller Live Wire glyphs.
+
+## Validation and release
+
+Focused tests cover compilation, grouping/wiring, canonical controls, dust endpoints/continuity, sampling, mood bounds and source inputs. The production browser review covers actual rendering, patterns, text, motion, palette/effects, tempo, storm hard-disable, pause, triggers, aspect ratios and re-entry. Captures belong in ignored `artifacts/cinema2-particle-dust/`. Human visual acceptance remains a separate release gate; automated pixel changes do not imply approval.
+
+Storage: reuses shipped glyphs, smoke textures and particle algorithms. Added runtime binaries: 0 bytes; added binary test fixtures: 0 bytes. Source-only growth is reported after implementation.
+
+### Implementation verification (2026-12-06)
+
+- Native compilation/authoring checks, standard two-line Source input, exact surface restoration, area-weighted sampling, six distinct smooth flows, minimum row clearance, mood strength/bounds/off states, and full-orbit frustum coverage pass focused tests.
+- Existing SAY IT and LIVEWIRE regression tests pass. Particle Dust's three Auto Coverage cases pass. The broader exemption-list snapshot has an unrelated existing Gravity Field `Arc Count (structural)` mismatch; it was reported and left unchanged.
+- Headless production WebGL review verifies six distinct flows, dissolve/reassembly, editable text, fresh/duplicate triggers, manual Pattern selection with Pattern Change preserved, all camera orbit quadrants and pause. Finishing checks verify BPM Sync, primary slider/color differences, authored-value preservation under Auto Performance, aspect ratios, re-entry and Low/Medium rendering.
+- The real shared Inspector verifies conditional Trigger visibility, automatic locks, editable BPM Sync and Auto Performance, live choices/readouts, and unchanged driven-slider height. It follows the current engine's `data-live-choice` display and Saved-value tooltip.
+- ESLint, TypeScript and the production Vite build pass. Asset audit reports zero policy violations; development export dry-run passes. Added runtime binaries: 0 bytes; binary test fixtures: 0 bytes; source, tests and documentation: approximately 61 KiB.
+- Evidence: ignored `artifacts/cinema2-particle-dust/`, including assembled/flow/pattern/orbit/aspect/quality/Inspector captures and JSON browser results. The browser review uses SwiftShader; physical GPU performance and human visual acceptance are outstanding. The catalog entry remains a selectable reference scene until that acceptance is complete. No commit was requested or created.

@@ -60,6 +60,7 @@ async function press(label: string) {
 
 describe('Cinema 2.0 Source Input group', () => {
   it.each([
+    ['drmvyz.cinema2.particle-dust', {}, ['particle-dust-text', 'particle-dust-line-2-text']],
     ['drmvyz.cinema2.say-it', {}, ['say-it-text', 'say-it-line-2-text']],
     ['drmvyz.cinema2.submerge', {}, ['submerge-text', 'submerge-line-2-text']],
     ['drmvyz.cinema2.orbital', {}, ['orbital-text', 'orbital-line-2-text']],

@@ -1,4 +1,4 @@
-import { CINEMA2_CRYSTAL_VAULT_PRESET_MANIFEST } from './Cinema2CrystalVaultPreset'
+import { CINEMA2_PARTICLE_DUST_PRESET_MANIFEST } from './Cinema2ParticleDustPreset'
 import { CINEMA2_HEADCASE_PRESET_MANIFEST } from './Cinema2HeadcasePreset'
 import { CINEMA2_DEATH_RAY_PRESET_MANIFEST } from './Cinema2DeathRayPreset'
 import { CINEMA2_BRAIN_DRAIN_PRESET_MANIFEST } from './Cinema2BrainDrainPreset'
@@ -112,8 +112,6 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_ION_FIELD_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_GRAVITY_FIELD_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_CRYSTAL_DUST_PRESET_MANIFEST }),
-  // Original native adaptation; human visual acceptance remains the keeper promotion gate.
-  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_CRYSTAL_VAULT_PRESET_MANIFEST }),
   ...ARTIFACT_PRESET_MANIFESTS.map(manifest=>defineCinema2FirstPartyPreset({role:'reference',manifest})),
   // ORGANISM is a selectable review preset; keeper promotion requires visual acceptance.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_ORGANISM_PRESET_MANIFEST }),
@@ -138,6 +136,7 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   defineCinema2FirstPartyPreset({ role: 'keeper', manifest: CINEMA2_SUBMERGE_PRESET_MANIFEST }),
   // Native production entry pending human visual acceptance.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_LIVEWIRE_PRESET_MANIFEST }),
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_PARTICLE_DUST_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_CORRIDOR_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_TRANSIT_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_GOONZ_CORRIDOR_PRESET_MANIFEST, discoverable: false }),

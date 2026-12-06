@@ -13,10 +13,6 @@ const MAPPED_BY_RULE = 'The preset maps this saved value to its targets through 
 const NEVER_ZOOMS = 'Open Decks never zooms or turns: its only camera movement is the slight left and right sway authored in the preset.'
 
 export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.freeze({
-  'crystal-vault': Object.freeze({
-    'crystal-vault-reactivity': 'User-owned strength of shared musical contributions; never self-modulated.',
-    'crystal-vault-crystal-scale': 'Authored mineral fit inside the containment opening; never changed by Auto Performance.',
-  }),
   'lil-boy': Object.freeze({
     'lil-boy-reactivity': 'User-owned strength of shared musical and mood contributions; never self-modulated.',
   }),
@@ -183,6 +179,7 @@ export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Reco
   blockshift: Object.freeze({
     'blockshift-block-size': BLOCK_GEOMETRY, 'blockshift-spread': BLOCK_GEOMETRY, 'blockshift-depth': BLOCK_GEOMETRY, 'blockshift-rotation-range': BLOCK_GEOMETRY,
   }),
+  'particle-dust': Object.freeze({ 'particle-dust-tracking': REBUILDS_LAYOUT, 'particle-dust-line-spacing': REBUILDS_LAYOUT, 'particle-dust-glyph-scale': REBUILDS_LAYOUT }),
   'say-it': Object.freeze({ 'say-it-tracking': REBUILDS_LAYOUT, 'say-it-line-spacing': REBUILDS_LAYOUT, 'say-it-glyph-scale': REBUILDS_LAYOUT }),
   orbital: Object.freeze({ 'orbital-tracking': REBUILDS_LAYOUT, 'orbital-line-spacing': REBUILDS_LAYOUT, 'orbital-glyph-scale': REBUILDS_LAYOUT }),
   submerge: Object.freeze({ 'submerge-tracking': REBUILDS_LAYOUT, 'submerge-line-spacing': REBUILDS_LAYOUT, 'submerge-glyph-scale': REBUILDS_LAYOUT }),

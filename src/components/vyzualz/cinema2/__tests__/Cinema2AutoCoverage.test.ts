@@ -80,6 +80,7 @@ describe('what Auto Performance does not move, and why', () => {
     }
     expect(left).toEqual({
       afterhours: ['Laser Count (structural)'],
+      'particle-dust': ['Glyph Scale (exempt)', 'Line Spacing (exempt)', 'Tracking (exempt)'],
       interface: ['Flash Accents (exempt)', 'Music Reactivity (exempt)'],
       ...(userFacing.some(d=>slugOf(d.manifest.id)==='arc-angel') ? {'arc-angel':['Flash Accents (exempt)','Model Scale (exempt)','Music Reactivity (exempt)']} : {}),
       'atl-hoe': ['City Atmosphere (exempt)', 'Flicker (authority)'],

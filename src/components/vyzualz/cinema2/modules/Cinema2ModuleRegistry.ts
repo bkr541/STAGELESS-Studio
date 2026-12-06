@@ -1,4 +1,4 @@
-import { cinema2CrystalVaultNativeModuleDefinition } from './Cinema2CrystalVaultNativeModule'
+import { cinema2ParticleDustNativeModuleDefinition } from './Cinema2ParticleDustNativeModule'
 import { cinema2HeadcaseModuleDefinition } from './Cinema2HeadcaseNativeModule'
 import { cinema2DeathRayModuleDefinition } from './Cinema2DeathRayNativeModule'
 import { cinema2BrainDrainNativeModuleDefinition } from './Cinema2BrainDrainNativeModule'
@@ -237,6 +237,8 @@ const pulseCubedRegistration = cinema2NativeModuleRegistry.register(cinema2Pulse
 if (!pulseCubedRegistration.ok) throw new Error('Cinema PULSE CUBED module registration failed.')
 const submergeRegistration = cinema2NativeModuleRegistry.register(cinema2SubmergeNativeModuleDefinition)
 if (!submergeRegistration.ok) throw new Error('Cinema SUBMERGE module registration failed.')
+const particleDustRegistration = cinema2NativeModuleRegistry.register(cinema2ParticleDustNativeModuleDefinition)
+if (!particleDustRegistration.ok) throw new Error('Cinema Particle Dust module registration failed.')
 const livewireRegistration = cinema2NativeModuleRegistry.register(cinema2LivewireNativeModuleDefinition)
 const corridorRegistration = cinema2NativeModuleRegistry.register(cinema2CorridorNativeModuleDefinition)
 if (!corridorRegistration.ok) throw new Error('Cinema Corridor module registration failed.')
@@ -432,6 +434,3 @@ if (!deathRayRegistration.ok) throw new Error('Cinema DEATH RAY module registrat
 
 const headcaseRegistration=cinema2NativeModuleRegistry.register(cinema2HeadcaseModuleDefinition)
 if(!headcaseRegistration.ok)throw new Error('Cinema headcase module registration failed.')
-
-const crystalVaultRegistration = cinema2NativeModuleRegistry.register(cinema2CrystalVaultNativeModuleDefinition)
-if (!crystalVaultRegistration.ok) throw new Error('Cinema CRYSTAL VAULT module registration failed.')

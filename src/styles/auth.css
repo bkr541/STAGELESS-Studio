@@ -31,13 +31,51 @@
   height: min(620px, 92vh);
   border-radius: var(--radius-group);
   overflow: hidden;
-  border: 1px solid rgba(25, 191, 242, 0.14);
-  box-shadow:
-    0 0 0 1px rgba(25, 191, 242, 0.04),
-    0 0 60px rgba(25, 191, 242, 0.07),
-    0 32px 80px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.7);
   position: relative;
   z-index: 1;
+  /* The card's edge: one hairline that catches light from the top left and falls away, like the edge of a machined faceplate. */
+  border: 1px solid transparent;
+  background:
+    linear-gradient(#04060a, #04060a) padding-box,
+    linear-gradient(135deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.07) 38%, rgba(255, 255, 255, 0.05) 72%, rgba(255, 255, 255, 0.13)) border-box;
+}
+
+/* A timeline ruler along the top edge (fine ticks every 10px, a taller one every 50px), fading out toward both corners. */
+.auth-panels::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background-image:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.2) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+  background-size: 50px 10px, 10px 4px;
+  background-repeat: repeat-x;
+  background-position: 24px 0, 24px 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  pointer-events: none;
+}
+
+/* A playhead where the form meets the animation: a small marker on the ruler and a line that fades down the seam. */
+.auth-panels::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  /* The form panel is 80px (its side padding) wider than the animation panel, so the seam sits 40px right of centre. */
+  left: calc(50% + 36px);
+  width: 9px;
+  height: 84px;
+  background:
+    linear-gradient(to bottom left, rgba(74, 199, 219, 0.9) 50%, transparent 50%) 0 0 / 5px 5px no-repeat,
+    linear-gradient(to bottom right, rgba(74, 199, 219, 0.9) 50%, transparent 50%) 4px 0 / 5px 5px no-repeat,
+    linear-gradient(to bottom, rgba(74, 199, 219, 0.55), transparent) 4px 5px / 1px 79px no-repeat;
+  pointer-events: none;
 }
 
 .auth-panel { flex: 1; min-width: 0; }
@@ -51,27 +89,6 @@
   padding: 32px 40px 28px;
   overflow-y: auto;
   position: relative;
-}
-
-/* HUD corner decoration */
-.auth-panel--form::before,
-.auth-panel--form::after {
-  content: '';
-  position: absolute;
-  width: 32px;
-  height: 32px;
-  pointer-events: none;
-}
-.auth-panel--form::before {
-  top: 0; left: 0;
-  border-top: 1.5px solid rgba(25, 191, 242, 0.45);
-  border-left: 1.5px solid rgba(25, 191, 242, 0.45);
-  border-radius: 18px 0 0 0;
-}
-.auth-panel--form::after {
-  bottom: 0; right: 0;
-  border-bottom: 1.5px solid rgba(25, 191, 242, 0.2);
-  border-right: 1.5px solid rgba(25, 191, 242, 0.2);
 }
 
 /* ── Logo ────────────────────────────────────────────────────────────────────── */
@@ -428,6 +445,7 @@
 
 @media (max-width: 640px) {
   .auth-panel--emblem { display: none; }
+  .auth-panels::after { display: none; }
   .auth-panels {
     flex-direction: column;
     width: min(470px, 96vw);

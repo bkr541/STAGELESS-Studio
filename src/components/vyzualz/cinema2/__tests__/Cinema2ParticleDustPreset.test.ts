@@ -1,0 +1,126 @@
+import { moodTwin } from './support/MoodMigrationHarness'
+import { describe, expect, it } from 'vitest'
+import * as THREE from 'three'
+import { CINEMA2_PARTICLE_DUST_PRESET_ID, CINEMA2_PARTICLE_DUST_PRESET_MANIFEST as manifest } from '../presets/Cinema2ParticleDustPreset'
+import { cinema2NativePresetRegistry } from '../presets/Cinema2PresetRegistry'
+import { validateCinema2PresetAuthoringConventions } from '../presets/Cinema2PresetAuthoring'
+import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from '../presets/Cinema2AfterhoursPreset'
+import { createCinema2SourceInputModel } from '../parameters/Cinema2InspectorModel'
+import { Cinema2ParameterState } from '../parameters/Cinema2ParameterState'
+import { LIVEWIRE_GLYPH_METRICS } from '../modules/livewire/Cinema2LivewireGlyphs'
+import { resolveCinema2SayItTextLayout } from '../modules/sayIt/Cinema2SayItTextLayout'
+import { PARTICLE_DUST_EXTENT, PARTICLE_DUST_PATTERNS, particleDustCycle, sampleParticleDustSurface } from '../modules/particleDust/ParticleDustDomain'
+import { cinema2DustPosition } from '../model/Cinema2UserModelFormDust'
+
+const parameter = (name: string) => manifest.parameters!.find(p => p.id === `particle-dust-${name}`)!
+describe('Particle Dust', () => {
+  it('compiles with standard authoring, text input, five palette roles and six canonical pattern choices', () => {
+    const result = cinema2NativePresetRegistry.compile(CINEMA2_PARTICLE_DUST_PRESET_ID)
+    expect(result.diagnostics).toEqual([])
+    expect(result.ok).toBe(true)
+    expect(validateCinema2PresetAuthoringConventions({ role: 'keeper', manifest }).diagnostics).toEqual([])
+    expect(parameter('pattern').options).toEqual(PARTICLE_DUST_PATTERNS)
+    expect(parameter('pattern-change')).toMatchObject({ defaultValue: false, designParentGroup: 'design', metadata: { moodPolicy: 'patternChange' } })
+    expect(parameter('trigger')).toMatchObject({ options: CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,
+      visibleWhen: [{ kind: 'parameter-equals', parameterId: 'particle-dust-pattern-change', value: true }] })
+    expect(manifest.parameters!.filter(p => p.type === 'color' && p.designParentGroup === 'palette')).toHaveLength(5)
+    if (!result.ok) return
+    const state = new Cinema2ParameterState(result.plan.parameters)
+    const controls = createCinema2SourceInputModel(result.plan, state.getSnapshot())
+    expect(controls.filter(c => c.role === 'line').map(c => c.value)).toEqual(['PARTICLE', 'DUST'])
+    expect(state.setPersistentValues({ 'particle-dust-line-mode': 'one' }).ok).toBe(true)
+    expect(createCinema2SourceInputModel(result.plan, state.getSnapshot()).filter(c => c.role === 'line')).toHaveLength(1)
+  })
+  it('keeps the Live Wire glyphs in separate rows at minimum line spacing', () => {
+    const layout = resolveCinema2SayItTextLayout({ line1: 'PARTICLE', line2: 'DUST' }, { lineMode: 'two', alignment: 'center', tracking: .06, lineSpacing: .85, glyphScale: 1 }, LIVEWIRE_GLYPH_METRICS)
+    const range = (line: number) => {
+      const glyphs = layout.glyphs.filter(g => g.lineIndex === line)
+      return [Math.min(...glyphs.map(g => g.position[1] + (LIVEWIRE_GLYPH_METRICS.glyphs[g.codePoint]!.minY - LIVEWIRE_GLYPH_METRICS.glyphs[g.codePoint]!.centerY) * g.scale)), Math.max(...glyphs.map(g => g.position[1] + (LIVEWIRE_GLYPH_METRICS.glyphs[g.codePoint]!.maxY - LIVEWIRE_GLYPH_METRICS.glyphs[g.codePoint]!.centerY) * g.scale))]
+    }
+    expect(range(0)[0]!).toBeGreaterThan(range(1)[1]!)
+  })
+  it('holds solid in idle and zero motion, and returns exactly before reforming', () => {
+    expect(particleDustCycle(12, 12, 1, false).dissolve).toBe(0)
+    expect(particleDustCycle(12, 12, 0, true).dissolve).toBe(0)
+    expect(particleDustCycle(12, 12, 1, true)).toMatchObject({ dissolve: 1, spread: 1 })
+    const final = particleDustCycle(24 * .99, 12, 1, true)
+    expect(final.dissolve).toBe(0)
+    expect(final.spread).toBe(0)
+    const rest = new THREE.Vector3(.6, .2, -.1)
+    for (let pattern = 0; pattern < 6; pattern++) {
+      const out = new THREE.Vector3()
+      cinema2DustPosition(out, rest, 5, 41, pattern, 3, 0, 1, 0)
+      expect(out.toArray()).toEqual(rest.toArray())
+    }
+  })
+  it('uses genuinely distinct flows with bounded continuous particle travel', () => {
+    const rest = new THREE.Vector3(.8, -.4, .1)
+    const poses = Array.from({ length: 6 }, (_, pattern) => {
+      const a = new THREE.Vector3(), b = new THREE.Vector3()
+      cinema2DustPosition(a, rest, 5, 41, pattern, 3, 1, 1, .5)
+      cinema2DustPosition(b, rest, 5, 41, pattern, 3.001, 1, 1, .5)
+      expect(a.distanceTo(b)).toBeLessThan(.02)
+      expect(a.length()).toBeLessThanOrEqual(4.6)
+      return a
+    })
+    for (let i = 0; i < poses.length; i++) for (let j = i + 1; j < poses.length; j++) expect(poses[i]!.distanceTo(poses[j]!)).toBeGreaterThan(.05)
+  })
+  it('samples actual triangle surfaces deterministically with area weighting', () => {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute([0,0,0, 1,0,0, 0,1,0, 10,0,0, 13,0,0, 10,3,0], 3))
+    const samples = sampleParticleDustSurface(geometry, 2048)
+    expect(samples).toEqual(sampleParticleDustSurface(geometry, 2048))
+    let larger = 0
+    for (let i = 0; i < samples.length; i += 3) {
+      const x = samples[i]!, y = samples[i + 1]!
+      expect(samples[i + 2]).toBe(0)
+      expect(y).toBeGreaterThanOrEqual(0)
+      if (x > 2) { larger++; expect(x - 10 + y).toBeLessThanOrEqual(3.00001) }
+      else expect(x + y).toBeLessThanOrEqual(1.00001)
+    }
+    expect(larger / 2048).toBeGreaterThan(.87)
+    expect(larger / 2048).toBeLessThan(.93)
+    geometry.dispose()
+  })
+  it('keeps automatic drives bounded, baseline-relative, strength-scaled and transient', () => {
+    const twin = moodTwin(manifest, parameter('auto-performance').id)
+    const saved = twin.on.state.serialize()
+    twin.play(6, { energy: .95, tension: .7, build: .8, section: 'drop' })
+    expect(twin.on.read('particle-dust-glyphs', 'spread')).toBeGreaterThan(twin.off.read('particle-dust-glyphs', 'spread'))
+    expect(twin.on.read('particle-dust-bloom-effect', 'intensity')).toBeGreaterThan(twin.off.read('particle-dust-bloom-effect', 'intensity'))
+    for(const target of twin.on.plan.targets.targets) {
+      if(target.channel !== 'value' || !target.parameterId) continue
+      const definition = manifest.parameters!.find(p => p.id === target.parameterId)
+      if(definition?.type !== 'float') continue
+      const value = Number(twin.on.resolver.resolve(target.id).value)
+      expect(value).toBeGreaterThanOrEqual(definition.min!)
+      expect(value).toBeLessThanOrEqual(definition.max!)
+    }
+    expect(twin.on.state.serialize()).toBe(saved)
+    const zero = moodTwin(manifest, parameter('auto-performance').id, parameter('motion').id, 0)
+    zero.play(6, { energy: .95, section: 'drop' })
+    for(const [entity, property] of [['particle-dust-glyphs','spread'], ['particle-dust-focus-effect','mix'], ['particle-dust-bloom-effect','intensity']])
+      expect(zero.on.read(entity!,property!)).toBe(zero.off.read(entity!,property!))
+    const disabled = moodTwin(manifest, parameter('auto-performance').id)
+    disabled.on.state.setPersistentValues({ 'particle-dust-haze': 0, 'particle-dust-bloom': 0, 'particle-dust-spread': 0, 'particle-dust-storm': 0 })
+    disabled.play(6, { energy: .95, section: 'drop' })
+    for(const [entity, property] of [['particle-dust-glyphs','spread'], ['particle-dust-focus-effect','mix'], ['particle-dust-bloom-effect','intensity'], ['particle-dust-rim','intensity']])
+      expect(disabled.on.read(entity!,property!)).toBe(0)
+  })
+  it('keeps the complete dust envelope in the shared camera frustum at every orbit heading', () => {
+    const camera = new THREE.PerspectiveCamera(40, 16/9, .1, 60)
+    for(let heading=0; heading<360; heading+=30) {
+      camera.position.set(10*Math.sin(heading*Math.PI/180),1.2,10*Math.cos(heading*Math.PI/180)); camera.lookAt(0,0,0); camera.updateMatrixWorld()
+      for(let latitude=-90; latitude<=90; latitude+=15) for(let longitude=0; longitude<360; longitude+=15) {
+        const phi=latitude*Math.PI/180, theta=longitude*Math.PI/180, radius=PARTICLE_DUST_EXTENT*.92
+        const point=new THREE.Vector3(radius*Math.cos(phi)*Math.cos(theta),radius*Math.sin(phi),radius*Math.cos(phi)*Math.sin(theta)).project(camera)
+        expect(Math.abs(point.x)).toBeLessThan(.95); expect(Math.abs(point.y)).toBeLessThan(.95)
+      }
+    }
+  })
+  it('authors a full shared world orbit, hard motion gate and depth-aware smoky atmosphere', () => {
+    expect(manifest.cameras![0]).toMatchObject({ motion: { orbit: { center: [0,0,0], beatsPerRevolution: 120 } },
+      controls: { motionEnabled: { $ref: 'particle-dust-camera-motion' }, tempoSync: { $ref: 'particle-dust-bpm-sync' } } })
+    expect(manifest.effects![0]).toMatchObject({ typeId: 'volumetric-atmosphere', parameters: { smokeTexture: 'cinema2-smoke-volume' } })
+  })
+})
