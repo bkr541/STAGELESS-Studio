@@ -1,3 +1,5 @@
+import { AppIcon } from '../../../components/shared/icons/AppIcon'
+import { useEffect, useRef, useState } from 'react'
 import { presetArtworkBackdrop } from '../../../components/vyzualz/presetManager/PresetLibraryCard'
 import type { PresetManagerRecord } from '../../../components/vyzualz/presetManager/presetManagerCatalog'
 import { ReactPresetArtwork, ReactPresetCard } from '../../../components/vyzualz/react/ReactPresetCard'
@@ -58,7 +60,41 @@ export function AdminPresetTile({ preset, shown, active, checked, changed, onSel
  * A preset as a table row, like a user in the User Accounts table: the first cell is the round select button for the bulk selection, then the preset's
  * artwork and name ("Modified" while it has unsaved changes), its engine, category and status. Clicking anywhere on the row opens it in the detail panel.
  */
-export function AdminPresetTableRow({ preset, shown, active, checked, changed, traitLabels, onSelect, onToggleChecked }: CardProps & { traitLabels: readonly string[] }) {
+/**
+ * How long a row must stay on screen before its thumbnail is drawn, so rows that only pass by during a fast scroll never start drawing theirs. A shipped image is cheap
+ * and appears quickly; a live thumbnail (PixGrid scenes) is drawn by a WebGL renderer that can hold the page for a second or more per scene, so it waits until the scroll rests.
+ */
+const IMAGE_THUMBNAIL_DELAY_MS = 200
+const LIVE_THUMBNAIL_DELAY_MS = 700
+
+/**
+ * The row's thumbnail, drawn once the row has been showing in the viewport for a moment; until then an empty frame of the same size holds the place. The wait only runs
+ * while the row is actually visible (the list keeps a few rows above and below the screen mounted, and those must not draw theirs).
+ */
+function RowThumbnail({ record }: { record: PresetManagerRecord }) {
+  const [drawn, setDrawn] = useState(false)
+  const holder = useRef<HTMLSpanElement | null>(null)
+  const backdrop = presetArtworkBackdrop(record)
+  const delay = backdrop ? LIVE_THUMBNAIL_DELAY_MS : IMAGE_THUMBNAIL_DELAY_MS
+  useEffect(() => {
+    const element = holder.current
+    if (!element) return
+    let timer = 0
+    const start = () => { window.clearTimeout(timer); timer = window.setTimeout(() => setDrawn(true), delay) }
+    if (typeof IntersectionObserver !== 'function') { start(); return () => window.clearTimeout(timer) }
+    const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) start(); else window.clearTimeout(timer) }, { threshold: 0 })
+    observer.observe(element)
+    return () => { observer.disconnect(); window.clearTimeout(timer) }
+  }, [delay])
+  return drawn
+    ? <ReactPresetArtwork appearance="frame" id={record.sourceId} backdrop={backdrop} className="adm-thumb" />
+    : <span ref={holder} className="rv-preset-spotlight-thumb rv-preset-spotlight-thumb--frame adm-thumb" aria-hidden="true" />
+}
+
+/** The id of the right-hand details panel, which the Actions button in each row controls. */
+export const CATALOG_DETAILS_ID = 'adm-catalog-details'
+
+export function AdminPresetTableRow({ preset, shown, active, checked, changed, traitLabels, detailsShown, onSelect, onToggleChecked, onToggleDetails }: CardProps & { traitLabels: readonly string[]; detailsShown: boolean; onToggleDetails: () => void }) {
   const record = shown.record
   const traits = traitLabels.join(', ')
   return (
@@ -68,7 +104,7 @@ export function AdminPresetTableRow({ preset, shown, active, checked, changed, t
       </td>
       <td className="adm-cell-scene">
         <button type="button" className="adm-row-button" aria-pressed={active} aria-label={`Select ${shown.name}`} onClick={event => { event.stopPropagation(); onSelect() }}>
-          <ReactPresetArtwork appearance="frame" id={record.sourceId} backdrop={presetArtworkBackdrop(record)} className="adm-thumb" />
+          <RowThumbnail record={record} />
           <span className="adm-row-text">
             <span className="adm-row-name" title={shown.name}>{shown.name}</span>
             {changed && <span className="adm-modified" title="Has changes that are not saved yet">Modified</span>}
@@ -80,6 +116,12 @@ export function AdminPresetTableRow({ preset, shown, active, checked, changed, t
       <td className="adm-cell-muted">{record.engineName}</td>
       <td className="adm-cell-muted adm-ellipsis" title={preset.category}>{shown.record.category}</td>
       <td className="adm-cell-muted adm-cell-traits" title={traits || undefined}>{traits || <span className="adm-cell-empty">—</span>}</td>
+      <td className="adm-cell-actions" onClick={event => event.stopPropagation()}>
+        <button type="button" className="adm-row-action" aria-expanded={detailsShown} aria-controls={CATALOG_DETAILS_ID}
+          aria-label={detailsShown ? `Hide details for ${shown.name}` : `Show details for ${shown.name}`} title={detailsShown ? 'Hide details' : 'Show details'} onClick={onToggleDetails}>
+          <AppIcon kind={detailsShown ? 'panelRightFilled' : 'panelRight'} size={18} color="currentColor" aria-hidden="true" />
+        </button>
+      </td>
     </tr>
   )
 }

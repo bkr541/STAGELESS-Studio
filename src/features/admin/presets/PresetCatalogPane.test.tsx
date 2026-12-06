@@ -118,8 +118,11 @@ const selectStatus = async (label: string) => { await openStatus(); await click(
 describe('Preset Catalog: library', () => {
   it('shows every preset as a table row with its artwork, name and status, and lists each status in the filter dropdown without a count', async () => {
     expect(names()).toEqual(['alpha', 'bravo', 'charlie', 'delta'])
-    expect(qa('.adm-list [data-preset-id]').every(row => row.tagName === 'TR' && row.querySelector('img.rv-preset-blueprint-image'))).toBe(true)
-    expect(qa('th').map(cell => cell.textContent)).toEqual(['', 'Scene', 'Status', 'Description', 'Engine', 'Category', 'Traits'])
+    // A row holds an empty frame for its thumbnail until it has stayed on screen a moment, so rows that only pass by during a fast scroll never draw one.
+    expect(qa('.adm-list [data-preset-id]').every(row => row.tagName === 'TR' && row.querySelector('.adm-thumb') && !row.querySelector('img'))).toBe(true)
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 260)) })
+    expect(qa('.adm-list [data-preset-id]').every(row => row.querySelector('img.rv-preset-blueprint-image'))).toBe(true)
+    expect(qa('th').map(cell => cell.textContent)).toEqual(['', 'Scene', 'Status', 'Description', 'Engine', 'Category', 'Traits', 'Actions'])
     expect(q('[data-preset-id="cinema2:alpha"]')!.getAttribute('data-status')).toBe('published')
     expect(q('[data-preset-id="cinema2:bravo"]')!.getAttribute('data-status')).toBe('draft')
     expect(q('[data-preset-id="cinema2:charlie"]')!.getAttribute('data-status')).toBe('unset')
@@ -203,6 +206,42 @@ describe('Preset Catalog: library', () => {
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
     expect(q('.adm-bulk-editor')).toBeNull()
     expect(q('.adm-preview-title h2')!.textContent).toBe('Alpha')
+  })
+
+  it('starts with the right-hand panel hidden, and the Actions button in each row shows it, switches it to another scene, and hides it', async () => {
+    const panel = () => q<HTMLElement>('.adm-detail')!
+    const split = () => q('.adm-split--catalog')!
+    const header = qa('.adm-preset-table th').at(-1)!
+    expect(header.textContent).toBe('Actions')
+    expect(panel().hidden).toBe(true)
+    expect(split().getAttribute('data-details')).toBe('closed')
+    expect(qa('.adm-preset-table tbody tr').every(row => row.lastElementChild!.classList.contains('adm-cell-actions'))).toBe(true)
+    expect(byLabel('Show details for Alpha').getAttribute('aria-expanded')).toBe('false')
+    expect(byLabel('Show details for Alpha').getAttribute('aria-controls')).toBe(panel().id)
+
+    await click(byLabel('Show details for Bravo'))
+    expect(panel().hidden).toBe(false)
+    expect(split().getAttribute('data-details')).toBe('open')
+    expect(q('.adm-preview-title h2')!.textContent).toBe('Bravo')
+    expect(byLabel('Hide details for Bravo').getAttribute('aria-expanded')).toBe('true')
+    expect(byLabel('Show details for Alpha').getAttribute('aria-expanded')).toBe('false')
+
+    // Another scene's button switches the panel to it and leaves it open.
+    await click(byLabel('Show details for Charlie'))
+    expect(panel().hidden).toBe(false)
+    expect(q('.adm-preview-title h2')!.textContent).toBe('Charlie')
+
+    await click(byLabel('Hide details for Charlie'))
+    expect(panel().hidden).toBe(true)
+    expect(split().getAttribute('data-details')).toBe('closed')
+  })
+
+  it('keeps the checked scenes in the bulk editor when the panel is shown, and does not open the panel by itself', async () => {
+    await click(byLabel('Select Charlie for bulk actions'))
+    expect(q<HTMLElement>('.adm-detail')!.hidden).toBe(true)
+    await click(byLabel('Show details for Alpha'))
+    expect(q<HTMLElement>('.adm-detail')!.hidden).toBe(false)
+    expect(q('.adm-bulk-title')!.textContent).toContain('1 scene selected')
   })
 
   it('sorts ascending or descending: the icon beside the sort dropdown flips the order and its arrow', async () => {

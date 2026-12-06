@@ -156,6 +156,8 @@
 /* Presets tab: the User Accounts layout (table on the left, the open preset on the right). */
 .adm-catalog-shell > .adm-subtabs, .adm-pc > .adm-subtabs { padding: 8px 16px 0; max-width: 300px; flex: 0 0 auto; }
 .adm-split--catalog { grid-template-columns: minmax(0, 1fr) 420px; }
+.adm-split--catalog[data-details='closed'] { grid-template-columns: minmax(0, 1fr); }
+.adm-detail--preset[hidden] { display: none; }
 .adm-split--catalog .adm-toolbar { gap: 12px; }
 /* Menus are body portals: the toolbar does not need an internal scrolling box.
    Wrap when the catalog column is narrow instead of introducing a scrollbar at its right edge. */
@@ -172,14 +174,14 @@
 .adm-filter-grid > * { min-width: 0; }
 .adm-sort-control { display: flex; align-items: flex-end; gap: 2px; }
 .adm-sort-control .dv-underline-dropdown, .adm-sort-control .drm-dropdown { flex: 1 1 auto; min-width: 0; }
-.adm-sort-direction { all: unset; flex: 0 0 auto; display: grid; place-items: center; box-sizing: border-box; width: 22px; height: 22px; margin-bottom: 3px; border-radius: 4px; color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); cursor: pointer; }
+.adm-sort-direction { all: unset; flex: 0 0 auto; display: grid; place-items: center; box-sizing: border-box; width: 22px; height: 22px; margin-bottom: 7px; border-radius: 4px; color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); cursor: pointer; }
 .adm-sort-direction:hover { color: var(--color-primary, #4ac7db); }
 .adm-sort-direction:focus-visible { outline: 2px solid var(--color-primary, #4ac7db); outline-offset: 1px; }
 .adm-filter-grid .adm-search { max-width: none; }
 .adm-status-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; flex: 0 0 auto; }
 .adm-status-row .adm-link:disabled { opacity: 0.4; cursor: default; }
 .adm-split--catalog .adm-list { padding: 0; }
-.adm-preset-table { table-layout: fixed; min-width: 980px; }
+.adm-preset-table { table-layout: fixed; min-width: 1064px; }
 .adm-preset-table td { vertical-align: middle; padding-block: 12px; }
 .adm-preset-table th { padding-block: 9px; background: rgba(255, 255, 255, 0.035); border-bottom: 1px solid rgba(255, 255, 255, 0.14); color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); font: 700 11px/1 var(--type-tab-family, var(--font-ui)); letter-spacing: 0.1em; text-transform: uppercase; }
 /* Fixed column widths; the description takes what is left. */
@@ -190,8 +192,19 @@
 .adm-preset-table .adm-col-engine { width: 100px; }
 .adm-preset-table .adm-col-category { width: 140px; }
 .adm-preset-table .adm-col-traits { width: 140px; }
+.adm-preset-table .adm-col-actions { width: 84px; text-align: center; }
+.adm-preset-table .adm-cell-actions { text-align: center; }
+.adm-row-action { all: unset; display: inline-grid; place-items: center; box-sizing: border-box; width: 30px; height: 30px; border-radius: 6px; color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); cursor: pointer; }
+.adm-row-action:hover, .adm-row-action[aria-expanded='true'] { color: var(--color-primary, #4ac7db); }
+.adm-row-action:hover { background: rgba(154, 178, 188, 0.12); }
+.adm-row-action:focus-visible { outline: 2px solid var(--color-primary, #4ac7db); outline-offset: 1px; }
 .adm-preset-table .adm-cell-scene { overflow: hidden; }
-.adm-preset-table .adm-row-button { max-width: 100%; min-width: 0; gap: 12px; text-align: left; }
+/* Every row is one height, which is what lets the list draw only the rows near the viewport (useWindowedRows.ts). */
+.adm-preset-table tbody tr[data-preset-id] { height: 76px; }
+.adm-preset-table td { overflow: hidden; }
+.adm-row-spacer { pointer-events: none; }
+.adm-row-spacer td { padding: 0 !important; border: 0 !important; }
+.adm-preset-table .adm-row-button { display: flex; max-width: 100%; min-width: 0; gap: 12px; text-align: left; }
 .adm-preset-table .adm-row-text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
 .adm-preset-table .adm-row-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: anywhere; color: var(--color-text-strong, #e8f4f8); font-weight: 600; letter-spacing: 0.04em; line-height: 1.25; text-transform: uppercase; }
 .adm-preset-table .adm-cell-muted { color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); }

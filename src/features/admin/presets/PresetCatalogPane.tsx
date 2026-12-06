@@ -11,10 +11,11 @@ import { LibrarySearchRow } from '../../../components/vyzualz/react/controls/Lib
 import { UnderlineDropdown } from '../../../components/vyzualz/react/controls/UnderlineDropdown'
 import type { PresetMetadataRow } from '../../presetCatalog/presetMetadata'
 import { AdminHeaderActions } from '../AdminHeaderActions'
-import { AdminPresetTableRow, AdminPresetTile, type ShownPreset } from './PresetCatalogCards'
+import { AdminPresetTableRow, AdminPresetTile, CATALOG_DETAILS_ID, type ShownPreset } from './PresetCatalogCards'
 import { PresetCatalogBulkEditor } from './PresetCatalogBulkEditor'
 import { PresetCatalogInspector } from './PresetCatalogInspector'
 import { PresetCatalogSummary } from './PresetCatalogSummary'
+import { useWindowedRows } from './useWindowedRows'
 import {
   ALL, EMPTY_BULK_CHANGE, NO_PACK, NO_TRAIT, STATUS_LABELS, STATUS_ORDER, SWITCHED_OFF, applyBulkToEdit, currentEdit, describeBulkChange, filterAdminPresets, isBulkChangeEmpty, isEditChanged, parseTags, rowFromEdit, rowWithStatus, sortAdminPresets, sortTraits, validateBulkChange, validateEdit,
   type AdminPreset, type BulkChange, type CatalogPack, type PresetEdit, type PresetTrait, type PresetFilter, type PresetSortKey, type PublicationStatus,
@@ -67,6 +68,8 @@ const errorText = (reason: unknown) => (reason instanceof Error ? reason.message
 export function PresetCatalogPane({ presets, packs, traits, section, active = true, onSave, onSaveMany, onAddToPack, onRemoveFromPack, onAddTrait, onRemoveTrait, onAddTraitMany, onRemoveTraitMany, onAddToPackMany, onRemoveFromPackMany }: Props) {
   const [filter, setFilter] = useState<PresetFilter>({ query: '', engine: ALL, category: ALL, packId: ALL, traitId: ALL, status: ALL })
   const [sort, setSort] = useState<PresetSortKey>('name')
+  // The right-hand panel (the inspector, or the bulk editor while scenes are checked) starts hidden; the Actions button in a row shows and hides it.
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const [direction, setDirection] = useState<'asc' | 'desc'>('asc')
   const [view, setView] = useState<LibraryView>('list')
   // Opens on the first preset (by name), so the detail panel is never empty on arrival.
@@ -117,6 +120,7 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
     })
   }
 
+  const rowWindow = useWindowedRows(visible.length, view === 'list')
   const toggleChecked = (id: string) => setChecked(current => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next })
   const allVisibleChecked = visible.length > 0 && visible.every(preset => checked.has(preset.record.id))
   const checkedPresets = useMemo(() => presets.filter(preset => checked.has(preset.record.id)), [presets, checked])
@@ -192,7 +196,7 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
     event.preventDefault()
     const index = visible.findIndex(preset => preset.record.id === selectedId)
     const next = visible[Math.min(visible.length - 1, Math.max(0, index + (event.key === 'ArrowDown' ? 1 : -1)))]
-    if (next) setSelectedId(next.record.id)
+    if (next) { setSelectedId(next.record.id); rowWindow.ensureVisible(visible.indexOf(next)) }
   }
   const onRootKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') { event.preventDefault(); if (changedPresets.length > 0 && !busy) void saveAll() }
@@ -203,6 +207,11 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
     preset, shown: shownFor(preset), active: preset.record.id === selectedId, checked: checked.has(preset.record.id), changed: changedIds.has(preset.record.id),
     onSelect: () => setSelectedId(preset.record.id), onToggleChecked: () => toggleChecked(preset.record.id),
   })
+  /** Opens the panel on this scene, switches it to this scene if another one is showing, and hides it when this scene is the one showing. */
+  const toggleDetails = (id: string) => {
+    if (detailsOpen && selectedId === id) setDetailsOpen(false)
+    else { setSelectedId(id); setDetailsOpen(true) }
+  }
   const toggleAllVisible = () => setChecked(current => { const next = new Set(current); for (const preset of visible) { if (allVisibleChecked) next.delete(preset.record.id); else next.add(preset.record.id) } return next })
   const traitLabelsFor = (preset: AdminPreset) => sortTraits(traits).filter(trait => preset.traitIds.includes(trait.id)).map(trait => trait.label)
   const publishCount = targets.length
@@ -217,7 +226,7 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
         <HeaderIconKey label="Discard unsaved changes" icon={<HeaderActionIcon action="reset" />} danger disabled={busy || changedPresets.length === 0} onClick={discardAll} />
       </AdminHeaderActions>}
       {section}
-      <div className="adm-split adm-split--catalog">
+      <div className="adm-split adm-split--catalog" data-details={detailsOpen ? 'open' : 'closed'}>
         <section className="adm-main adm-browser" aria-label="Scenes">
           <div className="adm-filter-grid">
             <LibrarySearchRow value={filter.query} onChange={value => patchFilter({ query: value })} placeholder="Search scenes" label="Search scenes" clearable className="adm-search" />
@@ -248,7 +257,7 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
             <span className="adm-count" role="status" aria-live="polite"><strong>{visible.length.toLocaleString()}</strong> of {presets.length.toLocaleString()} scenes</span>
             <LibraryViewToggle view={view} onChange={setView} />
           </div>
-          <div className="adm-table-wrap adm-list" aria-live="polite" onKeyDown={moveSelection}>
+          <div className="adm-table-wrap adm-list" aria-live="polite" onKeyDown={moveSelection} ref={rowWindow.wrapRef}>
             {visible.length === 0 ? <div className="pmv-empty">No scenes match.</div> : view === 'grid'
               ? <div className="adm-grid">{visible.map(preset => <AdminPresetTile key={preset.record.id} {...cardProps(preset)} />)}</div>
               : (
@@ -259,15 +268,19 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
                         <input className="adm-checkbox" type="checkbox" checked={allVisibleChecked} ref={node => { if (node) node.indeterminate = !allVisibleChecked && visible.some(preset => checked.has(preset.record.id)) }}
                           onChange={toggleAllVisible} aria-label="Select all shown scenes for bulk actions" />
                       </th>
-                      <th scope="col" className="adm-col-scene">Scene</th><th scope="col" className="adm-col-status">Status</th><th scope="col">Description</th><th scope="col" className="adm-col-engine">Engine</th><th scope="col" className="adm-col-category">Category</th><th scope="col" className="adm-col-traits">Traits</th>
+                      <th scope="col" className="adm-col-scene">Scene</th><th scope="col" className="adm-col-status">Status</th><th scope="col">Description</th><th scope="col" className="adm-col-engine">Engine</th><th scope="col" className="adm-col-category">Category</th><th scope="col" className="adm-col-traits">Traits</th><th scope="col" className="adm-col-actions">Actions</th>
                     </tr>
                   </thead>
-                  <tbody>{visible.map(preset => <AdminPresetTableRow key={preset.record.id} {...cardProps(preset)} traitLabels={traitLabelsFor(preset)} />)}</tbody>
+                  <tbody>
+                    {rowWindow.topPad > 0 && <tr className="adm-row-spacer" aria-hidden="true" style={{ height: rowWindow.topPad }}><td colSpan={8} /></tr>}
+                    {visible.slice(rowWindow.first, rowWindow.last).map(preset => <AdminPresetTableRow key={preset.record.id} {...cardProps(preset)} traitLabels={traitLabelsFor(preset)} detailsShown={detailsOpen && preset.record.id === selectedId} onToggleDetails={() => toggleDetails(preset.record.id)} />)}
+                    {rowWindow.bottomPad > 0 && <tr className="adm-row-spacer" aria-hidden="true" style={{ height: rowWindow.bottomPad }}><td colSpan={8} /></tr>}
+                  </tbody>
                 </table>
               )}
           </div>
         </section>
-        <aside className="adm-detail adm-detail--preset" aria-label="Scene details">
+        <aside id={CATALOG_DETAILS_ID} className="adm-detail adm-detail--preset" aria-label="Scene details" hidden={!detailsOpen}>
           <div className="adm-detail-scroll rv-inspector-scroll">
           {checkedPresets.length > 0 ? (
             <PresetCatalogBulkEditor targets={checkedPresets} packs={packs} traits={traits} change={bulk} problems={bulkProblems} busy={busy} onChange={patchBulk} onApply={requestBulk} onReset={() => setBulk(EMPTY_BULK_CHANGE)} />
