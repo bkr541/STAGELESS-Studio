@@ -25,7 +25,13 @@ export function cinema2DustPosition(out: Three.Vector3, rest: Three.Vector3, ext
   let px = x, py = y, pz = z
   if (pattern === 0) { px = x * (1 + strength) + Math.sin(seed + t) * .12; py = y * (1 + strength) + Math.cos(seed * .7 + t) * .12; pz = z + Math.sin(seed * .3 + t) * .35 }
   if (pattern === 1) { px = x + Math.cos(seed + t) * .25; py = y + .35 + (Math.sin(seed) * .5 + .5) * strength * .55; pz = z + Math.sin(seed + t) * .25 }
-  if (pattern === 2) { const angle = seed + t; px = Math.cos(angle) * (.55 + z * .18); py = y * .5 + Math.sin(angle * 2) * .18; pz = Math.sin(angle) * (.55 + z * .18) }
+  if (pattern === 2) {
+    const grain = cinema2GrainSeed(index), latitude = Math.asin(grain * 2 - 1)
+    const angle = ((grain * 251.7) % 1) * Math.PI * 2 + t * .45 + Math.sin(latitude * 3 - t * .2) * .35
+    const lat = latitude + Math.sin(angle * 3 + t * .35) * .12
+    const radius = .56 + Math.sin(angle * 5 + lat * 4 + t * .6) * .045
+    px = Math.cos(lat) * Math.cos(angle) * radius; py = Math.sin(lat) * radius * .85; pz = Math.cos(lat) * Math.sin(angle) * radius
+  }
   if (pattern === 3) { const side = x < 0 ? -1 : 1; px = side * (.37 + Math.sin(seed + t) * .15); py = y * .6 + Math.cos(seed * .3 + t) * .42; pz = z + Math.sin(seed + t * side) * .28 }
   if (pattern === 4) { px = x + Math.cos(y * 6 + t) * .23; py = y + Math.sin(x * 8 + t) * .23; pz = z + Math.sin(x * 5 + y * 5 + t) * .4 }
   if (pattern === 5) { px = x * .45 + Math.cos(seed + t * .4) * .19; py = y * .45 + Math.sin(seed * .7 + t * .6) * .19; pz = z * .45 + Math.sin(seed + t) * .23 }
@@ -78,22 +84,23 @@ export class Cinema2UserModelDustDissolve {
   dispose(): void { for (const restore of this.restore.splice(0)) restore() }
 }
 
-/** Circular, soft-edged grains with per-particle release opacity, using the standard PointsMaterial path. */
-export function decorateCinema2DustPoints(material: Three.PointsMaterial, uniforms?: Cinema2DustUniforms): void {
-  material.onBeforeCompile = shader => {
-    shader.vertexShader = 'attribute float c2DustAlpha; varying float vC2DustAlpha;\n' + shader.vertexShader
-    if (uniforms) {
-      Object.assign(shader.uniforms, uniforms)
-      shader.vertexShader = `attribute float c2Seed; uniform float c2Extent, c2Release, c2Spread, c2Time, c2Pattern, c2Motion, c2Turbulence, c2Density, c2Impulse, c2FlowBias; varying float vC2Seed;
-` + shader.vertexShader
-      shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-        vec3 q = position / c2Extent;
-        float t = c2Time, seed = c2Seed * 6.2831853;
-        float release = smoothstep(c2DustAlpha - .035, c2DustAlpha + .035, c2Release);
+/** Original runtime adaptation of the inspected flow/arc references; no Blender graph or material data is embedded. */
+export const CINEMA2_DUST_MOTION_GLSL = `
+uniform float c2Extent, c2Release, c2Spread, c2Time, c2Pattern, c2Motion, c2Turbulence, c2Impulse, c2FlowBias;
+vec3 cinema2DustGrainPosition(vec3 rest, float rank, float grain) {
+        vec3 q = rest / c2Extent;
+        float t = c2Time, seed = grain * 6.2831853;
+        float release = smoothstep(rank - .035, rank + .035, c2Release);
         if (c2Release >= .99999) release = 1.;
         vec3 target = q * (1. + c2Motion) + vec3(cos(seed), sin(seed * 2.), sin(seed)) * .24;
-        if (c2Pattern > .5) target = q + vec3(cos(seed+t)*.2, .35 + c2Seed*.45, sin(seed+t)*.2);
-        if (c2Pattern > 1.5) target = vec3(cos(seed+t)*(.55+q.z*.2), q.y*.5, sin(seed+t)*(.55+q.z*.2));
+        if (c2Pattern > .5) target = q + vec3(cos(seed+t)*.2, .35 + grain*.45, sin(seed+t)*.2);
+        if (c2Pattern > 1.5) {
+          float latitude = asin(clamp(grain * 2. - 1., -1., 1.));
+          float angle = fract(grain * 251.7) * 6.2831853 + t * .45 + sin(latitude * 3. - t * .2) * .35;
+          float lat = latitude + sin(angle * 3. + t * .35) * .12;
+          float radius = .56 + sin(angle * 5. + lat * 4. + t * .6) * .045;
+          target = vec3(cos(lat)*cos(angle), sin(lat)*.85, cos(lat)*sin(angle)) * radius;
+        }
         if (c2Pattern > 2.5) target = vec3(sign(q.x)*(.37+cos(seed+t)*.15), q.y*.6+sin(seed+t)*.42, q.z+sin(seed+t)*.2);
         if (c2Pattern > 3.5) target = q + vec3(cos(q.y*6.+t),sin(q.x*8.+t),sin((q.x+q.y)*5.+t))*.28;
         if (c2Pattern > 4.5) target = q*.45 + vec3(cos(seed+t*.4),sin(seed+t*.6),sin(seed+t))*.2;
@@ -106,22 +113,40 @@ export function decorateCinema2DustPoints(material: Three.PointsMaterial, unifor
         target += q / max(.12, radial) * c2Impulse * wave * .25;
         target.y += c2FlowBias * c2Spread * .5;
         target /= max(1., length(target)/.92);
-        transformed = mix(position, target*c2Extent, c2Spread*release);
+        return mix(rest, target*c2Extent, c2Spread*release);
+
+}
+`
+
+/** Circular, soft-edged grains with per-particle release opacity, using the standard PointsMaterial path. */
+export function decorateCinema2DustPoints(material: Three.PointsMaterial, uniforms?: Cinema2DustUniforms): void {
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = 'attribute float c2DustAlpha; varying float vC2DustAlpha;\n' + shader.vertexShader
+    if (uniforms) {
+      Object.assign(shader.uniforms, uniforms)
+      shader.vertexShader = `attribute float c2Seed; varying float vC2Seed, vC2FlowBand;
+${CINEMA2_DUST_MOTION_GLSL}
+` + shader.vertexShader
+      shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        transformed = cinema2DustGrainPosition(position, c2DustAlpha, c2Seed);
+        vec3 flow = normalize(transformed + vec3(.00001));
+        float band = .5 + .5 * sin(atan(flow.z, flow.x) * 4. + asin(clamp(flow.y, -1., 1.)) * 6. - c2Time * .8);
+        vC2FlowBand = c2Pattern > 1.5 && c2Pattern < 2.5 ? .7 + .7 * pow(band, 5.) : 1.;
         vC2Seed = c2Seed;
       `)
       shader.vertexShader = shader.vertexShader.replace('gl_PointSize = size;', 'gl_PointSize = size * mix(.55, 1.55, c2Seed);')
-      shader.fragmentShader = 'varying float vC2Seed; uniform float c2Density, c2Sparkle, c2Time;\n' + shader.fragmentShader
+      shader.fragmentShader = 'varying float vC2Seed, vC2FlowBand; uniform float c2Density, c2Sparkle, c2Time;\n' + shader.fragmentShader
     }
     shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', uniforms ? '#include <begin_vertex>\nvC2DustAlpha = smoothstep(c2DustAlpha - .035, c2DustAlpha + .035, c2Release); if(c2Release >= .99999) vC2DustAlpha = 1.;' : '#include <begin_vertex>\nvC2DustAlpha = c2DustAlpha;')
     shader.fragmentShader = 'varying float vC2DustAlpha;\n' + shader.fragmentShader
     shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       float dustRadius = length(gl_PointCoord - vec2(.5)) * 2.0;
       diffuseColor.a *= vC2DustAlpha * (1.0 - smoothstep(.15, 1.0, dustRadius));
-      ${uniforms ? 'diffuseColor.rgb *= mix(.65, 1.35, vC2Seed) * (1. + c2Sparkle * .4 * pow(.5 + .5 * sin(vC2Seed * 89. + c2Time * 2.), 4.)); diffuseColor.a *= mix(.7, 1., vC2Seed) * mix(1., .7, c2Density);' : ''}
+      ${uniforms ? 'diffuseColor.rgb *= vC2FlowBand * mix(.65, 1.35, vC2Seed) * (1. + c2Sparkle * .4 * pow(.5 + .5 * sin(vC2Seed * 89. + c2Time * 2.), 4.)); diffuseColor.a *= mix(.7, 1., vC2Seed) * mix(1., .7, c2Density);' : ''}
       if (diffuseColor.a < .004) discard;
     `)
   }
-  material.customProgramCacheKey = () => uniforms ? 'c2-model-dust-grain-gpu-v3' : 'c2-model-dust-grain-v1'
+  material.customProgramCacheKey = () => uniforms ? 'c2-model-dust-grain-gpu-v4' : 'c2-model-dust-grain-v1'
 }
 
 /** A progressive permutation of the existing area-stratified surface samples. */

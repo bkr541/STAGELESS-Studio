@@ -286,7 +286,7 @@ The six model previews are:
 | Preview | Representation and behavior to evaluate |
 | --- | --- |
 | 3D Form | Original model materials and bounded whole-model presentation |
-| 3D Dust | Model-derived point representation with scattering and reconstruction behavior |
+| 3D Dust | Model-derived particles with scattering and reconstruction, a flowing Halo Orbit envelope, and build/drop lightning controlled by Lightning Intensity |
 | 3D Hologram | Wireframe/scan and projection treatment based on the selected geometry |
 | 3D Shatter | Prepared model fragments and separation/reassembly; not a physical destruction simulator |
 | 3D Slices | Model-derived cuts/layers, with cap behavior constrained by valid contours |

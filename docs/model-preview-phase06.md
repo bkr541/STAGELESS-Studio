@@ -555,3 +555,17 @@ Two more were not built:
 - **Not confirmed by that render:**
   - The Dust vortex is not visible in the late-build frame.
   - Motion-only moments (Shatter's slow motion and release, the hologram breakdown flicker) cannot be judged from still frames.
+
+## 3D Dust flowing envelope and lightning (2026-12-06)
+
+Halo Orbit now distributes released model grains over a flowing spherical envelope, with latitude-dependent circulation, small surface waves and bright current bands. It uses the existing Particle Drift, Turbulence, Size, palette and Glow controls. Each grain retains its model surface position and release rank, so gathering still restores the original model. Other pattern names, order, saved identifiers and particle budgets remain unchanged.
+
+Lightning Intensity (0–1, default 0.5) adds a single batch of depth-tested additive ribbons between sampled model particles. Both endpoints use the exact same GPU displacement function and musical phase as the grains; there is no per-frame surface search or CPU particle simulation. Filaments have a faint dissolved-state presence, charge during builds and receive a brief drop envelope from the existing shared choreography. Master Intensity, Preset Elements, Atmosphere Intensity and zero Movement also suppress lightning. The ribbons live inside the dust representation so transforms, model replacement, transitions and disposal follow the model.
+
+Quality tiers draw 4 / 8 / 16 arcs, each with 24 segments. Resident ribbon attributes occupy 147,456 bytes (144 KiB) and are allocated once per dust representation. Quality changes only change the draw range. Existing dust budgets remain 4,096 / 16,384 / 32,768 grains.
+
+Implementation: `Cinema2UserModelFormDust.ts` owns shared grain displacement; `Cinema2DustArcs.ts` builds the ribbons; `Cinema2UserModelPreviewEffects.ts` owns their lifecycle; `Cinema2ModelPresetChoreography.ts` supplies build/drop charge.
+
+Visual references were the user-supplied `Sphere_of_Flowing_Particles.blend` and `Lightning_Arcs_Generator.blend`. The implementation is newly authored TypeScript/GLSL; it does not embed their node graphs, materials, geometry or binaries. The sphere file contains a connected particle simulation loop despite its description saying no simulation is needed. This runtime adapts its visual ideas procedurally rather than reproducing that simulation. Its metadata names Bipro Fx and `royalty_free`; the lightning file has no populated embedded license. No source asset is redistributed or added to the repository.
+
+Validation: 47 focused Form/Dust, unified-model and preview-choreography tests passed; the 24 Form/Dust tests passed again after the render-driven flow/ribbon correction. TypeScript and focused ESLint passed. A real Cinema runtime WebGL capture checked a private model and the shipped logo, build/drop lighting, Lightning Intensity at zero, reassembly and all three quality modes; no shader errors or module diagnostics occurred. Ignored evidence is under `artifacts/dust-flow-lightning/`. Asset audit: zero policy violations; runtime binary storage change is +0 bytes. GPU performance on physical target hardware has not been profiled; the browser check used software WebGL.

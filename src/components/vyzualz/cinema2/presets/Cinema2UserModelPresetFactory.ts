@@ -12,13 +12,13 @@ import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from './Cinema2AfterhoursPreset'
 export const CINEMA2_USER_MODEL_PREVIEW_DESCRIPTIONS = {
   form: 'Original saved PBR materials under neutral studio reflections, with six bounded whole-model choreographies.',
   shatter: 'The intact model fractures into moving geometry and reassembles to the original logo.',
-  dust: 'The original model dissolves into moving particles, gathers and reforms.',
+  dust: 'The original model dissolves into flowing particles with charged lightning accents, gathers and reforms.',
   hologram: 'The original model transitions into a holographic projection and resolves back to its original surfaces.',
   slices: 'The intact model separates into material-preserving sections and returns to its original geometry.',
   voxel: 'Mesh-intersecting voxel grids fill closed models; open models use an explicitly diagnosed surface shell.',
 } as const
 const PRESET_ELEMENTS_DESCRIPTION: Partial<Record<Cinema2UserModelPreviewKind, string>> = {
-  dust: 'Embers that drift down and glow where they land, and a vortex in builds. A build pulls the dust in; the drop blows it out.',
+  dust: 'Embers drift around the model and a vortex forms in builds. Lightning charges through builds and bursts on drops; Halo Orbit flows around a particle envelope.',
   hologram: 'A floor projector with its light cone, rising rings and data rain. Snares glitch the hologram, the drop flashes and scans it, and a breakdown flickers it.',
   shatter: 'Glints around the model, sparks on kicks and floor debris. The shards slow to near stillness just before the drop, then burst apart on it.',
   slices: 'A laser plane sweeping through the model, light from the cuts and floor stripes. A build stacks the slices; the drop opens them with laser fans.',
@@ -46,6 +46,7 @@ export function createCinema2UserModelPreset(kind: Cinema2UserModelPreviewKind):
       parameter('dustDrift', 'Particle Drift', 'float', .35, 'effects', { order: 1, min: 0, max: 1, step: .01 }),
       parameter('dustSize', 'Particle Size', 'float', 1.4, 'effects', { order: 3, min: 0.25, max: 3, step: 0.01 }),
       parameter('dustTurbulence', 'Particle Turbulence', 'float', 0.5, 'effects', { order: 4, min: 0, max: 2, step: 0.01 }),
+      parameter('dustArcIntensity', 'Lightning Intensity', 'float', .5, 'effects', { order: 5, min: 0, max: 1, step: .01, description: 'Electrical filaments between model particles. Charges during builds and bursts on drops; 0 hides lightning.' }),
     ],
     hologram: [
       parameter('hologramLines', 'Structural / Scan Line Density', 'float', 1, 'effects', { order: 2, min: .25, max: 2, step: .01 }),
@@ -114,7 +115,7 @@ export function createCinema2UserModelPreset(kind: Cinema2UserModelPreviewKind):
     ] },
     environment: { ...base.authored.environment!, fog: { mode: 'exponential', color: [0,0,0,1], density: 0 }, controls: { backgroundColor: cinema2Ref(id('background')) } },
     parameters,
-    modules: [{ id: moduleId, typeId: CINEMA2_THREE_SCENE_MODULE_TYPE_ID, version: 1, parameters: { ...moduleParameters, standardChoreography:true,choreographyRate:1,shardImpulse:0,dustImpulse:0,dustSparkle:0,hologramInterference:0,hologramDistortion:0,hologramFlash:0,sliceImpulse:0,stageBackground: [.025, .035, .045, 1], userModel: 'default-model', effectPose: 'logo-cycle', emission: kind === 'dust' || kind === 'hologram' ? .45 : 0, opacity: kind === 'hologram' ? .65 : 1 }, parameterBindings: { ...bindings, userModel: cinema2Ref(id('model')), stageBackground: cinema2Ref(id('background')) }, config: { ...base.moduleConfig, environment: CINEMA2_STUDIO_NEUTRAL_ENVIRONMENT_ASSET_ID, userModel: { ...base.moduleConfig.userModel, neutralFloor: false, defaultAsset: CINEMA2_STAGELESS_LOGO_ASSET_ID }, userModelPreview: kind, hdr: true } }],
+    modules: [{ id: moduleId, typeId: CINEMA2_THREE_SCENE_MODULE_TYPE_ID, version: 1, parameters: { ...moduleParameters, standardChoreography:true,choreographyRate:1,shardImpulse:0,dustImpulse:0,dustSparkle:0,...(kind==='dust'?{dustArcCharge:0}:{}),hologramInterference:0,hologramDistortion:0,hologramFlash:0,sliceImpulse:0,stageBackground: [.025, .035, .045, 1], userModel: 'default-model', effectPose: 'logo-cycle', emission: kind === 'dust' || kind === 'hologram' ? .45 : 0, opacity: kind === 'hologram' ? .65 : 1 }, parameterBindings: { ...bindings, userModel: cinema2Ref(id('model')), stageBackground: cinema2Ref(id('background')) }, config: { ...base.moduleConfig, environment: CINEMA2_STUDIO_NEUTRAL_ENVIRONMENT_ASSET_ID, userModel: { ...base.moduleConfig.userModel, neutralFloor: false, defaultAsset: CINEMA2_STAGELESS_LOGO_ASSET_ID }, userModelPreview: kind, hdr: true } }],
     ...createCinema2ModelCinematicGraph(prefix, id, base.root, true),
     choreography:{tempoSyncParameter:cinema2Ref(id('bpmSync')),rules:cinema2ModelPresetChoreography(prefix,moduleId,kind)},
   }

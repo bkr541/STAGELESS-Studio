@@ -14,6 +14,9 @@ const data = vi.hoisted(() => ({
   saves: [] as { key: string; status: string | null; name: string | null; before: number }[],
   packs: [] as { id: string; name: string; description: string | null; display_order: number; thumbnail_path?: string | null; subtitle?: string | null }[],
   members: [] as { pack_id: string; engine_id: string; preset_key: string; position: number }[],
+  traits: [] as { id: string; label: string; description: string | null; icon_key: string; trait_group: string | null; display_order: number; active: boolean }[],
+  traitAssignments: [] as { engine_id: string; preset_key: string; trait_id: string }[],
+  traitsError: null as string | null,
   failOn: null as string | null,
   uploads: [] as { id: string; name: string }[],
 }))
@@ -43,6 +46,15 @@ vi.mock('./presetsApi', () => ({
     const others = current.filter(entry => !(entry.engine_id === engineId && entry.preset_key === presetKey))
     return row ? [...others, row] : others
   },
+  loadTraits: async () => { if (data.traitsError) throw new Error(data.traitsError); return data.traits },
+  loadTraitAssignments: async () => data.traitAssignments,
+  createTrait: async (trait: typeof data.traits[number] extends infer T ? Omit<T & object, 'active'> : never) => { const created = { ...trait, active: true }; data.traits = [...data.traits, created]; return created },
+  updateTrait: async (id: string, patch: Partial<typeof data.traits[number]>) => { const saved = { ...data.traits.find(trait => trait.id === id)!, ...patch }; data.traits = data.traits.map(trait => trait.id === id ? saved : trait); return saved },
+  deleteTrait: async (id: string) => { data.traits = data.traits.filter(trait => trait.id !== id); data.traitAssignments = data.traitAssignments.filter(item => item.trait_id !== id) },
+  addTraitAssignments: async (assignments: typeof data.traitAssignments) => { data.traitAssignments = [...data.traitAssignments, ...assignments.filter(item => !data.traitAssignments.some(existing => existing.preset_key === item.preset_key && existing.trait_id === item.trait_id))] },
+  removeTraitAssignments: async (engineId: string, traitId: string, keys: string[]) => { data.traitAssignments = data.traitAssignments.filter(item => !(item.engine_id === engineId && item.trait_id === traitId && keys.includes(item.preset_key))) },
+  addTraitAssignment: async (assignment: typeof data.traitAssignments[number]) => { data.traitAssignments = [...data.traitAssignments, assignment]; return assignment },
+  removeTraitAssignment: async (assignment: typeof data.traitAssignments[number]) => { data.traitAssignments = data.traitAssignments.filter(item => !(item.preset_key === assignment.preset_key && item.trait_id === assignment.trait_id)) },
   PACK_IMAGE_ACCEPT: 'image/jpeg,image/png,image/webp',
   loadPackArtwork: async () => new Blob(['test'], { type: 'image/png' }),
   uploadPackArtwork: async (pack: typeof data.packs[number], file: File) => {
@@ -68,7 +80,7 @@ const click = async (element: Element | null) => { expect(element).not.toBeNull(
 
 beforeEach(async () => {
   for (const event of useNotificationStore.getState().events.admin) useNotificationStore.getState().dismissEvent('admin', event.id)
-  data.rows = []; data.saves = []; data.uploads = []; data.failOn = null; data.packs = [{ id: 'p1', name: 'Starters', description: 'The first pack.', display_order: 1 }]; data.members = [{ pack_id: 'p1', engine_id: 'cinema2', preset_key: 'bravo', position: 1 }]
+  data.rows = []; data.saves = []; data.uploads = []; data.failOn = null; data.traitsError = null; data.traitAssignments = [{ engine_id: 'cinema2', preset_key: 'bravo', trait_id: 'world' }]; data.traits = [{ id: 'world', label: '3D World', description: 'A real 3D space.', icon_key: 'trait-world', trait_group: 'Look', display_order: 10, active: true }, { id: 'custom-text', label: 'Custom Text', description: null, icon_key: 'trait-text', trait_group: 'Bring your own', display_order: 20, active: true }]; data.packs = [{ id: 'p1', name: 'Starters', description: 'The first pack.', display_order: 1 }]; data.members = [{ pack_id: 'p1', engine_id: 'cinema2', preset_key: 'bravo', position: 1 }]
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
   await act(async () => root.render(<ApplicationWorkspaceFrame appView="admin" onAppViewChange={() => {}}><AdminView /></ApplicationWorkspaceFrame>))
   await until(() => !!q('[data-testid="admin-view"]'))
@@ -215,12 +227,106 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     expect(qa('.adm-header-actions button').map(button => button.getAttribute('aria-label'))[0]).toBe('Save changes (1)')
   })
 
-  it('places the search and all five dropdowns in one filter grid and supports reduced motion', () => {
+  it('lists the master list of traits with how many scenes have each, and edits one from the header icons', async () => {
+    await click(qa('.adm-catalog-shell > [role="tablist"] [role="tab"]').find(tab => tab.textContent === 'Traits')!)
+    const pane = () => q('.adm-pane[data-active="true"]')!
+    expect(qa('.adm-pane[data-active="true"] .adm-card').map(card => card.textContent)).toEqual([expect.stringContaining('3D World'), expect.stringContaining('Custom Text')])
+    expect(pane().querySelector('.adm-card')!.textContent).toContain('1 scene')
+    expect(pane().querySelectorAll('.adm-card')[1]!.textContent).toContain('0 scenes')
+    expect(qa('.adm-header-actions button').map(button => button.getAttribute('aria-label'))).toEqual(['Save trait', 'Delete trait'])
+    expect((qa('.adm-header-actions button')[0] as HTMLButtonElement).disabled).toBe(true)
+    const labelInput = qa('.adm-pane[data-active="true"] .adm-detail .rv-ctrl-row').find(entry => entry.querySelector('label')?.textContent === 'Label')!.querySelector<HTMLInputElement>('input')!
+    await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(labelInput, '3D Space'); labelInput.dispatchEvent(new Event('input', { bubbles: true })) })
+    await click(qa('.adm-header-actions button')[0]!)
+    await until(() => data.traits[0]!.label === '3D Space')
+    expect(pane().querySelector('.adm-card')!.textContent).toContain('3D Space')
+  })
+
+  it('adds a trait to the master list with a key made from its label, and refuses a duplicate', async () => {
+    await click(qa('.adm-catalog-shell > [role="tablist"] [role="tab"]').find(tab => tab.textContent === 'Traits')!)
+    const input = q('.adm-pane[data-active="true"] .adm-new-pack input')! as HTMLInputElement
+    const type = async (value: string) => act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value); input.dispatchEvent(new Event('input', { bubbles: true })) })
+    await type('custom text')
+    expect(q('.adm-pane[data-active="true"] .adm-field-error')!.textContent).toContain('already exists')
+    await type('Build & Drop Hits')
+    expect(q('.adm-pane[data-active="true"]')!.textContent).toContain('Key: build-and-drop-hits')
+    await click(qa('.adm-pane[data-active="true"] .adm-new-pack button').find(button => button.textContent === 'Add Trait')!)
+    await until(() => data.traits.length === 3)
+    expect(data.traits[2]).toMatchObject({ id: 'build-and-drop-hits', label: 'Build & Drop Hits', icon_key: 'trait-build-and-drop-hits', display_order: 30 })
+  })
+
+  it('shows the traits a scene has in its summary, and assigns and removes them from the scene itself', async () => {
+    await click(qa('.adm-list [data-preset-id]').find(row => row.textContent?.includes('Bravo'))!)
+    expect(q('.adm-pane[data-active="true"] .adm-facts')!.textContent).toContain('Traits3D World')
+    const chips = () => qa('.adm-pane[data-active="true"] .adm-chips[aria-label="Traits this scene has"] li')
+    expect(chips().map(chip => chip.textContent)).toEqual([expect.stringContaining('3D World')])
+    await click(chips()[0]!.querySelector('button'))
+    await until(() => data.traitAssignments.length === 0)
+    expect(chips()).toHaveLength(0)
+    expect(q('.adm-pane[data-active="true"] .adm-facts')!.textContent).toContain('TraitsNone')
+  })
+
+  it('still opens the catalog when the traits cannot be read, and says why in the Traits tab', async () => {
+    await act(async () => root.unmount()); host.remove()
+    data.traitsError = 'relation "preset_traits" does not exist'
+    host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
+    await act(async () => root.render(<ApplicationWorkspaceFrame appView="admin" onAppViewChange={() => {}}><AdminView /></ApplicationWorkspaceFrame>))
+    await until(() => !!q('[data-testid="admin-view"]'))
+    await click(qa('[role="tab"]').find(tab => tab.textContent === 'Scene Catalog')!)
+    await until(() => !!q('.adm-pc'))
+    expect(qa('.adm-list [data-preset-id]')).toHaveLength(3)
+    await click(qa('.adm-catalog-shell > [role="tablist"] [role="tab"]').find(tab => tab.textContent === 'Traits')!)
+    expect(q('.adm-pane[data-active="true"]')!.textContent).toContain('Traits are not available yet')
+    expect(q('.adm-pane[data-active="true"]')!.textContent).toContain('0074')
+  })
+
+  const options = () => [...document.body.querySelectorAll('[role="listbox"] [role="option"]')] as HTMLElement[]
+  const pick = async (label: string, option: string) => { await click(q(`[aria-label="${label}"]`)); await click(options().find(entry => entry.textContent?.startsWith(option)) ?? null) }
+  const listed = () => qa('.adm-list [data-preset-id]').map(row => row.getAttribute('data-preset-id'))
+  const confirmWith = (label: string) => click([...document.querySelectorAll('[role="alertdialog"] button')].find(button => button.textContent === label) ?? null)
+
+  it('filters the scenes by a trait, and finds the ones that have no trait yet', async () => {
+    expect(listed()).toEqual(['cinema2:alpha', 'cinema2:bravo', 'cinema2:charlie'])
+    await pick('Filter by trait', '3D World')
+    expect(listed()).toEqual(['cinema2:bravo'])
+    await pick('Filter by trait', 'Custom Text')
+    expect(listed()).toEqual([])
+    await pick('Filter by trait', 'No Trait')
+    expect(listed()).toEqual(['cinema2:alpha', 'cinema2:charlie'])
+    await pick('Filter by trait', 'All Traits')
+    expect(listed()).toHaveLength(3)
+  })
+
+  it('gives a trait to several selected scenes at once, leaving the ones that already have it alone, and takes it off again', async () => {
+    await click(q('[aria-label="Select Alpha for bulk actions"]'))
+    await click(q('[aria-label="Select Bravo for bulk actions"]'))
+    const actions = qa('.adm-bulk button').filter(button => ['Add Trait', 'Remove Trait'].includes(button.textContent ?? ''))
+    expect(actions).toHaveLength(2)
+    expect(actions.every(button => (button as HTMLButtonElement).disabled)).toBe(true)
+    await pick('Trait for the selected scenes', '3D World')
+    await click(qa('.adm-bulk button').find(button => button.textContent === 'Add Trait')!)
+    expect(document.body.textContent).toContain('Add 3D World to 2 scenes?')
+    await confirmWith('Add Trait')
+    await until(() => data.traitAssignments.length === 2)
+    expect(data.traitAssignments).toEqual([{ engine_id: 'cinema2', preset_key: 'bravo', trait_id: 'world' }, { engine_id: 'cinema2', preset_key: 'alpha', trait_id: 'world' }])
+    expect(useNotificationStore.getState().events.admin[0]?.message).toBe('3D World added to 1 scene. 1 already had it.')
+    await pick('Filter by trait', '3D World')
+    expect(listed()).toEqual(['cinema2:alpha', 'cinema2:bravo'])
+
+    await click(qa('.adm-bulk button').find(button => button.textContent === 'Remove Trait')!)
+    expect(document.body.textContent).toContain('Remove 3D World from 2 scenes?')
+    await confirmWith('Remove Trait')
+    await until(() => data.traitAssignments.length === 0)
+    expect(useNotificationStore.getState().events.admin[0]?.message).toBe('3D World removed from 2 scenes.')
+    expect(listed()).toEqual([])
+  })
+
+  it('places the search and all six dropdowns in one filter grid and supports reduced motion', () => {
     const grid = q('.adm-filter-grid')!
     expect(grid.querySelector('.dv-library-search-input')).not.toBeNull()
-    expect(grid.querySelectorAll('[role="combobox"]')).toHaveLength(5)
+    expect(grid.querySelectorAll('[role="combobox"]')).toHaveLength(6)
     const css = readFileSync(resolve(process.cwd(), 'src/features/admin/admin.css'), 'utf8')
-    expect(css).toContain('repeat(5, minmax(85px, 1fr))')
+    expect(css).toContain('repeat(6, minmax(85px, 1fr))')
     expect(css).toContain('@container adm-catalog-browser')
     expect(css).toContain('height: 32px; min-height: 32px !important;')
     expect(css).toContain('prefers-reduced-motion: reduce')

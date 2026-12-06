@@ -5,12 +5,13 @@ import { DrawerNotice } from '../../../components/vyzualz/shared/DrawerNotice'
 import { UnderlineTabs } from '../../../components/vyzualz/react/controls/UnderlineTabs'
 import { PRESET_MANAGER_PRESETS } from '../../../components/vyzualz/presetManager/presetManagerCatalog'
 import type { PresetMetadataRow } from '../../presetCatalog/presetMetadata'
-import { buildAdminPresets, recordKey, type AdminPreset, type CatalogPack, type CatalogPackEdit, type PackMember } from './presetAdmin'
+import { buildAdminPresets, recordKey, type AdminPreset, type CatalogPack, type CatalogPackEdit, type PackMember, type PresetTrait, type PresetTraitEdit, type TraitAssignment } from './presetAdmin'
 import { PackPane } from './PackPane'
 import { PresetCatalogPane, type SaveManyResult } from './PresetCatalogPane'
-import { addPackMember, createPack, deletePack, loadPackMembers, loadPacks, loadPresetMetadata, movePackMember, removePackMember, savePresetMetadata, updatePack, uploadPackArtwork } from './presetsApi'
+import { TraitPane, type NewTrait } from './TraitPane'
+import { addPackMember, addTraitAssignment, addTraitAssignments, createPack, createTrait, deletePack, deleteTrait, loadPackMembers, loadPacks, loadPresetMetadata, loadTraitAssignments, loadTraits, movePackMember, removePackMember, removeTraitAssignment, removeTraitAssignments, savePresetMetadata, updatePack, updateTrait, uploadPackArtwork } from './presetsApi'
 
-type Section = 'presets' | 'packs'
+type Section = 'presets' | 'packs' | 'traits'
 
 /**
  * Preset Catalog Manager: the presets the app ships, across every engine, with their metadata and the packs they are in. It edits existing presets and
@@ -21,18 +22,26 @@ export function PresetsTab() {
   const [rows, setRows] = useState<readonly PresetMetadataRow[]>([])
   const [packs, setPacks] = useState<readonly CatalogPack[]>([])
   const [members, setMembers] = useState<readonly PackMember[]>([])
+  const [traits, setTraits] = useState<readonly PresetTrait[]>([])
+  const [traitAssignments, setTraitAssignments] = useState<readonly TraitAssignment[]>([])
+  // The catalog still opens when traits cannot be read (for example before migration 0074 is applied); the Traits tab says why.
+  const [traitsUnavailable, setTraitsUnavailable] = useState<string | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(() => {
     setStatus('loading'); setError(null)
-    Promise.all([loadPresetMetadata(), loadPacks(), loadPackMembers()])
-      .then(([metadata, packRows, memberRows]) => { setRows(metadata); setPacks(packRows); setMembers(memberRows); setStatus('ready') })
+    Promise.all([loadPresetMetadata(), loadPacks(), loadPackMembers(), loadTraits().then(list => ({ list, error: null as string | null }), (reason: Error) => ({ list: [] as PresetTrait[], error: reason.message })), loadTraitAssignments().catch(() => [] as TraitAssignment[])])
+      .then(([metadata, packRows, memberRows, traitResult, assignmentRows]) => {
+        setRows(metadata); setPacks(packRows); setMembers(memberRows)
+        setTraits(traitResult.list); setTraitsUnavailable(traitResult.error); setTraitAssignments(traitResult.error ? [] : assignmentRows)
+        setStatus('ready')
+      })
       .catch((reason: Error) => { setError(reason.message); setStatus('error') })
   }, [])
   useEffect(load, [load])
 
-  const presets = useMemo(() => buildAdminPresets(PRESET_MANAGER_PRESETS, rows, members), [rows, members])
+  const presets = useMemo(() => buildAdminPresets(PRESET_MANAGER_PRESETS, rows, members, traitAssignments), [rows, members, traitAssignments])
 
   const nextPosition = (packId: string) => members.filter(member => member.pack_id === packId).reduce((max, member) => Math.max(max, member.position), 0) + 1
   const handlers = {
@@ -71,6 +80,49 @@ export function PresetsTab() {
       setMembers(current => current.filter(member => !(member.pack_id === packId && member.engine_id === key.engine_id && member.preset_key === key.preset_key)))
     },
   }
+  const traitHandlers = {
+    onAddTrait: async (preset: AdminPreset, traitId: string) => {
+      const assignment = { ...recordKey(preset.record), trait_id: traitId }
+      const added = await addTraitAssignment(assignment)
+      setTraitAssignments(current => [...current, added])
+    },
+    onRemoveTrait: async (preset: AdminPreset, traitId: string) => {
+      const assignment = { ...recordKey(preset.record), trait_id: traitId }
+      await removeTraitAssignment(assignment)
+      setTraitAssignments(current => current.filter(item => !(item.engine_id === assignment.engine_id && item.preset_key === assignment.preset_key && item.trait_id === traitId)))
+    },
+    /** Gives a trait to the scenes that lack it, in one request. */
+    onAddTraitMany: async (list: readonly AdminPreset[], traitId: string) => {
+      const added = list.map(preset => ({ ...recordKey(preset.record), trait_id: traitId }))
+      await addTraitAssignments(added)
+      setTraitAssignments(current => [...current, ...added.filter(item => !current.some(existing => existing.engine_id === item.engine_id && existing.preset_key === item.preset_key && existing.trait_id === traitId))])
+    },
+    /** Takes a trait off the scenes that have it, one request per engine; what was removed before a failure stays removed. */
+    onRemoveTraitMany: async (list: readonly AdminPreset[], traitId: string) => {
+      const keys = list.map(preset => recordKey(preset.record))
+      for (const engineId of [...new Set(keys.map(key => key.engine_id))]) {
+        const presetKeys = keys.filter(key => key.engine_id === engineId).map(key => key.preset_key)
+        await removeTraitAssignments(engineId, traitId, presetKeys)
+        setTraitAssignments(current => current.filter(item => !(item.engine_id === engineId && item.trait_id === traitId && presetKeys.includes(item.preset_key))))
+      }
+    },
+  }
+  const traitListHandlers = {
+    onCreate: async (trait: NewTrait) => {
+      const created = await createTrait(trait)
+      setTraits(current => [...current, created])
+      return created
+    },
+    onUpdate: async (id: string, patch: PresetTraitEdit) => {
+      const saved = await updateTrait(id, patch)
+      setTraits(current => current.map(trait => (trait.id === id ? saved : trait)))
+    },
+    onDelete: async (id: string) => {
+      await deleteTrait(id)
+      setTraits(current => current.filter(trait => trait.id !== id))
+      setTraitAssignments(current => current.filter(item => item.trait_id !== id))
+    },
+  }
   const packHandlers = {
     onCreate: async (name: string) => {
       const created = await createPack(name, packs.reduce((max, pack) => Math.max(max, pack.display_order), 0) + 1)
@@ -106,7 +158,7 @@ export function PresetsTab() {
     },
   }
 
-  const sections = <UnderlineTabs ariaLabel="Scene catalog sections" activeTab={section} onChange={setSection} tabs={[{ id: 'presets', label: 'Scenes' }, { id: 'packs', label: 'Packs' }]} className="pmv-tabs vz-filter-tabs dv-underline-tabs--equal adm-subtabs" />
+  const sections = <UnderlineTabs ariaLabel="Scene catalog sections" activeTab={section} onChange={setSection} tabs={[{ id: 'presets', label: 'Scenes' }, { id: 'packs', label: 'Packs' }, { id: 'traits', label: 'Traits' }]} className="pmv-tabs vz-filter-tabs dv-underline-tabs--equal adm-subtabs" />
   const notices = <>
     {status === 'error' && <DrawerNotice tone="warning" title="The catalog could not be loaded" role="alert">{error} <IconChipButton onClick={load}>Try again</IconChipButton></DrawerNotice>}
     {status === 'loading' && <p className="adm-empty" role="status">Loading the catalog…</p>}
@@ -126,10 +178,13 @@ export function PresetsTab() {
       {sections}
       <div className="adm-catalog-panels">
         <div className="adm-pane" data-active={section === 'presets'} aria-hidden={section !== 'presets'} ref={element => { element?.toggleAttribute('inert', section !== 'presets') }}>
-          <PresetCatalogPane presets={presets} packs={packs} active={section === 'presets'} {...handlers} />
+          <PresetCatalogPane presets={presets} packs={packs} traits={traits} active={section === 'presets'} {...handlers} {...traitHandlers} />
         </div>
         <div className="adm-pane" data-active={section === 'packs'} aria-hidden={section !== 'packs'} ref={element => { element?.toggleAttribute('inert', section !== 'packs') }}>
           <PackPane presets={presets} packs={packs} members={members} active={section === 'packs'} {...packHandlers} />
+        </div>
+        <div className="adm-pane" data-active={section === 'traits'} aria-hidden={section !== 'traits'} ref={element => { element?.toggleAttribute('inert', section !== 'traits') }}>
+          <TraitPane traits={traits} presets={presets} unavailable={traitsUnavailable} active={section === 'traits'} {...traitListHandlers} />
         </div>
       </div>
     </WorkspaceSurface>

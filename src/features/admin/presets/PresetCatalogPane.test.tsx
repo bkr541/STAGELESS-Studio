@@ -38,7 +38,7 @@ function Harness() {
   const presets = buildAdminPresets(RECORDS, rows, members)
   return (
     <PresetCatalogPane
-      presets={presets} packs={PACKS} section={<div data-testid="sections" />}
+      presets={presets} packs={PACKS} traits={[]} section={<div data-testid="sections" />}
       onSave={async (preset, next) => { calls.save.push([preset.record.id, next]) }}
       onSaveMany={async changes => {
         calls.saveMany.push(changes)
@@ -54,6 +54,7 @@ function Harness() {
         return result
       }}
       onAddToPack={async () => undefined} onRemoveFromPack={async () => undefined}
+      onAddTrait={async () => undefined} onRemoveTrait={async () => undefined} onAddTraitMany={async () => undefined} onRemoveTraitMany={async () => undefined}
     />
   )
 }
@@ -138,7 +139,7 @@ describe('Preset Catalog: library', () => {
     expect(detail.querySelector('.adm-preview-title h2')!.textContent).toBe('Bravo')
     expect(q('tr[data-preset-id="cinema2:bravo"]')!.classList.contains('is-selected')).toBe(true)
     // Clicking anywhere on the row opens the preset, not only its name.
-    await click(q('tr[data-scene-id="cinema2:charlie"] td:nth-child(3)'))
+    await click(q('tr[data-preset-id="cinema2:charlie"] td:nth-child(3)'))
     expect(detail.querySelector('.adm-preview-title h2')!.textContent).toBe('Charlie')
   })
 
@@ -228,7 +229,7 @@ describe('Preset Catalog: preview and inspector', () => {
     const detail = q('.adm-detail-scroll')!
     expect(detail.querySelector('[role="tablist"]')).toBeNull()
     expect([...detail.querySelectorAll('.drc-header')].map(button => button.textContent)).toEqual([
-      'Publishing', 'Scene Info', 'Tags & Collections', 'Store Listing', 'Technical', 'In the App',
+      'Publishing', 'Scene Info', 'Traits', 'Tags & Collections', 'Store Listing', 'Technical', 'In the App',
     ])
     expect(field('Store Title')).toBeInstanceOf(HTMLInputElement)
     expect(field('Scene ID').readOnly).toBe(true)

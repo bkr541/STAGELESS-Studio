@@ -3,7 +3,7 @@ import { DreamVizTextInput } from '../../../components/vyzualz/react/controls/Dr
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
 import { TagPill } from '../../../components/vyzualz/react/controls/TagPill'
 import { Collapsible, SelectRow, TextAreaRow, TextInputRow, ToggleRow } from '../../../components/vyzualz/react/ReactControlRows'
-import { parseTags, STATUS_DESCRIPTIONS, STATUS_LABELS, STATUS_ORDER, type AdminPreset, type CatalogPack, type EditProblems, type PresetEdit, type PublicationStatus } from './presetAdmin'
+import { parseTags, STATUS_DESCRIPTIONS, STATUS_LABELS, STATUS_ORDER, sortTraits, type AdminPreset, type CatalogPack, type EditProblems, type PresetEdit, type PresetTrait, type PublicationStatus } from './presetAdmin'
 import type { ShownPreset } from './PresetCatalogCards'
 import { PresetInAppCards } from './PresetCatalogSummary'
 import { activationLabel, presetVersionInfo } from './presetTechnical'
@@ -20,9 +20,13 @@ interface Props {
   problems: EditProblems
   busy: boolean
   packs: readonly CatalogPack[]
+  /** The master list of traits. */
+  traits: readonly PresetTrait[]
   onPatch: (patch: Partial<PresetEdit>) => void
   onAddToPack: (packId: string) => void
   onRemoveFromPack: (packId: string) => void
+  onAddTrait: (traitId: string) => void
+  onRemoveTrait: (traitId: string) => void
 }
 
 /** Tags as chips: type one and press Enter or a comma to add it, click a chip's × to remove it. */
@@ -60,12 +64,16 @@ function TagEditor({ tagsText, onChange, error }: { tagsText: string; onChange: 
  * The editing half of the detail panel: one preset's details, with publishing first. Everything here edits an unsaved draft (so the admin can move to another preset and come
  * back); Save writes it, Publish sets the status to Published and writes the draft in one step.
  */
-export function PresetCatalogInspector({ preset, shown, edit, problems, busy, packs, onPatch, onAddToPack, onRemoveFromPack }: Props) {
+export function PresetCatalogInspector({ preset, shown, edit, problems, busy, packs, traits, onPatch, onAddToPack, onRemoveFromPack, onAddTrait, onRemoveTrait }: Props) {
   const [addPack, setAddPack] = useState('')
+  const [addTrait, setAddTrait] = useState('')
   const record = preset.record
   const version = presetVersionInfo(record)
   const memberOf = packs.filter(pack => preset.packIds.includes(pack.id))
   const available = packs.filter(pack => !preset.packIds.includes(pack.id))
+  const orderedTraits = sortTraits(traits)
+  const hasTraits = orderedTraits.filter(trait => preset.traitIds.includes(trait.id))
+  const availableTraits = orderedTraits.filter(trait => !preset.traitIds.includes(trait.id))
 
   return (
     <div className="adm-inspector-body" data-selected-preset={record.sourceId}>
@@ -87,6 +95,21 @@ export function PresetCatalogInspector({ preset, shown, edit, problems, busy, pa
             <TextAreaRow label="Description" value={edit.description} onChange={value => onPatch({ description: value })} rows={4} spellCheck />
             <TextInputRow label="Category" value={edit.category} onChange={value => onPatch({ category: value })} maxLength={80} />
             <TextInputRow label="Engine" value={record.engineName} onChange={NOOP} readOnly maxLength={100} />
+          </Collapsible>
+          <Collapsible label="Traits">
+            {hasTraits.length === 0 && <p className="adm-muted">{traits.length === 0 ? 'No traits exist yet. Add some in the Traits tab.' : 'No traits assigned.'}</p>}
+            <ul className="adm-chips" aria-label="Traits this scene has">
+              {hasTraits.map(trait => (
+                <li key={trait.id}><TagPill label={trait.active ? trait.label : `${trait.label} (hidden)`} removeLabel="Remove trait" disabled={busy} onRemove={() => onRemoveTrait(trait.id)} /></li>
+              ))}
+            </ul>
+            {availableTraits.length > 0 && (
+              <div className="adm-inline-actions">
+                <SelectRow label="Add Trait" value={addTrait} onChange={setAddTrait} placeholder="Choose a trait" showOptionDescriptions
+                  options={availableTraits.map(trait => ({ value: trait.id, label: trait.label, description: trait.description ?? undefined }))} />
+                <IconChipButton disabled={busy || !addTrait} onClick={() => { onAddTrait(addTrait); setAddTrait('') }}>Add</IconChipButton>
+              </div>
+            )}
           </Collapsible>
           <Collapsible label="Tags & Collections">
             <TagEditor tagsText={edit.tagsText} onChange={text => onPatch({ tagsText: text })} error={problems.tags} />

@@ -120,9 +120,59 @@ describe('Phase 4: model-to-dust-to-model lifecycle', () => {
     expect(model.material.onBeforeCompile).not.toBe(hook); expect(dispose).not.toHaveBeenCalled()
     expect(model.root.children).toEqual([model.mesh]); model.controller.dispose()
   })
+  it('draws bounded lightning with the grain clock, honors its controls, and releases its resources', () => {
+    const model = setup('dust')
+    model.values.dustArcCharge = 1
+    model.values.pattern = 'Halo Orbit'
+    model.at(0); model.at(3.5)
+    const arc = model.root.getObjectByName('DustLightningArcs') as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
+    expect(arc.visible).toBe(true)
+    expect(arc.material.depthTest).toBe(true); expect(arc.material.depthWrite).toBe(false)
+    const positions = arc.geometry.attributes.arcStart.array, uniforms = arc.material.uniforms
+    const point = model.pivot.children.find(child => (child as THREE.Points).isPoints) as THREE.Points
+    // Each endpoint is a real surface sample, and the time object is shared with the grains.
+    expect(Array.from(positions.slice(0, 3))).toEqual(Array.from(point.geometry.attributes.position.array.slice(0, 3)))
+    const clock = uniforms.c2Time.value
+    model.at(3.625, true); expect(uniforms.c2Time.value).toBe(clock)
+    model.controller.beforeDraw('low'); const low = arc.geometry.drawRange.count
+    model.controller.beforeDraw('high'); expect(arc.geometry.drawRange.count).toBe(low * 4)
+    expect(arc.geometry.attributes.arcStart.array).toBe(positions)
+    for (const key of ['dustArcIntensity', 'stagePresetElements', 'stageIntensity', 'movement']) {
+      model.values[key] = 0; model.at(3.75, true); expect(arc.visible, key).toBe(false)
+      if (key === 'movement') model.values[key] = .35
+      else delete model.values[key]
+    }
+    const geometryDispose = vi.spyOn(arc.geometry, 'dispose'), materialDispose = vi.spyOn(arc.material, 'dispose')
+    model.controller.dispose(); model.controller.dispose()
+    expect(geometryDispose).toHaveBeenCalledTimes(1); expect(materialDispose).toHaveBeenCalledTimes(1)
+    expect(model.root.children).toEqual([model.mesh])
+  })
+  it('spreads Halo Orbit over a flowing volume and still returns exactly to each source sample', () => {
+    const rest = new THREE.Vector3(.1, .2, -.1), out = new THREE.Vector3(), heights = []
+    for (let i = 0; i < 128; i++) {
+      cinema2DustPosition(out, rest, 2, i, 2, 2, 1, .35, 0)
+      heights.push(out.y)
+      expect(out.length()).toBeGreaterThan(.8); expect(out.length()).toBeLessThan(1.3)
+      const initial = out.clone()
+      cinema2DustPosition(out, rest, 2, i, 2, 3, 1, .35, 0)
+      expect(out.distanceTo(initial)).toBeGreaterThan(.001)
+      cinema2DustPosition(out, rest, 2, i, 2, 3, 0, .35, 0)
+      expect(out.toArray()).toEqual(rest.toArray())
+    }
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(1.5)
+  })
 })
 
 describe('Form and Dust production controls', () => {
+  it('adds lightning to the existing Dust scene and routes authoritative build/drop choreography to its charge', () => {
+    const manifest = createCinema2UserModelPreset('dust')
+    const intensity = manifest.parameters!.find(p => p.id === cinema2UserModelPreviewParameterId('dust', 'dustArcIntensity'))!
+    expect(intensity).toMatchObject({ defaultValue: .5, min: 0, max: 1 })
+    expect(manifest.modules![0].parameterBindings!.dustArcIntensity).toEqual({ $ref: intensity.id })
+    const rules = manifest.choreography!.rules
+    expect(rules.some(rule => rule.source.signal === 'drop' && rule.actions.some(action => action.target.kind === 'module' && action.target.property === 'dustArcCharge'))).toBe(true)
+    expect(rules.some(rule => rule.source.signal === 'continuous' && rule.actions.some(action => action.target.kind === 'module' && action.target.property === 'dustArcCharge'))).toBe(true)
+  })
   it.each(['form', 'dust'] as const)('restores a Phase 1 %s model binding while new controls take defaults', kind => {
     const manifest = createCinema2UserModelPreset(kind), registry = new Cinema2PresetRegistry(); registry.register(manifest)
     const result = registry.compile(manifest.id); if (!result.ok) throw new Error('compile failed')

@@ -15,8 +15,8 @@ import { AdminPresetTableRow, AdminPresetTile, type ShownPreset } from './Preset
 import { PresetCatalogInspector } from './PresetCatalogInspector'
 import { PresetCatalogSummary } from './PresetCatalogSummary'
 import {
-  ALL, NO_PACK, STATUS_LABELS, STATUS_ORDER, SWITCHED_OFF, currentEdit, filterAdminPresets, isEditChanged, parseTags, rowFromEdit, rowWithStatus, sortAdminPresets, statusCounts, validateEdit,
-  type AdminPreset, type CatalogPack, type PresetEdit, type PresetFilter, type PresetSortKey, type PublicationStatus,
+  ALL, NO_PACK, NO_TRAIT, STATUS_LABELS, STATUS_ORDER, SWITCHED_OFF, currentEdit, filterAdminPresets, isEditChanged, parseTags, rowFromEdit, rowWithStatus, sortAdminPresets, sortTraits, statusCounts, validateEdit,
+  type AdminPreset, type CatalogPack, type PresetEdit, type PresetTrait, type PresetFilter, type PresetSortKey, type PublicationStatus,
 } from './presetAdmin'
 
 const SORTS: { value: PresetSortKey; label: string }[] = [{ value: 'name', label: 'Sort: Name' }, { value: 'engine', label: 'Sort: Engine' }, { value: 'category', label: 'Sort: Category' }, { value: 'order', label: 'Sort: Display order' }]
@@ -30,6 +30,8 @@ export interface SaveManyResult { saved: number; error?: string }
 interface Props {
   presets: readonly AdminPreset[]
   packs: readonly CatalogPack[]
+  /** The master list of traits a scene can be given. */
+  traits: readonly PresetTrait[]
   /** Optional content above the catalog in standalone hosts. */
   section?: ReactNode
   /** False while the Packs tab is showing: the pane stays mounted so its unsaved edits are kept, but it takes nothing from the header. */
@@ -39,9 +41,16 @@ interface Props {
   onSaveMany: (changes: readonly { preset: AdminPreset; row: PresetMetadataRow | null }[]) => Promise<SaveManyResult>
   onAddToPack: (preset: AdminPreset, packId: string) => Promise<void>
   onRemoveFromPack: (preset: AdminPreset, packId: string) => Promise<void>
+  onAddTrait: (preset: AdminPreset, traitId: string) => Promise<void>
+  onRemoveTrait: (preset: AdminPreset, traitId: string) => Promise<void>
+  /** Gives one trait to several scenes at once (the caller passes only the ones that lack it). */
+  onAddTraitMany: (presets: readonly AdminPreset[], traitId: string) => Promise<void>
+  /** Takes one trait off several scenes at once (the caller passes only the ones that have it). */
+  onRemoveTraitMany: (presets: readonly AdminPreset[], traitId: string) => Promise<void>
 }
 
 interface PendingConfirm { status: PublicationStatus; targets: readonly AdminPreset[] }
+interface PendingTraitChange { mode: 'add' | 'remove'; traitId: string; targets: readonly AdminPreset[] }
 
 const errorText = (reason: unknown) => (reason instanceof Error ? reason.message : 'That did not work.')
 
@@ -50,8 +59,8 @@ const errorText = (reason: unknown) => (reason instanceof Error ? reason.message
  * grid, and a multi-select with bulk Publish, Draft and Archive) and, on the right, the open preset: its thumbnail and facts, then its editable details.
  * Edits are kept as drafts per preset until saved, so the admin can move around and push everything at once from the header.
  */
-export function PresetCatalogPane({ presets, packs, section, active = true, onSave, onSaveMany, onAddToPack, onRemoveFromPack }: Props) {
-  const [filter, setFilter] = useState<PresetFilter>({ query: '', engine: ALL, category: ALL, packId: ALL, status: ALL })
+export function PresetCatalogPane({ presets, packs, traits, section, active = true, onSave, onSaveMany, onAddToPack, onRemoveFromPack, onAddTrait, onRemoveTrait, onAddTraitMany, onRemoveTraitMany }: Props) {
+  const [filter, setFilter] = useState<PresetFilter>({ query: '', engine: ALL, category: ALL, packId: ALL, traitId: ALL, status: ALL })
   const [sort, setSort] = useState<PresetSortKey>('name')
   const [view, setView] = useState<LibraryView>('list')
   // Opens on the first preset (by name), so the detail panel is never empty on arrival.
@@ -60,6 +69,8 @@ export function PresetCatalogPane({ presets, packs, section, active = true, onSa
   const [drafts, setDrafts] = useState<Readonly<Record<string, PresetEdit>>>({})
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null)
+  const [bulkTrait, setBulkTrait] = useState('')
+  const [confirmTrait, setConfirmTrait] = useState<PendingTraitChange | null>(null)
   const patchFilter = (value: Partial<PresetFilter>) => setFilter(current => ({ ...current, ...value }))
 
   const engines = useMemo(() => [...new Set(presets.map(preset => preset.record.engineName))].sort(), [presets])
@@ -136,6 +147,26 @@ export function PresetCatalogPane({ presets, packs, section, active = true, onSa
     else void applyStatus(list, status)
   }
 
+  /** Gives a trait to, or takes it off, the checked scenes. Scenes already in the wanted state are left out and counted in the message. */
+  const applyTrait = (change: PendingTraitChange) => run(async () => {
+    const trait = traits.find(item => item.id === change.traitId)
+    if (!trait) throw new Error('That trait no longer exists.')
+    const needed = change.targets.filter(preset => preset.traitIds.includes(change.traitId) === (change.mode === 'remove'))
+    const skipped = change.targets.length - needed.length
+    if (needed.length > 0) await (change.mode === 'add' ? onAddTraitMany(needed, change.traitId) : onRemoveTraitMany(needed, change.traitId))
+    const count = `${needed.length} scene${needed.length === 1 ? '' : 's'}`
+    say(needed.length === 0
+      ? `${trait.label}: nothing to change, every selected scene ${change.mode === 'add' ? 'already has' : 'does not have'} it.`
+      : `${trait.label} ${change.mode === 'add' ? 'added to' : 'removed from'} ${count}.${skipped > 0 ? ` ${skipped} ${change.mode === 'add' ? 'already had' : 'did not have'} it.` : ''}`)
+  })
+  /** A change to several scenes asks first, as a status change does; a single selected scene is changed at once. */
+  const requestTrait = (mode: 'add' | 'remove') => {
+    if (!bulkTrait || checkedPresets.length === 0 || busy) return
+    const change = { mode, traitId: bulkTrait, targets: checkedPresets }
+    if (checkedPresets.length > 1) setConfirmTrait(change)
+    else void applyTrait(change)
+  }
+
   const moveSelection = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
     if ((event.target as HTMLElement).closest('input, textarea, select')) return
@@ -175,6 +206,8 @@ export function PresetCatalogPane({ presets, packs, section, active = true, onSa
               options={[{ value: ALL, label: 'All Categories' }, ...categories.map(category => ({ value: category, label: category }))]} />
             <UnderlineDropdown id="adm-pack" value={filter.packId} onChange={value => patchFilter({ packId: value })} ariaLabel="Filter by pack" menuLabel="Pack" title="Pack" size="dense" menuWidth={190} showDescriptions={false}
               options={[{ value: ALL, label: 'All Packs' }, { value: NO_PACK, label: 'No Pack' }, ...packs.map(pack => ({ value: pack.id, label: pack.name }))]} />
+            <UnderlineDropdown id="adm-trait" value={filter.traitId} onChange={value => patchFilter({ traitId: value })} ariaLabel="Filter by trait" menuLabel="Trait" title="Trait" size="dense" menuWidth={190} showDescriptions={false}
+              options={[{ value: ALL, label: 'All Traits' }, { value: NO_TRAIT, label: 'No Trait' }, ...sortTraits(traits).map(trait => ({ value: trait.id, label: trait.label }))]} />
             <UnderlineDropdown id="adm-sort" value={sort} onChange={value => setSort(value as PresetSortKey)} ariaLabel="Sort scenes" menuLabel="Sort" title="Sort" size="dense" menuWidth={190} showDescriptions={false} options={SORTS} />
             <UnderlineDropdown id="adm-status-filter" value={filter.status} onChange={value => patchFilter({ status: value })} ariaLabel="Filter by status" menuLabel="Status" title="Status" size="dense" menuWidth={190} menuAlign="end" showDescriptions={false}
               options={STATUS_FILTERS.map(option => ({ value: option.value, label: `${option.value === ALL ? 'All Statuses' : option.label} (${counts[option.value as keyof typeof counts].toLocaleString()})` }))} />
@@ -205,6 +238,13 @@ export function PresetCatalogPane({ presets, packs, section, active = true, onSa
               <IconChipButton disabled={busy} onClick={() => requestStatus(checkedPresets, 'designing')}>Designing</IconChipButton>
               <IconChipButton disabled={busy} onClick={() => requestStatus(checkedPresets, 'draft')}>Draft</IconChipButton>
               <IconChipButton disabled={busy} onClick={() => requestStatus(checkedPresets, 'archived')}>Archive</IconChipButton>
+              <span className="adm-bulk-trait">
+                <UnderlineDropdown id="adm-bulk-trait" value={bulkTrait} onChange={setBulkTrait} ariaLabel="Trait for the selected scenes" menuLabel="Trait" title="Trait" size="dense" menuWidth={190} showDescriptions={false}
+                  placeholder="Trait" disabled={traits.length === 0}
+                  options={sortTraits(traits).map(trait => ({ value: trait.id, label: trait.label }))} />
+                <IconChipButton disabled={busy || !bulkTrait} onClick={() => requestTrait('add')}>Add Trait</IconChipButton>
+                <IconChipButton disabled={busy || !bulkTrait} onClick={() => requestTrait('remove')}>Remove Trait</IconChipButton>
+              </span>
             </div>
           )}
         </section>
@@ -212,11 +252,12 @@ export function PresetCatalogPane({ presets, packs, section, active = true, onSa
           <div className="adm-detail-scroll rv-inspector-scroll">
           {selected && edit ? (
             <>
-              <PresetCatalogSummary key={`summary:${selected.record.id}`} preset={selected} shown={shownFor(selected)} packs={packs} changed={changedIds.has(selected.record.id)} active={active} />
+              <PresetCatalogSummary key={`summary:${selected.record.id}`} preset={selected} shown={shownFor(selected)} packs={packs} traits={traits} changed={changedIds.has(selected.record.id)} active={active} />
               <PresetCatalogInspector
-                key={`inspector:${selected.record.id}`} preset={selected} shown={shownFor(selected)} edit={edit} problems={problems} busy={busy} packs={packs}
+                key={`inspector:${selected.record.id}`} preset={selected} shown={shownFor(selected)} edit={edit} problems={problems} busy={busy} packs={packs} traits={traits}
                 onPatch={patchEdit}
                 onAddToPack={packId => void run(async () => { await onAddToPack(selected, packId); say('Scene added to pack.') })} onRemoveFromPack={packId => void run(async () => { await onRemoveFromPack(selected, packId); say('Scene removed from pack.') })}
+                onAddTrait={traitId => void run(async () => { await onAddTrait(selected, traitId); say('Trait added to scene.') })} onRemoveTrait={traitId => void run(async () => { await onRemoveTrait(selected, traitId); say('Trait removed from scene.') })}
               />
             </>
           ) : <p className="adm-empty adm-inspector-empty">Select a scene to see it and edit its details.</p>}
@@ -229,6 +270,14 @@ export function PresetCatalogPane({ presets, packs, section, active = true, onSa
           message={confirm.status === 'archived' ? 'Archived scenes are marked as retired for the store. Their saved name, description, category, tags and order stay as they are.' : `This saves the status of ${confirm.targets.length} scenes, together with any unsaved changes to them.`}
           confirmLabel={confirm.status === 'archived' ? 'Archive' : confirm.status === 'published' ? 'Publish' : `Set to ${STATUS_LABELS[confirm.status]}`} danger={confirm.status === 'archived'} confirmTone={confirm.status === 'archived' ? 'default' : 'primary'} iconTone="neutral"
           busy={busy} onCancel={() => setConfirm(null)} onConfirm={() => { const pending = confirm; setConfirm(null); void applyStatus(pending.targets, pending.status) }}
+        />, document.body
+      )}
+      {active && confirmTrait && createPortal(
+        <ConfirmDialog
+          title={`${confirmTrait.mode === 'add' ? 'Add' : 'Remove'} ${traits.find(trait => trait.id === confirmTrait.traitId)?.label ?? 'trait'} ${confirmTrait.mode === 'add' ? 'to' : 'from'} ${confirmTrait.targets.length} scenes?`}
+          message={confirmTrait.mode === 'add' ? 'Scenes that already have this trait are left as they are.' : 'Scenes that do not have this trait are left as they are.'}
+          confirmLabel={confirmTrait.mode === 'add' ? 'Add Trait' : 'Remove Trait'} confirmTone="primary" iconTone="neutral"
+          busy={busy} onCancel={() => setConfirmTrait(null)} onConfirm={() => { const pending = confirmTrait; setConfirmTrait(null); void applyTrait(pending) }}
         />, document.body
       )}
     </div>

@@ -1,3 +1,4 @@
+import { Cinema2DustArcs } from './Cinema2DustArcs'
 import { CINEMA2_LOGO_CYCLE_BEATS, cinema2UserModelLogoCycle } from './Cinema2UserModelLogoCycle'
 import { Cinema2PatternControlResolver } from '../conductor/Cinema2PatternControls'
 import type * as Three from 'three'
@@ -29,6 +30,7 @@ interface Attached {
   cutModel: Cinema2SlicedUserModel | null
   sliceProblem: string | null
   dissolve: Cinema2UserModelDustDissolve | null
+  dustArcs: Cinema2DustArcs | null
   dustUniforms: Cinema2DustUniforms
   ownsPreparation: boolean
   prepared: Cinema2PreparedUserModel
@@ -73,6 +75,7 @@ export class Cinema2UserModelPreviewEffects {
   private dustImpulse = 0
   private dustSparkle = 0
   private dustBrightness = 0
+  private dustArcCharge = 0
   private holoFlash = 0
   private holoInterference = 0
   private holoEcho = 0
@@ -221,6 +224,8 @@ export class Cinema2UserModelPreviewEffects {
     this.dustImpulse = number('dustImpulse', 0)
     this.dustSparkle = number('dustSparkle', 0)
     this.dustBrightness = number('dustBrightness', 0)
+    this.dustArcCharge = moving ? number('dustArcIntensity', .5) * number('stagePresetElements', .8) * number('stageIntensity', 1, 0, 1.5)
+      * (this.dustCycle.dissolve * .035 + Math.max(number('dustArcCharge', 0, 0, 2), buildCharge * number('reactivity', .6) * .45, this.dustImpulse)) : 0
     this.holoFlash = number('hologramFlash', 0)
     this.holoInterference = number('hologramInterference', 0)
     this.holoEcho = number('hologramEcho', 0)
@@ -288,7 +293,7 @@ export class Cinema2UserModelPreviewEffects {
     pivot.add(source); root.add(pivot)
     const geometries = new Set<Three.BufferGeometry>(), materials = new Set<Three.Material>(), originals: Original[] = []
     let shatter: Cinema2ShatteredUserModel | null = null, voxels: Cinema2VoxelizedUserModel | null = null, hologram: Cinema2UserModelHologram | null = null, effectProblem: string | null = null
-    let dissolve: Cinema2UserModelDustDissolve | null = null
+    let dissolve: Cinema2UserModelDustDissolve | null = null, dustArcs: Cinema2DustArcs | null = null
     let cutModel: Cinema2SlicedUserModel | null = null, sliceProblem: string | null = null
     try {
       const primary = new T.MeshStandardMaterial({ roughness: 0.45, metalness: 0.25 }); materials.add(primary)
@@ -304,6 +309,7 @@ export class Cinema2UserModelPreviewEffects {
       const points: Three.Points[] = [], pointMaterials: Three.PointsMaterial[] = []
       if (this.kind === 'dust') {
         dissolve = new Cinema2UserModelDustDissolve(this.library, root, meshes, center, extent)
+        dustArcs = new Cinema2DustArcs(this.library, prepared, dustUniforms); pivot.add(dustArcs.mesh)
         for (let part = 0; part < 2; part++) {
           const geometry = new T.BufferGeometry(), count = prepared.samplePositions.length / 6
           const positions = new Float32Array(count * 3), ranks = new Float32Array(count), seeds = new Float32Array(count)
@@ -345,8 +351,9 @@ export class Cinema2UserModelPreviewEffects {
         const m = material as Three.MeshStandardMaterial
         if (m.isMeshStandardMaterial) originals.push({ material: m, color: m.color.clone(), emissive: m.emissive.clone(), intensity: m.emissiveIntensity, opacity: m.opacity, transparent: m.transparent, wireframe: m.wireframe, depthWrite: m.depthWrite })
       }
-      this.attachments.set(root, { shatter, voxels, hologram, effectProblem, cutModel, sliceProblem, dissolve, dustUniforms, prepared, ownsPreparation: !sharedPreparation, root, pivot, source, meshes, originals, points, primary, secondary, pointMaterials, accent, geometries, materials, extent })
+      this.attachments.set(root, { shatter, voxels, hologram, effectProblem, cutModel, sliceProblem, dissolve, dustArcs, dustUniforms, prepared, ownsPreparation: !sharedPreparation, root, pivot, source, meshes, originals, points, primary, secondary, pointMaterials, accent, geometries, materials, extent })
     } catch (error) {
+      dustArcs?.dispose()
       for (const child of [...source.children]) root.add(child)
       root.remove(pivot)
       pivot.traverse(object => { if ((object as Three.InstancedMesh).isInstancedMesh) (object as Three.InstancedMesh).dispose() })
@@ -436,6 +443,7 @@ export class Cinema2UserModelPreviewEffects {
         u.c2Release.value = drawDissolve; u.c2Spread.value = this.dustCycle.spread * assembly * this.dustDrift * (.35 + .65 * this.transitionOpacity)
         u.c2Time.value = this.dustPhase; u.c2FlowBias.value = this.dustFlowDirection; u.c2Impulse.value = this.dustImpulse; u.c2Sparkle.value = this.dustSparkle; u.c2Pattern.value = p; u.c2Motion.value = m + r * .2
         u.c2Turbulence.value = this.dustTurbulence; u.c2Density.value = this.density
+        a.dustArcs?.update(quality, this.dustArcCharge * c.intensity * c.opacity, c.primary, c.accent, T.SRGBColorSpace)
         for (let part = 0; part < a.points.length; part++) {
           const cloud = a.points[part], count = Math.max(1, Math.floor(CINEMA2_USER_MODEL_PROXY_LIMITS[quality].dust / 2 * this.density))
           cloud.geometry.setDrawRange(0, Math.min(count, cloud.geometry.attributes.position.count)); cloud.visible = drawDissolve > .00001
@@ -478,7 +486,7 @@ export class Cinema2UserModelPreviewEffects {
       material.transparent = original.transparent; material.wireframe = original.wireframe; material.depthWrite = original.depthWrite
     }
     for (const child of [...a.source.children]) root.add(child)
-    root.remove(a.pivot); a.shatter?.dispose(); a.voxels?.dispose(); a.hologram?.dispose(); a.cutModel?.dispose(); a.dissolve?.dispose(); if (a.ownsPreparation) a.prepared.dispose(); for (const geometry of a.geometries) geometry.dispose(); for (const material of a.materials) material.dispose()
+    root.remove(a.pivot); a.shatter?.dispose(); a.voxels?.dispose(); a.hologram?.dispose(); a.cutModel?.dispose(); a.dissolve?.dispose(); a.dustArcs?.dispose(); if (a.ownsPreparation) a.prepared.dispose(); for (const geometry of a.geometries) geometry.dispose(); for (const material of a.materials) material.dispose()
     this.attachments.delete(root)
   }
   dispose(): void { this.patternPolicy.reset(); for (const root of this.attachments.keys()) this.detach(root); this.patterns.reset(); this.clock.reset() }

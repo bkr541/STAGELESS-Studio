@@ -7,6 +7,12 @@ export interface CatalogPack { id: string; name: string; description: string | n
 export type CatalogPackEdit = Partial<Pick<CatalogPack, 'name' | 'description' | 'subtitle' | 'display_order'>>
 export interface PackMember { pack_id: string; engine_id: string; preset_key: string; position: number }
 
+/** One value in the master list of traits (migration 0074). `id` is its stable key; `icon_key` names the icon drawn for it. */
+export interface PresetTrait { id: string; label: string; description: string | null; icon_key: string; trait_group: string | null; display_order: number; active: boolean; created_at?: string; updated_at?: string }
+export type PresetTraitEdit = Partial<Pick<PresetTrait, 'label' | 'description' | 'icon_key' | 'trait_group' | 'display_order' | 'active'>>
+/** A scene's trait: `engine_id` and `preset_key` are the scene's source and source id, as for packs. */
+export interface TraitAssignment { engine_id: string; preset_key: string; trait_id: string }
+
 /** A shipped preset with what the admin has changed. `row` is null while nothing is overridden. */
 export interface AdminPreset {
   record: PresetManagerRecord
@@ -20,28 +26,34 @@ export interface AdminPreset {
   /** The emergency off switch is on: no user can see or use the preset, whatever its status. */
   disabled: boolean
   packIds: readonly string[]
+  /** The ids of the traits this scene has, from the master list. */
+  traitIds: readonly string[]
 }
 
 /** `engine_id` and `preset_key` are a record's source and source id; the id is the two joined. */
 export const recordKey = (record: Pick<PresetManagerRecord, 'artwork' | 'sourceId'>) => ({ engine_id: record.artwork, preset_key: record.sourceId })
 
-export function buildAdminPresets(records: readonly PresetManagerRecord[], rows: readonly PresetMetadataRow[], members: readonly PackMember[]): AdminPreset[] {
+export function buildAdminPresets(records: readonly PresetManagerRecord[], rows: readonly PresetMetadataRow[], members: readonly PackMember[], traitAssignments: readonly TraitAssignment[] = []): AdminPreset[] {
   const byKey = new Map(rows.map(row => [`${row.engine_id}:${row.preset_key}`, row]))
   const packsByKey = new Map<string, string[]>()
   for (const member of members) packsByKey.set(`${member.engine_id}:${member.preset_key}`, [...(packsByKey.get(`${member.engine_id}:${member.preset_key}`) ?? []), member.pack_id])
+  const traitsByKey = new Map<string, string[]>()
+  for (const assignment of traitAssignments) traitsByKey.set(`${assignment.engine_id}:${assignment.preset_key}`, [...(traitsByKey.get(`${assignment.engine_id}:${assignment.preset_key}`) ?? []), assignment.trait_id])
   return records.map(record => {
     const row = byKey.get(record.id) ?? null
     return {
       record, row,
       name: row?.name ?? record.name, description: row?.description ?? record.description, category: row?.category ?? record.category, tags: row?.tags ?? record.tags,
-      order: row?.display_order ?? null, status: row?.publication_status ?? null, disabled: row?.disabled === true, packIds: packsByKey.get(record.id) ?? [],
+      order: row?.display_order ?? null, status: row?.publication_status ?? null, disabled: row?.disabled === true, packIds: packsByKey.get(record.id) ?? [], traitIds: traitsByKey.get(record.id) ?? [],
     }
   })
 }
 
-export interface PresetFilter { query: string; engine: string; category: string; packId: string; status: string }
+export interface PresetFilter { query: string; engine: string; category: string; packId: string; traitId: string; status: string }
 export const ALL = 'all'
 export const NO_PACK = 'none'
+/** The trait filter value for scenes that have no trait yet. */
+export const NO_TRAIT = 'none'
 /** The status filter value for presets whose off switch is on. */
 export const SWITCHED_OFF = 'off'
 
@@ -51,6 +63,7 @@ export function filterAdminPresets(presets: readonly AdminPreset[], filter: Pres
     if (filter.engine !== ALL && preset.record.engineName !== filter.engine) return false
     if (filter.category !== ALL && preset.category !== filter.category) return false
     if (filter.packId === NO_PACK ? preset.packIds.length > 0 : filter.packId !== ALL && !preset.packIds.includes(filter.packId)) return false
+    if (filter.traitId === NO_TRAIT ? preset.traitIds.length > 0 : filter.traitId !== ALL && !preset.traitIds.includes(filter.traitId)) return false
     if (filter.status === SWITCHED_OFF ? !preset.disabled : filter.status !== ALL && (preset.status ?? 'unset') !== filter.status) return false
     return !query || [preset.name, preset.description, preset.record.id, preset.record.sourceId, preset.record.engineName, preset.category, ...preset.tags].some(value => value.toLowerCase().includes(query))
   })
@@ -191,4 +204,53 @@ export function rowWithStatus(preset: AdminPreset, status: PublicationStatus | '
 export function sharedStatus(presets: readonly AdminPreset[]): PublicationStatus | 'unset' | 'mixed' {
   const statuses = new Set(presets.map(preset => preset.status ?? 'unset'))
   return statuses.size === 1 ? [...statuses][0]! : 'mixed'
+}
+
+// ── Traits (the master list) ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Master-list order: the admin's display order first, then by name, so a new value with the default order lands in a predictable place. */
+export const sortTraits = (traits: readonly PresetTrait[]): PresetTrait[] => [...traits].sort((a, b) => a.display_order - b.display_order || a.label.localeCompare(b.label))
+
+/**
+ * A trait's stable key made from its label: lower case, words joined by hyphens, at most 40 characters. The database requires a letter first, so a label that starts with a digit
+ * ("3D World") gets `trait-` in front. Empty when the label has no letters or digits to use.
+ */
+export function traitIdFromLabel(label: string): string {
+  let slug = label.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  if (/^[0-9]/.test(slug)) slug = `trait-${slug}`
+  slug = slug.slice(0, 40).replace(/-+$/, '')
+  return /^[a-z][a-z0-9-]{0,39}$/.test(slug) ? slug : ''
+}
+
+/** The icon key a new trait starts with. Only a default: the admin can change it. */
+export const defaultTraitIconKey = (id: string) => (!id ? '' : id.startsWith('trait-') ? id : `trait-${id}`)
+
+export interface TraitDraft { label: string; description: string; iconKey: string; group: string; orderText: string }
+export interface TraitProblems { label?: string; description?: string; iconKey?: string; group?: string; order?: string }
+
+/** The same limits the database enforces (migration 0074), so a problem shows beside the field before anything is sent. */
+export function validateTrait(draft: TraitDraft): TraitProblems {
+  const problems: TraitProblems = {}
+  const label = draft.label.trim()
+  if (!label) problems.label = 'A trait needs a label.'
+  else if (label.length > 40) problems.label = 'Use 40 characters or fewer.'
+  if (draft.description.length > 280) problems.description = 'Use 280 characters or fewer.'
+  if (!/^[a-z][a-z0-9-]{0,63}$/.test(draft.iconKey.trim())) problems.iconKey = 'Use lower-case letters, numbers and hyphens, starting with a letter (up to 64).'
+  if (draft.group.trim().length > 40) problems.group = 'Use 40 characters or fewer.'
+  if (!/^-?\d{1,6}$/.test(draft.orderText.trim())) problems.order = 'Use a whole number.'
+  else if (Math.abs(Number(draft.orderText)) > 100000) problems.order = 'Use a number between -100000 and 100000.'
+  return problems
+}
+
+export const traitDraftFrom = (trait: PresetTrait): TraitDraft => ({ label: trait.label, description: trait.description ?? '', iconKey: trait.icon_key, group: trait.trait_group ?? '', orderText: String(trait.display_order) })
+
+/** What changed in a draft, as the update to send; empty when nothing did (spacing alone is not a change). */
+export function traitPatchFromDraft(trait: PresetTrait, draft: TraitDraft): PresetTraitEdit {
+  const patch: PresetTraitEdit = {}
+  if (draft.label.trim() !== trait.label) patch.label = draft.label.trim()
+  if ((draft.description.trim() || null) !== trait.description) patch.description = draft.description.trim() || null
+  if (draft.iconKey.trim() !== trait.icon_key) patch.icon_key = draft.iconKey.trim()
+  if ((draft.group.trim() || null) !== trait.trait_group) patch.trait_group = draft.group.trim() || null
+  if (Number(draft.orderText) !== trait.display_order) patch.display_order = Number(draft.orderText)
+  return patch
 }

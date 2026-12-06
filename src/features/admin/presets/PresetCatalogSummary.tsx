@@ -6,7 +6,7 @@ import { Cinema2Stage } from '../../../components/vyzualz/react/Cinema2Stage'
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
 import { ReactPresetArtwork, ReactPresetCard } from '../../../components/vyzualz/react/ReactPresetCard'
 import { StatusBadge, SwitchedOffBadge, type ShownPreset } from './PresetCatalogCards'
-import { type AdminPreset, type CatalogPack } from './presetAdmin'
+import { sortTraits, type AdminPreset, type CatalogPack, type PresetTrait } from './presetAdmin'
 import { activationLabel, presetVersionInfo } from './presetTechnical'
 
 const CAN_HOST_CINEMA2_STAGE = typeof window !== 'undefined' && 'WebGL2RenderingContext' in window
@@ -16,6 +16,7 @@ interface SummaryProps {
   preset: AdminPreset
   shown: ShownPreset
   packs: readonly CatalogPack[]
+  traits: readonly PresetTrait[]
   /** The admin has unsaved changes to this preset. */
   changed: boolean
   active?: boolean
@@ -30,13 +31,14 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
  * on its own, so moving down 150 presets stays quiet) and the facts about it. Mount it with the preset's id as its key so the live preview stops when the
  * selection moves.
  */
-export function PresetCatalogSummary({ preset, shown, packs, changed, active = true }: SummaryProps) {
+export function PresetCatalogSummary({ preset, shown, packs, traits, changed, active = true }: SummaryProps) {
   const [live, setLive] = useState(false)
   useEffect(() => { if (!active) setLive(false) }, [active])
   const record = shown.record
   const canPlay = record.activation === 'cinema2' && CAN_HOST_CINEMA2_STAGE
   const version = presetVersionInfo(record)
   const memberOf = packs.filter(pack => preset.packIds.includes(pack.id))
+  const traitLabels = sortTraits(traits).filter(trait => preset.traitIds.includes(trait.id)).map(trait => trait.label)
 
   return (
     <div className="adm-summary" role="group" aria-label={`${shown.name} preview`}>
@@ -62,6 +64,7 @@ export function PresetCatalogSummary({ preset, shown, packs, changed, active = t
           <Fact label="Type">{activationLabel(record)}</Fact>
           <Fact label="Version">{version.version || '—'}</Fact>
           <Fact label="Packs">{memberOf.map(pack => pack.name).join(', ') || 'None'}</Fact>
+          <Fact label="Traits">{traitLabels.join(', ') || 'None'}</Fact>
           <Fact label="Display order">{preset.order ?? 'Shipped order'}</Fact>
           <Fact label="Capabilities">{[record.hasCamera && 'Camera', record.canIntegrateUserMedia && 'User media', record.is3dEnvironment && '3D'].filter(Boolean).join(' · ') || '—'}</Fact>
           <Fact label="Last changed">{preset.row?.updated_at ? new Date(preset.row.updated_at).toLocaleString() : 'As shipped'}</Fact>

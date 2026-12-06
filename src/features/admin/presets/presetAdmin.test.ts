@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { PresetManagerRecord } from '../../../components/vyzualz/presetManager/presetManagerCatalog'
 import type { PresetMetadataRow } from '../../presetCatalog/presetMetadata'
 import {
-  ALL, NO_PACK, STATUS_DESCRIPTIONS, STATUS_LABELS, STATUS_ORDER, SWITCHED_OFF, buildAdminPresets, currentEdit, editFromPreset, filterAdminPresets, groupByEngine, groupByPack, isEditChanged, parseTags, rowFromEdit, rowWithStatus, sharedStatus, sortAdminPresets, statusCounts, validateEdit,
-  type CatalogPack, type PackMember, type PresetFilter,
+  ALL, NO_PACK, NO_TRAIT, STATUS_DESCRIPTIONS, STATUS_LABELS, STATUS_ORDER, SWITCHED_OFF, buildAdminPresets, currentEdit, editFromPreset, filterAdminPresets, groupByEngine, groupByPack, isEditChanged, parseTags, rowFromEdit, rowWithStatus, sharedStatus, sortAdminPresets, statusCounts, validateEdit,
+  type CatalogPack, type PackMember, type PresetFilter, type PresetTrait,
+  defaultTraitIconKey, sortTraits, traitDraftFrom, traitIdFromLabel, traitPatchFromDraft, validateTrait,
 } from './presetAdmin'
 
 const record = (source: PresetManagerRecord['artwork'], sourceId: string, name: string, engineName: string, category = 'Light', tags: string[] = ['a']): PresetManagerRecord => ({
@@ -19,7 +20,7 @@ const PACKS: CatalogPack[] = [{ id: 'p2', name: 'Second', description: null, dis
 const MEMBERS: PackMember[] = [{ pack_id: 'p1', engine_id: 'cinema2', preset_key: 'x', position: 1 }, { pack_id: 'p2', engine_id: 'cinema2', preset_key: 'x', position: 1 }, { pack_id: 'p2', engine_id: 'canvas', preset_key: 'c', position: 2 }]
 const RECORDS_FOR_OFF_SWITCH = [record('cinema2', 'off', 'Offline', 'Cinema')]
 const OFF_ROW = row('cinema2', 'off', { disabled: true, disabled_reason: 'being fixed', publication_status: 'published' })
-const OPEN: PresetFilter = { query: '', engine: ALL, category: ALL, packId: ALL, status: ALL }
+const OPEN: PresetFilter = { query: '', engine: ALL, category: ALL, packId: ALL, traitId: ALL, status: ALL }
 const names = (list: { name: string }[]) => list.map(item => item.name)
 
 describe('admin preset catalog', () => {
@@ -140,7 +141,64 @@ describe('admin preset catalog', () => {
   it('finds switched-off presets with their own filter and counts them', () => {
     const presets = buildAdminPresets(RECORDS_FOR_OFF_SWITCH, [{ ...OFF_ROW }], [])
     expect(presets[0]!.disabled).toBe(true)
-    expect(filterAdminPresets(presets, { query: '', engine: ALL, category: ALL, packId: ALL, status: SWITCHED_OFF })).toHaveLength(1)
+    expect(filterAdminPresets(presets, { ...OPEN, status: SWITCHED_OFF })).toHaveLength(1)
     expect(statusCounts(presets).off).toBe(1)
+  })
+})
+
+describe('traits', () => {
+  const trait = (patch: Partial<PresetTrait> = {}): PresetTrait => ({ id: 'world', label: '3D World', description: 'A real 3D space.', icon_key: 'trait-world', trait_group: 'Look', display_order: 30, active: true, ...patch })
+
+  it('lists a scene\'s traits from the assignments, by the scene\'s engine and id', () => {
+    const built = buildAdminPresets(RECORDS, [], [], [{ engine_id: 'cinema2', preset_key: 'x', trait_id: 'world' }, { engine_id: 'cinema2', preset_key: 'x', trait_id: 'custom-text' }])
+    expect(built[0]!.traitIds).toEqual(['world', 'custom-text'])
+    expect(built[1]!.traitIds).toEqual([])
+    expect(buildAdminPresets(RECORDS, [], [])[0]!.traitIds).toEqual([])
+  })
+
+  it('filters scenes by a trait, and finds the ones with no trait yet', () => {
+    const built = buildAdminPresets(RECORDS, [], [], [{ engine_id: 'cinema2', preset_key: 'x', trait_id: 'world' }])
+    expect(filterAdminPresets(built, { ...OPEN, traitId: 'world' }).map(item => item.record.sourceId)).toEqual(['x'])
+    expect(filterAdminPresets(built, { ...OPEN, traitId: 'custom-text' })).toHaveLength(0)
+    expect(filterAdminPresets(built, { ...OPEN, traitId: NO_TRAIT }).map(item => item.record.sourceId)).not.toContain('x')
+    expect(filterAdminPresets(built, { ...OPEN, traitId: NO_TRAIT })).toHaveLength(built.length - 1)
+    expect(filterAdminPresets(built, OPEN)).toHaveLength(built.length)
+  })
+
+  it('orders the master list by display order, then label', () => {
+    expect(sortTraits([trait({ id: 'b', label: 'B', display_order: 2 }), trait({ id: 'a2', label: 'Zed', display_order: 1 }), trait({ id: 'a1', label: 'Alpha', display_order: 1 })]).map(item => item.id)).toEqual(['a1', 'a2', 'b'])
+  })
+
+  it('makes a key from a label that satisfies the database rule, or nothing when it cannot', () => {
+    expect(traitIdFromLabel('Custom 3D Model')).toBe('custom-3d-model')
+    expect(traitIdFromLabel('Build & Drop')).toBe('build-and-drop')
+    expect(traitIdFromLabel('  Lyric   Reactive!! ')).toBe('lyric-reactive')
+    expect(traitIdFromLabel('3D World')).toBe('trait-3d-world')
+    expect(traitIdFromLabel('!!!')).toBe('')
+    expect(traitIdFromLabel('x'.repeat(60))).toBe('x'.repeat(40))
+    expect(defaultTraitIconKey('custom-text')).toBe('trait-custom-text')
+    expect(defaultTraitIconKey('trait-3d-world')).toBe('trait-3d-world')
+    expect(defaultTraitIconKey('')).toBe('')
+  })
+
+  it('validates a draft against the database limits', () => {
+    const draft = traitDraftFrom(trait())
+    expect(validateTrait(draft)).toEqual({})
+    expect(validateTrait({ ...draft, label: ' ' }).label).toBeTruthy()
+    expect(validateTrait({ ...draft, label: 'x'.repeat(41) }).label).toBeTruthy()
+    expect(validateTrait({ ...draft, description: 'x'.repeat(281) }).description).toBeTruthy()
+    expect(validateTrait({ ...draft, iconKey: 'Trait World' }).iconKey).toBeTruthy()
+    expect(validateTrait({ ...draft, iconKey: '' }).iconKey).toBeTruthy()
+    expect(validateTrait({ ...draft, group: 'x'.repeat(41) }).group).toBeTruthy()
+    expect(validateTrait({ ...draft, orderText: '1.5' }).order).toBeTruthy()
+    expect(validateTrait({ ...draft, orderText: '100001' }).order).toBeTruthy()
+  })
+
+  it('sends only what changed, ignoring spacing, and clears an emptied description or group', () => {
+    const current = trait()
+    expect(traitPatchFromDraft(current, traitDraftFrom(current))).toEqual({})
+    expect(traitPatchFromDraft(current, { ...traitDraftFrom(current), label: '  3D World ', group: ' Look ' })).toEqual({})
+    expect(traitPatchFromDraft(current, { ...traitDraftFrom(current), label: '3D Space', iconKey: 'trait-space', orderText: '5' })).toEqual({ label: '3D Space', icon_key: 'trait-space', display_order: 5 })
+    expect(traitPatchFromDraft(current, { ...traitDraftFrom(current), description: ' ', group: '' })).toEqual({ description: null, trait_group: null })
   })
 })
