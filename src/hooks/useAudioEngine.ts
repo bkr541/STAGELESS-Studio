@@ -969,7 +969,9 @@ export function useAudioEngine(): AudioEngine {
           stream.getTracks().forEach(track => track.stop())
           return false
         }
-        if (ctx.state !== 'running') throw new Error('Microphone permission was granted, but audio could not start. Tap Start listening again.')
+        // The context may have started while resume was pending; read the state again (the check above narrowed its type).
+        const contextState = (): AudioContextState => ctx.state
+        if (contextState() !== 'running') throw new Error('Microphone permission was granted, but audio could not start. Tap Start listening again.')
       }
 
       // Silence the program path before the live node is connected. The shared
