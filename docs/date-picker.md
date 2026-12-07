@@ -14,4 +14,4 @@
 - **Keyboard:** ←/→ a day, ↑/↓ a week, Home/End the week's ends, PageUp/PageDown a month (Shift: a year), Enter or Space picks, Escape closes and returns focus to the trigger, Tab stays inside the open calendar, ArrowDown on the trigger opens it.
 - **Date maths** (`dateValue.ts`) works in local calendar dates, so no time zone can move a day.
 
-Used by: Admin Console → User Accounts (Registered from / to) and Message Center (Publish Date).
+Used by: Admin Console → User Accounts (Registered from / to) and Message Center (Publish Date, and the Publish from / to filter).

@@ -17,7 +17,7 @@ const STATUS_OPTIONS = STATUS_ORDER.map(value => ({ value: value || 'unset', lab
 export type SceneTab = 'overview' | 'metadata' | 'publishing' | 'technical'
 export const SCENE_TABS: readonly { id: SceneTab; label: string }[] = [{ id: 'overview', label: 'Overview' }, { id: 'metadata', label: 'Metadata' }, { id: 'publishing', label: 'Publishing' }, { id: 'technical', label: 'Technical' }]
 /** The tab that shows each field a save can be refused for. */
-export const SCENE_PROBLEM_TAB: Readonly<Record<keyof EditProblems, SceneTab>> = { name: 'overview', tags: 'metadata', order: 'metadata', disabledReason: 'publishing' }
+export const SCENE_PROBLEM_TAB: Readonly<Record<keyof EditProblems, SceneTab>> = { name: 'overview', tags: 'metadata', order: 'metadata', storeTitle: 'metadata', disabledReason: 'publishing' }
 
 interface Props {
   tab: SceneTab
@@ -92,6 +92,7 @@ export function PresetCatalogInspector({ tab, preset, shown, edit, problems, bus
             <TextInputRow label="Name" value={edit.name} onChange={value => onPatch({ name: value })} maxLength={160} />
             {problems.name && <p className="adm-field-error" role="alert">{problems.name}</p>}
             <TextAreaRow label="Description" value={edit.description} onChange={value => onPatch({ description: value })} rows={4} spellCheck />
+            <SelectRow label="Status" value={edit.status || 'unset'} onChange={value => onPatch({ status: value === 'unset' ? '' : value as PublicationStatus })} options={STATUS_OPTIONS} showOptionDescriptions disabled={busy} />
           </Collapsible>
           <Collapsible label="Traits" icon={<AppIcon kind="tag" size={12} />}>
             {hasTraits.length === 0 && <p className="adm-muted">{traits.length === 0 ? 'No traits exist yet. Add some in the Traits tab.' : 'No traits assigned.'}</p>}
@@ -164,6 +165,7 @@ export function PresetCatalogInspector({ tab, preset, shown, edit, problems, bus
             <TextInputRow label="3D Environment" value={record.is3dEnvironment ? 'Yes' : 'No'} onChange={NOOP} readOnly maxLength={10} />
             <TextInputRow label="Version" value={version.version} onChange={NOOP} readOnly maxLength={100} />
             <TextInputRow label="Compatibility" value={version.compatibility} onChange={NOOP} readOnly maxLength={400} />
+            <TextInputRow label="Last Changed" value={preset.row?.updated_at ? new Date(preset.row.updated_at).toLocaleString() : 'As shipped'} onChange={NOOP} readOnly maxLength={100} />
           </Collapsible>
           )}
         </div>

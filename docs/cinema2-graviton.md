@@ -27,7 +27,7 @@ The independent module owns asynchronous font/texture loading, diagnostics, reso
 
 ## Controls and renderer consumers
 
-There are exactly four Design parents in canonical order. Text and Font appear only in Source; Layout appears for multiple words and is hidden from mobile editing. Unified joins the original advances, Depth separates word groups along Z, Offset adds lateral separation, Sequential holds a common baseline and hands off groups every eight shared beats, and Orbit rotates coherent word groups. All text is suspended above the shared depth plane at Y = -2.4.
+There are exactly four Design parents in canonical order. Text appears only in Source; Layout appears for multiple words and is hidden from mobile editing. Unified joins the original advances, Depth separates word groups along Z, Offset adds lateral separation, Sequential holds a common baseline and hands off groups every eight shared beats, and Orbit rotates coherent word groups. All text is suspended above the shared depth plane at Y = -2.4.
 
 | Controls | Production consumer |
 | --- | --- |
@@ -53,7 +53,7 @@ There are exactly four Design parents in canonical order. Text and Font appear o
 | Particle Density | Fixed secondary instance pool; zero count at zero |
 | Background; Structural; Primary Energy; Secondary Energy; Accent | Shared background/fog/floor sky; glyph/shard tint; primary field light/traces; opposing light/particles/cohort tint; shard glints/cohort highlights |
 
-The font is a Source selection between Metal Vengeance and Anton. Media/model pickers and media pools are intentionally inapplicable to this typed-content scene. Design, Source and Output retain the normal application workflow, including the shared output surface and capture/casting routes. The catalog thumbnail is a frame captured from this same native runtime, not a blueprint or separate visualization.
+The font is always Metal Vengeance, with no control; Anton is used only for characters it lacks. A font choice saved before the control was removed is ignored. Media/model pickers and media pools are intentionally inapplicable to this typed-content scene. Design, Source and Output retain the normal application workflow, including the shared output surface and capture/casting routes. The catalog thumbnail is a frame captured from this same native runtime, not a blueprint or separate visualization.
 
 ## Ten durable patterns
 

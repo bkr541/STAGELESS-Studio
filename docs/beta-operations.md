@@ -9,7 +9,7 @@ Beta remediation packages 05 (authentication and beta access) and 06 (performanc
    - **Policies:** set the minimum password length to 10 (the app asks for 10; only the server enforces it).
    - **Emails › Templates:** paste `supabase/templates/recovery.html` into *Reset password*. The app's reset screen asks for the 6-digit code (`{{ .Token }}`); a template that only sends a link leaves testers stuck. Paste the other templates too (see `supabase/templates/README.md`).
    - Then try sign-up, email confirmation, password reset and the new password with a fresh test account. During the reset, switch to another window and back, and reload, on the Set New Password screen: it must stay until the new password is saved (or **Cancel and sign out** is chosen).
-3. **Invite the testers:** Admin Console › User Accounts › **Beta Invites**. Add each tester's email (no email is sent; tell them yourself), and only then let them sign up.
+3. **Invite the testers:** Admin Console › User Accounts › **Invite user**. Add each tester's email (no email is sent; tell them yourself), and only then let them sign up.
 4. **Bump the version** in `package.json` for every build you hand out (`1.0.0-beta.1`, `1.0.0-beta.2`, …) and commit before building, so the build reads as a clean commit.
 
 ## Invitation-only sign-up (AUTH-01)

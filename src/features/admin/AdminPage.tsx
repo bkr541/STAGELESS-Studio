@@ -32,6 +32,16 @@ export function AdminPage({ crumb, title, description, action, footer, drawer, c
   )
 }
 
+/** The "···" at the end of a record row: opens the record in the drawer, as clicking the row does. */
+export function RowOpenButton({ label, expanded, controls, onOpen }: { label: string; expanded?: boolean; controls?: string; onOpen: () => void }) {
+  return (
+    <button type="button" className="adm-row-action" aria-label={label} title="Open details" aria-expanded={expanded} aria-controls={controls}
+      onClick={event => { event.stopPropagation(); onOpen() }}>
+      <AppIcon kind="more" size={16} color="currentColor" aria-hidden="true" />
+    </button>
+  )
+}
+
 /** The page's main action, top right. */
 export function AdminPrimaryAction({ children, onClick, disabled }: { children: string; onClick: () => void; disabled?: boolean }) {
   return <IconChipButton labeled tone="primary" disabled={disabled} onClick={onClick} icon={<AppIcon kind="plus" size={12} color="currentColor" aria-hidden="true" />}>{children}</IconChipButton>

@@ -258,7 +258,7 @@ export function PackPane(props: Props) {
         action={<AdminPrimaryAction onClick={() => { setSelectedId(null); setCreating(true) }}>New pack</AdminPrimaryAction>}
         footer={<span className="adm-count" role="status" aria-live="polite"><strong>{visible.length}</strong> of {props.packs.length} pack{props.packs.length === 1 ? '' : 's'}</span>}>
         <div className="adm-toolbar">
-          <LibrarySearchRow value={query} onChange={setQuery} placeholder="Search packs" label="Search packs" clearable className="adm-search" />
+          <LibrarySearchRow value={query} onChange={setQuery} placeholder="Search packs…" label="Search packs" clearable className="adm-search" />
         </div>
         <div className="adm-table-wrap adm-list">
           {props.packs.length === 0 ? <p className="adm-empty">No packs yet. Create one to group scenes.</p> : visible.length === 0 ? <div className="pmv-empty">No packs match.</div> : (

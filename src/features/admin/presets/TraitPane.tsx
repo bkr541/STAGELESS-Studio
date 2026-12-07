@@ -229,7 +229,7 @@ export function TraitPane({ traits, presets, unavailable, active = true, onCreat
           </DrawerNotice>
         )}
         <div className="adm-toolbar">
-          <LibrarySearchRow value={query} onChange={setQuery} placeholder="Search traits" label="Search traits" clearable className="adm-search" />
+          <LibrarySearchRow value={query} onChange={setQuery} placeholder="Search traits…" label="Search traits" clearable className="adm-search" />
         </div>
         {checkedTraits.length > 0 && (
           <div className="adm-selection-row">

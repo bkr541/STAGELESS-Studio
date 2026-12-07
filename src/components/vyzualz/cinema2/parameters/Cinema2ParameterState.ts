@@ -136,7 +136,7 @@ export class Cinema2ParameterState {
       const parameterId = key as Cinema2ParameterId
       const definition = this.definitions.get(parameterId)
       if (!definition) {
-        if (isRetiredCinema2ModelPreviewParameter(this.plan.presetId, this.plan.presetRevision, key)) continue
+        if (isRetiredCinema2Parameter(this.plan.presetId, this.plan.presetRevision, key)) continue
         diagnostics.push({ code: 'CINEMA2_PARAMETER_STATE_UNKNOWN_ID', message: `Unknown Cinema parameter "${key}".`, path: `values.${key}` })
         continue
       }
@@ -238,7 +238,7 @@ export class Cinema2ParameterState {
     for (const [key, candidate] of Object.entries(migrateCinema2PresetDefaults(this.plan.presetId,this.plan.presetRevision,parsed.values,parsed.presetDefaultsVersion))) {
       const definition = this.definitions.get(key as Cinema2ParameterId)
       if (!definition) {
-        if (isRetiredCinema2ModelPreviewParameter(this.plan.presetId, this.plan.presetRevision, key)) continue
+        if (isRetiredCinema2Parameter(this.plan.presetId, this.plan.presetRevision, key)) continue
         diagnostics.push({ code: 'CINEMA2_PARAMETER_STATE_UNKNOWN_ID', message: `Serialized state contains unknown parameter "${key}".`, path: `$.values.${key}` })
         continue
       }
@@ -267,6 +267,12 @@ export class Cinema2ParameterState {
       runtimeOnlyValues: sortRecord(this.runtimeOnlyValues),
     })
   }
+}
+
+/** Controls a scene no longer has. Values saved for them are ignored, so the rest of the saved settings still load. */
+function isRetiredCinema2Parameter(presetId: string, revision: number, key: string): boolean {
+  if (presetId === 'drmvyz.cinema2.graviton' && key === 'graviton-font') return true
+  return isRetiredCinema2ModelPreviewParameter(presetId, revision, key)
 }
 
 function userEditSetParameters(

@@ -27,7 +27,6 @@ const parameters: Cinema2ParameterManifest[]=[
   slider('motion','Motion Amount','master-controls',5,.75,'Orbit travel and transient motion; zero holds the phase.'),
   toggle('flash-accents','Flash Accents','master-controls',6,true,'Permit bounded localized kick and drop highlights.'),
   {...base('text','Text','design',0,'Editable metal typography, up to 64 Unicode characters. Unsupported glyphs use Anton or ?.'),type:'string',defaultValue:'GRAVITON',metadata:{sourceInput:'text'},modulatable:false,choreographable:false},
-  {...choice('font','Font','design',1,'metal-vengeance',[{value:'metal-vengeance',label:'Metal Vengeance (supplied font)'},{value:'anton',label:'Anton'}],'Select bundled font contours. Metal Vengeance license is bundled; commercial use requires payment.'),metadata:{sourceInput:'font'}},
   {...choice('pattern','Pattern','design',0,'attraction',GRAVITON_PATTERNS,'Authored field route. Manual selection establishes the base immediately.'),group:'Pattern'},
   {...toggle('pattern-change','Pattern Change','design',1,false,'Advance on fresh shared musical events, independently of Music Reactivity.'),group:'Pattern'},
   {...choice('trigger','Trigger','design',2,'bar4',CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,'Shared event that advances the base pattern.'),group:'Pattern',visibleWhen:[{kind:'parameter-equals',parameterId:id('pattern-change'),value:true}]},
@@ -62,7 +61,7 @@ const parameters: Cinema2ParameterManifest[]=[
   ] as const).map(([name,label,hex],i):Cinema2ParameterManifest=>({...base(name,label,'palette',i,`Independent ${label.toLowerCase()} color.`),type:'color',defaultValue:[parseInt(hex.slice(1,3),16)/255,parseInt(hex.slice(3,5),16)/255,parseInt(hex.slice(5,7),16)/255,1],modulatable:false,choreographable:false})),
 ]
 const bindings:Record<string,ReturnType<typeof ref>>={}
-const names=['auto-performance','bpm-sync','master-intensity','reactivity','motion-safety','motion','flash-accents','text','font','pattern','pattern-change','trigger','layout','tracking','word-spacing','glyph-scale','animation-rate','text-depth','field-radius','shard-count','orbital-speed','inclination-spread','attraction-strength','repulsion-strength','capture-distance','atmosphere','reflection','shadow','light-spill','field-glow','shard-trail','particle-density','metallic-reflection','background','structural','primary','secondary','accent']
+const names=['auto-performance','bpm-sync','master-intensity','reactivity','motion-safety','motion','flash-accents','text','pattern','pattern-change','trigger','layout','tracking','word-spacing','glyph-scale','animation-rate','text-depth','field-radius','shard-count','orbital-speed','inclination-spread','attraction-strength','repulsion-strength','capture-distance','atmosphere','reflection','shadow','light-spill','field-glow','shard-trail','particle-density','metallic-reflection','background','structural','primary','secondary','accent']
 for(const name of names)bindings[name.replace(/-([a-z])/g,(_,c:string)=>c.toUpperCase())]=ref(name)
 const moduleTarget=(property:string)=>({kind:'module' as const,ref:cinema2Ref(module.id),property})
 const ruleId=(n:string)=>cinema2StableId<Cinema2ChoreographyRuleId>(`graviton-${n}`)
@@ -77,6 +76,7 @@ const manifest:Cinema2NativePresetManifest={
   ...template,id:CINEMA2_GRAVITON_PRESET_ID,revision:1,
   metadata:{name:'GRAVITON',description:'Polished silver typography suspends a captured field of faceted metallic fragments in a cosmic void.',tags:['3d','typography','orbital','silver']},
   parameters,
+  // The font is fixed: Metal Vengeance is part of the scene's look, so it is a module value with no control (its licence is bundled; commercial use requires payment).
   modules:[{...module,typeId:CINEMA2_GRAVITON_MODULE_TYPE_ID,parameters:{...Object.fromEntries(Object.entries(bindings).map(([key,binding])=>[key,parameters.find(p=>p.id===binding.$ref)!.defaultValue!])),text:'GRAVITON',font:'metal-vengeance',pattern:'attraction',energy:0,sub:0,mid:0,high:0,kick:0,snare:0,build:0,drop:0},parameterBindings:bindings}],
   scene:{...template.scene!,nodes:template.scene!.nodes.map(node=>String(node.id)==='graviton-focus'?{...node,transform:{position:[0,-2.4,0]}}:node)},
   environment:{...template.environment,backgroundColor:[6/255,9/255,20/255,1]},

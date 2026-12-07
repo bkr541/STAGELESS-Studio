@@ -103,7 +103,14 @@ const names = () => qa('.adm-list [data-preset-id]').map(entry => entry.getAttri
 const headerKey = (label: RegExp) => qa<HTMLButtonElement>('[data-testid="header-actions"] button').find(button => label.test(button.getAttribute('aria-label') ?? ''))!
 const statusOptions = () => [...document.body.querySelectorAll('[role="listbox"] [role="option"]')]
 const statusLabels = () => statusOptions().map(entry => entry.querySelector('.drm-dropdown__option-label')?.textContent)
-const openStatus = () => click(byLabel('Filter by status'))
+/** The drawer: a row opens one scene in it, "Edit selected" opens the checked ones. */
+const drawer = () => q('.adm-drawer')!
+const open = (name: string) => click(byLabel(`Select ${name}`))
+const closeDrawer = () => click(q('.adm-drawer-close'))
+const drawerTab = (label: string) => click(qa('.adm-drawer-tabs [role="tab"]').find(tab => tab.textContent === label) ?? null)
+const drawerTitle = () => q('.adm-drawer-title')?.textContent
+const editSelected = () => click(qa('.adm-selection button').find(button => button.textContent === 'Edit selected') ?? null)
+const statusTabs = () => qa('[aria-label="Filter by status"] [role="tab"]')
 /** Chooses an option in one of the bulk editor's dropdowns. */
 const bulkPick = async (label: string, option: string) => { await click(q(`.adm-bulk-editor [aria-label="${label}"]`)); await click(statusOptions().find(entry => entry.textContent?.startsWith(option)) as Element ?? null) }
 const bulkApply = () => qa<HTMLButtonElement>('.adm-bulk-apply button').find(button => button.textContent?.startsWith('Apply to'))!
@@ -113,57 +120,55 @@ const typeTag = async (label: string, value: string) => {
   await type(input, value)
   await act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
 }
-const selectStatus = async (label: string) => { await openStatus(); await click(statusOptions().find(entry => entry.textContent?.startsWith(label))!) }
+const selectStatus = (label: string) => click(statusTabs().find(tab => tab.textContent === label) ?? null)
 
 describe('Preset Catalog: library', () => {
-  it('shows every preset as a table row with its artwork, name and status, and lists each status in the filter dropdown without a count', async () => {
+  it('shows every preset as a table row with its artwork, name and status, with a tab for each status', async () => {
     expect(names()).toEqual(['alpha', 'bravo', 'charlie', 'delta'])
     // A row holds an empty frame for its thumbnail until it has stayed on screen a moment, so rows that only pass by during a fast scroll never draw one.
     expect(qa('.adm-list [data-preset-id]').every(row => row.tagName === 'TR' && row.querySelector('.adm-thumb') && !row.querySelector('img'))).toBe(true)
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 260)) })
     expect(qa('.adm-list [data-preset-id]').every(row => row.querySelector('img.rv-preset-blueprint-image'))).toBe(true)
-    expect(qa('th').map(cell => cell.textContent)).toEqual(['', 'Scene', 'Status', 'Description', 'Engine', 'Category', 'Traits', 'Actions'])
+    expect(qa('th').map(cell => cell.textContent)).toEqual(['', 'Scene', 'Engine', 'Category', 'Status', 'Traits', 'Details'])
     expect(q('[data-preset-id="cinema2:alpha"]')!.getAttribute('data-status')).toBe('published')
     expect(q('[data-preset-id="cinema2:bravo"]')!.getAttribute('data-status')).toBe('draft')
     expect(q('[data-preset-id="cinema2:charlie"]')!.getAttribute('data-status')).toBe('unset')
-    expect(q('.adm-status-chip')).toBeNull()
-    await openStatus()
-    expect(statusLabels()).toEqual(['All Statuses', 'Not set', 'Designing', 'Draft', 'Published', 'Archived', 'Switched Off'])
-    await click(statusOptions()[0]!)
+    expect(statusTabs().map(tab => tab.textContent)).toEqual(['All scenes', 'Not set', 'Designing', 'Draft', 'Published', 'Archived', 'Switched Off'])
     expect(q('.adm-count')!.textContent).toBe('4 of 4 scenes')
   })
 
-  it('opens with the first preset selected, so the detail panel is never empty', () => {
-    expect(q('.adm-preview-title h2')!.textContent).toBe('Alpha')
-    expect(field('Name').value).toBe('Alpha')
-    expect(q('tr[data-preset-id="cinema2:alpha"]')!.classList.contains('is-selected')).toBe(true)
+  it('opens with no drawer and nothing selected, so the header cannot act on a scene nobody chose', () => {
+    expect(q('.adm-drawer')).toBeNull()
+    expect(q('tr.is-selected')).toBeNull()
+    expect(headerKey(/Publish scene/).disabled).toBe(true)
+    expect(headerKey(/Reset to shipped/).disabled).toBe(true)
   })
 
-  it('lays out like User Accounts: the table on the left and the open preset, with its thumbnail and facts, in the detail panel on the right', async () => {
-    const split = q('.adm-split')!
-    expect([...split.children].map(child => child.tagName)).toEqual(['SECTION', 'ASIDE'])
-    const detail = q('aside.adm-detail')!
-    expect(detail.firstElementChild?.classList.contains('adm-detail-scroll')).toBe(true)
-    expect(detail.querySelector('.rw-window-header')).toBeNull()
-    expect(detail.querySelector('.adm-preview-art')).not.toBeNull()
-    expect(detail.querySelector('.adm-facts')!.textContent).toContain('Cinema')
-    expect(detail.querySelector('.adm-preview-description')!.textContent).toBe('Alpha description')
-    expect(q('.pmv-stage')).toBeNull()
-    expect(q('.rw-frame--left')).toBeNull()
-    await click(byLabel('Select Bravo'))
-    expect(detail.querySelector('.adm-preview-title h2')!.textContent).toBe('Bravo')
+  it('opens a scene in a drawer over the page when its row, name or "···" is clicked', async () => {
+    await open('Bravo')
+    expect(drawer().getAttribute('aria-label')).toBe('Scene details')
+    expect(drawerTitle()).toBe('Bravo')
+    expect(q('.adm-page-content')!.hasAttribute('inert')).toBe(true)
+    expect(drawer().querySelector('.adm-preview-art')).not.toBeNull()
+    expect(field('Name').value).toBe('Bravo')
     expect(q('tr[data-preset-id="cinema2:bravo"]')!.classList.contains('is-selected')).toBe(true)
-    // Clicking anywhere on the row opens the preset, not only its name.
+    await closeDrawer()
+    expect(q('.adm-drawer')).toBeNull()
+    expect(q('.adm-page-content')!.hasAttribute('inert')).toBe(false)
     await click(q('tr[data-preset-id="cinema2:charlie"] td:nth-child(3)'))
-    expect(detail.querySelector('.adm-preview-title h2')!.textContent).toBe('Charlie')
+    expect(drawerTitle()).toBe('Charlie')
+    await closeDrawer()
+    await click(byLabel('Show details for Delta'))
+    expect(drawerTitle()).toBe('Delta')
+    await act(async () => { drawer().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
+    expect(q('.adm-drawer')).toBeNull()
   })
 
-  it('filters by status dropdown and by search', async () => {
+  it('filters by status tab and by search', async () => {
     await selectStatus('Draft'); expect(names()).toEqual(['bravo'])
-    await selectStatus('All Statuses')
+    await selectStatus('All scenes')
     await type(q<HTMLInputElement>('.dv-library-search-input')!, 'cha')
     expect(names()).toEqual(['charlie'])
-    expect(byLabel('Filter by status').textContent).toBe('All Statuses')
     await type(q<HTMLInputElement>('.dv-library-search-input')!, 'zzz')
     expect(q('.pmv-empty')!.textContent).toBe('No scenes match.')
   })
@@ -176,8 +181,8 @@ describe('Preset Catalog: library', () => {
     expect(q('table')).toBeNull()
     expect(names()).toEqual(['alpha', 'bravo', 'charlie', 'delta'])
     expect(q('[data-preset-id="cinema2:bravo"] .rv-preset-poster-chip')!.textContent).toBe('Draft')
-    await click(byLabel('Select Charlie'))
-    expect(q('.adm-preview-title h2')!.textContent).toBe('Charlie')
+    await open('Charlie')
+    expect(drawerTitle()).toBe('Charlie')
   })
 
   it('selects scenes with a standard checkbox in the list (and a select-all in the header) and a toggle button in the grid, independently of the inspector', async () => {
@@ -187,9 +192,9 @@ describe('Preset Catalog: library', () => {
     expect((toggle as HTMLInputElement).checked).toBe(false)
     await click(toggle)
     expect((checkbox('Select Charlie for bulk actions')).checked).toBe(true)
-    // While scenes are checked the right-hand panel is the bulk editor; it gives the inspector back when the selection is cleared.
-    expect(q('.adm-bulk-title')!.textContent).toContain('1 scene selected')
-    expect(q('.adm-preview-title')).toBeNull()
+    // Checking opens nothing by itself.
+    expect(q('.adm-drawer')).toBeNull()
+    expect(q('.adm-selection-count')!.textContent).toBe('1 selected')
     const all = checkbox('Select all shown scenes for bulk actions')
     expect(all.indeterminate).toBe(true)
     await click(all)
@@ -204,44 +209,25 @@ describe('Preset Catalog: library', () => {
     expect(toggle.getAttribute('aria-pressed')).toBe('true')
     await click(toggle)
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
-    expect(q('.adm-bulk-editor')).toBeNull()
-    expect(q('.adm-preview-title h2')!.textContent).toBe('Alpha')
+    expect(q('.adm-selection-count')).toBeNull()
   })
 
-  it('starts with the right-hand panel hidden, and the Actions button in each row shows it, switches it to another scene, and hides it', async () => {
-    const panel = () => q<HTMLElement>('.adm-detail')!
-    const split = () => q('.adm-split--catalog')!
-    const header = qa('.adm-preset-table th').at(-1)!
-    expect(header.textContent).toBe('Actions')
-    expect(panel().hidden).toBe(true)
-    expect(split().getAttribute('data-details')).toBe('closed')
-    expect(qa('.adm-preset-table tbody tr').every(row => row.lastElementChild!.classList.contains('adm-cell-actions'))).toBe(true)
+  it('marks the row whose drawer is open on its "···" button', async () => {
     expect(byLabel('Show details for Alpha').getAttribute('aria-expanded')).toBe('false')
-    expect(byLabel('Show details for Alpha').getAttribute('aria-controls')).toBe(panel().id)
-
     await click(byLabel('Show details for Bravo'))
-    expect(panel().hidden).toBe(false)
-    expect(split().getAttribute('data-details')).toBe('open')
-    expect(q('.adm-preview-title h2')!.textContent).toBe('Bravo')
-    expect(byLabel('Hide details for Bravo').getAttribute('aria-expanded')).toBe('true')
+    expect(byLabel('Show details for Bravo').getAttribute('aria-expanded')).toBe('true')
+    expect(byLabel('Show details for Bravo').getAttribute('aria-controls')).toBe(drawer().id)
     expect(byLabel('Show details for Alpha').getAttribute('aria-expanded')).toBe('false')
-
-    // Another scene's button switches the panel to it and leaves it open.
-    await click(byLabel('Show details for Charlie'))
-    expect(panel().hidden).toBe(false)
-    expect(q('.adm-preview-title h2')!.textContent).toBe('Charlie')
-
-    await click(byLabel('Hide details for Charlie'))
-    expect(panel().hidden).toBe(true)
-    expect(split().getAttribute('data-details')).toBe('closed')
   })
 
-  it('keeps the checked scenes in the bulk editor when the panel is shown, and does not open the panel by itself', async () => {
+  it('opens the checked scenes in the bulk drawer with "Edit selected", and one scene from its row even while others are checked', async () => {
     await click(byLabel('Select Charlie for bulk actions'))
-    expect(q<HTMLElement>('.adm-detail')!.hidden).toBe(true)
-    await click(byLabel('Show details for Alpha'))
-    expect(q<HTMLElement>('.adm-detail')!.hidden).toBe(false)
-    expect(q('.adm-bulk-title')!.textContent).toContain('1 scene selected')
+    await editSelected()
+    expect(drawer().getAttribute('aria-label')).toBe('Bulk edit')
+    expect(drawerTitle()).toBe('1 scene selected')
+    await closeDrawer()
+    await open('Alpha')
+    expect(drawerTitle()).toBe('Alpha')
   })
 
   it('sorts ascending or descending: the icon beside the sort dropdown flips the order and its arrow', async () => {
@@ -257,78 +243,85 @@ describe('Preset Catalog: library', () => {
     expect(names()).toEqual(['alpha', 'bravo', 'charlie', 'delta'])
   })
 
-  it('lists the status before the description, in its own colour for every status, and lets the description wrap to two lines', () => {
+  it('gives every status its own colour', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/features/admin/admin.css'), 'utf8')
     const colours = ['published', 'designing', 'draft', 'archived', 'unset', 'off'].map(status => css.match(new RegExp(`\\.adm-status\\[data-status='${status}'\\] \\{ color: ([^;]+);`))?.[1])
     expect(colours.every(Boolean)).toBe(true)
     expect(new Set(colours.map(colour => colour!.replace('var(--adm-', '').replace(')', ''))).size).toBe(6)
     expect(css).toMatch(/--adm-archived: #6fa8ff/)
-    expect(css).toMatch(/\.adm-clamp \{[^}]*-webkit-line-clamp: 2/)
-    expect(css).toMatch(/\.adm-row-name \{[^}]*text-transform: uppercase/)
-    expect(css).toMatch(/\.adm-col-scene \{ width: 270px; \}/)
   })
 
-  it('anchors the rightmost status menu to the trigger end in a body portal', async () => {
-    const trigger = byLabel('Filter by status')
-    const rect = { left: 650, right: 780, top: 90, bottom: 122, width: 130, height: 32 } as DOMRect
-    const geometry = vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(rect)
-    try {
-      await openStatus()
-      const menu = document.getElementById(trigger.getAttribute('aria-controls')!)!
-      expect(menu.parentElement).toBe(document.body)
-      expect(parseFloat(menu.style.left) + parseFloat(menu.style.width)).toBe(rect.right)
-      expect(trigger.getAttribute('aria-expanded')).toBe('true')
-      await click(statusOptions()[0]!)
-      expect(trigger.getAttribute('aria-expanded')).toBe('false')
-      expect(document.getElementById(menu.id)).toBeNull()
-    } finally { geometry.mockRestore() }
+  it('keeps the filter dropdowns behind the Filters button and counts the ones in use', async () => {
+    const filters = () => qa('.adm-toolbar button').find(button => button.textContent?.startsWith('Filters'))!
+    expect(q('.adm-filterbox')).toBeNull()
+    expect(filters().getAttribute('aria-expanded')).toBe('false')
+    await click(filters())
+    expect(qa('.adm-filterbox [role="combobox"]').map(entry => entry.getAttribute('aria-label'))).toEqual(['Filter by engine', 'Filter by category', 'Filter by pack', 'Filter by trait'])
+    await click(byLabel('Filter by engine'))
+    await click(statusOptions().find(entry => entry.textContent?.startsWith('CANVAS'))!)
+    expect(names()).toEqual(['delta'])
+    expect(filters().textContent).toBe('Filters (1)')
+    await click(qa('.adm-filterbox button').find(button => button.textContent === 'Clear filters')!)
+    expect(names()).toHaveLength(4)
   })
 
-  it('moves the selection with the arrow keys', async () => {
+  it('moves the highlighted row with the arrow keys', async () => {
     const list = q('.adm-list')!
+    const highlighted = () => q('tr.is-selected')!.getAttribute('data-preset-id')
     await act(async () => { list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })) })
-    expect(q('.adm-preview-title h2')!.textContent).toBe('Bravo')
+    expect(highlighted()).toBe('cinema2:alpha')
+    await act(async () => { list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })) })
+    expect(highlighted()).toBe('cinema2:bravo')
     await act(async () => { list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })) })
-    expect(q('.adm-preview-title h2')!.textContent).toBe('Alpha')
+    expect(highlighted()).toBe('cinema2:alpha')
   })
 })
 
-describe('Preset Catalog: preview and inspector', () => {
-  it('shows the selected preset in the preview window and offers a live preview for a Cinema 2.0 preset only where WebGL2 exists', async () => {
-    await click(byLabel('Select Charlie'))
-    expect(q('.adm-preview-title h2')!.textContent).toBe('Charlie')
-    expect(q('.adm-facts')!.textContent).toContain('Cinema')
-    expect(q('.adm-summary .adm-preview-art')).not.toBeNull()
+describe('Preset Catalog: the scene drawer', () => {
+  it('shows the scene artwork with its status above the Overview fields', async () => {
+    await open('Charlie')
+    expect(drawer().querySelector('.adm-summary .adm-preview-art')).not.toBeNull()
+    expect(drawer().querySelector('.adm-preview-title .adm-status')!.textContent).toBe('Not set')
   })
 
   it('shows how users will see it, with an unsaved name applied', async () => {
+    await open('Alpha')
     await type(field('Name'), 'Alpha Renamed')
+    await drawerTab('Publishing')
     expect(q('.adm-inapp-list')!.textContent).toContain('Alpha Renamed')
     expect(q('.adm-inapp-grid')!.textContent).toContain('Alpha Renamed')
   })
 
-  it('shows every inspector section in order in the same scroll area, without tabs', () => {
-    const detail = q('.adm-detail-scroll')!
-    expect(detail.querySelector('[role="tablist"]')).toBeNull()
-    expect([...detail.querySelectorAll('.drc-header')].map(button => button.textContent)).toEqual([
-      'Publishing', 'Scene Info', 'Traits', 'Tags & Collections', 'Store Listing', 'Technical', 'In the App',
-    ])
+  it('groups the scene into Overview, Metadata, Publishing and Technical tabs', async () => {
+    await open('Alpha')
+    const headings = () => [...drawer().querySelectorAll('.drc-header')].map(button => button.textContent)
+    expect(qa('.adm-drawer-tabs [role="tab"]').map(tab => tab.textContent)).toEqual(['Overview', 'Metadata', 'Publishing', 'Technical'])
+    expect(headings()).toEqual(['Scene Info', 'Traits'])
+    await drawerTab('Metadata')
+    expect(headings()).toEqual(['Classification', 'Tags & Collections', 'Store Listing'])
     expect(field('Store Title')).toBeInstanceOf(HTMLInputElement)
+    await drawerTab('Publishing')
+    expect(headings()).toEqual(['Publishing', 'In the App'])
+    await drawerTab('Technical')
+    expect(headings()).toEqual(['Technical'])
     expect(field('Scene ID').readOnly).toBe(true)
-    expect(detail.querySelector('.adm-inapp-grid')).not.toBeNull()
   })
 
-  it('keeps an edit as a draft, marks the card Modified, and keeps the draft when moving to another preset and back', async () => {
+  it('keeps an edit as a draft, marks the row Modified, and keeps the draft when the drawer is closed and opened again', async () => {
+    await open('Alpha')
     await type(field('Name'), 'Alpha Two')
     expect(q('[data-preset-id="cinema2:alpha"]')!.textContent).toContain('Modified')
-    await click(byLabel('Select Bravo'))
+    await closeDrawer()
+    await open('Bravo')
     expect(field('Name').value).toBe('Bravo')
     expect(q('[data-preset-id="cinema2:bravo"]')!.textContent).not.toContain('Modified')
-    await click(byLabel('Select Alpha Two'))
+    await closeDrawer()
+    await open('Alpha Two')
     expect(field('Name').value).toBe('Alpha Two')
   })
 
   it('discards a draft, and an edit back to the stored value is no longer a change', async () => {
+    await open('Alpha')
     const modified = () => q('[data-preset-id="cinema2:alpha"]')!.textContent!.includes('Modified')
     await type(field('Name'), 'Alpha Two'); expect(modified()).toBe(true)
     await type(field('Name'), 'Alpha'); expect(modified()).toBe(false)
@@ -338,9 +331,9 @@ describe('Preset Catalog: preview and inspector', () => {
   })
 
   it('edits tags as chips: Enter adds one, the × removes one', async () => {
-    const add = q<HTMLInputElement>('input[aria-label="Add a tag"]')!
-    await type(add, 'neon')
-    await act(async () => { add.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
+    await open('Alpha')
+    await drawerTab('Metadata')
+    await typeTag('Add a tag', 'neon')
     expect(qa('.adm-tags .dv-tag-pill-label').map(entry => entry.textContent)).toEqual(['one', 'neon'])
     await click(byLabel('Remove tag one'))
     expect(qa('.adm-tags .dv-tag-pill-label').map(entry => entry.textContent)).toEqual(['neon'])
@@ -348,20 +341,25 @@ describe('Preset Catalog: preview and inspector', () => {
   })
 
   it('will not save a preset with no name, and says why', async () => {
+    await open('Alpha')
     await type(field('Name'), '   ')
     expect(q('.adm-field-error')!.textContent).toBe('A scene needs a name.')
     expect(headerKey(/Publish scene/).disabled).toBe(true)
   })
 
-  it('has no Save, Discard or Reset buttons in the inspector: they are icons in the page header', async () => {
+  it('saves the open scene from the drawer footer, and keeps Discard and Reset as icons in the page header', async () => {
+    await open('Alpha')
+    const footerSave = () => qa<HTMLButtonElement>('.adm-drawer-foot button').find(button => button.textContent === 'Save changes')!
+    expect(footerSave().disabled).toBe(true)
     await type(field('Name'), 'Alpha Two')
-    const inspector = q('.adm-detail')!
-    expect([...inspector.querySelectorAll('button')].map(button => button.textContent).filter(text => /^(Save|Discard|Reset to Shipped)$/.test(text ?? ''))).toEqual([])
-    expect(inspector.querySelector('.adm-form-actions')).toBeNull()
     for (const button of qa<HTMLButtonElement>('[data-testid="header-actions"] button')) { expect(button.textContent).toBe(''); expect(button.querySelector('svg')).not.toBeNull() }
+    await click(footerSave())
+    expect(calls.saveMany[0]!.map(change => [change.preset.record.sourceId, change.row?.name])).toEqual([['alpha', 'Alpha Two']])
+    expect(footerSave().disabled).toBe(true)
   })
 
   it('saves from the header, and the draft goes away', async () => {
+    await open('Alpha')
     await type(field('Name'), 'Alpha Two')
     await click(headerKey(/Save changes/))
     expect(calls.saveMany[0]!.map(change => [change.preset.record.sourceId, change.row?.name, change.row?.publication_status])).toEqual([['alpha', 'Alpha Two', 'published']])
@@ -373,18 +371,20 @@ describe('Preset Catalog: preview and inspector', () => {
   })
 
   it('resets the open preset to what the app ships from the header, and only when it has a saved change', async () => {
+    await open('Alpha')
     expect(headerKey(/Reset to shipped/).disabled).toBe(false)
     await click(headerKey(/Reset to shipped/))
     expect(calls.save).toEqual([['cinema2:alpha', null]])
     expect(useNotificationStore.getState().events.admin[0]?.message).toContain('Scene “Alpha” is back to what the app ships.')
-    await click(byLabel('Select Charlie'))
+    await closeDrawer()
+    await open('Charlie')
     expect(headerKey(/Reset to shipped/).disabled).toBe(true)
   })
 })
 
 describe('Preset Catalog: publishing', () => {
   it('publishes the open preset in one click, saving its unsaved changes with the new status', async () => {
-    await click(byLabel('Select Charlie'))
+    await open('Charlie')
     await type(field('Name'), 'Charlie Prime')
     expect(q('.adm-publish button')).toBeNull()
     expect(q('.adm-bulk button[aria-label="Publish"]')).toBeNull()
@@ -396,6 +396,7 @@ describe('Preset Catalog: publishing', () => {
   })
 
   it('sets the status from a dropdown whose options each say in one sentence what they mean, with Designing among them, and saves it only when Save is pressed', async () => {
+    await open('Alpha')
     const trigger = qa('.rv-ctrl-row').find(entry => entry.querySelector('label')?.textContent === 'Status')!.querySelector<HTMLButtonElement>('button[role="combobox"]')!
     expect(trigger.textContent).toContain('Published')
     expect(q('.adm-segmented')).toBeNull()
@@ -416,19 +417,19 @@ describe('Preset Catalog: publishing', () => {
     expect(q('[data-preset-id="cinema2:alpha"] .adm-status')!.textContent).toBe('Designing')
   })
 
-  it('no longer shows the note about when edits appear in the app', () => {
-    expect(q('.adm-detail')!.textContent).not.toContain('show in the app as soon as they are saved')
-    expect(q('.adm-detail')!.textContent).not.toContain('recorded for the store')
+  it('no longer shows the note about when edits appear in the app', async () => {
+    await open('Alpha')
+    expect(drawer().textContent).not.toContain('show in the app as soon as they are saved')
+    expect(drawer().textContent).not.toContain('recorded for the store')
   })
 
-  it('puts the selection count and a Clear selection button in a row above the table, and the bulk editor in the right-hand panel, never below the list', async () => {
+  it('puts the selection count, Edit selected and Clear selection in a row above the table', async () => {
     await click(byLabel('Select Charlie for bulk actions')); await click(byLabel('Select Delta for bulk actions'))
-    expect(q('.adm-bulk')).toBeNull()
-    expect(q('.adm-status-row .adm-selection-count')!.textContent).toBe('2 selected')
-    const clear = qa<HTMLButtonElement>('.adm-status-row button').find(button => button.textContent === 'Clear selection')!
+    expect(q('.adm-selection-row .adm-selection-count')!.textContent).toBe('2 selected')
+    const clear = qa<HTMLButtonElement>('.adm-selection-row button').find(button => button.textContent === 'Clear selection')!
     expect(clear.className).toContain('dv-icon-chip')
-    expect(clear.className).not.toContain('adm-link')
-    expect(q('.adm-detail .adm-bulk-title')!.textContent).toContain('2 scenes selected')
+    await editSelected()
+    expect(drawerTitle()).toBe('2 scenes selected')
     await click(clear)
     expect(q('.adm-bulk-editor')).toBeNull()
     expect(q('.adm-selection-count')).toBeNull()
@@ -436,6 +437,7 @@ describe('Preset Catalog: publishing', () => {
 
   it('leaves every field unchanged until one is set: Apply and Reset stay disabled, and the buttons say what they do', async () => {
     await click(byLabel('Select Charlie for bulk actions'))
+    await editSelected()
     expect(bulkApply().disabled).toBe(true)
     expect(bulkApply().textContent).toBe('Apply to 1 scene')
     expect(qa('.adm-bulk-apply button').every(button => button.className.includes('dv-icon-chip--labeled'))).toBe(true)
@@ -448,6 +450,7 @@ describe('Preset Catalog: publishing', () => {
 
   it('changes several fields of the checked scenes in one Apply, after one confirmation', async () => {
     await click(byLabel('Select Charlie for bulk actions')); await click(byLabel('Select Delta for bulk actions'))
+    await editSelected()
     await bulkPick('Status', 'Designing')
     await type(field('Category'), 'Special')
     await type(field('Display Order'), '5')
@@ -470,6 +473,7 @@ describe('Preset Catalog: publishing', () => {
 
   it('adds and removes tags without touching the tags a scene already has', async () => {
     await click(byLabel('Select Alpha for bulk actions'))
+    await editSelected()
     await typeTag('Tags to add', 'neon')
     await typeTag('Tags to remove', 'one')
     await click(bulkApply())
@@ -478,6 +482,7 @@ describe('Preset Catalog: publishing', () => {
 
   it('refuses a display order that is not a whole number and a trait or tag that is both added and removed', async () => {
     await click(byLabel('Select Charlie for bulk actions'))
+    await editSelected()
     await type(field('Display Order'), 'abc')
     expect(q('.adm-bulk-editor [role="alert"]')!.textContent).toBe('Use a whole number.')
     expect(bulkApply().disabled).toBe(true)
@@ -489,6 +494,7 @@ describe('Preset Catalog: publishing', () => {
 
   it('asks before archiving, saves nothing if it is cancelled, and archives once it is confirmed', async () => {
     await click(byLabel('Select Charlie for bulk actions'))
+    await editSelected()
     await bulkPick('Status', 'Archived')
     await click(bulkApply())
     expect(document.body.textContent).toContain('Apply these changes to Charlie?')
@@ -503,6 +509,7 @@ describe('Preset Catalog: publishing', () => {
 
   it('changes one scene at once, without asking, when it is not an archive', async () => {
     await click(byLabel('Select Charlie for bulk actions'))
+    await editSelected()
     await bulkPick('Status', 'Draft')
     await click(bulkApply())
     expect(document.querySelector('[role="alertdialog"]')).toBeNull()
@@ -524,6 +531,7 @@ describe('Preset Catalog: publishing', () => {
   it('says exactly how far a bulk change got when one save fails, and keeps the selection and the form', async () => {
     nextResult = () => ({ saved: 1, error: 'The database refused it.' })
     await click(byLabel('Select Charlie for bulk actions')); await click(byLabel('Select Delta for bulk actions'))
+    await editSelected()
     await bulkPick('Status', 'Draft')
     await click(bulkApply())
     await confirmWith('Apply')
@@ -541,14 +549,16 @@ describe('Preset Catalog: header actions and saving everything', () => {
     expect(qa('[data-testid="header-actions"] button').map(button => button.getAttribute('aria-label'))).toEqual(['Save changes', 'Publish scene', 'Reset to shipped', 'Discard unsaved changes'])
     expect(headerKey(/Save changes/).disabled).toBe(true)
     expect(headerKey(/Discard/).disabled).toBe(true)
+    await open('Alpha')
     await type(field('Name'), 'Alpha Two')
     expect(headerKey(/Save changes \(1\)/).disabled).toBe(false)
     expect(headerKey(/Discard/).disabled).toBe(false)
   })
 
   it('saves every edited preset at once from the header, in one call, and clears the drafts', async () => {
+    await open('Alpha')
     await type(field('Name'), 'Alpha Two')
-    await click(byLabel('Select Bravo')); await type(field('Name'), 'Bravo Two')
+    await closeDrawer(); await open('Bravo'); await type(field('Name'), 'Bravo Two')
     expect(headerKey(/Save changes \(2\)/)).toBeDefined()
     await click(headerKey(/Save changes/))
     expect(calls.saveMany).toHaveLength(1)
@@ -559,15 +569,17 @@ describe('Preset Catalog: header actions and saving everything', () => {
 
   it('keeps a bulk save confirmation out of the inspector until the Notifications bell is opened', async () => {
     await act(async () => root.render(<Page useBell />))
+    await act(async () => { await Promise.resolve() })
+    await open('Alpha')
     await type(field('Name'), 'Alpha Two')
-    await click(byLabel('Select Bravo')); await type(field('Name'), 'Bravo Two')
+    await closeDrawer(); await open('Bravo'); await type(field('Name'), 'Bravo Two')
     await click(headerKey(/Save changes/))
 
     const message = 'Saved 2 scenes: “Alpha Two”, “Bravo Two”.'
     expect(calls.saveMany).toHaveLength(1)
     expect(document.body.querySelector('.vz-notifications-drawer')).toBeNull()
     expect(host.textContent).not.toContain(message)
-    expect(q('.adm-detail')?.querySelector('.dv-notice[data-tone="success"]')).toBeNull()
+    expect(drawer().querySelector('.dv-notice[data-tone="success"]')).toBeNull()
     expect(useNotificationStore.getState().events.admin).toHaveLength(1)
     expect(useNotificationStore.getState().events.admin[0]).toMatchObject({ tone: 'success', title: 'Saved', message, unread: true })
     const bell = byLabel('Notifications (1)')
@@ -581,6 +593,7 @@ describe('Preset Catalog: header actions and saving everything', () => {
   })
 
   it('saves everything with Ctrl+S, and discards everything from the header', async () => {
+    await open('Alpha')
     await type(field('Name'), 'Alpha Two')
     await act(async () => { q('.adm-pc')!.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true })) })
     expect(calls.saveMany).toHaveLength(1)
@@ -590,8 +603,9 @@ describe('Preset Catalog: header actions and saving everything', () => {
   })
 
   it('leaves a preset that cannot be saved out of Save all, and says so', async () => {
+    await open('Alpha')
     await type(field('Name'), 'Alpha Two')
-    await click(byLabel('Select Bravo')); await type(field('Name'), ' ')
+    await closeDrawer(); await open('Bravo'); await type(field('Name'), ' ')
     await click(headerKey(/Save changes/))
     expect(calls.saveMany[0]!.map(change => change.preset.record.sourceId)).toEqual(['alpha'])
     expect(useNotificationStore.getState().events.admin[0]?.message).toContain('Still to fix before saving: “Bravo”.')

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { AppIcon } from '../../../components/shared/icons/AppIcon'
 import type { Cinema2PresetId } from '../../../components/vyzualz/cinema2'
 import { presetArtworkBackdrop, PresetLibraryCard } from '../../../components/vyzualz/presetManager/PresetLibraryCard'
@@ -6,8 +6,7 @@ import { Cinema2Stage } from '../../../components/vyzualz/react/Cinema2Stage'
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
 import { ReactPresetArtwork, ReactPresetCard } from '../../../components/vyzualz/react/ReactPresetCard'
 import { StatusBadge, SwitchedOffBadge, type ShownPreset } from './PresetCatalogCards'
-import { sortTraits, type AdminPreset, type CatalogPack, type PresetTrait } from './presetAdmin'
-import { activationLabel, presetVersionInfo } from './presetTechnical'
+import type { AdminPreset } from './presetAdmin'
 
 const CAN_HOST_CINEMA2_STAGE = typeof window !== 'undefined' && 'WebGL2RenderingContext' in window
 const NOOP = () => undefined
@@ -15,30 +14,21 @@ const NOOP = () => undefined
 interface SummaryProps {
   preset: AdminPreset
   shown: ShownPreset
-  packs: readonly CatalogPack[]
-  traits: readonly PresetTrait[]
   /** The admin has unsaved changes to this preset. */
   changed: boolean
   active?: boolean
 }
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="adm-fact"><dt>{label}</dt><dd>{children}</dd></div>
-}
-
 /**
- * The top of the detail panel: what the preset looks like (its artwork, or, for a Cinema 2.0 preset, the real preset running once the admin starts it, never
- * on its own, so moving down 150 presets stays quiet) and the facts about it. Mount it with the preset's id as its key so the live preview stops when the
+ * The top of the scene drawer's Overview: what the preset looks like (its artwork, or, for a Cinema 2.0 preset, the real preset running once the admin starts
+ * it, never on its own, so moving down 150 presets stays quiet), with its status. Mount it with the preset's id as its key so the live preview stops when the
  * selection moves.
  */
-export function PresetCatalogSummary({ preset, shown, packs, traits, changed, active = true }: SummaryProps) {
+export function PresetCatalogSummary({ preset, shown, changed, active = true }: SummaryProps) {
   const [live, setLive] = useState(false)
   useEffect(() => { if (!active) setLive(false) }, [active])
   const record = shown.record
   const canPlay = record.activation === 'cinema2' && CAN_HOST_CINEMA2_STAGE
-  const version = presetVersionInfo(record)
-  const memberOf = packs.filter(pack => preset.packIds.includes(pack.id))
-  const traitLabels = sortTraits(traits).filter(trait => preset.traitIds.includes(trait.id)).map(trait => trait.label)
 
   return (
     <div className="adm-summary" role="group" aria-label={`${shown.name} preview`}>
@@ -51,24 +41,10 @@ export function PresetCatalogSummary({ preset, shown, packs, traits, changed, ac
             icon={<AppIcon kind={live ? 'pause' : 'play'} size={12} color="currentColor" />}>{live ? 'Stop live preview' : 'Play live preview'}</IconChipButton>
         )}
       </div>
-      <div className="adm-preview-summary">
-        <div className="adm-preview-title">
-          <StatusBadge status={preset.status} />
-          {preset.disabled && <SwitchedOffBadge />}
-          {changed && <span className="adm-modified" title="Has changes that are not saved yet">Modified</span>}
-        </div>
-        <p className="adm-preview-description">{shown.description || 'No description.'}</p>
-        <dl className="adm-facts">
-          <Fact label="Engine">{record.engineName}</Fact>
-          <Fact label="Category">{preset.category}</Fact>
-          <Fact label="Type">{activationLabel(record)}</Fact>
-          <Fact label="Version">{version.version || '—'}</Fact>
-          <Fact label="Packs">{memberOf.map(pack => pack.name).join(', ') || 'None'}</Fact>
-          <Fact label="Traits">{traitLabels.join(', ') || 'None'}</Fact>
-          <Fact label="Display order">{preset.order ?? 'Shipped order'}</Fact>
-          <Fact label="Capabilities">{[record.hasCamera && 'Camera', record.canIntegrateUserMedia && 'User media', record.is3dEnvironment && '3D'].filter(Boolean).join(' · ') || '—'}</Fact>
-          <Fact label="Last changed">{preset.row?.updated_at ? new Date(preset.row.updated_at).toLocaleString() : 'As shipped'}</Fact>
-        </dl>
+      <div className="adm-preview-title">
+        <StatusBadge status={preset.status} />
+        {preset.disabled && <SwitchedOffBadge />}
+        {changed && <span className="adm-modified" title="Has changes that are not saved yet">Modified</span>}
       </div>
     </div>
   )

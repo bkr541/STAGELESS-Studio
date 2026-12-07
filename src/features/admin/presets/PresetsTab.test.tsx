@@ -79,33 +79,53 @@ const q = (selector: string) => host.querySelector<HTMLElement>(selector)
 const qa = (selector: string) => [...host.querySelectorAll<HTMLElement>(selector)]
 const click = async (element: Element | null) => { expect(element).not.toBeNull(); await act(async () => { (element as HTMLElement).click(); await Promise.resolve() }); await flush() }
 
+/** The sidebar's sections, and the drawer the open record is shown in. */
+const nav = (section: 'users' | 'scenes' | 'packs' | 'traits' | 'messages') => click(q(`.adm-nav-item[data-section="${section}"]`))
+const pane = () => q('.adm-pane[data-active="true"]')!
+const inPane = (selector: string) => qa(`.adm-pane[data-active="true"] ${selector}`)
+const buttonNamed = (selector: string, text: string) => qa(selector).find(button => button.textContent === text) ?? null
+const typeInto = async (input: HTMLInputElement, value: string) => act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value); input.dispatchEvent(new Event('input', { bubbles: true })) })
+const fieldInput = (label: string) => inPane('.rv-ctrl-row').find(entry => entry.querySelector('label')?.textContent === label)!.querySelector<HTMLInputElement>('input')!
+const closeDrawer = () => click(q('.adm-pane[data-active="true"] .adm-drawer-close'))
+const openScene = (name: string) => click(q(`.adm-pane[data-active="true"] [aria-label="Select ${name}"]`))
+const editSelected = () => click(buttonNamed('.adm-pane[data-active="true"] .adm-selection button', 'Edit selected'))
+const addTrait = async (label: string) => {
+  await click(buttonNamed('.adm-pane[data-active="true"] .adm-page-head button', 'New trait'))
+  await typeInto(pane().querySelector<HTMLInputElement>('.adm-drawer input')!, label)
+  const count = data.traits.length
+  await click(buttonNamed('.adm-pane[data-active="true"] .adm-drawer-foot button', 'Add Trait'))
+  await until(() => data.traits.length === count + 1)
+  await closeDrawer()
+}
+
 beforeEach(async () => {
   for (const event of useNotificationStore.getState().events.admin) useNotificationStore.getState().dismissEvent('admin', event.id)
   data.rows = []; data.saves = []; data.uploads = []; data.failOn = null; data.traitsError = null; data.traitAssignments = [{ engine_id: 'cinema2', preset_key: 'bravo', trait_id: 'world' }]; data.traits = [{ id: 'world', label: '3D World', description: 'A real 3D space.', icon_key: 'trait-world', trait_group: 'Look', display_order: 10, active: true }, { id: 'custom-text', label: 'Custom Text', description: null, icon_key: 'trait-text', trait_group: 'Bring your own', display_order: 20, active: true }]; data.packs = [{ id: 'p1', name: 'Starters', description: 'The first pack.', display_order: 1 }]; data.members = [{ pack_id: 'p1', engine_id: 'cinema2', preset_key: 'bravo', position: 1 }]
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
   await act(async () => root.render(<ApplicationWorkspaceFrame appView="admin" onAppViewChange={() => {}}><AdminView /></ApplicationWorkspaceFrame>))
   await until(() => !!q('[data-testid="admin-view"]'))
-  await click(qa('[role="tab"]').find(tab => tab.textContent === 'Scene Catalog')!)
+  await nav('scenes')
   await until(() => !!q('.adm-pc'))
 })
 afterEach(async () => { await act(async () => root.unmount()); host.remove() })
 
 describe('Admin Preset Catalog inside the real Admin page', () => {
-  it('shows a stationary catalog shell with two columns and puts its actions in the page header', () => {
-    expect(qa('.adm-tabs-surface [role="tab"]').map(tab => tab.textContent)).toEqual(['User Accounts', 'Scene Catalog', 'Message Center'])
+  it('shows the Scenes page in one catalog window and puts its actions in the page header', () => {
+    expect(qa('.adm-nav-item[data-section]').map(item => item.textContent)).toEqual(['User Accounts', 'Scenes', 'Packs', 'Traits', 'Message Center'])
+    expect(q('.adm-nav-item[data-section="scenes"]')!.getAttribute('aria-current')).toBe('page')
     expect(q('.adm-catalog-shell')).not.toBeNull()
-    expect(qa('.adm-pane[data-active="true"] .adm-split > *').map(child => child.tagName)).toEqual(['SECTION', 'ASIDE'])
+    expect(pane().querySelector('.adm-page-title')!.textContent).toBe('Scene Catalog')
     expect(qa('.fw-app-header [data-app-header-slot="controls"] .adm-header-actions button').map(button => button.getAttribute('aria-label'))).toEqual(['Save changes', 'Publish scene', 'Reset to shipped', 'Discard unsaved changes'])
     // The header is the page's own, so the stand-in is not showing.
     expect(q('.fw-app-header-fallback')!.hidden).toBe(true)
     expect(qa('.adm-list [data-preset-id]')).toHaveLength(3)
   })
 
-  it('takes the header actions away again when another tab opens, and brings them back', async () => {
-    await click(qa('[role="tab"]').find(tab => tab.textContent === 'Message Center')!)
+  it('takes the header actions away again when another section opens, and brings them back', async () => {
+    await nav('messages')
     expect(q('.adm-pc')).toBeNull()
     expect(qa('.adm-header-actions button')).toHaveLength(0)
-    await click(qa('[role="tab"]').find(tab => tab.textContent === 'Scene Catalog')!)
+    await nav('scenes')
     await until(() => !!q('.adm-pc'))
     expect(qa('.adm-header-actions button')).toHaveLength(4)
   })
@@ -119,7 +139,7 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     await until(() => qa('.adm-list [data-preset-id][data-status="published"]').length === 3)
     expect(data.saves.map(save => [save.key, save.status, save.before])).toEqual([['alpha', 'published', 0], ['bravo', 'published', 1], ['charlie', 'published', 2]])
     expect(qa('.adm-list [data-preset-id]').map(card => card.getAttribute('data-status'))).toEqual(['published', 'published', 'published'])
-    expect(q('[aria-label="Filter by status"]')!.textContent).toBe('All Statuses')
+    expect(qa('[aria-label="Filter by status"] [role="tab"][aria-selected="true"]').map(tab => tab.textContent)).toEqual(['All scenes'])
   })
 
   it('keeps the ones that were saved when a later one fails, and reports where it stopped', async () => {
@@ -127,6 +147,7 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     await click(q('[aria-label="Select Alpha for bulk actions"]'))
     await click(q('[aria-label="Select Bravo for bulk actions"]'))
     await click(q('[aria-label="Select Charlie for bulk actions"]'))
+    await editSelected()
     await bulkPick('Status', 'Draft')
     await click(bulkApplyButton())
     await confirmWith('Apply')
@@ -137,49 +158,55 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     expect(q('[data-preset-id="cinema2:charlie"]')!.getAttribute('data-status')).toBe('unset')
   })
 
-  it('keeps the catalog shell, tabs and column layout stable when opening Packs, and makes the inactive group inert', async () => {
+  it('keeps the catalog window in place when opening Packs, and makes the page that is not showing inert', async () => {
     const shell = q('.adm-catalog-shell')!
-    const tabs = q('.adm-catalog-shell > [role="tablist"]')!
-    const activeSplit = () => q('.adm-pane[data-active="true"] .adm-split--catalog')!
-    expect([...activeSplit().children].map(child => child.tagName)).toEqual(['SECTION', 'ASIDE'])
-    await click(qa('.adm-catalog-shell > [role="tablist"] [role="tab"]').find(tab => tab.textContent === 'Packs')!)
+    await nav('packs')
     expect(q('.adm-catalog-shell')).toBe(shell)
-    expect(q('.adm-catalog-shell > [role="tablist"]')).toBe(tabs)
-    expect([...activeSplit().children].map(child => child.tagName)).toEqual(['SECTION', 'ASIDE'])
     expect(q('.adm-pane[data-active="false"]')!.hasAttribute('inert')).toBe(true)
     expect(q('.adm-pane[data-active="false"]')!.getAttribute('aria-hidden')).toBe('true')
-    expect(q('.adm-pane[data-active="true"]')!.hasAttribute('inert')).toBe(false)
-    expect(qa('.adm-pane[data-active="true"] .adm-card').map(card => card.textContent)).toEqual([expect.stringContaining('Starters')])
+    expect(pane().hasAttribute('inert')).toBe(false)
+    expect(inPane('.adm-card').map(card => card.textContent)).toEqual([expect.stringContaining('Starters')])
   })
 
-  it('shows a pack in the right-hand preview and edits it in the inspector, with Save pack and Delete pack as header icons', async () => {
-    await click(qa('[role="tab"]').find(tab => tab.textContent === 'Packs')!)
-    expect(qa('.fw-app-header [data-app-header-slot="controls"] .adm-header-actions button').map(button => button.getAttribute('aria-label')).filter(label => /pack/i.test(label ?? ''))).toEqual([])
-    await click(qa('.adm-pane[data-active="true"] .adm-card-button')[0]!)
-    const stage = q('.adm-pane[data-active="true"] .adm-stage')!
-    expect(q('.adm-pane[data-active="true"] .adm-detail .rw-window-header')).toBeNull()
-    expect(stage.querySelector('.adm-preview-title h2')!.textContent).toBe('Starters')
+  it('opens a pack in the drawer with its facts and fields, with Save pack and Delete pack as header icons', async () => {
+    await nav('packs')
+    expect(qa('.adm-header-actions button')).toHaveLength(0)
+    await click(inPane('.adm-card-button')[0]!)
+    const stage = pane().querySelector('.adm-drawer .adm-stage')!
+    expect(pane().querySelector('.adm-drawer-title')!.textContent).toBe('Starters')
     expect(stage.textContent).toContain('The first pack.')
     expect(stage.querySelectorAll('.adm-pack-grid .adm-tile')).toHaveLength(1)
     expect(stage.querySelector('.adm-pack-grid')!.textContent).toContain('Bravo')
-    expect(qa('.adm-pane[data-active="true"] .adm-detail .rv-ctrl-row label').map(label => label.textContent)).toEqual(expect.arrayContaining(['Name', 'Description', 'Display Order']))
+    expect(inPane('.adm-drawer .rv-ctrl-row label').map(label => label.textContent)).toEqual(expect.arrayContaining(['Name', 'Description', 'Display Order']))
     expect(qa('.adm-header-actions button').map(button => button.getAttribute('aria-label'))).toEqual(['Save pack', 'Delete pack'])
-    expect(q('.adm-pane[data-active="true"] .adm-detail .adm-form-actions')).toBeNull()
     expect(qa('.adm-header-actions button').every(button => button.textContent === '')).toBe(true)
     expect((qa('.adm-header-actions button')[0] as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('creates a pack from the library window and opens it', async () => {
-    await click(qa('[role="tab"]').find(tab => tab.textContent === 'Packs')!)
-    const input = q('.adm-pane[data-active="true"] .adm-new-pack input')! as HTMLInputElement
-    await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'Late Night'); input.dispatchEvent(new Event('input', { bubbles: true })) })
-    await click(qa('.adm-pane[data-active="true"] .adm-new-pack button').find(button => button.textContent === 'Create Pack')!)
-    await until(() => qa('.adm-pane[data-active="true"] .adm-card').length === 2)
-    expect(q('.adm-pane[data-active="true"] .adm-stage .adm-preview-title h2')!.textContent).toBe('Late Night')
+  it('asks before closing a pack with unsaved changes', async () => {
+    await nav('packs')
+    await click(inPane('.adm-card-button')[0]!)
+    await typeInto(fieldInput('Name'), 'Starters Two')
+    await closeDrawer()
+    expect(document.body.textContent).toContain('Discard unsaved changes?')
+    await click([...document.querySelectorAll('button')].find(button => button.textContent === 'Keep editing') ?? null)
+    expect(fieldInput('Name').value).toBe('Starters Two')
+    await closeDrawer()
+    await click([...document.querySelectorAll('button')].find(button => button.textContent === 'Discard') ?? null)
+    expect(pane().querySelector('.adm-drawer')).toBeNull()
+  })
+
+  it('creates a pack from the New pack drawer and opens it', async () => {
+    await nav('packs')
+    await click(buttonNamed('.adm-pane[data-active="true"] .adm-page-head button', 'New pack'))
+    await typeInto(pane().querySelector<HTMLInputElement>('.adm-drawer input')!, 'Late Night')
+    await click(buttonNamed('.adm-pane[data-active="true"] .adm-drawer-foot button', 'Create Pack'))
+    await until(() => inPane('.adm-card').length === 2)
+    expect(pane().querySelector('.adm-drawer-title')!.textContent).toBe('Late Night')
   })
 
   it('renders an artwork grid, opens the file picker and saves artwork without changing the pack membership', async () => {
-    await click(qa('[role="tab"]').find(tab => tab.textContent === 'Packs')!)
+    await nav('packs')
     const card = q('.adm-pack-covers .adm-pack-cover')!
     expect(card.querySelector('img')).toBeNull()
     const fileInput = card.querySelector<HTMLInputElement>('input[type="file"]')!
@@ -201,8 +228,9 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
   })
 
   it('uses the shared thumbnail smart search and excludes existing members before adding', async () => {
-    await click(qa('[role="tab"]').find(tab => tab.textContent === 'Packs')!)
+    await nav('packs')
     await click(q('.adm-pack-cover-copy'))
+    await click(qa('.adm-drawer-tabs [role="tab"]').find(tab => tab.textContent === 'Scenes (1)')!)
     const input = q('input[aria-label="Add Scene"]') as HTMLInputElement
     await act(async () => input.focus())
     const menu = () => document.querySelector('.rv-visual-preset-search-portal')!
@@ -218,56 +246,51 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     expect(input.value).toBe('')
   })
 
-  it('keeps unsaved edits on the Presets tab while the Packs tab is open, and the header takes only the showing tab\'s actions', async () => {
-    const nameInput = () => qa('.adm-pane[data-active="true"] .rv-ctrl-row').find(entry => entry.querySelector('label')?.textContent === 'Name')!.querySelector<HTMLInputElement>('input')!
-    await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(nameInput(), 'Alpha Edited'); nameInput().dispatchEvent(new Event('input', { bubbles: true })) })
+  it('keeps unsaved scene edits while Packs is open, and the header takes only the showing page\'s actions', async () => {
+    await openScene('Alpha')
+    await typeInto(fieldInput('Name'), 'Alpha Edited')
     expect(qa('.adm-header-actions button').map(button => button.getAttribute('aria-label'))[0]).toBe('Save changes (1)')
-    await click(qa('[role="tab"]').find(tab => tab.textContent === 'Packs')!)
+    await nav('packs')
     expect(qa('.adm-header-actions button')).toHaveLength(0)
-    await click(qa('.adm-catalog-shell > [role="tablist"] [role="tab"]').find(tab => tab.textContent === 'Scenes')!)
-    expect(nameInput().value).toBe('Alpha Edited')
+    await nav('scenes')
+    expect(fieldInput('Name').value).toBe('Alpha Edited')
     expect(qa('.adm-header-actions button').map(button => button.getAttribute('aria-label'))[0]).toBe('Save changes (1)')
   })
 
   it('lists the master list of traits with how many scenes have each, and edits one from the header icons', async () => {
-    await click(qa('.adm-catalog-shell > [role="tablist"] [role="tab"]').find(tab => tab.textContent === 'Traits')!)
-    const pane = () => q('.adm-pane[data-active="true"]')!
-    expect(qa('.adm-pane[data-active="true"] .adm-card').map(card => card.textContent)).toEqual([expect.stringContaining('3D World'), expect.stringContaining('Custom Text')])
-    expect(pane().querySelector('.adm-card')!.textContent).toContain('1 scene')
-    expect(pane().querySelectorAll('.adm-card')[1]!.textContent).toContain('0 scenes')
+    await nav('traits')
+    const rows = () => inPane('tr[data-trait-id]')
+    expect(rows().map(row => row.textContent)).toEqual([expect.stringContaining('3D World'), expect.stringContaining('Custom Text')])
+    expect(rows()[0]!.textContent).toContain('1 scene')
+    expect(rows()[1]!.textContent).toContain('0 scenes')
+    expect(qa('.adm-header-actions button')).toHaveLength(0)
+    await click(rows()[0]!)
     expect(qa('.adm-header-actions button').map(button => button.getAttribute('aria-label'))).toEqual(['Save trait', 'Delete trait'])
     expect((qa('.adm-header-actions button')[0] as HTMLButtonElement).disabled).toBe(true)
-    const labelInput = qa('.adm-pane[data-active="true"] .adm-detail .rv-ctrl-row').find(entry => entry.querySelector('label')?.textContent === 'Label')!.querySelector<HTMLInputElement>('input')!
-    await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(labelInput, '3D Space'); labelInput.dispatchEvent(new Event('input', { bubbles: true })) })
+    await typeInto(fieldInput('Label'), '3D Space')
     await click(qa('.adm-header-actions button')[0]!)
     await until(() => data.traits[0]!.label === '3D Space')
-    expect(pane().querySelector('.adm-card')!.textContent).toContain('3D Space')
+    expect(rows()[0]!.textContent).toContain('3D Space')
   })
 
   it('adds a trait to the master list with a key made from its label, and refuses a duplicate', async () => {
-    await click(qa('.adm-catalog-shell > [role="tablist"] [role="tab"]').find(tab => tab.textContent === 'Traits')!)
-    const input = q('.adm-pane[data-active="true"] .adm-new-pack input')! as HTMLInputElement
-    const type = async (value: string) => act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value); input.dispatchEvent(new Event('input', { bubbles: true })) })
-    await type('custom text')
-    expect(q('.adm-pane[data-active="true"] .adm-field-error')!.textContent).toContain('already exists')
-    await type('Build & Drop Hits')
-    expect(q('.adm-pane[data-active="true"]')!.textContent).toContain('Key: build-and-drop-hits')
-    await click(qa('.adm-pane[data-active="true"] .adm-new-pack button').find(button => button.textContent === 'Add Trait')!)
+    await nav('traits')
+    await click(buttonNamed('.adm-pane[data-active="true"] .adm-page-head button', 'New trait'))
+    const input = pane().querySelector<HTMLInputElement>('.adm-drawer input')!
+    await typeInto(input, 'custom text')
+    expect(pane().querySelector('.adm-field-error')!.textContent).toContain('already exists')
+    await typeInto(input, 'Build & Drop Hits')
+    expect(pane().textContent).toContain('Key: build-and-drop-hits')
+    await click(buttonNamed('.adm-pane[data-active="true"] .adm-drawer-foot button', 'Add Trait'))
     await until(() => data.traits.length === 3)
     expect(data.traits[2]).toMatchObject({ id: 'build-and-drop-hits', label: 'Build & Drop Hits', icon_key: 'trait-build-and-drop-hits', display_order: 30 })
   })
 
   it('checks traits with their boxes and Shift + click, and deletes the checked ones together after confirming', async () => {
-    await click(qa('.adm-catalog-shell > [role="tablist"] [role="tab"]').find(tab => tab.textContent === 'Traits')!)
-    const input = q('.adm-pane[data-active="true"] .adm-new-pack input')! as HTMLInputElement
-    for (const label of ['Strobe', 'Haze']) {
-      await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, label); input.dispatchEvent(new Event('input', { bubbles: true })) })
-      const count = data.traits.length
-      await click(qa('.adm-pane[data-active="true"] .adm-new-pack button').find(button => button.textContent === 'Add Trait')!)
-      await until(() => data.traits.length === count + 1)
-    }
-    const boxes = () => qa('.adm-pane[data-active="true"] .adm-card input[type="checkbox"]') as HTMLInputElement[]
-    const cards = () => qa('.adm-pane[data-active="true"] .adm-card-button')
+    await nav('traits')
+    for (const label of ['Strobe', 'Haze']) await addTrait(label)
+    const boxes = () => inPane('tbody input[type="checkbox"]') as HTMLInputElement[]
+    const cards = () => inPane('tbody .adm-row-button')
     const checked = () => boxes().map(box => box.checked)
     const shiftClick = async (element: Element) => act(async () => { element.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })) })
 
@@ -293,15 +316,16 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     expect(q('.adm-pane[data-active="true"] .adm-selection-count')).toBeNull()
   })
 
-  it('shows the traits a scene has in its summary, and assigns and removes them from the scene itself', async () => {
-    await click(qa('.adm-list [data-preset-id]').find(row => row.textContent?.includes('Bravo'))!)
-    expect(q('.adm-pane[data-active="true"] .adm-facts')!.textContent).toContain('Traits3D World')
-    const chips = () => qa('.adm-pane[data-active="true"] .adm-chips[aria-label="Traits this scene has"] li')
+  it('shows the traits a scene has, in the table and on its Overview, and assigns and removes them from the scene itself', async () => {
+    const row = () => qa('.adm-list [data-preset-id]').find(entry => entry.textContent?.includes('Bravo'))!
+    expect(row().querySelector('.adm-trait-tag')!.textContent).toBe('3D World')
+    await click(row())
+    const chips = () => inPane('.adm-chips[aria-label="Traits this scene has"] li')
     expect(chips().map(chip => chip.textContent)).toEqual([expect.stringContaining('3D World')])
     await click(chips()[0]!.querySelector('button'))
     await until(() => data.traitAssignments.length === 0)
     expect(chips()).toHaveLength(0)
-    expect(q('.adm-pane[data-active="true"] .adm-facts')!.textContent).toContain('TraitsNone')
+    expect(row().querySelector('.adm-trait-tag')).toBeNull()
   })
 
   it('still opens the catalog when the traits cannot be read, and says why in the Traits tab', async () => {
@@ -310,16 +334,17 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
     await act(async () => root.render(<ApplicationWorkspaceFrame appView="admin" onAppViewChange={() => {}}><AdminView /></ApplicationWorkspaceFrame>))
     await until(() => !!q('[data-testid="admin-view"]'))
-    await click(qa('[role="tab"]').find(tab => tab.textContent === 'Scene Catalog')!)
+    await nav('scenes')
     await until(() => !!q('.adm-pc'))
     expect(qa('.adm-list [data-preset-id]')).toHaveLength(3)
-    await click(qa('.adm-catalog-shell > [role="tablist"] [role="tab"]').find(tab => tab.textContent === 'Traits')!)
+    await nav('traits')
     expect(q('.adm-pane[data-active="true"]')!.textContent).toContain('Traits are not available yet')
     expect(q('.adm-pane[data-active="true"]')!.textContent).toContain('0074')
   })
 
   const options = () => [...document.body.querySelectorAll('[role="listbox"] [role="option"]')] as HTMLElement[]
   const pick = async (label: string, option: string) => { await click(q(`[aria-label="${label}"]`)); await click(options().find(entry => entry.textContent?.startsWith(option)) ?? null) }
+  const openFilters = () => click(qa('.adm-pane[data-active="true"] .adm-toolbar button').find(button => button.textContent?.startsWith('Filters')) ?? null)
   const listed = () => qa('.adm-list [data-preset-id]').map(row => row.getAttribute('data-preset-id'))
   const bulkPick = async (label: string, option: string) => { await click(q(`.adm-bulk-editor [aria-label="${label}"]`)); await click(options().find(entry => entry.textContent?.startsWith(option)) ?? null) }
   const bulkApplyButton = () => qa('.adm-bulk-apply button').find(button => button.textContent?.startsWith('Apply to')) as HTMLButtonElement
@@ -327,6 +352,7 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
 
   it('filters the scenes by a trait, and finds the ones that have no trait yet', async () => {
     expect(listed()).toEqual(['cinema2:alpha', 'cinema2:bravo', 'cinema2:charlie'])
+    await openFilters()
     await pick('Filter by trait', '3D World')
     expect(listed()).toEqual(['cinema2:bravo'])
     await pick('Filter by trait', 'Custom Text')
@@ -340,6 +366,7 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
   it('gives a trait to several selected scenes at once, leaving the ones that already have it alone, and takes it off again', async () => {
     await click(q('[aria-label="Select Alpha for bulk actions"]'))
     await click(q('[aria-label="Select Bravo for bulk actions"]'))
+    await editSelected()
     expect(bulkApplyButton().disabled).toBe(true)
     await bulkPick('Add Trait', '3D World')
     expect(q('.adm-bulk-editor [aria-label="Traits to add"]')!.textContent).toContain('3D World')
@@ -349,6 +376,7 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     await until(() => data.traitAssignments.length === 2)
     expect(data.traitAssignments).toEqual([{ engine_id: 'cinema2', preset_key: 'bravo', trait_id: 'world' }, { engine_id: 'cinema2', preset_key: 'alpha', trait_id: 'world' }])
     expect(useNotificationStore.getState().events.admin[0]?.message).toMatch(/^.+\. Applied to 2 scenes: “.+”, “.+”\.$/)
+    await openFilters()
     await pick('Filter by trait', '3D World')
     expect(listed()).toEqual(['cinema2:alpha', 'cinema2:bravo'])
 
@@ -362,6 +390,7 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
   it('adds the checked scenes to a pack and takes them out again, in one request each', async () => {
     await click(q('[aria-label="Select Alpha for bulk actions"]'))
     await click(q('[aria-label="Select Bravo for bulk actions"]'))
+    await editSelected()
     await bulkPick('Add to Pack', 'Starters')
     await click(bulkApplyButton())
     await confirmWith('Apply')
@@ -374,14 +403,8 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     await until(() => data.members.length === 0)
   })
 
-  it('places the search and all six dropdowns in one filter grid and supports reduced motion', () => {
-    const grid = q('.adm-filter-grid')!
-    expect(grid.querySelector('.dv-library-search-input')).not.toBeNull()
-    expect(grid.querySelectorAll('[role="combobox"]')).toHaveLength(6)
+  it('keeps the page transition and its reduced-motion rule in the stylesheet', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/features/admin/admin.css'), 'utf8')
-    expect(css).toContain('repeat(6, minmax(85px, 1fr))')
-    expect(css).toContain('@container adm-catalog-browser')
-    expect(css).toContain('height: 32px; min-height: 32px !important;')
     expect(css).toContain('prefers-reduced-motion: reduce')
     expect(css).toContain('clip-path: inset(0 0 100% 0)')
   })

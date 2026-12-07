@@ -216,7 +216,7 @@ export function VyzualzView({ initialAppView = DEFAULT_PERFORMANCE_VIEW }: Props
       <ManagedWorkspaceShell appView={appView} onAppViewChange={requestAppViewChange} reactHost={reactHost}>
         <Suspense fallback={<WorkspaceLoader label="Admin" />}>
           <NotificationPageProvider value="admin">
-            <AdminView />
+            <AdminView onBackToStudio={() => requestAppViewChange('react')} />
           </NotificationPageProvider>
         </Suspense>
       </ManagedWorkspaceShell>

@@ -64,9 +64,14 @@ void main(){
   float groupHit=1.0-step(.45,abs(v_group-u_activeGroup));
   // The attachment owns crystal hue; musical accents change brightness, never recolor the material.
   vec3 base=texture(u_colorMap,v_uv).rgb;
-  float light=.14+diffuse*.72+rim*u_edgeGlow;
+  float fill=max(dot(n,normalize(vec3(.45,-.3,-.7))),0.0);
+  float light=.28+diffuse*.72+fill*.12+rim*u_edgeGlow;
   vec3 emission=base*(u_internalGlow*(.16+u_energy*.28+u_drop*.5)+groupHit*(.22+u_snare*.48))+vec3(1.0)*rim*.12;
-  outColor=vec4((base*light+emission)*u_intensity,1);
+  // SRGB8_ALPHA8 sampling already decoded the attachment to linear light. Cinema's
+  // finishing pass expects display-encoded input and decodes it with gamma 2.2.
+  // Encode the lit result once here so that pass receives the correct linear energy.
+  vec3 linearColor=max((base*light+emission)*u_intensity,vec3(0.0));
+  outColor=vec4(pow(linearColor,vec3(1.0/2.2)),1);
 }`
 
 interface MeshSet{vao:WebGLVertexArrayObject;buffers:readonly WebGLBuffer[];indexCount:number;counts:readonly[number,number,number];bytes:number;textures?:readonly WebGLTexture[]}

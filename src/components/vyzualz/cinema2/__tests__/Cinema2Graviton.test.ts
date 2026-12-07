@@ -46,11 +46,11 @@ describe('GRAVITON native contract',()=>{
     expect(parameter('trigger').visibleWhen).toEqual([{kind:'parameter-equals',parameterId:'graviton-pattern-change',value:true}])
     expect(parameter('layout').metadata).toMatchObject({desktopOnly:true})
   })
-  it('keeps text/font exclusively in Source and hides multiword layout for single-word content',()=>{
+  it('keeps text exclusively in Source and hides multiword layout for single-word content',()=>{
     const compiled=cinema2NativePresetRegistry.compile(CINEMA2_GRAVITON_PRESET_ID);if(!compiled.ok)throw Error(JSON.stringify(compiled.diagnostics))
     const state=new Cinema2ParameterState(compiled.plan.parameters)
     const source=createCinema2SourceInputModel(compiled.plan,state.getSnapshot())
-    expect(source.map(c=>c.definition.id)).toEqual(['graviton-text','graviton-font'])
+    expect(source.map(c=>c.definition.id)).toEqual(['graviton-text'])
     const model=JSON.stringify(createCinema2DesignParentGroupModel(compiled.plan,state.getSnapshot()))
     expect(model).not.toContain('"id":"graviton-layout"')
     expect(state.setPersistentValues({'graviton-text':'SAY IT','graviton-pattern-change':true}).ok).toBe(true)
@@ -58,6 +58,21 @@ describe('GRAVITON native contract',()=>{
     expect(JSON.stringify(createCinema2DesignParentGroupModel(compiled.plan,state.getSnapshot(),{mobile:true}))).not.toContain('"id":"graviton-layout"')
     const serialized=state.serialize();const copy=new Cinema2ParameterState(compiled.plan.parameters)
     expect(copy.restore(serialized).ok).toBe(true);expect(copy.serialize()).toBe(serialized)
+  })
+})
+describe('GRAVITON font',()=>{
+  it('has no font control, always renders Metal Vengeance, and still loads settings saved with a font choice',()=>{
+    expect(manifest.parameters!.some(p=>p.id==='graviton-font')).toBe(false)
+    expect(manifest.modules![0]!.parameters).toMatchObject({font:'metal-vengeance'})
+    expect(manifest.modules![0]!.parameterBindings).not.toHaveProperty('font')
+    const compiled=cinema2NativePresetRegistry.compile(CINEMA2_GRAVITON_PRESET_ID);if(!compiled.ok)throw Error(JSON.stringify(compiled.diagnostics))
+    const saved=new Cinema2ParameterState(compiled.plan.parameters)
+    expect(saved.setPersistentValues({'graviton-text':'KEPT'}).ok).toBe(true)
+    const old=JSON.parse(saved.serialize());old.values['graviton-font']='anton'
+    const restored=new Cinema2ParameterState(compiled.plan.parameters)
+    expect(restored.restore(old).ok).toBe(true)
+    expect(restored.getSnapshot().persistentValues).toMatchObject({'graviton-text':'KEPT'})
+    expect(restored.getSnapshot().persistentValues).not.toHaveProperty('graviton-font')
   })
 })
 describe('GRAVITON typography',()=>{

@@ -8,9 +8,10 @@ import { UnderlineTabs } from '../../../components/vyzualz/react/controls/Underl
 import { Collapsible, TextAreaRow, TextInputRow, ToggleRow } from '../../../components/vyzualz/react/ReactControlRows'
 import type { Announcement } from '../../announcements/announcements'
 import '../../announcements/announcements.css'
+import { DatePicker } from '../../../components/shared/DatePicker'
 import { DateTimeRow } from '../AdminFields'
-import { AdminDrawer, AdminPage, AdminPrimaryAction, DiscardChangesDialog, DrawerActions, SortControl } from '../AdminPage'
-import { formatDateTime } from '../formatting'
+import { AdminDrawer, AdminPage, AdminPrimaryAction, DiscardChangesDialog, DrawerActions, FiltersButton, RowOpenButton, SortControl } from '../AdminPage'
+import { formatDate, formatDateTime } from '../formatting'
 import {
   announcementState, draftFromAnnouncement, emptyDraft, validateDraft,
   type AnnouncementDraft, type AnnouncementErrors, type AnnouncementState, type AnnouncementStats,
@@ -62,6 +63,9 @@ export function MessagesTab() {
   const [error, setError] = useState<string | null>(null)
   const [stateFilter, setStateFilter] = useState<StateFilter>('all')
   const [query, setQuery] = useState('')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [sort, setSort] = useState<SortKey>('publish')
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc')
   const [editingId, setEditingId] = useState<string | 'new' | null>(null)
@@ -122,10 +126,17 @@ export function MessagesTab() {
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    const matched = items.filter(item => (stateFilter === 'all' || announcementState(item) === stateFilter) && (!needle || `${item.title} ${item.body}`.toLowerCase().includes(needle)))
+    // The date pickers give whole days in the viewer's local time, so the range runs from the start of one to the end of the other.
+    const earliest = from ? new Date(`${from}T00:00:00`).getTime() : -Infinity
+    const latest = to ? new Date(`${to}T23:59:59.999`).getTime() : Infinity
+    const matched = items.filter(item => {
+      const published = new Date(item.publish_at).getTime()
+      return (stateFilter === 'all' || announcementState(item) === stateFilter) && (!needle || `${item.title} ${item.body}`.toLowerCase().includes(needle))
+        && published >= earliest && published <= latest
+    })
     const sign = direction === 'asc' ? 1 : -1
     return [...matched].sort((a, b) => sign * (sort === 'title' ? a.title.localeCompare(b.title) : new Date(a.publish_at).getTime() - new Date(b.publish_at).getTime()))
-  }, [items, stateFilter, query, sort, direction])
+  }, [items, stateFilter, query, from, to, sort, direction])
   const editing = editingId && editingId !== 'new' ? items.find(item => item.id === editingId) ?? null : null
   const heading = editingId === 'new' ? 'New Announcement' : 'Edit Announcement'
 
@@ -135,7 +146,7 @@ export function MessagesTab() {
       footer={<>
         {editing && <div className="adm-drawer-actions adm-drawer-actions--start">
           <IconChipButton labeled className="dv-icon-chip--danger" disabled={busy} onClick={() => setPendingDelete(editing)}>Delete</IconChipButton>
-          <IconChipButton labeled disabled={busy} onClick={() => void toggle(editing)}>{editing.is_active ? 'Deactivate' : 'Activate'}</IconChipButton>
+          <IconChipButton labeled icon={<AppIcon kind={editing.is_active ? 'eyeOff' : 'eye'} size={12} color="currentColor" aria-hidden="true" />} disabled={busy} onClick={() => void toggle(editing)}>{editing.is_active ? 'Deactivate' : 'Activate'}</IconChipButton>
         </div>}
         <DrawerActions onClose={requestClose} busy={busy}><IconChipButton labeled tone="primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</IconChipButton></DrawerActions>
       </>}>
@@ -148,6 +159,10 @@ export function MessagesTab() {
                 <TextInputRow label="Title" value={draft.title} onChange={value => patch({ title: value })} maxLength={160} placeholder="What is new" />
                 {showErrors && errors.title && <p className="adm-field-error" role="alert">{errors.title}</p>}
                 <TextAreaRow label="Message" value={draft.body} onChange={value => patch({ body: value })} rows={5} spellCheck placeholder="Tell users about the feature" error={showErrors ? errors.body : null} />
+                <DateTimeRow label="Publish Date" value={draft.publishAt} onChange={value => patch({ publishAt: value })} description="Your local time. Nobody sees it before this moment." />
+                {showErrors && errors.publishAt && <p className="adm-field-error" role="alert">{errors.publishAt}</p>}
+                <ToggleRow label="Active" value={draft.isActive} onChange={value => patch({ isActive: value })} description="Only active, published announcements are shown to users." />
+                <TextInputRow label="Button Label" value={draft.linkLabel} onChange={value => patch({ linkLabel: value })} maxLength={40} placeholder="Optional, for example: See what is new" />
               </Collapsible>
               <Collapsible label="Preview" icon={<AppIcon kind="eye" size={12} />}><Preview draft={draft} /></Collapsible>
             </>
@@ -195,32 +210,40 @@ export function MessagesTab() {
         <UnderlineTabs ariaLabel="Filter announcements by status" activeTab={stateFilter} onChange={setStateFilter} className="adm-view-tabs dv-underline-tabs--wrap"
           tabs={[{ id: 'all', label: 'All announcements' }, { id: 'active', label: 'Active' }, { id: 'scheduled', label: 'Scheduled' }, { id: 'inactive', label: 'Inactive' }]} />
         <div className="adm-toolbar">
-          <LibrarySearchRow value={query} onChange={setQuery} placeholder="Search announcements" label="Search announcements" clearable className="adm-search" />
+          <LibrarySearchRow value={query} onChange={setQuery} placeholder="Search messages…" label="Search announcements" clearable className="adm-search" />
+          <FiltersButton open={filtersOpen} count={(from ? 1 : 0) + (to ? 1 : 0)} controls="adm-message-filters" onToggle={() => setFiltersOpen(value => !value)} />
           <div className="adm-toolbar-end">
             <SortControl id="adm-message-sort" label="Sort announcements" value={sort} options={SORTS} direction={direction} onChange={value => setSort(value as SortKey)} onDirection={() => setDirection(current => (current === 'asc' ? 'desc' : 'asc'))} />
           </div>
         </div>
+        {filtersOpen && (
+          <div className="adm-filterbox" id="adm-message-filters">
+            <div className="adm-date"><span id="adm-publish-from-label">Publish from</span><DatePicker value={from} max={to || undefined} onChange={setFrom} ariaLabelledBy="adm-publish-from-label" placeholder="Any date" size="dense" className="adm-date-picker" /></div>
+            <div className="adm-date"><span id="adm-publish-to-label">to</span><DatePicker value={to} min={from || undefined} onChange={setTo} ariaLabelledBy="adm-publish-to-label" placeholder="Any date" size="dense" menuAlign="end" className="adm-date-picker" /></div>
+            <IconChipButton labeled disabled={!from && !to} onClick={() => { setFrom(''); setTo('') }}>Clear filters</IconChipButton>
+          </div>
+        )}
         {status === 'error' && <NoticeCard tone="warning" title="Announcements could not be loaded" role="alert">{error} <IconChipButton onClick={load}>Try again</IconChipButton></NoticeCard>}
         {status === 'loading' && <p className="adm-empty" role="status">Loading announcements…</p>}
         {status === 'ready' && items.length === 0 && <p className="adm-empty">No announcements yet. Create one to show users what is new.</p>}
         {items.length > 0 && (
           <div className="adm-table-wrap">
             <table className="adm-table">
-              <thead><tr><th scope="col">Announcement</th><th scope="col">Status</th><th scope="col">Publish date</th><th scope="col">Acknowledged</th></tr></thead>
+              <thead><tr><th scope="col">Announcement</th><th scope="col">Status</th><th scope="col">Publish date</th><th scope="col">Type</th><th scope="col" className="adm-col-actions"><span className="adm-visually-hidden">Details</span></th></tr></thead>
               <tbody>
                 {visible.map(item => {
-                  const counts = stats.get(item.id)
                   return (
                     <tr key={item.id} data-announcement-id={item.id} className={editingId === item.id ? 'is-selected' : undefined} onClick={() => startEdit(item)}>
                       <td className="adm-cell-wide">
                         <button type="button" className="adm-row-button adm-identity" aria-label={`Edit ${item.title}`} onClick={event => { event.stopPropagation(); startEdit(item) }}>
                           <span className="adm-identity-icon" aria-hidden="true"><AppIcon kind="mail" size={14} color="currentColor" /></span>
-                          <span className="adm-identity-text"><strong>{item.title}</strong><small>{item.body}</small></span>
+                          <span className="adm-identity-text"><strong>{item.title}</strong><small>{LABEL[announcementState(item)]} · Announcement</small></span>
                         </button>
                       </td>
                       <td><State state={announcementState(item)} /></td>
-                      <td>{formatDateTime(item.publish_at)}</td>
-                      <td>{counts ? `${counts.acknowledged.toLocaleString()} of ${counts.eligible.toLocaleString()}` : '—'}</td>
+                      <td title={formatDateTime(item.publish_at)}>{formatDate(item.publish_at)}</td>
+                      <td>In-app</td>
+                      <td className="adm-cell-actions"><RowOpenButton label={`Show details for ${item.title}`} expanded={editingId === item.id} onOpen={() => startEdit(item)} /></td>
                     </tr>
                   )
                 })}

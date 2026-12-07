@@ -264,7 +264,7 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
           <IconChipButton labeled tone="primary" disabled={busy || !changedIds.has(selected.record.id) || problemTabs.length > 0} onClick={saveSelected}>Save changes</IconChipButton>
         </DrawerActions>
       </>}>
-      {sceneTab === 'overview' && <PresetCatalogSummary key={`summary:${selected.record.id}`} preset={selected} shown={shownFor(selected)} packs={packs} traits={traits} changed={changedIds.has(selected.record.id)} active={active} />}
+      {sceneTab === 'overview' && <PresetCatalogSummary key={`summary:${selected.record.id}`} preset={selected} shown={shownFor(selected)} changed={changedIds.has(selected.record.id)} active={active} />}
       <PresetCatalogInspector
         key={`inspector:${selected.record.id}`} tab={sceneTab} preset={selected} shown={shownFor(selected)} edit={edit} problems={problems} busy={busy} packs={packs} traits={traits}
         onPatch={patchEdit}
@@ -285,12 +285,12 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
         <HeaderIconKey label="Discard unsaved changes" icon={<HeaderActionIcon action="reset" />} danger disabled={busy || changedPresets.length === 0} onClick={discardAll} />
       </AdminHeaderActions>}
       {section}
-      <AdminPage crumb="Scene Catalog" title="Scene Catalog" description="Manage the scenes the app ships, across every engine." drawer={drawer}
+      <AdminPage crumb="Scene Catalog" title="Scene Catalog" description="Manage scenes, packs and reusable traits across engines." drawer={drawer}
         footer={<span className="adm-count" role="status" aria-live="polite"><strong>{visible.length.toLocaleString()}</strong> of {presets.length.toLocaleString()} scenes</span>}>
         <UnderlineTabs ariaLabel="Filter by status" activeTab={filter.status} onChange={value => patchFilter({ status: value })} className="adm-view-tabs dv-underline-tabs--wrap"
           tabs={STATUS_FILTERS.map(option => ({ id: option.value, label: option.value === ALL ? 'All scenes' : option.label }))} />
         <div className="adm-toolbar">
-          <LibrarySearchRow value={filter.query} onChange={value => patchFilter({ query: value })} placeholder="Search scenes" label="Search scenes" clearable className="adm-search" />
+          <LibrarySearchRow value={filter.query} onChange={value => patchFilter({ query: value })} placeholder="Search scenes…" label="Search scenes" clearable className="adm-search" />
           <FiltersButton open={filtersOpen} count={filterCount} controls="adm-scene-filters" onToggle={() => setFiltersOpen(value => !value)} />
           <div className="adm-toolbar-end">
             <SortControl id="adm-sort" label="Sort scenes" value={sort} options={SORTS} direction={direction} onChange={value => setSort(value as PresetSortKey)} onDirection={() => setDirection(current => (current === 'asc' ? 'desc' : 'asc'))} />

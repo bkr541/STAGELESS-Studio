@@ -7,7 +7,7 @@ import { NoticeCard } from '../../../components/vyzualz/react/controls/NoticeCar
 import { ConfirmDialog } from '../../../components/vyzualz/react/controls/ConfirmDialog'
 import { UnderlineTabs } from '../../../components/vyzualz/react/controls/UnderlineTabs'
 import { Collapsible, TextInputRow, ToggleRow } from '../../../components/vyzualz/react/ReactControlRows'
-import { AdminDrawer, AdminPage, AdminPrimaryAction, DrawerActions, FiltersButton, SortControl } from '../AdminPage'
+import { AdminDrawer, AdminPage, AdminPrimaryAction, DrawerActions, FiltersButton, RowOpenButton, SortControl } from '../AdminPage'
 import { formatDate, formatDateTime } from '../formatting'
 import { deleteAdminUser, loadAdminUsers } from './usersApi'
 import { isValidInviteEmail, normalizeInviteEmail, type BetaInvite } from './betaInvitesApi'
@@ -33,7 +33,8 @@ const NEWEST_FIRST: readonly UserSortKey[] = ['created', 'lastSignIn', 'updated'
 const invitedAccount = (invite: BetaInvite): Account => ({ id: `invite:${invite.email}`, email: invite.email, display_name: null, artist_name: null, avatar_url: null, created_at: invite.created_at, updated_at: null, last_sign_in_at: null, invite })
 
 function Avatar({ user, size = 32 }: { user: AdminUser; size?: number }) {
-  const initials = userLabel(user).slice(0, 2).toUpperCase()
+  const words = userLabel(user).split(/\s+/).filter(Boolean)
+  const initials = (words.length > 1 ? `${words[0]![0]}${words[words.length - 1]![0]}` : userLabel(user).slice(0, 2)).toUpperCase()
   return (
     <span className="vz-header-avatar adm-avatar" style={{ width: size, height: size }} aria-hidden="true">
       {user.avatar_url ? <img src={user.avatar_url} alt="" className="vz-header-avatar-img" /> : <span className="vz-header-avatar-initials">{initials}</span>}
@@ -42,7 +43,7 @@ function Avatar({ user, size = 32 }: { user: AdminUser; size?: number }) {
 }
 
 function AccountStatus({ invited }: { invited: boolean }) {
-  return <span className="adm-status" data-status={invited ? 'draft' : 'published'}>{invited ? 'Invited' : 'Registered'}</span>
+  return <span className="adm-status" data-status={invited ? 'draft' : 'published'}>{invited ? 'Invited' : 'Active'}</span>
 }
 
 /** Permanent deletion: the admin types the user's email to confirm; the invite is kept unless revoked, so the email can sign up again. */
@@ -92,16 +93,22 @@ function UserDrawer({ user, invite, invites, onClose, onDelete }: { user: AdminU
   const [tab, setTab] = useState<DrawerTab>('overview')
   return (
     <AdminDrawer label={`${userLabel(user)} profile`} eyebrow="User Accounts" title={userLabel(user)} onClose={onClose} footer={<DrawerActions onClose={onClose} />}
-      tabs={[{ id: 'overview', label: 'Overview' }, { id: 'activity', label: 'Activity' }, { id: 'access', label: 'Access' }]} tab={tab} onTab={setTab}>
+      tabs={[{ id: 'overview', label: 'Overview' }, { id: 'access', label: 'Access' }, { id: 'activity', label: 'Activity' }]} tab={tab} onTab={setTab}>
       {tab === 'overview' && <div className="adm-identity adm-identity--large"><Avatar user={user} size={64} /><span className="adm-identity-text"><strong>{userLabel(user)}</strong><small>{user.artist_name ?? 'No artist name'}</small><AccountStatus invited={false} /></span></div>}
       <div className="rv-inspector">
         <div className="rv-ctrl-group">
           {tab === 'overview' && (
             <Collapsible label="Profile" icon={<AppIcon kind="user" size={12} />}>
-              <TextInputRow label="User ID" value={user.id} onChange={NOOP} readOnly maxLength={64} />
+              <div className="adm-field-pair">
+                <TextInputRow label="Display Name" value={user.display_name ?? '—'} onChange={NOOP} readOnly maxLength={200} />
+                <TextInputRow label="Artist / DJ Name" value={user.artist_name ?? '—'} onChange={NOOP} readOnly maxLength={200} />
+              </div>
               <TextInputRow label="Email" value={user.email ?? '—'} onChange={NOOP} readOnly maxLength={320} />
-              <TextInputRow label="Display Name" value={user.display_name ?? '—'} onChange={NOOP} readOnly maxLength={200} />
-              <TextInputRow label="Artist / DJ Name" value={user.artist_name ?? '—'} onChange={NOOP} readOnly maxLength={200} />
+              <dl className="adm-facts">
+                <div className="adm-fact"><dt>Registered</dt><dd>{formatDate(user.created_at)}</dd></div>
+                <div className="adm-fact"><dt>Last sign-in</dt><dd>{user.last_sign_in_at ? formatDate(user.last_sign_in_at) : 'Never'}</dd></div>
+              </dl>
+              <TextInputRow label="User ID" value={user.id} onChange={NOOP} readOnly maxLength={64} />
               <TextInputRow label="Profile Picture" value={user.avatar_url ?? '—'} onChange={NOOP} readOnly maxLength={1000} />
             </Collapsible>
           )}
@@ -118,7 +125,7 @@ function UserDrawer({ user, invite, invites, onClose, onDelete }: { user: AdminU
                 {invite ? (
                   <>
                     <p className="adm-muted">{inviteState(invite)}{invite.note ? ` · ${invite.note}` : ''}. Withdrawing it does not remove this account.</p>
-                    <div className="adm-inline-actions"><IconChipButton labeled disabled={invites.busy} onClick={() => void invites.remove(invite.email)} aria-label={`Withdraw the invite for ${invite.email}`}>Withdraw invite</IconChipButton></div>
+                    <div className="adm-inline-actions"><IconChipButton labeled icon={<AppIcon kind="close" size={12} color="currentColor" aria-hidden="true" />} disabled={invites.busy} onClick={() => void invites.remove(invite.email)} aria-label={`Withdraw the invite for ${invite.email}`}>Withdraw invite</IconChipButton></div>
                   </>
                 ) : <p className="adm-muted">{invites.status === 'ready' ? 'There is no beta invite for this email.' : 'Invites are not loaded.'}</p>}
                 <InviteFailure invites={invites} />
@@ -140,7 +147,7 @@ function InviteDrawer({ invite, invites, onClose }: { invite: BetaInvite; invite
   return (
     <AdminDrawer label={`Beta invite for ${invite.email}`} eyebrow="Beta invite" title={invite.email} onClose={onClose}
       footer={<DrawerActions onClose={onClose}>
-        <IconChipButton labeled className="dv-icon-chip--danger" disabled={invites.busy} aria-label={`Withdraw the invite for ${invite.email}`} onClick={() => void invites.remove(invite.email).then(done => { if (done) onClose() })}>Withdraw invite</IconChipButton>
+        <IconChipButton labeled className="dv-icon-chip--danger" icon={<AppIcon kind="delete" size={12} color="currentColor" aria-hidden="true" />} disabled={invites.busy} aria-label={`Withdraw the invite for ${invite.email}`} onClick={() => void invites.remove(invite.email).then(done => { if (done) onClose() })}>Withdraw invite</IconChipButton>
       </DrawerActions>}>
       <div className="rv-inspector">
         <div className="rv-ctrl-group">
@@ -236,16 +243,16 @@ export function UsersTab() {
 
   return (
     <>
-      <AdminPage crumb="User Accounts" title="User Accounts" description="Registered users and who is invited to the private beta."
+      <AdminPage crumb="User Accounts" title="User Accounts" description="Manage registered users and who is invited to the private beta."
         action={<AdminPrimaryAction onClick={() => setOpen({ kind: 'new-invite' })}>Invite user</AdminPrimaryAction>} drawer={drawer}
         footer={<>
           <span className="adm-count" role="status" aria-live="polite"><strong>{visible.length.toLocaleString()}</strong> of {total.toLocaleString()} shown</span>
           <span><strong>{users.length.toLocaleString()}</strong> registered · <strong>{pending.length.toLocaleString()}</strong> invited</span>
         </>}>
         <UnderlineTabs ariaLabel="Filter accounts by status" activeTab={view} onChange={setView} className="adm-view-tabs dv-underline-tabs--wrap"
-          tabs={[{ id: 'all', label: 'All accounts' }, { id: 'registered', label: 'Registered' }, { id: 'invited', label: 'Invited' }]} />
+          tabs={[{ id: 'all', label: 'All accounts' }, { id: 'registered', label: 'Active' }, { id: 'invited', label: 'Invited' }]} />
         <div className="adm-toolbar">
-          <LibrarySearchRow value={query} onChange={setQuery} placeholder="Search name or email" label="Search users" clearable className="adm-search" />
+          <LibrarySearchRow value={query} onChange={setQuery} placeholder="Search accounts…" label="Search users" clearable className="adm-search" />
           <FiltersButton open={filtersOpen} count={(from ? 1 : 0) + (to ? 1 : 0)} controls="adm-user-filters" onToggle={() => setFiltersOpen(value => !value)} />
           <div className="adm-toolbar-end">
             <SortControl id="adm-user-sort" label="Sort accounts" value={sortKey} options={SORTS} direction={direction} onChange={value => sortBy(value as UserSortKey)} onDirection={() => setDirection(current => (current === 'asc' ? 'desc' : 'asc'))} />
@@ -275,6 +282,7 @@ export function UsersTab() {
                     </th>
                   ))}
                   <th scope="col">Status</th>
+                  <th scope="col" className="adm-col-actions"><span className="adm-visually-hidden">Details</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -292,6 +300,7 @@ export function UsersTab() {
                       <td>{account.invite ? '—' : formatDate(account.created_at)}</td>
                       <td>{account.last_sign_in_at ? formatDate(account.last_sign_in_at) : '—'}</td>
                       <td><AccountStatus invited={Boolean(account.invite)} /></td>
+                      <td className="adm-cell-actions"><RowOpenButton label={`Show details for ${userLabel(account)}`} expanded={Boolean(selected)} onOpen={() => openAccount(account)} /></td>
                     </tr>
                   )
                 })}

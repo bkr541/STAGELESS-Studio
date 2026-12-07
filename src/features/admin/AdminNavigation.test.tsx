@@ -58,12 +58,16 @@ describe('Admin entrance and workspace', () => {
     expect(container!.querySelector('.admin-view-canvas .rw-window-header')).toBeNull()
   })
 
-  it('renders the Admin Console with its three sections for an admin, and nothing at all for anyone else', async () => {
+  it('renders the Admin Console with its sidebar sections for an admin, and nothing at all for anyone else', async () => {
     fixture.admin = true
-    mount(<AdminView />)
+    const back = vi.fn()
+    mount(<AdminView onBackToStudio={back} />)
     await act(async () => { await Promise.resolve() })
     const view = container!.querySelector('[data-testid="admin-view"]')!
-    expect([...view.querySelectorAll('[role="tab"]')].map(tab => tab.textContent)).toEqual(['User Accounts', 'Scene Catalog', 'Message Center'])
+    expect([...view.querySelectorAll('.adm-nav-item[data-section]')].map(item => item.textContent)).toEqual(['User Accounts', 'Scenes', 'Packs', 'Traits', 'Message Center'])
+    expect(view.querySelector('.adm-nav-item[aria-current="page"]')!.textContent).toBe('User Accounts')
+    act(() => view.querySelector<HTMLButtonElement>('[aria-label="Back to Studio"]')!.click())
+    expect(back).toHaveBeenCalledOnce()
     act(() => root?.unmount())
     container!.remove()
     fixture.admin = false

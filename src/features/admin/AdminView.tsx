@@ -24,7 +24,7 @@ const NAVIGATION: readonly { group: string; items: readonly NavItem[] }[] = [
  * The Admin Console. It checks admin access itself (the sidebar button and the navigation also do), so a stale or forced navigation to it shows nothing to
  * anyone who is not an admin; the database enforces the same rule on every read and write.
  */
-export function AdminView() {
+export function AdminView({ onBackToStudio }: { onBackToStudio?: () => void }) {
   const isAdmin = useAdminAccess()
   const [section, setSection] = useState<AdminSection>('users')
   // The page header's own toolbar: the open page puts its actions here (Scenes: Save, Publish, Reset, Discard).
@@ -43,6 +43,7 @@ export function AdminView() {
             <>
               <WorkspaceSurface className="adm-nav-surface">
                 <nav className="vsm-nav adm-nav" aria-label="Admin Console sections">
+                  <p className="adm-brand" aria-hidden="true">S / Admin</p>
                   {NAVIGATION.map(({ group, items }) => (
                     <Fragment key={group}>
                       <p className="adm-nav-group">{group}</p>
@@ -55,6 +56,14 @@ export function AdminView() {
                       ))}
                     </Fragment>
                   ))}
+                  {onBackToStudio && (
+                    <div className="vsm-nav-footer">
+                      <button type="button" className="vsm-nav-item adm-nav-item" aria-label="Back to Studio" title="Back to Studio" onClick={onBackToStudio}>
+                        <AppIcon kind="left" size={14} color="currentColor" aria-hidden="true" />
+                        <span className="vsm-nav-label">Back to Studio</span>
+                      </button>
+                    </div>
+                  )}
                 </nav>
               </WorkspaceSurface>
               <div className="adm-body">
