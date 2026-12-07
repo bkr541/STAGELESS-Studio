@@ -51,6 +51,7 @@ vi.mock('./presetsApi', () => ({
   createTrait: async (trait: typeof data.traits[number] extends infer T ? Omit<T & object, 'active'> : never) => { const created = { ...trait, active: true }; data.traits = [...data.traits, created]; return created },
   updateTrait: async (id: string, patch: Partial<typeof data.traits[number]>) => { const saved = { ...data.traits.find(trait => trait.id === id)!, ...patch }; data.traits = data.traits.map(trait => trait.id === id ? saved : trait); return saved },
   deleteTrait: async (id: string) => { data.traits = data.traits.filter(trait => trait.id !== id); data.traitAssignments = data.traitAssignments.filter(item => item.trait_id !== id) },
+  deleteTraits: async (ids: string[]) => { data.traits = data.traits.filter(trait => !ids.includes(trait.id)); data.traitAssignments = data.traitAssignments.filter(item => !ids.includes(item.trait_id)) },
   addTraitAssignments: async (assignments: typeof data.traitAssignments) => { data.traitAssignments = [...data.traitAssignments, ...assignments.filter(item => !data.traitAssignments.some(existing => existing.preset_key === item.preset_key && existing.trait_id === item.trait_id))] },
   removeTraitAssignments: async (engineId: string, traitId: string, keys: string[]) => { data.traitAssignments = data.traitAssignments.filter(item => !(item.engine_id === engineId && item.trait_id === traitId && keys.includes(item.preset_key))) },
   addTraitAssignment: async (assignment: typeof data.traitAssignments[number]) => { data.traitAssignments = [...data.traitAssignments, assignment]; return assignment },
@@ -256,6 +257,42 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     expect(data.traits[2]).toMatchObject({ id: 'build-and-drop-hits', label: 'Build & Drop Hits', icon_key: 'trait-build-and-drop-hits', display_order: 30 })
   })
 
+  it('checks traits with their boxes and Shift + click, and deletes the checked ones together after confirming', async () => {
+    await click(qa('.adm-catalog-shell > [role="tablist"] [role="tab"]').find(tab => tab.textContent === 'Traits')!)
+    const input = q('.adm-pane[data-active="true"] .adm-new-pack input')! as HTMLInputElement
+    for (const label of ['Strobe', 'Haze']) {
+      await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, label); input.dispatchEvent(new Event('input', { bubbles: true })) })
+      const count = data.traits.length
+      await click(qa('.adm-pane[data-active="true"] .adm-new-pack button').find(button => button.textContent === 'Add Trait')!)
+      await until(() => data.traits.length === count + 1)
+    }
+    const boxes = () => qa('.adm-pane[data-active="true"] .adm-card input[type="checkbox"]') as HTMLInputElement[]
+    const cards = () => qa('.adm-pane[data-active="true"] .adm-card-button')
+    const checked = () => boxes().map(box => box.checked)
+    const shiftClick = async (element: Element) => act(async () => { element.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })) })
+
+    await click(boxes()[0]!)
+    await shiftClick(boxes()[2]!)
+    expect(checked()).toEqual([true, true, true, false])
+    // Shift + click on a checked box unchecks from the starting trait (still the first) through the clicked one.
+    await shiftClick(boxes()[1]!)
+    expect(checked()).toEqual([false, false, true, false])
+    // Shift + click on the trait itself checks the range too.
+    await shiftClick(cards()[2]!)
+    expect(checked()).toEqual([true, true, true, false])
+    expect(q('.adm-pane[data-active="true"] .adm-selection-count')!.textContent).toBe('3 selected')
+
+    const doomed = data.traits.length - 1
+    await click(q('[aria-label="Delete 3 traits selected"]'))
+    expect(data.traits).toHaveLength(doomed + 1)
+    await click([...document.body.querySelectorAll('button')].find(button => button.textContent === 'Delete')!)
+    await until(() => data.traits.length === 1)
+    expect(data.traits[0]!.label).toBe('Haze')
+    expect(useNotificationStore.getState().events.admin[0]?.message).toMatch(/^3 traits deleted: “.+”, “.+”, “Strobe”\.$/)
+    expect(data.traitAssignments).toEqual([])
+    expect(q('.adm-pane[data-active="true"] .adm-selection-count')).toBeNull()
+  })
+
   it('shows the traits a scene has in its summary, and assigns and removes them from the scene itself', async () => {
     await click(qa('.adm-list [data-preset-id]').find(row => row.textContent?.includes('Bravo'))!)
     expect(q('.adm-pane[data-active="true"] .adm-facts')!.textContent).toContain('Traits3D World')
@@ -311,7 +348,7 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     await confirmWith('Apply')
     await until(() => data.traitAssignments.length === 2)
     expect(data.traitAssignments).toEqual([{ engine_id: 'cinema2', preset_key: 'bravo', trait_id: 'world' }, { engine_id: 'cinema2', preset_key: 'alpha', trait_id: 'world' }])
-    expect(useNotificationStore.getState().events.admin[0]?.message).toBe('1 change applied to 2 scenes.')
+    expect(useNotificationStore.getState().events.admin[0]?.message).toMatch(/^.+\. Applied to 2 scenes: “.+”, “.+”\.$/)
     await pick('Filter by trait', '3D World')
     expect(listed()).toEqual(['cinema2:alpha', 'cinema2:bravo'])
 

@@ -4,10 +4,11 @@
 
 ## Visual specification
 
-A black circuit board seen straight on. A central processor with a 4 x 7 dot grid and pale pin combs, four smaller chips, wire bundles, ring pads, loops and edge ports. Unlit metal catches light only near the chips. A signal fills a path from one end, holds, then drains from the same end, in saturated red with a soft spill.
+A near-black circuit board seen straight on, with its hardware standing off the surface. A central processor with a 4 x 7 dot grid and pale pin combs, four smaller chips, wire bundles, ring pads, loops and edge ports. Unlit metal catches light only near the chips. A signal fills a path from one end, holds, then drains from the same end, in saturated red with a soft spill.
 
 The reference is an 8-second portrait recording with one chip and mostly outward and inward runs. The deliberate differences: a 16:9 board, satellite chips, and signals that start and end at different places per pattern.
 
+- Relief: wire channels, pins, chip packages, dies, end pads, etched blocks and vias are raised geometry with sloped sides, lit from the upper left with soft drop shadows (`modules/circuitBreaker/CircuitBreakerRelief.ts`). The board and everything on it share one surface material, so the chips blend into the board and are told apart by height. Signals are drawn on the tops; their spill lands on the board. The surface is the Background Color plus a fixed lift, so channels and shadows stay visible on a black background. Light and shadow are fixed in the shader (no shadow maps), so every quality tier shows the same depth.
 - Geometry: procedural, world space on a shallow XY board, no model or texture assets. `modules/circuitBreaker/CircuitBreakerBoard.ts` is the single source for geometry and routing.
 - Framing: about x ±8, y ±4.5 at 16:9; the camera holds the width down to 4:3. Edge-port buses run off frame.
 - Idle: chips glow dimly and one weak signal runs every 4 beats. Paused: lit wires hold; Pattern and signal-shape edits show on resume.

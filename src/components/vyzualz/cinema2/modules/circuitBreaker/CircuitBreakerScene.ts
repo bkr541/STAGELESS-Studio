@@ -2,10 +2,15 @@ import type * as Three from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import { CIRCUIT_CHIPS, CIRCUIT_SPURS, circuitAlong, circuitBoard, circuitHash, circuitMiter, type CircuitBoard, type CircuitChip, type CircuitPoint } from './CircuitBreakerBoard'
 import { CIRCUIT_CHIP_STRIDE } from './CircuitBreakerChoreography'
+import { CIRCUIT_HEIGHT, CircuitSolids } from './CircuitBreakerRelief'
 import type { CircuitLook } from './CircuitBreakerPerformance'
 
 const CORE_WIDTH = 0.052
 const HALO_WIDTH = 0.42
+/** Light drawn on top of a raised surface sits this far above it. */
+const LIFT = 0.003
+/** The board's own colour above the Background Color: dark enough to stay near black, light enough for channels and shadows to show on it. */
+const SURFACE_LIFT = [0.185, 0.165, 0.175] as const
 
 /** Where unlit metal catches light: brightest around the processor, faintly around the other chips, black elsewhere (as in the reference). */
 export function circuitSheenAt(x: number, y: number): number {
@@ -71,6 +76,17 @@ const circle = (x: number, y: number, r: number, segments = 28): CircuitPoint[] 
 const chamfered = (x: number, y: number, w: number, h: number, c: number): CircuitPoint[] => {
   const l = x - w / 2, r = x + w / 2, b = y - h / 2, t = y + h / 2
   return [[l + c, b], [r - c, b], [r, b + c], [r, t - c], [r - c, t], [l + c, t], [l, t - c], [l, b + c], [l + c, b]]
+}
+
+/** The slab under an end pad: a little wider than the lit outline drawn on top of it. */
+const offsetPad = (kind: 'ring' | 'box', x: number, y: number, size: number): CircuitPoint[] =>
+  kind === 'ring' ? circle(x, y, size + 0.08, 24) : chamfered(x, y, size * 2.8 + 0.14, size * 1.8 + 0.14, 0.08)
+/** A point of a closed outline pulled toward the outline's middle, so a highlight sits on the slab's flat top rather than its slope. */
+const insetToward = (p: CircuitPoint, loop: readonly CircuitPoint[], by: number): CircuitPoint => {
+  const points = loop.slice(0, -1)
+  const cx = points.reduce((s, q) => s + q[0], 0) / points.length, cy = points.reduce((s, q) => s + q[1], 0) / points.length
+  const d = Math.hypot(p[0] - cx, p[1] - cy) || 1
+  return [p[0] - (p[0] - cx) / d * by, p[1] - (p[1] - cy) / d * by]
 }
 
 const VERTEX = `
@@ -139,7 +155,7 @@ export class CircuitBreakerScene {
   private readonly texture: Three.DataTexture
   private readonly lightData: Float32Array
   private readonly shared: { uSignal: { value: Three.Color }; uMetal: { value: Three.Color }; uColor: { value: Three.Color }; uSheen: { value: number }; uGlow: { value: number }; uGroup: { value: number }; uLight: { value: Three.DataTexture }; uChip: { value: Three.Vector4[] } }
-  private readonly background: Three.MeshBasicMaterial
+  private readonly surface: { uSurface: { value: Three.Color }; uMetal: { value: Three.Color }; uSheen: { value: number } }
   private disposed = false
 
   constructor(private readonly library: Cinema2ThreeLibrary, parent: Three.Object3D, board: CircuitBoard = circuitBoard()) {
@@ -154,11 +170,15 @@ export class CircuitBreakerScene {
     }
 
     const traces = new Ribbons(), halos = new Ribbons(), chipLines = new Ribbons(), chipHalos = new Ribbons(), metal = new Ribbons()
+    const solids = new CircuitSolids(circuitSheenAt)
+    solids.board(26, 18)
+    const wireTop = CIRCUIT_HEIGHT.wire + LIFT, padTop = CIRCUIT_HEIGHT.pad + LIFT
 
     // ── Wires and their end pads ─────────────────────────────────────────────────────────────────────────────────────────────
     for (const path of board.paths) {
       const bus = board.buses[path.bus]!
-      traces.line(path.points, CORE_WIDTH, 0.01 + path.bus * 0.0002, path.index, t => t)
+      solids.rail(path.points, 0.066, 0.118, CIRCUIT_HEIGHT.wire, 1.5)
+      traces.line(path.points, CORE_WIDTH, wireTop + path.bus * 0.00002, path.index, t => t)
       halos.line(path.points, HALO_WIDTH, 0.005, path.index, t => t)
       if (path.lane !== 0) continue
       for (const [kind, at, value] of [[bus.end, bus.points[bus.points.length - 1]!, 0.999], [bus.start, bus.points[0]!, 0.001]] as const) {
@@ -170,7 +190,8 @@ export class CircuitBreakerScene {
         const outline = kind === 'ring' ? circle(cx, cy, size) : chamfered(cx, cy, size * 2.8, size * 1.8, 0.03)
         // A pad lights when the signal on its wires reaches that end.
         const lane = board.busPaths[path.bus]![0]!
-        traces.line(outline, CORE_WIDTH, 0.012, lane, () => value)
+        solids.slab(offsetPad(kind, cx, cy, size), 0, CIRCUIT_HEIGHT.pad, 0.06, 1.35)
+        traces.line(outline, CORE_WIDTH, padTop, lane, () => value)
         halos.line(outline, HALO_WIDTH * 0.85, 0.006, lane, () => value)
       }
     }
@@ -184,18 +205,15 @@ export class CircuitBreakerScene {
       const boxed = spur.end === 'box', size = 0.17
       const cx = at[0] + dx / l * (boxed ? 0.36 : size), cy = at[1] + dy / l * (boxed ? 0.3 : size)
       const outline = boxed ? chamfered(cx, cy, 0.72, 0.52, 0.03) : circle(cx, cy, size)
-      for (const [points, reach] of [[spur.points, (t: number) => Math.min(0.999, from + t * 0.04)], [outline, () => Math.min(0.999, from + 0.04)]] as const) {
-        traces.line(points, CORE_WIDTH, 0.013, lane, reach)
+      solids.rail(spur.points, 0.066, 0.118, CIRCUIT_HEIGHT.wire, 1.5)
+      solids.slab(boxed ? chamfered(cx, cy, 0.86, 0.66, 0.08) : circle(cx, cy, size + 0.08, 24), 0, CIRCUIT_HEIGHT.pad, 0.06, 1.35)
+      for (const [points, reach, z] of [[spur.points, (t: number) => Math.min(0.999, from + t * 0.04), wireTop], [outline, () => Math.min(0.999, from + 0.04), padTop]] as const) {
+        traces.line(points, CORE_WIDTH, z, lane, reach)
         halos.line(points, HALO_WIDTH * 0.85, 0.007, lane, reach)
       }
     }
 
     // ── Chips ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-    const dark = new T.MeshBasicMaterial({ color: 0x030001 }); this.materials.add(dark)
-    const box = (w: number, h: number, d: number, x: number, y: number, z: number) => {
-      const g = new T.BoxGeometry(w, h, d); this.geometries.add(g)
-      const mesh = new T.Mesh(g, dark); mesh.position.set(x, y, z); this.root.add(mesh)
-    }
     const flat = () => 1
     /** The processor bus lane whose start is closest to a point on its package. */
     const nearest = (at: CircuitPoint) => board.paths.reduce<{ path: number; length: number; d: number }>((best, path) => {
@@ -206,23 +224,28 @@ export class CircuitBreakerScene {
     const dot = (target: Ribbons, x: number, y: number, r: number, z: number, a: number, b: number) =>
       target.quad([[x - r, y + r, 1, a], [x - r, y - r, -1, a], [x + r, y + r, 1, a], [x + r, y - r, -1, a]], z, b, flat)
     const decorate = (c: CircuitChip) => {
-      const main = c.id === 'cpu', z = 0.17, i = c.index
-      box(c.width, c.height, 0.14, c.x, c.y, 0.08)
+      const main = c.id === 'cpu', i = c.index
+      // The package is a slab of the same surface as the board; the die is a second, smaller step on top of it.
+      const packageTop = main ? CIRCUIT_HEIGHT.cpu : CIRCUIT_HEIGHT.chip, bevel = main ? 0.13 : 0.07, dieTop = packageTop + CIRCUIT_HEIGHT.die
+      const z = packageTop + LIFT, onDie = dieTop + LIFT
       const dieW = c.width * (main ? 0.5 : 0.56), dieH = c.height * (main ? 0.72 : 0.56), corner = main ? 0.14 : 0.07
+      // A package stands well above the channels around it, so its shadow falls across them.
+      solids.slab(chamfered(c.x, c.y, c.width + 0.02, c.height + 0.02, bevel), 0, packageTop, bevel, 1.1, CIRCUIT_HEIGHT.wire + 0.0015)
+      solids.slab(chamfered(c.x, c.y, dieW + 0.24, dieH + 0.24, corner + 0.05), packageTop, CIRCUIT_HEIGHT.die, 0.055, 1.15)
       // Die fill: darker toward the middle edge, brightest at the centre.
       const rings = 6
       for (let k = 0; k < rings; k++) {
         const f = 1 - k / rings
-        chipLines.quad([[c.x - dieW * f / 2, c.y + dieH * f / 2, 0, 3], [c.x - dieW * f / 2, c.y - dieH * f / 2, 0, 3], [c.x + dieW * f / 2, c.y + dieH * f / 2, 0, 3], [c.x + dieW * f / 2, c.y - dieH * f / 2, 0, 3]], 0.152 + k * 0.001, i, () => f)
+        chipLines.quad([[c.x - dieW * f / 2, c.y + dieH * f / 2, 0, 3], [c.x - dieW * f / 2, c.y - dieH * f / 2, 0, 3], [c.x + dieW * f / 2, c.y + dieH * f / 2, 0, 3], [c.x + dieW * f / 2, c.y - dieH * f / 2, 0, 3]], dieTop + 0.0005 + k * 0.0003, i, () => f)
       }
       for (const [grow, width] of [[0, main ? 0.045 : 0.035], [main ? 0.12 : 0.08, main ? 0.028 : 0.022]] as const) {
         const outline = chamfered(c.x, c.y, dieW + grow, dieH + grow, corner)
-        chipLines.line(outline, width, z, i, () => 0, flat)
-        chipHalos.line(outline, 0.34, 0.151, i, () => 0, flat)
+        chipLines.line(outline, width, onDie, i, () => 0, flat)
+        chipHalos.line(outline, 0.34, dieTop + 0.002, i, () => 0, flat)
       }
       const columns = main ? 4 : 3, rows = main ? 7 : 3
       for (let col = 0; col < columns; col++) for (let row = 0; row < rows; row++) {
-        dot(chipLines, c.x + (col - (columns - 1) / 2) * dieW * 0.76 / Math.max(1, columns - 1), c.y + (row - (rows - 1) / 2) * dieH * 0.8 / Math.max(1, rows - 1), main ? 0.032 : 0.022, z + 0.002, 2, i)
+        dot(chipLines, c.x + (col - (columns - 1) / 2) * dieW * 0.76 / Math.max(1, columns - 1), c.y + (row - (rows - 1) / 2) * dieH * 0.8 / Math.max(1, rows - 1), main ? 0.032 : 0.022, onDie + 0.002, 2, i)
       }
       // Micro traces in the package margin: short dog-legs from the die toward the pins, in four groups.
       const marginX = (c.width - dieW) / 2 - 0.1, count = main ? 26 : 8
@@ -238,7 +261,7 @@ export class CircuitBreakerScene {
       if (main) {
         // The side emblem and the lower test points.
         const ex = c.x + 0.98, ey = c.y + 0.02
-        for (const outline of [chamfered(ex, ey, 0.34, 0.34, 0.07), circle(ex, ey, 0.09, 16)]) { chipLines.line(outline, 0.04, z + 0.003, i, () => 0, flat); chipHalos.line(outline, 0.3, 0.151, i, () => 0, flat) }
+        for (const outline of [chamfered(ex, ey, 0.34, 0.34, 0.07), circle(ex, ey, 0.09, 16)]) { chipLines.line(outline, 0.04, z + 0.003, i, () => 0, flat); chipHalos.line(outline, 0.3, packageTop + 0.002, i, () => 0, flat) }
         for (const x of [0.18, 0.42, 0.62]) chipLines.line(chamfered(c.x + x, c.y - c.height / 2 + 0.17, 0.11, 0.11, 0.02), 0.022, z, i, () => 0, flat)
       }
       // Pins: a comb of bright hairlines on all four sides, fading as it leaves the package.
@@ -249,15 +272,16 @@ export class CircuitBreakerScene {
           const [from, to] = make((k - total / 2) * step, k)
           const mid: CircuitPoint = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]
           const strength = (main ? 0.95 : 0.5) * (0.55 + 0.45 * circuitHash(i * 53 + k, 5))
+          solids.rail([from, to], main ? 0.042 : 0.032, main ? 0.082 : 0.066, CIRCUIT_HEIGHT.wire, 1.5)
           if (!main) {
-            metal.line([from, mid], 0.028, 0.02, 0, () => strength, flat)
-            metal.line([mid, to], 0.02, 0.02, 0, () => strength * 0.4, flat)
+            metal.line([from, mid], 0.028, wireTop, 0, () => strength, flat)
+            metal.line([mid, to], 0.02, wireTop, 0, () => strength * 0.4, flat)
             continue
           }
           // The processor's pins are the first stretch of the nearest bus on their side, so they turn red as a signal passes.
           const { path, length } = nearest(from)
           const reach_ = (a: CircuitPoint, b: CircuitPoint, near: number, far: number, width: number, level: number) =>
-            traces.line([a, b], width, 0.02, path, t => (near + (far - near) * t) / length, () => level)
+            traces.line([a, b], width, wireTop, path, t => (near + (far - near) * t) / length, () => level)
           const span = Math.hypot(to[0] - from[0], to[1] - from[1])
           reach_(from, mid, 0.02, span / 2, 0.036, strength)
           reach_(mid, to, span / 2, span, 0.026, strength * 0.4)
@@ -268,7 +292,7 @@ export class CircuitBreakerScene {
       pins(c.height, (o, k) => [[c.x + c.width / 2 + 0.03, c.y + o], [c.x + c.width / 2 + 0.03 + jitter(k, 2), c.y + o]])
       pins(c.width, (o, k) => [[c.x + o, c.y + c.height / 2 + 0.03], [c.x + o, c.y + c.height / 2 + 0.03 + jitter(k, 3) * 0.8]])
       pins(c.width, (o, k) => [[c.x + o, c.y - c.height / 2 - 0.03], [c.x + o, c.y - c.height / 2 - 0.03 - jitter(k, 4)]])
-      metal.line(chamfered(c.x, c.y, c.width + 0.02, c.height + 0.02, 0.03), 0.02, z, 0, () => main ? 0.3 : 0.22, flat)
+      metal.line(chamfered(c.x, c.y, c.width + 0.02 - bevel * 2, c.height + 0.02 - bevel * 2, 0.06), 0.02, z, 0, () => main ? 0.3 : 0.22, flat)
     }
     CIRCUIT_CHIPS.forEach(decorate)
 
@@ -277,11 +301,13 @@ export class CircuitBreakerScene {
       chamfered(-2.9, 2.05, 0.9, 0.62, 0.16), chamfered(-1.9, 1.55, 0.85, 0.3, 0.14), chamfered(2.55, 1.6, 0.28, 0.85, 0.13), circle(1.2, 2.35, 0.34), circle(3.0, 1.75, 0.2),
       chamfered(2.6, -2.1, 0.22, 0.8, 0.08), chamfered(-2.55, -1.95, 0.3, 0.55, 0.05), chamfered(-8.9, 0.1, 0.7, 1.1, 0.12), circle(8.1, -0.1, 0.42), chamfered(3.0, -5.0, 1.3, 0.5, 0.2),
     ]
-    for (const outline of etched) metal.line(outline, 0.03, 0.015, 0, () => 0.75)
+    for (const outline of etched) { solids.slab(outline, 0, CIRCUIT_HEIGHT.plate, 0.05, 1.35); metal.line(outline.map(p => insetToward(p, outline, 0.055)), 0.03, CIRCUIT_HEIGHT.plate + LIFT, 0, () => 0.75) }
     for (let k = 0; k < 150; k++) {
       const x = (circuitHash(k, 11) - 0.5) * 18, y = (circuitHash(k, 12) - 0.5) * 10.5
       if (CIRCUIT_CHIPS.some(c => Math.abs(x - c.x) < c.width / 2 + 0.15 && Math.abs(y - c.y) < c.height / 2 + 0.15)) continue
-      metal.line(circle(x, y, 0.025 + 0.03 * circuitHash(k, 13), 10), 0.016, 0.012, 0, () => 0.55)
+      const radius = 0.025 + 0.03 * circuitHash(k, 13)
+      solids.slab(circle(x, y, radius + 0.025, 10), 0, CIRCUIT_HEIGHT.via, 0.022, 1.4)
+      metal.line(circle(x, y, radius, 10), 0.016, CIRCUIT_HEIGHT.via + LIFT, 0, () => 0.55)
     }
 
     // ── Materials and meshes ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -296,10 +322,13 @@ export class CircuitBreakerScene {
       const geometry = ribbons.geometry(T); this.geometries.add(geometry)
       const node = new T.Mesh(geometry, m); node.name = name; node.renderOrder = order; node.frustumCulled = false; this.root.add(node)
     }
-    this.background = new T.MeshBasicMaterial({ color: 0x000000 }); this.materials.add(this.background)
-    const plane = new T.PlaneGeometry(80, 60); this.geometries.add(plane)
-    const back = new T.Mesh(plane, this.background); back.name = 'circuit-breaker-background'; back.position.z = -0.05; back.renderOrder = -1; this.root.add(back)
-    // Every ribbon layer adds light over the black board, so overlaps and draw order never cut one another out.
+    this.surface = { uSurface: { value: new T.Color() }, uMetal: this.shared.uMetal, uSheen: this.shared.uSheen }
+    const relief = solids.meshes(T, this.surface)
+    for (const [name, part, order] of [['circuit-breaker-relief', relief.surface, -1], ['circuit-breaker-shadows', relief.shadows, 0]] as const) {
+      this.geometries.add(part.geometry); this.materials.add(part.material)
+      const node = new T.Mesh(part.geometry, part.material); node.name = name; node.renderOrder = order; node.frustumCulled = false; this.root.add(node)
+    }
+    // Every ribbon layer adds light over the dark board, so overlaps and draw order never cut one another out.
     mesh('circuit-breaker-metal', metal, material('metal', METAL_FRAGMENT, 0, true), 1)
     mesh('circuit-breaker-halo', halos, material('halo', TRACE_FRAGMENT, 1, true), 2)
     mesh('circuit-breaker-traces', traces, material('trace', TRACE_FRAGMENT, 0, true), 3)
@@ -316,7 +345,7 @@ export class CircuitBreakerScene {
     set(this.shared.uSignal.value, look.colors.signal)
     set(this.shared.uColor.value, look.colors.chip)
     set(this.shared.uMetal.value, look.colors.metal)
-    set(this.background.color, look.colors.background)
+    set(this.surface.uSurface.value, SURFACE_LIFT.map((lift, i) => Math.min(1, look.colors.background[i]! + lift)))
     // Board Visibility 0.4 is the reference's hairline; bass widens the spill a little.
     this.shared.uSheen.value = look.sheen * 2
     this.shared.uGlow.value = look.glow * (1 + 0.45 * look.bass) * (quality === 'low' ? 0.75 : 1)

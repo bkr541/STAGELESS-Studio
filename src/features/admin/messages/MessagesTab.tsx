@@ -11,6 +11,7 @@ import {
   announcementState, draftFromAnnouncement, emptyDraft, validateDraft,
   type AnnouncementDraft, type AnnouncementStats,
 } from './announcementForm'
+import { quoted } from '../noticeNames'
 import { deleteAnnouncement, loadAnnouncements, loadAnnouncementStats, saveAnnouncement, setAnnouncementActive, uploadAnnouncementImage } from './messagesApi'
 
 const TONE = { active: 'loaded', scheduled: 'selected', inactive: 'legacy' } as const
@@ -54,9 +55,9 @@ export function MessagesTab() {
   const startEdit = (item: Announcement) => { setEditingId(item.id); setDraft(draftFromAnnouncement(item)); setShowErrors(false); setNotice(null) }
   const patch = (value: Partial<AnnouncementDraft>) => setDraft(current => ({ ...current, ...value }))
 
-  const run = async (work: () => Promise<void>) => {
+  const run = async (work: () => Promise<void>, failed: string) => {
     setBusy(true); setNotice(null)
-    try { await work() } catch (reason) { setNotice(reason instanceof Error ? reason.message : 'That did not work.') } finally { setBusy(false) }
+    try { await work() } catch (reason) { setNotice(`${failed} ${reason instanceof Error ? reason.message : 'That did not work.'}`) } finally { setBusy(false) }
   }
 
   const save = () => {
@@ -67,16 +68,16 @@ export function MessagesTab() {
       setItems(current => (editingId === 'new' ? [saved, ...current] : current.map(item => (item.id === saved.id ? saved : item))))
       setEditingId(saved.id)
       load()
-    })
+    }, `Announcement ${quoted(draft.title.trim())} was not saved.`)
   }
   const toggle = (item: Announcement) => run(async () => {
     const saved = await setAnnouncementActive(item.id, !item.is_active)
     setItems(current => current.map(entry => (entry.id === saved.id ? saved : entry)))
     if (editingId === saved.id) patch({ isActive: saved.is_active })
-  })
+  }, `Announcement ${quoted(item.title)} was not ${item.is_active ? 'deactivated' : 'activated'}.`)
   const upload = (file: File | undefined) => {
     if (!file) return
-    void run(async () => { patch({ imageUrl: await uploadAnnouncementImage(file) }) })
+    void run(async () => { patch({ imageUrl: await uploadAnnouncementImage(file) }) }, `Image ${quoted(file.name)} was not uploaded.`)
     if (fileRef.current) fileRef.current.value = ''
   }
 
@@ -167,7 +168,7 @@ export function MessagesTab() {
               setItems(current => current.filter(item => item.id !== target.id))
               if (editingId === target.id) setEditingId(null)
               setPendingDelete(null)
-            })
+            }, `Announcement ${quoted(target.title)} was not deleted.`)
           }}
         />
       )}

@@ -9,7 +9,7 @@ import { buildAdminPresets, recordKey, type AdminPreset, type CatalogPack, type 
 import { PackPane } from './PackPane'
 import { PresetCatalogPane, type SaveManyResult } from './PresetCatalogPane'
 import { TraitPane, type NewTrait } from './TraitPane'
-import { addPackMember, addPackMembers, addTraitAssignment, addTraitAssignments, createPack, createTrait, deletePack, deleteTrait, loadPackMembers, loadPacks, loadPresetMetadata, loadTraitAssignments, loadTraits, movePackMember, removePackMember, removePackMembers, removeTraitAssignment, removeTraitAssignments, savePresetMetadata, updatePack, updateTrait, uploadPackArtwork } from './presetsApi'
+import { addPackMember, addPackMembers, addTraitAssignment, addTraitAssignments, createPack, createTrait, deletePack, deleteTrait, deleteTraits, loadPackMembers, loadPacks, loadPresetMetadata, loadTraitAssignments, loadTraits, movePackMember, removePackMember, removePackMembers, removeTraitAssignment, removeTraitAssignments, savePresetMetadata, updatePack, updateTrait, uploadPackArtwork } from './presetsApi'
 
 type Section = 'presets' | 'packs' | 'traits'
 
@@ -137,6 +137,11 @@ export function PresetsTab() {
       await deleteTrait(id)
       setTraits(current => current.filter(trait => trait.id !== id))
       setTraitAssignments(current => current.filter(item => item.trait_id !== id))
+    },
+    onDeleteMany: async (ids: readonly string[]) => {
+      await deleteTraits(ids)
+      setTraits(current => current.filter(trait => !ids.includes(trait.id)))
+      setTraitAssignments(current => current.filter(item => !ids.includes(item.trait_id)))
     },
   }
   const packHandlers = {

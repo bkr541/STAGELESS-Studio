@@ -16,6 +16,7 @@ import { usePresetOrganizationStore } from '../../presetOrganization/presetOrgan
 import { useMediaStore } from '../../../stores/mediaStore'
 import { loadPackArtwork, PACK_IMAGE_ACCEPT } from './presetsApi'
 import { AdminHeaderActions } from '../AdminHeaderActions'
+import { quoted } from '../noticeNames'
 import type { AdminPreset, CatalogPack, CatalogPackEdit, PackMember } from './presetAdmin'
 
 const NOOP = () => undefined
@@ -55,10 +56,11 @@ function PackInspector({ pack, ...props }: { pack: CatalogPack } & Props) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   useEffect(() => { setName(pack.name); setSubtitle(pack.subtitle ?? ''); setDescription(pack.description ?? ''); setOrderText(String(pack.display_order)) }, [pack.name, pack.subtitle, pack.description, pack.display_order])
 
-  const run = async (work: () => Promise<void>, message = 'Pack updated.') => {
+  const run = async (work: () => Promise<void>, message: string, failed: string) => {
     setBusy(true)
-    try { await work(); notify('admin', { tone: 'success', title: 'Saved', message }) } catch (reason) { notify('admin', { tone: 'warning', title: 'Not saved', message: reason instanceof Error ? reason.message : 'That did not work.' }) } finally { setBusy(false) }
+    try { await work(); notify('admin', { tone: 'success', title: 'Saved', message }) } catch (reason) { notify('admin', { tone: 'warning', title: 'Not saved', message: `${failed} ${reason instanceof Error ? reason.message : 'That did not work.'}` }) } finally { setBusy(false) }
   }
+  const packName = quoted(pack.name)
   const byKey = useMemo(() => new Map(props.presets.map(preset => [preset.record.id, preset])), [props.presets])
   const ordered = props.members.filter(member => member.pack_id === pack.id).sort((a, b) => a.position - b.position)
   const inPack = new Set(ordered.map(memberKey))
@@ -73,7 +75,8 @@ function PackInspector({ pack, ...props }: { pack: CatalogPack } & Props) {
   const orderValid = /^-?\d{1,6}$/.test(orderText.trim())
   const valid = name.trim().length > 0 && name.trim().length <= 160 && orderValid
   const changed = name.trim() !== pack.name || (subtitle.trim() || null) !== (pack.subtitle ?? null) || (description.trim() || null) !== (pack.description ?? null) || (orderValid && Number(orderText) !== pack.display_order)
-  const save = () => void run(() => props.onUpdate(pack.id, { name: name.trim(), subtitle: subtitle.trim() || null, description: description.trim() || null, display_order: Number(orderText) }))
+  const save = () => void run(() => props.onUpdate(pack.id, { name: name.trim(), subtitle: subtitle.trim() || null, description: description.trim() || null, display_order: Number(orderText) }),
+    name.trim() !== pack.name ? `Pack ${packName} renamed to ${quoted(name.trim())}.` : `Pack ${packName} updated.`, `Pack ${packName} was not updated.`)
 
   return (
     <div className="adm-inspector-body" aria-label={`${pack.name} pack`}>
@@ -102,9 +105,9 @@ function PackInspector({ pack, ...props }: { pack: CatalogPack } & Props) {
                   <li key={memberKey(member)} className="adm-member">
                     <span className="adm-member-name">{preset?.name ?? member.preset_key}<small>{preset?.record.engineName ?? member.engine_id}</small></span>
                     <span className="adm-member-actions">
-                      <button type="button" aria-label="Move up" disabled={busy || index === 0 || !preset} onClick={() => preset && void run(() => props.onMoveMember(pack.id, preset, -1))}>↑</button>
-                      <button type="button" aria-label="Move down" disabled={busy || index === ordered.length - 1 || !preset} onClick={() => preset && void run(() => props.onMoveMember(pack.id, preset, 1))}>↓</button>
-                      <button type="button" aria-label={`Remove ${preset?.name ?? member.preset_key} from this pack`} disabled={busy || !preset} onClick={() => preset && void run(() => props.onRemoveMember(pack.id, preset))}>×</button>
+                      <button type="button" aria-label="Move up" disabled={busy || index === 0 || !preset} onClick={() => preset && void run(() => props.onMoveMember(pack.id, preset, -1), `${quoted(preset.name)} moved up in pack ${packName}.`, `${quoted(preset.name)} was not moved in pack ${packName}.`)}>↑</button>
+                      <button type="button" aria-label="Move down" disabled={busy || index === ordered.length - 1 || !preset} onClick={() => preset && void run(() => props.onMoveMember(pack.id, preset, 1), `${quoted(preset.name)} moved down in pack ${packName}.`, `${quoted(preset.name)} was not moved in pack ${packName}.`)}>↓</button>
+                      <button type="button" aria-label={`Remove ${preset?.name ?? member.preset_key} from this pack`} disabled={busy || !preset} onClick={() => preset && void run(() => props.onRemoveMember(pack.id, preset), `${quoted(preset.name)} removed from pack ${packName}.`, `${quoted(preset.name)} was not removed from pack ${packName}.`)}>×</button>
                     </span>
                   </li>
                 )
@@ -116,7 +119,7 @@ function PackInspector({ pack, ...props }: { pack: CatalogPack } & Props) {
                 <VisualPresetSearch query={search} onQueryChange={value => { setSearch(value); setAdd('') }} records={records}
                   selectedId={add} onSelect={preset => { setAdd(preset.id); setSearch(preset.name) }} ariaLabel="Add Scene" placeholder="Search scenes…"
                   portal disabled={busy || props.active === false} renderArtwork={preset => { const source = byKey.get(preset.id); return source ? presetArtworkBackdrop(source.record) : undefined }} />
-                <IconChipButton disabled={busy || !selectedCandidate} onClick={() => selectedCandidate && void run(async () => { await props.onAddMember(pack.id, selectedCandidate); setAdd(''); setSearch('') })}>Add</IconChipButton>
+                <IconChipButton disabled={busy || !selectedCandidate} onClick={() => selectedCandidate && void run(async () => { await props.onAddMember(pack.id, selectedCandidate); setAdd(''); setSearch('') }, `${quoted(selectedCandidate.name)} added to pack ${packName}.`, `${quoted(selectedCandidate.name)} was not added to pack ${packName}.`)}>Add</IconChipButton>
               </div>
             </div>
           </Collapsible>
@@ -124,7 +127,7 @@ function PackInspector({ pack, ...props }: { pack: CatalogPack } & Props) {
       </div>
       {props.active !== false && confirmDelete && createPortal(
         <ConfirmDialog title="Delete pack?" message={<>“{pack.name}” will be deleted. The scenes in it are not deleted, only removed from the pack.</>} confirmLabel="Delete" busy={busy}
-          onCancel={() => setConfirmDelete(false)} onConfirm={() => void run(async () => { await props.onDelete(pack.id); setConfirmDelete(false) }, 'Pack deleted.')} />, document.body
+          onCancel={() => setConfirmDelete(false)} onConfirm={() => void run(async () => { await props.onDelete(pack.id); setConfirmDelete(false) }, `Pack ${packName} deleted.`, `Pack ${packName} was not deleted.`)} />, document.body
       )}
     </div>
   )
@@ -186,8 +189,8 @@ function PackCard({ pack, count, selected, onSelect, onUpload }: { pack: Catalog
   const image = preview && preview.path === path && failedPath !== path ? preview.url : null
   const upload = async (file: File) => {
     setBusy(true)
-    try { await onUpload(pack, file); notify('admin', { tone: 'success', title: 'Saved', message: `${pack.name} artwork updated.` }) }
-    catch (reason) { notify('admin', { tone: 'warning', title: 'Artwork not saved', message: reason instanceof Error ? reason.message : 'That did not work.' }) }
+    try { await onUpload(pack, file); notify('admin', { tone: 'success', title: 'Saved', message: `Pack ${quoted(pack.name)} artwork updated.` }) }
+    catch (reason) { notify('admin', { tone: 'warning', title: 'Artwork not saved', message: `Artwork for pack ${quoted(pack.name)} was not saved. ${reason instanceof Error ? reason.message : 'That did not work.'}` }) }
     finally { setBusy(false) }
   }
   return <li className={`adm-card adm-pack-cover${selected ? ' is-selected' : ''}`}>
@@ -220,7 +223,7 @@ export function PackPane(props: Props) {
 
   const create = async () => {
     setBusy(true)
-    try { const pack = await props.onCreate(newName.trim()); setNewName(''); setSelectedId(pack.id); notify('admin', { tone: 'success', title: 'Saved', message: `${pack.name} created.` }) } catch (reason) { notify('admin', { tone: 'warning', title: 'Not created', message: reason instanceof Error ? reason.message : 'That did not work.' }) } finally { setBusy(false) }
+    try { const pack = await props.onCreate(newName.trim()); setNewName(''); setSelectedId(pack.id); notify('admin', { tone: 'success', title: 'Saved', message: `Pack ${quoted(pack.name)} created.` }) } catch (reason) { notify('admin', { tone: 'warning', title: 'Not created', message: `Pack ${quoted(newName.trim())} was not created. ${reason instanceof Error ? reason.message : 'That did not work.'}` }) } finally { setBusy(false) }
   }
 
   return (

@@ -366,17 +366,17 @@ describe('Preset Catalog: preview and inspector', () => {
     await click(headerKey(/Save changes/))
     expect(calls.saveMany[0]!.map(change => [change.preset.record.sourceId, change.row?.name, change.row?.publication_status])).toEqual([['alpha', 'Alpha Two', 'published']])
     expect(q('[data-preset-id="cinema2:alpha"]')!.textContent).not.toContain('Modified')
-    expect(useNotificationStore.getState().events.admin[0]).toMatchObject({ tone: 'success', title: 'Saved', message: 'Saved 1 scene.' })
+    expect(useNotificationStore.getState().events.admin[0]).toMatchObject({ tone: 'success', title: 'Saved', message: 'Saved scene “Alpha Two”.' })
     expect(q('.adm-inspector-notice')).toBeNull()
-    expect(host.textContent).not.toContain('Saved 1 scene.')
-    expect(drawerText()).toContain('Saved 1 scene.')
+    expect(host.textContent).not.toContain('Saved scene “Alpha Two”.')
+    expect(drawerText()).toContain('Saved scene “Alpha Two”.')
   })
 
   it('resets the open preset to what the app ships from the header, and only when it has a saved change', async () => {
     expect(headerKey(/Reset to shipped/).disabled).toBe(false)
     await click(headerKey(/Reset to shipped/))
     expect(calls.save).toEqual([['cinema2:alpha', null]])
-    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('Back to what the app ships.')
+    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('Scene “Alpha” is back to what the app ships.')
     await click(byLabel('Select Charlie'))
     expect(headerKey(/Reset to shipped/).disabled).toBe(true)
   })
@@ -392,7 +392,7 @@ describe('Preset Catalog: publishing', () => {
     expect(calls.saveMany).toHaveLength(1)
     expect(calls.saveMany[0]).toEqual([{ preset: expect.objectContaining({ name: 'Charlie' }), row: expect.objectContaining({ preset_key: 'charlie', name: 'Charlie Prime', publication_status: 'published' }) }])
     expect(q('[data-preset-id="cinema2:charlie"]')!.getAttribute('data-status')).toBe('published')
-    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('Charlie Prime published')
+    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('Scene “Charlie Prime” published.')
   })
 
   it('sets the status from a dropdown whose options each say in one sentence what they mean, with Designing among them, and saves it only when Save is pressed', async () => {
@@ -462,7 +462,7 @@ describe('Preset Catalog: publishing', () => {
     expect(calls.saveMany[0]!.map(change => [change.preset.record.sourceId, change.row?.publication_status, change.row?.category, change.row?.display_order, change.row?.tags])).toEqual([
       ['charlie', 'designing', 'Special', 5, expect.arrayContaining(['neon'])], ['delta', 'designing', 'Special', 5, expect.arrayContaining(['neon'])],
     ])
-    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('4 changes applied to 2 scenes.')
+    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('Status: Designing. Category: Special. Display order: 5. Add tags: neon. Applied to 2 scenes: “Charlie”, “Delta”.')
     // The selection stays so more can be done to the same scenes, and the form starts again from "leave unchanged".
     expect(q('.adm-selection-count')!.textContent).toBe('2 selected')
     expect(bulkApply().disabled).toBe(true)
@@ -554,7 +554,7 @@ describe('Preset Catalog: header actions and saving everything', () => {
     expect(calls.saveMany).toHaveLength(1)
     expect(calls.saveMany[0]!.map(change => [change.preset.record.sourceId, change.row?.name])).toEqual([['alpha', 'Alpha Two'], ['bravo', 'Bravo Two']])
     expect(qa('.adm-edited').length + qa('.adm-list [data-preset-id]').filter(card => card.textContent?.includes('Modified')).length).toBe(0)
-    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('Saved 2 scenes.')
+    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('Saved 2 scenes: “Alpha Two”, “Bravo Two”.')
   })
 
   it('keeps a bulk save confirmation out of the inspector until the Notifications bell is opened', async () => {
@@ -563,7 +563,7 @@ describe('Preset Catalog: header actions and saving everything', () => {
     await click(byLabel('Select Bravo')); await type(field('Name'), 'Bravo Two')
     await click(headerKey(/Save changes/))
 
-    const message = 'Saved 2 scenes.'
+    const message = 'Saved 2 scenes: “Alpha Two”, “Bravo Two”.'
     expect(calls.saveMany).toHaveLength(1)
     expect(document.body.querySelector('.vz-notifications-drawer')).toBeNull()
     expect(host.textContent).not.toContain(message)
@@ -594,6 +594,6 @@ describe('Preset Catalog: header actions and saving everything', () => {
     await click(byLabel('Select Bravo')); await type(field('Name'), ' ')
     await click(headerKey(/Save changes/))
     expect(calls.saveMany[0]!.map(change => change.preset.record.sourceId)).toEqual(['alpha'])
-    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('1 still need a fix')
+    expect(useNotificationStore.getState().events.admin[0]?.message).toContain('Still to fix before saving: “Bravo”.')
   })
 })

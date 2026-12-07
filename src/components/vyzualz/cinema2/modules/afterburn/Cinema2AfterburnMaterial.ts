@@ -17,19 +17,20 @@ export function applyAfterburnMaterial(material: T.MeshStandardMaterial, uniform
       float abFront(float p, float t, float w) { return exp(-pow((p-t)/max(.025,w),2.)); }
       ${shader.fragmentShader}`
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float grain = sin(vAbPoint.x * 910. + sin(vAbPoint.y * 19.) * 1.7) * .5 + .5;
-        float oxide = sin(vAbPoint.x * 31. + sin(vAbPoint.y * 43.) * 2.1) * .5 + .5;
-        diffuseColor.rgb *= 1. - abOxide * (.14 * grain + .45 * oxide);
+        float grain = .5 + .25*sin(vAbPoint.y*780. + sin(vAbPoint.x*13.)*.7) + .12*sin(vAbPoint.y*1470.+vAbPoint.x*7.);
+        float oxide = .5 + .25*sin(vAbPoint.x*17.+sin(vAbPoint.y*23.)*1.8) + .18*sin(vAbPoint.y*37.-vAbPoint.x*11.);
+        float face = smoothstep(.75,.98,abs(normalize(vAbNormal).z));
+        diffuseColor.rgb *= mix(.76,1.16,face) * (1. - abOxide * (.06*grain+.22*oxide));
       `)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (grain-.5)*abOxide*.18,.2,.9);`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = clamp(mix(.32,roughnessFactor,face) + (grain-.5)*.06 + oxide*abOxide*.15,.25,.75);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         vec2 p = vAbPoint.xy / max(abSize,vec2(.01)) + .5;
-        float cycle = fract(abPhase * (.35 + abConduction * 1.2));
+        float cycle = fract(abPhase * (.35 + abConduction * 1.2) * abMotion);
         float edge = 1. - smoothstep(.15,.93,abs(normalize(vAbNormal).z));
         float w = .04 + abWidth * .32;
         float base = .16 + abHeat * .66;
         float heat = 0.;
-        heat += abWeights[0] * (base*.32 + abFront(p.y,cycle,w)*.62 + (1.-p.y)*abHeat*.3);
+        heat += abWeights[0] * (base*.04 + exp(-pow(max(0.,p.y)/(.075+abWidth*.18+cycle*.27+abHeat*.12),1.8))*(.83+abHeat*.12));
         heat += abWeights[1] * (base*.23 + (abFront(p.x,cycle,w)+abFront(p.x,1.-cycle,w))*.43);
         heat += abWeights[2] * (base*.25 + abFront((abRank + p.x*.15)*.87,cycle,w)*.72);
         heat += abWeights[3] * (base*.12 + abFront(length(p-vec2(fract(abRank*2.7),.3)),0.,w*.8)*pow(1.-cycle,4.)*.88);
@@ -47,5 +48,5 @@ export function applyAfterburnMaterial(material: T.MeshStandardMaterial, uniform
         totalEmissiveRadiance += thermal * pow(heat,2.2) * abEmission * (1.+edge*.45);
       `)
   }
-  material.customProgramCacheKey = () => 'afterburn-solid-alloy-v1'
+  material.customProgramCacheKey = () => 'afterburn-machined-alloy-v2'
 }

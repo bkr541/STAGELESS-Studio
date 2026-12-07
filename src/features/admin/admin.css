@@ -59,6 +59,9 @@
 .adm-card-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); font: var(--type-field-value); }
 .adm-card-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .adm-card-button { display: grid; gap: 6px; width: 100%; }
+/* A card with its bulk-selection checkbox beside it; a checked card carries the same left bar as a checked row in the scenes table. */
+.adm-card--check { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; user-select: none; }
+.adm-card--check[data-checked] { box-shadow: inset 3px 0 0 var(--color-primary, #4ac7db); }
 .adm-stats { display: flex; gap: 14px; margin: 0; }
 .adm-stats div { display: grid; gap: 2px; }
 .adm-stats dt { color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); font: var(--type-tab); letter-spacing: 0.08em; text-transform: uppercase; }

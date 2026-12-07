@@ -23,6 +23,22 @@ const presets = { graviton: CINEMA2_GRAVITON_PRESET_ID, faultline: CINEMA2_FAULT
 const requested = query.get('preset')
 const slug = requested === 'graviton' || requested === 'faultline' || requested === 'afterburn' || requested === 'particle-dust' || requested === 'transit' || requested === 'livewire' || requested === 'orbital' || requested === 'corridor' || requested === 'everywhere' ? requested : 'submerge'
 if (slug === 'graviton' || slug === 'faultline' || slug === 'afterburn' || slug === 'particle-dust' || slug === 'transit' || slug === 'livewire' || slug === 'corridor' || slug === 'everywhere') setAutoPerformanceUserDefault(query.get('auto') === 'on')
+// Count submitted triangles and calls for the full production frame, including post effects.
+const drawStats = { calls: 0, triangles: 0 }
+if (slug === "afterburn") {
+  const gl = canvas.getContext("webgl2")!
+  for (const name of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"] as const) {
+    const original = gl[name].bind(gl) as (...args: number[]) => void
+    const draws = gl as unknown as Record<typeof name, (...args: number[]) => void>
+    draws[name] = (...args: number[]) => {
+      drawStats.calls++
+      const count = name.startsWith("drawArrays") ? args[2]! : args[1]!
+      const instances = name.endsWith("Instanced") ? args.at(-1)! : 1
+      if (args[0] === gl.TRIANGLES) drawStats.triangles += count / 3 * instances
+      original(...args)
+    }
+  }
+}
 const quality = query.get('quality') === 'low' ? 'low' : query.get('quality') === 'medium' ? 'medium' : 'high'
 let timestampMs = 0, publication = 0, nextFrameId = 0
 const queuedFrames = new Map<number, FrameRequestCallback>()
@@ -64,6 +80,7 @@ async function renderFrame(deltaMs = 0) {
   timestampMs += deltaMs
   const callbacks = [...queuedFrames.values()]
   queuedFrames.clear()
+  drawStats.calls = drawStats.triangles = 0
   for (const callback of callbacks) callback(timestampMs)
 }
 async function settle(count = 3) {
@@ -74,7 +91,7 @@ async function advance(seconds: number) {
   for (let frame = 0; frame < count; frame += 1) await renderFrame(seconds * 1000 / count)
 }
 function status() {
-  return { snapshot: runtime.getSnapshot(), modules: runtime.getModuleRuntimeSnapshot(), effects: runtime.getEffectRuntimeSnapshot(),
+  return { drawStats: { ...drawStats }, snapshot: runtime.getSnapshot(), modules: runtime.getModuleRuntimeSnapshot(), effects: runtime.getEffectRuntimeSnapshot(),
     performance: runtime.getPerformanceSnapshot(), camera: runtime.getCameraRuntimeSnapshot().camera,
     authored: runtime.getParameterState().serialize(), choreography: runtime.getChoreographyRuntimeSnapshot(),
     media: runtime.getMediaSlotRuntime().getSnapshot() }

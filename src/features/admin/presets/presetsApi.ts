@@ -68,6 +68,10 @@ export const updateTrait = (id: string, patch: PresetTraitEdit) =>
 export const deleteTrait = (id: string) =>
   adminRequest<null>(() => adminDb.from('preset_traits').delete().eq('id', id)).then(() => undefined)
 
+/** Deletes several values in one request, so either all of them go or none does. */
+export const deleteTraits = (ids: readonly string[]) =>
+  adminRequest<null>(() => adminDb.from('preset_traits').delete().in('id', [...ids])).then(() => undefined)
+
 export const addTraitAssignment = (assignment: TraitAssignment) =>
   adminRequest<TraitAssignment>(() => adminDb.from('preset_trait_assignments').insert(assignment).select('engine_id, preset_key, trait_id').single())
 

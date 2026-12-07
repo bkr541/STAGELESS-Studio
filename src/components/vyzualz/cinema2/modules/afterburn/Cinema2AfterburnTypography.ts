@@ -5,6 +5,8 @@ import type { Cinema2CameraFraming } from '../../spatial/Cinema2CameraRuntime'
 import type { Cinema2ParameterState } from '../../parameters/Cinema2ParameterState'
 import type { Cinema2ParameterId } from '../../contracts/Cinema2NativePresetManifest'
 export { LIVEWIRE_LAYOUT_OPTIONS as AFTERBURN_LAYOUT_OPTIONS, LIVEWIRE_FLOOR_Y as AFTERBURN_FLOOR_Y }
+/** Authored cap-height presentation; applied to placement, bounds, meshes and projected shadows alike. */
+export const AFTERBURN_CAP_HEIGHT = 1.6
 export type AfterburnFont = 'progress' | 'anton'
 export type Commands = readonly (readonly (string | number)[])[]
 export interface AfterburnMetric { advance: number; bounds: readonly number[] }
@@ -44,7 +46,7 @@ export function resolveAfterburnLayout(settings: AfterburnTextSettings) {
     const right = Math.max(...group.map(g => g.x + (g.metric.bounds[2]! - g.metric.bounds[0]!) / 2))
     const bottom = Math.min(...group.map(g => g.metric.bounds[1]!))
     const width = group.length ? right - left : 0
-    const scale = Math.min(settings.size, (mode === 'orbit' ? 5.4 / Math.max(2, words.length) : 5.4) / Math.max(.01, width), 1.5 / Math.max(.01, ...group.map(g => g.metric.bounds[3]! - bottom)))
+    const scale = Math.min(settings.size, (mode === 'orbit' ? 7.5 / Math.max(2, words.length) : mode === 'offset' ? 5.4 : 7.5) / Math.max(.01, width), 2 / Math.max(.01, ...group.map(g => (g.metric.bounds[3]! - bottom) * AFTERBURN_CAP_HEIGHT)))
     return { group, left, right, bottom, scale, width }
   })
   for (const [wi, { group, left, right, bottom, scale }] of groups.entries()) {
@@ -54,13 +56,13 @@ export function resolveAfterburnLayout(settings: AfterburnTextSettings) {
     const z = mode === 'depth' || mode === 'offset' ? t * (1.35 + settings.spacing * .22) : mode === 'orbit' ? .4 - .7 * t * t : 0
     for (const glyph of group) {
       const local = (glyph.x - (left + right) / 2) * scale
-      glyphs.push({ ...glyph, x: x + local * Math.cos(yaw), y: LIVEWIRE_FLOOR_Y + .027 + (glyph.y - bottom) * scale, z: z - local * Math.sin(yaw), yaw, scale })
+      glyphs.push({ ...glyph, x: x + local * Math.cos(yaw), y: LIVEWIRE_FLOOR_Y + .027 + (glyph.y - bottom) * scale * AFTERBURN_CAP_HEIGHT, z: z - local * Math.sin(yaw), yaw, scale })
     }
   }
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity]
   for (const g of glyphs) for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-.7, .7]) {
     const dx = x * ((g.metric.bounds[2]! - g.metric.bounds[0]!) / 2 + .08) * g.scale
-    const dy = y * ((g.metric.bounds[3]! - g.metric.bounds[1]!) / 2 + .08) * g.scale
+    const dy = y * ((g.metric.bounds[3]! - g.metric.bounds[1]!) / 2 + .08) * g.scale * AFTERBURN_CAP_HEIGHT
     const p = [g.x + dx * Math.cos(g.yaw) + z * g.scale * Math.sin(g.yaw), g.y + dy, g.z - dx * Math.sin(g.yaw) + z * g.scale * Math.cos(g.yaw)]
     for (let a = 0; a < 3; a++) { min[a] = Math.min(min[a]!, p[a]!); max[a] = Math.max(max[a]!, p[a]!) }
   }
@@ -76,8 +78,8 @@ export function createAfterburnCameraFraming(state: Cinema2ParameterState): () =
     revision = state.getPersistentRevision()
     const result = resolveAfterburnLayout({ text: String(get('text') ?? ''), font: get('font') === 'anton' ? 'anton' : 'progress', tracking: Number(get('tracking')), spacing: Number(get('word-spacing')), size: Number(get('glyph-scale')), layout: get('layout') })
     const { min, max } = result.bounds
-    cached = { min, max, target: [(min[0] + max[0]) / 2, min[1] + (max[1] - min[1]) * .45, (min[2] + max[2]) / 2],
-      basePosition: result.mode === 'depth' || result.mode === 'offset' ? [0, 4.5, 7.6] : [.36, .32, 6.5], ...(result.mode === 'orbit' ? { orbitArcDegrees: 9 } : {}) }
+    cached = { min, max, target: [(min[0] + max[0]) / 2, min[1] + (max[1] - min[1]) * .9, (min[2] + max[2]) / 2],
+      basePosition: result.mode === 'depth' || result.mode === 'offset' ? [0, 4.5, 7.6] : [.18, .85, 6.5], ...(result.mode === 'orbit' ? { orbitArcDegrees: 9 } : {}) }
     return cached
   }
 }

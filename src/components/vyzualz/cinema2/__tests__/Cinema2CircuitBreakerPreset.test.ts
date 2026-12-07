@@ -14,6 +14,7 @@ import {
   CircuitBreakerChoreography, type CircuitPattern, type CircuitStepInput,
 } from '../modules/circuitBreaker/CircuitBreakerChoreography'
 import { CircuitBreakerScene } from '../modules/circuitBreaker/CircuitBreakerScene'
+import { CIRCUIT_HEIGHT } from '../modules/circuitBreaker/CircuitBreakerRelief'
 import { CircuitBreakerPerformance } from '../modules/circuitBreaker/CircuitBreakerPerformance'
 import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary'
 
@@ -116,5 +117,24 @@ describe('Circuit Breaker module', () => {
     expect(scene.ready).toBe(true)
     scene.dispose()
     expect(parent.children).toHaveLength(0)
+  })
+
+  it('stands off the board: real raised geometry that writes depth, with the signals drawn above the wire channels', () => {
+    const parent = new T.Group()
+    const scene = new CircuitBreakerScene({ THREE: T } as unknown as Cinema2ThreeLibrary, parent)
+    const mesh = (name: string) => scene.root.getObjectByName(`circuit-breaker-${name}`) as T.Mesh
+    const heights = (name: string) => {
+      const position = mesh(name).geometry.getAttribute('position')
+      return Array.from({ length: position.count }, (_, i) => position.getZ(i))
+    }
+    const relief = heights('relief')
+    expect(Math.min(...relief)).toBe(0)
+    expect(Math.max(...relief)).toBeCloseTo(CIRCUIT_HEIGHT.cpu + CIRCUIT_HEIGHT.die, 5)
+    expect((mesh('relief').material as T.ShaderMaterial).depthWrite).toBe(true)
+    // One surface for board and chips: no separately coloured package or background meshes are left.
+    expect(scene.root.children.map(child => child.name).every(name => name.startsWith('circuit-breaker-'))).toBe(true)
+    expect(mesh('background')).toBeUndefined()
+    expect(Math.min(...heights('traces'))).toBeGreaterThan(CIRCUIT_HEIGHT.wire)
+    scene.dispose()
   })
 })

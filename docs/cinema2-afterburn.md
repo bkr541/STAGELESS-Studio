@@ -1,82 +1,129 @@
-# AFTERBURN
+# AFTERBURN — Induction Forge
 
-Implementation base: `ab94d69e0881bb80398f47184e1efcd6a42da2a9`.
+Updated 2026-12-07. Native Cinema SYSTEM scene `drmvyz.cinema2.afterburn`, module `afterburn-native`. Local registration, reference classification, publication authority and all existing parameter IDs remain intact. No database or remote publication changes.
 
-## Behavior specification
+## Environment and composition
 
-AFTERBURN is a native SYSTEM Cinema scene, `drmvyz.cinema2.afterburn`, registered as a first-party reference pending human acceptance. The native catalog is the local system selection path; remote pack membership/publication remains admin-owned and needs no database migration.
+The former box-based stage is replaced by a purpose-built induction chamber. Nine charcoal wall modules extend beyond the landscape frame, each with raised rails, a recessed vertical thermal conduit and a lower mechanical outlet. Two symmetrical cylindrical assemblies frame the text. Each has a faceted core, heavy caps, retaining rings, mounting structure and a cached continuous five-turn copper helix. High/Medium/Low use 40/32/24 cylinder segments and 160/128/96 helix segments; tube radial segments are 8/6/6.
 
-The hero is the user's contour-extruded text: blackened brushed alloy, machined bevels, stationary solid faces. A recessed furnace wall, opening louvers, incandescent foundation troughs and sparse instanced embers establish the stage. A bounded surface temperature field interpolates red, orange and pale heat independently of cold steel albedo. Cold text remains identifiable with emission and effects disabled. Heat haze uses moving translucent thermal ribbons, the supported fallback rather than a new distortion postprocessor.
+A shared instanced box supplies the wall, floor plates, structural rails and channel housings. Four static material batches and one dynamic louver batch replace dozens of separate architectural draws. One foundation channel and three parallel foreground channels stay fixed in world space; thermal gradients animate their light rather than scaling their physical lengths.
 
-Source owns a single editable text field and a font selector. Progress loads the unmodified supplied `afterburn_font.ttf` from the native runtime font path; Anton supplies the alternate font and unsupported Progress glyphs. Case and whitespace are retained; layout is bounded to 64 Unicode characters with explicit diagnostics. Whitespace has no hero glyphs. Geometry is cached per font/glyph/thickness/bevel/quality, built before atomic replacement, and disposed on replacement/unmount. Geometry edits are debounced; shader/transform modulation never rebuilds geometry.
+Floor plates sit below the existing virtual reflective floor. Thin raised seam geometry defines the plate boundaries above it. The shared pass supplies subdued plate-interior reflections; contact silhouettes sit above the virtual plane, and thermal channel housings sit above both. This preserves reflection authority without adding a second floor renderer or coplanar surfaces. Wet-concrete surface contribution and procedural grit are disabled for this authored floor. All architecture remains actual geometry, including in the oblique and elevated layout views.
 
-Unified shares a baseline. Depth and Offset distribute words over grounded rows in Z. Sequential reveals complete words at a common baseline. Orbit distributes coherent word groups on a shallow facing arc around the target. All use actual glyph bounds; the shared camera fits the union including maximum extrusion and bevel. Desktop-only Layout appears for multiple words. Camera uses the shared runtime: restrained truck at rest, build dolly, impact pullback, elevated recovery; off/zero and Motion Safety prevail.
+The hero camera uses the existing shared runtime, starting at `[0.18, 0.85, 6.5]`; bounds-derived targeting places the text in the lower middle. Default landscape captures put the word at approximately 8–94% horizontally, 49–69% vertically. Unified/Depth text can use 7.5 world units; Offset retains a 5.4-unit row limit to avoid the side assemblies. Orbit retains coherent word orientations and bounded shared camera travel. Depth/Offset retain elevated views. Camera Motion off or Camera Amount zero restores the fitted static composition.
 
-| Pattern | Surface route and stage lane |
-| --- | --- |
-| IGNITION | Base-to-crown heat front; lower vents lead. |
-| COMBUSTION | Opposing lateral fronts converge; paired vent banks. |
-| THERMAL WAVE | A continuous front crosses word groups; traveling trough. |
-| FLASHPOINT | Isolated glyph-local hot spot and long decay; short vent opening. |
-| MELTDOWN | Broad sustained saturation; fully charged furnace. Solid geometry remains unchanged. |
-| COOLDOWN | Faces cool from outer edges inward; louvers close. |
-| FORGE | Hot bevels alternate against cold faces; alternating vent banks. |
-| HEAT SINK | Descending heat feeds foundation; floor troughs lead. |
-| TEMPER | Slow heating/cooling cycles with surface gradients; measured vent breathing. |
-| AFTERGLOW | Low contour heat; closed vents with residual seams. |
+## Typography and materials
 
-Pattern transitions blend the actual current ten-channel weight vector, including interrupted transitions. Manual selection is immediate in the native runtime, consumes stale events and preserves Pattern Change. One shared PatternControlResolver and generic Mainframe pattern controller own advancement, using canonical Afterhours trigger identities. No local beat detector, cadence or mood policy. No temporary pattern substitution: build/drop lanes modulate the evolving selected base. The shared Inspector retains its canonical Auto Performance lock.
+Progress remains contour-extruded editable text, with real counters, cached glyph geometries, atomic debounced replacements, preserved whitespace/case input and 64-Unicode-character diagnostics. Both fonts and unsupported-character fallback are retained. Visual review found and fixed an existing bug: bundled Anton commands are lowercase, while AFTERBURN decoded only uppercase commands. The decoder now normalizes command case; tests require actual nonempty geometry for Anton, mixed text and unsupported characters.
 
-| Authority / control | Consumer |
-| --- | --- |
-| Text, Font, Palette | Always authored; never rewritten by automation. |
-| Pattern, Pattern Change, Trigger | Authored base, effective shared mood policy, shared event deduplication. |
-| Master Intensity, Music Reactivity, Motion Amount, Flash Accents, Motion Safety | Bounded emission, audio gains, transport motion, event highlights and safety caps. |
-| Metal Thickness, Bevel Width | Cached native extrusion depth and bevel geometry. |
-| Heat Capacity, Heating Rate, Cooling Rate | Stored heat ceiling and independent attack/release constants. |
-| Heat Conductivity, Hot Zone Width | Surface propagation velocity and front width. |
-| Vent Aperture | Physical louver opening. |
-| Thermal Emission, Oxide Contrast | Thermal emission and directional metal surface variation. |
-| Ember Density, Heat Haze, Atmosphere | Fixed instance budget, thermal ribbons and depth fog; zero removes each. |
-| Reflection Strength | Shared reflective-floor pass and environment response. |
-| Shadow Strength | Geometric contact shadows under the exact glyph silhouettes. |
-| Light Spill | Local furnace point-light intensity. |
-| Bloom, Cinematic Finish | Existing HDR bloom and cinematic finish passes. |
-| Background, Structural, Primary Energy, Secondary Energy, Accent | Background/fog, cold metal, hot fronts/vents, transition heat, pale peaks/embers. |
+The authored text presentation uses a **1.6 vertical cap-height factor**, consistently applied to glyph placement, mesh transforms, layout bounds and projected shadows. This is a deliberate optical proportion adjustment to reproduce the taller approved lettering; strict native font aspect ratio is therefore a documented deviation. Contour topology, counters and extrusion remain intact. No static word model or raster lettering is used.
 
-Sub/bass sets stored heat, kick injects base pulses, snare drives opposing fronts, mid drives conduction, high drives sparse sparks. Existing choreography envelopes deliver event targets independently of Auto Performance; Music Reactivity zero suppresses every audio lane. Shared Director build/drop/vocal/section facts shape charge, recovery, accents and camera routes only when authorized. Pause freezes clock, thermal integration and particles; stop/source/seek/analysis/context changes reset transient state. Without shared motif identity, deterministic word/glyph order is used; no semantic motif recognition is claimed.
+Metal thickness retains `0.12 + thickness × 0.7`. The distressed font's bevel range is conservatively narrowed to `0.0005 + bevel × 0.006`: the larger prior mapping produced excessively busy tiny edges. New authored Bevel Width is 0.32. Geometry and captures were checked for finite vertices, retained counters and visible solid extrusion. Font distress remains more finely detailed than the supplied reference, particularly at 960×540.
 
-## Assets and release status
+The PBR shader retains the existing thermal uniforms and ten blended pattern weights. Fine directional grain, lower-frequency oxidation, moderately smoother sides and broad graphite face highlights replace the stronger surface contrast. IGNITION concentrates a smooth thermal gradient at the foundation; upper faces remain readable with emission, bloom and haze off. Supporting materials use the Structural palette, while copper is an attenuated mix of Primary and Secondary Energy. All emissive gradients use the authored palette; Accent controls the pale peaks and embers.
 
-The supplied font identifies itself as **PROGRESS PERSONAL USE**, copyright 2018 Billy Argel; its embedded license says **Personal Use Only**. The runtime TTF, generated metric data and `public/cinema2/licenses/AFTERBURN-Progress.txt` retain that attribution. Commercial distribution approval is unresolved. The original remains in the supplied Downloads location; no original is removed. Anton is already bundled under `public/cinema2/licenses/Anton-OFL-1.1.txt`.
+## Coordinated thermal choreography
 
-The three requested public reference URLs could not be opened by the web tool. Their pixels were not reviewed or bundled. The written material/composition brief is the implemented reference. User acceptance and real-track/live musical review remain distinct from automated fixtures.
+`sampleAfterburnApparatus()` samples the existing performance phase, stored heat, conductivity, hot-zone width, kick/snare/drop lanes and actual blended ten-channel weight vector. It introduces no heat integrator, local beat detector, wall-clock animation or new pattern controller. Samples drive three-point continuous thermal gradients on conduits/coils/channels, and physical louver matrices. Interrupted transitions blend with the same state as the text.
 
+| Pattern | Typography | Apparatus and floor |
+| --- | --- | --- |
+| IGNITION | Smooth lower-region heat rises from the foundation. | Coils/conduits charge upward; lower outlets lead; foundation lights before the foreground. |
+| COMBUSTION | Opposing lateral fronts. | Left/right assemblies charge together; outer banks and floor gradients converge inward. |
+| THERMAL WAVE | Traveling heat across glyph order. | Directional wall/coil and channel progression; sequential outlet activation. |
+| FLASHPOINT | Localized bounded hot spots. | Selected conduits, brief coil highlights and localized vent/floor releases. |
+| MELTDOWN | Broad sustained thermal saturation, solid geometry. | Both coils, wall banks, outlets and floor approach charged output. |
+| COOLDOWN | Edge-to-interior cooling route. | Spatial field decays, coils return toward copper and outlets close. |
+| FORGE | Alternating hot edges and cold faces. | Left/right coils and wall/vent banks alternate; localized foundation treatment. |
+| HEAT SINK | Descending heat front. | Coil/conduit energy moves downward; lower outlets and floor receive extra energy. |
+| TEMPER | Slow thermal oscillation. | Smooth temperature cycles, restrained wall output and measured louver breathing. |
+| AFTERGLOW | Residual contour heat. | Mostly cold coils, dim conduits, near-closed outlets and faint floor energy. |
 
-## Validation and evidence (2026-12-06)
+Sub-bass/energy still charge the existing thermal store. Musical mid frequencies affect conduction, high frequencies affect embers, and kick/snare shape bounded fronts. Build/drop routes retain Auto Performance and shared Creative Designer authority. Heating/cooling time constants and capacity are unchanged. Music Reactivity zero clears audio contributions; Master Intensity and Thermal Emission bound the new emission. Shared motion/safety permissions act through the existing phase/camera/event policy. Pause freezes phase, heat integration, louver matrices, thermal gradients, particles and camera. Existing stop/source/seek/context reset semantics remain in the performance runtime.
 
-- `npm run build`: passed TypeScript and Vite production build; existing chunk-size notices remain.
-- Initial focused suite: 50/50 passed (AFTERBURN, SAY IT, LIVEWIRE, EVERYWHERE). After additional lifecycle/trigger coverage: AFTERBURN 28/28; canonical Afterhours choreography 4/4; schema Inspector 16/16 under jsdom. The first Inspector invocation used the default Node environment and failed because `document` was absent; rerunning with its required jsdom environment passed. Repeated kick/snare fixtures were corrected to retain their upstream publication identity when replaying the same timestamp; production Audio Intelligence was unchanged.
-- `node scripts/verify-cinema2-afterburn.mjs`: passed 16 pixel/authority assertions; rendered all ten patterns, cold/heating/peak/cooling, eight readability cases plus empty/whitespace, all five layouts, Anton change, every independent palette role, active shared build/drop fixtures, camera hard disable, exact pause freeze, portrait resize, and context loss/recovery. No browser page or shader errors. These are production CinemaRuntime renders, not a separate renderer.
-- `node scripts/verify-cinema2-afterburn.mjs --budgets`: rendered all three tiers at 960×540 in Chromium SwiftShader. Estimated native geometry/bridge memory: high **78,741,164 B**, medium **54,082,220 B**, low **39,758,636 B**. Initial software CPU frame samples (including warmup) were approximately 1215/262/168 ms; sampled GPU times 122/66/38 ms. This is software-renderer evidence, not a hardware throughput or 60 FPS claim. Dense supplied outlines retain original detail; long messages reduce tessellation before dropping content.
-- Rendered catalog artwork: `public/preset-artwork/drmvyz.cinema2.afterburn.webp`, 480×270, generated from the production hero capture. Review images and JSON snapshots remain ignored in `artifacts/cinema2-afterburn/`.
+There are no new controls or parent groups. Source retains Text/Font. Design retains desktop-only multiword Layout. The four parent groups remain Master Controls, Design, Effects and Palette. Native bridge, HDR targets, Output, shared bloom/finish, shared camera, persistence/copy/reset and Inspector authority remain unchanged.
 
-Existing shared Output, recording, fullscreen, casting and thumbnail routes use the same native scene surface. Portrait/context recovery were exercised; a real cast receiver, screen recording and fullscreen UI were not exercised. Human artistic approval, real loaded-track/live musical review across BPMs, exhaustive per-control min/default/max visual sweeps, and long-duration resource soak remain pending. Reference classification is deliberate. No publication or remote pack mutation was performed. The current shared Inspector locks Pattern while Auto Performance is on; runtime/manual API edits still take effect without disabling Pattern Change. This preserves the repository's shared UI authority contract, as requested.
+## Authored defaults
 
-Heat Haze is the allowed thermal-ribbon fallback and is omitted on Low. Shadow Strength controls projected geometric contact silhouettes, rather than adding another shadow render pipeline. Source media/model/image/video pools are inapplicable to this typed-font scene; the new scene uses ordinary native parameter persistence/copy/reset rather than extending the older text-library preset allowlist.
+| Parameter | Default | Parameter | Default |
+| --- | ---: | --- | ---: |
+| Letter Scale | 0.85 | Letter Spacing | 0.02 |
+| Word Spacing | 0.84 | Metal Thickness | 0.72 |
+| Bevel Width | 0.32 | Camera Amount | 0.28 |
+| Animation Rate | 0.50 | Heat Capacity | 0.65 |
+| Heating Rate | 0.52 | Cooling Rate | 0.36 |
+| Heat Conductivity | 0.50 | Hot Zone Width | 0.42 |
+| Vent Aperture | 0.48 | Bloom | 0.28 |
+| Atmosphere | 0.16 | Reflection Strength | 0.16 |
+| Shadow Strength | 0.62 | Light Spill | 0.42 |
+| Cinematic Finish | 0.25 | Thermal Emission | 0.72 |
+| Ember Density | 0.20 | Heat Haze | 0.16 |
+| Oxide Contrast | 0.32 | Master Intensity | 0.75 |
+| Music Reactivity | 0.70 | Motion Amount | 0.75 |
 
-## Integration and changed files
+Pattern defaults to IGNITION; Pattern Change and Auto Performance remain off; Trigger remains bar4. BPM Sync, Camera Motion and Flash Accents remain on. Layout is Unified; font is Progress; text is AFTERBURN. The five unchanged palette defaults are Background `#110D0E`, Structural `#34373B`, Primary Energy `#FF762D`, Secondary Energy `#B32C26`, Accent `#FFE1A2`. Saved authored values continue to override new defaults.
 
-- `Cinema2AfterburnPreset.ts`: independent manifest, parameters, ten routes, five colors, shared camera/lighting/effect graph and canonical mood authoring.
-- `Cinema2AfterburnNativeModule.ts` and `modules/afterburn/`: shared musical policy/clock/controller, contour-based grounded layout/framing, cached geometry, PBR thermal shader, furnace stage, pooled embers and ownership/disposal.
-- Native module registry, first-party catalog, runtime framing hook and index export register the new reference SYSTEM scene. This catalog has no local pack-membership declaration; admin-owned pack assignment is intentionally not synthesized through a migration.
-- Generic Inspector metadata adds multiword relevance and desktop-only controls; MobilePerformPage passes its existing mobile context. No shared typography styles change.
-- Existing production typography harness accepts AFTERBURN; focused tests and its verifier cover the native integration.
-- SAY IT reuse: Source metadata, parameter-state ownership and native typography layout contracts; shared pattern event/controller conventions. LIVEWIRE reuse: grounded five-layout vocabulary, floor coordinate, bounds fitting approach, native camera routes and reflective-floor/HDR/finish graph. AFTERBURN owns its actual font-contour meshes, temperature field and furnace; the original presets remain unchanged.
+## Ownership, quality and measurements
 
-The final portable patch is under `artifacts/cinema2-afterburn/afterburn.patch`. It includes the unmodified binary font and rendered catalog artwork. No commit was requested or created.
+Geometry is constructed at activation or debounced typography edits, never during audio animation. Tier geometries are cached, materials are reused, and repeated structures are instanced. All cached cylinders, caps, rings, helices, box geometry, instance buffers, materials, text, contact shadows and ribbons have explicit ownership/disposal. Embers retain fixed 192/80/32 instance caps, including at maximum density/energy; Low omits haze ribbons.
 
+The bridge already measures attached geometry. The previous AFTERBURN additional-byte callback counted almost all glyph geometry again. It now adds only cached geometry absent from the tree and instance buffers. A focused test verifies that bridge measurement plus the additional callback equals the unique owned total. The apparent large reported reduction below is mainly this accounting correction, not deleted font detail.
 
-Final checks: focused ESLint passed; AFTERBURN’s own 480×270 WebP validation passed; the catalog-wide thumbnail coverage test failed on the pre-existing missing `drmvyz.cinema2.particle-dust.webp` (absent in the base commit), and was not rerun; asset audit passed with **0 policy violations** (11 existing duplicate candidate groups, no deletions); development export dry-run passed. Net runtime assets: **+1,066,936 bytes** (font, poster, license); new test-media fixtures: **0 bytes**; source/tests/documentation: approximately **+112 KB**. Working-tree diff reviewed with `git diff --check`. New files have intent-to-add entries solely for complete Git patch/audit accounting; contents remain uncommitted.
+Measurements are **960×540 Chromium SwiftShader**, a software renderer. Draw calls/triangles count actual WebGL submissions for the complete production frame, including contact shadows and post effects. They are not merely unique geometry counts.
 
-Patch applicability is checked in an isolated temporary directory containing the exact affected files from the base commit, without reverting or replacing the working checkout. `git apply --check` and a complete apply followed by byte-for-byte comparison verify text and binary payloads.
+| Quality | Draw calls before → after | Submitted triangles before → after | Reported native GPU estimate before → after |
+| --- | ---: | ---: | ---: |
+| High | 110 → 86 | 894,264 → 904,852 | 78,741,164 → 41,689,124 B |
+| Medium | 108 → 84 | 598,582 → 606,418 | 54,082,220 → 29,359,652 B |
+| Low | 98 → 74 | 426,624 → 432,988 | 39,758,636 → 22,197,860 B |
+
+For comparison on a consistent unique-resource basis, baseline estimates are **41,484,644 / 29,155,172 / 21,993,380 B** (High/Medium/Low). The new cached architecture therefore adds approximately **204,480 B** at each tier. Baseline unique geometry was reconstructed from the original constructor and measured independently; the original production captures and reported budgets were preserved before editing.
+
+Available sampled software GPU times were **80.61 → 78.76 ms**, **48.78 → 44.49 ms**, **27.80 → 32.07 ms**. Initial CPU frame samples, including setup/warmup effects, were **840.8 → 1671.9 ms**, **139.6 → 262.4 ms**, **117.2 → 234.1 ms**. These are diagnostic samples, not a steady-state benchmark, hardware frame-rate claim or evidence of CPU speed improvement. Actual hardware throughput still requires measurement.
+
+## Verification and evidence
+
+Evidence is ignored under `artifacts/cinema2-afterburn/`:
+
+- `before/`: baseline hero, all quality tiers, status/budget JSON, original artwork and baseline focused test log.
+- `final-review-sheet.png`: inspected contact sheet of all required states, ten patterns and tier/floor checks.
+- `hero.png`, `hero-1600.png`: default production composition; the 1600×900 capture is used for local catalog artwork.
+- `cold.png`, `ignition-heating.png`, `peak.png`, `cooling.png`: cold, controlled ignition, charged MELTDOWN and cooling.
+- `pattern-{ignition,combustion,thermal-wave,flashpoint,meltdown,cooldown,forge,heat-sink,temper,afterglow}.png`: all ten routes.
+- `oblique.png`, `layout-{unified,depth,offset,sequential,orbit}.png`, `font-anton.png`, `text-*.png`: actual geometry, all layouts, alternate/fallback fonts, short/long/mixed/empty text.
+- `portrait.png`, `landscape-restored.png`, `quality-medium.png`, `quality-low.png`: viewport and tier behavior.
+- `palette-*.png`, `floor-*.png`, `safety-*.png`, pause/context/zero-state captures, `results.json`, `floor-checks.json`, `budgets.json`: pixel checks, authority and lifecycle evidence.
+
+Validation:
+
+- Baseline AFTERBURN: 28/28 tests passed before implementation.
+- Final focused AFTERBURN: 33/33 passed, including ten distinct environmental routes, mixed weight continuity, no geometry allocation during animation, tier triangle reduction, alternate/fallback contours, repeated disposal and exact unique-buffer accounting.
+- Shared LIVEWIRE preset/layout, SAY IT layout, EVERYWHERE preset, camera runtime and Afterhours Audio Intelligence/Director suites: 55/55 passed. An intermediate AFTERBURN Offset width assertion exposed the widened-row issue; its row cap was corrected and the final focused suite passed.
+- `npm run build`: passed TypeScript and production Vite build; existing chunk-size notices remain.
+- `node scripts/verify-cinema2-afterburn.mjs`: 19 rendered checks passed; no browser page/shader errors. Covers all patterns, palette fields, layouts/fonts/text, shared build/drop routes, zero reactivity, zero intensity, camera off/zero, exact pause, safety states, viewport resize, context recovery and three runtime recreation cycles retaining one native lease.
+- `node scripts/verify-cinema2-afterburn.mjs --budgets`: all three final production tiers rendered successfully.
+- `node scripts/verify-cinema2-afterburn.mjs --hero`: final high-resolution capture and independent reflection/contact-shadow pixel checks.
+- Focused ESLint and `git diff --check`: passed.
+
+Visual captures were inspected against the supplied reference, including cold readability, tall wall coverage, cylinder/coil placement, reference-height lettering, grounded layouts and foreground channels. The alternate-font defect was discovered through that inspection and repaired before delivery. No generated concept art or background images are used.
+
+Limitations: no physical-GPU benchmark, real-track musical review, long-duration leak soak, live cast receiver, recording or fullscreen UI verification. Existing Output integration is preserved, but those physical/UI routes are not claimed as tested. Commercial distribution approval for Progress remains unresolved: the unmodified bundled font identifies itself as **PROGRESS PERSONAL USE**, copyright 2018 Billy Argel, Personal Use Only. Existing attribution at `public/cinema2/licenses/AFTERBURN-Progress.txt` remains intact. Anton retains its existing OFL attribution. No unique font original was removed. The prior generated artwork is retained in Git and the ignored baseline evidence folder.
+
+## Changed files and handoff
+
+New: `src/components/vyzualz/cinema2/modules/afterburn/Cinema2AfterburnForge.ts`.
+
+Updated:
+
+- `src/components/vyzualz/cinema2/modules/afterburn/Cinema2AfterburnScene.ts`
+- `src/components/vyzualz/cinema2/modules/afterburn/Cinema2AfterburnMaterial.ts`
+- `src/components/vyzualz/cinema2/modules/afterburn/Cinema2AfterburnTypography.ts`
+- `src/components/vyzualz/cinema2/modules/Cinema2AfterburnNativeModule.ts`
+- `src/components/vyzualz/cinema2/presets/Cinema2AfterburnPreset.ts`
+- `src/components/vyzualz/cinema2/__tests__/Cinema2Afterburn.test.ts`
+- `src/test/browser/Cinema2SubmergeProductionHarness.ts` (AFTERBURN-only draw instrumentation)
+- `scripts/verify-cinema2-afterburn.mjs`
+- `public/preset-artwork/drmvyz.cinema2.afterburn.webp`
+- `docs/cinema2-afterburn.md`
+
+No commit was requested or created. Unrelated concurrent admin and CIRCUIT BREAKER changes were left intact. Final `npm run audit:assets -- --check` reported **one pre-existing policy violation** at `scripts/cinema2-assets/sources/opendecks/Open_Decks_Master.svg` (a tracked source in the base commit), plus 11 advisory duplicate groups. This unrelated source was left intact; the known failing catalog-wide audit was not rerun. The repository remained below its 650 MiB budget (606.61 MiB at audit time). AFTERBURN runtime asset impact is **+7,726 B**: artwork 6,426 → 14,152 B; no new font, texture or model binaries. All temporary evidence stays ignored. Applicable source diff and working-tree status were reviewed; no shared production runtime or unrelated work was modified.

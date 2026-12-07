@@ -12,6 +12,7 @@ import { UnderlineDropdown } from '../../../components/vyzualz/react/controls/Un
 import type { PresetMetadataRow } from '../../presetCatalog/presetMetadata'
 import { AdminHeaderActions } from '../AdminHeaderActions'
 import { AdminPresetTableRow, AdminPresetTile, CATALOG_DETAILS_ID, type ShownPreset } from './PresetCatalogCards'
+import { quoted, quotedNames } from '../noticeNames'
 import { PresetCatalogBulkEditor } from './PresetCatalogBulkEditor'
 import { PresetCatalogInspector } from './PresetCatalogInspector'
 import { PresetCatalogSummary } from './PresetCatalogSummary'
@@ -103,10 +104,15 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
     if (failure) notify('admin', { tone: 'warning', title: 'Not saved', message: failure })
     else if (message) notify('admin', { tone: 'success', title: 'Saved', message })
   }
-  const run = async (work: () => Promise<void>) => {
+  /** `failed` names what did not happen; leave it out when the error the work throws already names the scenes. */
+  const run = async (work: () => Promise<void>, failed?: string) => {
     setBusy(true)
-    try { await work() } catch (reason) { say(null, errorText(reason)) } finally { setBusy(false) }
+    try { await work() } catch (reason) { say(null, failed ? `${failed} ${errorText(reason)}` : errorText(reason)) } finally { setBusy(false) }
   }
+  const sceneNames = (list: readonly AdminPreset[]) => list.map(preset => shownFor(preset).name)
+  const scenesLabel = (names: readonly string[]) => (names.length === 1 ? `scene ${quoted(names[0]!)}` : `${names.length} scenes: ${quotedNames(names)}`)
+  /** For a save that stopped part way: which scenes were written and which were not. The first `saved` of the list are the written ones. */
+  const partlySaved = (names: readonly string[], saved: number) => `${saved > 0 ? `Saved: ${quotedNames(names.slice(0, saved))}. ` : ''}Not saved: ${quotedNames(names.slice(saved))}.`
   const dropDrafts = (ids: readonly string[]) => setDrafts(current => { const next = { ...current }; for (const id of ids) delete next[id]; return next })
 
   const patchEdit = (patch: Partial<PresetEdit>) => {
@@ -129,24 +135,29 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
 
   const saveAll = () => run(async () => {
     const ready = changedPresets.filter(preset => Object.keys(validateEdit(currentEdit(preset, drafts))).length === 0)
-    const skipped = changedPresets.length - ready.length
+    const held = sceneNames(changedPresets.filter(preset => !ready.includes(preset)))
+    const names = sceneNames(ready)
     const result = await onSaveMany(ready.map(preset => ({ preset, row: rowFromEdit(preset.record, currentEdit(preset, drafts)) })))
     dropDrafts(ready.slice(0, result.saved).map(preset => preset.record.id))
-    if (result.error) throw new Error(`Saved ${result.saved} of ${ready.length}. ${result.error}`)
-    say(`Saved ${result.saved} scene${result.saved === 1 ? '' : 's'}.${skipped > 0 ? ` ${skipped} still need a fix before they can be saved.` : ''}`)
+    if (result.error) throw new Error(`Saved ${result.saved} of ${ready.length}. ${partlySaved(names, result.saved)} ${result.error}`)
+    say(`${names.length > 0 ? `Saved ${scenesLabel(names)}.` : 'Nothing was saved.'}${held.length > 0 ? ` Still to fix before saving: ${quotedNames(held)}.` : ''}`)
   })
-  const resetSelectedToShipped = () => void run(async () => { if (!selected) return; await onSave(selected, null); dropDrafts([selected.record.id]); say('Back to what the app ships.') })
+  const resetSelectedToShipped = () => {
+    if (!selected) return
+    const name = quoted(shownFor(selected).name)
+    void run(async () => { await onSave(selected, null); dropDrafts([selected.record.id]); say(`Scene ${name} is back to what the app ships.`) }, `Scene ${name} was not reset.`)
+  }
   const discardAll = () => setDrafts({})
 
   const applyStatus = (list: readonly AdminPreset[], status: PublicationStatus) => run(async () => {
     const invalid = list.find(preset => Object.keys(validateEdit(currentEdit(preset, drafts))).length > 0)
     if (invalid) throw new Error(`Fix ${invalid.name} first: it has a change that cannot be saved.`)
-    const subject = list.length === 1 ? shownFor(list[0]!).name : `${list.length} scenes`
+    const names = sceneNames(list)
     const result = await onSaveMany(list.map(preset => ({ preset, row: rowWithStatus(preset, status, drafts[preset.record.id]) })))
     dropDrafts(list.slice(0, result.saved).map(preset => preset.record.id))
     setChecked(current => { const next = new Set(current); for (const preset of list.slice(0, result.saved)) next.delete(preset.record.id); return next })
-    if (result.error) throw new Error(`${STATUS_LABELS[status]}: ${result.saved} of ${list.length} saved. ${result.error}`)
-    say(`${subject} ${STATUS_DONE[status]}.`)
+    if (result.error) throw new Error(`${STATUS_LABELS[status]}: ${result.saved} of ${list.length} saved. ${partlySaved(names, result.saved)} ${result.error}`)
+    say(names.length === 1 ? `Scene ${quoted(names[0]!)} ${STATUS_DONE[status]}.` : `${names.length} scenes ${STATUS_DONE[status]}: ${quotedNames(names)}.`)
   })
   /** Archiving, and any change to several presets at once, asks first; publishing one preset does not. */
   const requestStatus = (list: readonly AdminPreset[], status: PublicationStatus) => {
@@ -158,6 +169,13 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
   const bulkProblems = useMemo(() => validateBulkChange(bulk), [bulk])
   const bulkNames = useMemo(() => ({ traits: new Map(traits.map(trait => [trait.id, trait.label])), packs: new Map(packs.map(pack => [pack.id, pack.name])) }), [traits, packs])
   const patchBulk = (patch: Partial<BulkChange>) => setBulk(current => ({ ...current, ...patch }))
+  const packLabel = (id: string) => quoted(bulkNames.packs.get(id) ?? id)
+  const traitLabel = (id: string) => quoted(bulkNames.traits.get(id) ?? id)
+  /** One pack or trait given to, or taken off, the open scene. */
+  const assign = (preset: AdminPreset, done: (scene: string) => string, failed: (scene: string) => string, work: () => Promise<void>) => {
+    const name = quoted(shownFor(preset).name)
+    void run(async () => { await work(); say(done(name)) }, failed(name))
+  }
 
   /**
    * Gives every checked scene the bulk change, saving at once. The scenes' fields (status, switch, category, order, tags) are written together with any unsaved
@@ -172,16 +190,15 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
     if (rowChanges.length > 0) {
       const result = await onSaveMany(rowChanges.map(item => ({ preset: item.preset, row: rowFromEdit(item.preset.record, item.after) })))
       dropDrafts(rowChanges.slice(0, result.saved).map(item => item.preset.record.id))
-      if (result.error) throw new Error(`Saved ${result.saved} of ${rowChanges.length} scenes. ${result.error}`)
+      if (result.error) throw new Error(`Saved ${result.saved} of ${rowChanges.length} scenes. ${partlySaved(sceneNames(rowChanges.map(item => item.preset)), result.saved)} ${result.error}`)
     }
     for (const id of change.traitsAdd) { const needed = list.filter(preset => !preset.traitIds.includes(id)); if (needed.length > 0) await onAddTraitMany(needed, id) }
     for (const id of change.traitsRemove) { const needed = list.filter(preset => preset.traitIds.includes(id)); if (needed.length > 0) await onRemoveTraitMany(needed, id) }
     for (const id of change.packsAdd) { const needed = list.filter(preset => !preset.packIds.includes(id)); if (needed.length > 0) await onAddToPackMany(needed, id) }
     for (const id of change.packsRemove) { const needed = list.filter(preset => preset.packIds.includes(id)); if (needed.length > 0) await onRemoveFromPackMany(needed, id) }
-    const changes = describeBulkChange(change, bulkNames).length
     setBulk(EMPTY_BULK_CHANGE)
-    say(`${changes} change${changes === 1 ? '' : 's'} applied to ${list.length === 1 ? shownFor(list[0]!).name : `${list.length} scenes`}.`)
-  })
+    say(`${describeBulkChange(change, bulkNames).join('. ')}. Applied to ${scenesLabel(sceneNames(list))}.`)
+  }, `Changes to ${scenesLabel(sceneNames(pending.targets))} were not all applied.`)
   /** A change to several scenes asks first, and so does archiving; one scene is changed at once. */
   const requestBulk = () => {
     if (checkedPresets.length === 0 || busy || isBulkChangeEmpty(bulk) || Object.keys(bulkProblems).length > 0) return
@@ -290,8 +307,10 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
               <PresetCatalogInspector
                 key={`inspector:${selected.record.id}`} preset={selected} shown={shownFor(selected)} edit={edit} problems={problems} busy={busy} packs={packs} traits={traits}
                 onPatch={patchEdit}
-                onAddToPack={packId => void run(async () => { await onAddToPack(selected, packId); say('Scene added to pack.') })} onRemoveFromPack={packId => void run(async () => { await onRemoveFromPack(selected, packId); say('Scene removed from pack.') })}
-                onAddTrait={traitId => void run(async () => { await onAddTrait(selected, traitId); say('Trait added to scene.') })} onRemoveTrait={traitId => void run(async () => { await onRemoveTrait(selected, traitId); say('Trait removed from scene.') })}
+                onAddToPack={packId => assign(selected, name => `${name} added to pack ${packLabel(packId)}.`, name => `${name} was not added to pack ${packLabel(packId)}.`, () => onAddToPack(selected, packId))}
+                onRemoveFromPack={packId => assign(selected, name => `${name} removed from pack ${packLabel(packId)}.`, name => `${name} was not removed from pack ${packLabel(packId)}.`, () => onRemoveFromPack(selected, packId))}
+                onAddTrait={traitId => assign(selected, name => `Trait ${traitLabel(traitId)} added to ${name}.`, name => `Trait ${traitLabel(traitId)} was not added to ${name}.`, () => onAddTrait(selected, traitId))}
+                onRemoveTrait={traitId => assign(selected, name => `Trait ${traitLabel(traitId)} removed from ${name}.`, name => `Trait ${traitLabel(traitId)} was not removed from ${name}.`, () => onRemoveTrait(selected, traitId))}
               />
             </>
           ) : <p className="adm-empty adm-inspector-empty">Select a scene to see it and edit its details.</p>}

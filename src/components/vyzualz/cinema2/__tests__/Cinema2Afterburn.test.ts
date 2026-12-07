@@ -128,3 +128,53 @@ it('builds real supplied font geometry, caches edits, honors effect zeros and di
   let disposed=0;root.traverse(o=>{const m=o as THREE.Mesh;if(m.isMesh)m.geometry.addEventListener('dispose',()=>disposed++)})
   scene.dispose();scene.dispose();expect(root.children.length).toBe(0);expect(disposed).toBeGreaterThan(0)
 })
+
+it('keeps apparatus animation on the shared blended field without allocating geometry',async()=>{
+  const { Cinema2AfterburnForge, sampleAfterburnApparatus }=await import('../modules/afterburn/Cinema2AfterburnForge')
+  const r=runner(), forge=new Cinema2AfterburnForge({THREE} as unknown as Cinema2ThreeLibrary)
+  const colors=[new THREE.Color('#34373B'),new THREE.Color('#FF762D'),new THREE.Color('#B32C26'),new THREE.Color('#FFE1A2')] as const
+  r.step(0)
+  const geometries=[...forge.geometries()]
+  const signatures=new Set<string>()
+  for(let pattern=0;pattern<10;pattern++) {
+    r.p.weights.fill(0);r.p.weights[pattern]=1;r.p.phase=.71
+    const samples=[0,.5,1].flatMap(x=>[0,.5,1].map(y=>sampleAfterburnApparatus(r.p,x,y)))
+    expect(samples.every(n=>n>=0&&n<=1)).toBe(true);signatures.add(samples.map(n=>n.toFixed(4)).join(','))
+    forge.apply(r.p,'high',...colors)
+    expect([...forge.geometries()]).toEqual(geometries)
+  }
+  expect(signatures.size).toBe(10)
+  r.p.weights.fill(0);r.p.weights[0]=.4;r.p.weights[4]=.6
+  const blended=sampleAfterburnApparatus(r.p,.3,.7)
+  r.p.weights[0]=1;r.p.weights[4]=0;const ignition=sampleAfterburnApparatus(r.p,.3,.7)
+  r.p.weights[0]=0;r.p.weights[4]=1;const meltdown=sampleAfterburnApparatus(r.p,.3,.7)
+  expect(blended).toBeCloseTo(ignition*.4+meltdown*.6)
+  const triangles=(quality:'high'|'medium'|'low')=>{forge.apply(r.p,quality,...colors);let total=0;forge.root.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh)total+=(mesh.geometry.index?.count??mesh.geometry.getAttribute('position').count)/3});return total}
+  expect(triangles('high')).toBeGreaterThan(triangles('medium'));expect(triangles('medium')).toBeGreaterThan(triangles('low'))
+  let disposed=0;for(const g of geometries)g.addEventListener('dispose',()=>disposed++)
+  forge.dispose();forge.dispose();expect(disposed).toBe(geometries.length);expect(forge.root.children).toHaveLength(0)
+})
+
+it('counts each owned geometry once and adds only cache and instance buffers to bridge accounting',async()=>{
+  const { measureObject }=await import('../modules/three/Cinema2ThreeAssetCache')
+  const bytes=readFileSync('public/cinema2/fonts/afterburn.ttf'),font=opentype.parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength))
+  for(let activation=0;activation<3;activation++) {
+    const root=new THREE.Group(),r=runner({text:'B8O0',thickness:.72,bevel:.32})
+    const scene=new Cinema2AfterburnScene({THREE} as unknown as Cinema2ThreeLibrary,root,font);r.step(0);scene.apply(r.p,'low')
+    expect(measureObject(root).bytes+scene.estimateAdditionalGpuBytes()).toBe(scene.estimateGpuBytes())
+    const count=scene.rebuilds
+    for(let frame=1;frame<10;frame++){r.step(frame*.05,{sub:.8,kick:.6});scene.apply(r.p,'low')}
+    expect(scene.rebuilds).toBe(count)
+    root.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh){const positions=mesh.geometry.getAttribute('position');expect(Array.from(positions.array).every(Number.isFinite)).toBe(true)}})
+    scene.dispose();expect(root.children).toHaveLength(0)
+  }
+})
+
+it.each([{font:'anton',text:'B8O0'},{font:'progress',text:'Bass 2026!'},{font:'progress',text:'🎚Été'}])('builds nonempty alternate/fallback contours: $font $text',({font,text})=>{
+  const bytes=readFileSync('public/cinema2/fonts/afterburn.ttf'),parsed=opentype.parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength))
+  const root=new THREE.Group(),r=runner({font,text}),scene=new Cinema2AfterburnScene({THREE} as unknown as Cinema2ThreeLibrary,root,parsed)
+  r.step(0);scene.apply(r.p,'low');expect(scene.inspect().glyphVertices).toBeGreaterThan(0)
+  const textRoot=root.getObjectByName('afterburn-editable-metal')!
+  textRoot.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh)expect(mesh.geometry.getAttribute('position').count).toBeGreaterThan(0)})
+  scene.dispose()
+})

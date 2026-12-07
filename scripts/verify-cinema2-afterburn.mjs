@@ -29,6 +29,7 @@ try {
   const delta=(a,b)=>{let sum=0;for(let i=0;i<a.length;i++)sum+=Math.abs(a[i]-b[i]);return sum/a.length}
   const different=(name,a,b,min=.008)=>{const d=delta(a,b);assert(d>min,`${name}: pixel delta ${d}`);checks.push({name,delta:d})}
   let status=await api('prepare')
+  const inspect=()=>status.modules.modules[0].inspection
   await writeFile(join(output,'initial-status.json'),JSON.stringify(status,null,2))
   const hero=await capture('hero')
   assert(Math.max(...(await sharp(hero,{raw:{width:960,height:540,channels:3}}).stats()).channels.map(c=>c.max))>60)
@@ -43,6 +44,18 @@ try {
     assert.equal(errors.length,0,errors.join('\n'))
     await writeFile(join(output,'budgets.json'),JSON.stringify(budgets,null,2))
     console.log('AFTERBURN quality tiers rendered')
+  } else if(process.argv.includes('--hero')) {
+    const defaults=JSON.parse(status.authored).values
+    for(const control of ['reflection','shadow']) {
+      const before=await capture(`floor-${control}-before`)
+      await api('setParameters',{[control]:0});different(`floor ${control}`,before,await capture(`floor-${control}-off`),.001)
+      await api('setParameters',{[control]:defaults[`afterburn-${control}`]})
+    }
+    await writeFile(join(output,'floor-checks.json'),JSON.stringify(checks,null,2))
+    await page.setViewportSize({width:1600,height:900});status=await api('resize',1600,900);await capture('hero-1600')
+    await writeFile(join(output,'hero-1600-status.json'),JSON.stringify(status,null,2))
+    await sharp(join(output,'hero-1600.png')).resize(480,270).webp({quality:86}).toFile('public/preset-artwork/drmvyz.cinema2.afterburn.webp')
+    assert.equal(errors.length,0,errors.join('\n'));console.log('AFTERBURN 1600 x 900 production hero captured')
   } else if(process.argv.includes('--smoke')){console.log('AFTERBURN rendered',JSON.stringify(status.modules));process.exitCode=errors.length?1:0}
   else {
     const defaults=JSON.parse(status.authored).values
@@ -54,9 +67,13 @@ try {
       console.log('Rendered',pattern)
     }
     await restore();await api('setParameters',{emission:0,bloom:0,embers:0,haze:0});await capture('cold')
-    await api('setParameters',{emission:.62,pattern:'meltdown'});await api('advanceBy',.8);await capture('peak')
+    await restore();status=await api('setMusic',{active:true,bpm:120,energy:.45,bass:.5});
+    const rebuilds=inspect().rebuilds
+    status=await api('advanceBy',1);await capture('ignition-heating')
+    assert.equal(inspect().rebuilds,rebuilds);checks.push({name:'apparatus and audio do not rebuild geometry'})
+    await api('setParameters',{pattern:'meltdown'});await api('setMusic',{energy:1,bass:1});await api('advanceBy',3);await capture('peak')
     await api('setParameters',{pattern:'cooldown'});await api('advanceBy',.8);await capture('cooling')
-    await restore()
+    await restore();await api('setMusic',{active:false})
     for(const text of ['A','DVYDRM','SAY IT','STAGELESS STUDIO','B8O0','Bass 2026!','A LONG ARTIST NAME 2026','Été','   ','']){
       await api('setParameters',{text});await page.waitForTimeout(110);await api('advanceBy',.05)
       status=await api('status');assert(!JSON.stringify(status.camera).includes('null'),'finite camera')
@@ -65,7 +82,8 @@ try {
     for(const layout of ['unified','depth','offset','sequential','orbit']){
       await api('setParameters',{text:'STAGELESS STUDIO',layout});await page.waitForTimeout(110);await api('advanceBy',.05);await capture(`layout-${layout}`)
     }
-    await api('setParameters',{font:'anton'});await page.waitForTimeout(110);await api('advanceBy',.05);await capture('font-anton')
+    await api('setParameters',{'camera-amount':1});await api('setMusic',{active:true});await api('advanceBy',2);await capture('oblique');await api('setMusic',{active:false})
+    await api('setParameters',{font:'anton'});await page.waitForTimeout(110);status=await api('advanceBy',.05);assert(inspect().glyphVertices>0,'Anton must have real contour geometry');await capture('font-anton')
     await restore();await page.waitForTimeout(110);await api('advanceBy',.05)
     for(const name of ['background','structural','primary','secondary','accent']){
       if(name==='accent')await api('setParameters',{embers:1})
@@ -77,12 +95,24 @@ try {
     await api('advanceBy',2);await capture('heating')
     await api('setParameters',{'auto-performance':true});await api('advanceBy',2)
     await api('setMusic',{event:'drop',eventId:42,sectionType:'drop'},.25);await api('advanceBy',.5);await capture('impact')
-    await api('setParameters',{'camera-motion':false});const off=(await api('advanceBy',.25)).camera
+    await api('setParameters',{'camera-amount':0});const zero=(await api('advanceBy',.25)).camera
+    assert.deepEqual((await api('advanceBy',.5)).camera.position,zero.position);checks.push({name:'camera amount zero restores stable fitted hero'})
+    await api('setParameters',{'camera-amount':.28,'camera-motion':false});const off=(await api('advanceBy',.25)).camera
     assert.deepEqual((await api('advanceBy',.5)).camera.position,off.position);checks.push({name:'shared camera hard disable'})
     await api('setMusic',{paused:true,event:undefined});const frozen=await capture('paused');await api('advanceBy',1);assert.equal(delta(frozen,await capture('paused-later')),0);checks.push({name:'pause freezes surface, vents, particles and camera'})
-    await api('setParameters',{reactivity:0,embers:0,haze:0});await capture('effects-off')
+    await api('setMusic',{paused:false});await api('setParameters',{reactivity:0,embers:0,haze:0});status=await api('advanceBy',.25);assert.equal(inspect().storedHeat,0);await capture('effects-off')
+    await api('setParameters',{'master-intensity':0});await capture('intensity-zero')
+    await restore();await api('setMusic',{active:false,paused:false});await page.waitForTimeout(110);await api('advanceBy',.05)
+    for(const safety of ['reduced','lockoff']) {await api('setParameters',{'motion-safety':safety,'flash-accents':false});await capture(`safety-${safety}`)}
+    await restore();await api('advanceBy',.05)
+    await api('seek',0);await capture('stop-seek')
     await page.setViewportSize({width:540,height:960});await api('resize',540,960);await capture('portrait')
     await api('restoreContext');await capture('context-restored')
+    await page.setViewportSize({width:960,height:540});await api('resize',960,540);await capture('landscape-restored')
+    for(let activation=0;activation<3;activation++){
+      await page.reload();await page.waitForFunction(()=>window.__afterburn);status=await api('prepare');assert.equal(status.modules.activeResourceLeaseCount,1)
+    }
+    checks.push({name:'three runtime disposal/recreation cycles keep one native lease'})
     assert.equal(errors.length,0,errors.join('\n'))
     status=await api('status')
     await writeFile(join(output,'results.json'),JSON.stringify({checks,status,errors,renderer:'Chromium SwiftShader; not a hardware FPS claim'},null,2))

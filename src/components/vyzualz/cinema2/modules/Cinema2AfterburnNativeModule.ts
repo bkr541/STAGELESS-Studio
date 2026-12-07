@@ -26,12 +26,12 @@ export const cinema2AfterburnNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
               attach:root=>{content=new Cinema2AfterburnScene(library,root,font)},
               beforeDraw:quality=>content?.apply(performance,quality),
               dispose:()=>content?.dispose(),
-              estimateAdditionalGpuBytes:()=>content?.estimateGpuBytes()??0,
+              estimateAdditionalGpuBytes:()=>content?.estimateAdditionalGpuBytes()??0,
             },
           }),value=>value.dispose())}catch(e){content?.dispose();report(e);return}
         }
         if(bridge){
-          bridge.draw(execution,{...CINEMA2_THREE_DEFAULT_OVERRIDES,environmentIntensity:.4+performance.n('reflection',.25)*.8})
+          bridge.draw(execution,{...CINEMA2_THREE_DEFAULT_OVERRIDES,environmentIntensity:.65+performance.n('reflection',.25)*.8})
           if(content&&revision!==content.rebuilds){revision=content.rebuilds;context.resources.reportGpuBytes(bridge.estimateGpuBytes())}
         }
       }}]},

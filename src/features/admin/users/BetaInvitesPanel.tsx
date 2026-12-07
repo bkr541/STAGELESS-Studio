@@ -34,7 +34,7 @@ export function BetaInvitesPanel() {
       const created = await addBetaInvite(email, note)
       setInvites(current => [created, ...current]); setEmail(''); setNote('')
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'The invite was not saved.')
+      setMessage(`The invite for ${email.trim()} was not saved.${error instanceof Error ? ` ${error.message}` : ''}`)
     } finally { setBusy(false) }
   }
   const remove = async (target: string) => {
@@ -43,7 +43,7 @@ export function BetaInvitesPanel() {
       await removeBetaInvite(target)
       setInvites(current => current.filter(invite => invite.email !== target))
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'The invite was not withdrawn.')
+      setMessage(`The invite for ${target} was not withdrawn.${error instanceof Error ? ` ${error.message}` : ''}`)
     } finally { setBusy(false) }
   }
 
