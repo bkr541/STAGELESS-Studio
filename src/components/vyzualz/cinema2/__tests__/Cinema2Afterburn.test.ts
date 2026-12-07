@@ -16,6 +16,9 @@ import type { Cinema2ModuleFrameReadContext, Cinema2ModuleUpdateContext } from '
 import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary'
 import metrics from '../modules/afterburn/Cinema2AfterburnMetrics.generated.json'
 import { Cinema2AudioIntelligenceBridge } from '../audio/Cinema2AudioIntelligenceBridge'
+import { Cinema2ChoreographyRuntime } from '../choreography/Cinema2ChoreographyRuntime'
+import { Cinema2VisualDirector } from '../director/Cinema2VisualDirector'
+import { Cinema2FinalValueResolver } from '../parameters/Cinema2TargetRuntime'
 import { nightshiftMusicFixture, type NightshiftFixtureOptions } from '../../../../test/support/NightshiftMusicFixture'
 const parameter=(name:string)=>manifest.parameters!.find(p=>p.id===`afterburn-${name}`)!
 const settings={text:'AFTERBURN',font:'progress' as const,tracking:.04,spacing:.84,size:.42,layout:'unified'}
@@ -177,4 +180,38 @@ it.each([{font:'anton',text:'B8O0'},{font:'progress',text:'Bass 2026!'},{font:'p
   const textRoot=root.getObjectByName('afterburn-editable-metal')!
   textRoot.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh)expect(mesh.geometry.getAttribute('position').count).toBeGreaterThan(0)})
   scene.dispose()
+})
+
+it('drives the dark stage lights from the music, behind reactivity, Flash Accents and Motion Safety',()=>{
+  const lights=manifest.lighting!.lights
+  expect(lights.find(l=>l.type==='ambient')!.intensity).toBeLessThan(.05)
+  const rules=manifest.choreography!.rules!.filter(r=>!String(r.id).startsWith('afterburn-auto')&&r.actions.some(a=>a.target.kind==='light'))
+  const hits=rules.filter(r=>r.actions[0]!.operation==='envelope')
+  expect(hits.map(r=>r.source.signal).sort()).toEqual(['drop','drop','kick','snare'])
+  for(const rule of rules)expect(rule.strengthParameter).toEqual({$ref:'afterburn-reactivity'})
+  for(const rule of hits)expect(rule.enabledWhen?.map(c=>(c as {parameterId:string}).parameterId)).toEqual(['afterburn-flash-accents','afterburn-motion-safety'])
+})
+
+/** Plays the authored choreography through the production runtime and reads the resolved light levels. */
+function lightLevels(event:'kick'|'snare',values:Record<string,boolean|number|string>={}) {
+  const compiled=cinema2NativePresetRegistry.compile(CINEMA2_AFTERBURN_PRESET_ID);if(!compiled.ok)throw Error(JSON.stringify(compiled.diagnostics))
+  const plan=compiled.plan,state=new Cinema2ParameterState(plan.parameters)
+  if(Object.keys(values).length)expect(state.setPersistentValues(Object.fromEntries(Object.entries(values).map(([k,v])=>[`afterburn-${k}`,v]))).ok).toBe(true)
+  const resolver=new Cinema2FinalValueResolver(plan.targets,{resolveBaseValue:t=>t.parameterId==null?t.authoredBaseValue:state.getValue(t.parameterId)})
+  const runtime=new Cinema2ChoreographyRuntime(plan,state,resolver),director=new Cinema2VisualDirector()
+  let time=0,frameId=0,hitAt=-1
+  const bridge=new Cinema2AudioIntelligenceBridge({getFrame:()=>nightshiftMusicFixture({frameId,timeSec:time,event:time===hitAt?event:null,eventId:7,advanceBeatGrid:true}),getPublicationMeta:()=>({sequence:frameId,publisherId:'afterburn-lights',kind:'frame',publishedAtMs:time*1000})})
+  const play=(next:number)=>{const delta=next-time;time=next;frameId++;const audio=bridge.capture(frameId)
+    runtime.update({frameId,timestampMs:time*1000,elapsedTimeSec:time,deltaTimeSec:delta,contextGeneration:1,viewport:{width:960,height:540,dpr:1},audio,director:director.capture(audio)} as Cinema2ModuleFrameReadContext)}
+  const level=(name:'key'|'rim')=>resolver.resolve(plan.targets.targets.find(t=>t.kind==='light'&&t.ownerId===`afterburn-${name}`&&t.property==='intensity')!.id).value as number
+  for(let i=1;i<=20;i++)play(i*.05)
+  const rest={key:level('key'),rim:level('rim')}
+  hitAt=1.05;play(1.05);play(1.08)
+  return {rest,hit:{key:level('key'),rim:level('rim')}}
+}
+it('lifts the key light on a kick and the rim light on a snare, and holds both when accents are off',()=>{
+  const kick=lightLevels('kick');expect(kick.hit.key).toBeGreaterThan(kick.rest.key*1.5);expect(kick.hit.rim).toBeCloseTo(kick.rest.rim,3)
+  const snare=lightLevels('snare');expect(snare.hit.rim).toBeGreaterThan(snare.rest.rim*1.5);expect(snare.hit.key).toBeCloseTo(snare.rest.key,3)
+  const switches:Record<string,boolean|number|string>[]=[{'flash-accents':false},{'motion-safety':'lockoff'},{reactivity:0}]
+  for(const off of switches){const held=lightLevels('kick',off);expect(held.hit.key).toBeCloseTo(held.rest.key,3)}
 })

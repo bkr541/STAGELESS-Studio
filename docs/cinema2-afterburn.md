@@ -22,6 +22,29 @@ Metal thickness retains `0.12 + thickness × 0.7`. The distressed font's bevel r
 
 The PBR shader retains the existing thermal uniforms and ten blended pattern weights. Fine directional grain, lower-frequency oxidation, moderately smoother sides and broad graphite face highlights replace the stronger surface contrast. IGNITION concentrates a smooth thermal gradient at the foundation; upper faces remain readable with emission, bloom and haze off. Supporting materials use the Structural palette, while copper is an attenuated mix of Primary and Secondary Energy. All emissive gradients use the authored palette; Accent controls the pale peaks and embers.
 
+## Dark atmosphere and light choreography
+
+The chamber rests in near-darkness so that the thermal elements carry the frame, in the manner of CHAMBER, MOIRE ORB and OVERDRIVE.
+
+- Background `#030202`; reflective floor base `[0.012, 0.012, 0.015]`, roughness 0.42.
+- Lights: ambient 0.025, key 2.2, rim 3 (previously 0.32 / 4.2 / 2.6). Environment reflection intensity is `0.06 + Reflection Strength × 0.55` (previously `0.65 + × 0.8`).
+- Letters: metalness 0.66 and Structural × 1.7, so the key light stays readable on the faces against the dark surroundings.
+- Finish: exposure 1, contrast 1.18, saturation 1.06, vignette 0.46. Bloom threshold 1.
+- Furnace spill lights follow kick, snare and drop as well as stored heat.
+
+| Signal | Light | Change |
+| --- | --- | --- |
+| Overall energy (continuous) | Key | up to × 1.35 |
+| Sub bass (continuous) | Rim | up to × 1.5 |
+| Kick | Key | × 2.6, 0.28 s release |
+| Snare | Rim | × 3, 0.26 s release |
+| Drop (Auto Performance) | Key and rim | × 2.4 / × 2.6, 1.4 s release |
+| Mood silence / peak (Auto Performance) | Key and rim / rim | × 0.3 / × 1.35 |
+
+Music Reactivity scales the musical rows. The kick, snare and drop hits require Flash Accents and stop under Motion Safety Lock Off. Reduced Motion does not soften these light hits.
+
+Checked on 2026-12-07: 35/35 focused tests (kick and snare light levels through the production choreography runtime), ESLint, and two short 960×540 SwiftShader renders with no page errors. The light hits were not captured in a rendered frame. The rendered verification script, quality tiers and catalog artwork were not rerun or regenerated; the evidence, measurements and artwork described below predate this change.
+
 ## Coordinated thermal choreography
 
 `sampleAfterburnApparatus()` samples the existing performance phase, stored heat, conductivity, hot-zone width, kick/snare/drop lanes and actual blended ten-channel weight vector. It introduces no heat integrator, local beat detector, wall-clock animation or new pattern controller. Samples drive three-point continuous thermal gradients on conduits/coils/channels, and physical louver matrices. Interrupted transitions blend with the same state as the text.
@@ -53,15 +76,15 @@ There are no new controls or parent groups. Source retains Text/Font. Design ret
 | Animation Rate | 0.50 | Heat Capacity | 0.65 |
 | Heating Rate | 0.52 | Cooling Rate | 0.36 |
 | Heat Conductivity | 0.50 | Hot Zone Width | 0.42 |
-| Vent Aperture | 0.48 | Bloom | 0.28 |
-| Atmosphere | 0.16 | Reflection Strength | 0.16 |
-| Shadow Strength | 0.62 | Light Spill | 0.42 |
-| Cinematic Finish | 0.25 | Thermal Emission | 0.72 |
+| Vent Aperture | 0.48 | Bloom | 0.50 |
+| Atmosphere | 0.50 | Reflection Strength | 0.34 |
+| Shadow Strength | 0.62 | Light Spill | 0.60 |
+| Cinematic Finish | 0.85 | Thermal Emission | 0.72 |
 | Ember Density | 0.20 | Heat Haze | 0.16 |
 | Oxide Contrast | 0.32 | Master Intensity | 0.75 |
 | Music Reactivity | 0.70 | Motion Amount | 0.75 |
 
-Pattern defaults to IGNITION; Pattern Change and Auto Performance remain off; Trigger remains bar4. BPM Sync, Camera Motion and Flash Accents remain on. Layout is Unified; font is Progress; text is AFTERBURN. The five unchanged palette defaults are Background `#110D0E`, Structural `#34373B`, Primary Energy `#FF762D`, Secondary Energy `#B32C26`, Accent `#FFE1A2`. Saved authored values continue to override new defaults.
+Pattern defaults to IGNITION; Pattern Change and Auto Performance remain off; Trigger remains bar4. BPM Sync, Camera Motion and Flash Accents remain on. Layout is Unified; font is Progress; text is AFTERBURN. The five palette defaults are Background `#030202`, Structural `#34373B`, Primary Energy `#FF762D`, Secondary Energy `#B32C26`, Accent `#FFE1A2`. Saved authored values continue to override new defaults.
 
 ## Ownership, quality and measurements
 

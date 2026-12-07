@@ -1,4 +1,4 @@
-import { cinema2NamespacedId, cinema2StableId, cinema2Ref, type Cinema2NativePresetManifest, type Cinema2EffectManifest, type Cinema2PresetId, type Cinema2ParameterId, type Cinema2ParameterManifest, type Cinema2ChoreographyRuleManifest, type Cinema2ChoreographyRuleId, type Cinema2ChoreographyActionId, type Cinema2ChoreographyContinuousSourcePath } from '../contracts/Cinema2NativePresetManifest'
+import { cinema2NamespacedId, cinema2StableId, cinema2Ref, type Cinema2NativePresetManifest, type Cinema2EffectManifest, type Cinema2PresetId, type Cinema2ParameterId, type Cinema2ParameterManifest, type Cinema2ChoreographyRuleManifest, type Cinema2ChoreographyRuleId, type Cinema2ChoreographyActionId, type Cinema2ChoreographyContinuousSourcePath, type Cinema2LightId } from '../contracts/Cinema2NativePresetManifest'
 import { CINEMA2_LIVEWIRE_PRESET_MANIFEST } from './Cinema2LivewirePreset'
 import { CINEMA2_AFTERBURN_MODULE_TYPE_ID } from '../modules/Cinema2AfterburnNativeModule'
 import { AFTERBURN_PATTERNS } from '../modules/afterburn/Cinema2AfterburnPerformance'
@@ -46,14 +46,14 @@ const parameters: Cinema2ParameterManifest[]=[
     ['hot-zone-width','Hot Zone Width',.42,'Width of glyph-local thermal fronts.'],['vent-aperture','Vent Aperture',.48,'Physical furnace louver opening.'],
   ] as const).map(([name,label,value,description],i)=>slider(name,label,'design',12+i,value,description)),
   ...([
-    ['bloom','Bloom',.28,'Shared HDR bloom of thermal highlights.'],['atmosphere','Atmosphere',.16,'Native scene depth fog; zero removes contribution.'],
-    ['reflection','Reflection Strength',.16,'Shared reflective floor and environment reflection.'],['shadow','Shadow Strength',.62,'Contrast of projected geometric glyph contact shadows.'],
-    ['light-spill','Light Spill',.42,'Local furnace illumination of nearby metal.'],['finish','Cinematic Finish',.25,'Shared tonal finishing pass.'],
+    ['bloom','Bloom',.5,'Shared HDR bloom of thermal highlights.'],['atmosphere','Atmosphere',.5,'Native scene depth fog; zero removes contribution.'],
+    ['reflection','Reflection Strength',.34,'Shared reflective floor and environment reflection.'],['shadow','Shadow Strength',.62,'Contrast of projected geometric glyph contact shadows.'],
+    ['light-spill','Light Spill',.6,'Local furnace illumination of nearby metal.'],['finish','Cinematic Finish',.85,'Shared tonal finishing pass.'],
     ['emission','Thermal Emission',.72,'Surface heat emission, vents and hot troughs.'],['embers','Ember Density',.20,'Quantity within a fixed quality-tier instance pool.'],
     ['haze','Heat Haze',.16,'Moving translucent thermal ribbons; low quality omits them.'],['oxide','Oxide Contrast',.32,'Cold/hot machined surface variation.'],
   ] as const).map(([name,label,value,description],i)=>slider(name,label,'effects',i,value,description)),
   ...([
-    ['background','Background','#110D0E'],['structural','Structural','#34373B'],['primary','Primary Energy','#FF762D'],['secondary','Secondary Energy','#B32C26'],['accent','Accent','#FFE1A2'],
+    ['background','Background','#030202'],['structural','Structural','#34373B'],['primary','Primary Energy','#FF762D'],['secondary','Secondary Energy','#B32C26'],['accent','Accent','#FFE1A2'],
   ] as const).map(([name,label,hex],i):Cinema2ParameterManifest=>({...base(name,label,'palette',i,`Independent ${label.toLowerCase()} color.`),type:'color',defaultValue:[parseInt(hex.slice(1,3),16)/255,parseInt(hex.slice(3,5),16)/255,parseInt(hex.slice(5,7),16)/255,1],modulatable:false,choreographable:false})),
 ]
 const bindings:Record<string,ReturnType<typeof ref>>={}
@@ -68,18 +68,31 @@ function continuous(property:string,path:Cinema2ChoreographyContinuousSourcePath
 function accent(signal:'kick'|'snare'|'drop',property:string,hold:number,release:number):Cinema2ChoreographyRuleManifest {
   return {id:ruleId(signal),priority:40,source:{signal,capability:signal==='drop'?'music.drop':'music.rhythm-events'},conditions:[{kind:'once-per-event'},{kind:'not-silent'}],actions:[{id:actionId(signal),target:moduleTarget(property),operation:'envelope',value:1,envelope:{attack:.025,hold,release,unit:'seconds'},retrigger:'restart'}]}
 }
+// The room stays dark at rest; the music brings the key and rim up for each hit.
+const light=(name:'key'|'rim')=>({kind:'light' as const,ref:cinema2Ref(cinema2StableId<Cinema2LightId>(`afterburn-${name}`)),property:'intensity'})
+function lightSwell(name:'key'|'rim',path:Cinema2ChoreographyContinuousSourcePath,capability:'audio.features'|'audio.bands',factor:number):Cinema2ChoreographyRuleManifest {
+  return {id:ruleId(`${name}-swell`),priority:30,strengthParameter:ref('reactivity'),source:{signal:'continuous',path,capability,smoothingMs:140,clamp:[0,1]},conditions:[{kind:'not-silent'}],actions:[{id:actionId(`${name}-swell`),target:light(name),operation:'multiply',value:factor}]}
+}
+function lightHit(signal:'kick'|'snare'|'drop',name:'key'|'rim',factor:number,release:number):Cinema2ChoreographyRuleManifest {
+  return {id:ruleId(`${signal}-${name}-light`),priority:40,strengthParameter:ref('reactivity'),...(signal==='drop'?{enabledParameter:ref('auto-performance')}:{}),
+    enabledWhen:[{kind:'parameter-equals',parameterId:id('flash-accents'),value:true},{kind:'parameter-not-equals',parameterId:id('motion-safety'),value:'lockoff'}],
+    source:{signal,capability:signal==='drop'?'music.drop':'music.rhythm-events'},conditions:[{kind:'once-per-event'},{kind:'not-silent'}],
+    actions:[{id:actionId(`${signal}-${name}-light`),target:light(name),operation:'envelope',composition:'multiply',value:factor,envelope:{attack:.015,hold:.04,release,unit:'seconds'},retrigger:'restart'}]}
+}
 const manifest:Cinema2NativePresetManifest={
   ...template,id:CINEMA2_AFTERBURN_PRESET_ID,revision:1,
   metadata:{name:'AFTERBURN',description:'Monumental machined metal typography inside a copper induction forge.',tags:['3d','typography','thermal','industrial']},
   parameters,
   modules:[{...module,typeId:CINEMA2_AFTERBURN_MODULE_TYPE_ID,parameters:{...Object.fromEntries(Object.entries(bindings).map(([key,binding])=>[key,parameters.find(p=>p.id===binding.$ref)!.defaultValue!])),text:'AFTERBURN',font:'progress',pattern:'ignition',energy:0,sub:0,mid:0,high:0,kick:0,snare:0,build:0,drop:0},parameterBindings:bindings}],
-  environment:{...template.environment,backgroundColor:[17/255,13/255,14/255,1]},
+  environment:{...template.environment,backgroundColor:[3/255,2/255,2/255,1]},
   cameras:template.cameras!.map(camera=>({...camera,transform:{position:[.18,.85,6.5]},target:[0,.2,0],safety:{...camera.safety,minPosition:[-2.5,-.4,5.8],maxPosition:[2.5,5,8.8]},motion:{...camera.motion,drift:{position:.22,target:0,rollDegrees:0,fovDegrees:0,speed:.07,seed:718}}})),
-  lighting:{...template.lighting,lights:template.lighting!.lights.map(light=>({...light,color:light.type==='ambient'?[.5,.55,.65,1]:light.id==='afterburn-key'?[.82,.88,1,1]:[1,.62,.35,1],intensity:light.type==='ambient'?.32:light.id==='afterburn-key'?4.2:2.6}))},
-  effects:template.effects!.map((effect):Cinema2EffectManifest=>effect.id==='afterburn-reflective-floor'?{...effect,parameters:{...effect.parameters,reflectivity:.16,roughness:.64,grit:0,surfaceTextureStrength:0,baseColor:[.09,.095,.105,1],skyColor:[17/255,13/255,14/255,1]},parameterBindings:{reflectivity:ref('reflection'),skyColor:ref('background')}}:effect.id==='afterburn-bloom-effect'?{...effect,parameters:{...effect.parameters,intensity:.28,threshold:1.2},parameterBindings:{intensity:ref('bloom')}}:{...effect,parameterBindings:{mix:ref('finish')}}),
+  lighting:{...template.lighting,lights:template.lighting!.lights.map(light=>({...light,color:light.type==='ambient'?[.5,.55,.65,1]:light.id==='afterburn-key'?[.82,.88,1,1]:[1,.62,.35,1],intensity:light.type==='ambient'?.025:light.id==='afterburn-key'?2.2:3}))},
+  effects:template.effects!.map((effect):Cinema2EffectManifest=>effect.id==='afterburn-reflective-floor'?{...effect,parameters:{...effect.parameters,reflectivity:.34,roughness:.42,grit:0,surfaceTextureStrength:0,baseColor:[.012,.012,.015,1],skyColor:[3/255,2/255,2/255,1]},parameterBindings:{reflectivity:ref('reflection'),skyColor:ref('background')}}:effect.id==='afterburn-bloom-effect'?{...effect,parameters:{...effect.parameters,intensity:.5,threshold:1},parameterBindings:{intensity:ref('bloom')}}:{...effect,parameters:{...effect.parameters,mix:.85,exposure:1,contrast:1.18,saturation:1.06,vignette:.46},parameterBindings:{mix:ref('finish')}}),
   choreography:{tempoSyncParameter:ref('bpm-sync'),rules:[
     continuous('energy','audio.features.overallEnergy','audio.features'),continuous('sub','audio.bands.sub','audio.bands'),continuous('mid','audio.bands.mid','audio.bands'),continuous('high','audio.bands.high','audio.bands'),continuous('build','director.build','visual-director.significance'),
     accent('kick','kick',.035,.3),accent('snare','snare',.05,.32),accent('drop','drop',.18,1.6),
+    lightSwell('key','audio.features.overallEnergy','audio.features',1.35),lightSwell('rim','audio.bands.sub','audio.bands',1.5),
+    lightHit('kick','key',2.6,.28),lightHit('snare','rim',3,.26),lightHit('drop','key',2.4,1.4),lightHit('drop','rim',2.6,1.4),
     ...template.choreography!.rules!.filter(rule=>String(rule.id).includes('camera')).map(rule=>({...rule,strengthParameter:ref('reactivity'),...(String(rule.id)==='afterburn-camera-drop'?{actions:rule.actions.map(action=>({...action,value:[.14,.08,.55]}))}:{})})),
   ]},
 }
@@ -89,4 +102,7 @@ export const CINEMA2_AFTERBURN_PRESET_MANIFEST=withCinema2MoodDrives(manifest,{i
   {id:'finish-calm',source:'mood.calm',target:cinema2AutoTargets.effect('afterburn-finish-effect','mix'),operation:'multiply',value:.1},
   {id:'stored-build',source:'mood.activity',target:cinema2AutoTargets.module(module.id,'heatCapacity'),operation:'add',value:.12},
   {id:'vents-peak',source:'mood.peak',target:cinema2AutoTargets.module(module.id,'ventAperture'),operation:'add',value:.18},
+  {id:'key-silence',source:'mood.silence',target:light('key'),operation:'multiply',value:.3},
+  {id:'rim-silence',source:'mood.silence',target:light('rim'),operation:'multiply',value:.3},
+  {id:'rim-peak',source:'mood.peak',target:light('rim'),operation:'multiply',value:1.35},
 ]})

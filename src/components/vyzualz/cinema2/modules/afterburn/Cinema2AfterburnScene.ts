@@ -8,7 +8,7 @@ import { Cinema2AfterburnPerformance } from './Cinema2AfterburnPerformance'
 import fontMetrics from './Cinema2AfterburnMetrics.generated.json'
 import { Cinema2AfterburnForge, geometryBytes } from './Cinema2AfterburnForge'
 interface Letter { root: T.Group; mesh: T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>; contact: T.Mesh; u: AfterburnUniforms; glyph: AfterburnGlyph }
-const PALETTE = { background: [17/255,13/255,14/255], structural: [52/255,55/255,59/255], primary: [1,118/255,45/255], secondary: [179/255,44/255,38/255], accent: [1,225/255,162/255] } as const
+const PALETTE = { background: [3/255,2/255,2/255], structural: [52/255,55/255,59/255], primary: [1,118/255,45/255], secondary: [179/255,44/255,38/255], accent: [1,225/255,162/255] } as const
 export async function loadAfterburnFont(): Promise<OT.Font> {
   const [opentype, response] = await Promise.all([import('opentype.js'), fetch('/cinema2/fonts/afterburn.ttf')])
   if (!response.ok) throw new Error(`AFTERBURN font: HTTP ${response.status}`)
@@ -57,7 +57,7 @@ export class Cinema2AfterburnScene {
     this.projection=new THREE.Matrix4().set(1,.10,0,0, 0,0,0,FLOOR+.006, 0,-.22,1,0, 0,0,0,1)
     this.structural=new THREE.Color()
     this.colors=[new THREE.Color(),new THREE.Color(),new THREE.Color()]
-    this.fog=new THREE.FogExp2(0x110d0e,0)
+    this.fog=new THREE.FogExp2(0x030202,0)
   }
   private color(target:T.Color,key:keyof typeof PALETTE,p:Cinema2AfterburnPerformance) {
     const value=p.value(key), base=PALETTE[key]
@@ -123,7 +123,7 @@ export class Cinema2AfterburnScene {
     for(const letter of this.letters){this.textRoot.remove(letter.root);this.root.remove(letter.contact);letter.mesh.material.dispose()}
     this.letters.length=0
     for(const glyph of layout.glyphs) {
-      const material=new THREE.MeshStandardMaterial({metalness:.84,roughness:.46})
+      const material=new THREE.MeshStandardMaterial({metalness:.66,roughness:.44})
       const b=glyph.metric.bounds
       const u:AfterburnUniforms={abWeights:{value:p.weights},abPhase:{value:p.phase},abHeat:{value:0},abWidth:{value:.35},abMotion:{value:1},abConduction:{value:.5},abEmission:{value:0},abOxide:{value:.48},abKick:{value:0},abSnare:{value:0},abDrop:{value:0},abPrimary:{value:new THREE.Color()},abSecondary:{value:new THREE.Color()},abAccent:{value:new THREE.Color()},abRank:{value:glyph.index/Math.max(1,layout.glyphs.at(-1)?.index??1)},abSize:{value:new THREE.Vector2(b[2]!-b[0]!,b[3]!-b[1]!)}}
       applyAfterburnMaterial(material,u)
@@ -146,7 +146,7 @@ export class Cinema2AfterburnScene {
     let scene:T.Object3D|null=this.root
     while(scene && !(scene as T.Scene).isScene)scene=scene.parent
     if(scene && (scene as T.Scene).isScene) {(scene as T.Scene).fog=this.fog}
-    this.color(this.fog.color,'background',p);this.fog.density=p.n('atmosphere',.16)*.11
+    this.color(this.fog.color,'background',p);this.fog.density=p.n('atmosphere',.5)*.11
     const mode=this.layout?.mode,words=this.layout?.words.length ?? 1
     const selected=Math.floor(p.beat/8)%Math.max(1,words)
     for(const letter of this.letters) {
@@ -154,12 +154,12 @@ export class Cinema2AfterburnScene {
       root.position.set(glyph.x,glyph.y,glyph.z);root.rotation.set(0,glyph.yaw,0);root.scale.set(glyph.scale,glyph.scale*AFTERBURN_CAP_HEIGHT,glyph.scale)
       root.visible=mode!=='sequential'||glyph.word===selected
       root.updateMatrix();letter.contact.matrix.multiplyMatrices(this.projection,root.matrix);letter.contact.visible=root.visible && this.shadow.opacity>0
-      this.color(letter.mesh.material.color,'structural',p);letter.mesh.material.color.multiplyScalar(1.3)
+      this.color(letter.mesh.material.color,'structural',p);letter.mesh.material.color.multiplyScalar(1.7)
       u.abMotion.value=1;u.abPhase.value=p.phase;u.abHeat.value=heat;u.abWidth.value=p.n('hotZoneWidth',.42);u.abConduction.value=Math.min(1,p.n('conductivity',.5)+p.mid*.25)
       u.abEmission.value=emission*8;u.abOxide.value=p.n('oxide',.32);u.abKick.value=p.kick;u.abSnare.value=p.snare;u.abDrop.value=p.drop
       this.color(u.abPrimary.value,'primary',p);this.color(u.abSecondary.value,'secondary',p);this.color(u.abAccent.value,'accent',p)
     }
-    for(const light of this.spill){this.color(light.color,'primary',p);light.intensity=p.n('lightSpill',.42)*emission*(2+heat*10+p.drop*3)}
+    for(const light of this.spill){this.color(light.color,'primary',p);light.intensity=p.n('lightSpill',.6)*emission*(.8+heat*10+p.kick*9+p.snare*5+p.drop*9)}
     const limit=quality==='low'?32:quality==='medium'?80:192
     this.sparks.count=Math.min(limit,Math.floor(limit*p.n('embers',.20)*(.3+heat+p.high*.65)))
     this.sparks.visible=emission>0 && this.sparks.count>0

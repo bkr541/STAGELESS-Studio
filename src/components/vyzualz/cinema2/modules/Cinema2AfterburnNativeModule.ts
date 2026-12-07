@@ -31,7 +31,7 @@ export const cinema2AfterburnNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
           }),value=>value.dispose())}catch(e){content?.dispose();report(e);return}
         }
         if(bridge){
-          bridge.draw(execution,{...CINEMA2_THREE_DEFAULT_OVERRIDES,environmentIntensity:.65+performance.n('reflection',.25)*.8})
+          bridge.draw(execution,{...CINEMA2_THREE_DEFAULT_OVERRIDES,environmentIntensity:.06+performance.n('reflection',.34)*.55})
           if(content&&revision!==content.rebuilds){revision=content.rebuilds;context.resources.reportGpuBytes(bridge.estimateGpuBytes())}
         }
       }}]},
