@@ -271,7 +271,7 @@ export class Cinema2ParameterState {
 
 /** Controls a scene no longer has. Values saved for them are ignored, so the rest of the saved settings still load. */
 function isRetiredCinema2Parameter(presetId: string, revision: number, key: string): boolean {
-  if (presetId === 'drmvyz.cinema2.graviton' && key === 'graviton-font') return true
+  if (presetId === 'drmvyz.cinema2.graviton' && ['graviton-font', 'graviton-text-depth', 'graviton-attraction-strength', 'graviton-repulsion-strength'].includes(key)) return true
   return isRetiredCinema2ModelPreviewParameter(presetId, revision, key)
 }
 

@@ -69,10 +69,9 @@ try {
     for(const layout of ['unified','depth','offset','sequential','orbit']){
       await api('setParameters',{text:'STAGELESS STUDIO',layout});await page.waitForTimeout(110);await api('advanceBy',.05);await capture(`layout-${layout}`)
     }
-    await api('setParameters',{font:'anton'});await page.waitForTimeout(110);await api('advanceBy',.05);await capture('font-anton')
     await restore();await page.waitForTimeout(110);await api('advanceBy',.05)
     for(const name of ['background','structural','primary','secondary','accent']){
-      if(name==='accent')await api('setParameters',{'shard-count':180})
+      if(name==='accent')await api('setParameters',{'shard-count':480})
       const before=await capture(`palette-${name}-before`)
       await api('setParameters',{[name]:[.08,.7,.98,1]});different(name,before,await capture(`palette-${name}`),.001)
       await api('setParameters',{[name]:defaults[`graviton-${name}`]})

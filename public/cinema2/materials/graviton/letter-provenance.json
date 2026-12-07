@@ -1,0 +1,34 @@
+{
+  "title": "Metal vent",
+  "author": "Luke.G (https://sketchfab.com/LukeCG)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "source": "https://sketchfab.com/3d-models/metal-vent-2f23e7a094b84f12bfc9f5e93877fbaf",
+  "sha256": "86719c32ecc336e3ed30694e232211bb30884da932dda2e1d08e02d9d2fdcef2",
+  "originalResolution": 1024,
+  "crop": {
+    "left": 150,
+    "top": 750,
+    "width": 768,
+    "height": 256
+  },
+  "maps": [
+    {
+      "role": "base",
+      "width": 768,
+      "height": 256,
+      "sha256": "b700ff76b451f28239f2b0f4a87fed0a79fdec47517a132504f1f2920847fcb8"
+    },
+    {
+      "role": "metal-rough",
+      "width": 768,
+      "height": 256,
+      "sha256": "0bda0295dc530c9cbc9ef14e621f0706ef8450e5ec6f443122cd09ffa6f17286"
+    },
+    {
+      "role": "normal",
+      "width": 768,
+      "height": 256,
+      "sha256": "0a73f32d3cac619c3f85c33bde4849aa7fcb0156e97c7d43b3f447385780e635"
+    }
+  ]
+}

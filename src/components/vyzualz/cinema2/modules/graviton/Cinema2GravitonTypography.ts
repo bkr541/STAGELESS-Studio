@@ -23,39 +23,54 @@ export function gravitonMetric(character: string, font: GravitonFont): GravitonM
 }
 export interface GravitonGlyph { key: string; character: string; index: number; word: number; x: number; y: number; z: number; yaw: number; scale: number; metric: GravitonMetric }
 export interface GravitonTextSettings { text: string; font: GravitonFont; tracking: number; spacing: number; size: number; layout: unknown }
+/** Default control values. Fit-to-stage is measured with these, so spacing and scale edits change the picture instead of being fitted away. */
+const FIT = { tracking: .04, spacing: .84, size: .65 }
+/** Extra advance per whitespace; opens faster above the default. */
+const wordGap = (spacing: number) => spacing <= FIT.spacing ? spacing * .4 : FIT.spacing * .4 + (spacing - FIT.spacing) * 1.4
+/** Letter Scale relative to the fitted size: about half at minimum, 1 at default, double at maximum. */
+const sizeGain = (size: number) => size <= FIT.size ? size / FIT.size : 1 + (size - FIT.size) / (1.5 - FIT.size)
 export function gravitonWords(text: string): readonly string[] { return text.trim().split(/\s+/u).filter(Boolean) }
 export function resolveGravitonLayout(settings: GravitonTextSettings) {
   const characters = Array.from(settings.text).slice(0, 64)
   const text = characters.join(''), words = gravitonWords(text), mode = words.length > 1 ? readLivewireLayout(settings.layout) : 'unified'
   const glyphs: GravitonGlyph[] = []
   let replacementCount = 0, index = 0
-  const groups = (mode === 'unified' ? [text] : words).map((word, wi) => {
-    let pen = 0, previous = ''
+  const place = (word: string, wi: number, tracking: number, spacing: number) => {
+    let pen = 0, previous = '', replaced = 0, position = index
     const group: GravitonGlyph[] = []
     for (const c of word) {
       const m = gravitonMetric(c, settings.font)
-      if (m.fallback) replacementCount++
+      if (m.fallback) replaced++
       const kern = settings.font === 'metal-vengeance' ? (fontMetrics.kerning as Record<string, number>)[`${previous}:${c}`] ?? 0 : 0
       pen += kern
-      if (c.trim() && m.bounds[2]! > m.bounds[0]!) group.push({ key: m.key, character: c, index, word: wi, x: pen + (m.bounds[0]! + m.bounds[2]!) / 2, y: (m.bounds[1]! + m.bounds[3]!) / 2, z: 0, yaw: 0, scale: 1, metric: m })
-      pen += m.advance + settings.tracking + (/\s/u.test(c) ? settings.spacing * .4 : 0)
-      previous = c; index++
+      if (c.trim() && m.bounds[2]! > m.bounds[0]!) group.push({ key: m.key, character: c, index: position, word: wi, x: pen + (m.bounds[0]! + m.bounds[2]!) / 2, y: (m.bounds[1]! + m.bounds[3]!) / 2, z: 0, yaw: 0, scale: 1, metric: m })
+      pen += m.advance + tracking + (/\s/u.test(c) ? wordGap(spacing) : 0)
+      previous = c; position++
     }
-    const left = Math.min(...group.map(g => g.x - (g.metric.bounds[2]! - g.metric.bounds[0]!) / 2))
-    const right = Math.max(...group.map(g => g.x + (g.metric.bounds[2]! - g.metric.bounds[0]!) / 2))
-    const bottom = Math.min(...group.map(g => g.metric.bounds[1]!))
-    const width = group.length ? right - left : 0
-    const scale = Math.min(settings.size, (mode === 'orbit' ? 6.2 / Math.max(2, words.length) : 6.2) / Math.max(.01, width), 1.5 / Math.max(.01, ...group.map(g => g.metric.bounds[3]! - bottom)))
-    return { group, left, right, bottom, scale, width }
+    const left = group.length ? Math.min(...group.map(g => g.x - (g.metric.bounds[2]! - g.metric.bounds[0]!) / 2)) : 0
+    const right = group.length ? Math.max(...group.map(g => g.x + (g.metric.bounds[2]! - g.metric.bounds[0]!) / 2)) : 0
+    const bottom = group.length ? Math.min(...group.map(g => g.metric.bounds[1]!)) : 0
+    const height = group.length ? Math.max(...group.map(g => g.metric.bounds[3]!)) - bottom : 0
+    return { group, left, right, bottom, height, width: right - left, replaced, end: position }
+  }
+  const groups = (mode === 'unified' ? [text] : words).map((word, wi) => {
+    const fit = place(word, wi, FIT.tracking, FIT.spacing)
+    const placed = place(word, wi, settings.tracking, settings.spacing)
+    index = placed.end; replacementCount += placed.replaced
+    const fitted = Math.min(FIT.size, (mode === 'orbit' ? 6.2 / Math.max(2, words.length) : 6.2) / Math.max(.01, fit.width), 1.5 / Math.max(.01, fit.height))
+    const scale = fitted * sizeGain(settings.size)
+    // The word grows and shrinks about its fitted centre, not up from its baseline.
+    return { ...placed, scale, baseline: -.65 - (scale - fitted) * placed.height / 2 }
   })
-  for (const [wi, { group, left, right, bottom, scale }] of groups.entries()) {
+  const apart = settings.spacing - FIT.spacing
+  for (const [wi, { group, left, right, bottom, scale, baseline }] of groups.entries()) {
     const t = groups.length < 2 ? 0 : wi / (groups.length - 1) * 2 - 1
     const yaw = mode === 'orbit' ? -t * .28 : 0
-    const x = mode === 'offset' ? t * 1.1 : mode === 'orbit' ? t * 2 : 0
-    const z = mode === 'depth' || mode === 'offset' ? t * (1.35 + settings.spacing * .22) : mode === 'orbit' ? .4 - .7 * t * t : 0
+    const x = mode === 'offset' ? t * (1.1 + apart * 1.1) : mode === 'orbit' ? t * (2 + apart * 1.1) : 0
+    const z = mode === 'depth' || mode === 'offset' ? t * (1.535 + apart * .8) : mode === 'orbit' ? .4 - .7 * t * t : 0
     for (const glyph of group) {
       const local = (glyph.x - (left + right) / 2) * scale
-      glyphs.push({ ...glyph, x: x + local * Math.cos(yaw), y: -.65 + (glyph.y - bottom) * scale, z: z - local * Math.sin(yaw), yaw, scale })
+      glyphs.push({ ...glyph, x: x + local * Math.cos(yaw), y: baseline + (glyph.y - bottom) * scale, z: z - local * Math.sin(yaw), yaw, scale })
     }
   }
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity]
@@ -75,11 +90,12 @@ export function createGravitonCameraFraming(state: Cinema2ParameterState): () =>
   return () => {
     if (revision === state.getPersistentRevision()) return cached
     revision = state.getPersistentRevision()
-    const result = resolveGravitonLayout({ text: String(get('text') ?? ''), font: get('font') === 'anton' ? 'anton' : 'metal-vengeance', tracking: Number(get('tracking')), spacing: Number(get('word-spacing')), size: Number(get('glyph-scale')), layout: get('layout') })
+    const result = resolveGravitonLayout({ text: String(get('text') ?? ''), font: get('font') === 'anton' ? 'anton' : 'metal-vengeance', tracking: Number(get('tracking')), spacing: Number(get('word-spacing')), size: FIT.size, layout: get('layout') })
     const { min, max } = result.bounds
-    // Include the maximum allowed field/impact envelope and every text layout in the shared camera fit.
-    const extent = Number(get('field-radius') ?? .6), repulsion = Number(get('repulsion-strength') ?? .62)
-    const x = Math.max(3.8 + extent * 1.2 + repulsion * .6, (max[0]-min[0])/2 + 1.4), y = Math.max(2.15, (max[1]-min[1])/2 + 1.4)
+    // Include the field/impact envelope and every text layout in the shared camera fit. Letter Scale, Gravity Strength and Capture Distance are left out
+    // on purpose: fitting them would zoom the camera and cancel the change the user asked for.
+    const extent = Number(get('field-radius') ?? .6)
+    const x = Math.max(3.8 + extent * 1.2 + .37, (max[0]-min[0])/2 + 1.4), y = Math.max(2.15, (max[1]-min[1])/2 + 1.4)
     cached = { min: [-x,-y,-2.8], max: [x,y,2.8], target: [0,0,0],
       basePosition: result.mode === 'depth' || result.mode === 'offset' ? [.25,3.6,10.5] : [.85,.8,9.5], orbitArcDegrees: 6 }
     return cached

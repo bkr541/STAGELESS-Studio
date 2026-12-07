@@ -34,6 +34,7 @@ export class Cinema2GravitonPerformance {
   high = 0
   build = 0
   drop = 0
+  flash = 0
   mid = 0
   motif = 0
   moving = false
@@ -47,7 +48,7 @@ export class Cinema2GravitonPerformance {
     this.value = name => parameters.get(name)
     this.n = (name, fallback, min = 0, max = 1) => {
       const freeze = parameters.getAuthored('motion') === 0 || parameters.getAuthored('motionSafety') === 'lockoff'
-      const spatial = ['fieldRadius','inclinationSpread','attractionStrength','repulsionStrength','captureDistance'].includes(name)
+      const spatial = ['fieldRadius','inclinationSpread','gravityStrength','captureDistance'].includes(name)
       const authored = freeze && spatial || parameters.getAuthored('reactivity') === 0
       const v = authored ? parameters.getAuthored(name) : HARD_ZERO.has(name) && parameters.getAuthored(name) === 0 ? 0 : parameters.get(name)
       return typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback
@@ -56,7 +57,7 @@ export class Cinema2GravitonPerformance {
     const identity = JSON.stringify([frame.contextGeneration, frame.transport?.trackId, frame.audio?.upstream.sourceId, frame.audio?.upstream.publisherId,
       frame.audio?.discontinuity.generation, frame.audio?.upstream.analysisRevision, frame.audio?.upstream.timelineRevision, frame.transport?.sourcePresent])
     const reset = identity !== this.identity || (this.lastTime != null && (time < this.lastTime - .035 || time - this.lastTime > Math.max(1, frame.deltaTimeSec * 6)))
-    if (reset) { this.clock.reset(); this.policy.reset(); this.controller.reset(); this.lastBeat = null; this.pressure = 0; this.phase = .18; this.kick = this.snare = this.drop = 0 }
+    if (reset) { this.clock.reset(); this.policy.reset(); this.controller.reset(); this.lastBeat = null; this.pressure = 0; this.phase = .18; this.kick = this.snare = this.drop = this.flash = 0 }
     const paused = frame.transport?.paused === true && !reset
     const active = frame.transport?.playing === true && frame.transport.animationActive && !paused
     this.moving = active
@@ -93,13 +94,15 @@ export class Cinema2GravitonPerformance {
       this.mid = signal('mid')
       this.build = auto ? signal('build') : 0
       this.drop = auto ? signal('drop') * motion : 0
+      // Light, not movement: Motion Amount does not scale it; Reduced motion halves it.
+      this.flash = Math.max(signal('kick'), auto ? signal('drop') : 0) * (parameters.get('motionSafety') === 'reduced' ? .5 : 1)
       const targetPressure = (signal('sub') * .38 + this.build * .35) * motion
       this.pressure += (targetPressure - this.pressure) * (1 - Math.exp(-dt / .45))
     }
     // Explicit zero is authoritative even on pause.
-    if (reactivity === 0) this.pressure = this.kick = this.snare = this.high = this.mid = this.build = this.drop = 0
+    if (reactivity === 0) this.pressure = this.kick = this.snare = this.high = this.mid = this.build = this.drop = this.flash = 0
     this.identity = identity; this.lastTime = time; this.lastBeat = beat; this.previousPattern = this.pattern; this.revision = revision; this.beat = beat; this.resetFrame = reset
   }
-  inspect() { return { ...this.policy.inspect(), activePattern: this.pattern, phase: this.phase, radialPressure: this.pressure, weights: [...this.weights] } }
+  inspect() { return { ...this.policy.inspect(), activePattern: this.pattern, phase: this.phase, radialPressure: this.pressure, flash: this.flash, weights: [...this.weights] } }
   reset() { this.identity = ''; this.lastTime = this.lastBeat = null; this.clock.reset(); this.policy.reset(); this.controller.reset() }
 }

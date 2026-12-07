@@ -132,7 +132,7 @@ describe('GRAVITON musical authority',()=>{
 it('builds real supplied font geometry, caches edits, honors effect zeros and disposes resources',()=>{
   const bytes=readFileSync('public/cinema2/fonts/graviton.ttf'),font=opentype.parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength))
   const root=new THREE.Group(),library={THREE} as unknown as Cinema2ThreeLibrary,r=runner({text:'B8O0',font:'metal-vengeance',fieldGlow:0,particleDensity:0,shardTrail:0,shadow:0})
-  const scene=new Cinema2GravitonScene(library,root,{font,textures:Array.from({length:4},()=>new THREE.Texture())});r.step(0);scene.apply(r.p,'low')
+  const scene=new Cinema2GravitonScene(library,root,{font,textures:Array.from({length:7},()=>new THREE.Texture())});r.step(0);scene.apply(r.p,'low')
   const before=scene.inspect();expect(before.glyphCount).toBe(4);expect(scene.estimateGpuBytes()).toBeGreaterThan(10000)
   scene.apply(r.p,'low');expect(scene.inspect().rebuilds).toBe(before.rebuilds);expect(scene.inspect().particleCount).toBe(0)
   let disposed=0;root.traverse(o=>{const m=o as THREE.Mesh;if(m.isMesh)m.geometry.addEventListener('dispose',()=>disposed++)})
@@ -145,8 +145,8 @@ it('keeps all ten field routes finite, deterministic, distinct and clear of the 
   for(const pattern of GRAVITON_PATTERNS){
     r.step(0,{pattern:pattern.value},{transport:{playing:false,paused:false,sourcePresent:false,animationActive:false,analysisActive:false,timeSec:0,trackId:null}})
     const signature:number[]=[]
-    for(const limit of [0,1]){r.values.fieldRadius=limit;r.values.captureDistance=limit;r.values.repulsionStrength=limit;r.values.inclinationSpread=limit
-      for(let i=0;i<180;i++){
+    for(const limit of [0,1]){r.values.fieldRadius=limit;r.values.captureDistance=limit;r.values.gravityStrength=limit;r.values.inclinationSpread=limit
+      for(let i=0;i<480;i++){
         gravitPose(i,1.2,r.p,bounds,out);expect(Array.from(out).every(Number.isFinite)).toBe(true)
         expect(Math.hypot(out[0]!/(2.7+.24+limit*.6+.18),out[1]!/(.7+.24+limit*.6+.18))).toBeGreaterThanOrEqual(.99999)
         if(i<3)signature.push(...out)
@@ -159,7 +159,7 @@ it('keeps all ten field routes finite, deterministic, distinct and clear of the 
 
 it('keeps live numeric extremes finite, budgets populations and releases replaced glyph geometry',()=>{
   const bytes=readFileSync('public/cinema2/fonts/graviton.ttf'),font=opentype.parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength))
-  const root=new THREE.Group(),r=runner({text:'B8O0',font:'metal-vengeance'}),scene=new Cinema2GravitonScene({THREE} as unknown as Cinema2ThreeLibrary,root,{font,textures:Array.from({length:4},()=>new THREE.Texture())})
+  const root=new THREE.Group(),r=runner({text:'B8O0',font:'metal-vengeance'}),scene=new Cinema2GravitonScene({THREE} as unknown as Cinema2ThreeLibrary,root,{font,textures:Array.from({length:7},()=>new THREE.Texture())})
   let now=0
   const timer=vi.spyOn(performance,'now').mockImplementation(()=>now)
   try {
@@ -174,7 +174,7 @@ it('keeps live numeric extremes finite, budgets populations and releases replace
       }
       delete r.values[name]
     }
-    r.values.shardCount=180;scene.apply(r.p,'low');expect(scene.inspect().shardCount).toBe(60)
+    for(const [quality,cap] of [['low',160],['medium',320],['high',480]] as const){r.values.shardCount=480;scene.apply(r.p,quality);expect(scene.inspect().shardCount).toBe(cap)}
     let released=0;root.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh)mesh.geometry.addEventListener('dispose',()=>released++)})
     for(const text of ['A','STAGELESS STUDIO','B8O0','']){r.values.text=text;scene.apply(r.p,'low');now+=100;scene.apply(r.p,'low')}
     expect(released).toBeGreaterThan(0);expect(scene.inspect().glyphCount).toBe(0)
@@ -196,4 +196,89 @@ it.each([90,142,150,156])('uses the shared %s BPM clock without manufacturing tr
   r.step(4.05,{patternChange:true},{audio:null,mood:null,transport:{playing:true,paused:false,sourcePresent:true,animationActive:true,analysisActive:true,timeSec:4.05,trackId:'live-no-grid'}})
   r.step(4.1,{}, {audio:null,mood:null,transport:{playing:true,paused:false,sourcePresent:true,animationActive:true,analysisActive:true,timeSec:4.1,trackId:'live-no-grid'}})
   expect(r.p.pattern).toBe('attraction');expect(r.p.phase).toBeLessThan(before);expect(r.p.inspect().patternControlsAutomatic).toBe(false)
+})
+
+function liveScene(initial:Record<string,unknown>={}){
+  const bytes=readFileSync('public/cinema2/fonts/graviton.ttf'),font=opentype.parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength))
+  const root=new THREE.Group(),r=runner({text:'SAY IT',font:'metal-vengeance',...initial})
+  const scene=new Cinema2GravitonScene({THREE} as unknown as Cinema2ThreeLibrary,root,{font,textures:Array.from({length:7},()=>new THREE.Texture())})
+  r.step(0);scene.apply(r.p,'high')
+  const letters=()=>root.getObjectByName('graviton-editable-hero')!.children
+  const material=()=>(letters()[0]!.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial
+  return {root,r,scene,letters,material}
+}
+describe('GRAVITON letter material',()=>{
+  it('ships the credited "Metal vent" maps unchanged and puts them on the letters only',()=>{
+    const folder='public/cinema2/materials/graviton',record=JSON.parse(readFileSync(`${folder}/letter-provenance.json`,'utf8')) as {author:string;license:string;maps:{role:string;sha256:string}[]}
+    expect(record.license).toContain('CC-BY-4.0')
+    expect(readFileSync('public/cinema2/licenses/GRAVITON-Metal-Vent.txt','utf8')).toContain('Luke.G')
+    for(const map of record.maps)expect(createHash('sha256').update(readFileSync(`${folder}/letter-${map.role}.webp`)).digest('hex')).toBe(map.sha256)
+    const textures=Array.from({length:7},()=>new THREE.Texture()),root=new THREE.Group(),r=runner({text:'A'})
+    const scene=new Cinema2GravitonScene({THREE} as unknown as Cinema2ThreeLibrary,root,{font:opentype.parse(new Uint8Array(readFileSync('public/cinema2/fonts/graviton.ttf')).buffer),textures})
+    r.step(0);scene.apply(r.p,'high')
+    const letter=(root.getObjectByName('graviton-editable-hero')!.children[0]!.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial
+    const shard=(root.getObjectByName('graviton-faceted-orbital-cohorts') as THREE.Mesh).material as THREE.MeshStandardMaterial
+    expect([letter.map,letter.metalnessMap,letter.roughnessMap,letter.normalMap]).toEqual([textures[4],textures[5],textures[5],textures[6]])
+    expect(shard.map).toBe(textures[0]);expect(letter.roughness).toBeCloseTo(1,5)
+    scene.dispose()
+  })
+})
+describe('GRAVITON controls',()=>{
+  it('has one Gravity Strength, no Text Depth, and still loads settings saved with the removed controls',()=>{
+    for(const name of ['text-depth','attraction-strength','repulsion-strength'])expect(parameter(name)).toBeUndefined()
+    expect(parameter('gravity-strength').label).toBe('Gravity Strength')
+    expect(parameter('shard-count').max).toBe(480)
+    const compiled=cinema2NativePresetRegistry.compile(CINEMA2_GRAVITON_PRESET_ID);if(!compiled.ok)throw Error(JSON.stringify(compiled.diagnostics))
+    const old=JSON.parse(new Cinema2ParameterState(compiled.plan.parameters).serialize())
+    Object.assign(old.values,{'graviton-text-depth':.9,'graviton-attraction-strength':.2,'graviton-repulsion-strength':.8})
+    expect(new Cinema2ParameterState(compiled.plan.parameters).restore(old).ok).toBe(true)
+  })
+  it('applies spacing and scale edits on the next frame, reusing the letter meshes',()=>{
+    const {r,scene,letters}=liveScene()
+    const meshes=[...letters()],gap=()=>letters()[1]!.position.x-letters()[0]!.position.x
+    let before=gap();r.values.tracking=.5;scene.apply(r.p,'high');expect(gap()).toBeGreaterThan(before)
+    before=letters()[0]!.scale.x;r.values.glyphScale=1.5;scene.apply(r.p,'high');expect(letters()[0]!.scale.x).toBeCloseTo(before*2,5)
+    expect(letters()).toEqual(meshes);scene.dispose()
+  })
+  it('changes the picture across the whole Letter Scale, Letter Spacing and Word Spacing ranges',()=>{
+    const width=(patch:Partial<typeof settings>&{text?:string})=>{const b=resolveGravitonLayout({...settings,size:.65,...patch}).bounds;return b.max[0]-b.min[0]}
+    for(const text of ['GRAVITON','STAGELESS STUDIO']){
+      const sizes=[.35,.5,.65,1,1.25,1.5].map(size=>width({text,size}))
+      sizes.slice(1).forEach((w,i)=>expect(w).toBeGreaterThan(sizes[i]!*1.1))
+      expect(width({text,tracking:.5})).toBeGreaterThan(width({text,tracking:.04})*1.2)
+    }
+    expect(width({text:'SAY IT',spacing:3})).toBeGreaterThan(width({text:'SAY IT',spacing:.84})+1.5)
+    // Word spacing never shrinks the letters.
+    expect(resolveGravitonLayout({...settings,text:'SAY IT',spacing:3}).glyphs[0]!.scale).toBe(resolveGravitonLayout({...settings,text:'SAY IT',spacing:0}).glyphs[0]!.scale)
+    for(const layout of ['depth','offset','orbit']){
+      const apart=(spacing:number)=>{const g=resolveGravitonLayout({...settings,text:'SAY IT',layout,spacing}).glyphs,a=g[0]!,b=g[g.length-1]!;return Math.abs(b.x-a.x)+Math.abs(b.z-a.z)}
+      expect(apart(3)).toBeGreaterThan(apart(.84)+2)
+    }
+  })
+  it('scatters shards through the space at maximum Capture Distance',()=>{
+    const r=runner(),out=new Float64Array(4),bounds={x:3,y:.8,z:.4,cy:0}
+    r.step(0)
+    const sample=(captureDistance:number)=>{r.values.captureDistance=captureDistance;return Array.from({length:480},(_,i)=>{gravitPose(i,1.2,r.p,bounds,out);return [out[0]!,out[1]!,out[2]!] as const})}
+    const near=sample(.3),far=sample(1),beyond=(points:typeof near)=>points.filter(([x,y])=>Math.abs(x)>8||Math.abs(y)>4.5).length
+    expect(beyond(near)).toBe(0);expect(beyond(far)).toBeGreaterThan(80);expect(beyond(far)).toBeLessThan(400)
+    expect(Math.min(...far.map(p=>p[2]))).toBeLessThan(-5);expect(Math.max(...far.map(p=>p[2]))).toBeGreaterThan(2.5)
+  })
+  it('flashes letters and shards on a kick only while Flash Accents is on',()=>{
+    const {r,scene,material}=liveScene({kick:1});const shards=()=>(scene as unknown as {shardMetal:THREE.MeshStandardMaterial}).shardMetal
+    r.step(.05);expect(r.p.flash).toBeGreaterThan(.5)
+    r.values.flashAccents=true;scene.apply(r.p,'high');const lit=[material().emissiveIntensity,shards().emissiveIntensity]
+    r.values.flashAccents=false;scene.apply(r.p,'high')
+    expect(lit[0]!).toBeGreaterThan(material().emissiveIntensity*4);expect(lit[1]!).toBeGreaterThan(.5);expect(shards().emissiveIntensity).toBe(0)
+    scene.dispose()
+  })
+  it('drives Light Spill, Field Glow and Particle Density independently, each removed at zero',()=>{
+    const {root,r,scene}=liveScene({fieldGlow:1,lightSpill:0,particleDensity:1})
+    const spill=()=>(scene as unknown as {spill:{strength:{value:number}}}).spill.strength.value
+    const halos=()=>root.children.filter(o=>o.name==='graviton-field-glow') as THREE.Mesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>[]
+    expect(spill()).toBe(0);expect(halos().every(h=>h.visible&&h.material.opacity>.5)).toBe(true)
+    expect(scene.inspect().particleCount).toBe(1200)
+    Object.assign(r.values,{fieldGlow:0,lightSpill:1,particleDensity:0});scene.apply(r.p,'high')
+    expect(spill()).toBeGreaterThan(.6);expect(halos().every(h=>!h.visible)).toBe(true);expect(scene.inspect().particleCount).toBe(0)
+    scene.dispose();expect(root.children).toHaveLength(0)
+  })
 })

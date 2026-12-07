@@ -1,0 +1,13 @@
+GRAVITON / letter surface material
+
+"Metal vent" by Luke.G (https://sketchfab.com/LukeCG)
+Source: https://sketchfab.com/3d-models/metal-vent-2f23e7a094b84f12bfc9f5e93877fbaf
+License: Creative Commons Attribution 4.0 (CC BY 4.0)
+http://creativecommons.org/licenses/by/4.0/
+
+Changes: only the model's base color, metallic/roughness and normal textures are
+used, cropped to a 768x256 region and re-encoded as lossless WebP. The geometry
+is not used. The scene tints and lights the material.
+
+CC BY 4.0 permits commercial use and requires this credit wherever the material
+is distributed. Hashes are in materials/graviton/letter-provenance.json.

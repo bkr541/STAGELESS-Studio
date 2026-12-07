@@ -22,6 +22,7 @@ import { cinema2MosaicNativeModuleDefinition } from './Cinema2MosaicNativeModule
 import { cinema2ColossusNativeModuleDefinition } from './Cinema2ColossusNativeModule'
 import { cinema2ExoskeletonNativeModuleDefinition } from './Cinema2ExoskeletonNativeModule'
 import { cinema2MonumentNativeModuleDefinition } from './Cinema2MonumentNativeModule'
+import { cinema2HaumeaNativeModuleDefinition } from './Cinema2HaumeaNativeModule'
 import { cinema2CrystalDustNativeModuleDefinition } from './Cinema2CrystalDustNativeModule'
 import { cinema2GravityFieldNativeModuleDefinition } from './Cinema2GravityFieldNativeModule'
 import { cinema2IonFieldNativeModuleDefinition } from './Cinema2IonFieldNativeModule'
@@ -444,3 +445,6 @@ if (!opendecksRegistration.ok) throw new Error('Cinema OPENDECKS module registra
 
 const gravitonRegistration = cinema2NativeModuleRegistry.register(cinema2GravitonNativeModuleDefinition)
 if (!gravitonRegistration.ok) throw new Error('Cinema GRAVITON module registration failed.')
+
+const haumeaRegistration = cinema2NativeModuleRegistry.register(cinema2HaumeaNativeModuleDefinition)
+if (!haumeaRegistration.ok) throw new Error(haumeaRegistration.diagnostics.map(d => d.message).join("; "))

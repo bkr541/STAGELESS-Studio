@@ -922,6 +922,25 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
+    "id": "cinema2-haumea",
+    "kind": "model",
+    "compression": "none",
+    "license": "CC-BY-4.0",
+    "attribution": "Haumea (dwarf planet) by ADITYA 3D (https://sketchfab.com/aditya299792), https://sketchfab.com/3d-models/haumea-dwarf-planet-917aeb65318f4acba0c84665af7e660c, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Supplied GLB shipped byte-for-byte unchanged. STAGELESS adds runtime scene framing, neutral lighting and musical choreography; source geometry, texture pixels, ring points, moons and animation tracks are preserved.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/haumea-dwarf-planet.glb",
+        "bytes": 4385648,
+        "triangles": 31740
+      }
+    },
+    "gpuBytes": {
+      "high": 19726958,
+      "medium": 19726958,
+      "low": 19726958
+    }
+  },
+  {
     "id": "cinema2-interface",
     "kind": "model",
     "compression": "none",

@@ -13,7 +13,7 @@ const MAPPED_BY_RULE = 'The preset maps this saved value to its targets through 
 export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.freeze({
   graviton: Object.freeze({
     'graviton-reactivity': 'User-owned musical gain.',
-    ...Object.fromEntries(['tracking','word-spacing','glyph-scale','text-depth'].map(name => [`graviton-${name}`, 'Authored font layout or extrusion; modulation would rebuild glyph geometry.'])),
+    ...Object.fromEntries(['tracking','word-spacing','glyph-scale'].map(name => [`graviton-${name}`, 'Authored font layout; modulation would move the typography every frame.'])),
   }),
   afterburn: Object.freeze({
     'afterburn-reactivity': 'User-owned musical gain; never self-modulated.',
@@ -130,6 +130,10 @@ export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Reco
     'monument-line-spacing': 'Authored geometry, fit, typography or modulation authority; never changed by Auto Performance.',
     'monument-pedestal-height': 'Authored geometry, fit, typography or modulation authority; never changed by Auto Performance.',
     'monument-hall-depth': 'Authored geometry, fit, typography or modulation authority; never changed by Auto Performance.',
+  }),
+  haumea: Object.freeze({
+    'haumea-reactivity': 'User-owned strength of the shared choreography, not an automation target.',
+    'haumea-ring-size': 'Fixed perspective point size preserves the source ring readability.',
   }),
   'crystal-dust': Object.freeze({
     'crystal-dust-reactivity': 'User-owned modulation authority.',

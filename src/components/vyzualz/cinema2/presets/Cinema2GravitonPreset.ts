@@ -25,7 +25,7 @@ const parameters: Cinema2ParameterManifest[]=[
   slider('reactivity','Music Reactivity','master-controls',3,.7,'Gain of all musical pressure, event and orbit lanes. Zero suppresses them.'),
   {...template.parameters!.find(p=>p.id===id('motion-safety'))!,designParentGroup:'master-controls',group:'Playback',order:4},
   slider('motion','Motion Amount','master-controls',5,.75,'Orbit travel and transient motion; zero holds the phase.'),
-  toggle('flash-accents','Flash Accents','master-controls',6,true,'Permit bounded localized kick and drop highlights.'),
+  toggle('flash-accents','Flash Accents','master-controls',6,true,'Flash the letters and shards on each kick and drop while music plays.'),
   {...base('text','Text','design',0,'Editable metal typography, up to 64 Unicode characters. Unsupported glyphs use Anton or ?.'),type:'string',defaultValue:'GRAVITON',metadata:{sourceInput:'text'},modulatable:false,choreographable:false},
   {...choice('pattern','Pattern','design',0,'attraction',GRAVITON_PATTERNS,'Authored field route. Manual selection establishes the base immediately.'),group:'Pattern'},
   {...toggle('pattern-change','Pattern Change','design',1,false,'Advance on fresh shared musical events, independently of Music Reactivity.'),group:'Pattern'},
@@ -34,19 +34,17 @@ const parameters: Cinema2ParameterManifest[]=[
   {...slider('camera-amount','Camera Amount','design',4,.25,'Scale all camera travel; zero restores the fitted authored view.'),group:'Camera',modulatable:false,choreographable:false},
   {...choice('layout','Layout','design',5,'unified',GRAVITON_LAYOUT_OPTIONS,'Suspended multiword composition; desktop editing only.'),group:'Typography',metadata:{typographyWords:{text:id('text')},desktopOnly:true}},
   {...slider('tracking','Letter Spacing','design',6,.04,'Additional advance between glyphs.',-.15,.5),group:'Typography',modulatable:false,choreographable:false},
-  {...slider('word-spacing','Word Spacing','design',7,.84,'Whitespace advance and separation of grounded word groups.',.55,1.2),group:'Typography',modulatable:false,choreographable:false},
-  {...slider('glyph-scale','Letter Scale','design',8,.65,'Glyph scale before bounds-based fit.',.35,1.5),group:'Typography',modulatable:false,choreographable:false},
+  {...slider('word-spacing','Word Spacing','design',7,.84,'Gap between words, or separation of the word groups. Needs two or more words.',0,3),group:'Typography',modulatable:false,choreographable:false},
+  {...slider('glyph-scale','Letter Scale','design',8,.65,'Size of the letters, from about half to double the fitted size.',.35,1.5),group:'Typography',modulatable:false,choreographable:false},
   slider('animation-rate','Animation Rate','design',9,.5,'Bounded beat-relative orbital-cycle speed.'),
-  {...slider('text-depth','Text Depth','design',10,.36,'Rebuild glyph extrusion: 0.16–0.91 glyph units.'),modulatable:false,choreographable:false,metadata:{rebuildGeometry:true}},
   ...([
     ['field-radius','Field Radius',.6,'Extent of the three inclined orbital populations.'],
     ['orbital-speed','Orbital Speed',.42,'Beat-relative angular velocity, independent of Pattern Change.'],
     ['inclination-spread','Inclination Spread',.42,'Physical depth and inclination of the orbital populations.'],
-    ['attraction-strength','Attraction Strength',.54,'Contraction toward the safe glyph envelope.'],
-    ['repulsion-strength','Repulsion Strength',.62,'Bounded outward wave and kick/drop release.'],
-    ['capture-distance','Capture Distance',.3,'Minimum physical and projected clearance from text.'],
-  ] as const).map(([name,label,value,description],i)=>slider(name,label,'design',12+i,value,description)),
-  {...slider('shard-count','Shard Count','design',11,100,'Instanced shard population; quality budgets cap at 60/120/180.',24,180),type:'integer',step:1},
+    ['gravity-strength','Gravity Strength',.58,'Pull toward the letters and push away from them, including kick and drop release.'],
+    ['capture-distance','Capture Distance',.3,'Clearance from the text; high values scatter shards through the whole space, some beyond the frame.'],
+  ] as const).map(([name,label,value,description],i)=>slider(name,label,'design',11+i,value,description)),
+  {...slider('shard-count','Shard Count','design',10,100,'Instanced shard population; quality budgets cap at 160/320/480.',24,480),type:'integer',step:1},
   ...([
     ['bloom','Bloom',.25,'Shared HDR bloom of orbital highlights.'],['atmosphere','Atmosphere',.1,'Native scene depth fog; zero removes contribution.'],
     ['reflection','Reflection Strength',.25,'Shared reflective floor and environment reflection.'],['shadow','Shadow Strength',.55,'Contrast of projected geometric glyph contact shadows.'],
@@ -61,7 +59,7 @@ const parameters: Cinema2ParameterManifest[]=[
   ] as const).map(([name,label,hex],i):Cinema2ParameterManifest=>({...base(name,label,'palette',i,`Independent ${label.toLowerCase()} color.`),type:'color',defaultValue:[parseInt(hex.slice(1,3),16)/255,parseInt(hex.slice(3,5),16)/255,parseInt(hex.slice(5,7),16)/255,1],modulatable:false,choreographable:false})),
 ]
 const bindings:Record<string,ReturnType<typeof ref>>={}
-const names=['auto-performance','bpm-sync','master-intensity','reactivity','motion-safety','motion','flash-accents','text','pattern','pattern-change','trigger','layout','tracking','word-spacing','glyph-scale','animation-rate','text-depth','field-radius','shard-count','orbital-speed','inclination-spread','attraction-strength','repulsion-strength','capture-distance','atmosphere','reflection','shadow','light-spill','field-glow','shard-trail','particle-density','metallic-reflection','background','structural','primary','secondary','accent']
+const names=['auto-performance','bpm-sync','master-intensity','reactivity','motion-safety','motion','flash-accents','text','pattern','pattern-change','trigger','layout','tracking','word-spacing','glyph-scale','animation-rate','field-radius','shard-count','orbital-speed','inclination-spread','gravity-strength','capture-distance','atmosphere','reflection','shadow','light-spill','field-glow','shard-trail','particle-density','metallic-reflection','background','structural','primary','secondary','accent']
 for(const name of names)bindings[name.replace(/-([a-z])/g,(_,c:string)=>c.toUpperCase())]=ref(name)
 const moduleTarget=(property:string)=>({kind:'module' as const,ref:cinema2Ref(module.id),property})
 const ruleId=(n:string)=>cinema2StableId<Cinema2ChoreographyRuleId>(`graviton-${n}`)
@@ -93,6 +91,6 @@ export const CINEMA2_GRAVITON_PRESET_MANIFEST=withCinema2MoodDrives(manifest,{id
   {id:'bloom-activity',source:'mood.activity',target:cinema2AutoTargets.effect('graviton-bloom-effect','intensity'),operation:'multiply',value:.3},
   {id:'floor-activity',source:'mood.activity',target:cinema2AutoTargets.effect('graviton-reflective-floor','reflectivity'),operation:'multiply',value:.2},
   {id:'finish-calm',source:'mood.calm',target:cinema2AutoTargets.effect('graviton-finish-effect','mix'),operation:'multiply',value:.1},
-  {id:'capture-build',source:'mood.tense',target:cinema2AutoTargets.module(module.id,'attractionStrength'),operation:'add',value:.12},
+  {id:'capture-build',source:'mood.tense',target:cinema2AutoTargets.module(module.id,'gravityStrength'),operation:'add',value:.12},
   {id:'cohort-peak',source:'mood.peak',target:cinema2AutoTargets.module(module.id,'inclinationSpread'),operation:'add',value:.16},
 ]})
