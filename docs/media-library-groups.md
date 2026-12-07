@@ -29,10 +29,12 @@ fields and clean group headings. No production build was run for this change.
 The 3D Models tab lists two further groups below the models: **Materials** (the
 built-in presets plus materials imported on this device) and **Surface Texture**
 (the choices of the editor's Surface texture control). Each has its own search
-and grid/list control. The cards are for reference only; surfaces are still
-applied from the model editor.
+and grid/list control. Picking a card shows the surface on a
+rounded-edge block in the Media Preview, which can be dragged to orbit, zoomed
+and panned like a 3D model (Fit Model and Reset Camera work too). Previewing does
+not change any model; surfaces are still applied from the model editor.
 
-Thumbnails show each surface on a sphere under the editor viewport's default
+Thumbnails show each surface on the same block under the editor viewport's default
 lights. Built-in thumbnails are static files in `public/model-swatches/`;
 regenerate them with `node scripts/model-assets/render-material-swatches.mjs`
 after changing a material, a texture or the viewport lighting. A test fails when

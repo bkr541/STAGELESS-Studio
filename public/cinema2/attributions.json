@@ -177,20 +177,6 @@
       "origin": "Original ImageGen macro eye created for EVERYWHERE using the supplied wall of CRTs as art direction."
     },
     {
-      "id": "cinema2-faultline-rock",
-      "kind": "model",
-      "license": "CC-BY-NC-4.0",
-      "attribution": "Crystal stone (rock) by GenEugene (https://sketchfab.com/geneugene), CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/). Source: https://sketchfab.com/3d-models/crystal-stone-rock-1ad829e2f464446fa4945562ab611255. Owner-supplied GLB retained byte-for-byte. Preserved legacy FAULTLINE material source; the Tectonic Divide default uses procedural graphite and does not acquire this asset or its embedded maps.",
-      "origin": "Owner-supplied crystal_stone_rock.glb, SHA-256 15dfa99a0b2f9dfb253ab0ade618206bd9aeff271de5579753fa8320671e2f2d. Original geometry, embedded 1024px PNG maps, material factors and embedded license metadata preserved. No source simplification or texture recompression. Non-commercial license retained; scene remains under review."
-    },
-    {
-      "id": "cinema2-faultline-rock-big",
-      "kind": "model",
-      "license": "CC-BY-4.0",
-      "attribution": "Rock_big by irs1182 (https://sketchfab.com/irs1182), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Source: https://sketchfab.com/3d-models/rock-big-f869bd3e6526494a957f831c522bd655. Owner-supplied rock_big.glb retained byte-for-byte. FAULTLINE uses its Default PBR material on the structural floor and rear wall; the source rock mesh is not displayed.",
-      "origin": "Owner-supplied /Downloads/rock_big.glb; SHA-256 787830afa33699e733941325c9a9a346e2a8742c72a3ce4e4edf2f917f85ea17. Authored albedo, normal, shared occlusion/roughness/metalness maps and material factors preserved. Original embedded attribution retained."
-    },
-    {
       "id": "cinema2-golden-roots",
       "kind": "model",
       "license": "generated-in-house",

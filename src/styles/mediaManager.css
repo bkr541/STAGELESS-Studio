@@ -1293,7 +1293,6 @@
 .mm-model-library[data-expanded='false'] { height: auto; }
 .mm-visual-library-group { flex: 0 0 auto; min-width: 0; }
 .mm-surface-sheet { margin: 0; padding: 0; list-style: none; }
-.mm-model-card-select.mm-surface-card { cursor: default; }
 .mm-model-count { margin-left: auto; letter-spacing: normal; color: var(--color-text-muted); }
 .mm-model-card { position: relative; min-width: 0; overflow: hidden; border: 1px solid var(--az-border, #273b45); border-radius: 6px; }
 .mm-model-card-select { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0; border: 0; color: inherit; background: var(--az-bg, #10181d); cursor: pointer; }

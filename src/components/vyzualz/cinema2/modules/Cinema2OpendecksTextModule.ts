@@ -1,11 +1,10 @@
+import { bundledGlyphShapes, bundledGlyphMetric, type BundledFont } from './typography/Cinema2BundledGlyphContours'
 import type * as THREE from 'three'
 import { cinema2StableId, type Cinema2ModuleTypeId } from '../contracts/Cinema2NativePresetManifest'
 import { Cinema2BeatChangeSequencer, Cinema2BeatPosition } from './Cinema2BeatQuantizedChange'
 import type { Cinema2ModuleFrameReadContext, Cinema2ModuleUpdateContext } from './Cinema2ModuleContracts'
 import { cinema2TextTransitionsEnabled, smooth, staggered } from './Cinema2TextChangeTransition'
 import { createCinema2ThreeSceneModuleDefinition } from './Cinema2ThreeSceneModule'
-import { faultlineShapes } from './faultline/Cinema2FaultlineGeometry'
-import { faultlineMetric, type FaultlineFont } from './faultline/Cinema2FaultlineTypography'
 import type { Cinema2ThreeLibrary } from './three/Cinema2ThreeLibrary'
 
 export const CINEMA2_OPENDECKS_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('opendecks')
@@ -77,7 +76,7 @@ export function buildOpendecksLetters(library: Cinema2ThreeLibrary, { text, font
   const { THREE } = library
   const box = CINEMA2_OPENDECKS_TEXT_WINDOW
   const tracking = 0.04
-  const glyphs = Array.from(text).map(character => ({ character, ...faultlineMetric(character, font as FaultlineFont) }))
+  const glyphs = Array.from(text).map(character => ({ character, ...bundledGlyphMetric(character, font as BundledFont) }))
   const advance = glyphs.reduce((sum, glyph) => sum + glyph.metric.advance + tracking, 0) - (glyphs.length ? tracking : 0)
   let minY = Infinity, maxY = -Infinity
   for (const glyph of glyphs) if (glyph.character.trim() && glyph.metric.commands.length) { minY = Math.min(minY, glyph.metric.minY); maxY = Math.max(maxY, glyph.metric.maxY) }
@@ -92,7 +91,7 @@ export function buildOpendecksLetters(library: Cinema2ThreeLibrary, { text, font
     const originX = x0 + cursor * scale
     cursor += glyph.metric.advance + tracking
     if (!glyph.character.trim() || !glyph.metric.commands.length) continue
-    const shapes = faultlineShapes(THREE, glyph.metric)
+    const shapes = bundledGlyphShapes(THREE, glyph.metric)
     if (!shapes.length) continue
     const geometry = new THREE.ExtrudeGeometry(shapes, { depth: box.depth / scale, bevelEnabled: false, curveSegments: 4 })
     geometry.scale(scale, scale, scale)

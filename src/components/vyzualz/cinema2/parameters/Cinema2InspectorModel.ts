@@ -377,7 +377,6 @@ export function createCinema2DesignParentGroupModel(
 
   for (const [authoredIndex, definition] of plan.parameters.definitions.entries()) {
     if (options.mobile && definition.metadata?.desktopOnly === true) continue
-    if (options.mobile && definition.metadata?.faultlineDesktopLayout === true) continue
     const parentId = definition.designParentGroup
     if (parentId == null || isSourceSelection(plan, definition)) continue
     if (definition.exposure === 'hidden' || definition.exposure === 'diagnostic') continue
@@ -668,7 +667,6 @@ function resolveSectionId(authored: string | undefined): Cinema2InspectorSection
 
 /** Optional authored selector with a fallback value and a show-all switch for automatic performances. */
 function matchesInspectorSelection(definition: Readonly<Cinema2CompiledParameterDefinition>, values: Readonly<Record<string, Cinema2JsonValue>>): boolean {
-  if (definition.metadata?.faultlineMultipleWords === true && String(values['faultline-text'] ?? '').trim().split(/\s+/u).filter(Boolean).length < 2) return false
   const typographyWords = definition.metadata?.typographyWords
   if (typographyWords && typeof typographyWords === 'object' && !Array.isArray(typographyWords)) {
     const textId = (typographyWords as Record<string, Cinema2JsonValue>).text

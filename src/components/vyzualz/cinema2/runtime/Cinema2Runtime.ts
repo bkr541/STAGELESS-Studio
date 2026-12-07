@@ -1,7 +1,5 @@
 import { CINEMA2_GRAVITON_PRESET_ID } from '../presets/Cinema2GravitonPreset'
 import { createGravitonCameraFraming } from '../modules/graviton/Cinema2GravitonTypography'
-import { CINEMA2_FAULTLINE_PRESET_ID } from '../presets/Cinema2FaultlinePreset'
-import { createFaultlineCameraFraming } from '../modules/faultline/Cinema2FaultlineTypography'
 import { CINEMA2_AFTERBURN_PRESET_ID } from '../presets/Cinema2AfterburnPreset'
 import { createAfterburnCameraFraming } from '../modules/afterburn/Cinema2AfterburnTypography'
 import type { Cinema2MediaPoolSource } from '../media/Cinema2MediaPoolSource'
@@ -518,7 +516,6 @@ export class Cinema2Runtime {
     this.spatialRuntime = new Cinema2SpatialRuntime(compiledPresetPlan.scene, compiledPresetPlan.targets.targets, this.targetResolver)
     this.cameraRuntime = new Cinema2CameraRuntime(compiledPresetPlan, parameterState, this.targetResolver, this.spatialRuntime,
       compiledPresetPlan.presetId === CINEMA2_GRAVITON_PRESET_ID ? createGravitonCameraFraming(parameterState) :
-      compiledPresetPlan.presetId === CINEMA2_FAULTLINE_PRESET_ID ? createFaultlineCameraFraming(parameterState) :
       compiledPresetPlan.presetId === CINEMA2_LIVEWIRE_PRESET_ID ? createLivewireCameraFraming(parameterState) :
       compiledPresetPlan.presetId === CINEMA2_AFTERBURN_PRESET_ID ? createAfterburnCameraFraming(parameterState) : undefined)
     const renderQuality = this.activeRenderQuality

@@ -1,6 +1,5 @@
 import { CINEMA2_GRAVITON_PRESET_MANIFEST } from './Cinema2GravitonPreset'
 import { CINEMA2_OPENDECKS_PRESET_MANIFEST } from './Cinema2OpendecksReliefPreset'
-import { CINEMA2_FAULTLINE_PRESET_MANIFEST } from './Cinema2FaultlinePreset'
 import { CINEMA2_AFTERBURN_PRESET_MANIFEST } from './Cinema2AfterburnPreset'
 import { CINEMA2_PARTICLE_DUST_PRESET_MANIFEST } from './Cinema2ParticleDustPreset'
 import { CINEMA2_HEADCASE_PRESET_MANIFEST } from './Cinema2HeadcasePreset'
@@ -143,7 +142,6 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   defineCinema2FirstPartyPreset({ role: 'keeper', manifest: CINEMA2_SUBMERGE_PRESET_MANIFEST }),
   // Native production entry pending human visual acceptance.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_LIVEWIRE_PRESET_MANIFEST }),
-  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_FAULTLINE_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_PARTICLE_DUST_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_CORRIDOR_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_TRANSIT_PRESET_MANIFEST }),

@@ -52,7 +52,7 @@ The scene rests almost black and the music lights it:
 
 ## Typed text (the USB)
 
-Text and Font are Source inputs, so they appear in the left window's Source → Input like the other typed-text scenes (`metadata.sourceInput` is `text` and `font`; the host's Pause Before Updating Text applies unchanged). The default text is DVYDRM, up to 24 characters, in Anton or STAGELESS outlines (the same bundled contours FAULTLINE uses). The letters are extruded to the USB's height and fitted inside its window (`CINEMA2_OPENDECKS_TEXT_WINDOW`, which mirrors `usb` in the generator; a test keeps them equal).
+Text and Font are Source inputs, so they appear in the left window's Source → Input like the other typed-text scenes (`metadata.sourceInput` is `text` and `font`; the host's Pause Before Updating Text applies unchanged). The default text is DVYDRM, up to 24 characters, in Anton or STAGELESS outlines (the shared bundled Monument font contours). The letters are extruded to the USB's height and fitted inside its window (`CINEMA2_OPENDECKS_TEXT_WINDOW`, which mirrors `usb` in the generator; a test keeps them equal).
 
 **A change lands on a beat, never instantly.** With System Settings → Transitions → Animate text changes on, a typed change does this (`OpendecksTextSequencer`, driven only by the beat position):
 

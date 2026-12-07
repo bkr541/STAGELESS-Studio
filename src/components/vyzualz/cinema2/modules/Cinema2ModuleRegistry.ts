@@ -1,5 +1,4 @@
 import { cinema2GravitonNativeModuleDefinition } from './Cinema2GravitonNativeModule'
-import { cinema2FaultlineNativeModuleDefinition } from './Cinema2FaultlineNativeModule'
 import { cinema2OpendecksModuleDefinition } from './Cinema2OpendecksTextModule'
 import { cinema2AfterburnNativeModuleDefinition } from './Cinema2AfterburnNativeModule'
 import { cinema2ParticleDustNativeModuleDefinition } from './Cinema2ParticleDustNativeModule'
@@ -439,8 +438,6 @@ if(!headcaseRegistration.ok)throw new Error('Cinema headcase module registration
 const afterburnRegistration = cinema2NativeModuleRegistry.register(cinema2AfterburnNativeModuleDefinition)
 if (!afterburnRegistration.ok) throw new Error('Cinema AFTERBURN module registration failed.')
 
-const faultlineRegistration = cinema2NativeModuleRegistry.register(cinema2FaultlineNativeModuleDefinition)
-if (!faultlineRegistration.ok) throw new Error('Cinema FAULTLINE module registration failed.')
 
 const opendecksRegistration = cinema2NativeModuleRegistry.register(cinema2OpendecksModuleDefinition)
 if (!opendecksRegistration.ok) throw new Error('Cinema OPENDECKS module registration failed.')

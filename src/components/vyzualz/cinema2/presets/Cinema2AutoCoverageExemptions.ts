@@ -15,10 +15,6 @@ export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Reco
     'graviton-reactivity': 'User-owned musical gain.',
     ...Object.fromEntries(['tracking','word-spacing','glyph-scale','text-depth'].map(name => [`graviton-${name}`, 'Authored font layout or extrusion; modulation would rebuild glyph geometry.'])),
   }),
-  faultline: Object.freeze({
-    'faultline-reactivity': 'User-owned musical gain.',
-    ...Object.fromEntries(['tracking','word-spacing','glyph-scale','extrusion-depth'].map(name => [`faultline-${name}`, 'Authored font layout or extrusion; continuous changes rebuild geometry.'])),
-  }),
   afterburn: Object.freeze({
     'afterburn-reactivity': 'User-owned musical gain; never self-modulated.',
     ...Object.fromEntries(['tracking','word-spacing','glyph-scale','thickness','bevel'].map(name => [`afterburn-${name}`, 'Authored font layout or extrusion; continuous changes would rebuild glyph geometry.'])),

@@ -6,7 +6,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
  * Media Manager viewport, so a thumbnail looks like the model does when it is opened. The group is not modified, and its textures stay usable
  * (the caller still owns and disposes the group).
  */
-export async function renderModelThumbnail(group: Group, edge = 256, signal?: AbortSignal): Promise<Blob> {
+export async function renderModelThumbnail(group: Group, edge = 256, signal?: AbortSignal, framing = 1.5): Promise<Blob> {
   const size = Math.max(64, Math.min(1024, Math.round(edge)))
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = size
   let renderer: WebGLRenderer
@@ -26,7 +26,7 @@ export async function renderModelThumbnail(group: Group, edge = 256, signal?: Ab
     const box = new Box3().setFromObject(group), center = box.getCenter(new Vector3()), extent = Math.max(...box.getSize(new Vector3()).toArray(), 0.1)
     key.position.copy(center).addScaledVector(new Vector3(4, 6, 5), extent); key.target.position.copy(center)
     fill.position.copy(center).addScaledVector(new Vector3(-4, 1, 2), extent); fill.target.position.copy(center)
-    camera.position.copy(center).add(new Vector3(0.8, 0.5, 1).normalize().multiplyScalar(extent / (2 * Math.tan(camera.fov * Math.PI / 360)) * 1.5))
+    camera.position.copy(center).add(new Vector3(0.8, 0.5, 1).normalize().multiplyScalar(extent / (2 * Math.tan(camera.fov * Math.PI / 360)) * framing))
     camera.near = Math.max(0.001, extent / 1000); camera.far = extent * 100; camera.lookAt(center); camera.updateProjectionMatrix()
     let visible = false
     group.traverse(object => { if (object instanceof Mesh && object.visible) visible = true })

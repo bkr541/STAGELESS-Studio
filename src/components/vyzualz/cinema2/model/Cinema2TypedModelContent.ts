@@ -1,9 +1,8 @@
+import { bundledGlyphShapes, bundledGlyphMetric, type BundledFont } from '../modules/typography/Cinema2BundledGlyphContours'
 import type * as Three from 'three'
 import { Cinema2BeatChangeSequencer, Cinema2BeatPosition, type Cinema2BeatChangeTiming } from '../modules/Cinema2BeatQuantizedChange'
 import type { Cinema2ModuleFrameReadContext, Cinema2ModuleParameterReadFacet } from '../modules/Cinema2ModuleContracts'
 import { cinema2TextTransitionsEnabled, smooth } from '../modules/Cinema2TextChangeTransition'
-import { faultlineShapes } from '../modules/faultline/Cinema2FaultlineGeometry'
-import { faultlineMetric, type FaultlineFont } from '../modules/faultline/Cinema2FaultlineTypography'
 import type { Cinema2ThreeLoadedAsset } from '../modules/three/Cinema2ThreeAssetCache'
 import { describeCinema2LoadedModel } from '../modules/three/Cinema2ThreeAssetMetadata'
 import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary'
@@ -55,7 +54,7 @@ export function buildCinema2TypedTextAsset(library: Cinema2ThreeLibrary, lines: 
   const { THREE } = library
   const tracking = 0.03, lineHeight = 1.12, depth = 0.34
   const layouts = lines.map(line => {
-    const glyphs = Array.from(line).map(character => ({ character, ...faultlineMetric(character, font as FaultlineFont) }))
+    const glyphs = Array.from(line).map(character => ({ character, ...bundledGlyphMetric(character, font as BundledFont) }))
     return { glyphs, advance: glyphs.reduce((sum, glyph) => sum + glyph.metric.advance + tracking, 0) - (glyphs.length ? tracking : 0) }
   })
   const drawn = (glyph: { character: string; metric: { commands: readonly unknown[] } }) => glyph.character.trim() !== '' && glyph.metric.commands.length > 0
@@ -69,7 +68,7 @@ export function buildCinema2TypedTextAsset(library: Cinema2ThreeLibrary, lines: 
       const x = cursor
       cursor += glyph.metric.advance + tracking
       if (!drawn(glyph)) continue
-      const shapes = faultlineShapes(THREE, glyph.metric)
+      const shapes = bundledGlyphShapes(THREE, glyph.metric)
       if (!shapes.length) continue
       const geometry = new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1, curveSegments: 4 })
       geometry.translate(x, baseline, -depth / 2)

@@ -1,6 +1,6 @@
 import type { BuiltinModel } from '../../../features/models/domain/builtinModels'
 import { ModelLibraryCards } from './ModelLibraryCards'
-import { ModelSurfaceLibrary } from './ModelSurfaceLibrary'
+import { ModelSurfaceLibrary, type SurfaceSelection } from './ModelSurfaceLibrary'
 import type { ModelAsset } from '../../../features/models/domain/modelAssetTypes'
 import { LibraryViewToggle } from '../react/controls/LibraryViewToggle'
 import { AppIcon } from '../../shared/icons/AppIcon'
@@ -606,6 +606,8 @@ export interface MediaLibraryBrowserProps {
   activeModelId?: string | null
   onSelectModel?: (asset: ModelAsset) => void
   onSelectBuiltinModel?: (model: BuiltinModel) => void
+  activeSurfaceKey?: string | null
+  onSelectSurface?: (selection: SurfaceSelection) => void
   onSelect?: (id: string) => void
   /** Opt-in preset-specific source exclusivity; all other consumers retain the default. */
   onActivatePool?: (id: string | null) => void
@@ -652,7 +654,7 @@ function AddMediaIcon({ size = 14 }: { size?: number }) {
 
 export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
   activeMediaId,
-  activeModelId = null, onSelectModel, onSelectBuiltinModel,
+  activeModelId = null, onSelectModel, onSelectBuiltinModel, activeSurfaceKey = null, onSelectSurface,
   onSelect,
   onActivatePool,
   activePoolId,
@@ -1708,6 +1710,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
       <div className="vz-media-scroll" ref={scrollRef}>
         {canBrowseModels && ['all', 'favorites', 'models'].includes(libraryFilter) && <ModelLibraryCards search={debouncedModelSearch} searchControl={renderGroupSearch(modelSearch, setModelSearch, 'Search 3D models', 'models')} favorites={libraryFilter === 'favorites'} viewMode={viewModes.models} activeId={activeModelId} onSelect={onSelectModel!} onSelectBuiltin={onSelectBuiltinModel} sectioned />}
         {canBrowseModels && libraryFilter === 'models' && <ModelSurfaceLibrary
+          activeKey={activeSurfaceKey} onSelect={onSelectSurface}
           materials={{ search: materialSearch, viewMode: viewModes.materials, searchControl: renderGroupSearch(materialSearch, setMaterialSearch, 'Search materials', 'materials') }}
           textures={{ search: textureSearch, viewMode: viewModes.textures, searchControl: renderGroupSearch(textureSearch, setTextureSearch, 'Search surface textures', 'textures') }} />}
 

@@ -81,7 +81,6 @@ describe('what Auto Performance does not move, and why', () => {
     }
     expect(left).toEqual({
       afterhours: ['Laser Count (structural)'],
-      faultline: ['Camera Amount (unbound)', 'Extrusion Depth (exempt)', 'Fragment Count (structural)', 'Letter Scale (exempt)', 'Letter Spacing (exempt)', 'Music Reactivity (exempt)', 'Word Spacing (exempt)'],
       'particle-dust': ['Glyph Scale (exempt)', 'Line Spacing (exempt)', 'Tracking (exempt)'],
       interface: ['Flash Accents (exempt)', 'Music Reactivity (exempt)'],
       opendecks: ['Reactivity (exempt)'],

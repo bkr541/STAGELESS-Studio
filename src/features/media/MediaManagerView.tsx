@@ -31,8 +31,11 @@ import { UnsavedModelChangesDialog } from '../../components/vyzualz/media/Unsave
 import { ConfirmDialog } from '../../components/vyzualz/react/controls/ConfirmDialog'
 import { ModelCreateInspector } from '../../components/vyzualz/media/ModelCreateInspector'
 import type { OscillatorFontAsset } from '../../components/vyzualz/react/ReactTypes'
+import type { SurfaceSelection } from '../../components/vyzualz/media/ModelSurfaceLibrary'
 
 const ModelEditorStage = lazy(() => import('../../components/vyzualz/media/ModelEditorStage').then(module => ({ default: module.ModelEditorStage })))
+
+const ModelSurfaceStage = lazy(() => import('../../components/vyzualz/media/ModelSurfaceStage').then(module => ({ default: module.ModelSurfaceStage })))
 
 interface MediaManagerViewProps {
   onOpenLyricManager: (intent: LyricManagerNavigationIntent) => void
@@ -56,6 +59,8 @@ export function MediaManagerView({ onOpenLyricManager }: MediaManagerViewProps) 
   const [rightCollapsed, setRightCollapsed] = useState(false)
   const [selection, setSelection] = useState<MediaManagerSelection | null>(null)
   const [selectedFont, setSelectedFont] = useState<OscillatorFontAsset | null>(null)
+  // A material or surface texture being previewed. It replaces the selection, and any new selection replaces it.
+  const [surface, setSurface] = useState<SurfaceSelection | null>(null)
   const [pending, setPending] = useState<{ commit(): void } | null>(null)
   const needsMediaGuard = useMediaEditStore(selectMediaEditNeedsGuard)
   const modelCanSave = useModelEditorStore(selectModelCanSave)
@@ -97,7 +102,7 @@ export function MediaManagerView({ onOpenLyricManager }: MediaManagerViewProps) 
   const builtinActionsDisabled = !builtinEdited || builtinExporting || modelStatus === 'saving'
   const commitSelection = useCallback((next: MediaManagerSelection | null, font: OscillatorFontAsset | null = null) => {
     useModelEditorStore.getState().reset()
-    setSelection(next); setSelectedFont(font)
+    setSelection(next); setSelectedFont(font); setSurface(null)
     useMediaEditStore.getState().beginSession(next?.kind === 'media' ? next.id : null)
   }, [])
   const requestTransition = useCallback((commit: () => void) => {
@@ -108,6 +113,11 @@ export function MediaManagerView({ onOpenLyricManager }: MediaManagerViewProps) 
     if (selection?.kind === next.kind && selection.id === next.id) return
     requestTransition(() => commitSelection(next, font))
   }
+  const selectSurface = (next: SurfaceSelection) => {
+    if (surface?.key === next.key) return
+    requestTransition(() => { useMediaEditStore.getState().endSession(); commitSelection(null); setSurface(next) })
+  }
+  useEffect(() => { if (selection) setSurface(null) }, [selection])
   const createFromImage = (media: UploadedMedia) => requestTransition(() => {
     useMediaEditStore.getState().endSession()
     const id = useModelEditorStore.getState().begin(media)
@@ -173,8 +183,10 @@ export function MediaManagerView({ onOpenLyricManager }: MediaManagerViewProps) 
             {modelSelected && <>
               <ModelMaterialImport disabled={!modelLoaded || modelStatus === 'saving' || builtinExporting} />
               {!builtinModel && <HeaderIconKey label={modelLoaded ? 'Regenerate 3D Model' : 'Generate 3D Model'} title={modelCanGenerate ? undefined : 'Available once the source is prepared (and its foreground confirmed)'} icon={<AppIcon kind="wand" size={15} />} disabled={!modelCanGenerate} onClick={() => { void useModelEditorStore.getState().generate() }} />}
-              <HeaderIconKey label="Fit Model" title="Fit the model in the viewport" icon={<AppIcon kind="cameraFocus" size={15} />} disabled={!modelLoaded} onClick={fitModelViewport} />
-              <HeaderIconKey label="Reset Camera" title="Reset the viewport camera" icon={<HeaderActionIcon action="reset" />} disabled={!modelLoaded || cameraAtReset} onClick={resetModelCamera} />
+            </>}
+            {(modelSelected || surface) && <>
+              <HeaderIconKey label="Fit Model" title="Fit the model in the viewport" icon={<AppIcon kind="cameraFocus" size={15} />} disabled={!surface && !modelLoaded} onClick={fitModelViewport} />
+              <HeaderIconKey label="Reset Camera" title="Reset the viewport camera" icon={<HeaderActionIcon action="reset" />} disabled={(!surface && !modelLoaded) || cameraAtReset} onClick={resetModelCamera} />
             </>}
             <HeaderIconKey
               label="Save Changes"
@@ -275,6 +287,8 @@ export function MediaManagerView({ onOpenLyricManager }: MediaManagerViewProps) 
               activeModelId={modelSelected ? selection.id : null}
               onSelectModel={selectModel}
               onSelectBuiltinModel={selectBuiltinModel}
+              activeSurfaceKey={surface?.key ?? null}
+              onSelectSurface={selectSurface}
               activeTrackId={selectedTrackId}
               onSelectTrack={track => requestSelection({ kind: 'track', id: track.id })}
               activeFontId={selection?.kind === 'font' ? selection.id : null}
@@ -293,7 +307,7 @@ export function MediaManagerView({ onOpenLyricManager }: MediaManagerViewProps) 
               icon={<AppIcon kind="image" size={15} color="currentColor" aria-hidden="true" />}
               label="Media Preview"
             />
-            {modelSelected ? <Suspense fallback={<div role="status">Loading 3D viewport…</div>}><ModelEditorStage /></Suspense> : <MediaManagerStage media={selectedMedia} track={selectedTrack} font={selectedFont} />}
+            {modelSelected ? <Suspense fallback={<div role="status">Loading 3D viewport…</div>}><ModelEditorStage /></Suspense> : surface ? <Suspense fallback={<div role="status">Loading 3D viewport…</div>}><ModelSurfaceStage selection={surface} /></Suspense> : <MediaManagerStage media={selectedMedia} track={selectedTrack} font={selectedFont} />}
           </div>
 
           <WorkspaceRail

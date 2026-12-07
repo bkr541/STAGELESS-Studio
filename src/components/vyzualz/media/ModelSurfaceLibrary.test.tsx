@@ -32,7 +32,15 @@ describe('model surface library', () => {
     await act(async () => root.render(<ModelSurfaceLibrary materials={group()} textures={group('wood')} />))
     expect(names('Materials')).toEqual(Object.keys(MODEL_MATERIAL_PRESETS))
     expect(names('Surface Texture')).toEqual(['Wood grain'])
-    expect(host.querySelector('button.mm-surface-card')).toBeNull()
+  })
+  it('reports the picked card and marks it as pressed', async () => {
+    const onSelect = vi.fn()
+    await act(async () => root.render(<ModelSurfaceLibrary materials={group('gold')} textures={group('wood')} activeKey="textures:wood-grain" onSelect={onSelect} />))
+    const [gold, wood] = [...host.querySelectorAll<HTMLButtonElement>('button.mm-surface-card')]
+    act(() => gold!.click())
+    expect(onSelect).toHaveBeenCalledWith({ key: 'materials:Gold', name: 'Gold', surface: { material: 'Gold' } })
+    expect(gold!.getAttribute('aria-pressed')).toBe('false')
+    expect(wood!.getAttribute('aria-pressed')).toBe('true')
   })
   it('draws an imported material on this device', async () => {
     mocks.list.mockResolvedValue([{ id: 'abc:0', name: 'My Foil', warnings: [] }])
