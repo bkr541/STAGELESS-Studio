@@ -1,5 +1,6 @@
 import type { BuiltinModel } from '../../../features/models/domain/builtinModels'
 import { ModelLibraryCards } from './ModelLibraryCards'
+import { ModelSurfaceLibrary } from './ModelSurfaceLibrary'
 import type { ModelAsset } from '../../../features/models/domain/modelAssetTypes'
 import { LibraryViewToggle } from '../react/controls/LibraryViewToggle'
 import { AppIcon } from '../../shared/icons/AppIcon'
@@ -47,7 +48,7 @@ import type { OscillatorFontAsset } from '../react/ReactTypes'
 type MediaLibraryFilter = 'all' | 'models' | 'tracks' | 'fonts' | 'collections' | 'pools' | 'images' | 'videos' | 'favorites' | 'backgrounds' | 'logos' | 'transparent' | 'overlays' | 'svg'
 type ViewMode = 'grid' | 'list'
 /** Where a grid/list choice applies: one named group, or `library` for every list that is not one of them. */
-type LibraryViewGroup = 'library' | 'models' | 'images' | 'videos'
+type LibraryViewGroup = 'library' | 'models' | 'materials' | 'textures' | 'images' | 'videos'
 
 import { computeVirtualMediaWindow } from './mediaLibraryWindow'
 export { computeVirtualMediaWindow, MEDIA_SHEET_COLUMNS, MEDIA_SHEET_GAP } from './mediaLibraryWindow'
@@ -744,8 +745,10 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
   const [videoSearch, setVideoSearch] = useState('')
   const [modelSearch, setModelSearch] = useState('')
   const [debouncedModelSearch, setDebouncedModelSearch] = useState('')
-  // Each group (3D models, images, videos) keeps its own grid/list choice; `viewMode` is for the lists that are not one of those groups.
-  const [viewModes, setViewModes] = useState<Record<LibraryViewGroup, ViewMode>>({ library: 'grid', models: 'grid', images: 'grid', videos: 'grid' })
+  const [materialSearch, setMaterialSearch] = useState('')
+  const [textureSearch, setTextureSearch] = useState('')
+  // Each group (3D models, materials, surface texture, images, videos) keeps its own grid/list choice; `viewMode` is for the lists that are not one of those groups.
+  const [viewModes, setViewModes] = useState<Record<LibraryViewGroup, ViewMode>>({ library: 'grid', models: 'grid', materials: 'grid', textures: 'grid', images: 'grid', videos: 'grid' })
   const viewMode = viewModes.library
   const setViewMode = (mode: ViewMode, group: LibraryViewGroup = 'library') => setViewModes(current => current[group] === mode ? current : { ...current, [group]: mode })
   const [dragOver, setDragOver]       = useState(false)
@@ -1703,7 +1706,10 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
       <MediaStatusBar includeAudio={isManager} />
 
       <div className="vz-media-scroll" ref={scrollRef}>
-        {canBrowseModels && ['all', 'favorites', 'models'].includes(libraryFilter) && <ModelLibraryCards search={debouncedModelSearch} searchControl={renderGroupSearch(modelSearch, setModelSearch, 'Search 3D models', 'models')} favorites={libraryFilter === 'favorites'} viewMode={viewModes.models} activeId={activeModelId} onSelect={onSelectModel!} onSelectBuiltin={onSelectBuiltinModel} sectioned={libraryFilter !== 'models'} />}
+        {canBrowseModels && ['all', 'favorites', 'models'].includes(libraryFilter) && <ModelLibraryCards search={debouncedModelSearch} searchControl={renderGroupSearch(modelSearch, setModelSearch, 'Search 3D models', 'models')} favorites={libraryFilter === 'favorites'} viewMode={viewModes.models} activeId={activeModelId} onSelect={onSelectModel!} onSelectBuiltin={onSelectBuiltinModel} sectioned />}
+        {canBrowseModels && libraryFilter === 'models' && <ModelSurfaceLibrary
+          materials={{ search: materialSearch, viewMode: viewModes.materials, searchControl: renderGroupSearch(materialSearch, setMaterialSearch, 'Search materials', 'materials') }}
+          textures={{ search: textureSearch, viewMode: viewModes.textures, searchControl: renderGroupSearch(textureSearch, setTextureSearch, 'Search surface textures', 'textures') }} />}
 
         {renderVisualLibraryGroup((
           libraryFilter === 'models' ? null : libraryFilter === 'tracks' ? (

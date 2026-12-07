@@ -11,7 +11,7 @@ import { useShallow } from 'zustand/react/shallow'
 import type { CSSProperties, ReactNode } from 'react'
 import { useModelEditorStore, type ModelEditorState } from '../../../features/models/state/modelEditorStore'
 import type { BuiltinModel } from '../../../features/models/domain/builtinModels'
-import { MODEL_TEXTURES, isModelTextureId, modelTextureUrl, stoneMaterialDefaults, type ModelTextureId } from '../../../features/models/domain/modelTextures'
+import { MODEL_TEXTURES, SURFACE_TEXTURE_IDS, isModelTextureId, modelTextureUrl, stoneMaterialDefaults, type ModelTextureId } from '../../../features/models/domain/modelTextures'
 import { BUILTIN_MODEL_SCALE_RANGE, type BuiltinMaterialValues, type ModelRotation } from '../../../features/models/geometry/builtinModelEdits'
 import { MODEL_MATERIAL_PRESETS } from '../../../features/models/materials/modelMaterials'
 import { Collapsible, NumberInputRow, PaletteColorRow, SelectRow, SliderRow, TextAreaRow, TextInputRow, ToggleRow } from '../react/ReactControlRows'
@@ -59,7 +59,7 @@ function ModelRotationRows({ rotation, disabled, onChange }: { rotation: ModelRo
 
 const TWO_SIDED_DESCRIPTION = 'Keeps the front and adds a matching back, so a logo or wordmark reads correctly (not mirrored) as the model turns. Best for flat or extruded shapes. To keep your original, use Save As New Model in the Output tab.'
 
-const textureOptions = (Object.keys(MODEL_TEXTURES) as ModelTextureId[]).filter(id => id !== 'alien-stone' && id !== 'gray-diagonal-ribbed-rock').map(id => ({
+const textureOptions = SURFACE_TEXTURE_IDS.map(id => ({
   value: id,
   label: MODEL_TEXTURES[id],
   style: { '--model-texture-swatch': `url("${modelTextureUrl(id)}")` } as CSSProperties,

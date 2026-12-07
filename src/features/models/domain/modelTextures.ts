@@ -34,3 +34,12 @@ export function isModelTextureId(value: unknown): value is ModelTextureId {
 export function modelTextureUrl(id: ModelTextureId): string {
   return `${import.meta.env.BASE_URL}model-textures/${id}.webp`
 }
+
+/** Textures offered by the Surface texture control. The excluded two are complete surfaces, offered as materials. */
+export const SURFACE_TEXTURE_IDS = (Object.keys(MODEL_TEXTURES) as ModelTextureId[])
+  .filter(id => id !== 'alien-stone' && id !== 'gray-diagonal-ribbed-rock')
+
+/** Pre-rendered library thumbnail (scripts/model-assets/render-material-swatches.mjs). */
+export function modelSwatchUrl(kind: 'materials' | 'textures', id: string): string {
+  return `${import.meta.env.BASE_URL}model-swatches/${kind}/${id.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.webp`
+}

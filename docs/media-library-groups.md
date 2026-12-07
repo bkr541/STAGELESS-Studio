@@ -23,3 +23,24 @@ paging. Two pre-existing audio-loader assertions were excluded after failing on
 the unrelated `notifyOnBlocked` argument. TypeScript, focused ESLint and diff
 checks passed. The running native app showed separate Images/Videos search
 fields and clean group headings. No production build was run for this change.
+
+## Materials and Surface Texture (3D Models tab)
+
+The 3D Models tab lists two further groups below the models: **Materials** (the
+built-in presets plus materials imported on this device) and **Surface Texture**
+(the choices of the editor's Surface texture control). Each has its own search
+and grid/list control. The cards are for reference only; surfaces are still
+applied from the model editor.
+
+Thumbnails show each surface on a sphere under the editor viewport's default
+lights. Built-in thumbnails are static files in `public/model-swatches/`;
+regenerate them with `node scripts/model-assets/render-material-swatches.mjs`
+after changing a material, a texture or the viewport lighting. A test fails when
+a built-in has no thumbnail file. Imported materials are drawn in the browser
+and kept in memory for the session.
+
+Limits: surface textures are shown on a plain white base, whereas on a model
+most keep the slot's color and metallic values; pattern size depends on each
+model's UVs; Cinema scenes light models differently. The viewport lights have no
+tone mapping, so pale surfaces such as Gloss and Matte render as near-identical
+white in these thumbnails.
