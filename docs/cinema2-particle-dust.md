@@ -1,16 +1,22 @@
 # Particle Dust
 
-New Cinema scene combining SAY IT's bounded two-line typography and lifecycle, LIVEWIRE's original machined glyph geometry and native typography adapter, the existing model-dust particle elements, and Electric Storm's strike generator and thunder illumination envelope. No new binary assets or rendering host.
+New Cinema scene combining SAY IT's bounded two-line typography and lifecycle, LIVEWIRE's native typography adapter, Silver Dust lettering (below), the existing model-dust particle elements, and Electric Storm's strike generator and thunder illumination envelope. No new rendering host.
 
 ## Visual and geometry specification
 
-One floating, extruded wordmark (up to two lines, 12 printable Basic Latin characters per line, 20 total) sits at the world origin. Standard Source > Input controls add/remove the second line; standard text scenes, persistence and delayed typing apply. Text fits within 5.4 × 3.45 world units. Surface grains originate on actual glyph triangles, including sides and counters. A spatial dissolve front releases those same grains, a smooth envelope carries them through a bounded flow field, and they return to their exact rest positions before solid faces reform. No random respawn or opacity-only substitution for disintegration.
+One floating, extruded wordmark (up to two lines, 12 printable Basic Latin characters per line, 20 total) sits at the world origin. Standard Source > Input controls add/remove the second line; standard text scenes, persistence and delayed typing apply. Text is drawn at twice the shared typography fit, within 10.8 × 6.9 world units, and its dust flow scales with it. At that size the default wordmark spans about 84% of a 16:9 frame front-on and reaches the edge around 30° into the orbit; on narrower frames the end letters can be clipped there. Dust flows can leave the frame. Surface grains originate on actual glyph triangles, including sides and counters. A spatial dissolve front releases those same grains, a smooth envelope carries them through a bounded flow field, and they return to their exact rest positions before solid faces reform. No random respawn or opacity-only substitution for disintegration.
 
 Six patterns adapt the existing dust motion vocabulary specifically to the wordmark: Dispersal (radial release), Updraft (rising helical lanes), Dust Globe (spherical circulation), Split Stream (opposing banks), Curl Current (woven three-axis flow), and Gravity Well (compact gathering). Pattern changes blend trajectories over 0.8 seconds. Idle holds assembled text with ambient dust; active playback cycles through solid, dissolving, drifting, gathering and reforming stages. Motion Amount zero holds solid text and silences musical geometry modulation. Vocal presence restrains travel; builds increase curl; drops expand flow and charge the storm.
 
-The shared camera orbits the origin through the full 360 degrees, horizontal radius 10, elevation supplied by its starting position, 40-degree FOV. The particle envelope remains inside radius 3.13; near/far planes 0.1/60. Portrait framing uses the standard minimum-aspect policy. Back and side views intentionally reveal real extrusion; text is not a camera-facing billboard. Camera Motion off restores the front view. Pause freezes motion. No source holds the hero assembled.
+The shared camera orbits the origin through the full 360 degrees, horizontal radius 10, elevation supplied by its starting position, 40-degree FOV. The 3D model's particle envelope remains inside radius 3.13 (6.26 for text); near/far planes 0.1/60. Portrait framing uses the standard minimum-aspect policy. Back and side views intentionally reveal real extrusion; text is not a camera-facing billboard. Camera Motion off restores the front view. Pause freezes motion. No source holds the hero assembled.
 
 Existing smoke-volume haze surrounds and intersects the wordmark. Electric Storm supplies deterministic bounded strikes and thunder's light envelope; distant world-space bolts and restrained scattered illumination briefly reveal the haze, without full-screen white flashes. Thunder means visual illumination, as in Electric Storm; this scene does not generate sound.
+
+## Lettering
+
+Letters (upper and lower case look the same), `?` and `:` use **Silver Dust** by LJ-Design Studios, extruded flat from simplified outlines. Digits and all other punctuation use LIVEWIRE's block glyphs, which look heavier: the vendored font is the designer's demo build, and those characters draw a "personal use" stamp in it. If a full build is obtained, add its characters in `scripts/cinema2-assets/generate-silver-dust-glyphs.mjs` and rerun it.
+
+Licence: public listings offer the demo file for personal use only. The owner stated on 2026-12-07 that they hold a commercial licence; see `scripts/cinema2-assets/sources/silver-dust/LICENSE.txt`. The raw font file is a build source only and is not served by the app.
 
 ## Source tab
 
@@ -19,7 +25,7 @@ Two source cards, **Text** and **3D Model** (the Sound Drawing card style), sit 
 - **Text** lists Active Source, then Input.
 - **3D Model** uses the shared model panel: Active Source, then 3D Models (search, grid/list view, click to pin a version, "Use vN" when a newer one exists). As in the other model scenes there is no Remove action; the shipped STAGELESS logo shows until a model is picked.
 
-The model is fitted, turning footprint included, into the 5.4 × 3.45 space the wordmark uses, keeps its authored materials, and goes through the same dissolve, six flows and reassembly. About 12,000 grains are shared between its meshes by surface area. While a pinned model loads, or if it is missing, neither text nor model is drawn and the module reports the standard user-model diagnostic. Textures follow the shared user-model quality limits; the typography GPU-budget warning is not raised for models. Letter Color and Letter Roughness apply to text only.
+The model is fitted, turning footprint included, into a 5.4 × 3.45 space, keeps its authored materials, and goes through the same dissolve, six flows and reassembly. About 12,000 grains are shared between its meshes by surface area. While a pinned model loads, or if it is missing, neither text nor model is drawn and the module reports the standard user-model diagnostic. Textures follow the shared user-model quality limits; the typography GPU-budget warning is not raised for models. Letter Color and Letter Roughness apply to text only.
 
 ## Ownership and authority
 
@@ -46,7 +52,7 @@ BPM Sync follows both the scene toggle and host permission. The existing BeatClo
 
 The catalog's standard Auto Coverage also modulates roughness (activity −10% of range, shock +10%), curl (activity +18%, calm −10%), density (activity +12%, peak +12%, calm −8%), grain size and finish (activity −12%, shock −20%). Zero-minimum drives multiply so authored off states stay off; generated drives remain strength-scaled and range-clamped. Tracking, line spacing and glyph scale are explicitly exempt because live modulation would rebuild the glyphs every frame. The camera gate and palette are never automated.
 
-Line spacing is limited to 0.85–1.2 with a default of 0.95, preserving clearance between the taller Live Wire glyphs.
+Line spacing is limited to 0.85–1.2 with a default of 0.95, preserving clearance between the rows.
 
 ## Validation and release
 

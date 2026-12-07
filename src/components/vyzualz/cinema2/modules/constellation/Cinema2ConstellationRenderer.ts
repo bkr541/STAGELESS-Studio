@@ -1,3 +1,4 @@
+import { loadCinema2ConstellationCrystals, type Cinema2ConstellationCrystalPack } from './Cinema2ConstellationCrystals'
 import { ShaderCompiler } from '../../../react/shaders/runtime/ShaderCompiler'
 import { ShaderProgram } from '../../../react/shaders/runtime/ShaderProgram'
 import { assertCinema2NoGlErrors } from '../../runtime/Cinema2GpuValidation'
@@ -34,9 +35,9 @@ vec3 topologyPosition(float rawId,vec3 seed){
 
 const NODE_VERT=`#version 300 es
 precision highp float;precision highp int;
-layout(location=0) in vec3 a_position;layout(location=1) in vec3 a_normal;layout(location=2) in vec4 i_idSeed;
+layout(location=0) in vec3 a_position;layout(location=1) in vec3 a_normal;layout(location=2) in vec4 i_idSeed;layout(location=3) in vec2 a_uv;layout(location=4) in vec4 a_tangent;
 uniform mat4 u_viewProjection;uniform float u_time;uniform int u_look;uniform float u_activeNodes;uniform float u_spread;uniform float u_depthSpread;uniform float u_nodeScale;uniform float u_scaleVariation;uniform float u_spin;uniform float u_drift;uniform float u_collapse;uniform float u_burst;uniform float u_phrase;uniform float u_bass;uniform float u_kick;uniform int u_starMode;
-out vec3 v_world;out vec3 v_normal;flat out float v_random;flat out float v_group;flat out float v_star;
+out vec2 v_uv;out vec4 v_tangent;out vec3 v_world;out vec3 v_normal;flat out float v_random;flat out float v_group;flat out float v_star;
 ${POSITION_GLSL}
 void main(){
   vec3 center;
@@ -45,37 +46,104 @@ void main(){
   float pulse=1.0+u_bass*.18+u_kick*.24;float variation=mix(1.0-u_scaleVariation*.42,1.0+u_scaleVariation*.52,i_idSeed.y);
   float scale=u_starMode==1?(.012+i_idSeed.y*.032):u_nodeScale*variation*pulse;
   float spin=u_time*u_spin*(.32+i_idSeed.z*.55)+i_idSeed.y*6.2831853;float c=cos(spin),s=sin(spin);mat3 rotation=mat3(c,-s,0,s,c,0,0,0,1);
-  vec3 local=rotation*(a_position*scale);v_world=center+local;v_normal=rotation*a_normal;v_random=i_idSeed.y;v_group=mod(i_idSeed.x,8.0);v_star=float(u_starMode);gl_Position=u_viewProjection*vec4(v_world,1);
+  vec3 local=rotation*(a_position*scale);v_world=center+local;v_normal=rotation*a_normal;v_uv=a_uv;v_tangent=vec4(rotation*a_tangent.xyz,a_tangent.w);v_random=i_idSeed.y;v_group=mod(i_idSeed.x,8.0);v_star=float(u_starMode);gl_Position=u_viewProjection*vec4(v_world,1);
 }`
 
 const NODE_FRAG=`#version 300 es
 precision highp float;precision highp int;
-in vec3 v_world;in vec3 v_normal;flat in float v_random;flat in float v_group;flat in float v_star;
+in vec2 v_uv;in vec4 v_tangent;in vec3 v_world;in vec3 v_normal;flat in float v_random;flat in float v_group;flat in float v_star;
+uniform sampler2D u_colorMap;uniform sampler2D u_normalMap;
 uniform vec3 u_cameraPosition;uniform vec3 u_primary;uniform vec3 u_secondary;uniform vec3 u_accent;uniform vec3 u_highlight;uniform float u_intensity;uniform float u_internalGlow;uniform float u_edgeGlow;uniform float u_energy;uniform float u_highs;uniform float u_snare;uniform float u_drop;uniform float u_activeGroup;
 out vec4 outColor;
-void main(){vec3 n=normalize(v_normal),view=normalize(u_cameraPosition-v_world);float diffuse=max(dot(n,normalize(vec3(-.38,.72,.58))),0.0),rim=pow(1.0-max(dot(n,view),0.0),2.7);if(v_star>.5){float twinkle=.68+.32*sin(v_random*43.0+u_energy*2.0);outColor=vec4(mix(u_secondary,u_highlight,v_random)*(1.1+u_highs*.8)*twinkle,1);return;}float groupHit=1.0-step(.45,abs(v_group-u_activeGroup));vec3 base=mix(u_primary,u_secondary,v_random);base=mix(base,u_accent,groupHit*(.22+u_snare*.48));float light=.14+diffuse*.72+rim*u_edgeGlow;vec3 emission=base*(u_internalGlow*(.16+u_energy*.28+u_drop*.5)+groupHit*.22)+u_highlight*rim*.12;outColor=vec4((base*light+emission)*u_intensity,1);}`
+void main(){
+  if(v_star>.5){float twinkle=.68+.32*sin(v_random*43.0+u_energy*2.0);outColor=vec4(mix(u_secondary,u_highlight,v_random)*(1.1+u_highs*.8)*twinkle,1);return;}
+  vec3 n=normalize(v_normal),t=normalize(v_tangent.xyz),b=normalize(cross(n,t))*v_tangent.w;
+  n=normalize(mat3(t,b,n)*(texture(u_normalMap,v_uv).xyz*2.0-1.0));
+  vec3 view=normalize(u_cameraPosition-v_world);
+  float diffuse=max(dot(n,normalize(vec3(-.38,.72,.58))),0.0),rim=pow(1.0-max(dot(n,view),0.0),2.7);
+  float groupHit=1.0-step(.45,abs(v_group-u_activeGroup));
+  vec3 palette=mix(u_primary,u_secondary,v_random),source=texture(u_colorMap,v_uv).rgb;
+  vec3 base=mix(palette,source*mix(palette,vec3(1.0),.65),.7);
+  base=mix(base,u_accent,groupHit*(.22+u_snare*.48));
+  float light=.14+diffuse*.72+rim*u_edgeGlow;
+  vec3 emission=base*(u_internalGlow*(.16+u_energy*.28+u_drop*.5)+groupHit*.22)+u_highlight*rim*.12;
+  outColor=vec4((base*light+emission)*u_intensity,1);
+}`
 
-interface MeshSet{vao:WebGLVertexArrayObject;buffers:readonly WebGLBuffer[];indexCount:number;counts:readonly[number,number,number];bytes:number}
+interface MeshSet{vao:WebGLVertexArrayObject;buffers:readonly WebGLBuffer[];indexCount:number;counts:readonly[number,number,number];bytes:number;textures?:readonly WebGLTexture[]}
 export interface Cinema2ConstellationDrawState{viewProjection:readonly number[];cameraPosition:readonly[number,number,number];timeSeconds:number;look:number;primary:readonly[number,number,number];secondary:readonly[number,number,number];accent:readonly[number,number,number];highlight:readonly[number,number,number];intensity:number;nodeDensity:number;spread:number;depthSpread:number;nodeScale:number;scaleVariation:number;spin:number;drift:number;collapse:number;burst:number;internalGlow:number;edgeGlow:number;starDensity:number;energy:number;bass:number;kick:number;snare:number;highs:number;downbeat:number;phrase:number;drop:number;quality:'low'|'medium'|'high'}
 
 export class Cinema2ConstellationRenderer{
-  private readonly nodeProgram:ShaderProgram;private readonly nodeSets:readonly MeshSet[];private readonly starSet:MeshSet;private readonly gpuBytes:number;private disposed=false
-  constructor(private readonly gl:WebGL2RenderingContext){this.nodeProgram=createProgram(gl,'Cinema2/Constellation/Nodes',NODE_VERT,NODE_FRAG,['u_viewProjection','u_cameraPosition','u_time','u_look','u_activeNodes','u_spread','u_depthSpread','u_nodeScale','u_scaleVariation','u_spin','u_drift','u_collapse','u_burst','u_phrase','u_bass','u_kick','u_starMode','u_primary','u_secondary','u_accent','u_highlight','u_intensity','u_internalGlow','u_edgeGlow','u_energy','u_highs','u_snare','u_drop','u_activeGroup'])
-    const nodes=buildInstances(176,7001),stars=buildInstances(900,9001),geometries=[buildTetrahedron(),buildOctahedron(),buildIcosahedron()];this.nodeSets=Object.freeze(geometries.map(geometry=>this.createSet(geometry,nodes,CINEMA2_CONSTELLATION_QUALITY_COUNTS.nodes)));this.starSet=this.createSet(geometries[0]!,stars,CINEMA2_CONSTELLATION_QUALITY_COUNTS.stars);this.gpuBytes=[...this.nodeSets,this.starSet].reduce((sum,set)=>sum+set.bytes,0);assertCinema2NoGlErrors(gl,'Constellation renderer setup')}
-  estimateGpuBytes():number{return this.gpuBytes}
-  draw(state:Readonly<Cinema2ConstellationDrawState>):void{if(this.disposed)return;const {gl}=this,tier=state.quality==='low'?0:state.quality==='medium'?1:2,nodeCount=Math.max(8,Math.floor(this.nodeSets[0]!.counts[tier]*state.nodeDensity)),activeGroup=Math.floor(state.timeSeconds*.35+state.phrase*5+state.downbeat*2)%8;gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.depthMask(true);this.bindNodes(state,nodeCount,activeGroup,1);this.drawSet(this.starSet,Math.floor(this.starSet.counts[tier]*state.starDensity));this.bindNodes(state,nodeCount,activeGroup,0);this.drawSet(this.nodeSets[meshForLook(state.look)],nodeCount);gl.disable(gl.CULL_FACE);assertCinema2NoGlErrors(gl,'Constellation world draw')}
-  dispose():void{if(this.disposed)return;this.disposed=true;this.nodeProgram.dispose();for(const set of [...this.nodeSets,this.starSet]){for(const buffer of set.buffers)this.gl.deleteBuffer(buffer);this.gl.deleteVertexArray(set.vao)}}
+  private readonly nodeProgram:ShaderProgram
+  private nodeSets:MeshSet[]=[]
+  private readonly starSet:MeshSet
+  private readonly fallbackTextures:readonly WebGLTexture[]
+  private disposed=false
+  private requestedLook:number|null=null
+  private generation=0
+  private pending:Promise<void>|null=null
+  private activeLook:number|null=null
+  private problem:string|null=null
+  constructor(private readonly gl:WebGL2RenderingContext,private readonly loadCrystals:(look:number)=>Promise<Cinema2ConstellationCrystalPack>=loadCinema2ConstellationCrystals){
+    this.nodeProgram=createProgram(gl,'Cinema2/Constellation/Nodes',NODE_VERT,NODE_FRAG,['u_viewProjection','u_cameraPosition','u_time','u_look','u_activeNodes','u_spread','u_depthSpread','u_nodeScale','u_scaleVariation','u_spin','u_drift','u_collapse','u_burst','u_phrase','u_bass','u_kick','u_starMode','u_primary','u_secondary','u_accent','u_highlight','u_intensity','u_internalGlow','u_edgeGlow','u_energy','u_highs','u_snare','u_drop','u_activeGroup','u_colorMap','u_normalMap'])
+    this.fallbackTextures=[this.createFallbackTexture([255,255,255,255]),this.createFallbackTexture([128,128,255,255])]
+    this.starSet=this.createSet(buildTetrahedron(),buildInstances(900,9001),CINEMA2_CONSTELLATION_QUALITY_COUNTS.stars)
+    assertCinema2NoGlErrors(gl,'Constellation renderer setup')
+  }
+  estimateGpuBytes():number{return [this.starSet,...this.nodeSets].reduce((sum,set)=>sum+set.bytes,8)}
+  inspect(){return {crystalsReady:this.nodeSets.length>0,crystalVariants:this.nodeSets.length,crystalLook:this.activeLook,crystalLoading:this.pending!==null,crystalError:this.problem,crystalTriangles:this.nodeSets.reduce((sum,set)=>sum+set.indexCount/3,0)}}
+  draw(state:Readonly<Cinema2ConstellationDrawState>):void{
+    if(this.disposed)return
+    this.ensureCrystals(state.look)
+    const {gl}=this,tier=state.quality==='low'?0:state.quality==='medium'?1:2,nodeCount=Math.max(8,Math.floor(CINEMA2_CONSTELLATION_QUALITY_COUNTS.nodes[tier]*state.nodeDensity)),activeGroup=Math.floor(state.timeSeconds*.35+state.phrase*5+state.downbeat*2)%8
+    gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.depthMask(true)
+    for(const [unit,texture] of this.fallbackTextures.entries()){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,texture)}
+    this.bindNodes(state,nodeCount,activeGroup,1);this.drawSet(this.starSet,Math.floor(this.starSet.counts[tier]*state.starDensity))
+    this.bindNodes(state,nodeCount,activeGroup,0)
+    for(const [variant,set] of this.nodeSets.entries()){
+      for(const [unit,texture] of (set.textures??[]).entries()){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,texture)}
+      this.drawSet(set,Math.max(0,Math.ceil((nodeCount-variant)/this.nodeSets.length)))
+    }
+    gl.activeTexture(gl.TEXTURE0);gl.disable(gl.CULL_FACE);assertCinema2NoGlErrors(gl,'Constellation world draw')
+  }
+  private ensureCrystals(look:number):void{
+    if(this.requestedLook===look)return
+    this.requestedLook=look;const generation=++this.generation
+    this.pending=this.loadCrystals(look).then(pack=>{
+      const next:MeshSet[]=[]
+      try{
+        if(this.disposed||generation!==this.generation)return
+        for(const [variant,crystal] of pack.crystals.entries()){
+          const all=buildInstances(176,7001),instances=new Float32Array(Math.ceil((176-variant)/pack.crystals.length)*INSTANCE_FLOATS)
+          let offset=0;for(let i=variant;i<176;i+=pack.crystals.length){instances.set(all.subarray(i*4,i*4+4),offset);offset+=4}
+          const set=this.createSet(crystal,instances,CINEMA2_CONSTELLATION_QUALITY_COUNTS.nodes,12);next.push(set)
+          const textures:WebGLTexture[]=[];set.textures=textures
+          textures.push(this.uploadTexture(crystal.colorImage,true));textures.push(this.uploadTexture(crystal.normalImage,false));set.bytes+=crystal.textureBytes
+        }
+        assertCinema2NoGlErrors(this.gl,'Constellation supplied crystal upload')
+        for(const set of this.nodeSets)this.releaseSet(set)
+        this.nodeSets=next;this.activeLook=look;this.problem=null
+      }catch(error){for(const set of next)this.releaseSet(set);throw error}finally{pack.release()}
+    }).catch(error=>{if(!this.disposed&&generation===this.generation)this.problem=error instanceof Error?error.message:String(error)}).finally(()=>{if(generation===this.generation)this.pending=null})
+  }
+  private createFallbackTexture(pixel:readonly number[]):WebGLTexture{
+    const gl=this.gl,texture=gl.createTexture();if(!texture)throw Error('Constellation could not allocate fallback texture.')
+    gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(pixel));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.bindTexture(gl.TEXTURE_2D,null);return texture
+  }
+  private uploadTexture(image:TexImageSource,color:boolean):WebGLTexture{
+    const gl=this.gl,texture=gl.createTexture();if(!texture)throw Error('Constellation could not allocate crystal textures.')
+    try{gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,color?gl.SRGB8_ALPHA8:gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,image);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);gl.generateMipmap(gl.TEXTURE_2D);return texture}catch(error){gl.deleteTexture(texture);throw error}finally{gl.bindTexture(gl.TEXTURE_2D,null)}
+  }
+  private releaseSet(set:MeshSet):void{for(const buffer of set.buffers)this.gl.deleteBuffer(buffer);for(const texture of set.textures??[])this.gl.deleteTexture(texture);this.gl.deleteVertexArray(set.vao)}
+  dispose():void{if(this.disposed)return;this.disposed=true;this.generation++;this.nodeProgram.dispose();for(const texture of this.fallbackTextures)this.gl.deleteTexture(texture);for(const set of [...this.nodeSets,this.starSet])this.releaseSet(set);this.nodeSets=[]}
   private bindShared(program:ShaderProgram,state:Readonly<Cinema2ConstellationDrawState>,nodeCount:number,activeGroup:number):void{program.setMat4('u_viewProjection',new Float32Array(state.viewProjection));program.setInt('u_look',state.look);program.setVec3('u_primary',...state.primary);program.setVec3('u_secondary',...state.secondary);program.setVec3('u_accent',...state.accent);for(const [name,value] of Object.entries({u_time:state.timeSeconds,u_activeNodes:nodeCount,u_spread:state.spread,u_depthSpread:state.depthSpread,u_spin:state.spin,u_drift:state.drift,u_collapse:state.collapse,u_burst:state.burst,u_phrase:state.phrase,u_energy:state.energy,u_kick:state.kick,u_intensity:state.intensity,u_edgeGlow:state.edgeGlow,u_activeGroup:activeGroup}))program.setFloat(name,value)}
-  private bindNodes(state:Readonly<Cinema2ConstellationDrawState>,nodeCount:number,activeGroup:number,starMode:number):void{const p=this.nodeProgram;p.activate();this.bindShared(p,state,nodeCount,activeGroup);p.setVec3('u_cameraPosition',...state.cameraPosition);p.setVec3('u_highlight',...state.highlight);p.setInt('u_starMode',starMode);for(const [name,value] of Object.entries({u_nodeScale:state.nodeScale,u_scaleVariation:state.scaleVariation,u_bass:state.bass,u_internalGlow:state.internalGlow,u_highs:state.highs,u_snare:state.snare,u_drop:state.drop}))p.setFloat(name,value)}
+  private bindNodes(state:Readonly<Cinema2ConstellationDrawState>,nodeCount:number,activeGroup:number,starMode:number):void{const p=this.nodeProgram;p.activate();this.bindShared(p,state,nodeCount,activeGroup);p.setVec3('u_cameraPosition',...state.cameraPosition);p.setVec3('u_highlight',...state.highlight);p.setInt('u_starMode',starMode);p.setInt('u_colorMap',0);p.setInt('u_normalMap',1);for(const [name,value] of Object.entries({u_nodeScale:state.nodeScale,u_scaleVariation:state.scaleVariation,u_bass:state.bass,u_internalGlow:state.internalGlow,u_highs:state.highs,u_snare:state.snare,u_drop:state.drop}))p.setFloat(name,value)}
   private drawSet(set:MeshSet,count:number):void{this.gl.bindVertexArray(set.vao);this.gl.drawElementsInstanced(this.gl.TRIANGLES,set.indexCount,this.gl.UNSIGNED_SHORT,0,count);this.gl.bindVertexArray(null)}
-  private createSet(geometry:Readonly<{vertices:Float32Array;indices:Uint16Array}>,instances:Float32Array,counts:readonly[number,number,number]):MeshSet{const {gl}=this,vao=gl.createVertexArray(),vertex=gl.createBuffer(),index=gl.createBuffer(),instance=gl.createBuffer();if(!vao||!vertex||!index||!instance)throw new Error('Constellation could not allocate instanced geometry.');gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vertex);gl.bufferData(gl.ARRAY_BUFFER,geometry.vertices,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,geometry.indices,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,instance);gl.bufferData(gl.ARRAY_BUFFER,instances,gl.STATIC_DRAW);gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.FLOAT,false,INSTANCE_FLOATS*4,0);gl.vertexAttribDivisor(2,1);gl.bindVertexArray(null);return{vao,buffers:Object.freeze([vertex,index,instance]),indexCount:geometry.indices.length,counts,bytes:geometry.vertices.byteLength+geometry.indices.byteLength+instances.byteLength}}
+  private createSet(geometry:Readonly<{vertices:Float32Array;indices:Uint16Array}>,instances:Float32Array,counts:readonly[number,number,number],stride=6):MeshSet{const {gl}=this,vao=gl.createVertexArray(),vertex=gl.createBuffer(),index=gl.createBuffer(),instance=gl.createBuffer();if(!vao||!vertex||!index||!instance)throw new Error('Constellation could not allocate instanced geometry.');gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vertex);gl.bufferData(gl.ARRAY_BUFFER,geometry.vertices,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,stride*4,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,stride*4,12);if(stride===12){gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,2,gl.FLOAT,false,48,24);gl.enableVertexAttribArray(4);gl.vertexAttribPointer(4,4,gl.FLOAT,false,48,32)}gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,geometry.indices,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,instance);gl.bufferData(gl.ARRAY_BUFFER,instances,gl.STATIC_DRAW);gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.FLOAT,false,INSTANCE_FLOATS*4,0);gl.vertexAttribDivisor(2,1);gl.bindVertexArray(null);return{vao,buffers:Object.freeze([vertex,index,instance]),indexCount:geometry.indices.length,counts,bytes:geometry.vertices.byteLength+geometry.indices.byteLength+instances.byteLength}}
 }
 
 function createProgram(gl:WebGL2RenderingContext,label:string,vertSrc:string,fragSrc:string,requiredUniforms:string[]):ShaderProgram{const result=ShaderProgram.create(gl,new ShaderCompiler(gl),{label,vertSrc,fragSrc,requiredUniforms});if(!result.program)throw new Error(`Shader compilation failed at ${result.error.stage} for "${result.error.label}": ${result.error.log}`);return result.program}
-function meshForLook(look:number):number{return look===3||look===7?0:look===0||look===2||look===6||look===9?2:1}
 function seeded(index:number,salt:number):number{const value=Math.sin(index*127.1+salt*311.7)*43758.5453;return value-Math.floor(value)}
 function buildInstances(count:number,salt:number):Float32Array{const values:number[]=[];for(let i=0;i<count;i+=1)values.push(i,seeded(i,salt),seeded(i,salt+1),seeded(i,salt+2));return new Float32Array(values)}
 function geometryFromFaces(positions:readonly(readonly[number,number,number])[],faces:readonly(readonly number[])[]):{vertices:Float32Array;indices:Uint16Array}{const vertices:number[]=[],indices:number[]=[];for(const face of faces){const a=positions[face[0]!]!,b=positions[face[1]!]!,c=positions[face[2]!]!,ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,length=Math.hypot(nx,ny,nz)||1,base=vertices.length/6;for(const vertexIndex of face){const p=positions[vertexIndex]!;vertices.push(p[0],p[1],p[2],nx/length,ny/length,nz/length)}for(let i=1;i<face.length-1;i+=1)indices.push(base,base+i,base+i+1)}return{vertices:new Float32Array(vertices),indices:new Uint16Array(indices)}}
 function buildTetrahedron(){return geometryFromFaces([[1,1,1],[-1,-1,1],[-1,1,-1],[1,-1,-1]],[[0,2,1],[0,1,3],[0,3,2],[1,2,3]])}
-function buildOctahedron(){return geometryFromFaces([[0,1,0],[1,0,0],[0,0,1],[-1,0,0],[0,0,-1],[0,-1,0]],[[0,1,2],[0,2,3],[0,3,4],[0,4,1],[5,2,1],[5,3,2],[5,4,3],[5,1,4]])}
-function buildIcosahedron(){const p=(1+Math.sqrt(5))/2,v=[[-1,p,0],[1,p,0],[-1,-p,0],[1,-p,0],[0,-1,p],[0,1,p],[0,-1,-p],[0,1,-p],[p,0,-1],[p,0,1],[-p,0,-1],[-p,0,1]] as const,f=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]] as const;return geometryFromFaces(v.map(([x,y,z])=>[x/p,y/p,z/p] as const),f)}

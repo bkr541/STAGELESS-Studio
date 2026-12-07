@@ -1,0 +1,11 @@
+{
+  "id": "cinema2-constellation-crystal-purple",
+  "kind": "model",
+  "compression": "meshopt",
+  "license": "CC-BY-4.0",
+  "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: purple centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+  "origin": "User-supplied Downloads/crystals.glb (c0ad20c8d8c7d34b71f659d3a9c3e783a316c955f0f1f9da80165a8a646dfb5f). Original retained in Downloads; reproducible preparation: scripts/cinema2-assets/prepare-constellation-crystals.mjs. Full-fidelity geometry/textures shared across quality tiers; only three variants are resident per look.",
+  "files": {
+    "high": "public/cinema2/models/constellation/purple.glb"
+  }
+}

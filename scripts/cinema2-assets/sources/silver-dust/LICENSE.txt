@@ -1,0 +1,8 @@
+Silver Dust, Version 1.00 (2015). Designer: LJ-Design Studios (Luis Jaramillo).
+Font file notice: "All Rights Reserved". Downloaded from https://www.fontspace.com/silver-dust-font-f22618
+
+Public listings offer this file for personal use only ("Demo" / "Personal Use Only") and ask commercial users to contact the designer.
+The STAGELESS owner stated on 2026-12-07 that they hold a commercial licence. Keep the licence document with the release records;
+no copy of it is in this repository.
+
+This file is the demo build: digits and most punctuation draw a "personal use" stamp. STAGELESS converts only A-Z, "?" and ":".

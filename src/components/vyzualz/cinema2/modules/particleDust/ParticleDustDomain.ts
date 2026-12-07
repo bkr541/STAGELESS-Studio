@@ -1,5 +1,7 @@
 import type { BufferGeometry } from 'three'
 import { cinema2GrainSeed, cinema2DustCycle } from '../../model/Cinema2UserModelFormDust'
+import { PARTICLE_DUST_GLYPH_METRICS } from './ParticleDustGlyphs'
+import { resolveCinema2SayItTextLayout, type Cinema2SayItLayoutOptions, type Cinema2SayItTextInput, type Cinema2SayItTextLayout } from '../sayIt/Cinema2SayItTextLayout'
 
 export const PARTICLE_DUST_PATTERNS = [
   { value: 'dispersal', label: 'Dispersal' }, { value: 'updraft', label: 'Updraft' },
@@ -7,6 +9,14 @@ export const PARTICLE_DUST_PATTERNS = [
   { value: 'curl-current', label: 'Curl Current' }, { value: 'gravity-well', label: 'Gravity Well' },
 ] as const
 export const PARTICLE_DUST_EXTENT = 3.4
+/** The typed text is drawn at twice the shared typography fit; its dust flow scales with it. A 3D model keeps the base extent. */
+export const PARTICLE_DUST_TEXT_SCALE = 2
+export function resolveParticleDustLayout(input: Cinema2SayItTextInput, options: Readonly<Cinema2SayItLayoutOptions>): Readonly<Cinema2SayItTextLayout> {
+  const layout = resolveCinema2SayItTextLayout(input, options, PARTICLE_DUST_GLYPH_METRICS), k = PARTICLE_DUST_TEXT_SCALE
+  return Object.freeze({ ...layout, width: layout.width * k, height: layout.height * k, glyphs: Object.freeze(layout.glyphs.map(glyph => Object.freeze({
+    ...glyph, scale: glyph.scale * k, position: Object.freeze([glyph.position[0] * k, glyph.position[1] * k, glyph.position[2] * k] as const),
+  }))) })
+}
 export function particleDustCycle(beats: number, seconds: number, motion: number, active: boolean) {
   const cycle = cinema2DustCycle(beats, seconds * 2)
   return { ...cycle, dissolve: active && motion > 0 ? cycle.dissolve : 0, spread: active ? cycle.spread * motion : 0 }

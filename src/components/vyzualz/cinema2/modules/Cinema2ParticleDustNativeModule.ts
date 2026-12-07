@@ -1,11 +1,11 @@
 import { cinema2StableId, type Cinema2ModuleTypeId } from '../contracts/Cinema2NativePresetManifest'
 import type { Cinema2ModuleParameterReadFacet, Cinema2ModuleTypeDefinition, Cinema2ModuleUpdateContext } from './Cinema2ModuleContracts'
-import { buildLivewireGlyphAsset, LIVEWIRE_GLYPH_METRICS } from './livewire/Cinema2LivewireGlyphs'
+import { buildParticleDustGlyphAsset, PARTICLE_DUST_GLYPH_METRICS } from './particleDust/ParticleDustGlyphs'
 import { disposeObject } from './three/Cinema2ThreeAssetCache'
 import { createCinema2SayItNativeModuleDefinition } from './Cinema2SayItNativeModule'
 import { CINEMA2_SAY_IT_PATTERN_IDS } from './sayIt/Cinema2SayItPatternController'
 import { Cinema2ParticleDustBridge, type ParticleDustPerformance } from './particleDust/ParticleDustBridge'
-import { PARTICLE_DUST_PATTERNS } from './particleDust/ParticleDustDomain'
+import { PARTICLE_DUST_PATTERNS, resolveParticleDustLayout } from './particleDust/ParticleDustDomain'
 
 export const CINEMA2_PARTICLE_DUST_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('particle-dust-native')
 type TypographyOptions = NonNullable<Parameters<typeof createCinema2SayItNativeModuleDefinition>[0]>
@@ -27,8 +27,8 @@ export function createCinema2ParticleDustNativeModuleDefinition(options: Typogra
         },
       })
       const core = createCinema2SayItNativeModuleDefinition({
-        glyphAssetId: 'cinema2-livewire-glyphs', glyphMetrics: LIVEWIRE_GLYPH_METRICS,
-        assets: { acquire: buildLivewireGlyphAsset, release: asset => disposeObject(asset.scene) },
+        glyphAssetId: 'cinema2-particle-dust-glyphs', glyphMetrics: PARTICLE_DUST_GLYPH_METRICS, resolveLayout: resolveParticleDustLayout,
+        assets: { acquire: buildParticleDustGlyphAsset, release: asset => disposeObject(asset.scene) },
         defaultText: 'PARTICLE', displayName: 'Particle Dust', textTransition: 'power',
         createBridge: (gl, library, asset) => bridge = new Cinema2ParticleDustBridge(gl, library, asset, () => look, context.randomness),
         ...options,

@@ -256,6 +256,405 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
+    "id": "cinema2-constellation-crystal-amber",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: amber centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/amber.glb",
+        "bytes": 1220800,
+        "triangles": 18972
+      }
+    },
+    "gpuBytes": {
+      "high": 11941578,
+      "medium": 11941578,
+      "low": 11941578
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-black",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: black centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/black.glb",
+        "bytes": 1134572,
+        "triangles": 20646
+      }
+    },
+    "gpuBytes": {
+      "high": 11976258,
+      "medium": 11976258,
+      "low": 11976258
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-blue",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: blue centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/blue.glb",
+        "bytes": 1311200,
+        "triangles": 20186
+      }
+    },
+    "gpuBytes": {
+      "high": 11968050,
+      "medium": 11968050,
+      "low": 11968050
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-citrine",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: citrine centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/citrine.glb",
+        "bytes": 1292584,
+        "triangles": 21558
+      }
+    },
+    "gpuBytes": {
+      "high": 12029874,
+      "medium": 12029874,
+      "low": 12029874
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-cyan",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: cyan centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/cyan.glb",
+        "bytes": 1554920,
+        "triangles": 21844
+      }
+    },
+    "gpuBytes": {
+      "high": 12069450,
+      "medium": 12069450,
+      "low": 12069450
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-fire",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: fire centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/fire.glb",
+        "bytes": 1545288,
+        "triangles": 20712
+      }
+    },
+    "gpuBytes": {
+      "high": 12043866,
+      "medium": 12043866,
+      "low": 12043866
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-fluorescent",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: fluorescent centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/fluorescent.glb",
+        "bytes": 1383720,
+        "triangles": 19928
+      }
+    },
+    "gpuBytes": {
+      "high": 11956842,
+      "medium": 11956842,
+      "low": 11956842
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-green-1",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: green 1 centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/green-1.glb",
+        "bytes": 1224108,
+        "triangles": 19750
+      }
+    },
+    "gpuBytes": {
+      "high": 11966898,
+      "medium": 11966898,
+      "low": 11966898
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-green-2",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: green 2 centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/green-2.glb",
+        "bytes": 1269884,
+        "triangles": 20728
+      }
+    },
+    "gpuBytes": {
+      "high": 11995482,
+      "medium": 11995482,
+      "low": 11995482
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-green-blue",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: green blue centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/green-blue.glb",
+        "bytes": 1417004,
+        "triangles": 22824
+      }
+    },
+    "gpuBytes": {
+      "high": 12099594,
+      "medium": 12099594,
+      "low": 12099594
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-iridescent",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: iridescent centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/iridescent.glb",
+        "bytes": 1243152,
+        "triangles": 20168
+      }
+    },
+    "gpuBytes": {
+      "high": 11968506,
+      "medium": 11968506,
+      "low": 11968506
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-magical",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: magical centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/magical.glb",
+        "bytes": 1354868,
+        "triangles": 20806
+      }
+    },
+    "gpuBytes": {
+      "high": 11992626,
+      "medium": 11992626,
+      "low": 11992626
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-meat",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: meat centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/meat.glb",
+        "bytes": 1197704,
+        "triangles": 19544
+      }
+    },
+    "gpuBytes": {
+      "high": 11952138,
+      "medium": 11952138,
+      "low": 11952138
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-orange",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: orange centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/orange.glb",
+        "bytes": 1095192,
+        "triangles": 19154
+      }
+    },
+    "gpuBytes": {
+      "high": 11920386,
+      "medium": 11920386,
+      "low": 11920386
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-pink",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: pink centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/pink.glb",
+        "bytes": 1195680,
+        "triangles": 19740
+      }
+    },
+    "gpuBytes": {
+      "high": 11950506,
+      "medium": 11950506,
+      "low": 11950506
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-purple",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: purple centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/purple.glb",
+        "bytes": 1212696,
+        "triangles": 20216
+      }
+    },
+    "gpuBytes": {
+      "high": 11981034,
+      "medium": 11981034,
+      "low": 11981034
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-rainbow-1",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: rainbow 1 centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/rainbow-1.glb",
+        "bytes": 1140504,
+        "triangles": 18314
+      }
+    },
+    "gpuBytes": {
+      "high": 11897586,
+      "medium": 11897586,
+      "low": 11897586
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-rainbow-2",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: rainbow 2 centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/rainbow-2.glb",
+        "bytes": 1251204,
+        "triangles": 19054
+      }
+    },
+    "gpuBytes": {
+      "high": 11930274,
+      "medium": 11930274,
+      "low": 11930274
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-red",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: red centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/red.glb",
+        "bytes": 1230368,
+        "triangles": 18656
+      }
+    },
+    "gpuBytes": {
+      "high": 11910618,
+      "medium": 11910618,
+      "low": 11910618
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-shimmering",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: shimmering centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/shimmering.glb",
+        "bytes": 1553144,
+        "triangles": 18936
+      }
+    },
+    "gpuBytes": {
+      "high": 11946186,
+      "medium": 11946186,
+      "low": 11946186
+    }
+  },
+  {
+    "id": "cinema2-constellation-crystal-turquoise",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Crystals by Eydeet (https://sketchfab.com/eydeet), https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB metadata. Adapted by STAGELESS: turquoise centered and uniformly scaled; unused UV sets removed; geometry compressed losslessly. All source triangles and original color/normal texture pixels retained. Runtime lighting and palette treatment adapted for Constellation.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/constellation/turquoise.glb",
+        "bytes": 1199032,
+        "triangles": 21186
+      }
+    },
+    "gpuBytes": {
+      "high": 12000834,
+      "medium": 12000834,
+      "low": 12000834
+    }
+  },
+  {
     "id": "cinema2-crate-bass-sigil",
     "kind": "model",
     "compression": "none",

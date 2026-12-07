@@ -6,12 +6,12 @@ import { ParticleDustModel, type ParticleDustModelDependencies } from './Particl
 import { CINEMA2_SAY_IT_PATTERN_IDS } from '../sayIt/Cinema2SayItPatternController'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import type { Cinema2ThreeLoadedAsset } from '../three/Cinema2ThreeAssetCache'
-import { LIVEWIRE_GLYPH_MESHES } from '../livewire/Cinema2LivewireGlyphs'
+import { PARTICLE_DUST_GLYPH_MESHES } from './ParticleDustGlyphs'
 import { Cinema2ThreeParticleField } from '../three/Cinema2ThreeParticles'
 import { Cinema2ElectricStormStrikeGenerator } from '../Cinema2ElectricStormStrikeGenerator'
 import { Cinema2ElectricStormThunderController } from '../Cinema2ElectricStormThunder'
 import { CINEMA2_DUST_MOTION_GLSL, Cinema2UserModelDustDissolve, cinema2DustSurfaceRank, cinema2GrainSeed, createCinema2DustUniforms } from '../../model/Cinema2UserModelFormDust'
-import { PARTICLE_DUST_EXTENT as EXTENT, particleDustCycle, sampleParticleDustSurface } from './ParticleDustDomain'
+import { PARTICLE_DUST_EXTENT as EXTENT, PARTICLE_DUST_TEXT_SCALE, particleDustCycle, sampleParticleDustSurface } from './ParticleDustDomain'
 
 export interface ParticleDustPerformance {
   content: 'text' | 'model'; model: unknown
@@ -84,7 +84,7 @@ export class Cinema2ParticleDustBridge extends Cinema2SayItBridge {
   constructor(gl: WebGL2RenderingContext, library: Cinema2ThreeLibrary, asset: Readonly<Cinema2ThreeLoadedAsset>,
     private readonly performance: () => Readonly<ParticleDustPerformance>, randomness: Cinema2ModuleRandomnessFacet,
     modelDependencies?: ParticleDustModelDependencies) {
-    super(gl, library, asset, LIVEWIRE_GLYPH_MESHES)
+    super(gl, library, asset, PARTICLE_DUST_GLYPH_MESHES)
     const T = library.THREE
     this.grainMaterial = new T.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT,
       uniforms: { ...this.dustUniforms, c2Pattern: this.dustUniforms.c2Pattern,
@@ -122,6 +122,7 @@ export class Cinema2ParticleDustBridge extends Cinema2SayItBridge {
     const cycle = particleDustCycle(time * 2, look.period, look.motion, look.active)
     // The Source tab shows either the wordmark or the 3D model, never both.
     const modelContent = look.content === 'model'
+    const extent = modelContent ? EXTENT : EXTENT * PARTICLE_DUST_TEXT_SCALE
     if (modelContent) this.model.select(look.model, profile.quality)
     this.model.root.visible = modelContent
     for (const glyph of this.glyphs) glyph.root.visible = !modelContent
@@ -132,7 +133,7 @@ export class Cinema2ParticleDustBridge extends Cinema2SayItBridge {
     if (signature !== this.signature) {
       this.signature = signature
       this.scene.updateMatrixWorld(true)
-      const dissolve = (meshes: readonly Three.Mesh[]) => new Cinema2UserModelDustDissolve(this.library, this.scene, meshes, new T.Vector3(), EXTENT)
+      const dissolve = (meshes: readonly Three.Mesh[]) => new Cinema2UserModelDustDissolve(this.library, this.scene, meshes, new T.Vector3(), extent)
       const textMeshes = draw.poses.map(p => `${p.id}:${p.mesh}`).join('|')
       if (modelContent) {
         if (!this.modelDissolve && this.model.meshes.length) this.modelDissolve = dissolve(this.model.meshes)
@@ -158,7 +159,7 @@ export class Cinema2ParticleDustBridge extends Cinema2SayItBridge {
       this.grainCount = positions.length / 3
       const rank = new Float32Array(this.grainCount), seed = new Float32Array(this.grainCount)
       for (let i = 0; i < this.grainCount; i++) {
-        rank[i] = cinema2DustSurfaceRank(positions[i * 3]! / EXTENT, positions[i * 3 + 1]! / EXTENT, positions[i * 3 + 2]! / EXTENT)
+        rank[i] = cinema2DustSurfaceRank(positions[i * 3]! / extent, positions[i * 3 + 1]! / extent, positions[i * 3 + 2]! / extent)
         seed[i] = cinema2GrainSeed(i)
       }
       const geometry = new T.BufferGeometry()
@@ -169,6 +170,7 @@ export class Cinema2ParticleDustBridge extends Cinema2SayItBridge {
     const strength = look.motion
     const spread = Math.min(1, cycle.spread * look.spread * (1 + strength * (look.energy * .12 + look.kick * .08 + look.drop * .25)) * (1 - strength * look.vocal * .22))
     const u = this.dustUniforms
+    u.c2Extent.value = extent
     u.c2Release.value = cycle.dissolve; u.c2Spread.value = spread
     u.c2Time.value = time * strength; u.c2Pattern.value = this.pattern
     u.c2Motion.value = strength; u.c2Turbulence.value = Math.min(1, look.turbulence + look.build * strength * .25)

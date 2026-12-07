@@ -1,0 +1,204 @@
+{
+  "sourceSha256": "c0ad20c8d8c7d34b71f659d3a9c3e783a316c955f0f1f9da80165a8a646dfb5f",
+  "sourceBytes": 38776624,
+  "license": {
+    "author": "Eydeet (https://sketchfab.com/eydeet)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/crystals-5153580039984e569ca15c687412dc2b",
+    "title": "Crystals"
+  },
+  "triangles": 422922,
+  "textureResolution": 1024,
+  "losslessGeometry": true,
+  "crystals": [
+    {
+      "name": "amber",
+      "triangles": 18972,
+      "id": "cinema2-constellation-crystal-amber",
+      "path": "public/cinema2/models/constellation/amber.glb",
+      "bytes": 1220800,
+      "sha256": "a21eb88f674ec99721aad7f566cdfbcc82d5c97bba7621479d29d3bad7879f91",
+      "textures": 2
+    },
+    {
+      "name": "black",
+      "triangles": 20646,
+      "id": "cinema2-constellation-crystal-black",
+      "path": "public/cinema2/models/constellation/black.glb",
+      "bytes": 1134572,
+      "sha256": "908961684ddf33fd5193cab0492e576527b4eae99c71b77e83bc6328e058fe3f",
+      "textures": 2
+    },
+    {
+      "name": "blue",
+      "triangles": 20186,
+      "id": "cinema2-constellation-crystal-blue",
+      "path": "public/cinema2/models/constellation/blue.glb",
+      "bytes": 1311200,
+      "sha256": "8352ccbb286c9beb1215451cf24d4a728b6aeaf13e6914a9502d13b9030315e2",
+      "textures": 2
+    },
+    {
+      "name": "citrine",
+      "triangles": 21558,
+      "id": "cinema2-constellation-crystal-citrine",
+      "path": "public/cinema2/models/constellation/citrine.glb",
+      "bytes": 1292584,
+      "sha256": "69b8c713f7aa0b5b7a97cc826663f15575b7c7fb70062b5656ec9d0cb046ab30",
+      "textures": 2
+    },
+    {
+      "name": "cyan",
+      "triangles": 21844,
+      "id": "cinema2-constellation-crystal-cyan",
+      "path": "public/cinema2/models/constellation/cyan.glb",
+      "bytes": 1554920,
+      "sha256": "3b810eb47e8118d2f8cefb7e17948786ef5f42e0636e36891afa7217dd928a81",
+      "textures": 2
+    },
+    {
+      "name": "fire",
+      "triangles": 20712,
+      "id": "cinema2-constellation-crystal-fire",
+      "path": "public/cinema2/models/constellation/fire.glb",
+      "bytes": 1545288,
+      "sha256": "25b897764b8fca4f465bf6cbc3ac3518d859f37054f97f360d7ffd0ceecb8c6c",
+      "textures": 2
+    },
+    {
+      "name": "fluorescent",
+      "triangles": 19928,
+      "id": "cinema2-constellation-crystal-fluorescent",
+      "path": "public/cinema2/models/constellation/fluorescent.glb",
+      "bytes": 1383720,
+      "sha256": "6216e0b89a4ded8d429a5e9d24b3b56c2ed70f0422f44a6ced900b77d84278c0",
+      "textures": 2
+    },
+    {
+      "name": "green 1",
+      "triangles": 19750,
+      "id": "cinema2-constellation-crystal-green-1",
+      "path": "public/cinema2/models/constellation/green-1.glb",
+      "bytes": 1224108,
+      "sha256": "21042b7d6d15693cb89503d1e35afa8e48fd59f87b86de02ea58d6640777a5f9",
+      "textures": 2
+    },
+    {
+      "name": "green 2",
+      "triangles": 20728,
+      "id": "cinema2-constellation-crystal-green-2",
+      "path": "public/cinema2/models/constellation/green-2.glb",
+      "bytes": 1269884,
+      "sha256": "1bdd157a3a21ad1008af78a39b561236ae45113088cc463b5873a9e3ac9287d1",
+      "textures": 2
+    },
+    {
+      "name": "green blue",
+      "triangles": 22824,
+      "id": "cinema2-constellation-crystal-green-blue",
+      "path": "public/cinema2/models/constellation/green-blue.glb",
+      "bytes": 1417004,
+      "sha256": "da2d1d2fd63aa9570987312837e138a83349c38b02c55e60a1902d4ace159253",
+      "textures": 2
+    },
+    {
+      "name": "iridescent",
+      "triangles": 20168,
+      "id": "cinema2-constellation-crystal-iridescent",
+      "path": "public/cinema2/models/constellation/iridescent.glb",
+      "bytes": 1243152,
+      "sha256": "4ff2e5708637af48994b93a7e1d19e5e12541cc5f0cfcf82030ec55ba6d5d1f4",
+      "textures": 2
+    },
+    {
+      "name": "magical",
+      "triangles": 20806,
+      "id": "cinema2-constellation-crystal-magical",
+      "path": "public/cinema2/models/constellation/magical.glb",
+      "bytes": 1354868,
+      "sha256": "26ddb566f8569e6471466f04fbf6b01d029bf9504ce4e9f80360105d161cda3c",
+      "textures": 2
+    },
+    {
+      "name": "meat",
+      "triangles": 19544,
+      "id": "cinema2-constellation-crystal-meat",
+      "path": "public/cinema2/models/constellation/meat.glb",
+      "bytes": 1197704,
+      "sha256": "4103f4347063950f676c1da57c0916fb30f9ef81dec3eedb4521525d78ffeeb8",
+      "textures": 2
+    },
+    {
+      "name": "orange",
+      "triangles": 19154,
+      "id": "cinema2-constellation-crystal-orange",
+      "path": "public/cinema2/models/constellation/orange.glb",
+      "bytes": 1095192,
+      "sha256": "655e40b1dc62bef9a70f2366a7c2f4d2f7bcff95b08327f88e0984b290f00060",
+      "textures": 2
+    },
+    {
+      "name": "pink",
+      "triangles": 19740,
+      "id": "cinema2-constellation-crystal-pink",
+      "path": "public/cinema2/models/constellation/pink.glb",
+      "bytes": 1195680,
+      "sha256": "329883803ad3f782e95e103f4713e1aa16a4c1c34c51583b48aa7f01af65551e",
+      "textures": 2
+    },
+    {
+      "name": "purple",
+      "triangles": 20216,
+      "id": "cinema2-constellation-crystal-purple",
+      "path": "public/cinema2/models/constellation/purple.glb",
+      "bytes": 1212696,
+      "sha256": "6d3effdd0062a631db51419b38fb23d4d8e50f178ce5f20cbad6a57606a331ca",
+      "textures": 2
+    },
+    {
+      "name": "rainbow 1",
+      "triangles": 18314,
+      "id": "cinema2-constellation-crystal-rainbow-1",
+      "path": "public/cinema2/models/constellation/rainbow-1.glb",
+      "bytes": 1140504,
+      "sha256": "070834ba89f7971cf1d9bfb1e463203225d31d7c41c12d6bfbc7ebbff6381660",
+      "textures": 2
+    },
+    {
+      "name": "rainbow 2",
+      "triangles": 19054,
+      "id": "cinema2-constellation-crystal-rainbow-2",
+      "path": "public/cinema2/models/constellation/rainbow-2.glb",
+      "bytes": 1251204,
+      "sha256": "e56cec05783ebfbdc67070a01dd9c83695831f546df5f58a9d9fd3849614fb6b",
+      "textures": 2
+    },
+    {
+      "name": "red",
+      "triangles": 18656,
+      "id": "cinema2-constellation-crystal-red",
+      "path": "public/cinema2/models/constellation/red.glb",
+      "bytes": 1230368,
+      "sha256": "c7cffd0ba0de5618a628bd8ba1838d15fe61bb3b6637baa7d5c6f29ddd782f3f",
+      "textures": 2
+    },
+    {
+      "name": "shimmering",
+      "triangles": 18936,
+      "id": "cinema2-constellation-crystal-shimmering",
+      "path": "public/cinema2/models/constellation/shimmering.glb",
+      "bytes": 1553144,
+      "sha256": "1e59e79b93fa7b14b0af5508fb002b51ca2d97bedd0e6d1b76a37a69e261d07a",
+      "textures": 2
+    },
+    {
+      "name": "turquoise",
+      "triangles": 21186,
+      "id": "cinema2-constellation-crystal-turquoise",
+      "path": "public/cinema2/models/constellation/turquoise.glb",
+      "bytes": 1199032,
+      "sha256": "2c0ec98103fcb1a5f5edd9bcce147c2624ac5da257935ec6104671d8dc2662d6",
+      "textures": 2
+    }
+  ]
+}

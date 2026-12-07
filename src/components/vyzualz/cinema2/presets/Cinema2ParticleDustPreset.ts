@@ -27,7 +27,7 @@ const overrides: Record<string, Partial<Cinema2ParameterManifest>> = {
   motion: { defaultValue: .8, description: 'Particle travel and musical reactivity. Zero holds the complete solid wordmark or model.' },
   'cycle-seconds': { label: 'Dust Cycle', defaultValue: 12, min: 4, max: 24, description: 'Seconds per dissolve, flow and reassembly at 120 BPM.' },
   spread: { label: 'Flow Spread', defaultValue: .8, min: 0, max: 1, description: 'Travel from the original letters into the surrounding flow field.' },
-  'line-spacing': { defaultValue: .95, min: .85, description: 'Vertical separation of the machined letters; the minimum preserves a clear gap between lines.' },
+  'line-spacing': { defaultValue: .95, min: .85, description: 'Vertical separation of the letters; the minimum preserves a clear gap between lines.' },
   roughness: { defaultValue: .42 },
   'camera-motion': { type: 'boolean', defaultValue: true, min: undefined, max: undefined, step: undefined,
     description: 'Enable the full 360-degree orbit around the floating text.' },

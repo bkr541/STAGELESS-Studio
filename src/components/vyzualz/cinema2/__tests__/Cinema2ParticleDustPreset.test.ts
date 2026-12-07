@@ -7,9 +7,9 @@ import { validateCinema2PresetAuthoringConventions } from '../presets/Cinema2Pre
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from '../presets/Cinema2AfterhoursPreset'
 import { createCinema2SourceInputModel } from '../parameters/Cinema2InspectorModel'
 import { Cinema2ParameterState } from '../parameters/Cinema2ParameterState'
-import { LIVEWIRE_GLYPH_METRICS } from '../modules/livewire/Cinema2LivewireGlyphs'
+import { buildParticleDustGlyphAsset, PARTICLE_DUST_GLYPH_MESHES, PARTICLE_DUST_GLYPH_METRICS } from '../modules/particleDust/ParticleDustGlyphs'
 import { resolveCinema2SayItTextLayout } from '../modules/sayIt/Cinema2SayItTextLayout'
-import { PARTICLE_DUST_EXTENT, PARTICLE_DUST_PATTERNS, particleDustCycle, sampleParticleDustSurface } from '../modules/particleDust/ParticleDustDomain'
+import { PARTICLE_DUST_EXTENT, PARTICLE_DUST_PATTERNS, particleDustCycle, resolveParticleDustLayout, sampleParticleDustSurface } from '../modules/particleDust/ParticleDustDomain'
 import { cinema2DustPosition } from '../model/Cinema2UserModelFormDust'
 import { PARTICLE_DUST_MODEL_SIZE, ParticleDustModel } from '../modules/particleDust/ParticleDustModel'
 import { resolveCinema2SourcePanels } from '../../react/Cinema2ModelSourcePanel'
@@ -33,13 +33,41 @@ describe('Particle Dust', () => {
     expect(state.setPersistentValues({ 'particle-dust-line-mode': 'one' }).ok).toBe(true)
     expect(createCinema2SourceInputModel(result.plan, state.getSnapshot()).filter(c => c.role === 'line')).toHaveLength(1)
   })
-  it('keeps the Live Wire glyphs in separate rows at minimum line spacing', () => {
-    const layout = resolveCinema2SayItTextLayout({ line1: 'PARTICLE', line2: 'DUST' }, { lineMode: 'two', alignment: 'center', tracking: .06, lineSpacing: .85, glyphScale: 1 }, LIVEWIRE_GLYPH_METRICS)
+  it('keeps the Silver Dust letters in separate rows at minimum line spacing', () => {
+    const layout = resolveCinema2SayItTextLayout({ line1: 'PARTICLE', line2: 'DUST' }, { lineMode: 'two', alignment: 'center', tracking: .06, lineSpacing: .85, glyphScale: 1 }, PARTICLE_DUST_GLYPH_METRICS)
     const range = (line: number) => {
       const glyphs = layout.glyphs.filter(g => g.lineIndex === line)
-      return [Math.min(...glyphs.map(g => g.position[1] + (LIVEWIRE_GLYPH_METRICS.glyphs[g.codePoint]!.minY - LIVEWIRE_GLYPH_METRICS.glyphs[g.codePoint]!.centerY) * g.scale)), Math.max(...glyphs.map(g => g.position[1] + (LIVEWIRE_GLYPH_METRICS.glyphs[g.codePoint]!.maxY - LIVEWIRE_GLYPH_METRICS.glyphs[g.codePoint]!.centerY) * g.scale))]
+      return [Math.min(...glyphs.map(g => g.position[1] + (PARTICLE_DUST_GLYPH_METRICS.glyphs[g.codePoint]!.minY - PARTICLE_DUST_GLYPH_METRICS.glyphs[g.codePoint]!.centerY) * g.scale)), Math.max(...glyphs.map(g => g.position[1] + (PARTICLE_DUST_GLYPH_METRICS.glyphs[g.codePoint]!.maxY - PARTICLE_DUST_GLYPH_METRICS.glyphs[g.codePoint]!.centerY) * g.scale))]
     }
     expect(range(0)[0]!).toBeGreaterThan(range(1)[1]!)
+  })
+  it('draws letters in Silver Dust and keeps block glyphs for the characters its demo file stamps over', async () => {
+    const meshOf = (character: string) => PARTICLE_DUST_GLYPH_METRICS.glyphs[character.charCodeAt(0)]!.mesh!
+    for (const character of 'AZaz?:') expect(meshOf(character)).toMatch(/^silver-dust-/)
+    expect(meshOf('a')).toBe(meshOf('A'))
+    for (const character of '0189!&@-.') expect(meshOf(character)).toMatch(/^livewire-/)
+    const asset = await buildParticleDustGlyphAsset({ THREE } as never, 'test')
+    for (const name of PARTICLE_DUST_GLYPH_MESHES) {
+      expect(asset.scene.getObjectByName(name)).toBeDefined()
+      expect(asset.scene.getObjectByName(`${name}-led`)).toBeDefined()
+    }
+    const letter = asset.scene.getObjectByName(meshOf('P')) as THREE.Mesh
+    letter.geometry.computeBoundingBox()
+    const metric = PARTICLE_DUST_GLYPH_METRICS.glyphs[80]!, size = letter.geometry.boundingBox!.getSize(new THREE.Vector3())
+    expect(size.x).toBeCloseTo(metric.maxX - metric.minX, 1)
+    expect(size.y).toBeCloseTo(metric.maxY - metric.minY, 1)
+    const triangles = [...'PARTICLEDUST'].reduce((sum, character) => sum + (asset.scene.getObjectByName(meshOf(character)) as THREE.Mesh).geometry.index!.count / 3, 0)
+    expect(triangles).toBeLessThan(250_000)
+  })
+  it('draws the typed text at twice the shared typography fit', () => {
+    const input = { line1: 'PARTICLE', line2: 'DUST' }, options = { lineMode: 'two', alignment: 'center', tracking: .06, lineSpacing: .95, glyphScale: 1 } as const
+    const shared = resolveCinema2SayItTextLayout(input, options, PARTICLE_DUST_GLYPH_METRICS), doubled = resolveParticleDustLayout(input, options)
+    expect(doubled.width).toBeCloseTo(shared.width * 2)
+    expect(doubled.height).toBeCloseTo(shared.height * 2)
+    doubled.glyphs.forEach((glyph, i) => {
+      expect(glyph.scale).toBeCloseTo(shared.glyphs[i]!.scale * 2)
+      expect(glyph.position[0]).toBeCloseTo(shared.glyphs[i]!.position[0] * 2)
+    })
   })
   it('holds solid in idle and zero motion, and returns exactly before reforming', () => {
     expect(particleDustCycle(12, 12, 1, false).dissolve).toBe(0)
@@ -109,7 +137,7 @@ describe('Particle Dust', () => {
     for(const [entity, property] of [['particle-dust-glyphs','spread'], ['particle-dust-focus-effect','mix'], ['particle-dust-bloom-effect','intensity'], ['particle-dust-rim','intensity']])
       expect(disabled.on.read(entity!,property!)).toBe(0)
   })
-  it('keeps the complete dust envelope in the shared camera frustum at every orbit heading', () => {
+  it('keeps the 3D model dust envelope in the shared camera frustum at every orbit heading', () => {
     const camera = new THREE.PerspectiveCamera(40, 16/9, .1, 60)
     for(let heading=0; heading<360; heading+=30) {
       camera.position.set(10*Math.sin(heading*Math.PI/180),1.2,10*Math.cos(heading*Math.PI/180)); camera.lookAt(0,0,0); camera.updateMatrixWorld()
