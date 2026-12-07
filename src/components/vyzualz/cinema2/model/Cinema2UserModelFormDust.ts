@@ -46,6 +46,7 @@ export class Cinema2UserModelDustDissolve {
   readonly edgeColor: { value: Three.Color }
   readonly edgeStrength = { value: .15 }
   private readonly restore: (() => void)[] = []
+  private readonly rests: (() => void)[] = []
   constructor(library: Cinema2ThreeLibrary, root: Three.Object3D, meshes: readonly Three.Mesh[], center: Three.Vector3, extent: number) {
     const T = library.THREE
     this.edgeColor = { value: new T.Color(0.4, 0.85, 1) }
@@ -57,6 +58,7 @@ export class Cinema2UserModelDustDissolve {
       seen.add(material)
       const originalCompile = material.onBeforeCompile, originalKey = material.customProgramCacheKey
       const local = { value: new T.Matrix4().multiplyMatrices(normalize, mesh.matrixWorld) }
+      this.rests.push(() => local.value.multiplyMatrices(normalize, mesh.matrixWorld))
       material.onBeforeCompile = (shader, renderer) => {
         originalCompile.call(material, shader, renderer)
         Object.assign(shader.uniforms, { c2DustAmount: this.amount, c2DustRest: local, c2DustEdge: this.edgeColor, c2DustStrength: this.edgeStrength })
@@ -81,6 +83,8 @@ export class Cinema2UserModelDustDissolve {
       this.restore.push(() => { material.onBeforeCompile = originalCompile; material.customProgramCacheKey = originalKey; material.needsUpdate = true })
     }
   }
+  /** Re-reads the meshes' rest transforms after they move. Prefer this to a second dissolve on the same materials: the renderer keeps the first one's uniforms. */
+  refresh(): void { for (const rest of this.rests) rest() }
   dispose(): void { for (const restore of this.restore.splice(0)) restore() }
 }
 

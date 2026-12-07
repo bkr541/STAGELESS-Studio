@@ -12,6 +12,15 @@ The shared camera orbits the origin through the full 360 degrees, horizontal rad
 
 Existing smoke-volume haze surrounds and intersects the wordmark. Electric Storm supplies deterministic bounded strikes and thunder's light envelope; distant world-space bolts and restrained scattered illumination briefly reveal the haze, without full-screen white flashes. Thunder means visual illumination, as in Electric Storm; this scene does not generate sound.
 
+## Source tab
+
+Two source cards, **Text** and **3D Model** (the Sound Drawing card style), sit above the Source groups. The scene shows the chosen one; the other stays saved (`particle-dust-content-type`, default Text).
+
+- **Text** lists Active Source, then Input.
+- **3D Model** uses the shared model panel: Active Source, then 3D Models (search, grid/list view, click to pin a version, "Use vN" when a newer one exists). As in the other model scenes there is no Remove action; the shipped STAGELESS logo shows until a model is picked.
+
+The model is fitted, turning footprint included, into the 5.4 × 3.45 space the wordmark uses, keeps its authored materials, and goes through the same dissolve, six flows and reassembly. About 12,000 grains are shared between its meshes by surface area. While a pinned model loads, or if it is missing, neither text nor model is drawn and the module reports the standard user-model diagnostic. Textures follow the shared user-model quality limits; the typography GPU-budget warning is not raised for models. Letter Color and Letter Roughness apply to text only.
+
 ## Ownership and authority
 
 | Property | Manual control / visible output | Audio / Director / Mood modulation | Auto Performance / manual edit |

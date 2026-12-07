@@ -1,3 +1,4 @@
+import { Cinema2HologramTransitionLayer, type Cinema2HologramTransitionFrame } from './Cinema2HologramTransition'
 import type * as Three from 'three'
 import type { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js'
 import type { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
@@ -26,6 +27,7 @@ export class Cinema2UserModelHologram {
   readonly interference = { value: 0 }
   readonly echoAmount = { value: 0 }
   readonly distortion = { value: 0 }
+  private transition: Cinema2HologramTransitionLayer | null = null
   private wire: LineSegmentsGeometry | null = null
   private wireCount = 0
   private contours: LineSegmentsGeometry | null = null
@@ -36,7 +38,7 @@ export class Cinema2UserModelHologram {
   edgeProblem: string | null = null
   private geometries: Three.BufferGeometry[] = []
   private restore: (() => void)[] = []
-  constructor(library: Cinema2ThreeLibrary, root: Three.Object3D, meshes: readonly Three.Mesh[], prepared: Cinema2PreparedUserModel) {
+  constructor(private readonly library: Cinema2ThreeLibrary, private readonly root: Three.Object3D, private readonly meshes: readonly Three.Mesh[], prepared: Cinema2PreparedUserModel) {
     const T = library.THREE
     this.group = new T.Group(); this.group.name = 'ActualModelProjection'
     this.color = { value: new T.Color() }; this.accent = { value: new T.Color() }
@@ -120,7 +122,28 @@ export class Cinema2UserModelHologram {
       material.linewidth = this.thickness.value * (i ? .75 : 1.25)
     }
   }
-  get additionalGpuBytes(): number { return this.geometries.reduce((n, geometry) => n + Object.values(geometry.attributes).reduce((sum, attr) => sum + attr.array.byteLength, 0), 0) }
+  /** The grid transition belongs to 3D Hologram; other model representations retain their existing projection. */
+  applyGridTransition(frame: Cinema2HologramTransitionFrame | null, viewport: Three.Vector2, color: readonly number[], quality: 'low' | 'medium' | 'high'): void {
+    if (!frame) { this.transition?.dispose(); this.transition = null; return }
+    if (!this.transition) { this.transition = new Cinema2HologramTransitionLayer(this.library); this.transition.attach(this.root, this.meshes) }
+    const T = this.library.THREE, bounds = new T.Box3(), scratch = new T.Box3()
+    this.root.updateWorldMatrix(true, true)
+    // Measure original geometry only: attached wire and spark layers must never change the fit.
+    for (const mesh of this.meshes) {
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+      if (mesh.geometry.boundingBox) bounds.union(scratch.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld))
+    }
+    if (bounds.isEmpty()) return
+    const center = bounds.getCenter(new T.Vector3()), half = bounds.getSize(new T.Vector3()).multiplyScalar(.5)
+    half.x = Math.max(half.x, half.z)
+    ;(this.transition.uniforms.uCdCenter!.value as Three.Vector3).copy(center)
+    this.transition.setViewport(viewport)
+    this.transition.apply(frame, half, new T.Color().setRGB(color[0], color[1], color[2], T.SRGBColorSpace), quality)
+    // Keep the original solid surface until the dissolve front reaches it; the grid owns the revealed region.
+    this.amount.value = 0
+    for (const echo of this.echoes) echo.visible = false
+  }
+  get additionalGpuBytes(): number { return (this.transition?.estimateGpuBytes() ?? 0) + this.geometries.reduce((n, geometry) => n + Object.values(geometry.attributes).reduce((sum, attr) => sum + attr.array.byteLength, 0), 0) }
   private releaseEdges(): void { for (const geometry of this.geometries) geometry.dispose(); for (const material of this.materials) material.dispose(); this.geometries = []; this.wire = null; this.wireCount = 0; this.contours = null; this.contourCount = 0; this.materials.length = 0; this.echoes.length = 0; this.group.clear() }
-  dispose(): void { for (const restore of this.restore.splice(0)) restore(); this.releaseEdges(); this.group.removeFromParent() }
+  dispose(): void { this.transition?.dispose(); this.transition = null; for (const restore of this.restore.splice(0)) restore(); this.releaseEdges(); this.group.removeFromParent() }
 }

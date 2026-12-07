@@ -1,3 +1,4 @@
+import { cinema2HologramTransition, type Cinema2HologramTransitionFrame } from './Cinema2HologramTransition'
 import { Cinema2DustArcs } from './Cinema2DustArcs'
 import { CINEMA2_LOGO_CYCLE_BEATS, cinema2UserModelLogoCycle } from './Cinema2UserModelLogoCycle'
 import { Cinema2PatternControlResolver } from '../conductor/Cinema2PatternControls'
@@ -98,6 +99,9 @@ export class Cinema2UserModelPreviewEffects {
   private voxelVariation = .2
   private formDeformation = 0
   private manualPose = false
+  private hologramTransition: Cinema2HologramTransitionFrame | null = null
+  private hologramColor: readonly number[] = [.42, .95, 1]
+  private readonly hologramViewport: Three.Vector2
   private hologramLines = 1
   private density = 1
   private dustDrift = 1
@@ -128,6 +132,7 @@ export class Cinema2UserModelPreviewEffects {
     const programs = CINEMA2_USER_MODEL_AUTO_PERFORMANCE_PATTERNS[kind]
     const patterns = CINEMA2_USER_MODEL_PREVIEWS[kind]
     this.autoPerformance = new Cinema2PatternAutoPerformance<string>({ buildPattern: programs.build, dropPattern: programs.drop, mood: { options: { calm: [patterns[0], patterns[5]], driving: [patterns[1], patterns[2]], tense: [patterns[3], patterns[4]], peak: [patterns[0], patterns[3]] }, minHoldSec: 4 } })
+    this.hologramViewport = new library.THREE.Vector2(1920, 1080)
     this.dummy = new library.THREE.Object3D(); this.tint = new library.THREE.Color()
   }
   update({ frame, parameters }: Cinema2ModuleUpdateContext, sharedTiming?: Readonly<{ timing: Readonly<Cinema2MainframeBeatClockFrame>; motionBeats: number }>): void {
@@ -286,6 +291,15 @@ export class Cinema2UserModelPreviewEffects {
     if (reset || this.previousVisualPhase === null) { this.dustPhase = phase * this.dustFlow; this.scanPhase = phase * this.holoScanSpeed }
     else { const advance = phase - this.previousVisualPhase; this.dustPhase += advance * this.dustFlow; this.scanPhase += advance * this.holoScanSpeed }
     this.previousVisualPhase = phase
+    const transitionMode = parameters.get('hologramTransition')
+    this.hologramTransition = this.kind === 'hologram' && typeof transitionMode === 'string' && transitionMode !== 'off' ? {
+      ...cinema2HologramTransition(motionBeats, transitionMode, buildCharge * number('reactivity', .6), number('hologramFlash', 0), number('hologramTransitionDepth', 1), moving ? 1 : 0),
+      wire: number('hologramWireGlow', .8) * this.controls.intensity,
+      sparks: number('hologramEdgeSparks', .8) * this.controls.intensity,
+      glow: this.controls.intensity, time: motionBeats, yaw: this.controls.modelYaw, facing: 0, drift: 1.1,
+    } : null
+    this.hologramColor = color('hologramColor', [.42, .95, 1])
+    this.hologramViewport.set(frame.viewport.width * frame.viewport.dpr, frame.viewport.height * frame.viewport.dpr)
     this.previousTime = time; this.previousIdentity = identity; this.previousGeneration = frame.contextGeneration; this.previousEdit = edit; this.previousDiscontinuity = discontinuity
   }
   attach(root: Three.Object3D, userModel?: boolean, sharedPreparation?: Cinema2PreparedUserModel): void {
@@ -428,6 +442,7 @@ export class Cinema2UserModelPreviewEffects {
         a.hologram.flash.value = this.holoFlash; a.hologram.interference.value = this.holoInterference
         a.hologram.echoAmount.value = this.holoEcho; a.hologram.distortion.value = this.holoDistortion
         a.hologram.animate(p, phase, this.sliceSpread, e, c.opacity, c.intensity * (.6 + c.emission + r * .3), c.primary, c.accent)
+        a.hologram.applyGridTransition(this.hologramTransition, this.hologramViewport, this.hologramColor, quality)
       }
       if (a.shatter) {
         a.shatter.group.visible = drawSpread >= .00001

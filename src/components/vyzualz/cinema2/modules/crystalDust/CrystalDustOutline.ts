@@ -1,6 +1,5 @@
 import type * as T from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
-import { CRYSTAL_DUST_FRONT_GLSL } from './CrystalDustTransition'
 
 /** Past this the smoothing pass would stall a frame, so heavier meshes keep their rotation and lighting but get no outline. */
 const MAX_OUTLINE_VERTICES = 600_000
@@ -37,6 +36,19 @@ export function crystalDustBeatLighting(beat: number, mode: string, build: numbe
   }
 }
 
+/** One color decision for the outline and selected environmental grains, including the white chase head and alternating split. */
+export const CRYSTAL_DUST_OUTLINE_COLOR_GLSL = /* glsl */ `
+float crystalDustOutlineColorMix(vec2 around,float mode,float side,float head,float snare){
+ float amount=0.0;
+ if(mode<.5){
+  float angle=atan(around.y,around.x)/6.28318530718+.5;
+  float tail=fract((head-angle)*2.0);
+  amount=smoothstep(.55,1.0,exp(-tail*14.0));
+ }else if(mode<1.5)amount=step(.5,side);
+ return mix(amount,1.0,snare*.6);
+}
+`
+
 const VERTEX = /* glsl */ `
 attribute vec3 aSmooth;
 uniform float uWidth;
@@ -55,24 +67,20 @@ void main(){
 }`
 
 const FRAGMENT = /* glsl */ `
-${CRYSTAL_DUST_FRONT_GLSL}
+${CRYSTAL_DUST_OUTLINE_COLOR_GLSL}
 varying vec3 vWorld;
 uniform vec3 uColor,uAlternate;
 uniform float uMode,uPulse,uDownbeat,uSide,uHead,uBuild,uDrop,uKick,uSnare,uBrightness,uOpacity;
 varying vec2 vAround;
 void main(){
- // The outline dissolves with the surface it belongs to.
- if(cdFront(vWorld)<0.0)discard;
- vec3 color=uColor;float level;
+ float level;
  if(uMode<.5){
   float angle=atan(vAround.y,vAround.x)/6.28318530718+.5;
   float tail=fract((uHead-angle)*2.0);
   level=.32+1.5*exp(-tail*2.4);
-  color=mix(uColor,uAlternate,smoothstep(.55,1.0,exp(-tail*14.0)));
  }else if(uMode<1.5){
   float lit=step(.5,uSide)==step(vAround.x,0.0)?1.0:0.0;
   level=.1+lit*(.3+1.1*uPulse);
-  color=mix(uColor,uAlternate,step(.5,uSide));
  }else{
   level=.18+(1.0+.45*uDownbeat)*uPulse;
  }
@@ -80,7 +88,7 @@ void main(){
  level+=uBuild*.8*(1.0-smoothstep(-.05,.05,vAround.y-mix(-.6,.6,uBuild)));
  level*=1.0+.45*uKick;
  level+=uDrop*1.1;
- color=mix(color,uAlternate,uSnare*.6);
+ vec3 color=mix(uColor,uAlternate,crystalDustOutlineColorMix(vAround,uMode,uSide,uHead,uSnare));
  float alpha=clamp(level,0.0,1.0)*uOpacity*min(1.0,uBrightness*1.6);
  if(alpha<.002)discard;
  gl_FragColor=vec4(color*level*uBrightness*2.4,alpha);
@@ -125,10 +133,10 @@ export class CrystalDustOutline {
   private readonly hulls: T.Mesh[] = []
   private readonly geometries: T.BufferGeometry[] = []
 
-  constructor(private readonly lib: Cinema2ThreeLibrary, front: Record<string, T.IUniform>) {
+  constructor(private readonly lib: Cinema2ThreeLibrary) {
     const THREE = lib.THREE
     this.materials = [1, .34].map(opacity => {
-      const uniforms: Record<string, T.IUniform> = { uColor: { value: new THREE.Color() }, uAlternate: { value: new THREE.Color() }, uViewport: { value: new THREE.Vector2(1920, 1080) }, uOpacity: { value: opacity }, uCdCover: front.uCdCover!, uCdSweep: front.uCdSweep!, uCdHalf: front.uCdHalf!, uCdRight: front.uCdRight! }
+      const uniforms: Record<string, T.IUniform> = { uColor: { value: new THREE.Color() }, uAlternate: { value: new THREE.Color() }, uViewport: { value: new THREE.Vector2(1920, 1080) }, uOpacity: { value: opacity } }
       for (const key of ['Width', 'Mode', 'Pulse', 'Downbeat', 'Side', 'Head', 'Build', 'Drop', 'Kick', 'Snare', 'Brightness']) uniforms[`u${key}`] = { value: 0 }
       return new THREE.ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.BackSide, transparent: true, depthTest: true, depthWrite: false })
     })

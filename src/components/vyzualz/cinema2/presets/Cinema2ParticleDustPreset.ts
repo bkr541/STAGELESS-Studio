@@ -10,6 +10,7 @@ import { CINEMA2_SMOKE_VOLUME_TEXTURE_ASSET_ID } from '../assets/Cinema2TextureA
 import { CINEMA2_SAY_IT_AUTHORED_PRESET_MANIFEST } from './Cinema2SayItPreset'
 import { cinema2AutoTargets } from './Cinema2AutoPerformanceAuthoring'
 import { withCinema2MoodDrives } from './Cinema2MoodConductorAuthoring'
+import { createCinema2UserModelParameter } from '../model/Cinema2UserModelBaseEnvironment'
 
 export const CINEMA2_PARTICLE_DUST_PRESET_ID = cinema2NamespacedId<Cinema2PresetId>('drmvyz.cinema2.particle-dust')
 const id = (name: string) => cinema2StableId<Cinema2ParameterId>(`particle-dust-${name}`)
@@ -23,7 +24,7 @@ const removed = new Set(['motion-program', 'motion-direction', 'motion-safety', 
   'material-style', 'environment-reflection', 'led-outline', 'highlight-sweep', 'trails', 'focus'].map(id))
 const overrides: Record<string, Partial<Cinema2ParameterManifest>> = {
   text: { defaultValue: 'PARTICLE' }, 'line-2-text': { defaultValue: 'DUST' }, 'line-mode': { defaultValue: 'two' },
-  motion: { defaultValue: .8, description: 'Particle travel and musical reactivity. Zero holds the complete solid wordmark.' },
+  motion: { defaultValue: .8, description: 'Particle travel and musical reactivity. Zero holds the complete solid wordmark or model.' },
   'cycle-seconds': { label: 'Dust Cycle', defaultValue: 12, min: 4, max: 24, description: 'Seconds per dissolve, flow and reassembly at 120 BPM.' },
   spread: { label: 'Flow Spread', defaultValue: .8, min: 0, max: 1, description: 'Travel from the original letters into the surrounding flow field.' },
   'line-spacing': { defaultValue: .95, min: .85, description: 'Vertical separation of the machined letters; the minimum preserves a clear gap between lines.' },
@@ -44,6 +45,11 @@ function slider(name: string, label: string, parent: 'design' | 'effects', initi
     exposure: 'primary', persistence: 'preset', reset: 'authored-default', modulatable: true, choreographable: true }
 }
 const additions: Cinema2ParameterManifest[] = [
+  // The Source tab's Text / 3D Model choice. Hidden: the Source tab draws it. The model parameter holds the pinned model for the 3D Model side.
+  createCinema2UserModelParameter(id('model')),
+  { id: id('content-type'), label: 'Content', description: 'What floats in the scene: typed text or a 3D model.', type: 'enum', defaultValue: 'text',
+    options: [{ value: 'text', label: 'Text' }, { value: 'model', label: '3D Model' }], section: 'Design', designParentGroup: 'design', group: 'Source', order: 0,
+    exposure: 'hidden', persistence: 'preset', reset: 'authored-default' },
   slider('turbulence', 'Flow Curl', 'design', .5, 0, 1, 'Strength of the smooth curl field around the grains.'),
   slider('density', 'Dust Density', 'design', .8, .1, 1, 'Share of surface grains rendered, within the quality-tier budget.'),
   { ...slider('size', 'Grain Size', 'design', .024, .008, .06, 'World-space diameter of the soft dust grains.'), step: .001 },
@@ -86,11 +92,12 @@ const manifest: Cinema2NativePresetManifest = {
     { id: 'audio.features', requirement: 'optional', purpose: 'Shared energy and vocal presence shape dust flow.' }],
   parameters: [...template.parameters!.filter(p => !removed.has(p.id)).map(p => ({ ...p, ...overrides[p.id.slice('particle-dust-'.length)] }) as Cinema2ParameterManifest), ...additions],
   modules: [{ ...source, typeId: CINEMA2_PARTICLE_DUST_MODULE_TYPE_ID,
+    config: { ...source.config, userModel: { node: null, neutralFloor: false, spin: false } },
     parameters: { ...source.parameters, line1Text: 'PARTICLE', line2Text: 'DUST', lineSpacing: .95, motionAmount: .8, cycleSeconds: 12, spread: .8,
       materialStyle: 'pearl', environmentIntensity: .32, highlightSweep: 0, ledOutline: false, pattern: 'dispersal',
-      energy: 0, vocal: 0, autoPerformance: false, turbulence: .5, density: .8, size: .024, storm: .22, lightningColor: [.56, .72, 1, 1] },
+      contentType: 'text', userModel: 'default-model', energy: 0, vocal: 0, autoPerformance: false, turbulence: .5, density: .8, size: .024, storm: .22, lightningColor: [.56, .72, 1, 1] },
     parameterBindings: { ...Object.fromEntries(Object.entries(source.parameterBindings!).filter(([, binding]) => !removed.has(binding.$ref) && binding.$ref !== id('camera-motion'))),
-      autoPerformance: active, turbulence: ref('turbulence'), density: ref('density'), size: ref('size'), storm: ref('storm'), lightningColor: ref('lightning-color') } }],
+      contentType: ref('content-type'), userModel: ref('model'), autoPerformance: active, turbulence: ref('turbulence'), density: ref('density'), size: ref('size'), storm: ref('storm'), lightningColor: ref('lightning-color') } }],
   cameras: template.cameras!.map(camera => ({ ...camera, label: 'Particle Dust Orbit', transform: { position: [0, 1.2, 10] }, fovDegrees: 40,
     far: 60, minAspect: 1.6, smoothingMs: 180,
     motion: { idleMotion: false, orbit: { angularSpeedDegreesPerSecond: 6, center: [0, 0, 0], beatsPerRevolution: 120 }, tempo: { referenceBpm: 120, flightSpeed: false } },

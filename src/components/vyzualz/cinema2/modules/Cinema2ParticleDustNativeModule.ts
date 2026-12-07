@@ -15,7 +15,8 @@ export function createCinema2ParticleDustNativeModuleDefinition(options: Typogra
   return {
     typeId: CINEMA2_PARTICLE_DUST_MODULE_TYPE_ID, version: 1,
     create(context) {
-      let look: ParticleDustPerformance = { active: false, source: '', motion: 0.8, period: 12, spread: 0.8, turbulence: 0.5,
+      let bridge: Cinema2ParticleDustBridge | null = null
+      let look: ParticleDustPerformance = { content: 'text', model: 'default-model', active: false, source: '', motion: 0.8, period: 12, spread: 0.8, turbulence: 0.5,
         density: 0.8, size: 0.024, storm: 0.22, lightning: [0.56, 0.72, 1], energy: 0, vocal: 0, kick: 0, snare: 0, build: 0, drop: 0 }
       const adapt = (parameters: Cinema2ModuleParameterReadFacet, hostSync = true): Cinema2ModuleParameterReadFacet => ({
         ...parameters, get(name) {
@@ -29,9 +30,9 @@ export function createCinema2ParticleDustNativeModuleDefinition(options: Typogra
         glyphAssetId: 'cinema2-livewire-glyphs', glyphMetrics: LIVEWIRE_GLYPH_METRICS,
         assets: { acquire: buildLivewireGlyphAsset, release: asset => disposeObject(asset.scene) },
         defaultText: 'PARTICLE', displayName: 'Particle Dust', textTransition: 'power',
-        createBridge: (gl, library, asset) => new Cinema2ParticleDustBridge(gl, library, asset, () => look, context.randomness),
+        createBridge: (gl, library, asset) => bridge = new Cinema2ParticleDustBridge(gl, library, asset, () => look, context.randomness),
         ...options,
-      }).create({ ...context, parameters: adapt(context.parameters) })
+      }).create({ ...context, parameters: adapt(context.parameters) }) as ReturnType<Cinema2ModuleTypeDefinition['create']> & { inspect?(): object }
       return { ...core, lifecycle: {
         update(update: Cinema2ModuleUpdateContext) {
           const { parameters: p, frame } = update
@@ -42,7 +43,8 @@ export function createCinema2ParticleDustNativeModuleDefinition(options: Typogra
           const auto = p.get('autoPerformance') === true && frame.transport?.playing === true && !frame.transport.paused
           const signal = (name: string) => auto ? number(name, 0) : 0
           const color = p.get('lightningColor')
-          look = { active: frame.transport?.sourcePresent === true,
+          look = { content: p.get('contentType') === 'model' ? 'model' : 'text', model: p.get('userModel') ?? 'default-model',
+            active: frame.transport?.sourcePresent === true,
             source: `${frame.transport?.trackId ?? ''}:${frame.contextGeneration}`, motion: number('motionAmount', 0.8),
             period: number('cycleSeconds', 12, 4, 24), spread: number('spread', 0.8), turbulence: number('turbulence', 0.5),
             density: number('density', 0.8, 0.1), size: number('size', 0.024, 0.008, 0.06), storm: number('storm', 0.22),
@@ -51,7 +53,20 @@ export function createCinema2ParticleDustNativeModuleDefinition(options: Typogra
             build: signal('buildAmount'), drop: signal('dropAccent') }
           core.lifecycle.update({ ...update, frame: { ...frame, elapsedTimeSec: frame.transport?.sourcePresent ? Math.max(0, frame.transport.timeSec ?? 0) : 0 }, parameters: adapt(p, frame.transport?.bpmSync !== false) })
         }, dispose: () => core.lifecycle.dispose(),
-      } }
+      },
+      getDiagnostics: () => {
+        const diagnostics = core.getDiagnostics?.() ?? []
+        if (look.content !== 'model' || !bridge) return diagnostics
+        const snapshot = bridge.model.getSnapshot(), path = `module.${context.module.id}.userModel`
+        return [
+          // The typography memory budget does not describe a user's model; the shared texture tier bounds that.
+          ...diagnostics.filter(entry => entry.code !== 'CINEMA2_SAY_IT_GPU_BUDGET_EXCEEDED'),
+          ...(bridge.model.failure ? [{ code: 'CINEMA2_PARTICLE_DUST_MODEL_FAILED', path, message: bridge.model.failure }] : []),
+          ...(snapshot && snapshot.status !== 'ready' ? [{ code: `CINEMA2_USER_MODEL_${snapshot.status.toUpperCase()}`, path, message: snapshot.message ?? 'Loading the pinned private model…' }] : []),
+        ]
+      },
+      inspect: () => ({ ...core.inspect?.(), content: look.content, userModel: bridge?.model.getSnapshot() ?? null }),
+      }
     },
   }
 }

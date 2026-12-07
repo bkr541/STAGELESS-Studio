@@ -10,7 +10,6 @@ import { withCinema2MoodDrives } from './Cinema2MoodConductorAuthoring'
 import { CINEMA2_CRYSTAL_DUST_MODULE_TYPE_ID, CRYSTAL_DUST_CAMERA, CRYSTAL_DUST_PALETTE } from '../modules/crystalDust/CrystalDustDomain'
 import { CRYSTAL_DUST_PATTERNS } from '../modules/crystalDust/CrystalDustPatterns'
 import { CRYSTAL_DUST_OUTLINE_MODES } from '../modules/crystalDust/CrystalDustOutline'
-import { CRYSTAL_DUST_TRANSITIONS } from '../modules/crystalDust/CrystalDustTransition'
 
 export const CINEMA2_CRYSTAL_DUST_PRESET_ID=cinema2NamespacedId<Cinema2PresetId>('drmvyz.cinema2.crystal-dust')
 const id=(name:string)=>cinema2StableId<Cinema2ParameterId>(`crystal-dust-${name}`)
@@ -53,6 +52,11 @@ const parameters:readonly Cinema2ParameterManifest[]=[
  slider('burst-spread','Burst Spread','design','Flow',6,.8,0,1,'Outward particle dispersal on drops.'),
  slider('ember-rise','Ember Rise','design','Flow',7,.7,0,2,'Buoyant rise through the full environment.'),
  slider('wind','Wind','design','Flow',8,.4,0,1,'Turbulent sideways drift of crystals and embers.'),
+ slider('dust-currents','Dust Currents','effects','Dust Currents',1,.85,0,1,'Gather grains into flowing, braided wisps; zero restores the scattered field.'),
+ slider('wisp-tightness','Wisp Tightness','effects','Dust Currents',2,.65,0,1,'Width of the dust streams; builds gather them more tightly.'),
+ slider('shockwave-strength','Shockwave Strength','effects','Shockwaves',1,.7,0,1,'Kicks send small fronts through the dust; drops release larger fronts. Zero disables shockwaves.'),
+ slider('shockwave-speed','Shockwave Speed','effects','Shockwaves',2,1,0,2,'Travel speed of particle fronts and their fading wake; zero holds active fronts.'),
+ slider('surface-shedding','Surface Shedding','effects','Surface Shedding',1,.7,0,1,'Crystalline grains lift from the actual model surface and drift away; builds increase emission. Zero hides them.'),
  slider('key-light','Key Light','design','Lighting',1,.8,0,1,'White key for readable original model materials.'),
  slider('rim-light','Rim Lights','design','Lighting',2,.7,0,1,'Silver edge lighting around the model.'),
  slider('glint-light','Glint Light','design','Lighting',3,.6,0,1,'Slow moving directional highlight source.'),
@@ -61,10 +65,6 @@ const parameters:readonly Cinema2ParameterManifest[]=[
  slider('outline-brightness','Outline Brightness','design','Lighting',6,.7,0,1,'Glow around the logo; zero removes the outline.'),
  slider('outline-width','Outline Width','design','Lighting',7,5,1,12,'Outline thickness in pixels at 1080p.',true,.5),
  slider('light-choreography','Light Choreography','design','Lighting',8,.6,0,1,'How strongly the rim lights trade hits on the beat; zero keeps them steady.'),
- choice('transition','Logo Transition','effects','Transition',1,'16',CRYSTAL_DUST_TRANSITIONS,'The logo dissolves into a glowing wireframe and re-forms, in time with the track. Drops trigger it too.'),
- slider('transition-depth','Transition Depth','effects','Transition',2,1,0,1,'How much of the logo dissolves at the peak.',true),
- slider('wire-glow','Wireframe Glow','effects','Transition',3,.8,0,1,'Brightness of the hologram wireframe.'),
- slider('edge-sparks','Edge Sparks','effects','Transition',4,.8,0,1,'Glowing points along the dissolve front.'),
  slider('sparkle','Sparkle','effects','Particles',1,.7,0,1,'Light-aligned crystal glints; zero removes the sparkle term.'),
  slider('ember-glow','Ember Glow','effects','Particles',2,.65,0,1,'Restrained warm ember radiance; zero hides embers.'),
  slider('reflection','Reflection Strength','effects','Surfaces',1,.3,0,1,'Environment reflection strength on original model materials.'),
@@ -72,9 +72,9 @@ const parameters:readonly Cinema2ParameterManifest[]=[
  slider('atmosphere','Atmosphere','effects','Atmosphere',2,0,0,1,'Optional shared depth atmosphere effect.'),
  slider('bloom','Bloom','effects','Finish',1,.18,0,1,'Restrained spread of crystal and ember highlights.'),
  slider('finish','Cinematic Finish','effects','Finish',2,.3,0,1,'Final contrast and vignette.'),
- ...Object.entries({background:'Background',primary:'Platinum',secondary:'Frosted Silver',accent:'Cool White',ember:'Ember',outline:'Outline',hologram:'Hologram'}).map(([key,label],i):Cinema2ParameterManifest=>({...base(key,label,'palette','Colors',i+1,`Independent ${label.toLowerCase()} color.`),type:'color',defaultValue:CRYSTAL_DUST_PALETTE[key as keyof typeof CRYSTAL_DUST_PALETTE]})),
+ ...Object.entries({background:'Background',primary:'Platinum',secondary:'Frosted Silver',accent:'Cool White',ember:'Ember',outline:'Outline'}).map(([key,label],i):Cinema2ParameterManifest=>({...base(key,label,'palette','Colors',i+1,`Independent ${label.toLowerCase()} color.`),type:'color',defaultValue:CRYSTAL_DUST_PALETTE[key as keyof typeof CRYSTAL_DUST_PALETTE]})),
 ]
-const moduleKeys=['auto-performance','bpm-sync','intensity','reactivity','motion-safety','pattern','pattern-change','trigger','camera-motion','model-scale','model-yaw','logo-rotation','beat-snap','outline-mode','outline-brightness','outline-width','light-choreography','outline','transition','transition-depth','wire-glow','edge-sparks','hologram','crystal-count','ember-count','particle-size','clearance','movement','flow-speed','circulation','field-spread','build-current','burst-spread','ember-rise','wind','key-light','rim-light','glint-light','sparkle','ember-glow','reflection','haze','background','primary','secondary','accent','ember']
+const moduleKeys=['dust-currents','wisp-tightness','shockwave-strength','shockwave-speed','surface-shedding','auto-performance','bpm-sync','intensity','reactivity','motion-safety','pattern','pattern-change','trigger','camera-motion','model-scale','model-yaw','logo-rotation','beat-snap','outline-mode','outline-brightness','outline-width','light-choreography','outline','crystal-count','ember-count','particle-size','clearance','movement','flow-speed','circulation','field-spread','build-current','burst-spread','ember-rise','wind','key-light','rim-light','glint-light','sparkle','ember-glow','reflection','haze','background','primary','secondary','accent','ember']
 const bindings={...Object.fromEntries(moduleKeys.map(key=>[key,bind(key)])),userModel:bind('model')}
 const continuous=(name:string,path:Cinema2ChoreographyContinuousSourcePath,capability:'audio.features'|'audio.bands'|'visual-director.significance',smoothingMs:number):Cinema2ChoreographyRuleManifest=>({id:cinema2StableId<Cinema2ChoreographyRuleId>(`crystal-dust-${name}-rule`),priority:12,strengthParameter:bind('reactivity'),source:{signal:'continuous',path,capability,clamp:[0,1],smoothingMs},conditions:[{kind:'not-silent'}],actions:[{id:cinema2StableId<Cinema2ChoreographyActionId>(`crystal-dust-${name}-read`),target:{kind:'module',ref:cinema2Ref(moduleId),property:name},operation:'replace',value:1}]})
 const event=(name:'kick'|'snare'|'downbeat'|'drop'|'phrase',attack:number,hold:number,release:number):Cinema2ChoreographyRuleManifest=>({id:cinema2StableId<Cinema2ChoreographyRuleId>(`crystal-dust-${name}-rule`),priority:30,strengthParameter:bind('reactivity'),source:{signal:name,capability:name==='drop'?'music.drop':name==='phrase'?'music.phrase':name==='downbeat'?'music.downbeat':'music.rhythm-events'},conditions:[{kind:'once-per-event'},...(name==='drop'?[]:[{kind:'not-silent' as const}])],actions:[{id:cinema2StableId<Cinema2ChoreographyActionId>(`crystal-dust-${name}-pulse`),target:{kind:'module',ref:cinema2Ref(moduleId),property:name},operation:'envelope',composition:'replace',value:1,envelope:{attack,hold,release,unit:'seconds'},retrigger:'restart'}]})

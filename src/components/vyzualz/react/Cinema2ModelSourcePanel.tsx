@@ -33,7 +33,7 @@ export function resolveCinema2SourcePanels(manifest: Readonly<Cinema2NativePrese
 }
 
 /** Presets whose model slot is part of the preset itself: the model is chosen from the library and replaced by choosing another, with no "Remove model" or media shortcuts. */
-const PRESETS_WITH_A_FIXED_MODEL_SLOT: ReadonlySet<string> = new Set(['drmvyz.cinema2.crate-bass-sigil', 'drmvyz.cinema2.chamber'])
+const PRESETS_WITH_A_FIXED_MODEL_SLOT: ReadonlySet<string> = new Set(['drmvyz.cinema2.crate-bass-sigil', 'drmvyz.cinema2.chamber', 'drmvyz.cinema2.particle-dust'])
 
 /**
  * Presets whose scene shows either the pinned model or typed 3D text, never both (the other stays saved). Each names its parameters by prefix, the second and

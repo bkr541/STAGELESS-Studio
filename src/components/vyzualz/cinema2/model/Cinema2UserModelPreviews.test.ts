@@ -1,3 +1,4 @@
+import { cinema2HologramTransition } from './Cinema2HologramTransition'
 import * as THREE from 'three'
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js'
@@ -188,4 +189,29 @@ it('authors the four model presets with an existing shipped asset and standard m
     expect(manifest.choreography!.rules!.some(r=>r.source.signal==='drop')).toBe(true)
     expect(manifest.metadata.name).not.toContain('(Preview)')
   }
+})
+
+describe('3D Hologram grid transition ownership', () => {
+  it('moves the beat-timed dissolve, grid, sparks and palette controls into 3D Hologram', () => {
+    const at = (beat: number, mode = '16', drop = 0, safety = 1) => cinema2HologramTransition(beat, mode, 0, drop, 1, safety).cover
+    expect(at(11)).toBe(0); expect(at(13.5)).toBeCloseTo(.5); expect(at(16)).toBe(1); expect(at(20)).toBe(0)
+    expect(at(0, 'drop', 1)).toBe(1); expect(at(16, 'off', 1)).toBe(0); expect(at(16, '16', 1, 0)).toBe(0)
+    const manifest = createCinema2UserModelPreset('hologram'), values = { ...manifest.modules![0].parameters }
+    expect(values).toMatchObject({ hologramTransition: '16', hologramTransitionDepth: 1, hologramWireGlow: .8, hologramEdgeSparks: .8, hologramColor: [.42, .95, 1, 1] })
+    const model = root(), mesh = model.children[0] as THREE.Mesh, material = (mesh.material as THREE.Material[])[0], hook = material.onBeforeCompile
+    const controller = new Cinema2UserModelPreviewEffects(library, 'hologram')
+    controller.attach(model, true); controller.update(context(values, 8, undefined, 1, 0, true)); controller.beforeDraw()
+    const grid = model.getObjectByName('HologramGrid') as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
+    expect(grid).toBeDefined(); expect(grid.visible).toBe(true); expect(grid.material.uniforms.uCdCover.value).toBe(1)
+    expect(model.getObjectByName('HologramEdgeSparks')!.visible).toBe(true)
+    const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>\n#include <project_vertex>', fragmentShader: '#include <clipping_planes_fragment>\n#include <opaque_fragment>' }
+    material.onBeforeCompile(shader as never, {} as never)
+    expect(shader.fragmentShader).toContain('if(cdDistance<0.0)discard')
+    expect((shader.uniforms as Record<string, { value: number }>).c2HoloAmount.value).toBe(0)
+    controller.update(context({ ...values, hologramWireGlow: 0, hologramEdgeSparks: 0 }, 8, undefined, 1, 0, true)); controller.beforeDraw()
+    expect(grid.visible).toBe(false); expect(model.getObjectByName('HologramEdgeSparks')!.visible).toBe(false)
+    controller.update(context({ ...values, hologramTransition: 'off' }, 8, undefined, 1, 0, true)); controller.beforeDraw()
+    expect(model.getObjectByName('HologramGrid')).toBeUndefined()
+    controller.dispose(); expect(material.onBeforeCompile).toBe(hook); expect(model.getObjectByName('HologramEdgeSparks')).toBeUndefined()
+  })
 })

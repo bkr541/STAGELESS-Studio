@@ -7,6 +7,7 @@ import { HeadlinerEnginePanel } from './headliner/HeadlinerWorkspace'
 import { XyScopeEnginePanel } from './xyScope/XyScopeWorkspace'
 import { Cinema2TextLibraryPanel } from './Cinema2TextLibraryPanel'
 import { Cinema2TextInputPanel } from './Cinema2TextInputPanel'
+import { CINEMA2_SOURCE_TYPE_PARAMETERS, Cinema2SourceTypePanel } from './Cinema2SourceTypePanel'
 import { isCinema2TextPreset } from '../cinema2/text/Cinema2TextConfiguration'
 import { Cinema2MediaSourcePanel } from './Cinema2MediaSourcePanel'
 import { Cinema2ModelSourcePanel, resolveCinema2SourcePanels } from './Cinema2ModelSourcePanel'
@@ -195,6 +196,12 @@ export function ReactEnginePanel({
       {activeReactEngineId === 'cinema2' && (() => {
         const plan = cinema2Runtime?.getCompiledPresetPlan()
         const { modelParameter, media } = resolveCinema2SourcePanels(plan?.manifest)
+        const sourceType = plan ? CINEMA2_SOURCE_TYPE_PARAMETERS[plan.presetId] : undefined
+        // With a Text / 3D Model choice, the text source lists the content in use first, then what the user types.
+        if (cinema2Runtime && sourceType) return <Cinema2SourceTypePanel key={`${plan?.presetId}:type`} runtime={cinema2Runtime} parameterId={sourceType} text={<>
+          <Cinema2MediaSourcePanel key={`${plan?.presetId}:media`} runtime={cinema2Runtime} />
+          <Cinema2TextInputPanel key={`${plan?.presetId}:input`} runtime={cinema2Runtime} />
+        </>} model={modelParameter && <Cinema2ModelSourcePanel key={`${plan?.presetId}:model`} runtime={cinema2Runtime} parameterId={modelParameter} />} />
         return <>
           {cinema2Runtime && modelParameter && <Cinema2ModelSourcePanel key={`${plan?.presetId}:model`} runtime={cinema2Runtime} parameterId={modelParameter} />}
           {cinema2Runtime && <Cinema2TextInputPanel key={`${plan?.presetId}:input`} runtime={cinema2Runtime} />}

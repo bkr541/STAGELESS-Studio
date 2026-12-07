@@ -1496,6 +1496,10 @@
   margin-top: var(--workspace-group-top, 12px);
 }
 
+.rv-cinema2-source-type-grid {
+  margin-top: var(--workspace-group-top, 12px);
+}
+
 .rv-text-entry {
   position: relative;
   min-width: 0;

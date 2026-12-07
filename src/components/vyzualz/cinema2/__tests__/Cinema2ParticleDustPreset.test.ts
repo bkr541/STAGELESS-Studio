@@ -11,6 +11,8 @@ import { LIVEWIRE_GLYPH_METRICS } from '../modules/livewire/Cinema2LivewireGlyph
 import { resolveCinema2SayItTextLayout } from '../modules/sayIt/Cinema2SayItTextLayout'
 import { PARTICLE_DUST_EXTENT, PARTICLE_DUST_PATTERNS, particleDustCycle, sampleParticleDustSurface } from '../modules/particleDust/ParticleDustDomain'
 import { cinema2DustPosition } from '../model/Cinema2UserModelFormDust'
+import { PARTICLE_DUST_MODEL_SIZE, ParticleDustModel } from '../modules/particleDust/ParticleDustModel'
+import { resolveCinema2SourcePanels } from '../../react/Cinema2ModelSourcePanel'
 
 const parameter = (name: string) => manifest.parameters!.find(p => p.id === `particle-dust-${name}`)!
 describe('Particle Dust', () => {
@@ -122,5 +124,40 @@ describe('Particle Dust', () => {
     expect(manifest.cameras![0]).toMatchObject({ motion: { orbit: { center: [0,0,0], beatsPerRevolution: 120 } },
       controls: { motionEnabled: { $ref: 'particle-dust-camera-motion' }, tempoSync: { $ref: 'particle-dust-bpm-sync' } } })
     expect(manifest.effects![0]).toMatchObject({ typeId: 'volumetric-atmosphere', parameters: { smokeTexture: 'cinema2-smoke-volume' } })
+  })
+  it('declares the shared model slot without moving it into the Design tab', () => {
+    expect(resolveCinema2SourcePanels(manifest).modelParameter).toBe('particle-dust-model')
+    expect(parameter('model')).toMatchObject({ defaultValue: 'default-model', metadata: { editor: 'user-model-selector' } })
+    expect(manifest.modules![0]!.parameterBindings).toMatchObject({ userModel: { $ref: 'particle-dust-model' }, contentType: { $ref: 'particle-dust-content-type' } })
+  })
+  it('fits a model into the wordmark space, samples its whole surface and returns what it borrowed', async () => {
+    const source = new THREE.Group(), material = new THREE.MeshStandardMaterial()
+    const wide = new THREE.Mesh(new THREE.BoxGeometry(20, 4, 2), material), small = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), material)
+    small.position.x = 14
+    source.add(wide, small)
+    let released = 0
+    const model = new ParticleDustModel({ THREE } as never, () => {}, {
+      assets: { acquire: async () => ({ scene: source }) as never, release: () => { released++ } },
+      subscribeAccount: () => () => {}, subscribeLibrary: () => () => {},
+    })
+    model.select('default-model', 'high')
+    await new Promise(resolve => setTimeout(resolve))
+    expect(model.meshes).toHaveLength(2)
+    expect(model.meshes[0]!.material).not.toBe(model.meshes[1]!.material)
+    expect(wide.material).toBe(material)
+    const bounds = new THREE.Box3().setFromObject(model.root), size = bounds.getSize(new THREE.Vector3())
+    expect(bounds.getCenter(new THREE.Vector3()).length()).toBeLessThan(1e-6)
+    expect(Math.hypot(size.x, size.z)).toBeLessThanOrEqual(PARTICLE_DUST_MODEL_SIZE.width + 1e-6)
+    expect(size.y).toBeLessThanOrEqual(PARTICLE_DUST_MODEL_SIZE.height + 1e-6)
+    const points = model.sampleSurface(1200)
+    expect(points.length / 3).toBeGreaterThan(1190)
+    const xs = points.filter((_, i) => i % 3 === 0)
+    for (const x of xs) expect(Math.abs(x)).toBeLessThanOrEqual(size.x / 2 + 1e-5)
+    const smallStart = bounds.max.x - 2 * model.root.scale.x - 1e-5
+    expect(xs.slice(0, 120).some(x => x >= smallStart)).toBe(true)
+    expect(xs.slice(0, 120).some(x => x < 0)).toBe(true)
+    model.dispose()
+    expect(released).toBe(1)
+    expect(model.root.children).toHaveLength(0)
   })
 })

@@ -8,7 +8,7 @@ import {CINEMA2_AUTO_COVERAGE_EXEMPT} from '../presets/Cinema2AutoCoverageExempt
 import {CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS} from '../presets/Cinema2FirstPartyPresetCatalog'
 import {CrystalDustScene} from '../modules/crystalDust/CrystalDustScene'
 import {crystalDustBeatLighting,crystalDustSpinTurns} from '../modules/crystalDust/CrystalDustOutline'
-import {crystalDustTransition} from '../modules/crystalDust/CrystalDustTransition'
+import {CRYSTAL_DUST_SHEDDING_LIMITS} from '../modules/crystalDust/CrystalDustDynamics'
 import {CRYSTAL_DUST_PALETTE} from '../modules/crystalDust/CrystalDustDomain'
 import {CRYSTAL_DUST_PATTERNS,crystalDustPatternWeights,crystalDustProgram,type CrystalDustPattern} from '../modules/crystalDust/CrystalDustPatterns'
 import type {CrystalDustPerformance} from '../modules/crystalDust/CrystalDustPerformance'
@@ -29,8 +29,8 @@ describe('CRYSTAL DUST',()=>{
   const weights=crystalDustPatternWeights('circulation','drift',.5);expect(weights.reduce((a,b)=>a+b,0)).toBeCloseTo(1)
  })
  it('uses bounded quality populations, true model depth and persistent seeded buffers',()=>{
-  const {root,scene}=setup();controls.set('crystal-count',6000);controls.set('ember-count',640);scene.apply(perf(),'low');expect(scene.inspect()).toMatchObject({crystals:1200,embers:160,depthTest:true,batches:2})
-  const buffer=grains(root).geometry.getAttribute('aSeed').array;scene.apply(perf(2),'high');expect(scene.inspect()).toMatchObject({crystals:6000,embers:640});expect(grains(root).geometry.getAttribute('aSeed').array).toBe(buffer);expect(scene.estimateGpuBytes()).toBeLessThan(260000);scene.dispose()
+  const {root,scene}=setup();controls.set('crystal-count',6000);controls.set('ember-count',640);scene.apply(perf(),'low');expect(scene.inspect()).toMatchObject({crystals:1200,embers:160,depthTest:true,batches:3})
+  const buffer=grains(root).geometry.getAttribute('aSeed').array;scene.apply(perf(2),'high');expect(scene.inspect()).toMatchObject({crystals:6000,embers:640});expect(grains(root).geometry.getAttribute('aSeed').array).toBe(buffer);expect(scene.estimateGpuBytes()).toBeLessThan(400000);scene.dispose()
  })
  it('preserves model topology, maps, transform, matrix mode and shadow flags through replacement',()=>{
   controls.clear();const root=new THREE.Group(),scene=new CrystalDustScene({THREE} as Cinema2ThreeLibrary,root),model=new THREE.Mesh(new THREE.BoxGeometry(8,2,.6),new THREE.MeshStandardMaterial()),map=new THREE.Texture();root.add(model);model.position.set(2,3,1);model.updateMatrix();model.matrixAutoUpdate=false;model.material.map=map;const matrix=model.matrix.clone(),vertices=model.geometry.attributes.position!.array.slice();scene.attachModel(model)
@@ -70,13 +70,92 @@ describe('CRYSTAL DUST',()=>{
   expect([0,16,32].map(beat=>crystalDustBeatLighting(beat,'sequence',0,0).look)).toEqual(['chase','split','pulse']);expect(crystalDustBeatLighting(16,'sequence',0,1).look).toBe('pulse');expect(crystalDustBeatLighting(16,'chase',0,1).look).toBe('chase')
   scene.detachModel(model);expect(hulls()).toHaveLength(0);expect(model.geometry.attributes.position!.array).toEqual(vertices);expect(model.geometry.attributes.aSmooth).toBeUndefined();scene.dispose()
  })
- it('times the dissolve to beats and drops, stays solid under Off and Lock Off, and restores materials',()=>{
-  const at=(beat:number,mode='16',drop=0,safety=1)=>crystalDustTransition(beat,mode,0,drop,1,safety).cover
-  expect(at(11)).toBe(0);expect(at(13.5)).toBeCloseTo(.5);expect(at(16)).toBe(1);expect(at(20)).toBe(0);expect(at(29.5)).toBeCloseTo(.5)
-  expect(at(0,'drop')).toBe(0);expect(at(0,'drop',1)).toBe(1);expect(at(16,'off',1)).toBe(0);expect(at(16,'16',1,0)).toBe(0)
-  const {scene,model}=setup(),named=(name:string)=>model.children.filter(c=>c.name===name),compile=Object.prototype.hasOwnProperty.call(model.material,'onBeforeCompile')
-  expect(compile).toBe(true);scene.apply(perf(8),'high');expect(named('CrystalDustWire')[0]!.visible).toBe(false);scene.apply(perf(16),'high');expect(scene.inspect().dissolve).toBe(1);expect([...named('CrystalDustWire'),...named('CrystalDustSparks')].every(o=>o.visible)).toBe(true)
-  scene.detachModel(model);expect(model.children).toHaveLength(0);expect(Object.prototype.hasOwnProperty.call(model.material,'onBeforeCompile')).toBe(false);scene.dispose()
+ it('keeps the model solid at hologram peaks and ignores obsolete transition values',()=>{
+  const {scene,model}=setup(),compile=model.material.onBeforeCompile
+  texts.set('transition','16');controls.set('transition-depth',1);controls.set('wire-glow',1)
+  scene.apply(perf(16,{drop:1}),'high')
+  expect(model.material.onBeforeCompile).toBe(compile)
+  expect(model.children.every(c=>c.name==='CrystalDustOutline')).toBe(true)
+  expect(manifest.parameters!.some(p=>['crystal-dust-transition','crystal-dust-transition-depth','crystal-dust-wire-glow','crystal-dust-edge-sparks','crystal-dust-hologram'].includes(p.id))).toBe(false)
+  scene.dispose()
+ })
+ it('gathers dust into independently controlled wisps and preserves zero permissions',()=>{
+  const {root,scene}=setup();scene.apply(perf(0),'high');scene.apply(perf(1,{build:1}),'high')
+  const u=grains(root).material.uniforms
+  expect(u.uCurrents!.value).toBe(.85);expect(u.uTightness!.value).toBe(.65);expect(u.uBuild!.value).toBe(.8)
+  controls.set('dust-currents',0);controls.set('wisp-tightness',0);controls.set('shockwave-strength',0);controls.set('surface-shedding',0)
+  scene.apply(perf(2),'high');expect(u.uCurrents!.value).toBe(0);expect(u.uShockStrength!.value).toBe(0);expect(root.getObjectByName('SurfaceDust')!.visible).toBe(false)
+  scene.dispose()
+ })
+ it('launches one traveling front per canonical kick/drop, with a larger drop and no replay on pause',()=>{
+  const {scene}=setup(),hit=(phase:number,kick:string|null,drop:string|null,running=true)=>Object.assign(perf(phase,{},'drift',1,running),{kickEvent:kick,dropEvent:drop})
+  scene.apply(perf(0),'high');scene.apply(hit(.1,'kick:1',null),'high');const first=scene.inspect().waveFronts[0]!
+  expect(scene.inspect().shockwaves).toBe(1);scene.apply(hit(.2,'kick:1',null),'high');expect(scene.inspect().shockwaves).toBe(1);expect(scene.inspect().waveFronts[0]![0]).toBeGreaterThan(first[0]!)
+  scene.apply(hit(.3,'kick:2','drop:1'),'high');expect(scene.inspect().shockwaves).toBe(2);expect(scene.inspect().waveFronts[1]![1]).toBeGreaterThan(first[1]!)
+  const held=scene.inspect().waveFronts;scene.apply(hit(.4,'kick:2','drop:1',false),'high');expect(scene.inspect().waveFronts).toEqual(held)
+  controls.set('shockwave-speed',0);scene.apply(hit(.5,null,null),'high');expect(scene.inspect().waveFronts).toEqual(held)
+  for(let i=0;i<8;i++)scene.apply(hit(.6+i*.1,`kick:${i+3}`,null),'high')
+  expect(scene.inspect().shockwaves).toBeLessThanOrEqual(4);scene.apply(perf(0,{},'drift',1,false,2),'high');expect(scene.inspect().shockwaves).toBe(0);scene.dispose()
+ })
+ it('samples the actual offset model and freezes detached birth anchors while the model turns',()=>{
+  const {root,scene,model}=setup();scene.apply(perf(0),'high');scene.apply(perf(1,{build:1}),'high')
+  const dust=root.getObjectByName('SurfaceDust') as THREE.Points<THREE.BufferGeometry,THREE.ShaderMaterial>,position=dust.geometry.getAttribute('position'),born=dust.geometry.getAttribute('aBorn')
+  expect(scene.inspect().shedding.samples).toBe(2048);expect(scene.inspect().shedding.live).toBeGreaterThan(0)
+  const anchors=position.array.slice(),births=born.array.slice(),matrix=model.matrix.clone()
+  scene.apply(perf(1),'high');expect(position.array).toEqual(anchors);expect(born.array).toEqual(births)
+  scene.apply(perf(2),'high');expect(model.matrix).not.toEqual(matrix)
+  // Earlier slots stay where they were born; the next frame writes new slots only.
+  expect(Array.from(position.array).slice(0,6)).toEqual(Array.from(anchors).slice(0,6))
+  scene.detachModel(model);expect(scene.inspect().shedding.samples).toBe(0);expect(scene.inspect().shedding.live).toBe(0)
+  const next=new THREE.Group(),mesh=new THREE.Mesh(new THREE.BoxGeometry(2,1,.5),new THREE.MeshStandardMaterial());mesh.position.set(8,4,0);next.add(mesh);root.add(next)
+  scene.attachModel(next);scene.apply(perf(3),'high');scene.apply(perf(4),'high');expect(scene.inspect().shedding.live).toBeGreaterThan(0)
+  // Root-local samples include child transforms before the scene fit recenters the model.
+  const fit=scene.inspect().heroFit;expect(Math.abs(position.getX(0))).toBeLessThan(2*fit)
+  scene.dispose()
+ })
+ it('caps shedding by quality, holds its lifecycle with movement/lockoff/pause, and restores on seek',()=>{
+  for(const mode of ['pause','zero','lockoff']){
+   const {root,scene}=setup();scene.apply(perf(0),'high');scene.apply(perf(1),'high');const held=scene.inspect()
+   if(mode==='zero')controls.set('movement',0)
+   scene.apply(perf(2,{build:1},'drift',mode==='lockoff'?0:1,mode!=='pause'),'high')
+   expect(scene.inspect().effectPhase).toBe(held.effectPhase);expect(scene.inspect().shedding.emitted).toBe(held.shedding.emitted)
+   scene.apply(perf(0,{},'drift',1,false,2),'low');expect(scene.inspect().shedding.live).toBe(0);expect(scene.inspect().shedding.capacity).toBe(CRYSTAL_DUST_SHEDDING_LIMITS.low)
+   expect((root.getObjectByName('SurfaceDust') as THREE.Points).material).toMatchObject({depthTest:true,depthWrite:false})
+   scene.dispose()
+  }
+ })
+ it('keeps unsupported animated/instanced content intact and reports a shedding fallback',()=>{
+  controls.clear();texts.clear();const root=new THREE.Group(),scene=new CrystalDustScene({THREE} as Cinema2ThreeLibrary,root),model=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial(),1)
+  model.setMatrixAt(0,new THREE.Matrix4());root.add(model);scene.attachModel(model);scene.apply(perf(0),'high');scene.apply(perf(1),'high')
+  expect(scene.inspect().shedding.samples).toBe(0);expect(scene.inspect().shedding.problem).toContain('static meshes');expect(scene.inspect().crystals).toBe(2800);expect(model.visible).toBe(true);scene.dispose()
+ })
+ it('increases future surface emission in builds without changing original topology or materials',()=>{
+  const run=(build:number)=>{const {scene,model}=setup(),geometry=model.geometry,material=model.material;scene.apply(perf(0),'high');scene.apply(perf(1,{build}),'high');const count=scene.inspect().shedding.emitted;expect(model.geometry).toBe(geometry);expect(model.material).toBe(material);scene.dispose();return count}
+  expect(run(1)).toBeGreaterThan(run(0))
+ })
+ it('shares the outline color selection and beat timing with crystal and shedding particles',()=>{
+  const {root,scene,model}=setup();texts.set('outline-mode','split')
+  const outline=(model.children.find(c=>c.name==='CrystalDustOutline') as THREE.Mesh<THREE.BufferGeometry,THREE.ShaderMaterial>).material.uniforms
+  for(const beat of [0,1,16,17]){
+   scene.apply(perf(beat),'high')
+   for(const name of ['CrystalGrains','SurfaceDust']){
+    const u=(root.getObjectByName(name) as THREE.Points<THREE.BufferGeometry,THREE.ShaderMaterial>).material.uniforms
+    expect(u.uOutlineMode!.value).toBe(outline.uMode!.value);expect(u.uOutlineSide!.value).toBe(outline.uSide!.value)
+    expect(u.uOutlineHead!.value).toBe(outline.uHead!.value);expect(u.uOutlineSnare!.value).toBe(outline.uSnare!.value)
+    expect(u.uOutlineColor!.value).toEqual(outline.uColor!.value);expect(u.uOutlineAlternate!.value).toEqual(outline.uAlternate!.value)
+    expect(u.uOutlineSide!.value).toBe(beat%2);expect(u.uOutlineFlash!.value).toBeGreaterThan(0)
+   }
+  }
+  scene.dispose()
+ })
+ it('decays particle flashes with the outline beat, respects its brightness and suppresses Lock Off flashes',()=>{
+  const {root,scene}=setup(),u=grains(root).material.uniforms
+  scene.apply(perf(4),'high');const peak=u.uOutlineFlash!.value as number
+  scene.apply(perf(4.75),'high');expect(u.uOutlineFlash!.value).toBeLessThan(peak*.1)
+  scene.apply(perf(4,{},'drift',.5),'high');expect(u.uOutlineFlash!.value).toBeCloseTo(peak*.5)
+  scene.apply(perf(4,{},'drift',0),'high');expect(u.uOutlineFlash!.value).toBe(0)
+  controls.set('outline-brightness',0);scene.apply(perf(5),'high');expect(u.uOutlineFlash!.value).toBe(0)
+  scene.dispose()
  })
  it('keeps Auto Performance baseline-relative and does not persist intelligence overrides',()=>{
   const twin=moodTwin(manifest,'crystal-dust-auto-performance' as Cinema2ParameterId);twin.play(4,{energy:.9,tension:.8,section:'build',build:.8});expect(twin.on.read('crystal-dust-stage','build-current')).toBeGreaterThanOrEqual(twin.off.read('crystal-dust-stage','build-current'));expect(twin.off.read('crystal-dust-stage','build-current')).toBe(twin.stripped.read('crystal-dust-stage','build-current'))

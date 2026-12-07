@@ -1,3 +1,4 @@
+import { CINEMA2_HOLOGRAM_TRANSITIONS } from '../model/Cinema2HologramTransition'
 import { cinema2ModelPresetChoreography } from './Cinema2ModelPresetChoreography'
 import { createCinema2ModelCinematicGraph } from './Cinema2ModelCinematicAuthoring'
 import { withCinema2MoodDrives } from './Cinema2MoodConductorAuthoring'
@@ -63,6 +64,11 @@ export function createCinema2UserModelPreset(kind: Cinema2UserModelPreviewKind):
       parameter('dustArcIntensity', 'Lightning Intensity', 'float', .5, 'effects', { order: 5, min: 0, max: 1, step: .01, description: 'Electrical filaments between model particles. Charges during builds and bursts on drops; 0 hides lightning.' }),
     ],
     hologram: [
+      parameter('hologramTransition', 'Logo Transition', 'enum', '16', 'effects', { group: 'Transition', order: 1, options: CINEMA2_HOLOGRAM_TRANSITIONS, description: 'Dissolve into a glowing grid with edge sparks and re-form on the shared beat clock. Off uses the original projection patterns.' }),
+      parameter('hologramTransitionDepth', 'Transition Depth', 'float', 1, 'effects', { group: 'Transition', order: 2, min: 0, max: 1, step: .01 }),
+      parameter('hologramWireGlow', 'Wireframe Glow', 'float', .8, 'effects', { group: 'Transition', order: 3, min: 0, max: 1, step: .01 }),
+      parameter('hologramEdgeSparks', 'Edge Sparks', 'float', .8, 'effects', { group: 'Transition', order: 4, min: 0, max: 1, step: .01 }),
+      parameter('hologramColor', 'Hologram', 'color', [.42, .95, 1, 1], 'palette', { order: 4 }),
       parameter('hologramLines', 'Structural / Scan Line Density', 'float', 1, 'effects', { order: 2, min: .25, max: 2, step: .01 }),
       parameter('hologramThickness', 'Structural Line Thickness', 'float', 1, 'effects', { order: 3, min: 0.25, max: 3, step: 0.01 }),
       parameter('hologramScanSpeed', 'Scan Speed', 'float', 1, 'effects', { order: 6, min: 0, max: 3, step: 0.01 }),

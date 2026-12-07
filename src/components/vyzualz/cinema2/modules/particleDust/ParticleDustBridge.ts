@@ -1,6 +1,8 @@
 import type * as Three from 'three'
 import type { Cinema2ModuleRandomnessFacet } from '../Cinema2ModuleContracts'
 import { Cinema2SayItBridge, type Cinema2SayItDrawState } from '../sayIt/Cinema2SayItBridge'
+import { measureObject } from '../three/Cinema2ThreeAssetCache'
+import { ParticleDustModel, type ParticleDustModelDependencies } from './ParticleDustModel'
 import { CINEMA2_SAY_IT_PATTERN_IDS } from '../sayIt/Cinema2SayItPatternController'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import type { Cinema2ThreeLoadedAsset } from '../three/Cinema2ThreeAssetCache'
@@ -12,6 +14,7 @@ import { CINEMA2_DUST_MOTION_GLSL, Cinema2UserModelDustDissolve, cinema2DustSurf
 import { PARTICLE_DUST_EXTENT as EXTENT, particleDustCycle, sampleParticleDustSurface } from './ParticleDustDomain'
 
 export interface ParticleDustPerformance {
+  content: 'text' | 'model'; model: unknown
   active: boolean; source: string; motion: number; period: number; spread: number; turbulence: number
   density: number; size: number; storm: number; lightning: readonly [number, number, number]
   energy: number; vocal: number; kick: number; snare: number; build: number; drop: number
@@ -63,7 +66,10 @@ export class Cinema2ParticleDustBridge extends Cinema2SayItBridge {
   private readonly lightning: Three.LineSegments<Three.BufferGeometry, Three.LineBasicMaterial>
   private readonly flash: Three.PointLight
   private readonly samples = new WeakMap<Three.BufferGeometry, Float32Array>()
-  private dissolve: Cinema2UserModelDustDissolve | null = null
+  // One dissolve per set of meshes, kept while the other source shows: the renderer keeps a material's first dissolve uniforms.
+  private textDissolve: Cinema2UserModelDustDissolve | null = null
+  private modelDissolve: Cinema2UserModelDustDissolve | null = null
+  private textMeshes = '\0'
   private signature = '\0'
   private previousTime = 0
   private previousSource = ''
@@ -73,9 +79,11 @@ export class Cinema2ParticleDustBridge extends Cinema2SayItBridge {
   private patternChangedAt = 0
   private grainCount = 0
   private destroyed = false
+  readonly model: ParticleDustModel
 
   constructor(gl: WebGL2RenderingContext, library: Cinema2ThreeLibrary, asset: Readonly<Cinema2ThreeLoadedAsset>,
-    private readonly performance: () => Readonly<ParticleDustPerformance>, randomness: Cinema2ModuleRandomnessFacet) {
+    private readonly performance: () => Readonly<ParticleDustPerformance>, randomness: Cinema2ModuleRandomnessFacet,
+    modelDependencies?: ParticleDustModelDependencies) {
     super(gl, library, asset, LIVEWIRE_GLYPH_MESHES)
     const T = library.THREE
     this.grainMaterial = new T.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT,
@@ -86,6 +94,8 @@ export class Cinema2ParticleDustBridge extends Cinema2SayItBridge {
     this.grains = new T.Points(new T.BufferGeometry(), this.grainMaterial)
     this.grains.name = 'ParticleDustGlyphGrains'; this.grains.frustumCulled = false
     this.scene.add(this.grains)
+    this.model = new ParticleDustModel(library, () => { this.modelDissolve?.dispose(); this.modelDissolve = null; this.signature = '\0' }, modelDependencies)
+    this.scene.add(this.model.root)
     this.ambient = new Cinema2ThreeParticleField(T, { count: 1000, center: [0, 0, 0], size: [16, 10, 16],
       pointSize: .018, color: [.12, .24, .32], tint: 'glow', brightness: .32, drift: [.025, .018, -.015], twinkle: .15, reactivity: .3 }, 918)
     this.scene.add(this.ambient.points)
@@ -110,16 +120,30 @@ export class Cinema2ParticleDustBridge extends Cinema2SayItBridge {
     const nextPattern = CINEMA2_SAY_IT_PATTERN_IDS.indexOf(draw.pattern)
     if (nextPattern !== this.pattern) { this.previousPattern = this.pattern; this.pattern = nextPattern; this.patternChangedAt = time }
     const cycle = particleDustCycle(time * 2, look.period, look.motion, look.active)
-    // Text, layout and animated text transitions change the sample transforms.
-    const signature = draw.poses.map(p => `${p.id}:${p.mesh}:${p.position.join(',')}:${p.rotation.join(',')}:${p.scale}`).join('|')
+    // The Source tab shows either the wordmark or the 3D model, never both.
+    const modelContent = look.content === 'model'
+    if (modelContent) this.model.select(look.model, profile.quality)
+    this.model.root.visible = modelContent
+    for (const glyph of this.glyphs) glyph.root.visible = !modelContent
+    for (const mesh of this.model.meshes) { mesh.castShadow = profile.castShadows; mesh.receiveShadow = profile.castShadows }
+    // A model swap, text, layout and animated text transitions change the sample transforms.
+    const signature = modelContent ? `model:${this.model.revision}`
+      : draw.poses.map(p => `${p.id}:${p.mesh}:${p.position.join(',')}:${p.rotation.join(',')}:${p.scale}`).join('|')
     if (signature !== this.signature) {
       this.signature = signature
-      this.dissolve?.dispose()
       this.scene.updateMatrixWorld(true)
-      this.dissolve = new Cinema2UserModelDustDissolve(this.library, this.scene, this.glyphs.map(g => g.mesh), new T.Vector3(), EXTENT)
-      const positions: number[] = []
+      const dissolve = (meshes: readonly Three.Mesh[]) => new Cinema2UserModelDustDissolve(this.library, this.scene, meshes, new T.Vector3(), EXTENT)
+      const textMeshes = draw.poses.map(p => `${p.id}:${p.mesh}`).join('|')
+      if (modelContent) {
+        if (!this.modelDissolve && this.model.meshes.length) this.modelDissolve = dissolve(this.model.meshes)
+      } else if (textMeshes !== this.textMeshes) {
+        this.textMeshes = textMeshes
+        this.textDissolve?.dispose()
+        this.textDissolve = dissolve(this.glyphs.map(g => g.mesh))
+      } else this.textDissolve?.refresh()
+      const positions: number[] = modelContent ? this.model.sampleSurface() : []
       const point = new T.Vector3()
-      const banks = this.glyphs.map(glyph => {
+      const banks = (modelContent ? [] : this.glyphs).map(glyph => {
         let samples = this.samples.get(glyph.mesh.geometry)
         if (!samples) { samples = sampleParticleDustSurface(glyph.mesh.geometry); this.samples.set(glyph.mesh.geometry, samples) }
         glyph.root.updateMatrix()
@@ -149,9 +173,12 @@ export class Cinema2ParticleDustBridge extends Cinema2SayItBridge {
     u.c2Time.value = time * strength; u.c2Pattern.value = this.pattern
     u.c2Motion.value = strength; u.c2Turbulence.value = Math.min(1, look.turbulence + look.build * strength * .25)
     u.c2Impulse.value = strength * (look.kick * .5 + look.drop * .8)
-    this.dissolve!.amount.value = cycle.dissolve
-    this.dissolve!.edgeColor.value.setRGB(...draw.outlineColor, T.SRGBColorSpace)
-    this.dissolve!.edgeStrength.value = .12
+    const dissolving = modelContent ? this.modelDissolve : this.textDissolve
+    if (dissolving) {
+      dissolving.amount.value = cycle.dissolve
+      dissolving.edgeColor.value.setRGB(...draw.outlineColor, T.SRGBColorSpace)
+      dissolving.edgeStrength.value = .12
+    }
     const uniforms = this.grainMaterial.uniforms
     uniforms.previousPattern!.value = this.previousPattern
     const blend = Math.max(0, Math.min(1, (time - this.patternChangedAt) / .8))
@@ -163,7 +190,7 @@ export class Cinema2ParticleDustBridge extends Cinema2SayItBridge {
     uniforms.brightness!.value = 1.6 + strength * (look.energy * .6 + look.drop * .5)
     const tier = profile.quality === 'low' ? .28 : profile.quality === 'medium' ? .55 : 1
     this.grains.geometry.setDrawRange(0, Math.floor(this.grainCount * look.density * tier))
-    this.grains.visible = cycle.dissolve > 0
+    this.grains.visible = cycle.dissolve > 0 && this.grainCount > 0
     this.ambient.update(time * .3, profile.quality, look.energy * strength, uniforms.dustColor!.value as Three.Color, scale)
     this.updateStorm(time, delta, look)
     this.previousTime = time; this.previousSource = look.source
@@ -199,12 +226,13 @@ export class Cinema2ParticleDustBridge extends Cinema2SayItBridge {
   }
 
   override estimateGpuBytes(): number {
-    return super.estimateGpuBytes() + this.grainCount * 20 + 1000 * 28 + 3 * 22 * 2 * 12
+    return super.estimateGpuBytes() + measureObject(this.model.root).bytes + this.grainCount * 20 + 1000 * 28 + 3 * 22 * 2 * 12
   }
   override dispose(): void {
     if (this.destroyed) return
     this.destroyed = true
-    this.dissolve?.dispose(); this.dissolve = null
+    this.textDissolve?.dispose(); this.textDissolve = null
+    this.model.dispose(); this.model.root.removeFromParent()
     this.ambient.dispose(); this.grains.geometry.dispose(); this.grainMaterial.dispose()
     this.lightning.geometry.dispose(); this.lightning.material.dispose(); this.flash.dispose()
     this.grains.removeFromParent(); this.ambient.points.removeFromParent(); this.lightning.removeFromParent(); this.flash.removeFromParent()

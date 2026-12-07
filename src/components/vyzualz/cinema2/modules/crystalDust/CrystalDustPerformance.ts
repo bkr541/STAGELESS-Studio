@@ -24,6 +24,8 @@ export class CrystalDustPerformance {
   time = 0; epoch = 0
   /** Position in beats on the shared grid, for the logo turn and its lighting. Held under Lock Off. */
   beat = 0
+  kickEvent: string | null = null
+  dropEvent: string | null = null
   musicPresent = false
   private idle = false
   private audioResponse: Record<string, number> = {}
@@ -77,6 +79,8 @@ export class CrystalDustPerformance {
     if (rawEvent !== null && rawEvent !== this.suppressEvent) this.suppressEvent = null
     const event = rawEvent === this.suppressEvent ? null : rawEvent
     const drop = active && !resume ? resolveCinema2AfterhoursTriggerEventIdentity(frame, 'drop', reset ? null : this.lastTime) : null
+    this.kickEvent = active && !resume && reactivity > 0 ? resolveCinema2AfterhoursTriggerEventIdentity(frame, 'kick', reset ? null : this.lastTime) : null
+    this.dropEvent = reactivity > 0 ? drop : null
     const manual = changed || savedChange !== this.lastSavedChange || trigger !== this.lastSavedTrigger || automatic !== this.lastAuto
     // Keep the current effective pattern through silence or pause, unless the user changes authority or a fresh drop arrives.
     const hold = this.safety === 0 && !changed && !reset ? true : (silence || frame.transport?.paused === true) && !manual && !reset && !drop
