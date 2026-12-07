@@ -2,6 +2,7 @@ import type * as T from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import { FAULTLINE_FLOOR as FLOOR, type resolveFaultlineLayout } from './Cinema2FaultlineTypography'
 import { Cinema2FaultlinePerformance, faultlineSpring } from './Cinema2FaultlinePerformance'
+import { projectFaultlineSurface } from './Cinema2FaultlineSurface'
 import { applyFaultlineStone, applyFaultlineEnergy, type FaultlineEnergyUniforms } from './Cinema2FaultlineMaterials'
 import { buildFaultlineFloor, faultlinePathX, FAULTLINE_GROUND_PATH, type FaultlineFloorPlate } from './Cinema2FaultlineFloor'
 export { faultlineBoundarySection, FAULTLINE_GROUND_PATH } from './Cinema2FaultlineFloor'
@@ -25,16 +26,20 @@ export class Cinema2FaultlineEnvironment {
   private readonly shadowGap={value:.1}
   private boundsKey = ''
   private disposed = false
-  constructor(private readonly library: Cinema2ThreeLibrary, private readonly stage: T.Group, private readonly sharedEnergy: FaultlineEnergyUniforms) {
+  constructor(private readonly library: Cinema2ThreeLibrary, private readonly stage: T.Group, private readonly sharedEnergy: FaultlineEnergyUniforms, private readonly surface?: T.MeshStandardMaterial) {
     const { THREE } = library
     this.root = new THREE.Group(); this.root.name = 'faultline-tectonic-architecture'; stage.add(this.root)
-    this.wall = new THREE.MeshStandardMaterial({ metalness: .2, roughness: .79 })
+    this.wall = surface?.clone() ?? new THREE.MeshStandardMaterial({ metalness: .2, roughness: .79 })
     this.side = new THREE.MeshStandardMaterial({ metalness: .15, roughness: .86 })
     this.column = new THREE.MeshStandardMaterial({ metalness: .24, roughness: .78 })
-    this.ground = new THREE.MeshStandardMaterial({ metalness: .18, roughness: .82 })
+    this.ground = surface?.clone() ?? new THREE.MeshStandardMaterial({ metalness: .18, roughness: .82 })
     this.cavity = new THREE.MeshStandardMaterial({ color:0x070b10, metalness:.08, roughness:.92 })
     this.architecturalLight = new THREE.MeshStandardMaterial({ name:'faultline-architectural-light', color:0x779097, emissive:0xc3e6ef, emissiveIntensity:.4, roughness:.65, metalness:.1 })
-    for (const m of [this.wall,this.side,this.column,this.ground,this.cavity]) { m.emissiveIntensity=0; applyFaultlineStone(m) }
+    for (const m of [this.side,this.column,this.cavity]) { m.emissiveIntensity=0; applyFaultlineStone(m) }
+    for (const [m,plane] of [[this.wall,'wall'],[this.ground,'floor']] as const) {
+      if (surface) { projectFaultlineSurface(m,plane,THREE.ShaderChunk) }
+      else { m.emissiveIntensity=0; applyFaultlineStone(m) }
+    }
     this.uniforms = { ...sharedEnergy, emission: { value: 0 }, routeContrast:{value:.85}, primary: { value: new THREE.Color() } }
     this.energy = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false }); applyFaultlineEnergy(this.energy,this.uniforms)
   }
@@ -151,6 +156,12 @@ export class Cinema2FaultlineEnvironment {
   }
   apply(p: Cinema2FaultlinePerformance, structural: T.Color) {
     for(const [m,gain] of [[this.wall,.58],[this.column,.72],[this.side,.32],[this.ground,.4],[this.cavity,.16]] as const) m.color.copy(structural).multiplyScalar(gain)
+    if(this.surface){
+      // Default Structural is a neutral multiplier for the imported appearance.
+      const authored=[34/255,38/255,46/255].map(c=>((c+.055)/1.055)**2.4)
+      for(const m of [this.wall,this.ground])m.color.setRGB(
+        this.surface.color.r*structural.r/(authored[0]!*2.8),this.surface.color.g*structural.g/(authored[1]!*2.8),this.surface.color.b*structural.b/(authored[2]!*2.8))
+    }
     const emission=p.n('emission',.38)*p.n('masterIntensity',.75)
     const color=p.value('secondary');this.uniforms.primary.value.setRGB(...(Array.isArray(color)?color.slice(0,3):[67/255,106/255,1]) as [number,number,number],this.library.THREE.SRGBColorSpace)
     this.uniforms.primary.value.lerp(this.sharedEnergy.primary.value,.8)
@@ -203,7 +214,7 @@ export class Cinema2FaultlineEnvironment {
     return [wx,(this.surfaceHeight(wx,wz)??FLOOR)+.015,wz]
   }
   estimateGpuBytes(){let n=0;for(const g of this.geometries){for(const a of Object.values(g.attributes))n+=a.array.byteLength;n+=g.index?.array.byteLength??0}return n}
-  inspect(){let hash=2166136261;for(const s of this.structures)for(const v of [...s.root.position.toArray(),s.root.rotation.z,s.root.rotation.x])hash=Math.imul(hash^Math.round(v*1e6),16777619);return {floorPoseHash:hash>>>0,wallPlates:2,reinforcementAssemblies:6,groundPlates:this.structures.filter(s=>s.floor).length,stageFoundation:false,floorThickness:[.24,.275],geometryTriangles:[...this.geometries].reduce((n,g)=>n+(g.index?.count??g.getAttribute('position').count)/3,0),architectureGpuBytes:this.estimateGpuBytes()}}
+  inspect(){let hash=2166136261;for(const s of this.structures)for(const v of [...s.root.position.toArray(),s.root.rotation.z,s.root.rotation.x])hash=Math.imul(hash^Math.round(v*1e6),16777619);return {environmentSurface:this.surface?'rock-big':'procedural-graphite',floorPoseHash:hash>>>0,wallPlates:2,reinforcementAssemblies:6,groundPlates:this.structures.filter(s=>s.floor).length,stageFoundation:false,floorThickness:[.24,.275],geometryTriangles:[...this.geometries].reduce((n,g)=>n+(g.index?.count??g.getAttribute('position').count)/3,0),architectureGpuBytes:this.estimateGpuBytes()}}
   private clear(){for(const g of this.geometries)g.dispose();this.geometries.clear();this.root.clear();this.structures.length=0}
   dispose(){if(this.disposed)return;this.disposed=true;this.clear();for(const m of [this.wall,this.side,this.column,this.ground,this.cavity,this.energy,this.architecturalLight])m.dispose();this.stage.remove(this.root)}
 }

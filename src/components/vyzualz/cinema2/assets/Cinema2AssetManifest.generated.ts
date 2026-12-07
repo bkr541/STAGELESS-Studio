@@ -523,6 +523,25 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
+    "id": "cinema2-faultline-rock-big",
+    "kind": "model",
+    "compression": "none",
+    "license": "CC-BY-4.0",
+    "attribution": "Rock_big by irs1182 (https://sketchfab.com/irs1182), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Source: https://sketchfab.com/3d-models/rock-big-f869bd3e6526494a957f831c522bd655. Owner-supplied rock_big.glb retained byte-for-byte. FAULTLINE uses its Default PBR material on the structural floor and rear wall; the source rock mesh is not displayed.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/faultline-rock-big.glb",
+        "bytes": 2373304,
+        "triangles": 566
+      }
+    },
+    "gpuBytes": {
+      "high": 16800759,
+      "medium": 16800759,
+      "low": 16800759
+    }
+  },
+  {
     "id": "cinema2-golden-roots",
     "kind": "model",
     "compression": "none",

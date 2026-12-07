@@ -10,6 +10,7 @@ import { CINEMA2_FAULTLINE_PRESET_ID, CINEMA2_FAULTLINE_PRESET_MANIFEST as manif
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from '../presets/Cinema2AfterhoursPreset'
 import { FAULTLINE_PATTERNS, Cinema2FaultlinePerformance, faultlinePose, faultlineSpring } from '../modules/faultline/Cinema2FaultlinePerformance'
 import { FAULTLINE_LAYOUT_OPTIONS, resolveFaultlineLayout, faultlineMetric } from '../modules/faultline/Cinema2FaultlineTypography'
+import { FAULTLINE_SURFACE_SHA256, faultlineSurfaceMaterial, projectFaultlineSurface } from '../modules/faultline/Cinema2FaultlineSurface'
 import { buildFaultlineFloor, FAULTLINE_GROUND_PATH, faultlinePathX } from '../modules/faultline/Cinema2FaultlineFloor'
 import { Cinema2FaultlineEnvironment } from '../modules/faultline/Cinema2FaultlineEnvironment'
 import { Cinema2FaultlineScene } from '../modules/faultline/Cinema2FaultlineScene'
@@ -279,5 +280,45 @@ describe('FAULTLINE integrated tectonic floor',()=>{
     const held=pose();r.step(.5);scene.apply(r.p,'high');expect(pose()).toBe(held)
     r.step(.55,{pattern:'shear'});r.p.dt=0;scene.apply(r.p,'high');expect(pose()).toBe(held)
     scene.dispose()
+  })
+})
+
+describe('FAULTLINE supplied Rock_big floor and wall material',()=>{
+  it('retains the exact source, license and authored PBR factors',()=>{
+    const bytes=readFileSync('public/cinema2/models/faultline-rock-big.glb')
+    expect(createHash('sha256').update(bytes).digest('hex')).toBe(FAULTLINE_SURFACE_SHA256)
+    const json=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString())
+    expect(json.asset.extras.author).toContain('irs1182');expect(json.asset.extras.license).toContain('CC-BY-4.0')
+    expect(json.materials[0]).toMatchObject({name:'Default',normalTexture:{index:2,scale:.6480564024},pbrMetallicRoughness:{baseColorTexture:{index:0},metallicRoughnessTexture:{index:1},metallicFactor:.745617378,roughnessFactor:.9041539634}})
+  })
+  it('uses borrowed source maps only on floor and rear-wall faces, preserving typography and resource ownership',()=>{
+    const source=rockMaterialFixture();source.name='Default';source.emissiveMap=null;source.metalness=.745617378;source.roughness=.9041539634;source.normalScale.setScalar(.6480564024)
+    const assetRoot=new THREE.Group();assetRoot.add(new THREE.Mesh(new THREE.BoxGeometry(),source))
+    expect(faultlineSurfaceMaterial({scene:assetRoot} as unknown as Cinema2ThreeLoadedAsset)).toBe(source)
+    const textureRelease=vi.spyOn(source.map!,'dispose'),root=new THREE.Group(),scene=new Cinema2FaultlineScene({THREE} as Cinema2ThreeLibrary,root,source),r=runner()
+    r.step(0);scene.apply(r.p,'high')
+    let mapped=0
+    root.traverse(object=>{const mesh=object as THREE.Mesh;if(!mesh.isMesh)return
+      for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material]){
+        const material=m as THREE.MeshStandardMaterial
+        if(material.map===source.map){mapped++;expect(material.normalMap).toBe(source.normalMap);expect(material.roughnessMap).toBe(source.roughnessMap);expect(material.aoMap).toBe(source.aoMap);expect(material.normalScale.x).toBe(source.normalScale.x);expect(material.roughness).toBe(source.roughness);expect(material.metalness).toBe(source.metalness);expect(material.color.r).toBeCloseTo(.8,5)}
+      }
+    })
+    expect(mapped).toBe(42)
+    const text=root.getObjectByName('faultline-editable-type')!
+    text.traverse(object=>{const mesh=object as THREE.Mesh;if(mesh.isMesh)for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material])expect((m as THREE.MeshStandardMaterial).map).not.toBe(source.map)})
+    scene.dispose();expect(textureRelease).not.toHaveBeenCalled();expect(root.children).toHaveLength(0)
+    source.normalMap=null;expect(()=>faultlineSurfaceMaterial({scene:assetRoot} as unknown as Cinema2ThreeLoadedAsset)).toThrow('must provide')
+    ;(assetRoot.children[0] as THREE.Mesh).geometry.dispose()
+  })
+  it('projects every PBR sampler through the same valid atlas chart without procedural grain',()=>{
+    for(const plane of ['floor','wall'] as const){const material=new THREE.MeshStandardMaterial()
+      projectFaultlineSurface(material,plane,THREE.ShaderChunk)
+      const shader={uniforms:{},vertexShader:THREE.ShaderLib.standard.vertexShader,fragmentShader:THREE.ShaderLib.standard.fragmentShader} as Parameters<typeof material.onBeforeCompile>[0]
+      material.onBeforeCompile(shader,{} as THREE.WebGLRenderer)
+      expect(shader.vertexShader).toContain(`faultRest.${plane==='floor'?'xz':'xy'}`)
+      expect(shader.fragmentShader).toContain('vec2(0.10,0.64)');expect(shader.fragmentShader).toContain('faultRockUv');expect(shader.fragmentShader).not.toContain('vNormalMapUv');expect(shader.fragmentShader).not.toContain('faultNoise')
+      material.dispose()
+    }
   })
 })

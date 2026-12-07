@@ -39,7 +39,7 @@ export class Cinema2FaultlineScene {
   rebuilds = 0
   replacementCount = 0
   truncated = false
-  constructor(private readonly library: Cinema2ThreeLibrary, private readonly root: T.Object3D) {
+  constructor(private readonly library: Cinema2ThreeLibrary, private readonly root: T.Object3D, surface?: T.MeshStandardMaterial) {
     const { THREE } = library
     this.structural = new THREE.MeshStandardMaterial({ metalness: .24, roughness: .74 })
     this.interior = new THREE.MeshStandardMaterial({ metalness: .16, roughness: .84, emissiveIntensity: 0 })
@@ -52,7 +52,7 @@ export class Cinema2FaultlineScene {
     this.chipMaterial = new THREE.MeshStandardMaterial({ metalness: .15, roughness: .82 })
     this.textRoot = new THREE.Group(); this.textRoot.name = 'faultline-editable-type'; root.add(this.textRoot)
     this.stage = new THREE.Group(); this.stage.name = 'faultline-stage'; root.add(this.stage)
-    this.environment = new Cinema2FaultlineEnvironment(library, this.stage, this.energyUniforms)
+    this.environment = new Cinema2FaultlineEnvironment(library, this.stage, this.energyUniforms, surface)
     this.environment.maskContact(this.shadow)
     for (const sign of [-1, 1]) { const light = new THREE.PointLight(0x6de4ff, 0, 4, 2); light.position.set(sign * 1.65, FLOOR + 1.15, -.8); root.add(light); this.spill.push(light) }
     this.chips = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(.018, 0), this.chipMaterial, 160)

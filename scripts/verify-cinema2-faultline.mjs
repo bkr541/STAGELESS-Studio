@@ -7,7 +7,7 @@ import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
 import sharp from 'sharp'
 const rockReview=process.argv.includes('--rock') // Legacy CLI alias; no GLB is loaded by the default scene.
-const output=resolve(process.argv.includes('--refinement')?'artifacts/cinema2-faultline/refinement':rockReview?'artifacts/cinema2-faultline/rock-review':'artifacts/cinema2-faultline')
+const output=resolve(process.argv.includes('--surface')?'artifacts/cinema2-faultline/rock-big':process.argv.includes('--refinement')?'artifacts/cinema2-faultline/refinement':rockReview?'artifacts/cinema2-faultline/rock-review':'artifacts/cinema2-faultline')
 await mkdir(output,{recursive:true})
 const server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
 let browser
@@ -36,10 +36,31 @@ try {
   await writeFile(join(output,'initial-status.json'),JSON.stringify(status,null,2))
   const initialModules=status.modules
   assert.equal(status.modules.modules[0].inspection.materialMode,'procedural-graphite')
-  assert.deepEqual(status.modules.modules[0].inspection.requiredAssetIds,[])
+  assert.deepEqual(status.modules.modules[0].inspection.requiredAssetIds,['cinema2-faultline-rock-big'])
   const hero=await capture('hero')
   assert(hero.some(value=>value>60))
-  if(process.argv.includes('--refinement')) {
+  if(process.argv.includes('--surface')){
+    assert.equal(status.modules.modules[0].inspection.environmentSurface,'rock-big')
+    assert.equal(status.modules.modules[0].inspection.surfaceMaterialLoaded,true)
+    const defaults=JSON.parse(status.authored).values
+    const restore=()=>api('setParameters',Object.fromEntries(Object.entries(defaults).filter(([k])=>k.startsWith('faultline-')).map(([k,v])=>[k.slice(10),v])))
+    await api('setParameters',{'camera-motion':false});await capture('surface-hero')
+    await api('setParameters',{emission:0,bloom:0});await capture('surface-unlit')
+    await api('setParameters',{'structural':[.65,.28,.12,1]});await capture('surface-palette')
+    await restore();await api('setMusic',{active:true,bpm:150,energy:.8,bass:.8,build:.5})
+    await api('advanceBy',1);await api('setMusic',{paused:true,event:undefined})
+    const paused=await capture('surface-paused');await api('advanceBy',.5)
+    assert.equal(delta(paused,await capture('surface-pause-held')),0)
+    const restored=await api('restoreContext');assert.equal(restored.modules.modules[0].inspection.surfaceMaterialLoaded,true);await capture('surface-restored')
+    const retired=await api('dispose');assert.equal(retired.lifecycle.activeRuntimeCount,0)
+    for(const shot of ['floor','architecture']){
+      await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/src/test/browser/cinema2-submerge-production.html?preset=faultline&auto=off&reviewFps=4&faultlineShot=${shot}`)
+      await page.waitForFunction(()=>window.__faultline);await api('prepare');await capture(`surface-${shot}`);await api('dispose')
+    }
+    assert.equal(errors.length,0,errors.join('\n'))
+    await writeFile(join(output,'surface-results.json'),JSON.stringify({initial:status,restored,errors,checks:['source material acquired','palette response rendered','exact pause pixels','context restoration','resource disposal','floor and rear-wall close-ups']},null,2))
+    console.log('FAULTLINE Rock_big material checks passed')
+  } else if(process.argv.includes('--refinement')) {
     const defaults=JSON.parse(status.authored).values
     const restore=()=>api('setParameters',Object.fromEntries(Object.entries(defaults).filter(([k])=>k.startsWith('faultline-')).map(([k,v])=>[k.slice(10),v])))
     const inspection=()=>status.modules.modules[0].inspection
@@ -266,7 +287,7 @@ try {
     await api('setParameters',{reactivity:0,debris:0,dust:0});await capture('effects-off')
     await page.setViewportSize({width:540,height:960});await api('resize',540,960);await capture('portrait')
     const restored=await api('restoreContext');await capture('context-restored')
-    assert.deepEqual(restored.modules.modules[0].inspection.requiredAssetIds,[])
+    assert.deepEqual(restored.modules.modules[0].inspection.requiredAssetIds,['cinema2-faultline-rock-big'])
     const budgets={high:initialModules}
     await page.setViewportSize({width:1600,height:900})
     for(const quality of ['medium','low']){
