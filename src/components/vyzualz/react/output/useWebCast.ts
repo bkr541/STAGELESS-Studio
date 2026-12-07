@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase, supabaseConfigured } from '../../../../lib/supabase'
 import type { OutputAspectRatio } from '../../../../native/outputBridge'
 import { setWebCastActive } from './webCastActivity'
+import { configureWebCastVideoSender } from './webCastQuality'
 
 export const CAST_ORIGIN = 'https://cast.stagelessstudio.com'
 export interface WebCastCapture { stream: MediaStream; stop(): void }
@@ -71,13 +72,19 @@ export function useWebCast(capture: (aspect: OutputAspectRatio) => WebCastCaptur
               run.capture??=captureRef.current(aspect)
               const peer=new RTCPeerConnection({iceServers:created.iceServers});run.peer=peer
               for(const track of run.capture.stream.getVideoTracks()){
-                const sender=peer.addTrack(track,run.capture.stream);try{const p=sender.getParameters();p.encodings=p.encodings?.length?p.encodings:[{}];p.encodings.forEach(e=>{e.maxBitrate=12_000_000;e.maxFramerate=60});await sender.setParameters(p)}catch{/* encoder hints optional */}
+                try{track.contentHint='detail'}catch{/* Older runtimes may not support content hints. */}
+                peer.addTrack(track,run.capture.stream)
               }
               await peer.setLocalDescription(await peer.createOffer());await gatherCastIce(peer)
               if(run.cancelled||run.peer!==peer)return
               await command('offer',{id:created.id,receiverId:s.receiverId,description:peer.localDescription?.toJSON()});run.offerSent=true
             }
-            if(run.peer&&s.answer&&!run.peer.currentRemoteDescription)await run.peer.setRemoteDescription(s.answer)
+            if(run.peer&&s.answer&&!run.peer.currentRemoteDescription){
+              const peer=run.peer
+              await peer.setRemoteDescription(s.answer)
+              if(run.cancelled||run.peer!==peer)return
+              for(const sender of peer.getSenders())if(sender.track?.kind==='video')await configureWebCastVideoSender(sender)
+            }
             if(run.peer?.connectionState==='connected'){run.negotiatingAt=Date.now();update({status:'Now casting'})}
             else if(Date.now()-run.negotiatingAt>45000){await command('reject',{id:created.id,receiverId:s.receiverId});closePeer(run);update({receiverId:null,status:'Waiting for receiver',error:'Connection timed out. Ask the receiver to join again.'})}
           }
