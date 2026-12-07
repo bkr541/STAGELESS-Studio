@@ -5,10 +5,10 @@ import { cinema2ThreeAssetRegistry } from '../three/Cinema2ThreeAssetManifest'
 
 /** Three source variants per look keep full source fidelity without making all 42 textures resident. */
 export const CINEMA2_CONSTELLATION_CRYSTALS = [
-  ['red', 'pink', 'purple'], ['cyan', 'blue', 'turquoise'], ['black', 'iridescent', 'amber'],
-  ['red', 'black', 'orange'], ['rainbow-1', 'rainbow-2', 'iridescent'], ['black', 'amber', 'citrine'],
-  ['green-1', 'green-2', 'fluorescent'], ['black', 'cyan', 'shimmering'], ['magical', 'cyan', 'purple'],
-  ['purple', 'blue', 'green-blue'], ['fire', 'meat', 'red'], ['turquoise', 'rainbow-1', 'citrine'],
+  ['amber', 'cyan', 'purple'], ['blue', 'citrine', 'pink'], ['black', 'turquoise', 'fire'],
+  ['red', 'green-1', 'iridescent'], ['rainbow-1', 'rainbow-2', 'iridescent'], ['black', 'amber', 'cyan'],
+  ['green-1', 'magical', 'pink'], ['black', 'citrine', 'shimmering'], ['orange', 'fluorescent', 'blue'],
+  ['purple', 'green-2', 'meat'], ['fire', 'turquoise', 'red'], ['rainbow-1', 'green-blue', 'citrine'],
 ] as const
 export interface Cinema2ConstellationCrystal {
   readonly name: string

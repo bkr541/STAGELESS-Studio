@@ -8,7 +8,7 @@ const flush = async () => { for(let i=0;i<5;i++)await Promise.resolve() }
 function gpu(){ const gl=createCinemaMockWebGL();Object.assign(gl,{generateMipmap:vi.fn()});return gl }
 describe('Constellation supplied crystals',()=>{
  it('routes all 21 original variants through the twelve looks, three per look',()=>{
-  expect(CINEMA2_CONSTELLATION_CRYSTALS).toHaveLength(12);expect(new Set(CINEMA2_CONSTELLATION_CRYSTALS.flat()).size).toBe(21)
+  expect(CINEMA2_CONSTELLATION_CRYSTALS[0]).toEqual(['amber','cyan','purple']);expect(CINEMA2_CONSTELLATION_CRYSTALS).toHaveLength(12);expect(new Set(CINEMA2_CONSTELLATION_CRYSTALS.flat()).size).toBe(21)
   expect(CINEMA2_CONSTELLATION_CRYSTALS.every(look=>look.length===3)).toBe(true)
  })
  it('uploads textured geometry, partitions global instance ids, and frees old GPU resources on a look change',async()=>{

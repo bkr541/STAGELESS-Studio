@@ -335,9 +335,9 @@ A native 3D field of floating faceted elements and deterministic formations that
 
 ### Native 3D and geometry
 
-- World-space polyhedron nodes with quality-owned geometry complexity.
+- World-space textured crystals from the supplied model, with quality-owned element counts. See [current crystal implementation](cinema2-constellation.md).
 - Stable formation topology and deterministic seeded element placement.
-- Instanced floating polyhedron meshes with doubled per-tier element budgets and no connection-line pass.
+- Instanced supplied crystal meshes with three source variants per look, doubled per-tier element budgets and no connection-line pass.
 - Engine-owned history for trails; no preset-owned framebuffer lifetime.
 - Optional curtains, shards, and background particles with strict per-tier budgets.
 - Spatial camera and lighting must preserve front/back relationships and prevent dense looks from collapsing into a flat glow mass.

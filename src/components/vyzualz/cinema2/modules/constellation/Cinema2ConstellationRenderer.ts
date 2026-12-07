@@ -56,17 +56,16 @@ uniform sampler2D u_colorMap;uniform sampler2D u_normalMap;
 uniform vec3 u_cameraPosition;uniform vec3 u_primary;uniform vec3 u_secondary;uniform vec3 u_accent;uniform vec3 u_highlight;uniform float u_intensity;uniform float u_internalGlow;uniform float u_edgeGlow;uniform float u_energy;uniform float u_highs;uniform float u_snare;uniform float u_drop;uniform float u_activeGroup;
 out vec4 outColor;
 void main(){
-  if(v_star>.5){float twinkle=.68+.32*sin(v_random*43.0+u_energy*2.0);outColor=vec4(mix(u_secondary,u_highlight,v_random)*(1.1+u_highs*.8)*twinkle,1);return;}
+  if(v_star>.5){float twinkle=.68+.32*sin(v_random*43.0+u_energy*2.0);vec3 stars=mix(mix(u_primary,u_secondary,v_random),mix(u_accent,u_highlight,v_random),v_random);outColor=vec4(stars*(1.1+u_highs*.8)*twinkle,1);return;}
   vec3 n=normalize(v_normal),t=normalize(v_tangent.xyz),b=normalize(cross(n,t))*v_tangent.w;
   n=normalize(mat3(t,b,n)*(texture(u_normalMap,v_uv).xyz*2.0-1.0));
   vec3 view=normalize(u_cameraPosition-v_world);
   float diffuse=max(dot(n,normalize(vec3(-.38,.72,.58))),0.0),rim=pow(1.0-max(dot(n,view),0.0),2.7);
   float groupHit=1.0-step(.45,abs(v_group-u_activeGroup));
-  vec3 palette=mix(u_primary,u_secondary,v_random),source=texture(u_colorMap,v_uv).rgb;
-  vec3 base=mix(palette,source*mix(palette,vec3(1.0),.65),.7);
-  base=mix(base,u_accent,groupHit*(.22+u_snare*.48));
+  // The attachment owns crystal hue; musical accents change brightness, never recolor the material.
+  vec3 base=texture(u_colorMap,v_uv).rgb;
   float light=.14+diffuse*.72+rim*u_edgeGlow;
-  vec3 emission=base*(u_internalGlow*(.16+u_energy*.28+u_drop*.5)+groupHit*.22)+u_highlight*rim*.12;
+  vec3 emission=base*(u_internalGlow*(.16+u_energy*.28+u_drop*.5)+groupHit*(.22+u_snare*.48))+vec3(1.0)*rim*.12;
   outColor=vec4((base*light+emission)*u_intensity,1);
 }`
 
