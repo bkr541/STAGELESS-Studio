@@ -504,6 +504,25 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
+    "id": "cinema2-faultline-rock",
+    "kind": "model",
+    "compression": "none",
+    "license": "CC-BY-NC-4.0",
+    "attribution": "Crystal stone (rock) by GenEugene (https://sketchfab.com/geneugene), CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/). Source: https://sketchfab.com/3d-models/crystal-stone-rock-1ad829e2f464446fa4945562ab611255. Owner-supplied GLB retained byte-for-byte. FAULTLINE reuses Stone_low_1 albedo, normal, occlusion/roughness/metallic and emissive maps on procedural glyph fragments; the rock mesh is a material source, not a replacement for typed text.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/faultline-crystal-stone.glb",
+        "bytes": 3633900,
+        "triangles": 263
+      }
+    },
+    "gpuBytes": {
+      "high": 27978077,
+      "medium": 27978077,
+      "low": 27978077
+    }
+  },
+  {
     "id": "cinema2-golden-roots",
     "kind": "model",
     "compression": "none",
@@ -637,22 +656,22 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
-    "id": "cinema2-open-decks",
+    "id": "cinema2-opendecks",
     "kind": "model",
-    "compression": "meshopt",
+    "compression": "none",
     "license": "generated-in-house",
-    "attribution": "OPEN DECKS CDJ model: STAGELESS. Full-device illustration extended with built-in image_gen from the owner-supplied illustration and CDJ layout references. Procedural 3D club, lighting rig and articulated crowd: STAGELESS.",
+    "attribution": "OPENDECKS logo artwork: owner-supplied Open_Decks_Master.svg. Relief model and granite texture: STAGELESS.",
     "files": {
       "high": {
-        "url": "/cinema2/models/open-decks.glb",
-        "bytes": 1613020,
-        "triangles": 68734
+        "url": "/cinema2/models/opendecks.glb",
+        "bytes": 1193216,
+        "triangles": 40509
       }
     },
     "gpuBytes": {
-      "high": 18073588,
-      "medium": 18073588,
-      "low": 18073588
+      "high": 13560117,
+      "medium": 13560117,
+      "low": 13560117
     }
   },
   {

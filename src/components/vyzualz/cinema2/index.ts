@@ -1533,3 +1533,8 @@ export { ARTIFACT_PRESET_MANIFESTS, artifactPresetId, artifactParameterId, CINEM
 export { artifactModuleTypeId, artifactNativeModuleDefinitions } from './modules/Cinema2ArtifactNativeModule'
 
 export { CINEMA2_OVERDRIVE_PRESET_ID, CINEMA2_OVERDRIVE_PRESET_MANIFEST, CINEMA2_OVERDRIVE_MEDIA_SLOT } from './presets/Cinema2OverdrivePreset'
+
+export { CINEMA2_AFTERBURN_PRESET_ID, CINEMA2_AFTERBURN_PRESET_MANIFEST } from './presets/Cinema2AfterburnPreset'
+
+export { CINEMA2_FAULTLINE_PRESET_ID, CINEMA2_FAULTLINE_PRESET_MANIFEST } from './presets/Cinema2FaultlinePreset'
+export { CINEMA2_FAULTLINE_MODULE_TYPE_ID, cinema2FaultlineNativeModuleDefinition } from './modules/Cinema2FaultlineNativeModule'

@@ -1,3 +1,6 @@
+import { CINEMA2_OPENDECKS_PRESET_MANIFEST } from './Cinema2OpendecksReliefPreset'
+import { CINEMA2_FAULTLINE_PRESET_MANIFEST } from './Cinema2FaultlinePreset'
+import { CINEMA2_AFTERBURN_PRESET_MANIFEST } from './Cinema2AfterburnPreset'
 import { CINEMA2_PARTICLE_DUST_PRESET_MANIFEST } from './Cinema2ParticleDustPreset'
 import { CINEMA2_HEADCASE_PRESET_MANIFEST } from './Cinema2HeadcasePreset'
 import { CINEMA2_DEATH_RAY_PRESET_MANIFEST } from './Cinema2DeathRayPreset'
@@ -48,7 +51,6 @@ import { CINEMA2_LIMIT_BREAK_PRESET_MANIFEST } from './Cinema2LimitBreakPreset'
 import { CINEMA2_EVERYWHERE_PRESET_MANIFEST } from './Cinema2EverywherePreset'
 import { CINEMA2_PSYLO_PRESET_MANIFEST } from './Cinema2PsyloPreset'
 import { CINEMA2_WAR_OF_WORLDS_PRESET_MANIFEST } from './Cinema2WarOfWorldsPreset'
-import { CINEMA2_OPEN_DECKS_PRESET_MANIFEST } from './Cinema2OpenDecksPreset'
 import { CINEMA2_GLASSFALL_PRESET_MANIFEST } from './Cinema2GlassfallPreset'
 import { CINEMA2_SWITCH_IT_PRESET_MANIFEST } from './Cinema2SwitchItPreset'
 import { CINEMA2_IFRIT_PRESET_MANIFEST } from './Cinema2IfritPreset'
@@ -98,6 +100,9 @@ import { CINEMA2_TRIPPY_BRO_PRESET_MANIFEST } from './Cinema2TrippyBroPreset'
  * the runtime and schema-driven Inspector remain preset-agnostic.
  */
 const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_AFTERBURN_PRESET_MANIFEST }),
+  // First pass: the supplied OPENDECKS logo as a front-facing relief on granite. No musical behavior is authored yet.
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_OPENDECKS_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_BRAIN_DRAIN_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_CENTRIFUGE_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({role:'reference',manifest:CINEMA2_TRUNK_RATTLE_PRESET_MANIFEST}),
@@ -136,6 +141,7 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   defineCinema2FirstPartyPreset({ role: 'keeper', manifest: CINEMA2_SUBMERGE_PRESET_MANIFEST }),
   // Native production entry pending human visual acceptance.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_LIVEWIRE_PRESET_MANIFEST }),
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_FAULTLINE_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_PARTICLE_DUST_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_CORRIDOR_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_TRANSIT_PRESET_MANIFEST }),
@@ -165,7 +171,6 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   // Static imported scene for visual review; musical behavior is not authored yet.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_WAR_OF_WORLDS_PRESET_MANIFEST }),
   // Preview only: the supplied CDJ illustration as a layered 3D relief, for framing and visual review. No musical behavior is authored.
-  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_OPEN_DECKS_PRESET_MANIFEST }),
   // Full implementation and automated acceptance; human musical acceptance pending.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_GLASSFALL_PRESET_MANIFEST }),
   // Functional production-path review entry; final human performance review pending.

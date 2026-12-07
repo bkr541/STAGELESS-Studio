@@ -1,0 +1,34 @@
+{
+  "source": "Owner-supplied Polished_Silver_Metal.blend",
+  "sha256": "8a5bc4105817e0dba1d5e9fd0e45a0a99556faaa70671ba803e5635f4c972415",
+  "material": "Polished Silver Metal",
+  "license": "BlenderKit embedded metadata: royalty_free; verify redistribution terms before release",
+  "maps": [
+    {
+      "role": "base",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "7d9bb7d88ca131d27250ef886689a999d434f3d38b5ff2211ad3e7fbf40470d7"
+    },
+    {
+      "role": "roughness",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "1036d531837431868929bbf70b2c91ee3b507cb40fe7af8d105d8bf324106c38"
+    },
+    {
+      "role": "metallic",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "4f4dc87b59021fdcdc44a04b1c66a5818421b3ae4c82f901ed876574f3caa48d"
+    },
+    {
+      "role": "normal",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "fa8755333322cbfd6b6702accbf67e324c1015f95803e888f0f050b268c43854"
+    }
+  ],
+  "originalResolution": 4096,
+  "reason": "1024px real-time material tier; 4096px originals preserved inside supplied Downloads .blend."
+}

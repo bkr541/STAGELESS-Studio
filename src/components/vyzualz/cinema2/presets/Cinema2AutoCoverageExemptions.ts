@@ -10,9 +10,15 @@ const BLOCK_GEOMETRY = 'The module rebuilds the block layout whenever this chang
 
 const MAPPED_BY_RULE = 'The preset maps this saved value to its targets through a choreography rule, so it has no property of its own to add to; it needs a binding first.'
 
-const NEVER_ZOOMS = 'Open Decks never zooms or turns: its only camera movement is the slight left and right sway authored in the preset.'
-
 export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.freeze({
+  faultline: Object.freeze({
+    'faultline-reactivity': 'User-owned musical gain.',
+    ...Object.fromEntries(['tracking','word-spacing','glyph-scale','extrusion-depth'].map(name => [`faultline-${name}`, 'Authored font layout or extrusion; continuous changes rebuild geometry.'])),
+  }),
+  afterburn: Object.freeze({
+    'afterburn-reactivity': 'User-owned musical gain; never self-modulated.',
+    ...Object.fromEntries(['tracking','word-spacing','glyph-scale','thickness','bevel'].map(name => [`afterburn-${name}`, 'Authored font layout or extrusion; continuous changes would rebuild glyph geometry.'])),
+  }),
   'lil-boy': Object.freeze({
     'lil-boy-reactivity': 'User-owned strength of shared musical and mood contributions; never self-modulated.',
   }),
@@ -186,7 +192,6 @@ export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Reco
   'neon-forest': Object.freeze({ 'neon-forest-light-strength': MAPPED_BY_RULE, 'neon-forest-fog-density': MAPPED_BY_RULE }),
   psylo: Object.freeze({ 'psylo-light-strength': MAPPED_BY_RULE, 'psylo-fog-density': MAPPED_BY_RULE }),
   'atl-hoe': Object.freeze({ 'atl-hoe-city-atmosphere': MAPPED_BY_RULE }),
-  'open-decks': Object.freeze({ 'open-decks-distance': NEVER_ZOOMS, 'open-decks-heading': NEVER_ZOOMS, 'open-decks-elevation': NEVER_ZOOMS }),
   canopy: Object.freeze({
     // Rows, Columns and both spacings are hidden structure (not user controls), so they need no exemption.
     'canopy-rod-length': REBUILDS_STRUCTURE, 'canopy-length-variation': REBUILDS_STRUCTURE,

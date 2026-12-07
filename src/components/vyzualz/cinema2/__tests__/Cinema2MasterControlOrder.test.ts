@@ -4,7 +4,7 @@ import { Cinema2ParameterState } from '../parameters/Cinema2ParameterState'
 import { cinema2NativePresetRegistry } from '../presets/Cinema2PresetRegistry'
 
 const presets = cinema2NativePresetRegistry.list().filter(preset => !preset.metadata.tags?.includes('internal'))
-const cameraPerformancePreviews = new Set(['drmvyz.cinema2.war-of-worlds', 'drmvyz.cinema2.open-decks'])
+const cameraPerformancePreviews = new Set(['drmvyz.cinema2.war-of-worlds'])
 const expectedToggles = ({ id, metadata }: (typeof presets)[number]) => {
   if (metadata.tags?.includes('reference') && metadata.tags.includes('static')) return []
   if (cameraPerformancePreviews.has(id)) return ['Auto Performance']

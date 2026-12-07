@@ -1,0 +1,11 @@
+AFTERBURN supplied font provenance
+
+Runtime: /cinema2/fonts/afterburn.ttf (unmodified user-supplied afterburn_font.ttf).
+Embedded family: PROGRESS PERSONAL USE
+Designer: Billy Argel
+Copyright (c) 2018 by Billy Argel. All rights reserved.
+Embedded license: Personal Use Only! Commercial licenses and complete set available @ www.billyargel.com More infos contact: billyargel@gmail.com
+
+The supplied file is retained byte-for-byte. Inclusion for this development request does not establish commercial redistribution permission. Resolve commercial font licensing before public distribution or replace the default with the already licensed Anton option.
+
+Anton fallback and alternate font: see Anton-OFL-1.1.txt. Its contour data already exists in MonumentFonts.generated.json.

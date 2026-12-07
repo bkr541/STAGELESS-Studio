@@ -40,7 +40,7 @@ export function MobilePerformPage({ presetId, runtime }: { presetId: Cinema2Pres
       <PanelSubtabs value={surface} onChange={setSurface} ariaLabel="Control surface" options={[{ id: 'design', label: 'DESIGN' }, { id: 'react', label: 'REACT' }]} />
       <div className="mpm-scroll mpm-controls" data-mpm-scroll="controls">
         {runtime
-          ? <Cinema2InspectorPanel runtime={runtime} surface={surface} />
+          ? <Cinema2InspectorPanel runtime={runtime} surface={surface} mobile />
           : <div className="rv-ctrl-info mobile-empty-note" role="status">{presetId ? 'Loading the scene…' : 'Select a scene to edit its controls.'}</div>}
       </div>
     </>}

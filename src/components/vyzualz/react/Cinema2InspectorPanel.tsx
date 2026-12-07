@@ -34,6 +34,7 @@ export interface Cinema2InspectorPanelProps {
   onOpenMediaManager?: () => void
   surface: Cinema2InspectorSurface
   /** Isolated design previews must not mount shared audio-analysis controls. */
+  mobile?: boolean
   sharedAudioAnalysis?: boolean
   /** Checkpoint edited text without waiting for the live runtime to retire. */
   onTextChange?: () => void
@@ -55,7 +56,7 @@ const noMediaSnapshot = () => null
 type Cinema2DesignSurface = 'engine' | 'selection'
 type Cinema2ReactSurface = 'performance' | 'analysis'
 
-export function Cinema2InspectorPanel({ runtime, surface, sharedAudioAnalysis = true, onTextChange, onOpenMediaManager }: Cinema2InspectorPanelProps) {
+export function Cinema2InspectorPanel({ runtime, surface, sharedAudioAnalysis = true, mobile = false, onTextChange, onOpenMediaManager }: Cinema2InspectorPanelProps) {
   const [, setRevision] = useState(0)
   const actionSequence = useRef(0)
   const [designSurface, setDesignSurface] = useState<Cinema2DesignSurface>('engine')
@@ -73,8 +74,8 @@ export function Cinema2InspectorPanel({ runtime, surface, sharedAudioAnalysis = 
     plan && snapshot ? createCinema2InspectorModel(plan, snapshot, surface) : []
   ), [plan, snapshot, surface])
   const designParentGroups = useMemo(() => (
-    plan && snapshot && surface === 'design' ? createCinema2DesignParentGroupModel(plan, snapshot) : []
-  ), [plan, snapshot, surface])
+    plan && snapshot && surface === 'design' ? createCinema2DesignParentGroupModel(plan, snapshot, { mobile }) : []
+  ), [plan, snapshot, surface, mobile])
   const isResettable = (control: Readonly<Cinema2InspectorControlModel>) => (
     control.definition.persistence !== 'runtime-only'
     && control.definition.reset !== 'none'

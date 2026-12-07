@@ -1,3 +1,5 @@
+import { CINEMA2_FAULTLINE_PRESET_ID } from '../../components/vyzualz/cinema2/presets/Cinema2FaultlinePreset'
+import { CINEMA2_AFTERBURN_PRESET_ID } from '../../components/vyzualz/cinema2/presets/Cinema2AfterburnPreset'
 import { CINEMA2_PARTICLE_DUST_PRESET_ID } from '../../components/vyzualz/cinema2/presets/Cinema2ParticleDustPreset'
 import { CINEMA2_TRANSIT_PRESET_ID } from '../../components/vyzualz/cinema2/presets/Cinema2TransitPreset'
 import { createCinema2WorkspaceMediaPoolSource } from '../../components/vyzualz/react/Cinema2WorkspaceMediaPoolSource'
@@ -16,10 +18,10 @@ import { nightshiftMusicFixture, type NightshiftFixtureOptions } from '../suppor
 
 const canvas = document.querySelector<HTMLCanvasElement>('canvas')!
 const query = new URLSearchParams(location.search)
-const presets = { 'particle-dust': CINEMA2_PARTICLE_DUST_PRESET_ID, transit: CINEMA2_TRANSIT_PRESET_ID, orbital: CINEMA2_ORBITAL_PRESET_ID, submerge: CINEMA2_SUBMERGE_PRESET_ID, livewire: CINEMA2_LIVEWIRE_PRESET_ID, corridor: CINEMA2_CORRIDOR_PRESET_ID, everywhere: CINEMA2_EVERYWHERE_PRESET_ID }
+const presets = { faultline: CINEMA2_FAULTLINE_PRESET_ID, afterburn: CINEMA2_AFTERBURN_PRESET_ID, 'particle-dust': CINEMA2_PARTICLE_DUST_PRESET_ID, transit: CINEMA2_TRANSIT_PRESET_ID, orbital: CINEMA2_ORBITAL_PRESET_ID, submerge: CINEMA2_SUBMERGE_PRESET_ID, livewire: CINEMA2_LIVEWIRE_PRESET_ID, corridor: CINEMA2_CORRIDOR_PRESET_ID, everywhere: CINEMA2_EVERYWHERE_PRESET_ID }
 const requested = query.get('preset')
-const slug = requested === 'particle-dust' || requested === 'transit' || requested === 'livewire' || requested === 'orbital' || requested === 'corridor' || requested === 'everywhere' ? requested : 'submerge'
-if (slug === 'particle-dust' || slug === 'transit' || slug === 'livewire' || slug === 'corridor' || slug === 'everywhere') setAutoPerformanceUserDefault(query.get('auto') === 'on')
+const slug = requested === 'faultline' || requested === 'afterburn' || requested === 'particle-dust' || requested === 'transit' || requested === 'livewire' || requested === 'orbital' || requested === 'corridor' || requested === 'everywhere' ? requested : 'submerge'
+if (slug === 'faultline' || slug === 'afterburn' || slug === 'particle-dust' || slug === 'transit' || slug === 'livewire' || slug === 'corridor' || slug === 'everywhere') setAutoPerformanceUserDefault(query.get('auto') === 'on')
 const quality = query.get('quality') === 'low' ? 'low' : query.get('quality') === 'medium' ? 'medium' : 'high'
 let timestampMs = 0, publication = 0, nextFrameId = 0
 const queuedFrames = new Map<number, FrameRequestCallback>()
@@ -128,7 +130,7 @@ const api = {
   status,
 }
 Object.assign(window, { [`__${slug}`]: api })
-if ((slug === 'particle-dust' || slug === 'transit' || slug === 'corridor' || slug === 'everywhere') && query.has('inspector')) {
+if ((slug === 'faultline' || slug === 'afterburn' || slug === 'particle-dust' || slug === 'transit' || slug === 'corridor' || slug === 'everywhere') && query.has('inspector')) {
   void Promise.all([
     import('react'), import('react-dom/client'), import('../../components/vyzualz/react/Cinema2InspectorPanel'),
     import('../../styles/typography.css'), import('../../styles/reactView.css'),

@@ -1,3 +1,6 @@
+import { cinema2FaultlineNativeModuleDefinition } from './Cinema2FaultlineNativeModule'
+import { cinema2OpendecksModuleDefinition } from './Cinema2OpendecksTextModule'
+import { cinema2AfterburnNativeModuleDefinition } from './Cinema2AfterburnNativeModule'
 import { cinema2ParticleDustNativeModuleDefinition } from './Cinema2ParticleDustNativeModule'
 import { cinema2HeadcaseModuleDefinition } from './Cinema2HeadcaseNativeModule'
 import { cinema2DeathRayModuleDefinition } from './Cinema2DeathRayNativeModule'
@@ -33,7 +36,6 @@ import { cinema2WireframePortalModuleDefinition } from './Cinema2WireframePortal
 import { cinema2BassSigilModuleDefinition } from './Cinema2BassSigilNativeModule'
 import { cinema2ChamberModuleDefinition } from './Cinema2ChamberNativeModule'
 import { cinema2SpaceBoiModuleDefinition } from './Cinema2SpaceBoiNativeModule'
-import { cinema2OpenDecksClubModuleDefinition } from './Cinema2OpenDecksClubModule'
 import { cinema2NeonForestNativeModuleDefinition } from './Cinema2NeonForestNativeModule'
 import { cinema2OrbitalNativeModuleDefinition } from './Cinema2OrbitalNativeModule'
 import { cinema2SignsNativeModuleDefinition } from './Cinema2SignsNativeModule'
@@ -219,8 +221,6 @@ const chamberRegistration = cinema2NativeModuleRegistry.register(cinema2ChamberM
 if (!chamberRegistration.ok) throw new Error('Cinema Chamber module registration failed.')
 const spaceBoiRegistration = cinema2NativeModuleRegistry.register(cinema2SpaceBoiModuleDefinition)
 if (!spaceBoiRegistration.ok) throw new Error('Cinema Space Boi module registration failed.')
-const openDecksClubRegistration = cinema2NativeModuleRegistry.register(cinema2OpenDecksClubModuleDefinition)
-if (!openDecksClubRegistration.ok) throw new Error('Cinema Open Decks club module registration failed.')
 const threeSceneRegistration = cinema2NativeModuleRegistry.register(cinema2ThreeSceneModuleDefinition)
 if (!threeSceneRegistration.ok) {
   throw new Error(`Cinema Three scene module registration failed: ${threeSceneRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
@@ -434,3 +434,12 @@ if (!deathRayRegistration.ok) throw new Error('Cinema DEATH RAY module registrat
 
 const headcaseRegistration=cinema2NativeModuleRegistry.register(cinema2HeadcaseModuleDefinition)
 if(!headcaseRegistration.ok)throw new Error('Cinema headcase module registration failed.')
+
+const afterburnRegistration = cinema2NativeModuleRegistry.register(cinema2AfterburnNativeModuleDefinition)
+if (!afterburnRegistration.ok) throw new Error('Cinema AFTERBURN module registration failed.')
+
+const faultlineRegistration = cinema2NativeModuleRegistry.register(cinema2FaultlineNativeModuleDefinition)
+if (!faultlineRegistration.ok) throw new Error('Cinema FAULTLINE module registration failed.')
+
+const opendecksRegistration = cinema2NativeModuleRegistry.register(cinema2OpendecksModuleDefinition)
+if (!opendecksRegistration.ok) throw new Error('Cinema OPENDECKS module registration failed.')

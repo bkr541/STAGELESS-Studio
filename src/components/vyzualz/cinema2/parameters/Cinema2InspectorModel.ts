@@ -366,6 +366,7 @@ export function isCinema2InspectorControlRelevant(
 export function createCinema2DesignParentGroupModel(
   plan: Readonly<Cinema2CompiledPresetPlan>,
   state: Readonly<Cinema2ParameterStateSnapshot>,
+  options: { mobile?: boolean } = {},
 ): readonly Readonly<Cinema2DesignParentGroupModel>[] {
   const availableCapabilities = new Set(plan.capabilities.available)
   const values = { ...state.persistentValues, ...state.runtimeOnlyValues }
@@ -375,6 +376,8 @@ export function createCinema2DesignParentGroupModel(
   const parents = new Map<Cinema2DesignParentGroup, MutableDesignParentGroup>()
 
   for (const [authoredIndex, definition] of plan.parameters.definitions.entries()) {
+    if (options.mobile && definition.metadata?.desktopOnly === true) continue
+    if (options.mobile && definition.metadata?.faultlineDesktopLayout === true) continue
     const parentId = definition.designParentGroup
     if (parentId == null || isSourceSelection(plan, definition)) continue
     if (definition.exposure === 'hidden' || definition.exposure === 'diagnostic') continue
@@ -665,6 +668,12 @@ function resolveSectionId(authored: string | undefined): Cinema2InspectorSection
 
 /** Optional authored selector with a fallback value and a show-all switch for automatic performances. */
 function matchesInspectorSelection(definition: Readonly<Cinema2CompiledParameterDefinition>, values: Readonly<Record<string, Cinema2JsonValue>>): boolean {
+  if (definition.metadata?.faultlineMultipleWords === true && String(values['faultline-text'] ?? '').trim().split(/\s+/u).filter(Boolean).length < 2) return false
+  const typographyWords = definition.metadata?.typographyWords
+  if (typographyWords && typeof typographyWords === 'object' && !Array.isArray(typographyWords)) {
+    const textId = (typographyWords as Record<string, Cinema2JsonValue>).text
+    if (typeof textId === 'string' && String(values[textId] ?? '').trim().split(/\s+/u).filter(Boolean).length < 2) return false
+  }
   if (definition.metadata?.livewireMultipleText === true) {
     const groups = livewireTextGroups({ line1: values['livewire-text'], line2: values['livewire-line-2-text'] }, values['livewire-line-mode'])
     if (groups.length < 2) return false
