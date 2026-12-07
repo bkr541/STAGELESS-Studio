@@ -1,0 +1,16 @@
+GRAVITON / Polished Silver Metal
+
+Source: owner-supplied Polished_Silver_Metal.blend.
+Embedded BlenderKit asset ID: 4302517506454a30a9f1f73584f06a75.
+Embedded material name: Polished Silver Metal.
+Embedded license classification: royalty_free.
+
+The native scene uses the material's actual packed Base Color, Metallic,
+Roughness and Normal maps, converted to a 1024px real-time tier. Runtime map
+hashes and the supplied .blend hash are in materials/graviton/provenance.json.
+The original 4096px maps remain preserved in the owner's Downloads .blend.
+The Blender material is translated to native metallic/roughness PBR shading;
+no Blender code is executed and Blender is not a runtime dependency.
+
+The embedded classification is provenance, not proof of a redistribution
+license. Confirm the source asset's distribution terms before public release.
