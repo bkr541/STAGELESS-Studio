@@ -9,6 +9,8 @@ import { cinema2AutoTargets } from './Cinema2AutoPerformanceAuthoring'
 import { withCinema2MoodDrives } from './Cinema2MoodConductorAuthoring'
 import { CINEMA2_CRYSTAL_DUST_MODULE_TYPE_ID, CRYSTAL_DUST_CAMERA, CRYSTAL_DUST_PALETTE } from '../modules/crystalDust/CrystalDustDomain'
 import { CRYSTAL_DUST_PATTERNS } from '../modules/crystalDust/CrystalDustPatterns'
+import { CRYSTAL_DUST_OUTLINE_MODES } from '../modules/crystalDust/CrystalDustOutline'
+import { CRYSTAL_DUST_TRANSITIONS } from '../modules/crystalDust/CrystalDustTransition'
 
 export const CINEMA2_CRYSTAL_DUST_PRESET_ID=cinema2NamespacedId<Cinema2PresetId>('drmvyz.cinema2.crystal-dust')
 const id=(name:string)=>cinema2StableId<Cinema2ParameterId>(`crystal-dust-${name}`)
@@ -25,10 +27,10 @@ const choice=(name:string,label:string,parent:Cinema2DesignParentGroup,group:str
 const parameters:readonly Cinema2ParameterManifest[]=[
  CINEMA2_QUALITY_MODE_PARAMETER,
  toggle('auto-performance','Auto Performance','master-controls','Playback',1,false,'Use the shared Mood Conductor for temporary visual performance.'),
- toggle('bpm-sync','BPM Sync','master-controls','Playback',2,true,'Synchronize particle evolution to the shared Music Synchronizer.'),
+ toggle('bpm-sync','BPM Sync','master-controls','Playback',2,true,'Lock the logo turn, outline, lights and particles to the track tempo.'),
  slider('intensity','Master Intensity','master-controls','Playback',3,.8,0,1,'Overall lighting and particle visibility.'),
  slider('reactivity','Music Reactivity','master-controls','Playback',4,.75,0,1,'Amount of shared musical modulation.',true),
- choice('motion-safety','Motion Safety','master-controls','Playback',5,'full',[{value:'full',label:'Full Motion'},{value:'reduced',label:'Reduced Motion'},{value:'lockoff',label:'Lock Off'}],'Reduced slows movement; Lock Off holds the particle pose.'),
+ choice('motion-safety','Motion Safety','master-controls','Playback',5,'full',[{value:'full',label:'Full Motion'},{value:'reduced',label:'Reduced Motion'},{value:'lockoff',label:'Lock Off'}],'Reduced slows movement and the logo turn; Lock Off holds the pose and steadies the lighting.'),
  choice('pattern','Pattern','design','Pattern',1,'drift',CRYSTAL_DUST_PATTERNS,'Six crystal and ember flow programs.'),
  toggle('pattern-change','Pattern Change','design','Pattern',2,false,'Change programs on fresh shared musical events.'),
  {...choice('trigger','Trigger','design','Pattern',3,'bar4',CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,'Event used to advance patterns.'),visibleWhen:[{kind:'parameter-equals',parameterId:id('pattern-change'),value:true}]},
@@ -36,7 +38,9 @@ const parameters:readonly Cinema2ParameterManifest[]=[
  slider('camera-amount','Camera Amount','design','Camera',2,.5,0,1,'Speed of the shared orbit; zero holds the authored view.'),
  createCinema2UserModelParameter(id('model')),
  slider('model-scale','Model Scale','design','Model',1,1,.5,1.2,'Scale relative to the automatic 55% fit.',true),
- slider('model-yaw','Model Yaw','design','Model',2,0,-180,180,'Static orientation of the intact model.',true,1),
+ slider('model-yaw','Model Yaw','design','Model',2,0,-180,180,'Starting orientation of the intact model.',true,1),
+ choice('logo-rotation','Logo Rotation','design','Model',3,'16',[{value:'off',label:'Off'},{value:'4',label:'1 Turn / 1 Bar'},{value:'8',label:'1 Turn / 2 Bars'},{value:'16',label:'1 Turn / 4 Bars'},{value:'32',label:'1 Turn / 8 Bars'}],'Turns the logo in time with the track tempo.'),
+ slider('beat-snap','Beat Snap','design','Model',4,.6,0,1,'Zero turns evenly; higher values surge on every beat.',true),
  {...slider('crystal-count','Crystal Count','design','Particles',1,2800,0,6000,'Reflective grains distributed through the 3D volume; quality caps apply.',true,1),type:'integer'},
  {...slider('ember-count','Ember Count','design','Particles',2,240,0,640,'Buoyant embers in front, beside and behind the model; zero disables them.',true,1),type:'integer'},
  slider('particle-size','Particle Size','design','Particles',3,1,.4,2,'Perspective grain size, bounded near the camera.'),
@@ -53,6 +57,14 @@ const parameters:readonly Cinema2ParameterManifest[]=[
  slider('rim-light','Rim Lights','design','Lighting',2,.7,0,1,'Silver edge lighting around the model.'),
  slider('glint-light','Glint Light','design','Lighting',3,.6,0,1,'Slow moving directional highlight source.'),
  slider('shadow-light','Overhead Light','design','Lighting',4,.3,0,1,'Overhead light and geometry shadows at medium/high quality.'),
+ choice('outline-mode','Outline Look','design','Lighting',5,'sequence',CRYSTAL_DUST_OUTLINE_MODES,'Beat-locked outline choreography; Sequence changes every four bars and follows builds and drops.'),
+ slider('outline-brightness','Outline Brightness','design','Lighting',6,.7,0,1,'Glow around the logo; zero removes the outline.'),
+ slider('outline-width','Outline Width','design','Lighting',7,5,1,12,'Outline thickness in pixels at 1080p.',true,.5),
+ slider('light-choreography','Light Choreography','design','Lighting',8,.6,0,1,'How strongly the rim lights trade hits on the beat; zero keeps them steady.'),
+ choice('transition','Logo Transition','effects','Transition',1,'16',CRYSTAL_DUST_TRANSITIONS,'The logo dissolves into a glowing wireframe and re-forms, in time with the track. Drops trigger it too.'),
+ slider('transition-depth','Transition Depth','effects','Transition',2,1,0,1,'How much of the logo dissolves at the peak.',true),
+ slider('wire-glow','Wireframe Glow','effects','Transition',3,.8,0,1,'Brightness of the hologram wireframe.'),
+ slider('edge-sparks','Edge Sparks','effects','Transition',4,.8,0,1,'Glowing points along the dissolve front.'),
  slider('sparkle','Sparkle','effects','Particles',1,.7,0,1,'Light-aligned crystal glints; zero removes the sparkle term.'),
  slider('ember-glow','Ember Glow','effects','Particles',2,.65,0,1,'Restrained warm ember radiance; zero hides embers.'),
  slider('reflection','Reflection Strength','effects','Surfaces',1,.3,0,1,'Environment reflection strength on original model materials.'),
@@ -60,9 +72,9 @@ const parameters:readonly Cinema2ParameterManifest[]=[
  slider('atmosphere','Atmosphere','effects','Atmosphere',2,0,0,1,'Optional shared depth atmosphere effect.'),
  slider('bloom','Bloom','effects','Finish',1,.18,0,1,'Restrained spread of crystal and ember highlights.'),
  slider('finish','Cinematic Finish','effects','Finish',2,.3,0,1,'Final contrast and vignette.'),
- ...Object.entries({background:'Background',primary:'Platinum',secondary:'Frosted Silver',accent:'Cool White',ember:'Ember'}).map(([key,label],i):Cinema2ParameterManifest=>({...base(key,label,'palette','Colors',i+1,`Independent ${label.toLowerCase()} color.`),type:'color',defaultValue:CRYSTAL_DUST_PALETTE[key as keyof typeof CRYSTAL_DUST_PALETTE]})),
+ ...Object.entries({background:'Background',primary:'Platinum',secondary:'Frosted Silver',accent:'Cool White',ember:'Ember',outline:'Outline',hologram:'Hologram'}).map(([key,label],i):Cinema2ParameterManifest=>({...base(key,label,'palette','Colors',i+1,`Independent ${label.toLowerCase()} color.`),type:'color',defaultValue:CRYSTAL_DUST_PALETTE[key as keyof typeof CRYSTAL_DUST_PALETTE]})),
 ]
-const moduleKeys=['auto-performance','bpm-sync','intensity','reactivity','motion-safety','pattern','pattern-change','trigger','camera-motion','model-scale','model-yaw','crystal-count','ember-count','particle-size','clearance','movement','flow-speed','circulation','field-spread','build-current','burst-spread','ember-rise','wind','key-light','rim-light','glint-light','sparkle','ember-glow','reflection','haze','background','primary','secondary','accent','ember']
+const moduleKeys=['auto-performance','bpm-sync','intensity','reactivity','motion-safety','pattern','pattern-change','trigger','camera-motion','model-scale','model-yaw','logo-rotation','beat-snap','outline-mode','outline-brightness','outline-width','light-choreography','outline','transition','transition-depth','wire-glow','edge-sparks','hologram','crystal-count','ember-count','particle-size','clearance','movement','flow-speed','circulation','field-spread','build-current','burst-spread','ember-rise','wind','key-light','rim-light','glint-light','sparkle','ember-glow','reflection','haze','background','primary','secondary','accent','ember']
 const bindings={...Object.fromEntries(moduleKeys.map(key=>[key,bind(key)])),userModel:bind('model')}
 const continuous=(name:string,path:Cinema2ChoreographyContinuousSourcePath,capability:'audio.features'|'audio.bands'|'visual-director.significance',smoothingMs:number):Cinema2ChoreographyRuleManifest=>({id:cinema2StableId<Cinema2ChoreographyRuleId>(`crystal-dust-${name}-rule`),priority:12,strengthParameter:bind('reactivity'),source:{signal:'continuous',path,capability,clamp:[0,1],smoothingMs},conditions:[{kind:'not-silent'}],actions:[{id:cinema2StableId<Cinema2ChoreographyActionId>(`crystal-dust-${name}-read`),target:{kind:'module',ref:cinema2Ref(moduleId),property:name},operation:'replace',value:1}]})
 const event=(name:'kick'|'snare'|'downbeat'|'drop'|'phrase',attack:number,hold:number,release:number):Cinema2ChoreographyRuleManifest=>({id:cinema2StableId<Cinema2ChoreographyRuleId>(`crystal-dust-${name}-rule`),priority:30,strengthParameter:bind('reactivity'),source:{signal:name,capability:name==='drop'?'music.drop':name==='phrase'?'music.phrase':name==='downbeat'?'music.downbeat':'music.rhythm-events'},conditions:[{kind:'once-per-event'},...(name==='drop'?[]:[{kind:'not-silent' as const}])],actions:[{id:cinema2StableId<Cinema2ChoreographyActionId>(`crystal-dust-${name}-pulse`),target:{kind:'module',ref:cinema2Ref(moduleId),property:name},operation:'envelope',composition:'replace',value:1,envelope:{attack,hold,release,unit:'seconds'},retrigger:'restart'}]})

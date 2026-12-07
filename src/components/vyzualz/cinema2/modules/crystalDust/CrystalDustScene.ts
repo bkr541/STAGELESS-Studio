@@ -3,6 +3,8 @@ import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import type { CrystalDustPerformance } from './CrystalDustPerformance'
 import { CRYSTAL_DUST_LIMITS, crystalDustFit } from './CrystalDustDomain'
 import { CRYSTAL_DUST_VERTEX, CRYSTAL_DUST_FRAGMENT } from './CrystalDustShaders'
+import { CrystalDustOutline, crystalDustBeatLighting, crystalDustSpinTurns } from './CrystalDustOutline'
+import { CrystalDustTransitionLayer, crystalDustTransition } from './CrystalDustTransition'
 
 const random=(i:number)=>{let n=Math.imul(i+1202,374761393);n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296}
 interface Hero{root:T.Object3D;matrix:T.Matrix4;matrixAutoUpdate:boolean;visible:boolean;center:T.Vector3;size:T.Vector3}
@@ -33,6 +35,16 @@ export class CrystalDustScene{
  private minClearance=.3
  private hazeDensity=.012
  private disposed=false
+ private readonly outline:CrystalDustOutline
+ private readonly transition:CrystalDustTransitionLayer
+ private readonly hologramColor:T.Color
+ private readonly heroHalf:T.Vector3
+ private cover=0
+ private sweep=0
+ private readonly outlineColor:T.Color
+ private readonly alternateColor:T.Color
+ private spinTurns=0
+ private look='chase'
  constructor(private readonly lib:Cinema2ThreeLibrary,root:T.Object3D){
   const THREE=lib.THREE;this.group=new THREE.Group();this.group.name='CrystalDust';root.add(this.group);this.viewport=new THREE.Vector2()
   for(const kind of ['crystals','embers'] as const){
@@ -51,17 +63,19 @@ export class CrystalDustScene{
   this.glint=new THREE.PointLight(0xffffff,3,18,2);this.group.add(this.glint)
   this.emberLight=new THREE.PointLight(0xff7733,.4,12,2);this.emberLight.position.set(-2,-1.8,2);this.group.add(this.emberLight)
   this.haze=new THREE.FogExp2(0x010101,this.hazeDensity)
+  this.transition=new CrystalDustTransitionLayer(lib);this.outline=new CrystalDustOutline(lib,this.transition.uniforms);this.hologramColor=new THREE.Color();this.heroHalf=new THREE.Vector3(1,1,1);this.outlineColor=new THREE.Color();this.alternateColor=new THREE.Color()
  }
  attachModel(root:T.Object3D){const THREE=this.lib.THREE;root.updateWorldMatrix(true,true);const bounds=new THREE.Box3().setFromObject(root);if(bounds.isEmpty())return
   this.hero={root,matrix:root.matrix.clone(),matrixAutoUpdate:root.matrixAutoUpdate,visible:root.visible,center:bounds.getCenter(new THREE.Vector3()),size:bounds.getSize(new THREE.Vector3())};root.matrixAutoUpdate=false
   root.traverse(object=>{const mesh=object as T.Mesh;if(!mesh.isMesh)return;this.shadows.set(mesh,[mesh.castShadow,mesh.receiveShadow]);mesh.castShadow=mesh.receiveShadow=true
    for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material]){const m=material as T.MeshStandardMaterial;if(m.isMeshStandardMaterial)this.environments.set(m,m.envMapIntensity)}
   })
+  this.transition.attach(root);this.outline.attach(root)
  }
- detachModel(root:T.Object3D){if(!this.hero||this.hero.root!==root)return;root.matrix.copy(this.hero.matrix);root.matrixAutoUpdate=this.hero.matrixAutoUpdate;root.matrixWorldNeedsUpdate=true;root.visible=this.hero.visible;this.hero=null
+ detachModel(root:T.Object3D){if(!this.hero||this.hero.root!==root)return;root.matrix.copy(this.hero.matrix);root.matrixAutoUpdate=this.hero.matrixAutoUpdate;root.matrixWorldNeedsUpdate=true;root.visible=this.hero.visible;this.hero=null;this.outline.detach();this.transition.detach()
   for(const [m,value] of this.environments)m.envMapIntensity=value;this.environments.clear();for(const [mesh,[cast,receive]] of this.shadows){mesh.castShadow=cast;mesh.receiveShadow=receive}this.shadows.clear()
  }
- prepareRender(renderer:T.WebGLRenderer,scene:T.Scene){if(this.fogScene!==scene){this.fogScene=scene;this.previousFog=scene.fog}scene.fog=this.hazeDensity>0?this.haze:null;renderer.getDrawingBufferSize(this.viewport);for(const points of this.clouds)points.material.uniforms.uViewport!.value=this.viewport.y}
+ prepareRender(renderer:T.WebGLRenderer,scene:T.Scene){if(this.fogScene!==scene){this.fogScene=scene;this.previousFog=scene.fog}scene.fog=this.hazeDensity>0?this.haze:null;renderer.getDrawingBufferSize(this.viewport);this.outline.setViewport(this.viewport);this.transition.setViewport(this.viewport);for(const points of this.clouds)points.material.uniforms.uViewport!.value=this.viewport.y}
  private tint(color:T.Color,rgb:readonly number[]){color.setRGB(rgb[0]!,rgb[1]!,rgb[2]!,this.lib.THREE.SRGBColorSpace)}
  apply(p:CrystalDustPerformance,quality:string,camera?:Readonly<{position:readonly [number,number,number]}>){
   if(this.disposed)return
@@ -81,8 +95,12 @@ export class CrystalDustScene{
   const intensity=n('intensity',.8)*(1-.7*(r.silence??0)),reflection=n('reflection',.3),emberGlow=n('ember-glow',.65),clearance=n('clearance',.3,.1,1.2)
   this.group.visible=intensity>0;this.minClearance=clearance
   this.tint(this.haze.color,p.color('background'));this.hazeDensity=n('haze',.012,0,.06);this.haze.density=this.hazeDensity
+  // Rotation is relative to the camera, so the orbit never speeds up or slows the turn the viewer sees.
+  const reduced=p.safety<1,beatsPerTurn=Number(p.text('logo-rotation','16'))||0
+  if(p.safety>0)this.spinTurns=crystalDustSpinTurns(p.beat,beatsPerTurn*(reduced?2:1),reduced?0:n('beat-snap',.6))
+  const facing=beatsPerTurn>0&&camera?Math.atan2(camera.position[0],camera.position[2]):0,yaw=facing+this.spinTurns*Math.PI*2+n('model-yaw',0,-180,180)*Math.PI/180
   if(this.hero){const hero=this.hero,THREE=this.lib.THREE,fit=crystalDustFit(hero.size)*n('model-scale',1,.5,1.2);this.heroFit=fit;this.heroRadius=hero.size.length()*fit*.5
-   const matrix=new THREE.Matrix4().compose(new THREE.Vector3(),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,n('model-yaw',0,-180,180)*Math.PI/180,0)),new THREE.Vector3(fit,fit,fit)).multiply(new THREE.Matrix4().makeTranslation(-hero.center.x,-hero.center.y,-hero.center.z)).multiply(hero.matrix)
+   const matrix=new THREE.Matrix4().compose(new THREE.Vector3(),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,yaw,0)),new THREE.Vector3(fit,fit,fit)).multiply(new THREE.Matrix4().makeTranslation(-hero.center.x,-hero.center.y,-hero.center.z)).multiply(hero.matrix)
    hero.root.matrix.copy(matrix);hero.root.matrixWorldNeedsUpdate=true;hero.root.visible=hero.visible&&intensity>0
   }
   for(const m of this.environments.keys())m.envMapIntensity=reflection*intensity*.6
@@ -101,10 +119,21 @@ export class CrystalDustScene{
   this.lights[0]!.position.set(eye[0]-2,eye[1]+3,eye[2]);this.lights[0]!.intensity=key*2.5
   this.lights[1]!.position.set(-5,3,-4);this.lights[2]!.position.set(4,-2,-3);for(const light of this.lights.slice(1))light.intensity=rim*2
   for(const light of this.lights)this.tint(light.color,p.color('accent'))
+  // Beat lighting: the two rim lights trade hits, and the outline plays its look. Lock Off keeps both steady.
+  const build=r.build??0,drop=r.drop??0,beat=crystalDustBeatLighting(p.beat,p.text('outline-mode','sequence'),build,drop),swing=n('light-choreography',.6)*p.safety
+  this.look=beat.look;this.tint(this.outlineColor,p.color('outline'));this.tint(this.alternateColor,p.color('accent'))
+  for(const [i,light] of this.lights.slice(1).entries()){const lit=beat.side===i;light.intensity*=Math.max(0,1+swing*(lit?2.2*beat.pulse-.4:-.7));if(lit)light.color.lerp(this.outlineColor,swing)}
+  const still=p.safety===0,live=p.safety
+  this.outline.apply({width:n('outline-width',5,1,12),brightness:n('outline-brightness',.7)*intensity,mode:still?2:beat.shaderMode,pulse:still?.25:beat.pulse*live,downbeat:beat.downbeat*live,side:beat.side,head:beat.head,build:build*live,drop:drop*live,kick:(r.kick??0)*live,snare:(r.snare??0)*live},this.outlineColor,this.alternateColor,quality!=='low')
   this.glint.intensity=n('glint-light',.6)*intensity*(6+this.burst*4);this.tint(this.glint.color,p.color('accent'))
   this.emberLight.intensity=counts[1]!>0?emberGlow*intensity*.7:0;this.tint(this.emberLight.color,p.color('ember'));this.ambient.intensity=intensity*.12;this.tint(this.ambient.color,p.color('secondary'))
+  // Dissolve-to-hologram transition, on the same beat position as the turn. Held at pause because the beat and drop envelope are.
+  const front=crystalDustTransition(p.beat,p.text('transition','16'),build,drop,n('transition-depth',1),p.safety)
+  this.cover=front.cover;this.sweep=front.sweep;this.tint(this.hologramColor,p.color('hologram'))
+  if(this.hero)this.heroHalf.set(Math.max(this.hero.size.x,this.hero.size.z),this.hero.size.y,0).multiplyScalar(this.heroFit*.5)
+  this.transition.apply({cover:front.cover,sweep:front.sweep,wire:n('wire-glow',.8)*intensity*(.85+.4*beat.pulse*p.safety),sparks:n('edge-sparks',.8)*intensity,glow:intensity,time:p.beat,yaw,facing:camera?Math.atan2(camera.position[0],camera.position[2]):0,drift:p.safety<1?0:1.1},this.heroHalf,this.hologramColor,q)
  }
- inspect(){return {heroAttached:!!this.hero,heroFit:this.heroFit,heroRadius:this.heroRadius,crystals:this.clouds[0]!.geometry.drawRange.count,embers:this.clouds[1]!.visible?this.clouds[1]!.geometry.drawRange.count:0,batches:2,minimumClearance:this.minClearance,phase:this.phase,current:this.current,burst:this.burst,depthTest:this.clouds.every(p=>p.material.depthTest),geometry:'world-space-crystal-grains-and-buoyant-embers'}}
- estimateGpuBytes(){return this.clouds.reduce((sum,p)=>sum+Object.values(p.geometry.attributes).reduce((n,a)=>n+a.array.byteLength,0),0)}
- dispose(){if(this.disposed)return;this.disposed=true;if(this.hero)this.detachModel(this.hero.root);if(this.fogScene&&(this.fogScene.fog===this.haze||this.fogScene.fog===null))this.fogScene.fog=this.previousFog;for(const p of this.clouds){p.geometry.dispose();p.material.dispose()}for(const l of [...this.lights,this.glint,this.emberLight])l.dispose();this.group.removeFromParent()}
+ inspect(){return {heroAttached:!!this.hero,heroFit:this.heroFit,heroRadius:this.heroRadius,crystals:this.clouds[0]!.geometry.drawRange.count,embers:this.clouds[1]!.visible?this.clouds[1]!.geometry.drawRange.count:0,batches:2,minimumClearance:this.minClearance,spinTurns:this.spinTurns,outlineLook:this.look,outlineMeshes:this.outline.count,dissolve:this.cover,sweep:this.sweep,phase:this.phase,current:this.current,burst:this.burst,depthTest:this.clouds.every(p=>p.material.depthTest),geometry:'world-space-crystal-grains-and-buoyant-embers'}}
+ estimateGpuBytes(){return this.clouds.reduce((sum,p)=>sum+Object.values(p.geometry.attributes).reduce((n,a)=>n+a.array.byteLength,0),this.transition.estimateGpuBytes())}
+ dispose(){if(this.disposed)return;this.disposed=true;if(this.hero)this.detachModel(this.hero.root);this.outline.dispose();this.transition.dispose();if(this.fogScene&&(this.fogScene.fog===this.haze||this.fogScene.fog===null))this.fogScene.fog=this.previousFog;for(const p of this.clouds){p.geometry.dispose();p.material.dispose()}for(const l of [...this.lights,this.glint,this.emberLight])l.dispose();this.group.removeFromParent()}
 }

@@ -56,7 +56,7 @@ export function resolveFaultlineLayout(settings: FaultlineTextSettings) {
     const x = mode === 'offset' ? t * 1.05 : mode === 'orbit' ? t * 1.85 : 0
     const z = mode === 'depth' || mode === 'offset' ? t * (1.25 + settings.spacing * .2) : mode === 'orbit' ? .4 - .7 * t * t : 0
     for (const g of group) { const local = (g.x - (left + right) / 2) * scale
-      glyphs.push({ ...g, x: x + local * Math.cos(yaw), y: FAULTLINE_FLOOR + .027 + (g.y - bottom) * scale,
+      glyphs.push({ ...g, x: x + local * Math.cos(yaw), y: FAULTLINE_FLOOR + .004 + (g.y - bottom) * scale,
         z: z - local * Math.sin(yaw), yaw, scale }) }
   }
   const min: [number, number, number] = [Infinity, Infinity, Infinity], max: [number, number, number] = [-Infinity, -Infinity, -Infinity]

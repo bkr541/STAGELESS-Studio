@@ -22,6 +22,8 @@ export class CrystalDustPerformance {
   private params: Cinema2ModuleParameterReadFacet | null = null
   phase = 0; routePhase = 0; pattern: CrystalDustPattern = 'drift'; basePattern: CrystalDustPattern = 'drift'
   time = 0; epoch = 0
+  /** Position in beats on the shared grid, for the logo turn and its lighting. Held under Lock Off. */
+  beat = 0
   musicPresent = false
   private idle = false
   private audioResponse: Record<string, number> = {}
@@ -55,7 +57,7 @@ export class CrystalDustPerformance {
     const delta = Math.min(.1, Math.max(0, idle && this.lastTimestamp !== null ? (frame.timestampMs - this.lastTimestamp) / 1000 : frame.deltaTimeSec))
     this.lastTimestamp = frame.timestampMs
     const reset = identity !== this.identity || (this.lastTime != null && (time < this.lastTime - .035 || time - this.lastTime > Math.max(1, frame.deltaTimeSec * 6)))
-    if (reset) { this.epoch++; this.clock.reset(); this.resolver.reset(); this.controller.reset(); this.auto.reset(); this.lastBeat = null; this.phase = 0; this.time = 0; this.routePhase = 0; this.suppressEvent = null; this.patternBlend = 1; this.fromWeights = undefined }
+    if (reset) { this.epoch++; this.clock.reset(); this.resolver.reset(); this.controller.reset(); this.auto.reset(); this.lastBeat = null; this.beat = 0; this.phase = 0; this.time = 0; this.routePhase = 0; this.suppressEvent = null; this.patternBlend = 1; this.fromWeights = undefined }
     const timingFrame = { ...frame, deltaTimeSec: active || idle ? delta : 0, ...(frame.transport ? { transport: { ...frame.transport, animationActive: active || idle } } : {}) }
     const beat = this.clock.update(timingFrame, parameters.get('bpm-sync') !== false && frame.transport?.bpmSync !== false, 96).beats
     const authored = CRYSTAL_DUST_PATTERNS.find(p => p.value === parameters.get('pattern'))?.value ?? 'drift'
@@ -95,9 +97,10 @@ export class CrystalDustPerformance {
       this.phase += beatDelta * (active ? 1 : .6); this.time += delta; this.routePhase = (this.routePhase + beatDelta * .25) % 1
       this.patternBlend = Math.min(1, this.patternBlend + delta * 2.5); if (this.patternBlend === 1) this.fromWeights = undefined
     }
+    if (this.safety > 0) this.beat = beat
     this.lastRevision = revision; this.lastAuto = automatic; this.lastSavedChange = savedChange; this.lastSavedTrigger = trigger
     this.identity = identity; this.lastTime = time; this.lastBeat = beat; this.lastPattern = authored; this.wasPlaying = active
   }
 
-  inspect() { return { ...this.resolver.inspect(), activePattern: this.pattern, basePattern: this.basePattern, patternBlend: this.patternBlend, phase: this.phase, time: this.time, epoch: this.epoch, response: { ...this.audioResponse }, program: this.program } }
+  inspect() { return { ...this.resolver.inspect(), activePattern: this.pattern, basePattern: this.basePattern, patternBlend: this.patternBlend, phase: this.phase, beat: this.beat, time: this.time, epoch: this.epoch, response: { ...this.audioResponse }, program: this.program } }
 }

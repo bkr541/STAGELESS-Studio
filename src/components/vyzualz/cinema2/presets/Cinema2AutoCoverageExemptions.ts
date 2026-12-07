@@ -140,6 +140,9 @@ export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Reco
     'crystal-dust-model-scale': 'User-owned model fit.',
     'crystal-dust-model-yaw': 'User-owned model alignment.',
     'crystal-dust-clearance': 'User-owned minimum model clearance.',
+    'crystal-dust-beat-snap': 'User-owned rotation feel.',
+    'crystal-dust-outline-width': 'User-owned outline thickness.',
+    'crystal-dust-transition-depth': 'User-owned limit on how much of the logo dissolves.',
   }),
   'gravity-field': Object.freeze({
     'gravity-field-reactivity': 'User-owned modulation authority.',

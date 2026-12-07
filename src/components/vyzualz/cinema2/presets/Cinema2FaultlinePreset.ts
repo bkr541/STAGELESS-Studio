@@ -74,14 +74,18 @@ function accent(signal:'kick'|'snare'|'drop',property:string,hold:number,release
   return {id:ruleId(signal),priority:40,source:{signal,capability:signal==='drop'?'music.drop':'music.rhythm-events'},conditions:[{kind:'once-per-event'},{kind:'not-silent'}],actions:[{id:actionId(signal),target:moduleTarget(property),operation:'envelope',value:1,envelope:{attack:.025,hold,release,unit:'seconds'},retrigger:'restart'}]}
 }
 const manifest:Cinema2NativePresetManifest={
-  ...template,id:CINEMA2_FAULTLINE_PRESET_ID,revision:2,
+  ...template,id:CINEMA2_FAULTLINE_PRESET_ID,revision:3,
   metadata:{name:'FAULTLINE',description:'Monumental graphite typography in a tectonic architectural divide, physically rupturing and reconstructing along coherent seismic faults.',tags:['3d','typography','fracture','seismic']},
   parameters,
   modules:[{...module,typeId:CINEMA2_FAULTLINE_MODULE_TYPE_ID,parameters:{...Object.fromEntries(Object.entries(bindings).map(([key,binding])=>[key,parameters.find(p=>p.id===binding.$ref)!.defaultValue!])),text:'FAULTLINE',font:'anton',pattern:'rupture',energy:0,sub:0,mid:0,high:0,kick:0,snare:0,build:0,drop:0},parameterBindings:bindings}],
   environment:{...template.environment,backgroundColor:[8/255,13/255,21/255,1]},
   cameras:template.cameras!.map(camera=>({...camera,fovDegrees:34,minAspect:undefined,transform:{position:[.42,.85,6.6]},target:[0,-.4,0],safety:{...camera.safety,minPosition:[-2.5,-.4,4.8],maxPosition:[2.5,6.2,8.8]},motion:{...camera.motion,drift:{position:.07,target:0,rollDegrees:0,fovDegrees:0,speed:.07,seed:718}}})),
-  lighting:{...template.lighting,lights:template.lighting!.lights.map(light=>({...light,color:light.type==='ambient'?[.8,.83,.88,1]:light.id==='faultline-key'?[1,.97,.94,1]:[.76,.82,.88,1],intensity:light.type==='ambient'?.10:light.id==='faultline-key'?1.65:.95,config:{...light.config,...(light.id==='faultline-key'?{threeShadow:true,range:12,coneAngleDegrees:65,penumbra:.9}:{})}}))},
-  effects:template.effects!.map((effect):Cinema2EffectManifest=>effect.id==='faultline-reflective-floor'?{...effect,parameters:{...effect.parameters,mix:.18,floorY:-1.018,reflectivity:.12,roughness:.72,albedo:.012,specular:.2,surfaceTextureStrength:0,grit:.025,streak:0,baseColor:[.025,.035,.05,1],skyColor:[8/255,13/255,21/255,1]},parameterBindings:{reflectivity:ref('reflection'),skyColor:ref('background')}}:effect.id==='faultline-bloom-effect'?{...effect,parameters:{...effect.parameters,intensity:.20,threshold:1.2},parameterBindings:{intensity:ref('bloom')}}:{...effect,parameterBindings:{mix:ref('finish')}}),
+  lighting:{...template.lighting,lights:template.lighting!.lights.map(light=>({...light,
+    color:light.type==='ambient'?[.8,.83,.88,1]:light.id==='faultline-key'?[.94,.97,1,1]:[.82,.91,1,1],
+    intensity:light.type==='ambient'?.10:light.id==='faultline-key'?2.1:1.5,
+    ...(light.type==='ambient'?{}:{transform:{position:light.id==='faultline-key'?[-2.2,3.8,5.5]:[3.8,2.6,4.5]}}),
+    config:{...light.config,...(light.type==='ambient'?{}:{range:14,coneAngleDegrees:68,penumbra:.9}),...(light.id==='faultline-key'?{threeShadow:true}:{})}}))},
+  effects:template.effects!.map((effect):Cinema2EffectManifest=>effect.id==='faultline-reflective-floor'?{...effect,parameters:{...effect.parameters,mix:.18,floorY:-1.61,reflectivity:.12,roughness:.72,albedo:.012,specular:.2,surfaceTextureStrength:0,grit:.025,streak:0,baseColor:[.025,.035,.05,1],skyColor:[8/255,13/255,21/255,1]},parameterBindings:{reflectivity:ref('reflection'),skyColor:ref('background')}}:effect.id==='faultline-bloom-effect'?{...effect,parameters:{...effect.parameters,intensity:.20,threshold:1.2},parameterBindings:{intensity:ref('bloom')}}:{...effect,parameterBindings:{mix:ref('finish')}}),
   choreography:{tempoSyncParameter:ref('bpm-sync'),rules:[
     continuous('energy','audio.features.overallEnergy','audio.features'),continuous('sub','audio.bands.sub','audio.bands'),continuous('mid','audio.features.transientEnergy','audio.features'),continuous('high','audio.bands.high','audio.bands'),continuous('build','director.build','visual-director.significance'),
     accent('kick','kick',.035,.3),accent('snare','snare',.05,.32),accent('drop','drop',.18,1.6),

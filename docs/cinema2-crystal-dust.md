@@ -1,5 +1,13 @@
 # Cinema · CRYSTAL DUST
 
+## Logo rotation and beat lighting
+
+- **Logo Rotation** (default one turn per four bars) reads the shared beat clock, so it follows the track's tempo and beat grid with BPM Sync on, and a 96 BPM reference without it or with no track. **Beat Snap** surges the turn on each beat. The turn is measured from the camera, so the orbit does not change its visible rate. Pause holds it; Lock Off holds it; Reduced Motion halves the rate and removes the snap.
+- **Outline** is a core line and halo drawn from offset back faces (`CrystalDustOutline.ts`); the user model is not modified. Looks: Chase (one lap per bar), Split (halves alternate each beat), Beat Pulse, or Sequence (changes every four bars; builds fill and chase, drops hit and widen the halo). Kick and snare add accents. Low quality drops the halo.
+- **Light Choreography** makes the two rim lights trade beat hits in the Outline color.
+- **Logo Transition** (default every four bars, plus drops) dissolves the logo along a wavy front with a hot edge into a glowing grid wireframe with sparks on the boundary, holds, and re-forms (3 + 2 + 3 beats), cycling through upward, sideways, downward and outward sweeps (`CrystalDustTransition.ts`). Transition Depth, Wireframe Glow, Edge Sparks and the Hologram color tune it. Off and Lock Off keep the logo solid; Reduced Motion halves the depth and stops spark drift. These are original shaders made to match reference screenshots; no third-party asset or code is included. The model's shadow stays whole during a dissolve.
+- Limits: skinned and instanced meshes, models past 600,000 vertices and single-sided flat planes get no outline. A full turn shows the back of a flat logo.
+
 ## Authored specification · 2026-12-02
 
 Phase 3 of the environment plan, with the user's requested floating embers. An intact user model, approximately 55% fit, sits inside thousands of platinum/frosted-silver crystal grains and a sparse warm ember population. The default shared logo retains its supplied material until the user selects a model. Dark neutral background; white key, silver rim and a slow directional glint light. No blue background wash, camera shake, gray overlay or model fragmentation.

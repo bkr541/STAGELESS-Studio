@@ -53,7 +53,8 @@ export class Cinema2FaultlineScene {
     this.textRoot = new THREE.Group(); this.textRoot.name = 'faultline-editable-type'; root.add(this.textRoot)
     this.stage = new THREE.Group(); this.stage.name = 'faultline-stage'; root.add(this.stage)
     this.environment = new Cinema2FaultlineEnvironment(library, this.stage, this.energyUniforms)
-    for (const sign of [-1, 1]) { const light = new THREE.PointLight(0x6de4ff, 0, 4, 2); light.position.set(sign * 2, FLOOR + .3, .45); root.add(light); this.spill.push(light) }
+    this.environment.maskContact(this.shadow)
+    for (const sign of [-1, 1]) { const light = new THREE.PointLight(0x6de4ff, 0, 4, 2); light.position.set(sign * 1.65, FLOOR + 1.15, -.8); root.add(light); this.spill.push(light) }
     this.chips = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(.018, 0), this.chipMaterial, 160)
     this.dust = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.012, 0), this.dustMaterial, 128)
     for (const pool of [this.chips, this.dust]) { pool.instanceMatrix.setUsage(THREE.DynamicDrawUsage); pool.frustumCulled = false; root.add(pool) }
@@ -93,9 +94,9 @@ export class Cinema2FaultlineScene {
     this.color(this.chipMaterial.color, 'accent', p); this.color(this.chipMaterial.emissive, 'primary', p); this.chipMaterial.emissiveIntensity = emission * master * .025
     this.color(this.dustMaterial.color, 'accent', p)
     this.color(this.fog.color, 'background', p); this.fog.density = p.n('atmosphere', .24) * .035
-    for (const light of this.spill) { this.color(light.color, 'primary', p); light.intensity = p.n('lightSpill', .42) * emission * master * (.6 + p.pressure * 1.8) }
+    for (const light of this.spill) { this.color(light.color, 'primary', p); light.intensity = p.n('lightSpill', .42) * emission * master * (2.4 + p.pressure * 5) }
     this.shadowStrength = p.n('shadow', .68)
-    this.shadow.opacity = this.shadowStrength * .23
+    this.shadow.opacity = this.shadowStrength * .34
     const spread = p.n('fractureSpread', .60), rotation = p.n('fragmentRotation', .22), seam = p.n('seamWidth', .04) * .08
     const motion = p.n('motion', .75) * p.safety
     const direction = (p.n('faultDirection', .5) - .5) * Math.PI
@@ -111,10 +112,12 @@ export class Cinema2FaultlineScene {
         z = -centerX * Math.sin(orbitPhase) + centerZ * Math.cos(orbitPhase) - (g.x - centerX) * Math.sin(orbitPhase) + (g.z - centerZ) * Math.cos(orbitPhase)
         yaw += orbitPhase
       }
-      letter.root.position.set(x, g.y, z); letter.root.rotation.y = yaw; letter.root.scale.setScalar(g.scale)
+      const ground=this.environment.supportHeight(x,z,(g.metric.maxX-g.metric.minX)*g.scale,depth*g.scale,yaw)
+      const groundOffset=ground-FLOOR
+      letter.root.position.set(x, g.y+groundOffset, z); letter.root.rotation.y = yaw; letter.root.scale.setScalar(g.scale)
       letter.root.visible = this.layout?.mode !== 'sequential' || g.word === Math.floor(p.beat / 4) % Math.max(1, this.layout.words.length)
       letter.contact.visible = letter.root.visible
-      letter.contact.position.set(x + .04, FLOOR + .004, z - .12); letter.contact.rotation.set(-Math.PI / 2, 0, -yaw)
+      letter.contact.position.set(x + .04, ground + .002, z - .12); letter.contact.rotation.set(-Math.PI / 2, 0, -yaw)
       letter.contact.scale.set(g.scale, g.scale * .19, .001)
       for (const [pieceIndex, piece] of letter.pieces.entries()) {
         const { cell } = piece
@@ -139,7 +142,7 @@ export class Cinema2FaultlineScene {
         }
         const b = cell.geometry.boundingBox!, angle = piece.position[3]!
         const minRotatedY = Math.min(b.min.x * Math.sin(angle), b.max.x * Math.sin(angle)) + Math.min(b.min.y * Math.cos(angle), b.max.y * Math.cos(angle))
-        const minLocal = (FLOOR + .025 - g.y) / g.scale - minRotatedY
+        const minLocal = (ground + .003 - letter.root.position.y) / g.scale - minRotatedY
         piece.mesh.position.set(cell.center[0] + piece.position[0]!, Math.max(minLocal, cell.center[1] + piece.position[1]!), piece.position[2]!)
         piece.mesh.rotation.z = angle
         const projected = letter.contact.children[pieceIndex]!
@@ -163,13 +166,13 @@ export class Cinema2FaultlineScene {
       const la=this.seamPoint(seam.left,seam.a,depth),ra=this.seamPoint(seam.right,seam.a,depth)
       const lb=this.seamPoint(seam.left,seam.b,depth),rb=this.seamPoint(seam.right,seam.b,depth)
       const gap=Math.max(Math.hypot(...la.map((v,i)=>v-ra[i]!)),Math.hypot(...lb.map((v,i)=>v-rb[i]!)))
-      const attenuation=Math.max(0,1-gap*letter.glyph.scale/.075)
-      // Energy never stretches between remote pieces. At zero width the strip
-      // becomes degenerate, preserving a completely closed, unlit seam.
-      const width=Math.min(gap*.48,.0025/letter.glyph.scale)*attenuation
-      const a=la.map((v,i)=>(v+ra[i]!)*.5),b=lb.map((v,i)=>(v+rb[i]!)*.5)
-      const dx=b[0]!-a[0]!,dy=b[1]!-a[1]!,length=Math.hypot(dx,dy)||1
-      for(const [p,sign] of [[a,-1],[b,-1],[a,1],[a,1],[b,-1],[b,1]] as const) positions.setXYZ(index++,p[0]!-dy/length*width*sign,p[1]!+dx/length*width*sign,p[2]!)
+      // Each exposed boundary owns its narrow recessed strip. It follows the
+      // physical edge even at large separation; no polygon spans the open gap.
+      const width=Math.min(gap*.48,.0045/letter.glyph.scale)
+      for(const [a,b] of [[la,lb],[ra,rb]]){
+        const dx=b![0]!-a![0]!,dy=b![1]!-a![1]!,length=Math.hypot(dx,dy)||1
+        for(const [p,sign] of [[a!,-1],[b!,-1],[a!,1],[a!,1],[b!,-1],[b!,1]] as const) positions.setXYZ(index++,p[0]!-dy/length*width*sign,p[1]!+dx/length*width*sign,p[2]!)
+      }
     }
     positions.needsUpdate = true
   }
@@ -192,6 +195,7 @@ export class Cinema2FaultlineScene {
       this.dummy.position.set(letter.root.position.x + piece.mesh.position.x * letter.glyph.scale + (faultlineSeed(i + 9) - .5) * phase * .3,
         Math.max(FLOOR + .02, letter.glyph.y + piece.mesh.position.y * letter.glyph.scale + phase * (dust ? .32 : .14) - phase * phase * (dust ? 0 : .4)),
         letter.root.position.z + piece.mesh.position.z * letter.glyph.scale + .08)
+      if(i%3===0){const origin=this.environment.debrisOrigin(i);if(origin)this.dummy.position.set(origin[0]+(faultlineSeed(i+9)-.5)*phase*.12,origin[1]+phase*(dust?.23:.1)-phase*phase*(dust?0:.3),origin[2])}
       this.dummy.rotation.set(i, i * .7 + p.phase, i * 1.2)
       this.dummy.scale.setScalar(letter.root.visible ? (1 - phase) * (dust ? 1.5 : 1) * p.n('masterIntensity', .75) : 0)
       this.dummy.updateMatrix(); pool.setMatrixAt(i, this.dummy.matrix)
@@ -217,11 +221,11 @@ export class Cinema2FaultlineScene {
           if (right && piece.cell.order < right.cell.order) connections.push({ left: piece, right, a: seam.a, b: seam.b })
         }
         const energyGeometry = new THREE.BufferGeometry(), uv: number[] = []
-        energyGeometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(connections.length * 18), 3))
+        energyGeometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(connections.length * 36), 3))
         ;(energyGeometry.getAttribute('position') as T.BufferAttribute).setUsage(THREE.DynamicDrawUsage)
         for (const seam of connections) {
           const ua = seam.a[0] * 1.7 + seam.a[1] * 2.6, ub = seam.b[0] * 1.7 + seam.b[1] * 2.6
-          uv.push(ua,0,ua,1,ub,0,ub,0,ua,1,ub,1)
+          for(let edge=0;edge<2;edge++)uv.push(ua,0,ub,0,ua,1,ua,1,ub,0,ub,1)
         }
         energyGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
         const energy = new THREE.Mesh(energyGeometry, this.energyMaterial); energy.frustumCulled = false; root.add(energy)

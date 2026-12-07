@@ -5,7 +5,10 @@ import { CINEMA2_PARTICLE_DUST_PRESET_ID } from '../../components/vyzualz/cinema
 import { CINEMA2_TRANSIT_PRESET_ID } from '../../components/vyzualz/cinema2/presets/Cinema2TransitPreset'
 import { createCinema2WorkspaceMediaPoolSource } from '../../components/vyzualz/react/Cinema2WorkspaceMediaPoolSource'
 /** Deterministic review of the real Cinema 2.0 typography preset registry, renderer, modules, effects and audio bridge. */
-import { Cinema2Runtime } from '../../components/vyzualz/cinema2/runtime/Cinema2Runtime'
+import { Cinema2PresetRegistry } from '../../components/vyzualz/cinema2/presets/Cinema2PresetRegistry'
+import { CINEMA2_FAULTLINE_PRESET_MANIFEST } from '../../components/vyzualz/cinema2/presets/Cinema2FaultlinePreset'
+import { cinema2NamespacedId, type Cinema2PresetId } from '../../components/vyzualz/cinema2/contracts/Cinema2NativePresetManifest'
+import { Cinema2Runtime, getCinema2RuntimeDiagnostics } from '../../components/vyzualz/cinema2/runtime/Cinema2Runtime'
 import { CINEMA2_ORBITAL_PRESET_ID } from '../../components/vyzualz/cinema2/presets/Cinema2OrbitalPreset'
 import { CINEMA2_SUBMERGE_PRESET_ID } from '../../components/vyzualz/cinema2/presets/Cinema2SubmergePreset'
 import { CINEMA2_LIVEWIRE_PRESET_ID } from '../../components/vyzualz/cinema2/presets/Cinema2LivewirePreset'
@@ -25,7 +28,7 @@ const slug = requested === 'graviton' || requested === 'faultline' || requested 
 if (slug === 'graviton' || slug === 'faultline' || slug === 'afterburn' || slug === 'particle-dust' || slug === 'transit' || slug === 'livewire' || slug === 'corridor' || slug === 'everywhere') setAutoPerformanceUserDefault(query.get('auto') === 'on')
 // Count submitted triangles and calls for the full production frame, including post effects.
 const drawStats = { calls: 0, triangles: 0 }
-if (slug === "afterburn") {
+if (slug === "afterburn" || slug === "faultline") {
   const gl = canvas.getContext("webgl2")!
   for (const name of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"] as const) {
     const original = gl[name].bind(gl) as (...args: number[]) => void
@@ -54,9 +57,25 @@ const bridge = new Cinema2AudioIntelligenceBridge({
   },
   getPublicationMeta: () => ({ sequence: publication, publisherId: `${slug}-production-review`, kind: 'frame', publishedAtMs: timestampMs }),
 })
+const inspection=query.get('faultlineShot')
+let inspectionRegistry:Cinema2PresetRegistry|undefined,inspectionId:Cinema2PresetId|undefined
+if(slug==='faultline'&&inspection){
+  const shots:Record<string,{position:[number,number,number];target:[number,number,number];fov:number}>={
+    oblique:{position:[3.5,3.2,5.8],target:[0,-.5,1.1],fov:48},
+    floor:{position:[1.35,.3,4.7],target:[-.1,-.85,2.3],fov:48},
+    grounding:{position:[1.7,.12,3.4],target:[0,-.57,0],fov:42},
+    architecture:{position:[1.6,2.6,2.6],target:[0,1.8,-3],fov:48},
+  }
+  const shot=shots[inspection];if(!shot)throw Error('Unknown FAULTLINE inspection shot')
+  inspectionId=cinema2NamespacedId<Cinema2PresetId>('drmvyz.cinema2.faultline-inspection')
+  inspectionRegistry=new Cinema2PresetRegistry()
+  const result=inspectionRegistry.register({...CINEMA2_FAULTLINE_PRESET_MANIFEST,id:inspectionId,
+    cameras:CINEMA2_FAULTLINE_PRESET_MANIFEST.cameras!.map(camera=>({...camera,transform:{position:shot.position},target:shot.target,fovDegrees:shot.fov,safety:{...camera.safety,minPosition:[-10,-2,-10],maxPosition:[10,10,15]}}))})
+  if(!result.ok)throw Error(JSON.stringify(result.diagnostics))
+}
 const created = Cinema2Runtime.create(canvas, {
   mediaPoolSource: slug === 'everywhere' ? createCinema2WorkspaceMediaPoolSource(CINEMA2_EVERYWHERE_PRESET_ID) : undefined,
-  presetId: presets[slug], renderQuality: quality, diagnosticsEnabled: true,
+  presetId: inspectionId??presets[slug], presetRegistry:inspectionRegistry, renderQuality: quality, diagnosticsEnabled: true,
   randomness: { mode: 'deterministic', seed: `${slug}-review` }, audioIntelligenceBridge: bridge,
   requestAnimationFrame(callback) {
     const id = ++nextFrameId
@@ -145,6 +164,7 @@ const api = {
     }
     throw new Error(`SUBMERGE context did not recover: ${JSON.stringify(status())}`)
   },
+  dispose(){runtime.dispose();return {...status(),lifecycle:getCinema2RuntimeDiagnostics()}},
   status,
 }
 Object.assign(window, { [`__${slug}`]: api })
