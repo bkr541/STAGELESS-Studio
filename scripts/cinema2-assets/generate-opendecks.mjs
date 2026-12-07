@@ -47,12 +47,10 @@ export const OPTIONS = Object.freeze({
     // Proportions from the supplied USB icon (usb-svgrepo-com.svg, 512 units): body 188.3 wide, plug 150.8 wide and 111.6 long with two windows, 20.4 wall,
     // and a keyring eyelet (outer radius 37.76, inner 17.36) on the end opposite the plug. `scale` is world units per icon unit; the body is stretched
     // along its length (the icon's is 354 long) to leave room for the typed text, and everything else keeps the icon's proportions.
-    scale: 0.0112, bodyLeft: -2.235, bodyRight: 2.965, centreY: -5.6, bodyHeight: 2.109, corner: 0.06, stroke: 0.228,
+    scale: 0.0112, bodyLeft: -2.235, bodyRight: 2.965, centreY: -4.9, bodyHeight: 2.109, corner: 0.06, stroke: 0.228,
     plugLength: 1.25, plugHeight: 1.689, eyelet: Object.freeze({ outerRadius: 0.423, innerRadius: 0.194, flat: 0.095 }),
     /** Height of the outline's front face above the wall, in world units; the letters stand at the same height. */
     height: 0.5,
-    /** Dots and arcs keep this far from the USB so the lit field never shows through its window. */
-    clearance: 0.3,
     /** Breathing room between the outline and the letters inside it. */
     margin: 0.16,
     segments: 24,
@@ -306,11 +304,8 @@ export function buildLightField(options = OPTIONS) {
     return target.positions.length / 3 - 1
   }
   const nx = Math.floor(L.halfWidth / L.pitch), ny = Math.floor(L.halfHeight / L.pitch)
-  const keepOut = usbBounds(options, options.usb.clearance)
-  const covered = (x, y, reach = 0) => x > keepOut.x0 - reach && x < keepOut.x1 + reach && y > keepOut.y0 - reach && y < keepOut.y1 + reach
   for (let i = -nx; i <= nx; i++) for (let j = -ny; j <= ny; j++) {
     const cx = i * L.pitch, cy = j * L.pitch, r = Math.hypot(cx, cy)
-    if (covered(cx, cy)) continue
     const group = Math.floor(r / L.bandWidth) % 8, along = (Math.atan2(cy, cx) / (Math.PI * 2) + 1) % 1
     const random = unitHash(i + 71, j + 13), phase = r / L.phaseRadius
     const centre = push(dots, cx, cy, group, along, sideOf(cx), random, phase)
@@ -325,7 +320,6 @@ export function buildLightField(options = OPTIONS) {
     for (let n = 0; n < count; n++) {
       const start = (n / count) * Math.PI * 2, span = (Math.PI * 2 / count) * (1 - L.arcGap)
       const mid = start + span / 2, mx = Math.cos(mid) * radius
-      if (covered(mx, Math.sin(mid) * radius, L.arcLength / 2)) continue
       const along = (mid / (Math.PI * 2)) % 1, random = unitHash(ring * 97 + n, 5), phase = radius / L.phaseRadius
       const inner = radius - L.ringWidth / 2, outer = radius + L.ringWidth / 2
       let previous = null
@@ -405,6 +399,9 @@ const GRANITE_SPECULAR = 0.1
 
 const hexToLinear = hex => [1, 3, 5].map(offset => { const c = parseInt(hex.slice(offset, offset + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
 
+/** The SVG's pure white lettering clips to a flat white under the key light and the environment; scaling its albedo down keeps the form readable. */
+const LETTER_SHADE = Object.freeze({ open: 0.32, decks: 0.32 })
+
 /** Surface character per layer: glossy lacquered outline, satin lettering, slightly waxier plug and bulldog. */
 const FINISH = Object.freeze({
   outline: { roughness: 0.34, metalness: 0.0 },
@@ -457,7 +454,7 @@ export function writeGlb({ parts, granite, graniteImage }) {
     const indexAccessor = accessors.push({ bufferView: add(indexBytes, { target: 34963 }), componentType: big ? 5125 : 5123, count: mesh.indices.length, type: 'SCALAR' }) - 1
     const positionAccessor = accessors.push({ bufferView: add(Buffer.from(positionStride.buffer), { byteStride: 8, target: 34962 }), componentType: 5122, normalized: true, count, type: 'VEC3', min: [-1, -1, -1], max: [1, 1, 1] }) - 1
     const normalAccessor = accessors.push({ bufferView: add(Buffer.from(normalStride.buffer), { byteStride: 4, target: 34962 }), componentType: 5120, normalized: true, count, type: 'VEC3' }) - 1
-    const [r, g, b] = hexToLinear(part.fill), finish = FINISH[part.name]
+    const [r, g, b] = hexToLinear(part.fill), finish = FINISH[part.name], shade = LETTER_SHADE[part.name] ?? 1
     const attributes = { POSITION: positionAccessor, NORMAL: normalAccessor }
     if (part.segment) {
       // Normalised signed bytes: group/7, along and random fill 0..1 and side -1..1 maps straight across (the loader reads them back as floats).
@@ -465,7 +462,7 @@ export function writeGlb({ parts, granite, graniteImage }) {
       attributes._SEGMENT = accessors.push({ bufferView: add(Buffer.from(packed.buffer), { target: 34962 }), componentType: 5120, normalized: true, count, type: 'VEC4' }) - 1
       attributes._GLOW_PHASE = accessors.push({ bufferView: add(Buffer.from(part.phase.buffer), { target: 34962 }), componentType: 5126, count, type: 'SCALAR' }) - 1
     }
-    const material = materials.push({ name: part.name, pbrMetallicRoughness: { baseColorFactor: [r, g, b, 1], metallicFactor: finish.metalness, roughnessFactor: finish.roughness } }) - 1
+    const material = materials.push({ name: part.name, pbrMetallicRoughness: { baseColorFactor: [r * shade, g * shade, b * shade, 1], metallicFactor: finish.metalness, roughnessFactor: finish.roughness } }) - 1
     const meshIndex = meshes.push({ name: part.name, primitives: [{ attributes, indices: indexAccessor, material, mode: 4 }] }) - 1
     nodes.push({ name: part.name, mesh: meshIndex, translation: centre, scale: half })
   }

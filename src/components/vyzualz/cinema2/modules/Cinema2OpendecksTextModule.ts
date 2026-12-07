@@ -12,7 +12,7 @@ export const CINEMA2_OPENDECKS_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTyp
 
 /** The USB's interior and the span the segment lighting's phase runs across (plug end to far end). Mirrors `usb` in generate-opendecks.mjs; a test keeps them equal. */
 export const CINEMA2_OPENDECKS_TEXT_WINDOW = Object.freeze({
-  centre: Object.freeze([0.365, -5.6] as const), width: 4.424, height: 1.333, depth: 0.5, phaseSpan: Object.freeze([-3.485, 3.483] as const),
+  centre: Object.freeze([0.365, -4.9] as const), width: 4.424, height: 1.333, depth: 0.5, phaseSpan: Object.freeze([-3.485, 3.483] as const),
 })
 export const CINEMA2_OPENDECKS_TEXT_MAX_CHARACTERS = 24
 export const CINEMA2_OPENDECKS_DEFAULT_TEXT = 'DVYDRM'

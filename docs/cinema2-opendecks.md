@@ -11,10 +11,10 @@ The model is built from `scripts/cinema2-assets/sources/opendecks/Open_Decks_Mas
 | Layer (part name) | SVG content | Front face height above the granite |
 | --- | --- | ---: |
 | `granite` | Backdrop plane with an embedded near-black granite texture | 0 |
-| `dots` | Small LED discs on a 0.4 grid across the wall (none under the USB) | 0.012 |
+| `dots` | Small LED discs on a 0.4 grid across the wall, continuing behind the USB | 0.012 |
 | `usb` | Yellow USB outline below the logo, shaped after the supplied USB icon (`usb-svgrepo-com.svg`): a body with a 20-unit wall, a narrower plug with two windows on the left and a keyring eyelet on the right end | 0.50 |
 | `text` | The typed letters, built at runtime inside the USB (the GLB holds a one-triangle stand-in) | 0.50 |
-| `rings` | Five concentric rings (radius 5.2 to 13.2) of short LED arcs, 0.18 wide (arcs under the USB are omitted) | 0.012 |
+| `rings` | Five concentric rings (radius 5.2 to 13.2) of short LED arcs, 0.18 wide  | 0.012 |
 | `outline` | Shared black outline and the transparent counters | 0.34 |
 | `sunburst` | Yellow sunburst behind the O | 0.50 |
 | `open` | OPEN lettering | 0.70 |
@@ -91,7 +91,7 @@ The generator is deterministic. It reads the SVG's closed `M`/`L`/`C`/`Z` contou
 
 - The pattern engine is the shared segment lighting, not Mainframe's own six programs (Outward Bus, Inward Boot, Bank Alternator, Quadrant Relay, Radar Sweep, System Surge).
 - The granite is a procedural approximation: it reads as dark speckled stone but has little of real granite's coarse grain. In the front render it measures about rgb(21-29) across most of the wall (the bulldog's black body is about rgb(36)), with a lighter upper edge near rgb(43) where the key light reaches it.
-- The cream lettering is bright enough to clip towards white under the key light at the default Exposure.
+- The OPEN and DECKS lettering's albedo is scaled to 0.32 and the key light is 1.0, so it reads as off-white with visible shading (about rgb 215-235 on the faces at the default Exposure) instead of clipping to flat white.
 - No Auto Performance and no authored choreography rules exist; the music drives the lighting through the shared segment lighting only. The letters and USB use that lighting's patterns, not a bespoke letter animation.
 - A change typed while the new letters are mid-rise, or a seek or resume that moves the beat position backwards, abandons the running change rather than waiting for a beat that has passed.
 - Beat timing was proven with unit tests that step the real controller frame by frame. The browser render (software WebGL, roughly 0.8 s per screenshot) can show the swap and the rise but is too slow to resolve a beat.

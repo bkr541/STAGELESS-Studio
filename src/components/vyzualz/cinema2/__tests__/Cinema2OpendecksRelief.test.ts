@@ -204,23 +204,27 @@ describe('OPENDECKS USB outline and typed letters', () => {
     expect(CINEMA2_OPENDECKS_TEXT_WINDOW.phaseSpan).toEqual([bounds.x0, bounds.x1])
   })
 
-  it('builds the USB with segment-lighting attributes on every vertex, below the logo and clear of the lit field', () => {
+  it('builds the USB with segment-lighting attributes on every vertex, below the DECKS lettering', () => {
     const usb = buildUsb(OPTIONS)
     const count = usb.positions.length / 3
     expect(usb.segment.length).toBe(count * 4)
     expect(usb.phase.length).toBe(count)
     expect(usb.phase.every((value: number) => value >= 0 && value <= 1)).toBe(true)
     expect(new Set(usb.segment.filter((_: number, index: number) => index % 4 === 1)).size).toBeGreaterThan(8)
-    const logoBottom = -buildReliefLayers(OPTIONS).size[1] / 2
+    // Below the DECKS lettering (the cable's hook hangs lower, off to the left, so the logo's own bounding box is not the measure).
+    const decks = buildReliefLayers(OPTIONS).parts.find((part: { name: string }) => part.name === 'decks') as { positions: Float32Array }
+    let logoBottom = Infinity
+    for (let v = 0; v < decks.positions.length / 3; v++) logoBottom = Math.min(logoBottom, decks.positions[v * 3 + 1]!)
     let top = -Infinity
     for (let v = 0; v < count; v++) top = Math.max(top, usb.positions[v * 3 + 1])
     expect(top).toBeLessThan(logoBottom)
-    const clear = usbBounds(OPTIONS)
-    for (const part of buildLightField(OPTIONS) as { name: string; positions: Float32Array }[]) {
-      for (let v = 0; v < part.positions.length / 3; v += 7) {
-        const x = part.positions[v * 3]!, y = part.positions[v * 3 + 1]!
-        expect(x > clear.x0 && x < clear.x1 && y > clear.y0 && y < clear.y1, `${part.name} ${x},${y}`).toBe(false)
-      }
+    // The lit field is not cut away behind the stick: dots and arcs continue under and around it.
+    const behind = usbBounds(OPTIONS)
+    for (const name of ['dots', 'rings']) {
+      const part = (buildLightField(OPTIONS) as { name: string; positions: Float32Array }[]).find(item => item.name === name)!
+      let inside = 0
+      for (let v = 0; v < part.positions.length / 3; v++) { const x = part.positions[v * 3]!, y = part.positions[v * 3 + 1]!; if (x > behind.x0 && x < behind.x1 && y > behind.y0 && y < behind.y1) inside++ }
+      expect(inside, name).toBeGreaterThan(0)
     }
   })
 

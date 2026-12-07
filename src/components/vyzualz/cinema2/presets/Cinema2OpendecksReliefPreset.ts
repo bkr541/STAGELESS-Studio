@@ -143,21 +143,21 @@ const CINEMA2_OPENDECKS_AUTHORED_MANIFEST: Readonly<Cinema2NativePresetManifest>
     { id: root, kind: 'group', coordinateSpace: 'world' },
     { id: model, kind: 'module', parent: cinema2Ref(root), module: cinema2Ref(moduleId), transform: { scale: [1, 1, 1], position: [0, 0, 0] } },
     // Lights aim a little in front of the wall, at the relief's centre.
-    { id: lightTarget, kind: 'group', parent: cinema2Ref(root), transform: { position: [0, -1.4, .4] } },
+    { id: lightTarget, kind: 'group', parent: cinema2Ref(root), transform: { position: [0, -1, .4] } },
   ], roots: [cinema2Ref(root)] },
   layers: [{ id: layer, label: 'OPENDECKS', source: cinema2Ref(root), role: 'world', depthPolicy: 'read-write', order: 0 }],
   cameras: [{
     id: camera, label: 'Front', projection: 'perspective', fovDegrees: 40, minAspect: 16 / 9, minAspectAnchor: 0,
-    near: .1, far: 120, target: [0, -1.4, .4],
+    near: .1, far: 120, target: [0, -1, .4],
     rig: { kind: 'orbit', radius: 18, azimuthDegrees: 0, elevationDegrees: 0, angularVelocityDegreesPerSecond: 0 },
     controls: { orbitRadius: ref('distance'), orbitAzimuthDegrees: ref('heading'), orbitElevationDegrees: ref('elevation') },
   }],
   environment: { backgroundColor: [.012, .013, .016, 1] },
   lighting: { lights: [
     // A raking key from the upper left throws each layer's shadow down and to the right; a cool rim and a soft frontal fill keep the faces readable.
-    spot('opendecks-key', [-11, 9, 12], 1.5, [1, .96, .9, 1], 46, true),
+    spot('opendecks-key', [-11, 9, 12], 1, [1, .96, .9, 1], 46, true),
     spot('opendecks-rim', [12, -6, 9], .3, [.7, .82, 1, 1], 55),
-    spot('opendecks-fill', [0, 1, 20], .3, [.9, .91, .93, 1], 50),
+    spot('opendecks-fill', [0, 1, 20], .2, [.9, .91, .93, 1], 50),
   ] },
   effects: [{
     id: finish, typeId: CINEMA2_CINEMATIC_FINISH_EFFECT_TYPE_ID, version: 1, enabled: true, order: 0, scope: 'output',
