@@ -129,10 +129,17 @@ export function opendecksLetterHeight(view: Pick<OpendecksTextView, 'phase' | 'p
 }
 
 /** The typed letters inside the USB. The shared three-scene module owns loading, materials, the segment lighting and disposal; this owns only the letters' geometry and its beat-quantised changes. */
+/** How much taller the USB outline and its letters stand at a full pop (0.8 = 80% taller), so a beat visibly lifts them off the wall. */
+export const CINEMA2_OPENDECKS_POP_DEPTH = 0.8
+
 export class Cinema2OpendecksController {
   private readonly beat = new OpendecksBeatPosition()
   private readonly sequencer = new OpendecksTextSequencer()
   private mesh: THREE.Mesh | null = null
+  private usb: THREE.Mesh | null = null
+  private usbDepthScale = 1
+  /** 0-1: how far the USB outline and its letters stand forward of their resting height; the choreography raises it on the beat. */
+  private pop = 0
   private letters: LetterMesh | null = null
   private builtKey: string | null = null
   private desired: OpendecksText = { text: CINEMA2_OPENDECKS_DEFAULT_TEXT, font: 'anton' }
@@ -143,7 +150,11 @@ export class Cinema2OpendecksController {
 
   attach(root: THREE.Object3D, userModel?: boolean) {
     if (userModel) return
-    root.traverse(object => { if (object.name === CINEMA2_OPENDECKS_TEXT_PART && (object as THREE.Mesh).isMesh) this.mesh = object as THREE.Mesh })
+    root.traverse(object => {
+      if (!(object as THREE.Mesh).isMesh) return
+      if (object.name === CINEMA2_OPENDECKS_TEXT_PART) this.mesh = object as THREE.Mesh
+      else if (object.name === 'usb') { this.usb = object as THREE.Mesh; this.usbDepthScale = object.scale.z }
+    })
     if (!this.mesh) return
     // The stand-in's node carries the GLB's quantisation transform; the letters are built in model space.
     this.mesh.position.set(0, 0, 0); this.mesh.scale.set(1, 1, 1); this.mesh.quaternion.identity(); this.mesh.frustumCulled = false
@@ -152,12 +163,16 @@ export class Cinema2OpendecksController {
   }
 
   detach(root: THREE.Object3D) {
+    if (this.usb) { this.usb.scale.z = this.usbDepthScale; this.usb = null }
     if (this.mesh && root.getObjectById(this.mesh.id)) { this.releaseLetters(); this.mesh = null }
   }
 
   update(context: Cinema2ModuleUpdateContext) {
     const { frame, parameters } = context
     this.desired = { text: normalizeOpendecksText(parameters.get('text')), font: normalizeOpendecksFont(parameters.get('font')) }
+    const popValue = parameters.get('letterPop')
+    this.pop = typeof popValue === 'number' && Number.isFinite(popValue) ? Math.min(1.5, Math.max(0, popValue)) : 0
+    if (this.usb) this.usb.scale.z = this.usbDepthScale * (1 + CINEMA2_OPENDECKS_POP_DEPTH * this.pop)
     const beat = this.beat.update(frame, parameters.get('segmentSync') !== false)
     this.view = this.sequencer.update(this.desired, beat, cinema2TextTransitionsEnabled(frame))
     this.apply()
@@ -177,7 +192,7 @@ export class Cinema2OpendecksController {
     }
     const letters = this.letters
     if (!letters || letters.count === 0) return
-    const stamp = `${key}|${view.phase}|${view.progress.toFixed(4)}`
+    const stamp = `${key}|${view.phase}|${view.progress.toFixed(4)}|${this.pop.toFixed(3)}`
     if (stamp === this.appliedKey) return
     this.appliedKey = stamp
     const attribute = letters.geometry.getAttribute('position') as THREE.BufferAttribute
@@ -189,7 +204,7 @@ export class Cinema2OpendecksController {
       const grow = smooth(h / 0.2) * (0.7 + 0.3 * h), cx = letters.centres[letter * 2]!, cy = letters.centres[letter * 2 + 1]!
       out[v * 3] = cx + (letters.base[v * 3]! - cx) * grow
       out[v * 3 + 1] = cy + (letters.base[v * 3 + 1]! - cy) * grow
-      out[v * 3 + 2] = letters.base[v * 3 + 2]! * h
+      out[v * 3 + 2] = letters.base[v * 3 + 2]! * h * (1 + CINEMA2_OPENDECKS_POP_DEPTH * this.pop)
     }
     attribute.needsUpdate = true
     letters.geometry.computeBoundingSphere()
@@ -198,7 +213,7 @@ export class Cinema2OpendecksController {
   private releaseLetters() { this.letters?.geometry.dispose(); this.letters = null }
 
   inspect() {
-    return { text: this.view?.text ?? null, font: this.view?.font ?? null, textPhase: this.view?.phase ?? null, textProgress: this.view?.progress ?? null, swapBeat: this.view?.swapBeat ?? null, letterCount: this.letters?.count ?? 0 }
+    return { pop: this.pop, text: this.view?.text ?? null, font: this.view?.font ?? null, textPhase: this.view?.phase ?? null, textProgress: this.view?.progress ?? null, swapBeat: this.view?.swapBeat ?? null, letterCount: this.letters?.count ?? 0 }
   }
 
   dispose() { this.releaseLetters(); this.mesh = null; this.beat.reset(); this.sequencer.reset() }

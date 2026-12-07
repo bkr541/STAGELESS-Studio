@@ -44,6 +44,9 @@ export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Reco
       ...(kind === 'dust' ? { [`${prefix}-dust-density`]: 'User-owned particle density and performance budget.' } : {}),
     })]
   })),
+  opendecks: Object.freeze({
+    'opendecks-reactivity': 'User-owned musical gain; never self-modulated.',
+  }),
   interface: Object.freeze({
     'interface-reactivity':'User-owned musical gain.',
     'interface-flash-accents':'User-owned flash safety limit.',

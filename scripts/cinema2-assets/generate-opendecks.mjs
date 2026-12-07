@@ -399,15 +399,17 @@ const GRANITE_SPECULAR = 0.1
 
 const hexToLinear = hex => [1, 3, 5].map(offset => { const c = parseInt(hex.slice(offset, offset + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
 
-/** The SVG's pure white lettering clips to a flat white under the key light and the environment; scaling its albedo down keeps the form readable. */
-const LETTER_SHADE = Object.freeze({ open: 0.32, decks: 0.32 })
+/** Under the key light the lettering's faces would clip to a flat, glaring white; a modest albedo scale keeps them white but with room for shading. */
+const LETTER_SHADE = Object.freeze({ open: 0.5, decks: 0.5 })
+/** The lettering stays the master's white but is matte: little specular and a high roughness, so it shades smoothly instead of glaring. */
+const LETTER_SPECULAR = 0.15
 
 /** Surface character per layer: glossy lacquered outline, satin lettering, slightly waxier plug and bulldog. */
 const FINISH = Object.freeze({
   outline: { roughness: 0.34, metalness: 0.0 },
   sunburst: { roughness: 0.42, metalness: 0.0 },
-  open: { roughness: 0.46, metalness: 0.0 },
-  decks: { roughness: 0.46, metalness: 0.0 },
+  open: { roughness: 0.85, metalness: 0.0 },
+  decks: { roughness: 0.85, metalness: 0.0 },
   cable: { roughness: 0.38, metalness: 0.0 },
   bulldog: { roughness: 0.4, metalness: 0.0 },
   // Unlit LED diffusers: near-black; their light comes from the segment lighting, not from this material.
@@ -462,7 +464,7 @@ export function writeGlb({ parts, granite, graniteImage }) {
       attributes._SEGMENT = accessors.push({ bufferView: add(Buffer.from(packed.buffer), { target: 34962 }), componentType: 5120, normalized: true, count, type: 'VEC4' }) - 1
       attributes._GLOW_PHASE = accessors.push({ bufferView: add(Buffer.from(part.phase.buffer), { target: 34962 }), componentType: 5126, count, type: 'SCALAR' }) - 1
     }
-    const material = materials.push({ name: part.name, pbrMetallicRoughness: { baseColorFactor: [r * shade, g * shade, b * shade, 1], metallicFactor: finish.metalness, roughnessFactor: finish.roughness } }) - 1
+    const material = materials.push({ name: part.name, pbrMetallicRoughness: { baseColorFactor: [r * shade, g * shade, b * shade, 1], metallicFactor: finish.metalness, roughnessFactor: finish.roughness }, ...(part.name in LETTER_SHADE ? { extensions: { KHR_materials_specular: { specularFactor: LETTER_SPECULAR } } } : {}) }) - 1
     const meshIndex = meshes.push({ name: part.name, primitives: [{ attributes, indices: indexAccessor, material, mode: 4 }] }) - 1
     nodes.push({ name: part.name, mesh: meshIndex, translation: centre, scale: half })
   }

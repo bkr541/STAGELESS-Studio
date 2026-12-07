@@ -25,19 +25,34 @@ function readGlb(path: string): Glb {
 const glbNodeNames = (path: string) => readGlb(path).nodes.map(node => node.name)
 
 describe('OPENDECKS (first pass)', () => {
-  it('is a registered reference preset named OPENDECKS that passes authoring and native compilation', () => {
+  it('is a registered keeper preset named OPENDECKS that passes authoring and native compilation', () => {
     expect(manifest.metadata.name).toBe('OPENDECKS')
     expect(cinema2NativePresetRegistry.get(manifest.id)).toBeTruthy()
-    expect(CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS.find(declaration => declaration.manifest.id === manifest.id)?.role).toBe('reference')
-    expect(validateCinema2PresetAuthoringConventions({ role: 'reference', manifest }).diagnostics).toEqual([])
-    const compilation = compileCinema2NativePreset(manifest, { availableCapabilities: ['render.webgl2', 'render.depth', 'scene.3d', 'camera.world', 'lighting'] })
+    expect(CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS.find(declaration => declaration.manifest.id === manifest.id)?.role).toBe('keeper')
+    expect(validateCinema2PresetAuthoringConventions({ role: 'keeper', manifest }).diagnostics).toEqual([])
+    const compilation = compileCinema2NativePreset(manifest, { availableCapabilities: ['render.webgl2', 'render.depth', 'scene.3d', 'camera.world', 'lighting', 'music.downbeat', 'music.rhythm-events', 'music.drop'] })
     expect(compilation.diagnostics.filter(item => item.severity === 'error')).toEqual([])
     expect(compilation.ok).toBe(true)
   })
 
-  it('authors no audio, choreography or Auto Performance behaviour yet', () => {
-    expect(manifest.choreography?.rules ?? []).toEqual([])
-    expect((manifest.parameters ?? []).some(parameter => /auto-performance/.test(parameter.id))).toBe(false)
+  it('rests almost black and is lit selectively by the music: Auto Performance, BPM Sync, a dim resting key light and beat/drop/build rules', () => {
+    const parameters = manifest.parameters ?? []
+    expect(parameters.filter(parameter => ['Auto Performance', 'BPM Sync'].includes(parameter.label ?? '')).map(parameter => parameter.designParentGroup)).toEqual(['master-controls', 'master-controls'])
+    expect(manifest.choreography?.tempoSyncParameter).toEqual({ $ref: 'opendecks-bpm-sync' })
+    expect(manifest.environment?.backgroundColor?.slice(0, 3).every(channel => channel <= .01)).toBe(true)
+    const key = manifest.lighting?.lights?.find(light => light.id === 'opendecks-key') ?? { intensity: 99 }
+    expect(key.intensity).toBeLessThan(.5)
+    const rules = (manifest.choreography?.rules ?? []).map(rule => String(rule.id))
+    for (const expected of ['opendecks-key-downbeat-hit', 'opendecks-key-drop-drop-hit', 'opendecks-pop-kick', 'opendecks-pop-drop']) expect(rules, expected).toContain(expected)
+    expect(rules.some(id => id.startsWith('opendecks-key-build'))).toBe(true)
+  })
+
+  it('puts the USB outline and its letters in the choreography: segment roles, the Auto Performance pattern and a beat-driven pop', () => {
+    const module = manifest.modules![0]!
+    expect(module.config?.segments).toMatchObject({ usb: 'feed', text: 'core' })
+    expect(module.parameterBindings).toMatchObject({ segmentAuto: { $ref: 'opendecks-auto-performance' }, segmentSync: { $ref: 'opendecks-bpm-sync' }, segmentReactivity: { $ref: 'opendecks-reactivity' } })
+    const popTargets = (manifest.choreography?.rules ?? []).flatMap(rule => rule.actions).filter(action => (action.target as { property?: string }).property === 'letterPop')
+    expect(popTargets.length).toBeGreaterThanOrEqual(3)
   })
 
   it('ships one generated model whose part names match the preset config', () => {
@@ -283,6 +298,30 @@ describe('OPENDECKS USB outline and typed letters', () => {
     expect(controller.inspect().text).toBe('DVYDRM')
     update(swapFrame); update(swapFrame + 1)
     expect(controller.inspect()).toMatchObject({ text: 'NEW', textPhase: 'in', letterCount: 3 })
+    controller.dispose()
+  })
+
+  it('stands the USB outline and the letters forward when the choreography raises letterPop, and settles back', async () => {
+    const library = await loadCinema2ThreeLibrary()
+    const { THREE } = library
+    const root = new THREE.Group()
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial()); mesh.name = 'text'
+    const usb = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial()); usb.name = 'usb'; usb.scale.set(1, 1, 2)
+    root.add(mesh, usb)
+    const controller = new Cinema2OpendecksController(library)
+    let pop = 0
+    const update = (i: number) => controller.update({ frame: frame({ frameId: i, timestampMs: i * 1000 / 60, elapsedTimeSec: i / 60 }), parameters: { get: (name: string) => name === 'text' ? 'DVYDRM' : name === 'font' ? 'anton' : name === 'letterPop' ? pop : undefined } } as unknown as Cinema2ModuleUpdateContext)
+    const topZ = () => { const position = mesh.geometry.getAttribute('position'); let max = 0; for (let i = 0; i < position.count; i++) max = Math.max(max, position.getZ(i)); return max }
+    controller.attach(root)
+    update(0)
+    const rest = topZ()
+    pop = 1; update(1)
+    expect(topZ()).toBeGreaterThan(rest * 1.5)
+    expect(usb.scale.z).toBeGreaterThan(2 * 1.5)
+    expect(controller.inspect().pop).toBe(1)
+    pop = 0; update(2)
+    expect(topZ()).toBeCloseTo(rest, 5)
+    expect(usb.scale.z).toBeCloseTo(2, 5)
     controller.dispose()
   })
 })

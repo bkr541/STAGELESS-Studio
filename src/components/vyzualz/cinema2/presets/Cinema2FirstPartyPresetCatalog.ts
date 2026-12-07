@@ -103,8 +103,8 @@ import { CINEMA2_TRIPPY_BRO_PRESET_MANIFEST } from './Cinema2TrippyBroPreset'
 const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_GRAVITON_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_AFTERBURN_PRESET_MANIFEST }),
-  // First pass: the supplied OPENDECKS logo as a front-facing relief on granite. No musical behavior is authored yet.
-  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_OPENDECKS_PRESET_MANIFEST }),
+  // The supplied OPENDECKS logo as a front-facing relief on granite, lit selectively by the music.
+  defineCinema2FirstPartyPreset({ role: 'keeper', manifest: CINEMA2_OPENDECKS_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_BRAIN_DRAIN_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_CENTRIFUGE_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({role:'reference',manifest:CINEMA2_TRUNK_RATTLE_PRESET_MANIFEST}),

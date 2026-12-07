@@ -125,7 +125,7 @@ export type Cinema2ThreeSceneModuleState = 'idle' | 'loading' | 'building' | 're
  * attributes (see Cinema2ThreeSegmentLighting), replacing their own emissive. Parameters: `segmentPattern` (`energyFlow` | `ringChase` |
  * `split` | `pulse` | `coreDischarge` | `routeRelay`), `segmentAuto` (true: the music picks the pattern), `segmentPatternChange`,
  * `segmentTrigger`, `segmentRouteDensity`, `segmentPulseWidth`, `segmentDropIntensity`, `segmentFlicker` (0-1), `segmentReactivity` (0-1),
- * `segmentStrength` (overall brightness), `segmentCore` (0-1, how much each segment's light gathers into a hot centre where it faces the camera),
+ * `segmentStrength` (overall brightness), `segmentContrast` (>= 1, default 1: an exponent on every segment's brightness so resting segments fall toward black while peaks keep their light), `segmentCore` (0-1, how much each segment's light gathers into a hot centre where it faces the camera),
  * `segmentColor` (the energy color) and `segmentSync` (default true: locked to the beat grid; off: a steady 120 BPM).
  *
  * `config.particles`: `[{ count, center, size, pointSize, color, brightness, drift?, twinkle?, reactivity?, tint? }]` fields of glowing points
@@ -379,7 +379,7 @@ export function createCinema2ThreeSceneModuleDefinition(options: Cinema2ThreeSce
                 pulseWidth: readNumber(parameters.get('segmentPulseWidth'), 0, 1) ?? 0.45,
                 dropIntensity: readNumber(parameters.get('segmentDropIntensity'), 0, 1) ?? 1,
               })
-              segmentDraw = { color: readColor(parameters.get('segmentColor')) ?? [1, 0.62, 0.2], strength: readNumber(parameters.get('segmentStrength'), 0, 40) ?? 1, core: readNumber(parameters.get('segmentCore'), 0, 1) ?? 0, frame: segmentFrame }
+              segmentDraw = { color: readColor(parameters.get('segmentColor')) ?? [1, 0.62, 0.2], strength: readNumber(parameters.get('segmentStrength'), 0, 40) ?? 1, core: readNumber(parameters.get('segmentCore'), 0, 1) ?? 0, contrast: readNumber(parameters.get('segmentContrast'), 1, 6) ?? 1, frame: segmentFrame }
             }
             if (atlHoeRoles) {
               const pattern = readAtlHoePattern(parameters.get('atlHoePattern'))

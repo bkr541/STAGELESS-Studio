@@ -8,7 +8,7 @@ import { Cinema2CameraRuntime } from '../spatial/Cinema2CameraRuntime'
 import { Cinema2SpatialRuntime } from '../spatial/Cinema2SpatialRuntime'
 import { moodStage, moodTwin } from './support/MoodMigrationHarness'
 
-// Static reference scenes author no musical behaviour yet (see Cinema2AutoPerformanceInventory), so they have no Auto Performance to cover.
+// Static reference scenes author no musical behaviour, so they have no Auto Performance to cover.
 const userFacing = CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS.filter(declaration => !declaration.manifest.metadata.tags?.includes('internal') && !(declaration.role === 'reference' && declaration.manifest.metadata.tags?.includes('static')))
 const COVERED_GROUPS = new Set(['master-controls', 'design', 'effects'])
 const slugOf = (id: unknown) => String(id).replace('drmvyz.cinema2.', '')
@@ -84,6 +84,7 @@ describe('what Auto Performance does not move, and why', () => {
       faultline: ['Camera Amount (unbound)', 'Extrusion Depth (exempt)', 'Fragment Count (structural)', 'Letter Scale (exempt)', 'Letter Spacing (exempt)', 'Music Reactivity (exempt)', 'Word Spacing (exempt)'],
       'particle-dust': ['Glyph Scale (exempt)', 'Line Spacing (exempt)', 'Tracking (exempt)'],
       interface: ['Flash Accents (exempt)', 'Music Reactivity (exempt)'],
+      opendecks: ['Reactivity (exempt)'],
       ...(userFacing.some(d=>slugOf(d.manifest.id)==='arc-angel') ? {'arc-angel':['Flash Accents (exempt)','Model Scale (exempt)','Music Reactivity (exempt)']} : {}),
       'atl-hoe': ['City Atmosphere (exempt)', 'Flicker (authority)'],
       blockshift: ['Block Size (exempt)', 'Depth (exempt)', 'Rotation Range (exempt)', 'Spread (exempt)'],

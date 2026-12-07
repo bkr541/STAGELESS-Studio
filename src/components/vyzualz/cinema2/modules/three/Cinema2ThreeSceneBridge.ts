@@ -175,6 +175,11 @@ export interface Cinema2ThreeSegmentDraw {
    * a white-hot centre line with deeper-colored edges, like a real diffuser; 0 lights every surface evenly. Default 0.
    */
   core?: number
+  /**
+   * Exponent applied to every segment's brightness (default 1). Above 1 a resting segment falls toward black while a peak keeps its full light, so the
+   * lit parts read as selectively illuminated instead of a steady glow.
+   */
+  contrast?: number
   frame: Readonly<Cinema2ThreeSegmentFrame>
 }
 
@@ -380,6 +385,7 @@ export class Cinema2ThreeSceneBridge {
       uCinema2SegAccents: { value: new THREE.Vector4(0, 0, 0, 0) },
       uCinema2SegRoute: { value: new THREE.Vector4(0.55, 0.45, 0, 0) },
       uCinema2SegCore: { value: 0 },
+      uCinema2SegContrast: { value: 1 },
       uCinema2SegHdr: { value: options.hdr === true && gl.getExtension('EXT_color_buffer_float') != null ? 1 : 0 },
     }
     this.mainframeUniforms = {
@@ -934,6 +940,7 @@ export class Cinema2ThreeSceneBridge {
     uniforms.uCinema2SegColor.value.setRGB(segments.color[0], segments.color[1], segments.color[2], this.library.THREE.SRGBColorSpace)
     uniforms.uCinema2SegStrength.value = Math.max(0, segments.strength)
     uniforms.uCinema2SegCore.value = Math.min(1, Math.max(0, segments.core ?? 0))
+    uniforms.uCinema2SegContrast.value = Math.min(6, Math.max(1, segments.contrast ?? 1))
     uniforms.uCinema2Seg0.value.set(Number.isFinite(frame.beats) ? frame.beats % 4096 : 0, frame.level, frame.drop, frame.quiet)
     uniforms.uCinema2Seg1.value.set(frame.chase, frame.splitSide, frame.flicker, frame.reactivity)
     uniforms.uCinema2SegWeights.value.set(frame.weights[0], frame.weights[1], frame.weights[2], frame.weights[3])
@@ -1343,6 +1350,7 @@ interface SegmentUniforms {
   uCinema2SegAccents: { value: ThreeNamespace.Vector4 }
   uCinema2SegRoute: { value: ThreeNamespace.Vector4 }
   uCinema2SegCore: { value: number }
+  uCinema2SegContrast: { value: number }
   /** 1: emit the full (HDR) light; 0: roll it off toward white for an 8-bit target. */
   uCinema2SegHdr: { value: number }
 }
@@ -1384,6 +1392,7 @@ export function addSegmentLighting(shader: ShaderSource, shared: SegmentUniforms
       'uniform float uCinema2SegRole;',
       'uniform float uCinema2SegHdr;',
       'uniform float uCinema2SegCore;',
+      'uniform float uCinema2SegContrast;',
       'varying vec4 vCinema2Segment;',
       'varying float vCinema2SegPhase;',
       CINEMA2_THREE_SEGMENT_GLSL,
@@ -1394,7 +1403,7 @@ export function addSegmentLighting(shader: ShaderSource, shared: SegmentUniforms
       // still recolors the tube, chamber and perimeter together. The flatter logo perimeter gets less white to preserve its thin amber line.
       'float cinema2SegFacing = saturate( dot( normal, normalize( vViewPosition ) ) );',
       'float cinema2SegCore = mix( 1.0, 0.1 + 0.9 * cinema2SegFacing * cinema2SegFacing * cinema2SegFacing, uCinema2SegCore );',
-      'float cinema2SegBrightness = cinema2SegmentBrightness( uCinema2SegRole, vCinema2Segment, vCinema2SegPhase );',
+      'float cinema2SegBrightness = pow( cinema2SegmentBrightness( uCinema2SegRole, vCinema2Segment, vCinema2SegPhase ), uCinema2SegContrast );',
       'float cinema2SegHotCore = pow( cinema2SegFacing, 6.0 ) * smoothstep( 0.08, 0.45, cinema2SegBrightness );',
       'cinema2SegHotCore *= uCinema2SegRole < 0.5 ? 0.72 : ( uCinema2SegRole < 1.5 ? 0.12 + 0.88 * uCinema2SegDrop.y : 0.4 );',
       // An amber Energy Color warms its white core; a blue Energy Color retains a neutral white core instead of inheriting an orange cast.

@@ -39,7 +39,16 @@ The dots and rings are lit one LED at a time by the shared three-scene segment l
 | Core Discharge | Light charges inward, then fires outward. |
 | Route Relay | Accents pass between bands of dots. |
 
-With no track loaded the lighting free-runs at 120 BPM; with a track it follows the track's tempo and responds to its energy and drops. Controls: Pattern (Design, Lighting), Light Strength (Effects) and Light Color (Palette). BPM Sync, Auto Performance and pattern-change triggers are not exposed.
+With no track loaded the lighting free-runs at 120 BPM; with a track it follows the track's tempo and responds to its energy and drops. Controls: Auto Performance, Reactivity and BPM Sync (Master Controls), Pattern (Design, Lighting), Light Strength (Effects) and Light Color (Palette).
+
+## Selective illumination and Audio Intelligence
+
+The scene rests almost black and the music lights it:
+
+- **Resting state.** The wall is near-black, the environment fill is low (`environmentIntensity` 0.1), the key spot rests at 0.08, and the dots and rings pass through a brightness curve (`segmentContrast` 2.6, an exponent on every segment's brightness) so a resting segment is close to black while a peak keeps its full light.
+- **Key and rim lights** are choreographed light groups. The key swells on every downbeat, lifts through a build and with the song's intensity, and flares on a drop; the cool rim swells on the downbeat. Each rule is scaled by Reactivity.
+- **The USB outline and its letters** take part twice: they are segment roles in the lighting (the outline is a `feed`, the letters the `core`, so they light as part of whichever pattern is running), and they stand forward on every kick and drop (`letterPop`, up to 80% taller; rules `opendecks-pop-kick` and `opendecks-pop-drop`).
+- **Auto Performance** (default on) lets the music choose the pattern (a drop fires Core Discharge, a quiet or vocal passage uses Pulse, a build uses Outward Pulse, otherwise the patterns rotate every four bars; your Pattern applies when it is off) and moves the Design and Effects controls with the mood through the shared Mood Conductor. Reactivity is user-owned and never self-modulated. **BPM Sync** (default on) locks the patterns, the beat lighting and the text changes to the track's grid; off, they run at 120 BPM.
 
 ## Typed text (the USB)
 
@@ -91,8 +100,9 @@ The generator is deterministic. It reads the SVG's closed `M`/`L`/`C`/`Z` contou
 
 - The pattern engine is the shared segment lighting, not Mainframe's own six programs (Outward Bus, Inward Boot, Bank Alternator, Quadrant Relay, Radar Sweep, System Surge).
 - The granite is a procedural approximation: it reads as dark speckled stone but has little of real granite's coarse grain. In the front render it measures about rgb(21-29) across most of the wall (the bulldog's black body is about rgb(36)), with a lighter upper edge near rgb(43) where the key light reaches it.
-- The OPEN and DECKS lettering's albedo is scaled to 0.32 and the key light is 1.0, so it reads as off-white with visible shading (about rgb 215-235 on the faces at the default Exposure) instead of clipping to flat white.
-- No Auto Performance and no authored choreography rules exist; the music drives the lighting through the shared segment lighting only. The letters and USB use that lighting's patterns, not a bespoke letter animation.
+- The OPEN and DECKS lettering keeps the master's white (`#FDF8EC`, a very light cream). Its surface is matte (roughness 0.85, specular 0.15) with the albedo scaled to 0.5 and the key light at 1.0, so it reads as neutral white (about rgb 229-236 on the faces at the default Exposure) without the blue-white glare. The faces are near the top of the output range, so the albedo scale changes them little; lowering it far (0.2 gave about rgb 170-185) turns them warm grey rather than a dimmer white.
+- The resting light levels were set from software-WebGL renders only. The music-lit state (key swell, patterns, pop) was not rendered; it is covered by unit tests and by the compiled choreography, not by a capture of a playing track. The `letterPop` scale of the USB outline is applied to the mesh's depth axis and was not compared visually.
+- The resting wall brightness is carried by the key spot and the environment fill, so a very high Exposure lifts the wall as well.
 - A change typed while the new letters are mid-rise, or a seek or resume that moves the beat position backwards, abandons the running change rather than waiting for a beat that has passed.
 - Beat timing was proven with unit tests that step the real controller frame by frame. The browser render (software WebGL, roughly 0.8 s per screenshot) can show the swap and the rise but is too slow to resolve a beat.
 - The thumbnail (`public/preset-artwork/drmvyz.cinema2.opendecks.webp`) is a capture of the front view, rendered with software WebGL.
