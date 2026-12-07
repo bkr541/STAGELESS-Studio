@@ -701,26 +701,23 @@
 .rv-preset-card.rv-preset-spotlight-card--poster[data-preset-card] > .rv-preset-spotlight-caption {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  /* The name, then the engine icon on its own row, stacked against the bottom edge. */
+  align-content: end;
   place-items: end center;
-  padding: 0 8px 5px;
-  /* A dark-gray scrim that fades up into the thumbnail. It is darkest at the very bottom and lightens as it rises, and it is centered on the name:
-     the ellipse is only 70% of the card wide, so the scrim thins out toward the left and right edges instead of running the card's full width. */
-  background: radial-gradient(ellipse 70% 68% at 50% 100%, #08090a, #101214e6 22%, #1a1e21b8 52%, transparent);
+  row-gap: 1px;
+  padding: 0 6px 4px;
+  /* A dark scrim that fades up into the thumbnail: solid behind the icon, still dense behind the name above it, and thinning toward the
+     left and right edges instead of running the card's full width. */
+  background: radial-gradient(ellipse 92% 76% at 50% 100%, #08090a, #08090af2 30%, #0b0d0ecc 55%, #1014167a 75%, transparent);
 }
 
+/* One line across the card; only a name too long for it wraps to a second. */
 .rv-preset-spotlight-card--poster[data-preset-card] .rv-preset-spotlight-name {
   display: grid;
-  align-content: center;
-  min-block-size: 2lh;
   max-inline-size: 100%;
   overflow: visible;
   filter: none;
-  text-shadow: 0 1px 3px #000;
-}
-
-.rv-preset-spotlight-card--poster[data-preset-card] .rv-preset-spotlight-name[data-two-line] {
-  max-inline-size: min(100%, 10ch);
-  overflow-wrap: anywhere;
+  text-shadow: 0 0 3px #000, 0 1px 4px #000;
 }
 
 .rv-preset-spotlight-card--poster[data-preset-card] .rv-preset-spotlight-name > span {
@@ -797,18 +794,6 @@
   object-fit: contain;
   filter: brightness(0) invert(1) drop-shadow(0 1px 3px #000);
   opacity: .9;
-}
-
-.rv-preset-spotlight-card--poster > .rv-preset-engine-badge {
-  position: absolute;
-  top: 7px;
-  right: 7px;
-  z-index: 3;
-}
-
-/* Leave a fixed slot for the icon without overlapping status or action controls. */
-.rv-preset-spotlight-card--poster:has(> .rv-preset-engine-badge) + .rv-preset-poster-header {
-  right: 26px;
 }
 
 .rv-preset-poster-header {

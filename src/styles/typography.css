@@ -409,7 +409,7 @@
 }
 /* Production poster names use the shared preset role in the Matte Frame caption. */
 :root body .rv-preset-spotlight-card--poster .rv-preset-spotlight-name {
-  font: var(--type-preset-name-weight) 12px/1.2 var(--type-preset-name-family);
+  font: var(--type-preset-name-weight) 11px/1.2 var(--type-preset-name-family);
   letter-spacing: var(--type-preset-name-tracking);
   text-transform: uppercase;
   color: var(--color-text-strong, #e1e9ed);

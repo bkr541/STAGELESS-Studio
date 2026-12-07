@@ -258,6 +258,7 @@ export function ReactPresetCard({
             <ReactPresetArtwork id={id} backdrop={backdrop} appearance="frame" />
             <span className="rv-preset-spotlight-caption">
               <span className="rv-preset-spotlight-name" data-two-line={title.trim().includes(' ') || undefined}><span>{title}</span></span>
+              {engineBadge}
             </span>
           </>
         ) : (
@@ -284,9 +285,9 @@ export function ReactPresetCard({
                 </span>
               )}
             </span>
+            {engineBadge}
           </>
         )}
-        {engineBadge}
       </button>
 
       {poster ? (isActive || hasStatusText || actions) && (

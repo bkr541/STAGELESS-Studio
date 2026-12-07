@@ -44,10 +44,10 @@ These presets run on the shared pattern controller (`Cinema2MainframePatternCont
 | --- | --- | --- |
 | Mainframe, Backstreet | System Surge | Outward Bus, restarted from the drop |
 | 3D FORM | Breathing Form | Rocking Plinth |
-| 3D SHATTER | Rejoined Clusters | Radial Burst |
-| 3D DUST | Compressed Mist | Twin Plumes |
-| 3D HOLOGRAM | Scan Sweep | Signal Pulse |
-| 3D SLICES | Collapsed Layers | Fan Sections |
+| SHATTER | Rejoined Clusters | Radial Burst |
+| DUST | Compressed Mist | Twin Plumes |
+| HOLOGRAM | Scan Sweep | Signal Pulse |
+| SLICES | Collapsed Layers | Fan Sections |
 | 3D VOXEL | Compact Blocks | Column Lift |
 
 Rules: a confidently detected build puts the build program on stage while it charges (bounded at 32 beats); a new drop puts the drop program on stage for 8 beats, restarted from the drop; the base controller (authored Pattern, Pattern Change, Trigger) keeps running underneath, so what resumes already includes any advance. Choosing a Pattern during an override ends it at once and the build in progress is spent. Switching on mid-build does not yank the pattern, and drops are consumed whether or not they are used, so enabling later never replays one. Pause, stop, a seek back, a track change and switching off all release the override.
