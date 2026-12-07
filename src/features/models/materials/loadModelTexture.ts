@@ -1,16 +1,17 @@
 import { ImageLoader, RepeatWrapping, SRGBColorSpace, Texture, type MeshStandardMaterial } from 'three'
 import { MODEL_TEXTURES, isModelTextureId, modelTextureUrl, stoneMaterialDefaults, type ModelTextureId } from '../domain/modelTextures'
 
-export interface ModelTextureSet { map: Texture; normalMap: Texture | null; roughnessMap: Texture | null; emissiveMap?: Texture | null; ior?: number; heightMap?: Texture; height?: { scale: number; midlevel: number } }
+export interface ModelTextureSet { map: Texture; normalMap: Texture | null; roughnessMap: Texture | null; emissiveMap?: Texture | null; metalnessMap?: Texture; ior?: number; heightMap?: Texture; height?: { scale: number; midlevel: number } }
 
 export function disposeModelTextureSet(textures: ModelTextureSet) {
-  new Set([textures.map, textures.normalMap, textures.roughnessMap, textures.emissiveMap, textures.heightMap]).forEach(texture => texture?.dispose())
+  new Set([textures.map, textures.normalMap, textures.roughnessMap, textures.emissiveMap, textures.metalnessMap, textures.heightMap]).forEach(texture => texture?.dispose())
 }
 
 export function applyModelTextureSet(material: MeshStandardMaterial, textures: ModelTextureSet) {
   material.map = textures.map
   material.normalMap = textures.normalMap
   material.roughnessMap = textures.roughnessMap
+  if (textures.metalnessMap) material.metalnessMap = textures.metalnessMap
   if (textures.emissiveMap !== undefined) {
     material.emissiveMap = textures.emissiveMap
   }
@@ -66,7 +67,7 @@ export async function loadModelTextureSet(id: ModelTextureId): Promise<ModelText
     loadModelTexture(id).then(texture => { loaded.push(texture); return texture }),
     stoneMaterialDefaults(id) ? loadDataMap('normal') : Promise.resolve(null),
     stoneMaterialDefaults(id) ? loadDataMap('roughness') : Promise.resolve(null),
-    id === 'alien-stone' ? loadDataMap('emissive', true) : Promise.resolve(undefined),
+    id === 'alien-stone' || id === 'lava-metal' ? loadDataMap('emissive', true) : Promise.resolve(undefined),
     id === 'gray-diagonal-ribbed-rock' ? loadDataMap('height') : Promise.resolve(undefined),
   ])
   for (const result of results) if (result.status === 'rejected') {
@@ -76,6 +77,8 @@ export async function loadModelTextureSet(id: ModelTextureId): Promise<ModelText
   return { map: (results[0] as PromiseFulfilledResult<Texture>).value,
     normalMap: (results[1] as PromiseFulfilledResult<Texture | null>).value,
     roughnessMap: (results[2] as PromiseFulfilledResult<Texture | null>).value,
-    ...(id === 'alien-stone' ? { emissiveMap: (results[3] as PromiseFulfilledResult<Texture>).value, ior: 1.45 } : {}),
+    ...(id === 'alien-stone' || id === 'lava-metal' ? { emissiveMap: (results[3] as PromiseFulfilledResult<Texture>).value, ior: 1.45 } : {}),
+    // glTF packing: the roughness image carries metalness in its blue channel.
+    ...(id === 'lava-metal' ? { metalnessMap: (results[2] as PromiseFulfilledResult<Texture>).value } : {}),
     ...(id === 'gray-diagonal-ribbed-rock' ? { heightMap: (results[4] as PromiseFulfilledResult<Texture>).value, height: { scale: 0.16000977158546448, midlevel: 0.499969482421875 }, ior: 1.5 } : {}) }
 }

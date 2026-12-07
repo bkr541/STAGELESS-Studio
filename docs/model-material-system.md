@@ -34,6 +34,14 @@ For existing models with the rock material selected, **Geometry relief** is an e
 
 The relief is real vertex geometry, so ordinary exported GLBs preserve the changed shape even though standard glTF has no general Blender displacement-node representation. Disabling relief or reverting restores the original positions and normals without cumulative deformation. There is no automatic tessellation or geometry redesign: coarse models cannot express fine ridges. The height scale is in the model's local units. Shared mesh geometry is diagnosed and relief is disabled rather than applying conflicting displacements to shared instances. Multi-material boundaries and UV seams can limit continuity. The generated-model builder currently supplies the surface conversion; the opt-in geometry-relief editor applies to existing models.
 
+## Lava Metal
+
+A CC0 BlenderKit material by Pikademia, offered in the Material list. It is procedural in Blender, so it ships as four
+baked 1024 px maps; the roughness image carries metalness in its blue channel. The noise is resampled to tile, so the
+pattern is not identical to the source. Rebuild with `scripts/model-assets/build-lava-metal.py --source <Lava_metal.blend>`
+then `package-lava-metal.mjs`; provenance is in `assets/materials/lava-metal.json`. The other eight materials supplied with
+it are analysed, and withheld for licensing, in `docs/material-analysis-blenderkit.md`.
+
 ## Reproduction and evidence
 
 ```sh

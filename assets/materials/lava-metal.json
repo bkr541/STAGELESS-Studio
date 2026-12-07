@@ -1,0 +1,37 @@
+{
+  "sourceFile": "Lava_metal.blend",
+  "sourceSha256": "069f1af25195f7e61043bd8485887402d45649b53a64ead1328180d84805a4cc",
+  "material": "Lava metal",
+  "blender": "5.3.0",
+  "source": "BlenderKit asset \"Lava metal\" by Pikademia",
+  "license": "CC0 (as listed by BlenderKit on 2026-12-07)",
+  "glowCoverage": 0.0484,
+  "limits": [
+    "Procedural noise is resampled in four dimensions to tile, so the exact pattern differs from the source.",
+    "Emission strength 173 is baked to display range with the AgX view; it does not light other surfaces.",
+    "Bump detail is a normal map; the model shape stays unchanged.",
+    "Specular IOR Level 0.18 is approximated by standard dielectric reflection."
+  ],
+  "runtimeMaps": [
+    {
+      "path": "public/model-textures/lava-metal.webp",
+      "bytes": 502836,
+      "sha256": "cf628e2278cea3a0f68c4d369f2ce47732c8c217148f697228a02007eab0207e"
+    },
+    {
+      "path": "public/model-textures/lava-metal-normal.webp",
+      "bytes": 1987586,
+      "sha256": "7cab33f79178497e5f81001689e02745060d45c23b90b00e28d987b6fa57f98a"
+    },
+    {
+      "path": "public/model-textures/lava-metal-roughness.webp",
+      "bytes": 401674,
+      "sha256": "b0d38db56fe5278293c6897f3005aab4b404282a69baf32be36df12a9deb9299"
+    },
+    {
+      "path": "public/model-textures/lava-metal-emissive.webp",
+      "bytes": 79760,
+      "sha256": "0e12156688c4a12da987c85515b66f3b2fb25facd2f4b69f2fee879155784b3f"
+    }
+  ]
+}

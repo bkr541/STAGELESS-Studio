@@ -14,6 +14,7 @@ export async function loadModelMaterialPreset(id: string): Promise<MeshPhysicalM
 }
 export function materialPresetWarnings(id: string): string[] {
   if (id === 'Alien Stone') return ['Baked color, glow and surface detail. Blender subsurface shading and true displacement are approximated; the model’s shape stays unchanged.']
+  if (id === 'Lava Metal') return ['Baked from a procedural Blender material (CC0). The glow is baked at display brightness and does not light other surfaces; the model’s shape stays unchanged.']
   if (id === 'Gray Diagonal Ribbed Rock') return ['Baked surface detail follows the supplied Blender material. True displacement and silhouette changes are not applied to the model.']
   return []
 }

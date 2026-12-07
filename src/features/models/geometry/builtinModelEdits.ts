@@ -79,6 +79,7 @@ export function createBuiltinModelEdit(group: Group, stats: ModelGeometryStats) 
   const originalMaps = materials.map(material => material.map)
   const originalNormals = materials.map(material => material.normalMap)
   const originalRoughness = materials.map(material => material.roughnessMap)
+  const originalMetalness = materials.map(material => material.metalnessMap)
   const originalEmissionMaps = materials.map(material => material.emissiveMap)
   const originalEmissionColors = materials.map(material => material.emissive.clone())
   const originalEmissionIntensity = materials.map(material => material.emissiveIntensity)
@@ -148,9 +149,10 @@ export function createBuiltinModelEdit(group: Group, stats: ModelGeometryStats) 
   function swapTexture(index: number, texture: Texture | null, surface?: ModelTextureSet) {
     const material = materials[index]
     if (material.map === texture) return false
-    const previous = [material.map, material.normalMap, material.roughnessMap, material.emissiveMap]
-    const originals = [originalMaps[index], originalNormals[index], originalRoughness[index], originalEmissionMaps[index]]
+    const previous = [material.map, material.normalMap, material.roughnessMap, material.emissiveMap, material.metalnessMap]
+    const originals = [originalMaps[index], originalNormals[index], originalRoughness[index], originalEmissionMaps[index], originalMetalness[index]]
     material.map = texture
+    material.metalnessMap = originalMetalness[index]
     material.emissiveMap = originalEmissionMaps[index]
     material.emissive.copy(originalEmissionColors[index])
     material.emissiveIntensity = originalEmissionIntensity[index]

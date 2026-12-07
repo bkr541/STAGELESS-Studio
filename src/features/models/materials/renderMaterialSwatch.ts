@@ -22,6 +22,9 @@ export async function renderMaterialSwatch(surface: { material: string } | { tex
   const material = 'material' in surface ? await loadModelMaterialPreset(surface.material) : await texturedMaterial(surface.texture)
   const geometry = new SphereGeometry(1, 96, 64)
   try {
+    // The app's maps follow the glTF convention (V runs downward); Three's sphere runs it upward.
+    const uv = geometry.getAttribute('uv')
+    for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i))
     // Imported materials may read a second or later UV channel.
     for (const channel of [1, 2, 3]) geometry.setAttribute(`uv${channel}`, geometry.getAttribute('uv'))
     for (const value of Object.values(material)) {

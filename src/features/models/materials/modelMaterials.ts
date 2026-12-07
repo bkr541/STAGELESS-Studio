@@ -14,6 +14,7 @@ export const MODEL_MATERIAL_PRESETS = {
   Clay: { color: '#bb7964', metalness: 0, roughness: 1, opacity: 1, emissive: '#000000' },
   'Gray Diagonal Ribbed Rock': { color: '#ffffff', metalness: 0, roughness: 1, opacity: 1, emissive: '#000000', textureId: 'gray-diagonal-ribbed-rock' },
   'Alien Stone': { color: '#ffffff', metalness: 0, roughness: 1, opacity: 1, emissive: '#ffffff', textureId: 'alien-stone' },
+  'Lava Metal': { color: '#ffffff', metalness: 1, roughness: 1, opacity: 1, emissive: '#ffffff', textureId: 'lava-metal' },
   Slate: { color: '#ffffff', metalness: 0, roughness: 0.87, opacity: 1, emissive: '#000000', textureId: 'slate' },
   'Rough Granite': { color: '#ffffff', metalness: 0, roughness: 0.94, opacity: 1, emissive: '#000000', textureId: 'rough-granite' },
 } satisfies Record<string, Omit<ModelGeneratorRecipe['materials'][number], 'region'>>

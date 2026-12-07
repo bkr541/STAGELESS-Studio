@@ -1,5 +1,6 @@
 export const MODEL_TEXTURES = {
   'alien-stone': 'Alien Stone',
+  'lava-metal': 'Lava Metal',
   'gray-diagonal-ribbed-rock': 'Gray Diagonal Ribbed Rock',
   slate: 'Slate',
   'rough-granite': 'Rough Granite',
@@ -22,6 +23,7 @@ export type ModelTextureId = keyof typeof MODEL_TEXTURES
 export function stoneMaterialDefaults(id: ModelTextureId | undefined) {
   if (id === 'gray-diagonal-ribbed-rock') return { color: '#ffffff', metalness: 0, roughness: 1, emissive: '#000000' }
   if (id === 'alien-stone') return { color: '#ffffff', metalness: 0, roughness: 1, emissive: '#ffffff' }
+  if (id === 'lava-metal') return { color: '#ffffff', metalness: 1, roughness: 1, emissive: '#ffffff' }
   return id === 'slate' || id === 'rough-granite'
     ? { color: '#ffffff', metalness: 0, roughness: id === 'slate' ? 0.87 : 0.94 }
     : undefined
@@ -35,9 +37,13 @@ export function modelTextureUrl(id: ModelTextureId): string {
   return `${import.meta.env.BASE_URL}model-textures/${id}.webp`
 }
 
-/** Textures offered by the Surface texture control. The excluded two are complete surfaces, offered as materials. */
-export const SURFACE_TEXTURE_IDS = (Object.keys(MODEL_TEXTURES) as ModelTextureId[])
-  .filter(id => id !== 'alien-stone' && id !== 'gray-diagonal-ribbed-rock')
+/** Complete surfaces: offered as materials (under the same name), not by the Surface texture control. */
+export function isMaterialOnlyTexture(id: ModelTextureId | undefined): id is 'alien-stone' | 'gray-diagonal-ribbed-rock' | 'lava-metal' {
+  return id === 'alien-stone' || id === 'gray-diagonal-ribbed-rock' || id === 'lava-metal'
+}
+
+/** Textures offered by the Surface texture control. */
+export const SURFACE_TEXTURE_IDS = (Object.keys(MODEL_TEXTURES) as ModelTextureId[]).filter(id => !isMaterialOnlyTexture(id))
 
 /** Pre-rendered library thumbnail (scripts/model-assets/render-material-swatches.mjs). */
 export function modelSwatchUrl(kind: 'materials' | 'textures', id: string): string {
