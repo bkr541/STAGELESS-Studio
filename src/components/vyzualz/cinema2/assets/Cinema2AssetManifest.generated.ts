@@ -508,7 +508,7 @@ export const CINEMA2_ASSET_RECORDS = [
     "kind": "model",
     "compression": "none",
     "license": "CC-BY-NC-4.0",
-    "attribution": "Crystal stone (rock) by GenEugene (https://sketchfab.com/geneugene), CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/). Source: https://sketchfab.com/3d-models/crystal-stone-rock-1ad829e2f464446fa4945562ab611255. Owner-supplied GLB retained byte-for-byte. FAULTLINE reuses Stone_low_1 albedo, normal, occlusion/roughness/metallic and emissive maps on procedural glyph fragments; the rock mesh is a material source, not a replacement for typed text.",
+    "attribution": "Crystal stone (rock) by GenEugene (https://sketchfab.com/geneugene), CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/). Source: https://sketchfab.com/3d-models/crystal-stone-rock-1ad829e2f464446fa4945562ab611255. Owner-supplied GLB retained byte-for-byte. Preserved legacy FAULTLINE material source; the Tectonic Divide default uses procedural graphite and does not acquire this asset or its embedded maps.",
     "files": {
       "high": {
         "url": "/cinema2/models/faultline-crystal-stone.glb",

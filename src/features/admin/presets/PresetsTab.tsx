@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { WorkspaceSurface } from '../../../components/vyzualz/layout/FloatingWorkspace'
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
 import { DrawerNotice } from '../../../components/vyzualz/shared/DrawerNotice'
-import { UnderlineTabs } from '../../../components/vyzualz/react/controls/UnderlineTabs'
 import { PRESET_MANAGER_PRESETS } from '../../../components/vyzualz/presetManager/presetManagerCatalog'
 import type { PresetMetadataRow } from '../../presetCatalog/presetMetadata'
 import { buildAdminPresets, recordKey, type AdminPreset, type CatalogPack, type CatalogPackEdit, type PackMember, type PresetTrait, type PresetTraitEdit, type TraitAssignment } from './presetAdmin'
@@ -11,14 +10,13 @@ import { PresetCatalogPane, type SaveManyResult } from './PresetCatalogPane'
 import { TraitPane, type NewTrait } from './TraitPane'
 import { addPackMember, addPackMembers, addTraitAssignment, addTraitAssignments, createPack, createTrait, deletePack, deleteTrait, deleteTraits, loadPackMembers, loadPacks, loadPresetMetadata, loadTraitAssignments, loadTraits, movePackMember, removePackMember, removePackMembers, removeTraitAssignment, removeTraitAssignments, savePresetMetadata, updatePack, updateTrait, uploadPackArtwork } from './presetsApi'
 
-type Section = 'presets' | 'packs' | 'traits'
+export type CatalogSection = 'scenes' | 'packs' | 'traits'
 
 /**
  * Preset Catalog Manager: the presets the app ships, across every engine, with their metadata and the packs they are in. It edits existing presets and
  * packs only; nothing here uploads, downloads or distributes a preset file.
  */
-export function PresetsTab() {
-  const [section, setSection] = useState<Section>('presets')
+export function PresetsTab({ section }: { section: CatalogSection }) {
   const [rows, setRows] = useState<readonly PresetMetadataRow[]>([])
   const [packs, setPacks] = useState<readonly CatalogPack[]>([])
   const [members, setMembers] = useState<readonly PackMember[]>([])
@@ -179,27 +177,24 @@ export function PresetsTab() {
     },
   }
 
-  const sections = <UnderlineTabs ariaLabel="Scene catalog sections" activeTab={section} onChange={setSection} tabs={[{ id: 'presets', label: 'Scenes' }, { id: 'packs', label: 'Packs' }, { id: 'traits', label: 'Traits' }]} className="pmv-tabs vz-filter-tabs dv-underline-tabs--equal adm-subtabs" />
   const notices = <>
     {status === 'error' && <DrawerNotice tone="warning" title="The catalog could not be loaded" role="alert">{error} <IconChipButton onClick={load}>Try again</IconChipButton></DrawerNotice>}
-    {status === 'loading' && <p className="adm-empty" role="status">Loading the catalog…</p>}
+    {status === 'loading' && <p className="adm-empty adm-pad" role="status">Loading the catalog…</p>}
   </>
 
   if (status !== 'ready') {
     return (
-      <WorkspaceSurface className="adm-surface adm-presets">
-        {sections}
+      <WorkspaceSurface className="adm-surface">
         {notices}
       </WorkspaceSurface>
     )
   }
-  // One stationary catalog window; both content groups stay mounted so drafts survive tab switches.
+  // One stationary catalog window; all three pages stay mounted so drafts survive moving between them in the sidebar.
   return (
     <WorkspaceSurface className="adm-surface adm-catalog-shell">
-      {sections}
       <div className="adm-catalog-panels">
-        <div className="adm-pane" data-active={section === 'presets'} aria-hidden={section !== 'presets'} ref={element => { element?.toggleAttribute('inert', section !== 'presets') }}>
-          <PresetCatalogPane presets={presets} packs={packs} traits={traits} active={section === 'presets'} {...handlers} {...traitHandlers} />
+        <div className="adm-pane" data-active={section === 'scenes'} aria-hidden={section !== 'scenes'} ref={element => { element?.toggleAttribute('inert', section !== 'scenes') }}>
+          <PresetCatalogPane presets={presets} packs={packs} traits={traits} active={section === 'scenes'} {...handlers} {...traitHandlers} />
         </div>
         <div className="adm-pane" data-active={section === 'packs'} aria-hidden={section !== 'packs'} ref={element => { element?.toggleAttribute('inert', section !== 'packs') }}>
           <PackPane presets={presets} packs={packs} members={members} active={section === 'packs'} {...packHandlers} />

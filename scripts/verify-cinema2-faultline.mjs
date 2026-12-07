@@ -6,7 +6,7 @@ import { resolve, join } from 'node:path'
 import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
 import sharp from 'sharp'
-const rockReview=process.argv.includes('--rock')
+const rockReview=process.argv.includes('--rock') // Legacy CLI alias; no GLB is loaded by the default scene.
 const output=resolve(rockReview?'artifacts/cinema2-faultline/rock-review':'artifacts/cinema2-faultline')
 await mkdir(output,{recursive:true})
 const server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false},logLevel:'error'})
@@ -15,7 +15,7 @@ const checks=[],errors=[]
 try {
   await server.listen()
   browser=await chromium.launch({headless:true,args:['--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--use-angle=swiftshader']})
-  const page=await browser.newPage({viewport:(process.argv.includes('--visual')||rockReview)?{width:1440,height:810}:{width:960,height:540},deviceScaleFactor:1})
+  const page=await browser.newPage({viewport:{width:1600,height:900},deviceScaleFactor:1})
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
   page.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource|CONTEXT_LOST_WEBGL/.test(m.text())){errors.push(m.text());console.error(m.text())}})
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/src/test/browser/cinema2-submerge-production.html?preset=faultline&auto=off&reviewFps=4`)
@@ -31,15 +31,18 @@ try {
   const different=(name,a,b,min=.008)=>{const d=delta(a,b);assert(d>min,`${name}: pixel delta ${d}`);checks.push({name,delta:d})}
   let status=await api('prepare')
   await writeFile(join(output,'initial-status.json'),JSON.stringify(status,null,2))
+  const initialModules=status.modules
+  assert.equal(status.modules.modules[0].inspection.materialMode,'procedural-graphite')
+  assert.deepEqual(status.modules.modules[0].inspection.requiredAssetIds,[])
   const hero=await capture('hero')
   assert(hero.some(value=>value>60))
   if(process.argv.includes('--visual')||rockReview) {
-    assert.equal(status.modules.modules[0].inspection.rockMaterialLoaded,true,'native material source must be loaded')
+    assert.equal(status.modules.modules[0].inspection.materialMode,'procedural-graphite','native graphite material must be ready')
     await api('setParameters',{text:'TIPS',pattern:'rupture','camera-motion':false})
     await capture('refined-hero')
     await api('setParameters',{'fracture-spread':0,'seam-width':.14,pattern:'suspension'})
     await capture('refined-intact')
-    await api('setParameters',{'fracture-spread':.52,pattern:'fragment'})
+    await api('setParameters',{'fracture-spread':.60,pattern:'fragment'})
     await capture('refined-separated')
     await api('setParameters',{motion:0,'fracture-spread':.15,pattern:'suspension'})
     await api('setMusic',{active:true,bpm:150,energy:0,bass:0,high:0,build:0})
@@ -48,7 +51,7 @@ try {
     await api('setParameters',{emission:0,bloom:0}); await capture('refined-unlit')
     if(rockReview) {
       const defaults=JSON.parse(status.authored).values
-      await api('setParameters',{emission:.58,bloom:.25})
+      await api('setParameters',{emission:.38,bloom:.20})
       for(const name of ['background','structural','primary','secondary','accent']) {
         const before=await capture(`material-${name}-before`)
         await api('setParameters',{[name]:[.9,.22,.08,1]})
@@ -59,14 +62,38 @@ try {
       const frozen=await capture('material-paused');await api('advanceBy',.5)
       assert.equal(delta(frozen,await capture('material-pause-held')),0)
       const restored=await api('restoreContext')
-      assert.equal(restored.modules.modules[0].inspection.rockMaterialLoaded,true)
+      assert.equal(restored.modules.modules[0].inspection.materialMode,'procedural-graphite')
       await capture('material-context-restored')
       checks.push({name:'imported material maps survive pause and context restoration'})
     }
     assert.equal(errors.length,0,errors.join('\n'))
     await writeFile(join(output,'visual-v2.json'),JSON.stringify({checks,status:await api('status'),errors},null,2))
-    await sharp(join(output,'hero.png')).resize(480,270).webp({quality:86}).toFile('public/preset-artwork/drmvyz.cinema2.faultline.webp')
+    if(process.argv.includes('--update-artwork'))await sharp(join(output,'hero.png')).resize(480,270).webp({quality:86}).toFile('public/preset-artwork/drmvyz.cinema2.faultline.webp')
     console.log('FAULTLINE revised visual core rendered')
+  } else if(process.argv.includes('--structural')) {
+    if(!process.argv.includes('--flow-only')){
+    await api('setParameters',{'camera-motion':false,text:'STAGELESS STUDIO',layout:'depth'})
+    await capture('layout-depth-final')
+    await api('setParameters',{text:'FAULTLINE',layout:'unified',emission:0,bloom:0,dust:0,debris:0,shockwave:0})
+    await api('setMusic',{active:true,bpm:150,energy:.8,bass:.8,build:.9,event:'drop',eventId:991},.1)
+    await api('advanceBy',.5)
+    const quiet=await capture('shockwave-zero')
+    await api('setParameters',{shockwave:1});await api('advanceBy',.2)
+    different('shared structural shockwave',quiet,await capture('shockwave-one'))
+    }
+    await api('setMusic',{active:true,bpm:150,energy:0,bass:0,high:0,build:0,event:undefined})
+    await api('setParameters',{'camera-motion':false,motion:0,reactivity:0,emission:0,bloom:0,finish:0,reflection:0,dust:0,debris:0,'fracture-spread':0,'seam-width':.06,pattern:'suspension'})
+    await api('advanceBy',2)
+    const coldFlow=await capture('isolated-flow-zero-a');await api('advanceBy',.4)
+    const baseline=delta(coldFlow,await capture('isolated-flow-zero-b'))
+    assert(baseline<.02,`held structural baseline drift: ${baseline}`)
+    checks.push({name:'held structural baseline',delta:baseline})
+    await api('setParameters',{emission:.38})
+    const flow=await capture('isolated-flow-a');await api('advanceBy',.4)
+    different('isolated seam flow with structure, camera and music response held',flow,await capture('isolated-flow-b'),Math.max(.002,baseline*3))
+    assert.equal(errors.length,0,errors.join('\n'))
+    await writeFile(join(output,'structural-results.json'),JSON.stringify({checks,errors,status:await api('status')},null,2))
+    console.log('FAULTLINE final structural checks passed')
   } else if(process.argv.includes('--budgets')) {
     const budgets={high:status}
     for(const quality of ['medium','low']){
@@ -82,16 +109,24 @@ try {
   else {
     const defaults=JSON.parse(status.authored).values
     const restore=()=>api('setParameters',Object.fromEntries(Object.entries(defaults).filter(([k])=>k.startsWith('faultline-')).map(([k,v])=>[k.slice(10),v])))
+    if(process.argv.includes('--resume-compatibility')){
+      const rupture=await sharp(join(output,'pattern-rupture.png')).removeAlpha().raw().toBuffer()
+      for(const pattern of ['seismic','collapse','fragment','reconstruction','aftershock','shear','suspension','fault-wave','lockstep'])different(`${pattern} remains distinct with emission and bloom disabled`,rupture,await sharp(join(output,`pattern-${pattern}.png`)).removeAlpha().raw().toBuffer())
+    }else{
+    await api('setParameters',{emission:0,bloom:0})
+    let unlitRupture
     for(const pattern of ['rupture','seismic','collapse','fragment','reconstruction','aftershock','shear','suspension','fault-wave','lockstep']) {
       await api('setParameters',{pattern});await api('advanceBy',.8)
       const pixels=await capture(`pattern-${pattern}`)
-      if(pattern!=='rupture')different(pattern,hero,pixels)
+      if(pattern==='rupture')unlitRupture=pixels
+      else different(`${pattern} remains distinct with emission and bloom disabled`,unlitRupture,pixels)
       console.log('Rendered',pattern)
     }
     await restore();await api('setParameters',{emission:0,bloom:0,debris:0,dust:0,'fracture-spread':0,'seam-width':0});await capture('cold')
     await api('setParameters',{emission:.62,pattern:'fragment'});await api('advanceBy',.8);await capture('peak')
     await api('setParameters',{pattern:'reconstruction'});await api('advanceBy',.8);await capture('reconstruction')
     await restore()
+    }
     for(const text of ['A','DVYDRM','SAY IT','STAGELESS STUDIO','B8O0','Bass 2026!','A LONG ARTIST NAME 2026','Été','   ','']){
       await api('setParameters',{text});await page.waitForTimeout(110);await api('advanceBy',.05)
       status=await api('status');assert(!JSON.stringify(status.camera).includes('null'),'finite camera')
@@ -110,6 +145,9 @@ try {
     }
     await api('setMusic',{active:true,bpm:150,energy:.8,bass:.8,sectionType:'build',build:.9})
     await api('advanceBy',2);await capture('build')
+    await api('setParameters',{motion:0,'fracture-spread':.02,'seam-width':.06,pattern:'suspension'});const heldFlow=await capture('flow-held-a')
+    await api('advanceBy',.4);different('stress flows with structural motion held',heldFlow,await capture('flow-held-b'),.001)
+    await api('setParameters',{motion:.75,'fracture-spread':.6});
     await api('setParameters',{'auto-performance':true});await api('advanceBy',2)
     await api('setMusic',{event:'drop',eventId:42,sectionType:'drop'},.25);await api('advanceBy',.5);await capture('impact')
     const automatic=await api('status');assert.equal(automatic.modules.modules[0].inspection.patternControlsAutomatic,true)
@@ -118,11 +156,22 @@ try {
     await api('setMusic',{paused:true,event:undefined});const frozen=await capture('paused');await api('advanceBy',1);assert.equal(delta(frozen,await capture('paused-later')),0);checks.push({name:'pause freezes fragments, particles and camera'})
     await api('setParameters',{reactivity:0,debris:0,dust:0});await capture('effects-off')
     await page.setViewportSize({width:540,height:960});await api('resize',540,960);await capture('portrait')
-    await api('restoreContext');await capture('context-restored')
+    const restored=await api('restoreContext');await capture('context-restored')
+    assert.deepEqual(restored.modules.modules[0].inspection.requiredAssetIds,[])
+    const budgets={high:initialModules}
+    await page.setViewportSize({width:1600,height:900})
+    for(const quality of ['medium','low']){
+      await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/src/test/browser/cinema2-submerge-production.html?preset=faultline&auto=off&reviewFps=4&quality=${quality}`)
+      await page.waitForFunction(()=>window.__faultline)
+      const tier=await api('prepare');budgets[quality]=tier.modules
+      assert.equal(tier.modules.modules[0].inspection.fragmentCount,quality==='low'?54:63)
+      await capture(`quality-${quality}`)
+    }
+    await writeFile(join(output,'budgets.json'),JSON.stringify(budgets,null,2))
     assert.equal(errors.length,0,errors.join('\n'))
     status=await api('status')
     await writeFile(join(output,'results.json'),JSON.stringify({checks,status,errors,renderer:'Chromium SwiftShader; not a hardware FPS claim'},null,2))
-    await sharp(join(output,'hero.png')).resize(480,270).webp({quality:86}).toFile('public/preset-artwork/drmvyz.cinema2.faultline.webp')
+    if(process.argv.includes('--update-artwork'))await sharp(join(output,'hero.png')).resize(480,270).webp({quality:86}).toFile('public/preset-artwork/drmvyz.cinema2.faultline.webp')
     console.log(`FAULTLINE: ${checks.length} rendered checks passed; evidence in ${output}`)
   }
 } finally {await browser?.close();await server.close()}

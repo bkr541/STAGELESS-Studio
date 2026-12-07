@@ -47,7 +47,7 @@ export function resolveFaultlineLayout(settings: FaultlineTextSettings) {
     const right = Math.max(...group.map(g => g.x + (g.metric.maxX - g.metric.minX) / 2))
     const bottom = Math.min(...group.map(g => g.metric.minY))
     const height = Math.max(...group.map(g => g.metric.maxY)) - bottom
-    const scale = Math.min(settings.size * 2, (mode === 'orbit' ? 5 / Math.max(2, words.length) : 5.4) / Math.max(.01, right - left), 1.65 / Math.max(.01, height))
+    const scale = Math.min(settings.size * 2, (mode === 'orbit' ? 5 / Math.max(2, words.length) : 6.8) / Math.max(.01, right - left), 2.1 / Math.max(.01, height))
     return { group, left, right, bottom, scale }
   })
   for (const [wi, { group, left, right, bottom, scale }] of groups.entries()) {
@@ -68,6 +68,12 @@ export function resolveFaultlineLayout(settings: FaultlineTextSettings) {
   if (!glyphs.length) { min.splice(0, 3, -.5, FAULTLINE_FLOOR, -.5); max.splice(0, 3, .5, FAULTLINE_FLOOR + 1, .5) }
   return { glyphs, words, mode, replacementCount, truncated: Array.from(settings.text).length > 64, bounds: { min, max } }
 }
+/** Shared with the actual fragment clamps: a fitted camera never guesses travel. */
+export function faultlineTravelEnvelope(layout: ReturnType<typeof resolveFaultlineLayout>, spread: number, rotation: number): readonly [number, number, number] {
+  const height = Math.max(.1, ...layout.glyphs.map(g => (g.metric.maxY - g.metric.minY) * g.scale))
+  const travel = height * (.018 + spread * .075 + rotation * .025)
+  return [travel, travel * 1.4, travel * .75]
+}
 export function createFaultlineCameraFraming(state: Cinema2ParameterState): () => Readonly<Cinema2CameraFraming> {
   let revision = -1, cached: Readonly<Cinema2CameraFraming>
   const get = (name: string) => state.getValue(`faultline-${name}` as Cinema2ParameterId)
@@ -76,13 +82,19 @@ export function createFaultlineCameraFraming(state: Cinema2ParameterState): () =
     if (revision === state.getPersistentRevision()) return cached
     revision = state.getPersistentRevision()
     const l = resolveFaultlineLayout({ text: String(get('text') ?? ''), font: get('font') === 'stageless' ? 'stageless' : 'anton',
-      tracking: n('tracking', .02), spacing: n('word-spacing', .84), size: n('glyph-scale', .85), layout: get('layout') })
-    // Union of every allowed fragment/orbit pose. Framing never follows a single transient piece.
-    const margin = .65 + n('fracture-spread', .52) * .35
-    cached = { min: [l.bounds.min[0] - margin, FAULTLINE_FLOOR, l.bounds.min[2] - margin],
-      max: [l.bounds.max[0] + margin, l.bounds.max[1] + margin, l.bounds.max[2] + margin],
-      target: [(l.bounds.min[0] + l.bounds.max[0]) / 2, (l.bounds.min[1] + l.bounds.max[1]) / 2, 0],
-      basePosition: l.mode === 'depth' || l.mode === 'offset' ? [.3, 4.1, 7.2] : [1.45, 1.0, 5.6], orbitArcDegrees: 10 }
+      tracking: n('tracking', .025), spacing: n('word-spacing', .84), size: n('glyph-scale', 1.15), layout: get('layout') })
+    // The shared runtime supplies its own 10% edge safety. Use the real extrusion
+    // and bounded travel instead of the old fixed .6-depth box + oversized margin.
+    const travel = faultlineTravelEnvelope(l, n('fracture-spread', .60), n('fragment-rotation', .22))
+    const halfDepth = (.08 + n('extrusion-depth', .65) * .65) / 2
+    const maxScale = Math.max(.1,...l.glyphs.map(g=>g.scale))
+    const depthPadding = halfDepth * maxScale + travel[2]
+    const orbit = l.mode === 'orbit' ? Math.hypot(Math.max(Math.abs(l.bounds.min[0]),Math.abs(l.bounds.max[0])),Math.max(Math.abs(l.bounds.min[2]),Math.abs(l.bounds.max[2]))) : 0
+    const height = l.bounds.max[1]-l.bounds.min[1]
+    cached = { min: [Math.min(l.bounds.min[0],-orbit)-travel[0], FAULTLINE_FLOOR, orbit ? -orbit-depthPadding : Math.min(0,...l.glyphs.map(g=>g.z))-depthPadding],
+      max: [Math.max(l.bounds.max[0],orbit)+travel[0],l.bounds.max[1]+travel[1],orbit ? orbit+depthPadding : Math.max(0,...l.glyphs.map(g=>g.z))+depthPadding],
+      target: [(l.bounds.min[0]+l.bounds.max[0])/2, (l.bounds.min[1]+l.bounds.max[1])/2+height*.12, 0],
+      basePosition: l.mode === 'depth' || l.mode === 'offset' ? [.3,5.8,7.2] : [.42,.85,6.6], orbitArcDegrees: 3 }
     return cached
   }
 }

@@ -2,29 +2,26 @@ import type * as T from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import type { Cinema2RenderQualityLevel } from '../../contracts/Cinema2NativePresetManifest'
 import { buildFaultlineCells, faultlineSeed, type FaultlineCell } from './Cinema2FaultlineGeometry'
-import { FAULTLINE_FLOOR as FLOOR, resolveFaultlineLayout, type FaultlineGlyph, type FaultlineMetric } from './Cinema2FaultlineTypography'
+import { FAULTLINE_FLOOR as FLOOR, resolveFaultlineLayout, type FaultlineGlyph } from './Cinema2FaultlineTypography'
+import { Cinema2FaultlineEnvironment } from './Cinema2FaultlineEnvironment'
+import { faultlineTravelEnvelope } from './Cinema2FaultlineTypography'
 import { applyFaultlineStone, applyFaultlineEnergy, type FaultlineEnergyUniforms } from './Cinema2FaultlineMaterials'
 import { Cinema2FaultlinePerformance, faultlinePose, faultlineSpring } from './Cinema2FaultlinePerformance'
 interface Piece { mesh: T.Mesh; cell: FaultlineCell; position: number[]; velocity: number[] }
 interface Connection { left: Piece; right: Piece; a: readonly [number, number]; b: readonly [number, number] }
 interface Letter { root: T.Group; contact: T.Group; glyph: FaultlineGlyph; pieces: Piece[]; energy: T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>; connections: Connection[]; wordCenterX: number; wordCenterZ: number }
 const PALETTE = { background: [8/255,13/255,21/255], structural: [34/255,38/255,46/255], primary: [109/255,228/255,1], secondary: [67/255,106/255,1], accent: [215/255,244/255,1] } as const
-const STRUCTURAL_LINEAR = PALETTE.structural.map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)
 export class Cinema2FaultlineScene {
   private readonly structural: T.MeshStandardMaterial
   private readonly energyMaterial: T.MeshBasicMaterial
   private readonly energyUniforms: FaultlineEnergyUniforms
-  private readonly floorEnergy: T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>
-  private readonly floorUniforms: FaultlineEnergyUniforms
+  private readonly environment: Cinema2FaultlineEnvironment
   private readonly interior: T.MeshStandardMaterial
-  private readonly ground: T.MeshStandardMaterial
-  private readonly fissure: T.MeshStandardMaterial
   private readonly shadow: T.MeshBasicMaterial
   private readonly dustMaterial: T.MeshBasicMaterial
   private readonly chipMaterial: T.MeshStandardMaterial
   private readonly textRoot: T.Group
   private readonly stage: T.Group
-  private readonly slabs: { mesh: T.Mesh; cell: FaultlineCell }[] = []
   private readonly letters: Letter[] = []
   private readonly spill: T.PointLight[] = []
   private readonly chips: T.InstancedMesh
@@ -37,51 +34,25 @@ export class Cinema2FaultlineScene {
   private pendingAt = 0
   private tick = 0
   private disposed = false
-  private shadowStrength = .55
+  private shadowStrength = .68
   private layout: ReturnType<typeof resolveFaultlineLayout> | null = null
   rebuilds = 0
   replacementCount = 0
   truncated = false
-  constructor(private readonly library: Cinema2ThreeLibrary, private readonly root: T.Object3D, rockMaterial: T.MeshStandardMaterial) {
+  constructor(private readonly library: Cinema2ThreeLibrary, private readonly root: T.Object3D) {
     const { THREE } = library
-    this.structural = rockMaterial.clone()
-    this.interior = new THREE.MeshStandardMaterial({ metalness: .35, roughness: .34, emissiveIntensity: .5 })
-    this.ground = rockMaterial.clone()
-    this.fissure = new THREE.MeshStandardMaterial({ metalness: .25, roughness: .45 })
+    this.structural = new THREE.MeshStandardMaterial({ metalness: .24, roughness: .74 })
+    this.interior = new THREE.MeshStandardMaterial({ metalness: .16, roughness: .84, emissiveIntensity: 0 })
     this.energyMaterial = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false })
     this.energyUniforms = { time: { value: 0 }, emission: { value: 1 }, pressure: { value: 0 }, primary: { value: new THREE.Color() }, accent: { value: new THREE.Color() } }
     applyFaultlineEnergy(this.energyMaterial, this.energyUniforms)
-    applyFaultlineStone(this.structural, this.energyUniforms); applyFaultlineStone(this.ground, this.energyUniforms)
+    applyFaultlineStone(this.structural, true); applyFaultlineStone(this.interior, true)
     this.shadow = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })
     this.dustMaterial = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
-    this.chipMaterial = new THREE.MeshStandardMaterial({ metalness: .4, roughness: .42 })
+    this.chipMaterial = new THREE.MeshStandardMaterial({ metalness: .15, roughness: .82 })
     this.textRoot = new THREE.Group(); this.textRoot.name = 'faultline-editable-type'; root.add(this.textRoot)
-    this.stage = new THREE.Group(); this.stage.name = 'faultline-slab'; root.add(this.stage)
-    const slab: FaultlineMetric = { advance: 12, minX: -6, minY: -4, maxX: 6, maxY: 3, commands: [
-      ['m',-5.8,-3.2],['l',-4.5,-4],['l',4.9,-3.7],['l',6,-2.5],['l',5.6,2.5],['l',3.8,3],['l',-5.4,2.8],['z'],
-    ] }
-    for (const cell of buildFaultlineCells(THREE, slab, 14, .23, 24)) {
-      const mesh = new THREE.Mesh(cell.geometry, [this.ground, this.fissure])
-      mesh.rotation.x = -Math.PI / 2; mesh.position.set(cell.center[0] * 1.001, FLOOR - .118, -cell.center[1] * 1.001)
-      mesh.receiveShadow = true; this.stage.add(mesh); this.slabs.push({ mesh, cell })
-    }
-    const floorPositions: number[] = [], floorUv: number[] = []
-    for (const { cell } of this.slabs) for (const seam of cell.seams) {
-      if (cell.order > seam.neighbor) continue
-      const dx = seam.b[0] - seam.a[0], dy = seam.b[1] - seam.a[1], length = Math.hypot(dx, dy) || 1
-      const nx = -dy / length * .006, ny = dx / length * .006
-      for (const [point, sign] of [[seam.a,-1],[seam.a,1],[seam.b,-1],[seam.b,-1],[seam.a,1],[seam.b,1]] as const) {
-        floorPositions.push(point[0] + nx * sign, FLOOR + .002, -point[1] - ny * sign)
-        floorUv.push(point[0] * .4 + point[1] * .7, sign < 0 ? 0 : 1)
-      }
-    }
-    const floorGeometry = new THREE.BufferGeometry()
-    floorGeometry.setAttribute('position', new THREE.Float32BufferAttribute(floorPositions, 3))
-    floorGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(floorUv, 2))
-    const floorMaterial = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false })
-    this.floorUniforms = { ...this.energyUniforms, emission: { value: 0 }, primary: { value: new THREE.Color() } }
-    applyFaultlineEnergy(floorMaterial, this.floorUniforms)
-    this.floorEnergy = new THREE.Mesh(floorGeometry, floorMaterial); this.stage.add(this.floorEnergy)
+    this.stage = new THREE.Group(); this.stage.name = 'faultline-stage'; root.add(this.stage)
+    this.environment = new Cinema2FaultlineEnvironment(library, this.stage, this.energyUniforms)
     for (const sign of [-1, 1]) { const light = new THREE.PointLight(0x6de4ff, 0, 4, 2); light.position.set(sign * 2, FLOOR + .3, .45); root.add(light); this.spill.push(light) }
     this.chips = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(.018, 0), this.chipMaterial, 160)
     this.dust = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.012, 0), this.dustMaterial, 128)
@@ -96,46 +67,40 @@ export class Cinema2FaultlineScene {
   apply(p: Cinema2FaultlinePerformance, quality: Cinema2RenderQualityLevel) {
     if (this.disposed) return
     const { THREE } = this.library
-    const count = Math.min(Math.round(p.n('fragmentCount', 14, 3, 14)), quality === 'low' ? 6 : quality === 'medium' ? 10 : 14)
+    const count = Math.min(Math.round(p.n('fragmentCount', 7, 3, 14)), quality === 'low' ? 6 : quality === 'medium' ? 10 : 14)
     const settings = { text: String(p.value('text') ?? 'FAULTLINE'), font: p.value('font') === 'stageless' ? 'stageless' as const : 'anton' as const,
-      tracking: p.n('tracking', .02, -.15, .5), spacing: p.n('wordSpacing', .84, .55, 1.2), size: p.n('glyphScale', .85, .35, 1.5), layout: p.value('layout') }
-    const depth = .08 + p.n('extrusionDepth', .34) * .65
+      tracking: p.n('tracking', .025, -.15, .5), spacing: p.n('wordSpacing', .84, .55, 1.2), size: p.n('glyphScale', 1.15, .35, 1.5), layout: p.value('layout') }
+    const depth = .08 + p.n('extrusionDepth', .65) * .65
     const key = JSON.stringify([settings, count, depth])
     this.tick += p.dt
     if (key !== this.layoutKey) {
       if (key !== this.pendingKey) { this.pendingKey = key; this.pendingAt = this.tick }
       if (!this.layout || this.tick - this.pendingAt >= .09 || !p.moving) this.rebuild(settings, key, count, depth)
     }
-    const master = p.n('masterIntensity', .75), emission = p.n('emission', .58), contrast = p.n('interiorContrast', .65)
+    const master = p.n('masterIntensity', .75), emission = p.n('emission', .38), contrast = p.n('interiorContrast', .75)
     this.color(this.structural.color, 'structural', p)
-    // Preserve the imported material at the authored Structural default; palette edits tint it.
-    this.structural.color.r /= STRUCTURAL_LINEAR[0]!; this.structural.color.g /= STRUCTURAL_LINEAR[1]!; this.structural.color.b /= STRUCTURAL_LINEAR[2]!
-    this.structural.color.multiplyScalar(.2 + master * .8)
-    this.structural.emissiveIntensity = emission * master * 1.25
-    this.ground.color.copy(this.structural.color).multiplyScalar(.3)
-    this.ground.emissiveIntensity = emission * master * .055
-    this.color(this.interior.color, 'accent', p); this.interior.color.multiplyScalar(.12 + contrast * .55)
-    this.color(this.interior.emissive, 'primary', p); this.interior.emissiveIntensity = emission * master * (3.8 + p.pressure * 2.4 + p.high * .6)
+    // Lift the retained Structural palette into readable graphite albedo without
+    // adding emission. Palette edits keep their original IDs and tint authority.
+    this.structural.color.multiplyScalar(2.8 * (.2 + master * .8))
+    this.structural.emissiveIntensity = 0
+    this.interior.color.copy(this.structural.color).multiplyScalar(.5 - contrast * .28)
+    this.interior.emissiveIntensity = 0
     this.energyUniforms.time.value = p.energyTime
     this.energyUniforms.emission.value = emission * master
     this.energyUniforms.pressure.value = p.pressure
-    this.floorUniforms.emission.value = emission * master * (.04 + p.n('shockwave', .32) * p.drop * .15)
-    this.color(this.floorUniforms.primary.value, 'secondary', p)
-    this.floorEnergy.visible = emission > 0 && master > 0
     this.color(this.energyUniforms.primary.value, 'primary', p); this.color(this.energyUniforms.accent.value, 'accent', p)
-    this.interior.roughness = .65 - contrast * .4
-    this.color(this.fissure.color, 'secondary', p); this.color(this.fissure.emissive, 'secondary', p)
-    this.fissure.emissiveIntensity = master * emission * (.2 + p.drop * .8)
-    this.color(this.chipMaterial.color, 'accent', p); this.color(this.chipMaterial.emissive, 'primary', p); this.chipMaterial.emissiveIntensity = emission * master * .35
+    this.environment.apply(p, this.structural.color)
+    this.color(this.chipMaterial.color, 'accent', p); this.color(this.chipMaterial.emissive, 'primary', p); this.chipMaterial.emissiveIntensity = emission * master * .025
     this.color(this.dustMaterial.color, 'accent', p)
-    this.color(this.fog.color, 'background', p); this.fog.density = p.n('atmosphere', .1) * .055
-    for (const light of this.spill) { this.color(light.color, 'primary', p); light.intensity = p.n('lightSpill', .3) * emission * master * (2 + p.pressure * 5) }
-    this.shadowStrength = p.n('shadow', .55)
+    this.color(this.fog.color, 'background', p); this.fog.density = p.n('atmosphere', .24) * .035
+    for (const light of this.spill) { this.color(light.color, 'primary', p); light.intensity = p.n('lightSpill', .42) * emission * master * (.6 + p.pressure * 1.8) }
+    this.shadowStrength = p.n('shadow', .68)
     this.shadow.opacity = this.shadowStrength * .23
-    const spread = p.n('fractureSpread', .52), rotation = p.n('fragmentRotation', .36), seam = p.n('seamWidth', .1) * .08
+    const spread = p.n('fractureSpread', .60), rotation = p.n('fragmentRotation', .22), seam = p.n('seamWidth', .04) * .08
     const motion = p.n('motion', .75) * p.safety
     const direction = (p.n('faultDirection', .5) - .5) * Math.PI
     const dc = Math.cos(direction), ds = Math.sin(direction)
+    const envelope = faultlineTravelEnvelope(this.layout!, spread, rotation)
     const orbitPhase = (p.phase - .18) * .25
     for (const letter of this.letters) {
       const g = letter.glyph
@@ -162,13 +127,15 @@ export class Cinema2FaultlineScene {
           const w = p.weights[i]!
           tx += v[0] * w; ty += v[1] * w; tz += v[2] * w; rz += v[3] * w
         }
-        const gain = spread * 1.8 * height * p.safety * (.18 + p.pressure * 1.15)
+        const gain = spread * 1.8 * height * p.safety * (.035 + p.pressure * 1.25)
         const impulse = p.pressure * motion * height * (.08 + p.drop * .2)
         const target = [(tx * dc - ty * ds) * gain + cell.normal[0] * (seam + impulse),
           (tx * ds + ty * dc) * gain + cell.normal[1] * (seam + impulse), tz * gain + p.mid * .025 * motion, (rz * (.25 + p.pressure) + p.snare * Math.sign(localY) * .13) * rotation * p.safety]
+        // This same world-space envelope is supplied to the shared camera fit.
+        for (let a = 0; a < 3; a++) target[a] = Math.max(-envelope[a]! / g.scale, Math.min(envelope[a]! / g.scale, target[a]!))
         for (let a = 0; a < 4; a++) {
           if (p.resetFrame || !p.moving) { if (!p.paused) { piece.position[a] = target[a]!; piece.velocity[a] = 0 } }
-          else { const spring = faultlineSpring(piece.position[a]!, piece.velocity[a]!, target[a]!, 4 + p.n('reconstructionRate', .58) * 18, p.dt); piece.position[a] = spring[0]; piece.velocity[a] = spring[1] }
+          else { const spring = faultlineSpring(piece.position[a]!, piece.velocity[a]!, target[a]!, 4 + p.n('reconstructionRate', .48) * 18, p.dt); piece.position[a] = spring[0]; piece.velocity[a] = spring[1] }
         }
         const b = cell.geometry.boundingBox!, angle = piece.position[3]!
         const minRotatedY = Math.min(b.min.x * Math.sin(angle), b.max.x * Math.sin(angle)) + Math.min(b.min.y * Math.cos(angle), b.max.y * Math.cos(angle))
@@ -181,28 +148,28 @@ export class Cinema2FaultlineScene {
       letter.energy.visible = emission > 0 && master > 0
       this.updateConnections(letter, depth)
     }
-    const shock = p.n('shockwave', .32) * p.drop * motion
-    for (const { mesh, cell } of this.slabs) {
-      mesh.position.y = FLOOR - .118 + Math.sin(p.phase * 14 - cell.center[0] * dc - cell.center[1] * ds) * shock * .027
-    }
-    this.updatePool(this.chips, Math.floor(p.n('debris', .2) * (quality === 'low' ? 28 : 160)), p, false)
-    this.updatePool(this.dust, Math.floor(p.n('dust', .18) * (quality === 'low' ? 16 : 128)), p, true)
-    this.dustMaterial.opacity = p.n('dust', .18) * master * Math.min(.3, p.high * .25 + p.drop * .3 + .04)
+    this.updatePool(this.chips, Math.floor(p.n('debris', .15) * (quality === 'low' ? 28 : 160)), p, false)
+    this.updatePool(this.dust, Math.floor(p.n('dust', .20) * (quality === 'low' ? 16 : 128)), p, true)
+    this.dustMaterial.opacity = p.n('dust', .20) * master * Math.min(.3, p.high * .25 + p.drop * .3 + .04)
   }
-  private connectionVertex(positions: T.BufferAttribute, index: number, piece: Piece, point: readonly [number, number], depth: number) {
+  private seamPoint(piece: Piece, point: readonly [number, number], depth: number) {
     const x = point[0] - piece.cell.center[0], y = point[1] - piece.cell.center[1], a = piece.mesh.rotation.z
-    positions.setXYZ(index, piece.mesh.position.x + x * Math.cos(a) - y * Math.sin(a), piece.mesh.position.y + x * Math.sin(a) + y * Math.cos(a), piece.mesh.position.z + depth / 2 - .002)
+    return [piece.mesh.position.x + x * Math.cos(a) - y * Math.sin(a), piece.mesh.position.y + x * Math.sin(a) + y * Math.cos(a), piece.mesh.position.z + depth / 2 - .002]
   }
   private updateConnections(letter: Letter, depth: number) {
     const positions = letter.energy.geometry.getAttribute('position') as T.BufferAttribute
     let index = 0
     for (const seam of letter.connections) {
-      this.connectionVertex(positions, index++, seam.left, seam.a, depth)
-      this.connectionVertex(positions, index++, seam.right, seam.a, depth)
-      this.connectionVertex(positions, index++, seam.left, seam.b, depth)
-      this.connectionVertex(positions, index++, seam.left, seam.b, depth)
-      this.connectionVertex(positions, index++, seam.right, seam.a, depth)
-      this.connectionVertex(positions, index++, seam.right, seam.b, depth)
+      const la=this.seamPoint(seam.left,seam.a,depth),ra=this.seamPoint(seam.right,seam.a,depth)
+      const lb=this.seamPoint(seam.left,seam.b,depth),rb=this.seamPoint(seam.right,seam.b,depth)
+      const gap=Math.max(Math.hypot(...la.map((v,i)=>v-ra[i]!)),Math.hypot(...lb.map((v,i)=>v-rb[i]!)))
+      const attenuation=Math.max(0,1-gap*letter.glyph.scale/.075)
+      // Energy never stretches between remote pieces. At zero width the strip
+      // becomes degenerate, preserving a completely closed, unlit seam.
+      const width=Math.min(gap*.48,.0025/letter.glyph.scale)*attenuation
+      const a=la.map((v,i)=>(v+ra[i]!)*.5),b=lb.map((v,i)=>(v+rb[i]!)*.5)
+      const dx=b[0]!-a[0]!,dy=b[1]!-a[1]!,length=Math.hypot(dx,dy)||1
+      for(const [p,sign] of [[a,-1],[b,-1],[a,1],[a,1],[b,-1],[b,1]] as const) positions.setXYZ(index++,p[0]!-dy/length*width*sign,p[1]!+dx/length*width*sign,p[2]!)
     }
     positions.needsUpdate = true
   }
@@ -269,19 +236,25 @@ export class Cinema2FaultlineScene {
     for (const cells of this.cache.values()) for (const c of cells) c.geometry.dispose()
     this.cache = cache; this.letters.splice(0, this.letters.length, ...next)
     for (const letter of next) { this.textRoot.add(letter.root); this.stage.add(letter.contact) }
+    this.environment.fit(layout, depth)
     this.layout = layout; this.layoutKey = key; this.rebuilds++; this.replacementCount = layout.replacementCount; this.truncated = layout.truncated
   }
-  estimateGpuBytes() { let bytes = 0; for (const cells of this.cache.values()) for (const cell of cells) for (const a of Object.values(cell.geometry.attributes)) bytes += a.array.byteLength; return bytes }
-  inspect() { return { glyphCount: this.letters.length, fragmentCount: this.letters.reduce((n, l) => n + l.pieces.length, 0), rebuilds: this.rebuilds, replacementCount: this.replacementCount, truncated: this.truncated } }
+  estimateGpuBytes() {
+    let bytes = this.environment.estimateGpuBytes()
+    const geometries = new Set<T.BufferGeometry>([this.chips.geometry,this.dust.geometry,...this.letters.map(l=>l.energy.geometry)])
+    for (const cells of this.cache.values()) for (const cell of cells) geometries.add(cell.geometry)
+    for (const geometry of geometries) { for (const a of Object.values(geometry.attributes)) bytes += a.array.byteLength; bytes += geometry.index?.array.byteLength ?? 0 }
+    return bytes + this.chips.instanceMatrix.array.byteLength + this.dust.instanceMatrix.array.byteLength
+  }
+  inspect() { return { materialMode: 'procedural-graphite', ...this.environment.inspect(), glyphCount: this.letters.length, fragmentCount: this.letters.reduce((n, l) => n + l.pieces.length, 0), rebuilds: this.rebuilds, replacementCount: this.replacementCount, truncated: this.truncated } }
   dispose() {
     if (this.disposed) return
     this.disposed = true
     for (const cells of this.cache.values()) for (const c of cells) c.geometry.dispose()
-    for (const slab of this.slabs) slab.cell.geometry.dispose()
-    this.floorEnergy.geometry.dispose(); this.floorEnergy.material.dispose()
+    this.environment.dispose()
     for (const pool of [this.chips, this.dust]) { pool.geometry.dispose(); pool.dispose(); this.root.remove(pool) }
     for (const light of this.spill) this.root.remove(light)
-    for (const m of [this.structural, this.interior, this.ground, this.fissure, this.shadow, this.dustMaterial, this.chipMaterial, this.energyMaterial]) m.dispose()
+    for (const m of [this.structural, this.interior, this.shadow, this.dustMaterial, this.chipMaterial, this.energyMaterial]) m.dispose()
     for (const letter of this.letters) letter.energy.geometry.dispose()
     this.root.remove(this.textRoot, this.stage); this.cache.clear(); this.letters.length = 0
   }

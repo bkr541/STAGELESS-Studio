@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 /** The row height used until a real row has been measured. */
-const FALLBACK_ROW_HEIGHT = 76
+const FALLBACK_ROW_HEIGHT = 56
 /** Rows kept above and below the visible ones, so a short scroll never shows an empty gap. */
 const BUFFER_ROWS = 8
 

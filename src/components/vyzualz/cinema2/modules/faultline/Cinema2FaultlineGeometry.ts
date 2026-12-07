@@ -179,6 +179,9 @@ export function buildFaultlineCells(THREE: Cinema2ThreeLibrary['THREE'], metric:
     geometry.computeVertexNormals(); geometry.computeBoundingBox()
     const dx = cx - centerX, dy = cy - centerY, length = Math.hypot(dx, dy) || 1
     mapFaultlineRockUV(THREE, geometry, metric, [dx, dy])
+    const rest = new Float32Array(geometry.getAttribute('position').array)
+    for (let i = 0; i < rest.length; i += 3) { rest[i] += dx; rest[i + 1] += dy }
+    geometry.setAttribute('faultRest', new THREE.BufferAttribute(rest, 3))
     cells.push({ geometry, center: [dx, dy], normal: [dx / length, dy / length], order, area, seams })
   }
   return cells

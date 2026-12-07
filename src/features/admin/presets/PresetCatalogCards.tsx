@@ -57,10 +57,6 @@ export function AdminPresetTile({ preset, shown, active, checked, changed, onSel
 }
 
 /**
- * A preset as a table row, like a user in the User Accounts table: the first cell is the round select button for the bulk selection, then the preset's
- * artwork and name ("Modified" while it has unsaved changes), its engine, category and status. Clicking anywhere on the row opens it in the detail panel.
- */
-/**
  * How long a row must stay on screen before its thumbnail is drawn, so rows that only pass by during a fast scroll never start drawing theirs. A shipped image is cheap
  * and appears quickly; a live thumbnail (PixGrid scenes) is drawn by a WebGL renderer that can hold the page for a second or more per scene, so it waits until the scroll rests.
  */
@@ -91,10 +87,14 @@ function RowThumbnail({ record }: { record: PresetManagerRecord }) {
     : <span ref={holder} className="rv-preset-spotlight-thumb rv-preset-spotlight-thumb--frame adm-thumb" aria-hidden="true" />
 }
 
-/** The id of the right-hand details panel, which the Actions button in each row controls. */
+/** The id of the scene drawer, which the details button in each row opens. */
 export const CATALOG_DETAILS_ID = 'adm-catalog-details'
 
-export function AdminPresetTableRow({ preset, shown, active, checked, changed, traitLabels, detailsShown, onSelect, onToggleChecked, onToggleDetails }: CardProps & { traitLabels: readonly string[]; detailsShown: boolean; onToggleDetails: () => void }) {
+/**
+ * A preset as a table row, like a user in the User Accounts table: the bulk-selection checkbox, the preset's artwork with its name and "engine · category"
+ * ("Modified" while it has unsaved changes), then engine, category, status and traits. Clicking anywhere on the row, or its details button, opens it in the drawer.
+ */
+export function AdminPresetTableRow({ preset, shown, active, checked, changed, traitLabels, detailsShown, onSelect, onToggleChecked }: CardProps & { traitLabels: readonly string[]; detailsShown: boolean }) {
   const record = shown.record
   const traits = traitLabels.join(', ')
   return (
@@ -103,23 +103,22 @@ export function AdminPresetTableRow({ preset, shown, active, checked, changed, t
         <input className="adm-checkbox" type="checkbox" checked={checked} onChange={onToggleChecked} aria-label={`Select ${shown.name} for bulk actions`} />
       </td>
       <td className="adm-cell-scene">
-        <button type="button" className="adm-row-button" aria-pressed={active} aria-label={`Select ${shown.name}`} onClick={event => { event.stopPropagation(); onSelect() }}>
+        <button type="button" className="adm-row-button adm-identity" aria-pressed={active} aria-label={`Select ${shown.name}`} onClick={event => { event.stopPropagation(); onSelect() }}>
           <RowThumbnail record={record} />
-          <span className="adm-row-text">
-            <span className="adm-row-name" title={shown.name}>{shown.name}</span>
-            {changed && <span className="adm-modified" title="Has changes that are not saved yet">Modified</span>}
+          <span className="adm-identity-text">
+            <strong className="adm-row-name" title={shown.name}>{shown.name}</strong>
+            <small>{record.engineName} · {record.category}{changed && <span className="adm-modified" title="Has changes that are not saved yet">Modified</span>}</small>
           </span>
         </button>
       </td>
+      <td>{record.engineName}</td>
+      <td className="adm-ellipsis" title={record.category}>{record.category}</td>
       <td><span className="adm-status-cell"><StatusBadge status={preset.status} />{preset.disabled && <SwitchedOffBadge />}</span></td>
-      <td className="adm-cell-muted adm-cell-description" title={shown.description || undefined}>{shown.description ? <span className="adm-clamp">{shown.description}</span> : <span className="adm-cell-empty">—</span>}</td>
-      <td className="adm-cell-muted">{record.engineName}</td>
-      <td className="adm-cell-muted adm-ellipsis" title={preset.category}>{shown.record.category}</td>
-      <td className="adm-cell-muted adm-cell-traits" title={traits || undefined}>{traits || <span className="adm-cell-empty">—</span>}</td>
+      <td className="adm-cell-traits" title={traits || undefined}>{traitLabels.length > 0 ? <span className="adm-trait-tags">{traitLabels.map(label => <span key={label} className="adm-trait-tag">{label}</span>)}</span> : <span className="adm-cell-empty">—</span>}</td>
       <td className="adm-cell-actions" onClick={event => event.stopPropagation()}>
-        <button type="button" className="adm-row-action" aria-expanded={detailsShown} aria-controls={CATALOG_DETAILS_ID}
-          aria-label={detailsShown ? `Hide details for ${shown.name}` : `Show details for ${shown.name}`} title={detailsShown ? 'Hide details' : 'Show details'} onClick={onToggleDetails}>
-          <AppIcon kind={detailsShown ? 'panelRightFilled' : 'panelRight'} size={18} color="currentColor" aria-hidden="true" />
+        <button type="button" className="adm-row-action" aria-expanded={detailsShown} aria-controls={detailsShown ? CATALOG_DETAILS_ID : undefined}
+          aria-label={`Show details for ${shown.name}`} title="Show details" onClick={onSelect}>
+          <AppIcon kind="more" size={16} color="currentColor" aria-hidden="true" />
         </button>
       </td>
     </tr>

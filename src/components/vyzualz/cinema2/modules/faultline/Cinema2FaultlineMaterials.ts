@@ -1,28 +1,29 @@
 import type * as T from 'three'
-/** The supplied rock's actual PBR maps replace the previous synthetic grain.
- * Keep its albedo/normal/ORM sampling intact. Recolor its baked emissive mineral
- * regions through the existing palette and advect light along the authored map. */
-export function applyFaultlineStone(material: T.MeshStandardMaterial, uniforms: FaultlineEnergyUniforms) {
+/** Rest-space grain remains continuous when neighboring glyph fragments close. */
+export function applyFaultlineStone(material: T.MeshStandardMaterial, fragment = false) {
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { faultTime: uniforms.time, faultPrimary: uniforms.primary, faultAccent: uniforms.accent, faultStoneEmission: { get value() { return material.emissiveIntensity } } })
-    shader.fragmentShader = `uniform float faultTime,faultStoneEmission; uniform vec3 faultPrimary,faultAccent;
-${shader.fragmentShader}`
-      .replace('#include <emissivemap_fragment>', `
-        #ifdef USE_EMISSIVEMAP
-          vec3 mineral=texture2D(emissiveMap,vEmissiveMapUv).rgb;
-          float flow=0.85+0.3*sin(vEmissiveMapUv.x*47.0+vEmissiveMapUv.y*23.0-faultTime*3.4);
-          totalEmissiveRadiance=faultStoneEmission*(faultPrimary*mineral.b*flow+faultAccent*mineral.r*0.65);
-        #endif
-      `)
+    shader.vertexShader = `${fragment ? 'attribute vec3 faultRest;' : ''} varying vec3 vFaultRest; varying vec3 vFaultNormal;\n${shader.vertexShader}`
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvFaultRest=${fragment ? 'faultRest' : 'position'}; vFaultNormal=normal;`)
+    shader.fragmentShader = `varying vec3 vFaultRest; varying vec3 vFaultNormal;
+      float faultGrain(vec3 p) { return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }
+      float faultNoise(vec3 p) { vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+        return mix(mix(mix(faultGrain(i),faultGrain(i+vec3(1,0,0)),f.x),mix(faultGrain(i+vec3(0,1,0)),faultGrain(i+vec3(1,1,0)),f.x),f.y),
+          mix(mix(faultGrain(i+vec3(0,0,1)),faultGrain(i+vec3(1,0,1)),f.x),mix(faultGrain(i+vec3(0,1,1)),faultGrain(i+vec3(1,1,1)),f.x),f.y),f.z); }
+      ${shader.fragmentShader}`
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float grain=faultNoise(vFaultRest*190.0), mineral=faultNoise(vFaultRest*5.7);
+        float side=${fragment ? 'mix(0.68,1.0,smoothstep(0.65,0.98,abs(vFaultNormal.z)))' : '1.0'};
+        diffuseColor.rgb*=side*(0.88+mineral*0.16+(grain-0.5)*0.12);`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor=clamp(roughnessFactor+(grain-0.5)*0.09+(mineral-0.5)*0.04,0.65,0.9);`)
   }
-  material.customProgramCacheKey = () => 'faultline-artifact-stone-v1'
+  material.customProgramCacheKey = () => `faultline-graphite-v2-${fragment}`
 }
 export interface FaultlineEnergyUniforms {
   time: { value: number }; emission: { value: number }; pressure: { value: number }
   primary: { value: T.Color }; accent: { value: T.Color }
 }
-/** HDR energy belongs to the physical connective seam ribbons and exposed walls.
- * Motion is an advected field along the ribbon, with bright moving filaments. */
+/** Narrow stress filaments; geometry collapses across separated neighbors. */
 export function applyFaultlineEnergy(material: T.MeshBasicMaterial, uniforms: FaultlineEnergyUniforms) {
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { faultTime: uniforms.time, faultEmission: uniforms.emission,
@@ -33,11 +34,10 @@ export function applyFaultlineEnergy(material: T.MeshBasicMaterial, uniforms: Fa
       uniform float faultTime,faultEmission,faultPressure; uniform vec3 faultPrimary,faultAccent;
       ${shader.fragmentShader}`.replace('#include <color_fragment>', `#include <color_fragment>
       float route=vFaultlineFlow.x;
-      float traveling=pow(0.5+0.5*sin(route*37.0-faultTime*7.0+sin(route*13.0-faultTime*2.1)),8.0);
-      float filament=pow(1.0-abs(vFaultlineFlow.y*2.0-1.0),2.0);
-      float plasma=0.78+0.32*sin(route*17.0+faultTime*3.2);
-      diffuseColor.rgb=(faultPrimary*(1.5+plasma+filament*0.8)+faultAccent*traveling*(0.35+faultPressure*0.4))*faultEmission;
+      float traveling=pow(0.5+0.5*sin(route*18.0-faultTime*3.0),12.0);
+      float filament=pow(max(0.0,1.0-abs(vFaultlineFlow.y*2.0-1.0)),1.5);
+      diffuseColor.rgb=(faultPrimary*(0.55+filament*1.3)+faultAccent*traveling*(0.3+faultPressure*0.6))*faultEmission;
       `)
   }
-  material.customProgramCacheKey = () => 'faultline-connected-plasma-v1'
+  material.customProgramCacheKey = () => 'faultline-stress-filament-v2'
 }

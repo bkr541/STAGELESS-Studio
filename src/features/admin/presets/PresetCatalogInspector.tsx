@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AppIcon } from '../../../components/shared/icons/AppIcon'
 import { DreamVizTextInput } from '../../../components/vyzualz/react/controls/DreamVizTextInput'
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
 import { TagPill } from '../../../components/vyzualz/react/controls/TagPill'
@@ -12,7 +13,14 @@ const NOOP = () => undefined
 /** The status dropdown's options: each status with the sentence that says what it means. The empty status (nothing recorded) is `unset`. */
 const STATUS_OPTIONS = STATUS_ORDER.map(value => ({ value: value || 'unset', label: STATUS_LABELS[value || 'unset'], description: STATUS_DESCRIPTIONS[value || 'unset'] }))
 
+/** The scene drawer's tabs, each showing some of the groups below. */
+export type SceneTab = 'overview' | 'metadata' | 'publishing' | 'technical'
+export const SCENE_TABS: readonly { id: SceneTab; label: string }[] = [{ id: 'overview', label: 'Overview' }, { id: 'metadata', label: 'Metadata' }, { id: 'publishing', label: 'Publishing' }, { id: 'technical', label: 'Technical' }]
+/** The tab that shows each field a save can be refused for. */
+export const SCENE_PROBLEM_TAB: Readonly<Record<keyof EditProblems, SceneTab>> = { name: 'overview', tags: 'metadata', order: 'metadata', disabledReason: 'publishing' }
+
 interface Props {
+  tab: SceneTab
   preset: AdminPreset
   /** The preset as users will see it with the unsaved edit applied (the In the App section). */
   shown: ShownPreset
@@ -61,10 +69,10 @@ export function TagEditor({ tagsText, onChange, error, label = 'Tags', inputLabe
 }
 
 /**
- * The editing half of the detail panel: one preset's details, with publishing first. Everything here edits an unsaved draft (so the admin can move to another preset and come
+ * The editing half of the scene drawer: one preset's details, by tab. Everything here edits an unsaved draft (so the admin can move to another preset and come
  * back); Save writes it, Publish sets the status to Published and writes the draft in one step.
  */
-export function PresetCatalogInspector({ preset, shown, edit, problems, busy, packs, traits, onPatch, onAddToPack, onRemoveFromPack, onAddTrait, onRemoveTrait }: Props) {
+export function PresetCatalogInspector({ tab, preset, shown, edit, problems, busy, packs, traits, onPatch, onAddToPack, onRemoveFromPack, onAddTrait, onRemoveTrait }: Props) {
   const [addPack, setAddPack] = useState('')
   const [addTrait, setAddTrait] = useState('')
   const record = preset.record
@@ -79,24 +87,13 @@ export function PresetCatalogInspector({ preset, shown, edit, problems, busy, pa
     <div className="adm-inspector-body" data-selected-preset={record.sourceId}>
       <div className="rv-inspector">
         <div className="rv-ctrl-group">
-          <Collapsible label="Publishing">
-            <SelectRow label="Status" value={edit.status || 'unset'} onChange={value => onPatch({ status: value === 'unset' ? '' : value as PublicationStatus })} options={STATUS_OPTIONS} showOptionDescriptions disabled={busy} />
-            <ToggleRow label="Switched Off" value={edit.disabled} onChange={value => onPatch({ disabled: value })} disabled={busy}
-              description="Takes the scene out of every app, including pads, cues and saved work, within minutes of saving, whatever its status." />
-            {edit.disabled && (
-              <TextInputRow label="Note for Users" value={edit.disabledReason} onChange={value => onPatch({ disabledReason: value })} maxLength={280}
-                placeholder="Optional, for example: being fixed for a display issue" description="Shown to anyone who tries to use the scene while it is off." />
-            )}
-            {problems.disabledReason && <p className="adm-field-error" role="alert">{problems.disabledReason}</p>}
-          </Collapsible>
-          <Collapsible label="Scene Info">
+          {tab === 'overview' && <>
+          <Collapsible label="Scene Info" icon={<AppIcon kind="info" size={12} />}>
             <TextInputRow label="Name" value={edit.name} onChange={value => onPatch({ name: value })} maxLength={160} />
             {problems.name && <p className="adm-field-error" role="alert">{problems.name}</p>}
             <TextAreaRow label="Description" value={edit.description} onChange={value => onPatch({ description: value })} rows={4} spellCheck />
-            <TextInputRow label="Category" value={edit.category} onChange={value => onPatch({ category: value })} maxLength={80} />
-            <TextInputRow label="Engine" value={record.engineName} onChange={NOOP} readOnly maxLength={100} />
           </Collapsible>
-          <Collapsible label="Traits">
+          <Collapsible label="Traits" icon={<AppIcon kind="tag" size={12} />}>
             {hasTraits.length === 0 && <p className="adm-muted">{traits.length === 0 ? 'No traits exist yet. Add some in the Traits tab.' : 'No traits assigned.'}</p>}
             <ul className="adm-chips" aria-label="Traits this scene has">
               {hasTraits.map(trait => (
@@ -111,7 +108,13 @@ export function PresetCatalogInspector({ preset, shown, edit, problems, busy, pa
               </div>
             )}
           </Collapsible>
-          <Collapsible label="Tags & Collections">
+          </>}
+          {tab === 'metadata' && <>
+          <Collapsible label="Classification" icon={<AppIcon kind="list" size={12} />}>
+            <TextInputRow label="Category" value={edit.category} onChange={value => onPatch({ category: value })} maxLength={80} />
+            <TextInputRow label="Engine" value={record.engineName} onChange={NOOP} readOnly maxLength={100} />
+          </Collapsible>
+          <Collapsible label="Tags & Collections" icon={<AppIcon kind="layers" size={12} />}>
             <TagEditor tagsText={edit.tagsText} onChange={text => onPatch({ tagsText: text })} error={problems.tags} />
             <TextInputRow label="Display Order" value={edit.orderText} onChange={value => onPatch({ orderText: value })} maxLength={7} inputMode="numeric" placeholder="Shipped order" description="Lower comes first; blank keeps the shipped order." />
             {problems.order && <p className="adm-field-error" role="alert">{problems.order}</p>}
@@ -129,13 +132,30 @@ export function PresetCatalogInspector({ preset, shown, edit, problems, busy, pa
               </div>
             )}
           </Collapsible>
-          <Collapsible label="Store Listing">
+          <Collapsible label="Store Listing" icon={<AppIcon kind="image" size={12} />}>
             <TextInputRow label="Store Title" value={edit.storeTitle} onChange={value => onPatch({ storeTitle: value })} maxLength={160} />
             <TextInputRow label="Store Subtitle" value={edit.storeSubtitle} onChange={value => onPatch({ storeSubtitle: value })} maxLength={200} />
             <TextInputRow label="Artwork Reference" value={edit.storeCover} onChange={value => onPatch({ storeCover: value })} maxLength={500} />
             <TextInputRow label="Preview Reference" value={edit.storePreview} onChange={value => onPatch({ storePreview: value })} maxLength={500} />
           </Collapsible>
-          <Collapsible label="Technical">
+          </>}
+          {tab === 'publishing' && <>
+          <Collapsible label="Publishing" icon={<AppIcon kind="upload" size={12} />}>
+            <SelectRow label="Status" value={edit.status || 'unset'} onChange={value => onPatch({ status: value === 'unset' ? '' : value as PublicationStatus })} options={STATUS_OPTIONS} showOptionDescriptions disabled={busy} />
+            <ToggleRow label="Switched Off" value={edit.disabled} onChange={value => onPatch({ disabled: value })} disabled={busy}
+              description="Takes the scene out of every app, including pads, cues and saved work, within minutes of saving, whatever its status." />
+            {edit.disabled && (
+              <TextInputRow label="Note for Users" value={edit.disabledReason} onChange={value => onPatch({ disabledReason: value })} maxLength={280}
+                placeholder="Optional, for example: being fixed for a display issue" description="Shown to anyone who tries to use the scene while it is off." />
+            )}
+            {problems.disabledReason && <p className="adm-field-error" role="alert">{problems.disabledReason}</p>}
+          </Collapsible>
+          <Collapsible label="In the App" icon={<AppIcon kind="eye" size={12} />}>
+            <PresetInAppCards shown={shown} />
+          </Collapsible>
+          </>}
+          {tab === 'technical' && (
+          <Collapsible label="Technical" icon={<AppIcon kind="cpu" size={12} />}>
             <TextInputRow label="Scene ID" value={record.id} onChange={NOOP} readOnly maxLength={400} />
             <TextInputRow label="Source ID" value={record.sourceId} onChange={NOOP} readOnly maxLength={400} />
             <TextInputRow label="Activation Type" value={activationLabel(record)} onChange={NOOP} readOnly maxLength={100} />
@@ -145,9 +165,7 @@ export function PresetCatalogInspector({ preset, shown, edit, problems, busy, pa
             <TextInputRow label="Version" value={version.version} onChange={NOOP} readOnly maxLength={100} />
             <TextInputRow label="Compatibility" value={version.compatibility} onChange={NOOP} readOnly maxLength={400} />
           </Collapsible>
-          <Collapsible label="In the App">
-            <PresetInAppCards shown={shown} />
-          </Collapsible>
+          )}
         </div>
       </div>
     </div>

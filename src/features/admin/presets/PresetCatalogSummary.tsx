@@ -53,9 +53,9 @@ export function PresetCatalogSummary({ preset, shown, packs, traits, changed, ac
       </div>
       <div className="adm-preview-summary">
         <div className="adm-preview-title">
-          <h2>{shown.name}{changed ? <span className="adm-edited" title="Has changes that are not saved yet"> •</span> : null}</h2>
           <StatusBadge status={preset.status} />
           {preset.disabled && <SwitchedOffBadge />}
+          {changed && <span className="adm-modified" title="Has changes that are not saved yet">Modified</span>}
         </div>
         <p className="adm-preview-description">{shown.description || 'No description.'}</p>
         <dl className="adm-facts">

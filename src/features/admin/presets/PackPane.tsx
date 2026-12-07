@@ -6,7 +6,7 @@ import { presetArtworkBackdrop } from '../../../components/vyzualz/presetManager
 import { ConfirmDialog } from '../../../components/vyzualz/react/controls/ConfirmDialog'
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
 import { notify } from '../../../stores/notificationStore'
-import { PresetSearchRow } from '../../../components/vyzualz/react/controls/PresetSearchRow'
+import { LibrarySearchRow } from '../../../components/vyzualz/react/controls/LibrarySearchRow'
 import { Collapsible, TextAreaRow, TextInputRow } from '../../../components/vyzualz/react/ReactControlRows'
 import { ReactPresetCard } from '../../../components/vyzualz/react/ReactPresetCard'
 import { AppIcon } from '../../../components/shared/icons/AppIcon'
@@ -16,6 +16,7 @@ import { usePresetOrganizationStore } from '../../presetOrganization/presetOrgan
 import { useMediaStore } from '../../../stores/mediaStore'
 import { loadPackArtwork, PACK_IMAGE_ACCEPT } from './presetsApi'
 import { AdminHeaderActions } from '../AdminHeaderActions'
+import { AdminDrawer, AdminPage, AdminPrimaryAction, DiscardChangesDialog, DrawerActions } from '../AdminPage'
 import { quoted } from '../noticeNames'
 import type { AdminPreset, CatalogPack, CatalogPackEdit, PackMember } from './presetAdmin'
 
@@ -39,8 +40,12 @@ interface Props {
 const memberKey = (member: PackMember) => `${member.engine_id}:${member.preset_key}`
 const sortedPacks = (packs: readonly CatalogPack[]) => [...packs].sort((a, b) => a.display_order - b.display_order || a.name.localeCompare(b.name))
 
-/** The right window: one pack's details and its presets. Save and Delete are the header's icons, as on the Presets tab. */
-function PackInspector({ pack, ...props }: { pack: CatalogPack } & Props) {
+type PackTab = 'overview' | 'scenes'
+
+/** The drawer for one pack: its details, then its scenes. Delete is a header icon, as on the Scenes page; Save is in the header and the drawer's footer. */
+function PackDrawer({ pack, onClose, ...props }: { pack: CatalogPack; onClose: () => void } & Props) {
+  const [tab, setTab] = useState<PackTab>('overview')
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [name, setName] = useState(pack.name)
   const [subtitle, setSubtitle] = useState(pack.subtitle ?? '')
   const [description, setDescription] = useState(pack.description ?? '')
@@ -75,28 +80,31 @@ function PackInspector({ pack, ...props }: { pack: CatalogPack } & Props) {
   const orderValid = /^-?\d{1,6}$/.test(orderText.trim())
   const valid = name.trim().length > 0 && name.trim().length <= 160 && orderValid
   const changed = name.trim() !== pack.name || (subtitle.trim() || null) !== (pack.subtitle ?? null) || (description.trim() || null) !== (pack.description ?? null) || (orderValid && Number(orderText) !== pack.display_order)
+  const requestClose = () => { if (changed) setConfirmDiscard(true); else onClose() }
   const save = () => void run(() => props.onUpdate(pack.id, { name: name.trim(), subtitle: subtitle.trim() || null, description: description.trim() || null, display_order: Number(orderText) }),
     name.trim() !== pack.name ? `Pack ${packName} renamed to ${quoted(name.trim())}.` : `Pack ${packName} updated.`, `Pack ${packName} was not updated.`)
 
   return (
-    <div className="adm-inspector-body" aria-label={`${pack.name} pack`}>
+    <AdminDrawer label="Pack details" eyebrow="Scene Catalog / Packs" title={pack.name} onClose={requestClose} tabs={[{ id: 'overview', label: 'Overview' }, { id: 'scenes', label: `Scenes (${ordered.length})` }]} tab={tab} onTab={setTab}
+      footer={<DrawerActions onClose={requestClose} busy={busy}><IconChipButton labeled tone="primary" disabled={busy || !valid || !changed} onClick={save}>Save changes</IconChipButton></DrawerActions>}>
       {props.active !== false && (
         <AdminHeaderActions>
           <HeaderIconKey label="Save pack" icon={<HeaderActionIcon action="save" />} disabled={busy || !valid || !changed} onClick={save} />
           <HeaderIconKey label="Delete pack" icon={<HeaderActionIcon action="delete" />} danger disabled={busy} onClick={() => setConfirmDelete(true)} />
         </AdminHeaderActions>
       )}
+      <PackStage pack={pack} presets={props.presets} members={props.members} showScenes={tab === 'scenes'} />
       <div className="rv-inspector">
         <div className="rv-ctrl-group">
-          <Collapsible label="Pack">
+          {tab === 'overview' && <Collapsible label="Pack" icon={<AppIcon kind="layers" size={12} />}>
             <TextInputRow label="Name" value={name} onChange={setName} maxLength={160} />
             {!name.trim() && <p className="adm-field-error" role="alert">A pack needs a name.</p>}
             <TextInputRow label="Subtitle" value={subtitle} onChange={setSubtitle} maxLength={160} placeholder="Optional secondary title" />
             <TextAreaRow label="Description" value={description} onChange={setDescription} rows={3} spellCheck />
             <TextInputRow label="Display Order" value={orderText} onChange={setOrderText} maxLength={7} inputMode="numeric" description="Lower comes first." />
             {!orderValid && <p className="adm-field-error" role="alert">Use a whole number.</p>}
-          </Collapsible>
-          <Collapsible label={`Scenes (${ordered.length})`}>
+          </Collapsible>}
+          {tab === 'scenes' && <Collapsible label="Arrange Scenes" icon={<AppIcon kind="list" size={12} />}>
             {ordered.length === 0 && <p className="adm-muted">No scenes in this pack yet.</p>}
             <ol className="adm-members">
               {ordered.map((member, index) => {
@@ -122,45 +130,41 @@ function PackInspector({ pack, ...props }: { pack: CatalogPack } & Props) {
                 <IconChipButton disabled={busy || !selectedCandidate} onClick={() => selectedCandidate && void run(async () => { await props.onAddMember(pack.id, selectedCandidate); setAdd(''); setSearch('') }, `${quoted(selectedCandidate.name)} added to pack ${packName}.`, `${quoted(selectedCandidate.name)} was not added to pack ${packName}.`)}>Add</IconChipButton>
               </div>
             </div>
-          </Collapsible>
+          </Collapsible>}
         </div>
       </div>
+      {props.active !== false && confirmDiscard && createPortal(<DiscardChangesDialog onKeep={() => setConfirmDiscard(false)} onDiscard={onClose} />, document.body)}
       {props.active !== false && confirmDelete && createPortal(
         <ConfirmDialog title="Delete pack?" message={<>“{pack.name}” will be deleted. The scenes in it are not deleted, only removed from the pack.</>} confirmLabel="Delete" busy={busy}
           onCancel={() => setConfirmDelete(false)} onConfirm={() => void run(async () => { await props.onDelete(pack.id); setConfirmDelete(false) }, `Pack ${packName} deleted.`, `Pack ${packName} was not deleted.`)} />, document.body
       )}
-    </div>
+    </AdminDrawer>
   )
 }
 
-/** The pack summary: the pack as a collection, its details and its presets in order, as cards. */
-function PackStage({ pack, presets, members }: { pack: CatalogPack | null; presets: readonly AdminPreset[]; members: readonly PackMember[] }) {
+/** The pack as users would get it: its description and facts, or its scenes in order, as cards. */
+function PackStage({ pack, presets, members, showScenes }: { pack: CatalogPack; presets: readonly AdminPreset[]; members: readonly PackMember[]; showScenes: boolean }) {
   const byKey = useMemo(() => new Map(presets.map(preset => [preset.record.id, preset])), [presets])
-  const ordered = pack ? members.filter(member => member.pack_id === pack.id).sort((a, b) => a.position - b.position) : []
+  const ordered = members.filter(member => member.pack_id === pack.id).sort((a, b) => a.position - b.position)
   return (
-    <div className="adm-stage adm-summary" aria-label="Pack preview workspace">
-      {!pack ? (
-        <div className="adm-stage-empty"><p className="adm-empty">Select a pack to see it here.</p></div>
-      ) : (
-        <div className="adm-stage-preview" role="group" aria-label={`${pack.name} pack`}>
-          <div className="adm-preview-summary">
-            <div className="adm-preview-title"><h2>{pack.name}</h2></div>
-            <p className="adm-preview-description">{pack.description || 'No description.'}</p>
-            <dl className="adm-facts">
-              <div className="adm-fact"><dt>Scenes</dt><dd>{ordered.length}</dd></div>
-              <div className="adm-fact"><dt>Display order</dt><dd>{pack.display_order}</dd></div>
-            </dl>
-          </div>
-          {ordered.length === 0 ? <p className="adm-muted">No scenes in this pack yet. Add some from the inspector.</p> : (
-            <div className="adm-pack-grid">
-              {ordered.map((member, index) => {
-                const preset = byKey.get(memberKey(member))
-                return preset
-                  ? <div className="adm-tile" key={memberKey(member)}><ReactPresetCard id={preset.record.sourceId} title={preset.name} description={preset.description} backdrop={presetArtworkBackdrop(preset.record)} chips={[{ label: `${index + 1}` }]} activateLabel={`${preset.name}, number ${index + 1} in the pack`} onActivate={NOOP} /></div>
-                  : <div className="adm-tile adm-pack-missing" key={memberKey(member)}>{member.preset_key}</div>
-              })}
-            </div>
-          )}
+    <div className="adm-stage adm-summary" role="group" aria-label={`${pack.name} pack`}>
+      {!showScenes && (
+        <div className="adm-preview-summary">
+          <p className="adm-preview-description">{pack.description || 'No description.'}</p>
+          <dl className="adm-facts">
+            <div className="adm-fact"><dt>Scenes</dt><dd>{ordered.length}</dd></div>
+            <div className="adm-fact"><dt>Display order</dt><dd>{pack.display_order}</dd></div>
+          </dl>
+        </div>
+      )}
+      {ordered.length > 0 && (
+        <div className="adm-pack-grid">
+          {ordered.map((member, index) => {
+            const preset = byKey.get(memberKey(member))
+            return preset
+              ? <div className="adm-tile" key={memberKey(member)}><ReactPresetCard id={preset.record.sourceId} title={preset.name} description={preset.description} backdrop={presetArtworkBackdrop(preset.record)} chips={[{ label: `${index + 1}` }]} activateLabel={`${preset.name}, number ${index + 1} in the pack`} onActivate={NOOP} /></div>
+              : <div className="adm-tile adm-pack-missing" key={memberKey(member)}>{member.preset_key}</div>
+          })}
         </div>
       )}
     </div>
@@ -195,7 +199,7 @@ function PackCard({ pack, count, selected, onSelect, onUpload }: { pack: Catalog
   }
   return <li className={`adm-card adm-pack-cover${selected ? ' is-selected' : ''}`}>
     <div className="adm-pack-artwork">
-      <button type="button" className="adm-pack-artwork-button" disabled={busy} aria-label={`${path ? 'Replace' : 'Upload'} artwork for ${pack.name}`} onClick={() => { onSelect(); fileInput.current?.click() }}>
+      <button type="button" className="adm-pack-artwork-button" disabled={busy} aria-label={`${path ? 'Replace' : 'Upload'} artwork for ${pack.name}`} onClick={() => fileInput.current?.click()}>
         {image ? <img src={image} alt="" onError={() => setFailedPath(path ?? null)} /> : null}
         <span className={`adm-pack-upload-hint${image ? ' has-artwork' : ''}`}><AppIcon kind="image" size={22} />{busy ? 'Uploading…' : path && failedPath === path ? 'Artwork unavailable · Replace' : path && !image ? 'Loading artwork…' : image ? 'Replace artwork' : 'Upload artwork'}</span>
       </button>
@@ -208,11 +212,29 @@ function PackCard({ pack, count, selected, onSelect, onUpload }: { pack: Catalog
   </li>
 }
 
+/** The drawer that makes a new pack. */
+function NewPackDrawer({ name, onName, duplicate, busy, onCreate, onClose }: { name: string; onName: (name: string) => void; duplicate: boolean; busy: boolean; onCreate: () => void; onClose: () => void }) {
+  return (
+    <AdminDrawer label="New pack" eyebrow="Scene Catalog / Packs" title="New pack" onClose={onClose}
+      footer={<DrawerActions onClose={onClose} busy={busy}><IconChipButton labeled tone="primary" disabled={busy || !name.trim() || duplicate} onClick={onCreate}>Create Pack</IconChipButton></DrawerActions>}>
+      <div className="rv-inspector">
+        <div className="rv-ctrl-group adm-new-pack">
+          <Collapsible label="Pack" icon={<AppIcon kind="layers" size={12} />}>
+            <TextInputRow label="New Pack" value={name} onChange={onName} maxLength={160} placeholder="Pack name" />
+            {duplicate && name.trim() && <p className="adm-field-error" role="alert">A pack with that name already exists.</p>}
+          </Collapsible>
+        </div>
+      </div>
+    </AdminDrawer>
+  )
+}
+
 /**
- * The Packs tab uses the same two-column catalog layout: packs on the left, selected pack preview and editor on the right. A pack only organizes presets the app already ships.
+ * The Packs page: a grid of pack covers, and the selected pack in the drawer. A pack only organizes presets the app already ships.
  */
 export function PackPane(props: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
   const [newName, setNewName] = useState('')
   const [query, setQuery] = useState('')
   const [busy, setBusy] = useState(false)
@@ -223,40 +245,30 @@ export function PackPane(props: Props) {
 
   const create = async () => {
     setBusy(true)
-    try { const pack = await props.onCreate(newName.trim()); setNewName(''); setSelectedId(pack.id); notify('admin', { tone: 'success', title: 'Saved', message: `Pack ${quoted(pack.name)} created.` }) } catch (reason) { notify('admin', { tone: 'warning', title: 'Not created', message: `Pack ${quoted(newName.trim())} was not created. ${reason instanceof Error ? reason.message : 'That did not work.'}` }) } finally { setBusy(false) }
+    try { const pack = await props.onCreate(newName.trim()); setNewName(''); setCreating(false); setSelectedId(pack.id); notify('admin', { tone: 'success', title: 'Saved', message: `Pack ${quoted(pack.name)} created.` }) } catch (reason) { notify('admin', { tone: 'warning', title: 'Not created', message: `Pack ${quoted(newName.trim())} was not created. ${reason instanceof Error ? reason.message : 'That did not work.'}` }) } finally { setBusy(false) }
   }
+
+  const drawer = creating
+    ? <NewPackDrawer name={newName} onName={setNewName} duplicate={duplicate} busy={busy} onCreate={() => void create()} onClose={() => { setCreating(false); setNewName('') }} />
+    : selected ? <PackDrawer key={selected.id} pack={selected} onClose={() => setSelectedId(null)} {...props} /> : null
 
   return (
     <div className="adm-surface adm-pc" role="region" aria-label="Scene packs">
-      <div className="adm-split adm-split--catalog">
-        <section className="adm-main adm-browser" aria-label="Packs">
-          <PresetSearchRow query={query} onQueryChange={setQuery} placeholder="Search packs…" ariaLabel="Search packs" className="adm-pack-search" />
-          <div className="adm-new-pack">
-            <TextInputRow label="New Pack" value={newName} onChange={setNewName} maxLength={160} placeholder="Pack name" />
-            <IconChipButton tone="primary" disabled={busy || !newName.trim() || duplicate} onClick={() => void create()}>Create Pack</IconChipButton>
-          </div>
-          {duplicate && newName.trim() && <p className="adm-field-error adm-pad" role="alert">A pack with that name already exists.</p>}
-          <div className="adm-list-head">
-            <span className="adm-count" role="status" aria-live="polite"><strong>{visible.length}</strong> of {props.packs.length} pack{props.packs.length === 1 ? '' : 's'}</span>
-          </div>
-          <div className="adm-table-wrap adm-list">
-            {props.packs.length === 0 ? <p className="adm-empty">No packs yet. Create one to group scenes.</p> : visible.length === 0 ? <div className="pmv-empty">No packs match.</div> : (
-              <ul className="adm-cards adm-pack-covers">
-                {visible.map(pack => <PackCard key={pack.id} pack={pack} count={count(pack.id)} selected={pack.id === selectedId}
-                  onSelect={() => setSelectedId(pack.id)} onUpload={props.onUploadArtwork} />)}
-              </ul>
-            )}
-          </div>
-        </section>
-        <aside className="adm-detail adm-detail--preset" aria-label="Pack details">
-          <div className="adm-detail-scroll rv-inspector-scroll">
-            {selected ? <>
-              <PackStage pack={selected} presets={props.presets} members={props.members} />
-              <PackInspector key={selected.id} pack={selected} {...props} />
-            </> : <p className="adm-empty adm-inspector-empty">Select a pack to rename it, order it and arrange its scenes.</p>}
-          </div>
-        </aside>
-      </div>
+      <AdminPage crumb="Scene Catalog / Packs" title="Packs" description="Named, ordered groups of the scenes the app ships." drawer={drawer}
+        action={<AdminPrimaryAction onClick={() => { setSelectedId(null); setCreating(true) }}>New pack</AdminPrimaryAction>}
+        footer={<span className="adm-count" role="status" aria-live="polite"><strong>{visible.length}</strong> of {props.packs.length} pack{props.packs.length === 1 ? '' : 's'}</span>}>
+        <div className="adm-toolbar">
+          <LibrarySearchRow value={query} onChange={setQuery} placeholder="Search packs" label="Search packs" clearable className="adm-search" />
+        </div>
+        <div className="adm-table-wrap adm-list">
+          {props.packs.length === 0 ? <p className="adm-empty">No packs yet. Create one to group scenes.</p> : visible.length === 0 ? <div className="pmv-empty">No packs match.</div> : (
+            <ul className="adm-cards adm-pack-covers">
+              {visible.map(pack => <PackCard key={pack.id} pack={pack} count={count(pack.id)} selected={pack.id === selectedId}
+                onSelect={() => setSelectedId(pack.id)} onUpload={props.onUploadArtwork} />)}
+            </ul>
+          )}
+        </div>
+      </AdminPage>
     </div>
   )
 }

@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { AdminHeaderActionsContext } from './AdminHeaderActions'
+import { AppIcon, type AppIconKind } from '../../components/shared/icons/AppIcon'
 import { ApplicationHeaderControls } from '../../components/vyzualz/layout/ApplicationWorkspaceFrame'
 import { HeaderControlGroup } from '../../components/vyzualz/layout/HeaderControlGroup'
 import { VyzualzHeaderActions } from '../../components/vyzualz/shared/VyzualzHeaderActions'
 import { WorkspaceSurface } from '../../components/vyzualz/layout/FloatingWorkspace'
-import { UnderlineTabs } from '../../components/vyzualz/react/controls/UnderlineTabs'
 import { useAdminAccess } from '../../lib/adminAccess'
 import { MessagesTab } from './messages/MessagesTab'
 import { PresetsTab } from './presets/PresetsTab'
@@ -12,8 +12,13 @@ import { UsersTab } from './users/UsersTab'
 import '../../styles/reactView.css'
 import './admin.css'
 
-type AdminTab = 'users' | 'presets' | 'messages'
-const TABS = [{ id: 'users', label: 'User Accounts' }, { id: 'presets', label: 'Scene Catalog' }, { id: 'messages', label: 'Message Center' }] as const
+type AdminSection = 'users' | 'scenes' | 'packs' | 'traits' | 'messages'
+interface NavItem { id: AdminSection; label: string; icon: AppIconKind; sub?: boolean }
+const NAVIGATION: readonly { group: string; items: readonly NavItem[] }[] = [
+  { group: 'Workspace', items: [{ id: 'users', label: 'User Accounts', icon: 'user' }] },
+  { group: 'Scene Catalog', items: [{ id: 'scenes', label: 'Scenes', icon: 'image' }, { id: 'packs', label: 'Packs', icon: 'layers', sub: true }, { id: 'traits', label: 'Traits', icon: 'tag', sub: true }] },
+  { group: 'Communications', items: [{ id: 'messages', label: 'Message Center', icon: 'mail' }] },
+]
 
 /**
  * The Admin Console. It checks admin access itself (the sidebar button and the navigation also do), so a stale or forced navigation to it shows nothing to
@@ -21,8 +26,8 @@ const TABS = [{ id: 'users', label: 'User Accounts' }, { id: 'presets', label: '
  */
 export function AdminView() {
   const isAdmin = useAdminAccess()
-  const [tab, setTab] = useState<AdminTab>('users')
-  // The page header's own toolbar: the open tab puts its actions here (Preset Catalog: Save, Publish, Discard).
+  const [section, setSection] = useState<AdminSection>('users')
+  // The page header's own toolbar: the open page puts its actions here (Scenes: Save, Publish, Reset, Discard).
   const [actionsHost, setActionsHost] = useState<HTMLElement | null>(null)
   return (
     <main className="vz-main admin-view" data-testid="admin-view" style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column', flex: 1 }}>
@@ -36,13 +41,26 @@ export function AdminView() {
         <div className="admin-view-canvas">
           {isAdmin && (
             <>
-              <WorkspaceSurface className="adm-tabs-surface">
-                <div className="adm-tabs"><UnderlineTabs ariaLabel="Admin Console sections" activeTab={tab} onChange={setTab} tabs={TABS} /></div>
+              <WorkspaceSurface className="adm-nav-surface">
+                <nav className="vsm-nav adm-nav" aria-label="Admin Console sections">
+                  {NAVIGATION.map(({ group, items }) => (
+                    <Fragment key={group}>
+                      <p className="adm-nav-group">{group}</p>
+                      {items.map(item => (
+                        <button key={item.id} type="button" data-section={item.id} aria-label={item.label} title={item.label} aria-current={section === item.id ? 'page' : undefined}
+                          className={`vsm-nav-item adm-nav-item${item.sub ? ' adm-nav-item--sub' : ''}${section === item.id ? ' vsm-nav-item--active' : ''}`} onClick={() => setSection(item.id)}>
+                          <AppIcon kind={item.icon} size={14} color="currentColor" aria-hidden="true" />
+                          <span className="vsm-nav-label">{item.label}</span>
+                        </button>
+                      ))}
+                    </Fragment>
+                  ))}
+                </nav>
               </WorkspaceSurface>
-              <div className="adm-body" role="tabpanel" aria-label={TABS.find(entry => entry.id === tab)!.label}>
-                {tab === 'users' && <WorkspaceSurface className="adm-surface"><UsersTab /></WorkspaceSurface>}
-                {tab === 'presets' && <PresetsTab />}
-                {tab === 'messages' && <WorkspaceSurface className="adm-surface"><MessagesTab /></WorkspaceSurface>}
+              <div className="adm-body">
+                {section === 'users' && <WorkspaceSurface className="adm-surface"><UsersTab /></WorkspaceSurface>}
+                {(section === 'scenes' || section === 'packs' || section === 'traits') && <PresetsTab section={section} />}
+                {section === 'messages' && <WorkspaceSurface className="adm-surface"><MessagesTab /></WorkspaceSurface>}
               </div>
             </>
           )}

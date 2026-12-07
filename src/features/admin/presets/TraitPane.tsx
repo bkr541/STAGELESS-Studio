@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { AppIcon } from '../../../components/shared/icons/AppIcon'
 import { HeaderActionIcon } from '../../../components/vyzualz/layout/HeaderActionIcon'
 import { HeaderIconKey } from '../../../components/vyzualz/layout/HeaderIconKey'
 import { ConfirmDialog } from '../../../components/vyzualz/react/controls/ConfirmDialog'
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
+import { LibrarySearchRow } from '../../../components/vyzualz/react/controls/LibrarySearchRow'
 import { Collapsible, TextAreaRow, TextInputRow, ToggleRow } from '../../../components/vyzualz/react/ReactControlRows'
 import { DrawerNotice } from '../../../components/vyzualz/shared/DrawerNotice'
 import { notify } from '../../../stores/notificationStore'
 import { AdminHeaderActions } from '../AdminHeaderActions'
+import { AdminDrawer, AdminPage, AdminPrimaryAction, DiscardChangesDialog, DrawerActions } from '../AdminPage'
 import { quoted, quotedNames } from '../noticeNames'
 import {
   defaultTraitIconKey, sortTraits, traitDraftFrom, traitIdFromLabel, traitPatchFromDraft, validateTrait,
@@ -33,11 +36,15 @@ const errorText = (reason: unknown) => (reason instanceof Error ? reason.message
 const sceneCount = (count: number) => `${count} scene${count === 1 ? '' : 's'}`
 const traitCount = (count: number) => `${count} trait${count === 1 ? '' : 's'}`
 
+type TraitTab = 'overview' | 'scenes'
+
 /**
- * The right window: one trait's details, and the scenes that have it. Save and Delete are the header's icons, as for packs. While traits are checked,
- * Delete applies to the checked ones instead of the open one, as the header actions do in the Scenes tab.
+ * The drawer for one trait: its details, and the scenes that have it. Delete is a header icon, as for packs; Save is in the header and the drawer's footer.
+ * While traits are checked, Delete applies to the checked ones instead of the open one, as the header actions do on the Scenes page.
  */
-function TraitInspector({ trait, scenes, active, checkedCount, onDeleteChecked, onUpdate, onDelete }: { trait: PresetTrait; scenes: readonly AdminPreset[]; active: boolean; checkedCount: number; onDeleteChecked: () => void } & Pick<Props, 'onUpdate' | 'onDelete'>) {
+function TraitDrawer({ trait, scenes, active, checkedCount, onDeleteChecked, onClose, onUpdate, onDelete }: { trait: PresetTrait; scenes: readonly AdminPreset[]; active: boolean; checkedCount: number; onDeleteChecked: () => void; onClose: () => void } & Pick<Props, 'onUpdate' | 'onDelete'>) {
+  const [tab, setTab] = useState<TraitTab>('overview')
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [draft, setDraft] = useState(() => traitDraftFrom(trait))
   const [isActive, setIsActive] = useState(trait.active)
   const [busy, setBusy] = useState(false)
@@ -54,12 +61,14 @@ function TraitInspector({ trait, scenes, active, checkedCount, onDeleteChecked, 
     setBusy(true)
     try { await work(); notify('admin', { tone: 'success', title: 'Saved', message }) } catch (reason) { notify('admin', { tone: 'warning', title: 'Not saved', message: `${failed} ${errorText(reason)}` }) } finally { setBusy(false) }
   }
+  const requestClose = () => { if (changed) setConfirmDiscard(true); else onClose() }
   const save = () => void run(() => onUpdate(trait.id, patch),
     patch.label && patch.label !== trait.label ? `Trait ${quoted(trait.label)} renamed to ${quoted(patch.label)}.` : `Trait ${quoted(trait.label)} updated.`,
     `Trait ${quoted(trait.label)} was not updated.`)
 
   return (
-    <div className="adm-inspector-body" aria-label={`${trait.label} trait`}>
+    <AdminDrawer label="Trait details" eyebrow="Scene Catalog / Traits" title={trait.label} onClose={requestClose} tabs={[{ id: 'overview', label: 'Overview' }, { id: 'scenes', label: `Scenes (${scenes.length})` }]} tab={tab} onTab={setTab}
+      footer={<DrawerActions onClose={requestClose} busy={busy}><IconChipButton labeled tone="primary" disabled={busy || !valid || !changed} onClick={save}>Save changes</IconChipButton></DrawerActions>}>
       {active && (
         <AdminHeaderActions>
           <HeaderIconKey label="Save trait" icon={<HeaderActionIcon action="save" />} disabled={busy || !valid || !changed} onClick={save} />
@@ -69,7 +78,7 @@ function TraitInspector({ trait, scenes, active, checkedCount, onDeleteChecked, 
       )}
       <div className="rv-inspector">
         <div className="rv-ctrl-group">
-          <Collapsible label="Trait">
+          {tab === 'overview' && <Collapsible label="Trait" icon={<AppIcon kind="tag" size={12} />}>
             <TextInputRow label="Label" value={draft.label} onChange={label => patchDraft({ label })} maxLength={40} />
             {problems.label && <p className="adm-field-error" role="alert">{problems.label}</p>}
             <TextAreaRow label="Description" value={draft.description} onChange={description => patchDraft({ description })} rows={3} spellCheck />
@@ -83,33 +92,36 @@ function TraitInspector({ trait, scenes, active, checkedCount, onDeleteChecked, 
             <ToggleRow label="Shown to Users" value={isActive} onChange={setIsActive} disabled={busy}
               description="Off keeps the trait in this list and on its scenes, but users do not see it." />
             <TextInputRow label="Key" value={trait.id} onChange={() => undefined} readOnly maxLength={40} description="Fixed once created; scenes refer to the trait by it." />
-          </Collapsible>
-          <Collapsible label={`Scenes (${scenes.length})`}>
+          </Collapsible>}
+          {tab === 'scenes' && <Collapsible label="Scenes With This Trait" icon={<AppIcon kind="image" size={12} />}>
             {scenes.length === 0 ? <p className="adm-muted">No scene has this trait yet. Assign it from a scene in the Scenes tab.</p> : (
               <ul className="adm-members">
                 {scenes.map(scene => <li key={scene.record.id} className="adm-member"><span className="adm-member-name">{scene.name}<small>{scene.record.engineName}</small></span></li>)}
               </ul>
             )}
-          </Collapsible>
+          </Collapsible>}
         </div>
       </div>
+      {active && confirmDiscard && createPortal(<DiscardChangesDialog onKeep={() => setConfirmDiscard(false)} onDiscard={onClose} />, document.body)}
       {active && confirmDelete && createPortal(
         <ConfirmDialog title="Delete trait?" busy={busy} confirmLabel="Delete"
           message={<>“{trait.label}” will be deleted from the master list{scenes.length > 0 ? <> and removed from {sceneCount(scenes.length)}</> : null}. This cannot be undone. To hide it from users and keep it on its scenes, switch off Shown to Users instead.</>}
           onCancel={() => setConfirmDelete(false)} onConfirm={() => void run(async () => { await onDelete(trait.id); setConfirmDelete(false) }, `Trait ${quoted(trait.label)} deleted.`, `Trait ${quoted(trait.label)} was not deleted.`)} />, document.body,
       )}
-    </div>
+    </AdminDrawer>
   )
 }
 
 /**
- * The Traits tab: the master list of values a scene can have, on the left, and the open trait on the right. Values are added and edited here; which scene has which is set on
- * the scene itself, in the Scenes tab. A trait is a short characteristic users can see or do (for example 3D World or Custom Text), later drawn as an icon on its scenes.
+ * The Traits page: the master list of values a scene can have, as a table, with the open trait in the drawer. Values are added and edited here; which scene has which is
+ * set on the scene itself, on the Scenes page. A trait is a short characteristic users can see or do (for example 3D World or Custom Text), later drawn as an icon on its scenes.
  */
 export function TraitPane({ traits, presets, unavailable, active = true, onCreate, onUpdate, onDelete, onDeleteMany }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [newLabel, setNewLabel] = useState('')
   const [newGroup, setNewGroup] = useState('')
+  const [creating, setCreating] = useState(false)
+  const [query, setQuery] = useState('')
   const [busy, setBusy] = useState(false)
   const [checked, setChecked] = useState<ReadonlySet<string>>(() => new Set())
   const [confirmMany, setConfirmMany] = useState(false)
@@ -117,7 +129,8 @@ export function TraitPane({ traits, presets, unavailable, active = true, onCreat
   const anchorId = useRef<string | null>(null)
 
   const ordered = useMemo(() => sortTraits(traits), [traits])
-  const selected = traits.find(trait => trait.id === selectedId) ?? ordered[0] ?? null
+  const selected = traits.find(trait => trait.id === selectedId) ?? null
+  const shown = useMemo(() => { const needle = query.trim().toLowerCase(); return needle ? ordered.filter(trait => `${trait.label} ${trait.trait_group ?? ''}`.toLowerCase().includes(needle)) : ordered }, [ordered, query])
   const scenesByTrait = useMemo(() => {
     const map = new Map<string, AdminPreset[]>()
     for (const preset of presets) for (const id of preset.traitIds) map.set(id, [...(map.get(id) ?? []), preset])
@@ -125,13 +138,13 @@ export function TraitPane({ traits, presets, unavailable, active = true, onCreat
   }, [presets])
 
   const checkedTraits = useMemo(() => ordered.filter(trait => checked.has(trait.id)), [ordered, checked])
-  const allChecked = ordered.length > 0 && checkedTraits.length === ordered.length
+  const allChecked = shown.length > 0 && shown.every(trait => checked.has(trait.id))
   /** How many scenes lose at least one trait if the checked ones are deleted. */
   const checkedSceneCount = useMemo(() => new Set(checkedTraits.flatMap(trait => (scenesByTrait.get(trait.id) ?? []).map(scene => scene.record.id))).size, [checkedTraits, scenesByTrait])
 
   /** Every trait from the anchor to `id`, in list order. Without an anchor still in the list, the open trait starts the range. */
   const rangeTo = (id: string) => {
-    const ids = ordered.map(trait => trait.id)
+    const ids = shown.map(trait => trait.id)
     const from = ids.indexOf(anchorId.current ?? '')
     const start = from >= 0 ? from : ids.indexOf(selected?.id ?? id)
     const end = ids.indexOf(id)
@@ -175,66 +188,98 @@ export function TraitPane({ traits, presets, unavailable, active = true, onCreat
     setBusy(true)
     try {
       const created = await onCreate({ id: newId, label: newLabel.trim(), description: null, icon_key: defaultTraitIconKey(newId), trait_group: newGroup.trim() || null, display_order: ordered.reduce((max, trait) => Math.max(max, trait.display_order), 0) + 10 })
-      setNewLabel(''); setNewGroup(''); setSelectedId(created.id)
+      setNewLabel(''); setNewGroup(''); setCreating(false); setSelectedId(created.id)
       notify('admin', { tone: 'success', title: 'Saved', message: `Trait ${quoted(created.label)} added.` })
     } catch (reason) { notify('admin', { tone: 'warning', title: 'Not created', message: `Trait ${quoted(newLabel.trim())} was not created. ${errorText(reason)}` }) } finally { setBusy(false) }
   }
 
-  return (
-    <div className="adm-surface adm-pc" role="region" aria-label="Scene traits" onKeyDown={onKeyDown}>
-      <div className="adm-split adm-split--catalog">
-        <section className="adm-main adm-browser" aria-label="Traits">
-          {unavailable !== null && (
-            <DrawerNotice tone="warning" title="Traits are not available yet" role="alert">
-              {unavailable} If the traits migration (0074) has not been applied to this database, apply it first.
-            </DrawerNotice>
-          )}
-          <div className="adm-new-pack">
+  const closeNew = () => { setCreating(false); setNewLabel(''); setNewGroup('') }
+  const drawer = creating ? (
+    <AdminDrawer label="New trait" eyebrow="Scene Catalog / Traits" title="New trait" onClose={closeNew}
+      footer={<DrawerActions onClose={closeNew} busy={busy}><IconChipButton labeled tone="primary" disabled={busy || unavailable !== null || !newLabel.trim() || labelProblem !== null} onClick={() => void create()}>Add Trait</IconChipButton></DrawerActions>}>
+      <div className="rv-inspector">
+        <div className="rv-ctrl-group adm-new-pack">
+          <Collapsible label="Trait" icon={<AppIcon kind="tag" size={12} />}>
             <TextInputRow label="New Trait" value={newLabel} onChange={setNewLabel} maxLength={40} placeholder="Trait name" disabled={unavailable !== null} />
             <TextInputRow label="Group" value={newGroup} onChange={setNewGroup} maxLength={40} placeholder="Optional" disabled={unavailable !== null} />
-            <IconChipButton tone="primary" disabled={busy || unavailable !== null || !newLabel.trim() || labelProblem !== null} onClick={() => void create()}>Add Trait</IconChipButton>
-          </div>
-          {labelProblem && <p className="adm-field-error adm-pad" role="alert">{labelProblem}</p>}
-          {newId && !labelProblem && <p className="adm-muted adm-pad">Key: {newId}. It cannot be changed once created.</p>}
-          <div className="adm-list-head">
+            {labelProblem && <p className="adm-field-error" role="alert">{labelProblem}</p>}
+            {newId && !labelProblem && <p className="adm-muted">Key: {newId}. It cannot be changed once created.</p>}
+          </Collapsible>
+        </div>
+      </div>
+    </AdminDrawer>
+  ) : selected ? (
+    <TraitDrawer key={selected.id} trait={selected} scenes={scenesByTrait.get(selected.id) ?? []} active={active} checkedCount={checkedTraits.length} onDeleteChecked={() => setConfirmMany(true)} onClose={() => setSelectedId(null)} onUpdate={onUpdate} onDelete={onDelete} />
+  ) : null
+
+  return (
+    <div className="adm-surface adm-pc" role="region" aria-label="Scene traits" onKeyDown={onKeyDown}>
+      {/* With no drawer open, the header still deletes the checked traits; the drawer brings its own header actions. */}
+      {active && !drawer && checkedTraits.length > 0 && (
+        <AdminHeaderActions>
+          <HeaderIconKey label={`Delete ${traitCount(checkedTraits.length)} selected`} icon={<HeaderActionIcon action="delete" />} danger disabled={busy} onClick={() => setConfirmMany(true)} />
+        </AdminHeaderActions>
+      )}
+      <AdminPage crumb="Scene Catalog / Traits" title="Traits" description="Short characteristics a scene can have, assigned from the scene itself." drawer={drawer}
+        action={<AdminPrimaryAction disabled={unavailable !== null} onClick={() => { setSelectedId(null); setCreating(true) }}>New trait</AdminPrimaryAction>}
+        footer={<span className="adm-count" role="status" aria-live="polite"><strong>{shown.length}</strong> of {ordered.length} trait{ordered.length === 1 ? '' : 's'}</span>}>
+        {unavailable !== null && (
+          <DrawerNotice tone="warning" title="Traits are not available yet" role="alert">
+            {unavailable} If the traits migration (0074) has not been applied to this database, apply it first.
+          </DrawerNotice>
+        )}
+        <div className="adm-toolbar">
+          <LibrarySearchRow value={query} onChange={setQuery} placeholder="Search traits" label="Search traits" clearable className="adm-search" />
+        </div>
+        {checkedTraits.length > 0 && (
+          <div className="adm-selection-row">
             <span className="adm-selection">
-              <input className="adm-checkbox" type="checkbox" checked={allChecked} disabled={ordered.length === 0} aria-label="Select all traits"
-                ref={node => { if (node) node.indeterminate = !allChecked && checkedTraits.length > 0 }}
-                onChange={() => setMany(ordered.map(trait => trait.id), !allChecked)} />
-              {checkedTraits.length > 0 && <span className="adm-selection-count" role="status"><strong>{checkedTraits.length}</strong> selected</span>}
-              {checkedTraits.length > 0 && <IconChipButton labeled disabled={busy} onClick={clearChecked}>Clear selection</IconChipButton>}
+              <span className="adm-selection-count" role="status"><strong>{checkedTraits.length}</strong> selected</span>
+              <IconChipButton labeled className="dv-icon-chip--danger" disabled={busy} onClick={() => setConfirmMany(true)}>Delete selected</IconChipButton>
+              <IconChipButton labeled disabled={busy} onClick={clearChecked}>Clear selection</IconChipButton>
             </span>
-            <span className="adm-count" role="status" aria-live="polite"><strong>{ordered.length}</strong> trait{ordered.length === 1 ? '' : 's'}</span>
           </div>
-          <div className="adm-table-wrap adm-list">
-            {ordered.length === 0 ? <p className="adm-empty">{unavailable !== null ? 'The master list could not be loaded.' : 'No traits yet. Add the first one above.'}</p> : (
-              <ul className="adm-cards">
-                {ordered.map(trait => {
+        )}
+        <div className="adm-table-wrap adm-list">
+          {ordered.length === 0 ? <p className="adm-empty">{unavailable !== null ? 'The master list could not be loaded.' : 'No traits yet. Add the first one with New trait.'}</p> : shown.length === 0 ? <p className="adm-empty">No traits match.</p> : (
+            <table className="adm-table adm-trait-table">
+              <thead>
+                <tr>
+                  <th scope="col" className="adm-cell-check">
+                    <input className="adm-checkbox" type="checkbox" checked={allChecked} aria-label="Select all traits"
+                      ref={node => { if (node) node.indeterminate = !allChecked && checkedTraits.length > 0 }}
+                      onChange={() => setMany(shown.map(trait => trait.id), !allChecked)} />
+                  </th>
+                  <th scope="col">Trait</th><th scope="col">Group</th><th scope="col">Scenes</th><th scope="col">Shown to users</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map(trait => {
                   const count = scenesByTrait.get(trait.id)?.length ?? 0
                   return (
-                    <li key={trait.id} className={`adm-card adm-card--check${trait.id === selected?.id ? ' is-selected' : ''}`} data-checked={checked.has(trait.id) || undefined}
-                      onMouseDown={event => { if (event.shiftKey) event.preventDefault() }}>
-                      <input className="adm-checkbox" type="checkbox" checked={checked.has(trait.id)} aria-label={`Select ${trait.label} for bulk actions`}
-                        onChange={event => toggleChecked(trait.id, (event.nativeEvent as MouseEvent).shiftKey)} />
-                      <button type="button" className="adm-card-button" aria-pressed={trait.id === selected?.id} aria-label={`Select ${trait.label} (${sceneCount(count)}${trait.active ? '' : ', hidden from users'})`} onClick={event => clickTrait(trait.id, event.shiftKey)}>
-                        <span className="adm-card-head"><strong>{trait.label}</strong>{!trait.active && <span className="adm-muted">Hidden</span>}</span>
-                        <span className="adm-card-meta"><span>{trait.trait_group || 'No group'}</span><span>{sceneCount(count)}</span></span>
-                      </button>
-                    </li>
+                    <tr key={trait.id} data-trait-id={trait.id} className={trait.id === selected?.id ? 'is-selected' : undefined} data-checked={checked.has(trait.id) || undefined}
+                      onMouseDown={event => { if (event.shiftKey) event.preventDefault() }} onClick={event => clickTrait(trait.id, event.shiftKey)}>
+                      <td className="adm-cell-check" onClick={event => event.stopPropagation()}>
+                        <input className="adm-checkbox" type="checkbox" checked={checked.has(trait.id)} aria-label={`Select ${trait.label} for bulk actions`}
+                          onChange={event => toggleChecked(trait.id, (event.nativeEvent as MouseEvent).shiftKey)} />
+                      </td>
+                      <td className="adm-cell-wide">
+                        <button type="button" className="adm-row-button adm-identity" aria-label={`Select ${trait.label} (${sceneCount(count)}${trait.active ? '' : ', hidden from users'})`} onClick={event => { event.stopPropagation(); clickTrait(trait.id, event.shiftKey) }}>
+                          <span className="adm-identity-icon" aria-hidden="true"><AppIcon kind="tag" size={14} color="currentColor" /></span>
+                          <span className="adm-identity-text"><strong>{trait.label}</strong><small>{trait.description ?? trait.id}</small></span>
+                        </button>
+                      </td>
+                      <td>{trait.trait_group || 'No group'}</td>
+                      <td>{sceneCount(count)}</td>
+                      <td><span className="adm-status" data-status={trait.active ? 'published' : 'unset'}>{trait.active ? 'Shown' : 'Hidden'}</span></td>
+                    </tr>
                   )
                 })}
-              </ul>
-            )}
-          </div>
-        </section>
-        <aside className="adm-detail adm-detail--preset" aria-label="Trait details">
-          <div className="adm-detail-scroll rv-inspector-scroll">
-            {selected
-              ? <TraitInspector key={selected.id} trait={selected} scenes={scenesByTrait.get(selected.id) ?? []} active={active} checkedCount={checkedTraits.length} onDeleteChecked={() => setConfirmMany(true)} onUpdate={onUpdate} onDelete={onDelete} />
-              : <p className="adm-empty adm-inspector-empty">Select a trait to edit it.</p>}
-          </div>
-        </aside>
-      </div>
+              </tbody>
+            </table>
+          )}
+        </div>
+      </AdminPage>
       {active && confirmMany && checkedTraits.length > 0 && createPortal(
         <ConfirmDialog title={`Delete ${traitCount(checkedTraits.length)}?`} busy={busy} confirmLabel="Delete"
           message={<>{checkedTraits.map(trait => `“${trait.label}”`).join(', ')} will be deleted from the master list{checkedSceneCount > 0 ? <> and removed from {sceneCount(checkedSceneCount)}</> : null}. This cannot be undone.</>}

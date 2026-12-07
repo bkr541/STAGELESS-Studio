@@ -16,7 +16,7 @@ import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary'
 import { Cinema2AudioIntelligenceBridge } from '../audio/Cinema2AudioIntelligenceBridge'
 import { nightshiftMusicFixture, type NightshiftFixtureOptions } from '../../../../test/support/NightshiftMusicFixture'
 const parameter=(name:string)=>manifest.parameters!.find(p=>p.id===`faultline-${name}`)!
-const settings={text:'FAULTLINE',font:'anton' as const,tracking:.02,spacing:.84,size:.85,layout:'unified'}
+const settings={text:'FAULTLINE',font:'anton' as const,tracking:.025,spacing:.84,size:1.15,layout:'unified'}
 function runner(initial: Record<string,unknown>={}) {
   const values:Record<string,unknown>={pattern:'rupture',patternChange:false,trigger:'beat',motion:.75,reactivity:.7,...initial}
   let revision=0,frameId=0,time=0
@@ -71,7 +71,7 @@ describe('FAULTLINE geometry and composition',()=>{
     for(const {value:layout} of FAULTLINE_LAYOUT_OPTIONS)for(const font of ['anton','stageless'] as const){const l=resolveFaultlineLayout({...settings,text,layout,font})
       expect(l.glyphs.length).toBeGreaterThan(0)
       for(const g of l.glyphs){expect([g.x,g.y,g.z,g.scale,g.yaw].every(Number.isFinite)).toBe(true);expect(g.y-(g.metric.maxY-g.metric.minY)/2*g.scale).toBeGreaterThanOrEqual(-.884)}
-      expect(l.bounds.max[0]-l.bounds.min[0]).toBeLessThan(8)
+      expect(l.bounds.max[0]-l.bounds.min[0]).toBeLessThan(9)
     }
   })
   it('keeps whitespace empty, case intact and reports unsupported glyphs',()=>{
@@ -102,7 +102,7 @@ describe('FAULTLINE geometry and composition',()=>{
     expect(Math.abs(x)).toBeLessThan(1e-6)
   })
   it('rebuilds atomically, caps quality, honors empty text and releases all owned geometry',()=>{
-    const root=new THREE.Group(),scene=new Cinema2FaultlineScene({THREE} as Cinema2ThreeLibrary,root,rockMaterialFixture())
+    const root=new THREE.Group(),scene=new Cinema2FaultlineScene({THREE} as Cinema2ThreeLibrary,root)
     const r=runner({text:'B8O0',font:'anton',fragmentCount:14})
     r.step(0);scene.apply(r.p,'high');const high=scene.inspect()
     scene.apply(r.p,'high');expect(scene.inspect().rebuilds).toBe(high.rebuilds)
@@ -162,16 +162,71 @@ describe('FAULTLINE supplied rock artifact',()=>{
     for(const uv of a.getAttribute('uv').array)expect(uv).toBeGreaterThan(0)
     a.dispose();b.dispose()
   })
-  it('uses source PBR maps on rendered fragments and releases clones without disposing borrowed maps',()=>{
-    const source=rockMaterialFixture(),textureDispose=vi.spyOn(source.normalMap!,'dispose'),root=new THREE.Group()
-    const scene=new Cinema2FaultlineScene({THREE} as Cinema2ThreeLibrary,root,source),r=runner({text:'AB'})
+  it('renders independent matte graphite, keeps physical surfaces with energy off, and disposes each owned geometry once',()=>{
+    const root=new THREE.Group(),scene=new Cinema2FaultlineScene({THREE} as Cinema2ThreeLibrary,root),r=runner({text:'AB',emission:0,bloom:0})
     r.step(0);scene.apply(r.p,'high')
-    let matched=0
-    root.traverse(object=>{const mesh=object as THREE.Mesh;if(!mesh.isMesh)return;for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material]){
-      const material=m as THREE.MeshStandardMaterial
-      if(material.map===source.map){matched++;expect(material.normalMap).toBe(source.normalMap);expect(material.roughnessMap).toBe(source.roughnessMap);expect(material.metalnessMap).toBe(source.metalnessMap);expect(material.emissiveMap).toBe(source.emissiveMap)}
-    }})
-    expect(matched).toBeGreaterThan(14)
-    scene.dispose();expect(textureDispose).not.toHaveBeenCalled();expect(root.children).toHaveLength(0)
+    const owned=new Set<THREE.BufferGeometry>(), materials=new Set<THREE.Material>()
+    root.traverse(object=>{const mesh=object as THREE.Mesh;if(!mesh.isMesh)return;owned.add(mesh.geometry)
+      for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material]) {
+        materials.add(material)
+        if((material as THREE.MeshStandardMaterial).isMeshStandardMaterial){const m=material as THREE.MeshStandardMaterial;expect(m.map).toBeNull();expect(m.emissiveMap).toBeNull();expect(m.roughness).toBeGreaterThanOrEqual(.7);expect(m.emissiveIntensity).toBe(0)}
+        if((material as THREE.MeshBasicMaterial).isMeshBasicMaterial&&!material.transparent)expect(material.visible===false||mesh.visible===false).toBe(true)
+      }
+    })
+    expect(scene.inspect()).toMatchObject({materialMode:'procedural-graphite',wallPlates:2,reinforcementAssemblies:6,groundPlates:6,fragmentCount:14})
+    const releases=[...owned,...materials].map(resource=>vi.spyOn(resource,'dispose'))
+    scene.dispose();scene.dispose();for(const release of releases)expect(release).toHaveBeenCalledTimes(1)
+    expect(root.children).toHaveLength(0)
+  })
+})
+describe('FAULTLINE tectonic architecture',()=>{
+  it('keeps authored defaults and all existing high-density values available',()=>{
+    for(const [name,value] of Object.entries({'glyph-scale':1.15,tracking:.025,'extrusion-depth':.65,'fragment-count':7,'seam-width':.04,emission:.38,reflection:.12}))expect(parameter(name).defaultValue).toBe(value)
+    expect(parameter('fragment-count')).toMatchObject({min:3,max:14})
+    expect(manifest.modules![0]!.parameters!.fragmentCount).toBe(7)
+  })
+  it('uses identical fault boundaries on complementary closed plates',()=>{
+    const root=new THREE.Group(),scene=new Cinema2FaultlineScene({THREE} as Cinema2ThreeLibrary,root),r=runner({fractureSpread:0,seamWidth:0})
+    r.step(0);scene.apply(r.p,'high')
+    const architecture=root.getObjectByName('faultline-tectonic-architecture')!
+    const walls=architecture.children.filter(o=>o.name.startsWith('faultline-wall'))
+    expect(walls).toHaveLength(2)
+    const boundary=walls.map(w=>{const mesh=w.children[0] as THREE.Mesh;expect(mesh.geometry.groups.length).toBeGreaterThan(1)
+      const position=mesh.geometry.getAttribute('position'),set=new Set<string>()
+      for(let i=0;i<position.count;i++)if(Math.abs(position.getX(i))<.4)set.add([position.getX(i),position.getY(i),position.getZ(i)].map(n=>n.toFixed(5)).join(','))
+      return [...set].sort()
+    })
+    expect(boundary[0]).toEqual(boundary[1]);expect(walls[0]!.position.x).toBe(0);expect(walls[1]!.position.x).toBe(0)
+    scene.dispose()
+  })
+  it('blends ten distinct structural routes without emission and freezes their actual state on pause',()=>{
+    const root=new THREE.Group(),scene=new Cinema2FaultlineScene({THREE} as Cinema2ThreeLibrary,root),r=runner({text:'AB',emission:0})
+    const poses=[]
+    for(const {value:pattern} of FAULTLINE_PATTERNS){r.step(0,{pattern},{transport:undefined});scene.apply(r.p,'high')
+      const architecture=root.getObjectByName('faultline-tectonic-architecture')!
+      poses.push(JSON.stringify(architecture.children.map(o=>[...o.position.toArray(),o.rotation.z])))
+    }
+    expect(new Set(poses).size).toBe(10)
+    const before=poses.at(-1);r.p.paused=true;r.p.dt=0;r.p.phase+=.4;scene.apply(r.p,'high')
+    expect(JSON.stringify(root.getObjectByName('faultline-tectonic-architecture')!.children.map(o=>[...o.position.toArray(),o.rotation.z]))).toBe(before)
+    scene.dispose()
+  })
+  it('propagates Shockwave Strength into the wall, floor and reinforcements',()=>{
+    const root=new THREE.Group(),scene=new Cinema2FaultlineScene({THREE} as Cinema2ThreeLibrary,root),r=runner({drop:1,shockwave:0})
+    r.step(0);scene.apply(r.p,'high')
+    const architecture=root.getObjectByName('faultline-tectonic-architecture')!
+    const before=architecture.children.map(o=>o.position.clone())
+    r.values.shockwave=1;r.p.resetFrame=true;scene.apply(r.p,'high')
+    for(const role of ['wall','floor','column'])expect(architecture.children.some((o,i)=>o.name.startsWith(`faultline-${role}`)&&o.position.distanceTo(before[i]!)>.00001)).toBe(true)
+    scene.dispose()
+  })
+  it.each(FAULTLINE_LAYOUT_OPTIONS.map(l=>l.value))('keeps %s inside the architecture with grounded fragments',layout=>{
+    const root=new THREE.Group(),scene=new Cinema2FaultlineScene({THREE} as Cinema2ThreeLibrary,root),r=runner({text:'STAGELESS STUDIO',layout,sub:1,drop:1,fractureSpread:1,fragmentRotation:1})
+    r.step(0);scene.apply(r.p,'high');root.updateMatrixWorld(true)
+    const text=root.getObjectByName('faultline-editable-type')!,bounds=new THREE.Box3().setFromObject(text)
+    expect(bounds.min.y).toBeGreaterThanOrEqual(-.886)
+    const walls=root.getObjectByName('faultline-tectonic-architecture')!.children.filter(o=>o.name.startsWith('faultline-wall'))
+    for(const wall of walls)expect(new THREE.Box3().setFromObject(wall).max.z).toBeLessThan(bounds.min.z)
+    scene.dispose()
   })
 })

@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { AdminDrawer, AdminPage, DrawerActions, FiltersButton, SortControl } from '../AdminPage'
 import { AppIcon } from '../../../components/shared/icons/AppIcon'
 import { HeaderActionIcon } from '../../../components/vyzualz/layout/HeaderActionIcon'
 import { HeaderIconKey } from '../../../components/vyzualz/layout/HeaderIconKey'
@@ -9,17 +10,18 @@ import { IconChipButton } from '../../../components/vyzualz/react/controls/IconC
 import { LibraryViewToggle, type LibraryView } from '../../../components/vyzualz/react/controls/LibraryViewToggle'
 import { LibrarySearchRow } from '../../../components/vyzualz/react/controls/LibrarySearchRow'
 import { UnderlineDropdown } from '../../../components/vyzualz/react/controls/UnderlineDropdown'
+import { UnderlineTabs } from '../../../components/vyzualz/react/controls/UnderlineTabs'
 import type { PresetMetadataRow } from '../../presetCatalog/presetMetadata'
 import { AdminHeaderActions } from '../AdminHeaderActions'
 import { AdminPresetTableRow, AdminPresetTile, CATALOG_DETAILS_ID, type ShownPreset } from './PresetCatalogCards'
 import { quoted, quotedNames } from '../noticeNames'
-import { PresetCatalogBulkEditor } from './PresetCatalogBulkEditor'
-import { PresetCatalogInspector } from './PresetCatalogInspector'
+import { PresetCatalogBulkActions, PresetCatalogBulkEditor } from './PresetCatalogBulkEditor'
+import { PresetCatalogInspector, SCENE_PROBLEM_TAB, SCENE_TABS, type SceneTab } from './PresetCatalogInspector'
 import { PresetCatalogSummary } from './PresetCatalogSummary'
 import { useWindowedRows } from './useWindowedRows'
 import {
   ALL, EMPTY_BULK_CHANGE, NO_PACK, NO_TRAIT, STATUS_LABELS, STATUS_ORDER, SWITCHED_OFF, applyBulkToEdit, currentEdit, describeBulkChange, filterAdminPresets, isBulkChangeEmpty, isEditChanged, parseTags, rowFromEdit, rowWithStatus, sortAdminPresets, sortTraits, validateBulkChange, validateEdit,
-  type AdminPreset, type BulkChange, type CatalogPack, type PresetEdit, type PresetTrait, type PresetFilter, type PresetSortKey, type PublicationStatus,
+  type AdminPreset, type BulkChange, type CatalogPack, type EditProblems, type PresetEdit, type PresetTrait, type PresetFilter, type PresetSortKey, type PublicationStatus,
 } from './presetAdmin'
 
 const SORTS: { value: PresetSortKey; label: string }[] = [{ value: 'name', label: 'Sort: Name' }, { value: 'engine', label: 'Sort: Engine' }, { value: 'category', label: 'Sort: Category' }, { value: 'order', label: 'Sort: Display order' }]
@@ -62,19 +64,21 @@ interface PendingBulk { change: BulkChange; targets: readonly AdminPreset[] }
 const errorText = (reason: unknown) => (reason instanceof Error ? reason.message : 'That did not work.')
 
 /**
- * The Preset Catalog, laid out like the User Accounts tab: a table of every shipped preset on the left (search, filters, status dropdown, a table or a poster
- * grid, and a multi-select with bulk Publish, Draft and Archive) and, on the right, the open preset: its thumbnail and facts, then its editable details.
+ * The Scene Catalog page, laid out like every Admin page: status tabs, search, filters and sort above a table (or poster grid) of every shipped preset, with a
+ * multi-select for bulk changes. A row opens the preset in the drawer; the checked rows open the bulk drawer.
  * Edits are kept as drafts per preset until saved, so the admin can move around and push everything at once from the header.
  */
 export function PresetCatalogPane({ presets, packs, traits, section, active = true, onSave, onSaveMany, onAddToPack, onRemoveFromPack, onAddTrait, onRemoveTrait, onAddTraitMany, onRemoveTraitMany, onAddToPackMany, onRemoveFromPackMany }: Props) {
   const [filter, setFilter] = useState<PresetFilter>({ query: '', engine: ALL, category: ALL, packId: ALL, traitId: ALL, status: ALL })
   const [sort, setSort] = useState<PresetSortKey>('name')
-  // The right-hand panel (the inspector, or the bulk editor while scenes are checked) starts hidden; the Actions button in a row shows and hides it.
-  const [detailsOpen, setDetailsOpen] = useState(false)
+  /** What the drawer shows: one scene, the checked scenes, or nothing. */
+  const [drawerMode, setDrawerMode] = useState<'scene' | 'bulk' | null>(null)
+  const [sceneTab, setSceneTab] = useState<SceneTab>('overview')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [direction, setDirection] = useState<'asc' | 'desc'>('asc')
   const [view, setView] = useState<LibraryView>('list')
-  // Opens on the first preset (by name), so the detail panel is never empty on arrival.
-  const [selectedId, setSelectedId] = useState<string | null>(() => sortAdminPresets(presets, 'name')[0]?.record.id ?? null)
+  // The highlighted scene: the last one opened. Nothing is highlighted on arrival, so the header cannot act on a scene nobody chose.
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [checked, setChecked] = useState<ReadonlySet<string>>(() => new Set())
   const [drafts, setDrafts] = useState<Readonly<Record<string, PresetEdit>>>({})
   const [busy, setBusy] = useState(false)
@@ -148,6 +152,17 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
     void run(async () => { await onSave(selected, null); dropDrafts([selected.record.id]); say(`Scene ${name} is back to what the app ships.`) }, `Scene ${name} was not reset.`)
   }
   const discardAll = () => setDrafts({})
+  /** The drawer's Save: the open scene's draft only. */
+  const saveSelected = () => {
+    if (!selected || !edit) return
+    const name = shownFor(selected).name
+    void run(async () => {
+      const result = await onSaveMany([{ preset: selected, row: rowFromEdit(selected.record, edit) }])
+      if (result.error) throw new Error(result.error)
+      dropDrafts([selected.record.id])
+      say(`Saved ${scenesLabel([name])}.`)
+    }, `Scene ${quoted(name)} was not saved.`)
+  }
 
   const applyStatus = (list: readonly AdminPreset[], status: PublicationStatus) => run(async () => {
     const invalid = list.find(preset => Object.keys(validateEdit(currentEdit(preset, drafts))).length > 0)
@@ -220,19 +235,46 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
     else if (event.key === 'Escape' && checked.size > 0 && !confirm) setChecked(new Set())
   }
 
+  const openScene = (id: string) => { setSelectedId(id); setSceneTab('overview'); setDrawerMode('scene') }
+  const closeDrawer = () => setDrawerMode(null)
   const cardProps = (preset: AdminPreset) => ({
     preset, shown: shownFor(preset), active: preset.record.id === selectedId, checked: checked.has(preset.record.id), changed: changedIds.has(preset.record.id),
-    onSelect: () => setSelectedId(preset.record.id), onToggleChecked: () => toggleChecked(preset.record.id),
+    onSelect: () => openScene(preset.record.id), onToggleChecked: () => toggleChecked(preset.record.id),
   })
-  /** Opens the panel on this scene, switches it to this scene if another one is showing, and hides it when this scene is the one showing. */
-  const toggleDetails = (id: string) => {
-    if (detailsOpen && selectedId === id) setDetailsOpen(false)
-    else { setSelectedId(id); setDetailsOpen(true) }
-  }
   const toggleAllVisible = () => setChecked(current => { const next = new Set(current); for (const preset of visible) { if (allVisibleChecked) next.delete(preset.record.id); else next.add(preset.record.id) } return next })
   const traitLabelsFor = (preset: AdminPreset) => sortTraits(traits).filter(trait => preset.traitIds.includes(trait.id)).map(trait => trait.label)
   const publishCount = targets.length
   const publishBlocked = targets.some(preset => Object.keys(validateEdit(currentEdit(preset, drafts))).length > 0)
+
+  const filterCount = [filter.engine, filter.category, filter.packId, filter.traitId].filter(value => value !== ALL).length
+  const clearFilters = () => patchFilter({ query: '', engine: ALL, category: ALL, packId: ALL, traitId: ALL })
+  const problemTabs = [...new Set((Object.keys(problems) as (keyof EditProblems)[]).map(key => SCENE_PROBLEM_TAB[key]))]
+  const bulkProps = { targets: checkedPresets, packs, traits, change: bulk, problems: bulkProblems, busy }
+
+  const drawer = drawerMode === 'bulk' && checkedPresets.length > 0 ? (
+    <AdminDrawer id={CATALOG_DETAILS_ID} label="Bulk edit" eyebrow="Bulk edit" title={`${checkedPresets.length} scene${checkedPresets.length === 1 ? '' : 's'} selected`} onClose={closeDrawer}
+      footer={<><PresetCatalogBulkActions {...bulkProps} onApply={requestBulk} onReset={() => setBulk(EMPTY_BULK_CHANGE)} /><DrawerActions onClose={closeDrawer} /></>}>
+      <PresetCatalogBulkEditor {...bulkProps} onChange={patchBulk} />
+    </AdminDrawer>
+  ) : drawerMode === 'scene' && selected && edit ? (
+    <AdminDrawer id={CATALOG_DETAILS_ID} label="Scene details" eyebrow="Scene Catalog" title={shownFor(selected).name} onClose={closeDrawer} tabs={SCENE_TABS} tab={sceneTab} onTab={setSceneTab}
+      footer={<>
+        {problemTabs.length > 0 && <p className="adm-field-error" role="status">Fix the {problemTabs.map(id => SCENE_TABS.find(entry => entry.id === id)!.label).join(' and ')} tab before saving.</p>}
+        <DrawerActions onClose={closeDrawer}>
+          <IconChipButton labeled tone="primary" disabled={busy || !changedIds.has(selected.record.id) || problemTabs.length > 0} onClick={saveSelected}>Save changes</IconChipButton>
+        </DrawerActions>
+      </>}>
+      {sceneTab === 'overview' && <PresetCatalogSummary key={`summary:${selected.record.id}`} preset={selected} shown={shownFor(selected)} packs={packs} traits={traits} changed={changedIds.has(selected.record.id)} active={active} />}
+      <PresetCatalogInspector
+        key={`inspector:${selected.record.id}`} tab={sceneTab} preset={selected} shown={shownFor(selected)} edit={edit} problems={problems} busy={busy} packs={packs} traits={traits}
+        onPatch={patchEdit}
+        onAddToPack={packId => assign(selected, name => `${name} added to pack ${packLabel(packId)}.`, name => `${name} was not added to pack ${packLabel(packId)}.`, () => onAddToPack(selected, packId))}
+        onRemoveFromPack={packId => assign(selected, name => `${name} removed from pack ${packLabel(packId)}.`, name => `${name} was not removed from pack ${packLabel(packId)}.`, () => onRemoveFromPack(selected, packId))}
+        onAddTrait={traitId => assign(selected, name => `Trait ${traitLabel(traitId)} added to ${name}.`, name => `Trait ${traitLabel(traitId)} was not added to ${name}.`, () => onAddTrait(selected, traitId))}
+        onRemoveTrait={traitId => assign(selected, name => `Trait ${traitLabel(traitId)} removed from ${name}.`, name => `Trait ${traitLabel(traitId)} was not removed from ${name}.`, () => onRemoveTrait(selected, traitId))}
+      />
+    </AdminDrawer>
+  ) : null
 
   return (
     <div className="adm-surface adm-pc" role="region" aria-label="Scene catalog" onKeyDown={onRootKeyDown}>
@@ -243,10 +285,20 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
         <HeaderIconKey label="Discard unsaved changes" icon={<HeaderActionIcon action="reset" />} danger disabled={busy || changedPresets.length === 0} onClick={discardAll} />
       </AdminHeaderActions>}
       {section}
-      <div className="adm-split adm-split--catalog" data-details={detailsOpen ? 'open' : 'closed'}>
-        <section className="adm-main adm-browser" aria-label="Scenes">
-          <div className="adm-filter-grid">
-            <LibrarySearchRow value={filter.query} onChange={value => patchFilter({ query: value })} placeholder="Search scenes" label="Search scenes" clearable className="adm-search" />
+      <AdminPage crumb="Scene Catalog" title="Scene Catalog" description="Manage the scenes the app ships, across every engine." drawer={drawer}
+        footer={<span className="adm-count" role="status" aria-live="polite"><strong>{visible.length.toLocaleString()}</strong> of {presets.length.toLocaleString()} scenes</span>}>
+        <UnderlineTabs ariaLabel="Filter by status" activeTab={filter.status} onChange={value => patchFilter({ status: value })} className="adm-view-tabs dv-underline-tabs--wrap"
+          tabs={STATUS_FILTERS.map(option => ({ id: option.value, label: option.value === ALL ? 'All scenes' : option.label }))} />
+        <div className="adm-toolbar">
+          <LibrarySearchRow value={filter.query} onChange={value => patchFilter({ query: value })} placeholder="Search scenes" label="Search scenes" clearable className="adm-search" />
+          <FiltersButton open={filtersOpen} count={filterCount} controls="adm-scene-filters" onToggle={() => setFiltersOpen(value => !value)} />
+          <div className="adm-toolbar-end">
+            <SortControl id="adm-sort" label="Sort scenes" value={sort} options={SORTS} direction={direction} onChange={value => setSort(value as PresetSortKey)} onDirection={() => setDirection(current => (current === 'asc' ? 'desc' : 'asc'))} />
+            <LibraryViewToggle view={view} onChange={setView} />
+          </div>
+        </div>
+        {filtersOpen && (
+          <div className="adm-filterbox" id="adm-scene-filters">
             <UnderlineDropdown id="adm-engine" value={filter.engine} onChange={value => patchFilter({ engine: value })} ariaLabel="Filter by engine" menuLabel="Engine" title="Engine" size="dense" menuWidth={190} showDescriptions={false}
               options={[{ value: ALL, label: 'All Engines' }, ...engines.map(engine => ({ value: engine, label: engine }))]} />
             <UnderlineDropdown id="adm-category" value={filter.category} onChange={value => patchFilter({ category: value })} ariaLabel="Filter by category" menuLabel="Category" title="Category" size="dense" menuWidth={190} showDescriptions={false}
@@ -255,68 +307,42 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
               options={[{ value: ALL, label: 'All Packs' }, { value: NO_PACK, label: 'No Pack' }, ...packs.map(pack => ({ value: pack.id, label: pack.name }))]} />
             <UnderlineDropdown id="adm-trait" value={filter.traitId} onChange={value => patchFilter({ traitId: value })} ariaLabel="Filter by trait" menuLabel="Trait" title="Trait" size="dense" menuWidth={190} showDescriptions={false}
               options={[{ value: ALL, label: 'All Traits' }, { value: NO_TRAIT, label: 'No Trait' }, ...sortTraits(traits).map(trait => ({ value: trait.id, label: trait.label }))]} />
-            <div className="adm-sort-control">
-              <UnderlineDropdown id="adm-sort" value={sort} onChange={value => setSort(value as PresetSortKey)} ariaLabel="Sort scenes" menuLabel="Sort" title="Sort" size="dense" menuWidth={190} showDescriptions={false} options={SORTS} />
-              <button type="button" className="adm-sort-direction" aria-label={direction === 'asc' ? 'Sorted ascending. Switch to descending' : 'Sorted descending. Switch to ascending'} title={direction === 'asc' ? 'Ascending' : 'Descending'}
-                onClick={() => setDirection(current => (current === 'asc' ? 'desc' : 'asc'))}>
-                <AppIcon kind={direction === 'asc' ? 'up' : 'down'} size={14} color="currentColor" aria-hidden="true" />
-              </button>
-            </div>
-            <UnderlineDropdown id="adm-status-filter" value={filter.status} onChange={value => patchFilter({ status: value })} ariaLabel="Filter by status" menuLabel="Status" title="Status" size="dense" menuWidth={190} menuAlign="end" showDescriptions={false}
-              options={STATUS_FILTERS.map(option => ({ value: option.value, label: option.value === ALL ? 'All Statuses' : option.label }))} />
+            <IconChipButton labeled disabled={filterCount === 0 && !filter.query} onClick={clearFilters}>Clear filters</IconChipButton>
           </div>
-          <div className="adm-status-row">
+        )}
+        {(checkedPresets.length > 0 || view === 'grid') && (
+          <div className="adm-selection-row">
             <span className="adm-selection">
               {checkedPresets.length > 0 && <span className="adm-selection-count" role="status"><strong>{checkedPresets.length.toLocaleString()}</strong> selected</span>}
+              {checkedPresets.length > 0 && <IconChipButton labeled tone="primary" icon={<AppIcon kind="edit" size={12} color="currentColor" aria-hidden="true" />} disabled={busy} onClick={() => setDrawerMode('bulk')}>Edit selected</IconChipButton>}
               {checkedPresets.length > 0 && <IconChipButton labeled disabled={busy} onClick={() => setChecked(new Set())}>Clear selection</IconChipButton>}
               {view === 'grid' && !allVisibleChecked && <IconChipButton labeled disabled={visible.length === 0} icon={<AppIcon kind="checklist" size={16} color="currentColor" aria-hidden="true" />} onClick={toggleAllVisible}>Select all shown</IconChipButton>}
             </span>
-            <span className="adm-count" role="status" aria-live="polite"><strong>{visible.length.toLocaleString()}</strong> of {presets.length.toLocaleString()} scenes</span>
-            <LibraryViewToggle view={view} onChange={setView} />
           </div>
-          <div className="adm-table-wrap adm-list" aria-live="polite" onKeyDown={moveSelection} ref={rowWindow.wrapRef}>
-            {visible.length === 0 ? <div className="pmv-empty">No scenes match.</div> : view === 'grid'
-              ? <div className="adm-grid">{visible.map(preset => <AdminPresetTile key={preset.record.id} {...cardProps(preset)} />)}</div>
-              : (
-                <table className="adm-table adm-preset-table">
-                  <thead>
-                    <tr>
-                      <th scope="col" className="adm-cell-check">
-                        <input className="adm-checkbox" type="checkbox" checked={allVisibleChecked} ref={node => { if (node) node.indeterminate = !allVisibleChecked && visible.some(preset => checked.has(preset.record.id)) }}
-                          onChange={toggleAllVisible} aria-label="Select all shown scenes for bulk actions" />
-                      </th>
-                      <th scope="col" className="adm-col-scene">Scene</th><th scope="col" className="adm-col-status">Status</th><th scope="col">Description</th><th scope="col" className="adm-col-engine">Engine</th><th scope="col" className="adm-col-category">Category</th><th scope="col" className="adm-col-traits">Traits</th><th scope="col" className="adm-col-actions">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rowWindow.topPad > 0 && <tr className="adm-row-spacer" aria-hidden="true" style={{ height: rowWindow.topPad }}><td colSpan={8} /></tr>}
-                    {visible.slice(rowWindow.first, rowWindow.last).map(preset => <AdminPresetTableRow key={preset.record.id} {...cardProps(preset)} traitLabels={traitLabelsFor(preset)} detailsShown={detailsOpen && preset.record.id === selectedId} onToggleDetails={() => toggleDetails(preset.record.id)} />)}
-                    {rowWindow.bottomPad > 0 && <tr className="adm-row-spacer" aria-hidden="true" style={{ height: rowWindow.bottomPad }}><td colSpan={8} /></tr>}
-                  </tbody>
-                </table>
-              )}
-          </div>
-        </section>
-        <aside id={CATALOG_DETAILS_ID} className="adm-detail adm-detail--preset" aria-label="Scene details" hidden={!detailsOpen}>
-          <div className="adm-detail-scroll rv-inspector-scroll">
-          {checkedPresets.length > 0 ? (
-            <PresetCatalogBulkEditor targets={checkedPresets} packs={packs} traits={traits} change={bulk} problems={bulkProblems} busy={busy} onChange={patchBulk} onApply={requestBulk} onReset={() => setBulk(EMPTY_BULK_CHANGE)} />
-          ) : selected && edit ? (
-            <>
-              <PresetCatalogSummary key={`summary:${selected.record.id}`} preset={selected} shown={shownFor(selected)} packs={packs} traits={traits} changed={changedIds.has(selected.record.id)} active={active} />
-              <PresetCatalogInspector
-                key={`inspector:${selected.record.id}`} preset={selected} shown={shownFor(selected)} edit={edit} problems={problems} busy={busy} packs={packs} traits={traits}
-                onPatch={patchEdit}
-                onAddToPack={packId => assign(selected, name => `${name} added to pack ${packLabel(packId)}.`, name => `${name} was not added to pack ${packLabel(packId)}.`, () => onAddToPack(selected, packId))}
-                onRemoveFromPack={packId => assign(selected, name => `${name} removed from pack ${packLabel(packId)}.`, name => `${name} was not removed from pack ${packLabel(packId)}.`, () => onRemoveFromPack(selected, packId))}
-                onAddTrait={traitId => assign(selected, name => `Trait ${traitLabel(traitId)} added to ${name}.`, name => `Trait ${traitLabel(traitId)} was not added to ${name}.`, () => onAddTrait(selected, traitId))}
-                onRemoveTrait={traitId => assign(selected, name => `Trait ${traitLabel(traitId)} removed from ${name}.`, name => `Trait ${traitLabel(traitId)} was not removed from ${name}.`, () => onRemoveTrait(selected, traitId))}
-              />
-            </>
-          ) : <p className="adm-empty adm-inspector-empty">Select a scene to see it and edit its details.</p>}
-          </div>
-        </aside>
-      </div>
+        )}
+        <div className="adm-table-wrap adm-list" aria-live="polite" onKeyDown={moveSelection} ref={rowWindow.wrapRef}>
+          {visible.length === 0 ? <div className="pmv-empty">No scenes match.</div> : view === 'grid'
+            ? <div className="adm-grid">{visible.map(preset => <AdminPresetTile key={preset.record.id} {...cardProps(preset)} />)}</div>
+            : (
+              <table className="adm-table adm-preset-table">
+                <thead>
+                  <tr>
+                    <th scope="col" className="adm-cell-check">
+                      <input className="adm-checkbox" type="checkbox" checked={allVisibleChecked} ref={node => { if (node) node.indeterminate = !allVisibleChecked && visible.some(preset => checked.has(preset.record.id)) }}
+                        onChange={toggleAllVisible} aria-label="Select all shown scenes for bulk actions" />
+                    </th>
+                    <th scope="col">Scene</th><th scope="col" className="adm-col-engine">Engine</th><th scope="col" className="adm-col-category">Category</th><th scope="col" className="adm-col-status">Status</th><th scope="col" className="adm-col-traits">Traits</th><th scope="col" className="adm-col-actions"><span className="adm-visually-hidden">Details</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rowWindow.topPad > 0 && <tr className="adm-row-spacer" aria-hidden="true" style={{ height: rowWindow.topPad }}><td colSpan={7} /></tr>}
+                  {visible.slice(rowWindow.first, rowWindow.last).map(preset => <AdminPresetTableRow key={preset.record.id} {...cardProps(preset)} traitLabels={traitLabelsFor(preset)} detailsShown={drawerMode === 'scene' && preset.record.id === selectedId} />)}
+                  {rowWindow.bottomPad > 0 && <tr className="adm-row-spacer" aria-hidden="true" style={{ height: rowWindow.bottomPad }}><td colSpan={7} /></tr>}
+                </tbody>
+              </table>
+            )}
+        </div>
+      </AdminPage>
       {active && confirm && createPortal(
         <ConfirmDialog
           title={confirm.status === 'archived' ? `Archive ${confirm.targets.length === 1 ? shownFor(confirm.targets[0]!).name : `${confirm.targets.length} scenes`}?` : confirm.status === 'published' ? `Publish ${confirm.targets.length} scenes?` : `Set ${confirm.targets.length} scenes to ${STATUS_LABELS[confirm.status].toLowerCase()}?`}
