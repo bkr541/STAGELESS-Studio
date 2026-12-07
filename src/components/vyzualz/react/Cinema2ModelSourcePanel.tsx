@@ -35,6 +35,15 @@ export function resolveCinema2SourcePanels(manifest: Readonly<Cinema2NativePrese
 /** Presets whose model slot is part of the preset itself: the model is chosen from the library and replaced by choosing another, with no "Remove model" or media shortcuts. */
 const PRESETS_WITH_A_FIXED_MODEL_SLOT: ReadonlySet<string> = new Set(['drmvyz.cinema2.crate-bass-sigil', 'drmvyz.cinema2.chamber'])
 
+/**
+ * Presets whose scene shows either the pinned model or typed 3D text, never both (the other stays saved). Each names its parameters by prefix, the second and
+ * third line keys (null when the preset has no such line), the text its built-in default is, and the scene module that reports the model's load status.
+ */
+const TYPED_SOURCES: Readonly<Record<string, Readonly<{ prefix: string; line2: string; line3: string | null; defaultText: string; moduleId: string; noun: string }>>> = Object.freeze({
+  'drmvyz.cinema2.monument': { prefix: 'monument-', line2: 'line-2', line3: 'line-3', defaultText: 'STAGELESS', moduleId: 'monument-hall', noun: 'typography' },
+  'drmvyz.cinema2.user-model-dust': { prefix: 'user-model-dust-', line2: 'line2', line3: null, defaultText: 'DVYDRM', moduleId: 'user-model-dust-scene', noun: 'typed text' },
+})
+
 interface PinnedModel { asset: ModelAsset; version: number; lookupKey: string }
 
 /**
@@ -43,7 +52,7 @@ interface PinnedModel { asset: ModelAsset; version: number; lookupKey: string }
  */
 export function Cinema2ModelSourcePanel({ runtime, parameterId }: { runtime: Cinema2Runtime; parameterId: Cinema2ParameterId; onOpenMediaManager?: () => void }) {
   const presetId = runtime.getCompiledPresetPlan().presetId, previewPrefix = 'drmvyz.cinema2.user-model-'
-  const monument = presetId === 'drmvyz.cinema2.monument'
+  const typedSource = TYPED_SOURCES[presetId] ?? null, monument = presetId === 'drmvyz.cinema2.monument', typed = typedSource !== null
   const showSelectionControls = !PRESETS_WITH_A_FIXED_MODEL_SLOT.has(presetId) && !(presetId.startsWith(previewPrefix) && isCinema2UserModelPreview(presetId.slice(previewPrefix.length)))
   const libraryRevision = useModelEditorStore(s => s.libraryRevision)
   const accountId = useMediaStore(s => s.accountId)
@@ -52,13 +61,13 @@ export function Cinema2ModelSourcePanel({ runtime, parameterId }: { runtime: Cin
   // Monument retains the existing authored source mode for older saved presets.
   // Subscribe to primitive values so external edits/restores refresh the same card.
   const readMonument = (key: string, fallback: string) => {
-    const candidate = monument ? state.getValue(`monument-${key}` as Cinema2ParameterId) : undefined
+    const candidate = typedSource && key ? state.getValue(`${typedSource.prefix}${key}` as Cinema2ParameterId) : undefined
     return typeof candidate === 'string' ? candidate : fallback
   }
-  const mode = useSyncExternalStore(state.subscribe, () => readMonument('content-type', 'text'))
-  const firstLine = useSyncExternalStore(state.subscribe, () => readMonument('text', 'STAGELESS'))
-  const secondLine = useSyncExternalStore(state.subscribe, () => readMonument('line-2', ''))
-  const thirdLine = useSyncExternalStore(state.subscribe, () => readMonument('line-3', ''))
+  const mode = useSyncExternalStore(state.subscribe, () => readMonument('content-type', monument ? 'text' : 'model'))
+  const firstLine = useSyncExternalStore(state.subscribe, () => readMonument('text', typedSource?.defaultText ?? ''))
+  const secondLine = useSyncExternalStore(state.subscribe, () => readMonument(typedSource?.line2 ?? '', ''))
+  const thirdLine = useSyncExternalStore(state.subscribe, () => readMonument(typedSource?.line3 ?? '', ''))
   const font = useSyncExternalStore(state.subscribe, () => readMonument('font', 'anton'))
   const [search, setSearch] = useState(''), [view, setView] = useState<LibraryView>('grid')
   const [thumbnail, setThumbnail] = useState<{ lookupKey: string; url: string } | null>(null)
@@ -68,17 +77,18 @@ export function Cinema2ModelSourcePanel({ runtime, parameterId }: { runtime: Cin
   try { binding = parseUserModelBinding(value) } catch { binding = null }
   const pinnedId = binding?.kind === 'user-model' ? binding.modelAssetId : null, pinnedVersion = binding?.kind === 'user-model' ? binding.version : 0
 
-  const typographyActive = monument && (mode !== 'model' || !pinnedId)
+  // Monument keeps its older rule (typography unless a pinned model is selected); other typed presets follow the Content setting alone.
+  const typographyActive = typed && (monument ? mode !== 'model' || !pinnedId : mode === 'text')
   const activePinnedId = typographyActive ? null : pinnedId
   const lines = monumentLines(firstLine, secondLine, thirdLine)
   const typographyName = lines.filter(line => line.trim()).join(' / ') || 'Empty typography'
-  const typographyType = `${firstLine === 'STAGELESS' && !secondLine && !thirdLine && font === 'anton' ? 'Built-in' : 'Custom'} typography · ${font === 'stageless' ? 'STAGELESS Sans Bold' : 'Anton'}`
+  const typographyType = `${firstLine === typedSource?.defaultText && !secondLine && !thirdLine && font === 'anton' ? 'Built-in' : 'Custom'} typography · ${font === 'stageless' ? 'STAGELESS Sans Bold' : 'Anton'}`
   // Use the runtime's existing slot inspection (not a second loading pipeline).
   const [renderStatus, setRenderStatus] = useState<{ key: string; snapshot: Cinema2UserModelSlotSnapshot } | null>(null)
   useEffect(() => {
-    if (!monument || !activePinnedId) return
+    if (!typed || !activePinnedId) return
     const update = () => {
-      const inspection = runtime.getModuleRuntimeSnapshot().modules.find(module => module.moduleId === 'monument-hall')?.inspection as { userModel?: Cinema2UserModelSlotSnapshot } | undefined
+      const inspection = runtime.getModuleRuntimeSnapshot().modules.find(module => module.moduleId === typedSource?.moduleId)?.inspection as { userModel?: Cinema2UserModelSlotSnapshot } | undefined
       const snapshot = inspection?.userModel
       if (!snapshot || snapshot.binding !== value) return
       const key = JSON.stringify([accountId, value])
@@ -87,7 +97,7 @@ export function Cinema2ModelSourcePanel({ runtime, parameterId }: { runtime: Cin
     setRenderStatus(null); update()
     const timer = setInterval(update, 500)
     return () => clearInterval(timer)
-  }, [runtime, monument, activePinnedId, value, accountId])
+  }, [runtime, typed, typedSource, activePinnedId, value, accountId])
   const liveStatus = renderStatus?.key === JSON.stringify([accountId, value]) ? renderStatus.snapshot : null
 
   const lookupKey = JSON.stringify([accountId, libraryRevision, parameterId, pinnedId, pinnedVersion])
@@ -112,7 +122,7 @@ export function Cinema2ModelSourcePanel({ runtime, parameterId }: { runtime: Cin
   }, [runtime, pinnedId, pinnedVersion, lookupKey])
 
   const writeBinding = (next: string, nextMode: 'model' | 'text') => {
-    if (monument) state.setPersistentValues({ [parameterId]: next, 'monument-content-type': nextMode })
+    if (typedSource) state.setPersistentValues({ [parameterId]: next, [`${typedSource.prefix}content-type`]: nextMode })
     else state.setPersistentValue(parameterId, next)
   }
   const pin = (asset: ModelAsset) => {
@@ -124,10 +134,10 @@ export function Cinema2ModelSourcePanel({ runtime, parameterId }: { runtime: Cin
   const library = useRef<HTMLDivElement>(null)
   const replace = () => queueMicrotask(() => (library.current?.querySelector<HTMLElement>('input') ?? library.current?.querySelector<HTMLElement>('button'))?.focus())
 
-  const runtimeProblem = monument && activePinnedId && liveStatus && liveStatus.status !== 'ready' && liveStatus.status !== 'loading' ? liveStatus.message ?? 'The selected model could not be shown.' : null
+  const runtimeProblem = typed && activePinnedId && liveStatus && liveStatus.status !== 'ready' && liveStatus.status !== 'loading' ? liveStatus.message ?? 'The selected model could not be shown.' : null
   const modelFallback = monument && activePinnedId && liveStatus?.status !== 'ready'
   const status = typographyActive
-    ? pinnedId ? 'Typography is active. Your saved model is retained.' : 'Choose a 3D model to replace the typography.'
+    ? pinnedId ? `${monument ? 'Typography' : 'Typed text'} is active. Your saved model is retained.` : `Choose a 3D model to replace the ${typedSource?.noun}.`
     : monument && activePinnedId && (pinnedProblem || runtimeProblem) ? `Your typography is the fallback when the pinned model cannot load: ${typographyName}.`
     : monument && activePinnedId && (!liveStatus || liveStatus.status === 'loading') ? `Loading model… Typography fallback: ${typographyName}.`
     : pinnedProblem && presetId === 'drmvyz.cinema2.colossus' && pinnedId ? 'The built-in content is used when the pinned model cannot load.'
@@ -142,6 +152,9 @@ export function Cinema2ModelSourcePanel({ runtime, parameterId }: { runtime: Cin
           { id: 'replace', label: activePinnedId ? 'Replace model' : 'Choose model', onSelect: replace },
           ...(newer && !typographyActive ? [{ id: 'update', label: `Use v${newer.currentVersion}`, onSelect: () => pin(newer) }] : []),
           ...(monument && activePinnedId ? [{ id: 'typography', label: 'Use typography (keep model)', onSelect: () => writeBinding(String(value), 'text') }] : []),
+          // Typed 3D text replaces the model on stage; the model (or the built-in one) stays saved.
+          ...(typed && !monument && !typographyActive ? [{ id: 'typed-text', label: pinnedId ? 'Use typed text (keep model)' : 'Use typed text', onSelect: () => writeBinding(String(value), 'text') }] : []),
+          ...(typed && !monument && typographyActive && !pinnedId ? [{ id: 'built-in-model', label: 'Use built-in model', onSelect: () => writeBinding(DEFAULT_MODEL_BINDING, 'model') }] : []),
           ...(typographyActive && pinnedId ? [{ id: 'resume-model', label: 'Use saved model', onSelect: () => writeBinding(String(value), 'model') }] : []),
           ...(showSelectionControls && pinnedId ? [{ id: 'remove', label: monument ? 'Remove model / Restore typography' : 'Remove model / Restore built-in', onSelect: () => writeBinding(DEFAULT_MODEL_BINDING, 'text') }] : []),
           ...(typographyActive && mode === 'model' && !pinnedId ? [{ id: 'restore-text', label: 'Restore typography controls', onSelect: () => writeBinding(DEFAULT_MODEL_BINDING, 'text') }] : []),

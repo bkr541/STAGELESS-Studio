@@ -1,3 +1,4 @@
+import { cinema2GravitonNativeModuleDefinition } from './Cinema2GravitonNativeModule'
 import { cinema2FaultlineNativeModuleDefinition } from './Cinema2FaultlineNativeModule'
 import { cinema2OpendecksModuleDefinition } from './Cinema2OpendecksTextModule'
 import { cinema2AfterburnNativeModuleDefinition } from './Cinema2AfterburnNativeModule'
@@ -443,3 +444,6 @@ if (!faultlineRegistration.ok) throw new Error('Cinema FAULTLINE module registra
 
 const opendecksRegistration = cinema2NativeModuleRegistry.register(cinema2OpendecksModuleDefinition)
 if (!opendecksRegistration.ok) throw new Error('Cinema OPENDECKS module registration failed.')
+
+const gravitonRegistration = cinema2NativeModuleRegistry.register(cinema2GravitonNativeModuleDefinition)
+if (!gravitonRegistration.ok) throw new Error('Cinema GRAVITON module registration failed.')

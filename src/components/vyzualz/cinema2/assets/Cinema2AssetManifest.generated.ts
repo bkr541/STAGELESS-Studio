@@ -664,14 +664,14 @@ export const CINEMA2_ASSET_RECORDS = [
     "files": {
       "high": {
         "url": "/cinema2/models/opendecks.glb",
-        "bytes": 1193216,
-        "triangles": 40509
+        "bytes": 1210796,
+        "triangles": 40937
       }
     },
     "gpuBytes": {
-      "high": 13560117,
-      "medium": 13560117,
-      "low": 13560117
+      "high": 13575401,
+      "medium": 13575401,
+      "low": 13575401
     }
   },
   {

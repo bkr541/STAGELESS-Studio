@@ -12,9 +12,9 @@ The model is built from `scripts/cinema2-assets/sources/opendecks/Open_Decks_Mas
 | --- | --- | ---: |
 | `granite` | Backdrop plane with an embedded near-black granite texture | 0 |
 | `dots` | Small LED discs on a 0.4 grid across the wall (none under the USB) | 0.012 |
-| `usb` | Yellow USB outline: body frame, plug frame and two contacts, below the logo | 0.50 |
+| `usb` | Yellow USB outline below the logo, shaped after the supplied USB icon (`usb-svgrepo-com.svg`): a body with a 20-unit wall, a narrower plug with two windows on the left and a keyring eyelet on the right end | 0.50 |
 | `text` | The typed letters, built at runtime inside the USB (the GLB holds a one-triangle stand-in) | 0.50 |
-| `rings` | Five concentric rings (radius 5.2 to 13.2) of short LED arcs (arcs under the USB are omitted) | 0.012 |
+| `rings` | Five concentric rings (radius 5.2 to 13.2) of short LED arcs, 0.18 wide (arcs under the USB are omitted) | 0.012 |
 | `outline` | Shared black outline and the transparent counters | 0.34 |
 | `sunburst` | Yellow sunburst behind the O | 0.50 |
 | `open` | OPEN lettering | 0.70 |
@@ -55,7 +55,9 @@ Typing again while the old text is retracting changes over to the latest text on
 
 The beat position (`OpendecksBeatPosition`) is the shared beat clock: locked to the track's grid while a track plays, otherwise free-running at the 120 BPM reference. The runtime reports a zero frame delta while the music is stopped or paused, so in that case the position keeps counting at 120 BPM from the wall clock (a beat every 500 ms) instead of waiting forever.
 
-**Choreography and audio intelligence.** The USB outline (`feed`) and the letters (`core`) are lit by the same shared segment lighting as the dots and rings, with the same Pattern, Light Strength and Light Color controls. The outline carries 24 lit segments round the stick in four groups (plug, top, end, bottom), with energy entering at the plug and running to the far end; the letters are one segment group each, left to right, with the same phase. Beats, downbeats, kicks, drops and the track's energy therefore drive all three at once.
+The USB is about 7 units long and 2.1 tall (the logo is 16 wide), so it is narrower than the OPEN DECKS lettering. Its proportions come from the icon (body 188 wide, plug 151 wide and 112 long, wall 20, eyelet radius 38/17 icon units; 0.0112 world units per icon unit); the body is stretched along its length to leave room for the text, so the text window is about 4.4 by 1.3 and longer names shrink to fit.
+
+**Choreography and audio intelligence.** The USB outline (`feed`) and the letters (`core`) are lit by the same shared segment lighting as the dots and rings, with the same Pattern, Light Strength and Light Color controls. The outline carries 24 lit segments round the stick in four groups (plug, top, end, bottom), with energy entering at the plug and running to the eyelet end; the letters are one segment group each, left to right, with the same phase. Beats, downbeats, kicks, drops and the track's energy therefore drive all three at once.
 
 ## Lighting and camera
 

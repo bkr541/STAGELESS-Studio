@@ -18,7 +18,8 @@ import { Cinema2SpatialRuntime } from '../spatial/Cinema2SpatialRuntime'
 import { moodStage } from './support/MoodMigrationHarness'
 
 const { artifact } = syntheticArrangement()
-const selectable = CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS.filter(value => !value.manifest.metadata.tags?.includes('internal'))
+// 'reference' + 'static' scenes (OPENDECKS) author no Auto Performance or choreography, so there is nothing for the arrangement writer to bind.
+const selectable = CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS.filter(value => !value.manifest.metadata.tags?.includes('internal') && !(value.role === 'reference' && value.manifest.metadata.tags?.includes('static')))
 const mainframe = selectable.find(value => value.manifest.id === CINEMA2_MAINFRAME_PRESET_MANIFEST.id)!.manifest
 
 function frame(timeSec: number, options: { paused?: boolean; stopped?: boolean; revision?: string; sync?: boolean } = {}): Cinema2ModuleFrameReadContext {

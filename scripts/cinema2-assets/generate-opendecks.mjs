@@ -32,7 +32,7 @@ export const OPTIONS = Object.freeze({
    */
   lights: Object.freeze({
     pitch: 0.4, halfWidth: 13, halfHeight: 9, dotRadius: 0.042, dotSides: 6,
-    ringRadii: Object.freeze([5.2, 6.9, 8.8, 10.9, 13.2]), ringWidth: 0.07, arcLength: 0.95, arcGap: 0.14, arcSlices: 4,
+    ringRadii: Object.freeze([5.2, 6.9, 8.8, 10.9, 13.2]), ringWidth: 0.18, arcLength: 0.95, arcGap: 0.14, arcSlices: 4,
     /** Radius, in world units, at which the outward phase reaches 1. */
     phaseRadius: 14,
     /** Dot rows grouped by distance from the centre, so Ring Chase sends neighbouring bands round in opposite directions. */
@@ -44,14 +44,17 @@ export const OPTIONS = Object.freeze({
    * the preset's `CINEMA2_OPENDECKS_TEXT_WINDOW` mirrors these numbers (a test keeps them equal). The plug is on the left, as in the reference.
    */
   usb: Object.freeze({
-    bodyLeft: -3.65, bodyRight: 5.55, centreY: -5.75, bodyHeight: 2.3, corner: 0.38, stroke: 0.16,
-    plugWidth: 1.9, plugHeight: 1.3, contact: Object.freeze({ width: 0.95, height: 0.17, gap: 0.42 }),
+    // Proportions from the supplied USB icon (usb-svgrepo-com.svg, 512 units): body 188.3 wide, plug 150.8 wide and 111.6 long with two windows, 20.4 wall,
+    // and a keyring eyelet (outer radius 37.76, inner 17.36) on the end opposite the plug. `scale` is world units per icon unit; the body is stretched
+    // along its length (the icon's is 354 long) to leave room for the typed text, and everything else keeps the icon's proportions.
+    scale: 0.0112, bodyLeft: -2.235, bodyRight: 2.965, centreY: -5.6, bodyHeight: 2.109, corner: 0.06, stroke: 0.228,
+    plugLength: 1.25, plugHeight: 1.689, eyelet: Object.freeze({ outerRadius: 0.423, innerRadius: 0.194, flat: 0.095 }),
     /** Height of the outline's front face above the wall, in world units; the letters stand at the same height. */
     height: 0.5,
     /** Dots and arcs keep this far from the USB so the lit field never shows through its window. */
     clearance: 0.3,
     /** Breathing room between the outline and the letters inside it. */
-    margin: 0.22,
+    margin: 0.16,
     segments: 24,
   }),
 })
@@ -65,7 +68,7 @@ export function usbWindow(options = OPTIONS) {
 /** Everything the outline covers, including the plug, grown by `pad`. */
 export function usbBounds(options = OPTIONS, pad = 0) {
   const u = options.usb
-  return { x0: u.bodyLeft - u.plugWidth - pad, x1: u.bodyRight + pad, y0: u.centreY - u.bodyHeight / 2 - pad, y1: u.centreY + u.bodyHeight / 2 + pad }
+  return { x0: u.bodyLeft - u.plugLength - pad, x1: u.bodyRight + u.eyelet.flat + u.eyelet.outerRadius + pad, y0: u.centreY - u.bodyHeight / 2 - pad, y1: u.centreY + u.bodyHeight / 2 + pad }
 }
 
 /** Source colours, read from the SVG so a colour edit in the master carries through. */
@@ -249,15 +252,17 @@ function densify(ring, maxEdge) {
  * Segments: the plug is group 0, then the body's top, right end and bottom edges are groups 1-3; `along` runs round the stick in `usb.segments` steps.
  */
 export function buildUsb(options = OPTIONS, fill = '#ffc800') {
-  const u = options.usb, bounds = usbBounds(options), bevel = options.bevel
-  const top = u.centreY + u.bodyHeight / 2, bottom = u.centreY - u.bodyHeight / 2
+  const u = options.usb, bounds = usbBounds(options), bevel = options.bevel, e = u.eyelet
+  const top = u.centreY + u.bodyHeight / 2, bottom = u.centreY - u.bodyHeight / 2, cy = u.centreY
   const flip = ring => densify(ring, 0.4).map(([x, y]) => [x, -y])
-  const body = { outer: flip(roundedRect(u.bodyLeft, bottom, u.bodyRight, top, u.corner)), holes: [flip(roundedRect(u.bodyLeft + u.stroke, bottom + u.stroke, u.bodyRight - u.stroke, top - u.stroke, Math.max(0.05, u.corner - u.stroke)))] }
-  const plugX0 = u.bodyLeft - u.plugWidth, plugY0 = u.centreY - u.plugHeight / 2, plugY1 = u.centreY + u.plugHeight / 2
-  const plug = { outer: flip(roundedRect(plugX0, plugY0, u.bodyLeft, plugY1, 0)), holes: [flip(roundedRect(plugX0 + u.stroke, plugY0 + u.stroke, u.bodyLeft - u.stroke, plugY1 - u.stroke, 0))] }
-  const contactX = plugX0 + (u.plugWidth - u.contact.width) / 2 + u.stroke / 2
-  const contacts = [-1, 1].map(side => ({ outer: flip(roundedRect(contactX, u.centreY + side * u.contact.gap / 2 - u.contact.height / 2, contactX + u.contact.width, u.centreY + side * u.contact.gap / 2 + u.contact.height / 2, 0)), holes: [] }))
-  const solid = extrudeShapes([body, plug, ...contacts], { scale: 1, centre: [0, 0], z0: 0, z1: u.height, bevel })
+  const body = { outer: flip(roundedRect(u.bodyLeft, bottom, u.bodyRight, top, u.corner)), holes: [flip(roundedRect(u.bodyLeft + u.stroke, bottom + u.stroke, u.bodyRight - u.stroke, top - u.stroke, Math.max(0.02, u.corner / 2)))] }
+  // The plug is the icon's two-window plug: one comb-shaped outline (end cap, top and bottom walls and a centre bar) whose windows are closed by the body's wall.
+  const px = u.bodyLeft - u.plugLength, h = u.plugHeight / 2, w = u.stroke
+  const plug = { outer: flip([[px, cy - h], [u.bodyLeft, cy - h], [u.bodyLeft, cy - h + w], [px + w, cy - h + w], [px + w, cy - w / 2], [u.bodyLeft, cy - w / 2], [u.bodyLeft, cy + w / 2], [px + w, cy + w / 2], [px + w, cy + h - w], [u.bodyLeft, cy + h - w], [u.bodyLeft, cy + h], [px, cy + h]]), holes: [] }
+  // The keyring eyelet on the far end: a ring whose open side is closed by the body's wall.
+  const ex = u.bodyRight + e.flat, arc = (radius, from, to, steps = 18) => Array.from({ length: steps + 1 }, (_, k) => { const a = from + ((to - from) * k) / steps; return [ex + Math.cos(a) * radius, cy + Math.sin(a) * radius] })
+  const eyelet = { outer: flip([[u.bodyRight, cy - e.outerRadius], [ex, cy - e.outerRadius], ...arc(e.outerRadius, -Math.PI / 2, Math.PI / 2).slice(1, -1), [ex, cy + e.outerRadius], [u.bodyRight, cy + e.outerRadius], [u.bodyRight, cy + e.innerRadius], [ex, cy + e.innerRadius], ...arc(e.innerRadius, Math.PI / 2, -Math.PI / 2).slice(1, -1), [ex, cy - e.innerRadius], [u.bodyRight, cy - e.innerRadius]]), holes: [] }
+  const solid = extrudeShapes([body, plug, eyelet], { scale: 1, centre: [0, 0], z0: 0, z1: u.height, bevel })
   const welded = weld(solid)
   const count = welded.positions.length / 3, segment = new Float32Array(count * 4), phase = new Float32Array(count)
   const cx = (u.bodyLeft + u.bodyRight) / 2, span = bounds.x1 - bounds.x0
@@ -265,7 +270,7 @@ export function buildUsb(options = OPTIONS, fill = '#ffc800') {
     const x = welded.positions[v * 3], y = welded.positions[v * 3 + 1]
     const along = (Math.atan2(y - u.centreY, x - cx) / (Math.PI * 2) + 1) % 1
     const cell = Math.floor(along * u.segments)
-    const group = x < u.bodyLeft ? 0 : x > u.bodyRight - u.corner ? 2 : y >= u.centreY ? 1 : 3
+    const group = x < u.bodyLeft ? 0 : x > u.bodyRight - 0.1 ? 2 : y >= u.centreY ? 1 : 3
     segment.set([group / 7, (cell + 0.5) / u.segments, Math.max(-1, Math.min(1, (x - cx) / (span / 2))), unitHash(cell + 41, group + 3)], v * 4)
     phase[v] = Math.max(0, Math.min(1, (x - bounds.x0) / span))
   }

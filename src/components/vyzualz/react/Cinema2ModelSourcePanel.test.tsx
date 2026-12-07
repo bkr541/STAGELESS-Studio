@@ -29,12 +29,13 @@ import type { ModelAsset } from '../../../features/models/domain/modelAssetTypes
 
 const asset = (overrides: Partial<ModelAsset> = {}): ModelAsset => ({ id: MODEL_ID, userId: 'u', kind: 'imported', sourceMediaId: null, name: 'Pure Diamond', description: null, favorite: false, currentVersion: 1, status: 'ready', createdAt: '', updatedAt: '', ...overrides })
 
-function fakeRuntime(initial: string, diagnostics: { code: string; message: string }[] = [], presetId = 'drmvyz.cinema2.other-model-slot') {
-  let value = initial; const listeners = new Set<() => void>()
+function fakeRuntime(initial: string, diagnostics: { code: string; message: string }[] = [], presetId = 'drmvyz.cinema2.other-model-slot', extra: Record<string, string> = {}) {
+  let value = initial; const listeners = new Set<() => void>(), other: Record<string, string> = { ...extra }
   const state = {
     subscribe: (listener: () => void) => { listeners.add(listener); return () => listeners.delete(listener) },
-    getValue: () => value,
+    getValue: (id?: string) => id && id !== 'p' && id in other ? other[id] : value,
     setPersistentValue: vi.fn((_id: string, next: string) => { value = next; listeners.forEach(listener => listener()); return { ok: true } }),
+    setPersistentValues: vi.fn((patch: Record<string, string>) => { for (const [id, next] of Object.entries(patch)) { if (id === 'p') value = next; else other[id] = next } listeners.forEach(listener => listener()); return { ok: true } }),
   }
   return { state, runtime: { getCompiledPresetPlan: () => ({ presetId }), getParameterState: () => state, getModuleRuntimeSnapshot: () => ({ modules: [{ diagnostics }] }) } as never }
 }
@@ -90,8 +91,27 @@ describe('the model Source panel', () => {
     await openActions()
     expect(button(/Remove model|Open Media Manager/)).toBeUndefined()
     await act(async () => { (mocks.selectProps.onSelect as (asset: ModelAsset) => void)(asset({ currentVersion: 2 })) })
-    expect(fake.state.setPersistentValue).toHaveBeenCalledWith('p', `user-model:${MODEL_ID}:2`)
+    // 3D DUST also records that the model (not typed text) is what is on stage.
+    if (presetId === 'drmvyz.cinema2.user-model-dust') expect(fake.state.setPersistentValues).toHaveBeenCalledWith({ p: `user-model:${MODEL_ID}:2`, 'user-model-dust-content-type': 'model' })
+    else expect(fake.state.setPersistentValue).toHaveBeenCalledWith('p', `user-model:${MODEL_ID}:2`)
     expect(openMediaManager).not.toHaveBeenCalled()
+  })
+
+  it('3D DUST shows a model or typed text, never both: typed text keeps the saved model, and choosing a model brings the model back', async () => {
+    const dust = 'drmvyz.cinema2.user-model-dust'
+    const fake = fakeRuntime(`user-model:${MODEL_ID}:1`, [], dust, { 'user-model-dust-content-type': 'model' })
+    await act(async () => root.render(<Cinema2ModelSourcePanel runtime={fake.runtime} parameterId={'p' as never} />))
+    await flush()
+    await openActions()
+    expect(button(/Remove model/)).toBeUndefined()
+    await act(async () => { button(/Use typed text \(keep model\)/)!.click() })
+    expect(fake.state.setPersistentValues).toHaveBeenLastCalledWith({ p: `user-model:${MODEL_ID}:1`, 'user-model-dust-content-type': 'text' })
+    await flush()
+    expect(text()).toContain('Typed text is active. Your saved model is retained.')
+    expect(mocks.selectProps.activeId).toBeNull()
+    await openActions()
+    await act(async () => { button(/Use saved model/)!.click() })
+    expect(fake.state.setPersistentValues).toHaveBeenLastCalledWith({ p: `user-model:${MODEL_ID}:1`, 'user-model-dust-content-type': 'model' })
   })
 
 

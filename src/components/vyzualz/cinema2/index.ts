@@ -1538,3 +1538,6 @@ export { CINEMA2_AFTERBURN_PRESET_ID, CINEMA2_AFTERBURN_PRESET_MANIFEST } from '
 
 export { CINEMA2_FAULTLINE_PRESET_ID, CINEMA2_FAULTLINE_PRESET_MANIFEST } from './presets/Cinema2FaultlinePreset'
 export { CINEMA2_FAULTLINE_MODULE_TYPE_ID, cinema2FaultlineNativeModuleDefinition } from './modules/Cinema2FaultlineNativeModule'
+
+export { CINEMA2_GRAVITON_PRESET_ID, CINEMA2_GRAVITON_PRESET_MANIFEST } from './presets/Cinema2GravitonPreset'
+export { CINEMA2_GRAVITON_MODULE_TYPE_ID, cinema2GravitonNativeModuleDefinition } from './modules/Cinema2GravitonNativeModule'

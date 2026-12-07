@@ -1,6 +1,6 @@
 import type * as THREE from 'three'
 import { cinema2StableId, type Cinema2ModuleTypeId } from '../contracts/Cinema2NativePresetManifest'
-import { Cinema2BeatClock, CINEMA2_BEAT_CLOCK_REFERENCE_BPM } from './Cinema2BeatClock'
+import { Cinema2BeatChangeSequencer, Cinema2BeatPosition } from './Cinema2BeatQuantizedChange'
 import type { Cinema2ModuleFrameReadContext, Cinema2ModuleUpdateContext } from './Cinema2ModuleContracts'
 import { cinema2TextTransitionsEnabled, smooth, staggered } from './Cinema2TextChangeTransition'
 import { createCinema2ThreeSceneModuleDefinition } from './Cinema2ThreeSceneModule'
@@ -12,7 +12,7 @@ export const CINEMA2_OPENDECKS_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTyp
 
 /** The USB's interior and the span the segment lighting's phase runs across (plug end to far end). Mirrors `usb` in generate-opendecks.mjs; a test keeps them equal. */
 export const CINEMA2_OPENDECKS_TEXT_WINDOW = Object.freeze({
-  centre: Object.freeze([0.95, -5.75] as const), width: 8.44, height: 1.54, depth: 0.5, phaseSpan: Object.freeze([-5.55, 5.55] as const),
+  centre: Object.freeze([0.365, -5.6] as const), width: 4.424, height: 1.333, depth: 0.5, phaseSpan: Object.freeze([-3.485, 3.483] as const),
 })
 export const CINEMA2_OPENDECKS_TEXT_MAX_CHARACTERS = 24
 export const CINEMA2_OPENDECKS_DEFAULT_TEXT = 'DVYDRM'
@@ -50,66 +50,16 @@ const sameText = (a: OpendecksText, b: OpendecksText) => a.text === b.text && a.
  * The first text appears at once, and so does every text while Animate Text Changes is off.
  */
 export class OpendecksTextSequencer {
-  private shown: OpendecksText | null = null
-  private phase: 'idle' | 'out' | 'in' = 'idle'
-  private start = 0
-  private end = 0
-  private inStart = 0
-
-  reset(): void { this.shown = null; this.phase = 'idle' }
-
+  private readonly sequencer = new Cinema2BeatChangeSequencer<OpendecksText>(sameText, { minLeadBeats: OPENDECKS_TEXT_MIN_LEAD_BEATS, inBeats: OPENDECKS_TEXT_IN_BEATS })
+  reset(): void { this.sequencer.reset() }
   update(desired: OpendecksText, beat: number, animate: boolean): OpendecksTextView {
-    if (!this.shown || !animate) { this.shown = desired; this.phase = 'idle'; return this.view(1, null) }
-    // A backward seek abandons whatever was running rather than waiting for a beat that already passed.
-    if ((this.phase === 'out' && beat < this.start - 1e-6) || (this.phase === 'in' && beat < this.inStart - 1e-6)) { this.shown = desired; this.phase = 'idle'; return this.view(1, null) }
-    if (this.phase === 'out') {
-      if (beat >= this.end) { this.shown = desired; this.phase = 'in'; this.inStart = this.end }
-      else return this.view((beat - this.start) / (this.end - this.start), this.end)
-    }
-    if (this.phase === 'in') {
-      const progress = (beat - this.inStart) / OPENDECKS_TEXT_IN_BEATS
-      if (sameText(desired, this.shown) && progress < 1) return this.view(progress, null)
-      if (progress >= 1 && sameText(desired, this.shown)) { this.phase = 'idle'; return this.view(1, null) }
-      // Typed again while the new letters are rising: retract them and change over on the next beat.
-    }
-    if (sameText(desired, this.shown)) return this.view(1, null)
-    this.phase = 'out'
-    this.start = beat
-    this.end = Math.ceil(beat + OPENDECKS_TEXT_MIN_LEAD_BEATS - 1e-9)
-    return this.view(0, this.end)
-  }
-
-  private view(progress: number, swapBeat: number | null): OpendecksTextView {
-    return { ...this.shown!, phase: this.phase, progress: Math.min(1, Math.max(0, progress)), swapBeat }
+    const { value, phase, progress, swapBeat } = this.sequencer.update(desired, beat, animate)
+    return { ...value, phase, progress, swapBeat }
   }
 }
 
-/**
- * The musical position text changes are quantised on, in beats. It is the shared beat clock (locked to the track's grid while one plays, free-running at the
- * 120 BPM reference otherwise); where the clock stands still (playback paused) it keeps counting at the reference tempo, so a change typed while the music is
- * stopped still lands on a beat instead of waiting forever.
- */
-export class OpendecksBeatPosition {
-  private readonly clock = new Cinema2BeatClock()
-  private last: number | null = null
-  private lastMs: number | null = null
-  private fallback = 0
-  private position = 0
-
-  reset(): void { this.clock.reset(); this.last = null; this.lastMs = null }
-
-  update(frame: Readonly<Cinema2ModuleFrameReadContext>, sync: boolean): number {
-    const clock = this.clock.update(frame, sync).beats
-    // Wall time, not `deltaTimeSec`: the runtime reports a zero frame delta whenever the music is stopped or paused, which is exactly when this fallback runs.
-    const wall = this.lastMs === null || !Number.isFinite(frame.timestampMs) ? 0 : Math.min(Math.max((frame.timestampMs - this.lastMs) / 1000, 0), 0.25)
-    this.lastMs = Number.isFinite(frame.timestampMs) ? frame.timestampMs : this.lastMs
-    const delta = this.last === null ? null : clock - this.last
-    this.last = clock
-    if (delta === null || Math.abs(delta) >= 1.5 || delta > 1e-6) { this.position = clock; this.fallback = clock }
-    else { this.fallback += (wall * CINEMA2_BEAT_CLOCK_REFERENCE_BPM) / 60; this.position = this.fallback }
-    return this.position
-  }
-}
+/** The shared beat position (see Cinema2BeatPosition): beat clock while music plays, 120 BPM wall-clock count while it is stopped or paused. */
+export class OpendecksBeatPosition extends Cinema2BeatPosition {}
 
 interface LetterMesh {
   readonly geometry: THREE.BufferGeometry

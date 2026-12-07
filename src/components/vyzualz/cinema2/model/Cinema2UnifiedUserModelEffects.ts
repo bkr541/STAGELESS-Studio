@@ -343,6 +343,7 @@ export class Cinema2UnifiedUserModelEffects {
     const nameFor = (name: string) => name === 'pattern' && mode !== this.defaultKind ? cinema2RepresentationPatternProperty(mode) : name
     return {
       get: name => {
+        if (name === 'contentTransition') return this.contentTransition
         const value = this.fixedPreview && name === 'effectPose' ? 'logo-cycle' : this.fixedPreview && ['shatterSpread', 'sliceSeparation', 'voxelSeparation'].includes(name) ? scalar(original.get(name), 1, .05, 1) : name === 'modelYaw' ? 0 : name === 'modelScale' ? 1 : original.get(nameFor(name))
         return this.fixedPreview && original.get('standardChoreography')!==true && mode === this.defaultKind ? cinema2ChoreographedValue(this.choreographyFrame, name, value) : value
       },
@@ -367,6 +368,9 @@ export class Cinema2UnifiedUserModelEffects {
     return cinema2PreviewFitForRoot(a.prepared.size, worldScale, height > 0 ? width / height : 16 / 9)
   }
   private fitScratch: Three.Vector3 | null = null
+  /** How far the outgoing typed content has dissolved during a beat-timed content change (0-1); the effect holds its particle state at least this far. */
+  private contentTransition = 0
+  setContentTransition(amount: number): void { this.contentTransition = clamp(amount) }
   /** Render-camera offset is scoped to the four fixed model previews. */
   cameraOrbitRadians(): number { return this.fixedPreview ? this.attachment?.active?.effects.logoOrbitRadians() ?? 0 : 0 }
   beforeDraw(quality: Cinema2RenderQualityLevel = 'high'): void {

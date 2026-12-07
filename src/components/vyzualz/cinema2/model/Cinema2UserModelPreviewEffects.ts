@@ -220,6 +220,13 @@ export class Cinema2UserModelPreviewEffects {
       this.logoAmount = this.kind === 'dust' ? reveal.dissolve : reveal.amount
       this.logoOrbit = reveal.orbitRadians * clamp(movement / .35, 0, 1.5)
     } else { this.logoAmount = 0; this.logoOrbit = 0; this.lastLogoMotionBeat = null; this.lastLogoDrop = null }
+    // A beat-timed content change (typed text replacing a model, or other text) dissolves the outgoing content into particles and gathers the new one from them.
+    const handover = number('contentTransition', 0, 0, 1)
+    if (handover > 0) {
+      this.dustCycle = { ...this.dustCycle, dissolve: Math.max(this.dustCycle.dissolve, handover), spread: Math.max(this.dustCycle.spread, handover) }
+      this.sliceSpread = Math.max(this.sliceSpread, handover)
+      this.logoAmount = Math.max(this.logoAmount, handover)
+    }
     this.shardImpulse = number('shardImpulse', 0)
     this.dustImpulse = number('dustImpulse', 0)
     this.dustSparkle = number('dustSparkle', 0)

@@ -11,6 +11,10 @@ const BLOCK_GEOMETRY = 'The module rebuilds the block layout whenever this chang
 const MAPPED_BY_RULE = 'The preset maps this saved value to its targets through a choreography rule, so it has no property of its own to add to; it needs a binding first.'
 
 export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.freeze({
+  graviton: Object.freeze({
+    'graviton-reactivity': 'User-owned musical gain.',
+    ...Object.fromEntries(['tracking','word-spacing','glyph-scale','text-depth'].map(name => [`graviton-${name}`, 'Authored font layout or extrusion; modulation would rebuild glyph geometry.'])),
+  }),
   faultline: Object.freeze({
     'faultline-reactivity': 'User-owned musical gain.',
     ...Object.fromEntries(['tracking','word-spacing','glyph-scale','extrusion-depth'].map(name => [`faultline-${name}`, 'Authored font layout or extrusion; continuous changes rebuild geometry.'])),

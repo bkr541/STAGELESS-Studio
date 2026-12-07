@@ -35,6 +35,7 @@ export class Cinema2GravitonPerformance {
   build = 0
   drop = 0
   mid = 0
+  motif = 0
   moving = false
   resetFrame = true
   n = (_name: string, fallback: number, _min = 0, _max = 1) => fallback
@@ -45,7 +46,10 @@ export class Cinema2GravitonPerformance {
   update({ frame, parameters }: Cinema2ModuleUpdateContext) {
     this.value = name => parameters.get(name)
     this.n = (name, fallback, min = 0, max = 1) => {
-      const v = HARD_ZERO.has(name) && parameters.getAuthored(name) === 0 ? 0 : parameters.get(name)
+      const freeze = parameters.getAuthored('motion') === 0 || parameters.getAuthored('motionSafety') === 'lockoff'
+      const spatial = ['fieldRadius','inclinationSpread','attractionStrength','repulsionStrength','captureDistance'].includes(name)
+      const authored = freeze && spatial || parameters.getAuthored('reactivity') === 0
+      const v = authored ? parameters.getAuthored(name) : HARD_ZERO.has(name) && parameters.getAuthored(name) === 0 ? 0 : parameters.get(name)
       return typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback
     }
     const time = frame.transport?.timeSec ?? frame.audio?.upstream.timeSec ?? frame.elapsedTimeSec
@@ -61,6 +65,8 @@ export class Cinema2GravitonPerformance {
     const auto = parameters.get('autoPerformance') === true && frame.transport?.sourcePresent === true
     const controls = this.policy.update({ saved: { patternChange: parameters.get('patternChange') === true,
       trigger: CINEMA2_AFTERHOURS_TRIGGER_IDS.find(t => t === parameters.get('trigger')) ?? 'bar4' }, mood: frame.mood, autoPerformance: auto && (active || paused) })
+    const motifId = frame.mood?.section.id
+    if (motifId && auto) this.motif = Array.from(motifId).reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 17) % 3
     const authoredPattern = GRAVITON_PATTERNS.find(p => p.value === parameters.get('pattern'))?.value ?? 'attraction'
     const revision = parameters.getEditRevision?.('pattern') ?? 0
     const reselect = this.revision != null && this.revision !== revision
@@ -87,7 +93,7 @@ export class Cinema2GravitonPerformance {
       this.mid = signal('mid')
       this.build = auto ? signal('build') : 0
       this.drop = auto ? signal('drop') * motion : 0
-      const targetPressure = signal('sub') * .38 + this.build * .35
+      const targetPressure = (signal('sub') * .38 + this.build * .35) * motion
       this.pressure += (targetPressure - this.pressure) * (1 - Math.exp(-dt / .45))
     }
     // Explicit zero is authoritative even on pause.

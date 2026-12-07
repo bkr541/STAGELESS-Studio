@@ -2,6 +2,7 @@ import { Cinema2UnifiedUserModelEffects } from '../model/Cinema2UnifiedUserModel
 import { isCinema2UserModelPreview } from '../model/Cinema2UserModelPreviewPatterns'
 import { createCinema2ModelNeutralFloor } from '../model/Cinema2ModelNeutralFloor'
 import { Cinema2UserModelSlot, type Cinema2UserModelSlotSnapshot } from '../model/Cinema2UserModelSlot'
+import { Cinema2TypedModelContent } from '../model/Cinema2TypedModelContent'
 import type { Cinema2UserModelCache } from '../model/Cinema2UserModelCache'
 import { DEFAULT_MODEL_BINDING } from '../model/Cinema2ModelBinding'
 import { disposeObject } from './three/Cinema2ThreeAssetCache'
@@ -157,7 +158,7 @@ export interface Cinema2ThreeSceneModuleOptions {
   resourceKey?: string
   acceptSegmentCues?: boolean
   /** Optional preset-owned behavior while retaining shared asset/material/resource ownership. */
-  createModelController?: (library: Cinema2ThreeLibrary, context: Cinema2ModuleCreateContext) => NonNullable<Cinema2ThreeSceneOptions['modelController']> & { update?(context: Cinema2ModuleUpdateContext): void; handleAction?(action: string, event: Readonly<Cinema2DispatchedTargetAction>): void }
+  createModelController?: (library: Cinema2ThreeLibrary, context: Cinema2ModuleCreateContext) => NonNullable<Cinema2ThreeSceneOptions['modelController']> & { update?(context: Cinema2ModuleUpdateContext): void; handleAction?(action: string, event: Readonly<Cinema2DispatchedTargetAction>): void; /** How far the outgoing typed content has dissolved (0-1), so the effect can follow a beat-timed content change. */ setContentTransition?(amount: number): void }
 }
 
 export interface Cinema2ThreeSceneModuleInspection {
@@ -189,6 +190,7 @@ export function createCinema2ThreeSceneModuleDefinition(options: Cinema2ThreeSce
       let latestControllerUpdate: Cinema2ModuleUpdateContext | null = null
       const userConfig = parseUserModelConfig(context.module)
       let userSlot: Cinema2UserModelSlot | null = null
+      let typedContent: Cinema2TypedModelContent | null = null
       let userBinding = context.parameters.get('userModel') ?? DEFAULT_MODEL_BINDING
       let userPalette = context.parameters.get('userModelPalette') === true
       const isModelPreview = isCinema2UserModelPreview(context.module.config?.userModelPreview)
@@ -239,6 +241,7 @@ export function createCinema2ThreeSceneModuleDefinition(options: Cinema2ThreeSce
       }
 
       const releaseHeld = () => {
+        typedContent?.dispose(); typedContent = null
         const releasing = held
         held = []
         for (const asset of releasing) assets.release(asset)
@@ -283,12 +286,18 @@ export function createCinema2ThreeSceneModuleDefinition(options: Cinema2ThreeSce
             if(disposed){if(defaultAsset)assets.release(defaultAsset);releaseHeld();return}
             if(defaultAsset)held.push(defaultAsset)
             if (userConfig.neutralFloor) { const floor = createCinema2ModelNeutralFloor(library!); ownedTemplates.push(floor); loaded.push({ asset: floor, node: null, preserveMaterials: true }) }
-            userSlot = new Cinema2UserModelSlot(library!, asset => {
+            // The scene's model: from the slot, or (typed presets) typed 3D text. Typed text hides the slot, so a model that finishes loading late never replaces it.
+            const showUserAsset = (asset: Cinema2ThreeLoadedAsset | null) => {
               const instance = asset ? { asset, node: userConfig.node, spin: userConfig.spin, userModel: true } : null
               loaded = [...loaded.filter(entry => !entry.userModel), ...(instance ? [instance] : [])]
               bridge?.replaceUserModel(instance)
-            }, options.userModels, options.subscribeModelAccount, defaultAsset)
-            userSlot.select(userBinding)
+            }
+            userSlot = new Cinema2UserModelSlot(library!, asset => { if (!typedContent?.textActive) showUserAsset(asset) }, options.userModels, options.subscribeModelAccount, defaultAsset)
+            if (userConfig.typed) {
+              const slot = userSlot
+              typedContent = new Cinema2TypedModelContent(library!, { selectModel: (binding, reselect) => slot.select(binding, reselect), showText: showUserAsset })
+              if (latestControllerUpdate) typedContent.update(latestControllerUpdate.frame, latestControllerUpdate.parameters)
+            } else userSlot.select(userBinding)
           }
           state = loaded.length > 0 || userConfig ? 'building' : 'failed'
         })()
@@ -338,7 +347,11 @@ export function createCinema2ThreeSceneModuleDefinition(options: Cinema2ThreeSce
           update: (updateContext: Cinema2ModuleUpdateContext) => {
             const { frame, parameters } = updateContext
             latestControllerUpdate = updateContext
-            if (userConfig) { userBinding = parameters.get('userModel') ?? DEFAULT_MODEL_BINDING; userPalette = parameters.get('userModelPalette') === true; userPresentation = parameters.get('userModelPresentation'); userSlot?.select(userBinding) }
+            if (userConfig) {
+              userBinding = parameters.get('userModel') ?? DEFAULT_MODEL_BINDING; userPalette = parameters.get('userModelPalette') === true; userPresentation = parameters.get('userModelPresentation')
+              if (typedContent) modelController?.setContentTransition?.(typedContent.update(frame, parameters))
+              else userSlot?.select(userBinding)
+            }
             modelController?.update?.(updateContext)
             overrides = readOverrides(parameters, overrides, partNames)
             const turnSeconds = readNumber(parameters.get('spinTurnSeconds'), 0, 3600) ?? 0
@@ -492,7 +505,7 @@ export function createCinema2ThreeSceneModuleDefinition(options: Cinema2ThreeSce
           const modelDiagnostics: Cinema2ModuleDiagnostic[] = status && status.status !== 'ready' ? [{ code: `CINEMA2_USER_MODEL_${status.status.toUpperCase()}`, path: `module.${context.module.id}.userModel`, message: status.message ?? 'Loading the pinned private model…' }] : []
           return [...modelDiagnostics, ...(bridge ? [...diagnostics, ...bridge.getDiagnostics().map(entry => ({ ...entry, path: `module.${context.module.id}` }))] : diagnostics)]
         },
-        inspect: (): Cinema2ThreeSceneModuleInspection => ({ ...modelController?.inspect?.(), state, loadedAssetCount: loaded.length, skippedInstanceCount: Math.max(0, requested.length - held.length), ...(userSlot ? { userModel: userSlot.getSnapshot(), userModelMaterials: bridge?.inspectUserModelMaterials() } : {}) }),
+        inspect: (): Cinema2ThreeSceneModuleInspection => ({ ...modelController?.inspect?.(), ...typedContent?.inspect(), state, loadedAssetCount: loaded.length, skippedInstanceCount: Math.max(0, requested.length - held.length), ...(userSlot ? { userModel: userSlot.getSnapshot(), userModelMaterials: bridge?.inspectUserModelMaterials() } : {}) }),
       }
     },
   })
@@ -787,7 +800,7 @@ function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-function parseUserModelConfig(module: Readonly<Cinema2ModuleManifest>): { node: string | null; spin: boolean; neutralFloor: boolean; defaultAsset: string | null } | null {
+function parseUserModelConfig(module: Readonly<Cinema2ModuleManifest>): { node: string | null; spin: boolean; neutralFloor: boolean; defaultAsset: string | null; typed: boolean } | null {
   const raw = module.config?.userModel
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const config = raw as Record<string, unknown>
@@ -795,5 +808,5 @@ function parseUserModelConfig(module: Readonly<Cinema2ModuleManifest>): { node: 
   if (config.spin !== undefined && typeof config.spin !== 'boolean') return null
   if (config.neutralFloor !== undefined && typeof config.neutralFloor !== 'boolean') return null
   if(config.defaultAsset!==undefined&&(typeof config.defaultAsset!=='string'||!config.defaultAsset.trim()))return null
-  return { defaultAsset: typeof config.defaultAsset==='string'?config.defaultAsset:null,node: config.node, spin: config.spin === true, neutralFloor: config.neutralFloor === true }
+  return { defaultAsset: typeof config.defaultAsset==='string'?config.defaultAsset:null,node: config.node, spin: config.spin === true, neutralFloor: config.neutralFloor === true, typed: config.typed === true }
 }

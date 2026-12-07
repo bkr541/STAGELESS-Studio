@@ -1,6 +1,6 @@
 import fontMetrics from './Cinema2GravitonMetrics.generated.json'
 import monumentFonts from '../monument/MonumentFonts.generated.json'
-import { -.65, LIVEWIRE_LAYOUT_OPTIONS, readLivewireLayout } from '../livewire/Cinema2LivewireTextLayout'
+import { LIVEWIRE_LAYOUT_OPTIONS, readLivewireLayout } from '../livewire/Cinema2LivewireTextLayout'
 import type { Cinema2CameraFraming } from '../../spatial/Cinema2CameraRuntime'
 import type { Cinema2ParameterState } from '../../parameters/Cinema2ParameterState'
 import type { Cinema2ParameterId } from '../../contracts/Cinema2NativePresetManifest'
@@ -9,7 +9,7 @@ export const GRAVITON_FLOOR_Y = -2.4
 export type GravitonFont = 'metal-vengeance' | 'anton'
 export type Commands = readonly (readonly (string | number)[])[]
 export interface GravitonMetric { advance: number; bounds: readonly number[] }
-const metal-vengeance: Readonly<Record<string, GravitonMetric>> = fontMetrics.glyphs
+const metalVengeance: Readonly<Record<string, GravitonMetric>> = fontMetrics.glyphs
 export const anton: Readonly<Record<string, { advance: number; commands: Commands }>> = monumentFonts.anton.glyphs
 const antonMetrics = Object.fromEntries(Object.entries(anton).map(([c, g]) => {
   const xs: number[] = [], ys: number[] = []
@@ -17,7 +17,7 @@ const antonMetrics = Object.fromEntries(Object.entries(anton).map(([c, g]) => {
   return [c, { advance: g.advance, bounds: xs.length ? [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] : [0, 0, 0, 0] }]
 }))
 export function gravitonMetric(character: string, font: GravitonFont): GravitonMetric & { key: string; fallback: boolean } {
-  const own = font === 'metal-vengeance' ? metal-vengeance[character] : antonMetrics[character]
+  const own = font === 'metal-vengeance' ? metalVengeance[character] : antonMetrics[character]
   const fallback = own ? null : antonMetrics[character] ?? antonMetrics['?']!
   return { ...(own ?? fallback!), key: own ? `${font}:${character}` : `anton:${antonMetrics[character] ? character : '?'}`, fallback: !own && character.trim().length > 0 }
 }
@@ -45,7 +45,7 @@ export function resolveGravitonLayout(settings: GravitonTextSettings) {
     const right = Math.max(...group.map(g => g.x + (g.metric.bounds[2]! - g.metric.bounds[0]!) / 2))
     const bottom = Math.min(...group.map(g => g.metric.bounds[1]!))
     const width = group.length ? right - left : 0
-    const scale = Math.min(settings.size, (mode === 'orbit' ? 5.4 / Math.max(2, words.length) : 5.4) / Math.max(.01, width), 1.5 / Math.max(.01, ...group.map(g => g.metric.bounds[3]! - bottom)))
+    const scale = Math.min(settings.size, (mode === 'orbit' ? 6.2 / Math.max(2, words.length) : 6.2) / Math.max(.01, width), 1.5 / Math.max(.01, ...group.map(g => g.metric.bounds[3]! - bottom)))
     return { group, left, right, bottom, scale, width }
   })
   for (const [wi, { group, left, right, bottom, scale }] of groups.entries()) {
@@ -81,7 +81,7 @@ export function createGravitonCameraFraming(state: Cinema2ParameterState): () =>
     const extent = Number(get('field-radius') ?? .6), repulsion = Number(get('repulsion-strength') ?? .62)
     const x = Math.max(3.8 + extent * 1.2 + repulsion * .6, (max[0]-min[0])/2 + 1.4), y = Math.max(2.15, (max[1]-min[1])/2 + 1.4)
     cached = { min: [-x,-y,-2.8], max: [x,y,2.8], target: [0,0,0],
-      basePosition: result.mode === 'depth' || result.mode === 'offset' ? [.25,3.6,10.5] : [.25,.7,10.5], orbitArcDegrees: 6 }
+      basePosition: result.mode === 'depth' || result.mode === 'offset' ? [.25,3.6,10.5] : [.85,.8,9.5], orbitArcDegrees: 6 }
     return cached
   }
 }
