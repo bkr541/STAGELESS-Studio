@@ -1,3 +1,5 @@
+> Historical rod-installation plan, superseded by [CANOPY mechanical IRIS](../cinema2-canopy.md). Use the current creation contract and IRIS specification for all new work.
+
 # CANOPY: Cinema 2.0 Implementation Package
 
 **Target repository:** `DRMVYZ-main (5).zip` (user-provided updated source, reviewed 2026-10-21)  

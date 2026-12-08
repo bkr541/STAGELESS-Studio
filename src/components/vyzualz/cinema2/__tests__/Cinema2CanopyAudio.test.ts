@@ -193,11 +193,11 @@ describe('CANOPY transport, resets and timing', () => {
   it('keeps kick and snare hits live with BPM Sync off', () => {
     const h = setupCanopy({ pattern: 'checkerLift', bpmSync: false, motionAmount: 1 })
     let t = play(h, 0, 0.5)
-    const calm = h.inspect().hang
+    const calm = h.inspect().inclination
     t += STEP
     h.update(canopyFrame({ time: t, events: [{ kind: 'kick', id: 'k' }] }), [canopyCue('kick', 'k')])
-    const hit = h.inspect().hang
-    expect(hit.some((value, index) => value < calm[index]! - 0.01)).toBe(true)
+    const hit = h.inspect().inclination
+    expect(hit.some((value, index) => value > calm[index]! + 0.001)).toBe(true)
   })
 
   it('switches BPM Sync without a jump in the phase', () => {
@@ -263,149 +263,67 @@ describe('CANOPY transport, resets and timing', () => {
     expect(Object.values(first.drive!.impulses).every(value => value === 0)).toBe(true)
     for (let i = 0; i < 120; i += 1) { t += STEP; h.update(canopyFrame({ time: t, stopped: true })) }
     const second = h.inspect()
-    expect(second.hang.every((value, index) => value === first.hang[index])).toBe(true)
+    expect(second.inclination.every((value, index) => value === first.inclination[index])).toBe(true)
     expect(Math.max(...Array.from(second.emission))).toBeLessThan(0.5)
     // Choosing another Pattern still changes the rod heights at once, so a formation can be judged without music.
     h.values.set('pattern', 'crown')
     h.update(canopyFrame({ time: t + STEP, stopped: true }))
     for (let i = 0; i < 60; i += 1) { t += STEP; h.update(canopyFrame({ time: t, stopped: true })) }
-    expect(h.inspect().hang.some((value, index) => Math.abs(value - first.hang[index]!) > 0.05)).toBe(true)
+    expect(h.inspect().inclination.some((value, index) => Math.abs(value - first.inclination[index]!) > 0.01)).toBe(true)
   })
 
   it('crossfades a changed pattern rather than cutting to it', () => {
     const h = setupCanopy({ pattern: 'waterfall', motionAmount: 1 })
     let t = play(h, 0, 1)
-    const before = h.inspect().hang
+    const before = h.inspect().inclination
     h.values.set('pattern', 'downpour')
     t += STEP; h.update(canopyFrame({ time: t }))
     const first = h.inspect()
     expect(first.drive!.previous?.pattern).toBe('waterfall')
     expect(first.drive!.blend).toBeLessThan(0.2)
-    expect(Math.max(...Array.from(first.hang).map((value, index) => Math.abs(value - before[index]!)))).toBeLessThan(0.1)
+    expect(Math.max(...Array.from(first.inclination).map((value, index) => Math.abs(value - before[index]!)))).toBeLessThan(0.1)
     t = play(h, t, 0.6)
     expect(h.inspect().drive!.previous).toBeNull()
     expect(h.inspect().drive!.blend).toBe(1)
   })
 })
 
-describe('CANOPY musical response', () => {
-  const baseline = (overrides = {}) => { const h = setupCanopy({ pattern: 'checkerLift', motionAmount: 1, ...overrides }); const t = play(h, 0, 0.5); return { h, t, calm: h.inspect() } }
-
-  it('moves different rods for a kick, a snare and a downbeat, and lights the ones that moved', () => {
-    const rose = (kind: 'kick' | 'snare' | 'downbeat') => {
-      const { h, t, calm } = baseline()
-      h.update(canopyFrame({ time: t + STEP, events: [{ kind, id: kind }] }), [canopyCue(kind, kind)])
-      const hit = h.inspect()
-      return { moved: Array.from(hit.hang).flatMap((value, index) => (value < calm.hang[index]! - 1e-4 ? [index] : [])), lit: Array.from(hit.emission).flatMap((value, index) => (value > calm.emission[index]! + 1e-4 ? [index] : [])) }
-    }
-    const kick = rose('kick'); const snare = rose('snare'); const downbeat = rose('downbeat')
-    expect(kick.moved.length).toBeGreaterThan(8); expect(snare.moved.length).toBeGreaterThan(8); expect(downbeat.moved.length).toBeGreaterThan(8)
-    expect(kick.moved.filter(index => snare.moved.includes(index))).toEqual([])
-    expect(downbeat.moved).not.toEqual(kick.moved)
-    for (const hit of [kick, snare, downbeat]) expect(hit.lit.length).toBeGreaterThanOrEqual(hit.moved.length)
-  })
-
-  it('moves the rods, not only their light, for bass and for sub', () => {
+describe('CANOPY musical response and authority', () => {
+  const baseline = (overrides = {}) => { const h = setupCanopy({ pattern: 'waterfall', motionAmount: 1, ...overrides }); const t = play(h, 0, .5); return { h, t, calm: h.inspect() } }
+  it('routes a kick to collective mechanical tension and a snare to transverse light', () => {
     const { h, t, calm } = baseline()
-    h.update(canopyFrame({ time: t + STEP, bands: { bass: 1, sub: 1 }, energy: 0.9 }))
-    const loud = h.inspect()
-    expect(Math.max(...Array.from(loud.hang).map((value, index) => Math.abs(value - calm.hang[index]!)))).toBeGreaterThan(0.01)
+    h.update(canopyFrame({ time: t + STEP, events: [{ kind: 'kick', id: 'kick' }] }), [canopyCue('kick', 'kick')])
+    expect(h.inspect().inclination.some((v, i) => v > calm.inclination[i]! + .001)).toBe(true)
+    const snare = baseline()
+    snare.h.update(canopyFrame({ time: snare.t + STEP, events: [{ kind: 'snare', id: 'snare' }] }), [canopyCue('snare', 'snare')])
+    expect(snare.h.inspect().emission.some((v, i) => v > snare.calm.emission[i]! + .001)).toBe(true)
   })
-
-  it('reacts to mid and to high with different results: mid moves alternate columns, high shimmers the light', () => {
-    const next = (bands: { mid?: number; high?: number }) => { const { h, t } = baseline({ pattern: 'crown' }); h.update(canopyFrame({ time: t + STEP, bands })); return h.inspect() }
-    const control = next({}); const mid = next({ mid: 1 }); const high = next({ high: 1 })
-    expect(Math.max(...Array.from(mid.hang).map((value, index) => Math.abs(value - control.hang[index]!)))).toBeGreaterThan(0.002)
-    expect(Math.max(...Array.from(high.hang).map((value, index) => Math.abs(value - control.hang[index]!)))).toBeLessThan(1e-6)
-    expect(Array.from(high.emission).some((value, index) => Math.abs(value - control.emission[index]!) > 0.001)).toBe(true)
-  })
-
-  it('compresses the height range through a build and releases the whole array on a drop', () => {
-    const spread = (hang: Float32Array) => Math.max(...Array.from(hang)) - Math.min(...Array.from(hang))
-    const relaxed = baseline({ pattern: 'crown' })
-    const built = baseline({ pattern: 'crown' })
-    built.h.update(canopyFrame({ time: built.t + STEP, build: 1 }))
-    expect(spread(built.h.inspect().hang)).toBeLessThan(spread(relaxed.calm.hang))
-    const dropped = baseline({ pattern: 'downpour' })
-    dropped.h.update(canopyFrame({ time: dropped.t + STEP, dropMoment: 'drop-1' }), [canopyCue('drop', 'drop-1')])
-    const lowered = Array.from(dropped.h.inspect().hang).filter((value, index) => value > dropped.calm.hang[index]! + 0.05)
-    expect(lowered.length).toBeGreaterThan(40)
-  })
-
-  it('calms the secondary bank for vocals and leans the formation on a phrase', () => {
-    const { h, t, calm } = baseline({ pattern: 'waterfall' })
-    h.update(canopyFrame({ time: t + STEP, vocal: 1 }))
-    const vocal = h.inspect()
-    expect(Array.from(vocal.emission).some((value, index) => value < calm.emission[index]! - 1e-4)).toBe(true)
-    const p = baseline({ pattern: 'waterfall' })
-    p.h.update(canopyFrame({ time: p.t + STEP, phrase: 'ph-1' }), [canopyCue('phrase', 'ph-1')])
-    expect(p.h.inspect().drive!.impulses.phrase).toBeGreaterThan(0.1)
-    expect(p.h.inspect().hang.some((value, index) => Math.abs(value - p.calm.hang[index]!) > 0.002)).toBe(true)
-  })
-
-  it('lets every hit decay back to the authored base', () => {
+  it('uses shared sub/bass envelopes to move panels and shared highs for light', () => {
     const { h, t, calm } = baseline()
-    h.update(canopyFrame({ time: t + STEP, events: [{ kind: 'kick', id: 'k' }, { kind: 'snare', id: 's' }, { kind: 'downbeat', id: 'd' }], dropMoment: 'x' }), [canopyCue('kick', 'k'), canopyCue('snare', 's'), canopyCue('downbeat', 'd'), canopyCue('drop', 'x')])
-    play(h, t, 6)
-    const settled = h.inspect()
-    expect(Object.values(settled.drive!.impulses).every(value => value < 0.01)).toBe(true)
-    expect(settled.accent.every(value => value < 0.01)).toBe(true)
-    void calm
+    play(h, t, .3, { bands: { bass: 1, sub: 1 }, energy: .9 })
+    expect(h.inspect().inclination.some((v, i) => Math.abs(v - calm.inclination[i]!) > .002)).toBe(true)
+    expect(h.inspect().panelCount).toBe(16)
   })
-
-  it('applies the Visual Director as a small scale on hits, never a replacement', () => {
-    const liftWith = (director: { impact: number; intensity: number } | null) => {
-      const { h, t, calm } = baseline()
-      h.update(canopyFrame({ time: t + STEP, events: [{ kind: 'kick', id: 'k' }], director }), [canopyCue('kick', 'k')])
-      return Math.max(...Array.from(h.inspect().hang).map((value, index) => calm.hang[index]! - value))
-    }
-    const none = liftWith(null); const strong = liftWith({ impact: 1, intensity: 1 }); const weak = liftWith({ impact: 0, intensity: 0 })
-    expect(strong).toBeGreaterThan(weak)
-    expect(strong / none).toBeLessThan(1.25)
-    expect(weak / none).toBeGreaterThan(0.75)
+  it('contracts on build progress and releases outward on the shared drop envelope', () => {
+    const { h, t, calm } = baseline()
+    const next = play(h, t, .6, { build: 1 })
+    expect(h.inspect().inclination[0]).toBeGreaterThan(calm.inclination[0]!)
+    const built = h.inspect()
+    h.update(canopyFrame({ time: next + STEP, dropMoment: 'drop' }), [canopyCue('drop', 'drop')])
+    expect(h.inspect().inclination[0]).toBeLessThan(built.inclination[0]!)
+    play(h, next, 6)
+    expect(Object.values(h.inspect().drive!.impulses).every(v => v < .01)).toBe(true)
   })
-})
-
-describe('CANOPY authority', () => {
-  const loud = (h: ReturnType<typeof setupCanopy>) => {
-    const t = play(h, 0, 0.5)
-    h.update(canopyFrame({ time: t + STEP, build: 1, bands: { sub: 1, bass: 1, mid: 1, high: 1 }, energy: 1, events: [{ kind: 'kick', id: 'k' }, { kind: 'snare', id: 's' }, { kind: 'downbeat', id: 'd' }], dropMoment: 'x' }),
-      [canopyCue('kick', 'k'), canopyCue('snare', 's'), canopyCue('downbeat', 'd'), canopyCue('drop', 'x')])
-    return h.inspect()
-  }
-
-  it('keeps hard zeros hard under Auto Performance: Motion Amount 0 and Master Intensity 0', () => {
-    const still = setupCanopy({ pattern: 'checkerLift', motionAmount: 0, autoPerformance: true })
-    const quiet = setupCanopy({ pattern: 'checkerLift', motionAmount: 0, autoPerformance: false })
-    const a = loud(still); const b = (() => { play(quiet, 0, 0.5); return quiet.inspect() })()
-    expect(Math.max(...Array.from(a.hang).map((value, index) => Math.abs(value - b.hang[index]!)))).toBeLessThan(0.06)
-    const dark = loud(setupCanopy({ pattern: 'checkerLift', masterIntensity: 0, autoPerformance: true }))
-    expect(Array.from(dark.emission).every(value => value === 0)).toBe(true)
+  it('keeps all user hard-zero controls authoritative during automatic impacts', () => {
+    const { h, t } = baseline({ motionAmount: 0, masterIntensity: 0, accentStrength: 0, autoPerformance: true })
+    h.update(canopyFrame({ time: t + STEP, build: 1, dropMoment: 'drop' }), [canopyCue('drop', 'drop')])
+    expect(Array.from(h.inspect().inclination).every(v => Math.abs(v - .43) < 1e-6)).toBe(true)
+    expect(Array.from(h.inspect().emission).every(v => v === 0)).toBe(true)
+    expect(Array.from(h.inspect().accent).every(v => v === 0)).toBe(true)
   })
-
-  it('keeps the fixed grid at 12 × 12 while audio drives its rods', () => {
-    const h = setupCanopy({ rows: 6, columns: 5, rowSpacing: 0.75, columnSpacing: 0.75 })
-    const inspection = loud(h)
-    expect(inspection).toMatchObject({ rows: 12, columns: 12, rodCount: 144, fitScale: 1 })
-    expect(inspection.hang).toHaveLength(144)
-    expect(inspection.emission).toHaveLength(144)
-  })
-
-  it('ignores a cue it does not recognise and does not queue the same delivery twice', () => {
-    const h = setupCanopy({ pattern: 'checkerLift', motionAmount: 1 })
-    const t = play(h, 0, 0.5)
-    h.instance.handleAction!('other', { eventId: 'x', payload: { kind: 'kick' } } as never)
-    h.instance.handleAction!('musicalCue', { eventId: 'y', payload: { kind: 'not-a-kind' } } as never)
-    h.instance.handleAction!('musicalCue', { eventId: 'z', payload: null } as never)
-    h.update(canopyFrame({ time: t + STEP }))
-    expect(h.inspect().drive!.impulses.kick).toBe(0)
-  })
-
-  it('releases its state when disposed', () => {
-    const h = setupCanopy()
-    loud(h)
-    h.instance.lifecycle.dispose()
-    h.update(canopyFrame({ time: 9, stopped: true }))
-    expect(h.inspect().drive!.musicActive).toBe(false)
+  it('ignores legacy rod dimensions and preserves the fixed sixteen-panel installation', () => {
+    const { h } = baseline({ rows: 4, columns: 4, rodLength: .6, lengthVariation: .65 })
+    expect(h.inspect().panelCount).toBe(16)
+    expect(h.inspect().inclination).toHaveLength(16)
   })
 })

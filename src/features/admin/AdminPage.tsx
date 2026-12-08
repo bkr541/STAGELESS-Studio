@@ -95,15 +95,7 @@ export function DiscardChangesDialog({ onKeep, onDiscard }: { onKeep: () => void
   return <ConfirmDialog title="Discard unsaved changes?" message="What you changed in this drawer has not been saved." confirmLabel="Discard" cancelLabel="Keep editing" onCancel={onKeep} onConfirm={onDiscard} />
 }
 
-/** Shows and hides the page's filter row, and says how many filters are on. */
-export function FiltersButton({ open, count, controls, onToggle }: { open: boolean; count: number; controls: string; onToggle: () => void }) {
-  return (
-    <IconChipButton labeled tone={open || count > 0 ? 'primary' : 'default'} aria-expanded={open} aria-controls={open ? controls : undefined} onClick={onToggle}
-      icon={<AppIcon kind="sliders" size={12} color="currentColor" aria-hidden="true" />}>{count > 0 ? `Filters (${count})` : 'Filters'}</IconChipButton>
-  )
-}
-
-/** A sort dropdown with the arrow that flips its direction. */
+/** A sort dropdown with the arrow that flips its direction: the app's in-page icon chip. */
 export function SortControl({ id, label, value, options, direction, onChange, onDirection }: {
   id: string; label: string; value: string; options: { value: string; label: string }[]; direction: 'asc' | 'desc'
   onChange: (value: string) => void; onDirection: () => void
@@ -111,10 +103,8 @@ export function SortControl({ id, label, value, options, direction, onChange, on
   return (
     <div className="adm-sort-control">
       <UnderlineDropdown id={id} value={value} onChange={onChange} ariaLabel={label} menuLabel="Sort" title="Sort" size="dense" menuWidth={190} menuAlign="end" showDescriptions={false} options={options} />
-      <button type="button" className="adm-sort-direction" aria-label={direction === 'asc' ? 'Sorted ascending. Switch to descending' : 'Sorted descending. Switch to ascending'}
-        title={direction === 'asc' ? 'Ascending' : 'Descending'} onClick={onDirection}>
-        <AppIcon kind={direction === 'asc' ? 'up' : 'down'} size={14} color="currentColor" aria-hidden="true" />
-      </button>
+      <IconChipButton icon={<AppIcon kind={direction === 'asc' ? 'up' : 'down'} size={16} />} onClick={onDirection} title={direction === 'asc' ? 'Ascending' : 'Descending'}
+        aria-label={direction === 'asc' ? 'Sorted ascending. Switch to descending' : 'Sorted descending. Switch to ascending'}>{direction === 'asc' ? 'Ascending' : 'Descending'}</IconChipButton>
     </div>
   )
 }

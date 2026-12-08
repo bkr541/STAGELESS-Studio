@@ -88,7 +88,7 @@ const typeInto = async (input: HTMLInputElement, value: string) => act(async () 
 const fieldInput = (label: string) => inPane('.rv-ctrl-row').find(entry => entry.querySelector('label')?.textContent === label)!.querySelector<HTMLInputElement>('input')!
 const closeDrawer = () => click(q('.adm-pane[data-active="true"] .adm-drawer-close'))
 const openScene = (name: string) => click(q(`.adm-pane[data-active="true"] [aria-label="Select ${name}"]`))
-const editSelected = () => click(buttonNamed('.adm-pane[data-active="true"] .adm-selection button', 'Edit selected'))
+const editSelected = () => click(q('.adm-pane[data-active="true"] .adm-selection-keys button[aria-label="Edit selected"]'))
 const addTrait = async (label: string) => {
   await click(buttonNamed('.adm-pane[data-active="true"] .adm-page-head button', 'New trait'))
   await typeInto(pane().querySelector<HTMLInputElement>('.adm-drawer input')!, label)
@@ -139,7 +139,7 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     await until(() => qa('.adm-list [data-preset-id][data-status="published"]').length === 3)
     expect(data.saves.map(save => [save.key, save.status, save.before])).toEqual([['alpha', 'published', 0], ['bravo', 'published', 1], ['charlie', 'published', 2]])
     expect(qa('.adm-list [data-preset-id]').map(card => card.getAttribute('data-status'))).toEqual(['published', 'published', 'published'])
-    expect(qa('[aria-label="Filter by status"] [role="tab"][aria-selected="true"]').map(tab => tab.textContent)).toEqual(['All scenes'])
+    expect(qa('[aria-label="Filter by engine"] [role="tab"][aria-selected="true"]').map(tab => tab.textContent)).toEqual(['All scenes'])
   })
 
   it('keeps the ones that were saved when a later one fails, and reports where it stopped', async () => {
@@ -273,6 +273,19 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     expect(rows()[0]!.textContent).toContain('3D Space')
   })
 
+  it('shows the selection actions in the search row, so checking a trait adds no row above the table', async () => {
+    await nav('traits')
+    const above = () => [...pane().querySelector('.adm-table-wrap')!.parentElement!.children].map(child => child.className)
+    const before = above()
+    await click(inPane('tbody input[type="checkbox"]')[0]!)
+    expect(above()).toEqual(before)
+    const keys = [...pane().querySelectorAll('.adm-toolbar .adm-selection button')]
+    expect(keys.map(key => key.getAttribute('aria-label'))).toEqual(['Delete selected', 'Clear selection'])
+    // Buttons inside the page are icon chips, not header keys, and delete keeps its red.
+    expect(keys.every(key => key.classList.contains('dv-icon-chip--icon-only') && key.querySelector('svg.app-icon--carbon'))).toBe(true)
+    expect(keys.map(key => key.classList.contains('dv-icon-chip--danger'))).toEqual([true, false])
+  })
+
   it('adds a trait to the master list with a key made from its label, and refuses a duplicate', async () => {
     await nav('traits')
     await click(buttonNamed('.adm-pane[data-active="true"] .adm-page-head button', 'New trait'))
@@ -344,7 +357,6 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
 
   const options = () => [...document.body.querySelectorAll('[role="listbox"] [role="option"]')] as HTMLElement[]
   const pick = async (label: string, option: string) => { await click(q(`[aria-label="${label}"]`)); await click(options().find(entry => entry.textContent?.startsWith(option)) ?? null) }
-  const openFilters = () => click(qa('.adm-pane[data-active="true"] .adm-toolbar button').find(button => button.textContent?.startsWith('Filters')) ?? null)
   const listed = () => qa('.adm-list [data-preset-id]').map(row => row.getAttribute('data-preset-id'))
   const bulkPick = async (label: string, option: string) => { await click(q(`.adm-bulk-editor [aria-label="${label}"]`)); await click(options().find(entry => entry.textContent?.startsWith(option)) ?? null) }
   const bulkApplyButton = () => qa('.adm-bulk-apply button').find(button => button.textContent?.startsWith('Apply to')) as HTMLButtonElement
@@ -352,7 +364,6 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
 
   it('filters the scenes by a trait, and finds the ones that have no trait yet', async () => {
     expect(listed()).toEqual(['cinema2:alpha', 'cinema2:bravo', 'cinema2:charlie'])
-    await openFilters()
     await pick('Filter by trait', '3D World')
     expect(listed()).toEqual(['cinema2:bravo'])
     await pick('Filter by trait', 'Custom Text')
@@ -376,7 +387,6 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     await until(() => data.traitAssignments.length === 2)
     expect(data.traitAssignments).toEqual([{ engine_id: 'cinema2', preset_key: 'bravo', trait_id: 'world' }, { engine_id: 'cinema2', preset_key: 'alpha', trait_id: 'world' }])
     expect(useNotificationStore.getState().events.admin[0]?.message).toMatch(/^.+\. Applied to 2 scenes: “.+”, “.+”\.$/)
-    await openFilters()
     await pick('Filter by trait', '3D World')
     expect(listed()).toEqual(['cinema2:alpha', 'cinema2:bravo'])
 

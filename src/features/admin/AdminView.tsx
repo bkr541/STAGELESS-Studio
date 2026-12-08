@@ -13,11 +13,11 @@ import '../../styles/reactView.css'
 import './admin.css'
 
 type AdminSection = 'users' | 'scenes' | 'packs' | 'traits' | 'messages'
-interface NavItem { id: AdminSection; label: string; icon: AppIconKind; sub?: boolean }
-const NAVIGATION: readonly { group: string; items: readonly NavItem[] }[] = [
-  { group: 'Workspace', items: [{ id: 'users', label: 'User Accounts', icon: 'user' }] },
-  { group: 'Scene Catalog', items: [{ id: 'scenes', label: 'Scenes', icon: 'image' }, { id: 'packs', label: 'Packs', icon: 'layers', sub: true }, { id: 'traits', label: 'Traits', icon: 'tag', sub: true }] },
-  { group: 'Communications', items: [{ id: 'messages', label: 'Message Center', icon: 'mail' }] },
+interface NavItem { id: AdminSection; label: string; icon: AppIconKind }
+const NAVIGATION: readonly { group: string; icon: AppIconKind; items: readonly NavItem[] }[] = [
+  { group: 'Workspace', icon: 'user', items: [{ id: 'users', label: 'User Accounts', icon: 'user' }] },
+  { group: 'Scene Catalog', icon: 'image', items: [{ id: 'scenes', label: 'Scenes', icon: 'image' }, { id: 'packs', label: 'Packs', icon: 'layers' }, { id: 'traits', label: 'Traits', icon: 'tag' }] },
+  { group: 'Communications', icon: 'mail', items: [{ id: 'messages', label: 'Message Center', icon: 'mail' }] },
 ]
 
 /**
@@ -44,12 +44,15 @@ export function AdminView({ onBackToStudio }: { onBackToStudio?: () => void }) {
               <WorkspaceSurface className="adm-nav-surface">
                 <nav className="vsm-nav adm-nav" aria-label="Admin Console sections">
                   <p className="adm-brand" aria-hidden="true">S / Admin</p>
-                  {NAVIGATION.map(({ group, items }) => (
+                  {NAVIGATION.map(({ group, icon, items }) => (
                     <Fragment key={group}>
-                      <p className="adm-nav-group">{group}</p>
+                      <p className="adm-nav-group">
+                        <AppIcon kind={icon} size={14} color="currentColor" aria-hidden="true" />
+                        <span>{group}</span>
+                      </p>
                       {items.map(item => (
                         <button key={item.id} type="button" data-section={item.id} aria-label={item.label} title={item.label} aria-current={section === item.id ? 'page' : undefined}
-                          className={`vsm-nav-item adm-nav-item${item.sub ? ' adm-nav-item--sub' : ''}${section === item.id ? ' vsm-nav-item--active' : ''}`} onClick={() => setSection(item.id)}>
+                          className={`vsm-nav-item adm-nav-item${section === item.id ? ' vsm-nav-item--active' : ''}`} onClick={() => setSection(item.id)}>
                           <AppIcon kind={item.icon} size={14} color="currentColor" aria-hidden="true" />
                           <span className="vsm-nav-label">{item.label}</span>
                         </button>

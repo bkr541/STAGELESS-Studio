@@ -109,8 +109,9 @@ const open = (name: string) => click(byLabel(`Select ${name}`))
 const closeDrawer = () => click(q('.adm-drawer-close'))
 const drawerTab = (label: string) => click(qa('.adm-drawer-tabs [role="tab"]').find(tab => tab.textContent === label) ?? null)
 const drawerTitle = () => q('.adm-drawer-title')?.textContent
-const editSelected = () => click(qa('.adm-selection button').find(button => button.textContent === 'Edit selected') ?? null)
-const statusTabs = () => qa('[aria-label="Filter by status"] [role="tab"]')
+const selectionKey = (label: string) => q<HTMLButtonElement>(`.adm-selection-keys button[aria-label="${label}"]`)!
+const editSelected = () => click(selectionKey('Edit selected'))
+const engineTabs = () => qa('[aria-label="Filter by engine"] [role="tab"]')
 /** Chooses an option in one of the bulk editor's dropdowns. */
 const bulkPick = async (label: string, option: string) => { await click(q(`.adm-bulk-editor [aria-label="${label}"]`)); await click(statusOptions().find(entry => entry.textContent?.startsWith(option)) as Element ?? null) }
 const bulkApply = () => qa<HTMLButtonElement>('.adm-bulk-apply button').find(button => button.textContent?.startsWith('Apply to'))!
@@ -120,10 +121,16 @@ const typeTag = async (label: string, value: string) => {
   await type(input, value)
   await act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
 }
-const selectStatus = (label: string) => click(statusTabs().find(tab => tab.textContent === label) ?? null)
+const selectEngine = (label: string) => click(engineTabs().find(tab => tab.textContent === label) ?? null)
+const clearFilters = () => q<HTMLButtonElement>('.adm-toolbar button[aria-label="Clear filters"]')!
+/** Chooses a status in the toolbar's Status dropdown. */
+const selectStatus = async (label: string) => {
+  await click(byLabel('Filter by status'))
+  await click(statusOptions().find(entry => entry.querySelector('.drm-dropdown__option-label')?.textContent === label) ?? null)
+}
 
 describe('Preset Catalog: library', () => {
-  it('shows every preset as a table row with its artwork, name and status, with a tab for each status', async () => {
+  it('shows every preset as a table row with its artwork, name and status, with a tab for each engine', async () => {
     expect(names()).toEqual(['alpha', 'bravo', 'charlie', 'delta'])
     // A row holds an empty frame for its thumbnail until it has stayed on screen a moment, so rows that only pass by during a fast scroll never draw one.
     expect(qa('.adm-list [data-preset-id]').every(row => row.tagName === 'TR' && row.querySelector('.adm-thumb') && !row.querySelector('img'))).toBe(true)
@@ -133,7 +140,7 @@ describe('Preset Catalog: library', () => {
     expect(q('[data-preset-id="cinema2:alpha"]')!.getAttribute('data-status')).toBe('published')
     expect(q('[data-preset-id="cinema2:bravo"]')!.getAttribute('data-status')).toBe('draft')
     expect(q('[data-preset-id="cinema2:charlie"]')!.getAttribute('data-status')).toBe('unset')
-    expect(statusTabs().map(tab => tab.textContent)).toEqual(['All scenes', 'Not set', 'Designing', 'Draft', 'Published', 'Archived', 'Switched Off'])
+    expect(engineTabs().map(tab => tab.textContent)).toEqual(['All scenes', 'CANVAS', 'Cinema'])
     expect(q('.adm-count')!.textContent).toBe('4 of 4 scenes')
   })
 
@@ -164,9 +171,11 @@ describe('Preset Catalog: library', () => {
     expect(q('.adm-drawer')).toBeNull()
   })
 
-  it('filters by status tab and by search', async () => {
+  it('filters by engine tab, by status and by search', async () => {
+    await selectEngine('CANVAS'); expect(names()).toEqual(['delta'])
+    await selectEngine('All scenes')
     await selectStatus('Draft'); expect(names()).toEqual(['bravo'])
-    await selectStatus('All scenes')
+    await selectStatus('All Statuses')
     await type(q<HTMLInputElement>('.dv-library-search-input')!, 'cha')
     expect(names()).toEqual(['charlie'])
     await type(q<HTMLInputElement>('.dv-library-search-input')!, 'zzz')
@@ -231,14 +240,14 @@ describe('Preset Catalog: library', () => {
   })
 
   it('sorts ascending or descending: the icon beside the sort dropdown flips the order and its arrow', async () => {
-    const direction = () => byLabel(q('.adm-sort-direction')!.getAttribute('aria-label')!)
+    const direction = () => byLabel(q('.adm-sort-control .dv-icon-chip')!.getAttribute('aria-label')!)
     expect(names()).toEqual(['alpha', 'bravo', 'charlie', 'delta'])
-    expect(q('.adm-sort-direction')!.getAttribute('aria-label')).toBe('Sorted ascending. Switch to descending')
-    const upArrow = q('.adm-sort-direction svg')!.innerHTML
+    expect(q('.adm-sort-control .dv-icon-chip')!.getAttribute('aria-label')).toBe('Sorted ascending. Switch to descending')
+    const upArrow = q('.adm-sort-control .dv-icon-chip svg')!.innerHTML
     await click(direction())
     expect(names()).toEqual(['delta', 'charlie', 'bravo', 'alpha'])
-    expect(q('.adm-sort-direction')!.getAttribute('aria-label')).toBe('Sorted descending. Switch to ascending')
-    expect(q('.adm-sort-direction svg')!.innerHTML).not.toBe(upArrow)
+    expect(q('.adm-sort-control .dv-icon-chip')!.getAttribute('aria-label')).toBe('Sorted descending. Switch to ascending')
+    expect(q('.adm-sort-control .dv-icon-chip svg')!.innerHTML).not.toBe(upArrow)
     await click(direction())
     expect(names()).toEqual(['alpha', 'bravo', 'charlie', 'delta'])
   })
@@ -251,17 +260,18 @@ describe('Preset Catalog: library', () => {
     expect(css).toMatch(/--adm-archived: #6fa8ff/)
   })
 
-  it('keeps the filter dropdowns behind the Filters button and counts the ones in use', async () => {
-    const filters = () => qa('.adm-toolbar button').find(button => button.textContent?.startsWith('Filters'))!
+  it('keeps the filter dropdowns in the toolbar, after the search, and clears them together', async () => {
+    expect(qa('.adm-toolbar [role="combobox"]').slice(0, 4).map(entry => entry.getAttribute('aria-label'))).toEqual(['Filter by status', 'Filter by category', 'Filter by pack', 'Filter by trait'])
     expect(q('.adm-filterbox')).toBeNull()
-    expect(filters().getAttribute('aria-expanded')).toBe('false')
-    await click(filters())
-    expect(qa('.adm-filterbox [role="combobox"]').map(entry => entry.getAttribute('aria-label'))).toEqual(['Filter by engine', 'Filter by category', 'Filter by pack', 'Filter by trait'])
-    await click(byLabel('Filter by engine'))
-    await click(statusOptions().find(entry => entry.textContent?.startsWith('CANVAS'))!)
-    expect(names()).toEqual(['delta'])
-    expect(filters().textContent).toBe('Filters (1)')
-    await click(qa('.adm-filterbox button').find(button => button.textContent === 'Clear filters')!)
+    expect(qa('.adm-toolbar button').some(button => button.textContent?.startsWith('Filters'))).toBe(false)
+    expect(clearFilters().disabled).toBe(true)
+    // Icon-only, between the sort direction arrow and the view toggle, and all three are the same kind of key.
+    const keys = qa('.adm-toolbar-end > :not(.adm-selection-keys) .dv-icon-chip, .adm-toolbar-end > .dv-icon-chip')
+    expect(keys.map(key => key.getAttribute('aria-label'))).toEqual(['Sorted ascending. Switch to descending', 'Clear filters', 'Grid view'])
+    expect(keys.every(key => key.classList.contains('dv-icon-chip--icon-only') && key.querySelector('svg.app-icon--carbon'))).toBe(true)
+    await selectStatus('Published')
+    expect(names()).toEqual(['alpha'])
+    await click(clearFilters())
     expect(names()).toHaveLength(4)
   })
 
@@ -423,16 +433,26 @@ describe('Preset Catalog: publishing', () => {
     expect(drawer().textContent).not.toContain('recorded for the store')
   })
 
-  it('puts the selection count, Edit selected and Clear selection in a row above the table', async () => {
+  it('shows the selection actions as icons in the toolbar and the count in the footer, adding no row above the table', async () => {
+    const above = () => [...q('.adm-table-wrap')!.parentElement!.children].map(child => child.className)
+    const shown = (label: string) => selectionKey(label).closest('[data-shown]')!.getAttribute('data-shown')
+    const before = above()
+    // Hidden, but already holding their space.
+    expect([shown('Select all shown'), shown('Edit selected'), shown('Clear selection')]).toEqual(['false', 'false', 'false'])
     await click(byLabel('Select Charlie for bulk actions')); await click(byLabel('Select Delta for bulk actions'))
-    expect(q('.adm-selection-row .adm-selection-count')!.textContent).toBe('2 selected')
-    const clear = qa<HTMLButtonElement>('.adm-selection-row button').find(button => button.textContent === 'Clear selection')!
-    expect(clear.className).toContain('dv-icon-chip')
+    expect(above()).toEqual(before)
+    expect([shown('Edit selected'), shown('Clear selection')]).toEqual(['true', 'true'])
+    expect(q('.adm-foot .adm-selection-count')!.textContent).toBe('2 selected')
+    const keys = qa('.adm-selection-keys button')
+    expect(keys.every(key => key.classList.contains('dv-icon-chip--icon-only') && key.querySelector('svg.app-icon--carbon'))).toBe(true)
     await editSelected()
     expect(drawerTitle()).toBe('2 scenes selected')
-    await click(clear)
+    await click(selectionKey('Clear selection'))
     expect(q('.adm-bulk-editor')).toBeNull()
     expect(q('.adm-selection-count')).toBeNull()
+    await click(byLabel('Grid view'))
+    expect(above()).toEqual(before)
+    expect(shown('Select all shown')).toBe('true')
   })
 
   it('leaves every field unchanged until one is set: Apply and Reset stay disabled, and the buttons say what they do', async () => {

@@ -9,14 +9,15 @@
 /* Section sidebar: the Settings window's vertical tab treatment (.vsm-nav), in named groups. */
 .adm-nav-surface { flex: 0 0 200px; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .adm-nav-surface > .vsm-nav { flex: 1; min-height: 0; border-right: 0; overflow: auto; }
-.adm-nav-group { margin: 12px 0 4px; padding: 0 18px; color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); font: var(--type-record-meta); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
+.adm-nav-group { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; padding: 0 18px; color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); font: var(--type-record-meta); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
 .adm-nav-item { box-sizing: border-box; flex: 0 0 auto; width: 100%; border: 0; background: transparent; text-align: left; }
 .adm-brand { margin: 4px 0 10px; padding: 0 18px; color: var(--color-primary, #4ac7db); font: var(--type-page-heading); -webkit-text-stroke: var(--type-page-heading-stroke, 0) currentColor; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
-/* Packs and Traits belong to Scenes: no icon of their own, so their text starts where "Scenes" starts. The icons come back when the sidebar is icons only. */
-.adm-nav-item--sub > svg { visibility: hidden; }
+/* The group heading carries the icon; a section's own icon only holds its place, so its text starts where the heading's text starts. The section icons show when the sidebar is icons only. */
+.adm-nav-group > svg { flex: 0 0 auto; }
+.adm-nav-item[data-section] > svg { visibility: hidden; }
 .adm-nav .vsm-nav-footer { display: flex; flex-direction: column; }
 .adm-nav-item:focus-visible { outline: 2px solid var(--color-primary, #4ac7db); outline-offset: -2px; }
-@media (max-width: 900px) { .adm-nav-surface { flex-basis: 64px; } .adm-nav-group, .adm-brand { display: none; } .adm-nav-item--sub > svg { visibility: visible; } }
+@media (max-width: 900px) { .adm-nav-surface { flex-basis: 64px; } .adm-nav-group, .adm-brand { display: none; } .adm-nav-item[data-section] > svg { visibility: visible; } }
 @media (max-width: 760px) { :root .adm-nav-surface > .vsm-nav { flex-direction: column; padding: 4px 0; border-bottom: 0; } .adm-nav-surface .adm-nav-item { width: 100%; min-width: 0; } }
 
 /* Page. */
@@ -29,23 +30,30 @@
 .adm-page-sub { margin: 0; color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); font: var(--type-field-value); }
 .adm-view-tabs { flex: 0 0 auto; }
 .adm-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; flex: 0 0 auto; }
-.adm-toolbar-end { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.adm-toolbar-end { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+/* Every dropdown and date field in a toolbar is the search field's height, so their underlines line up. */
+.adm-toolbar .dv-underline-dropdown .drm-dropdown__trigger { box-sizing: border-box; height: 32px; min-height: 32px !important; }
 .adm-search { flex: 1 1 220px; max-width: 320px; }
-.adm-filterbox { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; flex: 0 0 auto; padding: 10px 12px; border-radius: var(--radius-group, 8px); background: rgba(255, 255, 255, 0.03); }
-.adm-filterbox > :not(.dv-icon-chip, .adm-date) { width: 170px; min-width: 0; }
-.adm-filterbox .drm-dropdown__trigger { box-sizing: border-box; height: 32px; min-height: 32px !important; }
 .adm-date { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); font: var(--type-field-label); }
 .adm-date .adm-date-picker { width: 140px; }
-.adm-sort-control { display: flex; align-items: flex-end; gap: 2px; width: 200px; }
+.adm-sort-control { display: flex; align-items: center; gap: 6px; width: 214px; }
 .adm-sort-control .dv-underline-dropdown, .adm-sort-control .drm-dropdown { flex: 1 1 auto; min-width: 0; }
-.adm-sort-direction { all: unset; flex: 0 0 auto; display: grid; place-items: center; box-sizing: border-box; width: 22px; height: 22px; margin-bottom: 7px; border-radius: 4px; color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); cursor: pointer; }
-.adm-sort-direction:hover { color: var(--color-primary, #4ac7db); }
-.adm-sort-direction:focus-visible { outline: 2px solid var(--color-primary, #4ac7db); outline-offset: 1px; }
+/* The Scene Catalog keeps its filters in the toolbar. Its dropdowns are 24px narrower than the 170px (176px sort dropdown) they started at, */
+.adm-toolbar--catalog > .adm-toolbar-filter { width: 146px; min-width: 0; }
+/* The search gives up width first, so the row (selection actions included) stays on one line as long as it can. */
+.adm-toolbar--catalog > .adm-search { flex-basis: 160px; }
+.adm-selection-keys > [data-shown='false'] { visibility: hidden; }
+.adm-toolbar--catalog .adm-sort-control { width: 190px; }
 /* The selection row above a table: how many records are checked, and what can be done with them. */
-.adm-selection-row { display: flex; align-items: center; flex: 0 0 auto; }
 .adm-selection { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 10px; min-height: 28px; }
 .adm-selection-count { color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); font: var(--type-field-value); }
 .adm-selection-count strong { color: var(--color-text-strong, #e8f4f8); }
+/* Icon-only actions inside a page are the app's 32px icon chips, spaced as in Media Manager's Edit transform row. */
+.adm-chip-row { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+/* A toolbar that also holds the selection actions stays one line of one height: the search gives up width first, and nothing wraps below it. */
+.adm-toolbar--selection { flex-wrap: nowrap; min-height: 32px; }
+.adm-toolbar--selection .adm-search { min-width: 0; }
+.adm-toolbar--selection .adm-selection { flex: 0 0 auto; flex-wrap: nowrap; white-space: nowrap; }
 .adm-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; flex: 0 0 auto; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--color-border-subtle, rgba(154, 178, 188, 0.18)); color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); font: var(--type-field-value); }
 .adm-count { white-space: nowrap; }
 .adm-foot strong { color: var(--color-text-strong, #e8f4f8); }
@@ -66,6 +74,7 @@
 .adm-ellipsis { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 .adm-sort, .adm-row-button, .adm-card-button { all: unset; cursor: pointer; font: inherit; color: inherit; }
 .adm-sort { letter-spacing: inherit; text-transform: inherit; }
+.adm-sort-mark { margin-left: 4px; vertical-align: -2px; }
 .adm-sort:focus-visible, .adm-row-button:focus-visible, .adm-card-button:focus-visible { outline: 1px solid var(--color-primary, #4ac7db); outline-offset: 2px; border-radius: 3px; }
 .adm-row-button { display: inline-flex; align-items: center; gap: 8px; }
 

@@ -7,7 +7,7 @@ import { NoticeCard } from '../../../components/vyzualz/react/controls/NoticeCar
 import { ConfirmDialog } from '../../../components/vyzualz/react/controls/ConfirmDialog'
 import { UnderlineTabs } from '../../../components/vyzualz/react/controls/UnderlineTabs'
 import { Collapsible, TextInputRow, ToggleRow } from '../../../components/vyzualz/react/ReactControlRows'
-import { AdminDrawer, AdminPage, AdminPrimaryAction, DrawerActions, FiltersButton, RowOpenButton, SortControl } from '../AdminPage'
+import { AdminDrawer, AdminPage, AdminPrimaryAction, DrawerActions, RowOpenButton, SortControl } from '../AdminPage'
 import { formatDate, formatDateTime } from '../formatting'
 import { deleteAdminUser, loadAdminUsers } from './usersApi'
 import { isValidInviteEmail, normalizeInviteEmail, type BetaInvite } from './betaInvitesApi'
@@ -203,7 +203,6 @@ export function UsersTab() {
   const [query, setQuery] = useState('')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
-  const [filtersOpen, setFiltersOpen] = useState(false)
   const [sortKey, setSortKey] = useState<UserSortKey>('created')
   const [direction, setDirection] = useState<SortDirection>('desc')
   const [open, setOpen] = useState<OpenDrawer>(null)
@@ -253,18 +252,13 @@ export function UsersTab() {
           tabs={[{ id: 'all', label: 'All accounts' }, { id: 'registered', label: 'Active' }, { id: 'invited', label: 'Invited' }]} />
         <div className="adm-toolbar">
           <LibrarySearchRow value={query} onChange={setQuery} placeholder="Search accounts…" label="Search users" clearable className="adm-search" />
-          <FiltersButton open={filtersOpen} count={(from ? 1 : 0) + (to ? 1 : 0)} controls="adm-user-filters" onToggle={() => setFiltersOpen(value => !value)} />
+          <div className="adm-date"><span id="adm-registered-from-label">Registered from</span><DatePicker value={from} max={to || undefined} onChange={setFrom} ariaLabelledBy="adm-registered-from-label" placeholder="Any date" size="dense" className="adm-date-picker" /></div>
+          <div className="adm-date"><span id="adm-registered-to-label">to</span><DatePicker value={to} min={from || undefined} onChange={setTo} ariaLabelledBy="adm-registered-to-label" placeholder="Any date" size="dense" menuAlign="end" className="adm-date-picker" /></div>
           <div className="adm-toolbar-end">
             <SortControl id="adm-user-sort" label="Sort accounts" value={sortKey} options={SORTS} direction={direction} onChange={value => sortBy(value as UserSortKey)} onDirection={() => setDirection(current => (current === 'asc' ? 'desc' : 'asc'))} />
+            <IconChipButton icon={<AppIcon kind="filterRemove" size={16} />} disabled={!from && !to} onClick={() => { setFrom(''); setTo('') }}>Clear filters</IconChipButton>
           </div>
         </div>
-        {filtersOpen && (
-          <div className="adm-filterbox" id="adm-user-filters">
-            <div className="adm-date"><span id="adm-registered-from-label">Registered from</span><DatePicker value={from} max={to || undefined} onChange={setFrom} ariaLabelledBy="adm-registered-from-label" placeholder="Any date" size="dense" className="adm-date-picker" /></div>
-            <div className="adm-date"><span id="adm-registered-to-label">to</span><DatePicker value={to} min={from || undefined} onChange={setTo} ariaLabelledBy="adm-registered-to-label" placeholder="Any date" size="dense" menuAlign="end" className="adm-date-picker" /></div>
-            <IconChipButton labeled disabled={!from && !to} onClick={() => { setFrom(''); setTo('') }}>Clear filters</IconChipButton>
-          </div>
-        )}
         {deletedMessage && <NoticeCard tone="success" title="User deleted" role="status" onDismiss={() => setDeletedMessage(null)}>{deletedMessage}</NoticeCard>}
         {status === 'error' && <NoticeCard tone="warning" title="Users could not be loaded" role="alert">{error} <IconChipButton onClick={load}>Try again</IconChipButton></NoticeCard>}
         {invites.status === 'error' && <InviteFailure invites={invites} />}
@@ -277,7 +271,7 @@ export function UsersTab() {
                   {COLUMNS.map(column => (
                     <th key={column.key} scope="col" aria-sort={sortKey === column.key ? (direction === 'asc' ? 'ascending' : 'descending') : 'none'}>
                       <button type="button" className="adm-sort" onClick={() => sortBy(column.key)}>
-                        {column.label}<span aria-hidden="true">{sortKey === column.key ? (direction === 'asc' ? ' ▲' : ' ▼') : ''}</span>
+                        {column.label}{sortKey === column.key && <AppIcon kind={direction === 'asc' ? 'up' : 'down'} size={12} color="currentColor" className="adm-sort-mark" aria-hidden="true" />}
                       </button>
                     </th>
                   ))}

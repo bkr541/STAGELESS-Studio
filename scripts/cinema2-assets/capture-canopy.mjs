@@ -35,7 +35,7 @@ try {
     page.setDefaultTimeout(90_000)
     const errors = []
     console.log(`${entry.name}: loading`)
-    page.on('pageerror', error => errors.push(error.message))
+    page.on('pageerror', error => { errors.push(error.message); console.error(error.message) })
     page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push(message.text()) })
     try {
       const url = new URL(baseUrl)

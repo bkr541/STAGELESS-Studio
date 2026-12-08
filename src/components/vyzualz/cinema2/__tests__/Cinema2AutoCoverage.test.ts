@@ -87,7 +87,7 @@ describe('what Auto Performance does not move, and why', () => {
       ...(userFacing.some(d=>slugOf(d.manifest.id)==='arc-angel') ? {'arc-angel':['Flash Accents (exempt)','Model Scale (exempt)','Music Reactivity (exempt)']} : {}),
       'atl-hoe': ['City Atmosphere (exempt)', 'Flicker (authority)'],
       blockshift: ['Block Size (exempt)', 'Depth (exempt)', 'Rotation Range (exempt)', 'Spread (exempt)'],
-      canopy: ['Length Variation (exempt)', 'Rod Length (exempt)'],
+      canopy: ['Aperture Size (exempt)', 'Panel Inclination (exempt)', 'Transition Smoothness (exempt)'],
       'ancient-machine': ['Music Reactivity (authority)'],
       cathedral: ['Music Reactivity (authority)'],
       constellation: ['Element Count (structural)', 'Music Reactivity (authority)'],

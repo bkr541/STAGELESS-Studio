@@ -228,18 +228,19 @@ export function TraitPane({ traits, presets, unavailable, active = true, onCreat
             {unavailable} If the traits migration (0074) has not been applied to this database, apply it first.
           </DrawerNotice>
         )}
-        <div className="adm-toolbar">
+        {/* The selection actions share the search row, so checking a trait never moves the table. */}
+        <div className="adm-toolbar adm-toolbar--selection">
           <LibrarySearchRow value={query} onChange={setQuery} placeholder="Search traits…" label="Search traits" clearable className="adm-search" />
-        </div>
-        {checkedTraits.length > 0 && (
-          <div className="adm-selection-row">
-            <span className="adm-selection">
+          {checkedTraits.length > 0 && (
+            <span className="adm-selection adm-toolbar-end">
               <span className="adm-selection-count" role="status"><strong>{checkedTraits.length}</strong> selected</span>
-              <IconChipButton labeled className="dv-icon-chip--danger" disabled={busy} onClick={() => setConfirmMany(true)}>Delete selected</IconChipButton>
-              <IconChipButton labeled disabled={busy} onClick={clearChecked}>Clear selection</IconChipButton>
+              <span className="adm-chip-row">
+                <IconChipButton className="dv-icon-chip--danger" icon={<AppIcon kind="delete" size={16} />} disabled={busy} onClick={() => setConfirmMany(true)}>Delete selected</IconChipButton>
+                <IconChipButton icon={<AppIcon kind="close" size={16} />} disabled={busy} onClick={clearChecked}>Clear selection</IconChipButton>
+              </span>
             </span>
-          </div>
-        )}
+          )}
+        </div>
         <div className="adm-table-wrap adm-list">
           {ordered.length === 0 ? <p className="adm-empty">{unavailable !== null ? 'The master list could not be loaded.' : 'No traits yet. Add the first one with New trait.'}</p> : shown.length === 0 ? <p className="adm-empty">No traits match.</p> : (
             <table className="adm-table adm-trait-table">

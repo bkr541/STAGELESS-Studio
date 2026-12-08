@@ -49,12 +49,12 @@ describe('Cinema 2.0 CANOPY preset', () => {
       expect(labels('master-controls')).toEqual(['Output: Master Intensity', 'Timing: BPM Sync', 'Performance: Auto Performance'])
       expect(labels('design')).toEqual([
         'Pattern: Pattern', 'Pattern: Pattern Change', 'Pattern: Trigger',
-        'Structure: Rod Length', 'Structure: Length Variation',
-        'Motion: Motion Amount', 'Motion: Motion Speed', 'Motion: Height Range', 'Motion: Symmetry',
+        'Structure: Aperture Size', 'Structure: Panel Inclination',
+        'Motion: Motion Amount', 'Motion: Motion Speed', 'Motion: Articulation Range', 'Motion: Symmetry', 'Motion: Transition Smoothness',
         'Screen Media: Media Fit', 'Screen Media: Pool Trigger',
       ])
-      expect(labels('effects')).toEqual(['Light: Idle Glow', 'Light: Accent Strength', 'Light: Bloom Amount', 'Camera: Camera Motion'])
-      expect(labels('palette')).toEqual(['Roles: Background', 'Roles: Primary Rods', 'Roles: Secondary Rods', 'Roles: Accent Hits', 'Roles: Mounting Structure'])
+      expect(labels('effects')).toEqual(['Lighting: Idle Glow', 'Lighting: Accent Strength', 'Lighting: Bloom Amount', 'Lighting: Environmental Light Spill', 'Camera: Camera Motion'])
+      expect(labels('palette')).toEqual(['Roles: Environment', 'Roles: Primary Lighting', 'Roles: Secondary Lighting', 'Roles: Accent Lighting', 'Roles: Mechanical Structure'])
     })
   })
 
@@ -69,7 +69,7 @@ describe('Cinema 2.0 CANOPY preset', () => {
       const [patternControl, patternChange, trigger] = pattern as [typeof pattern[0], typeof pattern[0], typeof pattern[0]]
       expect(patternControl).toMatchObject({ type: 'enum', defaultValue: 'waterfall' })
       expect(patternControl.options?.map(option => option.value)).toEqual([...CANOPY_PATTERN_IDS])
-      expect(patternControl.options?.map(option => option.label)).toEqual(['Waterfall', 'Crosswave', 'Crown', 'Split Wings', 'Checker Lift', 'Downpour'])
+      expect(patternControl.options?.map(option => option.label)).toEqual(['Aperture', 'Radial Wave', 'Opposing Force', 'Quadrant', 'Compression', 'Shockwave'])
       expect(patternChange).toMatchObject({ type: 'boolean', defaultValue: false })
       expect(trigger).toMatchObject({ type: 'enum', defaultValue: 'bar4' })
     })
@@ -92,7 +92,7 @@ describe('Cinema 2.0 CANOPY preset', () => {
       expect(colours.every(parameter => parameter.type === 'color')).toBe(true)
       const bindings = manifest.modules![0]!.parameterBindings ?? {}
       const bound = colours.filter(colour => Object.values(bindings).some(ref => ref.$ref === colour.id)).map(colour => colour.label)
-      expect(bound).toEqual(['Primary Rods', 'Secondary Rods', 'Accent Hits', 'Mounting Structure'])
+      expect(bound).toEqual(['Environment', 'Primary Lighting', 'Secondary Lighting', 'Accent Lighting', 'Mechanical Structure'])
       // Background is not a module value: it drives the engine's environment.
       expect(manifest.environment?.controls?.backgroundColor).toEqual({ $ref: P.background })
       const defaults = colours.map(colour => JSON.stringify(colour.defaultValue))
@@ -102,7 +102,7 @@ describe('Cinema 2.0 CANOPY preset', () => {
 
   describe('wiring', () => {
     it('exposes the shared media library and pool source for the wrapped wall', () => {
-      expect(manifest.mediaSlots).toEqual([{ id: CINEMA2_CANOPY_MEDIA_SLOT, label: 'Wrapped LED Wall', accepts: ['image', 'video', 'svg'] }])
+      expect(manifest.mediaSlots).toEqual([{ id: CINEMA2_CANOPY_MEDIA_SLOT, label: 'Chamber Media', accepts: ['image', 'video', 'svg'] }])
       expect(manifest.modules![0]!.media).toEqual({ wallMedia: { $ref: CINEMA2_CANOPY_MEDIA_SLOT } })
       expect(cinema2SlotSupportsPool(CINEMA2_CANOPY_MEDIA_SLOT)).toBe(true)
     })
@@ -173,7 +173,7 @@ describe('Cinema 2.0 CANOPY preset', () => {
     })
 
     it('limits Auto Performance\'s bloom swell to a multiplication, so a Bloom Amount of 0 can never be lit by it', () => {
-      const swell = rules.find(rule => rule.actions[0]!.operation === 'envelope')!
+      const swell = rules.find(rule => rule.id === 'canopy-drop-bloom')!
       expect(swell.enabledParameter).toEqual({ $ref: P.autoPerformance })
       expect(swell.actions[0]).toMatchObject({ composition: 'multiply', target: { kind: 'effect', property: 'intensity' } })
       expect(swell.actions[0]!.value as number).toBeLessThanOrEqual(1.6)

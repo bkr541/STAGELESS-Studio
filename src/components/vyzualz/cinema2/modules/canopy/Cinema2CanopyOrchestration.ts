@@ -26,6 +26,7 @@ export interface CanopyOrchestrationInput {
   readonly trigger: Cinema2MainframeTriggerId
   readonly bpmSync: boolean
   readonly motionSpeed: number
+  readonly transitionSmoothness?: number
 }
 
 /** A pattern's phase in beats: where it started on the musical clock, at what speed, and the offset that keeps the phase continuous when the speed is edited. */
@@ -112,11 +113,11 @@ export class Cinema2CanopyOrchestration {
     } else if (selection.activePattern !== this.track.pattern) {
       this.outgoing = this.track
       this.track = new PhaseTrack(selection.activePattern, beats, speed)
-      this.blend = 0
+      this.blend = playback === 'playing' ? 0 : 1
     }
     this.track.setSpeed(beats, speed)
     this.outgoing?.setSpeed(beats, speed)
-    this.blend = Math.min(1, this.blend + dt / CANOPY_PATTERN_BLEND_SECONDS)
+    this.blend = Math.min(1, this.blend + dt / (.15 + (input.transitionSmoothness ?? .5) * .7))
     if (this.blend >= 1) this.outgoing = null
     this.selected = selection.activePattern
 
@@ -143,6 +144,8 @@ export class Cinema2CanopyOrchestration {
       musicActive: live,
       level: live ? clampCanopy01(music.level) : 0,
       signals: Object.freeze({
+        lowMid: live && audio?.bands.lowMid.available ? clampCanopy01(audio.bands.lowMid.value ?? 0) : 0,
+        air: live && audio?.bands.air.available ? clampCanopy01(audio.bands.air.value ?? 0) : 0,
         sub: live ? clampCanopy01(s.sub) : 0, bass: live ? clampCanopy01(s.bass) : 0, mid: live ? clampCanopy01(s.mid) : 0, high: live ? clampCanopy01(s.high) : 0,
         vocal: live ? clampCanopy01(s.vocal) : 0, overall: live ? clampCanopy01(s.overall) : 0, build: live ? clampCanopy01(s.buildProgress ?? s.build) : 0,
       }),

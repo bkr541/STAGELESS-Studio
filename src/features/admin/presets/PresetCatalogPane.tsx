@@ -1,13 +1,13 @@
 import { useCallback, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { AdminDrawer, AdminPage, DrawerActions, FiltersButton, SortControl } from '../AdminPage'
+import { AdminDrawer, AdminPage, DrawerActions, SortControl } from '../AdminPage'
 import { AppIcon } from '../../../components/shared/icons/AppIcon'
 import { HeaderActionIcon } from '../../../components/vyzualz/layout/HeaderActionIcon'
 import { HeaderIconKey } from '../../../components/vyzualz/layout/HeaderIconKey'
 import { notify } from '../../../stores/notificationStore'
 import { ConfirmDialog } from '../../../components/vyzualz/react/controls/ConfirmDialog'
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
-import { LibraryViewToggle, type LibraryView } from '../../../components/vyzualz/react/controls/LibraryViewToggle'
+import type { LibraryView } from '../../../components/vyzualz/react/controls/LibraryViewToggle'
 import { LibrarySearchRow } from '../../../components/vyzualz/react/controls/LibrarySearchRow'
 import { UnderlineDropdown } from '../../../components/vyzualz/react/controls/UnderlineDropdown'
 import { UnderlineTabs } from '../../../components/vyzualz/react/controls/UnderlineTabs'
@@ -26,7 +26,7 @@ import {
 
 const SORTS: { value: PresetSortKey; label: string }[] = [{ value: 'name', label: 'Sort: Name' }, { value: 'engine', label: 'Sort: Engine' }, { value: 'category', label: 'Sort: Category' }, { value: 'order', label: 'Sort: Display order' }]
 /** The status filter options, in publication order. */
-const STATUS_FILTERS: readonly { value: string; label: string }[] = [{ value: ALL, label: 'All' }, ...STATUS_ORDER.map(value => ({ value: value || 'unset', label: STATUS_LABELS[value || 'unset'] })), { value: SWITCHED_OFF, label: 'Switched Off' }]
+const STATUS_FILTERS: readonly { value: string; label: string }[] = [{ value: ALL, label: 'All Statuses' }, ...STATUS_ORDER.map(value => ({ value: value || 'unset', label: STATUS_LABELS[value || 'unset'] })), { value: SWITCHED_OFF, label: 'Switched Off' }]
 /** What the toast says after a status is saved, and the label on the confirm button for a change to several presets. */
 const STATUS_DONE: Readonly<Record<PublicationStatus, string>> = { designing: 'set to designing', draft: 'set to draft', published: 'published', archived: 'archived' }
 
@@ -64,7 +64,7 @@ interface PendingBulk { change: BulkChange; targets: readonly AdminPreset[] }
 const errorText = (reason: unknown) => (reason instanceof Error ? reason.message : 'That did not work.')
 
 /**
- * The Scene Catalog page, laid out like every Admin page: status tabs, search, filters and sort above a table (or poster grid) of every shipped preset, with a
+ * The Scene Catalog page, with engine tabs, then one row of search, filter dropdowns and sort, above a table (or poster grid) of every shipped preset, with a
  * multi-select for bulk changes. A row opens the preset in the drawer; the checked rows open the bulk drawer.
  * Edits are kept as drafts per preset until saved, so the admin can move around and push everything at once from the header.
  */
@@ -74,7 +74,6 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
   /** What the drawer shows: one scene, the checked scenes, or nothing. */
   const [drawerMode, setDrawerMode] = useState<'scene' | 'bulk' | null>(null)
   const [sceneTab, setSceneTab] = useState<SceneTab>('overview')
-  const [filtersOpen, setFiltersOpen] = useState(false)
   const [direction, setDirection] = useState<'asc' | 'desc'>('asc')
   const [view, setView] = useState<LibraryView>('list')
   // The highlighted scene: the last one opened. Nothing is highlighted on arrival, so the header cannot act on a scene nobody chose.
@@ -246,8 +245,8 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
   const publishCount = targets.length
   const publishBlocked = targets.some(preset => Object.keys(validateEdit(currentEdit(preset, drafts))).length > 0)
 
-  const filterCount = [filter.engine, filter.category, filter.packId, filter.traitId].filter(value => value !== ALL).length
-  const clearFilters = () => patchFilter({ query: '', engine: ALL, category: ALL, packId: ALL, traitId: ALL })
+  const filterCount = [filter.status, filter.category, filter.packId, filter.traitId].filter(value => value !== ALL).length
+  const clearFilters = () => patchFilter({ query: '', status: ALL, category: ALL, packId: ALL, traitId: ALL })
   const problemTabs = [...new Set((Object.keys(problems) as (keyof EditProblems)[]).map(key => SCENE_PROBLEM_TAB[key]))]
   const bulkProps = { targets: checkedPresets, packs, traits, change: bulk, problems: bulkProblems, busy }
 
@@ -286,40 +285,38 @@ export function PresetCatalogPane({ presets, packs, traits, section, active = tr
       </AdminHeaderActions>}
       {section}
       <AdminPage crumb="Scene Catalog" title="Scene Catalog" description="Manage scenes, packs and reusable traits across engines." drawer={drawer}
-        footer={<span className="adm-count" role="status" aria-live="polite"><strong>{visible.length.toLocaleString()}</strong> of {presets.length.toLocaleString()} scenes</span>}>
-        <UnderlineTabs ariaLabel="Filter by status" activeTab={filter.status} onChange={value => patchFilter({ status: value })} className="adm-view-tabs dv-underline-tabs--wrap"
-          tabs={STATUS_FILTERS.map(option => ({ id: option.value, label: option.value === ALL ? 'All scenes' : option.label }))} />
-        <div className="adm-toolbar">
+        footer={<>
+          <span className="adm-count" role="status" aria-live="polite"><strong>{visible.length.toLocaleString()}</strong> of {presets.length.toLocaleString()} scenes</span>
+          {checkedPresets.length > 0 && <span className="adm-selection-count" role="status"><strong>{checkedPresets.length.toLocaleString()}</strong> selected</span>}
+        </>}>
+        <UnderlineTabs ariaLabel="Filter by engine" activeTab={filter.engine} onChange={value => patchFilter({ engine: value })} className="adm-view-tabs dv-underline-tabs--wrap"
+          tabs={[{ id: ALL, label: 'All scenes' }, ...engines.map(engine => ({ id: engine, label: engine }))]} />
+        <div className="adm-toolbar adm-toolbar--catalog">
           <LibrarySearchRow value={filter.query} onChange={value => patchFilter({ query: value })} placeholder="Search scenes…" label="Search scenes" clearable className="adm-search" />
-          <FiltersButton open={filtersOpen} count={filterCount} controls="adm-scene-filters" onToggle={() => setFiltersOpen(value => !value)} />
+          <UnderlineDropdown id="adm-status" className="adm-toolbar-filter" value={filter.status} onChange={value => patchFilter({ status: value })} ariaLabel="Filter by status" menuLabel="Status" title="Status" size="dense" menuWidth={190} showDescriptions={false}
+            options={[...STATUS_FILTERS]} />
+          <UnderlineDropdown id="adm-category" className="adm-toolbar-filter" value={filter.category} onChange={value => patchFilter({ category: value })} ariaLabel="Filter by category" menuLabel="Category" title="Category" size="dense" menuWidth={190} showDescriptions={false}
+            options={[{ value: ALL, label: 'All Categories' }, ...categories.map(category => ({ value: category, label: category }))]} />
+          <UnderlineDropdown id="adm-pack" className="adm-toolbar-filter" value={filter.packId} onChange={value => patchFilter({ packId: value })} ariaLabel="Filter by pack" menuLabel="Pack" title="Pack" size="dense" menuWidth={190} showDescriptions={false}
+            options={[{ value: ALL, label: 'All Packs' }, { value: NO_PACK, label: 'No Pack' }, ...packs.map(pack => ({ value: pack.id, label: pack.name }))]} />
+          <UnderlineDropdown id="adm-trait" className="adm-toolbar-filter" value={filter.traitId} onChange={value => patchFilter({ traitId: value })} ariaLabel="Filter by trait" menuLabel="Trait" title="Trait" size="dense" menuWidth={190} showDescriptions={false}
+            options={[{ value: ALL, label: 'All Traits' }, { value: NO_TRAIT, label: 'No Trait' }, ...sortTraits(traits).map(trait => ({ value: trait.id, label: trait.label }))]} />
           <div className="adm-toolbar-end">
+            {/* The selection actions keep their space while they are hidden, so checking a scene or changing view never moves anything. */}
+            <span className="adm-selection-keys adm-chip-row">
+              <span className="adm-chip-row" data-shown={view === 'grid' && !allVisibleChecked}>
+                <IconChipButton icon={<AppIcon kind="checklist" size={16} />} disabled={visible.length === 0} onClick={toggleAllVisible}>Select all shown</IconChipButton>
+              </span>
+              <span className="adm-chip-row" data-shown={checkedPresets.length > 0}>
+                <IconChipButton icon={<AppIcon kind="edit" size={16} />} disabled={busy} onClick={() => setDrawerMode('bulk')}>Edit selected</IconChipButton>
+                <IconChipButton icon={<AppIcon kind="close" size={16} />} disabled={busy} onClick={() => setChecked(new Set())}>Clear selection</IconChipButton>
+              </span>
+            </span>
             <SortControl id="adm-sort" label="Sort scenes" value={sort} options={SORTS} direction={direction} onChange={value => setSort(value as PresetSortKey)} onDirection={() => setDirection(current => (current === 'asc' ? 'desc' : 'asc'))} />
-            <LibraryViewToggle view={view} onChange={setView} />
+            <IconChipButton icon={<AppIcon kind="filterRemove" size={16} />} disabled={filterCount === 0 && !filter.query} onClick={clearFilters}>Clear filters</IconChipButton>
+            <IconChipButton icon={<AppIcon kind={view === 'grid' ? 'list' : 'grid'} size={16} />} onClick={() => setView(view === 'grid' ? 'list' : 'grid')}>{view === 'grid' ? 'List view' : 'Grid view'}</IconChipButton>
           </div>
         </div>
-        {filtersOpen && (
-          <div className="adm-filterbox" id="adm-scene-filters">
-            <UnderlineDropdown id="adm-engine" value={filter.engine} onChange={value => patchFilter({ engine: value })} ariaLabel="Filter by engine" menuLabel="Engine" title="Engine" size="dense" menuWidth={190} showDescriptions={false}
-              options={[{ value: ALL, label: 'All Engines' }, ...engines.map(engine => ({ value: engine, label: engine }))]} />
-            <UnderlineDropdown id="adm-category" value={filter.category} onChange={value => patchFilter({ category: value })} ariaLabel="Filter by category" menuLabel="Category" title="Category" size="dense" menuWidth={190} showDescriptions={false}
-              options={[{ value: ALL, label: 'All Categories' }, ...categories.map(category => ({ value: category, label: category }))]} />
-            <UnderlineDropdown id="adm-pack" value={filter.packId} onChange={value => patchFilter({ packId: value })} ariaLabel="Filter by pack" menuLabel="Pack" title="Pack" size="dense" menuWidth={190} showDescriptions={false}
-              options={[{ value: ALL, label: 'All Packs' }, { value: NO_PACK, label: 'No Pack' }, ...packs.map(pack => ({ value: pack.id, label: pack.name }))]} />
-            <UnderlineDropdown id="adm-trait" value={filter.traitId} onChange={value => patchFilter({ traitId: value })} ariaLabel="Filter by trait" menuLabel="Trait" title="Trait" size="dense" menuWidth={190} showDescriptions={false}
-              options={[{ value: ALL, label: 'All Traits' }, { value: NO_TRAIT, label: 'No Trait' }, ...sortTraits(traits).map(trait => ({ value: trait.id, label: trait.label }))]} />
-            <IconChipButton labeled disabled={filterCount === 0 && !filter.query} onClick={clearFilters}>Clear filters</IconChipButton>
-          </div>
-        )}
-        {(checkedPresets.length > 0 || view === 'grid') && (
-          <div className="adm-selection-row">
-            <span className="adm-selection">
-              {checkedPresets.length > 0 && <span className="adm-selection-count" role="status"><strong>{checkedPresets.length.toLocaleString()}</strong> selected</span>}
-              {checkedPresets.length > 0 && <IconChipButton labeled tone="primary" icon={<AppIcon kind="edit" size={12} color="currentColor" aria-hidden="true" />} disabled={busy} onClick={() => setDrawerMode('bulk')}>Edit selected</IconChipButton>}
-              {checkedPresets.length > 0 && <IconChipButton labeled disabled={busy} onClick={() => setChecked(new Set())}>Clear selection</IconChipButton>}
-              {view === 'grid' && !allVisibleChecked && <IconChipButton labeled disabled={visible.length === 0} icon={<AppIcon kind="checklist" size={16} color="currentColor" aria-hidden="true" />} onClick={toggleAllVisible}>Select all shown</IconChipButton>}
-            </span>
-          </div>
-        )}
         <div className="adm-table-wrap adm-list" aria-live="polite" onKeyDown={moveSelection} ref={rowWindow.wrapRef}>
           {visible.length === 0 ? <div className="pmv-empty">No scenes match.</div> : view === 'grid'
             ? <div className="adm-grid">{visible.map(preset => <AdminPresetTile key={preset.record.id} {...cardProps(preset)} />)}</div>

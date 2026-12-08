@@ -11,7 +11,7 @@ import type {
 import { CINEMA2_MAINFRAME_TRIGGER_IDS, type Cinema2MainframeTriggerId } from './mainframe/Cinema2MainframePatternController'
 import type { Cinema2MainframeMusicalCue, Cinema2MainframeMusicalCueKind } from './mainframe/Cinema2MainframeMusicAdapter'
 import { CINEMA2_MAINFRAME_IMPULSE_IDS } from './mainframe/Cinema2MainframeReactivity'
-import { solveCanopyRods, type CanopyDesign, type CanopyDrive } from './canopy/Cinema2CanopyChoreography'
+import { solveCanopyPanels, type CanopyDesign, type CanopyDrive } from './canopy/Cinema2CanopyChoreography'
 import {
   CANOPY_DEFAULT_PATTERN,
   CANOPY_DEFAULT_STRUCTURE,
@@ -26,10 +26,10 @@ import {
   CANOPY_MAX_INSTANCES,
   buildCanopyLayout,
   canopyInstanceCounts,
-  createCanopyRodState,
+  createCanopyPanelState,
   packCanopyInstances,
   type CanopyLayout,
-  type CanopyRodState,
+  type CanopyPanelState,
 } from './canopy/Cinema2CanopyLayout'
 import { Cinema2CanopyOrchestration } from './canopy/Cinema2CanopyOrchestration'
 import { Cinema2CanopyRenderer, type CanopyDrawState } from './canopy/Cinema2CanopyRenderer'
@@ -41,10 +41,10 @@ import { CINEMA2_AFTERHOURS_TRIGGER_IDS, resolveCinema2AfterhoursTriggerEventIde
 export const CINEMA2_CANOPY_NATIVE_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('canopy-native')
 export const CINEMA2_CANOPY_NATIVE_MODULE_VERSION = 1 as const
 
-const DEFAULT_PRIMARY: Cinema2Color = [0.3, 0.91, 1, 1]
-const DEFAULT_SECONDARY: Cinema2Color = [0.55, 0.4, 1, 1]
-const DEFAULT_ACCENT: Cinema2Color = [1, 0.55, 0.12, 1]
-const DEFAULT_STRUCTURE_COLOR: Cinema2Color = [0.11, 0.17, 0.21, 1]
+const DEFAULT_PRIMARY: Cinema2Color = [.549, .859, 1, 1]
+const DEFAULT_SECONDARY: Cinema2Color = [1, .38, .055, 1]
+const DEFAULT_ACCENT: Cinema2Color = [.922, .961, 1, 1]
+const DEFAULT_STRUCTURE_COLOR: Cinema2Color = [.086, .106, .129, 1]
 
 export interface Cinema2CanopyRendererLike {
   draw(state: Readonly<CanopyDrawState>): void
@@ -57,11 +57,8 @@ export interface Cinema2CanopyModuleInspection {
   readonly effectivePatternChange: boolean | null
   readonly effectiveTrigger: Cinema2MainframeTriggerId | null
   readonly patternControlsAutomatic: boolean
-  readonly rows: number
-  readonly columns: number
-  readonly rodCount: number
+  readonly panelCount: number
   readonly instanceCount: number
-  readonly fitScale: number
   readonly installationLightGroups: readonly string[]
   readonly authoredPattern: CanopyPatternId
   readonly activePattern: CanopyPatternId
@@ -70,8 +67,8 @@ export interface Cinema2CanopyModuleInspection {
   readonly bpmSync: boolean
   readonly autoPerformance: boolean
   readonly drive: Readonly<CanopyDrive> | null
-  /** Copies of the last solved rod state (cap hang below the mounting plane, emission, accent blend). */
-  readonly hang: Float32Array
+  /** Copies of solved panel inclination in radians, channel emission and impact accent. */
+  readonly inclination: Float32Array
   readonly emission: Float32Array
   readonly accent: Float32Array
   readonly estimatedGpuBytes: number
@@ -88,7 +85,7 @@ export function createCinema2CanopyNativeModuleDefinition(
     version: CINEMA2_CANOPY_NATIVE_MODULE_VERSION,
     validate: validateModule,
     create(context: Cinema2ModuleCreateContext) {
-      const renderer = context.resources.acquire('canopy:rods-v1', 'Cinema2CanopyRenderer', gl => createRenderer(gl), value => value.dispose())
+      const renderer = context.resources.acquire('canopy:iris-v1', 'Cinema2CanopyRenderer', gl => createRenderer(gl), value => value.dispose())
       const estimatedGpuBytes = renderer.estimateGpuBytes()
       context.resources.reportGpuBytes(estimatedGpuBytes)
       const pool = context.mediaPoolSource ? context.resources.acquire('canopy:pool', 'CanopyMediaPool', gl =>
@@ -102,7 +99,9 @@ export function createCinema2CanopyNativeModuleDefinition(
       let design = resolveDesign(context.parameters)
       let layout: Readonly<CanopyLayout> = buildCanopyLayout(design.structure)
       let layoutKey = structureKey(design.structure)
-      let rods: CanopyRodState = createCanopyRodState(layout.fixtures.length)
+      let panels: CanopyPanelState = createCanopyPanelState(layout.fixtures.length)
+      const previousInclination = new Float32Array(16)
+      const angularVelocity = new Float32Array(16)
       let counts = canopyInstanceCounts(layout)
       let drive: Readonly<CanopyDrive> | null = null
       // Filled only by the engine-owned choreography dispatcher before module.update; there is no second subscription to the audio bus.
@@ -130,6 +129,9 @@ export function createCinema2CanopyNativeModuleDefinition(
             secondary: rgb(readColor(p, 'secondaryColor', DEFAULT_SECONDARY)),
             accent: rgb(readColor(p, 'accentColor', DEFAULT_ACCENT)),
             structure: rgb(readColor(p, 'structureColor', DEFAULT_STRUCTURE_COLOR)),
+            environment: rgb(readColor(p, 'environmentColor', [.035, .043, .055, 1])),
+            lightSpill: clampCanopy(readNumber(p, 'lightSpill', .65), 0, 1),
+            quality: String(p.get('qualityMode') ?? 'high'),
             instances,
             boxCount: counts.boxes,
             diffuserCount: counts.diffusers,
@@ -162,7 +164,7 @@ export function createCinema2CanopyNativeModuleDefinition(
             if (key !== layoutKey) {
               layoutKey = key
               layout = buildCanopyLayout(design.structure)
-              rods = createCanopyRodState(layout.fixtures.length)
+              panels = createCanopyPanelState(layout.fixtures.length)
               counts = canopyInstanceCounts(layout)
             }
             // With Auto Performance on and music playing, Pattern Change and the Trigger are the music's choice (the saved values are never written to).
@@ -171,13 +173,32 @@ export function createCinema2CanopyNativeModuleDefinition(
               autoPerformance: design.autoPerformance && frame.transport?.playing === true && !frame.transport.paused,
             })
             drive = orchestration.update(frame, {
-              pattern: design.pattern, patternChange: control.patternChange, trigger: control.trigger, bpmSync: design.bpmSync, motionSpeed: design.motionSpeed,
+              pattern: design.pattern, patternChange: control.patternChange, trigger: control.trigger, bpmSync: design.bpmSync, motionSpeed: design.motionSpeed, transitionSmoothness: design.transitionSmoothness,
             }, musicalCues.splice(0))
-            solveCanopyRods(layout, design, drive, rods)
-            packCanopyInstances(layout, rods, instances)
-            // Opt-in test seam: a browser harness that installs this object receives each frame's solved rods. Nothing reads it in production.
+            previousInclination.set(panels.inclination)
+            solveCanopyPanels(layout, design, drive, panels)
+            // Bounded angular acceleration prevents a shared kick/drop impulse from snapping rigid hardware.
+            // No second clock: use only the host visual delta, and reconstruct immediately on discontinuities.
+            const dt = clampCanopy(frame.deltaTimeSec, 0, .05)
+            for (let i = 0; i < panels.inclination.length; i++) {
+              const target = panels.inclination[i]!
+              if (reset || !design.motionAmount || !design.heightRange || !frame.transport?.sourcePresent) {
+                angularVelocity[i] = 0
+              } else if (frame.transport.paused || dt === 0) {
+                panels.inclination[i] = previousInclination[i]!
+              } else {
+                const difference = target - previousInclination[i]!
+                const wanted = clampCanopy(difference * 9, -.48, .48)
+                const velocity = clampCanopy(wanted, angularVelocity[i]! - 2.4 * dt, angularVelocity[i]! + 2.4 * dt)
+                const step = velocity * dt
+                panels.inclination[i] = previousInclination[i]! + (Math.abs(step) > Math.abs(difference) ? difference : step)
+                angularVelocity[i] = Math.abs(step) > Math.abs(difference) ? 0 : velocity
+              }
+            }
+            packCanopyInstances(layout, panels, instances)
+            // Opt-in test seam: a browser harness that installs this object receives each frame's solved panels. Nothing reads it in production.
             const probe = (globalThis as { __CINEMA2_CANOPY_PROBE__?: { latest: unknown } }).__CINEMA2_CANOPY_PROBE__
-            if (probe) probe.latest = { pattern: drive.pattern, previous: drive.previous?.pattern ?? null, phase: drive.phase, musicActive: drive.musicActive, rows: layout.structure.rows, columns: layout.structure.columns, hang: Array.from(rods.hang), emission: Array.from(rods.emission), accent: Array.from(rods.accent) }
+            if (probe) probe.latest = { pattern: drive.pattern, previous: drive.previous?.pattern ?? null, phase: drive.phase, musicActive: drive.musicActive, panelCount: layout.fixtures.length, inclination: Array.from(panels.inclination), emission: Array.from(panels.emission), accent: Array.from(panels.accent) }
           },
           dispose() {
             orchestration.reset()
@@ -197,11 +218,8 @@ export function createCinema2CanopyNativeModuleDefinition(
         render: { providers: Object.freeze([provider]) },
         inspect: (): Cinema2CanopyModuleInspection => ({
           ...patternControls.inspect(),
-          rows: layout.structure.rows,
-          columns: layout.structure.columns,
-          rodCount: layout.fixtures.length,
+          panelCount: layout.fixtures.length,
           instanceCount: counts.total,
-          fitScale: layout.scale,
           installationLightGroups: CANOPY_OBSERVATORY_LIGHT_GROUPS,
           authoredPattern: design.pattern,
           activePattern: orchestration.inspect().activePattern,
@@ -210,9 +228,9 @@ export function createCinema2CanopyNativeModuleDefinition(
           bpmSync: design.bpmSync,
           autoPerformance: design.autoPerformance,
           drive,
-          hang: Float32Array.from(rods.hang),
-          emission: Float32Array.from(rods.emission),
-          accent: Float32Array.from(rods.accent),
+          inclination: Float32Array.from(panels.inclination),
+          emission: Float32Array.from(panels.emission),
+          accent: Float32Array.from(panels.accent),
           estimatedGpuBytes: reportedGpuBytes,
           poolStep: pool?.step ?? 0,
           poolReadyChannels: pool?.getResources().filter(Boolean).length ?? 0,
@@ -232,6 +250,7 @@ interface ResolvedDesign extends CanopyDesign {
   readonly trigger: Cinema2MainframeTriggerId
   readonly bpmSync: boolean
   readonly motionSpeed: number
+  readonly transitionSmoothness: number
 }
 
 function resolveDesign(parameters: Parameters): Readonly<ResolvedDesign> {
@@ -246,19 +265,20 @@ function resolveDesign(parameters: Parameters): Readonly<ResolvedDesign> {
     masterIntensity: clampCanopy(readNumber(parameters, 'masterIntensity', 0.78), 0, 1),
     motionAmount: clampCanopy(readNumber(parameters, 'motionAmount', 0.55), 0, 1),
     motionSpeed: clampCanopy(readNumber(parameters, 'motionSpeed', 1), 0.3, 2),
+    transitionSmoothness: clampCanopy(readNumber(parameters, 'transitionSmoothness', .5), 0, 1),
     heightRange: clampCanopy(readNumber(parameters, 'heightRange', 0.6), 0, 0.8),
     symmetry: readBoolean(parameters, 'symmetry', true),
     idleGlow: clampCanopy(readNumber(parameters, 'idleGlow', 0.28), 0, 0.6),
     accentStrength: clampCanopy(readNumber(parameters, 'accentStrength', 0.55), 0, 1),
     structure: clampCanopyStructure({
       ...CANOPY_DEFAULT_STRUCTURE,
-      rodLength: readNumber(parameters, 'rodLength', CANOPY_DEFAULT_STRUCTURE.rodLength),
-      lengthVariation: readNumber(parameters, 'lengthVariation', CANOPY_DEFAULT_STRUCTURE.lengthVariation),
+      apertureSize: readNumber(parameters, 'apertureSize', CANOPY_DEFAULT_STRUCTURE.apertureSize),
+      panelInclination: readNumber(parameters, 'panelInclination', CANOPY_DEFAULT_STRUCTURE.panelInclination),
     }),
   })
 }
 
-const structureKey = (s: Readonly<CanopyStructure>) => `${s.rodLength}|${s.lengthVariation}`
+const structureKey = (s: Readonly<CanopyStructure>) => `${s.apertureSize}|${s.panelInclination}`
 
 function validateModule(module: Readonly<Cinema2ModuleManifest>): readonly Cinema2ModuleDiagnostic[] {
   const diagnostics: Cinema2ModuleDiagnostic[] = []

@@ -202,7 +202,8 @@ export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Reco
   psylo: Object.freeze({ 'psylo-light-strength': MAPPED_BY_RULE, 'psylo-fog-density': MAPPED_BY_RULE }),
   'atl-hoe': Object.freeze({ 'atl-hoe-city-atmosphere': MAPPED_BY_RULE }),
   canopy: Object.freeze({
-    // Rows, Columns and both spacings are hidden structure (not user controls), so they need no exemption.
-    'canopy-rod-length': REBUILDS_STRUCTURE, 'canopy-length-variation': REBUILDS_STRUCTURE,
+    // Legacy rod controls are hidden. The IRIS base pose and transition easing remain user authored.
+    'canopy-aperture-size': REBUILDS_STRUCTURE, 'canopy-panel-inclination': REBUILDS_STRUCTURE,
+    'canopy-transition-smoothness': 'User-owned mechanical transition easing.',
   }),
 })

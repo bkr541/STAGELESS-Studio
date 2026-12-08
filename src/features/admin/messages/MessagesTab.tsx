@@ -10,7 +10,7 @@ import type { Announcement } from '../../announcements/announcements'
 import '../../announcements/announcements.css'
 import { DatePicker } from '../../../components/shared/DatePicker'
 import { DateTimeRow } from '../AdminFields'
-import { AdminDrawer, AdminPage, AdminPrimaryAction, DiscardChangesDialog, DrawerActions, FiltersButton, RowOpenButton, SortControl } from '../AdminPage'
+import { AdminDrawer, AdminPage, AdminPrimaryAction, DiscardChangesDialog, DrawerActions, RowOpenButton, SortControl } from '../AdminPage'
 import { formatDate, formatDateTime } from '../formatting'
 import {
   announcementState, draftFromAnnouncement, emptyDraft, validateDraft,
@@ -65,7 +65,6 @@ export function MessagesTab() {
   const [query, setQuery] = useState('')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
-  const [filtersOpen, setFiltersOpen] = useState(false)
   const [sort, setSort] = useState<SortKey>('publish')
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc')
   const [editingId, setEditingId] = useState<string | 'new' | null>(null)
@@ -211,18 +210,13 @@ export function MessagesTab() {
           tabs={[{ id: 'all', label: 'All announcements' }, { id: 'active', label: 'Active' }, { id: 'scheduled', label: 'Scheduled' }, { id: 'inactive', label: 'Inactive' }]} />
         <div className="adm-toolbar">
           <LibrarySearchRow value={query} onChange={setQuery} placeholder="Search messages…" label="Search announcements" clearable className="adm-search" />
-          <FiltersButton open={filtersOpen} count={(from ? 1 : 0) + (to ? 1 : 0)} controls="adm-message-filters" onToggle={() => setFiltersOpen(value => !value)} />
+          <div className="adm-date"><span id="adm-publish-from-label">Publish from</span><DatePicker value={from} max={to || undefined} onChange={setFrom} ariaLabelledBy="adm-publish-from-label" placeholder="Any date" size="dense" className="adm-date-picker" /></div>
+          <div className="adm-date"><span id="adm-publish-to-label">to</span><DatePicker value={to} min={from || undefined} onChange={setTo} ariaLabelledBy="adm-publish-to-label" placeholder="Any date" size="dense" menuAlign="end" className="adm-date-picker" /></div>
           <div className="adm-toolbar-end">
             <SortControl id="adm-message-sort" label="Sort announcements" value={sort} options={SORTS} direction={direction} onChange={value => setSort(value as SortKey)} onDirection={() => setDirection(current => (current === 'asc' ? 'desc' : 'asc'))} />
+            <IconChipButton icon={<AppIcon kind="filterRemove" size={16} />} disabled={!from && !to} onClick={() => { setFrom(''); setTo('') }}>Clear filters</IconChipButton>
           </div>
         </div>
-        {filtersOpen && (
-          <div className="adm-filterbox" id="adm-message-filters">
-            <div className="adm-date"><span id="adm-publish-from-label">Publish from</span><DatePicker value={from} max={to || undefined} onChange={setFrom} ariaLabelledBy="adm-publish-from-label" placeholder="Any date" size="dense" className="adm-date-picker" /></div>
-            <div className="adm-date"><span id="adm-publish-to-label">to</span><DatePicker value={to} min={from || undefined} onChange={setTo} ariaLabelledBy="adm-publish-to-label" placeholder="Any date" size="dense" menuAlign="end" className="adm-date-picker" /></div>
-            <IconChipButton labeled disabled={!from && !to} onClick={() => { setFrom(''); setTo('') }}>Clear filters</IconChipButton>
-          </div>
-        )}
         {status === 'error' && <NoticeCard tone="warning" title="Announcements could not be loaded" role="alert">{error} <IconChipButton onClick={load}>Try again</IconChipButton></NoticeCard>}
         {status === 'loading' && <p className="adm-empty" role="status">Loading announcements…</p>}
         {status === 'ready' && items.length === 0 && <p className="adm-empty">No announcements yet. Create one to show users what is new.</p>}
