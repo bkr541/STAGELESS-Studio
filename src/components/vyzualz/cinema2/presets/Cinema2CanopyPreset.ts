@@ -223,6 +223,7 @@ const CINEMA2_CANOPY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManif
       ...MUSIC_CUES.map(([kind, signal, capability], index) => Object.freeze({
         id: cinema2StableId<Cinema2ChoreographyRuleId>(`canopy-${cueName(kind)}-event`),
         priority: 30 + index,
+        ...(kind === 'drop' ? {} : { conditions: Object.freeze([Object.freeze({ kind: 'not-silent' as const })]) }),
         source: Object.freeze({ signal, capability }),
         actions: Object.freeze([Object.freeze({
           id: cinema2StableId<Cinema2ChoreographyActionId>(`mainframe-${cueName(kind)}-cue`),
@@ -309,7 +310,7 @@ const CINEMA2_CANOPY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManif
     // A light finish: tone curve for the HDR panels, a touch of contrast and vignette. It has no control of its own.
     Object.freeze({
       id: FINISH, typeId: CINEMA2_CINEMATIC_FINISH_EFFECT_TYPE_ID, version: 1, enabled: true, order: 1, scope: 'output' as const,
-      parameters: Object.freeze({ mix: 1, toneMap: 1, exposure: 1, contrast: 1.1, saturation: 1, vignette: 0.45, vignetteSoftness: 0.7, grain: 0.02, aberration: 0.006 }),
+      parameters: Object.freeze({ mix: 1, toneMap: 1, exposure: 1.1, contrast: 1.03, saturation: 1, vignette: 0.18, vignetteSoftness: 0.7, grain: 0.02, aberration: 0.006 }),
     }),
   ]),
   render: Object.freeze({
@@ -346,6 +347,15 @@ export const CINEMA2_CANOPY_PRESET_MANIFEST: Readonly<Cinema2NativePresetManifes
   strengthParameter: P.masterIntensity,
   patternControls: { patternChange: P.patternChange, trigger: P.trigger },
   drives: [
+    { id: 'spill-peak', target: moduleTarget('lightSpill'), source: 'mood.peak', operation: 'multiply', value: 1.15 },
+    { id: 'spill-shock', target: moduleTarget('lightSpill'), source: 'mood.shock', operation: 'multiply', value: 1.3 },
+    { id: 'spill-calm', target: moduleTarget('lightSpill'), source: 'mood.calm', operation: 'multiply', value: .88 },
+    { id: 'camera-activity', target: { kind: 'camera', ref: cinema2Ref(CINEMA2_CANOPY_CAMERA_ID), property: 'control.motionAmount' }, source: 'mood.activity', operation: 'multiply', value: 1.2 },
+    { id: 'camera-calm', target: { kind: 'camera', ref: cinema2Ref(CINEMA2_CANOPY_CAMERA_ID), property: 'control.motionAmount' }, source: 'mood.calm', operation: 'multiply', value: .7 },
+    { id: 'silence-intensity', target: moduleTarget('masterIntensity'), source: 'mood.silence', operation: 'multiply', value: .08 },
+    { id: 'silence-motion', target: moduleTarget('motionAmount'), source: 'mood.silence', operation: 'multiply', value: .15 },
+    { id: 'silence-glow', target: moduleTarget('idleGlow'), source: 'mood.silence', operation: 'multiply', value: .12 },
+    { id: 'silence-bloom', target: cinema2AutoTargets.effect('canopy-bloom', 'intensity'), source: 'mood.silence', operation: 'multiply', value: .1 },
     { id: 'intensity-activity', target: moduleTarget('masterIntensity'), source: 'mood.activity', operation: 'multiply', value: 1.1 },
     { id: 'intensity-calm', target: moduleTarget('masterIntensity'), source: 'mood.calm', operation: 'multiply', value: 0.9 },
     { id: 'intensity-shock', target: moduleTarget('masterIntensity'), source: 'mood.shock', operation: 'multiply', value: 1.12 },

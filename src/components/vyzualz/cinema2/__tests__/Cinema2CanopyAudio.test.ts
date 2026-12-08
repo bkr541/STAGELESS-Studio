@@ -196,6 +196,7 @@ describe('CANOPY transport, resets and timing', () => {
     const calm = h.inspect().inclination
     t += STEP
     h.update(canopyFrame({ time: t, events: [{ kind: 'kick', id: 'k' }] }), [canopyCue('kick', 'k')])
+    play(h, t, .12)
     const hit = h.inspect().inclination
     expect(hit.some((value, index) => value > calm[index]! + 0.001)).toBe(true)
   })
@@ -293,6 +294,7 @@ describe('CANOPY musical response and authority', () => {
   it('routes a kick to collective mechanical tension and a snare to transverse light', () => {
     const { h, t, calm } = baseline()
     h.update(canopyFrame({ time: t + STEP, events: [{ kind: 'kick', id: 'kick' }] }), [canopyCue('kick', 'kick')])
+    play(h, t + STEP, .12)
     expect(h.inspect().inclination.some((v, i) => v > calm.inclination[i]! + .001)).toBe(true)
     const snare = baseline()
     snare.h.update(canopyFrame({ time: snare.t + STEP, events: [{ kind: 'snare', id: 'snare' }] }), [canopyCue('snare', 'snare')])
@@ -320,6 +322,16 @@ describe('CANOPY musical response and authority', () => {
     expect(Array.from(h.inspect().inclination).every(v => Math.abs(v - .43) < 1e-6)).toBe(true)
     expect(Array.from(h.inspect().emission).every(v => v === 0)).toBe(true)
     expect(Array.from(h.inspect().accent).every(v => v === 0)).toBe(true)
+  })
+  it('bounds angular speed during a musical impulse', () => {
+    const { h, t } = baseline()
+    let previous = h.inspect().inclination
+    for (let n = 1; n <= 60; n++) {
+      h.update(canopyFrame({ time: t + n * STEP, events: n === 1 ? [{ kind: 'kick', id: 'bounded' }] : [] }), n === 1 ? [canopyCue('kick', 'bounded')] : [])
+      const current = h.inspect().inclination
+      expect(Math.max(...Array.from(current).map((v, i) => Math.abs(v - previous[i]!)))).toBeLessThanOrEqual(.48 * STEP + 1e-6)
+      previous = current
+    }
   })
   it('ignores legacy rod dimensions and preserves the fixed sixteen-panel installation', () => {
     const { h } = baseline({ rows: 4, columns: 4, rodLength: .6, lengthVariation: .65 })

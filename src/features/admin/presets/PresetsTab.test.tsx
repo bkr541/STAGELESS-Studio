@@ -6,6 +6,8 @@ import { resolve } from 'node:path'
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import customMediaIcon from '../../../assets/preset-trait-icons/custommedia.svg'
+import shaderTraitIcon from '../../../assets/preset-trait-icons/shader.svg'
 import { useNotificationStore } from '../../../stores/notificationStore'
 import type { PresetMetadataRow } from '../../presetCatalog/presetMetadata'
 
@@ -271,6 +273,23 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     await click(qa('.adm-header-actions button')[0]!)
     await until(() => data.traits[0]!.label === '3D Space')
     expect(rows()[0]!.textContent).toContain('3D Space')
+  })
+
+  it('shows the Custom Media SVG when a renamed trait retains an unsupported old icon key', async () => {
+    await nav('traits')
+    await click(pane().querySelector('[data-trait-id="custom-text"]')!)
+    await typeInto(fieldInput('Label'), 'Custom Media')
+    await typeInto(fieldInput('Icon Key'), 'trait-image')
+    expect(pane().querySelector('.adm-drawer img[alt="Custom Media"]')?.getAttribute('src')).toBe(customMediaIcon)
+    await click(qa('.adm-header-actions button')[0]!)
+    await until(() => data.traits[1]!.label === 'Custom Media')
+    const row = pane().querySelector('[data-trait-id="custom-text"]')!
+    expect(row.querySelector('.adm-identity-icon img')?.getAttribute('src')).toBe(customMediaIcon)
+    expect(row.querySelector('.adm-identity-icon svg')).toBeNull()
+    expect(data.traits[1]!.icon_key).toBe('trait-image')
+    // An explicitly supported icon choice still wins over the name fallback.
+    await typeInto(fieldInput('Icon Key'), 'trait-shader')
+    expect(pane().querySelector('.adm-drawer img[alt="Custom Media"]')?.getAttribute('src')).toBe(shaderTraitIcon)
   })
 
   it('shows the selection actions in the search row, so checking a trait adds no row above the table', async () => {

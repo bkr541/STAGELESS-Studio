@@ -203,6 +203,11 @@ describe('CANOPY native rendering', () => {
     expect(CANOPY_OBSERVATORY_LIGHT_GROUPS).toHaveLength(4)
     expect(Array.from({ length: instances.length / 12 }, (_, i) => instances[i * 12 + 3]).filter(k => k === CANOPY_OBSERVATORY_SCREEN_KIND)).toHaveLength(24)
     expect(Array.from(instances).every(Number.isFinite)).toBe(true)
+    for (let o = 0; o < instances.length; o += CANOPY_INSTANCE_FLOATS) {
+      if (instances[o + 3] !== CANOPY_OBSERVATORY_SCREEN_KIND) continue
+      const outward = Math.atan2(instances[o]!, instances[o + 2]! + 3)
+      expect(Math.cos(instances[o + 10]! - outward)).toBeCloseTo(1, 5)
+    }
   })
 
   it('uses no scene lights: the manifest declares none and the renderer needs none', () => {

@@ -8,7 +8,8 @@ import { resolve, join } from 'node:path'
 import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
 import sharp from 'sharp'
-const output = resolve('artifacts/cinema2-canopy-iris/acceptance')
+const controlsOnly = process.argv.includes('--controls')
+const output = resolve(`artifacts/cinema2-canopy-iris/${controlsOnly ? 'controls' : 'acceptance'}`)
 await mkdir(output, { recursive: true })
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false }, logLevel: 'error' })
 const chrome = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
@@ -52,6 +53,52 @@ try {
     }
     return { page, call, shot, close: () => page.close(), name }
   }
+  if (controlsOnly) {
+    const controls = await session('controls', 'none', { [p('pattern')]: 'crosswave', [p('motion-amount')]: .55 })
+    const pixels = async () => sharp(await controls.page.locator('canvas').screenshot()).removeAlpha().raw().toBuffer()
+    const authored = { [p('master-intensity')]: .78, [p('aperture-size')]: 2, [p('panel-inclination')]: .43, [p('motion-amount')]: .55, [p('height-range')]: .6, [p('symmetry')]: true, [p('idle-glow')]: .28, [p('bloom')]: .2, [p('light-spill')]: .65 }
+    try {
+      const cases = [
+        ['Master Intensity', 'master-intensity', .1, 1], ['Aperture Size', 'aperture-size', 1.9, 3.4],
+        ['Panel Inclination', 'panel-inclination', .28, .51], ['Motion Amount', 'motion-amount', .1, 1],
+        ['Articulation Range', 'height-range', 0, .8], ['Symmetry', 'symmetry', true, false],
+        ['Idle Glow', 'idle-glow', 0, .6], ['Bloom Amount', 'bloom', 0, .6], ['Environmental Light Spill', 'light-spill', 0, 1],
+        ['Primary Lighting', 'primary-rods', [140/255,219/255,1,1], [1,.05,.05,1]],
+        ['Secondary Lighting', 'secondary-rods', [1,97/255,14/255,1], [.05,1,.05,1]],
+        ['Mechanical Structure', 'mounting-structure', [22/255,27/255,33/255,1], [.3,.02,.3,1]],
+        ['Environment', 'background', [9/255,11/255,14/255,1], [.03,.05,.3,1]],
+      ]
+      for (const [label, name, low, high] of cases) {
+        await controls.call('setParameters', { ...authored, [p(name)]: low }); const a = await pixels()
+        await controls.call('setParameters', { [p(name)]: high }); const b = await pixels()
+        let difference = 0
+        for (let i = 0; i < a.length; i++) difference += Math.abs(a[i] - b[i])
+        const average = difference / a.length
+        check(`${label} changes its rendered output`, average > .015, average)
+        await controls.call('setParameters', { [p(name)]: low })
+      }
+      for (const pattern of ['waterfall', 'crosswave', 'crown', 'splitWings', 'checkerLift', 'downpour']) {
+        await controls.call('setParameters', { [p('pattern')]: pattern })
+        check(`Legacy pattern ${pattern} resolves without audio`, (await controls.call('probe')).pattern === pattern)
+      }
+    } finally { await controls.close() }
+    const music = await session('control-music', 'steady', { [p('pattern')]: 'crosswave' }, 1)
+    try {
+      await music.call('setParameters', { [p('accent-strength')]: 0 }); await music.call('advanceTo', 2.05)
+      check('Accent Strength zero suppresses additional impact highlights', (await music.call('probe')).accent.every(v => v === 0))
+      await music.call('setParameters', { [p('accent-strength')]: 1, [p('accent-hits')]: [1,.1,.1,1] }); await music.call('advanceTo', 3.05)
+      check('Accent Strength and Accent Lighting have a live event consumer', (await music.call('probe')).accent.some(v => v > .1))
+      await music.call('setParameters', { [p('camera-motion')]: 1 })
+      const first = (await music.call('status')).camera.position
+      await music.call('advanceBy', 1)
+      check('Camera Motion produces actual shared-camera movement', delta(first, (await music.call('status')).camera.position) > .01)
+      await music.call('setParameters', { [p('transition-smoothness')]: 1, [p('pattern')]: 'crown' })
+      await music.call('advanceBy', .2)
+      check('Transition Smoothness governs the visible mechanical crossfade', (await music.call('probe')).previous !== null)
+      await music.call('advanceBy', 1)
+      check('Pattern transitions recover completely', (await music.call('probe')).previous === null)
+    } finally { await music.close() }
+  } else {
   const s = await session('default')
   try {
     const rest = await s.shot('01-default-rest')
@@ -98,6 +145,8 @@ try {
     const frozen = await drop.call('probe')
     await drop.call('advanceBy', .5)
     const held = await drop.call('probe')
+    const lockedCamera = (await drop.call('status')).camera
+    check('Camera zero cancels all musical camera offsets', delta(lockedCamera.position, [0, .7, 4.8]) < 1e-6)
     check('Auto Performance respects zero mechanical motion', delta(frozen.inclination, held.inclination) < 1e-6)
     check('Accent Strength zero disables impact accents', held.accent.every(a => a === 0))
     await drop.call('setParameters', { [p('auto-performance')]: false, [p('motion-amount')]: .55, [p('pattern')]: 'crosswave' })
@@ -125,9 +174,16 @@ try {
     const profile = await cycling.call('profile', 60)
     check('Production frame profile remains healthy', profile.runtime.modules.failedModuleCount === 0 && profile.runtime.effects.failedEffectCount === 0, { wallMs: profile.wallFrameTimeAverageMs, performance: profile.runtime.performance })
   } finally { await cycling.close() }
+  const silence = await session('silence', 'silence', { [p('auto-performance')]: true }, 5)
+  try {
+    const status = await silence.call('status'), probe = await silence.call('probe')
+    check('Silence retains production rendering without fabricated impacts', status.modules.failedModuleCount === 0 && probe.accent.every(v => v < .05))
+    check('Shared silence gate quiets automatic lighting', mean(probe.emission) < .15, mean(probe.emission))
+  } finally { await silence.close() }
   // One contact sheet aids direct inspection; each source capture remains full resolution.
-  const thumbs = await Promise.all(captures.slice(0, 6).map(path => sharp(path).resize(640, 360).toBuffer()))
+  const thumbs = await Promise.all(['01-default-rest', '02-contracted-reference', '03-expanded', '04-radial-wave', '05-active-build', '06-drop-release'].map(label => join(output, `${label}.png`)).map(path => sharp(path).resize(640, 360).toBuffer()))
   await sharp({ create: { width: 1920, height: 720, channels: 3, background: '#080b0e' } }).composite(thumbs.map((input, i) => ({ input, left: i % 3 * 640, top: Math.floor(i / 3) * 360 }))).png().toFile(join(output, 'contact-sheet.png'))
+  }
   assert(checks.every(c => c.passed), `${checks.filter(c => !c.passed).length} production checks failed`)
 } finally {
   await writeFile(join(output, 'report.json'), JSON.stringify({ checks, captures, visualApproval: 'pending human reference review' }, null, 2))

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { resolvePresetTraitIcon, PresetTraitIcon } from '../../presetCatalog/PresetTraitIcon'
 import { AppIcon } from '../../../components/shared/icons/AppIcon'
 import { HeaderActionIcon } from '../../../components/vyzualz/layout/HeaderActionIcon'
 import { HeaderIconKey } from '../../../components/vyzualz/layout/HeaderIconKey'
@@ -84,6 +85,7 @@ function TraitDrawer({ trait, scenes, active, checkedCount, onDeleteChecked, onC
             <TextAreaRow label="Description" value={draft.description} onChange={description => patchDraft({ description })} rows={3} spellCheck />
             {problems.description && <p className="adm-field-error" role="alert">{problems.description}</p>}
             <TextInputRow label="Icon Key" value={draft.iconKey} onChange={iconKey => patchDraft({ iconKey })} maxLength={64} description="The name the icon for this trait is looked up by." />
+            <PresetTraitIcon iconKey={draft.iconKey.trim()} label={draft.label} />
             {problems.iconKey && <p className="adm-field-error" role="alert">{problems.iconKey}</p>}
             <TextInputRow label="Group" value={draft.group} onChange={group => patchDraft({ group })} maxLength={40} placeholder="Optional, for example Look or Music" description="Traits with the same group are listed together." />
             {problems.group && <p className="adm-field-error" role="alert">{problems.group}</p>}
@@ -266,7 +268,7 @@ export function TraitPane({ traits, presets, unavailable, active = true, onCreat
                       </td>
                       <td className="adm-cell-wide">
                         <button type="button" className="adm-row-button adm-identity" aria-label={`Select ${trait.label} (${sceneCount(count)}${trait.active ? '' : ', hidden from users'})`} onClick={event => { event.stopPropagation(); clickTrait(trait.id, event.shiftKey) }}>
-                          <span className="adm-identity-icon" aria-hidden="true"><AppIcon kind="tag" size={14} color="currentColor" /></span>
+                          <span className="adm-identity-icon" aria-hidden="true">{resolvePresetTraitIcon(trait.icon_key, trait.label) ? <PresetTraitIcon iconKey={trait.icon_key} label={trait.label} /> : <AppIcon kind="tag" size={14} color="currentColor" />}</span>
                           <span className="adm-identity-text"><strong>{trait.label}</strong><small>{trait.description ?? trait.id}</small></span>
                         </button>
                       </td>

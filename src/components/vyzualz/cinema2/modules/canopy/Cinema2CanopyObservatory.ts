@@ -22,7 +22,7 @@ export function buildCanopyObservatory() {
   // Enclosed faceted chamber, recessed surfaces and tall angular buttresses.
   const radius = 11.6, segments = 24
   for (let i = 0; i < segments; i++) {
-    const a = (i + .5) * Math.PI * 2 / segments, x = Math.sin(a), z = Math.cos(a), yaw = a + Math.PI / 2
+    const a = (i + .5) * Math.PI * 2 / segments, x = Math.sin(a), z = Math.cos(a), yaw = a
     const w = 2 * radius * Math.tan(Math.PI / segments)
     box(x * radius, 6, CANOPY_CENTER_Z + z * radius, w + .04, 12, .35, yaw)
     box(x * (radius - .24), 6, CANOPY_CENTER_Z + z * (radius - .24), .11, 12, .48, yaw)

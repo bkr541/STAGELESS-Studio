@@ -72,6 +72,7 @@ try {
       await writeFile(join(output, `${entry.name}.json`), JSON.stringify({ entry, probe, status: { snapshot: final.snapshot, modules: final.modules, effects: final.effects, camera: final.camera, performance: final.performance }, errors }, null, 1))
       const healthy = final.snapshot.phase === 'running' && final.modules.failedModuleCount === 0 && final.effects.failedEffectCount === 0 && errors.length === 0
       console.log(`${entry.name}: ${healthy ? 'ok' : 'UNHEALTHY'} phase=${final.snapshot.phase} frames=${final.snapshot.frameCount} gpu=${final.modules.estimatedGpuBytes} errors=${errors.length}${errors.length ? ` ${errors[0]}` : ''}`)
+      if (!healthy) process.exitCode = 1
       void status
     } finally {
       await page.close()

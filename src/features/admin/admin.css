@@ -86,6 +86,11 @@
 .adm-identity-text strong { color: var(--color-text-strong, #e8f4f8); font: var(--type-record-title); }
 .adm-identity-text small { color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); font: var(--type-record-secondary); }
 .adm-identity-icon { display: grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; border-radius: 6px; background: rgba(var(--color-primary-rgb, 74, 199, 219), 0.12); color: var(--color-primary, #4ac7db); }
+/* Trait records use the artwork itself at the full identity size, without a colored tile. */
+.adm-trait-table .adm-identity-icon { background: none; border-radius: 0; color: var(--color-text-strong, #e8f4f8); }
+.adm-trait-table .preset-trait-icon,
+.adm-trait-table .preset-trait-icon > img,
+.adm-trait-table .adm-identity-icon > .app-icon { width: 32px; height: 32px; }
 .adm-identity--large { gap: 14px; padding: 2px 6px; }
 .adm-avatar { flex: 0 0 auto; }
 

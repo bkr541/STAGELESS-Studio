@@ -72,7 +72,7 @@ void main(){
     if(v_kind==8.) lamp=u_secondary;
     vec3 core=mix(lamp,u_accentColor,v_accent*.16);
     // Controlled HDR. A diffuser retains its bank hue, including at impact peaks.
-    outColor=vec4((u_structure*.07+core*min(v_emission,1.5)*5.2)*fade,1.);
+    outColor=vec4((u_structure*.07+core*min(v_emission,1.5)*6.2)*fade,1.);
     return;
   }
   float facing=max(0.,dot(n,v));
@@ -111,7 +111,7 @@ void main(){
     vec2 tile=abs(fract(v_world.xz/2.4)-.5);
     float seam=smoothstep(.485,.499,max(tile.x,tile.y));
     steel*=1.-seam*.75;
-    steel+=floorReflection*u_lightSpill*.8;
+    steel+=floorReflection*u_lightSpill*3.2;
   }
   if(v_kind==6. && u_hasWallMedia){
     vec2 uv=vec2(atan(v_world.x,-(v_world.z+3.))/6.2831853+.5,(4.5-v_world.y)/4.);

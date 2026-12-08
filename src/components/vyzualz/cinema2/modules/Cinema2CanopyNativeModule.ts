@@ -14,6 +14,8 @@ import { CINEMA2_MAINFRAME_IMPULSE_IDS } from './mainframe/Cinema2MainframeReact
 import { solveCanopyPanels, type CanopyDesign, type CanopyDrive } from './canopy/Cinema2CanopyChoreography'
 import {
   CANOPY_DEFAULT_PATTERN,
+  CANOPY_MIN_INCLINATION,
+  CANOPY_MAX_INCLINATION,
   CANOPY_DEFAULT_STRUCTURE,
   CANOPY_PATTERN_IDS,
   clampCanopy,
@@ -191,7 +193,7 @@ export function createCinema2CanopyNativeModuleDefinition(
                 const wanted = clampCanopy(difference * 9, -.48, .48)
                 const velocity = clampCanopy(wanted, angularVelocity[i]! - 2.4 * dt, angularVelocity[i]! + 2.4 * dt)
                 const step = velocity * dt
-                panels.inclination[i] = previousInclination[i]! + (Math.abs(step) > Math.abs(difference) ? difference : step)
+                panels.inclination[i] = clampCanopy(previousInclination[i]! + (Math.abs(step) > Math.abs(difference) ? difference : step), CANOPY_MIN_INCLINATION, CANOPY_MAX_INCLINATION)
                 angularVelocity[i] = Math.abs(step) > Math.abs(difference) ? 0 : velocity
               }
             }

@@ -6,7 +6,7 @@ import { Cinema2Runtime } from '../../components/vyzualz/cinema2/runtime/Cinema2
 import { AudioFeatureBus } from '../../features/musicIntelligence/AudioFeatureBus'
 import { DEFAULT_MI_FRAME } from '../../features/musicIntelligence/constants'
 
-type Scenario = 'none' | 'steady' | 'bass' | 'vocal' | 'build' | 'drop'
+type Scenario = 'none' | 'silence' | 'steady' | 'bass' | 'vocal' | 'build' | 'drop'
 
 interface CanopyProbe { latest: unknown }
 interface CanopyProductionApi {
@@ -37,7 +37,7 @@ const quality: Cinema2RenderQualityLevel = requestedQuality === 'low' || request
 const captureTimeSec = Math.max(0, Number(query.get('timeSec') ?? 1) || 0)
 const bpm = Math.max(40, Number(query.get('bpm') ?? 120) || 120)
 const dropAtSec = Number(query.get('dropAt') ?? 12)
-let scenario: Scenario = (['none', 'steady', 'bass', 'vocal', 'build', 'drop'] as const).find(name => name === query.get('scenario')) ?? 'steady'
+let scenario: Scenario = (['none', 'silence', 'steady', 'bass', 'vocal', 'build', 'drop'] as const).find(name => name === query.get('scenario')) ?? 'steady'
 const transport = { paused: false, trackId: 'canopy-fixture-a' as string | null, timeOffsetSec: 0 }
 /** The playhead a paused player holds, so a pause never lets the transport time drift away from the frozen audio frame. */
 let heldTimeSec = 0
@@ -58,7 +58,7 @@ function publish(timestampMs: number): void {
   const bass = scenario === 'bass' ? 0.95 : 0.7
   const build = scenario === 'build' ? Math.min(1, timeSec / 10) : scenario === 'drop' ? (timeSec < dropAtSec ? Math.min(1, timeSec / dropAtSec) : 0) : 0
   const dropped = scenario === 'drop' && timeSec >= dropAtSec
-  AudioFeatureBus.setFrame({
+  const sourceFrame = {
     ...DEFAULT_MI_FRAME,
     timeSec,
     frameId,
@@ -98,7 +98,13 @@ function publish(timestampMs: number): void {
     analysisRevision: 'canopy-browser-v1',
     timelineRevision: 'canopy-browser-timeline-v1',
     confidence: { ...DEFAULT_MI_FRAME.confidence, overall: 0.92, rhythm: 0.96, section: 0.9 },
-  }, 'canopy-production-harness')
+  }
+  const silent = scenario === 'silence'
+  AudioFeatureBus.setFrame(silent ? {
+    ...sourceFrame,
+    bands: { ...sourceFrame.bands, sub: 0, bass: 0, lowMid: 0, mid: 0, high: 0, air: 0, volume: 0, normalizedSub: 0, normalizedBass: 0, normalizedLowMid: 0, normalizedMid: 0, normalizedHigh: 0, normalizedAir: 0 },
+    energy: { ...sourceFrame.energy, instant: 0, shortTerm: 0, longTerm: 0, rms: 0, peak: 0, spectralFlux: 0, buildProgress: 0, tension: 0 },
+  } as typeof DEFAULT_MI_FRAME : sourceFrame as typeof DEFAULT_MI_FRAME, 'canopy-production-harness')
 }
 
 interface ControlledFrameClock {

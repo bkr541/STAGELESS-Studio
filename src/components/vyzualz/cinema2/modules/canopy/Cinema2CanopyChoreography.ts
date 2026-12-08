@@ -87,7 +87,7 @@ export function solveCanopyPanels(layout: Readonly<CanopyLayout>, design: Readon
       motion = sampleB.motion + (motion - sampleB.motion) * ease
       glow = sampleB.glow + (glow - sampleB.glow) * ease
     }
-    let displacement = amount * (rest + motion)
+    let displacement = amount * (rest + motion) * (live ? .85 + .3 * s.overall : 1)
     if (live) {
       const restraint = 1 - .45 * s.vocal
       displacement += amount * restraint * (.18 * s.sub + .18 * s.bass * Math.sin(f.angle - drive.phase * Math.PI / 4) + .09 * (s.lowMid ?? 0) * Math.cos(f.angle * 2) + .04 * s.mid * Math.sin(f.angle * 2))
