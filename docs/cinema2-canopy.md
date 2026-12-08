@@ -19,3 +19,17 @@ The four existing Design parent groups, Source/Pool and Output remain intact. Mo
 ## Validation
 
 VAULT has new geometry and fixed-transform regression assertions, updated audio/inspector/renderer tests and browser acceptance expectations. Full production browser integration, performance and final visual acceptance must be run in the complete application environment; prior mechanical IRIS acceptance results do not establish VAULT acceptance.
+
+### Blank-render regression (2026-12-08)
+
+Uploading the independent roof's index buffer while the chamber VAO remained
+bound replaced the chamber's index binding. Its cube draw then referenced vertex
+35 in a 24-vertex buffer, causing `GL_INVALID_OPERATION` and module isolation.
+Index uploads now bind the default VAO first, preserving existing batch bindings.
+A stateful GL regression checks every draw's indices against its own vertex buffer;
+it reproduced the failure before the fix. All 26 focused rendering/geometry tests
+and focused ESLint passed after the fix. Actual production Chrome captures
+confirmed visible idle, playing and Performance-mode output with zero GL errors
+and no failed modules/effects. Evidence is ignored under
+`artifacts/cinema2-canopy-render-fix/`. This verifies rendering recovery, not the
+broader VAULT visual-acceptance gate above. No runtime assets were changed.

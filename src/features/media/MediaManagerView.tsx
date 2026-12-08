@@ -9,7 +9,7 @@ import { useSharedDataActivity } from '../../stores/useSharedDataActivity'
 import { WorkspaceRail } from '../../components/vyzualz/layout/WorkspaceRail'
 import { ApplicationHeaderControls } from '../../components/vyzualz/layout/ApplicationWorkspaceFrame'
 import { RailWindowHeader } from '../../components/vyzualz/layout/RailWindowHeader'
-import { MediaLibraryBrowser } from '../../components/vyzualz/media/MediaLibraryBrowser'
+import { MediaLibraryBrowser, type MediaLibraryBulkDeleteAction } from '../../components/vyzualz/media/MediaLibraryBrowser'
 import { MediaManagerStage } from '../../components/vyzualz/media/MediaManagerStage'
 import { MediaManagerInspector, type MediaHeaderActions } from '../../components/vyzualz/media/MediaManagerInspector'
 import { UnsavedMediaChangesDialog } from '../../components/vyzualz/media/UnsavedMediaChangesDialog'
@@ -58,6 +58,7 @@ export function MediaManagerView({ onOpenLyricManager }: MediaManagerViewProps) 
   const [leftCollapsed, setLeftCollapsed] = useState(false)
   const [rightCollapsed, setRightCollapsed] = useState(false)
   const [selection, setSelection] = useState<MediaManagerSelection | null>(null)
+  const [bulkDeleteAction, setBulkDeleteAction] = useState<MediaLibraryBulkDeleteAction | null>(null)
   const [selectedFont, setSelectedFont] = useState<OscillatorFontAsset | null>(null)
   // A material or surface texture being previewed. It replaces the selection, and any new selection replaces it.
   const [surface, setSurface] = useState<SurfaceSelection | null>(null)
@@ -221,11 +222,11 @@ export function MediaManagerView({ onOpenLyricManager }: MediaManagerViewProps) 
             />}
             <HeaderIconKey
               label="Delete Media"
-              title={modelSelected ? 'Delete this model and its versions' : 'Delete this media item'}
+              title={bulkDeleteAction ? `Delete ${bulkDeleteAction.count} selected media ${bulkDeleteAction.count === 1 ? 'item' : 'items'}` : modelSelected ? 'Delete this model and its versions' : 'Delete this media item'}
               icon={<HeaderActionIcon action="delete" />}
               danger
-              disabled={modelSelected ? !modelAsset || modelBusy || modelPendingSave : !headerActions?.onDelete || headerActions.deleting}
-              onClick={() => { if (modelSelected) setDeleteModelOpen(true); else headerActions?.onDelete?.() }}
+              disabled={bulkDeleteAction ? bulkDeleteAction.deleting : modelSelected ? !modelAsset || modelBusy || modelPendingSave : !headerActions?.onDelete || headerActions.deleting}
+              onClick={() => { if (bulkDeleteAction) bulkDeleteAction.onDelete(); else if (modelSelected) setDeleteModelOpen(true); else headerActions?.onDelete?.() }}
             />
             {modelSelected && builtinModel && <>
               <HeaderIconKey
@@ -297,6 +298,7 @@ export function MediaManagerView({ onOpenLyricManager }: MediaManagerViewProps) 
               title="Media Library"
               hideInternalHeader
               capabilities={MEDIA_MANAGER_CAPABILITIES}
+              onBulkDeleteActionChange={setBulkDeleteAction}
               onOpenLyricManager={onOpenLyricManager}
             />
           </WorkspaceRail>

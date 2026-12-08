@@ -383,6 +383,21 @@ body,
   gap: var(--workspace-control-gap, 9px);
 }
 
+/* Each parent group lays its settings out in two columns. The theme chooser, its sync status and the shortcut cards are
+   already full-width layouts, so they span both. */
+.vsm-system-settings > .drc-group > .drc-body:not([hidden]),
+.vsm-content .drc-body.vsm-settings-columns:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  column-gap: 32px;
+}
+
+.vsm-system-settings > .drc-group > .drc-body > :is(.vsm-theme-grid, .vsm-theme-grid ~ *, .vz-shortcuts-section),
+.vsm-content .drc-body.vsm-settings-columns > :is(.drc-group, .bk-span-row) {
+  grid-column: 1 / -1;
+}
+
 .vsm-dj-software,
 .bk-settings {
   display: flex;
@@ -390,12 +405,12 @@ body,
   gap: 14px;
 }
 
+/* Software and Version share one row. */
 .vsm-dj-provider-control {
-  display: flex;
-  flex-direction: column;
-  /* The same 12px between stacked fields as the System Settings groups. */
-  gap: 12px;
-  width: min(var(--vsm-field-max-width), 100%);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  column-gap: 32px;
 }
 
 .vsm-settings-inline-row.vsm-dj-directory-row {
@@ -409,10 +424,14 @@ body,
   height: 26px;
 }
 
-/* The Directory field stops at the shared cap so its buttons sit beside it, not at the panel's far edge. */
+/* The Directory field takes the row's width, so its buttons end at the right edge like each library's Delete button. */
 .vsm-dj-directory-control {
-  flex: 0 1 var(--vsm-field-max-width);
+  flex: 1 1 0;
   min-width: 0;
+}
+.vsm-content .vsm-dj-directory-control .dv-text-input {
+  width: 100%;
+  max-width: none;
 }
 
 .vsm-dj-libraries { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
@@ -494,7 +513,11 @@ body,
 @media (prefers-reduced-motion: reduce) { .vsm-dj-import-step--active .vsm-dj-import-step-marker { animation: none; } }
 
 @media (max-width: 760px) {
+  .vsm-system-settings > .drc-group > .drc-body:not([hidden]),
+  .vsm-content .drc-body.vsm-settings-columns:not([hidden]),
+  .vsm-dj-provider-control { grid-template-columns: minmax(0, 1fr); }
   .vsm-dj-directory-row { align-items: stretch; flex-direction: column; }
+  .vsm-dj-directory-control { flex: 0 0 auto; }
   .vsm-dj-index-summary { align-items: flex-start; flex-direction: column; }
 }
 

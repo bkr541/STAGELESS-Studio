@@ -5,7 +5,7 @@ import { useReactStore } from '../../../stores/reactStore'
 import { ISSUE_CATEGORIES, sendIssueReport, validateIssueReport, type IssueCategory } from '../../../features/beta/issueReport'
 import { SelectRow, TextAreaRow, ToggleRow } from '../react/ReactControlRows'
 import { IconChipButton } from '../react/controls/IconChipButton'
-import { NoticeCard } from '../react/controls/NoticeCard'
+import { PostedNotice } from '../shared/PostedNotice'
 
 /**
  * Settings > Beta & Support: which build this is, and Report an Issue (beta remediation UX-01, DEP-03). A report goes to the STAGELESS team
@@ -68,7 +68,7 @@ export function BetaSupportPanel() {
           <ToggleRow label="Include Diagnostics" value={includeDiagnostics} onChange={setIncludeDiagnostics}
             description="Adds the build, your computer and graphics, what was active and the recent app log. Links, file paths, sign-in tokens and email addresses are removed; your media is never included." />
           {(error || problem) && <p className="vsm-settings-detail vsm-settings-detail--error" role="alert">{error ?? problem}</p>}
-          {state === 'sent' && <NoticeCard tone="success" title="Report sent" role="status">Thank you. The team will look at it.</NoticeCard>}
+          {state === 'sent' && <PostedNotice tone="success" title="Report sent" message="Thank you. The team will look at it." />}
           <div className="vsm-settings-actions">
             <IconChipButton tone="primary" disabled={state === 'sending' || !summary.trim()} onClick={() => void send()}>{state === 'sending' ? 'Sending…' : 'Send Report'}</IconChipButton>
           </div>

@@ -4,7 +4,7 @@ import { AppIcon } from '../../shared/icons/AppIcon'
 import { DreamVizTextInput } from '../react/controls/DreamVizTextInput'
 import { IconChipButton } from '../react/controls/IconChipButton'
 import { ConfirmDialog } from '../react/controls/ConfirmDialog'
-import { DrawerNotice } from '../shared/DrawerNotice'
+import { PostedNotice } from '../shared/PostedNotice'
 import { StatusBadge } from '../react/controls/StatusBadge'
 import { SelectRow, type SelectOption } from '../react/ReactControlRows'
 import {
@@ -12,7 +12,6 @@ import {
   type RekordboxImportStage,
   type RekordboxImportSummary,
   type RekordboxIndexStatus,
-  type RekordboxSourceChange,
 } from '../../../features/rekordboxImport/nativeBridge'
 import type { RekordboxCloudCounts } from '../../../features/rekordboxLibrary/rekordboxLibraryCloud'
 import {
@@ -60,7 +59,6 @@ export function DjSoftwareSettingsPanel() {
     error: state.error,
     summary: state.summary,
     counts: state.counts,
-    pendingChange: state.pendingChange,
     cancelling: state.cancelling,
     deleting: state.deleting,
     libraries: state.libraries,
@@ -122,7 +120,6 @@ export function DjSoftwareSettingsPanel() {
         else notify({ tone: 'error', title: 'Library not deleted', message: useRekordboxLibraryStore.getState().error ?? 'Something went wrong.' })
         return deleted
       }}
-      onDismissChange={() => useRekordboxLibraryStore.getState().dismissChange()}
     />
   )
 }
@@ -185,8 +182,8 @@ function importResultText(summary: RekordboxImportSummary, counts: RekordboxClou
 /** The DJ Software tab's markup, driven by props so it can be rendered without the native Rekordbox bridge. */
 export function DjSoftwareSettingsView({
   software, onSoftwareChange, version = '7.2.17', onVersionChange = () => undefined, status, loadingStatus, selecting, phase, stage, completed, total, failedStage,
-  error, pendingChange, nativeIndexAvailable, cancelling = false, deleting = null, libraries = [], loadingLibraries = false, onChooseDirectory, onImport, onCancelImport = () => undefined,
-  onDeleteLibrary = () => undefined, onDismissChange,
+  error, nativeIndexAvailable, cancelling = false, deleting = null, libraries = [], loadingLibraries = false, onChooseDirectory, onImport, onCancelImport = () => undefined,
+  onDeleteLibrary = () => undefined,
 }: {
   software: DjSoftware
   onSoftwareChange: (value: string) => void
@@ -204,7 +201,6 @@ export function DjSoftwareSettingsView({
   /** Left over from earlier callers; the result is reported in Notifications, not drawn here. */
   summary?: RekordboxImportSummary | null
   counts?: RekordboxCloudCounts | null
-  pendingChange: RekordboxSourceChange | null
   nativeIndexAvailable: boolean
   cancelling?: boolean
   /** Source key of the library being deleted. */
@@ -216,7 +212,6 @@ export function DjSoftwareSettingsView({
   onImport: (rootPath?: string | null) => void
   onCancelImport?: () => void
   onDeleteLibrary?: (library: RekordboxLibraryEntry) => void | Promise<boolean>
-  onDismissChange: () => void
 }) {
   const rekordboxSelected = software === 'rekordbox'
   const running = phase === 'running'
@@ -325,28 +320,11 @@ export function DjSoftwareSettingsView({
           </div>
 
           {!nativeIndexAvailable && !loadingStatus && (
-            <DrawerNotice title="Desktop app required" tone="warning" role="status">
-              Importing a Rekordbox library requires the STAGELESS desktop app.
-            </DrawerNotice>
-          )}
-
-          {pendingChange && !running && (
-            <DrawerNotice
-              title={`${pendingChange.rootName} has a newer Rekordbox export`}
-              tone="info"
-              role="status"
-              onDismiss={onDismissChange}
-              dismissLabel="Not now"
-            >
-              Sync to bring new and changed tracks and playlists into your library.
-              <span className="vsm-settings-actions vsm-dj-change-actions">
-                <IconChipButton tone="primary" onClick={() => onImport(pendingChange.rootPath)} disabled={!nativeIndexAvailable}>Sync now</IconChipButton>
-              </span>
-            </DrawerNotice>
+            <PostedNotice tone="warning" title="Desktop app required" message="Importing a Rekordbox library requires the STAGELESS desktop app." />
           )}
 
           {error && phase !== 'failed' && (
-            <DrawerNotice title="Rekordbox library unavailable" tone="error" role="alert">{error}</DrawerNotice>
+            <PostedNotice tone="error" title="Rekordbox library unavailable" message={error} />
           )}
 
         </section>

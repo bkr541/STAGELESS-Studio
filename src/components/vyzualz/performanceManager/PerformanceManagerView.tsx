@@ -3,7 +3,7 @@ import { sortPresetsByName } from '../react/presetOrder'
 import { getPerformanceManagerPresets } from './performanceManagerPresets'
 import { usePerformancePadActions } from './usePerformancePadActions'
 import { PerformancePadEditor } from './PerformancePadEditor'
-import { NoticeCard } from '../react/controls/NoticeCard'
+import { DrawerNotice } from '../shared/DrawerNotice'
 import { PERFORMANCE_PRESET_MIME, usePerformanceManagerPads } from './usePerformanceManagerPads'
 import { useShallow } from 'zustand/react/shallow'
 import { AppIcon } from '../../shared/icons/AppIcon'
@@ -76,7 +76,7 @@ export function PerformanceManagerView() {
           {rightTab === 'presets' && <section className="rv-engine-panel-list" aria-label={`${REACT_ENGINE_CATALOG[engine].label} scenes`} data-preset-scope={scope}>
             <PanelSubtabs value={scope} onChange={setScope} ariaLabel="Scene scope" options={[{ id: 'system', label: 'SYSTEM' }, { id: 'user', label: 'USER' }]} />
             <PresetSearchRow query={query} onQueryChange={setQuery} ariaLabel={`Search ${REACT_ENGINE_CATALOG[engine].label} scenes`} />
-            {padActions.linkPad && <NoticeCard tone="info" title={`Link pad ${padActions.linkPad.keyBinding.toUpperCase()}`}>Choose a scene below. Clicking elsewhere will ask to cancel the link.</NoticeCard>}
+            {padActions.linkPad && <DrawerNotice tone="info" title={`Link pad ${padActions.linkPad.keyBinding.toUpperCase()}`}>Choose a scene below. Clicking elsewhere will ask to cancel the link.</DrawerNotice>}
             <div className="rv-preset-scroll"><div className="rv-preset-group-cards rv-preset-group-cards--poster" data-preset-grid data-preset-columns="2">
               {visible.map(p => <div key={p.id} draggable data-performance-preset={p.id} onDragStart={event => { event.dataTransfer.effectAllowed = 'link'; event.dataTransfer.setData(PERFORMANCE_PRESET_MIME, JSON.stringify({ engineId: engine, presetId: p.id })) }}><ReactPresetCard id={p.id} title={p.name} description={p.description} isActive={p.id === selectedPreset} activateLabel={`Select ${p.name}`} onActivate={() => { setSelectedPreset(p.id); padActions.selectPreset(p) }} /></div>)}
               {!visible.length && <div className="rv-preset-library-empty" role="status">{query ? 'No scenes match your search.' : scope === 'user' ? 'No user scenes yet.' : 'No scenes available.'}</div>}

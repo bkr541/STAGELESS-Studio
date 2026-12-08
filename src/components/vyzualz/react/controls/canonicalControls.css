@@ -713,12 +713,8 @@ label:has(> .dv-icon-morph-checkbox) {
   font-weight: 700;
 }
 
-/* The standard NoticeCard is always left-aligned copy — override the
-   dialog's centered text-align just for it so it renders as it does
-   everywhere else in the app instead of centering its title/body too. */
-.dv-confirm-dialog .dv-notice {
-  text-align: left;
-}
+/* A consequence or failure the dialog states in its own words. Notice cards belong to the Notifications panel only. */
+.dv-confirm-dialog > .dv-confirm-note--error { color: #e0687d; }
 
 .dv-confirm-actions {
   display: flex;

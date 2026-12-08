@@ -193,3 +193,15 @@ no commit was requested or created.
 
 The audit also corrected empty-error precedence in Lyric Manager status notices and
 media upload notices, so a valid later message is used instead of an empty string.
+
+## Placement: Notifications only
+
+A notice card is never drawn inside a page, pop-up or dialog. Use:
+
+- `DrawerNotice` for a condition on a page: listed in that page's Notifications while it holds.
+- `PostedNotice` (or `notify`) from anything that covers the header, such as the Settings pop-up or a
+  builder popover: the message stays in Notifications until dismissed.
+- `ConfirmDialog`'s `notice` is dialog text, not a card; error notices are also posted to Notifications.
+
+The whole app shell has a notification page, so Settings opened from the sidebar reports to the open page.
+`noticeCardPlacement.test.ts` fails if a screen renders `<NoticeCard>` directly (Layout Lab excepted).

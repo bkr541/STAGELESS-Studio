@@ -331,6 +331,9 @@ export class Cinema2CanopyRenderer {
   private createBuffer(target: number, data: Float32Array | Uint16Array): WebGLBuffer {
     const buffer = this.gl.createBuffer()
     if (!buffer) throw new Error('Cinema CANOPY could not allocate a buffer.')
+    // Element-buffer bindings belong to the active VAO. Uploading another mesh's
+    // indices must not replace the index buffer captured by an existing batch.
+    if (target === this.gl.ELEMENT_ARRAY_BUFFER) this.gl.bindVertexArray(null)
     this.gl.bindBuffer(target, buffer)
     this.gl.bufferData(target, data as ArrayBufferView<ArrayBuffer>, this.gl.STATIC_DRAW)
     this.buffers.push(buffer)

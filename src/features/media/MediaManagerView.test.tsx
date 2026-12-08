@@ -45,6 +45,7 @@ vi.mock('../../components/vyzualz/media/MediaManagerInspector', () => ({
 }))
 
 import { MediaManagerView } from './MediaManagerView'
+import type { MediaLibraryBrowserProps } from '../../components/vyzualz/media/MediaLibraryBrowser'
 import { MEDIA_MANAGER_CAPABILITIES } from '../../components/vyzualz/media/mediaLibraryCapabilities'
 import { ApplicationWorkspaceFrame } from '../../components/vyzualz/layout/ApplicationWorkspaceFrame'
 
@@ -168,6 +169,39 @@ describe('MediaManagerView', () => {
     act(() => { mocks.inspectorProps.current?.onHeaderActions?.({ onSave, saving: true, canSave: true, onRevert: null, canRevert: false, saveAs: null, onDelete: null, deleting: false }) })
     expect(buttons()[0]!.title).toBe('Saving…')
     expect(buttons().every(button => button.disabled)).toBe(true)
+  })
+
+  it('uses checked library thumbnails for toolbar deletion before the Inspector selection', () => {
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    act(() => { root?.render(<MediaManagerView onOpenLyricManager={vi.fn()} />) })
+    const deleteButton = () => container!.querySelector<HTMLButtonElement>('[aria-label="Delete Media"]')!
+    const publish = (action: Parameters<NonNullable<MediaLibraryBrowserProps['onBulkDeleteActionChange']>>[0]) => act(() => {
+      const props = mocks.browserProps.mock.calls.at(-1)![0] as MediaLibraryBrowserProps
+      props.onBulkDeleteActionChange?.(action)
+    })
+    expect(deleteButton().disabled).toBe(true)
+    const deleteChecked = vi.fn()
+    publish({ count: 2, deleting: false, onDelete: deleteChecked })
+    expect(deleteButton().disabled).toBe(false)
+    expect(deleteButton().title).toBe('Delete 2 selected media items')
+    act(() => { deleteButton().click() })
+    expect(deleteChecked).toHaveBeenCalledOnce()
+
+    const deleteInspectorItem = vi.fn()
+    act(() => { mocks.inspectorProps.current?.onHeaderActions?.({ onDelete: deleteInspectorItem, deleting: false }) })
+    act(() => { deleteButton().click() })
+    expect(deleteChecked).toHaveBeenCalledTimes(2)
+    expect(deleteInspectorItem).not.toHaveBeenCalled()
+    publish({ count: 2, deleting: true, onDelete: deleteChecked })
+    expect(deleteButton().disabled).toBe(true)
+    act(() => { deleteButton().click() })
+    expect(deleteChecked).toHaveBeenCalledTimes(2)
+    publish(null)
+    expect(deleteButton().disabled).toBe(false)
+    act(() => { deleteButton().click() })
+    expect(deleteInspectorItem).toHaveBeenCalledOnce()
   })
 
   describe('Save, Save As and Revert', () => {

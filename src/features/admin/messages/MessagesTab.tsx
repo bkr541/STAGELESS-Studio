@@ -3,7 +3,7 @@ import { AppIcon } from '../../../components/shared/icons/AppIcon'
 import { ConfirmDialog } from '../../../components/vyzualz/react/controls/ConfirmDialog'
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
 import { LibrarySearchRow } from '../../../components/vyzualz/react/controls/LibrarySearchRow'
-import { NoticeCard } from '../../../components/vyzualz/react/controls/NoticeCard'
+import { DrawerNotice } from '../../../components/vyzualz/shared/DrawerNotice'
 import { UnderlineTabs } from '../../../components/vyzualz/react/controls/UnderlineTabs'
 import { Collapsible, TextAreaRow, TextInputRow, ToggleRow } from '../../../components/vyzualz/react/ReactControlRows'
 import type { Announcement } from '../../announcements/announcements'
@@ -149,7 +149,7 @@ export function MessagesTab() {
         </div>}
         <DrawerActions onClose={requestClose} busy={busy}><IconChipButton labeled tone="primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</IconChipButton></DrawerActions>
       </>}>
-      {notice && <NoticeCard tone="warning" title="Not saved" role="alert">{notice}</NoticeCard>}
+      {notice && <DrawerNotice tone="warning" title="Not saved" role="alert">{notice}</DrawerNotice>}
       <div className="rv-inspector">
         <div className="rv-ctrl-group">
           {tab === 'overview' && (
@@ -217,7 +217,7 @@ export function MessagesTab() {
             <IconChipButton icon={<AppIcon kind="filterRemove" size={16} />} disabled={!from && !to} onClick={() => { setFrom(''); setTo('') }}>Clear filters</IconChipButton>
           </div>
         </div>
-        {status === 'error' && <NoticeCard tone="warning" title="Announcements could not be loaded" role="alert">{error} <IconChipButton onClick={load}>Try again</IconChipButton></NoticeCard>}
+        {status === 'error' && <DrawerNotice tone="warning" title="Announcements could not be loaded" role="alert">{error} <IconChipButton onClick={load}>Try again</IconChipButton></DrawerNotice>}
         {status === 'loading' && <p className="adm-empty" role="status">Loading announcements…</p>}
         {status === 'ready' && items.length === 0 && <p className="adm-empty">No announcements yet. Create one to show users what is new.</p>}
         {items.length > 0 && (

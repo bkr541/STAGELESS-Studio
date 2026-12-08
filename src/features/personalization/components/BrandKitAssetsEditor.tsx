@@ -1,7 +1,10 @@
 import { Collapsible, SelectRow, SliderRow, ToggleRow } from '../../../components/vyzualz/react/ReactControlRows'
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
 import { AppIcon } from '../../../components/shared/icons/AppIcon'
-import { DreamVizTextInput } from '../../../components/vyzualz/react/controls/DreamVizTextInput'
+import { SettingsActionRow } from '../../../components/vyzualz/settings/SettingsActionRow'
+import { LibrarySearchRow } from '../../../components/vyzualz/react/controls/LibrarySearchRow'
+import { UnderlineDropdown } from '../../../components/vyzualz/react/controls/UnderlineDropdown'
+import { PostedNotice } from '../../../components/vyzualz/shared/PostedNotice'
 import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { MediaUploadModal } from '../../../components/vyzualz/MediaUploadModal'
@@ -13,15 +16,15 @@ import { useBrandKitStore } from '../brandKitStore'
 import { DialogTitleIcon } from '../../../components/shared/DialogTitleIcon'
 
 export const BRAND_ASSET_ROLE_LABELS: Record<BrandAssetRole, string> = {
-  primaryLogo: 'Primary logo',
-  secondaryLogo: 'Secondary logo',
+  primaryLogo: 'Primary Logo',
+  secondaryLogo: 'Secondary Logo',
   wordmark: 'Wordmark',
   monogram: 'Monogram',
-  keyArt: 'Key art',
+  keyArt: 'Key Art',
   watermark: 'Watermark',
   texture: 'Texture',
   background: 'Background',
-  paletteSource: 'Palette source',
+  paletteSource: 'Palette Source',
 }
 
 const ROLE_HINTS: Record<BrandAssetRole, string> = {
@@ -39,7 +42,7 @@ const ROLE_HINTS: Record<BrandAssetRole, string> = {
 type AssetFilter = 'all' | 'images' | 'svg' | 'logos' | 'transparent' | 'artwork' | 'textures'
 
 const FILTERS: ReadonlyArray<{ id: AssetFilter; label: string }> = [
-  { id: 'all', label: 'All' },
+  { id: 'all', label: 'All media' },
   { id: 'images', label: 'Images' },
   { id: 'svg', label: 'SVGs' },
   { id: 'logos', label: 'Logos' },
@@ -88,7 +91,7 @@ function AssetPreview({ asset, media, onRemove }: {
         <strong>{media?.title || media?.name || asset.media?.name || 'Missing media'}</strong>
         <span>{missing ? 'This linked media was deleted or is unavailable.' : (media?.mediaRole ?? asset.media?.mediaRole ?? 'image')}</span>
       </div>
-      <IconChipButton type="button" className="bk-icon-action" onClick={onRemove} aria-label={`Remove ${media?.name ?? asset.media?.name ?? 'missing asset'}`}><AppIcon kind="close" size={14} /></IconChipButton>
+      <IconChipButton type="button" className="dv-icon-chip--danger" onClick={onRemove} aria-label={`Remove ${media?.name ?? asset.media?.name ?? 'missing asset'}`} title="Remove" icon={<AppIcon kind="delete" size={16} />} />
     </div>
   )
 }
@@ -122,34 +125,29 @@ function AssetPicker({ role, onClose, onPick, onUpload }: {
           <IconChipButton type="button" className="bk-icon-action" onClick={onClose} aria-label="Close asset picker"><AppIcon kind="close" size={14} /></IconChipButton>
         </div>
         <div className="bk-picker-toolbar">
-          <label className="bk-search-label">
-            <span className="sr-only">Search media</span>
-            <DreamVizTextInput value={query} onChange={event => setQuery(event.target.value)} placeholder="Search media…" autoFocus />
-          </label>
-          <IconChipButton type="button" tone="primary" onClick={onUpload}>Upload media</IconChipButton>
+          <LibrarySearchRow value={query} onChange={setQuery} placeholder="Search media…" label="Search media" clearable className="bk-picker-search" inputProps={{ autoFocus: true }} />
+          <UnderlineDropdown
+            id="bk-picker-filter"
+            className="bk-picker-filter"
+            ariaLabel="Filter media"
+            size="compact"
+            value={filter}
+            onChange={value => setFilter(value as AssetFilter)}
+            options={FILTERS.map(option => ({ value: option.id, label: option.label }))}
+          />
+          <IconChipButton type="button" tone="primary" icon={<AppIcon kind="cloudUpload" size={16} color="currentColor" />} onClick={onUpload}>Upload media</IconChipButton>
         </div>
-        <div className="bk-filter-row" role="group" aria-label="Media filters">
-          {FILTERS.map(option => (
-            <IconChipButton
-              key={option.id}
-              type="button"
-              tone={filter === option.id ? 'primary' : 'default'}
-              aria-pressed={filter === option.id}
-              onClick={() => setFilter(option.id)}
-            >{option.label}</IconChipButton>
-          ))}
-        </div>
+        {!loading && loadError && <PostedNotice tone="error" title="Media library unavailable" message={loadError} />}
         <div className="bk-media-grid">
-          {loading && <div className="bk-state" role="status">Loading media library…</div>}
-          {!loading && loadError && <div className="bk-state bk-state--error">{loadError}</div>}
-          {!loading && !loadError && eligible.length === 0 && (
-            <div className="bk-state">No matching uploaded media. Use the existing upload flow to add one.</div>
+          {loading && <p className="bk-media-empty" role="status">Loading media library…</p>}
+          {!loading && eligible.length === 0 && (
+            <p className="bk-media-empty">No matching uploaded media. Use the upload button to add one.</p>
           )}
           {eligible.map(item => {
             const preview = mediaPreview(item)
             const synced = Boolean(item.dbId)
             return (
-              <IconChipButton
+              <button
                 key={item.id}
                 type="button"
                 className="bk-media-card"
@@ -157,12 +155,12 @@ function AssetPicker({ role, onClose, onPick, onUpload }: {
                 disabled={!synced}
                 title={synced ? item.name : 'Waiting for cloud sync'}
               >
-                <div className="bk-media-card-preview">
-                  {preview ? <img src={preview} alt="" /> : <span aria-hidden="true"><AppIcon kind="shape" size={14} /></span>}
-                </div>
+                <span className="bk-media-card-preview">
+                  {preview ? <img src={preview} alt="" /> : <AppIcon kind="shape" size={14} aria-hidden="true" />}
+                </span>
                 <strong>{item.title || item.name}</strong>
-                <span>{isSvg(item) ? 'SVG' : item.mediaRole.replace(/_/g, ' ')}{synced ? '' : ' · syncing'}</span>
-              </IconChipButton>
+                <span className="bk-media-card-kind">{isSvg(item) ? 'SVG' : item.mediaRole.replace(/_/g, ' ')}{synced ? '' : ' · syncing'}</span>
+              </button>
             )
           })}
         </div>
@@ -250,50 +248,45 @@ export function BrandKitAssetsEditor({
 
   return (
     <div className="bk-assets-editor">
-      <Collapsible label="Canvas branding">
-        <SelectRow id="bk-display-asset" label="Display asset" value={activeDisplayAsset?.id ?? ''} disabled={syncing || displayAssets.length === 0} onChange={value => void selectDisplayAsset(value)} options={[{value:'',label:'Disabled'}, ...displayAssets.map(asset => ({value:asset.id,label:`${BRAND_ASSET_ROLE_LABELS[asset.role]} · ${mediaByDbId.get(asset.mediaItemId)?.name ?? asset.media?.name ?? 'Missing media'}`}))]} />
+      <Collapsible label="Canvas branding" bodyClassName="vsm-settings-columns">
+        <SelectRow id="bk-display-asset" label="Display Asset" value={activeDisplayAsset?.id ?? ''} disabled={syncing || displayAssets.length === 0} description={displayAssets.length === 0 ? 'Link a logo, wordmark, monogram, watermark, or key art asset to enable canvas branding.' : 'The artwork drawn over the visuals.'} onChange={value => void selectDisplayAsset(value)} options={[{value:'',label:'Disabled'}, ...displayAssets.map(asset => ({value:asset.id,label:`${BRAND_ASSET_ROLE_LABELS[asset.role]} · ${mediaByDbId.get(asset.mediaItemId)?.name ?? asset.media?.name ?? 'Missing media'}`}))]} />
         {activeDisplayAsset && (
-          <div className="bk-compositor-grid">
+          <>
             <SelectRow label="Placement" value={activePresentation.placement} onChange={value => void patchDisplayPresentation({placement:value as BrandAssetPresentation['placement']})} options={BRAND_ASSET_PLACEMENTS.map(value=>({value,label:value.replace('-',' ')}))} />
             <SelectRow label="Blend" value={activePresentation.blendMode} onChange={value=>void patchDisplayPresentation({blendMode:value as BrandAssetPresentation['blendMode']})} options={BRAND_ASSET_BLEND_MODES.map(value=>({value,label:value}))} />
             <SelectRow label="Visibility" value={activePresentation.visibility} onChange={value=>void patchDisplayPresentation({visibility:value as BrandAssetPresentation['visibility']})} options={BRAND_ASSET_VISIBILITY_MODES.map(value=>({value,label:value==='always'?'Always':value==='introOnly'?'Intro only':'Outro only'}))} />
             <SelectRow label="Glow" value={activePresentation.glowMode} onChange={value=>void patchDisplayPresentation({glowMode:value as BrandAssetPresentation['glowMode']})} options={BRAND_ASSET_GLOW_MODES.map(value=>({value,label:value==='audioReactive'?'Audio-reactive':value}))} />
             <SliderRow label="Scale" min={.04} max={.6} value={activePresentation.scale} onChange={scale=>void patchDisplayPresentation({scale})} />
             <SliderRow label="Opacity" value={activePresentation.opacity} onChange={opacity=>void patchDisplayPresentation({opacity})} />
-            <SliderRow label="Safe-area inset" min={0} max={.2} value={activePresentation.margin} onChange={margin=>void patchDisplayPresentation({margin})} />
-            <ToggleRow label="Preserve original artwork colors" value={activePresentation.preserveOriginalColors} onChange={preserveOriginalColors=>void patchDisplayPresentation({preserveOriginalColors})} />
-            <IconChipButton type="button" onClick={() => void updateAsset(activeDisplayAsset.id, { presentation: { ...activePresentation, enabled: false } })}>Disable logo compositor</IconChipButton>
-          </div>
+            <SliderRow label="Safe-Area Inset" min={0} max={.2} value={activePresentation.margin} onChange={margin=>void patchDisplayPresentation({margin})} />
+            <ToggleRow label="Preserve Original Artwork Colors" value={activePresentation.preserveOriginalColors} onChange={preserveOriginalColors=>void patchDisplayPresentation({preserveOriginalColors})} />
+            <SettingsActionRow label="Disable Logo Compositor" icon={<AppIcon kind="eyeOff" size={16} />} description="Stop drawing this artwork over the visuals." onClick={() => void updateAsset(activeDisplayAsset.id, { presentation: { ...activePresentation, enabled: false } })} />
+          </>
         )}
-        {displayAssets.length === 0 && <div className="bk-missing-slot">Link a logo, wordmark, monogram, watermark, or key art asset to enable canvas branding.</div>}
       </Collapsible>
-      {/* Every asset role lives in this one group, as plain rows, instead of a collapsible group per role. */}
-      <Collapsible label="Linked assets">
-        <div className="bk-asset-rows">
-          {BRAND_ASSET_ROLES.map(role => {
-            const linked = assets.filter(asset => asset.role === role)
-            return (
-              <section key={role} className="bk-asset-row" data-asset-role={role} aria-label={BRAND_ASSET_ROLE_LABELS[role]}>
-                <div className="bk-asset-role-heading">
-                  <div>
-                    <h4>{BRAND_ASSET_ROLE_LABELS[role]}</h4>
-                    <p className="bk-description">{ROLE_HINTS[role]}</p>
-                  </div>
-                  <IconChipButton
-                    type="button"
-                    onClick={() => setPickerRole(role)}
-                    disabled={syncing}
-                  >{linked.length ? (role === 'paletteSource' ? 'Add source' : 'Replace') : 'Choose media'}</IconChipButton>
-                </div>
-                {linked.length > 0
-                  ? <div className="bk-linked-assets">{linked.map(asset => (
-                      <AssetPreview key={asset.id} asset={asset} media={mediaByDbId.get(asset.mediaItemId) ?? null} onRemove={() => void removeAsset(asset.id)} />
-                    ))}</div>
-                  : <span className="bk-description">No {BRAND_ASSET_ROLE_LABELS[role].toLowerCase()} selected.</span>}
-              </section>
-            )
-          })}
-        </div>
+      {/* Every asset role lives in this one group, as rows, instead of a collapsible group per role. */}
+      <Collapsible label="Linked assets" bodyClassName="vsm-settings-columns">
+        {BRAND_ASSET_ROLES.map(role => {
+          const linked = assets.filter(asset => asset.role === role)
+          const action = linked.length ? (role === 'paletteSource' ? 'Add source' : 'Replace') : 'Choose media'
+          return (
+            <section key={role} className="bk-asset-row" data-asset-role={role} aria-label={BRAND_ASSET_ROLE_LABELS[role]}>
+              <SettingsActionRow
+                label={BRAND_ASSET_ROLE_LABELS[role]}
+                icon={<AppIcon kind={linked.length && role !== 'paletteSource' ? 'sync' : 'plus'} size={16} />}
+                title={action}
+                description={ROLE_HINTS[role]}
+                onClick={() => setPickerRole(role)}
+                disabled={syncing}
+              />
+              {linked.length > 0 && (
+                <div className="bk-linked-assets">{linked.map(asset => (
+                  <AssetPreview key={asset.id} asset={asset} media={mediaByDbId.get(asset.mediaItemId) ?? null} onRemove={() => void removeAsset(asset.id)} />
+                ))}</div>
+              )}
+            </section>
+          )
+        })}
       </Collapsible>
       {pickerRole && (
         <AssetPicker

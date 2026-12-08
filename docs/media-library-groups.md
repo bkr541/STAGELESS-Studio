@@ -14,6 +14,13 @@ page. A missing media type also advances paging to avoid a false empty group.
 This preserves the existing signing, refresh, error/retry and card-action paths.
 Multi-selection order follows images then videos, matching the rendered groups.
 
+Checked user-media thumbnails publish their delete action to the Media Manager
+toolbar. Delete uses the same confirmation, busy state and removal handler as
+right-click Delete, including when no item is open in the Inspector. Checked
+thumbnails take precedence over the previewed item; clearing the checks restores
+the Inspector's normal delete action. Cancel keeps the checks, and completed
+deletion clears them. Other media-browser contexts do not publish this action.
+
 The change is scoped to Media Manager. Other media-browser contexts retain their
 existing search and grouping behavior.
 

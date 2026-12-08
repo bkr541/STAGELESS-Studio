@@ -126,6 +126,7 @@ vi.mock('../../../features/rekordboxImport/nativeBridge', () => ({
   guessNativeUsbRootFromFile: () => fixture.nativeRekordbox.guessedRoot,
   lookupIndexedRekordboxTracks: (...args: unknown[]) => fixture.nativeRekordbox.lookup(...args),
   scanNativeRekordboxUsbRoot: (...args: unknown[]) => fixture.nativeRekordbox.scan(...args),
+  getNativeRekordboxBridge: () => null,
 }))
 vi.mock('../../shared/InfoPopover', () => ({
   InfoPopover: ({ open, title, children }: { open: boolean; title: React.ReactNode; children: React.ReactNode }) => (

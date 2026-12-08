@@ -31,7 +31,7 @@ export interface RgbwColor {
   alpha: number
 }
 
-const DEFAULT_ROLE_MAPPING: Record<LaserDmxSemanticSource, BrandPaletteRole> = {
+export const DEFAULT_LASER_DMX_ROLE_MAPPING: Record<LaserDmxSemanticSource, BrandPaletteRole> = {
   bass: 'primary',
   snare: 'secondary',
   beat: 'accent',
@@ -102,7 +102,7 @@ export function resolveLaserDmxPersonalization(
   const customPalette = presetRule?.palette ?? engineRule?.customPalette
   if (mode === 'custom' && !customPalette) return null
   const palette = mode === 'custom' ? customPalette! : kit.palette
-  const semanticRoleMapping = { ...DEFAULT_ROLE_MAPPING, ...(engineRule?.semanticRoleMapping ?? {}) }
+  const semanticRoleMapping = { ...DEFAULT_LASER_DMX_ROLE_MAPPING, ...(engineRule?.semanticRoleMapping ?? {}) }
   return {
     kitId: kit.id,
     kitName: kit.name,

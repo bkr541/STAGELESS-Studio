@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useShallow } from 'zustand/react/shallow'
+import { AppIcon } from '../../components/shared/icons/AppIcon'
 import { DrawerNotice } from '../../components/vyzualz/shared/DrawerNotice'
 import { IconChipButton } from '../../components/vyzualz/react/controls/IconChipButton'
 import { REKORDBOX_IMPORT_STEPS, attachRekordboxLibraryListeners, useRekordboxLibraryStore } from './rekordboxLibraryStore'
@@ -43,7 +44,7 @@ export function RekordboxSyncPrompt() {
       >
         Sync to bring new and changed tracks and playlists into your STAGELESS library.
         <span className="vsm-settings-actions vsm-dj-change-actions">
-          <IconChipButton tone="primary" onClick={() => void useRekordboxLibraryStore.getState().runImport(pendingChange.rootPath)}>Sync now</IconChipButton>
+          <IconChipButton tone="primary" icon={<AppIcon kind="sync" size={16} color="currentColor" />} onClick={() => void useRekordboxLibraryStore.getState().runImport(pendingChange.rootPath)}>Sync now</IconChipButton>
         </span>
       </DrawerNotice>
     </>

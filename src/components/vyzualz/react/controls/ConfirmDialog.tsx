@@ -1,7 +1,9 @@
 import { AppIcon } from '../../../shared/icons/AppIcon'
 import { useId, type ReactNode } from 'react'
 import { IconChipButton } from './IconChipButton'
-import { NoticeCard, type NoticeCardTone } from './NoticeCard'
+import type { NoticeCardTone } from './NoticeCard'
+import { PostedNotice } from '../../shared/PostedNotice'
+import { useNotificationPage } from '../../../../stores/notificationStore'
 import './canonicalControls.css'
 
 export interface ConfirmDialogProps {
@@ -82,6 +84,7 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const headingId = useId()
   const messageId = useId()
+  const page = useNotificationPage()
   return (
     <div
       className="dv-confirm-backdrop"
@@ -105,9 +108,12 @@ export function ConfirmDialog({
         <p id={messageId}>{message}</p>
         {children}
         {notice && (
-          <NoticeCard tone={noticeTone} title={noticeTitle} role="status">
+          <p className={`dv-confirm-note${noticeTone === 'error' ? ' dv-confirm-note--error' : ''}`} role={noticeTone === 'error' ? 'alert' : 'status'}>
             {notice}
-          </NoticeCard>
+          </p>
+        )}
+        {page && noticeTone === 'error' && typeof notice === 'string' && notice && (
+          <PostedNotice tone="error" title={typeof noticeTitle === 'string' ? noticeTitle : 'Action failed'} message={notice} />
         )}
         <div className="dv-confirm-actions">
           <IconChipButton type="button" labeled className={cancelDanger ? 'dv-icon-chip--danger' : undefined} onClick={onCancel} disabled={busy && !allowCancelWhileBusy}>{cancelLabel}</IconChipButton>

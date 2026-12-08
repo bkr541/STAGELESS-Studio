@@ -66,6 +66,40 @@ function build(overrides: Record<string, Cinema2JsonValue> = {}, mediaPoolSource
 }
 
 describe('CANOPY native rendering', () => {
+  it('keeps each VAO index buffer paired with its vertex buffer when uploading the vault roof', () => {
+    const gl = createCinemaMockWebGL()
+    let vao: WebGLVertexArrayObject | null = null
+    let arrayBuffer: WebGLBuffer | null = null
+    const elements = new Map<WebGLVertexArrayObject | null, WebGLBuffer | null>()
+    const vertices = new Map<WebGLVertexArrayObject | null, WebGLBuffer | null>()
+    const data = new Map<WebGLBuffer | null, Float32Array | Uint16Array>()
+    vi.mocked(gl.bindVertexArray).mockImplementation(value => { vao = value })
+    vi.mocked(gl.bindBuffer).mockImplementation((target, buffer) => {
+      if (target === gl.ELEMENT_ARRAY_BUFFER) elements.set(vao, buffer)
+      else if (target === gl.ARRAY_BUFFER) arrayBuffer = buffer
+    })
+    vi.mocked(gl.bufferData).mockImplementation((target, value) => {
+      if (value instanceof Float32Array || value instanceof Uint16Array) {
+        data.set(target === gl.ELEMENT_ARRAY_BUFFER ? elements.get(vao) ?? null : arrayBuffer, value)
+      }
+    })
+    vi.mocked(gl.vertexAttribPointer).mockImplementation(index => { if (index === 0) vertices.set(vao, arrayBuffer) })
+    vi.mocked(gl.drawElementsInstanced).mockImplementation((_mode, count, _type, offset) => {
+      const indices = data.get(elements.get(vao) ?? null) as Uint16Array
+      const positions = data.get(vertices.get(vao) ?? null) as Float32Array
+      expect(Math.max(...indices.subarray(offset / 2, offset / 2 + count)), 'draw indices must fit the VAO vertex buffer').toBeLessThan(positions.length / 6)
+    })
+    const renderer = new Cinema2CanopyRenderer(gl)
+    try {
+      renderer.draw({
+        viewProjection: Array.from({ length: 16 }, (_, i) => i % 5 === 0 ? 1 : 0), cameraPosition: [0, 1, 7],
+        primary: [0, 1, 1], secondary: [1, 0, 1], accent: [1, 1, 1], structure: [.1, .1, .1],
+        instances: new Float32Array(CANOPY_MAX_INSTANCES * CANOPY_INSTANCE_FLOATS), boxCount: CANOPY_MAX_BOX_INSTANCES, diffuserCount: 16,
+      })
+      expect(gl.drawElementsInstanced).toHaveBeenCalledTimes(4)
+    } finally { renderer.dispose() }
+  })
+
   it('fits media across the continuous wall without cropping in Contain or distorting in Cover', () => {
     const contain = canopyWallMediaUvScale(1920, 1080, 'contain')
     const cover = canopyWallMediaUvScale(1920, 1080, 'cover')

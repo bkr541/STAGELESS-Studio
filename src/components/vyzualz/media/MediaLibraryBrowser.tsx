@@ -633,6 +633,14 @@ export interface MediaLibraryBrowserProps {
   /** Manager-only: selects an uploaded font into the middle preview stage. */
   activeFontId?: string | null
   onSelectFont?: (font: OscillatorFontAsset) => void
+  /** Manager toolbar: operates on the checked thumbnails through this browser's delete workflow. */
+  onBulkDeleteActionChange?: (action: MediaLibraryBulkDeleteAction | null) => void
+}
+
+export interface MediaLibraryBulkDeleteAction {
+  count: number
+  deleting: boolean
+  onDelete: () => void
 }
 
 export interface MediaLibraryCardActionAnchor {
@@ -670,6 +678,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
   onSelectTrack,
   activeFontId = null,
   onSelectFont,
+  onBulkDeleteActionChange,
 }: MediaLibraryBrowserProps) {
   const {
     items, queryItemIds, addFilesToUploadQueue, clearUploadQueue, removeItem, retryUpload, toggleFavorite,
@@ -1123,6 +1132,24 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
       : [cardContextMenu.mediaId]
   }, [cardContextMenu, selectedForBulk])
 
+  const requestMediaDelete = useCallback((ids: string[]) => {
+    if (!canRemove || bulkDeleting || ids.length === 0) return
+    setCardContextMenu(null)
+    setBulkActionError(null)
+    setDeleteConfirm({ ids })
+  }, [canRemove, bulkDeleting])
+
+  const bulkDeleteAction = useMemo<MediaLibraryBulkDeleteAction | null>(() => {
+    if (!canMultiSelect || !canRemove) return null
+    const ids = [...selectedForBulk].filter(id => items.some(item => item.id === id))
+    return ids.length ? { count: ids.length, deleting: bulkDeleting, onDelete: () => requestMediaDelete(ids) } : null
+  }, [canMultiSelect, canRemove, selectedForBulk, items, bulkDeleting, requestMediaDelete])
+
+  useEffect(() => {
+    onBulkDeleteActionChange?.(bulkDeleteAction)
+    return () => onBulkDeleteActionChange?.(null)
+  }, [onBulkDeleteActionChange, bulkDeleteAction])
+
   const handleDownloadMedia = useCallback(async (ids: string[]) => {
     setBulkActionError(null)
     if (typeof ensureMediaSigned === 'function') await ensureMediaSigned(ids, 'visible')
@@ -1201,7 +1228,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
               ? anchor => handleCardContextMenu(media, anchor)
               : undefined
         }
-        onRemove={canRemove ? () => setDeleteConfirm({ ids: [media.id] }) : undefined}
+        onRemove={canRemove ? () => requestMediaDelete([media.id]) : undefined}
         onToggleFavorite={() => { void toggleFavorite(media.id) }}
         onPreview={() => { void handlePreviewMedia(media) }}
         canSelect={canSelect && !disabledReason}
@@ -1221,7 +1248,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
         onShiftSelect={() => handleShiftSelect(media.id)}
       />
     )
-  }, [activeMediaId, canDragMedia, canFavorite, canMultiSelect, canPreview, canRemove, canSelect, context, getDisabledReason, handleCardContextMenu, handleMediaCardAction, handlePreviewMedia, handleShiftSelect, isManager, markMediaAssetLoaded, mutationStates, onCardActionRequest, retryMediaAsset, retryUpload, selectedForBulk, toggleBulkSelect, toggleFavorite])
+  }, [activeMediaId, canDragMedia, canFavorite, canMultiSelect, canPreview, canRemove, canSelect, context, getDisabledReason, handleCardContextMenu, handleMediaCardAction, handlePreviewMedia, handleShiftSelect, isManager, markMediaAssetLoaded, mutationStates, onCardActionRequest, requestMediaDelete, retryMediaAsset, retryUpload, selectedForBulk, toggleBulkSelect, toggleFavorite])
   // Stable per-mode card renderers, so the virtualised lists are not handed a new function on every render.
   const cardRenderers = useMemo<Record<ViewMode, (media: UploadedMedia) => ReactNode>>(() => ({ grid: media => renderMediaCard(media, 'grid'), list: media => renderMediaCard(media, 'list') }), [renderMediaCard])
 
@@ -1802,7 +1829,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
               label: 'Delete',
               danger: true,
               dividerBefore: true,
-              onSelect: () => setDeleteConfirm({ ids: contextMenuTargetIds }),
+              onSelect: () => requestMediaDelete(contextMenuTargetIds),
             },
           ]}
         />

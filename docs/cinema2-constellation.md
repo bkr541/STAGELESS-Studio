@@ -1,5 +1,16 @@
 # Cinema · Constellation
 
+## RELAY rebuild · December 2026
+
+The approved RELAY study replaces Constellation's disconnected crystal formations with the same seven authored stellar junctions, six braided trunk bundles, five violet bypasses and distant networks. The renderer uses immutable indexed 3D tube/sphere meshes, procedural stellar surface detail, and shared Cinema HDR/depth effects. No GLB fetch, geometry swap, or additional draw pipeline is needed. The original GLB inventory and attribution remain available, but this scene does not load them.
+
+The existing stable look values map, in order, to Chain Reaction, Transmission, Pulse Train, Reverse Relay, Counterflow, Bypass, Accumulation, Dormant Network, Backbone, Alternating Channels, Crossfire and Resonance. They change the route-energy program, not the topology. Low/medium/high preserve the junctions and vary strand and segment counts. The shared beat-clock resolver supplies phase; the existing trigger resolver supplies event identities. A drop anchors an outward front to the current shared beat position; seek, source change, stop or context discontinuity clears the anchor. Bass compresses/expands the bundles locally, overall energy controls luminosity, snare accents bypass routes, highs brighten strand detail, build accumulates energy, and phrase/downbeat events emphasize transmission. No local audio analyzer is introduced. The shared camera follows a bounded spline with tempo-aware motion and lock-off support, starting at the approved reference pose. The original parameter IDs and revision remain; one-time defaults migration upgrades old stock colors, star density and trail length, retaining other saved values. Sixfold still derives from the untouched legacy template.
+
+Authority: manual Pattern establishes the base; effective shared Pattern Change/Trigger may advance it; build/drop energy overlays do not replace the selected pattern. Auto Performance controls mood and trigger choices, while ordinary audio modulation remains available with manual patterns. No saved parameter is written by performance. The isolated GLES validation is not a production-canvas, live-audio or FPS acceptance test.
+
+---
+
+
 ## Supplied crystal replacement · 2026-12-07
 
 Constellation's floating tetrahedron/octahedron/icosahedron nodes are replaced by the user's supplied `crystals.glb`. All 21 distinct shapes are retained, including their original facet normals, UVs, tangent bases, color textures and normal textures. Each crystal is independently centered and uniformly scaled to a two-unit longest extent; the source gallery layout is removed. Existing formation topology, deterministic instance IDs, depth, spin, drift, scale/variation, bass/kick size response, collapse/burst, star field, background/star palette controls, light accents and output effects remain the scene's authorities. The small background stars retain their lightweight geometry.

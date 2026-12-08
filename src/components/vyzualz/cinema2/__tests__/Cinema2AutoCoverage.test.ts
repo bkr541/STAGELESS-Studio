@@ -90,7 +90,7 @@ describe('what Auto Performance does not move, and why', () => {
       canopy: ['Aperture Size (exempt)', 'Panel Inclination (exempt)', 'Transition Smoothness (exempt)'],
       'ancient-machine': ['Music Reactivity (authority)'],
       cathedral: ['Music Reactivity (authority)'],
-      constellation: ['Element Count (structural)', 'Music Reactivity (authority)'],
+      constellation: ['Music Reactivity (authority)'],
       spectrum: ['Arena Radius (exempt)', 'Bay Count (structural)', 'Bay Gap (exempt)', 'Display Height (exempt)', 'Media Brightness (exempt)', 'Media Opacity (exempt)', 'Media Rotation (exempt)', 'Media Scale (exempt)', 'Media X Offset (exempt)', 'Media Y Offset (exempt)', 'Music Reactivity (exempt)', 'Transition Duration (exempt)'],
       refraction: ['Bevel (exempt)', 'Media Brightness (exempt)', 'Media Opacity (exempt)', 'Media Rotation (exempt)', 'Media Scale (exempt)', 'Media X Offset (exempt)', 'Media Y Offset (exempt)', 'Music Reactivity (exempt)', 'Prism Count (structural)', 'Prism Depth (exempt)', 'Spacing (exempt)', 'Transition Duration (exempt)'],
       mosaic: ['Columns (structural)', 'Frame Width (exempt)', 'Gap (exempt)', 'Media Brightness (exempt)', 'Media Opacity (exempt)', 'Media Rotation (exempt)', 'Media Scale (exempt)', 'Media X Offset (exempt)', 'Media Y Offset (exempt)', 'Music Reactivity (exempt)', 'Rows (structural)', 'Tile Thickness (exempt)', 'Transition Duration (exempt)'],

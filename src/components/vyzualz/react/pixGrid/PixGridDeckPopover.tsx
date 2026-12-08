@@ -6,7 +6,7 @@ import { Dropdown } from '../../../shared/Dropdown/Dropdown'
 import { DreamVizTextInput } from '../controls/DreamVizTextInput'
 import { IconMorphCheckbox } from '../controls/IconMorphToggle'
 import { ConfirmDialog } from '../controls/ConfirmDialog'
-import { NoticeCard } from '../controls/NoticeCard'
+import { PostedNotice } from '../../shared/PostedNotice'
 import { IconChipButton } from '../controls/IconChipButton'
 import {
   ARRIVAL_ANCHOR_OPTIONS,
@@ -169,7 +169,7 @@ function ImagesScreen(props: Pick<PixGridDeckPopoverProps, 'deck' | 'nameError' 
             aria-invalid={Boolean(nameError)} onChange={event => onName(event.target.value)} onBlur={onNameCommit}
             onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); onNameCommit() } }}
           />
-          {nameError && <NoticeCard tone="error" role="alert" title="Deck name">{nameError}</NoticeCard>}
+          {nameError && <PostedNotice tone="error" title="Deck name" message={nameError} />}
         </Field>
 
         <label
@@ -188,8 +188,8 @@ function ImagesScreen(props: Pick<PixGridDeckPopoverProps, 'deck' | 'nameError' 
         {onAddSamples && items.length === 0 && (
           <button type="button" className="ll-deck-link" onClick={onAddSamples}>Study only: add five sample images</button>
         )}
-        {upload.error && <NoticeCard tone="error" role="alert" title="Deck upload failed">{upload.error}</NoticeCard>}
-        {upload.warnings.map(warning => <NoticeCard key={warning} tone="warning" role="status" title="Deck upload warning">{warning}</NoticeCard>)}
+        {upload.error && <PostedNotice tone="error" title="Deck upload failed" message={upload.error} />}
+        {upload.warnings.map(warning => <PostedNotice key={warning} tone="warning" title="Deck upload warning" message={warning} />)}
 
         <div className="ll-deck-list-head"><strong>Images</strong><span>{items.length} of {PIX_GRID_DECK_MAX_ITEMS} · {enabled.length} enabled</span></div>
         <div className="ll-deck-list" role="list" aria-label="Ordered Deck images">
@@ -419,14 +419,14 @@ function ReviewScreen({ deck, readiness, ship, onDelete }: { deck: PopoverDeck; 
             <ProgressRow label="Images" progress={readiness.frameProgress} />
             <ProgressRow label="Transitions" progress={readiness.transitionProgress} />
             <p>{readiness.message}</p>
-            {readiness.errors.map((error, index) => <NoticeCard key={`${error}-${index}`} tone="error" role="alert" title="Deck compiler error">{error}</NoticeCard>)}
+            {readiness.errors.map((error, index) => <PostedNotice key={`${error}-${index}`} tone="error" title="Deck compiler error" message={error} />)}
           </section>
         </div>
         {ship && (
           <Section title="Shipping (development only)" description="Writes this Deck into the repository as a built-in scene: a manifest plus images resized to 512 px. Pick the repository root.">
             <IconChipButton disabled={readiness.level !== 'ready' || ship.busy} onClick={ship.onExport}>{ship.busy ? 'Exporting…' : 'Export for shipping…'}</IconChipButton>
-            {ship.message && <NoticeCard tone="success" role="status" title="Exported">{ship.message}</NoticeCard>}
-            {ship.error && <NoticeCard tone="error" role="alert" title="Export failed">{ship.error}</NoticeCard>}
+            {ship.message && <PostedNotice tone="success" title="Exported" message={ship.message} />}
+            {ship.error && <PostedNotice tone="error" title="Export failed" message={ship.error} />}
           </Section>
         )}
         <Section title="Danger zone">

@@ -3,7 +3,7 @@ import { AppIcon } from '../../../components/shared/icons/AppIcon'
 import { LibrarySearchRow } from '../../../components/vyzualz/react/controls/LibrarySearchRow'
 import { DatePicker } from '../../../components/shared/DatePicker'
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
-import { NoticeCard } from '../../../components/vyzualz/react/controls/NoticeCard'
+import { DrawerNotice } from '../../../components/vyzualz/shared/DrawerNotice'
 import { ConfirmDialog } from '../../../components/vyzualz/react/controls/ConfirmDialog'
 import { UnderlineTabs } from '../../../components/vyzualz/react/controls/UnderlineTabs'
 import { Collapsible, TextInputRow, ToggleRow } from '../../../components/vyzualz/react/ReactControlRows'
@@ -86,7 +86,7 @@ const inviteState = (invite: BetaInvite) => (invite.accepted_at ? `Joined ${form
 
 function InviteFailure({ invites }: { invites: BetaInvites }) {
   if (!invites.message) return null
-  return <NoticeCard tone="warning" title={invites.status === 'error' ? 'Invites could not be loaded' : 'Not saved'} role="alert">{invites.message} {invites.status === 'error' && <IconChipButton onClick={invites.load}>Try again</IconChipButton>}</NoticeCard>
+  return <DrawerNotice tone="warning" title={invites.status === 'error' ? 'Invites could not be loaded' : 'Not saved'} role="alert">{invites.message} {invites.status === 'error' && <IconChipButton onClick={invites.load}>Try again</IconChipButton>}</DrawerNotice>
 }
 
 function UserDrawer({ user, invite, invites, onClose, onDelete }: { user: AdminUser; invite: BetaInvite | null; invites: BetaInvites; onClose: () => void; onDelete: () => void }) {
@@ -128,7 +128,6 @@ function UserDrawer({ user, invite, invites, onClose, onDelete }: { user: AdminU
                     <div className="adm-inline-actions"><IconChipButton labeled icon={<AppIcon kind="close" size={12} color="currentColor" aria-hidden="true" />} disabled={invites.busy} onClick={() => void invites.remove(invite.email)} aria-label={`Withdraw the invite for ${invite.email}`}>Withdraw invite</IconChipButton></div>
                   </>
                 ) : <p className="adm-muted">{invites.status === 'ready' ? 'There is no beta invite for this email.' : 'Invites are not loaded.'}</p>}
-                <InviteFailure invites={invites} />
               </Collapsible>
               <Collapsible label="Danger Zone" icon={<AppIcon kind="warning" size={12} />}>
                 <span className="rv-ctrl-description">Permanently deletes this user and everything they own, including stored files.</span>
@@ -157,7 +156,6 @@ function InviteDrawer({ invite, invites, onClose }: { invite: BetaInvite; invite
             <TextInputRow label="Invited" value={formatDateTime(invite.created_at)} onChange={NOOP} readOnly maxLength={64} />
             <TextInputRow label="Status" value={invite.accepted_at ? `Joined ${formatDate(invite.accepted_at)}; no account now` : 'Not signed up yet'} onChange={NOOP} readOnly maxLength={100} />
           </Collapsible>
-          <InviteFailure invites={invites} />
         </div>
       </div>
     </AdminDrawer>
@@ -187,7 +185,6 @@ function NewInviteDrawer({ invites, registeredEmails, onClose, onInvited }: { in
             {duplicate && <p className="adm-field-error" role="alert">{registeredEmails.has(normalized) ? 'This email is already invited and has an account.' : 'This email is already invited.'}</p>}
             <TextInputRow label="Note" value={note} onChange={setNote} maxLength={200} placeholder="Optional, for example: Tester 2, Cinema" />
           </Collapsible>
-          <InviteFailure invites={invites} />
         </div>
       </div>
     </AdminDrawer>
@@ -259,9 +256,9 @@ export function UsersTab() {
             <IconChipButton icon={<AppIcon kind="filterRemove" size={16} />} disabled={!from && !to} onClick={() => { setFrom(''); setTo('') }}>Clear filters</IconChipButton>
           </div>
         </div>
-        {deletedMessage && <NoticeCard tone="success" title="User deleted" role="status" onDismiss={() => setDeletedMessage(null)}>{deletedMessage}</NoticeCard>}
-        {status === 'error' && <NoticeCard tone="warning" title="Users could not be loaded" role="alert">{error} <IconChipButton onClick={load}>Try again</IconChipButton></NoticeCard>}
-        {invites.status === 'error' && <InviteFailure invites={invites} />}
+        {deletedMessage && <DrawerNotice tone="success" title="User deleted" role="status" onDismiss={() => setDeletedMessage(null)}>{deletedMessage}</DrawerNotice>}
+        {status === 'error' && <DrawerNotice tone="warning" title="Users could not be loaded" role="alert">{error} <IconChipButton onClick={load}>Try again</IconChipButton></DrawerNotice>}
+        <InviteFailure invites={invites} />
         {status === 'loading' && <p className="adm-empty" role="status">Loading users…</p>}
         {status === 'ready' && (
           <div className="adm-table-wrap">

@@ -26,6 +26,7 @@ export function usePerformancePadActions({ selectPad, showTab }: Options) {
     const guard = (event: Event) => {
       const target = event.target instanceof Element ? event.target : null
       if (dialogRef.current?.contains(target)) return
+      if (!cancelOpen && target?.closest('.vz-header-notifications, .vz-notifications-overlay')) return
       if (!cancelOpen && target?.closest('.pfm-root .vz-inspector--right [data-performance-preset] .rv-preset-card')) return
       event.preventDefault()
       event.stopImmediatePropagation()

@@ -67,7 +67,7 @@ vi.mock('./MediaStatusBar', () => ({
   MediaStatusBar: () => <div data-testid="media-status-bar" />,
 }))
 
-import { MediaLibraryBrowser, computeVirtualMediaWindow } from './MediaLibraryBrowser'
+import { MediaLibraryBrowser, computeVirtualMediaWindow, type MediaLibraryBulkDeleteAction } from './MediaLibraryBrowser'
 import { clearSavedTrackSignedUrlCache } from '../../../audio/savedTrackLoader'
 import { CANVAS_MEDIA_LIBRARY_CAPABILITIES, MEDIA_DECK_CAPABILITIES, MEDIA_MANAGER_CAPABILITIES } from './mediaLibraryCapabilities'
 
@@ -489,6 +489,45 @@ describe('MediaLibraryBrowser capability boundaries', () => {
     })
     expect(mocks.audioState.removeSavedTrack).toHaveBeenCalledWith('audio-track-1')
     expect(mocks.engine.removeTrack).toHaveBeenCalledWith('audio-track-1')
+  })
+
+  it('publishes checked thumbnails to the toolbar and reuses the existing delete confirmation', async () => {
+    mocks.mediaState.items = [visual, { ...visual, id: 'media-2', name: 'second.png' }]
+    const removeItem = vi.fn<(id: string) => Promise<boolean>>().mockResolvedValue(true)
+    mocks.mediaState.removeItem = removeItem
+    const published = vi.fn<(action: MediaLibraryBulkDeleteAction | null) => void>()
+    const current = () => published.mock.calls.at(-1)?.[0] ?? null
+    await renderBrowser({ activeMediaId: null, context: 'manager', capabilities: MEDIA_MANAGER_CAPABILITIES, onBulkDeleteActionChange: published })
+    expect(current()).toBeNull()
+    const toggles = [...container!.querySelectorAll<HTMLButtonElement>('.vz-media-select-toggle')]
+    expect(toggles).toHaveLength(2)
+    act(() => { toggles[0]!.click(); toggles[1]!.click() })
+    expect(current()?.count).toBe(2)
+    act(() => { current()?.onDelete() })
+    expect(mocks.mediaState.removeItem).not.toHaveBeenCalled()
+    let dialog = container!.querySelector<HTMLElement>('[role="alertdialog"]')!
+    expect(dialog.textContent).toContain('2')
+    act(() => { [...dialog.querySelectorAll('button')].find(button => button.textContent === 'Cancel')!.click() })
+    expect(current()?.count).toBe(2)
+    expect(mocks.mediaState.removeItem).not.toHaveBeenCalled()
+
+    let finishDelete: (deleted: boolean) => void = () => {}
+    removeItem.mockImplementationOnce(() => new Promise<boolean>(resolve => { finishDelete = resolve }))
+    act(() => { current()?.onDelete() })
+    dialog = container!.querySelector<HTMLElement>('[role="alertdialog"]')!
+    act(() => { [...dialog.querySelectorAll('button')].find(button => button.textContent === 'Delete')!.click() })
+    expect(current()?.deleting).toBe(true)
+    await act(async () => { finishDelete(true); await Promise.resolve(); await Promise.resolve() })
+    expect(removeItem.mock.calls.map(call => call[0])).toEqual(['media-1', 'media-2'])
+    expect(current()).toBeNull()
+    expect(container!.querySelector('[role="alertdialog"]')).toBeNull()
+  })
+
+  it('does not publish a toolbar delete action outside Media Manager', async () => {
+    const published = vi.fn()
+    await renderBrowser({ activeMediaId: null, context: 'canvas', capabilities: CANVAS_MEDIA_LIBRARY_CAPABILITIES, onBulkDeleteActionChange: published })
+    expect(published).toHaveBeenLastCalledWith(null)
+    expect(container!.querySelector('.vz-media-select-toggle')).toBeNull()
   })
 
   it('shift-clicking a second card range-selects every card in between, and a later plain shift-click re-ranges from the same anchor', async () => {

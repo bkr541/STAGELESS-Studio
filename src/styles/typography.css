@@ -268,8 +268,7 @@
 /* Depth comes from the reusable group's structure, including intervening
    layout wrappers. Every nested level keeps the smaller heading role. */
 :root body .drc-group .drc-group > .drc-header,
-:root body .drc-group[data-drc-depth]:not([data-drc-depth='0']) > .drc-header,
-:root body .drc-group .bk-analysis-panel .bk-section-heading h3 {
+:root body .drc-group[data-drc-depth]:not([data-drc-depth='0']) > .drc-header {
   font: var(--type-nested-group-heading) !important;
   letter-spacing: 0.09em !important;
 }

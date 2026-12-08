@@ -114,22 +114,28 @@ describe('Brand Kit Settings states and accessibility', () => {
 
     expect(container.querySelector('[aria-label="Active kit"]')).not.toBeNull()
     expect(container.textContent).toContain('Cloud refresh failed')
-    expect([...container.querySelectorAll('button')].some(button => button.textContent === 'Retry')).toBe(true)
+    expect(container.querySelector('.bk-sync-status button[title="Retry Cloud Sync"]')).not.toBeNull()
 
     await openGroup('Personalization')
     const switches = [...container.querySelectorAll<HTMLButtonElement>('button[role="switch"]')]
     expect(switches).toHaveLength(2)
-    expect(document.getElementById(switches[0].getAttribute('aria-labelledby')!)?.textContent).toBe('Automatic visual personalization')
+    expect(document.getElementById(switches[0].getAttribute('aria-labelledby')!)?.textContent).toBe('Automatic Visual Personalization')
     expect(switches[0].getAttribute('aria-checked')).toBe('true')
     await act(async () => switches[0].click())
     expect(updateKit).toHaveBeenCalledWith(kit.id, { autoApply: false })
 
     await clickTab('Engines')
     expect(container.querySelector('.bk-engine-list .dv-underline-dropdown')).toBeTruthy()
-    const triggerSemantics = [...container.querySelectorAll('label')].find(label => label.textContent?.includes('Preserve trigger semantics'))
-    expect(triggerSemantics?.querySelector('input[type="checkbox"]')).toBeInstanceOf(HTMLInputElement)
+    // The engine is a parent group like every other: icon in its header, and each setting is a labelled row.
+    expect(container.querySelector('.bk-engine-list > .drc-group[data-drc-depth="0"] > .drc-header .drc-header-icon')).not.toBeNull()
+    const triggerSwitch = [...container.querySelectorAll<HTMLElement>('button[role="switch"]')]
+      .find(button => document.getElementById(button.getAttribute('aria-labelledby')!)?.textContent === 'Color by Trigger')
+    expect(triggerSwitch?.getAttribute('aria-checked')).toBe('true')
+    expect([...container.querySelectorAll('.bk-trigger-color')].map(value => value.textContent)).toEqual(['Primary', 'Secondary', 'Accent', 'Highlight'])
+    await act(async () => triggerSwitch!.click())
+    expect(updateKit).toHaveBeenCalledWith(kit.id, expect.objectContaining({ engineRules: expect.objectContaining({ laserDmx: expect.objectContaining({ preserveTriggerSemantics: false }) }) }))
     await clickTab('Assets')
-    const displayAssetLabel = [...container.querySelectorAll('label')].find(label => label.textContent === 'Display asset') as HTMLLabelElement
+    const displayAssetLabel = [...container.querySelectorAll('label')].find(label => label.textContent === 'Display Asset') as HTMLLabelElement
     expect(displayAssetLabel.control?.id).toBe('bk-display-asset')
     // Diagnostics are contextual: hidden until asked for from the overflow menu.
     expect(container.textContent).not.toContain('Personalization diagnostics')
@@ -214,10 +220,31 @@ describe('Brand Kit Settings states and accessibility', () => {
     await clickTab('Assets')
     const editor = container.querySelector('.bk-assets-editor')!
     // Two groups: Canvas branding, and one Linked assets group holding a row for each of the nine asset roles.
-    expect([...editor.querySelectorAll(':scope > .drc-group[data-drc-depth="1"] > .drc-header')].map(header => header.textContent)).toEqual(['Canvas branding', 'Linked assets'])
+    expect([...editor.querySelectorAll(':scope > .drc-group[data-drc-depth="0"] > .drc-header')].map(header => header.textContent)).toEqual(['Canvas branding', 'Linked assets'])
     expect([...editor.querySelectorAll('.bk-asset-row')].map(row => row.getAttribute('data-asset-role'))).toEqual(['primaryLogo', 'secondaryLogo', 'wordmark', 'monogram', 'keyArt', 'watermark', 'texture', 'background', 'paletteSource'])
     expect(editor.querySelectorAll('.bk-asset-row .drc-group')).toHaveLength(0)
     expect(container.querySelector('#bk-display-asset')?.closest('.dv-underline-dropdown')).toBeTruthy()
+  })
+
+  it('shows each file in the media picker, with the filter beside the search', async () => {
+    const kit = makeKit()
+    const addAsset = vi.fn(async () => null)
+    useBrandKitStore.setState({ currentUserId: 'user-a', kits: [kit], activeKit: kit, assetsByKitId: { [kit.id]: [] }, loading: false, syncing: false, addAsset, loadAssetsForKit: vi.fn(async () => []) })
+    useMediaStore.setState({ items: [{ id: 'm1', dbId: 'db-1', type: 'image', name: 'logo.svg', title: 'Tour logo', mediaRole: 'logo', tags: [], metadata: {}, url: 'blob:logo' }] as never })
+    await render(<BrandKitSettingsPanel />)
+    await clickTab('Assets')
+    await act(async () => container.querySelector<HTMLButtonElement>('[data-asset-role="primaryLogo"] button')!.click())
+
+    const picker = container.querySelector('.bk-picker')!
+    expect(picker.querySelector('.bk-picker-toolbar .dv-library-search-row')).not.toBeNull()
+    expect(picker.querySelector('.bk-picker-toolbar .bk-picker-filter')?.textContent).toContain('All media')
+    const card = picker.querySelector<HTMLButtonElement>('.bk-media-card')!
+    // A plain card, not an icon chip (which would hide the thumbnail and name).
+    expect(card.classList.contains('dv-icon-chip')).toBe(false)
+    expect(card.querySelector('img')).not.toBeNull()
+    expect(card.querySelector('strong')?.textContent).toBe('Tour logo')
+    await act(async () => card.click())
+    expect(addAsset).toHaveBeenCalledWith(expect.objectContaining({ media_item_id: 'db-1', asset_role: 'primaryLogo' }))
   })
 
   it('keeps Settings navigation keyboard accessible and preserves Escape closing', async () => {

@@ -1,6 +1,6 @@
 import { useRekordboxLinkStore, type RekordboxLinkDeck, type RekordboxLinkState } from '../../../../features/stagelessLink/rekordboxLinkStore'
 import { Badge } from '../controls/Badge'
-import { NoticeCard } from '../controls/NoticeCard'
+import { DrawerNotice } from '../../shared/DrawerNotice'
 import { DASH, NO_TIME, clock, signed, level, onOff, linkStatusText } from './linkTelemetryDisplay'
 import { LinkTrackVisual } from './LinkTrackVisual'
 import { useLinkDeckView } from './useLinkDeckView'
@@ -87,13 +87,19 @@ export function RekordboxDecksPanel() {
   return (
     <div className="rb-decks-panel" aria-label="Live Rekordbox decks">
       {!connected ? (
-        <NoticeCard title="Rekordbox connection" tone={link.status === 'error' || link.status === 'permission-missing' ? 'warning' : 'info'}>
-          {linkStatusText(link)}. Deck values will appear when Link receives a supported session.
-        </NoticeCard>
+        <>
+          <p className="rb-decks-empty" role="status">{linkStatusText(link)}</p>
+          <DrawerNotice title="Rekordbox connection" tone={link.status === 'error' || link.status === 'permission-missing' ? 'warning' : 'info'}>
+            {linkStatusText(link)}. Deck values will appear when Link receives a supported session.
+          </DrawerNotice>
+        </>
       ) : !link.layoutSupported ? (
-        <NoticeCard title="Unsupported Rekordbox layout" tone="warning">
-          Only 2Deck Horizontal has been tested. Switch to that layout to display deck values here.
-        </NoticeCard>
+        <>
+          <p className="rb-decks-empty" role="status">Unsupported Rekordbox layout</p>
+          <DrawerNotice title="Unsupported Rekordbox layout" tone="warning">
+            Only 2Deck Horizontal has been tested. Switch to that layout to display deck values here.
+          </DrawerNotice>
+        </>
       ) : (
         <div className="rb-decks-grid">
           <DeckColumn number={1} deck={link.decks.find(deck => deck.deck === 1)} />

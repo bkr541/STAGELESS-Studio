@@ -1,10 +1,12 @@
-import { ToggleRow, TextInputRow, SelectRow } from '../../../components/vyzualz/react/ReactControlRows'
-import { DualRailCollapsible, DualRailNestedScope } from '../../../components/vyzualz/react/DualRailCollapsible'
+import { Collapsible, ToggleRow, TextInputRow, SelectRow } from '../../../components/vyzualz/react/ReactControlRows'
+import { DualRailCollapsible } from '../../../components/vyzualz/react/DualRailCollapsible'
+import { SettingsActionRow } from '../../../components/vyzualz/settings/SettingsActionRow'
+import { PostedNotice } from '../../../components/vyzualz/shared/PostedNotice'
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
 import { UnderlineTabs } from '../../../components/vyzualz/react/controls/UnderlineTabs'
 import { ContextActionMenu, type ContextActionMenuItem } from '../../../components/vyzualz/context-menu/ContextActionMenu'
 import { AppIcon } from '../../../components/shared/icons/AppIcon'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { getProfile } from '../../../lib/profileDb'
 import { createSignedMediaUrl } from '../../../lib/mediaDb'
@@ -40,11 +42,12 @@ function formatTimestamp(value: string | null | undefined): string {
 }
 
 
-function ExtractedPalettePanel({
+function ExtractedPaletteGroup({
   analysis,
   selectedCandidate,
   analysisState,
   sourceName,
+  sourceSelect,
   onSelectCandidate,
   onRestore,
   onReanalyze,
@@ -53,70 +56,77 @@ function ExtractedPalettePanel({
   selectedCandidate: BrandPaletteCandidateId
   analysisState: 'idle' | 'analyzing' | 'error'
   sourceName: string | null
+  /** The source chooser, when there is more than one source. */
+  sourceSelect: ReactNode
   onSelectCandidate: (id: BrandPaletteCandidateId) => void
   onRestore: () => void
   onReanalyze: () => void
 }) {
+  const source = sourceName ? `Source: ${sourceName}.` : 'Choose a palette-source asset to extract colors.'
+  const analyzed = analysis
+    ? ` Analyzed ${formatTimestamp(analysis.metadata.analyzedAt)} (${analysis.metadata.sampledPixels.toLocaleString()} pixels, algorithm ${analysis.metadata.algorithmVersion}).`
+    : ' Not analyzed yet; you can still set your brand colors by hand.'
   return (
-    <div className="bk-analysis-panel">
-      <div className="bk-section-heading">
-        <div>
-          <h3>Palette extraction</h3>
-          <p>{sourceName ? `Source: ${sourceName}` : 'Choose a palette-source asset to extract colors.'}</p>
-        </div>
-        <IconChipButton type="button" onClick={onReanalyze} disabled={!sourceName || analysisState === 'analyzing'}>
-          {analysisState === 'analyzing' ? 'Analyzing…' : 'Re-run analysis'}
-        </IconChipButton>
-      </div>
+    <Collapsible label="Palette Extraction" bodyClassName="vsm-settings-columns">
+      {sourceSelect}
+      <SettingsActionRow
+        label="Analyze Palette"
+        icon={<AppIcon kind="sync" size={16} />}
+        title={analysisState === 'analyzing' ? 'Analyzing…' : 'Run analysis'}
+        onClick={onReanalyze}
+        disabled={!sourceName || analysisState === 'analyzing'}
+        description={analysisState === 'analyzing' ? 'Analyzing…' : `${source}${analyzed}`}
+        descriptionRole="status"
+      />
       {analysisState === 'error' && (
-        <div className="bk-inline-warning" role="alert">
-          Palette analysis failed. Your manual palette remains available and unchanged.
-        </div>
+        <PostedNotice tone="error" title="Palette analysis failed" message="Your manual palette remains available and unchanged." />
       )}
-      {analysis ? (
+      {analysis && (
         <>
-          <div className="bk-analysis-meta">
-            <span>Algorithm {analysis.metadata.algorithmVersion}</span>
-            <span>Analyzed {formatTimestamp(analysis.metadata.analyzedAt)}</span>
-            <span>{analysis.metadata.sampledPixels.toLocaleString()} sampled pixels</span>
+          <SettingsActionRow
+            label="Restore Colors"
+            icon={<AppIcon kind="undo" size={16} />}
+            onClick={onRestore}
+            description={`Apply the ${CANDIDATE_LABELS[selectedCandidate]} palette to your brand colors again.`}
+          />
+          <div className="rv-ctrl-row bk-span-row">
+            <span className="rv-ctrl-label">Palette Options</span>
+            <div className="bk-candidate-grid">
+              {BRAND_PALETTE_CANDIDATE_IDS.map(id => {
+                const selected = selectedCandidate === id
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`bk-candidate${selected ? ' bk-candidate--selected' : ''}`}
+                    aria-pressed={selected}
+                    onClick={() => onSelectCandidate(id)}
+                  >
+                    <strong>{CANDIDATE_LABELS[id]}</strong>
+                    <span className="bk-candidate-swatches" aria-hidden="true">
+                      {Object.values(analysis.candidates[id]).map((color, index) => <i key={index} style={{ background: color }} />)}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
-          <div className="bk-extracted-swatches" aria-label="Extracted color swatches">
-            {analysis.swatches.map(swatch => (
-              <div key={`${swatch.hex}-${swatch.population}`} className="bk-extracted-swatch">
-                <span style={{ background: swatch.hex }} aria-hidden="true" />
-                <strong>{swatch.hex}</strong>
-                <small>{Math.round(swatch.weight * 100)}%</small>
-              </div>
-            ))}
+          <div className="rv-ctrl-row bk-span-row">
+            <span className="rv-ctrl-label">Extracted Colors</span>
+            <div className="bk-extracted-swatches" aria-label="Extracted color swatches">
+              {analysis.swatches.map(swatch => (
+                <div key={`${swatch.hex}-${swatch.population}`} className="bk-extracted-swatch">
+                  <span style={{ background: swatch.hex }} aria-hidden="true" />
+                  <strong>{swatch.hex}</strong>
+                  <small>{Math.round(swatch.weight * 100)}%</small>
+                </div>
+              ))}
+            </div>
           </div>
-          <div className="bk-candidate-grid">
-            {BRAND_PALETTE_CANDIDATE_IDS.map(id => {
-              const palette = analysis.candidates[id]
-              const selected = selectedCandidate === id
-              return (
-                <IconChipButton
-                  key={id}
-                  type="button"
-                  className={`bk-candidate${selected ? ' bk-candidate--selected' : ''}`}
-                  tone={selected ? 'primary' : 'default'}
-                  aria-pressed={selected}
-                  onClick={() => onSelectCandidate(id)}
-                >
-                  <strong>{CANDIDATE_LABELS[id]}</strong>
-                  <span className="bk-candidate-swatches" aria-hidden="true">
-                    {Object.values(palette).map((color, index) => <i key={index} style={{ background: color }} />)}
-                  </span>
-                </IconChipButton>
-              )
-            })}
-          </div>
-          {analysis.metadata.warnings.map(warning => <div key={warning} className="bk-inline-warning">{warning}</div>)}
-          <IconChipButton type="button" onClick={onRestore}>Restore colors from {CANDIDATE_LABELS[selectedCandidate]}</IconChipButton>
+          {analysis.metadata.warnings.map(warning => <PostedNotice key={warning} tone="warning" title="Palette analysis warning" message={warning} />)}
         </>
-      ) : (
-        <div className="bk-state">No extraction snapshot yet. You can still create and save a manual semantic palette.</div>
       )}
-    </div>
+    </Collapsible>
   )
 }
 
@@ -131,34 +141,26 @@ const BRAND_KIT_TABS: ReadonlyArray<{ id: BrandKitTab; label: string }> = [
 
 /** This kit's own cloud state; the library cards and the detail footer read it independently of every other kit. */
 function KitSyncStatus({ kit, isActive }: { kit: BrandKit; isActive: boolean }) {
-  const { entry, loading, error, usingCachedActiveKit, refresh, clearError } = useBrandKitStore(useShallow(state => ({
+  const { entry, error, usingCachedActiveKit, refresh, clearError } = useBrandKitStore(useShallow(state => ({
     entry: state.kitSync[kit.id],
-    loading: state.loading,
     error: state.error,
     usingCachedActiveKit: state.usingCachedActiveKit,
     refresh: state.refresh,
     clearError: state.clearError,
   })))
   const failed = entry?.status === 'error' || Boolean(error && !entry)
-  const label = loading ? 'Loading from cloud'
-    : entry?.status === 'syncing' ? 'Syncing changes'
-      : entry?.status === 'error' ? 'Sync failed'
-        : usingCachedActiveKit && isActive ? 'Using cached Brand Kit'
-          : entry?.status === 'synced' ? 'Cloud synced'
-            : 'Not synced'
-  const detail = entry?.error ?? (failed ? error : null)
   // The routine states (Cloud synced, Last synced, Syncing, Not synced) are not shown; a failure still is, with its Retry.
   if (!failed) return null
+  const detail = entry?.error ?? error
   return (
-    <div className={`bk-sync-status vsm-settings-detail${failed ? ' vsm-settings-detail--error' : ''}`} role="status" aria-live="polite">
-      <span className={`bk-sync-dot bk-sync-dot--${failed ? 'error' : entry?.status === 'syncing' || loading ? 'syncing' : entry?.status === 'synced' ? 'synced' : 'idle'}`} aria-hidden="true" />
-      <span>{label}</span>
-      {(detail || entry?.lastSyncedAt) && <span>{detail ?? `Last synced ${formatTimestamp(entry?.lastSyncedAt)}`}</span>}
-      {failed && (
-        <IconChipButton type="button" onClick={() => { clearError(); void refresh() }}>
-          Retry
-        </IconChipButton>
-      )}
+    <div className="bk-sync-status">
+      <SettingsActionRow
+        label="Retry Cloud Sync"
+        icon={<AppIcon kind="sync" size={16} />}
+        onClick={() => { clearError(); void refresh() }}
+        description={`${usingCachedActiveKit && isActive ? 'Using cached Brand Kit. ' : 'Sync failed. '}${detail ?? ''}`}
+        descriptionRole="status"
+      />
     </div>
   )
 }
@@ -179,10 +181,6 @@ function BrandPreview({ kit, isActive }: { kit: BrandKit; isActive: boolean }) {
       <span className="bk-preview-caption">{isActive ? 'Live Brand Preview' : 'Brand Preview · not active in your performance'}</span>
     </div>
   )
-}
-
-function OverviewSummaryRow({ label, value }: { label: string; value: string }) {
-  return <div className="bk-summary-row"><dt>{label}</dt><dd>{value}</dd></div>
 }
 
 function downloadKitExport(kit: BrandKit, assets: BrandKitAssetWithMedia[]) {
@@ -374,7 +372,7 @@ export function BrandKitSettingsPanel() {
       }
       await patchKit({ extractedPalette: analysis, extractionMetadata: analysis.metadata })
       setAnalysisState('idle')
-      setNotice('Palette analysis updated. Your current manual palette was preserved.')
+      setNotice('Your current manual palette was preserved.')
     } catch (caught) {
       if (sourceMediaItem) {
         await updateMediaMetadata(sourceMediaItem.id, {
@@ -538,19 +536,19 @@ export function BrandKitSettingsPanel() {
 
           {showDiagnostics && (
             <div className="bk-diagnostics-panel">
-              <DualRailNestedScope><BrandPersonalizationDiagnostics defaultOpen /></DualRailNestedScope>
-              <IconChipButton type="button" onClick={() => setShowDiagnostics(false)}>Close diagnostics</IconChipButton>
+              <BrandPersonalizationDiagnostics defaultOpen />
+              <SettingsActionRow label="Close Diagnostics" icon={<AppIcon kind="close" size={16} />} onClick={() => setShowDiagnostics(false)} />
             </div>
           )}
 
-          {/* The Overview groups are parent groups, like the Inspector's: icon, window-title header, no card. The other tabs' groups sit under the tab row. */}
+          {/* Every tab's top-level groups are parent groups (icon, window-title header), laid out like System Settings. */}
           {tab === 'overview' && (
             <>
-              <DualRailCollapsible label="Personalization" className="bk-overview-group" defaultOpen={false}>
+              <DualRailCollapsible label="Personalization" className="bk-overview-group" bodyClassName="vsm-settings-columns" defaultOpen={false}>
                 <ToggleRow
                   value={kit.autoApply}
                   onChange={autoApply => void patchKit({ autoApply })}
-                  label="Automatic visual personalization"
+                  label="Automatic Visual Personalization"
                   description={isActive
                     ? 'Apply this kit at render and preview time. Turn it off to keep original scene palettes.'
                     : 'Applies at render and preview time once this kit is active. Turn it off to keep original scene palettes.'}
@@ -559,57 +557,64 @@ export function BrandKitSettingsPanel() {
                 <ToggleRow
                   value={kit.useForAppAccent}
                   onChange={useForAppAccent => void patchKit({ useForAppAccent })}
-                  label="Use for application accents"
+                  label="Use for Application Accents"
                   description="Use the Brand Kit primary color for selected STAGELESS interface accents while this kit is active."
                   disabled={syncing}
                 />
               </DualRailCollapsible>
-              <DualRailCollapsible label="Brand Assets" className="bk-overview-group" defaultOpen={false}>
-                {loadingAssetsForKitId === kit.id ? <div className="bk-state" role="status">Loading linked assets…</div> : (
-                  <dl className="bk-summary">
-                    {assets.length === 0
-                      ? <OverviewSummaryRow label="Linked assets" value="None yet" />
-                      : assets.map(asset => <OverviewSummaryRow key={asset.id} label={BRAND_ASSET_ROLE_LABELS[asset.role]} value={items.find(item => item.dbId === asset.mediaItemId)?.name ?? asset.media?.name ?? 'Missing media'} />)}
-                  </dl>
-                )}
-                <IconChipButton type="button" onClick={() => setTab('assets')}>Manage assets</IconChipButton>
+              <DualRailCollapsible label="Brand Assets" className="bk-overview-group" bodyClassName="vsm-settings-columns" defaultOpen={false}>
+                <SettingsActionRow
+                  label="Linked Assets"
+                  icon={<AppIcon kind="folder" size={16} />}
+                  title="Manage assets"
+                  onClick={() => setTab('assets')}
+                  description={loadingAssetsForKitId === kit.id ? 'Loading linked assets…'
+                    : assets.length === 0 ? 'None yet.'
+                      : assets.map(asset => `${BRAND_ASSET_ROLE_LABELS[asset.role]}: ${items.find(item => item.dbId === asset.mediaItemId)?.name ?? asset.media?.name ?? 'Missing media'}`).join(' · ')}
+                />
               </DualRailCollapsible>
-              <DualRailCollapsible label="Engine Configuration" className="bk-overview-group" defaultOpen={false}>
-                <dl className="bk-summary">
-                  {BRAND_KIT_ENGINES.map(engine => {
-                    const rule = effectiveBrandKitEngineRule(kit, engine.id)
-                    return <OverviewSummaryRow key={engine.id} label={engine.label} value={`${BRAND_KIT_MODE_LABELS[rule.mode]} · ${Math.round(rule.strength * 100)}%`} />
-                  })}
-                </dl>
-                <IconChipButton type="button" onClick={() => setTab('engines')}>Configure engines</IconChipButton>
+              <DualRailCollapsible label="Engine Configuration" className="bk-overview-group" bodyClassName="vsm-settings-columns" defaultOpen={false}>
+                {BRAND_KIT_ENGINES.map(engine => {
+                  const rule = effectiveBrandKitEngineRule(kit, engine.id)
+                  return (
+                    <SettingsActionRow
+                      key={engine.id}
+                      label={engine.label}
+                      icon={<AppIcon kind="settings" size={16} />}
+                      title={`Configure ${engine.label}`}
+                      onClick={() => setTab('engines')}
+                      description={`${BRAND_KIT_MODE_LABELS[rule.mode]} mode · ${Math.round(rule.strength * 100)}% strength.`}
+                    />
+                  )
+                })}
               </DualRailCollapsible>
             </>
           )}
 
-          <DualRailNestedScope>
           {tab === 'assets' && (loadingAssetsForKitId === kit.id
-            ? <div className="bk-state" role="status">Loading linked assets…</div>
+            ? <p className="rv-ctrl-description" role="status">Loading linked assets…</p>
             : <BrandKitAssetsEditor kitId={kit.id} assets={assets} onPaletteAnalysis={applyAnalysis} />)}
 
           {tab === 'palette' && (
             <div className="bk-palette-tab">
-              {paletteSources.length > 1 && (
-                <SelectRow
-                  id="bk-palette-source"
-                  label="Palette source to analyze"
-                  value={selectedSource?.id ?? ''}
-                  onChange={setSelectedSourceAssetId}
-                  options={paletteSources.map(source => ({
-                    value: source.id,
-                    label: items.find(item => item.dbId === source.mediaItemId)?.name ?? source.media?.name ?? 'Missing media',
-                  }))}
-                />
-              )}
-              <ExtractedPalettePanel
+              <ExtractedPaletteGroup
                 analysis={kit.extractedPalette}
                 selectedCandidate={selectedCandidate}
                 analysisState={analysisState}
                 sourceName={sourceMediaItem?.title || sourceMediaItem?.name || selectedSource?.media?.name || null}
+                sourceSelect={paletteSources.length > 1 && (
+                  <SelectRow
+                    id="bk-palette-source"
+                    label="Palette Source"
+                    value={selectedSource?.id ?? ''}
+                    onChange={setSelectedSourceAssetId}
+                    description="The artwork to analyze."
+                    options={paletteSources.map(source => ({
+                      value: source.id,
+                      label: items.find(item => item.dbId === source.mediaItemId)?.name ?? source.media?.name ?? 'Missing media',
+                    }))}
+                  />
+                )}
                 onSelectCandidate={id => {
                   setSelectedCandidate(id)
                   const palette = kit.extractedPalette?.candidates[id]
@@ -621,17 +626,18 @@ export function BrandKitSettingsPanel() {
                 }}
                 onReanalyze={() => void reanalyze()}
               />
-              {notice && <div className="bk-inline-success" role="status">{notice}</div>}
-              <BrandKitPaletteEditor
-                palette={kit.palette}
-                resetPalette={kit.extractedPalette?.candidates[selectedCandidate] ?? DEFAULT_BRAND_PALETTE}
-                onChange={palette => void patchKit({ palette })}
-              />
+              {notice && <PostedNotice tone="success" title="Palette analysis updated" message={notice} />}
+              <Collapsible label="Brand Colors">
+                <BrandKitPaletteEditor
+                  palette={kit.palette}
+                  resetPalette={kit.extractedPalette?.candidates[selectedCandidate] ?? DEFAULT_BRAND_PALETTE}
+                  onChange={palette => void patchKit({ palette })}
+                />
+              </Collapsible>
             </div>
           )}
 
           {tab === 'engines' && <BrandKitEngineControls kit={kit} onChange={engineRules => void patchKit({ engineRules })} />}
-          </DualRailNestedScope>
           <KitSyncStatus kit={kit} isActive={isActive} />
         </div>
       </section>

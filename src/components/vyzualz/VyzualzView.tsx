@@ -9,6 +9,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useState } fro
 import { useLyricsStore } from '../../stores/lyricsStore'
 import { LyricRuntimePreviewIndicator } from '../../features/lyrics/components/LyricRuntimePreviewIndicator'
 import { NotificationPageProvider } from '../../stores/notificationStore'
+import type { AppPageId } from '../../stores/pageActivityStore'
 import { useRekordboxLinkRuntime } from '../../features/stagelessLink/rekordboxLinkStore'
 import { RekordboxSyncPrompt } from '../../features/rekordboxLibrary/RekordboxSyncPrompt'
 import { UnsavedLyricChangesDialog } from '../../features/lyrics/components/UnsavedLyricChangesDialog'
@@ -47,6 +48,15 @@ const LyricManagerView = lazy(() =>
   import('../../features/lyrics/LyricManagerView').then(module => ({ default: module.LyricManagerView })),
 )
 
+const NOTIFICATION_PAGE_BY_VIEW: Partial<Record<AppView, AppPageId>> = {
+  react: 'react',
+  showManager: 'show-manager',
+  performanceManager: 'performance-manager',
+  presetManager: 'preset-manager',
+  admin: 'admin',
+  media: 'media-manager',
+}
+
 function ManagedWorkspaceShell({
   appView,
   onAppViewChange,
@@ -60,24 +70,26 @@ function ManagedWorkspaceShell({
   children?: React.ReactNode
 }) {
   const content = <>{reactHost}{appView === 'react' ? null : children}</>
-  if (FLOATING_APP_VIEWS[appView]) {
-    return (
-      <ApplicationWorkspaceFrame
-        appView={appView}
-        onAppViewChange={onAppViewChange}
-      >
-        {content}
-      </ApplicationWorkspaceFrame>
-    )
-  }
-
+  // The shell's own UI (the sidebar's Settings pop-up) and app-wide notices report to the open page's Notifications.
   return (
-    <div className="az-root">
-      <div className="az-shell">
-        <VyzualzSidebar appView={appView} onAppViewChange={onAppViewChange} />
-        {content}
-      </div>
-    </div>
+    <NotificationPageProvider value={NOTIFICATION_PAGE_BY_VIEW[appView] ?? 'lyric-manager'}>
+      <RekordboxSyncPrompt />
+      {FLOATING_APP_VIEWS[appView] ? (
+        <ApplicationWorkspaceFrame
+          appView={appView}
+          onAppViewChange={onAppViewChange}
+        >
+          {content}
+        </ApplicationWorkspaceFrame>
+      ) : (
+        <div className="az-root">
+          <div className="az-shell">
+            <VyzualzSidebar appView={appView} onAppViewChange={onAppViewChange} />
+            {content}
+          </div>
+        </div>
+      )}
+    </NotificationPageProvider>
   )
 }
 
@@ -156,7 +168,6 @@ export function VyzualzView({ initialAppView = DEFAULT_PERFORMANCE_VIEW }: Props
           <div style={{ flex: 1, overflow: 'hidden' }}>
             <Suspense fallback={<WorkspaceLoader label="React View" />}>
               <NotificationPageProvider value="react">
-                <RekordboxSyncPrompt />
                 <ReactView
                   onOpenMediaManager={() => requestAppViewChange('media')}
                   onOpenLyricManager={openLyricManager}
