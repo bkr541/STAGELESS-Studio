@@ -23,7 +23,7 @@ export interface TrackOverviewCue {
   color: string
 }
 
-const HOT_FALLBACK = '#3ad6c5'
+export const HOT_FALLBACK = '#3ad6c5'
 const MEMORY_FALLBACK = '#e0526f'
 
 /** Rekordbox cues as the Overview shows them: hot cues by slot, then memory cues and loops, in time order. */
@@ -68,6 +68,49 @@ function ExtraLane({ label, icon, kind, children }: { label: string; icon: AppIc
     <span className="rv-timeline-lane-icon" title={label}><AppIcon kind={icon} size={16} /><span>{label}</span></span>
     <div className="lmv-track-timeline-lane-body"><div className="lmv-track-timeline-lane-content">{children}</div></div>
   </div>
+}
+
+type TrackLyricCue = { id: string; startMs: number; endMs: number; text: string }
+
+/**
+ * The Track Timeline's hot cue, memory cue and lyric lanes. With `onSelect` the cue markers are buttons (Track Manager);
+ * without it they are read-only marks (the STAGELESS Link decks).
+ */
+export function TrackCueLanes({ cues, lyricCues, viewport, selectedId, buttonRef, onSelect }: {
+  cues: readonly TrackOverviewCue[]
+  lyricCues: readonly TrackLyricCue[]
+  viewport: TimelineViewport
+  selectedId?: string | null
+  buttonRef?(cueId: string): { current: HTMLButtonElement | null }
+  onSelect?(cue: TrackOverviewCue): void
+}) {
+  const mark = (cue: TrackOverviewCue, className: string, label: string, title: string | undefined, children?: ReactNode) => {
+    const props = {
+      className: `${className}${selectedId === cue.id ? ' is-selected' : ''}`,
+      style: { left: `${pct(cue.startSec, viewport)}%`, '--cue-color': cue.color } as CSSProperties,
+      'aria-label': `${label} ${cue.name}, ${formatCueClock(cue.startSec)}`,
+    }
+    return onSelect
+      ? <button key={cue.id} ref={buttonRef?.(cue.id)} type="button" {...props} title={title} onClick={() => onSelect(cue)}>{children}</button>
+      : <span key={cue.id} role="img" {...props} title={title ?? cue.name}>{children}</span>
+  }
+  return <>
+    <ExtraLane label="Hot Cues" icon="cue" kind="hot">
+      {cues.filter(cue => cue.kind === 'hot' && inView(cue.startSec, viewport)).map(cue => mark(cue, 'tmv-hot-cue', `Hot cue ${cue.slot ?? ''}`, undefined,
+        <><span className="tmv-hot-cue-flag">{cue.slot ?? '•'}</span><span className="tmv-hot-cue-name">{cue.name}</span></>))}
+    </ExtraLane>
+    <ExtraLane label="Memory" icon="cue" kind="memory">
+      {cues.filter(cue => cue.kind !== 'hot' && inView(cue.startSec, viewport)).map(cue => mark(cue,
+        `tmv-memory-cue${cue.kind === 'loop' ? ' tmv-memory-cue--loop' : ''}`, cue.kind === 'loop' ? 'Loop' : 'Memory cue', cue.name))}
+    </ExtraLane>
+    <ExtraLane label="Lyrics" icon="lyrics" kind="lyrics">
+      {lyricCues.filter(cue => cue.endMs / 1000 >= viewport.startSec && cue.startMs / 1000 <= viewport.endSec).map(cue => {
+        const left = Math.max(0, pct(cue.startMs / 1000, viewport))
+        const right = Math.min(100, pct(cue.endMs / 1000, viewport))
+        return <span key={cue.id} className="tmv-lyric-bar" style={{ left: `${left}%`, width: `${Math.max(0.4, right - left)}%` }} title={cue.text} />
+      })}
+    </ExtraLane>
+  </>
 }
 
 function OverviewStrip({ durationSec, peaks, loading, cues, viewport, focusSec, onFocus }: {
@@ -159,7 +202,7 @@ interface Props {
   peaks: number[] | null
   peaksLoading: boolean
   cues: readonly TrackOverviewCue[]
-  lyricCues: readonly { id: string; startMs: number; endMs: number; text: string }[]
+  lyricCues: readonly TrackLyricCue[]
   /** Read-only facts shown as chips under the track header. */
   facts: readonly { label: string; tone?: 'accent' | 'neutral' | 'source' }[]
   zoom: number
@@ -211,8 +254,6 @@ export function TrackOverviewWorkstation({
   const [editing, setEditing] = useState(false)
   useEffect(() => { setEditing(false) }, [track.dbId])
   const editRef = useRef<HTMLButtonElement>(null)
-  const hot = cues.filter(cue => cue.kind === 'hot')
-  const memory = cues.filter(cue => cue.kind !== 'hot')
 
   return <div className="tmv-workstation">
     <div className="tmv-facts" aria-label="Track facts">
@@ -239,33 +280,8 @@ export function TrackOverviewWorkstation({
         waveformPeaks={peaks}
         waveformLoading={peaksLoading}
         onSeek={moveTo}
-        cueTimeline={<>
-          <ExtraLane label="Hot Cues" icon="cue" kind="hot">
-            {hot.filter(cue => inView(cue.startSec, viewport)).map(cue => (
-              <button key={cue.id} ref={anchor(`lane-${cue.id}`)} type="button"
-                className={`tmv-hot-cue${selected?.id === cue.id && selected.from === 'lane' ? ' is-selected' : ''}`}
-                style={{ left: `${pct(cue.startSec, viewport)}%`, '--cue-color': cue.color } as CSSProperties}
-                aria-label={`Hot cue ${cue.slot ?? ''} ${cue.name}, ${formatCueClock(cue.startSec)}`} onClick={() => select(cue, 'lane')}>
-                <span className="tmv-hot-cue-flag">{cue.slot ?? '•'}</span><span className="tmv-hot-cue-name">{cue.name}</span>
-              </button>
-            ))}
-          </ExtraLane>
-          <ExtraLane label="Memory" icon="cue" kind="memory">
-            {memory.filter(cue => inView(cue.startSec, viewport)).map(cue => (
-              <button key={cue.id} ref={anchor(`lane-${cue.id}`)} type="button"
-                className={`tmv-memory-cue${cue.kind === 'loop' ? ' tmv-memory-cue--loop' : ''}${selected?.id === cue.id && selected.from === 'lane' ? ' is-selected' : ''}`}
-                style={{ left: `${pct(cue.startSec, viewport)}%`, '--cue-color': cue.color } as CSSProperties}
-                aria-label={`${cue.kind === 'loop' ? 'Loop' : 'Memory cue'} ${cue.name}, ${formatCueClock(cue.startSec)}`} title={cue.name} onClick={() => select(cue, 'lane')} />
-            ))}
-          </ExtraLane>
-          <ExtraLane label="Lyrics" icon="lyrics" kind="lyrics">
-            {lyricCues.filter(cue => cue.endMs / 1000 >= viewport.startSec && cue.startMs / 1000 <= viewport.endSec).map(cue => {
-              const left = Math.max(0, pct(cue.startMs / 1000, viewport))
-              const right = Math.min(100, pct(cue.endMs / 1000, viewport))
-              return <span key={cue.id} className="tmv-lyric-bar" style={{ left: `${left}%`, width: `${Math.max(0.4, right - left)}%` }} title={cue.text} />
-            })}
-          </ExtraLane>
-        </>}
+        cueTimeline={<TrackCueLanes cues={cues} lyricCues={lyricCues} viewport={viewport}
+          selectedId={selected?.from === 'lane' ? selected.id : null} buttonRef={id => anchor(`lane-${id}`)} onSelect={cue => select(cue, 'lane')} />}
         toolbar={<div className="tmv-zoom-row">
           <span className="tmv-zoom-note">{loaded ? 'Scroll over the lanes to zoom' : 'Not on the deck: clicks move the timeline only'} · {zoom.toFixed(1)}×</span>
           <IconChipButton aria-label="Zoom out" onClick={() => onZoomChange(Math.max(1, zoom / 1.5))} disabled={zoom <= 1}>−</IconChipButton>

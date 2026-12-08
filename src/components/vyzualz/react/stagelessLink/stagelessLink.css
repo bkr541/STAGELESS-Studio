@@ -10,9 +10,9 @@
 .sl-recording { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; margin-left: 16px; font: 700 9px/1 var(--type-dock-family, sans-serif); letter-spacing: .1em; text-transform: uppercase; color: #f98b7d; }
 .sl-recording i { width: 6px; height: 6px; border-radius: 50%; background: #f98b7d; }
 .sl-warning { margin: 0; padding: 8px 10px; border: 1px solid rgba(228, 182, 106, .4); border-radius: 6px; font: 400 11px/1.4 var(--type-dock-family, sans-serif); color: #e4b66a; }
-/* Deck | Master | Deck, all one height. */
+/* The two decks side by side, one height; Master on its own row beneath them, centred. */
 .sl-root > * { flex-shrink: 0; }
-.sl-decks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, .7fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.sl-decks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
 @media (max-width: 900px) { .sl-decks { grid-template-columns: minmax(0, 1fr); } }
 .sl-panel { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid rgba(154, 178, 188, .3); border-radius: 8px; background: #151a1d; }
 .sl-panel-head { padding: 13px 18px; background: #252b32; }
@@ -24,7 +24,12 @@
 .sl-bpm-value { font: 700 28px/1 var(--type-dock-family, sans-serif); color: #5fc3da; }
 .sl-progress, .sl-bar { display: block; height: 5px; flex-shrink: 0; background: rgba(154, 178, 188, .24); overflow: hidden; }
 .sl-progress i, .sl-bar i { display: block; height: 100%; background: #5fc3da; }
-/* The whole-track view: waveform, bar grid, phrases, lyrics. */
+/* Track Manager's Track Timeline on a deck. Nothing on it seeks or opens, so it takes no pointer cursor. The empty state is the same height. */
+.sl-timeline { --az-font: var(--font-ui); min-width: 0; }
+.sl-timeline .lmv-track-timeline-lanes { margin-top: 0; }
+.sl-timeline .lmv-track-timeline-reference-lanes, .sl-timeline .tmv-hot-cue, .sl-timeline .tmv-memory-cue { cursor: default; }
+.sl-timeline--empty { display: flex; align-items: center; justify-content: center; height: 200px; border-radius: 6px; background: #090d0f; text-align: center; }
+/* The condensed whole-track view of the React view's Rekordbox Decks tab. */
 .sl-visual { height: 192px; padding: 8px 10px 14px; border-radius: 6px; background: #090d0f; }
 .sl-visual--empty { display: flex; align-items: center; justify-content: center; text-align: center; }
 .sl-visual-lanes { position: relative; display: flex; flex-direction: column; gap: 8px; height: 100%; }
@@ -47,8 +52,12 @@
 .sl-metric-label { font: 400 11px/1 var(--type-dock-family, sans-serif); letter-spacing: .03em; color: rgba(196, 207, 211, .78); }
 .sl-metric-value { font: 700 13px/1 var(--type-dock-family, sans-serif); font-variant-numeric: tabular-nums; color: #e8f4f8; }
 .sl-cues { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.sl-cues li { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; padding: 9px 11px; border: 1px solid rgba(154, 178, 188, .34); border-radius: 5px; font: 400 11px/1 var(--type-dock-family, sans-serif); font-variant-numeric: tabular-nums; color: #e8f4f8; }
-.sl-cues b { font-weight: 400; color: #7fd4ab; }
+/* Track Manager's cue chips (.tmv-cue-chip), four across; they show Rekordbox's values and are not clickable here. */
+.sl-cues .tmv-cue-chip { min-width: 0; cursor: default; }
+.sl-cues .tmv-cue-chip:hover { background: rgba(255, 255, 255, .02); }
+.sl-cues .tmv-cue-chip-time { margin-left: auto; }
+.sl-cues .tmv-swatch { border: 1px solid rgba(154, 178, 188, .42); }
+.sl-cues [data-set] .tmv-swatch { border-color: transparent; }
 .sl-metadata summary { width: max-content; list-style: none; cursor: pointer; font: 400 11px/1 var(--type-dock-family, sans-serif); letter-spacing: .03em; color: rgba(196, 207, 211, .82); }
 .sl-metadata summary::-webkit-details-marker { display: none; }
 .sl-metadata summary::after { content: ' +'; }
@@ -57,11 +66,12 @@
 .sl-fact { min-width: 0; }
 .sl-fact dt { font: 400 9px/1 var(--type-dock-family, sans-serif); letter-spacing: .1em; text-transform: uppercase; color: rgba(196, 207, 211, .58); }
 .sl-fact dd { margin: 4px 0 0; overflow-wrap: anywhere; font: 700 12px/1.25 var(--type-dock-family, sans-serif); font-variant-numeric: tabular-nums; color: #e8f4f8; }
-/* Master column. */
-.sl-master .sl-panel-body { gap: 34px; padding-top: 22px; }
-.sl-control { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+/* Master row: its controls two across, so it fits under the decks. */
+.sl-master { grid-column: 1 / -1; justify-self: center; width: max(360px, 28%); max-width: 100%; }
+.sl-master .sl-panel-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 8px 18px; padding: 12px 18px; }
+.sl-control { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin-bottom: 2px; }
 .sl-control-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.sl-subhead { margin: 0; padding-top: 16px; border-top: 1px solid rgba(154, 178, 188, .24); font: 700 11px/1 var(--type-dock-family, sans-serif); letter-spacing: .04em; color: #e8f4f8; }
-.sl-session { margin-top: -18px; font: 400 11px/1 var(--type-dock-family, sans-serif); color: rgba(196, 207, 211, .82); }
-.sl-matches { margin-top: -10px; font: 400 11px/1 var(--type-dock-family, sans-serif); letter-spacing: .03em; color: #7fd4ab; }
+.sl-subhead { grid-column: 1 / -1; margin: 0; padding-top: 10px; border-top: 1px solid rgba(154, 178, 188, .24); font: 700 11px/1 var(--type-dock-family, sans-serif); letter-spacing: .04em; color: #e8f4f8; }
+.sl-session { font: 400 11px/1 var(--type-dock-family, sans-serif); color: rgba(196, 207, 211, .82); }
+.sl-matches { grid-column: 1 / -1; font: 400 11px/1 var(--type-dock-family, sans-serif); letter-spacing: .03em; color: #7fd4ab; }
 .sl-none { margin: 0; font: 400 10px/1.4 var(--type-dock-family, sans-serif); color: rgba(196, 207, 211, .58); }

@@ -34,6 +34,8 @@ interface Props {
   toolbar?: ReactNode
   cueTimeline?: ReactNode
   onKeyDown?: KeyboardEventHandler<HTMLElement>
+  /** Only the lanes and playhead, for a surface that already has its own heading (the STAGELESS Link decks). */
+  lanesOnly?: boolean
 }
 
 /** Track Section row: read-only, presentational — reuses Track Map's own
@@ -138,6 +140,7 @@ export function LyricTrackTimelineWindow({
   toolbar,
   cueTimeline,
   onKeyDown,
+  lanesOnly = false,
 }: Props) {
   const lanesRef = useRef<HTMLDivElement>(null)
   const playheadLayerRef = useRef<HTMLDivElement>(null)
@@ -221,36 +224,41 @@ export function LyricTrackTimelineWindow({
     </div>
   )
 
+  const lanes = (
+    <div ref={lanesRef} className={`lmv-track-timeline-lanes lmv-track-timeline-lanes--stacked rv-timeline-lanes${laneIconsExpanded ? ' rv-timeline-lanes--icons-expanded' : ''}`}>
+      <div
+        className="lmv-track-timeline-reference-lanes"
+        onPointerDown={onReferencePointerDown}
+        onPointerMove={onReferencePointerMove}
+        onPointerUp={endScrub}
+        onPointerCancel={endScrub}
+      >
+        {lane('lmv-track-timeline-lane--timing', null, <TimingRow viewport={viewport} />)}
+        {lane('lmv-track-timeline-lane--beatgrid', 'Beats', <BeatGridRow beatGrid={beatGrid} durationSec={durationSec} viewport={viewport} />, 'beats')}
+        {lane('lmv-track-timeline-lane--section', 'Sections', <TrackSectionRow sections={sections} viewport={viewport} />, 'sections')}
+        {lane('lmv-track-timeline-lane--waveform', 'Audio', (
+          <LyricWaveformCanvas
+            peaks={waveformPeaks}
+            loading={waveformLoading}
+            durationSec={durationSec}
+            currentTimeSec={currentSec}
+            viewport={viewport}
+          />
+        ), 'audio')}
+      </div>
+      {cueTimeline && <div className="lmv-track-timeline-cue-lanes">{cueTimeline}</div>}
+      <div ref={playheadLayerRef} className="lmv-track-timeline-playhead-layer" aria-hidden="true">
+        <div ref={playheadRef} className="lyric-cue-timeline__playhead" data-testid="lyric-playhead" />
+      </div>
+    </div>
+  )
+
+  if (lanesOnly) return lanes
   return (
     <section className="lmv-track-timeline-window" aria-label="Track Timeline" onKeyDown={onKeyDown}>
       <DualRailCollapsible label="Track Timeline" headerClassName="lmv-live-preview-header">
         {actions}
-        <div ref={lanesRef} className={`lmv-track-timeline-lanes lmv-track-timeline-lanes--stacked rv-timeline-lanes${laneIconsExpanded ? ' rv-timeline-lanes--icons-expanded' : ''}`}>
-          <div
-            className="lmv-track-timeline-reference-lanes"
-            onPointerDown={onReferencePointerDown}
-            onPointerMove={onReferencePointerMove}
-            onPointerUp={endScrub}
-            onPointerCancel={endScrub}
-          >
-            {lane('lmv-track-timeline-lane--timing', null, <TimingRow viewport={viewport} />)}
-            {lane('lmv-track-timeline-lane--beatgrid', 'Beats', <BeatGridRow beatGrid={beatGrid} durationSec={durationSec} viewport={viewport} />, 'beats')}
-            {lane('lmv-track-timeline-lane--section', 'Sections', <TrackSectionRow sections={sections} viewport={viewport} />, 'sections')}
-            {lane('lmv-track-timeline-lane--waveform', 'Audio', (
-              <LyricWaveformCanvas
-                peaks={waveformPeaks}
-                loading={waveformLoading}
-                durationSec={durationSec}
-                currentTimeSec={currentSec}
-                viewport={viewport}
-              />
-            ), 'audio')}
-          </div>
-          {cueTimeline && <div className="lmv-track-timeline-cue-lanes">{cueTimeline}</div>}
-          <div ref={playheadLayerRef} className="lmv-track-timeline-playhead-layer" aria-hidden="true">
-            <div ref={playheadRef} className="lyric-cue-timeline__playhead" data-testid="lyric-playhead" />
-          </div>
-        </div>
+        {lanes}
         {toolbar}
       </DualRailCollapsible>
     </section>

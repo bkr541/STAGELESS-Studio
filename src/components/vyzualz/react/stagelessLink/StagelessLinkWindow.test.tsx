@@ -32,7 +32,7 @@ describe('StagelessLinkWindow', () => {
     expect(host.textContent).not.toMatch(/Sample|\d{2}:\d{2}\.\d/)
 
     act(() => useRekordboxLinkStore.setState({ state: { status: 'connected', message: null, layout: '2Deck Horizontal', mode: 'PERFORMANCE', layoutSupported: true, master: { volume: 80, crossfader: 0, headphoneMix: 0, headphoneLevel: 50 }, decks: [deck(1), deck(2)], readMs: 47, updatedAt: 1 } }))
-    const [one, master, two] = [...host.querySelectorAll('.sl-decks > section')].map(section => section.textContent ?? '')
+    const [one, two, master] = [...host.querySelectorAll('.sl-decks > section')].map(section => section.textContent ?? '')
     for (const value of ['Track 1', '00:11.4', '-01:40.9', '110.0', '126.00', '11A', '−12.70%', 'WIDE', 'BPM sync', 'Headphone cue', 'Channel fader', '57', '-23', 'LOW', 'PLAYING', 'BAR — / BEAT —']) expect(one).toContain(value)
     for (const value of ['MASTER VOLUME', '80', 'CROSSFADER', 'HEADPHONE MIX', 'HEADPHONE LEVEL', '50', '2Deck Horizontal', 'PERFORMANCE']) expect(master).toContain(value)
     expect(two).toContain('Track 2'); expect(two).toContain('A00:48')
@@ -44,12 +44,16 @@ describe('StagelessLinkWindow', () => {
 
     // A deck whose track is in the library shows its phrases, lyric timing and bar counter.
     act(() => useRekordboxLinkStore.setState(s => ({ state: { ...s.state, decks: [deck(1, { libraryTrackId: 'lib' }), deck(2)] } })))
-    const [first, middle] = [...host.querySelectorAll('.sl-decks > section')]
+    const [first, , masterPanel] = [...host.querySelectorAll('.sl-decks > section')]
     expect(first!.textContent).toContain('BAR 6 / BEAT 3') // 11.4 s on a 120 BPM grid
     expect(first!.textContent).toContain('INTRO')
-    expect(first!.querySelector('.sl-lyric')?.getAttribute('title')).toBe('first line')
-    expect(first!.querySelectorAll('.sl-wave rect')).toHaveLength(3)
-    expect(middle!.textContent).toContain('LIBRARY MATCHES · 1')
+    // The deck's track is drawn on Track Manager's own Track Timeline.
+    for (const lane of ['Time', 'Beats', 'Sections', 'Audio', 'Hot Cues', 'Memory', 'Lyrics']) expect(first!.querySelector(`.rv-timeline-lane-icon[title="${lane}"]`)).not.toBeNull()
+    expect(first!.querySelector('.rv-section-color-bar')).not.toBeNull()
+    expect(first!.querySelector('.tmv-lyric-bar')?.getAttribute('title')).toBe('first line')
+    expect(first!.querySelectorAll('.tmv-memory-cue')).toHaveLength(1)
+    expect(first!.querySelector('button')).toBeNull() // nothing on it seeks Rekordbox
+    expect(masterPanel!.textContent).toContain('LIBRARY MATCHES · 1')
     act(() => root.unmount()); host.remove()
     useRekordboxLinkStore.setState({ state: REKORDBOX_LINK_IDLE })
   })

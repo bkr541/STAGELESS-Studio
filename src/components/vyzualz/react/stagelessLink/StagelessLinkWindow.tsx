@@ -2,7 +2,8 @@ import './stagelessLink.css'
 import type { ReactNode } from 'react'
 import { useRekordboxLinkStore, type RekordboxLinkDeck, type RekordboxLinkState } from '../../../../features/stagelessLink/rekordboxLinkStore'
 import { useLinkDeckView } from './useLinkDeckView'
-import { LinkTrackVisual } from './LinkTrackVisual'
+import { LinkTrackTimeline } from './LinkTrackTimeline'
+import { HOT_FALLBACK } from '../../../../features/trackManager/TrackOverviewWorkstation'
 
 /**
  * STAGELESS Link: a live mirror of a Rekordbox session (Rekordbox 7, Performance mode, 2Deck Horizontal), with each deck's track looked up in
@@ -39,12 +40,22 @@ function Deck({ deck }: { deck: RekordboxLinkDeck }) {
           <span className="sl-bpm-value" aria-label="Playing BPM">{deck.loaded && deck.currentBpm !== null ? deck.currentBpm.toFixed(1) : DASH}</span>
         </div>
         <div className="sl-progress" role="progressbar" aria-label={`Deck ${deck.deck} position`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}><i style={{ width: `${progress * 100}%` }} /></div>
-        <LinkTrackVisual analysis={analysis} positionSec={position} message={message} />
+        <LinkTrackTimeline analysis={analysis} positionSec={position} message={message} />
         <span className="sl-barbeat">BAR {barBeat?.bar ?? DASH} / BEAT {barBeat?.beat ?? DASH}</span>
         <span className="sl-metric-label">MIXER CHANNEL</span>
         <Bar value={mixer?.fader} />
         <ul className="sl-cues" aria-label="Hot cues">
-          {hotCues.map(cue => <li key={cue.slot} data-set={cue.time ? 'true' : undefined}><b>{cue.slot}</b>{cue.time && <span>{cue.time}</span>}</li>)}
+          {hotCues.map(cue => {
+            // Rekordbox's own colour for the slot, from the imported library; an empty slot has an outlined swatch.
+            const color = analysis?.detail.cues.find(item => item.kind === 'hot_cue' && item.slot === cue.slot)?.color || HOT_FALLBACK
+            return (
+              <li key={cue.slot} className="tmv-cue-chip" data-set={cue.time ? 'true' : undefined}>
+                <span className="tmv-swatch" style={cue.time ? { background: color } : undefined} aria-hidden="true" />
+                <span className="tmv-cue-chip-slot">{cue.slot}</span>
+                {cue.time && <span className="tmv-cue-chip-time">{cue.time}</span>}
+              </li>
+            )
+          })}
         </ul>
         <details className="sl-metadata">
           <summary>TRACK METADATA</summary>
@@ -131,8 +142,8 @@ export function StagelessLinkWindow() {
       )}
       <div className="sl-decks">
         <Deck deck={one!} />
-        <Master link={connected ? link : { ...link, master: null, layout: '', mode: '' }} />
         <Deck deck={two!} />
+        <Master link={connected ? link : { ...link, master: null, layout: '', mode: '' }} />
       </div>
     </div>
   )
