@@ -4,7 +4,7 @@ import { cinema2StableId as moodStableId, type Cinema2ParameterId as MoodParamet
 import {
   CINEMA2_NATIVE_PRESET_SCHEMA_ID, CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,
   cinema2NamespacedId, cinema2Ref, cinema2StableId,
-  type Cinema2CameraId, type Cinema2EffectId, type Cinema2EffectManifest, type Cinema2EffectTypeId, type Cinema2LayerId, type Cinema2LightId,
+  type Cinema2CameraId, type Cinema2ChoreographyRuleManifest, type Cinema2EffectId, type Cinema2EffectManifest, type Cinema2EffectTypeId, type Cinema2LayerId, type Cinema2LightId,
   type Cinema2MediaSlotId, type Cinema2ModuleId, type Cinema2NativePresetManifest, type Cinema2ParameterId, type Cinema2ParameterManifest,
   type Cinema2PresetId, type Cinema2RenderPassId, type Cinema2RenderSlotId, type Cinema2RenderTargetId, type Cinema2SceneNodeId, type Cinema2Vector3,
 } from '../contracts/Cinema2NativePresetManifest'
@@ -56,8 +56,8 @@ const parameters: Cinema2ParameterManifest[] = [
   { ...toggle('bpmSync', 'BPM Sync', true, 'master-controls', 2), description: 'Locks screen programs and band roll to shared BPM. Off free-runs at 100 BPM. Independent of Audio Dock BPM Sync and event triggers.' },
   float('musicResponse', 'Music Response', VACANCY_DEFAULTS.musicResponse, 'master-controls', 3),
   float('bassRattle', 'Bass Rattle', VACANCY_DEFAULTS.bassRattle, 'master-controls', 4),
-  { ...float('cameraMotion', 'Camera Motion', VACANCY_DEFAULTS.cameraMotion, 'master-controls', 5), description: 'Bounded camera drift. Zero restores the authored shot at the selected orbit angle.' },
-  { ...float('cameraOrbit', 'Orbit Angle', 0, 'master-controls', 6), min: -25, max: 25, step: .5, unit: 'degrees', description: 'Rotate around the front of the stack within the room’s clear viewing arc. Zero restores the approved frontal shot.' },
+  { ...float('cameraMotion', 'Camera Motion', VACANCY_DEFAULTS.cameraMotion, 'master-controls', 5), description: 'Controlled handheld drift, build push and drop recoil. Zero locks the authored view at the selected orbit angle.' },
+  { ...float('cameraOrbit', 'Orbit Angle', VACANCY_DEFAULTS.cameraOrbit, 'master-controls', 6), min: -25, max: 25, step: .5, unit: 'degrees', description: 'Rotate around the front of the stack within the room’s clear viewing arc. The authored BLACKOUT angle is −14°. Zero is frontal.' },
   { ...toggle('autoPerformance', 'Auto Performance', false, 'master-controls', 7), description: 'Temporarily substitutes Vacancy during new builds and Dead Air during fresh drops. The current base resumes; manual Pattern edits take over immediately.' },
   { ...base, id: P.pattern, label: 'Pattern', type: 'enum', options: VACANCY_PATTERNS, defaultValue: 'dead-air', designParentGroup: 'design', group: 'Pattern', order: 1 },
   { ...toggle('patternChange', 'Pattern Change', false, 'design', 2), group: 'Pattern' },
@@ -72,7 +72,7 @@ const parameters: Cinema2ParameterManifest[] = [
     visibleWhen: [{ kind: 'parameter-equals', parameterId: P.mediaOnScreens, value: true }] },
   { ...float('staticOverMedia', 'Static Over Media', .12, 'design', 23), group: 'Screen Media', visibleWhen: [{ kind: 'parameter-equals', parameterId: P.mediaOnScreens, value: true }] },
   float('bloom', 'Bloom', VACANCY_DEFAULTS.bloom, 'effects', 1), float('reflections', 'Floor Reflections', VACANCY_DEFAULTS.reflections, 'effects', 2),
-  float('haze', 'Haze', 0, 'effects', 3), float('roomVisibility', 'Room Visibility', VACANCY_DEFAULTS.roomVisibility, 'effects', 4),
+  float('haze', 'Haze', VACANCY_DEFAULTS.haze, 'effects', 3), float('roomVisibility', 'Room Visibility', VACANCY_DEFAULTS.roomVisibility, 'effects', 4),
   ...Object.entries(VACANCY_COLORS).map(([name, defaultValue], order): Cinema2ParameterManifest => ({ ...base, id: P[`${name}Color` as keyof typeof P],
     label: name[0]!.toUpperCase() + name.slice(1), type: 'color', defaultValue, designParentGroup: 'palette', group: 'Room Palette', order })),
 ]
@@ -82,16 +82,16 @@ const EFFECTS = Object.fromEntries(['reflections', 'haze', 'bloom'].map(name => 
 const effects: readonly Cinema2EffectManifest[] = [
   // The room's floor is the plane y = 0; this replaces it with dark, wet concrete that mirrors the screens.
   { id: EFFECTS.reflections, typeId: cinema2StableId<Cinema2EffectTypeId>('reflective-floor'), version: 1, enabled: true, scope: 'output', order: 0,
-    parameters: { mix: .62, floorY: .004, reflectivity: .8, lowReflectivity: .35, mediumReflectivity: .55, roughness: .32, fresnel: 2.4,
+    parameters: { mix: .43, floorY: .004, reflectivity: .66, lowReflectivity: .28, mediumReflectivity: .46, roughness: .44, fresnel: 2.4,
       baseColor: [.012, .016, .024, 1], skyColor: [.012, .016, .024, 1], baseLift: 1, albedo: .04, poolIntensity: 0, specular: .2,
       maxReflection: 40, fadeDistance: 24, thickness: 2.5, grit: .12, gritScale: 4, streak: 0, samplingStability: 1, edgeFallback: .6,
       surfaceTexture: CINEMA2_WET_CONCRETE_TEXTURE_ASSET_ID, surfaceTextureScale: 4, surfaceTextureStrength: .3 },
     parameterBindings: { mix: cinema2Ref(P.reflections), baseColor: cinema2Ref(P.backgroundColor), skyColor: cinema2Ref(P.backgroundColor) } },
   { id: EFFECTS.haze, typeId: cinema2StableId<Cinema2EffectTypeId>('volumetric-atmosphere'), version: 1, enabled: true, scope: 'output', order: 1,
-    parameters: { mix: 0, density: .008, beamIntensity: .3, ambientHaze: .5, mistAmount: .1, mistHeight: 1, floorY: 0, floorReflection: 0, maxDistance: 15, reactivity: 0, occlusion: .15, noiseScale: .4, noiseStrength: .6, drift: .08, hazeColor: VACANCY_COLORS.haze },
+    parameters: { mix: .12, density: .014, beamIntensity: .2, ambientHaze: .35, mistAmount: .08, mistHeight: 1, floorY: 0, floorReflection: 0, maxDistance: 15, reactivity: 0, occlusion: .15, noiseScale: .4, noiseStrength: .6, drift: .08, hazeColor: VACANCY_COLORS.haze },
     parameterBindings: { mix: cinema2Ref(P.haze), hazeColor: cinema2Ref(P.hazeColor) } },
   { id: EFFECTS.bloom, typeId: cinema2StableId<Cinema2EffectTypeId>('hdr-bloom'), version: 1, enabled: true, scope: 'output', order: 2,
-    parameters: { mix: .8, threshold: .6, knee: .3, intensity: 1.8, spread: .7, levels: 6, clampMax: 8 }, parameterBindings: { mix: cinema2Ref(P.bloom) } },
+    parameters: { mix: .32, threshold: .72, knee: .22, intensity: 1.1, spread: .46, levels: 5, clampMax: 4 }, parameterBindings: { mix: cinema2Ref(P.bloom) } },
 ]
 
 function finishingGraph() {
@@ -111,14 +111,33 @@ function finishingGraph() {
   return { targets, passes, pass: previousPass, color: previousColor }
 }
 const finishing = finishingGraph()
+const AMBIENT = cinema2StableId<Cinema2LightId>('vacancy-ambient')
+const KEY = cinema2StableId<Cinema2LightId>('vacancy-blackout-key')
+const CAMERA = CINEMA2_VACANCY_CAMERA_ID
+const blackoutCameraRules: Cinema2ChoreographyRuleManifest[] = [
+  { id: cinema2StableId('vacancy-blackout-build-camera'), priority: 50,
+    source: { signal: 'continuous', path: 'director.build', capability: 'visual-director.significance', clamp: [0, 1], smoothingMs: 260 },
+    strengthParameter: cinema2Ref(P.musicResponse),
+    actions: [{ id: cinema2StableId('vacancy-blackout-build-push'), target: { kind: 'camera', ref: cinema2Ref(CAMERA), property: 'transform.position' }, operation: 'add', value: vec(.06, -.025, -.16) }] },
+  { id: cinema2StableId('vacancy-blackout-drop-camera'), priority: 60,
+    source: { signal: 'drop', capability: 'music.drop' }, conditions: [{ kind: 'once-per-event' }],
+    strengthParameter: cinema2Ref(P.musicResponse),
+    actions: [{ id: cinema2StableId('vacancy-blackout-drop-recoil'), target: { kind: 'camera', ref: cinema2Ref(CAMERA), property: 'transform.position' }, operation: 'envelope', composition: 'add', value: vec(-.10, .06, .38), envelope: { attack: .045, hold: .08, release: .9, unit: 'seconds' }, retrigger: 'restart' }] },
+]
+const blackoutLightGates: Cinema2ChoreographyRuleManifest[] = [AMBIENT, KEY].flatMap((light, i) => [P.master, P.roomVisibility].map((parameter, j): Cinema2ChoreographyRuleManifest => ({
+  id: cinema2StableId(`vacancy-blackout-light-gate-${i}-${j}`), priority: 1000 + j,
+  source: { signal: 'parameter', parameter: cinema2Ref(parameter), scale: j === 0 ? -1 / .85 : -1, offset: 1, clamp: [0, 1] },
+  actions: [{ id: cinema2StableId(`vacancy-blackout-light-gate-map-${i}-${j}`), target: { kind: 'light', ref: cinema2Ref(light), property: 'intensity' }, operation: 'multiply', value: 0 }],
+})))
 
-/** VACANCY: a tower of stacked CRT televisions in an empty dark room, every screen glowing analog static. Approved composition with native CRT programs, media and bounded music response. */
+
+/** VACANCY / BLACKOUT: preserve the ten-CRT pyramid and native media, rebuild its corridor and signal recovery. */
 const CINEMA2_VACANCY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManifest> = {
   schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID, schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,
-  id: CINEMA2_VACANCY_PRESET_ID, revision: 2,
+  id: CINEMA2_VACANCY_PRESET_ID, revision: 3,
   metadata: {
     name: 'VACANCY',
-    description: 'A pyramid of stacked CRT televisions in the middle of an empty, dark brick room. Every screen glows with analog static that lights the wet concrete floor and the room around it.',
+    description: 'BLACKOUT: ten analog CRTs in a dark underground maintenance corridor. Cold phosphor, failing signals, emergency lighting and close cinematic camera movement.',
     tags: ['keeper', 'vacancy', 'televisions', '3d'],
   },
   capabilities: [
@@ -127,7 +146,7 @@ const CINEMA2_VACANCY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMani
   ],
   parameters,
   mediaSlots: [{ id: CINEMA2_VACANCY_MEDIA_ID, label: 'Screen Media', accepts: ['image', 'video', 'svg'] }],
-  choreography: { rules: [...vacancyMusicRules(MODULE), ...vacancyFinishGates(P.master, Object.values(EFFECTS))] },
+  choreography: { rules: [...vacancyMusicRules(MODULE), ...blackoutCameraRules, ...blackoutLightGates, ...vacancyFinishGates(P.master, Object.values(EFFECTS))] },
   modules: [{
     id: MODULE, typeId: CINEMA2_VACANCY_MODULE_TYPE_ID, version: 1, enabled: true,
     parameters: { ...VACANCY_DEFAULTS, ...VACANCY_RESPONSE_DEFAULTS, bpmSync: true, pattern: 'dead-air', patternChange: false, trigger: 'bar4', autoPerformance: false, towerSize: 'standard', mediaOnScreens: false, mediaLayout: 'every-screen',
@@ -143,16 +162,19 @@ const CINEMA2_VACANCY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMani
   ], roots: [cinema2Ref(ROOT)] },
   layers: [{ id: LAYER, label: 'VACANCY room and tower', source: cinema2Ref(ROOT), role: 'world', depthPolicy: 'read-write', order: 0 }],
   cameras: [{
-    id: CINEMA2_VACANCY_CAMERA_ID, label: 'Pyramid hero', projection: 'perspective',
-    fovDegrees: 40, minAspect: 1, near: 0.4, far: 24,
-    transform: { position: vec(0.46, 1.28, 4.05) }, target: vec(0.46, 1.04, -0.1), rig: { kind: 'orbit', radius: Math.hypot(4.15, .24), azimuthDegrees: 0, elevationDegrees: Math.atan2(.24, 4.15) * 180 / Math.PI, angularVelocityDegreesPerSecond: 0 },
-    motion: { drift: { position: .04, target: .008, rollDegrees: .2, fovDegrees: .2, speed: .06, seed: 391 } },
-    controls: { motionAmount: cinema2Ref(P.cameraMotion), orbitAzimuthDegrees: cinema2Ref(P.cameraOrbit) },
-    safety: { minPosition: vec(-1.35, 1.2, 3.5), maxPosition: vec(2.3, 1.36, 4.15), maxTargetOffset: vec(.02, .02, .02), minFovDegrees: 39.5, maxFovDegrees: 40.5 },
+    id: CINEMA2_VACANCY_CAMERA_ID, label: 'BLACKOUT low-angle hero', projection: 'perspective',
+    fovDegrees: 44, minAspect: 1.4, near: .12, far: 24,
+    transform: { position: vec(-.34, .83, 3.11) }, target: vec(.46, 1.03, -.1),
+    rig: { kind: 'orbit', radius: Math.hypot(3.31, .20), azimuthDegrees: -14, elevationDegrees: Math.atan2(-.20, 3.31) * 180 / Math.PI, angularVelocityDegreesPerSecond: 0 },
+    motion: { rollDegrees: 3, drift: { position: .19, target: .035, rollDegrees: .55, fovDegrees: .45, speed: .075, seed: 391 },
+      tempo: { referenceBpm: 100, weave: .06, bob: .025, roll: .18, fov: 0, punch: 0 }, fovRateLimitDegreesPerSecond: 5, preservePoseOnDiscontinuity: true },
+    controls: { motionAmount: cinema2Ref(P.cameraMotion), masterMotionAmount: cinema2Ref(P.cameraMotion), orbitAzimuthDegrees: cinema2Ref(P.cameraOrbit), tempoSync: cinema2Ref(P.bpmSync) },
+    safety: { minPosition: vec(-1.25, .62, 2.95), maxPosition: vec(2.17, 1.15, 3.95), maxTargetOffset: vec(.08, .08, .08), minFovDegrees: 44, maxFovDegrees: 46 },
   }],
   defaults: { camera: cinema2Ref(CINEMA2_VACANCY_CAMERA_ID) },
   lighting: { lights: [
-    { id: cinema2StableId<Cinema2LightId>('vacancy-ambient'), type: 'ambient', color: [0.05, 0.06, 0.09, 1], intensity: 0.004 },
+    { id: AMBIENT, type: 'ambient', color: [.54, .63, .77, 1], intensity: .065 },
+    { id: KEY, type: 'spot', color: [.73, .81, 1, 1], intensity: .42, transform: { position: vec(-1.4, 2.36, 2.45) }, targetNode: cinema2Ref(ROOT), config: { range: 7, coneAngleDegrees: 65, penumbra: .85, threeShadow: true } },
   ] },
   environment: { backgroundColor: VACANCY_COLORS.background, exposure: 1, controls: { backgroundColor: cinema2Ref(P.backgroundColor) } },
   render: {

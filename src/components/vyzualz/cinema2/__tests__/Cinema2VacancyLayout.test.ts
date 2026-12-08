@@ -1,4 +1,4 @@
-import type { InstancedMesh, WebGLRenderer } from 'three'
+import type { InstancedMesh, PointLight, WebGLRenderer } from 'three'
 import { cinema2StableId, type Cinema2MediaSlotId } from '../contracts/Cinema2NativePresetManifest'
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
@@ -151,7 +151,7 @@ describe('VACANCY tower layout', () => {
 })
 
 describe('VACANCY room visibility', () => {
-  it('reveals the baked room independently of quality, and follows visibility and master blackout', async () => {
+  it('replaces the baked room with a lit corridor and follows visibility and master blackout', async () => {
     const library = await loadCinema2ThreeLibrary(), { THREE } = library
     const root = new THREE.Group(), room = new THREE.Group()
     room.name = 'vacancy.room'
@@ -167,18 +167,23 @@ describe('VACANCY room visibility', () => {
     const controls = readVacancyControls({ get: () => undefined, getAuthored: () => undefined, resolve: () => null })
     try {
       controller.attach(root)
-      expect(material.emissiveMap).toBe(material.map)
+      expect(room.visible).toBe(false)
+      expect(material.emissiveMap).toBe(originalEmission)
+      const corridor = root.getObjectByName('vacancy.blackout.corridor')!
+      expect(corridor).toBeDefined()
+      const fixtures = corridor.children.filter(object => (object as PointLight).isPointLight) as PointLight[]
+      expect(fixtures).toHaveLength(2)
       controller.apply({ controls, timeSec: 0, quality: 'high' })
-      const defaultFill = material.emissiveIntensity
-      expect(defaultFill).toBeGreaterThan(1)
+      const defaultFill = fixtures[0]!.intensity
+      expect(defaultFill).toBeGreaterThan(0)
       controller.apply({ controls, timeSec: 0, quality: 'low' })
-      expect(material.emissiveIntensity).toBe(defaultFill)
+      expect(fixtures[0]!.intensity).toBe(defaultFill)
       controller.apply({ controls: { ...controls, roomVisibility: 1 }, timeSec: 0, quality: 'low' })
-      expect(material.emissiveIntensity).toBeGreaterThan(defaultFill)
+      expect(fixtures[0]!.intensity).toBeGreaterThan(defaultFill)
       controller.apply({ controls: { ...controls, roomVisibility: 0 }, timeSec: 0, quality: 'high' })
-      expect(material.emissiveIntensity).toBe(0)
+      expect(fixtures.every(light => light.intensity === 0)).toBe(true)
       controller.apply({ controls: { ...controls, master: 0 }, timeSec: 0, quality: 'high' })
-      expect(material.emissiveIntensity).toBe(0)
+      expect(fixtures.every(light => light.intensity === 0)).toBe(true)
       // Borrowed media textures must be forgotten when a slot is removed; rebinding a deleted handle freezes the GL output.
       const properties: { __webglTexture?: WebGLTexture; __version?: number } = {}
       const renderer = { properties: { get: () => properties, remove: () => {} } } as unknown as WebGLRenderer

@@ -56,6 +56,15 @@ describe('VACANCY controls and native programs', () => {
     const covered = placements.filter((p, i) => vacancyScreenLevel(p, i, 10, { ...VACANCY_NEUTRAL_PERFORMANCE, coverage: .4 }) > 0)
     expect(covered).toHaveLength(4)
   })
+  it('authors BLACKOUT as two surviving CRTs and restores all ten on a drop', () => {
+    const idle = placements.map((p, i) => vacancyScreenLevel(p, i, 10, VACANCY_NEUTRAL_PERFORMANCE))
+    expect(idle.map((gain, i) => gain > .5 ? i : -1).filter(i => i >= 0)).toEqual([2, 5])
+    expect(idle.filter(gain => gain > 0 && gain < .12)).toHaveLength(8)
+    const collapsed = placements.map((p, i) => vacancyScreenLevel(p, i, 10, { ...VACANCY_NEUTRAL_PERFORMANCE, signalLoss: 1 }))
+    expect(collapsed.every(gain => gain < .12)).toBe(true)
+    const recovery = placements.map((p, i) => vacancyScreenLevel(p, i, 10, { ...VACANCY_NEUTRAL_PERFORMANCE, drop: 1 }))
+    expect(recovery.every(gain => gain >= 1)).toBe(true)
+  })
   it('uses shared BPM independently of host Sync and freezes during pause; Sync OFF runs at 100 BPM', () => {
     const a = harness(), b = harness(); b.values.bpmSync = false
     a.frame(); b.frame()

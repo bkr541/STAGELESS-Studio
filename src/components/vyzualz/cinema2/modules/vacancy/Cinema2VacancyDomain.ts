@@ -20,9 +20,9 @@ export const VACANCY_COLORS = {
   haze: [0.52, 0.62, 0.72, 1],
 } as const
 
-export const VACANCY_DEFAULTS = { master: 0.85, roomVisibility: 0.65, musicResponse: .7, bassRattle: .12,
-  cameraMotion: .25, cameraOrbit: 0, screensLit: 1, static: 1, scanlines: 1, staticOverMedia: .12,
-  bloom: .8, reflections: .62, haze: 0 } as const
+export const VACANCY_DEFAULTS = { master: 0.85, roomVisibility: 0.48, musicResponse: .7, bassRattle: .12,
+  cameraMotion: .65, cameraOrbit: -14, screensLit: 1, static: 1, scanlines: 1, staticOverMedia: .12,
+  bloom: .32, reflections: .43, haze: .12 } as const
 export const VACANCY_PATTERNS = [
   { value: 'dead-air', label: 'Dead Air' }, { value: 'channel-hop', label: 'Channel Hop' },
   { value: 'ascent', label: 'Ascent' }, { value: 'collapse', label: 'Collapse' },

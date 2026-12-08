@@ -23,6 +23,7 @@ uniform float uScan;
 uniform vec3 uHighlight;
 uniform float uAccent;
 uniform float uInterference;
+uniform float uCollapse;
 uniform sampler2D uMedia;
 uniform float uHasMedia;
 uniform float uMediaLayout;
@@ -86,7 +87,17 @@ void main() {
     image = mix(image, uTint * luma, uStaticOverMedia);
     picture = mix(picture, image, source.a * inside * uMediaOpacity);
   }
-  vec3 colour = mix(picture, uHighlight * max(luma, 0.0), uAccent) * uIntensity * vScreen.x;
+  // Phosphor persistence and vertical deflection failure. Dead glass remains dark;
+  // only powered but collapsed channels show a narrow horizontal signal.
+  float live = smoothstep(.09, .50, vScreen.x);
+  float centre = .5 + .025 * sin(t * (.8 + seed) + seed * 19.0);
+  float lineWidth = mix(.006, .045, min(1.0, uInterference + seed * .3));
+  float line = exp(-pow((vUv.y - centre) / lineWidth, 2.0));
+  float powered = step(.001, vScreen.x);
+  vec3 glass = vec3(.009,.012,.015) * (0.75 + .4 * grain) * vignette;
+  vec3 collapsed = uTint * (line * (.20 + seed * .18) + grain * .025) * powered;
+  vec3 signal = mix(picture, uHighlight * max(luma, 0.0), uAccent) * vScreen.x;
+  vec3 colour = (glass + mix(signal, collapsed, (1.0 - live) * uCollapse)) * uIntensity;
   gl_FragColor = vec4(colour, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

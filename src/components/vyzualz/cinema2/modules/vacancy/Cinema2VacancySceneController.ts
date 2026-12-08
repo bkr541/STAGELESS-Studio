@@ -7,6 +7,7 @@ import {
 import { VACANCY_SCREEN_FRAGMENT, VACANCY_SCREEN_VERTEX } from './Cinema2VacancyScreens'
 import type { Cinema2ManagedMediaResource } from '../../media/Cinema2MediaSlotRuntime'
 import { VACANCY_NEUTRAL_PERFORMANCE, vacancyScreenLevel, type VacancyPerformanceFrame } from './Cinema2VacancyPerformance'
+import { Cinema2VacancyBlackoutRoom } from './Cinema2VacancyBlackoutRoom'
 import { buildVacancyLayout } from './Cinema2VacancyStacking'
 
 export interface VacancySceneFrame {
@@ -22,7 +23,6 @@ export interface VacancySceneFrame {
 export const VACANCY_TOWER_ORIGIN = [0.46, 0, -0.1] as const
 const TOWER_SIZE: VacancyTowerSize = 'standard'
 
-interface RoomMaterial { material: Three.MeshStandardMaterial; color: Three.Color }
 interface PlacedTv { placement: VacancyPlacement; holder: Three.Group; anchor: VacancyScreenAnchor }
 
 const nodeName = (object: Three.Object3D): string => typeof object.userData.name === 'string' ? object.userData.name : object.name
@@ -36,10 +36,9 @@ export class Cinema2VacancySceneController {
   private screens: Three.InstancedMesh | null = null
   private screenMaterial: Three.ShaderMaterial | null = null
   private readonly placed: PlacedTv[] = []
-  private readonly roomMaterials: RoomMaterial[] = []
+  private corridor: Cinema2VacancyBlackoutRoom | null = null
   private readonly lights: { light: Three.PointLight; base: number; quality: 'low' | 'medium' | 'high' }[] = []
   private readonly tint: Three.Color
-  private readonly roomTint: Three.Color
   private readonly highlight: Three.Color
   private readonly glow: Three.Color
   private readonly sizes = {} as Record<VacancyTvId, VacancyTvSize>
@@ -51,7 +50,6 @@ export class Cinema2VacancySceneController {
 
   constructor(private readonly library: Cinema2ThreeLibrary) {
     this.tint = new library.THREE.Color()
-    this.roomTint = new library.THREE.Color()
     this.highlight = new library.THREE.Color()
     this.glow = new library.THREE.Color()
   }
@@ -79,18 +77,10 @@ export class Cinema2VacancySceneController {
       templates.get(id)!.visible = false
     }
 
-    // Room: remember each material's authored look; the draw hook scales it, because the bridge only rewrites materials when overrides change.
-    ;(room as Three.Object3D).traverse(object => {
-      const mesh = object as Three.Mesh
-      if (!mesh.isMesh) return
-      for (const material of (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as Three.MeshStandardMaterial[]) {
-        if (material.isMeshStandardMaterial && !this.roomMaterials.some(entry => entry.material === material)) {
-          this.roomMaterials.push({ material, color: material.color.clone() })
-          // The room's baked colour doubles as a dim self-lit fill, so its bricks, doorways and floor read even where the screens' light does not reach.
-          if (material.map) { material.emissiveMap = material.map; material.needsUpdate = true }
-        }
-      }
-    })
+    // Retain the original addressed asset and CRT templates, but replace only the room.
+    ;(room as Three.Object3D).visible = false
+    this.corridor = new Cinema2VacancyBlackoutRoom(this.library)
+    root.add(this.corridor.group)
 
     this.tower = new THREE.Group()
     this.tower.name = 'vacancy.tower'
@@ -105,7 +95,11 @@ export class Cinema2VacancySceneController {
       holder.rotation.y = placement.yaw
       holder.scale.setScalar(placement.scale ?? 1)
       holder.add(templates.get(placement.tv)!.clone(true))
-      holder.traverse(object => { object.visible = true })
+      holder.traverse(object => {
+        object.visible = true
+        const mesh = object as Three.Mesh
+        if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = true
+      })
       this.tower.add(holder)
       this.placed.push({ placement, holder, anchor: anchors[placement.tv] })
     }
@@ -119,7 +113,7 @@ export class Cinema2VacancySceneController {
     plane.setAttribute('aScreen', new THREE.InstancedBufferAttribute(params, 4))
     this.screenMaterial = new THREE.ShaderMaterial({
       vertexShader: VACANCY_SCREEN_VERTEX, fragmentShader: VACANCY_SCREEN_FRAGMENT, toneMapped: false,
-      uniforms: { uTime: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uIntensity: { value: 1.45 }, uGrain: { value: 1 }, uScan: { value: 1 }, uHighlight: { value: new THREE.Color(1, 1, 1) }, uAccent: { value: 0 }, uInterference: { value: 0 },
+      uniforms: { uTime: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uIntensity: { value: .92 }, uGrain: { value: 1 }, uScan: { value: 1 }, uHighlight: { value: new THREE.Color(1, 1, 1) }, uAccent: { value: 0 }, uInterference: { value: 0 }, uCollapse: { value: 1 },
         uWallBounds: { value: new THREE.Vector4(-2, 0, 4, 2.5) }, uMedia: { value: null }, uHasMedia: { value: 0 }, uMediaLayout: { value: 0 },
         uMediaAspect: { value: 1 }, uMediaOpacity: { value: 1 }, uStaticOverMedia: { value: .12 }, uMediaFit: { value: 1 },
         uMediaTransform: { value: new THREE.Vector4(.5, .5, 1, 1) }, uMediaRotation: { value: 0 } },
@@ -149,7 +143,7 @@ export class Cinema2VacancySceneController {
 
     // Screen spill covers the front, rear and side of the volume. Low quality keeps the front light.
     const rig: [number, number, number, number, 'low' | 'medium' | 'high'][] = [
-      [0, 1.0, 1.8, 5, 'low'], [0, 0.9, -1.8, 3, 'medium'], [1.8, 1.4, 0, 3, 'high'],
+      [0, .82, 1.05, 5.5, 'low'], [-1.0, .65, .8, 1.8, 'medium'], [1.0, .65, .8, 1.8, 'high'],
     ]
     for (const [x, y, z, base, quality] of rig) {
       const light = new THREE.PointLight(0xffffff, 0, 9, 2)
@@ -210,10 +204,11 @@ export class Cinema2VacancySceneController {
     material.uniforms.uTime!.value = frame.timeSec
     this.tint.setRGB(...c.colors.screen, THREE.SRGBColorSpace)
     ;(material.uniforms.uTint!.value as Three.Color).copy(this.tint)
-    material.uniforms.uIntensity!.value = 1.45 * c.master / 0.85
+    material.uniforms.uIntensity!.value = .92 * c.master / 0.85
     material.uniforms.uGrain!.value = c.static * performance.grain
     material.uniforms.uScan!.value = c.scanlines * (1 + .5 * performance.snare)
-    material.uniforms.uInterference!.value = performance.pattern === 'interference' ? 1 : 0
+    material.uniforms.uInterference!.value = performance.pattern === 'interference' ? 1 : .35 + .5 * performance.build
+    material.uniforms.uCollapse!.value = (performance.pattern === 'dead-air' || performance.pattern === 'collapse' || performance.pattern === 'vacancy' ? 1 : .45) * (1 - Math.min(1, performance.drop))
     this.highlight.setRGB(...c.colors.highlight, THREE.SRGBColorSpace)
     ;(material.uniforms.uHighlight!.value as Three.Color).copy(this.highlight)
     material.uniforms.uAccent!.value = Math.min(1, performance.drop + performance.snare * .35 + performance.kick * .2)
@@ -239,18 +234,8 @@ export class Cinema2VacancySceneController {
       light.intensity = on ? base * c.master / 0.85 * (total / this.placed.length) * (1 + .15 * performance.bass) : 0
     }
 
-    // Visible baked room, tinted by the Background colour; Room Visibility controls its fill independently of quality.
-    const bg = c.colors.background
-    const peak = Math.max(bg[0], bg[1], bg[2], 1e-3)
-    this.roomTint.setRGB(.5 + .5 * bg[0] / peak, .5 + .5 * bg[1] / peak, .5 + .5 * bg[2] / peak, THREE.SRGBColorSpace)
-    // The supplied room's base map already contains deep baked shadows. It needs enough linear emission to survive
-    // the scene/output passes; a small multiplier crushes its bricks and doorways into black behind the bright CRTs.
-    const fill = Math.pow(c.roomVisibility, 0.8) * 6 * c.master / 0.85
-    for (const entry of this.roomMaterials) {
-      entry.material.color.copy(entry.color).multiply(this.roomTint).multiplyScalar(.55)
-      entry.material.emissive.copy(this.roomTint)
-      entry.material.emissiveIntensity = fill
-    }
+    this.corridor?.apply(c, performance, frame.quality)
+
   }
 
   dispose(): void {
@@ -258,9 +243,10 @@ export class Cinema2VacancySceneController {
     this.screenMaterial?.dispose()
     for (const { light } of this.lights) { light.removeFromParent(); light.dispose() }
     this.tower?.removeFromParent()
+    this.corridor?.dispose(); this.corridor = null
     if (this.mediaTexture) { this.mediaRenderer?.properties.remove(this.mediaTexture); this.mediaTexture.dispose() }
     this.mediaTexture = null; this.mediaResource = null; this.mediaRenderer = null; this.layouts.clear()
     this.tower = null; this.screens = null; this.screenMaterial = null
-    this.placed.length = 0; this.roomMaterials.length = 0; this.lights.length = 0
+    this.placed.length = 0; this.lights.length = 0
   }
 }
