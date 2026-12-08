@@ -19,10 +19,10 @@ export class SpectrumPerformance {
   private readonly clock=new Cinema2BeatClock();private readonly policy=new Cinema2PatternControlResolver<Cinema2AfterhoursTriggerId>()
   private readonly controller:Cinema2MainframePatternController<SpectrumPattern>
   private readonly overrides=new Cinema2PatternAutoPerformance<SpectrumPattern>({buildPattern:'radial-sweep',dropPattern:'surround',dropBeats:4,mood:{options:{calm:['panorama','orbit'],driving:['circumference-relay','arena-pulse'],tense:['radial-sweep','orbit'],peak:['surround','arena-pulse']}}})
-  private lastSection:string|null=null;private identity='';private lastTime:number|null=null;private lastBeat:number|null=null;private phase=0;private lastPoolTrigger='';private lastPoolEnabled=false;private lastActive=false;private lastAuthored:SpectrumPattern='orbit'
+  private lastSection:string|null=null;private identity='';private lastTime:number|null=null;private lastBeat:number|null=null;private phase=0;private lastPoolTrigger='';private lastPoolEnabled=false;private lastActive=false;private lastAuthored:SpectrumPattern='panorama'
   look:SpectrumLook|null=null
   poolFrame={identity:'',event:null as string|null,reset:false,paused:true,suppress:true}
-  constructor(sample:(index:number)=>number){this.controller=new Cinema2MainframePatternController(createCinema2MainframePatternCycle(sample,SPECTRUM_PATTERNS.map(p=>p.value)),'orbit')}
+  constructor(sample:(index:number)=>number){this.controller=new Cinema2MainframePatternController(createCinema2MainframePatternCycle(sample,SPECTRUM_PATTERNS.map(p=>p.value)),'panorama')}
   update({frame,parameters}:Cinema2ModuleUpdateContext){
     const n=(k:string,d:number,min=0,max=1)=>{const v=parameters.get(k);return typeof v==='number'&&Number.isFinite(v)?clamp(v,min,max):d}
     const str=(k:string,d:string)=>{const v=parameters.get(k);return typeof v==='string'?v:d}
@@ -33,7 +33,7 @@ export class SpectrumPerformance {
     const sync=parameters.get('bpm-sync')!==false&&frame.transport?.bpmSync!==false
     const beat=this.clock.update(frame,sync,120).beats
     const active=frame.transport?.playing===true&&frame.transport.animationActive&&!frame.transport.paused,paused=frame.transport?.paused===true,auto=parameters.get('auto-performance')===true&&frame.transport?.sourcePresent===true
-    const silent=(frame.mood?.silence??0)>.5,authored=SPECTRUM_PATTERNS.find(p=>p.value===parameters.get('pattern'))?.value??'orbit',trigger=CINEMA2_AFTERHOURS_TRIGGER_IDS.find(v=>v===parameters.get('trigger'))??'bar4'
+    const silent=(frame.mood?.silence??0)>.5,authored=SPECTRUM_PATTERNS.find(p=>p.value===parameters.get('pattern'))?.value??'panorama',trigger=CINEMA2_AFTERHOURS_TRIGGER_IDS.find(v=>v===parameters.get('trigger'))??'bar4'
     const controls=this.policy.update({saved:{patternChange:parameters.get('pattern-change')===true,trigger},mood:frame.mood,autoPerformance:auto&&n('reactivity',.75)>0&&(active||paused)})
     const rawEvent=(trigger:Cinema2AfterhoursTriggerId)=>active&&!reset&&this.lastActive?resolveCinema2AfterhoursTriggerEventIdentity(frame,trigger,this.lastTime):null
     const event=(trigger:Cinema2AfterhoursTriggerId)=>!silent||trigger==='drop'?rawEvent(trigger):null
@@ -44,7 +44,7 @@ export class SpectrumPerformance {
     const override=this.overrides.update({enabled:auto&&n('reactivity',.75)>0&&(active||paused),absoluteBeat:beat,buildCharge:build,dropEventId:rawEvent('drop'),patternEdited:authored!==this.lastAuthored,reset,mood:active&&!silent&&!controls.patternChange?frame.mood??null:null,deltaTimeSec:active?dt:0,basePattern:base.activePattern,patternChange:controls.patternChange,seed:identity})
     const pattern=override.pattern??base.activePattern
     if(this.look&&pattern!==this.look.pattern)this.phase=0
-    this.look={pattern,phase:this.phase,opening:n('bay-opening',.35),tilt:n('bay-tilt',8,0,25),floorRelay:n('floor-relay',.55),sweep:n('circumference-sweep',.55),overhead:n('overhead-emission',.35),intensity:n('intensity',.75),safe:safety!=='full',locked:safety==='lockoff',readability:parameters.get('readability')!==false,vocal:signal('vocal'),kick:signal('kick'),snare:signal('snare'),drop,bass:Math.max(signal('bass'),signal('sub')),mid:signal('mid'),build,downbeat:signal('downbeat'),phrase:signal('phrase'),impact:signal('impact'),high:Math.max(signal('high'),signal('air')),energy:signal('energy'),beat:signal('beat'),count:Math.round(n('bay-count',12,8,16)),radius:n('arena-radius',1,.8,1.5)*7,height:n('display-height',1,.6,1.4)*3.65,gap:n('bay-gap',.025,.005,.08),coverage:str('coverage','wide-arc'),mode:str('source-mode','auto'),visible:parameters.get('media-visible')!==false,fit:str('media-fit','contain'),layout:str('media-layout','continuous'),grouping:str('grouping','left-center-right'),scale:n('media-scale',1,.5,1.5),offsetX:n('media-x',0,-.5,.5),offsetY:n('media-y',0,-.5,.5),angle:n('media-rotation',0,-180,180),opacity:n('media-opacity',1),brightness:n('media-brightness',1,0,2),transition:n('transition',.35,0,1.5),reflection:n('reflection',.25),spill:n('spill',.3),colors:{background:color('background'),structural:color('structural'),primary:color('primary'),secondary:color('secondary'),accent:color('accent')},dt,paused}
+    this.look={pattern,phase:this.phase,opening:n('bay-opening',.35),tilt:n('bay-tilt',8,0,25),floorRelay:n('floor-relay',.55),sweep:n('circumference-sweep',.55),overhead:n('overhead-emission',.35),intensity:n('intensity',.75),safe:safety!=='full',locked:safety==='lockoff',readability:parameters.get('readability')!==false,vocal:signal('vocal'),kick:signal('kick'),snare:signal('snare'),drop,bass:Math.max(signal('bass'),signal('sub')),mid:signal('mid'),build,downbeat:signal('downbeat'),phrase:signal('phrase'),impact:signal('impact'),high:Math.max(signal('high'),signal('air')),energy:signal('energy'),beat:signal('beat'),count:Math.round(n('bay-count',12,8,16)),radius:n('arena-radius',1,.8,1.5)*7,height:n('display-height',1,.6,1.4)*3.65,gap:n('bay-gap',.025,.005,.08),coverage:str('coverage','full-wrap'),mode:str('source-mode','auto'),visible:parameters.get('media-visible')!==false,fit:str('media-fit','contain'),layout:str('media-layout','grouped'),grouping:str('grouping','quadrants'),scale:n('media-scale',1,.5,1.5),offsetX:n('media-x',0,-.5,.5),offsetY:n('media-y',0,-.5,.5),angle:n('media-rotation',0,-180,180),opacity:n('media-opacity',1),brightness:n('media-brightness',1,0,2),transition:n('transition',.35,0,1.5),reflection:n('reflection',.8),spill:n('spill',.3),shadow:n('shadow',1),colors:{background:color('background'),structural:color('structural'),primary:color('primary'),secondary:color('secondary'),accent:color('accent')},dt,paused}
     const poolEnabled=parameters.get('pool-automation')===true,mediaTrigger=str('pool-trigger','4bars')
     const section=frame.audio?.structure?.section?.value?.id??null
     let mediaEvent:string|null=null
@@ -120,7 +120,7 @@ export const cinema2SpectrumNativeModuleDefinition:Readonly<Cinema2ModuleTypeDef
             }),v=>v.dispose())
           }
           if(bridge&&performance.look){
-            bridge.draw(execution,{...CINEMA2_THREE_DEFAULT_OVERRIDES,environmentIntensity:performance.look.reflection})
+            bridge.draw(execution,{...CINEMA2_THREE_DEFAULT_OVERRIDES,environmentIntensity:0})
             if(bridge.ready){
               renderState='ready'
               const bytes=bridge.estimateGpuBytes()+(pool?.getResources().reduce((sum,r)=>sum+(r?r.width*r.height*4:0),0)??0)

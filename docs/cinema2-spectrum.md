@@ -1,4 +1,19 @@
-# SPECTRUM | Circular media arena
+# SPECTRUM | SYNCHRON / PANORAMA redesign
+
+## Current implementation (supersedes the historical arena below)
+
+- One inward-facing, fixed-radius sphere; no platform, floor, pylons, frames, screen gaps, trusses, or moving screen housings. Quality changes only tessellation (64×40, 112×64, 160×96). The default 98° perspective and camera position reproduce the approved PANORAMA study at the production radius. Shared camera motion/safety remains authoritative; bounded floating drift, not an unrestricted camera orbit.
+- Default Panorama and Full Wrap cover the entire shell. The approved procedural amber/graphite landscape shader is the no-media fallback; derivative-filtered LED microtexture and directional falloff establish display identity. Media fit, scale, offset, rotation, opacity, and brightness remain controllable. Non-panoramic sources default to aspect-preserving Contain; use Cover or Fill intentionally. Rear-meridian feathering avoids a hard join in the continuous projection. All depth in displayed content is virtual, not physical scenery in front of the shell.
+- Grouped layout defaults to quadrants. The existing three-channel pool routes three independent managed sources, with the fourth region reusing a channel; Left / Center / Right is also available. Continuous layout always presents one full canvas. Panorama and Synchron (stored value `surround`) converge grouped media into one source; Orbit, Convergence Sweep, Surface Pulse, and Circumference Relay vary the region masks and emissive accents. Build/drop signals drive convergence without moving geometry. Ready pool-channel changes crossfade; a replacement that overwrites a managed channel cannot retain its prior GPU handle and fades in from the procedural fallback. Pool Automation retains its explicit opt-in and the existing shared event-driven sequential advancement through the selected pool.
+- The preset ID, module ID, authored slot, existing parameter IDs and enum values are unchanged. Former arena controls are relabeled to describe their new surface-only meanings. Saved user overrides are retained and may differ from new authored defaults; reset Spectrum to authored defaults for the approved starting composition. No change to shared Audio Intelligence, media runtime, Pattern Change/Trigger, Auto Performance, Mood Conductor, or Visual Director.
+- The original atmosphere pass remains available but is off by default; no physical light or shadow-casting meshes are used. Bloom and finish are deliberately restrained. Full live video/texture ownership, hardware performance and final production-canvas appearance require testing on a dependency-equipped checkout.
+
+## Verification for this revision
+
+The adapted production shader compiled and linked under Mesa OpenGL 4.5 (llvmpipe); an independent 1600×900 sphere draw returned GL error 0 and was visually compared to the approved PANORAMA reference. This is a standalone shader/geometry smoke test with equivalent perspective and color conversion, not a Three.js production render. TypeScript transpilation and patch application were checked. Full typecheck and Vitest/browser execution are blocked in the authoring environment by missing npm dependencies (`zustand` not cached, `vite/client` missing). The updated Spectrum unit tests assert one inward-facing sphere, constant vertex radius across quality/patterns, bounded masks, and convergence/routing uniforms. Run the targeted Vitest suite and dedicated browser runner after installing dependencies. Verify pool advancement, actual media crossfades, portrait output, pause/seek and GPU performance before release.
+
+## Historical implementation (pre-redesign; retained for troubleshooting only)
+
 
 **Native reference, pending production and human acceptance.** Stable ID `drmvyz.cinema2.spectrum`, module `spectrum-native`, authored media slot `spectrum-arena-media`. This is independent of MOSAIC and REFRACTION; their source, manifests and behavior are unchanged. No dependencies, migrations, remote assets or new storage are introduced.
 
