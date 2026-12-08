@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Mechanical IRIS acceptance through the actual Cinema runtime, native renderer and shared audio/effects/camera.
+/** VAULT acceptance through the actual Cinema runtime, native renderer and shared audio/effects/camera.
  * Full-resolution visual evidence stays ignored under artifacts/. Human reference approval is still required.
  */
 import assert from 'node:assert/strict'
@@ -47,7 +47,7 @@ try {
       const pixels = await sharp(path).removeAlpha().raw().toBuffer()
       const probe = await call('probe'), status = await call('status')
       check(`${label}: production health`, status.snapshot.phase === 'running' && status.modules.failedModuleCount === 0 && status.effects.failedEffectCount === 0 && !errors.length, errors)
-      check(`${label}: sixteen finite articulated panels`, probe.panelCount === 16 && probe.inclination.length === 16 && probe.inclination.every(a => Number.isFinite(a) && a >= .24 - 1e-6 && a <= .57 + 1e-6))
+      check(`${label}: sixteen finite fixed frameworks`, probe.panelCount === 16 && probe.inclination.length === 16 && probe.inclination.every(a => Number.isFinite(a) && a >= .24 - 1e-6 && a <= .57 + 1e-6))
       await writeFile(join(output, `${label}.json`), JSON.stringify({ probe, status, errors }, null, 2))
       return { probe, status, pixels }
     }
@@ -60,12 +60,12 @@ try {
     try {
       const cases = [
         ['Master Intensity', 'master-intensity', .1, 1], ['Aperture Size', 'aperture-size', 1.9, 3.4],
-        ['Panel Inclination', 'panel-inclination', .28, .51], ['Motion Amount', 'motion-amount', .1, 1],
-        ['Articulation Range', 'height-range', 0, .8], ['Symmetry', 'symmetry', true, false],
+        ['Vault Depth', 'panel-inclination', .28, .51], ['Chase Amount', 'motion-amount', .1, 1],
+        ['Chase Contrast', 'height-range', 0, .8], ['Symmetry', 'symmetry', true, false],
         ['Idle Glow', 'idle-glow', 0, .6], ['Bloom Amount', 'bloom', 0, .6], ['Environmental Light Spill', 'light-spill', 0, 1],
         ['Primary Lighting', 'primary-rods', [140/255,219/255,1,1], [1,.05,.05,1]],
         ['Secondary Lighting', 'secondary-rods', [1,97/255,14/255,1], [.05,1,.05,1]],
-        ['Mechanical Structure', 'mounting-structure', [22/255,27/255,33/255,1], [.3,.02,.3,1]],
+        ['Architectural Steel', 'mounting-structure', [22/255,27/255,33/255,1], [.3,.02,.3,1]],
         ['Environment', 'background', [9/255,11/255,14/255,1], [.03,.05,.3,1]],
       ]
       for (const [label, name, low, high] of cases) {
@@ -94,7 +94,7 @@ try {
       check('Camera Motion produces actual shared-camera movement', delta(first, (await music.call('status')).camera.position) > .01)
       await music.call('setParameters', { [p('transition-smoothness')]: 1, [p('pattern')]: 'crown' })
       await music.call('advanceBy', .2)
-      check('Transition Smoothness governs the visible mechanical crossfade', (await music.call('probe')).previous !== null)
+      check('Transition Smoothness governs the visible lighting crossfade', (await music.call('probe')).previous !== null)
       await music.call('advanceBy', 1)
       check('Pattern transitions recover completely', (await music.call('probe')).previous === null)
     } finally { await music.close() }
@@ -111,13 +111,14 @@ try {
     await s.call('setParameters', { [p('panel-inclination')]: .43, [p('aperture-size')]: 2, [p('motion-amount')]: .55, [p('pattern')]: 'crosswave' })
     await s.call('advanceBy', .6)
     const wave = await s.shot('04-radial-wave')
-    check('Manual radial pattern is visibly asymmetric without audio', delta(wave.probe.inclination, rest.probe.inclination) > .02)
+    check('Manual radial pattern changes the light front without audio', delta(wave.probe.front, rest.probe.front) > .02)
     await s.call('setParameters', { [p('bloom')]: 0 })
     await s.shot('07-bloom-disabled')
     await s.call('setParameters', { [p('master-intensity')]: 0 })
     const dark = await s.shot('08-master-disabled')
     check('Master zero disables channel emission', dark.probe.emission.every(e => e === 0))
     await s.call('setParameters', { [p('master-intensity')]: .78, [p('bloom')]: .2, [p('pattern')]: 'waterfall' })
+    await s.call('setParameters', { [p('camera-motion')]: 0 })
     const camera = (await s.call('status')).camera
     await s.call('advanceBy', .2)
     check('Camera Motion zero holds the shared camera', JSON.stringify(camera) === JSON.stringify((await s.call('status')).camera))
@@ -140,14 +141,15 @@ try {
     const before = await drop.call('probe')
     await drop.call('advanceTo', 12.3)
     const released = await drop.shot('06-drop-release')
-    check('Build contracts, drop releases the mechanical aperture', mean(released.probe.inclination) < mean(before.inclination) - .015)
+    check('Build converges, drop releases lighting toward the wall', mean(released.probe.front) < mean(before.front) - .015)
+    check('Build and drop never move the fixed canopy', delta(released.probe.inclination, before.inclination) < 1e-6)
     await drop.call('setParameters', { [p('motion-amount')]: 0, [p('accent-strength')]: 0, [p('camera-motion')]: 0, [p('auto-performance')]: true })
     const frozen = await drop.call('probe')
     await drop.call('advanceBy', .5)
     const held = await drop.call('probe')
     const lockedCamera = (await drop.call('status')).camera
-    check('Camera zero cancels all musical camera offsets', delta(lockedCamera.position, [0, .7, 4.8]) < 1e-6)
-    check('Auto Performance respects zero mechanical motion', delta(frozen.inclination, held.inclination) < 1e-6)
+    check('Camera zero cancels all musical camera offsets', delta(lockedCamera.position, [.45, 1.4, 7.8]) < 1e-6)
+    check('Auto Performance respects zero lighting chase', delta(frozen.front, held.front) < 1e-6)
     check('Accent Strength zero disables impact accents', held.accent.every(a => a === 0))
     await drop.call('setParameters', { [p('auto-performance')]: false, [p('motion-amount')]: .55, [p('pattern')]: 'crosswave' })
     await drop.call('advanceBy', .7)
@@ -156,7 +158,7 @@ try {
     await drop.call('advanceBy', .3)
     const paused = await drop.call('probe')
     await drop.call('advanceBy', .4)
-    check('Pause holds the performance phase and mechanical pose', delta(paused.inclination, (await drop.call('probe')).inclination) < 1e-6)
+    check('Pause holds the performance phase and fixed geometry', delta(paused.inclination, (await drop.call('probe')).inclination) < 1e-6)
     await drop.call('setTransport', { paused: false }); await drop.call('advanceBy', .3)
     check('Resume advances shared timing', (await drop.call('probe')).phase > paused.phase)
     await drop.call('setTransport', { timeOffsetSec: -6 }); await drop.call('advanceBy', .1)
@@ -189,4 +191,4 @@ try {
   await writeFile(join(output, 'report.json'), JSON.stringify({ checks, captures, visualApproval: 'pending human reference review' }, null, 2))
   await browser?.close(); await server.close()
 }
-console.log(`CANOPY IRIS: ${checks.length} checks passed. Evidence: ${output}`)
+console.log(`CANOPY VAULT: ${checks.length} checks passed. Evidence: ${output}`)

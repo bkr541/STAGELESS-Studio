@@ -7,8 +7,8 @@ function shape(pattern: CanopyPatternId, f: CanopyFixture, c: CanopyPatternConte
   const a = f.angle, p = TAU * phase / 8
   const lean = c.symmetry ? 0 : .18 * Math.sin(a + p * .25 + c.skew)
   switch (pattern) {
-    case 'waterfall': return .12 * Math.sin(p) + lean
-    case 'crosswave': return .65 * Math.sin(a - p) + lean
+    case 'waterfall': return -.85 * Math.cos(p) + lean
+    case 'crosswave': return .85 * Math.sin((c.symmetry ? 2 : 1)*a - p) + lean
     case 'crown': return .62 * Math.cos(a) * Math.cos(p * .5) + lean
     case 'splitWings': return .52 * Math.cos(Math.floor(f.index / 4) * Math.PI / 2 - p) + .16 + lean
     case 'checkerLift': return .68 * Math.cos(p * .5) + .08 * Math.cos(a * 4) + lean
@@ -18,7 +18,7 @@ function shape(pattern: CanopyPatternId, f: CanopyFixture, c: CanopyPatternConte
     }
   }
 }
-/** Six deterministic mechanical shapes; no per-panel randomness, local timing or geometry deformation. */
+/** Six deterministic lighting fronts; no per-panel randomness, local timing or geometry deformation. */
 export function evaluateCanopyPattern(pattern: CanopyPatternId, fixture: Readonly<CanopyFixture>, context: Readonly<CanopyPatternContext>, out: CanopyPatternSample = { rest: 0, motion: 0, glow: 0 }): CanopyPatternSample {
   out.rest = shape(pattern, fixture, context, 0)
   const live = shape(pattern, fixture, context, Math.max(0, context.phase))

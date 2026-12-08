@@ -14,8 +14,6 @@ import { CINEMA2_MAINFRAME_IMPULSE_IDS } from './mainframe/Cinema2MainframeReact
 import { solveCanopyPanels, type CanopyDesign, type CanopyDrive } from './canopy/Cinema2CanopyChoreography'
 import {
   CANOPY_DEFAULT_PATTERN,
-  CANOPY_MIN_INCLINATION,
-  CANOPY_MAX_INCLINATION,
   CANOPY_DEFAULT_STRUCTURE,
   CANOPY_PATTERN_IDS,
   clampCanopy,
@@ -43,10 +41,10 @@ import { CINEMA2_AFTERHOURS_TRIGGER_IDS, resolveCinema2AfterhoursTriggerEventIde
 export const CINEMA2_CANOPY_NATIVE_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('canopy-native')
 export const CINEMA2_CANOPY_NATIVE_MODULE_VERSION = 1 as const
 
-const DEFAULT_PRIMARY: Cinema2Color = [.549, .859, 1, 1]
-const DEFAULT_SECONDARY: Cinema2Color = [1, .38, .055, 1]
+const DEFAULT_PRIMARY: Cinema2Color = [.17, .78, 1, 1]
+const DEFAULT_SECONDARY: Cinema2Color = [.62, .27, 1, 1]
 const DEFAULT_ACCENT: Cinema2Color = [.922, .961, 1, 1]
-const DEFAULT_STRUCTURE_COLOR: Cinema2Color = [.086, .106, .129, 1]
+const DEFAULT_STRUCTURE_COLOR: Cinema2Color = [.12, .16, .22, 1]
 
 export interface Cinema2CanopyRendererLike {
   draw(state: Readonly<CanopyDrawState>): void
@@ -73,6 +71,8 @@ export interface Cinema2CanopyModuleInspection {
   readonly inclination: Float32Array
   readonly emission: Float32Array
   readonly accent: Float32Array
+  readonly front: Float32Array
+  readonly wallEmission: Float32Array
   readonly estimatedGpuBytes: number
   readonly poolStep: number
   readonly poolReadyChannels: number
@@ -87,7 +87,7 @@ export function createCinema2CanopyNativeModuleDefinition(
     version: CINEMA2_CANOPY_NATIVE_MODULE_VERSION,
     validate: validateModule,
     create(context: Cinema2ModuleCreateContext) {
-      const renderer = context.resources.acquire('canopy:iris-v1', 'Cinema2CanopyRenderer', gl => createRenderer(gl), value => value.dispose())
+      const renderer = context.resources.acquire('canopy:vault-v1', 'Cinema2CanopyRenderer', gl => createRenderer(gl), value => value.dispose())
       const estimatedGpuBytes = renderer.estimateGpuBytes()
       context.resources.reportGpuBytes(estimatedGpuBytes)
       const pool = context.mediaPoolSource ? context.resources.acquire('canopy:pool', 'CanopyMediaPool', gl =>
@@ -102,8 +102,6 @@ export function createCinema2CanopyNativeModuleDefinition(
       let layout: Readonly<CanopyLayout> = buildCanopyLayout(design.structure)
       let layoutKey = structureKey(design.structure)
       let panels: CanopyPanelState = createCanopyPanelState(layout.fixtures.length)
-      const previousInclination = new Float32Array(16)
-      const angularVelocity = new Float32Array(16)
       let counts = canopyInstanceCounts(layout)
       let drive: Readonly<CanopyDrive> | null = null
       // Filled only by the engine-owned choreography dispatcher before module.update; there is no second subscription to the audio bus.
@@ -135,6 +133,7 @@ export function createCinema2CanopyNativeModuleDefinition(
             lightSpill: clampCanopy(readNumber(p, 'lightSpill', .65), 0, 1),
             quality: String(p.get('qualityMode') ?? 'high'),
             instances,
+            wallEmission: panels.wallEmission,
             boxCount: counts.boxes,
             diffuserCount: counts.diffusers,
             installationIntensity: clampCanopy(readNumber(p, 'masterIntensity', 0.78), 0, 1),
@@ -177,30 +176,11 @@ export function createCinema2CanopyNativeModuleDefinition(
             drive = orchestration.update(frame, {
               pattern: design.pattern, patternChange: control.patternChange, trigger: control.trigger, bpmSync: design.bpmSync, motionSpeed: design.motionSpeed, transitionSmoothness: design.transitionSmoothness,
             }, musicalCues.splice(0))
-            previousInclination.set(panels.inclination)
             solveCanopyPanels(layout, design, drive, panels)
-            // Bounded angular acceleration prevents a shared kick/drop impulse from snapping rigid hardware.
-            // No second clock: use only the host visual delta, and reconstruct immediately on discontinuities.
-            const dt = clampCanopy(frame.deltaTimeSec, 0, .05)
-            for (let i = 0; i < panels.inclination.length; i++) {
-              const target = panels.inclination[i]!
-              if (reset || !design.motionAmount || !design.heightRange || !frame.transport?.sourcePresent) {
-                angularVelocity[i] = 0
-              } else if (frame.transport.paused || dt === 0) {
-                panels.inclination[i] = previousInclination[i]!
-              } else {
-                const difference = target - previousInclination[i]!
-                const wanted = clampCanopy(difference * 9, -.48, .48)
-                const velocity = clampCanopy(wanted, angularVelocity[i]! - 2.4 * dt, angularVelocity[i]! + 2.4 * dt)
-                const step = velocity * dt
-                panels.inclination[i] = clampCanopy(previousInclination[i]! + (Math.abs(step) > Math.abs(difference) ? difference : step), CANOPY_MIN_INCLINATION, CANOPY_MAX_INCLINATION)
-                angularVelocity[i] = Math.abs(step) > Math.abs(difference) ? 0 : velocity
-              }
-            }
             packCanopyInstances(layout, panels, instances)
             // Opt-in test seam: a browser harness that installs this object receives each frame's solved panels. Nothing reads it in production.
             const probe = (globalThis as { __CINEMA2_CANOPY_PROBE__?: { latest: unknown } }).__CINEMA2_CANOPY_PROBE__
-            if (probe) probe.latest = { pattern: drive.pattern, previous: drive.previous?.pattern ?? null, phase: drive.phase, musicActive: drive.musicActive, panelCount: layout.fixtures.length, inclination: Array.from(panels.inclination), emission: Array.from(panels.emission), accent: Array.from(panels.accent) }
+            if (probe) probe.latest = { pattern: drive.pattern, previous: drive.previous?.pattern ?? null, phase: drive.phase, musicActive: drive.musicActive, panelCount: layout.fixtures.length, inclination: Array.from(panels.inclination), emission: Array.from(panels.emission), accent: Array.from(panels.accent), front: Array.from(panels.front), wallEmission: Array.from(panels.wallEmission) }
           },
           dispose() {
             orchestration.reset()
@@ -233,6 +213,8 @@ export function createCinema2CanopyNativeModuleDefinition(
           inclination: Float32Array.from(panels.inclination),
           emission: Float32Array.from(panels.emission),
           accent: Float32Array.from(panels.accent),
+          front: Float32Array.from(panels.front),
+          wallEmission: Float32Array.from(panels.wallEmission),
           estimatedGpuBytes: reportedGpuBytes,
           poolStep: pool?.step ?? 0,
           poolReadyChannels: pool?.getResources().filter(Boolean).length ?? 0,

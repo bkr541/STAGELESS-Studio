@@ -33,7 +33,7 @@ import { CINEMA2_QUALITY_MODE_PARAMETER } from '../parameters/Cinema2Performance
 import { cinema2CinematicMotion } from './Cinema2CameraMotionAuthoring'
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from './Cinema2AfterhoursPreset'
 
-/** CANOPY: sixteen rigid articulated radial lighting panels in a monumental architectural chamber. */
+/** CANOPY: sixteen fixed curved lighting frameworks in a monumental architectural chamber. */
 export const CINEMA2_CANOPY_PRESET_ID = cinema2NamespacedId<Cinema2PresetId>('drmvyz.cinema2.canopy')
 export const CINEMA2_CANOPY_MODULE_ID = cinema2StableId<Cinema2ModuleId>('canopy-array')
 export const CINEMA2_CANOPY_CAMERA_ID = cinema2StableId<Cinema2CameraId>('canopy-camera')
@@ -81,7 +81,7 @@ const BLOOM = cinema2StableId<Cinema2EffectId>('canopy-bloom'), FINISH = cinema2
 
 const vec3 = (x: number, y: number, z: number): Cinema2Vector3 => Object.freeze([x, y, z])
 const color = (r: number, g: number, b: number): Cinema2Color => Object.freeze([r, g, b, 1])
-const BACKGROUND = color(9/255, 11/255, 14/255), PRIMARY = color(140/255, 219/255, 1), SECONDARY = color(1, 97/255, 14/255), ACCENT = color(235/255, 245/255, 1), STRUCTURE = color(22/255, 27/255, 33/255)
+const BACKGROUND = color(.035, .047, .064), PRIMARY = color(.17, .78, 1), SECONDARY = color(.62, .27, 1), ACCENT = color(.922, .961, 1), STRUCTURE = color(.12, .16, .22)
 
 const base = Object.freeze({ section: 'Design', exposure: 'primary' as const, persistence: 'preset' as const, reset: 'authored-default' as const, modulatable: false, choreographable: false, automatable: false })
 type Parent = 'master-controls' | 'design' | 'effects'
@@ -108,37 +108,37 @@ const CINEMA2_CANOPY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManif
   schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID, schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION, id: CINEMA2_CANOPY_PRESET_ID, revision: 3,
   metadata: Object.freeze({
     name: 'CANOPY',
-    description: 'A monumental mechanical IRIS: sixteen articulated radial panels with integrated ice-white and amber lighting.',
-    tags: Object.freeze(['keeper', '3d', 'installation', 'led', 'mechanical-iris']),
+    description: 'VAULT: sixteen open curved LED frameworks suspended below a segmented dome, with coordinated climbing wall ribs.',
+    tags: Object.freeze(['keeper', '3d', 'installation', 'led', 'vault']),
   }),
   capabilities: Object.freeze([
     ...(['image', 'video', 'svg'] as const).map(kind => Object.freeze({ id: `media.${kind}` as Cinema2CapabilityId, requirement: 'optional' as const, purpose: 'User-selected panorama on recessed chamber surfaces.' })),
-    Object.freeze({ id: 'render.webgl2' as const, requirement: 'required' as const, purpose: 'Instanced rendering of solid mechanical panels and their channels.' }),
+    Object.freeze({ id: 'render.webgl2' as const, requirement: 'required' as const, purpose: 'Instanced rendering of open steel frameworks, wall ribs and LED channels.' }),
     Object.freeze({ id: 'render.depth' as const, requirement: 'required' as const, purpose: 'Correct occlusion between panels, frames and chamber surfaces.' }),
     Object.freeze({ id: 'render.hdr' as const, requirement: 'optional' as const, purpose: 'Controlled HDR channels feed shared bloom with an 8-bit fallback.' }),
-    Object.freeze({ id: 'scene.3d' as const, requirement: 'required' as const, purpose: 'World-space IRIS and purpose-built chamber.' }),
+    Object.freeze({ id: 'scene.3d' as const, requirement: 'required' as const, purpose: 'World-space VAULT and purpose-built chamber.' }),
     Object.freeze({ id: 'camera.world' as const, requirement: 'required' as const, purpose: 'Perspective view up into the canopy.' }),
     Object.freeze({ id: 'audio.transport' as const, requirement: 'optional' as const, purpose: 'Play, pause, seek and track changes drive and reset the formations.' }),
-    Object.freeze({ id: 'audio.bands' as const, requirement: 'optional' as const, purpose: 'Sub tensions the aperture; bass and low mids articulate panels; mids, highs and air modulate integrated lighting.' }),
-    Object.freeze({ id: 'audio.features' as const, requirement: 'optional' as const, purpose: 'Energy scales activity; vocals restrain secondary motion; build progress contracts the aperture.' }),
+    Object.freeze({ id: 'audio.bands' as const, requirement: 'optional' as const, purpose: 'Sub and bass raise architectural lighting; low mids, mids, highs and air modulate channels.' }),
+    Object.freeze({ id: 'audio.features' as const, requirement: 'optional' as const, purpose: 'Energy scales activity; vocals restrain secondary lighting; builds converge toward the inner collar.' }),
     Object.freeze({ id: 'music.beat' as const, requirement: 'optional' as const, purpose: 'The analyzed tempo times every formation when BPM Sync is on.' }),
-    Object.freeze({ id: 'music.rhythm-events' as const, requirement: 'optional' as const, purpose: 'Kicks impulse the collective structure and amber channels; snares accent transverse channels.' }),
-    Object.freeze({ id: 'music.downbeat' as const, requirement: 'optional' as const, purpose: 'Downbeats accent collective articulation.' }),
+    Object.freeze({ id: 'music.rhythm-events' as const, requirement: 'optional' as const, purpose: 'Kicks accent overhead channels; snares accent climbing wall ribs.' }),
+    Object.freeze({ id: 'music.downbeat' as const, requirement: 'optional' as const, purpose: 'Downbeats accent coordinated lighting.' }),
     Object.freeze({ id: 'music.bar' as const, requirement: 'optional' as const, purpose: 'Bar boundaries can advance the formation.' }),
     Object.freeze({ id: 'music.phrase' as const, requirement: 'optional' as const, purpose: 'Phrase boundaries organize radial movement and can advance the formation.' }),
-    Object.freeze({ id: 'music.build' as const, requirement: 'optional' as const, purpose: 'A buildup progressively contracts the aperture.' }),
-    Object.freeze({ id: 'music.drop' as const, requirement: 'optional' as const, purpose: 'A drop expands the aperture and accents its integrated channels.' }),
+    Object.freeze({ id: 'music.build' as const, requirement: 'optional' as const, purpose: 'A buildup progressively concentrates light at the aperture.' }),
+    Object.freeze({ id: 'music.drop' as const, requirement: 'optional' as const, purpose: 'A drop releases light from the aperture toward the walls.' }),
     Object.freeze({ id: 'music.section' as const, requirement: 'optional' as const, purpose: 'A section change settles the movement briefly.' }),
     Object.freeze({ id: 'visual-director.significance' as const, requirement: 'optional' as const, purpose: 'Scales hits by a little either way; Auto Performance lets a drop reach its full bound.' }),
   ]),
   parameters: Object.freeze([
     Object.freeze({ ...CINEMA2_QUALITY_MODE_PARAMETER, section: 'Design', designParentGroup: 'master-controls' as const, group: 'Quality', exposure: 'primary' as const }),
-    float(P.masterIntensity, 'Master Intensity', 'Brightness of all integrated lighting and reflected spill. Zero leaves the solid mechanism visible and unlit.', .78, 0, 1, .01, 'master-controls', 'Output', 1),
-    toggle(P.bpmSync, 'BPM Sync', 'Locks mechanical patterns to the shared musical clock. Off uses the authored 120 BPM fallback while retaining audio response.', true, 'master-controls', 'Timing', 2),
+    float(P.masterIntensity, 'Master Intensity', 'Brightness of all integrated lighting and reflected spill. Zero leaves the fixed architecture visible and unlit.', .78, 0, 1, .01, 'master-controls', 'Output', 1),
+    toggle(P.bpmSync, 'BPM Sync', 'Locks lighting patterns to the shared musical clock. Off uses the authored 120 BPM fallback while retaining audio response.', true, 'master-controls', 'Timing', 2),
     toggle(P.autoPerformance, 'Auto Performance', 'The shared Mood Conductor temporarily shapes movement and lighting and chooses effective Pattern Change and Trigger. Turn off to restore saved manual settings.', false, 'master-controls', 'Performance', 3),
     Object.freeze({
       ...base, id: P.pattern, label: 'Pattern',
-      description: 'Aperture breathes collectively; Radial Wave travels around the ring; Opposing Force balances complementary halves; Quadrant sequences four groups; Compression accumulates and releases tension; Shockwave travels with controlled recovery.',
+      description: 'Convergence travels from the walls to the aperture; Radial Wave travels around the ring; Opposing Force balances complementary halves; Quadrant sequences four groups; Compression accumulates and releases tension; Shockwave travels with controlled recovery.',
       type: 'enum' as const, defaultValue: CANOPY_DEFAULT_PATTERN, options: PATTERN_OPTIONS, designParentGroup: 'design' as const, group: 'Pattern', order: 1,
     }),
     Object.freeze({
@@ -158,11 +158,11 @@ const CINEMA2_CANOPY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManif
       ...base, id: P[key], label, exposure: 'hidden' as const, defaultValue: value, min, max,
       type: key === 'rows' || key === 'columns' ? 'integer' as const : 'float' as const,
     })),
-    float(P.apertureSize, 'Aperture Size', 'The central opening radius in the reference pose; connected hinge carriages preserve the fixed mounting ring.', 2, L.apertureSize.min, L.apertureSize.max, .01, 'design', 'Structure', 8),
-    float(P.panelInclination, 'Panel Inclination', 'The authored panel angle in radians. Larger values lower and converge the inner edges through coupled radial articulation.', .43, L.panelInclination.min, L.panelInclination.max, .01, 'design', 'Structure', 9),
-    float(P.motionAmount, 'Motion Amount', 'Mechanical movement amplitude. Zero disables all automatic panel displacement.', .55, 0, 1, .01, 'design', 'Motion', 10),
-    float(P.motionSpeed, 'Motion Speed', 'How quickly the formation cycles, as a multiple of the tempo.', 1, 0.3, 2, 0.01, 'design', 'Motion', 11),
-    float(P.heightRange, 'Articulation Range', 'Bounds all pattern and musical articulation. Zero holds the authored inclination.', .6, 0, .8, .01, 'design', 'Motion', 12),
+    float(P.apertureSize, 'Aperture Size', 'The central opening radius; the fixed curved rails and collar are rebuilt when edited.', 2, L.apertureSize.min, L.apertureSize.max, .01, 'design', 'Structure', 8),
+    float(P.panelInclination, 'Vault Depth', 'Authored curvature depth. Larger values lower the inner collar; audio never changes the structure.', .43, L.panelInclination.min, L.panelInclination.max, .01, 'design', 'Structure', 9),
+    float(P.motionAmount, 'Chase Amount', 'Lighting chase amplitude. Zero disables traveling light modulation, without disabling musical brightness accents.', .55, 0, 1, .01, 'design', 'Motion', 10),
+    float(P.motionSpeed, 'Chase Speed', 'How quickly the formation cycles, as a multiple of the tempo.', 1, 0.3, 2, 0.01, 'design', 'Motion', 11),
+    float(P.heightRange, 'Chase Contrast', 'Bounds spatial lighting contrast. Zero illuminates each framework evenly.', .6, 0, .8, .01, 'design', 'Motion', 12),
     toggle(P.symmetry, 'Symmetry', 'Keeps organized radial formations balanced. Off introduces a controlled directional lean.', true, 'design', 'Motion', 13),
     float(P.transitionSmoothness, 'Transition Smoothness', 'Pattern transition duration from .15 to .85 seconds.', .5, 0, 1, .01, 'design', 'Motion', 14),
     Object.freeze({
@@ -174,7 +174,7 @@ const CINEMA2_CANOPY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManif
     }),
     Object.freeze({
       ...base, id: P.poolTrigger, label: 'Pool Trigger', type: 'enum' as const, defaultValue: 'bar4',
-      description: 'Chooses when the shared media pool advances on the recessed wall, independently of mechanical patterns.',
+      description: 'Chooses when the shared media pool advances on the recessed wall, independently of lighting patterns.',
       options: CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,
       metadata: { inspectorSource: { slot: CINEMA2_CANOPY_MEDIA_SLOT, requires: 'pool' } },
       designParentGroup: 'design' as const, group: 'Screen Media', order: 16,
@@ -183,12 +183,12 @@ const CINEMA2_CANOPY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManif
     float(P.accentStrength, 'Accent Strength', 'Bounds additional kick, snare, downbeat and drop accents. Zero disables impact accents.', .55, 0, 1, .01, 'effects', 'Lighting', 2),
     float(P.bloom, 'Bloom Amount', 'Controlled glow around integrated light channels. Zero disables bloom.', .2, 0, .6, .01, 'effects', 'Lighting', 3),
     float(P.lightSpill, 'Environmental Light Spill', 'Warm and cool directional reflections on nearby steel and the grounded floor.', .65, 0, 1, .01, 'effects', 'Lighting', 4),
-    float(P.cameraMotion, 'Camera Motion', 'Slow orbit, dolly and tilt; builds move forward and drops reveal backward. Zero locks all automatic camera movement.', 0, 0, 1, .01, 'effects', 'Camera', 5),
-    palette(P.background, 'Environment', 'Deep charcoal chamber surfaces.', BACKGROUND, 1),
-    palette(P.primaryRods, 'Primary Lighting', 'Ice-white transverse channels on twelve panels.', PRIMARY, 2),
-    palette(P.secondaryRods, 'Secondary Lighting', 'Amber radial channels on every panel and transverse channels on every fourth panel.', SECONDARY, 3),
-    palette(P.accentHits, 'Accent Lighting', 'Warm-white highlights within integrated channels during impacts.', ACCENT, 4),
-    palette(P.structure, 'Mechanical Structure', 'Solid graphite panel housings, framing, hinges and steel mounting assembly.', STRUCTURE, 5),
+    float(P.cameraMotion, 'Camera Motion', 'Slow orbit, dolly and tilt; builds move forward and drops reveal backward. Zero locks all automatic camera movement.', .35, 0, 1, .01, 'effects', 'Camera', 5),
+    palette(P.background, 'Environment', 'Deep blue-charcoal chamber surfaces.', BACKGROUND, 1),
+    palette(P.primaryRods, 'Primary Lighting', 'Cyan LED channels and most wall ribs.', PRIMARY, 2),
+    palette(P.secondaryRods, 'Secondary Lighting', 'Violet companion rails, crossbar accents and every fourth wall sector.', SECONDARY, 3),
+    palette(P.accentHits, 'Accent Lighting', 'Ice-white highlights within integrated channels during impacts.', ACCENT, 4),
+    palette(P.structure, 'Architectural Steel', 'Graphite-blue structural rails, mount, wall ribs and dome cladding.', STRUCTURE, 5),
     Object.freeze({
       id: CINEMA2_CANOPY_MUSICAL_CUE_ID, label: 'Musical Cue', type: 'trigger' as const,
       section: 'React', group: 'Runtime', order: 999,
@@ -274,15 +274,15 @@ const CINEMA2_CANOPY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManif
   layers: Object.freeze([Object.freeze({ id: LAYER, label: 'CANOPY Array', source: cinema2Ref(ROOT), role: 'world', depthPolicy: 'read-write' as const, order: 0 })]),
   cameras: Object.freeze([Object.freeze({
     id: CINEMA2_CANOPY_CAMERA_ID,
-    label: 'Mechanical IRIS',
+    label: 'VAULT',
     projection: 'perspective' as const,
-    fovDegrees: 96,
+    fovDegrees: 77,
     // Composed at 16:9; on a narrower Stage the vertical view widens instead of the sides of the canopy being cropped.
     minAspect: 16 / 9,
     near: 0.1,
     far: 100,
-    transform: Object.freeze({ position: vec3(0, .7, 4.8) }),
-    target: vec3(0, 5.3, -3),
+    transform: Object.freeze({ position: vec3(.45, 1.4, 7.8) }),
+    target: vec3(0, 5.9, -3.4),
     rig: Object.freeze({ kind: 'static' as const }),
     // Camera Motion scales a slow drift and bank (0 = locked off). It is the only camera movement CANOPY has.
     motion: cinema2CinematicMotion('gentle', {
@@ -292,8 +292,8 @@ const CINEMA2_CANOPY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManif
     safety: Object.freeze({
       maxPositionOffset: vec3(.8, .35, 1.2),
       maxTargetOffset: vec3(0.3, 0.2, 0.3),
-      minFovDegrees: 90,
-      maxFovDegrees: 102,
+      minFovDegrees: 73,
+      maxFovDegrees: 82,
     }),
   })]),
   environment: Object.freeze({

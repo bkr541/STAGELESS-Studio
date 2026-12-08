@@ -1,11 +1,11 @@
-import { CANOPY_MIN_INCLINATION, CANOPY_MAX_INCLINATION, clampCanopy, clampCanopy01, type CanopyStructure } from './Cinema2CanopyDomain'
+import { clampCanopy, clampCanopy01, type CanopyStructure } from './Cinema2CanopyDomain'
 import type { CanopyPatternId } from './Cinema2CanopyDomain'
 import type { CanopyLayout, CanopyPanelState } from './Cinema2CanopyLayout'
 import { evaluateCanopyPattern, type CanopyPatternSample } from './Cinema2CanopyPatterns'
 export interface CanopyDesign {
   readonly masterIntensity: number
   readonly motionAmount: number
-  /** Stable serialized Height Range binding, now the bounded articulation amplitude. */
+  /** Stable serialized Height Range binding, now the bounded lighting contrast. */
   readonly heightRange: number
   readonly symmetry: boolean
   readonly idleGlow: number
@@ -67,42 +67,40 @@ export const CANOPY_NEUTRAL_DRIVE: Readonly<CanopyDrive> = Object.freeze({
 const sampleA: CanopyPatternSample = { rest: 0, motion: 0, glow: 0 }
 const sampleB: CanopyPatternSample = { rest: 0, motion: 0, glow: 0 }
 const context = { phase: 0, symmetry: true, skew: 0 }
-/** Resolved controls bound all articulation and emissions. Audio comes exclusively from the shared orchestration. */
+/** Resolved controls bound all lighting contrast and emissions. Audio comes exclusively from the shared orchestration. */
 export function solveCanopyPanels(layout: Readonly<CanopyLayout>, design: Readonly<CanopyDesign>, drive: Readonly<CanopyDrive>, out: CanopyPanelState): void {
   const live = drive.musicActive, s = drive.signals, hit = drive.impulses
-  const amount = clampCanopy01(design.motionAmount), range = clampCanopy(design.heightRange, 0, .8) * .20
-  const accent = clampCanopy01(design.accentStrength)
+  const amount = clampCanopy01(design.motionAmount), range = clampCanopy(design.heightRange, 0, .8) / .8
+  const accent = clampCanopy01(design.accentStrength), master = clampCanopy01(design.masterIntensity) / .78
   const significance = .9 + .2 * clampCanopy01(drive.director.impact)
   const blend = clampCanopy01(drive.blend), ease = blend * blend * (3 - 2 * blend)
   context.symmetry = design.symmetry
-  context.skew = 0 // Phrase activity is applied below and cannot move a zero-motion formation.
+  context.skew = 0
   for (const f of layout.fixtures) {
-    context.phase = drive.phase
+    context.phase = live ? drive.phase : 0
     evaluateCanopyPattern(drive.pattern, f, context, sampleA)
-    let rest = sampleA.rest, motion = sampleA.motion, glow = sampleA.glow
+    let front = sampleA.rest + sampleA.motion, glow = sampleA.glow
     if (drive.previous && blend < 1) {
-      context.phase = drive.previous.phase
+      context.phase = live ? drive.previous.phase : 0
       evaluateCanopyPattern(drive.previous.pattern, f, context, sampleB)
-      rest = sampleB.rest + (rest - sampleB.rest) * ease
-      motion = sampleB.motion + (motion - sampleB.motion) * ease
+      front = sampleB.rest + sampleB.motion + (front - sampleB.rest - sampleB.motion) * ease
       glow = sampleB.glow + (glow - sampleB.glow) * ease
     }
-    let displacement = amount * (rest + motion) * (live ? .85 + .3 * s.overall : 1)
-    if (live) {
-      const restraint = 1 - .45 * s.vocal
-      displacement += amount * restraint * (.18 * s.sub + .18 * s.bass * Math.sin(f.angle - drive.phase * Math.PI / 4) + .09 * (s.lowMid ?? 0) * Math.cos(f.angle * 2) + .04 * s.mid * Math.sin(f.angle * 2))
-      // Collective build tension, then a synchronized outward release. Section changes soften secondary motion.
-      displacement = amount * rest + (displacement - amount * rest) * (1 - .4 * hit.section)
-      displacement += amount * (.72 * s.build - 1.15 * hit.drop * significance + .16 * hit.kick * accent * significance + .08 * hit.downbeat * accent)
-      if (!design.symmetry) displacement += amount * .08 * hit.phrase * Math.sin(f.angle)
-    }
-    out.inclination[f.index] = clampCanopy(design.structure.panelInclination + range * displacement, CANOPY_MIN_INCLINATION, CANOPY_MAX_INCLINATION)
-    const primaryHit = f.bank === 0 ? hit.snare : hit.kick
-    const pulse = live ? accent * significance * Math.max(primaryHit, hit.downbeat * .6, hit.drop) : 0
-    let emission = design.idleGlow + .10 * glow + (live ? .24 * drive.level + .08 * s.mid + .06 * s.high + .035 * (s.air ?? 0) : 0)
-    if (f.bank === 1 && live) emission *= 1 + .45 * s.build - .20 * s.vocal
-    emission += pulse * .46
-    out.emission[f.index] = Math.min(2.4, Math.max(0, emission) * clampCanopy01(design.masterIntensity) / .78)
-    out.accent[f.index] = Math.min(accent, pulse)
+    const restraint = live ? 1 - .45 * s.vocal : 1
+    // Shared build accumulates toward the inner collar; drop reverses the light front toward the walls.
+    const buildup = live ? s.build * .6 * (1-hit.drop) : 0
+    const release = live ? hit.drop * .72 : 0
+    out.front[f.index] = clampCanopy01(.5 + amount * (.44 * front + buildup - release))
+    out.contrast[f.index] = amount * range * restraint * (live ? .72+.28*s.overall : .65)
+    out.inclination[f.index] = design.structure.panelInclination
+    const kick = live ? hit.kick * accent * significance : 0
+    const snare = live ? hit.snare * accent * significance : 0
+    const impact = live ? accent * significance * Math.max(hit.downbeat*.65, hit.drop, hit.phrase*.22, hit.section*.20) : 0
+    const patternGlow = amount * range * (.18 * glow)
+    const base = design.idleGlow + patternGlow
+    const continuous = live ? restraint * (.18*drive.level+.16*s.sub+.16*s.bass+.09*(s.lowMid??0)+.10*s.mid+.08*s.high+.035*(s.air??0)) : 0
+    out.emission[f.index] = Math.min(1.5, Math.max(0, (base+continuous+kick*.38+impact*.48)*master))
+    out.wallEmission[f.index] = Math.min(1.5, Math.max(0, (base+continuous*.78+snare*.43+impact*.42)*master))
+    out.accent[f.index] = master > 0 ? Math.min(accent,Math.max(kick,snare,impact)) : 0
   }
 }

@@ -7,7 +7,7 @@ import { Cinema2EverywherePool } from '../modules/everywhere/Cinema2EverywherePo
 import { cinema2CanopyNativeModuleDefinition } from '../modules/Cinema2CanopyNativeModule'
 import type { Cinema2ModuleCreateContext } from '../modules/Cinema2ModuleContracts'
 import { CANOPY_INSTANCE_FLOATS, CANOPY_MAX_BOX_INSTANCES, CANOPY_MAX_INSTANCES } from '../modules/canopy/Cinema2CanopyLayout'
-import { buildCanopyObservatory, CANOPY_OBSERVATORY_LIGHT_GROUPS, CANOPY_OBSERVATORY_SCREEN_KIND } from '../modules/canopy/Cinema2CanopyObservatory'
+import { buildCanopyObservatory, buildCanopyVaultRoof, CANOPY_OBSERVATORY_LIGHT_GROUPS, CANOPY_OBSERVATORY_SCREEN_KIND } from '../modules/canopy/Cinema2CanopyObservatory'
 import { Cinema2CanopyRenderer, buildBox, canopyWallMediaUvScale } from '../modules/canopy/Cinema2CanopyRenderer'
 import { CINEMA2_CANOPY_MEDIA_SLOT, CINEMA2_CANOPY_PARAMETER_IDS, CINEMA2_CANOPY_PRESET_ID, CINEMA2_CANOPY_PRESET_MANIFEST } from '../presets/Cinema2CanopyPreset'
 import { Cinema2Runtime } from '../runtime/Cinema2Runtime'
@@ -105,11 +105,11 @@ describe('CANOPY native rendering', () => {
     const { gl, update, execute } = build()
     update(1)
     execute()
-    expect(gl.__calls.drawInstancedCount).toBe(3)
+    expect(gl.__calls.drawInstancedCount).toBe(4)
     const draws = (gl.drawElementsInstanced as ReturnType<typeof vi.fn>).mock.calls
     const installation = buildCanopyObservatory()
-    // Chamber, 224 rigid panel attachments, then 16 tapered panel housings.
-    expect(draws.map(call => call[4])).toEqual([installation.boxCount, 224, 16])
+    // Chamber, fixed ribs and channels, center crossbars, then independent dome.
+    expect(draws.map(call => call[4])).toEqual([installation.boxCount, CANOPY_MAX_BOX_INSTANCES, 16, 1])
     expect(gl.__calls.drawCount).toBe(0)
   })
 
@@ -119,8 +119,8 @@ describe('CANOPY native rendering', () => {
     execute()
     const draws = (gl.drawElementsInstanced as ReturnType<typeof vi.fn>).mock.calls
     const installation = buildCanopyObservatory()
-    expect(draws.map(call => call[4])).toEqual([installation.boxCount, 224, 16])
-    expect(gl.__calls.drawInstancedCount).toBe(3)
+    expect(draws.map(call => call[4])).toEqual([installation.boxCount, CANOPY_MAX_BOX_INSTANCES, 16, 1])
+    expect(gl.__calls.drawInstancedCount).toBe(4)
   })
 
   it('uploads only the live mechanism instance regions every frame', () => {
@@ -130,7 +130,7 @@ describe('CANOPY native rendering', () => {
     const uploads = (gl.bufferSubData as ReturnType<typeof vi.fn>).mock.calls
     expect(uploads).toHaveLength(2)
     expect(uploads[0]![1]).toBe(0)
-    expect(uploads[0]![4]).toBe(224 * CANOPY_INSTANCE_FLOATS)
+    expect(uploads[0]![4]).toBe(CANOPY_MAX_BOX_INSTANCES * CANOPY_INSTANCE_FLOATS)
     expect(uploads[1]![1]).toBe(CANOPY_MAX_BOX_INSTANCES * CANOPY_INSTANCE_FLOATS * 4)
     expect(uploads[1]![4]).toBe(16 * CANOPY_INSTANCE_FLOATS)
   })
@@ -146,10 +146,10 @@ describe('CANOPY native rendering', () => {
     expect(gl.__calls.createdPrograms).toBe(created.createdPrograms)
   })
 
-  it('compiles one program, makes three vertex arrays and reports its GPU bytes to the host', () => {
+  it('compiles one program, makes four vertex arrays and reports its GPU bytes to the host', () => {
     const { gl, reportGpuBytes } = build()
     expect(gl.__calls.createdPrograms).toBe(1)
-    expect(gl.__calls.createdVertexArrays).toBe(3)
+    expect(gl.__calls.createdVertexArrays).toBe(4)
     const [bytes] = reportGpuBytes.mock.calls[0] as [number]
     expect(bytes).toBeGreaterThan(CANOPY_MAX_INSTANCES * CANOPY_INSTANCE_FLOATS * 4)
     expect(bytes).toBeLessThan(1_000_000)
@@ -188,13 +188,13 @@ describe('CANOPY native rendering', () => {
     expect(gl.__calls.deletedBuffers).toBe(gl.__calls.createdBuffers)
   })
 
-  it('rebuilds all three batches cleanly on a fresh context', () => {
+  it('rebuilds all four batches cleanly on a fresh context', () => {
     const first = build()
     first.update(1); first.execute()
     first.leases.forEach(lease => lease.value.dispose())
     const second = build()
     second.update(1); second.execute()
-    expect(second.gl.__calls.drawInstancedCount).toBe(3)
+    expect(second.gl.__calls.drawInstancedCount).toBe(4)
   })
 
   it('builds an enclosed chamber with recessed media surfaces and no perimeter rods', () => {
@@ -215,7 +215,7 @@ describe('CANOPY native rendering', () => {
   })
 
   it('has well-formed meshes: whole triangles, indices in range, unit normals', () => {
-    for (const mesh of [buildBox()]) {
+    for (const mesh of [buildBox(), buildCanopyVaultRoof()]) {
       const vertexCount = mesh.vertices.length / 6
       expect(mesh.indices.length % 3).toBe(0)
       expect(Math.max(...Array.from(mesh.indices))).toBeLessThan(vertexCount)
@@ -224,7 +224,7 @@ describe('CANOPY native rendering', () => {
   })
 
   it('winds every triangle counter-clockwise seen from outside, so back-face culling keeps the visible side', () => {
-    for (const mesh of [buildBox()]) {
+    for (const mesh of [buildBox(), buildCanopyVaultRoof()]) {
       for (let i = 0; i < mesh.indices.length; i += 3) {
         const p = [0, 1, 2].map(k => { const v = mesh.indices[i + k]! * 6; return [mesh.vertices[v]!, mesh.vertices[v + 1]!, mesh.vertices[v + 2]!, mesh.vertices[v + 3]!, mesh.vertices[v + 4]!, mesh.vertices[v + 5]!] })
         const e1 = [p[1]![0]! - p[0]![0]!, p[1]![1]! - p[0]![1]!, p[1]![2]! - p[0]![2]!]
@@ -272,9 +272,9 @@ describe('CANOPY native rendering', () => {
       expect(runtime.getModuleRuntimeSnapshot().estimatedGpuBytes).toBeGreaterThan(0)
       expect(runtime.getRenderGraphExecutorSnapshot()).toMatchObject({ frameCount: 1, failedPassCount: 0 })
       const [x, , z] = runtime.getCameraRuntimeSnapshot().camera.position
-      expect(Math.hypot(x, z)).toBeLessThan(5.8)
+      expect(Math.hypot(x, z + 3)).toBeLessThan(11.6)
       const draws = (gl.drawElementsInstanced as ReturnType<typeof vi.fn>).mock.calls
-      expect(draws.slice(1, 3).map(call => call[4])).toEqual([224, 16])
+      expect(draws.slice(1, 3).map(call => call[4])).toEqual([CANOPY_MAX_BOX_INSTANCES, 16])
       runtime.dispose()
     })
 
@@ -289,8 +289,8 @@ describe('CANOPY native rendering', () => {
       })
       expect(state.restore(previousSave)).toMatchObject({ ok: true })
       first.frame()
-      const drawn = (gl: typeof first.gl) => (gl.drawElementsInstanced as ReturnType<typeof vi.fn>).mock.calls.slice(-2).map(call => call[4])
-      expect(drawn(first.gl)).toEqual([224, 16])
+      const drawn = (gl: typeof first.gl) => (gl.drawElementsInstanced as ReturnType<typeof vi.fn>).mock.calls.slice(-3, -1).map(call => call[4])
+      expect(drawn(first.gl)).toEqual([CANOPY_MAX_BOX_INSTANCES, 16])
       expect(state.getValue(ids.rodLength)).toBeCloseTo(1.8)
       first.runtime.dispose()
       expect(first.gl.__calls.deletedBuffers).toBe(first.gl.__calls.createdBuffers)
@@ -298,7 +298,7 @@ describe('CANOPY native rendering', () => {
       const second = runtimeSession()
       expect(second.runtime.getModuleRuntimeSnapshot()).toMatchObject({ activeModuleCount: 1, failedModuleCount: 0 })
       expect(second.runtime.getParameterState().getValue(CINEMA2_CANOPY_PARAMETER_IDS.rows)).toBe(12)
-      expect(drawn(second.gl)).toEqual([224, 16])
+      expect(drawn(second.gl)).toEqual([CANOPY_MAX_BOX_INSTANCES, 16])
       second.runtime.dispose()
     })
 
@@ -332,7 +332,7 @@ describe('CANOPY native rendering', () => {
       expect(state.getValue(CINEMA2_CANOPY_PARAMETER_IDS.pattern)).toBe('waterfall')
       frame()
       expect(runtime.getModuleRuntimeSnapshot().failedModuleCount).toBe(0)
-      const draws = (gl.drawElementsInstanced as ReturnType<typeof vi.fn>).mock.calls.slice(-2).map(call => call[4])
+      const draws = (gl.drawElementsInstanced as ReturnType<typeof vi.fn>).mock.calls.slice(-3, -1).map(call => call[4])
       expect(draws[1]).toBe(16)
       runtime.dispose()
     })

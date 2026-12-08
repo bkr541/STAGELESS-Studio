@@ -193,11 +193,11 @@ describe('CANOPY transport, resets and timing', () => {
   it('keeps kick and snare hits live with BPM Sync off', () => {
     const h = setupCanopy({ pattern: 'checkerLift', bpmSync: false, motionAmount: 1 })
     let t = play(h, 0, 0.5)
-    const calm = h.inspect().inclination
+    const calm = h.inspect().emission
     t += STEP
     h.update(canopyFrame({ time: t, events: [{ kind: 'kick', id: 'k' }] }), [canopyCue('kick', 'k')])
     play(h, t, .12)
-    const hit = h.inspect().inclination
+    const hit = h.inspect().emission
     expect(hit.some((value, index) => value > calm[index]! + 0.001)).toBe(true)
   })
 
@@ -266,23 +266,23 @@ describe('CANOPY transport, resets and timing', () => {
     const second = h.inspect()
     expect(second.inclination.every((value, index) => value === first.inclination[index])).toBe(true)
     expect(Math.max(...Array.from(second.emission))).toBeLessThan(0.5)
-    // Choosing another Pattern still changes the rod heights at once, so a formation can be judged without music.
+    // Choosing another Pattern changes the lighting formation without audio.
     h.values.set('pattern', 'crown')
     h.update(canopyFrame({ time: t + STEP, stopped: true }))
     for (let i = 0; i < 60; i += 1) { t += STEP; h.update(canopyFrame({ time: t, stopped: true })) }
-    expect(h.inspect().inclination.some((value, index) => Math.abs(value - first.inclination[index]!) > 0.01)).toBe(true)
+    expect(h.inspect().front.some((value, index) => Math.abs(value - first.front[index]!) > 0.01)).toBe(true)
   })
 
   it('crossfades a changed pattern rather than cutting to it', () => {
     const h = setupCanopy({ pattern: 'waterfall', motionAmount: 1 })
     let t = play(h, 0, 1)
-    const before = h.inspect().inclination
+    const before = h.inspect().front
     h.values.set('pattern', 'downpour')
     t += STEP; h.update(canopyFrame({ time: t }))
     const first = h.inspect()
     expect(first.drive!.previous?.pattern).toBe('waterfall')
     expect(first.drive!.blend).toBeLessThan(0.2)
-    expect(Math.max(...Array.from(first.inclination).map((value, index) => Math.abs(value - before[index]!)))).toBeLessThan(0.1)
+    expect(Math.max(...Array.from(first.front).map((value, index) => Math.abs(value - before[index]!)))).toBeLessThan(0.1)
     t = play(h, t, 0.6)
     expect(h.inspect().drive!.previous).toBeNull()
     expect(h.inspect().drive!.blend).toBe(1)
@@ -291,28 +291,28 @@ describe('CANOPY transport, resets and timing', () => {
 
 describe('CANOPY musical response and authority', () => {
   const baseline = (overrides = {}) => { const h = setupCanopy({ pattern: 'waterfall', motionAmount: 1, ...overrides }); const t = play(h, 0, .5); return { h, t, calm: h.inspect() } }
-  it('routes a kick to collective mechanical tension and a snare to transverse light', () => {
+  it('routes a kick to overhead LED accents and a snare to wall LED accents', () => {
     const { h, t, calm } = baseline()
     h.update(canopyFrame({ time: t + STEP, events: [{ kind: 'kick', id: 'kick' }] }), [canopyCue('kick', 'kick')])
     play(h, t + STEP, .12)
-    expect(h.inspect().inclination.some((v, i) => v > calm.inclination[i]! + .001)).toBe(true)
+    expect(h.inspect().emission.some((v, i) => v > calm.emission[i]! + .001)).toBe(true)
     const snare = baseline()
     snare.h.update(canopyFrame({ time: snare.t + STEP, events: [{ kind: 'snare', id: 'snare' }] }), [canopyCue('snare', 'snare')])
-    expect(snare.h.inspect().emission.some((v, i) => v > snare.calm.emission[i]! + .001)).toBe(true)
+    expect(snare.h.inspect().wallEmission.some((v, i) => v > snare.calm.wallEmission[i]! + .001)).toBe(true)
   })
-  it('uses shared sub/bass envelopes to move panels and shared highs for light', () => {
+  it('uses shared sub/bass envelopes to light panels and shared highs for light', () => {
     const { h, t, calm } = baseline()
     play(h, t, .3, { bands: { bass: 1, sub: 1 }, energy: .9 })
-    expect(h.inspect().inclination.some((v, i) => Math.abs(v - calm.inclination[i]!) > .002)).toBe(true)
+    expect(h.inspect().emission.some((v, i) => Math.abs(v - calm.emission[i]!) > .002)).toBe(true)
     expect(h.inspect().panelCount).toBe(16)
   })
-  it('contracts on build progress and releases outward on the shared drop envelope', () => {
+  it('converges lighting on build progress and releases outward on the shared drop envelope', () => {
     const { h, t, calm } = baseline()
     const next = play(h, t, .6, { build: 1 })
-    expect(h.inspect().inclination[0]).toBeGreaterThan(calm.inclination[0]!)
+    expect(h.inspect().front[0]).toBeGreaterThan(calm.front[0]!)
     const built = h.inspect()
     h.update(canopyFrame({ time: next + STEP, dropMoment: 'drop' }), [canopyCue('drop', 'drop')])
-    expect(h.inspect().inclination[0]).toBeLessThan(built.inclination[0]!)
+    expect(h.inspect().front[0]).toBeLessThan(built.front[0]!)
     play(h, next, 6)
     expect(Object.values(h.inspect().drive!.impulses).every(v => v < .01)).toBe(true)
   })
@@ -323,13 +323,13 @@ describe('CANOPY musical response and authority', () => {
     expect(Array.from(h.inspect().emission).every(v => v === 0)).toBe(true)
     expect(Array.from(h.inspect().accent).every(v => v === 0)).toBe(true)
   })
-  it('bounds angular speed during a musical impulse', () => {
+  it('keeps all fixture inclinations fixed during a musical impulse', () => {
     const { h, t } = baseline()
     let previous = h.inspect().inclination
     for (let n = 1; n <= 60; n++) {
       h.update(canopyFrame({ time: t + n * STEP, events: n === 1 ? [{ kind: 'kick', id: 'bounded' }] : [] }), n === 1 ? [canopyCue('kick', 'bounded')] : [])
       const current = h.inspect().inclination
-      expect(Math.max(...Array.from(current).map((v, i) => Math.abs(v - previous[i]!)))).toBeLessThanOrEqual(.48 * STEP + 1e-6)
+      expect(Math.max(...Array.from(current).map((v, i) => Math.abs(v - previous[i]!)))).toBe(0)
       previous = current
     }
   })

@@ -1,84 +1,48 @@
 import { describe, expect, it } from 'vitest'
-import { CANOPY_DEFAULT_STRUCTURE, CANOPY_INNER_WIDTH, CANOPY_MAX_INCLINATION, CANOPY_MIN_INCLINATION, CANOPY_OUTER_WIDTH, CANOPY_PANEL_LENGTH, CANOPY_PATTERN_IDS, clampCanopyStructure } from '../modules/canopy/Cinema2CanopyDomain'
-import { CANOPY_INSTANCE_FLOATS, CANOPY_MAX_BOX_INSTANCES, CANOPY_MAX_INSTANCES, buildCanopyLayout, canopyInstanceCounts, canopyPanelPose, createCanopyPanelState, packCanopyInstances } from '../modules/canopy/Cinema2CanopyLayout'
+import { CANOPY_DEFAULT_STRUCTURE, CANOPY_PATTERN_IDS, clampCanopyStructure } from '../modules/canopy/Cinema2CanopyDomain'
+import { CANOPY_INSTANCE_FLOATS, CANOPY_MAX_BOX_INSTANCES, CANOPY_MAX_INSTANCES, CANOPY_KIND, VAULT_WALL_BOXES, buildCanopyLayout, canopyInstanceCounts, canopyPanelPose, createCanopyPanelState, packCanopyInstances, vaultRailPoint } from '../modules/canopy/Cinema2CanopyLayout'
+import { buildCanopyVaultRoof } from '../modules/canopy/Cinema2CanopyObservatory'
 import { CANOPY_NEUTRAL_DRIVE, solveCanopyPanels, type CanopyDesign } from '../modules/canopy/Cinema2CanopyChoreography'
-import { evaluateCanopyPattern } from '../modules/canopy/Cinema2CanopyPatterns'
-const layout = buildCanopyLayout()
-const design: CanopyDesign = { masterIntensity: .78, motionAmount: .55, heightRange: .6, symmetry: true, idleGlow: .28, accentStrength: .55, autoPerformance: false, structure: CANOPY_DEFAULT_STRUCTURE }
-describe('CANOPY rigid IRIS geometry', () => {
-  it('uses sixteen deterministic radial panels with organized bank placement', () => {
+const layout=buildCanopyLayout()
+const design: CanopyDesign={masterIntensity:.78,motionAmount:.55,heightRange:.6,symmetry:true,idleGlow:.28,accentStrength:.55,autoPerformance:false,structure:CANOPY_DEFAULT_STRUCTURE}
+const solve=(drive=CANOPY_NEUTRAL_DRIVE, overrides: Partial<CanopyDesign>={})=>{
+  const state=createCanopyPanelState(), data=new Float32Array(CANOPY_MAX_INSTANCES*CANOPY_INSTANCE_FLOATS)
+  solveCanopyPanels(layout,{...design,...overrides},drive,state);packCanopyInstances(layout,state,data);return {state,data}
+}
+const live={...CANOPY_NEUTRAL_DRIVE,musicActive:true,phase:2.3,signals:{...CANOPY_NEUTRAL_DRIVE.signals,build:.8,bass:.8,overall:.8}}
+describe('CANOPY VAULT geometry and lighting',()=>{
+  it('keeps sixteen deterministic frameworks, with the approved curved profile and a separate dome',()=>{
     expect(layout.fixtures).toHaveLength(16)
     expect(buildCanopyLayout()).toEqual(layout)
-    expect(layout.fixtures.filter(f => f.bank === 1).map(f => f.index)).toEqual([0, 4, 8, 12])
-    layout.fixtures.forEach((f, i) => expect(f.angle).toBe(i * Math.PI / 8))
+    const pose=canopyPanelPose(CANOPY_DEFAULT_STRUCTURE)
+    expect(pose.innerRadius).toBe(2);expect(pose.innerY).toBeCloseTo(5)
+    const a=vaultRailPoint(layout.structure,0,0,0),b=vaultRailPoint(layout.structure,0,.5,0),c=vaultRailPoint(layout.structure,0,1,0)
+    expect(b[1]).toBeLessThan((a[1]+c[1])/2)
+    const roof=buildCanopyVaultRoof();expect(roof.indices.length).toBeGreaterThan(1000)
+    expect(Math.max(...roof.vertices.filter((_,i)=>i%6===1))).toBeCloseTo(16.5)
+    expect(roof.indices.every(i=>i<roof.vertices.length/6)).toBe(true)
   })
-  it('reproduces the reference aperture and elevation', () => {
-    const pose = canopyPanelPose(CANOPY_DEFAULT_STRUCTURE, .43)
-    expect(pose.innerRadius).toBeCloseTo(2)
-    expect(pose.innerY).toBeGreaterThan(4.8)
-    expect(pose.innerY).toBeLessThan(5.85)
+  it('packs open frameworks and independent wall LEDs, with no solid panel bodies',()=>{
+    const {data}=solve(live);expect(canopyInstanceCounts(layout)).toEqual({boxes:CANOPY_MAX_BOX_INSTANCES,diffusers:16,total:CANOPY_MAX_INSTANCES})
+    const records=Array.from({length:CANOPY_MAX_INSTANCES},(_,i)=>data.slice(i*12,i*12+12))
+    expect(records.filter(r=>r[3]===CANOPY_KIND.body)).toHaveLength(0)
+    expect(records.filter(r=>r[3]===CANOPY_KIND.wallDiffuser)).toHaveLength(VAULT_WALL_BOXES/2)
+    expect(records.filter(r=>r[3]===CANOPY_KIND.diffuser)).toHaveLength(16*29)
+    expect(records.every(r=>r[4]!>0&&r[5]!>0&&r[6]!>0&&r.every(Number.isFinite))).toBe(true)
   })
-  it('contracts inward AND downward with rigid length, an open aperture and separated neighboring panels throughout the supported range', () => {
-    for (const apertureSize of [1.9, 2, 3.4]) {
-      let previous = canopyPanelPose({ apertureSize, panelInclination: .43 }, CANOPY_MIN_INCLINATION)
-      for (let pitch = CANOPY_MIN_INCLINATION + .002; pitch <= CANOPY_MAX_INCLINATION; pitch += .002) {
-        const pose = canopyPanelPose({ apertureSize, panelInclination: .43 }, pitch)
-        expect(pose.innerRadius).toBeLessThan(previous.innerRadius)
-        expect(pose.innerY).toBeLessThan(previous.innerY)
-        expect(Math.hypot(pose.pivotRadius - pose.innerRadius, 8.55 - pose.innerY)).toBeCloseTo(CANOPY_PANEL_LENGTH)
-        expect(pose.innerRadius).toBeGreaterThan(1.3)
-        expect(2 * pose.innerRadius * Math.tan(Math.PI / 16)).toBeGreaterThan(CANOPY_INNER_WIDTH)
-        expect(2 * pose.pivotRadius * Math.tan(Math.PI / 16)).toBeGreaterThan(CANOPY_OUTER_WIDTH)
-        previous = pose
-      }
+  it('keeps every geometry transform identical across all musical patterns and impacts',()=>{
+    const idle=solve().data
+    for(const pattern of CANOPY_PATTERN_IDS){
+      const {data}=solve({...live,pattern,impulses:{...live.impulses,drop:1,kick:1,snare:1}})
+      for(let i=0;i<data.length;i++)if(i%12!==7&&i%12!==8)expect(data[i]).toBe(idle[i])
     }
   })
-  it('packs complete solid bodies, four transverse channels and one radial channel with a common panel pitch', () => {
-    const state = createCanopyPanelState(), data = new Float32Array(CANOPY_MAX_INSTANCES * CANOPY_INSTANCE_FLOATS)
-    state.inclination.fill(.5)
-    packCanopyInstances(layout, state, data)
-    expect(canopyInstanceCounts(layout)).toEqual({ boxes: 224, diffusers: 16, total: 240 })
-    for (let panel = 0; panel < 16; panel++) {
-      const start = panel * 14 * CANOPY_INSTANCE_FLOATS
-      const records = Array.from({ length: 14 }, (_, j) => data.slice(start + j * 12, start + j * 12 + 12))
-      expect(records.filter(r => r[3] === 3)).toHaveLength(4)
-      expect(records.filter(r => r[3] === 8)).toHaveLength(1)
-      for (const r of records.filter(r => r[3] === 3 || r[3] === 8)) expect(r[11]).toBeCloseTo(.5)
-      expect(data[(CANOPY_MAX_BOX_INSTANCES + panel) * 12 + 5]).toBeCloseTo(.13)
-    }
-    expect(Array.from(data).every(Number.isFinite)).toBe(true)
-  })
-})
-describe('CANOPY mechanical choreography', () => {
-  it('has six distinct resting shapes and six moving signatures', () => {
-    const c = { phase: 2.3, symmetry: true, skew: 0 }
-    const shapes = CANOPY_PATTERN_IDS.map(id => layout.fixtures.map(f => evaluateCanopyPattern(id, f, c)))
-    for (const shape of shapes) expect(shape.some(s => Math.abs(s.motion) > .05)).toBe(true)
-    for (let a = 0; a < 6; a++) for (let b = a + 1; b < 6; b++) {
-      expect(shapes[a]!.some((s, i) => Math.abs(s.rest - shapes[b]![i]!.rest) > .1)).toBe(true)
-      expect(shapes[a]!.some((s, i) => Math.abs(s.motion - shapes[b]![i]!.motion) > .1)).toBe(true)
-    }
-  })
-  it('honors motion/range/master/accent hard zeros, even during an automatic drop', () => {
-    const drive = { ...CANOPY_NEUTRAL_DRIVE, musicActive: true, phase: 4, signals: { ...CANOPY_NEUTRAL_DRIVE.signals, build: 1, bass: 1 }, impulses: { ...CANOPY_NEUTRAL_DRIVE.impulses, drop: 1, kick: 1 } }
-    for (const zero of [{ motionAmount: 0 }, { heightRange: 0 }]) {
-      const state = createCanopyPanelState()
-      solveCanopyPanels(layout, { ...design, ...zero, autoPerformance: true }, drive, state)
-      expect(Array.from(state.inclination).every(a => Math.abs(a - .43) < 1e-6)).toBe(true)
-    }
-    const state = createCanopyPanelState()
-    solveCanopyPanels(layout, { ...design, masterIntensity: 0, accentStrength: 0 }, drive, state)
-    expect(Array.from(state.emission).every(e => e === 0)).toBe(true)
-    expect(Array.from(state.accent).every(a => a === 0)).toBe(true)
-  })
-  it('builds tension by contracting, then opens on a drop', () => {
-    const mean = (build: number, drop: number) => {
-      const state = createCanopyPanelState()
-      solveCanopyPanels(layout, design, { ...CANOPY_NEUTRAL_DRIVE, musicActive: true, signals: { ...CANOPY_NEUTRAL_DRIVE.signals, build }, impulses: { ...CANOPY_NEUTRAL_DRIVE.impulses, drop } }, state)
-      return Array.from(state.inclination).reduce((a, b) => a + b) / 16
-    }
-    expect(mean(1, 0)).toBeGreaterThan(mean(0, 0))
-    expect(mean(0, 1)).toBeLessThan(mean(0, 0))
-    expect(clampCanopyStructure({ apertureSize: 100 }).apertureSize).toBe(3.4)
+  it('moves the light front inward on build and outward on release; master and accent zero stay dark',()=>{
+    const idle=solve().state, build=solve(live).state, drop=solve({...live,impulses:{...live.impulses,drop:1}}).state
+    expect(build.front[0]).toBeGreaterThan(idle.front[0]!)
+    expect(drop.front[0]).toBeLessThan(build.front[0]!)
+    const off=solve(live,{masterIntensity:0,accentStrength:0,motionAmount:0}).state
+    expect([...off.emission,...off.wallEmission,...off.accent,...off.contrast].every(v=>v===0)).toBe(true)
+    expect(clampCanopyStructure({apertureSize:100}).apertureSize).toBe(3.4)
   })
 })

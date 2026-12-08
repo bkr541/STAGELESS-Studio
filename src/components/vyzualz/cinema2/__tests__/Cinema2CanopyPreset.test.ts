@@ -49,12 +49,12 @@ describe('Cinema 2.0 CANOPY preset', () => {
       expect(labels('master-controls')).toEqual(['Output: Master Intensity', 'Timing: BPM Sync', 'Performance: Auto Performance'])
       expect(labels('design')).toEqual([
         'Pattern: Pattern', 'Pattern: Pattern Change', 'Pattern: Trigger',
-        'Structure: Aperture Size', 'Structure: Panel Inclination',
-        'Motion: Motion Amount', 'Motion: Motion Speed', 'Motion: Articulation Range', 'Motion: Symmetry', 'Motion: Transition Smoothness',
+        'Structure: Aperture Size', 'Structure: Vault Depth',
+        'Motion: Chase Amount', 'Motion: Chase Speed', 'Motion: Chase Contrast', 'Motion: Symmetry', 'Motion: Transition Smoothness',
         'Screen Media: Media Fit', 'Screen Media: Pool Trigger',
       ])
       expect(labels('effects')).toEqual(['Lighting: Idle Glow', 'Lighting: Accent Strength', 'Lighting: Bloom Amount', 'Lighting: Environmental Light Spill', 'Camera: Camera Motion'])
-      expect(labels('palette')).toEqual(['Roles: Environment', 'Roles: Primary Lighting', 'Roles: Secondary Lighting', 'Roles: Accent Lighting', 'Roles: Mechanical Structure'])
+      expect(labels('palette')).toEqual(['Roles: Environment', 'Roles: Primary Lighting', 'Roles: Secondary Lighting', 'Roles: Accent Lighting', 'Roles: Architectural Steel'])
     })
   })
 
@@ -69,7 +69,7 @@ describe('Cinema 2.0 CANOPY preset', () => {
       const [patternControl, patternChange, trigger] = pattern as [typeof pattern[0], typeof pattern[0], typeof pattern[0]]
       expect(patternControl).toMatchObject({ type: 'enum', defaultValue: 'waterfall' })
       expect(patternControl.options?.map(option => option.value)).toEqual([...CANOPY_PATTERN_IDS])
-      expect(patternControl.options?.map(option => option.label)).toEqual(['Aperture', 'Radial Wave', 'Opposing Force', 'Quadrant', 'Compression', 'Shockwave'])
+      expect(patternControl.options?.map(option => option.label)).toEqual(['Convergence', 'Radial Wave', 'Opposing Force', 'Quadrant', 'Compression', 'Shockwave'])
       expect(patternChange).toMatchObject({ type: 'boolean', defaultValue: false })
       expect(trigger).toMatchObject({ type: 'enum', defaultValue: 'bar4' })
     })
@@ -92,7 +92,7 @@ describe('Cinema 2.0 CANOPY preset', () => {
       expect(colours.every(parameter => parameter.type === 'color')).toBe(true)
       const bindings = manifest.modules![0]!.parameterBindings ?? {}
       const bound = colours.filter(colour => Object.values(bindings).some(ref => ref.$ref === colour.id)).map(colour => colour.label)
-      expect(bound).toEqual(['Environment', 'Primary Lighting', 'Secondary Lighting', 'Accent Lighting', 'Mechanical Structure'])
+      expect(bound).toEqual(['Environment', 'Primary Lighting', 'Secondary Lighting', 'Accent Lighting', 'Architectural Steel'])
       // Background is not a module value: it drives the engine's environment.
       expect(manifest.environment?.controls?.backgroundColor).toEqual({ $ref: P.background })
       const defaults = colours.map(colour => JSON.stringify(colour.defaultValue))
@@ -131,10 +131,10 @@ describe('Cinema 2.0 CANOPY preset', () => {
       expect(bloom!.typeId).toBe(CINEMA2_HDR_BLOOM_EFFECT_TYPE_ID)
       expect(bloom!.parameterBindings).toEqual({ intensity: { $ref: P.bloom } })
       expect(manifest.cameras![0]!.controls).toEqual({ motionAmount: { $ref: P.cameraMotion } })
-      expect(parameters.find(parameter => parameter.id === P.cameraMotion)).toMatchObject({ defaultValue: 0, min: 0, max: 1 })
+      expect(parameters.find(parameter => parameter.id === P.cameraMotion)).toMatchObject({ defaultValue: .35, min: 0, max: 1 })
     })
 
-    it('keeps the camera fixed at default and every rod light inside the shader', () => {
+    it('keeps shared camera authority and every rod light inside the shader', () => {
       expect(manifest.lighting?.lights ?? []).toHaveLength(0)
       expect(CINEMA2_SHARED_LIGHT_LIMIT).toBeGreaterThanOrEqual(0)
       expect(manifest.cameras![0]!.rig).toEqual({ kind: 'static' })
