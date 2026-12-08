@@ -19,7 +19,7 @@ export interface SwitchItPose {
 export type SwitchItColor = readonly [number, number, number]
 export interface SwitchItVisualControls {
   audioLift: number; audioCrest: number; audioGlint: number; audioFlare: number
-  flecks: number; particlePhase: number
+  flecks: number; particlePhase: number; headMotion?: number
   master: number; portraitScale: number; relief: number; reach: number
   eyeIntensity: number; eyesEnabled: boolean; columnIntensity: number
   fragmentAmount: number; flareEnabled: boolean; flareStrength: number
@@ -43,7 +43,7 @@ export function readSwitchItVisualControls(p: Cinema2ModuleParameterReadFacet): 
   }
   return {
     audioLift:0,audioCrest:0,audioGlint:0,audioFlare:0,flecks:0,particlePhase:0,
-    master:switchItNumber(p,'master',1,0,1.5),portraitScale:switchItNumber(p,'portraitScale',1,.65,1.2),
+    headMotion:switchItNumber(p,'headMotion',.65),master:switchItNumber(p,'master',1,0,1.5),portraitScale:switchItNumber(p,'portraitScale',1,.65,1.2),
     relief:switchItNumber(p,'relief',0,0,.12),reach:switchItNumber(p,'reach',.35,0,.8),
     eyeIntensity:switchItNumber(p,'eyeIntensity',1,0,2),eyesEnabled:p.get('eyesEnabled')!==false,columnIntensity:switchItNumber(p,'columnIntensity',1,0,2),
     fragmentAmount:switchItNumber(p,'fragmentAmount',1),flareEnabled:p.get('flareEnabled')===true,flareStrength:switchItNumber(p,'flareStrength',.35),

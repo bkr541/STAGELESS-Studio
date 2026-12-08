@@ -1,3 +1,4 @@
+import { Cinema2SwitchItLockdownScene } from './Cinema2SwitchItLockdownScene'
 import { createSwitchItFlecks } from './Cinema2SwitchItFlecks'
 import { buildSwitchItMaskShadow } from './Cinema2SwitchItMaskShadow'
 import { SWITCH_IT_MOTION_GLSL } from './Cinema2SwitchItShaders'
@@ -94,27 +95,31 @@ export class Cinema2SwitchItRenderer {
   private readonly materials: Three.Material[]=[]
   private readonly geometries: Three.BufferGeometry[]=[]
   private readonly uniforms: Array<{uState:{value:number};uPart:{value:number}}>=[]
-  private readonly root: Three.Group
+  private readonly root!: Three.Group
   private readonly motionUniforms
-  private readonly fragments: Three.Mesh
-  private readonly flecks: Three.Points
+  private readonly fragments!: Three.Mesh
+  private readonly flecks!: Three.Points
   private readonly maskMaterials: Three.MeshStandardMaterial[]=[]
   private readonly columnUniforms
-  private readonly skull: Three.Group
-  private readonly column: Three.Mesh
+  private readonly skull!: Three.Group
+  private readonly column!: Three.Mesh
   private readonly maskState={value:0}
   private readonly textures: Three.Texture[]=[]
+  private readonly lockdown: Cinema2SwitchItLockdownScene | null
+  private readonly THREE: typeof Three
   private disposed=false
-  constructor(gl: WebGL2RenderingContext,library: Cinema2ThreeLibrary,maskSource: Three.Object3D){
-    const {THREE}=library
+  constructor(gl: WebGL2RenderingContext,library: Cinema2ThreeLibrary,maskSource: Three.Object3D,production=false){
+    const {THREE}=library;this.THREE=THREE
     this.renderer=getCinema2ThreeRenderer(library,gl).renderer
     this.guard=new Cinema2GlStateGuard(gl);this.scene=new THREE.Scene();this.camera=new THREE.PerspectiveCamera()
     this.target=new THREE.WebGLRenderTarget(1,1,{depthBuffer:true});(this.target as unknown as {isXRRenderTarget:boolean}).isXRRenderTarget=true
     this.target.texture.colorSpace=THREE.SRGBColorSpace
-    this.root=new THREE.Group();this.scene.add(this.root)
     const d=SWITCH_IT_VISUAL_DEFAULTS
     this.motionUniforms={uFlecks:{value:0},uParticlePhase:{value:0},uGesture:{value:0},uAudioLift:{value:0},uAudioCrest:{value:0},uAudioGlint:{value:0},uAnimated:{value:0},uWeights:{value:new THREE.Vector4(1,0,0,0)},uReveal:{value:0},uPeel:{value:0},uCrown:{value:0},uMaster:{value:1},uRelief:{value:0},uReach:{value:d.reach},uFragmentAmount:{value:1},uEyes:{value:1},uMaskShadow:{value:null as Three.Texture|null},uShadowBounds:{value:new THREE.Vector4()},uShadowPresence:{value:0},uFlare:{value:0},uShell:{value:new THREE.Vector3(...d.shell)},uRim:{value:new THREE.Vector3(...d.rim)},uEnergy:{value:new THREE.Vector3(...d.energy)},uSkull:{value:new THREE.Vector3(...d.skull)}}
     this.columnUniforms={uColumn:{value:new THREE.Vector3(...d.column)},uColumnLevel:{value:1}}
+    this.lockdown=production?new Cinema2SwitchItLockdownScene(THREE,this.scene,maskSource):null
+    if(this.lockdown)return
+    this.root=new THREE.Group();this.scene.add(this.root)
     const mesh=(geometry: Three.BufferGeometry,part:number,parent:Three.Object3D=this.root)=>{
       const g=decorateSwitchItGeometry(THREE,geometry);if(g!==geometry)geometry.dispose()
       this.geometries.push(g)
@@ -179,6 +184,11 @@ export class Cinema2SwitchItRenderer {
   draw(exec: Cinema2ModuleRenderExecutionContext,state: SwitchItStaticState|SwitchItPose,controls:SwitchItVisualControls=SWITCH_IT_VISUAL_DEFAULTS):void{
     if(this.disposed)return
     if(!exec.camera||!exec.depthAvailable)throw new Error('Switch It static preview requires shared camera and depth.')
+    if(this.lockdown){
+      if(typeof state==='string')throw new Error('LOCKDOWN requires a resolved motion pose.')
+      const shadows=this.lockdown.update(state,controls,exec.lightingEnvironment?.quality??'high')
+      this.renderWorld(exec,shadows);return
+    }
     const animated=typeof state!=='string'
     const mode=typeof state==='string'?['human','skull','hybrid','crown'].indexOf(state):0
     const u=this.motionUniforms
@@ -206,15 +216,20 @@ export class Cinema2SwitchItRenderer {
       const fit=Math.min(1,exec.width/exec.height)*controls.portraitScale
       this.root.scale.setScalar(fit);this.root.position.y=.22*(1-fit)
     }else{this.flecks.visible=false;u.uEyes.value=1;u.uShadowPresence.value=mode===0?0:.45;this.root.scale.setScalar(1);this.root.position.y=0;this.columnUniforms.uColumnLevel.value=1}
+    this.renderWorld(exec,false)
+  }
+  private renderWorld(exec:Cinema2ModuleRenderExecutionContext,shadows:boolean){
     this.guard.capture()
+    const previousShadows=this.renderer.shadowMap.enabled,previousType=this.renderer.shadowMap.type
     try{
-      this.renderer.resetState();this.renderer.shadowMap.enabled=false
-      applyCinema2CameraFrame(this.camera,exec.camera)
+      this.renderer.resetState();this.renderer.shadowMap.enabled=shadows
+      if(shadows)this.renderer.shadowMap.type=this.THREE.PCFShadowMap
+      applyCinema2CameraFrame(this.camera,exec.camera!)
       ;(this.renderer as unknown as {setRenderTargetFramebuffer(target:Three.WebGLRenderTarget,framebuffer:WebGLFramebuffer):void}).setRenderTargetFramebuffer(this.target,exec.target!)
       this.target.viewport.set(0,0,exec.width,exec.height);this.target.scissor.set(0,0,exec.width,exec.height)
       this.renderer.setRenderTarget(this.target);this.renderer.render(this.scene,this.camera);this.renderer.setRenderTarget(null)
-    }finally{this.renderer.resetState();this.guard.restore()}
+    }finally{this.renderer.shadowMap.enabled=previousShadows;this.renderer.shadowMap.type=previousType;this.renderer.setRenderTarget(null);this.renderer.resetState();this.guard.restore()}
   }
-  estimateGpuBytes():number{return this.geometries.reduce((sum,g)=>sum+(g.index?.array.byteLength??0)+Object.values(g.attributes).reduce((n,a)=>n+a.array.byteLength,0),0)+this.textures.reduce((sum,texture)=>{const image=texture.image as {width?:number;height?:number}|undefined;return sum+(image?.width??0)*(image?.height??0)*4*4/3},0)}
-  dispose():void{if(this.disposed)return;this.disposed=true;for(const g of this.geometries)g.dispose();for(const m of this.materials)m.dispose();for(const texture of this.textures)texture.dispose();this.scene.clear();this.target.dispose()}
+  estimateGpuBytes():number{if(this.lockdown)return this.lockdown.estimateGpuBytes();return this.geometries.reduce((sum,g)=>sum+(g.index?.array.byteLength??0)+Object.values(g.attributes).reduce((n,a)=>n+a.array.byteLength,0),0)+this.textures.reduce((sum,texture)=>{const image=texture.image as {width?:number;height?:number}|undefined;return sum+(image?.width??0)*(image?.height??0)*4*4/3},0)}
+  dispose():void{if(this.disposed)return;this.disposed=true;this.lockdown?.dispose();for(const g of this.geometries)g.dispose();for(const m of this.materials)m.dispose();for(const texture of this.textures)texture.dispose();this.scene.clear();this.target.dispose()}
 }

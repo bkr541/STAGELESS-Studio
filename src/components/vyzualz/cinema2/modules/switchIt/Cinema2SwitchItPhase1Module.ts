@@ -42,7 +42,7 @@ function createSwitchItModule(context: Cinema2ModuleCreateContext, animated: boo
         execute(exec) {
           if (!library || !maskSource || disposed) return
           const loaded = library, mask=maskSource
-          const renderer = context.resources.acquire('static-study', 'three-scene', gl => new Cinema2SwitchItRenderer(gl, loaded,mask), value => value.dispose())
+          const renderer = context.resources.acquire('static-study', 'three-scene', gl => new Cinema2SwitchItRenderer(gl, loaded,mask,production), value => value.dispose())
           context.resources.reportGpuBytes(renderer.estimateGpuBytes())
           renderer.draw(exec, animated?(production?performance.pose:motion.pose):state, controls)
         },

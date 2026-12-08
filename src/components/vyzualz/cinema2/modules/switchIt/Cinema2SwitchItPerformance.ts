@@ -1,3 +1,4 @@
+import { sampleLockdownDrop } from './Cinema2SwitchItLockdownMotion'
 import type { Cinema2ModuleUpdateContext } from '../Cinema2ModuleContracts'
 import { selectNightshiftAudio,resolveNightshiftPatternEvent } from '../nightshift/Cinema2NightshiftAudio'
 import { Cinema2SwitchItMotion,mixSwitchItPose,sampleSwitchItProgram,switchItNumber,type SwitchItPattern,type SwitchItPose,type SwitchItVisualControls } from './Cinema2SwitchItMotion'
@@ -61,7 +62,7 @@ export class Cinema2SwitchItPerformance {
   if(this.override==='build'&&build<.45)this.override=null
   if(enabled&&audio&&active&&!reset&&!manualPattern&&!manualReveal){
    if(freshDrop||(freshImpact&&valid&&director!.context.section.value?.type==='drop')){
-    if(this.override!=='drop')this.overrideStart=motion.state.cycles
+    if(this.override!=='drop'||freshDrop)this.overrideStart=motion.state.cycles
     this.override='drop';this.overrideEnd=motion.state.cycles+1
    }else if(!this.override&&build>.65&&!this.blockedBuild){this.override='build';this.overrideStart=motion.state.cycles}
   }
@@ -70,8 +71,8 @@ export class Cinema2SwitchItPerformance {
   if(reset){this.pose=motion.pose;this.from=this.pose;this.token=token}
   else if(token!==this.token){this.from=this.pose;this.blend=0;this.allowPaused=manualPattern||manualReveal||autoChanged}
   const elapsed=this.previousTimestamp==null?0:clamp((frame.timestampMs-this.previousTimestamp)/1000,0,.25);this.previousTimestamp=frame.timestampMs
-  this.blend=clamp(this.blend+((active||this.allowPaused)?Math.max(0,elapsed||(!active&&this.allowPaused?1/60:0))/.24:0))
-  const target=this.override?sampleSwitchItProgram(visible,motion.state.cycles-this.overrideStart):motion.pose
+  this.blend=clamp(this.blend+((active||this.allowPaused)?Math.max(0,elapsed||(!active&&this.allowPaused?1/60:0))/(this.override==='drop'?.10:.24):0))
+  const target=this.override==='drop'?sampleLockdownDrop(motion.state.cycles-this.overrideStart):this.override?sampleSwitchItProgram(visible,motion.state.cycles-this.overrideStart):motion.pose
   this.pose=mixSwitchItPose(this.from,target,this.blend)
   this.state={basePattern:motion.state.pattern,visiblePattern:visible,override:this.override,directorAvailable:valid}
   this.epoch=motion.state.epoch;this.source=source;this.patternRevision=revision;this.revealRevision=reveal;this.auto=auto;this.token=token;this.previousTime=frame.transport?.timeSec??audio?.upstream.timeSec??0
