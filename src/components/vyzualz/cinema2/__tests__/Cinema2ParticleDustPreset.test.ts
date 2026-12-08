@@ -33,19 +33,24 @@ describe('Particle Dust', () => {
     expect(state.setPersistentValues({ 'particle-dust-line-mode': 'one' }).ok).toBe(true)
     expect(createCinema2SourceInputModel(result.plan, state.getSnapshot()).filter(c => c.role === 'line')).toHaveLength(1)
   })
-  it('keeps the Silver Dust letters in separate rows at minimum line spacing', () => {
-    const layout = resolveCinema2SayItTextLayout({ line1: 'PARTICLE', line2: 'DUST' }, { lineMode: 'two', alignment: 'center', tracking: .06, lineSpacing: .85, glyphScale: 1 }, PARTICLE_DUST_GLYPH_METRICS)
+  it('keeps capital rows apart at minimum line spacing, and descenders apart at the default', () => {
+    const gap = (line1: string, line2: string, lineSpacing: number) => {
+    const layout = resolveCinema2SayItTextLayout({ line1, line2 }, { lineMode: 'two', alignment: 'center', tracking: .06, lineSpacing, glyphScale: 1 }, PARTICLE_DUST_GLYPH_METRICS)
     const range = (line: number) => {
       const glyphs = layout.glyphs.filter(g => g.lineIndex === line)
       return [Math.min(...glyphs.map(g => g.position[1] + (PARTICLE_DUST_GLYPH_METRICS.glyphs[g.codePoint]!.minY - PARTICLE_DUST_GLYPH_METRICS.glyphs[g.codePoint]!.centerY) * g.scale)), Math.max(...glyphs.map(g => g.position[1] + (PARTICLE_DUST_GLYPH_METRICS.glyphs[g.codePoint]!.maxY - PARTICLE_DUST_GLYPH_METRICS.glyphs[g.codePoint]!.centerY) * g.scale))]
     }
-    expect(range(0)[0]!).toBeGreaterThan(range(1)[1]!)
+    return range(0)[0]! - range(1)[1]!
+    }
+    expect(gap('PARTICLE', 'DUST', .85)).toBeGreaterThan(0)
+    expect(gap('QUEEN', 'DUST', .85)).toBeGreaterThan(0)
+    expect(gap('glyph', 'bold', .95)).toBeGreaterThan(0)
   })
-  it('draws letters in Silver Dust and keeps block glyphs for the characters its demo file stamps over', async () => {
+  it('draws every printable character in Christmas Fecsival, with its own lowercase and kerning', async () => {
     const meshOf = (character: string) => PARTICLE_DUST_GLYPH_METRICS.glyphs[character.charCodeAt(0)]!.mesh!
-    for (const character of 'AZaz?:') expect(meshOf(character)).toMatch(/^silver-dust-/)
-    expect(meshOf('a')).toBe(meshOf('A'))
-    for (const character of '0189!&@-.') expect(meshOf(character)).toMatch(/^livewire-/)
+    for (let code = 33; code <= 126; code++) expect(meshOf(String.fromCharCode(code))).toBe(`christmas-fecsival-${code.toString(16)}`)
+    expect(PARTICLE_DUST_GLYPH_METRICS.glyphs[32]!.mesh).toBeNull()
+    expect(Object.keys(PARTICLE_DUST_GLYPH_METRICS.kerning).length).toBeGreaterThan(0)
     const asset = await buildParticleDustGlyphAsset({ THREE } as never, 'test')
     for (const name of PARTICLE_DUST_GLYPH_MESHES) {
       expect(asset.scene.getObjectByName(name)).toBeDefined()

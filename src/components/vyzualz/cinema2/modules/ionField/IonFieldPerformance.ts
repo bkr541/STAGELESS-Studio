@@ -1,5 +1,4 @@
 import { Cinema2PatternControlResolver } from '../../conductor/Cinema2PatternControls'
-import { DEFAULT_MODEL_BINDING } from '../../model/Cinema2ModelBinding'
 import { CINEMA2_AFTERHOURS_TRIGGER_IDS, resolveCinema2AfterhoursTriggerEventIdentity, type Cinema2AfterhoursTriggerId } from '../Cinema2AfterhoursNativeModule'
 import { Cinema2BeatClock } from '../Cinema2BeatClock'
 import { Cinema2MainframePatternController, createCinema2MainframePatternCycle } from '../mainframe/Cinema2MainframePatternController'
@@ -35,7 +34,6 @@ export class IonFieldPerformance {
   on(key: string) { return this.params?.get(key) !== false }
   color(key: IonFieldColor): readonly number[] { const v = this.params?.get(key); return Array.isArray(v) && v.length === 4 && v.every(c => typeof c === 'number' && Number.isFinite(c)) ? v : ION_FIELD_PALETTE[key] }
   /** The model the user picked in Source (the shipped logo until they pick one). */
-  get model() { return this.params?.get('userModel') ?? DEFAULT_MODEL_BINDING }
   get motion(): 'full' | 'reduced' | 'lockoff' { const value = this.text('motion-safety', 'full'); return value === 'lockoff' ? 'lockoff' : value === 'reduced' ? 'reduced' : 'full' }
   get safety() { return this.motion === 'lockoff' ? 0 : this.motion === 'reduced' ? .5 : 1 }
   get weights() { return ionFieldPatternWeights(this.pattern, this.previousPattern, this.patternBlend, this.fromWeights) }

@@ -1,3 +1,6 @@
+import { CINEMA2_CRYSTAL_DUST_PRESET_MANIFEST } from '../presets/Cinema2CrystalDustPreset'
+import { CINEMA2_GRAVITY_FIELD_PRESET_MANIFEST } from '../presets/Cinema2GravityFieldPreset'
+import { CINEMA2_ION_FIELD_PRESET_MANIFEST } from '../presets/Cinema2IonFieldPreset'
 import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
 import type { Cinema2JsonValue } from '../contracts/Cinema2NativePresetManifest'
@@ -165,8 +168,24 @@ describe('3D DUST manifest', () => {
     expect(module.parameterBindings).toMatchObject({ contentType: { $ref: id('contentType') }, text: { $ref: id('text') }, line2: { $ref: id('line2') }, font: { $ref: id('font') }, userModel: { $ref: id('model') } })
     expect(module.parameters).toMatchObject({ contentType: 'model', text: 'DVYDRM', line2: '', font: 'anton' })
   })
+  it('offers the same typed settings in SHATTER and SLICES', () => {
+    for (const kind of ['shatter', 'slices'] as const) {
+      const module = createCinema2UserModelPreset(kind).modules![0]!
+      expect(module.config?.userModel).toMatchObject({ typed: true })
+      expect(module.parameters).toMatchObject({ contentType: 'model', text: 'DVYDRM', line2: '', font: 'anton' })
+    }
+  })
+  it('wires typed text into Crystal Dust, Gravity Field and Ion Field', () => {
+    for (const [manifest, prefix] of [[CINEMA2_CRYSTAL_DUST_PRESET_MANIFEST, 'crystal-dust'], [CINEMA2_GRAVITY_FIELD_PRESET_MANIFEST, 'gravity-field'], [CINEMA2_ION_FIELD_PRESET_MANIFEST, 'ion-field']] as const) {
+      const module = manifest.modules![0]!
+      expect(module.config?.userModel).toMatchObject({ typed: true })
+      expect(module.parameters).toMatchObject({ contentType: 'model', text: 'DVYDRM', line2: '', font: 'anton', bpmSync: true })
+      expect(module.parameterBindings).toMatchObject({ contentType: { $ref: `${prefix}-content-type` }, text: { $ref: `${prefix}-text` }, line2: { $ref: `${prefix}-line-2` }, font: { $ref: `${prefix}-font` }, bpmSync: { $ref: `${prefix}-bpm-sync` } })
+      expect(readCinema2TypedModelContent(params({ ...module.parameters as Values, contentType: 'text', text: 'HELLO' }))).toMatchObject({ kind: 'text', lines: ['HELLO'] })
+    }
+  })
   it('adds nothing to the other model scenes', () => {
-    for (const kind of ['form', 'shatter', 'hologram', 'slices', 'voxel'] as const) {
+    for (const kind of ['form', 'hologram', 'voxel'] as const) {
       expect(createCinema2UserModelPreset(kind).parameters!.some(parameter => parameter.metadata?.sourceInput !== undefined)).toBe(false)
       expect(createCinema2UserModelPreset(kind).modules![0]!.config?.userModel).not.toHaveProperty('typed')
     }

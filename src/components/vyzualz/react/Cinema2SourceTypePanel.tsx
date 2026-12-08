@@ -11,9 +11,15 @@ const SOURCE_TYPES = [
   { id: 'model', label: 'MODEL', icon: 'cinema' },
 ] as const
 
-/** Presets whose Source tab starts with a Text / 3D Model choice, and the hidden parameter that remembers it. */
+/** Presets whose Source tab starts with a Text / Model choice, and the hidden parameter that remembers it. */
 export const CINEMA2_SOURCE_TYPE_PARAMETERS: Readonly<Record<string, Cinema2ParameterId>> = Object.freeze({
   'drmvyz.cinema2.particle-dust': 'particle-dust-content-type' as Cinema2ParameterId,
+  'drmvyz.cinema2.crystal-dust': 'crystal-dust-content-type' as Cinema2ParameterId,
+  'drmvyz.cinema2.user-model-dust': 'user-model-dust-content-type' as Cinema2ParameterId,
+  'drmvyz.cinema2.gravity-field': 'gravity-field-content-type' as Cinema2ParameterId,
+  'drmvyz.cinema2.ion-field': 'ion-field-content-type' as Cinema2ParameterId,
+  'drmvyz.cinema2.user-model-shatter': 'user-model-shatter-content-type' as Cinema2ParameterId,
+  'drmvyz.cinema2.user-model-slices': 'user-model-slices-content-type' as Cinema2ParameterId,
 })
 
 /** The source choice, in Sound Drawing's source cards, followed by the chosen source's groups. */

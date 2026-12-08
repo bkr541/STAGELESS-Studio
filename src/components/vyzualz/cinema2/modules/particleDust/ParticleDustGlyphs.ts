@@ -2,26 +2,23 @@ import { buildLivewireGlyphAsset, LIVEWIRE_GLYPH_MESHES, LIVEWIRE_GLYPH_METRICS 
 import type { Cinema2GlyphMetrics } from '../sayIt/Cinema2SayItTextLayout'
 import { measureObject, type Cinema2ThreeLoadedAsset } from '../three/Cinema2ThreeAssetCache'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
-import silver from './SilverDustMetrics.generated.json'
+import primary from './ChristmasFecsivalMetrics.generated.json'
 
 const DEPTH = .36
-const silverGlyphs: Cinema2GlyphMetrics['glyphs'] = silver.glyphs
 
-// Silver Dust draws the letters (one case), "?" and ":". Digits and other punctuation keep the block glyphs.
-const glyphs: Cinema2GlyphMetrics['glyphs'] = { ...LIVEWIRE_GLYPH_METRICS.glyphs, ...silverGlyphs }
-for (let code = 97; code <= 122; code++) glyphs[code] = silverGlyphs[code - 32]!
-
+// Christmas Fecsival draws every printable character, with its own lowercase, space and kerning; no block glyph is ever shown.
 export const PARTICLE_DUST_GLYPH_METRICS: Readonly<Cinema2GlyphMetrics> = {
-  ...LIVEWIRE_GLYPH_METRICS, font: { family: 'Silver Dust', lineAdvance: silver.lineAdvance }, glyphs,
+  ...LIVEWIRE_GLYPH_METRICS, font: { family: 'Christmas Fecsival', lineAdvance: primary.lineAdvance },
+  glyphs: primary.glyphs, kerning: primary.kerning,
 }
-export const PARTICLE_DUST_GLYPH_MESHES: ReadonlySet<string> = new Set(Object.values(glyphs).flatMap(glyph => glyph.mesh ?? []))
+export const PARTICLE_DUST_GLYPH_MESHES: ReadonlySet<string> = new Set(Object.values(PARTICLE_DUST_GLYPH_METRICS.glyphs).flatMap(glyph => glyph.mesh ?? []))
 
-/** The block glyph package with the Silver Dust letters added, extruded from their generated outlines (loaded only when this scene is). */
+/** The shared glyph package (for its material and scene) with this font's characters added, extruded from their outlines (loaded only when this scene is). */
 export async function buildParticleDustGlyphAsset(library: Cinema2ThreeLibrary, id: string): Promise<Cinema2ThreeLoadedAsset> {
   const { THREE } = library
   const [asset, outlines, { mergeVertices }] = await Promise.all([
     buildLivewireGlyphAsset(library, id),
-    import('./SilverDustOutlines.generated.json').then(module => module.default as Record<string, number[][][]>),
+    import('./ChristmasFecsivalOutlines.generated.json').then(module => module.default as Record<string, number[][][]>),
     import('three/examples/jsm/utils/BufferGeometryUtils.js'),
   ])
   const block = asset.scene.getObjectByName([...LIVEWIRE_GLYPH_MESHES][0]!) as import('three').Mesh

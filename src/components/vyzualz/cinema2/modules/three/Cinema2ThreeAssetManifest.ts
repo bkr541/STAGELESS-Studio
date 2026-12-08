@@ -21,6 +21,8 @@ export const CINEMA2_CONDUIT_TUBES_ASSET_ID: Cinema2AssetId = 'cinema2-conduit-t
 export const CINEMA2_CONDUIT_CHAMBER_ASSET_ID: Cinema2AssetId = 'cinema2-conduit-chamber'
 /** Crystalized's supplied textured crystal and four cracked monoliths: parts `crystal`, `back`, `violet`, `left`, `right`, on floor y -1.2. */
 export const CINEMA2_ATMOSPHERE_MONOLITHS_ASSET_ID: Cinema2AssetId = 'cinema2-atmosphere-monoliths'
+/** All 28 supplied crystal meshes, split into three bounded template packs for instancing. */
+export const CINEMA2_CRYSTALIZED_FIELD_ASSET_IDS: readonly Cinema2AssetId[] = ['cinema2-crystalized-field-0', 'cinema2-crystalized-field-1', 'cinema2-crystalized-field-2']
 /** ATL HOE's complete modeled night scene: Waffle House sign, Atlanta landmark skyline, freeway, stars and foreground canopy. */
 export const CINEMA2_ATL_HOE_ASSET_ID: Cinema2AssetId = 'cinema2-atl-hoe'
 /** MAINFRAME's complete shallow hard-surface circuit wall with independently addressable hardware and emissive systems. */

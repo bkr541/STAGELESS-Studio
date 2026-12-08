@@ -1,4 +1,8 @@
 import { CINEMA2_GRAVITON_PRESET_ID } from '../../components/vyzualz/cinema2/presets/Cinema2GravitonPreset'
+import '../../styles.css'
+import '../../styles/vyzualz.css'
+import '../../styles/tabRows.css'
+import '../../styles/groupSpacing.css'
 import { CINEMA2_AFTERBURN_PRESET_ID } from '../../components/vyzualz/cinema2/presets/Cinema2AfterburnPreset'
 import { CINEMA2_PARTICLE_DUST_PRESET_ID } from '../../components/vyzualz/cinema2/presets/Cinema2ParticleDustPreset'
 import { CINEMA2_TRANSIT_PRESET_ID } from '../../components/vyzualz/cinema2/presets/Cinema2TransitPreset'
@@ -9,6 +13,7 @@ import { CINEMA2_ORBITAL_PRESET_ID } from '../../components/vyzualz/cinema2/pres
 import { CINEMA2_SUBMERGE_PRESET_ID } from '../../components/vyzualz/cinema2/presets/Cinema2SubmergePreset'
 import { CINEMA2_LIVEWIRE_PRESET_ID } from '../../components/vyzualz/cinema2/presets/Cinema2LivewirePreset'
 import { CINEMA2_CORRIDOR_PRESET_ID } from '../../components/vyzualz/cinema2/presets/Cinema2CorridorPreset'
+import { CINEMA2_CANOPY_PRESET_ID } from '../../components/vyzualz/cinema2/presets/Cinema2CanopyPreset'
 import { CINEMA2_EVERYWHERE_PRESET_ID } from '../../components/vyzualz/cinema2/presets/Cinema2EverywherePreset'
 import { setAutoPerformanceUserDefault } from '../../lib/autoPerformanceDefault'
 import { Cinema2AudioIntelligenceBridge } from '../../components/vyzualz/cinema2/audio/Cinema2AudioIntelligenceBridge'
@@ -18,9 +23,9 @@ import { nightshiftMusicFixture, type NightshiftFixtureOptions } from '../suppor
 
 const canvas = document.querySelector<HTMLCanvasElement>('canvas')!
 const query = new URLSearchParams(location.search)
-const presets = { graviton: CINEMA2_GRAVITON_PRESET_ID, afterburn: CINEMA2_AFTERBURN_PRESET_ID, 'particle-dust': CINEMA2_PARTICLE_DUST_PRESET_ID, transit: CINEMA2_TRANSIT_PRESET_ID, orbital: CINEMA2_ORBITAL_PRESET_ID, submerge: CINEMA2_SUBMERGE_PRESET_ID, livewire: CINEMA2_LIVEWIRE_PRESET_ID, corridor: CINEMA2_CORRIDOR_PRESET_ID, everywhere: CINEMA2_EVERYWHERE_PRESET_ID }
+const presets = { graviton: CINEMA2_GRAVITON_PRESET_ID, afterburn: CINEMA2_AFTERBURN_PRESET_ID, 'particle-dust': CINEMA2_PARTICLE_DUST_PRESET_ID, transit: CINEMA2_TRANSIT_PRESET_ID, orbital: CINEMA2_ORBITAL_PRESET_ID, submerge: CINEMA2_SUBMERGE_PRESET_ID, livewire: CINEMA2_LIVEWIRE_PRESET_ID, corridor: CINEMA2_CORRIDOR_PRESET_ID, everywhere: CINEMA2_EVERYWHERE_PRESET_ID, canopy: CINEMA2_CANOPY_PRESET_ID }
 const requested = query.get('preset')
-const slug = requested === 'graviton' || requested === 'afterburn' || requested === 'particle-dust' || requested === 'transit' || requested === 'livewire' || requested === 'orbital' || requested === 'corridor' || requested === 'everywhere' ? requested : 'submerge'
+const slug = requested === 'graviton' || requested === 'afterburn' || requested === 'particle-dust' || requested === 'transit' || requested === 'livewire' || requested === 'orbital' || requested === 'corridor' || requested === 'everywhere' || requested === 'canopy' ? requested : 'submerge'
 if (slug === 'graviton' || slug === 'afterburn' || slug === 'particle-dust' || slug === 'transit' || slug === 'livewire' || slug === 'corridor' || slug === 'everywhere') setAutoPerformanceUserDefault(query.get('auto') === 'on')
 // Count submitted triangles and calls for the full production frame, including post effects.
 const drawStats = { calls: 0, triangles: 0 }
@@ -54,7 +59,7 @@ const bridge = new Cinema2AudioIntelligenceBridge({
   getPublicationMeta: () => ({ sequence: publication, publisherId: `${slug}-production-review`, kind: 'frame', publishedAtMs: timestampMs }),
 })
 const created = Cinema2Runtime.create(canvas, {
-  mediaPoolSource: slug === 'everywhere' ? createCinema2WorkspaceMediaPoolSource(CINEMA2_EVERYWHERE_PRESET_ID) : undefined,
+  mediaPoolSource: slug === 'everywhere' || slug === 'canopy' ? createCinema2WorkspaceMediaPoolSource(presets[slug]) : undefined,
   presetId: presets[slug], renderQuality: quality, diagnosticsEnabled: true,
   randomness: { mode: 'deterministic', seed: `${slug}-review` }, audioIntelligenceBridge: bridge,
   requestAnimationFrame(callback) {
@@ -148,7 +153,7 @@ const api = {
   status,
 }
 Object.assign(window, { [`__${slug}`]: api })
-if ((slug === 'graviton' || slug === 'afterburn' || slug === 'particle-dust' || slug === 'transit' || slug === 'corridor' || slug === 'everywhere') && query.has('inspector')) {
+if ((slug === 'graviton' || slug === 'afterburn' || slug === 'particle-dust' || slug === 'transit' || slug === 'corridor' || slug === 'everywhere' || slug === 'canopy') && query.has('inspector')) {
   void Promise.all([
     import('react'), import('react-dom/client'), import('../../components/vyzualz/react/Cinema2InspectorPanel'),
     import('../../styles/typography.css'), import('../../styles/reactView.css'),
@@ -163,7 +168,7 @@ if ((slug === 'graviton' || slug === 'afterburn' || slug === 'particle-dust' || 
     addEventListener('beforeunload', () => root.unmount(), { once: true })
   })
 }
-if (slug === 'everywhere' && query.has('source')) {
+if ((slug === 'everywhere' || slug === 'canopy') && query.has('source')) {
   void Promise.all([
     import('react'), import('react-dom/client'), import('../../components/vyzualz/react/Cinema2MediaSourcePanel'),
     import('../../context/AudioEngineContext'), import('../../stores/mediaStore'),
@@ -201,7 +206,7 @@ if (slug === 'everywhere' && query.has('source')) {
       ensureMediaSigned: async () => {},
     })
     const element = document.createElement('aside')
-    element.id = 'everywhere-source'
+    element.id = `${slug}-source`
     element.style.cssText = 'position:fixed;z-index:10;left:0;top:0;bottom:0;width:315px;overflow:auto;background:#14191f;color:#fff;padding:10px'
     document.body.append(element)
     const root = createRoot(element)

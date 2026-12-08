@@ -1,0 +1,14 @@
+Particle Dust lettering: Christmas Fecsival, Version 1.000, © Letterara 2019. All Rights Reserved.
+https://letterarastudio.com/product/christmas-fecsival-elegant-serif-font-for-holiday-designs/
+Obtained from https://www.fontspace.com/christmas-fecsival-font-f149906
+
+The public download is free for personal use only. Its README and embedded notice require a purchased licence for commercial use,
+including use in apps, games and interactive web.
+
+The STAGELESS owner stated on 2026-12-07 that they hold a commercial licence. Keep the licence document with the release records;
+no copy of it is in this repository.
+
+Source file: ChristmasFecsivalPersonalUse-KVeqZ.ttf
+SHA-256: 2e47119a2e435231f416fb26528de6da7e07e18ea0c3e0b9a6caf055d7f67b59
+The font file is not committed or served. STAGELESS ships flat polygon outlines of its printable Basic Latin characters, made by
+scripts/cinema2-assets/generate-particle-dust-glyphs.mjs.

@@ -109,9 +109,9 @@ it.each(CINEMA2_SELECTABLE_USER_MODEL_PREVIEWS)('keeps the %s original logo visi
   // The preview's own controls stay within 25; the shared Atmosphere group (seven controls) is counted on its own.
   const stage = manifest.parameters!.filter(p => p.group === 'Atmosphere')
   expect(stage.map(p => p.label)).toEqual(['Atmosphere Intensity', 'Section Lighting', 'Fog', 'Overhead Light', 'Side Lights', 'Underlight', 'Preset Elements'])
-  // Typed-text source inputs (3D DUST's Line 1, Line 2, Font and the hidden Content switch) are Source controls, not preview controls.
+  // Typed-text source inputs (DUST, SHATTER and SLICES: Line 1, Line 2, Font and the hidden Content switch) are Source controls, not preview controls.
   const typedSource = manifest.parameters!.filter(p => p.metadata?.sourceInput !== undefined || p.id === cinema2UserModelPreviewParameterId(kind, 'contentType'))
-  expect(typedSource).toHaveLength(kind === 'dust' ? 4 : 0)
+  expect(typedSource).toHaveLength(['dust', 'shatter', 'slices'].includes(kind) ? 4 : 0)
   expect(manifest.parameters!.length - stage.length - typedSource.length).toBeLessThanOrEqual(25)
   expect(manifest.modules![0].parameterBindings?.stageBackground).toEqual({ $ref: cinema2UserModelPreviewParameterId(kind, 'background') })
   expect(manifest.modules![0].parameters?.effectPose).toBe('logo-cycle')

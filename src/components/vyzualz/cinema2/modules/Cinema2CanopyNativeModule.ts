@@ -34,6 +34,9 @@ import {
 import { Cinema2CanopyOrchestration } from './canopy/Cinema2CanopyOrchestration'
 import { Cinema2CanopyRenderer, type CanopyDrawState } from './canopy/Cinema2CanopyRenderer'
 import { CANOPY_OBSERVATORY_LIGHT_GROUPS } from './canopy/Cinema2CanopyObservatory'
+import { Cinema2MediaSlotRuntime } from '../media/Cinema2MediaSlotRuntime'
+import { Cinema2EverywherePool, EVERYWHERE_POOL_SLOTS } from './everywhere/Cinema2EverywherePool'
+import { CINEMA2_AFTERHOURS_TRIGGER_IDS, resolveCinema2AfterhoursTriggerEventIdentity } from './Cinema2AfterhoursNativeModule'
 
 export const CINEMA2_CANOPY_NATIVE_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('canopy-native')
 export const CINEMA2_CANOPY_NATIVE_MODULE_VERSION = 1 as const
@@ -72,6 +75,8 @@ export interface Cinema2CanopyModuleInspection {
   readonly emission: Float32Array
   readonly accent: Float32Array
   readonly estimatedGpuBytes: number
+  readonly poolStep: number
+  readonly poolReadyChannels: number
 }
 
 export function createCinema2CanopyNativeModuleDefinition(
@@ -86,6 +91,12 @@ export function createCinema2CanopyNativeModuleDefinition(
       const renderer = context.resources.acquire('canopy:rods-v1', 'Cinema2CanopyRenderer', gl => createRenderer(gl), value => value.dispose())
       const estimatedGpuBytes = renderer.estimateGpuBytes()
       context.resources.reportGpuBytes(estimatedGpuBytes)
+      const pool = context.mediaPoolSource ? context.resources.acquire('canopy:pool', 'CanopyMediaPool', gl =>
+        new Cinema2EverywherePool(context.mediaPoolSource!, new Cinema2MediaSlotRuntime(gl, EVERYWHERE_POOL_SLOTS)), value => value.dispose()) : null
+      let mediaIdentity = ''
+      let lastMediaTime: number | null = null
+      let lastPoolTrigger: string | null = null
+      let reportedGpuBytes = estimatedGpuBytes
 
       const instances = new Float32Array(CANOPY_MAX_INSTANCES * CANOPY_INSTANCE_FLOATS)
       let design = resolveDesign(context.parameters)
@@ -107,6 +118,11 @@ export function createCinema2CanopyNativeModuleDefinition(
           if (!execution.depthAvailable) throw new Error(`Cinema CANOPY module "${context.module.id}" requires a render target with a depth attachment.`)
           if (!execution.camera) throw new Error(`Cinema CANOPY module "${context.module.id}" requires final Camera Runtime state.`)
           const p = context.parameters
+          const poolSelected = context.mediaPoolSource?.getSelection() != null
+          const feeds = pool?.getResources() ?? []
+          const wallMedia = poolSelected
+            ? feeds[(pool?.step ?? 0) % Math.max(1, pool?.count ?? 0)] ?? feeds.find(Boolean) ?? null
+            : context.media.get('wallMedia')
           renderer.draw({
             viewProjection: execution.camera.viewProjectionMatrix,
             cameraPosition: execution.camera.position,
@@ -119,13 +135,28 @@ export function createCinema2CanopyNativeModuleDefinition(
             diffuserCount: counts.diffusers,
             installationIntensity: clampCanopy(readNumber(p, 'masterIntensity', 0.78), 0, 1),
             screenTimeSeconds: execution.frame.elapsedTimeSec,
+            wallMedia,
+            mediaFit: p.get('mediaFit') === 'contain' ? 'contain' : p.get('mediaFit') === 'fill' ? 'fill' : 'cover',
           })
+          const bytes = estimatedGpuBytes + feeds.reduce((sum, feed) => sum + (feed ? feed.width * feed.height * 4 : 0), 0)
+          if (bytes !== reportedGpuBytes) { reportedGpuBytes = bytes; context.resources.reportGpuBytes(bytes) }
         },
       })
 
       return {
         lifecycle: {
           update: ({ parameters, frame }: Cinema2ModuleUpdateContext) => {
+            const time = frame.transport?.timeSec ?? frame.elapsedTimeSec
+            const identity = JSON.stringify([frame.contextGeneration, frame.transport?.trackId, frame.audio?.upstream.sourceId,
+              frame.audio?.upstream.publisherId, frame.audio?.discontinuity.generation, frame.audio?.upstream.analysisRevision, frame.audio?.upstream.timelineRevision])
+            const reset = identity !== mediaIdentity || (lastMediaTime != null && (time < lastMediaTime - .035 || time - lastMediaTime > Math.max(1, frame.deltaTimeSec * 6)))
+            const trigger = CINEMA2_AFTERHOURS_TRIGGER_IDS.find(id => id === parameters.get('poolTrigger')) ?? 'bar4'
+            const active = frame.transport?.playing === true && frame.transport.animationActive && !frame.transport.paused
+            pool?.update(identity, active ? resolveCinema2AfterhoursTriggerEventIdentity(frame, trigger, reset ? null : lastMediaTime) : null,
+              reset, !active, trigger !== lastPoolTrigger)
+            mediaIdentity = identity
+            lastMediaTime = time
+            lastPoolTrigger = trigger
             design = resolveDesign(parameters)
             const key = structureKey(design.structure)
             if (key !== layoutKey) {
@@ -182,7 +213,9 @@ export function createCinema2CanopyNativeModuleDefinition(
           hang: Float32Array.from(rods.hang),
           emission: Float32Array.from(rods.emission),
           accent: Float32Array.from(rods.accent),
-          estimatedGpuBytes,
+          estimatedGpuBytes: reportedGpuBytes,
+          poolStep: pool?.step ?? 0,
+          poolReadyChannels: pool?.getResources().filter(Boolean).length ?? 0,
         }),
       }
     },

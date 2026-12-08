@@ -71,7 +71,7 @@ describe('Cinema 2.0 Crystalized monoliths', () => {
   it('places that model with the preset module and gives every monolith its own accent colour and crack glow control', () => {
     const module = objectModule()
     expect(String(module.typeId)).toBe('crystalized-native-render')
-    expect(module.config).toMatchObject({ instances: [{ asset: CINEMA2_ATMOSPHERE_MONOLITHS_ASSET_ID }], parts: [...PARTS, ...CRYSTAL_PARTS] })
+    expect(module.config).toMatchObject({ instances: expect.arrayContaining([{ asset: CINEMA2_ATMOSPHERE_MONOLITHS_ASSET_ID, node: expect.any(String) }]), parts: [...PARTS, ...CRYSTAL_PARTS] })
     const instance = (module.config as { instances: { node: string }[] }).instances[0]
     expect(MANIFEST.scene!.nodes.find(node => String(node.id) === instance.node)).toMatchObject({ kind: 'module' })
 

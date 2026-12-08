@@ -1,5 +1,6 @@
 import { bundledGlyphShapes, bundledGlyphMetric, type BundledFont } from '../modules/typography/Cinema2BundledGlyphContours'
 import type * as Three from 'three'
+import type { Cinema2ParameterId, Cinema2ParameterManifest } from '../contracts/Cinema2NativePresetManifest'
 import { Cinema2BeatChangeSequencer, Cinema2BeatPosition, type Cinema2BeatChangeTiming } from '../modules/Cinema2BeatQuantizedChange'
 import type { Cinema2ModuleFrameReadContext, Cinema2ModuleParameterReadFacet } from '../modules/Cinema2ModuleContracts'
 import { cinema2TextTransitionsEnabled, smooth } from '../modules/Cinema2TextChangeTransition'
@@ -23,6 +24,27 @@ export const CINEMA2_TYPED_MODEL_DEFAULT_TEXT = 'DVYDRM'
  * beat and a half; a model replacing a model keeps its own behaviour and is not routed through this.
  */
 export const CINEMA2_TYPED_MODEL_TIMING: Readonly<Cinema2BeatChangeTiming> = Object.freeze({ minLeadBeats: 1, inBeats: 1.5 })
+
+/**
+ * The settings a model scene needs for typed text: which content is on stage (chosen by the Source tab's Text / Model cards), the two lines and the font.
+ * The scene module reads them as `contentType`, `text`, `line2` and `font`.
+ */
+export function createCinema2TypedModelParameters(
+  id: (property: 'contentType' | 'text' | 'line2' | 'font') => Cinema2ParameterId, behaviour: string,
+): Cinema2ParameterManifest[] {
+  const typed = [{ kind: 'parameter-equals' as const, parameterId: id('contentType'), value: 'text' }]
+  const base = { section: 'Design', designParentGroup: 'design' as const, exposure: 'primary' as const, persistence: 'preset' as const, reset: 'authored-default' as const, modulatable: false, choreographable: false, automatable: false }
+  const line = (property: 'text' | 'line2', label: string, value: string, order: number): Cinema2ParameterManifest => ({
+    ...base, id: id(property), label, type: 'string', defaultValue: value, order, metadata: { sourceInput: 'line' }, visibleWhen: typed,
+    description: `Typed 3D text, up to ${CINEMA2_TYPED_MODEL_MAX_CHARACTERS} characters per line and two lines. ${behaviour}`,
+  })
+  return [
+    { ...base, id: id('contentType'), label: 'Content', type: 'enum', defaultValue: 'model', exposure: 'hidden', order: 0, options: [{ value: 'model', label: 'Model' }, { value: 'text', label: 'Typed Text' }], description: 'Which content is on stage: the model or the typed text. The other stays saved.' },
+    line('text', 'Line 1', CINEMA2_TYPED_MODEL_DEFAULT_TEXT, 0),
+    line('line2', 'Line 2', '', 1),
+    { ...base, id: id('font'), label: 'Font', type: 'enum', defaultValue: 'anton', order: 2, metadata: { sourceInput: 'font' }, visibleWhen: typed, options: CINEMA2_TYPED_MODEL_FONTS.map(value => ({ value, label: value === 'anton' ? 'Anton' : 'STAGELESS' })), description: 'The bundled letter outlines used for typed text.' },
+  ]
+}
 
 export type Cinema2TypedModelContentValue =
   | { readonly kind: 'model'; readonly binding: string; readonly key: string }

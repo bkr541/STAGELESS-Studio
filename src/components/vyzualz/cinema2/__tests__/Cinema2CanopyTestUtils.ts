@@ -91,7 +91,7 @@ export function setupCanopy(overrides: Record<string, Cinema2JsonValue> = {}) {
   const definition = createCinema2CanopyNativeModuleDefinition({ createRenderer: () => renderer })
   const resources = { acquire: (_key: string, _kind: string, create: (gl: WebGL2RenderingContext) => typeof renderer) => create({} as WebGL2RenderingContext), reportGpuBytes: vi.fn(), getSnapshot: () => ({ activeLeaseCount: 1, disposedLeaseCount: 0, estimatedGpuBytes: 22_000 }) }
   const instance = definition.create({
-    module: moduleManifest, parameters, targets: {}, media: {}, resources,
+    module: moduleManifest, parameters, targets: {}, media: { get: () => null }, resources,
     randomness: { sample: (_purpose: string, index = 0) => ((index + 1) * 0.37) % 1 },
   } as unknown as Cinema2ModuleCreateContext)
   const update = (f: Readonly<Cinema2ModuleFrameReadContext>, cues: readonly { kind: string; eventId: string }[] = []) => {

@@ -36,12 +36,11 @@ export function resolveCinema2SourcePanels(manifest: Readonly<Cinema2NativePrese
 const PRESETS_WITH_A_FIXED_MODEL_SLOT: ReadonlySet<string> = new Set(['drmvyz.cinema2.crate-bass-sigil', 'drmvyz.cinema2.chamber', 'drmvyz.cinema2.particle-dust'])
 
 /**
- * Presets whose scene shows either the pinned model or typed 3D text, never both (the other stays saved). Each names its parameters by prefix, the second and
+ * A preset whose model panel itself switches between the pinned model and typed 3D text (the Text / Model card presets do not need this). Each entry names its parameters by prefix, the second and
  * third line keys (null when the preset has no such line), the text its built-in default is, and the scene module that reports the model's load status.
  */
 const TYPED_SOURCES: Readonly<Record<string, Readonly<{ prefix: string; line2: string; line3: string | null; defaultText: string; moduleId: string; noun: string }>>> = Object.freeze({
   'drmvyz.cinema2.monument': { prefix: 'monument-', line2: 'line-2', line3: 'line-3', defaultText: 'STAGELESS', moduleId: 'monument-hall', noun: 'typography' },
-  'drmvyz.cinema2.user-model-dust': { prefix: 'user-model-dust-', line2: 'line2', line3: null, defaultText: 'DVYDRM', moduleId: 'user-model-dust-scene', noun: 'typed text' },
 })
 
 interface PinnedModel { asset: ModelAsset; version: number; lookupKey: string }
@@ -77,8 +76,8 @@ export function Cinema2ModelSourcePanel({ runtime, parameterId }: { runtime: Cin
   try { binding = parseUserModelBinding(value) } catch { binding = null }
   const pinnedId = binding?.kind === 'user-model' ? binding.modelAssetId : null, pinnedVersion = binding?.kind === 'user-model' ? binding.version : 0
 
-  // Monument keeps its older rule (typography unless a pinned model is selected); other typed presets follow the Content setting alone.
-  const typographyActive = typed && (monument ? mode !== 'model' || !pinnedId : mode === 'text')
+  // Monument's rule: typography unless a pinned model is selected.
+  const typographyActive = typed && (mode !== 'model' || !pinnedId)
   const activePinnedId = typographyActive ? null : pinnedId
   const lines = monumentLines(firstLine, secondLine, thirdLine)
   const typographyName = lines.filter(line => line.trim()).join(' / ') || 'Empty typography'
@@ -152,9 +151,6 @@ export function Cinema2ModelSourcePanel({ runtime, parameterId }: { runtime: Cin
           { id: 'replace', label: activePinnedId ? 'Replace model' : 'Choose model', onSelect: replace },
           ...(newer && !typographyActive ? [{ id: 'update', label: `Use v${newer.currentVersion}`, onSelect: () => pin(newer) }] : []),
           ...(monument && activePinnedId ? [{ id: 'typography', label: 'Use typography (keep model)', onSelect: () => writeBinding(String(value), 'text') }] : []),
-          // Typed 3D text replaces the model on stage; the model (or the built-in one) stays saved.
-          ...(typed && !monument && !typographyActive ? [{ id: 'typed-text', label: pinnedId ? 'Use typed text (keep model)' : 'Use typed text', onSelect: () => writeBinding(String(value), 'text') }] : []),
-          ...(typed && !monument && typographyActive && !pinnedId ? [{ id: 'built-in-model', label: 'Use built-in model', onSelect: () => writeBinding(DEFAULT_MODEL_BINDING, 'model') }] : []),
           ...(typographyActive && pinnedId ? [{ id: 'resume-model', label: 'Use saved model', onSelect: () => writeBinding(String(value), 'model') }] : []),
           ...(showSelectionControls && pinnedId ? [{ id: 'remove', label: monument ? 'Remove model / Restore typography' : 'Remove model / Restore built-in', onSelect: () => writeBinding(DEFAULT_MODEL_BINDING, 'text') }] : []),
           ...(typographyActive && mode === 'model' && !pinnedId ? [{ id: 'restore-text', label: 'Restore typography controls', onSelect: () => writeBinding(DEFAULT_MODEL_BINDING, 'text') }] : []),

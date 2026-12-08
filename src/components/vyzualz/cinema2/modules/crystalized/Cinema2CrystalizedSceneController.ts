@@ -2,17 +2,23 @@ import type * as Three from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import type { Cinema2ModuleUpdateContext } from '../Cinema2ModuleContracts'
 import { Cinema2CrystalizedPerformance } from './Cinema2CrystalizedPerformance'
+import { Cinema2CrystalizedField, CRYSTALIZED_FIELD_PREFIX } from './Cinema2CrystalizedField'
 
 /** Per-instance pivots and uniforms only; the bridge owns cloned materials and cached geometry. */
 export class Cinema2CrystalizedSceneController {
+  readonly afterVisibility = true
   readonly performance = new Cinema2CrystalizedPerformance()
+  private readonly field: Cinema2CrystalizedField
   private readonly master = { value: 1 }
   private readonly decorated = new WeakSet<Three.MeshStandardMaterial>()
   private readonly parts: { name: string; pivot: Three.Group; origin: Three.Vector3; mesh: Three.Mesh }[] = []
   private parameters: Cinema2ModuleUpdateContext['parameters'] | null = null
   private levels = [1, 1, 1, 1, 1]
   private lastTimestamp: number | null = null
-  constructor(private readonly library: Cinema2ThreeLibrary) {}
+  constructor(private readonly library: Cinema2ThreeLibrary) { this.field = new Cinema2CrystalizedField(library) }
+
+  inspect(): Readonly<Record<string, unknown>> { return { fieldCrystalCount: this.field.count, fieldRadius: 33 } }
+  estimateAdditionalGpuBytes(): number { return this.field.gpuBytes }
 
   update(context: Cinema2ModuleUpdateContext): void {
     this.parameters = context.parameters
@@ -25,9 +31,10 @@ export class Cinema2CrystalizedSceneController {
   }
 
   attach(root: Three.Object3D): void {
+    this.field.attach(root)
     const { THREE } = this.library
     const meshes: Three.Mesh[] = []
-    root.traverse(object => { if ((object as Three.Mesh).isMesh) meshes.push(object as Three.Mesh) })
+    root.traverse(object => { if ((object as Three.Mesh).isMesh && !object.name.startsWith(CRYSTALIZED_FIELD_PREFIX)) meshes.push(object as Three.Mesh) })
     for (const mesh of meshes) {
       const materials = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as Three.MeshStandardMaterial[]
       const name = materials[0].name || mesh.name
@@ -73,6 +80,7 @@ export class Cinema2CrystalizedSceneController {
   beforeDraw(): void {
     const c = this.performance.state
     this.master.value = c.master
+    this.field.beforeDraw(material => this.decorate(material))
     const order = ['crystal', 'left', 'violet', 'right', 'back']
     for (const { name, pivot, origin, mesh } of this.parts) {
       const crystal = name === 'crystal', index = order.indexOf(name)
@@ -97,5 +105,5 @@ export class Cinema2CrystalizedSceneController {
     }
   }
 
-  dispose(): void { this.parts.length = 0; this.parameters = null }
+  dispose(): void { this.field.dispose(); this.parts.length = 0; this.parameters = null }
 }

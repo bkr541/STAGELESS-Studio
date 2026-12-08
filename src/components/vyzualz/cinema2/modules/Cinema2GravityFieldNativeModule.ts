@@ -1,6 +1,7 @@
 import { useModelEditorStore } from '../../../../features/models/state/modelEditorStore'
+import { Cinema2TypedModelContent } from '../model/Cinema2TypedModelContent'
 import { Cinema2UserModelSlot } from '../model/Cinema2UserModelSlot'
-import type { Cinema2ModuleDiagnostic, Cinema2ModuleTypeDefinition } from './Cinema2ModuleContracts'
+import type { Cinema2ModuleDiagnostic, Cinema2ModuleTypeDefinition, Cinema2ModuleUpdateContext } from './Cinema2ModuleContracts'
 import { CINEMA2_GRAVITY_FIELD_MODULE_TYPE_ID } from './gravityField/GravityFieldDomain'
 import { GravityFieldPerformance } from './gravityField/GravityFieldPerformance'
 import { parseGravityLightningClip, type GravityLightningClip } from './gravityField/GravityFieldLightning'
@@ -23,12 +24,14 @@ export const cinema2GravityFieldNativeModuleDefinition: Readonly<Cinema2ModuleTy
     let lightning:GravityLightningClip|null=null
     const loading=new AbortController()
     let starting = false, disposed = false, reported = -1
+    // The model slot or typed 3D text, never both; typed text hides the slot, so a model that finishes loading late never replaces it.
+    let content: Cinema2TypedModelContent | null = null, latest: Cinema2ModuleUpdateContext | null = null
     const diagnostics: Cinema2ModuleDiagnostic[] = []
     const releaseLogo = () => { if (logo) { assets.release(logo); logo = null } }
     const report = (code: string, error: unknown) => diagnostics.push({ code, message: error instanceof Error ? error.message : String(error), path: '$.modules' })
     const unsubscribeLibrary = useModelEditorStore.subscribe((next, previous) => { if (next.libraryRevision !== previous.libraryRevision) slot?.revalidate() })
     return {
-      lifecycle: { update(update) { performance.update(update); slot?.select(performance.model) }, dispose() { disposed = true; loading.abort();lightning=null;unsubscribeLibrary(); slot?.stop(); if (!bridge) releaseLogo() } },
+      lifecycle: { update(update) { latest = update; performance.update(update); content?.update(update.frame, update.parameters) }, dispose() { disposed = true; loading.abort();lightning=null;unsubscribeLibrary(); slot?.stop(); if (!bridge) releaseLogo() } },
       render: { providers: [{ id: `${context.module.id}:field`, moduleId: context.module.id, intent: 'world' as const, execute(execution) {
         if (disposed || diagnostics.length) return
         if (!starting) {
@@ -50,9 +53,11 @@ export const cinema2GravityFieldNativeModuleDefinition: Readonly<Cinema2ModuleTy
             bridge = context.resources.acquire('gravity-field:scene', 'GravityFieldThreeScene', gl => new Cinema2ThreeSceneBridge(gl, lib, [{ asset: { id: 'gravity-field-world', scene: root, animations: [], triangleCount: 0, gpuBytes: 0, metadata: describeCinema2LoadedModel(root) }, node: null, preserveMaterials: true }], {
               hdr: true,
               modelController: { afterVisibility: true, attach: (r, user) => { if (user) scene?.attachModel(r); else scene = new GravityFieldScene(lib, r, lightning!) }, detach: r => scene?.detachModel(r), beforeDraw: (quality,camera) => scene?.apply(performance, quality,camera), prepareRender:(renderer,world)=>scene?.prepareRender(renderer,world), dispose: () => scene?.dispose() },
-            }), value => { value.dispose(); slot?.dispose(); slot = null; releaseLogo() })
-            slot = new Cinema2UserModelSlot(lib, asset => bridge?.replaceUserModel(asset ? { asset, node: null, preserveMaterials: true, userModel: true } : null), undefined, undefined, defaultAsset)
-            slot.select(performance.model)
+            }), value => { value.dispose(); content?.dispose(); content = null; slot?.dispose(); slot = null; releaseLogo() })
+            const show = (asset: Cinema2ThreeLoadedAsset | null) => bridge?.replaceUserModel(asset ? { asset, node: null, preserveMaterials: true, userModel: true } : null)
+            const models = slot = new Cinema2UserModelSlot(lib, asset => { if (!content?.textActive) show(asset) }, undefined, undefined, defaultAsset)
+            content = new Cinema2TypedModelContent(lib, { selectModel: (binding, reselect) => models.select(binding, reselect), showText: show })
+            if (latest) content.update(latest.frame, latest.parameters)
           } catch (error) { scene?.dispose(); report('CINEMA2_GRAVITY_FIELD_SCENE_BUILD_FAILED', error); return }
         }
         if (bridge) {

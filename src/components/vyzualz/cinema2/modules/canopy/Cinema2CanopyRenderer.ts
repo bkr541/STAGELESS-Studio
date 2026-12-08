@@ -1,8 +1,13 @@
 import { ShaderCompiler } from '../../../react/shaders/runtime/ShaderCompiler'
 import { ShaderProgram } from '../../../react/shaders/runtime/ShaderProgram'
 import { assertCinema2NoGlErrors } from '../../runtime/Cinema2GpuValidation'
+import type { Cinema2ManagedMediaResource, Cinema2MediaFit } from '../../media/Cinema2MediaSlotRuntime'
 import { CANOPY_INSTANCE_FLOATS, CANOPY_MAX_BOX_INSTANCES, CANOPY_MAX_INSTANCES } from './Cinema2CanopyLayout'
-import { buildCanopyObservatory, CANOPY_OBSERVATORY_SCREEN_KIND } from './Cinema2CanopyObservatory'
+import { buildCanopyObservatory, CANOPY_OBSERVATORY_SCREEN_KIND, CANOPY_OBSERVATORY_SCREEN_BANDS } from './Cinema2CanopyObservatory'
+
+const WALL_MIN_Y = CANOPY_OBSERVATORY_SCREEN_BANDS[1].minY
+const WALL_MAX_Y = CANOPY_OBSERVATORY_SCREEN_BANDS[0].maxY
+const WALL_ASPECT = 2 * Math.PI * 11.08 / (WALL_MAX_Y - WALL_MIN_Y)
 
 /** Light a fully lit rod feeds the bloom pass with, above display white. */
 export const CANOPY_HDR_GAIN = 1.25
@@ -62,6 +67,9 @@ uniform vec3 u_accentColor;
 uniform vec3 u_structure;
 uniform float u_installationIntensity;
 uniform float u_screenTime;
+uniform sampler2D u_wallMedia;
+uniform bool u_hasWallMedia;
+uniform vec2 u_mediaUvScale;
 out vec4 outColor;
 
 vec3 wallDisplay(vec3 world, float lower, float level) {
@@ -75,6 +83,16 @@ vec3 wallDisplay(vec3 world, float lower, float level) {
   float drift = 0.5 + 0.5 * sin(angle * 3.0 - h * 0.87 + time * 0.35);
   vec3 tint = mix(u_primary, u_secondary, mix(0.16 + drift * 0.40, 0.47 + drift * 0.48, lower));
   float image = 0.10 + pow(ribbon, 5.0) * (0.58 + 0.28 * drift) + drift * 0.06;
+  vec3 content = tint * image;
+  if (u_hasWallMedia) {
+    // One continuous panorama on both physical bands; the seam is behind the camera (+Z).
+    vec2 uv = vec2(atan(world.x, -world.z) / 6.28318530718 + 0.5,
+      (${WALL_MAX_Y.toFixed(2)} - h) / ${(WALL_MAX_Y - WALL_MIN_Y).toFixed(2)});
+    uv = (uv - 0.5) * u_mediaUvScale + 0.5;
+    vec4 media = texture(u_wallMedia, clamp(uv, 0.0, 1.0));
+    float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+    content = media.rgb * media.a * inside;
+  }
 
   vec2 pixels = vec2(angle * (1152.0 / 6.28318530718), h * 16.5);
   vec2 cell = abs(fract(pixels) - 0.5);
@@ -83,7 +101,7 @@ vec3 wallDisplay(vec3 world, float lower, float level) {
   float diode = mix(0.22, 1.16, 1.0 - smoothstep(0.27, 0.48, max(cell.x, cell.y)));
   diode = mix(diode, 0.83, smoothstep(0.23, 0.82, pixelFootprint));
   vec3 substrate = u_structure * 0.22;
-  return substrate + tint * image * diode * level;
+  return substrate + content * diode * level;
 }
 
 void main() {
@@ -157,6 +175,17 @@ export interface CanopyDrawState {
   /** Static installation lights follow the existing master dimmer. */
   installationIntensity?: number
   screenTimeSeconds?: number
+  wallMedia?: Readonly<Cinema2ManagedMediaResource> | null
+  mediaFit?: Cinema2MediaFit
+}
+
+/** Source UV scale for a single panorama spanning the full circumference and both bands. */
+export function canopyWallMediaUvScale(width: number, height: number, fit: Cinema2MediaFit): readonly [number, number] {
+  const ratio = WALL_ASPECT / Math.max(0.0001, width / Math.max(1, height))
+  if (fit === 'fill') return [1, 1]
+  return fit === 'contain'
+    ? [Math.max(1, ratio), Math.max(1, 1 / ratio)]
+    : [Math.min(1, ratio), Math.min(1, 1 / ratio)]
 }
 
 interface CanopyBatch {
@@ -176,6 +205,7 @@ export class Cinema2CanopyRenderer {
   private readonly installationBoxCount: number
   private readonly installationRodCount: number
   private readonly gpuBytes: number
+  private readonly fallbackTexture: WebGLTexture
   private disposed = false
 
   constructor(private readonly gl: WebGL2RenderingContext) {
@@ -183,10 +213,18 @@ export class Cinema2CanopyRenderer {
       label: 'Cinema2/Canopy/Rods',
       vertSrc: VERTEX_SOURCE,
       fragSrc: FRAGMENT_SOURCE,
-      requiredUniforms: ['u_viewProjection', 'u_cameraPosition', 'u_primary', 'u_secondary', 'u_accentColor', 'u_structure', 'u_installationIntensity', 'u_screenTime'],
+      requiredUniforms: ['u_viewProjection', 'u_cameraPosition', 'u_primary', 'u_secondary', 'u_accentColor', 'u_structure', 'u_installationIntensity', 'u_screenTime', 'u_wallMedia', 'u_hasWallMedia', 'u_mediaUvScale'],
     })
     if (!result.program) throw new Error(`Shader compilation failed at ${result.error.stage} for "${result.error.label}": ${result.error.log}`)
     this.program = result.program
+    const fallbackTexture = gl.createTexture()
+    if (!fallbackTexture) throw new Error('Cinema CANOPY could not allocate its fallback texture.')
+    this.fallbackTexture = fallbackTexture
+    gl.bindTexture(gl.TEXTURE_2D, fallbackTexture)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]))
+    gl.bindTexture(gl.TEXTURE_2D, null)
 
     const stride = CANOPY_INSTANCE_FLOATS * 4
     const instanceBuffer = gl.createBuffer()
@@ -217,7 +255,7 @@ export class Cinema2CanopyRenderer {
   }
 
   estimateGpuBytes(): number {
-    return this.gpuBytes
+    return this.gpuBytes + 4
   }
 
   draw(state: Readonly<CanopyDrawState>): void {
@@ -233,6 +271,13 @@ export class Cinema2CanopyRenderer {
     program.setVec3('u_structure', ...state.structure)
     program.setFloat('u_installationIntensity', state.installationIntensity ?? 0.78)
     program.setFloat('u_screenTime', state.screenTimeSeconds ?? 0)
+    const media = state.wallMedia
+    const uvScale = media ? canopyWallMediaUvScale(media.width, media.height, state.mediaFit ?? 'cover') : [1, 1] as const
+    program.setBool('u_hasWallMedia', !!media)
+    program.setVec2('u_mediaUvScale', ...uvScale)
+    program.setInt('u_wallMedia', 0)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, media?.texture ?? this.fallbackTexture)
 
     gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer)
     if (state.boxCount > 0) gl.bufferSubData(gl.ARRAY_BUFFER, 0, state.instances, 0, state.boxCount * stride)
@@ -263,6 +308,7 @@ export class Cinema2CanopyRenderer {
     }
     gl.disable(gl.CULL_FACE)
     gl.bindVertexArray(null)
+    gl.bindTexture(gl.TEXTURE_2D, null)
     assertCinema2NoGlErrors(gl, 'CANOPY draw')
   }
 
@@ -275,6 +321,7 @@ export class Cinema2CanopyRenderer {
     this.gl.deleteVertexArray(this.installationBoxes.vao)
     this.gl.deleteVertexArray(this.installationRods.vao)
     this.program.dispose()
+    this.gl.deleteTexture(this.fallbackTexture)
   }
 
   private createBatch(vertices: WebGLBuffer, indices: WebGLBuffer, indexCount: number, instances: WebGLBuffer, instanceByteStart: number): CanopyBatch {

@@ -29,7 +29,7 @@ import {
   type Cinema2SceneNodeId,
   type Cinema2Vector3,
 } from '../contracts/Cinema2NativePresetManifest'
-import { CINEMA2_ATMOSPHERE_MONOLITHS_ASSET_ID } from '../modules/three/Cinema2ThreeAssetManifest'
+import { CINEMA2_ATMOSPHERE_MONOLITHS_ASSET_ID, CINEMA2_CRYSTALIZED_FIELD_ASSET_IDS } from '../modules/three/Cinema2ThreeAssetManifest'
 import { CRYSTALIZED_PATTERNS, CRYSTALIZED_CHANNELS } from '../modules/crystalized/Cinema2CrystalizedPerformance'
 import { crystalizedAudioRules } from './Cinema2CrystalizedChoreography'
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from './Cinema2AfterhoursPreset'
@@ -378,7 +378,10 @@ export const CINEMA2_ATMOSPHERE_REFERENCE_AUTHORED_PRESET_MANIFEST: Readonly<Cin
         ])),
       }),
       config: Object.freeze({
-        instances: Object.freeze([Object.freeze({ asset: CINEMA2_ATMOSPHERE_MONOLITHS_ASSET_ID, node: MONOLITHS_NODE_ID })]),
+        instances: Object.freeze([
+          Object.freeze({ asset: CINEMA2_ATMOSPHERE_MONOLITHS_ASSET_ID, node: MONOLITHS_NODE_ID }),
+          ...CINEMA2_CRYSTALIZED_FIELD_ASSET_IDS.map(asset => Object.freeze({ asset, node: MONOLITHS_NODE_ID, preserveMaterials: true })),
+        ]),
         parts: Object.freeze([...MONOLITHS.map(({ part }) => part), ...CRYSTAL_PARTS]),
       }),
     }),

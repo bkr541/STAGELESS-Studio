@@ -14,6 +14,7 @@ import {
   type Cinema2Color,
   type Cinema2EffectId,
   type Cinema2LayerId,
+  type Cinema2MediaSlotId,
   type Cinema2ModuleId,
   type Cinema2NativePresetManifest,
   type Cinema2ParameterId,
@@ -41,10 +42,12 @@ import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from './Cinema2AfterhoursPreset'
 export const CINEMA2_CANOPY_PRESET_ID = cinema2NamespacedId<Cinema2PresetId>('drmvyz.cinema2.canopy')
 export const CINEMA2_CANOPY_MODULE_ID = cinema2StableId<Cinema2ModuleId>('canopy-array')
 export const CINEMA2_CANOPY_CAMERA_ID = cinema2StableId<Cinema2CameraId>('canopy-camera')
+export const CINEMA2_CANOPY_MEDIA_SLOT = cinema2StableId<Cinema2MediaSlotId>('canopy-wall-media')
 const pid = (name: string) => cinema2StableId<Cinema2ParameterId>(`canopy-${name}`)
 export const CINEMA2_CANOPY_PARAMETER_IDS = Object.freeze({
   masterIntensity: pid('master-intensity'), bpmSync: pid('bpm-sync'), autoPerformance: pid('auto-performance'),
   pattern: pid('pattern'), patternChange: pid('pattern-change'), trigger: pid('trigger'),
+  mediaFit: pid('media-fit'), poolTrigger: pid('pool-trigger'),
   rows: pid('rows'), columns: pid('columns'), rowSpacing: pid('row-spacing'), columnSpacing: pid('column-spacing'), rodLength: pid('rod-length'), lengthVariation: pid('length-variation'),
   motionAmount: pid('motion-amount'), motionSpeed: pid('motion-speed'), heightRange: pid('height-range'), symmetry: pid('symmetry'),
   idleGlow: pid('idle-glow'), accentStrength: pid('accent-strength'), bloom: pid('bloom'), cameraMotion: pid('camera-motion'),
@@ -106,13 +109,14 @@ const viewportTarget = (id: Cinema2RenderTargetId, depth = false) => Object.free
 })
 
 const CINEMA2_CANOPY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManifest> = Object.freeze({
-  schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID, schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION, id: CINEMA2_CANOPY_PRESET_ID, revision: 2,
+  schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID, schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION, id: CINEMA2_CANOPY_PRESET_ID, revision: 3,
   metadata: Object.freeze({
     name: 'CANOPY',
     description: 'Crown Observatory surrounds the original moving canopy with two elevated rings of suspended LEDs.',
     tags: Object.freeze(['keeper', '3d', 'installation', 'led', 'rods']),
   }),
   capabilities: Object.freeze([
+    ...(['image', 'video', 'svg'] as const).map(kind => Object.freeze({ id: `media.${kind}` as Cinema2CapabilityId, requirement: 'optional' as const, purpose: 'User-selected content on the wrapped LED wall.' })),
     Object.freeze({ id: 'render.webgl2' as const, requirement: 'required' as const, purpose: 'Instanced rendering of the suspended rod array.' }),
     Object.freeze({ id: 'render.depth' as const, requirement: 'required' as const, purpose: 'Correct occlusion between front and rear rods.' }),
     Object.freeze({ id: 'render.hdr' as const, requirement: 'optional' as const, purpose: 'Keeps lit rods above white for the bloom, with an 8-bit fallback.' }),
@@ -164,6 +168,20 @@ const CINEMA2_CANOPY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManif
     float(P.motionSpeed, 'Motion Speed', 'How quickly the formation cycles, as a multiple of the tempo.', 1, 0.3, 2, 0.01, 'design', 'Motion', 11),
     float(P.heightRange, 'Height Range', 'The furthest a rod can travel up or down from its resting height, in world units. This is travel, not brightness.', 0.6, 0, 0.8, 0.01, 'design', 'Motion', 12),
     toggle(P.symmetry, 'Symmetry', 'On mirrors each formation about the centre line of the canopy. Off lets the formation lean: waves tilt, the crown sits off-centre, the wings fall out of step.', true, 'design', 'Motion', 13),
+    Object.freeze({
+      ...base, id: P.mediaFit, label: 'Media Fit', type: 'enum' as const, defaultValue: 'cover',
+      description: 'Fits the selected media across the full curved wall, continuing across both LED bands. Contain preserves the whole image, Cover crops to fill, and Fill stretches.',
+      options: Object.freeze([{ value: 'contain', label: 'Contain' }, { value: 'cover', label: 'Cover' }, { value: 'fill', label: 'Fill' }]),
+      metadata: { inspectorSource: { slot: CINEMA2_CANOPY_MEDIA_SLOT, requires: 'media' } },
+      designParentGroup: 'design' as const, group: 'Screen Media', order: 14,
+    }),
+    Object.freeze({
+      ...base, id: P.poolTrigger, label: 'Pool Trigger', type: 'enum' as const, defaultValue: 'bar4',
+      description: 'Chooses when the active media pool advances on the wrapped LED wall, independently of the rod formations.',
+      options: CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,
+      metadata: { inspectorSource: { slot: CINEMA2_CANOPY_MEDIA_SLOT, requires: 'pool' } },
+      designParentGroup: 'design' as const, group: 'Screen Media', order: 15,
+    }),
     float(P.idleGlow, 'Idle Glow', 'The light every rod keeps with no music and between hits.', 0.28, 0, 0.6, 0.01, 'effects', 'Light', 1),
     float(P.accentStrength, 'Accent Strength', 'How hard kicks, snares, downbeats and drops lift and light the rods they land on. It is also the ceiling on those hits.', 0.55, 0, 1, 0.01, 'effects', 'Light', 2),
     float(P.bloom, 'Bloom Amount', 'The glow around lit rods. At 0 there is no glow.', 0.2, 0, 0.6, 0.01, 'effects', 'Light', 3),
@@ -180,10 +198,13 @@ const CINEMA2_CANOPY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManif
       modulatable: false, choreographable: false, automatable: false,
     }),
   ]),
+  mediaSlots: Object.freeze([Object.freeze({ id: CINEMA2_CANOPY_MEDIA_SLOT, label: 'Wrapped LED Wall', accepts: Object.freeze(['image', 'video', 'svg'] as const) })]),
   modules: Object.freeze([Object.freeze({
     id: CINEMA2_CANOPY_MODULE_ID, typeId: CINEMA2_CANOPY_NATIVE_MODULE_TYPE_ID, version: 1, enabled: true,
+    media: Object.freeze({ wallMedia: cinema2Ref(CINEMA2_CANOPY_MEDIA_SLOT) }),
     parameters: Object.freeze({
       masterIntensity: 0.78, bpmSync: true, autoPerformance: false, pattern: CANOPY_DEFAULT_PATTERN, patternChange: false, trigger: 'bar4',
+      mediaFit: 'cover', poolTrigger: 'bar4',
       rodLength: CANOPY_DEFAULT_STRUCTURE.rodLength, lengthVariation: CANOPY_DEFAULT_STRUCTURE.lengthVariation,
       motionAmount: 0.55, motionSpeed: 1, heightRange: 0.6, symmetry: true, idleGlow: 0.28, accentStrength: 0.55,
       primaryColor: PRIMARY, secondaryColor: SECONDARY, accentColor: ACCENT, structureColor: STRUCTURE,
@@ -191,6 +212,7 @@ const CINEMA2_CANOPY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManif
     parameterBindings: Object.freeze({
       masterIntensity: cinema2Ref(P.masterIntensity), bpmSync: cinema2Ref(P.bpmSync), autoPerformance: cinema2Ref(P.autoPerformance),
       pattern: cinema2Ref(P.pattern), patternChange: cinema2Ref(P.patternChange), trigger: cinema2Ref(P.trigger),
+      mediaFit: cinema2Ref(P.mediaFit), poolTrigger: cinema2Ref(P.poolTrigger),
       rodLength: cinema2Ref(P.rodLength), lengthVariation: cinema2Ref(P.lengthVariation),
       motionAmount: cinema2Ref(P.motionAmount), motionSpeed: cinema2Ref(P.motionSpeed), heightRange: cinema2Ref(P.heightRange), symmetry: cinema2Ref(P.symmetry),
       idleGlow: cinema2Ref(P.idleGlow), accentStrength: cinema2Ref(P.accentStrength),

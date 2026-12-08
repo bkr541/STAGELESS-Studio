@@ -4,9 +4,31 @@ The former Atmosphere Reference preset is now displayed as **Crystalized**.
 Its stable preset, module, scene and parameter IDs are retained for saved-state
 compatibility.
 
+## Matching the original dark materials
+
+All 220 added crystals now use the original monoliths’ actual live materials: blue-black stone base color, angular fracture/grain normal map (normal scale 1.1), mixed polished/chipped roughness, zero metalness, and a sparse emissive crack mask. Each crystal has one stable accent role from the existing cyan, violet, magenta and amber palette; the four roles each contain 55 added crystals. Imported rainbow diffuse colors and whole-surface emission are replaced at runtime by this original material treatment.
+
+Sharing the live reference material also shares its palette edits, Crack Glow, Prism/Color Orbit/Pulse/Cascade envelopes, physical-material upgrades and Master Intensity. Layout, silhouettes and source GLBs are unchanged. Field instances stay outside the original monolith deformation pivots. The previously untextured faceted model receives planar UVs on an owned geometry clone so it can display the same stone/crack maps without modifying cached geometry. This material correction adds no runtime assets (net asset storage change: 0 bytes).
+
+Material matching validation: 15 focused tests, TypeScript and scoped lint passed. Four high-quality camera directions and the low-quality view were rendered after shader preparation and visually reviewed with no browser/shader/render errors. The asset audit remains within the 700 MiB repository budget and reports only the existing Open Decks SVG policy violation. No commit was requested or created.
+
+## Surrounding crystal field
+
+The scene now includes all four newly supplied files: `crystal (1).glb` (Punin8r), `fantasy_stylized_crystals.glb` (KZNYKN), `crystal.glb` (SebastianSosnowski), and `crystals.glb` (Eydeet). Every supplied mesh is retained: 28 templates, 434,205 triangles, with source material maps retained in the GLBs and source CC BY 4.0 attribution. Source hashes are embedded in the three template packs; the input files remain untouched in their source directory.
+
+The native controller places **220 grounded crystals** in six staggered banks at radii 3.7, 4.7, 12.5, 18, 25 and 33, around the existing scene center (x 0 / z -1.2). All azimuths have crystals beyond the original monoliths and beyond the camera. Uniform size fitting preserves each source silhouette while keeping the camera's existing 6.2–8.4 radius dolly corridor clear. The original hero crystal, four monoliths, camera choreography and existing controls remain. Master Intensity also gates the field's materials.
+
+The field batches instances by template and assigned accent color, sharing cached geometry and the original monolith materials. Detailed minerals occupy the inner and first outer banks; the low-poly faceted/stylized variants populate the distant banks. Three packs keep each asset within its triangle/file budgets. Texture tiers are 512px for high/medium and 256px for low, chosen for the repeated environment's GPU footprint; geometry is losslessly compressed without simplification. Source meshes are hidden, and field instances release their own instance buffers and any generated UV geometry on disposal. Physical-material upgrades remain shared with the original monolith materials.
+
+Rebuild using `node scripts/cinema2-assets/build-crystalized-field.mjs /path/to/source-directory`, then `npm run assets:build`. The generated asset manifest and bundled attributions include the four creators. New runtime GLBs add **39,887,296 bytes (38.04 MiB)**; no existing runtime assets or originals were removed. The Cinema installer asset budget is now 270 MiB and the repository budget 700 MiB to accommodate this requested field without simplifying its models.
+
+Focused validation: `Cinema2CrystalizedField`, `Cinema2CrystalizedPerformance`, and `Cinema2AtmosphereMonoliths` cover complete mesh/triangle retention, floor anchoring, 360-degree coverage, shared instancing, material upgrades, disposal and existing performance behavior. `node scripts/cinema2-assets/accept-crystalized.mjs` renders four high-quality camera directions and a low-quality view into ignored `artifacts/cinema2-crystalized/`.
+
+Validation for the surrounding field passed: 13 focused tests, TypeScript, scoped lint, asset generation, and all six GLBs validated with zero errors/warnings. Four fully prepared high-quality camera directions and the low-quality view rendered without browser/shader errors and were visually reviewed. Reported scene GPU use is approximately 133 MiB high and 42 MiB low. The repository asset audit measures 674.75 MiB / 700 MiB and reports only the existing `scripts/cinema2-assets/sources/opendecks/Open_Decks_Master.svg` policy violation. New model assets are staged for inventory/audit; implementation changes remain uncommitted.
+
 The central procedural crystal, gold frame and synthetic internal fracture
-meshes have been replaced by the supplied `crystal.glb`, found at
-`/Users/kodyrobinson/Downloads/crystal.glb`. The replacement retains the source's
+meshes have been replaced by the earlier owner-supplied Zambur `crystal.glb`
+(distinct from the new file with the same name). The replacement retains the source's
 1,800 triangles and its base-color, normal, metallic/roughness and emissive maps.
 It is scaled to 3.9 world units tall and centered at x 0.35 / z -1.75, with its
 base on the existing floor at y -1.2. The original four monoliths, camera,

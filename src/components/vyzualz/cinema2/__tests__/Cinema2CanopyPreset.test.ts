@@ -11,6 +11,8 @@ import { CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS } from '../presets/Cinema2First
 import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { validateCinema2PresetAuthoringConventions } from '../presets/Cinema2PresetAuthoring'
 import { CINEMA2_SHARED_LIGHT_LIMIT } from '../contracts/Cinema2NativePresetManifest'
+import { cinema2SlotSupportsPool } from '../media/Cinema2SourceCapabilities'
+import { CINEMA2_CANOPY_MEDIA_SLOT } from '../presets/Cinema2CanopyPreset'
 
 const P = CINEMA2_CANOPY_PARAMETER_IDS
 const manifest = CINEMA2_CANOPY_PRESET_MANIFEST
@@ -49,6 +51,7 @@ describe('Cinema 2.0 CANOPY preset', () => {
         'Pattern: Pattern', 'Pattern: Pattern Change', 'Pattern: Trigger',
         'Structure: Rod Length', 'Structure: Length Variation',
         'Motion: Motion Amount', 'Motion: Motion Speed', 'Motion: Height Range', 'Motion: Symmetry',
+        'Screen Media: Media Fit', 'Screen Media: Pool Trigger',
       ])
       expect(labels('effects')).toEqual(['Light: Idle Glow', 'Light: Accent Strength', 'Light: Bloom Amount', 'Camera: Camera Motion'])
       expect(labels('palette')).toEqual(['Roles: Background', 'Roles: Primary Rods', 'Roles: Secondary Rods', 'Roles: Accent Hits', 'Roles: Mounting Structure'])
@@ -98,6 +101,11 @@ describe('Cinema 2.0 CANOPY preset', () => {
   })
 
   describe('wiring', () => {
+    it('exposes the shared media library and pool source for the wrapped wall', () => {
+      expect(manifest.mediaSlots).toEqual([{ id: CINEMA2_CANOPY_MEDIA_SLOT, label: 'Wrapped LED Wall', accepts: ['image', 'video', 'svg'] }])
+      expect(manifest.modules![0]!.media).toEqual({ wallMedia: { $ref: CINEMA2_CANOPY_MEDIA_SLOT } })
+      expect(cinema2SlotSupportsPool(CINEMA2_CANOPY_MEDIA_SLOT)).toBe(true)
+    })
     it('gives every bound control a real module value with the same default', () => {
       const module = manifest.modules![0]!
       for (const [key, ref] of Object.entries(module.parameterBindings ?? {})) {

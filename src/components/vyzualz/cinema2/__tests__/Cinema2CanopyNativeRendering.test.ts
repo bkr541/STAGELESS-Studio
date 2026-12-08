@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createCinemaMockWebGL } from '../../../../test/support/CinemaWebGLTestUtils'
 import type { Cinema2JsonValue } from '../contracts/Cinema2NativePresetManifest'
+import type { Cinema2MediaLoader, Cinema2ManagedMediaResource } from '../media/Cinema2MediaSlotRuntime'
+import type { Cinema2MediaPoolSource } from '../media/Cinema2MediaPoolSource'
+import { Cinema2EverywherePool } from '../modules/everywhere/Cinema2EverywherePool'
 import { cinema2CanopyNativeModuleDefinition } from '../modules/Cinema2CanopyNativeModule'
 import type { Cinema2ModuleCreateContext } from '../modules/Cinema2ModuleContracts'
 import { CANOPY_INSTANCE_FLOATS, CANOPY_MAX_BOX_INSTANCES, CANOPY_MAX_INSTANCES } from '../modules/canopy/Cinema2CanopyLayout'
 import { buildCanopyObservatory, CANOPY_OBSERVATORY_LIGHT_GROUPS, CANOPY_OBSERVATORY_SCREEN_KIND } from '../modules/canopy/Cinema2CanopyObservatory'
-import { Cinema2CanopyRenderer, buildBox, buildCylinder } from '../modules/canopy/Cinema2CanopyRenderer'
-import { CINEMA2_CANOPY_PARAMETER_IDS, CINEMA2_CANOPY_PRESET_ID, CINEMA2_CANOPY_PRESET_MANIFEST } from '../presets/Cinema2CanopyPreset'
+import { Cinema2CanopyRenderer, buildBox, buildCylinder, canopyWallMediaUvScale } from '../modules/canopy/Cinema2CanopyRenderer'
+import { CINEMA2_CANOPY_MEDIA_SLOT, CINEMA2_CANOPY_PARAMETER_IDS, CINEMA2_CANOPY_PRESET_ID, CINEMA2_CANOPY_PRESET_MANIFEST } from '../presets/Cinema2CanopyPreset'
 import { Cinema2Runtime } from '../runtime/Cinema2Runtime'
 import { canopyFrame } from './Cinema2CanopyTestUtils'
 
@@ -17,7 +20,7 @@ class FakeCanvas extends EventTarget {
   constructor(gl: WebGL2RenderingContext | null) { super(); this.getContext = vi.fn(() => gl) }
 }
 
-function runtimeSession() {
+function runtimeSession(mediaLoader?: Cinema2MediaLoader) {
   const gl = createCinemaMockWebGL()
   let scheduledFrame: FrameRequestCallback | null = null
   const created = Cinema2Runtime.create(new FakeCanvas(gl) as unknown as HTMLCanvasElement, {
@@ -25,6 +28,7 @@ function runtimeSession() {
     requestAnimationFrame: vi.fn((callback: FrameRequestCallback) => { scheduledFrame = callback; return 1 }),
     cancelAnimationFrame: vi.fn(),
     renderQuality: 'high',
+    mediaLoader,
   })
   expect(created.error).toBeNull()
   if (!created.runtime) throw new Error('Expected a CANOPY runtime')
@@ -36,7 +40,7 @@ function runtimeSession() {
   return { gl, runtime: created.runtime, frame }
 }
 
-function build(overrides: Record<string, Cinema2JsonValue> = {}) {
+function build(overrides: Record<string, Cinema2JsonValue> = {}, mediaPoolSource?: Cinema2MediaPoolSource) {
   const gl = createCinemaMockWebGL()
   const moduleManifest = CINEMA2_CANOPY_PRESET_MANIFEST.modules![0]!
   const values = new Map<string, Cinema2JsonValue>(Object.entries(moduleManifest.parameters ?? {}))
@@ -50,7 +54,7 @@ function build(overrides: Record<string, Cinema2JsonValue> = {}) {
     getSnapshot: () => ({ activeLeaseCount: leases.length, disposedLeaseCount: 0, estimatedGpuBytes: 0 }),
   }
   const instance = cinema2CanopyNativeModuleDefinition.create({
-    module: moduleManifest, parameters, targets: {}, media: {}, resources, randomness: { sample: () => 0.5 },
+    module: moduleManifest, parameters, targets: {}, media: { get: () => null }, resources, randomness: { sample: () => 0.5 }, mediaPoolSource,
   } as unknown as Cinema2ModuleCreateContext)
   const update = (time: number) => instance.lifecycle.update({ parameters, frame: canopyFrame({ time }), targets: {} } as never)
   const execute = (extra: Record<string, unknown> = {}) => instance.render!.providers[0]!.execute({
@@ -62,6 +66,41 @@ function build(overrides: Record<string, Cinema2JsonValue> = {}) {
 }
 
 describe('CANOPY native rendering', () => {
+  it('fits media across the continuous wall without cropping in Contain or distorting in Cover', () => {
+    const contain = canopyWallMediaUvScale(1920, 1080, 'contain')
+    const cover = canopyWallMediaUvScale(1920, 1080, 'cover')
+    expect(contain[0]).toBeGreaterThan(1)
+    expect(contain[1]).toBe(1)
+    expect(cover[0]).toBe(1)
+    expect(cover[1]).toBeCloseTo(1 / contain[0])
+    const panoramic = canopyWallMediaUvScale(16000, 500, 'contain')
+    expect(panoramic[0]).toBe(1)
+    expect(panoramic[1]).toBeGreaterThan(1)
+    expect(canopyWallMediaUvScale(1920, 1080, 'fill')).toEqual([1, 1])
+  })
+
+  it('routes the active pool feed to the wall and freezes pool playback on pause', () => {
+    let selected: ReturnType<Cinema2MediaPoolSource['getSelection']> = { id: 'pool', mediaIds: ['a', 'b'] }
+    const textureA = {} as WebGLTexture, textureB = {} as WebGLTexture
+    const resources = [textureA, textureB].map(texture => ({ texture, width: 640, height: 360 } as Cinema2ManagedMediaResource))
+    const feeds = vi.spyOn(Cinema2EverywherePool.prototype, 'getResources').mockReturnValue(resources)
+    const update = vi.spyOn(Cinema2EverywherePool.prototype, 'update').mockImplementation(() => {})
+    const count = vi.spyOn(Cinema2EverywherePool.prototype, 'count', 'get').mockReturnValue(2)
+    const f = build({}, { getSelection: () => selected, resolve: async () => null })
+    try {
+      const pool = f.leases[1]!.value as Cinema2EverywherePool
+      pool.step = 1
+      f.update(0); f.execute()
+      expect(f.gl.bindTexture).toHaveBeenCalledWith(f.gl.TEXTURE_2D, textureB)
+      f.instance.lifecycle.update({ parameters: { get: (key: string) => f.values.get(key) }, frame: canopyFrame({ time: .1, paused: true }) } as never)
+      expect(update.mock.calls.at(-1)?.slice(1, 4)).toEqual([null, false, true])
+      selected = null
+      vi.mocked(f.gl.bindTexture).mockClear()
+      f.execute()
+      expect(f.gl.bindTexture).not.toHaveBeenCalledWith(f.gl.TEXTURE_2D, textureB)
+    } finally { f.leases.forEach(lease => lease.value.dispose()); feeds.mockRestore(); update.mockRestore(); count.mockRestore() }
+  })
+
   it('draws the observatory and live array in separate instanced batches', () => {
     const { gl, update, execute } = build()
     update(1)
@@ -218,6 +257,29 @@ describe('CANOPY native rendering', () => {
   })
 
   describe('through the production runtime', () => {
+    it('renders selected media, retains the last good source after a failed replacement, and restores the native wall', async () => {
+      const dispose = vi.fn()
+      const load = vi.fn().mockResolvedValue({ pixelSource: {} as TexImageSource, width: 640, height: 360, dynamic: false, dispose })
+      const { runtime, gl, frame } = runtimeSession({ load })
+      try {
+        const slots = runtime.getMediaSlotRuntime()
+        await slots.replace(CINEMA2_CANOPY_MEDIA_SLOT, { id: 'poster', label: 'Poster', kind: 'image', url: 'test:poster' })
+        const texture = slots.getManagedResource(CINEMA2_CANOPY_MEDIA_SLOT)!.texture
+        vi.mocked(gl.bindTexture).mockClear()
+        frame()
+        expect(gl.bindTexture).toHaveBeenCalledWith(gl.TEXTURE_2D, texture)
+        load.mockRejectedValueOnce(new Error('Broken image'))
+        await slots.replace(CINEMA2_CANOPY_MEDIA_SLOT, { id: 'broken', label: 'Broken', kind: 'image', url: 'test:broken' })
+        expect(slots.getCommittedSource(CINEMA2_CANOPY_MEDIA_SLOT)?.source.id).toBe('poster')
+        slots.remove(CINEMA2_CANOPY_MEDIA_SLOT)
+        vi.mocked(gl.bindTexture).mockClear()
+        frame()
+        expect(gl.bindTexture).not.toHaveBeenCalledWith(gl.TEXTURE_2D, texture)
+        expect(dispose).toHaveBeenCalledOnce()
+        expect(runtime.getModuleRuntimeSnapshot().failedModuleCount).toBe(0)
+      } finally { runtime.dispose() }
+    })
+
     it('starts as one active module with the camera inside the inner ring and a clean render graph', () => {
       const { gl, runtime } = runtimeSession()
       expect(runtime.getModuleRuntimeSnapshot()).toMatchObject({ activeModuleCount: 1, failedModuleCount: 0 })

@@ -1,9 +1,10 @@
-// Particle Dust's lettering: Silver Dust (LJ-Design Studios), turned into flat polygon outlines so the font file itself never ships.
-// The vendored file is the designer's demo build: only the characters listed below are real, the rest draw a "personal use" stamp,
-// so Particle Dust keeps its block glyphs for those. Add characters here if a full build replaces the source file.
+// Particle Dust's lettering: Christmas Fecsival (Letterara), turned into flat polygon outlines so the font file itself never ships.
+// The font file is not committed (licence: public/cinema2/licenses/PARTICLE-DUST-Christmas-Fecsival.txt). Pass its path, or keep a
+// copy at .asset-sources/christmas-fecsival/ (git-ignored).
 //
-//   node scripts/cinema2-assets/generate-silver-dust-glyphs.mjs
-import { readFileSync, writeFileSync } from 'node:fs'
+//   node scripts/cinema2-assets/generate-particle-dust-glyphs.mjs [/path/to/ChristmasFecsivalPersonalUse-KVeqZ.ttf]
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import opentype from 'opentype.js'
@@ -11,13 +12,19 @@ import * as THREE from 'three'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const output = join(root, 'src/components/vyzualz/cinema2/modules/particleDust')
-const bytes = readFileSync(join(root, 'scripts/cinema2-assets/sources/silver-dust/SilverDust-OmKA.ttf'))
+const source = resolve(process.argv[2] ?? join(root, '.asset-sources/christmas-fecsival/ChristmasFecsivalPersonalUse-KVeqZ.ttf'))
+if (!existsSync(source)) throw new Error(`Font not found at ${source}. Pass the path to ChristmasFecsivalPersonalUse-KVeqZ.ttf.`)
+const bytes = readFileSync(source)
+const SHA256 = '2e47119a2e435231f416fb26528de6da7e07e18ea0c3e0b9a6caf055d7f67b59'
+if (createHash('sha256').update(bytes).digest('hex') !== SHA256) throw new Error('That is not the recorded font file (SHA-256 differs).')
 const font = opentype.parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength))
 
-const CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ?:'
-/** Height of "H" in layout units: the same visual size as the block glyphs it sits beside. */
+/** Every printable Basic Latin character: the file draws all of them. */
+const CHARACTERS = Array.from({ length: 94 }, (_, i) => String.fromCharCode(33 + i))
+/** Height of "H" in layout units. */
 const CAP_HEIGHT = 2.1
-const LINE_ADVANCE = 3
+/** Keeps capitals (including Q's tail) apart at the 0.85 minimum line spacing, and lowercase descenders apart at the 0.95 default. */
+const LINE_ADVANCE = 3.15
 /** Outline simplification and the smallest speck kept, in layout units (about a third of a pixel and one pixel at 1080p). */
 const TOLERANCE = .006
 const SMALLEST = .016
@@ -70,7 +77,7 @@ for (const character of CHARACTERS) {
   const box = new THREE.Box2().setFromPoints(shapes.flatMap(rings => rings[0]))
   const code = character.charCodeAt(0)
   const metric = {
-    mesh: `silver-dust-${code.toString(16)}`,
+    mesh: `christmas-fecsival-${code.toString(16)}`,
     advance: round(glyph.advanceWidth * size / font.unitsPerEm) / 1000,
     centerX: round((box.min.x + box.max.x) / 2) / 1000, centerY: round((box.min.y + box.max.y) / 2) / 1000,
     minX: round(box.min.x) / 1000, minY: round(box.min.y) / 1000, maxX: round(box.max.x) / 1000, maxY: round(box.max.y) / 1000,
@@ -79,6 +86,13 @@ for (const character of CHARACTERS) {
   // Millionths are not needed: integer thousandths, relative to the glyph's centre, as [outer, ...holes] rings of x, y pairs.
   outlines[metric.mesh] = shapes.map(rings => rings.map(points => points.flatMap(p => [round(p.x - metric.centerX), round(p.y - metric.centerY)])))
 }
-writeFileSync(join(output, 'SilverDustMetrics.generated.json'), `${JSON.stringify({ lineAdvance: LINE_ADVANCE, glyphs: metrics })}\n`)
-writeFileSync(join(output, 'SilverDustOutlines.generated.json'), `${JSON.stringify(outlines)}\n`)
-console.log(`Wrote ${Object.keys(metrics).length} Silver Dust glyphs`)
+const width = value => round(value * size / font.unitsPerEm) / 1000
+metrics[32] = { mesh: null, advance: width(font.charToGlyph(' ').advanceWidth), centerX: 0, centerY: 0, minX: 0, minY: 0, maxX: 0, maxY: 0 }
+const kerning = {}
+for (const a of CHARACTERS) for (const b of CHARACTERS) {
+  const value = width(font.getKerningValue(font.charToGlyph(a), font.charToGlyph(b)))
+  if (value) kerning[`${a.charCodeAt(0)}:${b.charCodeAt(0)}`] = value
+}
+writeFileSync(join(output, 'ChristmasFecsivalMetrics.generated.json'), `${JSON.stringify({ lineAdvance: LINE_ADVANCE, glyphs: metrics, kerning })}\n`)
+writeFileSync(join(output, 'ChristmasFecsivalOutlines.generated.json'), `${JSON.stringify(outlines)}\n`)
+console.log(`Wrote ${CHARACTERS.length} Christmas Fecsival glyphs and ${Object.keys(kerning).length} kerning pairs`)

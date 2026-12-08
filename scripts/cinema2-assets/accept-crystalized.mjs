@@ -24,11 +24,23 @@ try {
   await page.evaluate(async () => {
     const { Cinema2Runtime } = await import('/src/components/vyzualz/cinema2/runtime/Cinema2Runtime.ts')
     const { CINEMA2_ATMOSPHERE_REFERENCE_PRESET_ID } = await import('/src/components/vyzualz/cinema2/presets/Cinema2AtmosphereReferencePreset.ts')
+    const { CINEMA2_ATMOSPHERE_REFERENCE_PRESET_MANIFEST } = await import('/src/components/vyzualz/cinema2/presets/Cinema2AtmosphereReferencePreset.ts')
+    const { Cinema2PresetRegistry } = await import('/src/components/vyzualz/cinema2/presets/Cinema2PresetRegistry.ts')
     let runtime
     globalThis.__crystalized = {
-      enter(quality) {
+      enter(quality, angle) {
         runtime?.dispose()
-        const created = Cinema2Runtime.create(globalThis.document.querySelector('canvas'), { presetId: CINEMA2_ATMOSPHERE_REFERENCE_PRESET_ID, renderQuality: quality, diagnosticsEnabled: true })
+        const registry = new Cinema2PresetRegistry()
+        const manifest = CINEMA2_ATMOSPHERE_REFERENCE_PRESET_MANIFEST
+        const registered = registry.register({ ...manifest, cameras: manifest.cameras.map(camera => ({ ...camera,
+          // Retain the production fly rig and its writable choreography targets;
+          // hold each review angle with a very short, slow path.
+          rig: { ...camera.rig, durationSeconds: 1e9, points: camera.rig.points.map((point, i) => ({ ...point,
+            position: [Math.sin(angle) * 8 + i * .0001, 1.2, -1.2 + Math.cos(angle) * 8],
+          })) },
+        })) })
+        if (!registered.ok) throw new Error(JSON.stringify(registered.diagnostics))
+        const created = Cinema2Runtime.create(globalThis.document.querySelector('canvas'), { presetId: CINEMA2_ATMOSPHERE_REFERENCE_PRESET_ID, presetRegistry: registry, renderQuality: quality, diagnosticsEnabled: true })
         if (!created.runtime) throw new Error(created.error)
         runtime = created.runtime; runtime.resize({ width: 960, height: 540, dpr: 1 }); runtime.start()
       },
@@ -36,15 +48,19 @@ try {
       dispose: () => runtime.dispose(),
     }
   })
-  for (const quality of ['high', 'low']) {
-    await page.evaluate(quality => globalThis.__crystalized.enter(quality), quality)
+  for (const [quality, angle] of [['high', -.4], ['high', Math.PI / 2], ['high', Math.PI], ['high', Math.PI * 1.5], ['low', -.4]]) {
+    await page.evaluate(([quality, angle]) => globalThis.__crystalized.enter(quality, angle), [quality, angle])
     await page.waitForFunction(() => {
       const s = globalThis.__crystalized.status()
       if (s.modules.failedModuleCount || s.render.failedPassCount || s.effects.failedEffectCount) throw new Error(JSON.stringify(s))
-      return s.modules.estimatedGpuBytes > 0 && s.snapshot.frameCount > 90
-    }, null, { timeout: 45000 })
-    await page.locator('canvas').screenshot({ path: resolve(out, `${quality}.png`) })
-    samples.push({ quality, state: await page.evaluate(() => globalThis.__crystalized.status()) })
+      return s.modules.estimatedGpuBytes > 0 && s.modules.modules[0].inspection.state === 'ready'
+        && s.modules.modules[0].inspection.fieldCrystalCount === 220 && s.snapshot.frameCount > 20
+    }, null, { timeout: 90000 })
+    await page.evaluate(() => new Promise(resolve => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(resolve))))
+    const name = `${quality}-${Math.round(angle * 180 / Math.PI)}`
+    await page.locator('canvas').screenshot({ path: resolve(out, `${name}.png`) })
+    samples.push({ quality, angle, state: await page.evaluate(() => globalThis.__crystalized.status()) })
+    console.log(`${name}: 220 crystals; GPU ${Math.round(samples.at(-1).state.modules.estimatedGpuBytes / 1048576)} MiB`)
   }
   if (errors.length) throw new Error(errors.join('\n'))
   await page.evaluate(() => globalThis.__crystalized.dispose())

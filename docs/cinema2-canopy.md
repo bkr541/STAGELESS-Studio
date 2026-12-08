@@ -8,7 +8,16 @@ Crown Observatory places the camera inside a circular steel installation, lookin
 ## Observatory lighting
 
 The inner ring has 48 hanging rods and the outer ring has 64. The installation has named groups for inner rods, outer rods, ring strips, amber joint lights, perimeter lights, and the two wraparound LED screens. The screens follow the curve of the wall above and below the purple divider. Their built-in pixel patterns animate with playback and use the existing rod palette and Master Intensity. The original grid retains its existing Audio Intelligence and choreography. The default camera is fixed inside the inner ring, with the same optional Camera Motion control.
+
 - Implementation plan: `docs/DRMVYZ_Cinema2_CANOPY_Implementation_Plan/`. Where this document and the plan differ, this document describes what was built (see *Differences from the plan*).
+
+### Wall media
+
+The Source tab uses the shared **Active Source** and **Media Library** groups, including All, Collections, Pools, and Favorites. Select an image, video, or SVG with **Make Active**, or activate a named pool. The selection belongs to the Canopy scene and is restored through the shared workspace persistence. **Remove source / Restore built-in** returns both LED bands to their native animated patterns.
+
+Selected media forms one panorama around the full wall, continuing vertically across both LED bands behind the divider. The seam sits at +Z, behind the default camera. The wall retains its LED pixel texture, depth occlusion, and Master Intensity. Design › Screen Media › **Media Fit** offers Cover (default), Contain, and Fill. **Pool Trigger** advances pool content independently of rod Pattern Change and Auto Performance, every four bars by default. Pools reuse Everywhere's bounded three-channel loader, pause videos with transport, and reset on seeks, track changes, and context reconstruction. Empty pools show native patterns; failed replacements retain the last successfully loaded source.
+
+This enhancement adds no runtime assets (net runtime asset storage change: 0 bytes).
 
 ## Files
 

@@ -1,10 +1,10 @@
 # Particle Dust
 
-New Cinema scene combining SAY IT's bounded two-line typography and lifecycle, LIVEWIRE's native typography adapter, Silver Dust lettering (below), the existing model-dust particle elements, and Electric Storm's strike generator and thunder illumination envelope. No new rendering host.
+New Cinema scene combining SAY IT's bounded two-line typography and lifecycle, LIVEWIRE's native typography adapter, Christmas Fecsival lettering (below), the existing model-dust particle elements, and Electric Storm's strike generator and thunder illumination envelope. No new rendering host.
 
 ## Visual and geometry specification
 
-One floating, extruded wordmark (up to two lines, 12 printable Basic Latin characters per line, 20 total) sits at the world origin. Standard Source > Input controls add/remove the second line; standard text scenes, persistence and delayed typing apply. Text is drawn at twice the shared typography fit, within 10.8 × 6.9 world units, and its dust flow scales with it. At that size the default wordmark spans about 84% of a 16:9 frame front-on and reaches the edge around 30° into the orbit; on narrower frames the end letters can be clipped there. Dust flows can leave the frame. Surface grains originate on actual glyph triangles, including sides and counters. A spatial dissolve front releases those same grains, a smooth envelope carries them through a bounded flow field, and they return to their exact rest positions before solid faces reform. No random respawn or opacity-only substitution for disintegration.
+One floating, extruded wordmark (up to two lines, 12 printable Basic Latin characters per line, 20 total) sits at the world origin. Standard Source > Input controls add/remove the second line; standard text scenes, persistence and delayed typing apply. Text is drawn at twice the shared typography fit, within 10.8 × 6.9 world units, and its dust flow scales with it. At that size the default wordmark spans about 87% of a 16:9 frame front-on; the end letters can be clipped partway through the orbit and on narrower frames. Dust flows can leave the frame. Surface grains originate on actual glyph triangles, including sides and counters. A spatial dissolve front releases those same grains, a smooth envelope carries them through a bounded flow field, and they return to their exact rest positions before solid faces reform. No random respawn or opacity-only substitution for disintegration.
 
 Six patterns adapt the existing dust motion vocabulary specifically to the wordmark: Dispersal (radial release), Updraft (rising helical lanes), Dust Globe (spherical circulation), Split Stream (opposing banks), Curl Current (woven three-axis flow), and Gravity Well (compact gathering). Pattern changes blend trajectories over 0.8 seconds. Idle holds assembled text with ambient dust; active playback cycles through solid, dissolving, drifting, gathering and reforming stages. Motion Amount zero holds solid text and silences musical geometry modulation. Vocal presence restrains travel; builds increase curl; drops expand flow and charge the storm.
 
@@ -14,9 +14,11 @@ Existing smoke-volume haze surrounds and intersects the wordmark. Electric Storm
 
 ## Lettering
 
-Letters (upper and lower case look the same), `?` and `:` use **Silver Dust** by LJ-Design Studios, extruded flat from simplified outlines. Digits and all other punctuation use LIVEWIRE's block glyphs, which look heavier: the vendored font is the designer's demo build, and those characters draw a "personal use" stamp in it. If a full build is obtained, add its characters in `scripts/cinema2-assets/generate-silver-dust-glyphs.mjs` and rerun it.
+All text uses **Christmas Fecsival** by Letterara, extruded flat from simplified outlines, with the font's own lowercase, space width and kerning. It covers every printable Basic Latin character, so no block glyphs appear. A few symbols are drawn very small by the font itself (`#` most noticeably).
 
-Licence: public listings offer the demo file for personal use only. The owner stated on 2026-12-07 that they hold a commercial licence; see `scripts/cinema2-assets/sources/silver-dust/LICENSE.txt`. The raw font file is a build source only and is not served by the app.
+Row spacing is set so capitals never touch at the minimum line spacing (0.85), and lowercase descenders such as `g` do not touch at the default (0.95). Below about 0.94 a `g` can cross the row beneath it.
+
+Licence: the public download is for personal use only. The owner stated on 2026-12-07 that they hold a commercial licence; see `public/cinema2/licenses/PARTICLE-DUST-Christmas-Fecsival.txt`. The font file is neither committed nor served. To regenerate the outlines, run `node scripts/cinema2-assets/generate-particle-dust-glyphs.mjs <path to the .ttf>` (or keep a copy in the git-ignored `.asset-sources/christmas-fecsival/`).
 
 ## Source tab
 
