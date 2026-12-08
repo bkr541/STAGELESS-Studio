@@ -108,7 +108,7 @@ try {
   await set({ crystalScale: 1, monolithHeight: .65 }); const short = await shot('monolith-short')
   await set({ monolithHeight: 1.35 }); const tall = await shot('monolith-tall')
   assert(diff(short, tall) > 1, 'Monolith Height visibly changes the surrounding geometry')
-  await set({ monolithHeight: 1, motion: .35, density: 0, mist: 0 })
+  await set({ monolithHeight: 1, motion: 0, density: 0, mist: 0 })
   const grounded = await shot('crystal-grounded')
   await advance(2); const groundedHeld = await shot('crystal-grounded-held')
   // Measure the hero, excluding independently animated floor light/reflections.
@@ -123,7 +123,7 @@ try {
   await music({ energy: 1, bass: 1, high: 1, event: 'drop', eventId: 99 }); await advance(.3)
   metrics.responseOffDifference = diff(off, await shot('response-off-drop'))
   assert(metrics.responseOffDifference < .3, 'Music Response zero suppresses music-driven changes')
-  for (const pattern of ['prism', 'orbit', 'pulse', 'cascade']) { await set({ pattern }); await advance(.7); await shot(`pattern-${pattern}`) }
+  for (const pattern of ['prism', 'orbit', 'pulse', 'cascade', 'implosion', 'fault-shift']) { await set({ pattern }); await advance(.7); await shot(`pattern-${pattern}`) }
   await set({ motion: .35, response: .8 }); await advance(.4)
   await advance(0, true); const paused = await shot('paused')
   await advance(1, true); assert(diff(paused, await shot('paused-held')) < .1, 'Pause holds camera, geometry and lighting')

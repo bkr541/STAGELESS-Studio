@@ -64,6 +64,29 @@ describe('Particle Dust', () => {
     const triangles = [...'PARTICLEDUST'].reduce((sum, character) => sum + (asset.scene.getObjectByName(meshOf(character)) as THREE.Mesh).geometry.index!.count / 3, 0)
     expect(triangles).toBeLessThan(250_000)
   })
+  it('applies Text Scale after the fit, so the whole range changes the size', () => {
+    const at = (glyphScale: number) => resolveParticleDustLayout({ line1: 'PARTICLE', line2: 'DUST' }, { lineMode: 'two', alignment: 'center', tracking: .06, lineSpacing: .95, glyphScale })
+    const normal = at(1)
+    for (const scale of [.35, .8, 1.2, 1.5]) {
+      expect(at(scale).width).toBeCloseTo(normal.width * scale)
+      expect(at(scale).glyphs[0]!.scale).toBeCloseTo(normal.glyphs[0]!.scale * scale)
+    }
+    expect(parameter('glyph-scale')).toMatchObject({ label: 'Text Scale', defaultValue: 1, min: .35, max: 1.5 })
+  })
+  it('fixes the letter finish and the orbit, ignoring values saved for the removed controls', () => {
+    expect(parameter('roughness')).toBeUndefined()
+    expect(parameter('camera-motion')).toBeUndefined()
+    expect(manifest.parameters!.some(p => p.group === 'Camera' || p.group === 'Material')).toBe(false)
+    expect(manifest.modules![0]!.parameters).toMatchObject({ roughness: .24 })
+    expect(manifest.modules![0]!.parameterBindings).not.toHaveProperty('roughness')
+    expect(JSON.stringify(manifest.choreography)).not.toContain('roughness')
+    const compiled = cinema2NativePresetRegistry.compile(CINEMA2_PARTICLE_DUST_PRESET_ID)
+    if (!compiled.ok) throw new Error('did not compile')
+    const state = new Cinema2ParameterState(compiled.plan.parameters), saved = JSON.parse(state.serialize())
+    saved.values = { 'particle-dust-roughness': .9, 'particle-dust-camera-motion': false, 'particle-dust-haze': .2 }
+    expect(state.restore(saved).ok).toBe(true)
+    expect(state.getValue('particle-dust-haze' as never)).toBe(.2)
+  })
   it('draws the typed text at twice the shared typography fit', () => {
     const input = { line1: 'PARTICLE', line2: 'DUST' }, options = { lineMode: 'two', alignment: 'center', tracking: .06, lineSpacing: .95, glyphScale: 1 } as const
     const shared = resolveCinema2SayItTextLayout(input, options, PARTICLE_DUST_GLYPH_METRICS), doubled = resolveParticleDustLayout(input, options)
@@ -153,9 +176,9 @@ describe('Particle Dust', () => {
       }
     }
   })
-  it('authors a full shared world orbit, hard motion gate and depth-aware smoky atmosphere', () => {
-    expect(manifest.cameras![0]).toMatchObject({ motion: { orbit: { center: [0,0,0], beatsPerRevolution: 120 } },
-      controls: { motionEnabled: { $ref: 'particle-dust-camera-motion' }, tempoSync: { $ref: 'particle-dust-bpm-sync' } } })
+  it('authors an always-on tempo-synced world orbit and depth-aware smoky atmosphere', () => {
+    expect(manifest.cameras![0]).toMatchObject({ motion: { orbit: { center: [0,0,0], beatsPerRevolution: 60 } } })
+    expect(manifest.cameras![0]!.controls).toEqual({ tempoSync: { $ref: 'particle-dust-bpm-sync' } })
     expect(manifest.effects![0]).toMatchObject({ typeId: 'volumetric-atmosphere', parameters: { smokeTexture: 'cinema2-smoke-volume' } })
   })
   it('declares the shared model slot without moving it into the Design tab', () => {

@@ -21,16 +21,17 @@ const source = template.modules![0]!
 const volume = 'particle-dust-focus-effect'
 const bloom = 'particle-dust-bloom-effect'
 const removed = new Set(['motion-program', 'motion-direction', 'motion-safety', 'glyph-delay', 'axis-x', 'axis-y', 'axis-z', 'random-seed',
-  'material-style', 'environment-reflection', 'led-outline', 'highlight-sweep', 'trails', 'focus'].map(id))
+  'material-style', 'environment-reflection', 'led-outline', 'highlight-sweep', 'trails', 'focus',
+  // Fixed by design: the letter finish is always PARTICLE_DUST_LETTER_ROUGHNESS and the camera always orbits.
+  'roughness', 'camera-motion'].map(id))
+const PARTICLE_DUST_LETTER_ROUGHNESS = .24
 const overrides: Record<string, Partial<Cinema2ParameterManifest>> = {
   text: { defaultValue: 'PARTICLE' }, 'line-2-text': { defaultValue: 'DUST' }, 'line-mode': { defaultValue: 'two' },
   motion: { defaultValue: .8, description: 'Particle travel and musical reactivity. Zero holds the complete solid wordmark or model.' },
   'cycle-seconds': { label: 'Dust Cycle', defaultValue: 12, min: 4, max: 24, description: 'Seconds per dissolve, flow and reassembly at 120 BPM.' },
   spread: { label: 'Flow Spread', defaultValue: .8, min: 0, max: 1, description: 'Travel from the original letters into the surrounding flow field.' },
   'line-spacing': { defaultValue: .95, min: .85, description: 'Vertical separation of the letters; the minimum preserves a clear gap between lines.' },
-  roughness: { defaultValue: .42 },
-  'camera-motion': { type: 'boolean', defaultValue: true, min: undefined, max: undefined, step: undefined,
-    description: 'Enable the full 360-degree orbit around the floating text.' },
+  'glyph-scale': { label: 'Text Scale', description: 'Size of the typed text. Large sizes can run past the edges of the frame.' },
   'auto-performance': { defaultValue: false, description: 'Let Audio Intelligence shape particle flow, haze, storm accents and pattern timing.' },
   pattern: { defaultValue: 'dispersal', options: PARTICLE_DUST_PATTERNS, designParentGroup: 'design', order: 20, description: 'Select the dust flow that carries released letter grains.' },
   'pattern-change': { designParentGroup: 'design', order: 21 }, trigger: { designParentGroup: 'design', order: 22, description: 'Shared musical event that advances to the next dust flow while Pattern Change is enabled.' },
@@ -94,14 +95,14 @@ const manifest: Cinema2NativePresetManifest = {
   modules: [{ ...source, typeId: CINEMA2_PARTICLE_DUST_MODULE_TYPE_ID,
     config: { ...source.config, userModel: { node: null, neutralFloor: false, spin: false } },
     parameters: { ...source.parameters, line1Text: 'PARTICLE', line2Text: 'DUST', lineSpacing: .95, motionAmount: .8, cycleSeconds: 12, spread: .8,
-      materialStyle: 'pearl', environmentIntensity: .32, highlightSweep: 0, ledOutline: false, pattern: 'dispersal',
+      materialStyle: 'pearl', roughness: PARTICLE_DUST_LETTER_ROUGHNESS, environmentIntensity: .32, highlightSweep: 0, ledOutline: false, pattern: 'dispersal',
       contentType: 'text', userModel: 'default-model', energy: 0, vocal: 0, autoPerformance: false, turbulence: .5, density: .8, size: .024, storm: .22, lightningColor: [.56, .72, 1, 1] },
-    parameterBindings: { ...Object.fromEntries(Object.entries(source.parameterBindings!).filter(([, binding]) => !removed.has(binding.$ref) && binding.$ref !== id('camera-motion'))),
+    parameterBindings: { ...Object.fromEntries(Object.entries(source.parameterBindings!).filter(([, binding]) => !removed.has(binding.$ref))),
       contentType: ref('content-type'), userModel: ref('model'), autoPerformance: active, turbulence: ref('turbulence'), density: ref('density'), size: ref('size'), storm: ref('storm'), lightningColor: ref('lightning-color') } }],
   cameras: template.cameras!.map(camera => ({ ...camera, label: 'Particle Dust Orbit', transform: { position: [0, 1.2, 10] }, fovDegrees: 40,
     far: 60, minAspect: 1.6, smoothingMs: 180,
-    motion: { idleMotion: false, orbit: { angularSpeedDegreesPerSecond: 6, center: [0, 0, 0], beatsPerRevolution: 120 }, tempo: { referenceBpm: 120, flightSpeed: false } },
-    controls: { motionEnabled: ref('camera-motion'), orbitMotionEnabled: ref('camera-motion'), tempoSync: ref('bpm-sync') },
+    motion: { idleMotion: false, orbit: { angularSpeedDegreesPerSecond: 12, center: [0, 0, 0], beatsPerRevolution: 60 }, tempo: { referenceBpm: 120, flightSpeed: false } },
+    controls: { tempoSync: ref('bpm-sync') },
     safety: { minPosition: [-11, -2, -11], maxPosition: [11, 4, 11], minFovDegrees: 38, maxFovDegrees: 42, minNear: .05, maxFar: 80 } })),
   lighting: { ...template.lighting, lights: template.lighting!.lights.map(light => ({ ...light,
     intensity: light.type === 'ambient' ? .3 : .95,

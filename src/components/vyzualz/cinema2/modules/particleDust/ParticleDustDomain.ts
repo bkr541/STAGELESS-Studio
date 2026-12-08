@@ -12,7 +12,9 @@ export const PARTICLE_DUST_EXTENT = 3.4
 /** The typed text is drawn at twice the shared typography fit; its dust flow scales with it. A 3D model keeps the base extent. */
 export const PARTICLE_DUST_TEXT_SCALE = 2
 export function resolveParticleDustLayout(input: Cinema2SayItTextInput, options: Readonly<Cinema2SayItLayoutOptions>): Readonly<Cinema2SayItTextLayout> {
-  const layout = resolveCinema2SayItTextLayout(input, options, PARTICLE_DUST_GLYPH_METRICS), k = PARTICLE_DUST_TEXT_SCALE
+  // The shared layout shrinks text to fit its box, which would cancel Text Scale. Fit at scale 1, then apply the user's scale.
+  const layout = resolveCinema2SayItTextLayout(input, { ...options, glyphScale: 1 }, PARTICLE_DUST_GLYPH_METRICS)
+  const k = PARTICLE_DUST_TEXT_SCALE * (Number.isFinite(options.glyphScale) ? Math.max(.35, Math.min(1.5, options.glyphScale)) : 1)
   return Object.freeze({ ...layout, width: layout.width * k, height: layout.height * k, glyphs: Object.freeze(layout.glyphs.map(glyph => Object.freeze({
     ...glyph, scale: glyph.scale * k, position: Object.freeze([glyph.position[0] * k, glyph.position[1] * k, glyph.position[2] * k] as const),
   }))) })

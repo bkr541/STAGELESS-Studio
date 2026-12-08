@@ -89,6 +89,10 @@ export const CINEMA2_CRYSTALIZED_PARAMETER_IDS = {
   pattern: cinema2StableId<Cinema2ParameterId>('crystalized-pattern'),
   patternChange: cinema2StableId<Cinema2ParameterId>('crystalized-pattern-change'),
   trigger: cinema2StableId<Cinema2ParameterId>('crystalized-trigger'),
+  pressureAmount: cinema2StableId<Cinema2ParameterId>('crystalized-pressure-amount'),
+  fractureSpread: cinema2StableId<Cinema2ParameterId>('crystalized-fracture-spread'),
+  fractureWidth: cinema2StableId<Cinema2ParameterId>('crystalized-fracture-width'),
+  retention: cinema2StableId<Cinema2ParameterId>('crystalized-pressure-retention'),
 } as const
 const P = CINEMA2_CRYSTALIZED_PARAMETER_IDS
 const AMBIENT_LIGHT_ID = cinema2StableId<Cinema2LightId>('atmosphere-reference-ambient')
@@ -321,6 +325,10 @@ export const CINEMA2_ATMOSPHERE_REFERENCE_AUTHORED_PRESET_MANIFEST: Readonly<Cin
     })),
     floatParameter(P.crystalScale, 'Crystal Scale', 'Scales the crystal about its base on the floor.', 1, .5, 1.5, .01, 1, 'Geometry'),
     floatParameter(P.monolithHeight, 'Monolith Height', 'Scales the four monoliths vertically from the floor.', 1, .6, 1.4, .01, 2, 'Geometry'),
+    floatParameter(P.pressureAmount, 'Internal Pressure', 'Sets the base pressure of each choreography program, from dormant to critical.', .65, 0, 1, .01, 3, 'Geometry'),
+    floatParameter(P.fractureSpread, 'Fracture Spread', 'Controls how far the physical mineral panels separate; zero keeps the shell closed.', .7, 0, 1, .01, 4, 'Geometry'),
+    floatParameter(P.fractureWidth, 'Fracture Width', 'Controls emissive seam width on the hero and the existing crack masks throughout the field.', .5, 0, 1, .01, 5, 'Geometry'),
+    floatParameter(P.retention, 'Energy Retention', 'Controls how slowly sustained bass and build energy accumulate and dissipate.', .55, 0, 1, .01, 6, 'Geometry'),
     { id: P.pattern, label: 'Pattern', type: 'enum', defaultValue: 'prism', options: CRYSTALIZED_PATTERNS, section: 'Design', designParentGroup: 'design', group: 'Choreography', order: 1, persistence: 'preset', reset: 'authored-default', exposure: 'primary' },
     { id: P.patternChange, label: 'Pattern Change', type: 'boolean', defaultValue: false, section: 'Design', designParentGroup: 'design', group: 'Choreography', order: 2, persistence: 'preset', reset: 'authored-default', exposure: 'primary' },
     { id: P.trigger, label: 'Trigger', type: 'enum', defaultValue: 'bar4', options: CINEMA2_AFTERHOURS_TRIGGER_OPTIONS, visibleWhen: [{ kind: 'parameter-equals', parameterId: P.patternChange, value: true }], section: 'Design', designParentGroup: 'design', group: 'Choreography', order: 3, persistence: 'preset', reset: 'authored-default', exposure: 'primary' },
@@ -348,7 +356,7 @@ export const CINEMA2_ATMOSPHERE_REFERENCE_AUTHORED_PRESET_MANIFEST: Readonly<Cin
       enabled: true,
       // Dark stone lit by the spot rig, with only a faint studio reflection; every monolith's cracks glow in its own accent colour.
       parameters: Object.freeze({
-        ...CRYSTALIZED_CHANNELS, master: 1, motion: .35, bpmSync: true, autoPerformance: false, crystalScale: 1, monolithHeight: 1, pattern: 'prism', patternChange: false, trigger: 'bar4', reactivity: .8,
+        ...CRYSTALIZED_CHANNELS, pressureAmount: .65, fractureSpread: .7, fractureWidth: .5, retention: .55, master: 1, motion: .35, bpmSync: true, autoPerformance: false, crystalScale: 1, monolithHeight: 1, pattern: 'prism', patternChange: false, trigger: 'bar4', reactivity: .8,
         environmentIntensity: 0.18,
         // Preserve the supplied crystal's authored base, normal, metal/roughness
         // and emissive maps; optional clarity/sparkle still use shared controls.
@@ -729,22 +737,101 @@ export const CINEMA2_ATMOSPHERE_REFERENCE_AUTHORED_PRESET_MANIFEST: Readonly<Cin
   output: Object.freeze({ renderPass: cinema2Ref(FINISH_PASS_ID), colorSpace: 'srgb' as const, alphaMode: 'opaque' as const }),
 })
 
+// Pressure-specific treatment of Crystalized. The internal Three Model Reference
+// still derives from the original authored rig above, not this production variant.
+const PRESSURE_SPILL = cinema2StableId<Cinema2LightId>('crystalized-pressure-spill')
+const pressureBase = CINEMA2_ATMOSPHERE_REFERENCE_AUTHORED_PRESET_MANIFEST
+const pressureEffectDefaults = new Map<Cinema2ParameterId, number>([
+  [CINEMA2_ATMOSPHERE_REFERENCE_DENSITY_ID, .018], [CINEMA2_ATMOSPHERE_REFERENCE_BEAM_ID, .32],
+  [CINEMA2_ATMOSPHERE_REFERENCE_MIST_ID, .16], [CINEMA2_ATMOSPHERE_REFERENCE_FLOOR_ID, .12],
+  [CINEMA2_ATMOSPHERE_REFERENCE_BLOOM_ID, .72],
+])
+const pressureCamera = cinema2Ref(CINEMA2_ATMOSPHERE_REFERENCE_CAMERA_ID)
+const pressureLight = cinema2Ref(PRESSURE_SPILL)
+const musicResponse = cinema2Ref(CINEMA2_ATMOSPHERE_REFERENCE_REACTIVITY_ID)
+const pressureRules: Cinema2ChoreographyRuleManifest[] = [
+  {
+    id: cinema2StableId('crystalized-pressure-bass-spill'), priority: 26, strengthParameter: musicResponse,
+    source: { signal: 'continuous', path: 'audio.bands.bass', capability: 'audio.bands', smoothingMs: 550, clamp: [0, 1] },
+    actions: [{ id: cinema2StableId('crystalized-pressure-bass-light'), target: { kind: 'light', ref: pressureLight, property: 'intensity' }, operation: 'add', value: 1.6 }],
+  },
+  {
+    id: cinema2StableId('crystalized-pressure-build-camera'), priority: 31, strengthParameter: musicResponse,
+    source: { signal: 'continuous', path: 'director.build', capability: 'visual-director.significance', smoothingMs: 450, clamp: [0, 1] },
+    conditions: [{ kind: 'not-silent' }],
+    actions: [
+      { id: cinema2StableId('crystalized-pressure-build-dolly'), target: { kind: 'camera', ref: pressureCamera, property: 'transform.position' }, operation: 'add', value: [0, -.06, -.38] },
+      { id: cinema2StableId('crystalized-pressure-build-light'), target: { kind: 'light', ref: pressureLight, property: 'intensity' }, operation: 'add', value: 2.4 },
+    ],
+  },
+  {
+    id: cinema2StableId('crystalized-pressure-drop'), priority: 75, strengthParameter: musicResponse,
+    source: { signal: 'drop', capability: 'music.drop' }, conditions: [{ kind: 'once-per-event' }],
+    actions: [
+      { id: cinema2StableId('crystalized-pressure-drop-light'), target: { kind: 'light', ref: pressureLight, property: 'intensity' }, operation: 'envelope', composition: 'add', value: 4, envelope: { attack: .04, hold: .12, release: 1.2, unit: 'seconds' }, retrigger: 'restart' },
+      { id: cinema2StableId('crystalized-pressure-drop-dolly'), target: { kind: 'camera', ref: pressureCamera, property: 'transform.position' }, operation: 'envelope', composition: 'add', value: [0, .12, .65], envelope: { attack: .2, hold: .2, release: 1.8, unit: 'seconds' }, retrigger: 'restart' },
+      { id: cinema2StableId('crystalized-pressure-drop-lens'), target: { kind: 'camera', ref: pressureCamera, property: 'fovDegrees' }, operation: 'envelope', composition: 'add', value: 2, envelope: { attack: .2, hold: .2, release: 1.8, unit: 'seconds' }, retrigger: 'restart' },
+    ],
+  },
+  {
+    id: cinema2StableId('crystalized-pressure-master-spill'), priority: 1020,
+    source: { signal: 'parameter', parameter: cinema2Ref(P.master), scale: -1, offset: 1, clamp: [0, 1] },
+    actions: [{ id: cinema2StableId('crystalized-pressure-gate-spill'), target: { kind: 'light', ref: pressureLight, property: 'intensity' }, operation: 'multiply', value: 0 }],
+  },
+]
+const PRESSURE_AUTHORED: Readonly<Cinema2NativePresetManifest> = {
+  ...pressureBase,
+  revision: 4,
+  metadata: { ...pressureBase.metadata, description: 'PRESSURE: dark mineral crystals accumulate bass energy, open thick fractured panels to expose amber cores, then release and reseal in six musical patterns.', tags: ['crystals', 'pressure', 'bass', 'cinematic'] },
+  parameters: pressureBase.parameters!.map(parameter => {
+    const value = pressureEffectDefaults.get(parameter.id)
+    if (value !== undefined) return { ...parameter, defaultValue: value, ...(parameter.id === CINEMA2_ATMOSPHERE_REFERENCE_FLOOR_ID ? { description: 'Reflectivity of the rough mineral terrain.' } : {}) }
+    if (parameter.id === CINEMA2_ATMOSPHERE_REFERENCE_CRACK_GLOW_ID) return { ...parameter, description: 'Brightness of the embedded mineral fractures and amber inner seams.' }
+    if (parameter.id === CINEMA2_ATMOSPHERE_REFERENCE_ACCENT_IDS.back) return { ...parameter, label: 'Amber Core / Back', description: 'Primary energy color for the hero core and the warm supporting formations.' }
+    return parameter
+  }),
+  scene: { ...pressureBase.scene!, nodes: pressureBase.scene!.nodes.map(node => node.id === FOCUS_NODE_ID ? { ...node, transform: { ...node.transform, position: vec3(.25, .38, -1.55) } } : node) },
+  cameras: pressureBase.cameras!.map(camera => ({ ...camera, label: 'Pressure Mineral Dolly', fovDegrees: 43, minAspect: 16 / 9,
+    // Keep the frontal arc within the protected camera corridor; drop moves +Z away from the hero.
+    rig: { kind: 'fly', points: [vec3(-1.25, .45, 6.15), vec3(.9, .63, 6.05), vec3(2.25, .75, 6.45), vec3(.3, .35, 6.85), vec3(-2.0, .57, 6.4)].map(position => ({ position })), durationSeconds: 56, loop: true },
+    motion: cinema2CinematicMotion('gentle', { splinePath: true, overrides: { idleMotion: true, tempo: { referenceBpm: 120, flightSpeed: true, minRate: .75, maxRate: 1.3, weave: .055, bob: .02, roll: .15, fov: .3 } } }),
+    controls: { ...camera.controls, masterMotionAmount: cinema2Ref(CINEMA2_ATMOSPHERE_REFERENCE_MOTION_ID) },
+    safety: { minPosition: [-3.2, .1, 5.1], maxPosition: [3.2, 1.3, 8.1], minFovDegrees: 40, maxFovDegrees: 49 },
+  })),
+  lighting: { ...pressureBase.lighting!, lights: [
+    ...pressureBase.lighting!.lights.map(light => light.id === AMBIENT_LIGHT_ID ? { ...light, intensity: .55, color: color(.32, .38, .52) } : light),
+    { id: PRESSURE_SPILL, type: 'point', color: MONOLITHS[3].accent, controls: { color: cinema2Ref(CINEMA2_ATMOSPHERE_REFERENCE_ACCENT_IDS.back) }, intensity: 1.7, transform: { position: vec3(.35, .45, -.15) }, config: { range: 8 } },
+  ] },
+  environment: { ...pressureBase.environment, backgroundColor: color(.003, .004, .007), fog: { mode: 'exponential', color: color(.022, .024, .035), density: .018 } },
+  effects: pressureBase.effects!.map(effect => {
+    if (effect.id === CINEMA2_ATMOSPHERE_REFERENCE_FLOOR_EFFECT_ID) return { ...effect, parameters: { ...effect.parameters, reflectivity: .12, roughness: .82, poolIntensity: .65, specular: .35 } }
+    if (effect.id === CINEMA2_ATMOSPHERE_REFERENCE_VOLUMETRIC_EFFECT_ID) return { ...effect, parameters: { ...effect.parameters, density: .018, beamIntensity: .32, mistAmount: .16, floorReflection: .12, ambientHaze: .035 } }
+    if (effect.id === BLOOM_EFFECT_ID) return { ...effect, parameters: { ...effect.parameters, intensity: .72, threshold: .62, radius: 1.65 } }
+    return effect
+  }),
+  choreography: { ...pressureBase.choreography!, rules: [...pressureBase.choreography!.rules.map(rule => rule.id === DOWNBEAT_RULE_ID ? { ...rule, actions: rule.actions.map(action => action.id === DOWNBEAT_BEAM_ACTION_ID ? { ...action, value: .3 } : action) } : rule), ...pressureRules] },
+}
+
 const moduleTarget = (property: string) => cinema2AutoTargets.module(CINEMA2_ATMOSPHERE_REFERENCE_OBJECT_MODULE_ID as string, property)
 const moodParameter = (id: string) => moodStableId<MoodParameterId>(id)
 /**
  * Atmosphere Reference (Crystalized) with the shared Mood Conductor and Auto Performance. With Auto Performance on, the passage's mood moves the
- * scene around its authored values and the music chooses Pattern Change and the Trigger for the Pattern (it has four patterns). Motion Amount
+ * scene around its authored values and the music chooses Pattern Change and the Trigger for the six pressure patterns. Motion Amount
  * follows how active the passage is; the crystal and monoliths grow a little on a peak and a drop; the cracks glow and the crystal sparkles on a peak and a
  * drop; the beams and bloom flare, and the haze and ground mist thicken when tense. Crack Glow and Crystal Sparkle drive all four monoliths' emissive
  * values at once (they share the control). Crystal Clarity and the camera stay the user's, and Music Response scales every drive.
  */
-export const CINEMA2_ATMOSPHERE_REFERENCE_PRESET_MANIFEST: Readonly<Cinema2NativePresetManifest> = withCinema2MoodDrives(CINEMA2_ATMOSPHERE_REFERENCE_AUTHORED_PRESET_MANIFEST, {
+export const CINEMA2_ATMOSPHERE_REFERENCE_PRESET_MANIFEST: Readonly<Cinema2NativePresetManifest> = withCinema2MoodDrives(PRESSURE_AUTHORED, {
   idPrefix: 'atmosphere-reference-auto',
   enabledParameter: moodParameter('crystalized-auto-performance'),
   strengthParameter: moodParameter('atmosphere-reference-reactivity'),
   patternControls: { patternChange: moodParameter('crystalized-pattern-change'), trigger: moodParameter('crystalized-trigger') },
   drives: [
     { id: 'master-calm', target: moduleTarget('master'), source: 'mood.calm', operation: 'add', value: -0.1 },
+    { id: 'pressure-build', target: moduleTarget('pressureAmount'), source: 'mood.build', operation: 'add', value: .22 },
+    { id: 'pressure-calm', target: moduleTarget('pressureAmount'), source: 'mood.calm', operation: 'add', value: -.18 },
+    { id: 'fracture-shock', target: moduleTarget('fractureSpread'), source: 'mood.shock', operation: 'add', value: .22 },
+    { id: 'width-peak', target: moduleTarget('fractureWidth'), source: 'mood.peak', operation: 'add', value: .16 },
     { id: 'motion-activity', target: moduleTarget('motion'), source: 'mood.activity', operation: 'add', value: 0.2 },
     { id: 'motion-calm', target: moduleTarget('motion'), source: 'mood.calm', operation: 'add', value: -0.1 },
     { id: 'crystal-peak', target: moduleTarget('crystalScale'), source: 'mood.peak', operation: 'add', value: 0.1 },

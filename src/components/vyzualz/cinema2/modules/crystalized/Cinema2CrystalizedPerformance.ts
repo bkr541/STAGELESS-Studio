@@ -3,11 +3,13 @@ import { Cinema2BeatClock } from '../Cinema2BeatClock'
 import type { Cinema2ModuleUpdateContext } from '../Cinema2ModuleContracts'
 import { CINEMA2_AFTERHOURS_TRIGGER_IDS } from '../Cinema2AfterhoursNativeModule'
 import { resolveNightshiftPatternEvent } from '../nightshift/Cinema2NightshiftAudio'
+import { advancePressure, emptyPressure } from './Cinema2PressureState'
 import { selectCinema2MainframeAudio } from '../mainframe/Cinema2MainframeAudioDelivery'
 
 export const CRYSTALIZED_PATTERNS = [
-  { value: 'prism', label: 'Prism' }, { value: 'orbit', label: 'Color Orbit' },
-  { value: 'pulse', label: 'Pulse' }, { value: 'cascade', label: 'Cascade' },
+  { value: 'prism', label: 'Critical Mass' }, { value: 'orbit', label: 'Compression' },
+  { value: 'pulse', label: 'Rupture' }, { value: 'cascade', label: 'Expansion' },
+  { value: 'implosion', label: 'Implosion' }, { value: 'fault-shift', label: 'Fault Shift' },
 ] as const
 export type CrystalizedPattern = typeof CRYSTALIZED_PATTERNS[number]['value']
 export const CRYSTALIZED_CHANNELS = {
@@ -50,7 +52,8 @@ export class Cinema2CrystalizedPerformance {
   readonly controls = new Cinema2PatternControlResolver<(typeof CINEMA2_AFTERHOURS_TRIGGER_IDS)[number]>()
   private trigger = 'bar4'
   private music = { energy: 0, bass: 0, high: 0, vocal: 0, build: 0, momentum: 0, impact: 0, significance: 1, kick: 0, snare: 0, beat: 0, drop: 0 }
-  state = { master: 1, motion: .35, crystalScale: 1, monolithHeight: 1,
+  private reservoir = emptyPressure()
+  state = { pressureAmount: .65, fractureSpread: .7, fractureWidth: .5, retention: .55, charge: 0, release: 0, master: 1, motion: .35, crystalScale: 1, monolithHeight: 1,
     phase: 0, pattern: 'prism' as CrystalizedPattern, response: .8, ...this.music }
 
   update({ frame: input, parameters: p }: Cinema2ModuleUpdateContext): void {
@@ -66,7 +69,7 @@ export class Cinema2CrystalizedPerformance {
     const reset = this.generation !== frame.contextGeneration || (this.generation !== -1 && this.track !== track) || (this.lastTime != null && (time < this.lastTime - .05 || time - this.lastTime > 1))
       || (this.identity && identity !== this.identity && audio != null)
       || audio?.discontinuity.occurred === true && audio.discontinuity.reason !== 'activation' && audio.discontinuity.generation !== this.discontinuity
-    if (reset) { this.clock.reset(); this.controls.reset(); this.phase = 0; this.previousBeat = 0; this.events.clear(); this.authored = ''; this.autoBlocked = false; this.music = { energy: 0, bass: 0, high: 0, vocal: 0, build: 0, momentum: 0, impact: 0, significance: 1, kick: 0, snare: 0, beat: 0, drop: 0 } }
+    if (reset) { this.reservoir = emptyPressure(); this.clock.reset(); this.controls.reset(); this.phase = 0; this.previousBeat = 0; this.events.clear(); this.authored = ''; this.autoBlocked = false; this.music = { energy: 0, bass: 0, high: 0, vocal: 0, build: 0, momentum: 0, impact: 0, significance: 1, kick: 0, snare: 0, beat: 0, drop: 0 } }
     const active = !frame.transport || (!frame.transport.paused && (!frame.transport.sourcePresent || frame.transport.playing))
     const dt = reset || this.lastTimestamp == null || !active ? 0 : clamp((frame.timestampMs - this.lastTimestamp) / 1000, 0, .1)
     const motion = number('motion', .35), response = number('reactivity', .8, 0, 2)
@@ -114,10 +117,16 @@ export class Cinema2CrystalizedPerformance {
     }
     if (response === 0) for (const key of Object.keys(this.music) as (keyof typeof this.music)[]) this.music[key] = key === 'significance' ? 1 : 0
     if (this.music.build < .25 && this.music.drop < .05) this.autoBlocked = false
-    this.phase += delta * motion / .35 * (1 + .12 * this.music.momentum)
+    const retention = number('retention', .55)
+    // Integrate elapsed active visual time, not event counts; never advance a paused transport. The
+    // shared drop envelope is edge-gated so a held event cannot refill the release.
+    this.reservoir = advancePressure(this.reservoir, { dt, bass: this.music.bass, energy: this.music.energy,
+      build: this.music.build, drop: this.music.drop, response, retention })
+    if (active) this.phase += delta * motion / .35 * (1 + .12 * this.music.momentum)
     const auto = p.get('autoPerformance') === true && !this.autoBlocked && response > 0
     const pattern = auto && this.music.drop > .1 ? 'pulse' : auto && this.music.build > .5 ? 'cascade' : this.base
-    this.state = { master: number('master', 1), motion, response, crystalScale: number('crystalScale', 1, .5, 1.5), monolithHeight: number('monolithHeight', 1, .6, 1.4),
+    this.state = { pressureAmount: number('pressureAmount', .65), fractureSpread: number('fractureSpread', .7),
+      fractureWidth: number('fractureWidth', .5), retention, charge: this.reservoir.charge, release: this.reservoir.release, master: number('master', 1), motion, response, crystalScale: number('crystalScale', 1, .5, 1.5), monolithHeight: number('monolithHeight', 1, .6, 1.4),
       phase: this.phase, pattern, ...this.music }
     this.track = track; if (audio) { this.source = audio.upstream.sourceId; this.discontinuity = audio.discontinuity.generation }
     this.lastTime = time; this.lastTimestamp = frame.timestampMs; this.identity = identity; this.generation = frame.contextGeneration

@@ -37,8 +37,8 @@
 /* A group with nothing to show (e.g. a status that is currently empty) leaves no empty box. */
 .vz-header-group:empty { display: none; }
 
-/* Wrappers preserve alignment without introducing a surrounding panel. */
-.vz-header-group > * {
+/* Visible wrappers preserve alignment; hidden file inputs must stay hidden. */
+.vz-header-group > *:not([hidden]) {
   display: flex;
   align-items: center;
   align-self: stretch;

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { Cinema2CrystalizedPerformance, CRYSTALIZED_ROUTES } from '../modules/crystalized/Cinema2CrystalizedPerformance'
+import { advancePressure, emptyPressure, pressureProgram } from '../modules/crystalized/Cinema2PressureState'
+import { createPressureShell } from '../modules/crystalized/Cinema2PressureGeometry'
+import { Cinema2CrystalizedPerformance, CRYSTALIZED_ROUTES, CRYSTALIZED_PATTERNS } from '../modules/crystalized/Cinema2CrystalizedPerformance'
 import { Cinema2CrystalizedSceneController } from '../modules/crystalized/Cinema2CrystalizedSceneController'
 import { CINEMA2_ATMOSPHERE_REFERENCE_PRESET_MANIFEST as manifest, CINEMA2_CRYSTALIZED_PARAMETER_IDS as P, CINEMA2_ATMOSPHERE_REFERENCE_REACTIVITY_ID as RESPONSE } from '../presets/Cinema2AtmosphereReferencePreset'
 import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
@@ -146,5 +148,53 @@ describe('Crystalized production behavior', () => {
     state.setPersistentValue(P.master, 0); state.setPersistentValue(RESPONSE, 2)
     choreography.update(setup().next().frame)
     for (const target of compiled.plan.targets.targets.filter(t => t.kind === 'light' && t.property === 'intensity' || t.kind === 'effect' && t.property === 'mix')) expect(resolver.resolve(target.id).value).toBe(0)
+  })
+})
+
+
+describe('PRESSURE visual contract', () => {
+  it('retains saved pattern IDs and provides six distinct bounded programs', () => {
+    expect(CRYSTALIZED_PATTERNS.map(p => p.value)).toEqual(['prism', 'orbit', 'pulse', 'cascade', 'implosion', 'fault-shift'])
+    const curves = CRYSTALIZED_PATTERNS.map(p => Array.from({ length: 32 }, (_, i) => pressureProgram(p.value, i / 4, .25, .1, .65, 2)))
+    expect(new Set(curves.map(c => JSON.stringify(c))).size).toBe(6)
+    expect(curves.flat().every(v => v >= 0 && v <= 1)).toBe(true)
+    for (const p of CRYSTALIZED_PATTERNS) expect(pressureProgram(p.value, 3, 1, 1, 0, 0)).toBe(0)
+  })
+
+  it('integrates sustained bass, releases once per drop, holds on pause, and obeys Music Response', () => {
+    const input = { dt: .1, bass: 1, energy: .8, build: .6, drop: 0, response: 1, retention: .55 }
+    let state = emptyPressure()
+    for (let i = 0; i < 60; i++) state = advancePressure(state, input)
+    expect(state.charge).toBeGreaterThan(.85)
+    const quiet = { ...input, bass: 0, energy: 0, build: 0 }
+    expect(advancePressure(state, { ...quiet, retention: 1 }).charge).toBeGreaterThan(advancePressure(state, { ...quiet, retention: 0 }).charge)
+    const released = advancePressure(state, { ...input, drop: 1 })
+    expect(released.charge).toBeLessThan(state.charge * .3)
+    expect(released.release).toBeGreaterThan(.8)
+    const held = advancePressure(released, { ...input, drop: 1 })
+    expect(held.release).toBeLessThan(released.release)
+    expect(advancePressure(held, { ...input, dt: 0 })).toBe(held)
+    expect(advancePressure(held, { ...input, response: 0 })).toEqual(emptyPressure())
+  })
+
+  it('creates independent mineral panels with finite authored UVs and preserves the source geometry', async () => {
+    const library = await loadCinema2ThreeLibrary()
+    const geometry = new THREE.BoxGeometry(2, 4, 2)
+    const material = new THREE.MeshStandardMaterial()
+    const coreMaterial = material.clone()
+    const mesh = new THREE.Mesh(geometry, material)
+    const original = Array.from(geometry.getAttribute('position').array)
+    const shell = createPressureShell(library, mesh, coreMaterial)
+    expect(shell).not.toBeNull()
+    expect(shell!.panels).toHaveLength(8)
+    expect(shell!.core.geometry).toBe(geometry)
+    expect(Array.from(geometry.getAttribute('position').array)).toEqual(original)
+    for (const panel of shell!.panels) {
+      expect(panel.mesh.geometry).not.toBe(geometry)
+      for (const name of ['position', 'normal', 'uv']) expect(Array.from(panel.mesh.geometry.getAttribute(name).array).every(Number.isFinite)).toBe(true)
+      expect(panel.direction.y).toBeGreaterThanOrEqual(0)
+      panel.mesh.geometry.dispose()
+    }
+    geometry.dispose(); material.dispose(); coreMaterial.dispose()
   })
 })

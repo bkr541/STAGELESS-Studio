@@ -1,5 +1,13 @@
 # Crystalized
 
+## Current PRESSURE visual revision
+
+The existing scene retains its stable preset and module IDs, public name, all supplied GLBs, 220 field instances and four palette roles. The center and amber rear monolith now have independently displaced mineral panels derived from their imported geometry, thick cut edges and a recessed glowing core. Remaining crystals retain instancing and authored texture maps; crack emission widens without illuminating entire faces. The rough terrain and amber light spill frame the low-angle camera.
+
+The six shared Pattern choices are Critical Mass (`prism`), Compression (`orbit`), Rupture (`pulse`), Expansion (`cascade`), Implosion and Fault Shift. Existing saved pattern values remain valid. Internal Pressure, Fracture Spread, Fracture Width and Energy Retention are authored Design parameters. The shared audio routes feed a bounded pressure reservoir; held drop envelopes release it only once. Existing Pattern Change, Trigger, Auto Performance, user authority, pause and seek handling remain in the shared framework. Master Intensity and Music Response continue to gate their respective effects. No new renderer, audio detector, asset or dependency.
+
+Validation: use the existing Crystalized performance test suite and `scripts/cinema2-assets/accept-crystalized-performance.mjs` to verify the production canvas and shader compilation. The manifest compiler and authoring validator passed for this revision; production canvas and full tests remain unverified because dependencies could not be installed in the patch preparation environment. Earlier sections below describe prior revisions and their historical validation, not acceptance of this revision.
+
 The former Atmosphere Reference preset is now displayed as **Crystalized**.
 Its stable preset, module, scene and parameter IDs are retained for saved-state
 compatibility.
