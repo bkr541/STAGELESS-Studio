@@ -1,4 +1,14 @@
-# FRACTURE: cinematic volumetric media rupture (FRA-03)
+# FRACTURE: APOGEE orbital media sculpture (FRA-04)
+
+APOGEE updates FRA-03 in place. The selected reference is the 02 APOGEE standalone rendering: dark beveled plates, violet/cyan procedural faults, coherent tilted islands and a sparse foreground/background fragment field. The following FRA-03 description is retained for the five other pattern programs except where superseded below.
+
+- The existing `suspension` pattern ID is now **Apogee / Suspension**, the authored default. It sustains volumetric motion across eight-beat boundaries; phrase and vocal envelopes reduce dispersion, rather than forcing a flat reset every cycle. The other five IDs and programs are preserved.
+- The shared camera defaults to Orbit 360 (9 degrees/sec at full safety/reference tempo), radius 10.05, heading 40.5 degrees, elevation 11 degrees and vertical FOV 44 degrees. Front View and Manual Orbit remain available. Camera Motion, Orbit Speed, Camera Amount and Motion Safety govern travel; build/drop/phrase cues change lens rather than world-Z position.
+- New authored defaults: 72 media leaves, .12 thickness, 62-degree rotation, .35 debris density, .14 atmosphere, .45 spill and full motion safety. Existing saved values are not overwritten. Select Apogee / Suspension and Orbit 360 or reset the scene to authored defaults to reproduce the intended configuration.
+- A shared rigid root transform retains selected coherent islands; independent leaves follow seeded ellipsoid paths with sub/bass expansion and mid/snare tumble. The three larger peripheral witnesses create foreground parallax. Native material groups distinguish rear, sidewall, cool bevel and selected hot bevel. Source UVs, video/images, Pool automation and existing renderer remain unchanged. Media is front-faced as before; a rear orbit can show dark backs. Use Front View for uninterrupted source readability.
+- Offline domain and shared camera/manifest checks are not production WebGL or live media validation. Confirm the approved framing in the actual app at multiple orbit headings, inspect collisions and GPU frame timing, and test pause/seek/record/cast before visual acceptance.
+
+## FRA-03 implementation background (historical)
 
 FRA-03 replaces the FRA-02 geometry and native pose programs without replacing the preset, module, shared musical authorities, media pipeline or render graph. The visual target is an irregular hierarchy of dark, thin crystalline media plates forming the nucleus of a volumetric rupture, with sparse supporting splinters and colored exposed edges. ANCIENT MACHINE provides the mathematical inspiration for independent rotation, bass vibration and radial/tangential/perpendicular motion only. Its files and renderer are not used or modified. No reference imagery is included in runtime assets.
 

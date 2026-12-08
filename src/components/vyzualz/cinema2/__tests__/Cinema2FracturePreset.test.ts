@@ -14,6 +14,10 @@ import { CANVAS_POOL_AUTOMATION_TRIGGER_OPTIONS } from '../../react/canvasPerfor
 import { FRACTURE_PATTERNS, FRACTURE_COLORS, PANEL_WIDTH, PANEL_HEIGHT, tessellate, polygonArea, insetPolygon, shardPose, FRACTURE_TRAVEL, fieldPose, ruptureField, ruptureEnvelope, obsidianRest, type FractureMotion } from '../modules/fracture/FractureDomain'
 import { FracturePerformance } from '../modules/Cinema2FractureNativeModule'
 import type { Cinema2ModuleUpdateContext } from '../modules/Cinema2ModuleContracts'
+import { Cinema2ParameterState } from '../parameters/Cinema2ParameterState'
+import { Cinema2FinalValueResolver } from '../parameters/Cinema2TargetRuntime'
+import { Cinema2SpatialRuntime } from '../spatial/Cinema2SpatialRuntime'
+import { Cinema2CameraRuntime } from '../spatial/Cinema2CameraRuntime'
 const parameter=(name:string)=>manifest.parameters!.find(p=>p.id===`fracture-${name}`)!
 const motion:FractureMotion={pattern:'fracture',phase:1.8,spread:.82,depthTravel:.85,rotation:42,reassemblyTime:.75,active:true,intensity:.88,safe:true,locked:false,readability:true,vocal:0,kick:0,snare:0,drop:0,bass:0,mid:0,build:0,downbeat:0,phrase:0,impact:0,high:0,energy:0,beat:0,crackEmission:.68,sphereExpansion:.94,orbitalMotion:.65,shardVibration:.60,clusterReconstruction:.70,sub:0}
 describe('FRACTURE native preset',()=>{
@@ -24,14 +28,36 @@ describe('FRACTURE native preset',()=>{
     }
     // Every preset control sits in one of the four Design parents; the shared engine-level Quality / Performance control lives in Advanced.
     expect(new Set(manifest.parameters!.filter(p=>p.id!==CINEMA2_QUALITY_MODE_PARAMETER_ID).map(p=>p.designParentGroup))).toEqual(new Set(['master-controls','design','effects','palette']))
-    for(const [name,value] of Object.entries({'sphere-expansion':.94,'orbital-motion':.65,'shard-vibration':.6,'debris-density':.72,'cluster-reconstruction':.7,'fracture-lighting':.85}))expect(parameter(name).defaultValue).toBe(value)
+    for(const [name,value] of Object.entries({'sphere-expansion':.94,'orbital-motion':.65,'shard-vibration':.6,'debris-density':.35,'cluster-reconstruction':.7,'fracture-lighting':.85}))expect(parameter(name).defaultValue).toBe(value)
     expect(parameter('pattern').options).toEqual(FRACTURE_PATTERNS)
+    expect(parameter('pattern').defaultValue).toBe('suspension')
+    expect(parameter('camera-mode').defaultValue).toBe('orbit')
+    expect(parameter('shard-count').defaultValue).toBe(72)
+    const camera=manifest.cameras![0]!
+    expect(camera.rigVariants?.orbit).toMatchObject({kind:'orbit',angularVelocityDegreesPerSecond:9})
+    expect(camera.safety?.minPosition?.[2]).toBeLessThan(0)
+    expect(camera.rigVariants?.manual).toMatchObject({kind:'orbit',angularVelocityDegreesPerSecond:0})
     expect(parameter('trigger').options).toEqual(CINEMA2_AFTERHOURS_TRIGGER_OPTIONS)
     expect(parameter('pool-trigger').options).toEqual(CANVAS_POOL_AUTOMATION_TRIGGER_OPTIONS)
     expect(parameter('pool-automation').defaultValue).toBe(false)
     expect(parameter('media-layout').defaultValue).toBe('continuous')
     expect(manifest.mediaSlots?.[0]?.accepts).toEqual(['image','video'])
     expect(manifest.parameters!.filter(p=>p.designParentGroup==='palette'&&p.type==='color')).toHaveLength(5)
+  })
+  it('uses the shared camera for complete orbital travel, pause, manual heading and front view',()=>{
+    const compiled=compileCinema2NativePreset(manifest);if(!compiled.ok)throw Error(JSON.stringify(compiled.diagnostics))
+    const state=new Cinema2ParameterState(compiled.plan.parameters)
+    const resolver=new Cinema2FinalValueResolver(compiled.plan.targets,{resolveBaseValue:target=>target.parameterId==null?target.authoredBaseValue:state.getValue(target.parameterId)})
+    const spatial=new Cinema2SpatialRuntime(compiled.plan.scene,compiled.plan.targets.targets,resolver)
+    const camera=new Cinema2CameraRuntime(compiled.plan,state,resolver,spatial)
+    const frame=(t:number,playing=true)=>({frameId:Math.round(t*10)+1,timestampMs:t*1000,deltaTimeSec:.1,elapsedTimeSec:t,viewport:{width:1600,height:900,dpr:1},contextGeneration:1,audio:null,director:null,transport:{trackId:'test',timeSec:t,playing,paused:!playing,animationActive:playing,bpmSync:true,bpm:120,sourcePresent:true}} as Cinema2ModuleUpdateContext['frame'])
+    const positions=Array.from({length:421},(_,i)=>camera.update(frame(i*.1)).position)
+    for(const axis of [0,2] as const){expect(Math.min(...positions.map(p=>p[axis]))).toBeLessThan(-8);expect(Math.max(...positions.map(p=>p[axis]))).toBeGreaterThan(8)}
+    expect(camera.update(frame(42,false)).position).toEqual(camera.update(frame(42,false)).position)
+    state.setPersistentValue(parameter('camera-mode').id,'manual');state.setPersistentValue(parameter('camera-heading').id,-90)
+    const manual=camera.update(frame(42,false)).position;expect(manual[0]).toBeLessThan(-9);expect(Math.abs(manual[2])).toBeLessThan(.2)
+    state.setPersistentValue(parameter('camera-mode').id,'static')
+    const front=camera.update(frame(42,false)).position;expect(Math.abs(front[0])).toBeLessThan(.2);expect(front[2]).toBeGreaterThan(9)
   })
   it('partitions the whole rest rectangle for all supported counts, with deterministic shared adjacency',()=>{
     for(let count=16;count<=120;count++)for(const seed of [0,17,65535]){
@@ -84,7 +110,7 @@ describe('FRACTURE native preset',()=>{
     const p={...sample,pattern:'scatter' as const}
     expect(extent({...p,phrase:1})).toBeLessThan(extent(p));expect(extent({...p,phase:0,drop:1})).toBeGreaterThan(extent({...p,phase:0}));expect(extent({...p,phase:0,kick:1})).toBeGreaterThan(0)
     expect(extent({...p,build:1})).toBeLessThan(extent(p))
-    for(const {value} of FRACTURE_PATTERNS)for(const shard of shards){const {light,...pose}=shardPose(shard,{...sample,pattern:value,phase:Math.PI*2*.99});expect(Object.values(pose).every(x=>Math.abs(x)<1e-8)).toBe(true)}
+    for(const {value} of FRACTURE_PATTERNS)if(value!=='suspension')for(const shard of shards){const {light,...pose}=shardPose(shard,{...sample,pattern:value,phase:Math.PI*2*.99});expect(Object.values(pose).every(x=>Math.abs(x)<1e-8)).toBe(true)}
   })
   it('expands actual media centers at authored defaults and reconstructs contiguous source area',()=>{
     const shards=tessellate(40,17),sorted=[...shards].sort((a,b)=>a.assemblyRank-b.assemblyRank),seen=new Set<number>()

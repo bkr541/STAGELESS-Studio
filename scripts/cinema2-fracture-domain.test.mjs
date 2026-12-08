@@ -77,7 +77,7 @@ test('six distinct programs remain finite and bounded with extreme musical cues 
   const shards=tessellate(40,17)
   assert.equal(new Set(FRACTURE_PATTERNS.map(({value})=>JSON.stringify(shards.map(s=>shardPose(s,{...defaults,pattern:value}))))).size,6)
   for(const {value} of FRACTURE_PATTERNS)for(const s of shards){
-    close(length(shardPose(s,{...defaults,pattern:value,phase:Math.PI*2*.99})),0)
+    if(value!=='suspension')close(length(shardPose(s,{...defaults,pattern:value,phase:Math.PI*2*.99})),0)
     close(length(shardPose(s,{...defaults,pattern:value,locked:true,drop:1})),0)
     close(length(shardPose(s,{...defaults,pattern:value,active:false,drop:1})),0)
     close(length(shardPose(s,{...defaults,pattern:value,spread:0,depthTravel:0,rotation:0,drop:1})),0)
@@ -104,4 +104,24 @@ test('musical and authored controls influence physical motion; debris stays smal
   assert.ok(field.every(f=>f.thickness>0&&f.thickness<.12&&f.width<1.1&&f.height<.7))
   assert.ok(field.some(f=>f.z>3)&&field.some(f=>f.z< -3))
   for(const f of field)assert.deepEqual(fieldPose(f,{...defaults,locked:true,drop:1}),{x:f.x,y:f.y,z:f.z,rx:f.rx,ry:f.ry,rz:f.rz})
+})
+
+
+test('APOGEE keeps connected islands rigid, independently tumbles loose shards and holds volume across cycle boundaries',()=>{
+ const shards=tessellate(72,17),m={...defaults,pattern:'suspension',phase:Math.PI*2,spread:1,depthTravel:1,rotation:62,intensity:1,safe:false}
+ const poses=shards.map(s=>shardPose(s,m)),centers=shards.map((s,i)=>[s.center.x+poses[i].x,s.center.y+poses[i].y,poses[i].z])
+ for(const g of [0,2,4]){
+  const cells=shards.filter(s=>s.group===g)
+  for(const a of cells)for(const b of cells){
+   const pa=poses[a.id],pb=poses[b.id]
+   close(pa.rx,pb.rx);close(pa.ry,pb.ry);close(pa.rz,pb.rz)
+   close(Math.hypot(...centers[a.id].map((v,j)=>v-centers[b.id][j])),Math.hypot(a.center.x-b.center.x,a.center.y-b.center.y))
+  }
+ }
+ assert.ok(Math.min(...centers.map(c=>c[2]))<-2.5&&Math.max(...centers.map(c=>c[2]))>2.5)
+ assert.ok(total(shards,m)>30&&total(shards,{...m,phase:Math.PI*4})>30)
+ assert.notDeepEqual(poses,shards.map(s=>shardPose(s,{...m,phase:m.phase+.4})))
+ assert.deepEqual(poses,shards.map(s=>shardPose(s,m)))
+ assert.ok(total(shards,{...m,phrase:1,vocal:1})<total(shards,m))
+ for(const s of shards){close(length(shardPose(s,{...m,locked:true})),0);close(length(shardPose(s,{...m,active:false})),0)}
 })

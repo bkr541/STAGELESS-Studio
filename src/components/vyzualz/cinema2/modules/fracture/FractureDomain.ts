@@ -1,7 +1,7 @@
 import type { Cinema2Color } from '../../contracts/Cinema2NativePresetManifest'
-export const FRACTURE_PATTERNS=[{value:'fracture',label:'Fracture'},{value:'suspension',label:'Suspension'},{value:'scatter',label:'Scatter'},{value:'contour-chase',label:'Contour Chase'},{value:'reconstruction',label:'Reconstruction'},{value:'shatter-wave',label:'Shatter Wave'}] as const
+export const FRACTURE_PATTERNS=[{value:'fracture',label:'Fracture'},{value:'suspension',label:'Apogee / Suspension'},{value:'scatter',label:'Scatter'},{value:'contour-chase',label:'Contour Chase'},{value:'reconstruction',label:'Reconstruction'},{value:'shatter-wave',label:'Shatter Wave'}] as const
 export type FracturePattern=typeof FRACTURE_PATTERNS[number]['value']
-export const FRACTURE_COLORS={background:[3/255,3/255,9/255,1],structural:[14/255,17/255,29/255,1],primary:[181/255,140/255,1,1],secondary:[145/255,36/255,1,1],accent:[33/255,217/255,231/255,1]} as const satisfies Record<string,Cinema2Color>
+export const FRACTURE_COLORS={background:[10/255,10/255,20/255,1],structural:[25/255,30/255,45/255,1],primary:[181/255,140/255,1,1],secondary:[145/255,36/255,1,1],accent:[33/255,217/255,231/255,1]} as const satisfies Record<string,Cinema2Color>
 export const clamp=(v:number,min=0,max=1)=>Math.max(min,Math.min(max,v))
 export const PANEL_WIDTH=8, PANEL_HEIGHT=4.5
 export type Point={x:number;y:number}
@@ -116,6 +116,16 @@ function orbit(x:number,y:number,z:number,a:number,b:number){
 export function fieldPose(d:ReturnType<typeof ruptureField>[number],p:FractureMotion){
  const amp=p.active&&!p.locked?p.intensity*(p.safe?.75:1):0
  const {open}=ruptureEnvelope(p.phase/(2*Math.PI)),phase=p.phase*d.shard.speed+d.shard.id*1.73
+ if(p.pattern==='suspension'&&amp>0){
+  const arrival=smooth(p.phase/1.35),reveal=p.readability?clamp(.8*p.phrase+.45*p.vocal):0
+  const weight=arrival*clamp(amp*1.55)*(1-reveal),i=d.shard.id
+  const hero=i===0||i===1||i===2
+  const baseX=hero?(i===0?5.7:i===1?2.7:-5.4):d.x*1.15,baseY=hero?(i===1?-1.6:1.6):d.y*1.15,baseZ=hero?(i===0?3.55:i===1?6.05:-3.5):d.z*1.15
+  const o=orbit(baseX,baseY,baseZ,p.orbitalMotion*Math.sin(phase*.24)*.25,p.orbitalMotion*Math.cos(phase*.19)*.16)
+  const breath=1+weight*(p.sub*.055+p.bass*.045+p.drop*.05)
+  const turn=amp*p.rotation*Math.PI/180*p.orbitalMotion*.55
+  return {x:d.x+(o.x*breath-d.x)*weight*p.spread,y:d.y+(o.y*breath-d.y)*weight*p.spread,z:d.z+(o.z*breath-d.z)*weight*p.depthTravel,rx:d.rx+turn*Math.sin(phase*.43),ry:d.ry+turn*Math.cos(phase*.37),rz:d.rz+turn*Math.sin(phase*.51)}
+ }
  const burst=clamp(open*.55+p.drop),pulse=(p.bass*.07+p.kick*.10)*p.shardVibration*Math.sin(phase*8)
  const expansion=1+amp*p.spread*(burst*.28*p.sphereExpansion-p.build*.17+pulse)
  const spin=amp*p.orbitalMotion*(.18+.36*burst)*Math.sin(phase*.65)*(d.layer%2?-1:1)
@@ -128,7 +138,57 @@ export function obsidianRest(shard:Shard){
 }
 /** Area-ranked connected reveals. Return an exact zero motion multiplier for held cells. */
 export function reconstructionWeight(shard:Shard,fraction:number,route=0){return 1-smooth((fraction-(shard.assemblyRanks[route]??shard.assemblyRank))/.065)}
+/** APOGEE: shared beat phase drives persistent, seeded motion, not an independent clock.
+ * The selected root islands retain a common rigid transform; loose cells have individual
+ * ellipsoid trajectories. All positions are offsets from immutable source-space UVs.
+ */
+export function apogeePose(shard:Shard,p:FractureMotion){
+ const {x:cx,y:cy}=shard.center,{x:gx,y:gy}=shard.groupCenter
+ const group=shard.group,phase=p.phase,local=phase*shard.speed+shard.id*2.39996323
+ const coherent=group===0||group===4||group===2||(group===1&&cx<-.9)
+ const permission=p.active&&!p.locked?p.intensity*(p.safe?.84:1):0
+ const reveal=p.readability?clamp(.78*p.phrase+.43*p.vocal):0
+ const arrival=Math.max(smooth(phase/1.35),p.drop)
+ const weight=clamp(permission*arrival*1.55)*(1-.65*p.build*(1-p.drop))
+ const motion=weight*(1-reveal*p.clusterReconstruction)
+ const spread=clamp(p.spread*1.32),depth=clamp(p.depthTravel*1.28)
+ const rot=p.rotation*Math.PI/180,turn=rot*motion
+ const angle=(group===0?26:group===4?51:group===2?-18:15)*Math.PI/180
+ let x=0,y=0,z=0,rx=0,ry=0,rz=0
+ if(coherent){
+  // One rotation and translation per root: no per-cell noise tears the island apart.
+  const swing=p.orbitalMotion*Math.sin(phase*.26+group*1.7),cohesion=.65+.35*p.clusterReconstruction
+  rx=turn*(gy*.065+.10*swing)*cohesion
+  ry=turn*(angle/(70*Math.PI/180)+.15*swing)*cohesion
+  rz=turn*(gx*.032+.08*swing)*cohesion
+  const px=cx-gx,py=cy-gy
+  // Three.Euler XYZ: R_x R_y R_z, exactly the same transform as the mesh.
+  const a=px*Math.cos(rz)-py*Math.sin(rz),b=px*Math.sin(rz)+py*Math.cos(rz)
+  const u=a*Math.cos(ry),v=-a*Math.sin(ry)
+  x=(u-px)+motion*gx*.32;y=b*Math.cos(rx)-v*Math.sin(rx)-py+motion*gy*.18
+  z=b*Math.sin(rx)+v*Math.cos(rx)+motion*(.65*Math.sign(gx)+.15*p.sub*Math.sin(phase+group))
+ }else{
+  const t=shard.target
+  // Different deterministic phase offsets on each axis produce irregular, non-repeating-looking tumbling.
+  const wander=p.orbitalMotion*(.22+.24*p.mid),a=wander*Math.sin(local*.43),b=wander*Math.cos(local*.31)
+  const o=orbit(t.x*1.23,t.y*1.22,t.z*1.18,a,b)
+  const breath=1+.11*p.sub+.08*p.bass+.06*p.kick+.09*p.drop
+  const pulse=p.shardVibration*(.12*p.bass+.10*p.kick+.07*p.snare)
+  const extent=motion*p.sphereExpansion
+  x=(o.x*breath+.47*Math.sin(shard.id*9.73)+pulse*Math.sin(local*7)-cx)*extent
+  y=(o.y*breath+.47*Math.cos(shard.id*5.31)+pulse*Math.cos(local*8)-cy)*extent
+  z=(o.z*breath+.47*Math.sin(shard.id*3.47)+pulse*Math.sin(local*9))*extent
+  const velocity=.55+.34*p.mid+.11*p.snare
+  rx=turn*clamp(.65*shard.spinAxis.x+velocity*Math.sin(local*.67)*p.orbitalMotion,-1,1)
+  ry=turn*clamp(.50+.50*shard.spinAxis.y+velocity*Math.cos(local*.49)*p.orbitalMotion,-1,1)
+  rz=turn*clamp(.55*shard.spinAxis.z+velocity*Math.sin(local*.81)*p.orbitalMotion,-1,1)
+ }
+ const lightWave=(.5+.5*Math.sin(local*1.7))**5
+ return {x:clamp(x*spread,-FRACTURE_TRAVEL.x,FRACTURE_TRAVEL.x),y:clamp(y*spread,-FRACTURE_TRAVEL.y,FRACTURE_TRAVEL.y),z:clamp(z*depth,-FRACTURE_TRAVEL.z,FRACTURE_TRAVEL.z),rx,ry,rz,
+  light:clamp(p.crackEmission*p.intensity*(.15+motion*(coherent?.25:.55)+.45*p.high*lightWave+.20*p.snare*lightWave+.18*p.drop))}
+}
 export function shardPose(shard:Shard,p:FractureMotion){
+ if(p.pattern==='suspension')return apogeePose(shard,p)
  const phase=p.phase,cycle=((phase/(Math.PI*2))%1+1)%1,route=shard.route*.64
  const {crack,open,suspend}=ruptureEnvelope(cycle),local=phase*shard.speed+shard.id*2.39996323
  const {x:cx,y:cy}=shard.center, {x:gx,y:gy}=shard.groupAxis
@@ -138,8 +198,6 @@ export function shardPose(shard:Shard,p:FractureMotion){
  switch(p.pattern){
   case 'fracture':
    plate=crack*(.92-.28*open);volume=open*.63;spin=open*.35;light=.12+.70*wave**5;hold=.53;break
-  case 'suspension':
-   plate=crack*.22;volume=open*.96;spin=suspend*.94+open*.28;light=.15+.42*wave**5;hold=.78;break
   case 'scatter':
    plate=crack*.32;volume=open;spin=suspend*.68;light=.20+.80*crack*wave**4;hold=.48;break
   case 'contour-chase': {
