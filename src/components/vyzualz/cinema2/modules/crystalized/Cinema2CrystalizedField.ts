@@ -2,7 +2,8 @@ import type * as Three from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 
 export const CRYSTALIZED_FIELD_PREFIX = 'crystal-field-'
-export const CRYSTALIZED_FIELD_FLOOR = -1.2
+export { CRYSTALIZED_FIELD_FLOOR } from './Cinema2CrystalizedGround'
+import { crystalizedGroundHeight, CRYSTALIZED_BURIAL_DEPTH } from './Cinema2CrystalizedGround'
 export const CRYSTALIZED_FIELD_MATERIAL_ROLES = ['left', 'violet', 'right', 'back'] as const
 type CrystalizedFieldMaterialRole = typeof CRYSTALIZED_FIELD_MATERIAL_ROLES[number]
 /** The camera's 6.2–8.4 unit dolly stays in the gap between the inner and outer banks. */
@@ -57,12 +58,13 @@ export class Cinema2CrystalizedField {
         const mesh = new THREE.InstancedMesh(geometry, this.materialSources.get(role)?.material ?? source.material, placements.length)
         mesh.name = `${source.name}.field.${role}`
         placements.forEach((placement, index) => {
-          transform.position.set(placement.x, CRYSTALIZED_FIELD_FLOOR, placement.z)
+          transform.position.set(placement.x, crystalizedGroundHeight(placement.x, placement.z) - CRYSTALIZED_BURIAL_DEPTH, placement.z)
           transform.rotation.set(0, placement.yaw, 0)
           const radius = Math.hypot(placement.x, placement.z + 1.2)
           // Uniform fitting preserves each supplied silhouette and protects the dolly corridor.
           const maxFootprint = radius < 6 ? 1 : radius < 15 ? 1.8 : 3.2
           transform.scale.setScalar(Math.min(placement.height, maxFootprint / Math.max(.001, footprint)))
+          transform.position.y -= bounds.min.y * transform.scale.y
           transform.updateMatrix()
           mesh.setMatrixAt(index, transform.matrix)
         })

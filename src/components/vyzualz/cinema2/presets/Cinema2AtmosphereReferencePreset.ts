@@ -746,7 +746,6 @@ const pressureEffectDefaults = new Map<Cinema2ParameterId, number>([
   [CINEMA2_ATMOSPHERE_REFERENCE_MIST_ID, .16], [CINEMA2_ATMOSPHERE_REFERENCE_FLOOR_ID, .12],
   [CINEMA2_ATMOSPHERE_REFERENCE_BLOOM_ID, .72],
 ])
-const pressureCamera = cinema2Ref(CINEMA2_ATMOSPHERE_REFERENCE_CAMERA_ID)
 const pressureLight = cinema2Ref(PRESSURE_SPILL)
 const musicResponse = cinema2Ref(CINEMA2_ATMOSPHERE_REFERENCE_REACTIVITY_ID)
 const pressureRules: Cinema2ChoreographyRuleManifest[] = [
@@ -760,7 +759,6 @@ const pressureRules: Cinema2ChoreographyRuleManifest[] = [
     source: { signal: 'continuous', path: 'director.build', capability: 'visual-director.significance', smoothingMs: 450, clamp: [0, 1] },
     conditions: [{ kind: 'not-silent' }],
     actions: [
-      { id: cinema2StableId('crystalized-pressure-build-dolly'), target: { kind: 'camera', ref: pressureCamera, property: 'transform.position' }, operation: 'add', value: [0, -.06, -.38] },
       { id: cinema2StableId('crystalized-pressure-build-light'), target: { kind: 'light', ref: pressureLight, property: 'intensity' }, operation: 'add', value: 2.4 },
     ],
   },
@@ -769,8 +767,6 @@ const pressureRules: Cinema2ChoreographyRuleManifest[] = [
     source: { signal: 'drop', capability: 'music.drop' }, conditions: [{ kind: 'once-per-event' }],
     actions: [
       { id: cinema2StableId('crystalized-pressure-drop-light'), target: { kind: 'light', ref: pressureLight, property: 'intensity' }, operation: 'envelope', composition: 'add', value: 4, envelope: { attack: .04, hold: .12, release: 1.2, unit: 'seconds' }, retrigger: 'restart' },
-      { id: cinema2StableId('crystalized-pressure-drop-dolly'), target: { kind: 'camera', ref: pressureCamera, property: 'transform.position' }, operation: 'envelope', composition: 'add', value: [0, .12, .65], envelope: { attack: .2, hold: .2, release: 1.8, unit: 'seconds' }, retrigger: 'restart' },
-      { id: cinema2StableId('crystalized-pressure-drop-lens'), target: { kind: 'camera', ref: pressureCamera, property: 'fovDegrees' }, operation: 'envelope', composition: 'add', value: 2, envelope: { attack: .2, hold: .2, release: 1.8, unit: 'seconds' }, retrigger: 'restart' },
     ],
   },
   {
@@ -781,20 +777,25 @@ const pressureRules: Cinema2ChoreographyRuleManifest[] = [
 ]
 const PRESSURE_AUTHORED: Readonly<Cinema2NativePresetManifest> = {
   ...pressureBase,
-  revision: 4,
+  revision: 5,
   metadata: { ...pressureBase.metadata, description: 'PRESSURE: dark mineral crystals accumulate bass energy, open thick fractured panels to expose amber cores, then release and reseal in six musical patterns.', tags: ['crystals', 'pressure', 'bass', 'cinematic'] },
   parameters: pressureBase.parameters!.map(parameter => {
     const value = pressureEffectDefaults.get(parameter.id)
     if (value !== undefined) return { ...parameter, defaultValue: value, ...(parameter.id === CINEMA2_ATMOSPHERE_REFERENCE_FLOOR_ID ? { description: 'Reflectivity of the rough mineral terrain.' } : {}) }
+    if (parameter.id === CINEMA2_ATMOSPHERE_REFERENCE_MOTION_ID) return { ...parameter, description: 'Controls the smooth dolly travel; zero locks the camera. No handheld wobble or banking.' }
     if (parameter.id === CINEMA2_ATMOSPHERE_REFERENCE_CRACK_GLOW_ID) return { ...parameter, description: 'Brightness of the embedded mineral fractures and amber inner seams.' }
     if (parameter.id === CINEMA2_ATMOSPHERE_REFERENCE_ACCENT_IDS.back) return { ...parameter, label: 'Amber Core / Back', description: 'Primary energy color for the hero core and the warm supporting formations.' }
     return parameter
   }),
+  modules: pressureBase.modules!.map(module => module.id === CINEMA2_ATMOSPHERE_REFERENCE_OBJECT_MODULE_ID ? {
+    ...module, parameters: { ...module.parameters, groundReflection: .12 },
+    parameterBindings: { ...module.parameterBindings, groundReflection: cinema2Ref(CINEMA2_ATMOSPHERE_REFERENCE_FLOOR_ID) },
+  } : module),
   scene: { ...pressureBase.scene!, nodes: pressureBase.scene!.nodes.map(node => node.id === FOCUS_NODE_ID ? { ...node, transform: { ...node.transform, position: vec3(.25, .38, -1.55) } } : node) },
   cameras: pressureBase.cameras!.map(camera => ({ ...camera, label: 'Pressure Mineral Dolly', fovDegrees: 43, minAspect: 16 / 9,
-    // Keep the frontal arc within the protected camera corridor; drop moves +Z away from the hero.
+    // Smooth travel within the protected corridor, with no drift, bank, beat sway or lens pulses.
     rig: { kind: 'fly', points: [vec3(-1.25, .45, 6.15), vec3(.9, .63, 6.05), vec3(2.25, .75, 6.45), vec3(.3, .35, 6.85), vec3(-2.0, .57, 6.4)].map(position => ({ position })), durationSeconds: 56, loop: true },
-    motion: cinema2CinematicMotion('gentle', { splinePath: true, overrides: { idleMotion: true, tempo: { referenceBpm: 120, flightSpeed: true, minRate: .75, maxRate: 1.3, weave: .055, bob: .02, roll: .15, fov: .3 } } }),
+    motion: { interpolation: 'spline', constantSpeed: true, idleMotion: true, tempo: { referenceBpm: 120, flightSpeed: true, minRate: .75, maxRate: 1.3 } },
     controls: { ...camera.controls, masterMotionAmount: cinema2Ref(CINEMA2_ATMOSPHERE_REFERENCE_MOTION_ID) },
     safety: { minPosition: [-3.2, .1, 5.1], maxPosition: [3.2, 1.3, 8.1], minFovDegrees: 40, maxFovDegrees: 49 },
   })),
@@ -804,12 +805,13 @@ const PRESSURE_AUTHORED: Readonly<Cinema2NativePresetManifest> = {
   ] },
   environment: { ...pressureBase.environment, backgroundColor: color(.003, .004, .007), fog: { mode: 'exponential', color: color(.022, .024, .035), density: .018 } },
   effects: pressureBase.effects!.map(effect => {
-    if (effect.id === CINEMA2_ATMOSPHERE_REFERENCE_FLOOR_EFFECT_ID) return { ...effect, parameters: { ...effect.parameters, reflectivity: .12, roughness: .82, poolIntensity: .65, specular: .35 } }
+    // Keep the virtual fallback below the complete rocky mesh so it cannot replace valleys.
+    if (effect.id === CINEMA2_ATMOSPHERE_REFERENCE_FLOOR_EFFECT_ID) return { ...effect, parameters: { ...effect.parameters, floorY: FLOOR_Y - 1, reflectivity: .12, roughness: .82, poolIntensity: .65, specular: .35 } }
     if (effect.id === CINEMA2_ATMOSPHERE_REFERENCE_VOLUMETRIC_EFFECT_ID) return { ...effect, parameters: { ...effect.parameters, density: .018, beamIntensity: .32, mistAmount: .16, floorReflection: .12, ambientHaze: .035 } }
     if (effect.id === BLOOM_EFFECT_ID) return { ...effect, parameters: { ...effect.parameters, intensity: .72, threshold: .62, radius: 1.65 } }
     return effect
   }),
-  choreography: { ...pressureBase.choreography!, rules: [...pressureBase.choreography!.rules.map(rule => rule.id === DOWNBEAT_RULE_ID ? { ...rule, actions: rule.actions.map(action => action.id === DOWNBEAT_BEAM_ACTION_ID ? { ...action, value: .3 } : action) } : rule), ...pressureRules] },
+  choreography: { ...pressureBase.choreography!, rules: [...pressureBase.choreography!.rules.map(rule => rule.id === DOWNBEAT_RULE_ID ? { ...rule, actions: rule.actions.filter(action => action.target.kind !== 'camera').map(action => action.id === DOWNBEAT_BEAM_ACTION_ID ? { ...action, value: .3 } : action) } : rule), ...pressureRules] },
 }
 
 const moduleTarget = (property: string) => cinema2AutoTargets.module(CINEMA2_ATMOSPHERE_REFERENCE_OBJECT_MODULE_ID as string, property)

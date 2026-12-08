@@ -1,6 +1,6 @@
 import type * as Three from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
-import { CRYSTALIZED_FIELD_FLOOR } from './Cinema2CrystalizedField'
+export const CRYSTALIZED_FIELD_FLOOR = -1.2
 
 /** Low bedrock relief, shared by the surface and every formation's foundation. */
 export function crystalizedGroundHeight(x: number, z: number): number {
@@ -18,9 +18,9 @@ export class Cinema2CrystalizedGround {
   constructor(library: Cinema2ThreeLibrary, root: Three.Object3D, stone?: Three.MeshStandardMaterial) {
     const { THREE: T } = library
     this.material = new T.MeshStandardMaterial({
-      color: stone?.color ?? 0x373337, map: stone?.map, normalMap: stone?.normalMap,
-      roughnessMap: stone?.roughnessMap, roughness: 1, metalness: 0,
-      normalScale: stone?.normalScale,
+      color: stone?.color ?? 0x373337, map: stone?.map ?? null, normalMap: stone?.normalMap ?? null,
+      roughnessMap: stone?.roughnessMap ?? null, roughness: 1, metalness: 0,
+      normalScale: stone?.normalScale ?? new T.Vector2(1, 1),
     })
     this.material.name = 'pressure-bedrock'
     const geometry = new T.PlaneGeometry(100, 100, 160, 160)
@@ -52,7 +52,7 @@ export class Cinema2CrystalizedGround {
     const transform = new T.Object3D(), bounds = new T.Box3()
     for (let i = 0; i < this.rocks.count; i++) {
       const random = (seed: number) => { const v = Math.sin((i + 1) * seed) * 43758.5453; return v - Math.floor(v) }
-      const angle = random(127.1) * Math.PI * 2, radius = 1.8 + Math.sqrt(random(311.7)) * 35
+      const angle = random(127.1) * Math.PI * 2, radius = i < 120 ? 1.8 + Math.sqrt(random(311.7)) * 10 : 12 + Math.sqrt(random(311.7)) * 25
       const x = Math.sin(angle) * radius, z = -1.2 + Math.cos(angle) * radius
       const size = .12 + random(74.7) ** 3 * .72
       transform.rotation.set(random(21.3) * .6, random(91.4) * Math.PI * 2, random(47.9) * .5)

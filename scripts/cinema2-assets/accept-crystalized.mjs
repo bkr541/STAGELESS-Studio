@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
+const groundReview = process.argv.includes('--ground-review')
 const root = resolve(import.meta.dirname, '../..'), out = resolve(root, 'artifacts/cinema2-crystalized')
 await mkdir(out, { recursive: true })
 const server = await createServer({ root, server: { host: '127.0.0.1', port: 0 }, clearScreen: false,
@@ -28,11 +29,11 @@ try {
     const { Cinema2PresetRegistry } = await import('/src/components/vyzualz/cinema2/presets/Cinema2PresetRegistry.ts')
     let runtime
     globalThis.__crystalized = {
-      enter(quality, angle) {
+      enter(quality, angle, groundReview) {
         runtime?.dispose()
         const registry = new Cinema2PresetRegistry()
         const manifest = CINEMA2_ATMOSPHERE_REFERENCE_PRESET_MANIFEST
-        const registered = registry.register({ ...manifest, cameras: manifest.cameras.map(camera => ({ ...camera,
+        const registered = registry.register(groundReview ? manifest : { ...manifest, cameras: manifest.cameras.map(camera => ({ ...camera,
           // Retain the production fly rig and its writable choreography targets;
           // hold each review angle with a very short, slow path.
           rig: { ...camera.rig, durationSeconds: 1e9, points: camera.rig.points.map((point, i) => ({ ...point,
@@ -48,8 +49,8 @@ try {
       dispose: () => runtime.dispose(),
     }
   })
-  for (const [quality, angle] of [['high', -.4], ['high', Math.PI / 2], ['high', Math.PI], ['high', Math.PI * 1.5], ['low', -.4]]) {
-    await page.evaluate(([quality, angle]) => globalThis.__crystalized.enter(quality, angle), [quality, angle])
+  for (const [quality, angle] of (groundReview ? [['high', -.4], ['low', -.4]] : [['high', -.4], ['high', Math.PI / 2], ['high', Math.PI], ['high', Math.PI * 1.5], ['low', -.4]])) {
+    await page.evaluate(([quality, angle, groundReview]) => globalThis.__crystalized.enter(quality, angle, groundReview), [quality, angle, groundReview])
     await page.waitForFunction(() => {
       const s = globalThis.__crystalized.status()
       if (s.modules.failedModuleCount || s.render.failedPassCount || s.effects.failedEffectCount) throw new Error(JSON.stringify(s))
@@ -57,7 +58,7 @@ try {
         && s.modules.modules[0].inspection.fieldCrystalCount === 220 && s.snapshot.frameCount > 20
     }, null, { timeout: 90000 })
     await page.evaluate(() => new Promise(resolve => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(resolve))))
-    const name = `${quality}-${Math.round(angle * 180 / Math.PI)}`
+    const name = `${groundReview ? 'ground-' : ''}${quality}-${Math.round(angle * 180 / Math.PI)}`
     await page.locator('canvas').screenshot({ path: resolve(out, `${name}.png`) })
     samples.push({ quality, angle, state: await page.evaluate(() => globalThis.__crystalized.status()) })
     console.log(`${name}: 220 crystals; GPU ${Math.round(samples.at(-1).state.modules.estimatedGpuBytes / 1048576)} MiB`)

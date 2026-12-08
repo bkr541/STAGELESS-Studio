@@ -3,12 +3,15 @@ import * as THREE from 'three'
 import { advancePressure, emptyPressure, pressureProgram } from '../modules/crystalized/Cinema2PressureState'
 import { createPressureShell } from '../modules/crystalized/Cinema2PressureGeometry'
 import { Cinema2CrystalizedPerformance, CRYSTALIZED_ROUTES, CRYSTALIZED_PATTERNS } from '../modules/crystalized/Cinema2CrystalizedPerformance'
+import { crystalizedGroundHeight } from '../modules/crystalized/Cinema2CrystalizedGround'
 import { Cinema2CrystalizedSceneController } from '../modules/crystalized/Cinema2CrystalizedSceneController'
 import { CINEMA2_ATMOSPHERE_REFERENCE_PRESET_MANIFEST as manifest, CINEMA2_CRYSTALIZED_PARAMETER_IDS as P, CINEMA2_ATMOSPHERE_REFERENCE_REACTIVITY_ID as RESPONSE } from '../presets/Cinema2AtmosphereReferencePreset'
 import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { validateCinema2PresetAuthoringConventions } from '../presets/Cinema2PresetAuthoring'
 import { Cinema2ParameterState } from '../parameters/Cinema2ParameterState'
 import { Cinema2FinalValueResolver } from '../parameters/Cinema2TargetRuntime'
+import { Cinema2CameraRuntime } from '../spatial/Cinema2CameraRuntime'
+import { Cinema2SpatialRuntime } from '../spatial/Cinema2SpatialRuntime'
 import { Cinema2ChoreographyRuntime } from '../choreography/Cinema2ChoreographyRuntime'
 import { createCinema2DesignParentGroupModel } from '../parameters/Cinema2InspectorModel'
 import { Cinema2AudioIntelligenceBridge } from '../audio/Cinema2AudioIntelligenceBridge'
@@ -99,8 +102,13 @@ describe('Crystalized production behavior', () => {
     controller.attach(root)
     s.values.crystalScale = 1.25; s.values.motion = 0; s.values.monolithHeight = .8
     controller.update(s.next()); controller.beforeDraw()
+    const terrain = root.getObjectByName('pressure-mineral-terrain') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
+    s.values.groundReflection = 1; controller.update(s.next()); controller.beforeDraw()
+    expect(terrain.material.roughness).toBeCloseTo(.68)
+    s.values.groundReflection = 0; controller.update(s.next()); controller.beforeDraw()
+    expect(terrain.material.roughness).toBe(1)
     const pivot = root.getObjectByName('crystalized.crystal.pivot')!
-    expect(pivot.scale.x).toBe(1.25); expect(pivot.position.y).toBe(-1.2)
+    expect(pivot.scale.x).toBe(1.25); expect(pivot.position.y).toBeCloseTo(crystalizedGroundHeight(.35, -1.75))
     expect(root.getObjectByName('crystalized.left.pivot')!.scale.y).toBe(.8)
     const material = (pivot.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial
     const shader = { uniforms: {}, fragmentShader: '#include <opaque_fragment>' } as THREE.WebGLProgramParametersWithUniforms
@@ -131,12 +139,43 @@ describe('Crystalized production behavior', () => {
       for (let i = 0; i < 50; i++) {
         controller.update(s.next()); controller.beforeDraw(); root.updateMatrixWorld(true)
         const pivot = root.getObjectByName('crystalized.crystal.pivot')!
-        expect(pivot.position.y).toBe(-1.2)
+        expect(pivot.position.y).toBeCloseTo(crystalizedGroundHeight(0, 0))
         expect(pivot.rotation.toArray().slice(0,3)).toEqual([0,0,0])
-        expect(new THREE.Box3().setFromObject(pivot).min.y).toBeCloseTo(-1.2, 6)
+        const bounds = new THREE.Box3().setFromObject(pivot)
+        expect(bounds.min.y).toBeLessThan(crystalizedGroundHeight(0, 0) - .1)
+        // Check each base-bearing fracture cell, not just the aggregate bounds.
+        for (const child of pivot.children as THREE.Mesh[]) {
+          child.geometry.computeBoundingBox()
+          if (child.geometry.boundingBox!.min.y < -1.19) expect(new THREE.Box3().setFromObject(child).min.y).toBeLessThan(crystalizedGroundHeight(0, 0) - .1)
+        }
       }
     }
     controller.dispose(); geometry.dispose(); material.dispose()
+  })
+
+  it('keeps camera roll, aim and lens steady through music while retaining the smooth dolly', () => {
+    const compiled = compileCinema2NativePreset(manifest)
+    if (!compiled.ok) throw new Error(JSON.stringify(compiled.diagnostics))
+    const state = new Cinema2ParameterState(compiled.plan.parameters)
+    const resolver = new Cinema2FinalValueResolver(compiled.plan.targets, { resolveBaseValue: t => t.parameterId ? state.getValue(t.parameterId) : t.authoredBaseValue })
+    const spatial = new Cinema2SpatialRuntime(compiled.plan.scene, compiled.plan.targets.targets, resolver)
+    const camera = new Cinema2CameraRuntime(compiled.plan, state, resolver, spatial)
+    const choreography = new Cinema2ChoreographyRuntime(compiled.plan, state, resolver)
+    const s = setup(), poses: ReturnType<Cinema2CameraRuntime['update']>[] = []
+    for (let i = 0; i < 160; i++) {
+      const frame = s.next(.1, { bpm: 140, event: i % 8 === 0 ? 'drop' : 'kick', eventId: i, build: .8 }).frame
+      choreography.update(frame)
+      poses.push(camera.update(frame))
+    }
+    for (const pose of poses) {
+      expect(pose.rollDegrees).toBe(0)
+      expect(pose.fovDegrees).toBe(43)
+      pose.target.forEach((value, i) => expect(value).toBeCloseTo(poses[0]!.target[i]!, 10))
+    }
+    expect(poses.at(-1)!.position).not.toEqual(poses[0]!.position)
+    expect(manifest.cameras![0].motion!.drift).toBeUndefined()
+    expect(manifest.cameras![0].motion!.bank).toBeUndefined()
+    expect(manifest.choreography!.rules.flatMap(rule => rule.actions).some(action => action.target.kind === 'camera')).toBe(false)
   })
 
   it('gates every light and effect at master zero even with resolved music contributions', () => {
@@ -195,6 +234,9 @@ describe('PRESSURE visual contract', () => {
     expect(shell).not.toBeNull()
     expect(shell!.panels).toHaveLength(8)
     expect(shell!.core.geometry).toBe(geometry)
+    shell!.core.updateMatrix()
+    geometry.computeBoundingBox()
+    expect(geometry.boundingBox!.clone().applyMatrix4(shell!.core.matrix).min.y).toBeCloseTo(geometry.boundingBox!.min.y, 6)
     expect(Array.from(geometry.getAttribute('position').array)).toEqual(original)
     expect(Array.from(geometry.getAttribute('uv').array)).toEqual(originalUvs)
     for (const panel of shell!.panels) {
@@ -204,7 +246,7 @@ describe('PRESSURE visual contract', () => {
         expect(value).toBeGreaterThanOrEqual(0)
         expect(value).toBeLessThanOrEqual(1)
       }
-      expect(panel.direction.y).toBeGreaterThanOrEqual(0)
+      expect(panel.direction.y).toBe(0)
       panel.mesh.geometry.dispose()
     }
     geometry.dispose(); material.dispose(); coreMaterial.dispose()

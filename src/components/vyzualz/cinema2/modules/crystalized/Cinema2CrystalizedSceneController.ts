@@ -2,7 +2,8 @@ import type * as Three from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import type { Cinema2ModuleUpdateContext } from '../Cinema2ModuleContracts'
 import { Cinema2CrystalizedPerformance } from './Cinema2CrystalizedPerformance'
-import { Cinema2CrystalizedField, CRYSTALIZED_FIELD_FLOOR, CRYSTALIZED_FIELD_PREFIX } from './Cinema2CrystalizedField'
+import { Cinema2CrystalizedField, CRYSTALIZED_FIELD_PREFIX } from './Cinema2CrystalizedField'
+import { Cinema2CrystalizedGround, crystalizedGroundHeight, CRYSTALIZED_BURIAL_DEPTH } from './Cinema2CrystalizedGround'
 import { createPressureShell, PRESSURE_SITES, type PressureShell } from './Cinema2PressureGeometry'
 import { pressureClamp, pressureProgram } from './Cinema2PressureState'
 
@@ -29,8 +30,7 @@ export class Cinema2CrystalizedSceneController {
   private readonly heroWidth = { value: .035 }
   private readonly decorated = new WeakSet<Three.MeshStandardMaterial>()
   private readonly parts: Part[] = []
-  private terrain: Three.Mesh<Three.BufferGeometry, Three.MeshStandardMaterial> | null = null
-  private terrainBytes = 0
+  private ground: Cinema2CrystalizedGround | null = null
   private parameters: Cinema2ModuleUpdateContext['parameters'] | null = null
   private levels = [1, 1, 1, 1, 1]
   constructor(private readonly library: Cinema2ThreeLibrary) {
@@ -45,7 +45,7 @@ export class Cinema2CrystalizedSceneController {
     return { fieldCrystalCount: this.field.count, fieldRadius: 33, pressurePanelCount: this.parts.reduce((n, p) => n + (p.shell?.panels.length ?? 0), 0),
       pressureCharge: charge, pressureRelease: release, activePattern: pattern, phase, ...this.performance.controls.inspect() }
   }
-  estimateAdditionalGpuBytes(): number { return this.field.gpuBytes + this.terrainBytes + this.parts.reduce((n, p) => n + (p.shell?.bytes ?? 0), 0) }
+  estimateAdditionalGpuBytes(): number { return this.field.gpuBytes + (this.ground?.gpuBytes ?? 0) + this.parts.reduce((n, p) => n + (p.shell?.bytes ?? 0), 0) }
 
   update(context: Cinema2ModuleUpdateContext): void {
     this.parameters = context.parameters
@@ -63,8 +63,11 @@ export class Cinema2CrystalizedSceneController {
       const name = materials[0].name || mesh.name
       if (!ROLES.includes(name) || !mesh.parent) continue
       mesh.geometry.computeBoundingBox()
-      const center = mesh.geometry.boundingBox!.getCenter(new T.Vector3())
-      const origin = new T.Vector3(center.x, CRYSTALIZED_FIELD_FLOOR, center.z)
+      mesh.updateMatrix()
+      const bounds = mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrix)
+      const center = bounds.getCenter(new T.Vector3())
+      const origin = new T.Vector3(center.x, crystalizedGroundHeight(center.x, center.z), center.z)
+      mesh.position.y += origin.y - bounds.min.y - CRYSTALIZED_BURIAL_DEPTH
       const pivot = new T.Group(); pivot.name = `crystalized.${name}.pivot`; pivot.position.copy(origin)
       mesh.parent.add(pivot); pivot.add(mesh); mesh.position.sub(origin)
       // Fracture only the focal and amber supporting monoliths. The other 223
@@ -80,37 +83,17 @@ export class Cinema2CrystalizedSceneController {
         } else { coreMaterial.dispose(); coreMaterial = null }
       }
       this.parts.push({ name, pivot, origin, mesh, shell, coreMaterial })
-      if (name === 'crystal' && !this.terrain) this.createTerrain(root)
+      if (name === 'crystal' && !this.ground) {
+        const stone = meshes.find(candidate => candidate.name === 'right')?.material
+        this.ground = new Cinema2CrystalizedGround(this.library, root, (Array.isArray(stone) ? stone[0] : stone) as Three.MeshStandardMaterial | undefined)
+        this.decorate(this.ground.material)
+      }
     }
-  }
-
-  private createTerrain(root: Three.Object3D): void {
-    const { THREE: T } = this.library
-    const geometry = new T.PlaneGeometry(84, 84, 112, 112)
-    geometry.rotateX(-Math.PI / 2)
-    const pos = geometry.getAttribute('position'), colors = new Float32Array(pos.count * 3)
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), z = pos.getZ(i)
-      const grain = .5 + .5 * Math.sin(x * 8.12 + Math.cos(z * 5.1) * 2.3) * Math.cos(z * 6.2 - x * 2.4)
-      const relief = Math.sin(x * 1.8 + z * 1.2) * Math.sin(z * 2.3 - x * 1.1)
-      pos.setY(i, CRYSTALIZED_FIELD_FLOOR + .008 + relief * .025)
-      const v = .045 + grain * .045 + relief * .012
-      colors.set([v * .89, v * .94, v], i * 3)
-    }
-    pos.needsUpdate = true; geometry.computeVertexNormals()
-    geometry.setAttribute('color', new T.BufferAttribute(colors, 3))
-    const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, metalness: .02 })
-    material.name = 'pressure-terrain'
-    this.terrain = new T.Mesh(geometry, material); this.terrain.name = 'pressure-mineral-terrain'
-    this.terrain.receiveShadow = true; root.add(this.terrain)
-    this.terrainBytes = Object.values(geometry.attributes).reduce((n, a) => n + a.array.byteLength, 0) + (geometry.index?.array.byteLength ?? 0)
-    this.decorate(material)
   }
 
   private decorate(material: Three.MeshStandardMaterial, hero = false): void {
     if (this.decorated.has(material)) return
     this.decorated.add(material)
-    const terrain = material.name === 'pressure-terrain'
     const prior = material.onBeforeCompile, key = material.customProgramCacheKey.bind(material)
     material.onBeforeCompile = (shader, renderer) => {
       prior.call(material, shader, renderer)
@@ -147,11 +130,6 @@ export class Cinema2CrystalizedSceneController {
           float seam = 1.0 - smoothstep(uPressureHeroWidth * .22, uPressureHeroWidth, second - first);
           float mineralMask = min(.2, dot(totalEmissiveRadiance, vec3(.2126,.7152,.0722)) * .15);
           totalEmissiveRadiance = uPressureColor * uPressureGlow * (seam + mineralMask);`)
-      } else if (terrain) {
-        fragment = fragment.replace('#include <color_fragment>', `#include <color_fragment>
-          float grain = sin(vPressureWorld.x * 32.0 + sin(vPressureWorld.z * 13.0)) * sin(vPressureWorld.z * 28.0);
-          float veins = abs(sin(vPressureWorld.x * 1.9 + vPressureWorld.z * 2.1 + sin(vPressureWorld.z * 3.0)));
-          diffuseColor.rgb *= (0.72 + 0.28 * grain) * mix(.48, 1.0, smoothstep(.015,.075,veins));`)
       } else {
         // Dilation samples only the supplied emissive crack mask, never the whole rock.
         fragment = fragment.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -165,7 +143,7 @@ export class Cinema2CrystalizedSceneController {
       }
       shader.fragmentShader = declarations + '\n' + fragment.replace('#include <opaque_fragment>', 'outgoingLight *= uCrystalizedMaster;\n#include <opaque_fragment>')
     }
-    material.customProgramCacheKey = () => `${key()}:pressure-v1:${hero ? 'hero' : terrain ? 'terrain' : 'stone'}`
+    material.customProgramCacheKey = () => `${key()}:pressure-v1:${hero ? 'hero' : 'stone'}`
     material.needsUpdate = true
   }
 
@@ -183,6 +161,10 @@ export class Cinema2CrystalizedSceneController {
   beforeDraw(): void {
     const c = this.performance.state
     this.master.value = c.master
+    if (this.ground) {
+      const reflection = this.parameters?.get('groundReflection')
+      this.ground.material.roughness = 1 - .32 * pressureClamp(typeof reflection === 'number' ? reflection : .12)
+    }
     this.phase.value = c.phase
     this.spatial.value = c.pattern === 'fault-shift' ? .85 : c.pattern === 'cascade' ? .45 : 0
     const primary = pressureProgram(c.pattern, c.phase, c.charge, c.release, c.pressureAmount, 0)
@@ -235,7 +217,7 @@ export class Cinema2CrystalizedSceneController {
       for (const panel of shell.panels) { panel.mesh.removeFromParent(); panel.mesh.geometry.dispose() }
       shell.core.removeFromParent(); coreMaterial?.dispose(); mesh.visible = true
     }
-    if (this.terrain) { this.terrain.removeFromParent(); this.terrain.geometry.dispose(); this.terrain.material.dispose(); this.terrain = null }
-    this.terrainBytes = 0; this.parts.length = 0; this.parameters = null
+    this.ground?.dispose(); this.ground = null
+    this.parts.length = 0; this.parameters = null
   }
 }

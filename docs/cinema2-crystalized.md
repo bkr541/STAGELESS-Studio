@@ -1,5 +1,17 @@
 # Crystalized
 
+## Cave floor and steady camera correction
+
+The production camera now follows only the smooth dolly spline. Handheld drift, banking, beat bob/weave, roll envelopes and build/drop camera and lens offsets are removed. Camera Motion still locks travel at zero, and BPM Sync still controls travel timing. The internal Three Model Reference keeps its independent camera treatment.
+
+The complete cave floor and 280 irregular, partially buried cave rocks reuse the highlighted monolith's existing base-color, normal and roughness textures, without emissive veins on the ground. The old rippled procedural surface is removed. The virtual floor fallback sits below the rocky mesh, preventing it from replacing lower patches with a different surface; Floor Reflection now also controls the bedrock material's roughness.
+
+All 220 field crystals and the five focal formations extend below the shared terrain height. Original formations are fitted from their transformed geometry bounds and keep their buried foundations through Crystal Scale and Monolith Height changes. Pressure panels separate laterally so their bases cannot lift away from the floor; the recessed cores also shrink around their bases instead of lifting from the ground. The ground owns and disposes its geometry, instance buffers and material while borrowing the existing texture maps.
+
+Validation: 21 focused Crystalized/monolith tests passed, including steady camera aim/roll/FOV under music, buried field and cave-rock bounds, scale extremes, fracture cells, floor material controls and borrowed-map ownership. Scoped lint and TypeScript passed. `node scripts/cinema2-assets/accept-crystalized.mjs --ground-review` rendered the production camera at high and low quality with zero browser/shader/render errors; captures and the report are in ignored `artifacts/cinema2-crystalized/`. Reported GPU use is about 136 MiB high / 46 MiB low. Live desktop playback has not been independently checked.
+
+Net asset storage impact: **0 bytes**; no texture/model files or originals were added, changed or removed. The asset audit measures 674.88 MiB / 700 MiB and reports only the existing `scripts/cinema2-assets/sources/opendecks/Open_Decks_Master.svg` policy violation. No commit was requested or created for this correction. Earlier sections record historical revisions and validation.
+
 ## Current PRESSURE visual revision
 
 The existing scene retains its stable preset and module IDs, public name, all supplied GLBs, 220 field instances and four palette roles. The center and amber rear monolith now have independently displaced mineral panels derived from their imported geometry, thick cut edges and a recessed glowing core. Remaining crystals retain instancing and authored texture maps; crack emission widens without illuminating entire faces. The rough terrain and amber light spill frame the low-angle camera.

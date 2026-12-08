@@ -72,8 +72,8 @@ export function createPressureShell(library: Cinema2ThreeLibrary, source: Three.
     mesh.name = `pressure-panel-${cell}`
     mesh.position.copy(source.position); mesh.quaternion.copy(source.quaternion); mesh.scale.copy(source.scale)
     mesh.castShadow = source.castShadow; mesh.receiveShadow = source.receiveShadow
-    // Mostly lateral separation; the base never moves downward through the terrain.
-    const direction = new T.Vector3(site.x, Math.max(0, site.y + .3) * .25, site.z).normalize()
+    // Lateral separation keeps the buried base cells beneath the cave floor.
+    const direction = new T.Vector3(site.x, 0, site.z).normalize()
     panels.push({ mesh, direction }); bytes += (positions.length + normals.length + uvs.length) * 4
   }
   if (panels.length < 2) { panels.forEach(panel => panel.mesh.geometry.dispose()); return null }
@@ -81,7 +81,9 @@ export function createPressureShell(library: Cinema2ThreeLibrary, source: Three.
   core.name = 'pressure-inner-mineral'
   core.quaternion.copy(source.quaternion)
   core.scale.copy(source.scale).multiplyScalar(.89)
-  // Scale about the original center; preserve the source transform and pivot.
-  core.position.copy(source.position).add(center.clone().multiply(source.scale).multiplyScalar(.11).applyQuaternion(source.quaternion))
+  // Recess the sides around the center while keeping the core base buried.
+  // Shrinking vertically about the center would lift tall cores out of the floor.
+  const anchor = center.clone(); anchor.y = bounds.min.y
+  core.position.copy(source.position).add(anchor.multiply(source.scale).multiplyScalar(.11).applyQuaternion(source.quaternion))
   return { panels, core, center, half, bytes }
 }

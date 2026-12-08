@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Cinema2CrystalizedField, crystalizedFieldLayout, CRYSTALIZED_FIELD_FLOOR, CRYSTALIZED_FIELD_MATERIAL_ROLES } from '../modules/crystalized/Cinema2CrystalizedField'
 import { CINEMA2_CRYSTALIZED_FIELD_ASSET_IDS, cinema2ThreeAssetRegistry } from '../modules/three/Cinema2ThreeAssetManifest'
 import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary'
+import { Cinema2CrystalizedGround, crystalizedGroundHeight, CRYSTALIZED_BURIAL_DEPTH } from '../modules/crystalized/Cinema2CrystalizedGround'
 import { Cinema2CrystalizedSceneController } from '../modules/crystalized/Cinema2CrystalizedSceneController'
 
 describe('Crystallized surrounding field', () => {
@@ -70,7 +71,9 @@ describe('Crystallized surrounding field', () => {
       for (let i = 0; i < batch.count; i++) {
         batch.getMatrixAt(i, matrix)
         const bounds = batch.geometry.boundingBox!.clone().applyMatrix4(matrix)
-        expect(bounds.min.y).toBeCloseTo(CRYSTALIZED_FIELD_FLOOR, 5)
+        center.setFromMatrixPosition(matrix)
+        expect(bounds.min.y).toBeCloseTo(crystalizedGroundHeight(center.x, center.z) - CRYSTALIZED_BURIAL_DEPTH, 5)
+        expect(bounds.min.y).toBeLessThan(CRYSTALIZED_FIELD_FLOOR - .2)
         center.setFromMatrixPosition(matrix)
         const radius = Math.hypot(center.x, center.z + 1.2)
         expect(radius < 6 || radius > 10).toBe(true)
@@ -117,5 +120,39 @@ describe('Crystallized surrounding field', () => {
     expect(batch.parent).toBe(root)
     expect(original.parent!.name).toBe('crystalized.left.pivot')
     controller.dispose()
+  })
+})
+
+
+describe('Crystalized cave floor', () => {
+  it('uses the supplied stone maps over continuous bedrock and buries every cave rock without owning the borrowed textures', () => {
+    const root = new THREE.Group(), stone = new THREE.MeshStandardMaterial({ color: 0x373337 })
+    stone.map = new THREE.Texture(); stone.normalMap = new THREE.Texture(); stone.roughnessMap = new THREE.Texture()
+    stone.emissiveMap = new THREE.Texture()
+    const textureDispose = vi.spyOn(stone.map, 'dispose')
+    const ground = new Cinema2CrystalizedGround({ THREE } as Cinema2ThreeLibrary, root, stone)
+    expect(ground.material.map).toBe(stone.map)
+    expect(ground.material.normalMap).toBe(stone.normalMap)
+    expect(ground.material.roughnessMap).toBe(stone.roughnessMap)
+    expect(ground.material.emissiveMap).toBeNull()
+    const terrain = root.getObjectByName('pressure-mineral-terrain') as THREE.Mesh
+    const positions = terrain.geometry.getAttribute('position'), uv = terrain.geometry.getAttribute('uv')
+    for (let i = 0; i < positions.count; i++) {
+      expect(positions.getY(i)).toBeCloseTo(crystalizedGroundHeight(positions.getX(i), positions.getZ(i)), 6)
+      expect(uv.getX(i)).toBeCloseTo(positions.getX(i) / 3, 5)
+    }
+    const rocks = root.getObjectByName('pressure-cave-rocks') as THREE.InstancedMesh
+    const matrix = new THREE.Matrix4(), center = new THREE.Vector3()
+    expect(rocks.count).toBe(280)
+    for (let i = 0; i < rocks.count; i++) {
+      rocks.getMatrixAt(i, matrix); center.setFromMatrixPosition(matrix)
+      const bounds = rocks.geometry.boundingBox!.clone().applyMatrix4(matrix)
+      expect(bounds.min.y).toBeLessThan(crystalizedGroundHeight(center.x, center.z) - .08)
+      expect(bounds.max.y).toBeGreaterThan(crystalizedGroundHeight(center.x, center.z))
+    }
+    expect(ground.gpuBytes).toBeLessThan(2 * 1024 * 1024)
+    ground.dispose()
+    expect(root.children).toHaveLength(0)
+    expect(textureDispose).not.toHaveBeenCalled()
   })
 })
