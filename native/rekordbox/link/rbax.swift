@@ -44,9 +44,23 @@ func emit(_ object: [String: Any]) {
     line.append(0x0A)
     FileHandle.standardOutput.write(line)
 }
-func walk(_ e: AXUIElement, _ visit: (AXUIElement) -> Void) {
-    visit(e)
-    if let kids = attr(e, kAXChildrenAttribute) as? [AXUIElement] { for k in kids { walk(k, visit) } }
+// With the screen locked the walk under Rekordbox's window never reached a bottom: the reader recursed 37,000 levels deep until it
+// crashed (crash report of 2026-12-08), probably because an element listed one it was inside. So never follow an element back into one
+// it is inside, and cap the depth and the number read (a recorded normal read was about 370 elements).
+let maxDepth = 80
+let maxElements = 20_000
+func walk<E>(_ root: E, children: (E) -> [E], same: (E, E) -> Bool, _ visit: (E) -> Void) {
+    var inside: [E] = []
+    var count = 0
+    func step(_ e: E) {
+        if count >= maxElements || inside.count >= maxDepth || inside.contains(where: { same($0, e) }) { return }
+        count += 1
+        visit(e)
+        inside.append(e)
+        for child in children(e) { step(child) }
+        inside.removeLast()
+    }
+    step(root)
 }
 
 let args = CommandLine.arguments
@@ -96,7 +110,7 @@ while true {
         let origin = point(attr(window, "AXPosition")) ?? .zero
         let extent = size(attr(window, "AXSize")) ?? .zero
         var elements: [[String: Any]] = []
-        walk(window) { e in
+        walk(window, children: { (attr($0, kAXChildrenAttribute) as? [AXUIElement]) ?? [] }, same: { CFEqual($0, $1) }) { e in
             let role = (attr(e, "AXRole") as? String) ?? ""
             guard interestingRoles.contains(role) else { return }
             let value = text(attr(e, "AXValue")), title = text(attr(e, "AXTitle")), help = text(attr(e, "AXHelp"))

@@ -62,6 +62,33 @@ test('waits for a missing permission and connects when it is granted; reports a 
   reader.start(); reader.stop(); assert.equal(reader.getState().status, 'off')
 })
 
+test('a reader that dies while Link is on is started again, with longer waits while it keeps dying; stopping cancels it', () => {
+  const procs = [], timers = []
+  let clock = 1000
+  const spawn = (_bin, args) => {
+    const proc = new EventEmitter(); proc.stdout = new EventEmitter(); proc.stdin = { end() {} }; proc.kill = () => {}; proc.args = args
+    procs.push(proc); return proc
+  }
+  const reader = createRekordboxLinkReader({
+    platform: 'darwin', binaryPath: '/x/rbax', exists: () => true, now: () => clock, spawn,
+    setTimer: (run, ms) => { const timer = { run, ms, cancelled: false }; timers.push(timer); return timer },
+    clearTimer: timer => { timer.cancelled = true },
+  })
+  reader.start()
+  procs[0].emit('exit', null, 'SIGSEGV')
+  assert.equal(reader.getState().message, 'The reader stopped (SIGSEGV). Restarting…')
+  assert.equal(timers[0].ms, 1000)
+  timers[0].run()
+  assert.equal(procs.length, 2); assert.deepEqual(procs[1].args, ['stream']) // no second permission prompt
+  procs[1].stdout.emit('data', Buffer.from('{"type":"status","status":"running"}\n'))
+  assert.equal(reader.getState().status, 'connected')
+  procs[1].emit('exit', 1, null); assert.equal(timers[1].ms, 2000)
+  timers[1].run(); clock += 60_000
+  procs[2].emit('exit', 1, null); assert.equal(timers[2].ms, 1000) // it had run steadily, so the waits start over
+  reader.stop()
+  assert.equal(timers[2].cancelled, true); assert.equal(reader.getState().status, 'off'); assert.equal(procs.length, 3)
+})
+
 test('ignores partial and broken lines, and joins a line split across reads', () => {
   const { reader, proc } = fakeReader()
   reader.start(); proc.stdout.emit('data', Buffer.from('not json\n{"type":"status",')); proc.stdout.emit('data', Buffer.from('"status":"not-running"}\n'))

@@ -10,6 +10,9 @@ const { parseRekordboxSnapshot, isMainWindowSnapshot } = require('./rekordboxLin
 const PAUSE_AFTER_MS = 600
 // A reading of something other than Rekordbox's main window keeps the last values for this long before the decks are cleared.
 const HOLD_OTHER_WINDOW_MS = 10_000
+// A reader that dies while Link is on is started again. The wait grows while it keeps dying, and starts over after a run this long.
+const RESTART_DELAYS_MS = [1_000, 2_000, 5_000, 15_000]
+const STEADY_RUN_MS = 30_000
 
 /** Where the compiled reader is: next to the source in development, in app.asar.unpacked in the built app. */
 function resolveReaderBinary(baseDir = __dirname) {
@@ -22,8 +25,10 @@ const OFF = Object.freeze({ status: 'off', message: null, layout: '', mode: '', 
  * Runs the reader while STAGELESS Link is on and keeps the latest values.
  * status: off | starting | unsupported | missing-reader | permission-missing | not-running | connected | error
  */
-function createRekordboxLinkReader({ platform = process.platform, binaryPath = resolveReaderBinary(), spawn = nodeSpawn, exists = fs.existsSync, now = Date.now, log = null, onState = () => {}, trace = null } = {}) {
+function createRekordboxLinkReader({ platform = process.platform, binaryPath = resolveReaderBinary(), spawn = nodeSpawn, exists = fs.existsSync, now = Date.now, log = null, onState = () => {}, trace = null, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
   let child = null
+  let restartTimer = null
+  let restarts = 0
   let state = OFF
   let buffer = ''
   const tracking = new Map() // deck -> { elapsed, movedAt }
@@ -58,8 +63,11 @@ function createRekordboxLinkReader({ platform = process.platform, binaryPath = r
     }
   }
 
+  const cancelRestart = () => { if (restartTimer !== null) { clearTimer(restartTimer); restartTimer = null } }
+
   function start({ prompt = true } = {}) {
     if (child) return state
+    cancelRestart()
     if (platform !== 'darwin') { reset('unsupported', 'STAGELESS Link reads Rekordbox through macOS accessibility, so it is available on macOS only.'); return state }
     if (!exists(binaryPath)) { reset('missing-reader', 'The STAGELESS Link reader is not built. Run npm run build:rekordbox-link.'); return state }
     reset('starting')
@@ -67,6 +75,7 @@ function createRekordboxLinkReader({ platform = process.platform, binaryPath = r
     buffer = ''
     const proc = spawn(binaryPath, ['stream', ...(prompt ? ['--prompt'] : [])], { stdio: ['pipe', 'pipe', 'pipe'] })
     child = proc
+    const startedAt = now()
     proc.stdout.on('data', chunk => {
       buffer += chunk.toString('utf8')
       let index
@@ -74,15 +83,21 @@ function createRekordboxLinkReader({ platform = process.platform, binaryPath = r
     })
     proc.stderr?.on('data', chunk => log?.warn?.('rekordbox link reader stderr', { text: chunk.toString('utf8').slice(0, 300) }))
     proc.on('error', error => { if (child === proc) { child = null; reset('error', error.message) } })
-    proc.on('exit', code => {
-      if (child !== proc) return
+    proc.on('exit', (code, signal) => {
+      if (child !== proc) return // stopped on purpose
       child = null
-      if (state.status !== 'off') reset('error', `The reader stopped (exit ${code}).`)
+      if (now() - startedAt >= STEADY_RUN_MS) restarts = 0
+      const delay = RESTART_DELAYS_MS[Math.min(restarts++, RESTART_DELAYS_MS.length - 1)]
+      log?.warn?.('rekordbox link reader stopped; restarting', { code, signal, delay })
+      reset('error', `The reader stopped (${signal ?? `exit ${code}`}). Restarting…`)
+      restartTimer = setTimer(() => { restartTimer = null; start({ prompt: false }) }, delay)
     })
     return state
   }
 
   function stop() {
+    cancelRestart()
+    restarts = 0
     const proc = child
     child = null
     if (proc) { try { proc.stdin?.end() } catch { /* already closed */ } try { proc.kill() } catch { /* already gone */ } }

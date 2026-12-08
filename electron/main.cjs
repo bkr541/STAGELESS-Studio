@@ -2,7 +2,7 @@
 
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
-const { app, BrowserWindow, clipboard, dialog, ipcMain, net, protocol, screen, session, shell, systemPreferences } = require('electron')
+const { app, BrowserWindow, clipboard, dialog, ipcMain, net, powerSaveBlocker, protocol, screen, session, shell, systemPreferences } = require('electron')
 const { BRAND_NAME } = require('./brand.cjs')
 const { applyStagelessProfile } = require('../native/system/userDataMigration.cjs')
 
@@ -289,6 +289,9 @@ if (!app.requestSingleInstanceLock()) {
     log.scope('system:app').info(`app ready — v${app.getVersion()} electron ${process.versions.electron} ${process.platform}/${process.arch} devServer=${useDevServer}`)
     if (!useDevServer) registerAppProtocol()
     configureSessionSecurity()
+    // A set is often left untouched for minutes. While STAGELESS is open the display stays on and the computer does not sleep from being
+    // idle, so it does not reach the lock screen by itself. Locking by hand or closing the lid still works. Released when the app quits.
+    powerSaveBlocker.start('prevent-display-sleep')
     // Every native bridge receives the checked ipcMain: a request is served only from the app's own page (native/security/trustedIpc.cjs).
     const trustedIpcMain = createTrustedIpcMain({ ipcMain, isTrustedAppUrl, log })
     installRekordboxUsbBridge({ ipcMain: trustedIpcMain, dialog, BrowserWindow, app, log })

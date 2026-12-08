@@ -17,6 +17,8 @@ Phrases and beat grids come from the imported Rekordbox library (Settings → ST
 - **Main window:** the reader reads Rekordbox's largest window; a tooltip or menu is a separate window (found in the 2026-12-02 live session, where hovering a control blanked both decks).
 - **Playing tempo:** often absent from the window; it is then the track BPM moved by the pitch (within about 0.1 BPM).
 - **Empty decks:** Rekordbox's messages in the title place ("Not Loaded.", "Initializing STEMS Engine.", "Reading Tracks....") are not tracks.
+- **Display off or lock screen:** on 2026-12-08 the reader crashed with the screen locked: its walk through the window's elements recursed until it ran out of stack (probably elements listing one they are inside). The walk now never re-enters an element it is inside, and is capped at 80 levels and 20,000 elements. A reader that dies while Link is on is restarted (after 1, 2, 5, then every 15 seconds).
+- **Staying awake:** while STAGELESS is open (any view, Link on or off) it keeps the display on and stops idle sleep (`powerSaveBlocker` in `electron/main.cjs`), on battery too. Locking by hand and closing the lid still work.
 
 ## What the Link window shows
 Per deck: title, artist, play state (inferred), elapsed and remaining, BPM, track BPM, key, pitch, pitch range, Beat/BPM Sync, Key Sync, Slip, headphone cue, channel fader, trim, EQ high/mid/low, kill switches and hot cues (slot and time). Master column: master volume, crossfader, headphone mix and level, layout and mode. Mixer numbers are the ones Rekordbox reports for each control. A value not read shows as a dash; nothing is sampled. Not read: which deck is master, level meters (never captured), shifted key under Key Sync, bar counter, phrases.
