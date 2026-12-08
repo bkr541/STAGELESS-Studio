@@ -152,7 +152,7 @@ export function XyScopeEnginePanel() {
   const previewStatus = useFontPreviewPreload(fontAssets)
   const options = useMemo(() => {
     const seen = new Set<string>()
-    const list: SelectOption[] = [{ value: '', label: 'Anton (default)', style: { fontFamily: '"DRMVYZ Anton", sans-serif' } }]
+    const list: SelectOption[] = [{ value: '', label: 'Anton', style: { fontFamily: '"DRMVYZ Anton", sans-serif' } }]
     for (const asset of fontAssets) {
       if (seen.has(asset.id)) continue
       seen.add(asset.id)

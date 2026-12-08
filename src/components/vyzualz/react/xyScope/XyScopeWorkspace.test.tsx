@@ -236,7 +236,7 @@ describe('Sound Drawing XY source, presets and React tab', () => {
     expect(container.textContent).toContain('Input')
     expect(group.querySelector('#xyscope-text')).not.toBeNull()
     expect(group.querySelector('#xyscope-font')).not.toBeNull()
-    expect(container.textContent).toContain('Anton (default)')
+    expect(container.textContent).toContain('Anton')
     // Only the Font dropdown has a menu search; the word field is an ordinary text input.
     await act(async () => container.querySelector<HTMLElement>('#xyscope-font')!.click())
     expect(document.body.querySelector('.drm-dropdown__menu-search input[aria-label="Search fonts…"]')).not.toBeNull()
