@@ -20,7 +20,7 @@ export interface GlbInspection {
  * then a real decode for geometry and texture checks, then a thumbnail. The decoded model is always released before this returns.
  */
 export async function inspectGlbFile(file: File, signal: AbortSignal): Promise<GlbInspection> {
-  if (!isGlbFile(file)) throw new Error('Only .glb files can be imported as 3D models.')
+  if (!isGlbFile(file)) throw new Error('Only .glb files can be imported as models.')
   if (file.size < 1) throw new Error('This file is empty.')
   if (file.size > MODEL_MAX_FILE_BYTES) throw new Error(`This file is ${(file.size / 1048576).toFixed(1)} MB; the limit is ${MODEL_MAX_FILE_BYTES / 1048576} MB.`)
   const bytes = await file.arrayBuffer()

@@ -39,13 +39,14 @@ void main() {
 }`.replace('uniform float previousPattern', 'uniform float c2Pattern;\nuniform float previousPattern')
 const FRAGMENT = `
 uniform vec3 dustColor;
-uniform float brightness;
+uniform float brightness, exactColor;
 varying float alpha, seed;
 void main() {
   float radius = length(gl_PointCoord-.5)*2.;
-  float opacity = alpha * (1.-smoothstep(.1,1.,radius));
+  // exactColor (letter grains): a solid core in the chosen color, with no per-grain brightness variation.
+  float opacity = alpha * (1.-smoothstep(mix(.1,.55,exactColor),1.,radius));
   if(opacity < .003) discard;
-  gl_FragColor = vec4(dustColor * brightness * mix(.65,1.25,seed), opacity);
+  gl_FragColor = vec4(dustColor * brightness * mix(mix(.65,1.25,seed), 1., exactColor), opacity);
   #include <colorspace_fragment>
 }`
 
@@ -78,6 +79,7 @@ export class Cinema2ParticleDustBridge extends Cinema2SayItBridge {
   private previousPattern = 0
   private patternChangedAt = 0
   private grainCount = 0
+  private readonly ambientColor: Three.Color
   private destroyed = false
   readonly model: ParticleDustModel
 
@@ -86,10 +88,11 @@ export class Cinema2ParticleDustBridge extends Cinema2SayItBridge {
     modelDependencies?: ParticleDustModelDependencies) {
     super(gl, library, asset, PARTICLE_DUST_GLYPH_MESHES)
     const T = library.THREE
+    this.ambientColor = new T.Color()
     this.grainMaterial = new T.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT,
       uniforms: { ...this.dustUniforms, c2Pattern: this.dustUniforms.c2Pattern,
         previousPattern: { value: 0 }, patternMix: { value: 1 }, pointSize: { value: .024 }, pixelScale: { value: 1 },
-        dustColor: { value: new T.Color() }, brightness: { value: 1 } },
+        dustColor: { value: new T.Color() }, brightness: { value: 1 }, exactColor: { value: 1 } },
       transparent: true, depthTest: true, depthWrite: false, blending: T.AdditiveBlending })
     this.grains = new T.Points(new T.BufferGeometry(), this.grainMaterial)
     this.grains.name = 'ParticleDustGlyphGrains'; this.grains.frustumCulled = false
@@ -175,10 +178,12 @@ export class Cinema2ParticleDustBridge extends Cinema2SayItBridge {
     u.c2Time.value = time * strength; u.c2Pattern.value = this.pattern
     u.c2Motion.value = strength; u.c2Turbulence.value = Math.min(1, look.turbulence + look.build * strength * .25)
     u.c2Impulse.value = strength * (look.kick * .5 + look.drop * .8)
+    // Dust released from the letters is the Letter Color. A 3D model keeps its own materials, so its dust uses the separate dust color.
+    const releasedColor = modelContent ? draw.outlineColor : draw.color
     const dissolving = modelContent ? this.modelDissolve : this.textDissolve
     if (dissolving) {
       dissolving.amount.value = cycle.dissolve
-      dissolving.edgeColor.value.setRGB(...draw.outlineColor, T.SRGBColorSpace)
+      dissolving.edgeColor.value.setRGB(...releasedColor, T.SRGBColorSpace)
       dissolving.edgeStrength.value = .12
     }
     const uniforms = this.grainMaterial.uniforms
@@ -188,12 +193,16 @@ export class Cinema2ParticleDustBridge extends Cinema2SayItBridge {
     uniforms.pointSize!.value = look.size
     const scale = exec.height / (2 * Math.tan(exec.camera.fovDegrees * Math.PI / 360))
     uniforms.pixelScale!.value = scale
-    ;(uniforms.dustColor!.value as Three.Color).setRGB(...draw.outlineColor, T.SRGBColorSpace)
-    uniforms.brightness!.value = 1.6 + strength * (look.energy * .6 + look.drop * .5)
+    ;(uniforms.dustColor!.value as Three.Color).setRGB(...releasedColor, T.SRGBColorSpace)
+    // Over-brightening and additive stacking push a color toward white or another hue, so letter grains use neither.
+    uniforms.exactColor!.value = modelContent ? 0 : 1
+    uniforms.brightness!.value = modelContent ? 1.6 + strength * (look.energy * .6 + look.drop * .5) : 1
+    this.grainMaterial.blending = modelContent ? T.AdditiveBlending : T.NormalBlending
     const tier = profile.quality === 'low' ? .28 : profile.quality === 'medium' ? .55 : 1
     this.grains.geometry.setDrawRange(0, Math.floor(this.grainCount * look.density * tier))
     this.grains.visible = cycle.dissolve > 0 && this.grainCount > 0
-    this.ambient.update(time * .3, profile.quality, look.energy * strength, uniforms.dustColor!.value as Three.Color, scale)
+    this.ambientColor.setRGB(...draw.outlineColor, T.SRGBColorSpace)
+    this.ambient.update(time * .3, profile.quality, look.energy * strength, this.ambientColor, scale)
     this.updateStorm(time, delta, look)
     this.previousTime = time; this.previousSource = look.source
   }

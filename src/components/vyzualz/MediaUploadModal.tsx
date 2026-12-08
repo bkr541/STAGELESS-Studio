@@ -807,8 +807,8 @@ export function MediaUploadModal({
     setUploading(false)
     if (completed > 0) {
       notifyUploaded(
-        completed === 1 ? '3D model imported' : '3D models imported',
-        completed === 1 ? `"${firstName}" was added to your 3D Models.` : `${completed} models were added to your 3D Models.`,
+        completed === 1 ? 'Model imported' : 'Models imported',
+        completed === 1 ? `"${firstName}" was added to your Models.` : `${completed} models were added to your Models.`,
       )
     }
     if (failed === 0 && !controller.signal.aborted) { onClose(); return }
@@ -1154,7 +1154,7 @@ export function MediaUploadModal({
           <div>
             <div className="mum-title">
               <AppIcon kind="upload" className="mum-title-icon" />
-              {isEdit ? 'EDIT MEDIA' : isModelQueue ? '3D MODEL IMPORT' : isFontQueue ? 'FONT UPLOAD' : (audioOnly || isAudioQueue) ? 'AUDIO UPLOAD' : 'MEDIA UPLOAD'}
+              {isEdit ? 'EDIT MEDIA' : isModelQueue ? 'MODEL IMPORT' : isFontQueue ? 'FONT UPLOAD' : (audioOnly || isAudioQueue) ? 'AUDIO UPLOAD' : 'MEDIA UPLOAD'}
             </div>
           </div>
           <button className="mum-close" onClick={() => { if (!busy) onClose() }} aria-label="Close"><AppIcon kind="close" size={14} /></button>
@@ -1177,7 +1177,7 @@ export function MediaUploadModal({
                   <div className="mum-drop-label">Drag &amp; Drop Media Here</div>
                   <div className="mum-drop-or">or</div>
                   <label htmlFor={fileInputId} className="mum-browse-btn">Browse Files</label>
-                  <div className="mum-drop-hint">{audioOnly ? `Max file size: ${MAX_FILE_LABEL}` : `Media up to ${MAX_FILE_LABEL} · Fonts: ${FONT_UPLOAD_LABEL} · 3D models: ${MODEL_UPLOAD_LABEL}`}</div>
+                  <div className="mum-drop-hint">{audioOnly ? `Max file size: ${MAX_FILE_LABEL}` : `Media up to ${MAX_FILE_LABEL} · Fonts: ${FONT_UPLOAD_LABEL} · Models: ${MODEL_UPLOAD_LABEL}`}</div>
                 </div>
               </div>
               <div className="mum-dropzone-panel" aria-hidden={!hasQueuedFiles}>
@@ -1619,7 +1619,7 @@ export function MediaUploadModal({
               {uploading
                 ? `Uploading ${progress.completed}/${progress.total}…`
                 : isModelQueue
-                  ? `Import ${modelQueue.filter(isModelEntryUploadable).length || ''} 3D Model${modelQueue.filter(isModelEntryUploadable).length === 1 ? '' : 's'}`.replace('  ', ' ')
+                  ? `Import ${modelQueue.filter(isModelEntryUploadable).length || ''} Model${modelQueue.filter(isModelEntryUploadable).length === 1 ? '' : 's'}`.replace('  ', ' ')
                 : isFontQueue
                   ? `Upload ${fontQueue.filter(isFontEntryUploadable).length || ''} Font${fontQueue.filter(isFontEntryUploadable).length === 1 ? '' : 's'}`.replace('  ', ' ')
                   : isAudioQueue

@@ -15,7 +15,7 @@ export function ModelLibraryCard({ name, type, view, selected, preview, onSelect
 }) {
   const grid = view === 'grid'
   return <div className={`mm-model-card ${grid ? 'vz-media-card vz-media-card--sheet' : 'mm-model-card--list'}`}>
-    <button type="button" className="mm-model-card-select" aria-label={`Select 3D model ${name}`} aria-pressed={selected} title={name} onClick={onSelect}>
+    <button type="button" className="mm-model-card-select" aria-label={`Select model ${name}`} aria-pressed={selected} title={name} onClick={onSelect}>
       <span className="mm-model-card-preview">{preview}</span>
       {grid ? <>
         <span className="vz-media-type-badge" title={type}>{type}</span>

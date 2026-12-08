@@ -8,7 +8,7 @@ import { AppIcon } from '../../shared/icons/AppIcon'
 
 const SOURCE_TYPES = [
   { id: 'text', label: 'TEXT', icon: 'text' },
-  { id: 'model', label: '3D MODEL', icon: 'cinema' },
+  { id: 'model', label: 'MODEL', icon: 'cinema' },
 ] as const
 
 /** Presets whose Source tab starts with a Text / 3D Model choice, and the hidden parameter that remembers it. */

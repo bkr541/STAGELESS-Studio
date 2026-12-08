@@ -28,7 +28,7 @@ export function BetaTermsDialog({ onClose }: { onClose: () => void }) {
           <h3>The beta</h3>
           <p>{BRAND_NAME} is pre-release software offered by invitation for testing. Features may change, break or be removed, and saved work may need to be recreated. Keep your own copies of anything you upload. Please do not share builds, invites or unreleased scenes.</p>
           <h3>What you upload</h3>
-          <p>Music, images, videos, logos, fonts and 3D models you upload stay yours. They are stored in private storage for your account so the app can play and render them. Only upload material you have the right to use. You can delete your uploads in the Media Manager.</p>
+          <p>Music, images, videos, logos, fonts and models you upload stay yours. They are stored in private storage for your account so the app can play and render them. Only upload material you have the right to use. You can delete your uploads in the Media Manager.</p>
           <h3>Account data</h3>
           <p>We keep your email, display and artist names, profile picture and sign-in times to run your account, and your projects, Shows, pads and scenes so they are there on every device. Admins can see account details to support the beta.</p>
           <h3>Camera and microphone</h3>

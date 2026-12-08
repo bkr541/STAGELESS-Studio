@@ -345,14 +345,14 @@ describe('unsupported media', () => {
   })
 })
 
-describe('3D model creation is no longer in the Edit tab', () => {
+describe('model creation is no longer in the Edit tab', () => {
   it.each([
     ['saved JPEG', media({ dbId: 'db-1' })],
     ['SVG with unavailable editing', media({ dbId: 'db-1', name: 'logo.svg', mimeType: 'image/svg+xml', mediaRole: 'svg' })],
     ['video', media({ type: 'video', name: 'clip.mp4', mimeType: 'video/mp4' })],
-  ])('does not render a 3D Model section for %s', async (_kind, item) => {
+  ])('does not render a Model section for %s', async (_kind, item) => {
     await renderPanel(item)
-    expect(container!.textContent).not.toContain('3D Model')
-    expect(button('Create 3D Model')).toBeNull()
+    expect(container!.textContent).not.toContain('Model')
+    expect(button('Create Model')).toBeNull()
   })
 })

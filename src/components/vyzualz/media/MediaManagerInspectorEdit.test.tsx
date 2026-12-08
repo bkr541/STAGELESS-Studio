@@ -221,7 +221,7 @@ describe('Media Manager inspector header actions', () => {
     await renderInspector({ media: null, track, onHeaderActions: actions => { published.push(actions) } })
     const latest = published[published.length - 1]
     expect(latest?.onDelete).toBeNull()
-    // Only images, videos and 3D models can be copied or reverted from the toolbar.
+    // Only images, videos and models can be copied or reverted from the toolbar.
     expect(latest?.saveAs).toBeNull()
     expect(latest?.onRevert).toBeNull()
     await act(async () => { latest?.onSave() })

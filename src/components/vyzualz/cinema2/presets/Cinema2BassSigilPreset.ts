@@ -79,7 +79,7 @@ const orbitPoints = Array.from({ length: 12 }, (_,i) => {
 const authored: Readonly<Cinema2NativePresetManifest> = {
   schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID, schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,
   id: CINEMA2_BASS_SIGIL_PRESET_ID, revision: 3,
-  metadata: { name: 'Bass Sigil', description: 'The original Bass Sigil cellular sphere and particle fields around a 3D model you choose, with eight native programs, omnidirectional camera, musical geometry score, shared Auto Performance and cinematic finishing.', tags: ['reference', 'crate', '3d'] },
+  metadata: { name: 'Bass Sigil', description: 'The original Bass Sigil cellular sphere and particle fields around a model you choose, with eight native programs, omnidirectional camera, musical geometry score, shared Auto Performance and cinematic finishing.', tags: ['reference', 'crate', '3d'] },
   capabilities: [
     { id: 'render.webgl2', requirement: 'required', purpose: 'Render the original hero, cellular sphere and particles.' },
     { id: 'render.depth', requirement: 'required', purpose: 'Preserve true depth between the hero, open cells and particles.' },

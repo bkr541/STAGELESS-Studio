@@ -3,7 +3,7 @@
 The Media Library's All Visuals and Favorites views have separate Images and
 Videos groups, each with its own search field and the shared grid/list control.
 Opened collections use the same two groups. The Images and Videos filter tabs
-show only the matching group. 3D Models keeps its independent search. Group
+show only the matching group. Models keeps its independent search. Group
 headers contain their title and icon, with no item count or Newest First copy.
 
 Image/video searches match titles, filenames, descriptions and tags independently.
@@ -24,9 +24,9 @@ the unrelated `notifyOnBlocked` argument. TypeScript, focused ESLint and diff
 checks passed. The running native app showed separate Images/Videos search
 fields and clean group headings. No production build was run for this change.
 
-## Materials and Surface Texture (3D Models tab)
+## Materials and Surface Texture (Models tab)
 
-The 3D Models tab lists two further groups below the models: **Materials** (the
+The Models tab lists two further groups below the models: **Materials** (the
 built-in presets plus materials imported on this device) and **Surface Texture**
 (the choices of the editor's Surface texture control). Each has its own search
 and grid/list control. Picking a card shows the surface on a

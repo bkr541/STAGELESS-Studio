@@ -20,7 +20,7 @@ export function modelGenerationRecovery(code: string | null, recipe: ModelGenera
 export function ModelGenerationGuide({ overlay = false }: { overlay?: boolean }) {
   const s = useModelEditorStore(), canGenerate = selectModelCanGenerate(s)
   if (s.status === 'loading-model') {
-    return <div className="mm-model-loading" role="status" aria-label="Loading 3D model">
+    return <div className="mm-model-loading" role="status" aria-label="Loading model">
       <div className="mm-model-loading__scene" aria-hidden="true">
         <div className="mm-model-loading__cube">
           {['front', 'back', 'left', 'right', 'top', 'bottom'].map(face => <span key={face} className={`mm-model-loading__face mm-model-loading__face--${face}`} />)}
@@ -31,7 +31,7 @@ export function ModelGenerationGuide({ overlay = false }: { overlay?: boolean })
   if (s.status === 'generating' || s.status === 'loading-source') {
     const step = s.generationStage ? stages.indexOf(s.generationStage) : -1
     return <div className="mm-model-generation-guide" role="status">
-      <h3>{s.status === 'generating' ? overlay ? 'Updating 3D model' : 'Generating 3D model' : 'Loading source image'}</h3>
+      <h3>{s.status === 'generating' ? overlay ? 'Updating model' : 'Generating model' : 'Loading source image'}</h3>
       {s.status === 'generating' && (overlay ? <p>{s.generationStage ?? 'Starting generation'}… Last successful model remains visible.</p> : <ol className="mm-model-generation-steps">{stages.slice(0, 4).map((stage, index) => <li key={stage} data-state={index === step ? 'active' : index < step ? 'done' : 'pending'}>{stage}{index === step ? '…' : ''}</li>)}</ol>)}
       <IconChipButton onClick={s.cancel}>Cancel operation</IconChipButton>
     </div>
@@ -47,10 +47,10 @@ export function ModelGenerationGuide({ overlay = false }: { overlay?: boolean })
     </div>
   }
   if (overlay) return null
-  return <div className="mm-model-generation-guide"><h3>Create your 3D model</h3>
+  return <div className="mm-model-generation-guide"><h3>Create your model</h3>
     <p>Adjust Source Preparation in the Edit tab, then generate.</p>
 
-    <IconChipButton tone="primary" disabled={!canGenerate} onClick={() => void s.generate()}>Generate 3D Model</IconChipButton>
+    <IconChipButton tone="primary" disabled={!canGenerate} onClick={() => void s.generate()}>Generate Model</IconChipButton>
     <p role="status">{canGenerate ? 'Source ready.' : s.generationPending || s.status === 'preparing' ? 'Updating source…' : 'Prepare and confirm your source.'}</p>
   </div>
 }

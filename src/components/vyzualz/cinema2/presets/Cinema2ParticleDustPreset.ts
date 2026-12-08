@@ -34,10 +34,10 @@ const overrides: Record<string, Partial<Cinema2ParameterManifest>> = {
   'auto-performance': { defaultValue: false, description: 'Let Audio Intelligence shape particle flow, haze, storm accents and pattern timing.' },
   pattern: { defaultValue: 'dispersal', options: PARTICLE_DUST_PATTERNS, designParentGroup: 'design', order: 20, description: 'Select the dust flow that carries released letter grains.' },
   'pattern-change': { designParentGroup: 'design', order: 21 }, trigger: { designParentGroup: 'design', order: 22, description: 'Shared musical event that advances to the next dust flow while Pattern Change is enabled.' },
-  bloom: { defaultValue: .4, max: 1.5, description: 'Soft HDR glow around bright dust grains and illuminated letter edges.' }, finish: { defaultValue: .5 },
+  bloom: { defaultValue: .4, max: 1.5, description: 'Soft HDR glow around bright highlights, lightning and model dust.' }, finish: { defaultValue: .5 },
   background: { defaultValue: [.002, .004, .008, 1] },
-  chrome: { label: 'Letter Color', defaultValue: [.64, .7, .76, 1], description: 'Tint of the solid extruded letter faces and sides.' },
-  'outline-color': { label: 'Dust Color', defaultValue: [.26, .64, .82, 1], description: 'Color of released grains and the dissolving surface edge.' },
+  chrome: { label: 'Letter Color', defaultValue: [.64, .7, .76, 1], description: 'Color of the solid letters and of the dust released from them.' },
+  'outline-color': { label: 'Ambient & Model Dust', defaultValue: [.26, .64, .82, 1], description: 'Color of the background dust motes and of dust released from a model. Dust from letters uses Letter Color.' },
 }
 function slider(name: string, label: string, parent: 'design' | 'effects', initial: number, min: number, max: number, description: string): Cinema2ParameterManifest {
   return { id: id(name), label, description, type: 'float', defaultValue: initial, min, max, step: .01,
@@ -47,8 +47,8 @@ function slider(name: string, label: string, parent: 'design' | 'effects', initi
 const additions: Cinema2ParameterManifest[] = [
   // The Source tab's Text / 3D Model choice. Hidden: the Source tab draws it. The model parameter holds the pinned model for the 3D Model side.
   createCinema2UserModelParameter(id('model')),
-  { id: id('content-type'), label: 'Content', description: 'What floats in the scene: typed text or a 3D model.', type: 'enum', defaultValue: 'text',
-    options: [{ value: 'text', label: 'Text' }, { value: 'model', label: '3D Model' }], section: 'Design', designParentGroup: 'design', group: 'Source', order: 0,
+  { id: id('content-type'), label: 'Content', description: 'What floats in the scene: typed text or a model.', type: 'enum', defaultValue: 'text',
+    options: [{ value: 'text', label: 'Text' }, { value: 'model', label: 'Model' }], section: 'Design', designParentGroup: 'design', group: 'Source', order: 0,
     exposure: 'hidden', persistence: 'preset', reset: 'authored-default' },
   slider('turbulence', 'Flow Curl', 'design', .5, 0, 1, 'Strength of the smooth curl field around the grains.'),
   slider('density', 'Dust Density', 'design', .8, .1, 1, 'Share of surface grains rendered, within the quality-tier budget.'),

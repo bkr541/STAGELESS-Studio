@@ -40,37 +40,37 @@ describe('model mode selection and guards', () => {
   })
   it('routes an existing image into model mode and blocks stale image header actions', async () => {
     await invoke('onSelect', 'image-1')
-    await act(async () => button('Create 3D Model').click())
+    await act(async () => button('Create Model').click())
     expect(container.querySelector('[data-testid="model-stage"]')).not.toBeNull()
     expect(mocks.browser.activeMediaId).toBeNull()
     expect(button('Save Changes').disabled).toBe(true)
     expect(button('Delete Media').disabled).toBe(true)
     expect(mocks.actions.onSave).not.toHaveBeenCalled()
   })
-  it('puts Generate 3D Model in the header while a model is open: off until the source is prepared, then it generates', async () => {
-    expect(button('Generate 3D Model')).toBeUndefined()
-    await invoke('onSelect', 'image-1'); await act(async () => button('Create 3D Model').click())
-    expect(button('Generate 3D Model').disabled).toBe(true)
+  it('puts Generate Model in the header while a model is open: off until the source is prepared, then it generates', async () => {
+    expect(button('Generate Model')).toBeUndefined()
+    await invoke('onSelect', 'image-1'); await act(async () => button('Create Model').click())
+    expect(button('Generate Model').disabled).toBe(true)
     // The inspector shows the prepared preview through an object URL, which jsdom does not provide. It stays stubbed so the inspector's cleanup on unmount can revoke it.
     URL.createObjectURL = vi.fn(() => 'blob:preview'); URL.revokeObjectURL = vi.fn()
     const generate = vi.spyOn(useModelEditorStore.getState(), 'generate').mockResolvedValue(undefined)
     await act(async () => { useModelEditorStore.setState({ source: new Blob(['x']) as never, preview: new Blob(['y']) as never, needsConfirmation: true, confirmed: false, status: 'idle' }) })
     // An opaque raster needs its foreground confirmed first.
-    expect(button('Generate 3D Model').disabled).toBe(true)
+    expect(button('Generate Model').disabled).toBe(true)
     await act(async () => { useModelEditorStore.setState({ confirmed: true }) })
-    expect(button('Generate 3D Model').disabled).toBe(false)
-    await act(async () => button('Generate 3D Model').click())
+    expect(button('Generate Model').disabled).toBe(false)
+    await act(async () => button('Generate Model').click())
     expect(generate).toHaveBeenCalledTimes(1)
     // Once a model exists the same key regenerates it.
     await act(async () => { useModelEditorStore.setState({ model: { group: {}, dispose: vi.fn(), stats: { triangles: 1, vertices: 1, meshes: 1, bounds: { min: [0, 0, 0], max: [1, 1, 1] } } } as never }) })
-    expect(button('Regenerate 3D Model')).toBeDefined()
-    expect(button('Generate 3D Model')).toBeUndefined()
+    expect(button('Regenerate Model')).toBeDefined()
+    expect(button('Generate Model')).toBeUndefined()
     await act(async () => { useModelEditorStore.setState({ model: null }) })
   })
   it('puts Fit Model and Reset Camera in the header only while a model is open, and they drive the viewport', async () => {
     expect(button('Fit Model')).toBeUndefined()
     expect(button('Reset Camera')).toBeUndefined()
-    await invoke('onSelect', 'image-1'); await act(async () => button('Create 3D Model').click())
+    await invoke('onSelect', 'image-1'); await act(async () => button('Create Model').click())
     expect(button('Fit Model').disabled).toBe(true)
     expect(button('Reset Camera').disabled).toBe(true)
     const fit = vi.fn(), resetCamera = vi.fn()
@@ -107,7 +107,7 @@ describe('model mode selection and guards', () => {
 
     const role = button('Media Role')
     expect(role.disabled).toBe(true)
-    expect(role.textContent).toContain('3D Model · Imported GLB')
+    expect(role.textContent).toContain('Model · Imported GLB')
     expect(container.querySelector('.mm-model-inspector')?.textContent).not.toContain('Favorite model')
 
     const toolbar = container.querySelector('[role="toolbar"][aria-label="Media Manager controls"]')
@@ -133,7 +133,7 @@ describe('model mode selection and guards', () => {
     expect(container.querySelector('.mm-model-inspector')?.textContent).not.toMatch(/Download (Original GLB|Preview PNG)/)
   })
   it.each(['onSelect', 'onSelectTrack', 'onSelectFont', 'onSelectModel'])('guards an unsaved model on %s; Cancel keeps it and Discard proceeds', async callback => {
-    await invoke('onSelect', 'image-1'); await act(async () => button('Create 3D Model').click())
+    await invoke('onSelect', 'image-1'); await act(async () => button('Create Model').click())
     const value = callback === 'onSelect' ? 'image-1' : { id: callback === 'onSelectModel' ? 'image-1' : 'other', currentVersion: 0 }
     if (callback === 'onSelectModel') vi.spyOn(useModelEditorStore.getState(), 'load').mockImplementation(() => useModelEditorStore.setState({ id: 'image-1', dirty: false }))
     await invoke(callback, value)
@@ -155,16 +155,16 @@ describe('model mode selection and guards', () => {
     expect(useModelEditorStore.getState().begin).not.toHaveBeenCalled()
   })
   it('starts model creation only from an image already in the library, via the header toolbar', async () => {
-    expect(button('Create 3D Model')).toBeUndefined()
+    expect(button('Create Model')).toBeUndefined()
     await invoke('onSelect', 'image-1')
-    const create = button('Create 3D Model')
+    const create = button('Create Model')
     const toolbar = container.querySelector('[role="toolbar"][aria-label="Media Manager controls"]')
     expect(toolbar?.contains(create)).toBe(true)
     expect(create.textContent).toBe('')
     expect(create.querySelector('svg')).not.toBeNull()
-    expect(create.title).toBe('Create a 3D model from this image')
+    expect(create.title).toBe('Create a model from this image')
     expect(create.disabled).toBe(false)
-    expect(container.querySelector('[data-testid="inspector"] [aria-label="Create 3D Model"]')).toBeNull()
+    expect(container.querySelector('[data-testid="inspector"] [aria-label="Create Model"]')).toBeNull()
     await act(async () => create.click())
     expect(useModelEditorStore.getState().begin).toHaveBeenCalledWith(expect.objectContaining({ id: 'image-1' }))
     expect(container.querySelector('[data-testid="model-stage"]')).not.toBeNull()
@@ -178,7 +178,7 @@ describe('model mode selection and guards', () => {
   ])('offers the header action for saved %s images', async (_format, fields) => {
     mocks.items = [{ id: 'image-1', dbId: 'image-1', type: 'image', ...fields }]
     await invoke('onSelect', 'image-1')
-    expect(button('Create 3D Model').disabled).toBe(false)
+    expect(button('Create Model').disabled).toBe(false)
   })
 
   it.each([
@@ -188,7 +188,7 @@ describe('model mode selection and guards', () => {
   ])('disables creation for an image with %s', async (_reason, fields) => {
     mocks.items = [{ id: 'image-1', type: 'image', name: 'Logo.png', mimeType: 'image/png', ...fields }]
     await invoke('onSelect', 'image-1')
-    const create = button('Create 3D Model')
+    const create = button('Create Model')
     expect(create.disabled).toBe(true)
     expect(create.title).toBe('Available once the image has finished uploading')
     await act(async () => create.click())
@@ -201,7 +201,7 @@ describe('model mode selection and guards', () => {
   ])('does not offer model creation for a %s', async (_kind, fields) => {
     mocks.items = [{ id: 'image-1', dbId: 'image-1', ...fields }]
     await invoke('onSelect', 'image-1')
-    expect(button('Create 3D Model')).toBeUndefined()
+    expect(button('Create Model')).toBeUndefined()
   })
 })
 
@@ -220,7 +220,7 @@ it('opens the wordmark with organization fields and editing controls for the loa
  }))
  await invoke('onSelectBuiltinModel',builtin)
  expect(load).toHaveBeenCalledWith(builtin);expect(container.querySelector('[data-testid="model-stage"]')).not.toBeNull()
- expect(button('Generate 3D Model')).toBeUndefined();expect(button('Regenerate 3D Model')).toBeUndefined()
+ expect(button('Generate Model')).toBeUndefined();expect(button('Regenerate Model')).toBeUndefined()
  expect(button('Save Changes').disabled).toBe(true);expect(button('Delete Media').disabled).toBe(true)
  expect(button('Fit Model')).toBeDefined();expect(button('Reset Camera')).toBeDefined()
  const toolbar = container.querySelector('[role="toolbar"][aria-label="Media Manager controls"]')
@@ -253,7 +253,7 @@ it('opens the wordmark with organization fields and editing controls for the loa
  expect(restore.disabled).toBe(true)
 })
 
-describe('3D model Save, Save As and Revert are toolbar keys', () => {
+describe('model Save, Save As and Revert are toolbar keys', () => {
   const asset: ModelAsset = {
     id: 'imported-model', userId: 'owner', kind: 'imported', sourceMediaId: null, name: 'DVYDRM', description: null, favorite: false,
     currentVersion: 2, status: 'ready', createdAt: '2026-11-20T00:00:00Z', updatedAt: '2026-11-20T00:00:00Z',

@@ -20,12 +20,16 @@ Licence: public listings offer the demo file for personal use only. The owner st
 
 ## Source tab
 
-Two source cards, **Text** and **3D Model** (the Sound Drawing card style), sit above the Source groups. The scene shows the chosen one; the other stays saved (`particle-dust-content-type`, default Text).
+Two source cards, **Text** and **Model** (the Sound Drawing card style), sit above the Source groups. The scene shows the chosen one; the other stays saved (`particle-dust-content-type`, default Text).
 
 - **Text** lists Active Source, then Input.
-- **3D Model** uses the shared model panel: Active Source, then 3D Models (search, grid/list view, click to pin a version, "Use vN" when a newer one exists). As in the other model scenes there is no Remove action; the shipped STAGELESS logo shows until a model is picked.
+- **Model** uses the shared model panel: Active Source, then Models (search, grid/list view, click to pin a version, "Use vN" when a newer one exists). As in the other model scenes there is no Remove action; the shipped STAGELESS logo shows until a model is picked.
 
-The model is fitted, turning footprint included, into a 5.4 × 3.45 space, keeps its authored materials, and goes through the same dissolve, six flows and reassembly. About 12,000 grains are shared between its meshes by surface area. While a pinned model loads, or if it is missing, neither text nor model is drawn and the module reports the standard user-model diagnostic. Textures follow the shared user-model quality limits; the typography GPU-budget warning is not raised for models. Letter Color and Letter Roughness apply to text only.
+The model is fitted, turning footprint included, into a 5.4 × 3.45 space, keeps its authored materials, and goes through the same dissolve, six flows and reassembly. About 12,000 grains are shared between its meshes by surface area. While a pinned model loads, or if it is missing, the shipped STAGELESS logo stands in; the module still reports the standard user-model diagnostic. Textures follow the shared user-model quality limits; the typography GPU-budget warning is not raised for models. Letter Color and Letter Roughness apply to text only.
+
+## Dust color
+
+Dust released from the letters, and the dissolving edge, use **Letter Color** exactly: normal blending, no brightness boost and no per-grain variation, so the grains keep the chosen hue (they are unlit, while the solid letters are lit). **Ambient & Model Dust** colors the background motes and the dust released from a 3D model, which keeps its additive glow.
 
 ## Ownership and authority
 
@@ -43,7 +47,7 @@ The model is fitted, turning footprint included, into a 5.4 × 3.45 space, keeps
 | Storm | Bolt and thunder-light strength, zero disables | Kick/snare/drop envelopes, continuous energy | Baseline-relative, strength-scaled; locked while Auto Performance is on |
 | Haze | Depth-aware volumetric mix | Mood tension multiplies haze by up to 1.267, silence by 0.6 | Locked while Auto Performance is on |
 | Bloom / finish | Shared HDR glow / filmic output | Peak bloom ×1.5, silence ×0.5 | Locked while Auto Performance is on |
-| Background / Letter / Dust / Atmosphere / Lightning colors | Five distinct consumers | Never replaced | Always editable |
+| Background / Letter / Ambient & Model Dust / Atmosphere / Lightning colors | Five distinct consumers | Never replaced | Always editable |
 | Auto Performance / BPM Sync | Standard shared controls | Auto gates all musical choreography, Motion Amount scales drives | Always editable; system default honored |
 
 Audio Intelligence owns facts, the Music Synchronizer supplies transport/beat position, the shared Creative Designer director/conductor/choreography resolves temporary targets, and the native module consumes those resolved values. No local audio, mood, beat or section detector.

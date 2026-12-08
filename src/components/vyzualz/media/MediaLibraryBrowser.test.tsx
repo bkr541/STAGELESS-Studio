@@ -1107,7 +1107,7 @@ describe('MediaLibraryBrowser visual-media skeleton loader', () => {
     expect(groupToggle('Videos', 'List view')).not.toBeNull()
     expect(groupToggle('Images', 'Grid view')).not.toBeNull()
   })
-  it('does not let the 3D models toggle change images or videos', async () => {
+  it('does not let the models toggle change images or videos', async () => {
     mocks.mediaState.items = []
     mocks.mediaState.loading = true
     await renderBrowser({ context: 'manager', capabilities: MEDIA_MANAGER_CAPABILITIES, activeMediaId: null, onSelect: vi.fn(), onSelectModel: vi.fn() })

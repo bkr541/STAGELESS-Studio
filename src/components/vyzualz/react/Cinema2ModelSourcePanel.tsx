@@ -137,16 +137,16 @@ export function Cinema2ModelSourcePanel({ runtime, parameterId }: { runtime: Cin
   const runtimeProblem = typed && activePinnedId && liveStatus && liveStatus.status !== 'ready' && liveStatus.status !== 'loading' ? liveStatus.message ?? 'The selected model could not be shown.' : null
   const modelFallback = monument && activePinnedId && liveStatus?.status !== 'ready'
   const status = typographyActive
-    ? pinnedId ? `${monument ? 'Typography' : 'Typed text'} is active. Your saved model is retained.` : `Choose a 3D model to replace the ${typedSource?.noun}.`
+    ? pinnedId ? `${monument ? 'Typography' : 'Typed text'} is active. Your saved model is retained.` : `Choose a model to replace the ${typedSource?.noun}.`
     : monument && activePinnedId && (pinnedProblem || runtimeProblem) ? `Your typography is the fallback when the pinned model cannot load: ${typographyName}.`
     : monument && activePinnedId && (!liveStatus || liveStatus.status === 'loading') ? `Loading model… Typography fallback: ${typographyName}.`
     : pinnedProblem && presetId === 'drmvyz.cinema2.colossus' && pinnedId ? 'The built-in content is used when the pinned model cannot load.'
-    : pinnedId && !currentPinned && !pinnedProblem ? 'Loading model…' : !pinnedId ? 'Pick one of your 3D models to replace the built-in content.' : newer ? 'A newer version is available' : undefined
+    : pinnedId && !currentPinned && !pinnedProblem ? 'Loading model…' : !pinnedId ? 'Pick one of your models to replace the built-in content.' : newer ? 'A newer version is available' : undefined
 
   return (
     <div className="rv-canvas-engine-panel" data-cinema2-model-source="slot">
       <Cinema2ActiveSource name={typographyActive ? typographyName : currentPinned ? `${currentPinned.asset.name} · v${pinnedVersion}` : pinnedId ? `Pinned model · v${pinnedVersion}` : 'STAGELESS · Built-in model'}
-        type={typographyActive ? typographyType : modelFallback ? '3D model · Typography fallback' : pinnedId ? '3D model' : 'Built-in content'} preview={<Cinema2SourceThumbnail url={activePinnedId && currentPinned && thumbnail?.lookupKey === lookupKey ? thumbnail.url : !pinnedId && !typographyActive ? '/cinema2/models/stageless-logo.svg' : null} />}
+        type={typographyActive ? typographyType : modelFallback ? 'Model · Typography fallback' : pinnedId ? 'Model' : 'Built-in content'} preview={<Cinema2SourceThumbnail url={activePinnedId && currentPinned && thumbnail?.lookupKey === lookupKey ? thumbnail.url : !pinnedId && !typographyActive ? '/cinema2/models/stageless-logo.svg' : null} />}
         status={status}
         error={typographyActive ? null : pinnedProblem ?? runtimeProblem} actions={[
           { id: 'replace', label: activePinnedId ? 'Replace model' : 'Choose model', onSelect: replace },
@@ -164,7 +164,7 @@ export function Cinema2ModelSourcePanel({ runtime, parameterId }: { runtime: Cin
           search={search} favorites={false} viewMode={view} activeId={activePinnedId}
           onSelect={pin}
           sectioned
-          searchControl={<LibrarySearchRow value={search} onChange={setSearch} placeholder="Search your 3D models" label="Search 3D models" clearable><LibraryViewToggle view={view} onChange={setView} /></LibrarySearchRow>}
+          searchControl={<LibrarySearchRow value={search} onChange={setSearch} placeholder="Search your models" label="Search models" clearable><LibraryViewToggle view={view} onChange={setView} /></LibrarySearchRow>}
         />
       </div>
     </div>

@@ -57,7 +57,7 @@ export function ModelUploadFields({ entry, onNameChange, onDescriptionChange, ta
           <div className="mum-upload-grid mum-model-identity">
             <div className="mum-field">
               <label className="mum-field-label" htmlFor="mum-model-type">TYPE</label>
-              <DreamVizTextInput id="mum-model-type" className="mum-input" value="3D Model" readOnly />
+              <DreamVizTextInput id="mum-model-type" className="mum-input" value="Model" readOnly />
             </div>
             <div className="mum-field">
               <label className="mum-field-label" htmlFor="mum-model-name">MODEL NAME<span className="mum-req">*</span></label>

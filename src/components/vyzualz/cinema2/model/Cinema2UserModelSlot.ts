@@ -15,13 +15,19 @@ export function subscribeCinema2ModelAccount(listener: () => void): () => void {
   })
   return () => data.subscription.unsubscribe()
 }
-/** One scene slot. Attachment is synchronous; release follows bridge removal, never precedes it. */
+/**
+ * One scene slot. Attachment is synchronous; release follows bridge removal, never precedes it.
+ * Whenever the pinned model is not on stage (still loading, deleted, refused or broken) the slot shows its default model, if the preset gave it one.
+ * The pinned choice stays saved and its status still reports the problem.
+ */
 export class Cinema2UserModelSlot {
   private controller: AbortController | null = null
   private validation: AbortController | null = null
   private lease: Cinema2UserModelLease | null = null
   private generation = 0
   private disposed = false
+  /** True while the default (or empty) slot is already on stage, so a failed load does not attach it a second time. */
+  private fallbackShown = true
   private readonly unsubscribe: () => void
   private snapshot: Cinema2UserModelSlotSnapshot = { status: 'ready', message: null, binding: DEFAULT_MODEL_BINDING }
   constructor(private readonly library: Cinema2ThreeLibrary,
@@ -38,20 +44,21 @@ export class Cinema2UserModelSlot {
     this.clear()
     try {
       const parsed = parseUserModelBinding(value)
-      if (parsed.kind === 'default-model') { if(this.defaultAsset)this.attach(this.defaultAsset);this.snapshot = { binding, status: 'ready', message: null }; return }
+      if (parsed.kind === 'default-model') { this.snapshot = { binding, status: 'ready', message: null }; return }
       this.controller = new AbortController(); const signal = this.controller.signal
       this.snapshot = { binding, status: 'loading', message: null }
       void this.cache.acquire(this.library, parsed, signal).then(lease => {
         if (this.disposed || token !== this.generation) { lease.release(); return }
+        this.fallbackShown = false
         try { this.attach(lease.asset) } catch (error) { lease.release(); throw error }
         const previous = this.lease; this.lease = lease; previous?.release()
         this.snapshot = { binding, status: 'ready', message: null }
       }).catch(error => {
         if (this.disposed || token !== this.generation) return
-        this.clear()
+        if (!this.fallbackShown) this.clear()
         const problem = classifyCinema2UserModelError(error); this.snapshot = { binding, status: problem.status, message: problem.message }
       })
-    } catch (error) { this.clear(); const problem = classifyCinema2UserModelError(error); this.snapshot = { binding, status: problem.status, message: problem.message } }
+    } catch (error) { const problem = classifyCinema2UserModelError(error); this.snapshot = { binding, status: problem.status, message: problem.message } }
   }
   /** Reauthorize the exact pinned version after a local library mutation, without
    * reloading a still-valid mesh or advancing to the latest version. */
@@ -72,11 +79,11 @@ export class Cinema2UserModelSlot {
       // A transient metadata/network failure is not evidence that an already
       // authorized model was deleted. Confirmed missing/denied content is removed.
       if (problem.status !== 'missing' && problem.status !== 'unauthorized') return
-      this.generation++; this.controller?.abort(); this.clear()
+      this.generation++; this.controller?.abort(); if (!this.fallbackShown) this.clear()
       this.snapshot = { binding: this.snapshot.binding, status: problem.status, message: problem.message }
     })
   }
-  private clear(): void { this.attach(null); const previous = this.lease; this.lease = null; previous?.release() }
+  private clear(): void { this.attach(this.defaultAsset); this.fallbackShown = true; const previous = this.lease; this.lease = null; previous?.release() }
   stop(): void { if (this.disposed) return; this.disposed = true; this.generation++; this.validation?.abort(); this.controller?.abort(); this.unsubscribe() }
   dispose(): void { this.stop(); this.lease?.release(); this.lease = null }
 }

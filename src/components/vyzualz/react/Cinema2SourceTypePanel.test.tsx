@@ -23,7 +23,7 @@ describe('Particle Dust source type', () => {
       getMediaSlotRuntimeSnapshot: () => ({ slots: [] }), serializeParameterState: () => state.serialize() } as unknown as Cinema2Runtime
     await act(async () => root.render(<Cinema2SourceTypePanel runtime={runtime} parameterId={parameterId} text={<p>text groups</p>} model={<p>model groups</p>} />))
     const [text, model] = [...host.querySelectorAll<HTMLButtonElement>('.rv-sound-source-card')]
-    expect([text!.textContent, model!.textContent]).toEqual(['TEXT', '3D MODEL'])
+    expect([text!.textContent, model!.textContent]).toEqual(['TEXT', 'MODEL'])
     expect(text!.getAttribute('aria-pressed')).toBe('true')
     expect(host.textContent).toContain('text groups')
     await act(async () => model!.click())

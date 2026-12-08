@@ -42,9 +42,9 @@ export function explainModelSelection(args: {
   audioOnly: boolean
 }): string | null {
   const models = args.files.filter(isModelUploadFile)
-  if (models.length === 0) return args.modelsQueued > 0 ? '3D models are queued. Import or clear them before adding images, video, audio or fonts.' : null
+  if (models.length === 0) return args.modelsQueued > 0 ? 'Models are queued. Import or clear them before adding images, video, audio or fonts.' : null
   if (args.audioOnly) return 'Only audio files can be uploaded here.'
-  if (!isModelBatch(args.files) || args.mediaQueued > 0 || args.fontsQueued > 0) return 'Import 3D models in a separate batch from images, video, audio and fonts so each receives the right details.'
+  if (!isModelBatch(args.files) || args.mediaQueued > 0 || args.fontsQueued > 0) return 'Import models in a separate batch from images, video, audio and fonts so each receives the right details.'
   return null
 }
 

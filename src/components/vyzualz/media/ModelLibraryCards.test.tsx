@@ -18,7 +18,7 @@ afterEach(() => { act(() => root.unmount()); host.remove(); useModelEditorStore.
 describe('model card paging and interactions', () => {
   it('selects a typed model identity and persists favorites with no image adapter', async () => {
     await render()
-    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Select 3D model Model shared-id"]')!.click())
+    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Select model Model shared-id"]')!.click())
     expect(props.onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'shared-id' }))
     mocks.update.mockResolvedValue(asset('shared-id', true))
     await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Favorite model Model shared-id"]')!.click())
@@ -49,7 +49,7 @@ describe('model card paging and interactions', () => {
     mocks.sign.mockResolvedValue({ url: savedUrl })
     for (const viewMode of ['grid', 'list'] as const) {
       await render({ viewMode, onSelectBuiltin: vi.fn() })
-      const thumbnail = (name: string) => host.querySelector<HTMLImageElement>(`[aria-label="Select 3D model ${name}"] .mm-model-card-preview img`)
+      const thumbnail = (name: string) => host.querySelector<HTMLImageElement>(`[aria-label="Select model ${name}"] .mm-model-card-preview img`)
       expect(thumbnail('Test Model')?.getAttribute('src')).toBe('/cinema2/models/test-model-thumbnail.webp')
       expect(thumbnail('Model shared-id')?.src).toBe(savedUrl)
     }
@@ -78,7 +78,7 @@ describe('model card paging and interactions', () => {
 
 it('shows the shipped test model in the model library and keeps it out of unrelated filtered lists',async()=>{
  const select=vi.fn();await render({onSelectBuiltin:select})
- await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="Select 3D model Test Model"]')!.click())
+ await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="Select model Test Model"]')!.click())
  expect(select).toHaveBeenCalledWith(expect.objectContaining({url:'/cinema2/models/test-model.glb'}))
  await render({onSelectBuiltin:select,search:'Test'});expect(host.textContent).toContain('Test Model')
  await render({onSelectBuiltin:select,search:'unrelated'});expect(host.textContent).not.toContain('Test Model')

@@ -85,7 +85,7 @@ const glbFile = (name = 'DVYDRM_Pure_Diamond_3D.glb') => new File([new Uint8Arra
 const text = () => container.textContent ?? ''
 const button = (label: RegExp) => [...container.querySelectorAll('button')].find(item => label.test(item.textContent ?? ''))!
 
-describe('3D model helpers', () => {
+describe('model helpers', () => {
   it('recognises GLB files and explains why a mixed selection cannot be queued', () => {
     expect(isModelUploadFile({ name: 'A.GLB', type: '' })).toBe(true)
     expect(isModelUploadFile({ name: 'a.gltf', type: 'model/gltf+json' })).toBe(true)
@@ -96,7 +96,7 @@ describe('3D model helpers', () => {
     expect(explainModelSelection({ files: [glb], ...none, mediaQueued: 1 })).toMatch(/separate batch/)
     expect(explainModelSelection({ files: [glb], ...none, fontsQueued: 1 })).toMatch(/separate batch/)
     expect(explainModelSelection({ files: [glb], ...none, audioOnly: true })).toMatch(/audio/)
-    expect(explainModelSelection({ files: [png], ...none, modelsQueued: 2 })).toMatch(/3D models are queued/)
+    expect(explainModelSelection({ files: [png], ...none, modelsQueued: 2 })).toMatch(/Models are queued/)
     expect(explainModelSelection({ files: [png], ...none })).toBeNull()
     expect(formatModelBytes(4_700_000)).toBe('4.5 MB')
   })
@@ -111,13 +111,13 @@ describe('3D model helpers', () => {
   })
 })
 
-describe('media upload dialog with 3D models', () => {
+describe('media upload dialog with models', () => {
   it('accepts .glb in the picker and switches to model fields once a GLB is chosen', async () => {
     await act(async () => { root.render(<MediaUploadModal onClose={() => undefined} />) })
     expect(container.querySelector<HTMLInputElement>('input[type="file"]')!.accept).toContain('.glb')
-    expect(text()).toContain('3D models: GLB, glTF, FBX, OBJ, STL, PLY · up to 64 MB')
+    expect(text()).toContain('Models: GLB, glTF, FBX, OBJ, STL, PLY · up to 64 MB')
     await chooseFiles([glbFile()])
-    expect(text()).toContain('3D MODEL IMPORT')
+    expect(text()).toContain('MODEL IMPORT')
     expect(text()).toContain('MODEL NAME')
     expect(text()).toContain('MODEL DETAILS')
     expect(text()).not.toContain('MEDIA ROLE')
@@ -154,7 +154,7 @@ describe('media upload dialog with 3D models', () => {
     await chooseFiles([glbFile('DVYDRM_Logo_Pure_Diamond_3D.glb'), glbFile('DVYDRM_Pure_Diamond_3D.glb')])
     expect(text()).toContain('2 models selected')
     expect(mocks.inspect).toHaveBeenCalledTimes(2)
-    await act(async () => { button(/Import 2 3D Models/).click() })
+    await act(async () => { button(/Import 2 Models/).click() })
     for (let i = 0; i < 10; i++) await act(async () => { await Promise.resolve() })
     expect(mocks.importModel).toHaveBeenCalledTimes(2)
     expect(mocks.importModel.mock.calls.map(call => call[1].name)).toEqual(['DVYDRM Logo Pure Diamond 3D', 'DVYDRM Pure Diamond 3D'])
@@ -169,8 +169,8 @@ describe('media upload dialog with 3D models', () => {
     expect(text()).toContain('Draco-compressed geometry')
     expect(container.querySelector('[aria-label="Model preview"]')?.getAttribute('aria-busy')).toBe('false')
     expect(text()).toContain('Preview unavailable')
-    expect(button(/Import 1 3D Model$/)).toBeTruthy()
-    await act(async () => { button(/Import 1 3D Model$/).click() })
+    expect(button(/Import 1 Model$/)).toBeTruthy()
+    await act(async () => { button(/Import 1 Model$/).click() })
     for (let i = 0; i < 10; i++) await act(async () => { await Promise.resolve() })
     expect(mocks.importModel).toHaveBeenCalledTimes(1)
     expect(mocks.importModel.mock.calls[0]![1].name).toBe('good')
@@ -181,13 +181,13 @@ describe('media upload dialog with 3D models', () => {
     mocks.importModel.mockRejectedValueOnce(new Error('Model version conflict')).mockResolvedValue({ id: 'model-1' })
     await act(async () => { root.render(<MediaUploadModal onClose={onClose} />) })
     await chooseFiles([glbFile('a.glb'), glbFile('b.glb')])
-    await act(async () => { button(/Import 2 3D Models/).click() })
+    await act(async () => { button(/Import 2 Models/).click() })
     for (let i = 0; i < 10; i++) await act(async () => { await Promise.resolve() })
     expect(onClose).not.toHaveBeenCalled()
     expect(text()).toContain('1 model imported. 1 failed and can be retried.')
     expect(text()).toContain('Model version conflict')
     expect(mocks.setModelState).toHaveBeenCalledTimes(1)
-    await act(async () => { button(/Import 1 3D Model$/).click() })
+    await act(async () => { button(/Import 1 Model$/).click() })
     for (let i = 0; i < 10; i++) await act(async () => { await Promise.resolve() })
     expect(mocks.importModel).toHaveBeenCalledTimes(3)
     expect(onClose).toHaveBeenCalledTimes(1)

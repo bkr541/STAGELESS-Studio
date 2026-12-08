@@ -117,7 +117,7 @@ describe('the model Source panel', () => {
 
   it('shows the bundled STAGELESS model before the user chooses a model', async () => {
     await render('default-model')
-    expect(text()).toContain('STAGELESS · Built-in model'); expect(container.querySelector('[data-cinema2-active-source] img')?.getAttribute('src')).toBe('/cinema2/models/stageless-logo.svg'); expect(mocks.get).not.toHaveBeenCalled(); expect(text()).toContain('Pick one of your 3D models'); expect(button(/Remove model/)).toBeUndefined()
+    expect(text()).toContain('STAGELESS · Built-in model'); expect(container.querySelector('[data-cinema2-active-source] img')?.getAttribute('src')).toBe('/cinema2/models/stageless-logo.svg'); expect(mocks.get).not.toHaveBeenCalled(); expect(text()).toContain('Pick one of your models'); expect(button(/Remove model/)).toBeUndefined()
   })
 
   it('pins the current version of the model that is clicked', async () => {

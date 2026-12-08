@@ -92,7 +92,7 @@ export function Cinema2ModelSelector({ id, label, value, disabled, onChange, ver
     {versionsOnly && !selected && !error && <span role="status">Loading pinned model details…</span>}
     {!versionsOnly && <>
     {loading && <span role="status">Loading saved models…</span>}
-    {!loading && !page.items.length && !error && <p>No saved models match. Create a 3D model in Media Manager.</p>}
+    {!loading && !page.items.length && !error && <p>No saved models match. Create a model in Media Manager.</p>}
     {page.cursor && <IconChipButton disabled={loading} onClick={() => {
       const key = requestKey.current, cursor = page.cursor; setLoading(true)
       void modelAssetRepository.list({ search, cursor: cursor!, limit: 50 }).then(result => { if (requestKey.current === key) setPage(p => ({ items: [...new Map([...p.items, ...result.items.filter(a => a.status === 'ready')].map(a => [a.id, a])).values()], cursor: result.nextCursor })) }).catch(error => setError(error instanceof Error ? error.message : 'More models could not be loaded.')).finally(() => setLoading(false))

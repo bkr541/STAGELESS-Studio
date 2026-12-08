@@ -30,7 +30,7 @@ function ModelInfoRow({ label, children }: { label: string; children: ReactNode 
 
 function ModelRoleField({ imported = false }: { imported?: boolean }) {
   return <SelectRow id="mmi-role" label="Media Role" value="model" disabled
-    options={[{ value: 'model', label: imported ? '3D Model · Imported' : '3D Model' }]} onChange={() => {}} />
+    options={[{ value: 'model', label: imported ? 'Model · Imported' : 'Model' }]} onChange={() => {}} />
 }
 
 function modelDimensions(model: ModelEditorState['model']) {
@@ -274,8 +274,8 @@ function EditableModelInspector({ onSelectSource }: { onSelectSource?: () => voi
           <ModelSourcePreview key={s.sessionKey} blob={s.preview} />
           {s.generationPending || s.status === 'preparing' ? <p role="status">{s.model ? 'Updating model…' : 'Updating source…'}</p>
             : s.status === 'error' && s.model ? <p>Showing the last successful model. The latest edits could not be applied.</p>
-            : s.model && s.needsConfirmation && !s.confirmed ? <p>Review and confirm the foreground to update the 3D model.</p>
-            : s.artifact?.contourPreview ? <p>Traced front-face outline of the current 3D model.</p>
+            : s.model && s.needsConfirmation && !s.confirmed ? <p>Review and confirm the foreground to update the model.</p>
+            : s.artifact?.contourPreview ? <p>Traced front-face outline of the current model.</p>
             : <p>White: solid geometry. Transparent: openings.</p>}
           {s.sourceInfo?.mimeType === 'image/svg+xml' ? <p>SVG uses its filled paths directly. Raster foreground and smoothing controls are unavailable for vector sources.</p> : <>
           <SelectRow label="Foreground" value={recipe.foreground.mode} options={[{ value: 'alpha', label: 'Image alpha' }, { value: 'luminance', label: 'Threshold' }, { value: 'prepared', label: 'Prepared alpha' }]} disabled={locked}

@@ -6,6 +6,7 @@ import { MODEL_ID, USER_A, USER_B, recipe } from '../../../../features/models/__
 import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary'
 import { Cinema2UserModelResolver, validateCinema2UserGlb } from './Cinema2UserModelResolver'
 import { Cinema2UserModelCache } from './Cinema2UserModelCache'
+import { Cinema2UserModelError } from './Cinema2UserModelResolver'
 import { Cinema2UserModelSlot } from './Cinema2UserModelSlot'
 import { createCinema2ModelNeutralFloor } from './Cinema2ModelNeutralFloor'
 import { parseUserModelBinding, serializeUserModelBinding } from './Cinema2ModelBinding'
@@ -190,4 +191,21 @@ it('borrows an authored built-in model, replaces it with a private model, and re
   slot.select(serializeUserModelBinding(binding));await flush();expect(attached.at(-1)).toBe(privateAsset)
   slot.select('default-model');expect(attached.at(-1)).toBe(fallback);expect(release).toHaveBeenCalledTimes(1)
   slot.dispose();expect(release).toHaveBeenCalledTimes(1)
+})
+
+it('shows the built-in model while a pinned model loads, when it cannot load, and when it is later deleted', async () => {
+  const fallback={id:'shipped-logo',scene:new THREE.Group(),animations:[],triangleCount:0,gpuBytes:0,metadata:{}},privateAsset={...fallback,id:'private-logo'},release=vi.fn()
+  const gone=new Cinema2UserModelError('missing','The selected model or pinned version is unavailable or deleted.')
+  const authorize=vi.fn().mockRejectedValue(gone)
+  const acquire=vi.fn().mockRejectedValueOnce(gone).mockResolvedValueOnce({asset:privateAsset,release})
+  const attached:unknown[]=[]
+  const slot=new Cinema2UserModelSlot(library,asset=>attached.push(asset),{acquire,resolver:{authorize}} as unknown as Cinema2UserModelCache,()=>()=>{},fallback as never)
+  slot.select(serializeUserModelBinding(binding));expect(attached.at(-1)).toBe(fallback);expect(slot.getSnapshot().status).toBe('loading')
+  const duringLoad=attached.length
+  await flush()
+  // The failure keeps the saved choice and reports it, without attaching the built-in model a second time.
+  expect(slot.getSnapshot()).toMatchObject({status:'missing',binding:serializeUserModelBinding(binding)});expect(attached).toHaveLength(duringLoad);expect(attached).not.toContain(null)
+  slot.select(serializeUserModelBinding(binding),true);await flush();expect(attached.at(-1)).toBe(privateAsset)
+  slot.revalidate();await flush();expect(attached.at(-1)).toBe(fallback);expect(release).toHaveBeenCalledOnce();expect(attached).not.toContain(null)
+  slot.dispose()
 })

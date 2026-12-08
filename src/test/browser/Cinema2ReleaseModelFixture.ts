@@ -106,7 +106,7 @@ export async function captureReleaseModelEditor(variant: Exclude<ReleaseModelVar
       await new Promise(resolve => requestAnimationFrame(resolve))
       const guides = host.querySelector<HTMLButtonElement>('button[aria-label="Floor grid and axis lines"]')
       if (guides?.getAttribute('aria-pressed') === 'true') { guides.click(); continue }
-      const viewport = host.querySelector<HTMLCanvasElement>('canvas[aria-label="3D model viewport"]')
+      const viewport = host.querySelector<HTMLCanvasElement>('canvas[aria-label="Model viewport"]')
       if (viewport && i > 20 && viewport.width > 1 && viewport.height > 1) return { png: viewport.toDataURL('image/png'), stats: record.stats, materials, binding: `user-model:${key}:${version}` }
     }
     throw Error('Model Editor reference viewport did not render')

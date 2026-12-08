@@ -100,13 +100,13 @@ export function ModelLibraryCards({ search, favorites, viewMode, activeId, onSel
     } catch (error) { if (generation.current === token) setError(error instanceof Error ? error.message : 'The model favorite could not be updated.') }
     finally { setBusy(null) }
   }
-  return <section className={`mm-model-library${sectioned ? ' mm-model-library--sectioned' : ''}`} aria-label="3D Models" data-expanded={expanded}>
-    <Collapsible label="3D Models" icon={<AppIcon kind="layers" size={15} />} open={expanded} onOpenChange={setExpanded} bodyClassName="mm-model-group-body">
+  return <section className={`mm-model-library${sectioned ? ' mm-model-library--sectioned' : ''}`} aria-label="Models" data-expanded={expanded}>
+    <Collapsible label="Models" icon={<AppIcon kind="layers" size={15} />} open={expanded} onOpenChange={setExpanded} bodyClassName="mm-model-group-body">
     {searchControl}
     <div className="mm-model-card-scroll" ref={root}>
       {draftId && !favorites && !collectionId && draftName.toLowerCase().includes(search.toLowerCase()) && <div className="mm-model-draft-card" role="status"><AppIcon kind="layers" size={14} /> {draftName} · Draft / Unsaved</div>}
       {error && <DrawerNotice tone="error" title="Model library unavailable" role="alert">{error} <IconChipButton onClick={() => setRefresh(n => n + 1)}>Retry models</IconChipButton></DrawerNotice>}
-      {!loading && !error && !rows.length && <div className="vz-media-page-state">{search ? 'No models match this search.' : 'No saved 3D models.'}</div>}
+      {!loading && !error && !rows.length && <div className="vz-media-page-state">{search ? 'No models match this search.' : 'No saved models.'}</div>}
       {windowed.topSpacer > 0 && <div style={{ height: windowed.topSpacer }} aria-hidden="true" />}
       <div className={grid ? 'vz-media-sheet' : 'vz-media-list mm-model-card-list'} style={cardLayout as CSSProperties}>
         {rows.slice(windowed.startIndex, windowed.endIndex).map(row => {

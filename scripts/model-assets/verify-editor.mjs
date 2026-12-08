@@ -136,7 +136,7 @@ const select=async(label,option)=>{await page.getByRole('combobox',{name:label,e
 const save=async()=>{await page.getByRole('button',{name:'Save Changes',exact:true}).click();await expect.poll(async()=>{const s=await state();if(s.error)throw new Error(s.error);return !s.dirty&&s.status==='ready'},{timeout:30000}).toBe(true)}
 try{
  console.log('Opening fixture');await page.goto('http://127.0.0.1:'+server.httpServer.address().port+'/__model_manager.html')
- console.log('Selecting image');await tab('Images');await page.locator('img[alt="Source SVG"]').first().click();await page.getByRole('button',{name:'Create 3D Model',exact:true}).click();await page.getByRole('button',{name:'Generate 3D Model',exact:true}).click();await ready()
+ console.log('Selecting image');await tab('Images');await page.locator('img[alt="Source SVG"]').first().click();await page.getByRole('button',{name:'Create Model',exact:true}).click();await page.getByRole('button',{name:'Generate Model',exact:true}).click();await ready()
  await page.getByRole('spinbutton',{name:'Depth',exact:true}).fill('0.65');await page.getByRole('spinbutton',{name:'Bevel width',exact:true}).fill('0.02');await ready()
  await select('front material preset','Gold');await ready();await select('side material preset','Clay');await ready()
  await page.getByRole('slider',{name:'front clearcoat',exact:true}).focus();await page.keyboard.press('End');await ready()
@@ -148,7 +148,7 @@ try{
  assert.deepEqual(Object.keys(files).sort(),['glb','source','thumbnail','trace']);assert.equal(Buffer.from(files.glb.data,'base64').readUInt32LE(0),0x46546c67)
  assert.equal(Buffer.from(files.thumbnail.data,'base64').subarray(1,4).toString(),'PNG');assert(Buffer.from(files.thumbnail.data,'base64').length>1000);assert(first.record.geometryStats.source.width>0);assert.equal(first.record.generatorRecipe.materials[0].clearcoat,1);assert.equal(first.record.generatorRecipe.materials[1].opacity,.99)
  await shot('02-saved-info');checks.push('four real artifacts and nonblank WebGL PNG saved; signed GLB independently verified')
- await page.reload();await tab('3D Models');await page.getByRole('button',{name:'Select 3D model Gold emblem',exact:true}).click();await ready();assert.equal((await state()).dirty,false);assert.equal((await state()).recipe.geometry.depth,.65)
+ await page.reload();await tab('Models');await page.getByRole('button',{name:'Select model Gold emblem',exact:true}).click();await ready();assert.equal((await state()).dirty,false);assert.equal((await state()).recipe.geometry.depth,.65)
  await expect(page.getByText('Brand',{exact:true})).toBeVisible();await expect(page.getByText('Brand assets',{exact:true})).toBeVisible();await expect(page.getByRole('switch',{name:'Favorite model',exact:true})).toHaveAttribute('aria-checked','true');checks.push('restart restores recipe, source, favorite, tags and collections')
  await tab('Edit');await page.getByRole('spinbutton',{name:'Depth',exact:true}).fill('1.25');await ready();await select('front material preset','Chrome');await ready();await save();assert.equal(models.get(id).versions.length,2);assert.notEqual(models.get(id).versions[1].files.glb.data,first.files.glb.data)
  await tab('Output');await select('Model version','Version 1');await ready();assert.equal((await state()).recipe.geometry.depth,.65);await select('Model version','Version 2');await ready();assert.equal((await state()).recipe.geometry.depth,1.25);checks.push('immutable versions restore distinct geometry and materials')
@@ -169,9 +169,9 @@ try{
    await expect.poll(async()=>page.evaluate(()=>globalThis.releaseReview.status().cache.heldCount),{timeout:30000}).toBe(1);
   }
   assert.deepEqual(await page.evaluate(()=>globalThis.releaseReview.manager()),{entryCount:0,heldCount:0});
-  await tab('3D Models');await page.getByRole('button',{name:'Select 3D model Gold emblem',exact:true}).click();await ready();assert.equal((await state()).recipe.geometry.depth,1.25);assert.equal((await state()).source,true);
+  await tab('Models');await page.getByRole('button',{name:'Select model Gold emblem',exact:true}).click();await ready();assert.equal((await state()).recipe.geometry.depth,1.25);assert.equal((await state()).source,true);
   checks.push('saved Storage-fixture GLB renders in all six native presets; pinned workspace restore; zero leases after return; source-deleted model remains editable');
  }
- await tab('3D Models');await page.getByRole('button',{name:'Select 3D model Independent copy',exact:true}).click();await ready();await page.getByRole('button',{name:'Delete Media',exact:true}).click();await page.getByRole('button',{name:'Delete',exact:true}).click();await expect.poll(()=>models.has(copy)).toBe(false);checks.push('confirmed model deletion and library invalidation')
+ await tab('Models');await page.getByRole('button',{name:'Select model Independent copy',exact:true}).click();await ready();await page.getByRole('button',{name:'Delete Media',exact:true}).click();await page.getByRole('button',{name:'Delete',exact:true}).click();await expect.poll(()=>models.has(copy)).toBe(false);checks.push('confirmed model deletion and library invalidation')
  assert.deepEqual(errors,[]);await shot('04-library-after-delete');await writeFile(path.join(output,'result.json'),JSON.stringify({passed:true,cloudEndToEnd:'pending; remote persistence is a local HTTP fixture',checks,errors},null,2));console.log('Phase04 browser checks passed:',checks.length,output)
 }catch(error){console.error('Editor state:',await state());if(release)console.error('Cinema state:',JSON.stringify(await page.evaluate(()=>globalThis.releaseReview?.status())));await shot('failure');await writeFile(path.join(output,'failure.html'),await page.content());throw error}finally{await browser.close();await server.close()}

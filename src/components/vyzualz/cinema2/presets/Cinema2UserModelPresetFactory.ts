@@ -39,7 +39,7 @@ export function createCinema2UserModelPreset(kind: Cinema2UserModelPreviewKind):
       description: `Typed 3D text, up to ${CINEMA2_TYPED_MODEL_MAX_CHARACTERS} characters per line and two lines. It dissolves and reforms exactly like the model, and a change lands on the next beat.`,
     })
     return [
-      parameter('contentType', 'Content', 'enum', 'model', 'design', { exposure: 'hidden', order: 0, options: [{ value: 'model', label: '3D Model' }, { value: 'text', label: 'Typed Text' }], description: 'Which content is on stage: the 3D model or the typed text. The other stays saved.' }),
+      parameter('contentType', 'Content', 'enum', 'model', 'design', { exposure: 'hidden', order: 0, options: [{ value: 'model', label: 'Model' }, { value: 'text', label: 'Typed Text' }], description: 'Which content is on stage: the model or the typed text. The other stays saved.' }),
       line('text', 'Line 1', CINEMA2_TYPED_MODEL_DEFAULT_TEXT, 0),
       line('line2', 'Line 2', '', 1),
       parameter('font', 'Font', 'enum', 'anton', 'design', { order: 2, metadata: { sourceInput: 'font' }, visibleWhen: typed, options: CINEMA2_TYPED_MODEL_FONTS.map(value => ({ value, label: value === 'anton' ? 'Anton' : 'STAGELESS' })), description: 'The bundled letter outlines used for typed text.' }),

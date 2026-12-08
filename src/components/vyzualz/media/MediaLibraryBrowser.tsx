@@ -237,7 +237,7 @@ const MANAGER_FILTERS: { key: MediaLibraryFilter; label: string }[] = [
   { key: 'all',         label: 'All Visuals' },
   { key: 'tracks',      label: 'Audio Tracks' },
   { key: 'fonts',       label: 'Fonts' },
-  { key: 'models',      label: '3D Models' },
+  { key: 'models',      label: 'Models' },
   { key: 'collections', label: 'Collections' },
   { key: 'pools',       label: 'Pools' },
   { key: 'favorites',   label: 'Favorites' },
@@ -1460,7 +1460,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
             <span className="vz-coll-breadcrumb-name">{openCollection.name}</span>
             <span className="vz-coll-folder-count">{openCollectionItems.length} {canBrowseModels ? 'images / videos' : openCollectionItems.length === 1 ? 'item' : 'items'}</span>
           </div>
-          {canBrowseModels && <ModelLibraryCards collectionId={openCollectionId} search={debouncedModelSearch} searchControl={renderGroupSearch(modelSearch, setModelSearch, 'Search 3D models', 'models')} favorites={false} viewMode={viewModes.models} activeId={activeModelId} onSelect={onSelectModel!} onSelectBuiltin={onSelectBuiltinModel} sectioned />}
+          {canBrowseModels && <ModelLibraryCards collectionId={openCollectionId} search={debouncedModelSearch} searchControl={renderGroupSearch(modelSearch, setModelSearch, 'Search models', 'models')} favorites={false} viewMode={viewModes.models} activeId={activeModelId} onSelect={onSelectModel!} onSelectBuiltin={onSelectBuiltinModel} sectioned />}
           {renderVisualLibraryGroup((
             (loading || refreshing) && openCollectionItems.length === 0 ? <MediaLibrarySkeleton viewMode={viewMode} /> : openCollectionItems.length === 0 ? (
             <div className="vz-media-grid">
@@ -1708,7 +1708,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
       <MediaStatusBar includeAudio={isManager} />
 
       <div className="vz-media-scroll" ref={scrollRef}>
-        {canBrowseModels && ['all', 'favorites', 'models'].includes(libraryFilter) && <ModelLibraryCards search={debouncedModelSearch} searchControl={renderGroupSearch(modelSearch, setModelSearch, 'Search 3D models', 'models')} favorites={libraryFilter === 'favorites'} viewMode={viewModes.models} activeId={activeModelId} onSelect={onSelectModel!} onSelectBuiltin={onSelectBuiltinModel} sectioned />}
+        {canBrowseModels && ['all', 'favorites', 'models'].includes(libraryFilter) && <ModelLibraryCards search={debouncedModelSearch} searchControl={renderGroupSearch(modelSearch, setModelSearch, 'Search models', 'models')} favorites={libraryFilter === 'favorites'} viewMode={viewModes.models} activeId={activeModelId} onSelect={onSelectModel!} onSelectBuiltin={onSelectBuiltinModel} sectioned />}
         {canBrowseModels && libraryFilter === 'models' && <ModelSurfaceLibrary
           activeKey={activeSurfaceKey} onSelect={onSelectSurface}
           materials={{ search: materialSearch, viewMode: viewModes.materials, searchControl: renderGroupSearch(materialSearch, setMaterialSearch, 'Search materials', 'materials') }}

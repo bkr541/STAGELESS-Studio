@@ -43,7 +43,7 @@ export function ModelEditorStage() {
     try { renderer = new WebGLRenderer({ antialias: true, powerPreference: 'low-power', preserveDrawingBuffer: true }) }
     catch { setError('WebGL is unavailable. Enable hardware acceleration or retry the viewport.'); return }
     setError(null)
-    const canvas = renderer.domElement; canvas.setAttribute('aria-label', '3D model viewport'); canvas.setAttribute('role', 'img'); canvas.tabIndex = 0
+    const canvas = renderer.domElement; canvas.setAttribute('aria-label', 'Model viewport'); canvas.setAttribute('role', 'img'); canvas.tabIndex = 0
     host.appendChild(canvas); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true
     scene.background = new Color('#10181d')
     const controls = new OrbitControls(camera, canvas); controls.enableDamping = false; controls.screenSpacePanning = true
@@ -225,7 +225,7 @@ export function ModelEditorStage() {
       environment?.dispose(); pmrem.dispose(); key.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove()
     }
   }, [hasModel, epoch, sessionKey])
-  return <section className="mm-model-stage" aria-label="3D model editor">
+  return <section className="mm-model-stage" aria-label="Model editor">
     <div className="mm-model-canvas" ref={root} />
     {hasModel && <IconChipButton className="mm-model-guides-toggle" tone={showGuides ? 'primary' : 'default'} aria-label="Floor grid and axis lines" aria-pressed={showGuides}
       title={showGuides ? 'Hide floor grid and lines' : 'Show floor grid and lines'} icon={<AppIcon kind="grid" size={14} />} onClick={toggleGuides} />}
