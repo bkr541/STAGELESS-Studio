@@ -23,7 +23,7 @@ export function createPressureShell(library: Cinema2ThreeLibrary, source: Three.
   if (Math.min(half.x, half.y, half.z) < .001) return null
   const sites = PRESSURE_SITES.map(site => new T.Vector3(...site))
   const index = g.getIndex(), count = index?.count ?? pos.count
-  const read = (i: number): Vertex => ({ p: new T.Vector3().fromBufferAttribute(pos, i), n: new T.Vector3().fromBufferAttribute(normal, i), uv: new T.Vector2().fromBufferAttribute(uv, i) })
+  const read = (i: number): Vertex => ({ p: new T.Vector3().fromBufferAttribute(pos, i), n: new T.Vector3().fromBufferAttribute(normal, i), uv: new T.Vector2(uv.getX(i), uv.getY(i)) })
   const normalized = (p: Three.Vector3) => p.clone().sub(center).divide(half)
   const panels: PressurePanel[] = []
   let bytes = 0

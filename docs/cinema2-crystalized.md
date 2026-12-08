@@ -157,3 +157,9 @@ The production-canvas acceptance passed with no browser/shader/render errors;
 the center-crystal comparison held steady while the floor lighting continued
 independently. Focused ESLint and diff whitespace checks passed. No commit was
 requested or created.
+
+Pressure-shell UV reads use attribute component accessors for both regular and
+interleaved model buffers. This avoids the narrower Three.js `Vector2` helper
+type that blocked deployment compilation, while preserving authored UVs and
+cached source geometry. Regression coverage includes interleaved UVs with a
+nonzero offset and padding.

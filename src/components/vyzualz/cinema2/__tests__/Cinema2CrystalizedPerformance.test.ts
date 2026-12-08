@@ -177,21 +177,33 @@ describe('PRESSURE visual contract', () => {
     expect(advancePressure(held, { ...input, response: 0 })).toEqual(emptyPressure())
   })
 
-  it('creates independent mineral panels with finite authored UVs and preserves the source geometry', async () => {
+  it.each(['regular', 'interleaved'] as const)('creates independent mineral panels with %s authored UVs and preserves the source geometry', async layout => {
     const library = await loadCinema2ThreeLibrary()
     const geometry = new THREE.BoxGeometry(2, 4, 2)
+    if (layout === 'interleaved') {
+      const uv = geometry.getAttribute('uv')
+      const data = new Float32Array(uv.count * 4)
+      for (let i = 0; i < uv.count; i++) data.set([99, uv.getX(i), uv.getY(i), 99], i * 4)
+      geometry.setAttribute('uv', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(data, 4), 2, 1))
+    }
     const material = new THREE.MeshStandardMaterial()
     const coreMaterial = material.clone()
     const mesh = new THREE.Mesh(geometry, material)
     const original = Array.from(geometry.getAttribute('position').array)
+    const originalUvs = Array.from(geometry.getAttribute('uv').array)
     const shell = createPressureShell(library, mesh, coreMaterial)
     expect(shell).not.toBeNull()
     expect(shell!.panels).toHaveLength(8)
     expect(shell!.core.geometry).toBe(geometry)
     expect(Array.from(geometry.getAttribute('position').array)).toEqual(original)
+    expect(Array.from(geometry.getAttribute('uv').array)).toEqual(originalUvs)
     for (const panel of shell!.panels) {
       expect(panel.mesh.geometry).not.toBe(geometry)
       for (const name of ['position', 'normal', 'uv']) expect(Array.from(panel.mesh.geometry.getAttribute(name).array).every(Number.isFinite)).toBe(true)
+      for (const value of panel.mesh.geometry.getAttribute('uv').array) {
+        expect(value).toBeGreaterThanOrEqual(0)
+        expect(value).toBeLessThanOrEqual(1)
+      }
       expect(panel.direction.y).toBeGreaterThanOrEqual(0)
       panel.mesh.geometry.dispose()
     }
