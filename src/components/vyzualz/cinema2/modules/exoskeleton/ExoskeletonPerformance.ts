@@ -5,7 +5,7 @@ import { Cinema2BeatClock } from '../Cinema2BeatClock'
 import { Cinema2MainframePatternController, createCinema2MainframePatternCycle } from '../mainframe/Cinema2MainframePatternController'
 import { Cinema2PatternAutoPerformance } from '../mainframe/Cinema2PatternAutoPerformance'
 import type { Cinema2ModuleParameterReadFacet, Cinema2ModuleUpdateContext } from '../Cinema2ModuleContracts'
-import { EXOSKELETON_PALETTE, EXOSKELETON_PATTERNS, type ExoskeletonPattern } from './ExoskeletonGeometry'
+import { EXOSKELETON_PALETTE, EXOSKELETON_PATTERNS, cyclotronOrbitRate, type ExoskeletonPattern } from './ExoskeletonGeometry'
 
 export class ExoskeletonPerformance {
   private readonly clock=new Cinema2BeatClock()
@@ -16,7 +16,7 @@ export class ExoskeletonPerformance {
   private lastTimestamp:number|null=null;private lastRevision:number|null=null;private lastAuto=false;private suppressEvent:string|null=null;private lastSavedChange=false;private lastSavedTrigger:Cinema2AfterhoursTriggerId='bar4'
   previousPattern:ExoskeletonPattern='armor';patternBlend=1
   private params:Cinema2ModuleParameterReadFacet|null=null
-  phase=0;routePhase=0;pattern:ExoskeletonPattern='armor';basePattern:ExoskeletonPattern='armor'
+  phase=0;routePhase=0;orbitPhase=0;pattern:ExoskeletonPattern='armor';basePattern:ExoskeletonPattern='armor'
   constructor(sample:(i:number)=>number){this.controller=new Cinema2MainframePatternController(createCinema2MainframePatternCycle(sample,EXOSKELETON_PATTERNS.map(p=>p.value)),'armor')}
   n(key:string,fallback:number,min=0,max=1){const v=this.params?.get(key);return typeof v==='number'&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):fallback}
   text(key:string,fallback:string){const v=this.params?.get(key);return typeof v==='string'?v:fallback}
@@ -24,7 +24,7 @@ export class ExoskeletonPerformance {
   color(key:keyof typeof EXOSKELETON_PALETTE):readonly number[]{const v=this.params?.get(key);return Array.isArray(v)&&v.length===4&&v.every(c=>typeof c==='number'&&Number.isFinite(c))?v:EXOSKELETON_PALETTE[key]}
   get model(){return this.params?.get('userModel')??DEFAULT_MODEL_BINDING}
   get safety(){const value=this.text('motion-safety','reduced');return value==='lockoff'?0:value==='reduced'?.45:1}
-  get inputs(){const intensity=this.n('intensity',.75);return {pattern:this.pattern,previousPattern:this.previousPattern,blend:this.patternBlend,opening:this.n('plate-opening',.55),travel:this.n('deployment-travel',.45),kick:this.n('kick',0)*intensity,snare:this.n('snare',0)*intensity,bass:(this.n('sub',0)+this.n('bass',0))*.5*intensity,mid:this.n('mid',0)*intensity,build:this.n('build',0)*intensity,drop:this.n('drop',0)*intensity*(.7+.3*this.n('impact',0)),vocal:this.n('vocal',0),safety:this.safety}}
+  get inputs(){const intensity=this.n('intensity',.75);return {orbitPhase:this.orbitPhase,pattern:this.pattern,previousPattern:this.previousPattern,blend:this.patternBlend,opening:this.n('plate-opening',.55),travel:this.n('deployment-travel',.45),kick:this.n('kick',0)*intensity,snare:this.n('snare',0)*intensity,bass:(this.n('sub',0)+this.n('bass',0))*.5*intensity,mid:this.n('mid',0)*intensity,build:this.n('build',0)*intensity,drop:this.n('drop',0)*intensity*(.7+.3*this.n('impact',0)),vocal:this.n('vocal',0),safety:this.safety}}
   update({frame,parameters}:Cinema2ModuleUpdateContext){
     this.params=parameters
     const time=frame.transport?.timeSec??frame.audio?.upstream.timeSec??frame.elapsedTimeSec
@@ -34,7 +34,7 @@ export class ExoskeletonPerformance {
     const delta=Math.min(.1,Math.max(0,idle&&this.lastTimestamp!==null?(frame.timestampMs-this.lastTimestamp)/1000:frame.deltaTimeSec))
     this.lastTimestamp=frame.timestampMs
     const reset=identity!==this.identity||(this.lastTime!=null&&(time<this.lastTime-.035||time-this.lastTime>Math.max(1,frame.deltaTimeSec*6)))
-    if(reset){this.clock.reset();this.resolver.reset();this.controller.reset();this.auto.reset();this.lastBeat=null;this.phase=0;this.routePhase=0;this.suppressEvent=null;this.patternBlend=1}
+    if(reset){this.clock.reset();this.resolver.reset();this.controller.reset();this.auto.reset();this.lastBeat=null;this.phase=0;this.routePhase=0;this.orbitPhase=0;this.suppressEvent=null;this.patternBlend=1}
     const timingFrame={...frame,deltaTimeSec:active||idle?delta:0,...(frame.transport?{transport:{...frame.transport,animationActive:active||idle}}:{})}
     const beat=this.clock.update(timingFrame,parameters.get('bpm-sync')!==false&&frame.transport?.bpmSync!==false,90).beats
     const authored=EXOSKELETON_PATTERNS.find(p=>p.value===parameters.get('pattern'))?.value??'armor'
@@ -63,9 +63,13 @@ export class ExoskeletonPerformance {
     if(this.lastBeat!==null&&this.safety>0&&(active||idle)){
       const beatDelta=Math.max(0,Math.min(1,beat-this.lastBeat));this.phase+=beatDelta*this.n('motion-rate',1,.25,2)*(active?1:.67);this.routePhase=(this.routePhase+beatDelta*this.n('relay-rate',1,.25,2)*.25)%1
       this.patternBlend=Math.min(1,this.patternBlend+delta*2.5)
+      const blend=this.patternBlend*this.patternBlend*(3-2*this.patternBlend)
+      const rate=cyclotronOrbitRate(this.previousPattern)+(cyclotronOrbitRate(this.pattern)-cyclotronOrbitRate(this.previousPattern))*blend
+      const audio=this.inputs
+      this.orbitPhase+=beatDelta*Math.PI/16*rate*this.n('motion-rate',1,.25,2)*this.safety*(active?1:.67)*(1+.65*audio.bass+.55*audio.build+.30*audio.drop)*(1-.30*audio.vocal)
     }
     this.lastRevision=revision;this.lastAuto=automatic;this.lastSavedChange=savedChange;this.lastSavedTrigger=trigger
     this.identity=identity;this.lastTime=time;this.lastBeat=beat;this.lastPattern=authored;this.wasPlaying=active
   }
-  inspect(){return {...this.resolver.inspect(),activePattern:this.pattern,basePattern:this.basePattern,patternBlend:this.patternBlend,phase:this.phase,routePhase:this.routePhase}}
+  inspect(){return {...this.resolver.inspect(),activePattern:this.pattern,basePattern:this.basePattern,patternBlend:this.patternBlend,phase:this.phase,routePhase:this.routePhase,orbitPhase:this.orbitPhase}}
 }
