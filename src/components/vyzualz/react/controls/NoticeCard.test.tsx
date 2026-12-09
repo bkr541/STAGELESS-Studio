@@ -29,7 +29,7 @@ it('preserves authored explanations, rich content, and notice actions', async ()
     Reconnect <strong>your audio device</strong> and retry.
   </NoticeCard>))
   expect(container.querySelector('.dv-notice-body')?.textContent).toBe('Reconnect your audio device and retry.')
-  expect(container.querySelector('.dv-notice-dismiss')?.classList.contains('dv-icon-chip')).toBe(true)
+  expect(container.querySelector('.dv-notice-dismiss')?.classList.contains('dv-icon-chip')).toBe(false)
   expect(container.querySelector('.dv-notice-open')?.classList.contains('dv-icon-chip')).toBe(true)
   await act(async () => { container.querySelector<HTMLButtonElement>('.dv-notice-dismiss')!.click(); container.querySelector<HTMLButtonElement>('.dv-notice-open')!.click() })
   expect(dismiss).toHaveBeenCalledOnce()
@@ -48,6 +48,14 @@ it('lays the card out in two columns: icon and title over the description on the
   expect(card.querySelector('.dv-notice-body')?.textContent).toBe('Sync to bring in new tracks.')
   await act(async () => side.querySelector<HTMLButtonElement>('.dv-notice-action button')!.click())
   expect(sync).toHaveBeenCalledOnce()
+})
+it('draws every action button as the regular uncoloured chip, whatever tone or class its producer gave it', async () => {
+  await act(async () => root.render(<NoticeCard title="Newer export" action={<IconChipButton tone="primary">Sync now</IconChipButton>}>
+    Text <IconChipButton tone="primary">Retry</IconChipButton><IconChipButton className="dv-icon-chip--danger">Discard</IconChipButton>
+  </NoticeCard>))
+  const chips = [...container.querySelectorAll('.dv-notice-action .dv-icon-chip')]
+  expect(chips).toHaveLength(3)
+  for (const chip of chips) expect(chip.className).not.toMatch(/--primary|--danger/)
 })
 it('lifts buttons a producer wrote into the description into the right column, in order, and drops a wrapper left empty', async () => {
   const retry = vi.fn()

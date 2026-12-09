@@ -512,6 +512,16 @@ label:has(> .dv-icon-morph-checkbox) {
 .dv-notice-side { grid-area: side; align-self: stretch; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; min-width: 32px; }
 .dv-notice-side-top:not(:empty) { margin-bottom: 6px; }
 .dv-notice-side-bottom:not(:empty) { margin-top: 6px; }
+/* Action buttons are never coloured: the primary and danger chip treatments fall back to the regular chip look inside a card. */
+.dv-notice-action .dv-icon-chip.dv-icon-chip {
+  border-color: rgba(154, 178, 188, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(196, 207, 211, 0.7);
+}
+.dv-notice-action .dv-icon-chip.dv-icon-chip:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(232, 244, 248, 0.9);
+}
 .dv-notice-action { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
 
 /* The details arrow at the bottom of the right column; the details open below the description, so the arrow does not move. */
@@ -526,6 +536,24 @@ label:has(> .dv-icon-morph-checkbox) {
   color: var(--dv-notice-tone);
   cursor: pointer;
 }
+
+/* The close button is a bare icon, like the icons in the header toolbar groups: no border, no fill, grey ink that brightens on hover. */
+.dv-notice-dismiss {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: rgba(196, 207, 211, 0.62);
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+.dv-notice-dismiss:hover { color: #e8f4f8; }
+.dv-notice-dismiss:focus-visible { outline: 1px solid var(--dv-notice-tone); outline-offset: 2px; }
 .dv-notice-details-toggle .app-icon { transition: transform 160ms ease; }
 .dv-notice-details-toggle[aria-expanded='true'] .app-icon { transform: rotate(180deg); }
 .dv-notice-details-toggle:hover { color: var(--color-text-strong, rgba(245, 248, 250, 0.94)); }

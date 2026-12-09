@@ -68,6 +68,13 @@ export function extractNoticeActions(node: ReactNode, actions: ReactNode[] = [])
   return { rest, actions }
 }
 
+/** Every action button on a card is the regular, uncoloured chip: a producer's `tone="primary"` (or a primary / danger class) is dropped here, and the CSS keeps any other button neutral too. */
+function quietNoticeAction(node: ReactNode): ReactNode {
+  if (!isValidElement<{ tone?: string; className?: string }>(node) || node.type !== IconChipButton) return node
+  const className = (node.props.className ?? '').split(/\s+/).filter(name => name && name !== 'dv-icon-chip--primary' && name !== 'dv-icon-chip--danger').join(' ')
+  return cloneElement(node, { tone: 'default', className: className || undefined })
+}
+
 const FALLBACK_COPY: Record<NoticeCardTone, { title: string; body: string }> = {
   info: { title: 'Status update', body: 'Review the related workspace for details about this status.' },
   success: { title: 'Action completed', body: 'The requested action completed successfully.' },
@@ -119,11 +126,11 @@ export function NoticeCard({
       {details && detailsOpen && <div id={detailsId} className="dv-notice-details">{details}</div>}
       <div className="dv-notice-side">
         <div className="dv-notice-side-top">
-          {onDismiss && <IconChipButton className="dv-notice-dismiss" onClick={onDismiss} aria-label={dismissLabel} icon={<AppIcon kind="close" size={12} />} />}
+          {onDismiss && <button type="button" className="dv-notice-dismiss" onClick={onDismiss} aria-label={dismissLabel} title={dismissLabel}><AppIcon kind="close" size={16} color="currentColor" /></button>}
         </div>
         <div className="dv-notice-action">
-          {action}
-          {actions}
+          {quietNoticeAction(action)}
+          {actions.map(quietNoticeAction)}
           {onOpen && <IconChipButton className="dv-notice-open" onClick={onOpen} aria-label={openLabel} title={openLabel} icon={<AppIcon kind="open" size={12} />} />}
         </div>
         <div className="dv-notice-side-bottom">
