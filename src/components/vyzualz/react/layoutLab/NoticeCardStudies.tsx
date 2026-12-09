@@ -23,22 +23,23 @@ const noop = () => undefined
 
 const tone = (chip: string) => (chip.startsWith('*') ? 'primary' : 'default') as 'primary' | 'default'
 const label = (chip: string) => chip.replace(/^\*/, '')
-const Chip = ({ chip, className }: { chip: string; className?: string }) => <IconChipButton tone={tone(chip)} className={className} onClick={noop}>{label(chip)}</IconChipButton>
+/** A plain function, not a component: the producers write `<IconChipButton>` straight into the card's children, which is what the card lifts into its right column. */
+const chipButton = (chip: string, className?: string) => <IconChipButton key={chip} tone={tone(chip)} className={className} onClick={noop}>{label(chip)}</IconChipButton>
 
 /** The body children laid out the way the producing component writes them. */
 function renderBody(entry: NoticeEntry) {
   const chips = entry.chips ?? []
   const lines = [entry.body, ...(entry.more ?? [])]
-  const inline = chips.map(chip => <Fragment key={chip}>{!entry.tight && ' '}<Chip chip={chip} /></Fragment>)
+  const inline = chips.map(chip => <Fragment key={chip}>{!entry.tight && ' '}{chipButton(chip)}</Fragment>)
   switch (entry.layout) {
     case 'conflict': // MediaUploadModal: <p>…</p><div className="mum-conflict-actions">…</div>
-      return <><p>{entry.body}</p><div className="mum-conflict-actions">{chips.map(chip => <Chip key={chip} chip={chip} />)}</div></>
+      return <><p>{entry.body}</p><div className="mum-conflict-actions">{chips.map(chip => chipButton(chip))}</div></>
     case 'importActions': // AiLyricExtractor: text, then <div className="lmv-import-actions">
-      return <>{entry.body}<div className="lmv-import-actions">{chips.map(chip => <Chip key={chip} chip={chip} />)}</div></>
+      return <>{entry.body}<div className="lmv-import-actions">{chips.map(chip => chipButton(chip))}</div></>
     case 'actionRow': // HeadlinerWorkspace: <div>text</div><div className="rv-ctrl-action-row">
-      return <><div>{entry.body}</div><div className="rv-ctrl-action-row">{chips.map(chip => <Chip key={chip} chip={chip} />)}</div></>
+      return <><div>{entry.body}</div><div className="rv-ctrl-action-row">{chips.map(chip => chipButton(chip))}</div></>
     case 'overrideFlag': // CanvasOverrideStatus
-      return <div className="rv-canvas-override-flag__content"><span className="rv-canvas-override-flag__message">{entry.body}</span>{chips.map(chip => <Chip key={chip} chip={chip} className="rv-canvas-override-flag__action" />)}</div>
+      return <div className="rv-canvas-override-flag__content"><span className="rv-canvas-override-flag__message">{entry.body}</span>{chips.map(chip => chipButton(chip, 'rv-canvas-override-flag__action'))}</div>
     case 'paragraphs':
       return <>{lines.map(line => <p key={line}>{line}</p>)}{inline}</>
     case 'rows':
@@ -51,7 +52,13 @@ function renderBody(entry: NoticeEntry) {
 /** The card exactly as the Notifications drawer draws it: production NoticeCard in the drawer's own card slot. */
 function DrawerCard({ entry }: { entry: NoticeEntry }) {
   return (
-    <div className="ll-notice-panel">
+    <div className="ll-notice-window">
+      <aside className="vz-notifications-drawer ll-notice-drawer" aria-label="Notifications">
+        <header className="vz-notifications-header">
+          <span>Notifications</span>
+          <button type="button" className="vz-notifications-close" tabIndex={-1} aria-hidden="true"><AppIcon kind="close" size={12} /></button>
+        </header>
+        <div className="vz-notifications-list">
       <div className="vz-notifications-card">
         <NoticeCard
           tone={entry.tone}
@@ -67,6 +74,8 @@ function DrawerCard({ entry }: { entry: NoticeEntry }) {
           {renderBody(entry)}
         </NoticeCard>
       </div>
+        </div>
+      </aside>
     </div>
   )
 }

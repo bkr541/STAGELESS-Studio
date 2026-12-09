@@ -25,11 +25,14 @@ samples and Option B's compact variants now include authored supporting text.
 Optional media-save failures, HEADLINER camera detail and unavailable Cinematic
 Worlds mapping reasons have context-specific copy when their message is absent.
 
-### Action and details
+### Card layout, action and details
 
-- `action`: a button for what the notice asks (an icon chip), on the same row as the supporting text, at the right edge.
-- `details`: for a problem with specifics behind it. The card shows **Show Details** at its bottom right; it opens that card downward
-  (**Hide Details** closes it) with labelled facts (`NoticeDetailList`). Cinema's media failure uses it: for each failed slot, the
+Every `NoticeCard` has two columns (`canonicalControls.css`, `.dv-notice`).
+
+- **Left:** the icon and title on top, then the description, then the details when they are open. The divider above the details runs the full width of the card (both columns), and the details are indented 14px.
+- **Right:** the close button (`onDismiss`) at the top, the card's buttons in the middle, and the details arrow at the bottom. The column keeps the width of one button on every card, so text wraps at the same width everywhere. The close button is always visible (it used to appear only on hover).
+- `action`: a button for what the notice asks (an icon chip). It goes in the middle of the right column, with `onOpen`'s chip. Buttons a producer wrote into the description as `IconChipButton` (a Retry chip after the text, a Save chip in a button wrapper) are lifted into the same place, in order, by `extractNoticeActions`; a wrapper left empty is dropped. Only plain HTML elements and fragments are searched, so a chip inside another component stays in the description. New cards should pass their button as `action`.
+- `details`: for a problem with specifics behind it. The card shows a down arrow at the bottom of the right column (accessible name **Show Details**, **Hide Details** when open, and the arrow turns up); the details open below the description with labelled facts (`NoticeDetailList`). Cinema's media failure uses it: for each failed slot, the
   media, what is showing instead, the recorded error, and the scene (`describeCinema2MediaFailureDetails`).
 
 ## State review

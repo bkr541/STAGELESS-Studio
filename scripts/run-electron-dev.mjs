@@ -1,5 +1,6 @@
 import { spawn, execFileSync } from 'node:child_process'
-import { constants, cpSync, existsSync, mkdirSync, realpathSync, renameSync, rmSync } from 'node:fs'
+import { constants, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { selectDevServerUrl } from './electron-dev-port.mjs'
@@ -116,6 +117,41 @@ function hasContinuityCameraKey(plistPath) {
   }
 }
 
+const APP_ICON_PNG = path.join(process.cwd(), 'electron', 'assets', 'app-icon.png')
+
+/** True while the shell's icon file is still Electron's own, so a shell built before the STAGELESS icon was applied is rebuilt once. */
+function hasStockElectronIcon(appPath) {
+  try {
+    const stockIcns = path.join(path.dirname(path.dirname(path.dirname(stockElectronBinary))), 'Contents', 'Resources', 'electron.icns')
+    return readFileSync(path.join(appPath, 'Contents', 'Resources', 'electron.icns')).equals(readFileSync(stockIcns))
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Replaces the shell's icon file with the STAGELESS app icon. macOS shows the bundle's own icon whenever the app is not running
+ * (a pinned Dock item) and while it starts; `app.dock.setIcon` in main.cjs only applies once the app is ready.
+ */
+function applyAppIcon(appPath) {
+  const work = mkdtempSync(path.join(tmpdir(), 'stageless-icon-'))
+  try {
+    const iconset = path.join(work, 'AppIcon.iconset')
+    mkdirSync(iconset)
+    for (const size of [16, 32, 128, 256, 512]) {
+      execFileSync('/usr/bin/sips', ['-z', String(size), String(size), APP_ICON_PNG, '--out', path.join(iconset, `icon_${size}x${size}.png`)], { stdio: 'ignore' })
+      execFileSync('/usr/bin/sips', ['-z', String(size * 2), String(size * 2), APP_ICON_PNG, '--out', path.join(iconset, `icon_${size}x${size}@2x.png`)], { stdio: 'ignore' })
+    }
+    const icns = path.join(work, 'AppIcon.icns')
+    execFileSync('/usr/bin/iconutil', ['-c', 'icns', iconset, '-o', icns], { stdio: 'ignore' })
+    cpSync(icns, path.join(appPath, 'Contents', 'Resources', 'electron.icns'))
+  } catch (error) {
+    console.error(`[electron:dev] Could not apply the STAGELESS icon to the development shell (${error instanceof Error ? error.message : error}); it keeps Electron's icon.`)
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
+}
+
 function resolveElectronBinary() {
   if (process.platform !== 'darwin') return stockElectronBinary
 
@@ -129,7 +165,7 @@ function resolveElectronBinary() {
   const appPath = path.join(cacheRoot, 'STAGELESS Dev.app')
   const binaryPath = path.join(appPath, 'Contents', 'MacOS', 'Electron')
   // A shell prepared before the Continuity Camera key existed is rebuilt once.
-  if (existsSync(binaryPath) && hasContinuityCameraKey(path.join(appPath, 'Contents', 'Info.plist'))) return binaryPath
+  if (existsSync(binaryPath) && hasContinuityCameraKey(path.join(appPath, 'Contents', 'Info.plist')) && !hasStockElectronIcon(appPath)) return binaryPath
 
   mkdirSync(cacheRoot, { recursive: true })
   const stagingPath = path.join(cacheRoot, `STAGELESS Dev.app.preparing-${process.pid}`)
@@ -155,6 +191,7 @@ function resolveElectronBinary() {
   const mainPlist = path.join(stagingPath, 'Contents', 'Info.plist')
   setPlistValue(mainPlist, 'CFBundleName', 'STAGELESS Dev')
   setPlistValue(mainPlist, 'CFBundleDisplayName', 'STAGELESS Dev')
+  applyAppIcon(stagingPath)
 
   rmSync(appPath, { recursive: true, force: true })
   renameSync(stagingPath, appPath)

@@ -435,9 +435,15 @@ label:has(> .dv-icon-morph-checkbox) {
 
 .dv-notice {
   --dv-notice-tone: #4ac7db;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  /* Two columns. Left: the icon and title, then the description, then the details when open. Right: the close button at the top,
+     the card's action buttons in the middle and the details arrow at the bottom. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'hdr side' 'body side' 'details side';
+  grid-template-rows: auto auto 1fr;
+  align-items: start;
+  column-gap: 12px;
+  row-gap: 6px;
   width: 100%;
   min-width: 0;
   padding: 12px 14px 12px 14px;
@@ -459,6 +465,7 @@ label:has(> .dv-icon-morph-checkbox) {
 }
 
 .dv-notice-hdr {
+  grid-area: hdr;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -490,50 +497,50 @@ label:has(> .dv-icon-morph-checkbox) {
   text-transform: capitalize;
 }
 
-.dv-notice-dismiss {
-  opacity: 0;
-  pointer-events: none;
-  flex: 0 0 auto;
-  margin-left: auto;
-  /* It is taller than the title; its hidden space must not push the title down from the card's top edge. */
-  margin-block: -8px;
-}
-
-.dv-notice:hover .dv-notice-dismiss,
-.dv-notice-dismiss:focus-visible {
-  opacity: 1;
-  pointer-events: auto;
-}
-
 /* Not a flex column: children can be plain inline text (a sentence with an
    inline <strong>) or explicit block content (a <p> plus a <button>) — a
    flex column would break the former onto its own line. Block-level
    children still stack normally; the gap between them comes from margin. */
 .dv-notice-body {
+  grid-area: body;
   color: rgba(196, 207, 211, 0.55);
   font: 500 12px/1.5 var(--az-font-data, Inter, system-ui, sans-serif);
 }
 
-/* The supporting text with the notice's action button at the right edge, on one row. */
-.dv-notice-row { display: flex; align-items: center; gap: 12px; }
-.dv-notice-row > .dv-notice-body { flex: 1 1 auto; min-width: 0; }
-/* The small top margin keeps it clear of the dismiss button, which appears above it on hover. */
-.dv-notice-action { display: flex; flex: 0 0 auto; align-items: center; margin-top: 4px; }
+/* The right column. Its three parts stay in the same places on every card: close at the top, buttons centred in the middle, the details arrow at the bottom.
+   The column keeps the width of one button even when a card has none, so the text of every card wraps at the same width. */
+.dv-notice-side { grid-area: side; align-self: stretch; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; min-width: 32px; }
+.dv-notice-side-top:not(:empty) { margin-bottom: 6px; }
+.dv-notice-side-bottom:not(:empty) { margin-top: 6px; }
+.dv-notice-action { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
 
-/* "Show Details" at the card's bottom right; the details open below it, so the toggle does not move. */
-.dv-notice-footer { display: flex; justify-content: flex-end; }
+/* The details arrow at the bottom of the right column; the details open below the description, so the arrow does not move. */
 .dv-notice-details-toggle {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 24px;
   padding: 0;
   border: 0;
   background: none;
   color: var(--dv-notice-tone);
-  font: 700 11px/1.3 var(--az-font-data, Inter, system-ui, sans-serif);
-  letter-spacing: 0.02em;
   cursor: pointer;
 }
-.dv-notice-details-toggle:hover { text-decoration: underline; }
+.dv-notice-details-toggle .app-icon { transition: transform 160ms ease; }
+.dv-notice-details-toggle[aria-expanded='true'] .app-icon { transform: rotate(180deg); }
+.dv-notice-details-toggle:hover { color: var(--color-text-strong, rgba(245, 248, 250, 0.94)); }
 .dv-notice-details-toggle:focus-visible { outline: 1px solid var(--dv-notice-tone); outline-offset: 2px; }
-.dv-notice-details { display: grid; gap: 10px; padding-top: 8px; border-top: 1px solid rgba(154, 178, 188, 0.14); user-select: text; }
+/* The divider above the details runs the full width of the card (both columns); it is drawn by the card, not the details, so it is not cut off at the left column.
+   The details themselves are indented. */
+.dv-notice:has(> .dv-notice-details)::before {
+  content: '';
+  grid-column: 1 / -1;
+  grid-row: 3;
+  align-self: start;
+  height: 1px;
+  background: rgba(154, 178, 188, 0.14);
+}
+.dv-notice-details { grid-area: details; display: grid; gap: 10px; padding: 9px 0 0 14px; user-select: text; }
 .dv-notice-detail-group { display: grid; gap: 6px; }
 .dv-notice-detail-heading { margin: 0; color: rgba(232, 244, 248, 0.72); font: 700 11px/1.3 var(--az-font-data, Inter, system-ui, sans-serif); }
 .dv-notice-details dl { display: grid; gap: 4px; margin: 0; }
@@ -1265,9 +1272,3 @@ label:has(> .dv-icon-morph-checkbox) {
   letter-spacing: 0.04em;
   color: rgba(196, 207, 211, 0.45);
 }
-
-
-/* Navigation actions share the dismiss button's right edge; visual styling
-   comes from IconChipButton for both controls. */
-.dv-notice-actions { display: flex; justify-content: flex-end; }
-.dv-notice-open { flex: 0 0 auto; margin-left: auto; }

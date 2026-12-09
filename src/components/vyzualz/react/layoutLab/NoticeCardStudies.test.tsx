@@ -52,13 +52,13 @@ describe('Layout Lab Notice Cards', () => {
     const cardFor = (source: string, title: string) => [...host.querySelectorAll<HTMLElement>('.ll-notice-cell')]
       .find(cell => cell.querySelector('.ll-notice-source')?.textContent === source && cell.querySelector('.dv-notice-title')?.textContent === title)!
     // Same info tone, with and without the sync action.
-    expect(cardFor('RekordboxSyncPrompt.tsx:27', 'Syncing your Rekordbox library').querySelector('.dv-notice-action')).toBeNull()
+    expect(cardFor('RekordboxSyncPrompt.tsx:27', 'Syncing your Rekordbox library').querySelector('.dv-notice-action button')).toBeNull()
     const sync = cardFor('RekordboxSyncPrompt.tsx:38', 'USB-DJ has a newer Rekordbox export')
     expect(sync.querySelector('.dv-notice-action button')?.textContent).toBe('Sync now')
     expect(sync.querySelector('.dv-notice-dismiss')?.getAttribute('aria-label')).toBe('Not now')
     // Inline chip, only on the variant whose source renders one.
     const videoCards = [...host.querySelectorAll<HTMLElement>('.ll-notice-cell')].filter(cell => cell.querySelector('.dv-notice-title')?.textContent === 'Video unavailable')
-    expect(videoCards.map(cell => cell.querySelector('.dv-notice-body button')?.textContent ?? null)).toEqual([null, 'Retry'])
+    expect(videoCards.map(cell => cell.querySelector('.dv-notice-action button')?.getAttribute('aria-label') ?? null)).toEqual([null, 'Retry'])
     // Show Details only on the Cinema media failures.
     const withDetails = [...host.querySelectorAll('.dv-notice-details-toggle')]
     expect(withDetails).toHaveLength(NOTICE_CATALOG.filter(entry => entry.details).length)
@@ -72,10 +72,12 @@ describe('Layout Lab Notice Cards', () => {
   it('uses the producing components’ own button wrappers, and their rules still match the source stylesheets', async () => {
     await act(async () => root.render(<NoticeCardStudies defaultOpen />))
     const cell = (source: string) => [...host.querySelectorAll<HTMLElement>('.ll-notice-cell')].find(c => c.querySelector('.ll-notice-source')?.textContent === source)!
-    expect(cell('MediaUploadModal.tsx:1569').querySelector('.dv-notice-body > p + .mum-conflict-actions button')).not.toBeNull()
-    expect(cell('AiLyricExtractor.tsx:1034').querySelector('.dv-notice-body > .lmv-import-actions button')).not.toBeNull()
-    expect(cell('HeadlinerWorkspace.tsx:298').querySelector('.dv-notice-body > div + .rv-ctrl-action-row button')).not.toBeNull()
-    expect(cell('ReactCanvasEngineShell.tsx:248').querySelector('.rv-canvas-override-flag__content > .rv-canvas-override-flag__message + button.rv-canvas-override-flag__action')).not.toBeNull()
+    // The producers' wrappers are written as in the source; the card lifts their buttons into its right column and drops a wrapper left empty.
+    for (const source of ['MediaUploadModal.tsx:1569', 'AiLyricExtractor.tsx:1034', 'HeadlinerWorkspace.tsx:298', 'ReactCanvasEngineShell.tsx:248']) {
+      expect(cell(source).querySelector('.dv-notice-body button'), source).toBeNull()
+      expect(cell(source).querySelector('.dv-notice-side .dv-notice-action button'), source).not.toBeNull()
+    }
+    expect(cell('ReactCanvasEngineShell.tsx:248').querySelector('.dv-notice-body > .rv-canvas-override-flag__content > .rv-canvas-override-flag__message')).not.toBeNull()
     const squash = (css: string) => css.replace(/\/\*[^]*?\*\//g, '').replace(/\s+/g, ' ')
     const lab = squash(readFileSync(join(process.cwd(), 'src/components/vyzualz/react/layoutLab/noticeCardStudies.css'), 'utf8'))
     const rules: [string, string][] = [

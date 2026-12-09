@@ -69,7 +69,7 @@ describe('MediaStatusBar mutation recovery', () => {
     }
     mocks.mediaState.retryUploadCleanup = vi.fn()
     act(() => root.render(<MediaStatusBar />))
-    const button = container.querySelector<HTMLButtonElement>('.dv-notice-body button.dv-icon-chip')!
+    const button = container.querySelector<HTMLButtonElement>('.dv-notice-action button.dv-icon-chip')!
     expect(button?.textContent).toBe('Retry cleanup')
     expect(button.classList.contains('vz-media-status-action')).toBe(false)
     act(() => button.click())
@@ -84,7 +84,7 @@ describe('MediaStatusBar mutation recovery', () => {
     act(() => root.render(<MediaStatusBar />))
     expect(container.textContent).toContain('Interrupted upload needs cleanup')
     expect(container.textContent).toContain('Cleaning up “Night Drive”…')
-    const button = container.querySelector<HTMLButtonElement>('.dv-notice-body button.dv-icon-chip')!
+    const button = container.querySelector<HTMLButtonElement>('.dv-notice-action button.dv-icon-chip')!
     expect(button.textContent).toBe('Retrying…')
     expect(button.disabled).toBe(true)
   })

@@ -1,5 +1,5 @@
 import { AppIcon } from '../../../shared/icons/AppIcon'
-import { Children, Fragment, isValidElement, useId, useState, type ReactNode } from 'react'
+import { Children, Fragment, cloneElement, isValidElement, useId, useState, type ReactNode } from 'react'
 import { IconChipButton } from './IconChipButton'
 import './canonicalControls.css'
 
@@ -20,9 +20,9 @@ export interface NoticeCardProps {
   dismissLabel?: string
   onOpen?: () => void
   openLabel?: string
-  /** A button for what the notice asks (an icon chip), shown to the right of the supporting text on the same row. */
+  /** A button for what the notice asks (an icon chip). It sits in the card's right column, between the close button and the details arrow. */
   action?: ReactNode
-  /** More about this specific problem. Adds "Show Details" at the card's bottom right, which opens it downward. */
+  /** More about this specific problem. Adds a down arrow at the bottom of the right column; the details open below the description. */
   details?: ReactNode
   className?: string
   /** Supporting explanation; empty or action-only content receives visible fallback copy. */
@@ -40,6 +40,32 @@ export function hasNoticeText(node: ReactNode): boolean {
     return typeof child.type === 'string' && !['button', 'svg', 'input', 'img', 'select'].includes(child.type)
       && hasNoticeText(child.props.children)
   })
+}
+
+/** True when a node holds anything to show: text other than whitespace, or any element. */
+function hasContent(node: ReactNode): boolean {
+  return Children.toArray(node).some(child => (typeof child === 'string' ? child.trim().length > 0 : true))
+}
+
+/**
+ * The card's buttons live in its right column, so any `IconChipButton` a producer wrote into the supporting content (a Retry chip after the
+ * text, a Save chip in a button wrapper) is lifted out of it, keeping its order; a wrapper left empty is dropped. Only plain HTML elements and
+ * fragments are searched: a chip inside another component stays where it is. New cards should pass their button as `action`.
+ */
+export function extractNoticeActions(node: ReactNode, actions: ReactNode[] = []): { rest: ReactNode[]; actions: ReactNode[] } {
+  const rest: ReactNode[] = []
+  for (const child of Children.toArray(node)) {
+    if (!isValidElement<{ children?: ReactNode }>(child)) { rest.push(child); continue }
+    if (child.type === IconChipButton) { actions.push(child); continue }
+    const searchable = child.type === Fragment || typeof child.type === 'string'
+    if (!searchable || child.props.children == null) { rest.push(child); continue }
+    const before = actions.length
+    const inner = extractNoticeActions(child.props.children, actions).rest
+    if (actions.length === before) { rest.push(child); continue }
+    if (child.type === Fragment) rest.push(...inner)
+    else if (hasContent(inner)) rest.push(cloneElement(child, undefined, inner))
+  }
+  return { rest, actions }
 }
 
 const FALLBACK_COPY: Record<NoticeCardTone, { title: string; body: string }> = {
@@ -81,32 +107,33 @@ export function NoticeCard({
 }: NoticeCardProps) {
   const [detailsOpen, setDetailsOpen] = useState(false)
   const detailsId = useId()
-  const body = <div className="dv-notice-body">{!hasNoticeText(children) && <>{FALLBACK_COPY[tone].body}{' '}</>}{children}</div>
+  const { rest, actions } = extractNoticeActions(children)
+  const body = <div className="dv-notice-body">{!hasNoticeText(rest) && <>{FALLBACK_COPY[tone].body}{' '}</>}{rest}</div>
   return (
     <div className={`dv-notice${className ? ` ${className}` : ''}`} data-tone={tone} role={role} aria-label={ariaLabel}>
       <div className="dv-notice-hdr">
         <span className="dv-notice-icon"><NoticeCardIcon /></span>
         <strong className="dv-notice-title">{hasNoticeText(title) ? title : FALLBACK_COPY[tone].title}</strong>
-        {onDismiss && (
-          <IconChipButton className="dv-notice-dismiss" onClick={onDismiss} aria-label={dismissLabel} icon={<AppIcon kind="close" size={12} />} />
-        )}
       </div>
-      {action ? <div className="dv-notice-row">{body}<div className="dv-notice-action">{action}</div></div> : body}
-      {details && (
-        <>
-          <div className="dv-notice-footer">
-            <button type="button" className="dv-notice-details-toggle" aria-expanded={detailsOpen} aria-controls={detailsId} onClick={() => setDetailsOpen(open => !open)}>
-              {detailsOpen ? 'Hide Details' : 'Show Details'}
-            </button>
-          </div>
-          {detailsOpen && <div id={detailsId} className="dv-notice-details">{details}</div>}
-        </>
-      )}
-      {onOpen && (
-        <div className="dv-notice-actions">
-          <IconChipButton className="dv-notice-open" onClick={onOpen} aria-label={openLabel} title={openLabel} icon={<AppIcon kind="open" size={12} />} />
+      {body}
+      {details && detailsOpen && <div id={detailsId} className="dv-notice-details">{details}</div>}
+      <div className="dv-notice-side">
+        <div className="dv-notice-side-top">
+          {onDismiss && <IconChipButton className="dv-notice-dismiss" onClick={onDismiss} aria-label={dismissLabel} icon={<AppIcon kind="close" size={12} />} />}
         </div>
-      )}
+        <div className="dv-notice-action">
+          {action}
+          {actions}
+          {onOpen && <IconChipButton className="dv-notice-open" onClick={onOpen} aria-label={openLabel} title={openLabel} icon={<AppIcon kind="open" size={12} />} />}
+        </div>
+        <div className="dv-notice-side-bottom">
+          {details && (
+            <button type="button" className="dv-notice-details-toggle" aria-expanded={detailsOpen} aria-controls={detailsId} aria-label={detailsOpen ? 'Hide Details' : 'Show Details'} title={detailsOpen ? 'Hide Details' : 'Show Details'} onClick={() => setDetailsOpen(open => !open)}>
+              <AppIcon kind="chevronDown" size={16} color="currentColor" />
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

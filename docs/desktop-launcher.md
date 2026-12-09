@@ -24,6 +24,13 @@ The launcher sends SIGTERM, waits, force-stops any remaining identified processe
 and confirms they exited before continuing. Failure to inspect or close them
 stops startup rather than launching a second instance.
 
+On macOS the isolated `STAGELESS Dev.app` carries the STAGELESS icon (built from `electron/assets/app-icon.png`
+into the shell's `electron.icns`), so a pinned Dock item and the first moments of a launch no longer show
+Electron's icon; `app.dock.setIcon` in `electron/main.cjs` only applies once the app is ready. A shell built
+before this still has Electron's icon and is rebuilt once on the next launch. If the icon cannot be built, the
+launcher prints a message and the shell keeps Electron's icon (and is rebuilt on every launch). A Dock item
+already pinned may show the old icon until it is removed and pinned again.
+
 Stale STAGELESS Vite processes are stopped only when their working directory and
 Vite command identify this repository. Vanished listeners are skipped; missing
 process metadata no longer causes a fatal port-conflict error. The STAGELESS app check runs independently of which port is occupied. If no port is available in

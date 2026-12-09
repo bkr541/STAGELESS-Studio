@@ -4,6 +4,7 @@ import React, { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { NoticeCard, NoticeDetailList, type NoticeCardTone } from './NoticeCard'
+import { IconChipButton } from './IconChipButton'
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
 beforeEach(() => { container = document.createElement('div'); document.body.append(container); root = createRoot(container) })
@@ -34,24 +35,49 @@ it('preserves authored explanations, rich content, and notice actions', async ()
   expect(dismiss).toHaveBeenCalledOnce()
   expect(open).toHaveBeenCalledOnce()
 })
-it('puts a notice action in the same row as the supporting text, after it', async () => {
+it('lays the card out in two columns: icon and title over the description on the left, close, buttons and details arrow on the right', async () => {
   const sync = vi.fn()
-  await act(async () => root.render(<NoticeCard title="Newer export" action={<button type="button" onClick={sync}>Sync now</button>}>Sync to bring in new tracks.</NoticeCard>))
-  const row = container.querySelector('.dv-notice-row')!
-  expect([...row.children].map(child => child.className)).toEqual(['dv-notice-body', 'dv-notice-action'])
-  expect(row.querySelector('.dv-notice-body')?.textContent).toBe('Sync to bring in new tracks.')
-  await act(async () => row.querySelector<HTMLButtonElement>('.dv-notice-action button')!.click())
+  await act(async () => root.render(<NoticeCard title="Newer export" onDismiss={() => {}} action={<button type="button" onClick={sync}>Sync now</button>} details={<p>More</p>}>Sync to bring in new tracks.</NoticeCard>))
+  const card = container.querySelector('.dv-notice')!
+  expect([...card.children].map(child => child.className)).toEqual(['dv-notice-hdr', 'dv-notice-body', 'dv-notice-side'])
+  expect([...card.querySelector('.dv-notice-hdr')!.children].map(child => child.className)).toEqual(['dv-notice-icon', 'dv-notice-title'])
+  const side = card.querySelector('.dv-notice-side')!
+  expect([...side.children].map(child => child.className)).toEqual(['dv-notice-side-top', 'dv-notice-action', 'dv-notice-side-bottom'])
+  expect(side.querySelector('.dv-notice-side-top .dv-notice-dismiss')).not.toBeNull()
+  expect(side.querySelector('.dv-notice-side-bottom .dv-notice-details-toggle')).not.toBeNull()
+  expect(card.querySelector('.dv-notice-body')?.textContent).toBe('Sync to bring in new tracks.')
+  await act(async () => side.querySelector<HTMLButtonElement>('.dv-notice-action button')!.click())
   expect(sync).toHaveBeenCalledOnce()
 })
-it('offers Show Details at the bottom right, opens that card downward, and closes again', async () => {
+it('lifts buttons a producer wrote into the description into the right column, in order, and drops a wrapper left empty', async () => {
+  const retry = vi.fn()
+  await act(async () => root.render(<NoticeCard title="Media changes were not saved.">
+    <p>Your changes could not be saved.</p>
+    <div className="mum-conflict-actions"><IconChipButton onClick={retry}>Use Server Version</IconChipButton><IconChipButton tone="primary">Retry Save</IconChipButton></div>
+    <div className="flag"><span>Message</span><IconChipButton>Retry</IconChipButton></div>
+    The request failed. <IconChipButton>Refresh</IconChipButton>
+  </NoticeCard>))
+  const body = container.querySelector('.dv-notice-body')!
+  expect(body.querySelector('button')).toBeNull()
+  expect(body.querySelector('.mum-conflict-actions')).toBeNull()
+  expect(body.querySelector('.flag span')?.textContent).toBe('Message') // a wrapper that still has content stays
+  expect(body.textContent).toContain('The request failed.')
+  expect([...container.querySelectorAll('.dv-notice-side .dv-notice-action button')].map(button => button.getAttribute('aria-label'))).toEqual(['Use Server Version', 'Retry Save', 'Retry', 'Refresh'])
+  await act(async () => container.querySelector<HTMLButtonElement>('.dv-notice-action button')!.click())
+  expect(retry).toHaveBeenCalledOnce()
+})
+it('offers a down arrow at the bottom of the right column, opens the details below the description, and closes again', async () => {
   await act(async () => root.render(<NoticeCard title="Cinema" details={<NoticeDetailList groups={[{ heading: 'Night Drive', rows: [{ label: 'Error', value: 'Request failed (404)' }] }]} />}>Cinema is still running.</NoticeCard>))
   const toggle = () => container.querySelector<HTMLButtonElement>('.dv-notice-details-toggle')!
-  expect(toggle().textContent).toBe('Show Details')
+  expect(toggle().textContent).toBe('')
+  expect(toggle().querySelector('[data-app-icon="chevronDown"]')).not.toBeNull()
+  expect(toggle().getAttribute('aria-label')).toBe('Show Details')
   expect(toggle().getAttribute('aria-expanded')).toBe('false')
   expect(container.querySelector('.dv-notice-details')).toBeNull()
-  expect(container.querySelector('.dv-notice')?.lastElementChild?.className).toBe('dv-notice-footer') // the last row of the card
   await act(async () => toggle().click())
-  expect(toggle().textContent).toBe('Hide Details')
+  expect(toggle().getAttribute('aria-label')).toBe('Hide Details')
+  expect(toggle().getAttribute('aria-expanded')).toBe('true')
+  expect([...container.querySelector('.dv-notice')!.children].map(child => child.className)).toEqual(['dv-notice-hdr', 'dv-notice-body', 'dv-notice-details', 'dv-notice-side'])
   expect(container.querySelector('.dv-notice-details')?.textContent).toContain('Request failed (404)')
   expect(container.querySelector('.dv-notice-details')?.id).toBe(toggle().getAttribute('aria-controls'))
   await act(async () => toggle().click())
