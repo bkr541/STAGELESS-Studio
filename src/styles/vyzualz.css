@@ -866,6 +866,24 @@
   font-size: 7px;
 }
 
+/* Media this engine or scene cannot use: the dark cover fills the whole tile; no type chip, no name. */
+.vz-media-card--sheet .vz-media-sheet-unsupported {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border-radius: inherit;
+  background: rgba(5, 10, 18, 0.9);
+  color: rgba(255, 224, 180, 0.9);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: center;
+  pointer-events: none;
+}
+
 .vz-media-thumb {
   width: 100%;
   aspect-ratio: 16/9;

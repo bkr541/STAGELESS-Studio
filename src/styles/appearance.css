@@ -1047,8 +1047,3 @@ body,
 .vsm-build-info dd { margin: 0; color: var(--color-text-strong); font: var(--type-field-value); font-variant-numeric: tabular-nums; }
 .vsm-report { display: grid; gap: 4px; margin-top: 12px; }
 .vsm-report .vsm-settings-actions { margin-top: 8px; }
-
-.vsm-dj-change-actions {
-  display: flex;
-  margin-top: 8px;
-}

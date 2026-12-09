@@ -1,0 +1,429 @@
+import type { NoticeCardTone, NoticeDetailGroup } from '../controls/NoticeCard'
+
+/**
+ * Every notice card the app can put in a page's Notifications drawer, one entry per distinct rendering.
+ * Source of truth for Layout Lab → Notice Cards. Each entry names the file and line that produces it and the condition
+ * that shows it. Text is copied from the source; where the source inserts a runtime value (an error message, a file name,
+ * a count) the entry sets `sample` and shows a representative value in its place.
+ */
+
+export type NoticeGroupId = 'media' | 'react' | 'show' | 'perf' | 'admin' | 'lyric' | 'shared' | 'timeline'
+
+/** How the card reaches the drawer. */
+export type NoticeOrigin =
+  /** `DrawerNotice`: listed for as long as its condition holds, then removed. */
+  | 'registered'
+  /** `notify()` / `PostedNotice`: a one-off message that stays until dismissed (the drawer adds the dismiss chip). */
+  | 'event'
+  /** A fixed card handed straight to the drawer (Track Timeline window). */
+  | 'fixed'
+
+export interface NoticeEntry {
+  group: NoticeGroupId
+  origin: NoticeOrigin
+  /** Where the card is produced, e.g. `media/MediaStatusBar.tsx:84`. */
+  source: string
+  /** The condition that shows it. */
+  when: string
+  tone: NoticeCardTone
+  title: string
+  body: string
+  /** Extra paragraphs under `body`. */
+  more?: string[]
+  /** Chips in the body, after the text. A leading `*` makes the chip primary. */
+  chips?: string[]
+  /** A chip to the right of the text (`action` prop). */
+  action?: string
+  /** The chip's own icon where the source passes one instead of letting the label choose it. */
+  actionIcon?: 'sync'
+  /** `onDismiss` chip label. Events always have one. */
+  dismiss?: string
+  /** `onOpen` chip label. */
+  open?: string
+  details?: NoticeDetailGroup[]
+  /** The text contains a runtime value; a representative value is shown. */
+  sample?: boolean
+  /** How the source lays the body out: bare text (default), every line a `<p>`, every line a `<div>`, or the source's own button wrapper. */
+  layout?: 'paragraphs' | 'rows' | 'conflict' | 'importActions' | 'actionRow' | 'overrideFlag'
+  /** The source puts the chip straight after the text, with no `{' '}` between them. */
+  tight?: boolean
+}
+
+interface Opts { layout?: NoticeEntry['layout']; tight?: boolean; more?: string[]; chips?: string[]; action?: string; actionIcon?: 'sync'; dismiss?: string | true; open?: string; details?: NoticeDetailGroup[]; sample?: boolean }
+
+function make(group: NoticeGroupId, origin: NoticeOrigin, source: string, when: string, tone: NoticeCardTone, title: string, body: string, o: Opts = {}): NoticeEntry {
+  const { dismiss, ...rest } = o
+  return { group, origin, source, when, tone, title, body, ...rest, ...(origin === 'event' ? { dismiss: typeof dismiss === 'string' ? dismiss : 'Dismiss' } : dismiss ? { dismiss: dismiss === true ? 'Dismiss' : dismiss } : {}) }
+}
+const R = (g: NoticeGroupId, source: string, when: string, tone: NoticeCardTone, title: string, body: string, o?: Opts) => make(g, 'registered', source, when, tone, title, body, o)
+const E = (g: NoticeGroupId, source: string, when: string, tone: NoticeCardTone, title: string, body: string, o?: Opts) => make(g, 'event', source, when, tone, title, body, o)
+const F = (g: NoticeGroupId, source: string, when: string, tone: NoticeCardTone, title: string, body: string, o?: Opts) => make(g, 'fixed', source, when, tone, title, body, o)
+
+const SAMPLE_ERROR = 'The request failed with status 500.'
+const SAVE_ERROR = 'The changes could not be saved.'
+
+export const NOTICE_GROUPS: { id: NoticeGroupId; label: string; page: string }[] = [
+  { id: 'media', label: 'Media Library and Media Manager', page: 'Media Manager bell, and any page that opens the Media Library' },
+  { id: 'react', label: 'React view', page: 'React bell' },
+  { id: 'show', label: 'Show Manager', page: 'Show Manager bell' },
+  { id: 'perf', label: 'Performance Manager', page: 'Performance Manager bell' },
+  { id: 'lyric', label: 'Lyric Manager and Track Manager', page: 'Lyric Manager bell' },
+  { id: 'admin', label: 'Admin', page: 'Admin bell' },
+  { id: 'shared', label: 'Audio dock, Settings, dialogs and every page', page: 'The bell of whichever page is open' },
+  { id: 'timeline', label: 'Track Timeline window', page: 'Track Timeline bell' },
+]
+
+const cinemaDetails: NoticeDetailGroup[] = [
+  { heading: '“Spectrum backdrop.mp4”', rows: [
+    { label: 'Slot', value: 'Backdrop' }, { label: 'Media', value: 'Spectrum backdrop.mp4' }, { label: 'Type', value: 'video' },
+    { label: 'Media ID', value: '3f9c2e1a-7b64-4d0e-a2f1-0c5d8e9b1a47' },
+    { label: 'Showing', value: 'Nothing: the media did not load' }, { label: 'Error', value: 'The media file could not be decoded.' },
+  ] },
+  { heading: 'Scene', rows: [{ label: 'Preset ID', value: 'spectrum' }] },
+]
+
+export const NOTICE_CATALOG: NoticeEntry[] = [
+  // ── Media Library and Media Manager ───────────────────────────────────────────────
+  R('media', 'MediaUploadModal.tsx:1569', 'Editing media and the save hit a newer version (conflict)', 'warning', 'Newer media changes are available.', 'This media was changed since you opened it. Your attempted values are still in this form.', { chips: ['Use Server Version', '*Reapply My Changes'], sample: true, layout: 'conflict' }),
+  R('media', 'MediaUploadModal.tsx:1578', 'Editing media and the save failed (no message recorded)', 'error', 'Media changes were not saved.', 'Your media changes could not be saved. Retry to save the values still shown in this form.', { chips: ['*Retry Save'], layout: 'conflict' }),
+  R('media', 'MediaUploadModal.tsx:1578', 'Editing media and the save failed (message recorded)', 'error', 'Media changes were not saved.', SAVE_ERROR, { chips: ['*Retry Save'], sample: true, layout: 'conflict' }),
+  R('media', 'MediaCutoutEditor.tsx:312', 'Select & Remove failed to load', 'error', 'Select & Remove unavailable', 'The cut-out tool could not be loaded.', { sample: true }),
+  R('media', 'MediaEditPanel.tsx:50', 'The media type cannot be edited', 'warning', 'Editing unavailable', 'This media type cannot be edited here.', { sample: true }),
+  R('media', 'MediaEditPanel.tsx:224', 'An edit failed', 'error', 'Edit failed', 'The edit could not be applied.', { sample: true }),
+  R('media', 'MediaLibraryBrowser.tsx:1311', 'A visual library group failed to load', 'error', 'Images unavailable', SAMPLE_ERROR, { chips: ['Retry'], sample: true, tight: true }),
+  R('media', 'MediaLibraryBrowser.tsx:1389', 'Fonts failed to load and none are cached', 'error', 'Font library unavailable', 'The uploaded fonts could not be loaded.', { chips: ['Retry'] }),
+  R('media', 'MediaLibraryBrowser.tsx:1389', 'Fonts failed to load, with an error message', 'error', 'Font library unavailable', 'Fonts could not be read from storage.', { chips: ['Retry'], sample: true }),
+  R('media', 'MediaLibraryBrowser.tsx:1754', 'The library failed to load and nothing is listed', 'error', 'Media library unavailable', SAMPLE_ERROR, { chips: ['Retry'], sample: true }),
+  R('media', 'MediaLibraryBrowser.tsx:1838', 'A bulk action failed', 'error', 'Media action failed', 'Some items could not be moved.', { dismiss: true, sample: true }),
+  R('media', 'MediaManagerInspector.tsx:407, :474, :598', 'Saving media, a track or a font failed', 'error', 'Save failed', SAVE_ERROR, { sample: true }),
+  R('media', 'MediaManagerInspector.tsx:600', 'A font has a parse warning', 'warning', 'Font parsing warning', 'The font file has a malformed name table.', { sample: true }),
+  R('media', 'MediaManagerStage.tsx:216, MediaPreviewModal.tsx:126', 'The preview has no source, link refreshing', 'error', 'Media unavailable', 'Refreshing media link…'),
+  R('media', 'MediaManagerStage.tsx:216, MediaPreviewModal.tsx:126', 'The preview has no source', 'error', 'Media unavailable', 'Media file unavailable'),
+  R('media', 'MediaManagerStage.tsx:218, MediaPreviewModal.tsx:128', 'A video failed, link refreshing', 'error', 'Video unavailable', 'Refreshing media link…'),
+  R('media', 'MediaManagerStage.tsx:218, MediaPreviewModal.tsx:128', 'A video failed to load', 'error', 'Video unavailable', 'Video could not be loaded', { chips: ['Retry'] }),
+  R('media', 'MediaManagerStage.tsx:237, MediaPreviewModal.tsx:155', 'An image failed, link refreshing', 'error', 'Image unavailable', 'Refreshing media link…'),
+  R('media', 'MediaManagerStage.tsx:237', 'The transparent (background-removed) preview failed', 'error', 'Image unavailable', 'The transparent preview could not be loaded'),
+  R('media', 'MediaManagerStage.tsx:237, MediaPreviewModal.tsx:155', 'An image failed to load', 'error', 'Image unavailable', 'Image could not be loaded', { chips: ['Retry'] }),
+  R('media', 'MediaManagerStage.tsx:292', 'The live edit preview faulted', 'warning', 'Live preview unavailable', 'The live preview stopped because the edit could not be rendered.', { sample: true }),
+  R('media', 'MediaStatusBar.tsx:72', 'The library is reloading', 'info', 'Media library refresh', 'Reloading media library…'),
+  R('media', 'MediaStatusBar.tsx:78', 'Cloud storage is not configured', 'warning', 'Cloud storage unavailable', 'Storage not configured — files are local only'),
+  R('media', 'MediaStatusBar.tsx:84', 'A media update hit a conflict', 'warning', 'Media edit needs attention', 'Media edit: This item was changed somewhere else.', { chips: ['Reapply'], dismiss: true, sample: true }),
+  R('media', 'MediaStatusBar.tsx:84', 'A media update failed', 'error', 'Media edit needs attention', 'Media edit: The update could not be saved.', { chips: ['Retry'], dismiss: true, sample: true }),
+  R('media', 'MediaStatusBar.tsx:102', 'A collection reorder hit a conflict', 'warning', 'Collection order needs attention', 'Collection order: The collection was changed somewhere else.', { chips: ['Retry'], dismiss: true, sample: true }),
+  R('media', 'MediaStatusBar.tsx:102', 'A collection reorder failed', 'error', 'Collection order needs attention', 'Collection order: The new order could not be saved.', { chips: ['Retry'], dismiss: true, sample: true }),
+  R('media', 'MediaStatusBar.tsx:116', 'An interrupted upload is waiting for cleanup', 'warning', 'Interrupted upload needs cleanup', '“Spectrum backdrop.mp4” didn’t finish uploading. Retry cleanup removes anything it left in storage.', { chips: ['Retry cleanup'], sample: true }),
+  R('media', 'MediaStatusBar.tsx:116', 'Cleanup is retrying', 'warning', 'Interrupted upload needs cleanup', 'Cleaning up “Spectrum backdrop.mp4”…', { chips: ['Retrying…'], sample: true }),
+  R('media', 'MediaStatusBar.tsx:116', 'Cleanup failed', 'error', 'Interrupted upload needs cleanup', '“Spectrum backdrop.mp4” could not be cleaned up: the cleanup did not finish.', { chips: ['Retry cleanup'], sample: true }),
+  R('media', 'MediaStatusBar.tsx:129', 'Media deletion is in progress', 'info', 'Media deletion', 'Deleting media safely (2/5 objects)…', { sample: true }),
+  R('media', 'MediaStatusBar.tsx:129', 'Media deletion cleanup failed', 'error', 'Media deletion', 'Media deletion cleanup needs attention: Retry the remaining storage objects.', { chips: ['Retry'], tight: true }),
+  R('media', 'MediaStatusBar.tsx:140', 'A delete failed', 'error', 'Delete failed', 'Delete failed: The media item could not be deleted.', { dismiss: true, sample: true }),
+  R('media', 'MediaStatusBar.tsx:146', 'The audio library failed', 'error', 'Audio library error', 'The audio library could not be loaded.', { dismiss: true, sample: true }),
+  R('media', 'MediaStatusBar.tsx:152', 'The media library failed to load', 'error', 'Media library error', SAMPLE_ERROR, { dismiss: true, sample: true }),
+  R('media', 'MediaStatusBar.tsx:158', 'Signed out', 'info', 'Cloud sync unavailable', 'Sign in to sync media to cloud'),
+  R('media', 'ModelEditorInspector.tsx:91', 'The built-in model editor failed', 'error', 'Model unavailable', 'The model could not be opened.', { sample: true }),
+  R('media', 'ModelEditorInspector.tsx:127', 'A texture failed', 'error', 'Texture unavailable', 'The texture could not be loaded.', { sample: true }),
+  R('media', 'ModelEditorInspector.tsx:162', 'Built-in model tags failed, nothing saved yet', 'error', 'Model organization unavailable', 'Tags and collections could not be loaded.', { chips: ['Retry tags and collections'], sample: true, tight: true }),
+  R('media', 'ModelEditorInspector.tsx:162', 'Built-in model tags failed, metadata already saved', 'error', 'Model organization unavailable', 'Tags and collections could not be loaded.', { sample: true }),
+  R('media', 'ModelEditorInspector.tsx:193', 'The foreground preview failed', 'warning', 'Preview unavailable', 'Could not display the latest foreground preview.'),
+  R('media', 'ModelEditorInspector.tsx:340', 'Geometry was cleaned up', 'warning', 'Geometry cleanup', 'Duplicate vertices were merged to keep the mesh watertight.', { sample: true }),
+  R('media', 'ModelEditorInspector.tsx:341', 'A model operation failed, with a save target', 'error', 'Model operation failed', 'The model could not be saved.', { chips: ['Retry Save'], sample: true, tight: true }),
+  R('media', 'ModelEditorInspector.tsx:341', 'A model operation failed during generation, with recovery advice', 'error', 'Model operation failed', 'The geometry could not be generated.', { more: ['Lower the segment count, then try again.'], chips: ['Retry generation'], sample: true, tight: true }),
+  R('media', 'ModelEditorInspector.tsx:341', 'A model geometry update failed', 'error', 'Model operation failed', 'The geometry could not be updated.', { chips: ['Retry geometry update'], sample: true, tight: true }),
+  R('media', 'ModelEditorInspector.tsx:341', 'The model source failed to load', 'error', 'Model operation failed', 'The model source could not be loaded.', { chips: ['Retry source'], sample: true, tight: true }),
+  R('media', 'ModelEditorInspector.tsx:347', 'A bevel warning', 'warning', 'Bevel adjustment', 'Bevel width was reduced to fit the smallest edge.', { sample: true }),
+  R('media', 'ModelEditorInspector.tsx:347', 'A model source warning', 'warning', 'Model source', 'The source mesh has no normals; they were generated.', { sample: true }),
+  R('media', 'ModelEditorStage.tsx:236', 'The 3D viewport failed', 'error', '3D viewport unavailable', 'The 3D viewport could not start on this device.', { chips: ['Retry viewport'], sample: true, tight: true }),
+  R('media', 'ModelEditorStage.tsx:237', 'A GLB download failed', 'error', 'GLB download failed', 'The GLB file could not be created.', { sample: true }),
+  R('media', 'ModelLibraryCards.tsx:108', 'The model library failed to load', 'error', 'Model library unavailable', SAMPLE_ERROR, { chips: ['Retry models'], sample: true, tight: true }),
+  R('media', 'ModelMaterialSelect.tsx:36', 'Materials failed to load', 'error', 'Material unavailable', 'The material list could not be loaded.', { sample: true }),
+  R('media', 'ModelSurfaceStage.tsx:70', 'The surface preview failed', 'error', 'Surface preview unavailable', 'The surface preview could not start.', { chips: ['Retry viewport'], sample: true, tight: true }),
+  E('media', 'MediaUploadModal.tsx:212', 'Fonts finished uploading (one)', 'success', 'Font uploaded', '"Orbitron Bold" was added to your font library.', { sample: true }),
+  E('media', 'MediaUploadModal.tsx:212', 'Fonts finished uploading (several)', 'success', 'Fonts uploaded', '3 fonts were added to your font library.', { sample: true }),
+  E('media', 'MediaUploadModal.tsx:212', 'Models finished importing (one)', 'success', 'Model imported', '"Torus" was added to your Models.', { sample: true }),
+  E('media', 'MediaUploadModal.tsx:212', 'Models finished importing (several)', 'success', 'Models imported', '3 models were added to your Models.', { sample: true }),
+  E('media', 'MediaUploadModal.tsx:212', 'One media item uploaded', 'success', 'Media uploaded', '"backdrop.mp4" was uploaded to your media library.', { sample: true }),
+  E('media', 'MediaUploadModal.tsx:212', 'Several media items uploaded', 'success', 'Media items uploaded', '3 media items were uploaded to your media library.', { sample: true }),
+  E('media', 'MediaUploadModal.tsx:212', 'One audio track uploaded', 'success', 'Audio uploaded', '"Night Drive.mp3" was uploaded to your audio library.', { sample: true }),
+  E('media', 'MediaUploadModal.tsx:212', 'Several audio tracks uploaded', 'success', 'Audio tracks uploaded', '3 audio tracks were uploaded to your audio library.', { sample: true }),
+  E('media', 'MediaLibraryBrowser.tsx:1187', 'One media item deleted', 'success', 'Media deleted', 'The media item was deleted from your media library.'),
+  E('media', 'MediaLibraryBrowser.tsx:1187', 'Several media items deleted', 'success', 'Media items deleted', '3 media items were deleted from your media library.', { sample: true }),
+  E('media', 'MediaLibraryBrowser.tsx:1193', 'A bulk delete finished only in part', 'error', 'Media delete incomplete', '2 of 5 media items were deleted. Try deleting the rest again.', { sample: true }),
+  E('media', 'MediaLibraryBrowser.tsx:1035', 'An audio track was deleted', 'success', 'Track deleted', '"Night Drive" was deleted from your audio library.', { sample: true }),
+  E('media', 'MediaLibraryBrowser.tsx:1212', 'A collection was deleted', 'success', 'Collection deleted', '"Favourites" was deleted. Its media remains in your library.', { sample: true }),
+  E('media', 'MediaLibraryBrowser.tsx:1449, MediaAddToMenu.tsx:155, CollectionEditorModal.tsx:45', 'A collection was created', 'success', 'Collection created', '"Favourites" was added to your collections.', { sample: true }),
+  E('media', 'CollectionEditorModal.tsx:45', 'A collection was renamed or edited', 'success', 'Collection updated', '"Favourites" was updated.', { sample: true }),
+  E('media', 'MediaLibraryBrowser.tsx:1582, MediaAddToMenu.tsx:174', 'A media pool was created', 'success', 'Pool created', '"Opening set" was added to your media pools.', { sample: true }),
+  E('media', 'MediaLibraryBrowser.tsx:1866', 'A media pool was deleted', 'success', 'Pool deleted', '"Opening set" was deleted. Its media remains in your library.', { sample: true }),
+  E('media', 'MediaAddToMenu.tsx:144', 'Media added to a collection', 'success', 'Added to collection', '2 media items were added to "Favourites".', { sample: true }),
+  E('media', 'MediaAddToMenu.tsx:144', 'Media already in the collection (one)', 'info', 'Already in collection', 'That media item is already in "Favourites".', { sample: true }),
+  E('media', 'MediaAddToMenu.tsx:144', 'Media already in the collection (several)', 'info', 'Already in collection', 'Those 3 media items are already in "Favourites".', { sample: true }),
+  E('media', 'MediaAddToMenu.tsx:144', 'Only some media were added to the collection', 'error', 'Add to collection incomplete', '1 media item of 3 was added to "Favourites". Try adding the rest again.', { sample: true }),
+  E('media', 'MediaAddToMenu.tsx:163, :176', 'Media added to a pool', 'success', 'Added to pool', '2 media items were added to "Opening set".', { sample: true }),
+  E('media', 'MediaAddToMenu.tsx:163', 'Media already in the pool (one)', 'info', 'Already in pool', 'That media item is already in "Opening set".', { sample: true }),
+  E('media', 'MediaAddToMenu.tsx:163', 'Media already in the pool (several)', 'info', 'Already in pool', 'Those 3 media items are already in "Opening set".', { sample: true }),
+  E('media', 'MediaAddToMenu.tsx:163', 'Only some media were added to the pool', 'error', 'Add to pool incomplete', '1 media item of 3 was added to "Opening set". Try adding the rest again.', { sample: true }),
+  E('media', 'MediaManagerInspector.tsx:295', 'Media saved', 'success', 'Media saved', 'Changes to "Spectrum backdrop" were saved.', { sample: true }),
+  E('media', 'MediaManagerInspector.tsx:303', 'Media deleted from the inspector', 'success', 'Media deleted', '"Spectrum backdrop" was deleted from your media library.', { sample: true }),
+  E('media', 'MediaManagerInspector.tsx:312', 'Edits saved', 'success', 'Media saved', 'Your edits to "Spectrum backdrop" were saved.', { sample: true }),
+  E('media', 'MediaManagerInspector.tsx:335', 'An edited copy was saved', 'success', 'Copy saved', 'Your edited copy "Spectrum backdrop copy" was added to your media library.', { sample: true }),
+  E('media', 'MediaManagerInspector.tsx:459', 'A track was saved', 'success', 'Track saved', 'Changes to "Night Drive" were saved.', { sample: true }),
+  E('media', 'MediaManagerInspector.tsx:532', 'A font was saved', 'success', 'Font saved', 'Changes to "Orbitron Bold" were saved.', { sample: true }),
+
+  // ── React view ────────────────────────────────────────────────────────────────────
+  R('react', 'Cinema2Stage.tsx:338', 'Cinema failed unrecoverably (no message recorded)', 'error', 'Cinema unavailable', 'Cinema WebGL2 output is unavailable.'),
+  R('react', 'Cinema2Stage.tsx:338, Cinema2Runtime.ts:1080', 'Cinema failed unrecoverably', 'error', 'Cinema unavailable', 'Cinema stopped after an unrecoverable frame failure: The GPU device was lost. Reselect the scene or engine to retry.', { sample: true }),
+  R('react', 'Cinema2Stage.tsx:338', 'Cinema lost its WebGL2 context', 'warning', 'Cinema recovering', 'WebGL2 context lost. Cinema will resume when the context is restored.'),
+  R('react', 'Cinema2Stage.tsx:338', 'Cinema resize failed safely', 'warning', 'Cinema', 'Cinema kept the previous output size because render targets could not be resized safely.'),
+  R('react', 'Cinema2Stage.tsx:338', 'GPU resource budget reached', 'warning', 'Cinema', 'Cinema is running with a constrained render path because the GPU resource budget was reached.'),
+  R('react', 'Cinema2Stage.tsx:338', '3D assets exceed the GPU memory budget', 'warning', 'Cinema', 'Cinema is running above its GPU memory budget because of loaded 3D assets.'),
+  R('react', 'Cinema2Stage.tsx:338', 'A visual module failed', 'warning', 'Cinema', 'Cinema is still running after isolating a failed visual module.'),
+  R('react', 'Cinema2Stage.tsx:338', 'A visual module skips an asset', 'warning', 'Cinema', 'Cinema is still running while a visual module skips an asset it could not load.'),
+  R('react', 'Cinema2Stage.tsx:338', 'A texture failed to load', 'warning', 'Cinema', 'Cinema is still running while an effect skips a texture it could not load.'),
+  R('react', 'Cinema2Stage.tsx:338', 'An effect failed', 'warning', 'Cinema', 'Cinema is still running with a failed effect safely bypassed.'),
+  R('react', 'Cinema2Stage.tsx:338', 'A render pass failed', 'warning', 'Cinema', 'Cinema is still running with a failed render pass isolated safely.'),
+  R('react', 'Cinema2Stage.tsx:338', 'One media source failed (has Show Details)', 'warning', 'Cinema', 'Cinema is still running while “Spectrum backdrop.mp4” failed to load or is unavailable.', { details: cinemaDetails, sample: true }),
+  R('react', 'Cinema2Stage.tsx:338', 'Several media sources failed (has Show Details)', 'warning', 'Cinema', 'Cinema is still running while 2 media sources failed to load or are unavailable: “Spectrum backdrop.mp4”, “Particles”.', { details: cinemaDetails, sample: true }),
+  R('react', 'Cinema2ModelRuntimeNotices.tsx:27', 'A 3D model effect is being prepared', 'warning', 'Model effect preparation', 'The model is being prepared for this effect.', { sample: true }),
+  R('react', 'Cinema2ModelRuntimeNotices.tsx:27', 'A 3D model could not be shown', 'warning', 'The model could not be shown', 'The model file could not be read.', { sample: true }),
+  R('react', 'Cinema2ModelSelector.tsx:101', 'The model list failed to load', 'warning', 'Model unavailable', SAMPLE_ERROR, { chips: ['Retry models'], sample: true, tight: true }),
+  R('react', 'CinematicWorldsControls.tsx:507', 'Ultra quality is requested but unsupported', 'warning', 'Ultra quality unavailable', 'This project requests Ultra, but this device does not meet the safe WebGL2 and CPU threshold. Choose Auto to avoid overload.'),
+  R('react', 'CinematicWorldsControls.tsx:570', 'Audio mappings use unavailable inputs', 'warning', 'Unavailable Music Intelligence inputs', 'Beat data is not available for this track.', { more: ['Only 1 of 3 active audio mappings needs attention.'], sample: true, layout: 'paragraphs' }),
+  R('react', 'CinematicWorldsControls.tsx:594', 'A mapping’s audio source is unavailable (no reason recorded)', 'warning', 'Beat unavailable', 'This audio source is unavailable. Choose another source for this mapping.', { sample: true }),
+  R('react', 'CinematicWorldsControls.tsx:594', 'A mapping’s audio source is unavailable (reason recorded)', 'warning', 'Beat unavailable', 'Beat data is not available for this track.', { sample: true }),
+  R('react', 'LaserDmxRendererDiagnosticsPanel.tsx:35', 'LaserDMX fell back to the 2D renderer', 'warning', 'LaserDMX is using a fallback renderer', 'WebGL is not available on this device.', { sample: true }),
+  R('react', 'LaserDmxRendererDiagnosticsPanel.tsx:35', 'LaserDMX fell back after a context loss, retry allowed', 'warning', 'LaserDMX is using a fallback renderer', 'The graphics context was lost. The graphics context was lost 2 times.', { chips: ['Retry WebGL'], sample: true }),
+  R('react', 'LaserDmxShowDirectorInspector.tsx:770, :996', 'A scanner conversion is ready to review (diagram omitted here)', 'warning', 'Scanner conversion preview', 'Looks like a ring scanner · 82% confidence', { more: ['14 visible · 3 blanked segments'], chips: ['Apply Conversion'], sample: true, layout: 'paragraphs', tight: true }),
+  R('react', 'LaserDmxShowDirectorInspector.tsx:770, :996', 'The scanner conversion is ambiguous', 'warning', 'Scanner conversion preview', 'Looks like a ring scanner · 48% confidence', { more: ['14 visible · 3 blanked segments', 'Review required: conversion is ambiguous.'], chips: ['Apply Conversion'], sample: true, layout: 'paragraphs', tight: true }),
+  R('react', 'LaserDmxShowDirectorInspector.tsx:976', 'Scanner diagnostics were found', 'warning', 'Scanner diagnostics', 'WARNING: Point 4 overlaps point 5.', { more: ['ERROR: Point 9 is outside the scan range.'], sample: true, layout: 'rows' }),
+  R('react', 'LaserDmxShowDirectorInspector.tsx:1057', 'A trigger has timing requirements', 'warning', 'Timing requirements', 'Beat triggers need a track with a beat grid.', { sample: true, layout: 'rows' }),
+  R('react', 'ReactCanvasEngineShell.tsx:248', 'CANVAS media is locked while Auto Select runs', 'warning', 'Media Lock', 'Auto Select can change scenes, but this source stays selected.', { chips: ['Clear'], layout: 'overrideFlag' }),
+  R('react', 'ReactCanvasEngineShell.tsx:642', 'A CANVAS media action gave feedback', 'warning', 'CANVAS media action', 'The item was added to the pool.', { dismiss: true, sample: true }),
+  R('react', 'ReactCanvasEngineShell.tsx:3021', 'CUTBANK fell back from its preferred renderer', 'warning', 'CUTBANK', 'CUTBANK is using the 2D renderer on this device.', { sample: true }),
+  R('react', 'ReactCanvasEngineShell.tsx:3143', 'The active CANVAS media failed to load', 'error', 'CANVAS media could not load', 'The image could not be decoded.', { sample: true }),
+  R('react', 'ReactCanvasEngineShell.tsx:3416', 'Particles fell back from their preferred renderer', 'warning', 'Particle renderer', 'Particles are using the 2D renderer on this device.', { sample: true }),
+  R('react', 'ReactCanvasEngineShell.tsx:3419', 'A direct-image scene fell back from its renderer', 'warning', 'Direct Image', 'This scene is using the 2D renderer on this device.', { sample: true }),
+  R('react', 'ReactCanvasEngineShell.tsx:3422', 'Laser Image FX fell back from its renderer', 'warning', 'Laser Image FX renderer', 'Laser Image FX is using the 2D renderer on this device.', { sample: true }),
+  R('react', 'ReactCanvasEngineShell.tsx:3425', 'Fractures fell back from its renderer', 'warning', 'Fractures renderer', 'Fractures is using the 2D renderer on this device.', { sample: true }),
+  R('react', 'ReactCanvasEngineShell.tsx:4063', 'Pool automation is on with no active pool', 'warning', 'No active Media Pool', 'Activate a Media Pool to start automatic CANVAS rotation.'),
+  R('react', 'ReactCanvasEngineShell.tsx:4066', 'Auto performance is on and the pool is empty', 'warning', 'Performance pool is empty', 'Select media in the left SOURCE panel to build the performance pool.'),
+  R('react', 'ReactCanvasEngineShell.tsx:4175', 'A layer action failed', 'error', 'Layer action failed', 'The layer could not be moved.', { sample: true }),
+  R('react', 'ReactCanvasEngineShell.tsx:5289', 'Particles are on with no active media', 'warning', 'Active media required', 'Particles need an active CANVAS library media item before they can sample pixels and emit from the source.'),
+  R('react', 'CanvasOrchestrationStage.tsx:1001', 'CANVAS show media failed to load (one)', 'error', 'CANVAS show media could not load', 'Failed to load 1 source · The image could not be decoded.', { sample: true }),
+  R('react', 'CanvasOrchestrationStage.tsx:1001', 'CANVAS show media failed to load (several)', 'error', 'CANVAS show media could not load', 'Failed to load 3 sources · The image could not be decoded.', { sample: true }),
+  R('react', 'ReactPersistenceStatus.tsx:31', 'Saving React view changes failed', 'error', 'Changes not safely stored', 'Your latest React view changes could not be saved: Storage quota exceeded.', { chips: ['Retry save'], sample: true }),
+  R('react', 'ReactPersistenceStatus.tsx:31', 'Saving React view changes failed (no reason)', 'error', 'Changes not safely stored', 'Your latest React view changes could not be saved.', { chips: ['Retry save'] }),
+  R('react', 'ReactRecordingPanel.tsx:34', 'No video encoder is available', 'warning', 'Video recording unavailable', 'This runtime does not expose a supported video encoder. PNG screenshots remain available.'),
+  R('react', 'ReactRecordingPanel.tsx:37, RecordingPanel.tsx:78', 'Recording below 75% of the target frame rate', 'warning', 'FPS drop', '41fps — recording may be choppy.', { sample: true }),
+  R('react', 'ReactRecordingPanel.tsx:38, RecordingPanel.tsx:84', 'The recorder reported an error', 'error', 'Recording error', 'The encoder stopped unexpectedly.', { sample: true }),
+  R('react', 'HeadlinerWorkspace.tsx:298', 'Camera: connection lost', 'warning', 'Connection Lost', 'The camera was unplugged or stopped sending video.', { chips: ['Try again'], sample: true, layout: 'actionRow' }),
+  R('react', 'HeadlinerWorkspace.tsx:298', 'Camera: none found', 'warning', 'No Camera Found', 'No camera was found. Connect a camera (or start a virtual camera such as OBS), then try again.', { chips: ['Try again'], layout: 'actionRow' }),
+  R('react', 'HeadlinerWorkspace.tsx:298', 'Camera: selected camera missing', 'warning', 'No Camera Found', 'The selected camera is not connected. Reconnect it or choose another camera.', { chips: ['Try again'], layout: 'actionRow' }),
+  R('react', 'HeadlinerWorkspace.tsx:298', 'Camera: busy', 'warning', 'Camera Busy', 'The camera could not be opened. It may be in use by another app. Close other apps that use the camera, then try again.', { chips: ['Try again'], layout: 'actionRow' }),
+  R('react', 'HeadlinerWorkspace.tsx:298', 'Camera: no video', 'warning', 'Camera Detected but Video Failed to Start', 'A camera was detected but it never sent video. Another app may be holding it, or it may need a moment to wake up. Try again.', { chips: ['Try again'], layout: 'actionRow' }),
+  R('react', 'HeadlinerWorkspace.tsx:298', 'Camera: capture error', 'warning', 'Camera Error', 'STAGELESS could not start the camera (NotReadableError).', { chips: ['Try again'], sample: true, layout: 'actionRow' }),
+  R('react', 'OutputCastControl.tsx:957', 'Output popover opened in a browser (no desktop bridge)', 'info', 'Browser output', 'STAGELESS Cast works in your browser. Local and native wireless displays require the desktop app.'),
+  R('react', 'OutputCastControl.tsx:960', 'The engine has not made its output canvas yet', 'info', 'Output canvas preparing', 'The active engine is still preparing its live output canvas.'),
+  R('react', 'OutputCastControl.tsx:963', 'An output provider is unavailable (no message)', 'warning', 'Wireless', 'This output provider is currently unavailable.', { sample: true }),
+  R('react', 'OutputCastControl.tsx:963', 'An output provider is unavailable (message)', 'warning', 'Wireless', 'Wireless display discovery is not available on this network.', { sample: true }),
+  R('react', 'OutputCastControl.tsx:1388', 'A STAGELESS Cast error while the popover is closed', 'error', 'STAGELESS Cast', 'The cast connection was refused.', { sample: true }),
+  R('react', 'OutputCastControl.tsx:1389', 'A casting error', 'error', 'Casting error', 'The output display could not be opened.', { sample: true }),
+  R('react', 'OutputCastControl.tsx:1391', 'An output session failed', 'error', 'Output failed', 'The output session ended unexpectedly.', { sample: true }),
+  R('react', 'OutputCastControl.tsx:1391', 'An output session has a problem', 'error', 'Output problem', 'The output session dropped some frames.', { sample: true }),
+  R('react', 'ReactWorkspacePanels.tsx:192', 'LaserDMX Fractures capture is deferred', 'info', 'Fractures recording is unavailable', 'The effective Fractures renderer is active for preview and performance, but capture is intentionally disabled in the current MVP.', { layout: 'paragraphs' }),
+  R('react', 'ReactWorkspacePanels.tsx:196', 'LaserDMX has no capture surface', 'info', 'Output unavailable', 'The active renderer has not resolved a capture surface.'),
+  R('react', 'PixGridReactivityWorkspace.tsx:828', 'PixGrid configuration is valid', 'success', 'VALID', 'All routes and groups are structurally valid.', { sample: true }),
+  R('react', 'PixGridReactivityWorkspace.tsx:828', 'PixGrid configuration needs changes', 'warning', 'ACTION REQUIRED', '2 issues must be resolved before this configuration can run.', { sample: true }),
+  R('react', 'PixGridReactivityWorkspace.tsx:835', 'PixGrid configuration has no issues', 'success', 'Configuration valid', 'Smart groups, routes, fallbacks, performance program, and migration metadata are structurally valid.'),
+  R('react', 'PixGridSurface.tsx:1715', 'PixGrid media is being prepared', 'info', 'PixGrid media', 'Preparing 3 images…', { sample: true }),
+  R('react', 'PixGridSurface.tsx:1715', 'PixGrid media could not be prepared', 'warning', 'PixGrid media unavailable', 'One image could not be decoded.', { sample: true }),
+  R('react', 'PixGridSurface.tsx:1725', 'The PixGrid preview stopped', 'warning', 'PixGrid preview stopped', 'The renderer stopped unexpectedly.', { chips: ['Restart PixGrid'], sample: true }),
+  R('react', 'PixGridSurface.tsx:1733', 'PixGrid is on the fallback renderer', 'warning', 'PixGrid is using the fallback renderer', 'WebGL2 could not be started.', { chips: ['Retry GPU'], sample: true }),
+  R('react', 'CanvasShiftgridLayer.tsx:261', 'SHIFTGRID is loading pool images', 'info', 'SHIFTGRID', 'Loading retained Media Pool images…'),
+  R('react', 'CanvasShiftgridLayer.tsx:262', 'SHIFTGRID skipped images', 'warning', 'SHIFTGRID · Degraded Pool', 'Skipped: sunset.png, crowd.jpg', { sample: true }),
+  R('react', 'CanvasShiftgridLayer.tsx:263', 'SHIFTGRID has no images', 'info', 'SHIFTGRID · Media Pool', 'Add images to the active Media Pool to use SHIFTGRID.', { sample: true }),
+  R('react', 'ShaderParameterPanel.tsx:63', 'A shader failed to compile', 'error', 'Shader compile error', 'ERROR: 0:14: ‘u_time’ : undeclared identifier', { sample: true }),
+  R('react', 'ShaderTextureInputControl.tsx:124', 'A texture input is unavailable', 'warning', 'Texture input unavailable', 'The selected image is no longer in your media library.', { sample: true }),
+  R('react', 'RekordboxDecksPanel.tsx:92', 'STAGELESS Link is not connected', 'info', 'Rekordbox connection', 'Waiting for Rekordbox. Deck values will appear when Link receives a supported session.', { sample: true }),
+  R('react', 'RekordboxDecksPanel.tsx:92', 'STAGELESS Link has an error or lacks permission', 'warning', 'Rekordbox connection', 'Accessibility permission is missing. Deck values will appear when Link receives a supported session.', { sample: true }),
+  R('react', 'RekordboxDecksPanel.tsx:99', 'Rekordbox is using an untested layout', 'warning', 'Unsupported Rekordbox layout', 'Only 2Deck Horizontal has been tested. Switch to that layout to display deck values here.'),
+  R('react', 'XyScopeSurface.tsx:230', 'A Sound Drawing SVG failed to load', 'error', 'Sound Drawing SVG', 'The SVG could not be parsed.', { sample: true }),
+  E('react', 'Cinema2InspectorPanel.tsx:139, Cinema2TextInputPanel.tsx:54', 'A Cinema setting was rejected', 'warning', 'Setting not applied', 'Intensity was not changed: the value was rejected.', { sample: true }),
+  E('react', 'Cinema2SourceTypePanel.tsx:34', 'A Cinema source type change was rejected', 'warning', 'Setting not applied', 'The source was not changed: the value was rejected.', { sample: true }),
+  E('react', 'Cinema2InspectorPanel.tsx:155', 'A Cinema action is not available', 'warning', 'Action unavailable', 'Randomize is not available for the current scene.', { sample: true }),
+  E('react', 'Cinema2InspectorPanel.tsx:166', 'A Cinema action was rejected', 'warning', 'Action not run', 'Randomize could not run: it was rejected.', { sample: true }),
+  E('react', 'Cinema2MediaSourcePanel.tsx:97', 'Cinema media is unavailable', 'error', 'Media could not be loaded', 'Media is unavailable.'),
+  E('react', 'Cinema2MediaSourcePanel.tsx:100', 'Cinema media is unavailable or unsupported', 'error', 'Media could not be loaded', 'Media is unavailable or unsupported.'),
+  E('react', 'Cinema2MediaSourcePanel.tsx:109, :112, :120', 'Cinema media failed with an error', 'error', 'Media could not be loaded', 'Backdrop: The media file could not be decoded.', { sample: true }),
+  E('react', 'Cinema2MediaSourcePanel.tsx:156', 'A Cinema pool action reported a problem', 'warning', 'Pool action', 'That media is already in the pool.', { sample: true }),
+  E('react', 'Cinema2ModelSourcePanel.tsx:128', 'A model has no saved version', 'error', 'Model unavailable', 'Torus has no saved version to use.', { sample: true }),
+  E('react', 'Cinema2Stage.tsx:268', 'Saved Cinema media could not be restored', 'warning', 'Saved media not restored', 'The media from your last session could not be reloaded: The file is no longer in your library.', { sample: true }),
+  E('react', 'HeadlinerTrackerNotices.ts:23', 'Face tracking did not start', 'warning', 'Face tracking unavailable', 'Face tracking could not start. Face-reactive effects will fall back to a simpler look.'),
+  E('react', 'HeadlinerTrackerNotices.ts:23', 'Face tracking stopped', 'warning', 'Face tracking stopped', 'Face tracking hit an error while running. Face-reactive effects will fall back to a simpler look.'),
+  E('react', 'HeadlinerTrackerNotices.ts:23', 'Body tracking did not start', 'warning', 'Body tracking unavailable', 'Body tracking could not start. Skeleton and pose-reactive effects will fall back to a simpler look.'),
+  E('react', 'HeadlinerTrackerNotices.ts:23', 'Body tracking stopped', 'warning', 'Body tracking stopped', 'Body tracking hit an error while running. Skeleton and pose-reactive effects will fall back to a simpler look.'),
+  E('react', 'HeadlinerTrackerNotices.ts:23', 'Person cut-out did not start', 'warning', 'Person cut-out unavailable', 'Person cut-out could not start. Silhouette, isolation and fill effects will fall back to a simpler look.'),
+  E('react', 'HeadlinerTrackerNotices.ts:23', 'Person cut-out stopped (reason recorded)', 'warning', 'Person cut-out stopped', 'Person cut-out hit an error while running. Silhouette, isolation and fill effects will fall back to a simpler look. (The model file could not be fetched.)', { sample: true }),
+  E('react', 'OutputCastControl.tsx:483', 'Casting is falling behind', 'warning', 'Casting is falling behind', 'The network to the Cast device is slower than the video. The picture on the TV may lag; casting stops if it falls too far behind.'),
+  E('react', 'reactEngineFailureNotice.ts:14', 'An engine could not start', 'error', 'CANVAS could not start', 'The preview could not be set up. Select the engine or scene again to restart it. (WebGL2 is unavailable.)', { sample: true }),
+  E('react', 'reactEngineFailureNotice.ts:14', 'An engine stopped rendering', 'error', 'CANVAS stopped rendering', 'The preview hit an error and was stopped. Select the engine or scene again to restart it. (Out of memory.)', { sample: true }),
+  E('react', 'ShaderInspectorPanel.tsx:67, :77', 'A shader could not be saved', 'error', 'Shader not saved', '"Pulse Rings" could not be saved: The name is already used.', { sample: true }),
+  E('react', 'ShaderInspectorPanel.tsx:72', 'A shader was saved', 'success', 'Shader saved', 'Changes to "Pulse Rings" were saved.', { sample: true }),
+  E('react', 'ShaderInspectorPanel.tsx:76', 'A shader was added', 'success', 'Shader saved', '"Pulse Rings" was added to your shader scenes.', { sample: true }),
+  E('react', 'useRecorder.ts:187', 'Recording stopped', 'warning', 'Recording stopped', 'The recording stopped because the source canvas was removed.', { sample: true }),
+  E('react', 'useRecorder.ts:194', 'Recording saved', 'success', 'Recording saved', 'Saved to /Users/dj/Movies/STAGELESS/recording.mp4', { sample: true }),
+  E('react', 'useRecorder.ts:195', 'Recording kept after a failed save', 'warning', 'Recording kept', 'What was recorded is in /Users/dj/Movies/STAGELESS/recording.mp4', { sample: true }),
+  E('react', 'useRecorder.ts:196', 'Recording produced no data', 'warning', 'Recording empty', 'No video data was produced.'),
+  E('react', 'useRecorder.ts:198', 'Recording could not be saved', 'error', 'Recording not saved', 'The destination folder is not writable.', { sample: true }),
+  E('react', 'useRecorder.ts:208', 'The encoder returned the wrong format', 'error', 'Recording format mismatch', 'Encoder returned video/webm instead of video/mp4. No mislabeled file was saved.', { sample: true }),
+  E('react', 'useRecorder.ts:262', 'Export with no captured audio', 'warning', 'Nothing to export', 'No audio has been captured yet. Play a track or use Live Input first.'),
+  E('react', 'useRecorder.ts:267', 'Export with an empty audio buffer', 'warning', 'Nothing to export', 'The audio buffer is empty. Play some audio first, then export again.'),
+  E('react', 'useRecorder.ts:278', 'Export with no visual output', 'warning', 'Nothing to export', 'There is no visual output to export yet. Start an engine, then export again.'),
+  E('react', 'useRecorder.ts:284', 'A screenshot failed', 'error', 'Screenshot failed', 'The canvas could not be read.', { sample: true }),
+  E('react', 'rendererRecovery.ts:103', 'Safe start after a graphics stall (light scene opened)', 'warning', 'Recovered from a graphics stall', 'STAGELESS restarted its display because the display crashed. It opened Light Scene at reduced quality; quality returns to normal in about 5 minutes. Your previous scene is still in the Scene Manager.', { sample: true }),
+  E('react', 'rendererRecovery.ts:103', 'Safe start after a graphics stall (no light scene)', 'warning', 'Recovered from a graphics stall', 'STAGELESS restarted its display because the display crashed. It will run at reduced quality for about 5 minutes.', { sample: true }),
+  E('react', 'selfHealing.ts:19', 'Self-healing started', 'warning', 'Self-healing started: Audio', 'Audio stalled. STAGELESS is fixing it automatically.', { sample: true }),
+  E('react', 'selfHealing.ts:28', 'Self-healing finished', 'success', 'Self-healing complete: Audio', 'Audio is working again.', { sample: true }),
+  E('react', 'selfHealing.ts:37', 'Self-healing could not fix it', 'error', 'Audio needs attention', 'Audio stalled. Automatic repair did not work.', { sample: true }),
+  E('react', 'presetAvailabilityNotice.ts:12', 'A scene has been switched off (with a note)', 'warning', 'Scene unavailable', 'Spectrum has been switched off for now: under maintenance.', { sample: true }),
+  E('react', 'presetAvailabilityNotice.ts:12', 'A scene has been switched off (no note)', 'warning', 'Scene unavailable', 'Spectrum has been switched off for now.', { sample: true }),
+  E('react', 'presetAvailabilityNotice.ts:12', 'A scene has been retired', 'warning', 'Scene unavailable', 'Spectrum has been retired and is no longer available.', { sample: true }),
+  E('react', 'presetAvailabilityNotice.ts:12', 'A scene is not released yet', 'warning', 'Scene unavailable', 'Spectrum is not available yet.', { sample: true }),
+  E('react', 'reactStore.ts:1434', 'The LaserDMX beam limit was reached', 'warning', 'Beam limit reached', 'A LaserDMX Beam Matrix holds at most 16 beams. Delete a beam before adding another.', { sample: true }),
+
+  // ── Show Manager ──────────────────────────────────────────────────────────────────
+  R('show', 'ShowManagerView.tsx:2432', 'CANVAS authoring failed', 'error', 'Canvas authoring failed', 'The CANVAS section could not be created.', { sample: true }),
+  R('show', 'ShowManagerView.tsx:2600', 'PixGrid document passes validation', 'success', 'PixGrid document · OK', 'No blocking PixGrid issues detected.', { more: ['Scene controls are connected to the existing PixGrid state.'], layout: 'paragraphs' }),
+  R('show', 'ShowManagerView.tsx:2621', 'The Show Track Map comes from linked audio', 'info', 'Show Track Map · linked audio', 'Section order and count come from this Show’s linked-track analysis. Edit labels, types, or shared boundaries below; the underlying audio analysis is not modified.'),
+  R('show', 'ShowManagerView.tsx:2670', 'A LaserDMX section owns fixtures (one)', 'success', 'Section fixture ownership · READY', '1 fixture owned by this section. Select a fixture on the grid to edit its Part 1 controls.'),
+  R('show', 'ShowManagerView.tsx:2670', 'A LaserDMX section owns fixtures (several)', 'success', 'Section fixture ownership · READY', '4 fixtures owned by this section. Select a fixture on the grid to edit its Part 1 controls.'),
+  R('show', 'ShowManagerView.tsx:3034', 'The CANVAS Show Track Map has a status', 'info', 'Show Track Map', 'Select a track section to edit its CANVAS scene.', { sample: true }),
+  R('show', 'PixGridDeckBuilder.tsx:159', 'A Deck upload failed', 'error', 'Deck upload failed', 'The image is larger than 20 MB.', { sample: true }),
+  R('show', 'PixGridDeckBuilder.tsx:160', 'A Deck upload produced a warning', 'warning', 'Deck upload warning', 'One image was resized to fit the grid.', { sample: true }),
+  R('show', 'PixGridDeckBuilder.tsx:329', 'A Deck name is not valid', 'error', 'Deck name', 'Enter a name for this Deck.', { sample: true }),
+  R('show', 'PixGridDeckBuilder.tsx:560', 'A Deck did not compile', 'error', 'Deck compiler error', 'The Deck needs at least two images.', { sample: true }),
+  R('show', 'PixGridDeckBuilder.tsx:577', 'A Deck was exported', 'success', 'Exported', 'The Deck was exported to your scenes.', { sample: true }),
+  R('show', 'PixGridDeckBuilder.tsx:578', 'A Deck export failed', 'error', 'Export failed', 'The Deck could not be exported.', { sample: true }),
+  E('show', 'PixGridDeckPopover.tsx:172', 'A Deck name is not valid (popover)', 'error', 'Deck name', 'Enter a name for this Deck.', { sample: true }),
+  E('show', 'PixGridDeckPopover.tsx:191', 'A Deck upload failed (popover)', 'error', 'Deck upload failed', 'The image is larger than 20 MB.', { sample: true }),
+  E('show', 'PixGridDeckPopover.tsx:192', 'A Deck upload warning (popover)', 'warning', 'Deck upload warning', 'One image was resized to fit the grid.', { sample: true }),
+  E('show', 'PixGridDeckPopover.tsx:422', 'A Deck did not compile (popover)', 'error', 'Deck compiler error', 'The Deck needs at least two images.', { sample: true }),
+  E('show', 'PixGridDeckPopover.tsx:428', 'A Deck was exported (popover)', 'success', 'Exported', 'The Deck was exported to your scenes.', { sample: true }),
+  E('show', 'PixGridDeckPopover.tsx:429', 'A Deck export failed (popover)', 'error', 'Export failed', 'The Deck could not be exported.', { sample: true }),
+  E('show', 'ShowManagerView.tsx:295, :1581', 'A Show was deleted', 'success', 'Show Deleted', '"Friday set" was deleted. Linked media and audio remain in the library.', { sample: true }),
+  E('show', 'ShowManagerView.tsx:1271', 'A Deck was deleted', 'success', 'Deck Deleted', 'The Deck and its generated Scene were deleted.'),
+
+  // ── Performance Manager ───────────────────────────────────────────────────────────
+  R('perf', 'PerformanceManagerView.tsx:79', 'A pad link is being chosen', 'info', 'Link pad Q', 'Choose a scene below. Clicking elsewhere will ask to cancel the link.', { sample: true }),
+  E('perf', 'usePerformanceManagerPads.tsx:34', 'A pad link awaits confirmation', 'info', 'Pad link awaiting confirmation', 'Review linking Spectrum to performance pad Q.', { sample: true }),
+  E('perf', 'usePerformanceManagerPads.tsx:37', 'A pad link was cancelled', 'info', 'Pad link canceled', 'Spectrum was not linked. Existing assignments were kept.', { sample: true }),
+  E('perf', 'usePerformanceManagerPads.tsx:48', 'A scene could not be linked (drag)', 'error', 'Scene could not be linked', 'The scene or pad is no longer available. Drag the scene again.'),
+  E('perf', 'usePerformanceManagerPads.tsx:54', 'A scene was linked to a pad', 'success', 'Scene linked to pad', 'Spectrum is now linked to performance pad Q throughout the application.', { sample: true }),
+  E('perf', 'usePerformanceManagerPads.tsx:55', 'A scene could not be linked (unavailable)', 'error', 'Scene could not be linked', 'This scene is no longer available. Choose another scene.'),
+  E('perf', 'usePerformanceManagerPads.tsx:59', 'All pad links were cleared', 'success', 'All pad links cleared', 'All performance pad assignments were cleared throughout the application.'),
+  E('perf', 'usePerformanceManagerPads.tsx:65', 'A pad was deleted', 'success', 'Performance pad deleted', 'Pad Q was removed. Add restores the next missing slot; Reset restores the default set.', { sample: true }),
+  E('perf', 'usePerformanceManagerPads.tsx:70', 'Pads were reset', 'success', 'Performance pads reset', 'The default performance pad layout and assignments were restored.'),
+  E('perf', 'usePerformanceManagerPads.tsx:86', 'A pad was added', 'success', 'Performance pad added', 'Empty pad Q is ready for a scene.', { sample: true }),
+  E('perf', 'usePerformanceManagerPads.tsx:87', 'Add pressed without a scene and pad', 'info', 'Choose a scene and pad', 'Select a scene and a pad, then press Add, or drag a scene directly onto a pad.'),
+  E('perf', 'usePerformanceManagerPads.tsx:94, usePerformancePadActions.tsx:78', 'A pad link was cleared', 'success', 'Pad link cleared', 'Performance pad Q is now empty.', { sample: true }),
+  E('perf', 'usePerformanceManagerPads.tsx:116', 'A drop was not a scene', 'error', 'Scene could not be dropped', 'Choose a scene from this window and drop it onto a performance pad.'),
+  E('perf', 'usePerformancePadActions.tsx:60', 'A scene was linked from the pad menu', 'success', 'Scene linked to pad', 'Spectrum is now assigned to the selected performance pad.', { sample: true }),
+  E('perf', 'usePerformancePadActions.tsx:60', 'A scene could not be linked from the pad menu', 'error', 'Scene could not be linked', 'The scene or pad is no longer available.'),
+  E('perf', 'usePerformancePadActions.tsx:83', 'Random had no other scene to pick', 'error', 'No other scenes available', 'Add another scene before choosing Random.'),
+
+  // ── Lyric Manager and Track Manager ───────────────────────────────────────────────
+  R('lyric', 'LyricManagerView.tsx:2264', 'The Track Manager has a status message', 'info', 'Track Manager status', 'Loaded 12 tracks from your library.', { sample: true }),
+  R('lyric', 'LyricManagerView.tsx:2264', 'The Track Manager has an error', 'error', 'Track Manager error', 'The track list could not be loaded.', { dismiss: 'Dismiss Track Manager error', sample: true }),
+  R('lyric', 'LyricTrackBrowser.tsx:285', 'The track browser failed while showing versions', 'error', 'Track browser error', 'The lyric versions could not be loaded.', { chips: ['Retry'], sample: true }),
+  R('lyric', 'AiLyricExtractor.tsx:932', 'The vocal reference track has an offset', 'warning', 'Vocal source offset', 'Source begins with an offset. Provider timestamps will be shifted once into the full-mix timeline.'),
+  R('lyric', 'AiLyricExtractor.tsx:937', 'The vocal reference is incompatible', 'error', 'Source incompatible', 'The vocal source is much shorter than the full mix.', { sample: true }),
+  R('lyric', 'AiLyricExtractor.tsx:937', 'The vocal reference differs significantly', 'warning', 'Source compatibility warning', 'The vocal source length differs from the full mix by 6.2 seconds.', { sample: true }),
+  R('lyric', 'AiLyricExtractor.tsx:937', 'The vocal reference is compatible', 'info', 'Source compatibility', 'The vocal source length matches the full mix.', { sample: true }),
+  R('lyric', 'AiLyricExtractor.tsx:1034', 'An extraction has stalled', 'warning', 'Extraction paused', 'This extraction has not changed for a while. Background polling is paused to avoid unnecessary traffic.', { chips: ['Refresh status'], layout: 'importActions' }),
+  R('lyric', 'AiLyricExtractor.tsx:1055', 'An extraction warning', 'warning', 'Extraction warning', 'The provider returned fewer words than expected.', { sample: true }),
+  R('lyric', 'AiLyricExtractor.tsx:1056', 'An extraction failed', 'error', 'Extraction failed', 'The provider could not process this audio file.', { sample: true }),
+  R('lyric', 'AiLyricExtractor.tsx:1080', 'The provider flagged review warnings', 'warning', 'Provider review warnings', 'Review warning: low confidence on some words', { more: ['Review warning: overlapping lines'], sample: true, layout: 'rows' }),
+  R('lyric', 'JsonLyricImporter.tsx:185', 'A JSON import is ready', 'success', 'Import ready', 'Valid lyric JSON · 24 cues detected', { sample: true }),
+  R('lyric', 'JsonLyricImporter.tsx:185', 'A JSON import needs review', 'warning', 'Import needs review', 'Valid with warnings · 24 cues detected', { sample: true }),
+  R('lyric', 'JsonLyricImporter.tsx:185', 'A JSON import failed', 'error', 'Import failed', 'Parse error — 2 issues', { sample: true }),
+  R('lyric', 'JsonLyricImporter.tsx:254, ErrorNoticeCards (DrawerNotice.tsx:14)', 'Each import error becomes its own card', 'error', 'Cue 3 starts after it ends.', 'Fix the start and end times so the cue ends after it starts, then parse again.', { sample: true }),
+  R('lyric', 'JsonLyricImporter.tsx:256', 'A JSON import has warnings', 'warning', 'Import warnings', 'Cue 4 has no text.', { more: ['Cue 9 overlaps cue 8.'], sample: true, layout: 'rows' }),
+  R('lyric', 'LyricPreviewPanel.tsx:140 (ErrorNoticeCards)', 'A lyric document has validation errors', 'error', 'Cue 5 has no text.', 'Enter text for the cue or delete it.', { sample: true }),
+  R('lyric', 'LyricPreviewPanel.tsx:144', 'A lyric document has validation warnings', 'warning', 'Validation warning', 'Cue 6 overlaps cue 7. Move one of the cues so they no longer overlap.', { sample: true }),
+  R('lyric', 'LyricCueInspector.tsx:141', 'The selected cue has warnings', 'warning', 'Cue warnings', 'Cue 6 overlaps cue 7.', { more: ['Cue 6 has low confidence.'], sample: true, layout: 'rows' }),
+  E('lyric', 'LyricManagerView.tsx:1002', 'Lyrics were saved', 'success', 'Lyrics saved', '“Night Drive” was saved.', { sample: true }),
+  E('lyric', 'LyricManagerView.tsx:1002', 'Lyrics were saved (no title)', 'success', 'Lyrics saved', 'Your lyrics were saved.'),
+  E('lyric', 'LyricManagerView.tsx:1008', 'Lyrics could not be saved', 'error', 'Lyrics not saved', 'The lyrics could not be saved. Your edits are still here; try saving again.'),
+  E('lyric', 'LyricManagerView.tsx:1014', 'Saving lyrics hit a conflict', 'warning', 'Save conflict', 'This lyric version was changed elsewhere. Reload the latest version or save your edits as a new version.'),
+  E('lyric', 'LyricManagerView.tsx:1456', 'A track and its lyrics were deleted', 'success', 'Track deleted', '"Night Drive" and all of its lyric versions were deleted.', { sample: true }),
+  E('lyric', 'lyricNotices.ts:50', 'A cue edit worked', 'success', 'Cue edited', 'Cue 4 split into cues 4 and 5', { sample: true }),
+  E('lyric', 'lyricNotices.ts:50', 'A cue edit was refused', 'warning', 'Cue edit not applied', 'Cue 4 was not split: move the playhead inside the cue', { sample: true }),
+
+  // ── Admin ─────────────────────────────────────────────────────────────────────────
+  R('admin', 'MessagesTab.tsx:152', 'An announcement was not saved', 'warning', 'Not saved', 'The announcement needs a title.', { sample: true }),
+  R('admin', 'MessagesTab.tsx:220', 'Announcements failed to load', 'warning', 'Announcements could not be loaded', SAMPLE_ERROR, { chips: ['Try again'], sample: true, tight: true }),
+  R('admin', 'PresetsTab.tsx:181', 'The catalog failed to load', 'warning', 'The catalog could not be loaded', SAMPLE_ERROR, { chips: ['Try again'], sample: true, tight: true }),
+  R('admin', 'TraitPane.tsx:229', 'The traits table is missing', 'warning', 'Traits are not available yet', 'The traits table does not exist. If the traits migration (0074) has not been applied to this database, apply it first.', { sample: true }),
+  R('admin', 'UsersTab.tsx:89', 'Invites failed to load', 'warning', 'Invites could not be loaded', SAMPLE_ERROR, { chips: ['Try again'], sample: true, tight: true }),
+  R('admin', 'UsersTab.tsx:89', 'An invite change was not saved', 'warning', 'Not saved', 'The invite could not be revoked.', { sample: true }),
+  R('admin', 'UsersTab.tsx:259', 'A user was deleted', 'success', 'User deleted', 'jordan@example.com was deleted.', { dismiss: true, sample: true }),
+  R('admin', 'UsersTab.tsx:260', 'Users failed to load', 'warning', 'Users could not be loaded', SAMPLE_ERROR, { chips: ['Try again'], sample: true, tight: true }),
+  E('admin', 'PackPane.tsx:66, PresetCatalogPane.tsx:108, TraitPane.tsx:63, :178, :194', 'An admin change was saved', 'success', 'Saved', 'Pack "Launch Pack" saved.', { sample: true }),
+  E('admin', 'PackPane.tsx:66, TraitPane.tsx:63', 'An admin change was not saved', 'warning', 'Not saved', 'Saving the pack failed. That did not work.', { sample: true }),
+  E('admin', 'PackPane.tsx:197', 'Pack artwork was not saved', 'warning', 'Artwork not saved', 'Artwork for pack "Launch Pack" was not saved. That did not work.', { sample: true }),
+  E('admin', 'PackPane.tsx:248', 'A pack was not created', 'warning', 'Not created', 'Pack "Launch Pack" was not created. That did not work.', { sample: true }),
+  E('admin', 'PresetCatalogPane.tsx:107', 'A catalog change was not saved', 'warning', 'Not saved', 'The scene could not be updated.', { sample: true }),
+  E('admin', 'TraitPane.tsx:180', 'A trait was not deleted', 'warning', 'Not deleted', 'Trait "Dark" was not deleted. That did not work.', { sample: true }),
+  E('admin', 'TraitPane.tsx:195', 'A trait was not created', 'warning', 'Not created', 'Trait "Dark" was not created. That did not work.', { sample: true }),
+
+  // ── Audio dock, Settings, dialogs and every page ──────────────────────────────────
+  R('shared', 'RekordboxSyncPrompt.tsx:27', 'A Rekordbox library sync is running', 'info', 'Syncing your Rekordbox library', 'Uploading tracks · 120 / 480', { sample: true }),
+  R('shared', 'RekordboxSyncPrompt.tsx:27', 'A Rekordbox library sync is finishing', 'info', 'Syncing your Rekordbox library', 'Finishing', { sample: true }),
+  R('shared', 'RekordboxSyncPrompt.tsx:36', 'A Rekordbox library sync failed', 'error', 'Rekordbox sync failed', 'The Rekordbox export could not be read.', { sample: true }),
+  R('shared', 'RekordboxSyncPrompt.tsx:38', 'A newer Rekordbox export was found', 'info', 'USB-DJ has a newer Rekordbox export', 'Sync to bring new and changed tracks and playlists into your STAGELESS library.', { action: '*Sync now', actionIcon: 'sync', dismiss: 'Not now', sample: true }),
+  R('shared', 'VyzualzAudioDock.tsx:1586', 'Audio source locked by the Show Manager', 'error', 'Show Manager audio locked', 'Audio source changes are locked while a Show is open.', { dismiss: true, sample: true }),
+  R('shared', 'VyzualzAudioDock.tsx:1598', 'Live Input is selected', 'info', 'Live Input selected', 'Choose Track Input to restore track playback and Show Manager controls.'),
+  R('shared', 'VyzualzAudioDock.tsx:1608', 'A track could not be played', 'error', 'Track could not be played', 'The audio file could not be decoded.', { dismiss: true, sample: true }),
+  R('shared', 'VyzualzAudioDock.tsx:1620', 'Live Input could not start', 'error', 'Live Input unavailable', 'Microphone access was denied.', { sample: true }),
+  E('shared', 'VyzualzAudioDock.tsx:546', 'No dropped file was audio', 'warning', 'No audio files added', '"notes.txt" is not a supported audio file. Choose MP3, WAV, AIFF, M4A, OGG or FLAC.', { sample: true }),
+  E('shared', 'VyzualzAudioDock.tsx:546', 'Several dropped files were not audio', 'warning', 'No audio files added', 'Those 3 files are not a supported audio file. Choose MP3, WAV, AIFF, M4A, OGG or FLAC.', { sample: true }),
+  E('shared', 'VyzualzAudioDock.tsx:546', 'Some dropped files were skipped (one)', 'warning', 'Some files were skipped', '1 file was not a supported audio type and was not added.'),
+  E('shared', 'VyzualzAudioDock.tsx:546', 'Some dropped files were skipped (several)', 'warning', 'Some files were skipped', '2 files were not a supported audio type and were not added.'),
+  E('shared', 'VyzualzAudioDock.tsx:597, :695', 'Rekordbox metadata matched loaded tracks', 'success', 'Rekordbox metadata applied', 'Matched 3/3 loaded tracks to Rekordbox metadata.', { sample: true }),
+  E('shared', 'VyzualzAudioDock.tsx:597, :695', 'No Rekordbox match for loaded tracks', 'info', 'No Rekordbox match', 'No loaded tracks matched Rekordbox metadata.', { sample: true }),
+  E('shared', 'VyzualzAudioDock.tsx:664', 'No readable Rekordbox metadata', 'warning', 'No Rekordbox metadata found', 'Audio ready · No readable Rekordbox metadata was found.'),
+  E('shared', 'VyzualzAudioDock.tsx:714', 'Rekordbox metadata scan failed', 'warning', 'Rekordbox metadata unavailable', 'Audio ready · Rekordbox metadata unavailable: The USB drive was removed.', { sample: true }),
+  E('shared', 'VyzualzAudioDock.tsx:744', 'A Rekordbox XML file was imported', 'success', 'Rekordbox XML imported', 'Rekordbox XML ready: 480 tracks, 12 playlists. Matched the current track.', { sample: true }),
+  E('shared', 'VyzualzAudioDock.tsx:747', 'A Rekordbox XML import failed', 'error', 'Rekordbox XML import failed', 'The XML file is not a Rekordbox export.', { sample: true }),
+  E('shared', 'VyzualzAudioDock.tsx:759', 'A USB scan was cancelled', 'info', 'USB scan canceled', 'USB scan canceled. No files were loaded or replaced.'),
+  E('shared', 'VyzualzAudioDock.tsx:785', 'A USB scan finished', 'success', 'Rekordbox USB scanned', 'USB USB-DJ: 480 tracks, 12 playlists.', { sample: true }),
+  E('shared', 'VyzualzAudioDock.tsx:785', 'A USB scan finished with a warning', 'warning', 'Rekordbox USB scanned', 'USB USB-DJ: 480 tracks, 12 playlists. 3 tracks had no file path.', { sample: true }),
+  E('shared', 'VyzualzAudioDock.tsx:794', 'A USB scan failed', 'error', 'Rekordbox USB scan failed', 'The USB drive could not be read.', { sample: true }),
+  E('shared', 'DjSoftwareSettingsPanel.tsx:78', 'A Rekordbox import finished', 'success', 'USB-DJ imported', '480 tracks and 12 playlists were added to your STAGELESS library.', { sample: true }),
+  E('shared', 'DjSoftwareSettingsPanel.tsx:80', 'A Rekordbox import finished with warnings (several)', 'warning', '3 import warnings', 'Track 12 has no file · Track 40 has no title · Track 51 has no BPM', { sample: true }),
+  E('shared', 'DjSoftwareSettingsPanel.tsx:80', 'A Rekordbox import finished with one warning', 'warning', '1 import warning', 'Track 12 has no file', { sample: true }),
+  E('shared', 'DjSoftwareSettingsPanel.tsx:84', 'A Rekordbox import failed during a step', 'error', 'Import failed while uploading tracks', 'The connection was lost. Nothing on your USB was changed.', { sample: true }),
+  E('shared', 'DjSoftwareSettingsPanel.tsx:84', 'A Rekordbox import failed', 'error', 'Import failed', 'Something went wrong. Nothing on your USB was changed.'),
+  E('shared', 'DjSoftwareSettingsPanel.tsx:86', 'A Rekordbox import was cancelled', 'info', 'Import cancelled', 'Tracks already uploaded stay in your library. Run the import again to continue; unchanged tracks are skipped.'),
+  E('shared', 'DjSoftwareSettingsPanel.tsx:119', 'A Rekordbox library was deleted', 'success', 'Library deleted', 'USB-DJ was removed from your STAGELESS library.', { sample: true }),
+  E('shared', 'DjSoftwareSettingsPanel.tsx:120', 'A Rekordbox library was not deleted', 'error', 'Library not deleted', 'Something went wrong.'),
+  E('shared', 'DjSoftwareSettingsPanel.tsx:323', 'Rekordbox import needs the desktop app', 'warning', 'Desktop app required', 'Importing a Rekordbox library requires the STAGELESS desktop app.'),
+  E('shared', 'DjSoftwareSettingsPanel.tsx:327', 'The Rekordbox library cannot be read', 'error', 'Rekordbox library unavailable', 'The Rekordbox library could not be read.', { sample: true }),
+  E('shared', 'BetaSupportPanel.tsx:71', 'A beta report was sent', 'success', 'Report sent', 'Thank you. The team will look at it.'),
+  E('shared', 'BrandKitAssetsEditor.tsx:140', 'The Brand Kit media picker cannot load', 'error', 'Media library unavailable', SAMPLE_ERROR, { sample: true }),
+  E('shared', 'BrandKitSettingsPanel.tsx:82', 'Brand palette analysis failed', 'error', 'Palette analysis failed', 'Your manual palette remains available and unchanged.'),
+  E('shared', 'BrandKitSettingsPanel.tsx:126', 'Brand palette analysis warned', 'warning', 'Palette analysis warning', 'The logo has very few distinct colours.', { sample: true }),
+  E('shared', 'BrandKitSettingsPanel.tsx:629', 'Brand palette was updated', 'success', 'Palette analysis updated', 'The extracted palette was updated from your logo.', { sample: true }),
+  E('shared', 'ConfirmDialog.tsx:116', 'A confirm dialog failed (no title given)', 'error', 'Action failed', 'The action could not be completed.', { sample: true }),
+  E('shared', 'ConfirmDialog.tsx:116, MediaManagerView.tsx:349', 'A confirm dialog failed (title given)', 'error', 'Deletion incomplete', 'The model file could not be removed from storage.', { sample: true }),
+  E('shared', 'ConfirmDialog.tsx:116, UnsavedModelChangesDialog.tsx:13', 'The unsaved-changes dialog could not export a GLB', 'error', 'GLB download failed', 'The GLB file could not be created.', { sample: true }),
+  E('shared', 'ConfirmDialog.tsx:116, UnsavedModelChangesDialog.tsx:13', 'The unsaved-changes dialog could not save', 'error', 'Save failed', SAVE_ERROR, { sample: true }),
+
+  // ── Track Timeline window ─────────────────────────────────────────────────────────
+  F('timeline', 'TrackTimelineVisualizer.tsx:852', 'Arrangement analysis reported an error', 'warning', 'Arrangement intelligence', 'The arrangement model could not be loaded.', { sample: true }),
+  F('timeline', 'TrackTimelineVisualizer.tsx:853', 'Motif analysis reported an error', 'error', 'Motif analysis', 'The motif model could not be loaded.', { sample: true }),
+  F('timeline', 'TrackTimelineVisualizer.tsx:854', 'Motif analysis reported a warning', 'warning', 'Motif analysis', 'Motifs were skipped because the analysis is incomplete.', { sample: true }),
+  F('timeline', 'TrackTimelineVisualizer.tsx:855', 'The timeline export failed', 'error', 'Timeline export failed', 'The ZIP could not be created.', { sample: true }),
+  F('timeline', 'TrackTimelineVisualizer.tsx:857', 'Analysis is complete', 'success', 'Analysis Status', 'Analysis complete. Beat grid, downbeats and sections are available.', { sample: true }),
+  F('timeline', 'TrackTimelineVisualizer.tsx:857', 'Analysis has a warning', 'warning', 'Analysis Status', 'Analysis finished with warnings. Downbeats are not available for this track.', { sample: true }),
+  F('timeline', 'TrackTimelineVisualizer.tsx:865', 'Each distinct analysis warning gets its own card', 'warning', 'Analysis warning', 'The track is shorter than 30 seconds, so section detection may be unreliable.', { sample: true }),
+]

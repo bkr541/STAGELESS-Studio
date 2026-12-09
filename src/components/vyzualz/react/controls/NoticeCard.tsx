@@ -1,5 +1,5 @@
 import { AppIcon } from '../../../shared/icons/AppIcon'
-import { Children, Fragment, isValidElement, type ReactNode } from 'react'
+import { Children, Fragment, isValidElement, useId, useState, type ReactNode } from 'react'
 import { IconChipButton } from './IconChipButton'
 import './canonicalControls.css'
 
@@ -20,6 +20,10 @@ export interface NoticeCardProps {
   dismissLabel?: string
   onOpen?: () => void
   openLabel?: string
+  /** A button for what the notice asks (an icon chip), shown to the right of the supporting text on the same row. */
+  action?: ReactNode
+  /** More about this specific problem. Adds "Show Details" at the card's bottom right, which opens it downward. */
+  details?: ReactNode
   className?: string
   /** Supporting explanation; empty or action-only content receives visible fallback copy. */
   children?: ReactNode
@@ -49,6 +53,18 @@ function NoticeCardIcon() {
   return <AppIcon kind="info" />
 }
 
+export interface NoticeDetailGroup { heading: string; rows: readonly { label: string; value: string }[] }
+
+/** Labelled facts for a card's `details`: one heading per item, then a label and value per row. */
+export function NoticeDetailList({ groups }: { groups: readonly NoticeDetailGroup[] }) {
+  return <>{groups.map((group, index) => (
+    <section key={`${group.heading}-${index}`} className="dv-notice-detail-group">
+      <h4 className="dv-notice-detail-heading">{group.heading}</h4>
+      <dl>{group.rows.map(row => <div key={row.label}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl>
+    </section>
+  ))}</>
+}
+
 export function NoticeCard({
   title,
   tone = 'info',
@@ -58,9 +74,14 @@ export function NoticeCard({
   dismissLabel = 'Dismiss',
   onOpen,
   openLabel = 'Open',
+  action,
+  details,
   className = '',
   children,
 }: NoticeCardProps) {
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const detailsId = useId()
+  const body = <div className="dv-notice-body">{!hasNoticeText(children) && <>{FALLBACK_COPY[tone].body}{' '}</>}{children}</div>
   return (
     <div className={`dv-notice${className ? ` ${className}` : ''}`} data-tone={tone} role={role} aria-label={ariaLabel}>
       <div className="dv-notice-hdr">
@@ -70,7 +91,17 @@ export function NoticeCard({
           <IconChipButton className="dv-notice-dismiss" onClick={onDismiss} aria-label={dismissLabel} icon={<AppIcon kind="close" size={12} />} />
         )}
       </div>
-      <div className="dv-notice-body">{!hasNoticeText(children) && <>{FALLBACK_COPY[tone].body}{' '}</>}{children}</div>
+      {action ? <div className="dv-notice-row">{body}<div className="dv-notice-action">{action}</div></div> : body}
+      {details && (
+        <>
+          <div className="dv-notice-footer">
+            <button type="button" className="dv-notice-details-toggle" aria-expanded={detailsOpen} aria-controls={detailsId} onClick={() => setDetailsOpen(open => !open)}>
+              {detailsOpen ? 'Hide Details' : 'Show Details'}
+            </button>
+          </div>
+          {detailsOpen && <div id={detailsId} className="dv-notice-details">{details}</div>}
+        </>
+      )}
       {onOpen && (
         <div className="dv-notice-actions">
           <IconChipButton className="dv-notice-open" onClick={onOpen} aria-label={openLabel} title={openLabel} icon={<AppIcon kind="open" size={12} />} />

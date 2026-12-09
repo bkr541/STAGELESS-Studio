@@ -25,6 +25,13 @@ samples and Option B's compact variants now include authored supporting text.
 Optional media-save failures, HEADLINER camera detail and unavailable Cinematic
 Worlds mapping reasons have context-specific copy when their message is absent.
 
+### Action and details
+
+- `action`: a button for what the notice asks (an icon chip), on the same row as the supporting text, at the right edge.
+- `details`: for a problem with specifics behind it. The card shows **Show Details** at its bottom right; it opens that card downward
+  (**Hide Details** closes it) with labelled facts (`NoticeDetailList`). Cinema's media failure uses it: for each failed slot, the
+  media, what is showing instead, the recorded error, and the scene (`describeCinema2MediaFailureDetails`).
+
 ## State review
 
 - Media preview/stage: loading-link recovery, unavailable files, failed video/image/

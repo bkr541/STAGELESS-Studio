@@ -6,7 +6,7 @@ export const LAYOUT_LAB_MOBILE_TAB_ID = 'layout-lab-tab-13'
 export const LAYOUT_LAB_LIVE_INPUT_TAB_ID = 'layout-lab-tab-15'
 export const LAYOUT_LAB_TRACK_MANAGER_TAB_ID = 'layout-lab-tab-19'
 export const LAYOUT_LAB_AUDIO_SOURCE_TAB_ID = 'layout-lab-tab-20'
-export const LAYOUT_LAB_TOGGLE_TAB_ID = 'layout-lab-tab-21'
+export const LAYOUT_LAB_NOTICE_CARDS_TAB_ID = 'layout-lab-tab-22'
 /** The dedicated Brand Kit tab (layout-lab-tab-11) and the PixGrid Deck tab (layout-lab-tab-10) were removed; their ids are not reused. Brand Kit is slot 7 by default. */
 /** The empty slots a person may rename "Brand Kit" themselves; a slot with that name shows the Brand Kit too. */
 export const LAYOUT_LAB_BRAND_KIT_PLACEHOLDER_IDS: readonly string[] = ['layout-lab-tab-06', 'layout-lab-tab-07']
@@ -14,7 +14,7 @@ export const isBrandKitTabName = (name: string) => name.trim().toLowerCase() ===
 
 const DEFAULT_TABS = [
   // Retired slots, including Performance Pad (01), Preset Filter (16), Output (17)
-  // and DOC OPTIONS (18), are intentionally not reused.
+  // DOC OPTIONS (18) and toggle (21), are intentionally not reused.
   { id: 'layout-lab-tab-03', name: 'Engine dropdown' },
   { id: 'layout-lab-tab-06', name: 'Tab 6' },
   { id: 'layout-lab-tab-07', name: 'Brand Kit' },
@@ -25,7 +25,7 @@ const DEFAULT_TABS = [
   { id: LAYOUT_LAB_LIVE_INPUT_TAB_ID, name: 'Live Input' },
   { id: LAYOUT_LAB_TRACK_MANAGER_TAB_ID, name: 'Track Manager' },
   { id: LAYOUT_LAB_AUDIO_SOURCE_TAB_ID, name: 'Audio Source' },
-  { id: LAYOUT_LAB_TOGGLE_TAB_ID, name: 'toggle' },
+  { id: LAYOUT_LAB_NOTICE_CARDS_TAB_ID, name: 'Notice Cards' },
 ]
 
 export interface LayoutLabTabsState {

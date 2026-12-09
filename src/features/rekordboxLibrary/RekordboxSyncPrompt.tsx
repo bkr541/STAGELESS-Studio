@@ -41,11 +41,9 @@ export function RekordboxSyncPrompt() {
         title={`${pendingChange.rootName} has a newer Rekordbox export`}
         onDismiss={() => useRekordboxLibraryStore.getState().dismissChange()}
         dismissLabel="Not now"
+        action={<IconChipButton tone="primary" icon={<AppIcon kind="sync" size={16} color="currentColor" />} onClick={() => void useRekordboxLibraryStore.getState().runImport(pendingChange.rootPath)}>Sync now</IconChipButton>}
       >
         Sync to bring new and changed tracks and playlists into your STAGELESS library.
-        <span className="vsm-settings-actions vsm-dj-change-actions">
-          <IconChipButton tone="primary" icon={<AppIcon kind="sync" size={16} color="currentColor" />} onClick={() => void useRekordboxLibraryStore.getState().runImport(pendingChange.rootPath)}>Sync now</IconChipButton>
-        </span>
       </DrawerNotice>
     </>
   )

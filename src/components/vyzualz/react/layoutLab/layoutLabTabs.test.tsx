@@ -44,34 +44,14 @@ async function key(value: string) {
 }
 
 describe('persistent Layout Lab tabs', () => {
-  it('adds the toggle tab for saved workspaces, with sixteen independent switches and disabled previews', async () => {
-    window.localStorage.setItem(LAYOUT_LAB_STORAGE_KEY, JSON.stringify({ version: 1, activeTabId: 'layout-lab-tab-03', tabs: [{ id: 'layout-lab-tab-03', name: 'My engines' }] }))
+  it('adds the Notice Cards tab with its own permanent id', async () => {
     await render()
-    expect(tab(21).textContent).toBe('toggle')
-    await act(async () => tab(21).click())
-    const panel = host.querySelector('#layout-lab-tab-21-panel')!
-    const switches = [...panel.querySelectorAll<HTMLButtonElement>('[role="switch"]')]
-    expect(switches).toHaveLength(16)
-    expect(new Set(switches.map(button => button.dataset.toggleDesign)).size).toBe(16)
-    const before = switches.map(button => button.getAttribute('aria-checked'))
-    await act(async () => switches[0].click())
-    expect(switches[0].getAttribute('aria-checked')).toBe(before[0] === 'true' ? 'false' : 'true')
-    expect(switches.slice(1).map(button => button.getAttribute('aria-checked'))).toEqual(before.slice(1))
-    const action = (name: string) => [...panel.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === name)!
-    await act(async () => action('All on').click())
-    expect(switches.every(button => button.getAttribute('aria-checked') === 'true')).toBe(true)
-    await act(async () => action('All off').click())
-    expect(switches.every(button => button.getAttribute('aria-checked') === 'false')).toBe(true)
-    await act(async () => action('Disable controls').click())
-    expect(switches.every(button => button.disabled)).toBe(true)
-    await act(async () => switches[0].click())
-    expect(switches[0].getAttribute('aria-checked')).toBe('false')
-    expect(JSON.parse(window.localStorage.getItem(LAYOUT_LAB_STORAGE_KEY)!).activeTabId).toBe('layout-lab-tab-21')
-    expect(tab(3).textContent).toBe('My engines')
+    expect(tab(22).textContent).toBe('Notice Cards')
+    expect(host.querySelector('#layout-lab-tab-22-panel')).not.toBeNull()
   })
 
-  it.each([16, 17, 18])('retires slot %s and migrates its saved selection without changing remaining names or IDs', async slot => {
-    const retiredIds = [16,17,18].map(id => `layout-lab-tab-${id}`)
+  it.each([16, 17, 18, 21])('retires slot %s and migrates its saved selection without changing remaining names or IDs', async slot => {
+    const retiredIds = [16,17,18,21].map(id => `layout-lab-tab-${id}`)
     window.localStorage.setItem(LAYOUT_LAB_STORAGE_KEY, JSON.stringify({
       version: 1, activeTabId: `layout-lab-tab-${slot}`,
       tabs: [...retiredIds.map(id => ({ id, name: 'Renamed retired study' })), { id: 'layout-lab-tab-03', name: 'My engines' }],
@@ -180,11 +160,11 @@ describe('persistent Layout Lab tabs', () => {
     await key('Enter')
     expect(tab(3).textContent).toBe('Engine dropdown')
     await act(async () => tab(3).dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })))
-    expect(tab(21).getAttribute('aria-selected')).toBe('true')
-    await act(async () => tab(21).dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true })))
+    expect(tab(22).getAttribute('aria-selected')).toBe('true')
+    await act(async () => tab(22).dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true })))
     await type('Geometry')
     await act(async () => input().blur())
-    expect(tab(21).textContent).toBe('Geometry')
+    expect(tab(22).textContent).toBe('Geometry')
   })
 
   it('adds the UI Preview tab, with its own permanent id and one window frame', async () => {

@@ -3,7 +3,7 @@
 import React, { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { NoticeCard, type NoticeCardTone } from './NoticeCard'
+import { NoticeCard, NoticeDetailList, type NoticeCardTone } from './NoticeCard'
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
 beforeEach(() => { container = document.createElement('div'); document.body.append(container); root = createRoot(container) })
@@ -33,4 +33,31 @@ it('preserves authored explanations, rich content, and notice actions', async ()
   await act(async () => { container.querySelector<HTMLButtonElement>('.dv-notice-dismiss')!.click(); container.querySelector<HTMLButtonElement>('.dv-notice-open')!.click() })
   expect(dismiss).toHaveBeenCalledOnce()
   expect(open).toHaveBeenCalledOnce()
+})
+it('puts a notice action in the same row as the supporting text, after it', async () => {
+  const sync = vi.fn()
+  await act(async () => root.render(<NoticeCard title="Newer export" action={<button type="button" onClick={sync}>Sync now</button>}>Sync to bring in new tracks.</NoticeCard>))
+  const row = container.querySelector('.dv-notice-row')!
+  expect([...row.children].map(child => child.className)).toEqual(['dv-notice-body', 'dv-notice-action'])
+  expect(row.querySelector('.dv-notice-body')?.textContent).toBe('Sync to bring in new tracks.')
+  await act(async () => row.querySelector<HTMLButtonElement>('.dv-notice-action button')!.click())
+  expect(sync).toHaveBeenCalledOnce()
+})
+it('offers Show Details at the bottom right, opens that card downward, and closes again', async () => {
+  await act(async () => root.render(<NoticeCard title="Cinema" details={<NoticeDetailList groups={[{ heading: 'Night Drive', rows: [{ label: 'Error', value: 'Request failed (404)' }] }]} />}>Cinema is still running.</NoticeCard>))
+  const toggle = () => container.querySelector<HTMLButtonElement>('.dv-notice-details-toggle')!
+  expect(toggle().textContent).toBe('Show Details')
+  expect(toggle().getAttribute('aria-expanded')).toBe('false')
+  expect(container.querySelector('.dv-notice-details')).toBeNull()
+  expect(container.querySelector('.dv-notice')?.lastElementChild?.className).toBe('dv-notice-footer') // the last row of the card
+  await act(async () => toggle().click())
+  expect(toggle().textContent).toBe('Hide Details')
+  expect(container.querySelector('.dv-notice-details')?.textContent).toContain('Request failed (404)')
+  expect(container.querySelector('.dv-notice-details')?.id).toBe(toggle().getAttribute('aria-controls'))
+  await act(async () => toggle().click())
+  expect(container.querySelector('.dv-notice-details')).toBeNull()
+})
+it('has no details toggle without details', async () => {
+  await act(async () => root.render(<NoticeCard title="Plain">Nothing more.</NoticeCard>))
+  expect(container.querySelector('.dv-notice-details-toggle')).toBeNull()
 })

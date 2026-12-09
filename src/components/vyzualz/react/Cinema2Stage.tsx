@@ -21,6 +21,7 @@ import { subscribeCinema2MediaDeletion } from '../../../stores/cinema2MediaDelet
 import { notify } from '../../../stores/notificationStore'
 import { Cinema2ModelRuntimeNotices } from './Cinema2ModelRuntimeNotices'
 import { DrawerNotice } from '../shared/DrawerNotice'
+import { NoticeDetailList } from './controls/NoticeCard'
 import { acquireReactLiveEngineOwnership } from './renderers/ReactLiveEngineOwnership'
 import { resolveCanvasResolution, type CanvasResolution } from './rendering/canvasResolution'
 import { assertDrmvyzWebGLContextOwnershipBoundsForDevelopment } from './shaders/runtime/WebGLContextLifecycle'
@@ -338,6 +339,7 @@ export function Cinema2Stage({
           tone={runtimeSnapshot?.phase === 'unavailable' ? 'error' : 'warning'}
           role="status"
           title={runtimeSnapshot?.phase === 'unavailable' ? 'Cinema unavailable' : runtimeSnapshot?.phase === 'context-lost' ? 'Cinema recovering' : 'Cinema'}
+          details={runtimeSnapshot?.statusDetails?.length ? <NoticeDetailList groups={runtimeSnapshot.statusDetails} /> : undefined}
         >
           {message}
         </DrawerNotice>

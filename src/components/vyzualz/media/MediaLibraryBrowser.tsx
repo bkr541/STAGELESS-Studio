@@ -353,6 +353,7 @@ function MediaCard({
   canRetry,
   onRetry,
   disabledReason,
+  disabledIsUnsupported = true,
   mutationStates,
   onThumbnailError,
   onThumbnailLoad,
@@ -377,6 +378,8 @@ function MediaCard({
   canRetry: boolean
   onRetry: () => void
   disabledReason?: string | null
+  /** A disabled, settled tile means its media type is not supported here (the default). False where the reason is something else, e.g. no Show is open. */
+  disabledIsUnsupported?: boolean
   mutationStates: MediaMutationState[]
   onThumbnailError: () => void
   onThumbnailLoad: () => void
@@ -391,6 +394,8 @@ function MediaCard({
 }) {
   const isList = viewMode === 'list'
   const disabled = Boolean(disabledReason)
+  // Media that is still uploading, pending deletion or has no source is not "unsupported"; it keeps the reason text.
+  const unsupported = disabled && disabledIsUnsupported && !m.uploading && m.lifecycleStatus !== 'deletion_pending' && Boolean(m.url || m.proxyUrl)
   const mutationState = [...mutationStates].sort((a, b) => {
     const priority = { conflict: 3, failed: 2, pending: 1 }
     return priority[b.status] - priority[a.status] || b.updatedAt - a.updatedAt
@@ -514,7 +519,7 @@ function MediaCard({
   const hasRetry = canRetry && (m.uploadError || (m.derivativeWarning && m.uploadSourceFile))
   return (
     <div
-      className={`vz-media-card vz-media-card--sheet vz-media-card--${kind}${isActive ? ' vz-media-card--active' : ''}${disabled ? ' vz-media-card--disabled' : ''}${canMultiSelect ? ' vz-media-card--multi' : ''}`}
+      className={`vz-media-card vz-media-card--sheet vz-media-card--${kind}${isActive ? ' vz-media-card--active' : ''}${disabled ? ' vz-media-card--disabled' : ''}${unsupported ? ' vz-media-card--unsupported' : ''}${canMultiSelect ? ' vz-media-card--multi' : ''}`}
       onClick={event => {
         if (disabled || m.uploading) return
         if (canMultiSelect && event.shiftKey) { onShiftSelect(); return }
@@ -527,7 +532,7 @@ function MediaCard({
         event.preventDefault()
         onContextMenu({ x: event.clientX, y: event.clientY })
       } : undefined}
-      style={m.uploading || disabled || !canSelect ? { opacity: m.uploading ? 0.6 : disabled ? 0.72 : 1, cursor: disabled ? 'not-allowed' : 'default' } : undefined}
+      style={m.uploading || disabled || !canSelect ? { opacity: m.uploading ? 0.6 : disabled && !unsupported ? 0.72 : 1, cursor: disabled ? 'not-allowed' : 'default' } : undefined}
       title={tooltip}
       draggable={canDrag && !m.uploading && !disabled}
       onDragStart={e => {
@@ -548,7 +553,7 @@ function MediaCard({
           {m.thumbnailSigningError ? 'Preview unavailable' : m.thumbnailSigning ? 'Signing…' : 'Preview pending'}
         </div>
       )}
-      {badge}
+      {!unsupported && badge}
       {canMultiSelect && (
         <button
           type="button"
@@ -573,7 +578,8 @@ function MediaCard({
       )}
       {hasRetry && <IconChipButton className="vz-media-retry" onClick={e => { e.stopPropagation(); onRetry() }}>{m.derivativeWarning ? 'Retry derivative' : 'Retry upload'}</IconChipButton>}
       {mutationLabel && <span className={`vz-media-mutation-state vz-media-mutation-state--${mutationState!.status}`}>{mutationLabel}</span>}
-      {disabledReason && <div className="vz-media-disabled-reason vz-media-disabled-reason--overlay">{disabledReason}</div>}
+      {disabledReason && !unsupported && <div className="vz-media-disabled-reason vz-media-disabled-reason--overlay">{disabledReason}</div>}
+      {unsupported && <div className="vz-media-sheet-unsupported" aria-hidden="true">Not supported</div>}
       {canPreview && (
         <button
           className="vz-media-preview-btn"
@@ -594,7 +600,7 @@ function MediaCard({
           <AppIcon kind="delete" size={11} color="currentColor" />
         </button>
       )}
-      <span className="vz-media-sheet-name">{m.title ?? m.name}</span>
+      {!unsupported && <span className="vz-media-sheet-name">{m.title ?? m.name}</span>}
     </div>
   )
 }
@@ -626,6 +632,8 @@ export interface MediaLibraryBrowserProps {
   hideInternalHeader?: boolean
   capabilities: readonly MediaLibraryCapability[]
   getDisabledReason?: (media: UploadedMedia) => string | null
+  /** Default true: a disabled tile reads "Not supported". Pass false where the disabled reason is not about the media type. */
+  disabledIsUnsupported?: boolean
   /** Manager-only: selects a saved audio track into the manager's own preview/
    * inspector panels. Independent of loading the track into the shared deck. */
   activeTrackId?: string | null
@@ -674,6 +682,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
   hideInternalHeader = false,
   capabilities,
   getDisabledReason,
+  disabledIsUnsupported = true,
   activeTrackId = null,
   onSelectTrack,
   activeFontId = null,
@@ -1240,6 +1249,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
         onRetry={() => { void retryUpload(media.id) }}
         mutationStates={Object.values(mutationStates).filter(state => state.itemId === media.id)}
         disabledReason={disabledReason}
+        disabledIsUnsupported={disabledIsUnsupported}
         onThumbnailError={() => { void retryMediaAsset?.(media.id, 'thumbnail') }}
         onThumbnailLoad={() => { markMediaAssetLoaded?.(media.id, 'thumbnail') }}
         canMultiSelect={canMultiSelect}
@@ -1248,7 +1258,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
         onShiftSelect={() => handleShiftSelect(media.id)}
       />
     )
-  }, [activeMediaId, canDragMedia, canFavorite, canMultiSelect, canPreview, canRemove, canSelect, context, getDisabledReason, handleCardContextMenu, handleMediaCardAction, handlePreviewMedia, handleShiftSelect, isManager, markMediaAssetLoaded, mutationStates, onCardActionRequest, requestMediaDelete, retryMediaAsset, retryUpload, selectedForBulk, toggleBulkSelect, toggleFavorite])
+  }, [activeMediaId, canDragMedia, canFavorite, canMultiSelect, canPreview, canRemove, canSelect, context, disabledIsUnsupported, getDisabledReason, handleCardContextMenu, handleMediaCardAction, handlePreviewMedia, handleShiftSelect, isManager, markMediaAssetLoaded, mutationStates, onCardActionRequest, requestMediaDelete, retryMediaAsset, retryUpload, selectedForBulk, toggleBulkSelect, toggleFavorite])
   // Stable per-mode card renderers, so the virtualised lists are not handed a new function on every render.
   const cardRenderers = useMemo<Record<ViewMode, (media: UploadedMedia) => ReactNode>>(() => ({ grid: media => renderMediaCard(media, 'grid'), list: media => renderMediaCard(media, 'list') }), [renderMediaCard])
 

@@ -102,12 +102,16 @@ export interface Cinema2RuntimeResourceSnapshot {
   activeWebGLContextCount: number
 }
 
+export interface Cinema2StatusDetailGroup { heading: string; rows: readonly { label: string; value: string }[] }
+
 export interface Cinema2RuntimeSnapshot {
   phase: Cinema2RuntimePhase
   viewport: Cinema2Viewport
   frameCount: number
   contextGeneration: number
   statusMessage: string | null
+  /** The specifics behind `statusMessage` when it has them (which slot, which media, the actual error). */
+  statusDetails?: readonly Cinema2StatusDetailGroup[] | null
   resources: Cinema2RuntimeResourceSnapshot
   performance?: Readonly<Cinema2PerformanceSnapshot>
 }
@@ -443,6 +447,8 @@ export class Cinema2Runtime {
   private frameCount = 0
   private contextGeneration = 1
   private statusMessage: string | null = null
+  /** Specifics of the media failure `message` names; only offered while that message is the one showing. */
+  private mediaFailureDetails: { message: string; groups: readonly Cinema2StatusDetailGroup[] } | null = null
   private animationFrameId: number | null = null
   private runningRequested = false
   private suspended = false
@@ -854,6 +860,7 @@ export class Cinema2Runtime {
       frameCount: this.frameCount,
       contextGeneration: this.contextGeneration,
       statusMessage: this.statusMessage,
+      statusDetails: this.mediaFailureDetails && this.mediaFailureDetails.message === this.statusMessage ? this.mediaFailureDetails.groups : null,
       resources: {
         activeAnimationFrameCount: this.animationFrameId == null ? 0 : 1,
         activeEventListenerCount: this.listenersAttached ? 2 : 0,
@@ -1035,6 +1042,7 @@ export class Cinema2Runtime {
     const textureSnapshot = this.textureService.getSnapshot()
     const loadedAssetBytes = moduleSnapshot.estimatedGpuBytes + textureSnapshot.estimatedGpuBytes + this.shadowService.getSnapshot().estimatedGpuBytes
     let next: string | null = null
+    let nextDetails: { message: string; groups: readonly Cinema2StatusDetailGroup[] } | null = null
     if (performanceSnapshot.degradationReason?.startsWith('Resize was isolated:')) {
       next = 'Cinema kept the previous output size because render targets could not be resized safely.'
     } else if (renderSnapshot.diagnostics.some(diagnostic => diagnostic.code === 'CINEMA2_RENDER_RESOURCE_BUDGET_EXCEEDED')) {
@@ -1056,9 +1064,12 @@ export class Cinema2Runtime {
       next = 'Cinema is still running with a failed render pass isolated safely.'
     } else if (mediaSnapshot.errorCount > 0) {
       next = describeCinema2MediaFailure(mediaSnapshot.slots)
+      nextDetails = { message: next, groups: describeCinema2MediaFailureDetails(mediaSnapshot.slots, this.compiledPresetPlan.presetId) }
     }
-    if (next === this.statusMessage) return false
+    const detailsChanged = JSON.stringify(nextDetails) !== JSON.stringify(this.mediaFailureDetails)
+    if (next === this.statusMessage && !detailsChanged) return false
     this.statusMessage = next
+    this.mediaFailureDetails = nextDetails
     return true
   }
 
@@ -1191,4 +1202,22 @@ export function describeCinema2MediaFailure(slots: readonly Pick<Cinema2MediaSlo
   return names.length === 1
     ? `Cinema is still running while ${names[0]} failed to load or is unavailable.`
     : `Cinema is still running while ${names.length} media sources failed to load or are unavailable: ${names.join(', ')}.`
+}
+
+/** What the failure notice shows under "Show Details": for each failed slot, which media it was and the error the engine recorded. */
+export function describeCinema2MediaFailureDetails(
+  slots: readonly Pick<Cinema2MediaSlotSnapshot, 'label' | 'error' | 'source' | 'status'>[],
+  presetId: string,
+): Cinema2StatusDetailGroup[] {
+  const groups = slots.filter(slot => slot.error != null).map(slot => ({
+    heading: `“${slot.source?.label?.trim() || slot.label}”`,
+    rows: [
+      { label: 'Slot', value: slot.label },
+      { label: 'Media', value: slot.source?.label?.trim() || 'No media attached' },
+      ...(slot.source ? [{ label: 'Type', value: slot.source.kind }, { label: 'Media ID', value: slot.source.id }] : []),
+      { label: 'Showing', value: slot.status === 'ready' ? 'The previous media, because the replacement failed' : 'Nothing: the media did not load' },
+      { label: 'Error', value: slot.error ?? 'No error text was recorded' },
+    ],
+  }))
+  return [...groups, { heading: 'Scene', rows: [{ label: 'Preset ID', value: presetId }] }]
 }

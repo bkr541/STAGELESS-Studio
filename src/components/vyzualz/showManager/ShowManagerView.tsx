@@ -2229,6 +2229,7 @@ export function ShowManagerView() {
                   context="canvas"
                   title="Media"
                   capabilities={CANVAS_MEDIA_LIBRARY_CAPABILITIES}
+                  disabledIsUnsupported={Boolean(activeCanvasShow)}
                   getDisabledReason={media => activeCanvasShow
                     ? getCanvasLibraryDisabledReason(media)
                     : 'Create or open a Canvas Show before adding media.'}

@@ -53,3 +53,7 @@ most keep the slot's color and metallic values; pattern size depends on each
 model's UVs; Cinema scenes light models differently. The viewport lights have no
 tone mapping, so pale surfaces such as Gloss and Matte render as near-identical
 white in these thumbnails.
+
+## Unsupported media tiles
+
+When the active engine or scene cannot use an item (a Cinema slot that does not accept its type, CANVAS or PixGrid limits, an engine that takes no generic media), its grid tile is covered edge to edge by a dark panel with "Not supported" centred on it. The type chip and the name are not drawn. The full reason stays in the tile's tooltip. A tile that is disabled for another reason keeps the old reason text over the picture: media still uploading or pending deletion, media with no source, or the Show Manager's "Create or open a Canvas Show" case (it passes `disabledIsUnsupported={false}`). List view is unchanged. The code is `unsupported` in `MediaCard` (`MediaLibraryBrowser.tsx`) and `.vz-media-sheet-unsupported` in `vyzualz.css`.

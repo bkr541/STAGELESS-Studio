@@ -700,6 +700,39 @@ describe('MediaLibraryBrowser contact-sheet tiles', () => {
     expect(tile?.title).toBe('Stage Image · PNG · 1920×1080 · stage')
   })
 
+  it('covers a tile whose media type is not supported with a dark "Not supported" panel: no type chip, no name', async () => {
+    await renderBrowser({
+      activeMediaId: null,
+      onSelect: vi.fn(),
+      context: 'visualizer',
+      capabilities: MEDIA_DECK_CAPABILITIES,
+      getDisabledReason: () => 'This slot accepts image, video media.',
+    })
+    const tile = container?.querySelector<HTMLElement>('.vz-media-card.vz-media-card--sheet')
+    expect(tile?.classList.contains('vz-media-card--unsupported')).toBe(true)
+    expect(tile?.querySelector('.vz-media-sheet-unsupported')?.textContent).toBe('Not supported')
+    expect(tile?.querySelector('.vz-media-type-badge')).toBeNull()
+    expect(tile?.querySelector('.vz-media-sheet-name')).toBeNull()
+    expect(tile?.querySelector('.vz-media-disabled-reason')).toBeNull()
+    // The full reason stays available as the tooltip.
+    expect(tile?.title).toBe('This slot accepts image, video media.')
+  })
+
+  it('keeps the reason text when the tile is disabled for a reason other than its media type', async () => {
+    await renderBrowser({
+      activeMediaId: null,
+      onSelect: vi.fn(),
+      context: 'visualizer',
+      capabilities: MEDIA_DECK_CAPABILITIES,
+      getDisabledReason: () => 'Create or open a Canvas Show before adding media.',
+      disabledIsUnsupported: false,
+    })
+    const tile = container?.querySelector<HTMLElement>('.vz-media-card.vz-media-card--sheet')
+    expect(tile?.querySelector('.vz-media-sheet-unsupported')).toBeNull()
+    expect(tile?.querySelector('.vz-media-disabled-reason')?.textContent).toBe('Create or open a Canvas Show before adding media.')
+    expect(tile?.querySelector('.vz-media-sheet-name')).not.toBeNull()
+  })
+
   it('uses one icon to switch between grid and list in both directions', async () => {
     await renderBrowser({
       activeMediaId: null,
