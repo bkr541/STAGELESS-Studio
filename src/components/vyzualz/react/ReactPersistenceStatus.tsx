@@ -41,7 +41,7 @@ export function ReactPersistenceStatus({ presentation = 'chip', page = 'react', 
     const tone = saveStatus?.tone ?? (phase === 'error' ? 'error' : phase === 'dirty' ? 'unsaved' : phase === 'saving' || busy ? 'saving' : 'saved')
     const details = [busy ? `Loading: ${activity.join(', ')}` : 'Nothing loading', status, !saveStatus && savedTime, !saveStatus && error].filter(Boolean).join(' · ')
     return <>
-      <HeaderReadout label="LOAD / SAVE" tone={tone} busy={busy} title={details}>
+      <HeaderReadout label="SAVE" tone={tone} busy={busy} title={details}>
         <i className="vz-header-readout-led" aria-hidden="true" />
         <strong className="vz-header-readout-primary" role={tone === 'error' ? 'alert' : 'status'} aria-live="polite" aria-label={details}>{busy && tone !== 'error' ? 'Loading' : status}</strong>
         {!saveStatus && phase === 'error' ? <button type="button" onClick={() => { void retry() }} disabled={retryPending}>{retryPending ? 'Retrying…' : 'Retry'}</button>

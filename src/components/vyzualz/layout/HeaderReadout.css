@@ -72,6 +72,17 @@
 @media (max-width: 1100px) {
   .rv-header-status { width: calc(clamp(340px, 37vw, 390px) + 26px - (160px - var(--vz-health-col))); }
 }
+/* Wide windows: the group's left edge is the right window's left edge. The window below is --fw-performance-rail-width wide and ends 13px
+   past this group's right edge (the header's 12px inset and the surface's 1px border), so the group is that width less 13px. Its columns
+   never go narrower than their content (the longest caption or value, e.g. "Saved 12:59 AM"), and the readouts use 4px side padding so the
+   four columns fit. Below 1580px the rail is too narrow for the content to fit, so smaller windows keep the fixed width above. */
+@media (min-width: 1580px) {
+  .rv-header-status {
+    grid-template-columns: repeat(3, minmax(max-content, 1fr)) max-content;
+    width: calc(var(--fw-performance-rail-width, 354px) - 13px);
+  }
+  .rv-header-status > .vz-header-readout { padding-inline: 4px; }
+}
 
 /* HEALTH keeps the neighboring readouts' caption, divider and 37px rhythm. Its
    system names use the shared primary readout typography; the semantic symbols carry state. */

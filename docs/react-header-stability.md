@@ -68,3 +68,32 @@ Focused lint and whitespace checks passed. Changes remain uncommitted.
 The shared load/save indicator is now a 4px dot without the outer halo. Quality
 values use title case (High, Medium, Low), matching Saved's existing shared
 11px/700 primary readout typography while retaining their neutral text color.
+
+## Header status group aligns with the right window (2026-12-09)
+
+At viewport widths of 1580px and above, `.rv-header-status` (Load/Save, Render/FPS,
+Quality/CPU, Health) is sized from `--fw-performance-rail-width`, the same variable
+that sizes the right window, minus the measured 13px offset between the window's
+right edge and the group's right edge. The group's left edge therefore sits exactly
+on the right window's left edge. In that range the readout side padding is 4px
+(8px elsewhere) and the three readout columns share the width equally, with the
+Health column at its content width. Below 1580px the group keeps its fixed
+375px width and nothing is hidden. Measured in Chromium at 1800, 1700, 1609, 1600
+and 1580px: left-edge difference 0px, no clipped column, including a worst-case
+"Saved 12:59 AM" value. Not measured: pages other than React view.
+
+The status labels are one word each: SAVE (was LOAD / SAVE), RENDER (was RENDER / FPS),
+QUALITY (was QUALITY / CPU) and HEALTH. Tooltips and ARIA labels still name both
+readings (for example "Quality and CPU"). Other docs and Help Center entries
+still use the old two-word names.
+
+## Header search finds media and shows where Cinema failed (2026-12-09)
+
+The header SEARCH field also searches the media library by name: every typed word has to match, in any order,
+so "DVYDRM Graffiti" finds "DVYDRM Underpass Graffiti". Choosing a media result opens its detail. If the Cinema
+engine is currently reporting that media as failed, the result says so and the detail shows "Where it failed":
+the scene (preset id), the slot, what is showing instead, and the engine's error. Failed media that is not in
+the loaded library is still listed, from the failure itself. Code: `help/mediaSearchEntries.ts`,
+`stores/cinemaMediaFailureStore.ts` (published by `Cinema2Stage`). Limits: only the React header has the
+search; the scene is shown as its preset id, not a display name; the failure appears only while the Cinema
+notice is showing.

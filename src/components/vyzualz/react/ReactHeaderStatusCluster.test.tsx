@@ -36,7 +36,7 @@ describe('Option E React header readouts', () => {
   })
   it.each(['preset-manager', 'show-manager', 'lyric-manager', 'media-manager'] as const)('uses the same four readouts in %s', async page => {
     await act(async () => root.render(<VyzualzHeaderActions page={page} />))
-    expect([...container.querySelectorAll('.rv-header-status .vz-header-readout-label')].map(el => el.textContent)).toEqual(['LOAD / SAVE', 'RENDER / FPS', 'QUALITY / CPU', 'HEALTH'])
+    expect([...container.querySelectorAll('.rv-header-status .vz-header-readout-label')].map(el => el.textContent)).toEqual(['SAVE', 'RENDER', 'QUALITY', 'HEALTH'])
     expect([...container.querySelectorAll('.vz-health-system-icon')].map(el => el.getAttribute('data-app-icon'))).toEqual(['cast', 'volume', 'monitor'])
     expect(container.querySelector('[data-performance-metric="fps"]')?.textContent).toBe('—')
     expect(container.querySelector('.vz-header-activity')).toBeNull()
@@ -52,7 +52,7 @@ describe('Option E React header readouts', () => {
   })
   it('groups live values under four captions without header notification/profile actions', async () => {
     await render()
-    expect([...container.querySelectorAll('.rv-header-status .vz-header-readout-label')].map(el => el.textContent)).toEqual(['LOAD / SAVE', 'RENDER / FPS', 'QUALITY / CPU', 'HEALTH'])
+    expect([...container.querySelectorAll('.rv-header-status .vz-header-readout-label')].map(el => el.textContent)).toEqual(['SAVE', 'RENDER', 'QUALITY', 'HEALTH'])
     expect(container.querySelector('[data-performance-metric="fps"]')?.textContent).toBe('67')
     expect(container.querySelector('[data-performance-metric="frame-time"]')?.textContent).toBe('15.0ms')
     expect(container.querySelector('[data-performance-metric="quality"]')?.textContent).toBe('High')

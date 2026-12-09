@@ -22,6 +22,7 @@ import { notify } from '../../../stores/notificationStore'
 import { Cinema2ModelRuntimeNotices } from './Cinema2ModelRuntimeNotices'
 import { DrawerNotice } from '../shared/DrawerNotice'
 import { NoticeDetailList } from './controls/NoticeCard'
+import { cinemaMediaFailuresFromDetails, useCinemaMediaFailureStore } from '../../../stores/cinemaMediaFailureStore'
 import { acquireReactLiveEngineOwnership } from './renderers/ReactLiveEngineOwnership'
 import { resolveCanvasResolution, type CanvasResolution } from './rendering/canvasResolution'
 import { assertDrmvyzWebGLContextOwnershipBoundsForDevelopment } from './shaders/runtime/WebGLContextLifecycle'
@@ -92,6 +93,9 @@ export function Cinema2Stage({
   })
   const [activeRuntime, setActiveRuntime] = useState<Cinema2Runtime | null>(null)
   const [runtimeSnapshot, setRuntimeSnapshot] = useState<Cinema2RuntimeSnapshot | null>(null)
+  // The header search lists media the engine reports as failed, with where it failed.
+  useEffect(() => { useCinemaMediaFailureStore.getState().setFailures(cinemaMediaFailuresFromDetails(runtimeSnapshot?.statusDetails)) }, [runtimeSnapshot?.statusDetails])
+  useEffect(() => () => useCinemaMediaFailureStore.getState().setFailures([]), [])
   // Self-healing: a stage that stopped or never started is rebuilt (bumping this key re-runs the stage effect), a few times, then reported.
   const [healKey, setHealKey] = useState(0)
   const healerRef = useRef<GraphicsHealer | null>(null)

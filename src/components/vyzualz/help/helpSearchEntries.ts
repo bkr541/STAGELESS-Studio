@@ -19,6 +19,10 @@ export interface HelpSearchEntry {
   defaultValue?: string
   /** Detail popover: one practical hint. */
   tip?: string
+  /** Detail popover: extra labelled sections shown before the others (used by media results). */
+  sections?: readonly { label: string; lines: readonly string[]; tone?: 'default' | 'accent' | 'success' | 'warning' }[]
+  /** Detail popover footer; defaults to "Help topic · <category>". */
+  footer?: string
 }
 
 /** PLACEHOLDER topics. They exist so the search and its detail popover have something to show until real help content is
