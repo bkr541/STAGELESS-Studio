@@ -21,26 +21,6 @@ uniform vec3 uPrimary,uSecondary,uAccent,uBase;
 varying vec3 vPosition,vView,vNormal;
 vec3 linearRGB(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
 const float PI=3.14159265359;
-float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
-float fb(vec2 p){return .54*noise(p)+.27*noise(p*2.03)+.13*noise(p*4.07)+.06*noise(p*8.13);}
-vec3 landscape(vec2 p){
-  float x=p.x,y=p.y;
-  vec3 sky=mix(vec3(.055,.080,.12),vec3(.55,.29,.12),exp(-abs(y-.06)*3.6));
-  float cloud=fb(vec2(x*2.4,y*9.)+vec2(8.,2.));sky+=vec3(.15,.10,.065)*smoothstep(.45,.8,cloud)*exp(-abs(y-.38)*2.3);
-  vec3 c=sky;float sun=length((p-vec2(.19,.21))*vec2(1.,1.25));c+=vec3(1.4,.69,.23)*exp(-sun*4.5)*.55;c=mix(c,vec3(1.9,1.05,.41),1.-smoothstep(.14,.146,sun));
-  for(int i=0;i<6;i++){float j=float(i);float ridge=-.14-j*.105+(.23+j*.038)*(fb(vec2(x*(2.+j*.6)+j*13.,j*3.))- .38)+.07*sin(x*(3.+j*.6)+j*1.9);float mask=1.-smoothstep(ridge-.006,ridge+.006,y);vec3 rock=mix(vec3(.25,.15,.11),vec3(.017,.025,.034),j/5.);float grain=fb(vec2(x*15.+j*17.,y*15.));rock*=.65+.7*grain;rock+=vec3(.29,.15,.065)*exp(-abs(y-ridge)*17.)*(1.-j*.11);c=mix(c,rock,mask);}
-  return c;
-}
-// Blend across the rear meridian so nonperiodic procedural art never has a hard seam.
-vec3 panorama(float az,float el){
-  vec2 q=vec2(az*1.22,el*1.15);vec3 c=landscape(q);
-  float seam=smoothstep(2.70,PI,abs(az))*.5;
-  if(seam>0.)c=mix(c,landscape(vec2((az-sign(az)*2.*PI)*1.22,q.y)),seam);
-  c=mix(c,vec3(el>0.? .06:.018,el>0.? .08:.025,el>0.? .12:.034),smoothstep(1.42,PI*.5,abs(el)));
-  c+=vec3(.045,.021,.008)*exp(-abs(el+.05)*3.);
-  return c;
-}
 vec3 sampleMedia(float channel,vec2 uv,float targetAspect,vec3 fallback){
   channel=mod(channel,max(1.,uChannels));
   float aspect=channel<.5?uAspect.x:channel<1.5?uAspect.y:uAspect.z;
@@ -65,8 +45,8 @@ vec3 routed(float group,vec2 uv,float aspect,vec3 fallback){
 void main(){
   vec3 d=normalize(vPosition);float az=atan(d.x,-d.z),el=asin(clamp(d.y,-1.,1.));
   vec2 uv=vec2(az/(2.*PI)+.5,el/PI+.5);
-  vec3 art=panorama(az,el);art=art/(1.+art*.60);art=linearRGB(pow(max(art,0.),vec3(.79)));
-  vec3 fallback=mix(uBase,art,uVisible);
+  // Empty screens reveal the sphere surface without placeholder artwork.
+  vec3 fallback=uBase;
   float span=uCoverage;vec2 fullUV=vec2((uv.x-.5)/span+.5,uv.y);
   float inside=1.-smoothstep(span*.5-.008,span*.5,abs(uv.x-.5));
   if(span>.999)inside=1.;
@@ -106,6 +86,15 @@ void main(){
   float gain=mix(1.,.62+.38*pow(incidence,.8),uShadow);
   vec3 result=mix(uBase,content*uBrightness,uOpacity*uVisible)+lighting*uSpill;
   result*=gain*(1.+micro*.105*detail*uReflection);
+  // Fixed screen boundaries wrap with the shell, independent of media and choreography.
+  // Periodic distances avoid a discontinuity at the rear meridian; derivatives keep
+  // the separators faint and approximately one pixel wide at any output size.
+  vec2 panelDistance=abs(sin(vec2(az*6.,el*6.)));
+  vec2 panelWidth=max(fwidth(sin(vec2(az*6.,el*6.))),vec2(.0001));
+  vec2 panelLines=1.-smoothstep(panelWidth*.2,panelWidth*1.2,panelDistance);
+  float separator=max(panelLines.x,panelLines.y)*smoothstep(.02,.10,cos(el));
+  vec3 separatorTint=max(uBase*.22,vec3(.0015,.002,.0025))*gain;
+  result=mix(result,result*.96+separatorTint,separator);
   gl_FragColor=vec4(max(result,vec3(0.)),1.);
   #include <colorspace_fragment>
 }`

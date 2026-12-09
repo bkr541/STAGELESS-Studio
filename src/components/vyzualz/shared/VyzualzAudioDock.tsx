@@ -1004,7 +1004,8 @@ export function VyzualzAudioDock({
       )}
       className="vz-dock-source-popover"
       placement="above"
-      align={liveInputSelected ? 'end' : 'start'}
+      // The compact dock's trigger is on the left in both input modes; elsewhere Live Input's sits at the right edge.
+      align={liveInputSelected && !compactLayout ? 'end' : 'start'}
       width={280}
     >
       <div className="vz-dock-source-popover-body">
@@ -1227,6 +1228,7 @@ export function VyzualzAudioDock({
         fftSize={engine.fftSize}
         onToggleCapture={handleTogglePlayback}
         sourceControl={audioSourceControl}
+        sourceOnLeft={compactLayout}
       /> : <>
       {/* ── LEFT: sidebar + left-inspector footprint ─────────────────── */}
       <div className="vz-dock-region">

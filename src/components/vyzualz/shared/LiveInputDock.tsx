@@ -43,10 +43,12 @@ interface LiveInputDockProps {
   fftSize: number
   onToggleCapture: () => void
   sourceControl: ReactNode
+  /** The compact dock keeps the Audio Source button in the left card, as Track Input does there. */
+  sourceOnLeft?: boolean
 }
 
 export function LiveInputDock({
-  active, deviceLabel, analyser, fftSize, onToggleCapture, sourceControl,
+  active, deviceLabel, analyser, fftSize, onToggleCapture, sourceControl, sourceOnLeft = false,
 }: LiveInputDockProps) {
   const meterRef = useRef<HTMLDivElement>(null)
   const spectrumRef = useRef<HTMLDivElement>(null)
@@ -114,20 +116,24 @@ export function LiveInputDock({
 
   const captureAction = active ? 'Stop Live Input' : 'Start Live Input'
 
+  const sourceSlot = <div className="vz-live-dock-source-slot">{sourceControl}</div>
+  const status = <div role="status" className="vz-live-dock-status">
+    {active ? <StatusBadge tone="playing">Live</StatusBadge> : <Badge label="Stopped" tone="#a0aeb4" />}
+  </div>
+
   // Use the same direct grid regions, center card and waveform footprint as
   // Track Input. The shared dock layout owns the horizontal alignment.
   return <>
     <div className="vz-dock-region">
-      <div className="vz-dock-card vz-live-dock-device-card">
+      <div className={`vz-dock-card vz-live-dock-device-card${sourceOnLeft ? ' vz-live-dock-device-card--source' : ''}`}>
         <IconChipButton className="vz-live-dock-transport" tone={active ? 'primary' : 'default'} aria-label={captureAction} title={captureAction}
           icon={<AppIcon kind={active ? 'stop' : 'play'} size={14} />} onClick={onToggleCapture} />
+        {sourceOnLeft && sourceSlot}
         <div className="vz-live-dock-device">
           <span>Live Input</span>
           <strong title={deviceLabel}>{deviceLabel}</strong>
         </div>
-        <div role="status" className="vz-live-dock-status">
-          {active ? <StatusBadge tone="playing">Live</StatusBadge> : <Badge label="Stopped" tone="#a0aeb4" />}
-        </div>
+        {!sourceOnLeft && status}
       </div>
     </div>
     <div className="vz-dock-region">
@@ -150,7 +156,7 @@ export function LiveInputDock({
     </div>
     <div className="vz-dock-region">
       <div className="vz-dock-card vz-live-dock-actions">
-        <div className="vz-live-dock-source-slot">{sourceControl}</div>
+        {sourceOnLeft ? status : sourceSlot}
       </div>
     </div>
   </>

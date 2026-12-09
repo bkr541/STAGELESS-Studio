@@ -20,6 +20,7 @@
   gap: 8px;
   padding-inline: 12px;
 }
+.vz-live-dock-device-card--source { grid-template-columns: 32px 32px minmax(0, 1fr); }
 .vz-live-dock-meters {
   display: grid;
   grid-template-rows: minmax(0, 1fr) 30px;

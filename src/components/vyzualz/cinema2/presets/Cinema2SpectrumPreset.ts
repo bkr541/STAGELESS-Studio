@@ -48,7 +48,7 @@ const parameters:readonly Cinema2ParameterManifest[]=[
  slider('circumference-sweep','Circumference Sweep','design','Energy',2,.55,0,1,'Strength of moving surface light packets.'),
  slider('overhead-emission','Polar Emission','design','Energy',3,.35,0,1,'Surface emission toward the poles.'),
  {...base('arena-media','Sphere Media','design','Media Presentation',0,'Select media through the existing Source tab.'),type:'media',defaultValue:null,mediaSlot:cinema2Ref(CINEMA2_SPECTRUM_MEDIA_SLOT)},
- choice('source-mode','Source Mode','design','Media Presentation',1,'auto',options(['auto','procedural','single','pool']),'Select automatic active source, procedural, single media or pool.'),
+ choice('source-mode','Source Mode','design','Media Presentation',1,'auto',[{value:'auto',label:'Auto'},{value:'procedural',label:'Blank'},{value:'single',label:'Single'},{value:'pool',label:'Pool'}],'Select automatic active source, blank sphere, single media or pool.'),
  toggle('media-visible','Media Visible','design','Media Presentation',2,true,'Hard screen visibility permission.'),
  choice('media-fit','Media Fit','design','Media Presentation',3,'contain',options(['contain','cover','fill']),'Aspect-preserving fit or explicit fill.'),
  choice('media-layout','Media Layout','design','Media Presentation',4,'grouped',options(['continuous','grouped']),'Continuous panorama or logical media groups.'),
