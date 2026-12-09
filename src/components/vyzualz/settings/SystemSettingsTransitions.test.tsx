@@ -58,8 +58,8 @@ describe('System Settings > Transitions', () => {
     expect(trigger).toBeTruthy()
     expect(trigger.textContent).toContain('Dissolve')
     await act(async () => { trigger.click() })
-    expect(document.querySelectorAll('[role="option"]')).toHaveLength(6)
-    for (const name of ['Dissolve', 'Flash', 'Wipe', 'Zoom', 'Dip to Black', 'Random']) expect(document.body.textContent).toContain(name)
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(9)
+    for (const name of ['Dissolve', 'Flash', 'Dip to Black', 'Shockwave Portal', 'Spectrum Gate', 'Shard Break', 'Kaleidoscope Fold', 'Light Leak Burn', 'Random']) expect(document.body.textContent).toContain(name)
 
     const random = [...document.querySelectorAll('[role="option"]')].find(option => option.textContent?.includes('Random')) as HTMLElement
     await act(async () => { random.click() })

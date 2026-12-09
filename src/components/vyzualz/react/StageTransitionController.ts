@@ -10,7 +10,8 @@
  */
 import { FrameCadence } from '../../../lib/frameCadence'
 import { isCanvasFramePublisher, isCanvasFrameReady, notifyCanvasFrameRendered } from '../../../lib/canvasFrameReadiness'
-import { drawTransitionFrame } from '../../../lib/stageTransition'
+import { AudioFeatureBus } from '../../../features/musicIntelligence/AudioFeatureBus'
+import { drawTransitionFrame, transitionAudioFromFrame, type TransitionAudio } from '../../../lib/stageTransition'
 import type { PresetTransitionStyle } from '../../../lib/presetTransitions'
 import { startRelayFramePump } from './output/relayFramePump'
 import { matchesPerformanceAspect, performanceTransitionSize, type PerformanceSize } from './output/performanceOutputGeometry'
@@ -35,7 +36,7 @@ export interface StageTransitionControllerOptions {
   now?: () => number
 }
 
-interface ActiveTransition { style: PresetTransitionStyle; durationMs: number; triggeredAt: number; startedAt: number | null; stop: () => void }
+interface ActiveTransition { style: PresetTransitionStyle; durationMs: number; triggeredAt: number; startedAt: number | null; columns: TransitionAudio['columns'] | null; stop: () => void }
 
 export class StageTransitionController {
   private readonly sourceRef: { current: HTMLCanvasElement | null } = { current: null }
@@ -107,7 +108,7 @@ export class StageTransitionController {
     this.blendCanvas.height = this.snapshot.height
     drawTransitionFrame(this.blendCtx, style, 0, this.snapshot, null, this.blendCanvas.width, this.blendCanvas.height)
     this.blendCanvas.style.display = 'block'
-    const transition: ActiveTransition = { style, durationMs, triggeredAt: now, startedAt: null, stop: () => undefined }
+    const transition: ActiveTransition = { style, durationMs, triggeredAt: now, startedAt: null, columns: null, stop: () => undefined }
     this.active = transition
     this.options.onActiveCanvas(this.blendCanvas)
     transition.stop = startRelayFramePump({ sourceRef: this.sourceRef, cadence: new FrameCadence(60), copy: source => this.step(transition, source), onError: () => undefined })
@@ -137,10 +138,13 @@ export class StageTransitionController {
     const ready = !!live && live.width > 0 && live.height > 0 && isCanvasFrameReady(live)
       && (!this.lockedSize || matchesPerformanceAspect(live, this.lockedSize))
       && (isCanvasFramePublisher(live) || now - transition.triggeredAt >= STAGE_SETTLE_MS)
-    if (transition.startedAt === null && (ready || now - transition.triggeredAt >= STAGE_READY_TIMEOUT_MS)) transition.startedAt = now
+    // The music is read once the blend starts: the spectrum is kept for the whole blend (a style that opens in columns must not shuffle them), the bass level stays live.
+    const music = transitionAudioFromFrame(AudioFeatureBus.getFrame())
+    if (transition.startedAt === null && (ready || now - transition.triggeredAt >= STAGE_READY_TIMEOUT_MS)) { transition.startedAt = now; transition.columns = music.columns }
+    const audio: TransitionAudio = { bass: music.bass, columns: transition.columns ?? music.columns }
     const progress = transition.startedAt === null ? 0 : Math.min(1, (now - transition.startedAt) / transition.durationMs)
     try {
-      drawTransitionFrame(this.blendCtx, transition.style, progress, this.snapshot, ready ? live : null, this.blendCanvas.width, this.blendCanvas.height)
+      drawTransitionFrame(this.blendCtx, transition.style, progress, this.snapshot, ready ? live : null, this.blendCanvas.width, this.blendCanvas.height, audio)
     } catch { /* The live canvas was torn down under us; the next frame draws again. */ }
     notifyCanvasFrameRendered(this.blendCanvas, now)
     if (progress >= 1) this.finish()

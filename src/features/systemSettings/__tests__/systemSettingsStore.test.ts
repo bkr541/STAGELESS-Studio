@@ -63,18 +63,18 @@ describe('System Settings account sync', () => {
     readSystemSettings.mockResolvedValue({ settings: LOCAL, error: null })
     await useSystemSettingsStore.getState().initializeForUser('u1')
     useVisualStore.getState().setTransitionsEnabled(true)
-    useVisualStore.getState().setTransitionStyle('wipe')
+    useVisualStore.getState().setTransitionStyle('flash')
     await vi.advanceTimersByTimeAsync(500)
     expect(saveSystemSettings).toHaveBeenCalledTimes(1)
-    expect(saveSystemSettings).toHaveBeenCalledWith('u1', { ...LOCAL, transitionsEnabled: true, transitionStyle: 'wipe' })
+    expect(saveSystemSettings).toHaveBeenCalledWith('u1', { ...LOCAL, transitionsEnabled: true, transitionStyle: 'flash' })
 
     useSystemSettingsStore.getState().clearForSignedOut()
     saveSystemSettings.mockClear()
     const { transitionsEnabled: _a, transitionStyle: _b, ...older } = LOCAL
     readSystemSettings.mockResolvedValue({ settings: older, error: null })
     await useSystemSettingsStore.getState().initializeForUser('u2')
-    expect(useVisualStore.getState().transitionStyle).toBe('wipe')
-    expect(saveSystemSettings).toHaveBeenCalledWith('u2', { ...LOCAL, transitionsEnabled: true, transitionStyle: 'wipe' })
+    expect(useVisualStore.getState().transitionStyle).toBe('flash')
+    expect(saveSystemSettings).toHaveBeenCalledWith('u2', { ...LOCAL, transitionsEnabled: true, transitionStyle: 'flash' })
   })
 
   it('does not save changes to other visual state, or while signed out', async () => {

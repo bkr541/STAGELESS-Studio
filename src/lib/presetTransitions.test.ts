@@ -5,8 +5,10 @@ import {
 } from './presetTransitions'
 
 describe('preset transition choices', () => {
-  it('offers five styles plus Random, each with a label and a description', () => {
-    expect(PRESET_TRANSITION_STYLES).toHaveLength(5)
+  it('offers eight styles plus Random, each with a label and a description', () => {
+    expect(PRESET_TRANSITION_STYLES).toHaveLength(8)
+    expect(PRESET_TRANSITION_STYLES).not.toContain('wipe')
+    expect(PRESET_TRANSITION_STYLES).not.toContain('zoom')
     expect(PRESET_TRANSITION_CHOICES).toEqual([...PRESET_TRANSITION_STYLES, 'random'])
     for (const choice of PRESET_TRANSITION_CHOICES) {
       expect(PRESET_TRANSITION_LABELS[choice].length).toBeGreaterThan(0)
@@ -15,35 +17,36 @@ describe('preset transition choices', () => {
   })
 
   it('recognises only real choices, and overrides add inherit and off', () => {
-    expect(isPresetTransitionChoice('wipe')).toBe(true)
+    expect(isPresetTransitionChoice('shockwave')).toBe(true)
+    expect(isPresetTransitionChoice('wipe')).toBe(false)   // removed: a saved Wipe or Zoom falls back to the default
     expect(isPresetTransitionChoice('random')).toBe(true)
     expect(isPresetTransitionChoice('inherit')).toBe(false)
     expect(isPresetTransitionChoice('spin')).toBe(false)
     expect(isPresetTransitionChoice(3)).toBe(false)
-    for (const value of ['inherit', 'off', 'zoom', 'random']) expect(isPresetTransitionOverride(value)).toBe(true)
+    for (const value of ['inherit', 'off', 'lightLeak', 'random']) expect(isPresetTransitionOverride(value)).toBe(true)
     expect(isPresetTransitionOverride('spin')).toBe(false)
   })
 })
 
 describe('resolvePresetTransition', () => {
   it('is a plain cut while Transitions is off, whatever the choice or override', () => {
-    expect(resolvePresetTransition({ enabled: false, choice: 'wipe' })).toBeNull()
-    expect(resolvePresetTransition({ enabled: false, choice: 'random', override: 'zoom' })).toBeNull()
+    expect(resolvePresetTransition({ enabled: false, choice: 'flash' })).toBeNull()
+    expect(resolvePresetTransition({ enabled: false, choice: 'random', override: 'shardBreak' })).toBeNull()
   })
 
   it('uses the chosen style, and follows the setting for an absent or inherit override', () => {
-    expect(resolvePresetTransition({ enabled: true, choice: 'zoom' })).toBe('zoom')
-    expect(resolvePresetTransition({ enabled: true, choice: 'zoom', override: null })).toBe('zoom')
-    expect(resolvePresetTransition({ enabled: true, choice: 'zoom', override: 'inherit' })).toBe('zoom')
+    expect(resolvePresetTransition({ enabled: true, choice: 'kaleidoscope' })).toBe('kaleidoscope')
+    expect(resolvePresetTransition({ enabled: true, choice: 'kaleidoscope', override: null })).toBe('kaleidoscope')
+    expect(resolvePresetTransition({ enabled: true, choice: 'kaleidoscope', override: 'inherit' })).toBe('kaleidoscope')
   })
 
   it('lets a per-pad or per-cue override switch one change off or force a style', () => {
-    expect(resolvePresetTransition({ enabled: true, choice: 'zoom', override: 'off' })).toBeNull()
-    expect(resolvePresetTransition({ enabled: true, choice: 'zoom', override: 'flash' })).toBe('flash')
+    expect(resolvePresetTransition({ enabled: true, choice: 'kaleidoscope', override: 'off' })).toBeNull()
+    expect(resolvePresetTransition({ enabled: true, choice: 'kaleidoscope', override: 'flash' })).toBe('flash')
     expect(resolvePresetTransition({ enabled: true, choice: 'dissolve', override: 'random', random: () => 0 })).toBe('dissolve')
   })
 
-  it('Random picks a style, covers all five, and never repeats the previous one back to back', () => {
+  it('Random picks a style, covers all eight, and never repeats the previous one back to back', () => {
     const seen = new Set<string>()
     for (let step = 0; step < 50; step += 1) seen.add(resolvePresetTransition({ enabled: true, choice: 'random', random: () => step / 50 })!)
     expect([...seen].sort()).toEqual([...PRESET_TRANSITION_STYLES].sort())

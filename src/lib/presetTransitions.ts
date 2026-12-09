@@ -8,7 +8,7 @@
  *
  * The master switch always wins: with Transitions off in Settings, no override brings them back. A performer who turns them off gets hard cuts everywhere.
  */
-export const PRESET_TRANSITION_STYLES = ['dissolve', 'flash', 'wipe', 'zoom', 'dip'] as const
+export const PRESET_TRANSITION_STYLES = ['dissolve', 'flash', 'dip', 'shockwave', 'spectrumGate', 'shardBreak', 'kaleidoscope', 'lightLeak'] as const
 export type PresetTransitionStyle = typeof PRESET_TRANSITION_STYLES[number]
 
 /** What the user picks: one of the styles, or Random (a different style for each change). */
@@ -23,18 +23,24 @@ export const DEFAULT_PRESET_TRANSITION_CHOICE: PresetTransitionChoice = 'dissolv
 export const PRESET_TRANSITION_LABELS: Readonly<Record<PresetTransitionChoice, string>> = Object.freeze({
   dissolve: 'Dissolve',
   flash: 'Flash',
-  wipe: 'Wipe',
-  zoom: 'Zoom',
   dip: 'Dip to Black',
+  shockwave: 'Shockwave Portal',
+  spectrumGate: 'Spectrum Gate',
+  shardBreak: 'Shard Break',
+  kaleidoscope: 'Kaleidoscope Fold',
+  lightLeak: 'Light Leak Burn',
   random: 'Random',
 })
 
 export const PRESET_TRANSITION_DESCRIPTIONS: Readonly<Record<PresetTransitionChoice, string>> = Object.freeze({
   dissolve: 'The old picture fades into the new one.',
   flash: 'A bright flash covers the change.',
-  wipe: 'The new picture sweeps across the old one.',
-  zoom: 'The old picture pushes in as it fades away.',
   dip: 'Fades down to black, then up into the new picture.',
+  shockwave: 'A ring bursts out from the centre like a lens and opens the new picture inside it; louder bass makes a thicker ring.',
+  spectrumGate: 'The new picture rises in columns like an equalizer, the low columns first, following the music.',
+  shardBreak: 'The old picture cracks into glass shards that fall toward you and reveal the new one.',
+  kaleidoscope: 'The old picture folds into a spinning mirror pattern, then unfolds into the new one.',
+  lightLeak: 'A warm film-burn streak and bloom sweep across and cover the change.',
   random: 'A different style for each change.',
 })
 

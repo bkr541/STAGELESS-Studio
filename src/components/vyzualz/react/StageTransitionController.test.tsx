@@ -91,7 +91,7 @@ describe('stage transition controller', () => {
     controller.setEnabled(true); controller.setSource(source2d())
     vi.advanceTimersByTime(200)
     controller.setSource(null)                                   // the old engine is gone; the new one has no canvas yet
-    expect(controller.trigger('wipe', 300)).toBe(true)
+    expect(controller.trigger('dip', 300)).toBe(true)
     vi.advanceTimersByTime(500)
     expect(controller.running).toBe(true)                        // still waiting for the new picture
     expect(drawsOf(blend).every(call => call.image !== undefined && call.alpha === 1)).toBe(true)
@@ -140,12 +140,12 @@ describe('stage transition controller', () => {
     vi.advanceTimersByTime(200)
     controller.trigger('dissolve', 800)
     vi.advanceTimersByTime(STAGE_TRANSITION_COALESCE_MS - 50)
-    expect(controller.trigger('zoom', 800)).toBe(true)
+    expect(controller.trigger('flash', 800)).toBe(true)
     expect(active).toEqual([blend])                              // one transition, not two
 
     vi.advanceTimersByTime(STAGE_SETTLE_MS + 100)
     expect(controller.running).toBe(true)
-    expect(controller.trigger('zoom', 400)).toBe(true)            // a real second change, mid-blend
+    expect(controller.trigger('flash', 400)).toBe(true)            // a real second change, mid-blend
     expect(active.filter(value => value === blend).length).toBe(2)
     vi.advanceTimersByTime(STAGE_SETTLE_MS + 700)
     expect(controller.running).toBe(false)

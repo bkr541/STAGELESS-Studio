@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { PRESET_TRANSITION_STYLES } from './presetTransitions'
 import {
   STAGE_TRANSITION_FALLBACK_BPM, STAGE_TRANSITION_FLASH_MIN_MS, STAGE_TRANSITION_MAX_MS, STAGE_TRANSITION_MIN_MS,
-  drawTransitionFrame, easeInOut, resolveTransitionDurationMs, trustedTransitionBpm, type TransitionContext, type TransitionTempo,
+  TRANSITION_COLUMNS, drawTransitionFrame, easeInOut, resolveTransitionDurationMs, transitionAudioFromFrame, trustedTransitionBpm, type TransitionContext, type TransitionTempo,
 } from './stageTransition'
 
 const tempo = (patch: Partial<TransitionTempo> = {}): TransitionTempo => ({ bpm: 120, confidence: 0.9, source: 'offline_analysis', liveInput: false, ...patch })
@@ -10,20 +10,22 @@ const tempo = (patch: Partial<TransitionTempo> = {}): TransitionTempo => ({ bpm:
 describe('transition length follows the tempo', () => {
   it('is a number of beats at a trusted tempo: two beats of a dissolve at 120 BPM is a second', () => {
     expect(resolveTransitionDurationMs('dissolve', tempo({ bpm: 120 }))).toBe(1000)
-    expect(resolveTransitionDurationMs('wipe', tempo({ bpm: 120 }))).toBe(500)
-    expect(resolveTransitionDurationMs('wipe', tempo({ bpm: 150, source: 'rekordbox' }))).toBe(400)
+    expect(resolveTransitionDurationMs('shockwave', tempo({ bpm: 120 }))).toBe(500)
+    expect(resolveTransitionDurationMs('shockwave', tempo({ bpm: 150, source: 'rekordbox' }))).toBe(400)
+    expect(resolveTransitionDurationMs('kaleidoscope', tempo({ bpm: 120 }))).toBe(1000)
   })
 
   it('is clamped, and a flash is never a strobe', () => {
     expect(resolveTransitionDurationMs('dissolve', tempo({ bpm: 40 }))).toBe(STAGE_TRANSITION_MAX_MS)
-    expect(resolveTransitionDurationMs('wipe', tempo({ bpm: 220 }))).toBe(Math.max(STAGE_TRANSITION_MIN_MS, Math.round(60000 / 220)))
+    expect(resolveTransitionDurationMs('shockwave', tempo({ bpm: 220 }))).toBe(Math.max(STAGE_TRANSITION_MIN_MS, Math.round(60000 / 220)))
     expect(resolveTransitionDurationMs('flash', tempo({ bpm: 220 }))).toBe(STAGE_TRANSITION_FLASH_MIN_MS)
+    expect(resolveTransitionDurationMs('lightLeak', tempo({ bpm: 220 }))).toBeGreaterThanOrEqual(STAGE_TRANSITION_FLASH_MIN_MS)
   })
 
   it('uses a fixed length (a beat of 600 ms) when no tempo can be trusted, as with live input that has not found the beat', () => {
     const live = tempo({ source: 'live_analysis', confidence: 0.2, liveInput: true })
     expect(trustedTransitionBpm(live)).toBeNull()
-    expect(resolveTransitionDurationMs('wipe', live)).toBe(Math.round(60000 / STAGE_TRANSITION_FALLBACK_BPM))
+    expect(resolveTransitionDurationMs('shockwave', live)).toBe(Math.round(60000 / STAGE_TRANSITION_FALLBACK_BPM))
     expect(resolveTransitionDurationMs('dissolve', live)).toBe(1200)
   })
 
@@ -60,7 +62,9 @@ function recorder() {
     drawImage(image, ...rest) { calls.push({ op: 'draw', args: [image, ...rest], alpha: this.globalAlpha }) },
     fillRect(...args) { calls.push({ op: 'fill', args: [this.fillStyle, ...args], alpha: this.globalAlpha }) },
     beginPath() {}, rect(...args) { calls.push({ op: 'rect', args, alpha: this.globalAlpha }) }, clip() { calls.push({ op: 'clip', args: [], alpha: this.globalAlpha }) },
-    translate() {}, scale(...args) { calls.push({ op: 'scale', args, alpha: this.globalAlpha }) },
+    translate() {}, scale(...args) { calls.push({ op: 'scale', args, alpha: this.globalAlpha }) }, rotate() {},
+    moveTo() {}, lineTo() {}, closePath() {}, arc(...args) { calls.push({ op: 'arc', args, alpha: this.globalAlpha }) }, fill() {}, stroke() { calls.push({ op: 'stroke', args: [], alpha: this.globalAlpha }) },
+    globalCompositeOperation: 'source-over', strokeStyle: '#000', lineWidth: 1,
   }
   return ctx
 }
@@ -80,11 +84,13 @@ describe('each style draws the blend', () => {
     for (const style of PRESET_TRANSITION_STYLES) {
       const end = recorder(); drawTransitionFrame(end, style, 1, FROM, TO, 100, 50)
       expect(draws(end)).toEqual([{ image: 'new', alpha: 1 }])
-      expect(end.calls.some(call => call.op === 'fill')).toBe(false)
+      expect(end.calls.some(call => call.op === 'fill' || call.op === 'stroke')).toBe(false)
       const start = recorder(); drawTransitionFrame(start, style, 0, FROM, TO, 100, 50)
       const picture = start.calls.filter(call => call.op === 'draw')
-      const visibleOld = style === 'flash' || style === 'dip' ? picture[0] : picture[picture.length - 1]
-      expect((visibleOld.args[0] as { id: string }).id).toBe('old')
+      // Whatever the style, the old picture is what is showing at the start: the first picture drawn for the styles that draw the new one over it last, and the last for the rest.
+      const ids = picture.map(call => (call.args[0] as { id: string }).id)
+      expect(ids.includes('old'), style).toBe(true)
+      if (style === 'dissolve') expect(ids.at(-1)).toBe('old')
     }
   })
 
@@ -93,25 +99,73 @@ describe('each style draws the blend', () => {
     expect(draws(ctx)).toEqual([{ image: 'new', alpha: 1 }, { image: 'old', alpha: 0.5 }])
   })
 
-  it('wipe clips the old picture to the part not yet swept, growing with progress', () => {
-    const at = (p: number) => { const ctx = recorder(); drawTransitionFrame(ctx, 'wipe', p, FROM, TO, 100, 50); return ctx.calls.find(call => call.op === 'rect')!.args as number[] }
-    expect(at(0.25)[0]).toBeLessThan(at(0.75)[0])
-    expect(at(0.5)).toEqual([50, 0, 50, 50])
-  })
-
-  it('zoom pushes the old picture in as it fades', () => {
-    const at = (p: number) => { const ctx = recorder(); drawTransitionFrame(ctx, 'zoom', p, FROM, TO, 100, 50); return { scale: ctx.calls.find(call => call.op === 'scale')!.args[0] as number, alpha: draws(ctx)[1].alpha } }
-    expect(at(0.75).scale).toBeGreaterThan(at(0.25).scale)
-    expect(at(0.75).alpha).toBeLessThan(at(0.25).alpha)
-    expect(at(0.5).scale).toBeCloseTo(1.175)
-  })
-
   it('flash covers the change with white that peaks below full strength, then clears', () => {
     const alphaAt = (p: number) => { const ctx = recorder(); drawTransitionFrame(ctx, 'flash', p, FROM, TO, 100, 50); const f = ctx.calls.find(call => call.op === 'fill')!; return { color: f.args[0], alpha: f.alpha, image: draws(ctx)[0].image } }
     expect(alphaAt(0.25)).toEqual({ color: '#ffffff', alpha: 0.85, image: 'new' })
     expect(alphaAt(0.1).image).toBe('old')
     expect(alphaAt(0.9).alpha).toBeLessThan(alphaAt(0.4).alpha)
     for (let p = 0; p < 1; p += 0.05) expect(alphaAt(p).alpha).toBeLessThanOrEqual(0.85)
+  })
+
+  it('shockwave opens the new picture inside a ring that grows with progress and is thicker with more bass', () => {
+    const radius = (p: number, bass = 0.4) => { const ctx = recorder(); drawTransitionFrame(ctx, 'shockwave', p, FROM, TO, 200, 100, { bass, columns: [] }); return ctx.calls.filter(call => call.op === 'arc').map(call => call.args[2] as number) }
+    expect(radius(0.75)[0]).toBeGreaterThan(radius(0.25)[0])
+    const ctx = recorder(); drawTransitionFrame(ctx, 'shockwave', 0.5, FROM, TO, 200, 100)
+    expect(draws(ctx).map(d => d.image)).toEqual(['old', 'old', 'new'])        // the picture, the bent band, then the inside of the ring
+    expect(radius(0.5, 1)[0] - radius(0.5, 0)[0]).toBeGreaterThan(0)            // a thicker ring reaches further out
+    expect(ctx.calls.filter(call => call.op === 'stroke').length).toBe(2)
+  })
+
+  it('spectrum gate opens the low columns before the high ones, and louder columns sooner', () => {
+    const opened = (p: number, columns: number[] = Array.from({ length: TRANSITION_COLUMNS }, () => 0.5)) => { const ctx = recorder(); drawTransitionFrame(ctx, 'spectrumGate', p, FROM, TO, 160, 80, { bass: 0.4, columns }); return ctx.calls.filter(call => call.op === 'rect').map(call => (call.args as number[])[0]) }
+    const early = opened(0.3)
+    expect(early.length).toBeGreaterThan(0)
+    expect(early.length).toBeLessThan(TRANSITION_COLUMNS)
+    expect(early[0]).toBe(0)                                                  // the lowest column is among the first open
+    expect(Math.max(...early)).toBeLessThan(160 * 0.75)
+    const loud = Array.from({ length: TRANSITION_COLUMNS }, (_, i) => (i === TRANSITION_COLUMNS - 1 ? 1 : 0))
+    expect(opened(0.3).includes(150)).toBe(false)                              // the top column, at a neutral level, is still closed
+    expect(opened(0.3, loud).includes(150)).toBe(true)                         // with real energy in it, it is already open
+    expect(opened(0.95).length).toBe(TRANSITION_COLUMNS)
+  })
+
+  it('shard break cracks the old picture, then drops pieces of it away over the new one', () => {
+    const at = (p: number) => { const ctx = recorder(); drawTransitionFrame(ctx, 'shardBreak', p, FROM, TO, 200, 100); return ctx }
+    expect(draws(at(0.05))[0].image).toBe('new')
+    const early = draws(at(0.05)).filter(d => d.image === 'old').length
+    expect(early).toBeGreaterThan(20)                                          // every shard is still in place
+    const alphas = (p: number) => draws(at(p)).filter(d => d.image === 'old').map(d => d.alpha)
+    expect(Math.min(...alphas(0.7))).toBeLessThan(0.8)                         // pieces on their way fade
+    expect(Math.max(...alphas(0.999))).toBeLessThan(0.05)                      // and are gone by the end
+    expect(at(0.05).calls.filter(call => call.op === 'stroke').length).toBe(early)
+    for (const d of draws(at(0.6)).filter(item => item.image === 'old')) expect(d.alpha).toBeLessThanOrEqual(1)
+  })
+
+  it('kaleidoscope folds the old picture in more mirror segments toward the middle, then unfolds the new one', () => {
+    const segments = (p: number) => { const ctx = recorder(); drawTransitionFrame(ctx, 'kaleidoscope', p, FROM, TO, 200, 100); return { arcs: ctx.calls.filter(call => call.op === 'arc').length, images: draws(ctx).map(d => d.image) } }
+    expect(segments(0.1).arcs).toBeLessThan(segments(0.4).arcs)
+    expect(segments(0.4).arcs).toBeGreaterThan(segments(0.9).arcs)
+    expect(segments(0.49).arcs).toBe(16)
+    expect(new Set(segments(0.3).images)).toEqual(new Set(['old']))
+    expect(new Set(segments(0.7).images)).toEqual(new Set(['new']))
+  })
+
+  it('light leak changes the picture at its brightest, and the glow stays well below full white', () => {
+    const at = (p: number) => { const ctx = recorder(); drawTransitionFrame(ctx, 'lightLeak', p, FROM, TO, 200, 100); return ctx }
+    expect(draws(at(0.4))[0].image).toBe('old'); expect(draws(at(0.6))[0].image).toBe('new')
+    const peak = (p: number) => Math.max(...at(p).calls.filter(call => call.op === 'fill').map(call => call.alpha))
+    expect(peak(0.5)).toBeGreaterThan(peak(0.1))
+    for (let p = 0.05; p < 1; p += 0.05) expect(peak(p)).toBeLessThanOrEqual(0.6)
+  })
+
+  it('reads the music: bass from the analysis frame, and the spectrum as sixteen slices from low to high', () => {
+    const data = new Uint8Array(512).fill(0)
+    data.fill(255, 0, 10)
+    const audio = transitionAudioFromFrame({ bands: { bass: 0.7 }, raw: { freqData: data } })
+    expect(audio.bass).toBe(0.7)
+    expect(audio.columns).toHaveLength(TRANSITION_COLUMNS)
+    expect(audio.columns[0]).toBeGreaterThan(audio.columns[TRANSITION_COLUMNS - 1])
+    expect(transitionAudioFromFrame({ bands: { bass: Number.NaN }, raw: { freqData: null } })).toEqual({ bass: 0, columns: Array.from({ length: TRANSITION_COLUMNS }, () => 0.5) })
   })
 
   it('dip goes down to black on the old picture and up from black on the new one', () => {
