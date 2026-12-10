@@ -12,6 +12,7 @@ import {
   type Cinema2ChoreographyActionId,
   type Cinema2ChoreographyRuleId,
   type Cinema2ChoreographySignal,
+  type Cinema2ChoreographyRuleManifest,
   type Cinema2Color,
   type Cinema2EffectId,
   type Cinema2LayerId,
@@ -47,6 +48,7 @@ export const CINEMA2_MARQUEE_CAMERA_ID = cinema2StableId<Cinema2CameraId>('marqu
 const parameter = (id: string) => cinema2StableId<Cinema2ParameterId>(`marquee-${id}`)
 export const CINEMA2_MARQUEE_PARAMETER_IDS = Object.freeze({
   masterIntensity: parameter('master-intensity'), bpmSync: parameter('bpm-sync'), autoPerformance: parameter('auto-performance'), cameraMotion: parameter('camera-motion'),
+  walkSpeed: parameter('walk-speed'), headBob: parameter('head-bob'), flashIntensity: parameter('flash-intensity'), reducedFlash: parameter('reduced-flash'),
   pattern: parameter('pattern'), patternChange: parameter('pattern-change'), trigger: parameter('trigger'),
   frontText: parameter('front-text'), leftText: parameter('left-text'), rightText: parameter('right-text'), signIllumination: parameter('sign-illumination'),
   frontIntensity: parameter('front-intensity'), sideIntensity: parameter('side-intensity'), canopyIntensity: parameter('canopy-intensity'), towerIntensity: parameter('tower-intensity'), entranceIntensity: parameter('entrance-intensity'), neonIntensity: parameter('neon-intensity'),
@@ -73,9 +75,10 @@ const BLUE = color(0.04, 0.38, 1)
 const ARCHITECTURE = color(0.19, 0.11, 0.075)
 
 export const CINEMA2_MARQUEE_PATTERN_LABELS: Readonly<Record<Cinema2MarqueePatternId, string>> = Object.freeze({
-  'opening-night': 'Opening Night', 'canopy-cascade': 'Canopy Cascade', 'triple-face-relay': 'Triple-Face Relay',
+  'opening-night': 'Opening Night / Arrival', 'canopy-cascade': 'Canopy Cascade', 'triple-face-relay': 'Triple-Face Relay',
   'tower-call-response': 'Tower Call & Response', 'neon-crown-rise': 'Neon Crown Rise',
   'velvet-intermission': 'Velvet Intermission', 'premiere-burst': 'Premiere Burst',
+  'sidelight': 'Sidelight', 'crossfire': 'Crossfire', 'threshold': 'Threshold',
 })
 export const CINEMA2_MARQUEE_PATTERN_OPTIONS = Object.freeze(CINEMA2_MARQUEE_PATTERN_IDS.map(value => Object.freeze({ value, label: CINEMA2_MARQUEE_PATTERN_LABELS[value] })))
 
@@ -96,7 +99,9 @@ const PARAMETERS = Object.freeze([
   floatParameter(P.masterIntensity, 'Master Intensity', 0.9, 'master-controls', 'Performance', 1),
   Object.freeze({ ...baseParameter, id: P.bpmSync, label: 'BPM Sync', type: 'boolean' as const, defaultValue: true, designParentGroup: 'master-controls' as const, group: 'Performance', order: 2 }),
   Object.freeze({ ...baseParameter, id: P.autoPerformance, label: 'Auto Performance', description: 'Temporarily chooses build and drop looks without rewriting the authored Pattern or hard controls.', type: 'boolean' as const, defaultValue: true, designParentGroup: 'master-controls' as const, group: 'Performance', order: 3 }),
-  floatParameter(P.cameraMotion, 'Camera Motion', 0.18, 'master-controls', 'Performance', 4),
+  floatParameter(P.cameraMotion, 'Camera Motion', 0.9, 'master-controls', 'Performance', 4),
+  floatParameter(P.walkSpeed, 'Walking Speed', 0.85, 'master-controls', 'Performance', 5, 1.2),
+  floatParameter(P.headBob, 'Head Bob', 0.95, 'master-controls', 'Performance', 6),
   Object.freeze({ ...baseParameter, id: P.pattern, label: 'Pattern', type: 'enum' as const, defaultValue: CINEMA2_MARQUEE_DEFAULT_PATTERN, options: CINEMA2_MARQUEE_PATTERN_OPTIONS,
     description: 'Selects the authored bulb and neon program immediately; direct edits also turn Auto Performance off.', metadata: Object.freeze({ userEditSetParameters: Object.freeze({ [P.autoPerformance]: false }) }), designParentGroup: 'design' as const, group: 'Pattern', order: 1 }),
   Object.freeze({ ...baseParameter, id: P.patternChange, label: 'Pattern Change', type: 'boolean' as const, defaultValue: false, designParentGroup: 'design' as const, group: 'Pattern', order: 2 }),
@@ -112,6 +117,8 @@ const PARAMETERS = Object.freeze([
   floatParameter(P.towerIntensity, 'Vertical Towers', 0.82, 'design', 'Lighting Zones', 23),
   floatParameter(P.entranceIntensity, 'Entrance LEDs', 0.68, 'design', 'Lighting Zones', 24),
   floatParameter(P.neonIntensity, 'Neon Crown', 0.92, 'design', 'Lighting Zones', 25),
+  floatParameter(P.flashIntensity, 'Photography Intensity', 1, 'design', 'Photography', 26),
+  Object.freeze({ ...baseParameter, id: P.reducedFlash, label: 'Reduced Flash', description: 'Reduces photography intensity, burst density, glare and repetition. Not a photosensitivity safety guarantee.', type: 'boolean' as const, defaultValue: false, designParentGroup: 'design' as const, group: 'Photography', order: 27 }),
   floatParameter(P.bloom, 'Bloom', 0.5, 'effects', 'Atmosphere', 1),
   Object.freeze({ ...floatParameter(P.haze, 'Haze', 0.008, 'effects', 'Atmosphere', 2, 0.03), step: 0.001 }),
   floatParameter(P.reflection, 'Wet Street Reflections', 0.72, 'effects', 'Atmosphere', 3),
@@ -164,19 +171,50 @@ const effectPass = (id: Cinema2RenderPassId, prior: Cinema2RenderPassId, priorOu
 
 const MUSIC_CUES = Object.freeze([
   ['beat', 'beat', 'music.beat'], ['kick', 'kick', 'music.rhythm-events'], ['snare', 'snare', 'music.rhythm-events'],
-  ['transient', 'transient', 'music.rhythm-events'], ['downbeat', 'downbeat', 'music.downbeat'], ['phrase', 'phrase', 'music.phrase'],
+  ['transient', 'transient', 'music.rhythm-events'], ['downbeat', 'downbeat', 'music.downbeat'], ['bar', 'bar', 'music.bar'], ['phrase', 'phrase', 'music.phrase'],
   ['section', 'section-change', 'music.section'], ['drop', 'drop', 'music.drop'],
 ] as const satisfies readonly (readonly [string, Cinema2ChoreographySignal, Cinema2CapabilityId])[])
+
+// Approved study compositions as world-space pedestrian poses. The return leg is a smooth
+// reverse tracking shot facing the theater, not a teleport through the crowd or facade.
+const walkPoint = (eye: Cinema2Vector3, target: Cinema2Vector3, fovDegrees: number, rollDegrees = 0) => Object.freeze({ position: eye, target, fovDegrees, rollDegrees })
+export const CINEMA2_MARQUEE_WALK_ROUTE = Object.freeze([
+  walkPoint(vec3(.12, 1.72, 18.7), vec3(0, 4.12, .5), 42, -.35), // Arrival
+  walkPoint(vec3(.07, 1.76, 15.8), vec3(0, 3.55, .35), 49, -.1), // Premiere
+  walkPoint(vec3(-.34, 1.67, 14.9), vec3(-3.15, 3.25, 1), 52, 1.1), // Sidelight
+  walkPoint(vec3(.30, 1.76, 13.2), vec3(2.1, 3.1, .8), 54, -1), // Crossfire
+  walkPoint(vec3(-.14, 1.64, 10.9), vec3(-.2, 3.65, .8), 60, .55), // Threshold
+  walkPoint(vec3(0, 1.7, 9.8), vec3(0, 3.9, .8), 60),
+  walkPoint(vec3(.24, 1.7, 10.9), vec3(0, 3.8, .8), 57),
+  walkPoint(vec3(.15, 1.72, 14.2), vec3(0, 3.65, .5), 51),
+  walkPoint(vec3(-.12, 1.72, 17.8), vec3(0, 4.1, .5), 43),
+])
+
+// Shared camera target envelopes complement the independent walking clock. No local beat detector.
+const cameraCue = (kind: 'kick' | 'snare' | 'phrase' | 'drop', capability: Cinema2CapabilityId, property: 'target' | 'transform.position', value: Cinema2Vector3, release: number): Cinema2ChoreographyRuleManifest => Object.freeze({
+  id: cinema2StableId<Cinema2ChoreographyRuleId>(`marquee-camera-${kind}`), priority: 46,
+  strengthParameter: cinema2Ref(P.cameraMotion), source: Object.freeze({ signal: kind, capability }),
+  conditions: Object.freeze([Object.freeze({ kind: 'once-per-event' as const })]),
+  actions: Object.freeze([Object.freeze({ id: cinema2StableId<Cinema2ChoreographyActionId>(`marquee-camera-${kind}-motion`),
+    target: cinema2AutoTargets.camera(CINEMA2_MARQUEE_CAMERA_ID, property), operation: 'envelope' as const, composition: 'add' as const, value,
+    envelope: Object.freeze({ attack: .16, hold: .07, release, unit: 'seconds' as const }), retrigger: 'restart' as const })]),
+})
+const MARQUEE_CAMERA_CUES = Object.freeze([
+  cameraCue('kick', 'music.rhythm-events', 'target', vec3(-.65, 0, 0), .5),
+  cameraCue('snare', 'music.rhythm-events', 'target', vec3(.75, .06, 0), .58),
+  cameraCue('phrase', 'music.phrase', 'target', vec3(0, .3, 0), 1.1),
+  cameraCue('drop', 'music.drop', 'transform.position', vec3(0, .02, -.58), 1.6),
+])
 
 const CINEMA2_MARQUEE_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManifest> = Object.freeze({
   schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID, schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,
   id: CINEMA2_MARQUEE_PRESET_ID, revision: 1,
-  metadata: Object.freeze({ name: 'MARQUEE', description: 'A richly modeled Art Deco theater facade with editable triple-face marquee copy, deep canopy bulbs, vertical light towers, crown neon and wet-street reflections.', tags: Object.freeze(['marquee', 'theater', 'art-deco', 'native', '3d', 'audio-reactive', 'keeper']) }),
+  metadata: Object.freeze({ name: 'MARQUEE', description: 'A richly modeled Art Deco theater arrival with a first-person red carpet walk, HDR paparazzi photography, editable triple-face marquee copy and wet-street reflections.', tags: Object.freeze(['marquee', 'theater', 'art-deco', 'native', '3d', 'audio-reactive', 'keeper']) }),
   capabilities: Object.freeze([
     Object.freeze({ id: 'render.webgl2' as const, requirement: 'required' as const, purpose: 'Shared-context HDR rendering of the production theater GLB.' }),
     Object.freeze({ id: 'render.depth' as const, requirement: 'required' as const, purpose: 'Depth-aware facade, street reflection and haze.' }),
     Object.freeze({ id: 'scene.3d' as const, requirement: 'required' as const, purpose: 'Real modeled theater architecture, signage and fixtures.' }),
-    Object.freeze({ id: 'camera.world' as const, requirement: 'required' as const, purpose: 'Hero street-level perspective with safe restrained motion.' }),
+    Object.freeze({ id: 'camera.world' as const, requirement: 'required' as const, purpose: 'Grounded pedestrian spline, authored head turns and bounded musical camera accents.' }),
     Object.freeze({ id: 'lighting' as const, requirement: 'required' as const, purpose: 'Warm marquee keying and blue crown separation.' }),
     ...(['audio.bands', 'audio.features', 'music.beat', 'music.bar', 'music.rhythm-events', 'music.downbeat', 'music.phrase', 'music.section', 'music.build', 'music.drop', 'music.vocal-presence', 'visual-director.significance'] as const).map(id => Object.freeze({ id, requirement: 'optional' as const, purpose: 'Shared music intelligence and Visual Director choreography.' })),
   ]),
@@ -186,19 +224,19 @@ const CINEMA2_MARQUEE_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMani
     parameters: Object.freeze({ masterIntensity: 0.9, bpmSync: true, autoPerformance: true, pattern: CINEMA2_MARQUEE_DEFAULT_PATTERN, patternChange: false, trigger: 'bar4',
       frontText: 'MARQUEE', leftText: 'SHOWINGS', rightText: 'SHOWINGS', signIllumination: 0.78,
       frontIntensity: 1, sideIntensity: 0.86, canopyIntensity: 0.72, towerIntensity: 0.82, entranceIntensity: 0.68, neonIntensity: 0.92,
-      reflection: 0.72, nightColor: NIGHT, marqueeColor: RED, incandescentColor: GOLD, blueColor: BLUE, architectureColor: ARCHITECTURE }),
+      reflection: 0.72, flashIntensity: 1, reducedFlash: false, nightColor: NIGHT, marqueeColor: RED, incandescentColor: GOLD, blueColor: BLUE, architectureColor: ARCHITECTURE }),
     parameterBindings: Object.freeze({ masterIntensity: cinema2Ref(P.masterIntensity), bpmSync: cinema2Ref(P.bpmSync), autoPerformance: cinema2Ref(P.autoPerformance), pattern: cinema2Ref(P.pattern), patternChange: cinema2Ref(P.patternChange), trigger: cinema2Ref(P.trigger),
       frontText: cinema2Ref(P.frontText), leftText: cinema2Ref(P.leftText), rightText: cinema2Ref(P.rightText), signIllumination: cinema2Ref(P.signIllumination),
       frontIntensity: cinema2Ref(P.frontIntensity), sideIntensity: cinema2Ref(P.sideIntensity), canopyIntensity: cinema2Ref(P.canopyIntensity), towerIntensity: cinema2Ref(P.towerIntensity), entranceIntensity: cinema2Ref(P.entranceIntensity), neonIntensity: cinema2Ref(P.neonIntensity),
-      reflection: cinema2Ref(P.reflection), nightColor: cinema2Ref(P.nightColor), marqueeColor: cinema2Ref(P.marqueeColor), incandescentColor: cinema2Ref(P.incandescentColor), blueColor: cinema2Ref(P.blueColor), architectureColor: cinema2Ref(P.architectureColor) }),
+      reflection: cinema2Ref(P.reflection), flashIntensity: cinema2Ref(P.flashIntensity), reducedFlash: cinema2Ref(P.reducedFlash), nightColor: cinema2Ref(P.nightColor), marqueeColor: cinema2Ref(P.marqueeColor), incandescentColor: cinema2Ref(P.incandescentColor), blueColor: cinema2Ref(P.blueColor), architectureColor: cinema2Ref(P.architectureColor) }),
     actionBindings: Object.freeze({ musicalCue: cinema2Ref(P.musicalCue) }),
     config: Object.freeze({ asset: CINEMA2_MARQUEE_ASSET_ID, environment: CINEMA2_STUDIO_NEUTRAL_ENVIRONMENT_ASSET_ID }),
   })]),
-  choreography: Object.freeze({ rules: Object.freeze(MUSIC_CUES.map(([kind, signal, capability], index) => Object.freeze({
+  choreography: Object.freeze({ rules: Object.freeze([...MUSIC_CUES.map(([kind, signal, capability], index) => Object.freeze({
     id: cinema2StableId<Cinema2ChoreographyRuleId>(`marquee-${kind}-event`), priority: 30 + index,
     source: Object.freeze({ signal, capability }), conditions: Object.freeze([Object.freeze({ kind: 'once-per-event' as const })]),
     actions: Object.freeze([Object.freeze({ id: cinema2StableId<Cinema2ChoreographyActionId>(`marquee-${kind}-cue`), target: Object.freeze({ kind: 'parameter' as const, ref: cinema2Ref(P.musicalCue) }), operation: 'spawn' as const, value: Object.freeze({ kind }) })]),
-  }))) }),
+  })), ...MARQUEE_CAMERA_CUES]) }),
   scene: Object.freeze({ nodes: Object.freeze([
     Object.freeze({ id: ROOT, kind: 'group' as const, coordinateSpace: 'world' as const }),
     Object.freeze({ id: MODEL, kind: 'module' as const, parent: cinema2Ref(ROOT), module: cinema2Ref(CINEMA2_MARQUEE_MODULE_ID) }),
@@ -210,11 +248,14 @@ const CINEMA2_MARQUEE_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMani
   layers: Object.freeze([Object.freeze({ id: LAYER, label: 'MARQUEE Theater', source: cinema2Ref(ROOT), role: 'world' as const, depthPolicy: 'read-write' as const, order: 0 })]),
   cameras: Object.freeze([
     Object.freeze({
-      id: CINEMA2_MARQUEE_CAMERA_ID, label: 'Hero Street', projection: 'perspective' as const, fovDegrees: 40.5, minAspect: 0.72, near: 0.1, far: 90,
-      transform: Object.freeze({ position: vec3(0, 1.7, 19.2) }), target: vec3(0, 4.35, 0.3), rig: Object.freeze({ kind: 'static' as const }),
-      motion: Object.freeze({ drift: Object.freeze({ translation: vec3(0.12, 0.07, 0.16), rotationDegrees: vec3(0.12, 0.2, 0.06), frequencyHz: 0.045, seed: 52021 }), tempo: Object.freeze({ referenceBpm: 120, orbitSpeed: false, minRate: 0.8, maxRate: 1.15, weave: 0.006, bob: 0.006, roll: 0.002, fov: 0.24, punch: 0.004 }) }),
-      controls: Object.freeze({ motionAmount: cinema2Ref(P.cameraMotion), tempoSync: cinema2Ref(P.bpmSync) }), smoothingMs: 180,
-      safety: Object.freeze({ minPosition: vec3(-1.3, 1.2, 17.7), maxPosition: vec3(1.3, 3.3, 21.7), maxPositionOffset: vec3(0.9, 0.55, 0.8), maxTargetOffset: vec3(0.5, 0.35, 0.4), minFovDegrees: 37, maxFovDegrees: 45, minNear: 0.08, maxFar: 100 }),
+      id: CINEMA2_MARQUEE_CAMERA_ID, label: 'Red Carpet POV', projection: 'perspective' as const, fovDegrees: 42, minAspect: 0.72, near: 0.1, far: 90,
+      transform: Object.freeze({ position: CINEMA2_MARQUEE_WALK_ROUTE[0]!.position }), target: CINEMA2_MARQUEE_WALK_ROUTE[0]!.target,
+      rig: Object.freeze({ kind: 'fly' as const, points: CINEMA2_MARQUEE_WALK_ROUTE, speed: 1.4, loop: true }),
+      motion: Object.freeze({ povTraversal: true, povLookAhead: false, povStepLength: .55, idleMotion: false, preservePoseOnDiscontinuity: true,
+        interpolation: 'spline' as const, constantSpeed: true, drift: Object.freeze({ position: .025, target: .15, rollDegrees: .3, fovDegrees: .12, speed: .34, seed: 52021 }),
+        tempo: Object.freeze({ referenceBpm: 120, flightSpeed: false, minRate: .8, maxRate: 1.15 }), fovRateLimitDegreesPerSecond: 14 }),
+      controls: Object.freeze({ masterMotionAmount: cinema2Ref(P.cameraMotion), motionSpeed: cinema2Ref(P.walkSpeed), headBob: cinema2Ref(P.headBob), tempoSync: cinema2Ref(P.bpmSync) }), smoothingMs: 75,
+      safety: Object.freeze({ minPosition: vec3(-.65, 1.55, 9.2), maxPosition: vec3(.65, 1.9, 19.3), maxPositionOffset: vec3(.3, .14, .7), maxTargetOffset: vec3(1.25, .65, .4), minFovDegrees: 42, maxFovDegrees: 60, minNear: .08, maxFar: 100 }),
     }),
     // Additional authored views from the V2 reconstruction manifest. The hero stays the default; these exist for look-development and capture.
     ...MARQUEE_ALTERNATE_CAMERAS.map(view => Object.freeze({
@@ -239,7 +280,7 @@ const CINEMA2_MARQUEE_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMani
     // coplanar surfaces as camera drift advances, which otherwise appears as flickering horizontal black bands beside the carpet.
     Object.freeze({ id: FLOOR, typeId: CINEMA2_REFLECTIVE_FLOOR_EFFECT_TYPE_ID, version: 1, enabled: true, order: 0, scope: 'output' as const, parameters: Object.freeze({ mix: 1, floorY: -0.015, reflectivity: 0.72, roughness: 0.58, fresnel: 2.2, albedo: 0.035, poolIntensity: 1.3, specular: 1.6, fadeDistance: 46, maxReflection: 32, thickness: 2.6, baseColor: NIGHT, skyColor: NIGHT, streak: 0, samplingStability: 1, edgeFallback: 0 }), parameterBindings: Object.freeze({ reflectivity: cinema2Ref(P.reflection), baseColor: cinema2Ref(P.nightColor), skyColor: cinema2Ref(P.nightColor) }) }),
     Object.freeze({ id: HAZE, typeId: CINEMA2_VOLUMETRIC_ATMOSPHERE_EFFECT_TYPE_ID, version: 1, enabled: true, order: 1, scope: 'output' as const, parameters: Object.freeze({ mix: 1, density: 0.008, beamIntensity: 0.08, mistAmount: 0.035, mistHeight: 0.7, mistFloor: -0.015, floorY: -0.015, floorReflection: 0.08, anisotropy: 0.42, occlusion: 0.88, ambientHaze: 0.002, noiseScale: 0.3, noiseStrength: 0.12, drift: 0.014, maxDistance: 58, reactivity: 0 }), parameterBindings: Object.freeze({ density: cinema2Ref(P.haze) }) }),
-    Object.freeze({ id: BLOOM, typeId: CINEMA2_HDR_BLOOM_EFFECT_TYPE_ID, version: 1, enabled: true, order: 2, scope: 'output' as const, parameters: Object.freeze({ mix: 1, threshold: 1.35, knee: 0.4, intensity: 0.5, spread: 0.4, levels: 6, clampMax: 20, tint: GOLD }), parameterBindings: Object.freeze({ intensity: cinema2Ref(P.bloom) }) }),
+    Object.freeze({ id: BLOOM, typeId: CINEMA2_HDR_BLOOM_EFFECT_TYPE_ID, version: 1, enabled: true, order: 2, scope: 'output' as const, parameters: Object.freeze({ mix: 1, threshold: 1.35, knee: 0.4, intensity: 0.5, spread: 0.4, levels: 6, clampMax: 48, tint: color(1, .98, .96) }), parameterBindings: Object.freeze({ intensity: cinema2Ref(P.bloom) }) }),
     Object.freeze({ id: FINISH, typeId: CINEMA2_CINEMATIC_FINISH_EFFECT_TYPE_ID, version: 1, enabled: true, order: 3, scope: 'output' as const, parameters: Object.freeze({ mix: 1, toneMap: 1, exposure: 0.82, temperature: 0.035, tint: -0.01, vignette: 0.45, vignetteSoftness: 0.8, grain: 0.018, grainSize: 1.2, aberration: 0.003, contrast: 1.16, saturation: 1.04 }), parameterBindings: Object.freeze({ mix: cinema2Ref(P.cinematicFinish) }) }),
   ]),
   render: Object.freeze({ targets: Object.freeze([viewportTarget(SCENE_TARGET, true), viewportTarget(FLOOR_TARGET), viewportTarget(HAZE_TARGET), viewportTarget(BLOOM_TARGET)]), passes: Object.freeze([
@@ -267,6 +308,9 @@ export const CINEMA2_MARQUEE_PRESET_MANIFEST: Readonly<Cinema2NativePresetManife
   strengthParameter: moodParameter('marquee-master-intensity'),
   patternControls: { patternChange: moodParameter('marquee-pattern-change'), trigger: moodParameter('marquee-trigger') },
   drives: [
+    { id: 'walking-calm', target: cinema2AutoTargets.camera(CINEMA2_MARQUEE_CAMERA_ID, 'control.motionSpeed'), source: 'mood.calm', operation: 'multiply', value: .55 },
+    { id: 'walking-build', target: cinema2AutoTargets.camera(CINEMA2_MARQUEE_CAMERA_ID, 'control.motionSpeed'), source: 'mood.build', operation: 'multiply', value: 1.32 },
+    { id: 'walking-peak', target: cinema2AutoTargets.camera(CINEMA2_MARQUEE_CAMERA_ID, 'control.motionSpeed'), source: 'mood.peak', operation: 'multiply', value: 1.35 },
     { id: 'master-activity', target: moduleTarget('masterIntensity'), source: 'mood.activity', operation: 'add', value: 0.05 },
     { id: 'master-calm', target: moduleTarget('masterIntensity'), source: 'mood.calm', operation: 'add', value: -0.1 },
     { id: 'master-shock', target: moduleTarget('masterIntensity'), source: 'mood.shock', operation: 'add', value: 0.1 },

@@ -70,7 +70,7 @@ describe('MARQUEE Cinema 2.0 preset', () => {
     expect(Number(floor?.parameters?.floorY)).toBeGreaterThan(-0.025)
   })
 
-  it('ships seven spatially distinct lighting programs', () => {
+  it('ships ten spatially distinct lighting programs', () => {
     const addresses = [
       { kind: 'marquee-front' as const, progress: 0.2, row: 0.2 }, { kind: 'marquee-left' as const, progress: 0.7, row: 0.7 },
       { kind: 'canopy' as const, progress: 0.4, row: 0.8 }, { kind: 'tower-right' as const, progress: 0.6, row: 0.25 },

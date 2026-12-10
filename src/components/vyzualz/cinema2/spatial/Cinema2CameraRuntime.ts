@@ -311,7 +311,7 @@ export class Cinema2CameraRuntime {
     if (motion?.povTraversal && !hardMotionOff && camera.rig && (camera.rig.kind === 'path' || camera.rig.kind === 'fly')) {
       const speed = positive(camera.rig.speed, 1)
       const velocity = this.flightRate * speed
-      const phase = this.flightTimeSec * speed * Math.PI * 2 / .85
+      const phase = this.flightTimeSec * speed * Math.PI * 2 / (motion.povStepLength ?? .85)
       const gait = clamp(velocity / 2, 0, 1.6)
       const bob = clamp(readNumberControl(camera.controls, 'headBob', this.parameters) ?? .25, 0, 1) * motionPermission * gait
       const dx = pose.target[0] - pose.position[0], dz = pose.target[2] - pose.position[2], length = Math.max(.001, Math.hypot(dx,dz))
@@ -633,7 +633,7 @@ export class Cinema2CameraRuntime {
         : samplePath(rig.points, progress, authoredTarget, fovDegrees, rollDegrees)
       return {
         position: sampled.position,
-        target: camera.motion?.povTraversal && spline ? sampleSplinePath(spline, (progress + (1.2 + 2.5 * clamp(readNumberControl(camera.controls,'cornerAnticipation',this.parameters)??.75,0,1))/spline.totalLength)%1, constantSpeed, 0).position : sampled.target,
+        target: camera.motion?.povTraversal && camera.motion.povLookAhead !== false && spline ? sampleSplinePath(spline, (progress + (1.2 + 2.5 * clamp(readNumberControl(camera.controls,'cornerAnticipation',this.parameters)??.75,0,1))/spline.totalLength)%1, constantSpeed, 0).position : sampled.target,
         fovDegrees: sampled.fovDegrees,
         orthographicHeight,
         near,

@@ -121,7 +121,7 @@ export interface Cinema2ThreeSceneOptions {
     attach(root: ThreeNamespace.Object3D, userModel?: boolean, animations?: readonly ThreeNamespace.AnimationClip[], assetId?: string): void
     detach?(root: ThreeNamespace.Object3D): void
     /** `camera` is the final world camera for this draw (after the rig, the user controls and the safety clamp). */
-    beforeDraw?(quality: Cinema2RenderQualityLevel, camera?: Readonly<{ position: readonly [number, number, number] }>): void
+    beforeDraw?(quality: Cinema2RenderQualityLevel, camera?: Readonly<{ position: readonly [number, number, number]; target?: readonly [number, number, number] }>): void
     /** Optional depth preparation using this bridge's renderer and final camera; no second renderer is created. */
     prepareRender?(renderer: ThreeNamespace.WebGLRenderer, scene: ThreeNamespace.Scene, camera: ThreeNamespace.Camera, width:number, height:number):void
     /** Optional preset-local orbit around the already resolved camera target, in radians. */

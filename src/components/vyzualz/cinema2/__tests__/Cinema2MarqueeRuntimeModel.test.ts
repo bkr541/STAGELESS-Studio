@@ -156,6 +156,31 @@ describe('MARQUEE scene controller on the shipped V2 model', () => {
     controller.dispose()
   })
 
+  it('uses one optical batch and a bounded physical spill pool on the production asset', () => {
+    const controller = new Cinema2MarqueeSceneController(library)
+    const model = bridgeClone(scene)
+    controller.attach(model)
+    const optical = model.getObjectByName('marquee-photography-optics') as THREE.Mesh
+    expect(optical.geometry.getAttribute('aStrength').count).toBe(controller.getFixtureCounts()['crowd-flash']! * 4)
+    const lights = Array.from({ length: 10 }, (_, i) => model.getObjectByName(`marquee-photography-spill-${i}`) as THREE.PointLight)
+    expect(lights.every(light => light.isPointLight && !light.castShadow)).toBe(true)
+    const base = frame()
+    const performance = { ...base.performance, pattern: 'premiere-burst' as const, impulses: { ...CINEMA2_MARQUEE_ZERO_IMPULSES, drop: 1 } }
+    const flashCue = { epoch: 1, serial: 1, timeSec: 0, active: true, events: performance.impulses }
+    controller.apply({ ...base, performance, flashCue }, 'high')
+    controller.apply({ ...base, performance, flashCue: { ...flashCue, timeSec: .075 } }, 'high')
+    expect(lights.filter(light => light.intensity > 0).length).toBeGreaterThan(0)
+    expect(lights.filter(light => light.visible)).toHaveLength(10)
+    controller.apply({ ...base, performance, flashCue: { ...flashCue, timeSec: .08 } }, 'low')
+    expect(lights.filter(light => light.visible)).toHaveLength(2)
+    controller.apply({ ...base, masterIntensity: 0, performance, flashCue: { ...flashCue, timeSec: .09 } }, 'high')
+    expect(lights.every(light => light.intensity === 0)).toBe(true)
+    expect(Array.from(optical.geometry.getAttribute('aStrength').array).every(value => value === 0)).toBe(true)
+    controller.dispose()
+    expect(model.getObjectByName('marquee-photography-optics')).toBeUndefined()
+    expect(model.getObjectByName('marquee-photography-spill-0')).toBeUndefined()
+  })
+
   it('keeps bulb families, neon families and the three sign faces as separate meshes', () => {
     const controller = new Cinema2MarqueeSceneController(library)
     const model = bridgeClone(scene)

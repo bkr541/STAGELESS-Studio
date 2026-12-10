@@ -13,6 +13,9 @@ export const CINEMA2_MARQUEE_PATTERN_IDS = Object.freeze([
   'neon-crown-rise',
   'velvet-intermission',
   'premiere-burst',
+  'sidelight',
+  'crossfire',
+  'threshold',
 ] as const)
 
 export type Cinema2MarqueePatternId = typeof CINEMA2_MARQUEE_PATTERN_IDS[number]
@@ -50,6 +53,7 @@ export interface Cinema2MarqueeImpulses {
   readonly kick: number
   readonly snare: number
   readonly downbeat: number
+  readonly bar: number
   readonly phrase: number
   readonly section: number
   readonly drop: number
@@ -62,6 +66,8 @@ export interface Cinema2MarqueePerformanceFrame {
   readonly patternBeats: number
   readonly signals: Readonly<Cinema2MarqueeSignals>
   readonly impulses: Readonly<Cinema2MarqueeImpulses>
+  /** Optional final shared-camera composition, used only for photographic targeting. */
+  readonly viewer?: Readonly<{ z: number; lookX: number }>
 }
 
 export interface Cinema2MarqueeFixtureAddress {
@@ -70,6 +76,11 @@ export interface Cinema2MarqueeFixtureAddress {
   readonly progress: number
   /** Stable 0..1 row/depth coordinate where the source names provide one. */
   readonly row: number
+  /** Physical crowd bank and forecourt depth, independent of height. */
+  readonly side?: -1 | 1
+  readonly depth?: number
+  readonly seed?: number
+  readonly z?: number
 }
 
 export interface Cinema2MarqueePatternSelection {
@@ -102,7 +113,7 @@ export const CINEMA2_MARQUEE_ZERO_SIGNALS: Readonly<Cinema2MarqueeSignals> = Obj
 })
 
 export const CINEMA2_MARQUEE_ZERO_IMPULSES: Readonly<Cinema2MarqueeImpulses> = Object.freeze({
-  beat: 0, kick: 0, snare: 0, downbeat: 0, phrase: 0, section: 0, drop: 0, transient: 0,
+  beat: 0, kick: 0, snare: 0, downbeat: 0, bar: 0, phrase: 0, section: 0, drop: 0, transient: 0,
 })
 
 /** Pure fixture program. Each pattern gives at least one physical zone a distinct spatial grammar. */
@@ -152,6 +163,19 @@ export function evaluateCinema2MarqueeFixture(
     gain = neon ? 0.18 + 0.78 * clamp01((rise - layer + 0.3) / 0.3) + 0.36 * e.phrase
       : marquee ? 0.34 + 0.24 * s.high : tower ? 0.3 + 0.22 * e.downbeat
         : address.kind === 'canopy' ? 0.2 + 0.22 * s.bass : led ? 0.2 + 0.3 * s.mid : 0.2
+  } else if (pattern === 'sidelight') {
+    const left = Math.floor(beats / 4) % 2 === 0
+    const active = address.kind.endsWith('left') === left
+    gain = tower || led || (marquee && address.kind !== 'marquee-front') ? (active ? .68 : .18) + .18 * e.snare
+      : marquee ? .52 : address.kind === 'canopy' ? .36 + .18 * s.bass : .38
+  } else if (pattern === 'crossfire') {
+    const left = Math.floor(beats / 2) % 2 === 0
+    const active = address.kind.endsWith('left') === left
+    gain = tower || led ? (active ? .72 : .14) * (.45 + .55 * wrappedPulse(row, fract(beats / 2), .28)) + .26 * e.snare
+      : marquee ? .35 + .26 * e.downbeat : address.kind === 'canopy' ? .18 + .48 * wrappedPulse(p, fract(beats / 2), .2) : .48
+  } else if (pattern === 'threshold') {
+    gain = address.kind === 'canopy' ? .35 + .6 * wrappedPulse(row, 1 - fract(beats / 4), .25)
+      : marquee ? .55 + .15 * e.phrase : tower ? .27 : led ? .3 + .3 * e.kick : .45
   } else if (pattern === 'velvet-intermission') {
     gain = marquee ? 0.48 + 0.12 * wrappedPulse(p, fract(beats / 12), 0.18)
       : address.kind === 'canopy' ? 0.18 + 0.16 * s.sub
@@ -174,22 +198,41 @@ export function evaluateCinema2MarqueeFixture(
   return clamp01(gain)
 }
 
-/**
- * Paparazzi camera flashes. Pattern-independent: a flash pops when a music impulse lands and the camera's own (stable) draw says it is one of
- * the cameras that fires on that kind of event, plus a sparse idle twinkle on the beat clock so the crowd is alive with no music at all.
- */
+/** Spatial eligibility for a photographic event. The runtime pulse bank handles timing and cooldowns. */
 export function evaluateCinema2MarqueeCrowdFlash(
   address: Readonly<Cinema2MarqueeFixtureAddress>,
   frame: Readonly<Cinema2MarqueePerformanceFrame>,
+  eventSeed = 0,
 ): number {
-  const { impulses: e, signals: s, beats } = frame
-  const seed = fract(Math.sin(address.progress * 91.7 + address.row * 37.3) * 43758.5453)
+  const { impulses: e, signals: s, beats, pattern, patternBeats } = frame
+  const seed = fract(Math.sin((address.seed ?? address.progress) * 91.7 + address.row * 37.3 + eventSeed * 13.19) * 43758.5453)
   const seed2 = fract(seed * 7.13 + 0.31)
   const seed3 = fract(seed * 3.71 + 0.67)
-  const idle = fract(beats * 0.5 + seed) < 0.06 ? 0.55 : 0
-  const pop = e.kick * (seed < 0.45 ? 1 : 0) + e.snare * (seed2 < 0.5 ? 1 : 0) + e.transient * (seed3 < 0.35 ? 0.9 : 0)
-    + e.beat * (seed < 0.18 ? 0.8 : 0) + e.drop * (seed2 < 0.8 ? 1 : 0) + e.downbeat * (seed3 < 0.4 ? 0.9 : 0)
-  return clamp01(idle + pop * (0.55 + 0.45 * clamp01(s.overall + 0.4)))
+  const side = address.side ?? (address.progress < .5 ? -1 : 1)
+  const depth = address.depth ?? address.row
+  const readiness = clamp01(.5 + .25 * s.mid + .15 * s.high + .25 * s.build)
+  const idle = fract(beats * .5 + seed) < .035 ? .48 : 0
+  const density = pattern === 'velvet-intermission' ? .42 : pattern === 'premiere-burst' ? 1 : readiness
+  const left = Math.floor(patternBeats / 2) % 2 === 0
+  const gaze = frame.viewer?.lookX ?? 0
+  const activeSide = side === (Math.abs(gaze) > .7 ? (gaze < 0 ? -1 : 1) : left ? -1 : 1)
+  let spatial = 1
+  if (pattern === 'sidelight') spatial = activeSide ? 1 : .15
+  if (pattern === 'crossfire' || pattern === 'tower-call-response') {
+    const kickSide = side === (Math.floor(beats / 4) % 2 === 0 ? -1 : 1)
+    spatial = e.kick > e.snare ? (kickSide ? 1 : .12) : e.snare > 0 ? (kickSide ? .12 : 1) : activeSide ? 1 : .2
+  }
+  if (pattern === 'threshold' || pattern === 'canopy-cascade') {
+    const proximity = address.z != null && frame.viewer ? clamp01(1 - Math.abs(address.z - frame.viewer.z + 2) / 7) : 1
+    spatial = .2 + .8 * Math.max(proximity * .8, wrappedPulse(depth, 1 - fract(patternBeats / 4), .3))
+  }
+  if (pattern === 'triple-face-relay') spatial = .2 + .8 * wrappedPulse(depth, fract(patternBeats / 6), .25)
+  if (pattern === 'neon-crown-rise') spatial = .35 + .65 * s.build
+  const pop = Math.max(e.kick * (seed < .22 + .42 * density ? 1 : 0), e.snare * (seed2 < .22 + .46 * density ? 1 : 0),
+    e.transient * (seed3 < .18 + .25 * density ? .9 : 0), e.beat * (seed < .18 ? .8 : 0),
+    e.drop * (seed2 < .82 ? 1 : 0), e.downbeat * (seed3 < .54 ? 1 : 0), e.bar * (seed < .3 ? .75 : 0),
+    e.section * (seed2 < .36 ? .85 : 0), e.phrase * (seed < .2 ? .65 : 0))
+  return clamp01(Math.max(idle, pop * (.72 + .28 * s.overall) * (e.drop > .5 ? 1 : spatial)))
 }
 
 export function createCinema2MarqueePatternCycle(sample: (index: number) => number): readonly Cinema2MarqueePatternId[] {
@@ -216,7 +259,7 @@ export class Cinema2MarqueePatternController {
   private lastDropEventId: string | null = null
   private patternStartBeat = 0
   private buildArmed = true
-  private override: { pattern: Cinema2MarqueePatternId; untilBeat: number } | null = null
+  private override: { pattern: Cinema2MarqueePatternId; startBeat: number; untilBeat: number } | null = null
 
   constructor(private readonly cycle: readonly Cinema2MarqueePatternId[]) {}
 
@@ -252,10 +295,10 @@ export class Cinema2MarqueePatternController {
     if (!input.autoPerformance) this.override = null
     else if (input.dropEventId && input.dropEventId !== this.lastDropEventId) {
       this.lastDropEventId = input.dropEventId
-      this.override = { pattern: 'premiere-burst', untilBeat: beat + 4 }
+      this.override = { pattern: 'premiere-burst', startBeat: beat, untilBeat: beat + 4 }
     } else if (this.buildArmed && input.build >= 0.74) {
       this.buildArmed = false
-      this.override = { pattern: 'neon-crown-rise', untilBeat: beat + 8 }
+      this.override = { pattern: 'neon-crown-rise', startBeat: beat, untilBeat: beat + 8 }
     }
     if (this.override && beat >= this.override.untilBeat) this.override = null
 
@@ -263,7 +306,7 @@ export class Cinema2MarqueePatternController {
     this.patternChange = input.patternChange
     this.trigger = input.trigger
     const activePattern = this.override?.pattern ?? this.basePattern
-    return Object.freeze({ basePattern: this.basePattern, activePattern, patternStartBeat: this.patternStartBeat, changed, overridden: this.override != null })
+    return Object.freeze({ basePattern: this.basePattern, activePattern, patternStartBeat: this.override?.startBeat ?? this.patternStartBeat, changed, overridden: this.override != null })
   }
 
   reset(): void {

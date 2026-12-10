@@ -56,6 +56,7 @@ interface StaticFrame {
   readonly zoneIntensity: Readonly<Record<'marquee-front' | 'marquee-left' | 'marquee-right' | 'canopy' | 'tower-left' | 'tower-right' | 'led-left' | 'led-right' | 'neon-red' | 'neon-amber' | 'neon-blue' | 'crowd-flash', number>>
   readonly colors: Readonly<{ night: Rgb; marquee: Rgb; incandescent: Rgb; blue: Rgb; architecture: Rgb }>
   readonly reflection: number
+  readonly reducedFlash: boolean
 }
 
 const MARQUEE_OVERRIDES = Object.freeze({ ...CINEMA2_THREE_DEFAULT_OVERRIDES, environmentIntensity: MARQUEE_LOOK.environmentIntensity })
@@ -111,7 +112,7 @@ export function resolveCinema2MarqueeStaticFrame(parameters: Cinema2ModuleParame
       canopy: number(parameters, 'canopyIntensity', 0.72),
       'tower-left': towers, 'tower-right': towers,
       'led-left': leds, 'led-right': leds,
-      'neon-red': neon, 'neon-amber': neon, 'neon-blue': neon, 'crowd-flash': 1,
+      'neon-red': neon, 'neon-amber': neon, 'neon-blue': neon, 'crowd-flash': number(parameters, 'flashIntensity', 1),
     }),
     colors: Object.freeze({
       night: color(parameters, 'nightColor', [0.012, 0.025, 0.034]),
@@ -121,6 +122,7 @@ export function resolveCinema2MarqueeStaticFrame(parameters: Cinema2ModuleParame
       architecture: color(parameters, 'architectureColor', [0.19, 0.11, 0.075]),
     }),
     reflection: number(parameters, 'reflection', 0.72),
+    reducedFlash: bool(parameters, 'reducedFlash', false),
   })
 }
 
@@ -153,6 +155,8 @@ export const cinema2MarqueeNativeModuleDefinition: Readonly<Cinema2ModuleTypeDef
     const patternController = new Cinema2MarqueePatternController(createCinema2MarqueePatternCycle(index => context.randomness.sample('marquee-pattern-cycle', index)))
     const impulse = { ...CINEMA2_MARQUEE_ZERO_IMPULSES }
     const cueIds = new Set<string>()
+    const flashEvents = { ...CINEMA2_MARQUEE_ZERO_IMPULSES }
+    let flashEpoch = 0, flashSerial = 0, flashTime = 0
     let dropEventId: string | null = null
     let previousTimeSec: number | null = null
     let previousTrackId: string | null | undefined
@@ -165,7 +169,8 @@ export const cinema2MarqueeNativeModuleDefinition: Readonly<Cinema2ModuleTypeDef
     }
     const resetTimeline = () => {
       beatClock.reset(); patternController.reset(); previousTimeSec = null; dropEventId = null; cueIds.clear()
-      for (const key of Object.keys(impulse) as CueKind[]) impulse[key] = 0
+      flashEpoch += 1; flashSerial = 0; flashTime = 0
+      for (const key of Object.keys(impulse) as CueKind[]) { impulse[key] = 0; flashEvents[key] = 0 }
     }
     const startLoading = (quality: Cinema2RenderQualityLevel) => {
       state = 'loading'
@@ -193,7 +198,7 @@ export const cinema2MarqueeNativeModuleDefinition: Readonly<Cinema2ModuleTypeDef
           environmentUrl: quality => cinema2ThreeEnvironmentRegistry.resolveUrl(environmentId, quality),
           modelController: {
             attach: root => sceneController!.attach(root),
-            beforeDraw: () => { if (sceneFrame) sceneController!.apply(sceneFrame) },
+            beforeDraw: (quality, camera) => { if (sceneFrame) sceneController!.apply(sceneFrame, quality, camera?.position, camera?.target) },
             dispose: () => sceneController?.dispose(),
           },
         }), value => { value.dispose(); assets.release(asset) })
@@ -229,6 +234,8 @@ export const cinema2MarqueeNativeModuleDefinition: Readonly<Cinema2ModuleTypeDef
           if (reset) resetTimeline()
           const dt = Math.min(0.25, Math.max(0, frame.deltaTimeSec))
           for (const key of Object.keys(impulse) as CueKind[]) impulse[key] *= Math.exp(-dt / (key === 'phrase' || key === 'section' || key === 'drop' ? 0.9 : 0.26))
+          const flashActive = !frame.transport || (!frame.transport.paused && frame.transport.animationActive && (frame.transport.playing || !frame.transport.sourcePresent))
+          if (flashActive) flashTime += dt
           const beats = beatClock.update(frame, staticFrame.bpmSync).beats
           // With Auto Performance on and music playing, Pattern Change and the Trigger are the music's choice (the saved values are never written to).
           const control = patternControls.update({ saved: { patternChange: staticFrame.patternChange, trigger: staticFrame.trigger }, mood: frame.mood, autoPerformance: staticFrame.autoPerformance && frame.transport?.playing === true && !frame.transport.paused })
@@ -252,7 +259,10 @@ export const cinema2MarqueeNativeModuleDefinition: Readonly<Cinema2ModuleTypeDef
           })
           sceneFrame = Object.freeze({ performance, text: staticFrame.text, masterIntensity: staticFrame.masterIntensity,
             signIllumination: staticFrame.signIllumination, zoneIntensity: staticFrame.zoneIntensity, colors: staticFrame.colors, reflection: staticFrame.reflection,
+            reducedFlash: staticFrame.reducedFlash,
+            flashCue: Object.freeze({ epoch: flashEpoch, serial: flashSerial, timeSec: flashTime, active: flashActive, events: Object.freeze({ ...flashEvents }) }),
             textClockSec: cinema2TextClockSec(frame), animateText: cinema2TextTransitionsEnabled(frame) })
+          for (const key of Object.keys(flashEvents) as CueKind[]) flashEvents[key] = 0
           previousTimeSec = timeSec; previousTrackId = frame.transport?.trackId; previousGeneration = frame.contextGeneration
         },
         dispose() { disposed = true; patternControls.reset(); resetTimeline(); if (!bridge && held) { assets.release(held); held = null } },
@@ -263,6 +273,7 @@ export const cinema2MarqueeNativeModuleDefinition: Readonly<Cinema2ModuleTypeDef
         if (typeof kind !== 'string' || !(kind in impulse)) return
         cueIds.add(event.eventId); if (cueIds.size > 128) cueIds.delete(cueIds.values().next().value!)
         impulse[kind as CueKind] = 1
+        flashEvents[kind as CueKind] = 1; flashSerial += 1
         if (kind === 'drop') dropEventId = event.eventId
       },
       render: { providers: Object.freeze([provider]) },

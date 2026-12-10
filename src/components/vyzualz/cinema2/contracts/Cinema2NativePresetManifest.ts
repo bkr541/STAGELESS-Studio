@@ -400,6 +400,10 @@ export interface Cinema2CameraTempoManifest {
 export interface Cinema2CameraMotionManifest {
   /** Opt-in grounded spline travel: independent gait accents and eased distance integration. */
   povTraversal?: boolean
+  /** Keep authored path look-at points instead of looking down the path tangent. */
+  povLookAhead?: boolean
+  /** World units travelled per footstep; default preserves the original POV gait. */
+  povStepLength?: number
   /** Opt-in ambient movement with no source loaded; explicit false returns to the authored home without a source. Omitted preserves legacy behavior. */
   idleMotion?: boolean
   /** Ease from the last safe pose across playback seeks/track swaps, while resetting musical clocks. */

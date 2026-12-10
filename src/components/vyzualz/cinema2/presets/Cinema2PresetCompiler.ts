@@ -893,6 +893,8 @@ function validateCameraMotion(
   if (motion.constantSpeed != null && typeof motion.constantSpeed !== 'boolean') invalid('Motion constantSpeed must be boolean.', '.constantSpeed')
   const isPath = camera.rig?.kind === 'path' || camera.rig?.kind === 'fly'
   if (motion.povTraversal != null && (typeof motion.povTraversal !== 'boolean' || (motion.povTraversal && (!isPath || motion.interpolation !== 'spline' || !motion.tempo || !camera.rig || !('loop' in camera.rig) || !camera.rig.loop || camera.rig.repeatOffset || camera.rig.durationSeconds != null)))) invalid('POV traversal requires a closed, speed-based spline with tempo.', '.povTraversal')
+  if (motion.povLookAhead != null && (typeof motion.povLookAhead !== 'boolean' || !motion.povTraversal)) invalid('povLookAhead requires POV traversal and a boolean.', '.povLookAhead')
+  if (motion.povStepLength != null && (!motion.povTraversal || typeof motion.povStepLength !== 'number' || !Number.isFinite(motion.povStepLength) || motion.povStepLength < .2 || motion.povStepLength > 2)) invalid('povStepLength requires POV traversal and a stride between 0.2 and 2.', '.povStepLength')
   if ((motion.interpolation != null || motion.constantSpeed != null) && !isPath) invalid('interpolation/constantSpeed require a path or fly rig.', '.interpolation')
   const nonNegative = (value: unknown, subPath: string, max = Number.POSITIVE_INFINITY) => {
     if (value != null && (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > max)) invalid(`Value must be a finite number between 0 and ${max}.`, subPath)

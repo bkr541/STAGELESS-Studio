@@ -16,6 +16,9 @@ import {
 } from './Cinema2MarqueeFixtureMap'
 import { getCinema2MarqueeDebug } from './Cinema2MarqueeDebug'
 import { MARQUEE_LOOK } from './Cinema2MarqueeLook'
+import { Cinema2MarqueeFlashBank, type MarqueeFlashCue } from './Cinema2MarqueePhotography'
+import { Cinema2MarqueeFlashOptics, type MarqueeFlashCenter } from './Cinema2MarqueeFlashOptics'
+import type { Cinema2RenderQualityLevel } from '../../contracts/Cinema2NativePresetManifest'
 import { Cinema2TextChangeTracker } from '../Cinema2TextChangeTransition'
 
 type Rgb = readonly [number, number, number]
@@ -35,6 +38,8 @@ export interface Cinema2MarqueeSceneFrame {
     architecture: Rgb
   }>
   readonly reflection: number
+  readonly reducedFlash?: boolean
+  readonly flashCue?: MarqueeFlashCue
   /** Wall-clock seconds for typed-text changes, and whether they animate (Settings → Transitions → Animate text changes). */
   readonly textClockSec?: number
   readonly animateText?: boolean
@@ -48,6 +53,7 @@ interface FixtureHandle {
   readonly count: number
   /** 0 = bottom of the panel/tower, 1 = top (LED colour ramp). */
   readonly height: number
+  readonly center: MarqueeFlashCenter
 }
 
 interface FixtureFamily {
@@ -115,6 +121,8 @@ export class Cinema2MarqueeSceneController {
   private readonly originalMaterials = new Map<ThreeNamespace.Mesh, ThreeNamespace.Material | ThreeNamespace.Material[]>()
   private materialKey: string | null = null
   private debugKey = ''
+  private flashBank: Cinema2MarqueeFlashBank | null = null
+  private flashOptics: Cinema2MarqueeFlashOptics | null = null
   private drawCalls = 0
   private disposed = false
 
@@ -211,7 +219,12 @@ export class Cinema2MarqueeSceneController {
       this.families.set(kind, { kind, mesh, emit, fixtures: this.addressFixtures(kind, sources.map(source => source.descriptor!), sources.map(source => source.name), batch) })
     }
 
-    this.drawCalls = this.allMeshes.length + this.signs.size
+    const crowd = this.families.get('crowd-flash')
+    if (crowd) {
+      this.flashBank = new Cinema2MarqueeFlashBank(crowd.fixtures.map(fixture => fixture.address))
+      this.flashOptics = new Cinema2MarqueeFlashOptics(THREE, root, crowd.fixtures.map(fixture => fixture.center))
+    }
+    this.drawCalls = this.allMeshes.length + this.signs.size + (crowd ? 1 : 0)
 
     const expectedMinimums: Readonly<Partial<Record<Cinema2MarqueeFixtureKind, number>>> = Object.freeze({
       'marquee-front': 80, 'marquee-left': 60, 'marquee-right': 60, canopy: 400,
@@ -224,7 +237,7 @@ export class Cinema2MarqueeSceneController {
     }
   }
 
-  apply(frame: Readonly<Cinema2MarqueeSceneFrame>): void {
+  apply(frame: Readonly<Cinema2MarqueeSceneFrame>, quality: Cinema2RenderQualityLevel = 'high', camera: MarqueeFlashCenter = [0, 1.7, 19.2], target: MarqueeFlashCenter = [0, 4.1, .5]): void {
     if (this.disposed) return
     const debug = getCinema2MarqueeDebug()
     this.applyDebugGeometry(debug.geometry)
@@ -235,13 +248,19 @@ export class Cinema2MarqueeSceneController {
     const interior = emission ? clamp01(frame.masterIntensity) : 0
     for (const material of this.interiorMaterials) material.emissiveIntensity = MARQUEE_LOOK.interiorEmission * interior
 
+    const reduced = frame.reducedFlash === true
+    const flashPerformance = { ...frame.performance, viewer: { z: camera[2], lookX: target[0] - camera[0] } }
+    const crowdGains = frame.flashCue ? this.flashBank?.update(frame.flashCue, flashPerformance, reduced) : undefined
     for (const family of this.families.values()) {
       const array = family.emit.array as Float32Array
       const zone = clamp01(frame.zoneIntensity[family.kind] ?? 1)
-      for (const fixture of family.fixtures) {
-        const gain = emission ? evaluateCinema2MarqueeFixture(fixture.address, frame.performance) : 0
+      const photographic = family.kind === 'crowd-flash'
+      const optics = photographic ? new Float32Array(family.fixtures.length) : null
+      for (const [index, fixture] of family.fixtures.entries()) {
+        const gain = emission ? (photographic && crowdGains ? crowdGains[index]! : evaluateCinema2MarqueeFixture(fixture.address, photographic ? flashPerformance : frame.performance) * (photographic && reduced ? .18 : 1)) : 0
         const intensity = clamp01(frame.masterIntensity) * zone * gain
-        const level = emission ? MARQUEE_LOOK.fixtureBase[family.kind] * clamp01(frame.masterIntensity) * zone + Math.pow(intensity, MARQUEE_LOOK.fixtureCurve) * MARQUEE_LOOK.fixturePeak[family.kind] : 0
+        if (optics) optics[index] = debug.geometry === 'normal' ? intensity : 0
+        const level = emission ? MARQUEE_LOOK.fixtureBase[family.kind] * clamp01(frame.masterIntensity) * zone + Math.pow(intensity, photographic ? 1.15 : MARQUEE_LOOK.fixtureCurve) * MARQUEE_LOOK.fixturePeak[family.kind] : 0
         const color = fixtureColor(family.kind, frame.colors, fixture.height)
         const r = level * srgbToLinear(color[0])
         const g = level * srgbToLinear(color[1])
@@ -251,6 +270,7 @@ export class Cinema2MarqueeSceneController {
         }
       }
       family.emit.needsUpdate = true
+      if (optics) this.flashOptics?.apply(optics, quality, camera, reduced)
     }
   }
 
@@ -272,6 +292,7 @@ export class Cinema2MarqueeSceneController {
   dispose(): void {
     if (this.disposed) return
     this.disposed = true
+    this.flashOptics?.dispose(); this.flashOptics = null; this.flashBank = null
     for (const sign of this.signs.values()) sign.texture?.dispose()
     for (const disposable of this.disposables) disposable.dispose()
     this.signs.clear()
@@ -383,10 +404,11 @@ export class Cinema2MarqueeSceneController {
     names: readonly string[],
     batch: { ranges: readonly { start: number; count: number }[]; centers: readonly (readonly [number, number, number])[] },
   ): FixtureHandle[] {
-    const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity }
+    const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, minZ: Infinity, maxZ: -Infinity }
     for (const center of batch.centers) {
       bounds.minX = Math.min(bounds.minX, center[0]); bounds.maxX = Math.max(bounds.maxX, center[0])
       bounds.minY = Math.min(bounds.minY, center[1]); bounds.maxY = Math.max(bounds.maxY, center[1])
+      bounds.minZ = Math.min(bounds.minZ, center[2]); bounds.maxZ = Math.max(bounds.maxZ, center[2])
     }
     const norm = (value: number, min: number, max: number) => (max - min < 1e-6 ? 0.5 : (value - min) / (max - min))
     const maxRow = Math.max(1, ...descriptors.map(d => d.rowIndex ?? 0))
@@ -415,10 +437,10 @@ export class Cinema2MarqueeSceneController {
       }
       return Object.freeze({
         name: names[index]!,
-        address: Object.freeze({ kind, row: clamp01(row), progress: clamp01(progress) }),
+        address: Object.freeze({ kind, row: clamp01(row), progress: clamp01(progress), ...(kind === 'crowd-flash' ? { side: (center[0] < 0 ? -1 : 1) as -1 | 1, depth: norm(center[2], bounds.minZ, bounds.maxZ), z: center[2], seed: (index + 1) / (descriptors.length + 1) } : {}) }),
         start: batch.ranges[index]!.start,
         count: batch.ranges[index]!.count,
-        height,
+        height, center,
       })
     })
   }
@@ -616,7 +638,7 @@ function srgbToLinear(value: number): number {
 
 /** Colour each family emits. Bulbs follow Incandescent Gold, red trim and neon follow Marquee Red, the crown's blue follows Neon Blue, LEDs ramp between them. */
 function fixtureColor(kind: Cinema2MarqueeFixtureKind, colors: Cinema2MarqueeSceneFrame['colors'], height: number): Rgb {
-  if (kind === 'crowd-flash') return [1, 0.97, 0.9]
+  if (kind === 'crowd-flash') return [1, 0.98, 0.96]
   if (kind === 'neon-blue') return colors.blue
   if (kind === 'neon-red') return colors.marquee
   if (kind === 'neon-amber') return mix(colors.incandescent, colors.marquee, 0.15)

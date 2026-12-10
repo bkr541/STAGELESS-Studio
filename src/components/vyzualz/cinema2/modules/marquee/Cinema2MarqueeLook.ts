@@ -18,7 +18,7 @@ export const MARQUEE_LOOK = Object.freeze({
   fixturePeak: Object.freeze({
     'marquee-front': 3.0, 'marquee-left': 3.0, 'marquee-right': 3.0, canopy: 3.2,
     'tower-left': 3.2, 'tower-right': 3.2, 'led-left': 2.0, 'led-right': 2.0,
-    'neon-red': 1.5, 'neon-amber': 1.5, 'neon-blue': 1.1, 'crowd-flash': 9,
+    'neon-red': 1.5, 'neon-amber': 1.5, 'neon-blue': 1.1, 'crowd-flash': 45,
   } as Readonly<Record<Cinema2MarqueeFixtureKind, number>>),
   /** Fixture level = base + peak * gain^curve. A curve above 1 keeps mid-gain bulbs visibly dimmer than peak ones, so travelling patterns read instead of saturating to cream. */
   fixtureCurve: 1.8,
