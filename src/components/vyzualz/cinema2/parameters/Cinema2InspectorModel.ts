@@ -412,6 +412,8 @@ export function createCinema2DesignParentGroupModel(
   return deepFreeze(DESIGN_PARENT_DEFINITIONS.map(definition => {
     const parent = parents.get(definition.id)
     const groups = parent == null ? [] : [...parent.groups.values()].map(finalizeGroup).sort(compareGroups)
+    // The Pattern group is the first group of Design in every preset, so it is always in the same place (the sort is stable: the other groups keep their order).
+    if (definition.id === 'design') groups.sort((left, right) => Number(isPatternGroup(right)) - Number(isPatternGroup(left)))
     return {
       ...definition,
       controls: parent == null ? [] : sortDesignParentControls(parent.controls, definition.id).map(item => item.control),
@@ -647,6 +649,11 @@ function entryRank(entry: Cinema2InspectorEntryModel): number {
   if (entry.kind === 'instance') return 2
   if (entry.label == null) return 0
   return 1
+}
+
+/** The nested group that holds a preset's pattern controls ("Pattern", or "Performance Pattern" on the user-model presets). */
+function isPatternGroup(group: Readonly<Cinema2InspectorGroupModel>): boolean {
+  return /^(performance )?pattern$/i.test(group.label?.trim() ?? '')
 }
 
 function compareGroups(left: Cinema2InspectorGroupModel, right: Cinema2InspectorGroupModel): number {

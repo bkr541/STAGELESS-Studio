@@ -23,20 +23,20 @@ function namespace(v:unknown):unknown{
 const base=namespace(CINEMA2_CONDUIT_PRESET_MANIFEST) as Cinema2NativePresetManifest
 const common={section:'Design' as const,exposure:'primary' as const,persistence:'preset' as const,reset:'authored-default' as const}
 const parameter=(name:string,label:string,parent:'master-controls'|'design'|'effects'|'palette',order:number,description:string)=>({...common,id:id(name),label,designParentGroup:parent,order,description})
-const slider=(name:string,label:string,parent:'master-controls'|'effects',order:number,value:number,description:string):Cinema2ParameterManifest=>({...parameter(name,label,parent,order,description),type:'float',defaultValue:value,min:0,max:1,step:.01,modulatable:true,choreographable:true})
+const slider=(name:string,label:string,parent:'master-controls'|'design'|'effects',order:number,value:number,description:string):Cinema2ParameterManifest=>({...parameter(name,label,parent,order,description),type:'float',defaultValue:value,min:0,max:1,step:.01,modulatable:true,choreographable:true})
 const toggle=(name:string,label:string,parent:'master-controls'|'design',order:number,value:boolean,description:string):Cinema2ParameterManifest=>({...parameter(name,label,parent,order,description),type:'boolean',defaultValue:value})
 const parameters:readonly Cinema2ParameterManifest[]=[
  CINEMA2_QUALITY_MODE_PARAMETER,
  toggle('auto-performance','Auto Performance','master-controls',1,true,'Shared mood chooses effective pattern/trigger; build alignment and bounded drop programs never replace saved settings.'),
  slider('master-intensity','Master Intensity','master-controls',2,1,'Musical response gain; zero holds the machine with steady low light. Camera permissions remain independent.'),
  toggle('bpm-sync','BPM Sync','master-controls',3,true,'Shared tempo/grid timing; off uses the established 120 BPM reference for motion and chases, never synthetic events.'),
- slider('camera-movement','Camera Movement','master-controls',4,.5,'Restrained frontal parallax and lens breathing; kick zoom has its own toggle.'),
- toggle('zoom-on-kick','Zoom on Kick','master-controls',5,true,'Small shared kick zoom, subordinate to Camera Enabled and Motion Safety.'),
- toggle('camera-enabled','Camera Enabled','master-controls',6,true,'Hard shared permission for every camera-motion domain.'),
- {...parameter('motion-safety','Motion Safety','master-controls',7,'Shared full, reduced or locked-off camera safety.'),type:'enum',defaultValue:'reduced',options:[{value:'full',label:'Full'},{value:'reduced',label:'Reduced'},{value:'lockoff',label:'Locked Off'}]},
- {...parameter('pattern','Pattern','design',1,'Six distinct articulated and spatial lighting programs. Manual choice establishes the base; only a fresh qualifying Trigger may advance it.'),type:'enum',defaultValue:'counter-rotation',options:CENTRIFUGE_PATTERNS},
- toggle('pattern-change','Pattern Change','design',2,false,'Advance on a fresh canonical Trigger, preserving manual Pattern selections until that event.'),
- {...parameter('trigger','Trigger','design',3,'Canonical event advancing Pattern Change; Auto uses the shared effective policy without writing this saved value.'),type:'enum',defaultValue:'bar4',options:CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,visibleWhen:[{kind:'parameter-equals',parameterId:id('pattern-change'),value:true}]},
+ {...slider('camera-movement','Camera Movement','design',4,.5,'Restrained frontal parallax and lens breathing; kick zoom has its own toggle.'),group:'Camera'},
+ {...toggle('zoom-on-kick','Zoom on Kick','design',5,true,'Small shared kick zoom, subordinate to Camera Enabled and Motion Safety.'),group:'Camera'},
+ {...toggle('camera-enabled','Camera Enabled','design',6,true,'Hard shared permission for every camera-motion domain.'),group:'Camera'},
+ {...parameter('motion-safety','Motion Safety','design',7,'Shared full, reduced or locked-off camera safety.'),group:'Camera',type:'enum',defaultValue:'reduced',options:[{value:'full',label:'Full'},{value:'reduced',label:'Reduced'},{value:'lockoff',label:'Locked Off'}]},
+ {...parameter('pattern','Pattern','design',1,'Six distinct articulated and spatial lighting programs. Manual choice establishes the base; only a fresh qualifying Trigger may advance it.'),group:'Pattern',type:'enum',defaultValue:'counter-rotation',options:CENTRIFUGE_PATTERNS},
+ {...toggle('pattern-change','Pattern Change','design',2,false,'Advance on a fresh canonical Trigger, preserving manual Pattern selections until that event.'),group:'Pattern'},
+ {...parameter('trigger','Trigger','design',3,'Canonical event advancing Pattern Change; Auto uses the shared effective policy without writing this saved value.'),group:'Pattern',type:'enum',defaultValue:'bar4',options:CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,visibleWhen:[{kind:'parameter-equals',parameterId:id('pattern-change'),value:true}]},
  slider('route-density','Route Density','effects',1,.55,'Number of neighboring sectors recruited into angular and radial fronts.'),
  slider('pulse-width','Pulse Width','effects',2,.45,'Physical angular/radial length of each traveling front.'),
  slider('drop-intensity','Drop Intensity','effects',3,1,'Scale the hub-to-ring-to-room discharge and afterglow. Zero disables it.'),

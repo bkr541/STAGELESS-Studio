@@ -209,7 +209,7 @@ describe('Cinema 2.0 schema-driven Inspector', () => {
     expect(parents().map(parent => parent.label)).toEqual(['Master Controls', 'Design', 'Effects', 'Palette'])
     expect(screen().map(control => control.definition.id)).not.toContain(CINEMA2_EVERYWHERE_MEDIA_SLOT)
     expect(visible('native')).toEqual(['everywhere-brightness'])
-    expect(parents().find(parent => parent.id === 'design')!.groups.map(group => group.label)).toEqual(['Cabinets', 'Screen Media', 'Camera', 'Pattern'])
+    expect(parents().find(parent => parent.id === 'design')!.groups.map(group => group.label)).toEqual(['Pattern', 'Cabinets', 'Screen Media', 'Camera'])
     const effects = parents().find(parent => parent.id === 'effects')!
     expect(effects.controls).toEqual([])
     expect(effects.groups.map(group => [group.label, group.controls.map(control => control.definition.id)])).toEqual([
@@ -306,13 +306,13 @@ describe('Cinema 2.0 schema-driven Inspector', () => {
     } finally { runtime.dispose() }
   })
 
-  it('keeps SAY IT typed lines and Line Mode out of Design, which starts with the text styling', async () => {
+  it('keeps SAY IT typed lines and Line Mode out of Design, which starts with the Pattern group and then the text styling', async () => {
     const runtime = createRuntimeForManifest(CINEMA2_SAY_IT_PRESET_MANIFEST)
     const render = () => root?.render(<Cinema2InspectorPanel runtime={runtime} surface="design" />)
     const designLabels = () => [...(host?.querySelectorAll('[data-cinema2-parent-group="design"] [data-cinema2-control-id]') ?? [])]
       .map(element => runtime.getParameterState().getDefinition(element.getAttribute('data-cinema2-control-id') as Cinema2ParameterId)?.label)
     await act(async () => { render() })
-    expect(designLabels().slice(0, 4)).toEqual(['Alignment', 'Tracking', 'Line Spacing', 'Glyph Scale'])
+    expect(designLabels().slice(0, 4)).toEqual(['Pattern', 'Pattern Change', 'Alignment', 'Tracking'])
     expect(designLabels()).not.toContain('Line Mode')
     expect(designLabels()).not.toContain('Line 1')
     expect(host?.querySelector('[data-cinema2-parent-group="master-controls"]')?.textContent).not.toContain('Line 1')
@@ -320,7 +320,7 @@ describe('Cinema 2.0 schema-driven Inspector', () => {
       runtime.getParameterState().setPersistentValue(CINEMA2_SAY_IT_LINE_MODE_ID, 'one')
       render()
     })
-    expect(designLabels().slice(0, 1)).toEqual(['Alignment'])
+    expect(designLabels().slice(0, 3)).toEqual(['Pattern', 'Pattern Change', 'Alignment'])
     runtime.dispose()
   })
 

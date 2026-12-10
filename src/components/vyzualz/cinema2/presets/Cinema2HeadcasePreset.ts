@@ -8,22 +8,24 @@ const bind = (name: string) => cinema2Ref(headcaseParameterId(name));
 const base = { section: 'Design', exposure: 'primary', persistence: 'preset', reset: 'authored-default' } as const;
 const number = (name: string, label: string, value: number, min: number, max: number, parent: Cinema2ParameterManifest['designParentGroup'], order: number): Cinema2ParameterManifest => ({ ...base, id: headcaseParameterId(name), label, type: 'float', defaultValue: value, min, max, step: .01, designParentGroup: parent, order });
 const choice = (name: string, label: string, values: readonly string[], value: string, order: number): Cinema2ParameterManifest => ({ ...base, id: headcaseParameterId(name), label, type: 'enum', options: values.map(value => ({value, label:value.replace(/-/g,' ').toUpperCase()})), defaultValue:value, designParentGroup:'design', order });
+/** Puts a Design control in a nested Inspector group. */
+const inGroup = (group: string, parameter: Cinema2ParameterManifest, order: number): Cinema2ParameterManifest => ({ ...parameter, group, order })
 const PARAMETERS: readonly Cinema2ParameterManifest[] = [
     { ...base, id: headcaseParameterId('bpmSync'), label: 'BPM Sync', type: 'boolean', defaultValue: true, designParentGroup: 'master-controls', order: 0 },
     { ...base, id:headcaseParameterId('autoPerformance'),label:'Auto Performance',type:'boolean',defaultValue:false,designParentGroup:'master-controls',order:2 },
     number('reactivity','Audio Reactivity',1,0,1,'master-controls',3),
-    choice('pattern','Pattern',HEADCASE_PATTERNS,'containment',0),
-    { ...base,id:headcaseParameterId('patternChange'),label:'Pattern Change',type:'boolean',defaultValue:false,designParentGroup:'design',order:1 },
-    { ...base,id:headcaseParameterId('trigger'),label:'Trigger',type:'enum',defaultValue:'bar4',options:CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,designParentGroup:'design',order:2 },
-    choice('cameraMode','Camera Composition',['hero','three-quarter','eyes','side','low','nucleus','wide','approach','manual'],'three-quarter',9),
-    number('cameraSpeed','Camera Motion',.4,0,2,'design',10),
-    number('speed', 'Animation Speed', .7, 0, 2, 'master-controls', 1), number('spread', 'Fragment Spread', 1.08, .6, 2, 'design', 0), number('fragmentMotion', 'Fragment Motion', 1, 0, 2, 'design', 1), number('roughness', 'Metal Roughness', .25, .1, .7, 'design', 2), number('reflection', 'Reflection Intensity', .9, 0, 3, 'design', 3),
-    number('cameraDistance', 'Camera Distance', 7, 6, 24, 'design', 4), number('cameraHeading', 'Camera Heading', 12, -180, 180, 'design', 5), number('cameraElevation', 'Camera Elevation', 4, -45, 60, 'design', 6), number('cameraFov', 'Field of View', 38, 28, 65, 'design', 7),
-    number('energyIntensity', 'Core Energy', 1, 0, 3, 'design', 8),
-    { ...base,id:headcaseParameterId('containmentRings'),label:'Containment Rings',type:'boolean',defaultValue:true,designParentGroup:'design',order:11 },
-    number('chamberScale','Chamber Scale',1,.65,1.5,'design',12),
-    number('magneticField','Magnetic Field',1,0,2,'design',13),
-    number('electricalStorm','Electrical Storm',1,0,2,'design',14),
+    inGroup('Pattern', choice('pattern','Pattern',HEADCASE_PATTERNS,'containment',0), 0),
+    { ...base,id:headcaseParameterId('patternChange'),label:'Pattern Change',type:'boolean',defaultValue:false,designParentGroup:'design',group:'Pattern',order:1 },
+    { ...base,id:headcaseParameterId('trigger'),label:'Trigger',type:'enum',defaultValue:'bar4',options:CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,designParentGroup:'design',group:'Pattern',order:2 },
+    inGroup('Camera', choice('cameraMode','Camera Composition',['hero','three-quarter','eyes','side','low','nucleus','wide','approach','manual'],'three-quarter',9), 4),
+    inGroup('Camera', number('cameraSpeed','Camera Motion',.4,0,2,'design',10), 5),
+    number('speed', 'Animation Speed', .7, 0, 2, 'master-controls', 1), inGroup('Fragments', number('spread', 'Fragment Spread', 1.08, .6, 2, 'design', 0), 0), inGroup('Fragments', number('fragmentMotion', 'Fragment Motion', 1, 0, 2, 'design', 1), 1), inGroup('Material', number('roughness', 'Metal Roughness', .25, .1, .7, 'design', 2), 2), inGroup('Material', number('reflection', 'Reflection Intensity', .9, 0, 3, 'design', 3), 3),
+    inGroup('Camera', number('cameraDistance', 'Camera Distance', 7, 6, 24, 'design', 4), 6), inGroup('Camera', number('cameraHeading', 'Camera Heading', 12, -180, 180, 'design', 5), 7), inGroup('Camera', number('cameraElevation', 'Camera Elevation', 4, -45, 60, 'design', 6), 8), inGroup('Camera', number('cameraFov', 'Field of View', 38, 28, 65, 'design', 7), 9),
+    inGroup('Chamber', number('energyIntensity', 'Core Energy', 1, 0, 3, 'design', 8), 10),
+    { ...base,id:headcaseParameterId('containmentRings'),label:'Containment Rings',type:'boolean',defaultValue:true,designParentGroup:'design',group:'Chamber',order:11 },
+    inGroup('Chamber', number('chamberScale','Chamber Scale',1,.65,1.5,'design',12), 12),
+    inGroup('Chamber', number('magneticField','Magnetic Field',1,0,2,'design',13), 13),
+    inGroup('Chamber', number('electricalStorm','Electrical Storm',1,0,2,'design',14), 14),
     number('bloom', 'Highlight Bloom', .18, 0, 1, 'effects', 0), number('exposure', 'Exposure', 1.05, .5, 2, 'effects', 1), number('vignette', 'Vignette', .2, 0, .7, 'effects', 2),
     { ...base, id: headcaseParameterId('energyColor'), label: 'Energy', type: 'color', defaultValue: [0, 217/255, 1, 1], designParentGroup: 'palette', order: 4 },
     ...Object.entries({energyBlue:[0,123/255,1,1],nucleus:[241/255,1,1,1],filaments:[165/255,245/255,1,1]}).map(([name,value],i):Cinema2ParameterManifest=>({...base,id:headcaseParameterId(name),label:{energyBlue:'Energy Blue',nucleus:'Nucleus',filaments:'Filaments'}[name]!,type:'color',defaultValue:value,designParentGroup:'palette',order:5+i})),

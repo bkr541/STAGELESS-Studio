@@ -50,9 +50,9 @@ const CINEMA2_WAR_OF_WORLDS_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePres
   ],
   parameters: [
     number('exposure', 'Exposure', 'master-controls', 1, .1, 3, 0),
-    number('distance', 'Camera Distance', 'design', 2.8, .8, 3.5, 10),
-    number('heading', 'Camera Heading', 'design', 25, -180, 180, 11),
-    number('elevation', 'Camera Elevation', 'design', 4, -5, 35, 12),
+    { ...number('distance', 'Camera Distance', 'design', 2.8, .8, 3.5, 10), group: 'Camera' },
+    { ...number('heading', 'Camera Heading', 'design', 25, -180, 180, 11), group: 'Camera' },
+    { ...number('elevation', 'Camera Elevation', 'design', 4, -5, 35, 12), group: 'Camera' },
     number('contrast', 'Contrast', 'effects', 1, .5, 1.5, 20),
     number('saturation', 'Saturation', 'effects', 1, 0, 2, 21),
     number('temperature', 'Color Temperature', 'palette', 0, -1, 1, 30),

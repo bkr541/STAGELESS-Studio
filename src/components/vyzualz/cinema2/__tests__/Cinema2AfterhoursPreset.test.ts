@@ -305,14 +305,14 @@ describe('Cinema 2.0 Afterhours 2.0 production preset', () => {
 
     expect(parents.map(parent => parent.label)).toEqual(['Master Controls', 'Design', 'Effects', 'Palette'])
     expect(labelsFor('Master Controls')).toEqual(['Master Intensity', 'BPM Sync', 'Auto Performance'])
-    expect(parents.find(parent => parent.label === 'Design')?.groups.map(group => group.label)).toEqual(['Rig', 'Pattern', 'Motion'])
+    expect(parents.find(parent => parent.label === 'Design')?.groups.map(group => group.label)).toEqual(['Pattern', 'Rig', 'Motion'])
     expect(labelsFor('Design')).toEqual([
+      'Pattern',
+      'Pattern Change',
       'Side Lasers',
       'Top Lasers',
       'Laser Count',
       'Symmetry',
-      'Pattern',
-      'Pattern Change',
       'Spread',
       'Motion Amount',
     ])

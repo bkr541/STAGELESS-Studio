@@ -131,9 +131,9 @@ describe('Backstreet preset', () => {
         ...(design?.groups.flatMap(group => group.controls.map(control => control.definition.label)) ?? []),
       ]
     }
-    expect(designLabels()).toEqual(['Scale', 'Pattern', 'Pattern Change'])
+    expect(designLabels()).toEqual(['Pattern', 'Pattern Change', 'Scale'])
     expect(state.setPersistentValue(CINEMA2_BACKSTREET_PATTERN_CHANGE_ID, true)).toMatchObject({ ok: true })
-    expect(designLabels()).toEqual(['Scale', 'Pattern', 'Pattern Change', 'Trigger'])
+    expect(designLabels()).toEqual(['Pattern', 'Pattern Change', 'Trigger', 'Scale'])
   })
 
   it('binds every control to the module and routes the same nine musical cues Mainframe does', () => {

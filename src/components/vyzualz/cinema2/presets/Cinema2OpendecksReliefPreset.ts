@@ -163,9 +163,9 @@ const CINEMA2_OPENDECKS_AUTHORED_MANIFEST: Readonly<Cinema2NativePresetManifest>
       options: Object.freeze(CINEMA2_OPENDECKS_FONTS.map(value => Object.freeze({ value, label: FONT_LABELS[value] }))),
       metadata: { sourceInput: 'font' },
     },
-    number('distance', 'Camera Distance', 'design', 18, 6, 40, 10),
-    number('heading', 'Camera Heading', 'design', 0, -35, 35, 11),
-    number('elevation', 'Camera Elevation', 'design', 0, -35, 35, 12),
+    { ...number('distance', 'Camera Distance', 'design', 18, 6, 40, 10), group: 'Camera' },
+    { ...number('heading', 'Camera Heading', 'design', 0, -35, 35, 11), group: 'Camera' },
+    { ...number('elevation', 'Camera Elevation', 'design', 0, -35, 35, 12), group: 'Camera' },
     {
       ...base, id: opendecksParameterId('pattern'), label: 'Pattern', type: 'enum', defaultValue: CINEMA2_OPENDECKS_DEFAULT_PATTERN, designParentGroup: 'design', group: 'Lighting', order: 13,
       description: 'How the background dots and rings light up. Outward Pulse sends a ring of light out from the logo on every beat; Ring Chase circles comets round the rings, neighbouring rings in opposite directions; Split trades left and right; Pulse breathes with the beat; Core Discharge charges inward then fires outward; Route Relay hands accents between bands of dots.',
