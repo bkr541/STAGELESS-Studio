@@ -7,11 +7,12 @@ import { withCinema2AutoCoverage } from '../presets/Cinema2AutoCoverage'
 import { CINEMA2_AUTO_COVERAGE_EXEMPT } from '../presets/Cinema2AutoCoverageExemptions'
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from '../presets/Cinema2AfterhoursPreset'
 import { CANVAS_POOL_AUTOMATION_TRIGGER_OPTIONS } from '../../react/canvasPerformance/CanvasPerformanceTypes'
-import { MOSAIC_PATTERNS, mosaicUv, mosaicPose, type MosaicMotion } from '../modules/mosaic/MosaicDomain'
+import { MOSAIC_PATTERNS, MOSAIC_CAPACITY, mosaicBand, mosaicChannel, mosaicReferenceUv, mosaicPose, mosaicTileTilt, mosaicBlend, mosaicPattern, type MosaicMotion } from '../modules/mosaic/MosaicDomain'
+import { migrateCinema2PresetDefaults } from '../parameters/Cinema2PresetDefaultsMigration'
 import { MosaicPerformance } from '../modules/Cinema2MosaicNativeModule'
 import type { Cinema2ModuleUpdateContext } from '../modules/Cinema2ModuleContracts'
 const parameter=(name:string)=>manifest.parameters!.find(p=>p.id===`mosaic-${name}`)!
-const motion:MosaicMotion={pattern:'mosaic',phase:1.8,extrusion:.45,rotation:12,scatter:.35,intensity:.75,safe:true,readability:true,vocal:0,kick:0,snare:0,drop:0,bass:0,mid:0,build:0,downbeat:0,phrase:0,impact:0,high:0,energy:0,beat:0,frameEmission:.35}
+const motion:MosaicMotion={pattern:'uncoil',phase:1.8,extrusion:.45,rotation:33,scatter:1,intensity:.75,safe:true,locked:false,readability:true,vocal:0,kick:0,snare:0,drop:0,bass:0,mid:0,build:0,downbeat:0,phrase:0,impact:0,high:0,energy:0,beat:0,frameEmission:.35,groups:16,bands:3,radius:4.6,opening:.28,gap:.10,frameWidth:.055,helix:11,height:0,vertical:.65,torsion:.7,structuralRotation:.75,pendulum:.7,depthSeparation:3.1,motionRange:.85,momentum:0,bar:0,section:0,transitionProgress:.6,reactivity:.75}
 
 describe('MOSAIC native preset',()=>{
   it('passes native and first-party authoring validation before and after coverage',()=>{
@@ -28,34 +29,55 @@ describe('MOSAIC native preset',()=>{
     expect(manifest.mediaSlots?.[0]?.accepts).toEqual(['image','video'])
     expect(manifest.parameters!.filter(p=>p.designParentGroup==='palette'&&p.type==='color')).toHaveLength(5)
   })
-  it('covers the unit UV rectangle exactly across every supported grid density',()=>{
-    for(let c=4;c<=12;c++)for(let r=3;r<=8;r++){
-      let area=0
-      for(let y=0;y<r;y++)for(let x=0;x<c;x++){
-        const q=mosaicUv(x,y,c,r,'blocks',false,3,2);area+=q.w*q.h;expect(q.channel).toBe(2)
-        expect(q.x).toBeCloseTo(x/c);expect(q.y).toBeCloseTo(y/r);expect(q.x+q.w).toBeLessThanOrEqual(1+1e-9);expect(q.y+q.h).toBeLessThanOrEqual(1+1e-9)
+  it('keeps the native identity, media slot and bounded 96-cartridge topology',()=>{
+    expect(manifest.id).toBe('drmvyz.cinema2.mosaic');expect(manifest.mediaSlots?.[0]?.id).toBe('mosaic-wall-media');expect(manifest.modules?.[0]?.typeId).toBe('mosaic-native')
+    expect(parameter('radial-groups').defaultValue).toBe(16);expect(parameter('radial-bands').defaultValue).toBe(3)
+    for(let groups=8;groups<=24;groups++)for(let bands=1;bands<=4;bands++){
+      expect(groups*bands).toBeLessThanOrEqual(MOSAIC_CAPACITY)
+      for(const radius of [3.2,5.1])for(const opening of [.2,.42])for(let j=0;j<bands;j++){
+        const band=mosaicBand({...motion,groups,bands,radius,opening,gap:.16,frameWidth:.1},j)
+        expect(band.ri).toBeGreaterThan(0);expect(band.ro).toBeGreaterThan(band.ri);expect(band.border).toBeGreaterThan(0)
+        const area=band.face.reduce((sum,[x,y],i)=>{const [nx,ny]=band.face[(i+1)%4]!;return sum+x*ny-y*nx},0)/2
+        expect(area).toBeGreaterThan(0)
+        for(const [x,y] of band.face)for(let i=0;i<groups;i++){
+          const uv=mosaicReferenceUv(x,y,band.center,2*Math.PI*(i+.5)/groups,radius)
+          expect(uv.every(v=>v>=0&&v<=1)).toBe(true)
+        }
       }
-      expect(area).toBeCloseTo(1)
     }
   })
-  it('assigns coherent grouped UVs and never addresses a nonexistent feed',()=>{
-    for(const grouping of ['rows','columns','blocks']){
-      const results=Array.from({length:40},(_,i)=>mosaicUv(i%8,Math.floor(i/8),8,5,grouping,true,3,1));expect(new Set(results.map(r=>r.channel)).size).toBe(3)
-      expect(results.every(r=>r.x>=0&&r.y>=0&&r.x+r.w<=1+1e-9&&r.y+r.h<=1+1e-9)).toBe(true)
-    }
+  it('assigns stable feed identities and radial UVs independent of pose',()=>{
+    const band=mosaicBand(motion,1),uv=mosaicReferenceUv(...band.face[0]!,band.center,.5,motion.radius)
+    for(const {value} of MOSAIC_PATTERNS){mosaicPose(2,{...motion,pattern:value});expect(mosaicReferenceUv(...band.face[0]!,band.center,.5,motion.radius)).toEqual(uv)}
+    for(const grouping of ['rows','columns','blocks'])for(let i=0;i<16;i++)for(let j=0;j<3;j++)expect(mosaicChannel(i,j,16,grouping,true,3,1)).toBeLessThan(3)
+    expect(mosaicChannel(3,2,16,'blocks',false,3,2)).toBe(2)
   })
-  it('produces six different bounded pose/light signatures and preserves content coordinates',()=>{
-    const signatures=MOSAIC_PATTERNS.map(({value})=>JSON.stringify(Array.from({length:40},(_,i)=>mosaicPose(i%8,Math.floor(i/8),8,5,{...motion,pattern:value}))))
-    expect(new Set(signatures).size).toBe(6)
-    for(const {value} of MOSAIC_PATTERNS)for(let i=0;i<40;i++){
-      const p=mosaicPose(i%8,Math.floor(i/8),8,5,{...motion,pattern:value,phase:4.2,extrusion:1,rotation:35,scatter:1,kick:1,snare:1,drop:1,bass:1,mid:1,intensity:1})
-      expect(Object.values(p).every(Number.isFinite)).toBe(true);expect(Math.abs(p.z)).toBeLessThanOrEqual(.7);expect(p.light).toBeGreaterThanOrEqual(0);expect(p.light).toBeLessThanOrEqual(1)
+  it('resolves eight distinct bounded formations and authored geometry without music',()=>{
+    const signatures=MOSAIC_PATTERNS.map(({value})=>JSON.stringify(Array.from({length:16},(_,i)=>mosaicPose(i,{...motion,pattern:value}))))
+    expect(new Set(signatures).size).toBe(8)
+    for(const {value} of MOSAIC_PATTERNS)for(let i=0;i<24;i++){
+      const p=mosaicPose(i,{...motion,groups:24,pattern:value,phase:4.2,extrusion:1,rotation:60,scatter:1,kick:1,snare:1,drop:1,bass:1,mid:1,intensity:1})
+      expect(Object.values(p).every(Number.isFinite)).toBe(true);expect(p.z).toBeGreaterThanOrEqual(-9.4);expect(p.z).toBeLessThanOrEqual(5.1);expect(p.light).toBeGreaterThanOrEqual(0);expect(p.light).toBeLessThanOrEqual(1)
     }
-    const pose=mosaicPose(2,2,8,5,motion);expect(mosaicPose(2,2,8,5,{...motion,kick:1}).z).toBeGreaterThan(pose.z)
+    const staticMotion={...motion,reactivity:0,intensity:0},front=mosaicPose(0,staticMotion),rear=mosaicPose(15,staticMotion)
+    expect(front.z-rear.z).toBeCloseTo(11);expect(mosaicTileTilt(2,3,front,staticMotion)).toBeCloseTo(33*Math.PI/180)
+    expect(mosaicTileTilt(2,3,front,{...staticMotion,rotation:0})).toBe(0)
+    expect(mosaicPose(0,{...staticMotion,extrusion:1}).extrude).toBeGreaterThan(mosaicPose(0,{...staticMotion,extrusion:0}).extrude)
+    expect(mosaicPose(0,{...staticMotion,pattern:'collapse',transitionProgress:1}).z).toBeCloseTo(0)
+  })
+  it('pauses interpolation, bounds it, and resets it on discontinuity',()=>{
+    expect(mosaicBlend(.1,1,true,false)).toBe(0);expect(mosaicBlend(.1,1,false,true)).toBe(1)
+    expect(mosaicBlend(.1,.5,false,false)).toBeGreaterThan(mosaicBlend(.1,4,false,false))
+  })
+  it('migrates old pattern and grid IDs while preserving custom media and palette settings',()=>{
+    const old={'mosaic-pattern':'wave','mosaic-columns':8,'mosaic-rows':5,'mosaic-thickness':.1,'mosaic-media-x':.2,'mosaic-primary':[.2,.3,.4,1]}
+    const next=migrateCinema2PresetDefaults(manifest.id,1,old,undefined)
+    expect(next['mosaic-pattern']).toBe('vortex');expect(next['mosaic-columns']).toBeUndefined();expect(next['mosaic-thickness']).toBe(.44);expect(next['mosaic-media-x']).toBe(.2);expect(next['mosaic-primary']).toEqual(old['mosaic-primary'])
+    expect(migrateCinema2PresetDefaults(manifest.id,1,next,1)).toBe(next);expect(mosaicPattern('invalid')).toBe('uncoil')
   })
   it('manual selection and discontinuity reset the native pattern phase without modifying controls',()=>{
-    const perf=new MosaicPerformance(i=>(i%7)/7),controls:Record<string,unknown>={pattern:'mosaic','pattern-change':false,'bpm-sync':true,'auto-performance':false}
+    const perf=new MosaicPerformance(i=>(i%7)/7),controls:Record<string,unknown>={pattern:'aperture','pattern-change':false,'bpm-sync':true,'auto-performance':false}
     const update=(t:number,revision:number)=>perf.update({parameters:{get:(key:string)=>controls[key]},frame:{contextGeneration:1,elapsedTimeSec:t,deltaTimeSec:.05,transport:{trackId:'track',timeSec:t,playing:true,paused:false,animationActive:true,bpmSync:true,bpm:120,sourcePresent:true},audio:{upstream:{sourceId:'track',publisherId:'test',analysisRevision:1,timelineRevision:revision},rhythm:{fixedClocks:{4:{boundary:null}}},structure:{section:{value:null},semanticMoments:{available:false,value:null},analyzedPhrases:{available:false,value:null}},discontinuity:{generation:0}}}} as unknown as Cinema2ModuleUpdateContext)
-    update(0,1);update(.05,1);expect(perf.look?.phase).toBeGreaterThan(0);controls.pattern='wave';update(.1,1);expect(perf.look?.pattern).toBe('wave');update(.15,2);expect(perf.look?.phase).toBe(0);expect(controls.pattern).toBe('wave')
+    update(0,1);update(.05,1);expect(perf.look?.phase).toBeGreaterThan(0);controls.pattern='vortex';update(.1,1);expect(perf.look?.pattern).toBe('vortex');update(.15,2);expect(perf.look?.phase).toBe(0);expect(controls.pattern).toBe('vortex')
   })
 })

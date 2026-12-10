@@ -1,5 +1,7 @@
+import { MOSAIC_COLORS, mosaicPattern } from '../modules/mosaic/MosaicDomain'
 import { LIL_BOY_PALETTE } from '../modules/lilBoy/LilBoyDomain'
 
+const MOSAIC = 'drmvyz.cinema2.mosaic'
 const CONSTELLATION = 'drmvyz.cinema2.constellation'
 const RELAY_DEFAULTS = {
   background: [[.002,.001,.006,1],[.017,.028,.052,1]],
@@ -15,11 +17,22 @@ const CLAY_PALETTE = {
   glow: [.92, .96, 1, 1], flame: [1, .98, .94, 1],
 } as const
 export function cinema2PresetDefaultsVersion(preset: string, revision: number): number {
-  return (preset === LIL_BOY || preset === CONSTELLATION) && revision === 1 ? 1 : 0
+  return (preset === LIL_BOY || preset === CONSTELLATION || preset === MOSAIC) && revision === 1 ? 1 : 0
 }
 /** One-time stock-default repair. Custom colors and subsequently saved white palettes stay authoritative. */
 export function migrateCinema2PresetDefaults(preset: string, revision: number, values: Record<string, unknown>, version: unknown): Record<string, unknown> {
   if (cinema2PresetDefaultsVersion(preset, revision) !== 1 || (typeof version === 'number' && version >= 1)) return values
+  if (preset === MOSAIC) {
+    const migrated={...values}
+    delete migrated['mosaic-columns'];delete migrated['mosaic-rows']
+    if ('mosaic-pattern' in values) migrated['mosaic-pattern']=mosaicPattern(values['mosaic-pattern'])
+    // Stock rectangular settings are migrated to the new authored default. Custom settings retain their IDs.
+    const defaults:Record<string,readonly [number,number]>={gap:[.018,.10],thickness:[.1,.44],'frame-width':[.025,.055],rotation:[12,33],scatter:[.35,1]}
+    for(const [key,[old,next]] of Object.entries(defaults))if(typeof values[`mosaic-${key}`]==='number'&&Math.abs((values[`mosaic-${key}`] as number)-old)<1e-6)migrated[`mosaic-${key}`]=next
+    const stockPalette={background:[8/255,12/255,18/255,1],structural:[37/255,49/255,59/255,1],primary:[0,216/255,229/255,1],secondary:[132/255,96/255,1,1],accent:[231/255,246/255,1,1]}
+    for(const key of Object.keys(stockPalette) as (keyof typeof stockPalette)[]){const saved=values[`mosaic-${key}`];if(Array.isArray(saved)&&saved.length===4&&saved.every((v,i)=>typeof v==='number'&&Math.abs(v-stockPalette[key][i]!)<1e-6))migrated[`mosaic-${key}`]=[...MOSAIC_COLORS[key]]}
+    return migrated
+  }
   if (preset === CONSTELLATION) {
     const migrated = {...values}
     for (const [key,[oldValue,newValue]] of Object.entries(RELAY_DEFAULTS)) {

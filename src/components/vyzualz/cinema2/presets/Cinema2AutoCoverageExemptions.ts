@@ -108,6 +108,7 @@ export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Reco
     'refraction-transition': 'User-owned media presentation, physical alignment or modulation authority.',
   }),
   mosaic: Object.freeze({
+    ...Object.fromEntries(['radial-groups','radial-bands','aperture-radius','central-opening','suspension-height','formation-transition'].map(key=>[`mosaic-${key}`, 'User-owned geometry, topology or transition timing.'])),
     'mosaic-reactivity': 'User-owned media presentation, physical alignment or modulation authority.',
     'mosaic-gap': 'User-owned media presentation, physical alignment or modulation authority.',
     'mosaic-thickness': 'User-owned media presentation, physical alignment or modulation authority.',

@@ -12,7 +12,7 @@ export const ADDITIONAL_BLUEPRINT_MOTIFS = {
   'drmvyz.cinema2.spectrum': ['Curved panoramic bays', 'Circular platform', 'Concentric floor tracks', 'Overhead truss rings'],
   'drmvyz.cinema2.fracture': ['Irregular fractured media surface', 'Suspended angular shards', 'Recessed structural fissures', 'Angular floor seams'],
   'drmvyz.cinema2.refraction': ['Suspended optical prisms', 'Beveled glass housings', 'Angular hall ribs', 'Optical floor rails'],
-  'drmvyz.cinema2.mosaic': ['Tiled media wall', 'Extruded screen modules', 'Mounting channels', 'Gallery floor'],
+  'drmvyz.cinema2.mosaic': ['Radial media sculpture', 'Wedge cartridges', 'Suspension carriages', 'Gantry chamber'],
   'drmvyz.cinema2.monument': ['Extruded hero', 'Stepped podium', 'Hall buttresses', 'Floor relays'],
   'drmvyz.cinema2.exoskeleton': ['Hinged armor plates', 'Faceted core', 'Hexagonal service bays', 'Circular plinth'],
   'drmvyz.cinema2.colossus': ['Articulated arms', 'Open mechanical emblem', 'Octagonal bulkheads', 'Floor energy tracks'],
@@ -426,9 +426,8 @@ function Refraction() {
 
 function Mosaic() {
   return <Scene id="drmvyz.cinema2.mosaic">
-    <g>{Array.from({length:40},(_,i)=><rect key={i} x={55+(i%8)*21} y={27+Math.floor(i/8)*16} width="19" height="14" rx="1" fill="currentColor" fillOpacity=".08"/>)}</g>
-    <g>{[10,19,28].map(i=><path key={i} d={`M${55+(i%8)*21} ${27+Math.floor(i/8)*16}l6 -5h19v14l-6 5v-14z`} fill="currentColor" fillOpacity=".25"/>)}</g>
-    <g opacity=".55"><path d="M42 18H232V116H42ZM48 20V114M226 20V114M38 15V119M236 15V119"/></g>
+    <g opacity=".35">{[0,1,2,3].map(i=><path key={i} d={`M${28+i*12} 120V${22+i*6}L${48+i*12} ${8+i*7}H${235-i*12}L${253-i*12} ${22+i*6}V120`}/>)}</g>
+    <g>{Array.from({length:16},(_,i)=>{const a=(i+.5)*Math.PI/8,c=Math.cos(a),s=Math.sin(a),x=140+12*(.5-i/15),y=78-3*(.5-i/15);return <g key={i}><path d={`M${x+62*c} 20V${y+56*s}`} opacity=".30"/>{[0,1,2].map(j=>{const r=17+j*13,R=r+11,pt=(d:number,t:number)=>`${x+d*Math.cos(t)},${y+d*Math.sin(t)*.88}`;return <path key={j} d={`M${pt(r,a-.16)}L${pt(R,a-.16)}L${pt(R,a+.16)}L${pt(r,a+.16)}Z`} fill="currentColor" fillOpacity={.08+j*.05}/>})}</g>})}</g>
     <g opacity=".35"><path d="M42 116L22 142H253L232 116M62 116L48 142M110 116L106 142M178 116L183 142M215 116L233 142"/></g>
   </Scene>
 }
