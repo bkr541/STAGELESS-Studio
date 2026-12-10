@@ -59,7 +59,7 @@ const moduleValues = {
 /** Native surrounding field with shared audio, Director, camera and restrained engine-owned bloom. Reference preview pending final acceptance. */
 const CINEMA2_BLOCKSHIFT_AUTHORED_PRESET_MANIFEST:Readonly<Cinema2NativePresetManifest> = {
   schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID, schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,
-  id: CINEMA2_BLOCKSHIFT_PRESET_ID, revision: 17,
+  id: CINEMA2_BLOCKSHIFT_PRESET_ID, revision: 18,
   metadata: { name: 'BLOCKSHIFT', description: 'Float inside a surrounding field of massive Hallow Cubes and a deeper Impossible Cube.', author: 'DVYDRM', tags: ['cinematic', 'prototype'] },
   capabilities: [
     { id: 'render.webgl2', requirement: 'required', purpose: 'Instanced supplied GLBs with self-emissive LED bar surfaces and shared-signal geometry choreography.' },
@@ -90,7 +90,7 @@ const CINEMA2_BLOCKSHIFT_AUTHORED_PRESET_MANIFEST:Readonly<Cinema2NativePresetMa
     { ...base, id: ids.orbitCamera, label: 'Orbit Camera', type: 'boolean', defaultValue: false, designParentGroup: 'design', group: 'Motion', order: 23, visibleWhen: [{ kind: 'parameter-equals', parameterId: ids.cameraMotion, value: true }] },
     { ...numeric(ids.orbitIntensity, 'Orbit Intensity', 0.35, 0, 1, 'design', 24, 'Motion'), visibleWhen: [{ kind: 'parameter-equals', parameterId: ids.cameraMotion, value: true }, { kind: 'parameter-equals', parameterId: ids.orbitCamera, value: true }], description: 'Controls orbit speed. Zero holds the current heading while float continues.' },
     numeric(ids.bloom, 'Bloom', 0.3, 0, 1, 'effects', 1, 'Scene'),
-    { ...base, id: ids.atmosphere, label: 'Atmosphere', type: 'boolean', defaultValue: true, designParentGroup: 'effects', group: 'Scene', order: 2, description: 'Depth-aware smoke and colored light shafts from the LED bars, using the shared Threshold atmosphere effect.' },
+    { ...base, id: ids.atmosphere, label: 'Atmosphere', type: 'boolean', defaultValue: true, designParentGroup: 'effects', group: 'Scene', order: 2, description: 'Depth-aware smoke around the LED bars, using the shared Threshold atmosphere effect.' },
     { ...base, id: ids.cameraMotion, label: 'Camera Motion', type: 'boolean', defaultValue: true, designParentGroup: 'master-controls', order: 6 },
     { ...numeric(ids.cameraFloatAmount, 'Camera Motion Intensity', 0.6, 0, 1, 'master-controls', 7), group: undefined, visibleWhen: [{ kind: 'parameter-equals', parameterId: ids.cameraMotion, value: true }], description: 'Floating movement within the Master Motion Amount limit.' },
     { ...numeric(ids.cameraFloatSpeed, 'Float Speed', 0.7, 0.25, 2, 'effects', 12, 'Camera'), visibleWhen: [{ kind: 'parameter-equals', parameterId: ids.cameraMotion, value: true }] },
@@ -119,10 +119,10 @@ const CINEMA2_BLOCKSHIFT_AUTHORED_PRESET_MANIFEST:Readonly<Cinema2NativePresetMa
   effects: [{ id: atmosphereEffect, typeId: CINEMA2_VOLUMETRIC_ATMOSPHERE_EFFECT_TYPE_ID, version: 1, enabled: true, order: 0, scope: 'output',
     parameters: { mix: 1, density: 0.0045, beamIntensity: 0, ambientHaze: 0.25, hazeColor: [0.10, 0.13, 0.18, 1], mistAmount: 0.008, mistHeight: 20, mistFloor: -20,
       anisotropy: 0.3, occlusion: 0.2, noiseScale: 0.07, noiseStrength: 0.9, smokeTexture: CINEMA2_SMOKE_VOLUME_TEXTURE_ASSET_ID,
-      smokeContrast: 1.6, smokeWarp: 0.6, smokeStrength: 1, drift: 0.04, maxDistance: 140, shafts: 0.28, shaftOriginX: 0.5, shaftOriginY: 0.5, shaftLength: 0.08, reactivity: 0 },
+      smokeContrast: 1.6, smokeWarp: 0.6, smokeStrength: 1, drift: 0.04, maxDistance: 140, shafts: 0, shaftOriginX: 0.5, shaftOriginY: 0.5, shaftLength: 0.08, reactivity: 0 },
     parameterBindings: { enabled: cinema2Ref(ids.atmosphere), mix: cinema2Ref(ids.masterIntensity) },
   }, { id: bloomEffect, typeId: CINEMA2_HDR_BLOOM_EFFECT_TYPE_ID, version: 1, enabled: true, order: 1, scope: 'output',
-    parameters: { mix: 1, threshold: 0.18, knee: 0.12, intensity: 0.3, spread: 0.35, levels: 4, clampMax: 4 },
+    parameters: { mix: 1, threshold: 0.8, knee: 0.6, intensity: 0.3, spread: 0.5, levels: 4, clampMax: 6 },
     parameterBindings: { intensity: cinema2Ref(ids.bloom) },
   }],
   render: {

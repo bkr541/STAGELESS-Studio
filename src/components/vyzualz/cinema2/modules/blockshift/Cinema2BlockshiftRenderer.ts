@@ -21,6 +21,9 @@ flat out vec3 v_edge;
 flat out float v_emission;
 out vec2 v_led;
 flat out int v_circuit;
+out vec3 v_local;
+out vec3 v_localNormal;
+flat out int v_block;
 vec3 rotate(vec3 point) {
   vec3 s = sin(i_rotation.xyz), c = cos(i_rotation.xyz);
   point.yz = mat2(c.x, s.x, -s.x, c.x) * point.yz;
@@ -34,7 +37,10 @@ void main() {
   v_edge = i_edge.rgb;
   v_emission = i_edge.a;
   v_led = a_led.xy;
-  v_circuit = int(i_rotation.w + 0.5) * 12 + int(a_led.z + 0.5);
+  v_local = a_position;
+  v_localNormal = a_normal;
+  v_block = int(i_rotation.w + 0.5);
+  v_circuit = v_block * 12 + int(a_led.z + 0.5);
 }`
 const FRAGMENT = `#version 300 es
 precision highp float;
@@ -43,15 +49,49 @@ flat in vec3 v_edge;
 flat in float v_emission;
 in vec2 v_led;
 flat in int v_circuit;
+in vec3 v_local;
+in vec3 v_localNormal;
+flat in int v_block;
 uniform vec3 u_body;
 uniform float u_edges;
 uniform float u_intensity;
 uniform vec4 u_led[180];
 out vec4 outColor;
+// Light the lit bars throw onto the dark block faces beside them. Each of a cube's twelve edge bars is a line light: its circuit record gives
+// the level and the travelling chase, and the spill falls off with the square of the distance from that edge, like a real LED fixture
+// washing the surface it is mounted on. Without it the strips are glowing lines pasted on a dark box.
+vec3 barSpill(vec3 p, vec3 normal, vec3 edgeColor, float emission) {
+  vec3 spill = vec3(0.0);
+  for (int axis = 0; axis < 3; axis++) {
+    int a0 = axis == 0 ? 1 : 0;
+    int a1 = axis == 2 ? 1 : 2;
+    for (int bank = 0; bank < 4; bank++) {
+      vec4 led = u_led[clamp(v_block * 12 + axis * 4 + bank, 0, 179)];
+      vec2 edge = vec2((bank & 2) != 0 ? 0.5 : -0.5, (bank & 1) != 0 ? 0.5 : -0.5);
+      vec2 across = vec2(p[a0], p[a1]) - edge;
+      float distance2 = dot(across, across);
+      // A soft chase edge: the spill brightens where the segment is lit instead of cutting off.
+      float lit = 1.0 - smoothstep(led.z - 0.12, led.z + 0.12, fract(p[axis] + 0.5 - led.y + 1.0));
+      lit = mix(lit, 1.0, step(0.999, led.z));
+      float power = led.x * (0.13 + 0.87 * lit) * emission;
+      vec3 toward = vec3(0.0);
+      toward[a0] = -across.x;
+      toward[a1] = -across.y;
+      float facing = 0.55 + 0.45 * clamp(dot(normal, toward) / max(sqrt(distance2), 1e-3), -1.0, 1.0);
+      spill += edgeColor * power * facing * 0.016 / (distance2 + 0.008);
+    }
+  }
+  return spill;
+}
 void main() {
   float key = max(dot(normalize(v_normal), normalize(vec3(-0.42,0.68,0.58))), 0.0);
   vec3 matte = u_body * (0.52 + 1.15 * key) * u_intensity;
-  if (u_edges < 0.5) { outColor = vec4(matte, 1.0); return; }
+  if (u_edges < 0.5) {
+    // Block faces pick up the colored light of the bars along their own edges.
+    vec3 localNormal = normalize(v_localNormal);
+    outColor = vec4(matte + (u_body * 0.6 + 0.4) * barSpill(v_local, localNormal, v_edge, v_emission) * u_intensity, 1.0);
+    return;
+  }
   vec4 led = u_led[clamp(v_circuit, 0, 179)];
   // Actual model faces form a dark housing around a segmented, self-lit diffuser.
   float diffuser = smoothstep(0.10, 0.22, v_led.y) * (1.0 - smoothstep(0.78, 0.90, v_led.y));
@@ -66,6 +106,9 @@ void main() {
   vec3 housing = mix(u_body * 0.38, v_edge * 0.035, 0.45) * (0.5 + 0.5 * key);
   float colorPeak = max(v_edge.r, max(v_edge.g, v_edge.b));
   vec3 light = v_edge * (0.9 + 4.6 * power) + vec3(core * (0.22 + 0.45 * led.w) * power * colorPeak);
+  // An overdriven diffuser clips toward white at its hottest instead of staying a flat saturated color, as a real LED does on camera.
+  float hot = smoothstep(1.6, 5.0, max(light.r, max(light.g, light.b)));
+  light = mix(light, vec3(dot(light, vec3(0.30, 0.59, 0.11)) * 1.15), hot * 0.55);
   outColor = vec4(mix(housing, light, diffuser * cells) * u_intensity, 1.0);
 }`
 

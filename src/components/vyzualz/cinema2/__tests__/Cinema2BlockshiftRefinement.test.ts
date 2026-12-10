@@ -60,14 +60,23 @@ describe('BLOCKSHIFT size, LED atmosphere and varied cube rotation', () => {
     expect(faster.apply(base)[0]!.rotation[0] - base[0]!.rotation[0]).toBeCloseTo(turn * 2)
   })
 
-  it('exposes Rotate Cubes in Motion and reuses Threshold depth-aware smoke/shafts, with explicit atmosphere and master-off authority', () => {
+  it('exposes Rotate Cubes in Motion and reuses Threshold depth-aware smoke (without radial screen-space shafts), with explicit atmosphere and master-off authority', () => {
     expect(compileCinema2NativePreset(manifest).ok).toBe(true)
     expect(cinema2NativeEffectRegistry.validateEffects(manifest.effects!).ok).toBe(true)
     expect(manifest.parameters!.find(p => p.id === ids.rotateCubes)).toMatchObject({ type: 'boolean', defaultValue: false, designParentGroup: 'design', group: 'Motion' })
     const atmosphere = manifest.effects!.find(e => e.typeId === 'volumetric-atmosphere')!, reference = CINEMA2_THRESHOLD_PRESET_MANIFEST.effects!.find(e => e.typeId === atmosphere.typeId)!
     expect(atmosphere.parameters!.smokeTexture).toBe(reference.parameters!.smokeTexture)
-    expect(atmosphere.parameters!.shafts).toBeGreaterThan(0)
+    // Screen-space shafts smear every bright pixel toward the screen centre, which read as fake streaks around the LED bars.
+    expect(atmosphere.parameters!.shafts).toBe(0)
     expect(atmosphere.parameterBindings).toEqual({ enabled: { $ref: ids.atmosphere }, mix: { $ref: ids.masterIntensity } })
     expect(manifest.render!.passes.find(p => p.id === 'blockshift-atmosphere-pass')!.inputs!.map(i => i.attachment)).toEqual(['color', 'depth'])
+  })
+
+  it('blooms only the lit LED diffusers, not the dark block bodies', () => {
+    const bloom = manifest.effects!.find(e => e.typeId === 'hdr-bloom')!.parameters!
+    // The dark body reaches about 1.0 at the maximum Master Intensity; a threshold well under that milked the whole scene.
+    expect(bloom.threshold as number).toBeGreaterThanOrEqual(0.6)
+    expect(bloom.knee as number).toBeGreaterThan(0)
+    expect(bloom.clampMax as number).toBeLessThanOrEqual(8)
   })
 })
