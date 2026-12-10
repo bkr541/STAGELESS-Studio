@@ -37,8 +37,7 @@ import { LyricManagerHeader } from './components/LyricManagerHeader'
 import { ApplicationHeaderControls } from '../../components/vyzualz/layout/ApplicationWorkspaceFrame'
 import { LyricTrackBrowser } from './components/LyricTrackBrowser'
 import { TrackOverviewWorkstation, toOverviewCues, formatTrackDuration } from '../trackManager/TrackOverviewWorkstation'
-import { TrackMapPanel } from '../trackManager/TrackMapPanel'
-import { TrackInfoPanel } from '../trackManager/TrackInfoPanel'
+import { TrackInfoPanel, type TrackInfoField } from '../trackManager/TrackInfoPanel'
 import {
   collapseDuplicateTracks,
   fetchRekordboxLibraryTracks,
@@ -102,14 +101,8 @@ import {
 
 type WorkflowTab = 'manual' | 'json' | 'ai'
 type WorkspaceTab = 'tracks' | 'import'
-/** Track Manager's page tabs: the track's timeline, its Audio Intelligence sections, and its lyric editor. */
-type PageTab = 'overview' | 'trackMap' | 'lyrics'
-/** The center's own tabs. The lyric editor is opened from the Inspector's Lyrics tab, so it has no tab here. */
-type CenterPageTab = Exclude<PageTab, 'lyrics'>
-const PAGE_TABS: RailTabOption<CenterPageTab>[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'trackMap', label: 'Track Map' },
-]
+/** What the center shows: the track's timeline group, or (from the Inspector's Lyrics tab) the lyric editor. */
+type PageTab = 'overview' | 'lyrics'
 
 /** Track Manager's Inspector tabs (the right window): the track's facts, its lyric panels, and AI lyric extraction. */
 type InspectorPanelTab = 'info' | 'lyrics' | 'aiExtract'
@@ -2152,21 +2145,28 @@ export function LyricManagerView({
   const displayPeaksLoading = selectedRekordboxOnly ? Boolean(rekordboxDetail?.loading) : (cueEditor.loading && !rekordboxTrackDetail?.peaks)
   const overviewCues = useMemo(() => toOverviewCues(rekordboxTrackDetail?.cues ?? []), [rekordboxTrackDetail])
   const overviewLyricCues = selectedRekordboxOnly || !editorDocument ? [] : storeCues
-  const overviewFacts = useMemo(() => {
+  const trackInfoFields = useMemo<TrackInfoField[]>(() => {
     if (!displayTrack) return []
-    const facts: { label: string; tone?: 'accent' | 'neutral' | 'source' }[] = []
     const bpm = displayTrack.bpm ?? selectedRekordbox?.bpm ?? null
     const key = displayTrack.musicalKey ?? selectedRekordbox?.musicalKey ?? null
-    if (bpm) facts.push({ label: `${Math.round(bpm * 100) / 100} BPM`, tone: 'accent' })
-    if (key) facts.push({ label: key, tone: 'accent' })
     const durationSec = displayDurationMs / 1000
-    if (durationSec > 0) facts.push({ label: formatTrackDuration(durationSec) })
     const hot = overviewCues.filter(cue => cue.kind === 'hot').length
-    if (overviewCues.length) facts.push({ label: `${hot} hot · ${overviewCues.length - hot} memory cues` })
-    if (displaySections.length) facts.push({ label: `${displaySections.length} sections` })
-    if (selectedRekordbox) facts.push({ label: selectedRekordbox.sources.length ? `Rekordbox · ${selectedRekordbox.sources.join(', ')}` : 'Rekordbox', tone: 'source' })
-    if (selectedRekordboxOnly) facts.push({ label: 'Not uploaded' })
-    return facts
+    const source = selectedRekordbox
+      ? (selectedRekordbox.sources.length ? `Rekordbox · ${selectedRekordbox.sources.join(', ')}` : 'Rekordbox')
+      : 'Uploaded'
+    return [
+      { label: 'Title', value: displayTrack.title, wide: true },
+      { label: 'Artist', value: displayTrack.artist || null, wide: true },
+      { label: 'Genre', value: displayTrack.genre || null },
+      { label: 'Source', value: source },
+      { label: 'BPM', value: bpm ? Math.round(bpm * 100) / 100 : null },
+      { label: 'Key', value: key || null },
+      { label: 'Length', value: durationSec > 0 ? formatTrackDuration(durationSec) : null },
+      { label: 'Uploaded', value: !selectedRekordboxOnly },
+      { label: 'Hot Cues', value: hot },
+      { label: 'Memory Cues', value: overviewCues.length - hot },
+      { label: 'Sections', value: displaySections.length },
+    ]
   }, [displayDurationMs, displaySections.length, displayTrack, overviewCues, selectedRekordbox, selectedRekordboxOnly])
   const handleDisplaySeek = useCallback((timeMs: number) => {
     if (selectedRekordboxOnly) { if (rekordboxOnlyLoaded) engine.seek(timeMs / 1000); return }
@@ -2434,15 +2434,6 @@ export function LyricManagerView({
               )}
             </div>
           )}
-          <RailTabs
-            tabs={PAGE_TABS}
-            // On the lyric editor (opened from the Inspector's Lyrics tab) none of the center's own tabs is current.
-            activeTab={pageTab as CenterPageTab}
-            onChange={setPageTab}
-            ariaLabel="Track sections"
-            className="rv-main-workspace-tabs tmv-page-tabs"
-            variant="underline"
-          />
           {pageTab === 'lyrics' && (
           <LyricLivePreviewPanel
             cues={storeCues}
@@ -2473,7 +2464,7 @@ export function LyricManagerView({
           )}
 
           {pageTab === 'overview' && (
-            <div className="lmv-tab-content" role="tabpanel" aria-label="Overview">
+            <div className="lmv-tab-content" role="region" aria-label="Track timeline">
               {displayTrack ? (
                 <TrackOverviewWorkstation
                   track={displayTrack}
@@ -2492,39 +2483,14 @@ export function LyricManagerView({
                   onSeek={handleDisplaySeek}
                   onPlayFromCue={timeMs => { void handlePlayFromCue(timeMs) }}
                 />
-              ) : (
-                <div className="lmv-editor-placeholder"><div>Select a track to see its timeline, cues and sections.</div></div>
-              )}
-            </div>
-          )}
-
-          {pageTab === 'trackMap' && (
-            <div className="lmv-tab-content" role="tabpanel" aria-label="Track Map">
-              {displayTrack ? (
-                <TrackMapPanel
-                  key={displayTrack.dbId}
-                  durationMs={displayDurationMs}
-                  currentTimeMs={displayTrackLoaded ? (currentAudioTimeMs ?? 0) : null}
-                  getCurrentTimeMs={getDisplayTimeMs}
-                  sections={displaySections}
-                  beatGrid={displayBeatGrid}
-                  peaks={displayPeaks}
-                  peaksLoading={displayPeaksLoading}
-                  zoom={timelineZoom}
-                  onZoomChange={setTimelineZoom}
-                  laneIconsExpanded={laneIconsExpanded}
-                  onSeek={handleDisplaySeek}
-                />
-              ) : (
-                <div className="lmv-editor-placeholder"><div>Select a track to see its sections and beat grid.</div></div>
-              )}
+              ) : null}
             </div>
           )}
 
           {pageTab === 'lyrics' && selectedRekordboxOnly && (
             <div className="lmv-tab-content" role="tabpanel" aria-label="Lyric editor">
               <div className="lmv-editor-placeholder">
-                <div>“{selectedRekordboxOnly.title}” is in your Rekordbox library but has not been uploaded to STAGELESS. Upload the track to add lyrics.</div>
+                <div>Upload this track to add lyrics.</div>
               </div>
             </div>
           )}
@@ -2612,10 +2578,10 @@ export function LyricManagerView({
             variant="underline"
           />
           {inspectorPanelTab === 'info' && (
-            <div className="lmv-right-body" role="tabpanel" aria-label="Info">
+            <div className="vz-panel-body pmv-inspector-body lmv-info-body" role="tabpanel" aria-label="Info">
               <TrackInfoPanel
                 track={displayTrack}
-                facts={overviewFacts}
+                fields={trackInfoFields}
                 onSaveDetails={selectedRekordboxOnly ? undefined : handleSaveTrackDetails}
                 notice={rekordboxDetail?.error ? <p className="tmv-empty-note" role="alert">{rekordboxDetail.error}</p> : undefined}
               />
@@ -2624,7 +2590,7 @@ export function LyricManagerView({
           {inspectorPanelTab === 'lyrics' && (
             selectedRekordboxOnly ? (
               <div className="lmv-right-body" role="tabpanel" aria-label="Lyrics">
-                <div className="lmv-inspector-empty">Lyrics are available for uploaded tracks. This Rekordbox track is not uploaded.</div>
+                <div className="lmv-inspector-empty">Upload this track to add lyrics.</div>
               </div>
             ) : (
             <LyricInspector

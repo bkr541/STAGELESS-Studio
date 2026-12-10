@@ -108,17 +108,36 @@ describe('TrackOverviewWorkstation', () => {
       onSeek={onSeek} onPlayFromCue={onPlayFromCue} {...patch} />,
   ))
 
-  it('shows cue lanes and a cue row, with no facts and no form in the page', async () => {
+  it('is one group: the overview strip, then the lanes with no Track Timeline group around them, and no facts or form', async () => {
     await renderStation()
     expect(host.querySelector('.tmv-facts')).toBeNull()
+    expect(host.querySelector('.tmv-overview-strip')).not.toBeNull()
+    expect(host.querySelector('.lmv-track-timeline-window')).toBeNull()
+    expect(host.textContent).not.toContain('Track Timeline')
     expect([...host.querySelectorAll('.rv-timeline-lane-icon')].map(lane => lane.textContent)).toEqual(expect.arrayContaining(['Hot Cues', 'Memory', 'Lyrics']))
-    expect(host.querySelectorAll('.tmv-cue-chip')).toHaveLength(2)
+    expect(host.querySelectorAll('.tmv-hot-cue')).toHaveLength(1)
+    expect(host.querySelectorAll('.tmv-memory-cue')).toHaveLength(1)
     expect(host.querySelector('.tmv-workstation input')).toBeNull()
+    // No filler copy: with no sections there is no Sections group at all.
+    expect(host.querySelector('.tmv-section-list')).toBeNull()
+    expect(host.querySelector('.tmv-empty-note')).toBeNull()
   })
 
-  it('opens a cue popover from a cue chip and plays from it; without the deck, clicks never seek', async () => {
+  it('lists the sections in a Sections group; choosing one moves the timeline there', async () => {
+    await renderStation({ currentTimeMs: 0, sections: [
+      { id: 's1', type: 'intro', label: 'Intro', startSec: 0, endSec: 30, confidence: 1 },
+      { id: 's2', type: 'drop', label: 'Drop 1', startSec: 30, endSec: 60, confidence: 1 },
+    ] as never })
+    const rows = host.querySelectorAll<HTMLButtonElement>('.tmv-section-row')
+    expect(rows).toHaveLength(2)
+    await act(async () => rows[1]!.click())
+    expect(onSeek).toHaveBeenCalledWith(30000)
+    expect(rows[1]!.getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('opens a cue popover from a hot cue and plays from it; without the deck, clicks never seek', async () => {
     await renderStation()
-    await act(async () => host.querySelector<HTMLButtonElement>('.tmv-cue-chip')!.click())
+    await act(async () => host.querySelector<HTMLButtonElement>('.tmv-hot-cue')!.click())
     expect(onSeek).not.toHaveBeenCalled()
     const popover = document.body.querySelector('.drm-info-popover, [role="dialog"]')
     expect(popover?.textContent).toContain('A · Intro')
@@ -128,9 +147,23 @@ describe('TrackOverviewWorkstation', () => {
     expect(onPlayFromCue).toHaveBeenCalledWith(130)
   })
 
+  it('zooms from a vertical plus / minus pair inside the overview waveform, with no zoom row', async () => {
+    const onZoomChange = vi.fn()
+    await renderStation({ zoom: 2, onZoomChange })
+    expect(host.querySelector('.tmv-zoom-row')).toBeNull()
+    const pair = host.querySelector('.tmv-overview > .vz-dock-zoom-btns')!
+    const [zoomIn, zoomOut] = [...pair.querySelectorAll<HTMLButtonElement>('button')]
+    expect(zoomIn!.title).toBe('Zoom in')
+    expect(zoomOut!.title).toBe('Zoom out')
+    await act(async () => zoomIn!.click())
+    expect(onZoomChange).toHaveBeenLastCalledWith(4)
+    await act(async () => zoomOut!.click())
+    expect(onZoomChange).toHaveBeenLastCalledWith(1)
+  })
+
   it('seeks the deck when the track is loaded', async () => {
     await renderStation({ currentTimeMs: 0 })
-    await act(async () => host.querySelectorAll<HTMLButtonElement>('.tmv-cue-chip')[1]!.click())
+    await act(async () => host.querySelector<HTMLButtonElement>('.tmv-memory-cue')!.click())
     expect(onSeek).toHaveBeenCalledWith(15000)
   })
 })
@@ -140,7 +173,7 @@ describe('TrackInfoPanel', () => {
   let host: HTMLDivElement
   const track = { ...rekordboxTrackToManagerTrack(rb({})), dbId: 'uploaded-1', id: 'audio-uploaded-1', isRekordbox: true } as LyricManagerTrack
   const onSaveDetails = vi.fn(async () => true)
-  const facts = [{ label: '114.26 BPM', tone: 'accent' as const }, { label: 'Rekordbox · REVERIE', tone: 'source' as const }]
+  const fields = [{ label: 'Title', value: 'Reverie', wide: true }, { label: 'BPM', value: 114.26 }, { label: 'Uploaded', value: false }, { label: 'Key', value: null }]
 
   beforeEach(() => {
     host = document.createElement('div')
@@ -151,16 +184,21 @@ describe('TrackInfoPanel', () => {
   afterEach(async () => { await act(async () => root.unmount()); host.remove() })
 
   const renderInfo = (patch: Partial<React.ComponentProps<typeof TrackInfoPanel>> = {}) => act(async () => root.render(
-    <TrackInfoPanel track={track} facts={facts} onSaveDetails={onSaveDetails} {...patch} />,
+    <TrackInfoPanel track={track} fields={fields} onSaveDetails={onSaveDetails} {...patch} />,
   ))
 
-  it('shows the facts as chips, and says so when no track is selected', async () => {
+  it('lays the facts out as a Track Info group of read-only fields, like Scene Info, and renders nothing with no track', async () => {
     await renderInfo()
-    expect(host.querySelector('.tmv-facts')?.textContent).toContain('114.26 BPM')
-    expect(host.querySelector('.tmv-facts')?.textContent).toContain('Rekordbox · REVERIE')
-    await renderInfo({ track: null, facts: [] })
+    expect(host.querySelector('.pmv-info-panel .rv-ctrl-group .drc-group')?.textContent).toContain('Track Info')
+    const values = new Map([...host.querySelectorAll('.pmv-info-grid .rv-ctrl-row')].map(row => [row.querySelector('label')?.textContent, row.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea')]))
+    expect(values.get('Title')?.value).toBe('Reverie')
+    expect(values.get('BPM')?.value).toBe('114.26')
+    expect(values.get('Uploaded')?.value).toBe('No')
+    expect(values.get('Key')?.value).toBe('None')
+    expect(values.get('Title')?.readOnly).toBe(true)
     expect(host.querySelector('.tmv-facts')).toBeNull()
-    expect(host.textContent).toContain('Select a track')
+    await renderInfo({ track: null, fields: [] })
+    expect(host.textContent).toBe('')
   })
 
   it('edits details in a popover only for uploaded tracks', async () => {

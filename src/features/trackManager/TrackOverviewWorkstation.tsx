@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { AppIcon, type AppIconKind } from '../../components/shared/icons/AppIcon'
 import { InfoPopover } from '../../components/shared/InfoPopover/InfoPopover'
 import { IconChipButton } from '../../components/vyzualz/react/controls/IconChipButton'
-import { NumberInputRow, TextInputRow } from '../../components/vyzualz/react/ReactControlRows'
+import { Collapsible, NumberInputRow, TextInputRow } from '../../components/vyzualz/react/ReactControlRows'
+import { SECTION_COLORS } from '../../components/vyzualz/react/ReactTrackMapStrip'
 import type { ReactTrackSection } from '../../components/vyzualz/react/ReactTypes'
 import type { SavedAudioMetadataPatch } from '../../stores/audioStore'
 import { LyricTrackTimelineWindow } from '../lyrics/components/LyricTrackTimelineWindow'
@@ -212,10 +213,18 @@ interface Props {
 
 export const FACT_TONES = { accent: '#4ac7db', neutral: '#9ab2bc', source: '#61d6aa' } as const
 
+function sectionSource(section: ReactTrackSection): string {
+  if (section.provenance?.analysisSource === 'rekordbox') return 'Rekordbox'
+  if (section.source === 'user-created') return 'Added by you'
+  if (section.source === 'user-edited-auto') return 'Edited'
+  return 'Detected'
+}
+
 /**
- * Track Manager's Overview: the selected track's timeline, as in DropDex's Cue Points. An overview strip of the whole track,
- * then the Track Timeline's own lanes (time, beats, sections, audio) with hot cue, memory cue and lyric lanes beneath in the
- * same lane style, and a row of cues. A cue opens in an anchored popover; the track's facts and details live in the Inspector (TrackInfoPanel).
+ * Track Manager's one timeline group: the overview waveform with the zoom window, then the Track Timeline's own lanes
+ * (time, beats, sections, audio) with hot cue, memory cue and lyric lanes beneath in the same lane style, then the Sections
+ * group. The lanes are not wrapped in a "Track Timeline" group of their own. A cue opens in an anchored popover; the track's
+ * facts and details live in the Inspector (TrackInfoPanel).
  */
 export function TrackOverviewWorkstation({
   track, durationMs, currentTimeMs, getCurrentTimeMs, sections, beatGrid, peaks, peaksLoading, cues, lyricCues, zoom, onZoomChange,
@@ -230,25 +239,35 @@ export function TrackOverviewWorkstation({
   const viewport = computeWaveformViewport(durationSec, positionMs / 1000, Math.max(1, zoom))
   const moveTo = (timeMs: number) => { if (loaded) onSeek(timeMs); else setFocusMs(timeMs) }
 
-  const [selected, setSelected] = useState<{ id: string; from: 'lane' | 'chip' } | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
   useEffect(() => { setSelected(null) }, [track.dbId])
+  const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null)
+  useEffect(() => { setSelectedSectionId(null) }, [track.dbId])
   const anchors = useRef(new Map<string, { current: HTMLButtonElement | null }>())
   const anchor = (key: string) => {
     let ref = anchors.current.get(key)
     if (!ref) { ref = { current: null }; anchors.current.set(key, ref) }
     return ref
   }
-  const select = (cue: TrackOverviewCue, from: 'lane' | 'chip') => {
-    setSelected(current => current?.id === cue.id && current.from === from ? null : { id: cue.id, from })
+  const select = (cue: TrackOverviewCue) => {
+    setSelected(current => (current === cue.id ? null : cue.id))
     moveTo(Math.round(cue.startSec * 1000))
   }
-  const selectedCue = selected ? cues.find(cue => cue.id === selected.id) ?? null : null
+  const selectedCue = selected ? cues.find(cue => cue.id === selected) ?? null : null
   const section = selectedCue ? sections.find(item => selectedCue.startSec >= item.startSec && selectedCue.startSec < item.endSec) : null
 
   return <div className="tmv-workstation">
-    <OverviewStrip durationSec={durationSec} peaks={peaks} loading={peaksLoading} cues={cues} viewport={viewport} focusSec={positionMs / 1000} onFocus={sec => moveTo(Math.round(sec * 1000))} />
+    <div className="tmv-overview">
+      <OverviewStrip durationSec={durationSec} peaks={peaks} loading={peaksLoading} cues={cues} viewport={viewport} focusSec={positionMs / 1000} onFocus={sec => moveTo(Math.round(sec * 1000))} />
+      {/* The audio dock's zoom buttons: a vertical pair at the waveform's right edge, plus above minus. */}
+      <div className="vz-dock-zoom-btns tmv-overview-zoom">
+        <button type="button" className="vz-dock-zoom-btn" onClick={() => onZoomChange(Math.min(16, zoom * 2))} disabled={zoom >= 16} title="Zoom in" aria-label="Zoom in"><AppIcon kind="plus" size={14} /></button>
+        <button type="button" className="vz-dock-zoom-btn" onClick={() => onZoomChange(Math.max(1, zoom / 2))} disabled={zoom <= 1} title="Zoom out" aria-label="Zoom out"><AppIcon kind="minus" size={14} /></button>
+      </div>
+    </div>
     <div className="tmv-timeline">
       <LyricTrackTimelineWindow
+        lanesOnly
         laneIconsExpanded={laneIconsExpanded}
         durationMs={durationMs}
         currentTimeMs={positionMs}
@@ -263,33 +282,30 @@ export function TrackOverviewWorkstation({
         waveformLoading={peaksLoading}
         onSeek={moveTo}
         cueTimeline={<TrackCueLanes cues={cues} lyricCues={lyricCues} viewport={viewport}
-          selectedId={selected?.from === 'lane' ? selected.id : null} buttonRef={id => anchor(`lane-${id}`)} onSelect={cue => select(cue, 'lane')} />}
-        toolbar={<div className="tmv-zoom-row">
-          <span className="tmv-zoom-note">{loaded ? 'Scroll over the lanes to zoom' : 'Not on the deck: clicks move the timeline only'} · {zoom.toFixed(1)}×</span>
-          <IconChipButton aria-label="Zoom out" onClick={() => onZoomChange(Math.max(1, zoom / 1.5))} disabled={zoom <= 1}>−</IconChipButton>
-          <IconChipButton aria-label="Zoom in" onClick={() => onZoomChange(Math.min(16, zoom * 1.5))} disabled={zoom >= 16}>+</IconChipButton>
-        </div>}
+          selectedId={selected} buttonRef={id => anchor(`lane-${id}`)} onSelect={select} />}
       />
     </div>
-    {cues.length > 0
-      ? <div className="tmv-cue-chips" role="list" aria-label="Cues">
-          {cues.map(cue => (
-            <button key={cue.id} ref={anchor(`chip-${cue.id}`)} type="button" role="listitem"
-              className={`tmv-cue-chip${selected?.id === cue.id && selected.from === 'chip' ? ' is-selected' : ''}`}
-              onClick={() => select(cue, 'chip')}>
-              <span className="tmv-swatch" style={{ background: cue.color }} />
-              <span className="tmv-cue-chip-slot">{cue.kind === 'hot' ? (cue.slot ?? '•') : cue.kind === 'loop' ? '⟲' : '▼'}</span>
-              <span className="tmv-cue-chip-name">{cue.name}</span>
-              <span className="tmv-cue-chip-time">{formatCueClock(cue.startSec)}</span>
+    {sections.length > 0 && (
+      <Collapsible label="Sections" icon={<AppIcon kind="timeline" size={15} color="currentColor" />}>
+        <div className="tmv-section-list" role="listbox" aria-label="Sections">
+          {sections.map(item => (
+            <button key={item.id} type="button" role="option" aria-selected={item.id === selectedSectionId}
+              className={`tmv-section-row${item.id === selectedSectionId ? ' is-selected' : ''}`}
+              onClick={() => { setSelectedSectionId(item.id); moveTo(Math.round(item.startSec * 1000)) }}>
+              <span className="tmv-swatch" style={{ background: SECTION_COLORS[item.type] ?? '#6a7a8a' }} />
+              <span className="tmv-section-name">{item.label}</span>
+              <span className="tmv-section-time">{formatDuration(item.startSec)} – {formatDuration(item.endSec)}</span>
+              <span className="tmv-section-source">{sectionSource(item)}</span>
             </button>
           ))}
         </div>
-      : <p className="tmv-empty-note">No Rekordbox cues for this track. Import its Rekordbox USB in Settings → DJ Software to see hot and memory cues here.</p>}
-    {selectedCue && selected && (
+      </Collapsible>
+    )}
+    {selectedCue && (
       <InfoPopover
-        key={`${selected.id}-${selected.from}`}
+        key={selectedCue.id}
         open
-        anchorRef={anchor(`${selected.from}-${selectedCue.id}`) as RefObject<HTMLElement>}
+        anchorRef={anchor(`lane-${selectedCue.id}`) as RefObject<HTMLElement>}
         width={260}
         placement="below"
         showBackdrop={false}

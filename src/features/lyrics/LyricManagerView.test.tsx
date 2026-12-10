@@ -353,15 +353,15 @@ async function waitFor(assertion: () => void) {
   throw lastError
 }
 
-/** Track Manager opens on Overview; these workflows are about the lyric editor, so they start on the Lyrics tab. */
-async function render(onBack = vi.fn(), { tab = 'Lyrics' }: { tab?: 'Overview' | 'Track Map' | 'Lyrics' } = {}) {
+/** Track Manager opens on the track timeline; these workflows are about the lyric editor, so they start on the Inspector's Lyrics tab. */
+async function render(onBack = vi.fn(), { tab = 'Lyrics' }: { tab?: 'Info' | 'Lyrics' } = {}) {
   await act(async () => root.render(<LyricManagerView onBack={onBack} />))
   await waitFor(() => expect(container.textContent).toContain('Reverie'))
   await openPageTab(tab)
   return onBack
 }
 
-async function openPageTab(label: 'Overview' | 'Track Map' | 'Lyrics') {
+async function openPageTab(label: 'Info' | 'Lyrics') {
   const tab = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find(candidate => candidate.textContent === label)
   if (!tab) throw new Error(`Page tab not found: ${label}`)
   await act(async () => tab.click())
@@ -446,13 +446,16 @@ describe('LyricManagerView track-first workflow', () => {
     expect(container.querySelector('[data-testid="audio-upload-modal"]')).not.toBeNull()
   })
 
-  it('plays from the shared Audio Dock at the bottom, with no play row above the Track Timeline', async () => {
+  it('shows one timeline group with no tabs, and plays from the shared Audio Dock at the bottom', async () => {
     await render()
     await act(async () => trackCard('Reverie').click())
     await waitFor(() => expect(useLyricsStore.getState().editorDocumentId).toBe('doc-a1'))
-    const overview = [...container.querySelectorAll<HTMLButtonElement>('.lmv-center [role="tab"]')].find(tab => tab.textContent === 'Overview')!
-    await act(async () => overview.click())
-    expect(container.querySelector('.lmv-center .lmv-track-timeline-window')).not.toBeNull()
+    await openPageTab('Info')
+    // The center has no tabs of its own, and the lanes are not wrapped in a Track Timeline group.
+    expect(container.querySelector('.lmv-center [role="tab"]')).toBeNull()
+    expect(container.querySelector('.lmv-center .tmv-workstation .tmv-overview-strip')).not.toBeNull()
+    expect(container.querySelector('.lmv-center .lmv-track-timeline-lanes')).not.toBeNull()
+    expect(container.querySelector('.lmv-center .lmv-track-timeline-window')).toBeNull()
     expect(container.querySelector('.lmv-center .lmv-track-meta-header')).toBeNull()
     expect(container.querySelector('.lmv-center [aria-label="Timeline controls"]')).toBeNull()
     const dock = container.querySelector('.lmv-root > .lmv-dock-shell > .vz-transport-dock')

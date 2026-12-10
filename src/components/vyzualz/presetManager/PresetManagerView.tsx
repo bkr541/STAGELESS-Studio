@@ -43,7 +43,8 @@ import {
 } from '../react/panels/ReactWorkspacePanels'
 import { CANVAS_OUTPUT_AVAILABLE } from '../react/canvasFracturesOutputContract'
 import { useCinema2WorkspaceRestoreState } from '../react/useCinema2WorkspaceRestoreState'
-import { Collapsible, TextAreaRow, TextInputRow } from '../react/ReactControlRows'
+import { Collapsible } from '../react/ReactControlRows'
+import { InfoRow } from '../react/controls/InfoRow'
 import { IconChipButton } from '../react/controls/IconChipButton'
 import { isPixGridDeckGeneratedPreset } from '../react/pixGrid/PixGridDeckPreset'
 import { usePixGridDeckBuilder } from '../react/pixGrid/usePixGridDeckBuilder'
@@ -88,27 +89,7 @@ const PRESET_MANAGER_INSPECTOR_TABS: RailTabOption<PresetManagerInspectorTab>[] 
   { id: 'output', label: 'OUTPUT' },
 ]
 
-function infoValue(value: unknown): string {
-  if (value === null) return 'None'
-  if (value === undefined) return 'Not set'
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
-  if (typeof value === 'function') return 'Runtime function'
-  return String(value)
-}
-
 const NOOP = () => undefined
-
-/** One read-only Preset Info field: the shared label-above-value row used by the other right-window groups. */
-function InfoRow({ label, value, wide = false }: { label: string; value: unknown; wide?: boolean }) {
-  const text = infoValue(value)
-  return (
-    <div className={wide ? 'pmv-info-wide' : undefined}>
-      {wide && text.length > 48
-        ? <TextAreaRow label={label} value={text} onChange={NOOP} readOnly rows={2} />
-        : <TextInputRow label={label} value={text} onChange={NOOP} readOnly maxLength={400} />}
-    </div>
-  )
-}
 
 /** SYSTEM, or USER for a private preset (held by the signed-in account or not). Blank until the catalog has loaded. */
 function usePresetOwnerLabel(preset: PresetManagerRecord): string {
