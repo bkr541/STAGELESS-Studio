@@ -5,6 +5,8 @@ import { AppIcon } from '../../components/shared/icons/AppIcon'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { useAudioStore } from '../../stores/audioStore'
+import { notify } from '../../stores/notificationStore'
+import { clipboardCanCopyImages, copyMediaToClipboard, isCopyableMedia } from './copyMediaToClipboard'
 import { useMediaStore } from '../../stores/mediaStore'
 import { useSharedDataActivity } from '../../stores/useSharedDataActivity'
 import { WorkspaceRail } from '../../components/vyzualz/layout/WorkspaceRail'
@@ -120,6 +122,16 @@ export function MediaManagerView({ onOpenLyricManager }: MediaManagerViewProps) 
     requestTransition(() => { useMediaEditStore.getState().endSession(); commitSelection(null); setSurface(next) })
   }
   useEffect(() => { if (selection) setSurface(null) }, [selection])
+  const [copying, setCopying] = useState(false)
+  const copyToClipboard = (media: UploadedMedia) => {
+    if (copying) return
+    setCopying(true)
+    const label = media.title?.trim() || media.name
+    void copyMediaToClipboard(media)
+      .then(() => notify('media-manager', { tone: 'success', title: 'Copied', message: `${noticeObject('Media', label, media.id)} was copied to the clipboard.` }))
+      .catch(reason => notify('media-manager', { tone: 'warning', title: 'Not copied', message: `${noticeObject('Media', label, media.id)} was not copied. ${reason instanceof Error ? reason.message : 'That did not work.'}` }))
+      .finally(() => setCopying(false))
+  }
   const createFromImage = (media: UploadedMedia) => requestTransition(() => {
     useMediaEditStore.getState().endSession()
     const id = useModelEditorStore.getState().begin(media)
@@ -220,6 +232,13 @@ export function MediaManagerView({ onOpenLyricManager }: MediaManagerViewProps) 
               icon={<HeaderActionIcon action="restore" />}
               disabled={modelSelected ? !(modelCanRevert || (!!modelError && !!modelAsset && !modelBusy)) : !headerActions?.canRevert}
               onClick={() => { if (modelSelected) setRevertModelOpen(true); else headerActions?.onRevert?.() }}
+            />}
+            {selectedMedia && isCopyableMedia(selectedMedia) && clipboardCanCopyImages() && <HeaderIconKey
+              label="Copy to Clipboard"
+              title={selectedMedia.uploading || selectedMedia.uploadError ? 'Available once the item has finished uploading' : 'Copy this image to the clipboard'}
+              icon={<HeaderActionIcon action="duplicate" />}
+              disabled={copying || !!selectedMedia.uploading || !!selectedMedia.uploadError}
+              onClick={() => copyToClipboard(selectedMedia)}
             />}
             <HeaderIconKey
               label="Delete Media"
