@@ -858,7 +858,7 @@ export function VyzualzAudioDock({
     addCueMarker(buildManualCueMarker(request, cueMarkers, activeTrack.id))
   }, [addCueMarker, cueMarkers, engine])
   const title   = track?.displayName ?? 'No track loaded'
-  const artist  = track?.artist?.trim() || (hasTrack ? '' : 'Load a track to begin')
+  const artist  = track?.artist?.trim() || (hasTrack ? '' : 'Artist not loaded')
   const vol     = engine.volume
   const volPct  = `${Math.round(vol * 100)}%`
   const canSelectPreviousTrack = !trackSourceLocked && transportReady && engine.currentIndex > 0
@@ -886,7 +886,7 @@ export function VyzualzAudioDock({
     'vz-transport-dock',
     expandable ? 'vz-transport-dock--expandable' : '',
     !liveInputSelected && dockCollapsed ? 'vz-transport-dock--collapsed' : '',
-    compactLayout && !liveInputSelected && !dockCollapsed ? 'vz-transport-dock--compact' : '',
+    compactLayout && (liveInputSelected || !dockCollapsed) ? 'vz-transport-dock--compact' : '',
     compact ? 'vz-transport-dock--focus' : '',
     liveInputSelected ? 'vz-transport-dock--live-input' : '',
   ].filter(Boolean).join(' ')
@@ -1022,7 +1022,6 @@ export function VyzualzAudioDock({
             options={[
               { value: 'file', label: 'Track Input' },
               { value: 'microphone', label: 'Live Input' },
-              { value: 'demo', label: 'Demo Signal' },
               ...(onOpenStagelessLink ? [{ value: 'link', label: 'STAGELESS Link' }] : []),
             ]}
             ariaLabel="Input"
@@ -1062,7 +1061,7 @@ export function VyzualzAudioDock({
     </InfoPopover>
   )
 
-  // Both input modes use the same icon-only button and visual states.
+  // Both input modes use the same source button, label and visual states.
   const audioSourceControl = (
     <>
       <button
@@ -1076,8 +1075,8 @@ export function VyzualzAudioDock({
         title={liveInputSelected ? 'Audio Source' : 'Audio source & Rekordbox'}
       >
         <AppIcon kind="sliders" size="16" />
-        {compactLayout && !dockCollapsed && !liveInputSelected && (
-          <span className="vz-dock-source-trigger-label" data-audio-source-kind={sourceIndicator.kind}>{sourceIndicator.name}</span>
+        {compactLayout && (liveInputSelected || !dockCollapsed) && (
+          <span className="vz-dock-source-trigger-label" data-audio-source-kind={liveInputSelected ? 'live' : sourceIndicator.kind}>{liveInputSelected ? 'Live Input' : sourceIndicator.name}</span>
         )}
       </button>
       {audioSourcePopover}
@@ -1148,6 +1147,23 @@ export function VyzualzAudioDock({
             />
           </div>
   )
+  const playlistButtonEl = (
+    <button
+      ref={playlistTriggerRef}
+      type="button"
+      className="vz-dock-playlist-trigger"
+      title="Playlist"
+      aria-label="Playlist"
+      aria-haspopup="dialog"
+      aria-expanded={playlistPopoverOpen}
+      onClick={() => {
+        setAudioSourcePopoverOpen(false)
+        setPlaylistPopoverOpen(value => !value)
+      }}
+    >
+      <AppIcon kind="playlist" size="16" />
+    </button>
+  )
   const loadToolsEl = (
     <div className="vz-dock-track-load-tools">
           <label
@@ -1165,21 +1181,7 @@ export function VyzualzAudioDock({
             <AppIcon kind="plus" size="18" />
             <span>{trackLoadActionLabel}</span>
           </label>
-          <button
-            ref={playlistTriggerRef}
-            type="button"
-            className="vz-dock-playlist-trigger"
-            title="Playlist"
-            aria-label="Playlist"
-            aria-haspopup="dialog"
-            aria-expanded={playlistPopoverOpen}
-            onClick={() => {
-              setAudioSourcePopoverOpen(false)
-              setPlaylistPopoverOpen(value => !value)
-            }}
-          >
-            <AppIcon kind="playlist" size="16" />
-          </button>
+          {!compactDock && playlistButtonEl}
         </div>
   )
   const cueBtnEl = (
@@ -1474,8 +1476,8 @@ export function VyzualzAudioDock({
         </div>
 
         <div className="vz-dock-right-btns">
-          {/* React uses the reserved slot for Track Timeline. Compact order: Sync, reserved, Cue. */}
-          {compactDock ? <>{syncBtnEl}{blankGroupEl}{cueBtnEl}{lowerTrailingAction}</> : <>{cueBtnEl}{syncBtnEl}{blankGroupEl}{lowerTrailingAction}</>}
+          {/* React uses the reserved slot for Track Timeline. Compact order: Playlist, Sync, reserved, Cue. */}
+          {compactDock ? <>{playlistButtonEl}{syncBtnEl}{blankGroupEl}{cueBtnEl}{lowerTrailingAction}</> : <>{cueBtnEl}{syncBtnEl}{blankGroupEl}{lowerTrailingAction}</>}
           <InfoPopover
             open={playlistPopoverOpen}
             anchorRef={playlistTriggerRef}

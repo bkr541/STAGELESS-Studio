@@ -1,15 +1,18 @@
-/* Use the Track Input grid, padding and center card without a second layout. */
+/* Match the 84px Track Input dock and use its shared grid and center card. */
 .az-dock.vz-transport-dock.vz-transport-dock--live-input {
   --vz-live-accent: var(--color-primary, #4ac7db);
   --vz-live-border: var(--color-border-subtle, #ffffff24);
   color: var(--color-text-strong, #e6eef1);
-  height: 116px;
+  height: 84px;
 }
 .rv-shell:has(> .vz-transport-dock--live-input) {
-  --rv-react-dock-height: 116px;
+  --rv-react-dock-height: 84px;
 }
 .rv-shell > .az-dock.vz-transport-dock.vz-transport-dock--live-input {
   height: var(--rv-react-dock-height);
+}
+.rv-shell > .az-dock.vz-transport-dock--live-input .vz-dock-center {
+  padding: 5px 8px;
 }
 
 .vz-live-dock-device-card {
@@ -20,11 +23,10 @@
   gap: 8px;
   padding-inline: 12px;
 }
-.vz-live-dock-device-card--source { grid-template-columns: 32px 32px minmax(0, 1fr); }
 .vz-live-dock-meters {
   display: grid;
   grid-template-rows: minmax(0, 1fr) 30px;
-  gap: 6px;
+  gap: 4px;
 }
 
 .vz-live-dock-device-card .vz-live-dock-transport {

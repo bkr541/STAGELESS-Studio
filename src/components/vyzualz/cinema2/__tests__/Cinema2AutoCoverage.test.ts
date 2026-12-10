@@ -82,7 +82,7 @@ describe('what Auto Performance does not move, and why', () => {
     expect(left).toEqual({
       afterhours: ['Laser Count (structural)'],
       // FINAL BOSS phase 1 is a silent preview: Auto Performance is a reserved permission, so nothing may move its controls until the musical phases.
-      'final-boss': ['Background Detail (exempt)', 'Beam Width (exempt)', 'Boss Scale (exempt)', 'Glow (exempt)', 'Impact Strength (exempt)', 'Master Intensity (exempt)', 'Motion (exempt)', 'Platform Detail (exempt)', 'Player Scale (exempt)', 'Projectile Amount (exempt)', 'Scanlines (exempt)', 'Screen Shake (exempt)'],
+      'final-boss': ['Background Detail (exempt)', 'Beam Width (exempt)', 'Boss Scale (exempt)', 'Glow (exempt)', 'Impact Strength (exempt)', 'Master Intensity (exempt)', 'Motion (exempt)', 'Music Reactivity (exempt)', 'Platform Detail (exempt)', 'Player Scale (exempt)', 'Projectile Amount (exempt)', 'Scanlines (exempt)', 'Screen Shake (exempt)'],
       'particle-dust': ['Line Spacing (exempt)', 'Text Scale (exempt)', 'Tracking (exempt)'],
       interface: ['Flash Accents (exempt)', 'Music Reactivity (exempt)'],
       opendecks: ['Reactivity (exempt)'],

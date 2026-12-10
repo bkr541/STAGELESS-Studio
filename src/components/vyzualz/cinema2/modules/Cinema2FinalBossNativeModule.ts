@@ -1,5 +1,7 @@
 import { FullscreenPass } from '../../react/shaders/runtime/FullscreenPass'
 import type { Cinema2ModuleManifest } from '../contracts/Cinema2NativePresetManifest'
+import type { Cinema2DispatchedTargetAction } from '../parameters/Cinema2TargetRuntime'
+import { Cinema2BeatClock } from './Cinema2BeatClock'
 import type {
   Cinema2ModuleCreateContext,
   Cinema2ModuleDiagnostic,
@@ -9,48 +11,84 @@ import type {
   Cinema2ModuleUpdateContext,
 } from './Cinema2ModuleContracts'
 import {
+  FINAL_BOSS_CHANNELS,
+  FINAL_BOSS_GRID_INTENTS,
+  FINAL_BOSS_ZERO_SIGNALS,
+  FinalBossIntentQueue,
+  FinalBossMusicCoordinator,
+  applyFinalBossLook,
+  parseFinalBossIntent,
+  readFinalBossSignals,
+  type FinalBossIntentKind,
+  type FinalBossLook,
+  type FinalBossSignals,
+} from './finalBoss/FinalBossAudio'
+import { FINAL_BOSS_MAX_CATCH_UP_SEC, type FinalBossLayout } from './finalBoss/FinalBossCombat'
+import {
   CINEMA2_FINAL_BOSS_MODULE_TYPE_ID,
+  FINAL_BOSS_NEUTRAL_POSE,
   FINAL_BOSS_PALETTE,
   readFinalBossColor,
   readFinalBossControls,
   type FinalBossColor,
   type FinalBossColorKey,
+  type FinalBossControls,
+  type FinalBossPose,
 } from './finalBoss/FinalBossDomain'
-import { FINAL_BOSS_MAX_CATCH_UP_SEC, type FinalBossLayout } from './finalBoss/FinalBossCombat'
-import { FINAL_BOSS_NEUTRAL_POSE, type FinalBossControls, type FinalBossPose } from './finalBoss/FinalBossDomain'
-import { FinalBossEncounter, type FinalBossCombatState, type FinalBossPhase } from './finalBoss/FinalBossEncounter'
+import { FinalBossEncounter, type FinalBossCombatState, type FinalBossCommand, type FinalBossPhase } from './finalBoss/FinalBossEncounter'
 import { FinalBossPreviewDriver } from './finalBoss/FinalBossPreview'
 import { createFinalBossProgram, setFinalBossUniforms } from './finalBoss/FinalBossRenderer'
+import { FinalBossTransportGuard, type FinalBossTransportMode } from './finalBoss/FinalBossTransport'
 
 export { CINEMA2_FINAL_BOSS_MODULE_TYPE_ID }
 export const CINEMA2_FINAL_BOSS_MODULE_VERSION = 1 as const
 
-/** Every module parameter the preset binds. The module reads all of them; the two reserved permissions are recorded but never change the picture. */
+/** Every module parameter the preset binds to an inspector control (or a hidden permission). Auto Performance is stored but still reserved. */
 export const FINAL_BOSS_MODULE_PARAMETERS = Object.freeze([
-  'intensity', 'motion', 'previewCombat', 'previewMove', 'bpmSync', 'autoPerformance',
+  'intensity', 'musicReactivity', 'motion', 'previewCombat', 'previewMove', 'bpmSync', 'autoPerformance', 'pattern',
   'playerScale', 'bossScale', 'platformDetail', 'backgroundDetail', 'beamWidth', 'projectileAmount',
   'glow', 'impactStrength', 'screenShake', 'scanlines',
   'background', 'panel', 'player', 'boss', 'platform', 'impact',
 ] as const)
 
+/** The action the choreography's single trigger parameter is bound to. */
+export const FINAL_BOSS_INTENT_ACTION = 'queueCombatIntent'
+
 const PALETTE_KEYS = Object.keys(FINAL_BOSS_PALETTE) as readonly FinalBossColorKey[]
 /** Largest translation of the arena for a full-strength impact, in art units; the control scales it down from there. */
 const MAX_SHAKE_ART_UNITS = 9
-/** How far ahead of the simulation the preview script hands out commands; they are queued, never executed early. */
+/** How far ahead of the simulation the development preview hands out commands; they are queued, never executed early. */
 const COMMAND_LOOKAHEAD_SEC = 0.05
+const LOG_CAPACITY = 64
 
-/** Diagnostics for tests and the module inspector. It is read-only and never part of a render. */
+export interface FinalBossIntentLogEntry {
+  readonly simTime: number
+  readonly eventId: string
+  readonly kind: string
+  readonly outcome: 'accepted' | 'cosmetic' | 'ignored'
+  readonly reason: string
+  readonly commands: readonly string[]
+}
+
+/** Diagnostics for tests, the capture log and the module inspector. It is read-only and never part of a render. */
 export interface FinalBossModuleInspection {
-  readonly previewActive: boolean
+  /** `preview` is the explicit development preview; `music` is a live source; `neutral` is the idle arena with no source. */
+  readonly source: 'neutral' | 'music' | 'preview'
+  readonly mode: FinalBossTransportMode
   readonly previewMove: string | null
   readonly simTime: number
   readonly epoch: number
+  readonly resets: number
   readonly phase: FinalBossPhase | null
   readonly bossHp: number | null
   readonly combo: number | null
   readonly armorStage: string | null
   readonly combat: FinalBossCombatState | null
   readonly stalls: number
+  readonly intents: { readonly received: number; readonly accepted: number; readonly cosmetic: number; readonly ignored: number; readonly duplicate: number; readonly stale: number; readonly invalid: number; readonly suppressed: number }
+  readonly counts: { readonly bars: number; readonly phrases: number; readonly sections: number; readonly rateLimited: number }
+  readonly log: readonly FinalBossIntentLogEntry[]
+  readonly signals: FinalBossSignals
 }
 export interface FinalBossModuleInstance extends Cinema2ModuleInstance { inspect(): FinalBossModuleInspection }
 
@@ -58,7 +96,7 @@ const layoutOf = (controls: FinalBossControls): FinalBossLayout => ({ playerScal
 
 function validate(module: Readonly<Cinema2ModuleManifest>): readonly Cinema2ModuleDiagnostic[] {
   const diagnostics: Cinema2ModuleDiagnostic[] = []
-  for (const property of FINAL_BOSS_MODULE_PARAMETERS) {
+  for (const property of [...FINAL_BOSS_MODULE_PARAMETERS, ...FINAL_BOSS_CHANNELS]) {
     if (module.parameters?.[property] === undefined) diagnostics.push(Object.freeze({
       code: 'CINEMA2_FINAL_BOSS_PARAMETER_MISSING',
       path: `$.parameters.${property}`,
@@ -73,14 +111,27 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
   version: CINEMA2_FINAL_BOSS_MODULE_VERSION,
   validate,
   create: (context: Cinema2ModuleCreateContext): FinalBossModuleInstance => {
-    // The encounter starts at zero when Preview Combat turns on (or the move changes), so a preset switched to mid-session always begins at the
-    // top of its script. It advances on the host frame timestamp, not on `elapsedTimeSec`: the runtime freezes that clock while no track is
-    // playing, and the preview must move (and look identical) with no track, a paused track or a playing one. Nothing here reads audio.
-    let lastTimestampMs: number | null = null
+    const guard = new FinalBossTransportGuard()
+    const queue = new FinalBossIntentQueue()
+    const coordinator = new FinalBossMusicCoordinator()
+    const beatClock = new Cinema2BeatClock()
+    const log: FinalBossIntentLogEntry[] = []
+    const tally = { received: 0, accepted: 0, cosmetic: 0, ignored: 0, duplicate: 0, stale: 0, invalid: 0, suppressed: 0 }
+
+    /** The live-music encounter, or the explicit development preview, or neither (the neutral arena). They never run together. */
     let encounter: FinalBossEncounter | null = null
     let driver: FinalBossPreviewDriver | null = null
+    let source: FinalBossModuleInspection['source'] = 'neutral'
+    let mode: FinalBossTransportMode = 'inactive'
+    let epoch = 0
+    let lastTimestampMs: number | null = null
+    let ambientSec = 0
     let pose: FinalBossPose = FINAL_BOSS_NEUTRAL_POSE
+    let look: FinalBossLook | null = null
+    let signals: FinalBossSignals = FINAL_BOSS_ZERO_SIGNALS
     let stalls = 0
+
+    const record = (entry: FinalBossIntentLogEntry) => { log.push(Object.freeze(entry)); if (log.length > LOG_CAPACITY) log.shift() }
 
     const provider = Object.freeze({
       id: `${context.module.id}:final-boss`,
@@ -89,70 +140,156 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
       execute: ({ target, width, height }: Cinema2ModuleRenderExecutionContext) => {
         const program = context.resources.acquire('final-boss-program', 'WebGLProgram', gl => createFinalBossProgram(gl), value => value.dispose())
         const pass = context.resources.acquire('final-boss-pass', 'FullscreenPass', gl => new FullscreenPass(gl), value => value.dispose())
-        const controls = readFinalBossControls(name => context.parameters.get(name))
+        const authored = readFinalBossControls(name => context.parameters.get(name))
+        const controls = look?.controls ?? authored
         const colors = Object.fromEntries(PALETTE_KEYS.map(key => [key, readFinalBossColor(context.parameters.get(key), FINAL_BOSS_PALETTE[key])])) as Record<FinalBossColorKey, FinalBossColor>
+        const visualTimeSec = encounter?.simTime ?? 0
         // A deterministic decaying offset: it follows the impact energy, never a random draw, and Motion = 0 holds the arena still.
-        const energy = pose.impact * controls.screenShake * controls.motion * MAX_SHAKE_ART_UNITS
-        const demoTimeSec = encounter?.simTime ?? 0
+        const energy = Math.min(1, pose.impact + (look?.shakeBoost ?? 0) * 0.35) * controls.screenShake * controls.motion * MAX_SHAKE_ART_UNITS
         setFinalBossUniforms(program, {
           width,
           height,
-          timeSec: demoTimeSec,
-          // The fans turn only while the preview plays and Motion allows it, so Preview Combat off is a truly static composition.
-          ambientSec: controls.previewCombat ? demoTimeSec * controls.motion : 0,
+          timeSec: visualTimeSec,
+          ambientSec,
           controls,
           pose,
           colors,
-          shake: [Math.sin(demoTimeSec * 83) * energy, Math.cos(demoTimeSec * 67) * energy],
+          buildCharge: look?.buildCharge ?? 0,
+          shake: [Math.sin(visualTimeSec * 83) * energy, Math.cos(visualTimeSec * 67) * energy],
         })
         pass.run(program, target, width, height, [])
       },
     })
 
+    const dropEncounter = () => { encounter = null; driver = null; pose = FINAL_BOSS_NEUTRAL_POSE; look = null; signals = FINAL_BOSS_ZERO_SIGNALS; ambientSec = 0; source = 'neutral' }
+
+    /** The explicit development preview (Phase 2 scripts): only with no music source and the hidden Preview Combat switch on. */
+    const updatePreview = (frame: Cinema2ModuleUpdateContext['frame'], controls: FinalBossControls) => {
+      const delta = lastTimestampMs == null ? 0 : Math.max(0, (frame.timestampMs - lastTimestampMs) / 1000)
+      if (!encounter || !driver || source !== 'preview' || driver.move !== controls.previewMove) {
+        encounter = new FinalBossEncounter()
+        driver = new FinalBossPreviewDriver(controls.previewMove)
+        source = 'preview'
+      }
+      driver.volley = controls.projectileAmount
+      // A stall is not replayed (the encounter clears its transients), so the script must not hand out commands for the skipped time.
+      const stalled = delta > FINAL_BOSS_MAX_CATCH_UP_SEC
+      if (stalled) stalls += 1
+      const until = stalled ? encounter.simTime : encounter.simTime + delta + COMMAND_LOOKAHEAD_SEC
+      pose = encounter.advance(delta, layoutOf(controls), driver.commandsUntil(until)).pose
+      ambientSec = encounter.simTime * controls.motion
+      look = null
+      signals = FINAL_BOSS_ZERO_SIGNALS
+    }
+
     return {
       lifecycle: {
         update: ({ frame, parameters }: Cinema2ModuleUpdateContext) => {
           const controls = readFinalBossControls(name => parameters.get(name))
-          const delta = lastTimestampMs == null ? 0 : Math.max(0, (frame.timestampMs - lastTimestampMs) / 1000)
-          lastTimestampMs = frame.timestampMs
-          if (!controls.previewCombat) {
-            // Off is the neutral, static composition: nothing is simulated and nothing is remembered.
-            encounter = null
-            driver = null
-            pose = FINAL_BOSS_NEUTRAL_POSE
+          const view = guard.observe(frame)
+          mode = view.mode
+          const previewEligible = controls.previewCombat && view.mode === 'inactive' && (frame.transport?.trackId ?? null) === null && frame.audio == null
+
+          if (view.reset) {
+            epoch += 1
+            queue.clear()
+            coordinator.reset()
+            beatClock.reset()
+            ambientSec = 0
+            if (source === 'music' || view.mode !== 'inactive') {
+              record({ simTime: encounter?.simTime ?? 0, eventId: '', kind: 'reset', outcome: 'accepted', reason: view.reason ?? 'reset', commands: [] })
+            }
+            dropEncounter()
+          }
+
+          if (view.mode === 'inactive') {
+            queue.clear()
+            if (previewEligible) updatePreview(frame, controls)
+            else if (source !== 'neutral') dropEncounter()
+            lastTimestampMs = frame.timestampMs
             return
           }
-          if (!encounter || !driver || driver.move !== controls.previewMove) {
-            encounter = new FinalBossEncounter()
-            driver = new FinalBossPreviewDriver(controls.previewMove)
+
+          // A live source always wins over the development preview.
+          if (source !== 'music') { dropEncounter(); encounter = new FinalBossEncounter(); source = 'music' }
+          const live = encounter!
+          const layout = layoutOf(controls)
+          const gridAllowed = parameters.get('bpmSync') !== false && frame.transport?.bpmSync !== false
+          const accepting = view.mode === 'live' && controls.musicReactivity > 0
+          signals = readFinalBossSignals(name => parameters.get(name), controls.musicReactivity, view.mode === 'live')
+          look = applyFinalBossLook(controls, signals)
+
+          // Beat-locked background motion (the fans): the shared beat clock follows the grid while BPM Sync is on, otherwise it free-runs.
+          const running = view.mode !== 'paused'
+          const timing = { ...frame, deltaTimeSec: running ? frame.deltaTimeSec : 0, transport: { ...frame.transport!, animationActive: running } }
+          ambientSec = (beatClock.update(timing, gridAllowed).beats / 2) * controls.motion
+
+          if (view.mode === 'paused') {
+            // Pause holds the pose, HP and effect clocks; rendering stays live, and nothing that arrives now is ever replayed.
+            queue.discard()
+            pose = live.snapshot(layout).pose
+            lastTimestampMs = frame.timestampMs
+            return
           }
-          driver.volley = controls.projectileAmount
-          // A stall is not replayed (the encounter clears its transients), so the script must not hand out commands for the skipped time.
-          const stalled = delta > FINAL_BOSS_MAX_CATCH_UP_SEC
-          if (stalled) stalls += 1
-          const until = stalled ? encounter.simTime : encounter.simTime + delta + COMMAND_LOOKAHEAD_SEC
-          pose = encounter.advance(delta, layoutOf(controls), driver.commandsUntil(until)).pose
+
+          const intents = queue.drain(epoch)
+          const commands: FinalBossCommand[] = []
+          for (const intent of intents) {
+            tally.received += 1
+            const entry = { simTime: live.simTime, eventId: intent.eventId, kind: intent.kind }
+            if (guard.isSuppressed(intent.eventId)) { tally.suppressed += 1; record({ ...entry, outcome: 'ignored', reason: 'already present at start or resume', commands: [] }); continue }
+            if (!accepting) { tally.ignored += 1; record({ ...entry, outcome: 'ignored', reason: controls.musicReactivity > 0 ? 'silence' : 'Music Reactivity is zero', commands: [] }); continue }
+            if (FINAL_BOSS_GRID_INTENTS.has(intent.kind) && !gridAllowed) { tally.ignored += 1; record({ ...entry, outcome: 'ignored', reason: 'BPM Sync is off: grid events are not used', commands: [] }); continue }
+            const plan = coordinator.plan(intent.kind, { simTime: live.simTime, epoch: live.currentEpoch, bossHp: live.combatState().bossHp, phase: live.combatState().phase, activeAttack: live.combatState().activeAttack }, signals.energy, controls)
+            for (const cosmetic of plan.cosmetics) live.cosmetic(cosmetic.kind, cosmetic.strength, layout)
+            commands.push(...plan.commands)
+            if (plan.outcome === 'accepted') tally.accepted += 1; else if (plan.outcome === 'cosmetic') tally.cosmetic += 1; else tally.ignored += 1
+            record({ ...entry, outcome: plan.outcome, reason: plan.reason, commands: plan.commands.map(command => `${command.kind}#${command.id}`) })
+          }
+          const reset = coordinator.tick({ simTime: live.simTime, epoch: live.currentEpoch, bossHp: live.combatState().bossHp, phase: live.combatState().phase, activeAttack: null })
+          if (reset) commands.push(reset)
+          // The encounter only moves while the host animates (playing, including through silence), by the runtime's own capped frame delta.
+          pose = live.advance(frame.deltaTimeSec, layout, commands).pose
+          lastTimestampMs = frame.timestampMs
         },
         dispose: () => {
+          guard.forget()
+          queue.clear()
+          coordinator.reset()
+          beatClock.reset()
+          log.length = 0
+          dropEncounter()
           lastTimestampMs = null
-          encounter = null
-          driver = null
-          pose = FINAL_BOSS_NEUTRAL_POSE
         },
       },
       render: { providers: Object.freeze([provider]) },
-      inspect: (): FinalBossModuleInspection => ({
-        previewActive: encounter != null,
-        previewMove: driver?.move ?? null,
-        simTime: encounter?.simTime ?? 0,
-        epoch: encounter?.currentEpoch ?? 0,
-        phase: encounter ? encounter.combatState().phase : null,
-        bossHp: encounter ? encounter.combatState().bossHp : null,
-        combo: encounter ? encounter.combatState().combo : null,
-        armorStage: encounter ? encounter.combatState().armorStage : null,
-        combat: encounter ? encounter.combatState() : null,
-        stalls: stalls + (encounter?.diagnostics.stalls ?? 0),
-      }),
+      handleAction: (action: string, event: Readonly<Cinema2DispatchedTargetAction>) => {
+        if (action !== FINAL_BOSS_INTENT_ACTION) return
+        const kind: FinalBossIntentKind | null = parseFinalBossIntent(event.payload)
+        if (!kind) { tally.invalid += 1; return }
+        if (queue.push(event.eventId, kind, epoch) === 'duplicate') tally.duplicate += 1
+      },
+      inspect: (): FinalBossModuleInspection => {
+        const combat = encounter ? encounter.combatState() : null
+        return {
+          source,
+          mode,
+          previewMove: driver?.move ?? null,
+          simTime: encounter?.simTime ?? 0,
+          epoch,
+          resets: guard.resets,
+          phase: combat?.phase ?? null,
+          bossHp: combat?.bossHp ?? null,
+          combo: combat?.combo ?? null,
+          armorStage: combat?.armorStage ?? null,
+          combat,
+          stalls: stalls + (encounter?.diagnostics.stalls ?? 0),
+          intents: { ...tally, stale: tally.stale + queue.droppedStale },
+          counts: { ...coordinator.counts },
+          log: [...log],
+          signals,
+        }
+      },
     }
   },
 })

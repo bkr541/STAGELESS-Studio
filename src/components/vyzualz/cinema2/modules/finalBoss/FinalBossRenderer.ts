@@ -59,6 +59,7 @@ uniform float u_plateKick;
 uniform float u_plateAngle;
 uniform float u_plateWobble;
 uniform float u_pillarLit;
+uniform float u_platformPulse;
 uniform vec3 u_proj0;
 uniform vec3 u_proj1;
 uniform float u_armor;
@@ -430,8 +431,8 @@ void main() {
   fan(col, a, vec2(1333.0, 333.0));
   pillars(col, a);
   lavaLine(col, a);
-  platform(col, a, 107.0, 645.0, 678.0, 44.0, u_player, 9, 140.0, 58.0, vec2(196.0, 240.0), vec2(532.0, 568.0), u_charge);
-  platform(col, a, 1005.0, 1440.0, 730.0, 48.0, u_impact * vec3(1.0, 0.55, 0.3), 7, 1042.0, 60.0, vec2(1063.0, 1100.0), vec2(1340.0, 1372.0), u_pillarLit);
+  platform(col, a, 107.0, 645.0, 678.0, 44.0, u_player, 9, 140.0, 58.0, vec2(196.0, 240.0), vec2(532.0, 568.0), max(u_charge, u_platformPulse));
+  platform(col, a, 1005.0, 1440.0, 730.0, 48.0, u_impact * vec3(1.0, 0.55, 0.3), 7, 1042.0, 60.0, vec2(1063.0, 1100.0), vec2(1340.0, 1372.0), max(u_pillarLit, u_platformPulse));
 
   vec2 core = bossCore();
   vec2 socket = u_nozzle;
@@ -473,7 +474,7 @@ const FINAL_BOSS_UNIFORMS = [
   'u_resolution', 'u_time', 'u_ambient', 'u_bg', 'u_panel', 'u_player', 'u_boss', 'u_platform', 'u_impact',
   'u_intensity', 'u_glow', 'u_impactStrength', 'u_scanlines', 'u_platformDetail', 'u_backgroundDetail', 'u_beamWidth',
   'u_playerScale', 'u_bossScale', 'u_shake', 'u_bob', 'u_lift', 'u_charge', 'u_recoil', 'u_beam', 'u_counter', 'u_ring', 'u_counterRing',
-  'u_bossGlow', 'u_plateGlow', 'u_plateKick', 'u_plateAngle', 'u_plateWobble', 'u_pillarLit', 'u_proj0', 'u_proj1',
+  'u_bossGlow', 'u_plateGlow', 'u_plateKick', 'u_plateAngle', 'u_plateWobble', 'u_pillarLit', 'u_platformPulse', 'u_proj0', 'u_proj1',
   'u_armor', 'u_defeat', 'u_nozzle', 'u_shield',
   ...Array.from({ length: PARTICLE_MATRICES }, (_, index) => `u_pm${index}`),
 ] as const
@@ -498,6 +499,8 @@ export interface FinalBossFrameInput {
   readonly controls: FinalBossControls
   readonly pose: FinalBossPose
   readonly colors: Readonly<Record<FinalBossColorKey, FinalBossColor>>
+  /** 0..1 nozzle charge halo from the music's build (it never moves a socket). */
+  readonly buildCharge?: number
   /** Bounded screen-shake translation in art units. */
   readonly shake: readonly [number, number]
 }
@@ -523,7 +526,7 @@ export function setFinalBossUniforms(program: ShaderProgram, input: FinalBossFra
   program.setVec2('u_shake', input.shake[0], input.shake[1])
   program.setFloat('u_bob', pose.bob)
   program.setFloat('u_lift', pose.lift)
-  program.setFloat('u_charge', pose.charge)
+  program.setFloat('u_charge', Math.max(pose.charge, input.buildCharge ?? 0))
   program.setFloat('u_recoil', pose.recoil)
   program.setFloat('u_beam', pose.beam)
   program.setFloat('u_counter', pose.counter)
@@ -535,6 +538,7 @@ export function setFinalBossUniforms(program: ShaderProgram, input: FinalBossFra
   program.setFloat('u_plateAngle', pose.plateAngle)
   program.setFloat('u_plateWobble', pose.plateWobble)
   program.setFloat('u_pillarLit', pose.pillarLit)
+  program.setFloat('u_platformPulse', pose.platformPulse)
   const projectile = (index: number) => pose.projectiles[index] ?? -1
   program.setVec3('u_proj0', projectile(0), projectile(1), projectile(2))
   program.setVec3('u_proj1', projectile(3), projectile(4), projectile(5))

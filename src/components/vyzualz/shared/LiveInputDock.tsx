@@ -43,7 +43,7 @@ interface LiveInputDockProps {
   fftSize: number
   onToggleCapture: () => void
   sourceControl: ReactNode
-  /** The compact dock keeps the Audio Source button in the left card, as Track Input does there. */
+  /** Use Track Input's shared identity, transport geometry and source button placement in the compact dock. */
   sourceOnLeft?: boolean
 }
 
@@ -125,16 +125,35 @@ export function LiveInputDock({
   // Track Input. The shared dock layout owns the horizontal alignment.
   return <>
     <div className="vz-dock-region">
-      <div className={`vz-dock-card vz-live-dock-device-card${sourceOnLeft ? ' vz-live-dock-device-card--source' : ''}`}>
-        <IconChipButton className="vz-live-dock-transport" tone={active ? 'primary' : 'default'} aria-label={captureAction} title={captureAction}
-          icon={<AppIcon kind={active ? 'stop' : 'play'} size={14} />} onClick={onToggleCapture} />
-        {sourceOnLeft && sourceSlot}
-        <div className="vz-live-dock-device">
-          <span>Live Input</span>
-          <strong title={deviceLabel}>{deviceLabel}</strong>
+      {sourceOnLeft ? (
+        <div className="vz-dock-left vz-dock-card">
+          <div className="vz-dock-left-body">
+            <div className="vz-dock-track-row">
+              <span className="vz-dock-track-title" title={deviceLabel}>{deviceLabel}</span>
+              <span className="vz-dock-track-artist">Live Input</span>
+            </div>
+            <div className="vz-dock-transport-row">
+              <div className="vz-dock-play-slot">
+                <button type="button" className={`az-play-btn vz-live-dock-transport${active ? ' dv-icon-chip--primary' : ''}`}
+                  aria-label={captureAction} title={captureAction} onClick={onToggleCapture}>
+                  <AppIcon kind={active ? 'stop' : 'play'} size={26} />
+                </button>
+              </div>
+              {sourceControl}
+            </div>
+          </div>
         </div>
-        {!sourceOnLeft && status}
-      </div>
+      ) : (
+        <div className="vz-dock-card vz-live-dock-device-card">
+          <IconChipButton className="vz-live-dock-transport" tone={active ? 'primary' : 'default'} aria-label={captureAction} title={captureAction}
+            icon={<AppIcon kind={active ? 'stop' : 'play'} size={14} />} onClick={onToggleCapture} />
+          <div className="vz-live-dock-device">
+            <span>Live Input</span>
+            <strong title={deviceLabel}>{deviceLabel}</strong>
+          </div>
+          {status}
+        </div>
+      )}
     </div>
     <div className="vz-dock-region">
       <div className="vz-dock-center vz-dock-card">

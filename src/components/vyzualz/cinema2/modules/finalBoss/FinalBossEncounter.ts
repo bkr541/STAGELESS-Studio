@@ -156,6 +156,12 @@ export class FinalBossEncounter {
   private strikeBeam = 0
   private strikeOnPlayer = false
   private defeatAt = OFF
+  private beatAt = OFF
+  private beatAmp = 0
+  private downbeatAt = OFF
+  private downbeatAmp = 0
+  private accentAt = OFF
+  private accentAmp = 0
   private sequence = 0
   private stalls = 0
   private droppedCommands = 0
@@ -183,7 +189,7 @@ export class FinalBossEncounter {
     this.poseProjectiles = new Array<number>(FINAL_BOSS_MAX_PROJECTILES).fill(-1)
     this.pose = {
       bob: 0, lift: 0, charge: 0, recoil: 0, beam: 0, counter: 0, ring: -1, counterRing: -1, bossGlow: 0, plateGlow: 0, plateKick: 0, plateAngle: 0,
-      plateWobble: 0, pillarLit: 0, projectiles: this.poseProjectiles, impact: 0, armor: 0, defeat: 0, nozzleX: 0, nozzleY: 0, shieldX: 0, shieldY: 0, particles: this.packed,
+      plateWobble: 0, pillarLit: 0, platformPulse: 0, projectiles: this.poseProjectiles, impact: 0, armor: 0, defeat: 0, nozzleX: 0, nozzleY: 0, shieldX: 0, shieldY: 0, particles: this.packed,
     }
   }
 
@@ -236,6 +242,24 @@ export class FinalBossEncounter {
       for (let index = 0; index < steps; index += 1) this.substep(layout)
     }
     return this.snapshot(layout)
+  }
+
+  /**
+   * A non-combat musical accent: it never touches HP, combo, the attack slot or the command queue. `beat` nudges the body, `downbeat` pulses the
+   * platform edge lights, `accent` brightens the plates and pillars, `spark` throws a few shards from the cannon. Ignored while defeated or
+   * resetting (except the beat nudge), and deterministic like everything else here.
+   */
+  cosmetic(kind: 'beat' | 'downbeat' | 'accent' | 'spark', strength: number, layout: FinalBossLayout): void {
+    const amount = clamp01(strength)
+    const now = this.simTime
+    if (kind === 'beat') { this.beatAt = now; this.beatAmp = amount; return }
+    if (this.phase === 'defeated' || this.phase === 'resetting') return
+    if (kind === 'downbeat') { this.downbeatAt = now; this.downbeatAmp = amount; return }
+    if (kind === 'accent') { this.accentAt = now; this.accentAmp = amount; return }
+    this.composeBody(layout)
+    finalBossSockets(layout, this.pose, this.sockets)
+    const count = 2 + Math.round(amount * 3)
+    for (let index = 0; index < count; index += 1) this.spawnParticle(this.sockets.nozzle.x, this.sockets.nozzle.y, -0.6 + this.random.range(-0.5, 0.5) - index * 0.15, this.random.range(FINAL_BOSS_PARTICLE.speedMin, FINAL_BOSS_PARTICLE.speedMax) * 0.5)
   }
 
   /** The combat state as plain values, for equality checks. Timeline bookkeeping (epoch, clock, seen ids) is not part of it. */
@@ -507,6 +531,9 @@ export class FinalBossEncounter {
     this.fireAt = OFF
     this.strikeAt = OFF
     this.defeatAt = OFF
+    this.beatAt = OFF
+    this.downbeatAt = OFF
+    this.accentAt = OFF
     this.strikeFlash = 0
     this.strikeBeam = 0
     this.strikeOnPlayer = false
@@ -541,7 +568,8 @@ export class FinalBossEncounter {
     const motion = layout.motion
     const now = this.simTime
     const idle = (this.stepCount - this.epochStartStep) * this.step
-    pose.bob = Math.sin((idle / 2) * Math.PI * 2) * 3.5 * motion + 0
+    // Idle breathing plus a small nudge on each musical beat; the nudge belongs to the body, so the sockets follow it.
+    pose.bob = (Math.sin((idle / 2) * Math.PI * 2) * 3.5 + tail(now - this.beatAt, 9) * 2.4 * this.beatAmp) * motion + 0
     pose.plateAngle = Math.sin((idle / 4) * Math.PI * 2) * 0.16 * motion + 0
     pose.plateWobble = Math.sin((idle / 2) * Math.PI * 2 + 1) * 0.07 * motion + 0
     pose.recoil = this.fireAmount * tail(now - this.fireAt, 5) * smooth(now - this.fireAt, 0, 0.005) * motion + 0
@@ -589,8 +617,10 @@ export class FinalBossEncounter {
     const flash = this.strikeAt > OFF / 2 ? this.strikeFlash * tail(now - this.strikeAt, 4) : 0
     const bossFlash = this.strikeOnPlayer ? 0 : flash
     pose.bossGlow = clamp01(Math.max(bossGlow, bossFlash))
-    pose.plateGlow = clamp01(Math.max(exchange, bossFlash))
-    pose.pillarLit = clamp01(Math.max(exchange * 0.8, bossFlash))
+    const glowAccent = this.accentAt > OFF / 2 ? this.accentAmp * tail(now - this.accentAt, 4) : 0
+    pose.plateGlow = clamp01(Math.max(exchange, bossFlash, glowAccent * 0.7))
+    pose.pillarLit = clamp01(Math.max(exchange * 0.8, bossFlash, glowAccent * 0.6))
+    pose.platformPulse = this.downbeatAt > OFF / 2 ? clamp01(this.downbeatAmp * tail(now - this.downbeatAt, 5)) : 0
     pose.plateKick = Math.min(bossFlash, 1.6) * 16 * motion
     pose.impact = clamp01(flash)
 

@@ -5,15 +5,72 @@ FINAL BOSS is a native 2D arcade scene in the Cinema Engine: a small cyan robot 
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Visual foundation and owner approval: art, standard controls, placeholder combat loop | Implemented, approved |
-| 2 | Deterministic combat animation and encounter model | Implemented, awaiting owner approval |
-| 3 | Shared audio intelligence and transport wiring | Not started |
+| 2 | Deterministic combat animation and encounter model | Implemented, approved |
+| 3 | Shared audio intelligence and transport wiring | Implemented, awaiting owner approval |
 | 4 | Patterns, musical progression and Auto Performance | Not started |
 | 5 | HUD, impact typography and full arcade effects | Not started |
 | 6 | Production hardening, release QA, keeper promotion | Not started |
 
+## Phase 3: music and transport wiring
+
+Real musical events now drive the Phase 2 encounter, and continuous music values restyle the scene. **Nothing in FINAL BOSS analyzes audio.** The shared Audio Intelligence frame is resolved by the engine's own choreography (`Cinema2FinalBossChoreography.ts`); the module reads no `frame.audio` field except to guard the transport (identity, level) and never writes a shared runtime object.
+
+### How an event reaches the fight
+
+1. **Choreography routes (one rule per event, `once-per-event`).** Kick, snare, transient, beat, downbeat, bar, phrase, section change and drop each `spawn` an action on the one hidden trigger parameter `final-boss-combat-intent` (`persistence: runtime-only`, `exposure: hidden`). The payload is `{ kind }`. Kick, snare, transient and the grid events carry a `not-silent` condition. All music capabilities are **optional**, so the scene compiles and renders neutral with no source.
+2. **Action binding.** The trigger is bound to the module action `queueCombatIntent`. The runtime delivers the action to the module synchronously, before that frame's `update`, and only while the module is active. `handleAction` validates the payload (`parseFinalBossIntent`), stamps it with the module's transport epoch and queues it (16 entries, 128 ids remembered, a repeated event id is accepted once).
+3. **Drain in `update`.** The module drains the queue with the current epoch (an intent from before a reset is dropped), skips intents suppressed by the transport guard, applies Music Reactivity, BPM Sync and silence, asks `FinalBossMusicCoordinator` what the intent does and passes the resulting typed commands to `FinalBossEncounter.advance` with the host's capped frame delta. Every decision is logged (id, kind, outcome, reason, simulation time, commands).
+4. **Continuous values** are written by `replace` rules into nine hidden module parameters (`bass`, `mid`, `high`, `energy`, `flux`, `build`, `directorIntensity`, `directorBuild`, `directorImpact`), read and clamped by `readFinalBossSignals`, scaled by Music Reactivity, and combined with the authored controls by `applyFinalBossLook` (bass widens the beam, high and mid light the background, energy and flux brighten the glow, director intensity lifts brightness, director impact adds a little shake, build or director build charge the boss). They cannot change HP, phase or any command.
+
+### What each intent does (Pattern: Lock-On, the only pattern)
+
+| Event | Result |
+|---|---|
+| Kick | Player beam, then the volley (diamond count follows Projectile Amount), alternating. Once the armor is critical (HP 25 or less) a kick is the finisher. At least 0.3 s between attacks. |
+| Snare | Boss counter when idle (0.5 s gap); only a cosmetic accent when an attack is already running. |
+| Transient | Sparks only. |
+| Beat | Idle bob nudge (grid event). |
+| Downbeat | Platform pulse, charge preparation when idle (grid event). |
+| Bar, phrase | Accent and a counter in the diagnostics (grid events). |
+| Section change | Charge build and accent. |
+| Drop | Critical (the finisher when the armor is critical). At least 1 s between drops. |
+
+Rhythm accents never deal damage. After the defeat hold (1.2 s) the encounter resets itself so the fight lasts as long as the music. **These numbers and the auto reset are Phase 3 starting values**; Phase 4 owns the real attack policy, progression and Pattern Change.
+
+### Transport guard
+
+`FinalBossTransportGuard` follows the LIL BOY identity rules. A change in context generation, track, audio source, publisher, discontinuity generation, analysis revision or timeline revision, a source appearing or disappearing, a step back of more than 35 ms or a forward jump of more than max(1 s, 6 frames) is a **reset**: fresh encounter, new epoch, empty queue and coordinator. Pause holds the pose, HP and effect clocks (rendering stays live) and discards events that arrive; on resume the events already on screen are suppressed so no ghost attack follows. Silence (no level, or the mood silence gate) settles the arena and accepts no attack; the encounter keeps animating. With no source, or when the host is not animating, the arena is neutral.
+
+**MVP seek behavior (deliberate):** after any seek or track change the battle restarts at the new musical position with a fresh boss. History is never replayed.
+
+### Controls added or changed
+
+- **Music Reactivity** (Master Controls, 0.75): scales every continuous value and decides whether events attack at all (zero ignores them, logged).
+- **BPM Sync**: no longer reserved. It gates the grid events (beat, downbeat, bar, phrase) and decides whether the fans follow the shared `Cinema2BeatClock`; it never invents a grid. **Auto Performance stays reserved** and is not connected.
+- **Pattern** (Design, Combat): Lock-On is the only option.
+- **Beam Width, Projectile Amount** moved to Design / Combat. The Phase 1 **Preview Move** and **Preview Combat** are no longer shown: they are hidden parameters (`previewMove`, `previewCombat`, default off) kept as a development fixture. With no source and the switch off the arena is neutral and static; a live source always wins over the preview.
+- Manifest revision is **3**. Existing parameter ids are unchanged.
+
+### Files added in Phase 3
+
+| File | Responsibility |
+|---|---|
+| `presets/Cinema2FinalBossChoreography.ts` | Event and continuous routes, optional music capabilities, channel defaults. |
+| `modules/finalBoss/FinalBossAudio.ts` | Intent parsing, signal sanitizing and look, the intent queue, the attack coordinator. |
+| `modules/finalBoss/FinalBossTransport.ts` | The transport guard and identity. |
+| `src/test/support/Cinema2FinalBossHarness.ts` | Real preset + choreography + module driven by explicit synthetic upstream frames (test fixture only). |
+| `__tests__/Cinema2FinalBossAudio.test.ts`, `Cinema2FinalBossTransport.test.ts` | Payloads, signals, queue, coordinator, choreography routing, Music Reactivity, BPM Sync, frame-rate equivalence; guard modes and module lifecycle (pause, resume, seek, track change, context restore, silence, source removal, dispose). |
+
+### Deviations and limits
+
+- No real track has been played through this scene. All music evidence uses explicit synthetic upstream frames and the real choreography; behavior on a real song, including how often the shared detectors publish each event, is **not yet observed**.
+- Phase 3's plan mentions the motion-safety guard: it does not apply here (no flashing or strobing element exists; glow and shake are bounded and decaying).
+- A kick published on the same frame as a reset, seek or track change is dropped, not queued.
+- The browser run is SwiftShader with a virtual 100 ms clock, not a hardware GPU at 60 FPS.
+
 ## Phase 2: the deterministic encounter
 
-The picture is now drawn from an **encounter model**. Phase 1's pure pose sampler is gone; `FinalBossPreview.ts` is only a scripted list of synthetic commands behind the Preview Combat toggle. Nothing reads `frame.audio`, the transport, shared choreography or a trigger route, and nothing calls `Math.random()`.
+The picture is drawn from an **encounter model**. Phase 1's pure pose sampler is gone; `FinalBossPreview.ts` is only a scripted list of synthetic commands behind the (now hidden) Preview Combat switch. The encounter itself reads no audio, transport or choreography (Phase 3 feeds it commands from outside), and nothing calls `Math.random()`.
 
 ### Model
 
@@ -32,7 +89,7 @@ The picture is now drawn from an **encounter model**. Phase 1's pure pose sample
 
 ### Scripts (Preview Move)
 
-Preview Combat on builds an encounter and a `FinalBossPreviewDriver` that hands out commands from the script as simulation time passes. Full Cycle (14 s): beam, volley, beam, counter, critical, volley, beam, critical, counter, critical, finisher, reset: three beams (24), three criticals (48) and two volleys (8–24) always leave 4–20 HP, so the finisher is authorized for any Projectile Amount. The isolated moves repeat one mechanic and send a reset afterwards so the boss never runs out. **Critical Impact** (value `impact`) replaces the old Impact pose, and a new **Defeat** option (value `defeat`) runs five criticals, the finisher, the hold and the reset. Changing the move or turning Preview Combat off and on builds a fresh encounter. Preview Combat off draws the neutral composition and simulates nothing.
+With the hidden Preview Combat switch on (and no music source), the module builds an encounter and a `FinalBossPreviewDriver` that hands out commands from the script as simulation time passes. Full Cycle (14 s): beam, volley, beam, counter, critical, volley, beam, critical, counter, critical, finisher, reset: three beams (24), three criticals (48) and two volleys (8–24) always leave 4–20 HP, so the finisher is authorized for any Projectile Amount. The isolated moves repeat one mechanic and send a reset afterwards so the boss never runs out. **Critical Impact** (value `impact`) replaces the old Impact pose, and a new **Defeat** option (value `defeat`) runs five criticals, the finisher, the hold and the reset. Changing the move or turning Preview Combat off and on builds a fresh encounter. With the switch off the arena is the neutral composition and nothing is simulated.
 
 Manifest revision is **2**: Preview Move gained Defeat, Projectile Amount is one to three diamonds, and the descriptions changed. Parameter ids are unchanged.
 
@@ -47,7 +104,7 @@ Manifest revision is **2**: Preview Move gained Defeat, Projectile Amount is one
 
 | File | Responsibility |
 |---|---|
-| `modules/Cinema2FinalBossNativeModule.ts` | Module definition: validates its parameters, owns the encounter and the preview driver, advances them from the host frame timestamp, provides the fullscreen render provider, `inspect()` diagnostics, disposes. |
+| `modules/Cinema2FinalBossNativeModule.ts` | Module definition: validates its parameters, owns the encounter, the intent queue, the transport guard and the development preview driver, provides the fullscreen render provider, `inspect()` diagnostics, disposes. |
 | `modules/finalBoss/FinalBossDomain.ts` | Palette, control ranges and defaults, clamps, artboard fit, the shared render pose. |
 | `modules/finalBoss/FinalBossCombat.ts` | Attack descriptors, sockets, trajectories, swept collision, armor stages, seeded random, capped pools. |
 | `modules/finalBoss/FinalBossEncounter.ts` | The encounter state machine: commands, priority, damage, recovery, reset, snapshot. |
@@ -62,7 +119,7 @@ Manifest revision is **2**: Preview Move gained Defeat, Projectile Amount is one
 
 ### Controls
 
-All four standard Design parent groups are used. Design controls sit in nested groups, as in every other first-party preset. Parameter ids are prefixed `final-boss-` and stay stable through the later phases.
+*This table is the Phase 1 state. Phase 3 (above) added Music Reactivity, moved Beam Width and Projectile Amount to Design / Combat, hid Preview Combat and Preview Move, and un-reserved BPM Sync.* All four standard Design parent groups are used. Design controls sit in nested groups, as in every other first-party preset. Parameter ids are prefixed `final-boss-` and stay stable through the later phases.
 
 | Parent group | Nested group | Control (default) | Visible effect |
 |---|---|---|---|
@@ -103,12 +160,14 @@ The idle motion periods all divide the four seconds, so the loop repeats without
 
 ### What remains placeholder
 
-The battle is scripted and synthetic. There is no pattern, Pattern Change or Trigger routing, no musical timing, no `frame.audio`, no HUD, health bar or impact typography, and nothing persists but the visual settings. Preview Combat, Preview Move, Beam Width and Projectile Amount are review controls. BPM Sync and Auto Performance are still reserved.
+The battle is scripted and synthetic. There is no pattern, Pattern Change or Trigger routing, no musical timing, no `frame.audio`, no HUD, health bar or impact typography, and nothing persists but the visual settings. Auto Performance is still reserved (Phase 4).
 
 ## Verification
 
 ```
 npx vitest run src/components/vyzualz/cinema2/__tests__/Cinema2FinalBossPreset.test.ts \
+  src/components/vyzualz/cinema2/__tests__/Cinema2FinalBossAudio.test.ts \
+  src/components/vyzualz/cinema2/__tests__/Cinema2FinalBossTransport.test.ts \
   src/components/vyzualz/cinema2/__tests__/Cinema2FinalBossPreview.test.ts \
   src/components/vyzualz/cinema2/__tests__/Cinema2FinalBossCombat.test.ts \
   src/components/vyzualz/cinema2/__tests__/Cinema2FinalBossEncounter.test.ts \
@@ -116,4 +175,4 @@ npx vitest run src/components/vyzualz/cinema2/__tests__/Cinema2FinalBossPreset.t
 npm run test:e2e:cinema2-final-boss   # writes captures to artifacts/cinema2-final-boss/
 ```
 
-The browser run drives the real `Cinema2Runtime` with a virtual clock. Preview Combat is switched off and on to start a fresh encounter, so a capture at N seconds is the encounter at N simulated seconds. It captures the Full Cycle at the charge, beam, ring, diamonds, counter, critical, exposed-armor, critical-armor, finisher-collapse, defeat-hold and reset moments, the Defeat script, each isolated move, 1280 × 720, 4:3, ultrawide and portrait fits, and the Design tab at 1920 × 1080. It checks that the captures differ, the armor stages and the defeat visibly differ, the neutral composition is static, Motion 0 holds the body, every control changes the picture (the same simulated time, one control changed), the reserved permissions change nothing, switching away and back keeps the settings, and no GPU lease is left after dispose. It uses SwiftShader, not a hardware GPU. The encounter's exact reset and frame-rate equivalence are proven by the unit tests, not by pixels (the background fans keep turning across a reset).
+The browser run drives the real `Cinema2Runtime` with a virtual clock. Phase 3 adds a music section (6b): explicit synthetic upstream frames publish a kick, snare, drop, beat, downbeat, transient, bar and phrase, then pause, silence, Music Reactivity 0, a seek, a track change and source removal, asserting through `inspect()` that each intent was accepted, made cosmetic or ignored, and writing `music-intents.json` (ids, outcomes, simulation times) next to the captures. The development preview is switched off and on to start a fresh encounter, so a capture at N seconds is the encounter at N simulated seconds. It captures the Full Cycle at the charge, beam, ring, diamonds, counter, critical, exposed-armor, critical-armor, finisher-collapse, defeat-hold and reset moments, the Defeat script, each isolated move, 1280 × 720, 4:3, ultrawide and portrait fits, and the Design tab at 1920 × 1080. It checks that the captures differ, the armor stages and the defeat visibly differ, the neutral composition is static, Motion 0 holds the body, every control changes the picture (the same simulated time, one control changed), the reserved permissions change nothing, switching away and back keeps the settings, and no GPU lease is left after dispose. It uses SwiftShader, not a hardware GPU. The encounter's exact reset and frame-rate equivalence are proven by the unit tests, not by pixels (the background fans keep turning across a reset).

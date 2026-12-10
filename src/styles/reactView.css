@@ -24028,11 +24028,15 @@ button.llhr-chip { cursor: pointer; }
 }
 
 /* ── Compact expanded dock (React, Performance Manager; VyzualzAudioDock `compactLayout`) ─────────────────────────
-   The same three cards in an 84px dock. Left: title over one transport row (load, playlist, previous / play / next,
-   audio source with its name). Right: BPM and Tap over volume, then Sync, the reserved key and Cue. The collapsed dock
+   The same three cards in an 84px dock. Left: artist above title, then one transport row (load, previous / play / next,
+   audio source with its name). Right: BPM, Tap, a short volume slider, Playlist and the action keys share one row. The collapsed dock
    and Show Manager's dock keep their own layouts. */
 .rv-shell:has(> .vz-transport-dock--compact) { --rv-react-dock-height: 84px; }
 .rv-shell > .az-dock.vz-transport-dock.vz-transport-dock--compact { height: var(--rv-react-dock-height); }
+
+[data-workspace-layout='floating']:is([data-app-workspace='react'], [data-app-workspace='performanceManager']) .rv-shell--floating > .az-dock.vz-transport-dock--compact {
+  --vz-dock-right-col: min(max(var(--rv-floating-rail-width), 380px), 48%);
+}
 
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-left {
   display: flex;
@@ -24050,17 +24054,20 @@ button.llhr-chip { cursor: pointer; }
   min-width: 0;
 }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-track-row {
-  flex-direction: row;
-  align-items: baseline;
+  flex-direction: column;
+  align-items: flex-start;
   justify-content: flex-start;
   align-self: stretch;
-  gap: 8px;
+  gap: 2px;
   padding-right: 0;
 }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-track-title,
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-track-artist {
-  width: auto;
+  width: 100%;
   flex: 0 1 auto;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-track-artist {
+  order: -1;
 }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-transport-row {
   display: flex;
@@ -24112,28 +24119,42 @@ button.llhr-chip { cursor: pointer; }
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: none;
   align-items: center;
-  column-gap: 14px;
-  padding: 6px 14px;
+  column-gap: 8px;
+  padding: 6px 10px;
 }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-right-main {
   grid-column: 1;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-bpm-wrap {
   grid-column: auto;
   grid-row: auto;
+  flex: 0 1 auto;
+  padding-right: 0;
 }
-/* The scrub bar gives way to the volume row; BPM stays editable by double-click and Tap. */
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-bpm-track-top {
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+}
+/* Keep room for volume and the action keys; BPM stays editable by double-click and Tap. */
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-bpm-track-bar {
   display: none;
 }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-volume-row {
+  flex: 1 0 54px;
+  min-width: 54px;
+  max-width: 90px;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+}
+.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-volume-row .az-dock-vol-slider {
+  width: 64px;
+  min-width: 0;
 }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-volume-row .vz-dock-vol-db {
   display: none;

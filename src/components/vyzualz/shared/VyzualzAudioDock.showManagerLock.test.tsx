@@ -153,7 +153,7 @@ vi.mock('../showManager/ShowManagerView', async () => {
 vi.mock('../react/ReactView', async () => {
   const ReactModule = await import('react')
   const { VyzualzAudioDock } = await import('./VyzualzAudioDock')
-  return { ReactView: () => ReactModule.createElement(VyzualzAudioDock, { expandable: true }) }
+  return { ReactView: () => ReactModule.createElement(VyzualzAudioDock, { expandable: true, compactLayout: true }) }
 })
 
 import { VyzualzView } from '../VyzualzView'
@@ -351,9 +351,9 @@ describe('Show Manager Audio Dock source lock integration', () => {
     expect(spectrumPanel?.textContent).toBe('LowMidHigh')
     expect(spectrumPanel?.querySelectorAll('i')).toHaveLength(36)
     expect(dock?.querySelector('button[aria-controls]')).toBeNull()
-    const source = regions?.[2]?.querySelector<HTMLButtonElement>('.vz-dock-source-trigger')
+    const source = regions?.[0]?.querySelector<HTMLButtonElement>('.vz-dock-source-trigger')
     expect(source?.getAttribute('aria-label')).toBe('Audio Source')
-    expect(source?.textContent).toBe('')
+    expect(source?.textContent).toBe('Live Input')
     expect(source?.querySelector('[data-app-icon="sliders"]')).not.toBeNull()
 
     await act(async () => dock?.querySelector<HTMLButtonElement>('[aria-label="Stop Live Input"]')?.click())
@@ -442,8 +442,9 @@ describe('Show Manager Audio Dock source lock integration', () => {
     await renderView('react')
 
     const trigger = container?.querySelector<HTMLButtonElement>('[aria-label="Playlist"]')
-    expect(trigger?.closest('.vz-dock-left')).not.toBeNull()
-    expect(trigger?.previousElementSibling).toBe(container?.querySelector('.vz-dock-addtrack-btn'))
+    expect(trigger?.closest('.vz-dock-left')).toBeNull()
+    expect(trigger?.parentElement).toBe(container?.querySelector('.vz-dock-right-btns'))
+    expect(trigger?.nextElementSibling).toBe(container?.querySelector('.vz-dock-sync-master-btn'))
     const loadControl = container?.querySelector('.vz-dock-addtrack-btn')
     expect(loadControl?.getAttribute('aria-label')).toBe('Replace Track')
     expect(loadControl?.getAttribute('title')).toBe('')

@@ -38,6 +38,11 @@ export const FINAL_BOSS_PREVIEW_MOVES = Object.freeze([
   Object.freeze({ value: 'impact', label: 'Critical Impact' }),
   Object.freeze({ value: 'defeat', label: 'Defeat' }),
 ])
+/** Manual patterns. Only `lock-on` exists in Phase 3: the other choices arrive with the musical patterns of Phase 4. */
+export const FINAL_BOSS_PATTERNS = Object.freeze([Object.freeze({ value: 'lock-on', label: 'Lock-On' })])
+export type FinalBossPattern = 'lock-on'
+export const FINAL_BOSS_DEFAULT_PATTERN: FinalBossPattern = 'lock-on'
+
 export type FinalBossPreviewMove = 'cycle' | 'idle' | 'beam' | 'projectile' | 'counter' | 'impact' | 'defeat'
 
 /** Maximum particles and projectile lanes the renderer draws; the simulation caps are in FinalBossCombat. */
@@ -65,6 +70,8 @@ export interface FinalBossPose {
   readonly plateWobble: number
   /** 0..1 how brightly the pillar light bars burn. */
   readonly pillarLit: number
+  /** 0..1 pulse along both platforms' edge lights (the downbeat). */
+  readonly platformPulse: number
   /** Progress 0..1 of each diamond lane along its path, or -1 when the lane is empty. */
   readonly projectiles: readonly number[]
   /** Decaying impact energy 0..1, used for the bounded screen shake. */
@@ -83,7 +90,7 @@ export interface FinalBossPose {
 
 export const FINAL_BOSS_NEUTRAL_POSE: FinalBossPose = {
   bob: 0, lift: 0, charge: 0, recoil: 0, beam: 0, counter: 0, ring: -1, counterRing: -1,
-  bossGlow: 0, plateGlow: 0, plateKick: 0, plateAngle: 0, plateWobble: 0, pillarLit: 0,
+  bossGlow: 0, plateGlow: 0, plateKick: 0, plateAngle: 0, plateWobble: 0, pillarLit: 0, platformPulse: 0,
   projectiles: Object.freeze(new Array<number>(FINAL_BOSS_MAX_PROJECTILES).fill(-1)), impact: 0, armor: 0, defeat: 0,
   nozzleX: 433, nozzleY: 618, shieldX: 445, shieldY: 610,
   particles: new Float32Array(FINAL_BOSS_MAX_PARTICLES * 4),
@@ -92,8 +99,12 @@ export const FINAL_BOSS_NEUTRAL_POSE: FinalBossPose = {
 export interface FinalBossControls {
   readonly intensity: number
   readonly motion: number
+  /** Development preview only: the scripted Phase 2 battle, used when no music source is present. Never a live-music behavior. */
   readonly previewCombat: boolean
   readonly previewMove: FinalBossPreviewMove
+  /** 0..1 how strongly music drives the scene. Zero makes the arena ignore the music completely (no attacks, no accents, no continuous response). */
+  readonly musicReactivity: number
+  readonly pattern: FinalBossPattern
   readonly playerScale: number
   readonly bossScale: number
   readonly platformDetail: number
@@ -109,6 +120,7 @@ export interface FinalBossControls {
 /** Authored defaults and safe bounds. The same table feeds the preset manifest, the clamps and the tests, so they cannot drift apart. */
 export const FINAL_BOSS_CONTROL_RANGES = Object.freeze({
   intensity: Object.freeze({ min: 0, max: 1, default: 0.75 }),
+  musicReactivity: Object.freeze({ min: 0, max: 1, default: 0.75 }),
   motion: Object.freeze({ min: 0, max: 1, default: 0.65 }),
   playerScale: Object.freeze({ min: 0.75, max: 1.25, default: 1 }),
   bossScale: Object.freeze({ min: 0.75, max: 1.2, default: 1 }),
@@ -141,7 +153,10 @@ export function readFinalBossControls(get: (name: string) => unknown): FinalBoss
   return Object.freeze({
     intensity: number('intensity'),
     motion: number('motion'),
-    previewCombat: get('previewCombat') !== false,
+    // The development preview is opt-in: only an explicit `true` plays it.
+    previewCombat: get('previewCombat') === true,
+    musicReactivity: number('musicReactivity'),
+    pattern: FINAL_BOSS_PATTERNS.some(entry => entry.value === get('pattern')) ? (get('pattern') as FinalBossPattern) : FINAL_BOSS_DEFAULT_PATTERN,
     previewMove: isPreviewMove(move) ? move : FINAL_BOSS_DEFAULT_PREVIEW_MOVE,
     playerScale: number('playerScale'),
     bossScale: number('bossScale'),

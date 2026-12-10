@@ -26,9 +26,13 @@ export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Reco
     'afterburn-reactivity': 'User-owned musical gain; never self-modulated.',
     ...Object.fromEntries(['tracking','word-spacing','glyph-scale','thickness','bevel'].map(name => [`afterburn-${name}`, 'Authored font layout or extrusion; continuous changes would rebuild glyph geometry.'])),
   }),
-  // Phase 1 of FINAL BOSS is a silent visual review: Auto Performance is a reserved permission, so no shared mood drive may move its controls yet.
-  'final-boss': Object.freeze(Object.fromEntries(['intensity', 'motion', 'player-scale', 'boss-scale', 'platform-detail', 'background-detail', 'beam-width', 'projectile-amount', 'glow', 'impact-strength', 'screen-shake', 'scanlines']
-    .map(name => [`final-boss-${name}`, 'Reserved until the musical battle phases; the preview must not react to music.']))),
+  // FINAL BOSS: Auto Performance is a reserved permission until Phase 4, so no shared mood drive may move its controls yet. Music Reactivity is the
+  // user's own authority over the music and is never self-modulated.
+  'final-boss': Object.freeze<Record<string, string>>({
+    ...Object.fromEntries(['intensity', 'motion', 'player-scale', 'boss-scale', 'platform-detail', 'background-detail', 'beam-width', 'projectile-amount', 'glow', 'impact-strength', 'screen-shake', 'scanlines']
+      .map(name => [`final-boss-${name}`, 'Reserved until the musical performance phase; Auto Performance does not drive this scene yet.'])),
+    'final-boss-music-reactivity': 'User-owned strength of the music response; never self-modulated.',
+  }),
   'lil-boy': Object.freeze({
     'lil-boy-reactivity': 'User-owned strength of shared musical and mood contributions; never self-modulated.',
   }),

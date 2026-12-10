@@ -117,7 +117,7 @@ describe('FINAL BOSS scripted preview (synthetic commands, no music)', () => {
 describe('FINAL BOSS controls and artboard', () => {
   it('falls back to the authored defaults and clamps hostile values', () => {
     const defaults = readFinalBossControls(() => undefined)
-    expect(defaults.intensity).toBe(0.75); expect(defaults.motion).toBe(0.65); expect(defaults.previewCombat).toBe(true); expect(defaults.previewMove).toBe('cycle')
+    expect(defaults.intensity).toBe(0.75); expect(defaults.motion).toBe(0.65); expect(defaults.previewCombat).toBe(false); expect(defaults.musicReactivity).toBe(0.75); expect(defaults.pattern).toBe('lock-on'); expect(defaults.previewMove).toBe('cycle')
     const hostile = readFinalBossControls(name => (name === 'previewMove' ? 'nonsense' : name === 'playerScale' ? 9 : name === 'bossScale' ? -4 : name === 'glow' ? Number.NaN : 'x'))
     expect(hostile.previewMove).toBe('cycle')
     expect(hostile.playerScale).toBe(FINAL_BOSS_CONTROL_RANGES.playerScale.max)

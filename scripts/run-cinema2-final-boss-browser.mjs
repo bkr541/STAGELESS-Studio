@@ -6,8 +6,10 @@ import path from 'node:path'
 import { chromium } from '@playwright/test'
 import sharp from 'sharp'
 
-// FINAL BOSS phase 2 evidence: real native output of the deterministic encounter captured at exact simulation times, plus the phase 1 regression
-// (controls, aspect fit, static off, motion, lifecycle and independence checks). The clock is virtual; no track is ever loaded.
+// FINAL BOSS phase 3 evidence: real native output of the deterministic encounter captured at exact simulation times (the hidden development preview), the
+// phase 1 regression (controls, aspect fit, static off, motion, lifecycle and independence checks), and the music wiring: explicit synthetic upstream frames
+// go through the real shared choreography into the module, and every accepted or ignored intent is logged with its id and timestamp. The clock is virtual;
+// no real track is loaded, so this is NOT evidence about a real song.
 const port = 48600 + process.pid % 1000
 const url = `http://127.0.0.1:${port}/src/test/browser/cinema2-final-boss.html`
 const output = path.resolve('artifacts/cinema2-final-boss')
@@ -38,7 +40,7 @@ try {
   const different = (a, b) => a.length !== b.length || a.some((value, index) => value !== b[index])
   const diffCount = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 3) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) n += 1; return n }
   const shot = async (name, sec) => { const png = await decode(await api('captureAt', sec)); await writeFile(path.join(output, `${name}.png`), png); return raw(png) }
-  /** Starts a fresh encounter running `move`: Preview Combat off then on rebuilds it while the virtual clock is held, so its time is 0 right now. */
+  /** Starts a fresh development-preview encounter running `move` (the hidden switch, off by default): off then on rebuilds it, so its time is 0 right now. */
   let origin = 0
   const restart = async move => { await api('set', 'previewCombat', false); await api('set', 'previewMove', move); await api('set', 'previewCombat', true); origin = await api('clockSec') }
   /** A capture `sim` simulated seconds after the last restart (the simulation time and the virtual clock advance together). */
@@ -151,11 +153,11 @@ try {
   await api('set', 'playerScale', 1.25); await api('set', 'bossScale', 0.75); await shot('scale-max-player-min-boss', origin + BEAM)
   await writeFile(path.join(output, 'control-pixel-differences.json'), JSON.stringify(sizes, null, 2))
 
-  // 5. The reserved permissions are stored but change nothing (same demo time, only the permissions differ).
+  // 5. Auto Performance is reserved and BPM Sync only gates music grid events: with no source neither changes the preview (same demo time).
   await api('reset'); await restart('beam')
   const permBase = await at('perm-base', BEAM)
   await api('set', 'bpmSync', false); await api('set', 'autoPerformance', true)
-  assert(!different(permBase, await shot('perm-changed', origin + BEAM)), 'BPM Sync and Auto Performance must not change the preview yet')
+  assert(!different(permBase, await shot('perm-changed', origin + BEAM)), 'BPM Sync (no source) and Auto Performance must not change the preview')
   assert.match(await api('saved'), /final-boss-auto-performance/)
   await api('reset')
 
@@ -163,8 +165,77 @@ try {
   await api('showInspector', true); await api('settle', 8)
   await page.screenshot({ path: path.join(output, 'design-tab.png') })
   const labels = await page.locator('aside:last-of-type').innerText()
-  for (const text of ['Master Controls', 'Design', 'Effects', 'Palette', 'Characters', 'Arena', 'Preview', 'Preview Combat', 'Player Scale', 'Preview Move']) assert(labels.toLowerCase().includes(text.toLowerCase()), `Design tab must show "${text}"`)
+  for (const text of ['Master Controls', 'Design', 'Effects', 'Palette', 'Music Reactivity', 'Combat', 'Pattern', 'Beam Width', 'Projectile Amount', 'Characters', 'Arena', 'Player Scale']) assert(labels.toLowerCase().includes(text.toLowerCase()), `Design tab must show "${text}"`)
+  // The Phase 1 preview is a development fixture: no inspector control exposes it any more.
+  for (const text of ['Preview Move', 'Preview Combat', 'Development Preview', 'Combat Intent']) assert(!labels.toLowerCase().includes(text.toLowerCase()), `Design tab must not show "${text}"`)
   await api('showInspector', false)
+
+  // 6b. Music wiring (explicit synthetic upstream frames through the real choreography; the virtual clock steps 100 ms per visual frame).
+  await api('reset')
+  const inspect = async () => (await api('status')).modules.modules.find(entry => entry.inspection)?.inspection
+  const run = async sec => decode(await api('captureAt', (await api('clockSec')) + sec))
+  const neutralInspection = await inspect()
+  assert.equal(neutralInspection.source, 'neutral'); assert.equal(neutralInspection.phase, null); assert.equal(neutralInspection.intents.received, 0)
+  await api('music', { active: true, track: 'review-a', level: 0.6 })
+  await run(0.5)
+  const live = await inspect()
+  assert.equal(live.source, 'music'); assert.equal(live.mode, 'live'); assert.equal(live.bossHp, 100)
+  const musicIdle = await raw(await run(0.2)); await writeFile(path.join(output, 'music-idle.png'), await decode(await api('captureAt', await api('clockSec'))))
+  // A kick: the beam fires and HP drops. Capture during the exchange and after the recovery.
+  await api('play', 'kick'); await run(0.1)
+  const kicked = await inspect()
+  assert.equal(kicked.intents.accepted, live.intents.accepted + 1, 'a kick must be accepted exactly once')
+  assert.equal(kicked.log.at(-1).kind, 'kick'); assert.equal(kicked.log.at(-1).outcome, 'accepted')
+  let busiest = 0
+  for (const [name, sec] of [['music-kick-a', 0.1], ['music-kick-b', 0.2], ['music-kick-c', 0.2]]) { const png = await run(sec); await writeFile(path.join(output, `${name}.png`), png); busiest = Math.max(busiest, diffCount(musicIdle, await raw(png))) }
+  assert(busiest > 1500, 'a music kick must visibly change the picture (beam, ring, damage)')
+  await run(1.2)
+  const afterKick = await inspect()
+  assert(afterKick.bossHp < 100, 'the accepted kick must have damaged the boss'); assert.equal(afterKick.intents.accepted, kicked.intents.accepted)
+  // A snare answers with the boss counter; a drop is a critical; both are logged.
+  await api('play', 'snare'); await run(0.3); await writeFile(path.join(output, 'music-snare.png'), await run(0.1))
+  await run(1.5); await api('play', 'drop'); await run(0.3); await writeFile(path.join(output, 'music-drop.png'), await run(0.2))
+  const fought = await inspect()
+  assert(fought.log.some(entry => entry.kind === 'snare' && entry.outcome === 'accepted'), 'the snare must reach the encounter')
+  assert(fought.log.some(entry => entry.kind === 'drop' && entry.outcome === 'accepted'), 'the drop must reach the encounter')
+  // Rhythm accents never hurt: a run of beats, downbeats and transients leaves HP alone.
+  await run(1.5)
+  const rhythmBefore = await inspect()
+  await api('play', 'beat', 'downbeat', 'transient', 'bar', 'phrase'); await run(0.8)
+  const rhythmAfter = await inspect()
+  assert.equal(rhythmAfter.bossHp, rhythmBefore.bossHp, 'rhythm accents must never damage the boss')
+  assert(rhythmAfter.intents.cosmetic > rhythmBefore.intents.cosmetic, 'rhythm accents must be handled as cosmetics')
+  // Pause: nothing advances, the kick that arrives during the pause is discarded and never replayed on resume.
+  const beforePause = await inspect()
+  await api('music', { paused: true }); await run(0.3); await api('play', 'kick'); await run(1)
+  const pausedInspection = await inspect()
+  assert.equal(pausedInspection.mode, 'paused'); assert.equal(pausedInspection.simTime, beforePause.simTime); assert.equal(pausedInspection.bossHp, beforePause.bossHp)
+  await api('music', { paused: false }); await run(1)
+  assert.equal((await inspect()).intents.accepted, beforePause.intents.accepted, 'a kick during a pause must not be replayed on resume')
+  // Silence: events are ignored with a reason, the arena keeps running.
+  //     The choreography's not-silent gate normally stops the event before it reaches the module; the module's own silence guard is the second line.
+  const beforeSilence = await inspect()
+  await api('music', { level: 0 }); await run(0.4); await api('play', 'kick'); await run(0.2)
+  const silent = await inspect()
+  assert.equal(silent.mode, 'silent'); assert.equal(silent.intents.accepted, beforeSilence.intents.accepted, 'a kick in silence must not attack')
+  assert(!silent.log.slice(beforeSilence.log.length).some(entry => entry.kind === 'kick' && entry.outcome === 'accepted'))
+  await api('music', { level: 0.6 }); await run(0.4)
+  // Music Reactivity 0 ignores every event.
+  await api('set', 'musicReactivity', 0); await run(0.2); await api('play', 'kick'); await run(0.2)
+  assert.equal((await inspect()).log.at(-1).reason, 'Music Reactivity is zero')
+  await api('set', 'musicReactivity', 0.75); await run(0.2)
+  // Seek and track change both start a fresh boss at the new position.
+  const beforeSeek = await inspect()
+  await api('music', { seek: 90 }); await run(0.3)
+  const seeked = await inspect()
+  assert(seeked.epoch > beforeSeek.epoch, 'a seek must start a new encounter'); assert.equal(seeked.bossHp, 100)
+  await api('music', { track: 'review-b' }); await run(0.3)
+  const switched = await inspect()
+  assert(switched.epoch > seeked.epoch, 'a track change must start a new encounter'); assert.equal(switched.bossHp, 100)
+  // Removing the source returns to the neutral arena.
+  await api('music', { active: false }); await run(0.4)
+  assert.equal((await inspect()).source, 'neutral')
+  await writeFile(path.join(output, 'music-intents.json'), JSON.stringify({ note: 'Explicit synthetic upstream frames, not a real track.', final: await inspect(), seeked: seeked.log, silent: silent.log.slice(-3) }, null, 2))
 
   // 7. Re-entry keeps authored settings; disposal releases every lease.
   await api('set', 'bossScale', 0.9)
@@ -173,5 +244,5 @@ try {
   const final = await api('dispose')
   assert.equal(final.resources.activeLeaseCount, 0, 'GPU leases must be released'); assert.deepEqual(errors, [])
   await writeFile(path.join(output, 'lifecycle.json'), JSON.stringify({ final, neutralBytes: neutral.length, failedRequests }, null, 2))
-  console.log(`FINAL BOSS phase 2 captures: ${output}`)
+  console.log(`FINAL BOSS phase 3 captures: ${output}`)
 } finally { await browser?.close(); server.kill() }
