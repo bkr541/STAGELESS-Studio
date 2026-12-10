@@ -855,7 +855,7 @@ export function AiLyricExtractor({
         {extractionSourceMode === 'vocal_reference' && onRequestVocalReferenceUpload && (
           <div className="lmv-field">
             <label className="lmv-field-label">Add Vocal Track</label>
-            <IconChipButton disabled={active} onClick={onRequestVocalReferenceUpload}>
+            <IconChipButton labeled disabled={active} onClick={onRequestVocalReferenceUpload}>
               Upload through User Media
             </IconChipButton>
             <span className="lmv-parse-next-hint">The upload is saved as normal audio and returned here as the transcription source.</span>
@@ -958,7 +958,7 @@ export function AiLyricExtractor({
       </Collapsible>
 
       {!active && (!job || job.status === 'completed') && (
-        <IconChipButton tone="primary" className="lmv-extract-btn" disabled={loading || actionBusy || !browserOnline || sourceSelectionInvalid} onClick={() => { void handleStart() }}>
+        <IconChipButton labeled tone="primary" className="lmv-extract-btn" disabled={loading || actionBusy || !browserOnline || sourceSelectionInvalid} onClick={() => { void handleStart() }}>
           {actionBusy
             ? localPreparation ? LOCAL_PREPARATION_LABELS[localPreparation.stage] : 'Starting…'
             : job?.status === 'completed' ? 'Extract Another Draft Version' : 'Start Automatic Extraction'}
@@ -991,7 +991,7 @@ export function AiLyricExtractor({
             </div>
           )}
           <div className="lmv-import-actions">
-            <IconChipButton onClick={() => { void handleCancel() }}>Cancel Preparation</IconChipButton>
+            <IconChipButton labeled onClick={() => { void handleCancel() }}>Cancel Preparation</IconChipButton>
           </div>
         </div>
       )}
@@ -1028,20 +1028,20 @@ export function AiLyricExtractor({
           )}
           {active && (
             <div className="lmv-import-actions">
-              <IconChipButton disabled={actionBusy} onClick={() => { void handleCancel() }}>Cancel</IconChipButton>
+              <IconChipButton labeled disabled={actionBusy} onClick={() => { void handleCancel() }}>Cancel</IconChipButton>
             </div>
           )}
           {active && jobStalled && (
             <DrawerNotice tone="warning" role="status" title="Extraction paused" subject={noticeObject('Track', selectedTrack?.title || selectedTrack?.fileName, selectedTrack?.dbId)}>
               This extraction has not changed for a while. Background polling is paused to avoid unnecessary traffic.
               <div className="lmv-import-actions">
-                <IconChipButton onClick={() => setPollRefreshNonce(value => value + 1)}>Refresh status</IconChipButton>
+                <IconChipButton labeled onClick={() => setPollRefreshNonce(value => value + 1)}>Refresh status</IconChipButton>
               </div>
             </DrawerNotice>
           )}
           {canRetry && (
             <div className="lmv-import-actions">
-              <IconChipButton tone="primary" disabled={actionBusy || !browserOnline} onClick={() => { void handleRetry() }}>
+              <IconChipButton labeled tone="primary" disabled={actionBusy || !browserOnline} onClick={() => { void handleRetry() }}>
                 {actionBusy ? 'Retrying…' : 'Retry Extraction'}
               </IconChipButton>
             </div>
@@ -1085,7 +1085,7 @@ export function AiLyricExtractor({
 
           <div className="lmv-import-actions">
             {!document.isActive && (
-              <IconChipButton onClick={() => { void onActivateCompletedDraft(document.id) }}>Activate This Version</IconChipButton>
+              <IconChipButton labeled onClick={() => { void onActivateCompletedDraft(document.id) }}>Activate This Version</IconChipButton>
             )}
           </div>
         </>

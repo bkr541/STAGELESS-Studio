@@ -64,7 +64,7 @@ export function LyricWordTimingEditor({
     <div ref={rootRef} className="lyric-word-editor">
       {invalidWords.length > 0 && (
         <div className="rv-ctrl-action-row">
-            <IconChipButton
+            <IconChipButton labeled
               onClick={() => {
                 // Drop the malformed timing, then route through canonical repair
                 // so the word ends re-timed inside a valid cue rather than left

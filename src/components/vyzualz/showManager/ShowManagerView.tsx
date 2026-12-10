@@ -762,8 +762,8 @@ function NewShowDialog({ copySource = null, onClose }: NewShowDialogProps) {
 
           {submitError && <p className="sm-canvas-form-error" role="alert">{submitError}</p>}
           <div className="sm-canvas-dialog-actions">
-            <IconChipButton type="button" onClick={onClose} disabled={submitting}>Cancel</IconChipButton>
-            <IconChipButton type="submit" tone="primary" disabled={!canCreate}>{submitting ? 'Creating…' : (copyMode ? 'Create Copy' : 'Create Show')}</IconChipButton>
+            <IconChipButton labeled type="button" onClick={onClose} disabled={submitting}>Cancel</IconChipButton>
+            <IconChipButton labeled type="submit" tone="primary" disabled={!canCreate}>{submitting ? 'Creating…' : (copyMode ? 'Create Copy' : 'Create Show')}</IconChipButton>
           </div>
         </form>
       </div>

@@ -150,47 +150,6 @@ function OverviewStrip({ durationSec, peaks, loading, cues, viewport, focusSec, 
   </div>
 }
 
-export function DetailsPopover({ track, anchorRef, onSave, onClose }: {
-  track: LyricManagerTrack
-  anchorRef: RefObject<HTMLElement>
-  onSave(patch: SavedAudioMetadataPatch): Promise<boolean>
-  onClose(): void
-}) {
-  const [title, setTitle] = useState(track.title)
-  const [artist, setArtist] = useState(track.artist ?? '')
-  const [genre, setGenre] = useState(track.genre ?? '')
-  const [bpm, setBpm] = useState<number | ''>(track.bpm ?? '')
-  const [key, setKey] = useState(track.musicalKey ?? '')
-  const [saving, setSaving] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const dirty = title.trim() !== track.title || (artist.trim() || null) !== track.artist || (genre.trim() || null) !== track.genre
-    || (bpm === '' ? null : bpm) !== track.bpm || (key.trim() || null) !== track.musicalKey
-  const save = async () => {
-    if (!title.trim()) return
-    setSaving(true)
-    setFailed(false)
-    const saved = await onSave({ title: title.trim(), artist: artist.trim() || null, genre: genre.trim() || null, bpm: bpm === '' ? null : bpm, musicalKey: key.trim() || null })
-    setSaving(false)
-    if (saved) onClose()
-    else setFailed(true)
-  }
-  return <InfoPopover open anchorRef={anchorRef} width={320} placement="below" align="end" showBackdrop={false} title="Track Details"
-    onOpenChange={open => { if (!open) onClose() }}
-    footer={<div className="tmv-popover-actions">
-      <IconChipButton tone="primary" onClick={() => void save()} disabled={!dirty || saving || !title.trim()}>{saving ? 'Saving…' : 'Save'}</IconChipButton>
-      <IconChipButton onClick={onClose} disabled={saving}>Cancel</IconChipButton>
-    </div>}>
-    <div className="tmv-details-form">
-      <TextInputRow id="tmv-title" label="Title" value={title} onChange={setTitle} maxLength={200} />
-      <TextInputRow id="tmv-artist" label="Artist" value={artist} onChange={setArtist} maxLength={200} />
-      <TextInputRow id="tmv-genre" label="Genre" value={genre} onChange={setGenre} maxLength={100} />
-      <NumberInputRow id="tmv-bpm" label="BPM" value={bpm} min={40} max={260} step={0.01} onChange={value => setBpm(value)} onEmpty={() => setBpm('')} />
-      <TextInputRow id="tmv-key" label="Key" value={key} onChange={setKey} maxLength={8} />
-      {failed && <p className="tmv-popover-error" role="alert">The details could not be saved. Try again.</p>}
-    </div>
-  </InfoPopover>
-}
-
 interface Props {
   track: LyricManagerTrack
   durationMs: number

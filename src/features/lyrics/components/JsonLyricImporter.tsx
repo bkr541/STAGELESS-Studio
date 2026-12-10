@@ -156,12 +156,12 @@ export function JsonLyricImporter({ onImportToDraft }: Props) {
       />
 
       <div className="lmv-import-actions">
-        <IconChipButton
+        <IconChipButton labeled
           onClick={handleValidate}
         >
           {result ? 'Re-validate' : 'Validate'}
         </IconChipButton>
-        <IconChipButton
+        <IconChipButton labeled
           tone="primary"
           disabled={!canImport}
           onClick={() => {

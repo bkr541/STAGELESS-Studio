@@ -122,7 +122,7 @@ export function LyricPresentationControls({
   const effectPreset = effectPresetFor(effects, allowInherit)
   const resetAction = (active: boolean, onClear: (() => void) | undefined, label: string) => (
     allowInherit && active && onClear
-      ? <div className="rv-ctrl-action-row"><IconChipButton onClick={onClear}>{label}</IconChipButton></div>
+      ? <div className="rv-ctrl-action-row"><IconChipButton labeled onClick={onClear}>{label}</IconChipButton></div>
       : null
   )
 

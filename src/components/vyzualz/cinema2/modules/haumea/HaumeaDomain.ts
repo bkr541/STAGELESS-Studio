@@ -1,7 +1,7 @@
 import { cinema2StableId, type Cinema2ModuleTypeId } from '../../contracts/Cinema2NativePresetManifest';
 export const HAUMEA_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('haumea-native');
 export const HAUMEA_ASSET_ID = 'cinema2-haumea';
-export const HAUMEA_PALETTE = { background: [.002, .004, .009, 1], key: [1, .98, .94, 1], rim: [.6, .78, 1, 1], ring: [.83, .9, 1, 1], stars: [.72, .82, 1, 1] } as const;
+export const HAUMEA_PALETTE = { background: [0, 0, 0, 1], key: [.94, .97, 1, 1], rim: [.72, .83, 1, 1], bounce: [1, .26, .09, 1], ring: [.96, .98, 1, 1], stars: [.72, .82, 1, 1] } as const;
 export const HAUMEA_PATTERNS = [
     { value: 'axial-drift', label: 'Axial Drift' }, { value: 'ring-sweep', label: 'Ring Sweep' },
     { value: 'lunar-relay', label: 'Lunar Relay' }, { value: 'polar-turn', label: 'Polar Turn' },

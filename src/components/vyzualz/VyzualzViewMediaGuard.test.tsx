@@ -217,7 +217,7 @@ describe('Lyric Manager unsaved guard (unchanged)', () => {
 
     expect(has('lyric-manager')).toBe(true)
     expect(has('media-manager')).toBe(false)
-    expect(document.body.textContent).toContain('Unsaved lyric changes')
+    expect(document.body.textContent).toContain('Unsaved changes')
     expect(document.querySelector('.dv-confirm-dialog')).toBeNull()
 
     await press('Discard')

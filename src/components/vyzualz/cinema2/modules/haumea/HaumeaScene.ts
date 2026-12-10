@@ -82,8 +82,8 @@ export class HaumeaScene {
                 material.transparent = true;
                 material.depthWrite = false;
                 material.sizeAttenuation = true;
-                material.onBeforeCompile = shader => { Object.assign(shader.uniforms, this.uniforms); shader.vertexShader = 'varying float vHaumeaAngle;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHaumeaAngle=atan(position.z,position.x);'); shader.fragmentShader = 'varying float vHaumeaAngle;uniform float haumeaPhase,haumeaSweep,haumeaFocus,haumeaRing;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfloat sector=pow(.5+.5*cos(vHaumeaAngle-haumeaPhase),mix(2.0,24.0,haumeaFocus));diffuseColor.rgb*=haumeaRing*(.55+haumeaSweep*sector*2.8);'); };
-                material.customProgramCacheKey = () => 'haumea-ring-sector-v1';
+                material.onBeforeCompile = shader => { Object.assign(shader.uniforms, this.uniforms); shader.vertexShader = 'varying float vHaumeaAngle;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHaumeaAngle=atan(position.z,position.x);'); shader.fragmentShader = 'varying float vHaumeaAngle;uniform float haumeaPhase,haumeaSweep,haumeaFocus,haumeaRing;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfloat sector=pow(.5+.5*cos(vHaumeaAngle-haumeaPhase),mix(2.0,24.0,haumeaFocus));float glint=.88+.12*sin(vHaumeaAngle*137.0+haumeaPhase*.7);\nfloat pointRadius=length(gl_PointCoord-vec2(.5))*2.0;\ndiffuseColor.a*=1.0-smoothstep(.18,1.0,pointRadius);\ndiffuseColor.rgb*=haumeaRing*glint*(7.5+haumeaSweep*sector*4.0);'); };
+                material.customProgramCacheKey = () => 'haumea-ring-ice-glints-v2';
                 material.needsUpdate = true;
             }
         });
@@ -115,15 +115,15 @@ export class HaumeaScene {
             const delta = Math.max(0, Math.min(1, p.phase - this.lastPhase)) * movement;
             this.phase += delta;
             this.starPhase += delta * .003 * n('star-drift', .5);
-            this.clipTime += delta * .5 * n('animation-speed', 1, 0, 2) * (1 + .15 * (r.bass ?? 0) + .1 * (r.energy ?? 0));
+            this.clipTime += delta * .5 * n('animation-speed', .25, 0, 2) * (1 + .15 * (r.bass ?? 0) + .1 * (r.energy ?? 0));
         }
         this.lastPhase = p.phase;
         const program = p.program;
         this.program = program;
-        this.animation?.sync(this.clipTime);
+        this.animation?.sync(this.clipTime + .72);
         const intensity = n('intensity', 1, 0, 2) * (1 - .9 * (p.response.silence ?? 0)), build = r.build ?? 0, drop = r.drop ?? 0, kick = r.kick ?? 0, snare = r.snare ?? 0;
         this.root.visible = intensity > 0;
-        this.root.rotation.set(Math.sin(this.phase * .065) * program.tilt * this.poseGain, Math.sin(this.phase * .025) * .08 * this.poseGain, Math.sin(this.phase * .05) * program.roll * this.poseGain);
+        this.root.rotation.set(Math.sin(this.phase * .065) * program.tilt * this.poseGain, Math.sin(this.phase * .025) * .08 * this.poseGain, .35 + Math.sin(this.phase * .05) * program.roll * this.poseGain);
         this.root.position.y = Math.sin(this.phase * .035) * .035 * this.poseGain;
         for (const surface of this.surfaces) {
             const relay = surface.moon ? (surface.moon === 1 ? .5 + .5 * Math.sin(this.phase * Math.PI * .5) : .5 - .5 * Math.sin(this.phase * Math.PI * .5)) * program.relay : 0;
@@ -132,21 +132,21 @@ export class HaumeaScene {
             surface.material.emissiveIntensity = surface.emission;
             if (surface.moon) {
                 surface.material.emissive.copy(surface.color);
-                surface.material.emissiveIntensity = n('moon-light', .45, 0, 1.5) * intensity * (.08 + .22 * relay + .1 * (surface.moon === 1 ? kick : snare));
+                surface.material.emissiveIntensity = n('moon-light', .12, 0, 1.5) * intensity * (.08 + .22 * relay + .1 * (surface.moon === 1 ? kick : snare));
             }
         }
         if (this.ring && this.ringMaterial) {
             const color = p.color('ring');
-            this.ring.visible = n('ring-light', .7, 0, 2) > 0 && intensity > 0;
-            this.ringMaterial.size = n('ring-size', .008, .003, .02);
+            this.ring.visible = n('ring-light', 1.15, 0, 2) > 0 && intensity > 0;
+            this.ringMaterial.size = n('ring-size', .0035, .001, .02);
             this.ringMaterial.color.setRGB(color[0]!, color[1]!, color[2]!, this.lib.THREE.SRGBColorSpace);
             this.ring.geometry.setDrawRange(0, Math.min(this.sourcePoints, quality === 'low' ? 18000 : quality === 'medium' ? 36000 : this.sourcePoints));
             this.uniforms.haumeaPhase!.value = this.phase * .35;
             this.uniforms.haumeaSweep!.value = n('ring-sweep', .65) * program.sweep * (1 + .5 * build);
             this.uniforms.haumeaFocus!.value = Math.min(1, program.focus + build * .2);
-            this.uniforms.haumeaRing!.value = n('ring-light', .7, 0, 2) * intensity * (1 + .25 * kick + .35 * snare + .6 * drop + .12 * (r.high ?? 0) + .2 * (r.impact ?? 0) + .12 * (r.downbeat ?? 0) + .08 * (r.phrase ?? 0) + .2 * program.solar);
+            this.uniforms.haumeaRing!.value = n('ring-light', 1.15, 0, 2) * intensity * (1 + .25 * kick + .35 * snare + .6 * drop + .12 * (r.high ?? 0) + .2 * (r.impact ?? 0) + .12 * (r.downbeat ?? 0) + .08 * (r.phrase ?? 0) + .2 * program.solar);
         }
-        const starColor = p.color('stars'), count = Math.min(quality === 'low' ? 96 : quality === 'medium' ? 256 : 512, Math.round(n('star-count', 320, 0, 512)));
+        const starColor = p.color('stars'), count = Math.min(quality === 'low' ? 96 : quality === 'medium' ? 256 : 512, Math.round(n('star-count', 0, 0, 512)));
         this.stars.geometry.setDrawRange(0, count);
         this.stars.visible = count > 0 && n('star-light', .55) > 0 && intensity > 0;
         this.stars.material.color.setRGB(starColor[0]!, starColor[1]!, starColor[2]!, this.lib.THREE.SRGBColorSpace);

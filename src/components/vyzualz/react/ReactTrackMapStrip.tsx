@@ -878,8 +878,8 @@ export function EditSectionForm({
 
 
           <div className="rv-form-actions rv-form-actions--end">
-            <IconChipButton onClick={onCancel}>Cancel</IconChipButton>
-            <IconChipButton tone="primary" onClick={handleSave} disabled={!isValid}>
+            <IconChipButton labeled onClick={onCancel}>Cancel</IconChipButton>
+            <IconChipButton labeled tone="primary" onClick={handleSave} disabled={!isValid}>
               Save Changes
             </IconChipButton>
           </div>
@@ -1038,8 +1038,8 @@ export function EditSectionForm({
 
       <div className="rv-form-actions">
         <span className="rv-section-source-badge">{sourceBadgeText}</span>
-        <IconChipButton onClick={onCancel}>Cancel</IconChipButton>
-        <IconChipButton tone="primary" onClick={handleSave} disabled={!isValid}>
+        <IconChipButton labeled onClick={onCancel}>Cancel</IconChipButton>
+        <IconChipButton labeled tone="primary" onClick={handleSave} disabled={!isValid}>
           Save Changes
         </IconChipButton>
         {isEdited && onRestore && (

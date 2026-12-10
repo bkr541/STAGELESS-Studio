@@ -13,6 +13,7 @@ import type { AppPageId } from '../../stores/pageActivityStore'
 import { useRekordboxLinkRuntime } from '../../features/stagelessLink/rekordboxLinkStore'
 import { RekordboxSyncPrompt } from '../../features/rekordboxLibrary/RekordboxSyncPrompt'
 import { UnsavedLyricChangesDialog } from '../../features/lyrics/components/UnsavedLyricChangesDialog'
+import { useTrackDetailsGuard } from '../../features/trackManager/trackDetails'
 import { UnsavedMediaChangesDialog } from './media/UnsavedMediaChangesDialog'
 import { selectMediaEditNeedsGuard, useMediaEditStore } from '../../stores/mediaEditStore'
 import { VyzualzSidebar } from './VyzualzSidebar'
@@ -114,7 +115,8 @@ export function VyzualzView({ initialAppView = DEFAULT_PERFORMANCE_VIEW }: Props
       : DEFAULT_PERFORMANCE_VIEW)
   const [pendingAppView, setPendingAppView] = useState<AppView | null>(null)
   const [lyricNavigationIntent, setLyricNavigationIntent] = useState<LyricManagerNavigationIntent | null>(null)
-  const lyricEditorDirty = useLyricsStore(state => state.editorDirty)
+  const trackDetailsDirty = useTrackDetailsGuard(state => state.dirty)
+  const lyricEditorDirty = useLyricsStore(state => state.editorDirty) || trackDetailsDirty
   const lyricEditorSaving = useLyricsStore(state => state.isSaving)
   const modelEditorNeedsGuard = useModelEditorStore(selectModelEditorNeedsGuard)
   const imageEditorNeedsGuard = useMediaEditStore(selectMediaEditNeedsGuard)
@@ -274,20 +276,27 @@ export function VyzualzView({ initialAppView = DEFAULT_PERFORMANCE_VIEW }: Props
       <UnsavedLyricChangesDialog
         open={pendingAppView !== null}
         busy={lyricEditorSaving}
-        message="Save your lyric edits before leaving Track Manager?"
+        message="Save your changes before leaving Track Manager?"
         onCancel={() => setPendingAppView(null)}
         onDiscard={() => {
           const next = pendingAppView
+          useTrackDetailsGuard.getState().discard?.()
           useLyricsStore.getState().markEditorDirty(false)
           finishPendingNavigation(next)
         }}
         onSave={() => {
           const next = pendingAppView
-          void useLyricsStore.getState().saveActiveLyricDocument().then(result => {
-            if (!result?.ok || !next) return
+          void (async () => {
+            const details = useTrackDetailsGuard.getState()
+            if (details.dirty && !(await details.save?.())) return
+            if (useLyricsStore.getState().editorDirty) {
+              const result = await useLyricsStore.getState().saveActiveLyricDocument()
+              if (!result?.ok) return
+            }
+            if (!next) return
             useLyricsStore.getState().markEditorDirty(false)
             finishPendingNavigation(next)
-          })
+          })()
         }}
       />
     </>

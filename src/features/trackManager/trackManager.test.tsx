@@ -172,19 +172,20 @@ describe('TrackInfoPanel', () => {
   let root: Root
   let host: HTMLDivElement
   const track = { ...rekordboxTrackToManagerTrack(rb({})), dbId: 'uploaded-1', id: 'audio-uploaded-1', isRekordbox: true } as LyricManagerTrack
-  const onSaveDetails = vi.fn(async () => true)
-  const fields = [{ label: 'Title', value: 'Reverie', wide: true }, { label: 'BPM', value: 114.26 }, { label: 'Uploaded', value: false }, { label: 'Key', value: null }]
+  const onChange = vi.fn()
+  const draft = { title: 'Reverie', artist: '', genre: '', bpm: '114.26', musicalKey: '' }
+  const fields = [{ label: 'Title', value: 'Reverie', wide: true, edit: 'title' as const }, { label: 'BPM', value: 114.26, edit: 'bpm' as const }, { label: 'Uploaded', value: false }, { label: 'Key', value: null }]
 
   beforeEach(() => {
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
-    onSaveDetails.mockClear()
+    onChange.mockClear()
   })
   afterEach(async () => { await act(async () => root.unmount()); host.remove() })
 
   const renderInfo = (patch: Partial<React.ComponentProps<typeof TrackInfoPanel>> = {}) => act(async () => root.render(
-    <TrackInfoPanel track={track} fields={fields} onSaveDetails={onSaveDetails} {...patch} />,
+    <TrackInfoPanel track={track} fields={fields} {...patch} />,
   ))
 
   it('lays the facts out as a Track Info group of read-only fields, like Scene Info, and renders nothing with no track', async () => {
@@ -201,12 +202,22 @@ describe('TrackInfoPanel', () => {
     expect(host.textContent).toBe('')
   })
 
-  it('edits details in a popover only for uploaded tracks', async () => {
-    await renderInfo()
-    const edit = [...host.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === 'Edit Details')!
-    await act(async () => edit.click())
-    expect(document.body.querySelector('#tmv-title')).toBeTruthy()
-    await renderInfo({ onSaveDetails: undefined })
+  it('edits the saved details in place, with no Edit Details button, and keeps Rekordbox-only tracks read-only', async () => {
+    await renderInfo({ details: { draft, onChange } })
     expect([...host.querySelectorAll('button')].some(button => button.textContent === 'Edit Details')).toBe(false)
+    const title = host.querySelector<HTMLInputElement>('#tmv-info-title')!
+    expect(title.readOnly).toBe(false)
+    expect(title.value).toBe('Reverie')
+    expect(host.querySelector<HTMLInputElement>('#tmv-info-bpm')?.value).toBe('114.26')
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(title, 'Reverie II')
+      title.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(onChange).toHaveBeenCalledWith('title', 'Reverie II')
+    // Source, Length, Uploaded and the cue counts are not editable.
+    const values = new Map([...host.querySelectorAll('.pmv-info-grid .rv-ctrl-row')].map(row => [row.querySelector('label')?.textContent, row.querySelector<HTMLInputElement>('input')]))
+    expect(values.get('Uploaded')?.readOnly).toBe(true)
+    await renderInfo()
+    expect(host.querySelector('#tmv-info-title')).toBeNull()
   })
 })

@@ -73,7 +73,7 @@ export function LyricTrackMetaHeader({
 
             <div className="lmv-track-meta-controls">
               {!selectedTrackLoaded && (
-                <IconChipButton className="lmv-track-meta-load" onClick={onLoadTrack} disabled={loading}>
+                <IconChipButton labeled className="lmv-track-meta-load" onClick={onLoadTrack} disabled={loading}>
                   {loading ? 'Loading…' : 'Load deck'}
                 </IconChipButton>
               )}
@@ -97,7 +97,7 @@ export function LyricTrackMetaHeader({
             </div>
 
             {!selectedTrackLoaded && (
-              <IconChipButton className="lmv-track-meta-load" onClick={onLoadTrack} disabled={loading}>
+              <IconChipButton labeled className="lmv-track-meta-load" onClick={onLoadTrack} disabled={loading}>
                 {loading ? 'Loading…' : 'Load deck'}
               </IconChipButton>
             )}

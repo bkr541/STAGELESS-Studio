@@ -38,6 +38,7 @@ import { ApplicationHeaderControls } from '../../components/vyzualz/layout/Appli
 import { LyricTrackBrowser } from './components/LyricTrackBrowser'
 import { TrackOverviewWorkstation, toOverviewCues, formatTrackDuration } from '../trackManager/TrackOverviewWorkstation'
 import { TrackInfoPanel, type TrackInfoField } from '../trackManager/TrackInfoPanel'
+import { draftFromTrack, draftToPatch, isDraftDirty, useTrackDetailsGuard, type TrackDetailsDraft, type TrackDetailsField } from '../trackManager/trackDetails'
 import {
   collapseDuplicateTracks,
   fetchRekordboxLibraryTracks,
@@ -892,9 +893,11 @@ export function LyricManagerView({
     [loadLyricDocument, prepareTrackDraft, setError],
   )
 
+  // Unsaved Info-tab edits guard the same moves lyric edits do; the latest value is mirrored here for these callbacks.
+  const detailsDirtyRef = useRef(false)
   const requestTransition = useCallback(
     (message: string, action: () => void | Promise<void>) => {
-      if (!useLyricsStore.getState().editorDirty) {
+      if (!useLyricsStore.getState().editorDirty && !detailsDirtyRef.current) {
         void action()
         return
       }
@@ -2155,12 +2158,12 @@ export function LyricManagerView({
       ? (selectedRekordbox.sources.length ? `Rekordbox · ${selectedRekordbox.sources.join(', ')}` : 'Rekordbox')
       : 'Uploaded'
     return [
-      { label: 'Title', value: displayTrack.title, wide: true },
-      { label: 'Artist', value: displayTrack.artist || null, wide: true },
-      { label: 'Genre', value: displayTrack.genre || null },
+      { label: 'Title', value: displayTrack.title, wide: true, edit: 'title' },
+      { label: 'Artist', value: displayTrack.artist || null, wide: true, edit: 'artist' },
+      { label: 'Genre', value: displayTrack.genre || null, edit: 'genre' },
       { label: 'Source', value: source },
-      { label: 'BPM', value: bpm ? Math.round(bpm * 100) / 100 : null },
-      { label: 'Key', value: key || null },
+      { label: 'BPM', value: bpm ? Math.round(bpm * 100) / 100 : null, edit: 'bpm' },
+      { label: 'Key', value: key || null, edit: 'musicalKey' },
       { label: 'Length', value: durationSec > 0 ? formatTrackDuration(durationSec) : null },
       { label: 'Uploaded', value: !selectedRekordboxOnly },
       { label: 'Hot Cues', value: hot },
@@ -2181,16 +2184,51 @@ export function LyricManagerView({
     engineRef.current.seek(timeMs / 1000)
     engineRef.current.play()
   }, [displayTrackLoaded, handleLoadRekordboxTrack, handleLoadTrack, selectedRekordboxOnly, selectedTrack])
-  const handleSaveTrackDetails = useCallback(async (patch: SavedAudioMetadataPatch) => {
-    if (!selectedTrack) return false
-    const saved = await updateSavedTrackMetadata(selectedTrack.id, patch)
-    if (!saved) return false
-    const apply = (track: LyricManagerTrack) => (track.dbId === selectedTrack.dbId ? { ...track, ...patch } : track)
-    setTracks(current => current.map(apply))
-    setSelectedTrack(current => (current ? apply(current) : current))
-    showStatus('Track details saved')
-    return true
-  }, [selectedTrack, showStatus, updateSavedTrackMetadata])
+  // The Info tab's fields are edited in place, like the Media Manager's track editor, and saved by the header's Save.
+  const [detailsState, setDetailsState] = useState<{ trackId: string; draft: TrackDetailsDraft } | null>(null)
+  const [detailsSaving, setDetailsSaving] = useState(false)
+  const editableTrack = selectedRekordboxOnly ? null : selectedTrack
+  const detailsDraft = editableTrack ? (detailsState?.trackId === editableTrack.dbId ? detailsState.draft : draftFromTrack(editableTrack)) : null
+  const detailsDirty = !!editableTrack && !!detailsDraft && isDraftDirty(detailsDraft, editableTrack)
+  detailsDirtyRef.current = detailsDirty
+  const handleDetailsChange = useCallback((field: TrackDetailsField, value: string) => {
+    if (!editableTrack || !detailsDraft) return
+    setDetailsState({ trackId: editableTrack.dbId, draft: { ...detailsDraft, [field]: value } })
+  }, [detailsDraft, editableTrack])
+  const saveDetails = useCallback(async (): Promise<boolean> => {
+    if (!editableTrack || !detailsDraft || !isDraftDirty(detailsDraft, editableTrack)) return true
+    const checked = draftToPatch(detailsDraft)
+    if (!checked.ok) { setError(checked.error); return false }
+    setDetailsSaving(true)
+    setError(null)
+    try {
+      const saved = await updateSavedTrackMetadata(editableTrack.id, checked.patch)
+      if (!saved) { setError('Could not save track details. Try again.'); return false }
+      const apply = (track: LyricManagerTrack) => (track.dbId === editableTrack.dbId ? { ...track, ...checked.patch } : track)
+      setTracks(current => current.map(apply))
+      setSelectedTrack(current => (current ? apply(current) : current))
+      setDetailsState(null)
+      showStatus('Track details saved')
+      return true
+    } finally {
+      setDetailsSaving(false)
+    }
+  }, [detailsDraft, editableTrack, setError, showStatus, updateSavedTrackMetadata])
+  // Save covers both halves, the Info fields and the lyric version; Save + Make Active still activates only a lyric version.
+  const saveEverything = useCallback(async (makeActive?: boolean): Promise<boolean> => {
+    // With no Info edits this is exactly the lyric save, started in the same tick as before.
+    if (!detailsDirtyRef.current) return doSave(makeActive)
+    if (!(await saveDetails())) return false
+    const lyricsPending = useLyricsStore.getState().editorDirty
+    if (!lyricsPending && (makeActive === undefined || !editorDocument)) return true
+    return doSave(makeActive)
+  }, [doSave, editorDocument, saveDetails])
+  const discardDetails = useCallback(() => setDetailsState(null), [])
+  // The app shell asks about these edits too when the user leaves Track Manager.
+  useEffect(() => {
+    useTrackDetailsGuard.getState().register({ dirty: detailsDirty, save: detailsDirty ? saveDetails : null, discard: detailsDirty ? discardDetails : null })
+  }, [detailsDirty, discardDetails, saveDetails])
+  useEffect(() => () => useTrackDetailsGuard.getState().register({ dirty: false, save: null, discard: null }), [])
   const handleToggleDisplayPlayback = useCallback(() => {
     if (!selectedRekordboxOnly) { handleTogglePlayback(); return }
     if (!rekordboxOnlyLoaded) { void handleLoadRekordboxTrack(selectedRekordboxOnly, true); return }
@@ -2257,18 +2295,18 @@ export function LyricManagerView({
         )}
         laneIconsExpanded={laneIconsExpanded}
         onToggleLaneIcons={editorPlaceholder ? undefined : () => setLaneIconsExpanded(value => !value)}
-        isSaving={isSaving}
+        isSaving={isSaving || detailsSaving}
         saveStatus={activeWriteStatus}
         lyricsDisplayEnabled={lyricsDisplayEnabled}
         hasDocument={!!editorDocument}
-        dirty={editorDirty}
+        dirty={editorDirty || detailsDirty}
         onAddTracks={() => {
           setUploadPurpose('canonical')
           setUploadOpen(true)
         }}
         onToggleLyricsDisplay={() => setLyricsDisplayEnabled(!lyricsDisplayEnabled)}
         onSave={() => {
-          void doSave()
+          void saveEverything()
         }}
         onSaveAndMakeActive={() => {
           if (activeVersionForSelectedTrack && activeVersionForSelectedTrack.id !== editorDocumentId) {
@@ -2280,7 +2318,7 @@ export function LyricManagerView({
             })
             return
           }
-          void doSave(true)
+          void saveEverything(true)
         }}
         />
       </ApplicationHeaderControls>
@@ -2502,13 +2540,13 @@ export function LyricManagerView({
               <div>{editorPlaceholder}</div>
               {selectedTrack && (
                 <div className="lmv-editor-placeholder-actions">
-                  <IconChipButton
+                  <IconChipButton labeled
                     tone="primary"
                     onClick={handleNewDocument}
                   >
                     Create Blank Lyrics
                   </IconChipButton>
-                  <IconChipButton
+                  <IconChipButton labeled
                     onClick={handleImportDocument}
                   >
                     Import Lyrics
@@ -2582,7 +2620,7 @@ export function LyricManagerView({
               <TrackInfoPanel
                 track={displayTrack}
                 fields={trackInfoFields}
-                onSaveDetails={selectedRekordboxOnly ? undefined : handleSaveTrackDetails}
+                details={detailsDraft ? { draft: detailsDraft, onChange: handleDetailsChange } : undefined}
                 notice={rekordboxDetail?.error ? <p className="tmv-empty-note" role="alert">{rekordboxDetail.error}</p> : undefined}
               />
             </div>
@@ -2713,12 +2751,13 @@ export function LyricManagerView({
 
       <UnsavedLyricChangesDialog
         open={pendingTransition !== null}
-        busy={isSaving}
+        busy={isSaving || detailsSaving}
         message={pendingTransition?.message}
         onCancel={() => setPendingTransition(null)}
         onDiscard={() => {
           const pending = pendingTransition
           setPendingTransition(null)
+          discardDetails()
           void discardActiveRecovery().finally(() => {
             abandonActiveLyricDraft()
             markEditorDirty(false)
@@ -2727,7 +2766,7 @@ export function LyricManagerView({
         }}
         onSave={() => {
           const pending = pendingTransition
-          void doSave().then((saved) => {
+          void saveEverything().then((saved) => {
             if (!saved || !pending) return
             setPendingTransition(null)
             void pending.action()

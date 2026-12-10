@@ -120,7 +120,7 @@ describe('media upload dialog with a font', () => {
     await act(async () => addMore.click())
     expect(picker).toHaveBeenCalledOnce()
 
-    const clear = [...container.querySelectorAll('button')].find(button => button.textContent === 'Clear')!
+    const clear = [...container.querySelectorAll('button')].find(button => button.textContent === 'Clear All')!
     await act(async () => clear.click())
     expect(dropZone.classList.contains('mum-dropzone--compact')).toBe(false)
     expect(addMore.closest('[aria-hidden="true"]')).not.toBeNull()

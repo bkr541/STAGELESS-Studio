@@ -20,7 +20,7 @@ export function LyricRuntimePreviewIndicator() {
       <span className="lmv-runtime-preview-indicator__text">
         Previewing lyrics{title ? `: ${title}` : ''} <em>(not Active)</em>
       </span>
-      <IconChipButton onClick={endPreview} title="Stop previewing and return to the Active lyric version">
+      <IconChipButton labeled onClick={endPreview} title="Stop previewing and return to the Active lyric version">
         End Preview
       </IconChipButton>
     </div>

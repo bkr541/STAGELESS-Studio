@@ -1202,7 +1202,7 @@ export function MediaUploadModal({
               <div className="mum-filelist">
                 <div className="mum-filelist-header">
                   <span>{modelQueue.length} model{modelQueue.length !== 1 ? 's' : ''} selected</span>
-                  <IconChipButton onClick={clearAll} disabled={uploading}>Clear</IconChipButton>
+                  <IconChipButton labeled onClick={clearAll} disabled={uploading}>Clear All</IconChipButton>
                 </div>
                 <div className="mum-filelist-items">
                   {modelQueue.map(entry => {
@@ -1252,7 +1252,7 @@ export function MediaUploadModal({
               <div className="mum-filelist">
                 <div className="mum-filelist-header">
                   <span>{fontQueue.length} font{fontQueue.length !== 1 ? 's' : ''} selected</span>
-                  <IconChipButton onClick={clearAll} disabled={uploading}>Clear</IconChipButton>
+                  <IconChipButton labeled onClick={clearAll} disabled={uploading}>Clear All</IconChipButton>
                 </div>
                 <div className="mum-filelist-items">
                   {fontQueue.map(entry => {
@@ -1302,7 +1302,7 @@ export function MediaUploadModal({
               <div className="mum-filelist">
                 <div className="mum-filelist-header">
                   <span>{uploadQueue.length} file{uploadQueue.length !== 1 ? 's' : ''} selected</span>
-                  <IconChipButton onClick={clearAll} disabled={uploading}>Clear</IconChipButton>
+                  <IconChipButton labeled onClick={clearAll} disabled={uploading}>Clear All</IconChipButton>
                 </div>
                 <div className="mum-filelist-items">
                   {uploadQueue.map(q => {
@@ -1570,8 +1570,8 @@ export function MediaUploadModal({
           <DrawerNotice className="mum-conflict-panel" tone="warning" role="alert" title="Newer media changes are available." subject={noticeObject('Media', canonicalEditItem?.title || canonicalEditItem?.name, editItem?.id)}>
             <p>{editMutation.message} Your attempted values are still in this form.</p>
             <div className="mum-conflict-actions">
-              <IconChipButton disabled={saving} onClick={handleUseServerVersion}>Use Server Version</IconChipButton>
-              <IconChipButton tone="primary" disabled={saving} onClick={handleReapplyEdit}>{saving ? 'Reapplying…' : 'Reapply My Changes'}</IconChipButton>
+              <IconChipButton labeled disabled={saving} onClick={handleUseServerVersion}>Use Server Version</IconChipButton>
+              <IconChipButton labeled tone="primary" disabled={saving} onClick={handleReapplyEdit}>{saving ? 'Reapplying…' : 'Reapply My Changes'}</IconChipButton>
             </div>
           </DrawerNotice>
         )}
@@ -1579,7 +1579,7 @@ export function MediaUploadModal({
           <DrawerNotice className="mum-conflict-panel" tone="error" role="alert" title="Media changes were not saved." subject={noticeObject('Media', canonicalEditItem?.title || canonicalEditItem?.name, editItem?.id)}>
             <p>{editMutation.message?.trim() || 'Your media changes could not be saved. Retry to save the values still shown in this form.'}</p>
             <div className="mum-conflict-actions">
-              <IconChipButton tone="primary" disabled={saving} onClick={handleRetryEdit}>{saving ? 'Retrying…' : 'Retry Save'}</IconChipButton>
+              <IconChipButton labeled tone="primary" disabled={saving} onClick={handleRetryEdit}>{saving ? 'Retrying…' : 'Retry Save'}</IconChipButton>
             </div>
           </DrawerNotice>
         )}
@@ -1595,7 +1595,7 @@ export function MediaUploadModal({
 
         {/* ── Footer ─────────────────────────────────────────────────── */}
         <div className={`mum-footer${isEdit ? ' mum-footer--edit' : ''}`}>
-          <IconChipButton
+          <IconChipButton labeled
             onClick={() => {
               if (uploading) uploadAbortRef.current?.abort()
               else if (!busy) onClose()
@@ -1604,7 +1604,7 @@ export function MediaUploadModal({
             {uploading ? 'Cancel Upload' : 'Cancel'}
           </IconChipButton>
           {isEdit ? (
-            <IconChipButton
+            <IconChipButton labeled
               tone="primary"
               disabled={!canSave}
               onClick={handleSave}
@@ -1612,7 +1612,7 @@ export function MediaUploadModal({
               {saving ? 'Saving…' : 'Save Changes'}
             </IconChipButton>
           ) : (
-            <IconChipButton
+            <IconChipButton labeled
               tone="primary"
               disabled={!canUpload}
               onClick={handleUpload}

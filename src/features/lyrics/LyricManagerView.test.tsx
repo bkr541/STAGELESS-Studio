@@ -41,6 +41,7 @@ const mocks = vi.hoisted(() => {
     updateLyricDocument: vi.fn(),
     getSignedUrl: vi.fn(),
     removeSavedTrackByDbId: vi.fn(),
+    updateSavedTrackMetadata: vi.fn(),
     listTrackAnalysisPayloads: vi.fn(),
     loadTrackById: vi.fn(),
   }
@@ -83,6 +84,7 @@ vi.mock('../../stores/audioStore', () => {
   const state = {
     getSignedUrl: mocks.getSignedUrl,
     removeSavedTrackByDbId: mocks.removeSavedTrackByDbId,
+    updateSavedTrackMetadata: mocks.updateSavedTrackMetadata,
     loadError: null as string | null,
   }
   const useAudioStore = (selector: (value: typeof state) => unknown) => selector(state)
@@ -250,6 +252,7 @@ beforeEach(() => {
 
   mocks.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } } })
   mocks.removeSavedTrackByDbId.mockResolvedValue(true)
+  mocks.updateSavedTrackMetadata.mockResolvedValue(true)
   mocks.loadTrackPage.mockResolvedValue({ tracks: [trackA, trackB], total: 2 })
   mocks.loadTrackById.mockImplementation(async (_userId: string, id: string) => [trackA, trackB].find(item => item.dbId === id) ?? null)
   mocks.getLegacyVersions.mockResolvedValue([])
@@ -461,6 +464,27 @@ describe('LyricManagerView track-first workflow', () => {
     const dock = container.querySelector('.lmv-root > .lmv-dock-shell > .vz-transport-dock')
     expect(dock).not.toBeNull()
     expect(container.querySelector('.lmv-body')!.compareDocumentPosition(dock!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('edits the track details in the Info fields, and asks to save them before the user moves to another track', async () => {
+    await render()
+    await act(async () => trackCard('Reverie').click())
+    await waitFor(() => expect(useLyricsStore.getState().editorDocumentId).toBe('doc-a1'))
+    await openPageTab('Info')
+    expect([...container.querySelectorAll('button')].some(button => button.textContent === 'Edit Details')).toBe(false)
+    const title = container.querySelector<HTMLInputElement>('#tmv-info-title')!
+    expect(title.readOnly).toBe(false)
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(title, 'Reverie II')
+      title.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await act(async () => trackCard('From Grace').click())
+    expect(container.textContent).toContain('Unsaved changes')
+    await act(async () => buttonWithText('Cancel').click())
+    expect(trackCard('Reverie').getAttribute('aria-pressed')).toBe('true')
+    await act(async () => trackCard('From Grace').click())
+    await act(async () => buttonWithText('Save', document.querySelector('.dv-confirm-dialog')!).click())
+    expect(mocks.updateSavedTrackMetadata).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ title: 'Reverie II' }))
   })
 
   it('keeps preview, transport, timeline and cues distinct, with lyric versions replacing the track list in the Tracks window', async () => {
@@ -745,7 +769,7 @@ describe('LyricManagerView track-first workflow', () => {
 
     await act(async () => useLyricsStore.getState().markEditorDirty(true))
     await act(async () => trackCard('From Grace').click())
-    expect(container.textContent).toContain('Unsaved lyric changes')
+    expect(container.textContent).toContain('Unsaved changes')
     await act(async () => buttonWithText('Cancel').click())
     expect(trackCard('Reverie').getAttribute('aria-pressed')).toBe('true')
 

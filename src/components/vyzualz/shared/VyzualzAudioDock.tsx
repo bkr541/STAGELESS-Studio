@@ -861,7 +861,7 @@ export function VyzualzAudioDock({
     addCueMarker(buildManualCueMarker(request, cueMarkers, activeTrack.id))
   }, [addCueMarker, cueMarkers, engine])
   const title   = track?.displayName ?? 'No track loaded'
-  const artist  = track?.artist?.trim() || (hasTrack ? '' : 'Artist not loaded')
+  const artist  = track ? (track.artist?.trim() || 'No artist') : (hasTrack ? '' : 'Artist not loaded')
   const vol     = engine.volume
   const volPct  = `${Math.round(vol * 100)}%`
   const canSelectPreviousTrack = !trackSourceLocked && transportReady && engine.currentIndex > 0

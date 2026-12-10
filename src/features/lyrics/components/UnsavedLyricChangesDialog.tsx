@@ -12,7 +12,7 @@ interface Props {
 export function UnsavedLyricChangesDialog({ open, busy = false, message, onSave, onDiscard, onCancel }: Props) {
   if (!open) return null
   return <ConfirmDialog
-    title="Unsaved lyric changes"
+    title="Unsaved changes"
     message={message ?? 'Save your changes before continuing, discard them, or cancel and stay here.'}
     confirmLabel="Save"
     busyLabel="Saving…"

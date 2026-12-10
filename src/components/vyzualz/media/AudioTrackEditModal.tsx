@@ -111,8 +111,8 @@ export function AudioTrackEditView({ track, saving, error, onClose, onSave }: {
           {error && <div className="mmv-editor-error" role="alert">{error}</div>}
         </div>
         <div className="mmv-editor-footer">
-          <IconChipButton onClick={onClose} disabled={saving}>Cancel</IconChipButton>
-          <IconChipButton tone="primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save Changes'}</IconChipButton>
+          <IconChipButton labeled onClick={onClose} disabled={saving}>Cancel</IconChipButton>
+          <IconChipButton labeled tone="primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save Changes'}</IconChipButton>
         </div>
       </div>
     </div>

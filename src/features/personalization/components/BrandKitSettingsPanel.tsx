@@ -402,8 +402,8 @@ export function BrandKitSettingsPanel() {
         maxLength={120}
       />
       <div className="vsm-settings-actions bk-kit-actions">
-        <IconChipButton type="button" tone="primary" onClick={() => void handleCreate()} disabled={syncing}>Create Brand Kit</IconChipButton>
-        {kit && <IconChipButton type="button" onClick={() => setCreating(false)}>Cancel</IconChipButton>}
+        <IconChipButton labeled type="button" tone="primary" onClick={() => void handleCreate()} disabled={syncing}>Create Brand Kit</IconChipButton>
+        {kit && <IconChipButton labeled type="button" onClick={() => setCreating(false)}>Cancel</IconChipButton>}
       </div>
     </div>
   )
@@ -521,8 +521,8 @@ export function BrandKitSettingsPanel() {
             >
               <TextInputRow id="bk-kit-name" inputRef={renameInputRef} label="Brand Kit name" value={renameDraft} maxLength={120} onChange={setRenameDraft} />
               <div className="vsm-settings-actions">
-                <IconChipButton type="submit" tone="primary" disabled={syncing}>Save</IconChipButton>
-                <IconChipButton type="button" onClick={() => setRenaming(false)}>Cancel</IconChipButton>
+                <IconChipButton labeled type="submit" tone="primary" disabled={syncing}>Save</IconChipButton>
+                <IconChipButton labeled type="button" onClick={() => setRenaming(false)}>Cancel</IconChipButton>
               </div>
             </form>
           )}

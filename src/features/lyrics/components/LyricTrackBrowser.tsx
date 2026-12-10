@@ -285,7 +285,7 @@ export function LyricTrackBrowser({
       {error && (
         <DrawerNotice tone="error" role="alert" title="Track browser error" subject={noticeObject('Track', tracks.find(track => track.dbId === selectedTrackId)?.title, selectedTrackId)}>
           {error}{' '}
-          <IconChipButton onClick={onRetry}>Retry</IconChipButton>
+          <IconChipButton labeled onClick={onRetry}>Retry</IconChipButton>
         </DrawerNotice>
       )}
 
@@ -320,7 +320,7 @@ export function LyricTrackBrowser({
       </div>
 
       {!loading && hasMore && (
-        <IconChipButton className="lmv-load-more" onClick={onLoadMore}>Load More</IconChipButton>
+        <IconChipButton labeled className="lmv-load-more" onClick={onLoadMore}>Load More</IconChipButton>
       )}
       </div>
       )}

@@ -94,8 +94,8 @@ export function CollectionEditorView({ collection, saving, error, onClose, onSav
           {error && <div className="mmv-editor-error" role="alert">{error}</div>}
         </div>
         <div className="mmv-editor-footer">
-          <IconChipButton onClick={onClose} disabled={saving}>Cancel</IconChipButton>
-          <IconChipButton tone="primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : collection ? 'Save Changes' : 'Create Collection'}</IconChipButton>
+          <IconChipButton labeled onClick={onClose} disabled={saving}>Cancel</IconChipButton>
+          <IconChipButton labeled tone="primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : collection ? 'Save Changes' : 'Create Collection'}</IconChipButton>
         </div>
       </div>
     </div>

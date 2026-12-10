@@ -47,6 +47,7 @@ describe('HAUMEA', () => {
     it('keeps source geometry and materials intact while capping ring/star populations by quality', () => {
         const { root, ring, scene, planet, original, sourceGeometry } = setup(), vertices = ring.geometry.attributes.position!.array, map = new THREE.Texture();
         planet.material.map = map;
+        controls.set('star-count', 320);
         scene.apply(perf(), 'low');
         expect(scene.inspect()).toMatchObject({ ringPoints: 18000, starCount: 96, sourceRingPoints: 58923 });
         scene.apply(perf(1), 'high');
@@ -167,5 +168,5 @@ it('HAUMEA zero Movement holds automatic pattern transitions, while manual selec
 })
 it('HAUMEA zero Star Drift holds its current orientation and zero Reactivity clears held musical accents',()=>{
  const {scene,root}=setup();scene.apply(perf(),'high');scene.apply(perf(1,{drop:1}),'high');const stars=root.getObjectByName('HaumeaStars')!,yaw=stars.rotation.y;controls.set('star-drift',0);scene.apply(perf(2,{drop:1}),'high');expect(stars.rotation.y).toBe(yaw)
- controls.set('movement',0);controls.set('reactivity',0);scene.apply(perf(3,{drop:1}),'high');expect(scene.inspect().ringBrightness).toBeCloseTo(.7);scene.dispose()
+ controls.set('movement',0);controls.set('reactivity',0);scene.apply(perf(3,{drop:1}),'high');expect(scene.inspect().ringBrightness).toBeCloseTo(1.15);scene.dispose()
 })
