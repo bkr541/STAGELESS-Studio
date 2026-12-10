@@ -22,6 +22,7 @@ import { CINEMA2_MOSAIC_PRESET_MANIFEST } from './Cinema2MosaicPreset'
 import { CINEMA2_COLOSSUS_PRESET_MANIFEST } from './Cinema2ColossusPreset'
 import { CINEMA2_EXOSKELETON_PRESET_MANIFEST } from './Cinema2ExoskeletonPreset'
 import { CINEMA2_MONUMENT_PRESET_MANIFEST } from './Cinema2MonumentPreset'
+import { CINEMA2_WORD_SALAD_PRESET_MANIFEST } from './Cinema2WordSaladPreset'
 import { CINEMA2_HAUMEA_PRESET_MANIFEST } from './Cinema2HaumeaPreset'
 import { CINEMA2_CRYSTAL_DUST_PRESET_MANIFEST } from './Cinema2CrystalDustPreset'
 import { CINEMA2_GRAVITY_FIELD_PRESET_MANIFEST } from './Cinema2GravityFieldPreset'
@@ -116,6 +117,7 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_COLOSSUS_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_EXOSKELETON_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_MONUMENT_PRESET_MANIFEST }),
+  defineCinema2FirstPartyPreset({ role: 'keeper', manifest: CINEMA2_WORD_SALAD_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_ION_FIELD_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_GRAVITY_FIELD_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_CRYSTAL_DUST_PRESET_MANIFEST }),

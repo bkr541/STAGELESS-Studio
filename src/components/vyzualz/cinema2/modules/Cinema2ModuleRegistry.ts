@@ -22,6 +22,7 @@ import { cinema2MosaicNativeModuleDefinition } from './Cinema2MosaicNativeModule
 import { cinema2ColossusNativeModuleDefinition } from './Cinema2ColossusNativeModule'
 import { cinema2ExoskeletonNativeModuleDefinition } from './Cinema2ExoskeletonNativeModule'
 import { cinema2MonumentNativeModuleDefinition } from './Cinema2MonumentNativeModule'
+import { cinema2WordSaladNativeModuleDefinition } from './Cinema2WordSaladNativeModule'
 import { cinema2HaumeaNativeModuleDefinition } from './Cinema2HaumeaNativeModule'
 import { cinema2CrystalDustNativeModuleDefinition } from './Cinema2CrystalDustNativeModule'
 import { cinema2GravityFieldNativeModuleDefinition } from './Cinema2GravityFieldNativeModule'
@@ -392,6 +393,8 @@ const colossusRegistration = cinema2NativeModuleRegistry.register(cinema2Colossu
 if (!colossusRegistration.ok) throw new Error('Cinema COLOSSUS module registration failed.')
 const exoskeletonRegistration = cinema2NativeModuleRegistry.register(cinema2ExoskeletonNativeModuleDefinition)
 const monumentRegistration = cinema2NativeModuleRegistry.register(cinema2MonumentNativeModuleDefinition)
+const wordSaladRegistration = cinema2NativeModuleRegistry.register(cinema2WordSaladNativeModuleDefinition)
+if (!wordSaladRegistration.ok) throw new Error('Cinema WORD SALAD module registration failed.')
 if (!exoskeletonRegistration.ok) throw new Error('Cinema EXOSKELETON module registration failed.')
 if (!monumentRegistration.ok) throw new Error('Cinema MONUMENT module registration failed.')
 const ionFieldRegistration = cinema2NativeModuleRegistry.register(cinema2IonFieldNativeModuleDefinition)

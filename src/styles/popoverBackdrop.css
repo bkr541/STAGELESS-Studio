@@ -1,6 +1,6 @@
 /* Shared dimming field for notifications and focused selection popovers. */
 :root {
   --popover-backdrop-background:
-    radial-gradient(circle at 82% 8%, rgba(0, 0, 0, 0.32), transparent 44%),
-    linear-gradient(210deg, rgba(4, 7, 9, 0.68) 0%, rgba(3, 5, 7, 0.9) 55%, rgba(2, 3, 4, 0.96) 100%);
+    radial-gradient(circle at 82% 8%, rgba(0, 0, 0, 0.12), transparent 44%),
+    linear-gradient(210deg, rgba(4, 7, 9, 0.26) 0%, rgba(3, 5, 7, 0.36) 55%, rgba(2, 3, 4, 0.43) 100%);
 }

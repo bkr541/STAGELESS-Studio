@@ -11,6 +11,13 @@ const BLOCK_GEOMETRY = 'The module rebuilds the block layout whenever this chang
 const MAPPED_BY_RULE = 'The preset maps this saved value to its targets through a choreography rule, so it has no property of its own to add to; it needs a binding first.'
 
 export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.freeze({
+  'word-salad': Object.freeze({
+    'word-salad-reactivity': 'User-owned gain; zero must remove all musical contributions.',
+    'word-salad-letter-spacing': REBUILDS_LAYOUT,
+    'word-salad-size': 'User-owned framing inside the camera-safe envelope.',
+    'word-salad-line-spacing': 'User-owned separation of independently authored text lanes.',
+    'word-salad-text-scale': 'User-owned letter fit and readability on curved surfaces.',
+  }),
   graviton: Object.freeze({
     'graviton-reactivity': 'User-owned musical gain.',
     ...Object.fromEntries(['tracking','word-spacing','glyph-scale'].map(name => [`graviton-${name}`, 'Authored font layout; modulation would move the typography every frame.'])),

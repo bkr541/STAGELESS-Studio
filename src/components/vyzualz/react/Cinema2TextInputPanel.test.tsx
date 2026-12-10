@@ -69,6 +69,7 @@ describe('Cinema 2.0 Source Input group', () => {
     ['drmvyz.cinema2.marquee', {}, ['marquee-front-text', 'marquee-left-text', 'marquee-right-text']],
     ['drmvyz.cinema2.nightshift', { 'nightshift-enable-signs': true }, ['nightshift-enable-signs', 'nightshift-sign-text', 'nightshift-sign-text-left', 'nightshift-sign-text-front', 'nightshift-sign-text-right']],
     ['drmvyz.cinema2.monument', {}, ['monument-font', 'monument-text']],
+    ['drmvyz.cinema2.word-salad', {}, ['word-salad-font', 'word-salad-text']],
     ['drmvyz.cinema2.overdrive', { 'overdrive-mode': 'text' }, ['overdrive-text']],
     ['drmvyz.cinema2.limit-break', { 'overdrive-mode': 'text' }, ['overdrive-text']],
   ] as const)('%s: typed text is in Input and no longer in the Design tab', async (presetId, values, expected) => {
@@ -117,6 +118,20 @@ describe('Cinema 2.0 Source Input group', () => {
     await press('Clear and remove Line 2')
     expect([value(state, 'monument-text'), value(state, 'monument-line-2'), value(state, 'monument-line-3')]).toEqual(['STAGELESS', 'LAST', ''])
     expect(inputIds()).toEqual(['monument-font', 'monument-text', 'monument-line-2'])
+  })
+
+  it('grows WORD SALAD to three lines through the standard controls and preserves text on removal', async () => {
+    const { state, runtime } = runtimeFor('drmvyz.cinema2.word-salad')
+    await act(async () => root.render(<Cinema2TextInputPanel runtime={runtime} />))
+    await press('Add text line')
+    await type('word-salad-line-2', 'Middle')
+    await press('Add text line')
+    await type('word-salad-line-3', 'Étage!')
+    expect(value(state, 'word-salad-line-mode')).toBe('three')
+    expect(host.querySelector<HTMLButtonElement>('button[aria-label="Add text line"]')!.disabled).toBe(true)
+    await press('Clear and remove Line 2')
+    expect(value(state, 'word-salad-line-mode')).toBe('two')
+    expect([value(state, 'word-salad-text'), value(state, 'word-salad-line-2'), value(state, 'word-salad-line-3')]).toEqual(['WORD SALAD', 'Étage!', ''])
   })
 
   it('shows nothing while the preset is not showing typed text', async () => {

@@ -4,6 +4,7 @@ import { cinema2NativePresetRegistry } from '../presets/Cinema2PresetRegistry'
 import type { Cinema2Runtime } from '../runtime/Cinema2Runtime'
 import { sanitizeCinema2SayItText } from '../modules/sayIt/Cinema2SayItTextLayout'
 import alphabet from '../modules/nightshift/Cinema2NightshiftSignAlphabet.generated.json'
+import { wordSaladLineCount, wordSaladTextError } from '../modules/wordSalad/WordSaladGeometry'
 
 /** The one- or two-line extruded text presets: the field ids of their Line Mode, Line 1 and Line 2, and the name shown in messages. */
 const EXTRUDED_TEXT = {
@@ -13,7 +14,13 @@ const EXTRUDED_TEXT = {
   'crate-paradox-weave': { name: 'Paradox Weave', mode: 'parallax-cipher-line-mode', line1: 'parallax-cipher-text', line2: 'parallax-cipher-line-two-text' },
 } as const
 
+interface Cinema2TextLineFields { name: string; mode: string; line1: string; line2: string; line3?: string }
+const PROCEDURAL_TEXT: Record<string, Cinema2TextLineFields> = {
+  'word-salad': { name: 'WORD SALAD', mode: 'word-salad-line-mode', line1: 'word-salad-text', line2: 'word-salad-line-2', line3: 'word-salad-line-3' },
+}
+
 export const CINEMA2_TEXT_FIELDS = {
+  'drmvyz.cinema2.word-salad': ['word-salad-line-mode', 'word-salad-text', 'word-salad-line-2', 'word-salad-line-3', 'word-salad-font', 'word-salad-letter-spacing', 'word-salad-line-spacing', 'word-salad-text-scale', 'word-salad-background', 'word-salad-primary', 'word-salad-secondary', 'word-salad-accent'],
   'drmvyz.cinema2.orbital': ['orbital-line-mode', 'orbital-text', 'orbital-line-2-text', 'orbital-position', 'orbital-tracking', 'orbital-line-spacing', 'orbital-glyph-scale', 'orbital-material-style', 'orbital-roughness', 'orbital-letter-depth', 'orbital-led-outline', 'orbital-background', 'orbital-chrome', 'orbital-outline-color', 'orbital-gyroscope-size', 'orbital-planet', 'orbital-debris'],
   'drmvyz.cinema2.submerge': ['submerge-line-mode', 'submerge-text', 'submerge-line-2-text', 'submerge-alignment', 'submerge-tracking', 'submerge-line-spacing', 'submerge-glyph-scale', 'submerge-material-style', 'submerge-roughness', 'submerge-letter-depth', 'submerge-led-outline', 'submerge-background', 'submerge-chrome', 'submerge-outline-color', 'submerge-architecture', 'submerge-waves', 'submerge-sunlight', 'submerge-sun-color', 'submerge-foam-color', 'submerge-caustics', 'submerge-haze', 'submerge-particles', 'submerge-bubbles'],
   'drmvyz.cinema2.say-it': ['say-it-line-mode', 'say-it-text', 'say-it-line-2-text', 'say-it-alignment', 'say-it-tracking', 'say-it-line-spacing', 'say-it-glyph-scale', 'say-it-material-style', 'say-it-led-outline', 'say-it-background', 'say-it-chrome', 'say-it-outline-color'],
@@ -65,20 +72,21 @@ export function validateTextParameters(presetId: Cinema2TextPresetId, input: unk
   if (!result.ok) throw new Error(result.diagnostics[0]?.message ?? 'Invalid text settings.')
   return textParameters(presetId, draft)
 }
-/** The Line Mode, Line 1 and Line 2 field ids of a one- or two-line text preset, or null for the sign presets. */
-export function cinema2TextLineFields(presetId: Cinema2TextPresetId): (typeof EXTRUDED_TEXT)[keyof typeof EXTRUDED_TEXT] | null {
+/** Line-mode and content fields for typed sculptures (up to three lines), or null for named sign fields. */
+export function cinema2TextLineFields(presetId: Cinema2TextPresetId): Cinema2TextLineFields | null {
   const slug = presetId.slice('drmvyz.cinema2.'.length)
-  return Object.hasOwn(EXTRUDED_TEXT, slug) ? EXTRUDED_TEXT[slug as keyof typeof EXTRUDED_TEXT] : null
+  return Object.hasOwn(EXTRUDED_TEXT, slug) ? EXTRUDED_TEXT[slug as keyof typeof EXTRUDED_TEXT] : PROCEDURAL_TEXT[slug] ?? null
 }
 export function textLines(presetId: Cinema2TextPresetId, parameters: TextParameters, includeInactive = false): string[] {
   const fields = cinema2TextLineFields(presetId)
-  const ids = fields ? [fields.line1, ...(includeInactive || parameters[fields.mode] === 'two' ? [fields.line2] : [])]
+  const ids = fields ? [fields.line1, fields.line2, ...(fields.line3 ? [fields.line3] : [])].slice(0, includeInactive ? 3 : fields.line3 ? wordSaladLineCount(parameters[fields.mode]) : parameters[fields.mode] === 'two' ? 2 : 1)
     : presetId.endsWith('marquee') ? ['marquee-front-text', 'marquee-left-text', 'marquee-right-text']
       : ['nightshift-sign-text', 'nightshift-sign-text-left', 'nightshift-sign-text-front', 'nightshift-sign-text-right']
   return ids.map(id => typeof parameters[id] === 'string' ? parameters[id] as string : '')
 }
 export function textContentError(presetId: Cinema2TextPresetId, parameters: TextParameters): string | null {
   const lines = textLines(presetId, parameters)
+  if (presetId === 'drmvyz.cinema2.word-salad') return wordSaladTextError(lines)
   if (!lines.some(line => line.trim())) return 'Enter at least one text message.'
   const fields = cinema2TextLineFields(presetId)
   if (fields) {
