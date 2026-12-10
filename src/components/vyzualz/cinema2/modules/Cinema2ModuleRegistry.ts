@@ -60,6 +60,7 @@ import { cinema2FullscreenShaderModuleDefinition } from './Cinema2FullscreenShad
 import { cinema2ReactorNativeModuleDefinition } from './Cinema2ReactorNativeModule'
 import { cinema2Object3DModuleDefinition } from './Cinema2Object3DModule'
 import { cinema2ElectricStormNativeModuleDefinition } from './Cinema2ElectricStormNativeModule'
+import { cinema2FinalBossNativeModuleDefinition } from './Cinema2FinalBossNativeModule'
 import { cinema2AfterhoursNativeModuleDefinition } from './Cinema2AfterhoursNativeModule'
 import { cinema2HumNNativeModuleDefinition } from './Cinema2HumNNativeModule'
 import { cinema2ThresholdNativeModuleDefinition } from './Cinema2ThresholdNativeModule'
@@ -197,6 +198,8 @@ const electricStormRegistration = cinema2NativeModuleRegistry.register(cinema2El
 if (!electricStormRegistration.ok) {
   throw new Error(`Cinema Electric Storm native module registration failed: ${electricStormRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 }
+const finalBossRegistration = cinema2NativeModuleRegistry.register(cinema2FinalBossNativeModuleDefinition)
+if (!finalBossRegistration.ok) throw new Error(`Cinema FINAL BOSS native module registration failed: ${finalBossRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)
 const afterhoursNativeRegistration = cinema2NativeModuleRegistry.register(cinema2AfterhoursNativeModuleDefinition)
 if (!afterhoursNativeRegistration.ok) {
   throw new Error(`Cinema Afterhours native module registration failed: ${afterhoursNativeRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)

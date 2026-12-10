@@ -1,0 +1,124 @@
+import { cinema2StableId, type Cinema2ModuleTypeId } from '../../contracts/Cinema2NativePresetManifest'
+
+/**
+ * FINAL BOSS (Phase 1): an original 2D arcade encounter drawn natively in the Cinema 2.0 screen-space path. A small cyan robot on a platform
+ * faces a hexagonal red boss with six armor plates. Phase 1 is a visual review: the combat is a pure, clearly placeholder animation with no
+ * damage, health, score or music behavior.
+ */
+export const CINEMA2_FINAL_BOSS_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('final-boss-native')
+
+/** The logical artboard. It is fitted into the output with its aspect preserved, and the rest of the output is dark extension. */
+export const FINAL_BOSS_ARTBOARD = Object.freeze({ width: 960, height: 540 })
+
+/**
+ * The renderer authors its shapes on the 1600 x 900 grid of the approved reference renderings and converts the artboard to that grid once, so a
+ * coordinate in the shader can be compared directly with the reference picture. 1600 / 960 art units per logical unit.
+ */
+export const FINAL_BOSS_ART_UNITS_PER_LOGICAL = 1600 / FINAL_BOSS_ARTBOARD.width
+
+export type FinalBossColorKey = 'background' | 'panel' | 'player' | 'boss' | 'platform' | 'impact'
+export type FinalBossColor = readonly [number, number, number, number]
+
+/** Authored sRGB swatches. Shades of each are derived in the renderer, so recoloring a role recolors its whole shape family. */
+export const FINAL_BOSS_PALETTE: Readonly<Record<FinalBossColorKey, FinalBossColor>> = Object.freeze({
+  background: [0.055, 0.075, 0.125, 1],
+  panel: [0.106, 0.149, 0.251, 1],
+  player: [0.271, 0.824, 1, 1],
+  boss: [0.941, 0.224, 0.314, 1],
+  platform: [0.486, 0.549, 0.639, 1],
+  impact: [1, 0.69, 0.125, 1],
+})
+
+export const FINAL_BOSS_PREVIEW_MOVES = Object.freeze([
+  Object.freeze({ value: 'cycle', label: 'Full Cycle' }),
+  Object.freeze({ value: 'idle', label: 'Idle' }),
+  Object.freeze({ value: 'beam', label: 'Beam' }),
+  Object.freeze({ value: 'projectile', label: 'Projectile' }),
+  Object.freeze({ value: 'counter', label: 'Counter' }),
+  Object.freeze({ value: 'impact', label: 'Impact' }),
+])
+export type FinalBossPreviewMove = 'cycle' | 'idle' | 'beam' | 'projectile' | 'counter' | 'impact'
+
+export interface FinalBossControls {
+  readonly intensity: number
+  readonly motion: number
+  readonly previewCombat: boolean
+  readonly previewMove: FinalBossPreviewMove
+  readonly playerScale: number
+  readonly bossScale: number
+  readonly platformDetail: number
+  readonly backgroundDetail: number
+  readonly beamWidth: number
+  readonly projectileAmount: number
+  readonly glow: number
+  readonly impactStrength: number
+  readonly screenShake: number
+  readonly scanlines: number
+}
+
+/** Authored defaults and safe bounds. The same table feeds the preset manifest, the clamps and the tests, so they cannot drift apart. */
+export const FINAL_BOSS_CONTROL_RANGES = Object.freeze({
+  intensity: Object.freeze({ min: 0, max: 1, default: 0.75 }),
+  motion: Object.freeze({ min: 0, max: 1, default: 0.65 }),
+  playerScale: Object.freeze({ min: 0.75, max: 1.25, default: 1 }),
+  bossScale: Object.freeze({ min: 0.75, max: 1.2, default: 1 }),
+  platformDetail: Object.freeze({ min: 0, max: 1, default: 0.65 }),
+  backgroundDetail: Object.freeze({ min: 0, max: 1, default: 0.35 }),
+  beamWidth: Object.freeze({ min: 0, max: 1, default: 0.45 }),
+  projectileAmount: Object.freeze({ min: 0, max: 1, default: 0.4 }),
+  glow: Object.freeze({ min: 0, max: 1, default: 0.25 }),
+  impactStrength: Object.freeze({ min: 0, max: 1, default: 0.35 }),
+  screenShake: Object.freeze({ min: 0, max: 1, default: 0.1 }),
+  scanlines: Object.freeze({ min: 0, max: 1, default: 0.08 }),
+})
+
+export const FINAL_BOSS_DEFAULT_PREVIEW_MOVE: FinalBossPreviewMove = 'cycle'
+
+export const finalBossClamp = (value: number, min: number, max: number): number => (
+  Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : min
+)
+
+const isPreviewMove = (value: unknown): value is FinalBossPreviewMove => FINAL_BOSS_PREVIEW_MOVES.some(move => move.value === value)
+
+/** Reads the module's resolved parameters into a clamped control set. A missing or invalid value falls back to its authored default. */
+export function readFinalBossControls(get: (name: string) => unknown): FinalBossControls {
+  const number = (name: keyof typeof FINAL_BOSS_CONTROL_RANGES): number => {
+    const range = FINAL_BOSS_CONTROL_RANGES[name]
+    const value = get(name)
+    return typeof value === 'number' && Number.isFinite(value) ? finalBossClamp(value, range.min, range.max) : range.default
+  }
+  const move = get('previewMove')
+  return Object.freeze({
+    intensity: number('intensity'),
+    motion: number('motion'),
+    previewCombat: get('previewCombat') !== false,
+    previewMove: isPreviewMove(move) ? move : FINAL_BOSS_DEFAULT_PREVIEW_MOVE,
+    playerScale: number('playerScale'),
+    bossScale: number('bossScale'),
+    platformDetail: number('platformDetail'),
+    backgroundDetail: number('backgroundDetail'),
+    beamWidth: number('beamWidth'),
+    projectileAmount: number('projectileAmount'),
+    glow: number('glow'),
+    impactStrength: number('impactStrength'),
+    screenShake: number('screenShake'),
+    scanlines: number('scanlines'),
+  })
+}
+
+/** Reads a palette role, falling back to the authored swatch when the stored value is not a finite RGBA color. */
+export function readFinalBossColor(value: unknown, fallback: FinalBossColor): FinalBossColor {
+  if (Array.isArray(value) && value.length === 4 && value.every(component => typeof component === 'number' && Number.isFinite(component))) {
+    return Object.freeze([
+      finalBossClamp(value[0], 0, 1), finalBossClamp(value[1], 0, 1), finalBossClamp(value[2], 0, 1), 1,
+    ] as const)
+  }
+  return fallback
+}
+
+/** Where the artboard sits inside an output of the given size: uniform scale, centered, never stretched or clipped. */
+export function fitFinalBossArtboard(width: number, height: number): { readonly scale: number; readonly x: number; readonly y: number } {
+  const safeWidth = Math.max(1, width), safeHeight = Math.max(1, height)
+  const scale = Math.min(safeWidth / FINAL_BOSS_ARTBOARD.width, safeHeight / FINAL_BOSS_ARTBOARD.height)
+  return { scale, x: (safeWidth - FINAL_BOSS_ARTBOARD.width * scale) / 2, y: (safeHeight - FINAL_BOSS_ARTBOARD.height * scale) / 2 }
+}

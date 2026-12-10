@@ -1,0 +1,125 @@
+import {
+  CINEMA2_NATIVE_PRESET_SCHEMA_ID,
+  CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,
+  cinema2NamespacedId,
+  cinema2Ref,
+  cinema2StableId,
+  type Cinema2DesignParentGroup,
+  type Cinema2LayerId,
+  type Cinema2ModuleId,
+  type Cinema2NativePresetManifest,
+  type Cinema2ParameterId,
+  type Cinema2ParameterManifest,
+  type Cinema2PresetId,
+  type Cinema2SceneNodeId,
+} from '../contracts/Cinema2NativePresetManifest'
+import { CINEMA2_FINAL_BOSS_MODULE_TYPE_ID, FINAL_BOSS_MODULE_PARAMETERS } from '../modules/Cinema2FinalBossNativeModule'
+import { FINAL_BOSS_CONTROL_RANGES, FINAL_BOSS_DEFAULT_PREVIEW_MOVE, FINAL_BOSS_PALETTE, FINAL_BOSS_PREVIEW_MOVES, type FinalBossColorKey } from '../modules/finalBoss/FinalBossDomain'
+import { CINEMA2_QUALITY_MODE_PARAMETER } from '../parameters/Cinema2PerformanceParameters'
+import { tagCinema2MoodPolicies } from './Cinema2MoodConductorAuthoring'
+
+/**
+ * FINAL BOSS, phase 1 of 6: the approved-art preview. A native screen-space 2D scene (one fullscreen provider on the shared WebGL2 path) with a
+ * clearly placeholder combat loop. There is no battle, no audio behavior and nothing persistent yet; those arrive in later phases behind the same
+ * stable parameter ids. Palette, scale and detail controls are final; the preview controls are temporary.
+ */
+export const CINEMA2_FINAL_BOSS_PRESET_ID = cinema2NamespacedId<Cinema2PresetId>('drmvyz.cinema2.final-boss')
+export const CINEMA2_FINAL_BOSS_MODULE_ID = cinema2StableId<Cinema2ModuleId>('final-boss-arena')
+const ROOT_NODE_ID = cinema2StableId<Cinema2SceneNodeId>('final-boss-root')
+const MODULE_NODE_ID = cinema2StableId<Cinema2SceneNodeId>('final-boss-arena-node')
+const LAYER_ID = cinema2StableId<Cinema2LayerId>('final-boss-layer')
+
+/** Module parameter name -> stable inspector id. The inspector id is `final-boss-` plus the kebab-case name and never changes between phases. */
+const kebab = (name: string) => name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)
+export const finalBossParameterId = (name: string) => cinema2StableId<Cinema2ParameterId>(`final-boss-${kebab(name)}`)
+
+const PREVIEW_ONLY = ' Preview only in this phase: it does not react to music.'
+const RESERVED = ' Reserved for the musical battle in a later phase; it has no effect yet and the scene does not react to music.'
+
+const base = (name: string, label: string, parent: Cinema2DesignParentGroup, group: string, order: number, description: string) => ({
+  id: finalBossParameterId(name), label, description, section: 'Design' as const, designParentGroup: parent, group, order,
+  exposure: 'primary' as const, persistence: 'preset' as const, reset: 'authored-default' as const,
+})
+const slider = (name: keyof typeof FINAL_BOSS_CONTROL_RANGES, label: string, parent: Cinema2DesignParentGroup, group: string, order: number, description: string, step = 0.01): Cinema2ParameterManifest => {
+  const range = FINAL_BOSS_CONTROL_RANGES[name]
+  return { ...base(name, label, parent, group, order, description), type: 'float', defaultValue: range.default, min: range.min, max: range.max, step }
+}
+const toggle = (name: string, label: string, parent: Cinema2DesignParentGroup, group: string, order: number, defaultValue: boolean, description: string): Cinema2ParameterManifest => (
+  { ...base(name, label, parent, group, order, description), type: 'boolean', defaultValue }
+)
+const color = (key: FinalBossColorKey, label: string, order: number, description: string): Cinema2ParameterManifest => (
+  { ...base(key, label, 'palette', 'Colors', order, description), type: 'color', defaultValue: FINAL_BOSS_PALETTE[key] }
+)
+
+const parameters: readonly Cinema2ParameterManifest[] = [
+  CINEMA2_QUALITY_MODE_PARAMETER,
+  slider('intensity', 'Master Intensity', 'master-controls', 'Playback', 1, 'Brightness of the beams, lights and glows. The characters and arena stay readable at zero.'),
+  slider('motion', 'Motion', 'master-controls', 'Playback', 2, `How far the preview moves: bob, hop, recoil, armor rotation and impact kick. Zero holds the baseline pose.${PREVIEW_ONLY}`),
+  toggle('previewCombat', 'Preview Combat', 'master-controls', 'Playback', 3, true, `Plays the four-second placeholder combat loop. Off shows the neutral, static composition.${PREVIEW_ONLY}`),
+  toggle('bpmSync', 'BPM Sync', 'master-controls', 'Playback', 4, true, `Standard permission.${RESERVED}`),
+  toggle('autoPerformance', 'Auto Performance', 'master-controls', 'Playback', 5, false, `Standard permission.${RESERVED}`),
+  slider('playerScale', 'Player Scale', 'design', 'Characters', 1, 'Size of the robot about its platform contact point. The cannon and beam follow it.'),
+  slider('bossScale', 'Boss Scale', 'design', 'Characters', 2, 'Size of the boss about its core. The armor plates and the beam target follow it.'),
+  slider('platformDetail', 'Platform Detail', 'design', 'Arena', 1, 'Seams, braces and indicator brightness on the two platforms.'),
+  slider('backgroundDetail', 'Background Detail', 'design', 'Arena', 2, 'How many tower windows and lines are lit, and the heat above the lava line.'),
+  {
+    ...base('previewMove', 'Preview Move', 'design', 'Preview', 1, `Shows one placeholder move on repeat, or the whole four-second cycle. A pose study, not a pattern.${PREVIEW_ONLY}`),
+    type: 'enum', defaultValue: FINAL_BOSS_DEFAULT_PREVIEW_MOVE, options: FINAL_BOSS_PREVIEW_MOVES.map(move => ({ value: move.value, label: move.label })),
+  },
+  slider('beamWidth', 'Beam Width', 'design', 'Preview', 2, `Thickness of the placeholder beams.${PREVIEW_ONLY}`),
+  slider('projectileAmount', 'Projectile Amount', 'design', 'Preview', 3, `How many decorative diamonds fly in the projectile move, from one to six.${PREVIEW_ONLY}`),
+  slider('glow', 'Glow', 'effects', 'Impact', 1, 'Soft light around the beams, the boss core and the muzzle. Zero leaves hard edges only.'),
+  slider('impactStrength', 'Impact Strength', 'effects', 'Impact', 2, 'Size and brightness of the impact ring and shards.'),
+  slider('screenShake', 'Screen Shake', 'effects', 'Impact', 3, 'Small bounded shake of the arena on an impact. Zero holds the arena still.'),
+  slider('scanlines', 'Scanlines', 'effects', 'Finish', 1, 'Faint horizontal scanlines over the whole picture.'),
+  color('background', 'Background', 1, 'Sky and the dark extension around the artboard. The towers, scaffolding and shadows derive from it.'),
+  color('panel', 'Panel', 2, 'Towers, pillars, platform fronts and steel framing.'),
+  color('player', 'Player', 3, 'The robot, its beam and the player platform indicators.'),
+  color('boss', 'Boss', 4, 'The boss hull and armor plates, and the counter beam.'),
+  color('platform', 'Platform', 5, 'The lit top surface of both platforms.'),
+  color('impact', 'Impact', 6, 'The boss core, impact rings and shards, lava line, pillar lights and boss platform indicators.'),
+]
+
+const bindings = Object.fromEntries(FINAL_BOSS_MODULE_PARAMETERS.map(name => [name, cinema2Ref(finalBossParameterId(name))]))
+const moduleDefaults = Object.fromEntries(FINAL_BOSS_MODULE_PARAMETERS.map(name => [name, parameters.find(parameter => parameter.id === finalBossParameterId(name))!.defaultValue!]))
+
+/** Phase 1 manifest. Revision 1; increment it whenever a later phase changes authored behavior. */
+const AUTHORED_MANIFEST: Cinema2NativePresetManifest = {
+  schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID,
+  schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,
+  id: CINEMA2_FINAL_BOSS_PRESET_ID,
+  revision: 1,
+  metadata: {
+    name: 'FINAL BOSS',
+    author: 'STAGELESS',
+    category: 'Arcade',
+    description: 'A 2D arcade boss arena: a small cyan robot on a platform faces a hexagonal red boss with six armor plates. Phase 1 preview with a placeholder combat loop.',
+    tags: ['2d', 'arcade', 'procedural', 'character', 'preview'],
+  },
+  capabilities: [
+    { id: 'render.webgl2', requirement: 'required', purpose: 'Procedural 2D arcade arena drawn natively as signed-distance shapes.' },
+  ],
+  parameters,
+  modules: [{
+    id: CINEMA2_FINAL_BOSS_MODULE_ID,
+    typeId: CINEMA2_FINAL_BOSS_MODULE_TYPE_ID,
+    version: 1,
+    parameters: moduleDefaults,
+    parameterBindings: bindings,
+  }],
+  scene: {
+    roots: [cinema2Ref(ROOT_NODE_ID)],
+    nodes: [
+      { id: ROOT_NODE_ID, kind: 'group', coordinateSpace: 'normalized-screen', visible: true },
+      { id: MODULE_NODE_ID, kind: 'module', parent: cinema2Ref(ROOT_NODE_ID), module: cinema2Ref(CINEMA2_FINAL_BOSS_MODULE_ID), visible: true },
+    ],
+  },
+  layers: [{ id: LAYER_ID, label: 'FINAL BOSS arena', source: cinema2Ref(ROOT_NODE_ID), visible: true, opacity: 1, blendMode: 'normal', depthPolicy: 'disabled', order: 0 }],
+  environment: { backgroundColor: FINAL_BOSS_PALETTE.background, exposure: 1, controls: { backgroundColor: cinema2Ref(finalBossParameterId('background')) } },
+}
+
+/**
+ * The Auto Performance toggle is tagged so the Inspector and the runtime recognise it as the standard permission, but no mood drive is authored
+ * in Phase 1: the permission is reserved and the preview never reacts to music (see the coverage exemptions for this preset).
+ */
+export const CINEMA2_FINAL_BOSS_PRESET_MANIFEST = tagCinema2MoodPolicies(AUTHORED_MANIFEST, { [String(finalBossParameterId('autoPerformance'))]: 'autoPerformance' })

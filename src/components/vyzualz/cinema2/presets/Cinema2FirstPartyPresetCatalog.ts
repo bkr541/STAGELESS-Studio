@@ -65,6 +65,7 @@ import { CINEMA2_ATMOSPHERE_REFERENCE_PRESET_MANIFEST } from './Cinema2Atmospher
 import { CINEMA2_CONDUIT_PRESET_MANIFEST } from './Cinema2ConduitPreset'
 import { CINEMA2_ELECTRIC_STORM_PRESET_MANIFEST } from './Cinema2ElectricStormPreset'
 import { CINEMA2_HUMN_PRESET_MANIFEST } from './Cinema2HumNPreset'
+import { CINEMA2_FINAL_BOSS_PRESET_MANIFEST } from './Cinema2FinalBossPreset'
 import { defineCinema2FirstPartyPreset } from './Cinema2PresetAuthoring'
 import { withCinema2AutoCoverage } from './Cinema2AutoCoverage'
 import { CINEMA2_AUTO_COVERAGE_EXEMPT } from './Cinema2AutoCoverageExemptions'
@@ -305,6 +306,8 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
     manifest: CINEMA2_THREE_MODEL_REFERENCE_PRESET_MANIFEST,
   }),
   defineCinema2FirstPartyPreset({ role: 'keeper', manifest: CINEMA2_ELEVHATE_PRESET_MANIFEST }),
+  // FINAL BOSS phase 1: the visual-approval preview. A reference entry until the owner has accepted the production captures.
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_FINAL_BOSS_PRESET_MANIFEST }),
 ])
 
 /**
