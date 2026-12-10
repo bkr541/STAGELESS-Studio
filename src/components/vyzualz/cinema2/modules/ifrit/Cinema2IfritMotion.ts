@@ -1,9 +1,9 @@
 import type { Cinema2ModuleFrameReadContext } from '../Cinema2ModuleContracts'
 import { resolveCinema2EffectiveBpm } from '../Cinema2BeatClock'
-import type { IfritPattern } from './Cinema2IfritDomain'
+import { IFRIT_PATTERNS, type IfritPattern } from './Cinema2IfritDomain'
 
-export const IFRIT_REFERENCE_DEPTHS = [2.4, 4.0, 6.6, 10.8] as const
-export const IFRIT_PASSAGE_SPAN = 13.6
+export const IFRIT_REFERENCE_DEPTHS = [2.4, 5.1, 10.5, 19.4] as const
+export const IFRIT_PASSAGE_SPAN = 22.4
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v))
 const smooth = (v: number) => { const t = clamp(v); return t * t * (3 - 2 * t) }
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
@@ -41,6 +41,7 @@ export interface IfritRingPose { distance: number; angle: number; radius: number
 export interface IfritVisualFrame {
   rings: IfritRingPose[]; wallTravel: number; wallRoll: number; wallActivity: number; wallDensity: number
   leftAccent: number; rightAccent: number; wallShimmer: number; transition: number
+  score: number; patternWeights: number[]; armorBass: number; armorDrop: number; armorBuild: number; armorRecovery: number
 }
 export type IfritChannels = Readonly<Record<string, number>>
 /** An authored stroke: anticipation, accelerated opening, hold, controlled retrace. */
@@ -139,7 +140,10 @@ export function createIfritVisualFrame(phase: IfritPhases, c: IfritVisualControl
     return pose
   })
   return {
-    rings,wallTravel:phase.travel,wallRoll:phase.spin*.22,
+    rings,wallTravel:phase.travel,wallRoll:phase.spin*.10,
+    score:phase.score,patternWeights:IFRIT_PATTERNS.map(p=>(p===previous?1-t:0)+(p===pattern?t:0)),
+    armorBass:clamp(ch('bass')*.55+ch('spokeKick')*.45+ch('kick')*.25)*(1-ch('vocal')*.5),
+    armorDrop:ch('dropExpand'),armorBuild:tension*buildAmount,armorRecovery:Math.max(ch('dropRecover'),ch('dropAlign')),
     wallActivity:1+ch('energy')*.28+intensity*.24+ch('dropExpand')*.6*impactWeight,
     wallDensity:c.detail*(1-ch('vocal')*.28),
     leftAccent:ch('snareLeft'),rightAccent:ch('snareRight'),wallShimmer:ch('highs')*.5+ch('phraseAccent')*.2,transition:t,

@@ -26,9 +26,9 @@ const manifest = CINEMA2_IFRIT_PRESET_MANIFEST
 const parameters = manifest.parameters!
 const get = (key: string) => parameters.find(p => p.id === pid(key))!
 
-describe('Ifrit revision 5: the additive manifest', () => {
-  it('is revision 5, keeps the preset id and module type/version, and compiles', () => {
-    expect(manifest.revision).toBe(5)
+describe('Ifrit revision 6: the additive manifest', () => {
+  it('is revision 6, keeps the preset id and module type/version, and compiles', () => {
+    expect(manifest.revision).toBe(6)
     expect(String(manifest.id)).toBe('drmvyz.cinema2.ifrit')
     expect(manifest.modules![0]).toMatchObject({ typeId: 'ifrit-native', version: 1 })
     const result = compileCinema2NativePreset(manifest, { availableCapabilities: CAPABILITIES })
@@ -225,17 +225,17 @@ describe('Ifrit module: both systems wired to the shared frame', () => {
   it('shows the machinery by default, with every edge whole until a cue, and draws the tunnel plus the instanced parts', () => {
     const { gl, instance, run } = mount()
     run()
-    expect(instance.inspect()).toMatchObject({ mechanicalParts: 5 * 6 * 7, shards: 0, detachedEdges: 0 })
-    expect(gl.__calls.drawCount).toBe(1)
-    expect(gl.__calls.drawInstancedCount).toBe(4)
+    expect(instance.inspect()).toMatchObject({ mechanicalParts: 8 * 6 * 7, shards: 0, detachedEdges: 0 })
+    expect(gl.__calls.drawCount).toBe(0)
+    expect(gl.__calls.drawInstancedCount).toBe(6)
   })
 
-  it('restores the original visualizer with both toggles off: no extra parts, no instanced draws', () => {
+  it('retains architectural instancing with both enhancement toggles off', () => {
     const { gl, instance, run } = mount({ 'mechanics-enabled': false, 'shatter-enabled': false }, { shatterBurst: 1, spokeKick: 1 })
     run()
     expect(instance.inspect()).toMatchObject({ mechanicalParts: 0, shards: 0, detachedEdges: 0 })
-    expect(gl.__calls.drawCount).toBe(1)
-    expect(gl.__calls.drawInstancedCount).toBe(0)
+    expect(gl.__calls.drawCount).toBe(0)
+    expect(gl.__calls.drawInstancedCount).toBe(2)
   })
 
   it('each system is independent: mechanics only, shatter only', () => {
@@ -243,7 +243,7 @@ describe('Ifrit module: both systems wired to the shared frame', () => {
     expect(a.instance.inspect()).toMatchObject({ shards: 0, detachedEdges: 0 }); expect(a.instance.inspect().mechanicalParts).toBeGreaterThan(0)
     const b = mount({ 'mechanics-enabled': false }, { shatterBurst: 1 }); b.run()
     expect(b.instance.inspect().mechanicalParts).toBe(0); expect(b.instance.inspect().shards).toBeGreaterThan(0)
-    expect(b.gl.__calls.drawInstancedCount).toBe(1)
+    expect(b.gl.__calls.drawInstancedCount).toBe(3)
   })
 
   it('breaks the edges on the drop channel, retires the originals for exactly those sectors, and is whole again when the cue is gone', () => {

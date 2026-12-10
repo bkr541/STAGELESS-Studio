@@ -108,12 +108,12 @@ function pieceFracture(ev: number, strength: number, bias: number, depth: number
 export function ifritFragmentCount(c: Pick<IfritShatterControls, 'fragmentsPerEdge' | 'quality'>): number {
   return Math.max(1, Math.min(IFRIT_QUALITY_LIMITS[c.quality].fragments, Math.round(c.fragmentsPerEdge)))
 }
-/** Boundary positions along an edge (0..1) with deterministic jitter; both ends stay on the corners. */
+/** Boundary positions along an edge (0..1) with deterministic jitter for alternate fragment counts; the authored three armor sections align with uniform thirds. */
 export function ifritFragmentBoundaries(ringSlot: number, sector: number, count: number): number[] {
-  return Array.from({ length: count + 1 }, (_, j) => j === 0 ? 0 : j === count ? 1 : clamp(j / count + (ifritHash(ringSlot, sector, j, 11) - 0.5) * 0.18 / count, 0.02, 0.98))
+  return Array.from({ length: count + 1 }, (_, j) => j === 0 ? 0 : j === count ? 1 : count===3 ? j/3 : clamp(j / count + (ifritHash(ringSlot, sector, j, 11) - 0.5) * 0.18 / count, 0.02, 0.98))
 }
 /** Slant at each boundary (0 at the two corners): adjacent sections share it, so whole they tile exactly. */
-export const ifritCut = (ringSlot: number, sector: number, boundary: number, count: number) => boundary <= 0 || boundary >= count ? 0 : (ifritHash(ringSlot, sector, boundary, 7) - 0.5) * 1.4
+export const ifritCut = (ringSlot: number, sector: number, boundary: number, count: number) => boundary <= 0 || boundary >= count || count===3 ? 0 : (ifritHash(ringSlot, sector, boundary, 7) - 0.5) * 1.4
 
 /**
  * Every active portal's six edges become addressable sections. A section's pose is a pure function of its fracture amount, so it leaves its source

@@ -6,7 +6,7 @@ import { createIfritVisualFrame } from '../modules/ifrit/Cinema2IfritMotion'
 import { IFRIT_EMPTY_OVERRIDES } from '../modules/ifrit/Cinema2IfritOverrides'
 import { createIfritShatterFrame, ifritOriginalSurvival } from '../modules/ifrit/Cinema2IfritShatter'
 import { IFRIT_INSTANCE_FLOATS, packIfritComponents, packIfritShards, writeIfritInstance } from '../modules/ifrit/Cinema2IfritInstancePacking'
-import { buildIfritGeometry } from '../modules/ifrit/Cinema2IfritGeometry'
+import { buildIfritGeometry, buildIfritArchitecture, IFRIT_VERTEX_FLOATS, ifritFixtureId } from '../modules/ifrit/Cinema2IfritGeometry'
 import { buildIfritBladeMesh, buildIfritGearMesh, buildIfritSatelliteMesh, buildIfritSpokeMesh, IFRIT_MESH_STRIDE_FLOATS } from '../modules/ifrit/Cinema2IfritMechanicsGeometry'
 import { buildIfritShardMesh } from '../modules/ifrit/Cinema2IfritShatterGeometry'
 
@@ -24,25 +24,25 @@ const exec = { camera: { viewProjectionMatrix: Array.from({ length: 16 }, (_, i)
 const parameters = { get: () => undefined } as never
 
 describe('Ifrit renderer: instanced parts', () => {
-  it('keeps the original single tunnel draw and adds one instanced draw per kind of part (spokes, gears, blades, satellites, shards)', () => {
+  it('uses two architectural instance draws and adds one instanced draw per kind of part (spokes, gears, blades, satellites, shards)', () => {
     const gl = createCinemaMockWebGL()
     const renderer = new Cinema2IfritRenderer(gl)
     renderer.draw(exec, parameters, visual, { mechanics: mech, shards, survival: ifritOriginalSurvival(shards) })
-    expect(gl.__calls.drawCount).toBe(1)
-    expect(gl.__calls.drawInstancedCount).toBe(5)
+    expect(gl.__calls.drawCount).toBe(0)
+    expect(gl.__calls.drawInstancedCount).toBe(7)
     expect(renderer.lastInstancedStats).toMatchObject({ draws: 5, instances: { spoke: 30, gear: 30, blade: 90, satellite: 60, shard: shards.length } })
     renderer.dispose()
   })
 
-  it('draws no instanced geometry at all with both systems off (the original visualizer alone), and uploads nothing', () => {
+  it('draws only the two architectural meshes with both systems off, and uploads nothing', () => {
     const gl = createCinemaMockWebGL()
     const renderer = new Cinema2IfritRenderer(gl)
     renderer.draw(exec, parameters, visual)
-    expect(gl.__calls.drawCount).toBe(1)
-    expect(gl.__calls.drawInstancedCount).toBe(0)
+    expect(gl.__calls.drawCount).toBe(0)
+    expect(gl.__calls.drawInstancedCount).toBe(2)
     expect(gl.bufferSubData).not.toHaveBeenCalled()
     renderer.draw(exec, parameters, visual, { mechanics: [], shards: [], survival: null })
-    expect(gl.__calls.drawInstancedCount).toBe(0)
+    expect(gl.__calls.drawInstancedCount).toBe(2)
     renderer.dispose()
   })
 
@@ -138,18 +138,25 @@ describe('Ifrit instanced meshes and packing', () => {
     expect(packIfritComponents([], 'spoke', target)).toBe(0)
   })
 
-  it('writes the sector into the portal detail slot and leaves the wall detail ranks unchanged', () => {
+  it('writes the sector into the portal detail slot and and wall sector identity into the shared mesh', () => {
     const geometry = buildIfritGeometry()
-    const stride = 13
+    const stride = IFRIT_VERTEX_FLOATS
     const portalSectors = new Set<number>()
     let wallVertices = 0
     for (let i = 0; i < geometry.length / stride; i++) {
       const ring = geometry[i * stride + 8]!, detail = geometry[i * stride + 9]!
       if (ring >= 0) portalSectors.add(detail)
-      else { wallVertices++; expect(detail).toBeGreaterThanOrEqual(0); expect(detail).toBeLessThan(1) }
+      else { wallVertices++; expect(detail).toBeGreaterThanOrEqual(0); expect(detail).toBeLessThan(6) }
     }
     expect([...portalSectors].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5])
     expect(wallVertices).toBeGreaterThan(1000)
     expect(geometry.length % stride).toBe(0)
+    const {ringVertices,wallVertices}=buildIfritArchitecture()
+    expect(ringVertices+wallVertices).toBe(geometry.length/stride)
+    const parts=new Set<string>()
+    for(let i=0;i<ringVertices;i++) {const o=i*stride; if(geometry[o+13]!>=0)parts.add(`${geometry[o+9]}/${geometry[o+13]}`)}
+    expect(parts.size).toBe(18)
+    expect(ifritFixtureId(2,1,0,3)).not.toBe(ifritFixtureId(2,1,0,4))
+    expect(ifritFixtureId(2,1,0,1,true,4)).not.toBe(ifritFixtureId(2,1,0,1,true,5))
   })
 })

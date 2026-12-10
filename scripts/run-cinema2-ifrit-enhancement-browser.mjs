@@ -21,14 +21,14 @@ let serverLog = '', browser
 server.stdout.on('data', value => { serverLog += value })
 server.stderr.on('data', value => { serverLog += value })
 const errors = [], report = { viewports: {}, errors }
-const VIEWPORTS = [{ name: '16x9', width: 1280, height: 720 }, { name: '1x1', width: 800, height: 800 }, { name: '9x16', width: 540, height: 960 }]
+const VIEWPORTS = [{ name: '16x9', width: 1600, height: 900 }, { name: '1x1', width: 800, height: 800 }, { name: '9x16', width: 540, height: 960 }]
 
 function measure(data, width, height, channels) {
   let orange = 0, red = 0, centerLit = 0, centerPixels = 0
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     const i = (y * width + x) * channels
     const r = data[i], g = data[i + 1], b = data[i + 2]
-    if (r > 90 && g > 20 && r > g * 1.5 && b < 30) orange++
+    if (r > 65 && r > g * 1.55 && r > b * 1.5) orange++
     if (r > 12 && r > g * 4 && g < 20 && b < 15) red++
     if (Math.hypot(x - width / 2, y - height / 2) < Math.min(width, height) * 0.055) { centerPixels++; if (Math.max(r, g, b) > 10) centerLit++ }
   }
@@ -46,7 +46,7 @@ try {
   }
   assert(ready, serverLog || 'Ifrit review server did not start')
   browser = await chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl'] })
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 })
+  const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 })
   page.on('pageerror', error => errors.push(String(error)))
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
   await page.goto(url)
@@ -65,7 +65,7 @@ try {
     }
     const state = async (values, music = { timeSec: 0, energy: 0.65, bass: 0.6, high: 0.3 }) => {
       await api('reset')
-      await api('set', { travel: 0.6, rotation: 0.15, reactivity: 0.65, ...values })
+      await api('set', { travel: 0.6, rotation: 0.15, reactivity: 0.65, ...(original ? {} : {'camera-motion':0}), ...values })
       await api('music', music)
       await api('advance', 0.5, { paused: true })
     }
@@ -110,13 +110,13 @@ try {
     assert(drop(3) < 0.1, `${viewport.name}: a real drop must rebuild the edges (${drop(3)})`)
     for (const name of Object.keys(metrics)) {
       assert(metrics[name].centerLit < 0.05, `${viewport.name}/${name}: the dark central opening must stay open (${metrics[name].centerLit})`)
-      assert(metrics[name].orange > 0.003 && metrics[name].orange < 0.35, `${viewport.name}/${name}: orange geometry out of range (${metrics[name].orange})`)
+      assert(metrics[name].orange > 0.003 && metrics[name].orange < 0.35, `${viewport.name}/${name}: red/ember geometry out of range (${metrics[name].orange})`)
     }
     if (compareDir) {
       const head = await sharp(await readFile(path.join(compareDir, `original-${viewport.name}-baseline-both-off.png`))).raw().toBuffer()
       const original_ = diff(head, base)
       report.viewports[viewport.name].baselineVsOriginal = original_
-      assert(original_ < 0.05, `${viewport.name}: both toggles off must reproduce the original render (mean difference ${original_})`)
+      assert(original_ > 0.05, `${viewport.name}: the redesigned architecture must differ from the pre-redesign baseline (mean difference ${original_})`)
     }
   }
   assert.deepEqual(errors, [])

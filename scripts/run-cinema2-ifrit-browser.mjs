@@ -21,7 +21,7 @@ function measure(data, width, height, channels) {
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     const i = (y * width + x) * channels
     const r = data[i], g = data[i + 1], b = data[i + 2]
-    const hero = r > 90 && g > 20 && r > g * 1.5 && b < 30
+    const hero = r > 65 && r > g * 1.55 && r > b * 1.5
     if (hero) {
       orange++
       quadrants[(y >= height / 2 ? 2 : 0) + (x >= width / 2 ? 1 : 0)]++
@@ -32,15 +32,15 @@ function measure(data, width, height, channels) {
       if (Math.max(r, g, b) > 10) centerLit++
     }
   }
-  assert(orange > width * height * 0.008, 'Actual orange portal geometry must be legible')
+  assert(orange > width * height * 0.008, 'Actual red/ember portal geometry must be legible')
   assert(orange < width * height * 0.2, 'Negative space must dominate without bloom')
-  assert(red > width * height * .12 && red < width * height * .65, 'Layered red structure must retain reference-scale visual coverage and negative space')
+  assert(red < width * height * .65, 'Saturated red must not dominate the new graphite structure')
   assert(quadrants.every(count => count > orange * 0.1), 'Portal geometry must surround the centered opening')
   assert(centerLit / centerPixels < 0.01, 'Central aperture must remain dark and open')
   const cx = Math.floor(width / 2), cy = Math.floor(height / 2)
   const portal = (x, y) => {
     const i = (y * width + x) * channels
-    return data[i] > 45 && data[i + 1] > 20 && data[i] > data[i + 1] * 1.5 && data[i + 2] < 30
+    return data[i] > 45 && data[i] > data[i + 1] * 1.55 && data[i] > data[i + 2] * 1.5
   }
   const ray = (dx, dy) => {
     for (let d = 1; d < Math.min(width, height) / 2; d++) {
@@ -54,7 +54,7 @@ function measure(data, width, height, channels) {
   const short = Math.min(width, height)
   const apertureX = (aperture.left + aperture.right) / (2 * short)
   const apertureY = (aperture.top + aperture.bottom) / (2 * short)
-  assert(apertureX > 0.15 && apertureX < 0.23, 'Distant opening must retain its approved short-axis scale')
+  assert(apertureX > 0.06 && apertureX < 0.15, 'Distant opening must retain its approved short-axis scale')
   assert(apertureY / apertureX > 1.08 && apertureY / apertureX < 1.22, 'Hexagonal aperture must not stretch on resize')
   const borderCount = (vertical, edge) => {
     let count = 0
@@ -99,7 +99,7 @@ try {
     return sum/Math.max(1,count)
   }
   const parameter = (state,key) => state.parameters.persistentValues[`ifrit-${key}`]
-  const clean = async (extra={}) => { await api('reset');await api('set',{travel:0,rotation:0,twist:0,bloom:0,reactivity:0,...extra}) }
+  const clean = async (extra={}) => { await api('reset');await api('set',{travel:0,rotation:0,twist:0,bloom:0,reactivity:0,'camera-motion':0,...extra}) }
   if(process.argv.includes('--real-audio')) {
     const audio=await readFile(path.resolve('artifacts/cinema2-ifrit/reference-audio.wav'))
     await page.setViewportSize({width:360,height:508})
@@ -150,7 +150,7 @@ try {
   if(!process.argv.includes('--score-only')) {
   let referencePixels
   for (const [name, width, height] of [
-    ['reference', 712, 1006], ['landscape', 1280, 720], ['square', 800, 800],
+    ['reference', 712, 1006], ['landscape', 1600, 900], ['square', 800, 800],
     ['portrait-9x16', 720, 1280], ['ultrawide-21x9', 1680, 720], ['reference-restored', 712, 1006],
   ]) {
     await page.setViewportSize({ width, height })
@@ -164,7 +164,7 @@ try {
     assert.equal(camera.rig, 'static')
     assert.equal(camera.rollDegrees, 0)
     assert.equal(camera.near, 0.1)
-    assert.equal(camera.far, 30)
+    assert.equal(camera.far, 38)
     assert(Math.abs(camera.aspect - width / height) < 1e-8)
     assert(Math.abs(camera.fovDegrees - (width >= height ? 70 : 2 * Math.atan(Math.tan(35 * Math.PI / 180) * height / width) * 180 / Math.PI)) < 1e-6,
       'Shared camera must preserve short-axis framing in portrait')
@@ -189,6 +189,7 @@ try {
   const patterns=['infernalPassage','twistedDescent','counterfire','compressionChamber','emberRelay','riftLock']
   const patternLabels=['Infernal Passage','Twisted Descent','Counterfire','Compression Chamber','Ember Relay','Rift Lock']
   const gallery=[]
+  await page.setViewportSize({width:1600,height:900})
   for(const pattern of patterns) {
     await clean({pattern,twist:0.65})
     const image=await raw()
@@ -196,7 +197,8 @@ try {
     gallery.push(image)
     await page.screenshot({path:path.join(output,`pattern-${pattern}.png`)})
   }
-  const controls={intensity:[0,1,1],count:[3,5,12],aperture:[0.8,1,1.2],spacing:[0.75,1,1.4],thickness:[0.5,1,2],twist:[0,0.45,1],detail:[0,1,1],bloom:[0,0.28,0.65]}
+  await page.setViewportSize({width:720,height:720})
+  const controls={armor:[0,.7,1],'lighting-density':[0,.85,1],'internal-lighting':[0,.8,1],'environment-lighting':[0,.8,1],'lighting-chase':[0,.8,1],intensity:[0,1,1],count:[3,8,12],aperture:[0.8,1,1.2],spacing:[0.75,1,1.4],thickness:[0.5,1,2],twist:[0,0.45,1],detail:[0,1,1],bloom:[0,0.28,0.65]}
   for(const [control,values] of Object.entries(controls)) {
     await clean()
     const images=[]
@@ -214,7 +216,7 @@ try {
     await clean()
     const before=await raw(), state=await api('set',{[color]:[0.05,0.4,1,1]})
     assert(change(before,await raw())>0.015,`${color} must have a visible, independent consumer`)
-    for(const other of ['background','portal','wall','corner'].filter(v=>v!==color)) assert.deepEqual(parameter(state,other),({background:[.001,0,0,1],portal:[1,.46,.004,1],wall:[.65,.006,.002,1],corner:[1,.57,.015,1]})[other])
+    for(const other of ['background','portal','wall','corner'].filter(v=>v!==color)) assert.deepEqual(parameter(state,other),({background:[.001,0,0,1],portal:[.71,.044,.046,1],wall:[.366,.019,.036,1],corner:[1,.323,.08,1]})[other])
   }
   for(const control of ['travel','rotation']) {
     for(const value of control==='travel'?[0,.6,2]:[-1,.15,1]) {

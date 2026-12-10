@@ -10,17 +10,26 @@ function frame(time:number,bpm=120): Cinema2ModuleFrameReadContext {
   return {transport:{sourcePresent:true},audio:{rhythm:{beatIndex:{available:true,value:Math.floor(beats)},beatPhase:{available:true,value:beats%1},bpm:{available:true,value:bpm}}}} as unknown as Cinema2ModuleFrameReadContext
 }
 describe('Ifrit reference composition and authored motion',()=>{
-  it('uses a larger terminal opening and a short passage instead of a deep stack',()=>{
+  it('uses the deeper CATACOMB passage and smaller terminal opening',()=>{
     const visual=createIfritVisualFrame({travel:0,spin:0,score:0},controls,{},'infernalPassage')
-    visual.rings.forEach((r,i)=>expect(r.distance).toBeCloseTo([2.4,4,6.6,10.8][i],10))
-    const projectedRadius=3.08*Math.cos(Math.PI/6)/(10.8*Math.tan(35*Math.PI/180)*2)
-    expect(projectedRadius).toBeGreaterThan(.17)
-    expect(projectedRadius).toBeLessThan(.20)
+    visual.rings.forEach((r,i)=>expect(r.distance).toBeCloseTo([2.4,5.1,10.5,19.4][i],10))
+    const projectedRadius=3.08*Math.cos(Math.PI/6)/(19.4*Math.tan(35*Math.PI/180)*2)
+    expect(projectedRadius).toBeGreaterThan(.09)
+    expect(projectedRadius).toBeLessThan(.12)
   })
   it('gives six patterns different depth/angle/radius/illumination performances',()=>{
     const poses=IFRIT_PATTERNS.map(p=>createIfritVisualFrame(phase,controls,{},p))
     for(let i=0;i<poses.length;i++) for(let j=0;j<i;j++) expect(poses[i].rings).not.toEqual(poses[j].rings)
     expect(poses[0].wallTravel).toBe(phase.travel)
+  })
+  it('blends all six GPU choreography signatures without retaining stale pattern weights',()=>{
+    const f=createIfritVisualFrame(phase,controls,{bass:1,dropExpand:1},'riftLock','emberRelay',.5)
+    expect(f.patternWeights).toEqual([0,0,0,0,.5,.5])
+    expect(f.armorBass).toBeGreaterThan(0)
+    expect(f.armorDrop).toBe(1)
+    const reset=createIfritVisualFrame(phase,controls,{},'infernalPassage')
+    expect(reset.patternWeights).toEqual([1,0,0,0,0,0])
+    expect(reset.armorDrop).toBe(0)
   })
   it('authors anticipation, a sustained hold, then recovery rather than a sine sweep',()=>{
     expect(ifritStroke(.05)).toBe(0)

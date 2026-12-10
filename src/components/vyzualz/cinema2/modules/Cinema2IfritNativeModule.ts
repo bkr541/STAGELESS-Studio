@@ -20,7 +20,7 @@ export const cinema2IfritNativeModuleDefinition: Cinema2ModuleTypeDefinition = {
     // The music's choice of Pattern Change and Trigger while Auto Performance is on (the saved values are never written).
     const patternControls = new Cinema2PatternControlResolver<Cinema2AfterhoursTriggerId>()
     let previousTime: number | null = null, revision = '', previousTimestamp: number | null = null, idleTime = 0
-    let visual = createIfritVisualFrame({travel:0,spin:0,score:0},{count:5,spacing:1,twist:.45,detail:1},{},'infernalPassage')
+    let visual = createIfritVisualFrame({travel:0,spin:0,score:0},{count:8,spacing:1,twist:.45,detail:1},{},'infernalPassage')
     const number = (key: string, fallback: number) => {
       const v = context.parameters.get(key)
       return typeof v === 'number' && Number.isFinite(v) ? v : fallback
@@ -68,7 +68,7 @@ export const cinema2IfritNativeModuleDefinition: Cinema2ModuleTypeDefinition = {
             timeSec:time,beats:phases.score,playing:frame.transport?.playing===true&&!frame.transport.paused,reset,
           })
           visual=createIfritVisualFrame(phases,{
-            count:Math.round(number('count',5)),spacing:number('spacing',1),twist:number('twist',.45),detail:number('detail',1),
+            count:Math.round(number('count',8)),spacing:number('spacing',1),twist:number('twist',.45),detail:number('detail',1),
           },Object.fromEntries(IFRIT_CHANNELS.map(key=>[key,number(key,0)])),selected.performing,selected.previous,selected.transition)
           // The two enhancement systems read the same phases, pattern blend and shared channel values as the rings, so every pose is a pure function of
           // them. With both toggles off nothing here runs and the original visualizer renders alone.

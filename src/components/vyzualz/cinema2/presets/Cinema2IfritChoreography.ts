@@ -1,4 +1,4 @@
-import { cinema2Ref, cinema2StableId, type Cinema2ChoreographyActionId, type Cinema2ChoreographyRuleId, type Cinema2ChoreographyRuleManifest, type Cinema2ModuleId } from '../contracts/Cinema2NativePresetManifest'
+import { cinema2Ref, cinema2StableId, type Cinema2ChoreographyActionId, type Cinema2ChoreographyRuleId, type Cinema2ChoreographyRuleManifest, type Cinema2ModuleId, type Cinema2CameraId } from '../contracts/Cinema2NativePresetManifest'
 import { ifritParameterId as pid } from '../modules/ifrit/Cinema2IfritDomain'
 
 const moduleId = cinema2StableId<Cinema2ModuleId>('ifrit-tunnel')
@@ -33,6 +33,12 @@ export const IFRIT_CHOREOGRAPHY: readonly Cinema2ChoreographyRuleManifest[] = [
   continuous('directorVariation','visual-director.significance','director.variation',180),
   event('kick',0.18), event('snare',0.14), event('drop',0.45),
   ...spatialScore(),
+  { id: cinema2StableId<Cinema2ChoreographyRuleId>('ifrit-camera-build'), priority: 39,
+    strengthParameter: cinema2Ref(pid('camera-motion')), source:{signal:'continuous',capability:'visual-director.significance',path:'director.build',smoothingMs:160},
+    actions:[{id:cinema2StableId<Cinema2ChoreographyActionId>('ifrit-camera-build-dolly'),target:{kind:'camera',ref:cinema2Ref(cinema2StableId<Cinema2CameraId>('ifrit-camera')),property:'transform.position'},operation:'add',value:[0,0,-.18]}] },
+  { id: cinema2StableId<Cinema2ChoreographyRuleId>('ifrit-camera-impact'), priority: 40,
+    strengthParameter: cinema2Ref(pid('camera-motion')), source: { signal:'drop', capability:'music.drop' }, conditions:[{kind:'once-per-event'}],
+    actions:[{id:cinema2StableId<Cinema2ChoreographyActionId>('ifrit-camera-recoil'),target:{kind:'camera',ref:cinema2Ref(cinema2StableId<Cinema2CameraId>('ifrit-camera')),property:'transform.position'},operation:'envelope',composition:'add',value:[0,0,.22],envelope:{attack:.04,hold:.04,release:.65,unit:'seconds'},retrigger:'restart'}] },
 ]
 
 /** Delay and envelope lifetime belong to shared Choreography, including pause,

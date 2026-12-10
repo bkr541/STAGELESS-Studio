@@ -1,80 +1,92 @@
+import { IFRIT_SECTORS } from './Cinema2IfritDomain'
+
 type Point = readonly [number, number, number]
-
-export const IFRIT_RING_DEPTHS = [-2.4, -4.0, -6.6, -10.8] as const
+export const IFRIT_RING_DEPTHS = [-2.4, -5.1, -10.5, -19.4] as const
 export const IFRIT_RADIUS = 3.15
+export const IFRIT_WALL_BAYS = 26
+export const IFRIT_VERTEX_FLOATS = 16
+export const IFRIT_ARMOR_PARTS = 3
+// Shared local section dimensions, also used by detached architectural shards.
+export const IFRIT_ARMOR_HALF_WIDTH = .19
+export const IFRIT_ARMOR_HALF_DEPTH = .26
+export const IFRIT_MATERIAL = { armor:0, edge:1, chase:2, impact:3, shell:4, bevel:5, backing:6, cavity:7, cell:8, housing:9, secondary:10 } as const
+export const ifritFixtureId = (slot:number, sector:number, part:number, fixture:number, wall=false, bank=0) =>
+  `${wall?'wall':'ring'}-${String(slot).padStart(2,'0')}/sector-${sector}/${wall?'bank':'armor'}-${part}/bank-${bank}/fixture-${fixture}`
 
-/** Fixed mesh: position, normal, material role/gain, ring/detail identity and
- * spine/midpoint anchor. Native poses supply the final world-space arrangement. */
-export function buildIfritGeometry(): Float32Array {
-  const vertices: number[] = []
-  let ringIndex = -1, detailRank = 0
-  const add = (a: Point, b: Point): Point => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
-  const scale = (a: Point, s: number): Point => [a[0] * s, a[1] * s, a[2] * s]
-  const sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-  const cross = (a: Point, b: Point): Point => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-  const unit = (a: Point): Point => scale(a, 1 / Math.hypot(...a))
-  function beam(a: Point, b: Point, width: number, depth: number, role: number, gain = 1) {
-    const axis = unit(sub(b, a))
-    const u = scale(unit(cross(axis, Math.abs(axis[2]) > 0.9 ? [0, 1, 0] : [0, 0, 1])), width / 2)
-    const v = scale(unit(cross(axis, u)), depth / 2)
-    const corners = [a, b].flatMap(p => [add(add(p, u), v), add(sub(p, u), v), sub(sub(p, u), v), add(sub(p, v), u)])
-    for (const face of [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]) {
-      const normal = unit(cross(sub(corners[face[1]], corners[face[0]]), sub(corners[face[2]], corners[face[0]])))
-      for (const i of [0, 1, 2, 0, 2, 3]) vertices.push(...corners[face[i]], ...normal, role, gain, ringIndex, detailRank, ...(ringIndex >= 0 ? (face[i] < 4 ? a : b) : scale(add(a,b),0.5)))
+const add = (a:Point,b:Point):Point => [a[0]+b[0],a[1]+b[1],a[2]+b[2]]
+const sub = (a:Point,b:Point):Point => [a[0]-b[0],a[1]-b[1],a[2]-b[2]]
+const scale = (a:Point,s:number):Point => [a[0]*s,a[1]*s,a[2]*s]
+const cross = (a:Point,b:Point):Point => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+const unit = (a:Point):Point => scale(a,1/(Math.hypot(...a)||1))
+const point = (side:number,r:number):Point => [Math.cos(Math.PI/2+side*Math.PI/3)*r,Math.sin(Math.PI/2+side*Math.PI/3)*r,0]
+
+/** Two reusable meshes in one static VBO. Instance ID supplies ring/bay identity;
+ * sector, part, fixture and bank are immutable vertex attributes. */
+export function buildIfritArchitecture() {
+  const vertices:number[]=[]
+  let sector=0, part=0, fixture=0, bank=0, detail=0, wall=false
+  let anchor:Point=[0,0,0]
+  let origin:Point=[0,0,0], tangent:Point=[1,0,0], radial:Point=[0,1,0]
+  const material=IFRIT_MATERIAL
+  const world=(p:Point):Point=>add(origin,add(scale(tangent,p[0]),add(scale(radial,p[1]),[0,0,p[2]])))
+  function face(points:Point[],role:number,gain=1) {
+    const p=points.map(world), n=scale(unit(cross(sub(p[1]!,p[0]!),sub(p[2]!,p[0]!))),-1)
+    for(let i=1;i<p.length-1;i++) for(const v of [p[0]!,p[i]!,p[i+1]!]) vertices.push(...v,...n,role,gain,wall?-1:0,sector,...anchor,part,fixture,bank+detail)
+  }
+  // Three cross sections give each panel actual sloped bevel faces, not painted edges.
+  function panel(x:number,y:number,z:number,hx:number,hy:number,hz:number,role:number,bevel=.045,gain=1) {
+    const b=Math.min(bevel,hx*.4,hy*.4,hz*.45)
+    const ring=(zz:number,w:number,h:number):Point[]=>[[x-w,y-h,zz],[x+w,y-h,zz],[x+w,y+h,zz],[x-w,y+h,zz]]
+    const levels=[ring(z-hz,hx-b,hy-b),ring(z-hz+b,hx,hy),ring(z+hz-b,hx,hy),ring(z+hz,hx-b,hy-b)]
+    face([...levels[0]!].reverse(),role,gain);face(levels[3]!,role,gain)
+    for(let k=0;k<3;k++)for(let i=0;i<4;i++) {const j=(i+1)%4;face([levels[k]![i]!,levels[k]![j]!,levels[k+1]![j]!,levels[k+1]![i]!],(k!==1&&(role===0||role===4||role===6||role===10))?material.bevel:role,gain)}
+  }
+  function lamp(x:number,y:number,z:number,hx:number,hy:number,role:number,index:number) {
+    fixture=index;panel(x,y,z,hx+.018,hy+.018,.041,material.housing,.012)
+    panel(x,y,z+.038,hx,hy,.014,role,.006)
+  }
+  function setup(side:number,r:number) {
+    const a=point(side,r),b=point(side+1,r);origin=scale(add(a,b),.5);tangent=unit(sub(b,a));radial=unit(origin);anchor=origin
+  }
+  for(sector=0;sector<IFRIT_SECTORS;sector++) {
+    setup(sector,IFRIT_RADIUS)
+    // Non-detaching backing: visible behind the independently moving armor.
+    part=-1;bank=0;fixture=0;panel(0,.18,-.27,1.55,.24,.16,material.backing)
+    for(let j=0;j<9;j++) {bank=1;lamp((j-4)*.325,.02,-.085,.12,.05,material.cavity,j)}
+    for(part=0;part<IFRIT_ARMOR_PARTS;part++) {
+      const x=(part-1)*IFRIT_RADIUS/3;anchor=world([x,0,0]);bank=0;fixture=0
+      panel(x,0,0,.505,IFRIT_ARMOR_HALF_WIDTH,IFRIT_ARMOR_HALF_DEPTH,material.armor,.07)
+      panel(x,.105,.255,.46,.075,.035,material.secondary,.023)
+      bank=2
+      for(let j=0;j<3;j++) lamp(x+(j-1)*.30,-.075,.253,.125,.043,material.edge,j)
+      bank=3;lamp(x,.13,.286,.13,.025,material.impact,3)
+      // Inward face: visible even on the nearest gateway, with a physically raised housing.
+      bank=2;fixture=4;panel(x,-.185,0,.38,.029,.083,material.housing,.012)
+      panel(x,-.217,0,.335,.014,.048,material.edge,.006)
+      bank=3;fixture=5;panel(x,-.185,-.16,.16,.027,.047,material.housing,.01)
+      panel(x,-.215,-.16,.128,.014,.025,material.impact,.005)
     }
   }
-  const point = (side: number, radius: number, z: number, rotation = 0): Point => {
-    const angle = Math.PI / 2 + side * Math.PI / 3 + rotation
-    return [Math.cos(angle) * radius, Math.sin(angle) * radius, z]
-  }
-  // Thick dark structural beams; front/rear contours and corner links reveal extrusion.
-  Array.from({ length: 12 }, (_, ring) => ring).forEach(ring => {
-    ringIndex = ring
-    const z = 0
-    const rotation = 0
-    const gain = 1
-    for (let side = 0; side < 6; side++) {
-      // Portal beams carry their sector in the detail slot so the shader can retire an edge whose shards are in flight. The wall paths below set
-      // their own detail rank before every beam and are unchanged.
-      detailRank = side
-      beam(point(side, IFRIT_RADIUS, z, rotation), point(side + 1, IFRIT_RADIUS, z, rotation), 0.12, 0.30, 0, gain)
-      // Trace both edges of the front annulus. A centerline on the rear face
-      // would be occluded by its own structural body from this axial camera.
-      for (const radius of [IFRIT_RADIUS - 0.07, IFRIT_RADIUS + 0.07]) {
-        beam(point(side, radius, z + 0.17, rotation), point(side + 1, radius, z + 0.17, rotation), 0.045, 0.045, 1, gain)
-      }
-      beam(point(side, IFRIT_RADIUS + 0.07, z - 0.17, rotation), point(side + 1, IFRIT_RADIUS + 0.07, z - 0.17, rotation), 0.045, 0.045, 1, gain)
-      beam(point(side, IFRIT_RADIUS - 0.07, z + 0.19, rotation), point(side, IFRIT_RADIUS + 0.07, z + 0.19, rotation), 0.04, 0.04, 3, gain)
-      beam(point(side, IFRIT_RADIUS + 0.07, z - 0.17, rotation), point(side, IFRIT_RADIUS + 0.07, z + 0.19, rotation), 0.04, 0.04, 3, gain)
-    }
-  })
-  detailRank = 0
-  // Three radial layers: fragmented conduits, transverse braces and irregular
-  // panel edges. Every beam carries a common midpoint for rigid axial recycling.
-  ringIndex = -1
-  for (let side = 0; side < 6; side++) {
-    for(let layer=0;layer<3;layer++) {
-      const a=point(side,3.9+layer*.22,0),b=point(side+1,3.9+layer*.22,0)
-      const onWall=(t:number,z:number):Point=>[a[0]*(1-t)+b[0]*t,a[1]*(1-t)+b[1]*t,z]
-      for(let lane=0;lane<11;lane++) for(let segment=0;segment<16;segment++) {
-        if(layer>0&&(lane+segment+side+layer)%3===0) continue
-        const hash=((side*71+lane*37+segment*19+layer*43)%101)/101
-        const t=(lane+.5)/11, z=-.8-segment*.9-hash*.35
-        detailRank=(lane+.5)/11*.75+layer*.08
-        beam(onWall(t,z),onWall(t,z-.28-hash*.65),.035+hash*.07,.045+layer*.035,2,.75+hash*.85)
-        if((segment+lane+layer)%3===0) {
-          // Short bright panel edges interrupt long rails, producing depth texture.
-          beam(onWall(Math.max(.01,t-.045),z),onWall(Math.min(.99,t+.09),z-.13),.19,.14,4,.7)
-          beam(onWall(Math.max(.01,t-.045),z+.08),onWall(Math.min(.99,t+.09),z-.05),.025,.025,2,.8+hash*.6)
-        }
-      }
-      for(let rib=0;rib<22;rib++) {
-        const z=-1-rib*.62
-        detailRank=(rib+.5)/22*.8+layer*.06
-        const t0=((rib+side)%4)*.09
-        beam(onWall(t0,z),onWall(.58+t0,z),.045+layer*.02,.08,2,rib%3===0?1.2:.6)
-      }
+  const ringVertices=vertices.length/IFRIT_VERTEX_FLOATS
+  wall=true;part=0
+  // A continuous hexagonal enclosure, each rigid bay recycles on the same travel phase.
+  for(sector=0;sector<IFRIT_SECTORS;sector++) {
+    setup(sector,4.7);bank=0;detail=0;fixture=0
+    panel(0,.05,0,2.35,.16,.425,material.shell,.025)
+    // Overlapping cladding, recesses, dark brackets and longitudinal conduits.
+    for(part=0;part<4;part++) {
+      const x=(part-1.5)*1.13;bank=0;detail=0;fixture=0
+      panel(x,-.17,part%2?.075:-.075,.51,.14,.34,material.secondary,.055)
+      panel(x,-.31,0,.42,.07,.24,material.backing,.025)
+      // Inward-facing lamps: rotate the local section so its front is toward the passage.
+      // Longitudinal bars are deep rectangular boxes, with their inward face exposed.
+      bank=4;detail=.16
+      for(let j=0;j<3;j++) {fixture=j;panel(x+(j-1)*.23,-.40,0,.085,.055,.29,material.housing,.012);panel(x+(j-1)*.23,-.46,0,.048,.018,.25,material.chase,.008)}
+      bank=5;detail=.5
+      for(let j=0;j<3;j++)for(let row=0;row<3;row++) {fixture=row*3+j;panel(x+(j-1)*.22,-.40,(row-1)*.22,.079,.044,.077,material.housing,.012);panel(x+(j-1)*.22,-.45,(row-1)*.22,.048,.016,.047,material.cell,.006)}
+      bank=0;detail=.22;panel(x,-.39,.38,.49,.065,.035,material.bevel,.012)
     }
   }
-  return new Float32Array(vertices)
+  return {vertices:new Float32Array(vertices),ringVertices,wallVertices:vertices.length/IFRIT_VERTEX_FLOATS-ringVertices}
 }
+export function buildIfritGeometry():Float32Array {return buildIfritArchitecture().vertices}

@@ -4,7 +4,7 @@ import {
   type Cinema2CameraId, type Cinema2NativePresetManifest, type Cinema2ParameterManifest,
 } from '../contracts/Cinema2NativePresetManifest'
 import { CINEMA2_IFRIT_MODULE_TYPE } from '../modules/Cinema2IfritNativeModule'
-import { IFRIT_COLORS, IFRIT_NUMBERS, IFRIT_PATTERNS, IFRIT_PATTERN_LABELS, IFRIT_CHANNELS, IFRIT_MECHANICS_NUMBERS, IFRIT_SHATTER_NUMBERS, IFRIT_SHATTER_TRIGGERS, IFRIT_SHATTER_TRIGGER_LABELS, IFRIT_SECTORS, ifritParameterId as pid } from '../modules/ifrit/Cinema2IfritDomain'
+import { IFRIT_COLORS, IFRIT_NUMBERS, IFRIT_ARCHITECTURE_NUMBERS, IFRIT_PATTERNS, IFRIT_PATTERN_LABELS, IFRIT_CHANNELS, IFRIT_MECHANICS_NUMBERS, IFRIT_SHATTER_NUMBERS, IFRIT_SHATTER_TRIGGERS, IFRIT_SHATTER_TRIGGER_LABELS, IFRIT_SECTORS, ifritParameterId as pid } from '../modules/ifrit/Cinema2IfritDomain'
 import { cinema2AutoTargets } from './Cinema2AutoPerformanceAuthoring'
 import { withCinema2MoodDrives } from './Cinema2MoodConductorAuthoring'
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from './Cinema2AfterhoursPreset'
@@ -25,7 +25,7 @@ const descriptions: Record<string,string> = {
   count:'Actual visible portal count, distributed across the authored tunnel depth.', aperture:'Uniform passage and wall scale; does not stretch the hexagons.',
   spacing:'Depth distribution of the portal frames.', thickness:'Width and depth of structural beams and illuminated contours.',
   travel:'Axial passage speed. Zero holds the current travel phase.', rotation:'Signed angular rate. Zero holds the current rotation.',
-  twist:'Relative angular offsets between frames; each pattern retains its native movement.', detail:'Visible wall rail and rib occupancy. Zero removes all peripheral detail.',
+  twist:'Relative angular offsets between frames; each pattern retains its native movement.', detail:'Secondary wall fixture and trim density. The structural enclosure remains at zero.',
   bloom:'Shared finishing halo. Zero removes bloom without changing the underlying structure.',
 }
 
@@ -82,14 +82,16 @@ const parameters: Cinema2ParameterManifest[] = [
   { ...base,id:pid('pattern'),label:'Pattern',type:'enum',defaultValue:'infernalPassage',options:IFRIT_PATTERNS.map((value,i)=>({value,label:IFRIT_PATTERN_LABELS[i]})),designParentGroup:'design',group:'Pattern',order:0 },
   { ...base,id:pid('pattern-change'),label:'Pattern Change',type:'boolean',defaultValue:false,designParentGroup:'design',group:'Pattern',order:1 },
   { ...base,id:pid('trigger'),label:'Trigger',type:'enum',defaultValue:'phrase',options:CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,visibleWhen:[{kind:'parameter-equals',parameterId:pid('pattern-change'),value:true}],designParentGroup:'design',group:'Pattern',order:2 },
+  ...Object.entries(IFRIT_ARCHITECTURE_NUMBERS).map(([key,[min,defaultValue,max]],order)=>({ ...base,id:pid(key),label:({'armor':'Armor Articulation','lighting-density':'Lighting Density','internal-lighting':'Internal Illumination','environment-lighting':'Environmental Lighting','lighting-chase':'Lighting Chase Strength'} as Record<string,string>)[key],type:'float' as const,min,defaultValue,max,step:.01,designParentGroup:'design' as const,group:'Architecture & Lighting',order:30+order })),
+  { ...base,id:pid('camera-motion'),label:'Camera Motion',description:'Amount of restrained shared camera drift, beat sway and lens movement. Zero holds the authored composition.',type:'float',min:0,max:1,defaultValue:.65,step:.01,designParentGroup:'effects',group:'Camera',order:30 },
   ...enhancementParameters(),
   ...Object.entries(IFRIT_COLORS).map(([key,defaultValue],order)=>({ ...base,id:pid(key),label:({background:'Background',portal:'Portal Emission',wall:'Wall Emission',corner:'Corner Highlights'} as Record<string,string>)[key],type:'color' as const,defaultValue:[...defaultValue],designParentGroup:'palette' as const,group:'Colors',order })),
 ]
 
 const CINEMA2_IFRIT_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManifest> = {
   schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID, schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,
-  id: CINEMA2_IFRIT_PRESET_ID, revision: 5,
-  metadata: { name: 'Ifrit', description: 'An infernal hexagonal passage with extruded orange portals, red mechanical walls, six musical patterns and a dark central rift.', tags: ['geometric', 'tunnel', 'audio-reactive'] },
+  id: CINEMA2_IFRIT_PRESET_ID, revision: 6,
+  metadata: { name: 'Ifrit', description: 'An infernal passage of articulated armor, recessed lighting banks and continuous graphite architecture.', tags: ['geometric', 'tunnel', 'audio-reactive'] },
   capabilities: [
     { id: 'render.webgl2', requirement: 'required', purpose: 'Procedural hexagonal frame and wall geometry.' },
     { id: 'render.depth', requirement: 'required', purpose: 'Occlusion between extruded portal frames and peripheral structure.' },
@@ -106,13 +108,12 @@ const CINEMA2_IFRIT_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManife
   layers: [{ id: layer, label: 'Ifrit Tunnel', source: cinema2Ref(root), role: 'world', depthPolicy: 'read-write', order: 0 }],
   cameras: [{
     id: camera, label: 'Ifrit Reference Camera', projection: 'perspective', fovDegrees: 70, minAspect: 1, minAspectAnchor: 0,
-    near: 0.1, far: 30, transform: { position: [0, 0, 0] }, target: [0, 0, -10], rig: { kind: 'static' }, smoothingMs: 0,
-    // Keep the approved axial composition fixed. Shared aspect fitting widens
-    // vertical FOV in portrait after these authored-pose limits are applied.
+    near: 0.1, far: 38, transform: { position: [0, 0, 0] }, target: [0, 0, -10], rig: { kind: 'static' }, motion: { drift: { position: .035, target: .015, rollDegrees: .15, fovDegrees: .25, speed: .08, seed: 417 }, tempo: { referenceBpm: 120, weave: .025, bob: .015, roll: .02, fov: .15, punch: .04 } }, controls: { motionAmount: cinema2Ref(pid('camera-motion')), tempoSync: cinema2Ref(pid('bpm-sync')) }, smoothingMs: 100,
+    // Keep movement inside the central passage; axial travel remains owned by the tunnel.
     safety: {
-      minPosition: [0, 0, 0], maxPosition: [0, 0, 0],
-      maxPositionOffset: [0, 0, 0], maxTargetOffset: [0, 0, 0],
-      minFovDegrees: 69.9, maxFovDegrees: 70.1, minNear: 0.1, maxFar: 30,
+      minPosition: [-.12, -.10, -.24], maxPosition: [.12, .10, .30],
+      maxPositionOffset: [.12, .10, .30], maxTargetOffset: [.10, .10, .12],
+      minFovDegrees: 68, maxFovDegrees: 72, minNear: 0.1, maxFar: 38,
     },
   }],
   environment: { backgroundColor: [0.001, 0, 0, 1], exposure: 1, controls: { backgroundColor: cinema2Ref(pid('background')) } },

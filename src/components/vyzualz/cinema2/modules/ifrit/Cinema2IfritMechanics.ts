@@ -185,8 +185,8 @@ export function createIfritMechanicalFrame(
       let gearAngle = state.gearTurn * dir * (gearPatch.angularVelocityMultiplier ?? 1) + (gearPatch.phaseOffset ?? 0) + (gearPatch.rotationOffset ?? 0) + ch('gearDownbeat') * (Math.PI / GEAR_TEETH) * (state.gearDir >= 0 ? 1 : -1) + ifritHash(ringSlot, sector, 0, 1) * 0.5
       const toothStep = TAU / GEAR_TEETH
       gearAngle = mixAngle(gearAngle, Math.round(gearAngle / toothStep) * toothStep, clamp(ch('dropAlign') * 0.85 + state.lock * 0.9))
-      const gearRadius = 0.36
-      push('gear', undefined, [radial[0] * IFRIT_GEAR_RADIUS, radial[1] * IFRIT_GEAR_RADIUS], -0.3, gearAngle, 0, 0, [gearRadius, gearRadius, 0.16], lit * 0.85)
+      const gearRadius = 0.23
+      push('gear', undefined, [radial[0] * IFRIT_GEAR_RADIUS, radial[1] * IFRIT_GEAR_RADIUS], -0.43, gearAngle, 0, 0, [gearRadius, gearRadius, 0.16], lit * 0.45)
       // Blades: articulated, each pivoting about its own base and fanned across the sector; snares strike alternate banks.
       for (let i = 0; i < counts.blades; i++) {
         const id = ifritComponentId(ringSlot, sector, 'blade', i)
@@ -199,7 +199,7 @@ export function createIfritMechanicalFrame(
         let angle = phi + fan * 1.6 + sweep + sectorControl.bladeOffset + (patch.rotationOffset ?? 0)
         angle = mixAngle(angle, Math.round(angle / (Math.PI / 3)) * (Math.PI / 3), clamp(ch('dropAlign') * 0.6 + state.lock * 0.85))
         const pivotRadius = 3.28
-        push('blade', i, [radial[0] * pivotRadius + tangent[0] * fan, radial[1] * pivotRadius + tangent[1] * fan], 0.2 + i * 0.012, angle, 0, 0, [0.5 * (0.85 + 0.3 * state.open), 0.13, 0.05], lit)
+        push('blade', i, [radial[0] * pivotRadius + tangent[0] * fan, radial[1] * pivotRadius + tangent[1] * fan], -0.12 + i * 0.012, angle, 0, 0, [0.5 * (0.85 + 0.3 * state.open), 0.105, 0.05], lit * .65)
       }
       // Satellites orbit in the plane of the tangent and the axis, so they sweep through depth and never enter the central opening.
       for (let j = 0; j < counts.satellites; j++) {
@@ -209,10 +209,10 @@ export function createIfritMechanicalFrame(
         const orbit = (state.satTurn * 0.6 * speed) + j * TAU / Math.max(1, counts.satellites) + (patch.phaseOffset ?? 0) + ch('satellitePhrase') * Math.PI * 0.9 * Math.sign(controls.satelliteOrbitSpeed || 1)
         const snappedOrbit = mixAngle(orbit, Math.round(orbit / (Math.PI / 3)) * (Math.PI / 3), state.lock * 0.9)
         const rho = clamp((controls.satelliteOrbitRadius * state.satRadius * (patch.spreadMultiplier ?? 1) + (patch.extensionOffset ?? 0) * 0.5) * (1 + ch('satellitePhrase') * 0.25), 0.05, 1.5)
-        const anchorRadius = 3.78
+        const anchorRadius = 3.90
         const lateral = Math.cos(snappedOrbit) * rho
-        const axial = Math.sin(snappedOrbit) * rho
-        push('satellite', j, [radial[0] * anchorRadius + tangent[0] * lateral, radial[1] * anchorRadius + tangent[1] * lateral], axial, snappedOrbit * 0.6, snappedOrbit * 1.3, snappedOrbit * 0.8, [0.1, 0.1, 0.1], lit * state.satGlow * (0.8 + 0.4 * ifritHash(ringSlot, sector, j, 4)))
+        const axial = Math.sin(snappedOrbit) * rho * .45
+        push('satellite', j, [radial[0] * anchorRadius + tangent[0] * lateral, radial[1] * anchorRadius + tangent[1] * lateral], axial, snappedOrbit * 0.6, snappedOrbit * 1.3, snappedOrbit * 0.8, [0.15, 0.06, 0.08], lit * .55 * state.satGlow * (0.8 + 0.4 * ifritHash(ringSlot, sector, j, 4)))
       }
     }
   }

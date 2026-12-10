@@ -86,21 +86,13 @@ export function buildIfritBladeMesh(): IfritMesh {
   b.polygon([[0.04, 0, 0.52], [0.22, -0.3, 0.52], [0.56, 0, 0.52], [0.22, 0.3, 0.52]] as V3[], [0, 0, 1], 1)
   return b.build()
 }
-/** A small octahedron of unit radius. */
+/** A small housed lighting carriage. */
 export function buildIfritSatelliteMesh(): IfritMesh {
   const b = new IfritMeshBuilder()
-  const top: V3 = [0, 0, 1], bottom: V3 = [0, 0, -1]
-  const ring: V3[] = [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]]
-  for (let i = 0; i < 4; i++) {
-    const a = ring[i]!, c = ring[(i + 1) % 4]!
-    const n = (p: V3, q: V3, r: V3): V3 => {
-      const u: V3 = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], v: V3 = [r[0] - p[0], r[1] - p[1], r[2] - p[2]]
-      const x: V3 = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
-      const l = Math.hypot(...x) || 1
-      return [x[0] / l, x[1] / l, x[2] / l]
-    }
-    b.polygon([a, c, top], n(a, c, top), 1)
-    b.polygon([c, a, bottom], n(c, a, bottom), i % 2 ? 1 : 3)
-  }
+  // A compact light carriage rather than a free-floating crystal.
+  b.box([0,0,0],[1,.65,.55],0)
+  b.box([0,0,.55],[.72,.40,.07],1)
+  b.box([-.76,0,0],[.15,.82,.72],0)
+  b.box([.76,0,0],[.15,.82,.72],0)
   return b.build()
 }

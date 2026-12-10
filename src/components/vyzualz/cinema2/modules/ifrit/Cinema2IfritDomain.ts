@@ -5,11 +5,15 @@ export const IFRIT_PATTERNS = ['infernalPassage', 'twistedDescent', 'counterfire
 export type IfritPattern = typeof IFRIT_PATTERNS[number]
 export const IFRIT_PATTERN_LABELS = ['Infernal Passage', 'Twisted Descent', 'Counterfire', 'Compression Chamber', 'Ember Relay', 'Rift Lock'] as const
 export const IFRIT_COLORS = {
-  background: [0.001, 0, 0, 1], portal: [1, 0.46, 0.004, 1], wall: [0.65, 0.006, 0.002, 1], corner: [1, 0.57, 0.015, 1],
+  background: [0.001, 0, 0, 1], portal: [0.71, 0.044, 0.046, 1], wall: [0.366, 0.019, 0.036, 1], corner: [1, 0.323, 0.08, 1],
+} as const
+export const IFRIT_ARCHITECTURE_NUMBERS = {
+  armor: [0, .7, 1], 'lighting-density': [0, .85, 1], 'internal-lighting': [0, .8, 1],
+  'environment-lighting': [0, .8, 1], 'lighting-chase': [0, .8, 1],
 } as const
 /** min/default/max; consumed by both authoring and runtime. */
 export const IFRIT_NUMBERS = {
-  intensity: [0, 1, 1], reactivity: [0, 0.65, 1], count: [3, 5, 12], aperture: [0.8, 1, 1.2],
+  intensity: [0, 1, 1], reactivity: [0, 0.65, 1], count: [3, 8, 12], aperture: [0.8, 1, 1.2],
   spacing: [0.75, 1, 1.4], thickness: [0.5, 1, 2], travel: [0, 0.6, 2], rotation: [-1, 0.15, 1],
   twist: [0, 0.45, 1], detail: [0, 1, 1], bloom: [0, 0.28, 0.65],
 } as const

@@ -52,9 +52,9 @@ void main() {
   float light=.4+.6*max(dot(normalize(v_normal),normalize(vec3(-.4,.6,.8))),0.0);
   vec3 color;
   // The same material roles as the tunnel: dark red body, orange emission, corner highlight.
-  if(v_role<.5) color=u_wall*.09*light;
-  else if(v_role<1.5) color=u_portal*1.35*(.94+.06*light);
-  else color=u_corner*1.65;
+  if(v_role<.5) color=(vec3(.035,.027,.031)+u_wall*.022*v_light)*light;
+  else if(v_role<1.5) color=u_portal*.85*(.94+.06*light);
+  else color=u_corner*.55;
   float distanceFade=mix(1.0,.68,smoothstep(4.0,14.0,-v_world.z));
   outColor=vec4(color*v_light*distanceFade*u_intensity,1.0);
 }`
