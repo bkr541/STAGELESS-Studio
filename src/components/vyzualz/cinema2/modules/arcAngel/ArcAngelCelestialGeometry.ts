@@ -121,40 +121,76 @@ export class ArcAngelCelestialGeometry {
     instances.blends.forEach((blend, i) => instances.mesh.setColorAt(i, this.color.copy(this.warm).lerp(this.cool, blend)))
     if (instances.mesh.instanceColor) instances.mesh.instanceColor.needsUpdate = true
   }
+  /** Mean brightness of the diagram's left and right intersection nodes, for the lights that spill from them onto the figure. */
+  readonly glow = { left: 0, right: 0 }
   apply(p: ArcAngelPerformance, gain: number) {
     if (this.disposed) return
-    const n = (key: string, fallback: number) => p.n(key, fallback), phase = p.phase
+    const n = (key: string, fallback: number) => p.n(key, fallback), phase = p.phase, time = p.ambient ?? phase
+    const response = (key: string) => p.response[key] ?? 0
     const pose = blendArcAngelPose(p.weights, phase), cue = blendArcAngelStage(p.weights, phase)
     const motion = p.safety * n('movement', .95), density = n('environment-density', .55)
-    const hit = clamp01((p.response.kick ?? 0) * .4 + (p.response.snare ?? 0) * .28 + (p.response.drop ?? 0) * .7) * n('flash-accents', .45)
+    const hit = clamp01(response('kick') * .4 + response('snare') * .28 + response('drop') * .7) * n('flash-accents', .45)
+    // Each family of diagram elements follows its own part of the music: the outer figures the low end, the inner ones the mids and highs.
+    const band = { bass: clamp01((response('sub') + response('bass')) * .5), mid: clamp01(response('mid')), high: clamp01((response('high') + response('air')) * .5), energy: clamp01(response('energy')) }
     const warm = p.color('primary'), cool = p.color('secondary')
     this.warm.setRGB(warm[0]!, warm[1]!, warm[2]!, this.lib.THREE.SRGBColorSpace); this.cool.setRGB(cool[0]!, cool[1]!, cool[2]!, this.lib.THREE.SRGBColorSpace)
     const ringGain = n('ring-intensity', .8) * gain
     this.diagram.visible = density > 0 && ringGain > 0
     this.diagram.scale.z = p.n('spatial-depth', 1, .6, 1.5)
     this.diagram.rotation.z = motion * n('ring-rotation', .65) * phase * .015 * pose.ringSpeed
-    this.wires.forEach((material, i) => { material.color.copy(i % 2 ? this.cool : this.warm).multiplyScalar(.65 + ringGain); material.opacity = .32 + density * .5 })
-    this.arcs.forEach(arc => { arc.root.rotation.z = arc.angle + motion * n('ring-rotation', .65) * phase * .035 * pose.ringSpeed; arc.material.color.copy(arc.cool ? this.cool : this.warm).multiplyScalar(ringGain * n('fixture-lighting', .8) * (5 + cue.floor + hit * 1.5)) })
-    this.palette(this.diagramLines); this.palette(this.nodes)
+    const ringBands = [band.high, band.mid, band.bass]
+    this.wires.forEach((material, i) => {
+      const ring = i >> 1, local = blendArcAngelStage(p.weights, phase, ring * 4 + (i & 1) * 2, ring)
+      material.color.copy(i % 2 ? this.cool : this.warm).multiplyScalar((.65 + ringGain) * (.7 + .6 * local.floor + ringBands[ring]! + .6 * hit)); material.opacity = .32 + density * .5
+    })
+    const arcLevel = .75 + .8 * band.high + .5 * band.energy
+    this.arcs.forEach(arc => { arc.root.rotation.z = arc.angle + motion * n('ring-rotation', .65) * phase * .035 * pose.ringSpeed; arc.material.color.copy(arc.cool ? this.cool : this.warm).multiplyScalar(ringGain * n('fixture-lighting', .8) * (5 + cue.floor + hit * 1.5) * arcLevel) })
     this.lineMaterial.color.setScalar(ringGain * (.9 + density * .65 + hit * .8))
     this.nodeMaterial.color.setScalar(ringGain * n('crown-reactor', .8) * (8 + cue.crown + hit * 2))
     this.nodes.mesh.visible = n('crown-reactor', .8) > 0
     // Orbit Markers controls the intersection lights as well as the fine diagram structure.
     this.nodeMaterial.color.multiplyScalar(n('pillar-lighting', .85))
-    const drift = motion * n('platform-movement', .6) * n('fixture-movement', .7)
+    // Per-element light: every bar and node is lit on its own by its pattern cue and band, so the pattern visibly travels across the diagram.
+    const lineBands = [band.mid, band.high, band.bass, band.energy], nodeBands = [band.bass, band.high, band.mid, band.energy]
+    this.diagramLines.blends.forEach((blend, i) => {
+      const group = i < 6 ? 0 : i < 12 ? 1 : i < 18 ? 2 : 3, local = blendArcAngelStage(p.weights, phase, i % 12, group)
+      this.diagramLines.mesh.setColorAt(i, this.color.copy(this.warm).lerp(this.cool, blend).multiplyScalar(.55 + .55 * local.conduit + lineBands[group]! + .9 * hit))
+    })
+    if (this.diagramLines.mesh.instanceColor) this.diagramLines.mesh.instanceColor.needsUpdate = true
+    let left = 0, right = 0, leftCount = 0, rightCount = 0
+    this.nodes.blends.forEach((blend, i) => {
+      const group = i < 6 ? 0 : i < 12 ? 1 : i < 18 ? 2 : 3, local = blendArcAngelStage(p.weights, phase, i % 12, group)
+      const level = .5 + .7 * local.fixture + 1.2 * nodeBands[group]! + 1.1 * hit
+      this.nodes.mesh.setColorAt(i, this.color.copy(this.warm).lerp(this.cool, blend).multiplyScalar(level))
+      if (blend < .45) { left += level; leftCount++ } else if (blend > .55) { right += level; rightCount++ }
+    })
+    if (this.nodes.mesh.instanceColor) this.nodes.mesh.instanceColor.needsUpdate = true
+    this.glow.left = leftCount ? left / leftCount : 0; this.glow.right = rightCount ? right / rightCount : 0
+    // The satellites carry their own motion: each floats on an orbit of its own and tumbles on all three axes at its own rate.
+    const float = motion * n('platform-movement', .6), spin = motion * n('fixture-movement', .7)
     for (const [index, satellite] of this.satellites.entries()) {
+      const seed = index * 1.713, speed = .12 + .037 * index
       satellite.root.visible = n('fragment-formation', .7) > 0
       satellite.root.scale.setScalar(satellite.size * (.65 + .5 * n('fragment-formation', .7)))
-      satellite.root.position.copy(satellite.base); satellite.root.position.y += drift * .16 * Math.sin(phase * .25 + index)
-      satellite.root.rotation.set(.12 + drift * phase * .035, (index === 0 ? .3 : index === 1 ? -.6 : Math.PI / 4) + drift * phase * .05, index < 2 ? -.2 + index * .7 : .08)
+      satellite.root.position.set(
+        satellite.base.x + float * (.75 + .1 * index) * Math.sin(time * speed + seed),
+        satellite.base.y + float * (.5 + .08 * (index % 3)) * Math.sin(time * (speed * 1.31) + seed * 1.9) + float * .12 * Math.sin(phase * .25 + index),
+        satellite.base.z + float * .8 * Math.sin(time * (speed * .83) + seed * .6))
+      const tumble = time * (.22 + .07 * (index % 4)) + phase * .02
+      satellite.root.rotation.set(.12 + spin * tumble * (index % 2 ? -1 : 1) * .9, (index === 0 ? .3 : index === 1 ? -.6 : Math.PI / 4) + spin * tumble * 1.25, (index < 2 ? -.2 + index * .7 : .08) + spin * tumble * .55 * (index % 3 === 0 ? -1 : 1))
+      const level = .75 + .6 * blendArcAngelStage(p.weights, phase, index * 2, index % 4).fragment + (index % 2 ? band.high : band.bass) + hit
       if (satellite.frame && satellite.core && satellite.colors) {
         satellite.colors.forEach(instances => this.palette(instances))
         const structural = p.color('structural')
         satellite.frame.color.setRGB(structural[0]!, structural[1]!, structural[2]!, this.lib.THREE.SRGBColorSpace).lerp(this.color.setScalar(.65), .5)
-        satellite.core.color.setScalar(gain * n('platform-lighting', .8) * (5 + cue.fragment * .6 + hit))
+        satellite.core.color.setScalar(gain * n('platform-lighting', .8) * (5 + cue.fragment * .6 + hit) * level)
         satellite.colors[1]!.mesh.visible = n('platform-lighting', .8) > 0
       }
-      if (satellite.orb) { const body = p.color('body'); satellite.orb.color.setRGB(body[0]!, body[1]!, body[2]!, this.lib.THREE.SRGBColorSpace) }
+      if (satellite.orb) {
+        const body = p.color('body'); satellite.orb.color.setRGB(body[0]!, body[1]!, body[2]!, this.lib.THREE.SRGBColorSpace)
+        // The faceted orbs glow from within in step with the diagram instead of staying dull grey.
+        satellite.orb.emissive.copy(index % 2 ? this.cool : this.warm).multiplyScalar(gain * n('platform-lighting', .8) * (level - .6) * .22)
+      }
     }
   }
   inspect() { return { ringCount: 3, celestialSatellites: 7, celestialTetrahedra: 2, celestialDiamondCages: 2, celestialOrbs: 3, celestialDiagramNodes: this.nodes.mesh.count, celestialDiagramSegments: this.diagramLines.mesh.count } }

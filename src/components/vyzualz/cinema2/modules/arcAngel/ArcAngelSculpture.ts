@@ -213,11 +213,55 @@ export class ArcAngelSculpture {
       leg.knee.rotation.x=towardDrop(.035+jointMove*.04*bass+ascension*.12,.055-leg.kneeRestX)
     }
     this.halo.scale.setScalar(p.n('halo-scale',1,.6,1.4));this.halo.rotation.set(1.50+move*.04*Math.sin(phase*.12),-.12,-.24+move*n('halo-rotation',.35)*.15*Math.sin(phase*.12))
+    this.life(p,move,jointMove,wingMove,dropPose,ascension)
     this.bodyRig?.update()
     this.separateWingsFromArms()
     const tint=(c:Three.Color,key:Parameters<ArcAngelPerformance['color']>[0])=>{const value=p.color(key);c.setRGB(value[0]!,value[1]!,value[2]!,this.lib.THREE.SRGBColorSpace)}
     tint(this.body.color,'body');tint(this.plumage.color,'body');this.plumage.color.multiplyScalar(.96);tint(this.haloMaterial.emissive,'accent');tint(this.haloMaterial.color,'accent');tint(this.rimColor.value,'accent')
     this.rimGain.value=gain*n('selective-light',.7)*(1+.2*a('high')+.8*dropCue*n('flash-accents',.45));this.haloMaterial.emissiveIntensity=gain*(2.4+.45*cue.conduit+.6*build+(clamp01(drop+a('kick'))+3*dropCue)*n('flash-accents',.45))
+  }
+
+  /**
+   * Free-running body language layered over the beat-synchronized pose: the whole figure drifts toward and away from the camera and turns
+   * to face it or look away, the torso and head follow, the arms and wings breathe, and the kick and bass add weight. It runs on the
+   * performance's own clock, so it continues through pause and silence, and every term is scaled by the existing movement permissions.
+   * The drop and ascension poses take priority and fade this out.
+   */
+  private life(p:ArcAngelPerformance,move:number,jointMove:number,wingMove:number,dropPose:number,ascension:number){
+    if(typeof p.ambient!=='number')return
+    const t=p.ambient,a=(key:string)=>p.response[key]??0,fade=1-.65*Math.max(dropPose,ascension),m=move*fade,j=jointMove*fade
+    const bass=(a('bass')+a('sub'))*.5,energy=clamp01(a('energy')),secondary=p.n('secondary-motion',.65),lift=p.n('levitation',.65)
+    // Turns toward the camera, then away from it; the slower term keeps the cycle from repeating exactly.
+    this.root.rotation.y=m*(.34*Math.sin(t*.21)+.15*Math.sin(t*.47+1.3))
+    this.root.position.x=m*.38*Math.sin(t*.17+.6)
+    this.root.position.z=m*(.55*Math.sin(t*.15)+.12*Math.sin(t*.4))
+    this.root.position.y+=m*lift*(.26*Math.sin(t*.29)+.07*Math.sin(t*.83))+m*.14*clamp01(a('kick')*.8+bass*.5)
+    this.torso.rotation.x+=j*(.045*Math.sin(t*.33)+.09*bass)
+    this.torso.rotation.y+=j*.2*Math.sin(t*.27+.5)
+    this.torso.rotation.z+=j*(.075*Math.sin(t*.36+.9)+.04*a('snare'))
+    this.head.rotation.y+=j*(.5*Math.sin(t*.3+1)+.12*Math.sin(t*.9))
+    this.head.rotation.x+=j*(.11*Math.sin(t*.46)-.06*a('kick'))
+    this.head.rotation.z+=j*.07*Math.sin(t*.38+2)
+    for(const arm of this.arms){
+      const phase=t*.52+arm.side*1.15,reach=.5+.5*Math.sin(phase)
+      arm.shoulder.rotation.z+=arm.side*j*(.3*reach+.12*energy)
+      arm.shoulder.rotation.x+=j*.14*Math.sin(t*.44+arm.side)
+      arm.shoulder.rotation.y+=j*.12*Math.sin(t*.37+arm.side*.8)
+      arm.elbow.rotation.z+=j*secondary*(.3*Math.sin(phase+.9)+.1*a('snare')*arm.side)
+      arm.wrist.rotation.x+=j*secondary*.16*Math.sin(phase*1.6)
+      arm.wrist.rotation.z+=j*secondary*.14*Math.sin(phase*1.3+.5)
+    }
+    for(const wing of this.wings)for(const [section,joint] of wing.joints.entries()){
+      const swell=Math.sin(t*.58-section*.7+(wing.side>0?0:.5))
+      joint.rotation.z+=wingMove*fade*(.15+.05*section)*swell
+      joint.rotation.y+=wingMove*fade*.09*Math.sin(t*.5-section*.5)
+    }
+    for(const leg of this.legs){
+      leg.hip.rotation.x+=j*.07*Math.sin(t*.41+leg.side)
+      leg.hip.rotation.z+=j*leg.side*.025*Math.sin(t*.32)
+      leg.knee.rotation.x+=j*.08*Math.max(0,Math.sin(t*.41+leg.side+.7))+j*.05*bass
+    }
+    this.halo.rotation.y+=m*p.n('halo-rotation',.35)*(.35*Math.sin(t*.4))
   }
 
   /** Keep the existing feather surfaces behind the arm volumes through every articulated pose. */

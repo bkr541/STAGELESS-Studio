@@ -15,6 +15,8 @@ export class ArcAngelPerformance {
   private lastTimestamp:number|null=null;private lastRevision:number|null=null;private lastAuto=false;private suppressEvent:string|null=null;private lastSavedChange=false;private lastSavedTrigger:Cinema2AfterhoursTriggerId='bar4'
   previousPattern:ArcAngelPattern='awakening';patternBlend=1;private fromWeights:readonly number[]|undefined
   private params:Cinema2ModuleParameterReadFacet|null=null
+  /** Seconds of free-running motion. Unlike the beat `phase` it keeps advancing through pause, silence and idle, so the figure and the satellites never freeze. */
+  ambient=0
   phase=0;routePhase=0;pattern:ArcAngelPattern='awakening';basePattern:ArcAngelPattern='awakening'
   constructor(sample:(i:number)=>number){this.controller=new Cinema2MainframePatternController(createCinema2MainframePatternCycle(sample,ARC_ANGEL_PATTERNS.map(p=>p.value)),'awakening')}
   n(key:string,fallback:number,min=0,max=1){const v=this.params?.get(key);return typeof v==='number'&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):fallback}
@@ -40,6 +42,7 @@ export class ArcAngelPerformance {
     this.idle=idle
     const delta=Math.min(.1,Math.max(0,idle&&this.lastTimestamp!==null?(frame.timestampMs-this.lastTimestamp)/1000:frame.deltaTimeSec))
     this.lastTimestamp=frame.timestampMs
+    if(this.safety>0)this.ambient+=Math.min(.1,Math.max(0,frame.deltaTimeSec))*this.n('animation-rate',1,.25,2)
     const reset=identity!==this.identity||(this.lastTime!=null&&(time<this.lastTime-.035||time-this.lastTime>Math.max(1,frame.deltaTimeSec*6)))
     // Hold an entered performance pose through pause; idle/source changes never start one.
     this.choreographyRunning=active||(!reset&&frame.transport?.sourcePresent===true&&frame.transport.paused===true&&this.choreographyRunning)

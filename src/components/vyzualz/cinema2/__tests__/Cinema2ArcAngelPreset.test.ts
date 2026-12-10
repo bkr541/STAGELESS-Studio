@@ -35,17 +35,27 @@ describe('ARC ANGEL native authoring', () => {
       expect(Object.values(cue).every(v=>Number.isFinite(v)&&v>=-1e-8&&v<=1+1e-8)).toBe(true)
     }
   })
-  it('declares all six shared camera modes and keeps close paths in front of the figure', () => {
+  it('declares all six shared camera modes as orbits that stay in front of the figure and inside the camera safety box', () => {
     const camera=manifest.cameras![0]!
     expect(camera.rig?.kind).toBe('path')
     expect(Object.keys(camera.rigVariants??{})).toHaveLength(6)
-    for(const rig of Object.values(camera.rigVariants??{}))if(rig.kind==='path')for(const point of rig.points){
-      expect(Math.hypot(point.position[0],point.position[2])).toBeLessThan(12.6)
-      expect(point.position[2]).toBeGreaterThan(9)
-      expect(point.fovDegrees).toBeLessThanOrEqual(50)
-      expect(point.position[1]).toBeGreaterThan(-4)
-      expect(point.position[1]).toBeLessThan(9)
+    const focus=camera.target!,safety=camera.safety!
+    for(const [mode,rig] of Object.entries(camera.rigVariants??{}))if(rig.kind==='path'){
+      const azimuths=rig.points.map(point=>Math.atan2(point.position[0]-focus[0],point.position[2]-focus[2])*180/Math.PI)
+      const distances=rig.points.map(point=>Math.hypot(point.position[0]-focus[0],point.position[1]-focus[1],point.position[2]-focus[2]))
+      // Close enough to push in, far enough that the wings and halo stay framed.
+      expect(Math.min(...distances),mode).toBeGreaterThan(8.2);expect(Math.max(...distances),mode).toBeLessThan(13.6)
+      // Orbiting: the camera circles well to both sides of front and varies its distance (toward and away), but never goes behind.
+      expect(Math.max(...azimuths)-Math.min(...azimuths),mode).toBeGreaterThan(mode==='cinematic-impact'||mode==='divine-approach'?40:70)
+      expect(Math.max(...distances)-Math.min(...distances),mode).toBeGreaterThan(2)
+      for(const point of rig.points){
+        point.position.forEach((value,axis)=>{expect(value,mode).toBeGreaterThanOrEqual(safety.minPosition![axis]!);expect(value,mode).toBeLessThanOrEqual(safety.maxPosition![axis]!)})
+        expect(point.fovDegrees).toBeLessThanOrEqual(52)
+      }
     }
+    // The default route also looks away from the figure toward the diagram and satellites before returning to it.
+    const orbitRig=camera.rigVariants!['celestial-orbit']!
+    if(orbitRig.kind==='path'){const aims=orbitRig.points.map(point=>Math.abs(point.target![0]-focus[0]));expect(Math.min(...aims)).toBeLessThan(.01);expect(Math.max(...aims)).toBeGreaterThan(2)}
   })
   it('preserves normalized weights through interrupted transitions', () => {
     const old=arcAngelPatternWeights('judgment','awakening',.42)

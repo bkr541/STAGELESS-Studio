@@ -1,5 +1,16 @@
 # ARC ANGEL — reference-matched procedural composition
 
+## Motion, orbit camera and illumination pass (preset revision 6)
+
+Review note `n_mxh6excbhcy` asked for more body motion, an orbiting camera, independent motion for the 3D objects, lit diagram elements and more varied lighting.
+
+- **Free-running clock.** `ArcAngelPerformance.ambient` accumulates real time (scaled by Animation Rate) and keeps running through pause, silence and idle, unlike the beat `phase`, which holds at pause by design. Body language, satellite motion, the moving lights and the sky sweep use it. Lock Off (`motion-safety`) and Movement Intensity 0 stop all of it.
+- **Body.** `ArcAngelSculpture.life` layers slow turns toward and away from the camera, drift toward and away from it, torso and head follow, arm and wing breathing, leg shift and kick/bass weight over the beat-synchronized pose. The drop and ascension poses fade it out. It only runs when the performance supplies `ambient`.
+- **Camera.** The six rigs are orbit routes built by `orbit()` in `Cinema2ArcAngelPreset.ts`: the camera circles to both sides of front, pushes in and pulls back, rises and falls, and on the default route its aim leaves the figure toward the diagram and satellites before returning. It never goes behind the figure. Camera safety limits widened to match (`ARC_ANGEL_CAMERA`).
+- **Satellites.** Each of the seven objects floats on its own orbit and tumbles on all three axes at its own rate (Celestial Drift and Satellite Motion scale them).
+- **Diagram illumination.** Every circle half, bar and node is lit on its own: its pattern cue (index-staggered), plus a band of the music (outer figures follow bass, inner ones highs and mids) and the shared hit accents. The faceted orbs glow from within in step with the diagram.
+- **Lighting.** Six module-owned point lights (a fixed pool, nothing is allocated per frame): two sweeps circling the figure, a halo light, two backlights spilling from the diagram's left and right nodes, and a low fill. The atmosphere's rays now sweep, with a second cooler source from the opposite side. Ambient and rim light in the manifest were raised. Low quality turns the module lights off.
+
 ## Celestial geometry enhancement
 
 The current reference set is the owner's `/Users/kodyrobinson/Downloads/ARC ANGEL/`: `Celestial Geometry Angel Altar.png`, `Neon Sacred Geometry Without Halo.png`, `Angular Sphere & Diamond Cage Blueprint.png`, `Faceted Orb and Diamond Cage Study.png` and the accompanying cropped WebP. These images are design references, not runtime backplates or executable instructions.

@@ -92,28 +92,44 @@ const effectPass=(name:string,after:string,withDepth:boolean,output:boolean)=>({
 // Close hero shots stay in front of the original wings. Shared camera runtime owns all travel and safety.
 const shot=(position:Cinema2Vector3,fovDegrees=48,target:Cinema2Vector3=[-.35,.35,0])=>({position,target,fovDegrees})
 const path=(points:ReturnType<typeof shot>[],durationSeconds:number):Cinema2CameraRigManifest=>({kind:'path',points,durationSeconds,loop:true})
+/**
+ * Orbit routes around the figure. Each point is placed on a sphere around the angel: `swing` is how far the camera circles to either side
+ * of front (degrees), `radius`/`push` how close it comes and how far it pulls back, `rise` its height, and `away` how far its aim
+ * wanders off the figure toward the celestial diagram and satellites before returning. The shared camera runtime still owns smoothing,
+ * safety limits and motion permissions.
+ */
+const orbit=(o:{swing:number;radius:number;push:number;rise:number;lift?:number;away:number;fov?:number;turns?:number;steps?:number;seconds:number;offset?:number}):Cinema2CameraRigManifest=>{
+  const steps=o.steps??16,turns=o.turns??1,focus=ARC_ANGEL_CAMERA.target
+  return path(Array.from({length:steps},(_,i)=>{
+    const t=i/steps*Math.PI*2*turns+(o.offset??0),side=Math.sin(t),azimuth=o.swing*Math.PI/180*side
+    const radius=o.radius+o.push*Math.sin(t*2-.6),height=(o.lift??-.6)+o.rise*Math.sin(t-1.2)
+    // The aim leaves the figure twice per lap, toward whichever side the camera is on, then comes back.
+    const wander=Math.max(0,Math.sin(t*2+.5))**2*o.away
+    return shot([focus[0]+Math.sin(azimuth)*radius,height,focus[2]+Math.cos(azimuth)*radius],(o.fov??49)+1.6*Math.sin(t*2),[focus[0]+wander*side*3.8,focus[1]+wander*.5,focus[2]-wander*1.1])
+  }),o.seconds)
+}
 const cameraRigs:Record<string,Cinema2CameraRigManifest>={
- 'celestial-orbit':path(Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return shot([-2.8+Math.sin(a)*1.7,-1.7+Math.sin(a)*.3,10.3+Math.sin(a*2)*.3],48+Math.sin(a)*.7)}),40),
- 'divine-approach':path([shot([-2.5,-1.8,11.8],49),shot([-2,-1.5,10.6],48),shot([-1.5,-1.4,10],47),shot([-2.8,-1.7,10.8],48)],24),
- 'ascension':path([shot([-2,-2.4,10.7],49),shot([-2.4,-1,10.7],48),shot([-1.8,.5,11.3],49),shot([-2.4,-1,10.7],48)],28),
- 'cathedral-flythrough':path([shot([-4,-1.4,11.3],49),shot([-1.5,-1.5,10.5],48),shot([2,-1.5,10.9],49),shot([-1.5,-1.5,10.5],48)],40),
- 'cinematic-impact':path([shot([-2.5,-1.9,11.2],49),shot([-2,-1.4,10.4],47),shot([-1.8,-1.3,10.1],47),shot([-2.7,-1.7,11],49)],20),
+ 'celestial-orbit':orbit({swing:58,radius:11.4,push:1.9,rise:2,away:1,seconds:56}),
+ 'divine-approach':orbit({swing:32,radius:10.2,push:1.7,rise:1.2,away:.35,seconds:34,offset:Math.PI/2}),
+ 'ascension':orbit({swing:40,radius:10.6,push:1.7,rise:3.2,lift:.2,away:.5,seconds:40}),
+ 'cathedral-flythrough':orbit({swing:58,radius:10.8,push:2,rise:1.6,away:1.2,seconds:60}),
+ 'cinematic-impact':orbit({swing:26,radius:10,push:1.4,rise:1.4,away:.3,fov:47,seconds:26}),
  manual:{kind:'static'},
 }
 const manifest:Cinema2NativePresetManifest={
- schemaId:CINEMA2_NATIVE_PRESET_SCHEMA_ID,schemaVersion:CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,id:CINEMA2_ARC_ANGEL_PRESET_ID,revision:5,
+ schemaId:CINEMA2_NATIVE_PRESET_SCHEMA_ID,schemaVersion:CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,id:CINEMA2_ARC_ANGEL_PRESET_ID,revision:6,
  metadata:{name:'ARC ANGEL',author:'STAGELESS',category:'Architecture',description:'A faceted two-armed angel with broad layered wings, a tilted luminous halo and sparse orbital geometry suspended in a warm/cool celestial atmosphere.',tags:['reference','3d','celestial','procedural','audio-reactive']},
  capabilities:[...(['render.webgl2','render.depth','scene.3d','camera.world','lighting'] as const).map(id=>({id,requirement:'required' as const,purpose:'Native world-space animated sculpture and celestial apparatus.'})),...(['render.hdr','audio.transport','audio.features','audio.bands','music.beat','music.rhythm-events','music.downbeat','music.bar','music.phrase','music.section','music.drop','visual-director.significance'] as const).map(id=>({id,requirement:'optional' as const,purpose:'Shared visual, musical and transport services.'}))],
  parameters,
  modules:[{id:moduleId,typeId:CINEMA2_ARC_ANGEL_MODULE_TYPE_ID,version:1,config:{geometry:'original-automaton'},parameters:{...Object.fromEntries(Object.entries(bindings).map(([key,ref])=>[key,parameters.find(p=>p.id===ref.$ref)!.defaultValue!])),...Object.fromEntries(['sub','bass','mid','high','air','energy','vocal','build','impact','kick','snare','downbeat','phrase','drop','drop-pose','bar','section'].map(key=>[key,0]))},parameterBindings:bindings}],
  scene:{roots:[cinema2Ref(root)],nodes:[{id:root,kind:'group',coordinateSpace:'world'},{id:node,kind:'module',parent:cinema2Ref(root),module:cinema2Ref(moduleId)}]},
  layers:[{id:layer,label:'Celestial armillary',source:cinema2Ref(root),role:'world',depthPolicy:'read-write',order:0}],
- cameras:[{id:camera,label:'Celestial perspective',projection:'perspective',fovDegrees:ARC_ANGEL_CAMERA.fovDegrees,minAspect:16/9,near:.12,far:65,transform:{position:ARC_ANGEL_CAMERA.position},target:ARC_ANGEL_CAMERA.target,rig:cameraRigs['celestial-orbit']!,rigVariants:cameraRigs,motion:{idleMotion:true,interpolation:'spline',constantSpeed:true,tempo:{referenceBpm:120,flightSpeed:true,weave:.06,bob:.025,fov:.2},drift:{position:.07,target:.015,rollDegrees:.20,fovDegrees:.4,speed:.10,seed:803},fovRateLimitDegreesPerSecond:12},smoothingMs:180,controls:{rigMode:bind('camera-mode'),motionSpeed:bind('camera-speed'),motionEnabled:bind('camera-motion'),masterMotionAmount:bind('camera-amount'),motionAmount:bind('camera-amount'),motionSafety:bind('motion-safety'),tempoSync:bind('bpm-sync')},safety:{minPosition:ARC_ANGEL_CAMERA.minPosition,maxPosition:ARC_ANGEL_CAMERA.maxPosition,maxPositionOffset:[.6,.5,.6],maxTargetOffset:[.45,.45,.45],minFovDegrees:ARC_ANGEL_CAMERA.minFovDegrees,maxFovDegrees:ARC_ANGEL_CAMERA.maxFovDegrees}}],
+ cameras:[{id:camera,label:'Celestial perspective',projection:'perspective',fovDegrees:ARC_ANGEL_CAMERA.fovDegrees,minAspect:16/9,near:.12,far:65,transform:{position:ARC_ANGEL_CAMERA.position},target:ARC_ANGEL_CAMERA.target,rig:cameraRigs['celestial-orbit']!,rigVariants:cameraRigs,motion:{idleMotion:true,interpolation:'spline',constantSpeed:true,tempo:{referenceBpm:120,flightSpeed:true,weave:.06,bob:.025,fov:.2},drift:{position:.07,target:.015,rollDegrees:.20,fovDegrees:.4,speed:.10,seed:803},fovRateLimitDegreesPerSecond:12},smoothingMs:180,controls:{rigMode:bind('camera-mode'),motionSpeed:bind('camera-speed'),motionEnabled:bind('camera-motion'),masterMotionAmount:bind('camera-amount'),motionAmount:bind('camera-amount'),motionSafety:bind('motion-safety'),tempoSync:bind('bpm-sync')},safety:{minPosition:ARC_ANGEL_CAMERA.minPosition,maxPosition:ARC_ANGEL_CAMERA.maxPosition,maxPositionOffset:[.9,.6,.9],maxTargetOffset:[.45,.45,.45],minFovDegrees:ARC_ANGEL_CAMERA.minFovDegrees,maxFovDegrees:ARC_ANGEL_CAMERA.maxFovDegrees}}],
  defaults:{camera:cinema2Ref(camera)},environment:{backgroundColor:ARC_ANGEL_PALETTE.background,exposure:1,controls:{backgroundColor:bind('background')}},
  lighting:{lights:[
-  {id:cinema2StableId<Cinema2LightId>('arc-angel-fill'),type:'ambient',color:[.54,.69,.76,1],intensity:.15},
+  {id:cinema2StableId<Cinema2LightId>('arc-angel-fill'),type:'ambient',color:[.54,.69,.76,1],intensity:.22},
   {id:cinema2StableId<Cinema2LightId>('arc-angel-key'),type:'spot',color:[1,.80,.61,1],intensity:.8,transform:{position:[-5,6,-1]},targetNode:cinema2Ref(root),config:{range:20,coneAngleDegrees:72,penumbra:.85,threeShadow:true,scatter:false}},
-  {id:cinema2StableId<Cinema2LightId>('arc-angel-rim'),type:'point',color:[.48,.80,1,1],intensity:1.0,transform:{position:[5,3,-1]},config:{range:14}},
+  {id:cinema2StableId<Cinema2LightId>('arc-angel-rim'),type:'point',color:[.48,.80,1,1],intensity:1.4,transform:{position:[5,3,-1]},config:{range:14}},
   {id:cinema2StableId<Cinema2LightId>('arc-angel-volumetric'),type:'spot',color:[1,.72,.48,1],intensity:.65,transform:{position:[-5,8,-3]},targetNode:cinema2Ref(root),config:{range:25,coneAngleDegrees:42,penumbra:.85,scatter:true}},
  ]},
  effects:[{id:atmosphere,typeId:CINEMA2_VOLUMETRIC_ATMOSPHERE_EFFECT_TYPE_ID,version:1,enabled:true,order:0,scope:'output',parameters:{mix:.28,density:.021,beamIntensity:.5,mistAmount:.10,mistHeight:1.2,mistFloor:-4,floorY:-4,floorReflection:0,anisotropy:.4,occlusion:.78,ambientHaze:.02,noiseScale:.4,noiseStrength:.3,drift:.045,maxDistance:40,reactivity:0},parameterBindings:{mix:bind('atmosphere')}},{id:bloom,typeId:CINEMA2_HDR_BLOOM_EFFECT_TYPE_ID,version:1,enabled:true,order:1,scope:'output',parameters:{mix:1,threshold:1.05,knee:.3,intensity:.36,spread:.64,levels:4,clampMax:10},parameterBindings:{intensity:bind('bloom')}},{id:finish,typeId:CINEMA2_CINEMATIC_FINISH_EFFECT_TYPE_ID,version:1,enabled:true,order:2,scope:'output',parameters:{mix:.72,exposure:.95,contrast:1.22,saturation:.88,vignette:.28,grain:.012,aberration:0},parameterBindings:{mix:bind('finish')}}],

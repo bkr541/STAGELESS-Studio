@@ -16,7 +16,8 @@ export const ARC_ANGEL_PALETTE = {
 } as const
 export const ARC_ANGEL_CAMERA = {
   position:[-2.8,-1.7,10.3], target:[-.35,.35,0], fovDegrees:48,
-  minPosition:[-6,-3,8.6], maxPosition:[6,4,13.5], minFovDegrees:42,maxFovDegrees:58,
+  // Wide enough for orbit routes that swing round to either side of the figure and push in close; the figure's front half-space is never left.
+  minPosition:[-11.5,-3.4,4.2], maxPosition:[11.5,5,14.2], minFovDegrees:42,maxFovDegrees:58,
 } as const
 export const clamp01=(x:number)=>Math.max(0,Math.min(1,x))
 const wave=(x:number)=>.5+.5*Math.sin(x*Math.PI*2)
