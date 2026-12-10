@@ -174,8 +174,9 @@ export class ColossusScene {
   private pulse(cell:T.Mesh,color:readonly number[],gain:number){this.tint(cell.material as T.MeshStandardMaterial,color,gain);(cell.material as T.MeshStandardMaterial).color.multiplyScalar(.26)}
   private poseHero(hero:Hero,p:Read,phase:number,safety:number,energy:number){
     const {THREE}=this.library;const motion=p.n('hero-motion',.2)*safety*(.7+.3*energy),f=hero.fit*p.n('model-scale',1,.5,1.2),rad=Math.PI/180
-    this.rotation.set(p.n('model-pitch',0,-25,25)*rad+.025*motion*Math.sin(phase*.6),p.n('model-yaw',0,-180,180)*rad+.065*motion*Math.sin(phase*.4),p.n('model-roll',0,-20,20)*rad+.02*motion*Math.cos(phase*.5));this.quaternion.setFromEuler(this.rotation)
-    this.v.set(p.n('model-x',0,-.2,.2)*HERO_OFFSET/.2,p.n('model-y',0,-.2,.2)*HERO_OFFSET/.2+.10*motion*Math.sin(phase*.7),p.n('model-z',0,-.2,.2)*HERO_OFFSET/.2);this.scale.setScalar(f)
+    // Idle motion is a slight left-right sway (yaw) only: no pitch, roll or vertical bob.
+    this.rotation.set(p.n('model-pitch',0,-25,25)*rad,p.n('model-yaw',0,-180,180)*rad+.04*motion*Math.sin(phase*.4),p.n('model-roll',0,-20,20)*rad);this.quaternion.setFromEuler(this.rotation)
+    this.v.set(p.n('model-x',0,-.2,.2)*HERO_OFFSET/.2,p.n('model-y',0,-.2,.2)*HERO_OFFSET/.2,p.n('model-z',0,-.2,.2)*HERO_OFFSET/.2);this.scale.setScalar(f)
     this.transform.compose(this.v,this.quaternion,this.scale).multiply(this.translation.makeTranslation(-hero.center.x,-hero.center.y,-hero.center.z)).multiply(hero.matrix);hero.root.matrix.copy(this.transform);hero.root.matrixWorldNeedsUpdate=true
     const mode=p.text('material-mode','original'),accent=p.color('accent')
     for(const item of hero.materials){const m=item.material;m.metalness=mode==='brushed'?Math.max(.8,item.metalness):item.metalness;m.roughness=mode==='brushed'?.32:item.roughness;m.emissive.copy(item.emissive);m.emissiveIntensity=item.emission;if(mode==='edge'){m.emissive.setRGB(accent[0]!,accent[1]!,accent[2]!,THREE.SRGBColorSpace);m.emissiveIntensity=.25*p.n('hero-emission',.2)}}

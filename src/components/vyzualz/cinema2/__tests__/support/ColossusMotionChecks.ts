@@ -69,7 +69,8 @@ export function checkColossusCamera(){
     return {maxX,peak,minZ,preDropZ,dropZ,pullbackZ,atDropFov}
   }
   const full=sample('full'),reduced=sample('reduced'),off=sample('full',false),lock=sample('lockoff'),zero=sample('full',true,0)
-  assert.ok(full.maxX>1,JSON.stringify(full));assert.ok(reduced.maxX>.25&&reduced.peak<full.peak,JSON.stringify({full,reduced}))
+  // A slight left-right sway: present, but well under a unit either side.
+  assert.ok(full.maxX>.25&&full.maxX<1,JSON.stringify(full));assert.ok(reduced.maxX>.1&&reduced.maxX<full.maxX&&reduced.peak<full.peak,JSON.stringify({full,reduced}))
   assert.ok(full.dropZ<full.pullbackZ-.2,JSON.stringify(full));assert.ok(full.atDropFov<COLOSSUS_CAMERA.fovDegrees,JSON.stringify(full))
   assert.equal(off.peak,0);assert.equal(lock.peak,0);assert.equal(zero.peak,0)
   return {full,reduced,off,lock,zero}
