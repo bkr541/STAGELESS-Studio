@@ -9,6 +9,8 @@ const gaussian=(x:number,y:number,sx:number,sy:number)=>Math.exp(-((x/sx)**2+(y/
 type Glow=Three.MeshStandardMaterial
 /** Emitter gain: the red LEDs run well into HDR so they read as light sources and carry the bloom, not as painted red. */
 const GLOW=3.2
+/** Rest-space (model units) lip line and jaw hinge measured on interface.glb: the lip slit is at y≈.205, the eye sockets at y≈.465, x≈±.15. */
+const JAW_LIP=.215,JAW_HINGE_Y=.38,JAW_HINGE_Z=.02
 /** Each conduit is a glass tube with a glowing core and two electric veins inside, paired with a thinner companion tube. */
 const SHELL_SIDES=14,TWIN_SIDES=10,CORE_SIDES=8,TWIN_CORE_SIDES=6,VEIN_SIDES=2,COLLAR_LENGTH=.66,TWIN_OFFSET=.36
 type Hose={side:number;lane:number;anchor:Three.Vector3;end:Three.Vector3;shell:Three.BufferGeometry;core:Three.BufferGeometry;veins:[Three.BufferGeometry,Three.BufferGeometry];twinShell:Three.BufferGeometry;twinCore:Three.BufferGeometry;collar:Three.Group;sleeve:Three.Group;glow:Glow;light:Three.PointLight}
@@ -196,7 +198,8 @@ export class InterfaceScene {
     for(let i=0;i<position.count;i++){
       const x=this.original[i*3]!,y=this.original[i*3+1]!,z=this.original[i*3+2]!
       this.weights[i]=interfaceNeckWeight(y)
-      this.jaw[i]=gaussian(x,y-.09,.22,.115)*smooth((z-.20)/.28)
+      // Jaw: everything below the lip line (y≈.205 on the supplied mesh) swings about a hinge at the ears, so the lips part instead of the whole lower face smearing.
+      this.jaw[i]=smooth((JAW_LIP-y)/.05)*smooth((y+.04)/.06)*smooth((.31-Math.abs(x))/.1)*smooth((z-.05)/.2)
       this.brow[i]=gaussian(Math.abs(x)-.155,y-.60,.095,.06)*smooth((z-.28)/.21)
     }
     const originalMat=Array.isArray(src.material)?src.material[0]:src.material
@@ -206,9 +209,9 @@ export class InterfaceScene {
     position.setUsage(T.DynamicDrawUsage);normal.setUsage(T.DynamicDrawUsage)
     // Independent optical sensor plates use the original sockets as their anchor, not invented human eyelids.
     for(const side of [-1,1]){
-      const group=new T.Group(),anchor=new T.Vector3(side*.155,.515,.485);root.add(group)
+      const group=new T.Group(),anchor=new T.Vector3(side*.15,.465,.485);root.add(group)
       const housing=new T.Mesh(this.geo(new T.SphereGeometry(1,20,12)),dark);housing.scale.set(.3,.11,.1);group.add(housing)
-      const mat=emit(),optic=new T.Mesh(this.geo(new T.SphereGeometry(1,20,12)),mat);optic.scale.set(.2,.018,.06);optic.position.z=.085;group.add(optic)
+      const mat=emit(),optic=new T.Mesh(this.geo(new T.SphereGeometry(1,20,12)),mat);optic.scale.set(.17,.018,.06);optic.position.z=.085;group.add(optic)
       this.eyes.push({group,optic,mat,anchor})
     }
     // Forehead vent bars follow the same head deformation; mount on the supplied vent plane.
@@ -298,9 +301,11 @@ export class InterfaceScene {
     this.lastYaw=yaw;this.lastPitch=pitch;this.lastRoll=roll;this.lastExpression=expression
     this.rotation.setFromEuler(this.euler.set(pitch,yaw,roll,'YXZ'))
     const pos=this.headGeo.getAttribute('position') as Three.BufferAttribute,norm=this.headGeo.getAttribute('normal') as Three.BufferAttribute
+    const jawAngle=expression*.22,jawSin=Math.sin(jawAngle),jawCos=Math.cos(jawAngle)
     for(let i=0;i<pos.count;i++){
       const k=i*3,x=this.original[k]!,y=this.original[k+1]!,z=this.original[k+2]!,w=this.weights[i]!
-      const px=x*SCALE,py=(y-CENTER)*SCALE-expression*this.jaw[i]!*.105-expression*this.brow[i]!*.045,pz=z*SCALE+Z-expression*this.jaw[i]!*.025
+      const j=this.jaw[i]!,dy=y-JAW_HINGE_Y,dz=z-JAW_HINGE_Z,my=y+j*((dy*jawCos-dz*jawSin)-dy),mz=z+j*((dy*jawSin+dz*jawCos)-dz)
+      const px=x*SCALE,py=(my-CENTER)*SCALE-expression*this.brow[i]!*.045,pz=mz*SCALE+Z
       this.temp.set(px,py,pz).sub(this.pivot).applyQuaternion(this.rotation).add(this.pivot)
       pos.setXYZ(i,px+(this.temp.x-px)*w,py+(this.temp.y-py)*w,pz+(this.temp.z-pz)*w)
       const nx=this.originalNormals[k]!,ny=this.originalNormals[k+1]!,nz=this.originalNormals[k+2]!
@@ -358,14 +363,20 @@ export class InterfaceScene {
     if(this.disposed)return
     const n=(k:string,f:number,min=0,max=1)=>p.n(k,f,min,max),a=(k:string)=>p.response[k]??0,phase=p.phase,cue=blendInterfaceCue(p.weights,phase)
     const silence=1-.85*a('silence'),gain=n('intensity',.78)*silence,flash=n('flash-accents',.35),hit=flash*clamp01(.35*a('kick')+.25*a('snare')+.25*a('downbeat')+.55*a('drop')+.2*a('impact')+.1*a('beat'))
-    const motion=p.safety*n('head-motion',.7)*(1-.25*a('vocal')),yaw=motion*(.25*cue.yaw+.045*a('phrase')*Math.sin(phase*.5)),pitch=motion*(.15*cue.pitch-.075*a('build')+.05*a('drop')),roll=motion*.055*Math.sin(phase*.33)
+    const amb=p.ambient
+    // Beat-driven pose (larger than before) plus a free-running idle layer, so the head keeps looking around between beats and while paused.
+    const motion=p.safety*n('head-motion',.7)*(1-.2*a('vocal'))
+    const yaw=motion*(.55*cue.yaw+.07*a('phrase')*Math.sin(phase*.5)+.22*Math.sin(amb*.5)+.09*Math.sin(amb*1.27+1.3)+.06*a('bass')*Math.sin(phase*.9))
+    const pitch=motion*(.3*cue.pitch-.1*a('build')+.07*a('drop')+.1*Math.sin(amb*.41+.6)+.045*Math.sin(amb*1.1)-.07*a('kick')-.05*a('snare'))
+    const roll=motion*(.09*Math.sin(phase*.33)+.07*Math.sin(amb*.37+2)+.03*Math.sin(amb*.9))
     const expression=p.safety*n('expression',.65)*clamp01(cue.expression*.55+.25*a('mid')+.25*a('vocal')+.4*a('snare')+.2*a('section'))
     this.applyHead(yaw,pitch,roll,expression)
     this.tint(this.wallMat.color,p,'structural');this.tint(this.bodyMat.color,p,'body');this.bodyMat.envMapIntensity=n('reflection',.6);this.bindWallEnvironment()
     // Gunmetal: the wall metal reflects only a trace of the bright studio room (the chrome head keeps the full reflection), so it stays
     // dark and its highlights come from the red strips and lights around it.
     const reflect=n('reflection',.6)/.6;this.wallMat.envMapIntensity=.07*reflect;this.dark.envMapIntensity=.05*reflect;this.trim.envMapIntensity=.22*reflect
-    for(const e of this.eyes){this.anchor(e.anchor,e.group.position);e.group.quaternion.copy(this.rotation);e.optic.position.x=p.safety*n('eye-motion',.85)*(.095*cue.gaze+.03*Math.sin(phase*.8));e.optic.position.y=p.safety*n('eye-motion',.85)*.035*Math.sin(phase*.43);e.optic.scale.y=.018*(1-.55*expression);this.tint(e.mat.emissive,p,'accent');e.mat.emissiveIntensity=GLOW*n('eye-light',.8)*gain*(1.1+.7*a('high')+1.3*hit)}
+    const blink=p.safety>0?1-.9*Math.pow(Math.max(0,Math.sin(amb*1.05)),60):1 // short eyelid-style dip about every 6 s
+    for(const e of this.eyes){this.anchor(e.anchor,e.group.position);e.group.quaternion.copy(this.rotation);const eye=p.safety*n('eye-motion',.85);e.optic.position.x=eye*(.12*cue.gaze+.05*Math.sin(phase*.8)+.04*Math.sin(amb*1.7+e.anchor.x*9));e.optic.position.y=eye*(.04*Math.sin(phase*.43)+.03*Math.sin(amb*.83));e.optic.scale.y=.018*(1-.55*expression)*blink;this.tint(e.mat.emissive,p,'accent');e.mat.emissiveIntensity=GLOW*n('eye-light',.8)*gain*(1.1+.7*a('high')+1.3*hit)}
     const f=this.root.getObjectByName('interface-forehead');if(f){this.anchor(new this.lib.THREE.Vector3(0,.80,.475),f.position);f.quaternion.copy(this.rotation)}
     for(const [i,m] of this.forehead.entries()){this.tint(m.emissive,p,'accent');m.emissiveIntensity=GLOW*gain*n('eye-light',.8)*(.5+1.1*cue.light+.45*a('air')+hit)*(.8+.2*Math.sin(phase*.65+i))}
     const delta=p.epoch===this.lastEpoch?Math.max(0,Math.min(1,phase-this.lastPhase)):0;if(p.epoch!==this.lastEpoch){this.ringAngle=0;this.flowPhases.fill(0)};this.lastEpoch=p.epoch;this.lastPhase=phase

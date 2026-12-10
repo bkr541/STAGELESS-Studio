@@ -36,7 +36,7 @@ const parameters:readonly Cinema2ParameterManifest[]=[
  slider('articulation','Articulation','design','Android',4,.7,0,1,'Actual weighted joint response.'),
  slider('arm-spread','Arm Spread','design','Android',5,.68,0,1,'Rest opening of the source model arms.'),
  slider('animation-rate','Animation Rate','design','Animation',1,1,.25,2,'Rate of shared-clock choreography.'),
- {...slider('cable-count','Cable Count','design','Cable Crown',1,6,2,12,'Base rear hose count; patterns add paired vertical back hoses. Low quality caps the total at eight.',true,1),type:'integer'},
+ {...slider('cable-count','Cable Count','design','Cable Crown',1,12,2,12,'Number of rear hoses, fixed for the whole performance; patterns and audio change the energy inside them, never the count. Low quality caps the total at eight.',true,1),type:'integer'},
  slider('cable-spread','Cable Spread','design','Cable Crown',2,.85,.25,1,'Spacing of the vertical hoses behind the head; every hose remains rear-mounted.'),
  slider('cable-motion','Cable Motion','design','Cable Crown',3,.75,0,1,'Restrained musical flex of the vertical rear hoses.'),
  slider('core-energy','Core Energy','design','Energy Systems',1,.75,0,1,'Chest reactor illumination; zero disables it.'),
@@ -64,7 +64,7 @@ const slotId=(name:string)=>cinema2StableId<Cinema2RenderSlotId>(`brain-drain-${
 const viewportTarget=(name:string,depth=false)=>({id:targetId(name),descriptor:{size:{kind:'viewport' as const},colorFormat:'rgba16f' as const,fallbackColorFormat:'rgba8' as const,...(depth?{depthFormat:'depth24' as const}:{})},ownership:'transient' as const})
 const effectPass=(name:string,after:string,withDepth:boolean,output:boolean)=>({id:passId(name),kind:'fullscreen' as const,dependsOn:[cinema2Ref(passId(after))],effect:cinema2Ref(effectId(name)),inputs:[{id:slotId(`${name}-color-input`),source:{pass:cinema2Ref(passId(after)),output:slotId(`${after}-color`)},attachment:'color' as const},...(withDepth?[{id:slotId(`${name}-depth-input`),source:{pass:cinema2Ref(passId('scene')),output:slotId('scene-depth')},attachment:'depth' as const}]:[])],...(output?{outputs:[{id:slotId(`${name}-color`),target:cinema2Ref(targetId(name)),attachment:'color' as const}]}:{})})
 const manifest:Cinema2NativePresetManifest={
- schemaId:CINEMA2_NATIVE_PRESET_SCHEMA_ID,schemaVersion:CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,id:CINEMA2_BRAIN_DRAIN_PRESET_ID,revision:4,
+ schemaId:CINEMA2_NATIVE_PRESET_SCHEMA_ID,schemaVersion:CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,id:CINEMA2_BRAIN_DRAIN_PRESET_ID,revision:5,
  metadata:{name:'BRAIN DRAIN',author:'STAGELESS',category:'Architecture',description:'A suspended articulated android with a luminous chest reactor, optical eyes and a crown of traveling neural cables in a selectively lit black environment.',tags:['reference','3d','android','selective-lighting','audio-reactive']},
  capabilities:[...(['render.webgl2','render.depth','scene.3d','camera.world','lighting'] as const).map(id=>({id,requirement:'required' as const,purpose:'Articulated android, neural cable geometry and selective lighting.'})),...(['render.hdr','audio.transport','audio.features','audio.bands','music.beat','music.rhythm-events','music.downbeat','music.bar','music.phrase','music.section','music.drop','visual-director.significance'] as const).map(id=>({id,requirement:'optional' as const,purpose:'Shared visual, musical and transport services.'}))],
  parameters,

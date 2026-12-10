@@ -8,11 +8,28 @@ import { CINEMA2_BRAIN_DRAIN_PRESET_MANIFEST as manifest } from '../presets/Cine
 import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from '../presets/Cinema2AfterhoursPreset'
 import { BRAIN_DRAIN_PATTERNS, brainDrainPose, brainDrainPatternWeights } from '../modules/brainDrain/BrainDrainDomain'
-import { MOOD_CAPABILITIES, moodTwin } from './support/MoodMigrationHarness'
+import { BrainDrainPerformance } from '../modules/brainDrain/BrainDrainPerformance'
+import { MOOD_CAPABILITIES, moodMusic, moodTwin } from './support/MoodMigrationHarness'
+import type { Cinema2JsonValue } from '../contracts/Cinema2NativePresetManifest'
+import type { Cinema2ModuleParameterReadFacet, Cinema2ModuleUpdateContext } from '../modules/Cinema2ModuleContracts'
 import type { Cinema2ParameterId } from '../contracts/Cinema2NativePresetManifest'
 
 const asset=()=>{const bytes=readFileSync('public/cinema2/models/brain-drain-android.glb');return {bytes,json:JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString())}}
 describe('BRAIN DRAIN native authoring and prepared android',()=>{
+ it('fixes the hose count at its maximum and keeps a free-running ambient clock that holds still for lock-off',()=>{
+  const count=manifest.parameters!.find(p=>p.id==='brain-drain-cable-count')!
+  expect(count.defaultValue).toBe(12);expect(count).toMatchObject({min:2,max:12})
+  const perf=new BrainDrainPerformance(i=>((i+1)*.137)%1),music=moodMusic()
+  const values:Record<string,Cinema2JsonValue>={'pattern':'dormant-circuit','pattern-change':false,'auto-performance':false,'bpm-sync':true,'motion-safety':'full','animation-rate':1}
+  const parameters:Cinema2ModuleParameterReadFacet={get:k=>values[k],getAuthored:k=>values[k],resolve:()=>null}
+  const update=(frame:ReturnType<typeof music.next>)=>perf.update({frame,parameters} as Cinema2ModuleUpdateContext)
+  for(let i=0;i<10;i++)update(music.next())
+  const frame=music.next(),paused={...frame,deltaTimeSec:.05,transport:{...frame.transport!,playing:false,paused:true,animationActive:false}}
+  const phase=perf.phase,start=perf.ambient
+  for(let i=0;i<20;i++)update(paused)
+  expect(perf.phase).toBe(phase);expect(perf.ambient-start).toBeCloseTo(1,5)
+  values['motion-safety']='lockoff';const held=perf.ambient;for(let i=0;i<20;i++)update(paused);expect(perf.ambient).toBe(held)
+ })
  it('compiles all four Design parents and canonical shared controls',()=>{
   const result=compileCinema2NativePreset(manifest,{availableCapabilities:MOOD_CAPABILITIES});expect(result.ok,JSON.stringify(result.diagnostics)).toBe(true)
   const parameter=(name:string)=>manifest.parameters!.find(p=>p.id===`brain-drain-${name}`)!

@@ -15,6 +15,8 @@ export class BrainDrainPerformance {
   private lastTimestamp:number|null=null;private lastRevision:number|null=null;private lastAuto=false;private suppressEvent:string|null=null;private lastSavedChange=false;private lastSavedTrigger:Cinema2AfterhoursTriggerId='bar4'
   previousPattern:BrainDrainPattern='dormant-circuit';patternBlend=1;private fromWeights:readonly number[]|undefined
   private params:Cinema2ModuleParameterReadFacet|null=null
+  /** Free-running seconds scaled by Animation Rate: keeps the android moving between beats and while paused (held still by Lock-off). */
+  ambient=0
   phase=0;routePhase=0;pattern:BrainDrainPattern='dormant-circuit';basePattern:BrainDrainPattern='dormant-circuit'
   constructor(sample:(i:number)=>number){this.controller=new Cinema2MainframePatternController(createCinema2MainframePatternCycle(sample,BRAIN_DRAIN_PATTERNS.map(p=>p.value)),'dormant-circuit')}
   n(key:string,fallback:number,min=0,max=1){const v=this.params?.get(key);return typeof v==='number'&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):fallback}
@@ -38,6 +40,7 @@ export class BrainDrainPerformance {
     this.idle=idle
     const delta=Math.min(.1,Math.max(0,idle&&this.lastTimestamp!==null?(frame.timestampMs-this.lastTimestamp)/1000:frame.deltaTimeSec))
     this.lastTimestamp=frame.timestampMs
+    if(this.safety>0)this.ambient+=Math.min(.1,Math.max(0,frame.deltaTimeSec))*this.n('animation-rate',1,.25,2)
     const reset=identity!==this.identity||(this.lastTime!=null&&(time<this.lastTime-.035||time-this.lastTime>Math.max(1,frame.deltaTimeSec*6)))
     if(reset){this.epoch++;this.clock.reset();this.resolver.reset();this.controller.reset();this.auto.reset();this.lastBeat=null;this.phase=0;this.routePhase=0;this.suppressEvent=null;this.patternBlend=1;this.fromWeights=undefined}
     const timingFrame={...frame,deltaTimeSec:active||idle?delta:0,...(frame.transport?{transport:{...frame.transport,animationActive:active||idle}}:{})}

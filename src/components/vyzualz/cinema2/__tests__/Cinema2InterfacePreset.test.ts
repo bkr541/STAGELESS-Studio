@@ -49,6 +49,20 @@ describe('INTERFACE native system preset',()=>{
     expect(perf.phase).toBe(phase)
     values.pattern='relay';update({...frame,transport:{...frame.transport!,playing:false,paused:true,animationActive:false}});expect(perf.pattern).toBe('relay')
   })
+  it('keeps a free-running ambient clock moving while paused, scaled by Animation Rate, and still for lock-off',()=>{
+    const perf=new InterfacePerformance(i=>((i+1)*.137)%1),music=moodMusic()
+    const values:Record<string,Cinema2JsonValue>={'pattern':'standby','pattern-change':false,'auto-performance':false,'bpm-sync':true,'motion-safety':'full','animation-rate':1}
+    const parameters:Cinema2ModuleParameterReadFacet={get:k=>values[k],getAuthored:k=>values[k],resolve:()=>null}
+    const update=(frame:ReturnType<typeof music.next>)=>perf.update({frame,parameters} as Cinema2ModuleUpdateContext)
+    for(let i=0;i<10;i++)update(music.next())
+    const frame=music.next(),paused={...frame,deltaTimeSec:.05,transport:{...frame.transport!,playing:false,paused:true,animationActive:false}}
+    const phase=perf.phase,start=perf.ambient
+    for(let i=0;i<20;i++)update(paused)
+    expect(perf.phase).toBe(phase)
+    expect(perf.ambient-start).toBeCloseTo(1,5)
+    values['animation-rate']=2;const fast=perf.ambient;for(let i=0;i<20;i++)update(paused);expect(perf.ambient-fast).toBeCloseTo(2,5)
+    values['motion-safety']='lockoff';const held=perf.ambient;for(let i=0;i<20;i++)update(paused);expect(perf.ambient).toBe(held)
+  })
   it('does not mutate authored settings during musical mood drives',()=>{
     const before=JSON.stringify(manifest),twin=moodTwin(manifest,'interface-auto-performance' as Cinema2ParameterId)
     twin.play(6,{energy:.75,build:.9,section:'build'});twin.play(6,{energy:.95,section:'drop'})
