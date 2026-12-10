@@ -36,7 +36,6 @@ import {
 import { LyricManagerHeader } from './components/LyricManagerHeader'
 import { ApplicationHeaderControls } from '../../components/vyzualz/layout/ApplicationWorkspaceFrame'
 import { LyricTrackBrowser } from './components/LyricTrackBrowser'
-import { LyricTrackMetaHeader } from './components/LyricTrackMetaHeader'
 import { TrackOverviewWorkstation, toOverviewCues, formatTrackDuration } from '../trackManager/TrackOverviewWorkstation'
 import { TrackMapPanel } from '../trackManager/TrackMapPanel'
 import { TrackInfoPanel } from '../trackManager/TrackInfoPanel'
@@ -63,6 +62,7 @@ import { ConfirmTrackDeleteDialog } from './components/ConfirmTrackDeleteDialog'
 import { LyricWorkflowStatus } from './components/LyricWorkflowStatus'
 import { LyricRecoveryDialog } from './components/LyricRecoveryDialog'
 import { LyricConflictDialog } from './components/LyricConflictDialog'
+import { VyzualzAudioDock } from '../../components/vyzualz/shared/VyzualzAudioDock'
 import { LyricLiveAnnouncer } from './components/LyricLiveAnnouncer'
 import { announceLyricSaveState } from './editor/lyricNotices'
 import { MediaUploadModal } from '../../components/vyzualz/MediaUploadModal'
@@ -2443,30 +2443,6 @@ export function LyricManagerView({
             className="rv-main-workspace-tabs tmv-page-tabs"
             variant="underline"
           />
-          {pageTab !== 'lyrics' && (
-            <LyricTrackMetaHeader
-              track={displayTrack}
-              loading={displayTrack ? (usbLoadingId === displayTrack.dbId || audioPreviewStates[displayTrack.dbId]?.status === 'loading') : false}
-              selectedTrackLoaded={displayTrackLoaded}
-              selectedTrackPlaying={displayTrackPlaying}
-              onLoadTrack={() => {
-                if (selectedRekordboxOnly) void handleLoadRekordboxTrack(selectedRekordboxOnly, false)
-                else void handleLoadSelectedTrack()
-              }}
-              controls={displayTrack ? (
-                <LyricTimelineToolbar
-                  selectedTrackLoaded={displayTrackLoaded}
-                  selectedTrackPlaying={displayTrackPlaying}
-                  currentTimeMs={displayTrackLoaded ? currentAudioTimeMs : null}
-                  durationMs={displayDurationMs}
-                  volume={engine.volume}
-                  onTogglePlayback={handleToggleDisplayPlayback}
-                  onVolumeChange={engine.setVolume}
-                  onSeek={handleDisplaySeek}
-                />
-              ) : undefined}
-            />
-          )}
           {pageTab === 'lyrics' && (
           <LyricLivePreviewPanel
             cues={storeCues}
@@ -2738,6 +2714,12 @@ export function LyricManagerView({
             </div>
           )}
         </WorkspaceRail>
+      </div>
+
+      {/* The shared application Audio Dock, as in the Show Manager: loading or playing a track here moves
+          the same AudioEngineContext this page reads. It replaces the play row that used to sit above the Track Timeline. */}
+      <div className="rv-shell lmv-dock-shell">
+        <VyzualzAudioDock expandable unifiedTimeline waveformAppearance="deck" activityPage="lyric-manager" />
       </div>
 
       <LyricLiveAnnouncer />

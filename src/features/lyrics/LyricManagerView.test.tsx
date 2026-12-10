@@ -95,6 +95,11 @@ vi.mock('../../components/vyzualz/shared/VyzualzHeaderActions', () => ({
   VyzualzHeaderActions: ({ leading }: { leading?: React.ReactNode }) => <div className="header-actions-stub">{leading}</div>,
 }))
 
+vi.mock('../../components/vyzualz/shared/VyzualzAudioDock', () => ({
+  // The shared dock's own behaviour is covered with the dock; here it only needs to be mounted as the page's bottom row.
+  VyzualzAudioDock: () => <div className="az-dock vz-transport-dock" data-testid="audio-dock" />,
+}))
+
 vi.mock('../../components/vyzualz/MediaUploadModal', () => ({
   MediaUploadModal: () => <div data-testid="audio-upload-modal" />,
 }))
@@ -439,6 +444,20 @@ describe('LyricManagerView track-first workflow', () => {
     expect(container.querySelectorAll('button[aria-label="Add tracks"]')).toHaveLength(1)
     await act(async () => addTracks.click())
     expect(container.querySelector('[data-testid="audio-upload-modal"]')).not.toBeNull()
+  })
+
+  it('plays from the shared Audio Dock at the bottom, with no play row above the Track Timeline', async () => {
+    await render()
+    await act(async () => trackCard('Reverie').click())
+    await waitFor(() => expect(useLyricsStore.getState().editorDocumentId).toBe('doc-a1'))
+    const overview = [...container.querySelectorAll<HTMLButtonElement>('.lmv-center [role="tab"]')].find(tab => tab.textContent === 'Overview')!
+    await act(async () => overview.click())
+    expect(container.querySelector('.lmv-center .lmv-track-timeline-window')).not.toBeNull()
+    expect(container.querySelector('.lmv-center .lmv-track-meta-header')).toBeNull()
+    expect(container.querySelector('.lmv-center [aria-label="Timeline controls"]')).toBeNull()
+    const dock = container.querySelector('.lmv-root > .lmv-dock-shell > .vz-transport-dock')
+    expect(dock).not.toBeNull()
+    expect(container.querySelector('.lmv-body')!.compareDocumentPosition(dock!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('keeps preview, transport, timeline and cues distinct, with lyric versions replacing the track list in the Tracks window', async () => {
