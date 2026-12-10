@@ -2716,10 +2716,10 @@ export function LyricManagerView({
         </WorkspaceRail>
       </div>
 
-      {/* The shared application Audio Dock, as in the Show Manager: loading or playing a track here moves
+      {/* The shared application Audio Dock, as in React and the Performance Manager: loading or playing a track here moves
           the same AudioEngineContext this page reads. It replaces the play row that used to sit above the Track Timeline. */}
-      <div className="rv-shell lmv-dock-shell">
-        <VyzualzAudioDock expandable unifiedTimeline waveformAppearance="deck" activityPage="lyric-manager" />
+      <div className="rv-shell rv-shell--floating lmv-dock-shell">
+        <VyzualzAudioDock expandable compactLayout waveformAppearance="deck" showAudioSourceControl activityPage="lyric-manager" />
       </div>
 
       <LyricLiveAnnouncer />
