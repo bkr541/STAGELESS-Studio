@@ -8,8 +8,49 @@ FINAL BOSS is a native 2D arcade scene in the Cinema Engine: a small cyan robot 
 | 2 | Deterministic combat animation and encounter model | Implemented, approved |
 | 3 | Shared audio intelligence and transport wiring | Implemented, approved |
 | 4 | Patterns, musical progression and Auto Performance | Implemented, approved |
-| 5 | HUD, impact typography and full arcade effects | Implemented, awaiting owner approval |
-| 6 | Production hardening, release QA, keeper promotion | Not started |
+| 5 | HUD, impact typography and full arcade effects | Implemented, approved |
+| 6 | Production hardening, release QA, keeper promotion | Implemented, awaiting owner approval. Role stays `reference` (no promotion without owner sign-off) |
+
+## Phase 6: production validation and release gate
+
+Phase 6 changes no battle, music or visual behaviour. It audits the integration, adds the production-path and hardening tests, and lists what has and has not been proven. The preset stays `reference`; promotion to `keeper` is the owner's decision after this checklist.
+
+### Integration audit (all verified in code or by test)
+
+- One catalog entry: `drmvyz.cinema2.final-boss`, revision 5, role `reference`, in `Cinema2FirstPartyPresetCatalog.ts` (guarded by `Cinema2FinalBossProduction.test.tsx`). Parameter ids are stable; the existing Preset, Audio Intelligence and Music Synchronizer wiring is unchanged.
+- It is selectable through the normal engine selector and mounts through the real `Cinema2Stage` (same path as every other preset). No preview toggle is visible in normal mode: `previewCombat`, `previewMove` are `exposure: 'hidden'` fixtures.
+- Thumbnail: `public/preset-artwork/drmvyz.cinema2.final-boss.webp` exists (480 x 270 WebP, 13 KB, tracked since Phase 1) and satisfies the per-preset size rule in `Cinema2ThumbnailCoverage`. No authored blueprint motif set is registered for FINAL BOSS (`PRESET_BLUEPRINT_MOTIFS`), as for LIL BOY.
+- No migration was invented. Saved state from another revision is rejected by the existing parameter-state check (tested); state for revision 5 round-trips.
+- Battle state (HP, combo, stance, charge, queued commands, impacts) is runtime-only: serialized state holds only declared parameters, and `runtimeOnlyValues` is empty (tested).
+
+### Added in Phase 6
+
+- `__tests__/Cinema2FinalBossProduction.test.tsx` (jsdom, real `Cinema2Stage`): discovery, mount/teardown with zero leaked runtimes, WebGL contexts, animation frames or listeners, 20 neutral-engine switches, FINAL BOSS to other-preset switches, persistence round-trip, revision rejection, reset to defaults.
+- `__tests__/Cinema2FinalBossHardening.test.ts` (node, real preset and module): four arrangements (dense, bars-only, build/drop, sparse verse) at 70, 120 and 156 BPM at 30, 60 and 120 FPS; irregular host deltas with a 1.5 s stall and a pause; a 30-minute simulated dense soak with bounded histories; update cost; event-to-impact latency.
+- No production code changed in Phase 6.
+
+### What the hardening tests prove, and what they do not
+
+- Frame-rate equivalence: the same simulated time, and event/intent counts within a couple of events. Host-frame quantization means a boundary can fall one frame apart and two events in one frame publish as one, so HP and combo at an arbitrary instant are not expected to be identical across frame rates. Identical runs are bit-for-bit deterministic (tested).
+- Soak: 30 simulated minutes at 156 BPM (54,000 frames) keeps the log, trace, words and impact lists inside their caps, every value finite, HP within 0-100, and the fight cycling through finish, K.O. and reset more than 30 times. This is a model soak, not a wall-clock heap measurement.
+- Latency, reported separately: the intent is counted on the frame that published the event (frame latency 0 frames). The impact confirms after the designed shot flight; measured p50 about 100-170 ms and worst about 430 ms (60 s runs at 70/120/156 BPM), asserted under 600 ms. That is event-to-impact, not render frame time.
+- CPU only: the per-frame update p95 is asserted under 4 ms in Node, which is a loose ceiling. **GPU cost is not measured** by any of these tests.
+
+### Release checklist
+
+| Gate | Status |
+|---|---|
+| Manifest, discovery, role `reference` | Tested |
+| Musical wiring, patterns, authority, transport (Phases 3 and 4 suites) | Tested, re-run in Phase 6 |
+| Battle, HUD, words, effects (Phases 2 and 5 suites) | Tested, re-run in Phase 6 |
+| Production path, switching, persistence, resource safety | Tested (jsdom, mock WebGL) |
+| Typecheck, lint, `npm run build` | Passing (typecheck 0 errors, lint 0 errors, build exit 0) |
+| Full repository suite | **Not green, and not caused by FINAL BOSS.** Run through the repo's own node and DOM configs to completion: 67 node files and 44 DOM files fail (about 426 tests), all in other areas (Pix Grid, Laser DMX, Show Manager, Media Manager, user-model effects, preset blueprint artwork, Cinema2CameraMotion, a missing `particle-dust` thumbnail, the asset-pipeline `test:assets` suite). Every FINAL BOSS file passes. `npm test` hides this because it stops at the first failing batch |
+| Real-browser captures (SwiftShader, virtual clock) | Last full pass was Phase 5 (exit 0); not re-run in Phase 6 |
+| Real GPU frame time on Apple Silicon, integrated and discrete GPUs | **Not tested. Release pending.** |
+| Live audio from a real DJ source, real-time clock | **Not tested. Release pending.** |
+| Electron packaged app, projector/second-screen output, 4K | **Not tested. Release pending.** |
+| Owner sign-off for promotion to `keeper` | **Pending** |
 
 ## Phase 5: HUD, impact words and arcade effects
 

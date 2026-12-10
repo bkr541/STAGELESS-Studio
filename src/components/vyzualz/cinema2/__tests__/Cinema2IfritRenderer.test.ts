@@ -41,8 +41,11 @@ describe('Ifrit renderer: instanced parts', () => {
     expect(gl.__calls.drawCount).toBe(0)
     expect(gl.__calls.drawInstancedCount).toBe(2)
     expect(gl.bufferSubData).not.toHaveBeenCalled()
+    const afterFirst = gl.__calls.drawInstancedCount
     renderer.draw(exec, parameters, visual, { mechanics: [], shards: [], survival: null })
-    expect(gl.__calls.drawInstancedCount).toBe(2)
+    // The mock counts cumulatively: an empty system still draws only the two architectural meshes, so a second draw adds exactly two.
+    expect(gl.__calls.drawInstancedCount - afterFirst).toBe(2)
+    expect(gl.bufferSubData).not.toHaveBeenCalled()
     renderer.dispose()
   })
 
@@ -142,14 +145,14 @@ describe('Ifrit instanced meshes and packing', () => {
     const geometry = buildIfritGeometry()
     const stride = IFRIT_VERTEX_FLOATS
     const portalSectors = new Set<number>()
-    let wallVertices = 0
+    let wallVertexCount = 0
     for (let i = 0; i < geometry.length / stride; i++) {
       const ring = geometry[i * stride + 8]!, detail = geometry[i * stride + 9]!
       if (ring >= 0) portalSectors.add(detail)
-      else { wallVertices++; expect(detail).toBeGreaterThanOrEqual(0); expect(detail).toBeLessThan(6) }
+      else { wallVertexCount++; expect(detail).toBeGreaterThanOrEqual(0); expect(detail).toBeLessThan(6) }
     }
     expect([...portalSectors].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5])
-    expect(wallVertices).toBeGreaterThan(1000)
+    expect(wallVertexCount).toBeGreaterThan(1000)
     expect(geometry.length % stride).toBe(0)
     const {ringVertices,wallVertices}=buildIfritArchitecture()
     expect(ringVertices+wallVertices).toBe(geometry.length/stride)
