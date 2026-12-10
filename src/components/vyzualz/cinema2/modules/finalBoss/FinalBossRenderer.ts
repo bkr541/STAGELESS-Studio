@@ -2,6 +2,16 @@ import { FULLSCREEN_VERT_SRC } from '../../../react/shaders/runtime/FullscreenPa
 import { ShaderCompiler } from '../../../react/shaders/runtime/ShaderCompiler'
 import { ShaderProgram } from '../../../react/shaders/runtime/ShaderProgram'
 import { FINAL_BOSS_ANCHORS } from './FinalBossCombat'
+import { FINAL_BOSS_HUD_LAYOUT } from './FinalBossHud'
+import { FINAL_BOSS_FLASH_MAX_ALPHA, type FinalBossPresentationFrame } from './FinalBossPresentation'
+import {
+  FINAL_BOSS_GLYPH_ADVANCE,
+  FINAL_BOSS_PACKED_GLYPHS,
+  FINAL_BOSS_WORD_KIND_INDEX,
+  FINAL_BOSS_TYPOGRAPHY,
+  ITALIC_SHEAR,
+  finalBossGlyphIndex,
+} from './FinalBossTypography'
 import {
   FINAL_BOSS_ARTBOARD,
   FINAL_BOSS_ART_UNITS_PER_LOGICAL,
@@ -17,6 +27,13 @@ const glsl = (value: number): string => (Number.isInteger(value) ? value.toFixed
 const glslVec2 = (point: { readonly x: number; readonly y: number }): string => `vec2(${glsl(point.x)}, ${glsl(point.y)})`
 /** Particle shards arrive packed four to a mat4 (one shard per column), so forty-eight shards need twelve uniforms. */
 const PARTICLE_MATRICES = FINAL_BOSS_MAX_PARTICLES / 4
+/** At most this many impact words are drawn at once: one hero and two minor words. */
+const LABEL_SLOTS = FINAL_BOSS_TYPOGRAPHY.maxHero + FINAL_BOSS_TYPOGRAPHY.maxMinor
+const glslInts = (values: readonly number[]): string => values.map(value => String(value)).join(', ')
+const glslGlyphArray = (name: string, values: readonly number[]): string => `const int ${name}[${values.length}] = int[${values.length}](${glslInts(values)});`
+const glslText = (name: string, text: string): string => glslGlyphArray(name, [...text].map(char => finalBossGlyphIndex(char)))
+const HUD = FINAL_BOSS_HUD_LAYOUT
+const FINAL_BOSS_FLASH_SHADER_CAP = FINAL_BOSS_FLASH_MAX_ALPHA.toFixed(3)
 
 /**
  * Procedural arcade renderer. Every shape is a signed-distance primitive drawn back to front in one fullscreen pass on the artboard, in art units
@@ -66,6 +83,30 @@ uniform float u_armor;
 uniform float u_defeat;
 uniform vec2 u_nozzle;
 uniform vec2 u_shield;
+uniform float u_arenaScale;
+uniform vec3 u_flash;
+uniform float u_trail;
+uniform float u_trace;
+uniform float u_drift;
+uniform float u_sweep;
+uniform float u_ui;
+uniform vec4 u_hud;
+uniform vec4 u_hud2;
+uniform vec4 u_comboA;
+uniform vec4 u_comboG;
+uniform vec3 u_hPlate;
+uniform vec3 u_hText;
+uniform vec3 u_hShadow;
+uniform vec3 u_hFill;
+uniform vec3 u_hDelay;
+uniform vec3 u_hCharge;
+uniform vec3 u_hCombo;
+uniform vec3 u_wHit;
+uniform vec3 u_wShield;
+uniform vec3 u_wCombo;
+uniform vec3 u_wCritical;
+uniform vec3 u_wKo;
+${Array.from({ length: LABEL_SLOTS }, (_, index) => `uniform vec4 u_lA${index};\nuniform vec4 u_lB${index};\nuniform mat4 u_lG${index};`).join('\n')}
 ${Array.from({ length: PARTICLE_MATRICES }, (_, index) => `uniform mat4 u_pm${index};`).join('\n')}
 out vec4 outColor;
 
@@ -76,6 +117,7 @@ const vec2 BOSS_CENTER = ${glslVec2(FINAL_BOSS_ANCHORS.boss)};
 const vec2 COUNTER_ORIGIN = ${glslVec2(FINAL_BOSS_ANCHORS.counterOrigin)};
 const vec2 BEAM_END = ${glslVec2(FINAL_BOSS_ANCHORS.beamEndOffset)};
 float aaw = 1.0;
+float lpx = 1.0;
 
 float hash11(float p) { return fract(sin(p * 127.1 + 31.7) * 43758.5453); }
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
@@ -97,6 +139,68 @@ float sdHex(vec2 p, float r) {
 vec3 shade(vec3 c, float k) { return c * k; }
 float glowAt(float d, float size) { return exp(-(d * d) / max(size * size, 1.0)); }
 
+// ── Lettering: the 5 x 7 bitmap font of FinalBossTypography, packed as two integers per glyph ──────
+${glslGlyphArray('GLYPH_LO', FINAL_BOSS_PACKED_GLYPHS.map(glyph => glyph.lo))}
+${glslGlyphArray('GLYPH_HI', FINAL_BOSS_PACKED_GLYPHS.map(glyph => glyph.hi))}
+${glslText('TITLE_TEXT', HUD.title.text)}
+${glslText('TAG_TEXT', HUD.tag.text)}
+const float GLYPH_ADVANCE = ${glsl(FINAL_BOSS_GLYPH_ADVANCE)};
+const float SHEAR = ${ITALIC_SHEAR};
+
+float inkBit(int g, int col, int row) {
+  if (g <= 0 || col < 0 || col > 4 || row < 0 || row > 6) return 0.0;
+  int bits = row < 4 ? GLYPH_LO[g] : GLYPH_HI[g];
+  int at = (row < 4 ? row : row - 4) * 5 + col;
+  return float((bits >> at) & 1);
+}
+// Coverage of one glyph at q (font cells inside its box), antialiased on the cell edges. aa is a pixel in cells.
+float glyphCov(int g, vec2 q, float aa) {
+  if (g <= 0) return 0.0;
+  ivec2 c = ivec2(floor(q));
+  vec2 f = q - vec2(c);
+  float here = inkBit(g, c.x, c.y);
+  float d = 1.0;
+  if (inkBit(g, c.x - 1, c.y) != here) d = min(d, f.x);
+  if (inkBit(g, c.x + 1, c.y) != here) d = min(d, 1.0 - f.x);
+  if (inkBit(g, c.x, c.y - 1) != here) d = min(d, f.y);
+  if (inkBit(g, c.x, c.y + 1) != here) d = min(d, 1.0 - f.y);
+  float edge = 0.5 + 0.5 * smoothstep(0.0, aa, d);
+  return here > 0.5 ? edge : 1.0 - edge;
+}
+// Which glyph box a point of a text falls in, with the italic lean applied. p is in logical units from the text's top-left.
+bool textLocal(vec2 p, float cell, int count, out int k, out vec2 q) {
+  p.x -= (7.0 * cell - p.y) * SHEAR;
+  vec2 u = p / cell;
+  k = int(floor((u.x + 0.5) / GLYPH_ADVANCE));
+  q = vec2(u.x - GLYPH_ADVANCE * float(k), u.y);
+  return k >= 0 && k < count && u.y > -0.5 && u.y < 7.5;
+}
+float titleCov(vec2 p, float cell, float aa) {
+  int k; vec2 q;
+  if (!textLocal(p, cell, 10, k, q)) return 0.0;
+  return glyphCov(TITLE_TEXT[k], q, aa);
+}
+float tagCov(vec2 p, float cell, float aa) {
+  int k; vec2 q;
+  if (!textLocal(p, cell, 7, k, q)) return 0.0;
+  return glyphCov(TAG_TEXT[k], q, aa);
+}
+float comboCov(vec2 p, float cell, int count, float aa) {
+  int k; vec2 q;
+  if (!textLocal(p, cell, count, k, q)) return 0.0;
+  return glyphCov(int(u_comboG[k] + 0.5), q, aa);
+}
+float wordCov(mat4 chars, vec2 p, float cell, int count, float aa) {
+  int k; vec2 q;
+  if (!textLocal(p, cell, count, k, q)) return 0.0;
+  return glyphCov(int(chars[k / 4][k - (k / 4) * 4] + 0.5), q, aa);
+}
+float textCells(int count) { return float(count) * GLYPH_ADVANCE - 1.0; }
+float sweepBand(float x) {
+  if (u_sweep < 0.0) return 0.0;
+  return smoothstep(210.0, 0.0, abs(x - mix(107.0, 1440.0, u_sweep)));
+}
+
 // ── Background ────────────────────────────────────────────────────────────────────────────────────
 const vec4 TOWERS[11] = vec4[11](
   vec4(33.0, 80.0, 133.0, 575.0), vec4(183.0, 108.0, 262.0, 575.0), vec4(412.0, 200.0, 515.0, 575.0), vec4(540.0, 250.0, 640.0, 575.0),
@@ -112,6 +216,8 @@ void background(inout vec3 col, vec2 a) {
     vec4 t = TOWERS[i];
     float body = sdBox(a, (t.xy + t.zw) * 0.5, (t.zw - t.xy) * 0.5);
     paint(col, body, towerBody);
+    // Faint outlines of the same towers drift slowly (Background Detail decides how visible); they stand still at Motion zero or at a rest.
+    paintA(col, abs(sdBox(a + vec2(u_drift, 0.0), (t.xy + t.zw) * 0.5, (t.zw - t.xy) * 0.5 + vec2(10.0, 8.0))) - 1.2, mix(u_panel, u_player, 0.35), 0.1 + 0.18 * bd);
     paint(col, sdBox(a, vec2(t.z - 6.0, (t.y + t.w) * 0.5), vec2(6.0, (t.w - t.y) * 0.5)), shade(towerBody, 0.78));
     // Window dashes: a fixed authored pattern; Background Detail decides how many are lit and how bright.
     float rowH = 66.0;
@@ -186,7 +292,7 @@ void pillars(inout vec3 col, vec2 a) {
     paint(col, sdBox(a, vec2(p.y - 7.0, 591.0), vec2(7.0, 189.0)), shade(body, 0.78));
     paint(col, sdBox(a, vec2(p.x + 3.0, 591.0), vec2(3.0, 189.0)), face);
     paint(col, sdBox(a, vec2(cx, 474.0), vec2(hw - 6.0, 15.0)), shade(windowColor, 0.96 + u_pillarLit * 0.04));
-    float lit = clamp(0.28 + u_pillarLit * 0.72 * (0.35 + u_intensity * 0.65), 0.0, 1.0);
+    float lit = clamp(0.28 + max(u_pillarLit, sweepBand(cx)) * 0.72 * (0.35 + u_intensity * 0.65), 0.0, 1.0);
     float barW = (p.w - p.z) * 0.5, barC = (p.z + p.w) * 0.5;
     vec2 bar = BARS[i];
     float barD = sdBox(a, vec2(barC, (bar.x + bar.y) * 0.5), vec2(barW, (bar.y - bar.x) * 0.5));
@@ -385,8 +491,8 @@ void diamond(inout vec3 col, vec2 a, vec2 from, vec2 to, float progress, float l
   vec2 pos = mix(from, to, e) + perp * lane * sin(progress * PI) * 34.0;
   vec2 q = a - pos;
   q = vec2(dot(q, dir), dot(q, perp));
-  float trail = sdSeg(q, vec2(-70.0 * (0.4 + e), 0.0), vec2(-6.0, 0.0)) - 2.4;
-  paintA(col, trail, c, 0.85 * (0.5 + u_intensity * 0.5));
+  float trail = sdSeg(q, vec2(-70.0 * (0.4 + e) * u_trail, 0.0), vec2(-6.0, 0.0)) - 2.4;
+  paintA(col, trail, c, 0.85 * (0.5 + u_intensity * 0.5) * min(1.0, u_trail * 4.0));
   float body = abs(q.x) * 0.56 + abs(q.y);
   paint(col, (body - 9.5) * 0.8, mix(c, vec3(1.0), 0.5));
   paintA(col, (body - 16.0) * 0.8, c, 0.3 + u_glow * 0.6);
@@ -409,7 +515,115 @@ void shards(inout vec3 col, vec2 a, mat4 m) {
 vec3 sky(vec2 a) {
   vec3 top = shade(u_bg, 1.0);
   vec3 low = mix(u_bg, u_boss * 0.4 + vec3(0.02, 0.02, 0.05), 0.2);
-  return mix(top, low, smoothstep(0.0, 900.0, a.y));
+  vec3 col = mix(top, low, smoothstep(0.0, 900.0, a.y));
+  // A decorative waveform-like trace above the towers. Its height follows the resolved energy and it is not a readout of anything.
+  float wave = sin(a.x * 0.021 + u_time * 1.3) + 0.5 * sin(a.x * 0.047 - u_time * 2.1);
+  float line = abs(a.y - (52.0 + u_trace * 17.0 * wave)) - 1.5;
+  paintA(col, line, mix(u_player, u_bg, 0.45), 0.32 * smoothstep(0.02, 0.2, u_trace));
+  return col;
+}
+
+void wordPaint(inout vec3 col, vec2 p, vec4 A, vec4 B, mat4 G) {
+  if (A.w <= 0.001) return;
+  int n = int(B.y + 0.5);
+  float cell = A.z * B.z;
+  float w = textCells(n) * A.z + 7.0 * A.z * ${ITALIC_SHEAR};
+  float h = 7.0 * A.z;
+  // Scale pulse about the word's center, then the word is placed by its top-left.
+  vec2 origin = A.xy + vec2(w, h) * 0.5 - vec2(w, h) * 0.5 * B.z;
+  vec2 q = p - origin;
+  float px = lpx;
+  float aa = min(0.45, 0.9 * px / cell);
+  vec3 body = u_wHit;
+  int kind = int(B.x + 0.5);
+  if (kind == 1) body = u_wShield;
+  else if (kind == 2) body = u_wCombo;
+  else if (kind == 3) body = u_wCritical;
+  else if (kind == 4) body = u_wKo;
+  col = mix(col, u_hShadow, wordCov(G, q - vec2(0.7, 0.7) * cell, cell, n, aa) * A.w * 0.92);
+  col = mix(col, body, wordCov(G, q, cell, n, aa) * A.w);
+  // K.O.: a few shards fall from the lettering while it stands, and a soft warm glow behind it dims with the fade.
+  if (kind == 4) {
+    vec2 mid = A.xy + vec2(w, h) * 0.5;
+    float fallT = clamp(B.w, 0.0, 1.0);
+    for (int i = 0; i < 6; i++) {
+      float fi = float(i);
+      vec2 sp = mid + vec2((fi - 2.5) * w * 0.16, 0.0) + vec2(0.0, (0.2 + 0.8 * fallT) * (h * 0.6 + fi * 9.0));
+      paintA(col, sdSeg(p, sp, sp + vec2(2.0, 8.0 + hash11(fi) * 8.0)) - 1.4, body, A.w * (1.0 - fallT) * 0.9);
+    }
+    col += body * 0.06 * A.w * glowAt(length((p - mid) / vec2(w * 0.6, h * 0.9)), 1.0);
+  }
+}
+
+// ── HUD and impact words: static screen coordinates (logical units), never moved by the arena's punch ────
+void plateRect(inout vec3 col, vec2 p, vec2 x, vec2 y, float alpha) {
+  paintA(col, sdRBox(p, vec2((x.x + x.y) * 0.5, (y.x + y.y) * 0.5), vec2((x.y - x.x) * 0.5, (y.y - y.x) * 0.5), 6.0), u_hPlate, alpha);
+}
+
+void hudAndWords(inout vec3 col, vec2 p) {
+  if (u_hud.x > 0.5) {
+    float ui = u_ui;
+    float tc = ${glsl(HUD.title.cell)} * ui;
+    float expanded = u_hud.y;
+    float yEnd = mix(${glsl(HUD.plate.y1)}, ${glsl(HUD.plate.expandedY1)}, expanded);
+    plateRect(col, p, vec2(${glsl(HUD.plate.x0)}, ${glsl(HUD.plate.x1)}), vec2(${glsl(HUD.plate.y0)}, yEnd), 0.62);
+    // Title and tag, each with a shadow offset.
+    vec2 t0 = vec2(${glsl(HUD.title.x)}, ${glsl(HUD.title.y)});
+    float px = lpx;
+    float aa = min(0.45, 0.9 * px / tc);
+    col = mix(col, u_hShadow, titleCov(p - t0 - vec2(0.7, 0.7) * tc, tc, aa) * 0.9);
+    col = mix(col, u_hText, titleCov(p - t0, tc, aa));
+    float tagCell = ${glsl(HUD.tag.cell)} * ui;
+    vec2 g0 = vec2(t0.x + textCells(10) * tc + 7.0 * tc * ${ITALIC_SHEAR} + 14.0, t0.y + 7.0 * (tc - tagCell));
+    float aaT = min(0.45, 0.9 * px / tagCell);
+    col = mix(col, u_hShadow, tagCov(p - g0 - vec2(0.7, 0.7) * tagCell, tagCell, aaT) * 0.9);
+    col = mix(col, mix(u_hText, u_hFill, 0.55), tagCov(p - g0, tagCell, aaT));
+    // Health: authoritative HP in segments, the delayed-damage overlay behind it.
+    float bx0 = ${glsl(HUD.health.x0)};
+    float bw = ${glsl(HUD.health.x1 - HUD.health.x0)};
+    float by = ${glsl(HUD.health.y)};
+    float bh = ${glsl(HUD.health.height)};
+    float segW = bw / ${glsl(HUD.health.segments)};
+    float segIndex = floor((p.x - bx0) / segW);
+    float inBar = step(0.0, segIndex) * step(segIndex, ${glsl(HUD.health.segments - 1)});
+    float local = (p.x - bx0) - segIndex * segW;
+    float segD = sdBox(vec2(local, p.y), vec2((segW - ${glsl(HUD.health.gap)}) * 0.5, by + bh * 0.5), vec2((segW - ${glsl(HUD.health.gap)}) * 0.5, bh * 0.5));
+    vec3 segColor = mix(u_hPlate, u_hText, 0.14);
+    if (segIndex < u_hud.w) segColor = u_hDelay;
+    if (segIndex < u_hud.z) segColor = u_hFill;
+    paintA(col, segD, segColor, inBar);
+    // Stage notches at the two armor thresholds (66 and 25 HP).
+    paintA(col, sdBox(p, vec2(bx0 + bw * 0.66, by - 4.0), vec2(1.0, 3.0)), u_hText, 0.7);
+    paintA(col, sdBox(p, vec2(bx0 + bw * 0.25, by - 4.0), vec2(1.0, 3.0)), u_hText, 0.7);
+    // Expanded detail: three stage pips and the segmented cannon charge.
+    if (expanded > 0.5) {
+      float dy = ${glsl(HUD.detail.y)};
+      for (int i = 0; i < 3; i++) {
+        float pipX = bx0 + float(i) * (${glsl(HUD.detail.pip + HUD.detail.pipGap)}) + ${glsl(HUD.detail.pip)} * 0.5;
+        paintA(col, sdRBox(p, vec2(pipX, dy + 6.0), vec2(${glsl(HUD.detail.pip * 0.5)}, ${glsl(HUD.detail.pip * 0.5)}), 2.0), (float(i) <= u_hud2.x ? u_hFill : mix(u_hPlate, u_hText, 0.14)), 1.0);
+      }
+      float cw = ${glsl(HUD.detail.chargeX1 - HUD.detail.chargeX0)} / ${glsl(HUD.detail.chargeSegments)};
+      float ci = floor((p.x - ${glsl(HUD.detail.chargeX0)}) / cw);
+      float cLocal = (p.x - ${glsl(HUD.detail.chargeX0)}) - ci * cw;
+      float cIn = step(0.0, ci) * step(ci, ${glsl(HUD.detail.chargeSegments - 1)});
+      float cD = sdBox(vec2(cLocal, p.y), vec2((cw - ${glsl(HUD.detail.chargeGap)}) * 0.5, dy + 6.0), vec2((cw - ${glsl(HUD.detail.chargeGap)}) * 0.5, ${glsl(HUD.detail.chargeHeight * 0.5)}));
+      paintA(col, cD, ci < u_hud2.y ? u_hCharge : mix(u_hPlate, u_hText, 0.14), cIn);
+    }
+  }
+  // Combo: the encounter's own count, drawn only while its timeout has not run out.
+  if (u_comboA.x > 0.001 && u_hud.x > 0.5) {
+    int n = int(u_comboA.z + 0.5);
+    float cc = ${glsl(HUD.combo.cell)} * u_ui * (1.0 + u_comboA.y * 0.25);
+    float w = textCells(n) * cc + 7.0 * cc * ${ITALIC_SHEAR};
+    vec2 c0 = vec2(${glsl(HUD.combo.right)} - w, ${glsl(HUD.combo.y)});
+    float px = lpx;
+    float aa = min(0.45, 0.9 * px / cc);
+    plateRect(col, p, vec2(c0.x - 14.0, ${glsl(HUD.combo.right)} + 12.0), vec2(c0.y - 10.0, c0.y + 7.0 * cc + 10.0), 0.55 * u_comboA.x);
+    col = mix(col, u_hShadow, comboCov(p - c0 - vec2(0.7, 0.7) * cc, cc, n, aa) * 0.9 * u_comboA.x);
+    col = mix(col, u_hCombo, comboCov(p - c0, cc, n, aa) * u_comboA.x);
+  }
+  // Impact words: one hero and up to two minor words, each with a dark shadow offset and a bright body.
+${Array.from({ length: LABEL_SLOTS }, (_, index) => `  wordPaint(col, p, u_lA${index}, u_lB${index}, u_lG${index});`).join('\n')}
 }
 
 void main() {
@@ -421,7 +635,10 @@ void main() {
   bool inside = lp.x >= 0.0 && lp.y >= 0.0 && lp.x <= ${FINAL_BOSS_ARTBOARD.width}.0 && lp.y <= ${FINAL_BOSS_ARTBOARD.height}.0;
   if (!inside) { outColor = vec4(shade(u_bg, 0.45), 1.0); return; }
   aaw = 0.75 * ART_PER_LOGICAL / s;
-  vec2 a = lp * ART_PER_LOGICAL + u_shake;
+  lpx = 1.0 / s;
+  // The camera illusion moves the arena only: a bounded scale punch about the artboard center plus a small translation. The HUD below uses lp.
+  vec2 a0 = lp * ART_PER_LOGICAL;
+  vec2 a = vec2(800.0, 450.0) + (a0 - vec2(800.0, 450.0)) / max(u_arenaScale, 0.5) + u_shake;
 
   vec3 col = sky(a);
   background(col, a);
@@ -431,8 +648,8 @@ void main() {
   fan(col, a, vec2(1333.0, 333.0));
   pillars(col, a);
   lavaLine(col, a);
-  platform(col, a, 107.0, 645.0, 678.0, 44.0, u_player, 9, 140.0, 58.0, vec2(196.0, 240.0), vec2(532.0, 568.0), max(u_charge, u_platformPulse));
-  platform(col, a, 1005.0, 1440.0, 730.0, 48.0, u_impact * vec3(1.0, 0.55, 0.3), 7, 1042.0, 60.0, vec2(1063.0, 1100.0), vec2(1340.0, 1372.0), max(u_pillarLit, u_platformPulse));
+  platform(col, a, 107.0, 645.0, 678.0, 44.0, u_player, 9, 140.0, 58.0, vec2(196.0, 240.0), vec2(532.0, 568.0), max(max(u_charge, u_platformPulse), sweepBand(376.0)));
+  platform(col, a, 1005.0, 1440.0, 730.0, 48.0, u_impact * vec3(1.0, 0.55, 0.3), 7, 1042.0, 60.0, vec2(1063.0, 1100.0), vec2(1340.0, 1372.0), max(max(u_pillarLit, u_platformPulse), sweepBand(1222.0)));
 
   vec2 core = bossCore();
   vec2 socket = u_nozzle;
@@ -464,8 +681,12 @@ void main() {
   ringEffect(col, a, shieldPoint, u_counterRing, u_impact, u_impact);
 ${Array.from({ length: PARTICLE_MATRICES }, (_, index) => `  shards(col, a, u_pm${index});`).join('\n')}
 
+  // A localized, low-opacity highlight at the last impact: a glint, never a full-frame flash.
+  col = mix(col, mix(u_impact, vec3(1.0), 0.55), clamp(u_flash.z * glowAt(length(a - u_flash.xy), 95.0), 0.0, ${FINAL_BOSS_FLASH_SHADER_CAP}));
+
   col *= 1.0 - u_scanlines * 0.55 * (0.5 + 0.5 * sin(lp.y * 2.0 * PI / 3.0));
   col = mix(col, col * vec3(0.84, 0.84, 0.92), smoothstep(0.55, 1.15, length((lp / vec2(${FINAL_BOSS_ARTBOARD.width}.0, ${FINAL_BOSS_ARTBOARD.height}.0)) - 0.5) * 1.2));
+  hudAndWords(col, lp);
   outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
 `
@@ -476,6 +697,9 @@ const FINAL_BOSS_UNIFORMS = [
   'u_playerScale', 'u_bossScale', 'u_shake', 'u_bob', 'u_lift', 'u_charge', 'u_recoil', 'u_beam', 'u_counter', 'u_ring', 'u_counterRing',
   'u_bossGlow', 'u_plateGlow', 'u_plateKick', 'u_plateAngle', 'u_plateWobble', 'u_pillarLit', 'u_platformPulse', 'u_proj0', 'u_proj1',
   'u_armor', 'u_defeat', 'u_nozzle', 'u_shield',
+  'u_arenaScale', 'u_flash', 'u_trail', 'u_trace', 'u_drift', 'u_sweep', 'u_ui', 'u_hud', 'u_hud2', 'u_comboA', 'u_comboG',
+  'u_hPlate', 'u_hText', 'u_hShadow', 'u_hFill', 'u_hDelay', 'u_hCharge', 'u_hCombo', 'u_wHit', 'u_wShield', 'u_wCombo', 'u_wCritical', 'u_wKo',
+  ...Array.from({ length: LABEL_SLOTS }, (_, index) => [`u_lA${index}`, `u_lB${index}`, `u_lG${index}`]).flat(),
   ...Array.from({ length: PARTICLE_MATRICES }, (_, index) => `u_pm${index}`),
 ] as const
 
@@ -501,8 +725,8 @@ export interface FinalBossFrameInput {
   readonly colors: Readonly<Record<FinalBossColorKey, FinalBossColor>>
   /** 0..1 nozzle charge halo from the music's build (it never moves a socket). */
   readonly buildCharge?: number
-  /** Bounded screen-shake translation in art units. */
-  readonly shake: readonly [number, number]
+  /** The 2D presentation of this frame: HUD, words, camera punch, flash light, trails and background accents (Phase 5). */
+  readonly presentation: FinalBossPresentationFrame
 }
 
 /** Uploads one frame of uniforms. The program must be the one created by `createFinalBossProgram`. */
@@ -523,7 +747,16 @@ export function setFinalBossUniforms(program: ShaderProgram, input: FinalBossFra
   program.setFloat('u_beamWidth', controls.beamWidth)
   program.setFloat('u_playerScale', controls.playerScale)
   program.setFloat('u_bossScale', controls.bossScale)
-  program.setVec2('u_shake', input.shake[0], input.shake[1])
+  const view = input.presentation
+  program.setVec2('u_shake', view.arena.shiftX, view.arena.shiftY)
+  program.setFloat('u_arenaScale', view.arena.scale)
+  program.setVec3('u_flash', view.flash.x, view.flash.y, view.flash.amount)
+  program.setFloat('u_trail', view.trail / TRAIL_REFERENCE)
+  program.setFloat('u_trace', view.accent.trace)
+  program.setFloat('u_drift', view.accent.drift)
+  program.setFloat('u_sweep', view.accent.sweep)
+  program.setFloat('u_ui', view.uiScale)
+  setHud(program, view)
   program.setFloat('u_bob', pose.bob)
   program.setFloat('u_lift', pose.lift)
   program.setFloat('u_charge', Math.max(pose.charge, input.buildCharge ?? 0))
@@ -554,3 +787,32 @@ export function setFinalBossUniforms(program: ShaderProgram, input: FinalBossFra
 }
 
 const scratchMatrix = new Float32Array(16)
+const scratchWord = new Float32Array(16)
+/** Trail Amount at which the diamonds' trails keep the length the approved Phase 2 renderings show. */
+export const TRAIL_REFERENCE = 0.6
+
+function setHud(program: ShaderProgram, view: FinalBossPresentationFrame): void {
+  const { hud, hudColors } = view
+  program.setVec4('u_hud', hud.visible ? 1 : 0, hud.expanded ? 1 : 0, hud.litSegments, hud.delayedSegments)
+  program.setVec4('u_hud2', hud.stage, hud.chargeSegments, hud.critical ? 1 : 0, hud.defeated ? 1 : 0)
+  const combo = [...hud.comboText].map(char => finalBossGlyphIndex(char))
+  program.setVec4('u_comboA', hud.comboAlpha, hud.comboPop, combo.length, 0)
+  program.setVec4('u_comboG', combo[0] ?? 0, combo[1] ?? 0, combo[2] ?? 0, combo[3] ?? 0)
+  const color = (name: string, value: readonly [number, number, number]) => program.setVec3(name, value[0], value[1], value[2])
+  color('u_hPlate', hudColors.plate); color('u_hText', hudColors.text); color('u_hShadow', hudColors.shadow)
+  color('u_hFill', hudColors.fill); color('u_hDelay', hudColors.delayed); color('u_hCharge', hudColors.charge); color('u_hCombo', hudColors.combo)
+  color('u_wHit', hudColors.hit); color('u_wShield', hudColors.shield); color('u_wCombo', hudColors.comboWord); color('u_wCritical', hudColors.critical); color('u_wKo', hudColors.ko)
+  for (let slot = 0; slot < LABEL_SLOTS; slot += 1) {
+    const label = view.labels[slot]
+    if (!label) {
+      program.setVec4(`u_lA${slot}`, 0, 0, 1, 0)
+      program.setVec4(`u_lB${slot}`, 0, 0, 1, 0)
+      continue
+    }
+    scratchWord.fill(0)
+    for (let index = 0; index < label.text.length && index < 16; index += 1) scratchWord[index] = finalBossGlyphIndex(label.text[index]!)
+    program.setVec4(`u_lA${slot}`, label.x, label.y, label.cell, label.alpha)
+    program.setVec4(`u_lB${slot}`, FINAL_BOSS_WORD_KIND_INDEX[label.kind], label.text.length, label.scale, label.progress)
+    program.setMat4(`u_lG${slot}`, scratchWord)
+  }
+}

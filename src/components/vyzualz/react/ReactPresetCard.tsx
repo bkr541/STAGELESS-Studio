@@ -2,6 +2,8 @@ import { AppIcon } from '../../shared/icons/AppIcon'
 import { useId, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { PresetBlueprintImage } from './PresetBlueprintImage'
 import { hasPresetBlueprintArtwork, PresetBlueprintArtwork } from './PresetBlueprintArtwork'
+import { PresetTraitIcon, resolvePresetTraitIcon } from '../../../features/presetCatalog/PresetTraitIcon'
+import { usePresetTraits } from '../../../features/presetCatalog/presetMetadataStore'
 
 import { Badge } from './controls/Badge'
 import type { ReactEngineId } from './ReactTypes'
@@ -187,13 +189,23 @@ export function ReactPresetCard({
   const chipLine = visibleChips.filter(chip => chip.tone !== 'switch').map(chip => chip.label).join(' · ')
   const statusId = useId()
   const engineBadgeId = useId()
+  const traitDescriptionId = useId()
+  const traits = usePresetTraits(engineId, id).filter(trait => resolvePresetTraitIcon(trait.icon_key, trait.label))
   const hasStatusText = Boolean(switchChip || isModified || chipLine)
   const engineBadge = isSelectableReactEngineId(engineId) ? (
     <span className="rv-preset-engine-badge" data-preset-engine-badge={engineId}>
       <img id={engineBadgeId} src={PRESET_ENGINE_ICONS[engineId]} alt={REACT_ENGINE_CATALOG[engineId].label} draggable={false} />
     </span>
   ) : null
-  const describedBy = [poster && hasStatusText ? statusId : null, engineBadge ? engineBadgeId : null].filter(Boolean).join(' ') || undefined
+  const sceneIcons = (engineBadge || traits.length > 0) ? (
+    <span className="rv-preset-card-icons">
+      {engineBadge}
+      {traits.length > 0 && <span className="rv-preset-card-traits" id={traitDescriptionId}>
+        {traits.map(trait => <PresetTraitIcon key={trait.id} iconKey={trait.icon_key} label={trait.label} />)}
+      </span>}
+    </span>
+  ) : null
+  const describedBy = [poster && hasStatusText ? statusId : null, engineBadge ? engineBadgeId : null, traits.length > 0 ? traitDescriptionId : null].filter(Boolean).join(' ') || undefined
   const actions = (onToggleFavorite || secondaryActions.length > 0) ? (
     <div className="rv-preset-spotlight-actions" aria-label={`${title} scene actions`}>
       {onToggleFavorite && (
@@ -258,7 +270,7 @@ export function ReactPresetCard({
             <ReactPresetArtwork id={id} backdrop={backdrop} appearance="frame" />
             <span className="rv-preset-spotlight-caption">
               <span className="rv-preset-spotlight-name" data-two-line={title.trim().includes(' ') || undefined}><span>{title}</span></span>
-              {engineBadge}
+              {sceneIcons}
             </span>
           </>
         ) : (
@@ -285,7 +297,7 @@ export function ReactPresetCard({
                 </span>
               )}
             </span>
-            {engineBadge}
+            {sceneIcons}
           </>
         )}
       </button>

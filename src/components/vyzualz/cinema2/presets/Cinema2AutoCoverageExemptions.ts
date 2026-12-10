@@ -31,6 +31,7 @@ export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Reco
     'final-boss-music-reactivity': 'User-owned strength of the music response; never self-modulated.',
     'final-boss-player-scale': 'Authored framing: the robot, its cannon socket and the beam origin are placed from this size; a continuous drive would slide the muzzle off the beam.',
     'final-boss-boss-scale': 'Authored framing: the boss core, its armor plates and the beam target are placed from this size.',
+    'final-boss-impact-flash': 'Flash safety: the user\'s own ceiling on the localized flashes; Auto Performance must never raise it.',
     'final-boss-projectile-amount': 'A diamond count (one to three) decided per volley; a continuous drive would change the fight, not the look.',
   }),
   'lil-boy': Object.freeze({

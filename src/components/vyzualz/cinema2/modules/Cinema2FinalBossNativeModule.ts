@@ -26,7 +26,10 @@ import {
 import { FinalBossPerformance, type FinalBossPatternState } from './finalBoss/FinalBossPerformance'
 import { FINAL_BOSS_NEUTRAL_STANCE, FINAL_BOSS_PATTERN_POLICIES } from './finalBoss/FinalBossPatterns'
 import { FinalBossProgression, type FinalBossProgressionView } from './finalBoss/FinalBossProgression'
-import { FINAL_BOSS_MAX_CATCH_UP_SEC, type FinalBossLayout } from './finalBoss/FinalBossCombat'
+import { FINAL_BOSS_MAX_CATCH_UP_SEC, type FinalBossImpactEvent, type FinalBossLayout } from './finalBoss/FinalBossCombat'
+import { FinalBossPresentation } from './finalBoss/FinalBossPresentation'
+import { FINAL_BOSS_SAFETY_FACTORS } from './finalBoss/FinalBossEffects'
+import type { FinalBossHudModel } from './finalBoss/FinalBossHud'
 import {
   CINEMA2_FINAL_BOSS_MODULE_TYPE_ID,
   FINAL_BOSS_NEUTRAL_POSE,
@@ -39,7 +42,7 @@ import {
   type FinalBossControls,
   type FinalBossPose,
 } from './finalBoss/FinalBossDomain'
-import { FinalBossEncounter, type FinalBossCombatState, type FinalBossCommand, type FinalBossPhase } from './finalBoss/FinalBossEncounter'
+import { FinalBossEncounter, type FinalBossCombatState, type FinalBossCommand, type FinalBossPhase, type FinalBossSnapshot } from './finalBoss/FinalBossEncounter'
 import { FinalBossPreviewDriver } from './finalBoss/FinalBossPreview'
 import { createFinalBossProgram, setFinalBossUniforms } from './finalBoss/FinalBossRenderer'
 import { FinalBossTransportGuard, type FinalBossTransportMode } from './finalBoss/FinalBossTransport'
@@ -52,6 +55,7 @@ export const FINAL_BOSS_MODULE_PARAMETERS = Object.freeze([
   'intensity', 'musicReactivity', 'motion', 'previewCombat', 'previewMove', 'bpmSync', 'autoPerformance', 'pattern', 'patternChange', 'trigger',
   'playerScale', 'bossScale', 'platformDetail', 'backgroundDetail', 'beamWidth', 'projectileAmount',
   'glow', 'impactStrength', 'screenShake', 'scanlines',
+  'motionSafety', 'hudVisibility', 'hudDetail', 'impactTextVisibility', 'impactFlash', 'trailAmount',
   'background', 'panel', 'player', 'boss', 'platform', 'impact',
 ] as const)
 
@@ -59,8 +63,6 @@ export const FINAL_BOSS_MODULE_PARAMETERS = Object.freeze([
 export const FINAL_BOSS_INTENT_ACTION = 'queueCombatIntent'
 
 const PALETTE_KEYS = Object.keys(FINAL_BOSS_PALETTE) as readonly FinalBossColorKey[]
-/** Largest translation of the arena for a full-strength impact, in art units; the control scales it down from there. */
-const MAX_SHAKE_ART_UNITS = 9
 /** How far ahead of the simulation the development preview hands out commands; they are queued, never executed early. */
 const COMMAND_LOOKAHEAD_SEC = 0.05
 const LOG_CAPACITY = 64
@@ -107,6 +109,17 @@ export interface FinalBossModuleInspection {
   readonly resetReason: string | null
   /** Why the encounter reset itself last, the transitions of pattern, stage, phase and finish gate, newest last (bounded). */
   readonly trace: readonly FinalBossTraceEntry[]
+  /** The presentation as the output would draw it at 1920 x 1080: the HUD model, the impact words alive, the arena punch, the flash light and the budget counters. */
+  readonly presentation: FinalBossPresentationInspection
+}
+export interface FinalBossPresentationInspection {
+  readonly hud: FinalBossHudModel
+  readonly words: readonly { readonly kind: string; readonly text: string; readonly impactSeq: number; readonly alpha: number; readonly x: number; readonly y: number }[]
+  readonly arena: { readonly shiftX: number; readonly shiftY: number; readonly scale: number }
+  readonly flash: number
+  readonly accent: { readonly trace: number; readonly drift: number; readonly sweep: number }
+  readonly budget: { readonly prominent: number; readonly merged: number; readonly limited: number }
+  readonly impacts: number
 }
 export interface FinalBossTraceEntry {
   readonly simTime: number
@@ -172,8 +185,35 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
     let look: FinalBossLook | null = null
     let signals: FinalBossSignals = FINAL_BOSS_ZERO_SIGNALS
     let stalls = 0
+    /** The 2D presentation (HUD, impact words, camera punch, flash budget, background accents): it reads the encounter and never writes it. */
+    const presentation = new FinalBossPresentation()
+    const impactLog: FinalBossImpactEvent[] = []
+    let hudState = { simTime: 0, epoch: 0, bossHp: 100, armorStage: 'full' as FinalBossSnapshot['armorStage'], combo: 0, charge: 0, phase: 'ready' as string }
+    let dropAtSim: number | null = null
+    let dropSimNow = 0
+
+    /** Takes what the presentation needs from the encounter after it advanced: its state and the confirmed impacts since the last frame. */
+    const observe = (enc: FinalBossEncounter, snapshot: FinalBossSnapshot) => {
+      hudState = { simTime: snapshot.simTime, epoch: snapshot.epoch, bossHp: snapshot.bossHp, armorStage: snapshot.armorStage, combo: snapshot.combo, charge: snapshot.charge, phase: snapshot.phase }
+      for (const event of enc.drainImpacts()) { impactLog.push(event); if (impactLog.length > 16) impactLog.shift() }
+    }
+    const attach = (enc: FinalBossEncounter): FinalBossEncounter => { enc.setFlashGate(presentation.budget); return enc }
 
     const record = (entry: FinalBossIntentLogEntry) => { log.push(Object.freeze(entry)); if (log.length > LOG_CAPACITY) log.shift() }
+
+    /** One presentation frame from the current encounter state. Idempotent per update: an impact is only ever noted once, so a preview and an output may both build it. */
+    const buildPresentation = (authored: FinalBossControls, controls: FinalBossControls, colors: Readonly<Record<FinalBossColorKey, FinalBossColor>>, width: number, height: number) => presentation.frame({
+      simTime: hudState.simTime, epoch: hudState.epoch, bossHp: hudState.bossHp, armorStage: hudState.armorStage, combo: hudState.combo, charge: hudState.charge, phase: hudState.phase,
+      light: pose.light, impacts: impactLog, dropAgeSec: dropAtSim === null ? null : dropSimNow - dropAtSim, energy: Math.max(signals.energy, signals.directorIntensity), rest: restSec >= REST_AFTER_SEC,
+      controls: {
+        hudVisible: authored.hudVisible, hudDetail: authored.hudDetail, impactText: authored.impactText, impactFlash: authored.impactFlash,
+        // The director's impact lifts the punch a little, as it lifted the shake before; Screen Shake zero still holds the arena still.
+        screenShake: Math.min(1, controls.screenShake * (1 + (look?.shakeBoost ?? 0) * 0.35)), motion: controls.motion, motionSafety: authored.motionSafety,
+        trailAmount: controls.trailAmount, backgroundDetail: controls.backgroundDetail,
+      },
+      colors, width, height,
+    })
+    const paletteOf = () => Object.fromEntries(PALETTE_KEYS.map(key => [key, readFinalBossColor(context.parameters.get(key), FINAL_BOSS_PALETTE[key])])) as Record<FinalBossColorKey, FinalBossColor>
 
     const provider = Object.freeze({
       id: `${context.module.id}:final-boss`,
@@ -184,10 +224,9 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
         const pass = context.resources.acquire('final-boss-pass', 'FullscreenPass', gl => new FullscreenPass(gl), value => value.dispose())
         const authored = readFinalBossControls(name => context.parameters.get(name))
         const controls = look?.controls ?? authored
-        const colors = Object.fromEntries(PALETTE_KEYS.map(key => [key, readFinalBossColor(context.parameters.get(key), FINAL_BOSS_PALETTE[key])])) as Record<FinalBossColorKey, FinalBossColor>
+        const colors = paletteOf()
         const visualTimeSec = encounter?.simTime ?? 0
-        // A deterministic decaying offset: it follows the impact energy, never a random draw, and Motion = 0 holds the arena still.
-        const energy = Math.min(1, pose.impact + (look?.shakeBoost ?? 0) * 0.35) * controls.screenShake * controls.motion * MAX_SHAKE_ART_UNITS
+        const frame = buildPresentation(authored, controls, colors, width, height)
         setFinalBossUniforms(program, {
           width,
           height,
@@ -197,19 +236,19 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
           pose,
           colors,
           buildCharge: look?.buildCharge ?? 0,
-          shake: [Math.sin(visualTimeSec * 83) * energy, Math.cos(visualTimeSec * 67) * energy],
+          presentation: frame,
         })
         pass.run(program, target, width, height, [])
       },
     })
 
-    const dropEncounter = () => { patternState = null; progressionView = null; restSec = 0; lastTrace = ''; encounter = null; driver = null; pose = FINAL_BOSS_NEUTRAL_POSE; look = null; signals = FINAL_BOSS_ZERO_SIGNALS; ambientSec = 0; source = 'neutral' }
+    const dropEncounter = () => { presentation.reset(); impactLog.length = 0; hudState = { simTime: 0, epoch: 0, bossHp: 100, armorStage: 'full', combo: 0, charge: 0, phase: 'ready' }; dropAtSim = null; patternState = null; progressionView = null; restSec = 0; lastTrace = ''; encounter = null; driver = null; pose = FINAL_BOSS_NEUTRAL_POSE; look = null; signals = FINAL_BOSS_ZERO_SIGNALS; ambientSec = 0; source = 'neutral' }
 
     /** The explicit development preview (Phase 2 scripts): only with no music source and the hidden Preview Combat switch on. */
     const updatePreview = (frame: Cinema2ModuleUpdateContext['frame'], controls: FinalBossControls) => {
       const delta = lastTimestampMs == null ? 0 : Math.max(0, (frame.timestampMs - lastTimestampMs) / 1000)
       if (!encounter || !driver || source !== 'preview' || driver.move !== controls.previewMove) {
-        encounter = new FinalBossEncounter()
+        encounter = attach(new FinalBossEncounter())
         driver = new FinalBossPreviewDriver(controls.previewMove)
         source = 'preview'
       }
@@ -218,7 +257,9 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
       const stalled = delta > FINAL_BOSS_MAX_CATCH_UP_SEC
       if (stalled) stalls += 1
       const until = stalled ? encounter.simTime : encounter.simTime + delta + COMMAND_LOOKAHEAD_SEC
-      pose = encounter.advance(delta, layoutOf(controls), driver.commandsUntil(until)).pose
+      const stepped = encounter.advance(delta, layoutOf(controls), driver.commandsUntil(until))
+      pose = stepped.pose
+      observe(encounter, stepped)
       ambientSec = encounter.simTime * controls.motion
       look = null
       signals = FINAL_BOSS_ZERO_SIGNALS
@@ -228,6 +269,8 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
       lifecycle: {
         update: ({ frame, parameters }: Cinema2ModuleUpdateContext) => {
           const controls = readFinalBossControls(name => parameters.get(name))
+          // The flash budget is read by the strikes of this very update, so its gain is set here and not only when a frame is drawn.
+          presentation.budget.gain = controls.impactFlash * FINAL_BOSS_SAFETY_FACTORS[controls.motionSafety].flash
           const view = guard.observe(frame)
           mode = view.mode
           const previewEligible = controls.previewCombat && view.mode === 'inactive' && (frame.transport?.trackId ?? null) === null && frame.audio == null
@@ -255,7 +298,7 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
           }
 
           // A live source always wins over the development preview.
-          if (source !== 'music') { dropEncounter(); encounter = new FinalBossEncounter(); source = 'music' }
+          if (source !== 'music') { dropEncounter(); encounter = attach(new FinalBossEncounter()); source = 'music' }
           const live = encounter!
           const layout = layoutOf(controls)
           const gridAllowed = parameters.get('bpmSync') !== false && frame.transport?.bpmSync !== false
@@ -283,7 +326,9 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
           if (view.mode === 'paused') {
             // Pause holds the pose, HP and effect clocks; rendering stays live, and nothing that arrives now is ever replayed.
             queue.discard()
-            pose = live.snapshot(layout).pose
+            const held = live.snapshot(layout)
+            pose = held.pose
+            observe(live, held)
             progressionView = progression.view()
             lastTimestampMs = frame.timestampMs
             return
@@ -303,6 +348,7 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
             if (FINAL_BOSS_GRID_INTENTS.has(intent.kind) && !gridAllowed) { tally.ignored += 1; record({ ...entry, outcome: 'ignored', reason: 'BPM Sync is off: grid events are not used', commands: [] }); continue }
             // Evidence for the finish gate first, so a gate that opens on this very event can finish on it.
             progression.note(intent.kind)
+            if (intent.kind === 'drop') dropAtSim = live.simTime
             const state = live.combatState()
             const plan = coordinator.plan(intent.kind, { simTime: live.simTime, epoch: live.currentEpoch, bossHp: state.bossHp, phase: state.phase, activeAttack: state.activeAttack }, signals.energy, controls, { pattern: patternState.effective, finishOpen: progression.view().finishOpen, rest })
             if (plan.commands.some(command => command.kind === 'finisher')) progression.consumeFinish()
@@ -322,7 +368,10 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
           }
           live.setDamageFloor(progressionView.floor)
           // The encounter only moves while the host animates (playing, including through silence), by the runtime's own capped frame delta.
-          pose = live.advance(frame.deltaTimeSec, layout, commands).pose
+          const advanced = live.advance(frame.deltaTimeSec, layout, commands)
+          pose = advanced.pose
+          observe(live, advanced)
+          dropSimNow = live.simTime
           const after = live.combatState()
           // The trace: one line whenever the pattern, the override, the stage, the phase or the finish gate changes.
           const key = JSON.stringify([patternState.authored, patternState.effective, patternState.override, patternState.effectiveTrigger, patternState.effectivePatternChange, progressionView.stage, after.phase === 'defeated' || after.phase === 'resetting' ? after.phase : 'fighting', progressionView.finishOpen])
@@ -383,6 +432,17 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
           rest: restSec >= REST_AFTER_SEC,
           resetReason: coordinator.resetReason,
           trace: [...trace],
+          presentation: (() => {
+            const authored = readFinalBossControls(name => context.parameters.get(name))
+            const view = buildPresentation(authored, look?.controls ?? authored, paletteOf(), 1920, 1080)
+            return {
+              hud: view.hud,
+              words: view.labels.map(label => ({ kind: label.kind, text: label.text, impactSeq: label.impactSeq, alpha: label.alpha, x: label.x, y: label.y })),
+              arena: view.arena, flash: view.flash.amount, accent: view.accent,
+              budget: { prominent: presentation.budget.prominent, merged: presentation.budget.merged, limited: presentation.budget.limited },
+              impacts: impactLog.length,
+            }
+          })(),
         }
       },
     }

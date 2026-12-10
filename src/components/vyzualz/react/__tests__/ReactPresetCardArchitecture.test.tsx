@@ -17,6 +17,18 @@ import {
 } from '../LaserDmxBeamMatrixPresetBrowser'
 import { LASER_DMX_BEAM_MATRIX_PRESETS } from '../laserDmxBeamMatrixPresets'
 import { ReactPresetsPanel } from '../ReactPresetsPanel'
+import { usePresetMetadataStore } from '../../../../features/presetCatalog/presetMetadataStore'
+import type { PresetTrait } from '../../../../features/presetCatalog/presetTraits'
+import shaderTraitIcon from '../../../../assets/preset-trait-icons/shader.svg'
+import worldTraitIcon from '../../../../assets/preset-trait-icons/3dworld.svg'
+
+vi.mock('../../../../lib/supabase', () => ({
+  supabaseConfigured: false,
+  supabase: { auth: {
+    getUser: vi.fn(async () => ({ data: { user: null }, error: null })),
+    onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
+  } },
+}))
 
 vi.mock('../ReactPresetThumbnail', () => ({
   ReactPresetThumbnail: ({ className = '' }: { className?: string }) => (
@@ -60,12 +72,14 @@ describe('canonical React preset card architecture', () => {
     document.body.appendChild(container)
     root = createRoot(container)
     useReactStore.getState().resetReactView()
+    usePresetMetadataStore.setState({ status: 'ready', traitsByPreset: new Map() })
   })
 
   afterEach(async () => {
     if (mounted) await act(async () => root.unmount())
     container.remove()
     mounted = false
+    usePresetMetadataStore.setState({ traitsByPreset: new Map() })
     vi.unstubAllGlobals()
   })
 
@@ -158,6 +172,37 @@ describe('canonical React preset card architecture', () => {
     expect(activate).toHaveBeenCalledOnce()
     expect(container.querySelector('[data-preset-card][data-preset-card-id="row"] [data-preset-engine-badge="canvas"]')).not.toBeNull()
     expect(container.querySelector('[data-preset-card][data-preset-card-id="unscoped"] [data-preset-engine-badge]')).toBeNull()
+  })
+
+  it('shows assigned active trait artwork below the name in poster and row cards, and reacts to catalog edits', async () => {
+    const trait = (id: string, icon_key: string, label: string, display_order: number, active = true): PresetTrait =>
+      ({ id, icon_key, label, display_order, active, description: null, trait_group: null })
+    const traits = [trait('text', 'trait-text', 'Custom Text', 20), trait('shader', 'trait-shader', 'Shader', 10),
+      trait('old-world', 'old-icon-key', '3D World', 30), trait('hidden', 'trait-media', 'Hidden', 0, false),
+      trait('unsupported', 'no-artwork', 'No Artwork', 40), trait('unassigned', 'trait-model', 'Custom 3D Model', 50)]
+    const assignments = ['text', 'shader', 'old-world', 'hidden', 'unsupported', 'missing', 'text'].map(trait_id => ({ engine_id: 'canvas', preset_key: 'trait-card', trait_id }))
+    usePresetMetadataStore.getState().setTraits(traits, assignments)
+    const activate = vi.fn()
+    await render(<div>
+      {(['poster', 'row'] as const).map(layout => <ReactPresetCard key={layout} id="trait-card" engineId="canvas" layout={layout}
+        title="Trait card" description="" activateLabel="Load trait card" onActivate={activate} />)}
+      <ReactPresetCard id="trait-card" engineId="cinema2" title="Other engine" description="" activateLabel="Load other engine" onActivate={activate} />
+    </div>)
+    const cards = container.querySelectorAll('[data-preset-card]')
+    for (const card of [cards[0]!, cards[1]!]) {
+      const icons = card.querySelectorAll('[data-preset-trait-icon] img')
+      expect([...icons].map(icon => icon.getAttribute('alt'))).toEqual(['Shader', 'Custom Text', '3D World'])
+      expect(icons[0]?.getAttribute('src')).toBe(shaderTraitIcon)
+      expect(icons[2]?.getAttribute('src')).toBe(worldTraitIcon)
+      expect(card.querySelector('[data-preset-engine-badge="canvas"]')).not.toBeNull()
+      expect(card.getAttribute('aria-describedby')?.split(' ')).toContain(card.querySelector('.rv-preset-card-traits')?.id)
+    }
+    expect(cards[2]?.querySelector('[data-preset-trait-icon]')).toBeNull()
+    await click(cards[0]!.querySelector('[data-preset-trait-icon] img')!)
+    expect(activate).toHaveBeenCalledOnce()
+    await act(async () => usePresetMetadataStore.getState().setTraits(traits.map(item => ({ ...item, active: false })), assignments))
+    expect(container.querySelector('[data-preset-trait-icon]')).toBeNull()
+    expect(container.querySelectorAll('[data-preset-engine-badge]')).toHaveLength(3)
   })
 
   it('preserves canonical keyboard navigation between cards', async () => {

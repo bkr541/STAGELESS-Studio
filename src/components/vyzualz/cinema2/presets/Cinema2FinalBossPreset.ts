@@ -20,6 +20,7 @@ import { CINEMA2_QUALITY_MODE_PARAMETER } from '../parameters/Cinema2Performance
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from './Cinema2AfterhoursPreset'
 import { cinema2AutoTargets } from './Cinema2AutoPerformanceAuthoring'
 import { withCinema2MoodDrives } from './Cinema2MoodConductorAuthoring'
+import { FINAL_BOSS_MOTION_SAFETY_OPTIONS } from '../modules/finalBoss/FinalBossEffects'
 
 /**
  * FINAL BOSS: a native screen-space 2D scene (one fullscreen provider on the shared WebGL2 path). Phase 3 wires the shared Audio Intelligence in:
@@ -60,8 +61,9 @@ const parameters: readonly Cinema2ParameterManifest[] = [
   slider('intensity', 'Master Intensity', 'master-controls', 'Playback', 1, 'Brightness of the beams, lights and glows. The characters and arena stay readable at zero. The director\'s intensity lifts it with the music.'),
   slider('musicReactivity', 'Music Reactivity', 'master-controls', 'Playback', 2, 'How strongly the music drives the battle: kicks fire the beam and volleys, snares draw the counter, drops land a critical, and the bands and energy style the arena. Zero ignores the music completely.'),
   slider('motion', 'Motion', 'master-controls', 'Playback', 3, 'How far the characters move: bob, hop, recoil, armor rotation, impact kick and the fans. Zero holds the baseline pose; the battle still plays.'),
-  toggle('bpmSync', 'BPM Sync', 'master-controls', 'Playback', 4, true, 'Follows the track\'s tempo and beat grid for the beat nudge, the downbeat and bar accents and the turning fans, together with the dock\'s sync setting. Off ignores the grid and keeps the fans on seconds; kicks and snares still play. No beat is ever invented.'),
-  toggle('autoPerformance', 'Auto Performance', 'master-controls', 'Playback', 5, false, 'Standard permission: lets the shared Mood Conductor move the controls with the passage and choose Pattern Change, the Trigger and a temporary pattern for a build, a drop or the passage\'s feel. Your saved Pattern, Pattern Change and Trigger are never overwritten; a manual edit takes over at once.'),
+  { ...base('motionSafety', 'Motion Safety', 'master-controls', 'Playback', 4, 'Bounds the arena\'s shake and punch, the impact words\' pop and the background drift. Reduced Motion keeps about a third of them and half the flash; Lock Off holds the arena still, shows the words in place and turns the localized flashes off. The battle itself is never changed.'), type: 'enum', defaultValue: 'full', options: FINAL_BOSS_MOTION_SAFETY_OPTIONS.map(option => ({ value: option.value, label: option.label })) },
+  toggle('bpmSync', 'BPM Sync', 'master-controls', 'Playback', 5, true, 'Follows the track\'s tempo and beat grid for the beat nudge, the downbeat and bar accents and the turning fans, together with the dock\'s sync setting. Off ignores the grid and keeps the fans on seconds; kicks and snares still play. No beat is ever invented.'),
+  toggle('autoPerformance', 'Auto Performance', 'master-controls', 'Playback', 6, false, 'Standard permission: lets the shared Mood Conductor move the controls with the passage and choose Pattern Change, the Trigger and a temporary pattern for a build, a drop or the passage\'s feel. Your saved Pattern, Pattern Change and Trigger are never overwritten; a manual edit takes over at once.'),
   { ...base('pattern', 'Pattern', 'design', 'Combat', 1, 'The combat program the music plays. Lock On: a kick fires one precision beam. Crossfire: kick is the beam, snare the boss counter. Counterattack: a snare draws the counter and the next kick answers it with a stronger beam. Barrage: kicks alternate a diamond volley and a short beam. Critical: kicks charge the cannon and the fourth releases a long white-core beam. Knockout: the finishing stance; only a valid finish gate lands the K.O.'), type: 'enum', defaultValue: FINAL_BOSS_DEFAULT_PATTERN, options: FINAL_BOSS_PATTERNS.map(pattern => ({ value: pattern.value, label: pattern.label })) },
   toggle('patternChange', 'Pattern Change', 'design', 'Combat', 2, false, 'Advance to a different pattern on each new Trigger event. Off stays on the selected Pattern; a manual Pattern choice always shows at once.'),
   { ...base('trigger', 'Trigger', 'design', 'Combat', 3, 'The shared musical event that advances the pattern while Pattern Change is on.'), type: 'enum', defaultValue: 'bar4', options: CINEMA2_AFTERHOURS_TRIGGER_OPTIONS.map(option => ({ value: option.value, label: option.label })), visibleWhen: [{ kind: 'parameter-equals', parameterId: finalBossParameterId('patternChange'), value: true }] },
@@ -71,7 +73,10 @@ const parameters: readonly Cinema2ParameterManifest[] = [
   slider('bossScale', 'Boss Scale', 'design', 'Characters', 2, 'Size of the boss about its core. The armor plates and the beam target follow it.'),
   slider('platformDetail', 'Platform Detail', 'design', 'Arena', 1, 'Seams, braces and indicator brightness on the two platforms.'),
   slider('backgroundDetail', 'Background Detail', 'design', 'Arena', 2, 'How many tower windows and lines are lit, and the heat above the lava line. High and mid energy light more of them.'),
-  hidden(toggle('previewCombat', 'Development Preview', 'master-controls', 'Playback', 6, false, 'Plays the scripted, music-free battle, only while no music source is present. A development fixture, off by default and not shown in the inspector.')),
+  toggle('hudVisibility', 'HUD Visibility', 'design', 'HUD', 1, true, 'Shows the boss title, the health bar, the combo and, in Expanded detail, the stage and charge. Off hides only the HUD; the battle, the impact words and every effect keep playing.'),
+  { ...base('hudDetail', 'HUD Detail', 'design', 'HUD', 2, 'Simple shows the title, the health bar and the combo. Expanded adds the armor stage pips and the cannon charge meter. Every value is the battle\'s own state.'), type: 'enum', defaultValue: 'simple', options: [{ value: 'simple', label: 'Simple' }, { value: 'expanded', label: 'Expanded' }], visibleWhen: [{ kind: 'parameter-equals', parameterId: finalBossParameterId('hudVisibility'), value: true }] },
+  toggle('impactTextVisibility', 'Impact Text Visibility', 'design', 'HUD', 3, true, 'Shows HIT!, CLANG!, CRITICAL!, COMBO! and K.O. at the impacts that earn them. Off hides the words only; the strikes, damage and effects are unchanged.'),
+  hidden(toggle('previewCombat', 'Development Preview', 'master-controls', 'Playback', 7, false, 'Plays the scripted, music-free battle, only while no music source is present. A development fixture, off by default and not shown in the inspector.')),
   hidden({
     ...base('previewMove', 'Development Preview Move', 'design', 'Combat', 9, 'Which scripted mechanic the development preview repeats, or the whole battle. A development fixture.'),
     type: 'enum', defaultValue: FINAL_BOSS_DEFAULT_PREVIEW_MOVE, options: FINAL_BOSS_PREVIEW_MOVES.map(move => ({ value: move.value, label: move.label })),
@@ -84,6 +89,8 @@ const parameters: readonly Cinema2ParameterManifest[] = [
   slider('impactStrength', 'Impact Strength', 'effects', 'Impact', 2, 'Size and brightness of the impact ring and shards.'),
   slider('screenShake', 'Screen Shake', 'effects', 'Impact', 3, 'Small bounded shake of the arena on an impact. Zero holds the arena still.'),
   slider('scanlines', 'Scanlines', 'effects', 'Finish', 1, 'Faint horizontal scanlines over the whole picture.'),
+  slider('impactFlash', 'Impact Flash', 'effects', 'Impact', 4, 'Brightness of the localized flash at an impact and of the core, plates and pillar lights. At most three prominent flashes happen in any second, and a cluster of impacts is merged into a glint. Zero turns the flashes off; the beam, the armor motion and the shake stay readable.'),
+  slider('trailAmount', 'Trail Amount', 'effects', 'Impact', 5, 'Length and strength of the tapered trails behind the diamonds. Zero removes the trails and leaves the diamonds.'),
   color('background', 'Background', 1, 'Sky and the dark extension around the artboard. The towers, scaffolding and shadows derive from it.'),
   color('panel', 'Panel', 2, 'Towers, pillars, platform fronts and steel framing.'),
   color('player', 'Player', 3, 'The robot, its beam and the player platform indicators.'),
@@ -95,17 +102,17 @@ const parameters: readonly Cinema2ParameterManifest[] = [
 const bindings = Object.fromEntries(FINAL_BOSS_MODULE_PARAMETERS.map(name => [name, cinema2Ref(finalBossParameterId(name))]))
 const moduleDefaults = Object.fromEntries(FINAL_BOSS_MODULE_PARAMETERS.map(name => [name, parameters.find(parameter => parameter.id === finalBossParameterId(name))!.defaultValue!]))
 
-/** Manifest. Revision 1 was the Phase 1 pose preview, 2 the Phase 2 encounter model, 3 the Phase 3 music wiring, 4 the Phase 4 patterns, pacing and Auto Performance. Increment it whenever a later phase changes authored behavior. */
+/** Manifest. Revision 1 was the Phase 1 pose preview, 2 the Phase 2 encounter model, 3 the Phase 3 music wiring, 4 the Phase 4 patterns, pacing and Auto Performance, 5 the Phase 5 HUD, impact words and arcade effects. Increment it whenever a later phase changes authored behavior. */
 const AUTHORED_MANIFEST: Cinema2NativePresetManifest = {
   schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID,
   schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,
   id: CINEMA2_FINAL_BOSS_PRESET_ID,
-  revision: 4,
+  revision: 5,
   metadata: {
     name: 'FINAL BOSS',
     author: 'STAGELESS',
     category: 'Arcade',
-    description: 'A 2D arcade boss arena: a small cyan robot on a platform faces a hexagonal red boss with six armor plates. The music plays the battle: kicks fire the beam and volleys, snares draw the counter and drops land a critical. Silent with no music.',
+    description: 'A 2D arcade boss arena: a small cyan robot on a platform faces a hexagonal red boss with six armor plates, with a health bar, a combo counter and arcade impact words. The music plays the battle: kicks fire the beam and volleys, snares draw the counter and drops land a critical. Silent with no music.',
     tags: ['2d', 'arcade', 'procedural', 'character', 'audio-reactive'],
   },
   capabilities: [

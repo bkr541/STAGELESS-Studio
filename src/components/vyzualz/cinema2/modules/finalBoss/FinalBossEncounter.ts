@@ -37,6 +37,9 @@ import {
   type FinalBossLayout,
   type FinalBossPoint,
   type FinalBossSockets,
+  type FinalBossFlashGate,
+  type FinalBossImpactEvent,
+  type FinalBossImpactKind,
 } from './FinalBossCombat'
 
 /**
@@ -129,6 +132,7 @@ const smooth = (value: number, a: number, b: number) => { const t = clamp01((val
 /** Exponential tail that starts at the event; zero before it. */
 const tail = (since: number, rate: number) => (since < 0 ? 0 : Math.exp(-since * rate))
 
+const NO_IMPACTS: readonly FinalBossImpactEvent[] = Object.freeze([])
 const OFF = -1e9
 /** Time constant of the pattern stance blend, in simulation seconds. */
 const FINAL_BOSS_STANCE_TAU_SEC = 0.35
@@ -161,6 +165,11 @@ export class FinalBossEncounter {
   private fireAmount = 0
   private strikeAt = OFF
   private strikeFlash = 0
+  /** How much of the strike's light the flash budget allowed (0..1). The strike's motion (shake, plate kick) is never scaled by it. */
+  private strikeLight = 1
+  private flashGate: FinalBossFlashGate | null = null
+  private impactSeq = 0
+  private readonly impacts: FinalBossImpactEvent[] = []
   private strikeBeam = 0
   private strikeOnPlayer = false
   private defeatAt = OFF
@@ -197,7 +206,7 @@ export class FinalBossEncounter {
     this.poseProjectiles = new Array<number>(FINAL_BOSS_MAX_PROJECTILES).fill(-1)
     this.pose = {
       bob: 0, lift: 0, charge: 0, recoil: 0, beam: 0, counter: 0, ring: -1, counterRing: -1, bossGlow: 0, plateGlow: 0, plateKick: 0, plateAngle: 0,
-      plateWobble: 0, pillarLit: 0, platformPulse: 0, projectiles: this.poseProjectiles, impact: 0, armor: 0, defeat: 0, nozzleX: 0, nozzleY: 0, shieldX: 0, shieldY: 0, particles: this.packed,
+      plateWobble: 0, pillarLit: 0, platformPulse: 0, projectiles: this.poseProjectiles, impact: 0, light: 0, armor: 0, defeat: 0, nozzleX: 0, nozzleY: 0, shieldX: 0, shieldY: 0, particles: this.packed,
     }
   }
 
@@ -268,6 +277,15 @@ export class FinalBossEncounter {
     finalBossSockets(layout, this.pose, this.sockets)
     const count = 2 + Math.round(amount * 3)
     for (let index = 0; index < count; index += 1) this.spawnParticle(this.sockets.nozzle.x, this.sockets.nozzle.y, -0.6 + this.random.range(-0.5, 0.5) - index * 0.15, this.random.range(FINAL_BOSS_PARTICLE.speedMin, FINAL_BOSS_PARTICLE.speedMax) * 0.5)
+  }
+
+  /** The rolling flash budget (Phase 5). Without one every strike throws its full light. */
+  setFlashGate(gate: FinalBossFlashGate | null): void { this.flashGate = gate }
+
+  /** The confirmed impacts since the last call, oldest first. Presentation only: it cannot change HP, combo or any command. */
+  drainImpacts(): readonly FinalBossImpactEvent[] {
+    if (this.impacts.length === 0) return NO_IMPACTS
+    return this.impacts.splice(0, this.impacts.length)
   }
 
   /** The pose the characters take while a pattern is on stage. `immediate` skips the blend (a manual selection, a reset, a pause preview). */
@@ -420,6 +438,7 @@ export class FinalBossEncounter {
     const onPlayer = attack.kind === 'counter'
     this.strikeAt = now
     this.strikeFlash = spec.flash * (0.6 + 0.4 * attack.strength)
+    this.strikeLight = this.flashGate ? finalBossClamp(this.flashGate.request(now, spec.flash), 0, 1) : 1
     this.strikeOnPlayer = onPlayer
     this.strikeBeam = spec.beamAmount
     this.fireAt = now
@@ -427,9 +446,18 @@ export class FinalBossEncounter {
     this.lastImpactId = attack.id
     this.spawnRing(onPlayer, attack.strength)
     this.burst(attack.kind, onPlayer, layout)
-    if (onPlayer) return
+    if (onPlayer) { this.recordImpact(attack.id, 'shield', this.sockets.shield.x, this.sockets.shield.y); return }
     this.applyDamage(spec.damage, now)
     if (attack.kind === 'finisher') this.defeatAt = now
+    const kind: FinalBossImpactKind = attack.kind === 'finisher' && this.hp <= 0 ? 'ko' : attack.kind === 'critical' || attack.kind === 'finisher' ? 'critical' : 'hit'
+    this.recordImpact(attack.id, kind, this.sockets.bossCore.x, this.sockets.bossCore.y)
+  }
+
+  /** Queues a confirmed impact for the presentation. Bounded: when nobody drains it the oldest entries make room. */
+  private recordImpact(id: string, kind: FinalBossImpactKind, x: number, y: number): void {
+    this.impactSeq += 1
+    this.impacts.push(Object.freeze({ seq: this.impactSeq, id, kind, x, y, combo: this.combo, hp: this.hp, simTime: this.simTime }))
+    if (this.impacts.length > FINAL_BOSS_CAPS.impacts) this.impacts.shift()
   }
 
   private stepVolley(attack: AttackState, layout: FinalBossLayout): void {
@@ -492,9 +520,11 @@ export class FinalBossEncounter {
     this.lastImpactId = shot.id
     this.strikeAt = now
     this.strikeFlash = FINAL_BOSS_ATTACKS.projectile.flash
+    this.strikeLight = this.flashGate ? finalBossClamp(this.flashGate.request(now, FINAL_BOSS_ATTACKS.projectile.flash), 0, 1) : 1
     this.strikeOnPlayer = false
     this.strikeBeam = 0
     this.applyDamage(damage, now)
+    this.recordImpact(shot.id, 'hit', shot.x, shot.y)
     const sparks = FINAL_BOSS_PARTICLE.perStrike.projectile
     for (let index = 0; index < sparks; index += 1) this.spawnParticle(shot.x, shot.y, this.random.range(0, Math.PI * 2), this.random.range(FINAL_BOSS_PARTICLE.speedMin, FINAL_BOSS_PARTICLE.speedMax) * 0.6)
     this.spawnRing(false, 0.5)
@@ -570,6 +600,8 @@ export class FinalBossEncounter {
     this.downbeatAt = OFF
     this.accentAt = OFF
     this.strikeFlash = 0
+    this.strikeLight = 1
+    this.impacts.length = 0
     this.strikeBeam = 0
     this.strikeOnPlayer = false
     for (const shot of this.projectiles) shot.active = false
@@ -651,10 +683,13 @@ export class FinalBossEncounter {
 
     const flash = this.strikeAt > OFF / 2 ? this.strikeFlash * tail(now - this.strikeAt, 4) : 0
     const bossFlash = this.strikeOnPlayer ? 0 : flash
-    pose.bossGlow = clamp01(Math.max(bossGlow, bossFlash, this.stance.core * 0.75))
+    // The strike's light is what the flash budget and Impact Flash allow; the strike's motion (plate kick, shake) keeps the full value.
+    const bossLight = bossFlash * this.strikeLight
+    pose.bossGlow = clamp01(Math.max(bossGlow, bossLight, this.stance.core * 0.75))
     const glowAccent = this.accentAt > OFF / 2 ? this.accentAmp * tail(now - this.accentAt, 4) : 0
-    pose.plateGlow = clamp01(Math.max(exchange, bossFlash, glowAccent * 0.7))
-    pose.pillarLit = clamp01(Math.max(exchange * 0.8, bossFlash, glowAccent * 0.6, this.stance.platform * 0.7))
+    pose.plateGlow = clamp01(Math.max(exchange, bossLight, glowAccent * 0.7))
+    pose.pillarLit = clamp01(Math.max(exchange * 0.8, bossLight, glowAccent * 0.6, this.stance.platform * 0.7))
+    pose.light = clamp01(flash * this.strikeLight)
     pose.platformPulse = this.downbeatAt > OFF / 2 ? clamp01(this.downbeatAmp * tail(now - this.downbeatAt, 5)) : 0
     pose.plateKick = (Math.min(bossFlash, 1.6) * 16 + this.stance.guard * 22) * motion
     pose.impact = clamp01(flash)

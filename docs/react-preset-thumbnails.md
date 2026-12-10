@@ -1,6 +1,8 @@
 # Reusable preset thumbnails
 
-`ReactPresetCard` uses the Matte Frame treatment in production preset grids. Full-color artwork fills the card, and a charcoal gradient rises from the bottom edge behind the caption: the centered name, with the owning engine's icon centered directly below it. A quiet 3px-radius border frames the card. Favorites and other actions occupy the top edge, where selected cards also show a cyan check.
+`ReactPresetCard` uses the Matte Frame treatment in production preset grids. Full-color artwork fills the card, and a charcoal gradient rises from the bottom edge behind the caption: the centered name, with the owning engine's icon and assigned trait icons centered directly below it. A quiet 3px-radius border frames the card. Favorites and other actions occupy the top edge, where selected cards also show a cyan check.
+
+Trait assignments are read from `preset_traits` and `preset_trait_assignments` with the shared scene metadata refresh. Cards resolve assignments by owning engine and scene ID, show active traits in catalog display order, and reuse `PresetTraitIcon` artwork and accessible labels. Unknown icons are omitted; legacy icon keys can resolve through the trait's current label. Admin assignment and trait edits update the shared card data immediately after saving. Trait icons are UI overlays, so no thumbnail images need to be regenerated.
 
 The shared rules live in `src/styles/reactView.css`. Cards scale to the grid width using the 148.5 × 94px reference proportions and a 64px minimum height. Names stay on one line across the card; only a name too long for it wraps, to at most two lines. The poster title uses the shared Manrope 11px/400 role with a 1.2 line height and 0.12em tracking in `src/styles/typography.css`. Selected posters use a cyan border and a subtle one-pixel outline.
 

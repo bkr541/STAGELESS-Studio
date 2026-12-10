@@ -82,7 +82,7 @@ describe('what Auto Performance does not move, and why', () => {
     expect(left).toEqual({
       afterhours: ['Laser Count (structural)'],
       // FINAL BOSS: framing controls and the diamond count are not moved by the music.
-      'final-boss': ['Boss Scale (exempt)', 'Music Reactivity (exempt)', 'Player Scale (exempt)', 'Projectile Amount (exempt)'],
+      'final-boss': ['Boss Scale (exempt)', 'Impact Flash (exempt)', 'Music Reactivity (exempt)', 'Player Scale (exempt)', 'Projectile Amount (exempt)'],
       'particle-dust': ['Line Spacing (exempt)', 'Text Scale (exempt)', 'Tracking (exempt)'],
       interface: ['Flash Accents (exempt)', 'Music Reactivity (exempt)'],
       opendecks: ['Reactivity (exempt)'],

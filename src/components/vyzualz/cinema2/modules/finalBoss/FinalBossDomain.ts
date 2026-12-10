@@ -84,6 +84,8 @@ export interface FinalBossPose {
   readonly projectiles: readonly number[]
   /** Decaying impact energy 0..1, used for the bounded screen shake. */
   readonly impact: number
+  /** Decaying 0..1 strike light after the flash budget and the Impact Flash control: it drives the glow of the core, the plates and the pillars only, never a motion. */
+  readonly light: number
   /** Armor stage 0 (full), 1 (exposed), 2 (critical), and the 0..1 defeat collapse. These show the encounter state, so Motion does not scale them. */
   readonly armor: number
   readonly defeat: number
@@ -99,7 +101,7 @@ export interface FinalBossPose {
 export const FINAL_BOSS_NEUTRAL_POSE: FinalBossPose = {
   bob: 0, lift: 0, charge: 0, recoil: 0, beam: 0, counter: 0, ring: -1, counterRing: -1,
   bossGlow: 0, plateGlow: 0, plateKick: 0, plateAngle: 0, plateWobble: 0, pillarLit: 0, platformPulse: 0,
-  projectiles: Object.freeze(new Array<number>(FINAL_BOSS_MAX_PROJECTILES).fill(-1)), impact: 0, armor: 0, defeat: 0,
+  projectiles: Object.freeze(new Array<number>(FINAL_BOSS_MAX_PROJECTILES).fill(-1)), impact: 0, light: 0, armor: 0, defeat: 0,
   nozzleX: 433, nozzleY: 618, shieldX: 445, shieldY: 610,
   particles: new Float32Array(FINAL_BOSS_MAX_PARTICLES * 4),
 }
@@ -123,6 +125,13 @@ export interface FinalBossControls {
   readonly impactStrength: number
   readonly screenShake: number
   readonly scanlines: number
+  /** Phase 5 presentation: the HUD and the impact words (hiding either never touches the battle), the localized flash and the diamond trails. */
+  readonly hudVisible: boolean
+  readonly hudDetail: 'simple' | 'expanded'
+  readonly impactText: boolean
+  readonly impactFlash: number
+  readonly trailAmount: number
+  readonly motionSafety: 'full' | 'reduced' | 'lockoff'
 }
 
 /** Authored defaults and safe bounds. The same table feeds the preset manifest, the clamps and the tests, so they cannot drift apart. */
@@ -140,6 +149,8 @@ export const FINAL_BOSS_CONTROL_RANGES = Object.freeze({
   impactStrength: Object.freeze({ min: 0, max: 1, default: 0.35 }),
   screenShake: Object.freeze({ min: 0, max: 1, default: 0.1 }),
   scanlines: Object.freeze({ min: 0, max: 1, default: 0.08 }),
+  impactFlash: Object.freeze({ min: 0, max: 1, default: 1 }),
+  trailAmount: Object.freeze({ min: 0, max: 1, default: 0.6 }),
 })
 
 export const FINAL_BOSS_DEFAULT_PREVIEW_MOVE: FinalBossPreviewMove = 'cycle'
@@ -176,6 +187,13 @@ export function readFinalBossControls(get: (name: string) => unknown): FinalBoss
     impactStrength: number('impactStrength'),
     screenShake: number('screenShake'),
     scanlines: number('scanlines'),
+    // The HUD and the words are on unless a stored value says otherwise; a missing or invalid value falls back to the authored default.
+    hudVisible: get('hudVisibility') !== false,
+    hudDetail: get('hudDetail') === 'expanded' ? 'expanded' : 'simple',
+    impactText: get('impactTextVisibility') !== false,
+    impactFlash: number('impactFlash'),
+    trailAmount: number('trailAmount'),
+    motionSafety: get('motionSafety') === 'reduced' || get('motionSafety') === 'lockoff' ? (get('motionSafety') as 'reduced' | 'lockoff') : 'full',
   })
 }
 

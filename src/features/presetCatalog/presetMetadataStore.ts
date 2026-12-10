@@ -2,7 +2,8 @@ import { useEffect, useMemo } from 'react'
 import { create } from 'zustand'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase, supabaseConfigured } from '../../lib/supabase'
-import { indexPresetMetadata, type PresetMetadataRow } from './presetMetadata'
+import { indexPresetMetadata, presetMetadataKey, type PresetMetadataRow } from './presetMetadata'
+import { indexPresetTraits, type PresetTrait, type TraitAssignment } from './presetTraits'
 import { presetAvailabilityFor, type PresetAvailability } from './presetAvailability'
 
 // The admin's preset metadata as every signed-in user reads it (migration 0056: readable by all, writable by admins). Signed out, unconfigured or failing
@@ -14,6 +15,8 @@ interface PresetMetadataState {
   status: 'idle' | 'loading' | 'ready'
   rows: readonly PresetMetadataRow[]
   index: ReadonlyMap<string, PresetMetadataRow>
+  traitsByPreset: ReadonlyMap<string, readonly PresetTrait[]>
+  setTraits: (traits: readonly PresetTrait[], assignments: readonly TraitAssignment[]) => void
   /** Admins also see and use Designing and Draft presets. Set from the verified admin check; false until then. */
   viewerIsAdmin: boolean
   setViewerIsAdmin: (isAdmin: boolean) => void
@@ -29,6 +32,8 @@ export const usePresetMetadataStore = create<PresetMetadataState>((set, get) => 
   status: 'idle',
   rows: [],
   index: EMPTY,
+  traitsByPreset: new Map(),
+  setTraits: (traits, assignments) => set({ traitsByPreset: indexPresetTraits(traits, assignments) }),
   viewerIsAdmin: false,
   setViewerIsAdmin: viewerIsAdmin => { if (get().viewerIsAdmin !== viewerIsAdmin) set({ viewerIsAdmin }) },
   setRows: rows => set({ rows, index: indexPresetMetadata(rows), status: 'ready' }),
@@ -37,10 +42,20 @@ export const usePresetMetadataStore = create<PresetMetadataState>((set, get) => 
     if (get().status === 'loading') return
     set({ status: 'loading' })
     try {
-      const { data, error } = await db.from('preset_catalog_metadata').select('*')
-      if (error) throw error
-      const rows = (data as PresetMetadataRow[] | null) ?? []
-      set({ rows, index: indexPresetMetadata(rows), status: 'ready' })
+      const [metadata, traits, assignments] = await Promise.all([
+        db.from('preset_catalog_metadata').select('*'),
+        db.from('preset_traits').select('*'),
+        db.from('preset_trait_assignments').select('engine_id, preset_key, trait_id'),
+      ])
+      if (!metadata.error) {
+        const rows = (metadata.data as PresetMetadataRow[] | null) ?? []
+        set({ rows, index: indexPresetMetadata(rows) })
+      }
+      if (!traits.error && !assignments.error) get().setTraits(
+        (traits.data as PresetTrait[] | null) ?? [],
+        (assignments.data as TraitAssignment[] | null) ?? [],
+      )
+      set({ status: 'ready' })
     } catch {
       // Keep the last metadata that loaded: an offline refresh must not bring back presets an admin switched off or has not released.
       set({ status: 'ready' })
@@ -90,15 +105,25 @@ export function startPresetMetadataRefresh(): () => void {
 }
 
 /** Loads the metadata once, and again when the signed-in user changes. Returns the index to apply with applyPresetMetadata. */
+function ensureMetadataLoaded() {
+  const store = usePresetMetadataStore.getState()
+  if (store.status === 'idle') void store.load()
+  if (authSubscribed || !supabaseConfigured) return
+  authSubscribed = true
+  supabase.auth.onAuthStateChange(event => {
+    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') void usePresetMetadataStore.getState().load()
+  })
+}
+
 export function usePresetMetadata(): ReadonlyMap<string, PresetMetadataRow> {
-  useEffect(() => {
-    const store = usePresetMetadataStore.getState()
-    if (store.status === 'idle') void store.load()
-    if (authSubscribed || !supabaseConfigured) return
-    authSubscribed = true
-    supabase.auth.onAuthStateChange(event => {
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') void usePresetMetadataStore.getState().load()
-    })
-  }, [])
+  useEffect(ensureMetadataLoaded, [])
   return usePresetMetadataStore(state => state.index)
+}
+
+const EMPTY_TRAITS: readonly PresetTrait[] = []
+
+/** Assigned traits follow the same auth and refresh lifecycle as scene metadata. */
+export function usePresetTraits(engineId: string | undefined, presetKey: string): readonly PresetTrait[] {
+  useEffect(ensureMetadataLoaded, [])
+  return usePresetMetadataStore(state => engineId ? state.traitsByPreset.get(presetMetadataKey(engineId, presetKey)) ?? EMPTY_TRAITS : EMPTY_TRAITS)
 }

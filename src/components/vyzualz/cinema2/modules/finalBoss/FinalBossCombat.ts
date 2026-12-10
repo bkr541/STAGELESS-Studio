@@ -10,8 +10,8 @@ export type FinalBossAttackKind = 'beam' | 'projectile' | 'counter' | 'critical'
 export type FinalBossCommandKind = 'charge' | 'player-beam' | 'player-projectile' | 'boss-counter' | 'critical' | 'finisher' | 'reset'
 export type FinalBossArmorStage = 'full' | 'exposed' | 'critical'
 
-/** Hard caps. Slots are reused; nothing is allocated per frame. `labels` is reserved for the later impact typography. */
-export const FINAL_BOSS_CAPS = Object.freeze({ projectiles: 12, particles: 48, rings: 4, labels: 4, queue: 8, beams: 1, seenIds: 64 })
+/** Hard caps. Slots are reused; nothing is allocated per frame. `labels` is the most impact words drawn at once (4 slots; the presentation uses three); `impacts` bounds the undrained impact events. */
+export const FINAL_BOSS_CAPS = Object.freeze({ projectiles: 12, particles: 48, rings: 4, labels: 4, impacts: 16, queue: 8, beams: 1, seenIds: 64 })
 /**
  * The renderer draws up to six diamonds at once, one per fixed lane (a lane is a sideways bow of the route). The simulation may hold twelve live
  * diamonds; a lane that is occupied by two shows the newer one. A volley leaves in this slot order: centre, then the two outer lanes.
@@ -90,6 +90,24 @@ export interface FinalBossLayout {
   /** 0..1 scale of every bodily movement; sockets follow the body, so this is part of the layout. */
   readonly motion: number
 }
+/** A confirmed impact for the 2D presentation (Phase 5): where and what struck, once per attack or diamond. Never a damage input. */
+export type FinalBossImpactKind = 'hit' | 'shield' | 'critical' | 'ko'
+export interface FinalBossImpactEvent {
+  /** Strictly increasing within an encounter and across its resets. */
+  readonly seq: number
+  readonly id: string
+  readonly kind: FinalBossImpactKind
+  /** Art units (the 1600 x 900 grid). */
+  readonly x: number
+  readonly y: number
+  /** Combo and HP after the strike, as the encounter holds them. */
+  readonly combo: number
+  readonly hp: number
+  readonly simTime: number
+}
+/** Decides how much light a strike may throw (the rolling flash budget). It sees simulation time only, so it is as deterministic as the encounter. */
+export interface FinalBossFlashGate { request(simTime: number, weight: number): number }
+
 export const FINAL_BOSS_DEFAULT_LAYOUT: FinalBossLayout = Object.freeze({ playerScale: 1, bossScale: 1, motion: 1 })
 
 export interface FinalBossPoint { x: number; y: number }

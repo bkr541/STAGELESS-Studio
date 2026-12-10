@@ -701,7 +701,7 @@
 .rv-preset-card.rv-preset-spotlight-card--poster[data-preset-card] > .rv-preset-spotlight-caption {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  /* The name, then the engine icon on its own row, stacked against the bottom edge. */
+  /* The name, then engine and assigned trait icons on one row against the bottom edge. */
   align-content: end;
   place-items: end center;
   row-gap: 1px;
@@ -779,6 +779,17 @@
 .rv-preset-blueprint-scene .rv-preset-thumb-fallback { visibility: hidden; }
 
 /* Shared owning-engine glyph: transparent, with a shadow following the artwork. */
+.rv-preset-card.rv-preset-spotlight-card .rv-preset-card-icons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 4px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.rv-preset-card-traits { display: contents; }
+
 .rv-preset-engine-badge {
   display: grid;
   place-items: center;

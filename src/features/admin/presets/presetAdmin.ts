@@ -1,5 +1,7 @@
 import type { PresetManagerRecord } from '../../../components/vyzualz/presetManager/presetManagerCatalog'
 import type { PresetMetadataRow } from '../../presetCatalog/presetMetadata'
+import type { PresetTrait, TraitAssignment } from '../../presetCatalog/presetTraits'
+export type { PresetTrait, TraitAssignment } from '../../presetCatalog/presetTraits'
 
 export type PublicationStatus = NonNullable<PresetMetadataRow['publication_status']>
 
@@ -8,11 +10,7 @@ export type CatalogPackEdit = Partial<Pick<CatalogPack, 'name' | 'description' |
 export interface PackMember { pack_id: string; engine_id: string; preset_key: string; position: number }
 
 /** One value in the master list of traits (migration 0074). `id` is its stable key; `icon_key` names the icon drawn for it. */
-export interface PresetTrait { id: string; label: string; description: string | null; icon_key: string; trait_group: string | null; display_order: number; active: boolean; created_at?: string; updated_at?: string }
 export type PresetTraitEdit = Partial<Pick<PresetTrait, 'label' | 'description' | 'icon_key' | 'trait_group' | 'display_order' | 'active'>>
-/** A scene's trait: `engine_id` and `preset_key` are the scene's source and source id, as for packs. */
-export interface TraitAssignment { engine_id: string; preset_key: string; trait_id: string }
-
 /** A shipped preset with what the admin has changed. `row` is null while nothing is overridden. */
 export interface AdminPreset {
   record: PresetManagerRecord

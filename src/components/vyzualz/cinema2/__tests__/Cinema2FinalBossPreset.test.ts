@@ -62,7 +62,7 @@ describe('FINAL BOSS preset', () => {
     expect(manifest.modules![0]!.actionBindings).toEqual({ [FINAL_BOSS_INTENT_ACTION]: { $ref: CINEMA2_FINAL_BOSS_COMBAT_INTENT_ID } })
     for (const channel of FINAL_BOSS_CHANNELS) expect(manifest.modules![0]!.parameters![channel], channel).toBe(0)
     expect(FINAL_BOSS_EVENT_ROUTES.map(route => route[0])).toEqual(['kick', 'snare', 'transient', 'beat', 'downbeat', 'bar', 'phrase', 'section', 'drop'])
-    expect(manifest.revision).toBe(4)
+    expect(manifest.revision).toBe(5)
   })
 
   it('binds every parameter the module reads, with stable final-boss- ids', () => {
@@ -85,17 +85,18 @@ describe('FINAL BOSS preset', () => {
     const model = createCinema2DesignParentGroupModel(compiled.plan, new Cinema2ParameterState(compiled.plan.parameters).getSnapshot())
     const labels = (id: string) => model.find(group => group.id === id)!.controls.map(control => control.definition.label)
     expect(model.map(group => group.id)).toEqual(['master-controls', 'design', 'effects', 'palette'])
-    expect(labels('master-controls')).toEqual(['Master Intensity', 'Music Reactivity', 'Motion', 'BPM Sync', 'Auto Performance'])
+    expect(labels('master-controls')).toEqual(['Master Intensity', 'Music Reactivity', 'Motion', 'Motion Safety', 'BPM Sync', 'Auto Performance'])
     const design = model.find(group => group.id === 'design')!
     expect(design.controls).toEqual([])
-    expect(design.groups.map(group => group.label)).toEqual(['Combat', 'Characters', 'Arena'])
+    expect(design.groups.map(group => group.label)).toEqual(['Combat', 'Characters', 'Arena', 'HUD'])
     expect(design.groups.flatMap(group => group.controls.map(control => control.definition.label))).toEqual([
       'Pattern', 'Pattern Change', 'Beam Width', 'Projectile Amount', 'Player Scale', 'Boss Scale', 'Platform Detail', 'Background Detail',
+      'HUD Visibility', 'HUD Detail', 'Impact Text Visibility',
     ])
     // The Phase 1 Preview Move and the development preview switch are fixtures: no inspector control shows them.
     const everyLabel = model.flatMap(group => [...group.controls, ...group.groups.flatMap(nested => nested.controls)]).map(control => control.definition.label)
     expect(everyLabel).not.toContain('Development Preview'); expect(everyLabel).not.toContain('Development Preview Move'); expect(everyLabel).not.toContain('Preview Move'); expect(everyLabel).not.toContain('Combat Intent')
-    expect(labels('effects')).toEqual(expect.arrayContaining(['Glow', 'Impact Strength', 'Screen Shake', 'Scanlines']))
+    expect(labels('effects')).toEqual(expect.arrayContaining(['Glow', 'Impact Strength', 'Screen Shake', 'Impact Flash', 'Trail Amount', 'Scanlines']))
     expect(labels('palette')).toEqual(['Background', 'Panel', 'Player', 'Boss', 'Platform', 'Impact'])
   })
 

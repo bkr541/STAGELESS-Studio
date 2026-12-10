@@ -4,6 +4,7 @@ import { IconChipButton } from '../../../components/vyzualz/react/controls/IconC
 import { DrawerNotice } from '../../../components/vyzualz/shared/DrawerNotice'
 import { PRESET_MANAGER_PRESETS } from '../../../components/vyzualz/presetManager/presetManagerCatalog'
 import type { PresetMetadataRow } from '../../presetCatalog/presetMetadata'
+import { usePresetMetadataStore } from '../../presetCatalog/presetMetadataStore'
 import { buildAdminPresets, recordKey, type AdminPreset, type CatalogPack, type CatalogPackEdit, type PackMember, type PresetTrait, type PresetTraitEdit, type TraitAssignment } from './presetAdmin'
 import { PackPane } from './PackPane'
 import { PresetCatalogPane, type SaveManyResult } from './PresetCatalogPane'
@@ -38,6 +39,9 @@ export function PresetsTab({ section }: { section: CatalogSection }) {
       .catch((reason: Error) => { setError(reason.message); setStatus('error') })
   }, [])
   useEffect(load, [load])
+  useEffect(() => {
+    if (status === 'ready' && !traitsUnavailable) usePresetMetadataStore.getState().setTraits(traits, traitAssignments)
+  }, [status, traitsUnavailable, traits, traitAssignments])
 
   const presets = useMemo(() => buildAdminPresets(PRESET_MANAGER_PRESETS, rows, members, traitAssignments), [rows, members, traitAssignments])
 

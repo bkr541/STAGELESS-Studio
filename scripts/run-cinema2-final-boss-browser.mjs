@@ -6,7 +6,7 @@ import path from 'node:path'
 import { chromium } from '@playwright/test'
 import sharp from 'sharp'
 
-// FINAL BOSS phase 4 evidence (patterns, pacing, Auto Performance on top of the phase 3 music wiring): real native output of the deterministic encounter captured at exact simulation times (the hidden development preview), the
+// FINAL BOSS phase 5 evidence (HUD, impact words and arcade effects on top of the phase 4 patterns and the phase 3 music wiring): real native output of the deterministic encounter captured at exact simulation times (the hidden development preview), the
 // phase 1 regression (controls, aspect fit, static off, motion, lifecycle and independence checks), and the music wiring: explicit synthetic upstream frames
 // go through the real shared choreography into the module, and every accepted or ignored intent is logged with its id and timestamp. The clock is virtual;
 // no real track is loaded, so this is NOT evidence about a real song.
@@ -83,6 +83,38 @@ try {
   await restart('projectile'); await at('1080-projectile-only', 0.36)
   await restart('impact'); await at('1080-critical-only', 0.3)
 
+  // 1b. Phase 5: the HUD, the impact words and the effects at the planned states and at three output sizes. The HUD is drawn in screen coordinates
+  //     and the arena's punch never moves it.
+  const brightHash = (pixels, width, x0, y0, x1, y1) => { let count = 0, hash = 0; for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) { const i = (y * width + x) * 3; if (pixels[i] > 200 && pixels[i + 1] > 200 && pixels[i + 2] > 200) { count += 1; hash = (hash * 31 + x * 7 + y) % 1000003 } } return { count, hash } }
+  const states = [['idle', 0.3], ['beam', 0.68], ['projectile', 1.72], ['counter', 3.8], ['critical', 4.86], ['ko', 12.2]]
+  const p5Report = {}
+  for (const [width, height, label] of [[1920, 1080, '1080'], [1280, 720, '720p'], [540, 960, 'narrow']]) {
+    await api('reset'); await page.setViewportSize({ width, height }); await api('resize'); await api('settle'); await restart('cycle')
+    const frames = {}
+    for (const [state, sim] of states) frames[state] = await at(`p5-${label}-${state}`, sim)
+    const scale = Math.min(width / 960, height / 540), offX = Math.round((width - 960 * scale) / 2), offY = Math.round((height - 540 * scale) / 2)
+    const title = brightHash(frames.idle, width, offX + Math.round(42 * scale), offY + Math.round(40 * scale), offX + Math.round(240 * scale), offY + Math.round(70 * scale))
+    assert(title.count > 40, `${label}: the HUD title must be drawn (${title.count} bright pixels)`)
+    assert(diffCount(frames.idle, frames.beam) > 1500, `${label}: the beam must change the picture`)
+    assert(diffCount(frames.idle, frames.counter) > 800, `${label}: the counter must change the picture`)
+    assert(diffCount(frames.idle, frames.ko) > 2500, `${label}: the K.O. must change the picture`)
+    const list = Object.values(frames)
+    for (let i = 0; i < list.length; i += 1) for (let j = i + 1; j < list.length; j += 1) assert(different(list[i], list[j]), `${label}: states ${i} and ${j} must differ`)
+    p5Report[label] = { width, height, titleBrightPixels: title.count }
+  }
+  await api('reset'); await page.setViewportSize({ width: 1920, height: 1080 }); await api('resize'); await api('settle')
+  // The K.O. lettering and the HUD against the same state without them (same simulation time), and the static HUD under a full punch.
+  await restart('cycle'); const withWords = await at('p5-ko-words', 12.2)
+  await api('reset'); await api('set', 'impactTextVisibility', false); await restart('cycle'); const noWords = await at('p5-ko-no-words', 12.2)
+  assert(diffCount(withWords, noWords) > 2500, 'the K.O. lettering must be drawn over the defeat')
+  await api('reset'); await api('set', 'hudVisibility', false); await restart('cycle'); const noHud = await at('p5-ko-no-hud', 12.2)
+  assert(diffCount(withWords, noHud) > 1500, 'the HUD must be drawn')
+  await api('reset'); await api('set', 'screenShake', 0); await restart('impact'); const calm = await at('p5-hud-calm', 0.3)
+  await api('reset'); await api('set', 'screenShake', 1); await restart('impact'); const punched = await at('p5-hud-punched', 0.3)
+  assert(diffCount(calm, punched) > 800, 'the punch must move the arena')
+  assert.deepEqual(brightHash(calm, 1920, 80, 80, 480, 140), brightHash(punched, 1920, 80, 80, 480, 140), 'the HUD title must not move with the arena')
+  await api('reset')
+
   // 2. Aspect fit: 720p, 4:3 and portrait, neutral composition so only the framing is compared.
   await api('set', 'previewCombat', false)
   const neutral = await shot('1080-neutral', await next(1, 0))
@@ -139,6 +171,21 @@ try {
   }
   sizes.impactStrength = await pair('impactStrength', 'impact', CRITICAL, set('impactStrength', 1))
   sizes.screenShake = await pair('screenShake', 'impact', CRITICAL, set('screenShake', 1))
+  sizes.hudVisibility = await pair('hudVisibility', 'beam', BEAM, set('hudVisibility', false))
+  sizes.hudDetail = await pair('hudDetail', 'beam', BEAM, set('hudDetail', 'expanded'))
+  sizes.impactTextVisibility = await pair('impactTextVisibility', 'beam', 0.4, set('impactTextVisibility', false))
+  // A strike already on screen keeps the light it was thrown with, so the control is compared across two restarts of the same script.
+  sizes.impactFlash = await pairRestart('impactFlash', 'impact', CRITICAL, set('impactFlash', 0))
+  sizes.trailAmount = await pairRestart('trailAmount', 'projectile', VOLLEY, set('trailAmount', 0))
+  // Motion Safety: with a strong Screen Shake the arena moves; Lock Off holds it still and turns the localized flash off.
+  await api('reset'); await api('set', 'screenShake', 1); await restart('impact')
+  const unsafe = await at('ctl-motionSafety-before', CRITICAL)
+  await api('set', 'motionSafety', 'lockoff'); await api('settle')
+  const safe = await shot('ctl-motionSafety-after', origin + CRITICAL)
+  assert(different(unsafe, safe), 'motionSafety must affect final pixels'); sizes.motionSafety = diffCount(unsafe, safe)
+  await api('set', 'motionSafety', 'reduced'); await api('settle')
+  const reducedShot = await shot('ctl-motionSafety-reduced', origin + CRITICAL)
+  assert(different(reducedShot, safe) && different(reducedShot, unsafe), 'Reduced Motion must sit between Full and Lock Off')
   sizes.projectileAmount = await pairRestart('projectileAmount', 'projectile', VOLLEY, set('projectileAmount', 1))
   sizes.motion = await pair('motion', 'idle', 0.5, set('motion', 0))
   sizes.previewCombat = await pair('previewCombat', 'beam', BEAM, set('previewCombat', false))
@@ -165,7 +212,7 @@ try {
   await api('showInspector', true); await api('settle', 8)
   await page.screenshot({ path: path.join(output, 'design-tab.png') })
   const labels = await page.locator('aside:last-of-type').innerText()
-  for (const text of ['Master Controls', 'Design', 'Effects', 'Palette', 'Music Reactivity', 'Combat', 'Pattern', 'Pattern Change', 'Beam Width', 'Projectile Amount', 'Characters', 'Arena', 'Player Scale']) assert(labels.toLowerCase().includes(text.toLowerCase()), `Design tab must show "${text}"`)
+  for (const text of ['Master Controls', 'Design', 'Effects', 'Palette', 'Music Reactivity', 'Combat', 'Pattern', 'Pattern Change', 'Beam Width', 'Projectile Amount', 'Characters', 'Arena', 'Player Scale', 'HUD', 'HUD Visibility', 'Impact Text Visibility', 'Motion Safety']) assert(labels.toLowerCase().includes(text.toLowerCase()), `Design tab must show "${text}"`)
   // The Phase 1 preview is a development fixture: no inspector control exposes it any more.
   for (const text of ['Preview Move', 'Preview Combat', 'Development Preview', 'Combat Intent']) assert(!labels.toLowerCase().includes(text.toLowerCase()), `Design tab must not show "${text}"`)
   const hasTriggerLabel = text => text.split('\n').some(line => line.trim().toLowerCase() === 'trigger')
@@ -272,7 +319,7 @@ try {
   // The six manual patterns on the same short score, from a fresh fight each (a track change starts one). Auto Performance is off.
   await api('set', 'autoPerformance', false)
   const shots = []
-  for (const [index, pattern] of PATTERNS.entries()) {
+  for (const pattern of PATTERNS) {
     await api('set', 'pattern', pattern); await api('music', { track: `p4-manual-${pattern}`, level: 0.6 }); await run(0.8)
     for (const profile of ['kick', 'snare', 'kick', 'kick']) { await api('play', profile); await run(0.5) }
     await api('play', 'kick'); await run(0.2)
@@ -293,6 +340,33 @@ try {
   await writeFile(path.join(output, 'pattern-trace.json'), JSON.stringify({ note: 'Explicit synthetic upstream frames, not a real track. simTime is the encounter clock.', ...traces }, null, 2))
   await api('music', { active: false }); await run(0.4)
 
+  // 6d. Phase 5: one actual progression through the music, with the HUD, the words and the K.O. and the reset. A synthetic groove (explicit frames
+  //     on a 120 BPM grid: a phrase every 16 beats, a bar every 4, kicks and snares on the off-beats), not a real track.
+  await api('reset')
+  await api('music', { active: true, track: 'p5-groove', level: 0.6, paused: false })
+  await run(0.6)
+  const groove = []
+  for (let frame = 0; frame < 400; frame += 1) {
+    const beat = Math.floor(frame / 5)
+    groove.push(frame % 5 === 0 ? (beat % 16 === 0 ? 'phrase' : beat % 4 === 0 ? 'bar' : 'beat') : frame % 5 === 3 ? (beat % 2 === 0 ? 'kick' : 'snare') : 'verse')
+  }
+  await api('play', ...groove)
+  const progress = []
+  let ko = null, restored = null, middle = null
+  for (let step = 0; step < 320 && !restored; step += 1) {
+    const png = await run(0.2); const state = await inspect()
+    const words = state.presentation.words.map(word => word.kind)
+    if (step % 5 === 0) progress.push({ simTime: state.simTime, stage: state.progression.stage, hp: state.bossHp, phase: state.phase, finishOpen: state.progression.finishOpen, hud: state.presentation.hud.litSegments, words })
+    assert.equal(state.presentation.hud.hp, state.bossHp, 'the HUD must show the encounter\'s own HP')
+    if (!middle && state.progression.stage === 'middle') { middle = state.simTime; await writeFile(path.join(output, 'p5-track-progression.png'), png) }
+    if (!ko && state.phase === 'defeated') { ko = state; await writeFile(path.join(output, 'p5-track-ko.png'), png); assert.equal(state.presentation.hud.litSegments, 0, 'the bar is empty at the actual K.O.') }
+    if (ko && state.bossHp === 100) { restored = state; await writeFile(path.join(output, 'p5-track-reset.png'), png) }
+  }
+  assert(middle !== null, 'the groove must reach the middle stage'); assert(ko, 'the groove must reach an actual K.O.'); assert(restored, 'and the controller must reset the fight')
+  assert.equal(restored.presentation.hud.litSegments, 24, 'the HUD is whole again after the reset'); assert.deepEqual(restored.presentation.words.filter(word => word.kind === 'ko'), [], 'the K.O. lettering is gone after the reset')
+  await writeFile(path.join(output, 'p5-track-trace.json'), JSON.stringify({ note: 'Explicit synthetic upstream frames on a 120 BPM grid, not a real track. simTime is the encounter clock.', progress, koAt: ko.simTime, resetAt: restored.simTime, ...p5Report }, null, 2))
+  await api('music', { active: false }); await run(0.4)
+
   await writeFile(path.join(output, 'music-intents.json'), JSON.stringify({ note: 'Explicit synthetic upstream frames, not a real track.', final: await inspect(), seeked: seeked.log, silent: silent.log.slice(-3) }, null, 2))
 
   // 7. Re-entry keeps authored settings; disposal releases every lease.
@@ -302,5 +376,5 @@ try {
   const final = await api('dispose')
   assert.equal(final.resources.activeLeaseCount, 0, 'GPU leases must be released'); assert.deepEqual(errors, [])
   await writeFile(path.join(output, 'lifecycle.json'), JSON.stringify({ final, neutralBytes: neutral.length, failedRequests }, null, 2))
-  console.log(`FINAL BOSS phase 3 captures: ${output}`)
+  console.log(`FINAL BOSS phase 5 captures: ${output}`)
 } finally { await browser?.close(); server.kill() }

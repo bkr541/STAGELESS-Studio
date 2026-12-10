@@ -7,9 +7,55 @@ FINAL BOSS is a native 2D arcade scene in the Cinema Engine: a small cyan robot 
 | 1 | Visual foundation and owner approval: art, standard controls, placeholder combat loop | Implemented, approved |
 | 2 | Deterministic combat animation and encounter model | Implemented, approved |
 | 3 | Shared audio intelligence and transport wiring | Implemented, approved |
-| 4 | Patterns, musical progression and Auto Performance | Implemented, awaiting owner approval |
-| 5 | HUD, impact typography and full arcade effects | Not started |
+| 4 | Patterns, musical progression and Auto Performance | Implemented, approved |
+| 5 | HUD, impact typography and full arcade effects | Implemented, awaiting owner approval |
 | 6 | Production hardening, release QA, keeper promotion | Not started |
+
+## Phase 5: HUD, impact words and arcade effects
+
+The battle now shows its own state. Everything on the HUD is read from the encounter (never invented), the words come from confirmed impacts, and the effects are bounded and budgeted. Shared timing, the core damage policy, the patterns and the pacing are unchanged; the one encounter addition is a read-only list of confirmed impacts.
+
+### What is drawn (one native pass, no second canvas)
+
+| Element | Source | Notes |
+|---|---|---|
+| Title `FINAL BOSS` and tag `BOSS 01` | fixed original text | upper left, x 42 / y 45 on the 960 x 540 artboard |
+| Health | `bossHp / 100`, 24 segments (x 42-510, y 90) | empty only at an actual 0; never empty while any HP remains, so the budget floors (66, 26, 1) show as full segments; notches at the 66 and 25 HP armor thresholds |
+| Delayed damage | HP trail | holds 120 ms, then shrinks within 250 ms in total, on simulation time |
+| Combo `x N` | the encounter's own combo | shown from 2, pops on a confirmed impact, fades out at the encounter's 2 s timeout; never fabricated |
+| Stage pips and charge | armor stage and cannon charge | only with HUD Detail: Expanded |
+| Impact words | confirmed impacts | `HIT!`, `CLANG!` (shield), `COMBO!` (every 5th hit), `CRITICAL!` (a critical), `K.O.` (an actual defeat only) |
+
+No score, no BPM readout, no frequency telemetry. The lettering is an original 5 x 7 condensed italic bitmap font in `FinalBossTypography.ts` (two integers per glyph, read by the shader) with a shadow offset; there is no font or image asset.
+
+### Words (`FinalBossTypography.ts`)
+
+- One word per impact (impact sequence numbers), at most two minor words (HIT!/CLANG!) and one hero word (COMBO!/CRITICAL!/K.O.) alive at once. Priority K.O. > CRITICAL > COMBO > HIT/CLANG: a lower word never replaces a standing higher one, and while the K.O. stands nothing is lettered over it. A hit within 100 ms of the previous minor word is merged into it. A hi-hat, a transient or a beat never makes text.
+- Life: HIT! 220 ms, CLANG! 300 ms, COMBO! 350 ms, CRITICAL! 400 ms. K.O.: 750 ms hold, 600 ms fade, falling shards and a dimming glow, removed at once when the controller resets (the new epoch and full HP).
+- Placement: beside the impact point with a deterministic up-left/up-right pop; the whole path is kept inside the safe bounds (x 48-912, y 124-500); a word is never shrunk to fit. In a small or narrow output the cell size is boosted (up to 2x) so a font cell stays about 2 device pixels (`finalBossUiScale`).
+- Pause holds every word (simulation clocks), Lock Off shows a word in place, Impact Text Visibility off hides words only.
+
+### Effects (`FinalBossEffects.ts`)
+
+- **Flash budget:** the encounter asks the budget for the light of each strike. At most three prominent flashes in any rolling second; a strike within 120 ms of the last one is merged into a 35 % glint, a strike over the budget gets 25 %. The light only drives the glow of the core, plates and pillars and one localized, low-opacity highlight at the impact (capped at 32 % opacity, radius about 95 art units). There is no full-frame flash and no additive white. Impact Flash scales the budget and zero turns the light off while the beam, the plate kick, the shake and the damage are untouched. This is a conservative limit, not an accessibility certification.
+- **Camera illusion:** a bounded 2D translation (about 4 logical px at full strength) and scale punch (1.02x), one deterministic decaying offset per impact (direction from the impact's sequence number, no random draw). It moves the arena only; the HUD and the words are drawn in screen coordinates.
+- **Motion Safety** (Master Controls): Full; Reduced keeps about a third of the movement and half the flash; Lock Off holds the arena still, drops the pop, stops the background drift and turns the localized flash off. The battle is never changed.
+- **Background:** faint tower outlines drift slowly (still at Motion 0 and slower at a rest); a decorative waveform-like trace above the towers is scaled by the resolved energy (it is ornament and labels nothing); after an accepted drop the platform edges and pillar bars pulse once in order, left to right; at a rest the ornament drops to a fifth.
+- **Trails:** Trail Amount scales the tapered trail behind each diamond (0.6 keeps the Phase 2 length).
+
+### Controls added (manifest revision 5, existing ids unchanged)
+
+Master Controls: **Motion Safety** (Full / Reduced / Lock Off). Design > **HUD**: **HUD Visibility** (on), **HUD Detail** (Simple / Expanded; shown only while the HUD is on), **Impact Text Visibility** (on). Effects > Impact: **Impact Flash** (1; exempt from Auto Performance as a safety control), **Trail Amount** (0.6). Hiding the HUD or the words never touches the battle or the effects. Colors derive from the six palette roles (health from Boss, charge and CLANG! from Player, HIT! and the combo from Impact) and are lifted until they reach at least 3.2 to 7 contrast against a dark plate derived from the Background role, whatever the palette.
+
+### Files added or changed
+
+New: `FinalBossHud.ts`, `FinalBossTypography.ts`, `FinalBossEffects.ts`, `FinalBossPresentation.ts` (composes one frame for the renderer); tests `Cinema2FinalBossHud`, `Cinema2FinalBossTypography`, `Cinema2FinalBossEffects`. Changed: `FinalBossRenderer.ts` (lettering, HUD, highlight, trails, drift, trace, sweep, punch), `FinalBossEncounter.ts` and `FinalBossCombat.ts` (confirmed-impact list, flash gate and strike light), `FinalBossDomain.ts` (controls, `pose.light`), `Cinema2FinalBossNativeModule.ts`, `Cinema2FinalBossPreset.ts`, `Cinema2AutoCoverageExemptions.ts`, the browser harness runner and the preset, coverage and Phase 4 tests.
+
+### Limits
+
+- Evidence is synthetic fixtures (explicit frames on a 120 BPM grid) and SwiftShader captures, not a real track or a real GPU.
+- The HUD and word sizes, the flash budget numbers and the punch bounds are starting values; legibility was checked in captures at 1080p, 720p and a narrow 540 x 960 output, not on a real display.
+- The speed of the 5-frame groove used for the track capture is a fixture; how soon a real song reaches the K.O. is unobserved.
 
 ## Phase 4: patterns, pacing and Auto Performance
 
@@ -56,7 +102,7 @@ Design > Combat: **Pattern** (six ids), **Pattern Change** (off), **Trigger** (`
 - **Synthetic evidence only.** All music evidence is explicit fixture frames through the real choreography; no real track has been played. How often real detectors publish phrase and bar events, and so how soon the finish gate opens on a real song, is not observed.
 - The numbers (gaps, stage edges, 32-beat cycle, 6 s window, 30 s timeout, rest threshold) are starting values tuned on fixtures at 70, 120, 140, 150 and 156 BPM. With a phrase every 16 beats the first K.O. falls after about 32 beats.
 - The shared mood's pattern choice and the build/drop overrides are the existing helpers' own timing.
-- There is no HUD, health bar or typography (Phase 5).
+- There was no HUD, health bar or typography in this phase (they arrived in Phase 5).
 
 ## Phase 3: music and transport wiring
 
@@ -131,7 +177,7 @@ The picture is drawn from an **encounter model**. Phase 1's pure pose sampler is
 - **Timing (seconds).** Beam 0.12 / 0.10 / 0.25 (charge / strike / recovery); volley 0.06 charge, diamonds 60 ms apart travelling 0.16–0.30 (seeded), 0.08 / 0.20; counter 0.16 / 0.10 / 0.20; critical 0.10 / 0.14 / 0.35; finisher 0.15 / 0.20 then defeated. A reset puts everything back (including the seeded random stream) and blocks attacks for a 0.15 s `resetting` settle.
 - **Collision.** Diamonds follow the renderer's smooth-stepped route with a lane bow. Each substep tests the whole segment it travelled against a circle of 60 art units around the boss core (scaled by Boss Scale), so a long step cannot tunnel.
 - **Sockets.** `finalBossSockets` gives the nozzle, shield, boss core, beam end and counter origin from Player Scale, Boss Scale, hop, bob and recoil. The shader's anchors are generated from the same constants, and the nozzle and shield are uploaded as uniforms, so a beam starts where the cannon is drawn.
-- **Caps.** 12 live projectiles, 48 particles, 4 rings, 8 queued commands, one beam; pools are preallocated and reuse the cosmetic closest to the end of its life. 4 impact labels are reserved for a later phase. The renderer draws six diamond lanes, the newest ring on each target and all 48 shards (packed into twelve `mat4` uniforms).
+- **Caps.** 12 live projectiles, 48 particles, 4 rings, 8 queued commands, one beam; pools are preallocated and reuse the cosmetic closest to the end of its life. The impact queue holds 16 confirmed impacts until the presentation reads them (Phase 5). The renderer draws six diamond lanes, the newest ring on each target and all 48 shards (packed into twelve `mat4` uniforms).
 - **Armor stages in the picture.** Exposed breaks two plates away and cracks the hull; critical breaks four away, adds cracks and burns hotter; defeat darkens the hull, fades the core, drifts all plates a bounded distance and bursts shards.
 
 ### Scripts (Preview Move)
@@ -225,4 +271,4 @@ npx vitest run src/components/vyzualz/cinema2/__tests__/Cinema2FinalBossPreset.t
 npm run test:e2e:cinema2-final-boss   # writes captures to artifacts/cinema2-final-boss/
 ```
 
-The browser run drives the real `Cinema2Runtime` with a virtual clock. Phase 4 adds section 6c (intro, build, drop, the six manual patterns, Pattern Change; `pattern-trace.json`). Phase 3 added a music section (6b): explicit synthetic upstream frames publish a kick, snare, drop, beat, downbeat, transient, bar and phrase, then pause, silence, Music Reactivity 0, a seek, a track change and source removal, asserting through `inspect()` that each intent was accepted, made cosmetic or ignored, and writing `music-intents.json` (ids, outcomes, simulation times) next to the captures. The development preview is switched off and on to start a fresh encounter, so a capture at N seconds is the encounter at N simulated seconds. It captures the Full Cycle at the charge, beam, ring, diamonds, counter, critical, exposed-armor, critical-armor, finisher-collapse, defeat-hold and reset moments, the Defeat script, each isolated move, 1280 × 720, 4:3, ultrawide and portrait fits, and the Design tab at 1920 × 1080. It checks that the captures differ, the armor stages and the defeat visibly differ, the neutral composition is static, Motion 0 holds the body, every control changes the picture (the same simulated time, one control changed), the reserved permissions change nothing, switching away and back keeps the settings, and no GPU lease is left after dispose. It uses SwiftShader, not a hardware GPU. The encounter's exact reset and frame-rate equivalence are proven by the unit tests, not by pixels (the background fans keep turning across a reset).
+The browser run drives the real `Cinema2Runtime` with a virtual clock. Phase 5 adds section 1b (idle, beam, projectile, counter, critical and K.O. at 1920 x 1080, 1280 x 720 and 540 x 960: `p5-<size>-<state>.png`, the HUD title and the K.O. lettering checked against the same state without them, and the HUD held still under a full punch), a control pair for each new control, and section 6d (a synthetic 120 BPM groove through the real choreography to an actual K.O. and reset: `p5-track-progression.png`, `p5-track-ko.png`, `p5-track-reset.png`, `p5-track-trace.json`). Phase 4 adds section 6c (intro, build, drop, the six manual patterns, Pattern Change; `pattern-trace.json`). Phase 3 added a music section (6b): explicit synthetic upstream frames publish a kick, snare, drop, beat, downbeat, transient, bar and phrase, then pause, silence, Music Reactivity 0, a seek, a track change and source removal, asserting through `inspect()` that each intent was accepted, made cosmetic or ignored, and writing `music-intents.json` (ids, outcomes, simulation times) next to the captures. The development preview is switched off and on to start a fresh encounter, so a capture at N seconds is the encounter at N simulated seconds. It captures the Full Cycle at the charge, beam, ring, diamonds, counter, critical, exposed-armor, critical-armor, finisher-collapse, defeat-hold and reset moments, the Defeat script, each isolated move, 1280 × 720, 4:3, ultrawide and portrait fits, and the Design tab at 1920 × 1080. It checks that the captures differ, the armor stages and the defeat visibly differ, the neutral composition is static, Motion 0 holds the body, every control changes the picture (the same simulated time, one control changed), the reserved permissions change nothing, switching away and back keeps the settings, and no GPU lease is left after dispose. It uses SwiftShader, not a hardware GPU. The encounter's exact reset and frame-rate equivalence are proven by the unit tests, not by pixels (the background fans keep turning across a reset).
