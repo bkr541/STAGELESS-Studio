@@ -1,5 +1,5 @@
 import { spawn, execFileSync } from 'node:child_process'
-import { constants, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync } from 'node:fs'
+import { constants, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -152,6 +152,22 @@ function applyAppIcon(appPath) {
   }
 }
 
+const LSREGISTER = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
+
+/**
+ * macOS remembers the icon it first saw at a bundle's path, so a rebuilt shell at the same path kept showing Electron's icon in the Dock
+ * once the app quit. Touching the bundle and registering it again makes LaunchServices read the new icon file.
+ */
+function refreshIconRegistration(appPath) {
+  try {
+    const now = new Date()
+    utimesSync(appPath, now, now)
+    execFileSync(LSREGISTER, ['-f', appPath], { stdio: 'ignore' })
+  } catch (error) {
+    console.error(`[electron:dev] Could not refresh the development shell's icon registration (${error instanceof Error ? error.message : error}).`)
+  }
+}
+
 function resolveElectronBinary() {
   if (process.platform !== 'darwin') return stockElectronBinary
 
@@ -195,6 +211,7 @@ function resolveElectronBinary() {
 
   rmSync(appPath, { recursive: true, force: true })
   renameSync(stagingPath, appPath)
+  refreshIconRegistration(appPath)
   return binaryPath
 }
 
