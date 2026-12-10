@@ -1,9 +1,9 @@
 import { cinema2StableId, type Cinema2ModuleTypeId } from '../../contracts/Cinema2NativePresetManifest'
 
 /**
- * FINAL BOSS (Phase 1): an original 2D arcade encounter drawn natively in the Cinema 2.0 screen-space path. A small cyan robot on a platform
- * faces a hexagonal red boss with six armor plates. Phase 1 is a visual review: the combat is a pure, clearly placeholder animation with no
- * damage, health, score or music behavior.
+ * FINAL BOSS: an original 2D arcade encounter drawn natively in the Cinema 2.0 screen-space path. A small cyan robot on a platform faces a
+ * hexagonal red boss with six armor plates. Phase 2 drives the picture from a deterministic encounter model (FinalBossEncounter); the combat is
+ * still a visual story with synthetic commands only: nothing reads audio, the music or the transport.
  */
 export const CINEMA2_FINAL_BOSS_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('final-boss-native')
 
@@ -35,9 +35,59 @@ export const FINAL_BOSS_PREVIEW_MOVES = Object.freeze([
   Object.freeze({ value: 'beam', label: 'Beam' }),
   Object.freeze({ value: 'projectile', label: 'Projectile' }),
   Object.freeze({ value: 'counter', label: 'Counter' }),
-  Object.freeze({ value: 'impact', label: 'Impact' }),
+  Object.freeze({ value: 'impact', label: 'Critical Impact' }),
+  Object.freeze({ value: 'defeat', label: 'Defeat' }),
 ])
-export type FinalBossPreviewMove = 'cycle' | 'idle' | 'beam' | 'projectile' | 'counter' | 'impact'
+export type FinalBossPreviewMove = 'cycle' | 'idle' | 'beam' | 'projectile' | 'counter' | 'impact' | 'defeat'
+
+/** Maximum particles and projectile lanes the renderer draws; the simulation caps are in FinalBossCombat. */
+export const FINAL_BOSS_MAX_PROJECTILES = 6
+export const FINAL_BOSS_MAX_PARTICLES = 48
+
+export interface FinalBossPose {
+  /** Body bob and whole-robot hop, in art units (negative is up). Already scaled by Motion. */
+  readonly bob: number
+  readonly lift: number
+  /** 0..1 nozzle charge, cannon recoil and the strength of the player beam (up to 1.6 for a critical) and the boss counter beam. */
+  readonly charge: number
+  readonly recoil: number
+  readonly beam: number
+  readonly counter: number
+  /** Expanding ring progress at the boss core / at the counter's hit point, or -1 when there is none. */
+  readonly ring: number
+  readonly counterRing: number
+  /** 0..1 boss core brightness and armor-plate brightness, and how far the plates are kicked outward (art units). */
+  readonly bossGlow: number
+  readonly plateGlow: number
+  readonly plateKick: number
+  /** Armor ring rotation and the alternating per-plate wobble, in radians. */
+  readonly plateAngle: number
+  readonly plateWobble: number
+  /** 0..1 how brightly the pillar light bars burn. */
+  readonly pillarLit: number
+  /** Progress 0..1 of each diamond lane along its path, or -1 when the lane is empty. */
+  readonly projectiles: readonly number[]
+  /** Decaying impact energy 0..1, used for the bounded screen shake. */
+  readonly impact: number
+  /** Armor stage 0 (full), 1 (exposed), 2 (critical), and the 0..1 defeat collapse. These show the encounter state, so Motion does not scale them. */
+  readonly armor: number
+  readonly defeat: number
+  /** Where the muzzle, the shield and the boss core are, in art units. The renderer draws beams and diamonds between these. */
+  readonly nozzleX: number
+  readonly nozzleY: number
+  readonly shieldX: number
+  readonly shieldY: number
+  /** Live shards packed four floats each: x, y, angle, life (0..1). A life of zero is an empty slot. */
+  readonly particles: Float32Array
+}
+
+export const FINAL_BOSS_NEUTRAL_POSE: FinalBossPose = {
+  bob: 0, lift: 0, charge: 0, recoil: 0, beam: 0, counter: 0, ring: -1, counterRing: -1,
+  bossGlow: 0, plateGlow: 0, plateKick: 0, plateAngle: 0, plateWobble: 0, pillarLit: 0,
+  projectiles: Object.freeze(new Array<number>(FINAL_BOSS_MAX_PROJECTILES).fill(-1)), impact: 0, armor: 0, defeat: 0,
+  nozzleX: 433, nozzleY: 618, shieldX: 445, shieldY: 610,
+  particles: new Float32Array(FINAL_BOSS_MAX_PARTICLES * 4),
+}
 
 export interface FinalBossControls {
   readonly intensity: number

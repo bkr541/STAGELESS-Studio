@@ -1,8 +1,22 @@
 import { FULLSCREEN_VERT_SRC } from '../../../react/shaders/runtime/FullscreenPass'
 import { ShaderCompiler } from '../../../react/shaders/runtime/ShaderCompiler'
 import { ShaderProgram } from '../../../react/shaders/runtime/ShaderProgram'
-import { FINAL_BOSS_ARTBOARD, FINAL_BOSS_ART_UNITS_PER_LOGICAL, type FinalBossColor, type FinalBossColorKey, type FinalBossControls } from './FinalBossDomain'
-import { FINAL_BOSS_MAX_PROJECTILES, type FinalBossPose } from './FinalBossPreview'
+import { FINAL_BOSS_ANCHORS } from './FinalBossCombat'
+import {
+  FINAL_BOSS_ARTBOARD,
+  FINAL_BOSS_ART_UNITS_PER_LOGICAL,
+  FINAL_BOSS_MAX_PARTICLES,
+  type FinalBossColor,
+  type FinalBossColorKey,
+  type FinalBossControls,
+  type FinalBossPose,
+} from './FinalBossDomain'
+
+/** A GLSL float literal. The anchors below come from FinalBossCombat, so a socket in the simulation is exactly where this shader draws. */
+const glsl = (value: number): string => (Number.isInteger(value) ? value.toFixed(1) : String(value))
+const glslVec2 = (point: { readonly x: number; readonly y: number }): string => `vec2(${glsl(point.x)}, ${glsl(point.y)})`
+/** Particle shards arrive packed four to a mat4 (one shard per column), so forty-eight shards need twelve uniforms. */
+const PARTICLE_MATRICES = FINAL_BOSS_MAX_PARTICLES / 4
 
 /**
  * Procedural arcade renderer. Every shape is a signed-distance primitive drawn back to front in one fullscreen pass on the artboard, in art units
@@ -47,12 +61,19 @@ uniform float u_plateWobble;
 uniform float u_pillarLit;
 uniform vec3 u_proj0;
 uniform vec3 u_proj1;
+uniform float u_armor;
+uniform float u_defeat;
+uniform vec2 u_nozzle;
+uniform vec2 u_shield;
+${Array.from({ length: PARTICLE_MATRICES }, (_, index) => `uniform mat4 u_pm${index};`).join('\n')}
 out vec4 outColor;
 
 const float ART_PER_LOGICAL = ${FINAL_BOSS_ART_UNITS_PER_LOGICAL.toFixed(6)};
 const float PI = 3.14159265;
-const vec2 PLAYER_ORIGIN = vec2(321.0, 680.0);
-const vec2 BOSS_CENTER = vec2(1167.0, 440.0);
+const vec2 PLAYER_ORIGIN = ${glslVec2(FINAL_BOSS_ANCHORS.player)};
+const vec2 BOSS_CENTER = ${glslVec2(FINAL_BOSS_ANCHORS.boss)};
+const vec2 COUNTER_ORIGIN = ${glslVec2(FINAL_BOSS_ANCHORS.counterOrigin)};
+const vec2 BEAM_END = ${glslVec2(FINAL_BOSS_ANCHORS.beamEndOffset)};
 float aaw = 1.0;
 
 float hash11(float p) { return fract(sin(p * 127.1 + 31.7) * 43758.5453); }
@@ -214,8 +235,7 @@ void platform(inout vec3 col, vec2 a, float x0, float x1, float topY, float fron
 }
 
 // ── Characters ────────────────────────────────────────────────────────────────────────────────────
-// The muzzle tip: the cannon's local (112, -62), moved by the same recoil, bob and hop the drawn arm uses, then scaled with the robot.
-vec2 playerSocket() { return PLAYER_ORIGIN + vec2(0.0, -u_lift * u_playerScale) + vec2(112.0 - u_recoil * 8.0, -62.0 - u_bob * 0.6) * u_playerScale; }
+// The muzzle tip and the shield point come from the encounter snapshot (FinalBossCombat.finalBossSockets), not from this shader.
 vec2 bossCore() { return BOSS_CENTER; }
 
 void player(inout vec3 col, vec2 a) {
@@ -261,30 +281,41 @@ void bossBody(inout vec3 col, vec2 a) {
   float s = u_bossScale;
   vec2 p = (a - BOSS_CENTER) / s;
   vec3 dark = mix(u_bg, u_boss, 0.5);
-  float glow = clamp(u_bossGlow, 0.0, 1.0);
+  // Armor stage (0 full, 1 exposed, 2 critical) and defeat (0..1). A damaged boss burns hotter; a defeated one goes dark but stays recognizable.
+  float armor = clamp(u_armor, 0.0, 2.0);
+  float dft = clamp(u_defeat, 0.0, 1.0);
+  float glow = clamp(u_bossGlow + 0.14 * armor * (1.0 - dft), 0.0, 1.0);
   // Armor plates orbit the hull; kicked outward by an impact, brightened by activity.
   for (int i = 0; i < 6; i++) {
     float fi = float(i);
     float wobble = u_plateWobble * (mod(fi, 2.0) < 0.5 ? 1.0 : -1.0);
     float ang = radians(-66.0) + fi * PI / 3.0 + u_plateAngle + wobble;
-    float radius = 190.0 + u_plateKick;
+    // Plates break away by stage: two at exposed, four at critical, all six drift off at defeat, never further than a bounded offset.
+    float away = 0.0;
+    if (armor >= 1.0 && (i == 1 || i == 4)) away = 1.0;
+    if (armor >= 2.0 && (i == 0 || i == 3)) away = 1.0;
+    float drift = away * 26.0 + dft * (46.0 + 14.0 * hash11(fi + 3.0));
+    ang += (mod(fi, 2.0) < 0.5 ? 1.0 : -1.0) * (away * 0.1 + dft * 0.16);
+    float radius = 190.0 + u_plateKick + drift;
     vec2 pc = vec2(cos(ang), sin(ang)) * radius;
     vec2 q = rot(-(ang + PI * 0.5)) * (p - pc);
     float plate = sdRBox(q, vec2(0.0), vec2(48.0, 21.0), 10.0);
     vec3 plateColor = mix(mix(u_bg, u_boss, 0.46), u_boss, clamp(u_plateGlow * 0.9 + 0.12, 0.0, 1.0));
+    plateColor = mix(plateColor, mix(u_bg, u_boss, 0.3), clamp(away * 0.4 + dft * 0.55, 0.0, 1.0));
     paint(col, plate - 3.0, shade(plateColor, 0.55));
     paint(col, plate, plateColor);
     paint(col, sdRBox(q, vec2(0.0), vec2(31.0, 2.6), 1.3), mix(shade(plateColor, 1.28), vec3(1.0, 0.62, 0.62), u_plateGlow * 0.55));
     paintA(col, plate - 5.0, u_boss, u_plateGlow * u_glow * 0.5);
   }
   // Nested hexagonal hull: six clearly separated bands around a bright core.
-  vec3 hullA = mix(u_bg, u_boss, 0.52);
-  vec3 hullB = mix(u_bg, u_boss, 0.62);
+  float fade = dft * 0.55;
+  vec3 hullA = mix(mix(u_bg, u_boss, 0.52), u_bg, fade);
+  vec3 hullB = mix(mix(u_bg, u_boss, 0.62), u_bg, fade);
   vec3 navy = mix(u_bg, u_panel, 0.95);
-  vec3 redBand = mix(u_bg, u_boss, 0.8);
-  vec3 orangeBand = mix(u_boss, u_impact, 0.28);
-  vec3 coreOuter = mix(u_impact, vec3(1.0, 0.8, 0.45), 0.2 + glow * 0.35);
-  vec3 coreInner = mix(coreOuter, vec3(1.0, 0.97, 0.85), 0.5 + glow * 0.5);
+  vec3 redBand = mix(mix(u_bg, u_boss, 0.8), u_bg, fade);
+  vec3 orangeBand = mix(mix(u_boss, u_impact, 0.28), u_bg, fade);
+  vec3 coreOuter = mix(mix(u_impact, vec3(1.0, 0.8, 0.45), 0.2 + glow * 0.35), hullB, dft * 0.9);
+  vec3 coreInner = mix(mix(coreOuter, vec3(1.0, 0.97, 0.85), 0.5 + glow * 0.5), hullA, dft * 0.9);
   paint(col, sdHex(p, 170.0) - 3.0, shade(hullA, 0.55));
   paint(col, sdHex(p, 170.0), hullA);
   paint(col, sdHex(p, 146.0), hullB);
@@ -293,11 +324,16 @@ void bossBody(inout vec3 col, vec2 a) {
   paint(col, sdHex(p, 101.0), redBand);
   paint(col, sdHex(p, 83.0), shade(navy, 0.85));
   paint(col, sdHex(p, 69.0), mix(orangeBand, vec3(1.0, 0.7, 0.4), glow * 0.35));
+  // Hull cracks: two when the armor is exposed, four when it is critical. They glow in the impact color and go dark with the defeat.
+  float crack = 1e4;
+  if (armor >= 1.0) { crack = min(crack, sdSeg(p, vec2(48.0, -30.0), vec2(104.0, -98.0))); crack = min(crack, sdSeg(p, vec2(-52.0, 38.0), vec2(-112.0, 96.0))); }
+  if (armor >= 2.0) { crack = min(crack, sdSeg(p, vec2(-40.0, -50.0), vec2(-96.0, -112.0))); crack = min(crack, sdSeg(p, vec2(50.0, 44.0), vec2(110.0, 90.0))); }
+  paintA(col, crack - 1.7, mix(u_impact, vec3(1.0, 0.82, 0.55), 0.3), 0.9 * (1.0 - dft));
   paint(col, sdHex(p, 41.0), coreOuter);
   paint(col, sdHex(p, 25.0), coreInner);
   // Glow around the core, brighter while charging or hit; local and bounded.
   float r = length(p);
-  col += u_impact * (0.04 + glow * 0.5) * (0.35 + u_glow * 1.3) * glowAt(r, 70.0 + glow * 40.0) * (0.4 + u_intensity * 0.6);
+  col += u_impact * (0.04 + glow * 0.5) * (0.35 + u_glow * 1.3) * glowAt(r, 70.0 + glow * 40.0) * (0.4 + u_intensity * 0.6) * (1.0 - dft * 0.92);
 }
 
 // ── Effects ───────────────────────────────────────────────────────────────────────────────────────
@@ -355,6 +391,20 @@ void diamond(inout vec3 col, vec2 a, vec2 from, vec2 to, float progress, float l
   paintA(col, (body - 16.0) * 0.8, c, 0.3 + u_glow * 0.6);
 }
 
+// Shards of the strikes and the defeat: four to a matrix, each column (x, y, angle, life). A life of zero is an empty slot.
+void shards(inout vec3 col, vec2 a, mat4 m) {
+  vec3 warm = mix(u_impact, vec3(1.0), 0.35);
+  for (int k = 0; k < 4; k++) {
+    vec4 s = m[k];
+    if (s.w <= 0.0) continue;
+    vec2 d = a - s.xy;
+    if (dot(d, d) > 900.0) continue;
+    vec2 dir = vec2(cos(s.z), sin(s.z));
+    float len = mix(3.0, 17.0, s.w);
+    paintA(col, sdSeg(d, -dir * len * 0.5, dir * len * 0.5) - 1.5, warm, clamp(s.w * 1.4, 0.0, 1.0));
+  }
+}
+
 vec3 sky(vec2 a) {
   vec3 top = shade(u_bg, 1.0);
   vec3 low = mix(u_bg, u_boss * 0.4 + vec3(0.02, 0.02, 0.05), 0.2);
@@ -384,7 +434,7 @@ void main() {
   platform(col, a, 1005.0, 1440.0, 730.0, 48.0, u_impact * vec3(1.0, 0.55, 0.3), 7, 1042.0, 60.0, vec2(1063.0, 1100.0), vec2(1340.0, 1372.0), u_pillarLit);
 
   vec2 core = bossCore();
-  vec2 socket = playerSocket();
+  vec2 socket = u_nozzle;
   bossBody(col, a);
   player(col, a);
 
@@ -395,22 +445,23 @@ void main() {
     diamond(col, a, socket, core, u_proj0[i], float(i) - 1.0, u_player);
     diamond(col, a, socket, core, u_proj1[i], float(i) - 1.0 + 0.5, u_player);
   }
-  beamEffect(col, a, socket, core + vec2(-4.0, 0.0), u_beam, beamBody, beamCore);
+  beamEffect(col, a, socket, core + BEAM_END, u_beam, beamBody, beamCore);
   // Charge halo at the nozzle.
   float nozzle = length(a - socket);
   col += u_player * u_charge * u_glow * 1.4 * glowAt(nozzle, 30.0) * (0.3 + u_intensity * 0.7);
   paintA(col, abs(nozzle - mix(8.0, 26.0, u_charge)) - 1.6, beamBody, u_charge * 0.9 * step(0.001, u_charge));
   ringEffect(col, a, core, u_ring, mix(u_player, vec3(1.0), 0.5), u_impact);
   // Counter: a red beam from the opened core to the player's shield, with its ring and shield arcs.
-  vec2 shieldPoint = PLAYER_ORIGIN + vec2(124.0, -70.0 - u_lift) * u_playerScale;
+  vec2 shieldPoint = u_shield;
   vec3 counterBody = mix(u_boss, vec3(1.0, 0.55, 0.5), 0.35);
-  beamEffect(col, a, core + vec2(-30.0, 8.0), shieldPoint, u_counter, counterBody, vec3(1.0, 0.94, 0.9));
+  beamEffect(col, a, core + COUNTER_ORIGIN, shieldPoint, u_counter, counterBody, vec3(1.0, 0.94, 0.9));
   float shield = clamp(u_counter + (u_counterRing >= 0.0 ? 1.0 - u_counterRing : 0.0), 0.0, 1.0);
   vec2 sp = a - (PLAYER_ORIGIN + vec2(20.0, -66.0 - u_lift) * u_playerScale);
   float sr = length(sp);
   float sAng = abs(atan(sp.y, sp.x));
   for (int k = 0; k < 2; k++) paintA(col, abs(sr - (112.0 + float(k) * 14.0) * u_playerScale) - 2.2, u_player, step(sAng, 0.62) * shield * (k == 0 ? 0.95 : 0.55));
   ringEffect(col, a, shieldPoint, u_counterRing, u_impact, u_impact);
+${Array.from({ length: PARTICLE_MATRICES }, (_, index) => `  shards(col, a, u_pm${index});`).join('\n')}
 
   col *= 1.0 - u_scanlines * 0.55 * (0.5 + 0.5 * sin(lp.y * 2.0 * PI / 3.0));
   col = mix(col, col * vec3(0.84, 0.84, 0.92), smoothstep(0.55, 1.15, length((lp / vec2(${FINAL_BOSS_ARTBOARD.width}.0, ${FINAL_BOSS_ARTBOARD.height}.0)) - 0.5) * 1.2));
@@ -423,6 +474,8 @@ const FINAL_BOSS_UNIFORMS = [
   'u_intensity', 'u_glow', 'u_impactStrength', 'u_scanlines', 'u_platformDetail', 'u_backgroundDetail', 'u_beamWidth',
   'u_playerScale', 'u_bossScale', 'u_shake', 'u_bob', 'u_lift', 'u_charge', 'u_recoil', 'u_beam', 'u_counter', 'u_ring', 'u_counterRing',
   'u_bossGlow', 'u_plateGlow', 'u_plateKick', 'u_plateAngle', 'u_plateWobble', 'u_pillarLit', 'u_proj0', 'u_proj1',
+  'u_armor', 'u_defeat', 'u_nozzle', 'u_shield',
+  ...Array.from({ length: PARTICLE_MATRICES }, (_, index) => `u_pm${index}`),
 ] as const
 
 export function createFinalBossProgram(gl: WebGL2RenderingContext): ShaderProgram {
@@ -485,6 +538,15 @@ export function setFinalBossUniforms(program: ShaderProgram, input: FinalBossFra
   const projectile = (index: number) => pose.projectiles[index] ?? -1
   program.setVec3('u_proj0', projectile(0), projectile(1), projectile(2))
   program.setVec3('u_proj1', projectile(3), projectile(4), projectile(5))
+  program.setFloat('u_armor', pose.armor)
+  program.setFloat('u_defeat', pose.defeat)
+  program.setVec2('u_nozzle', pose.nozzleX, pose.nozzleY)
+  program.setVec2('u_shield', pose.shieldX, pose.shieldY)
+  // Shards are packed four floats each; a matrix takes sixteen floats, so it is a plain slice of the pose's particle array.
+  for (let index = 0; index < PARTICLE_MATRICES; index += 1) {
+    scratchMatrix.set(pose.particles.subarray(index * 16, index * 16 + 16))
+    program.setMat4(`u_pm${index}`, scratchMatrix)
+  }
 }
 
-export { FINAL_BOSS_MAX_PROJECTILES }
+const scratchMatrix = new Float32Array(16)

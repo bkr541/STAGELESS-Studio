@@ -6,7 +6,8 @@ import path from 'node:path'
 import { chromium } from '@playwright/test'
 import sharp from 'sharp'
 
-// FINAL BOSS phase 1 evidence: real native output captured at exact demo times, plus control, aspect-fit, lifecycle and independence checks.
+// FINAL BOSS phase 2 evidence: real native output of the deterministic encounter captured at exact simulation times, plus the phase 1 regression
+// (controls, aspect fit, static off, motion, lifecycle and independence checks). The clock is virtual; no track is ever loaded.
 const port = 48600 + process.pid % 1000
 const url = `http://127.0.0.1:${port}/src/test/browser/cinema2-final-boss.html`
 const output = path.resolve('artifacts/cinema2-final-boss')
@@ -36,28 +37,49 @@ try {
   const raw = buffer => sharp(buffer).removeAlpha().raw().toBuffer()
   const different = (a, b) => a.length !== b.length || a.some((value, index) => value !== b[index])
   const diffCount = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 3) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) n += 1; return n }
-  /** Next absolute time that is `phase` seconds into a `period`-second loop and later than the current clock. */
-  const next = async (period, phase) => { const now = await api('clockSec'); return Math.ceil((now + 0.06 - phase) / period) * period + phase }
   const shot = async (name, sec) => { const png = await decode(await api('captureAt', sec)); await writeFile(path.join(output, `${name}.png`), png); return raw(png) }
-  const shotMove = async (name, move, period, phase) => { await api('set', 'previewMove', move); return shot(name, await next(period, phase)) }
+  /** Starts a fresh encounter running `move`: Preview Combat off then on rebuilds it while the virtual clock is held, so its time is 0 right now. */
+  let origin = 0
+  const restart = async move => { await api('set', 'previewCombat', false); await api('set', 'previewMove', move); await api('set', 'previewCombat', true); origin = await api('clockSec') }
+  /** A capture `sim` simulated seconds after the last restart (the simulation time and the virtual clock advance together). */
+  const at = (name, sim) => shot(name, origin + sim)
+  const next = async (period, phase) => { const now = await api('clockSec'); return Math.ceil((now + 0.06 - phase) / period) * period + phase }
 
   await api('load'); await api('settle')
   const prepared = await api('status')
   assert.equal(prepared.modules.failedModuleCount, 0, JSON.stringify(prepared.modules)); assert.equal(prepared.render.failedPassCount, 0, JSON.stringify(prepared.render))
 
-  // 1. Named poses at 1920x1080 (each is an isolated Preview Move, so the pose is the move's peak).
-  const idle = await shotMove('1080-idle', 'idle', 4, 0)
-  const beam = await shotMove('1080-beam', 'beam', 1.5, 0.5)
-  const projectile = await shotMove('1080-projectile', 'projectile', 1, 0.3)
-  const counter = await shotMove('1080-counter', 'counter', 1.2, 0.45)
-  const impact = await shotMove('1080-impact', 'impact', 1.1, 0.3)
-  const poses = [idle, beam, projectile, counter, impact]
-  for (let i = 0; i < poses.length; i += 1) for (let j = i + 1; j < poses.length; j += 1) assert(different(poses[i], poses[j]), `pose ${i} and ${j} must differ`)
-  assert(diffCount(idle, beam) > 2000, 'the beam pose must visibly change the picture')
-
-  // Full cycle at its documented moments.
-  await api('set', 'previewMove', 'cycle')
-  await shot('1080-cycle-charge', await next(4, 1.1)); await shot('1080-cycle-beam', await next(4, 1.3)); await shot('1080-cycle-ring', await next(4, 1.7)); await shot('1080-cycle-diamonds', await next(4, 2.9))
+  // 1. The scripted battle at 1920x1080, captured at exact simulation times of the Full Cycle (beam at 0.5 s, volley 1.5 s, counter 3.6 s,
+  //    critical 4.7 s, finisher 11.8 s, reset 13.4 s). Timings are the Phase 2 starting points: a beam is 100 ms on screen.
+  await restart('cycle')
+  const idle = await at('1080-idle', 0.3)
+  const charge = await at('1080-cycle-charge', 0.6)
+  const beam = await at('1080-cycle-beam', 0.68)
+  const ring = await at('1080-cycle-ring', 0.85)
+  const diamonds = await at('1080-cycle-diamonds', 1.72)
+  const counter = await at('1080-cycle-counter', 3.8)
+  const counterRing = await at('1080-cycle-counter-ring', 3.95)
+  const critical = await at('1080-cycle-critical', 4.86)
+  const exposed = await at('1080-cycle-armor-exposed', 5.8)
+  const armorCritical = await at('1080-cycle-armor-critical', 11.4)
+  const collapse = await at('1080-cycle-finisher-collapse', 12.05)
+  const defeated = await at('1080-cycle-defeated', 12.9)
+  const afterReset = await at('1080-cycle-reset', 13.8)
+  const poses = [idle, charge, beam, ring, diamonds, counter, counterRing, critical, exposed, armorCritical, collapse, defeated]
+  for (let i = 0; i < poses.length; i += 1) for (let j = i + 1; j < poses.length; j += 1) assert(different(poses[i], poses[j]), `capture ${i} and ${j} must differ`)
+  assert(diffCount(idle, beam) > 2000, 'the beam must visibly change the picture')
+  assert(diffCount(idle, counter) > 1500, 'the counter must visibly change the picture')
+  assert(diffCount(idle, exposed) > 600, 'the exposed armor stage must differ from full armor')
+  assert(diffCount(exposed, armorCritical) > 600, 'the critical armor stage must differ from exposed')
+  assert(diffCount(armorCritical, defeated) > 3000, 'the defeat must visibly change the boss')
+  assert(diffCount(defeated, afterReset) > 3000, 'the reset must restore the boss from the defeat')
+  // The isolated defeat move walks the same stages on its own loop: full, exposed, critical, collapse, hold, reset.
+  await restart('defeat')
+  await at('1080-defeat-full', 1.0); await at('1080-defeat-exposed', 3.2); await at('1080-defeat-critical', 5.3); await at('1080-defeat-collapse', 5.95); await at('1080-defeat-hold', 6.6)
+  await restart('beam'); await at('1080-beam-only', 0.27)
+  await restart('counter'); await at('1080-counter-only', 0.3)
+  await restart('projectile'); await at('1080-projectile-only', 0.36)
+  await restart('impact'); await at('1080-critical-only', 0.3)
 
   // 2. Aspect fit: 720p, 4:3 and portrait, neutral composition so only the framing is compared.
   await api('set', 'previewCombat', false)
@@ -80,22 +102,30 @@ try {
   // 3. Preview Combat off is static; on animates.
   const a = await shot('off-a', await next(1, 0)); const b = await shot('off-b', await next(1, 0.5))
   assert(!different(a, b), 'neutral composition must be static (bob and scale-free)')
-  await api('set', 'previewCombat', true); await api('set', 'previewMove', 'idle')
-  const motionA = await shot('motion-a', await next(4, 0.5)); const motionB = await shot('motion-b', await next(4, 1.5))
+  await restart('idle')
+  const motionA = await at('motion-a', 0.5); const motionB = await at('motion-b', 1.5)
   assert(different(motionA, motionB), 'Motion must visibly move the idle composition')
   await api('set', 'motion', 0)
-  const heldA = await shot('motion0-a', await next(4, 0.5)); const heldB = await shot('motion0-b', await next(4, 1.5))
-  assert(!different(heldA, heldB), 'Motion 0 must hold the baseline pose')
-  await api('set', 'motion', 0.65); await api('set', 'previewMove', 'beam')
+  const heldA = await at('motion0-a', 2.5); const heldB = await at('motion0-b', 3.5)
+  assert(!different(heldA, heldB) || diffCount(heldA, heldB) < 400, 'Motion 0 must hold the body baseline (only the background fans may turn)')
+  await api('set', 'motion', 0.65)
 
-  // 4. Every control changes the picture. Each comparison renders the same demo time twice (the clock is held, so the pose is identical)
-  //    and changes only the control, so a difference can only come from that control.
-  const pair = async (name, move, period, phase, mutate) => {
-    await api('reset'); await api('set', 'previewMove', move)
-    const time = await next(period, phase)
-    const before = await shot(`ctl-${name}-before`, time)
+  // 4. Every control changes the picture. A visual control is compared at the same simulation time (the clock is held, so the encounter state
+  //    is identical) and changes only the control. Controls that decide what the scripts do are compared across two restarts.
+  const BEAM = 0.27, CRITICAL = 0.3, VOLLEY = 0.36
+  const pair = async (name, move, sim, mutate) => {
+    await api('reset'); await restart(move)
+    const before = await at(`ctl-${name}-before`, sim)
     await mutate(); await api('settle')
-    const after = await shot(`ctl-${name}-after`, time)
+    const after = await shot(`ctl-${name}-after`, origin + sim)
+    assert(different(before, after), `${name} must affect final pixels`)
+    return diffCount(before, after)
+  }
+  const pairRestart = async (name, move, sim, mutate) => {
+    await api('reset'); await restart(move)
+    const before = await at(`ctl-${name}-before`, sim)
+    await mutate(); await restart(move)
+    const after = await at(`ctl-${name}-after`, sim)
     assert(different(before, after), `${name} must affect final pixels`)
     return diffCount(before, after)
   }
@@ -103,27 +133,29 @@ try {
   const set = (key, value) => () => api('set', key, value)
   for (const [key, value] of [['intensity', 0], ['playerScale', 1.25], ['bossScale', 0.75], ['platformDetail', 1], ['backgroundDetail', 1], ['beamWidth', 1], ['glow', 1], ['scanlines', 0.8],
     ['background', [0.5, 0.1, 0.5, 1]], ['panel', [0.4, 0.2, 0.1, 1]], ['player', [1, 0.2, 0.9, 1]], ['boss', [0.2, 1, 0.3, 1]], ['platform', [0.9, 0.9, 0.2, 1]], ['impact', [0.2, 0.3, 1, 1]]]) {
-    sizes[key] = await pair(key, 'beam', 1.5, 0.5, set(key, value))
+    sizes[key] = await pair(key, 'beam', BEAM, set(key, value))
   }
-  sizes.impactStrength = await pair('impactStrength', 'impact', 1.1, 0.3, set('impactStrength', 1))
-  sizes.screenShake = await pair('screenShake', 'impact', 1.1, 0.3, set('screenShake', 1))
-  sizes.projectileAmount = await pair('projectileAmount', 'projectile', 1, 0.3, set('projectileAmount', 1))
-  sizes.motion = await pair('motion', 'idle', 4, 0.5, set('motion', 0))
-  sizes.previewMove = await pair('previewMove', 'idle', 4, 1.3, set('previewMove', 'beam'))
-  sizes.previewCombat = await pair('previewCombat', 'beam', 1.5, 0.5, set('previewCombat', false))
+  sizes.impactStrength = await pair('impactStrength', 'impact', CRITICAL, set('impactStrength', 1))
+  sizes.screenShake = await pair('screenShake', 'impact', CRITICAL, set('screenShake', 1))
+  sizes.projectileAmount = await pairRestart('projectileAmount', 'projectile', VOLLEY, set('projectileAmount', 1))
+  sizes.motion = await pair('motion', 'idle', 0.5, set('motion', 0))
+  sizes.previewCombat = await pair('previewCombat', 'beam', BEAM, set('previewCombat', false))
+  // Preview Move: two different scripts at the same simulated time.
+  await api('reset'); await restart('idle'); const idleShot = await at('ctl-previewMove-before', BEAM)
+  await restart('beam'); const beamShot = await at('ctl-previewMove-after', BEAM)
+  assert(different(idleShot, beamShot), 'previewMove must affect final pixels'); sizes.previewMove = diffCount(idleShot, beamShot)
   // Scale extremes in the counter pose (player hop and shield) and with mixed characters; the sockets must stay on the characters.
-  await api('reset'); await api('set', 'previewMove', 'counter')
-  await api('set', 'playerScale', 0.75); await shot('scale-min-counter', await next(1.2, 0.45)); await api('set', 'playerScale', 1.25); await shot('scale-max-counter', await next(1.2, 0.45))
-  await api('reset'); await api('set', 'previewMove', 'beam'); await api('set', 'playerScale', 0.75); await api('set', 'bossScale', 1.2); await shot('scale-min-player-max-boss', await next(1.5, 0.5))
-  await api('set', 'playerScale', 1.25); await api('set', 'bossScale', 0.75); await shot('scale-max-player-min-boss', await next(1.5, 0.5))
+  await api('reset'); await restart('counter')
+  await api('set', 'playerScale', 0.75); await at('scale-min-counter', 0.3); await api('set', 'playerScale', 1.25); await shot('scale-max-counter', origin + 0.3)
+  await api('reset'); await restart('beam'); await api('set', 'playerScale', 0.75); await api('set', 'bossScale', 1.2); await at('scale-min-player-max-boss', BEAM)
+  await api('set', 'playerScale', 1.25); await api('set', 'bossScale', 0.75); await shot('scale-max-player-min-boss', origin + BEAM)
   await writeFile(path.join(output, 'control-pixel-differences.json'), JSON.stringify(sizes, null, 2))
 
   // 5. The reserved permissions are stored but change nothing (same demo time, only the permissions differ).
-  await api('reset'); await api('set', 'previewMove', 'beam')
-  const permTime = await next(1.5, 0.5)
-  const permBase = await shot('perm-base', permTime)
+  await api('reset'); await restart('beam')
+  const permBase = await at('perm-base', BEAM)
   await api('set', 'bpmSync', false); await api('set', 'autoPerformance', true)
-  assert(!different(permBase, await shot('perm-changed', permTime)), 'BPM Sync and Auto Performance must not change the preview yet')
+  assert(!different(permBase, await shot('perm-changed', origin + BEAM)), 'BPM Sync and Auto Performance must not change the preview yet')
   assert.match(await api('saved'), /final-boss-auto-performance/)
   await api('reset')
 
@@ -141,5 +173,5 @@ try {
   const final = await api('dispose')
   assert.equal(final.resources.activeLeaseCount, 0, 'GPU leases must be released'); assert.deepEqual(errors, [])
   await writeFile(path.join(output, 'lifecycle.json'), JSON.stringify({ final, neutralBytes: neutral.length, failedRequests }, null, 2))
-  console.log(`FINAL BOSS phase 1 captures: ${output}`)
+  console.log(`FINAL BOSS phase 2 captures: ${output}`)
 } finally { await browser?.close(); server.kill() }

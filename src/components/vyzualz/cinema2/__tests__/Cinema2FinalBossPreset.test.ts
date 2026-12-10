@@ -9,7 +9,7 @@ import { CINEMA2_FINAL_BOSS_PRESET_ID, CINEMA2_FINAL_BOSS_PRESET_MANIFEST as man
 import { validateCinema2PresetAuthoringConventions } from '../presets/Cinema2PresetAuthoring'
 import { cinema2NativePresetRegistry } from '../presets/Cinema2PresetRegistry'
 
-describe('FINAL BOSS preset (phase 1)', () => {
+describe('FINAL BOSS preset', () => {
   it('has the approved identity and registers once in the first-party catalog as a reference entry', () => {
     expect(String(CINEMA2_FINAL_BOSS_PRESET_ID)).toBe('drmvyz.cinema2.final-boss')
     expect(manifest.metadata.name).toBe('FINAL BOSS')
@@ -77,7 +77,7 @@ describe('FINAL BOSS preset (phase 1)', () => {
     expect(parameter('autoPerformance').defaultValue).toBe(false)
     expect([parameter('playerScale').min, parameter('playerScale').max]).toEqual([0.75, 1.25])
     expect([parameter('bossScale').min, parameter('bossScale').max]).toEqual([0.75, 1.2])
-    expect(parameter('previewMove').options!.map(option => option.value)).toEqual(['cycle', 'idle', 'beam', 'projectile', 'counter', 'impact'])
+    expect(parameter('previewMove').options!.map(option => option.value)).toEqual(['cycle', 'idle', 'beam', 'projectile', 'counter', 'impact', 'defeat'])
     const reserved = ['bpmSync', 'autoPerformance'].map(name => parameter(name).description)
     for (const description of reserved) expect(description).toMatch(/no effect yet/)
     expect(cinema2StableId<Cinema2ParameterId>('final-boss-motion')).toBe(parameter('motion').id)

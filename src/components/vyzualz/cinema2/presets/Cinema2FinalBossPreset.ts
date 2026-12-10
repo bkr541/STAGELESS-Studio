@@ -55,7 +55,7 @@ const parameters: readonly Cinema2ParameterManifest[] = [
   CINEMA2_QUALITY_MODE_PARAMETER,
   slider('intensity', 'Master Intensity', 'master-controls', 'Playback', 1, 'Brightness of the beams, lights and glows. The characters and arena stay readable at zero.'),
   slider('motion', 'Motion', 'master-controls', 'Playback', 2, `How far the preview moves: bob, hop, recoil, armor rotation and impact kick. Zero holds the baseline pose.${PREVIEW_ONLY}`),
-  toggle('previewCombat', 'Preview Combat', 'master-controls', 'Playback', 3, true, `Plays the four-second placeholder combat loop. Off shows the neutral, static composition.${PREVIEW_ONLY}`),
+  toggle('previewCombat', 'Preview Combat', 'master-controls', 'Playback', 3, true, `Plays a scripted, music-free battle through the encounter model: beams, volleys, counters, criticals, a finisher and a reset. Off shows the neutral, static composition.${PREVIEW_ONLY}`),
   toggle('bpmSync', 'BPM Sync', 'master-controls', 'Playback', 4, true, `Standard permission.${RESERVED}`),
   toggle('autoPerformance', 'Auto Performance', 'master-controls', 'Playback', 5, false, `Standard permission.${RESERVED}`),
   slider('playerScale', 'Player Scale', 'design', 'Characters', 1, 'Size of the robot about its platform contact point. The cannon and beam follow it.'),
@@ -63,11 +63,11 @@ const parameters: readonly Cinema2ParameterManifest[] = [
   slider('platformDetail', 'Platform Detail', 'design', 'Arena', 1, 'Seams, braces and indicator brightness on the two platforms.'),
   slider('backgroundDetail', 'Background Detail', 'design', 'Arena', 2, 'How many tower windows and lines are lit, and the heat above the lava line.'),
   {
-    ...base('previewMove', 'Preview Move', 'design', 'Preview', 1, `Shows one placeholder move on repeat, or the whole four-second cycle. A pose study, not a pattern.${PREVIEW_ONLY}`),
+    ...base('previewMove', 'Preview Move', 'design', 'Preview', 1, `Repeats one scripted mechanic, or plays the whole battle from full armor to defeat and reset. Synthetic commands, not a pattern.${PREVIEW_ONLY}`),
     type: 'enum', defaultValue: FINAL_BOSS_DEFAULT_PREVIEW_MOVE, options: FINAL_BOSS_PREVIEW_MOVES.map(move => ({ value: move.value, label: move.label })),
   },
-  slider('beamWidth', 'Beam Width', 'design', 'Preview', 2, `Thickness of the placeholder beams.${PREVIEW_ONLY}`),
-  slider('projectileAmount', 'Projectile Amount', 'design', 'Preview', 3, `How many decorative diamonds fly in the projectile move, from one to six.${PREVIEW_ONLY}`),
+  slider('beamWidth', 'Beam Width', 'design', 'Preview', 2, `Thickness of the beams; a critical is thicker still.${PREVIEW_ONLY}`),
+  slider('projectileAmount', 'Projectile Amount', 'design', 'Preview', 3, `How many diamonds each volley fires, from one to three. Each landed diamond takes 4 HP.${PREVIEW_ONLY}`),
   slider('glow', 'Glow', 'effects', 'Impact', 1, 'Soft light around the beams, the boss core and the muzzle. Zero leaves hard edges only.'),
   slider('impactStrength', 'Impact Strength', 'effects', 'Impact', 2, 'Size and brightness of the impact ring and shards.'),
   slider('screenShake', 'Screen Shake', 'effects', 'Impact', 3, 'Small bounded shake of the arena on an impact. Zero holds the arena still.'),
@@ -83,17 +83,17 @@ const parameters: readonly Cinema2ParameterManifest[] = [
 const bindings = Object.fromEntries(FINAL_BOSS_MODULE_PARAMETERS.map(name => [name, cinema2Ref(finalBossParameterId(name))]))
 const moduleDefaults = Object.fromEntries(FINAL_BOSS_MODULE_PARAMETERS.map(name => [name, parameters.find(parameter => parameter.id === finalBossParameterId(name))!.defaultValue!]))
 
-/** Phase 1 manifest. Revision 1; increment it whenever a later phase changes authored behavior. */
+/** Manifest. Revision 1 was the Phase 1 pose preview; revision 2 drives the picture from the Phase 2 encounter model. Increment it whenever a later phase changes authored behavior. */
 const AUTHORED_MANIFEST: Cinema2NativePresetManifest = {
   schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID,
   schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,
   id: CINEMA2_FINAL_BOSS_PRESET_ID,
-  revision: 1,
+  revision: 2,
   metadata: {
     name: 'FINAL BOSS',
     author: 'STAGELESS',
     category: 'Arcade',
-    description: 'A 2D arcade boss arena: a small cyan robot on a platform faces a hexagonal red boss with six armor plates. Phase 1 preview with a placeholder combat loop.',
+    description: 'A 2D arcade boss arena: a small cyan robot on a platform faces a hexagonal red boss with six armor plates. Phase 2 preview: a scripted, deterministic battle with synthetic commands.',
     tags: ['2d', 'arcade', 'procedural', 'character', 'preview'],
   },
   capabilities: [

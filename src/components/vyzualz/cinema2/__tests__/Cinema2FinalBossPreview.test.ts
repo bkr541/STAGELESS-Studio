@@ -2,98 +2,115 @@ import { describe, expect, it } from 'vitest'
 import {
   FINAL_BOSS_ARTBOARD,
   FINAL_BOSS_CONTROL_RANGES,
+  FINAL_BOSS_NEUTRAL_POSE,
   FINAL_BOSS_PREVIEW_MOVES,
   fitFinalBossArtboard,
   readFinalBossColor,
   readFinalBossControls,
-  type FinalBossControls,
   type FinalBossPreviewMove,
 } from '../modules/finalBoss/FinalBossDomain'
-import {
-  FINAL_BOSS_MAX_PROJECTILES,
-  FINAL_BOSS_NEUTRAL_POSE,
-  FINAL_BOSS_PREVIEW_LOOP_SEC,
-  finalBossProjectileCount,
-  sampleFinalBossPreview,
-} from '../modules/finalBoss/FinalBossPreview'
+import { FINAL_BOSS_STEP_SEC, type FinalBossLayout } from '../modules/finalBoss/FinalBossCombat'
+import { FinalBossEncounter } from '../modules/finalBoss/FinalBossEncounter'
+import { FinalBossPreviewDriver, finalBossPreviewScript } from '../modules/finalBoss/FinalBossPreview'
 
-const controls = (patch: Partial<FinalBossControls> = {}): FinalBossControls => readFinalBossControls(name => ({ ...patch } as Record<string, unknown>)[name]) && ({
-  ...readFinalBossControls(() => undefined), ...patch,
-})
-const at = (time: number, patch: Partial<FinalBossControls> = {}) => sampleFinalBossPreview(time, controls(patch))
+const LAYOUT: FinalBossLayout = { playerScale: 1, bossScale: 1, motion: 1 }
+const MOVES = FINAL_BOSS_PREVIEW_MOVES.map(move => move.value) as FinalBossPreviewMove[]
 
-describe('FINAL BOSS placeholder combat loop', () => {
-  it('follows the four-second timeline: idle, charge, beam, impact ring, settle, diamonds', () => {
-    expect(FINAL_BOSS_PREVIEW_LOOP_SEC).toBe(4)
-    const idle = at(0.4)
-    expect(idle.beam).toBe(0); expect(idle.charge).toBe(0); expect(idle.ring).toBe(-1)
-    expect(at(1.1).charge).toBeGreaterThan(0.6)
-    expect(at(1.1).beam).toBe(0)
-    expect(at(1.3).beam).toBeGreaterThan(0.9)
-    expect(at(1.3).ring).toBe(-1)
-    const ring = at(1.7)
-    expect(ring.ring).toBeGreaterThan(0); expect(ring.ring).toBeLessThan(1)
-    expect(ring.beam).toBe(0)
-    expect(at(2.3).ring).toBe(-1); expect(at(2.3).beam).toBe(0)
-    expect(at(2.9).projectiles.filter(value => value >= 0).length).toBeGreaterThan(0)
-    expect(at(3.7).projectiles.every(value => value === -1)).toBe(true)
-  })
+/** Plays a preview move through a real encounter for `seconds` and records what it did. */
+function run(move: FinalBossPreviewMove, seconds: number, volley = 0.5) {
+  const encounter = new FinalBossEncounter()
+  const driver = new FinalBossPreviewDriver(move)
+  driver.volley = volley
+  const stages = new Set<string>()
+  const phases = new Set<string>()
+  let minHp = 100
+  let epochs = 0
+  for (let index = 0; index < seconds / FINAL_BOSS_STEP_SEC; index += 1) {
+    const snapshot = encounter.advance(FINAL_BOSS_STEP_SEC, LAYOUT, driver.commandsUntil(encounter.simTime + FINAL_BOSS_STEP_SEC + 0.05))
+    stages.add(snapshot.armorStage)
+    phases.add(snapshot.phase)
+    minHp = Math.min(minHp, snapshot.bossHp)
+    epochs = snapshot.epoch
+  }
+  return { encounter, stages, phases, minHp, epochs }
+}
 
-  it('repeats exactly every loop and is a pure function of time and controls', () => {
-    const numbers = (pose: ReturnType<typeof at>) => [pose.bob, pose.lift, pose.charge, pose.recoil, pose.beam, pose.counter, pose.ring, pose.counterRing, pose.bossGlow, pose.plateGlow, pose.plateKick, pose.plateAngle, pose.plateWobble, pose.pillarLit, pose.impact, ...pose.projectiles]
-    for (const time of [0.2, 1.3, 1.7, 2.9, 3.4]) {
-      numbers(at(time + FINAL_BOSS_PREVIEW_LOOP_SEC)).forEach((value, index) => expect(value).toBeCloseTo(numbers(at(time))[index]!, 9))
+describe('FINAL BOSS scripted preview (synthetic commands, no music)', () => {
+  it('offers every move as a script except Idle, and every script ends in a loop the encounter can repeat', () => {
+    expect(MOVES).toEqual(['cycle', 'idle', 'beam', 'projectile', 'counter', 'impact', 'defeat'])
+    expect(finalBossPreviewScript('idle')).toBeNull()
+    for (const move of MOVES.filter(value => value !== 'idle')) {
+      const script = finalBossPreviewScript(move)!
+      expect(script.loopSec).toBeGreaterThan(0)
+      expect(script.steps.length).toBeGreaterThan(0)
+      expect(script.steps.every(entry => entry.atSec > 0 && entry.atSec < script.loopSec)).toBe(true)
+      expect([...script.steps].sort((a, b) => a.atSec - b.atSec)).toEqual(script.steps)
     }
-    expect(at(1.3)).toEqual(at(1.3))
   })
 
-  it('shows the neutral, static composition with Preview Combat off', () => {
-    for (const time of [0, 1.3, 1.7, 2.9]) expect(at(time, { previewCombat: false })).toBe(FINAL_BOSS_NEUTRAL_POSE)
+  it('hands out each command exactly once, in order, with stable ids, however the time window is cut', () => {
+    const whole = new FinalBossPreviewDriver('cycle').commandsUntil(30)
+    const pieces = new FinalBossPreviewDriver('cycle')
+    const collected = [] as typeof whole[number][]
+    for (let time = 0.03; time < 30.03; time += 0.03) collected.push(...pieces.commandsUntil(time))
+    expect(collected).toEqual(whole)
+    expect(new Set(whole.map(command => command.id)).size).toBe(whole.length)
+    expect(whole.map(command => command.atSec)).toEqual([...whole.map(command => command.atSec)].sort((a, b) => a - b))
+    expect(whole[0]).toMatchObject({ id: 'cycle:0:0', kind: 'player-beam', atSec: 0.5 })
+    expect(new FinalBossPreviewDriver('cycle').commandsUntil(0)).toEqual([])
+    expect(new FinalBossPreviewDriver('idle').commandsUntil(99)).toEqual([])
   })
 
-  it('holds the baseline body pose at Motion zero while the effects keep their timing', () => {
-    for (const time of [0.4, 1.3, 1.7, 3.2]) {
-      const pose = at(time, { motion: 0 })
-      expect(pose.bob).toBe(0); expect(pose.plateAngle).toBe(0); expect(pose.plateWobble).toBe(0)
-      expect(pose.recoil).toBe(0); expect(pose.plateKick).toBe(0); expect(pose.lift).toBe(0)
+  it('applies Projectile Amount to the volleys that have not been issued yet', () => {
+    const driver = new FinalBossPreviewDriver('projectile')
+    driver.volley = 0
+    expect(driver.commandsUntil(0.2).find(command => command.kind === 'player-projectile')?.strength).toBe(0)
+    driver.volley = 1
+    expect(driver.commandsUntil(1.7).find(command => command.kind === 'player-projectile')?.strength).toBe(1)
+  })
+
+  it('walks the full cycle through every armor stage to a defeat and a reset, for the smallest and the largest volley', () => {
+    for (const volley of [0, 0.5, 1]) {
+      const result = run('cycle', 28, volley)
+      expect([...result.stages].sort()).toEqual(['critical', 'exposed', 'full'])
+      expect(result.phases.has('defeated')).toBe(true)
+      expect(result.phases.has('resetting')).toBe(true)
+      expect(result.minHp).toBe(0)
+      expect(result.epochs).toBe(2)
     }
-    expect(at(1.3, { motion: 0 }).beam).toBeGreaterThan(0.9)
-    expect(Math.abs(at(0.6, { motion: 1 }).bob)).toBeGreaterThan(0)
   })
 
-  it('isolates each Preview Move and repeats it', () => {
-    const idle = (time: number) => at(time, { previewMove: 'idle' })
-    for (const time of [0.2, 1.3, 2.9]) { const pose = idle(time); expect(pose.beam + pose.charge + pose.counter).toBe(0); expect(pose.ring).toBe(-1) }
-    expect(at(0.5, { previewMove: 'beam' }).beam).toBeGreaterThan(0.9)
-    const move = (time: number) => { const { beam, charge, ring, recoil, plateKick } = at(time, { previewMove: 'beam' }); return { beam, charge, ring, recoil, plateKick } }
-    expect(move(0.5 + 1.5)).toEqual(move(0.5))
-    expect(at(0.2, { previewMove: 'projectile' }).projectiles.some(value => value >= 0)).toBe(true)
-    expect(at(0.45, { previewMove: 'counter' }).counter).toBeGreaterThan(0.9)
-    expect(at(0.45, { previewMove: 'counter' }).beam).toBe(0)
-    expect(at(0.6, { previewMove: 'counter' }).counterRing).toBeGreaterThanOrEqual(0)
-    const impact = at(0.4, { previewMove: 'impact' })
-    expect(impact.ring).toBeGreaterThan(0); expect(impact.beam).toBe(0); expect(impact.plateKick).toBeGreaterThan(0)
-  })
-
-  it('sizes the diamond volley from Projectile Amount: one at zero, three by default, six at full', () => {
-    expect(finalBossProjectileCount(0)).toBe(1)
-    expect(finalBossProjectileCount(FINAL_BOSS_CONTROL_RANGES.projectileAmount.default)).toBe(3)
-    expect(finalBossProjectileCount(1)).toBe(FINAL_BOSS_MAX_PROJECTILES)
-    const inFlight = (amount: number) => at(0.3, { previewMove: 'projectile', projectileAmount: amount }).projectiles.filter(value => value >= 0).length
-    expect(inFlight(0)).toBeLessThanOrEqual(1)
-    expect(inFlight(1)).toBeGreaterThan(inFlight(0))
-  })
-
-  it('stays finite and inside its bounds for every move across a long sweep, including bad time values', () => {
-    const moves = FINAL_BOSS_PREVIEW_MOVES.map(move => move.value as FinalBossPreviewMove)
-    for (const previewMove of moves) for (let step = 0; step < 4800; step += 7) {
-      const pose = at(step / 100, { previewMove, motion: 1, projectileAmount: 1 })
-      for (const value of [pose.bob, pose.lift, pose.charge, pose.recoil, pose.beam, pose.counter, pose.ring, pose.counterRing, pose.bossGlow, pose.plateGlow, pose.plateKick, pose.plateAngle, pose.plateWobble, pose.pillarLit, pose.impact, ...pose.projectiles]) {
-        expect(Number.isFinite(value)).toBe(true)
-      }
-      for (const value of [pose.charge, pose.recoil, pose.beam, pose.counter, pose.bossGlow, pose.plateGlow, pose.pillarLit, pose.impact]) { expect(value).toBeGreaterThanOrEqual(0); expect(value).toBeLessThanOrEqual(1.0001) }
+  it('repeats each isolated move without ever running the boss out of health', () => {
+    for (const move of ['beam', 'projectile', 'counter', 'impact'] as const) {
+      const result = run(move, 12)
+      expect(result.minHp, move).toBeGreaterThanOrEqual(76)
+      expect(result.phases.has('defeated'), move).toBe(false)
     }
-    for (const bad of [Number.NaN, -3, Number.POSITIVE_INFINITY]) expect(Number.isFinite(at(bad).bob)).toBe(true)
+    const defeat = run('defeat', 17)
+    expect(defeat.phases.has('defeated')).toBe(true); expect(defeat.stages.has('exposed')).toBe(true); expect(defeat.epochs).toBe(2)
+  })
+
+  it('keeps Idle breathing with no attacks, and Motion zero holds the body still', () => {
+    const encounter = new FinalBossEncounter()
+    const bobs = new Set<number>()
+    for (let index = 0; index < 240; index += 1) {
+      const snapshot = encounter.advance(FINAL_BOSS_STEP_SEC, LAYOUT, new FinalBossPreviewDriver('idle').commandsUntil(1))
+      bobs.add(snapshot.pose.bob)
+      expect(snapshot).toMatchObject({ bossHp: 100, phase: 'ready' })
+    }
+    expect(bobs.size).toBeGreaterThan(10)
+    const still = new FinalBossEncounter()
+    for (let index = 0; index < 240; index += 1) {
+      const { pose } = still.advance(FINAL_BOSS_STEP_SEC, { ...LAYOUT, motion: 0 })
+      expect([pose.bob, pose.plateAngle, pose.plateWobble, pose.lift, pose.recoil, pose.plateKick]).toEqual([0, 0, 0, 0, 0, 0])
+    }
+  })
+
+  it('has a neutral, static pose for Preview Combat off', () => {
+    expect(FINAL_BOSS_NEUTRAL_POSE).toMatchObject({ beam: 0, counter: 0, ring: -1, counterRing: -1, armor: 0, defeat: 0, bob: 0, lift: 0, plateKick: 0 })
+    expect(FINAL_BOSS_NEUTRAL_POSE.projectiles.every(value => value === -1)).toBe(true)
+    expect(FINAL_BOSS_NEUTRAL_POSE.particles.every(value => value === 0)).toBe(true)
+    expect([FINAL_BOSS_NEUTRAL_POSE.nozzleX, FINAL_BOSS_NEUTRAL_POSE.nozzleY]).toEqual([433, 618])
   })
 })
 
