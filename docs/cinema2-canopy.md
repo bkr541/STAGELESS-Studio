@@ -33,3 +33,12 @@ confirmed visible idle, playing and Performance-mode output with zero GL errors
 and no failed modules/effects. Evidence is ignored under
 `artifacts/cinema2-canopy-render-fix/`. This verifies rendering recovery, not the
 broader VAULT visual-acceptance gate above. No runtime assets were changed.
+
+## Full-height wall media, drone flight and brighter lighting — 2026-12-10
+
+Revision 4, from review note n_mxh23dshhgk. No human visual acceptance is claimed.
+
+- **Wall media:** the recessed media surface (`CANOPY_KIND.screen`) now runs the full height of the cladding, from y 0.45 to 8.55 (`VAULT_MEDIA_MIN_Y/MAX_Y` in `Cinema2CanopyLayout.ts`), instead of stopping at y 4.5. The shader's panorama mapping and Media Fit aspect use the same constants, so a panorama now spans the whole wall.
+- **Camera:** a new Camera Flight control (Drone Flight by default, or Fixed View for the original composition) selects the rig. Drone Flight is a 96-second looping spline through 15 authored waypoints: along the floor and walls, a rising spiral, up through the aperture, among the vault ribs above the panels, back down through the aperture and home. The camera is clamped to a chamber-sized safety box. Camera Motion still scales the handheld drift and banking on top of the flight; it no longer implies the camera is otherwise static.
+- **Lighting:** diffuser emission in the shader is about 1.6× stronger (2.7 → 4.4, cap 1.5 → 1.8), Master Intensity defaults to 0.9 (was 0.78), Bloom Amount to 0.45 (was 0.2, range now 0–0.9) with threshold 0.8, spread 0.55 and clampMax 16, and wall media is added at 0.8 (was 0.65). These were tuned against the Mainframe preset by eye, not matched numerically.
+- **Validated:** Canopy unit tests (preset, geometry, audio, native rendering; 72 tests) and type-check. One real-renderer pass with a test image on the wall showed the image reaching the dome base, the drone path from several heights including above the rails and looking up through the aperture, and no console errors. Not checked: Low quality, the exact path timing against a real track, whether any waypoint clips a rail at non-default Aperture Size or Vault Depth values.

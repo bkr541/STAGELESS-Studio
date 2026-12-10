@@ -53,7 +53,7 @@ describe('Cinema 2.0 CANOPY preset', () => {
         'Motion: Chase Amount', 'Motion: Chase Speed', 'Motion: Chase Contrast', 'Motion: Symmetry', 'Motion: Transition Smoothness',
         'Screen Media: Media Fit', 'Screen Media: Pool Trigger',
       ])
-      expect(labels('effects')).toEqual(['Lighting: Idle Glow', 'Lighting: Accent Strength', 'Lighting: Bloom Amount', 'Lighting: Environmental Light Spill', 'Camera: Camera Motion'])
+      expect(labels('effects')).toEqual(['Lighting: Idle Glow', 'Lighting: Accent Strength', 'Lighting: Bloom Amount', 'Lighting: Environmental Light Spill', 'Camera: Camera Flight', 'Camera: Camera Motion'])
       expect(labels('palette')).toEqual(['Roles: Environment', 'Roles: Primary Lighting', 'Roles: Secondary Lighting', 'Roles: Accent Lighting', 'Roles: Architectural Steel'])
     })
   })
@@ -130,14 +130,31 @@ describe('Cinema 2.0 CANOPY preset', () => {
       const [bloom] = manifest.effects!
       expect(bloom!.typeId).toBe(CINEMA2_HDR_BLOOM_EFFECT_TYPE_ID)
       expect(bloom!.parameterBindings).toEqual({ intensity: { $ref: P.bloom } })
-      expect(manifest.cameras![0]!.controls).toEqual({ motionAmount: { $ref: P.cameraMotion } })
+      expect(manifest.cameras![0]!.controls).toEqual({ motionAmount: { $ref: P.cameraMotion }, rigMode: { $ref: P.cameraFlight } })
       expect(parameters.find(parameter => parameter.id === P.cameraMotion)).toMatchObject({ defaultValue: .35, min: 0, max: 1 })
     })
 
     it('keeps shared camera authority and every rod light inside the shader', () => {
       expect(manifest.lighting?.lights ?? []).toHaveLength(0)
       expect(CINEMA2_SHARED_LIGHT_LIMIT).toBeGreaterThanOrEqual(0)
-      expect(manifest.cameras![0]!.rig).toEqual({ kind: 'static' })
+      expect(manifest.cameras![0]!.rigVariants!.fixed).toEqual({ kind: 'static' })
+    })
+
+    it('flies a drone loop that stays inside the chamber, passes up through the aperture and returns to the opening view', () => {
+      const camera = manifest.cameras![0]!, rig = camera.rig as { kind: string; points: { position: readonly number[]; target: readonly number[]; fovDegrees: number }[]; loop: boolean }
+      expect(rig.kind).toBe('path'); expect(rig.loop).toBe(true)
+      expect(camera.rigVariants!.drone).toEqual(camera.rig)
+      expect(parameters.find(parameter => parameter.id === P.cameraFlight)).toMatchObject({ type: 'enum', defaultValue: 'drone' })
+      const { minPosition, maxPosition, minFovDegrees, maxFovDegrees } = camera.safety!
+      for (const point of rig.points) {
+        point.position.forEach((value, axis) => { expect(value).toBeGreaterThanOrEqual(minPosition![axis]!); expect(value).toBeLessThanOrEqual(maxPosition![axis]!) })
+        expect(Math.hypot(point.position[0]!, point.position[2]! + 3)).toBeLessThan(10.5)
+        expect(point.fovDegrees).toBeGreaterThanOrEqual(minFovDegrees!); expect(point.fovDegrees).toBeLessThanOrEqual(maxFovDegrees!)
+      }
+      const heights = rig.points.map(point => point.position[1]!)
+      expect(Math.min(...heights)).toBeLessThan(2); expect(Math.max(...heights)).toBeGreaterThan(10)
+      // Every point that is above the rails (y > 5) and inside the aperture radius is near the axis, so the climb never clips the collar.
+      for (const point of rig.points) if (point.position[1]! > 5 && point.position[1]! < 9) expect(Math.hypot(point.position[0]!, point.position[2]! + 3)).toBeLessThan(1.6)
     })
 
     it('chains a depth-bearing scene pass into bloom and then the finish', () => {

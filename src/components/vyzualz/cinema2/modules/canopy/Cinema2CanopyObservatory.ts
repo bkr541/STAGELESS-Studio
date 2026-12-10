@@ -1,9 +1,9 @@
 /** Fixed chamber and an independent vaulted roof. Historical import path is retained. */
 import { CANOPY_CENTER_Z, CANOPY_PANEL_COUNT } from './Cinema2CanopyDomain'
-import { CANOPY_INSTANCE_FLOATS, CANOPY_KIND, VAULT_DOME_BASE, VAULT_MOUNT_RADIUS, VAULT_MOUNT_Y, VAULT_WALL_RADIUS, VAULT_WALL_SECTORS, vaultBar, vaultDome, vaultRadial, type VaultPoint } from './Cinema2CanopyLayout'
+import { CANOPY_INSTANCE_FLOATS, CANOPY_KIND, VAULT_DOME_BASE, VAULT_MEDIA_MAX_Y, VAULT_MEDIA_MIN_Y, VAULT_MOUNT_RADIUS, VAULT_MOUNT_Y, VAULT_WALL_RADIUS, VAULT_WALL_SECTORS, vaultBar, vaultDome, vaultRadial, type VaultPoint } from './Cinema2CanopyLayout'
 export const CANOPY_OBSERVATORY_LIGHT_GROUPS = ['vault-crossbars', 'vault-curved-rails', 'wall-ribs', 'recessed-media'] as const
 export const CANOPY_OBSERVATORY_SCREEN_KIND = CANOPY_KIND.screen
-export const CANOPY_OBSERVATORY_SCREEN_BANDS = [{ minY: .5, maxY: 4.5 }] as const
+export const CANOPY_OBSERVATORY_SCREEN_BANDS = [{ minY: VAULT_MEDIA_MIN_Y, maxY: VAULT_MEDIA_MAX_Y }] as const
 export function buildCanopyObservatory() {
   const data: number[] = []
   const box = (x: number,y: number,z: number,w: number,h: number,d: number,yaw=0,kind: number=CANOPY_KIND.architecture) => data.push(x,y,z,kind,w,h,d,0,0,0,yaw,0)
@@ -20,8 +20,8 @@ export function buildCanopyObservatory() {
     const w=2*r*Math.tan(Math.PI/VAULT_WALL_SECTORS),p=vaultRadial(m,r,0)
     // Recessed cladding, not a luminous backdrop. Preserve the lower panorama slot.
     for(const [lo,hi] of [[0,.32],[.32,2.85],[2.85,5.6],[5.6,VAULT_DOME_BASE]] as const) box(p[0],(lo+hi)/2,p[2],w-.035,hi-lo-.045,.20,m)
-    const screen=vaultRadial(m,r-.14,2.5)
-    box(screen[0],screen[1],screen[2],w-.25,4,.045,m,CANOPY_KIND.screen)
+    const screen=vaultRadial(m,r-.14,(VAULT_MEDIA_MIN_Y+VAULT_MEDIA_MAX_Y)/2)
+    box(screen[0],screen[1],screen[2],w-.25,VAULT_MEDIA_MAX_Y-VAULT_MEDIA_MIN_Y,.045,m,CANOPY_KIND.screen)
     bar(vaultRadial(a,r-.07,.05),vaultRadial(a,r-.07,VAULT_DOME_BASE),.19,.32)
     for(const y of [.35,2.9,5.65,8.66])bar(vaultRadial(a,r-.10,y),vaultRadial(b,r-.10,y),.12,.18)
     for(let j=0;j<9;j++)bar(vaultDome(a,j*Math.PI/18,.10),vaultDome(a,(j+1)*Math.PI/18,.10),.12,.16)

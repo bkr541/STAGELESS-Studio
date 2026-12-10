@@ -12,6 +12,9 @@ export const VAULT_MOUNT_Y = 9.15
 export const VAULT_WALL_RADIUS = 11.6
 export const VAULT_DOME_BASE = 8.7
 export const VAULT_DOME_RISE = 7.8
+/** The wall media surface runs the full height of the cladding, from just above the floor trim to just under the dome eaves. */
+export const VAULT_MEDIA_MIN_Y = .45
+export const VAULT_MEDIA_MAX_Y = 8.55
 // Two rails x twelve segments x two parts, four crossbars x two parts, one center crossbar housing, and six inner collar segments.
 export const CANOPY_BOXES_PER_PANEL = 63
 export const VAULT_WALL_BOXES = VAULT_WALL_SECTORS * 2 * VAULT_WALL_SEGMENTS * 2

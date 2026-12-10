@@ -46,7 +46,7 @@ export const CINEMA2_CANOPY_PARAMETER_IDS = Object.freeze({
   mediaFit: pid('media-fit'), poolTrigger: pid('pool-trigger'),
   rows: pid('rows'), columns: pid('columns'), rowSpacing: pid('row-spacing'), columnSpacing: pid('column-spacing'), rodLength: pid('rod-length'), lengthVariation: pid('length-variation'),
   motionAmount: pid('motion-amount'), motionSpeed: pid('motion-speed'), heightRange: pid('height-range'), symmetry: pid('symmetry'),
-  idleGlow: pid('idle-glow'), accentStrength: pid('accent-strength'), bloom: pid('bloom'), cameraMotion: pid('camera-motion'),
+  idleGlow: pid('idle-glow'), accentStrength: pid('accent-strength'), bloom: pid('bloom'), cameraMotion: pid('camera-motion'), cameraFlight: pid('camera-flight'),
   background: pid('background'), primaryRods: pid('primary-rods'), secondaryRods: pid('secondary-rods'), accentHits: pid('accent-hits'), structure: pid('mounting-structure'),
 })
 const P = CINEMA2_CANOPY_PARAMETER_IDS
@@ -83,6 +83,34 @@ const vec3 = (x: number, y: number, z: number): Cinema2Vector3 => Object.freeze(
 const color = (r: number, g: number, b: number): Cinema2Color => Object.freeze([r, g, b, 1])
 const BACKGROUND = color(.035, .047, .064), PRIMARY = color(.17, .78, 1), SECONDARY = color(.62, .27, 1), ACCENT = color(.922, .961, 1), STRUCTURE = color(.12, .16, .22)
 
+/**
+ * Drone flight, authored in chamber polar coordinates (radius r from the aperture axis at z=-3, angle in degrees, height y).
+ * One lap: skim the floor and walls, spiral inward and up, rise through the aperture, circle among the vault ribs, drop back through
+ * the aperture and return to the original composition. The aperture collar is at least 1.9 from the axis, so the climb stays inside it.
+ */
+const flight = (r: number, deg: number, y: number, tr: number, tdeg: number, ty: number, fov = 77) => {
+  const point = (radius: number, degrees: number, height: number) => vec3(Math.sin(degrees * Math.PI / 180) * radius, height, -3 + Math.cos(degrees * Math.PI / 180) * radius)
+  return Object.freeze({ position: point(r, deg, y), target: point(tr, tdeg, ty), fovDegrees: fov })
+}
+export const CANOPY_DRONE_POINTS = Object.freeze([
+  flight(10.4, 0, 1.4, 0, 0, 5.9),
+  flight(9.2, 45, 1.1, 5, 115, 3.4, 80),
+  flight(8.4, 115, 1.7, 0, 0, 6.5, 80),
+  flight(7.2, 195, 2.6, 0, 0, 8.5),
+  flight(5.2, 250, 4, 0, 0, 11, 74),
+  flight(3.2, 300, 4.3, 0, 0, 13, 72),
+  flight(.7, 320, 6.2, 0, 0, 13.5, 70),
+  flight(1.2, 340, 10.5, 6, 30, 10.5, 72),
+  flight(5.6, 20, 11.8, 0, 0, 7, 76),
+  flight(8, 90, 10.6, 4, 150, 7.8, 78),
+  flight(6, 160, 12.6, 0, 0, 5, 76),
+  flight(2.6, 210, 10, 0, 0, 3, 72),
+  flight(.8, 240, 4.3, 6, 300, 2.2, 74),
+  flight(5, 290, 2.3, 10, 330, 4, 78),
+  flight(9.4, 340, 1.5, 0, 0, 5.9, 78),
+])
+const DRONE_RIG = Object.freeze({ kind: 'path' as const, points: CANOPY_DRONE_POINTS, durationSeconds: 96, loop: true })
+
 const base = Object.freeze({ section: 'Design', exposure: 'primary' as const, persistence: 'preset' as const, reset: 'authored-default' as const, modulatable: false, choreographable: false, automatable: false })
 type Parent = 'master-controls' | 'design' | 'effects'
 const float = (id: Cinema2ParameterId, label: string, description: string, defaultValue: number, min: number, max: number, step: number, parent: Parent, group: string, order: number) => Object.freeze({ ...base, id, label, description, type: 'float' as const, defaultValue, min, max, step, designParentGroup: parent, group, order })
@@ -105,7 +133,7 @@ const viewportTarget = (id: Cinema2RenderTargetId, depth = false) => Object.free
 })
 
 const CINEMA2_CANOPY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManifest> = Object.freeze({
-  schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID, schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION, id: CINEMA2_CANOPY_PRESET_ID, revision: 3,
+  schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID, schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION, id: CINEMA2_CANOPY_PRESET_ID, revision: 4,
   metadata: Object.freeze({
     name: 'CANOPY',
     description: 'VAULT: sixteen open curved LED frameworks suspended below a segmented dome, with coordinated climbing wall ribs.',
@@ -133,7 +161,7 @@ const CINEMA2_CANOPY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManif
   ]),
   parameters: Object.freeze([
     Object.freeze({ ...CINEMA2_QUALITY_MODE_PARAMETER, section: 'Design', designParentGroup: 'master-controls' as const, group: 'Quality', exposure: 'primary' as const }),
-    float(P.masterIntensity, 'Master Intensity', 'Brightness of all integrated lighting and reflected spill. Zero leaves the fixed architecture visible and unlit.', .78, 0, 1, .01, 'master-controls', 'Output', 1),
+    float(P.masterIntensity, 'Master Intensity', 'Brightness of all integrated lighting and reflected spill. Zero leaves the fixed architecture visible and unlit.', .9, 0, 1, .01, 'master-controls', 'Output', 1),
     toggle(P.bpmSync, 'BPM Sync', 'Locks lighting patterns to the shared musical clock. Off uses the authored 120 BPM fallback while retaining audio response.', true, 'master-controls', 'Timing', 2),
     toggle(P.autoPerformance, 'Auto Performance', 'The shared Mood Conductor temporarily shapes movement and lighting and chooses effective Pattern Change and Trigger. Turn off to restore saved manual settings.', false, 'master-controls', 'Performance', 3),
     Object.freeze({
@@ -181,9 +209,15 @@ const CINEMA2_CANOPY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManif
     }),
     float(P.idleGlow, 'Idle Glow', 'The light integrated channels retain without audio and between impacts.', .28, 0, .6, .01, 'effects', 'Lighting', 1),
     float(P.accentStrength, 'Accent Strength', 'Bounds additional kick, snare, downbeat and drop accents. Zero disables impact accents.', .55, 0, 1, .01, 'effects', 'Lighting', 2),
-    float(P.bloom, 'Bloom Amount', 'Controlled glow around integrated light channels. Zero disables bloom.', .2, 0, .6, .01, 'effects', 'Lighting', 3),
+    float(P.bloom, 'Bloom Amount', 'Controlled glow around integrated light channels. Zero disables bloom.', .45, 0, .9, .01, 'effects', 'Lighting', 3),
     float(P.lightSpill, 'Environmental Light Spill', 'Warm and cool directional reflections on nearby steel and the grounded floor.', .65, 0, 1, .01, 'effects', 'Lighting', 4),
-    float(P.cameraMotion, 'Camera Motion', 'Slow orbit, dolly and tilt; builds move forward and drops reveal backward. Zero locks all automatic camera movement.', .35, 0, 1, .01, 'effects', 'Camera', 5),
+    Object.freeze({
+      ...base, id: P.cameraFlight, label: 'Camera Flight', type: 'enum' as const, defaultValue: 'drone',
+      description: 'Drone Flight: the camera flies a continuous loop through the chamber (low along the floor and walls, up through the aperture, among the vault ribs and back). Fixed View holds the original composition.',
+      options: Object.freeze([{ value: 'drone', label: 'Drone Flight' }, { value: 'fixed', label: 'Fixed View' }]),
+      designParentGroup: 'effects' as const, group: 'Camera', order: 4,
+    }),
+    float(P.cameraMotion, 'Camera Motion', 'Amount of handheld drift and banking on top of the flight; builds move forward and drops reveal backward. Zero removes the drift but not the flight path.', .35, 0, 1, .01, 'effects', 'Camera', 5),
     palette(P.background, 'Environment', 'Deep blue-charcoal chamber surfaces.', BACKGROUND, 1),
     palette(P.primaryRods, 'Primary Lighting', 'Cyan LED channels and most wall ribs.', PRIMARY, 2),
     palette(P.secondaryRods, 'Secondary Lighting', 'Violet companion rails, crossbar accents and every fourth wall sector.', SECONDARY, 3),
@@ -201,7 +235,7 @@ const CINEMA2_CANOPY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManif
     id: CINEMA2_CANOPY_MODULE_ID, typeId: CINEMA2_CANOPY_NATIVE_MODULE_TYPE_ID, version: 1, enabled: true,
     media: Object.freeze({ wallMedia: cinema2Ref(CINEMA2_CANOPY_MEDIA_SLOT) }),
     parameters: Object.freeze({
-      masterIntensity: 0.78, bpmSync: true, autoPerformance: false, pattern: CANOPY_DEFAULT_PATTERN, patternChange: false, trigger: 'bar4',
+      masterIntensity: 0.9, bpmSync: true, autoPerformance: false, pattern: CANOPY_DEFAULT_PATTERN, patternChange: false, trigger: 'bar4',
       mediaFit: 'cover', poolTrigger: 'bar4',
       apertureSize: CANOPY_DEFAULT_STRUCTURE.apertureSize, panelInclination: CANOPY_DEFAULT_STRUCTURE.panelInclination, transitionSmoothness: .5, lightSpill: .65, environmentColor: BACKGROUND, qualityMode: 'auto',
       motionAmount: 0.55, motionSpeed: 1, heightRange: 0.6, symmetry: true, idleGlow: 0.28, accentStrength: 0.55,
@@ -283,17 +317,21 @@ const CINEMA2_CANOPY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManif
     far: 100,
     transform: Object.freeze({ position: vec3(.45, 1.4, 7.8) }),
     target: vec3(0, 5.9, -3.4),
-    rig: Object.freeze({ kind: 'static' as const }),
-    // Camera Motion scales a slow drift and bank (0 = locked off). It is the only camera movement CANOPY has.
+    rig: DRONE_RIG,
+    rigVariants: Object.freeze({ drone: DRONE_RIG, fixed: Object.freeze({ kind: 'static' as const }) }),
+    // Camera Flight picks the path; Camera Motion scales the slow drift and bank added on top of it.
     motion: cinema2CinematicMotion('gentle', {
+      splinePath: true,
       overrides: Object.freeze({ drift: Object.freeze({ position: 0.5, target: 0.15, rollDegrees: 0.3, fovDegrees: 0.8, speed: 0.06 }) }),
     }),
-    controls: Object.freeze({ motionAmount: cinema2Ref(P.cameraMotion) }),
+    controls: Object.freeze({ motionAmount: cinema2Ref(P.cameraMotion), rigMode: cinema2Ref(P.cameraFlight) }),
     safety: Object.freeze({
       maxPositionOffset: vec3(.8, .35, 1.2),
       maxTargetOffset: vec3(0.3, 0.2, 0.3),
-      minFovDegrees: 73,
-      maxFovDegrees: 82,
+      // The drone stays inside the chamber (wall radius 11.4 about z=-3) and below the dome crown.
+      minPosition: vec3(-10.6, .45, -13.6), maxPosition: vec3(10.6, 14.5, 7.9),
+      minFovDegrees: 66,
+      maxFovDegrees: 84,
     }),
   })]),
   environment: Object.freeze({
@@ -304,7 +342,7 @@ const CINEMA2_CANOPY_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManif
   effects: Object.freeze([
     Object.freeze({
       id: BLOOM, typeId: CINEMA2_HDR_BLOOM_EFFECT_TYPE_ID, version: 1, enabled: true, order: 0, scope: 'output' as const,
-      parameters: Object.freeze({ mix: 1, threshold: 0.55, knee: 0.4, intensity: 0.2, spread: 0.45, levels: 5, clampMax: 12 }),
+      parameters: Object.freeze({ mix: 1, threshold: 0.8, knee: 0.4, intensity: 0.45, spread: 0.55, levels: 5, clampMax: 16 }),
       parameterBindings: Object.freeze({ intensity: cinema2Ref(P.bloom) }),
     }),
     // A light finish: tone curve for the HDR panels, a touch of contrast and vignette. It has no control of its own.

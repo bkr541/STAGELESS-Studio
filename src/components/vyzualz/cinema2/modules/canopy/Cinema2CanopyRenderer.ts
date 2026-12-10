@@ -2,9 +2,9 @@ import { ShaderCompiler } from '../../../react/shaders/runtime/ShaderCompiler'
 import { ShaderProgram } from '../../../react/shaders/runtime/ShaderProgram'
 import { assertCinema2NoGlErrors } from '../../runtime/Cinema2GpuValidation'
 import type { Cinema2ManagedMediaResource, Cinema2MediaFit } from '../../media/Cinema2MediaSlotRuntime'
-import { CANOPY_INSTANCE_FLOATS, CANOPY_MAX_BOX_INSTANCES, CANOPY_MAX_INSTANCES } from './Cinema2CanopyLayout'
+import { CANOPY_INSTANCE_FLOATS, CANOPY_MAX_BOX_INSTANCES, CANOPY_MAX_INSTANCES, VAULT_MEDIA_MAX_Y, VAULT_MEDIA_MIN_Y } from './Cinema2CanopyLayout'
 import { buildCanopyObservatory, buildCanopyVaultRoof } from './Cinema2CanopyObservatory'
-const WALL_ASPECT = 2 * Math.PI * 11.4 / 4
+const WALL_ASPECT = 2 * Math.PI * 11.4 / (VAULT_MEDIA_MAX_Y - VAULT_MEDIA_MIN_Y)
 export const CANOPY_HDR_GAIN = 3.8
 export const CANOPY_DEPTH_FADE = .012
 const VERTEX_SOURCE = `#version 300 es
@@ -64,7 +64,7 @@ void main(){
   if(v_kind==3. || v_kind==10.){
     vec3 core=mix(lamp,u_accentColor,.24+v_accent*.22);
     // Controlled HDR. A diffuser retains its bank hue, including at impact peaks.
-    outColor=vec4((u_structure*.07+core*min(v_emission,1.5)*2.7)*fade,1.);
+    outColor=vec4((u_structure*.07+core*min(v_emission,1.8)*4.4)*fade,1.);
     return;
   }
   float facing=max(0.,dot(n,v));
@@ -123,11 +123,11 @@ void main(){
     steel+=mix(u_primary,u_secondary,bank)*trace*u_wallLights[wi].w*u_lightSpill*(.12+.22*rim)*(1.-seam*.8);
   }
   if(v_kind==6. && u_hasWallMedia){
-    vec2 uv=vec2(atan(v_world.x,-(v_world.z+3.))/6.2831853+.5,(4.5-v_world.y)/4.);
+    vec2 uv=vec2(atan(v_world.x,-(v_world.z+3.))/6.2831853+.5,(${VAULT_MEDIA_MAX_Y.toFixed(3)}-v_world.y)/${(VAULT_MEDIA_MAX_Y-VAULT_MEDIA_MIN_Y).toFixed(3)});
     uv=(uv-.5)*u_mediaUvScale+.5;
     float inside=step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);
     vec4 media=texture(u_wallMedia,clamp(uv,0.,1.));
-    steel+=media.rgb*media.a*inside*u_installationIntensity*.65;
+    steel+=media.rgb*media.a*inside*u_installationIntensity*.8;
   }
   outColor=vec4(steel*fade,1.);
 }`
