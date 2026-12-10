@@ -1145,13 +1145,14 @@ describe('LyricManagerView track-first workflow', () => {
       />,
     ))
 
-    // The AI Extract workflow replaces the track list in the left rail, so selection is read from the store.
+    // The AI Extract workflow opens in the Inspector (the right window), so selection is read from the store.
     await waitFor(() => expect(useLyricsStore.getState().activeAudioTrackId).toBe('track-a'))
     await waitFor(() => expect(useLyricsStore.getState().editorDocumentId).toBe('doc-a1'))
     const aiTab = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
       .find(button => button.textContent?.includes('AI Extract'))
     expect(aiTab?.getAttribute('aria-selected')).toBe('true')
-    expect(container.querySelector('.lmv-workspace-tab-panel')?.classList.contains('lmv-workspace-tab-panel--scrollable')).toBe(true)
+    expect(container.querySelector('.lmv-right-rail .lmv-right-body--scrollable[aria-label="AI Extract"]')).not.toBeNull()
+    expect(container.querySelector('.lmv-left-rail')?.textContent).not.toContain('AI Extract')
     expect(onNavigationIntentConsumed).toHaveBeenCalledWith('intent-ai-track-a')
   })
 
@@ -1282,7 +1283,8 @@ describe('LyricManagerView track-first workflow', () => {
 
       await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Close inspector"]')!.click())
       await act(async () => drawerToggle('Inspector')!.click())
-      const tabs = [...rightRail().querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+      // The Lyrics tab's own Cue / Document / Review row; the Inspector's top row (Info / Lyrics / AI Extract) is separate.
+      const tabs = [...rightRail().querySelectorAll<HTMLButtonElement>('.lmv-inspector [role="tab"]')]
       expect(tabs.find(tab => tab.getAttribute('aria-selected') === 'true')?.textContent).toBe('Review')
       // The editor state was never touched by any of this.
       expect(useLyricsStore.getState().editorDirty).toBe(false)

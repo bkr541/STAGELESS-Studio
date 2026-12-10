@@ -3032,6 +3032,10 @@
 .lmv-root[data-layout='standard'] .lmv-body { --lmv-side-width: var(--workspace-rail-width, 354px); }
 .lmv-root[data-layout='laptop'] .lmv-body { --lmv-side-width: var(--workspace-rail-width, 354px); --lmv-left-width: 0px; }
 .lmv-root[data-layout='narrow'] .lmv-body { --lmv-left-width: 0px; --lmv-right-width: 0px; }
+/* The Inspector takes the same width as the right window in the Scene Manager and React workspaces. */
+[data-workspace-layout='floating'][data-app-workspace='lyrics'] .lmv-root:is([data-layout='standard'], [data-layout='laptop']) .lmv-body:not([data-right-collapsed='true']) {
+  --lmv-right-width: var(--fw-performance-rail-width);
+}
 
 /* Drawer: the rail leaves the grid (its column is 0 wide, so no dead separator) and slides over the editor. */
 .lmv-left-rail.lmv-rail--drawer,
@@ -3818,12 +3822,34 @@
   background: var(--fw-surface-background);
 }
 
-/* The center is a column of independent windows, not one painted panel.
-   Preview and transport stay in the same mounted component and remain distinct. */
+/* The center is one window group, like the Scene Manager's Scene Preview: a title bar, the
+   page tabs directly beneath it, then the track's own windows inside. The surface (border,
+   radius, background, shadow) comes from .fw-surface on the element. Preview, transport,
+   timeline and cues stay distinct windows inside it, inset by the shared rail gutter. */
 [data-workspace-layout='floating'][data-app-workspace='lyrics'] .lmv-center {
-  gap: var(--fw-region-gap);
-  border: 0;
+  gap: 0;
+}
+
+[data-workspace-layout='floating'][data-app-workspace='lyrics'] .lmv-center > .rw-window-header {
+  border-radius: var(--fw-surface-radius, var(--radius-group)) var(--fw-surface-radius, var(--radius-group)) 0 0;
+}
+
+/* Narrow layouts: the drawer buttons sit inside the group, on its own surface. */
+[data-workspace-layout='floating'][data-app-workspace='lyrics'] .lmv-center > .lmv-drawer-bar {
+  border-bottom: 0;
   background: transparent;
+}
+
+[data-workspace-layout='floating'][data-app-workspace='lyrics'] .lmv-center > :is(.lmv-track-meta-header, .lmv-live-preview-body) {
+  margin-inline: var(--workspace-rail-inset, 12px);
+}
+
+[data-workspace-layout='floating'][data-app-workspace='lyrics'] .lmv-center > .lmv-live-preview-body {
+  margin-bottom: var(--fw-region-gap);
+}
+
+[data-workspace-layout='floating'][data-app-workspace='lyrics'] .lmv-center > .lmv-tab-content[aria-label='Lyric editor'] {
+  padding: 0 var(--workspace-rail-inset, 12px) var(--workspace-rail-inset, 12px);
 }
 
 [data-workspace-layout='floating'][data-app-workspace='lyrics'] .lmv-live-preview-body {
@@ -3934,6 +3960,28 @@
 }
 .lmv-left-rail .lmv-track-grid .vz-track-row-stats { grid-area: 3 / 1 / 4 / -1; }
 .lmv-left-rail .lmv-track-grid .vz-track-row-error { grid-area: 4 / 1 / 5 / -1; }
+
+/* ── Track Manager Inspector (the right window): main tabs, then one body per tab ─────────────────── */
+.lmv-right-main-tabs { flex: 0 0 auto; }
+.lmv-right-main-tabs .dv-underline-tab { white-space: nowrap; }
+.lmv-right-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  padding: 0 var(--workspace-rail-inset, 12px) var(--workspace-rail-inset, 12px);
+}
+.lmv-right-body--scrollable {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+/* The Lyrics tab keeps its own Cue / Document / Review row, directly under the main tabs. */
+.lmv-right-rail .lmv-inspector > .lmv-inspector-tabs { margin-top: 0; }
+.tmv-info-panel { display: grid; align-content: start; gap: 12px; padding-top: 12px; }
+.tmv-info-actions { display: flex; }
 
 /* ── Track Manager: page tabs, Overview (track timeline workstation) and Track Map ─────────────────────────────── */
 .tmv-page-tabs { flex-shrink: 0; margin: 0 var(--workspace-rail-inset, 12px); }

@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../../lib/noticeIdentity'
 import { AppIcon } from '../../../shared/icons/AppIcon'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useReactStore } from '../../../../stores/reactStore'
@@ -295,7 +296,7 @@ export function HeadlinerSurface({
         />
       )}
       {showNotice && (
-        <DrawerNotice tone="warning" role="alert" title={status.title}>
+        <DrawerNotice tone="warning" role="alert" title={status.title} subject={noticeObject('Camera', snapshot.cameraLabel, inputSourceId || 'Default front camera')}>
           <div>{status.detail?.trim() || 'The HEADLINER camera preview is not ready. Check camera access, then try again.'}</div>
           <div className="rv-ctrl-action-row">
             <IconChipButton onClick={() => runtime.retry()}>Try again</IconChipButton>

@@ -1,3 +1,4 @@
+import { noticeObject, noticeMessage } from '../../../../lib/noticeIdentity'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { recordPerformanceEvent } from '../../../../lib/performanceTelemetry'
 import { useReactStore } from '../../../../stores/reactStore'
@@ -183,7 +184,7 @@ export function usePixGridDeckBuilder(options: PixGridDeckBuilderOptions = {}) {
         : result.error.code === 'project-replaced' || result.error.code === 'deck-conflict'
           ? 'Conflict'
           : 'Failed'
-      setUpload({ active: false, phase, error: result.error.message, warnings: [] })
+      setUpload({ active: false, phase, error: noticeMessage(result.error.fileName ? noticeObject('Image', result.error.fileName) : undefined, result.error.message), warnings: [] })
       return
     }
     setEditingDeckId(result.deckId)

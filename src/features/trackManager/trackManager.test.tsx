@@ -14,6 +14,7 @@ import {
   rekordboxTrackToManagerTrack,
   type RekordboxLibraryTrack,
 } from './rekordboxLibraryTracks'
+import { TrackInfoPanel } from './TrackInfoPanel'
 import { TrackOverviewWorkstation, barBeatAt, toOverviewCues } from './TrackOverviewWorkstation'
 
 const rb = (patch: Partial<RekordboxLibraryTrack>): RekordboxLibraryTrack => ({
@@ -103,13 +104,13 @@ describe('TrackOverviewWorkstation', () => {
   const renderStation = (patch: Partial<React.ComponentProps<typeof TrackOverviewWorkstation>> = {}) => act(async () => root.render(
     <TrackOverviewWorkstation track={track} durationMs={189000} currentTimeMs={null} sections={[]} beatGrid={[]} peaks={null} peaksLoading={false}
       cues={toOverviewCues([{ kind: 'hot_cue', slot: 'A', name: 'Intro', startSec: 0.13, color: '#3ad6c5' }, { kind: 'memory_cue', name: 'Mix in', startSec: 15 }])}
-      lyricCues={[]} facts={[{ label: '114.26 BPM', tone: 'accent' }, { label: 'Rekordbox · REVERIE', tone: 'source' }]} zoom={1} onZoomChange={vi.fn()} laneIconsExpanded
-      onSeek={onSeek} onPlayFromCue={onPlayFromCue} onSaveDetails={onSaveDetails} {...patch} />,
+      lyricCues={[]} zoom={1} onZoomChange={vi.fn()} laneIconsExpanded
+      onSeek={onSeek} onPlayFromCue={onPlayFromCue} {...patch} />,
   ))
 
-  it('shows facts as chips, cue lanes and a cue row, with no form in the page', async () => {
+  it('shows cue lanes and a cue row, with no facts and no form in the page', async () => {
     await renderStation()
-    expect(host.querySelector('.tmv-facts')?.textContent).toContain('114.26 BPM')
+    expect(host.querySelector('.tmv-facts')).toBeNull()
     expect([...host.querySelectorAll('.rv-timeline-lane-icon')].map(lane => lane.textContent)).toEqual(expect.arrayContaining(['Hot Cues', 'Memory', 'Lyrics']))
     expect(host.querySelectorAll('.tmv-cue-chip')).toHaveLength(2)
     expect(host.querySelector('.tmv-workstation input')).toBeNull()
@@ -127,14 +128,47 @@ describe('TrackOverviewWorkstation', () => {
     expect(onPlayFromCue).toHaveBeenCalledWith(130)
   })
 
-  it('seeks the deck when the track is loaded, and edits details in a popover only for uploaded tracks', async () => {
+  it('seeks the deck when the track is loaded', async () => {
     await renderStation({ currentTimeMs: 0 })
     await act(async () => host.querySelectorAll<HTMLButtonElement>('.tmv-cue-chip')[1]!.click())
     expect(onSeek).toHaveBeenCalledWith(15000)
+  })
+})
+
+describe('TrackInfoPanel', () => {
+  let root: Root
+  let host: HTMLDivElement
+  const track = { ...rekordboxTrackToManagerTrack(rb({})), dbId: 'uploaded-1', id: 'audio-uploaded-1', isRekordbox: true } as LyricManagerTrack
+  const onSaveDetails = vi.fn(async () => true)
+  const facts = [{ label: '114.26 BPM', tone: 'accent' as const }, { label: 'Rekordbox · REVERIE', tone: 'source' as const }]
+
+  beforeEach(() => {
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    root = createRoot(host)
+    onSaveDetails.mockClear()
+  })
+  afterEach(async () => { await act(async () => root.unmount()); host.remove() })
+
+  const renderInfo = (patch: Partial<React.ComponentProps<typeof TrackInfoPanel>> = {}) => act(async () => root.render(
+    <TrackInfoPanel track={track} facts={facts} onSaveDetails={onSaveDetails} {...patch} />,
+  ))
+
+  it('shows the facts as chips, and says so when no track is selected', async () => {
+    await renderInfo()
+    expect(host.querySelector('.tmv-facts')?.textContent).toContain('114.26 BPM')
+    expect(host.querySelector('.tmv-facts')?.textContent).toContain('Rekordbox · REVERIE')
+    await renderInfo({ track: null, facts: [] })
+    expect(host.querySelector('.tmv-facts')).toBeNull()
+    expect(host.textContent).toContain('Select a track')
+  })
+
+  it('edits details in a popover only for uploaded tracks', async () => {
+    await renderInfo()
     const edit = [...host.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === 'Edit Details')!
     await act(async () => edit.click())
     expect(document.body.querySelector('#tmv-title')).toBeTruthy()
-    await renderStation({ onSaveDetails: undefined })
+    await renderInfo({ onSaveDetails: undefined })
     expect([...host.querySelectorAll('button')].some(button => button.textContent === 'Edit Details')).toBe(false)
   })
 })

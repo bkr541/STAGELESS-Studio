@@ -1,3 +1,5 @@
+import { useSharedAudio } from '../../../context/AudioEngineContext'
+import { noticeObject } from '../../../lib/noticeIdentity'
 import { useMemo, useSyncExternalStore } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { AudioFeatureBus } from '../../../features/musicIntelligence/AudioFeatureBus'
@@ -536,6 +538,9 @@ export function CinematicWorldsFxControls() {
 }
 
 export function CinematicWorldsModulationControls() {
+  const audio = useSharedAudio()
+  const audioTrackName = audio.currentTrack?.displayName || audio.currentTrack?.name || 'Live audio'
+  const audioTrackId = audio.currentTrack?.id
   const active = useActiveCinematic()
   const capabilities = useMusicIntelligenceCapabilities()
   if (!active.preset || !active.config) return null
@@ -567,7 +572,7 @@ export function CinematicWorldsModulationControls() {
       <Collapsible label="Audio Reaction" defaultOpen>
         <ToggleRow id="cinematic-audio-enabled" label="World Audio Mapping" value={config.audioMapping.enabled} onChange={enabled => save({ ...config, audioMapping: { ...config.audioMapping, enabled } })} />
         {inputDiagnostics.unavailableRoutes.length > 0 && (
-          <DrawerNotice tone="warning" role="status" title="Unavailable Music Intelligence inputs">
+          <DrawerNotice tone="warning" role="status" title="Unavailable Music Intelligence inputs" subject={`${noticeObject('Scene', preset.name, preset.id)} · ${noticeObject('Track', audioTrackName, audioTrackId)} · mappings ${inputDiagnostics.unavailableRoutes.map(route => route.routeId).join(', ')}`}>
             <p>{inputDiagnostics.reasons.map(reason => reason.message).join(' ')}</p>
             <p>Only {inputDiagnostics.unavailableRoutes.length} of {inputDiagnostics.activeRouteCount} active audio {inputDiagnostics.activeRouteCount === 1 ? 'mapping needs' : 'mappings need'} attention.</p>
           </DrawerNotice>
@@ -591,7 +596,7 @@ export function CinematicWorldsModulationControls() {
                     ]} />
                     <SelectRow id={`cinematic-route-${index}-target`} label="Target" value={route.target} onChange={target => updateRoute(index, { target: target as CinematicAudioTarget })} options={world.modulationTargets.map(target => ({ value: target, label: CINEMATIC_TARGET_LABELS[target] }))} />
                     {routeDiagnostic && (
-                      <DrawerNotice tone="warning" title={`${CINEMATIC_SOURCE_LABELS[route.source]} unavailable`}>
+                      <DrawerNotice tone="warning" title={`${CINEMATIC_SOURCE_LABELS[route.source]} unavailable`} subject={`${noticeObject('Scene', preset.name, preset.id)} · Mapping ${route.id} · ${noticeObject('Track', audioTrackName, audioTrackId)}`}>
                         {routeDiagnostic.reasons.map(reason => reason.message).join(' ').trim() || 'This audio source is unavailable. Choose another source for this mapping.'}
                       </DrawerNotice>
                     )}

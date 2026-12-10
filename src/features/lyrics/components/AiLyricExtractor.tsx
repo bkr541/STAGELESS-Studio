@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../lib/noticeIdentity'
 import { IconMorphCheckbox } from '../../../components/vyzualz/react/controls/IconMorphToggle'
 import { DrawerNotice } from '../../../components/vyzualz/shared/DrawerNotice'
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
@@ -929,7 +930,7 @@ export function AiLyricExtractor({
           <div className="lmv-validation-row"><span className="lmv-val-label">Timing offset</span><span className="lmv-val-value">{formatOffsetSeconds(vocalReferenceOffsetMs)} s</span></div>
           <div className="lmv-validation-row"><span className="lmv-val-label">Source format</span><span className="lmv-val-value">{vocalReferenceTrack ? `${vocalReferenceTrack.sampleRate ? `${vocalReferenceTrack.sampleRate} Hz` : 'sample rate unknown'} · ${vocalReferenceTrack.channels ? `${vocalReferenceTrack.channels} ch` : 'channels unknown'}` : 'Unknown'}</span></div>
           {vocalReferenceTrack && vocalReferenceOffsetMs !== 0 && (
-            <DrawerNotice tone="warning" role="status" title="Vocal source offset">
+            <DrawerNotice tone="warning" role="status" title="Vocal source offset" subject={`${noticeObject('Full mix', selectedTrack?.title || selectedTrack?.fileName, selectedTrack?.dbId)} · ${noticeObject('Vocal source', vocalReferenceTrack?.title || vocalReferenceTrack?.fileName, vocalReferenceTrack?.dbId)}`}>
               Source begins with an offset. Provider timestamps will be shifted once into the full-mix timeline.
             </DrawerNotice>
           )}
@@ -937,7 +938,7 @@ export function AiLyricExtractor({
             <DrawerNotice
               tone={sourceCompatibility.blocked ? 'error' : sourceCompatibility.status === 'significant_mismatch' ? 'warning' : 'info'}
               role="status"
-              title={sourceCompatibility.blocked ? 'Source incompatible' : sourceCompatibility.status === 'significant_mismatch' ? 'Source compatibility warning' : 'Source compatibility'}
+              title={sourceCompatibility.blocked ? 'Source incompatible' : sourceCompatibility.status === 'significant_mismatch' ? 'Source compatibility warning' : 'Source compatibility'} subject={`${noticeObject('Full mix', selectedTrack?.title || selectedTrack?.fileName, selectedTrack?.dbId)} · ${noticeObject('Vocal source', vocalReferenceTrack?.title || vocalReferenceTrack?.fileName, vocalReferenceTrack?.dbId)}`}
             >
               {sourceCompatibility.reason}
             </DrawerNotice>
@@ -1031,7 +1032,7 @@ export function AiLyricExtractor({
             </div>
           )}
           {active && jobStalled && (
-            <DrawerNotice tone="warning" role="status" title="Extraction paused">
+            <DrawerNotice tone="warning" role="status" title="Extraction paused" subject={noticeObject('Track', selectedTrack?.title || selectedTrack?.fileName, selectedTrack?.dbId)}>
               This extraction has not changed for a while. Background polling is paused to avoid unnecessary traffic.
               <div className="lmv-import-actions">
                 <IconChipButton onClick={() => setPollRefreshNonce(value => value + 1)}>Refresh status</IconChipButton>
@@ -1052,8 +1053,8 @@ export function AiLyricExtractor({
         </Collapsible>
       )}
 
-      {notice && <DrawerNotice tone="warning" role="status" title="Extraction warning">{notice}</DrawerNotice>}
-      {error && <DrawerNotice tone="error" role="alert" title="Extraction failed">{error}</DrawerNotice>}
+      {notice && <DrawerNotice tone="warning" role="status" title="Extraction warning" subject={noticeObject('Track', selectedTrack?.title || selectedTrack?.fileName, selectedTrack?.dbId)}>{notice}</DrawerNotice>}
+      {error && <DrawerNotice tone="error" role="alert" title="Extraction failed" subject={noticeObject('Track', selectedTrack?.title || selectedTrack?.fileName, selectedTrack?.dbId)}>{error}</DrawerNotice>}
 
       {job?.status === 'completed' && document && (
         <>
@@ -1077,7 +1078,7 @@ export function AiLyricExtractor({
           </div>
 
           {(providerWarnings.length > 0) && (
-            <DrawerNotice tone="warning" role="status" title="Provider review warnings">
+            <DrawerNotice tone="warning" role="status" title="Provider review warnings" subject={noticeObject('Track', selectedTrack?.title || selectedTrack?.fileName, selectedTrack?.dbId)}>
               {providerWarnings.slice(0, 4).map(warning => <div key={warning}>Review warning: {providerWarningLabel(warning)}</div>)}
             </DrawerNotice>
           )}

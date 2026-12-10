@@ -1,3 +1,4 @@
+import { noticeObject } from '../../lib/noticeIdentity'
 import { ModelMaterialImport } from '../../components/vyzualz/media/ModelMaterialImport'
 import type { BuiltinModel } from '../models/domain/builtinModels'
 import { AppIcon } from '../../components/shared/icons/AppIcon'
@@ -346,7 +347,7 @@ export function MediaManagerView({ onOpenLyricManager }: MediaManagerViewProps) 
         onCancel={() => setRevertModelOpen(false)}
         onConfirm={() => { const state = useModelEditorStore.getState(); if (state.error && state.asset) void state.reloadLatest(); else state.revert(); setRevertModelOpen(false) }} />}
       {deleteModelOpen && <ConfirmDialog title="Delete Model" message="Delete this model, all versions and unsaved edits? Projects or scenes referring to it will show a missing-model warning."
-        confirmLabel={modelAsset?.status === 'deletion_pending' ? 'Retry Delete' : 'Delete'} busy={modelStatus === 'deleting'} notice={modelError ?? undefined} noticeTitle="Deletion incomplete" noticeTone="error"
+        confirmLabel={modelAsset?.status === 'deletion_pending' ? 'Retry Delete' : 'Delete'} busy={modelStatus === 'deleting'} notice={modelError ?? undefined} noticeTitle="Deletion incomplete" noticeSubject={noticeObject('Model', modelAsset?.name, modelAsset?.id)} noticeTone="error"
         onCancel={() => setDeleteModelOpen(false)} onConfirm={() => { void useModelEditorStore.getState().deleteModel().then(ok => { if (ok) setDeleteModelOpen(false) }) }} />}
       {needsModelGuard ? <UnsavedModelChangesDialog open={pending !== null} onCancel={() => setPending(null)} onProceed={proceed} />
         : <UnsavedMediaChangesDialog open={pending !== null} onCancel={() => setPending(null)} onProceed={proceed} />}

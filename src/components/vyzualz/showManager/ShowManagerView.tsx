@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../lib/noticeIdentity'
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { DreamVizTextInput } from '../react/controls/DreamVizTextInput'
 import { IconChipButton } from '../react/controls/IconChipButton'
@@ -2430,7 +2431,7 @@ export function ShowManagerView() {
               </div>
             )}
             {(activeSectionEngineId === 'canvas' || selectedEngineId === 'canvas') && canvasAuthoringError && (
-              <DrawerNotice className="sm-stage-authoring-feedback" tone="error" role="alert" title="Canvas authoring failed">{canvasAuthoringError}</DrawerNotice>
+              <DrawerNotice className="sm-stage-authoring-feedback" tone="error" role="alert" title="Canvas authoring failed" subject={noticeObject('Show', activeCanvasShow?.name, activeCanvasShow?.id)}>{canvasAuthoringError}</DrawerNotice>
             )}
           </div>
 

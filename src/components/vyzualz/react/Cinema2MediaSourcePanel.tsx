@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../lib/noticeIdentity'
 import { useReactStore } from '../../../stores/reactStore'
 import { ContextActionMenu } from '../context-menu/ContextActionMenu'
 import { MediaAddToPoolPicker } from '../media/MediaAddToMenu'
@@ -82,6 +83,8 @@ export function Cinema2MediaSourcePanel({ runtime }: Cinema2MediaSourcePanelProp
   }
 
   const makeActive = (mediaId: string) => {
+    const chosen = useMediaStore.getState().items.find(item => item.id === mediaId)
+    const subject = noticeObject('Media', chosen?.title || chosen?.name, mediaId)
     const ticket = ++request.current
     signingId.current = mediaId
     const generation = beginEverywhereMediaRequest(runtime, selectedSlot.id)
@@ -94,10 +97,10 @@ export function Cinema2MediaSourcePanel({ runtime }: Cinema2MediaSourcePanelProp
       if (!current() || !mediaRuntime) return
       setPending(false); signingId.current = null
       const media = useMediaStore.getState().items.find(item => item.id === mediaId)
-      if (!media) { notify('react', { tone: 'error', title: 'Media could not be loaded', message: 'Media is unavailable.' }); return }
+      if (!media) { notify('react', { tone: 'error', title: 'Media could not be loaded', subject, message: 'Media is unavailable.' }); return }
       const source = cinema2MediaSourceFromLibraryItem(media)
       if (!source || getCinema2MediaDisabledReason(media, selectedSlot.accepts)) {
-        notify('react', { tone: 'error', title: 'Media could not be loaded', message: 'Media is unavailable or unsupported.' })
+        notify('react', { tone: 'error', title: 'Media could not be loaded', subject, message: 'Media is unavailable or unsupported.' })
         return
       }
       const replacement = everywhere ? mediaRuntime.replace(selectedSlot.id, source, { fit: 'contain' }) : mediaRuntime.replace(selectedSlot.id, source)
@@ -106,10 +109,10 @@ export function Cinema2MediaSourcePanel({ runtime }: Cinema2MediaSourcePanelProp
       void replacement
         .then(slot => {
           if (current()) useReactStore.getState().storeCinema2WorkspacePresetState(captureCinema2WorkspacePresetState(runtime))
-          if (slot.error && current()) notify('react', { tone: 'error', title: 'Media could not be loaded', message: `${slot.label}: ${slot.error}` })
+          if (slot.error && current()) notify('react', { tone: 'error', title: 'Media could not be loaded', subject, message: `${slot.label}: ${slot.error}` })
         })
         .catch(error => {
-          if (current()) notify('react', { tone: 'error', title: 'Media could not be loaded', message: `${selectedSlot.label}: ${error instanceof Error ? error.message : String(error)}` })
+          if (current()) notify('react', { tone: 'error', title: 'Media could not be loaded', subject, message: `${selectedSlot.label}: ${error instanceof Error ? error.message : String(error)}` })
         })
     }
     const candidate = useMediaStore.getState().items.find(item => item.id === mediaId)
@@ -117,7 +120,7 @@ export function Cinema2MediaSourcePanel({ runtime }: Cinema2MediaSourcePanelProp
     setActionMenu(null)
     setPending(true)
     void useMediaStore.getState().ensureMediaSigned([mediaId], 'visible').then(assign).catch(error => {
-      if (current()) { setPending(false); notify('react', { tone: 'error', title: 'Media could not be loaded', message: String(error) }) }
+      if (current()) { setPending(false); notify('react', { tone: 'error', title: 'Media could not be loaded', subject, message: String(error) }) }
     })
   }
 

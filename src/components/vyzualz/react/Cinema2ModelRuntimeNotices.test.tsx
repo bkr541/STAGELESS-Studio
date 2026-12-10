@@ -45,4 +45,25 @@ describe('Cinema 2.0 model notification placement', () => {
     expect(drawerText()).toContain(warning.message); expect(drawerText()).toContain('Using the actual surface shell.')
     expect(drawerText()).not.toContain('Loading…'); expect(drawerText()).not.toContain('Unrelated.')
   })
+  it('shows each failing model name in the detailed notice instead of merging identical failure reasons', async () => {
+    const { runtime, modules } = fake()
+    modules[0].diagnostics = [{ code: 'CINEMA2_USER_MODEL_MISSING', message: 'Model “Stage Logo” (v1): The selected model or pinned version is unavailable or deleted.' }]
+    modules[1].diagnostics = [{ code: 'CINEMA2_USER_MODEL_MISSING', message: 'Model “Robot” (v2): The selected model or pinned version is unavailable or deleted.' }]
+    await act(async () => root.render(<WithNotificationDrawer><Cinema2ModelRuntimeNotices runtime={runtime} /></WithNotificationDrawer>))
+    expect(useNotificationStore.getState().pages.react).toHaveLength(2)
+    expect(drawerText()).toContain('Model “Stage Logo” (v1)')
+    expect(drawerText()).toContain('Model “Robot” (v2)')
+  })
+})
+
+it('names the affected model for preparation warnings and keeps models with identical warnings separate', async () => {
+  const modules = [
+    { moduleId: 'hero', diagnostics: [warning], inspection: { userModel: { binding: 'model-1:1', modelName: 'Stage Logo' } } },
+    { moduleId: 'backdrop', diagnostics: [warning], inspection: { userModel: { binding: 'model-2:4' } } },
+  ]
+  const runtime = { getModuleRuntimeSnapshot: () => ({ modules }) } as unknown as Cinema2Runtime
+  await act(async () => root.render(<WithNotificationDrawer><Cinema2ModelRuntimeNotices runtime={runtime} /></WithNotificationDrawer>))
+  expect(useNotificationStore.getState().pages.react).toHaveLength(2)
+  expect(drawerText()).toContain(`Model “Stage Logo”: ${warning.message}`)
+  expect(drawerText()).toContain(`Model model-2:4: ${warning.message}`)
 })

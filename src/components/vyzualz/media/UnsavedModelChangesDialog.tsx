@@ -1,7 +1,9 @@
+import { noticeObject } from '../../../lib/noticeIdentity'
 import { useEffect } from 'react'
 import { ConfirmDialog } from '../react/controls/ConfirmDialog'
 import { selectBuiltinModelNeedsExport, selectModelCanSave, selectModelEditorNeedsGuard, useModelEditorStore } from '../../../features/models/state/modelEditorStore'
 export function UnsavedModelChangesDialog({ open, onCancel, onProceed }: { open: boolean; onCancel(): void; onProceed(): void }) {
+  const modelSubject = useModelEditorStore(s => noticeObject('Model', s.builtinModel?.name || s.name || s.asset?.name || 'Untitled model', s.asset?.id ?? s.sessionKey))
   const needsExport = useModelEditorStore(selectBuiltinModelNeedsExport), blocked = useModelEditorStore(selectModelEditorNeedsGuard)
   const error = useModelEditorStore(s => needsExport ? s.builtinExportError : s.builtinModel ? s.builtinOrganizationError : s.error)
   const canSave = useModelEditorStore(selectModelCanSave)
@@ -10,7 +12,7 @@ export function UnsavedModelChangesDialog({ open, onCancel, onProceed }: { open:
   if (!open) return null
   return <ConfirmDialog title="Unsaved model" message={needsExport ? 'Download your edited model before continuing?' : 'Save your model changes before continuing?'}
     confirmLabel={needsExport ? 'Download Model' : 'Save'} confirmDisabled={!needsExport && !canSave} danger={false} confirmTone="primary" busy={busy} busyLabel={needsExport ? 'Preparing GLB…' : 'Saving model…'} allowCancelWhileBusy
-    notice={error ?? undefined} noticeTitle={needsExport ? 'GLB download failed' : 'Save failed'} noticeTone="error"
+    notice={error ?? undefined} noticeTitle={needsExport ? 'GLB download failed' : 'Save failed'} noticeTone="error" noticeSubject={modelSubject}
     secondary={{ label: 'Discard', danger: true, onClick: () => useModelEditorStore.getState().reset() }}
     onCancel={onCancel} onConfirm={() => {
       const state = useModelEditorStore.getState()

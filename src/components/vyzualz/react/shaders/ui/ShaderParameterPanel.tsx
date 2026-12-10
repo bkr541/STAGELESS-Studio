@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../../../lib/noticeIdentity'
 import React from 'react'
 import { IconChipButton } from '../../controls/IconChipButton'
 import { DrawerNotice } from '../../../shared/DrawerNotice'
@@ -60,7 +61,7 @@ export function ShaderParameterPanel() {
   if (compileError) {
     return (
       <div className="rv-ctrl-group">
-        <DrawerNotice tone="error" role="alert" title="Shader compile error">{compileError}</DrawerNotice>
+        <DrawerNotice tone="error" role="alert" title="Shader compile error" subject={noticeObject('Shader', def.name, activeShaderId)}>{compileError}</DrawerNotice>
         <div className="rv-ctrl-info">Parameters are unavailable until the shader compiles.</div>
       </div>
     )

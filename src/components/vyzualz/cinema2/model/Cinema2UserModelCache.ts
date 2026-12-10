@@ -4,8 +4,8 @@ import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary'
 import { checkAbort } from '../../../../features/models/geometry/modelQualityBudget'
 import type { UserModelBinding } from './Cinema2ModelBinding'
 import { Cinema2UserModelResolver, type AuthorizedUserModel } from './Cinema2UserModelResolver'
-export interface Cinema2UserModelLease { asset: Cinema2ThreeLoadedAsset; release(): void }
-interface Entry { holders: number; controller: AbortController; promise: Promise<Cinema2ThreeLoadedAsset>; asset: Cinema2ThreeLoadedAsset | null }
+export interface Cinema2UserModelLease { asset: Cinema2ThreeLoadedAsset; modelName?: string; release(): void }
+interface Entry { holders: number; controller: AbortController; promise: Promise<Cinema2ThreeLoadedAsset>; asset: Cinema2ThreeLoadedAsset | null; modelName?: string }
 type ModelBinding = Extract<UserModelBinding, { kind: 'user-model' }>
 const liveKey = (binding: ModelBinding) => `${binding.modelAssetId}:${binding.version}`
 /** Private models have no idle data. Live Use owns an explicit lease and a short-lived session authorization. */
@@ -54,7 +54,7 @@ export class Cinema2UserModelCache {
     const key = `${authorized.userId}:${binding.modelAssetId}:${binding.version}`
     let entry = this.entries.get(key)
     if (!entry) {
-      const created: Entry = { holders: 0, controller: new AbortController(), asset: null, promise: Promise.resolve(null as never) }
+      const created: Entry = { holders: 0, controller: new AbortController(), asset: null, modelName: authorized.asset.name, promise: Promise.resolve(null as never) }
       created.promise = this.resolver.load(library, authorized, created.controller.signal).then(asset => {
         created.asset = asset
         if (!created.holders) disposeObject(asset.scene)
@@ -75,7 +75,7 @@ export class Cinema2UserModelCache {
         held.promise.then(value => { signal.removeEventListener('abort', abort); resolve(value) }, error => { signal.removeEventListener('abort', abort); reject(error) })
         if (signal.aborted) abort()
       })
-      checkAbort(signal); return { asset, release }
+      checkAbort(signal); return { asset, modelName: held.modelName, release }
     } catch (error) { release(); throw error }
   }
   getSnapshot(): { entryCount: number; heldCount: number } { return { entryCount: this.entries.size, heldCount: [...this.entries.values()].reduce((sum, entry) => sum + entry.holders, 0) } }

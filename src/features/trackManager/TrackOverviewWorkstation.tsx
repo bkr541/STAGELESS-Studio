@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { AppIcon, type AppIconKind } from '../../components/shared/icons/AppIcon'
 import { InfoPopover } from '../../components/shared/InfoPopover/InfoPopover'
-import { Badge } from '../../components/vyzualz/react/controls/Badge'
 import { IconChipButton } from '../../components/vyzualz/react/controls/IconChipButton'
 import { NumberInputRow, TextInputRow } from '../../components/vyzualz/react/ReactControlRows'
 import type { ReactTrackSection } from '../../components/vyzualz/react/ReactTypes'
@@ -150,7 +149,7 @@ function OverviewStrip({ durationSec, peaks, loading, cues, viewport, focusSec, 
   </div>
 }
 
-function DetailsPopover({ track, anchorRef, onSave, onClose }: {
+export function DetailsPopover({ track, anchorRef, onSave, onClose }: {
   track: LyricManagerTrack
   anchorRef: RefObject<HTMLElement>
   onSave(patch: SavedAudioMetadataPatch): Promise<boolean>
@@ -203,29 +202,24 @@ interface Props {
   peaksLoading: boolean
   cues: readonly TrackOverviewCue[]
   lyricCues: readonly TrackLyricCue[]
-  /** Read-only facts shown as chips under the track header. */
-  facts: readonly { label: string; tone?: 'accent' | 'neutral' | 'source' }[]
   zoom: number
   onZoomChange(zoom: number): void
   laneIconsExpanded: boolean
   /** Seeks the deck; only called while this track is loaded. */
   onSeek(timeMs: number): void
   onPlayFromCue(timeMs: number): void
-  /** Uploaded tracks only; Rekordbox-only tracks have no editable record here. */
-  onSaveDetails?: (patch: SavedAudioMetadataPatch) => Promise<boolean>
-  notice?: ReactNode
 }
 
-const FACT_TONES = { accent: '#4ac7db', neutral: '#9ab2bc', source: '#61d6aa' } as const
+export const FACT_TONES = { accent: '#4ac7db', neutral: '#9ab2bc', source: '#61d6aa' } as const
 
 /**
  * Track Manager's Overview: the selected track's timeline, as in DropDex's Cue Points. An overview strip of the whole track,
  * then the Track Timeline's own lanes (time, beats, sections, audio) with hot cue, memory cue and lyric lanes beneath in the
- * same lane style, and a row of cues. Facts are read-only chips; a cue or the track's details open in an anchored popover.
+ * same lane style, and a row of cues. A cue opens in an anchored popover; the track's facts and details live in the Inspector (TrackInfoPanel).
  */
 export function TrackOverviewWorkstation({
-  track, durationMs, currentTimeMs, getCurrentTimeMs, sections, beatGrid, peaks, peaksLoading, cues, lyricCues, facts, zoom, onZoomChange,
-  laneIconsExpanded, onSeek, onPlayFromCue, onSaveDetails, notice,
+  track, durationMs, currentTimeMs, getCurrentTimeMs, sections, beatGrid, peaks, peaksLoading, cues, lyricCues, zoom, onZoomChange,
+  laneIconsExpanded, onSeek, onPlayFromCue,
 }: Props) {
   const durationSec = Math.max(1, durationMs / 1000)
   const loaded = currentTimeMs !== null
@@ -251,19 +245,7 @@ export function TrackOverviewWorkstation({
   const selectedCue = selected ? cues.find(cue => cue.id === selected.id) ?? null : null
   const section = selectedCue ? sections.find(item => selectedCue.startSec >= item.startSec && selectedCue.startSec < item.endSec) : null
 
-  const [editing, setEditing] = useState(false)
-  useEffect(() => { setEditing(false) }, [track.dbId])
-  const editRef = useRef<HTMLButtonElement>(null)
-
   return <div className="tmv-workstation">
-    <div className="tmv-facts" aria-label="Track facts">
-      {facts.map(fact => <Badge key={fact.label} label={fact.label} tone={FACT_TONES[fact.tone ?? 'neutral']} />)}
-      <span className="tmv-facts-spacer" />
-      {onSaveDetails && (
-        <IconChipButton ref={editRef} onClick={() => setEditing(open => !open)} aria-expanded={editing} icon={<AppIcon kind="edit" size={12} />}>Edit Details</IconChipButton>
-      )}
-    </div>
-    {notice}
     <OverviewStrip durationSec={durationSec} peaks={peaks} loading={peaksLoading} cues={cues} viewport={viewport} focusSec={positionMs / 1000} onFocus={sec => moveTo(Math.round(sec * 1000))} />
     <div className="tmv-timeline">
       <LyricTrackTimelineWindow
@@ -323,7 +305,6 @@ export function TrackOverviewWorkstation({
         footer={<IconChipButton tone="primary" icon={<AppIcon kind="play" size={12} />} onClick={() => { onPlayFromCue(Math.round(selectedCue.startSec * 1000)); setSelected(null) }}>Play from Cue</IconChipButton>}
       />
     )}
-    {editing && onSaveDetails && <DetailsPopover track={track} anchorRef={editRef as RefObject<HTMLElement>} onSave={onSaveDetails} onClose={() => setEditing(false)} />}
   </div>
 }
 

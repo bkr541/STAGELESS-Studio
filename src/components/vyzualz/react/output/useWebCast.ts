@@ -1,3 +1,4 @@
+import { noticeObject, noticeMessage } from '../../../../lib/noticeIdentity'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase, supabaseConfigured } from '../../../../lib/supabase'
 import type { OutputAspectRatio } from '../../../../native/outputBridge'
@@ -31,7 +32,7 @@ export async function gatherCastIce(peer: RTCPeerConnection): Promise<void> {
     peer.addEventListener('icegatheringstatechange',changed); changed()
   })
 }
-interface Running { cancelled: boolean; session: Created | null; peer: RTCPeerConnection | null; capture: WebCastCapture | null; generation: string | null; timer: number | null; lastSuccess: number; negotiatingAt: number; offerSent: boolean }
+interface Running { requestId: string; cancelled: boolean; session: Created | null; peer: RTCPeerConnection | null; capture: WebCastCapture | null; generation: string | null; timer: number | null; lastSuccess: number; negotiatingAt: number; offerSent: boolean }
 export function useWebCast(capture: (aspect: OutputAspectRatio) => WebCastCapture, available: boolean) {
   const [view,setView]=useState<WebCastView>(idle)
   const running=useRef<Running|null>(null)
@@ -40,7 +41,7 @@ export function useWebCast(capture: (aspect: OutputAspectRatio) => WebCastCaptur
   const stop=useCallback((error: string|null=null)=>{
     const run=running.current;running.current=null
     if(run){run.cancelled=true;if(run.timer!==null)window.clearTimeout(run.timer);run.peer?.close();run.capture?.stop();if(run.session)void command('stop',{id:run.session.id}).catch(()=>undefined)}
-    setWebCastActive(false);setView({...idle,error})
+    setWebCastActive(false);setView({...idle,error: error ? noticeMessage(noticeObject('Cast session', undefined, run?.session?.id ?? run?.requestId), error) : null})
   },[])
   useEffect(()=>()=>{const run=running.current;if(run){running.current=null;run.cancelled=true;if(run.timer!==null)window.clearTimeout(run.timer);run.peer?.close();run.capture?.stop();if(run.session)void command('stop',{id:run.session.id}).catch(()=>undefined);setWebCastActive(false)}},[])
   useEffect(()=>{if(!available&&running.current)stop()},[available,stop])
@@ -48,7 +49,7 @@ export function useWebCast(capture: (aspect: OutputAspectRatio) => WebCastCaptur
   const start=useCallback(async(aspect:OutputAspectRatio)=>{
     if(running.current||!available)return
     if(!supabaseConfigured||typeof RTCPeerConnection==='undefined'||!HTMLCanvasElement.prototype.captureStream){setView({...idle,error:'Web casting requires a configured account and a WebRTC-compatible browser.'});return}
-    const run:Running={cancelled:false,session:null,peer:null,capture:null,generation:null,timer:null,lastSuccess:Date.now(),negotiatingAt:0,offerSent:false}
+    const run:Running={requestId:`request-${Date.now()}`,cancelled:false,session:null,peer:null,capture:null,generation:null,timer:null,lastSuccess:Date.now(),negotiatingAt:0,offerSent:false}
     running.current=run;setWebCastActive(true);setView({...idle,busy:true,aspect,status:'Creating session…'})
     try{
       const {data}=await supabase.auth.getSession()
@@ -103,7 +104,7 @@ export function useWebCast(capture: (aspect: OutputAspectRatio) => WebCastCaptur
     const run=running.current,receiverId=view.receiverId
     if(!run?.session||!receiverId)return
     try{await command(approve?'approve':'reject',{id:run.session.id,receiverId});if(!run.cancelled)setView(v=>({...v,status:approve?'Connecting…':'Waiting for receiver',receiverId:approve?receiverId:null,error:null}))}
-    catch(error){if(!run.cancelled)setView(v=>({...v,error:error instanceof Error?error.message:'Could not update receiver'}))}
+    catch(error){if(!run.cancelled)setView(v=>({...v,error:noticeMessage(`${noticeObject('Cast session',undefined,run.session?.id)} · ${noticeObject('Receiver',undefined,receiverId)}`,error instanceof Error?error.message:'Could not update receiver')}))}
   },[view.receiverId])
   return {view,start,stop,decide,configured:supabaseConfigured,active:!!view.aspect}
 }

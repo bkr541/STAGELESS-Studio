@@ -1,3 +1,4 @@
+import { noticeObject, noticeObjects } from '../../../lib/noticeIdentity'
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { BubbleRevealSlider } from '../react/controls/BubbleRevealSlider'
 import { IconMorphToggle } from '../react/controls/IconMorphToggle'
@@ -509,11 +510,11 @@ export function VyzualzAudioDock({
   const setRekordboxStatusWithDiagnostic = (
     status: string | null,
     summary?: RekordboxHydrationSummary | null,
-    outcome?: { tone: 'success' | 'info' | 'warning' | 'error'; title: string },
+    outcome?: { tone: 'success' | 'info' | 'warning' | 'error'; title: string; subject?: string },
   ) => {
     setRekordboxStatus(status)
     setRekordboxDiagnostic(summary ? formatRekordboxBadgeDiagnostic(summary) : null)
-    if (outcome && status) notifyPage({ tone: outcome.tone, title: outcome.title, message: status })
+    if (outcome && status) notifyPage({ tone: outcome.tone, title: outcome.title, message: status, subject: outcome.subject })
   }
 
   const rehydrateCurrentTrackFromRekordbox = (
@@ -546,6 +547,7 @@ export function VyzualzAudioDock({
       notifyPage({
         tone: 'warning',
         title: audio.length === 0 ? 'No audio files added' : 'Some files were skipped',
+        subject: selected.length > 1 || audio.length > 0 ? noticeObjects('File', selected.filter(file => !audio.includes(file))) : undefined,
         message: audio.length === 0
           ? `${selected.length === 1 ? `"${selected[0]!.name}" is` : `Those ${selected.length} files are`} not a supported audio file. Choose MP3, WAV, AIFF, M4A, OGG or FLAC.`
           : `${skipped} file${skipped === 1 ? ' was' : 's were'} not a supported audio type and ${skipped === 1 ? 'was' : 'were'} not added.`,
@@ -661,7 +663,7 @@ export function VyzualzAudioDock({
           nativeTimings: result?.diagnostics ?? null,
         })
         if (!result?.library || result.cancelled) {
-          setRekordboxStatusWithDiagnostic('Audio ready · No readable Rekordbox metadata was found.', null, { tone: 'warning', title: 'No Rekordbox metadata found' })
+          setRekordboxStatusWithDiagnostic('Audio ready · No readable Rekordbox metadata was found.', null, { tone: 'warning', title: 'No Rekordbox metadata found', subject: noticeObjects('Audio file', audio) })
           rekordboxLoadLog.warn('Rekordbox metadata scan finished without a usable library', {
             requestId,
             elapsedMs: Date.now() - startedAt,
@@ -711,7 +713,7 @@ export function VyzualzAudioDock({
       })
       .catch(err => {
         const message = err instanceof Error ? err.message : String(err)
-        setRekordboxStatusWithDiagnostic(`Audio ready · Rekordbox metadata unavailable: ${message}`, null, { tone: 'warning', title: 'Rekordbox metadata unavailable' })
+        setRekordboxStatusWithDiagnostic(`Audio ready · Rekordbox metadata unavailable: ${message}`, null, { tone: 'warning', title: 'Rekordbox metadata unavailable', subject: noticeObjects('Audio file', audio) })
         rekordboxLoadLog.error('Rekordbox metadata scan failed after runtime track creation', {
           requestId,
           elapsedMs: Date.now() - startedAt,
@@ -744,7 +746,7 @@ export function VyzualzAudioDock({
         { tone: 'success', title: 'Rekordbox XML imported' },
       )
     } catch (err) {
-      setRekordboxStatusWithDiagnostic(err instanceof Error ? err.message : String(err), null, { tone: 'error', title: 'Rekordbox XML import failed' })
+      setRekordboxStatusWithDiagnostic(err instanceof Error ? err.message : String(err), null, { tone: 'error', title: 'Rekordbox XML import failed', subject: noticeObjects('XML file', Array.from(files)) })
     } finally {
       setRekordboxBusy(false)
     }
@@ -753,6 +755,7 @@ export function VyzualzAudioDock({
   const handleRekordboxUsbRoot = async () => {
     if (liveInputSelected) return
     setRekordboxBusy(true)
+    const scanSubject = `Rekordbox USB scan ${Date.now()}`
     try {
       const result = await selectRekordboxUsbRoot()
       if (result.cancelled) {
@@ -789,9 +792,9 @@ export function VyzualzAudioDock({
         currentTrackMessage,
         hydration.summary ? formatRekordboxDiagnostic(hydration.summary) : null,
         warnings.length ? warnings[0] : null,
-      ].filter(Boolean).join(' '), hydration.summary, { tone: warnings.length ? 'warning' : 'success', title: 'Rekordbox USB scanned' })
+      ].filter(Boolean).join(' '), hydration.summary, { tone: warnings.length ? 'warning' : 'success', title: 'Rekordbox USB scanned', subject: warnings.length && !result.scannedRootName ? scanSubject : undefined })
     } catch (err) {
-      setRekordboxStatusWithDiagnostic(err instanceof Error ? err.message : String(err), null, { tone: 'error', title: 'Rekordbox USB scan failed' })
+      setRekordboxStatusWithDiagnostic(err instanceof Error ? err.message : String(err), null, { tone: 'error', title: 'Rekordbox USB scan failed', subject: scanSubject })
     } finally {
       setRekordboxBusy(false)
     }
@@ -1623,7 +1626,7 @@ export function VyzualzAudioDock({
           className="vz-dock-source-lock-notice"
           tone="error"
           role="alert"
-          title="Live Input unavailable"
+          title="Live Input unavailable" subject={noticeObject('Audio input', engine.liveInputDeviceLabel || 'System default input', engine.liveInputDeviceId)}
         >
           {engine.micError}
         </DrawerNotice>

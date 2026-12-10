@@ -1,3 +1,4 @@
+import { noticeObject, noticeMessage } from '../../../lib/noticeIdentity'
 import { useEffect, useState, type DragEvent } from 'react'
 import { useReactStore } from '../../../stores/reactStore'
 import { notify } from '../../../stores/notificationStore'
@@ -45,14 +46,14 @@ export function usePerformanceManagerPads(engine: ReactLiveEngineId, presets: re
       // Revalidate the catalog and target at confirmation, not just at drop time.
       const preset = presets.find(p => p.id === pending.preset.id)
       if (!pad || !preset || engine !== pending.engine) {
-        post('Scene could not be linked', 'The scene or pad is no longer available. Drag the scene again.', 'error')
+        post('Scene could not be linked', noticeMessage(`${noticeObject('Scene', pending.preset.name, pending.preset.id)} · Pad ${pending.padId}`, 'The scene or pad is no longer available. Drag the scene again.'), 'error')
       } else {
         const reactPreset = state.reactPresets.find(p => p.id === preset.id && p.engine === engine)
         state.updatePerformancePad(pad.id, { label: preset.name, assignmentOverridesAction: true,
           ...(reactPreset ? { presetId: preset.id, destination: null } : { presetId: null, destination: { schemaVersion: 1, engineId: engine, presetId: preset.id } }) })
         const saved = useReactStore.getState().performancePads.find(p => p.id === pad.id)
         if (saved?.presetId || saved?.destination) post('Scene linked to pad', `${preset.name} is now linked to performance pad ${pad.keyBinding.toUpperCase()} throughout the application.`, 'success')
-        else post('Scene could not be linked', 'This scene is no longer available. Choose another scene.', 'error')
+        else post('Scene could not be linked', noticeMessage(`${noticeObject('Scene', pending.preset.name, pending.preset.id)} · Pad ${pending.padId}`, 'This scene is no longer available. Choose another scene.'), 'error')
       }
     } else if (pending.kind === 'clearAll') {
       useReactStore.setState({ performancePads: state.performancePads.map(empty), activePadId: null, performancePadTransition: null })

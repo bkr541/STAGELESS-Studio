@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../lib/noticeIdentity'
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -404,7 +405,7 @@ function VisualMediaInspector({ media, onMediaCreated, onHeaderActions }: { medi
         )}
       </Collapsible>
 
-      {error && <DrawerNotice tone="error" role="alert" title="Save failed">{error}</DrawerNotice>}
+      {error && <DrawerNotice tone="error" role="alert" title="Save failed" subject={noticeObject('Media', media.title || media.name, media.id)}>{error}</DrawerNotice>}
 
       {confirmingDelete && (
         <MediaDeleteConfirmDialog
@@ -471,7 +472,7 @@ function AudioTrackInspector({ track, onHeaderActions }: { track: SavedAudioTrac
         <SelectRow id="mmi-track-key" label="Musical Key" value={musicalKey} options={[{ value: '', label: 'Unknown' }, ...MUSICAL_KEYS.map(k => ({ value: k, label: k }))]} onChange={setMusicalKey} />
       </Collapsible>
 
-      {error && <DrawerNotice tone="error" role="alert" title="Save failed">{error}</DrawerNotice>}
+      {error && <DrawerNotice tone="error" role="alert" title="Save failed" subject={noticeObject('Track', track.title, track.id)}>{error}</DrawerNotice>}
     </div>
   )
 }
@@ -595,9 +596,9 @@ function FontInspector({
         collectionIds={collectionIds}
         onCollectionIdsChange={setCollectionIds}
       />
-      {error && <DrawerNotice tone="error" role="alert" title="Save failed">{error}</DrawerNotice>}
+      {error && <DrawerNotice tone="error" role="alert" title="Save failed" subject={noticeObject('Font', font.name, font.id)}>{error}</DrawerNotice>}
       {font.parseError && (
-        <DrawerNotice tone="warning" role="status" title="Font parsing warning">{font.parseError}</DrawerNotice>
+        <DrawerNotice tone="warning" role="status" title="Font parsing warning" subject={noticeObject('Font', font.name, font.id)}>{font.parseError}</DrawerNotice>
       )}
     </div>
   )

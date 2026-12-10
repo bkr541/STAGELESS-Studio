@@ -1,3 +1,4 @@
+import { noticeObjects } from '../../../../lib/noticeIdentity'
 import { measurePerformanceSurface, performanceRenderDpr } from '../output/performanceOutputGeometry'
 import { hasCanvasFrameListeners, notifyCanvasFrameRendered } from '../../../../lib/canvasFrameReadiness'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -1716,7 +1717,7 @@ export function PixGridSurface(props: PixGridSurfaceProps) {
           className="rv-pix-grid-diagnostic rv-pix-grid-diagnostic--media"
           tone={/^Preparing /.test(mediaPreparationMessage) ? 'info' : 'warning'}
           role="status"
-          title={/^Preparing /.test(mediaPreparationMessage) ? 'PixGrid media' : 'PixGrid media unavailable'}
+          title={/^Preparing /.test(mediaPreparationMessage) ? 'PixGrid media' : 'PixGrid media unavailable'} subject={noticeObjects('Media', mediaIds.map(id => mediaItems.find(item => item.id === id) ?? { id }))}
         >
           {mediaPreparationMessage}
         </DrawerNotice>

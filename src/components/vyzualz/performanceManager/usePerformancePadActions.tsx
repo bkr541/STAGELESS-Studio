@@ -1,3 +1,4 @@
+import { noticeObject, noticeMessage } from '../../../lib/noticeIdentity'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useReactStore } from '../../../stores/reactStore'
 import { notify } from '../../../stores/notificationStore'
@@ -57,7 +58,7 @@ export function usePerformancePadActions({ selectPad, showTab }: Options) {
   const report = (title: string, message: string, success = true) => notify('performance-manager', { title, message, tone: success ? 'success' : 'error' })
   const assign = (padId: string, preset: Pick<PerformancePreset, 'id' | 'name' | 'engineId'>) => {
     const saved = assignPerformancePreset(padId, preset)
-    report(saved ? 'Scene linked to pad' : 'Scene could not be linked', saved ? `${preset.name} is now assigned to the selected performance pad.` : 'The scene or pad is no longer available.', saved)
+    report(saved ? 'Scene linked to pad' : 'Scene could not be linked', saved ? `${preset.name} is now assigned to the selected performance pad.` : noticeMessage(`${noticeObject('Scene', preset.name, preset.id)} · Pad ${padId}`, 'The scene or pad is no longer available.'), saved)
     return saved
   }
   const selectPreset = (preset: PerformancePreset) => {

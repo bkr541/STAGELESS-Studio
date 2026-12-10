@@ -1,3 +1,4 @@
+import { noticeMessage } from '../../../../lib/noticeIdentity'
 import { CINEMA2_GRAVITON_PRESET_ID } from '../presets/Cinema2GravitonPreset'
 import { createGravitonCameraFraming } from '../modules/graviton/Cinema2GravitonTypography'
 import { CINEMA2_AFTERBURN_PRESET_ID } from '../presets/Cinema2AfterburnPreset'
@@ -1051,17 +1052,17 @@ export class Cinema2Runtime {
       loadedAssetBytes > 0
       && loadedAssetBytes + this.resourceManager.getSnapshot().estimatedGpuMemoryBytes > performanceSnapshot.gpuMemoryBudgetBytes
     ) {
-      next = 'Cinema is running above its GPU memory budget because of loaded 3D assets.'
+      next = noticeMessage(`3D asset modules ${moduleSnapshot.modules.filter(module => module.estimatedGpuBytes > 0).map(module => module.moduleId).join(', ') || this.compiledPresetPlan.presetId}`, 'Cinema is running above its GPU memory budget because of loaded 3D assets.')
     } else if (moduleSnapshot.failedModuleCount > 0) {
-      next = 'Cinema is still running after isolating a failed visual module.'
+      next = noticeMessage(`Module ${moduleSnapshot.modules.filter(module => module.status === 'failed').map(module => module.moduleId).join(', ')}`, 'Cinema is still running after isolating a failed visual module.')
     } else if (moduleSnapshot.degradedModuleCount > 0) {
-      next = 'Cinema is still running while a visual module skips an asset it could not load.'
+      next = noticeMessage(moduleSnapshot.modules.filter(module => module.status === 'active' && module.diagnostics.length > 0).map(module => `Module ${module.moduleId}${module.diagnostics.length ? ` · ${module.diagnostics.map(diagnostic => diagnostic.path).join(', ')}` : ''}`).join('; '), 'Cinema is still running while a visual module skips an asset it could not load.')
     } else if (textureSnapshot.failedTextureCount > 0) {
-      next = 'Cinema is still running while an effect skips a texture it could not load.'
+      next = noticeMessage(`Texture ${textureSnapshot.entries.filter(entry => entry.status === 'failed').map(entry => entry.assetId).join(', ')}`, 'Cinema is still running while an effect skips a texture it could not load.')
     } else if (effectSnapshot.failedEffectCount > 0) {
-      next = 'Cinema is still running with a failed effect safely bypassed.'
+      next = noticeMessage(`Effect ${effectSnapshot.effects.filter(effect => effect.status === 'failed').map(effect => effect.effectId).join(', ')}`, 'Cinema is still running with a failed effect safely bypassed.')
     } else if (renderSnapshot.diagnostics.length > 0) {
-      next = 'Cinema is still running with a failed render pass isolated safely.'
+      next = noticeMessage(renderSnapshot.diagnostics.map(diagnostic => diagnostic.passId || diagnostic.code).join(', '), 'Cinema is still running with a failed render pass isolated safely.')
     } else if (mediaSnapshot.errorCount > 0) {
       next = describeCinema2MediaFailure(mediaSnapshot.slots)
       nextDetails = { message: next, groups: describeCinema2MediaFailureDetails(mediaSnapshot.slots, this.compiledPresetPlan.presetId) }

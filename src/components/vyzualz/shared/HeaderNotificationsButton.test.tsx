@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NotificationPageProvider, notify, useNotificationStore } from '../../../stores/notificationStore'
 import type { AppPageId } from '../../../stores/pageActivityStore'
 import { DrawerNotice, ErrorNoticeCards } from './DrawerNotice'
+import { PostedNotice } from './PostedNotice'
+import { NotificationDrawer } from './NotificationDrawer'
 import { HeaderNotificationsButton } from './HeaderNotificationsButton'
 
 let container: HTMLElement
@@ -233,4 +235,21 @@ it('does not subscribe to system logs when showing notifications', async () => {
   } finally {
     delete window.drmvyzNative
   }
+})
+
+it('preserves object context for registered and posted cards in the drawer', async () => {
+  await act(async () => root.render(<Page page="react"><DrawerNotice title="Media unavailable" subject="Media “Poster.png”">Decode failed.</DrawerNotice><PostedNotice title="Save failed" tone="error" subject="Model “Torus”" message="Offline." /></Page>))
+  await act(async () => bell().click())
+  expect(drawer()?.textContent).toContain('Media “Poster.png”: Decode failed.')
+  expect(drawer()?.textContent).toContain('Model “Torus”: Offline.')
+  await act(async () => root.render(<Page page="react"><PostedNotice title="Save failed" tone="error" subject="Model “Cube”" message="Offline." /></Page>))
+  expect(useNotificationStore.getState().events.react.map(event => event.message)).toEqual(['Model “Cube”: Offline.', 'Model “Torus”: Offline.'])
+  await act(async () => root.render(<Page page="react"><PostedNotice title="Save failed" tone="error" subject="Model “Torus”" message="Offline." /></Page>))
+  expect(useNotificationStore.getState().events.react).toHaveLength(2)
+  expect(useNotificationStore.getState().events.react[0].message).toBe('Model “Torus”: Offline.')
+})
+
+it('includes the affected track in a fixed timeline notification', async () => {
+  await act(async () => root.render(<NotificationDrawer onClose={() => {}} cards={[{ id: 'analysis', tone: 'warning', title: 'Analysis warning', subject: 'Track “Night Drive”', body: 'Downbeats are unavailable.' }]} />))
+  expect(container.querySelector('.dv-notice-body')?.textContent).toBe('Track “Night Drive”: Downbeats are unavailable.')
 })

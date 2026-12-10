@@ -95,3 +95,12 @@ it('has no details toggle without details', async () => {
   await act(async () => root.render(<NoticeCard title="Plain">Nothing more.</NoticeCard>))
   expect(container.querySelector('.dv-notice-details-toggle')).toBeNull()
 })
+
+it('includes the affected object in the supporting message and preserves fallback guidance', async () => {
+  await act(async () => root.render(<NoticeCard tone="error" title="Save failed" subject="Model “Torus”" action={<IconChipButton>Retry</IconChipButton>}>Storage is offline.</NoticeCard>))
+  expect(container.querySelector('.dv-notice-body')?.textContent).toBe('Model “Torus”: Storage is offline.')
+  expect(container.querySelector('.dv-notice-title')?.textContent).toBe('Save failed')
+  expect(container.querySelector('.dv-notice-action button')).not.toBeNull()
+  await act(async () => root.render(<NoticeCard tone="error" title="Save failed" subject="Model model-123" />))
+  expect(container.querySelector('.dv-notice-body')?.textContent).toMatch(/^Model model-123: .+/)
+})

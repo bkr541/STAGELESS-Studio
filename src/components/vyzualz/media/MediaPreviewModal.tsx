@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../lib/noticeIdentity'
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { BubbleRevealSlider } from '../react/controls/BubbleRevealSlider'
 import { DrawerNotice } from '../shared/DrawerNotice'
@@ -123,9 +124,9 @@ export function MediaPreviewModal({
 
         <div className={`mpm-media-area${hasAlpha ? ' mpm-media-area--transparent' : ''}`}>
           {!src ? (
-            <DrawerNotice className="mpm-error" tone="error" role="status" title="Media unavailable">{recovering ? 'Refreshing media link…' : 'Media file unavailable'}</DrawerNotice>
+            <DrawerNotice className="mpm-error" tone="error" role="status" title="Media unavailable" subject={noticeObject('Media', media.title || media.name, media.id)}>{recovering ? 'Refreshing media link…' : 'Media file unavailable'}</DrawerNotice>
           ) : isVideo && videoError ? (
-            <DrawerNotice className="mpm-error" tone="error" role="alert" title="Video unavailable">
+            <DrawerNotice className="mpm-error" tone="error" role="alert" title="Video unavailable" subject={noticeObject('Media', media.title || media.name, media.id)}>
               {recovering ? 'Refreshing media link…' : 'Video could not be loaded'}{' '}
               {!recovering && <IconChipButton onClick={() => { void recoverAsset('original') }}>Retry</IconChipButton>}
             </DrawerNotice>
@@ -152,7 +153,7 @@ export function MediaPreviewModal({
               playsInline
             />
           ) : imageError ? (
-            <DrawerNotice className="mpm-error" tone="error" role="alert" title="Image unavailable">
+            <DrawerNotice className="mpm-error" tone="error" role="alert" title="Image unavailable" subject={noticeObject('Media', media.title || media.name, media.id)}>
               {recovering ? 'Refreshing media link…' : 'Image could not be loaded'}{' '}
               {!recovering && <IconChipButton onClick={() => { void recoverAsset('original') }}>Retry</IconChipButton>}
             </DrawerNotice>

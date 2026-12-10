@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../../lib/noticeIdentity'
 import { AppIcon } from '../../../shared/icons/AppIcon'
 import {
   useCallback,
@@ -848,15 +849,17 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
 
   // The notification-drawer feed: the Analysis Status summary followed by each
   // distinct analysis warning, shown in the shared NotificationDrawer.
+  const trackSubject = noticeObject('Track', trackTitle || filename || engine.currentTrack?.displayName, engine.currentTrack?.id)
   const notificationCards: NotificationCard[] = [
-    ...(arrangementError ? [{ id: 'arrangement-error', tone: 'warning' as const, title: 'Arrangement intelligence', body: arrangementError }] : []),
-    ...(motifError ? [{ id: 'motif-error', tone: 'error' as const, title: 'Motif analysis', body: motifError }] : []),
-    ...motifWarnings.map((body, i) => ({ id: `motif-warning-${i}`, tone: 'warning' as const, title: 'Motif analysis', body })),
-    ...(exportError ? [{ id: 'timeline-export', tone: 'error' as const, title: 'Timeline export failed', body: exportError, role: 'alert' as const }] : []),
+    ...(arrangementError ? [{ id: 'arrangement-error', tone: 'warning' as const, title: 'Arrangement intelligence', subject: trackSubject, body: arrangementError }] : []),
+    ...(motifError ? [{ id: 'motif-error', tone: 'error' as const, title: 'Motif analysis', subject: trackSubject, body: motifError }] : []),
+    ...motifWarnings.map((body, i) => ({ id: `motif-warning-${i}`, tone: 'warning' as const, title: 'Motif analysis', subject: trackSubject, body })),
+    ...(exportError ? [{ id: 'timeline-export', tone: 'error' as const, title: 'Timeline export failed', subject: `${trackSubject} · Timeline ZIP export`, body: exportError, role: 'alert' as const }] : []),
     {
       id: 'analysis-status',
       tone: analysisHasWarning ? 'warning' : 'success',
       title: 'Analysis Status',
+      subject: trackSubject,
       body: analysisStatusText,
     },
     ...model.warnings
@@ -865,6 +868,7 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
         id: `analysis-warning-${index}`,
         tone: 'warning' as const,
         title: 'Analysis warning',
+        subject: trackSubject,
         body: warning,
       })),
   ]

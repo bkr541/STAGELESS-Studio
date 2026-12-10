@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../lib/noticeIdentity'
 import { AppIcon } from '../../shared/icons/AppIcon'
 import '../../../styles/pixGridDeckBuilder.css'
 import { DreamVizTextInput } from '../react/controls/DreamVizTextInput'
@@ -156,7 +157,7 @@ export function PixGridDeckBuilderLibrary({
           <strong>{deck ? 'Add Images' : `Upload 2–${PIX_GRID_DECK_MAX_ITEMS} Images`}</strong>
           <span>{upload.active ? upload.phase : deck ? `${remainingSlots} slots remaining` : `Creates “${draftName || 'Untitled Deck'}”`}</span>
         </label>
-        {upload.error && <DrawerNotice tone="error" role="alert" title="Deck upload failed">{upload.error}</DrawerNotice>}
+        {upload.error && <DrawerNotice tone="error" role="alert" title="Deck upload failed" subject={noticeObject('Deck', deck?.name || 'Untitled Deck', deck?.id)}>{upload.error}</DrawerNotice>}
         {upload.warnings.map(warning => <DrawerNotice key={warning} tone="warning" role="status" title="Deck upload warning">{warning}</DrawerNotice>)}
       </div>
       <div className="sm-deck-image-list" role="list" aria-label="Ordered Deck images">
@@ -557,7 +558,7 @@ export function PixGridDeckBuilderInspector({
               <ProgressRow label="Transitions" progress={readiness?.transitionProgress ?? 0} />
               <p>{readiness?.message ?? 'Compiler status is not available yet.'}</p>
               {readiness?.errors?.map((error, index) => (
-                <DrawerNotice key={`${error}-${index}`} tone="error" role="alert" title="Deck compiler error">{error}</DrawerNotice>
+                <DrawerNotice key={`${error}-${index}`} tone="error" role="alert" title="Deck compiler error" subject={noticeObject('Deck', deck?.name || 'Untitled Deck', deck?.id)}>{error}</DrawerNotice>
               ))}
               <button
                 type="button"
@@ -575,7 +576,7 @@ export function PixGridDeckBuilderInspector({
                 <small>Writes this Deck into the repository as a built-in scene: a manifest plus images resized to 512 px. Pick the repository root.</small>
                 <button type="button" onClick={ship.onExport} disabled={!readiness?.ready || ship.busy}>{ship.busy ? 'Exporting…' : 'Export for shipping…'}</button>
                 {ship.message && <DrawerNotice tone="success" role="status" title="Exported">{ship.message}</DrawerNotice>}
-                {ship.error && <DrawerNotice tone="error" role="alert" title="Export failed">{ship.error}</DrawerNotice>}
+                {ship.error && <DrawerNotice tone="error" role="alert" title="Export failed" subject={noticeObject('Deck', deck?.name || 'Untitled Deck', deck?.id)}>{ship.error}</DrawerNotice>}
               </section>
             )}
 

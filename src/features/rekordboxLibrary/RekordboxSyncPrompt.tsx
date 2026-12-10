@@ -1,3 +1,4 @@
+import { noticeObject } from '../../lib/noticeIdentity'
 import { useEffect } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { AppIcon } from '../../components/shared/icons/AppIcon'
@@ -33,7 +34,7 @@ export function RekordboxSyncPrompt() {
   return (
     <>
       {phase === 'failed' && error && (
-        <DrawerNotice tone="error" role="alert" title="Rekordbox sync failed">{error}</DrawerNotice>
+        <DrawerNotice tone="error" role="alert" title="Rekordbox sync failed" subject={noticeObject('Rekordbox library', pendingChange.rootName, pendingChange.rootPath)}>{error}</DrawerNotice>
       )}
       <DrawerNotice
         tone="info"

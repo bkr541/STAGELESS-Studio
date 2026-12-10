@@ -5,7 +5,7 @@ import type { Cinema2UserModelLease } from './Cinema2UserModelCache'
 import { cinema2UserModelCache, Cinema2UserModelCache } from './Cinema2UserModelCache'
 import { DEFAULT_MODEL_BINDING, parseUserModelBinding } from './Cinema2ModelBinding'
 import { classifyCinema2UserModelError, type Cinema2UserModelStatus } from './Cinema2UserModelResolver'
-export interface Cinema2UserModelSlotSnapshot { status: Cinema2UserModelStatus; message: string | null; binding: string }
+export interface Cinema2UserModelSlotSnapshot { status: Cinema2UserModelStatus; message: string | null; binding: string; modelName?: string }
 export function subscribeCinema2ModelAccount(listener: () => void): () => void {
   let owner: string | null | undefined
   const { data } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -52,7 +52,7 @@ export class Cinema2UserModelSlot {
         this.fallbackShown = false
         try { this.attach(lease.asset) } catch (error) { lease.release(); throw error }
         const previous = this.lease; this.lease = lease; previous?.release()
-        this.snapshot = { binding, status: 'ready', message: null }
+        this.snapshot = { binding, status: 'ready', message: null, ...(lease.modelName ? { modelName: lease.modelName } : {}) }
       }).catch(error => {
         if (this.disposed || token !== this.generation) return
         if (!this.fallbackShown) this.clear()

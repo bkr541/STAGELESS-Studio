@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../lib/noticeIdentity'
 import { ModelMaterialSelect } from './ModelMaterialSelect'
 import { loadModelMaterialPreset } from '../../../features/models/materials/modelMaterialPresets'
 import { disposeOwnedModelMaterial, isModelLibraryMaterialId } from '../../../features/models/materials/modelMaterialLibrary'
@@ -82,13 +83,14 @@ function ModelTextureRow({ value, defaultLabel, disabled, ariaLabel, originalSwa
 }
 
 function BuiltinModelEditPanel() {
+  const modelSubject = useModelEditorStore(s => noticeObject('Model', s.builtinModel?.name || s.name || s.asset?.name || 'Untitled model', s.asset?.id ?? s.sessionKey))
   const { edit, exporting, saving, error, textureLoading, textureError, editBuiltin, editBuiltinTexture } = useModelEditorStore(useShallow(s => ({
     edit: s.builtinEdit, exporting: s.builtinExporting, saving: s.status === 'saving', error: s.error, editBuiltin: s.editBuiltin,
     textureLoading: s.builtinTextureLoading, textureError: s.builtinTextureError, editBuiltinTexture: s.editBuiltinTexture,
   })))
   const [materialIndex, setMaterialIndex] = useState(0)
   if (!edit) return error
-    ? <DrawerNotice tone="error" title="Model unavailable">{error}</DrawerNotice>
+    ? <DrawerNotice tone="error" title="Model unavailable" subject={modelSubject}>{error}</DrawerNotice>
     : <p role="status">Loading model for editing…</p>
 
   const { scale, rotation, materials, twoSided } = edit.values, material = materials[materialIndex]
@@ -124,7 +126,7 @@ function BuiltinModelEditPanel() {
         <ToggleRow label="Geometry relief" value={!!edit.values.relief} disabled={disabled || !!edit.reliefWarning} onChange={relief => editBuiltin({ relief })} description="Moves existing vertices using the material’s height map. Detail depends on mesh density; saved GLBs keep the changed shape." />
       </>}
       {textureLoading && <span className="rv-ctrl-description" role="status">Loading texture…</span>}
-      {textureError && <DrawerNotice tone="error" role="alert" title="Texture unavailable">{textureError}</DrawerNotice>}
+      {textureError && <DrawerNotice tone="error" role="alert" title="Texture unavailable" subject={`${modelSubject} · ${noticeObject('Texture', material?.textureId ? MODEL_TEXTURES[material.textureId] : originalTexture || material?.name, materialIndex)}`}>{textureError}</DrawerNotice>}
       <PaletteColorRow label="Base color" value={material.color} disabled={disabled} onChange={color => changeMaterial({ color })} />
       <div className="mm-model-field-grid">
       <SliderRow label="Metallic" value={material.metalness} disabled={disabled} onChange={metalness => changeMaterial({ metalness })} />
@@ -159,7 +161,7 @@ function BuiltinModelInspector({ model }: { model: BuiltinModel }) {
         <ModelInfoRow label="Viewport">Drag to orbit, scroll to zoom, or use Fit Model and Reset Camera.</ModelInfoRow>
       </Collapsible>
       {state.builtinOrganizationLoading && <div role="status">Loading tags and collections…</div>}
-      {state.builtinOrganizationError && <DrawerNotice tone="error" role="alert" title="Model organization unavailable">
+      {state.builtinOrganizationError && <DrawerNotice tone="error" role="alert" title="Model organization unavailable" subject={noticeObject('Model', model.name, model.id)}>
         {state.builtinOrganizationError}
         {!state.savedMetadata && <IconChipButton onClick={() => { void state.loadBuiltinOrganization() }}>Retry tags and collections</IconChipButton>}
       </DrawerNotice>}
@@ -175,6 +177,7 @@ export function ModelEditorInspector(props: { onSelectSource?: () => void }) {
 
 /** Decode replacements offscreen; never revoke the visible URL until its replacement is ready. */
 function ModelSourcePreview({ blob }: { blob: Blob | null }) {
+  const modelSubject = useModelEditorStore(s => noticeObject('Model', s.name || s.asset?.name || 'Untitled model', s.asset?.id ?? s.sessionKey))
   const [url, setUrl] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -190,7 +193,7 @@ function ModelSourcePreview({ blob }: { blob: Blob | null }) {
   useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
   return <>
     <div className="mm-model-source-preview">{url && <img src={url} alt="Foreground and cutout preview" />}</div>
-    {failed && <DrawerNotice tone="warning" title="Preview unavailable">Could not display the latest foreground preview.</DrawerNotice>}
+    {failed && <DrawerNotice tone="warning" title="Preview unavailable" subject={modelSubject}>Could not display the latest foreground preview.</DrawerNotice>}
   </>
 }
 
@@ -337,14 +340,14 @@ function EditableModelInspector({ onSelectSource }: { onSelectSource?: () => voi
         </Collapsible>
       </>}
       {(s.status === 'loading-source' || s.status === 'loading-model' || s.status === 'generating' || busy) && <div role="status">{s.progress ?? s.generationStage ?? (s.generationPending ? 'Updating 3D geometry…' : 'Loading model source…')} {s.status !== 'loading-model' && <IconChipButton disabled={s.status === 'deleting'} onClick={s.cancel}>Cancel operation</IconChipButton>}</div>}
-      {s.cleanupNotice && <DrawerNotice tone="warning" title="Geometry cleanup">{s.cleanupNotice}</DrawerNotice>}
-      {s.error && <DrawerNotice tone="error" role="alert" title="Model operation failed">{s.error}
+      {s.cleanupNotice && <DrawerNotice tone="warning" title="Geometry cleanup" subject={noticeObject('Model', s.name || s.asset?.name || 'Untitled model', s.asset?.id ?? s.sessionKey)}>{s.cleanupNotice}</DrawerNotice>}
+      {s.error && <DrawerNotice tone="error" role="alert" title="Model operation failed" subject={noticeObject('Model', s.name || s.asset?.name || 'Untitled model', s.asset?.id ?? s.sessionKey)}>{s.error}
         {s.generationErrorCode && <p>{modelGenerationRecovery(s.generationErrorCode, s.recipe, s.error).text}</p>}
         {(s.saveTarget || s.saveFailure) && <IconChipButton onClick={() => { void s.save() }}>Retry Save</IconChipButton>}
         {!s.saveTarget && !s.saveFailure && s.source && <IconChipButton onClick={() => { void s.retryGeneration() }}>{s.model ? 'Retry geometry update' : 'Retry generation'}</IconChipButton>}
         {!s.source && !s.asset && <IconChipButton onClick={() => { void s.retrySource() }}>Retry source</IconChipButton>}
       </DrawerNotice>}
-      {[...new Set(s.warnings)].map(warning => <DrawerNotice key={warning} tone="warning" title={/^Bevel/.test(warning) ? 'Bevel adjustment' : 'Model source'}>{warning}</DrawerNotice>)}
+      {[...new Set(s.warnings)].map(warning => <DrawerNotice key={warning} tone="warning" title={/^Bevel/.test(warning) ? 'Bevel adjustment' : 'Model source'} subject={noticeObject('Model', s.name || s.asset?.name || 'Untitled model', s.asset?.id ?? s.sessionKey)}>{warning}</DrawerNotice>)}
     </div>
     {(pendingVersion !== null || revertOpen) && <ConfirmDialog title="Discard model edits?" message="Reloading a saved version replaces your current edits." confirmLabel="Discard and Reload" onCancel={() => { setPendingVersion(null); setRevertOpen(false) }} onConfirm={() => { if (pendingVersion !== null && s.asset) s.load(s.asset, pendingVersion); else if (s.error) void s.reloadLatest(); else s.revert(); setPendingVersion(null); setRevertOpen(false) }} />}
   </>

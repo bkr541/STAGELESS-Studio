@@ -14,6 +14,7 @@ export interface ConfirmDialogProps {
    * Omitted by default; most confirmations don't need one. */
   notice?: ReactNode
   noticeTone?: NoticeCardTone
+  noticeSubject?: string
   noticeTitle?: ReactNode
   confirmLabel?: string
   busyLabel?: string
@@ -64,6 +65,7 @@ export function ConfirmDialog({
   message,
   notice,
   noticeTone = 'warning',
+  noticeSubject,
   noticeTitle = 'Heads up',
   confirmLabel = 'Delete',
   busyLabel = 'Working…',
@@ -109,11 +111,11 @@ export function ConfirmDialog({
         {children}
         {notice && (
           <p className={`dv-confirm-note${noticeTone === 'error' ? ' dv-confirm-note--error' : ''}`} role={noticeTone === 'error' ? 'alert' : 'status'}>
-            {notice}
+            {noticeSubject ? `${noticeSubject}: ` : null}{notice}
           </p>
         )}
         {page && noticeTone === 'error' && typeof notice === 'string' && notice && (
-          <PostedNotice tone="error" title={typeof noticeTitle === 'string' ? noticeTitle : 'Action failed'} message={notice} />
+          <PostedNotice tone="error" title={typeof noticeTitle === 'string' ? noticeTitle : 'Action failed'} message={notice} subject={noticeSubject ?? (typeof title === 'string' ? title : undefined)} />
         )}
         <div className="dv-confirm-actions">
           <IconChipButton type="button" labeled className={cancelDanger ? 'dv-icon-chip--danger' : undefined} onClick={onCancel} disabled={busy && !allowCancelWhileBusy}>{cancelLabel}</IconChipButton>

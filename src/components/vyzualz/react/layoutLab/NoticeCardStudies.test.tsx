@@ -37,6 +37,7 @@ describe('Layout Lab Notice Cards', () => {
       const groups = [...host.querySelectorAll('.drc-group')].filter(group => group.contains(cell)).sort((x, y) => Number(x.getAttribute('data-drc-depth')) - Number(y.getAttribute('data-drc-depth')))
       expect(groups).toHaveLength(3)
       const entry = NOTICE_CATALOG.find(candidate => candidate.source === cell.querySelector('.ll-notice-source')?.textContent && candidate.when === cell.querySelector('.ll-notice-when')?.firstChild?.textContent)!
+      if (entry.subject) expect(cell.querySelector('.dv-notice-body')?.textContent).toContain(`${entry.subject}: `)
       expect(label(groups[0])).toBe(NOTICE_GROUPS.find(group => group.id === entry.group)!.label)
       expect(label(groups[1])).toBe(toneLabels[entry.tone])
       expect(label(groups[2])).toBe(originLabels[entry.origin])
@@ -113,4 +114,13 @@ describe('Layout Lab Notice Cards', () => {
     const missing = [...new Set(producers)].filter(name => !catalogued.includes(name))
     expect(missing).toEqual([])
   })
+})
+
+it('uses named examples and saved-ID fallbacks for the audited production failures', () => {
+  const subjectFor = (title: string) => NOTICE_CATALOG.find(entry => entry.title === title)?.subject
+  expect(subjectFor('Shader compile error')).toBe('Shader “Pulse Rings”')
+  expect(subjectFor('Layer action failed')).toBe('Layer layer-2')
+  expect(subjectFor('Media could not be loaded')).toBe('Media “Spectrum backdrop.mp4”')
+  expect(subjectFor('Lyrics not saved')).toBe('Lyrics “Night Drive”')
+  expect(NOTICE_CATALOG.find(entry => entry.title === 'The model could not be shown')?.body).toContain('Model “Torus”')
 })

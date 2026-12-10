@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../lib/noticeIdentity'
 import { useShallow } from 'zustand/react/shallow'
 import { useMediaStore } from '../../../stores/mediaStore'
 import type { MediaMutationOperation, MediaUploadCleanupState } from '../../../stores/mediaStore'
@@ -7,6 +8,8 @@ import { IconChipButton } from '../react/controls/IconChipButton'
 
 export function MediaStatusBar({ includeAudio = false }: { includeAudio?: boolean }) {
   const {
+    items = [],
+    collections = [],
     loading,
     loadError,
     deleteError,
@@ -26,6 +29,8 @@ export function MediaStatusBar({ includeAudio = false }: { includeAudio?: boolea
     retryDeletion,
     retryUploadCleanup,
   } = useMediaStore(useShallow(state => ({
+    items: state.items,
+    collections: state.collections,
     loading: state.loading,
     loadError: state.loadError,
     deleteError: state.deleteError,
@@ -84,7 +89,7 @@ export function MediaStatusBar({ includeAudio = false }: { includeAudio?: boolea
     <DrawerNotice
       tone={mutationFailure.status === 'conflict' ? 'warning' : 'error'}
       role="alert"
-      title={`${operationLabels[mutationFailure.operation]} needs attention`}
+      title={`${operationLabels[mutationFailure.operation]} needs attention`} subject={noticeObject('Media', mutationFailure.attempted.title || items.find(item => item.id === mutationFailure.itemId)?.title || items.find(item => item.id === mutationFailure.itemId)?.name, mutationFailure.itemId)}
       onDismiss={() => clearMediaMutation(mutationFailure.itemId, mutationFailure.operation)}
     >
       {operationLabels[mutationFailure.operation]}: {mutationFailure.message}{' '}
@@ -102,7 +107,7 @@ export function MediaStatusBar({ includeAudio = false }: { includeAudio?: boolea
     <DrawerNotice
       tone={reorderFailure.status === 'conflict' ? 'warning' : 'error'}
       role="alert"
-      title="Collection order needs attention"
+      title="Collection order needs attention" subject={noticeObject('Collection', collections.find(item => item.id === reorderFailure.collectionId)?.name, reorderFailure.collectionId)}
       onDismiss={() => clearCollectionReorderError(reorderFailure.collectionId)}
     >
       Collection order: {reorderFailure.message}{' '}
@@ -126,7 +131,7 @@ export function MediaStatusBar({ includeAudio = false }: { includeAudio?: boolea
   }
 
   if (deletionState) return (
-    <DrawerNotice tone={deletionState.status === 'failed' ? 'error' : 'info'} role="status" title="Media deletion">
+    <DrawerNotice tone={deletionState.status === 'failed' ? 'error' : 'info'} role="status" title="Media deletion" subject={noticeObject('Media', items.find(item => item.id === deletionState.itemId)?.title || items.find(item => item.id === deletionState.itemId)?.name, deletionState.itemId)}>
       {deletionState.status === 'failed'
         ? `Media deletion cleanup needs attention: ${deletionState.message ?? 'Retry the remaining storage objects.'}`
         : `Deleting media safely (${deletionState.completedPaths.length}/${deletionState.storagePaths.length} objects)…`}

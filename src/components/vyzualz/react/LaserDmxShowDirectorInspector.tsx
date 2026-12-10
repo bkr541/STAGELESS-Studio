@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../lib/noticeIdentity'
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useShallow } from 'zustand/react/shallow'
@@ -767,7 +768,7 @@ export function LaserDmxShowDirectorInspector({ fixture }: LaserDmxShowDirectorI
                   <IconChipButton onClick={() => setScannerMigrationPreview(previewLaserDmxLegacyScannerMigration(fixture, settings.gridSize))}>Preview Legacy Conversion</IconChipButton>
                 )}
                 {scannerMigrationPreview && !fixture.scanner && scannerWarningsVisible && (
-                  <DrawerNotice tone="warning" role="status" title="Scanner conversion preview">
+                  <DrawerNotice tone="warning" role="status" title="Scanner conversion preview" subject={noticeObject('Fixture', fixture.label, fixture.id)}>
                     <p>{scannerMigrationPreview.classification} · {Math.round(scannerMigrationPreview.confidence * 100)}% confidence</p>
                     <ScannerMigrationPreviewDiagram preview={scannerMigrationPreview} columns={settings.gridSize.columns} rows={settings.gridSize.rows} />
                     <p>{scannerMigrationPreview.visibleSegmentCount} visible · {scannerMigrationPreview.blankedSegmentCount} blanked segments</p>
@@ -993,7 +994,7 @@ export function LaserDmxShowDirectorInspector({ fixture }: LaserDmxShowDirectorI
                   }}>Apply Conversion</IconChipButton>}
                 </div>
                 {scannerMigrationPreview && (
-                  <DrawerNotice tone="warning" role="status" title="Scanner conversion preview">
+                  <DrawerNotice tone="warning" role="status" title="Scanner conversion preview" subject={noticeObject('Fixture', fixture.label, fixture.id)}>
                     <p>{scannerMigrationPreview.classification} · {Math.round(scannerMigrationPreview.confidence * 100)}% confidence</p>
                     <ScannerMigrationPreviewDiagram preview={scannerMigrationPreview} columns={settings.gridSize.columns} rows={settings.gridSize.rows} />
                     <p>{scannerMigrationPreview.visibleSegmentCount} visible · {scannerMigrationPreview.blankedSegmentCount} blanked segments</p>
@@ -1054,7 +1055,7 @@ export function LaserDmxShowDirectorInspector({ fixture }: LaserDmxShowDirectorI
         <SelectRow label="Trigger mode" value={fixture.trigger.mode} options={TRIGGER_MODE_OPTIONS} onChange={mode => updateTriggerMode(mode as LaserDmxShowDirectorTriggerMode)} />
         <p className="rv-show-director-trigger-hint">{TRIGGER_HINTS[fixture.trigger.mode]}</p>
         {triggerNotes.length > 0 && (
-          <DrawerNotice tone="warning" role="status" ariaLabel="Show Director timing requirements" title="Timing requirements">
+          <DrawerNotice tone="warning" role="status" ariaLabel="Show Director timing requirements" title="Timing requirements" subject={noticeObject('Fixture', fixture.label, fixture.id)}>
             {triggerNotes.map(note => <div key={note}>{note}</div>)}
           </DrawerNotice>
         )}

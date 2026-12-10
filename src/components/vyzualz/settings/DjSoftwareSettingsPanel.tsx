@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../lib/noticeIdentity'
 import { useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { AppIcon } from '../../shared/icons/AppIcon'
@@ -81,7 +82,7 @@ export function DjSoftwareSettingsPanel() {
       }
     } else if (library.phase === 'failed') {
       const failedStep = REKORDBOX_IMPORT_STEPS.find(step => step.stage === failedStage)
-      notify({ tone: 'error', title: failedStep ? `Import failed while ${failedStep.label.toLowerCase()}` : 'Import failed', message: `${error ?? 'Something went wrong.'} Nothing on your USB was changed.` })
+      notify({ tone: 'error', title: failedStep ? `Import failed while ${failedStep.label.toLowerCase()}` : 'Import failed', message: `${error ?? 'Something went wrong.'} Nothing on your USB was changed.`, subject: noticeObject('Rekordbox library', library.status?.selectedRootName || library.summary?.rootName, library.status?.selectedRootPath) })
     } else if (library.phase === 'cancelled') {
       notify({ tone: 'info', title: 'Import cancelled', message: 'Tracks already uploaded stay in your library. Run the import again to continue; unchanged tracks are skipped.' })
     }
@@ -117,7 +118,7 @@ export function DjSoftwareSettingsPanel() {
       onDeleteLibrary={async library => {
         const deleted = await useRekordboxLibraryStore.getState().deleteLibrary(library.sourceKey)
         if (deleted) notify({ tone: 'success', title: 'Library deleted', message: `${library.name} was removed from your STAGELESS library.` })
-        else notify({ tone: 'error', title: 'Library not deleted', message: useRekordboxLibraryStore.getState().error ?? 'Something went wrong.' })
+        else notify({ tone: 'error', title: 'Library not deleted', subject: noticeObject('Rekordbox library', library.name, library.sourceKey), message: useRekordboxLibraryStore.getState().error ?? 'Something went wrong.' })
         return deleted
       }}
     />

@@ -1,3 +1,4 @@
+import { noticeObject, noticeMessage } from '../lib/noticeIdentity'
 import { create } from 'zustand'
 import { supabase, supabaseConfigured } from '../lib/supabase'
 import {
@@ -2348,14 +2349,15 @@ export const useMediaStore = create<MediaState>((set, get) => ({
 
   async removeItem(id, options = {}) {
     const item = get().items.find(candidate => candidate.id === id)
+    const subject = noticeObject('Media', item?.title || item?.name, id)
     if (!item) {
-      set({ deleteError: 'That media item is no longer available.', pendingDeletionWarning: null })
+      set({ deleteError: noticeMessage(subject, 'That media item is no longer available.'), pendingDeletionWarning: null })
       return false
     }
 
     const guardResult = mediaDeletionGuard?.(item, options.confirmation) ?? { allowed: true as const }
     if (!guardResult.allowed) {
-      set({ deleteError: guardResult.warning.message, pendingDeletionWarning: guardResult.warning })
+      set({ deleteError: noticeMessage(subject, guardResult.warning.message || 'The deletion could not finish.'), pendingDeletionWarning: guardResult.warning })
       return false
     }
     const applyGuard = (): boolean => guardResult.apply ? guardResult.apply() : true
@@ -2364,7 +2366,7 @@ export const useMediaStore = create<MediaState>((set, get) => ({
 
     if (!item.dbId) {
       if (!applyGuard()) {
-        set({ deleteError: 'Deck references could not be updated, so the media item was not deleted.' })
+        set({ deleteError: noticeMessage(subject, 'Deck references could not be updated, so the media item was not deleted.') })
         return false
       }
       commitGuard()
@@ -2382,24 +2384,24 @@ export const useMediaStore = create<MediaState>((set, get) => ({
     }
 
     if (!supabaseConfigured) {
-      set({ deleteError: 'Supabase is not configured. Synced media cannot be deleted.' })
+      set({ deleteError: noticeMessage(subject, 'Supabase is not configured. Synced media cannot be deleted.') })
       return false
     }
     const userId = await getCurrentUserId()
     if (!userId) {
-      set({ authRequired: true, deleteError: 'Sign in to delete synced media.' })
+      set({ authRequired: true, deleteError: noticeMessage(subject, 'Sign in to delete synced media.') })
       return false
     }
 
     if (!applyGuard()) {
-      set({ deleteError: 'Deck references could not be updated, so the media item was not deleted.' })
+      set({ deleteError: noticeMessage(subject, 'Deck references could not be updated, so the media item was not deleted.') })
       return false
     }
 
     const requested = await requestMediaDeletion(item.dbId)
     if (!requested.ok) {
       rollbackGuard()
-      set({ deleteError: interpretError(requested.message) })
+      set({ deleteError: noticeMessage(subject, interpretError(requested.message) || 'The deletion could not finish.') })
       return false
     }
     commitGuard()
@@ -2408,7 +2410,7 @@ export const useMediaStore = create<MediaState>((set, get) => ({
       // The canonical delete request has already committed at this point. Restoring
       // Deck references here would create dangling references to media scheduled for
       // deletion, so keep the coherent cross-store mutation and surface recovery.
-      set({ deleteError: 'The deletion request returned incomplete cleanup state.' })
+      set({ deleteError: noticeMessage(subject, 'The deletion request returned incomplete cleanup state.') })
       return false
     }
 
@@ -2428,7 +2430,7 @@ export const useMediaStore = create<MediaState>((set, get) => ({
     if (!cleaned.ok) {
       set(state => ({
         deletionStates: { ...state.deletionStates, [id]: cleaned.state },
-        deleteError: cleaned.state.message,
+        deleteError: noticeMessage(subject, cleaned.state.message || 'The deletion could not finish.'),
       }))
       return false
     }

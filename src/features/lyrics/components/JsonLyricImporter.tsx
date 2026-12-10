@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../lib/noticeIdentity'
 import { AppIcon } from '../../../components/shared/icons/AppIcon'
 import { useState, useCallback, useRef } from 'react'
 import { DrawerNotice, ErrorNoticeCards } from '../../../components/vyzualz/shared/DrawerNotice'
@@ -186,7 +187,7 @@ export function JsonLyricImporter({ onImportToDraft }: Props) {
             className="lmv-parse-status"
             tone={statusVariant === 'ok' ? 'success' : statusVariant === 'warn' ? 'warning' : 'error'}
             role="status"
-            title={statusVariant === 'ok' ? 'Import ready' : statusVariant === 'warn' ? 'Import needs review' : 'Import failed'}
+            title={statusVariant === 'ok' ? 'Import ready' : statusVariant === 'warn' ? 'Import needs review' : 'Import failed'} subject={fileName ? noticeObject('JSON file', fileName) : 'Pasted lyric JSON'}
           >
             {statusMsg}
             {parseSource === 'file' && fileName && (

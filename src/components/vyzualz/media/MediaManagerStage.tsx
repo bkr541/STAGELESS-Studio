@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../lib/noticeIdentity'
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 
@@ -213,9 +214,9 @@ function VisualMediaStage({ media }: { media: UploadedMedia }) {
       >
         <div ref={zoomContentRef} className={`mms-zoom-content${cropMode ? ' mms-zoom-content--off' : ''}`} style={zoom.contentStyle}>
         {!src ? (
-          <DrawerNotice tone="error" role="status" title="Media unavailable">{recovering ? 'Refreshing media link…' : 'Media file unavailable'}</DrawerNotice>
+          <DrawerNotice tone="error" role="status" title="Media unavailable" subject={noticeObject('Media', media.title || media.name, media.id)}>{recovering ? 'Refreshing media link…' : 'Media file unavailable'}</DrawerNotice>
         ) : isVideo && videoError ? (
-          <DrawerNotice tone="error" role="alert" title="Video unavailable">
+          <DrawerNotice tone="error" role="alert" title="Video unavailable" subject={noticeObject('Media', media.title || media.name, media.id)}>
             {recovering ? 'Refreshing media link…' : 'Video could not be loaded'}{' '}
             {!recovering && <IconChipButton onClick={() => { void recoverAsset() }}>Retry</IconChipButton>}
           </DrawerNotice>
@@ -234,7 +235,7 @@ function VisualMediaStage({ media }: { media: UploadedMedia }) {
             playsInline
           />
         ) : imageError ? (
-          <DrawerNotice tone="error" role="alert" title="Image unavailable">
+          <DrawerNotice tone="error" role="alert" title="Image unavailable" subject={noticeObject('Media', media.title || media.name, media.id)}>
             {recovering ? 'Refreshing media link…' : activeBackgroundRemoval ? 'The transparent preview could not be loaded' : 'Image could not be loaded'}{' '}
             {!recovering && !activeBackgroundRemoval && <IconChipButton onClick={() => { void recoverAsset() }}>Retry</IconChipButton>}
           </DrawerNotice>
@@ -289,7 +290,7 @@ function VisualMediaStage({ media }: { media: UploadedMedia }) {
         {src && !cropMode && !cutoutMode && !(isVideo ? videoError : imageError) && <MediaZoomControls zoom={zoom} />}
         {cutoutMode && <MediaCutoutEditor media={media} backgroundRemoval={activeBackgroundRemoval} />}
         {previewFault && editing && (
-          <DrawerNotice tone="warning" role="status" title="Live preview unavailable">{previewFault}</DrawerNotice>
+          <DrawerNotice tone="warning" role="status" title="Live preview unavailable" subject={noticeObject('Media', media.title || media.name, media.id)}>{previewFault}</DrawerNotice>
         )}
         {cropMode && showEditPreview && (
           <div className="mms-crop-toolbar" role="toolbar" aria-label="Crop">

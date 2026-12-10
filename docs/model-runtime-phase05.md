@@ -59,6 +59,7 @@ preset list and first-party keeper catalog. No six effect entries were added.
 
 ## Resolution, errors and lifecycle
 
+- Model loading notices identify the model by its authorized name and pinned version. A name remembered during the current session is retained for later missing-model errors and is scoped to the signed-in account. If the name has never been available, the notice identifies the model by ID and version.
 - The resolver obtains the authenticated user and owned asset/version through
   the Phase 01 repository before looking up a cache entry. It checks the user
   again after download/parse. Auth account changes immediately detach private

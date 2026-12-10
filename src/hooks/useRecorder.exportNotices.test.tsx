@@ -8,6 +8,10 @@ vi.mock('../utils/wavExport', () => ({
   downloadBlob: vi.fn(),
 }))
 
+vi.mock('./recordingFrame', () => ({ captureRecordingPng: vi.fn(), createRecordingFrame: vi.fn() }))
+
+import { captureRecordingPng } from './recordingFrame'
+import { BRAND_FILE_PREFIX } from '../brand'
 import { useRecorder, type Recorder } from './useRecorder'
 import { useNotificationStore } from '../stores/notificationStore'
 import { downloadBlob } from '../utils/wavExport'
@@ -40,6 +44,7 @@ describe('Recorder export problems reach the Notifications drawer', () => {
     act(() => root.unmount())
     host.remove()
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
     delete (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT
   })
 
@@ -61,6 +66,21 @@ describe('Recorder export problems reach the Notifications drawer', () => {
     recorder.exportRingBuffer({ read: () => new Float32Array(0), sampleRate: 48_000 }, 10)
     expect(cards()[0]!.message).toContain('buffer is empty')
     expect(downloadBlob).not.toHaveBeenCalled()
+  })
+
+  it('names the exact screenshot file when capture fails', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(123456789)
+    vi.mocked(captureRecordingPng).mockRejectedValueOnce(new Error('Canvas could not be read.'))
+    await act(async () => recorder.exportPNG(document.createElement('canvas')))
+    expect(cards()[0].message).toBe(`Screenshot “${BRAND_FILE_PREFIX}-frame-123456789.png”: Error: Canvas could not be read.`)
+  })
+
+  it('names the requested recording file even when its encoder cannot start', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(123456789)
+    vi.stubGlobal('MediaRecorder', undefined)
+    act(() => recorder.startVideoRecording(document.createElement('canvas'), null))
+    expect(recorder.recorderError).toContain(`Recording “${BRAND_FILE_PREFIX}-performance-123456789.webm”:`)
+    expect(recorder.recorderError).toContain('not supported')
   })
 
   it('stays quiet when there is audio to export', () => {

@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../lib/noticeIdentity'
 import { useEffect, useRef, useState } from 'react'
 import { AxesHelper, Box3, Color, DirectionalLight, GridHelper, Group, HemisphereLight, LineSegments, Mesh, MeshBasicMaterial, Raycaster, Vector2, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, Vector3, WebGLRenderer } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -9,6 +10,7 @@ import { DrawerNotice } from '../shared/DrawerNotice'
 import { ModelGenerationGuide } from './ModelGenerationGuide'
 import { AppIcon } from '../../shared/icons/AppIcon'
 export function ModelEditorStage() {
+  const modelSubject = useModelEditorStore(s => noticeObject('Model', s.builtinModel?.name || s.name || s.asset?.name || 'Untitled model', s.asset?.id ?? s.sessionKey))
   const hasModel = useModelEditorStore(s => !!s.model?.group), status = useModelEditorStore(s => s.status)
   const sessionKey = useModelEditorStore(s => s.sessionKey)
   const exportError = useModelEditorStore(s => s.builtinExportError)
@@ -234,7 +236,7 @@ export function ModelEditorStage() {
     <div className="sr-only" role="status">{exportStatus}</div>
     {(error || exportError) && <>
       {error && <DrawerNotice tone="error" role="alert" title="3D viewport unavailable">{error} <IconChipButton onClick={() => setEpoch(value => value + 1)}>Retry viewport</IconChipButton></DrawerNotice>}
-      {exportError && <DrawerNotice tone="error" role="alert" title="GLB download failed">{exportError}</DrawerNotice>}
+      {exportError && <DrawerNotice tone="error" role="alert" title="GLB download failed" subject={modelSubject}>{exportError}</DrawerNotice>}
     </>}
   </section>
 }

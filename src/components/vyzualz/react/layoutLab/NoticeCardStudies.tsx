@@ -64,6 +64,7 @@ function DrawerCard({ entry }: { entry: NoticeEntry }) {
           tone={entry.tone}
           role={entry.tone === 'error' ? 'alert' : 'status'}
           title={entry.title}
+          subject={entry.subject}
           onDismiss={entry.dismiss ? noop : undefined}
           dismissLabel={entry.dismiss}
           onOpen={entry.open ? noop : undefined}

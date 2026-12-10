@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../../lib/noticeIdentity'
 import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import '../../../../styles/mediaUploadModal.css'
 import '../../../../styles/pixGridDeckPopover.css'
@@ -188,7 +189,7 @@ function ImagesScreen(props: Pick<PixGridDeckPopoverProps, 'deck' | 'nameError' 
         {onAddSamples && items.length === 0 && (
           <button type="button" className="ll-deck-link" onClick={onAddSamples}>Study only: add five sample images</button>
         )}
-        {upload.error && <PostedNotice tone="error" title="Deck upload failed" message={upload.error} />}
+        {upload.error && <PostedNotice tone="error" title="Deck upload failed" subject={noticeObject('Deck', deck?.name || 'Untitled Deck')} message={upload.error} />}
         {upload.warnings.map(warning => <PostedNotice key={warning} tone="warning" title="Deck upload warning" message={warning} />)}
 
         <div className="ll-deck-list-head"><strong>Images</strong><span>{items.length} of {PIX_GRID_DECK_MAX_ITEMS} · {enabled.length} enabled</span></div>
@@ -419,14 +420,14 @@ function ReviewScreen({ deck, readiness, ship, onDelete }: { deck: PopoverDeck; 
             <ProgressRow label="Images" progress={readiness.frameProgress} />
             <ProgressRow label="Transitions" progress={readiness.transitionProgress} />
             <p>{readiness.message}</p>
-            {readiness.errors.map((error, index) => <PostedNotice key={`${error}-${index}`} tone="error" title="Deck compiler error" message={error} />)}
+            {readiness.errors.map((error, index) => <PostedNotice key={`${error}-${index}`} tone="error" title="Deck compiler error" subject={noticeObject('Deck', deck?.name || 'Untitled Deck')} message={error} />)}
           </section>
         </div>
         {ship && (
           <Section title="Shipping (development only)" description="Writes this Deck into the repository as a built-in scene: a manifest plus images resized to 512 px. Pick the repository root.">
             <IconChipButton disabled={readiness.level !== 'ready' || ship.busy} onClick={ship.onExport}>{ship.busy ? 'Exporting…' : 'Export for shipping…'}</IconChipButton>
             {ship.message && <PostedNotice tone="success" title="Exported" message={ship.message} />}
-            {ship.error && <PostedNotice tone="error" title="Export failed" message={ship.error} />}
+            {ship.error && <PostedNotice tone="error" title="Export failed" subject={noticeObject('Deck', deck?.name || 'Untitled Deck')} message={ship.error} />}
           </Section>
         )}
         <Section title="Danger zone">

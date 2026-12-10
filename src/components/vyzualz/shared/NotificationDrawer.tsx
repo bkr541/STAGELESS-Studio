@@ -27,6 +27,7 @@ export interface NotificationCard {
   tone: 'info' | 'warning' | 'error' | 'success'
   title: ReactNode
   body: ReactNode
+  subject?: string
   role?: 'status' | 'alert'
   onDismiss?: () => void
 }
@@ -111,7 +112,7 @@ export function NotificationDrawer({ cards = [], page, onClose, scope = 'contain
           {cards.length + registered.length + pageEvents.length === 0 && <p className="vz-notifications-empty">Nothing needs your attention.</p>}
           {cards.map((card, index) => (
             <div key={card.id} className="vz-notifications-card" style={{ '--vz-notif-index': index } as CSSProperties}>
-              <NoticeCard tone={card.tone} role={card.role ?? 'status'} title={card.title} onDismiss={card.onDismiss}>{card.body}</NoticeCard>
+              <NoticeCard tone={card.tone} role={card.role ?? 'status'} title={card.title} subject={card.subject} onDismiss={card.onDismiss}>{card.body}</NoticeCard>
             </div>
           ))}
           {registered.map((entry, index) => <NotificationSlot key={entry.key} entryKey={entry.key} index={cards.length + index} />)}

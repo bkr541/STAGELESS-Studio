@@ -1,3 +1,4 @@
+import { noticeObject, noticeObjects } from '../../../lib/noticeIdentity'
 import { useVisualStore } from '../../../stores/visualStore'
 import { cinema2QualityModeForSetting } from '../cinema2/parameters/Cinema2PerformanceParameters'
 import { cinema2SlotSupportsPool } from '../cinema2/media/Cinema2SourceCapabilities'
@@ -272,6 +273,7 @@ export function Cinema2Stage({
         notify('react', {
           tone: 'warning',
           title: 'Saved media not restored',
+          subject: noticeObjects('Media', restoreMedia?.mediaSlots.map(slot => ({ id: slot.source.id, name: slot.source.label })) ?? []) || noticeObject('Scene', undefined, presetId ?? 'foundation'),
           message: `The media from your last session could not be reloaded: ${error instanceof Error ? error.message : String(error)}`,
         })
         if (import.meta.env.DEV) console.warn('[Cinema2Stage] media restore failed:', error)

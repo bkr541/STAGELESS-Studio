@@ -1,3 +1,4 @@
+import { noticeObject } from '../lib/noticeIdentity'
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { encodeWAV, downloadBlob } from '../utils/wavExport'
 import { notify } from '../stores/notificationStore'
@@ -87,7 +88,11 @@ export function useRecorder(): Recorder {
   const [recorderState, setRecorderState] = useState<RecorderState>('idle')
   const [recordingMode, setRecordingMode] = useState<RecordingMode | null>(null)
   const [recordingTime, setRecordingTime] = useState(0)
-  const [recorderError, setRecorderError] = useState<string | null>(null)
+  const [recorderError, setRecorderErrorMessage] = useState<string | null>(null)
+  const recordingFileNameRef = useRef<string | null>(null)
+  const setRecorderError = useCallback((message: string | null) => {
+    setRecorderErrorMessage(message ? `${noticeObject('Recording', recordingFileNameRef.current)}: ${message}` : null)
+  }, [])
   const [fps, setFpsState] = useState<RecordingFps>(30)
 
   const mediaRecorderRef   = useRef<MediaRecorder | null>(null)
@@ -126,7 +131,7 @@ export function useRecorder(): Recorder {
     setRecorderState('idle')
     setRecordingMode(null)
     setRecordingTime(0)
-  }, [])
+  }, [setRecorderError])
 
   const startVideoRecording = useCallback((
     canvas: HTMLCanvasElement,
@@ -137,6 +142,8 @@ export function useRecorder(): Recorder {
 
     const targetFps = opts?.fps ?? fpsRef.current
     const { aspect, format, bitrate } = settingsRef.current
+    const fileName = `${BRAND_FILE_PREFIX}-performance-${Date.now()}.${format.toLowerCase()}`
+    recordingFileNameRef.current = fileName
     const mimeType = pickVideoMimeType(format)
 
     if (!mimeType) {
@@ -175,7 +182,6 @@ export function useRecorder(): Recorder {
     }
 
     // Desktop: written to disk as it records; browser: held in memory up to a limit (recordingSink.ts).
-    const fileName = `${BRAND_FILE_PREFIX}-performance-${Date.now()}.${format.toLowerCase()}`
     const expectedType = mimeType.split(';')[0].trim().toLowerCase()
     const mustStop = (reason: 'low-disk' | 'memory-limit' | 'write-failed', detail?: string) => {
       if (mediaRecorderRef.current === mr) stopRecording()
@@ -184,7 +190,7 @@ export function useRecorder(): Recorder {
         : reason === 'memory-limit'
           ? `Browser recordings stop at ${Math.round(MEMORY_RECORDING_LIMIT_BYTES / 1024 ** 3 * 10) / 10} GB. What was recorded is saved; use the desktop app for longer sets.`
           : `The recording could not be written to disk${detail ? `: ${detail}` : ''}. What was recorded is kept.`
-      notify('react', { tone: 'warning', title: 'Recording stopped', message })
+      notify('react', { tone: 'warning', title: 'Recording stopped', subject: noticeObject('Recording', fileName), message })
     }
     const bridge = getNativeRecordingBridge()
     const sink: RecordingSink = bridge
@@ -195,7 +201,7 @@ export function useRecorder(): Recorder {
       else if (outcome.kind === 'kept-partial') notify('react', { tone: 'warning', title: 'Recording kept', message: `What was recorded is in ${outcome.path}` })
       else if (outcome.kind === 'empty') notify('react', { tone: 'warning', title: 'Recording empty', message: 'No video data was produced.' })
     }
-    const fail = (error: unknown) => notify('react', { tone: 'error', title: 'Recording not saved', message: error instanceof Error ? error.message : String(error) })
+    const fail = (error: unknown) => notify('react', { tone: 'error', title: 'Recording not saved', subject: noticeObject('Recording', fileName), message: error instanceof Error ? error.message : String(error) })
 
     mr.ondataavailable = (e) => {
       if (e.data.size > 0) sink.write(e.data)
@@ -236,7 +242,7 @@ export function useRecorder(): Recorder {
     setRecorderState('recording')
     setRecordingTime(0)
     timerRef.current = setInterval(() => setRecordingTime(t => t + 1), 1000)
-  }, [stopRecording])
+  }, [stopRecording, setRecorderError])
 
   // Best-effort cleanup when the component unmounts during an active recording.
   // Does not call setState — the component is gone.
@@ -279,9 +285,10 @@ export function useRecorder(): Recorder {
       return
     }
 
+    const fileName = `${BRAND_FILE_PREFIX}-frame-${Date.now()}.png`
     void captureRecordingPng(target, settingsRef.current.aspect).then(blob => {
-      downloadBlob(blob, `${BRAND_FILE_PREFIX}-frame-${Date.now()}.png`)
-    }).catch(error => notify('react', { tone: 'error', title: 'Screenshot failed', message: String(error) }))
+      downloadBlob(blob, fileName)
+    }).catch(error => notify('react', { tone: 'error', title: 'Screenshot failed', subject: noticeObject('Screenshot', fileName), message: String(error) }))
   }, [])
 
   return {

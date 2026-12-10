@@ -1,3 +1,4 @@
+import { noticeObjects } from '../../../lib/noticeIdentity'
 import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useMediaStore } from '../../../stores/mediaStore'
@@ -141,7 +142,7 @@ export function MediaAddToSubmenu({
     const name = collectionName ?? collections.find(collection => collection.id === collectionId)?.name ?? 'the collection'
     const alreadyIn = collectionMemberCount(collectionId, targetIds)
     await addMediaToCollection(collectionId, targetIds)
-    notifyPage(describeAddToGroup('Collection', name, targetIds.length, alreadyIn, collectionMemberCount(collectionId, targetIds)))
+    notifyPage({ ...describeAddToGroup('Collection', name, targetIds.length, alreadyIn, collectionMemberCount(collectionId, targetIds)), subject: collectionMemberCount(collectionId, targetIds) < targetIds.length ? noticeObjects('Requested media', targetIds.map(id => useMediaStore.getState().items.find(item => item.id === id) ?? { id })) : undefined })
     onDone()
   }
 
@@ -160,7 +161,7 @@ export function MediaAddToSubmenu({
     const pool = mediaPools.find(candidate => candidate.id === poolId)
     const alreadyIn = pool ? targetIds.filter(mediaId => pool.mediaIds.includes(mediaId)).length : 0
     const failed = targetIds.filter(mediaId => !addCanvasMediaToPool(poolId, mediaId).ok).length
-    notifyPage(describeAddToGroup('Pool', pool?.name ?? 'the pool', targetIds.length, alreadyIn, targetIds.length - failed))
+    notifyPage({ ...describeAddToGroup('Pool', pool?.name ?? 'the pool', targetIds.length, alreadyIn, targetIds.length - failed), subject: failed > 0 ? noticeObjects('Requested media', targetIds.map(id => useMediaStore.getState().items.find(item => item.id === id) ?? { id })) : undefined })
     onDone()
   }
 

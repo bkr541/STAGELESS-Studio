@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../lib/noticeIdentity'
 import { AppIcon } from '../../shared/icons/AppIcon'
 
 import { Collapsible, SliderRow, ToggleRow } from '../react/ReactControlRows'
@@ -47,7 +48,7 @@ export function MediaEditPanel({ media }: { media: UploadedMedia }) {
   if (unsupported) {
     return (
       <div className="mmi-body">
-        <DrawerNotice tone="warning" role="status" title="Editing unavailable">{unsupported}</DrawerNotice>
+        <DrawerNotice tone="warning" role="status" title="Editing unavailable" subject={noticeObject('Media', media.title || media.name, media.id)}>{unsupported}</DrawerNotice>
       </div>
     )
   }
@@ -221,7 +222,7 @@ export function MediaEditPanel({ media }: { media: UploadedMedia }) {
       </Collapsible>
 
 
-      {error && <DrawerNotice tone="error" role="alert" title="Edit failed">{error}</DrawerNotice>}
+      {error && <DrawerNotice tone="error" role="alert" title="Edit failed" subject={noticeObject('Media', media.title || media.name, media.id)}>{error}</DrawerNotice>}
       {progressLabel && <div className="mmi-edit-progress" role="status" aria-live="polite">{progressLabel}</div>}
 
     </div>

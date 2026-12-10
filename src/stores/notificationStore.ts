@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo } from 'react'
 import { create } from 'zustand'
 import type { AppPageId } from './pageActivityStore'
 import type { NoticeCardTone } from '../components/vyzualz/react/controls/NoticeCard'
+import { noticeMessage } from '../lib/noticeIdentity'
 
 /**
  * Registry behind each page header's Notifications bell. A `DrawerNotice` (see shared/DrawerNotice.tsx) registers a
@@ -32,6 +33,7 @@ export interface NotifyOptions {
   tone?: NoticeCardTone
   title: string
   message: string
+  subject?: string
 }
 
 const MAX_EVENTS_PER_PAGE = 20
@@ -82,10 +84,10 @@ export const useNotificationStore = create<NotificationState>(set => ({
     ...state.drawerCloseRequests, [page]: (state.drawerCloseRequests[page] ?? 0) + 1,
   } })),
   events: EMPTY_EVENT_PAGES,
-  pushEvent: (page, { tone = 'info', title, message }) => {
+  pushEvent: (page, { tone = 'info', title, message, subject }) => {
     const id = `event-${++nextEventId}`
     set(state => ({
-      events: { ...state.events, [page]: [{ id, tone, title, message, unread: true }, ...state.events[page]].slice(0, MAX_EVENTS_PER_PAGE) },
+      events: { ...state.events, [page]: [{ id, tone, title, message: noticeMessage(subject, message), unread: true }, ...state.events[page]].slice(0, MAX_EVENTS_PER_PAGE) },
     }))
     return id
   },

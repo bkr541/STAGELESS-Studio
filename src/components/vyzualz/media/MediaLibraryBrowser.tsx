@@ -1,3 +1,4 @@
+import { noticeObjects } from '../../../lib/noticeIdentity'
 import type { BuiltinModel } from '../../../features/models/domain/builtinModels'
 import { ModelLibraryCards } from './ModelLibraryCards'
 import { ModelSurfaceLibrary, type SurfaceSelection } from './ModelSurfaceLibrary'
@@ -795,7 +796,12 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
   const lastShiftRangeIdsRef = useRef<Set<string>>(new Set())
   const [deleteConfirm, setDeleteConfirm] = useState<{ ids: string[] } | null>(null)
   const [bulkDeleting, setBulkDeleting] = useState(false)
-  const [bulkActionError, setBulkActionError] = useState<string | null>(null)
+  const [bulkActionError, setBulkActionErrorMessage] = useState<string | null>(null)
+  const [bulkActionSubject, setBulkActionSubject] = useState('')
+  const setBulkActionError = useCallback((message: string | null) => {
+    setBulkActionErrorMessage(message)
+    setBulkActionSubject(message ? noticeObjects('Requested media', [...selectedForBulk].map(id => items.find(item => item.id === id) ?? { id })) : '')
+  }, [selectedForBulk, items])
   const [deleteCollectionConfirm, setDeleteCollectionConfirm] = useState<{ id: string; name: string } | null>(null)
   const [deletingCollection, setDeletingCollection] = useState(false)
   const [deletePoolConfirm, setDeletePoolConfirm] = useState<{ id: string; name: string } | null>(null)
@@ -1128,7 +1134,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
   const handleCardContextMenu = useCallback((media: UploadedMedia, anchor: MediaLibraryCardActionAnchor) => {
     setBulkActionError(null)
     setCardContextMenu({ mediaId: media.id, ...anchor })
-  }, [])
+  }, [setBulkActionError])
 
   // Right-clicking an item that's part of a >1-item selection acts on the
   // whole selection; right-clicking anything else (including a single
@@ -1146,7 +1152,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
     setCardContextMenu(null)
     setBulkActionError(null)
     setDeleteConfirm({ ids })
-  }, [canRemove, bulkDeleting])
+  }, [canRemove, bulkDeleting, setBulkActionError])
 
   const bulkDeleteAction = useMemo<MediaLibraryBulkDeleteAction | null>(() => {
     if (!canMultiSelect || !canRemove) return null
@@ -1185,12 +1191,17 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
       // fires several downloads in the same tick.
       if (ids.length > 1) await new Promise(resolve => window.setTimeout(resolve, 300))
     }
-  }, [ensureMediaSigned])
+  }, [ensureMediaSigned, setBulkActionError])
 
   const handleConfirmBulkDelete = useCallback(async (ids: string[]) => {
     setBulkDeleting(true)
     let deletedCount = 0
-    for (const id of ids) if (await removeItem(id)) deletedCount += 1
+    const failedItems: { id: string; name?: string; title?: string | null }[] = []
+    for (const id of ids) {
+      const item = useMediaStore.getState().items.find(item => item.id === id)
+      if (await removeItem(id)) deletedCount += 1
+      else failedItems.push(item ?? { id })
+    }
     setBulkDeleting(false)
     if (deletedCount === ids.length) {
       notify('media-manager', {
@@ -1202,6 +1213,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
       notify('media-manager', {
         tone: 'error',
         title: 'Media delete incomplete',
+        subject: noticeObjects('Media', failedItems),
         message: `${deletedCount} of ${ids.length} media items were deleted. Try deleting the rest again.`,
       })
     }
@@ -1845,7 +1857,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
         />
       )}
       {bulkActionError && (
-        <DrawerNotice tone="error" role="alert" title="Media action failed" onDismiss={() => setBulkActionError(null)}>
+        <DrawerNotice tone="error" role="alert" title="Media action failed" subject={bulkActionSubject} onDismiss={() => setBulkActionError(null)}>
           {bulkActionError}
         </DrawerNotice>
       )}

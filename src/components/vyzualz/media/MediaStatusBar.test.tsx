@@ -119,3 +119,13 @@ describe('describeUploadCleanup', () => {
       .toEqual({ tone: 'error', body: '“Night Drive” could not be cleaned up: Storage is offline.' })
   })
 })
+
+it('names the failed media edit and keeps its saved ID when the item is gone', () => {
+  mocks.mediaState.items = [{ id: 'media-1', title: 'Stage Logo', name: 'logo.png' }]
+  mocks.mediaState.mutationStates = { edit: { itemId: 'media-1', operation: 'edit', status: 'failed', message: 'Offline.', attempted: {}, updatedAt: 1 } }
+  act(() => root.render(<MediaStatusBar />))
+  expect(container.querySelector('.dv-notice-body')?.textContent).toContain('Media “Stage Logo”:')
+  mocks.mediaState.items = []
+  act(() => root.render(<MediaStatusBar />))
+  expect(container.querySelector('.dv-notice-body')?.textContent).toContain('Media media-1:')
+})

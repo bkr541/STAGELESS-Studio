@@ -1,3 +1,4 @@
+import { noticeObject } from '../../lib/noticeIdentity'
 import { ConfirmDialog } from './react/controls/ConfirmDialog'
 import { AppIcon } from '../shared/icons/AppIcon'
 
@@ -1566,7 +1567,7 @@ export function MediaUploadModal({
         </div>{/* /mum-body */}
 
         {isEdit && editMutation?.status === 'conflict' && (
-          <DrawerNotice className="mum-conflict-panel" tone="warning" role="alert" title="Newer media changes are available.">
+          <DrawerNotice className="mum-conflict-panel" tone="warning" role="alert" title="Newer media changes are available." subject={noticeObject('Media', canonicalEditItem?.title || canonicalEditItem?.name, editItem?.id)}>
             <p>{editMutation.message} Your attempted values are still in this form.</p>
             <div className="mum-conflict-actions">
               <IconChipButton disabled={saving} onClick={handleUseServerVersion}>Use Server Version</IconChipButton>
@@ -1575,7 +1576,7 @@ export function MediaUploadModal({
           </DrawerNotice>
         )}
         {isEdit && editMutation?.status === 'failed' && (
-          <DrawerNotice className="mum-conflict-panel" tone="error" role="alert" title="Media changes were not saved.">
+          <DrawerNotice className="mum-conflict-panel" tone="error" role="alert" title="Media changes were not saved." subject={noticeObject('Media', canonicalEditItem?.title || canonicalEditItem?.name, editItem?.id)}>
             <p>{editMutation.message?.trim() || 'Your media changes could not be saved. Retry to save the values still shown in this form.'}</p>
             <div className="mum-conflict-actions">
               <IconChipButton tone="primary" disabled={saving} onClick={handleRetryEdit}>{saving ? 'Retrying…' : 'Retry Save'}</IconChipButton>

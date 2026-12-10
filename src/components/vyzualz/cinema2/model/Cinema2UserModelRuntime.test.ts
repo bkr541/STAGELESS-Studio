@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ModelAssetError } from '../../../../features/models/domain/modelAssetTypes'
 import type { ModelAssetRepository } from '../../../../features/models/data/modelAssetRepository'
 import { MODEL_ID, USER_A, USER_B, recipe } from '../../../../features/models/__tests__/modelAssetFixtures'
 import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary'
@@ -60,6 +61,23 @@ describe('private user model authorization, binary decoding and bounded validati
     fetcher.mockResolvedValueOnce(new Response(null, { status: 403 })).mockResolvedValueOnce(new Response(null, { status: 403 })); await expect(resolver.load(library, authorized, signal())).rejects.toMatchObject({ status: 'unauthorized' })
     fetcher.mockResolvedValueOnce(new Response(glb(), { headers: { 'content-type': 'text/html' } })); await expect(resolver.load(library, authorized, signal())).rejects.toThrow(/MIME/)
   })
+  it('names the failed model and pinned version, including deleted models and missing version records', async () => {
+    vi.mocked(repository.get).mockResolvedValueOnce({ ...asset, status: 'deletion_pending' })
+    await expect(resolver.authorize(binding)).rejects.toMatchObject({ status: 'missing', message: expect.stringContaining('Model “Logo” (v1):') })
+    vi.mocked(repository.getVersion).mockRejectedValueOnce(new ModelAssetError('validation', 'Version not found', undefined, { code: 'PGRST116' }))
+    await expect(resolver.authorize(binding)).rejects.toMatchObject({ status: 'missing', message: expect.stringContaining('Model “Logo” (v1):') })
+    vi.mocked(repository.get).mockRejectedValueOnce(new ModelAssetError('validation', 'Deleted', undefined, { code: 'PGRST116' }))
+    await expect(resolver.authorize(binding)).rejects.toMatchObject({ status: 'missing', message: expect.stringContaining('Model “Logo” (v1):') })
+    const authorized = await resolver.authorize(binding)
+    fetcher.mockResolvedValueOnce(new Response(null, { status: 404 }))
+    await expect(resolver.load(library, authorized, signal())).rejects.toMatchObject({ status: 'missing', message: expect.stringContaining('Model “Logo” (v1):') })
+  })
+  it('does not reuse another account’s remembered model name', async () => {
+    await resolver.authorize(binding)
+    owner = USER_B
+    vi.mocked(repository.get).mockRejectedValueOnce(new ModelAssetError('authorization', 'Missing', undefined, { code: 'PGRST116' }))
+    await expect(resolver.authorize(binding)).rejects.toMatchObject({ message: expect.stringContaining(`Model ${MODEL_ID} (v1):`) })
+  })
   it('rejects malformed bytes, URI dependencies and excessive triangles before parsing', () => {
     expect(() => validateCinema2UserGlb(new ArrayBuffer(20))).toThrow()
     expect(() => validateCinema2UserGlb(glb({ buffers: [{ uri: 'https://remote.invalid/buffer' }] }))).toThrow(/URI/)
@@ -76,6 +94,7 @@ describe('private model cache and dynamic subtree ownership', () => {
     for (let i = 0; i < 3; i++) {
       const runtime = await cache.acquire(library, binding, signal())
       expect(runtime.asset).toBe(prepared.asset)
+      expect(runtime.modelName).toBe('Logo')
       runtime.release()
     }
     expect(repository.get).toHaveBeenCalledTimes(1)

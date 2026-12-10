@@ -51,7 +51,7 @@ describe('Cinema 2.0 media slot load failures', () => {
     mocks.replace.mockResolvedValue({ label: 'Hero image', error: 'Image failed to decode' })
     await pick()
     expect(cards()).toHaveLength(1)
-    expect(cards()[0]).toMatchObject({ tone: 'error', title: 'Media could not be loaded', message: 'Hero image: Image failed to decode' })
+    expect(cards()[0]).toMatchObject({ tone: 'error', title: 'Media could not be loaded', message: 'Media “poster.png”: Hero image: Image failed to decode' })
   })
 
   it('reports a slot that rejects the media outright', async () => {

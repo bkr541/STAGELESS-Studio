@@ -13,6 +13,8 @@ export type NoticeCardTone = 'info' | 'warning' | 'error' | 'success'
 
 export interface NoticeCardProps {
   title: ReactNode
+  /** The affected object's name or saved identity, shown in the supporting message. */
+  subject?: string
   tone?: NoticeCardTone
   role?: 'status' | 'alert'
   ariaLabel?: string
@@ -100,6 +102,7 @@ export function NoticeDetailList({ groups }: { groups: readonly NoticeDetailGrou
 
 export function NoticeCard({
   title,
+  subject,
   tone = 'info',
   role = 'status',
   ariaLabel,
@@ -115,7 +118,7 @@ export function NoticeCard({
   const [detailsOpen, setDetailsOpen] = useState(false)
   const detailsId = useId()
   const { rest, actions } = extractNoticeActions(children)
-  const body = <div className="dv-notice-body">{!hasNoticeText(rest) && <>{FALLBACK_COPY[tone].body}{' '}</>}{rest}</div>
+  const body = <div className="dv-notice-body">{subject?.trim() && <span className="dv-notice-subject">{subject.trim()}: </span>}{!hasNoticeText(rest) && <>{FALLBACK_COPY[tone].body}{' '}</>}{rest}</div>
   return (
     <div className={`dv-notice${className ? ` ${className}` : ''}`} data-tone={tone} role={role} aria-label={ariaLabel}>
       <div className="dv-notice-hdr">

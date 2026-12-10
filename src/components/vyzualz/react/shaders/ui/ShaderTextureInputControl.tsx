@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../../../lib/noticeIdentity'
 import { AppIcon } from '../../../../shared/icons/AppIcon'
 import { useId } from 'react'
 import { DrawerNotice } from '../../../shared/DrawerNotice'
@@ -121,7 +122,7 @@ function TextureInputRow({ input, selection, valid, onSelectionChange }: RowProp
       </DropdownSelect>
 
       {warning && (
-        <DrawerNotice tone="warning" role="alert" title="Texture input unavailable">{warning}</DrawerNotice>
+        <DrawerNotice tone="warning" role="alert" title="Texture input unavailable" subject={noticeObject('Texture input', input.label, input.name)}>{warning}</DrawerNotice>
       )}
     </div>
   )

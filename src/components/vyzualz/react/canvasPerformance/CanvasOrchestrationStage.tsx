@@ -1,3 +1,4 @@
+import { noticeObjects } from '../../../../lib/noticeIdentity'
 import { measurePerformanceSurface, performanceRenderDpr } from '../output/performanceOutputGeometry'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { TrackIntelligenceAnalysis } from '../../../../features/musicIntelligence/types'
@@ -998,7 +999,7 @@ function CanvasGenericOrchestrationStage({
         />
       )}
       {mediaErrors.length > 0 && (
-        <DrawerNotice tone="error" role="alert" title="CANVAS show media could not load">
+        <DrawerNotice tone="error" role="alert" title="CANVAS show media could not load" subject={noticeObjects('Media', mediaErrors.map(error => ({ id: error.mediaId })))}>
           Failed to load {mediaErrors.length} source{mediaErrors.length === 1 ? '' : 's'}{mediaErrors[0]?.message ? ` · ${mediaErrors[0].message}` : ''}
         </DrawerNotice>
       )}

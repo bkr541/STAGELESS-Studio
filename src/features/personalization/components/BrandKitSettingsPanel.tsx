@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../lib/noticeIdentity'
 import { Collapsible, ToggleRow, TextInputRow, SelectRow } from '../../../components/vyzualz/react/ReactControlRows'
 import { DualRailCollapsible } from '../../../components/vyzualz/react/DualRailCollapsible'
 import { SettingsActionRow } from '../../../components/vyzualz/settings/SettingsActionRow'
@@ -47,6 +48,7 @@ function ExtractedPaletteGroup({
   selectedCandidate,
   analysisState,
   sourceName,
+  sourceId,
   sourceSelect,
   onSelectCandidate,
   onRestore,
@@ -56,6 +58,7 @@ function ExtractedPaletteGroup({
   selectedCandidate: BrandPaletteCandidateId
   analysisState: 'idle' | 'analyzing' | 'error'
   sourceName: string | null
+  sourceId?: string | null
   /** The source chooser, when there is more than one source. */
   sourceSelect: ReactNode
   onSelectCandidate: (id: BrandPaletteCandidateId) => void
@@ -79,7 +82,7 @@ function ExtractedPaletteGroup({
         descriptionRole="status"
       />
       {analysisState === 'error' && (
-        <PostedNotice tone="error" title="Palette analysis failed" message="Your manual palette remains available and unchanged." />
+        <PostedNotice tone="error" title="Palette analysis failed" subject={noticeObject('Logo', sourceName, sourceId)} message="Your manual palette remains available and unchanged." />
       )}
       {analysis && (
         <>
@@ -123,7 +126,7 @@ function ExtractedPaletteGroup({
               ))}
             </div>
           </div>
-          {analysis.metadata.warnings.map(warning => <PostedNotice key={warning} tone="warning" title="Palette analysis warning" message={warning} />)}
+          {analysis.metadata.warnings.map(warning => <PostedNotice key={warning} tone="warning" title="Palette analysis warning" subject={noticeObject('Logo', sourceName, sourceId)} message={warning} />)}
         </>
       )}
     </Collapsible>
@@ -601,6 +604,7 @@ export function BrandKitSettingsPanel() {
                 analysis={kit.extractedPalette}
                 selectedCandidate={selectedCandidate}
                 analysisState={analysisState}
+                sourceId={selectedSource?.id}
                 sourceName={sourceMediaItem?.title || sourceMediaItem?.name || selectedSource?.media?.name || null}
                 sourceSelect={paletteSources.length > 1 && (
                   <SelectRow

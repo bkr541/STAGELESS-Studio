@@ -1,3 +1,4 @@
+import { noticeObject } from '../../lib/noticeIdentity'
 import { AppIcon } from '../../components/shared/icons/AppIcon'
 // The shared control rows (rv-ctrl-*) and rail tab sizing live here; a lazy-loaded Lyric Manager must not depend on Sound Drawing having loaded it first.
 import '../../styles/reactView.css'
@@ -38,6 +39,7 @@ import { LyricTrackBrowser } from './components/LyricTrackBrowser'
 import { LyricTrackMetaHeader } from './components/LyricTrackMetaHeader'
 import { TrackOverviewWorkstation, toOverviewCues, formatTrackDuration } from '../trackManager/TrackOverviewWorkstation'
 import { TrackMapPanel } from '../trackManager/TrackMapPanel'
+import { TrackInfoPanel } from '../trackManager/TrackInfoPanel'
 import {
   collapseDuplicateTracks,
   fetchRekordboxLibraryTracks,
@@ -99,13 +101,22 @@ import {
 } from '../../lib/lyricDraftRecovery'
 
 type WorkflowTab = 'manual' | 'json' | 'ai'
-type WorkspaceTab = 'tracks' | 'import' | 'aiExtract'
+type WorkspaceTab = 'tracks' | 'import'
 /** Track Manager's page tabs: the track's timeline, its Audio Intelligence sections, and its lyric editor. */
 type PageTab = 'overview' | 'trackMap' | 'lyrics'
-const PAGE_TABS: RailTabOption<PageTab>[] = [
+/** The center's own tabs. The lyric editor is opened from the Inspector's Lyrics tab, so it has no tab here. */
+type CenterPageTab = Exclude<PageTab, 'lyrics'>
+const PAGE_TABS: RailTabOption<CenterPageTab>[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'trackMap', label: 'Track Map' },
+]
+
+/** Track Manager's Inspector tabs (the right window): the track's facts, its lyric panels, and AI lyric extraction. */
+type InspectorPanelTab = 'info' | 'lyrics' | 'aiExtract'
+const INSPECTOR_PANEL_TABS: RailTabOption<InspectorPanelTab>[] = [
+  { id: 'info', label: 'Info' },
   { id: 'lyrics', label: 'Lyrics' },
+  { id: 'aiExtract', label: 'AI Extract' },
 ]
 
 interface Props {
@@ -118,21 +129,20 @@ interface Props {
 const PAGE_SIZE = 18
 const NO_SAVED_TRACKS: SavedAudioTrack[] = []
 
-// Left-rail Track Workspace tabs. 'import'/'aiExtract' surface the same JSON /
-// AI Extract flows that used to be center tabs; kept in sync with the legacy
-// `activeTab` state so the many setActiveTab('json'|'ai') call sites still work.
+// Left-rail Track Workspace tabs. 'import' surfaces the JSON flow that used to be a center tab; it is kept in sync with
+// the legacy `activeTab` state so the many setActiveTab('json'|'ai') call sites still work. 'ai' (AI Extract) now lives
+// in the Inspector window, so it has no left tab.
 const WORKSPACE_TABS: RailTabOption<WorkspaceTab>[] = [
   { id: 'tracks', label: 'Tracks' },
   { id: 'import', label: 'Import' },
-  { id: 'aiExtract', label: 'AI Extract' },
 ]
 
 function workspaceTabForWorkflow(tab: WorkflowTab): WorkspaceTab {
-  return tab === 'json' ? 'import' : tab === 'ai' ? 'aiExtract' : 'tracks'
+  return tab === 'json' ? 'import' : 'tracks'
 }
 
 function workflowTabForWorkspace(tab: WorkspaceTab): WorkflowTab {
-  return tab === 'import' ? 'json' : tab === 'aiExtract' ? 'ai' : 'manual'
+  return tab === 'import' ? 'json' : 'manual'
 }
 
 function toLyricSectionType(type: string): LyricSectionType {
@@ -311,6 +321,13 @@ export function LyricManagerView({
   const [documentsLoading, setDocumentsLoading] = useState(false)
   const [activeTab, setActiveTab] = useState<WorkflowTab>('manual')
   const [pageTab, setPageTab] = useState<PageTab>('overview')
+  // The left rail's own tab. AI Extract moved to the Inspector, so while it is open (activeTab 'ai') the left tab
+  // keeps whatever the user last chose; every other activeTab value still drives it.
+  const [leftTab, setLeftTab] = useState<WorkspaceTab>('tracks')
+  useEffect(() => {
+    if (activeTab === 'json') setLeftTab('import')
+    else if (activeTab === 'manual') setLeftTab('tracks')
+  }, [activeTab])
   // Rekordbox: the user's imported library, a selected Rekordbox-only track (no uploaded audio), and its loaded analysis.
   const [rekordboxLibrary, setRekordboxLibrary] = useState<RekordboxLibraryTrack[]>([])
   const [selectedRekordboxOnly, setSelectedRekordboxOnly] = useState<LyricManagerTrack | null>(null)
@@ -1008,12 +1025,14 @@ export function LyricManagerView({
       announceLyricSaveState({
         tone: 'error',
         title: 'Lyrics not saved',
+        subject: noticeObject('Lyrics', savedDocumentTitle, activeLogicalDocumentId),
         message: conflictFailure?.message ?? 'The lyrics could not be saved. Your edits are still here; try saving again.',
       })
     } else if (activeWriteStatus === 'conflict') {
       announceLyricSaveState({
         tone: 'warning',
         title: 'Save conflict',
+        subject: noticeObject('Lyric version', savedDocumentTitle, activeLogicalDocumentId),
         message: 'This lyric version was changed elsewhere. Reload the latest version or save your edits as a new version.',
       })
     }
@@ -2178,7 +2197,13 @@ export function LyricManagerView({
     if (engine.isPlaying) engine.pause()
     else engine.play()
   }, [engine, handleLoadRekordboxTrack, handleTogglePlayback, rekordboxOnlyLoaded, selectedRekordboxOnly])
-  const showInspector = pageTab === 'lyrics' && !selectedRekordboxOnly
+  const lyricEditorAvailable = pageTab === 'lyrics' && !selectedRekordboxOnly
+  const inspectorPanelTab: InspectorPanelTab = activeTab === 'ai' ? 'aiExtract' : pageTab === 'lyrics' ? 'lyrics' : 'info'
+  const handleInspectorPanelTab = (tab: InspectorPanelTab) => {
+    if (tab === 'aiExtract') { setActiveTab('ai'); return }
+    if (activeTab === 'ai') setActiveTab(leftTab === 'import' ? 'json' : 'manual')
+    setPageTab(current => (tab === 'lyrics' ? 'lyrics' : current === 'lyrics' ? 'overview' : current))
+  }
   // Space follows whichever track the centre shows, including a Rekordbox track playing from its USB.
   togglePlaybackRef.current = handleToggleDisplayPlayback
 
@@ -2265,7 +2290,7 @@ export function LyricManagerView({
           className="lmv-status-bar"
           tone={error ? 'error' : 'info'}
           role={error ? 'alert' : 'status'}
-          title={error ? 'Track Manager error' : 'Track Manager status'}
+          title={error ? 'Track Manager error' : 'Track Manager status'} subject={noticeObject('Track', selectedTrack?.title || editorDocument?.title, selectedTrack?.dbId || activeLogicalDocumentId)}
           onDismiss={error ? () => setError(null) : undefined}
           dismissLabel="Dismiss Track Manager error"
         >
@@ -2276,8 +2301,7 @@ export function LyricManagerView({
       <div
         className="lmv-body"
         data-left-collapsed={!drawers.left && leftRailCollapsed ? 'true' : undefined}
-        data-right-collapsed={showInspector && !drawers.right && rightRailCollapsed ? 'true' : undefined}
-        data-right-rail={showInspector ? undefined : 'none'}
+        data-right-collapsed={!drawers.right && rightRailCollapsed ? 'true' : undefined}
       >
         {openDrawer && (
           <div className="lmv-drawer-scrim" data-testid="lyric-drawer-scrim" onClick={() => setOpenDrawer(null)} aria-hidden="true" />
@@ -2305,19 +2329,22 @@ export function LyricManagerView({
 
             <RailTabs
               tabs={WORKSPACE_TABS}
-              activeTab={workspaceTabForWorkflow(activeTab)}
-              onChange={(tab) => setActiveTab(workflowTabForWorkspace(tab))}
+              activeTab={leftTab}
+              onChange={(tab) => {
+                setLeftTab(tab)
+                if (activeTab !== 'ai') setActiveTab(workflowTabForWorkspace(tab))
+              }}
               ariaLabel="Track workspace"
               className="lmv-workspace-tabs"
               variant="underline"
             />
 
             <div
-              className={`lmv-workspace-tab-panel${workspaceTabForWorkflow(activeTab) === 'aiExtract' ? ' lmv-workspace-tab-panel--scrollable' : ''}`}
+              className="lmv-workspace-tab-panel"
               role="tabpanel"
               aria-label="Tracks panel"
             >
-            {workspaceTabForWorkflow(activeTab) === 'tracks' && (
+            {leftTab === 'tracks' && (
           <LyricTrackBrowser
             tracks={browserTracks}
             selectedTrackId={selectedRekordboxOnly?.dbId ?? selectedTrack?.dbId ?? null}
@@ -2368,26 +2395,8 @@ export function LyricManagerView({
             }}
           />
             )}
-            {workspaceTabForWorkflow(activeTab) === 'import' && (
+            {leftTab === 'import' && (
               <JsonLyricImporter onImportToDraft={handleImportToDraft} />
-            )}
-            {workspaceTabForWorkflow(activeTab) === 'aiExtract' && (
-              <AiLyricExtractor
-                selectedTrack={selectedTrack}
-                existingDocumentCount={documents.length}
-                activeVersionId={activeVersionForSelectedTrack?.id ?? null}
-                onCompletedDraftResolved={handleCompletedDraftResolved}
-                onJobChange={setLatestTranscriptionJob}
-                onOpenCompletedDraft={handleOpenCompletedDraft}
-                onActivateCompletedDraft={handleActivateCompletedDraft}
-                availableTracks={tracks}
-                uploadedVocalReferenceTrack={uploadedVocalReferenceTrack}
-                onRequestVocalReferenceUpload={() => {
-                  setUploadPurpose('vocal_reference')
-                  setUploadOpen(true)
-                }}
-                onResolveSavedTrack={resolveSavedTrackForAi}
-              />
             )}
             </div>
           </section>
@@ -2395,8 +2404,13 @@ export function LyricManagerView({
           </div>
         </WorkspaceRail>
 
-        <main className="lmv-center" aria-label="Selected track">
-          {(drawers.left || (drawers.right && showInspector)) && (
+        <main className="lmv-center fw-surface" aria-label="Selected track">
+          <RailWindowHeader
+            side="left"
+            icon={<AppIcon kind="waveform" size={15} color="currentColor" aria-hidden="true" />}
+            label="Selected Track"
+          />
+          {(drawers.left || drawers.right) && (
             <div className="lmv-drawer-bar">
               {drawers.left && (
                 <button
@@ -2408,7 +2422,7 @@ export function LyricManagerView({
                   ☰ Tracks &amp; Versions
                 </button>
               )}
-              {drawers.right && showInspector && (
+              {drawers.right && (
                 <button
                   type="button"
                   className="lmv-drawer-toggle lmv-drawer-toggle--end"
@@ -2420,6 +2434,15 @@ export function LyricManagerView({
               )}
             </div>
           )}
+          <RailTabs
+            tabs={PAGE_TABS}
+            // On the lyric editor (opened from the Inspector's Lyrics tab) none of the center's own tabs is current.
+            activeTab={pageTab as CenterPageTab}
+            onChange={setPageTab}
+            ariaLabel="Track sections"
+            className="rv-main-workspace-tabs tmv-page-tabs"
+            variant="underline"
+          />
           {pageTab !== 'lyrics' && (
             <LyricTrackMetaHeader
               track={displayTrack}
@@ -2473,15 +2496,6 @@ export function LyricManagerView({
           />
           )}
 
-          <RailTabs
-            tabs={PAGE_TABS}
-            activeTab={pageTab}
-            onChange={setPageTab}
-            ariaLabel="Track sections"
-            className="tmv-page-tabs"
-            variant="underline"
-          />
-
           {pageTab === 'overview' && (
             <div className="lmv-tab-content" role="tabpanel" aria-label="Overview">
               {displayTrack ? (
@@ -2496,14 +2510,11 @@ export function LyricManagerView({
                   peaksLoading={displayPeaksLoading}
                   cues={overviewCues}
                   lyricCues={overviewLyricCues}
-                  facts={overviewFacts}
                   zoom={timelineZoom}
                   onZoomChange={setTimelineZoom}
                   laneIconsExpanded={laneIconsExpanded}
                   onSeek={handleDisplaySeek}
                   onPlayFromCue={timeMs => { void handlePlayFromCue(timeMs) }}
-                  onSaveDetails={selectedRekordboxOnly ? undefined : handleSaveTrackDetails}
-                  notice={rekordboxDetail?.error ? <p className="tmv-empty-note" role="alert">{rekordboxDetail.error}</p> : undefined}
                 />
               ) : (
                 <div className="lmv-editor-placeholder"><div>Select a track to see its timeline, cues and sections.</div></div>
@@ -2598,10 +2609,9 @@ export function LyricManagerView({
           )}
         </main>
 
-        {showInspector && (
         <WorkspaceRail
           side="right"
-          label="Track Manager lyric inspector"
+          label="Track Manager inspector"
           collapsed={drawers.right ? false : rightRailCollapsed}
           onToggleCollapsed={drawers.right ? undefined : () => setRightRailCollapsed(value => !value)}
           className={`lmv-right-rail${drawerClass('right', drawers.right)}`}
@@ -2614,75 +2624,120 @@ export function LyricManagerView({
           )}
           <RailWindowHeader
             side="right"
-            icon={<AppIcon kind="file" size={15} color="currentColor" aria-hidden="true" />}
-            label="Document Workspace"
+            icon={<AppIcon kind="settings" size={15} color="currentColor" aria-hidden="true" />}
+            label="Inspector"
           />
-          <LyricInspector
-            activeTab={inspectorTab}
-            onTabChange={setInspectorTab}
-            cue={cueEditor.selectedCue && cueEditor.actions ? (
-              <LyricCueInspector
-                cue={cueEditor.selectedCue}
-                cues={cueEditor.cues}
-                durationMs={editorDurationMs}
-                sections={sectionOptions}
-                onUpdateCue={cueEditor.commitCuePatch}
+          <RailTabs
+            tabs={INSPECTOR_PANEL_TABS}
+            activeTab={inspectorPanelTab}
+            onChange={handleInspectorPanelTab}
+            ariaLabel="Track Manager inspector panels"
+            className="rv-main-workspace-tabs lmv-workspace-tabs lmv-right-main-tabs"
+            variant="underline"
+          />
+          {inspectorPanelTab === 'info' && (
+            <div className="lmv-right-body" role="tabpanel" aria-label="Info">
+              <TrackInfoPanel
+                track={displayTrack}
+                facts={overviewFacts}
+                onSaveDetails={selectedRekordboxOnly ? undefined : handleSaveTrackDetails}
+                notice={rekordboxDetail?.error ? <p className="tmv-empty-note" role="alert">{rekordboxDetail.error}</p> : undefined}
               />
+            </div>
+          )}
+          {inspectorPanelTab === 'lyrics' && (
+            selectedRekordboxOnly ? (
+              <div className="lmv-right-body" role="tabpanel" aria-label="Lyrics">
+                <div className="lmv-inspector-empty">Lyrics are available for uploaded tracks. This Rekordbox track is not uploaded.</div>
+              </div>
             ) : (
-              <div className="lmv-inspector-empty">Select a lyric cue in Lyric Cues to view and edit it here.</div>
-            )}
-            document={editorPlaceholder ? (
-              <div className="lmv-inspector-empty">Open or create a lyric version to edit its document settings.</div>
-            ) : (
-              <>
-                <LyricDocumentDefaultsPanel
-                  draftTitle={draftTitle}
-                  draftArtist={draftArtist}
-                  globalOffsetMs={globalOffsetMs}
-                  onUpdateTitle={setDraftTitle}
-                  onUpdateArtist={setDraftArtist}
-                  onUpdateGlobalOffset={setGlobalOffsetMs}
+            <LyricInspector
+              activeTab={inspectorTab}
+              onTabChange={setInspectorTab}
+              cue={cueEditor.selectedCue && cueEditor.actions ? (
+                <LyricCueInspector
+                  cue={cueEditor.selectedCue}
+                  cues={cueEditor.cues}
+                  durationMs={editorDurationMs}
+                  sections={sectionOptions}
+                  onUpdateCue={cueEditor.commitCuePatch}
                 />
-                {editorDocument && (
-                  <LyricDocumentPresentationPanel
-                    defaultStyle={draftDefaultStyle}
-                    defaultAnimation={draftDefaultAnimation}
-                    defaultEffects={draftDefaultEffects}
-                    onUpdateDefaultStyle={updateDraftDefaultStyle}
-                    onUpdateDefaultAnimation={updateDraftDefaultAnimation}
-                    onUpdateDefaultEffects={updateDraftDefaultEffects}
+              ) : (
+                <div className="lmv-inspector-empty">Select a lyric cue in Lyric Cues to view and edit it here.</div>
+              )}
+              document={editorPlaceholder ? (
+                <div className="lmv-inspector-empty">Open or create a lyric version to edit its document settings.</div>
+              ) : (
+                <>
+                  <LyricDocumentDefaultsPanel
+                    draftTitle={draftTitle}
+                    draftArtist={draftArtist}
+                    globalOffsetMs={globalOffsetMs}
+                    onUpdateTitle={setDraftTitle}
+                    onUpdateArtist={setDraftArtist}
+                    onUpdateGlobalOffset={setGlobalOffsetMs}
                   />
-                )}
-              </>
-            )}
-            review={(
-              <LyricPreviewPanel
-                cues={storeCues}
-                document={editorDocument}
-                onNavigateToIssue={handleNavigateToValidationIssue}
-                extractionConsole={
-                  <LyricWorkflowStatus
-                    selectedTrack={selectedTrack}
-                    loadedTrackMatches={selectedTrackLoaded}
-                    activeVersion={activeVersionForSelectedTrack}
-                    editorDocument={editorDocument}
-                    cues={storeCues}
-                    trackMapAvailable={Boolean(activeEditorAnalysis && (trustedBeatGridMs.length >= 2 || activeEditorSections.length > 0))}
-                    trackMapRevision={activeEditorAnalysis?.analysisVersion ?? null}
-                    saveStatus={activeWriteStatus}
-                    saveRevision={lastCanonicalWrite?.sequence ?? null}
-                    runtimeAudioTrackId={runtimeAudioTrackId}
-                    runtimeActiveDocumentId={runtimeActiveDocumentId}
-                    lyricsDisplayEnabled={lyricsDisplayEnabled}
-                    latestJob={latestTranscriptionJob}
-                    jobsLoading={transcriptionJobLoading || documentsLoading}
-                  />
-                }
-              />
-            )}
-          />
+                  {editorDocument && (
+                    <LyricDocumentPresentationPanel
+                      defaultStyle={draftDefaultStyle}
+                      defaultAnimation={draftDefaultAnimation}
+                      defaultEffects={draftDefaultEffects}
+                      onUpdateDefaultStyle={updateDraftDefaultStyle}
+                      onUpdateDefaultAnimation={updateDraftDefaultAnimation}
+                      onUpdateDefaultEffects={updateDraftDefaultEffects}
+                    />
+                  )}
+                </>
+              )}
+              review={(
+                <LyricPreviewPanel
+                  cues={storeCues}
+                  document={editorDocument}
+                  onNavigateToIssue={handleNavigateToValidationIssue}
+                  extractionConsole={
+                    <LyricWorkflowStatus
+                      selectedTrack={selectedTrack}
+                      loadedTrackMatches={selectedTrackLoaded}
+                      activeVersion={activeVersionForSelectedTrack}
+                      editorDocument={editorDocument}
+                      cues={storeCues}
+                      trackMapAvailable={Boolean(activeEditorAnalysis && (trustedBeatGridMs.length >= 2 || activeEditorSections.length > 0))}
+                      trackMapRevision={activeEditorAnalysis?.analysisVersion ?? null}
+                      saveStatus={activeWriteStatus}
+                      saveRevision={lastCanonicalWrite?.sequence ?? null}
+                      runtimeAudioTrackId={runtimeAudioTrackId}
+                      runtimeActiveDocumentId={runtimeActiveDocumentId}
+                      lyricsDisplayEnabled={lyricsDisplayEnabled}
+                      latestJob={latestTranscriptionJob}
+                      jobsLoading={transcriptionJobLoading || documentsLoading}
+                    />
+                  }
+                />
+              )}
+            />
+            )
+          )}
+          {inspectorPanelTab === 'aiExtract' && (
+            <div className="lmv-right-body lmv-right-body--scrollable" role="tabpanel" aria-label="AI Extract">
+                <AiLyricExtractor
+                  selectedTrack={selectedTrack}
+                  existingDocumentCount={documents.length}
+                  activeVersionId={activeVersionForSelectedTrack?.id ?? null}
+                  onCompletedDraftResolved={handleCompletedDraftResolved}
+                  onJobChange={setLatestTranscriptionJob}
+                  onOpenCompletedDraft={handleOpenCompletedDraft}
+                  onActivateCompletedDraft={handleActivateCompletedDraft}
+                  availableTracks={tracks}
+                  uploadedVocalReferenceTrack={uploadedVocalReferenceTrack}
+                  onRequestVocalReferenceUpload={() => {
+                    setUploadPurpose('vocal_reference')
+                    setUploadOpen(true)
+                  }}
+                  onResolveSavedTrack={resolveSavedTrackForAi}
+                />
+            </div>
+          )}
         </WorkspaceRail>
-        )}
       </div>
 
       <LyricLiveAnnouncer />

@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../../lib/noticeIdentity'
 import { useWebCast, CAST_ORIGIN, type WebCastController } from './useWebCast'
 import { webCastQrPath } from './webCastQr'
 import './WebCast.css'
@@ -480,7 +481,7 @@ function useGoogleCastBroadcaster(
           }
           if (queue === 'behind' && !active.warnedBehind) {
             active.warnedBehind = true
-            notify('react', { tone: 'warning', title: 'Casting is falling behind', message: 'The network to the Cast device is slower than the video. The picture on the TV may lag; casting stops if it falls too far behind.' })
+            notify('react', { tone: 'warning', title: 'Casting is falling behind', subject: noticeObject('Output', session?.targetName, session?.targetId || sessionId), message: 'The network to the Cast device is slower than the video. The picture on the TV may lag; casting stops if it falls too far behind.' })
           }
           active.publishChain = active.publishChain.then(async () => {
             if (cancelled || activeRef.current !== active) return
@@ -545,7 +546,7 @@ function useGoogleCastBroadcaster(
       cancelled = true
       if (activeRef.current?.sessionId === sessionId) closeActive()
     }
-  }, [activeSessionId, activeAspectRatio, bridge, closeActive, previewSourceRef])
+  }, [activeSessionId, activeAspectRatio, bridge, closeActive, previewSourceRef, session?.targetId, session?.targetName])
 
   useEffect(() => closeActive, [closeActive])
 }
@@ -1121,6 +1122,7 @@ export function OutputCastControl({
   const [providerStatuses, setProviderStatuses] = useState<OutputProviderStatus[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [errorSubject, setErrorSubject] = useState('Output device discovery')
 
   const lastStatsLogRef = useRef(0)
   const castState = outputAvailable ? session?.state ?? 'disconnected' : 'unavailable'
@@ -1261,6 +1263,7 @@ export function OutputCastControl({
   }, [bridge, outputAvailable])
 
   const performProviderAction = useCallback(async (providerId: OutputProviderId, actionId: string, payload?: unknown) => {
+    setErrorSubject(`Output provider ${providerId} · Action ${actionId}`)
     if (!bridge?.performProviderAction || !outputAvailable || (providerId === 'google-cast' && webCast.active)) return
     setError(null)
     try {
@@ -1285,6 +1288,7 @@ export function OutputCastControl({
   ) => {
     if (!bridge || !outputAvailable || !safeCanvas || webCast.active) return
     setError(null)
+    setErrorSubject(noticeObject('Output', target.name, target.id))
     const request: OutputCastRequest = { targetId: target.id, windowMode, aspectRatio }
     reconnectorRef.current?.remember(request)
     sessionRevisionRef.current += 1
@@ -1386,9 +1390,9 @@ export function OutputCastControl({
       )}
       {/* Failures are listed here, outside the popover, so they stay in the Notifications drawer after it is closed. */}
       {webCast.view.error && !open && <DrawerNotice tone="error" role="alert" title="STAGELESS Cast">{webCast.view.error}</DrawerNotice>}
-      {error && <DrawerNotice tone="error" role="alert" title="Casting error">{error}</DrawerNotice>}
+      {error && <DrawerNotice tone="error" role="alert" title="Casting error" subject={errorSubject}>{error}</DrawerNotice>}
       {session?.error && (
-        <DrawerNotice tone="error" role="alert" title={session.state === 'failed' ? 'Output failed' : 'Output problem'}>
+        <DrawerNotice tone="error" role="alert" title={session.state === 'failed' ? 'Output failed' : 'Output problem'} subject={noticeObject('Output session', session.targetName, session.targetId || session.id)}>
           {session.error}
         </DrawerNotice>
       )}

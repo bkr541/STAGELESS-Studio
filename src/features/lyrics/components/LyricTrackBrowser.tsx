@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../lib/noticeIdentity'
 import { DrawerNotice } from '../../../components/vyzualz/shared/DrawerNotice'
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -282,7 +283,7 @@ export function LyricTrackBrowser({
       ) : (
       <div className="lmv-track-view" key="tracks">
       {error && (
-        <DrawerNotice tone="error" role="alert" title="Track browser error">
+        <DrawerNotice tone="error" role="alert" title="Track browser error" subject={noticeObject('Track', tracks.find(track => track.dbId === selectedTrackId)?.title, selectedTrackId)}>
           {error}{' '}
           <IconChipButton onClick={onRetry}>Retry</IconChipButton>
         </DrawerNotice>

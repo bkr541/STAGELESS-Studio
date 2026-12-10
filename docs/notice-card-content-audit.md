@@ -35,6 +35,26 @@ Every `NoticeCard` has two columns (`canonicalControls.css`, `.dv-notice`).
 - `details`: for a problem with specifics behind it. The card shows a down arrow at the bottom of the right column (accessible name **Show Details**, **Hide Details** when open, and the arrow turns up); the details open below the description with labelled facts (`NoticeDetailList`). Cinema's media failure uses it: for each failed slot, the
   media, what is showing instead, the recorded error, and the scene (`describeCinema2MediaFailureDetails`).
 
+## Affected-object identity
+
+Object-specific warnings and errors include the affected name in their supporting
+message. Producers pass `subject` through `NoticeCard`, `DrawerNotice`,
+`PostedNotice` or `notify`; fixed notification cards also accept `subject`.
+`src/lib/noticeIdentity.ts` formats a visible name, falling back to a saved ID
+when the name is unavailable. Recovery guidance and actions remain separate.
+
+The audited media, model, scene/pad, Deck, shader/texture, camera, Live Input,
+output, recording/export, lyric/track, import and Brand Kit paths now supply
+that context. Bulk failures list requested or failed items; runtime diagnostics
+retain module, effect, pass or asset identifiers. Persistent events capture the
+identity when posted, including after an item is deleted or a selection changes.
+Model leases retain their authorized model name for later effect diagnostics.
+
+Layout Lab’s Notice Cards catalog uses the production `subject` prop and matching
+representative names/IDs for these paths. Values marked as samples are illustrative;
+production messages use the actual object. Generic capability/library failures
+without an affected object retain their system-level explanation.
+
 ## State review
 
 - Media preview/stage: loading-link recovery, unavailable files, failed video/image/

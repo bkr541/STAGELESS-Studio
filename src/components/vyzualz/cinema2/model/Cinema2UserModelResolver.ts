@@ -13,6 +13,11 @@ export type Cinema2UserModelStatus = 'loading' | 'ready' | 'error' | 'missing' |
 export class Cinema2UserModelError extends Error {
   constructor(readonly status: 'error' | 'missing' | 'unauthorized', message: string) { super(message); this.name = 'Cinema2UserModelError' }
 }
+function namedModelError(error: unknown, binding: Extract<UserModelBinding, { kind: 'user-model' }>, modelName?: string): Cinema2UserModelError {
+  const problem = classifyCinema2UserModelError(error)
+  const model = modelName?.trim() ? `Model “${modelName.trim()}”` : `Model ${binding.modelAssetId}`
+  return new Cinema2UserModelError(problem.status, `${model} (v${binding.version}): ${problem.message}`)
+}
 export interface AuthorizedUserModel { userId: string; asset: ModelAsset; version: ModelAssetVersion }
 export interface Cinema2UserModelResolverOptions {
   repository?: ModelAssetRepository
@@ -39,25 +44,36 @@ export class Cinema2UserModelResolver {
   private readonly currentUser: () => Promise<string | null>
   private readonly fetcher: typeof fetch
   private readonly decoders: Cinema2ThreeDecoderPool
+  /** Last authorized names, scoped by account, also identify models removed later in the session. */
+  private readonly modelNames = new Map<string, string>()
   constructor(options: Cinema2UserModelResolverOptions = {}) {
     this.repository = options.repository ?? modelAssetRepository
     this.currentUser = options.currentUser ?? (async () => { const result = await supabase.auth.getUser(); return result.error ? null : result.data.user?.id ?? null })
     this.fetcher = options.fetch ?? ((...args) => fetch(...args)); this.decoders = options.decoders ?? cinema2ThreeDecoderPool
   }
   async authorize(binding: Extract<UserModelBinding, { kind: 'user-model' }>, signal?: AbortSignal): Promise<AuthorizedUserModel> {
+    let modelName: string | undefined
     try {
       const userId = await this.currentUser(); checkAbort(signal)
       if (!userId) throw new Cinema2UserModelError('unauthorized', 'Sign in to load this private model.')
+      const nameKey = `${userId}:${binding.modelAssetId}`
+      modelName = this.modelNames.get(nameKey)
       const asset = await this.repository.get(binding.modelAssetId); checkAbort(signal)
       if (asset.userId !== userId) throw new Cinema2UserModelError('unauthorized', 'This model is not available to the signed-in account.')
+      modelName = asset.name
+      this.modelNames.set(nameKey, modelName)
       if (asset.status !== 'ready' || asset.currentVersion < binding.version) throw new Cinema2UserModelError('missing', 'The selected model or pinned version is unavailable or deleted.')
       const version = await this.repository.getVersion(asset.id, binding.version); checkAbort(signal)
       if (version.modelAssetId !== asset.id || version.version !== binding.version) fail('Model version identity differs from its binding.')
       if ((await this.currentUser()) !== userId) throw new Cinema2UserModelError('unauthorized', 'The account changed while authorizing the model.')
       return { userId, asset, version }
-    } catch (error) { throw classifyCinema2UserModelError(error) }
+    } catch (error) { throw namedModelError(error, binding, modelName) }
   }
   async load(library: Cinema2ThreeLibrary, authorized: AuthorizedUserModel, signal: AbortSignal): Promise<Cinema2ThreeLoadedAsset> {
+    try { return await this.loadAuthorized(library, authorized, signal) }
+    catch (error) { throw namedModelError(error, { kind: 'user-model', modelAssetId: authorized.asset.id, version: authorized.version.version }, authorized.asset.name) }
+  }
+  private async loadAuthorized(library: Cinema2ThreeLibrary, authorized: AuthorizedUserModel, signal: AbortSignal): Promise<Cinema2ThreeLoadedAsset> {
     const { asset, version, userId } = authorized
     let buffer: ArrayBuffer | null = null
     for (let attempt = 0; attempt < 2; attempt++) {

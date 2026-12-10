@@ -1,3 +1,4 @@
+import { noticeObject } from '../../../lib/noticeIdentity'
 import {InflateMaskPreview} from './renderers/inflate/InflateMaskPreview'
 import {CanvasInflateLayer} from './renderers/inflate/CanvasInflateLayer'
 import {InflateControls} from './renderers/inflate/InflateControls'
@@ -230,6 +231,7 @@ type CanvasMediaLoadState = { mediaId: string | null; message: string | null }
 const EMPTY_CANVAS_MEDIA_LOAD_STATE: CanvasMediaLoadState = { mediaId: null, message: null }
 
 interface CanvasOverrideStatusProps {
+  subject?: string
   title: string
   message: string
   clearLabel: string
@@ -238,6 +240,7 @@ interface CanvasOverrideStatusProps {
 }
 
 function CanvasOverrideStatus({
+  subject,
   title,
   message,
   clearLabel,
@@ -245,7 +248,7 @@ function CanvasOverrideStatus({
   onClear,
 }: CanvasOverrideStatusProps) {
   return (
-    <DrawerNotice tone="warning" role="status" title={title}>
+    <DrawerNotice tone="warning" role="status" title={title} subject={subject}>
       <div className="rv-canvas-override-flag__content">
         <span className="rv-canvas-override-flag__message">{message}</span>
         <IconChipButton
@@ -271,6 +274,7 @@ function CanvasVisualizerOverrideNotices() {
   return settings.autoSelectEnabled && manualMediaOverrideActive ? (
     <CanvasOverrideStatus
       title="Media Lock"
+      subject={noticeObject('Media', mediaItems.find(item => item.id === settings.manualMediaOverrideId)?.name, settings.manualMediaOverrideId)}
       message="Auto Select can change scenes, but this source stays selected."
       clearLabel="Clear"
       clearAriaLabel="Clear CANVAS media lock"
@@ -642,7 +646,7 @@ function CanvasMediaLibrary({ compact = false }: { compact?: boolean }) {
         <DrawerNotice
           tone="warning"
           role="alert"
-          title="CANVAS media action"
+          title="CANVAS media action" subject={noticeObject('Media', activeItem?.name, activeItem?.id)}
           onDismiss={() => setActionFeedback(null)}
         >
           {actionFeedback}
@@ -3140,7 +3144,7 @@ export function CanvasEngineSurface({
           {sourceEffectsCanvasNode}
         </div>
         {activeMediaLoadError && (
-          <DrawerNotice tone="error" role="alert" title="CANVAS media could not load">
+          <DrawerNotice tone="error" role="alert" title="CANVAS media could not load" subject={noticeObject('Media', activeItem?.name, activeItem?.id)}>
             {activeMediaLoadError}
           </DrawerNotice>
         )}
@@ -4063,7 +4067,7 @@ export function CanvasPerformanceAutomationControls() {
         <DrawerNotice tone="warning" role="status" title="No active Media Pool">Activate a Media Pool to start automatic CANVAS rotation.</DrawerNotice>
       )}
       {autoPerformanceActive && poolItems.length === 0 && (
-        <DrawerNotice tone="warning" role="status" title="Performance pool is empty">Select media in the left SOURCE panel to build the performance pool.</DrawerNotice>
+        <DrawerNotice tone="warning" role="status" title="Performance pool is empty" subject={noticeObject('Media pool', settings.mediaPools.find(pool => pool.id === settings.activeMediaPoolId)?.name, settings.activeMediaPoolId)}>Select media in the left SOURCE panel to build the performance pool.</DrawerNotice>
       )}
       <CanvasSelectRow
         label="Performance Show"
@@ -4172,7 +4176,7 @@ export function CanvasLayersPanel() {
     <section className="rv-engine-panel-list" aria-label="Canvas layers">
       <div className="rv-engine-panel-list__header"><strong>Layers</strong><span>{activeLayerCount} / {MAX_CANVAS_AUTHORED_LAYERS}</span></div>
       <p className="rv-engine-panel-list__hint">Top rows render above lower rows. Select a layer for Selection context, or drag a row to change stack order.</p>
-      {actionFeedback && <DrawerNotice tone="error" role="status" title="Layer action failed">{actionFeedback}</DrawerNotice>}
+      {actionFeedback && <DrawerNotice tone="error" role="status" title="Layer action failed" subject={noticeObject('Layer', undefined, selectedLayerId)}>{actionFeedback}</DrawerNotice>}
       <div className="rv-engine-layer-tree">
         {showCanvasRow && (
           <div className="rv-canvas-scope-row-wrap">
