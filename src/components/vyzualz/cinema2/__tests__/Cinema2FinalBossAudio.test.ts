@@ -85,15 +85,12 @@ describe('FINAL BOSS audio adapter', () => {
   })
 
   describe('attack coordinator (Pattern: Lock-On)', () => {
-    it('alternates the beam and the volley on kicks and respects the attack gap', () => {
+    it('fires one precision beam per kick under Lock On and respects the attack gap', () => {
       const coordinator = new FinalBossMusicCoordinator()
       const first = coordinator.plan('kick', view({ simTime: 10 }), 0.5, controls)
       expect(first.commands.map(command => command.kind)).toEqual(['player-beam'])
       expect(coordinator.plan('kick', view({ simTime: 10 + FINAL_BOSS_COORDINATOR.minAttackGapSec / 2 }), 0.5, controls)).toMatchObject({ outcome: 'ignored', reason: 'attack rate limit' })
-      const second = coordinator.plan('kick', view({ simTime: 11 }), 0.5, controls)
-      expect(second.commands.map(command => command.kind)).toEqual(['player-projectile'])
-      expect(second.commands[0]!.strength).toBe(controls.projectileAmount)
-      expect(coordinator.plan('kick', view({ simTime: 12 }), 0.5, controls).commands[0]!.kind).toBe('player-beam')
+      for (const simTime of [11, 12, 13]) expect(coordinator.plan('kick', view({ simTime }), 0.5, controls).commands.map(command => command.kind)).toEqual(['player-beam'])
       expect(coordinator.counts.rateLimited).toBe(1)
     })
     it('plays the finisher instead of a plain attack once the armor is critical, and never on a boss already at zero', () => {
@@ -130,7 +127,11 @@ describe('FINAL BOSS audio adapter', () => {
       const coordinator = new FinalBossMusicCoordinator()
       expect(coordinator.tick(view({ simTime: 5, phase: 'defeated' }))).toBeNull()
       expect(coordinator.tick(view({ simTime: 5 + FINAL_BOSS_COORDINATOR.defeatedHoldSec - 0.01, phase: 'defeated' }))).toBeNull()
-      expect(coordinator.tick(view({ simTime: 5 + FINAL_BOSS_COORDINATOR.defeatedHoldSec, phase: 'defeated' }))?.kind).toBe('reset')
+      // After the hold it waits for a safe boundary (a beat, bar or phrase), or for the longest hold when none arrives.
+      expect(coordinator.tick(view({ simTime: 5 + FINAL_BOSS_COORDINATOR.defeatedHoldSec, phase: 'defeated' }))).toBeNull()
+      coordinator.plan('beat', view({ simTime: 6.3, phase: 'defeated', bossHp: 0 }), 0.5, controls)
+      expect(coordinator.tick(view({ simTime: 6.3, phase: 'defeated', bossHp: 0 }))?.kind).toBe('reset')
+      expect(coordinator.resetReason).toMatch(/boundary/)
       expect(coordinator.tick(view({ simTime: 7, phase: 'ready' }))).toBeNull()
     })
     it('drives a complete, deterministic fight on a real encounter: the same kicks give the same result, and the boss is eventually defeated', () => {
@@ -183,7 +184,7 @@ describe('FINAL BOSS audio adapter', () => {
       let last = h.frame('kick')
       expect(last.mode).toBe('live')
       expect(last.intents).toMatchObject({ received: 1, accepted: 1, invalid: 0 })
-      expect(last.log.at(-1)).toMatchObject({ kind: 'kick', outcome: 'accepted', reason: 'kick: beam' })
+      expect(last.log.at(-1)).toMatchObject({ kind: 'kick', outcome: 'accepted', reason: 'Lock On: kick fires the beam' })
       expect(last.log.at(-1)!.eventId).toMatch(/kick/)
       // The same published kick, re-presented for several host frames, is not a second hit.
       for (let frame = 0; frame < 4; frame++) last = h.frame('kick', { repeat: true })

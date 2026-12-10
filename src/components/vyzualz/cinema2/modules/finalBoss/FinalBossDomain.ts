@@ -39,8 +39,16 @@ export const FINAL_BOSS_PREVIEW_MOVES = Object.freeze([
   Object.freeze({ value: 'defeat', label: 'Defeat' }),
 ])
 /** Manual patterns. Only `lock-on` exists in Phase 3: the other choices arrive with the musical patterns of Phase 4. */
-export const FINAL_BOSS_PATTERNS = Object.freeze([Object.freeze({ value: 'lock-on', label: 'Lock-On' })])
-export type FinalBossPattern = 'lock-on'
+/** The six combat programs. The ids are stable (`lock-on` has been the only value since Phase 3); the policy for each lives in FinalBossPatterns.ts. */
+export const FINAL_BOSS_PATTERNS = Object.freeze([
+  Object.freeze({ value: 'lock-on', label: 'Lock On' }),
+  Object.freeze({ value: 'crossfire', label: 'Crossfire' }),
+  Object.freeze({ value: 'counterattack', label: 'Counterattack' }),
+  Object.freeze({ value: 'barrage', label: 'Barrage' }),
+  Object.freeze({ value: 'critical', label: 'Critical' }),
+  Object.freeze({ value: 'knockout', label: 'Knockout' }),
+] as const)
+export type FinalBossPattern = (typeof FINAL_BOSS_PATTERNS)[number]['value']
 export const FINAL_BOSS_DEFAULT_PATTERN: FinalBossPattern = 'lock-on'
 
 export type FinalBossPreviewMove = 'cycle' | 'idle' | 'beam' | 'projectile' | 'counter' | 'impact' | 'defeat'

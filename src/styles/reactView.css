@@ -24028,8 +24028,8 @@ button.llhr-chip { cursor: pointer; }
 }
 
 /* ── Compact expanded dock (React, Performance Manager; VyzualzAudioDock `compactLayout`) ─────────────────────────
-   The same three cards in an 84px dock. Left: artist above title, then one transport row (load, previous / play / next,
-   audio source with its name). Right: BPM, Tap, a short volume slider, Playlist and the action keys share one row. The collapsed dock
+   The same three cards in an 84px dock. Left: artist above title, then one transport row (Audio Source, load,
+   previous / play / next). Right: BPM, Tap, a short volume slider, Playlist and the action keys share one row. The collapsed dock
    and Show Manager's dock keep their own layouts. */
 .rv-shell:has(> .vz-transport-dock--compact) { --rv-react-dock-height: 84px; }
 .rv-shell > .az-dock.vz-transport-dock.vz-transport-dock--compact { height: var(--rv-react-dock-height); }
@@ -24098,17 +24098,13 @@ button.llhr-chip { cursor: pointer; }
   height: 28px;
 }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-transport-row > .vz-dock-source-trigger {
-  flex: 0 1 auto;
-  width: auto;
+  flex: none;
+  width: 24px;
   height: 24px;
   min-width: 0;
-  margin: 0 0 0 4px;
+  margin: 0;
   gap: 6px;
-}
-.rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-source-trigger-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding: 0;
 }
 
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-center {

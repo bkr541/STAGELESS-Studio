@@ -36,7 +36,7 @@ describe('FINAL BOSS preset', () => {
     // Only the GPU is required: every music capability is optional, so the scene compiles and renders neutral with no source.
     expect(manifest.capabilities?.filter(capability => capability.requirement === 'required').map(capability => capability.id)).toEqual(['render.webgl2'])
     expect(manifest.capabilities?.filter(capability => capability.requirement === 'optional').map(capability => capability.id).sort()).toEqual([
-      'audio.bands', 'audio.features', 'music.bar', 'music.beat', 'music.build', 'music.downbeat', 'music.drop', 'music.phrase', 'music.rhythm-events', 'music.section', 'visual-director.significance',
+      'audio.bands', 'audio.features', 'audio.transport', 'music.bar', 'music.beat', 'music.build', 'music.downbeat', 'music.drop', 'music.phrase', 'music.rhythm-events', 'music.section', 'visual-director.significance',
     ])
     expect(manifest.mediaSlots).toBeUndefined()
     expect(FINAL_BOSS_FRAGMENT_SOURCE).not.toMatch(/audio|Math\.random/i)
@@ -52,7 +52,7 @@ describe('FINAL BOSS preset', () => {
       expect(rule.conditions).toContainEqual({ kind: 'once-per-event' })
     }
     for (const rule of events.filter(entry => ['kick', 'snare', 'transient', 'beat', 'downbeat', 'bar', 'phrase'].includes(entry.source.signal))) expect(rule.conditions).toContainEqual({ kind: 'not-silent' })
-    const continuous = rules.filter(rule => rule.source.signal === 'continuous')
+    const continuous = rules.filter(rule => String(rule.id).startsWith('final-boss-signal-'))
     expect(continuous.map(rule => (rule.actions[0]!.target as { property: string }).property)).toEqual([...FINAL_BOSS_CHANNELS])
     expect(continuous.every(rule => rule.actions[0]!.operation === 'replace')).toBe(true)
     // No event is routed twice: one rule per signal, one action per rule, one shared target.
@@ -62,7 +62,7 @@ describe('FINAL BOSS preset', () => {
     expect(manifest.modules![0]!.actionBindings).toEqual({ [FINAL_BOSS_INTENT_ACTION]: { $ref: CINEMA2_FINAL_BOSS_COMBAT_INTENT_ID } })
     for (const channel of FINAL_BOSS_CHANNELS) expect(manifest.modules![0]!.parameters![channel], channel).toBe(0)
     expect(FINAL_BOSS_EVENT_ROUTES.map(route => route[0])).toEqual(['kick', 'snare', 'transient', 'beat', 'downbeat', 'bar', 'phrase', 'section', 'drop'])
-    expect(manifest.revision).toBe(3)
+    expect(manifest.revision).toBe(4)
   })
 
   it('binds every parameter the module reads, with stable final-boss- ids', () => {
@@ -90,7 +90,7 @@ describe('FINAL BOSS preset', () => {
     expect(design.controls).toEqual([])
     expect(design.groups.map(group => group.label)).toEqual(['Combat', 'Characters', 'Arena'])
     expect(design.groups.flatMap(group => group.controls.map(control => control.definition.label))).toEqual([
-      'Pattern', 'Beam Width', 'Projectile Amount', 'Player Scale', 'Boss Scale', 'Platform Detail', 'Background Detail',
+      'Pattern', 'Pattern Change', 'Beam Width', 'Projectile Amount', 'Player Scale', 'Boss Scale', 'Platform Detail', 'Background Detail',
     ])
     // The Phase 1 Preview Move and the development preview switch are fixtures: no inspector control shows them.
     const everyLabel = model.flatMap(group => [...group.controls, ...group.groups.flatMap(nested => nested.controls)]).map(control => control.definition.label)
@@ -106,22 +106,35 @@ describe('FINAL BOSS preset', () => {
     expect(parameter('previewCombat').defaultValue).toBe(false)
     expect(parameter('musicReactivity').defaultValue).toBe(0.75)
     expect(parameter('pattern').defaultValue).toBe('lock-on')
-    expect(parameter('pattern').options!.map(option => option.value)).toEqual(['lock-on'])
+    expect(parameter('pattern').options!.map(option => option.value)).toEqual(['lock-on', 'crossfire', 'counterattack', 'barrage', 'critical', 'knockout'])
     expect(parameter('bpmSync').defaultValue).toBe(true)
     expect(parameter('autoPerformance').defaultValue).toBe(false)
     expect([parameter('playerScale').min, parameter('playerScale').max]).toEqual([0.75, 1.25])
     expect([parameter('bossScale').min, parameter('bossScale').max]).toEqual([0.75, 1.2])
     expect(parameter('previewMove').options!.map(option => option.value)).toEqual(['cycle', 'idle', 'beam', 'projectile', 'counter', 'impact', 'defeat'])
-    // Auto Performance is the only reserved permission left: BPM Sync now gates the grid events and the fans.
-    expect(parameter('autoPerformance').description).toMatch(/no effect yet/)
+    // Phase 4: both permissions are live. Pattern Change is off and the Trigger defaults to the 4-bar boundary, visible only with Pattern Change on.
+    expect(parameter('autoPerformance').description).not.toMatch(/no effect yet/)
     expect(parameter('bpmSync').description).not.toMatch(/no effect yet/)
+    expect(parameter('patternChange').defaultValue).toBe(false)
+    expect(parameter('trigger').defaultValue).toBe('bar4')
+    expect(parameter('trigger').options!.map(option => option.value)).toEqual(['beat', 'kick', 'snare', 'downbeat', 'beat2', 'beat4', 'bar', 'bar4', 'bar8', 'phrase', 'drop'])
+    expect(parameter('trigger').visibleWhen).toEqual([{ kind: 'parameter-equals', parameterId: finalBossParameterId('patternChange'), value: true }])
     expect(cinema2StableId<Cinema2ParameterId>('final-boss-motion')).toBe(parameter('motion').id)
   })
 
-  it('keeps Auto Performance silent: no mood drive is attached to any FINAL BOSS control', () => {
+  it('authors Auto Performance as shared mood drives behind the toggle, never writing a saved value', () => {
     const declared = CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS.find(declaration => declaration.manifest.id === CINEMA2_FINAL_BOSS_PRESET_ID)!.manifest
-    // The music routes are shared choreography rules; none of them is a mood drive, and the Auto Performance toggle stays reserved.
-    expect(JSON.stringify(declared)).not.toMatch(/mood\./)
+    const moodRules = declared.choreography!.rules.filter(rule => rule.source.signal === 'continuous' && String(rule.source.path ?? '').startsWith('mood.'))
+    expect(moodRules.length).toBeGreaterThan(0)
+    for (const rule of moodRules) {
+      expect(rule.enabledParameter).toEqual({ $ref: finalBossParameterId('autoPerformance') })
+      expect(rule.strengthParameter).toEqual({ $ref: finalBossParameterId('musicReactivity') })
+      for (const action of rule.actions) expect(['add', 'multiply']).toContain(action.operation)
+    }
+    // The music routes are not mood drives and are not gated by the toggle (Auto Performance off keeps the deliberate audio reactivity).
+    for (const rule of declared.choreography!.rules.filter(rule => String(rule.id).startsWith('final-boss-signal-') || String(rule.id).startsWith('final-boss-event-'))) expect(rule.enabledParameter).toBeUndefined()
+    const tagged = (name: string) => (declared.parameters!.find(parameter => parameter.id === finalBossParameterId(name))!.metadata as { moodPolicy?: string } | undefined)?.moodPolicy
+    expect([tagged('autoPerformance'), tagged('patternChange'), tagged('trigger')]).toEqual(['autoPerformance', 'patternChange', 'trigger'])
     expect(declared.parameters!.find(parameter => parameter.id === finalBossParameterId('autoPerformance'))!.defaultValue).toBe(false)
   })
 })

@@ -1,4 +1,5 @@
 import { FINAL_BOSS_MAX_PARTICLES, FINAL_BOSS_MAX_PROJECTILES, finalBossClamp, type FinalBossPose } from './FinalBossDomain'
+import { FINAL_BOSS_NEUTRAL_STANCE, type FinalBossStance } from './FinalBossPatterns'
 import {
   FINAL_BOSS_ATTACKS,
   FINAL_BOSS_CAPS,
@@ -129,6 +130,8 @@ const smooth = (value: number, a: number, b: number) => { const t = clamp01((val
 const tail = (since: number, rate: number) => (since < 0 ? 0 : Math.exp(-since * rate))
 
 const OFF = -1e9
+/** Time constant of the pattern stance blend, in simulation seconds. */
+const FINAL_BOSS_STANCE_TAU_SEC = 0.35
 
 export class FinalBossEncounter {
   readonly encounterId: string
@@ -143,6 +146,11 @@ export class FinalBossEncounter {
   private phase: FinalBossPhase = 'ready'
   private resetSettleT = 0
   private hp = FINAL_BOSS_MAX_HP
+  /** The lowest HP a strike may leave (Phase 4 damage budget). Zero while the finish gate is open. Damage the floor refuses is visual only. */
+  private damageFloor = 0
+  private readonly stance: { -readonly [K in keyof FinalBossStance]: FinalBossStance[K] } = { ...FINAL_BOSS_NEUTRAL_STANCE }
+  private stanceTarget: FinalBossStance = FINAL_BOSS_NEUTRAL_STANCE
+  private spinAngle = 0
   private combo = 0
   private lastHitAt = OFF
   private lastImpactId = ''
@@ -262,6 +270,19 @@ export class FinalBossEncounter {
     for (let index = 0; index < count; index += 1) this.spawnParticle(this.sockets.nozzle.x, this.sockets.nozzle.y, -0.6 + this.random.range(-0.5, 0.5) - index * 0.15, this.random.range(FINAL_BOSS_PARTICLE.speedMin, FINAL_BOSS_PARTICLE.speedMax) * 0.5)
   }
 
+  /** The pose the characters take while a pattern is on stage. `immediate` skips the blend (a manual selection, a reset, a pause preview). */
+  setStance(target: FinalBossStance, immediate = false): void {
+    this.stanceTarget = target
+    if (immediate) { Object.assign(this.stance, target) }
+  }
+
+  /**
+   * The damage budget: a strike cannot take HP below `floor` (0 to 100); the excess is visual only and the strike still plays. A floor above
+   * zero also refuses a finisher, so no K.O. happens without the finish gate. HP that is already below a newly set floor is never raised.
+   */
+  setDamageFloor(floor: number): void { this.damageFloor = finalBossClamp(floor, 0, FINAL_BOSS_MAX_HP) }
+  get currentDamageFloor(): number { return this.damageFloor }
+
   /** The combat state as plain values, for equality checks. Timeline bookkeeping (epoch, clock, seen ids) is not part of it. */
   combatState(): FinalBossCombatState {
     return {
@@ -299,6 +320,7 @@ export class FinalBossEncounter {
     const now = this.simTime
 
     this.stepEffects(dt)
+    this.stepStance(dt)
     if (this.phase === 'resetting') {
       this.resetSettleT += dt
       if (this.resetSettleT >= FINAL_BOSS_RESET_SETTLE_SEC - 1e-9) this.phase = 'ready'
@@ -306,6 +328,18 @@ export class FinalBossEncounter {
     if (this.attack) this.stepAttack(dt, layout)
     if (this.hp > 0 && this.combo > 0 && now - this.lastHitAt >= FINAL_BOSS_COMBO_TIMEOUT_SEC) this.combo = 0
     this.dispatch(now)
+  }
+
+  /** Moves the stance toward its target with a fixed time constant, in whole substeps, so it is the same at any frame rate. */
+  private stepStance(dt: number): void {
+    const k = 1 - Math.exp(-dt / FINAL_BOSS_STANCE_TAU_SEC)
+    const target = this.stanceTarget
+    this.stance.plateSpin += (target.plateSpin - this.stance.plateSpin) * k
+    this.stance.guard += (target.guard - this.stance.guard) * k
+    this.stance.core += (target.core - this.stance.core) * k
+    this.stance.aim += (target.aim - this.stance.aim) * k
+    this.stance.platform += (target.platform - this.stance.platform) * k
+    this.spinAngle = (this.spinAngle + this.stance.plateSpin * dt) % (Math.PI * 2)
   }
 
   private stepEffects(dt: number): void {
@@ -332,7 +366,7 @@ export class FinalBossEncounter {
       const attackKind = FINAL_BOSS_COMMAND_ATTACK[kind]!
       if (this.phase === 'defeated') { best.used = false; continue }
       // A finisher is authorized only once the armor is critical; before that it is refused, not queued.
-      if (attackKind === 'finisher' && finalBossArmorStage(this.hp) !== 'critical') { best.used = false; continue }
+      if (attackKind === 'finisher' && (finalBossArmorStage(this.hp) !== 'critical' || this.damageFloor > 0)) { best.used = false; continue }
       if (this.attack || this.phase === 'resetting') {
         if (best.dueSince < 0) best.dueSince = now
         if (now - best.dueSince > FINAL_BOSS_INTENT_EXPIRY_SEC + 1e-9) { best.used = false; continue }
@@ -468,7 +502,8 @@ export class FinalBossEncounter {
 
   private applyDamage(damage: number, now: number): void {
     if (this.phase === 'defeated') return
-    this.hp = finalBossClamp(this.hp - damage, 0, FINAL_BOSS_MAX_HP)
+    // The budget floor refuses the excess (it stays visual); HP is never raised by it.
+    this.hp = Math.min(this.hp, finalBossClamp(this.hp - damage, this.damageFloor, FINAL_BOSS_MAX_HP))
     this.combo = finalBossClamp(this.combo + 1, 0, 999)
     this.lastHitAt = now
   }
@@ -570,7 +605,7 @@ export class FinalBossEncounter {
     const idle = (this.stepCount - this.epochStartStep) * this.step
     // Idle breathing plus a small nudge on each musical beat; the nudge belongs to the body, so the sockets follow it.
     pose.bob = (Math.sin((idle / 2) * Math.PI * 2) * 3.5 + tail(now - this.beatAt, 9) * 2.4 * this.beatAmp) * motion + 0
-    pose.plateAngle = Math.sin((idle / 4) * Math.PI * 2) * 0.16 * motion + 0
+    pose.plateAngle = (Math.sin((idle / 4) * Math.PI * 2) * 0.16 + this.spinAngle) * motion + 0
     pose.plateWobble = Math.sin((idle / 2) * Math.PI * 2 + 1) * 0.07 * motion + 0
     pose.recoil = this.fireAmount * tail(now - this.fireAt, 5) * smooth(now - this.fireAt, 0, 0.005) * motion + 0
     // The counter's hit makes the robot hop; the hop begins at the strike and fades by itself.
@@ -610,18 +645,18 @@ export class FinalBossEncounter {
     }
     const accent = this.accentStartAt > OFF / 2 ? now - this.accentStartAt : -1
     if (accent >= 0 && accent <= 0.3) charge = Math.max(charge, Math.sin((accent / 0.3) * Math.PI) * this.accentStrength)
-    pose.charge = clamp01(charge)
+    pose.charge = clamp01(Math.max(charge, this.stance.aim))
     pose.beam = beam
     pose.counter = counter
 
     const flash = this.strikeAt > OFF / 2 ? this.strikeFlash * tail(now - this.strikeAt, 4) : 0
     const bossFlash = this.strikeOnPlayer ? 0 : flash
-    pose.bossGlow = clamp01(Math.max(bossGlow, bossFlash))
+    pose.bossGlow = clamp01(Math.max(bossGlow, bossFlash, this.stance.core * 0.75))
     const glowAccent = this.accentAt > OFF / 2 ? this.accentAmp * tail(now - this.accentAt, 4) : 0
     pose.plateGlow = clamp01(Math.max(exchange, bossFlash, glowAccent * 0.7))
-    pose.pillarLit = clamp01(Math.max(exchange * 0.8, bossFlash, glowAccent * 0.6))
+    pose.pillarLit = clamp01(Math.max(exchange * 0.8, bossFlash, glowAccent * 0.6, this.stance.platform * 0.7))
     pose.platformPulse = this.downbeatAt > OFF / 2 ? clamp01(this.downbeatAmp * tail(now - this.downbeatAt, 5)) : 0
-    pose.plateKick = Math.min(bossFlash, 1.6) * 16 * motion
+    pose.plateKick = (Math.min(bossFlash, 1.6) * 16 + this.stance.guard * 22) * motion
     pose.impact = clamp01(flash)
 
     // Rings: the newest one on each target, as 0..1 progress.

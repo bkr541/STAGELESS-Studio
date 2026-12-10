@@ -6,10 +6,57 @@ FINAL BOSS is a native 2D arcade scene in the Cinema Engine: a small cyan robot 
 |---|---|---|
 | 1 | Visual foundation and owner approval: art, standard controls, placeholder combat loop | Implemented, approved |
 | 2 | Deterministic combat animation and encounter model | Implemented, approved |
-| 3 | Shared audio intelligence and transport wiring | Implemented, awaiting owner approval |
-| 4 | Patterns, musical progression and Auto Performance | Not started |
+| 3 | Shared audio intelligence and transport wiring | Implemented, approved |
+| 4 | Patterns, musical progression and Auto Performance | Implemented, awaiting owner approval |
 | 5 | HUD, impact typography and full arcade effects | Not started |
 | 6 | Production hardening, release QA, keeper promotion | Not started |
+
+## Phase 4: patterns, pacing and Auto Performance
+
+Six combat programs, a musical damage budget and the standard Auto Performance, all scene-local and on top of the Phase 3 event routes. Nothing in the shared runtime, the mood conductor or the pattern helpers was changed.
+
+### Patterns (`FinalBossPatterns.ts`, data-driven)
+
+Each program is a table entry: what a run of kicks does, what a snare does, the attack, counter and critical gaps, transient spark boost, the downbeat reaction and a **stance** (how the characters stand). The interpreter is `FinalBossMusicCoordinator`. No pattern can fabricate an attack: every attack needs a published event.
+
+| Pattern (id) | Kick | Snare | Stance |
+|---|---|---|---|
+| Lock On (`lock-on`) | One precision beam, 0.3 s gap | Boss counter | Outer armor ring counter-rotates slowly |
+| Crossfire (`crossfire`) | Beam; full-strength return fire within 2 s of a counter | Boss counter, shorter gap (0.35 s) | Armor stands open as a shield |
+| Counterattack (`counterattack`) | Strong beam only if it answers a counter (4 s window), else a thin beam; 0.5 s gap | Counter, arms the answer | Guard half open, boss core warm |
+| Barrage (`barrage`) | Volley, beam, volley, beam; 0.22 s gap | Accent only; transients throw 1.6x sparks | Fast ring spin, cannon held ready |
+| Critical (`critical`) | Three kicks charge, the fourth releases the long critical (1.4 s gap) | Accent only | Core exposed, armor displaced |
+| Knockout (`knockout`) | Beam, beam, critical (a strong preview that cannot take the last HP) | Accent only | Finishing stance: core open, still ring |
+
+The stance moves the existing pose fields (armor ring angle and spread, core glow, resting cannon charge, platform and pillar light) with a 0.35 s simulation-time blend; there is no shader change. A drop is a critical in every pattern. In a **rest** (energy low for 1 s) every attack gap is tripled.
+
+### Pattern authority (`FinalBossPerformance.ts`)
+
+Follows LIL BOY: the saved Pattern / Pattern Change / Trigger, the **base** pattern (`Cinema2MainframePatternController`, a deterministic cycle over the six ids advanced by the Trigger while Pattern Change is on), and the **effective** pattern (the base, or the temporary override from `Cinema2PatternAutoPerformance`: a **build** puts Critical on stage, a **drop** puts Barrage on stage for 8 beats, otherwise the passage's feel chooses on a musical boundary from calm `lock-on`/`counterattack`, driving `crossfire`/`barrage`/`lock-on`, tense `counterattack`/`critical`/`knockout`, peak `barrage`/`critical`/`crossfire`). `Cinema2PatternControlResolver` lets the mood choose the effective Pattern Change and Trigger while Auto Performance is on and a mood exists. A manual edit, including re-choosing the same value (the parameter's edit revision), reselects at once and cancels an override; the selection is held through pause and silence; the event on screen at a resume, reselection or reset is suppressed, and a bounded replay window stops A/B/A replays. Saved values are never written. With no mood, grid or source the saved controls stand. The effective pattern is shown in `inspect().pattern` and the trace.
+
+### Pacing (`FinalBossProgression.ts`)
+
+- **Budget:** HP cannot fall below 66 (early), 26 (middle) or 1 (final) until the finish gate opens. The excess is visual only: the strike plays, combo and impact happen, HP stops at the floor (`FinalBossEncounter.setDamageFloor`). A floor above zero also makes the encounter refuse a finisher, so there is no K.O. without the gate.
+- **Progress** counts beats with a trustworthy grid (BPM Sync on and a tempo), else active seconds; cycle 32 beats / 16 s, or the measured phrase length once two phrase boundaries were published. Stages: middle at 35 %, final at 75 %. Never backward.
+- **Minimum age:** 8 beats (grid) or 3 active seconds before any K.O.
+- **Finish gate:** a phrase boundary in the final stage; a bar boundary when no phrase boundary was ever seen and the cycle is complete; with no grid, a fresh kick, snare or drop after the cycle. Open for 6 active seconds; the finisher also needs HP 25 or less. Never invented from time alone.
+- **Timeout:** 30 active seconds without finish evidence resets the fight quietly at the next boundary (hard limit 45 s). After a K.O. the reset waits at least 1.2 s for a beat, bar or phrase (8 s at most); nothing attacks while it resets.
+- Pause and silence accrue nothing. Everything is per instance and cleared by any discontinuity.
+
+### Controls
+
+Design > Combat: **Pattern** (six ids), **Pattern Change** (off), **Trigger** (`bar4`, shown only while Pattern Change is on; the eleven canonical triggers), Beam Width, Projectile Amount. **Auto Performance** (off; `withCinema2MoodDrives` with the shared tags) now drives intensity, motion, glow, beam width and impact strength from the mood and quiets them in silence, scaled by Music Reactivity; the catalog's coverage step drives the remaining numeric controls. Exempt: Music Reactivity (user-owned), Player Scale and Boss Scale (the sockets and the beam are placed from them) and Projectile Amount (a diamond count). With Auto Performance off the scene stays reactive. Manifest revision **4**; ids unchanged; `audio.transport` added as an optional capability.
+
+### Files added or changed
+
+`modules/finalBoss/FinalBossPatterns.ts`, `FinalBossPerformance.ts`, `FinalBossProgression.ts` (new); `FinalBossAudio.ts` (pattern-aware coordinator, boundary-aware reset), `FinalBossEncounter.ts` (stance, damage floor), `FinalBossDomain.ts` (six patterns); `Cinema2FinalBossNativeModule.ts` (authority, progression, trace); `Cinema2FinalBossPreset.ts`, `Cinema2AutoCoverageExemptions.ts`; tests `Cinema2FinalBossPatterns`, `Cinema2FinalBossProgression`, `Cinema2FinalBossAutoPerformance`; the test harness gained a mood conductor, edit revisions, any tempo and `finalBossScore`.
+
+### Limits and starting values
+
+- **Synthetic evidence only.** All music evidence is explicit fixture frames through the real choreography; no real track has been played. How often real detectors publish phrase and bar events, and so how soon the finish gate opens on a real song, is not observed.
+- The numbers (gaps, stage edges, 32-beat cycle, 6 s window, 30 s timeout, rest threshold) are starting values tuned on fixtures at 70, 120, 140, 150 and 156 BPM. With a phrase every 16 beats the first K.O. falls after about 32 beats.
+- The shared mood's pattern choice and the build/drop overrides are the existing helpers' own timing.
+- There is no HUD, health bar or typography (Phase 5).
 
 ## Phase 3: music and transport wiring
 
@@ -46,8 +93,8 @@ Rhythm accents never deal damage. After the defeat hold (1.2 s) the encounter re
 ### Controls added or changed
 
 - **Music Reactivity** (Master Controls, 0.75): scales every continuous value and decides whether events attack at all (zero ignores them, logged).
-- **BPM Sync**: no longer reserved. It gates the grid events (beat, downbeat, bar, phrase) and decides whether the fans follow the shared `Cinema2BeatClock`; it never invents a grid. **Auto Performance stays reserved** and is not connected.
-- **Pattern** (Design, Combat): Lock-On is the only option.
+- **BPM Sync**: no longer reserved. It gates the grid events (beat, downbeat, bar, phrase) and decides whether the fans follow the shared `Cinema2BeatClock`; it never invents a grid. **Auto Performance** was still reserved here and is connected in Phase 4.
+- **Pattern** (Design, Combat): Lock-On was the only option in Phase 3; Phase 4 adds the other five.
 - **Beam Width, Projectile Amount** moved to Design / Combat. The Phase 1 **Preview Move** and **Preview Combat** are no longer shown: they are hidden parameters (`previewMove`, `previewCombat`, default off) kept as a development fixture. With no source and the switch off the arena is neutral and static; a live source always wins over the preview.
 - Manifest revision is **3**. Existing parameter ids are unchanged.
 
@@ -156,16 +203,19 @@ The idle motion periods all divide the four seconds, so the loop repeats without
 - The **art follows the owner's nine reference renderings**, not the plan's written description: a pointy-top hexagon with six nested bands and six orbiting armor plates (not a pentagon with a triangular face), a city skyline with scaffolding, three fans, three lit pillars, a lava line and two platforms. Characters and sockets use the renderings' positions and proportions (robot about 5% of the width, boss about 19%), which are smaller than the plan's coordinates.
 - Faint two-tone side faces on the towers, poles and pillars come from the reference renderings. They are flat blocks, not shading.
 - The demo clock advances on the host frame **timestamp**, not on `frame.elapsedTimeSec`, because the runtime holds `elapsedTimeSec` still while no track is playing, and the preview must move with no track.
-- `Auto Performance` is a reserved permission, so every numeric control is listed in the Auto Performance coverage exemptions. Remove those entries when the music drives are authored (Phase 4).
+- `Auto Performance` is a reserved permission, so every numeric control is listed in the Auto Performance coverage exemptions. Phase 4 authored the music drives and removed those entries; only four exemptions remain (see Phase 4).
 
 ### What remains placeholder
 
-The battle is scripted and synthetic. There is no pattern, Pattern Change or Trigger routing, no musical timing, no `frame.audio`, no HUD, health bar or impact typography, and nothing persists but the visual settings. Auto Performance is still reserved (Phase 4).
+(Phase 1 state, superseded by Phases 2 to 4.) The battle was scripted and synthetic. Still absent: HUD, health bar and impact typography (Phase 5). Auto Performance is connected in Phase 4.
 
 ## Verification
 
 ```
 npx vitest run src/components/vyzualz/cinema2/__tests__/Cinema2FinalBossPreset.test.ts \
+  src/components/vyzualz/cinema2/__tests__/Cinema2FinalBossPatterns.test.ts \
+  src/components/vyzualz/cinema2/__tests__/Cinema2FinalBossProgression.test.ts \
+  src/components/vyzualz/cinema2/__tests__/Cinema2FinalBossAutoPerformance.test.ts \
   src/components/vyzualz/cinema2/__tests__/Cinema2FinalBossAudio.test.ts \
   src/components/vyzualz/cinema2/__tests__/Cinema2FinalBossTransport.test.ts \
   src/components/vyzualz/cinema2/__tests__/Cinema2FinalBossPreview.test.ts \
@@ -175,4 +225,4 @@ npx vitest run src/components/vyzualz/cinema2/__tests__/Cinema2FinalBossPreset.t
 npm run test:e2e:cinema2-final-boss   # writes captures to artifacts/cinema2-final-boss/
 ```
 
-The browser run drives the real `Cinema2Runtime` with a virtual clock. Phase 3 adds a music section (6b): explicit synthetic upstream frames publish a kick, snare, drop, beat, downbeat, transient, bar and phrase, then pause, silence, Music Reactivity 0, a seek, a track change and source removal, asserting through `inspect()` that each intent was accepted, made cosmetic or ignored, and writing `music-intents.json` (ids, outcomes, simulation times) next to the captures. The development preview is switched off and on to start a fresh encounter, so a capture at N seconds is the encounter at N simulated seconds. It captures the Full Cycle at the charge, beam, ring, diamonds, counter, critical, exposed-armor, critical-armor, finisher-collapse, defeat-hold and reset moments, the Defeat script, each isolated move, 1280 × 720, 4:3, ultrawide and portrait fits, and the Design tab at 1920 × 1080. It checks that the captures differ, the armor stages and the defeat visibly differ, the neutral composition is static, Motion 0 holds the body, every control changes the picture (the same simulated time, one control changed), the reserved permissions change nothing, switching away and back keeps the settings, and no GPU lease is left after dispose. It uses SwiftShader, not a hardware GPU. The encounter's exact reset and frame-rate equivalence are proven by the unit tests, not by pixels (the background fans keep turning across a reset).
+The browser run drives the real `Cinema2Runtime` with a virtual clock. Phase 4 adds section 6c (intro, build, drop, the six manual patterns, Pattern Change; `pattern-trace.json`). Phase 3 added a music section (6b): explicit synthetic upstream frames publish a kick, snare, drop, beat, downbeat, transient, bar and phrase, then pause, silence, Music Reactivity 0, a seek, a track change and source removal, asserting through `inspect()` that each intent was accepted, made cosmetic or ignored, and writing `music-intents.json` (ids, outcomes, simulation times) next to the captures. The development preview is switched off and on to start a fresh encounter, so a capture at N seconds is the encounter at N simulated seconds. It captures the Full Cycle at the charge, beam, ring, diamonds, counter, critical, exposed-armor, critical-armor, finisher-collapse, defeat-hold and reset moments, the Defeat script, each isolated move, 1280 × 720, 4:3, ultrawide and portrait fits, and the Design tab at 1920 × 1080. It checks that the captures differ, the armor stages and the defeat visibly differ, the neutral composition is static, Motion 0 holds the body, every control changes the picture (the same simulated time, one control changed), the reserved permissions change nothing, switching away and back keeps the settings, and no GPU lease is left after dispose. It uses SwiftShader, not a hardware GPU. The encounter's exact reset and frame-rate equivalence are proven by the unit tests, not by pixels (the background fans keep turning across a reset).

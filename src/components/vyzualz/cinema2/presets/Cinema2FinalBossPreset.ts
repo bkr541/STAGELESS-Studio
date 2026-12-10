@@ -17,7 +17,9 @@ import { CINEMA2_FINAL_BOSS_MODULE_TYPE_ID, FINAL_BOSS_INTENT_ACTION, FINAL_BOSS
 import { FINAL_BOSS_CONTROL_RANGES, FINAL_BOSS_DEFAULT_PATTERN, FINAL_BOSS_DEFAULT_PREVIEW_MOVE, FINAL_BOSS_PALETTE, FINAL_BOSS_PATTERNS, FINAL_BOSS_PREVIEW_MOVES, type FinalBossColorKey } from '../modules/finalBoss/FinalBossDomain'
 import { FINAL_BOSS_CHANNEL_DEFAULTS, FINAL_BOSS_MUSIC_CAPABILITIES, buildFinalBossChoreography } from './Cinema2FinalBossChoreography'
 import { CINEMA2_QUALITY_MODE_PARAMETER } from '../parameters/Cinema2PerformanceParameters'
-import { tagCinema2MoodPolicies } from './Cinema2MoodConductorAuthoring'
+import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from './Cinema2AfterhoursPreset'
+import { cinema2AutoTargets } from './Cinema2AutoPerformanceAuthoring'
+import { withCinema2MoodDrives } from './Cinema2MoodConductorAuthoring'
 
 /**
  * FINAL BOSS: a native screen-space 2D scene (one fullscreen provider on the shared WebGL2 path). Phase 3 wires the shared Audio Intelligence in:
@@ -34,7 +36,6 @@ const LAYER_ID = cinema2StableId<Cinema2LayerId>('final-boss-layer')
 const kebab = (name: string) => name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)
 export const finalBossParameterId = (name: string) => cinema2StableId<Cinema2ParameterId>(`final-boss-${kebab(name)}`)
 
-const RESERVED = ' Reserved for the musical performance in a later phase; it has no effect yet.'
 export const CINEMA2_FINAL_BOSS_COMBAT_INTENT_ID = cinema2StableId<Cinema2ParameterId>('final-boss-combat-intent')
 
 const base = (name: string, label: string, parent: Cinema2DesignParentGroup, group: string, order: number, description: string) => ({
@@ -60,10 +61,12 @@ const parameters: readonly Cinema2ParameterManifest[] = [
   slider('musicReactivity', 'Music Reactivity', 'master-controls', 'Playback', 2, 'How strongly the music drives the battle: kicks fire the beam and volleys, snares draw the counter, drops land a critical, and the bands and energy style the arena. Zero ignores the music completely.'),
   slider('motion', 'Motion', 'master-controls', 'Playback', 3, 'How far the characters move: bob, hop, recoil, armor rotation, impact kick and the fans. Zero holds the baseline pose; the battle still plays.'),
   toggle('bpmSync', 'BPM Sync', 'master-controls', 'Playback', 4, true, 'Follows the track\'s tempo and beat grid for the beat nudge, the downbeat and bar accents and the turning fans, together with the dock\'s sync setting. Off ignores the grid and keeps the fans on seconds; kicks and snares still play. No beat is ever invented.'),
-  toggle('autoPerformance', 'Auto Performance', 'master-controls', 'Playback', 5, false, `Standard permission.${RESERVED}`),
-  { ...base('pattern', 'Pattern', 'design', 'Combat', 1, 'How the music plays the battle. Lock-On: a kick fires the beam and the volley in turn, a snare draws the counter, a drop lands a critical and the finisher ends a weakened boss.'), type: 'enum', defaultValue: FINAL_BOSS_DEFAULT_PATTERN, options: FINAL_BOSS_PATTERNS.map(pattern => ({ value: pattern.value, label: pattern.label })) },
-  slider('beamWidth', 'Beam Width', 'design', 'Combat', 2, 'Thickness of the beams; a critical is thicker still, and bass widens it with Music Reactivity.'),
-  slider('projectileAmount', 'Projectile Amount', 'design', 'Combat', 3, 'How many diamonds each volley fires, from one to three. Each landed diamond takes 4 HP.'),
+  toggle('autoPerformance', 'Auto Performance', 'master-controls', 'Playback', 5, false, 'Standard permission: lets the shared Mood Conductor move the controls with the passage and choose Pattern Change, the Trigger and a temporary pattern for a build, a drop or the passage\'s feel. Your saved Pattern, Pattern Change and Trigger are never overwritten; a manual edit takes over at once.'),
+  { ...base('pattern', 'Pattern', 'design', 'Combat', 1, 'The combat program the music plays. Lock On: a kick fires one precision beam. Crossfire: kick is the beam, snare the boss counter. Counterattack: a snare draws the counter and the next kick answers it with a stronger beam. Barrage: kicks alternate a diamond volley and a short beam. Critical: kicks charge the cannon and the fourth releases a long white-core beam. Knockout: the finishing stance; only a valid finish gate lands the K.O.'), type: 'enum', defaultValue: FINAL_BOSS_DEFAULT_PATTERN, options: FINAL_BOSS_PATTERNS.map(pattern => ({ value: pattern.value, label: pattern.label })) },
+  toggle('patternChange', 'Pattern Change', 'design', 'Combat', 2, false, 'Advance to a different pattern on each new Trigger event. Off stays on the selected Pattern; a manual Pattern choice always shows at once.'),
+  { ...base('trigger', 'Trigger', 'design', 'Combat', 3, 'The shared musical event that advances the pattern while Pattern Change is on.'), type: 'enum', defaultValue: 'bar4', options: CINEMA2_AFTERHOURS_TRIGGER_OPTIONS.map(option => ({ value: option.value, label: option.label })), visibleWhen: [{ kind: 'parameter-equals', parameterId: finalBossParameterId('patternChange'), value: true }] },
+  slider('beamWidth', 'Beam Width', 'design', 'Combat', 4, 'Thickness of the beams; a critical is thicker still, and bass widens it with Music Reactivity.'),
+  slider('projectileAmount', 'Projectile Amount', 'design', 'Combat', 5, 'How many diamonds each volley fires, from one to three. Each landed diamond takes 4 HP.'),
   slider('playerScale', 'Player Scale', 'design', 'Characters', 1, 'Size of the robot about its platform contact point. The cannon and beam follow it.'),
   slider('bossScale', 'Boss Scale', 'design', 'Characters', 2, 'Size of the boss about its core. The armor plates and the beam target follow it.'),
   slider('platformDetail', 'Platform Detail', 'design', 'Arena', 1, 'Seams, braces and indicator brightness on the two platforms.'),
@@ -92,12 +95,12 @@ const parameters: readonly Cinema2ParameterManifest[] = [
 const bindings = Object.fromEntries(FINAL_BOSS_MODULE_PARAMETERS.map(name => [name, cinema2Ref(finalBossParameterId(name))]))
 const moduleDefaults = Object.fromEntries(FINAL_BOSS_MODULE_PARAMETERS.map(name => [name, parameters.find(parameter => parameter.id === finalBossParameterId(name))!.defaultValue!]))
 
-/** Manifest. Revision 1 was the Phase 1 pose preview, 2 the Phase 2 encounter model, 3 the Phase 3 music wiring. Increment it whenever a later phase changes authored behavior. */
+/** Manifest. Revision 1 was the Phase 1 pose preview, 2 the Phase 2 encounter model, 3 the Phase 3 music wiring, 4 the Phase 4 patterns, pacing and Auto Performance. Increment it whenever a later phase changes authored behavior. */
 const AUTHORED_MANIFEST: Cinema2NativePresetManifest = {
   schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID,
   schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,
   id: CINEMA2_FINAL_BOSS_PRESET_ID,
-  revision: 3,
+  revision: 4,
   metadata: {
     name: 'FINAL BOSS',
     author: 'STAGELESS',
@@ -107,6 +110,7 @@ const AUTHORED_MANIFEST: Cinema2NativePresetManifest = {
   },
   capabilities: [
     { id: 'render.webgl2', requirement: 'required', purpose: 'Procedural 2D arcade arena drawn natively as signed-distance shapes.' },
+    { id: 'audio.transport', requirement: 'optional', purpose: 'The track identity, position and pause state the battle follows; the scene renders neutral without it.' },
     ...FINAL_BOSS_MUSIC_CAPABILITIES.map(id => ({ id, requirement: 'optional' as const, purpose: 'Shared music authority for the battle; the scene renders neutral without it.' })),
   ],
   parameters,
@@ -130,8 +134,26 @@ const AUTHORED_MANIFEST: Cinema2NativePresetManifest = {
   environment: { backgroundColor: FINAL_BOSS_PALETTE.background, exposure: 1, controls: { backgroundColor: cinema2Ref(finalBossParameterId('background')) } },
 }
 
+const mod = (name: string) => cinema2AutoTargets.module(CINEMA2_FINAL_BOSS_MODULE_ID, name)
+
 /**
- * The Auto Performance toggle is tagged so the Inspector and the runtime recognise it as the standard permission, but no mood drive is authored
- * yet: the permission is reserved until Phase 4 (see the coverage exemptions for this preset).
+ * Auto Performance (Phase 4): the shared Mood Conductor moves the look with the passage, gated by the toggle and scaled by Music Reactivity, and the
+ * Pattern Change and Trigger controls are tagged so the music may choose them while the toggle is on (the module reads the choice with
+ * `Cinema2PatternControlResolver`; the saved values are never written). The catalog's coverage step drives the remaining numeric controls.
  */
-export const CINEMA2_FINAL_BOSS_PRESET_MANIFEST = tagCinema2MoodPolicies(AUTHORED_MANIFEST, { [String(finalBossParameterId('autoPerformance'))]: 'autoPerformance' })
+export const CINEMA2_FINAL_BOSS_PRESET_MANIFEST = withCinema2MoodDrives(AUTHORED_MANIFEST, {
+  idPrefix: 'final-boss-auto',
+  enabledParameter: finalBossParameterId('autoPerformance'),
+  strengthParameter: finalBossParameterId('musicReactivity'),
+  patternControls: { patternChange: finalBossParameterId('patternChange'), trigger: finalBossParameterId('trigger') },
+  drives: [
+    { id: 'intensity', target: mod('intensity'), source: 'mood.energy', operation: 'multiply', value: 1.25 },
+    { id: 'motion', target: mod('motion'), source: 'mood.activity', operation: 'multiply', value: 1.3 },
+    { id: 'glow', target: mod('glow'), source: 'mood.peak', operation: 'multiply', value: 1.6 },
+    { id: 'beam', target: mod('beamWidth'), source: 'mood.shock', operation: 'multiply', value: 1.4 },
+    { id: 'impact', target: mod('impactStrength'), source: 'mood.shock', operation: 'multiply', value: 1.5 },
+    { id: 'quiet-intensity', target: mod('intensity'), source: 'mood.silence', operation: 'multiply', value: 0.3 },
+    { id: 'quiet-motion', target: mod('motion'), source: 'mood.silence', operation: 'multiply', value: 0.4 },
+    { id: 'quiet-glow', target: mod('glow'), source: 'mood.silence', operation: 'multiply', value: 0.2 },
+  ],
+})

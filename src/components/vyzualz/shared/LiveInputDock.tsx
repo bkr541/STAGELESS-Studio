@@ -133,13 +133,13 @@ export function LiveInputDock({
               <span className="vz-dock-track-artist">Live Input</span>
             </div>
             <div className="vz-dock-transport-row">
+              {sourceControl}
               <div className="vz-dock-play-slot">
                 <button type="button" className={`az-play-btn vz-live-dock-transport${active ? ' dv-icon-chip--primary' : ''}`}
                   aria-label={captureAction} title={captureAction} onClick={onToggleCapture}>
                   <AppIcon kind={active ? 'stop' : 'play'} size={26} />
                 </button>
               </div>
-              {sourceControl}
             </div>
           </div>
         </div>
@@ -157,7 +157,7 @@ export function LiveInputDock({
     </div>
     <div className="vz-dock-region">
       <div className="vz-dock-center vz-dock-card">
-        <div className="vz-dock-waveform-wrap vz-live-dock-meters">
+        <div className="vz-dock-waveform-wrap vz-live-dock-meters" role="group" aria-label="Live input analysis">
           <div className="vz-live-dock-spectrum" ref={spectrumRef}
             role="img" aria-label="Live input spectrum showing low, mid and high frequency levels">
             {BANDS.map(({ label }) => <div key={label} className="vz-live-dock-band" aria-hidden="true">

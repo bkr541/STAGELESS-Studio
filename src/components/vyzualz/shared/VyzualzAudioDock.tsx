@@ -951,6 +951,7 @@ export function VyzualzAudioDock({
       <label className="mum-field-label" htmlFor={rekordboxActionSelectId}>REKORDBOX</label>
       <UnderlineDropdown
         triggerId={rekordboxActionSelectId}
+        onSelect={() => setAudioSourcePopoverOpen(false)}
         value=""
         placeholder={rekordboxBusy ? 'Reading…' : rekordboxUsbMode ? 'USB Mode Armed' : 'RB Tools'}
         disabled={rekordboxBusy || trackSourceLocked}
@@ -1013,6 +1014,7 @@ export function VyzualzAudioDock({
           <label className="mum-field-label" htmlFor={audioSourceSelectId}>INPUT</label>
           <UnderlineDropdown
             triggerId={audioSourceSelectId}
+            onSelect={() => setAudioSourcePopoverOpen(false)}
             value={stagelessLinkSelected && onOpenStagelessLink ? 'link' : engine.source}
             onChange={value => {
               if (value === 'link') { setStagelessLinkSelected(true); return }
@@ -1036,6 +1038,7 @@ export function VyzualzAudioDock({
             <label className="mum-field-label" htmlFor={`${audioSourceSelectId}-device`}>DEVICE</label>
             <UnderlineDropdown
               triggerId={`${audioSourceSelectId}-device`}
+              onSelect={() => setAudioSourcePopoverOpen(false)}
               value={engine.liveInputDevices.some(device => device.deviceId === engine.liveInputDeviceId) ? engine.liveInputDeviceId : ''}
               onChange={value => engine.setLiveInputDevice(value)}
               options={[
@@ -1061,7 +1064,7 @@ export function VyzualzAudioDock({
     </InfoPopover>
   )
 
-  // Both input modes use the same source button, label and visual states.
+  // Both input modes use the same icon-only source button and visual states.
   const audioSourceControl = (
     <>
       <button
@@ -1075,9 +1078,6 @@ export function VyzualzAudioDock({
         title={liveInputSelected ? 'Audio Source' : 'Audio source & Rekordbox'}
       >
         <AppIcon kind="sliders" size="16" />
-        {compactLayout && (liveInputSelected || !dockCollapsed) && (
-          <span className="vz-dock-source-trigger-label" data-audio-source-kind={liveInputSelected ? 'live' : sourceIndicator.kind}>{liveInputSelected ? 'Live Input' : sourceIndicator.name}</span>
-        )}
       </button>
       {audioSourcePopover}
     </>
@@ -1240,9 +1240,9 @@ export function VyzualzAudioDock({
           <div className="vz-dock-left-body">
             {trackRowEl}
             <div className="vz-dock-transport-row">
+              {showAudioSourceControl && audioSourceControl}
               {loadToolsEl}
               {playSlotEl}
-              {showAudioSourceControl && audioSourceControl}
             </div>
           </div>
         ) : (

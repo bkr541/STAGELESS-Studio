@@ -6,7 +6,7 @@ import path from 'node:path'
 import { chromium } from '@playwright/test'
 import sharp from 'sharp'
 
-// FINAL BOSS phase 3 evidence: real native output of the deterministic encounter captured at exact simulation times (the hidden development preview), the
+// FINAL BOSS phase 4 evidence (patterns, pacing, Auto Performance on top of the phase 3 music wiring): real native output of the deterministic encounter captured at exact simulation times (the hidden development preview), the
 // phase 1 regression (controls, aspect fit, static off, motion, lifecycle and independence checks), and the music wiring: explicit synthetic upstream frames
 // go through the real shared choreography into the module, and every accepted or ignored intent is logged with its id and timestamp. The clock is virtual;
 // no real track is loaded, so this is NOT evidence about a real song.
@@ -165,15 +165,26 @@ try {
   await api('showInspector', true); await api('settle', 8)
   await page.screenshot({ path: path.join(output, 'design-tab.png') })
   const labels = await page.locator('aside:last-of-type').innerText()
-  for (const text of ['Master Controls', 'Design', 'Effects', 'Palette', 'Music Reactivity', 'Combat', 'Pattern', 'Beam Width', 'Projectile Amount', 'Characters', 'Arena', 'Player Scale']) assert(labels.toLowerCase().includes(text.toLowerCase()), `Design tab must show "${text}"`)
+  for (const text of ['Master Controls', 'Design', 'Effects', 'Palette', 'Music Reactivity', 'Combat', 'Pattern', 'Pattern Change', 'Beam Width', 'Projectile Amount', 'Characters', 'Arena', 'Player Scale']) assert(labels.toLowerCase().includes(text.toLowerCase()), `Design tab must show "${text}"`)
   // The Phase 1 preview is a development fixture: no inspector control exposes it any more.
   for (const text of ['Preview Move', 'Preview Combat', 'Development Preview', 'Combat Intent']) assert(!labels.toLowerCase().includes(text.toLowerCase()), `Design tab must not show "${text}"`)
+  const hasTriggerLabel = text => text.split('\n').some(line => line.trim().toLowerCase() === 'trigger')
+  assert(!hasTriggerLabel(labels), 'Trigger is hidden while Pattern Change is off')
+  await api('set', 'patternChange', true); await api('settle', 6)
+  assert(hasTriggerLabel(await page.locator('aside:last-of-type').innerText()), 'Trigger must appear once Pattern Change is on')
+  await page.screenshot({ path: path.join(output, 'design-tab-pattern-change.png') })
+  await api('set', 'patternChange', false)
   await api('showInspector', false)
 
   // 6b. Music wiring (explicit synthetic upstream frames through the real choreography; the virtual clock steps 100 ms per visual frame).
   await api('reset')
   const inspect = async () => (await api('status')).modules.modules.find(entry => entry.inspection)?.inspection
-  const run = async sec => decode(await api('captureAt', (await api('clockSec')) + sec))
+  // A stalled frame loop (a failed module stops the runtime) must fail the run with the evidence, not hang it.
+  const run = async sec => {
+    const png = await Promise.race([api('captureAt', (await api('clockSec')) + sec), new Promise(resolve => setTimeout(() => resolve(null), 20000))])
+    if (png === null) { const status = await api('status'); throw Error(`the frame loop stalled: ${JSON.stringify({ modules: status.modules, errors })}`) }
+    return decode(png)
+  }
   const neutralInspection = await inspect()
   assert.equal(neutralInspection.source, 'neutral'); assert.equal(neutralInspection.phase, null); assert.equal(neutralInspection.intents.received, 0)
   await api('music', { active: true, track: 'review-a', level: 0.6 })
@@ -235,6 +246,53 @@ try {
   // Removing the source returns to the neutral arena.
   await api('music', { active: false }); await run(0.4)
   assert.equal((await inspect()).source, 'neutral')
+  // 6c. Phase 4: intro, build, drop and the six manual patterns, with the trace of saved / effective pattern, trigger, override, stage, HP and phase.
+  await api('reset')
+  const PATTERNS = ['lock-on', 'crossfire', 'counterattack', 'barrage', 'critical', 'knockout']
+  const traces = {}
+  await api('music', { active: true, track: 'p4-auto', level: 0.3, paused: false })
+  await api('set', 'autoPerformance', true)
+  await run(1.5)
+  const intro = await inspect()
+  assert.equal(intro.pattern.override, null); assert.equal(intro.pattern.effective, 'lock-on'); assert.equal(intro.bossHp, 100, 'intro: HP stable')
+  await writeFile(path.join(output, 'p4-intro.png'), await run(0.2))
+  await api('music', { level: 0.6 })
+  await api('play', ...Array(20).fill('build')); await run(1.5)
+  const building = await inspect()
+  await writeFile(path.join(output, 'p4-build.png'), await run(0.1))
+  await run(1.5)
+  await api('play', 'drop'); await run(0.4)
+  const dropped = await inspect()
+  await writeFile(path.join(output, 'p4-drop.png'), await run(0.2))
+  traces.auto = { intro: [intro.pattern, intro.progression], build: [building.pattern, building.progression], drop: [dropped.pattern, dropped.progression], trace: dropped.trace }
+  assert(building.pattern.override === 'build' && building.pattern.effective === 'critical', `a build must put the critical program on stage (got ${JSON.stringify(building.pattern)})`)
+  assert(dropped.pattern.override === 'drop' && dropped.pattern.effective === 'barrage', `a drop must put the barrage on stage (got ${JSON.stringify(dropped.pattern)})`)
+  assert.equal(dropped.pattern.authored, 'lock-on', 'the saved pattern is never written')
+  assert.match(await api('saved'), /"final-boss-pattern":"lock-on"|final-boss-pattern.{0,6}lock-on/)
+  // The six manual patterns on the same short score, from a fresh fight each (a track change starts one). Auto Performance is off.
+  await api('set', 'autoPerformance', false)
+  const shots = []
+  for (const [index, pattern] of PATTERNS.entries()) {
+    await api('set', 'pattern', pattern); await api('music', { track: `p4-manual-${pattern}`, level: 0.6 }); await run(0.8)
+    for (const profile of ['kick', 'snare', 'kick', 'kick']) { await api('play', profile); await run(0.5) }
+    await api('play', 'kick'); await run(0.2)
+    const png = await run(0.1); await writeFile(path.join(output, `p4-pattern-${pattern}.png`), png); shots.push(await raw(png))
+    const state = await inspect()
+    assert.equal(state.pattern.effective, pattern); assert.equal(state.pattern.override, null)
+    traces[pattern] = { pattern: state.pattern, progression: state.progression, log: state.log.slice(-8).map(entry => ({ kind: entry.kind, outcome: entry.outcome, reason: entry.reason, simTime: entry.simTime })) }
+  }
+  for (let i = 0; i < shots.length; i += 1) for (let j = i + 1; j < shots.length; j += 1) assert(different(shots[i], shots[j]), `${PATTERNS[i]} and ${PATTERNS[j]} must look different`)
+  // Pattern Change: a new Trigger event advances the base pattern; the saved Pattern stays.
+  await api('set', 'pattern', 'lock-on'); await api('set', 'patternChange', true); await api('set', 'trigger', 'beat'); await api('music', { track: 'p4-change' }); await run(0.6)
+  const startPattern = (await inspect()).pattern.effective
+  await api('play', 'beat', 'verse', 'beat', 'verse', 'beat'); await run(1)
+  const changed = await inspect()
+  assert.notEqual(changed.pattern.effective, startPattern, 'Pattern Change must advance on a new Trigger event'); assert.equal(changed.pattern.authored, 'lock-on'); assert.equal(changed.pattern.savedTrigger, 'beat')
+  traces.patternChange = { before: startPattern, after: changed.pattern, trace: changed.trace }
+  await api('set', 'patternChange', false)
+  await writeFile(path.join(output, 'pattern-trace.json'), JSON.stringify({ note: 'Explicit synthetic upstream frames, not a real track. simTime is the encounter clock.', ...traces }, null, 2))
+  await api('music', { active: false }); await run(0.4)
+
   await writeFile(path.join(output, 'music-intents.json'), JSON.stringify({ note: 'Explicit synthetic upstream frames, not a real track.', final: await inspect(), seeked: seeked.log, silent: silent.log.slice(-3) }, null, 2))
 
   // 7. Re-entry keeps authored settings; disposal releases every lease.

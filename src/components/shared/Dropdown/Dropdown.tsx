@@ -54,6 +54,8 @@ export interface DropdownProps {
   defaultValue?: string | null
   options: readonly DropdownOption[]
   onChange?: (value: string, option: DropdownOption) => void
+  /** Runs for every enabled option selection, including the current value. */
+  onSelect?: (value: string, option: DropdownOption) => void
   disabled?: boolean
   required?: boolean
   invalid?: boolean
@@ -182,6 +184,7 @@ export function Dropdown({
   defaultValue = null,
   options: allOptions,
   onChange,
+  onSelect,
   disabled = false,
   required = false,
   invalid = false,
@@ -282,12 +285,13 @@ export function Dropdown({
       if (!valueIsControlled) setInternalValue(option.value)
       onChange?.(option.value, option)
     }
+    onSelect?.(option.value, option)
     if (searchable && clearSearchOnSelect) {
       if (!searchIsControlled) setInternalSearchValue('')
       onSearchChange?.('')
     }
     closeMenu(true)
-  }, [clearSearchOnSelect, closeMenu, disabled, onChange, onSearchChange, searchable, searchIsControlled, selectedValue, valueIsControlled])
+  }, [clearSearchOnSelect, closeMenu, disabled, onChange, onSelect, onSearchChange, searchable, searchIsControlled, selectedValue, valueIsControlled])
 
   const updateMenuPosition = useCallback(() => {
     const trigger = searchable ? searchTriggerRef.current : triggerRef.current

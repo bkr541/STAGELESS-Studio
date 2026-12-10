@@ -153,7 +153,7 @@ vi.mock('../showManager/ShowManagerView', async () => {
 vi.mock('../react/ReactView', async () => {
   const ReactModule = await import('react')
   const { VyzualzAudioDock } = await import('./VyzualzAudioDock')
-  return { ReactView: () => ReactModule.createElement(VyzualzAudioDock, { expandable: true, compactLayout: true }) }
+  return { ReactView: () => ReactModule.createElement(VyzualzAudioDock, { expandable: true, compactLayout: true, showAudioSourceControl: true }) }
 })
 
 import { VyzualzView } from '../VyzualzView'
@@ -353,7 +353,7 @@ describe('Show Manager Audio Dock source lock integration', () => {
     expect(dock?.querySelector('button[aria-controls]')).toBeNull()
     const source = regions?.[0]?.querySelector<HTMLButtonElement>('.vz-dock-source-trigger')
     expect(source?.getAttribute('aria-label')).toBe('Audio Source')
-    expect(source?.textContent).toBe('Live Input')
+    expect(source?.textContent).toBe('')
     expect(source?.querySelector('[data-app-icon="sliders"]')).not.toBeNull()
 
     await act(async () => dock?.querySelector<HTMLButtonElement>('[aria-label="Stop Live Input"]')?.click())
@@ -370,6 +370,25 @@ describe('Show Manager Audio Dock source lock integration', () => {
     expect(fixture.engine.addPreparedTracks).not.toHaveBeenCalled()
     expect(fixture.engine.replacePreparedTracks).not.toHaveBeenCalled()
     expect(fixture.engine.tracks).toHaveLength(1)
+  })
+
+  it('closes Audio Source after input and device selections, including the current device', async () => {
+    await renderView('react')
+    const choose = async (label: string, text: string) => {
+      await act(async () => container?.querySelector<HTMLButtonElement>('.vz-dock-source-trigger')?.click())
+      await act(async () => container?.querySelector<HTMLButtonElement>(`[role="combobox"][aria-label="${label}"]`)?.click())
+      const option = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(item => item.textContent?.includes(text))
+      expect(option).toBeDefined()
+      await act(async () => option?.click())
+      expect(container?.querySelector('[role="dialog"][aria-label="Audio Source"]')).toBeNull()
+    }
+    await choose('Input', 'Live Input')
+    expect(fixture.engine.setSource).toHaveBeenCalledWith('microphone')
+    fixture.engine.source = 'microphone'
+    await act(async () => root?.render(<VyzualzView activeView="vyzualz" onNavigate={() => {}} initialAppView="react" />))
+    await choose('Live Input device', 'System Default')
+    await choose('Input', 'Track Input')
+    expect(fixture.engine.setSource).toHaveBeenCalledWith('file')
   })
 
   it('preserves normal real Audio Dock file loading in the React workspace', async () => {

@@ -23,12 +23,16 @@ import {
   type FinalBossLook,
   type FinalBossSignals,
 } from './finalBoss/FinalBossAudio'
+import { FinalBossPerformance, type FinalBossPatternState } from './finalBoss/FinalBossPerformance'
+import { FINAL_BOSS_NEUTRAL_STANCE, FINAL_BOSS_PATTERN_POLICIES } from './finalBoss/FinalBossPatterns'
+import { FinalBossProgression, type FinalBossProgressionView } from './finalBoss/FinalBossProgression'
 import { FINAL_BOSS_MAX_CATCH_UP_SEC, type FinalBossLayout } from './finalBoss/FinalBossCombat'
 import {
   CINEMA2_FINAL_BOSS_MODULE_TYPE_ID,
   FINAL_BOSS_NEUTRAL_POSE,
   FINAL_BOSS_PALETTE,
   readFinalBossColor,
+  finalBossClamp,
   readFinalBossControls,
   type FinalBossColor,
   type FinalBossColorKey,
@@ -43,9 +47,9 @@ import { FinalBossTransportGuard, type FinalBossTransportMode } from './finalBos
 export { CINEMA2_FINAL_BOSS_MODULE_TYPE_ID }
 export const CINEMA2_FINAL_BOSS_MODULE_VERSION = 1 as const
 
-/** Every module parameter the preset binds to an inspector control (or a hidden permission). Auto Performance is stored but still reserved. */
+/** Every module parameter the preset binds to an inspector control (or a hidden permission). Auto Performance, Pattern, Pattern Change and Trigger are read by the pattern authority. */
 export const FINAL_BOSS_MODULE_PARAMETERS = Object.freeze([
-  'intensity', 'musicReactivity', 'motion', 'previewCombat', 'previewMove', 'bpmSync', 'autoPerformance', 'pattern',
+  'intensity', 'musicReactivity', 'motion', 'previewCombat', 'previewMove', 'bpmSync', 'autoPerformance', 'pattern', 'patternChange', 'trigger',
   'playerScale', 'bossScale', 'platformDetail', 'backgroundDetail', 'beamWidth', 'projectileAmount',
   'glow', 'impactStrength', 'screenShake', 'scanlines',
   'background', 'panel', 'player', 'boss', 'platform', 'impact',
@@ -60,6 +64,12 @@ const MAX_SHAKE_ART_UNITS = 9
 /** How far ahead of the simulation the development preview hands out commands; they are queued, never executed early. */
 const COMMAND_LOOKAHEAD_SEC = 0.05
 const LOG_CAPACITY = 64
+const TRACE_CAPACITY = 128
+/** Intents that arrive on one frame are planned in this order, so a drop coincident with a kick wins deterministically and a boundary finisher comes before a kick. */
+const INTENT_ORDER: readonly FinalBossIntentKind[] = ['drop', 'phrase', 'bar', 'section', 'kick', 'snare', 'downbeat', 'transient', 'beat']
+/** Music at rest: the energy channels stay below this for this long, and attacks become sparse. */
+const REST_ENERGY = 0.08
+const REST_AFTER_SEC = 1
 
 export interface FinalBossIntentLogEntry {
   readonly simTime: number
@@ -89,6 +99,31 @@ export interface FinalBossModuleInspection {
   readonly counts: { readonly bars: number; readonly phrases: number; readonly sections: number; readonly rateLimited: number }
   readonly log: readonly FinalBossIntentLogEntry[]
   readonly signals: FinalBossSignals
+  /** Saved and effective pattern, trigger and override; null with no music source. */
+  readonly pattern: Readonly<FinalBossPatternState> | null
+  readonly progression: Readonly<FinalBossProgressionView> | null
+  readonly damageFloor: number | null
+  readonly rest: boolean
+  readonly resetReason: string | null
+  /** Why the encounter reset itself last, the transitions of pattern, stage, phase and finish gate, newest last (bounded). */
+  readonly trace: readonly FinalBossTraceEntry[]
+}
+export interface FinalBossTraceEntry {
+  readonly simTime: number
+  readonly epoch: number
+  readonly why: string
+  readonly authored: string
+  readonly effective: string
+  readonly override: string | null
+  readonly savedTrigger: string
+  readonly effectiveTrigger: string
+  readonly savedPatternChange: boolean
+  readonly effectivePatternChange: boolean
+  readonly stage: string
+  readonly floor: number
+  readonly hp: number
+  readonly phase: string
+  readonly finishOpen: boolean
 }
 export interface FinalBossModuleInstance extends Cinema2ModuleInstance { inspect(): FinalBossModuleInspection }
 
@@ -114,6 +149,13 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
     const guard = new FinalBossTransportGuard()
     const queue = new FinalBossIntentQueue()
     const coordinator = new FinalBossMusicCoordinator()
+    const performance = new FinalBossPerformance()
+    const progression = new FinalBossProgression()
+    const trace: FinalBossTraceEntry[] = []
+    let patternState: FinalBossPatternState | null = null
+    let progressionView: FinalBossProgressionView | null = null
+    let restSec = 0
+    let lastTrace = ''
     const beatClock = new Cinema2BeatClock()
     const log: FinalBossIntentLogEntry[] = []
     const tally = { received: 0, accepted: 0, cosmetic: 0, ignored: 0, duplicate: 0, stale: 0, invalid: 0, suppressed: 0 }
@@ -161,7 +203,7 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
       },
     })
 
-    const dropEncounter = () => { encounter = null; driver = null; pose = FINAL_BOSS_NEUTRAL_POSE; look = null; signals = FINAL_BOSS_ZERO_SIGNALS; ambientSec = 0; source = 'neutral' }
+    const dropEncounter = () => { patternState = null; progressionView = null; restSec = 0; lastTrace = ''; encounter = null; driver = null; pose = FINAL_BOSS_NEUTRAL_POSE; look = null; signals = FINAL_BOSS_ZERO_SIGNALS; ambientSec = 0; source = 'neutral' }
 
     /** The explicit development preview (Phase 2 scripts): only with no music source and the hidden Preview Combat switch on. */
     const updatePreview = (frame: Cinema2ModuleUpdateContext['frame'], controls: FinalBossControls) => {
@@ -194,6 +236,8 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
             epoch += 1
             queue.clear()
             coordinator.reset()
+            performance.reset()
+            progression.reset()
             beatClock.reset()
             ambientSec = 0
             if (source === 'music' || view.mode !== 'inactive') {
@@ -222,17 +266,34 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
           // Beat-locked background motion (the fans): the shared beat clock follows the grid while BPM Sync is on, otherwise it free-runs.
           const running = view.mode !== 'paused'
           const timing = { ...frame, deltaTimeSec: running ? frame.deltaTimeSec : 0, transport: { ...frame.transport!, animationActive: running } }
-          ambientSec = (beatClock.update(timing, gridAllowed).beats / 2) * controls.motion
+          const beatState = beatClock.update(timing, gridAllowed)
+          ambientSec = (beatState.beats / 2) * controls.motion
+
+          // The pattern authority: saved Pattern / Pattern Change / Trigger -> base -> Auto Performance's temporary override. It runs through a pause
+          // and through silence too (a manual edit shows at once; the selection is held), and never writes the saved values.
+          const channel = (name: string) => { const value = parameters.get(name); return typeof value === 'number' && Number.isFinite(value) ? finalBossClamp(value, 0, 1) : 0 }
+          patternState = performance.update({
+            frame, parameters, beat: beatState.beats, live: view.mode === 'live', paused: view.mode === 'paused', silent: view.mode === 'silent', reset: view.reset,
+            buildCharge: Math.max(channel('build'), channel('directorBuild')), deltaSec: frame.deltaTimeSec, reactivity: controls.musicReactivity, identity: view.identity,
+          })
+          const stance = FINAL_BOSS_PATTERN_POLICIES[patternState.effective].stance
+          live.setStance(stance, patternState.immediate)
+          coordinator.setPattern(patternState.effective)
 
           if (view.mode === 'paused') {
             // Pause holds the pose, HP and effect clocks; rendering stays live, and nothing that arrives now is ever replayed.
             queue.discard()
             pose = live.snapshot(layout).pose
+            progressionView = progression.view()
             lastTimestampMs = frame.timestampMs
             return
           }
 
-          const intents = queue.drain(epoch)
+          progression.tick({ deltaSec: frame.deltaTimeSec, live: view.mode === 'live', beatPosition: beatState.beats, locked: beatState.locked })
+          restSec = view.mode === 'live' && Math.max(channel('energy'), channel('directorIntensity')) < REST_ENERGY ? restSec + Math.min(0.1, frame.deltaTimeSec) : 0
+          const rest = restSec >= REST_AFTER_SEC
+
+          const intents = [...queue.drain(epoch)].sort((a, b) => INTENT_ORDER.indexOf(a.kind) - INTENT_ORDER.indexOf(b.kind))
           const commands: FinalBossCommand[] = []
           for (const intent of intents) {
             tally.received += 1
@@ -240,22 +301,50 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
             if (guard.isSuppressed(intent.eventId)) { tally.suppressed += 1; record({ ...entry, outcome: 'ignored', reason: 'already present at start or resume', commands: [] }); continue }
             if (!accepting) { tally.ignored += 1; record({ ...entry, outcome: 'ignored', reason: controls.musicReactivity > 0 ? 'silence' : 'Music Reactivity is zero', commands: [] }); continue }
             if (FINAL_BOSS_GRID_INTENTS.has(intent.kind) && !gridAllowed) { tally.ignored += 1; record({ ...entry, outcome: 'ignored', reason: 'BPM Sync is off: grid events are not used', commands: [] }); continue }
-            const plan = coordinator.plan(intent.kind, { simTime: live.simTime, epoch: live.currentEpoch, bossHp: live.combatState().bossHp, phase: live.combatState().phase, activeAttack: live.combatState().activeAttack }, signals.energy, controls)
+            // Evidence for the finish gate first, so a gate that opens on this very event can finish on it.
+            progression.note(intent.kind)
+            const state = live.combatState()
+            const plan = coordinator.plan(intent.kind, { simTime: live.simTime, epoch: live.currentEpoch, bossHp: state.bossHp, phase: state.phase, activeAttack: state.activeAttack }, signals.energy, controls, { pattern: patternState.effective, finishOpen: progression.view().finishOpen, rest })
+            if (plan.commands.some(command => command.kind === 'finisher')) progression.consumeFinish()
             for (const cosmetic of plan.cosmetics) live.cosmetic(cosmetic.kind, cosmetic.strength, layout)
             commands.push(...plan.commands)
             if (plan.outcome === 'accepted') tally.accepted += 1; else if (plan.outcome === 'cosmetic') tally.cosmetic += 1; else tally.ignored += 1
             record({ ...entry, outcome: plan.outcome, reason: plan.reason, commands: plan.commands.map(command => `${command.kind}#${command.id}`) })
           }
-          const reset = coordinator.tick({ simTime: live.simTime, epoch: live.currentEpoch, bossHp: live.combatState().bossHp, phase: live.combatState().phase, activeAttack: null })
-          if (reset) commands.push(reset)
+          progressionView = progression.view()
+          const reset = coordinator.tick({ simTime: live.simTime, epoch: live.currentEpoch, bossHp: live.combatState().bossHp, phase: live.combatState().phase, activeAttack: null }, progressionView)
+          if (reset) {
+            commands.push(reset)
+            record({ simTime: live.simTime, eventId: '', kind: 'reset', outcome: 'accepted', reason: coordinator.resetReason ?? 'reset', commands: [] })
+            // A new fight starts its own budget and its own sequence at the reset.
+            progression.reset()
+            progressionView = progression.view()
+          }
+          live.setDamageFloor(progressionView.floor)
           // The encounter only moves while the host animates (playing, including through silence), by the runtime's own capped frame delta.
           pose = live.advance(frame.deltaTimeSec, layout, commands).pose
+          const after = live.combatState()
+          // The trace: one line whenever the pattern, the override, the stage, the phase or the finish gate changes.
+          const key = JSON.stringify([patternState.authored, patternState.effective, patternState.override, patternState.effectiveTrigger, patternState.effectivePatternChange, progressionView.stage, after.phase === 'defeated' || after.phase === 'resetting' ? after.phase : 'fighting', progressionView.finishOpen])
+          if (key !== lastTrace) {
+            lastTrace = key
+            trace.push(Object.freeze({
+              simTime: live.simTime, epoch, why: patternState.advanced ? 'trigger advanced the pattern' : reset ? (coordinator.resetReason ?? 'reset') : 'state change',
+              authored: patternState.authored, effective: patternState.effective, override: patternState.override, savedTrigger: patternState.savedTrigger, effectiveTrigger: patternState.effectiveTrigger,
+              savedPatternChange: patternState.savedPatternChange, effectivePatternChange: patternState.effectivePatternChange,
+              stage: progressionView.stage, floor: progressionView.floor, hp: after.bossHp, phase: after.phase, finishOpen: progressionView.finishOpen,
+            }))
+            if (trace.length > TRACE_CAPACITY) trace.shift()
+          }
           lastTimestampMs = frame.timestampMs
         },
         dispose: () => {
           guard.forget()
           queue.clear()
           coordinator.reset()
+          performance.reset()
+          progression.reset()
+          trace.length = 0
           beatClock.reset()
           log.length = 0
           dropEncounter()
@@ -288,6 +377,12 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
           counts: { ...coordinator.counts },
           log: [...log],
           signals,
+          pattern: patternState,
+          progression: progressionView,
+          damageFloor: encounter?.currentDamageFloor ?? null,
+          rest: restSec >= REST_AFTER_SEC,
+          resetReason: coordinator.resetReason,
+          trace: [...trace],
         }
       },
     }

@@ -140,12 +140,14 @@ describe('Dropdown', () => {
 
   it('selects an option and closes the menu', () => {
     const onChange = vi.fn()
+    const onSelect = vi.fn()
     renderDropdown(
       <Dropdown
         label="Camera Mode"
         defaultValue="orbit"
         options={OPTIONS}
         onChange={onChange}
+        onSelect={onSelect}
       />,
     )
 
@@ -158,6 +160,7 @@ describe('Dropdown', () => {
     click(autoDirector as Element)
 
     expect(onChange).toHaveBeenCalledWith('auto-director', OPTIONS[1])
+    expect(onSelect).toHaveBeenCalledWith('auto-director', OPTIONS[1])
     expect(trigger.textContent).toContain('Auto Director')
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
     expect(document.body.querySelector('[role="listbox"]')).toBeNull()
@@ -212,12 +215,14 @@ describe('Dropdown', () => {
 
   it('closes without firing onChange when the selected option is chosen again', () => {
     const onChange = vi.fn()
+    const onSelect = vi.fn()
     renderDropdown(
       <Dropdown
         ariaLabel="Camera mode"
         defaultValue="orbit"
         options={OPTIONS}
         onChange={onChange}
+        onSelect={onSelect}
       />,
     )
 
@@ -229,6 +234,7 @@ describe('Dropdown', () => {
     click(selected as Element)
 
     expect(onChange).not.toHaveBeenCalled()
+    expect(onSelect).toHaveBeenCalledWith('orbit', OPTIONS[0])
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
     expect(document.body.querySelector('[role="listbox"]')).toBeNull()
   })

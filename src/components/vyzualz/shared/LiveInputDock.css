@@ -26,7 +26,7 @@
 .vz-live-dock-meters {
   display: grid;
   grid-template-rows: minmax(0, 1fr) 30px;
-  gap: 4px;
+  gap: 0;
 }
 
 .vz-live-dock-device-card .vz-live-dock-transport {
@@ -72,9 +72,6 @@
   min-width: 0;
   min-height: 30px;
   padding: 0 9px;
-  border: 1px solid var(--vz-live-border);
-  border-radius: var(--radius-group);
-  background: var(--color-background, #0d1417);
 }
 .vz-live-dock-meter-track {
   position: relative;
@@ -120,9 +117,6 @@
   min-width: 0;
   min-height: 0;
   padding: 5px 9px;
-  border: 1px solid var(--vz-live-border);
-  background: var(--color-background, #0d1417);
-  border-radius: var(--radius-group);
 }
 .vz-live-dock-band { display: grid; min-width: 0; min-height: 0; grid-template-rows: minmax(0, 1fr) auto; gap: 5px; text-align: center; }
 .vz-live-dock-band > div {
