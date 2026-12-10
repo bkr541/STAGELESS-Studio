@@ -40,7 +40,7 @@ const parameters: readonly Cinema2ParameterManifest[] = [
     choice('camera-mode', 'Camera Mode', 'design', 'Camera', 1, 'home', [{ value: 'home', label: 'Home' }, { value: 'orbit', label: 'Orbit' }, { value: 'manual', label: 'Manual' }], 'Home makes a slow crescent pass; Orbit reveals the ring through a wider parallax arc; Manual uses the position controls.'),
     toggle('camera-motion', 'Camera Motion', 'design', 'Camera', 2, true, 'Permission for shared camera motion.'),
     slider('camera-amount', 'Camera Amount', 'design', 'Camera', 3, .5, 0, 1, 'Shared camera travel amount; zero holds the view.'),
-    slider('camera-distance', 'Distance', 'design', 'Camera', 4, 1.32, 1.25, 5, 'Manual camera distance; the close reference view prioritizes the planet and ring.', true),
+    slider('camera-distance', 'Distance', 'design', 'Camera', 4, 1.32, 1.25, 12, 'Manual camera distance; the close reference view prioritizes the planet and ring.', true),
     slider('camera-heading', 'Heading', 'design', 'Camera', 5, 3, -35, 35, 'Manual camera heading.', true, 1),
     slider('camera-elevation', 'Elevation', 'design', 'Camera', 6, -9, -20, 30, 'Manual camera elevation.', true, 1),
     slider('key-light', 'Key Light', 'design', 'Lighting', 1, 6, 0, 10, 'Raking ice-white light behind the left limb, revealing the original crater normals.'),
@@ -73,7 +73,7 @@ const homeRig: Cinema2CameraRigManifest = { kind: 'path', points: [
             { position: [.08, -.20, 1.3], target: [.035, 0, 0] },
         ], durationSeconds: 72, loop: true };
 const manifest: Cinema2NativePresetManifest = {
-    schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID, schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION, id: CINEMA2_HAUMEA_PRESET_ID, revision: 2,
+    schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID, schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION, id: CINEMA2_HAUMEA_PRESET_ID, revision: 1,
     metadata: { name: 'HAUMEA', author: 'STAGELESS', category: 'Environment', description: 'A close icy crescent, cratered night side and luminous diagonal particle ring, with original animated moons, ember bounce and slow parallax camera passes.', tags: ['reference', '3d', 'space', 'planet', 'audio-reactive'] },
     capabilities: [...(['render.webgl2', 'render.depth', 'scene.3d', 'camera.world', 'lighting'] as const).map(id => ({ id, requirement: 'required' as const, purpose: 'Original GLB surfaces, ring particles and animated moons, with shared camera and lighting.' })), ...(['render.hdr', 'audio.transport', 'audio.features', 'audio.bands', 'music.beat', 'music.rhythm-events', 'music.downbeat', 'music.bar', 'music.phrase', 'music.section', 'music.drop', 'visual-director.significance'] as const).map(id => ({ id, requirement: 'optional' as const, purpose: 'Shared visual, musical and transport services.' }))],
     parameters,
@@ -100,7 +100,7 @@ const manifest: Cinema2NativePresetManifest = {
         motion: { idleMotion: true, interpolation: 'spline', constantSpeed: true, tempo: { referenceBpm: 120, flightSpeed: true, minRate: .5, maxRate: 1.5, punch: 1.15 } },
         smoothingMs: 0,
         controls: { rigMode: bind('camera-mode'), motionEnabled: bind('camera-motion'), motionAmount: bind('camera-amount'), masterMotionAmount: bind('camera-amount'), motionSafety: bind('motion-safety'), tempoSync: bind('bpm-sync'), orbitRadius: bind('camera-distance'), orbitAzimuthDegrees: bind('camera-heading'), orbitElevationDegrees: bind('camera-elevation') },
-        safety: { minPosition: [-5, -3, -5], maxPosition: [5, 5, 5], maxTargetOffset: [.1, .1, .1], minFovDegrees: 37.9, maxFovDegrees: 38.1 },
+        safety: { minPosition: [-12, -5, -12], maxPosition: [12, 8, 12], maxTargetOffset: [.1, .1, .1], minFovDegrees: 37.9, maxFovDegrees: 38.1 },
     }],
     defaults: { camera: cinema2Ref(camera) }, environment: { backgroundColor: HAUMEA_PALETTE.background, exposure: 1, controls: { backgroundColor: bind('background') } },
     lighting: { lights: [

@@ -8,6 +8,8 @@ import { validateCinema2PresetAuthoringConventions } from '../presets/Cinema2Pre
 import { CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS } from '../presets/Cinema2FirstPartyPresetCatalog';
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from '../presets/Cinema2AfterhoursPreset';
 import { HAUMEA_PALETTE, HAUMEA_PATTERNS, haumeaProgram, haumeaWeights, type HaumeaPattern } from '../modules/haumea/HaumeaDomain';
+import { Cinema2ParameterState } from '../parameters/Cinema2ParameterState';
+import { migrateCinema2PresetDefaults } from '../parameters/Cinema2PresetDefaultsMigration';
 import { HaumeaScene } from '../modules/haumea/HaumeaScene';
 import { HaumeaPerformance } from '../modules/haumea/HaumeaPerformance';
 import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary';
@@ -169,4 +171,22 @@ it('HAUMEA zero Movement holds automatic pattern transitions, while manual selec
 it('HAUMEA zero Star Drift holds its current orientation and zero Reactivity clears held musical accents',()=>{
  const {scene,root}=setup();scene.apply(perf(),'high');scene.apply(perf(1,{drop:1}),'high');const stars=root.getObjectByName('HaumeaStars')!,yaw=stars.rotation.y;controls.set('star-drift',0);scene.apply(perf(2,{drop:1}),'high');expect(stars.rotation.y).toBe(yaw)
  controls.set('movement',0);controls.set('reactivity',0);scene.apply(perf(3,{drop:1}),'high');expect(scene.inspect().ringBrightness).toBeCloseTo(1.15);scene.dispose()
+})
+
+it('HAUMEA repairs the old stock view once, preserves custom settings, and restores existing revision-1 sessions', () => {
+  const compiled = compileCinema2NativePreset(manifest);
+  if (!compiled.ok) throw new Error('HAUMEA must compile');
+  const state = new Cinema2ParameterState(compiled.plan.parameters);
+  const saved = JSON.parse(state.serialize());
+  delete saved.presetDefaultsVersion;
+  Object.assign(saved.values, { 'haumea-camera-distance': 8, 'haumea-key-light': 2.2, 'haumea-ring-light': .7, 'haumea-star-count': 320, 'haumea-background': [.002, .004, .009, 1], 'haumea-movement': .2 });
+  expect(state.restore(saved).ok).toBe(true);
+  expect(state.getSnapshot().persistentValues).toMatchObject({ 'haumea-camera-distance': 1.32, 'haumea-key-light': 6, 'haumea-ring-light': 1.15, 'haumea-star-count': 0, 'haumea-background': [0, 0, 0, 1], 'haumea-movement': .2 });
+  const migrated = JSON.parse(state.serialize());
+  expect(migrated.presetDefaultsVersion).toBe(1);
+  migrated.values['haumea-camera-distance'] = 8;
+  expect(state.restore(migrated).ok).toBe(true);
+  expect(state.getSnapshot().persistentValues['haumea-camera-distance']).toBe(8);
+  const custom = { 'haumea-ring-light': .4, 'haumea-background': [.1, .2, .3, 1] };
+  expect(migrateCinema2PresetDefaults(manifest.id, 1, custom, undefined)).toEqual(custom);
 })

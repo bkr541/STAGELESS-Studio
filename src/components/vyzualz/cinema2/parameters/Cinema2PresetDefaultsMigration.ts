@@ -1,6 +1,8 @@
 import { MOSAIC_COLORS, mosaicPattern } from '../modules/mosaic/MosaicDomain'
+import { HAUMEA_PALETTE } from '../modules/haumea/HaumeaDomain'
 import { LIL_BOY_PALETTE } from '../modules/lilBoy/LilBoyDomain'
 
+const HAUMEA = 'drmvyz.cinema2.haumea'
 const MOSAIC = 'drmvyz.cinema2.mosaic'
 const CONSTELLATION = 'drmvyz.cinema2.constellation'
 const RELAY_DEFAULTS = {
@@ -17,11 +19,30 @@ const CLAY_PALETTE = {
   glow: [.92, .96, 1, 1], flame: [1, .98, .94, 1],
 } as const
 export function cinema2PresetDefaultsVersion(preset: string, revision: number): number {
-  return (preset === LIL_BOY || preset === CONSTELLATION || preset === MOSAIC) && revision === 1 ? 1 : 0
+  return (preset === LIL_BOY || preset === CONSTELLATION || preset === MOSAIC || preset === HAUMEA) && revision === 1 ? 1 : 0
 }
 /** One-time stock-default repair. Custom colors and subsequently saved white palettes stay authoritative. */
 export function migrateCinema2PresetDefaults(preset: string, revision: number, values: Record<string, unknown>, version: unknown): Record<string, unknown> {
   if (cinema2PresetDefaultsVersion(preset, revision) !== 1 || (typeof version === 'number' && version >= 1)) return values
+  if (preset === HAUMEA) {
+    const migrated = { ...values }
+    const defaults: Record<string, readonly [number, number]> = {
+      'animation-speed': [1, .25], 'moon-light': [.45, .12], 'star-count': [320, 0],
+      'camera-amount': [.35, .5], 'camera-distance': [8, 1.32], 'camera-heading': [0, 3], 'camera-elevation': [12, -9],
+      'key-light': [2.2, 6], 'rim-light': [1, .035], 'ring-light': [.7, 1.15], 'ring-size': [.008, .0035],
+      bloom: [.2, .8], finish: [.25, .8],
+    }
+    for (const [key, [old, next]] of Object.entries(defaults)) {
+      const saved = values[`haumea-${key}`]
+      if (typeof saved === 'number' && Math.abs(saved - old) < 1e-6) migrated[`haumea-${key}`] = next
+    }
+    const palette = { background: [.002, .004, .009, 1], key: [1, .98, .94, 1], rim: [.6, .78, 1, 1], ring: [.83, .9, 1, 1] }
+    for (const key of Object.keys(palette) as (keyof typeof palette)[]) {
+      const saved = values[`haumea-${key}`]
+      if (Array.isArray(saved) && saved.length === 4 && saved.every((value, i) => typeof value === 'number' && Math.abs(value - palette[key][i]!) < 1e-6)) migrated[`haumea-${key}`] = [...HAUMEA_PALETTE[key]]
+    }
+    return migrated
+  }
   if (preset === MOSAIC) {
     const migrated={...values}
     delete migrated['mosaic-columns'];delete migrated['mosaic-rows']
