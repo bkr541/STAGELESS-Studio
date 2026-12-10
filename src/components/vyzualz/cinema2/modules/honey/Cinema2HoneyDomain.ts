@@ -20,6 +20,15 @@ export const HONEY_STEM_OVERLAP = .018
 export const HONEY_STEM_MAX_TOP = 1.47
 export const HONEY_FLOAT_START = 1.8
 export const HONEY_FLOAT_FULL = 2.35
+/** Mechanical extenders: a few sparse cells climb far above the crowd on a re-attached piston and spin freely on it. */
+export const HONEY_EXTENDER_MAX_ELEVATION = 5.4
+export const HONEY_EXT_START = 3.25
+export const HONEY_EXT_FULL = 4.1
+export const HONEY_EXT_GAP = .02
+/** Rotation stays within 6 degrees until the cap's underside clears every ordinary cap (<= 3.2 + tilt), then unlocks like a screw thread. */
+export const HONEY_EXT_ROTATION_FREE = 3.55
+export const HONEY_EXT_ROTATION_FULL = 4.3
+export const HONEY_EXT_MAX_ROTATION = 4 * Math.PI
 export const HONEY_STEM_RELEASE = HONEY_STEM_MAX_TOP + HONEY_CAP_THICKNESS - HONEY_STEM_OVERLAP
 
 /** Anchored piston: follows the cap underside, then retracts into the sleeve
@@ -27,7 +36,15 @@ export const HONEY_STEM_RELEASE = HONEY_STEM_MAX_TOP + HONEY_CAP_THICKNESS - HON
 export function honeyStemTop(elevation: number): number {
   const t = Math.max(0, Math.min(1, (elevation - HONEY_STEM_RELEASE) / (HONEY_FLOAT_FULL - HONEY_STEM_RELEASE)))
   const attached = Math.min(elevation - HONEY_CAP_THICKNESS + HONEY_STEM_OVERLAP, HONEY_STEM_MAX_TOP)
-  return attached + (HONEY_SLEEVE_LIP - .025 - attached) * t * t * (3 - 2 * t)
+  const floating = attached + (HONEY_SLEEVE_LIP - .025 - attached) * t * t * (3 - 2 * t)
+  // Above ordinary travel the piston re-attaches just under the cap, so an extender is visibly carried on its own shaft.
+  const e = Math.max(0, Math.min(1, (elevation - HONEY_EXT_START) / (HONEY_EXT_FULL - HONEY_EXT_START)))
+  return floating + (elevation - HONEY_CAP_THICKNESS - HONEY_EXT_GAP - floating) * e * e * (3 - 2 * e)
+}
+/** Largest rotation a cap may hold at this height. */
+export function honeyRotationLimit(elevation: number): number {
+  const t = Math.max(0, Math.min(1, (elevation - HONEY_EXT_ROTATION_FREE) / (HONEY_EXT_ROTATION_FULL - HONEY_EXT_ROTATION_FREE)))
+  return HONEY_MAX_ROTATION + (HONEY_EXT_MAX_ROTATION - HONEY_MAX_ROTATION) * t * t * (3 - 2 * t)
 }
 /** Rotation/lateral travel is reserved for fully released caps. */
 export function honeyFloatingAuthority(elevation: number): number {

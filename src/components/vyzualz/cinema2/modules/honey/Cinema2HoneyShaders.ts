@@ -1,4 +1,4 @@
-import { HONEY_GRID_RADIUS,HONEY_PITCH,HONEY_STEM_BASE,HONEY_STEM_MAX_TOP,HONEY_STEM_OVERLAP,HONEY_CAP_THICKNESS,HONEY_STEM_RELEASE,HONEY_FLOAT_FULL,HONEY_SLEEVE_LIP } from './Cinema2HoneyDomain'
+import { HONEY_GRID_RADIUS,HONEY_PITCH,HONEY_STEM_BASE,HONEY_STEM_MAX_TOP,HONEY_STEM_OVERLAP,HONEY_CAP_THICKNESS,HONEY_STEM_RELEASE,HONEY_FLOAT_FULL,HONEY_SLEEVE_LIP,HONEY_EXT_START,HONEY_EXT_FULL,HONEY_EXT_GAP } from './Cinema2HoneyDomain'
 import { HONEY_MATERIAL_GLSL } from './Cinema2HoneyMaterials'
 import { HONEY_CHANNEL_POWER,HONEY_LIGHT_OFFSET_GLSL,HONEY_SPILL_LIMIT,HONEY_SPILL_RADIUS } from './Cinema2HoneyLighting'
 
@@ -14,6 +14,8 @@ vec3 honeyPosition(vec3 p, float part, vec4 cell, vec3 angles, vec2 offset){
     float attached=min(cell.z-${HONEY_CAP_THICKNESS}+${HONEY_STEM_OVERLAP},${HONEY_STEM_MAX_TOP});
     float release=smoothstep(${HONEY_STEM_RELEASE},${HONEY_FLOAT_FULL},cell.z);
     float top=mix(attached,${HONEY_SLEEVE_LIP-.025},release);
+    // Extenders: above ordinary travel the shaft re-attaches just under the cap (same rule as honeyStemTop).
+    top=mix(top,cell.z-${HONEY_CAP_THICKNESS}-${HONEY_EXT_GAP},smoothstep(${HONEY_EXT_START},${HONEY_EXT_FULL},cell.z));
     p.z=mix(${HONEY_STEM_BASE},top,p.z);
   }else if(part>.5){
     p=honeyRotation(angles)*p+vec3(offset,cell.z);

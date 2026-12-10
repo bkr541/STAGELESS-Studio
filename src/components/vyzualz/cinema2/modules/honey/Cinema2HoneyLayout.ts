@@ -1,4 +1,4 @@
-import { HONEY_CAP_RADIUS, HONEY_CAP_THICKNESS, HONEY_GRID_RADIUS, HONEY_PITCH, HONEY_NEIGHBORS, HONEY_FLOOR, HONEY_SLEEVE_INNER, HONEY_SLEEVE_LIP, HONEY_MIN_ELEVATION, HONEY_MAX_ELEVATION, HONEY_MAX_ROTATION, HONEY_MAX_TILT, HONEY_MAX_SEPARATION, HONEY_FINISHES, HONEY_FLOAT_START, honeyStemTop, type HoneyPose, honeySeed } from './Cinema2HoneyDomain'
+import { HONEY_CAP_RADIUS, HONEY_CAP_THICKNESS, HONEY_GRID_RADIUS, HONEY_PITCH, HONEY_NEIGHBORS, HONEY_FLOOR, HONEY_SLEEVE_INNER, HONEY_SLEEVE_LIP, HONEY_MIN_ELEVATION, HONEY_MAX_ELEVATION, HONEY_MAX_ROTATION, HONEY_MAX_TILT, HONEY_MAX_SEPARATION, HONEY_FINISHES, HONEY_FLOAT_START, HONEY_EXTENDER_MAX_ELEVATION, honeyRotationLimit, honeyStemTop, type HoneyPose, honeySeed } from './Cinema2HoneyDomain'
 
 import { honeyFinish } from './Cinema2HoneyMaterials'
 import { honeyStaticChannels } from './Cinema2HoneyLighting'
@@ -38,7 +38,7 @@ export function honeyPoseCorners(pose: HoneyPose): readonly (readonly [number,nu
 const HONEY_CLEARANCE_NORMALS=HONEY_NEIGHBORS.map(([q,r])=>{const [x,y]=honeyCenter(q,r);return [x/HONEY_PITCH,y/HONEY_PITCH] as const})
 /** Each moving prism must stay inside its own Voronoi half-planes. If any part is below the lip, the entire prism must fit the sleeve's inner hex. */
 export function isHoneyPoseSafe(pose: HoneyPose): boolean {
-  if (!Object.values(pose).every(Number.isFinite) || pose.elevation < HONEY_MIN_ELEVATION || pose.elevation > HONEY_MAX_ELEVATION || Math.abs(pose.rotation) > HONEY_MAX_ROTATION || Math.abs(pose.tiltX) > HONEY_MAX_TILT || Math.abs(pose.tiltY) > HONEY_MAX_TILT || Math.hypot(pose.x,pose.y) > HONEY_MAX_SEPARATION) return false
+  if (!Object.values(pose).every(Number.isFinite) || pose.elevation < HONEY_MIN_ELEVATION || pose.elevation > HONEY_EXTENDER_MAX_ELEVATION || Math.abs(pose.rotation) > honeyRotationLimit(pose.elevation) + 1e-9 || Math.abs(pose.tiltX) > HONEY_MAX_TILT || Math.abs(pose.tiltY) > HONEY_MAX_TILT || Math.hypot(pose.x,pose.y) > HONEY_MAX_SEPARATION) return false
   const points = honeyPoseCorners(pose)
   const lowest = Math.min(...points.map(p => p[2]))
   if (lowest < HONEY_FLOOR + .006) return false
@@ -47,16 +47,18 @@ export function isHoneyPoseSafe(pose: HoneyPose): boolean {
   if (pose.rotation !== 0 || pose.tiltX !== 0 || pose.tiltY !== 0 || pose.x !== 0 || pose.y !== 0) {
     if (pose.elevation <= HONEY_FLOAT_START || lowest < honeyStemTop(pose.elevation) + .015) return false
   }
+  // An extender whose underside clears the tallest ordinary cap (3.2 plus its tilt) cannot touch a neighbour; extenders are never adjacent.
+  if (lowest > HONEY_MAX_ELEVATION + .12) return true
   const limit = lowest < HONEY_SLEEVE_LIP + .015 ? HONEY_SLEEVE_INNER*Math.sqrt(3)/2-.003 : HONEY_PITCH/2-.006
   return points.every(([x,y]) => HONEY_CLEARANCE_NORMALS.every(([nx,ny]) => x*nx+y*ny <= limit + 1e-9))
 }
 /** Clamp unsafe combined motion back along the requested pose; never shuffle or move sleeves. */
 export function constrainHoneyPose(request: HoneyPose): HoneyPose {
-  const elevation = Number.isFinite(request.elevation) ? Math.max(HONEY_MIN_ELEVATION, Math.min(HONEY_MAX_ELEVATION,request.elevation)) : HONEY_MIN_ELEVATION
+  const elevation = Number.isFinite(request.elevation) ? Math.max(HONEY_MIN_ELEVATION, Math.min(HONEY_EXTENDER_MAX_ELEVATION,request.elevation)) : HONEY_MIN_ELEVATION
   const clamp = (v:number, max:number) => Number.isFinite(v) ? Math.max(-max,Math.min(max,v)) : 0
   if (elevation <= HONEY_FLOAT_START) return { elevation, rotation:0, tiltX:0, tiltY:0, x:0, y:0 }
   const x=clamp(request.x,HONEY_MAX_SEPARATION), y=clamp(request.y,HONEY_MAX_SEPARATION), lateral=Math.max(1,Math.hypot(x,y)/HONEY_MAX_SEPARATION)
-  const base = { elevation, rotation:clamp(request.rotation,HONEY_MAX_ROTATION), tiltX:clamp(request.tiltX,HONEY_MAX_TILT), tiltY:clamp(request.tiltY,HONEY_MAX_TILT), x:x/lateral, y:y/lateral }
+  const base = { elevation, rotation:clamp(request.rotation,honeyRotationLimit(elevation)), tiltX:clamp(request.tiltX,HONEY_MAX_TILT), tiltY:clamp(request.tiltY,HONEY_MAX_TILT), x:x/lateral, y:y/lateral }
   const scaled = (t:number):HoneyPose => ({ elevation, rotation:base.rotation*t, tiltX:base.tiltX*t, tiltY:base.tiltY*t, x:base.x*t, y:base.y*t })
   if (isHoneyPoseSafe(base)) return base
   let lo=0, hi=1

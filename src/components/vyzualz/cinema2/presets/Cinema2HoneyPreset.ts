@@ -63,6 +63,7 @@ const motionParameters:Cinema2ParameterManifest[]=[
   slider('rotation','Rotation Amount','design','Mechanical Motion',24,d.rotation,0,1),
   slider('tilt','Tilt Amount','design','Mechanical Motion',25,d.tilt,0,1),
   slider('separation','Separation Amount','design','Mechanical Motion',26,d.separation,0,1),
+  slider('extenders','Mechanical Extenders','design','Mechanical Motion',28,d.extenders,0,1),
   slider('coverage','Active Coverage','design','Lighting',27,d.coverage,0,1),
   slider('width','Wave Width','design','Pattern',5,d.width,.5,1.5),
   slider('delay','Spread Delay (beats)','design','Pattern',6,d.delay,.0625,.25,.0125),
@@ -72,7 +73,7 @@ const motionBindings=Object.fromEntries(Object.entries(motionKeys).map(([key,id]
 const motionDefaults=Object.fromEntries(Object.entries(motionKeys).map(([key,id])=>[key,motionParameters.find(p=>p.id===honeyParameterId(id))!.defaultValue]))
 /** P06 cinematic performance reference; stable native identity. */
 export const CINEMA2_HONEY_PRESET_MANIFEST:Readonly<Cinema2NativePresetManifest>=withCinema2MoodDrives(finishHoney({
-  schemaId:CINEMA2_NATIVE_PRESET_SCHEMA_ID,schemaVersion:CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,id:CINEMA2_HONEY_PRESET_ID,revision:1,
+  schemaId:CINEMA2_NATIVE_PRESET_SCHEMA_ID,schemaVersion:CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,id:CINEMA2_HONEY_PRESET_ID,revision:2,
   metadata:{name:'HONEY',description:'A close industrial honeycomb wall of solid beveled hex plates, recessed chambers, mixed industrial finishes and physical emissive channels. Eight mechanical and light programs.',author:'STAGELESS',tags:['cinematic','3d','audio-reactive']},
   capabilities:[{id:'render.webgl2',requirement:'required',purpose:'Instanced native hexagonal assemblies.'},{id:'render.depth',requirement:'required',purpose:'Resolve raised plates and stationary recessed chambers.'},{id:'scene.3d',requirement:'required',purpose:'World-space axial hex field.'},{id:'camera.world',requirement:'required',purpose:'Shared close perspective camera.'},{id:'render.hdr',requirement:'optional',purpose:'HDR emissive channels with rgba8 fallback.'},{id:'lighting',requirement:'required',purpose:'Shared directional and ambient light rig.'},{id:'audio.transport',requirement:'optional',purpose:'Playback lifecycle and discontinuities.'},{id:'audio.bands',requirement:'optional',purpose:'Six distinct native spatial and light routes.'},{id:'audio.features',requirement:'optional',purpose:'Energy, spectral flux and build progress.'},{id:'music.vocal-presence',requirement:'optional',purpose:'Restrain kinetic overlays during vocals.'},{id:'music.build',requirement:'optional',purpose:'Sustained tension and canonical build edge.'},{id:'music.section',requirement:'optional',purpose:'Canonical section variation cue.'},{id:'music.beat',requirement:'optional',purpose:'Shared beat timing and pattern switches.'},{id:'music.rhythm-events',requirement:'optional',purpose:'Canonical kick and snare switching.'},{id:'music.drop',requirement:'optional',purpose:'Canonical drop switching.'},{id:'music.downbeat',requirement:'optional',purpose:'Canonical downbeat switching.'},{id:'music.bar',requirement:'optional',purpose:'Canonical bar switching.'},{id:'music.phrase',requirement:'optional',purpose:'Canonical phrase switching.'}],
   parameters:[{id:honeyParameterId('musical-cue'),label:'Musical Cue',type:'trigger',exposure:'hidden',persistence:'runtime-only',reset:'none',section:'React',group:'Runtime',order:999},{...CINEMA2_QUALITY_MODE_PARAMETER,section:'Design',designParentGroup:'master-controls'},...paletteParameters,...lightingParameters,...motionParameters,...opticalParameters],
@@ -108,6 +109,7 @@ function honeyMoodDrives():Cinema2MoodDrive[]{
   module('release',['mood.calm',1.45],['mood.drive',.6])
   module('elevation',['mood.calm',.52],['mood.peak',1.18])
   module('rotation',['mood.complexity',1.22],['mood.calm',.7])
+  module('extenders',['mood.peak',1.3],['mood.calm',.6])
   module('tilt',['mood.tense',1.28],['mood.calm',.68])
   module('separation',['mood.peak',1.3],['mood.calm',.7])
   module('width',['mood.build',.85],['mood.peak',1.15])

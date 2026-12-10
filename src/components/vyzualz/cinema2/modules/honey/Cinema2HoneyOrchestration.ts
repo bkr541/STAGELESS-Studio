@@ -48,7 +48,7 @@ export class Cinema2HoneyOrchestration {
     const clock=this.clock.update({...frame,elapsedTimeSec:reset?0:frame.elapsedTimeSec,deltaTimeSec:active?frame.deltaTimeSec:0},parameters.get('bpmSync')!==false&&frame.transport?.bpmSync!==false)
     const beat=clock.beats,dt=active?Math.max(0,Math.min(.25,frame.deltaTimeSec)):0
     const n=(key:keyof HoneyMotionControls,min:number,max:number)=>{const v=parameters.get(key),base=HONEY_MOTION_DEFAULTS[key];return typeof v==='number'&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):Number(base)}
-    const k:HoneyMotionControls={motion:n('motion',0,1),rate:n('rate',.25,2),attack:n('attack',.04,.5),release:n('release',.15,1.2),rotation:n('rotation',0,1),tilt:n('tilt',0,1),separation:n('separation',0,1),elevation:n('elevation',0,1),coverage:n('coverage',0,1),width:n('width',.5,1.5),delay:n('delay',.0625,.25),transition:String(parameters.get('transition')??'1')}
+    const k:HoneyMotionControls={motion:n('motion',0,1),rate:n('rate',.25,2),attack:n('attack',.04,.5),release:n('release',.15,1.2),rotation:n('rotation',0,1),tilt:n('tilt',0,1),separation:n('separation',0,1),elevation:n('elevation',0,1),coverage:n('coverage',0,1),extenders:n('extenders',0,1),width:n('width',.5,1.5),delay:n('delay',.0625,.25),transition:String(parameters.get('transition')??'1')}
     // All P05 drives multiply the saved target; a zero remains zero in the resolver.
     const event=active?resolveCinema2AfterhoursTriggerEventIdentity(frame,controls.trigger,reset||!this.wasActive?null:this.lastTime):null
     // Observe even muted/reset events so a held identity cannot replay after silence or resume.
@@ -71,6 +71,7 @@ export class Cinema2HoneyOrchestration {
     const atmosphere=this.audio.inspect(),amount=parameters.get('particleAmount')
     this.particles.update({active,reset,deltaSeconds:dt,enabled:parameters.get('particles')!==false,amount:typeof amount==='number'?amount:HONEY_PARTICLE_DEFAULTS.particleAmount,reactivity,high:atmosphere.channels.high,air:atmosphere.channels.air,flux:atmosphere.channels.flux,drop:atmosphere.envelopes.reduce((v,e)=>e.kind==='drop'?Math.max(v,e.level*e.weight):v,0)})
     if(active){
+      k.spin=this.phase
       const t=this.snapshot?Math.max(0,Math.min(1,(beat-this.transitionBeat)/this.transitionLength)):1
       const mix=t*t*(3-2*t),beatSeconds=60/(clock.locked&&clock.bpm?clock.bpm:120)
       this.states.forEach((state,i)=>{const c=this.layout[i]!,sample=sampleHoneyPattern(this.activePattern,c,this.phase,k.width,k.delay,beatSeconds);let target=targetHoneyCell(c,sample,k);if(this.snapshot)target=blendHoneyCell(this.snapshot[i]!,target,mix);advanceHoneyCell(state,target,dt,k)});this.cells=this.states.map((s,i)=>{const output=this.audio.apply(s.current,k);if(k.motion===0&&!reset){const pose=previousVisual[i]!.pose;return {...output,pose,elevation:pose.elevation}}return output})
