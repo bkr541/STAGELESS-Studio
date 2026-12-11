@@ -4,7 +4,17 @@ LIL BOY is a chunky, faceted skull mech that grins from under a cap. It has a si
 
 The geometry is original and procedural: no model or texture assets are shipped. The original reference set the character and a clay-white first-pass look; the latest reference below supersedes that material treatment.
 
-**Status (2026-12-01): production implementation completed; human visual acceptance pending.** Eight native combat programs, shared Audio Intelligence choreography, Mood Conductor policy, five pooled laser lanes, camera permissions/safety and standard controls are implemented. The production completion specification and recorded checks below supersede the historical first-pass notes.
+**Status (2026-12-10): LIL BOY orbit/spatial and facial enhancements implemented for review note `n_mxhgtbdhm5k`; visual review pending.** Eight native combat programs, shared Audio Intelligence choreography, Mood Conductor policy, five pooled laser lanes, camera permissions/safety and standard controls are implemented. The production completion specification and recorded checks below supersede the historical first-pass notes.
+
+## Review-note enhancement · 2026-12-10
+
+The scene now defaults to a full **Orbit** camera through the existing shared camera rig. **Front** retains a stationary front view; **Manual** exposes distance, heading and elevation. Camera Amount controls travel rate, with hard zero and Camera Motion OFF preserving the camera hold. Orbit travel remains under the existing audio-permission choreography, BPM Sync, pause and Motion Safety controls.
+
+**Face Motion** drives a separate head/gimbal, eye tracking and brows. **Blinking** controls paired physical upper/lower shutters, with a short asymmetric double-blink on the shared performance phase. Lens emission, source lights and halos dim with the eyelids. The existing Grin Motion control now articulates the jaw more clearly. Face Motion zero, Blinking OFF, Grin Motion zero and safety permissions retain their independent roles.
+
+The main character gains X/Y/Z hover and pitch/roll; each companion gains an independent depth/lateral path within its existing side lane. Docking pads stay anchored. The original main and side laser pools, physical aiming and final moving-hero bounds continue to own clearance. A circular floor, guide inlays, rear armor and perimeter beacons provide tangible depth cues throughout orbit views. Existing charcoal/red/silver materials and the five palette roles remain authoritative.
+
+Existing revision-1 saved settings remain readable. New camera/expression fields receive authored defaults when absent; existing user values remain unchanged. No additional analyzer, detector, musical clock, camera controller, renderer or model asset was introduced. All added procedural geometry and derived materials are disposed by the existing scene lifecycle.
 
 ## Files
 
@@ -28,17 +38,17 @@ Every surface is flat-shaded, so every chamfer shows.
 - **Cap:** a chamfered crown with a band, a top ridge and a small grinning emblem.
 - **Weapons:** a six-barrel spinner (screen left) and a twin octagonal cannon (screen right). Each cannon barrel sits on its own slide so it can recoil.
 - **Collar and thrusters:** a collar with stepped light slots and a centre block, then three thrusters, each a ring, a nozzle and a two-layer flame.
-- **Stage:** a hover pad with a lit ring, in front of a neutral grey hangar backdrop.
+- **Stage:** a world-space docking floor, concentric inset guides and perimeter beacons around the original hover pads. The neutral hangar backdrop remains behind the complete 3D formation. Rear armor and vent inlays keep the main character readable from behind.
 
 ## Performance
 
-Everything runs on the shared beat clock. With BPM Sync on it follows the track tempo. With no track it plays a slow idle performance, and while paused it holds still.
+Character and companion motion use the existing shared beat phase. The shared camera runtime owns orbit timing, BPM Sync, permissions and safety. No source, pause and armed zero-level input retain their existing holds; musical activity authorizes the performance.
 
-- **Hover:** an 8-beat bob, plus a 16-beat turn and tilt as it looks around.
+- **Hover:** a stronger 8-beat bob, lateral drift, depth travel and pitch/roll. The head looks around independently of the full mech, and companions fly bounded elliptical paths through depth above fixed docking pads.
 - **Grin:** it snaps open every other beat.
 - **Spinner:** it turns continuously, up to a sixth of a turn per beat.
 - **Cannon:** the upper barrel recoils on each bar and the lower barrel two beats later.
-- **Flames:** they swell on a 2-beat cycle and flicker on wall-clock time.
+- **Thrusters:** physical silver nozzle extension follows the shared musical pose; no independent animation timer is introduced.
 - **Lights:** the eyes and the pad ring pulse on every beat.
 
 `lilBoyPose()` is pure and receives resolved musical inputs (energy, kick, snare, drop) through the shared choreography runtime:
@@ -219,3 +229,16 @@ No source, missing audio evidence, pause and the shared Mood Conductor's silent 
 Validation: 31 tests passed across LIL BOY, parameter-state schema and workspace persistence. The actual runtime restored an original white-stock saved state to charcoal/red (15,316 red source pixels), preserved an intentional versioned white palette, and rendered identical no-source frames over time. Positive audio started motion and snare-driven laser output; pause/input removal stopped the clock and all five laser lanes; an armed zero-level input held both scene and camera. No module/pass/effect/browser/shader failures; zero resource leases remained after disposal. Evidence: `artifacts/lil-boy-input/report.json` and `artifacts/lil-boy-input/correct-launch-5ebda284-37b1-482e-88c6-69df116133a8.png`; focused check: `scripts/run-cinema2-lil-boy-input.mjs`. The production control check now holds simulated time with audible input authorized, since pause correctly suppresses rays.
 
 Focused TypeScript, ESLint, production Vite bundling and asset audit passed (existing chunk-size advisory only); asset policy violations: 0. Development-export dry-run: 349.01 MiB. Source/tests/tooling/documentation grow approximately 11 KiB; runtime binary assets and binary test fixtures add 0 bytes. No originals were removed. The scoped diff was reviewed; changes are uncommitted. Reload the updated app/runtime to apply the saved-state migration. These no-input rules supersede earlier idle-combat and paused-ray descriptions.
+
+
+### Orbit and expression validation · 2026-12-10
+
+- 21 focused tests passed (18 LIL BOY cases and three shared Auto Coverage cases). New regressions cover full physical blink closure, eye/head neutral controls, hero/companion depth travel above fixed pads, geometry disposal and restoration of older revision-1 saved settings.
+- Six affected TypeScript files report zero diagnostics; focused ESLint passes. Production Vite bundling passed with the existing large-chunk advisory. The full-project TypeScript check was not repeated because the previously reported unrelated Mosaic errors are unchanged; the affected LIL BOY files were checked directly.
+- Actual Chromium/Metal production rendering passed the default orbit (12.67 degrees across the sampled four-second interval), Front/Manual side and rear views, Camera Motion OFF, Camera Amount zero, asymmetric eyelid closure (peak 0.9993), Face Motion/Blinking OFF, pause, Reduced Motion, Lock Off, silent-input holds, portrait/low quality, re-entry and zero remaining resource leases. There were no browser/shader/module/pass/effect errors. Across 84 sampled Crossfire/Siege/Patrol frames, active side-laser segments stopped before the complete moving hero bounds.
+- An eight-second production-canvas motion recording is retained at ignored `artifacts/lil-boy-orbit/performance.webm`, with stills and measurements in the same directory. Run `node scripts/run-cinema2-lil-boy-orbit.mjs` for the focused visual check; its dev server disables hot reload to avoid unrelated workspace edits interrupting the capture.
+- The refreshed standard drop-marker thumbnail is 480 × 270, quality-86 WebP: 10,920 bytes replacing 8,782 bytes (**runtime asset impact +2,138 bytes**). No binary fixtures or preserved originals were added or removed. All working captures remain ignored.
+- Standard development-export dry run passed at 495.10 MiB. Asset audit reports 675.94 MiB of the 700 MiB budget, with the existing `scripts/cinema2-assets/sources/opendecks/Open_Decks_Master.svg` violation and no new LIL BOY violation. No unrelated assets were removed.
+- Review note `n_mxhgtbdhm5k` is implemented and ready for owner visual review. The reference catalog role is retained; no keeper approval is claimed. No commit was requested or created.
+
+Storage accounting for this enhancement: runtime assets +2,138 bytes; binary test fixtures 0 bytes; preserved originals 0 bytes; source/tests/tooling/documentation +26097 bytes net.

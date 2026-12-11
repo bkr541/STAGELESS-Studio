@@ -89,7 +89,7 @@ export class LilBoyPerformance {
     const r=this.safety>0?this.response:{}, cue=this.program, safety=this.safety
     const controls={hover:this.n('hover',.6),sway:this.n('sway',.5),gunSpin:this.n('gun-spin',.6),recoil:this.n('recoil',.6),flameLength:this.n('flame-length',1,.3,1.6),eyeGlow:this.n('eye-glow',.6)}
     const pose=lilBoyPose(this.phase,controls,{energy:Math.min(1,(r.energy??0)+.25*(r.sub??0)),kick:r.kick??0,snare:r.snare??0,drop:r.drop??0})
-    return {...pose,lift:safety*(pose.lift*cue.hover+controls.hover*(cue.lift+.08*(r.bass??0))),yaw:safety*pose.yaw*cue.yaw,roll:safety*pose.roll,
+    return {...pose,lateral:safety*pose.lateral,depth:safety*pose.depth,pitch:safety*pose.pitch,lift:safety*(pose.lift*cue.hover+controls.hover*(cue.lift+.08*(r.bass??0))),yaw:safety*pose.yaw*cue.yaw,roll:safety*pose.roll,
       spin:safety*pose.spin*cue.spin,recoilUpper:safety*pose.recoilUpper*cue.recoil*(1+.25*(r.impact??0)),recoilLower:safety*pose.recoilLower*cue.recoil*(1+.25*(r.impact??0)),
       chomp:safety*pose.chomp*this.n('grin',1),flame:Math.min(1.9,pose.flame*cue.thrust),eyes:pose.eyes,pad:pose.pad}
   }

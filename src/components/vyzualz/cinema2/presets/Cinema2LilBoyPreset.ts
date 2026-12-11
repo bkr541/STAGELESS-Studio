@@ -39,13 +39,19 @@ const parameters: readonly Cinema2ParameterManifest[] = [
   slider('hover', 'Hover', 'design', 'Mech', 1, .6, 0, 1, 'Height of the slow bob over the pad.'),
   slider('sway', 'Look Around', 'design', 'Mech', 2, .5, 0, 1, 'How far the skull turns and tilts as it looks around.'),
   slider('grin', 'Grin Motion', 'design', 'Mech', 4, 1, 0, 1, 'Mechanical chomp amount, accented by snares; zero holds the jaw.'),
+  slider('face-motion', 'Face Motion', 'design', 'Mech', 5, .75, 0, 1, 'Independent head, eye-tracking and brow expression; zero holds a neutral face.'),
+  toggle('blinking', 'Blinking', 'design', 'Mech', 6, true, 'Physical eyelids briefly close on the shared performance phase. Face Motion zero also disables blinking.'),
   slider('animation-rate', 'Animation Rate', 'design', 'Mech', 3, 1, .25, 2, 'Speed of the beat-locked performance.'),
   slider('gun-spin', 'Spinner Speed', 'design', 'Weapons', 1, .6, 0, 1, 'Turn speed of the six-barrel spinner.'),
   slider('recoil', 'Cannon Recoil', 'design', 'Weapons', 2, .6, 0, 1, 'Kick of the twin cannon barrels (upper on the bar, lower two beats later).'),
   slider('weapon-aim', 'Weapon Tracking', 'design', 'Weapons', 3, 1, 0, 1, 'Physical gun-mount tracking; zero keeps the authored outward gun angles.'),
   toggle('main-lasers', 'Main Lasers', 'design', 'Weapons', 4, true, 'Allow the main guns to fire on musical kick, snare and downbeat accents.'),
-  toggle('camera-motion', 'Camera Motion', 'design', 'Camera', 1, true, 'Authorize shared camera drift and musical build/drop accents.'),
-  slider('camera-amount', 'Camera Amount', 'design', 'Camera', 2, .4, 0, 1, 'Bounds shared camera travel and lens accents; zero holds the camera.'),
+  choice('camera-mode', 'Camera Mode', 'design', 'Camera', 1, 'orbit', [{ value: 'orbit', label: 'Orbit' }, { value: 'home', label: 'Front' }, { value: 'manual', label: 'Manual' }], 'Circle the complete 3D flight bay, hold the original front view, or choose a manual orbit angle.'),
+  slider('camera-distance', 'Distance', 'design', 'Camera', 4, 9.2, 7.5, 14, 'Manual orbit distance around the complete formation.', true),
+  slider('camera-heading', 'Heading', 'design', 'Camera', 5, 0, -180, 180, 'Manual world-space heading.', true),
+  slider('camera-elevation', 'Elevation', 'design', 'Camera', 6, 10, -5, 35, 'Manual elevation above the docking pads.', true),
+  toggle('camera-motion', 'Camera Motion', 'design', 'Camera', 2, true, 'Authorize the shared orbit camera and musical build/drop accents.'),
+  slider('camera-amount', 'Camera Amount', 'design', 'Camera', 3, .4, 0, 1, 'Bounds shared camera travel and lens accents; zero holds the camera.'),
   slider('flame-length', 'Thruster Extension', 'design', 'Thrusters', 1, 1, .3, 1.6, 'Extension of the three brushed metal thruster cones.'),
   toggle('sentinels-visible', 'Sentinels Visible', 'design', 'Sentinels', 1, true, 'Show the two hovering companions on either side of LIL BOY.'),
   slider('sentinel-scale', 'Sentinel Size', 'design', 'Sentinels', 2, .60, .45, .70, 'Size of both armored sentinels and their landing rings.'),
@@ -63,7 +69,7 @@ const parameters: readonly Cinema2ParameterManifest[] = [
   slider('finish', 'Cinematic Finish', 'effects', 'Finish', 2, .6, 0, 1, 'Contrast, vignette and grain.'),
   ...Object.entries(COLORS).map(([key, label], i): Cinema2ParameterManifest => ({ ...base(key, label, 'palette', 'Colors', i + 1, `${label} colour.`), type: 'color', defaultValue: LIL_BOY_PALETTE[key as keyof typeof LIL_BOY_PALETTE] })),
 ]
-const moduleKeys = ['auto-performance', 'bpm-sync', 'intensity', 'reactivity', 'motion-safety', 'pattern', 'pattern-change', 'trigger', 'grin', 'weapon-aim', 'main-lasers', 'hover', 'sway', 'animation-rate', 'gun-spin', 'recoil', 'flame-length', 'sentinels-visible', 'sentinel-scale', 'sentinel-spread', 'sentinel-motion', 'sentinel-lights', 'sentinel-lasers', 'laser-power', 'laser-width', 'eye-glow', 'panel-lights', 'pad-light', 'reflection', 'bloom', 'background', 'body', 'trim', 'glow', 'flame']
+const moduleKeys = ['auto-performance', 'bpm-sync', 'intensity', 'reactivity', 'motion-safety', 'pattern', 'pattern-change', 'trigger', 'grin', 'face-motion', 'blinking', 'weapon-aim', 'main-lasers', 'hover', 'sway', 'animation-rate', 'gun-spin', 'recoil', 'flame-length', 'sentinels-visible', 'sentinel-scale', 'sentinel-spread', 'sentinel-motion', 'sentinel-lights', 'sentinel-lasers', 'laser-power', 'laser-width', 'eye-glow', 'panel-lights', 'pad-light', 'reflection', 'bloom', 'background', 'body', 'trim', 'glow', 'flame']
 const bindings = Object.fromEntries(moduleKeys.map(key => [key, bind(key)]))
 
 const targetId = (name: string) => cinema2StableId<Cinema2RenderTargetId>(`lil-boy-${name}-target`)
@@ -83,12 +89,26 @@ const manifest: Cinema2NativePresetManifest = {
   modules: [{ id: moduleId, typeId: CINEMA2_LIL_BOY_MODULE_TYPE_ID, version: 1, config: { geometry: 'procedural-mech' }, parameters: { ...Object.fromEntries(moduleKeys.map(key => [key, parameters.find(p => p.id === id(key))!.defaultValue!])), ...Object.fromEntries(LIL_BOY_AUDIO_CHANNELS.map(key => [key, 0])) }, parameterBindings: bindings }],
   scene: { roots: [cinema2Ref(root)], nodes: [{ id: root, kind: 'group', coordinateSpace: 'world' }, { id: node, kind: 'module', parent: cinema2Ref(root), module: cinema2Ref(moduleId) }] },
   layers: [{ id: layer, label: 'Skull mech', source: cinema2Ref(root), role: 'world', depthPolicy: 'read-write', order: 0 }],
-  cameras: [{ id: camera, label: 'Hangar front', projection: 'perspective', fovDegrees: LIL_BOY_CAMERA.fovDegrees, minAspect: 16 / 9, near: .1, far: 60, transform: { position: LIL_BOY_CAMERA.position }, target: LIL_BOY_CAMERA.target, rig: { kind: 'static' }, motion: { idleMotion: false, tempo: { referenceBpm: 120, weave: .03, bob: .02 }, drift: { position: .3, target: .02, rollDegrees: .4, fovDegrees: .3, speed: .08, seed: 529 } }, smoothingMs: 160, controls: { motionEnabled: bind('camera-motion'), motionAmount: bind('camera-amount'), masterMotionAmount: bind('camera-amount'), motionSafety: bind('motion-safety'), tempoSync: bind('bpm-sync') }, safety: { minPosition: [-.6, -.4, 7.65], maxPosition: [.6, .4, 8.65], maxTargetOffset: [.1, .1, .1], minFovDegrees: 38, maxFovDegrees: 43 } }],
+  cameras: [{
+    id: camera, label: 'Flight bay orbit', projection: 'perspective', fovDegrees: LIL_BOY_CAMERA.fovDegrees, minAspect: 16 / 9, near: .1, far: 70,
+    transform: { position: LIL_BOY_CAMERA.position }, target: LIL_BOY_CAMERA.target,
+    rig: { kind: 'orbit', radius: 9.2, azimuthDegrees: 0, elevationDegrees: 10, angularVelocityDegreesPerSecond: 36 },
+    rigVariants: {
+      orbit: { kind: 'orbit', radius: 9.2, azimuthDegrees: 0, elevationDegrees: 10, angularVelocityDegreesPerSecond: 36 },
+      home: { kind: 'static' },
+      manual: { kind: 'orbit', radius: 9.2, azimuthDegrees: 0, elevationDegrees: 10, angularVelocityDegreesPerSecond: 0 },
+    },
+    motion: { idleMotion: false, tempo: { referenceBpm: 120, minRate: .5, maxRate: 1.5, weave: .025, bob: .015 } },
+    smoothingMs: 160,
+    controls: { rigMode: bind('camera-mode'), motionSpeed: bind('camera-amount'), orbitRadius: bind('camera-distance'), orbitAzimuthDegrees: bind('camera-heading'), orbitElevationDegrees: bind('camera-elevation'), motionEnabled: bind('camera-motion'), motionAmount: bind('camera-amount'), masterMotionAmount: bind('camera-amount'), motionSafety: bind('motion-safety'), tempoSync: bind('bpm-sync') },
+    safety: { minPosition: [-14, -4, -14], maxPosition: [14, 9, 14], maxTargetOffset: [.2, .2, .2], minFovDegrees: 38, maxFovDegrees: 43 },
+  }],
   defaults: { camera: cinema2Ref(camera) },
   environment: { backgroundColor: LIL_BOY_PALETTE.background, exposure: 1, controls: { backgroundColor: bind('background') } },
   lighting: { lights: [
     { id: cinema2StableId<Cinema2LightId>('lil-boy-fill'), type: 'ambient', color: [1, 1, 1, 1], intensity: .04 },
     { id: cinema2StableId<Cinema2LightId>('lil-boy-key'), type: 'spot', color: [1, 1, 1, 1], intensity: 1.0, transform: { position: [-3, 4, 5] }, targetNode: cinema2Ref(root), config: { range: 22, coneAngleDegrees: 50, penumbra: .9, threeShadow: true } },
+    { id: cinema2StableId<Cinema2LightId>('lil-boy-back-fill'), type: 'point', color: [.72, .79, .9, 1], intensity: .7, transform: { position: [-4, 3, -5] }, config: { range: 16 } },
     { id: cinema2StableId<Cinema2LightId>('lil-boy-rim'), type: 'point', color: [.72, .82, 1, 1], intensity: 1.2, transform: { position: [4, 2, -2] }, config: { range: 14 } },
   ] },
   effects: [
@@ -113,6 +133,7 @@ export const CINEMA2_LIL_BOY_PRESET_MANIFEST = withCinema2MoodDrives(manifest, {
   { id: 'spin', target: mod('gun-spin'), source: 'mood.momentum', operation: 'multiply', value: 1.4 },
   { id: 'flame', target: mod('flame-length'), source: 'mood.energy', operation: 'multiply', value: 1.3 },
   { id: 'eyes', target: mod('eye-glow'), source: 'mood.peak', operation: 'multiply', value: 1.5 },
+  { id: 'face', target: mod('face-motion'), source: 'mood.activity', operation: 'multiply', value: 1.25 },
   { id: 'escort', target: mod('sentinel-motion'), source: 'mood.activity', operation: 'multiply', value: 1.3 },
   { id: 'hover', target: mod('hover'), source: 'mood.energy', operation: 'multiply', value: 1.25 },
   { id: 'rays', target: mod('laser-power'), source: 'mood.shock', operation: 'multiply', value: 1.4 },

@@ -39,6 +39,9 @@ export const LIL_BOY_SILENCE: LilBoyMusic = Object.freeze({ energy: 0, kick: 0, 
 export interface LilBoyPose {
   /** Hover height offset and body tilt (radians). */
   readonly lift: number
+  readonly lateral: number
+  readonly depth: number
+  readonly pitch: number
   readonly yaw: number
   readonly roll: number
   /** 0..1: how far the grin drops open. */
@@ -66,9 +69,12 @@ const hit = (phase: number, period: number, offset = 0, rate = 3) => Math.exp(-(
 export function lilBoyPose(phase: number, c: Readonly<LilBoyControls>, m: Readonly<LilBoyMusic> = LIL_BOY_SILENCE): LilBoyPose {
   return {
     // A slow 8-beat bob, a 16-beat look around.
-    lift: c.hover * (.14 * Math.sin(phase / 8 * TAU) + .06 * m.energy),
-    yaw: c.sway * .24 * Math.sin(phase / 16 * TAU),
-    roll: c.sway * .05 * Math.sin(phase / 8 * TAU + 1.1),
+    lift: c.hover * (.30 * Math.sin(phase / 8 * TAU) + .08 * m.energy),
+    lateral: c.sway * .38 * Math.sin(phase / 24 * TAU),
+    depth: c.hover * .52 * Math.sin(phase / 16 * TAU),
+    pitch: c.sway * .10 * Math.sin(phase / 12 * TAU + .4),
+    yaw: c.sway * .46 * Math.sin(phase / 16 * TAU),
+    roll: c.sway * .10 * Math.sin(phase / 8 * TAU + 1.1),
     // The grin snaps on every other beat; a snare will add a bigger chomp.
     chomp: .45 * hit(phase, 2, 0, 6) + .6 * m.snare,
     // The spinner turns continuously, a sixth of a turn per beat at full Gun Spin.
@@ -79,5 +85,30 @@ export function lilBoyPose(phase: number, c: Readonly<LilBoyControls>, m: Readon
     flame: c.flameLength * (.85 + .25 * wave(phase / 2) + .35 * m.energy + .8 * m.drop),
     eyes: c.eyeGlow * (.08 + .92 * hit(phase, 1, 0, 4) + 1.5 * m.drop),
     pad: hit(phase, 1, 0, 5),
+  }
+}
+
+
+/** Brief asymmetric mechanical blinks on the existing shared beat phase; no independent clock or random timer. */
+export function lilBoyExpression(phase: number, amount: number, blinking = true) {
+  const strength = clamp01(amount)
+  const blink = (offset: number) => {
+    const t = ((phase - offset) % 13 + 13) % 13
+    const pulse = (start: number) => {
+      const x = t - start
+      if (x < 0 || x > .34) return 0
+      const u = x < .10 ? x / .10 : 1 - (x - .10) / .24
+      return u * u * (3 - 2 * u)
+    }
+    return blinking && strength > 0 ? Math.max(pulse(8), pulse(8.65) * .85) : 0
+  }
+  return {
+    pitch: strength * .10 * Math.sin(phase / 7 * TAU),
+    yaw: strength * .16 * Math.sin(phase / 11 * TAU + .6),
+    roll: strength * .05 * Math.sin(phase / 9 * TAU),
+    gazeX: strength * .055 * Math.sin(phase / 6 * TAU),
+    gazeY: strength * .025 * Math.sin(phase / 8 * TAU + .3),
+    leftBlink: blink(0), rightBlink: blink(.035),
+    brow: strength * .055 * Math.sin(phase / 5 * TAU),
   }
 }

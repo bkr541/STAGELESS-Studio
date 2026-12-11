@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
 import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary'
 import { cinema2LilBoyNativeModuleDefinition } from '../modules/Cinema2LilBoyNativeModule'
-import { lilBoyPose, LIL_BOY_SILENCE, type LilBoyControls } from '../modules/lilBoy/LilBoyDomain'
+import { lilBoyPose, lilBoyExpression, LIL_BOY_SILENCE, type LilBoyControls } from '../modules/lilBoy/LilBoyDomain'
 import { LilBoyPerformance } from '../modules/lilBoy/LilBoyPerformance'
 import { lilBoyClearanceTarget } from '../modules/lilBoy/LilBoyClearance'
 import { lilBoySentinelAttack } from '../modules/lilBoy/LilBoySentinelLasers'
@@ -241,4 +241,60 @@ describe('LIL BOY preset', () => {
     expect(state.getValue('lil-boy-body' as Cinema2ParameterId)).toEqual(clay.body)
   })
 
+})
+
+
+describe('LIL BOY spatial and facial performance', () => {
+  it('closes real eyelids briefly, tracks with the eyes and holds a neutral face when disabled', () => {
+    const expression = lilBoyExpression(8.1, .75)
+    expect(expression.leftBlink).toBeCloseTo(1)
+    expect(expression.rightBlink).toBeLessThan(expression.leftBlink)
+    expect(lilBoyExpression(8.5, .75).leftBlink).toBe(0)
+    expect(lilBoyExpression(8.1, .75, false).leftBlink).toBe(0)
+    const root = new THREE.Group(), scene = new LilBoyScene(library, root), performance = new LilBoyPerformance()
+    performance.phase = 8.1; scene.apply(performance, 'high')
+    const lid = root.getObjectByName('lil-boy-upper-eyelid')!
+    expect(lid.visible).toBe(true)
+    expect(lid.position.y).toBeCloseTo(.4)
+    const lens = root.getObjectByName('lil-boy-eye') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>
+    expect(lens.material.color.r).toBeLessThan(.001)
+    const read = performance.n.bind(performance)
+    vi.spyOn(performance, 'n').mockImplementation((key, fallback, min, max) => key === 'face-motion' ? 0 : read(key, fallback, min, max))
+    scene.apply(performance, 'high')
+    expect(lid.visible).toBe(false)
+    expect(scene.inspect().headRotation.every(value => value === 0)).toBe(true)
+    expect(Math.abs(scene.inspect().face.gazeX)).toBe(0)
+    scene.dispose()
+  })
+
+  it('moves the hero and companions through depth while keeping docking pads fixed and zero controls authoritative', () => {
+    const root = new THREE.Group(), scene = new LilBoyScene(library, root), performance = new LilBoyPerformance()
+    const pad = root.getObjectByName('lil-boy-pad')!, sentinelPad = root.getObjectByName('lil-boy-sentinel-pad')!
+    scene.apply(performance, 'high'); const first = scene.inspect(), fixedPad = pad.getWorldPosition(new THREE.Vector3()), fixedSidePad = sentinelPad.getWorldPosition(new THREE.Vector3())
+    performance.phase = 3; scene.apply(performance, 'high'); const moved = scene.inspect()
+    expect(moved.position[0]).not.toBe(first.position[0]); expect(moved.position[2]).not.toBe(first.position[2])
+    expect(moved.sentinels[0]!.depth).not.toBe(first.sentinels[0]!.depth)
+    expect(pad.getWorldPosition(new THREE.Vector3())).toEqual(fixedPad)
+    expect(sentinelPad.getWorldPosition(new THREE.Vector3())).toEqual(fixedSidePad)
+    const read = performance.n.bind(performance)
+    vi.spyOn(performance, 'n').mockImplementation((key, fallback, min, max) => ['hover', 'sway', 'sentinel-motion'].includes(key) ? 0 : read(key, fallback, min, max))
+    performance.phase = 6; scene.apply(performance, 'high')
+    expect(scene.inspect().position).toEqual([0, 0, 0])
+    expect(scene.inspect().sentinels.every(s => s.depth === 0 && s.drift === 0 && s.hover === 0)).toBe(true)
+    for (const name of ['lil-boy-bay-floor', 'lil-boy-bay-beacon', 'lil-boy-rear-armor', 'lil-boy-neck-gimbal']) expect(root.getObjectByName(name)).toBeDefined()
+    scene.dispose(); expect(root.children).toHaveLength(0)
+  })
+
+  it('restores existing scene settings with the orbit and expression controls without changing user choices', () => {
+    const compiled = compileCinema2NativePreset(manifest, { availableCapabilities: MOOD_CAPABILITIES }); if (!compiled.ok) throw new Error('compile')
+    const state = new Cinema2ParameterState(compiled.plan.parameters), saved = JSON.parse(state.serialize())
+    for (const key of ['camera-mode', 'camera-distance', 'camera-heading', 'camera-elevation', 'face-motion', 'blinking']) delete saved.values[`lil-boy-${key}`]
+    saved.values['lil-boy-hover'] = .37
+    expect(state.restore(saved).ok).toBe(true)
+    expect(state.getValue('lil-boy-camera-mode' as Cinema2ParameterId)).toBe('orbit')
+    expect(state.getValue('lil-boy-face-motion' as Cinema2ParameterId)).toBe(.75)
+    expect(state.getValue('lil-boy-hover' as Cinema2ParameterId)).toBe(.37)
+    expect(manifest.cameras![0]!.rig?.kind).toBe('orbit')
+    expect(Object.keys(manifest.cameras![0]!.rigVariants!)).toEqual(['orbit', 'home', 'manual'])
+  })
 })

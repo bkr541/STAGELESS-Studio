@@ -2,6 +2,7 @@ import type * as Three from 'three'
 import type { Cinema2RenderQualityLevel } from '../../contracts/Cinema2NativePresetManifest'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import { LilBoySentinelLasers, type LilBoyWorldCamera } from './LilBoySentinelLasers'
+import { lilBoyExpression } from './LilBoyDomain'
 import { lilBoyClearanceTarget } from './LilBoyClearance'
 import { LilBoySentinels } from './LilBoySentinels'
 import type { LilBoyPerformance } from './LilBoyPerformance'
@@ -30,6 +31,9 @@ export class LilBoyScene {
   private readonly materials = new Set<Three.Material>()
   private readonly group: Three.Group
   private readonly mech: Three.Group
+  private readonly head: Three.Group
+  private readonly faceParts: { lens: Three.Mesh; halo: Three.ShaderMaterial; upper: Three.Object3D; lower: Three.Object3D; brow: Three.Object3D; x: number }[] = []
+  private readonly bayLights: Three.MeshStandardMaterial
   private readonly jaw: Three.Group
   private readonly barrels: Three.Group
   private readonly cannons: Three.Group[] = []
@@ -59,6 +63,7 @@ export class LilBoyScene {
   private readonly rayTarget: Three.Vector3
   private readonly rayForward: Three.Vector3
   private readonly sentinels: LilBoySentinels
+  private expression = lilBoyExpression(0, 0)
   private disposed = false
 
   constructor(lib: Cinema2ThreeLibrary, root: Three.Object3D) {
@@ -96,22 +101,31 @@ export class LilBoyScene {
     const tube = (radiusFront: number, radiusBack: number, length: number) => { const g = new T.CylinderGeometry(radiusFront, radiusBack, length, 8); g.rotateX(Math.PI / 2); return g }
 
     this.mech = new T.Group(); this.mech.name = 'lil-boy-mech'; this.group.add(this.mech)
+    this.head = new T.Group(); this.head.name = 'lil-boy-head'; this.mech.add(this.head)
 
     // Skull: a chamfered slab with octagonal eye sockets and a notched nose, dark inside, eyes that glow from deep in the sockets.
     const skullOutline: Point[] = [[-.78, 1], [.78, 1], [1, .78], [1, -.05], [.88, -.42], [.6, -.62], [-.6, -.62], [-.88, -.42], [-1, -.05], [-1, .78]]
-    mesh(slab(shape(skullOutline, [octagon(-.43, .4, .3), octagon(.43, .4, .3), [[-.1, -.14], [.1, -.14], [0, .08]]]), 1.1, .07), this.body, this.mech, 0, 0, 0, 'lil-boy-skull')
-    mesh(new T.BoxGeometry(1.7, 1, .06), cavity, this.mech, 0, .3, -.25)
+    mesh(slab(shape(skullOutline, [octagon(-.43, .4, .3), octagon(.43, .4, .3), [[-.1, -.14], [.1, -.14], [0, .08]]]), 1.1, .07), this.body, this.head, 0, 0, 0, 'lil-boy-skull')
+    mesh(new T.BoxGeometry(1.7, 1, .06), cavity, this.head, 0, .3, -.25)
+    const lidShape = shape([[-.285, 0], [.285, 0], [.285, .12], [.12, .285], [-.12, .285], [-.285, .12]])
+    const lidGeometry = this.geo(slab(lidShape, .04, .008))
     for (const x of [-.43, .43]) {
-      mesh(new T.CircleGeometry(.17, 8), this.eyes, this.mech, x, .4, -.2, 'lil-boy-eye')
-      const halo = mesh(new T.PlaneGeometry(.8, .8), this.eyeHalo, this.mech, x, .4, .645, 'lil-boy-eye-halo'); halo.castShadow = false; halo.receiveShadow = false
-      const source = new T.PointLight(0xff0010, .3, 1.5, 2); source.position.set(x, .4, .12); this.mech.add(source); this.redSources.push(source)
+      const lens = mesh(new T.CircleGeometry(.17, 8), this.mat(this.eyes.clone()), this.head, x, .4, -.2, 'lil-boy-eye')
+      const haloMaterial = this.mat(this.eyeHalo.clone())
+      const halo = mesh(new T.PlaneGeometry(.8, .8), haloMaterial, this.head, x, .4, .645, 'lil-boy-eye-halo'); halo.castShadow = false; halo.receiveShadow = false
+      const upper = mesh(lidGeometry, this.body, this.head, x, .71, .64, 'lil-boy-upper-eyelid')
+      const lower = mesh(lidGeometry, this.body, this.head, x, .09, .64, 'lil-boy-lower-eyelid'); lower.rotation.z = Math.PI
+      upper.visible = lower.visible = false
+      const brow = mesh(new T.BoxGeometry(.46, .065, .08), this.trim, this.head, x, .76, .65, 'lil-boy-brow')
+      this.faceParts.push({ lens, halo: haloMaterial, upper, lower, brow, x })
+      const source = new T.PointLight(0xff0010, .3, 1.5, 2); source.position.set(x, .4, .12); this.head.add(source); this.redSources.push(source)
     }
-    mesh(new T.BoxGeometry(.025, .42, .03), cavity, this.mech, 0, .8, .62)
+    mesh(new T.BoxGeometry(.025, .42, .03), cavity, this.head, 0, .8, .62)
 
     // The grin: a dark mouth band following the smile, and a row of chunky teeth that drop open on the chomp.
     const xs = Array.from({ length: 9 }, (_, i) => -.78 + i * .195)
-    mesh(slab(shape([...xs.map(x => [x, grinTop(x) + .02] as const), ...[...xs].reverse().map(x => [x, grinBottom(x) - .02] as const)]), .03, 0), cavity, this.mech, 0, 0, .625)
-    this.jaw = new T.Group(); this.jaw.name = 'lil-boy-grin'; this.mech.add(this.jaw)
+    mesh(slab(shape([...xs.map(x => [x, grinTop(x) + .02] as const), ...[...xs].reverse().map(x => [x, grinBottom(x) - .02] as const)]), .03, 0), cavity, this.head, 0, 0, .625)
+    this.jaw = new T.Group(); this.jaw.name = 'lil-boy-grin'; this.head.add(this.jaw)
     for (let i = 0; i < 7; i++) {
       const x = -.66 + i * .22, top = grinTop(x), bottom = grinBottom(x)
       const tooth = mesh(new T.BoxGeometry(.19, (top - bottom) * .86, .14), this.silver, this.jaw, x, (top + bottom) / 2, .66, 'lil-boy-silver-tooth')
@@ -119,20 +133,25 @@ export class LilBoyScene {
     }
 
     // Cap: a chamfered crown over the skull with a band, a top ridge and a little grinning emblem.
-    mesh(slab(shape([[-.82, 0], [.82, 0], [.82, .42], [.6, .64], [-.6, .64], [-.82, .42]]), .95, .05), this.body, this.mech, 0, 1.06, 0, 'lil-boy-cap')
-    mesh(new T.BoxGeometry(1.78, .14, 1.04), this.trim, this.mech, 0, 1.07)
-    mesh(new T.BoxGeometry(.5, .08, .5), this.trim, this.mech, 0, 1.73)
-    const emblem = mesh(new T.CylinderGeometry(.17, .17, .05, 8), this.badge, this.mech, 0, 1.4, .53); emblem.rotation.x = Math.PI / 2
-    for (const x of [-.06, .06]) mesh(new T.BoxGeometry(.06, .035, .02), cavity, this.mech, x, 1.43, .56)
-    mesh(new T.BoxGeometry(.16, .035, .02), cavity, this.mech, 0, 1.35, .56)
+    mesh(slab(shape([[-.82, 0], [.82, 0], [.82, .42], [.6, .64], [-.6, .64], [-.82, .42]]), .95, .05), this.body, this.head, 0, 1.06, 0, 'lil-boy-cap')
+    mesh(new T.BoxGeometry(1.78, .14, 1.04), this.trim, this.head, 0, 1.07)
+    mesh(new T.BoxGeometry(.5, .08, .5), this.trim, this.head, 0, 1.73)
+    const emblem = mesh(new T.CylinderGeometry(.17, .17, .05, 8), this.badge, this.head, 0, 1.4, .53); emblem.rotation.x = Math.PI / 2
+    for (const x of [-.06, .06]) mesh(new T.BoxGeometry(.06, .035, .02), cavity, this.head, x, 1.43, .56)
+    mesh(new T.BoxGeometry(.16, .035, .02), cavity, this.head, 0, 1.35, .56)
 
     // Recessed red channels trace the cap, forehead and collar instead of tinting the whole shell.
-    mesh(new T.BoxGeometry(1.68, .025, .02), this.panel, this.mech, 0, 1.08, .55, 'lil-boy-cap-inlay')
-    mesh(new T.BoxGeometry(.014, .39, .012), this.panel, this.mech, 0, .83, .64, 'lil-boy-forehead-inlay')
-    for (const side of [-1, 1]) mesh(new T.BoxGeometry(.015, .40, .018), this.panel, this.mech, side * 1.11, .31, .40, 'lil-boy-side-inlay')
+    mesh(new T.BoxGeometry(1.68, .025, .02), this.panel, this.head, 0, 1.08, .55, 'lil-boy-cap-inlay')
+    mesh(new T.BoxGeometry(.014, .39, .012), this.panel, this.head, 0, .83, .64, 'lil-boy-forehead-inlay')
+    for (const side of [-1, 1]) mesh(new T.BoxGeometry(.015, .40, .018), this.panel, this.head, side * 1.11, .31, .40, 'lil-boy-side-inlay')
     for (const [y, level] of [[1.08, .10], [-.68, .16]]) {
-      const source = new T.PointLight(0xff0010, level, 1.5, 2); source.position.set(0, y!, .7); this.mech.add(source); this.redSources.push(source)
+      const source = new T.PointLight(0xff0010, level, 1.5, 2); source.position.set(0, y!, .7); this.head.add(source); this.redSources.push(source)
     }
+
+    // Rear armor and recessed vents remain tangible when the shared camera circles behind the character.
+    mesh(new T.BoxGeometry(1.45, 1.18, .16), this.trim, this.head, 0, .24, -.64, 'lil-boy-rear-armor')
+    for (let i = 0; i < 5; i++) mesh(new T.BoxGeometry(.85, .025, .02), this.panel, this.head, 0, .1 + i * .13, -.73, 'lil-boy-rear-vent')
+    const neck = mesh(new T.TorusGeometry(.47, .075, 8, 24), this.silver, this.mech, 0, -.58, -.05, 'lil-boy-neck-gimbal'); neck.rotation.x = Math.PI / 2
 
     // Side mounts that carry the weapons.
     mesh(new T.BoxGeometry(.44, .34, .72), this.trim, this.mech, -1.18, .62, 0)
@@ -195,6 +214,17 @@ export class LilBoyScene {
     // Hover pad below: a low disc with a lit ring that pulses on the beat.
     mesh(new T.CylinderGeometry(1.35, 1.45, .1, 48), this.trim, this.group, 0, -2.85, 0, 'lil-boy-pad')
     mesh(new T.TorusGeometry(1.02, .035, 8, 96), this.padRing, this.group, 0, -2.79, 0).rotation.x = Math.PI / 2
+    // World-space docking bay: floor, inset radial guides and perimeter beacons give orbit travel measurable parallax.
+    mesh(new T.CylinderGeometry(6.35, 6.45, .12, 64), this.trim, this.group, 0, -3.09, 0, 'lil-boy-bay-floor')
+    this.bayLights = this.mat(new T.MeshStandardMaterial({ color: 0x080809, metalness: .45, roughness: .5, emissive: 0xff0010 }))
+    for (const radius of [4.6, 6.15]) mesh(new T.TorusGeometry(radius, .012, 5, 96), this.bayLights, this.group, 0, -3.015, 0, 'lil-boy-bay-guide').rotation.x = Math.PI / 2
+    for (let i = 0; i < 8; i++) {
+      const angle = i * TAU / 8, x = Math.cos(angle) * 6.05, z = Math.sin(angle) * 6.05
+      mesh(new T.CylinderGeometry(.14, .19, .75, 6), this.body, this.group, x, -2.65, z, 'lil-boy-bay-beacon')
+      mesh(new T.CylinderGeometry(.08, .08, .32, 6), this.bayLights, this.group, x, -2.34, z)
+      const stripe = mesh(new T.BoxGeometry(.018, .012, 1.1), this.silver, this.group, Math.cos(angle) * 5.35, -3.015, Math.sin(angle) * 5.35)
+      stripe.rotation.y = Math.PI / 2 - angle
+    }
     this.sentinels = new LilBoySentinels(lib, this.group, { body: this.body, trim: this.trim, armor: this.badge })
     this.mainLasers=new LilBoySentinelLasers(lib,this.group,3,true)
   }
@@ -231,13 +261,29 @@ export class LilBoyScene {
     const eyeSetting = performance.n('eye-glow', .6), eyePulse = eyeSetting > 0 ? pose.eyes / eyeSetting : 0
     const eyeLevel = eyeSetting * (2.0 + 1.2 * Math.min(2, eyePulse)) * master
 
-    this.mech.position.set(0,pose.lift,0)
-    this.mech.rotation.set(0, pose.yaw, pose.roll)
-    this.jaw.position.y = -.07 * pose.chomp
+    set(this.eyes.color, glow, eyeLevel)
+    this.mech.position.set(pose.lateral, pose.lift, pose.depth)
+    this.mech.rotation.set(pose.pitch, pose.yaw, pose.roll)
+    const expression = this.expression = lilBoyExpression(performance.phase, performance.n('face-motion', .75) * performance.safety, performance.on('blinking'))
+    this.head.rotation.set(expression.pitch, expression.yaw, expression.roll)
+    this.jaw.position.y = -.11 * pose.chomp
+    this.jaw.rotation.x = .10 * pose.chomp
+    this.faceParts.forEach((eye, i) => {
+      const blink = i === 0 ? expression.leftBlink : expression.rightBlink
+      eye.lens.position.set(eye.x + expression.gazeX, .4 + expression.gazeY, -.2)
+      ;(eye.lens.material as Three.MeshBasicMaterial).color.copy(this.eyes.color).multiplyScalar(1 - blink)
+      eye.upper.position.y = .4 + .31 * (1 - blink); eye.lower.position.y = .4 - .31 * (1 - blink)
+      eye.upper.visible = eye.lower.visible = blink > .002
+      eye.brow.position.y = .76 + (i === 0 ? 1 : -1) * expression.brow
+      eye.brow.rotation.z = (i === 0 ? 1 : -1) * (.08 + expression.brow)
+      set(eye.halo.uniforms.tint!.value as Three.Color, glow)
+      eye.halo.uniforms.gain!.value = eyeLevel * performance.n('bloom', .26) * .55 * (1 - blink)
+    })
     this.barrels.rotation.z = pose.spin
     this.cannons[0]!.position.z = -.2 * pose.recoilUpper
     this.cannons[1]!.position.z = -.2 * pose.recoilLower
 
+    set(this.bayLights.emissive, glow); this.bayLights.emissiveIntensity = .22 * performance.n('panel-lights', .7) * master
     set(this.panel.emissive, glow); this.panel.emissiveIntensity = 2.4 * performance.n('panel-lights', .7) * master * (.75 + .25 * pose.pad)
     set(this.eyes.color, glow, eyeLevel)
     set(this.eyeHalo.uniforms.tint!.value as Three.Color, glow); this.eyeHalo.uniforms.gain!.value = eyeLevel * performance.n('bloom', .26) * .55
@@ -247,7 +293,7 @@ export class LilBoyScene {
       group.rotation.y = 0
     })
     set(this.padRing.emissive, silver); this.padRing.emissiveIntensity = (.06 + .22 * pose.pad) * performance.n('pad-light', .7) * master * (1+.5*(performance.response.bar??0))
-    this.redSources.forEach((source, i) => { set(source.color, glow); source.intensity = i < 2 ? eyeLevel * .32 : performance.n('panel-lights', .7) * master * (i === 2 ? .18 : .28) })
+    this.redSources.forEach((source, i) => { set(source.color, glow); source.intensity = i < 2 ? eyeLevel * .32 * (1 - (i === 0 ? expression.leftBlink : expression.rightBlink)) : performance.n('panel-lights', .7) * master * (i === 2 ? .18 : .28) })
     this.sentinels.apply(performance, camera)
     if(this.evasionEpoch!==performance.epoch){this.evasion.set(0,0,0);this.lastEvasionTime=null;this.evasionEpoch=performance.epoch}
     const flight=lilBoyClearanceTarget(this.sentinels.inspectLasers()),delta=this.lastEvasionTime===null?0:Math.min(.1,Math.max(0,performance.time-this.lastEvasionTime))
@@ -257,7 +303,7 @@ export class LilBoyScene {
       const alpha=1-Math.exp(-delta*(flight.mode==='hold'?3:14)*Math.max(.5,performance.safety))
       this.evasion.y+=(flight.y*performance.safety-this.evasion.y)*alpha;this.evasion.z+=(flight.z-this.evasion.z)*alpha
     }
-    this.mech.position.y+=this.evasion.y;this.mech.position.z=this.evasion.z;this.mech.rotation.x=this.evasion.z*.028*performance.safety
+    this.mech.position.y+=this.evasion.y;this.mech.position.z+=this.evasion.z;this.mech.rotation.x+=this.evasion.z*.028*performance.safety
     for(const [i,muzzle]of this.muzzles.entries()){
       const attack=this.mainLasers.aim(i,performance,i===0?-1:1,camera),mount=this.gunMounts[i===0?0:1]!
       if(i<2){
@@ -276,7 +322,7 @@ export class LilBoyScene {
   }
 
   inspect() {
-    return { clearance:{mode:this.flightMode,offset:this.evasion.toArray(),bounds:{min:this.heroBounds.min.toArray(),max:this.heroBounds.max.toArray()}},lasers: [...this.sentinels.inspectLasers(),...this.mainLasers.inspect()], sentinels: this.sentinels.inspect(), lift: this.mech.position.y, yaw: this.mech.rotation.y, spin: this.barrels.rotation.z, recoil: this.cannons.map(c => c.position.z), flame: this.flames[0]?.scale.y ?? 0, grin: this.jaw.position.y }
+    return { position:this.mech.position.toArray(),headRotation:this.head.rotation.toArray().slice(0,3),face:this.expression, clearance:{mode:this.flightMode,offset:this.evasion.toArray(),bounds:{min:this.heroBounds.min.toArray(),max:this.heroBounds.max.toArray()}},lasers: [...this.sentinels.inspectLasers(),...this.mainLasers.inspect()], sentinels: this.sentinels.inspect(), lift: this.mech.position.y, yaw: this.mech.rotation.y, spin: this.barrels.rotation.z, recoil: this.cannons.map(c => c.position.z), flame: this.flames[0]?.scale.y ?? 0, grin: this.jaw.position.y }
   }
 
   dispose(): void {

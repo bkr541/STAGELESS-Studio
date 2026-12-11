@@ -73,7 +73,7 @@ export class LilBoySentinels {
    const attack=this.lasers.aim(index,p,s.side,camera),cue=p.program,r=p.response
    s.root.visible=p.on('sentinels-visible');s.root.position.set(s.side*Math.max(3.45,Math.min(3.95,spread+motion*cue.spread)),-.05,-.65+motion*cue.depth);s.root.scale.setScalar(scale);s.root.rotation.y=-s.side*.10
    const enabled=p.on('sentinel-lasers')&&p.on('sentinels-visible')&&p.n('laser-power',.75)>0&&gain>0,fire=enabled?attack.fire:0
-   s.actor.position.set(0,motion*(.35*cue.hover*Math.sin((phase/8+s.side*.18)*TAU)+cue.escortLift+.10*(r.bass??0)+.08*(r.drop??0)),-motion*.12*fire)
+   s.actor.position.set(motion*.22*Math.sin(phase/12*TAU+s.side),motion*(.35*cue.hover*Math.sin((phase/8+s.side*.18)*TAU)+cue.escortLift+.10*(r.bass??0)+.08*(r.drop??0)),motion*(1.5*Math.sin(phase/24*TAU+s.side*.7)-.12*fire))
    s.actor.rotation.set(0,0,0);s.root.updateWorldMatrix(true,true)
    s.actor.lookAt(s.root.parent!.localToWorld(this.target.copy(attack.target)))
    this.aimRotation.copy(s.actor.quaternion);s.actor.quaternion.slerpQuaternions(this.identity,this.aimRotation,Math.min(1,motion*3));s.actor.rotateZ(motion*(.07*Math.sin(phase*.5+s.side)+cue.bank*s.side))
@@ -89,6 +89,6 @@ export class LilBoySentinels {
  }
  clipLasers(p:LilBoyPerformance,blocker:Three.Box3){this.lasers.clipAgainst(p,blocker)}
  inspectLasers(){return this.lasers.inspect()}
- inspect(){return this.sentinels.map(s=>({side:s.side,visible:s.root.visible,position:s.root.position.toArray(),scale:s.root.scale.x,hover:s.actor.position.y,coreLevel:s.core.color.r+s.core.color.g+s.core.color.b}))}
+ inspect(){return this.sentinels.map(s=>({side:s.side,visible:s.root.visible,position:s.root.position.toArray(),scale:s.root.scale.x,hover:s.actor.position.y,drift:s.actor.position.x,depth:s.actor.position.z,coreLevel:s.core.color.r+s.core.color.g+s.core.color.b}))}
  dispose(){if(this.disposed)return;this.disposed=true;this.lasers.dispose();for(const s of this.sentinels)s.root.removeFromParent();for(const g of this.geometry)g.dispose();for(const m of this.materials)m.dispose()}
 }
