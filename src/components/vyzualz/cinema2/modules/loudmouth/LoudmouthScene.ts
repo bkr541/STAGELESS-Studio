@@ -56,6 +56,7 @@ export class LoudmouthScene {
   private readonly arms: Arm[] = []
   private reflector: FloorReflector | null = null
   private reflectionSupported = true
+  private reflectionActive = false
   private readonly drivers: Driver[] = []
   private readonly channels: Channel[] = []
   private readonly screens: Three.ShaderMaterial[] = []
@@ -91,7 +92,8 @@ export class LoudmouthScene {
     this.root = new T.Group(); this.root.name = 'loudmouth-chamber'; parent.add(this.root)
     const mat = (color: number, metalness = .75, roughness = .4) => { const m = new T.MeshStandardMaterial({ color, metalness, roughness }); this.materials.add(m); return m }
     this.metal = mat(0x30343b, .55); this.hardware = mat(0x8896a3, .9, .26); this.carbon = mat(0x171b22, .3, .55)
-    this.rubber = mat(0x0b0d10, .02, .74); this.diaphragm = mat(0x252a31, .18, .48); this.dustCap = mat(0x11151b, .12, .27); this.background = mat(0x10141c, .15, .75); this.grille = mat(0x323b44, .65, .65); this.floor = mat(0x10151b, .75, .15)
+    this.rubber = mat(0x0b0d10, .02, .74); this.diaphragm = mat(0x252a31, .18, .48); this.dustCap = mat(0x11151b, .12, .27); this.background = mat(0x10141c, .15, .75); this.grille = mat(0x323b44, .65, .65); this.floor = mat(0x10151b, .45, .22)
+    this.background.name = 'loudmouth-room-surface'; this.floor.name = 'loudmouth-floor-tile'
     const own = <G extends Three.BufferGeometry>(g: G) => { this.geometries.add(g); return g }
     const add = (p: Three.Object3D, g: Three.BufferGeometry, m: Three.Material, x = 0, y = 0, z = 0) => { const mesh = new T.Mesh(own(g), m); mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; p.add(mesh); return mesh }
     const cabinet = (w: number, h: number, d: number) => {
@@ -202,8 +204,17 @@ export class LoudmouthScene {
 
     // Open steel scaffold: three depth planes, perforated uprights, diagonal
     // bracing, suspension bars and inset strips. The dark room stays visible.
-    // Recessed darkness only; the visible midground is an open load-bearing rack.
-    box(this.root, 25, 14, .25, this.background, 0, 5, -12)
+    // A recessed, jointed architectural shell gives the open rack a readable
+    // depth plane. It is room geometry, not an image or the canvas clear color.
+    const room = new T.Group(); room.name = 'loudmouth-rear-room'; this.root.add(room)
+    box(room, 25, 14, .25, this.background, 0, 5, -12)
+    for (const x of [-10.5, -7, -3.5, 0, 3.5, 7, 10.5]) {
+      box(room, .065, 11.5, .12, this.carbon, x, 4.75, -11.8)
+      box(room, .16, 11.5, .18, this.metal, x + .14, 4.75, -11.7)
+    }
+    for (const y of [-.65, 3.1, 6.9, 10.4]) box(room, 24, .10, .13, this.metal, 0, y, -11.7)
+    box(room, 24, .32, .45, this.background, 0, -.7, -11.55)
+    for (const side of [-1, 1]) box(room, .22, 12, 8, this.background, side * 11.7, 4.8, -8)
     for (const z of [-8.6, -5.5]) {
       for (const x of [-8.8, -5.7, -2.1, 2.1, 5.7, 8.8]) {
         box(this.root, .24, 9.7, .34, this.metal, x, 3.9, z)
@@ -312,15 +323,21 @@ export class LoudmouthScene {
     }
     if (Reflector) {
       // Same shared Three renderer/context; one bounded offscreen pass, no second
-      // renderer. Opaque tiles underneath remain the low-quality fallback.
+      // renderer. The same shader retains its lit base when capture is disabled;
+      // opaque tiles underneath also support construction without a Reflector.
       const geometry = own(new T.PlaneGeometry(18.7, 14))
       const reflector = new Reflector(geometry, { textureWidth: 1, textureHeight: 1, clipBias: .003, multisample: 0, color: 0x606b80, shader: {
         uniforms: { color: { value: new T.Color() }, tDiffuse: { value: null }, textureMatrix: { value: new T.Matrix4() }, uStrength: { value: .5 } },
         vertexShader: `uniform mat4 textureMatrix; varying vec4 vMirror; varying vec2 vTile; void main(){vMirror=textureMatrix*vec4(position,1.);vTile=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
         fragmentShader: `uniform sampler2D tDiffuse;uniform vec3 color;uniform float uStrength;varying vec4 vMirror;varying vec2 vTile;
-          void main(){vec2 q=vTile*vec2(11.,10.);vec2 edge=min(fract(q),1.-fract(q));float seam=smoothstep(.012,.033,min(edge.x,edge.y));vec2 st=vMirror.xy/vMirror.w;vec3 r=texture2D(tDiffuse,st).rgb*.52;
+          void main(){vec2 q=vTile*vec2(11.,10.);vec2 edge=min(fract(q),1.-fract(q));float seam=smoothstep(.012,.033,min(edge.x,edge.y));vec2 st=vMirror.xy/vMirror.w;vec3 r=vec3(0.);
+          if(uStrength>0.){r=texture2D(tDiffuse,st).rgb*.52;
           r+=(texture2D(tDiffuse,st+vec2(.0018,0.)).rgb+texture2D(tDiffuse,st-vec2(.0018,0.)).rgb+texture2D(tDiffuse,st+vec2(0.,.0018)).rgb+texture2D(tDiffuse,st-vec2(0.,.0018)).rgb)*.12;
-          vec3 base=color*.16;gl_FragColor=vec4(mix(base*.16,base+r*uStrength,seam),1.);
+          }
+          // The physical tile base survives at every reflection strength.
+          // A restrained brushed finish breaks up the large foreground plane.
+          float brush=.97+.03*sin(q.x*211.);
+          vec3 base=color*brush;gl_FragColor=vec4(mix(base*.24,base+r*uStrength,seam),1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           }`,
@@ -328,9 +345,10 @@ export class LoudmouthScene {
       reflector.name='loudmouth-planar-floor'; reflector.rotation.x=-Math.PI/2; reflector.position.set(0,-.938,1.3); reflector.castShadow=false; reflector.receiveShadow=false
       const before=reflector.onBeforeRender
       reflector.onBeforeRender=(renderer, scene, camera, geometry, material, group) => {
+        if (!this.reflectionActive) return
         // The bridge may be running on its RGBA8 fallback. Do not allocate a
         // half-float render target when the context cannot render to it.
-        if (!renderer.extensions.has('EXT_color_buffer_float')) { this.reflectionSupported=false; reflector.visible=false; return }
+        if (!renderer.extensions.has('EXT_color_buffer_float')) { this.reflectionSupported=false; this.reflectionActive=false; (reflector.material as Three.ShaderMaterial).uniforms.uStrength!.value=0; return }
         before.call(reflector,renderer,scene,camera,geometry,material,group)
       }
       this.reflector=reflector; this.root.add(reflector)
@@ -341,14 +359,24 @@ export class LoudmouthScene {
   apply(l: LoudmouthLook, media: Readonly<Cinema2ManagedMediaResource> | null, quality: string, _aspect: number) {
     if (this.disposed) return
     const T = this.library.THREE, m = l.motion, phase = l.phase * (.25 + l.rotation), calm = l.pattern === 'negative-space' ? .45 : 1, gain = l.intensity * calm
+    const reveal = 1 - l.blackoutDepth * .5
     const color = (out: Three.Color, c: readonly number[]) => out.setRGB(c[0]!, c[1]!, c[2]!)
     for (const [material, c] of [[this.metal, l.colors.metal], [this.hardware, l.colors.titanium], [this.carbon, l.colors.carbon], [this.rubber, l.colors.carbon], [this.background, l.colors.background]] as const) { color(material.color, c); material.color.multiplyScalar(Math.min(1, l.intensity * 3)) }
-    this.background.envMapIntensity = 0; this.rubber.color.multiplyScalar(.45)
+    // Background remains the room tint; titanium supplies actual wall paint so
+    // a black clear color cannot erase the architecture behind the machinery.
+    color(this.background.color, l.colors.titanium); this.background.color.multiplyScalar(.40)
+    color(this.background.emissive, l.colors.background); this.background.color.add(this.background.emissive.multiplyScalar(.7))
+    this.background.color.multiplyScalar(Math.min(1, l.intensity * 3))
+    this.background.emissive.copy(this.background.color); this.background.emissiveIntensity = .14 * gain * reveal
+    this.background.envMapIntensity = .15; this.rubber.color.multiplyScalar(.45)
     color(this.diaphragm.color,l.colors.carbon); this.diaphragm.color.multiplyScalar(2.4*Math.min(1,l.intensity*3))
     color(this.dustCap.color,l.colors.carbon); this.dustCap.color.multiplyScalar(.85*Math.min(1,l.intensity*3))
     this.diaphragm.roughness = Math.min(.8,Math.max(.35,l.roughness+.12)); this.dustCap.roughness=Math.max(.16,l.roughness*.72)
-    color(this.floor.color, l.colors.metal); this.floor.color.multiplyScalar(.65*Math.min(1,l.intensity*3))
-    this.metal.roughness = l.roughness; this.hardware.roughness = Math.max(.12, l.roughness * .7); this.floor.roughness = Math.max(.12, l.roughness * .42)
+    color(this.floor.color, l.colors.titanium); this.floor.color.multiplyScalar(.50)
+    color(this.floor.emissive, l.colors.metal); this.floor.color.add(this.floor.emissive.multiplyScalar(.5))
+    this.floor.color.multiplyScalar(Math.min(1, l.intensity * 3))
+    this.floor.emissive.copy(this.floor.color); this.floor.emissiveIntensity = .16 * gain * reveal
+    this.metal.roughness = l.roughness; this.hardware.roughness = Math.max(.12, l.roughness * .7); this.floor.roughness = Math.max(.22, l.roughness * .65)
     color(this.grille.color, l.colors.titanium); this.grille.color.multiplyScalar(.35 * l.detail)
     this.hero.scale.setScalar(l.size)
     for (const d of this.drivers) {
@@ -400,15 +428,17 @@ export class LoudmouthScene {
     })
     if (this.reflector) {
       const enabled=quality!=='low' && l.reflection>0 && this.reflectionSupported
-      this.reflector.visible=enabled
+      // Keep the same tile finish when reflection is OFF or unavailable. Only
+      // the offscreen capture is disabled; the lit architectural floor remains.
+      this.reflectionActive=enabled
       const target=this.reflector.getRenderTarget(), size=enabled?(quality==='high'?1024:512):1
       if (target.width!==size) target.setSize(size,size)
       const uniforms=(this.reflector.material as Three.ShaderMaterial).uniforms
-      uniforms.uStrength!.value=Math.min(.85,l.reflection*.64)*Math.min(1,gain)*(1-l.roughness*.35)
-      color(uniforms.color!.value,l.colors.metal); uniforms.color!.value.multiplyScalar(Math.min(1,l.intensity))
+      uniforms.uStrength!.value=enabled?Math.min(.85,l.reflection*.64)*Math.min(1,gain)*(1-l.roughness*.35):0
+      // Preserve the lit base independently of reflection strength.
+      uniforms.color!.value.copy(this.floor.color).multiplyScalar((.25 + .30 * l.key) * gain * reveal)
     }
-    const reveal = 1 - l.blackoutDepth * .5
-    this.key.intensity = 2.1 * l.key * gain * reveal; this.fill.intensity = .12 * gain * reveal
+    this.key.intensity = 2.1 * l.key * gain * reveal; this.fill.intensity = .32 * gain * reveal
     for (const light of this.spill) { color(light.color, l.colors.rim); light.intensity = quality === 'low' ? 0 : 19 * l.spill * l.reactorLighting * gain * (1 + l.high * .2 + l.snare * .25) }
     for (const light of this.footSpill) { color(light.color,l.colors.conduit); light.intensity=quality==='low'?0:5*l.spill*l.radialLighting*gain*(1+l.kick*.5) }
     if (!this.fogScene) { let scene: Three.Object3D = this.root; while (scene.parent) scene = scene.parent; const target = scene as Three.Scene; if (target.isScene && !target.fog) { this.fog = new T.Fog(0x080b12, 25, 55); target.fog = this.fog; this.fogScene = target } }

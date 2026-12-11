@@ -63,9 +63,10 @@ describe('LOUDMOUTH native kinetic wall', () => {
       scene.apply(DEFAULT_LOUDMOUTH_LOOK, null, 'high', 16 / 9)
       expect(floor.visible).toBe(true); expect(floor.getRenderTarget().width).toBe(1024)
       scene.apply({ ...DEFAULT_LOUDMOUTH_LOOK, reflection: 0 }, null, 'high', 16 / 9)
-      expect(floor.visible).toBe(false)
+      expect(floor.visible).toBe(true); expect((floor.material as T.ShaderMaterial).uniforms.uStrength!.value).toBe(0)
       scene.apply(DEFAULT_LOUDMOUTH_LOOK, null, 'low', 16 / 9)
-      expect(floor.visible).toBe(false); expect(floor.getRenderTarget().width).toBe(1)
+      expect(floor.visible).toBe(true); expect(floor.getRenderTarget().width).toBe(1)
+      expect((floor.material as T.ShaderMaterial).uniforms.uStrength!.value).toBe(0)
       const rim = root.getObjectByName('loudmouth-hero-led-rim') as T.Mesh<T.TorusGeometry, T.ShaderMaterial>
       expect(rim.parent).toBe(root.getObjectByName('loudmouth-hero-woofer'))
       expect(rim.geometry.parameters.radius).toBe(2.08)
@@ -79,6 +80,37 @@ describe('LOUDMOUTH native kinetic wall', () => {
       scene.dispose(); expect(released).toBe(true)
     } finally { scene.dispose() }
     scene.dispose(); expect(root.children).toHaveLength(0); expect(root.fog).toBeNull()
+  })
+  it('retains lit room and tile surfaces without reflection or expensive spill lights', () => {
+    const root = new T.Scene(), scene = new LoudmouthScene({ THREE: T } as Cinema2ThreeLibrary, mergeGeometries, root, Reflector)
+    try {
+      const room = root.getObjectByName('loudmouth-rear-room')!
+      const bounds = new T.Box3().setFromObject(room).getSize(new T.Vector3())
+      expect(bounds.x).toBeGreaterThan(24); expect(bounds.y).toBeGreaterThan(11); expect(bounds.z).toBeGreaterThan(7)
+      const materials = new Map<string, T.MeshStandardMaterial>()
+      root.traverse(object => { const mesh = object as T.Mesh; if (mesh.isMesh && mesh.material instanceof T.MeshStandardMaterial) materials.set(mesh.material.name, mesh.material) })
+      const wall = materials.get('loudmouth-room-surface')!, tile = materials.get('loudmouth-floor-tile')!
+      const floor = root.getObjectByName('loudmouth-planar-floor') as Reflector
+      // The review's dark saved palette must benefit without resetting values.
+      const look = { ...DEFAULT_LOUDMOUTH_LOOK, intensity: .9, key: .65, colors: { ...DEFAULT_LOUDMOUTH_LOOK.colors, background: [.002, .003, .006, 1] as const, titanium: [.22, .26, .33, 1] as const, metal: [.035, .043, .055, 1] as const } }
+      for (const quality of ['high', 'medium', 'low']) {
+        scene.apply(look, null, quality, 16 / 9)
+        expect(wall.color.r).toBeGreaterThan(.08); expect(tile.color.r).toBeGreaterThan(.12)
+        expect(wall.emissiveIntensity).toBeGreaterThan(0); expect(tile.emissiveIntensity).toBeGreaterThan(0)
+      }
+      const fullWallGain = wall.emissiveIntensity
+      scene.apply({ ...look, reflection: 0 }, null, 'high', 16 / 9)
+      expect(floor.visible).toBe(true); expect((floor.material as T.ShaderMaterial).uniforms.uStrength!.value).toBe(0)
+      expect(tile.emissiveIntensity).toBeGreaterThan(0)
+      scene.apply(look, null, 'high', 16 / 9)
+      const base = (floor.material as T.ShaderMaterial).uniforms.color!.value as T.Color
+      expect(base.r).toBeGreaterThan(.025)
+      scene.apply({ ...look, pattern: 'negative-space' }, null, 'high', 16 / 9)
+      expect(wall.emissiveIntensity).toBeLessThan(fullWallGain)
+      scene.apply({ ...look, intensity: 0 }, null, 'high', 16 / 9)
+      expect(wall.color.getHex()).toBe(0); expect(tile.color.getHex()).toBe(0)
+      expect(wall.emissiveIntensity).toBe(0); expect(tile.emissiveIntensity).toBe(0); expect(base.getHex()).toBe(0)
+    } finally { scene.dispose() }
   })
   it('preserves manual base selection, freezes pause and clears phase on a timeline revision', () => {
     const performance = new LoudmouthPerformance(i => i % 7 / 7), controls: Record<string, unknown> = { pattern: 'call-response', bpmSync: true, autoPerformance: false, patternChange: false }
