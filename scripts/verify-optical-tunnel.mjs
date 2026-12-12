@@ -4,7 +4,7 @@ import fs from 'node:fs/promises'
 import { createServer } from 'vite'
 import { chromium } from '@playwright/test'
 import sharp from 'sharp'
-const out='artifacts/optical-rework-v3';await fs.mkdir(`${out}/motion`,{recursive:true})
+const out='artifacts/optical-rework-v4';await fs.mkdir(`${out}/motion`,{recursive:true})
 const server=await createServer({server:{host:'127.0.0.1',port:5192,strictPort:false},logLevel:'error'});await server.listen()
 const browser=await chromium.launch({headless:true,args:process.env.OPTICAL_SOFTWARE==='1'?['--enable-unsafe-swiftshader']:['--use-angle=metal']})
 const report={passed:[],errors:[],approaches:[]}
@@ -34,15 +34,16 @@ try{
   await page.locator('canvas').screenshot({path:`${out}/motion/${String(frame).padStart(3,'0')}.png`})
  }
  assert.equal(seen.size,6,'Each different mechanism must be encountered on a real forward passage')
- report.passed.push('Six distinct full-frame shutters stay closed at distance and open during approach; 92 edge lights plus 60 projecting fixtures')
+ const lighting=await inspect();assert.equal(lighting.edgeLightCount,228);assert.equal(lighting.surfaceLightCount,2736);assert.equal(lighting.structuralLightCount,112);assert.equal(lighting.mechanicalLeaves,60)
+ report.passed.push('Six SHUTTER/TORSION variants; 228 edge lights, 2736 addressable surface segments, 112 structural lights, plus projecting fixtures')
  // Pause travel at an opening to verify user control, real surface light, and lockoff independently.
  for(let i=0;i<25;i++){const s=await inspect();if(s.openingProgress.some((o,i)=>o>.3&&o<.7&&s.gateDistances[i]>0))break;await api('advance',.1)}
  await set('movement',0);await set('aperture',0);const closed=await capture('travel-control-closed')
  await set('aperture',1);const open=await capture('travel-control-open');assert(diff(closed,open)>1)
  await set('light-spill',0);const dark=await capture('spill-off');await set('light-spill',1);const lit=await capture('spill-on');assert(diff(dark,lit)>.2)
  report.passed.push('Maximum travel control and shared surface lights affect actual geometry/materials')
- await set('light-spill',.23);await set('beam-glow',0);await set('bloom',0);await set('atmosphere',0);await capture('geometry-no-post-glow')
- await set('beam-glow',.35);await set('bloom',.28);await set('atmosphere',.16);await set('movement',.65)
+ await set('light-spill',.38);await set('beam-glow',0);await set('bloom',0);await set('atmosphere',0);await capture('geometry-no-post-glow')
+ await set('beam-glow',.28);await set('bloom',.34);await set('atmosphere',.16);await set('movement',.65)
  await api('music',{energy:.7,bass:.8});await api('advance',.5);await api('timing',{paused:true});await api('advance',.2);const paused=await capture('paused');await api('advance',1);assert(diff(paused,await capture('paused-held'))<.01)
  report.passed.push('Transport pause holds pose and pixels')
  await api('timing',{paused:false});await set('motion-safety','lockoff');await api('advance',.1);const lock=await inspect();await api('advance',1);assert.equal((await inspect()).travel,lock.travel);assert.deepEqual((await inspect()).gatePositions,lock.gatePositions)

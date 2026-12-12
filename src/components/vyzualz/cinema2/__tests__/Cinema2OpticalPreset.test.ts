@@ -5,7 +5,7 @@ import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from '../presets/Cinema2AfterhoursPreset'
 import { MOOD_CAPABILITIES, moodTwin } from './support/MoodMigrationHarness'
 import { OPTICAL_PALETTE, OPTICAL_PATTERNS, opticalPose, opticalPatternWeights, type OpticalPattern } from '../modules/optical/OpticalDomain'
-import { OPTICAL_GATES, opticalApproachOpening } from '../modules/optical/OpticalGates'
+import { OPTICAL_GATES, opticalApproachOpening, opticalLeafOpening } from '../modules/optical/OpticalGates'
 import { OpticalScene } from '../modules/optical/OpticalScene'
 import type { OpticalPerformance } from '../modules/optical/OpticalPerformance'
 import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary'
@@ -40,20 +40,20 @@ describe('OPTICAL original Cinema 2.0 preset', () => {
   it('builds actual wide/thick and thin profiles with addressable segments and bounded draw count', () => {
     const { root, scene } = make(); scene.apply(performance(), 'high')
     const data = scene.inspect()
-    expect(data.stripCount).toBe(60); expect(data.ledSegments).toBe(720); expect(data.edgeLightCount).toBe(92)
+    expect(data.stripCount).toBe(60); expect(data.ledSegments).toBe(720); expect(data.edgeLightCount).toBe(228); expect(data.surfaceLightCount).toBe(2736); expect(data.structuralLightCount).toBe(112)
     expect(new Set(data.dimensions.map(d => d.width)).size).toBe(3)
     expect(new Set(data.dimensions.map(d => d.thickness)).size).toBe(3)
     expect(root.children).toHaveLength(8)
     const before = mesh(root, 'optical-metal-housings').instanceMatrix.array.slice()
     scene.apply(performance('counter-rotation', { 'strip-width': 2, 'strip-thickness': 2 }), 'high')
     expect(mesh(root, 'optical-metal-housings').instanceMatrix.array).not.toEqual(before)
-    scene.apply(performance('counter-rotation', { 'strip-count': 72 }), 'low'); expect(scene.inspect().stripCount).toBe(36)
+    scene.apply(performance('counter-rotation', { 'strip-count': 72 }), 'low'); expect(scene.inspect().stripCount).toBe(36); expect(scene.inspect().surfaceLightCount).toBe(1368)
     scene.dispose()
   })
   it('tiles six fully opaque platforms with different mechanisms and opens only on camera approach', () => {
     const { root, scene } = make()
     scene.apply(performance(), 'high')
-    expect(scene.inspect()).toMatchObject({ gateCount: 6, mechanicalLeaves: 26 })
+    expect(scene.inspect()).toMatchObject({ gateCount: 6, mechanicalLeaves: 60 })
     expect(new Set(scene.inspect().gateStyles).size).toBe(6)
     root.updateMatrixWorld(true)
     for (const definition of OPTICAL_GATES) {
@@ -78,6 +78,41 @@ describe('OPTICAL original Cinema 2.0 preset', () => {
     expect(opticalApproachOpening(9,1)).toBe(0)
     expect(opticalApproachOpening(1,1)).toBe(1)
     expect(manifest.parameters!.find(p => p.id === 'optical-kaleidoscope')!.defaultValue).toBe(0)
+    scene.dispose()
+  })
+  it('alternates the approved mechanisms with staggered release, synchronized drops and safe closure', () => {
+    expect(OPTICAL_GATES.map(g=>g.family)).toEqual(['shutter','torsion','shutter','torsion','shutter','torsion'])
+    for(const def of OPTICAL_GATES){
+      const quiet=def.polygons.map((_,i)=>opticalLeafOpening(def,i,.55,0,0))
+      const drop=def.polygons.map((_,i)=>opticalLeafOpening(def,i,.55,1,1))
+      expect(Math.max(...quiet)-Math.min(...quiet)).toBeGreaterThan(.1)
+      expect(Math.max(...drop)-Math.min(...drop)).toBeLessThan(Math.max(...quiet)-Math.min(...quiet))
+      expect(drop.every((v,i)=>v>=quiet[i]!)).toBe(true)
+      for(const [i] of def.polygons.entries()){
+        expect(opticalLeafOpening(def,i,0,1,1)).toBe(0)
+        expect(opticalLeafOpening(def,i,1,1,1)).toBe(1)
+      }
+    }
+    expect(opticalApproachOpening(-10,1)).toBe(0)
+    expect(opticalApproachOpening(-1,1)).toBe(1)
+    expect(opticalApproachOpening(7,1.4,7)).toBe(0)
+  })
+  it('keeps surface light banks attached and separates music lighting from structural motion lockoff', () => {
+    const {root,scene}=make()
+    const camera={position:[0,0,5] as const}
+    scene.apply(performance('sequential-chase',{}, {}, 0),'high',camera)
+    const banks=mesh(root,'optical-surface-addressable-banks'), bulkheads=mesh(root,'optical-bulkhead-lights')
+    const quiet=banks.instanceColor!.array.slice(), structure=bulkheads.instanceColor!.array.slice(), before=banks.instanceMatrix.array.slice()
+    scene.apply(performance('sequential-chase',{}, {build:1,drop:1,snare:1,phrase:1}, 0),'high',camera)
+    expect(banks.instanceColor!.array).not.toEqual(quiet)
+    expect(bulkheads.instanceColor!.array).not.toEqual(structure)
+    expect(banks.instanceMatrix.array).not.toEqual(before)
+    const moving=banks.instanceMatrix.array.slice()
+    scene.apply(performance('sequential-chase',{movement:0}, {}, 0),'high',camera)
+    expect(banks.instanceMatrix.array).toEqual(moving)
+    scene.apply(performance('sequential-chase',{movement:0}, {mid:1,high:1}, 12),'high',camera)
+    expect(banks.instanceMatrix.array).toEqual(moving)
+    expect(banks.instanceColor!.array).not.toEqual(quiet)
     scene.dispose()
   })
   it('streams successive gates and recycles them behind the camera, preserving close-only opening', () => {

@@ -10,7 +10,7 @@ export class OpticalPerformance {
   private readonly clock=new Cinema2BeatClock()
   private readonly resolver=new Cinema2PatternControlResolver<Cinema2AfterhoursTriggerId>()
   private readonly controller:Cinema2MainframePatternController<OpticalPattern>
-  private readonly auto=new Cinema2PatternAutoPerformance<OpticalPattern>({buildPattern:'mirror-fold',dropPattern:'radial-bloom',dropBeats:8,mood:{options:{calm:['radial-bloom','suspended-stillness','breathing-chamber'],driving:['counter-rotation','cross-sweep','sequential-chase'],tense:['helix','mirror-fold','breathing-chamber'],peak:['radial-bloom','counter-rotation','mirror-fold']}}})
+  private readonly auto=new Cinema2PatternAutoPerformance<OpticalPattern>({buildPattern:'sequential-chase',dropPattern:'counter-rotation',dropBeats:8,mood:{options:{calm:['radial-bloom','suspended-stillness','breathing-chamber'],driving:['counter-rotation','cross-sweep','sequential-chase'],tense:['helix','mirror-fold','breathing-chamber'],peak:['radial-bloom','counter-rotation','mirror-fold']}}})
   private identity='';private lastTime:number|null=null;private lastBeat:number|null=null;private lastPattern:OpticalPattern|null=null;private wasPlaying=false
   private lastTimestamp:number|null=null;private lastRevision:number|null=null;private lastAuto=false;private suppressEvent:string|null=null;private lastSavedChange=false;private lastSavedTrigger:Cinema2AfterhoursTriggerId='bar4'
   previousPattern:OpticalPattern='radial-bloom';patternBlend=1;private fromWeights:readonly number[]|undefined
