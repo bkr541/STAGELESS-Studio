@@ -60,6 +60,9 @@ interface Pod { root: Three.Group; cone: Three.Group; ring: number; angle: numbe
 /** Pods turn most of the way toward the front of their rail and level out the rail's tilt, so their drivers face the audience. */
 const POD_FACE_FRONT = .62, POD_SCALE = .85
 
+/** LED segment gain, so the strips run as hot as Mainframe's and Circuit Breaker's and their halos carry. */
+const ORBITAL_LED_GAIN = 1.8
+
 /** Overdrive's orbital chamber. Same contract as OverdriveScene: speakers, apply(look), dispose. */
 export class OverdriveOrbitalScene {
   private readonly group: Three.Group
@@ -320,7 +323,7 @@ export class OverdriveOrbitalScene {
       pod.root.rotation.set(-OVERDRIVE_ORBITAL_RINGS[pod.ring]!.tilt * Math.cos(along), -along * POD_FACE_FRONT, 0)
       pod.cone.position.z = Math.max(-.09, Math.min(.09, v.cone * .18 + vibration.axial)); pod.cone.rotation.set(vibration.tiltX, vibration.tiltY, 0); pod.cone.scale.set(vibration.scale, vibration.scale, 1)
       applyOverdriveDiaphragm(pod.cone, vibration.diaphragm)
-      color(pod.glow.emissive, l.colors.conduit); pod.glow.emissiveIntensity = v.relay * l.intensity * p[7] * 2.7
+      color(pod.glow.emissive, l.colors.conduit); pod.glow.emissiveIntensity = v.relay * l.intensity * p[7] * 2.7 * ORBITAL_LED_GAIN
     }
     color(this.metal.color, l.colors.metal); color(this.titanium.color, l.colors.titanium); color(this.carbon.color, l.colors.carbon); color(this.dark.color, l.colors.background); this.shellMaterial.color.copy(this.dark.color)
     const visibility = Math.min(1, l.intensity * p[7] * 1.5)
@@ -332,7 +335,7 @@ export class OverdriveOrbitalScene {
       const concealed = channel.zone === 'rear' || channel.zone === 'cavity' || channel.zone === 'panel'
       color(channel.material.emissive, channel.cyan ? l.colors.rim : channel.zone === 'core' ? l.colors.core : l.colors.conduit)
       channel.material.emissive.lerp(impact, Math.min(.28, l.snare * .18 + l.drop * .10))
-      channel.material.emissiveIntensity = overdriveLightingLevel(channel.zone, channel.sector, l, channel.track) * (concealed ? 3.4 : 5.6)
+      channel.material.emissiveIntensity = overdriveLightingLevel(channel.zone, channel.sector, l, channel.track) * (concealed ? 3.4 : 5.6) * ORBITAL_LED_GAIN
     }
     const gain = l.intensity * p[7], reveal = 1 - .57 * l.blackoutDepth * Math.min(1, l.reactorLighting), musicalGate = l.musical?.rest ? 0 : 1
     this.reactorLights.forEach((light, i) => { color(light.color, l.colors.core); light.intensity = quality === 'low' ? 0 : musicalGate * 60 * overdriveLightingLevel('rear', Math.floor(i * 2.5 + 1), l) * l.spill })

@@ -1,16 +1,30 @@
-/* The help search's results list. It is portaled to the page and fixed under the field, so no ancestor clips it. */
+/* The rail search's popover: the field and its results list. It is portaled to the page and floats in the centre of the window, over a
+   light dim, so no ancestor clips it. Its height is fixed so it does not jump as results appear. */
+.hs-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 11999;
+  background: rgba(2, 5, 7, 0.5);
+}
 .hs-panel {
   position: fixed;
   z-index: 12000;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(560px, calc(100vw - 48px));
+  height: min(480px, calc(100vh - 96px));
   box-sizing: border-box;
-  max-height: min(360px, calc(100vh - 80px));
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   border: 1px solid rgba(154, 178, 188, 0.14);
   border-radius: var(--radius-group);
   background: #0d1417;
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
 }
-.hs-list { margin: 0; padding: 4px 0; list-style: none; }
+.hs-field { flex: 0 0 auto; padding: 12px 14px 8px; }
+.hs-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 4px 0; list-style: none; }
 .hs-option {
   position: relative;
   display: flex;

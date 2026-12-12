@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useSharedAudio } from '../../context/AudioEngineContext'
+import { HelpSearch, useHelpSearchEntries } from './help/HelpSearch'
 import { HeaderNotificationsButton } from './shared/HeaderNotificationsButton'
 import type { AppPageId } from '../../stores/pageActivityStore'
 import { VyzualzProfileControl } from './shared/VyzualzProfileControl'
@@ -25,6 +26,7 @@ export function VyzualzSidebar(props: Props) {
   const engine = useSharedAudio()
   const showManagerUnavailable = engine.source === 'microphone'
   const asideRef = useRef<HTMLElement>(null)
+  const searchEntries = useHelpSearchEntries()
 
   // Keep the dock aligned and the notch centered on the actual selected button,
   // including Admin in the account area and after window-height changes.
@@ -62,6 +64,7 @@ export function VyzualzSidebar(props: Props) {
       showManagerUnavailable={showManagerUnavailable}
       isAdmin={isAdmin}
       utilityControls={props.utilityControls}
+      search={<HelpSearch entries={searchEntries} />}
       notifications={<HeaderNotificationsButton key={notificationPage} page={notificationPage} iconOnly className="az-sidebar-notifications" />}
       profile={<VyzualzProfileControl />}
     />

@@ -16,7 +16,10 @@ vi.mock('../../lib/adminAccess', () => ({ useAdminAccess: () => false, useAdminA
 
 vi.mock('../../stores/mediaStore', () => ({
   useMediaStore: (selector: (state: unknown) => unknown) => selector({
-    items: [{ id: 'media-1' }, { id: 'media-2' }],
+    items: [
+      { id: 'media-1', name: 'One', type: 'image', tags: [] },
+      { id: 'media-2', name: 'Two', type: 'video', tags: [] },
+    ],
     collections: [{ id: 'collection-1' }],
   }),
 }))
@@ -83,7 +86,8 @@ describe('MediaManagerView', () => {
     const header = container.querySelector('.fw-app-header-controls > .mmv-header')!
     expect(header.querySelector('.vz-header-brand-name')?.textContent).toBe('Media Manager')
     expect(header.querySelector('[aria-label="New Collection"]')).not.toBeNull()
-    expect(header.querySelector('.rv-header-search input')).not.toBeNull()
+    // Search now lives in the navigation rail, not the header.
+    expect(header.querySelector('.rv-header-search')).toBeNull()
   })
 
   it('renders a real management workspace without requiring a loaded track', () => {

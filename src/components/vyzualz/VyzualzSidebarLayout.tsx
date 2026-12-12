@@ -17,6 +17,8 @@ interface SidebarLayoutProps {
   isAdmin?: boolean
   asideRef?: Ref<HTMLElement>
   utilityControls?: ReactNode
+  /** The search icon, shown above the notifications bell. Optional so Layout Lab can render the rail without the app's stores. */
+  search?: ReactNode
   notifications: ReactNode
   profile: ReactNode
 }
@@ -24,7 +26,7 @@ interface SidebarLayoutProps {
 /** Store-free sidebar markup shared by the app and Layout Lab. */
 export function VyzualzSidebarLayout({
   isCollapsed, floating, appView, onAppViewChange, toggleCollapsed, showManagerUnavailable = false,
-  isAdmin = false, asideRef, utilityControls, notifications, profile, notched = false,
+  isAdmin = false, asideRef, utilityControls, search, notifications, profile, notched = false,
 }: SidebarLayoutProps) {
   const performanceManagerActive = appView === 'performanceManager'
   return (
@@ -148,6 +150,7 @@ export function VyzualzSidebarLayout({
         >
           <AppIcon kind="chevronRight" size={24} style={{ transform: isCollapsed ? undefined : 'rotate(180deg)' }} />
         </button>}
+        {search}
         {notifications}
         {isAdmin && <button
           type="button"

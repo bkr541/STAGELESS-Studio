@@ -34,7 +34,8 @@ export const LIMIT_BREAK_MUSICAL_AUTHORING: MusicalChoreographyAuthoring = {
   ],
 }
 
-const base = CINEMA2_OVERDRIVE_PRESET_MANIFEST
+// Overdrive's bloom passes are left out, so Limit Break renders as it did before they were added.
+const { render: _render, output: _output, ...base } = CINEMA2_OVERDRIVE_PRESET_MANIFEST
 const overriddenIds = new Map(Object.entries(LOOK).map(([name, value]) => [overdriveParameter(name) as string, value]))
 
 /**

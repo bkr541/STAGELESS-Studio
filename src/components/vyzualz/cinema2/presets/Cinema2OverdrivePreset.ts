@@ -4,7 +4,7 @@ import {
   type Cinema2ChoreographyActionId, type Cinema2ChoreographyContinuousSourcePath,
   type Cinema2ChoreographyRuleId, type Cinema2ChoreographyRuleManifest, type Cinema2DesignParentGroup,
   type Cinema2CameraId, type Cinema2EffectId, type Cinema2LightId, type Cinema2LayerId, type Cinema2MediaSlotId, type Cinema2ModuleId,
-  type Cinema2NativePresetManifest, type Cinema2ParameterId, type Cinema2ParameterManifest, type Cinema2PresetId,
+  type Cinema2NativePresetManifest, type Cinema2ParameterId, type Cinema2ParameterManifest, type Cinema2PresetId, type Cinema2RenderPassId, type Cinema2RenderSlotId, type Cinema2RenderTargetId,
   type Cinema2SceneNodeId,
 } from '../contracts/Cinema2NativePresetManifest'
 import { CINEMA2_CINEMATIC_FINISH_EFFECT_TYPE_ID } from '../effects/Cinema2CinematicFinishEffect'
@@ -81,7 +81,7 @@ const parameters: readonly Cinema2ParameterManifest[] = [
   slider('roughness','Metal Roughness','effects','Materials',1,.32,.12,.9,'Changes the metallic specular lobe.'),
   slider('reflection','Reflection','effects','Materials',2,.65,0,1.5,'Environment reflection intensity.'),
   slider('detail','Carbon Detail','effects','Materials',3,1,0,1,'Carbon-fiber texture visibility.'),
-  slider('bloom','Bloom','effects','Finish',1,.43,0,1.2,'HDR bloom around emissive components.'),
+  slider('bloom','Bloom','effects','Finish',1,1.05,0,1.2,'HDR bloom around emissive components.'),
   slider('finish','Cinematic Finish','effects','Finish',2,.66,0,1,'Mix of cinematic grading.'),
   ...Object.entries({background:'Background',metal:'Primary Metal',titanium:'Titanium',carbon:'Carbon Fiber',core:'Core Emission',conduit:'Energy Conduits',rim:'Rim / Cyan Light',accent:'Impact Accent'}).map(([key,label],i)=>swatch(key as keyof typeof OVERDRIVE_COLORS,label,i+1,`Color of ${label.toLowerCase()}.`)),
 ]
@@ -106,6 +106,12 @@ const event = (name: 'kick'|'snare'|'drop'|'beat'|'phrase',hold: number,release:
   actions:[{id:actionId(`pulse-${name}`),target:{kind:'module',ref:cinema2Ref(moduleId),property:name},operation:'envelope',
     value:1,envelope:{attack:.016,hold,release,unit:'seconds'},retrigger:'restart'}],
 })
+
+// Effects only run through render passes: the scene is drawn off screen, then the HDR bloom puts the LED halos on screen.
+const sceneTarget = cinema2StableId<Cinema2RenderTargetId>('overdrive-scene-target')
+const scenePass = cinema2StableId<Cinema2RenderPassId>('overdrive-scene-pass')
+const bloomPass = cinema2StableId<Cinema2RenderPassId>('overdrive-bloom-pass')
+const sceneColor = cinema2StableId<Cinema2RenderSlotId>('overdrive-scene-color')
 
 const manifest: Cinema2NativePresetManifest = {
   schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID,
@@ -167,11 +173,23 @@ const manifest: Cinema2NativePresetManifest = {
   environment: { backgroundColor: OVERDRIVE_COLORS.background, exposure: 1, controls: { backgroundColor: ref('background') } },
   effects: [
     { id: bloom, typeId: CINEMA2_HDR_BLOOM_EFFECT_TYPE_ID, version: 1, enabled: true, order: 0, scope: 'output',
-      parameters: { mix: 1, threshold: 1.18, knee: 0.32, intensity: 0.43, spread: 0.29, levels: 5, clampMax: 12, tint: [1, 1, 1, 1] },
+      parameters: { mix: 1, threshold: 1.1, knee: 0.3, intensity: 1.05, spread: 0.55, levels: 7, clampMax: 24, tint: [1, 1, 1, 1] },
       parameterBindings: { intensity: ref('bloom') } },
     { id: finish, typeId: CINEMA2_CINEMATIC_FINISH_EFFECT_TYPE_ID, version: 1, enabled: true, order: 1, scope: 'output',
       parameters: { mix: 0.66, toneMap: 1, exposure: 1.00, contrast: 1.12, saturation: 1.04, temperature: -.12, vignette: .19, vignetteSoftness: .72, grain: .012, aberration: 0 }, parameterBindings:{mix:ref('finish')} },
   ],
+  render: {
+    targets: [{ id: sceneTarget, ownership: 'transient', descriptor: { size: { kind: 'viewport' }, colorFormat: 'rgba16f', fallbackColorFormat: 'rgba8', depthFormat: 'depth24' } }],
+    passes: [
+      { id: scenePass, kind: 'scene', layers: [cinema2Ref(layer)], outputs: [
+        { id: sceneColor, target: cinema2Ref(sceneTarget), attachment: 'color' },
+        { id: cinema2StableId<Cinema2RenderSlotId>('overdrive-scene-depth'), target: cinema2Ref(sceneTarget), attachment: 'depth' }] },
+      { id: bloomPass, kind: 'fullscreen', dependsOn: [cinema2Ref(scenePass)], effect: cinema2Ref(bloom),
+        inputs: [{ id: cinema2StableId<Cinema2RenderSlotId>('overdrive-bloom-input'), source: { pass: cinema2Ref(scenePass), output: sceneColor }, attachment: 'color' }] },
+    ],
+    outputPass: cinema2Ref(bloomPass),
+  },
+  output: { renderPass: cinema2Ref(bloomPass), colorSpace: 'srgb', alphaMode: 'opaque' },
   choreography: { tempoSyncParameter: ref('bpm-sync'), rules: [
     route('energy', 'audio.features.overallEnergy', 'audio.features', 145),
     route('bass', 'audio.bands.bass', 'audio.bands', 95),

@@ -220,6 +220,7 @@
 }
 .az-sidebar-account > .az-sidebar-admin .nav-medallion { width: 38px; height: 38px; flex: 0 0 auto; }
 .az-sidebar.az-sidebar--collapsed .az-sidebar-account > .az-sidebar-admin { justify-content: center; padding: 4px 0; }
+.az-sidebar-account > .vsm-settings-btn.vz-header-status-chip.vz-header-chip.az-sidebar-search,
 .az-sidebar-account > .vsm-settings-btn.vz-header-status-chip.vz-header-chip.vz-header-notifications.az-sidebar-notifications {
   width: 38px;
   height: 38px;
@@ -229,12 +230,17 @@
   border-radius: 0;
   background: none;
   box-shadow: none;
+  /* Status chips are non-interactive by default; this one is a real button. */
+  pointer-events: auto;
+  cursor: pointer;
 }
+.az-sidebar-account .az-sidebar-search svg,
 .az-sidebar-account .az-sidebar-notifications svg {
   width: 24px;
   height: 24px;
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55));
 }
+.az-sidebar--collapsed .az-sidebar-search,
 .az-sidebar--collapsed .az-sidebar-notifications { align-self: center; }
 .az-sidebar-account .vz-header-avatar { width: 38px; height: 38px; }
 .vz-profile-control:focus-visible { outline: 1px solid var(--az-cyan); outline-offset: 3px; }

@@ -1,19 +1,16 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import { useAppCpuUsage } from '../../../native/useAppCpuUsage'
 import { recordHeaderCpu, recordHeaderRender } from '../../../stores/headerPerformanceHistory'
 import { HeaderPopoverReadout } from '../layout/HeaderPopoverReadout'
 import { QualityCpuPopoverBody, RenderPopoverBody } from '../layout/PerformanceReadouts'
 import { HealthReadout } from '../layout/HealthReadout'
 import { buildReactHeaderMetrics, headerRenderReading, type ReactHeaderQualityTier } from './ReactHeaderPerformanceStatus'
-import { HelpSearch } from '../help/HelpSearch'
-import { HELP_SEARCH_ENTRIES } from '../help/helpSearchEntries'
-import { useMediaSearchEntries } from '../help/mediaSearchEntries'
 import { ReactPersistenceStatus } from './ReactPersistenceStatus'
 import type { AppPageId } from '../../../stores/pageActivityStore'
 import type { HeaderSaveTone } from '../shared/HeaderSaveChip'
 
-/** Live readings arranged as Option E's paired editorial readouts (load/save, render, quality, health), preceded by the header search field.
- * The search field looks up help topics (placeholder content for now) and media library items by name, showing where Cinema failed to load a media item. */
+/** Live readings arranged as Option E's paired editorial readouts (load/save, render, quality, health).
+ * Search lives in the navigation rail (`HelpSearch`), not here. */
 export function ReactHeaderStatusCluster({ fps = 0, frameTimeMs, qualityTier, page = 'react', saveStatus }: {
   fps?: number
   frameTimeMs?: number | null
@@ -22,8 +19,6 @@ export function ReactHeaderStatusCluster({ fps = 0, frameTimeMs, qualityTier, pa
   saveStatus?: { label: string; tone: HeaderSaveTone }
 }) {
   const metrics = buildReactHeaderMetrics({ fps, frameTimeMs, qualityTier })
-  const mediaEntries = useMediaSearchEntries()
-  const searchEntries = useMemo(() => [...HELP_SEARCH_ENTRIES, ...mediaEntries], [mediaEntries])
   const cpu = useAppCpuUsage()
   const reading = headerRenderReading(fps, frameTimeMs)
   // The popovers' 30-second charts are fed here, while the header is mounted, whether or not a popover is open.
@@ -38,7 +33,6 @@ export function ReactHeaderStatusCluster({ fps = 0, frameTimeMs, qualityTier, pa
   const cpuText = cpu.status === 'ready' ? `${Math.round(cpu.usage.percent)}%` : cpu.status === 'measuring' ? '…' : '—'
   const cpuTitle = cpu.status === 'ready' ? `App CPU usage: ${cpu.usage.percent.toFixed(1)}% across ${cpu.usage.processCount} processes` : 'App CPU usage is only available in the desktop app'
   return <>
-    <HelpSearch entries={searchEntries} />
     <div className="rv-header-status" data-react-header-status>
       <ReactPersistenceStatus presentation="readout" page={page} saveStatus={saveStatus} />
       <HeaderPopoverReadout label="RENDER" readout="render" title={`${metrics.fps.title}; ${metrics.frameTime.title}`} ariaLabel={`Render performance. ${metrics.fps.title}; ${metrics.frameTime.title}. Open for the last 30 seconds.`}

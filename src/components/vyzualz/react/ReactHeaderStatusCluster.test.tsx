@@ -27,12 +27,11 @@ afterEach(async () => {
 })
 const render = () => act(async () => root.render(<ReactHeaderStatusCluster fps={67} frameTimeMs={15} qualityTier="high" />))
 describe('Option E React header readouts', () => {
-  it('places the header search field directly before the status group', async () => {
+  it('no longer carries the search field: search is the navigation rail icon', async () => {
     await render()
-    const search = container.querySelector('.rv-header-search')
-    expect(search?.querySelector('input[type="search"]')?.getAttribute('aria-label')).toBe('Search help')
-    expect(search?.querySelector('.dv-library-search-icon')).toBeNull()
-    expect(search?.nextElementSibling?.matches('[data-react-header-status]')).toBe(true)
+    expect(container.querySelector('.rv-header-search')).toBeNull()
+    expect(container.querySelector('input[type="search"]')).toBeNull()
+    expect(container.firstElementChild?.matches('[data-react-header-status]')).toBe(true)
   })
   it.each(['preset-manager', 'show-manager', 'lyric-manager', 'media-manager'] as const)('uses the same four readouts in %s', async page => {
     await act(async () => root.render(<VyzualzHeaderActions page={page} />))
