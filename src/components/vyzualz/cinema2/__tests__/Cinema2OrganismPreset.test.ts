@@ -6,7 +6,7 @@ import { cinema2NativePresetRegistry } from '../presets/Cinema2PresetRegistry'
 import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { validateCinema2PresetAuthoringConventions } from '../presets/Cinema2PresetAuthoring'
 import { withCinema2AutoCoverage, computeCinema2AutoCoverage } from '../presets/Cinema2AutoCoverage'
-import { ORGANISM_DEFAULTS, ORGANISM_PALETTE, ORGANISM_PATTERNS, organismBranchPoint, organismChildPoint, organismIllumination, organismLightPosition, type OrganismState } from '../modules/organism/Cinema2OrganismDomain'
+import { ORGANISM_DEFAULTS, ORGANISM_PALETTE, ORGANISM_PATTERNS, organismBranchPoint, organismChildPoint, organismIllumination, organismLightPosition, organismSectorPower, organismExtension, ORGANISM_ROOTSYSTEM, type OrganismState } from '../modules/organism/Cinema2OrganismDomain'
 import { OrganismSelection, type OrganismSelectionInput } from '../modules/organism/Cinema2OrganismPatterns'
 import { CINEMA2_AFTERHOURS_TRIGGER_IDS } from '../modules/Cinema2AfterhoursNativeModule'
 
@@ -42,13 +42,43 @@ describe('ORGANISM native review preset',()=>{
         const t=j/16
         for(const p of [organismBranchPoint(s,i,t),organismChildPoint(s,i,-1,t),organismChildPoint(s,i,1,t)]){
           expect(p.every(Number.isFinite)).toBe(true)
-          expect(Math.abs(p[0])<=6.2&&Math.abs(p[2])<=6.2&&p[1]>=-4.85&&p[1]<=5.5).toBe(true)
+          expect(Math.hypot(p[0],p[2])<=14.450001&&p[1]>=-5.72&&p[1]<=8.9).toBe(true)
           coords.push(...p)
         }
       }
       signatures.add(JSON.stringify([...coords,organismIllumination(s,2,.7),organismLightPosition(s,0)]))
     }
     expect(signatures.size).toBe(8)
+  })
+  it('spreads eight roots across the floor and raises four climbing limbs on build',()=>{
+    const calm={...state,values:{...state.values,reach:1.25}}
+    const build={...calm,pattern:'bloom' as const,previous:'bloom' as const,values:{...calm.values,buildAmount:1,subAmount:1,bassPressure:1,dropAccent:1}}
+    for(let i=0;i<12;i++){
+      const tip=organismBranchPoint(build,i,1)
+      expect(Math.hypot(tip[0],tip[2])).toBeGreaterThan(12)
+      if(i%3===0){expect(tip[1]).toBeGreaterThan(7);expect(tip[1]).toBeGreaterThanOrEqual(organismBranchPoint(calm,i,1)[1])}
+      else expect(tip[1]).toBeLessThan(ORGANISM_ROOTSYSTEM.floor+1)
+      for(const child of [-1,1] as const){
+        const anchor=organismBranchPoint(build,i,child===-1?1/3:2/3)
+        expect(organismChildPoint(build,i,child,0)).toEqual(anchor)
+      }
+    }
+  })
+  it('propagates floor charge toward the pylons and honors master intensity and silence',()=>{
+    const idle={...state,pattern:'dormancy' as const,previous:'dormancy' as const}
+    const build={...state,pattern:'bloom' as const,previous:'bloom' as const,values:{...state.values,buildAmount:1,overallEnergy:1,reach:1.25}}
+    expect(organismExtension(build,0)).toBeGreaterThan(organismExtension(idle,0))
+    expect(organismSectorPower(idle,0,.25)).toBeGreaterThan(organismSectorPower(idle,0,1))
+    expect(organismSectorPower(build,0,1)).toBeGreaterThan(organismSectorPower(idle,0,1))
+    expect(organismSectorPower({...build,silence:1},0,1)).toBeLessThan(organismSectorPower(build,0,1))
+    expect(organismSectorPower({...build,values:{...build.values,intensity:0}},0,1)).toBe(0)
+  })
+  it('keeps the approved elevated camera and mint reactor palette as authored defaults',()=>{
+    const camera=manifest.cameras![0]!
+    expect(camera.transform?.position).toEqual([7.5,4.4,10.5])
+    expect(camera.target).toEqual([0,-1.8,0])
+    expect(camera.fovDegrees).toBe(70)
+    expect(ORGANISM_PALETTE.strand).toEqual([.20,1,.67,1])
   })
   it('deduplicates eleven triggers, respects manual takeover and resets on source changes',()=>{
     for(const trigger of CINEMA2_AFTERHOURS_TRIGGER_IDS){

@@ -1,10 +1,12 @@
-# ORGANISM — Living geometric intelligence
+# ORGANISM — ROOTSYSTEM reactor
 
 ## Authored specification and acceptance boundary
 
-Native world-space, selectable first-party reference preset, inspired by the supplied shadow-chamber recording and the approved ORGANISM concept render. Mandatory: suspended non-humanoid neural sculpture, solid angular metal trusses with open negative space, a luminous core, breathing branched tendrils, multiple live geometry-derived shadow projections, curved charcoal chamber with ribs, wide/orbit/macro compositions. The concept's photographic texture, exact tendril positions and reflective floor are inspirational rather than pixel targets. No video, imported mesh, humanoid, full-screen shader or second audio clock.
+Native world-space reference preset, preserving the ORGANISM ID and all eight patterns. The approved ROOTSYSTEM study replaces the original narrow ribbed chamber with a twelve-facet reactor, a lowered luminous core, eight long floor roots, four climbing primary limbs and 24 attached lateral tendrils. Each root advances along an independently curved spline; structural junction spokes connect the tendrils at one-third and two-thirds of the primary path. The outer paths approach the spaces between pylons, and the centerlines remain inside the reactor. This is bounded procedural choreography, not a physics collision solver.
 
-One central cage and core, twelve primary branches with two child branches each, sixteen chamber bays, two independent moving near-field projection fixtures. Broad slow breathing at idle; growth and increasing interwoven light in builds; bounded expansion and strong shadows on drops; quieter branch movement and selective illumination on vocals. Standard 11 shared triggers, manual base pattern, temporary build/drop overrides only with Auto Performance, no persistence writes. Camera stays inside the room and uses the shared path/orbit rig with lockoff and a separate macro path. Shared effects: depth-aware haze, HDR bloom, cinematic finish. No separate UI or output path.
+Twelve power pylons have three emitter blocks and an upper blade each. Six capped floor power pedestals, 48 individually driven radial channel segments and 48 segmented circuit arcs trace the roots' progress. These 150 fixture channels use instanced emissive geometry; six fixed point lights supply nearby spill, with two real moving shadow projectors retained. The floor is shadow receiving and uses a translucent planar reflection capture at medium/high quality (512/768 square, one same-renderer capture; disabled on low or without float-color support). The default mint/steel palette, lowered core and elevated 70-degree oblique camera reproduce the approved study's design intent, not pixel-exact production parity. Existing user-saved palette/camera/width values are not overwritten.
+
+Standard eleven shared triggers, manual base pattern, temporary Auto Performance overrides and shared camera/effects remain. No separate renderer, audio detector, musical clock, media dependency or persistence writes.
 
 ## Authority / visible output map
 
@@ -23,14 +25,14 @@ One central cage and core, twelve primary branches with two child branches each,
 
 | Pattern | Native choreography |
 |---|---|
-| Respiration | Radial breathing; broad reach, gentle curling |
+| Respiration | Independent floor-root respiration and restrained climbing |
 | Synaptic | Short light pulses propagate from core to tip; more restrained motion |
-| Bloom | Child branches unfurl and fan outward; silhouette spreads |
-| Vortex | Long rotating spirals and asymmetric curl |
-| Pulse | Strong radial travelling expansion wave |
+| Bloom | Floor roots occupy the reactor while the four climbing branches unfurl |
+| Vortex | Long root paths with independent asymmetric curl |
+| Pulse | Travelling expansion and recoil along the rooted paths |
 | Entangle | Twisted branches cross in interleaved directions |
-| Colossus | Projection fixtures approach, broader shadows and widened organism |
-| Dormancy | Compact structure and subdued light with slow drift |
+| Colossus | Full reactor occupation, brighter conduits and broader projected shadows |
+| Dormancy | Retracted roots, dim outer circuits and slow drift |
 
 ## Musical mapping and ownership
 
@@ -42,9 +44,14 @@ Authored mood drives: reach 1.0, mood.build ×1.20 (runtime limit 1.25); growth 
 
 Use actual Cinema2Runtime and Inspector, not a detached demo. Review static camera, wide orbit, macro approach, all eight patterns, each control OFF/default/max, all 11 trigger options, manual takeover, duplicate trigger, play/pause/seek/loop, source replacement, Sync ON/OFF at non-reference BPM, calm/build/drop/vocal/silence, Auto ON/OFF and saved state, four parent groups and live values, resize 16:9/portrait, low/medium/high and re-entry. Record GPU and visual captures and inspect against the supplied concept. Do not promote to keeper until real production canvas and human visual acceptance pass.
 
-## Implementation validation record
+## Original implementation validation record (pre-ROOTSYSTEM)
 
 - Authoring validator and native compiler passed (both authored and shared Auto-covered manifest, no diagnostics); shared coverage reported no skipped targets.
 - Offline pure-domain checks passed for eight distinct bounded pattern signatures and all eleven shared trigger IDs, including duplicate, manual edit and reset handling. Tests were exercised with the existing source modules through the available TypeScript transpiler, not a GPU or mock canvas.
 - Added `Cinema2OrganismPreset.test.ts` and the actual production-runtime browser acceptance harness `scripts/run-cinema2-organism-browser.mjs`. With dependencies installed, run `npx vitest run src/components/vyzualz/cinema2/__tests__/Cinema2OrganismPreset.test.ts` and `node scripts/run-cinema2-organism-browser.mjs` (Playwright Chromium required). Browser captures go under `artifacts/cinema2-organism/acceptance/`.
 - The provided archive has no node_modules, and the package registry could not be reached (EAI_AGAIN). Full typecheck/build, Vitest, production WebGL captures, visual fidelity, performance, and human acceptance remain unverified. The preset stays a selectable reference, not a keeper. The two moving projectors illuminate opposite wall regions concurrently and sweep the circumference over time; this is not four simultaneous full-wall projectors. No shared engine or other preset behavior was intentionally changed.
+
+## ROOTSYSTEM change validation
+
+- Offline TypeScript strict checking of the morphology domain, syntax transpilation of the changed source/test files, native preset authoring/compiler and shared Auto Coverage checks passed. A deterministic standalone domain check sampled 123,840 primary/child centerline coordinates across all eight patterns and verified the chamber bounds, full-build floor/climbing reaches, exact branch attachment coordinates, fixture activation, silence, master intensity and selected trigger/override behavior.
+- Added Vitest regression cases for ROOTSYSTEM geometry, lighting and the approved camera/palette. Dependencies are absent in the supplied archive; the actual Vitest runner, full project typecheck/build, live audio, real production WebGL rendering, planar reflection compatibility, all-surface collision avoidance and GPU performance are not verified. Validate the production-runtime browser harness before promoting this reference to keeper.

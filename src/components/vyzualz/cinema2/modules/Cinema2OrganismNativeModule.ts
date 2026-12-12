@@ -5,19 +5,20 @@ import { Cinema2BeatClock } from './Cinema2BeatClock'
 import { CINEMA2_AFTERHOURS_TRIGGER_IDS, resolveCinema2AfterhoursTriggerEventIdentity, type Cinema2AfterhoursTriggerId } from './Cinema2AfterhoursNativeModule'
 import { ORGANISM_DEFAULTS, ORGANISM_PALETTE, ORGANISM_PATTERNS, clamp, type OrganismColor, type OrganismNumber, type OrganismPattern, type OrganismState } from './organism/Cinema2OrganismDomain'
 import { OrganismSelection } from './organism/Cinema2OrganismPatterns'
-import { Cinema2OrganismRenderer } from './organism/Cinema2OrganismRenderer'
+import { Cinema2OrganismRenderer, type OrganismReflectorClass } from './organism/Cinema2OrganismRenderer'
 import { loadCinema2ThreeLibrary, getLoadedCinema2ThreeLibrary, type Cinema2ThreeLibrary } from './three/Cinema2ThreeLibrary'
 
 export const CINEMA2_ORGANISM_NATIVE_MODULE_TYPE_ID=cinema2StableId<Cinema2ModuleTypeId>('organism-native')
 type Renderer=Pick<Cinema2OrganismRenderer,'draw'|'dispose'|'inspect'|'estimateGpuBytes'>
 export interface OrganismModuleInstance extends Cinema2ModuleInstance {inspect():Record<string,unknown>}
-export function createCinema2OrganismNativeModuleDefinition(createRenderer:(gl:WebGL2RenderingContext,library:Cinema2ThreeLibrary)=>Renderer=(gl,lib)=>new Cinema2OrganismRenderer(gl,lib),load=loadCinema2ThreeLibrary):Readonly<Cinema2ModuleTypeDefinition>{
+export function createCinema2OrganismNativeModuleDefinition(createRenderer:(gl:WebGL2RenderingContext,library:Cinema2ThreeLibrary,Reflector?:OrganismReflectorClass)=>Renderer=(gl,lib,Reflector)=>new Cinema2OrganismRenderer(gl,lib,Reflector),load=loadCinema2ThreeLibrary):Readonly<Cinema2ModuleTypeDefinition>{
   return Object.freeze<Cinema2ModuleTypeDefinition>({typeId:CINEMA2_ORGANISM_NATIVE_MODULE_TYPE_ID,version:1,create(context):OrganismModuleInstance{
     const clock=new Cinema2BeatClock(),selection=new OrganismSelection(),controls=new Cinema2PatternControlResolver<Cinema2AfterhoursTriggerId>()
     const seen=new Map<Cinema2AfterhoursTriggerId,string>(),diagnostics:Cinema2ModuleDiagnostic[]=[]
     const values={...ORGANISM_DEFAULTS} as OrganismState['values']
     const state:OrganismState={values,pattern:'respiration',previous:'respiration',transition:1,phase:0,motion:.8,flash:.28,silence:0,projectionPhase:0,palette:{...ORGANISM_PALETTE}}
     let selected={base:'respiration' as OrganismPattern,performing:'respiration' as OrganismPattern,previous:'respiration' as OrganismPattern,transition:1,overridden:false}
+    let reflector:OrganismReflectorClass|undefined,ready=false
     let renderer:Renderer|null=null,library=getLoadedCinema2ThreeLibrary(),loading=false,disposed=false,failed=false
     let priorTime:number|null=null,priorBeat=0,elapsed=0,identity='',priorPlaying=false,priorPublication:number|null=null,lastDrop:string|null=null,lastTimestamp:number|null=null
     const reset=()=>{clock.reset();selection.reset();controls.reset();seen.clear();priorBeat=elapsed=state.phase=state.projectionPhase=0;priorTime=null;priorPublication=null;lastDrop=null}
@@ -70,8 +71,8 @@ export function createCinema2OrganismNativeModuleDefinition(createRenderer:(gl:W
       priorTime=time;priorPlaying=playing;priorPublication=publication
     },dispose(){disposed=true;reset();renderer=null}},render:{providers:[{id:`${context.module.id}:organism-world`,moduleId:context.module.id,intent:'world',execute(exec){
       if(disposed||failed)return
-      if(!library){if(!loading){loading=true;void load().then(lib=>{if(!disposed)library=lib},error=>{if(!disposed)report(error)})}return}
-      if(!renderer)renderer=context.resources.acquire('organism:world:v1','Cinema2OrganismRenderer',gl=>createRenderer(gl,library!),r=>r.dispose())
+      if(!ready){if(!loading){loading=true;void Promise.all([library?Promise.resolve(library):load(),import('three/examples/jsm/objects/Reflector.js').then(m=>m.Reflector).catch(()=>undefined)]).then(([lib,reflection])=>{if(!disposed){library=lib;reflector=reflection;ready=true}},error=>{if(!disposed)report(error)})}return}
+      if(!renderer)renderer=context.resources.acquire('organism:world:rootsystem-v2','Cinema2OrganismRenderer',gl=>createRenderer(gl,library!,reflector),r=>r.dispose())
       renderer.draw(exec,state);context.resources.reportGpuBytes(renderer.estimateGpuBytes())
     }}]},getDiagnostics:()=>diagnostics,inspect:()=>({...controls.inspect(),basePattern:selected.base,performingPattern:selected.performing,previousPattern:selected.previous,transition:selected.transition,overridden:selected.overridden,phase:state.phase,projectionPhase:state.projectionPhase,beatLocked:clock.getState().locked,ready:!!renderer,...renderer?.inspect()})}
   }})
