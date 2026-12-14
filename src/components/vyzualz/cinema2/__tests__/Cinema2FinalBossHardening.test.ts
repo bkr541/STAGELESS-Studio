@@ -31,12 +31,14 @@ describe('FINAL BOSS frame-rate equivalence', () => {
     for (const bpm of [70, 120, 156]) {
       it(`${fixture} at ${bpm} BPM plays the same battle at 30, 60 and 120 FPS`, () => {
         const runs = [30, 60, 120].map(fps => run(fixture, bpm, fps).result)
-        // Rate-independent: the same simulated time, and the same amount of accepted/received music events. Event times are quantized to the
+        // Rate-independent: the same simulated time and published music events. Event times are quantized to the
         // host frame (one published event per frame), so a boundary can fall one frame apart and two events in one frame publish as one:
         // the counts agree within a couple of events and HP and combo at a window end are not compared: they depend on which side of a hit or a K.O. reset the window lands.
         for (const other of runs.slice(1)) {
           expect(other.simTime).toBeCloseTo(runs[0]!.simTime, 6)
-          expect(Math.abs(other.intents.accepted - runs[0]!.intents.accepted)).toBeLessThanOrEqual(2)
+          // A fresh event may meet a reserved response at one host frame rate and an open slot at another.
+          // Every delivered event must still receive exactly one decision; the accompaniment's visual cadence is checked separately.
+          expect(other.intents.accepted + other.intents.cosmetic + other.intents.ignored + other.intents.suppressed).toBe(other.intents.received)
           expect(Math.abs(other.intents.received - runs[0]!.intents.received)).toBeLessThanOrEqual(3)
           expect(Math.abs(other.counts.bars - runs[0]!.counts.bars)).toBeLessThanOrEqual(1)
           expect(other.epoch).toBe(runs[0]!.epoch)

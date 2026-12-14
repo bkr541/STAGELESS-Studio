@@ -64,7 +64,11 @@ uniform float u_bossScale;
 uniform vec2 u_shake;
 uniform float u_bob;
 uniform float u_lift;
+uniform float u_playerTravel;
+uniform vec2 u_bossOffset;
 uniform float u_charge;
+uniform float u_build;
+uniform float u_buildTime;
 uniform float u_recoil;
 uniform float u_beam;
 uniform float u_counter;
@@ -79,6 +83,9 @@ uniform float u_pillarLit;
 uniform float u_platformPulse;
 uniform vec3 u_proj0;
 uniform vec3 u_proj1;
+uniform vec4 u_shot0;
+uniform vec4 u_shot1;
+uniform vec4 u_shot2;
 uniform float u_armor;
 uniform float u_defeat;
 uniform vec2 u_nozzle;
@@ -343,11 +350,11 @@ void platform(inout vec3 col, vec2 a, float x0, float x1, float topY, float fron
 
 // ── Characters ────────────────────────────────────────────────────────────────────────────────────
 // The muzzle tip and the shield point come from the encounter snapshot (FinalBossCombat.finalBossSockets), not from this shader.
-vec2 bossCore() { return BOSS_CENTER; }
+vec2 bossCore() { return BOSS_CENTER + u_bossOffset * u_bossScale; }
 
 void player(inout vec3 col, vec2 a) {
   float s = u_playerScale;
-  vec2 origin = PLAYER_ORIGIN + vec2(0.0, -u_lift * s);
+  vec2 origin = PLAYER_ORIGIN + vec2(u_playerTravel, -u_lift) * s;
   vec2 p = (a - origin) / s;
   float aaLocal = aaw;
   vec3 cyan = u_player;
@@ -386,12 +393,12 @@ void player(inout vec3 col, vec2 a) {
 
 void bossBody(inout vec3 col, vec2 a) {
   float s = u_bossScale;
-  vec2 p = (a - BOSS_CENTER) / s;
+  vec2 p = (a - bossCore()) / s;
   vec3 dark = mix(u_bg, u_boss, 0.5);
   // Armor stage (0 full, 1 exposed, 2 critical) and defeat (0..1). A damaged boss burns hotter; a defeated one goes dark but stays recognizable.
   float armor = clamp(u_armor, 0.0, 2.0);
   float dft = clamp(u_defeat, 0.0, 1.0);
-  float glow = clamp(u_bossGlow + 0.14 * armor * (1.0 - dft), 0.0, 1.0);
+  float glow = clamp(u_bossGlow + u_build * 0.65 + 0.14 * armor * (1.0 - dft), 0.0, 1.0);
   // Armor plates orbit the hull; kicked outward by an impact, brightened by activity.
   for (int i = 0; i < 6; i++) {
     float fi = float(i);
@@ -453,10 +460,18 @@ void beamEffect(inout vec3 col, vec2 a, vec2 from, vec2 to, float amount, vec3 b
   float along = dot(rel, dir);
   float t = clamp(along / len, 0.0, 1.0);
   float across = length(rel - dir * clamp(along, 0.0, len));
-  float width = mix(2.2, 11.0, u_beamWidth) * amount * mix(1.0, 0.62, t);
+  float width = mix(4.0, 16.0, u_beamWidth) * amount * mix(1.0, 0.62, t);
   float bright = 0.55 + u_intensity * 0.45;
   paintA(col, across - width * 1.7, bodyColor, 0.9 * bright);
   paintA(col, across - width * 0.7, coreColor, bright);
+  // A travelling energy packet and a flared cannon discharge make each short shot read as a blast.
+  float packet = fract(t - u_time * 3.5);
+  float pulseWidth = width * (1.3 + 1.7 * (1.0 - smoothstep(0.0, 0.14, packet)));
+  float segment = step(0.0, along) * step(along, len);
+  paintA(col, across - pulseWidth, bodyColor, segment * 0.55 * bright);
+  float flare = length(vec2(along * 0.55, dot(rel, vec2(-dir.y, dir.x))));
+  paintA(col, flare - (18.0 + width * 1.5), bodyColor, 0.75 * min(amount, 1.0));
+  paintA(col, flare - (8.0 + width * 0.7), coreColor, bright * min(amount, 1.0));
   col += bodyColor * 0.55 * u_glow * amount * glowAt(across, width * 5.0 + 8.0) * (0.3 + u_intensity * 0.7);
   // Short speed dashes travelling beside the beam.
   float lane = abs(across - width * 3.2);
@@ -483,12 +498,11 @@ void ringEffect(inout vec3 col, vec2 a, vec2 c, float progress, vec3 ringColor, 
   }
 }
 
-void diamond(inout vec3 col, vec2 a, vec2 from, vec2 to, float progress, float lane, vec3 c) {
+void diamond(inout vec3 col, vec2 a, vec2 pos, vec2 to, float progress, vec3 c) {
   if (progress < 0.0 || progress > 1.0) return;
-  vec2 dir = normalize(to - from);
+  vec2 dir = normalize(to - pos);
   vec2 perp = vec2(-dir.y, dir.x);
   float e = progress * progress * (3.0 - 2.0 * progress);
-  vec2 pos = mix(from, to, e) + perp * lane * sin(progress * PI) * 34.0;
   vec2 q = a - pos;
   q = vec2(dot(q, dir), dot(q, perp));
   float trail = sdSeg(q, vec2(-70.0 * (0.4 + e) * u_trail, 0.0), vec2(-6.0, 0.0)) - 2.4;
@@ -659,22 +673,41 @@ void main() {
   vec3 beamBody = mix(u_player, vec3(1.0), 0.18);
   vec3 beamCore = vec3(0.95, 1.0, 1.0);
   // Diamonds fly the same route as the beam, each on its own lane.
-  for (int i = 0; i < 3; i++) {
-    diamond(col, a, socket, core, u_proj0[i], float(i) - 1.0, u_player);
-    diamond(col, a, socket, core, u_proj1[i], float(i) - 1.0 + 0.5, u_player);
-  }
+  diamond(col, a, u_shot0.xy, core, u_proj0.x, u_player);
+  diamond(col, a, u_shot0.zw, core, u_proj0.y, u_player);
+  diamond(col, a, u_shot1.xy, core, u_proj0.z, u_player);
+  diamond(col, a, u_shot1.zw, core, u_proj1.x, u_player);
+  diamond(col, a, u_shot2.xy, core, u_proj1.y, u_player);
+  diamond(col, a, u_shot2.zw, core, u_proj1.z, u_player);
   beamEffect(col, a, socket, core + BEAM_END, u_beam, beamBody, beamCore);
   // Charge halo at the nozzle.
   float nozzle = length(a - socket);
   col += u_player * u_charge * u_glow * 1.4 * glowAt(nozzle, 30.0) * (0.3 + u_intensity * 0.7);
   paintA(col, abs(nozzle - mix(8.0, 26.0, u_charge)) - 1.6, beamBody, u_charge * 0.9 * step(0.001, u_charge));
+  // A build gathers energy into both weapons: an expanding charge field, converging motes and filling arena rails.
+  // The ramp comes from the authoritative section progress (including Rekordbox UP), independently of Auto Performance.
+  if (u_build > 0.001) {
+    float radius = mix(28.0, 82.0, u_build);
+    paintA(col, abs(nozzle - radius) - (1.8 + u_build * 2.0), u_player, u_build * 0.85);
+    paintA(col, abs(length(a - core) - radius * 1.4) - 2.4, u_boss, u_build * 0.65);
+    for (int i = 0; i < 10; i++) {
+      float fi = float(i);
+      float angle = fi * 2.0 * PI / 10.0 + u_buildTime * (1.0 + u_build * 3.0);
+      float reach = radius * (1.0 - fract(fi * 0.17 + u_buildTime * 0.7));
+      vec2 orbit = vec2(cos(angle), sin(angle)) * reach;
+      paintA(col, length(a - socket - orbit) - (2.0 + u_build * 3.5), beamBody, u_build * 0.9);
+      paintA(col, length(a - core + orbit * 1.4) - (2.0 + u_build * 3.0), u_impact, u_build * 0.8);
+    }
+    float rail = sdSeg(a, vec2(123.0, 700.0), vec2(mix(123.0, 630.0, u_build), 700.0)) - 3.0;
+    paintA(col, rail, u_player, u_build * 0.9);
+  }
   ringEffect(col, a, core, u_ring, mix(u_player, vec3(1.0), 0.5), u_impact);
   // Counter: a red beam from the opened core to the player's shield, with its ring and shield arcs.
   vec2 shieldPoint = u_shield;
   vec3 counterBody = mix(u_boss, vec3(1.0, 0.55, 0.5), 0.35);
   beamEffect(col, a, core + COUNTER_ORIGIN, shieldPoint, u_counter, counterBody, vec3(1.0, 0.94, 0.9));
   float shield = clamp(u_counter + (u_counterRing >= 0.0 ? 1.0 - u_counterRing : 0.0), 0.0, 1.0);
-  vec2 sp = a - (PLAYER_ORIGIN + vec2(20.0, -66.0 - u_lift) * u_playerScale);
+  vec2 sp = a - (PLAYER_ORIGIN + vec2(20.0 + u_playerTravel, -66.0 - u_lift) * u_playerScale);
   float sr = length(sp);
   float sAng = abs(atan(sp.y, sp.x));
   for (int k = 0; k < 2; k++) paintA(col, abs(sr - (112.0 + float(k) * 14.0) * u_playerScale) - 2.2, u_player, step(sAng, 0.62) * shield * (k == 0 ? 0.95 : 0.55));
@@ -697,6 +730,8 @@ const FINAL_BOSS_UNIFORMS = [
   'u_playerScale', 'u_bossScale', 'u_shake', 'u_bob', 'u_lift', 'u_charge', 'u_recoil', 'u_beam', 'u_counter', 'u_ring', 'u_counterRing',
   'u_bossGlow', 'u_plateGlow', 'u_plateKick', 'u_plateAngle', 'u_plateWobble', 'u_pillarLit', 'u_platformPulse', 'u_proj0', 'u_proj1',
   'u_armor', 'u_defeat', 'u_nozzle', 'u_shield',
+  'u_playerTravel', 'u_bossOffset', 'u_shot0', 'u_shot1', 'u_shot2',
+  'u_build', 'u_buildTime',
   'u_arenaScale', 'u_flash', 'u_trail', 'u_trace', 'u_drift', 'u_sweep', 'u_ui', 'u_hud', 'u_hud2', 'u_comboA', 'u_comboG',
   'u_hPlate', 'u_hText', 'u_hShadow', 'u_hFill', 'u_hDelay', 'u_hCharge', 'u_hCombo', 'u_wHit', 'u_wShield', 'u_wCombo', 'u_wCritical', 'u_wKo',
   ...Array.from({ length: LABEL_SLOTS }, (_, index) => [`u_lA${index}`, `u_lB${index}`, `u_lG${index}`]).flat(),
@@ -759,7 +794,11 @@ export function setFinalBossUniforms(program: ShaderProgram, input: FinalBossFra
   setHud(program, view)
   program.setFloat('u_bob', pose.bob)
   program.setFloat('u_lift', pose.lift)
+  program.setFloat('u_playerTravel', pose.playerTravel)
+  program.setVec2('u_bossOffset', pose.bossOffsetX, pose.bossOffsetY)
   program.setFloat('u_charge', Math.max(pose.charge, input.buildCharge ?? 0))
+  program.setFloat('u_build', input.buildCharge ?? 0)
+  program.setFloat('u_buildTime', input.ambientSec * (controls.motionSafety === 'lockoff' ? 0 : controls.motionSafety === 'reduced' ? 0.35 : 1))
   program.setFloat('u_recoil', pose.recoil)
   program.setFloat('u_beam', pose.beam)
   program.setFloat('u_counter', pose.counter)
@@ -775,6 +814,10 @@ export function setFinalBossUniforms(program: ShaderProgram, input: FinalBossFra
   const projectile = (index: number) => pose.projectiles[index] ?? -1
   program.setVec3('u_proj0', projectile(0), projectile(1), projectile(2))
   program.setVec3('u_proj1', projectile(3), projectile(4), projectile(5))
+  for (let index = 0; index < 3; index += 1) {
+    const offset = index * 4
+    program.setVec4(`u_shot${index}`, pose.projectilePositions[offset]!, pose.projectilePositions[offset + 1]!, pose.projectilePositions[offset + 2]!, pose.projectilePositions[offset + 3]!)
+  }
   program.setFloat('u_armor', pose.armor)
   program.setFloat('u_defeat', pose.defeat)
   program.setVec2('u_nozzle', pose.nozzleX, pose.nozzleY)

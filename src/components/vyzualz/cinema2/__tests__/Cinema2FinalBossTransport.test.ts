@@ -164,7 +164,8 @@ describe('FINAL BOSS module with transport', () => {
     expect(seeked.log.at(-1)!.reason).toMatch(/seek|changed/)
     // The kick that was on screen at the new position is not an attack: nothing was queued for it and HP is untouched.
     expect(seeked.log.filter(entry => entry.kind === 'kick')).toHaveLength(hurt.log.filter(entry => entry.kind === 'kick').length)
-    for (let index = 0; index < 90; index++) h.frame('verse')
+    // Verify suppression before the new score is due, rather than expecting a live battle to stay idle indefinitely.
+    for (let index = 0; index < 12; index++) h.frame('verse')
     expect(h.instance.inspect()).toMatchObject({ bossHp: 100, intents: { accepted: hurt.intents.accepted } })
     // The next distinct kick is a real one.
     h.frame('kick'); expect(h.instance.inspect().log.at(-1)).toMatchObject({ kind: 'kick', outcome: 'accepted' })
@@ -208,7 +209,7 @@ describe('FINAL BOSS module with transport', () => {
     expect(ignored.intents.accepted).toBe(before.intents.accepted)
     expect(ignored.simTime).toBeGreaterThan(before.simTime)
     expect(ignored.epoch).toBe(before.epoch)
-    play(h, 40)
+    play(h, 20)
     expect(h.frame('kick').log.at(-1)).toMatchObject({ kind: 'kick', outcome: 'accepted' })
   })
 

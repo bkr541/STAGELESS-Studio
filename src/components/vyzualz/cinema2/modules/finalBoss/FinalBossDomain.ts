@@ -61,6 +61,10 @@ export interface FinalBossPose {
   /** Body bob and whole-robot hop, in art units (negative is up). Already scaled by Motion. */
   readonly bob: number
   readonly lift: number
+  /** Platform travel and boss hover/recoil in art units, already scaled by Motion. */
+  readonly playerTravel: number
+  readonly bossOffsetX: number
+  readonly bossOffsetY: number
   /** 0..1 nozzle charge, cannon recoil and the strength of the player beam (up to 1.6 for a critical) and the boss counter beam. */
   readonly charge: number
   readonly recoil: number
@@ -82,6 +86,8 @@ export interface FinalBossPose {
   readonly platformPulse: number
   /** Progress 0..1 of each diamond lane along its path, or -1 when the lane is empty. */
   readonly projectiles: readonly number[]
+  /** Actual simulated diamond positions (x/y per lane), so moving characters cannot drag an airborne shot. */
+  readonly projectilePositions: Float32Array
   /** Decaying impact energy 0..1, used for the bounded screen shake. */
   readonly impact: number
   /** Decaying 0..1 strike light after the flash budget and the Impact Flash control: it drives the glow of the core, the plates and the pillars only, never a motion. */
@@ -99,9 +105,10 @@ export interface FinalBossPose {
 }
 
 export const FINAL_BOSS_NEUTRAL_POSE: FinalBossPose = {
-  bob: 0, lift: 0, charge: 0, recoil: 0, beam: 0, counter: 0, ring: -1, counterRing: -1,
+  bob: 0, lift: 0, playerTravel: 0, bossOffsetX: 0, bossOffsetY: 0, charge: 0, recoil: 0, beam: 0, counter: 0, ring: -1, counterRing: -1,
   bossGlow: 0, plateGlow: 0, plateKick: 0, plateAngle: 0, plateWobble: 0, pillarLit: 0, platformPulse: 0,
   projectiles: Object.freeze(new Array<number>(FINAL_BOSS_MAX_PROJECTILES).fill(-1)), impact: 0, light: 0, armor: 0, defeat: 0,
+  projectilePositions: new Float32Array(FINAL_BOSS_MAX_PROJECTILES * 2),
   nozzleX: 433, nozzleY: 618, shieldX: 445, shieldY: 610,
   particles: new Float32Array(FINAL_BOSS_MAX_PARTICLES * 4),
 }

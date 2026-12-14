@@ -36,6 +36,39 @@ function cycle(volley = 0.5): FinalBossCommand[] {
 }
 
 describe('FINAL BOSS encounter: one attack at a time', () => {
+  it('jumps and travels on music accents without inventing attacks or damage, with sockets attached', () => {
+    const encounter = new FinalBossEncounter()
+    encounter.cosmetic('downbeat', 1, LAYOUT)
+    const { pose, sockets, bossHp, combo } = settle(encounter, 0.2)
+    expect(pose.lift).toBeGreaterThan(45)
+    expect(pose.playerTravel).toBeGreaterThan(10)
+    expect(Math.abs(pose.bossOffsetY)).toBeGreaterThan(5)
+    expect(sockets.nozzle.x).toBeCloseTo(433 + pose.playerTravel - pose.recoil * 8)
+    expect(sockets.nozzle.y).toBeCloseTo(618 - pose.lift - pose.bob * 0.6)
+    expect(sockets.bossCore.x).toBeCloseTo(1167 + pose.bossOffsetX)
+    expect(sockets.bossCore.y).toBeCloseTo(440 + pose.bossOffsetY)
+    expect(bossHp).toBe(100)
+    expect(combo).toBe(0)
+    expect(pose.beam).toBe(0)
+    const still = encounter.snapshot({ ...LAYOUT, motion: 0 }).pose
+    expect([still.lift, still.playerTravel, still.bossOffsetX, still.bossOffsetY].every(value => value === 0)).toBe(true)
+  })
+
+  it('keeps player and counter blasts readable after the damage window without another impact', () => {
+    for (const kind of ['player-beam', 'boss-counter'] as const) {
+      const encounter = new FinalBossEncounter()
+      const snapshot = play(encounter, [cmd('blast', kind, 0)], 0.32, fps(120))
+      expect(kind === 'player-beam' ? snapshot.pose.beam : snapshot.pose.counter).toBeGreaterThan(0.3)
+      expect(snapshot.bossHp).toBe(kind === 'player-beam' ? 92 : 100)
+      expect(encounter.drainImpacts()).toHaveLength(1)
+      expect(snapshot.pose.lift).toBeGreaterThan(10)
+      const settled = settle(encounter, 0.8)
+      expect(settled.pose.beam).toBe(0)
+      expect(settled.pose.counter).toBe(0)
+      expect(encounter.drainImpacts()).toHaveLength(0)
+    }
+  })
+
   it('starts ready, at full health, with no combo and nothing in flight', () => {
     const encounter = new FinalBossEncounter()
     const snapshot = encounter.snapshot(LAYOUT)
@@ -206,7 +239,7 @@ describe('FINAL BOSS encounter: frame-rate equivalence and determinism', () => {
       expect(snapshot.phase).toBe(base.phase); expect(snapshot.epoch).toBe(base.epoch); expect(snapshot.lastImpactId).toBe(base.lastImpactId)
       expect(snapshot.simTime).toBeCloseTo(base.simTime, 9)
       expect(snapshot.sockets.nozzle.x).toBeCloseTo(base.sockets.nozzle.x, 6); expect(snapshot.sockets.nozzle.y).toBeCloseTo(base.sockets.nozzle.y, 6)
-      for (const key of ['bob', 'lift', 'recoil', 'charge', 'beam', 'plateKick', 'plateAngle', 'bossGlow', 'defeat'] as const) expect(snapshot.pose[key]).toBeCloseTo(base.pose[key] as number, 6)
+      for (const key of ['bob', 'lift', 'playerTravel', 'bossOffsetX', 'bossOffsetY', 'recoil', 'charge', 'beam', 'plateKick', 'plateAngle', 'bossGlow', 'defeat'] as const) expect(snapshot.pose[key]).toBeCloseTo(base.pose[key] as number, 6)
     }
   })
 

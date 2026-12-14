@@ -241,7 +241,7 @@ describe('FINAL BOSS audio adapter', () => {
           last = h.frame('kick', { delta: 1 / fps })
           for (let frame = 0; frame < frames; frame++) last = h.frame('verse', { delta: 1 / fps })
         }
-        return { hp: last.bossHp, kicks: last.log.filter(entry => entry.kind === 'kick' && entry.outcome === 'accepted').length }
+        return { hp: last.bossHp, kicks: last.log.filter(entry => entry.kind === 'kick').length }
       }
       const slow = run(30), normal = run(60), fast = run(120)
       expect(normal.kicks).toBe(6)

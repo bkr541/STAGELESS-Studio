@@ -25,6 +25,8 @@ const STEP_MS = 100
 let timestamp = 0, targetMs = 0, wantCapture: ((png: string) => void) | null = null
 // Synthetic music source. `queued` profiles are published one per visual frame, then the fixture returns to a steady playing frame.
 let sourcePresent = false, paused = false, musicTime = 0, sequence = 0, trackId = 'final-boss-review', bpmSync = true, level = 0.6
+let importedSection: { type: 'build' | 'drop' | 'verse'; label: string; startSec: number; endSec: number } | null = null
+let rhythmEvents = true
 const queued: BlockshiftAudioProfile[] = []
 let published: MusicIntelligenceFrame = DEFAULT_MI_FRAME, lastKey = ''
 const audio = new Cinema2AudioIntelligenceBridge({
@@ -34,7 +36,12 @@ const audio = new Cinema2AudioIntelligenceBridge({
     if (key !== lastKey) {
       const profile = queued.shift() ?? (level > 0 ? 'verse' : 'silence')
       const frame = blockshiftAudioFixture(profile, musicTime, ++sequence, trackId)
-      published = { ...frame, energy: { ...frame.energy, instant: profile === 'silence' ? 0 : Math.max(level, frame.energy.instant) } }
+      published = {
+        ...frame,
+        capabilities: { ...frame.capabilities!, rhythmEvents },
+        energy: { ...frame.energy, instant: profile === 'silence' ? 0 : Math.max(level, frame.energy.instant) },
+        section: importedSection ? { ...frame.section, ...importedSection, source: 'rekordbox', progress: Math.max(0, Math.min(1, (musicTime - importedSection.startSec) / (importedSection.endSec - importedSection.startSec))) } : frame.section,
+      }
       lastKey = key
     }
     return published
@@ -91,13 +98,15 @@ const api = {
     refresh(); await api.settle()
   },
   /** Music source control. `profile` events are published on consecutive visual frames (one per 100 ms virtual step). */
-  music(options: { active?: boolean; paused?: boolean; track?: string; level?: number; bpmSync?: boolean; seek?: number }) {
+  music(options: { active?: boolean; paused?: boolean; track?: string; level?: number; bpmSync?: boolean; seek?: number; rhythmEvents?: boolean; section?: typeof importedSection }) {
     if (options.active !== undefined) sourcePresent = options.active
     if (options.paused !== undefined) paused = options.paused
     if (options.track !== undefined) trackId = options.track
     if (options.level !== undefined) level = options.level
     if (options.bpmSync !== undefined) bpmSync = options.bpmSync
     if (options.seek !== undefined) musicTime = options.seek
+    if (options.rhythmEvents !== undefined) rhythmEvents = options.rhythmEvents
+    if (options.section !== undefined) importedSection = options.section
     return { sourcePresent, paused, trackId, musicTime }
   },
   play(...profiles: BlockshiftAudioProfile[]) { queued.push(...profiles) },

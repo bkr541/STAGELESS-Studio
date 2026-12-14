@@ -29,6 +29,9 @@ export interface FinalBossFrameOptions {
   readonly level?: number
   /** The tempo of the published grid and the host transport; it holds for the following frames. Default 120. */
   readonly bpm?: number
+  /** Imported beat-grid playback can lack live kick/snare detections. */
+  readonly rhythmEvents?: boolean
+  readonly section?: { type: 'build' | 'drop' | 'verse'; label: string; startSec: number; endSec: number }
 }
 
 /**
@@ -87,8 +90,13 @@ export function finalBossHarness(initial: Readonly<Record<string, number | strin
       const beats = time * bpm / 60
       source = {
         ...source,
+        capabilities: { ...source.capabilities!, rhythmEvents: options.rhythmEvents ?? true },
         energy: { ...source.energy, instant: level },
         rhythm: { ...source.rhythm, bpm, beatIndex: Math.floor(beats), beatPhase: beats % 1, beatInBar: Math.floor(beats) % 4, barIndex: Math.floor(beats / 4) },
+      }
+      if (options.section) source = {
+        ...source,
+        section: { ...source.section, ...options.section, source: 'rekordbox', progress: Math.max(0, Math.min(1, (time - options.section.startSec) / (options.section.endSec - options.section.startSec))) },
       }
     } else source = { ...source, timeSec: time }
     sequence += 1

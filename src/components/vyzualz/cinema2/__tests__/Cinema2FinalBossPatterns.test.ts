@@ -154,7 +154,8 @@ describe('FINAL BOSS patterns', () => {
       const h = finalBossHarness()
       h.frame('verse')
       h.frame('drop'); h.frame('verse'); h.frame('drop', { time: h.time + 0.2 })
-      for (let index = 0; index < 90; index += 1) h.frame('verse')
+      // Observe the drop's damage before the accompaniment begins another player exchange.
+      for (let index = 0; index < 20; index += 1) h.frame('verse')
       const inspection = h.instance.inspect()
       const drops = inspection.log.filter(entry => entry.kind === 'drop')
       expect(drops.filter(entry => entry.outcome === 'accepted').length).toBe(1)

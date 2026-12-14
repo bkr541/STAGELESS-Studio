@@ -141,7 +141,7 @@ export const FINAL_BOSS_COORDINATOR = Object.freeze({
   minDropGapSec: 1,
   defeatedHoldSec: 1.2,
   /** After a K.O. the reset waits for a safe boundary (a beat, bar or phrase); with none (no grid, a sparse track) it waits at most this long. */
-  defeatedMaxHoldSec: 8,
+  defeatedMaxHoldSec: 2,
   /** A snare's counter stays answerable by a Counterattack kick for this long. */
   answerWindowSec: 4,
   /** In a rest (low energy for a while) the gaps between attacks are stretched by this factor: only sparse attacks. */

@@ -24,6 +24,7 @@ import {
   type FinalBossSignals,
 } from './finalBoss/FinalBossAudio'
 import { FinalBossPerformance, type FinalBossPatternState } from './finalBoss/FinalBossPerformance'
+import { FinalBossBattleDirector, resolveFinalBossBuild } from './finalBoss/FinalBossBattleDirector'
 import { FINAL_BOSS_NEUTRAL_STANCE, FINAL_BOSS_PATTERN_POLICIES } from './finalBoss/FinalBossPatterns'
 import { FinalBossProgression, type FinalBossProgressionView } from './finalBoss/FinalBossProgression'
 import { FINAL_BOSS_MAX_CATCH_UP_SEC, type FinalBossImpactEvent, type FinalBossLayout } from './finalBoss/FinalBossCombat'
@@ -101,6 +102,7 @@ export interface FinalBossModuleInspection {
   readonly counts: { readonly bars: number; readonly phrases: number; readonly sections: number; readonly rateLimited: number }
   readonly log: readonly FinalBossIntentLogEntry[]
   readonly signals: FinalBossSignals
+  readonly buildCharge: number
   /** Saved and effective pattern, trigger and override; null with no music source. */
   readonly pattern: Readonly<FinalBossPatternState> | null
   readonly progression: Readonly<FinalBossProgressionView> | null
@@ -140,7 +142,7 @@ export interface FinalBossTraceEntry {
 }
 export interface FinalBossModuleInstance extends Cinema2ModuleInstance { inspect(): FinalBossModuleInspection }
 
-const layoutOf = (controls: FinalBossControls): FinalBossLayout => ({ playerScale: controls.playerScale, bossScale: controls.bossScale, motion: controls.motion })
+const layoutOf = (controls: FinalBossControls): FinalBossLayout => ({ playerScale: controls.playerScale, bossScale: controls.bossScale, motion: controls.motion * FINAL_BOSS_SAFETY_FACTORS[controls.motionSafety].motion })
 
 function validate(module: Readonly<Cinema2ModuleManifest>): readonly Cinema2ModuleDiagnostic[] {
   const diagnostics: Cinema2ModuleDiagnostic[] = []
@@ -162,6 +164,7 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
     const guard = new FinalBossTransportGuard()
     const queue = new FinalBossIntentQueue()
     const coordinator = new FinalBossMusicCoordinator()
+    const battle = new FinalBossBattleDirector()
     const performance = new FinalBossPerformance()
     const progression = new FinalBossProgression()
     const trace: FinalBossTraceEntry[] = []
@@ -279,6 +282,7 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
             epoch += 1
             queue.clear()
             coordinator.reset()
+            battle.reset()
             performance.reset()
             progression.reset()
             beatClock.reset()
@@ -304,7 +308,10 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
           const gridAllowed = parameters.get('bpmSync') !== false && frame.transport?.bpmSync !== false
           const accepting = view.mode === 'live' && controls.musicReactivity > 0
           signals = readFinalBossSignals(name => parameters.get(name), controls.musicReactivity, view.mode === 'live')
-          look = applyFinalBossLook(controls, signals)
+          const build = controls.musicReactivity <= 0 ? 0 : view.mode === 'paused' ? look?.buildCharge ?? 0 : resolveFinalBossBuild(frame, signals, controls.musicReactivity, view.mode === 'live')
+          look = { ...applyFinalBossLook(controls, signals), buildCharge: build }
+          if (view.resumed) battle.reset()
+          battle.updateBuild(frame, accepting)
 
           // Beat-locked background motion (the fans): the shared beat clock follows the grid while BPM Sync is on, otherwise it free-runs.
           const running = view.mode !== 'paused'
@@ -340,6 +347,9 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
 
           const intents = [...queue.drain(epoch)].sort((a, b) => INTENT_ORDER.indexOf(a.kind) - INTENT_ORDER.indexOf(b.kind))
           const commands: FinalBossCommand[] = []
+          const combat = live.combatState()
+          let scored = battle.plan({ view: { ...combat, simTime: live.simTime, epoch: live.currentEpoch }, beat: beatState.beats, live: accepting && !view.reset && !view.resumed, rest, build, pattern: patternState.effective, projectileAmount: controls.projectileAmount, finishOpen: progression.view().finishOpen })
+          let attackReserved = scored !== null || combat.phase !== 'ready'
           for (const intent of intents) {
             tally.received += 1
             const entry = { simTime: live.simTime, eventId: intent.eventId, kind: intent.kind }
@@ -351,15 +361,27 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
             if (intent.kind === 'drop') dropAtSim = live.simTime
             const state = live.combatState()
             const plan = coordinator.plan(intent.kind, { simTime: live.simTime, epoch: live.currentEpoch, bossHp: state.bossHp, phase: state.phase, activeAttack: state.activeAttack }, signals.energy, controls, { pattern: patternState.effective, finishOpen: progression.view().finishOpen, rest })
-            if (plan.commands.some(command => command.kind === 'finisher')) progression.consumeFinish()
+            const finish = combat.phase === 'ready' && plan.commands.some(command => command.kind === 'finisher')
+            if (combat.phase === 'ready' && scored && (finish || intent.kind === 'drop')) { scored = null; attackReserved = false }
+            const selected = plan.commands.filter(command => command.kind === 'charge' || !attackReserved || (finish && command.kind === 'finisher'))
+            if (selected.some(command => command.kind !== 'charge')) attackReserved = true
+            if (selected.some(command => command.kind === 'finisher')) progression.consumeFinish()
             for (const cosmetic of plan.cosmetics) live.cosmetic(cosmetic.kind, cosmetic.strength, layout)
-            commands.push(...plan.commands)
+            commands.push(...selected)
+            for (const command of selected) if (command.kind !== 'charge') battle.note(command, beatState.beats)
             if (plan.outcome === 'accepted') tally.accepted += 1; else if (plan.outcome === 'cosmetic') tally.cosmetic += 1; else tally.ignored += 1
-            record({ ...entry, outcome: plan.outcome, reason: plan.reason, commands: plan.commands.map(command => `${command.kind}#${command.id}`) })
+            // Outcome counts musical intent admission; the command list records what can actually enter this exchange.
+            record({ ...entry, outcome: plan.outcome, reason: plan.commands.length > selected.length ? 'exchange in progress or reserved battle turn' : plan.reason, commands: selected.map(command => `${command.kind}#${command.id}`) })
+          }
+          if (scored) {
+            commands.push(scored)
+            if (scored.kind === 'finisher') progression.consumeFinish()
+            record({ simTime: live.simTime, eventId: scored.id, kind: 'battle-score', outcome: 'accepted', reason: scored.kind === 'finisher' ? 'finisher after a musical finish gate opened' : `musical exchange: ${scored.kind}`, commands: [`${scored.kind}#${scored.id}`] })
           }
           progressionView = progression.view()
           const reset = coordinator.tick({ simTime: live.simTime, epoch: live.currentEpoch, bossHp: live.combatState().bossHp, phase: live.combatState().phase, activeAttack: null }, progressionView)
           if (reset) {
+            battle.reset()
             commands.push(reset)
             record({ simTime: live.simTime, eventId: '', kind: 'reset', outcome: 'accepted', reason: coordinator.resetReason ?? 'reset', commands: [] })
             // A new fight starts its own budget and its own sequence at the reset.
@@ -391,6 +413,7 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
           guard.forget()
           queue.clear()
           coordinator.reset()
+          battle.reset()
           performance.reset()
           progression.reset()
           trace.length = 0
@@ -426,6 +449,7 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
           counts: { ...coordinator.counts },
           log: [...log],
           signals,
+          buildCharge: look?.buildCharge ?? 0,
           pattern: patternState,
           progression: progressionView,
           damageFloor: encounter?.currentDamageFloor ?? null,

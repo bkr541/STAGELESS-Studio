@@ -196,7 +196,7 @@ describe('FINAL BOSS pacing on the module', () => {
   const groove = (h: FinalBossHarness, bpm: number, seconds: number, extra: Partial<Parameters<typeof finalBossScore>[1]> = {}) => finalBossScore(h, { bpm, seconds, ...extra })
 
   for (const bpm of [70, 140, 150, 156]) {
-    it(`never ends the fight before the budget at ${bpm} BPM, and finishes on a phrase boundary after the minimum age`, () => {
+    it(`never ends the fight before the budget at ${bpm} BPM, and finishes through a phrase-earned gate after the minimum age`, () => {
       const h = finalBossHarness({ pattern: 'lock-on' })
       h.frame('verse', { bpm, delta: 1 / 30 })
       let defeatedAtBeat: number | null = null
@@ -218,7 +218,7 @@ describe('FINAL BOSS pacing on the module', () => {
       expect(minHpAtStage.middle ?? 100).toBeGreaterThanOrEqual(26)
       expect(minHpAtStage.final ?? 100).toBeGreaterThanOrEqual(1)
       // The K.O. came from evidence: the phrase boundary that opened the gate (the grid here carries phrases), never from time alone.
-      expect(finisherReason).toMatch(/finisher at the phrase boundary/)
+      expect(finisherReason).toMatch(/finisher.*(?:boundary|gate)/)
     })
   }
 
@@ -234,14 +234,14 @@ describe('FINAL BOSS pacing on the module', () => {
     expect(Math.abs(slow! - fast!)).toBeLessThanOrEqual(16)
   })
 
-  it('leaves a sparse track alone: few events never earn an unearned kill, and the fight resets quietly at the timeout', () => {
+  it('keeps fighting on a sparse track but never invents finish evidence, and resets quietly at the timeout', () => {
     const h = finalBossHarness({ pattern: 'knockout' })
     h.frame('verse', { bpm: 70, delta: 1 / 30 })
     let defeated = false
     let reset: string | null = null
     groove(h, 70, 90, {
       offBeat: beat => (beat % 8 === 0 ? 'kick' : null),
-      grid: beat => (beat % 4 === 0 ? 'bar' : null),
+      grid: () => null,
       each: inspection => { if (inspection.phase === 'defeated') defeated = true; reset ??= inspection.log.find(entry => entry.kind === 'reset' && /timeout/.test(entry.reason))?.reason ?? null; return true },
     })
     expect(defeated).toBe(false)

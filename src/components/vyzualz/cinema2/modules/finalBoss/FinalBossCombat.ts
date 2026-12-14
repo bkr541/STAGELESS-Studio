@@ -120,19 +120,22 @@ export const createFinalBossSockets = (): FinalBossSockets => ({
  * Writes the sockets for the given characters. `body` carries the already Motion-scaled hop, bob and recoil, so the nozzle sits on the cannon the
  * renderer draws. The cannon is scaled with the robot; the hop is part of the scaled offset for the nozzle and the shield alike.
  */
-export function finalBossSockets(layout: FinalBossLayout, body: Pick<FinalBossPose, 'lift' | 'bob' | 'recoil'>, out: FinalBossSockets): FinalBossSockets {
+export function finalBossSockets(layout: FinalBossLayout, body: Pick<FinalBossPose, 'lift' | 'bob' | 'recoil'> & Partial<Pick<FinalBossPose, 'playerTravel' | 'bossOffsetX' | 'bossOffsetY'>>, out: FinalBossSockets): FinalBossSockets {
   const { player, boss, nozzleLocal, shieldLocal, counterOrigin, beamEndOffset } = FINAL_BOSS_ANCHORS
   const s = layout.playerScale
-  out.nozzle.x = player.x + (nozzleLocal.x - body.recoil * 8) * s
+  const playerX = player.x + (body.playerTravel ?? 0) * s
+  const bossX = boss.x + (body.bossOffsetX ?? 0) * layout.bossScale
+  const bossY = boss.y + (body.bossOffsetY ?? 0) * layout.bossScale
+  out.nozzle.x = playerX + (nozzleLocal.x - body.recoil * 8) * s
   out.nozzle.y = player.y - body.lift * s + (nozzleLocal.y - body.bob * 0.6) * s
-  out.shield.x = player.x + shieldLocal.x * s
+  out.shield.x = playerX + shieldLocal.x * s
   out.shield.y = player.y + (shieldLocal.y - body.lift) * s
-  out.bossCore.x = boss.x
-  out.bossCore.y = boss.y
-  out.beamEnd.x = boss.x + beamEndOffset.x
-  out.beamEnd.y = boss.y + beamEndOffset.y
-  out.counterOrigin.x = boss.x + counterOrigin.x
-  out.counterOrigin.y = boss.y + counterOrigin.y
+  out.bossCore.x = bossX
+  out.bossCore.y = bossY
+  out.beamEnd.x = bossX + beamEndOffset.x
+  out.beamEnd.y = bossY + beamEndOffset.y
+  out.counterOrigin.x = bossX + counterOrigin.x
+  out.counterOrigin.y = bossY + counterOrigin.y
   return out
 }
 

@@ -259,7 +259,7 @@ describe('FINAL BOSS impact word tracker', () => {
 })
 
 describe('FINAL BOSS impact words in the real module', () => {
-  it('shows no word from a hi-hat, a beat or any grid event: only a confirmed impact earns text', () => {
+  it('letters confirmed accompaniment impacts during beat-only music, rather than lettering raw accents', () => {
     const h = finalBossHarness({ pattern: 'barrage' })
     h.frame('verse', { bpm: 150, delta: 1 / 30 })
     let words = 0
@@ -267,10 +267,13 @@ describe('FINAL BOSS impact words in the real module', () => {
     finalBossScore(h, {
       bpm: 150, seconds: 40,
       offBeat: () => 'highs',
-      each: inspection => { words += inspection.presentation.words.length; impacts = Math.max(impacts, inspection.presentation.impacts) },
+      each: inspection => {
+        words += inspection.presentation.words.length; impacts = Math.max(impacts, inspection.presentation.impacts)
+        for (const word of inspection.presentation.words) expect(word.impactSeq).toBeGreaterThan(0)
+      },
     })
-    expect(impacts).toBe(0)
-    expect(words).toBe(0)
+    expect(impacts).toBeGreaterThan(0)
+    expect(words).toBeGreaterThan(0)
   })
 
   it('gives every word on screen its own impact: one word per impact sequence number, at most one hero', () => {

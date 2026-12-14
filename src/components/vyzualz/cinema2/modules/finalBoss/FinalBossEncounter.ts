@@ -131,6 +131,7 @@ const clamp01 = (value: number) => finalBossClamp(value, 0, 1)
 const smooth = (value: number, a: number, b: number) => { const t = clamp01((value - a) / (b - a)); return t * t * (3 - 2 * t) }
 /** Exponential tail that starts at the event; zero before it. */
 const tail = (since: number, rate: number) => (since < 0 ? 0 : Math.exp(-since * rate))
+const hop = (age: number, duration: number) => age >= 0 && age < duration ? Math.sin(Math.PI * age / duration) : 0
 
 const NO_IMPACTS: readonly FinalBossImpactEvent[] = Object.freeze([])
 const OFF = -1e9
@@ -205,8 +206,9 @@ export class FinalBossEncounter {
     this.queue = Array.from({ length: FINAL_BOSS_CAPS.queue }, () => ({ used: false, id: '', kind: 'charge' as FinalBossCommandKind, atSec: 0, strength: 1, priority: 0, seq: 0, dueSince: -1 }))
     this.poseProjectiles = new Array<number>(FINAL_BOSS_MAX_PROJECTILES).fill(-1)
     this.pose = {
-      bob: 0, lift: 0, charge: 0, recoil: 0, beam: 0, counter: 0, ring: -1, counterRing: -1, bossGlow: 0, plateGlow: 0, plateKick: 0, plateAngle: 0,
+      bob: 0, lift: 0, playerTravel: 0, bossOffsetX: 0, bossOffsetY: 0, charge: 0, recoil: 0, beam: 0, counter: 0, ring: -1, counterRing: -1, bossGlow: 0, plateGlow: 0, plateKick: 0, plateAngle: 0,
       plateWobble: 0, pillarLit: 0, platformPulse: 0, projectiles: this.poseProjectiles, impact: 0, light: 0, armor: 0, defeat: 0, nozzleX: 0, nozzleY: 0, shieldX: 0, shieldY: 0, particles: this.packed,
+      projectilePositions: new Float32Array(FINAL_BOSS_MAX_PROJECTILES * 2),
     }
   }
 
@@ -640,9 +642,19 @@ export class FinalBossEncounter {
     pose.plateAngle = (Math.sin((idle / 4) * Math.PI * 2) * 0.16 + this.spinAngle) * motion + 0
     pose.plateWobble = Math.sin((idle / 2) * Math.PI * 2 + 1) * 0.07 * motion + 0
     pose.recoil = this.fireAmount * tail(now - this.fireAt, 5) * smooth(now - this.fireAt, 0, 0.005) * motion + 0
-    // The counter's hit makes the robot hop; the hop begins at the strike and fades by itself.
+    // Each published beat can launch a hop; firing adds a leap and a counter throws the robot back.
+    // These are visual envelopes only: they never enqueue attacks or affect the damage budget.
+    const alive = this.hp > 0 && this.phase !== 'resetting' ? 1 : 0
+    const beatHop = hop(now - this.beatAt, 0.36) * 34 * this.beatAmp
+    const downbeatHop = hop(now - this.downbeatAt, 0.48) * 58 * this.downbeatAmp
+    const firingHop = hop(now - this.fireAt, 0.44) * 44 * this.fireAmount
     const sinceHit = this.strikeOnPlayer ? now - this.strikeAt : -1
-    pose.lift = sinceHit >= 0 ? smooth(sinceHit, 0, 0.06) * Math.exp(-(((sinceHit - 0.08) / 0.16) ** 2)) * 62 * motion : 0
+    const hitHop = sinceHit >= 0 ? smooth(sinceHit, 0, 0.06) * Math.exp(-(((sinceHit - 0.08) / 0.16) ** 2)) * 78 : 0
+    pose.lift = Math.max(beatHop, downbeatHop, firingHop, hitHop) * motion * alive
+    pose.playerTravel = (Math.sin(idle * Math.PI / 2) * (52 + this.stance.aim * 36) * motion - pose.recoil * 24) * alive
+    const hit = !this.strikeOnPlayer ? tail(now - this.strikeAt, 7) * this.strikeFlash : 0
+    pose.bossOffsetX = (Math.sin(idle * Math.PI / 3) * 26 + hit * 22) * motion * alive
+    pose.bossOffsetY = (Math.sin(idle * Math.PI) * 20 - Math.max(beatHop, downbeatHop) * 0.4 - hit * 12) * motion * alive
   }
 
   private composePose(layout: FinalBossLayout): void {
@@ -678,8 +690,11 @@ export class FinalBossEncounter {
     const accent = this.accentStartAt > OFF / 2 ? now - this.accentStartAt : -1
     if (accent >= 0 && accent <= 0.3) charge = Math.max(charge, Math.sin((accent / 0.3) * Math.PI) * this.accentStrength)
     pose.charge = clamp01(Math.max(charge, this.stance.aim))
-    pose.beam = beam
-    pose.counter = counter
+    // Keep the energy discharge readable after the short damage window, without applying another hit.
+    const blastAge = now - this.strikeAt
+    const blast = blastAge >= 0 && blastAge < 0.28 ? this.strikeBeam * (1 - smooth(blastAge, 0.08, 0.28)) : 0
+    pose.beam = Math.max(beam, this.strikeOnPlayer ? 0 : blast)
+    pose.counter = Math.max(counter, this.strikeOnPlayer ? blast : 0)
 
     const flash = this.strikeAt > OFF / 2 ? this.strikeFlash * tail(now - this.strikeAt, 4) : 0
     const bossFlash = this.strikeOnPlayer ? 0 : flash
@@ -709,9 +724,12 @@ export class FinalBossEncounter {
 
     // Diamonds: each fills the lane it flies in (a later one overwrites a lane that is still occupied).
     for (let lane = 0; lane < FINAL_BOSS_MAX_PROJECTILES; lane += 1) this.poseProjectiles[lane] = -1
+    pose.projectilePositions.fill(0)
     for (const shot of this.projectiles) {
       if (!shot.active) continue
       this.poseProjectiles[shot.slot] = shot.progress
+      pose.projectilePositions[shot.slot * 2] = shot.x
+      pose.projectilePositions[shot.slot * 2 + 1] = shot.y
     }
 
     pose.armor = FINAL_BOSS_ARMOR_INDEX[finalBossArmorStage(this.hp)]
