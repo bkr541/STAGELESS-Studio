@@ -2,6 +2,7 @@ import { FULLSCREEN_VERT_SRC } from '../../../react/shaders/runtime/FullscreenPa
 import { ShaderCompiler } from '../../../react/shaders/runtime/ShaderCompiler'
 import { ShaderProgram } from '../../../react/shaders/runtime/ShaderProgram'
 import { FINAL_BOSS_ANCHORS } from './FinalBossCombat'
+import { FINAL_BOSS_HERO_NAME_MATRICES, finalBossHeroName, finalBossHeroNameLayout } from './FinalBossHeroName'
 import { FINAL_BOSS_HUD_LAYOUT } from './FinalBossHud'
 import { FINAL_BOSS_FLASH_MAX_ALPHA, type FinalBossPresentationFrame } from './FinalBossPresentation'
 import {
@@ -66,6 +67,8 @@ uniform float u_bob;
 uniform float u_lift;
 uniform float u_playerTravel;
 uniform vec2 u_bossOffset;
+uniform vec4 u_heroName;
+${Array.from({ length: FINAL_BOSS_HERO_NAME_MATRICES }, (_, index) => `uniform mat4 u_heroG${index};`).join('\n')}
 uniform float u_charge;
 uniform float u_build;
 uniform float u_buildTime;
@@ -203,6 +206,14 @@ float wordCov(mat4 chars, vec2 p, float cell, int count, float aa) {
   return glyphCov(int(chars[k / 4][k - (k / 4) * 4] + 0.5), q, aa);
 }
 float textCells(int count) { return float(count) * GLYPH_ADVANCE - 1.0; }
+
+float heroNameCov(vec2 p, float cell, float aa) {
+  int k; vec2 q;
+  if (!textLocal(p, cell, int(u_heroName.w + 0.5), k, q)) return 0.0;
+  float g = 0.0;
+${Array.from({ length: FINAL_BOSS_HERO_NAME_MATRICES }, (_, index) => `  ${index ? 'else ' : ''}if (k < ${(index + 1) * 16}) { int j = k - ${index * 16}; g = u_heroG${index}[j / 4][j - (j / 4) * 4]; }`).join('\n')}
+  return glyphCov(int(g + 0.5), q, aa);
+}
 float sweepBand(float x) {
   if (u_sweep < 0.0) return 0.0;
   return smoothstep(210.0, 0.0, abs(x - mix(107.0, 1440.0, u_sweep)));
@@ -576,7 +587,8 @@ void plateRect(inout vec3 col, vec2 p, vec2 x, vec2 y, float alpha) {
 
 void hudAndWords(inout vec3 col, vec2 p) {
   if (u_hud.x > 0.5) {
-    float ui = u_ui;
+    // Keep the title and tag inside the right-hand HUD even on narrow outputs.
+    float ui = min(u_ui, 1.75);
     float tc = ${glsl(HUD.title.cell)} * ui;
     float expanded = u_hud.y;
     float yEnd = mix(${glsl(HUD.plate.y1)}, ${glsl(HUD.plate.expandedY1)}, expanded);
@@ -638,6 +650,19 @@ void hudAndWords(inout vec3 col, vec2 p) {
   }
   // Impact words: one hero and up to two minor words, each with a dark shadow offset and a bright body.
 ${Array.from({ length: LABEL_SLOTS }, (_, index) => `  wordPaint(col, p, u_lA${index}, u_lB${index}, u_lG${index});`).join('\n')}
+}
+
+void heroNamePaint(inout vec3 col, vec2 p) {
+  if (u_heroName.w < 0.5) return;
+  float cell = u_heroName.z;
+  float width = (textCells(int(u_heroName.w + 0.5)) + 7.0 * ${ITALIC_SHEAR}) * cell;
+  vec2 q = p - u_heroName.xy;
+  float height = 7.0 * cell;
+  paintA(col, sdRBox(q, vec2(width, height) * 0.5, vec2(width, height) * 0.5 + vec2(8.0, 6.0), 4.0), u_hPlate, 0.78);
+  paintA(col, sdSeg(q, vec2(0.0, height + 4.0), vec2(width, height + 4.0)) - 0.8, u_player, 0.85);
+  float aa = min(0.45, 0.9 * lpx / cell);
+  col = mix(col, u_hShadow, heroNameCov(q - vec2(0.65) * cell, cell, aa));
+  col = mix(col, mix(u_player, vec3(1.0), 0.35), heroNameCov(q, cell, aa));
 }
 
 void main() {
@@ -719,6 +744,7 @@ ${Array.from({ length: PARTICLE_MATRICES }, (_, index) => `  shards(col, a, u_pm
 
   col *= 1.0 - u_scanlines * 0.55 * (0.5 + 0.5 * sin(lp.y * 2.0 * PI / 3.0));
   col = mix(col, col * vec3(0.84, 0.84, 0.92), smoothstep(0.55, 1.15, length((lp / vec2(${FINAL_BOSS_ARTBOARD.width}.0, ${FINAL_BOSS_ARTBOARD.height}.0)) - 0.5) * 1.2));
+  heroNamePaint(col, a / ART_PER_LOGICAL);
   hudAndWords(col, lp);
   outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
@@ -731,6 +757,7 @@ const FINAL_BOSS_UNIFORMS = [
   'u_bossGlow', 'u_plateGlow', 'u_plateKick', 'u_plateAngle', 'u_plateWobble', 'u_pillarLit', 'u_platformPulse', 'u_proj0', 'u_proj1',
   'u_armor', 'u_defeat', 'u_nozzle', 'u_shield',
   'u_playerTravel', 'u_bossOffset', 'u_shot0', 'u_shot1', 'u_shot2',
+  'u_heroName', ...Array.from({ length: FINAL_BOSS_HERO_NAME_MATRICES }, (_, index) => `u_heroG${index}`),
   'u_build', 'u_buildTime',
   'u_arenaScale', 'u_flash', 'u_trail', 'u_trace', 'u_drift', 'u_sweep', 'u_ui', 'u_hud', 'u_hud2', 'u_comboA', 'u_comboG',
   'u_hPlate', 'u_hText', 'u_hShadow', 'u_hFill', 'u_hDelay', 'u_hCharge', 'u_hCombo', 'u_wHit', 'u_wShield', 'u_wCombo', 'u_wCritical', 'u_wKo',
@@ -750,6 +777,7 @@ export function createFinalBossProgram(gl: WebGL2RenderingContext): ShaderProgra
 }
 
 export interface FinalBossFrameInput {
+  readonly heroName?: string
   readonly width: number
   readonly height: number
   readonly timeSec: number
@@ -765,9 +793,23 @@ export interface FinalBossFrameInput {
 }
 
 /** Uploads one frame of uniforms. The program must be the one created by `createFinalBossProgram`. */
+const heroNameUploads = new WeakMap<ShaderProgram, string>()
+const heroNameMatrix = new Float32Array(16)
+
 export function setFinalBossUniforms(program: ShaderProgram, input: FinalBossFrameInput): void {
   const { controls, pose, colors } = input
   program.activate()
+  const name = finalBossHeroName(input.heroName)
+  const nameLayout = finalBossHeroNameLayout(name, pose, controls.playerScale, input.presentation.uiScale)
+  program.setVec4('u_heroName', nameLayout.x, nameLayout.y, nameLayout.cell, nameLayout.count)
+  if (heroNameUploads.get(program) !== name) {
+    for (let matrix = 0; matrix < FINAL_BOSS_HERO_NAME_MATRICES; matrix++) {
+      heroNameMatrix.fill(0)
+      for (let index = 0; index < 16; index++) heroNameMatrix[index] = finalBossGlyphIndex(name[matrix * 16 + index] ?? ' ')
+      program.setMat4(`u_heroG${matrix}`, heroNameMatrix)
+    }
+    heroNameUploads.set(program, name)
+  }
   program.setVec2('u_resolution', input.width, input.height)
   program.setFloat('u_time', input.timeSec)
   program.setFloat('u_ambient', input.ambientSec)

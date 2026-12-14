@@ -2,6 +2,16 @@
 
 FINAL BOSS is a native 2D arcade scene in the Cinema Engine: a small cyan robot on a platform faces a hexagonal red boss with six armor plates, in a retro city-and-scaffolding arena. It is built in six phases. Each phase is implemented, tested, then stopped for owner approval.
 
+## Character names and HUD placement (December 2026)
+
+The boss title, BOSS 01 tag, health bar and expanded detail row now sit above the enemy: the HUD plate is centered at logical x 699 on the 960 × 540 artboard. The combo occupies the free upper-left area so it cannot overlap the relocated plate. Narrow-output title scaling is bounded to keep the title and tag inside the frame.
+
+Source → Input exposes one standard **Text** field, using the shared Source text component and its input/commit behavior. Its preset parameter is `final-boss-hero-name`, default **HERO**. Typed content stays out of Design and remains user-owned under Auto Performance. The name is drawn above the hero in cyan uppercase arcade lettering, with a dark plate, shadow and underline; it follows the hero's travel, jump and scale. Clearing the field hides the name independently of HUD Visibility. Names fit within the artboard and use the shared input's 256-character budget; the scene's bitmap alphabet supports letters, numbers, spaces, !, . and -, with accents folded to base letters. No font or image asset is added.
+
+Revision 5 is retained so existing saved scene settings restore with the new name's authored default; saved custom names round-trip normally. Focused coverage checks Source-only placement, legacy restoration, text fitting, movement attachment and the revised HUD bounds. Browser evidence is ignored under `artifacts/cinema2-final-boss-name/`.
+
+Validation: 75 focused tests and focused lint pass. Chromium/SwiftShader verifies the standard single-line Source field, typing, clearing, saved-state reentry, long text, and desktop/portrait output. The shared input and its empty state retain the application typography without CSS overrides. Runtime assets and binary fixtures add zero bytes. Previously reported unrelated build and asset-audit failures were not rerun.
+
 ## Musical battle accompaniment and imported UP sections (December 2026)
 
 The Performance Architect now supplies an authored exchange cadence from the shared musical clock while music is live. This supersedes the earlier event-only attack policy: published kicks, snares and drops remain inputs, but missing drum detections no longer leave beat-grid playback without a battle. These scene-owned commands are logged as `battle-score`, not as invented Audio Intelligence events. The selected pattern supplies the hero program; every hero exchange reserves a boss response, including in Barrage, Critical and Knockout. Busy exchanges reject competing attacks rather than continuously queueing hero shots ahead of the enemy. Genuine drops and eligible finishers retain priority. The score cannot create a finish gate, and stops during pause, silence, source removal and zero Music Reactivity. Transport resets clear its history. The maximum K.O. hold without a boundary is now two seconds, replacing the earlier eight-second hold.

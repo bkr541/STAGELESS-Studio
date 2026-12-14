@@ -1,6 +1,7 @@
 import { createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Cinema2InspectorPanel } from '../../components/vyzualz/react/Cinema2InspectorPanel'
+import { Cinema2TextInputPanel } from '../../components/vyzualz/react/Cinema2TextInputPanel'
 import { Cinema2PresetsPanel } from '../../components/vyzualz/react/Cinema2PresetsPanel'
 import { Cinema2Runtime } from '../../components/vyzualz/cinema2/runtime/Cinema2Runtime'
 import { Cinema2AudioIntelligenceBridge } from '../../components/vyzualz/cinema2/audio/Cinema2AudioIntelligenceBridge'
@@ -56,10 +57,11 @@ for (const [panel, side] of [[rail, 'left'], [inspector, 'right']] as const) {
   document.body.append(panel)
 }
 const railRoot = createRoot(rail), inspectorRoot = createRoot(inspector)
+let sourceInputVisible = false
 const resize = () => runtime.resize({ width: innerWidth, height: innerHeight, dpr: 1 })
 const refresh = () => {
   railRoot.render(createElement(Cinema2PresetsPanel, { activePresetId: active, onSelectPreset: select }))
-  inspectorRoot.render(createElement(Cinema2InspectorPanel, { runtime, surface: 'design', sharedAudioAnalysis: false }))
+  inspectorRoot.render(sourceInputVisible ? createElement(Cinema2TextInputPanel, { runtime }) : createElement(Cinema2InspectorPanel, { runtime, surface: 'design', sharedAudioAnalysis: false }))
 }
 
 function select(id: Cinema2PresetId, serialized?: string) {
@@ -115,7 +117,8 @@ const api = {
   load() { select(CINEMA2_FINAL_BOSS_PRESET_ID) },
   async reenter() { const saved = runtime.getParameterState().serialize(); select(CINEMA2_RUNTIME_FOUNDATION_PRESET_ID); await api.settle(); select(CINEMA2_FINAL_BOSS_PRESET_ID, saved); await api.settle(); return status() },
   showRail(show: boolean) { rail.style.display = show ? 'block' : 'none' },
-  showInspector(show: boolean) { inspector.style.display = show ? 'block' : 'none' },
+  showInspector(show: boolean) { sourceInputVisible = false; inspector.style.display = show ? 'block' : 'none'; refresh() },
+  showSource(show: boolean) { sourceInputVisible = show; inspector.style.display = show ? 'block' : 'none'; refresh() },
   resize,
   dispose() { runtime.dispose(); railRoot.unmount(); inspectorRoot.unmount(); return status() },
 }

@@ -25,6 +25,7 @@ import {
 } from './finalBoss/FinalBossAudio'
 import { FinalBossPerformance, type FinalBossPatternState } from './finalBoss/FinalBossPerformance'
 import { FinalBossBattleDirector, resolveFinalBossBuild } from './finalBoss/FinalBossBattleDirector'
+import { finalBossHeroName } from './finalBoss/FinalBossHeroName'
 import { FINAL_BOSS_NEUTRAL_STANCE, FINAL_BOSS_PATTERN_POLICIES } from './finalBoss/FinalBossPatterns'
 import { FinalBossProgression, type FinalBossProgressionView } from './finalBoss/FinalBossProgression'
 import { FINAL_BOSS_MAX_CATCH_UP_SEC, type FinalBossImpactEvent, type FinalBossLayout } from './finalBoss/FinalBossCombat'
@@ -53,6 +54,7 @@ export const CINEMA2_FINAL_BOSS_MODULE_VERSION = 1 as const
 
 /** Every module parameter the preset binds to an inspector control (or a hidden permission). Auto Performance, Pattern, Pattern Change and Trigger are read by the pattern authority. */
 export const FINAL_BOSS_MODULE_PARAMETERS = Object.freeze([
+  'heroName',
   'intensity', 'musicReactivity', 'motion', 'previewCombat', 'previewMove', 'bpmSync', 'autoPerformance', 'pattern', 'patternChange', 'trigger',
   'playerScale', 'bossScale', 'platformDetail', 'backgroundDetail', 'beamWidth', 'projectileAmount',
   'glow', 'impactStrength', 'screenShake', 'scanlines',
@@ -231,6 +233,7 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
         const visualTimeSec = encounter?.simTime ?? 0
         const frame = buildPresentation(authored, controls, colors, width, height)
         setFinalBossUniforms(program, {
+          heroName: finalBossHeroName(context.parameters.get('heroName')),
           width,
           height,
           timeSec: visualTimeSec,

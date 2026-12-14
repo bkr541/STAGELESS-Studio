@@ -93,7 +93,7 @@ try {
     const frames = {}
     for (const [state, sim] of states) frames[state] = await at(`p5-${label}-${state}`, sim)
     const scale = Math.min(width / 960, height / 540), offX = Math.round((width - 960 * scale) / 2), offY = Math.round((height - 540 * scale) / 2)
-    const title = brightHash(frames.idle, width, offX + Math.round(42 * scale), offY + Math.round(40 * scale), offX + Math.round(240 * scale), offY + Math.round(70 * scale))
+    const title = brightHash(frames.idle, width, offX + Math.round(462 * scale), offY + Math.round(40 * scale), offX + Math.round(660 * scale), offY + Math.round(70 * scale))
     assert(title.count > 40, `${label}: the HUD title must be drawn (${title.count} bright pixels)`)
     assert(diffCount(frames.idle, frames.beam) > 1500, `${label}: the beam must change the picture`)
     assert(diffCount(frames.idle, frames.counter) > 800, `${label}: the counter must change the picture`)
@@ -112,7 +112,7 @@ try {
   await api('reset'); await api('set', 'screenShake', 0); await restart('impact'); const calm = await at('p5-hud-calm', 0.3)
   await api('reset'); await api('set', 'screenShake', 1); await restart('impact'); const punched = await at('p5-hud-punched', 0.3)
   assert(diffCount(calm, punched) > 800, 'the punch must move the arena')
-  assert.deepEqual(brightHash(calm, 1920, 80, 80, 480, 140), brightHash(punched, 1920, 80, 80, 480, 140), 'the HUD title must not move with the arena')
+  assert.deepEqual(brightHash(calm, 1920, 924, 80, 1320, 140), brightHash(punched, 1920, 924, 80, 1320, 140), 'the HUD title must not move with the arena')
   await api('reset')
 
   // 2. Aspect fit: 720p, 4:3 and portrait, neutral composition so only the framing is compared.

@@ -21,6 +21,7 @@ import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from './Cinema2AfterhoursPreset'
 import { cinema2AutoTargets } from './Cinema2AutoPerformanceAuthoring'
 import { withCinema2MoodDrives } from './Cinema2MoodConductorAuthoring'
 import { FINAL_BOSS_MOTION_SAFETY_OPTIONS } from '../modules/finalBoss/FinalBossEffects'
+import { FINAL_BOSS_DEFAULT_HERO_NAME } from '../modules/finalBoss/FinalBossHeroName'
 
 /**
  * FINAL BOSS: a native screen-space 2D scene (one fullscreen provider on the shared WebGL2 path). Phase 3 wires the shared Audio Intelligence in:
@@ -58,6 +59,7 @@ const color = (key: FinalBossColorKey, label: string, order: number, description
 
 const parameters: readonly Cinema2ParameterManifest[] = [
   CINEMA2_QUALITY_MODE_PARAMETER,
+  { ...base('heroName', 'Text', 'design', 'Input', 0, 'The name above the hero, in uppercase arcade lettering. Letters, numbers, spaces, !, . and - are supported; accents use their base letters. Clear the text to hide the name.'), type: 'string', defaultValue: FINAL_BOSS_DEFAULT_HERO_NAME, metadata: { sourceInput: 'text' }, modulatable: false, choreographable: false, automatable: false },
   slider('intensity', 'Master Intensity', 'master-controls', 'Playback', 1, 'Brightness of the beams, lights and glows. The characters and arena stay readable at zero. The director\'s intensity lifts it with the music.'),
   slider('musicReactivity', 'Music Reactivity', 'master-controls', 'Playback', 2, 'How strongly the music drives the battle: kicks fire the beam and volleys, snares draw the counter, drops land a critical, and the bands and energy style the arena. Zero ignores the music completely.'),
   slider('motion', 'Motion', 'master-controls', 'Playback', 3, 'How far the characters move: bob, hop, recoil, armor rotation, impact kick and the fans. Zero holds the baseline pose; the battle still plays.'),

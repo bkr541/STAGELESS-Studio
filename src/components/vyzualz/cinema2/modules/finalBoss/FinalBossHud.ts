@@ -9,15 +9,15 @@ import type { FinalBossColor, FinalBossColorKey } from './FinalBossDomain'
  */
 
 export const FINAL_BOSS_HUD_LAYOUT = Object.freeze({
-  title: Object.freeze({ x: 42, y: 45, cell: 3, text: 'FINAL BOSS' }),
+  title: Object.freeze({ x: 462, y: 45, cell: 3, text: 'FINAL BOSS' }),
   /** The small identifier after the title. */
-  tag: Object.freeze({ x: 233, y: 52, cell: 2, text: 'BOSS 01' }),
-  health: Object.freeze({ x0: 42, x1: 510, y: 90, height: 16, segments: 24, gap: 2 }),
-  combo: Object.freeze({ right: 918, y: 45, cell: 4.4, maxDigits: 3 }),
+  tag: Object.freeze({ x: 653, y: 52, cell: 2, text: 'BOSS 01' }),
+  health: Object.freeze({ x0: 462, x1: 930, y: 90, height: 16, segments: 24, gap: 2 }),
+  combo: Object.freeze({ right: 400, y: 45, cell: 4.4, maxDigits: 3 }),
   /** The expanded detail row: three stage pips and the segmented cannon charge. */
-  detail: Object.freeze({ y: 116, pip: 10, pipGap: 6, chargeX0: 112, chargeX1: 300, chargeHeight: 8, chargeSegments: 10, chargeGap: 2 }),
+  detail: Object.freeze({ y: 116, pip: 10, pipGap: 6, chargeX0: 532, chargeX1: 720, chargeHeight: 8, chargeSegments: 10, chargeGap: 2 }),
   /** The dark plate behind the HUD text and meters that keeps them readable on any arena color. */
-  plate: Object.freeze({ x0: 30, y0: 32, x1: 528, y1: 130, expandedY1: 140, comboWidth: 150, comboHeight: 56 }),
+  plate: Object.freeze({ x0: 450, y0: 32, x1: 948, y1: 130, expandedY1: 140, comboWidth: 150, comboHeight: 56 }),
 })
 
 export const FINAL_BOSS_HUD_DELAY = Object.freeze({ holdSec: 0.12, shrinkSec: 0.13 })

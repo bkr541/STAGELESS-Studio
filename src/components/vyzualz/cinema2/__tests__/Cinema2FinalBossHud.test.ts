@@ -29,13 +29,13 @@ const hudOf = (encounter: FinalBossEncounter, trail = 1, comboCount = 0) => {
 }
 
 describe('FINAL BOSS HUD layout', () => {
-  it('places the original title, the health bar and the combo where the plan puts them', () => {
-    expect(FINAL_BOSS_HUD_LAYOUT.title).toMatchObject({ x: 42, y: 45, text: 'FINAL BOSS' })
+  it('places the boss information above the enemy, with the combo clear of its plate', () => {
+    expect(FINAL_BOSS_HUD_LAYOUT.title).toMatchObject({ x: 462, y: 45, text: 'FINAL BOSS' })
     expect(FINAL_BOSS_HUD_LAYOUT.tag.text).toBe('BOSS 01')
-    expect(FINAL_BOSS_HUD_LAYOUT.health).toMatchObject({ x0: 42, x1: 510, y: 90 })
-    // The combo sits in the upper right of the 960 x 540 artboard, inside it.
-    expect(FINAL_BOSS_HUD_LAYOUT.combo.right).toBeGreaterThan(800)
-    expect(FINAL_BOSS_HUD_LAYOUT.combo.right).toBeLessThan(960)
+    expect(FINAL_BOSS_HUD_LAYOUT.health).toMatchObject({ x0: 462, x1: 930, y: 90 })
+    expect((FINAL_BOSS_HUD_LAYOUT.plate.x0 + FINAL_BOSS_HUD_LAYOUT.plate.x1) / 2).toBeCloseTo(700, -1)
+    expect(FINAL_BOSS_HUD_LAYOUT.plate.x1).toBeLessThan(960)
+    expect(FINAL_BOSS_HUD_LAYOUT.combo.right + 12).toBeLessThan(FINAL_BOSS_HUD_LAYOUT.plate.x0)
     // No reference artist name or logo anywhere in the HUD text.
     expect(`${FINAL_BOSS_HUD_LAYOUT.title.text} ${FINAL_BOSS_HUD_LAYOUT.tag.text}`).not.toMatch(/street|capcom|sega|mega/i)
   })
