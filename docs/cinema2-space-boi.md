@@ -43,6 +43,8 @@ Audio Intelligence supplies the musical facts, the Mood Conductor reads the pass
 | **Ascension** (build) | Over sixteen beats his arms climb and tremble, the planets rise, the stars fill the sky. |
 | **Supernova** (drop) | Twice a beat the arms are thrown up and planets, stars and water flash on alternate halves of the beat. |
 
+Arm Motion rotates the elbow bend plane about the shoulder-to-wrist axis. This keeps the authored wrist/planet grip while giving both arms a visible motion range; a linear pole offset could become parallel to that axis and leave the right arm nearly motionless. Zero motion preserves the rest pose. The regression samples the full eight-beat Reach cycle on the real GLB.
+
 ### BPM Sync
 
 On: the pose runs on the shared beat clock at the track's tempo (the camera drift too). Off: the same programs run at a steady 120 BPM. It never switches off audio reactivity. Verified on the production canvas (a 60 BPM track reaches fewer beats than a 120 BPM one with Sync on, and the same number with it off).

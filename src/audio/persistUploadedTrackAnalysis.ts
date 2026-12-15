@@ -1,6 +1,7 @@
 import { analyzeTrackBuffer } from '../features/musicIntelligence/offlineTrackAnalyzer'
 import { downsampleWaveform } from '../components/vyzualz/hooks/useWaveformPeaks'
 import { upsertTrackAnalysisPayload } from '../lib/audioDb'
+import { queueUploadedMelodicAnalysis } from '../features/musicIntelligence/melodic/scheduler'
 
 /**
  * Runs the full Music Intelligence analysis (beat grid, sections, phrases) and the
@@ -13,4 +14,7 @@ export async function persistUploadedTrackAnalysis(trackId: string, file: File):
   const analysis = await analyzeTrackBuffer(buffer)
   const result = await upsertTrackAnalysisPayload(trackId, analysis, downsampleWaveform(buffer))
   if (result.error) throw new Error(result.error)
+  // Independent, local-only sidecar. Busy/no shared worker owner defers notes to first normal load.
+  // The upload return value and saved base payload remain authoritative and unchanged.
+  queueUploadedMelodicAnalysis(trackId, buffer)
 }

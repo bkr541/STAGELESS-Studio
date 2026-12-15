@@ -54,6 +54,13 @@ function notifyListeners(): void {
   })
 }
 
+function guardMelodicIdentity(frame: MusicIntelligenceFrame): MusicIntelligenceFrame {
+  const slice = frame.melodic
+  return slice && (slice.trackId !== frame.trackId || slice.sourceId !== frame.sourceId)
+    ? { ...frame, melodic: null, capabilities: { ...(frame.capabilities ?? DEFAULT_MI_FRAME.capabilities!), melodicNotes: false } }
+    : frame
+}
+
 export const AudioFeatureBus = {
   /** Read the most-recently published frame. Zero-allocation; safe to call every rAF tick. */
   getFrame(): MusicIntelligenceFrame {
@@ -89,14 +96,16 @@ export const AudioFeatureBus = {
   /** Replace the current frame and notify all subscribers. */
   setFrame(frame: MusicIntelligenceFrame, publisherId: string | null = null): void {
     if (!AudioFeatureBus.canPublishFrame(publisherId)) return
-    currentFrame = frame
+    currentFrame = guardMelodicIdentity(frame)
     framePublicationMeta = recordPublication(publisherId, 'frame')
     notifyListeners()
   },
 
   /** Shallow-merge a partial update and notify subscribers. */
   updatePartial(partial: Partial<MusicIntelligenceFrame>, publisherId: string | null = null): void {
-    currentFrame = { ...currentFrame, ...partial }
+    const identityChanged = partial.trackId !== undefined && partial.trackId !== currentFrame.trackId
+      || partial.sourceId !== undefined && partial.sourceId !== currentFrame.sourceId
+    currentFrame = guardMelodicIdentity({ ...currentFrame, ...partial, ...(identityChanged ? { melodic: null, capabilities: { ...(partial.capabilities ?? currentFrame.capabilities!), melodicNotes: false } } : {}) })
     recordPublication(publisherId, 'partial')
     notifyListeners()
   },

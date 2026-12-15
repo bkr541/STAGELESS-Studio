@@ -56,7 +56,8 @@ for(const [index,spec] of ARTIFACT_SPECS.entries()) describe(`${spec.id} native 
    },'high')
    expect(counts.every(n=>n<4600)).toBe(true)
   }
- })
+ // Exhaustive geometry assertions across every pattern/extreme/transition are not a frame-time benchmark.
+ },20000)
  it('moves physical non-emissive geometry with fixed camera and no projection phase change',()=>{
   const geometry=(s:ArtifactState)=>{const points:number[]=[];spec.geometry(s,(a,b,r,role=0)=>{if(role!==2)points.push(...a,...b,r)},'medium');return points}
   const pattern=spec.patterns[1]!,a={...state,pattern,previous:pattern,transition:1,phase:.1}

@@ -82,3 +82,15 @@ The user-supplied `stageless_link.svg` identifies its source as “Ibm Cloud Dir
 ## ION FIELD volume and lightning sources
 
 The user supplied `Donitzo-three.js-volume-renderer-5bce883.zip` and `eXoddiS-lightning-arc-ca694ab.zip`. Adapted runtime sources live under `src/components/vyzualz/cinema2/modules/ionField/vendor/`. Donitzo (2025) and eXoddiS (2026) release these sources under MIT; their complete notices are retained beside the source files. LightningArc bundles Three.js LightningStrike (yomboprime/Three contributors) and SimplexNoise; the Three.js MIT notice is retained there as well. Integration patches and excluded sample assets are documented in `docs/cinema2-ion-field.md`.
+## Spotify Basic Pitch (Melodic Intelligence)
+
+`public/models/melodic/nmp.onnx` is Spotify's `icassp_2022` ONNX model from
+[basic-pitch at fa5997af0a8210982619003269994a1be25eddf3](https://github.com/spotify/basic-pitch/tree/fa5997af0a8210982619003269994a1be25eddf3),
+distributed under Apache-2.0. The exact upstream license is bundled at
+`public/models/melodic/LICENSE`; model checksum, graph metadata and purpose are in
+`public/models/melodic/manifest.json`. Copyright 2024 Spotify AB.
+
+`melodic/noteEvents.ts` adapts the upstream polyphonic decoder and timing conversion;
+`providers/basicPitch.ts` adapts upstream input padding/output unwrapping. The generated
+Python reference notes exercise those algorithms. Existing `onnxruntime-web/wasm`
+performs inference locally; this change adds no npm dependency or runtime TFJS/Python stack.

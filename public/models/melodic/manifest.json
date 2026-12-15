@@ -1,0 +1,23 @@
+{
+  "id": "spotify-basic-pitch",
+  "version": "icassp_2022",
+  "source": "https://github.com/spotify/basic-pitch/blob/fa5997af0a8210982619003269994a1be25eddf3/basic_pitch/saved_models/icassp_2022/nmp.onnx",
+  "license": "Apache-2.0",
+  "file": "nmp.onnx",
+  "bytes": 230444,
+  "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+  "sampleRate": 22050,
+  "input": { "name": "serving_default_input_2:0", "type": "float32", "shape": [1, 43844, 1] },
+  "outputs": {
+    "note": { "name": "StatefulPartitionedCall:1", "shape": [1, 172, 88] },
+    "onset": { "name": "StatefulPartitionedCall:2", "shape": [1, 172, 88] },
+    "contour": { "name": "StatefulPartitionedCall:0", "shape": [1, 172, 264] }
+  },
+  "midiRange": [21, 108],
+  "leadingPaddingSamples": 3840,
+  "windowHopSamples": 36164,
+  "discardFramesEachEdge": 15,
+  "timingReference": "Pinned Python inference.py unwrap_output and note_creation.py model_frames_to_time",
+  "owner": "Audio Intelligence",
+  "purpose": "Local experimental polyphonic note estimates in a dedicated WASM worker; no runtime CDN or audio upload."
+}

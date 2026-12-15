@@ -526,7 +526,7 @@ export function createSharedPerformanceBehaviorAdapter<TContinuousSource = strin
     resolveContinuous: options.resolveContinuous,
     resolveEvent: options.resolveEvent,
     section: context => context.macroSectionType ?? context.sectionType,
-    capability: (context, key) => context.capabilities[key],
+    capability: (context, key) => context.capabilities[key] === true,
     confidence: (context, key) => context.confidence[key],
     transport: (context, output) => {
       output.seekDetected = context.seekDetected

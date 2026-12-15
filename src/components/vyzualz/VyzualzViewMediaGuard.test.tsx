@@ -2,7 +2,7 @@
 ;(globalThis as Record<string, unknown>)['IS_REACT_ACT_ENVIRONMENT'] = true
 
 // The app-view router's unsaved-work guards: Media Manager's new edit guard, and
-// proof that the existing Lyric Manager guard still works next to it. The sidebar
+// proof that the existing Track Manager guard still works next to it. The sidebar
 // is stubbed (it needs the audio engine); the router itself is real.
 
 import React, { act } from 'react'
@@ -19,7 +19,7 @@ vi.mock('./VyzualzSidebar', () => ({
     <nav>
       <button aria-label="React" onClick={() => onAppViewChange('react')}>React</button>
       <button aria-label="Show Manager" onClick={() => onAppViewChange('showManager')}>Show Manager</button>
-      <button aria-label="Lyric Manager" onClick={() => onAppViewChange('lyrics')}>Lyric Manager</button>
+      <button aria-label="Track Manager" onClick={() => onAppViewChange('lyrics')}>Track Manager</button>
       <button aria-label="Media Manager" onClick={() => onAppViewChange('media')}>Media Manager</button>
     </nav>
   ),
@@ -186,7 +186,7 @@ describe('Media Manager unsaved-edit navigation guard', () => {
     expect(useMediaEditStore.getState().edit.brightness).toBe(30)
   })
 
-  it('also protects the hop from Media Manager into Lyric Manager, and keeps the navigation intent', async () => {
+  it('also protects the hop from Media Manager into Track Manager, and keeps the navigation intent', async () => {
     await renderView('media')
     await makeMediaDirty()
     await flush()
@@ -209,7 +209,7 @@ describe('Media Manager unsaved-edit navigation guard', () => {
   })
 })
 
-describe('Lyric Manager unsaved guard (unchanged)', () => {
+describe('Track Manager unsaved guard (unchanged)', () => {
   it('still holds navigation and shows the lyric dialog when lyrics are unsaved', async () => {
     await renderView('lyrics')
     await act(async () => { useLyricsStore.getState().markEditorDirty(true) })
@@ -218,13 +218,13 @@ describe('Lyric Manager unsaved guard (unchanged)', () => {
     expect(has('lyric-manager')).toBe(true)
     expect(has('media-manager')).toBe(false)
     expect(document.body.textContent).toContain('Unsaved changes')
-    expect(document.querySelector('.dv-confirm-dialog')).toBeNull()
+    expect(document.querySelector('.dv-confirm-dialog [role="button"], .dv-confirm-dialog button')).not.toBeNull()
 
     await press('Discard')
     expect(has('media-manager')).toBe(true)
   })
 
-  it('unsaved media edits do not block leaving Lyric Manager', async () => {
+  it('unsaved media edits do not block leaving Track Manager', async () => {
     await renderView('lyrics')
     await makeMediaDirty()
     await flush()

@@ -48,6 +48,7 @@ export interface CreateSharedPerformanceDiagnosticsInput {
 }
 
 const CAPABILITY_LABELS: Record<keyof SharedPerformanceContext['capabilities'], string> = {
+  melodicNotes: 'Local pitched notes unavailable',
   liveBands: 'Live bands unavailable',
   rhythmEvents: 'Transient events unavailable',
   beatGrid: 'Beat grid unavailable',

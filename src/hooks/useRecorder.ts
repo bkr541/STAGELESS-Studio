@@ -1,4 +1,5 @@
 import { noticeObject } from '../lib/noticeIdentity'
+import { setPerformanceRecordingActive } from '../lib/performanceTelemetry'
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { encodeWAV, downloadBlob } from '../utils/wavExport'
 import { notify } from '../stores/notificationStore'
@@ -86,6 +87,12 @@ export function buildCombinedStream(
 
 export function useRecorder(): Recorder {
   const [recorderState, setRecorderState] = useState<RecorderState>('idle')
+  const analysisBudgetOwner = useRef(Symbol('recorder-analysis-budget'))
+  useEffect(() => {
+    const owner = analysisBudgetOwner.current
+    setPerformanceRecordingActive(owner, recorderState === 'recording')
+    return () => setPerformanceRecordingActive(owner, false)
+  }, [recorderState])
   const [recordingMode, setRecordingMode] = useState<RecordingMode | null>(null)
   const [recordingTime, setRecordingTime] = useState(0)
   const [recorderError, setRecorderErrorMessage] = useState<string | null>(null)

@@ -1,4 +1,5 @@
 import { useArrangementScheduling } from '../features/musicIntelligence/arrangement/scheduling'
+import { useMelodicScheduling } from '../features/musicIntelligence/melodic/scheduling'
 import { useMotifScheduling } from '../features/musicIntelligence/motif/scheduling'
 import { MediaLoadRetry, watchAudioContext } from '../lib/audioSelfHealing'
 import { useRef, useState, useCallback, useEffect, type MutableRefObject } from 'react'
@@ -1368,6 +1369,7 @@ export function useAudioEngine(): AudioEngine {
   const currentAnalysisError   = currentTrack?.analysisRuntime.error ?? null
   useMotifScheduling(currentTrack, currentAnalysis, id => coordinatorRef.current?.getDecodedBuffer(id))
   useArrangementScheduling()
+  const melodicScheduler = useMelodicScheduling(currentTrack, tracks, source, isPlaying, id => coordinatorRef.current?.getDecodedBuffer(id))
   const currentAnalyzedBpm     = currentAnalysis?.bpm ?? null
 
   // ── Track-change: apply/clear MI engine and prioritize coordinator ────────────
@@ -1533,6 +1535,7 @@ export function useAudioEngine(): AudioEngine {
         onDurationUpdate: (trackId, dur)         => dispatchRef.current.duration(trackId, dur),
         onApplyToEngine:  (analysis, trackId)    => dispatchRef.current.engine(analysis, trackId),
         isActiveTrack:    (trackId)              => dispatchRef.current.isActive(trackId),
+        onDecodedAnalysisReady: (trackId) => melodicScheduler.enqueue(trackId, () => coordinatorRef.current?.getDecodedBuffer(trackId)),
       },
     )
   }

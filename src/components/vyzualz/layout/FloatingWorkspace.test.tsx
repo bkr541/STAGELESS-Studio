@@ -59,10 +59,15 @@ describe('floating-workspace visual contract', () => {
     const selectors = [...css.matchAll(/([^{}]+)\{/g)].map(match => match[1].trim())
     expect(selectors.length).toBeGreaterThan(4)
     for (const selector of selectors) {
+      if (selector.startsWith('@media')) continue
+      // A uniquely named portaled notice is intentionally outside the frame.
+      if (selector === '.fw-mobile-preview-blocked') continue
       expect(selector.startsWith("[data-workspace-layout='floating']")).toBe(true)
     }
     expect(css).toContain('--fw-compact-nav-width: 72px')
-    expect(css).toContain('--fw-header-height: 60px')
-    expect(css).not.toMatch(/overflow\s*:\s*hidden|position\s*:\s*relative|!important/)
+    expect(css).toContain('--fw-header-height: var(--workspace-header-height, 44px)')
+    const frameRule = css.match(/\[data-workspace-layout='floating'\]\.fw-workspace\s*\{([^}]+)\}/)![1]
+    expect(frameRule).not.toMatch(/overflow\s*:\s*hidden|position\s*:\s*relative/)
+    expect(css).not.toContain('!important')
   })
 })

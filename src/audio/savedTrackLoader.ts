@@ -99,6 +99,8 @@ export function buildSavedTrackRuntimeInput(
   track: PersistedAudioTrackInput,
   url: string,
 ): RuntimeTrackUrlInput {
+  // Melodic sidecars are local and content addressed. The normal coordinator decode
+  // verifies PCM identity before restoring/regenerating notes; a DB/runtime ID alone is insufficient.
   const analysisRuntime = track.analysisPayload
     ? {
         ...DEFAULT_TRACK_ANALYSIS_RUNTIME,

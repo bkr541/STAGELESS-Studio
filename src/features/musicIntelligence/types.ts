@@ -190,6 +190,8 @@ export interface VisualAutomationSuggestion {
 
 
 export interface MusicIntelligenceCapabilities {
+  /** Local pitched-note estimates are bound to this source and track. */
+  melodicNotes?: boolean
   /** Live FFT-derived detailed bands are populated for this frame. */
   liveBands: boolean
   /** Live transient/kick/snare detectors are running for this frame. */
@@ -231,6 +233,7 @@ export type ResolvedTimelineAnalysisSource =
   | 'none'
 
 export interface MusicIntelligenceFrame {
+  melodic?: import('./melodic/types').MelodicFrame | null
   timeSec:    number        // current audio time in seconds
   frameId:    number        // monotonically increasing; 0 = not yet populated
   sampleRate: number

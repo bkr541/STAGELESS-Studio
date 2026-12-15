@@ -6,6 +6,7 @@
 // The module-level `musicIntelligenceEngine` singleton is the intended access point.
 
 import { AudioFeatureBus } from './AudioFeatureBus'
+import { clearMelodicBinding, getMelodicArtifact, resetMelodicContinuity, sampleMelodicAt } from './melodic/runtime'
 import { DEFAULT_MI_FRAME } from './constants'
 import { resolveTrackAnalysisProvenance, resolveTrackAnalysisSources } from './analysisCompatibility'
 import { buildBeatMarkers } from './offlineTrackAnalyzer'
@@ -267,7 +268,8 @@ export class MusicIntelligenceEngine {
     ].join(':')
   }
 
-  private analysisPublication(audioTime: number): Pick<MusicIntelligenceFrame,
+  private analysisPublication(audioTime: number, playing = this.lastAnalyserIsPlaying): Pick<MusicIntelligenceFrame,
+    | 'melodic'
     | 'section'
     | 'resolvedSections'
     | 'currentResolvedSection'
@@ -284,6 +286,7 @@ export class MusicIntelligenceEngine {
     | 'timelineRevision'
   > {
     return {
+      melodic: sampleMelodicAt(this.trackId, this.sourceId, audioTime, playing),
       section: this.legacySectionAt(audioTime),
       resolvedSections: this.resolvedSections,
       currentResolvedSection: this.currentSectionAt(audioTime),
@@ -307,6 +310,7 @@ export class MusicIntelligenceEngine {
     const current = currentFrame.capabilities ?? DEFAULT_MI_FRAME.capabilities!
     return {
       liveBands: preserveLiveState && sameSource && current.liveBands,
+      melodicNotes: Boolean(getMelodicArtifact(this.trackId, this.sourceId)),
       rhythmEvents: preserveLiveState && sameSource && current.rhythmEvents,
       beatGrid: this.bpm > 0,
       sections: this.resolvedSections.some(section => section.provenance?.authority !== 'fallback'),
@@ -529,6 +533,7 @@ export class MusicIntelligenceEngine {
       return
     }
 
+    clearMelodicBinding()
     this.trackAnalysis = null
     this.resolvedSections = []
     this.resolvedTimelineRevision = null
@@ -602,6 +607,7 @@ export class MusicIntelligenceEngine {
     audioTimeSec: number,
     transitionMode: LyricPlaybackTransitionMode = 'continuous',
   ): LyricPlaybackState {
+    if (transitionMode === 'discontinuous') resetMelodicContinuity()
     const playback = this.updateLyricState(audioTimeSec, transitionMode)
     const currentFrame = AudioFeatureBus.getFrame()
     const capabilities = currentFrame.capabilities ?? {
@@ -619,12 +625,21 @@ export class MusicIntelligenceEngine {
       lyrics: this.lyricFrameState(),
       capabilities: {
         ...capabilities,
+        melodicNotes: Boolean(getMelodicArtifact(this.trackId, this.sourceId)),
         sections: this.resolvedSections.some(section => section.provenance?.authority !== 'fallback'),
         lyrics: this.lyricTracker.hasLyrics(),
       },
-      ...this.analysisPublication(resolvedTime),
+      ...this.analysisPublication(resolvedTime, transitionMode === 'discontinuous' ? false : this.lastAnalyserIsPlaying),
     })
     return playback
+  }
+
+  /** Refresh local notes on completion while preserving the bus publisher. */
+  refreshMelodicAtCurrentTime(): void {
+    const frame = AudioFeatureBus.getFrame()
+    if (frame.trackId !== this.trackId || frame.sourceId !== this.sourceId) return
+    resetMelodicContinuity()
+    AudioFeatureBus.updatePartial({ melodic: sampleMelodicAt(this.trackId, this.sourceId, frame.timeSec, false), capabilities: this.capabilityState() })
   }
 
   getLyricPlaybackState(): LyricPlaybackState {
@@ -701,6 +716,7 @@ export class MusicIntelligenceEngine {
         ),
       })
       const frame: MusicIntelligenceFrame = {
+        melodic: null,
         timeSec: audioTime,
         frameId: this.frameId,
         sampleRate: this.sampleRate,
@@ -799,11 +815,13 @@ export class MusicIntelligenceEngine {
     this.updateLyricState(audioTime, 'continuous')
 
     // ── Authoritative section resolution ───────────────────────────────────
+    this.lastAnalyserIsPlaying = isPlaying
     const analysisPublication = this.analysisPublication(audioTime)
     const sectionConfidence = analysisPublication.section.confidence
 
     // ── Assemble partial frame for semantic analysis ──────────────────────────
     const partialFrame: MusicIntelligenceFrame = {
+      melodic: analysisPublication.melodic,
       timeSec:    audioTime,
       frameId:    this.frameId,
       sampleRate: this.sampleRate,
@@ -867,6 +885,7 @@ export class MusicIntelligenceEngine {
         liveBands: true,
         rhythmEvents: true,
         beatGrid: beatState.bpm > 0,
+        melodicNotes: Boolean(analysisPublication.melodic),
         sections: this.resolvedSections.some(section => section.provenance?.authority !== 'fallback'),
         trackEnergyCurve: Boolean(this.trackAnalysis?.energyCurves.shortTerm.length),
         stemCurves: this.trackAnalysis?.stemCurves != null,
@@ -912,6 +931,7 @@ export class MusicIntelligenceEngine {
   stop():  void { /**/ }
 
   reset(): void {
+    clearMelodicBinding()
     this.frameId = 0
     this.bandAnalyzer.reset()
     this.resetRhythmRuntimeState()

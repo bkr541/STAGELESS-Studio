@@ -936,7 +936,7 @@ export function createSharedPerformanceMusicIntelligenceAdapter(
     condition: source => getConditionSourceValue(frame, source),
     supports: source => {
       const capability = capabilityForSource(source)
-      return capability === null || capabilities[capability]
+      return capability === null || capabilities[capability] === true
     },
     sourceConfidence: source => confidenceForSource(frame, source),
   }

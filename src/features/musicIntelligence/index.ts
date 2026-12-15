@@ -1,4 +1,6 @@
 // Public API for the Music Intelligence system.
+export type { MelodicArtifact, MelodicNote, MelodicFrame, MelodicBoundaryEvent } from './melodic/types'
+export { getMelodicArtifact, queryMelodicRange, readMelodicBetween } from './melodic/runtime'
 
 export type {
   MusicIntelligenceFrame,

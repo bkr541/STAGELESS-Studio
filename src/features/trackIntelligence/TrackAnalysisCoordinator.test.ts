@@ -91,6 +91,21 @@ function makeCoordinator(overrides: Partial<CoordinatorDeps> = {}, cbOverrides: 
 }
 
 // ── computeAnalysisKey ────────────────────────────────────────────────────────
+describe('independent decoded sidecar handoff', () => {
+  for (const cached of [false, true]) it(`hands off verified PCM after ${cached ? 'cache' : 'fresh'} base completion`, async () => {
+    const handoff = vi.fn()
+    const { coordinator, fakeBuffer, cbs } = makeCoordinator(cached ? { getCachedAnalysis: () => makeAnalysis() } : {}, { onDecodedAnalysisReady: handoff, isActiveTrack: () => true })
+    const track = makeTrack(); coordinator.enqueue(track, 'high')
+    await vi.waitFor(() => expect(handoff).toHaveBeenCalledTimes(1))
+    expect(handoff).toHaveBeenCalledWith(track.id, track.analysisRuntime.analysisKey, fakeBuffer, expect.any(Object))
+    expect(cbs.onApplyToEngine).toHaveBeenCalledBefore(handoff)
+  })
+  it('keeps sidecar failure independent of base readiness', async () => {
+    const { coordinator, cbs } = makeCoordinator({}, { onDecodedAnalysisReady: () => { throw new Error('sidecar unavailable') } })
+    coordinator.enqueue(makeTrack(), 'normal')
+    await vi.waitFor(() => expect(cbs.onRuntimeUpdate).toHaveBeenCalledWith('track-1', expect.objectContaining({ status: 'complete' })))
+  })
+})
 
 describe('computeAnalysisKey', () => {
   it('strips signing token from remote url, no other params', () => {

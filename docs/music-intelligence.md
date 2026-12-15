@@ -1,5 +1,7 @@
 # DRMVYZ Music Intelligence
 
+Melodic Intelligence adds experimental local polyphonic note estimates as an independent decoded-track sidecar. Its worker/cache lifecycle, optional shared `melodic` frame and Cinema signal, native timeline, exact read contract, measured synthetic evidence and open release gates are documented in [Melodic Intelligence](melodic-intelligence.md). Existing beat/grid, harmonic, Motif and Arrangement authorities remain independent.
+
 Layered real-time and offline analysis pipeline that turns raw audio into structured data the visual system can consume. The complete loaded-track architecture, authority model, tuning, cache, and fallback contract is documented in [`loaded-audio-analysis.md`](./loaded-audio-analysis.md).
 
 ---

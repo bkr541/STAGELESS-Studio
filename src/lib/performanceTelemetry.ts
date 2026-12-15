@@ -5,6 +5,15 @@ type Scope = 'engine' | 'cast' | 'cinema2' | 'canvas' | 'renderer' | 'pixGrid'
 const log = createLogger('system', 'performance')
 const context: Partial<Record<Scope, PerformanceDetails>> = {}
 let activeCast = false
+const activeRecorders = new Set<symbol>()
+const activityListeners = new Set<() => void>()
+export const subscribePerformanceOutputActivity = (listener: () => void) => { activityListeners.add(listener); return () => { activityListeners.delete(listener) } }
+export const isPerformanceOutputActive = () => activeCast || activeRecorders.size > 0
+export function setPerformanceRecordingActive(owner: symbol, active: boolean): void {
+  const previous = isPerformanceOutputActive()
+  if (active) activeRecorders.add(owner); else activeRecorders.delete(owner)
+  if (previous !== isPerformanceOutputActive()) activityListeners.forEach(listener => listener())
+}
 
 /** Diagnostic text must not persist signed media URLs, bearer credentials or JWTs. */
 export function safePerformanceText(value: string): string {
@@ -27,7 +36,10 @@ export function recordPerformanceEvent(scope: Scope, event: string, details: Per
   try { log.info(event, { scope, ...context[scope] }) } catch { /* Never interrupt a render for diagnostics. */ }
 }
 
-export function setPerformanceCastActive(active: boolean): void { activeCast = active }
+export function setPerformanceCastActive(active: boolean): void {
+  const previous = isPerformanceOutputActive(); activeCast = active
+  if (previous !== isPerformanceOutputActive()) activityListeners.forEach(listener => listener())
+}
 export function isPerformanceCastActive(): boolean { return activeCast }
 
 /** Fixed storage and infrequent summaries; no per-frame IPC or sorting. */

@@ -960,3 +960,6 @@ summary.ttv-icon-btn::-webkit-details-marker {
 
 .ttv-motif-row .ttv-row-label { padding-left: 44px; }
 .ttv-motif-row canvas { touch-action: pan-y; }
+.ttv-melodic-canvas { display: block; width: 100%; height: 260px; touch-action: pan-y; cursor: crosshair; }
+.ttv-melodic-canvas:focus-visible { outline: 2px solid var(--color-primary, #4ac7db); outline-offset: -2px; }
+.ttv-melodic-group .ttv-motif-tools select { font: inherit; color: inherit; background: var(--color-background, #090d0f); border: 1px solid var(--color-border, #273338); border-radius: var(--radius-control, 4px); padding: 4px; }

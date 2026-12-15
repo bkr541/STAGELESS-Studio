@@ -28,6 +28,7 @@ export default defineConfig({
   // Development only: the review notes endpoints (see docs/review-notes.md). `apply: 'serve'` keeps them out of every build.
   // Production only: the Content Security Policy in every built page (`apply: 'build'`).
   plugins: [react(), reviewNotesPlugin(), contentSecurityPolicyPlugin()],
+  worker: { format: 'es' },
   server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.asset-sources/**'] } },
   // Standalone generation engine: Phase 03 can import it lazily without adding
   // tracing or WASM to the app's initial renderer bundle.

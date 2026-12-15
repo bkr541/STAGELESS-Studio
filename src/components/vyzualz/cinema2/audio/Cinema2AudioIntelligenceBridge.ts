@@ -1,4 +1,6 @@
 import { getArrangementArtifact, sampleArrangement } from '../../../../features/musicIntelligence/arrangement/runtime'
+import { melodicCursor, readMelodicBetween, type MelodicCursor } from '../../../../features/musicIntelligence/melodic/runtime'
+import type { MelodicFrame } from '../../../../features/musicIntelligence/melodic/types'
 import type { ArrangementFrame } from '../../../../features/musicIntelligence/arrangement/types'
 import {
   AudioFeatureBus,
@@ -45,6 +47,10 @@ export type Cinema2AudioDiscontinuityReason =
   | 'upstream-frame-rewind'
 
 export interface Cinema2AudioSignalProvenance {
+  melodicRevision?: string
+  melodicProvider?: string
+  sourceId?: string | null
+  trackId?: string | null
   analysisRevision: string | null
   timelineRevision: string | null
   analysisSource: string | null
@@ -160,6 +166,7 @@ export interface Cinema2AudioHarmonicSnapshot {
 }
 
 export interface Cinema2AudioIntelligenceCapabilities {
+  melodicNotes?: boolean
   bands: boolean
   rhythmEvents: boolean
   beatGrid: boolean
@@ -175,6 +182,7 @@ export interface Cinema2AudioIntelligenceCapabilities {
 }
 
 export interface Cinema2AudioIntelligenceFrame {
+  melodic?: Readonly<Cinema2AudioSignal<Readonly<MelodicFrame>>>
   /** Optional, bounded loaded-track arrangement snapshot. Legacy frames remain valid. */
   arrangement?: Readonly<ArrangementFrame> | null
   version: typeof CINEMA2_AUDIO_INTELLIGENCE_FRAME_VERSION
@@ -294,6 +302,7 @@ export class Cinema2AudioIntelligenceBridge {
   private lastVisualFrameId: number | null = null
   private lastSnapshot: Readonly<Cinema2AudioIntelligenceFrame> | null = null
   private discontinuityGeneration = 0
+  private melodicCrossingCursor: MelodicCursor | null = null
 
   constructor(private readonly source: Cinema2AudioIntelligenceSource = DEFAULT_SOURCE) {
     diagnostics.createdBridgeCount += 1
@@ -305,7 +314,12 @@ export class Cinema2AudioIntelligenceBridge {
 
     const upstreamFrame = this.source.getFrame()
     const publication = this.source.getPublicationMeta()
+    const slice = upstreamFrame.melodic
+    const melodic = upstreamFrame.capabilities?.melodicNotes && slice && slice.trackId === upstreamFrame.trackId && slice.sourceId === upstreamFrame.sourceId
+      ? readMelodicBetween(slice.trackId, slice.sourceId, this.melodicCrossingCursor, upstreamFrame.timeSec, slice.playing) : null
+    this.melodicCrossingCursor = melodic && melodic.revision === slice?.revision ? melodicCursor(melodic) : null
     const snapshot = buildSnapshot({
+      melodic: this.melodicCrossingCursor ? melodic : null,
       frame: upstreamFrame,
       publication,
       visualFrameId: safeVisualFrameId,
@@ -333,6 +347,7 @@ export class Cinema2AudioIntelligenceBridge {
   }
 
   reset(): void {
+    this.melodicCrossingCursor = null
     this.previousIdentity = null
     this.lastVisualFrameId = null
     this.lastSnapshot = null
@@ -341,6 +356,7 @@ export class Cinema2AudioIntelligenceBridge {
 }
 
 function buildSnapshot(input: {
+  melodic?: MelodicFrame | null
   frame: Readonly<MusicIntelligenceFrame>
   publication: Readonly<AudioFeatureBusPublicationMeta>
   visualFrameId: number
@@ -410,6 +426,7 @@ function buildSnapshot(input: {
 
   const arrangement = getArrangementArtifact(frame.trackId ?? null, frame.analysisRevision)
   const snapshot: Cinema2AudioIntelligenceFrame = {
+    melodic: input.melodic ? signal(true, input.melodic, null, 'local-melodic-estimates', Object.freeze({ ...baseProvenance, melodicRevision: input.melodic.revision, melodicProvider: 'spotify-basic-pitch:icassp_2022', sourceId: frame.sourceId, trackId: frame.trackId })) : unavailableSignal<Readonly<MelodicFrame>>(),
     arrangement: arrangement ? sampleArrangement(arrangement, frame.timeSec) : null,
     version: CINEMA2_AUDIO_INTELLIGENCE_FRAME_VERSION,
     visualFrameId: input.visualFrameId,
@@ -428,6 +445,7 @@ function buildSnapshot(input: {
       timelineRevision: frame.timelineRevision ?? null,
     }),
     capabilities: Object.freeze({
+      melodicNotes: Boolean(input.melodic),
       bands: bandsAvailable,
       rhythmEvents: rhythmEventsAvailable,
       beatGrid: beatGridAvailable,

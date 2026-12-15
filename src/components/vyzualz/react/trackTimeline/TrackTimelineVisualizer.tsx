@@ -50,6 +50,7 @@ import {
 } from './trackTimelineViewport'
 import { captureTrackTimelineExport } from './trackTimelineExportData'
 import { TrackTimelineMotifs } from './TrackTimelineMotifs'
+import { TrackTimelineMelodic } from './TrackTimelineMelodic'
 import { useTrackTimelineGestures } from './useTrackTimelineGestures'
 import { useArrangementStore } from '../../../../features/musicIntelligence/arrangement/scheduling'
 import { useMotifStore } from '../../../../features/musicIntelligence/motif/scheduling'
@@ -1039,6 +1040,7 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
                 <div className="ttv-detail-playhead-line" aria-hidden="true" />
 
                 <TrackTimelineMotifs onSeek={seekAndCenter} nativeSections={motifMatches ? motif.nativeSections : null} input={motifInput} result={motifResult} state={motif} engine={engine} model={model} viewport={viewport} />
+                <TrackTimelineMelodic viewport={viewport} onSeek={seekAndCenter} />
 
                 {groups.map(group => (
                   <TimelineGroup

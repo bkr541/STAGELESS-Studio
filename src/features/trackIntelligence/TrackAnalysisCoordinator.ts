@@ -175,6 +175,8 @@ export interface CoordinatorDeps {
 }
 
 export interface CoordinatorCallbacks {
+  /** Independent local sidecars; invoked after successful base publication, never awaited. */
+  onDecodedAnalysisReady?: (trackId: string, analysisKey: string, buffer: AudioBuffer, analysis: TrackIntelligenceAnalysis) => void
   /** Update fields on a track's analysisRuntime in React state. */
   onRuntimeUpdate: (trackId: string, patch: Partial<TrackAnalysisRuntime>) => void
   /** Set the track's duration field (extracted from decoded buffer). */
@@ -379,6 +381,7 @@ export class TrackAnalysisCoordinator {
         } catch (err) {
           console.warn(`[TrackAnalysis] cached analysis persistence failed — trackId=${trackId}:`, err)
         }
+        if (this.isStale(trackId, generation)) return
         this.callbacks.onRuntimeUpdate(trackId, {
           status:          'complete',
           analysis:        cached,
@@ -390,6 +393,7 @@ export class TrackAnalysisCoordinator {
         if (this.callbacks.isActiveTrack(trackId)) {
           this.callbacks.onApplyToEngine(cached, trackId)
         }
+        if (!this.isStale(trackId, generation)) this.notifyDecodedReady(trackId, analysisKey, cached)
         return
       }
     }
@@ -489,6 +493,7 @@ export class TrackAnalysisCoordinator {
     } catch (err) {
       console.warn(`[TrackAnalysis] persisted analysis save failed — trackId=${trackId}:`, err)
     }
+    if (this.isStale(trackId, generation)) return
 
     this.callbacks.onRuntimeUpdate(trackId, {
       status:          'complete',
@@ -502,6 +507,13 @@ export class TrackAnalysisCoordinator {
     if (this.callbacks.isActiveTrack(trackId)) {
       this.callbacks.onApplyToEngine(analysis, trackId)
     }
+    if (!this.isStale(trackId, generation)) this.notifyDecodedReady(trackId, analysisKey, analysis)
+  }
+
+  private notifyDecodedReady(trackId: string, analysisKey: string, analysis: TrackIntelligenceAnalysis): void {
+    const buffer = this.bufferCache.get(trackId)
+    if (!buffer) return
+    try { this.callbacks.onDecodedAnalysisReady?.(trackId, analysisKey, buffer, analysis) } catch { /* A sidecar must not fail base analysis. */ }
   }
 
   private isStale(trackId: string, generation: number): boolean {

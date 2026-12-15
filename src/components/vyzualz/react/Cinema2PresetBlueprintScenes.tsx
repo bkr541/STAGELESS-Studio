@@ -427,7 +427,8 @@ function Refraction() {
 function Mosaic() {
   return <Scene id="drmvyz.cinema2.mosaic">
     <g opacity=".35">{[0,1,2,3].map(i=><path key={i} d={`M${28+i*12} 120V${22+i*6}L${48+i*12} ${8+i*7}H${235-i*12}L${253-i*12} ${22+i*6}V120`}/>)}</g>
-    <g>{Array.from({length:16},(_,i)=>{const a=(i+.5)*Math.PI/8,c=Math.cos(a),s=Math.sin(a),x=140+12*(.5-i/15),y=78-3*(.5-i/15);return <g key={i}><path d={`M${x+62*c} 20V${y+56*s}`} opacity=".30"/>{[0,1,2].map(j=>{const r=17+j*13,R=r+11,pt=(d:number,t:number)=>`${x+d*Math.cos(t)},${y+d*Math.sin(t)*.88}`;return <path key={j} d={`M${pt(r,a-.16)}L${pt(R,a-.16)}L${pt(R,a+.16)}L${pt(r,a+.16)}Z`} fill="currentColor" fillOpacity={.08+j*.05}/>})}</g>})}</g>
+    <g>{Array.from({length:16},(_,i)=>{const a=(i+.5)*Math.PI/8,x=140+12*(.5-i/15),y=78-3*(.5-i/15);return <g key={i}>{[0,1,2].map(j=>{const r=17+j*13,R=r+11,pt=(d:number,t:number)=>`${x+d*Math.cos(t)},${y+d*Math.sin(t)*.88}`;return <path key={j} d={`M${pt(r,a-.16)}L${pt(R,a-.16)}L${pt(R,a+.16)}L${pt(r,a+.16)}Z`} fill="currentColor" fillOpacity={.08+j*.05}/>})}</g>})}</g>
+    <g opacity=".30">{Array.from({length:16},(_,i)=>{const a=(i+.5)*Math.PI/8,x=140+12*(.5-i/15),y=78-3*(.5-i/15);return <path key={i} d={`M${x+62*Math.cos(a)} 20V${y+56*Math.sin(a)}`}/>})}</g>
     <g opacity=".35"><path d="M42 116L22 142H253L232 116M62 116L48 142M110 116L106 142M178 116L183 142M215 116L233 142"/></g>
   </Scene>
 }

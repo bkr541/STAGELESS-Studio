@@ -268,10 +268,10 @@ describe('Ifrit module: both systems wired to the shared frame', () => {
     const { instance, run, values } = mount({ 'sector-2-enabled': false })
     run()
     const without = instance.inspect().mechanicalParts
-    expect(without).toBe(5 * 5 * 7)
+    expect(without).toBe(Number(values.count) * 5 * 7)
     values['element-overrides'] = '{"ring-00/sector-0":{"enabled":false}}'
     run(1)
-    expect(instance.inspect().mechanicalParts).toBe(5 * 5 * 7 - 7)
+    expect(instance.inspect().mechanicalParts).toBe(without - 7)
     values['element-overrides'] = 'garbage'
     run(1)
     expect(instance.inspect().mechanicalParts).toBe(without)

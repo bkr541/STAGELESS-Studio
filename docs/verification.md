@@ -381,3 +381,14 @@ catalog check. See [model-migrations.md](model-migrations.md) before using eithe
 Evidence is under ignored `artifacts/model-release-phase07/`. Actual results,
 baseline failures and the still-pending authenticated cloud gate are recorded in
 [model-release-phase07.md](model-release-phase07.md).
+
+## Melodic Intelligence verification
+
+`npm run test:melodic` runs focused node tests including actual bundled ONNX/WASM inference.
+`npm run test:melodic:browser` runs the real worker/cache/shared-engine/native timeline in Chromium.
+For the same production harness use `node scripts/browser-melodic-intelligence.mjs --production --electron`,
+then `--production --reuse-build` for hosted Chromium without rebuilding. Evidence is ignored under
+`artifacts/melodic-intelligence/`. `npx vite-node scripts/benchmark-melodic.ts` records a generated
+three-minute inference trial and bounded sample/bridge timings. The pinned Python oracle is regenerated
+with `scripts/generate-melodic-reference.py` using isolated development dependencies; Python is not
+required by Studio. See [the implemented contract and release limitations](melodic-intelligence.md).

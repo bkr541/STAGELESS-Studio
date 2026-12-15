@@ -46,6 +46,12 @@ To restore the supplied revision, run `git show b34a7432:src/assets/fonts/STAGEL
 
 ### Optional source regeneration
 
+The owner-supplied `scripts/cinema2-assets/sources/opendecks/Open_Decks_Master.svg`
+is an intentional retained build source for `generate-opendecks.mjs`, not disposable
+QA evidence. SHA-256: `ac03f81a58bf962dad88a5ace51cbbdf0fc9a47438d01152a3098ecbc947350a`.
+Its existing policy exception preserves the unique layered artwork needed to
+regenerate the OPENDECKS relief without changing its silhouette or quality.
+
 VACANCY and NIGHTSHIFT originals now reside in `asset-sources/vacancy` and `asset-sources/nightshift`. The unique CDJ original is in `asset-sources/crate`. The included builders use their original inputs, never substitute optimized models. `STAGELESS_SOURCE_ASSETS` may point to an external directory containing `vacancy/`, `nightshift/`, `psylo/` or `neon-forest/` subdirectories (exact original basenames). On macOS: `STAGELESS_SOURCE_ASSETS=/path/to/models node scripts/cinema2-assets/build-vacancy-runtime.mjs`. In PowerShell: `$env:STAGELESS_SOURCE_ASSETS='C:\models'; node scripts/cinema2-assets/build-vacancy-runtime.mjs`. Missing originals produce explicit restoration instructions. PSYLO and NEON FOREST original GLBs remain included in standard export because their existing automated geometry tests verify source bytes and provenance. MARQUEE uses a procedural Python builder; original package assets and its outstanding visual comparison evidence remain retained, not silently disposed. BWC remains a reference/development case; preserve its distinct original inputs.
 
 After approval, remove disposable evidence, replace duplicate-dependent tests with fixed approved checksums, verify references, run CI/build and actual visual acceptance, update licenses and document net byte impact. Do not change preset identity, classification, packs, choreography or user storage to save repository space. Electron packaging already selects `dist`, `electron`, `native`, and package metadata; keep development evidence out of production runtime directories.

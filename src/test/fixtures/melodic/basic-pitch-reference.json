@@ -1,0 +1,45 @@
+{
+  "source": "Spotify Basic Pitch Python CPU ONNX + upstream output_to_notes_polyphonic and model_frames_to_time",
+  "commit": "fa5997af0a8210982619003269994a1be25eddf3",
+  "fixture": "synthetic.ts melodicSyntheticPcm (4 seconds, 22050 Hz)",
+  "config": {
+    "onsetThreshold": 0.5,
+    "frameThreshold": 0.25,
+    "minimumFrames": 5,
+    "inferOnsets": false,
+    "energyTolerance": 11,
+    "melodia": true
+  },
+  "notes": [
+    {
+      "midi": 45,
+      "startSec": 0.29024943310657597,
+      "endSec": 1.9736961451247166,
+      "strength": 0.5876463651657104
+    },
+    {
+      "midi": 64,
+      "startSec": 0.6965986394557823,
+      "endSec": 0.8010884353741496,
+      "strength": 0.3421994149684906
+    },
+    {
+      "midi": 60,
+      "startSec": 2.1955696145124715,
+      "endSec": 3.159197732426304,
+      "strength": 0.484331876039505
+    },
+    {
+      "midi": 64,
+      "startSec": 2.1955696145124715,
+      "endSec": 3.205637641723356,
+      "strength": 0.5978472232818604
+    },
+    {
+      "midi": 67,
+      "startSec": 2.1955696145124715,
+      "endSec": 3.205637641723356,
+      "strength": 0.621394693851471
+    }
+  ]
+}

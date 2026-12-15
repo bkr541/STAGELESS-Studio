@@ -1,6 +1,7 @@
 import type { MusicIntelligenceFrame } from './types'
 
 export const DEFAULT_MI_FRAME: MusicIntelligenceFrame = {
+  melodic: null,
   timeSec:    0,
   frameId:    0,
   sampleRate: 44100,
@@ -123,6 +124,7 @@ export const DEFAULT_MI_FRAME: MusicIntelligenceFrame = {
     isGap:             false,
   },
   capabilities: {
+    melodicNotes: false,
     liveBands: false,
     rhythmEvents: false,
     beatGrid: false,
