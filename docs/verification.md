@@ -398,3 +398,9 @@ required by Studio. See [the implemented contract and release limitations](melod
 After creating an unsigned directory package, `npm run test:melodic:package` checks its archived main,
 production protocol/CSP, offline worker/model and persistent cache using an isolated profile bootstrap.
 These checks are specific to Melodic Intelligence; unrelated repository failures remain outside this scope.
+
+`npm run test:melodic:canvas` checks native Notes/Flow drawing at normal density and the 4000-note UI display cap.
+`npx vite-node scripts/benchmark-melodic.ts --suite` records 3/4/6-minute generated transcription trials
+and asserts the desktop sample/bus/bridge p95 target. Generated trial summaries are not real-music latency percentiles.
+The melodic production browser harness also checks model-load failure isolation and recovery through native Retry.
+Its Electron mode uses a fresh isolated profile and test-protocol fault injection without changing the app protocol.

@@ -90,6 +90,7 @@
     "test:melodic:mixes": "vite-node scripts/evaluate-melodic-mixes.ts",
     "test:melodic:performance": "node scripts/run-melodic-performance.mjs",
     "test:melodic:package": "node scripts/smoke-melodic-package.mjs",
+    "test:melodic:canvas": "node scripts/benchmark-melodic-canvas.mjs",
     "assets:build": "node scripts/cinema2-assets/cli.mjs build",
     "assets:check": "node scripts/cinema2-assets/cli.mjs check",
     "test:assets": "node --test scripts/cinema2-assets/*.test.mjs scripts/cinema2-assets/asset-tools/*.test.mjs",

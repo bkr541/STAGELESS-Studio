@@ -6,6 +6,7 @@ import { Cinema2AudioIntelligenceBridge } from '../../../../components/vyzualz/c
 import { bindMelodicArtifact, clearMelodicBinding, melodicCursor, queryMelodicRange, readMelodicBetween, resetMelodicContinuity, sampleMelodicAt } from '../runtime'
 import { melodicNoteRect } from '../../../../components/vyzualz/react/trackTimeline/trackTimelineMelodicCanvas'
 import { melodicFixture, note } from './fixtures'
+import { melodicBeatCoordinate } from '../selectors'
 afterEach(() => { clearMelodicBinding(); AudioFeatureBus.reset() })
 describe('melodic shared runtime', () => {
   it('preserves octave, exact duration, interval overlap and retrigger boundaries', async () => {
@@ -80,5 +81,19 @@ describe('melodic shared runtime', () => {
     expect(AudioFeatureBus.getFrame().melodic?.events).toHaveLength(0)
     expect(AudioFeatureBus.getAuthoritativeFramePublisherId()).toBe(authority)
     engine.setSourceId('mic'); expect(AudioFeatureBus.getFrame().melodic).toBeNull()
+  })
+  it('keeps file seconds unchanged across display grid edits and distinguishes forward advance from explicit seek', async () => {
+    const artifact = await melodicFixture([note('held', 45, .2, 3), note('short', 64, .8, .9)])
+    const original = JSON.stringify(artifact.notes)
+    expect(melodicBeatCoordinate(.8, [{ time: 0 }, { time: .5 }, { time: 1 }])).toBeCloseTo(1.6)
+    expect(melodicBeatCoordinate(.8, [{ time: 0 }, { time: .4 }, { time: .8 }])).toBe(2)
+    bindMelodicArtifact(artifact, 't', 's'); sampleMelodicAt('t', 's', 0, true)
+    const advanced = sampleMelodicAt('t', 's', 2, true)!
+    expect(advanced.discontinuity).toBe(false)
+    expect(advanced.events.map(e => `${e.noteId}:${e.type}`)).toEqual(['held:onset', 'short:onset', 'short:release'])
+    resetMelodicContinuity()
+    const sought = sampleMelodicAt('t', 's', 2, true)!
+    expect(sought.events).toEqual([]); expect(sought.active.map(n => n.id)).toEqual(['held'])
+    expect(JSON.stringify(artifact.notes)).toBe(original)
   })
 })

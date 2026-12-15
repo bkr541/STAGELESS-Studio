@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { indexedDB } from 'fake-indexeddb'
+import { indexedDB, IDBObjectStore } from 'fake-indexeddb'
 import { melodicContentKey } from '../identity'
 import { mixMelodicPcm, resampleMelodicPcm, validateMelodicPcm } from '../pcm'
 import { clearMelodicMemory, deleteMelodic, readMelodic, validMelodicArtifact, writeMelodic } from '../storage'
 import { melodicFixture } from './fixtures'
-afterEach(() => { vi.unstubAllGlobals(); clearMelodicMemory() })
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); clearMelodicMemory() })
 describe('melodic PCM and sidecar', () => {
   it('rejects malformed PCM, preserves source arrays and detects antiphase deterministically', () => {
     const a = new Float32Array([.5, -.5]), b = new Float32Array([-.5, .5])
@@ -41,5 +41,30 @@ describe('melodic PCM and sidecar', () => {
     vi.stubGlobal('indexedDB', undefined)
     const a = await melodicFixture(); expect(await writeMelodic('session', a)).toBe(false)
     expect((await readMelodic('session', a.revision))?.persistent).toBe(false)
+  })
+  it('retains usable session notes when a persistent write exceeds quota', async () => {
+    vi.stubGlobal('indexedDB', indexedDB)
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => { throw new DOMException('Cache quota reached', 'QuotaExceededError') })
+    const a = await melodicFixture(); expect(await writeMelodic('quota', a)).toBe(false)
+    put.mockRestore()
+    expect(await readMelodic('quota', a.revision)).toEqual({ result: a, persistent: false })
+  })
+  it('rejects a corrupt persisted row after session memory is cleared', async () => {
+    vi.stubGlobal('indexedDB', indexedDB)
+    const a = await melodicFixture(); await writeMelodic('corrupt', a); clearMelodicMemory()
+    const db = await new Promise<IDBDatabase>((resolve, reject) => { const r = indexedDB.open('stageless-melodic-analysis', 1); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error) })
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction('results', 'readwrite')
+      tx.objectStore('results').put({ key: `corrupt:${a.revision}`, scope: 'corrupt', result: { ...a, notes: [{ ...a.notes[0], midi: 128 }] }, access: Date.now(), bytes: 100 })
+      tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error)
+    }); db.close()
+    expect(await readMelodic('corrupt', a.revision)).toBeNull()
+  })
+  it('evicts old session entries at the configured record limit', async () => {
+    vi.stubGlobal('indexedDB', undefined)
+    const a = await melodicFixture()
+    for (let i = 0; i < 18; i++) await writeMelodic(`lru-${i}`, a)
+    expect(await readMelodic('lru-0', a.revision)).toBeNull(); expect(await readMelodic('lru-1', a.revision)).toBeNull()
+    expect((await readMelodic('lru-17', a.revision))?.result).toEqual(a)
   })
 })

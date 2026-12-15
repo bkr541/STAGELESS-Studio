@@ -81,16 +81,18 @@ export class MelodicScheduler {
       publish({ status: 'analyzing', stage: 'Preparing local analysis' })
       const finish = () => { worker.terminate(); if (this.worker === worker) { this.worker = null; this.running = null }; this.pump() }
       worker.onmessage = ({ data }) => {
-        if (id !== this.jobId || data.jobId !== id || scope !== this.scope) return
+        if (this.worker !== worker || id !== this.jobId || data.jobId !== id || scope !== this.scope) return
         if ('requestPcm' in data) {
           const { startSample, endSample, channel } = data.requestPcm
           if (job.getBuffer() !== buffer || !Number.isInteger(startSample) || !Number.isInteger(endSample) || startSample < 0 || endSample > buffer.length || endSample <= startSample || endSample - startSample > buffer.sampleRate * 8 + 512 || channel !== null && (!Number.isInteger(channel) || channel < 0 || channel >= buffer.numberOfChannels)) { publish({ status: 'failed', error: 'Invalid or stale melodic PCM window.' }); finish(); return }
           const indexes = channel === null ? Array.from({ length: buffer.numberOfChannels }, (_, i) => i) : [channel]
-          const channels = indexes.map(ch => buffer.getChannelData(ch).slice(startSample, endSample))
-          worker.postMessage({ type: 'pcm-chunk', jobId: id, startSample, channels }, channels.map(c => c.buffer))
+          try {
+            const channels = indexes.map(ch => buffer.getChannelData(ch).slice(startSample, endSample))
+            worker.postMessage({ type: 'pcm-chunk', jobId: id, startSample, channels }, channels.map(c => c.buffer))
+          } catch (error) { publish({ status: 'failed', error: error instanceof Error ? error.message : 'Local audio handoff failed.' }); finish() }
         } else if ('error' in data) { publish({ status: 'failed', error: data.error }); finish() }
         else if ('result' in data) {
-          if (!validMelodicArtifact(data.result) || Math.abs(data.result.durationSec - buffer.duration) > 1 / buffer.sampleRate) { publish({ status: 'failed', error: 'Invalid or stale local notes.' }); finish(); return }
+          if (job.getBuffer() !== buffer || !validMelodicArtifact(data.result) || Math.abs(data.result.durationSec - buffer.duration) > 1 / buffer.sampleRate) { publish({ status: 'failed', error: 'Invalid or stale local notes.' }); finish(); return }
           const state: MelodicState = { ...EMPTY_MELODIC_STATE, trackId: job.trackId, result: data.result, revision: data.result.revision, contentKey: data.result.contentKey, status: data.result.coverage.complete ? 'complete' : 'partial', stage: data.cached ? 'Cached local estimates' : 'Local estimates ready', progress: 1, cached: data.cached, persistent: data.persistent }
           this.completed.delete(job.trackId); this.completed.set(job.trackId, { buffer: new WeakRef(buffer), state })
           while (this.completed.size > MELODIC_LIMITS.cacheRecords) this.completed.delete(this.completed.keys().next().value!)
@@ -98,7 +100,7 @@ export class MelodicScheduler {
           finish()
         } else if ('progress' in data) publish({ status: 'analyzing', stage: data.stage, progress: data.progress })
       }
-      worker.onerror = e => { if (id === this.jobId) { publish({ status: 'failed', error: e.message || 'Local note worker unavailable.' }); finish() } }
+      worker.onerror = e => { if (this.worker === worker && id === this.jobId) { publish({ status: 'failed', error: e.message || 'Local note worker unavailable.' }); finish() } }
       // Never transfer the engine's backing storage.
       const streaming = buffer.length * buffer.numberOfChannels * 4 > 16 * 1024 * 1024
       const channels = streaming ? [] : Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i).slice())

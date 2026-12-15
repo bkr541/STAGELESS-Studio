@@ -74,7 +74,7 @@ Each consumer crossing cursor uses the same source time and `{trackId,sourceId,r
 
 The latest MI bus slice is a sampled snapshot, not a durable delivery queue. Other subscribers must keep their own cursor and call `readMelodicBetween`. Cinema already does this once per visual capture, so faster MI publication cannot discard short edges. Repeated capture of the same visual frame returns the memoized snapshot.
 
-Native explicit seeks are the forward-discontinuity authority. The sampler does not guess seeks from ordinary forward deltas, which may reflect rate changes. A caller bypassing native seek/reset must explicitly invalidate continuity; otherwise a large crossing is bounded by the event cap. Additional transport-evidence-based large-gap classification remains an acceptance item.
+Native explicit seeks are the forward-discontinuity authority. The sampler does not guess seeks from ordinary forward deltas, which may reflect rate changes. A caller bypassing native seek/reset must explicitly invalidate continuity; otherwise a large crossing is bounded by the event cap. A regression distinguishes a large continuous forward advance from an explicit native seek and verifies that display grid edits leave note IDs and file seconds unchanged.
 
 ## Timeline behavior
 
@@ -129,17 +129,47 @@ Four independently scored percussion-only versions produce **zero notes**. A sep
 | Forced inference + Cinema + recording + local WebRTC | 14.83 s; 367,837,184 additional renderer RSS bytes (350.8 MiB), **over the 256 MiB target** |
 | Output/policy | MediaRecorder produced bytes; both WebRTC peers connected; shared-owner work deferred during cast/record activity and completed after release |
 
-Memory is summed Chromium renderer RSS sampled every 100 ms after source allocation, including the dedicated worker, excluding browser/GPU processes. It is an observed peak rather than a guaranteed allocation trace. Forced concurrent inference is a stress benchmark; normal scheduling defers it during casting/recording. Headless frame intervals were 75–116 ms in this run; this does not prove 60 fps or absence of GPU contention. Latencies are individual trials, not a dataset median/p95. The earlier whole-source transfer exceeded the idle budget; bounded streaming replaced it.
+Memory is summed Chromium renderer RSS sampled every 100 ms after source allocation, including the dedicated worker, excluding browser/GPU processes. It is an observed peak rather than a guaranteed allocation trace. Forced concurrent inference is a stress benchmark; normal scheduling defers it during casting/recording. Headless frame intervals were 75–116 ms in this run; this does not prove 60 fps or absence of GPU contention. These browser latencies are individual trials; the generated duration suite below separately reports descriptive summaries. The earlier whole-source transfer exceeded the idle budget; bounded streaming replaced it.
+
+## Local acceptance closeout (2026-12-15)
+
+Only Melodic Intelligence source, tests, benchmark tooling and documentation changed in this pass. Existing scene/preset modules, unrelated tests, repository policy and the general test runner were not changed or rechecked.
+
+The streamed-PCM lifecycle now rejects a result if the decoded buffer changed under the same track ID, ignores messages/errors from a finished worker, and contains channel-read/transfer errors as a local melodic failure. New tests verify bounded copies, invalid-window rejection, cancellation, account ownership, stale-buffer rejection, quota fallback, corrupt persisted-row rejection and session-cache eviction. Base analysis and playback ownership remain unchanged.
+
+The hosted production harness verifies a missing bundled model leaves base analysis complete and notes failed/unbound, then restores the model and recovers through the actual **Retry note analysis** control. The same bundle is exercised in an isolated Electron profile with its secure test app protocol. Missing-model injection is in that test-only protocol handler because HTTP interception does not affect the custom protocol. No production protocol change is included.
+
+`npx vite-node scripts/benchmark-melodic.ts --suite` uses repeated generated bass/chord/lead/drum patterns at 142/150/156 BPM and the actual one-thread provider:
+
+| Generated duration | Hash + inference + note processing |
+| --- | --- |
+| 180 s | 6.257 s |
+| 240 s | 8.227 s |
+| 360 s | 12.385 s |
+
+The three-trial median is **8.227 s** and nearest-rank p95 **12.385 s**; these are descriptive summaries across different generated durations, not representative music latency percentiles. Provider initialization was .252 s separately; decode is excluded. The same run measures sample + bus + Cinema bridge p95 **.0358 ms** at 10,000 notes and **.0980 ms** at 50,000 notes, both within the .5 ms desktop target. This uses the shared bridge, with no preset/module changes. Evidence: `artifacts/melodic-intelligence/benchmark-suite.json`.
+
+`npm run test:melodic:canvas` measures the native draw function on a real Chromium 2D canvas at 1200×260 CSS pixels/DPR 2, with ten warmup and sixty measured calls per case:
+
+| Displayed notes | Notes p95 | Flow p95 |
+| --- | --- | --- |
+| 100 | .2 ms | .2 ms |
+| 4,000 (UI display cap) | 1.5 ms | 1.9 ms |
+
+All four meet the **2 ms desktop drawing target**. The measurement covers CPU drawing submission, not React range/density preparation or asynchronous GPU/compositor completion. Dense Flow is close to the target; no physical lower-tier or frame-rate guarantee is inferred. Evidence: `artifacts/melodic-acceptance/canvas-benchmark.json`.
 
 ## Validation and remaining gates
 
 | Check | Recorded result and scope |
 | --- | --- |
-| Focused melodic/coordinator/bridge/performance-core Vitest | **96 passed, 9 files**, including real provider inference, bounded stream equivalence, cache, scheduler and event tests. |
+| Focused melodic/coordinator/bridge/performance-core Vitest | **108 passed, 9 files** after lifecycle/cache changes; the final runtime-only pass is **9 passed** after adding one grid/forward-advance case (109 distinct tests in aggregate). Includes real inference, streamed-window equivalence, cache and scheduler fault cases. Successful unaffected suites were not repeated. |
 | `npm run test:melodic:mixes` | Controlled arrangement thresholds passed; challenge and unannotated references separately reported. |
 | `npm run test:melodic:performance` | Idle memory/canvas/throttle assertions passed; forced output concurrency exception above remains visible. |
-| Hosted production browser harness | Worker/reference/cache/native panel/keyboard seek/playback passed. |
-| `npm run test:melodic:package` | Actual archived main, production protocol/CSP, archived worker/model and persistent cache passed using an isolated bootstrap and installed Electron binary. Unsigned directory package; no signed-installer or authenticated-workflow claim. |
+| Hosted production browser harness | Current bundle passed worker/reference/cache/native panel/keyboard seek/playback and missing-model/base-ready isolation with native retry recovery. |
+| Electron production harness | Current bundle passed worker/reference/cache/native panel/playback/model-failure/retry with isolated profile, sandbox/context isolation and secure test protocol; see closeout above. This is separate from full-app ASAR packaging. |
+| Scoped TypeScript / lint | Changed scheduler, three Melodic test files and TS benchmark passed semantic/syntax checking with project compiler options; dependencies resolved, unrelated source diagnostics were not evaluated. Changed lint-covered source/scripts passed ESLint. |
+| Canvas and duration-suite benchmarks | Passed the desktop draw/sample targets; generated timings and limitations above. |
+| `npm run test:melodic:package` | Earlier archived main/protocol/CSP/worker/model/cache smoke passed with an isolated bootstrap. The canonical full-app rebuild remains blocked by unrelated Honey/Mosaic types and was not repeated; this historical ASAR result does not validate the current scheduler. The current production Electron harness passes separately. Unsigned directory package; no signed-installer or authenticated-workflow claim. |
 | Native suite | 177 passed, 2 Accessibility-dependent skips with writable Swift/Clang caches and loopback access; no native implementation changes. |
 | Application smoke | 2 passed, 1 configuration-dependent skip. |
 | Production build/typecheck | Passed while temporary Honey/Mosaic fixes were present. Those unrelated fixes were removed at the user's direction; these results do **not** establish a clean build of the scoped tree. The three pre-existing Honey/Mosaic type errors remain outside this task. |
@@ -148,4 +178,4 @@ Memory is summed Chromium renderer RSS sampled every 100 ms after source allocat
 | Hygiene / legacy boundary / shipped assets | Passed; 0 legacy source importers, 78 shipped assets / 248.39 MB. |
 | Repository asset audit | Passed only with a temporary Open Decks exception; that unrelated policy change was removed. The original Open Decks policy violation remains outside this task. No asset was deleted or altered to address it. |
 
-The remaining music acceptance gate is scoring a representative owned full mix against aligned MIDI/stems or annotations. The user will prepare the Ableton export; render the mix and reference from the same start point so leading silence and any plugin latency stay aligned. Physical lower-tier performance and broader musical coverage also remain unvalidated. No scene or preset behavior is changed, including the five proposed new presets. Repository-wide unrelated failures are recorded without repairing them in this task.
+Local checks possible on this machine are recorded above. Annotated full-mix acceptance remains open: score a representative owned full mix against aligned MIDI/stems or annotations. The user will prepare the Ableton export; render the mix and reference from the same start point so leading silence and any plugin latency stay aligned. Physical lower-tier performance and broader musical coverage also remain unvalidated. No scene or preset behavior is changed, including the five proposed new presets. Repository-wide unrelated failures are recorded without repairing them in this task.
