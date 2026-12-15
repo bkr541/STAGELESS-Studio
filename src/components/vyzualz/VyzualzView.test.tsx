@@ -2,13 +2,11 @@
 ;(globalThis as Record<string, unknown>)['IS_REACT_ACT_ENVIRONMENT'] = true
 
 import React, { act } from 'react'
-import source from './VyzualzView.tsx?raw'
+import { readFileSync } from 'node:fs'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLyricsStore } from '../../stores/lyricsStore'
 import type { AppView, PerformanceAppView } from './appView'
-vi.mock('../../context/AudioEngineContext', () => ({ useSharedAudio: () => ({ source: 'file' }) }))
-vi.mock('../../lib/adminAccess', () => ({ useAdminAccess: () => false, useAdminAccessStatus: () => 'denied', hasAdminAccess: () => false }))
 
 vi.mock('./react/ReactView', () => ({
   ReactView: ({ onOpenMediaManager }: { onOpenMediaManager?: () => void }) => (
@@ -39,7 +37,7 @@ vi.mock('../../features/media/MediaManagerView', () => ({
 vi.mock('../../features/lyrics/LyricManagerView', () => ({
   LyricManagerView: ({ onBack, returnView, navigationIntent, onNavigationIntentConsumed }: { onBack: () => void; returnView: PerformanceAppView; navigationIntent?: { id: string; targetAudioTrackId: string; workflow: string } | null; onNavigationIntentConsumed?: (id: string) => void }) => (
     <div data-testid="lyric-manager" data-return-view={returnView} data-target-track={navigationIntent?.targetAudioTrackId ?? ''} data-workflow={navigationIntent?.workflow ?? ''}>
-      Track Manager
+      Lyric Manager
       <button onClick={onBack}>Back</button>
       <button onClick={onBack}>Preview</button>
       {navigationIntent && <button onClick={() => onNavigationIntentConsumed?.(navigationIntent.id)}>Consume Intent</button>}
@@ -101,9 +99,9 @@ describe('Vyzualz production application-view routing', () => {
   it('does not expose Visualizer and keeps every current workspace selectable through the real router', async () => {
     await renderView('react')
 
-    const labels = [...(container?.querySelectorAll<HTMLElement>('.az-nav .az-nav-item') ?? [])]
+    const labels = [...(container?.querySelectorAll<HTMLElement>('.az-nav-item') ?? [])]
       .map(item => item.getAttribute('aria-label'))
-    expect(labels).toEqual(['React', 'Performance Manager', 'Scene Manager', 'Show Manager', 'Track Manager', 'Media Manager'])
+    expect(labels).toEqual(['React', 'Scene Manager', 'Show Manager', 'Lyric Manager', 'Media Manager'])
     expect(labels).not.toContain('Visualizer')
     expect(container?.querySelector('[data-testid="react-workspace"]')).not.toBeNull()
 
@@ -115,7 +113,7 @@ describe('Vyzualz production application-view routing', () => {
     await clickLabel('Media Manager')
     expect(container?.querySelector('[data-testid="media-manager"]')).not.toBeNull()
 
-    await clickLabel('Track Manager')
+    await clickLabel('Lyric Manager')
     expect(container?.querySelector('[data-testid="lyric-manager"]')).not.toBeNull()
   })
 
@@ -124,7 +122,7 @@ describe('Vyzualz production application-view routing', () => {
       ['react', 'React', 'react-workspace'],
       ['presetManager', 'Scene Manager', 'preset-manager'],
       ['showManager', 'Show Manager', 'show-manager'],
-      ['lyrics', 'Track Manager', 'lyric-manager'],
+      ['lyrics', 'Lyric Manager', 'lyric-manager'],
       ['media', 'Media Manager', 'media-manager'],
     ] as const
     await renderView('react')
@@ -134,30 +132,30 @@ describe('Vyzualz production application-view routing', () => {
       expect(frame, `${label} must use the opted-in app shell`).not.toBeNull()
       expect(frame?.querySelectorAll(':scope > .fw-app-shell > .fw-app-header')).toHaveLength(1)
       expect(frame?.querySelectorAll('.fw-app-navigation > .az-sidebar')).toHaveLength(1)
-      expect(frame?.querySelectorAll('.fw-app-header [data-react-header-status]')).toHaveLength(1)
+      expect(frame?.querySelectorAll('.fw-app-header .az-logo')).toHaveLength(1)
       expect(frame?.querySelectorAll('.fw-app-navigation .az-logo')).toHaveLength(0)
       expect(frame?.querySelectorAll('[data-app-header-slot="controls"]')).toHaveLength(1)
       expect(frame?.querySelector('.fw-app-content [data-testid="' + featureId + '"]')).not.toBeNull()
       expect(frame?.querySelector(`.az-nav-item[aria-label="${label}"]`)?.getAttribute('aria-current')).toBe('page')
-      const visibleFrames = [...(container?.querySelectorAll<HTMLElement>('[data-workspace-layout="floating"]') ?? [])].filter(element => !element.closest('[hidden], [aria-hidden="true"]') && !element.parentElement?.closest('[data-workspace-layout="floating"]'))
-      expect(visibleFrames).toHaveLength(1)
+      expect(container?.querySelectorAll('[data-workspace-layout="floating"]')).toHaveLength(1)
     }
   })
 
   it('contains no production Visualizer workspace import or render branch', () => {
+    const source = readFileSync(new URL('./VyzualzView.tsx', import.meta.url), 'utf8')
     expect(source).not.toContain('VisualizerWorkspace')
     expect(source).not.toContain("appView === 'visualizer'")
   })
 
-  it('returns Track Manager to the originating performance view', async () => {
+  it('returns Lyric Manager to the originating performance view', async () => {
     await renderView('react')
-    await clickLabel('Track Manager')
+    await clickLabel('Lyric Manager')
     expect(container?.querySelector('[data-testid="lyric-manager"]')?.getAttribute('data-return-view')).toBe('react')
     await clickLabel('Back')
     expect(container?.querySelector('[data-testid="react-workspace"]')).not.toBeNull()
 
     await clickLabel('Show Manager')
-    await clickLabel('Track Manager')
+    await clickLabel('Lyric Manager')
     expect(container?.querySelector('[data-testid="lyric-manager"]')?.getAttribute('data-return-view')).toBe('showManager')
     await clickLabel('Back')
     expect(container?.querySelector('[data-testid="show-manager"]')).not.toBeNull()
@@ -166,32 +164,32 @@ describe('Vyzualz production application-view routing', () => {
   it('preserves the originating performance view across manager-to-manager navigation', async () => {
     await renderView('react')
     await clickLabel('Media Manager')
-    await clickLabel('Track Manager')
+    await clickLabel('Lyric Manager')
     expect(container?.querySelector('[data-testid="lyric-manager"]')?.getAttribute('data-return-view')).toBe('react')
     await clickLabel('Back')
     expect(container?.querySelector('[data-testid="react-workspace"]')).not.toBeNull()
 
     await clickLabel('Show Manager')
     await clickLabel('Media Manager')
-    await clickLabel('Track Manager')
+    await clickLabel('Lyric Manager')
     expect(container?.querySelector('[data-testid="lyric-manager"]')?.getAttribute('data-return-view')).toBe('showManager')
     await clickLabel('Back')
     expect(container?.querySelector('[data-testid="show-manager"]')).not.toBeNull()
   })
 
-  it('returns Track Manager previews to the originating current performance view', async () => {
+  it('returns Lyric Manager previews to the originating current performance view', async () => {
     await renderView('react')
-    await clickLabel('Track Manager')
+    await clickLabel('Lyric Manager')
     await clickLabel('Preview')
     expect(container?.querySelector('[data-testid="react-workspace"]')).not.toBeNull()
 
     await clickLabel('Show Manager')
-    await clickLabel('Track Manager')
+    await clickLabel('Lyric Manager')
     await clickLabel('Preview')
     expect(container?.querySelector('[data-testid="show-manager"]')).not.toBeNull()
   })
 
-  it('passes a one-time typed lyric navigation intent from Media Manager into Track Manager', async () => {
+  it('passes a one-time typed lyric navigation intent from Media Manager into Lyric Manager', async () => {
     await renderView('react')
     await clickLabel('Media Manager')
     await clickLabel('Open Track Lyrics')

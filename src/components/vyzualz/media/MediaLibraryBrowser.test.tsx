@@ -330,8 +330,8 @@ describe('MediaLibraryBrowser capability boundaries', () => {
         url: 'https://example.test/performance.wav',
         dbId: track.dbId,
       }),
-    ], { notifyOnBlocked: false })
-    expect(mocks.engine.setSource).toHaveBeenCalledWith('file', { notifyOnBlocked: false })
+    ])
+    expect(mocks.engine.setSource).toHaveBeenCalledWith('file')
   })
 
   it('exposes saved-audio loading from the React View Media Deck', async () => {
@@ -358,7 +358,7 @@ describe('MediaLibraryBrowser capability boundaries', () => {
         title: track.title,
         dbId: track.dbId,
       }),
-    ], { notifyOnBlocked: false })
+    ])
   })
 
   it('keeps CANVAS browsing-only and routes uploads through Media Manager', async () => {
@@ -755,7 +755,7 @@ describe('MediaLibraryBrowser contact-sheet tiles', () => {
 })
 
 describe('MediaLibraryBrowser audio track rows', () => {
-  it('shows Media Manager tracks as the Track Manager\'s flat artwork rows, with the selected track marked by a dot', async () => {
+  it('shows Media Manager tracks as the Lyric Manager\'s flat artwork rows, with the selected track marked by a dot', async () => {
     await renderBrowser({
       activeMediaId: null,
       onSelect: vi.fn(),
@@ -813,7 +813,7 @@ describe('MediaLibraryBrowser virtualization', () => {
     expect(windowed.startIndex).toBeGreaterThan(0)
   })
 
-  it('opens saved audio directly in the requested Track Manager workflow', async () => {
+  it('opens saved audio directly in the requested Lyric Manager workflow', async () => {
     const onOpenLyricManager = vi.fn()
     await renderBrowser({
       activeMediaId: null,
@@ -828,7 +828,7 @@ describe('MediaLibraryBrowser virtualization', () => {
     const menuItem = (label: string) => [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')]
       .find(button => button.textContent === label)!
 
-    await act(async () => menuItem('Open in Track Manager').click())
+    await act(async () => menuItem('Open in Lyric Manager').click())
     expect(onOpenLyricManager).toHaveBeenLastCalledWith(expect.objectContaining({
       targetAudioTrackId: 'track-1',
       workflow: 'timeline',

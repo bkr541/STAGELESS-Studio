@@ -147,7 +147,7 @@ describe('Cinema 2.0 Reflective Floor effect', () => {
       expect(lastUniform(gl, 'uniform1i', 'u_steps')).toBe(profiles[quality].steps)
       expect(lastUniform(gl, 'uniform1i', 'u_blurTaps')).toBe(profiles[quality].blurTaps)
       expect(lastUniform(gl, 'uniform1f', 'u_enabled')).toBe(1)
-      expect(lastUniform(gl, 'uniform1f', 'u_floorY')).toBeCloseTo(Number(effectManifest(FLOOR).parameters!.floorY))
+      expect(lastUniform(gl, 'uniform1f', 'u_floorY')).toBeCloseTo(-1.2)
       runtime.dispose()
     }
   })
@@ -218,7 +218,7 @@ describe('Cinema 2.0 volumetric floor integration', () => {
     withFloor.runtime.execute(VOLUMETRIC, context({ depth: true, camera: true }))
     expect(lastUniform(withFloor.gl, 'uniform1f', 'u_floorEnabled')).toBe(1)
     expect(lastUniform(withFloor.gl, 'uniform1f', 'u_floorY')).toBeCloseTo(-1.2)
-    expect(lastUniform(withFloor.gl, 'uniform1f', 'u_floorReflection')).toBeCloseTo(Number(effectManifest(VOLUMETRIC).parameters!.floorReflection))
+    expect(lastUniform(withFloor.gl, 'uniform1f', 'u_floorReflection')).toBeCloseTo(0.7)
     withFloor.runtime.dispose()
 
     const volumetric = effectManifest(VOLUMETRIC)

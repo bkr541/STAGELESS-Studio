@@ -109,13 +109,10 @@ describe('Radial Mechanics: patterns, transitions and shared musical cues', () =
   })
 
   it('blends an actual intermediate pose through the pattern transition (no pop, no long way round)', () => {
-    // Isolate the mechanical transition on the same parent-ring geometry. Parent
-    // pattern motion has its own transition and otherwise changes the frame scale.
-    const parent = rings(), p = phases(), c = controls()
-    const a = byId(createIfritMechanicalFrame(p, parent, c, {}, 'infernalPassage'))
-    const b = byId(createIfritMechanicalFrame(p, parent, c, {}, 'counterfire'))
-    const start = byId(createIfritMechanicalFrame(p, parent, c, {}, 'counterfire', 'infernalPassage', 0))
-    const middle = byId(createIfritMechanicalFrame(p, parent, c, {}, 'counterfire', 'infernalPassage', .5))
+    const a = byId(frame(controls(), phases(), 'infernalPassage', {}, 'infernalPassage', 1))
+    const b = byId(frame(controls(), phases(), 'counterfire', {}, 'infernalPassage', 1))
+    const start = byId(frame(controls(), phases(), 'counterfire', {}, 'infernalPassage', 0))
+    const middle = byId(frame(controls(), phases(), 'counterfire', {}, 'infernalPassage', 0.5))
     const id = ifritComponentId(1, 2, 'spoke')
     expect(start.get(id)!.scale[0]).toBeCloseTo(a.get(id)!.scale[0], 6)
     const lo = Math.min(a.get(id)!.scale[0], b.get(id)!.scale[0]), hi = Math.max(a.get(id)!.scale[0], b.get(id)!.scale[0])

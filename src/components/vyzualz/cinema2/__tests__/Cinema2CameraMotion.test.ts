@@ -363,16 +363,13 @@ describe('Cinema 2.0 cinematic motion presets and the Atmosphere Reference dolly
     const spatial = new Cinema2SpatialRuntime(compiled.plan.scene, compiled.plan.targets.targets, resolver)
     const camera = new Cinema2CameraRuntime(compiled.plan, state, resolver, spatial)
     const frames = []
-    const rig = compiled.plan.manifest.cameras![0].rig
-    if (rig?.kind !== 'fly' && rig?.kind !== 'path') throw new Error('Reference camera must have an authored path.')
-    const loopSeconds = rig.durationSeconds!
-    for (let step = 0; step <= (loopSeconds + 5) * 30; step += 1) frames.push(camera.update(frame(step / 30, 1 / 30)))
+    for (let step = 0; step <= 85 * 30; step += 1) frames.push(camera.update(frame(step / 30, 1 / 30)))
     const floorY = -1.2
     expect(Math.min(...frames.map(entry => entry.position[1]))).toBeGreaterThan(floorY + 1)
     expect(Math.max(...frames.map(entry => Math.abs(entry.rollDegrees)))).toBeLessThan(3 + 0.4 + 0.5)
     expect(Math.max(...frames.map(entry => entry.fovDegrees)) - Math.min(...frames.map(entry => entry.fovDegrees))).toBeLessThan(2)
-    // The current authored loop returns to its start, including the mineral-dolly revision.
-    expect(Math.hypot(...sub(frames[loopSeconds * 30].position, frames[0].position))).toBeLessThan(0.5)
+    // The 80 s loop returns to where it started.
+    expect(Math.hypot(...sub(frames[80 * 30].position, frames[0].position))).toBeLessThan(0.5)
   })
 })
 

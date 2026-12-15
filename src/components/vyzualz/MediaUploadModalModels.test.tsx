@@ -45,7 +45,6 @@ vi.mock('../../stores/reactStore', () => ({
 }))
 vi.mock('./react/renderers/fontGlyphUtils', () => ({ describeFontFile: mocks.describeFontFile }))
 vi.mock('../../features/models/import/glbImport', () => ({ inspectGlbFile: mocks.inspect, importGlbModel: mocks.importModel }))
-vi.mock('../../features/models/import/modelImport', () => ({ inspectModelFile: mocks.inspect }))
 vi.mock('../../features/models/state/modelEditorStore', () => ({ useModelEditorStore: { setState: mocks.setModelState } }))
 vi.mock('./react/renderers/svgCapabilityAnalysis', () => ({ analyzeSvgCapabilities: () => ({ isValidSvg: true, hasVectorGeometry: true }) }))
 

@@ -2,7 +2,6 @@
   "repositoryBudgetMiB": 700,
   "exportBudgetMiB": 450,
   "retainedLegacyAssets": [
-    "scripts/cinema2-assets/sources/opendecks/Open_Decks_Master.svg",
     "Sound Drawing/Sound_Drawing_Instructional_Package/examples/Sound_Drawing_Triangle_XY_Example.wav",
     "asset-sources/crate/cdj_player.glb",
     "asset-sources/nightshift/animated_dance_floor_neon_lights.glb",

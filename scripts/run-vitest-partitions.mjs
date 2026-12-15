@@ -80,11 +80,9 @@ function parseBatchSummary(output) {
   const plain = output
   const files = plain.match(/Test Files\s+(\d+) passed(?:\s+\((\d+)\))?/)
   const tests = plain.match(/Tests\s+(\d+) passed(?:\s+\((\d+)\))?/)
-  const skipped = plain.match(/Test Files[^\n]*?(\d+) skipped/)
   return {
     passedFiles: files ? Number(files[1]) : 0,
     passedTests: tests ? Number(tests[1]) : 0,
-    skippedFiles: skipped ? Number(skipped[1]) : 0,
   }
 }
 
@@ -134,7 +132,7 @@ async function runBatch(kind, config, files, index, tempDirectory) {
     )
   }
   const summary = parseBatchSummary(output)
-  if (summary.passedFiles + summary.skippedFiles !== files.length) {
+  if (summary.passedFiles !== files.length) {
     throw new Error(
       `${kind} Vitest batch ${index} reported ${summary.passedFiles}/${files.length} passed files.`,
     )
@@ -151,10 +149,6 @@ function chunks(files) {
 }
 
 const requested = new Set(process.argv.slice(2))
-const resumeArgument = [...requested].find(value => value.startsWith('--from-batch='))
-const fromBatch = resumeArgument ? Number(resumeArgument.slice('--from-batch='.length)) : 1
-if (!Number.isInteger(fromBatch) || fromBatch < 1) throw new Error('--from-batch must be a positive integer.')
-if (resumeArgument) requested.delete(resumeArgument)
 const runNode = requested.size === 0 || requested.has('--node')
 const runDom = requested.size === 0 || requested.has('--dom')
 if (!runNode && !runDom) {
@@ -168,9 +162,6 @@ const selected = [
   ...(runDom ? [{ kind: 'dom', config: 'vitest.dom.config.ts', files: partitions.dom }] : []),
 ]
 const selectedFiles = selected.reduce((sum, partition) => sum + partition.files.length, 0)
-const plannedBatches = selected.flatMap(partition => chunks(partition.files))
-if (fromBatch > plannedBatches.length) throw new Error('--from-batch exceeds the selected partition batch count.')
-const scheduledFiles = plannedBatches.slice(fromBatch - 1).reduce((sum, batch) => sum + batch.length, 0)
 if (selectedFiles === 0) throw new Error('No Vitest files matched the requested partitions.')
 if (runNode && runDom && selectedFiles !== allFiles.length) {
   throw new Error(`Vitest partition coverage mismatch: ${selectedFiles}/${allFiles.length} source tests selected.`)
@@ -181,20 +172,15 @@ const startedAt = performance.now()
 let batchIndex = 0
 let passedFiles = 0
 let passedTests = 0
-let executedBatches = 0
-let skippedFiles = 0
 
 try {
   for (const partition of selected) {
     for (const batch of chunks(partition.files)) {
       batchIndex += 1
-      if (batchIndex < fromBatch) continue
       console.log(`\n[Vitest partition] ${partition.kind} batch ${batchIndex}: ${batch.length} files`)
       const summary = await runBatch(partition.kind, partition.config, batch, batchIndex, tempDirectory)
       passedFiles += summary.passedFiles
       passedTests += summary.passedTests
-      skippedFiles += summary.skippedFiles
-      executedBatches += 1
     }
   }
 } finally {
@@ -202,8 +188,7 @@ try {
 }
 
 console.log('\nVitest partitioned suite complete')
-console.log(`Test Files  ${passedFiles} passed (${scheduledFiles} scheduled, ${selectedFiles} in partition)`)
+console.log(`Test Files  ${passedFiles} passed (${selectedFiles})`)
 console.log(`Tests       ${passedTests} passed`)
-console.log(`Batches     ${executedBatches} passed (starting at ${fromBatch})`)
-console.log(`Skipped     ${skippedFiles} files (reported by Vitest)`)
+console.log(`Batches     ${batchIndex} passed`)
 console.log(`Duration    ${((performance.now() - startedAt) / 1000).toFixed(2)}s`)

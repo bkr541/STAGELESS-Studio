@@ -118,12 +118,8 @@ export class SpaceBoiArm {
     // An arm that has to stretch farther than it is long simply lengthens, so the hand never lets go of the planet.
     const stretch = Math.max(1, distance / (this.lengths[0] + this.lengths[1]) * 1.004), l1 = this.lengths[0] * stretch, l2 = this.lengths[1] * stretch
     const along = (l1 * l1 - l2 * l2 + distance * distance) / (2 * distance), height = Math.sqrt(Math.max(0, l1 * l1 - along * along))
-    pole.set(0, -1, -.45).normalize()
+    pole.set(this.side * place.swing * 1.2, -1 + place.swing * .7, -.45).normalize()
     perp.copy(pole).addScaledVector(dir, -pole.dot(dir)); if (perp.lengthSq() < 1e-6) perp.set(0, 0, -1); perp.normalize()
-    // Rotate the bend plane around the actual shoulder/wrist axis. A linear pole
-    // offset can be parallel to that axis (the right arm's authored hold), leaving
-    // Arm Motion almost ineffective while its planet and hand remain stationary.
-    perp.applyAxisAngle(dir, -this.side * place.swing * 1.2)
     elbow.copy(place.shoulder).addScaledVector(dir, along).addScaledVector(perp, height)
 
     const aim = (group: THREE.Group, from: THREE.Vector3, to: THREE.Vector3) => {

@@ -105,9 +105,7 @@ describe('application floating chrome (every workspace)', () => {
     const lab = frame?.querySelector('.az-sidebar-account > .fw-layout-lab-launcher')
     expect(lab).not.toBeNull()
     expect(lab?.previousElementSibling?.classList.contains('fw-mobile-app-preview-launcher')).toBe(true)
-    const notifications = frame?.querySelector('.az-sidebar-notifications')
-    expect(notifications).not.toBeNull()
-    expect(lab!.compareDocumentPosition(notifications!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(lab?.nextElementSibling?.classList.contains('az-sidebar-notifications')).toBe(true)
     expect(frame?.querySelector('.fw-app-header [data-app-icon="brand"]')).toBeNull()
     expect(frame?.querySelector('.fw-app-header')?.textContent).not.toContain('STAGELESS')
     expect(frame?.querySelectorAll('.az-sidebar')).toHaveLength(1)
@@ -247,7 +245,7 @@ describe('application floating chrome (every workspace)', () => {
     expect(frame.querySelector('.fw-app-navigation .fw-sidebar-toggle')).toBeNull()
     expect(frame.querySelector('[data-workspace-slot="stage"] [data-testid="feature-content"]')).not.toBeNull()
     expect([...frame.querySelectorAll('.az-nav .az-nav-item')].map(item => item.getAttribute('aria-label'))).toEqual([
-      'React', 'Performance Manager', 'Scene Manager', 'Show Manager', 'Track Manager', 'Media Manager',
+      'React', 'Performance Manager', 'Scene Manager', 'Show Manager', 'Lyric Manager', 'Media Manager',
     ])
     await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Scene Manager"]')!.click())
     expect(host.querySelector('[data-app-workspace="presetManager"]')).not.toBeNull()
@@ -266,7 +264,7 @@ describe('application floating chrome (every workspace)', () => {
     HTMLElement.prototype.getBoundingClientRect = function () {
       return { ...original.call(this),
         width: this.classList.contains('az-sidebar--collapsed') ? 72 : 240,
-        top: this.getAttribute('aria-label') === 'Track Manager' ? 200 : 0,
+        top: this.getAttribute('aria-label') === 'Lyric Manager' ? 200 : 0,
         height: this.classList.contains('az-nav-item') ? 46 : 0,
       }
     }
@@ -274,7 +272,7 @@ describe('application floating chrome (every workspace)', () => {
       await render(<Harness />)
       const frame = host.querySelector<HTMLElement>('.az-root')!
       expect(frame.style.getPropertyValue('--vz-sidebar-width')).toBe('72px')
-      await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Track Manager"]')!.click())
+      await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Lyric Manager"]')!.click())
       await act(async () => notifyResize?.())
       const sidebar = host.querySelector<HTMLElement>('.az-sidebar--collapsed.az-sidebar--notched')!
       expect(sidebar).not.toBeNull()

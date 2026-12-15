@@ -392,3 +392,9 @@ then `--production --reuse-build` for hosted Chromium without rebuilding. Eviden
 three-minute inference trial and bounded sample/bridge timings. The pinned Python oracle is regenerated
 with `scripts/generate-melodic-reference.py` using isolated development dependencies; Python is not
 required by Studio. See [the implemented contract and release limitations](melodic-intelligence.md).
+
+`npm run test:melodic:mixes` scores generated bass/chord/lead/drum mixes against independent note truth.
+`npm run test:melodic:performance` measures bounded PCM worker memory, the piano roll and shared output deferral.
+After creating an unsigned directory package, `npm run test:melodic:package` checks its archived main,
+production protocol/CSP, offline worker/model and persistent cache using an isolated profile bootstrap.
+These checks are specific to Melodic Intelligence; unrelated repository failures remain outside this scope.

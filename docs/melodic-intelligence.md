@@ -2,7 +2,7 @@
 
 Melodic Intelligence is an **experimental local pitched-note layer within Audio Intelligence**. It extracts overlapping MIDI pitches and note intervals from decoded file audio, independent of the base `auto-6.2` analysis, beat grid, Motif, and Arrangement. The native Track Timeline and Cinema consume those same estimates. The five proposed production scenes are outside this patch.
 
-This is a working integration with synthetic reference evidence, **not completed v1 production acceptance**. Full-mix transcription/role evaluation, lower-tier devices, five-minute stereo peak memory, GPU/output contention benchmarks, and signed packaged-app acceptance remain open. Existing repository typecheck/test/asset-policy failures also prevent a clean release gate.
+This is a working integration with controlled mix, browser and performance evidence, **not completed v1 production acceptance**. Annotated full-mix scoring awaits the user’s Ableton export. Physical lower-tier devices and broader musical coverage remain unvalidated. Changes are limited to Melodic Intelligence and its direct integration; existing scene/preset behavior, unrelated tests, the general test runner and repository asset policy retain their pre-task versions.
 
 ## Implemented path and ownership
 
@@ -24,7 +24,7 @@ Changed-file map:
 
 | Files | Change |
 | --- | --- |
-| `src/features/musicIntelligence/melodic/{types,config,identity,pcm,noteEvents,roles,analyzeMelodic,storage}.ts`, `providers/{contracts,basicPitch}.ts` | Versioned domain, provider, content identity, processing and validation/cache. |
+| `src/features/musicIntelligence/melodic/{types,config,identity,pcm,streamingPcm,tonalEvidence,noteEvents,roles,analyzeMelodic,storage}.ts`, `providers/{contracts,basicPitch}.ts` | Versioned domain, provider, content identity, processing and validation/cache. |
 | `melodic/{scheduler,scheduling,melodic.worker,runtime,noteIndex,selectors,index}.ts` | Worker lifecycle, shared bounded read API and display helpers. |
 | `TrackAnalysisCoordinator.ts` and test, `useAudioEngine.ts`, `persistUploadedTrackAnalysis.ts`, `savedTrackLoader.ts` | Decode handoff and source-owner integration. |
 | `MusicIntelligenceEngine.ts`, `AudioFeatureBus.ts`, MI types/constants/index; performance-core context/routing/diagnostics | Optional capability/publication and legacy compatibility; full/partial frames reject mismatched melodic identity. |
@@ -32,10 +32,10 @@ Changed-file map:
 | `TrackTimelineMelodic.tsx`, `trackTimelineMelodicCanvas.ts`, `TrackTimelineVisualizer.tsx`, `trackTimeline.css` | Native collapsible piano roll and controls. |
 | `performanceTelemetry.ts`, `useRecorder.ts` | Shared cast/record activity subscription for CPU deferral. |
 | `public/models/melodic/*`, `THIRD_PARTY_NOTICES.md` | Pinned model, license and manifest; no new npm dependency or lockfile change. |
-| `melodic/__tests__/*`, `src/test/fixtures/melodic/*`, `src/test/browserMelodic.entry.tsx`, three melodic scripts, package scripts and Vite worker format | Deterministic tests, actual inference/reference/browser/Electron evidence and benchmark tooling. |
+| `melodic/__tests__/*`, `src/test/fixtures/melodic/*`, `src/test/browserMelodic*.entry.*`, melodic validation scripts, package scripts and Vite worker format | Deterministic tests, actual inference/reference/browser/Electron evidence and benchmark tooling. |
 | This document, documentation index, Audio Intelligence and verification docs | Actual contract and incomplete release gates. |
 
-Asset storage impact: **242,934 bytes** of runtime model/license/manifest and **2,820 bytes** of generated test fixture source/reference data. Source/tooling/documentation add approximately 126–130 KiB; total net checkout growth is approximately **0.36 MiB**. Temporary builds, screenshots, logs, reference environments and the review patch remain ignored. No original asset was removed.
+Runtime model/license/manifest add **242,934 bytes**. Generated fixtures are source code and reference data. Temporary builds, screenshots, logs and review patches remain ignored. No original asset was removed; no unrelated asset-policy exception is included.
 
 ## Provider and provenance
 
@@ -45,13 +45,15 @@ The actual graph accepts `serving_default_input_2:0`, float32 `[1,43844,1]` at 2
 
 Initial `.25` onset / inferred-onset settings fragmented the clean A2 sustain. The tested profile uses onset `.5`, frame `.25`, minimum 5 frames plus a 60 ms output floor, energy tolerance 11, inferred onsets **off**, residual-energy pass on. Configuration and model changes invalidate the sidecar without changing base analysis. Activations are not calibrated probability: `pitchConfidence` is null; `strength` retains average activation. The UI threshold applies only to known pitch confidence and explicitly retains unknown confidence.
 
-PCM processing rejects nonfinite values, unequal channel lengths, invalid timing/rates, tracks over 20 minutes and decoded sources over 256 MiB. It clamps finite PCM, averages channels, and falls back deterministically to the loudest channel on near antiphase cancellation. Resampling uses a windowed-sinc low-pass with sample-index-derived positions. Tests cover 44.1/48/96 kHz duration and alias suppression. The engine's backing arrays are copied, never transferred/detached. Raw worker channel references are dropped before inference allocation. More than 100,000 decoded notes fails locally rather than publishing silently truncated coverage.
+PCM processing rejects nonfinite values, unequal channel lengths, invalid timing/rates, tracks over 20 minutes and decoded sources over 256 MiB. It clamps finite PCM, averages channels, and falls back deterministically to the loudest channel on near antiphase cancellation. Resampling uses a windowed-sinc low-pass with sample-index-derived positions. Tests cover 44.1/48/96 kHz duration and alias suppression. The engine’s backing arrays are never transferred/detached. Sources over 16 MiB use bounded eight-second PCM windows with sinc-filter context; only model-rate mono PCM and a source window are retained in the worker. Antiphase fallback requests a second bounded pass over the loudest channel. Canonical SHA-256 channel-chunk hashes identify the same original decoded content in both streamed and small-source paths. Raw source-window references are released before inference allocation. More than 100,000 decoded notes fails locally rather than publishing silently truncated coverage.
+
+Algorithm `melodic-2` corroborates candidate fundamentals against original PCM with windowed spectral evidence, rejects weak/noisy estimates, and merges fragments only when measured pitch energy continues across the boundary. Optional `pitchEvidence` records the method, fundamental energy ratio and stability; it is not calibrated pitch confidence. Same-pitch attacks with a measured energy dip remain separate. Evidence thresholds participate in the configuration hash.
 
 ## Canonical artifact and read contract
 
 The exact exported interfaces are in [`melodic/types.ts`](../src/features/musicIntelligence/melodic/types.ts). Notes have integral MIDI 0–127, finite absolute file seconds, half-open `[startSec,endSec)` intervals, stable deterministic IDs, stream/evidence, strength and independently nullable pitch/role confidence. Duration, Hz and scientific pitch labels derive from MIDI/time. No BPM, phrase, section or grid edit moves a note or changes its ID. The optional beat-coordinate helper computes display annotations only.
 
-The supported provider mode is currently `polyphonic`, with `mix-polyphonic` evidence. Candidate roles are conservative bass/register salience and a bounded, rest-aware lead voice path with jump/overlap penalties; the remainder stays `unknown`. Harmony/other filters may be empty. There is no vocal identity, isolated stream, tested dominant-pitch fallback, bend extraction or stem separation. `StemPcmProvider` is a future interface, not a working separator. Optional bends supplied to a valid artifact can be interpolated by the runtime, but this provider does not produce them. Model absence is explicitly failed/unavailable rather than fabricated pitch data.
+The supported provider mode is currently `polyphonic`, with `mix-polyphonic` evidence. Candidate roles are conservative bass/register salience and a bounded, rest-aware lead voice path with jump/overlap penalties; simultaneous stable triads can receive a conservative harmony-candidate label. The remainder stays `unknown`; role labels do not identify instruments. Other/vocal filters may be empty. There is no vocal identity, isolated stream, tested dominant-pitch fallback, bend extraction or stem separation. `StemPcmProvider` is a future interface, not a working separator. Optional bends supplied to a valid artifact can be interpolated by the runtime, but this provider does not produce them. Model absence is explicitly failed/unavailable rather than fabricated pitch data.
 
 Consumers should prefer the Cinema bridge:
 
@@ -78,7 +80,7 @@ Native explicit seeks are the forward-discontinuity authority. The sampler does 
 
 The collapsible panel provides candidate-layer filtering, known-confidence threshold, note labels, fixed MIDI 24–88 / whole-track fit, Notes/Flow display, status/progress, retry, local-cache explanation, keyboard selection/seek and exact hover/selection details. Semitone spacing and note widths use true MIDI and seconds; a one-pixel minimum only affects visibility. Dense full-track views explicitly display representative real notes and require zoom for all events; stored notes remain unchanged. Canvas DPR is capped at 2, and React state is not updated per note/frame. This is a diagnostic surface, not a new DAW or choreography editor.
 
-## Executed evidence (2026-12-14)
+## Initial provider reference evidence (2026-12-14)
 
 Generated source and reference notes live in `src/test/fixtures/melodic/`; no recorded music is added. Python 3.13 with ONNX Runtime CPU ran the unmodified pinned decoder/timing functions. The regeneration script verifies model and reference source hashes. `scripts/generate-melodic-reference.py --help` describes its isolated development dependencies; they are not installed into the application. Generate raw PCM from `melodicSyntheticPcm()` and pass `--reference-root`, `--pcm` and `--output`. Browser and Node WASM match reference pitches/boundaries exactly; activation comparison tolerance is 0.001 for CPU/SIMD differences.
 
@@ -89,7 +91,7 @@ Generated source and reference notes live in `src/test/fixtures/melodic/`; no re
 | C4/E4/G4 triad, 2.200–3.200 s | All three pitches; starts 2.195570 s, ends 3.159198 / 3.205638 / 3.205638 s |
 | Generated silence | No notes |
 
-For this five-note fixture: exact matched MIDI 5/5; onset F1 1.0 at ±50 ms; median absolute onset error 4.43 ms; median duration error 10.07 ms; clean triad recall 3/3. A2 offset is 73.70 ms late and duration 83.45 ms too long. These are estimates, not exact recovery of ground truth. This small fixture does not establish release accuracy for full mixes, distorted bass, octave ambiguity, drum-only audio, slides, or the full acceptance matrix. Same-pitch rearticulation/seek/event tests use deterministic canonical notes; actual model retrigger quality is not yet scored.
+For this five-note fixture: exact matched MIDI 5/5; onset F1 1.0 at ±50 ms; median absolute onset error 4.43 ms; median duration error 10.07 ms; clean triad recall 3/3. A2 offset is 73.70 ms late and duration 83.45 ms too long. These are estimates, not exact recovery of ground truth. This small fixture does not establish release accuracy for full mixes, distorted bass, octave ambiguity, drum-only audio, slides, or the full acceptance matrix. The later challenge below also scores actual model retriggers; deterministic canonical-note tests separately verify runtime crossing and seek behavior.
 
 Actual Chromium development and hosted-production tests exercised the worker, upstream parity, IndexedDB reload, shared engine base/sidecar completion, native component screenshot, keyboard seek and playback/pause. Actual Electron used an isolated userData directory, secure `app://` protocol, sandbox/context isolation and Vite production CSP. This is a production-bundle protocol smoke, not a signed/ASAR installer acceptance or full authenticated application performance review. Evidence remains ignored under `artifacts/melodic-intelligence/`; screenshots are real native component renders with the shared engine in a test host.
 
@@ -102,32 +104,48 @@ Single local benchmark on Apple M3 Pro / macOS arm64 / Node 22.23.3 / one-thread
 | Same, 50,000-note overflow case | median .0847 ms, p95 .1122 ms; index 20.71 ms |
 | Process RSS before PCM / after; peak | 166.1 / 222.2 / 391.9 MB, including Node/Vite/WASM; not five-minute stereo additional-memory proof |
 
-Canvas p95, lower-tier devices, real owned music, concurrent GPU/cast/record and five-minute stereo peak additional memory remain unmeasured. No target is claimed for those cases.
+## Current melodic acceptance evidence
 
-## Validation and remaining release gates
+Node 22.23.3, Apple M3 Pro/macOS arm64, bundled one-thread ONNX/WASM; local evidence is ignored under `artifacts/melodic-acceptance/`. No annotated owner export has been supplied yet. Existing local reference audio was transcribed for diagnostics only, without claiming accuracy or treating estimates as ground truth.
 
-Use Node 22 (the host default was Node 26; final checks used `/opt/homebrew/opt/node@22/bin`). Exact logs and screenshots are in ignored `artifacts/melodic-intelligence/`.
+| Controlled generated arrangement | Exact MIDI/onset F1 | Onset + offset F1 | Matched temporal pitch accuracy | Median onset / duration error | Harmony pitch recall | Short-note recall |
+| --- | --- | --- | --- | --- | --- | --- |
+| 142 BPM, 48 truth notes | .969 | .928 | .979 | 5.85 / 18.73 ms | 1.000 | 5/6 |
+| 148 BPM, 48 truth notes | .979 | .979 | 1.000 | 6.35 / 19.36 ms | .944 | 6/6 |
+| 150 BPM, 48 truth notes | .968 | .968 | 1.000 | 6.35 / 25.94 ms | .944 | 5/6 |
+| 156 BPM, 48 truth notes | .957 | .957 | .978 | 6.63 / 18.73 ms | .944 | 4/6 |
 
-| Command | Actual result |
+Each arrangement combines independent bass, triads, moving lead and kick/snare/hats with bus saturation. Truth is authored independently of inference, without time quantization. One-to-one maximum-cardinality matching uses exact MIDI and ±50 ms onset; offset tolerance is max(50 ms, 20% truth duration). Pitch accuracy compares exact-pitch matches to onset-only matches. Duration error includes matched truth notes at least 100 ms long. All four arrangements meet the controlled-fixture targets; these closely related generated arrangements do not establish full-mix generalization. Duplicate estimates at matched pitch/onset: zero; the 156 BPM arrangement has one octave error. Candidate role precision is 1.0 on this set, with incomplete lead/harmony role recall; unknown abstentions remain visible.
+
+Four independently scored percussion-only versions produce **zero notes**. A separate challenge with F1/A1 sub-bass, concurrent octaves, three same-pitch retriggers, a held saw across the eight-second boundary and distorted bass recovers all nine truth notes plus one extra estimate: onset/offset F1 .947, median onset error 11.23 ms, median duration error 60.94 ms. Pitch slides, vocals over synths and diverse mastered tracks remain open coverage.
+
+| Browser performance measurement | Observed result |
 | --- | --- |
-| Focused Vitest melodic, coordinator, bridge and performance-core checks | 89 passed across 8 files; real ONNX/WASM provider, mocked scheduler ports, IDB tests and deterministic continuity fixtures are distinguished above. |
-| Final focused identity guard check | 14 passed across runtime/bridge tests after adding full-frame stale-identity protection. |
-| `npm run test:melodic:browser` | Chromium development passed. |
-| `node scripts/browser-melodic-intelligence.mjs --production --electron` | Passed after correcting document-relative model URL. |
-| `node scripts/browser-melodic-intelligence.mjs --production --reuse-build` | Hosted production passed using the same build. |
-| `npx vite-node scripts/benchmark-melodic.ts` | Passed; measurements above. |
-| `npm run typecheck` | Blocked by three unchanged errors: Honey `spin` control lookup, Mosaic material cast, Mosaic blueprint child tuple. No melodic error remained. |
-| `npm run build` | Not repeated after known unrelated TypeScript failures; its required `tsc` stage is blocked. |
-| `npx vite build` | Full production Vite bundle passed; chunk-size warnings remain. |
-| `npm run lint` | Passed with 0 errors / 14 existing warnings after correcting harness browser globals. |
-| `npm run test:node` | Batch 1: 194 passed. Batch 2 stopped: 487 passed, 2 failures in unchanged Seraph physical assemblies and Auto Performance coverage. Remaining batches not run. |
-| `npm run test:dom` | First batch stopped: 144 passed, 15 failed, 1 skipped in model upload/router/header/media-guard tests. Remaining batches not run. |
-| `npm run test:native` | 171 passed, 8 failed: file-watch resource limits, receiver service startup, Swift module-cache permission/toolchain mismatch. No native implementation changed. |
-| `npm run test:e2e:smoke` | 2 passed, 1 configuration-dependent skip. |
-| `npm run repo:hygiene` | Passed. |
-| `npm run cinema:legacy-boundary:check` | Passed, 0 legacy source importers. |
-| `npm run assets:check` | Passed, 78 assets / 248.39 MB. |
-| `npm run audit:assets -- --check` | 676.27 MiB / 700 MiB; failed on unchanged `scripts/cinema2-assets/sources/opendecks/Open_Decks_Master.svg` policy violation. New melodic model assets were staged so they are included. |
-| `npm run export:development -- --dry-run` | Passed; no archive generated. |
+| 300 s, 48 kHz stereo source | 115,200,000 decoded PCM bytes |
+| Idle worker, five-minute transcription | 11.87 s; 126,582,784 additional renderer RSS bytes (120.7 MiB) |
+| Native piano roll, ordinary visible window | .2 ms p95 |
+| Analyser sampling/publication with populated Cinema frame | .5 ms p95, including existing analyser work |
+| Four-times CPU throttle, indexed melodic sampler | .1 ms p95; development proxy, not a physical lower-tier device |
+| Forced inference + Cinema + recording + local WebRTC | 14.83 s; 367,837,184 additional renderer RSS bytes (350.8 MiB), **over the 256 MiB target** |
+| Output/policy | MediaRecorder produced bytes; both WebRTC peers connected; shared-owner work deferred during cast/record activity and completed after release |
 
-No source audio leaves the machine; no notes/audio payload is logged. No base analysis schema/version, server persistence, playback routing, preset ID, geometry or output transport changes. Runtime model bytes add 230,444 bytes plus bundled license/manifest; exact net asset/test/source totals are reported with the final handoff. Unique originals are preserved. No commit was requested.
+Memory is summed Chromium renderer RSS sampled every 100 ms after source allocation, including the dedicated worker, excluding browser/GPU processes. It is an observed peak rather than a guaranteed allocation trace. Forced concurrent inference is a stress benchmark; normal scheduling defers it during casting/recording. Headless frame intervals were 75–116 ms in this run; this does not prove 60 fps or absence of GPU contention. Latencies are individual trials, not a dataset median/p95. The earlier whole-source transfer exceeded the idle budget; bounded streaming replaced it.
+
+## Validation and remaining gates
+
+| Check | Recorded result and scope |
+| --- | --- |
+| Focused melodic/coordinator/bridge/performance-core Vitest | **96 passed, 9 files**, including real provider inference, bounded stream equivalence, cache, scheduler and event tests. |
+| `npm run test:melodic:mixes` | Controlled arrangement thresholds passed; challenge and unannotated references separately reported. |
+| `npm run test:melodic:performance` | Idle memory/canvas/throttle assertions passed; forced output concurrency exception above remains visible. |
+| Hosted production browser harness | Worker/reference/cache/native panel/keyboard seek/playback passed. |
+| `npm run test:melodic:package` | Actual archived main, production protocol/CSP, archived worker/model and persistent cache passed using an isolated bootstrap and installed Electron binary. Unsigned directory package; no signed-installer or authenticated-workflow claim. |
+| Native suite | 177 passed, 2 Accessibility-dependent skips with writable Swift/Clang caches and loopback access; no native implementation changes. |
+| Application smoke | 2 passed, 1 configuration-dependent skip. |
+| Production build/typecheck | Passed while temporary Honey/Mosaic fixes were present. Those unrelated fixes were removed at the user's direction; these results do **not** establish a clean build of the scoped tree. The three pre-existing Honey/Mosaic type errors remain outside this task. |
+| Lint | Broad run exposed one new smoke-script global declaration error; corrected and focused lint passed. Fourteen existing warnings remain. |
+| Broad Node/DOM suites | Before scope cleanup, Node batches 1–14 passed, batch 15 stopped with 11 failures; DOM batches 1–2 passed, batch 3 stopped with 52 failures. Unrelated test adjustments and runner changes have since been removed; these are historical diagnostics, not current green-suite claims. Later batches were not run. |
+| Hygiene / legacy boundary / shipped assets | Passed; 0 legacy source importers, 78 shipped assets / 248.39 MB. |
+| Repository asset audit | Passed only with a temporary Open Decks exception; that unrelated policy change was removed. The original Open Decks policy violation remains outside this task. No asset was deleted or altered to address it. |
+
+The remaining music acceptance gate is scoring a representative owned full mix against aligned MIDI/stems or annotations. The user will prepare the Ableton export; render the mix and reference from the same start point so leading silence and any plugin latency stay aligned. Physical lower-tier performance and broader musical coverage also remain unvalidated. No scene or preset behavior is changed, including the five proposed new presets. Repository-wide unrelated failures are recorded without repairing them in this task.

@@ -113,14 +113,10 @@ describe('Phase 03 React floating shell', () => {
 
   it('scopes floating rail, stage and temporary dock rules to the React opt-in', () => {
     const scoped = reactCss.slice(reactCss.indexOf('/* Phase 03 — React-only floating composition.'))
-    expect(scoped).toContain("[data-workspace-layout='floating']:is([data-app-workspace='react'], [data-app-workspace='performanceManager'])")
+    expect(scoped).toContain("[data-workspace-layout='floating'][data-app-workspace='react']")
     expect(scoped).toContain('.rv-canvas-wrap')
     expect(scoped).toContain('.rv-lower-workspace')
     expect(scoped).toContain('> .az-dock.vz-transport-dock')
-    // Check selector ownership, including scoped specificity overrides and the
-    // Performance Manager mirror. Historical blanket bans reject legitimate
-    // opted-in rail/dock rules appended after the original Phase 03 block.
-    const selectors = [...scoped.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)].map(match => match[1].trim())
-    expect(selectors.filter(selector => selector.includes('.vz-inspector')).every(selector => selector.startsWith("[data-workspace-layout='floating']"))).toBe(true)
+    expect(scoped).not.toMatch(/!important|\.vz-inspector\s*\{/)
   })
 })

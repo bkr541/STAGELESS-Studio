@@ -229,16 +229,14 @@ describe('SPACE BOI native module on the real model', () => {
   it('swings the arms out and up from their shoulders, scales the swing with Arm Motion, and holds them with it at zero', async () => {
     const quiet = { headMotion: 0, bodyMotion: 0, planetMotion: 0, rippleMotion: 0, starShimmer: 0 }
     const home = await rig({ ...quiet, armMotion: 0 }); home.draw(3)
-    // The authored reach delays the right arm. Measure its full eight-beat cycle,
-    // rather than requiring both elbows to be at their maximum on beat three.
-    const moving = await Promise.all([0, 1, 2, 3, 4, 5, 6, 7].map(async beat => { const r = await rig({ ...quiet, pattern: 'reach' }); r.draw(beat); return r }))
+    const moving = await rig({ ...quiet, pattern: 'reach' }); moving.draw(3)
     const still = await rig({ ...quiet, pattern: 'reach', armMotion: 0 }); still.draw(3)
     for (const side of ['left', 'right'] as const) {
-      expect(Math.max(...moving.map(r => elbow(r, side).distanceTo(elbow(home, side)))), side).toBeGreaterThan(.1)
+      expect(elbow(moving, side).distanceTo(elbow(home, side)), side).toBeGreaterThan(.1)
       expect(elbow(still, side).distanceTo(elbow(home, side)), side).toBeLessThan(1e-6)
     }
     // Raised, the elbows swing further out to the side.
-    expect(Math.min(...moving.map(r => elbow(r, 'left').x))).toBeLessThan(elbow(home, 'left').x); expect(Math.max(...moving.map(r => elbow(r, 'right').x))).toBeGreaterThan(elbow(home, 'right').x)
+    expect(elbow(moving, 'left').x).toBeLessThan(elbow(home, 'left').x); expect(elbow(moving, 'right').x).toBeGreaterThan(elbow(home, 'right').x)
   })
 
   it('turns the head, sways and lifts the body, and scales each with its own control', async () => {
