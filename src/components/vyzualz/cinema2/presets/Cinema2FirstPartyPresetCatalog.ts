@@ -1,3 +1,4 @@
+import { CINEMA2_BACKROOMS_PRESET_MANIFEST } from './Cinema2BackroomsPreset'
 import { CINEMA2_GRAVITON_PRESET_MANIFEST } from './Cinema2GravitonPreset'
 import { CINEMA2_OPENDECKS_PRESET_MANIFEST } from './Cinema2OpendecksReliefPreset'
 import { CINEMA2_AFTERBURN_PRESET_MANIFEST } from './Cinema2AfterburnPreset'
@@ -104,6 +105,7 @@ import { CINEMA2_TRIPPY_BRO_PRESET_MANIFEST } from './Cinema2TrippyBroPreset'
  * the runtime and schema-driven Inspector remain preset-agnostic.
  */
 const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
+  defineCinema2FirstPartyPreset({ role: 'keeper', manifest: CINEMA2_BACKROOMS_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_GRAVITON_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_AFTERBURN_PRESET_MANIFEST }),
   // The supplied OPENDECKS logo as a front-facing relief on granite, lit selectively by the music.

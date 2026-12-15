@@ -75,6 +75,64 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
+    "id": "cinema2-backrooms-0",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Backrooms VR by carlcapu9 (https://sketchfab.com/carlcapu9), https://sketchfab.com/3d-models/backrooms-vr-d9b98eca8d064d0eafcd7f5484bb61ed, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB. Modified by STAGELESS: physical materials, selective lighting, material partitions and lossless WebP encoding; medium/low texture tiers.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/backrooms-0.glb",
+        "bytes": 7063732,
+        "triangles": 48898
+      },
+      "medium": {
+        "url": "/cinema2/models/backrooms-0-medium.glb",
+        "bytes": 4694884,
+        "triangles": 48898
+      },
+      "low": {
+        "url": "/cinema2/models/backrooms-0-low.glb",
+        "bytes": 2605432,
+        "triangles": 48898
+      }
+    },
+    "gpuBytes": {
+      "high": 81210387,
+      "medium": 46956909,
+      "low": 22490131
+    }
+  },
+  {
+    "id": "cinema2-backrooms-1",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Backrooms VR by carlcapu9 (https://sketchfab.com/carlcapu9), https://sketchfab.com/3d-models/backrooms-vr-d9b98eca8d064d0eafcd7f5484bb61ed, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB. Modified by STAGELESS: physical materials, selective lighting, material partitions and lossless WebP encoding; medium/low texture tiers.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/backrooms-1.glb",
+        "bytes": 6516124,
+        "triangles": 20992
+      },
+      "medium": {
+        "url": "/cinema2/models/backrooms-1-medium.glb",
+        "bytes": 4090408,
+        "triangles": 20992
+      },
+      "low": {
+        "url": "/cinema2/models/backrooms-1-low.glb",
+        "bytes": 2032764,
+        "triangles": 20992
+      }
+    },
+    "gpuBytes": {
+      "high": 73442677,
+      "medium": 41635876,
+      "low": 18916725
+    }
+  },
+  {
     "id": "cinema2-backstreet",
     "kind": "model",
     "compression": "none",

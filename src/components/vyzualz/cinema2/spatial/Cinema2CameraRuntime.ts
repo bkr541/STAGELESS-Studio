@@ -214,6 +214,8 @@ export class Cinema2CameraRuntime {
     }
     const previousFramedPose = this.readFraming ? this.previousPose : null
     const previousContinuousPose = this.authoredCamera?.motion?.preservePoseOnDiscontinuity ? this.previousPose : null
+    const previousTraversal = previousContinuousPose && this.authoredCamera?.motion?.povTraversal
+      ? { time: this.flightTimeSec, rate: this.flightRate, initialized: this.tempoInitialized } : null
     if (frame.audio?.discontinuity.occurred && frame.audio.discontinuity.reason !== 'activation') {
       this.resetMotionState()
       this.resetCount += 1
@@ -268,7 +270,16 @@ export class Cinema2CameraRuntime {
     // A content-framed camera can ease into the new shot on an in-track seek.
     // Reset the shared clock and event state, but not the last presented pose.
     if (previousFramedPose && sameTrack && (timeJump || (frame.audio?.discontinuity.occurred && frame.audio.discontinuity.reason === 'seek'))) this.previousPose = previousFramedPose
-    if (previousContinuousPose && frame.transport?.sourcePresent && frame.contextGeneration === this.lastControlledGeneration && (!sameTrack || timeJump || frame.audio?.discontinuity.occurred)) this.previousPose = previousContinuousPose
+    if (previousContinuousPose && (frame.transport?.sourcePresent || previousTraversal) && frame.contextGeneration === this.lastControlledGeneration && (!sameTrack || timeJump || frame.audio?.discontinuity.occurred)) {
+      this.previousPose = previousContinuousPose
+      // A continuous walking tour is independent of track position. Reset musical
+      // envelopes on seeks/track changes while retaining its location on the route.
+      if (previousTraversal) {
+        this.flightTimeSec = previousTraversal.time
+        this.flightRate = previousTraversal.rate
+        this.tempoInitialized = previousTraversal.initialized
+      }
+    }
     this.lastControlledTrack = track; this.lastControlledTime = time; this.lastControlledGeneration = frame.contextGeneration
     const framing = this.readFraming?.()
     const cameraControls = Object.values(camera.controls ?? {}).map(ref => this.parameters.getValue(ref.$ref as Cinema2ParameterId))
@@ -360,12 +371,22 @@ export class Cinema2CameraRuntime {
     const safe = clampPose(pose, safety, safetyReference)
     const smoothingMs = resolveSmoothingMs(camera, this.parameters)
     let smoothed = musical && this.nativeMusicalCamera ? safe.pose : hardMotionOff || (controlled && motionAmount === 0) || (!motionActive && controlsChanged) ? safe.pose
-      : !motionActive && this.previousPose && !controlsChanged ? clonePose(this.previousPose)
+      : (!motionActive || (motion?.povTraversal && this.flightRate === 0)) && this.previousPose && !controlsChanged ? clonePose(this.previousPose)
       : this.previousPose && smoothingMs > 0
         ? smoothPose(this.previousPose, safe.pose, motionDeltaTimeSec, smoothingMs)
         : safe.pose
     if (!hardMotionOff && motionActive && motion?.fovRateLimitDegreesPerSecond != null && this.previousPose) {
       smoothed = { ...smoothed, fovDegrees: limitRate(this.previousPose.fovDegrees, smoothed.fovDegrees, motion.fovRateLimitDegreesPerSecond, motionDeltaTimeSec) }
+    }
+    if (!hardMotionOff && motionActive && motion?.yawRateLimitDegreesPerSecond != null && this.previousPose) {
+      smoothed = clampPose(smoothed, safety, safetyReference).pose
+      const previous = this.previousPose
+      const from = Math.atan2(previous.target[2] - previous.position[2], previous.target[0] - previous.position[0])
+      const dx = smoothed.target[0] - smoothed.position[0], dz = smoothed.target[2] - smoothed.position[2]
+      const delta = Math.atan2(Math.sin(Math.atan2(dz, dx) - from), Math.cos(Math.atan2(dz, dx) - from))
+      const maximum = degreesToRadians(motion.yawRateLimitDegreesPerSecond) * motionDeltaTimeSec
+      const yaw = from + clamp(delta, -maximum, maximum), reach = Math.max(1, Math.hypot(dx, dz))
+      smoothed = { ...smoothed, target: freezeVec3([smoothed.position[0] + Math.cos(yaw) * reach, smoothed.target[1], smoothed.position[2] + Math.sin(yaw) * reach]) }
     }
     const finalSafety = clampPose(smoothed, safety, safetyReference)
     this.previousPose = clonePose(finalSafety.pose)
@@ -457,7 +478,7 @@ export class Cinema2CameraRuntime {
 
     if (camera.motion?.povTraversal) {
       const safety = resolveMotionSafety(camera.controls,this.parameters)
-      const active = motionActive && frame.transport?.sourcePresent !== false && safety.travelScale > 0 && master > 0
+      const active = !hardMotionOff && motionActive && (frame.transport?.sourcePresent !== false || camera.motion.idleMotion === true) && safety.travelScale > 0 && master > 0
       const paceRef = camera.controls?.pathPace
       const pace = paceRef ? this.parameters.getValue(paceRef.$ref as Cinema2ParameterId) : 'adaptive'
       // Manual gait modes respect the saved speed; Adaptive uses the shared resolved mood drives.

@@ -15,7 +15,7 @@ export function bindMelodicArtifact(artifact: MelodicArtifact, trackId: string, 
 export function clearMelodicBinding(): void { binding = null; epoch++; cursor = null }
 export function resetMelodicContinuity(): void { epoch++; cursor = null }
 export const getMelodicArtifact = (trackId: string | null, sourceId: string | null) => binding?.trackId === trackId && binding.sourceId === sourceId ? binding.artifact : null
-export const queryMelodicRange = (trackId: string, sourceId: string, left: number, right: number) => binding?.trackId === trackId && binding.sourceId === sourceId ? binding.index.range(left, right) : []
+export const queryMelodicRange = (trackId: string, sourceId: string, left: number, right: number, limit = Infinity) => binding?.trackId === trackId && binding.sourceId === sourceId ? binding.index.range(left, right, limit) : []
 export function melodicCursor(frame: MelodicFrame): MelodicCursor {
   return { revision: frame.revision, epoch: frame.epoch, timeSec: frame.timeSec, playing: frame.playing, trackId: frame.trackId, sourceId: frame.sourceId, zeroOnsetsEmitted: frame.zeroOnsetsEmitted }
 }

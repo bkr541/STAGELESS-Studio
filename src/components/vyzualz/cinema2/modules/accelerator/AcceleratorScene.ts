@@ -159,11 +159,11 @@ export class AcceleratorScene {
     this.aperture.emissiveIntensity=2+look.aperture*4
     this.portal.forEach((m,i)=>{set(m,i%3===0?look.palette.cyan:look.palette.ice,true);m.emissiveIntensity=1.8+look.portal[i]!*3.5})
     this.spill.forEach((light,i)=>{const c=i%3===0?look.palette.cyan:look.palette.ice;light.color.setRGB(c[0],c[1],c[2],T.SRGBColorSpace);light.intensity=quality==='low'?0:8+32*look.portal[i*2]!})
-    const count=look.notes.length
+    const count=look.master>0?look.notes.length:0
     for(const m of this.notes)m.count=count
     for(let i=0;i<count;i++) {
       const n=look.notes[i]!, c=n.lane>=4?look.palette.amber:look.palette.cyan
-      this.tempColor.setRGB(c[0],c[1],c[2],T.SRGBColorSpace).multiplyScalar(n.gain*(1.1+look.master*1.9))
+      this.tempColor.setRGB(c[0],c[1],c[2],T.SRGBColorSpace).multiplyScalar(n.gain*look.master*3)
       this.notes[0]!.setColorAt(i,this.tempColor)
       for(let part=0;part<4;part++) {
         const collar=Math.min(.10,n.length*.26), coreLength=Math.max(.04,n.length-2*collar)

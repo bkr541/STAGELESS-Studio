@@ -1,0 +1,13 @@
+{
+  "id": "cinema2-backrooms-0",
+  "kind": "model",
+  "compression": "meshopt",
+  "license": "CC-BY-4.0",
+  "origin": "User-supplied Backrooms VR. Prepared by scripts/cinema2-assets/prepare-backrooms.mjs; original retained in Downloads. Original geometry and high-tier texture texels preserved; unlit/emission removed for localized lighting; two material partitions fit existing per-asset budgets.",
+  "files": {
+    "high": "public/cinema2/models/backrooms-0.glb",
+    "medium": "public/cinema2/models/backrooms-0-medium.glb",
+    "low": "public/cinema2/models/backrooms-0-low.glb"
+  },
+  "attribution": "Backrooms VR by carlcapu9 (https://sketchfab.com/carlcapu9), https://sketchfab.com/3d-models/backrooms-vr-d9b98eca8d064d0eafcd7f5484bb61ed, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as declared in the supplied GLB. Modified by STAGELESS: physical materials, selective lighting, material partitions and lossless WebP encoding; medium/low texture tiers."
+}

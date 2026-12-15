@@ -24,6 +24,7 @@ export const CINEMA2_AUDIO_INTELLIGENCE_FRAME_VERSION = 1 as const
  */
 export const CINEMA2_AUDIO_INTELLIGENCE_RUNTIME_CAPABILITIES = Object.freeze([
   'audio.transport',
+  'audio.melodic',
   'audio.bands',
   'audio.features',
   'music.beat',

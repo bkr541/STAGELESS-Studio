@@ -104,6 +104,7 @@ export const CINEMA2_CAPABILITY_IDS = [
   'media.video',
   'media.svg',
   'audio.transport',
+  'audio.melodic',
   'audio.spectrum',
   'audio.waveform',
   'audio.bands',
@@ -426,6 +427,8 @@ export interface Cinema2CameraMotionManifest {
   bank?: Cinema2CameraBankManifest
   /** Largest FOV change per second, so choreography pulses cannot jerk the lens. */
   fovRateLimitDegreesPerSecond?: number
+  /** Optional horizontal head-turn limit, including path reversals; does not change travel. */
+  yawRateLimitDegreesPerSecond?: number
   tempo?: Cinema2CameraTempoManifest
 }
 

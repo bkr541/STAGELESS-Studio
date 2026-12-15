@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { bindMelodicArtifact, clearMelodicBinding, sampleMelodicAt } from '../../../../features/musicIntelligence/melodic/runtime'
+import { melodicFixture } from '../../../../features/musicIntelligence/melodic/__tests__/fixtures'
+import { Cinema2AudioIntelligenceBridge } from '../audio/Cinema2AudioIntelligenceBridge'
+import { selectCinema2MelodicAudio } from '../audio/Cinema2MelodicAudioDelivery'
+import { DEFAULT_MI_FRAME } from '../../../../features/musicIntelligence/constants'
+import { afterEach, describe, expect, it } from 'vitest'
 import type { MelodicFrame, MelodicNote, MelodicActiveNote } from '../../../../features/musicIntelligence/melodic/types'
-import { acceleratorLane, projectAcceleratorNotes, ACCELERATOR_NOTE_LIMIT, type AcceleratorCartridge } from '../modules/accelerator/AcceleratorNotes'
+import { acceleratorLane, projectAcceleratorNotes, ACCELERATOR_NOTE_LIMIT, ACCELERATOR_FLIGHT_SEC, type AcceleratorCartridge } from '../modules/accelerator/AcceleratorNotes'
 import { CINEMA2_ACCELERATOR_PRESET_MANIFEST as manifest } from '../presets/Cinema2AcceleratorPreset'
 import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { validateCinema2PresetAuthoringConventions } from '../presets/Cinema2PresetAuthoring'
@@ -15,6 +20,7 @@ function snapshot(timeSec: number, notes: MelodicNote[], epoch = 1): MelodicFram
   const active: MelodicActiveNote[] = notes.filter(n => n.startSec <= timeSec && n.endSec > timeSec).map(n => ({ ...n, progress: (timeSec-n.startSec)/(n.endSec-n.startSec), elapsedSec:timeSec-n.startSec, remainingSec:n.endSec-timeSec, currentCents:null }))
   return { trackId:'track',sourceId:'file',revision:'r',contentKey:'c',timeSec,mode:'polyphonic',epoch,playing:true,zeroOnsetsEmitted:false,active,recent:notes.filter(n=>n.endSec<=timeSec),upcoming:notes.filter(n=>n.startSec>timeSec),events:[],window:{historySec:2,lookaheadSec:4,complete:true,overflow:false},roles:{} as MelodicFrame['roles'],polyphony:active.length,pitchRange:null,discontinuity:false,coverageComplete:true }
 }
+afterEach(clearMelodicBinding)
 describe('ACCELERATOR', () => {
   it('compiles the authored and catalog-covered native manifests with six patterns and five palette roles', () => {
     expect(compileCinema2NativePreset(manifest).diagnostics).toEqual([])
@@ -39,7 +45,8 @@ describe('ACCELERATOR', () => {
     projectAcceleratorNotes(snapshot(2,notes,5),out);expect(out).toEqual(first)
     expect(out.find(n=>n.id==='next')?.active).toBe(false)
     projectAcceleratorNotes(snapshot(3.1,notes),out);expect(out.find(n=>n.id==='held')?.active).toBe(false)
-    projectAcceleratorNotes(snapshot(3.5,notes),out);expect(out).toHaveLength(0)
+    projectAcceleratorNotes(snapshot(3.5,notes),out);expect(out.find(n=>n.id==='held')?.state).toBe('transit')
+    projectAcceleratorNotes(snapshot(3.5+ACCELERATOR_FLIGHT_SEC,notes),out);expect(out).toHaveLength(0)
     projectAcceleratorNotes(null,out);expect(out).toHaveLength(0)
   })
   it('keeps all six architectural fields distinct without fabricating notes', () => {
@@ -62,4 +69,42 @@ describe('ACCELERATOR', () => {
     projectAcceleratorNotes(snapshot(1,n),out,pool);expect(out).toHaveLength(ACCELERATOR_NOTE_LIMIT);expect(out[0]!.id).toBe('active')
     const first=out[0];projectAcceleratorNotes(snapshot(1.1,n),out,pool);expect(out[0]).toBe(first)
   })
+})
+
+function delivery(timeSec:number,paused=false,transportTime=timeSec){
+ const melodic=sampleMelodicAt('track','file',timeSec,!paused)
+ const bridge=new Cinema2AudioIntelligenceBridge({getFrame:()=>({...DEFAULT_MI_FRAME,frameId:1,timeSec,trackId:'track',sourceId:'file',melodic,capabilities:{...DEFAULT_MI_FRAME.capabilities!,melodicNotes:!!melodic}}),getPublicationMeta:()=>({sequence:1,publishedAtMs:timeSec*1000,publisherId:'accelerator-test',kind:'frame'})})
+ const audio=bridge.capture(1)
+ const transport={sourcePresent:true,playing:!paused,paused,analysisActive:!paused,animationActive:!paused,timeSec:transportTime,trackId:'track'}
+ return {audio,transport}
+}
+it('delivers real shared notes through the bridge, retains released payloads and reconstructs them after a seek',async()=>{
+ bindMelodicArtifact(await melodicFixture([note('short',45,.3,.45),note('held',64,.3,2.8)]),'track','file')
+ const performance=new AcceleratorPerformance(()=>.5)
+ const update=(time:number,paused=false)=>{
+  const {audio,transport}=delivery(time,paused)
+  performance.update({frame:{frameId:1,timestampMs:time*1000,elapsedTimeSec:time,deltaTimeSec:.1,contextGeneration:1,viewport:{width:1600,height:900,dpr:1},audio,transport,director:null},parameters:{get:key=>key==='masterIntensity'?.85:undefined,getAuthored:()=>undefined,resolve:()=>null},targets:{} as Cinema2ModuleUpdateContext['targets']} as Cinema2ModuleUpdateContext)
+ }
+ update(.4);expect(performance.notes.map(n=>n.id)).toContain('short')
+ update(3.5);const short=performance.notes.find(n=>n.id==='short')!;expect(short.state).toBe('transit');expect(short.active).toBe(false)
+ const position=short.z;update(4);expect(performance.notes.find(n=>n.id==='short')!.z).toBeLessThan(position)
+ update(3.5,true);expect(performance.notes.find(n=>n.id==='short')!.z).toBe(position)
+ expect(performance.melodicAvailable).toBe(true)
+ update(.3+ACCELERATOR_FLIGHT_SEC+.03);expect(performance.notes.find(n=>n.id==='short')!.arriving).toBe(true);expect(performance.aperture).toBeGreaterThan(0)
+ update(9);expect(performance.notes).toHaveLength(0)
+})
+it('accepts paused note snapshots while rejecting stopped, stale or wrong-track evidence',async()=>{
+ bindMelodicArtifact(await melodicFixture(),'track','file')
+ const {audio,transport}=delivery(.4,true)
+ expect(selectCinema2MelodicAudio(audio,transport)).toBe(audio)
+ expect(selectCinema2MelodicAudio(audio,{...transport,sourcePresent:false})).toBeNull()
+ expect(selectCinema2MelodicAudio(audio,{...transport,paused:false,playing:false})).toBeNull()
+ expect(selectCinema2MelodicAudio(audio,{...transport,trackId:'another'})).toBeNull()
+ expect(selectCinema2MelodicAudio(audio,{...transport,timeSec:5})).toBeNull()
+})
+it('honors a bounded canonical history query without changing legacy unbounded reads',async()=>{
+ const {queryMelodicRange}=await import('../../../../features/musicIntelligence/melodic/runtime')
+ bindMelodicArtifact(await melodicFixture(Array.from({length:20},(_,i)=>note(`n${i}`,45+i,0,1))),'track','file')
+ expect(queryMelodicRange('track','file',0,1,5)).toHaveLength(5)
+ expect(queryMelodicRange('track','file',0,1)).toHaveLength(20)
 })

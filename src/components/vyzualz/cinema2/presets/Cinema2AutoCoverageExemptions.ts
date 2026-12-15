@@ -37,6 +37,10 @@ export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Reco
   'lil-boy': Object.freeze({
     'lil-boy-reactivity': 'User-owned strength of shared musical and mood contributions; never self-modulated.',
   }),
+  backrooms: Object.freeze({
+    'backrooms-reactivity': 'User-owned strength of musical and mood contributions; never self-modulated.',
+    'backrooms-head-bob': 'User-owned comfort setting for walking head movement; never increased automatically.',
+  }),
   'brain-drain': Object.freeze({
     'brain-drain-reactivity': 'User-owned strength of musical contributions; never self-modulated.',
     'brain-drain-model-scale': 'Authored hero framing; continuous scaling changes body and core alignment with the cable crown.',

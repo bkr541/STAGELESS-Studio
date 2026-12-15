@@ -1,0 +1,46 @@
+{
+  "sourceSha256": "f8f81dfa8a64a2afe51f0b2f31e6c596fcae196924beedc0f87258344a1ec7bf",
+  "sourceBytes": 19809192,
+  "sourceLocation": "Downloads/backrooms_vr.glb",
+  "geometry": "All original triangles, UVs and transforms preserved; partitioned by material, never simplified.",
+  "textures": "High retains source dimensions and lossless decoded texels; medium 768px and low 512px device tiers.",
+  "files": [
+    {
+      "path": "public/cinema2/models/backrooms-0.glb",
+      "tier": "high",
+      "bytes": 7063732,
+      "sha256": "a562c1458a82a7b8791ad005b2b1a1d03f16ab4cfe435b5ce3f3e4d4813b6dd1"
+    },
+    {
+      "path": "public/cinema2/models/backrooms-0-medium.glb",
+      "tier": "medium",
+      "bytes": 4694884,
+      "sha256": "0db31b2f4618e8a06dc397414206b1724854dbef2b9f8cbb8a30838ca0625950"
+    },
+    {
+      "path": "public/cinema2/models/backrooms-0-low.glb",
+      "tier": "low",
+      "bytes": 2605432,
+      "sha256": "b7e269eb22833d0e1822e79900d8576eae7243fcf5cf4c5b5ad167a0c3cce104"
+    },
+    {
+      "path": "public/cinema2/models/backrooms-1.glb",
+      "tier": "high",
+      "bytes": 6516124,
+      "sha256": "ea872645ab4926b7766a86cb678ac15fcca9aa2886c9166760756cc1c0d14f3d"
+    },
+    {
+      "path": "public/cinema2/models/backrooms-1-medium.glb",
+      "tier": "medium",
+      "bytes": 4090408,
+      "sha256": "283f0ccb8d18ddf66523ec9fec2188a5a2560d06847a6957c6acb91ee8ed1cd0"
+    },
+    {
+      "path": "public/cinema2/models/backrooms-1-low.glb",
+      "tier": "low",
+      "bytes": 2032764,
+      "sha256": "66a2d47b0b1152d34242596927524688f752c2c72160b8a20ca68e511fc8f4eb"
+    }
+  ],
+  "losslessGeometryVerified": true
+}

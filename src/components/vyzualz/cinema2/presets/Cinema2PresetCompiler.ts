@@ -901,6 +901,7 @@ function validateCameraMotion(
   }
   if (motion.rollDegrees != null && (typeof motion.rollDegrees !== 'number' || !Number.isFinite(motion.rollDegrees) || Math.abs(motion.rollDegrees) > 45)) invalid('rollDegrees must be finite and within ±45.', '.rollDegrees')
   nonNegative(motion.fovRateLimitDegreesPerSecond, '.fovRateLimitDegreesPerSecond')
+  nonNegative(motion.yawRateLimitDegreesPerSecond, '.yawRateLimitDegreesPerSecond', 360)
   if (motion.orbit != null) {
     if (!isPlainObject(motion.orbit) || typeof motion.orbit.angularSpeedDegreesPerSecond !== 'number' || !Number.isFinite(motion.orbit.angularSpeedDegreesPerSecond) || motion.orbit.angularSpeedDegreesPerSecond < 0 || motion.orbit.angularSpeedDegreesPerSecond > 90) invalid('Additive orbit angular speed must be between 0 and 90 degrees per second.', '.orbit.angularSpeedDegreesPerSecond')
   }

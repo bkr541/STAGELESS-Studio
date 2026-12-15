@@ -1,3 +1,4 @@
+import { selectCinema2MelodicAudio } from '../audio/Cinema2MelodicAudioDelivery'
 import { noticeMessage } from '../../../../lib/noticeIdentity'
 import { CINEMA2_GRAVITON_PRESET_ID } from '../presets/Cinema2GravitonPreset'
 import { createGravitonCameraFraming } from '../modules/graviton/Cinema2GravitonTypography'
@@ -960,7 +961,9 @@ export class Cinema2Runtime {
       const frameAudio = this.compiledPresetPlan.presetId === CINEMA2_MAINFRAME_PRESET_ID
         ? (transport.playing || transport.analysisActive || transport.paused
           ? selectCinema2MainframeAudio(this.audioIntelligenceFrame, transport.trackId) : null)
-        : (transport.analysisActive ? this.audioIntelligenceFrame : null)
+        : (transport.analysisActive ? this.audioIntelligenceFrame
+          : this.compiledPresetPlan.manifest.capabilities?.some(capability => capability.id === 'audio.melodic')
+            ? selectCinema2MelodicAudio(this.audioIntelligenceFrame, transport) : null)
       this.visualDirectorFrame = frameAudio ? this.visualDirector.capture(frameAudio) : null
       // The shared Mood Conductor reads the same two frames (no analysis of its own); it holds still while the transport does.
       this.moodFrame = this.moodConductor.capture(frameAudio, this.visualDirectorFrame, deltaTimeSec)

@@ -1,3 +1,4 @@
+import { Cinema2MelodicRuntimeNotice } from './Cinema2MelodicRuntimeNotice'
 import { noticeObject, noticeObjects } from '../../../lib/noticeIdentity'
 import { useVisualStore } from '../../../stores/visualStore'
 import { cinema2QualityModeForSetting } from '../cinema2/parameters/Cinema2PerformanceParameters'
@@ -340,6 +341,7 @@ export function Cinema2Stage({
         aria-label="Cinema live output"
       />
       <Cinema2ModelRuntimeNotices runtime={activeRuntime} />
+      <Cinema2MelodicRuntimeNotice runtime={activeRuntime} />
       {message && (
         <DrawerNotice
           tone={runtimeSnapshot?.phase === 'unavailable' ? 'error' : 'warning'}

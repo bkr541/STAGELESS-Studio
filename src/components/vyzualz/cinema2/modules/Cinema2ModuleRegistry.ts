@@ -1,3 +1,4 @@
+import { cinema2BackroomsNativeModuleDefinition } from './Cinema2BackroomsNativeModule'
 import { cinema2GravitonNativeModuleDefinition } from './Cinema2GravitonNativeModule'
 import { cinema2OpendecksModuleDefinition } from './Cinema2OpendecksTextModule'
 import { cinema2AfterburnNativeModuleDefinition } from './Cinema2AfterburnNativeModule'
@@ -457,3 +458,5 @@ if (!gravitonRegistration.ok) throw new Error('Cinema GRAVITON module registrati
 
 const haumeaRegistration = cinema2NativeModuleRegistry.register(cinema2HaumeaNativeModuleDefinition)
 if (!haumeaRegistration.ok) throw new Error(haumeaRegistration.diagnostics.map(d => d.message).join("; "))
+const backroomsRegistration = cinema2NativeModuleRegistry.register(cinema2BackroomsNativeModuleDefinition)
+if (!backroomsRegistration.ok) throw new Error('Cinema BACKROOMS module registration failed.')
