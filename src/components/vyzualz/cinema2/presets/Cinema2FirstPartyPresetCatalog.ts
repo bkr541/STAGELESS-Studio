@@ -8,6 +8,7 @@ import { CINEMA2_BRAIN_DRAIN_PRESET_MANIFEST } from './Cinema2BrainDrainPreset'
 import { CINEMA2_OPTICAL_PRESET_MANIFEST } from './Cinema2OpticalPreset'
 import { CINEMA2_CENTRIFUGE_PRESET_MANIFEST } from './Cinema2CentrifugePreset'
 import { CINEMA2_TRANSIT_PRESET_MANIFEST } from './Cinema2TransitPreset'
+import { CINEMA2_ACCELERATOR_PRESET_MANIFEST } from './Cinema2AcceleratorPreset'
 import { CINEMA2_SUBSTATION_PRESET_MANIFEST } from './Cinema2SubstationPreset'
 import { CINEMA2_CIRCUIT_BREAKER_PRESET_MANIFEST } from './Cinema2CircuitBreakerPreset'
 import { CINEMA2_TRUNK_RATTLE_PRESET_MANIFEST } from './Cinema2TrunkRattlePreset'
@@ -163,6 +164,7 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_LOUDMOUTH_PRESET_MANIFEST }),
   // Public system preset: selectable native review entry; keeper promotion follows the owner's visual acceptance.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_SUBSTATION_PRESET_MANIFEST }),
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_ACCELERATOR_PRESET_MANIFEST }),
   // Public system preset: selectable native review entry; keeper promotion follows the owner's visual acceptance.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_CIRCUIT_BREAKER_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'keeper', manifest: CINEMA2_ORBITAL_PRESET_MANIFEST }),

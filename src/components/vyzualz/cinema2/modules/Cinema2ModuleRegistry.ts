@@ -8,6 +8,7 @@ import { cinema2BrainDrainNativeModuleDefinition } from './Cinema2BrainDrainNati
 import { cinema2OpticalNativeModuleDefinition } from './Cinema2OpticalNativeModule'
 import { cinema2CentrifugeNativeModuleDefinition } from './Cinema2CentrifugeNativeModule'
 import { cinema2TransitNativeModuleDefinition } from './Cinema2TransitNativeModule'
+import { cinema2AcceleratorNativeModuleDefinition } from './Cinema2AcceleratorNativeModule'
 import { cinema2SubstationNativeModuleDefinition } from './Cinema2SubstationNativeModule'
 import { cinema2CircuitBreakerNativeModuleDefinition } from './Cinema2CircuitBreakerNativeModule'
 import { cinema2TrunkRattleNativeModuleDefinition } from './Cinema2TrunkRattleNativeModule'
@@ -412,6 +413,8 @@ if (!trunkRattleRegistration.ok) throw new Error('Cinema TRUNK RATTLE module reg
 const transitRegistration = cinema2NativeModuleRegistry.register(cinema2TransitNativeModuleDefinition)
 if (!transitRegistration.ok) throw new Error('Cinema TRANSIT module registration failed.')
 
+const acceleratorRegistration = cinema2NativeModuleRegistry.register(cinema2AcceleratorNativeModuleDefinition)
+if (!acceleratorRegistration.ok) throw new Error('Cinema ACCELERATOR module registration failed.')
 const substationRegistration = cinema2NativeModuleRegistry.register(cinema2SubstationNativeModuleDefinition)
 if (!substationRegistration.ok) throw new Error('Cinema SUBSTATION module registration failed.')
 
