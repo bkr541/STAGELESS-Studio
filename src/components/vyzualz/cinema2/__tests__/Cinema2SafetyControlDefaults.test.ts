@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS } from '../presets/Cinema2FirstPartyPresetCatalog'
 import { Cinema2ParameterState } from '../parameters/Cinema2ParameterState'
-import { cinema2NativePresetRegistry } from '../presets/Cinema2NativePresetRegistry'
+import { cinema2NativePresetRegistry } from '../presets/Cinema2PresetRegistry'
 import { CINEMA2_OPTICAL_PRESET_ID } from '../presets/Cinema2OpticalPreset'
 
 type Param = { id: string; label?: string; type?: string; defaultValue?: unknown; max?: number; exposure?: string; options?: readonly { value: string }[] }
@@ -25,8 +25,6 @@ describe('Cinema 2.0 safety controls ship at their strongest setting', () => {
 
   it.each([
     ['drmvyz.cinema2.ion-field', 'Arc Intensity'],
-    ['drmvyz.cinema2.electric-storm', 'Flash Intensity'],
-    ['drmvyz.cinema2.crate-wireframe-portal', 'Strobe'],
     ['drmvyz.cinema2.final-boss', 'Impact Flash'],
   ])('%s: %s defaults to its maximum', (presetId, label) => {
     const p = presets.find(x => x.id === presetId)?.params.find(x => x.label === label)

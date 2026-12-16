@@ -166,7 +166,7 @@ const CINEMA2_ELECTRIC_STORM_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePre
     Object.freeze({
       id: CINEMA2_ELECTRIC_STORM_FLASH_INTENSITY_ID,
       label: 'Flash Intensity',
-      type: 'float' as const, defaultValue: 1.5, min: 0, max: 1.5, step: 0.01,
+      type: 'float' as const, defaultValue: 0.78, min: 0, max: 1.5, step: 0.01,
       section: 'Effects', group: 'Thunder', designParentGroup: 'effects' as const, order: 80,
       exposure: 'primary' as const, persistence: 'preset' as const, reset: 'authored-default' as const,
     }),
@@ -284,7 +284,7 @@ const CINEMA2_ELECTRIC_STORM_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePre
       transientReaction: 0.58,
       dropReaction: 0.92,
       structureReaction: 0.7,
-      flashIntensity: 1.5,
+      flashIntensity: 0.78,
       flashDuration: 0.46,
       flashDecay: 0.62,
       mediaInfluence: 0.34,

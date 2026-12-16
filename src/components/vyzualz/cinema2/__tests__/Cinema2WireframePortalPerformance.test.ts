@@ -9,8 +9,7 @@ describeMoodMigration('Wireframe Portal', [{
   pattern: { patternChange: pid('patternChange'), trigger: pid('trigger') },
   up: [[M, 'kinetics'], [M, 'beamLighting'], [M, 'jointHeat']],
   down: [[M, 'motionRate'], [M, 'kinetics'], [M, 'beamLighting']],
-  // Strobe ships at its maximum, so a drop has no headroom to lift it; the drop's extra is still checked on pin lighting.
-  shock: [[M, 'pinLighting']],
+  shock: [[M, 'strobe'], [M, 'pinLighting']],
 }])
 
 it('delivers shared audio facts into the module and leaves saved values untouched', () => {
