@@ -132,7 +132,7 @@ describe('Cinema 2.0 Electric Storm keeper production behavior', () => {
     expect(manifest?.revision).toBe(2)
     expect(manifest?.metadata.tags).toContain('keeper')
     const definitions = new Map((manifest?.parameters ?? []).map(definition => [definition.id, definition]))
-    expect(definitions.get(CINEMA2_ELECTRIC_STORM_FLASH_INTENSITY_ID)).toMatchObject({ defaultValue: 0.78, min: 0, max: 1.5 })
+    expect(definitions.get(CINEMA2_ELECTRIC_STORM_FLASH_INTENSITY_ID)).toMatchObject({ defaultValue: 1.5, min: 0, max: 1.5 })
     expect(definitions.get(CINEMA2_ELECTRIC_STORM_FLASH_DURATION_ID)).toMatchObject({ defaultValue: 0.46, min: 0, max: 1 })
     expect(definitions.get(CINEMA2_ELECTRIC_STORM_FLASH_DECAY_ID)).toMatchObject({ defaultValue: 0.62, min: 0, max: 1 })
   })

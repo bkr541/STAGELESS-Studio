@@ -290,6 +290,7 @@ export const CINEMA2_SAY_IT_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePres
         Object.freeze({ value: 'reduced', label: 'Reduced Motion' }),
         Object.freeze({ value: 'lockoff', label: 'Lock Off' }),
       ]),
+      exposure: 'hidden' as const,
     }),
     Object.freeze({
       ...base(CINEMA2_SAY_IT_LINE_MODE_ID, 'Line Mode', 'Choose a single 12-character line or allow two lines with 20 characters total.', 'design', 1, 'Layout'),

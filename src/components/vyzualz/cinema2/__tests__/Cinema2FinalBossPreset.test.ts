@@ -85,7 +85,7 @@ describe('FINAL BOSS preset', () => {
     const model = createCinema2DesignParentGroupModel(compiled.plan, new Cinema2ParameterState(compiled.plan.parameters).getSnapshot())
     const labels = (id: string) => model.find(group => group.id === id)!.controls.map(control => control.definition.label)
     expect(model.map(group => group.id)).toEqual(['master-controls', 'design', 'effects', 'palette'])
-    expect(labels('master-controls')).toEqual(['Master Intensity', 'Music Reactivity', 'Motion', 'Motion Safety', 'BPM Sync', 'Auto Performance'])
+    expect(labels('master-controls')).toEqual(['Master Intensity', 'Music Reactivity', 'Motion', 'BPM Sync', 'Auto Performance'])
     const design = model.find(group => group.id === 'design')!
     expect(design.controls).toEqual([])
     expect(design.groups.map(group => group.label)).toEqual(['Combat', 'Characters', 'Arena', 'HUD'])

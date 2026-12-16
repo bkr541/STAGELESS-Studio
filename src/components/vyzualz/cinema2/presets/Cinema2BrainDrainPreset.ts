@@ -26,7 +26,7 @@ const parameters:readonly Cinema2ParameterManifest[]=[
  toggle('bpm-sync','BPM Sync','master-controls','Playback',2,true,'Lock rig, cable and light programs to shared timing when Audio Dock Sync is on.'),
  slider('intensity','Master Intensity','master-controls','Playback',3,.72,0,1,'Ceiling for the selective energy sources.'),
  slider('reactivity','Music Reactivity','master-controls','Playback',4,.75,0,1,'Strength of musical and mood contributions.',true),
- choice('motion-safety','Motion Safety','master-controls','Playback',5,'full',[{value:'full',label:'Full Motion'},{value:'reduced',label:'Reduced Motion'},{value:'lockoff',label:'Lock Off'}],'Bound or hold the rig, cables and camera.'),
+ {...choice('motion-safety','Motion Safety','master-controls','Playback',5,'full',[{value:'full',label:'Full Motion'},{value:'reduced',label:'Reduced Motion'},{value:'lockoff',label:'Lock Off'}],'Bound or hold the rig, cables and camera.'),exposure:'hidden' as const},
  choice('pattern','Pattern','design','Pattern',1,'neural-pulse',BRAIN_DRAIN_PATTERNS,'Select a native spatial and lighting program.'),
  toggle('pattern-change','Pattern Change','design','Pattern',2,false,'Advance only on a fresh shared musical event.'),
  {...choice('trigger','Trigger','design','Pattern',3,'bar4',CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,'Shared event for advancing patterns.'),visibleWhen:[{kind:'parameter-equals',parameterId:id('pattern-change'),value:true}]},

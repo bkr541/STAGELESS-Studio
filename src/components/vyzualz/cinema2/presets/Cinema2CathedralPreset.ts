@@ -262,6 +262,7 @@ const CINEMA2_CATHEDRAL_AUTHORED_PRESET_MANIFEST:Readonly<Cinema2NativePresetMan
         Object.freeze({ value: 'reduced', label: 'Reduced Motion' }),
         Object.freeze({ value: 'lockoff', label: 'Lock Off' }),
       ]),
+      exposure: 'hidden' as const,
     }),
     Object.freeze({
       ...parameterBase,

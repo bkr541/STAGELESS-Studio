@@ -54,7 +54,7 @@ The existing four parent groups (Master Controls, Design, Effects, Palette), sha
 | Frame Emission | .35 / 0–1 | Fixture energy |
 | Edge, radial, gantry, suspension, architectural, floor lighting | on / off | Independent fixture permissions |
 | Camera Motion, Camera Amount | on, .25 / 0–1 | Shared camera authorization and amount |
-| Music Reactivity, Master Intensity, Motion Safety | .75, .75, reduced | Shared rule gain, motion/fixture emphasis and dynamic limits |
+| Music Reactivity, Master Intensity, Motion Safety | .75, .75, full (Motion Safety is hidden) | Shared rule gain, motion/fixture emphasis and dynamic limits |
 
 Media Fit/Scale/Offset/Rotation/Opacity/Brightness/Transition and grouping retain their existing ranges and user authority. Reflection, Spill, Shadow, Atmosphere, Bloom and Cinematic Finish retain existing IDs and shared bindings. Media Readability and vocal presence restrain dynamic individual articulation instead of suppressing the entire structure. Static radius, opening, thickness, gap and frame dimensions do not depend on audio or intensity. Lockoff removes dynamic group contributions and resolves the authored formation; the shared camera runtime enforces its own lockoff.
 

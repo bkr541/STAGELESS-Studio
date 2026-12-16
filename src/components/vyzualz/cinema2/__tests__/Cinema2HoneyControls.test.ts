@@ -34,7 +34,7 @@ describe('HONEY shared inspector and camera controls',()=>{
   it('round-trips every palette, toggle and enum option and preserves the complete shared lock inventory',()=>{
     const state=new Cinema2ParameterState(plan.parameters)
     for(const p of manifest.parameters??[]){
-      if(p.persistence!=='preset'||p.type==='float')continue
+      if(p.persistence!=='preset'||p.type==='float'||p.exposure==='hidden')continue
       const candidates=p.type==='color'?[[0,0,0,1],[1,1,1,1]]:p.type==='boolean'?[false,true]:p.type==='enum'?(p.options??[]).map(o=>o.value):[]
       for(const value of candidates){
         expect(state.setPersistentValue(p.id,value).ok).toBe(true)

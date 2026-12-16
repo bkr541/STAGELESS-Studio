@@ -65,8 +65,8 @@ describe('Cinema 2.0 Hypnotize Phase D preset', () => {
     expect(parameters.filter(parameter => parameter.designParentGroup === 'palette' && parameter.type === 'color').map(parameter => parameter.label)).toEqual([
       'Background', 'Structure', 'Light', 'Accent Light', 'Core',
     ])
-    // Trimmed to Depth's size: the old 37 controls are 26 now.
-    expect(parameters.filter(parameter => parameter.exposure !== 'hidden')).toHaveLength(26)
+    // Trimmed to Depth's size: the old 37 controls are 25 now (Motion Safety is hidden and always Full).
+    expect(parameters.filter(parameter => parameter.exposure !== 'hidden')).toHaveLength(25)
   })
 
   it('is a ring tunnel with the shared music choreography, a three-pass finish and no Three.js scene', () => {

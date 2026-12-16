@@ -48,7 +48,7 @@ Two independently moving real spotlights illuminate the animated lattice and arc
 | master-controls | `relic-auto-performance` | Auto Performance | false | boolean | Let the shared Mood Conductor control the show. |
 | master-controls | `relic-bpm-sync` | BPM Sync | true | boolean | Lock mechanical phase when the Audio Dock permits it; camera uses the shared tempo control. |
 | master-controls | `relic-motion-safety` | Motion Safety | "full" | enum | Limit or freeze spatial animation. |
-| master-controls | `relic-flash-accents` | Flash Accents | "reduced" | enum | Restrict direct transient illumination. |
+| master-controls | `relic-flash-accents` | Flash Accents | "full" | enum | Restrict direct transient illumination. |
 | master-controls | `relic-reactivity` | Music Reactivity | 1 | 0–1 / 0.01 | Shared audio envelopes and mood response. |
 | master-controls | `relic-motion-amount` | Motion Amount | 0.8 | 0–1 / 0.01 | Extent of breathing and camera movement. |
 | master-controls | `relic-intensity` | Master Intensity | 1 | 0–1.6 / 0.01 | Core, luminous struts and projection light gain. |

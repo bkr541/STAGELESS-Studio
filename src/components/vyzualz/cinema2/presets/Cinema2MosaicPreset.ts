@@ -30,7 +30,7 @@ const parameters:readonly Cinema2ParameterManifest[]=[
  toggle('bpm-sync','BPM Sync','master-controls','Playback',2,true,'Follow the shared beat clock.'),
  slider('intensity','Master Intensity','master-controls','Playback',3,0.75,0,1,'Scale physical motion and frame energy.',false,0.01),
  slider('reactivity','Music Reactivity','master-controls','Playback',4,0.75,0,1,'Scale musical contributions.',true,0.01),
- choice('motion-safety','Motion Safety','master-controls','Playback',5,'reduced',options(['full','reduced','lockoff']),'Limit dynamic movement or lock the camera and sculpture.'),
+ {...choice('motion-safety','Motion Safety','master-controls','Playback',5,'full',options(['full','reduced','lockoff']),'Limit dynamic movement or lock the camera and sculpture.'),exposure:'hidden' as const},
  choice('pattern','Pattern','design','Pattern',1,'uncoil',MOSAIC_PATTERNS,'Select a suspended radial formation.'),
  toggle('pattern-change','Pattern Change','design','Pattern',2,false,'Advance on a shared musical event.'),
  {...choice('trigger','Trigger','design','Pattern',3,'bar4',CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,'Select the event that advances patterns.'),visibleWhen:[{kind:'parameter-equals',parameterId:id('pattern-change'),value:true}]},

@@ -51,7 +51,7 @@ const motionParameters:Cinema2ParameterManifest[]=[
   {...base('auto-performance','Auto Performance','master-controls','Motion',3),type:'boolean',defaultValue:false},
   {...base('camera-motion','Camera Motion','design','Camera',4),type:'boolean',defaultValue:true},
   {...slider('camera-sway','Camera Motion Intensity','design','Camera',5,.55,0,1),visibleWhen:[{kind:'parameter-equals',parameterId:honeyParameterId('camera-motion'),value:true}]},
-  {...base('camera-safety','Camera Motion Safety','design','Camera',6),type:'enum',defaultValue:'full',options:[{value:'full',label:'Full Motion'},{value:'reduced',label:'Reduced Motion'},{value:'lockoff',label:'Lock Off'}],description:'Full motion, reduced travel (35% amplitude), or the static angled view.',visibleWhen:[{kind:'parameter-equals',parameterId:honeyParameterId('camera-motion'),value:true}]},
+  {...base('camera-safety','Camera Motion Safety','design','Camera',6),type:'enum',defaultValue:'full',options:[{value:'full',label:'Full Motion'},{value:'reduced',label:'Reduced Motion'},{value:'lockoff',label:'Lock Off'}],description:'Full motion, reduced travel (35% amplitude), or the static angled view.',visibleWhen:[{kind:'parameter-equals',parameterId:honeyParameterId('camera-motion'),value:true}], exposure: 'hidden' as const },
   {...base('pattern','Pattern','design','Pattern',1),type:'enum',defaultValue:'cascade',options:HONEY_PATTERNS},
   {...base('pattern-change','Pattern Change','design','Pattern',2),type:'boolean',defaultValue:false},
   {...base('trigger','Trigger','design','Pattern',3),type:'enum',defaultValue:'bar4',options:CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,visibleWhen:[{kind:'parameter-equals',parameterId:honeyParameterId('pattern-change'),value:true}]},

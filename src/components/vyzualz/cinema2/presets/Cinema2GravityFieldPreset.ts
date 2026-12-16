@@ -29,7 +29,7 @@ const parameters:readonly Cinema2ParameterManifest[]=[
  toggle('bpm-sync','BPM Sync','master-controls','Playback',2,true,'Synchronize fragment evolution to the shared Music Synchronizer.'),
  slider('intensity','Master Intensity','master-controls','Playback',3,.8,0,1,'Overall lighting and fragment visibility.'),
  slider('reactivity','Music Reactivity','master-controls','Playback',4,.75,0,1,'Amount of shared musical modulation.',true),
- choice('motion-safety','Motion Safety','master-controls','Playback',5,'full',[{value:'full',label:'Full Motion'},{value:'reduced',label:'Reduced Motion'},{value:'lockoff',label:'Lock Off'}],'Reduced slows movement; Lock Off holds the fragment pose.'),
+ {...choice('motion-safety','Motion Safety','master-controls','Playback',5,'full',[{value:'full',label:'Full Motion'},{value:'reduced',label:'Reduced Motion'},{value:'lockoff',label:'Lock Off'}],'Reduced slows movement; Lock Off holds the fragment pose.'),exposure:'hidden' as const},
  choice('pattern','Pattern','design','Pattern',1,'drift',GRAVITY_FIELD_PATTERNS,'Six suspended-fragment programs.'),
  toggle('pattern-change','Pattern Change','design','Pattern',2,false,'Change programs on fresh shared musical events.'),
  {...choice('trigger','Trigger','design','Pattern',3,'bar4',CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,'Event used to advance patterns.'),visibleWhen:[{kind:'parameter-equals',parameterId:id('pattern-change'),value:true}]},

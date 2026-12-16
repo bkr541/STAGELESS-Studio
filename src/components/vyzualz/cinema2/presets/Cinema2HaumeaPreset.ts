@@ -28,7 +28,7 @@ const parameters: readonly Cinema2ParameterManifest[] = [
     toggle('bpm-sync', 'BPM Sync', 'master-controls', 'Playback', 2, true, 'Use shared track tempo; Off uses the 120 BPM reference clock.'),
     slider('intensity', 'Master Intensity', 'master-controls', 'Playback', 3, 1, 0, 2, 'Overall source-model and particle brightness; zero hides the environment.'),
     slider('reactivity', 'Music Reactivity', 'master-controls', 'Playback', 4, .75, 0, 1, 'Amount of shared musical modulation; zero preserves authored values.', true),
-    choice('motion-safety', 'Motion Safety', 'master-controls', 'Playback', 5, 'full', [{ value: 'full', label: 'Full Motion' }, { value: 'reduced', label: 'Reduced Motion' }, { value: 'lockoff', label: 'Lock Off' }], 'Reduced slows the system; Lock Off holds its current pose and accents.'),
+    {...choice('motion-safety', 'Motion Safety', 'master-controls', 'Playback', 5, 'full', [{ value: 'full', label: 'Full Motion' }, { value: 'reduced', label: 'Reduced Motion' }, { value: 'lockoff', label: 'Lock Off' }], 'Reduced slows the system; Lock Off holds its current pose and accents.'),exposure:'hidden' as const},
     choice('pattern', 'Pattern', 'design', 'Pattern', 1, 'axial-drift', HAUMEA_PATTERNS, 'Six programs for the original planet, ring, moons and surrounding stars.'),
     toggle('pattern-change', 'Pattern Change', 'design', 'Pattern', 2, false, 'Advance on fresh shared musical events.'),
     { ...choice('trigger', 'Trigger', 'design', 'Pattern', 3, 'bar4', CINEMA2_AFTERHOURS_TRIGGER_OPTIONS, 'Shared event used to advance the program.'), visibleWhen: [{ kind: 'parameter-equals', parameterId: id('pattern-change'), value: true }] },

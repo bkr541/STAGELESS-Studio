@@ -32,7 +32,7 @@ const parameters: readonly Cinema2ParameterManifest[] = [
   toggle('bpm-sync', 'BPM Sync', 'master-controls', 'Playback', 2, true, 'Lock the hover, the grin, the guns and the lights to the track tempo.'),
   slider('intensity', 'Master Intensity', 'master-controls', 'Playback', 3, .85, 0, 1, 'Brightness of the red inlays, eyes and local spill sources.'),
   slider('reactivity', 'Music Reactivity', 'master-controls', 'Playback', 4, .75, 0, 1, 'Strength of the musical contributions.', true),
-  choice('motion-safety', 'Motion Safety', 'master-controls', 'Playback', 5, 'reduced', [{ value: 'full', label: 'Full Motion' }, { value: 'reduced', label: 'Reduced Motion' }, { value: 'lockoff', label: 'Lock Off' }], 'Bound character travel and the shared camera; Lock Off holds geometry and disables moving rays.'),
+  {...choice('motion-safety', 'Motion Safety', 'master-controls', 'Playback', 5, 'full', [{ value: 'full', label: 'Full Motion' }, { value: 'reduced', label: 'Reduced Motion' }, { value: 'lockoff', label: 'Lock Off' }], 'Bound character travel and the shared camera; Lock Off holds geometry and disables moving rays.'),exposure:'hidden' as const},
   choice('pattern', 'Pattern', 'design', 'Pattern', 1, 'patrol', LIL_BOY_PATTERNS, 'Choose a native combat, formation and laser program.'),
   toggle('pattern-change', 'Pattern Change', 'design', 'Pattern', 2, false, 'Advance only on a new shared musical event; manual Pattern selection remains immediate.'),
   { ...choice('trigger', 'Trigger', 'design', 'Pattern', 3, 'bar4', CINEMA2_AFTERHOURS_TRIGGER_OPTIONS, 'The shared musical event that advances the base pattern.'), visibleWhen: [{ kind: 'parameter-equals', parameterId: id('pattern-change'), value: true }] },

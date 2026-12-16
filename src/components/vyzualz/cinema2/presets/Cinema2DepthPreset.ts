@@ -308,6 +308,7 @@ const CINEMA2_DEPTH_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetManife
         Object.freeze({ value: 'reduced', label: 'Reduced Motion' }),
         Object.freeze({ value: 'lockoff', label: 'Lock Off' }),
       ]),
+      exposure: 'hidden' as const,
     }),
     Object.freeze({
       ...parameterBase,

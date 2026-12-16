@@ -58,7 +58,7 @@ export const WIREFRAME_PORTAL_PARAMETERS: readonly Cinema2ParameterManifest[] = 
   number('structuralDensity', 'Structural Density', 'design', 1, 0, 1, 6, 'Structure', 'Fraction of the quality-tier satellite trusses. Zero retains only the 28 primary bays.'),
   number('depthDistribution', 'Depth Distribution', 'design', 1, .95, 1.2, 7, 'Structure', 'Front-to-back spacing multiplier around the formation centre.'),
   number('beamLighting', 'Beam Lighting', 'design', 1, 0, 2, 0, 'Lighting', 'The beams that sweep out of the bays through the haze.'),
-  number('strobe', 'Strobe', 'design', .5, 0, 1, 4, 'Lighting', 'How hard the kick flashes the rig and a drop chops the beams.'),
+  number('strobe', 'Strobe', 'design', 1, 0, 1, 4, 'Lighting', 'How hard the kick flashes the rig and a drop chops the beams.'),
   number('rimLighting', 'Rim Lighting', 'design', 1, 0, 2, 1, 'Lighting', 'The hard cold and red lights from behind that catch the chamfers.'),
   number('emberDrift', 'Ember Drift', 'design', .5, 0, 1, 2, 'Lighting', 'How far a warm band of heat drifts through the joints and edge runs.'),
   number('motionRate', 'Sweep Rate', 'design', 1, 0, 2, 3, 'Lighting', 'Speed of the ember drift, the rim sweep and the dust, counted in beats.'),

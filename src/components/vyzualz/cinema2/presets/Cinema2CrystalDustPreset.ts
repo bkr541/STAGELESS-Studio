@@ -30,7 +30,7 @@ const parameters:readonly Cinema2ParameterManifest[]=[
  toggle('bpm-sync','BPM Sync','master-controls','Playback',2,true,'Lock the logo turn, outline, lights and particles to the track tempo.'),
  slider('intensity','Master Intensity','master-controls','Playback',3,.8,0,1,'Overall lighting and particle visibility.'),
  slider('reactivity','Music Reactivity','master-controls','Playback',4,.75,0,1,'Amount of shared musical modulation.',true),
- choice('motion-safety','Motion Safety','master-controls','Playback',5,'full',[{value:'full',label:'Full Motion'},{value:'reduced',label:'Reduced Motion'},{value:'lockoff',label:'Lock Off'}],'Reduced slows movement and the logo turn; Lock Off holds the pose and steadies the lighting.'),
+ {...choice('motion-safety','Motion Safety','master-controls','Playback',5,'full',[{value:'full',label:'Full Motion'},{value:'reduced',label:'Reduced Motion'},{value:'lockoff',label:'Lock Off'}],'Reduced slows movement and the logo turn; Lock Off holds the pose and steadies the lighting.'),exposure:'hidden' as const},
  choice('pattern','Pattern','design','Pattern',1,'drift',CRYSTAL_DUST_PATTERNS,'Six crystal and ember flow programs.'),
  toggle('pattern-change','Pattern Change','design','Pattern',2,false,'Change programs on fresh shared musical events.'),
  {...choice('trigger','Trigger','design','Pattern',3,'bar4',CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,'Event used to advance patterns.'),visibleWhen:[{kind:'parameter-equals',parameterId:id('pattern-change'),value:true}]},

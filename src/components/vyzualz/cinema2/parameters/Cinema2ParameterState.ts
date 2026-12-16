@@ -43,6 +43,9 @@ export interface Cinema2ParameterStateSnapshot {
  * intentionally excluded from serialization. Modulation/final target
  * resolution is a later stage and is not represented here.
  */
+const isCinema2MotionSafetyEnum = (definition: Readonly<Pick<Cinema2CompiledParameterDefinition, 'type' | 'options'>>): boolean =>
+  definition.type === 'enum' && ['full', 'reduced', 'lockoff'].every(value => definition.options?.some(option => option.value === value))
+
 export class Cinema2ParameterState {
   private readonly definitions = new Map<Cinema2ParameterId, Readonly<Cinema2CompiledParameterDefinition>>()
   private persistentValues: Record<string, Cinema2JsonValue> = {}
@@ -244,6 +247,8 @@ export class Cinema2ParameterState {
       }
       // The user's own Auto Performance default decides the toggle every time a preset loads; a value saved earlier does not override it.
       if (followUserAutoPerformanceDefault && isCinema2AutoPerformanceToggle(definition)) continue
+      // Motion Safety (Full / Reduced / Lock Off) is hidden from the UI and always plays Full; a value saved before it was hidden cannot be changed back, so it never overrides the authored default.
+      if (definition.exposure === 'hidden' && isCinema2MotionSafetyEnum(definition)) continue
       if (definition.persistence === 'runtime-only' || definition.readOnly || definition.type === 'trigger') {
         diagnostics.push({ code: 'CINEMA2_PARAMETER_STATE_RUNTIME_ONLY_PERSISTED', message: `Runtime-only parameter "${key}" cannot be restored from persistent state.`, path: `$.values.${key}` })
         continue

@@ -186,7 +186,8 @@ describe('Electric Storm', () => {
     const zoom = t.frameOnce({ energy: .95 }, CINEMA2_ELECTRIC_STORM_ZOOM_PUNCH_ID)
     expect(zoom.on).toBeGreaterThan(zoom.off + .1)
     const flash = t.frameOnce({ energy: .95 }, CINEMA2_ELECTRIC_STORM_FLASH_INTENSITY_ID)
-    expect(flash.on).toBeGreaterThan(flash.off)
+    // Flash Intensity ships at its 1.5 ceiling, so a drop can no longer lift it above the authored value.
+    expect(flash.on).toBeGreaterThanOrEqual(flash.off)
     const settled = t.play(10, { energy: .6, section: 'verse' }, CINEMA2_ELECTRIC_STORM_IMPACT_SHAKE_ID)
     expect(settled.on).toBeCloseTo(settled.off, 1)
   })

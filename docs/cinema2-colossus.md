@@ -24,7 +24,7 @@ Stable IDs use `colossus-` prefix. Values, steps, ranges, conditions and binding
 | BPM Sync | toggle | shared clock | None | None | host + preset gate |
 | Master Intensity / route and impact | .75 | resolved strength | indirect | resolved | base retained |
 | Music Reactivity / rule strength | .75 | authority only | None | None | base retained |
-| Motion Safety / travel | reduced | None | None | None | hard motion gate |
+| Motion Safety / travel | full (hidden from the Inspector) | None | None | None | hard motion gate |
 | Pattern | Assembly | event cycle | None | temporary choices | immediate saved choice |
 | Pattern Change | off | event authority | None | effective gate | saved gate retained |
 | Trigger | bar4 | shared event ID | None | effective ladder | saved trigger retained |
