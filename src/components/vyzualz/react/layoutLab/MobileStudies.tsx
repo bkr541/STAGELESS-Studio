@@ -39,7 +39,7 @@ export const FRAME_CSS = [baseStyles, vyzualzStyles, appearanceStyles, floatingS
 export const FRAME_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="${BRAND_FONT_LINK}"></head><body></body></html>`
 
 export const PRESETS = [
-  { key: 'afterhours', name: 'Afterhours', pad: 'Hours', color: '#5993e8' }, { key: 'space-boi', name: 'Space Boi', pad: 'Boi', color: '#df706d' }, { key: 'chamber', name: 'Chamber', pad: 'Chamber', color: '#64b98b' },
+  { key: 'afterhours', name: 'Afterhours', pad: 'Hours', color: '#5993e8' }, { key: 'hypnotize', name: 'Hypnotize', pad: 'Spiral', color: '#df706d' }, { key: 'chamber', name: 'Chamber', pad: 'Chamber', color: '#64b98b' },
   { key: 'cathedral', name: 'Cathedral', pad: 'Nave', color: '#d9a35e' }, { key: 'inertia', name: 'Inertia', pad: 'Inertia', color: '#4ac7db' }, { key: 'constellation', name: 'Constellation', pad: 'Stars', color: '#b84fc9' },
   { key: 'event-horizon', name: 'Event Horizon', pad: 'Horizon', color: '#e8b84a' }, { key: 'electric-storm', name: 'Electric Storm', pad: 'Storm', color: '#7aa2f7' },
 ] as const

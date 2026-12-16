@@ -39,7 +39,6 @@ import { cinema2GlyphSphereModuleDefinition } from './Cinema2GlyphSphereNativeMo
 import { cinema2WireframePortalModuleDefinition } from './Cinema2WireframePortalNativeModule'
 import { cinema2BassSigilModuleDefinition } from './Cinema2BassSigilNativeModule'
 import { cinema2ChamberModuleDefinition } from './Cinema2ChamberNativeModule'
-import { cinema2SpaceBoiModuleDefinition } from './Cinema2SpaceBoiNativeModule'
 import { cinema2NeonForestNativeModuleDefinition } from './Cinema2NeonForestNativeModule'
 import { cinema2OrbitalNativeModuleDefinition } from './Cinema2OrbitalNativeModule'
 import { cinema2SignsNativeModuleDefinition } from './Cinema2SignsNativeModule'
@@ -226,8 +225,6 @@ const bassSigilRegistration = cinema2NativeModuleRegistry.register(cinema2BassSi
 if (!bassSigilRegistration.ok) throw new Error('Cinema Bass Sigil module registration failed.')
 const chamberRegistration = cinema2NativeModuleRegistry.register(cinema2ChamberModuleDefinition)
 if (!chamberRegistration.ok) throw new Error('Cinema Chamber module registration failed.')
-const spaceBoiRegistration = cinema2NativeModuleRegistry.register(cinema2SpaceBoiModuleDefinition)
-if (!spaceBoiRegistration.ok) throw new Error('Cinema Space Boi module registration failed.')
 const threeSceneRegistration = cinema2NativeModuleRegistry.register(cinema2ThreeSceneModuleDefinition)
 if (!threeSceneRegistration.ok) {
   throw new Error(`Cinema Three scene module registration failed: ${threeSceneRegistration.diagnostics.map(diagnostic => diagnostic.message).join('; ')}`)

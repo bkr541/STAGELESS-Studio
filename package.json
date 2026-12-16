@@ -78,7 +78,6 @@
     "test:e2e:cinema2-inertia-elements": "node scripts/run-cinema2-inertia-elements-browser.mjs",
     "test:e2e:cinema2-loudmouth": "node scripts/run-cinema2-loudmouth-browser.mjs",
     "test:e2e:cinema2-redline": "node scripts/run-cinema2-redline-browser.mjs",
-    "test:e2e:cinema2-space-boi": "node scripts/run-cinema2-space-boi-browser.mjs",
     "test:e2e:pix-grid-deck-preset-manager": "node scripts/run-pix-grid-deck-preset-manager-browser.mjs",
     "test:e2e:pix-grid-deck-authenticated": "node scripts/run-pix-grid-deck-authenticated-browser.mjs",
     "verify:pix-grid:deck-authenticated": "npm run repo:hygiene && npm run typecheck && npm run test:e2e:pix-grid-deck-authenticated",

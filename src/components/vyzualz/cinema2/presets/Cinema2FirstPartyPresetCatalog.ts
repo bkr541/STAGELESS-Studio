@@ -35,7 +35,6 @@ import { CINEMA2_HUD_PRESET_MANIFEST } from './Cinema2HudPreset'
 import { CINEMA2_HONEY_PRESET_MANIFEST } from './Cinema2HoneyPreset'
 import { CINEMA2_CRATE_PRESET_MANIFESTS } from './Cinema2CratePresets'
 import { CINEMA2_CHAMBER_PRESET_MANIFEST } from './Cinema2ChamberPreset'
-import { CINEMA2_SPACE_BOI_PRESET_MANIFEST } from './Cinema2SpaceBoiPreset'
 import { CINEMA2_NEON_FOREST_PRESET_MANIFEST } from './Cinema2NeonForestPreset'
 import { CINEMA2_USER_MODEL_SHATTER_PRESET_MANIFEST } from './Cinema2UserModelShatterPreset'
 import { CINEMA2_USER_MODEL_DUST_PRESET_MANIFEST } from './Cinema2UserModelDustPreset'
@@ -137,7 +136,6 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   ...CINEMA2_CRATE_PRESET_MANIFESTS.map(manifest => defineCinema2FirstPartyPreset({ role: 'reference', manifest })),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_CHAMBER_PRESET_MANIFEST }),
   // Complete native implementation; human visual acceptance pending.
-  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_SPACE_BOI_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_DEATH_RAY_PRESET_MANIFEST }),
   // Artifact rendering/animation review only; full performance authoring is outside this phase.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_HEADCASE_PRESET_MANIFEST }),

@@ -81,7 +81,7 @@ const authored: Readonly<Cinema2NativePresetManifest> = {
         tags: ['3d', 'metal', 'laser', 'bass', 'industrial'],
     },
     capabilities: [
-        { id: 'render.webgl2', requirement: 'required', purpose: 'Render the original space boi model.' },
+        { id: 'render.webgl2', requirement: 'required', purpose: 'Render the Death Ray scene.' },
         { id: 'render.depth', requirement: 'required', purpose: 'Resolve the figure, the planets and the black water against each other.' },
         { id: 'render.hdr', requirement: 'optional', purpose: 'Let a brightened line bloom before neutral output.' },
         { id: 'scene.3d', requirement: 'required', purpose: 'Place the imported scene in world space.' },

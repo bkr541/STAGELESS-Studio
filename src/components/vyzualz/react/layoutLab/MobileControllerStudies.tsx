@@ -25,7 +25,7 @@ function usePhone(initial: number): Phone {
   return { preset, setPreset, playing, setPlaying }
 }
 
-/** The loaded preset's Master Controls (Space Boi's, as the Design tab lists them): the same parameters as on the laptop. Only these for now. */
+/** The loaded preset's Master Controls (Hypnotize's, as the Design tab lists them): the same parameters as on the laptop. Only these for now. */
 function MasterControls() {
   const [n, setN] = useState({ intensity: 1, reactivity: .65 })
   const [t, setT] = useState({ sync: true, kick: true, auto: false })
@@ -107,7 +107,7 @@ function PairingScreen() {
       : <div className="ll-m-pair-code"><label className="rv-ctrl-label" htmlFor="ll-m-code">Pairing code</label><DreamVizTextInput id="ll-m-code" placeholder="STG-XXXX" defaultValue="" autoComplete="off" /><IconChipButton tone="primary" icon={icon('check')}>Connect</IconChipButton></div>}
     <h2 className="ll-m-sub">Recent laptops</h2>
     <ul className="mobile-remote-list" aria-label="Recent laptops">
-      <li data-state="online"><span className="mobile-remote-dot" aria-hidden="true" /><div><strong>Studio Mac</strong><small>Online · Cinema · Space Boi</small></div><button type="button">Connect</button></li>
+      <li data-state="online"><span className="mobile-remote-dot" aria-hidden="true" /><div><strong>Studio Mac</strong><small>Online · Cinema · Hypnotize</small></div><button type="button">Connect</button></li>
       <li data-state="offline"><span className="mobile-remote-dot" aria-hidden="true" /><div><strong>Laptop</strong><small>Offline · last seen yesterday</small></div><button type="button" disabled>Connect</button></li>
     </ul>
     <NoticeCard tone="info" title="Audio stays on your laptop">While connected, this phone controls your laptop’s visuals. It does not play or analyse audio itself.</NoticeCard>
@@ -133,7 +133,7 @@ function DesktopControllerWindow() {
     <RailWindowHeader side="right" icon={icon('cast', 15)} label="Controller mode" />
     <div className="ll-m-desktop-body">
       <div className="rv-inspector"><div className="rv-ctrl-group"><ToggleRow label="Controller mode" value={on} onChange={setOn} description="Let a phone control this session." /></div></div>
-      <div className="ll-m-desktop-live"><StatusBadge tone="playing">Live</StatusBadge><span>Cinema · Space Boi · Projector 1920 × 1080</span></div>
+      <div className="ll-m-desktop-live"><StatusBadge tone="playing">Live</StatusBadge><span>Cinema · Hypnotize · Projector 1920 × 1080</span></div>
       {on ? <>
         <div className="ll-m-desktop-pair"><SampleCode /><div><span className="ll-m-eyebrow">Pairing code</span><strong className="ll-m-code">STG-4F7K</strong><small>Scan it with the STAGELESS app on your phone, or type the code.</small></div></div>
         <h3 className="ll-m-sub">Connected devices</h3>
