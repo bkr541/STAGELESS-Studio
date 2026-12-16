@@ -26,8 +26,8 @@ export function decideAuthEvent(event: string, userId: string | null): AuthGateD
   return { kind: 'deactivate' }
 }
 
-/** The session found when the app starts (or reloads): a recovery still in progress returns to Set New Password. */
+/** The session found when the app starts (or reloads): a recovery still in progress returns to Set New Password. A startup session may be a cached copy, so it never counts as confirmed. */
 export function decideStartupSession(userId: string | null): AuthGateDecision | null {
   if (isPasswordRecoveryPending(userId)) return { kind: 'password-recovery' }
-  return userId ? { kind: 'activate', userId, confirmed: true } : null
+  return userId ? { kind: 'activate', userId, confirmed: false } : null
 }

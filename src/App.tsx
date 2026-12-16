@@ -171,7 +171,8 @@ export default function App() {
       useMediaStore.getState().clear()
       const startup = decideStartupSession(userId)
       if (startup?.kind === 'password-recovery') { holdPasswordRecovery(); return }
-      if (startup?.kind === 'activate') { recordVerifiedSession(startup.userId); activateUser(startup.userId); return }
+      // getSession() may return the cached session without asking the server, so it is not a confirmation: only SIGNED_IN, TOKEN_REFRESHED and USER_UPDATED below record one.
+      if (startup?.kind === 'activate') { activateUser(startup.userId); return }
       // A refresh that failed purely because the network is down still
       // leaves the cached refresh token in storage — fall back to it instead
       // of forcing a sign-out the user can't recover from while offline.
