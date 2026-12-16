@@ -2,9 +2,9 @@
  * Admin Console user deletion: the checks and the plan, kept pure so they can be tested without Supabase.
  *
  * Deleting a user removes, in order: every object under the user's own folder (`<user id>/...`) in each user-owned storage bucket; the rows
- * whose foreign key would otherwise only be set to NULL (audio tracks, ring-buffer exports, canvas exports); then the auth user itself, which
- * cascades to the profile and every other user-owned table. The email is then free to sign up again. The beta invite is kept unless the admin
- * asks to revoke it (an invite is what lets that email sign up).
+ * whose foreign key would otherwise only be set to NULL (audio tracks, ring-buffer exports, canvas exports); then, if the admin asked to revoke it, the
+ * email's beta invite (an invite is what lets that email sign up; it is kept otherwise); and last the auth user itself, which cascades to the
+ * profile and every other user-owned table. The invite goes first so a failed revoke leaves the account in place and a retry can finish.
  */
 
 /** Buckets whose objects live under `<user id>/`. Admin-authored buckets (announcements, catalog pack artwork) are not touched. */

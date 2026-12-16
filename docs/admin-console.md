@@ -28,8 +28,8 @@ Tabs: **All accounts**, **Active** (has an account) and **Invited** (beta invite
 
 1. Every object under the user's `<user id>/` folder in `audio-tracks`, `avatars`, `canvas-exports`, `font-assets`, `media-items`, `model-assets`, `rekordbox-analysis` and `ring-buffers` (admin buckets are untouched).
 2. Rows whose user foreign key is `ON DELETE SET NULL` and would otherwise survive ownerless: `audio_tracks`, `ring_buffer_exports`, `canvas_exports`.
-3. The auth user (hard delete), which cascades to `profiles` and every other user-owned table.
-4. Optionally the email's beta invite (**Revoke Beta Invite**). Kept by default, so the same email can sign up again at once (testing, deletion requests); revoke it for terms-of-service removals.
+3. Optionally the email's beta invite (**Revoke Beta Invite**). Kept by default, so the same email can sign up again at once (testing, deletion requests); revoke it for terms-of-service removals. This runs before the account is deleted, so a failed revoke leaves the account in place and a retry reaches it again.
+4. The auth user (hard delete), which cascades to `profiles` and every other user-owned table.
 
 Every step is idempotent: if one fails, nothing already removed is restored and running the deletion again finishes it. Deploy with `supabase functions deploy admin-delete-user`.
 

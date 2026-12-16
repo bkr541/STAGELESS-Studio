@@ -64,14 +64,15 @@ Deno.serve(async request => {
       if (error) throw new Error(`Could not delete ${table}: ${error.message}`)
       rows[table] = count ?? 0
     }
-    const { error: authError } = await admin.auth.admin.deleteUser(target.id, false)
-    if (authError) throw new Error(`Could not delete the account: ${authError.message}`)
+    // The invite goes before the account: if it cannot be revoked the account still exists, so a retry reaches this step again instead of stopping at "That user no longer exists".
     let inviteRevoked = false
     if (parsed.revokeInvite && target.email) {
       const { count, error } = await admin.from('beta_invites').delete({ count: 'exact' }).eq('email', target.email.trim().toLowerCase())
-      if (error) throw new Error(`The account was deleted, but its beta invite could not be revoked: ${error.message}`)
+      if (error) throw new Error(`Could not revoke the beta invite: ${error.message}`)
       inviteRevoked = (count ?? 0) > 0
     }
+    const { error: authError } = await admin.auth.admin.deleteUser(target.id, false)
+    if (authError) throw new Error(`Could not delete the account: ${authError.message}`)
     console.log('admin-delete-user', { admin: callerData.user!.id, deleted: target.id, storageObjects, rows, inviteRevoked })
     const result: AdminDeleteUserResult = { deleted: true, storageObjects, rows, inviteRevoked }
     return json(200, result)
