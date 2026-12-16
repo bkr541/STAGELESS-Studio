@@ -3,12 +3,16 @@ import { DreamVizTextInput } from '../vyzualz/react/controls/DreamVizTextInput'
 import { IconMorphToggle } from '../vyzualz/react/controls/IconMorphToggle'
 import { AuthVisualizer } from './AuthVisualizer'
 import { BetaTermsDialog } from './BetaTermsDialog'
+import { BETA_TERMS_VERSION } from './betaTerms'
 import { useId, useState } from 'react'
 import { supabase, supabaseConfigured } from '../../lib/supabase'
 import { setRememberSession } from '../../lib/authSessionStorage'
 import '../../styles/auth.css'
 
 /** New passwords (sign-up and reset). Also set the same minimum under Supabase > Authentication > Policies, which is what actually enforces it. */
+/** What sign-up stores on the new account. The server stamps the time it agreed (profiles.terms_accepted_at); the version is the text the tester was shown. */
+export const signUpMetadata = (displayName: string, artistName: string) => ({ display_name: displayName, artist_name: artistName, terms_version: BETA_TERMS_VERSION })
+
 export const MIN_PASSWORD_LENGTH = 10
 
 /** Sign-up is by invitation (migration 0065): Supabase reports a refused, uninvited email only as a database error, so it is explained here. */
@@ -326,7 +330,7 @@ function SignupForm({ onSuccess, onSwitch }: { onSuccess: () => void; onSwitch: 
     const { data, error: err } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { display_name: name, artist_name: artistName } },
+      options: { data: signUpMetadata(name, artistName) },
     })
     setLoading(false)
     if (err) { setError(signUpErrorMessage(err.message)); return }

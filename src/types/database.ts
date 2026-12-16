@@ -90,6 +90,9 @@ export interface Profile {
   display_name: string | null
   artist_name: string | null
   avatar_url: string | null
+  /** The beta Terms & Privacy version agreed to at sign-up, and when the server recorded it. Null for accounts that have no recorded acceptance. */
+  terms_version?: string | null
+  terms_accepted_at?: string | null
   created_at: string
   updated_at: string
 }
