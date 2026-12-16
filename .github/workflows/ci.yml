@@ -50,6 +50,12 @@ jobs:
       - name: Native Node tests
         run: npm run test:native
 
+      - name: Authenticated E2E support tests
+        run: npm run test:e2e:support
+
+      - name: Release documentation matches migrations
+        run: npm run test:release-docs
+
       - name: Unit tests
         run: npm run test
 
@@ -121,6 +127,53 @@ jobs:
         if: failure()
         with:
           name: playwright-diagnostics
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  e2e-authenticated:
+    # Signed-in release gate (audit P0-08). Runs on main and on manual runs, never on pull requests (their runs do not get secrets). It
+    # signs in a dedicated STAGING test account and opens the real studio. It FAILS when the staging secrets are missing, so a skipped gate
+    # cannot pass for a run one: set E2E_SUPABASE_URL, E2E_SUPABASE_ANON_KEY, E2E_USER_EMAIL and E2E_USER_PASSWORD (docs/beta-operations.md).
+    name: E2E Authenticated (Chromium, staging)
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: verify
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.E2E_SUPABASE_ANON_KEY }}
+      E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}
+      E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+          cache: npm
+
+      - name: Clean locked install
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npm run playwright:install:ci
+
+      - name: Build app against staging
+        run: npm run build
+
+      - name: Run signed-in tests
+        run: npm run test:e2e:authenticated
+
+      - name: Upload Playwright diagnostics
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-authenticated-diagnostics
           path: |
             test-results/
             playwright-report/
