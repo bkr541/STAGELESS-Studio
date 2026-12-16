@@ -47,7 +47,7 @@ export class Cinema2HoneyOrchestration {
     const controls=this.policy.update({saved:{patternChange:parameters.get('patternChange')===true,trigger},mood:frame.mood,autoPerformance:auto})
     const clock=this.clock.update({...frame,elapsedTimeSec:reset?0:frame.elapsedTimeSec,deltaTimeSec:active?frame.deltaTimeSec:0},parameters.get('bpmSync')!==false&&frame.transport?.bpmSync!==false)
     const beat=clock.beats,dt=active?Math.max(0,Math.min(.25,frame.deltaTimeSec)):0
-    const n=(key:keyof HoneyMotionControls,min:number,max:number)=>{const v=parameters.get(key),base=HONEY_MOTION_DEFAULTS[key];return typeof v==='number'&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):Number(base)}
+    const n=(key:keyof HoneyMotionControls,min:number,max:number)=>{const v=parameters.get(key),base=(HONEY_MOTION_DEFAULTS as Readonly<Record<string,unknown>>)[key];return typeof v==='number'&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):Number(base)}
     const k:HoneyMotionControls={motion:n('motion',0,1),rate:n('rate',.25,2),attack:n('attack',.04,.5),release:n('release',.15,1.2),rotation:n('rotation',0,1),tilt:n('tilt',0,1),separation:n('separation',0,1),elevation:n('elevation',0,1),coverage:n('coverage',0,1),extenders:n('extenders',0,1),width:n('width',.5,1.5),delay:n('delay',.0625,.25),transition:String(parameters.get('transition')??'1')}
     // All P05 drives multiply the saved target; a zero remains zero in the resolver.
     const event=active?resolveCinema2AfterhoursTriggerEventIdentity(frame,controls.trigger,reset||!this.wasActive?null:this.lastTime):null
