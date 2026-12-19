@@ -7,9 +7,14 @@ import { withCinema2AutoCoverage } from '../presets/Cinema2AutoCoverage'
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from '../presets/Cinema2AfterhoursPreset'
 import { CINEMA2_VECTOR_FOUNDRY_PRESET_MANIFEST as manifest } from '../presets/Cinema2VectorFoundryPreset'
 import { validMusicalAuthoring } from '../choreography/musical/MusicalChoreography'
+import { cinema2StableId, type Cinema2ParameterId } from '../contracts/Cinema2NativePresetManifest'
+import { Cinema2ParameterState } from '../parameters/Cinema2ParameterState'
+import { Cinema2FinalValueResolver } from '../parameters/Cinema2TargetRuntime'
+import { Cinema2CameraRuntime } from '../spatial/Cinema2CameraRuntime'
+import { Cinema2SpatialRuntime } from '../spatial/Cinema2SpatialRuntime'
 import type { Cinema2ModuleUpdateContext } from '../modules/Cinema2ModuleContracts'
 import {
-  VECTOR_FOUNDRY_PATTERNS, VF_CAMERA_BOUNDS, VF_CELL_OUTER_RADIUS, VF_CELLS, VF_RETRACTED, vectorFoundryCells,
+  VECTOR_FOUNDRY_LEADS, VECTOR_FOUNDRY_PATTERNS, VF_CAMERA_BOUNDS, vectorFoundryArchitecture, VF_CELL_OUTER_RADIUS, VF_CELLS, VF_RETRACTED, vectorFoundryCells,
   vectorFoundryCellState, type VectorFoundryFieldInput,
 } from '../modules/vectorFoundry/VectorFoundryDomain'
 import { VectorFoundryPerformance } from '../modules/vectorFoundry/VectorFoundryPerformance'
@@ -73,6 +78,15 @@ describe('VECTOR FOUNDRY cell field', () => {
     expect(sum({ vocal: 1 })).toBeLessThan(sum({}))
     expect(sum({ vocal: 1 })).toBeGreaterThan(sum({}) * 0.6)
   })
+  it('leaves most of the hull dark between crests, so the lit cells stand out', () => {
+    for (const { value } of VECTOR_FOUNDRY_PATTERNS) {
+      if (value === 'hyperspace-release') continue
+      const lights = states({ pattern: value }).map(s => s.light)
+      expect(lights.filter(l => l < 0.05).length, value).toBeGreaterThan(VF_CELLS * 0.3)
+    }
+    // A driven wave still reaches full output.
+    expect(Math.max(...states({}).map(s => s.light))).toBeGreaterThan(0.9)
+  })
   it('keeps the two banks symmetric in the compression tunnel and independent for impulses', () => {
     const compressed = states({ pattern: 'compression-tunnel', bass: 0.8 })
     for (let i = 0; i < VF_CELLS / 2; i++) expect(compressed[i]!.light).toBeCloseTo(compressed[i + VF_CELLS / 2]!.light, 5)
@@ -90,6 +104,38 @@ describe('VECTOR FOUNDRY cell field', () => {
     }
     expect(nearest).toBeGreaterThan(VF_CELL_OUTER_RADIUS)
     expect(cells.every(c => c.maxLength >= VF_RETRACTED)).toBe(true)
+  })
+})
+
+describe('VECTOR FOUNDRY architecture lights', () => {
+  const lights = (patch: Partial<VectorFoundryFieldInput>) => {
+    // Sampled over a bar, since every family travels.
+    const peak = { arches: 0, ceiling: 0, trench: 0, core: 0, collars: 0 }
+    for (let step = 0; step < 40; step++) {
+      const a = vectorFoundryArchitecture({ ...field, travel: step / 20, beat: step / 10, ...patch })
+      peak.arches = Math.max(peak.arches, ...a.arches); peak.ceiling = Math.max(peak.ceiling, ...a.ceiling); peak.trench = Math.max(peak.trench, ...a.trench)
+      peak.core = Math.max(peak.core, a.core); peak.collars = Math.max(peak.collars, a.collars)
+    }
+    return peak
+  }
+  it('lights only the families each pattern leads with', () => {
+    for (const { value } of VECTOR_FOUNDRY_PATTERNS) {
+      const peak = lights({ pattern: value })
+      expect(VECTOR_FOUNDRY_LEADS[value].length).toBeLessThanOrEqual(2)
+      for (const [family, level] of Object.entries(peak)) expect(level > 0.1, `${value} ${family}`).toBe(VECTOR_FOUNDRY_LEADS[value].includes(family as never))
+    }
+  })
+  it('charges the core on a build, lights everything on a drop and nothing when idle', () => {
+    expect(lights({ build: 1 }).core).toBeGreaterThan(0.7)
+    expect(Object.values(lights({ drop: 1 })).every(level => level > 0.9)).toBe(true)
+    expect(Object.values(lights({ engage: 0, drop: 1, build: 1 })).every(level => level === 0)).toBe(true)
+  })
+  it('lets a collar trail its cell', () => {
+    const performance = new VectorFoundryPerformance(() => 0.5)
+    run(performance, 0, 3, { values: { pattern: 'crossfire' } })
+    expect(Math.max(...performance.collars)).toBeGreaterThan(0.3)
+    run(performance, 3.1, 6, { values: { pattern: 'forward-induction' }, revision: 1 })
+    expect(Math.max(...performance.collars)).toBeLessThan(0.05)
   })
 })
 
@@ -126,20 +172,49 @@ describe('VECTOR FOUNDRY performance', () => {
     performance.update(context({ time: 1.4, values: { ...on, pattern: 'reverse-thrust' }, revision: 1 }))
     expect(performance.pattern).toBe('reverse-thrust')
   })
-  it('sends kick and snare down independent banks and keeps the camera track inside its bounds', () => {
+  it('sends kick and snare down independent banks', () => {
     const performance = new VectorFoundryPerformance(sample)
     run(performance, 0, 1)
     performance.update(context({ time: 1.1, kick: 'a', snare: 'b' }))
     expect(performance.inspect().impulses).toBe(2)
-    for (const { value } of VECTOR_FOUNDRY_PATTERNS) {
-      run(performance, 1.2, 12, { values: { pattern: value, 'camera-movement': 1 }, revision: 1 })
-      expect(Math.abs(1.8 - performance.trackX), value).toBeLessThanOrEqual(1.9)
-      expect(performance.trackZ, value).toBeGreaterThanOrEqual(-0.6)
-      expect(performance.trackZ, value).toBeLessThanOrEqual(5)
-      performance.reset()
-    }
-    run(performance, 0, 2, { values: { 'camera-movement': 0 } })
-    expect([performance.trackX, performance.trackZ]).toEqual([0, 0])
+  })
+})
+
+describe('VECTOR FOUNDRY camera', () => {
+  /** The real shared camera rig on the real manifest. */
+  function rig(values: Record<string, unknown> = {}) {
+    const compiled = compileCinema2NativePreset(manifest)
+    if (!compiled.ok) throw new Error('VECTOR FOUNDRY did not compile')
+    const state = new Cinema2ParameterState(compiled.plan.parameters)
+    for (const [name, value] of Object.entries(values)) expect(state.setPersistentValue(cinema2StableId<Cinema2ParameterId>(`vector-foundry-${name}`), value).ok).toBe(true)
+    const resolver = new Cinema2FinalValueResolver(compiled.plan.targets, { resolveBaseValue: target => target.parameterId == null ? target.authoredBaseValue : state.getValue(target.parameterId) })
+    return new Cinema2CameraRuntime(compiled.plan, state, resolver, new Cinema2SpatialRuntime(compiled.plan.scene, compiled.plan.targets.targets, resolver))
+  }
+  const fly = (camera: Cinema2CameraRuntime, seconds: number) => Array.from({ length: seconds * 20 + 1 }, (_, i) => camera.update({
+    frameId: i + 1, timestampMs: i * 50, deltaTimeSec: 0.05, elapsedTimeSec: i * 0.05, viewport: { width: 1600, height: 900, dpr: 1 }, contextGeneration: 1, audio: null, director: null,
+  }))
+
+  it('flies by default, one smooth lap down the hull and back, inside the camera box', () => {
+    expect(manifest.parameters!.find(p => p.label === 'Camera View')!.defaultValue).toBe('flight')
+    const frames = fly(rig({ 'camera-movement': 1 }), 121)
+    const xs = frames.map(f => f.position[0]), ys = frames.map(f => f.position[1]), zs = frames.map(f => f.position[2])
+    // Strictly inside, so the safety clamp never flattens the path.
+    expect(Math.max(...xs.map(Math.abs))).toBeLessThan(VF_CAMERA_BOUNDS.max[0] - 0.2)
+    expect(Math.min(...ys)).toBeGreaterThan(VF_CAMERA_BOUNDS.min[1] + 0.05)
+    expect(Math.max(...ys)).toBeLessThan(VF_CAMERA_BOUNDS.max[1] - 0.05)
+    expect(Math.min(...zs)).toBeLessThan(-28)
+    expect(Math.max(...zs)).toBeGreaterThan(7)
+    // Always looking down the tunnel, never stalling and never jumping.
+    for (const f of frames) expect(f.target[2]).toBeLessThan(f.position[2] - 15)
+    const steps = frames.slice(1).map((f, i) => Math.hypot(...f.position.map((v, axis) => v - frames[i]!.position[axis]!)))
+    expect(Math.min(...steps.slice(20))).toBeGreaterThan(0.005)
+    expect(Math.max(...steps)).toBeLessThan(0.08)
+    expect(Math.max(...frames.map(f => Math.abs(f.rollDegrees)))).toBeLessThan(2)
+    expect(new Set(frames.map(f => f.fovDegrees)).size).toBe(1)
+  })
+  it('holds the reference framing still in Reference Hero with Camera Movement at zero', () => {
+    const frames = fly(rig({ 'camera-mode': 'hero', 'camera-movement': 0 }), 5)
+    for (const f of frames) expect(f.position).toEqual([1.8, 2, 8.4])
   })
 })
 
@@ -161,7 +236,7 @@ describe('VECTOR FOUNDRY geometry', () => {
       const instanced = mesh as THREE.InstancedMesh
       if (instanced.isInstancedMesh) expect(Array.from(instanced.instanceMatrix.array).every(Number.isFinite)).toBe(true)
     }
-    expect(meshes.length).toBeLessThan(30)
+    expect(meshes.length).toBeLessThan(32)
     expect(triangles).toBeGreaterThan(20000)
     expect(triangles).toBeLessThan(600000)
     const emitted = () => meshes.reduce((total, mesh) => total + Array.from((mesh as THREE.InstancedMesh).instanceColor?.array ?? []).reduce<number>((sum, v) => sum + v, 0), 0)
@@ -169,6 +244,17 @@ describe('VECTOR FOUNDRY geometry', () => {
     performance.intensity = 0
     scene.apply(performance, 'low')
     expect(emitted()).toBeLessThan(lit * 0.4)
+    const leds = meshes.filter(m => m.geometry.getAttribute('aFill'))
+    expect(leds).toHaveLength(2)
+    performance.intensity = 0.75
+    performance.lights.fill(0); performance.lights[0] = 1
+    scene.apply(performance, 'high')
+    // One driven cell: its own slots fill to the tip and every other cell stays off.
+    const fills = leds.flatMap(m => Array.from(m.geometry.getAttribute('aFill').array))
+    expect(fills.filter(f => f > 0)).toHaveLength(1)
+    expect(Math.max(...fills)).toBeGreaterThan(1)
+    // The hull has no broad practical lights left to wash the walls.
+    scene.root.traverse(node => expect((node as THREE.PointLight).isPointLight).not.toBe(true))
     scene.dispose(); scene.dispose()
     expect(parent.children).toHaveLength(0)
   })

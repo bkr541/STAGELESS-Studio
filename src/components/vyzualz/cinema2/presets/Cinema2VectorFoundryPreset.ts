@@ -45,8 +45,8 @@ export const CINEMA2_VECTOR_FOUNDRY_PARAMETERS: readonly Cinema2ParameterManifes
   slider('intensity', 'Master Intensity', 'master-controls', 'Playback', 2, 0.75, 0, 1, 'Brightness of the induction cells and practical lights.'),
   toggle('bpm-sync', 'BPM Sync', 'master-controls', 'Playback', 3, true, 'Lock wave propagation and pattern timing to the shared beat clock.'),
   slider('reactivity', 'Music Reactivity', 'master-controls', 'Playback', 4, 0.65, 0, 1, 'Strength of band, rhythm and structural responses.'),
-  slider('camera-movement', 'Camera Movement', 'master-controls', 'Playback', 5, 0.65, 0, 1, 'Each pattern\'s camera track and drift. Zero holds the reference composition.'),
-  choice('camera-mode', 'Camera View', 'master-controls', 'Playback', 6, 'hero', [{ value: 'hero', label: 'Reference Hero' }, { value: 'rail', label: 'Keel Run' }, { value: 'center', label: 'Center Bore' }], 'Reference framing, a slow run down the keel, or a symmetrical bore view.'),
+  slider('camera-movement', 'Camera Movement', 'master-controls', 'Playback', 5, 0.35, 0, 1, 'Handheld drift, banking and the push and pull on builds and drops. Zero removes them; the flight still travels.'),
+  choice('camera-mode', 'Camera View', 'master-controls', 'Playback', 6, 'flight', [{ value: 'flight', label: 'Foundry Flight' }, { value: 'hero', label: 'Reference Hero' }, { value: 'rail', label: 'Keel Run' }, { value: 'center', label: 'Center Bore' }], 'A slow continuous flight through the hull, the still reference framing, a run down the keel, or a symmetrical bore view.'),
   toggle('zoom-on-kick', 'Zoom on Kick', 'master-controls', 'Playback', 7, false, 'Allow the shared camera rig to accent kicks.'),
   choice('pattern', 'Pattern', 'design', 'Pattern', 1, 'forward-induction', VECTOR_FOUNDRY_PATTERNS, 'Actuator and lighting program across the two induction banks.'),
   toggle('pattern-change', 'Pattern Change', 'design', 'Pattern', 2, false, 'Advance only on a fresh shared musical event.'),
@@ -55,18 +55,19 @@ export const CINEMA2_VECTOR_FOUNDRY_PARAMETERS: readonly Cinema2ParameterManifes
   slider('wave-length', 'Wave Length', 'design', 'Induction Cells', 2, 0.55, 0.1, 1, 'Spacing between wave fronts along the tunnel.'),
   slider('phase-offset', 'Phase Offset', 'design', 'Induction Cells', 3, 0.5, 0, 1, 'How far the right bank trails the left.'),
   slider('propagation-rate', 'Propagation Rate', 'design', 'Induction Cells', 4, 1, 0.25, 2, 'Wave travel speed in beat units.'),
-  slider('accent-light', 'Perimeter Accents', 'design', 'Lighting', 1, 0.75, 0, 1, 'Keel strips, panel lines and rail lights.'),
-  slider('bloom', 'Bloom', 'effects', 'Optical', 1, 0.22, 0, 0.65, 'HDR bloom around the lit cells.'),
+  slider('accent-light', 'Perimeter Accents', 'design', 'Lighting', 1, 0.75, 0, 1, 'Rib arches, actuator collars, ceiling, trench, terminus core, keel strips, panel lines and rails.'),
+  slider('bloom', 'Bloom', 'effects', 'Optical', 1, 0.42, 0, 0.65, 'HDR bloom around the lit cells.'),
   slider('haze', 'Haze', 'effects', 'Optical', 2, 0.1, 0, 0.35, 'Depth haze toward the terminus.'),
   slider('finish', 'Cinematic Finish', 'effects', 'Optical', 3, 0.4, 0, 1, 'Filmic tone and vignette.'),
   ...([['induction', 'Induction'], ['auxiliary', 'Auxiliary'], ['metal', 'Wall Metal'], ['channel', 'Structural Channel'], ['background', 'Background']] as const).map(([name, label], i): Cinema2ParameterManifest =>
     ({ ...base(name, label, 'palette', 'Foundry', i + 1, `Color of ${label.toLowerCase()}.`), type: 'color', defaultValue: VECTOR_FOUNDRY_PALETTE[name] })),
 ]
 
-const moduleKeys = ['auto-performance', 'bpm-sync', 'intensity', 'reactivity', 'camera-movement', 'camera-mode', 'pattern', 'pattern-change', 'trigger', 'cell-stroke', 'wave-length', 'phase-offset', 'propagation-rate', 'accent-light', 'haze', 'induction', 'auxiliary', 'metal', 'channel', 'background']
+const moduleKeys = ['auto-performance', 'bpm-sync', 'intensity', 'reactivity', 'pattern', 'pattern-change', 'trigger', 'cell-stroke', 'wave-length', 'phase-offset', 'propagation-rate', 'accent-light', 'haze', 'induction', 'auxiliary', 'metal', 'channel', 'background']
 const signalKeys = ['bass', 'mid', 'high', 'energy', 'vocal', 'build', 'kick', 'snare', 'downbeat', 'bar', 'phrase', 'drop', 'section']
 
 const module = cinema2Ref(CINEMA2_VECTOR_FOUNDRY_MODULE_ID)
+const cameraPosition = { kind: 'camera' as const, ref: cinema2Ref(CINEMA2_VECTOR_FOUNDRY_CAMERA_ID), property: 'transform.position' }
 const ruleId = (name: string) => cinema2StableId<Cinema2ChoreographyRuleId>(`vector-foundry-${name}-rule`)
 const actionId = (name: string) => cinema2StableId<Cinema2ChoreographyActionId>(`vector-foundry-${name}`)
 const continuous = (name: string, path: Cinema2ChoreographyContinuousSourcePath, capability: 'audio.features' | 'audio.bands' | 'visual-director.significance', smoothingMs: number): Cinema2ChoreographyRuleManifest => ({
@@ -96,23 +97,56 @@ const rules: readonly Cinema2ChoreographyRuleManifest[] = [
   event('phrase', 'phrase', 'music.phrase', 0.15, 0.1, 0.8),
   event('drop', 'drop', 'music.drop', 0.17, 0.1, 1.23),
   event('section-change', 'section', 'music.section', 0.15, 0.1, 0.8),
+  // As in CANOPY: a build leans the camera down the tunnel and a drop pulls it back. Camera Movement scales both.
+  {
+    id: ruleId('camera-build'), priority: 40, strengthParameter: ref('camera-movement'),
+    source: { signal: 'continuous', path: 'director.build', capability: 'visual-director.significance', smoothingMs: 600 },
+    conditions: [{ kind: 'not-silent' }],
+    actions: [{ id: actionId('camera-build'), target: cameraPosition, operation: 'add', value: vec3(0, 0.08, -0.55) }],
+  },
+  {
+    id: ruleId('camera-drop'), priority: 50, strengthParameter: ref('camera-movement'),
+    source: { signal: 'drop', capability: 'music.drop' },
+    conditions: [{ kind: 'once-per-event' }],
+    actions: [{ id: actionId('camera-drop'), target: cameraPosition, operation: 'envelope', composition: 'add', value: vec3(0, -0.08, 0.7), envelope: { attack: 0.3, hold: 0.2, release: 1.8, unit: 'seconds' }, retrigger: 'restart' }],
+  },
 ]
+
+/**
+ * One lap of the default flight: down the right of the tunnel, round near the terminus and back up the left, always looking ahead because
+ * the hull is open behind the camera. Every point stays well inside the camera box the actuators stop short of.
+ */
+const FLIGHT_POINTS: readonly (readonly [Cinema2Vector3, Cinema2Vector3])[] = [
+    [[0.6, 2, 8.6], [-0.8, 6.3, -24]], [[1.2, 2.2, 0], [-2.4, 5.8, -30]], [[1.1, 2.5, -14], [-0.8, 5.9, -40]],
+    [[0.8, 2.7, -26], [0, 6.4, -50]], [[0, 2.9, -31], [0, 6.7, -54]], [[-0.8, 3.1, -26], [0.4, 6.4, -50]],
+    [[-1.2, 3.1, -14], [1.4, 5.4, -38]], [[-1.1, 2.6, 0], [2.4, 5.6, -28]], [[-0.6, 2.2, 7.4], [0.2, 6.2, -24]],
+]
+export const VECTOR_FOUNDRY_FLIGHT = {
+  kind: 'path' as const, durationSeconds: 120, loop: true,
+  points: FLIGHT_POINTS.map(([position, target]) => ({ position, target })),
+}
 
 const camera: Cinema2CameraManifest = {
   id: CINEMA2_VECTOR_FOUNDRY_CAMERA_ID, label: 'Foundry Hero', projection: 'perspective', fovDegrees: 65, minAspect: 16 / 9, near: 0.15, far: 140,
-  transform: { position: vec3(1.8, 2, 8.4) }, target: vec3(-1.2, 6.5, -22), rig: { kind: 'static' },
+  transform: { position: vec3(1.8, 2, 8.4) }, target: vec3(-1.2, 6.5, -22), rig: VECTOR_FOUNDRY_FLIGHT,
   rigVariants: {
+    flight: VECTOR_FOUNDRY_FLIGHT,
     hero: { kind: 'static' },
     rail: { kind: 'path', durationSeconds: 34, loop: true, points: [
       { position: [0.9, 2.1, 8], target: [-0.4, 5.5, -34] }, { position: [-1, 2.6, -8], target: [0.3, 6, -50] },
-      { position: [1, 3, -22], target: [-0.2, 6.3, -54] }, { position: [0.9, 2.1, 8], target: [-0.4, 5.5, -34] },
+      { position: [1, 3, -22], target: [-0.2, 6.3, -54] },
     ] },
     center: { kind: 'path', durationSeconds: 28, loop: true, points: [
-      { position: [0, 2.9, 9], target: [0, 6.2, -40] }, { position: [0, 3.1, 2], target: [0, 6.4, -46] }, { position: [0, 2.9, 9], target: [0, 6.2, -40] },
+      { position: [0, 2.9, 9], target: [0, 6.2, -40] }, { position: [0, 3.1, 2], target: [0, 6.4, -46] },
     ] },
   },
   smoothingMs: 180,
-  motion: cinema2CinematicMotion('gentle', { overrides: { tempo: { referenceBpm: 128, flightSpeed: false, weave: 0.08, bob: 0.02, roll: 0.1, fov: 0.5, punch: 1 } } }),
+  // Half of CANOPY's drift and bank, a steady field of view and no beat sway. The tempo block stays for Zoom on Kick and holds the flight on pause.
+  motion: cinema2CinematicMotion('gentle', { splinePath: true, overrides: {
+    drift: { position: 0.25, target: 0.07, rollDegrees: 0.15, fovDegrees: 0, speed: 0.06 },
+    bank: { maxDegrees: 1.5, gain: 0.5, smoothingMs: 600 },
+    tempo: { referenceBpm: 128, flightSpeed: false, weave: 0, bob: 0, roll: 0, fov: 0, punch: 1 },
+  } }),
   controls: { rigMode: ref('camera-mode'), motionAmount: ref('camera-movement'), tempoSync: ref('bpm-sync'), kickZoom: ref('zoom-on-kick') },
   safety: { minPosition: vec3(-1.9, 1.7, -42), maxPosition: vec3(1.9, 3.5, 9), maxTargetOffset: vec3(0.65, 0.55, 1), minFovDegrees: 58, maxFovDegrees: 68 },
 }
@@ -142,7 +176,7 @@ const authored: Cinema2NativePresetManifest = {
   lighting: { lights: [] },
   environment: { backgroundColor: VECTOR_FOUNDRY_PALETTE.background, exposure: 1, controls: { backgroundColor: ref('background') } },
   effects: [
-    { id: BLOOM, typeId: CINEMA2_HDR_BLOOM_EFFECT_TYPE_ID, version: 1, enabled: true, order: 0, scope: 'output', parameters: { mix: 1, threshold: 1.1, knee: 0.3, intensity: 0.22, spread: 0.4, levels: 5, clampMax: 6 }, parameterBindings: { intensity: ref('bloom') } },
+    { id: BLOOM, typeId: CINEMA2_HDR_BLOOM_EFFECT_TYPE_ID, version: 1, enabled: true, order: 0, scope: 'output', parameters: { mix: 1, threshold: 1.3, knee: 0.3, intensity: 0.42, spread: 0.36, levels: 5, clampMax: 8 }, parameterBindings: { intensity: ref('bloom') } },
     { id: FINISH, typeId: CINEMA2_CINEMATIC_FINISH_EFFECT_TYPE_ID, version: 1, enabled: true, order: 1, scope: 'output', parameters: { mix: 0.4, toneMap: 2, exposure: 1, temperature: -0.02, vignette: 0.22, grain: 0, aberration: 0, contrast: 1.12, saturation: 1 }, parameterBindings: { mix: ref('finish') } },
   ],
   choreography: { tempoSyncParameter: ref('bpm-sync'), rules },

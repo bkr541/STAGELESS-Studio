@@ -24,13 +24,16 @@ try {
     if (i > 200) throw Error(JSON.stringify(await api('snapshot')))
     await api('draw'); await page.waitForTimeout(50)
   }
-  await set('camera-movement', 0)
+  // Pattern and idle frames use the still framing; the flight is captured separately around its 120 s lap.
+  await set('camera-mode', 'hero'); await set('camera-movement', 0)
   await api('advance', 2.1)
   await capture('hero')
   const report = { hero: await inspect() }
-  for (const pattern of ['crossfire', 'hyperspace-release']) { await set('pattern', pattern); await api('advance', 1.3); await capture(pattern); report[pattern] = await inspect() }
+  for (const pattern of ['crossfire', 'compression-tunnel', 'reverse-thrust', 'oscillating-field', 'hyperspace-release']) { await set('pattern', pattern); await api('advance', 1.3); await capture(pattern); report[pattern] = await inspect() }
   await set('pattern', 'forward-induction')
   await set('camera-mode', 'center'); await set('camera-movement', .65); await api('advance', 1); await capture('center-bore')
+  await set('camera-mode', 'flight'); await set('camera-movement', .35)
+  for (let quarter = 1; quarter <= 4; quarter++) { await api('advance', 28); await capture(`flight-${quarter}`) }
   await set('camera-mode', 'hero'); await set('camera-movement', 0)
   await api('transport', { playing: false, sourcePresent: false }); await api('advance', 1.5)
   await capture('idle'); report.idle = await inspect()

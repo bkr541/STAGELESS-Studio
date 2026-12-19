@@ -94,6 +94,7 @@ export interface VectorFoundryCellState { length: number; light: number }
 const clamp = (value: number) => value < 0 ? 0 : value > 1 ? 1 : value
 const frac = (value: number) => value - Math.floor(value)
 const crest = (cycles: number) => (0.5 + 0.5 * Math.cos(cycles * Math.PI * 2)) ** 2
+const mod2 = (value: number) => ((value % 2) + 2) % 2
 
 /** One cell's actuator length (metres) and emitted level (0..1) for the frame. Deterministic in its inputs. */
 export function vectorFoundryCellState(cell: Readonly<VectorFoundryCell>, input: Readonly<VectorFoundryFieldInput>, out: VectorFoundryCellState = { length: 0, light: 0 }): VectorFoundryCellState {
@@ -153,9 +154,76 @@ export function vectorFoundryCellState(cell: Readonly<VectorFoundryCell>, input:
   const travel = input.stroke * (0.2 + 0.8 * drive) * cell.variation + Math.min(1, input.stroke) * 0.5 * input.bass * drive
   const length = VF_RETRACTED + input.engage * travel * (1 - 0.35 * clamp(input.vocal))
   out.length = Math.max(0.9, Math.min(cell.maxLength, length))
-  // Selective illumination: reserve cells stay dark until an impulse or drop reaches them; accent cells need high-frequency energy.
-  let light = cell.reserve ? Math.max(pulse, input.drop) : 0.12 + 0.88 * drive
+  // Selective illumination: only the crest of a wave lights a cell and the rest stay off, so the lit ones read against darkness.
+  // Reserve cells wait for an impulse or drop; accent cells need high-frequency energy.
+  const crestLight = clamp((drive - 0.22) / 0.6)
+  let light = cell.reserve ? Math.max(pulse, input.drop) : crestLight * crestLight * (3 - 2 * crestLight)
   if (cell.accent) light *= 0.45 + 0.55 * clamp(input.high * 2)
-  out.light = clamp(Math.max(light, flash)) * input.engage + (cell.reserve ? 0 : 0.035 * (1 - input.engage))
+  out.light = clamp(Math.max(light, flash)) * input.engage + (cell.reserve ? 0 : 0.012 * (1 - input.engage))
+  return out
+}
+
+// ── Architecture lights ─────────────────────────────────────────────────────
+export type VectorFoundryFamily = 'arches' | 'collars' | 'ceiling' | 'trench' | 'core'
+/** The one or two families each pattern leads with; the others stay off so the hull is never lit all at once. A drop lights all of them. */
+export const VECTOR_FOUNDRY_LEADS: Readonly<Record<VectorFoundryPattern, readonly VectorFoundryFamily[]>> = {
+  'forward-induction': ['arches'],
+  'reverse-thrust': ['ceiling', 'trench'],
+  crossfire: ['arches', 'collars'],
+  'compression-tunnel': ['trench', 'core'],
+  'oscillating-field': ['collars', 'ceiling'],
+  'hyperspace-release': ['arches', 'core'],
+}
+export interface VectorFoundryArchitecture {
+  /** Left ribs, then right ribs. */
+  arches: Float32Array
+  /** One per ceiling bay, and one per keel tile for the trench. */
+  ceiling: Float32Array
+  trench: Float32Array
+  core: number
+  /** How far the actuator collars follow their cells. */
+  collars: number
+}
+export const createVectorFoundryArchitecture = (): VectorFoundryArchitecture =>
+  ({ arches: new Float32Array(2 * VF_RIBS), ceiling: new Float32Array(VF_RIBS), trench: new Float32Array(VF_KEEL_TILES), core: 0, collars: 0 })
+
+/** A crest with dark gaps either side: 0 outside it, 1 at its peak. */
+const band = (cycles: number) => clamp((crest(cycles) - 0.35) / 0.55)
+
+export function vectorFoundryArchitecture(input: Readonly<VectorFoundryFieldInput>, out: VectorFoundryArchitecture = createVectorFoundryArchitecture()): VectorFoundryArchitecture {
+  const leads = VECTOR_FOUNDRY_LEADS[input.pattern]
+  const { travel: t, beat, engage, drop, downbeat, build, bass } = input
+  const gain = (family: VectorFoundryFamily) => leads.includes(family) ? 1 : 0
+  const release = frac(t * 2)
+  for (let side = 0; side < 2; side++) for (let rib = 0; rib < VF_RIBS; rib++) {
+    const u = rib / (VF_RIBS - 1)
+    let level: number
+    if (input.pattern === 'crossfire') {
+      const metronome = mod2(Math.floor(beat)) === side ? 1 - frac(beat) * 0.8 : 0
+      const hit = input.hasRhythm ? Math.max(side ? input.snare : input.kick, metronome * 0.45) : metronome
+      level = hit * (rib % 2 === side ? 1 : 0.15)
+    } else if (input.pattern === 'hyperspace-release') level = clamp(1 - Math.abs(u - release * 1.15) * 5)
+    else level = band(rib / 5 - t * 2)
+    for (const impulse of input.impulses) {
+      const age = beat - impulse.beat
+      if (impulse.side !== (side ? 1 : -1) || age < 0 || age > 2) continue
+      level = Math.max(level, impulse.strength * clamp(1 - Math.abs(u - age * 0.7) / 0.1))
+    }
+    out.arches[side * VF_RIBS + rib] = clamp(Math.max(level * gain('arches'), drop) + downbeat * 0.15 * gain('arches')) * engage
+  }
+  for (let rib = 0; rib < VF_RIBS; rib++) {
+    // Reverse Thrust runs the ceiling back at the camera; elsewhere two fronts cross.
+    const level = input.pattern === 'oscillating-field' ? Math.max(band(rib / 4 - t), band(rib / 6 + t)) : band(rib / 4 + t * 2)
+    out.ceiling[rib] = clamp(Math.max(level * gain('ceiling'), drop) + downbeat * 0.15 * gain('ceiling')) * engage
+  }
+  const squeeze = clamp(0.3 + 0.7 * Math.max(bass, build))
+  for (let j = 0; j < VF_KEEL_TILES; j++) {
+    const level = input.pattern === 'reverse-thrust' ? band(j / 6 + t * 2) : squeeze * (0.45 + 0.55 * crest(j / 6 - t))
+    out.trench[j] = clamp(Math.max(level * gain('trench'), drop) + input.kick * 0.2 * gain('trench')) * engage
+  }
+  // The terminus core charges on any build and flares on any drop, whichever pattern is running.
+  const breathing = gain('core') * (0.2 + 0.35 * bass + 0.2 * downbeat)
+  out.core = clamp(Math.max(breathing, build * 0.75, drop)) * engage
+  out.collars = Math.max(gain('collars'), clamp(drop)) * engage
   return out
 }

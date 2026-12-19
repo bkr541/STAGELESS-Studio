@@ -58,7 +58,7 @@ export const cinema2VectorFoundryNativeModuleDefinition: Readonly<Cinema2ModuleT
             } catch (error) { scene?.dispose(); scene = null; report(error); return }
           }
           if (bridge) {
-            bridge.draw(execution, { ...CINEMA2_THREE_DEFAULT_OVERRIDES, environmentIntensity: 0.09 + 0.23 * performance.engage })
+            bridge.draw(execution, { ...CINEMA2_THREE_DEFAULT_OVERRIDES, environmentIntensity: 0.03 + 0.07 * performance.engage })
             if (bridge.ready) { const bytes = bridge.estimateGpuBytes(); if (bytes !== reported) { reported = bytes; context.resources.reportGpuBytes(bytes) } }
           }
         },

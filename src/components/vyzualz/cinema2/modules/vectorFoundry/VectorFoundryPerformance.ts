@@ -9,8 +9,8 @@ import type { Cinema2ModuleUpdateContext } from '../Cinema2ModuleContracts'
 import { Cinema2MainframePatternController, createCinema2MainframePatternCycle } from '../mainframe/Cinema2MainframePatternController'
 import { VECTOR_FOUNDRY_MUSICAL_AUTHORING } from './VectorFoundryMusicalAuthoring'
 import {
-  VECTOR_FOUNDRY_PALETTE, VECTOR_FOUNDRY_PATTERNS, VF_CELLS, VF_KEEL_TILES, VF_RETRACTED, VF_RIBS, VF_ROWS,
-  vectorFoundryCells, vectorFoundryCellState, type VectorFoundryCellState, type VectorFoundryImpulse, type VectorFoundryPalette, type VectorFoundryPattern,
+  VECTOR_FOUNDRY_LEADS, VECTOR_FOUNDRY_PALETTE, VECTOR_FOUNDRY_PATTERNS, VF_CELLS, VF_KEEL_TILES, VF_RETRACTED, VF_RIBS, VF_ROWS,
+  createVectorFoundryArchitecture, vectorFoundryArchitecture, vectorFoundryCells, vectorFoundryCellState, type VectorFoundryCellState, type VectorFoundryImpulse, type VectorFoundryPalette, type VectorFoundryPattern,
 } from './VectorFoundryDomain'
 
 export const VECTOR_FOUNDRY_PRESET_KEY = 'drmvyz.cinema2.vector-foundry'
@@ -28,14 +28,16 @@ export class VectorFoundryPerformance {
   readonly lights = new Float32Array(VF_CELLS)
   readonly keel = new Float32Array(VF_KEEL_TILES)
   readonly terminus = new Float32Array(3)
+  /** Smoothed levels of the rib arches, ceiling, trench and terminus core; the collars trail their own cells. */
+  readonly architecture = createVectorFoundryArchitecture()
+  private readonly architectureTarget = createVectorFoundryArchitecture()
+  readonly collars = new Float32Array(VF_CELLS)
   readonly palette: VectorFoundryPalette = { ...VECTOR_FOUNDRY_PALETTE }
   readonly signals = Object.fromEntries(SIGNALS.map(key => [key, 0])) as Record<Signal, number>
   intensity = 0.75
   accentLight = 0.75
   haze = 0.1
   engage = 0
-  trackX = 0
-  trackZ = 0
   pattern: VectorFoundryPattern = 'forward-induction'
   musical: MusicalPerformance | null = null
   melodicAvailable = false
@@ -70,17 +72,18 @@ export class VectorFoundryPerformance {
     let lit = 0, longest = 0
     for (let i = 0; i < VF_CELLS; i++) { if (this.lights[i]! > 0.3) lit++; longest = Math.max(longest, this.lengths[i]!) }
     return {
-      ...this.policy.inspect(), pattern: this.pattern, engage: this.engage, travel: this.travel, trackX: this.trackX, trackZ: this.trackZ,
-      litCells: lit, longestCell: longest, impulses: this.impulses.length, melodicAvailable: this.melodicAvailable, musical: this.musical,
+      ...this.policy.inspect(), pattern: this.pattern, engage: this.engage, travel: this.travel,
+      litCells: lit, longestCell: longest, litArches: this.architecture.arches.filter(v => v > 0.3).length, core: this.architecture.core, impulses: this.impulses.length, melodicAvailable: this.melodicAvailable, musical: this.musical,
     }
   }
 
   reset() {
     this.clock.reset(); this.policy.reset(); this.controller.reset()
     this.lengths.fill(VF_RETRACTED); this.lights.fill(0); this.keel.fill(0); this.terminus.fill(0); this.noteLevels.fill(0)
+    this.architecture.arches.fill(0); this.architecture.ceiling.fill(0); this.architecture.trench.fill(0); this.architecture.core = 0; this.architecture.collars = 0; this.collars.fill(0)
     this.impulses.length = 0
     this.lastTime = null; this.lastBeat = null; this.lastPlaying = false; this.suppressedEvent = null; this.lastKick = ''; this.lastSnare = ''
-    this.lastHitBeat = null; this.manualChapter = null; this.travel = 0; this.trackX = 0; this.trackZ = 0; this.engage = 0
+    this.lastHitBeat = null; this.manualChapter = null; this.travel = 0; this.engage = 0
   }
 
   update({ frame, parameters }: Cinema2ModuleUpdateContext) {
@@ -177,6 +180,23 @@ export class VectorFoundryPerformance {
       this.lights[i] = this.lights[i]! + (light - this.lights[i]!) * lightBlend
     }
 
+    const next = vectorFoundryArchitecture(input, this.architectureTarget), now = this.architecture
+    if (score) {
+      const arches = VECTOR_FOUNDRY_LEADS[this.pattern].includes('arches')
+      for (let k = 0; k < next.arches.length; k++) {
+        const level = arches ? (score.targetLevels[`rib-${k < VF_RIBS ? 'l' : 'r'}:${k % VF_RIBS}`] ?? 0) * this.engage : 0
+        next.arches[k] = Math.min(1, next.arches[k]! * (score.rest ? 0.15 : 0.45) + level)
+      }
+      next.core = Math.max(next.core, (score.targetLevels.terminus ?? 0) * 0.8 * this.engage)
+    }
+    const ease = (current: Float32Array, goal: Float32Array, amount: number) => { for (let k = 0; k < current.length; k++) current[k] = current[k]! + (goal[k]! - current[k]!) * amount }
+    ease(now.arches, next.arches, lightBlend); ease(now.ceiling, next.ceiling, lightBlend); ease(now.trench, next.trench, blend(10))
+    now.core += (next.core - now.core) * blend(8)
+    now.collars += (next.collars - now.collars) * blend(8)
+    // Collars light and fade behind their cell.
+    const trail = blend(5)
+    for (let i = 0; i < VF_CELLS; i++) this.collars[i] = this.collars[i]! + (this.lights[i]! * now.collars - this.collars[i]!) * trail
+
     for (let j = 0; j < VF_KEEL_TILES; j++) {
       const chase = crest(j / 6 - this.travel * 2)
       this.keel[j] = this.engage * Math.min(1, 0.25 + 0.55 * chase + 0.4 * signal.kick + 0.3 * signal.downbeat + signal.drop)
@@ -187,7 +207,6 @@ export class VectorFoundryPerformance {
       this.terminus[ring] = 0.12 + this.engage * Math.min(1, level)
     }
 
-    this.updateCameraTrack(number('camera-movement', 0.65), parameters.get('camera-mode') === 'hero' || parameters.get('camera-mode') === undefined, blend(1.6))
     this.identity = identity; this.lastTime = time; this.lastBeat = beat; this.lastPlaying = active; this.lastEdit = edit
   }
 
@@ -226,22 +245,5 @@ export class VectorFoundryPerformance {
         this.noteLevels[index] = Math.max(this.noteLevels[index]!, gain * Math.max(0, 1 - Math.abs(rib - front) / 1.5))
       }
     }
-  }
-
-  /**
-   * Each pattern's own camera track, expressed as a bounded shift of the hull around the reference camera (never more than 1.9 m off
-   * centre). The rail and centre views use their authored paths instead.
-   */
-  private updateCameraTrack(amount: number, hero: boolean, blend: number) {
-    const wobble = (period: number) => 0.5 - 0.5 * Math.cos(this.travel / period * Math.PI * 2)
-    let x = 0, z = 0
-    if (this.pattern === 'forward-induction') z = 4 * wobble(4)
-    else if (this.pattern === 'reverse-thrust') z = 3.4 * (1 - wobble(4))
-    else if (this.pattern === 'crossfire' || this.pattern === 'compression-tunnel') x = 1.7
-    else if (this.pattern === 'oscillating-field') x = 1.6 + 1.4 * Math.sin(this.travel * Math.PI / 2)
-    else z = Math.min(5, 4 * wobble(2) + this.signals.drop)
-    const gain = hero ? amount * this.engage : 0
-    this.trackX += (x * gain - this.trackX) * blend
-    this.trackZ += (z * gain - this.trackZ) * blend
   }
 }
