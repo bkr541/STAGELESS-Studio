@@ -3,6 +3,25 @@ import type { Cinema2GeneratedAssetRecord } from './Cinema2GeneratedAssetTypes'
 
 export const CINEMA2_ASSET_RECORDS = [
   {
+    "id": "cinema2-afterstreet-graffiti",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "crux 3d graffiti by danieltokyschott (https://sketchfab.com/danieltokyschott), https://sketchfab.com/3d-models/crux-3d-graffiti-29a82cf1964a40eda5ee56be55fc277c, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: geometry and textures losslessly recompressed, unused emissive map removed, scaled and relit in the AFTERSTREET scene.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/afterstreet-graffiti.glb",
+        "bytes": 5051880,
+        "triangles": 39572
+      }
+    },
+    "gpuBytes": {
+      "high": 18357063,
+      "medium": 18357063,
+      "low": 18357063
+    }
+  },
+  {
     "id": "cinema2-arc-angel-body",
     "kind": "model",
     "compression": "none",

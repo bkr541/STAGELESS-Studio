@@ -1,0 +1,11 @@
+{
+  "id": "cinema2-afterstreet-graffiti",
+  "kind": "model",
+  "compression": "meshopt",
+  "license": "CC-BY-4.0",
+  "origin": "User-supplied Downloads/afterstreet/crux_3d_graffiti.glb. Prepared by scripts/cinema2-assets/prepare-afterstreet-graffiti.mjs: all triangles and 1024px textures retained and losslessly compressed; the never-visible emissive map (factor zero) removed. One file serves all quality tiers. Source and runtime hashes in preparation.json.",
+  "files": {
+    "high": "public/cinema2/models/afterstreet-graffiti.glb"
+  },
+  "attribution": "crux 3d graffiti by danieltokyschott (https://sketchfab.com/danieltokyschott), https://sketchfab.com/3d-models/crux-3d-graffiti-29a82cf1964a40eda5ee56be55fc277c, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: geometry and textures losslessly recompressed, unused emissive map removed, scaled and relit in the AFTERSTREET scene."
+}
