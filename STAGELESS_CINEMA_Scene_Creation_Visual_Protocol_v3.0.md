@@ -1,6 +1,6 @@
-# STAGELESS Studio | CINEMA 2.0 Scene Creation & Visual Rendering Protocol
+# STAGELESS Studio | CINEMA 2.0 — Scene Creation & Cinematic Rendering Protocol
 
-**Version:** 2.0 | Unified environment-first visual standard (2026-12-15)  
+**Version:** 3.0 | Mandatory cinematic PBR visual standard (2026-12-18)  
 **Application:** New native preset creation, existing preset enhancement/redesign, programmatic 3D visual development and pre-implementation validation  
 **Companion assignment:** New Scene Creation Prompt or Existing Scene Enhancement Prompt; this protocol is self-contained for either workflow  
 **Technical authority:** The current STAGELESS Studio source repository and its CINEMA authoring contract
@@ -17,7 +17,19 @@ The objective is to expand and elevate the CINEMA preset library with premium-qu
 
 Every requested concept must be demonstrated through an actual, executed, programmatic 3D rendering. A written concept, image-generation prompt, AI-generated image or unexecuted code is not an acceptable substitute.
 
-This unified revision supersedes version 1.0 of this protocol and is intended to serve both original creation and enhancement assignments without requiring a separate visual guide. It incorporates the visual feedback and approved environment studies from December 15, 2026. It does not supersede the current repository authoring contract or user-approved production constraints. The older separate Visual Rendering Protocol was not available for comparison; do not claim that its undocumented requirements were audited.
+This self-contained revision supersedes v2.0 and retains its environment-first design, originality, musical choreography, native authoring, preservation, validation and approval requirements. It adds an enforceable cinematic rendering standard based on the user's December 18 comparison of earlier hammer studies with preferred mechanical reactor, accelerator tunnel and SIGIL TRACE hammer renders. The current repository remains the authority for production capabilities; this protocol governs concept quality and cannot authorize production changes or silently relax the authoring contract.
+
+### 01.1 Non-negotiable execution rules (read before starting)
+
+- A final visual concept MUST be a genuine executed 3D render using a verified physically based rendering (PBR) pipeline. Basic Phong, Lambert, flat shading and unlit geometry are restricted to internal diagnostics; they are not final deliverables. Physically intentional flat or unlit accents within an otherwise compliant PBR scene remain permissible.
+- Prefer native CINEMA PBR, then standalone Three.js/WebGL2 PBR; use VTK/OpenGL/EGL PBR or custom OpenGL PBR when necessary and validated. A tool failure does not lower the standard.
+- Construct the world and hero geometry first, develop material-specific physical response, light selectively, compose a cinematic camera, stage musically meaningful behavior, render, inspect and refine. Do not use effects to rescue a graybox.
+- Execute renderer preflight and retain reproducible source, settings, procedural seeds and technical diagnostics. No unsupported claim of PBR, shadows, GPU acceleration, production compatibility or visual acceptance.
+- All final images must pass every applicable gate in Section 13. Deliver individual native-resolution 1600 × 900 PNGs by default. A failed or blocked study is never counted as an approval-ready concept.
+- No image-generation tools, AI-generated artwork or textures, downloaded model shortcuts, flat image composites masquerading as geometry, or unapproved external asset dependencies. Use supplied or native assets when appropriate.
+- Do not modify production source, registrations, shared systems or assets during concept development. Explicit approval and implementation request are required.
+
+The desired quality is high-end real-time cinematic performance imagery: resolved geometry, convincing material identity, selective practical illumination, clear spatial depth, intentional camera language and meaningful musical transformation. It is not photorealism at all costs, a fixed sci-fi aesthetic, or a requirement to use every available effect.
 
 ## 02. Assignment interpretation and authority
 
@@ -69,6 +81,12 @@ Inspect supplied screenshots, videos and approved visual references in conjuncti
 Record concise source evidence for consequential technical claims: actual repository paths, relevant symbols, preset IDs and, where useful, line numbers. Do not invent file names, APIs, shader capabilities or audio events. Do not claim to have executed, inspected or validated unavailable code.
 
 If the repository cannot be run, inspect it statically where possible and use the fallback rendering methods in Section 10. If the repository itself is unavailable, label the work as a standalone exploratory 3D study with unverified production compatibility.
+
+### 03.1 Rendering capability audit
+
+Identify the actual renderer/backend, installed versions, material/shader model, color management, texture conventions, environment-map support, lights/shadow systems, depth buffers, post-processing graph, camera and asset lifecycle. Determine whether the native runtime can execute in the available environment without editing production. Record source paths and symbols for each consequential native capability and any missing capability. Distinguish framework capabilities from features actually implemented or permitted in CINEMA. Never infer Three.js, WebGL2, PMREM, SSAO/GTAO, or a particular native material API merely from a prior conversation or this protocol.
+
+Prepare a prototype-to-native capability matrix before choosing a rendering path. Identify directly reusable systems, scene-local equivalents, verified approximations and extensions requiring approval. Establish a baseline for enhancement under comparable camera, state and exposure wherever runnable. If the repository is unavailable, mark native compatibility unverified; standalone exploration may proceed but cannot pass the native-readiness gate.
 
 ## 04. Reference scene DNA extraction
 
@@ -188,6 +206,43 @@ The world may be industrial, organic, monumental, abstract, natural, surreal, ar
 - Inspect both low-energy and high-energy states for clipped highlights, hidden forms, uniform fill, artificial-looking plastic surfaces and distracting glow. Fix the underlying material/light setup before increasing bloom or fog. Atmosphere should create depth, not camouflage.
 - Where the renderer cannot produce the required material or light interaction convincingly, try a better supported 3D rendering path or label the study unfinished. Do not lower the quality gate because a fallback renderer is easier to execute.
 
+### 07.2.1 Mandatory procedural PBR material system
+
+Author a material inventory for each concept: intended physical material, scale, base color, metallic/dielectric classification, roughness, surface relief, mapping method, emission (if applicable), and how it responds to key and environmental illumination. Build a coherent material palette rather than applying one generic steel or plastic shader to everything.
+
+| Channel / technique | Required behavior |
+| --- | --- |
+| Base color / albedo | Material-specific intrinsic color without baked lighting, inappropriate highlights or arbitrary grain. |
+| Metalness | Physically sensible metallic/dielectric response; use masks for mixed surfaces such as coated metal, exposed wear and hardware when relevant. |
+| Roughness | Deliberate per-material values and spatial variation where the surface warrants it; avoid uniform gloss or matte plastic. |
+| Normal / bump | Correctly scaled microgeometry for textured hero surfaces; verify tangent space, handedness and normal-map conventions or an equivalent object/world-space technique. |
+| Occlusion | Local cavity/contact definition; avoid double-darkening with SSAO or baked lighting. |
+| Height / displacement | Use actual geometry or bounded displacement for silhouette-changing relief when appropriate; normal maps do not change silhouettes. |
+| Emission | Separate controlled intensity and mask from base color; verify nearby surfaces receive motivated illumination through actual lights or an evidenced equivalent. |
+| Mapping | Valid UVs, triplanar or equivalent procedural mapping; consistent real-world relative texture scale, no unintended seams/stretching; appropriate filtering/mipmaps. |
+| Color management | Decode color maps correctly (typically sRGB); treat data maps as linear/non-color; perform lighting in linear space and encode output once. |
+
+Procedural texture generation is mandatory for surfaces that require spatial variation, unless a relevant supplied or native material asset is used. Use deterministic procedural arrays, noise, directional brushing, wear masks, layered coatings, relief or geometry as appropriate. For intentionally smooth, homogeneous, stylized or abstract materials, constant parameters are valid when demonstrated in material diagnostics and justified. Do not force a meaningless metallic, normal or displacement map onto every surface. Retain texture sources/seeds, scale, channel packing and color-space settings. Match backend-specific texture conventions; do not assume VTK and Three.js pack or orient maps identically.
+
+For physically based shading use a supported metallic-roughness microfacet BRDF or equivalent energy-aware model. Custom GLSL may augment the material system, but arbitrary specular highlights or grain on Phong do not constitute PBR. Preserve smooth and hard normals, appropriate bevel highlights, plausible reflectance and a readable material hierarchy. Inspect close-up and performance-distance crops. A reflective metal needs an appropriate environment to reflect; increasing specular intensity alone is not an acceptable substitute.
+
+### 07.2.2 Cinematic illumination architecture
+
+Define the purpose, placement, direction, range, intensity, color, shadow behavior and choreography of each relevant light family. Provide an environment-based lighting system (procedural HDR/IBL or verified equivalent) appropriate to the PBR model, with controlled exposure and indirect fill. Use native or generated environment maps; do not download HDRIs without approval. The environment may be deliberately dark; IBL must not flatten contrast or impose an unrelated photographic background.
+
+- Base environment: establishes believable material response and spatial continuity without washing out shadows.
+- Key/reveal and rim: establish focal structure and silhouette separation; place them according to camera and material response, not a fixed three-point recipe.
+- Architectural/practical: integrate recesses, fixtures, perimeter or structural illumination into the design where appropriate; illuminate adjacent surfaces with motivated falloff.
+- Reactive: independently addressable accents and light families tied to meaningful musical behavior, not global brightness modulation alone.
+- Shadows/contact: use supported shadow maps and contact/occlusion methods or a verified equivalent; demonstrate grounding, separation and stable bias. SSAO alone does not substitute for direct cast shadows where they are visible and physically important.
+- Atmosphere/reflections: use depth-aware haze, environment reflections and local reflection techniques only where needed; avoid uniform fog or a generic mirror finish.
+
+Emission, direct lighting, indirect/environment lighting, reflection, shadowing and bloom are separate mechanisms. Demonstrate at least one relevant local lighting interaction by comparing an active light family with that family disabled at the same camera and exposure. For lightning or moving energy, stage a corresponding transient light response on nearby surfaces. If actual light spill cannot be achieved, demonstrate a credible supported equivalent and label it; a glow-only stroke fails. Avoid crushing blacks or clipping large luminous regions. Selective darkness is intentional, not missing illumination.
+
+### 07.2.3 Surface and construction refinement requirements
+
+Use resolved geometry at primary, secondary and tertiary scales as appropriate to the design: custom profiles, lathed forms, extrusions, stepped/segmented shells, recessed channels, purposeful bevels, joints and connection details. Concentrate detail at the focal object and along planned camera paths; subordinate background detail. For hero assets preserve silhouette, material separation, engravings and relief where requested. Inspect close-up for unintended faceting, coplanar surfaces, broken smoothing, visible seams, floating components and texture aliasing. Do not add arbitrary greebles or force complex architecture around a minimal subject. Geometry must hold up with a neutral material and effects disabled.
+
 ### 07.3 Camera and composition
 
 - Use a real perspective camera, with deliberate framing, focal length/FOV, viewing direction and spatial relationships.
@@ -198,6 +253,10 @@ The world may be industrial, organic, monumental, abstract, natural, surreal, ar
 - Compose from an immersive, plausible audience viewpoint when the concept benefits from scale. Avoid default elevated isometric or orthographic product-model views that expose an unfinished base or surrounding void. An overhead or wide shot is valid only when it reveals a deliberate spatial mechanism without undermining immersion.
 - Use foreground framing with restraint; no incidental beam or support may obscure the focal mechanism. Deliberately compose depth, leading lines, silhouette separation and visual weight across the frame.
 - Inspect at least one alternative camera position internally and ensure the design is genuinely three-dimensional rather than a single-view facade. For an existing preset, honor retained camera behavior and any explicitly requested fixed viewpoint.
+
+### 07.3.1 Cinematic camera and depth design
+
+Record actual camera position/target, projection, FOV or focal-length equivalent, near/far planes and intended motion path. Choose lens and viewpoint to express scale: low-angle immersion, oblique reveal, close tracking, traversal or another justified composition. Avoid repetitive centered tunnels, elevated model-view shots and arbitrary wide-angle distortion. Design foreground framing, midground focal subject and background spatial continuation; use parallax and occlusion, not decorative fog alone. For close hero views, retain enough environmental context and safe camera travel to support native choreography. Depth of field is optional and must not obscure stage-critical forms. Test alternate views and motion bounds; retain stage readability during movement.
 
 ### 07.4 Creative quality exclusions
 
@@ -220,6 +279,10 @@ The following are hard visual rejection conditions, not optional suggestions. Th
 | A merely functional technical demonstration | Apply the idle-world and stage-readability tests and refine until the result is compelling independently of its functionality. |
 
 A technically correct renderer, a high mesh count, a 1600 × 900 image, or an attractive written description does not override any failed visual gate.
+
+### 07.6 Additional hard rejection conditions for v3.0
+
+Reject final output if it uses a non-PBR beauty pipeline, has missing or invalid material response, relies on uniform global lighting, shows light sources with no credible nearby light interaction where expected, exhibits unintended texture stretching or noise, has exposure/color-space errors, or uses post-processing to conceal geometry/material defects. Reject unmotivated high-frequency detail and repeated generic environments just as firmly as underdeveloped grayboxes. Correct the underlying cause and rerender; do not merely increase contrast, bloom, saturation or polygon count. Intentional abstraction is allowed but does not waive render authenticity, coherent material/light response, composition, or musical integration.
 
 ## 08. Audio Intelligence and choreography design
 
@@ -274,32 +337,102 @@ Classify consequential capabilities as **verified in source**, **demonstrated in
 
 Do not sacrifice the scene's original identity merely to reuse an existing preset. Do not overwrite, repurpose, rename or delete reference presets, their IDs or their assets. An explicitly designated enhancement target may be changed only within approved scope; preserve its registered ID, media slot IDs, source/output behavior and persisted compatibility unless explicitly authorized otherwise.
 
+### 09.1 Prototype-to-native translation contract
+
+The following are candidate equivalents, not verified STAGELESS APIs. Use only the mappings confirmed in the current source; identify unsupported entries separately.
+
+| Concept development | Candidate native equivalent (verify in repository) |
+| --- | --- |
+| Python/NumPy procedural geometry, VTK meshes | TypeScript builders, Three.js BufferGeometry or actual native mesh API |
+| Repeated assemblies | InstancedMesh, batching or native equivalent |
+| VTK or custom PBR materials | MeshStandardMaterial / MeshPhysicalMaterial or native PBR shader |
+| Procedural texture arrays | DataTexture / native texture utilities; correct channel packing |
+| HDR IBL | Environment maps / PMREM or native environment lighting |
+| Shadow/contact and depth-aware effects | Native shadow system, SSAO/GTAO or verified equivalent; native render graph |
+| Custom GLSL and lightning meshes | Supported material extensions and dynamic native geometry |
+| Perspective camera paths | Existing CINEMA camera integration |
+| Staged audio events | Shared Audio Intelligence and native choreography patterns |
+| Independent fixture families | Native Trigger, Pattern Change, Auto Performance and relevant shared systems |
+| Tone mapping and compositing | Existing native output and effects pipeline |
+
+For each visually consequential feature state source evidence, prototype evidence, expected native approach, likely cost and any fidelity risk. Where an extension is necessary, distinguish it from scene-local implementation and obtain approval before production work. Do not claim that an offline prototype proves live performance, GPU execution, synchronization or equivalent native appearance. Avoid visually indispensable offline-only effects without a credible native approximation.
+
 ## 10. Mandatory programmatic 3D rendering method
 
-For every requested concept and choreography state, construct and execute a genuine programmatic 3D scene. Produce actual pixels from the scene's geometry, materials, lights and camera using a genuine 3D rendering pipeline.
+Every requested concept/state requires an executed 3D PBR scene with real mesh geometry, transforms, depth-tested visibility, surface normals, material shading, perspective camera, environment illumination, localized lighting and deliberate cinematic finishing. Renderer choice is driven by capability and production feasibility, not convenience.
 
-Use the following preference hierarchy according to what is available and technically suitable:
+### 10.1 Renderer selection hierarchy
 
-1. The actual native CINEMA renderer with reusable scene components and assets, where available and runnable in an isolated prototype or development context.
-2. A compatible standalone Three.js/WebGL/WebGPU implementation using analogous geometry, material and lighting techniques.
-3. An available headless OpenGL or other suitable real-time 3D renderer with actual mesh rendering and depth testing.
-4. Blender or another genuine 3D rendering environment, when necessary and appropriate; disclose its use and any differences from native real-time rendering.
+| Priority | Rendering path | Permitted use |
+| --- | --- | --- |
+| 1 | Actual native CINEMA renderer with verified PBR | Preferred; isolated development or prototype execution, without production edits. |
+| 2 | Standalone Three.js / TypeScript or JavaScript / WebGL2 / PBR | Primary standalone alternative; native-compatible geometry/materials; headless Chromium where executable. |
+| 3 | VTK / Python / OpenGL-EGL / native PBR + IBL | Approved procedural alternative after capability preflight. VTK 9.6.2 is the reference version cited in the supplied comparison, not a required pin for all environments. |
+| 4 | Custom headless OpenGL / GLSL PBR or equivalent real-time renderer | Conditional alternative; demonstrate equivalent shading, textures, environment light, shadows, depth and output. |
+| 5 | Blender Eevee / Cycles or other genuine advanced renderer | Visual benchmarks only by default; not a substitute for an approval-ready native-feasible concept unless explicitly authorized and all relevant gates are demonstrated. Disclose offline-only effects. |
+| 6 | VTK/Phong, basic Lambert, unlit, flat or other non-PBR beauty rendering | Internal geometry and technical diagnostics only. Never deliver as a completed cinematic concept. |
 
-A standalone study is a visualization and feasibility approximation, not proof of native production parity. Prefer existing asset identities and equivalent supported material/shader behavior where relevant. Disclose assets that could not be loaded or had to be approximated.
+Use the first suitable executable path. Record why higher-priority paths are unavailable or inappropriate. Do not equate OpenGL/EGL context creation with hardware acceleration; software rendering may be used for prototype execution when disclosed. WebGPU is exploratory unless the repository and runtime verify support. Python, NumPy, SciPy and Pillow may support procedural generation, transforms, texture generation and finishing; use as needed rather than imposing unrelated dependencies on the Three.js path. Record actual versions. Never present a library name as proof its advanced features were enabled.
 
-At minimum, the rendering must include actual 3D geometry, depth-tested visibility, surface normals, material shading, a perspective camera, intentional illumination, controlled emissive treatment and environmental depth. Include shadows or a disclosed approximation and appropriate post-processing where feasible. Use real 3D transforms to establish composition and choreography states.
+### 10.2 Rendering environment preflight — mandatory before full scene construction
 
-Do not substitute AI-generated imagery, image generation tools, public reference images, flat SVG illustrations, 2D mockups, raster composites pretending to be 3D, hand-drawn perspective approximations or unexecuted rendering code. Ordinary 2D post-processing of a genuine rendered image is acceptable only for finishing effects that do not fabricate scene geometry and that are disclosed when relevant.
+Execute a small calibration scene using the chosen backend. Include metal and dielectric surfaces, a textured/normal-mapped object, roughness variation, an emissive fixture with local illumination, shadow receiver and near/far geometry. Verify:
 
-Do not generate an AI image as a placeholder, texture substitute or purported render. Use supplied assets, procedural textures and supported real-time techniques instead.
+- Runtime and graphics context actually execute; capture backend/library versions, context and renderer/device strings where available, and whether hardware or software rendering is known.
+- PBR shader/material path is enabled and produces distinct physical material response under environment and direct lighting; capture actual material setup or shader evidence.
+- Procedural maps load with correct UVs, normals/tangents, scale and color spaces; demonstrate a visible difference for material channels used.
+- Environment lighting is active, local lights affect nearby geometry, shadows/contact depth function and the depth buffer is accessible or an equivalent native depth-aware pipeline is verified.
+- Tone mapping, color conversion, antialiasing and final PNG export work; render target supports the intended dynamic range or a documented equivalent.
 
-**Procedural-first asset policy:** Build the new geometry and environments from code using native primitives as building blocks, generated mesh profiles, procedural materials and reusable repository utilities. Supplied or already-native assets may be used when relevant or necessary to preserve the target's media behavior; disclose their provenance. Do not fetch Sketchfab, marketplace models, external GLB/GLTF files or asset packs to rescue a weak concept. Do not introduce external model or texture dependencies without explicit user approval. The reference quality must be achievable without outsourcing the world's design to downloaded models.
+Retain calibration image(s) and source/settings. If a capability fails, diagnose and correct it or move to the next compliant renderer before investing in full scenes. Record actual failures. If no renderer can satisfy mandatory capabilities, mark the render BLOCKED; do not fall back to a non-PBR final image. A successful calibration proves only that the prototype path can run, not that production parity is established.
 
-Select the rendering path for visual capability as well as executability. When using a standalone renderer, record the actual shading model, shadow/ambient occlusion/reflection support and any difference from the native engine. A renderer substitution is not permission to submit a graybox. Keep the procedural source, seed, material/light parameters and camera/state settings reproducible.
+### 10.3 Mandatory rendering capabilities and effect selection
 
-Use isolated temporary prototype files or a separate rendering workspace. Do not make production application changes, modify reference presets or perform an unsolicited implementation while generating visual concepts.
+| Capability | Requirement |
+| --- | --- |
+| Mesh rasterization, perspective, depth testing, valid normals | Mandatory |
+| Physically based metallic/roughness or equivalent BRDF | Mandatory |
+| Material-specific procedural texture authoring and mapping | Mandatory where spatial variation is appropriate; supplied/native assets allowed |
+| Environment-based illumination (IBL or physically credible equivalent), localized direct light | Mandatory |
+| Normal/tangent-space, roughness and metallic maps | Required when relevant to the material; justify constants or equivalent mapping |
+| Shadow and contact-depth treatment | Mandatory where physically relevant; demonstrate supported shadowing/equivalent |
+| Depth-aware rendering/finishing capability | Mandatory; individual atmospheric/DOF effects scene-dependent |
+| Linear-light workflow, controlled exposure, cinematic tone mapping, output color encoding | Mandatory |
+| Antialiasing | Mandatory; select supported MSAA, supersampling/downsampling, FXAA/TAA or equivalent with disclosure |
+| Selective bloom, fog, volumetric approximation, reflection probes, displacement | Use when motivated and supported; do not force effects or imply unsupported capabilities |
+| Custom GLSL | Required when built-in material/effect behavior is insufficient; preserve PBR where applicable |
+| Reproducible scene source, seeds and state | Mandatory retention |
 
-If the preferred renderer fails, diagnose the failure and try a suitable available genuine 3D alternative. If rendering remains impossible, disclose the exact blocker and which concepts or states could not be rendered. Provide only clearly labeled conceptual or technical findings for missing outputs; never imply an image was produced.
+Equivalent techniques are valid only when their function is demonstrated and limitations are disclosed. An unavailable mandatory capability is not an optional visual embellishment; report BLOCKED or FAIL as appropriate. Do not claim every scene requires every map or effect.
+
+### 10.4 Standardized rendering workflow
+
+1. Audit the repository, brief, source references and production constraints (Sections 02–04, 09).
+2. Select and preflight a compliant renderer (10.1–10.3).
+3. Design differentiated worlds and their signature mechanisms; resolve scale, spatial organization and camera paths (05–07).
+4. Construct actual procedural meshes/assemblies and inspect neutral-material geometry.
+5. Author PBR materials and textures with coherent physical scale and verify material response.
+6. Construct IBL, practical fixtures, localized key/rim illumination and contact/shadow treatment. Inspect light interaction.
+7. Stage idle, active and alternate camera states with documented musical signals and controlled parameters (08).
+8. Execute depth-tested PBR rendering and cinematic finishing (10.5).
+9. Run diagnostic passes, inspect the actual pixels, perform a substantive refinement and rerender (13).
+10. Assess native translation, quality gates and output integrity; deliver only qualified concepts as approval-ready (09, 11–14).
+
+### 10.5 Cinematic post-processing and color pipeline
+
+Render physically based lighting in linear space with adequate dynamic range. Prefer an HDR intermediate where supported; disclose precision limitations. Establish exposure against the subject and light hierarchy; use ACES Filmic, a verified native tone mapper or an appropriate equivalent, and apply display encoding exactly once. Avoid double gamma, double tone mapping, crushed shadows, clipped highlights, banding and excessive saturation. Keep settings consistent for comparable diagnostic states; disclose intentional exposure changes.
+
+Use depth-aware effects to preserve occlusion and atmospheric separation. Selective bloom should respond to motivated luminous features and preserve detail; it must not make every edge glow. Add subtle grading, fog, vignette or depth of field only when composition benefits and stage readability remains intact. Screen-space reflection/occlusion techniques must disclose visibility limitations. Render shadow and contact depth before relying on bloom. Inspect the beauty image both with and without optional finishing effects. Ordinary image processing with Pillow or equivalent may perform bounded finishing on genuine rendered pixels; it must not fabricate geometry, paint fake reflections/lighting as a substitute for the required 3D pipeline, or disguise failed construction. Record all meaningful post-processing operations.
+
+### 10.6 Procedural-first asset policy and reproducibility
+
+Build geometry from code, compound meshes, generated profiles, procedural materials and native reusable utilities. Supplied or already-native assets may be used when relevant or required to preserve identity/media behavior; record provenance and disclose approximations. Do not fetch external models, GLB/GLTF files, asset packs, textures or HDRIs without explicit approval. Do not use image-generation tools or AI artwork as placeholders, textures, or final imagery. Do not substitute public reference images, SVG, 2D mockups, raster composites or unexecuted code for genuine rendered output.
+
+Work in isolated temporary prototype files or a separate rendering workspace; never modify production application code or reference presets during ideation. Keep executable source, dependency/version manifest, procedural seeds, geometry parameters, material maps or generators, light/camera/state settings, render dimensions and finishing settings reproducible. Prefer relative paths and document the execution command. Preserve intermediate diagnostics and any authorized source assets required to reproduce the work; do not bundle proprietary assets beyond the authorized scope.
+
+### 10.7 Reusable visual development toolkit (prototype infrastructure)
+
+When feasible, reuse an existing validated toolkit or create scene-independent helpers in the isolated workspace rather than rebuilding basic rendering infrastructure for every concept. Suggested logical modules (not asserted existing repository paths): geometry, materials, lighting, shaders, camera, choreography, postprocessing, renderers, validation and benchmarks. Keep scene-specific composition separate from reusable technical foundations. A toolkit may use Three.js and/or VTK PBR adapters with explicit feature differences. Validate each adapter using the calibration scene; never assume matching parameters guarantee matching pixels. Reuse is preferred but a standalone reproducible script is acceptable; do not make toolkit development a prerequisite that blocks otherwise compliant renders. Do not claim the toolkit already exists or install it into production without authorization.
 
 ## 11. Render quality and output specification
 
@@ -323,6 +456,10 @@ Suggested filename format:
 
 Use a unique concept index, scene name and state identifier for every output. For additional states, retain the concept index and use distinct state identifiers.
 
+### 11.1 Cinematic output integrity
+
+Capture the requested dimensions from the actual 3D render pipeline (higher-resolution rendering followed by disclosed downsampling is acceptable; silent upscaling is not). Verify PNG decoding, dimensions, nonblank content and intentional display encoding. Preserve clean full-frame output without diagnostic labels. Inspect highlights, dark regions, edges, texture detail and temporal-effect artifacts where applicable. Deliver each concept/state individually, with names and explanations outside the image. Keep diagnostic frames clearly separated from approval-ready hero images.
+
 ## 12. Approved visual benchmarks
 
 When supplied, use the previously approved RESONANCE, PRESSURE, PRISMATIC and UNDERCURRENT renders (and AFTERBURN or FAULTLINE when supplied) as benchmarks for the quality of 3D construction, cinematic composition and real-time implementability, as established in the existing Visual Rendering Protocol.
@@ -344,6 +481,20 @@ The user positively received the procedural ACCELERATOR, TRANSMISSION and ORBITA
 | ORBITAL REACTOR | Concentric wires and plain pillars on an exposed platform | Cylindrical reactor world, layered mechanical rings, support assemblies, central illuminated core and surrounding chamber. |
 
 These are examples of environment-first improvement, not mandatory compositions or production-certified presets. The user approved the visual direction; the studies still admit improvements in material realism, contrast and composition. Do not copy their palettes or geometry indiscriminately. Prefer stronger native CINEMA examples where accessible and relevant. Do not claim benchmark comparison when images/runtime are unavailable.
+
+### 12.2 December 18 preferred cinematic benchmark direction
+
+The user supplied five comparison images and identified the first two as below the required quality and the last three as preferred. The following descriptions are visual observations, not independently reproduced renderer attribution. Use the actual images when supplied; filenames are identifiers, not proof of future availability.
+
+| Reference | Status and transferable lesson |
+| --- | --- |
+| `image(20261218-222712).webp` — earlier indoor hammer | Below target: simple architectural masses, broad fill, comparatively uniform materials, limited focal light interaction. Do not repeat the look. |
+| `image(20261218-222726).webp` — earlier outdoor hammer | Below target: faceted environment, relatively flat surface response, observational staging and glowing arcs with limited surrounding illumination. |
+| `image(20261218-223100).webp` — mechanical reactor | Preferred: layered mechanical assemblies, close immersive perspective, directional highlights, integrated fixtures, dark structural hierarchy and compelling scale. |
+| `image(20261218-223113).webp` — accelerator tunnel | Preferred: coherent repeating structural modules, foreground-to-background recession, low/oblique cinematic viewpoint, material separation and selective practical light. |
+| `02_SIGIL_TRACE_DROP.webp` — detailed hammer | Preferred: strong hero framing, textured reflective metal, distinct grip material, illuminated engraving, selective darkness and motivated electrical light response. |
+
+Match or exceed the construction and presentation quality of the preferred direction where appropriate to the brief. Do not copy the subject, camera, palette, mechanical detailing or sci-fi motifs indiscriminately. A close hero view and a large architectural world can both qualify. Earlier approved December 15 studies remain useful for environment-first construction, but do not set a lower rendering threshold than v3.0. The user-provided workflow screenshots describe both a VTK/Phong mechanical workflow and a more advanced VTK/PBR workflow; they do not establish exact backend provenance for every image. Do not claim the preferred renders were produced by a specific implementation unless original scripts/logs establish it. If benchmarks are absent, use the explicit technical and visual gates and report the missing comparison.
 
 ## 13. Execution, inspection and quality assurance
 
@@ -390,6 +541,41 @@ If the prototype supports animation, inspect additional frames or run a short se
 
 Never fabricate render results, benchmark comparisons, code inspection, measured performance or test evidence.
 
+### 13.2 Required diagnostic evidence and v3.0 release gates
+
+For every concept, execute and inspect the following diagnostic views or passes. Reuse the hero camera and exposure for comparison wherever meaningful. Combined diagnostic contact sheets are acceptable internally if each pass is legible. Keep the underlying images reproducible; do not substitute schematic drawings or descriptions for actual diagnostic pixels.
+
+| Diagnostic | Acceptance evidence |
+| --- | --- |
+| Neutral-material geometry, effects off | Resolved primary/secondary/tertiary construction as appropriate; credible joints, silhouettes and spatial relationships. |
+| PBR material response / close crop | Intended materials distinguishable under real light; relevant texture scale, roughness, metalness and relief visible without excessive noise. |
+| Surface normals / mapping inspection | Valid orientation, smoothing, tangent/UV or equivalent mapping; no unintended seams, inverted maps or faceting. Use rendered normal visualization or an equivalent executed diagnostic. |
+| Lighting isolation (active versus disabled family) | Motivated local light response and shadow/contact behavior at fixed camera/exposure. |
+| Depth buffer / depth visualization | Correct depth ordering, spatial separation, usable near/far range and no unintended intersections. |
+| Beauty without optional post effects | Geometry, material identity and lighting remain convincing without bloom/fog/grading camouflage. |
+| Idle-world diagnostic | Actual low-energy frame retains a compelling composition and intentional material/light hierarchy. |
+| Alternate camera | Real spatial construction, no single-view facade or unfinished visible boundaries. |
+| Active hero and any requested additional states | Coherent mechanism, reproducible staged/actual signal values, strong composition. |
+| Reduced stage-view inspection | Focal form and major cues remain legible; inspect a downsampled hero (e.g., 400 × 225) in addition to full resolution. |
+
+The following are additional pass/fail gates, cumulative with Section 13.1:
+
+| Gate | Required evidence |
+| --- | --- |
+| Renderer preflight | Executed calibration, verified PBR path and required features, backend/version record. |
+| Physical material fidelity | Material inventory, correct shading/mapping and inspected surface response; no default plastic appearance. |
+| Cinematic lighting fidelity | Environment illumination, selective direct lighting, appropriate shadows/contact and demonstrated local interaction. |
+| Color and finishing | Correct color pipeline, controlled exposure, antialiasing and clean output without effects masking defects. |
+| Technical reproducibility | Runnable source, versions, deterministic seeds, state/camera/light/material settings and output verification retained. |
+| Native readiness | Consequential capability mapping grounded in current repository; explicit extension/cost risks and no claims of unverified parity. |
+| Benchmark quality | Compare with supplied preferred examples when available; identify actual differences and correct applicable deficits. No fabricated comparison if unavailable. |
+
+Use a per-concept QA record with columns: gate, PASS/FAIL/BLOCKED or justified N/A for genuinely scene-dependent checks, actual evidence (file/diagnostic/source), visible defect, correction and rerender result. Mandatory renderer, PBR, authenticity, inspection and output gates cannot be N/A. Do not use N/A to bypass a failed gate. If repository or required native verification is unavailable, identify the render as standalone exploratory with native readiness BLOCKED, even if visual gates pass. Missing optional reference benchmarks are disclosed, not invented. Final PASS requires every applicable mandatory gate plus the substantive review in Section 13.1; do not confuse PASS with user approval.
+
+### 13.3 Refinement priorities and stopping rule
+
+Fix in causal order: spatial design and geometry; material model and mapping; illumination/shadows/reflections; camera/exposure; choreography; finishing. Compare draft and refined pixels, document the material change and inspect again. If refinement cannot meet the required quality within available tools, label the work FAIL (unfinished) or BLOCKED (unavailable capability/evidence). Deliver qualified partial results with honest counts rather than substituting easier renders, claiming future completion, or declaring success based on image resolution, mesh count, successful process exit, PBR flags or written descriptions. Do not present first-pass images as final.
+
 ## 14. Required deliverable and presentation
 
 Complete the source analysis, concept development, rendering, inspection and delivery in the same assignment without requiring an intermediate concept approval unless the user explicitly requests a staged workflow. User approval is required before production implementation, not before executing isolated concept renders.
@@ -407,11 +593,17 @@ Provide a concise reference synthesis summary (and baseline/defect analysis for 
 
 Finish with a concise comparison of the concepts emphasizing their different visual mechanisms, spatial identities, choreography and implementation considerations. Make it easy for the user to select one without mistaking different states or palettes for different scenes.
 
-Provide executable rendering source and reusable prototype assets separately if requested. Preserve enough source and state information during generation to make the rendered references reproducible where practical. A source bundle or contact sheet is optional unless the assignment requests it.
+Retain executable rendering source and reusable prototype assets for every concept. Supply a reproducibility bundle by default (source, execution instructions, dependency versions, seeds, material generators/settings, camera/light/state configuration and render metadata; include authorized assets or document their required paths). If the user explicitly requests images only, retain the source and provide it when requested rather than adding unnecessary attachments. If bundling is unavailable, disclose the limitation and supply available reproducibility evidence. Diagnostic image delivery is optional unless requested or necessary to substantiate a disputed gate; actual execution and inspection are mandatory. A contact sheet is optional and never replaces individual images.
 
 Provide verified image files and display actual previews inline when supported. Keep source and state data reproducible. A ZIP of full-resolution PNGs and render source, and/or a self-contained HTML gallery with embedded images, is a useful fallback when individual image attachments fail; do not substitute a gallery for the required individual renders. Validate file decoding, dimensions and nonblank output, and archive integrity when applicable. Do not claim that user-side download access was verified merely because the local files exist.
 
 If fewer than the requested renders are successfully completed, state the requested and delivered counts, identify missing outputs and explain the blocker. Do not present a failed or unrendered concept as a completed visual deliverable.
+
+### 14.1 Required rendering evidence summary
+
+For the assignment provide the selected backend and versions, preflight result, reason for any fallback, actual PBR shading model, material/map strategy, environment and localized lighting, shadow/contact method, depth/finishing pipeline, output resolution, hardware/software status if known, and prototype-versus-native limitations. For each concept provide an honest gate status and the actual refinement performed, including idle, alternate-camera and reduced-stage checks. Include the native capability mapping and distinguish simulated musical states from actual integration tests. Link verified individual PNGs and the reproducibility bundle where available. Summarize requested, rendered, approval-ready, unfinished and blocked counts; multiple states are not additional concepts. Do not include unsupported FPS or claims of production testing.
+
+Keep user-facing presentation concise and focused on images, creative differences, musical behavior and implementation considerations. Technical evidence can be consolidated in a companion manifest instead of repeating identical backend information for every concept. No filler, embedded UI mockup labels, or unrelated artwork.
 
 ## 15. Approval boundary and subsequent production implementation
 
@@ -449,4 +641,4 @@ The accompanying STAGELESS CINEMA Scene Creation Prompt supplies the assignment 
 
 Begin with repository, reference and target analysis. Extract transferable DNA or identify baseline defects and preservation constraints. Design the world first, integrate musical behavior, execute genuine 3D renderings, inspect and refine actual images, and deliver only visually qualified concepts as approval-ready, with their technical and musical context.
 
-**Non-negotiable outcome:** Every completed visual concept, whether a new scene or an enhancement, is an immersive or intentionally composed, visually sophisticated CINEMA experience demonstrated by actual programmatically rendered 3D imagery, passing the environment-first and visual acceptance gates with a credible native implementation path. A functional graybox is not an approval-ready scene. Do not use AI-generated imagery, downloaded model shortcuts or premature production changes as a substitute for this workflow.
+**Non-negotiable outcome:** Every approval-ready visual concept, whether a new scene or an enhancement, is an immersive or intentionally composed, visually sophisticated CINEMA experience demonstrated by an actual executed, inspected and refined programmatic 3D PBR rendering, passing the environment-first, material, lighting, cinematic, musical, reproducibility and native-readiness gates. Basic Phong renderings and functional grayboxes are diagnostics, not deliverables. No AI imagery, downloaded model shortcuts, fabricated evidence or premature production changes. If the standard cannot be met, report the precise blocker or unfinished gate instead of lowering it.

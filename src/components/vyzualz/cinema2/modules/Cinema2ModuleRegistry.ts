@@ -10,6 +10,7 @@ import { cinema2OpticalNativeModuleDefinition } from './Cinema2OpticalNativeModu
 import { cinema2CentrifugeNativeModuleDefinition } from './Cinema2CentrifugeNativeModule'
 import { cinema2TransitNativeModuleDefinition } from './Cinema2TransitNativeModule'
 import { cinema2AcceleratorNativeModuleDefinition } from './Cinema2AcceleratorNativeModule'
+import { cinema2VectorFoundryNativeModuleDefinition } from './Cinema2VectorFoundryNativeModule'
 import { cinema2SubstationNativeModuleDefinition } from './Cinema2SubstationNativeModule'
 import { cinema2CircuitBreakerNativeModuleDefinition } from './Cinema2CircuitBreakerNativeModule'
 import { cinema2TrunkRattleNativeModuleDefinition } from './Cinema2TrunkRattleNativeModule'
@@ -413,6 +414,8 @@ if (!transitRegistration.ok) throw new Error('Cinema TRANSIT module registration
 
 const acceleratorRegistration = cinema2NativeModuleRegistry.register(cinema2AcceleratorNativeModuleDefinition)
 if (!acceleratorRegistration.ok) throw new Error('Cinema ACCELERATOR module registration failed.')
+const vectorFoundryRegistration = cinema2NativeModuleRegistry.register(cinema2VectorFoundryNativeModuleDefinition)
+if (!vectorFoundryRegistration.ok) throw new Error('Cinema VECTOR FOUNDRY module registration failed.')
 const substationRegistration = cinema2NativeModuleRegistry.register(cinema2SubstationNativeModuleDefinition)
 if (!substationRegistration.ok) throw new Error('Cinema SUBSTATION module registration failed.')
 
