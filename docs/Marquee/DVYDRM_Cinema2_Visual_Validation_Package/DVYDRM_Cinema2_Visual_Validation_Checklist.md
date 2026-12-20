@@ -15,8 +15,8 @@ The images use *original, differently framed captures*, so this is **visual/stru
 
 | Asset | Source file | Dimensions / format | SHA-256 |
 |---|---|---|---|
-| Reference | `art_deco_theater_marquee_at_night.png` | 1448×1086 | `e838e6ec783f741a6f469a6abe0cd08b82718a962a1401e01ad69dbf980ae73a` |
-| GLB model preview | `DVYDRM_Cinema2_Theater_Model_Preview.png` | 1440×820 | `c6acef4a76a58bddb366ab4a7fd8a5369e141bc2ed8bd599ba0c45dfeca79ddc` |
+| Reference | [art_deco_theater_marquee_at_night.png](../DVYDRM_Cinema2_Theater_Blender_Scene_Package/reference/art_deco_theater_marquee_at_night.png) | 1448×1086 | `e838e6ec783f741a6f469a6abe0cd08b82718a962a1401e01ad69dbf980ae73a` |
+| GLB model preview | [DVYDRM_Cinema2_Theater_Model_Preview.png](../DVYDRM_Cinema2_Theater_Blender_Scene_Package/DVYDRM_Cinema2_Theater_Model_Preview.png) | 1440×820 | `c6acef4a76a58bddb366ab4a7fd8a5369e141bc2ed8bd599ba0c45dfeca79ddc` |
 | GLB 3D source | `DVYDRM_Cinema2_Theater.glb` | glTF 2.0 GLB | `746cedbf0d6ee1e8ad2e308975d2ca5b55e47ee4d0c5dd6b88fb2dd5b85541ed` |
 
 
@@ -150,11 +150,11 @@ No claim is made that the GLB or Blender builder alone provides these runtime co
 
 ## Source relationships
 
-- Original source image: `art_deco_theater_marquee_at_night.png`
-- Existing preview: `DVYDRM_Cinema2_Theater_Model_Preview.png`
+- Original source image: [art_deco_theater_marquee_at_night.png](../DVYDRM_Cinema2_Theater_Blender_Scene_Package/reference/art_deco_theater_marquee_at_night.png)
+- Existing preview: [DVYDRM_Cinema2_Theater_Model_Preview.png](../DVYDRM_Cinema2_Theater_Blender_Scene_Package/DVYDRM_Cinema2_Theater_Model_Preview.png)
 - Mesh: `DVYDRM_Cinema2_Theater.glb`
 - Plan: `DVYDRM_Cinema2_Theater_Geometry_Blueprint.svg`
 - Blender builder: `DVYDRM_Cinema2_Theater_Blender_Builder.py`
 - Manifest: `Cinema2_Theater_Node_Manifest.json`
 
-The ZIP includes the two validation sheets, this document, and the two image sources to keep the visual comparison reproducible. The GLB and builder are referenced by name but not duplicated in this lightweight QA ZIP.
+The repository keeps the two validation sheets and this document here. The source reference and model preview are shared with the sibling Blender scene package through the links above; their SHA-256 values are unchanged. The former `source_images/` copies were byte-identical and have been consolidated. To distribute this validation folder separately, include the linked canonical source images alongside it and preserve their hashes. The GLB and builder remain referenced by name.

@@ -37,8 +37,6 @@
     "docs/Marquee/DVYDRM_Cinema2_Theater_runtime_blockout_rollback.glb",
     "docs/Marquee/DVYDRM_Cinema2_Visual_Validation_Package/DVYDRM_Reference_Zones_and_Text_Contract.png",
     "docs/Marquee/DVYDRM_Cinema2_Visual_Validation_Package/DVYDRM_Visual_Validation_Comparison.png",
-    "docs/Marquee/DVYDRM_Cinema2_Visual_Validation_Package/source_images/DVYDRM_Cinema2_Theater_Model_Preview.png",
-    "docs/Marquee/DVYDRM_Cinema2_Visual_Validation_Package/source_images/art_deco_theater_marquee_at_night.png",
     "docs/Marquee/Marquee_Reconstruction_v2/assets/DVYDRM_Marquee_HighFidelity_v2.glb",
     "docs/Marquee/Marquee_Reconstruction_v2/assets/Marquee_Geometry_Blueprint_v2.svg",
     "docs/Marquee/Marquee_Reconstruction_v2/assets/brick_bond_albedo.png",
@@ -81,8 +79,6 @@
     "docs/NIGHTSHIFT/NIGHTSHIFT-reference.png",
     "scripts/cinema2-assets/sources/anton/Anton-Regular.ttf",
     "scripts/cinema2-assets/sources/dvydrm-logo-facet-guides.svg",
-    "src/assets/dvydrm_cloud_logo_clean_master.svg",
-    "src/assets/dvydrm_wordmark_clean_master.svg",
     "scripts/cinema2-assets/sources/echoform/goonz-true-vector-coordinate-guide.svg",
     "scripts/cinema2-assets/sources/echoform/goonz-true-vector-master.svg",
     "scripts/cinema2-assets/sources/echowave/cloud-logo-clean-master.svg",
@@ -97,10 +93,13 @@
     "scripts/cinema2-assets/sources/makehuman/default.mhskel.gz",
     "scripts/cinema2-assets/sources/makehuman/default_weights.mhw.gz",
     "scripts/cinema2-assets/sources/neon-forest/neon_stage.glb",
+    "scripts/cinema2-assets/sources/opendecks/Open_Decks_Master.svg",
     "scripts/cinema2-assets/sources/psylo/mushroom_magic.glb",
     "scripts/cinema2-assets/sources/psylo/mushrooms (1).glb",
     "scripts/cinema2-assets/sources/psylo/mushrooms.glb",
     "scripts/cinema2-assets/sources/psylo/stylized_mushrooms.glb",
-    "scripts/cinema2-assets/sources/psylo/stylized_mushrooms_-_low_poly.glb"
+    "scripts/cinema2-assets/sources/psylo/stylized_mushrooms_-_low_poly.glb",
+    "src/assets/dvydrm_cloud_logo_clean_master.svg",
+    "src/assets/dvydrm_wordmark_clean_master.svg"
   ]
 }
