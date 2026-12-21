@@ -86,6 +86,9 @@ function runNextFrame(timestamp: number) {
 }
 
 beforeEach(() => {
+  // afterEach restores the global setup's stub too; keep storage available to async auth readers in every case.
+  const storage = new Map<string, string>()
+  vi.stubGlobal('localStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key), clear: () => storage.clear() })
   vi.stubGlobal('MediaRecorder', { isTypeSupported: (mime: string) => mime.startsWith('video/webm') })
   nextRafId = 1
   rafCallbacks = new Map()
@@ -413,6 +416,20 @@ describe('Headliner production workspace controls', () => {
     await act(async () => root.render(<HeadlinerPresetsPanel />))
     await act(async () => card()?.click())
     expect(useReactStore.getState().headlinerSettings.presetId).toBe('motion-echo')
+  })
+
+  it('selects PHANTOM and exposes its authored controls with manual head framing when tracking is off', async () => {
+    await act(async () => root.render(<HeadlinerPresetsPanel />))
+    await act(async () => container.querySelector<HTMLElement>('[data-headliner-preset-id="phantom"]')?.click())
+    expect(useReactStore.getState().headlinerSettings.presetId).toBe('phantom')
+    await act(async () => root.render(<HeadlinerDesignPanel />))
+    expect(container.querySelector('[data-headliner-design-preset="phantom"]')).not.toBeNull()
+    expect(container.textContent).toContain('Slice Separation')
+    expect(container.textContent).toContain('Highlight Color')
+    expect(container.textContent).not.toContain('Head Crop Size')
+    await act(async () => container.querySelector<HTMLElement>('#headliner-parameter-headTracking')?.click())
+    expect(container.textContent).toContain('Head Crop Size')
+    expect(useReactStore.getState().headlinerSettings.parameters.phantom.headTracking).toBe(false)
   })
 
   it('fills the four Design groups from the active preset, with Master Intensity and BPM Sync in Master Controls', async () => {

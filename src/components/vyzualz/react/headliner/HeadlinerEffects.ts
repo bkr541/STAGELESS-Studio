@@ -38,6 +38,7 @@ import { createDigitalSilhouetteProcessor, createPortalBodyProcessor } from './H
 import { createPosterizePulseProcessor, createXRayProcessor } from './HeadlinerToneEffects'
 import { createVirtualBackdropProcessor } from './HeadlinerBackdropEffect'
 import { createRgbGhostProcessor } from './HeadlinerTemporalEffects'
+import { createPhantomProcessor } from './HeadlinerPhantomEffect'
 
 export { HEADLINER_MAX_ECHOES, HEADLINER_SMEAR_DRAW_BUDGET, HEADLINER_WORK_MAX_WIDTH, hexToRgb, resolveHeadlinerWorkSize } from './HeadlinerEffectKit'
 export type { HeadlinerEffectProcessor, HeadlinerEffectRenderArgs } from './HeadlinerEffectKit'
@@ -593,6 +594,8 @@ export function createHeadlinerEffectProcessor(presetId: HeadlinerPresetId): Hea
       return createPosterizePulseProcessor()
     case 'virtual-backdrop':
       return createVirtualBackdropProcessor()
+    case 'phantom':
+      return createPhantomProcessor()
     case 'motion-echo':
     default:
       return new MotionEchoProcessor()

@@ -28,6 +28,7 @@ export type HeadlinerPresetId =
   | 'x-ray'
   | 'posterize-pulse'
   | 'virtual-backdrop'
+  | 'phantom'
 
 /** The four standard Design parent groups. */
 export type HeadlinerParameterGroup = 'master' | 'design' | 'effects' | 'palette'
@@ -1442,6 +1443,47 @@ const VIRTUAL_BACKDROP: HeadlinerPresetDefinition = {
   ],
 }
 
+const phantomSlider = (id: string, label: string, group: HeadlinerParameterGroup, min: number, max: number, value: number, description: string, step = 0.01): HeadlinerSliderParameter => ({
+  id, label, group, kind: 'slider', min, max, step, default: value, description,
+  format: step === 1 ? 'number' : 'percent',
+})
+
+const PHANTOM: HeadlinerPresetDefinition = {
+  id: 'phantom', name: 'PHANTOM', tone: '#91deff',
+  description: 'A giant icy portrait splits into floating horizontal bands, repeats its head above the performer, and scatters into digital fragments with the music.',
+  parameters: [
+    ...masterControls(),
+    phantomSlider('portraitZoom', 'Portrait Zoom', 'design', 0.5, 2, 1.25, 'Enlarges the live portrait around its position.'),
+    phantomSlider('portraitX', 'Portrait Horizontal Position', 'design', 0, 1, 0.46, 'Horizontal centre of the main portrait.'),
+    phantomSlider('portraitY', 'Portrait Vertical Position', 'design', 0, 1, 0.72, 'Vertical centre of the main portrait. Leave space above for the repeated head.'),
+    { id: 'isolation', label: 'Performer Isolation', kind: 'select', group: 'design', default: 'person', options: [
+      { value: 'person', label: 'Person Cut-out' }, { value: 'luminance', label: 'Dark Stage' },
+    ], description: 'Person Cut-out removes a busy room. Dark Stage suppresses shadows without tracking; it also supplies the look while the cut-out loads.' },
+    { id: 'headTracking', label: 'Follow Head', kind: 'toggle', group: 'design', default: true, description: 'Tracks the extra head, including room for hair and hats. Turn off to frame its source manually.' },
+    ...[
+      phantomSlider('headCropX', 'Head Crop Horizontal Position', 'design', 0, 1, 0.5, 'Horizontal centre of the head in the camera picture.'),
+      phantomSlider('headCropY', 'Head Crop Vertical Position', 'design', 0, 1, 0.23, 'Vertical centre of the head in the camera picture.'),
+      phantomSlider('headCropSize', 'Head Crop Size', 'design', 0.1, 0.7, 0.34, 'Height of the manual head crop; its width follows the picture aspect ratio.'),
+    ].map(parameter => ({ ...parameter, visibleWhen: { parameter: 'headTracking', equals: false } })),
+    phantomSlider('headRepeat', 'Head Repeat', 'design', 0, 1, 0.9, 'Opacity of the additional cropped head above the portrait.'),
+    phantomSlider('headX', 'Repeated Head Horizontal Position', 'design', 0, 1, 0.64, 'Horizontal centre of the additional head.'),
+    phantomSlider('headY', 'Repeated Head Vertical Position', 'design', 0, 1, 0.12, 'Vertical centre of the additional head.'),
+    phantomSlider('headScale', 'Repeated Head Scale', 'design', 0.5, 2, 1.2, 'Size of the additional head relative to the portrait head.'),
+    { id: 'autoPerformance', label: 'Auto Performance', kind: 'toggle', group: 'effects', default: true, description: 'Phrases portrait, split and fragment states over sixteen beats. Builds intensify fragmentation; the portrait then reconstructs.' },
+    phantomSlider('sliceCount', 'Slice Count', 'effects', 4, 20, 10, 'Number of broad horizontal sections.', 1),
+    phantomSlider('separation', 'Slice Separation', 'effects', 0, 1, 0.38, 'Opens uneven black gaps between sections.'),
+    phantomSlider('displacement', 'Slice Displacement', 'effects', 0, 1, 0.28, 'Moves sections sideways in smooth, coordinated poses.'),
+    phantomSlider('fragmentation', 'Fragmentation', 'effects', 0, 1, 0.08, 'Breaks the portrait into a bounded field of camera-coloured rectangles.'),
+    phantomSlider('accentStrength', 'Accent Strength', 'effects', 0, 1, 0.4, 'Adds a short highlight surge to the portrait on kicks, without full-screen flashes.'),
+    phantomSlider('glow', 'Glow', 'effects', 0, 1, 0.22, 'Soft light around the fragments, retaining the sharp image inside.'),
+    { id: 'shadowColor', label: 'Shadow Color', kind: 'color', group: 'palette', default: '#02030b' },
+    { id: 'midtoneColor', label: 'Midtone Color', kind: 'color', group: 'palette', default: '#3979c7' },
+    { id: 'highlightColor', label: 'Highlight Color', kind: 'color', group: 'palette', default: '#cbf8ff' },
+    phantomSlider('blackPoint', 'Black Point', 'palette', 0, 0.6, 0.12, 'Suppresses dark stage details while preserving bright facial features.'),
+    phantomSlider('contrast', 'Contrast', 'palette', 0, 1, 0.48, 'Shapes the blue midtones into crisp luminous highlights.'),
+  ],
+}
+
 export const HEADLINER_PRESETS: readonly HeadlinerPresetDefinition[] = Object.freeze([
   MOTION_ECHO,
   GHOST_TRAILS,
@@ -1464,6 +1506,7 @@ export const HEADLINER_PRESETS: readonly HeadlinerPresetDefinition[] = Object.fr
   X_RAY,
   POSTERIZE_PULSE,
   VIRTUAL_BACKDROP,
+  PHANTOM,
 ])
 
 export function getHeadlinerPreset(id: unknown): HeadlinerPresetDefinition {

@@ -65,4 +65,14 @@ describe('Headliner Stage 1 store and persistence contract', () => {
     }, 75)
     expect(corrupt.headlinerSettings).toEqual(DEFAULT_HEADLINER_SETTINGS)
   })
+
+  it('round-trips PHANTOM selection and authored values without retaining invalid controls', () => {
+    useReactStore.getState().setHeadlinerSettings({ presetId: 'phantom', parameters: {
+      phantom: { sliceCount: 14, headTracking: false, headCropY: 0.31, highlightColor: '#ffffff', bogus: 4 },
+    } })
+    const persisted = reactStorePartialize(useReactStore.getState()) as Record<string, unknown>
+    const restored = mergeReactStoreState(persisted, useReactStore.getState()).headlinerSettings
+    expect(restored.presetId).toBe('phantom')
+    expect(restored.parameters.phantom).toEqual({ sliceCount: 14, headTracking: false, headCropY: 0.31, highlightColor: '#ffffff' })
+  })
 })

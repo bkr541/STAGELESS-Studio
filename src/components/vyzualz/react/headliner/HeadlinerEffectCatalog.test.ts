@@ -29,7 +29,7 @@ describe('Headliner effect catalog', () => {
       'Motion Echo', 'Ghost Trails', 'Velocity Smear', 'Motion Melt', 'Freeze Ghost', 'Strobe Clone', 'Clone Spread', 'RGB Ghost', 'Face Warp', 'Face Echo',
       'Aura', 'Energy Outline', 'Outline Echo', 'Particle Body', 'Particle Shed',
       'Spark Skeleton', 'Digital Silhouette', 'Portal Body', 'X-Ray', 'Posterize Pulse',
-      'Virtual Backdrop',
+      'Virtual Backdrop', 'PHANTOM',
     ])
   })
 

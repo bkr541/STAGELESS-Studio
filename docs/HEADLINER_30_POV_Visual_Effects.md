@@ -689,3 +689,7 @@ Body tracking (`HeadlinerPoseTracking.ts`, used by Spark Skeleton): a MediaPipe 
 - **Posterize Pulse** quantises the picture to a number of bands per channel: Normal 16, Beat 8, Bass (kick) 4, Drop (downbeat) 2 by default. Each event snaps the count down and it recovers smoothly (exponentially in log2 of the band count); a build-up also pulls the resting level down. Original keeps camera colours; Tint and Gradient map the bands from dark to the chosen colours.
 
 Effects 21–30 are not started.
+
+### Additional composed scenes
+
+**PHANTOM** combines an icy live-camera portrait, displaced horizontal bands, an elevated cropped head and musically phrased rectangular fragmentation. It uses current camera frames, shared face/person tracking and HEADLINER timing; it does not implement the separate temporal Slice Delay or the full Databent DJ catalog entry. See [PHANTOM implementation and acceptance](headliner-phantom.md).
