@@ -31,7 +31,7 @@ Audio Intelligence supplies transport, musical events, tempo and bands; Visual D
 | Design / Pattern | Pattern / Pattern Change / Trigger | Authored score, runtime-only advancement on fresh selected event, eleven shared trigger options. |
 | Design / Signal | Rotation Rate / Chase Rate / Chase Depth | Original clip rate / light-phase rate / mask contrast. Zero holds the corresponding motion or removes chase contrast. |
 | Design / Signal | Signal Accent / Outer Markers | Accent color blend / marker brightness (zero hides markers). |
-| Design / Camera | Camera Mode / Camera Motion / Camera Speed | Front lock, shallow drift or dolly; hard motion off restores frontal view; speed controls the shared path clock. |
+| Design / Camera | Camera View / Camera Motion / Camera Speed | Front lock, shallow drift or dolly; hard motion off restores frontal view; speed controls the shared path clock. |
 | Effects | Bloom / Cinematic Finish | Shared HDR bloom intensity and final tone-mapping mix. |
 | Palette | Original Neon Tint / Signal Accent | Multiplicative source tint (white retains original) / traveling accent tint. |
 | Palette | Outer Markers / Dark Structure / Background | Independent perimeter emitter, plate material and background colors. |

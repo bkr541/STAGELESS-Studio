@@ -30,7 +30,7 @@ const parameters:readonly Cinema2ParameterManifest[]=[
   choice('pattern','Pattern','design','Pattern',1,'awakening',ARC_ANGEL_PATTERNS,'Choose a celestial performance program.'),
   toggle('pattern-change','Pattern Change','design','Pattern',2,false,'Advance on a fresh shared musical event.'),
   {...choice('trigger','Trigger','design','Pattern',3,'bar4',CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,'Select the shared event that advances patterns.'),visibleWhen:[{kind:'parameter-equals',parameterId:id('pattern-change'),value:true}]},
-  choice('camera-mode','Camera Mode','design','Camera',0,'celestial-orbit',[{value:'celestial-orbit',label:'Celestial Orbit'},{value:'divine-approach',label:'Divine Approach'},{value:'ascension',label:'Ascension'},{value:'cathedral-flythrough',label:'Cathedral Flythrough'},{value:'cinematic-impact',label:'Cinematic Impact'},{value:'manual',label:'Fixed Perspective'}],'Choose an authored camera route.'),
+  choice('camera-mode','Camera View','design','Camera',0,'celestial-orbit',[{value:'celestial-orbit',label:'Celestial Orbit'},{value:'divine-approach',label:'Divine Approach'},{value:'ascension',label:'Ascension'},{value:'cathedral-flythrough',label:'Cathedral Flythrough'},{value:'cinematic-impact',label:'Cinematic Impact'},{value:'manual',label:'Fixed Perspective'}],'Choose an authored camera route.'),
   slider('camera-speed','Camera Speed','design','Camera',3,1,0,2,'Speed of shared camera travel.',true),
   toggle('camera-motion','Camera Motion','design','Camera',1,true,'Authorize orbital drift and musical push/release.'),
   slider('camera-amount','Camera Amount','design','Camera',2,.9,0,1,'Controls the shared camera motion gain.'),

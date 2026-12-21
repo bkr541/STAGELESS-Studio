@@ -61,7 +61,7 @@ export function withCinema2ParallaxCipher(manifest: Readonly<Cinema2NativePreset
     toggle('patternChange', 'Pattern Change', 'design', false, 1, 'Pattern', 'Advances to the next Pattern each time the Trigger fires.'),
     { ...base, id: parallaxCipherParameterId('trigger'), label: 'Trigger', type: 'enum', defaultValue: 'bar4', options: CINEMA2_AFTERHOURS_TRIGGER_OPTIONS, designParentGroup: 'design', group: 'Pattern', order: 2,
       description: 'The musical event that advances the Pattern.', visibleWhen: [{ kind: 'parameter-equals', parameterId: parallaxCipherParameterId('patternChange'), value: true }] },
-    { ...base, id: parallaxCipherParameterId('cameraMode'), label: 'Camera Mode', type: 'enum', defaultValue: 'path', designParentGroup: 'design', group: 'Camera', order: 0,
+    { ...base, id: parallaxCipherParameterId('cameraMode'), label: 'Camera View', type: 'enum', defaultValue: 'path', designParentGroup: 'design', group: 'Camera', order: 0,
       options: [{ value: 'reveal', label: 'Reveal Hold' }, { value: 'path', label: 'Immersive Path' }, { value: 'manual', label: 'Manual View' }],
       description: 'Reveal Hold keeps the one sightline where the word reads. Immersive Path swings the view out and back through the corridor. Manual View lets you place the camera.' },
     { ...number('cameraSpeed', 'View Motion Speed', 'design', 1, 0, 2, 1, 'Camera', 'How fast the view travels along the path. With BPM Sync on it also follows the track tempo.'),

@@ -40,7 +40,7 @@ try {
  await set('cameraMode','manual');await set('logoMotion',true)
  for(const[width,height]of [[720,720],[540,960]]){await page.setViewportSize({width,height});await page.waitForTimeout(200);await page.screenshot({path:`${output}/aspect-${width}x${height}.png`})}
  await page.setViewportSize({width:1280,height:1000});await page.evaluate(()=>globalThis.bassSigilReview.inspector(true));await page.waitForTimeout(200)
- for(const label of ['Camera Mode','Camera Heading','Camera Elevation','Logo Motion','Logo Spin Rate','Logo Sway'])assert(await page.getByText(label,{exact:true}).count()>0,label)
+ for(const label of ['Camera View','Camera Heading','Camera Elevation','Logo Motion','Logo Spin Rate','Logo Sway'])assert(await page.getByText(label,{exact:true}).count()>0,label)
  await page.screenshot({path:`${output}/inspector.png`})
  const snap=await page.evaluate(()=>globalThis.bassSigilReview.snapshot());assert.equal(snap.modules.failedModuleCount,0);assert.equal(snap.render.failedPassCount,0);assert.deepEqual(errors,[])
  const resources=await page.evaluate(()=>globalThis.bassSigilReview.dispose());assert.equal(resources.activeLeaseCount,0);assert.equal(resources.activeSurfaceCount,0)

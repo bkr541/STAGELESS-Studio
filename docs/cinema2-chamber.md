@@ -25,7 +25,7 @@ The module hides each glowing mesh and draws per-element copies in its place (th
 - **Design → Emission:** Platform Ring, Floor Ticks, Corner Beacons, Arm Lamps, Core Lamp.
 - **Design → Device:** **Arm Motion** (how far the device's two arms swing and turn in the programs; Standby keeps them still) and **Kick Ripple** (how strongly each kick sends a ripple outward through the glowing elements).
 - **Design → Lights:** Floor Pool, Platform Glow, Device Glow, Window Spill, Rim Light, Ambient Fill, Reflections. Each starts at the preset's authored level.
-- **Design → Camera:** **Camera Mode** (Home View, the original fixed framing and the default; Interior Drift, a 40 second arc of about 26 degrees either way round the platform that runs at bpm / 120 of its speed with BPM Sync on; Manual View), View Motion Speed, Camera Heading (±60°), Camera Elevation (−10° to 40°), Camera Distance (6 to 9.4) and Field of View. A safety box keeps every view between the pillars' ring and the walls.
+- **Design → Camera:** **Camera View** (Home View, the original fixed framing and the default; Interior Drift, a 40 second arc of about 26 degrees either way round the platform that runs at bpm / 120 of its speed with BPM Sync on; Manual View), View Motion Speed, Camera Heading (±60°), Camera Elevation (−10° to 40°), Camera Distance (6 to 9.4) and Field of View. A safety box keeps every view between the pillars' ring and the walls.
 - **Effects:** Bloom, Exposure, Vignette.
 - **Palette:** Platform Ring, Floor Ticks, Corner Beacons, Arm Lamps, Core Lamp and Window Spill. The glow colors are stored so that the defaults reproduce the file's own emission exactly.
 

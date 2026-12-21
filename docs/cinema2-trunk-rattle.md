@@ -20,7 +20,7 @@ Regression coverage inspects the actual Three geometry/material tree, per-bank e
 |---|---|---|
 | Master Controls | Intensity (emission/spill), Music Reactivity (musical signal strength), BPM Sync (shared clock), Motion Safety (physical excursion and camera), Auto Performance, shared Quality | User-owned authorization; intensity receives shared mood scaling |
 | Design / Pattern | Pattern, Pattern Change, Trigger | Manual establishes base; effective Trigger advances it; Auto Performance may temporarily substitute charge/detonation; base resumes. The saved values are never written by automation. |
-| Design / Camera | Camera Mode (wide, approach, inspection, fixed), Camera Motion, Amount, Speed | Shared camera permission, limits and path; no native camera |
+| Design / Camera | Camera View (wide, approach, inspection, fixed), Camera Motion, Amount, Speed | Shared camera permission, limits and path; no native camera |
 | Design / Speaker Drivers | Woofer Excursion, Tweeter Excursion, Chassis Rattle, Animation Rate | User baseline plus music / mood; separate cone frequency channels |
 | Design / Signal Routing | Cable Flow, Ring Chase | Independent beat-phase travel speeds |
 | Effects / Lighting | Chassis, Ring, Cable, Selective Illumination, Flash Accents, Reflection | Independent emission and local spill; flash is a user safety limit, reflection is shared environment strength |

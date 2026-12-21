@@ -32,7 +32,7 @@ Each new section moves the panels to the next formation (scatter, banner, arch, 
 | Auto Performance (off) | Mood drives, automatic pattern cadence and, when enabled in System Settings, arrangement choreography |
 | Master Intensity (.75) | Every emitter and practical light |
 | BPM Sync (on), Music Reactivity (.65) | Beat clock; strength of band, rhythm and structural signals |
-| Camera View | Street Level (the reference framing), Street Approach, Lateral Track, Upward Reveal, Tag Close |
+| Camera View (Design > Camera) | Street Level (the reference framing), Street Approach, Lateral Track, Upward Reveal, Tag Close |
 | Camera Movement (.65), Zoom on Kick (off) | Shared camera rig |
 | Wave Speed (1) | How fast a hit travels |
 | Window Lighting (1), Warm Windows (.55) | Musical window light; steady apartment light |

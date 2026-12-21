@@ -131,8 +131,8 @@ describe('Inertia preset: elements and camera', () => {
   it('moves the camera: Sway by default, Orbit, or Locked on the original front view, with a speed that follows the tempo', () => {
     const camera = CINEMA2_INERTIA_PRESET_MANIFEST.cameras![0]!
     expect(camera.projection).toBe('orthographic'); expect(camera.orthographicHeight).toBe(2)
-    expect(control('Camera Mode')).toMatchObject({ type: 'enum', defaultValue: 'sway', group: 'Camera' })
-    expect(control('Camera Mode').options!.map(option => option.value)).toEqual(['sway', 'orbit', 'locked'])
+    expect(control('Camera View')).toMatchObject({ type: 'enum', defaultValue: 'sway', group: 'Camera' })
+    expect(control('Camera View').options!.map(option => option.value)).toEqual(['sway', 'orbit', 'locked'])
     expect(camera.rig).toMatchObject({ kind: 'path', loop: true })
     expect(Object.keys(camera.rigVariants!)).toEqual(['sway', 'orbit', 'locked'])
     expect(camera.rigVariants!['locked']).toEqual({ kind: 'static' })

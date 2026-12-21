@@ -70,7 +70,7 @@ const CINEMA2_PSYLO_AUTHORED_PRESET_MANIFEST:Readonly<Cinema2NativePresetManifes
       description: 'Advances the current program on a new shared musical event. Manual Pattern selection stays immediate and does not turn Pattern Change off.' },
     num('density', 'Forest Density', 1, 0, 1, 'Forest', 'design', 10),
     num('scale', 'Mushroom Scale', 1, .8, 1.1, 'Forest', 'design', 11),
-    { ...base, id: psyloParameterId('cameraMode'), label: 'Camera Mode', type: 'enum', defaultValue: 'travel', options: PSYLO_CAMERA_MODES, designParentGroup: 'design', group: 'Camera', order: 20 },
+    { ...base, id: psyloParameterId('cameraMode'), label: 'Camera View', type: 'enum', defaultValue: 'travel', options: PSYLO_CAMERA_MODES, designParentGroup: 'design', group: 'Camera', order: 20 },
     toggle('cameraMotion', 'Camera Motion', true, 'Camera', 'design', 21),
     num('cameraSpeed', 'Camera Speed', 1, 0, 2, 'Camera', 'design', 22),
     num('fov', 'Field of View', 58, 45, 75, 'Camera', 'design', 23),

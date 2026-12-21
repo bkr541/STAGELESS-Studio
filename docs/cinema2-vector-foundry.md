@@ -73,7 +73,8 @@ A build leans the camera forward and a drop pulls it back. **Camera Movement** (
 | Master Intensity (.75) | Cell, spill, strip and rail output |
 | BPM Sync (on) | Beat clock for wave travel, pattern timing and camera tempo |
 | Music Reactivity (.65) | Strength of every band, rhythm and structural signal |
-| Camera Movement (.35), Camera View, Zoom on Kick (off) | Shared camera rig (see Camera) |
+| Camera Movement (.35), Zoom on Kick (off) | Shared camera rig (see Camera) |
+| Camera View (Design > Camera) | Foundry Flight, Reference Hero, Keel Run, Center Bore |
 | Cell Stroke (1 m, 0–1.75) | Actuator travel; each bay takes its own share |
 | Wave Length (.55) | Spacing of wave fronts |
 | Phase Offset (.5) | Right bank's lag behind the left |

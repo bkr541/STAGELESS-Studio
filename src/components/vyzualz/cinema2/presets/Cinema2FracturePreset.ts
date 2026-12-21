@@ -34,7 +34,7 @@ const parameters:readonly Cinema2ParameterManifest[]=[
  choice('pattern','Pattern','design','Pattern',1,'suspension',FRACTURE_PATTERNS,'Select a native fracture program.'),
  toggle('pattern-change','Pattern Change','design','Pattern',2,false,'Advance on a shared musical event.'),
  {...choice('trigger','Trigger','design','Pattern',3,'bar4',CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,'Select the event that advances patterns.'),visibleWhen:[{kind:'parameter-equals',parameterId:id('pattern-change'),value:true}]},
- choice('camera-mode','Camera Mode','design','Camera',0,'orbit',[{value:'orbit',label:'Orbit 360'},{value:'static',label:'Front View'},{value:'manual',label:'Manual Orbit'}],'Travel all the way around the fracture volume, hold a front view, or place the camera manually.'),
+ choice('camera-mode','Camera View','design','Camera',0,'orbit',[{value:'orbit',label:'Orbit 360'},{value:'static',label:'Front View'},{value:'manual',label:'Manual Orbit'}],'Travel all the way around the fracture volume, hold a front view, or place the camera manually.'),
  toggle('camera-motion','Camera Motion','design','Camera',1,true,'Authorize orbit travel and musical camera motion.'),
  slider('camera-amount','Camera Amount','design','Camera',2,0.55,0,1,'Strength of camera motion and musical lens accents.',false,0.01),
  slider('camera-speed','Orbit Speed','design','Camera',3,1,0,2,'Speed of the shared tempo-aware camera orbit.'),

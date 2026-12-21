@@ -77,7 +77,7 @@ Two independently moving real spotlights illuminate the animated lattice and arc
 | design | `relic-light-distance` | Projection Distance | 5.8 | 4.8–7.8 / 0.05 | Move the two light sources closer to enlarge the wall projections. |
 | design | `relic-projection-speed` | Projection Speed | 0.5 | 0–1.2 / 0.01 | Speed of the shadow-casting fixtures around the sculpture. |
 | design | `relic-shadow-softness` | Shadow Softness | 1 | 0–3 / 0.05 | Filter radius of the real geometry shadow maps. |
-| design | `relic-camera-mode` | Camera Mode | "director" | enum | Select cinematic reveal, horizontal orbit, macro or locked composition. |
+| design | `relic-camera-mode` | Camera View | "director" | enum | Select cinematic reveal, horizontal orbit, macro or locked composition. |
 | design | `relic-camera-motion` | Camera Motion | true | boolean | Hard permission for camera travel. |
 | design | `relic-camera-speed` | Camera Speed | 0.72 | 0–1.4 / 0.01 | Rate of the shared cinematic path. |
 | design | `relic-camera-amount` | Camera Motion Intensity | 0.9 | 0–1 / 0.01 | Scale of the shared camera motion. |

@@ -72,3 +72,5 @@ that recolor every look; accents take the Burst Core color.
 
 Not yet run: real tracks or live input, the Source tab typed into by hand, Electron fullscreen, cast and recording, low-tier
 hardware, narrow aspect ratios, a production build and the installer asset check.
+
+**Camera View** lives in Design > Camera (Front On, Three-Quarter, Low Angle, Swing, Push In). Camera Movement and Zoom on Kick stay in Master Controls.

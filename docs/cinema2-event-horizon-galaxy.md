@@ -17,7 +17,7 @@ The stars read the module channels the shared choreography rules already write (
 
 ## Camera
 
-Camera Mode (Design > Camera) selects one of three rigs; Camera Speed, Field of View, and (for Orbit) Orbit Radius and Heading are bound to the camera.
+Camera View (Design > Camera) selects one of three rigs; Camera Speed, Field of View, and (for Orbit) Orbit Radius and Heading are bound to the camera.
 
 - **Orbit**: the original close orbit of the black hole.
 - **Fly Through**: a 96 s looping spline flight weaving through the bulge and across the disk, two close passes by the black hole, looking ahead and in toward the core.

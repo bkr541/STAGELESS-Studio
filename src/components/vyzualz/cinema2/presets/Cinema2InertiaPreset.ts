@@ -99,7 +99,7 @@ const parameters: Cinema2ParameterManifest[] = [
     ...primary, id: inertiaParameterId(key), label, type: 'float', min: 0, max: 1, defaultValue: value, step: 0.01, description,
     designParentGroup: 'design', group, order: i,
   })),
-  { ...primary, id: inertiaParameterId('camera-mode'), label: 'Camera Mode', type: 'enum', defaultValue: 'sway', options: CAMERA_MODES,
+  { ...primary, id: inertiaParameterId('camera-mode'), label: 'Camera View', type: 'enum', defaultValue: 'sway', options: CAMERA_MODES,
     description: 'Sway drifts slowly round the sculpture, Orbit turns steadily round it, and Locked keeps the original fixed front view.',
     group: 'Camera', designParentGroup: 'design', order: 0 },
   { ...primary, id: inertiaParameterId('camera-speed'), label: 'Camera Speed', type: 'float', defaultValue: 1, min: 0, max: 2, step: 0.01,

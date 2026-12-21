@@ -37,7 +37,7 @@ const parameters: readonly Cinema2ParameterManifest[] = [
     slider('moon-light', 'Moon Light', 'design', 'System', 3, .12, 0, 1.5, 'Restrained illumination on the original textured moons.'),
     { ...slider('star-count', 'Star Count', 'design', 'Stars', 1, 0, 0, 512, 'Optional depth stars. Off by default for the reference’s black-space composition; quality caps apply.', true, 1), type: 'integer' },
     slider('star-drift', 'Star Drift', 'design', 'Stars', 2, .5, 0, 1, 'Slow rotation of the surrounding star field.'),
-    choice('camera-mode', 'Camera Mode', 'design', 'Camera', 1, 'home', [{ value: 'home', label: 'Home' }, { value: 'orbit', label: 'Orbit' }, { value: 'manual', label: 'Manual' }], 'Home makes a slow crescent pass; Orbit reveals the ring through a wider parallax arc; Manual uses the position controls.'),
+    choice('camera-mode', 'Camera View', 'design', 'Camera', 1, 'home', [{ value: 'home', label: 'Home' }, { value: 'orbit', label: 'Orbit' }, { value: 'manual', label: 'Manual' }], 'Home makes a slow crescent pass; Orbit reveals the ring through a wider parallax arc; Manual uses the position controls.'),
     toggle('camera-motion', 'Camera Motion', 'design', 'Camera', 2, true, 'Permission for shared camera motion.'),
     slider('camera-amount', 'Camera Amount', 'design', 'Camera', 3, .5, 0, 1, 'Shared camera travel amount; zero holds the view.'),
     slider('camera-distance', 'Distance', 'design', 'Camera', 4, 1.32, 1.25, 12, 'Manual camera distance; the close reference view prioritizes the planet and ring.', true),

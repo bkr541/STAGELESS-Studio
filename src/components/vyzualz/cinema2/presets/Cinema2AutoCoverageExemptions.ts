@@ -177,6 +177,7 @@ export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Reco
     'ion-field-key-light': 'Authored key light; Auto Performance moves rim, fog and arcs instead.',
     'ion-field-under-light': 'Authored underlight; never modulated.',
   }),
+  crossbault: Object.freeze(Object.fromEntries(['reactivity','model-scale','model-x','model-y','etch-depth','shell-clearance','camera-heading','camera-elevation'].map(key=>[`crossbault-${key}`, 'User-owned stationary front etching, fit, clearance or camera base; never automatically modulated.']))),
   exoskeleton: Object.freeze({
     'exoskeleton-reactivity': 'User-owned fit, alignment or modulation authority; never changed by Auto Performance.',
     'exoskeleton-model-scale': 'User-owned fit, alignment or modulation authority; never changed by Auto Performance.',

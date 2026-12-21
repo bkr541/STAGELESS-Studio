@@ -17,7 +17,7 @@ const PARAMETERS: readonly Cinema2ParameterManifest[] = [
     inGroup('Pattern', choice('pattern','Pattern',HEADCASE_PATTERNS,'containment',0), 0),
     { ...base,id:headcaseParameterId('patternChange'),label:'Pattern Change',type:'boolean',defaultValue:false,designParentGroup:'design',group:'Pattern',order:1 },
     { ...base,id:headcaseParameterId('trigger'),label:'Trigger',type:'enum',defaultValue:'bar4',options:CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,designParentGroup:'design',group:'Pattern',order:2 },
-    inGroup('Camera', choice('cameraMode','Camera Composition',['hero','three-quarter','eyes','side','low','nucleus','wide','approach','manual'],'three-quarter',9), 4),
+    inGroup('Camera', choice('cameraMode','Camera View',['hero','three-quarter','eyes','side','low','nucleus','wide','approach','manual'],'three-quarter',9), 4),
     inGroup('Camera', number('cameraSpeed','Camera Motion',.4,0,2,'design',10), 5),
     number('speed', 'Animation Speed', .7, 0, 2, 'master-controls', 1), inGroup('Fragments', number('spread', 'Fragment Spread', 1.08, .6, 2, 'design', 0), 0), inGroup('Fragments', number('fragmentMotion', 'Fragment Motion', 1, 0, 2, 'design', 1), 1), inGroup('Material', number('roughness', 'Metal Roughness', .25, .1, .7, 'design', 2), 2), inGroup('Material', number('reflection', 'Reflection Intensity', .9, 0, 3, 'design', 3), 3),
     inGroup('Camera', number('cameraDistance', 'Camera Distance', 7, 6, 24, 'design', 4), 6), inGroup('Camera', number('cameraHeading', 'Camera Heading', 12, -180, 180, 'design', 5), 7), inGroup('Camera', number('cameraElevation', 'Camera Elevation', 4, -45, 60, 'design', 6), 8), inGroup('Camera', number('cameraFov', 'Field of View', 38, 28, 65, 'design', 7), 9),

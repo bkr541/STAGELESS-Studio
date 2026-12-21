@@ -52,7 +52,7 @@ export const GLYPH_SPHERE_PARAMETERS: readonly Cinema2ParameterManifest[] = [
   number('tickLighting', 'Index Ticks', 'design', 1, 0, 1.5, 2, 'Frames', 'The ruled ticks along each frame. A bright pulse circles each ring with the beat.'),
   number('jointLighting', 'Joint Lights', 'design', 1, 0, 1.5, 3, 'Frames', 'The vertical clamp bars and the beacons at the long ticks.'),
   {
-    ...base, id: glyphSphereParameterId('cameraMode'), label: 'Camera Mode', type: 'enum', defaultValue: 'omnidirectional', designParentGroup: 'design', group: 'Camera', order: 0,
+    ...base, id: glyphSphereParameterId('cameraMode'), label: 'Camera View', type: 'enum', defaultValue: 'omnidirectional', designParentGroup: 'design', group: 'Camera', order: 0,
     options: [{ value: 'manual', label: 'Manual Orbit' }, { value: 'horizontal', label: 'Horizontal Orbit' }, { value: 'omnidirectional', label: 'Omnidirectional Orbit' }],
   },
   toggle('cameraMotion', 'Camera Motion', 'design', true, 1, 'Camera'),

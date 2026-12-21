@@ -46,7 +46,7 @@ const parameters: readonly Cinema2ParameterManifest[] = [
   slider('recoil', 'Cannon Recoil', 'design', 'Weapons', 2, .6, 0, 1, 'Kick of the twin cannon barrels (upper on the bar, lower two beats later).'),
   slider('weapon-aim', 'Weapon Tracking', 'design', 'Weapons', 3, 1, 0, 1, 'Physical gun-mount tracking; zero keeps the authored outward gun angles.'),
   toggle('main-lasers', 'Main Lasers', 'design', 'Weapons', 4, true, 'Allow the main guns to fire on musical kick, snare and downbeat accents.'),
-  choice('camera-mode', 'Camera Mode', 'design', 'Camera', 1, 'orbit', [{ value: 'orbit', label: 'Orbit' }, { value: 'home', label: 'Front' }, { value: 'manual', label: 'Manual' }], 'Circle the complete 3D flight bay, hold the original front view, or choose a manual orbit angle.'),
+  choice('camera-mode', 'Camera View', 'design', 'Camera', 1, 'orbit', [{ value: 'orbit', label: 'Orbit' }, { value: 'home', label: 'Front' }, { value: 'manual', label: 'Manual' }], 'Circle the complete 3D flight bay, hold the original front view, or choose a manual orbit angle.'),
   slider('camera-distance', 'Distance', 'design', 'Camera', 4, 9.2, 7.5, 14, 'Manual orbit distance around the complete formation.', true),
   slider('camera-heading', 'Heading', 'design', 'Camera', 5, 0, -180, 180, 'Manual world-space heading.', true),
   slider('camera-elevation', 'Elevation', 'design', 'Camera', 6, 10, -5, 35, 'Manual elevation above the docking pads.', true),

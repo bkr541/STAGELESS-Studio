@@ -25,7 +25,7 @@ Source files: `presets/Cinema2ThunderGodPreset.ts`, `modules/Cinema2ThunderGodNa
 | Master Intensity (.75) | Lightning, channel, ring and light output |
 | BPM Sync (on) | Beat clock for strikes, pattern timing and camera tempo |
 | Music Reactivity (.65) | Strength of every band, rhythm and structural signal |
-| Camera View | Sanctuary Front, Ascension Low, Sigil Close, Altar Reveal, Reverse Storm, Ring Orbit |
+| Camera View (Design > Camera) | Sanctuary Front, Ascension Low, Sigil Close, Altar Reveal, Reverse Storm, Ring Orbit |
 | Camera Movement (.65), Zoom on Kick (off) | Shared camera rig |
 | Lightning (1) | Bolt brightness and the light they cast; 0 hides them |
 | Strike Rate (1, .25–2) | How often a bolt finds a new path |

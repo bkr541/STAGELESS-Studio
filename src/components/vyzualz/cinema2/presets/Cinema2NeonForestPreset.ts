@@ -72,7 +72,7 @@ const CINEMA2_NEON_FOREST_AUTHORED_PRESET_MANIFEST:Readonly<Cinema2NativePresetM
     num('scale', 'Crystal Scale', 1, .8, 1.1, 'Forest', 'design', 11),
     num('portalSize', 'Portal Size', 1, .65, 1.35, 'Forest', 'design', 12),
     toggle('portalMotion', 'Portal Motion', true, 'Forest', 'design', 13),
-    { ...base, id: neonForestParameterId('cameraMode'), label: 'Camera Mode', type: 'enum', defaultValue: 'travel', options: NEON_FOREST_CAMERA_MODES, designParentGroup: 'design', group: 'Camera', order: 20 },
+    { ...base, id: neonForestParameterId('cameraMode'), label: 'Camera View', type: 'enum', defaultValue: 'travel', options: NEON_FOREST_CAMERA_MODES, designParentGroup: 'design', group: 'Camera', order: 20 },
     toggle('cameraMotion', 'Camera Motion', true, 'Camera', 'design', 21),
     num('cameraSpeed', 'Camera Speed', 1, 0, 2, 'Camera', 'design', 22),
     num('fov', 'Field of View', 58, 45, 75, 'Camera', 'design', 23),

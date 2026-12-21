@@ -70,7 +70,7 @@ const PARAMETERS: readonly Cinema2ParameterManifest[] = [
   number('fill', 'Ambient Fill', 'design', LIGHTS.fill, 0, .2, 5, 'Lights', 'The faint overall fill.', .005),
   number('modelLight', 'Model Light', 'design', LIGHTS.modelLight, 0, 1.5, 7, 'Lights', 'The soft light on the chosen model. Original uses neutral white; Scene Integrated uses the chamber’s cool light. The empty chamber is unchanged.', .005),
   number('reflections', 'Reflections', 'design', .015, 0, .1, 6, 'Lights', 'How strongly the chamber and Scene Integrated models reflect the environment. Original models retain the shared neutral studio reflections.', .001),
-  { ...base, id: cameraMode, label: 'Camera Mode', type: 'enum', defaultValue: 'home', designParentGroup: 'design', group: 'Camera', order: 0,
+  { ...base, id: cameraMode, label: 'Camera View', type: 'enum', defaultValue: 'home', designParentGroup: 'design', group: 'Camera', order: 0,
     options: [{ value: 'home', label: 'Home View' }, { value: 'drift', label: 'Interior Drift' }, { value: 'manual', label: 'Manual View' }],
     description: 'Home View is the fixed framing. Interior Drift swings slowly round the platform. Manual View lets you place the camera.' },
   { ...number('cameraSpeed', 'View Motion Speed', 'design', 1, 0, 2, 1, 'Camera', 'How fast the view drifts. With BPM Sync on it also follows the track tempo.'), visibleWhen: when('drift') },

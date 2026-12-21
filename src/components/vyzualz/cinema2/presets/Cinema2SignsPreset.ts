@@ -31,7 +31,7 @@ const parameters: readonly Cinema2ParameterManifest[] = [
   { ...base, id: pid('pattern'), label: 'Pattern', type: 'enum', defaultValue: SIGNS_DEFAULT_PATTERN, options: SIGNS_PATTERN_OPTIONS, designParentGroup: 'design', group: 'Pattern', order: 0 },
   toggle('patternChange', 'Pattern Change', 'design', false, 1, 'Pattern'),
   { ...base, id: pid('trigger'), label: 'Trigger', type: 'enum', defaultValue: 'bar4', options: CINEMA2_AFTERHOURS_TRIGGER_OPTIONS, designParentGroup: 'design', group: 'Pattern', order: 2, visibleWhen: [{ kind: 'parameter-equals', parameterId: pid('patternChange'), value: true }] },
-  { ...base, id: pid('cameraMode'), label: 'Camera Mode', type: 'enum', defaultValue: 'drift', options: [{ value: 'static', label: 'Front Lock' }, { value: 'drift', label: 'Signal Drift' }, { value: 'dolly', label: 'Slow Push' }], designParentGroup: 'design', group: 'Camera', order: 0 },
+  { ...base, id: pid('cameraMode'), label: 'Camera View', type: 'enum', defaultValue: 'drift', options: [{ value: 'static', label: 'Front Lock' }, { value: 'drift', label: 'Signal Drift' }, { value: 'dolly', label: 'Slow Push' }], designParentGroup: 'design', group: 'Camera', order: 0 },
   toggle('cameraMotion', 'Camera Motion', 'design', true, 1, 'Camera'),
   scalar('cameraSpeed', 'Camera Speed', 'design', .65, 0, 2, 2, 'Camera'),
   ...Object.entries(SIGNS_PALETTE).map(([key, value], order): Cinema2ParameterManifest => ({ ...base, id: pid(key), label: SIGNS_PALETTE_LABELS[key as keyof typeof SIGNS_PALETTE], type: 'color', defaultValue: value, designParentGroup: 'palette', order })),

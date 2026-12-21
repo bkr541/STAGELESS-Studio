@@ -79,7 +79,7 @@ describe('CHAMBER controls', () => {
     expect(byLabel('Trigger')).toMatchObject({ type: 'enum', group: 'Pattern', visibleWhen: [expect.objectContaining({ parameterId: chamberParameterId('patternChange'), value: true })] })
     for (const label of ['Platform Ring', 'Floor Ticks', 'Corner Beacons', 'Arm Lamps', 'Core Lamp']) expect(manifest.parameters!.find(p => p.label === label && p.group === 'Emission'), label).toBeTruthy()
     for (const label of ['Floor Pool', 'Platform Glow', 'Device Glow', 'Window Spill', 'Rim Light', 'Ambient Fill', 'Reflections']) expect(manifest.parameters!.find(p => p.label === label && p.group === 'Lights'), label).toBeTruthy()
-    expect(['Camera Mode', 'View Motion Speed', 'Camera Heading', 'Camera Elevation', 'Camera Distance', 'Field of View'].map(label => byLabel(label).group)).toEqual(Array(6).fill('Camera'))
+    expect(['Camera View', 'View Motion Speed', 'Camera Heading', 'Camera Elevation', 'Camera Distance', 'Field of View'].map(label => byLabel(label).group)).toEqual(Array(6).fill('Camera'))
     expect(['Bloom', 'Exposure', 'Vignette'].map(label => byLabel(label).designParentGroup)).toEqual(['effects', 'effects', 'effects'])
     expect(manifest.parameters!.filter(p => p.type === 'color' && p.designParentGroup === 'palette').length).toBeGreaterThanOrEqual(4)
   })

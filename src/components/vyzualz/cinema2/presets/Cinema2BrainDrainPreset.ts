@@ -43,7 +43,7 @@ const parameters:readonly Cinema2ParameterManifest[]=[
  slider('eye-light','Eye Light','design','Energy Systems',2,.7,0,1,'Head-mounted optical source.'),
  slider('ring-light','Ring Light','design','Energy Systems',3,.6,0,1,'Rear ring illumination and traveling program.'),
  slider('packet-energy','Packet Energy','design','Energy Systems',4,.7,0,1,'Light packets traveling on cable geometry.'),
- choice('camera-shot','Camera Shot','design','Camera',0,'music-directed',BRAIN_DRAIN_CAMERA_SHOTS,'Music Directed frames vocals, builds, grooves and drops using Audio Intelligence; the other shots provide manual view selection.'),
+ choice('camera-shot','Camera View','design','Camera',0,'music-directed',BRAIN_DRAIN_CAMERA_SHOTS,'Music Directed frames vocals, builds, grooves and drops using Audio Intelligence; the other shots provide manual view selection.'),
  toggle('camera-motion','Camera Motion','design','Camera',1,true,'Authorize constrained shared parallax and musical accents.'),
  slider('camera-amount','Camera Amount','design','Camera',2,1,0,1,'Strength of the shared camera movement and musical shots.'),
  slider('light-spill','Light Spill','effects','Selective Lighting',1,.6,0,1,'Actual source-light contribution near the core and head.'),

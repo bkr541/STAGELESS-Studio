@@ -74,7 +74,7 @@ Two independently moving real spotlights illuminate the animated lattice and arc
 | design | `seraph-light-distance` | Projection Distance | 5.8 | 4.8–7.8 / 0.05 | Move the two light sources closer to enlarge the wall projections. |
 | design | `seraph-projection-speed` | Projection Speed | 0.5 | 0–1.2 / 0.01 | Speed of the shadow-casting fixtures around the sculpture. |
 | design | `seraph-shadow-softness` | Shadow Softness | 1 | 0–3 / 0.05 | Filter radius of the real geometry shadow maps. |
-| design | `seraph-camera-mode` | Camera Mode | "director" | enum | Select cinematic reveal, horizontal orbit, macro or locked composition. |
+| design | `seraph-camera-mode` | Camera View | "director" | enum | Select cinematic reveal, horizontal orbit, macro or locked composition. |
 | design | `seraph-camera-motion` | Camera Motion | true | boolean | Hard permission for camera travel. |
 | design | `seraph-camera-speed` | Camera Speed | 0.72 | 0–1.4 / 0.01 | Rate of the shared cinematic path. |
 | design | `seraph-camera-amount` | Camera Motion Intensity | 0.9 | 0–1 / 0.01 | Scale of the shared camera motion. |

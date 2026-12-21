@@ -157,7 +157,7 @@ const parameters:readonly Cinema2ParameterManifest[]=[
   scalar('lightDistance','Projection Distance','Move the two light sources closer to enlarge the wall projections.',5.4,4.1,6.8,.05,'design','Shadows',2),
   scalar('projectionSpeed','Projection Speed','Speed of the shadow-casting fixtures around the organism.',.6,0,1.2,.01,'design','Shadows',3),
   scalar('shadowSoftness','Shadow Softness','Filter radius of the real geometry shadow maps.',1,0,3,.05,'design','Shadows',4),
-  choice('cameraMode','Camera Mode','Select cinematic reveal, horizontal orbit, macro or locked composition.','director',[{value:'director',label:'Cinematic Reveal'},{value:'orbit',label:'Orbit'},{value:'macro',label:'Macro Fly-through'},{value:'manual',label:'Wide Hold'}],'design','Camera',1),
+  choice('cameraMode','Camera View','Select cinematic reveal, horizontal orbit, macro or locked composition.','director',[{value:'director',label:'Cinematic Reveal'},{value:'orbit',label:'Orbit'},{value:'macro',label:'Macro Fly-through'},{value:'manual',label:'Wide Hold'}],'design','Camera',1),
   toggle('cameraMotion','Camera Motion','Hard permission for camera travel.',true,'design','Camera',2),
   scalar('cameraSpeed','Camera Speed','Rate of the shared cinematic path.',.72,0,1.4,.01,'design','Camera',3),
   scalar('cameraAmount','Camera Motion Intensity','Scale of the shared camera motion.',.9,0,1,.01,'design','Camera',4),

@@ -49,11 +49,12 @@ describe('Cinema 2.0 CANOPY preset', () => {
       expect(labels('master-controls')).toEqual(['Output: Master Intensity', 'Timing: BPM Sync', 'Performance: Auto Performance'])
       expect(labels('design')).toEqual([
         'Pattern: Pattern', 'Pattern: Pattern Change', 'Pattern: Trigger',
+        'Camera: Camera View', 'Camera: Camera Motion',
         'Structure: Aperture Size', 'Structure: Vault Depth',
         'Motion: Chase Amount', 'Motion: Chase Speed', 'Motion: Chase Contrast', 'Motion: Symmetry', 'Motion: Transition Smoothness',
         'Screen Media: Media Fit', 'Screen Media: Pool Trigger',
       ])
-      expect(labels('effects')).toEqual(['Lighting: Idle Glow', 'Lighting: Accent Strength', 'Lighting: Bloom Amount', 'Lighting: Environmental Light Spill', 'Camera: Camera Flight', 'Camera: Camera Motion'])
+      expect(labels('effects')).toEqual(['Lighting: Idle Glow', 'Lighting: Accent Strength', 'Lighting: Bloom Amount', 'Lighting: Environmental Light Spill'])
       expect(labels('palette')).toEqual(['Roles: Environment', 'Roles: Primary Lighting', 'Roles: Secondary Lighting', 'Roles: Accent Lighting', 'Roles: Architectural Steel'])
     })
   })

@@ -1,0 +1,103 @@
+import { CINEMA2_NATIVE_PRESET_SCHEMA_ID, CINEMA2_NATIVE_PRESET_SCHEMA_VERSION, cinema2NamespacedId, cinema2Ref, cinema2StableId, type Cinema2CameraId, type Cinema2ChoreographyActionId, type Cinema2ChoreographyContinuousSourcePath, type Cinema2ChoreographyRuleId, type Cinema2ChoreographyRuleManifest, type Cinema2DesignParentGroup, type Cinema2EffectId, type Cinema2LayerId, type Cinema2LightId, type Cinema2ModuleId, type Cinema2NativePresetManifest, type Cinema2ParameterId, type Cinema2ParameterManifest, type Cinema2PresetId, type Cinema2RenderPassId, type Cinema2RenderSlotId, type Cinema2RenderTargetId, type Cinema2SceneNodeId } from '../contracts/Cinema2NativePresetManifest'
+import { CINEMA2_HDR_BLOOM_EFFECT_TYPE_ID } from '../effects/Cinema2HdrBloomEffect'
+import { CINEMA2_CINEMATIC_FINISH_EFFECT_TYPE_ID } from '../effects/Cinema2CinematicFinishEffect'
+import { CINEMA2_VOLUMETRIC_ATMOSPHERE_EFFECT_TYPE_ID } from '../effects/Cinema2VolumetricAtmosphereEffect'
+import { createCinema2UserModelParameter } from '../model/Cinema2UserModelBaseEnvironment'
+import { CINEMA2_CROSSBAULT_MODULE_TYPE_ID, CROSSBAULT_PALETTE, CROSSBAULT_PATTERNS } from '../modules/crossbault/CrossbaultGeometry'
+import { CINEMA2_QUALITY_MODE_PARAMETER } from '../parameters/Cinema2PerformanceParameters'
+import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from './Cinema2AfterhoursPreset'
+import { cinema2AutoTargets } from './Cinema2AutoPerformanceAuthoring'
+import { withCinema2MoodDrives } from './Cinema2MoodConductorAuthoring'
+
+export const CINEMA2_CROSSBAULT_PRESET_ID=cinema2NamespacedId<Cinema2PresetId>('drmvyz.cinema2.crossbault')
+const id=(name:string)=>cinema2StableId<Cinema2ParameterId>(`crossbault-${name}`)
+const bind=(name:string)=>cinema2Ref(id(name))
+const moduleId=cinema2StableId<Cinema2ModuleId>('crossbault-machine')
+const root=cinema2StableId<Cinema2SceneNodeId>('crossbault-root'), node=cinema2StableId<Cinema2SceneNodeId>('crossbault-bay')
+const layer=cinema2StableId<Cinema2LayerId>('crossbault-world'), camera=cinema2StableId<Cinema2CameraId>('crossbault-camera')
+const effectId=(name:string)=>cinema2StableId<Cinema2EffectId>(`crossbault-${name}`)
+const bloom=effectId('bloom'), atmosphere=effectId('atmosphere'), finish=effectId('finish')
+const base=(name:string,label:string,parent:Cinema2DesignParentGroup,group:string,order:number,description:string)=>({id:id(name),label,description,section:'Design' as const,designParentGroup:parent,group,order,exposure:'primary' as const,persistence:'preset' as const,reset:'authored-default' as const})
+const slider=(name:string,label:string,parent:Cinema2DesignParentGroup,group:string,order:number,defaultValue:number,min:number,max:number,description:string,manual=false,step=.01):Cinema2ParameterManifest=>({...base(name,label,parent,group,order,description),type:'float',defaultValue,min,max,step,modulatable:!manual,choreographable:!manual})
+const toggle=(name:string,label:string,parent:Cinema2DesignParentGroup,group:string,order:number,defaultValue:boolean,description:string):Cinema2ParameterManifest=>({...base(name,label,parent,group,order,description),type:'boolean',defaultValue})
+const choice=(name:string,label:string,parent:Cinema2DesignParentGroup,group:string,order:number,defaultValue:string,options:readonly {value:string;label:string}[],description:string):Cinema2ParameterManifest=>({...base(name,label,parent,group,order,description),type:'enum',defaultValue,options})
+const parameters:readonly Cinema2ParameterManifest[]=[
+  CINEMA2_QUALITY_MODE_PARAMETER,
+  toggle('auto-performance','Auto Performance','master-controls','Playback',1,false,'Use shared musical mood and pattern authority.'),
+  toggle('bpm-sync','BPM Sync','master-controls','Playback',2,true,'Synchronize to the shared clock when enabled by the Audio Dock.'),
+  slider('intensity','Master Intensity','master-controls','Playback',3,.75,0,1,'Scales routed energy and impact.'),
+  slider('reactivity','Music Reactivity','master-controls','Playback',4,.70,0,1,'Strength of musical modulation.',true),
+  choice('motion-safety','Motion Safety','master-controls','Playback',5,'full',[{value:'full',label:'Full Motion'},{value:'reduced',label:'Reduced Motion'},{value:'lockoff',label:'Lock Off'}],'Bounds or freezes mechanical and camera motion.'),
+  slider('motion-amount','Motion Amount','master-controls','Playback',6,.55,0,1,'Mechanical pattern and musical movement amplitude.'),
+  choice('pattern','Pattern','design','Pattern',1,'docked',CROSSBAULT_PATTERNS,'Select an authored mechanical program.'),
+  toggle('pattern-change','Pattern Change','design','Pattern',2,false,'Advance on a fresh shared musical event.'),
+  {...choice('trigger','Trigger','design','Pattern',3,'bar4',CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,'Select the event that advances patterns.'),visibleWhen:[{kind:'parameter-equals',parameterId:id('pattern-change'),value:true}]},
+  toggle('camera-motion','Camera Motion','design','Camera',1,true,'Authorize bounded perspective drift.'),
+  slider('camera-amount','Camera Amount','design','Camera',2,.35,0,1,'Amplitude of camera drift.'),
+  {...createCinema2UserModelParameter(id('model')),exposure:'hidden'},
+  toggle('model-visible','Model Visible','design','Centerpiece',1,true,'Hard visibility permission for the hero.'),
+  slider('model-scale','Model Scale','design','Centerpiece',2,1,.5,1,'Uniform front-view fit inside the fixed plate.',true),
+  ...(['x','y'] as const).map((axis,i)=>slider(`model-${axis}`,`Model ${axis.toUpperCase()} Offset`,'design','Centerpiece',3+i,0,-.12,.12,'Manual etching placement inside the protected plate window.',true)),
+  slider('etch-depth','Etching Depth','design','Centerpiece',5,.045,0,.09,'Depth of the recessed PBR surface etching.',true,.001),
+  slider('hero-emission','Centerpiece Illumination','design','Centerpiece',6,.65,0,1,'Neutral reveal lighting on the stationary plate.'),
+  slider('arm-articulation','Arm Articulation','design','Mechanics',1,.45,0,1,'Telescopic arm elbow bias.'),
+  slider('armor-deployment','Armor Deployment','design','Mechanics',2,.35,0,1,'Outward travel of the four armor carriers.'),
+  slider('armor-articulation','Armor Articulation','design','Mechanics',3,.30,0,1,'Independent armor hinge tilt.'),
+  slider('jaw-opening','Jaw Opening','design','Mechanics',4,.25,0,1,'Retaining jaw extension outside the plate.'),
+  slider('motion-rate','Mechanical Motion Rate','design','Mechanics',5,1,.25,2,'Integrated shared beat-clock rate.'),
+  slider('shell-clearance','Shell Clearance','design','Mechanics',6,.25,.12,.5,'Additional clearance around the fixed mounting plate.',true),
+  slider('rear-travel','Rear Frame Travel','design','Mechanics',7,.35,0,1,'Depth travel of the rear diamond assemblies.'),
+  slider('relay-rate','Lighting Sequence Rate','design','Lighting',1,1,.25,2,'Independent fixture packet propagation rate.'),
+  slider('coverage','Fixture Coverage','design','Lighting',2,.8,0,1,'Spatial coverage of illuminated fixture banks.'),
+  slider('camera-heading','Camera Heading','design','Camera',3,0,-18,18,'Bounded manual oblique view.',true,1),
+  slider('camera-elevation','Camera Elevation','design','Camera',4,2,-10,15,'Front, low three-quarter and elevated perspectives.',true,1),
+  slider('bloom','Bloom','effects','Finish',1,.25,0,1,'HDR localized emission halo.'),
+  slider('atmosphere','Atmosphere','effects','Finish',2,.05,0,1,'Depth-aware atmospheric mix.'),
+  slider('reflection','Reflection Strength','effects','Lighting',1,.5,0,1,'PBR environment reflection gain.'),
+  slider('shadow','Shadow Strength','effects','Lighting',2,.55,0,1,'Gain of the shared shadow-casting key light.'),
+  slider('spill','Light Spill','effects','Lighting',3,.65,0,1,'Localized architectural and mechanical illumination.'),
+  slider('finish','Cinematic Finish','effects','Finish',3,.2,0,1,'Cinematic grading mix.'),
+  ...Object.entries({background:'Background',armor:'Armor',trim:'Machined Trim',primary:'Primary Architecture',secondary:'Mechanical Energy',service:'Service Fixtures'}).map(([key,label],i):Cinema2ParameterManifest=>({...base(key,label,'palette','Colors',i+1,`Independent ${label.toLowerCase()} color.`),type:'color',defaultValue:CROSSBAULT_PALETTE[key as keyof typeof CROSSBAULT_PALETTE]})),
+]
+const moduleKeys=parameters.filter(p=>!['model','bloom','atmosphere','finish','shadow','camera-motion','camera-amount','camera-heading','camera-elevation'].some(key=>p.id===id(key))&&String(p.id).startsWith('crossbault-')).map(p=>String(p.id).replace('crossbault-',''))
+const bindings={...Object.fromEntries(moduleKeys.map(key=>[key,bind(key)])),userModel:bind('model')}
+
+const continuous=(name:string,path:Cinema2ChoreographyContinuousSourcePath,capability:'audio.features'|'audio.bands'|'visual-director.significance',smoothingMs:number):Cinema2ChoreographyRuleManifest=>({id:cinema2StableId<Cinema2ChoreographyRuleId>(`crossbault-${name}-rule`),priority:12,strengthParameter:bind('reactivity'),source:{signal:'continuous',path,capability,clamp:[0,1],smoothingMs},conditions:[{kind:'not-silent'}],actions:[{id:cinema2StableId<Cinema2ChoreographyActionId>(`crossbault-${name}-read`),target:{kind:'module',ref:cinema2Ref(moduleId),property:name},operation:'replace',value:1}]})
+const event=(name:'kick'|'snare'|'downbeat'|'drop'|'phrase',attack:number,hold:number,release:number):Cinema2ChoreographyRuleManifest=>({id:cinema2StableId<Cinema2ChoreographyRuleId>(`crossbault-${name}-rule`),priority:30,strengthParameter:bind('reactivity'),source:{signal:name,capability:name==='drop'?'music.drop':name==='phrase'?'music.phrase':name==='downbeat'?'music.downbeat':'music.rhythm-events'},conditions:[{kind:'once-per-event'},...(name==='drop'?[]:[{kind:'not-silent' as const}])],actions:[{id:cinema2StableId<Cinema2ChoreographyActionId>(`crossbault-${name}-pulse`),target:{kind:'module',ref:cinema2Ref(moduleId),property:name},operation:'envelope',composition:'replace',value:1,envelope:{attack,hold,release,unit:'seconds'},retrigger:'restart'}]})
+const rules=[continuous('sub','audio.bands.sub','audio.bands',160),continuous('bass','audio.bands.bass','audio.bands',120),continuous('mid','audio.bands.mid','audio.bands',150),continuous('high','audio.bands.high','audio.bands',100),continuous('air','audio.bands.air','audio.bands',125),continuous('energy','audio.features.overallEnergy','audio.features',180),continuous('vocal','audio.features.vocalPresence','audio.features',220),continuous('build','director.build','visual-director.significance',200),continuous('impact','director.impact','visual-director.significance',150),event('kick',.03,.025,.24),event('snare',.02,.02,.18),event('downbeat',.055,.05,.38),event('phrase',.15,.1,.8),event('drop',.17,.1,1.23)]
+// Use the shared camera target resolver; no private camera or additional rendering authority.
+const cameraRules:Cinema2ChoreographyRuleManifest[]=[
+  {id:cinema2StableId<Cinema2ChoreographyRuleId>('crossbault-camera-build'),priority:15,enabledParameter:bind('camera-motion'),strengthParameter:bind('reactivity'),source:{signal:'continuous',path:'director.build',capability:'visual-director.significance',clamp:[0,1],smoothingMs:250},conditions:[{kind:'not-silent'}],actions:[{id:cinema2StableId<Cinema2ChoreographyActionId>('crossbault-camera-build-dolly'),target:{kind:'camera',ref:cinema2Ref(camera),property:'transform.position'},operation:'add',value:[0,0,-.55]}]},
+  {id:cinema2StableId<Cinema2ChoreographyRuleId>('crossbault-camera-drop'),priority:35,enabledParameter:bind('camera-motion'),strengthParameter:bind('reactivity'),source:{signal:'drop',capability:'music.drop'},conditions:[{kind:'once-per-event'}],actions:[{id:cinema2StableId<Cinema2ChoreographyActionId>('crossbault-camera-drop-recoil'),target:{kind:'camera',ref:cinema2Ref(camera),property:'transform.position'},operation:'envelope',composition:'add',value:[0,.04,.75],envelope:{attack:.10,hold:.10,release:.80,unit:'seconds'},retrigger:'restart'}]}
+]
+const targetId=(name:string)=>cinema2StableId<Cinema2RenderTargetId>(`crossbault-${name}-target`)
+const passId=(name:string)=>cinema2StableId<Cinema2RenderPassId>(`crossbault-${name}-pass`)
+const slotId=(name:string)=>cinema2StableId<Cinema2RenderSlotId>(`crossbault-${name}`)
+const viewportTarget=(name:string,depth=false)=>({id:targetId(name),descriptor:{size:{kind:'viewport' as const},colorFormat:'rgba16f' as const,fallbackColorFormat:'rgba8' as const,...(depth?{depthFormat:'depth24' as const}:{})},ownership:'transient' as const})
+const effectPass=(name:string,after:string,withDepth:boolean,output:boolean)=>({id:passId(name),kind:'fullscreen' as const,dependsOn:[cinema2Ref(passId(after))],effect:cinema2Ref(effectId(name)),inputs:[{id:slotId(`${name}-color-input`),source:{pass:cinema2Ref(passId(after)),output:slotId(`${after}-color`)},attachment:'color' as const},...(withDepth?[{id:slotId(`${name}-depth-input`),source:{pass:cinema2Ref(passId('scene')),output:slotId('scene-depth')},attachment:'depth' as const}]:[])],...(output?{outputs:[{id:slotId(`${name}-color`),target:cinema2Ref(targetId(name)),attachment:'color' as const}]}:{})})
+const manifest:Cinema2NativePresetManifest={
+ schemaId:CINEMA2_NATIVE_PRESET_SCHEMA_ID,schemaVersion:CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,id:CINEMA2_CROSSBAULT_PRESET_ID,revision:1,
+ metadata:{name:'CROSSBAULT',author:'STAGELESS',category:'Architecture',description:'A deep industrial vault with four articulated X-braces, retaining jaws and a stationary model etched into its central plate.',tags:['reference','3d','mechanical','model','audio-reactive']},
+ capabilities:[...(['render.webgl2','render.depth','scene.3d','camera.world','lighting'] as const).map(id=>({id,requirement:'required' as const,purpose:'Native world-space mechanical scene and shadow lighting.'})),...(['render.hdr','audio.transport','audio.features','audio.bands','music.beat','music.rhythm-events','music.downbeat','music.bar','music.phrase','music.section','music.drop','visual-director.significance'] as const).map(id=>({id,requirement:'optional' as const,purpose:'Shared visual, musical and transport services.'}))],
+ parameters,
+ modules:[{id:moduleId,typeId:CINEMA2_CROSSBAULT_MODULE_TYPE_ID,version:1,config:{userModel:{node:null,neutralFloor:false,spin:false}},parameters:{...Object.fromEntries(Object.entries(bindings).map(([key,ref])=>[key,parameters.find(p=>p.id===ref.$ref)!.defaultValue!])),...Object.fromEntries(['sub','bass','mid','high','air','energy','vocal','build','impact','kick','snare','downbeat','phrase','drop'].map(key=>[key,0]))},parameterBindings:bindings}],
+ scene:{roots:[cinema2Ref(root)],nodes:[{id:root,kind:'group',coordinateSpace:'world'},{id:node,kind:'module',parent:cinema2Ref(root),module:cinema2Ref(moduleId)}]},
+ layers:[{id:layer,label:'CROSSBAULT mechanical chamber',source:cinema2Ref(root),role:'world',depthPolicy:'read-write',order:0}],
+ cameras:[{id:camera,label:'CROSSBAULT chamber',projection:'perspective',fovDegrees:38,minAspect:16/9,near:.12,far:70,target:[0,0,0],rig:{kind:'orbit',radius:17.8,azimuthDegrees:0,elevationDegrees:2,angularVelocityDegreesPerSecond:0},motion:{idleMotion:true,tempo:{referenceBpm:120,weave:.9,bob:.12,fov:.15,punch:.22},drift:{position:.7,target:.04,rollDegrees:0,fovDegrees:.2,speed:.10,seed:1749}},controls:{motionEnabled:bind('camera-motion'),motionAmount:bind('camera-amount'),masterMotionAmount:bind('motion-amount'),motionSafety:bind('motion-safety'),tempoSync:bind('bpm-sync'),orbitAzimuthDegrees:bind('camera-heading'),orbitElevationDegrees:bind('camera-elevation')},safety:{minPosition:[-6.0,-3.5,15.2],maxPosition:[6.0,4.65,19.5],maxTargetOffset:[.12,.12,.12],minFovDegrees:37,maxFovDegrees:39}}],
+ defaults:{camera:cinema2Ref(camera)},environment:{backgroundColor:CROSSBAULT_PALETTE.background,exposure:1,controls:{backgroundColor:bind('background')}},
+ lighting:{lights:[{id:cinema2StableId<Cinema2LightId>('crossbault-fill'),type:'ambient',color:[.45,.65,.9,1],intensity:.045},{id:cinema2StableId<Cinema2LightId>('crossbault-key'),type:'spot',color:[.55,.78,1,1],intensity:.55,controls:{intensity:bind('shadow')},transform:{position:[-4,5,7]},targetNode:cinema2Ref(root),config:{range:14,coneAngleDegrees:70,penumbra:.65,threeShadow:true,scatter:false}},{id:cinema2StableId<Cinema2LightId>('crossbault-rim'),type:'point',color:[.35,.8,1,1],intensity:.16,transform:{position:[3,2,-2]},config:{range:12}}]},
+ effects:[{id:atmosphere,typeId:CINEMA2_VOLUMETRIC_ATMOSPHERE_EFFECT_TYPE_ID,version:1,enabled:true,order:0,scope:'output',parameters:{mix:.06,density:.018,beamIntensity:.08,mistAmount:.06,mistHeight:.5,mistFloor:-4.2,floorY:-4.2,floorReflection:0,anisotropy:.35,occlusion:.82,ambientHaze:.02,noiseScale:.3,noiseStrength:.12,drift:.025,maxDistance:40,reactivity:0},parameterBindings:{mix:bind('atmosphere')}},{id:bloom,typeId:CINEMA2_HDR_BLOOM_EFFECT_TYPE_ID,version:1,enabled:true,order:1,scope:'output',parameters:{mix:1,threshold:1.25,knee:.3,intensity:.25,spread:.33,levels:4,clampMax:10},parameterBindings:{intensity:bind('bloom')}},{id:finish,typeId:CINEMA2_CINEMATIC_FINISH_EFFECT_TYPE_ID,version:1,enabled:true,order:2,scope:'output',parameters:{mix:.2,exposure:1,contrast:1.1,saturation:1.03,vignette:.12,grain:0,aberration:0},parameterBindings:{mix:bind('finish')}}],
+ choreography:{tempoSyncParameter:bind('bpm-sync'),rules:[...rules,...cameraRules]},
+ render:{targets:[viewportTarget('scene',true),viewportTarget('atmosphere'),viewportTarget('bloom')],passes:[{id:passId('scene'),kind:'scene',layers:[cinema2Ref(layer)],outputs:[{id:slotId('scene-color'),target:cinema2Ref(targetId('scene')),attachment:'color'},{id:slotId('scene-depth'),target:cinema2Ref(targetId('scene')),attachment:'depth'}]},effectPass('atmosphere','scene',true,true),effectPass('bloom','atmosphere',false,true),effectPass('finish','bloom',false,false)],outputPass:cinema2Ref(passId('finish'))},output:{renderPass:cinema2Ref(passId('finish')),colorSpace:'srgb',alphaMode:'opaque'},
+}
+const mod=(key:string)=>cinema2AutoTargets.module(moduleId,key)
+export const CINEMA2_CROSSBAULT_PRESET_MANIFEST=withCinema2MoodDrives(manifest,{idPrefix:'crossbault-auto',enabledParameter:id('auto-performance'),strengthParameter:id('reactivity'),patternControls:{patternChange:id('pattern-change'),trigger:id('trigger')}, drives:[
+ {id:'articulation',target:mod('arm-articulation'),source:'mood.energy',operation:'add',value:.12},
+ {id:'deployment',target:mod('armor-deployment'),source:'mood.shock',operation:'add',value:.22},
+ {id:'motion-rate',target:mod('motion-rate'),source:'mood.momentum',operation:'multiply',value:1.30},
+ {id:'rear',target:mod('rear-travel'),source:'mood.tension',operation:'add',value:.18},
+ {id:'coverage',target:mod('coverage'),source:'mood.brightness',operation:'multiply',value:1.2},
+ {id:'bloom',target:cinema2AutoTargets.effect(bloom,'intensity'),source:'mood.peak',operation:'multiply',value:1.4},
+ {id:'spill',target:mod('spill'),source:'mood.activity',operation:'multiply',value:1.3},
+ {id:'silence',target:mod('intensity'),source:'mood.silence',operation:'add',value:-.6},
+]})

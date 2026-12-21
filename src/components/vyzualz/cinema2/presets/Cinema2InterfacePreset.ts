@@ -30,7 +30,7 @@ const parameters:readonly Cinema2ParameterManifest[]=[
   choice('pattern','Pattern','design','Pattern',1,'standby',INTERFACE_PATTERNS,'Select an authored mechanical performance.'),
   toggle('pattern-change','Pattern Change','design','Pattern',2,false,'Advance on a fresh shared musical event.'),
   {...choice('trigger','Trigger','design','Pattern',3,'bar4',CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,'Select the shared event that advances patterns.'),visibleWhen:[{kind:'parameter-equals',parameterId:id('pattern-change'),value:true}]},
-  choice('camera-mode','Camera Mode','design','Camera',0,'surveillance',[{value:'surveillance',label:'Surveillance'},{value:'approach',label:'Approach'},{value:'inspection',label:'Inspection'},{value:'manual',label:'Fixed Perspective'}],'Frontal cinematic camera route.'),
+  choice('camera-mode','Camera View','design','Camera',0,'surveillance',[{value:'surveillance',label:'Surveillance'},{value:'approach',label:'Approach'},{value:'inspection',label:'Inspection'},{value:'manual',label:'Fixed Perspective'}],'Frontal cinematic camera route.'),
   toggle('camera-motion','Camera Motion','design','Camera',1,true,'Authorize camera motion.'),
   slider('camera-amount','Camera Amount','design','Camera',2,.65,0,1,'Range of camera travel.'),
   slider('camera-speed','Camera Speed','design','Camera',3,1,0,2,'Speed of shared camera travel.'),

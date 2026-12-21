@@ -63,7 +63,7 @@ export const WIREFRAME_PORTAL_PARAMETERS: readonly Cinema2ParameterManifest[] = 
   number('emberDrift', 'Ember Drift', 'design', .5, 0, 1, 2, 'Lighting', 'How far a warm band of heat drifts through the joints and edge runs.'),
   number('motionRate', 'Sweep Rate', 'design', 1, 0, 2, 3, 'Lighting', 'Speed of the ember drift, the rim sweep and the dust, counted in beats.'),
   {
-    ...base, id: wireframePortalParameterId('cameraMode'), label: 'Camera Mode', type: 'enum', defaultValue: 'director', designParentGroup: 'design', group: 'Camera', order: 0,
+    ...base, id: wireframePortalParameterId('cameraMode'), label: 'Camera View', type: 'enum', defaultValue: 'director', designParentGroup: 'design', group: 'Camera', order: 0,
     options: [{ value: 'director', label: 'Director' }, { value: 'flythrough', label: 'Flythrough' }, { value: 'horizontal', label: 'Horizontal Orbit' }, { value: 'manual', label: 'Manual Orbit' }],
     description: 'Director combines wide orbits and elevated grazing flights. Flythrough follows the open lanes above the truss. Horizontal turns around it; Manual lets you place the camera.',
   },
