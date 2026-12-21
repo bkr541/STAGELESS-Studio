@@ -13,6 +13,7 @@ import { cinema2AcceleratorNativeModuleDefinition } from './Cinema2AcceleratorNa
 import { cinema2VectorFoundryNativeModuleDefinition } from './Cinema2VectorFoundryNativeModule'
 import { cinema2ThunderGodNativeModuleDefinition } from './Cinema2ThunderGodNativeModule'
 import { cinema2AfterstreetNativeModuleDefinition } from './Cinema2AfterstreetNativeModule'
+import { cinema2PopNativeModuleDefinition } from './Cinema2PopNativeModule'
 import { cinema2SubstationNativeModuleDefinition } from './Cinema2SubstationNativeModule'
 import { cinema2CircuitBreakerNativeModuleDefinition } from './Cinema2CircuitBreakerNativeModule'
 import { cinema2TrunkRattleNativeModuleDefinition } from './Cinema2TrunkRattleNativeModule'
@@ -422,6 +423,8 @@ const thunderGodRegistration = cinema2NativeModuleRegistry.register(cinema2Thund
 if (!thunderGodRegistration.ok) throw new Error('Cinema THUNDER GOD module registration failed.')
 const afterstreetRegistration = cinema2NativeModuleRegistry.register(cinema2AfterstreetNativeModuleDefinition)
 if (!afterstreetRegistration.ok) throw new Error('Cinema AFTERSTREET module registration failed.')
+const popRegistration = cinema2NativeModuleRegistry.register(cinema2PopNativeModuleDefinition)
+if (!popRegistration.ok) throw new Error('Cinema POP! module registration failed.')
 const substationRegistration = cinema2NativeModuleRegistry.register(cinema2SubstationNativeModuleDefinition)
 if (!substationRegistration.ok) throw new Error('Cinema SUBSTATION module registration failed.')
 

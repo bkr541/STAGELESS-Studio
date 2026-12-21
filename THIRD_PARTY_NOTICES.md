@@ -83,3 +83,14 @@ distributed under Apache-2.0. The exact upstream license is bundled at
 `providers/basicPitch.ts` adapts upstream input padding/output unwrapping. The generated
 Python reference notes exercise those algorithms. Existing `onnxruntime-web/wasm`
 performs inference locally; this change adds no npm dependency or runtime TFJS/Python stack.
+
+## POP! scene lettering
+
+The Cinema 2.0 scene POP! extrudes letter outlines converted from two fonts published by Google Fonts
+(https://github.com/google/fonts). The conversion keeps the glyph shapes, omits lowercase letters and
+scales them to a common cap height (`scripts/cinema2-assets/build-pop-fonts.py`).
+
+- Bangers. Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers).
+  SIL Open Font License 1.1 — `public/cinema2/licenses/POP-Bangers-OFL.txt`
+- Luckiest Guy. Copyright (c) 2010 Brian J. Bonislawsky DBA Astigmatic (AOETI).
+  Apache License 2.0 — `public/cinema2/licenses/POP-LuckiestGuy-Apache.txt`
