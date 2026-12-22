@@ -11443,6 +11443,7 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 .rv-canvas-morph-layer,
 .rv-canvas-singularity-layer,
 .rv-canvas-divinity-layer,
+.rv-canvas-infiniform-layer,
 .rv-canvas-vhs-layer {
   position: absolute;
   inset: 0;
@@ -11470,6 +11471,7 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 .rv-canvas-morph-layer[data-ready='true'],
 .rv-canvas-singularity-layer[data-ready='true'],
 .rv-canvas-divinity-layer[data-ready='true'],
+.rv-canvas-infiniform-layer[data-ready='true'],
 .rv-canvas-vhs-layer[data-ready='true'] {
   visibility: visible;
 }

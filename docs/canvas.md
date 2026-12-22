@@ -25,6 +25,7 @@ Data Bleed, Phase Drag, Cellular, Terminal, Fluidity, Divinity, VHS, Morph, Cont
 - [Strata — depth heat map of your stills](canvas-strata.md)
 - [Erode — per-letter erosion, stutter and scatter of your wordmarks](canvas-erode.md)
 - [Rift — cut, extruded line-stack type with light](canvas-rift.md)
+- [INFINIFORM — media and typography on real 3D architecture](canvas-infiniform.md)
 - [Proposed source-derived preset family](canvas-source-preset-family.md)
 
 ## Canonical implementation

@@ -268,6 +268,7 @@ import { normalizeCanvasCutbankSettings } from '../components/vyzualz/react/rend
 import { getAutoPerformanceUserDefault, subscribeAutoPerformanceUserDefault } from '../lib/autoPerformanceDefault'
 import { applyAutoPerformanceDefaultToReactState } from './autoPerformanceDefaultReact'
 import { normalizeCanvasVhsSettings } from '../components/vyzualz/react/renderers/vhs/VhsSettings'
+import { normalizeCanvasInfiniFormSettings } from '../components/vyzualz/react/renderers/infiniform/InfiniFormSettings'
 import { normalizeCanvasDivinitySettings } from '../components/vyzualz/react/renderers/divinity/DivinitySettings'
 import { normalizeCanvasFluiditySettings } from '../components/vyzualz/react/renderers/fluidity/FluiditySettings'
 import { normalizeCanvasMorphSettings } from '../components/vyzualz/react/renderers/morph/MorphSettings'
@@ -4066,6 +4067,7 @@ export function normalizeCanvasPresetSettings(value: unknown): CanvasPresetSetti
     singularity: normalizeCanvasSingularitySettings(source.singularity),
     divinity: normalizeCanvasDivinitySettings(source.divinity),
     vhs: normalizeCanvasVhsSettings(source.vhs),
+    infiniForm: normalizeCanvasInfiniFormSettings(source.infiniForm),
     shiftgrid: normalizeCanvasShiftgridSettings(source.shiftgrid),
     motionTrailAmount: trailAmount,
     particleAmount: particleDensity,
@@ -7305,6 +7307,7 @@ export const useReactStore = create<ReactStoreState>()(
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-strata' ? { canvasPresetSettings: { ...state.canvasPresetSettings, strata: { ...state.canvasPresetSettings.strata, sourceMode: 'single' as const } } } : {}),
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-erode' ? { canvasPresetSettings: { ...state.canvasPresetSettings, erode: { ...state.canvasPresetSettings.erode, sourceMode: 'single' as const } } } : {}),
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-rift' ? { canvasPresetSettings: { ...state.canvasPresetSettings, rift: { ...state.canvasPresetSettings.rift, sourceMode: 'single' as const } } } : {}),
+          ...(manualSelection && state.selectedCanvasPresetId === 'canvas-infiniform' ? { canvasPresetSettings: { ...state.canvasPresetSettings, infiniForm: { ...state.canvasPresetSettings.infiniForm, sourceMode: 'single' as const } } } : {}),
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-membrane' ? { canvasPresetSettings: { ...state.canvasPresetSettings, membrane: { ...state.canvasPresetSettings.membrane, sourceMode: 'single' as const } } } : {}),
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-inflate' ? { canvasPresetSettings: { ...state.canvasPresetSettings, inflate: { ...state.canvasPresetSettings.inflate, sourceMode: 'single' as const } } } : {}),
           ...(manualSelection && state.selectedCanvasPresetId === 'canvas-singularity' ? { canvasPresetSettings: { ...state.canvasPresetSettings, singularity: { ...state.canvasPresetSettings.singularity, sourceMode: 'single' as const } } } : {}),

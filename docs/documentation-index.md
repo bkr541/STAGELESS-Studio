@@ -84,6 +84,7 @@ Each specification tracks its preset’s implementation status and requirements.
 | [canvas-fluidity.md](canvas-fluidity.md) | Fluidity / liquid glass | Started |
 | [canvas-divinity.md](canvas-divinity.md) | Divinity / god rays | Started |
 | [canvas-vhs.md](canvas-vhs.md) | VHS / CRT and analog treatment | Started |
+| [canvas-infiniform.md](canvas-infiniform.md) | INFINIFORM / media on 3D architecture | Started |
 
 ### Cross-engine systems
 

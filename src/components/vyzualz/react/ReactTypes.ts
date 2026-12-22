@@ -4,6 +4,7 @@ import {DEFAULT_CANVAS_INLAY_SETTINGS,type CanvasInlaySettings} from './renderer
 import {DEFAULT_CANVAS_STRATA_SETTINGS,type CanvasStrataSettings} from './renderers/strata/StrataSettings'
 import {DEFAULT_CANVAS_ERODE_SETTINGS,type CanvasErodeSettings} from './renderers/erode/ErodeSettings'
 import {DEFAULT_CANVAS_RIFT_SETTINGS,type CanvasRiftSettings} from './renderers/rift/RiftSettings'
+import {DEFAULT_CANVAS_INFINIFORM_SETTINGS,type CanvasInfiniFormSettings} from './renderers/infiniform/InfiniFormSettings'
 import {DEFAULT_CANVAS_CONTOUR_SETTINGS,type CanvasContourSettings} from './renderers/contour/ContourSettings'
 import { DEFAULT_CANVAS_SINGULARITY_SETTINGS, type CanvasSingularitySettings } from './renderers/singularity/SingularitySettings'
 import { createCinematicWorldConfig } from './CinematicWorldConfig'
@@ -133,8 +134,9 @@ export type CanvasPresetId =
   | 'canvas-singularity'
   | 'canvas-divinity'
   | 'canvas-vhs'
+  | 'canvas-infiniform'
 
-export type CanvasPresetRendererKind = 'standard' | 'particleAura' | 'fragmentCollage' | 'laserImageFx' | 'cutbank' | 'shiftgrid' | 'imageMutation' | 'dataBleed' | 'phaseDrag' | 'cellular' | 'terminal' | 'fluidity' | 'morph' | 'contour' | 'inlay' | 'strata' | 'erode' | 'rift' | 'membrane' | 'inflate' | 'singularity' | 'divinity' | 'vhs'
+export type CanvasPresetRendererKind = 'standard' | 'particleAura' | 'fragmentCollage' | 'laserImageFx' | 'cutbank' | 'shiftgrid' | 'imageMutation' | 'dataBleed' | 'phaseDrag' | 'cellular' | 'terminal' | 'fluidity' | 'morph' | 'contour' | 'inlay' | 'strata' | 'erode' | 'rift' | 'membrane' | 'inflate' | 'singularity' | 'divinity' | 'vhs' | 'infiniForm'
 export type CanvasPresetColorMode = 'original' | 'palette' | 'audioReactive'
 export type CanvasParticleQuality = 'low' | 'balanced' | 'high'
 export type CanvasLaserImageEffect =
@@ -334,6 +336,7 @@ export interface CanvasPresetSettings {
   singularity: CanvasSingularitySettings
   divinity: CanvasDivinitySettings
   vhs: CanvasVhsSettings
+  infiniForm: CanvasInfiniFormSettings
   /** SHIFTGRID's dedicated durable preferences (schema v11). Runtime grid/source state is never persisted here. */
   shiftgrid: CanvasShiftgridSettings
   /** @deprecated Read/write compatibility for persisted pre-recipe CANVAS sessions only. */
@@ -528,6 +531,7 @@ export const DEFAULT_CANVAS_PRESET_SETTINGS: CanvasPresetSettings = {
   singularity: DEFAULT_CANVAS_SINGULARITY_SETTINGS,
   divinity: DEFAULT_CANVAS_DIVINITY_SETTINGS,
   vhs: DEFAULT_CANVAS_VHS_SETTINGS,
+  infiniForm: DEFAULT_CANVAS_INFINIFORM_SETTINGS,
   shiftgrid: DEFAULT_CANVAS_SHIFTGRID_SETTINGS,
   motionTrailAmount: 0,
   particleAmount: 0,
@@ -1064,6 +1068,21 @@ export const CANVAS_PRESETS: CanvasPresetDefinition[] = [
       sourceVisibility: 0,
       intensity: 0,
       vhs: DEFAULT_CANVAS_VHS_SETTINGS,
+    },
+    controls: [],
+  },
+  {
+    id: 'canvas-infiniform',
+    name: 'INFINIFORM',
+    description: 'Your media and typography mapped onto real 3D architecture: corridors, twisting tunnels, fractured panels, vortexes and portals, flown through by a camera that pushes, spins and slams with the music.',
+    accent: '#f0f2f0',
+    rendererKind: 'infiniForm',
+    settings: {
+      ...DEFAULT_CANVAS_PRESET_SETTINGS,
+      drySourceMix: 0,
+      sourceVisibility: 0,
+      intensity: 0,
+      infiniForm: DEFAULT_CANVAS_INFINIFORM_SETTINGS,
     },
     controls: [],
   },
