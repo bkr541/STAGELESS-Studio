@@ -46,11 +46,11 @@ try {
   const stats = await sharp(front).stats(); assert(stats.channels[0].stdev > 12, 'Nonblank authored geometry')
   if (!resume) {
     await sharp(front).resize(400, 225).toFile(`${output}/stage-preview.png`)
-    for (const [name, heading, elevation] of [['low-three-quarter', -15, -8], ['elevated-oblique', 16, 13]]) {
-      await set('camera-heading', heading); await set('camera-elevation', elevation); await capture(name)
-    }
+    await api('music', { active: true, energy: .85, bass: .9, high: .8, sectionType: 'chorus' })
+    await set('pattern', 'relay'); await api('advance', 1.2)
+    for (const view of ['hero', 'axial', 'low', 'high', 'etch']) { await set('camera-mode', view); await api('advance', .6); await capture(`view-${view}`) }
   }
-  await set('camera-heading', 0); await set('camera-elevation', 2)
+  await set('camera-mode', 'hero')
   if (process.argv.includes('--draft') || process.argv.includes('--views')) {
     assert.deepEqual(errors, []); console.log(`Draft native captures: ${output}`)
   } else {
@@ -87,7 +87,7 @@ try {
     for (const [key, min, max] of [
       ['intensity', 0, 1], ['motion-amount', 0, 1], ['arm-articulation', 0, 1], ['armor-deployment', 0, 1],
       ['armor-articulation', 0, 1], ['jaw-opening', 0, 1], ['shell-clearance', .12, .5], ['rear-travel', 0, 1],
-      ['coverage', 0, 1], ['model-scale', .5, 1], ['model-x', -.12, .12], ['model-y', -.12, .12],
+      ['coverage', 0, 1], ['tunnel-depth', .2, 1], ['model-scale', .5, 1], ['model-x', -.12, .12], ['model-y', -.12, .12],
       ['etch-depth', 0, .09], ['hero-emission', 0, 1], ['bloom', 0, 1], ['atmosphere', 0, 1],
       ['reflection', 0, 1], ['shadow', 0, 1], ['spill', 0, 1], ['finish', 0, 1],
     ]) {

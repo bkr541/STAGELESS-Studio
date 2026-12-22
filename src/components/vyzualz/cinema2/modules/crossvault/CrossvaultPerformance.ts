@@ -1,3 +1,6 @@
+import { selectCinema2MelodicAudio } from '../../audio/Cinema2MelodicAudioDelivery'
+import { publishMusicalPerformance, resolveMusicalPerformance } from '../../choreography/musical/integration'
+import type { MusicalPerformance } from '../../choreography/musical/types'
 import { Cinema2PatternControlResolver } from '../../conductor/Cinema2PatternControls'
 import { DEFAULT_MODEL_BINDING } from '../../model/Cinema2ModelBinding'
 import { CINEMA2_AFTERHOURS_TRIGGER_IDS, resolveCinema2AfterhoursTriggerEventIdentity, type Cinema2AfterhoursTriggerId } from '../Cinema2AfterhoursNativeModule'
@@ -5,7 +8,10 @@ import { Cinema2BeatClock } from '../Cinema2BeatClock'
 import { Cinema2MainframePatternController, createCinema2MainframePatternCycle } from '../mainframe/Cinema2MainframePatternController'
 import { Cinema2PatternAutoPerformance } from '../mainframe/Cinema2PatternAutoPerformance'
 import type { Cinema2ModuleParameterReadFacet, Cinema2ModuleUpdateContext } from '../Cinema2ModuleContracts'
-import { CROSSVAULT_PALETTE, CROSSVAULT_PATTERNS, type CrossvaultPattern } from './CrossvaultGeometry'
+import { CROSSVAULT_PALETTE, CROSSVAULT_PATTERNS, CV_FACES, type CrossvaultPattern } from './CrossvaultGeometry'
+import { CROSSVAULT_MUSICAL_AUTHORING } from './CrossvaultMusicalAuthoring'
+
+export const CROSSVAULT_PRESET_KEY='drmvyz.cinema2.crossvault'
 
 const MECHANICAL_BASES = new Set(['arm-articulation','armor-deployment','armor-articulation','jaw-opening','rear-travel'])
 
@@ -18,9 +24,16 @@ export class CrossvaultPerformance {
   private lastTimestamp:number|null=null;private lastRevision:number|null=null;private lastAuto=false;private suppressEvent:string|null=null;private lastSavedChange=false;private lastSavedTrigger:Cinema2AfterhoursTriggerId='bar4'
   previousPattern:CrossvaultPattern='docked';patternBlend=1
   private params:Cinema2ModuleParameterReadFacet|null=null
+  musical:MusicalPerformance|null=null;melodicAvailable=false;engage=0
+  private readonly heldNotes=new Float32Array(CV_FACES)
   phase=0;routePhase=0;pattern:CrossvaultPattern='docked';basePattern:CrossvaultPattern='docked'
   constructor(sample:(i:number)=>number){this.controller=new Cinema2MainframePatternController(createCinema2MainframePatternCycle(sample,CROSSVAULT_PATTERNS.map(p=>p.value)),'docked')}
   n(key:string,fallback:number,min=0,max=1){const locked=this.params?.get('motion-safety')==='lockoff'&&MECHANICAL_BASES.has(key);const v=locked?this.params?.getAuthored(key):this.params?.get(key);return typeof v==='number'&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):fallback}
+  /** Arrangement-score level (0..1) for a target id, scaled by how engaged the loaded-file analysis is. */
+  level(id:string){return Math.max(0,Math.min(1,(this.musical?.targetLevels[id]??0)*this.engage))}
+  /** Strength of the note currently sounding on a strut (a pitch class maps to one of eight faces). */
+  held(index:number){return this.heldNotes[index]??0}
+  reset(){this.heldNotes.fill(0);this.musical=null;this.engage=0}
   text(key:string,fallback:string){const v=this.params?.get(key);return typeof v==='string'?v:fallback}
   on(key:string){return this.params?.get(key)!==false}
   color(key:keyof typeof CROSSVAULT_PALETTE):readonly number[]{const v=this.params?.get(key);return Array.isArray(v)&&v.length===4&&v.every(c=>typeof c==='number'&&Number.isFinite(c))?v:CROSSVAULT_PALETTE[key]}
@@ -46,6 +59,12 @@ export class CrossvaultPerformance {
     const trigger=CINEMA2_AFTERHOURS_TRIGGER_IDS.find(t=>t===parameters.get('trigger'))??'bar4'
     const savedChange=parameters.get('pattern-change')===true
     const automatic=parameters.get('auto-performance')===true&&this.n('reactivity',.75)>0&&frame.transport?.sourcePresent===true&&frame.mood!=null&&frame.audio?.rhythm.beatIndex?.available===true&&(active||frame.transport.paused)
+    const reactivity=this.n('reactivity',.75)
+    const musical=resolveMusicalPerformance(frame,CROSSVAULT_MUSICAL_AUTHORING,CROSSVAULT_PRESET_KEY,automatic,parameters.get('bpm-sync')!==false)
+    this.musical=musical?.performance??null
+    if(musical)publishMusicalPerformance(musical)
+    this.engage=this.musical&&reactivity>0&&(active||frame.transport?.paused===true)?reactivity:0
+    this.applyNotes(frame,active&&this.engage>0)
     const controls=this.resolver.update({saved:{patternChange:savedChange,trigger},mood:frame.mood,autoPerformance:automatic})
     const silence=(frame.mood?.silence??0)>.5
     const resume=active&&!this.wasPlaying
@@ -71,5 +90,12 @@ export class CrossvaultPerformance {
     this.lastRevision=revision;this.lastAuto=automatic;this.lastSavedChange=savedChange;this.lastSavedTrigger=trigger
     this.identity=identity;this.lastTime=time;this.lastBeat=beat;this.lastPattern=authored;this.wasPlaying=active
   }
-  inspect(){return {...this.resolver.inspect(),activePattern:this.pattern,basePattern:this.basePattern,patternBlend:this.patternBlend,phase:this.phase,routePhase:this.routePhase}}
+  private applyNotes(frame:Cinema2ModuleUpdateContext['frame'],engaged:boolean){
+    const selected=frame.transport?selectCinema2MelodicAudio(frame.audio,frame.transport):null
+    const melodic=selected?.melodic?.value??null
+    this.melodicAvailable=!!melodic;this.heldNotes.fill(0)
+    if(!melodic||!engaged)return
+    for(const note of melodic.active){const face=Math.floor((((Math.round(note.midi)%12)+12)%12)*CV_FACES/12);this.heldNotes[face]=Math.max(this.heldNotes[face]!,Math.max(.6,Math.min(1,note.strength)))*this.engage}
+  }
+  inspect(){return {...this.resolver.inspect(),activePattern:this.pattern,basePattern:this.basePattern,patternBlend:this.patternBlend,phase:this.phase,routePhase:this.routePhase,melodicAvailable:this.melodicAvailable,musicalChapter:this.musical?.chapterId??null}}
 }

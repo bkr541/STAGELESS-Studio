@@ -25,7 +25,7 @@ export class CrossvaultEtching {
     this.target.texture.colorSpace = THREE.NoColorSpace
     this.scene = new THREE.Scene()
     this.wrapper = new THREE.Group(); this.scene.add(this.wrapper)
-    this.camera = new THREE.OrthographicCamera(-2, 2, 1.325, -1.325, .1, 100)
+    this.camera = new THREE.OrthographicCamera(-1.3, 1.3, 1.3, -1.3, .1, 100)
     this.depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.BasicDepthPacking, side: THREE.DoubleSide })
     this.scene.overrideMaterial = this.depth
     this.center = new THREE.Vector3(); this.size = new THREE.Vector3(); this.clear = new THREE.Color()
@@ -70,7 +70,7 @@ export class CrossvaultEtching {
     const settings = `${scale}:${x}:${y}`
     if (settings === this.settings) return
     this.settings = settings
-    const fit = Math.min(3.2 / Math.max(this.size.x, 1e-6), 1.95 / Math.max(this.size.y, 1e-6)) * scale
+    const fit = Math.min(2.3 / Math.max(this.size.x, 1e-6), 2.3 / Math.max(this.size.y, 1e-6)) * scale
     this.wrapper.scale.setScalar(fit)
     this.wrapper.position.set(-this.center.x * fit + x * 2, -this.center.y * fit + y * 2, -this.center.z * fit)
     const halfDepth = this.size.z * fit / 2

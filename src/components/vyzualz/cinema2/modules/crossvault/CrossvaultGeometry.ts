@@ -8,10 +8,9 @@ export const CROSSVAULT_PATTERNS = [
   { value: 'throat', label: 'Throat' }, { value: 'service', label: 'Service' },
 ] as const
 export type CrossvaultPattern = typeof CROSSVAULT_PATTERNS[number]['value']
+const hex = (value: string) => [parseInt(value.slice(0, 2), 16) / 255, parseInt(value.slice(2, 4), 16) / 255, parseInt(value.slice(4, 6), 16) / 255, 1] as const
 export const CROSSVAULT_PALETTE = {
-  background: [16 / 255, 24 / 255, 39 / 255, 1], armor: [53 / 255, 66 / 255, 87 / 255, 1],
-  trim: [117 / 255, 135 / 255, 153 / 255, 1], primary: [69 / 255, 219 / 255, 1, 1],
-  secondary: [1, 56 / 255, 118 / 255, 1], service: [190 / 255, 218 / 255, 1, 1],
+  background: hex('0b1220'), armor: hex('4a5a75'), trim: hex('9aa9bc'), primary: hex('dce8ff'), secondary: hex('ffa24d'), service: hex('8fb6ff'),
 } as const
 export type CrossvaultColor = keyof typeof CROSSVAULT_PALETTE
 export const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
@@ -23,8 +22,8 @@ export interface CrossvaultInput {
 }
 export interface CrossvaultPose { travel: number; hinge: number; elbow: number; jaw: number; rear: number; light: number }
 function pose(index: number, p: CrossvaultInput): CrossvaultPose {
-  const t = p.phase * Math.PI / 2, wave = .5 + .5 * Math.sin(t - index * Math.PI / 2)
-  const diagonal = index % 2 === 0 ? 1 : -1, vertical = index < 2 ? 1 : -1
+  const t = p.phase * Math.PI / 2, wave = .5 + .5 * Math.sin(t - index * Math.PI / 4)
+  const diagonal = index % 2 === 0 ? 1 : -1, vertical = index % 4 < 2 ? 1 : -1
   let travel = 0, hinge = 0, elbow = 0, jaw = 0, rear = 0, light = .15
   switch (p.pattern) {
     case 'docked': travel = .04 * Math.sin(t * .23); hinge = .035 * wave; break
@@ -33,7 +32,7 @@ function pose(index: number, p: CrossvaultInput): CrossvaultPose {
     case 'compression': travel = -.27 - .12 * wave; elbow = .28; hinge = -.15; jaw = -.2; rear = .25 + .2 * wave; light = .3 + .3 * wave; break
     case 'breakout': travel = .85 + .14 * wave; elbow = -.45; hinge = .8 * wave; jaw = .95; rear = -.65 * wave; light = .9 * (1 - wave); break
     case 'counterphase': travel = .75 * Math.sin(t * .5) * vertical; hinge = .7 * Math.cos(t * .5) * vertical; elbow = .35 * wave; jaw = .4 * Math.sin(t); light = .5 + .5 * Math.sin(t * .5) * vertical; break
-    case 'throat': travel = .08 * Math.sin(t * .25); hinge = .08; rear = 1.7 * Math.sin(t * .4 - index * .65); light = .15; break
+    case 'throat': travel = .08 * Math.sin(t * .25); hinge = .08; rear = 1.7 * Math.sin(t * .4 - index * .4); light = .15; break
     case 'service': travel = .2 * Math.sin(t * .25 - index); hinge = .95 * wave; elbow = .22 * Math.cos(t * .25); rear = -.15; light = wave ** 7; break
   }
   const motion = p.safety * p.amount * (1 - .45 * p.vocal)
@@ -55,3 +54,28 @@ export function crossvaultPose(index: number, input: CrossvaultInput): Crossvaul
     elbow: from.elbow + (next.elbow - from.elbow) * k, jaw: from.jaw + (next.jaw - from.jaw) * k,
     rear: from.rear + (next.rear - from.rear) * k, light: from.light + (next.light - from.light) * k }
 }
+
+/** Tunnel and core layout (metres, Y up, the tunnel runs along Z and the camera looks toward -Z). */
+export const CV_FACES = 8
+export const CV_APOTHEM = 6.2
+export const CV_RING_PITCH = 3
+export const CV_RING_FIRST = 18
+export const CV_RINGS = 22
+export const CV_ZONES = 6
+export const CV_CORE_RADIUS = 2.2
+/** Front of the dock that carries the etched plate. */
+export const CV_DOCK_Z = 2.6
+export const CV_GATES = 4
+export const crossvaultRingZ = (ring: number) => CV_RING_FIRST - ring * CV_RING_PITCH
+/** Depth zone 0 (nearest the camera) to CV_ZONES - 1 (the far dark end) of a point on the Z axis. */
+export const crossvaultZone = (z: number) => Math.max(0, Math.min(CV_ZONES - 1, Math.floor((CV_RING_FIRST + 1.5 - z) / ((CV_RINGS * CV_RING_PITCH) / CV_ZONES))))
+
+/** Camera views (position, target, vertical FOV, roll in degrees), all aimed at the etched dock. */
+export const CROSSVAULT_VIEWS = {
+  hero: { position: [-2.9, 2.1, 12.2], target: [0, 0, 0.6], fov: 50, roll: -4 },
+  axial: { position: [0, 0, 13.6], target: [0, 0, 0.4], fov: 46, roll: 0 },
+  low: { position: [3.6, -3.2, 10.6], target: [0, 0.2, 0.8], fov: 54, roll: 5 },
+  high: { position: [-3.8, 3.7, 10.2], target: [0, -0.1, 0.6], fov: 54, roll: -6 },
+  etch: { position: [1.1, 0.4, 7.6], target: [0, 0, 2.5], fov: 42, roll: 0 },
+} as const satisfies Record<string, { position: readonly [number, number, number]; target: readonly [number, number, number]; fov: number; roll: number }>
+export const CROSSVAULT_CAMERA_BOUNDS = { min: [-5.5, -4.8, 6.2], max: [5.5, 4.8, 15.5] } as const

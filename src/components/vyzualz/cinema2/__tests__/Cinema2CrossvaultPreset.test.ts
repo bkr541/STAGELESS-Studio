@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { CINEMA2_CROSSVAULT_PRESET_MANIFEST as manifest } from '../presets/Cinema2CrossvaultPreset'
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from '../presets/Cinema2AfterhoursPreset'
 import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
@@ -15,7 +16,8 @@ import type { Cinema2ModuleUpdateContext } from '../modules/Cinema2ModuleContrac
 
 const input: CrossvaultInput = { pattern: 'docked', blend: 1, phase: 2.3, routePhase: .2, safety: 1, amount: .55, articulation: .45, deployment: .35, armor: .3, jaw: .25, rear: .35, bass: 0, mid: 0, kick: 0, snare: 0, build: 0, drop: 0, vocal: 0 }
 const param = (key: string) => manifest.parameters!.find(p => p.id === `crossvault-${key}`)!
-const read = { n: (_key: string, fallback: number) => fallback, on: () => true, color: (key: keyof typeof CROSSVAULT_PALETTE) => CROSSVAULT_PALETTE[key] }
+const read = { n: (_key: string, fallback: number) => fallback, on: () => true, color: (key: keyof typeof CROSSVAULT_PALETTE) => CROSSVAULT_PALETTE[key], level: () => 0, held: () => 0 }
+const build = (root: THREE.Object3D) => new CrossvaultScene({ THREE } as Cinema2ThreeLibrary, mergeGeometries, root)
 
 describe('CROSSVAULT native scene', () => {
   it('compiles authored and production-covered manifests with canonical Source and Inspector ownership', () => {
@@ -40,9 +42,9 @@ describe('CROSSVAULT native scene', () => {
   })
 
   it('has eight distinct bounded mechanism programs, a real drop release and hard motion lock', () => {
-    const signatures = CROSSVAULT_PATTERNS.map(({ value }) => JSON.stringify([0, 1, 2, 3].map(i => crossvaultPose(i, { ...input, pattern: value }))))
+    const signatures = CROSSVAULT_PATTERNS.map(({ value }) => JSON.stringify([0, 1, 2, 3, 4, 5, 6, 7].map(i => crossvaultPose(i, { ...input, pattern: value }))))
     expect(new Set(signatures).size).toBe(8)
-    for (const { value } of CROSSVAULT_PATTERNS) for (let phase = 0; phase < 20; phase += .5) for (let index = 0; index < 4; index++) {
+    for (const { value } of CROSSVAULT_PATTERNS) for (let phase = 0; phase < 20; phase += .5) for (let index = 0; index < 8; index++) {
       const pose = crossvaultPose(index, { ...input, pattern: value, phase, bass: 1, mid: 1, kick: 1, snare: 1, build: 1, drop: 1 })
       for (const key of ['travel', 'elbow', 'jaw', 'light'] as const) { expect(pose[key]).toBeGreaterThanOrEqual(0); expect(pose[key]).toBeLessThanOrEqual(1) }
       expect(Math.abs(pose.rear)).toBeLessThanOrEqual(1)
@@ -52,32 +54,56 @@ describe('CROSSVAULT native scene', () => {
     expect(crossvaultPose(0, { ...input, drop: 1 }).travel).toBeGreaterThan(crossvaultPose(0, input).travel)
   })
 
-  it('builds a closed instanced chamber with exactly four connected arms and a fixed etched plate', () => {
-    const root = new THREE.Group(), scene = new CrossvaultScene({ THREE } as Cinema2ThreeLibrary, root)
+  it('builds an octagonal PBR tunnel, a faceted core, eight connected struts and a fixed etched dock', () => {
+    const root = new THREE.Group(), scene = build(root)
     try {
-      scene.enableFixtureColor(); scene.apply(read, input); root.updateMatrixWorld(true)
+      scene.apply(read, input); root.updateMatrixWorld(true)
       const plate = root.getObjectByName('crossvault-stationary-etched-plate')!, held = plate.matrixWorld.clone()
-      const staticArmor = root.getObjectByName('crossvault-static-armor') as THREE.InstancedMesh
-      expect(staticArmor.count).toBeGreaterThan(50)
-      const baseline = staticArmor.instanceMatrix.array.slice()
+      const statics = root.children.filter(c => c.name.startsWith('crossvault-static-')) as THREE.Mesh[]
+      expect(statics.map(m => m.name)).toEqual(expect.arrayContaining(['crossvault-static-wall-steel', 'crossvault-static-service-plate', 'crossvault-static-machined-trim', 'crossvault-static-core-hull', 'crossvault-static-blackened-hardware']))
+      for (const mesh of statics) {
+        const material = mesh.material as THREE.MeshStandardMaterial
+        expect(material.isMeshStandardMaterial).toBe(true)
+        expect(material.normalMap && material.roughnessMap && material.metalnessMap && material.map).toBeTruthy()
+        expect(mesh.geometry.getAttribute('uv')).toBeDefined()
+      }
+      const stats = scene.inspect()
+      expect(stats.struts).toBe(8); expect(stats.gates).toBe(4); expect(stats.fixtures).toBeGreaterThan(500); expect(stats.plates).toBeGreaterThan(30)
+      for (let i = 0; i < 8; i++) expect(root.getObjectByName(`crossvault-strut-${i}`)).toBeDefined()
       for (const { value } of CROSSVAULT_PATTERNS) {
         scene.apply(read, { ...input, pattern: value, phase: 8, drop: 1 }); root.updateMatrixWorld(true)
         expect(plate.matrixWorld.equals(held)).toBe(true)
-        expect(staticArmor.instanceMatrix.array).toEqual(baseline)
-        for (let i = 0; i < 4; i++) {
-          const armor = root.getObjectByName(`crossvault-armor-${i}`)!
-          const bounds = new THREE.Box3().setFromObject(armor)
-          const window = new THREE.Box3(new THREE.Vector3(-2.03, -1.34, .98), new THREE.Vector3(2.03, 1.34, 1.12))
-          expect(bounds.intersectsBox(window)).toBe(false)
-          expect(root.getObjectByName(`crossvault-arm-${i}`)).toBeDefined()
-        }
       }
-      expect(scene.estimateAdditionalGpuBytes()).toBeGreaterThan(8 * 1024 * 1024)
+      expect(scene.estimateAdditionalGpuBytes()).toBeGreaterThan(2 * 1024 * 1024)
     } finally { scene.dispose(); scene.dispose() }
   })
 
+  it('lights the whole depth of the tunnel and lets each program and the score steer it', () => {
+    const root = new THREE.Group(), scene = build(root)
+    try {
+      const hexes = root.getObjectByName('crossvault-hex-leds') as THREE.InstancedMesh
+      const levels = () => Array.from({ length: hexes.count }, (_, i) => { const c = new THREE.Color(); hexes.getColorAt(i, c); return c.r + c.g + c.b })
+      const zoneSum = (v: number[]) => { const z = new Array(6).fill(0); v.forEach((x, i) => { z[Math.min(5, Math.floor(i / (v.length / 6)))] += x }); return z as number[] }
+      scene.apply(read, input)
+      const idle = levels()
+      expect(zoneSum(idle).every(v => v > 0)).toBe(true)
+      const seen = new Set<string>()
+      for (const { value } of CROSSVAULT_PATTERNS) { scene.apply(read, { ...input, pattern: value, routePhase: .35, phase: 5, kick: 1, build: .7, drop: .6 }); seen.add(levels().map(v => v.toFixed(1)).join()) }
+      expect(seen.size).toBeGreaterThanOrEqual(7)
+      const farZone = (v: number[]) => zoneSum(v)[5]!
+      scene.apply(read, input); const before = farZone(levels())
+      scene.apply({ ...read, level: (id: string) => id === 'zone:5' ? 1 : 0 }, input)
+      expect(farZone(levels())).toBeGreaterThan(before * 1.3)
+      const strutLamp = (root.getObjectByName('crossvault-strut-3') as THREE.Group).children.find(c => (c as THREE.Mesh).material && ((c as THREE.Mesh).material as THREE.Material).name === 'strut-glow-3') as THREE.Mesh
+      const glow = () => (strutLamp.material as THREE.MeshBasicMaterial).color.r
+      scene.apply(read, input); const quiet = glow()
+      scene.apply({ ...read, held: (i: number) => i === 3 ? 1 : 0 }, input)
+      expect(glow()).toBeGreaterThan(quiet)
+    } finally { scene.dispose() }
+  })
+
   it('fits actual transformed wide/tall/deep multi-mesh fronts, hides the source and preserves materials', () => {
-    const root = new THREE.Group(), scene = new CrossvaultScene({ THREE } as Cinema2ThreeLibrary, root)
+    const root = new THREE.Group(), scene = build(root)
     try {
       for (const proportions of [[12, 1, .5], [1, 12, 2], [2, 3, 18]]) {
         const material = new THREE.MeshStandardMaterial({ color: 0xfa2345, roughness: .73, metalness: .2 })
