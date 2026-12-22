@@ -777,6 +777,11 @@ export class Cinema2Runtime {
     return this.moodFrame
   }
 
+  /** The Camera View Auto Performance has chosen (null when the preset did not opt in), for the Inspector. */
+  getCameraViewChoice() {
+    return this.cameraRuntime.getCameraViewChoice()
+  }
+
   /** Engine-owned namespaced randomness used by choreography and future native modules. */
   getRandomService(): Cinema2RandomService {
     return this.randomService

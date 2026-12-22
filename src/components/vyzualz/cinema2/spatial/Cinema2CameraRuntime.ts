@@ -1,4 +1,6 @@
 import { resolveMusicalPerformance } from '../choreography/musical/integration'
+import { Cinema2CameraViewResolver } from '../conductor/Cinema2CameraView'
+import { readCinema2AutoCameraViews, readCinema2MoodPolicy } from '../conductor/Cinema2MoodPolicy'
 import { getCinema2ArrangementBindings } from '../choreography/musical/Cinema2ArrangementChoreography'
 import type { MusicalChoreographyAuthoring } from '../choreography/musical/types'
 import type {
@@ -57,6 +59,10 @@ export interface Cinema2CameraFrame {
   pathVelocity?: number
   pathLoopLength?: number
 }
+
+/** The eased move into a view the music chose: its length, and the extra smoothing it starts with (settling back to the authored smoothing). */
+const CAMERA_VIEW_EASE_SEC = 2.4
+const CAMERA_VIEW_EASE_SMOOTHING_MS = 900
 
 export interface Cinema2CameraRuntimeSnapshot {
   disposed: boolean
@@ -171,6 +177,12 @@ export class Cinema2CameraRuntime {
   private lastPunchBeat: number | null = null
   private splinePath: Readonly<SplinePath> | null = null
   private rigMode: string | null = null
+  /** "Auto Performance chooses the Camera View": set only when the preset tagged its Camera View `moodPolicy: 'cameraView'`. */
+  private readonly cameraView: Readonly<{ rigModeId: string; autoId: string; views: NonNullable<ReturnType<typeof readCinema2AutoCameraViews>> }> | null
+  private readonly cameraViewResolver = new Cinema2CameraViewResolver()
+  /** Seconds left of the eased move into a view the music just chose; the smoothing is long at first and settles back to the authored value. */
+  private viewEaseSec = 0
+  private savedRigMode: string | null = null
   private currentFrame: Readonly<Cinema2CameraFrame>
   private frameCount = 0
   private resetCount = 0
@@ -189,6 +201,11 @@ export class Cinema2CameraRuntime {
     this.nativeMusicalCamera = plan.manifest.musicalChoreography != null
     this.musicalPresetId = plan.presetId
     this.authoredCamera = selectAuthoredCamera(plan)
+    const rigModeId = this.authoredCamera?.controls?.rigMode?.$ref
+    const rigDefinition = rigModeId ? plan.parameters.definitions.find(definition => definition.id === rigModeId) : undefined
+    const autoDefinition = plan.parameters.definitions.find(definition => readCinema2MoodPolicy(definition.metadata) === 'autoPerformance')
+    const autoViews = rigDefinition && readCinema2MoodPolicy(rigDefinition.metadata) === 'cameraView' ? readCinema2AutoCameraViews(rigDefinition.metadata) : null
+    this.cameraView = rigModeId && autoDefinition && autoViews ? { rigModeId, autoId: autoDefinition.id, views: autoViews } : null
     this.targets = indexCameraTargets(plan.targets.targets, this.authoredCamera?.id ?? null)
     for (const target of plan.targets.targets) {
       if (target.kind === 'camera' && target.ownerId === this.authoredCamera?.id && target.property.startsWith('control.')) this.controlTargets.set(target.property.slice('control.'.length), target.id)
@@ -252,14 +269,26 @@ export class Cinema2CameraRuntime {
 
     const selectedMode = this.authoredCamera.controls?.rigMode
       ? this.parameters.getValue(this.authoredCamera.controls.rigMode.$ref as Cinema2ParameterId) : null
-    const mode = typeof selectedMode === 'string' ? selectedMode : null
+    const savedMode = typeof selectedMode === 'string' ? selectedMode : null
+    // With Auto Performance on, the music may choose among the authored views; the saved view is never written to.
+    const chosen = this.cameraView && savedMode != null && this.authoredCamera.rigVariants
+      ? this.cameraViewResolver.update({
+        saved: savedMode, available: new Set(Object.keys(this.authoredCamera.rigVariants)), views: this.cameraView.views,
+        autoPerformance: this.parameters.getValue(this.cameraView.autoId as Cinema2ParameterId) === true,
+        mood: frame.mood, deltaTimeSec: frame.deltaTimeSec, seed: frame.transport?.trackId ?? '',
+      }) : null
+    const mode = chosen?.view ?? savedMode
     const variant = mode == null ? null : this.authoredCamera.rigVariants?.[mode]
     const camera = variant ? { ...this.authoredCamera, rig: variant } : this.authoredCamera
     if (mode !== this.rigMode) {
+      // A view the music chose eases in from where the camera is. Anything else (the user picking a view, a first frame) starts it cleanly.
+      const eased = chosen?.automatic === true && this.rigMode !== null && this.previousPose !== null && savedMode === this.savedRigMode
       this.splinePath = null; this.flightTimeSec = 0; this.tempoInitialized = false
-      this.previousPose = null; this.previousBasePosition = null; this.previousHeadingDegrees = null
+      if (eased) this.viewEaseSec = CAMERA_VIEW_EASE_SEC
+      else { this.previousPose = null; this.previousBasePosition = null; this.previousHeadingDegrees = null; this.viewEaseSec = 0 }
       this.rigMode = mode
     }
+    this.savedRigMode = savedMode
     const motion = camera.motion
     const controlled = camera.controls?.motionEnabled != null || camera.controls?.motionSpeed != null || camera.motion?.orbit?.center != null
     const track = frame.transport?.trackId ?? null
@@ -369,8 +398,11 @@ export class Cinema2CameraRuntime {
       pose = { ...pose, position: freezeVec3([pose.target[0] + x * Math.cos(angle) + z * Math.sin(angle), pose.position[1], pose.target[2] - x * Math.sin(angle) + z * Math.cos(angle) + musical.cameraDolly * motionPermission]) }
     }
     const safe = clampPose(pose, safety, safetyReference)
-    const smoothingMs = resolveSmoothingMs(camera, this.parameters)
-    let smoothed = musical && this.nativeMusicalCamera ? safe.pose : hardMotionOff || (controlled && motionAmount === 0) || (!motionActive && controlsChanged) ? safe.pose
+    const easing = this.viewEaseSec > 0
+    // The authored smoothing plus a long ease that decays to nothing, so the move into a chosen view is continuous and ends without a pop.
+    const smoothingMs = resolveSmoothingMs(camera, this.parameters) + (easing ? CAMERA_VIEW_EASE_SMOOTHING_MS * (this.viewEaseSec / CAMERA_VIEW_EASE_SEC) : 0)
+    if (easing) this.viewEaseSec = Math.max(0, this.viewEaseSec - motionDeltaTimeSec)
+    let smoothed = musical && this.nativeMusicalCamera && !easing ? safe.pose : hardMotionOff || (controlled && motionAmount === 0) || (!motionActive && controlsChanged) ? safe.pose
       : (!motionActive || (motion?.povTraversal && this.flightRate === 0)) && this.previousPose && !controlsChanged ? clonePose(this.previousPose)
       : this.previousPose && smoothingMs > 0
         ? smoothPose(this.previousPose, safe.pose, motionDeltaTimeSec, smoothingMs)
@@ -442,6 +474,8 @@ export class Cinema2CameraRuntime {
   reset(): void {
     if (this.disposed) return
     this.resetMotionState()
+    this.cameraViewResolver.reset()
+    this.viewEaseSec = 0
     this.resetCount += 1
   }
 
@@ -541,6 +575,12 @@ export class Cinema2CameraRuntime {
     this.lastKickId = null
     this.sinceKickSec = Infinity
     this.lastPunchBeat = null
+  }
+
+  /** What Auto Performance has chosen for the Camera View, or null when the preset did not opt in. */
+  getCameraViewChoice(): Readonly<{ parameterId: string; view: string; automatic: boolean; reason: string | null }> | null {
+    const state = this.cameraViewResolver.snapshot
+    return this.cameraView && state ? Object.freeze({ parameterId: this.cameraView.rigModeId, view: state.view, automatic: state.automatic, reason: state.reason }) : null
   }
 
   getFrame(): Readonly<Cinema2CameraFrame> {

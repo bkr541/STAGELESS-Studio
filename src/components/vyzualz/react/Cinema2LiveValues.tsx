@@ -102,7 +102,7 @@ export function useCinema2LivePolicies(active: boolean, read: () => ReadonlyMap<
 
 export interface Cinema2PolicyControl {
   readonly id: string
-  readonly policy: 'patternChange' | 'trigger'
+  readonly policy: 'patternChange' | 'trigger' | 'cameraView'
   readonly options?: readonly { readonly value: string; readonly label: string }[]
 }
 
@@ -114,7 +114,7 @@ export function findCinema2PolicyControls(
   let autoId: string | null = null
   for (const { definition } of controls) {
     const policy = readCinema2MoodPolicy(definition.metadata)
-    if (policy === 'patternChange' || policy === 'trigger') found.push({ id: definition.id, policy, options: definition.options })
+    if (policy === 'patternChange' || policy === 'trigger' || policy === 'cameraView') found.push({ id: definition.id, policy, options: definition.options })
     if (policy === 'autoPerformance') autoId = definition.id
   }
   return { controls: found, autoId }
@@ -126,12 +126,13 @@ export function findCinema2PolicyControls(
  * reason for its tooltip. Nothing is returned when Auto Performance is off or the music has no choice (no beat grid), so the saved values stand.
  */
 export function resolveCinema2LivePolicy(
-  controls: readonly Cinema2PolicyControl[],
+  controlsIn: readonly Cinema2PolicyControl[],
   autoOn: boolean,
   choice: Readonly<{ patternChange: boolean; trigger: string; reason: string }> | null | undefined,
 ): ReadonlyMap<string, Cinema2LivePolicyChoice> {
   const out = new Map<string, Cinema2LivePolicyChoice>()
   if (!autoOn || !choice) return out
+  const controls = controlsIn.filter(control => control.policy !== 'cameraView')
   const trigger = controls.find(control => control.policy === 'trigger')
   const label = trigger?.options?.find(option => option.value === choice.trigger)?.label ?? choice.trigger
   const reasons: Record<string, string> = { calm: 'a calm passage', driving: 'a driving passage', tense: 'tension building', build: 'a build climbing', impact: 'a drop landing', approach: 'a section about to end', peak: 'a peak', silence: 'a silent stop' }
@@ -140,5 +141,24 @@ export function resolveCinema2LivePolicy(
     if (control.policy === 'patternChange') out.set(control.id, { value: choice.patternChange, text: `Auto Performance is choosing: ${choice.patternChange ? `On, ${label}` : 'Off (holding the pattern)'} for ${why}` })
     else out.set(control.id, { value: choice.trigger, text: `Auto Performance is choosing: ${label}${choice.patternChange ? '' : ' (holding the pattern)'}` })
   }
+  return out
+}
+
+/**
+ * While Auto Performance is on and the music has chosen a Camera View, the dropdown shows that view (the saved view and the reason are in the
+ * tooltip). Nothing is returned when Auto Performance is off or the music has not chosen yet, so the saved view stands.
+ */
+export function resolveCinema2LiveCameraView(
+  controls: readonly Cinema2PolicyControl[],
+  autoOn: boolean,
+  choice: Readonly<{ parameterId: string; view: string; automatic: boolean; reason: string | null }> | null | undefined,
+): ReadonlyMap<string, Cinema2LivePolicyChoice> {
+  const out = new Map<string, Cinema2LivePolicyChoice>()
+  if (!autoOn || !choice || !choice.automatic) return out
+  const control = controls.find(value => value.policy === 'cameraView' && value.id === choice.parameterId)
+  if (!control) return out
+  const label = control.options?.find(option => option.value === choice.view)?.label ?? choice.view
+  const feels: Record<string, string> = { calm: 'a calm passage', driving: 'a driving passage', tense: 'tension building', peak: 'a peak' }
+  out.set(control.id, { value: choice.view, text: `Auto Performance is choosing: ${label} for ${feels[choice.reason ?? ''] ?? 'the passage'}` })
   return out
 }

@@ -21,7 +21,7 @@ import type { Cinema2JsonValue } from '../cinema2/contracts/Cinema2NativePresetM
 import type { Cinema2Runtime } from '../cinema2/runtime/Cinema2Runtime'
 import { Collapsible, ColorRow, CtrlSection, NumberInputRow, PaletteColorRow, SelectRow, SliderRow, TextInputRow, ToggleRow } from './ReactControlRows'
 import { IconChipButton } from './controls/IconChipButton'
-import { findCinema2PolicyControls, Cinema2LivePolicyProvider, type Cinema2LivePolicyChoice, Cinema2LiveValuesProvider, resolveCinema2LivePolicy, resolveCinema2LiveValues, useCinema2LivePolicies, useCinema2LivePolicy, useCinema2LiveValue, useCinema2LiveValues, } from './Cinema2LiveValues'
+import { findCinema2PolicyControls, Cinema2LivePolicyProvider, type Cinema2LivePolicyChoice, Cinema2LiveValuesProvider, resolveCinema2LiveCameraView, resolveCinema2LivePolicy, resolveCinema2LiveValues, useCinema2LivePolicies, useCinema2LivePolicy, useCinema2LiveValue, useCinema2LiveValues, } from './Cinema2LiveValues'
 import { PanelSubtabs } from './PanelSubtabs'
 import { ReactAudioPanel } from './ReactAudioPanel'
 import { useReactStore } from '../../../stores/reactStore'
@@ -115,7 +115,9 @@ export function Cinema2InspectorPanel({ runtime, surface, sharedAudioAnalysis = 
   const readPolicies = useCallback(() => {
     if (!runtime || policyControls.controls.length === 0 || !policyControls.autoId) return new Map<string, Cinema2LivePolicyChoice>()
     const autoOn = runtime.getParameterState().getSnapshot().persistentValues[policyControls.autoId] === true
-    return resolveCinema2LivePolicy(policyControls.controls, autoOn, runtime.getMoodFrame()?.pattern ?? null)
+    const patterns = resolveCinema2LivePolicy(policyControls.controls, autoOn, runtime.getMoodFrame()?.pattern ?? null)
+    const views = resolveCinema2LiveCameraView(policyControls.controls, autoOn, runtime.getCameraViewChoice())
+    return views.size === 0 ? patterns : new Map([...patterns, ...views])
   }, [runtime, policyControls])
   const livePolicies = useCinema2LivePolicies(surface === 'design' && runtime != null && policyControls.controls.length > 0, readPolicies)
 
@@ -548,7 +550,7 @@ function Cinema2SchemaControlBody({
   const liveValue = useCinema2LiveValue(definition.id)
   const livePolicy = useCinema2LivePolicy(definition.id)
   const policy = readCinema2MoodPolicy(definition.metadata)
-  const hasLivePolicy = policy === 'patternChange' || policy === 'trigger'
+  const hasLivePolicy = policy === 'patternChange' || policy === 'trigger' || policy === 'cameraView'
 
   switch (definition.type) {
     case 'float':

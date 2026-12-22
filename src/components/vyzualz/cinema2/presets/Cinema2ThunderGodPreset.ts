@@ -14,6 +14,7 @@ import { CINEMA2_QUALITY_MODE_PARAMETER } from '../parameters/Cinema2Performance
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from './Cinema2AfterhoursPreset'
 import { cinema2AutoTargets } from './Cinema2AutoPerformanceAuthoring'
 import { cinema2CinematicMotion } from './Cinema2CameraMotionAuthoring'
+import { cinema2CameraViewMetadata } from '../conductor/Cinema2MoodPolicy'
 import { withCinema2MoodDrives } from './Cinema2MoodConductorAuthoring'
 
 export const CINEMA2_THUNDER_GOD_PRESET_ID = cinema2NamespacedId<Cinema2PresetId>('drmvyz.cinema2.thunder-god')
@@ -50,7 +51,7 @@ export const CINEMA2_THUNDER_GOD_PARAMETERS: readonly Cinema2ParameterManifest[]
   choice('pattern', 'Pattern', 'design', 'Pattern', 1, 'stormheart', THUNDER_GOD_PATTERNS, 'Which monoliths, ring sectors and bolts answer the music.'),
   toggle('pattern-change', 'Pattern Change', 'design', 'Pattern', 2, false, 'Advance only on a fresh shared musical event.'),
   { ...choice('trigger', 'Trigger', 'design', 'Pattern', 3, 'bar4', CINEMA2_AFTERHOURS_TRIGGER_OPTIONS, 'Shared event for advancing patterns.'), visibleWhen: [{ kind: 'parameter-equals', parameterId: id('pattern-change'), value: true }] },
-  choice('camera-mode', 'Camera View', 'design', 'Camera', 1, 'hero', [{ value: 'hero', label: 'Sanctuary Front' }, { value: 'ascension', label: 'Ascension Low' }, { value: 'sigil', label: 'Sigil Close' }, { value: 'reveal', label: 'Altar Reveal' }, { value: 'reverse', label: 'Reverse Storm' }, { value: 'tour', label: 'Ring Orbit' }], 'Five authored views of the sanctuary, or a slow orbit outside the monoliths.'),
+  { ...choice('camera-mode', 'Camera View', 'design', 'Camera', 1, 'hero', [{ value: 'hero', label: 'Sanctuary Front' }, { value: 'ascension', label: 'Ascension Low' }, { value: 'sigil', label: 'Sigil Close' }, { value: 'reveal', label: 'Altar Reveal' }, { value: 'reverse', label: 'Reverse Storm' }, { value: 'tour', label: 'Ring Orbit' }], 'Five authored views of the sanctuary, or a slow orbit outside the monoliths.'), metadata: cinema2CameraViewMetadata({ calm: ['reveal', 'hero', 'tour'], driving: ['hero', 'reverse', 'ascension'], tense: ['sigil', 'ascension', 'reveal'], peak: ['ascension', 'reverse', 'sigil'] }) },
   slider('bolt-power', 'Lightning', 'design', 'Storm', 1, 1, 0, 1, 'Brightness of the bolts and the light they cast.'),
   slider('strike-rate', 'Strike Rate', 'design', 'Storm', 2, 1, 0.25, 2, 'How often each bolt finds a new path.'),
   slider('sky-flashes', 'Sky Flashes', 'design', 'Storm', 3, 1, 0, 1, 'Sheet lightning behind the crags on drops and phrases.'),

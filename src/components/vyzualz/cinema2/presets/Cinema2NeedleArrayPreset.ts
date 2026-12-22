@@ -14,6 +14,7 @@ import { CINEMA2_QUALITY_MODE_PARAMETER } from '../parameters/Cinema2Performance
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from './Cinema2AfterhoursPreset'
 import { cinema2AutoTargets } from './Cinema2AutoPerformanceAuthoring'
 import { cinema2CinematicMotion } from './Cinema2CameraMotionAuthoring'
+import { cinema2CameraViewMetadata } from '../conductor/Cinema2MoodPolicy'
 import { withCinema2MoodDrives } from './Cinema2MoodConductorAuthoring'
 
 export const CINEMA2_NEEDLE_ARRAY_PRESET_ID = cinema2NamespacedId<Cinema2PresetId>('drmvyz.cinema2.needle-array')
@@ -50,7 +51,7 @@ export const CINEMA2_NEEDLE_ARRAY_PARAMETERS: readonly Cinema2ParameterManifest[
   choice('pattern', 'Pattern', 'design', 'Pattern', 1, 'bend', NEEDLE_ARRAY_PATTERNS, 'Which towers, legs and arcs answer the music.'),
   toggle('pattern-change', 'Pattern Change', 'design', 'Pattern', 2, false, 'Advance only on a fresh shared musical event.'),
   { ...choice('trigger', 'Trigger', 'design', 'Pattern', 3, 'bar4', CINEMA2_AFTERHOURS_TRIGGER_OPTIONS, 'Shared event for advancing patterns.'), visibleWhen: [{ kind: 'parameter-equals', parameterId: id('pattern-change'), value: true }] },
-  choice('camera-mode', 'Camera View', 'design', 'Camera', 1, 'pounce', [{ value: 'pounce', label: 'Pounce Front' }, { value: 'overcharge', label: 'Overcharge High' }, { value: 'convergence', label: 'Convergence Wide' }, { value: 'shockwave', label: 'Shockwave Low' }, { value: 'tour', label: 'Array Orbit' }], 'Four authored views of the spider and the array, or a slow orbit outside the clearing.'),
+  { ...choice('camera-mode', 'Camera View', 'design', 'Camera', 1, 'pounce', [{ value: 'pounce', label: 'Pounce Front' }, { value: 'overcharge', label: 'Overcharge High' }, { value: 'convergence', label: 'Convergence Wide' }, { value: 'shockwave', label: 'Shockwave Low' }, { value: 'tour', label: 'Array Orbit' }], 'Four authored views of the spider and the array, or a slow orbit outside the clearing.'), metadata: cinema2CameraViewMetadata({ calm: ['tour', 'convergence', 'pounce'], driving: ['pounce', 'overcharge', 'convergence'], tense: ['convergence', 'overcharge', 'shockwave'], peak: ['shockwave', 'overcharge', 'pounce'] }) },
   slider('needle-sway', 'Needle Sway', 'design', 'Array', 1, 0.8, 0, 1, 'How far the towers hinge under bass, ripples and recoil.'),
   slider('arc-power', 'Energy Arcs', 'design', 'Energy', 1, 1, 0, 1, 'Brightness of the arcs from the tower emitters to the collector fins.'),
   slider('strike-rate', 'Arc Rate', 'design', 'Energy', 2, 1, 0.25, 2, 'How often each arc finds a new path.'),

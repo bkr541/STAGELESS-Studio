@@ -84,3 +84,12 @@ The cast, the four cameras, the patterns, the palette and the narrative follow t
 - `npx vite --port 5191 --host 127.0.0.1 --strictPort` then `node scripts/run-cinema2-needle-array-browser.mjs` (headless Chromium, synthetic music; output in ignored `artifacts/needle-array/`)
 
 Not run: listening review with real tracks, review inside the application UI, low-quality tier render, frame-rate and memory profiling, other GPUs and browsers, long-session soak, and owner visual approval. Keeper promotion needs native visual approval.
+
+## Auto Performance and Camera View
+
+With Auto Performance on, the music chooses the Camera View, the same way it chooses the Pattern (no separate toggle). The Camera View
+dropdown is tagged `moodPolicy: 'cameraView'` and lists, per feel (calm, driving, tense, peak), the views that suit it. The choice is made
+only on a musical boundary (a drop, a section change or a phrase), holds each view at least 10 s, never repeats the current view, and is
+repeatable for a given track. The camera eases into the new view over about 2.4 s. The saved view is never rewritten: turning Auto
+Performance off returns to it, and the Inspector shows the music's view (greyed, with the reason in the tooltip) while it is on.
+Shared code: `conductor/Cinema2CameraView.ts`, `spatial/Cinema2CameraRuntime.ts`; tests: `__tests__/Cinema2CameraView.test.ts`.

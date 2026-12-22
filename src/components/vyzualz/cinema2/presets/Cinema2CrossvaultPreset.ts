@@ -8,6 +8,7 @@ import { CROSSVAULT_MUSICAL_AUTHORING } from '../modules/crossvault/CrossvaultMu
 import { CINEMA2_QUALITY_MODE_PARAMETER } from '../parameters/Cinema2PerformanceParameters'
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from './Cinema2AfterhoursPreset'
 import { cinema2AutoTargets } from './Cinema2AutoPerformanceAuthoring'
+import { cinema2CameraViewMetadata } from '../conductor/Cinema2MoodPolicy'
 import { cinema2CinematicMotion } from './Cinema2CameraMotionAuthoring'
 import { withCinema2MoodDrives } from './Cinema2MoodConductorAuthoring'
 
@@ -34,7 +35,7 @@ const parameters:readonly Cinema2ParameterManifest[]=[
   choice('pattern','Pattern','design','Pattern',1,'docked',CROSSVAULT_PATTERNS,'Select an authored mechanical program.'),
   toggle('pattern-change','Pattern Change','design','Pattern',2,false,'Advance on a fresh shared musical event.'),
   {...choice('trigger','Trigger','design','Pattern',3,'bar4',CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,'Select the event that advances patterns.'),visibleWhen:[{kind:'parameter-equals',parameterId:id('pattern-change'),value:true}]},
-  choice('camera-mode','Camera View','design','Camera',1,'hero',[{value:'hero',label:'Hero Three-Quarter'},{value:'axial',label:'Axial Front'},{value:'low',label:'Low Oblique'},{value:'high',label:'High Oblique'},{value:'etch',label:'Etch Close-Up'}],'Five authored views down the vault, each framing the etched model on the dock.'),
+  {...choice('camera-mode','Camera View','design','Camera',1,'hero',[{value:'hero',label:'Hero Three-Quarter'},{value:'axial',label:'Axial Front'},{value:'low',label:'Low Oblique'},{value:'high',label:'High Oblique'},{value:'etch',label:'Etch Close-Up'}],'Five authored views down the vault, each framing the etched model on the dock.'),metadata:cinema2CameraViewMetadata({calm:['hero','high','axial'],driving:['axial','low','hero'],tense:['etch','low','high'],peak:['low','etch','axial']})},
   toggle('camera-motion','Camera Motion','design','Camera',2,true,'Authorize bounded perspective drift.'),
   slider('camera-amount','Camera Amount','design','Camera',3,.35,0,1,'Amplitude of camera drift.'),
   {...createCinema2UserModelParameter(id('model')),exposure:'hidden'},

@@ -8,6 +8,8 @@
  *   'patternChange'    the Pattern Change toggle (boolean)
  *   'trigger'          the Trigger dropdown (enum; its options must include every rung of CINEMA2_MOOD_TRIGGER_LADDER)
  *   'autoPerformance'  the Auto Performance toggle that switches the choice on (boolean)
+ *   'cameraView'       the Camera View dropdown (enum, the camera's `controls.rigMode`): the music chooses which authored view is on stage. Its
+ *                      `metadata.autoCameraViews` lists, per feel, the views that suit it (see `cinema2CameraViewMetadata`).
  */
 
 /** The trigger the music can choose, slowest to fastest. All are values of the canonical Cinema 2.0 Trigger list. */
@@ -15,13 +17,39 @@ export const CINEMA2_MOOD_TRIGGER_LADDER = Object.freeze(['bar8', 'bar4', 'bar',
 export type Cinema2MoodTrigger = typeof CINEMA2_MOOD_TRIGGER_LADDER[number]
 
 export const CINEMA2_MOOD_POLICY_METADATA_KEY = 'moodPolicy'
-export const CINEMA2_MOOD_POLICIES = Object.freeze(['patternChange', 'trigger', 'autoPerformance'] as const)
+export const CINEMA2_MOOD_POLICIES = Object.freeze(['patternChange', 'trigger', 'autoPerformance', 'cameraView'] as const)
 export type Cinema2MoodPolicy = typeof CINEMA2_MOOD_POLICIES[number]
 
 export function readCinema2MoodPolicy(metadata: unknown): Cinema2MoodPolicy | null {
   if (typeof metadata !== 'object' || metadata === null) return null
   const value = (metadata as Record<string, unknown>)[CINEMA2_MOOD_POLICY_METADATA_KEY]
   return (CINEMA2_MOOD_POLICIES as readonly unknown[]).includes(value) ? value as Cinema2MoodPolicy : null
+}
+
+/** The feels a Camera View can be authored for (the same four the shared mood reports). */
+export const CINEMA2_CAMERA_VIEW_FEELS = Object.freeze(['calm', 'driving', 'tense', 'peak'] as const)
+export type Cinema2CameraViewFeel = typeof CINEMA2_CAMERA_VIEW_FEELS[number]
+export const CINEMA2_AUTO_CAMERA_VIEWS_METADATA_KEY = 'autoCameraViews'
+
+/** The metadata that makes a Camera View dropdown choosable by Auto Performance: which views suit each feel. */
+export function cinema2CameraViewMetadata(views: Readonly<Record<Cinema2CameraViewFeel, readonly string[]>>) {
+  return Object.freeze({
+    [CINEMA2_MOOD_POLICY_METADATA_KEY]: 'cameraView' as const,
+    [CINEMA2_AUTO_CAMERA_VIEWS_METADATA_KEY]: Object.freeze(Object.fromEntries(CINEMA2_CAMERA_VIEW_FEELS.map(feel => [feel, Object.freeze([...views[feel]])]))),
+  })
+}
+
+/** The per-feel views a tagged Camera View declares, keeping only strings (validation reports the rest). */
+export function readCinema2AutoCameraViews(metadata: unknown): Readonly<Record<Cinema2CameraViewFeel, readonly string[]>> | null {
+  if (typeof metadata !== 'object' || metadata === null) return null
+  const raw = (metadata as Record<string, unknown>)[CINEMA2_AUTO_CAMERA_VIEWS_METADATA_KEY]
+  if (typeof raw !== 'object' || raw === null) return null
+  const out = {} as Record<Cinema2CameraViewFeel, readonly string[]>
+  for (const feel of CINEMA2_CAMERA_VIEW_FEELS) {
+    const list = (raw as Record<string, unknown>)[feel]
+    out[feel] = Array.isArray(list) ? list.filter((value): value is string => typeof value === 'string') : []
+  }
+  return out
 }
 
 export interface Cinema2MoodPolicyDiagnostic {
@@ -57,6 +85,19 @@ export function validateCinema2MoodPolicyParameters(parameters: readonly PolicyP
     if ((policy === 'patternChange' || policy === 'autoPerformance') && parameter.type !== 'boolean') {
       diagnostics.push({ code: 'CINEMA2_PRESET_MOOD_POLICY_TYPE', message: `moodPolicy "${policy}" belongs on a boolean parameter.`, path })
     }
+    if (policy === 'cameraView') {
+      const values = new Set(Array.isArray(parameter.options) ? parameter.options.map(option => String((option as { value?: unknown })?.value)) : [])
+      const views = readCinema2AutoCameraViews(metadata)
+      const unknown = views ? CINEMA2_CAMERA_VIEW_FEELS.flatMap(feel => views[feel].filter(view => !values.has(view))) : []
+      const empty = views ? CINEMA2_CAMERA_VIEW_FEELS.filter(feel => views[feel].length === 0) : []
+      if (parameter.type !== 'enum' || !views || unknown.length > 0 || empty.length > 0) {
+        diagnostics.push({
+          code: 'CINEMA2_PRESET_MOOD_POLICY_CAMERA_VIEWS',
+          message: `moodPolicy "cameraView" belongs on an enum with metadata.${CINEMA2_AUTO_CAMERA_VIEWS_METADATA_KEY} listing at least one of its options for each of ${CINEMA2_CAMERA_VIEW_FEELS.join(', ')}${unknown.length > 0 ? ` (not options: ${[...new Set(unknown)].join(', ')})` : ''}${empty.length > 0 ? ` (empty: ${empty.join(', ')})` : ''}.`,
+          path,
+        })
+      }
+    }
     if (policy === 'trigger') {
       const values = new Set(Array.isArray(parameter.options) ? parameter.options.map(option => String((option as { value?: unknown })?.value)) : [])
       const missing = CINEMA2_MOOD_TRIGGER_LADDER.filter(value => !values.has(value))
@@ -76,9 +117,10 @@ export function validateCinema2MoodPolicyParameters(parameters: readonly PolicyP
   // Auto Performance tag alone is valid: a preset with no patterns (Electric Storm, for example) still has Auto Performance.
   const needed: Cinema2MoodPolicy[] = []
   if (seen.has('patternChange') || seen.has('trigger')) needed.push('patternChange', 'trigger', 'autoPerformance')
+  if (seen.has('cameraView') && !seen.has('autoPerformance')) needed.push('autoPerformance')
   for (const policy of needed) {
     if (!seen.has(policy)) {
-      diagnostics.push({ code: 'CINEMA2_PRESET_MOOD_POLICY_INCOMPLETE', message: `moodPolicy "patternChange" and "trigger" must be tagged together with "autoPerformance"; "${policy}" is missing.`, path: '$.parameters' })
+      diagnostics.push({ code: 'CINEMA2_PRESET_MOOD_POLICY_INCOMPLETE', message: `moodPolicy "patternChange" and "trigger" (and "cameraView") need the "autoPerformance" toggle tagged with them; "${policy}" is missing.`, path: '$.parameters' })
     }
   }
   return diagnostics
