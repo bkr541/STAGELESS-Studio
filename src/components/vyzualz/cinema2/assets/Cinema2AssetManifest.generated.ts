@@ -3,6 +3,35 @@ import type { Cinema2GeneratedAssetRecord } from './Cinema2GeneratedAssetTypes'
 
 export const CINEMA2_ASSET_RECORDS = [
   {
+    "id": "cinema2-5am-warehouse",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Abandoned Warehouse - Interior Scene by Aurélien Martel (https://sketchfab.com/aurelien_martel), https://sketchfab.com/3d-models/abandoned-warehouse-interior-scene-1d5285f2e0fd4211a27c8042496d5959, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: materials converted, emissive floor map removed, props decimated, textures recompressed, relit and fitted with lighting elements in the 5AM scene.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/five-am-warehouse.glb",
+        "bytes": 2230556,
+        "triangles": 79738
+      },
+      "medium": {
+        "url": "/cinema2/models/five-am-warehouse-medium.glb",
+        "bytes": 1438576,
+        "triangles": 79738
+      },
+      "low": {
+        "url": "/cinema2/models/five-am-warehouse-low.glb",
+        "bytes": 1223452,
+        "triangles": 79738
+      }
+    },
+    "gpuBytes": {
+      "high": 67263225,
+      "medium": 18111225,
+      "low": 5823225
+    }
+  },
+  {
     "id": "cinema2-afterstreet-graffiti",
     "kind": "model",
     "compression": "meshopt",

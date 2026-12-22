@@ -2,6 +2,13 @@
   "generatedBy": "npm run assets:build",
   "assets": [
     {
+      "id": "cinema2-5am-warehouse",
+      "kind": "model",
+      "license": "CC-BY-4.0",
+      "attribution": "Abandoned Warehouse - Interior Scene by Aurélien Martel (https://sketchfab.com/aurelien_martel), https://sketchfab.com/3d-models/abandoned-warehouse-interior-scene-1d5285f2e0fd4211a27c8042496d5959, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: materials converted, emissive floor map removed, props decimated, textures recompressed, relit and fitted with lighting elements in the 5AM scene.",
+      "origin": "User-supplied abandoned_warehouse_-_interior_scene.glb (Sketchfab). Prepared by scripts/cinema2-assets/prepare-5am-warehouse.mjs: specular-glossiness converted to metal-roughness, the floor's baked emissive light patches removed, the pendant lamps, gravel and cables decimated (993k to about 70k triangles), textures capped per tier (1024/512/256 px walls and floor, smaller elsewhere) as WebP, geometry Meshopt-compressed. Three tier files differ only in texture size. The 68 MB original is kept outside the repository in the git-ignored .asset-sources/5am/ (checksum in preparation.json)."
+    },
+    {
       "id": "cinema2-afterstreet-graffiti",
       "kind": "model",
       "license": "CC-BY-4.0",

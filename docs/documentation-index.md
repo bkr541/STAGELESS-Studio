@@ -40,6 +40,7 @@ When a historical document conflicts with canonical current documentation or the
 | `docs/cinema2-hypnotize-phase-a.md` | Hypnotize Phase A specification, Phase B Three.js environment, Phase C choreography, Phase D cinematic polish, and final technical-acceptance record |
 | `docs/NEON_FOREST/NEON_FOREST-behavior-spec.md` | NEON FOREST crystal environment, controls, timing, choreography, ownership and reproducible acceptance |
 | `docs/cinema2-unified-3d-effects.md` | Current unified private-model representation controller, six compatibility presets, inspector controls, lifecycle and verification |
+| `docs/cinema2-five-am.md` | 5AM warehouse environment, 56 lighting elements in 7 types, calibration against the 10% reference, asset preparation and review status |
 | `docs/cinema2-colossus.md` | COLOSSUS mechanical bay, private model integration, controls, choreography, authority and review status |
 | `docs/cinema2-exoskeleton.md` | EXOSKELETON adaptive armor, private model integration, controls, choreography and review status |
 | `docs/cinema2-monument.md` | MONUMENT brutalist text/model hall, controls, choreography, authority and review status |

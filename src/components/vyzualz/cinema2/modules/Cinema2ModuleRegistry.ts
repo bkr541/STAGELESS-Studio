@@ -13,6 +13,7 @@ import { cinema2AcceleratorNativeModuleDefinition } from './Cinema2AcceleratorNa
 import { cinema2VectorFoundryNativeModuleDefinition } from './Cinema2VectorFoundryNativeModule'
 import { cinema2ThunderGodNativeModuleDefinition } from './Cinema2ThunderGodNativeModule'
 import { cinema2NeedleArrayNativeModuleDefinition } from './Cinema2NeedleArrayNativeModule'
+import { cinema2FiveAmNativeModuleDefinition } from './Cinema2FiveAmNativeModule'
 import { cinema2AfterstreetNativeModuleDefinition } from './Cinema2AfterstreetNativeModule'
 import { cinema2PopNativeModuleDefinition } from './Cinema2PopNativeModule'
 import { cinema2SubstationNativeModuleDefinition } from './Cinema2SubstationNativeModule'
@@ -475,3 +476,5 @@ const backroomsRegistration = cinema2NativeModuleRegistry.register(cinema2Backro
 if (!backroomsRegistration.ok) throw new Error('Cinema BACKROOMS module registration failed.')
 const needleArrayRegistration = cinema2NativeModuleRegistry.register(cinema2NeedleArrayNativeModuleDefinition)
 if (!needleArrayRegistration.ok) throw new Error('Cinema NEEDLE ARRAY module registration failed.')
+const fiveAmRegistration = cinema2NativeModuleRegistry.register(cinema2FiveAmNativeModuleDefinition)
+if (!fiveAmRegistration.ok) throw new Error('Cinema 5AM module registration failed.')

@@ -1,0 +1,207 @@
+{
+  "sourceSha256": "2cffd9911fbe8d2851ce1a2f8dedd923574a72ae9e9b63657b358eb2ac17260e",
+  "sourceBytes": 68011636,
+  "sourceTriangles": 993366,
+  "decimated": [
+    {
+      "material": "cable.001",
+      "from": 56448,
+      "to": 5983,
+      "error": 0.00007928419654490426
+    },
+    {
+      "material": "cable",
+      "from": 56000,
+      "to": 5980,
+      "error": 0.00007627860031789169
+    },
+    {
+      "material": "lampe",
+      "from": 69740,
+      "to": 2600,
+      "error": 0.0017590537900105119
+    },
+    {
+      "material": "lampe-interieure",
+      "from": 5120,
+      "to": 700,
+      "error": 0.0038415726739913225
+    },
+    {
+      "material": "lampe",
+      "from": 69740,
+      "to": 2600,
+      "error": 0.0017590537900105119
+    },
+    {
+      "material": "lampe-interieure",
+      "from": 5120,
+      "to": 700,
+      "error": 0.0038415726739913225
+    },
+    {
+      "material": "lampe",
+      "from": 69740,
+      "to": 2600,
+      "error": 0.0017590537900105119
+    },
+    {
+      "material": "lampe-interieure",
+      "from": 5120,
+      "to": 700,
+      "error": 0.0038415726739913225
+    },
+    {
+      "material": "lampe",
+      "from": 69740,
+      "to": 2600,
+      "error": 0.0017590537900105119
+    },
+    {
+      "material": "lampe-interieure",
+      "from": 5120,
+      "to": 700,
+      "error": 0.0038415726739913225
+    },
+    {
+      "material": "lampe",
+      "from": 69740,
+      "to": 2600,
+      "error": 0.0017590537900105119
+    },
+    {
+      "material": "lampe-interieure",
+      "from": 5120,
+      "to": 700,
+      "error": 0.0038415726739913225
+    },
+    {
+      "material": "lampe",
+      "from": 69740,
+      "to": 2600,
+      "error": 0.0017590537900105119
+    },
+    {
+      "material": "lampe-interieure",
+      "from": 5120,
+      "to": 700,
+      "error": 0.0038415726739913225
+    },
+    {
+      "material": "lampe",
+      "from": 69740,
+      "to": 2600,
+      "error": 0.0017590537900105119
+    },
+    {
+      "material": "lampe-interieure",
+      "from": 5120,
+      "to": 700,
+      "error": 0.0038415726739913225
+    },
+    {
+      "material": "lampe",
+      "from": 69740,
+      "to": 2600,
+      "error": 0.0017590537900105119
+    },
+    {
+      "material": "lampe-interieure",
+      "from": 5120,
+      "to": 700,
+      "error": 0.0038415726739913225
+    },
+    {
+      "material": "Material",
+      "from": 28800,
+      "to": 4493,
+      "error": 0.00029896225896663964
+    },
+    {
+      "material": "gravas",
+      "from": 21844,
+      "to": 2157,
+      "error": 0.0004399627214297652
+    },
+    {
+      "material": "gravas",
+      "from": 21844,
+      "to": 2142,
+      "error": 0.00037617984344251454
+    },
+    {
+      "material": "gravas",
+      "from": 21844,
+      "to": 2132,
+      "error": 0.00038412801222875714
+    },
+    {
+      "material": "gravas",
+      "from": 21844,
+      "to": 2153,
+      "error": 0.0003773722273763269
+    },
+    {
+      "material": "gravas",
+      "from": 21844,
+      "to": 2160,
+      "error": 0.00039530720096081495
+    },
+    {
+      "material": "gravas",
+      "from": 21844,
+      "to": 2135,
+      "error": 0.00038541213143616915
+    },
+    {
+      "material": "gravas",
+      "from": 21844,
+      "to": 2166,
+      "error": 0.0006458270945586264
+    },
+    {
+      "material": "gravas",
+      "from": 21844,
+      "to": 2142,
+      "error": 0.00038445787504315376
+    },
+    {
+      "material": "gravas",
+      "from": 21844,
+      "to": 2147,
+      "error": 0.00040196970803663135
+    },
+    {
+      "material": "gravas",
+      "from": 21844,
+      "to": 2147,
+      "error": 0.00038591158227063715
+    },
+    {
+      "material": "gravas",
+      "from": 21560,
+      "to": 2163,
+      "error": 0.00038599688559770584
+    }
+  ],
+  "files": {
+    "high": {
+      "file": "five-am-warehouse.glb",
+      "bytes": 2230556,
+      "sha256": "cb30a8ee2c97fd52d037cfe414d0220d24f0df92684b77b71dd8bf0bcddf783e",
+      "textureGpuMB": 62.5
+    },
+    "medium": {
+      "file": "five-am-warehouse-medium.glb",
+      "bytes": 1438576,
+      "sha256": "59ed528cefceca49ff29ecccdd36c46bb2233d6340329412576c175bdba2406d",
+      "textureGpuMB": 15.6
+    },
+    "low": {
+      "file": "five-am-warehouse-low.glb",
+      "bytes": 1223452,
+      "sha256": "453b429c61f43a068ef47af31b0164c5f885d03484e64dbde1dbf871b9d42f78",
+      "textureGpuMB": 3.9
+    }
+  }
+}
