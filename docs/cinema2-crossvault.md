@@ -1,6 +1,6 @@
-# CROSSBAULT
+# CROSSVAULT
 
-Native Cinema scene, `drmvyz.cinema2.crossbault`. The user's spelling and fixed,
+Native Cinema scene, `drmvyz.cinema2.crossvault`. The user's spelling and fixed,
 front-etched centerpiece supersede CROSSVAULT and the freely presented model in
 the supplied brief. The three EXOSHELL PNGs are visual references only; none ship.
 
@@ -51,7 +51,7 @@ parameter state. Source and Output retain the standard Cinema surfaces.
 
 ## Parameters and visible consumers
 
-All IDs are `crossbault-<key>`, except the shared quality control. All scene
+All IDs are `crossvault-<key>`, except the shared quality control. All scene
 parameters persist per preset and reset to authored defaults. No special
 visibility except Trigger (saved Pattern Change = true) and the hidden Source
 model binding. Boolean and enum choices are discrete; numeric step is .01 unless
@@ -203,27 +203,27 @@ Executed checks:
   re-entry. Final cleanup reported zero active leases, surfaces, allocations and
   estimated engine-owned GPU bytes, with no browser console errors.
 
-Reproduce: `node scripts/run-cinema2-crossbault-browser.mjs`. `--views` captures
+Reproduce: `node scripts/run-cinema2-crossvault-browser.mjs`. `--views` captures
 only the three default reference perspectives. `--resume` runs focused acceptance
 without repeating those expensive full-resolution views. `--draft` retains an
 internal construction capture. `--tail` and `--finish`, together with `--resume`,
 continue later checks after an earlier phase has passed. They do not claim to
 rerun skipped phases. All PNGs, stage previews, review contact sheets
 and the machine-readable browser report belong in ignored
-`artifacts/cinema2-crossbault/`.
+`artifacts/cinema2-crossvault/`.
 
 New files:
 
-- `presets/Cinema2CrossbaultPreset.ts`
-- `modules/Cinema2CrossbaultNativeModule.ts`
-- `modules/crossbault/CrossbaultGeometry.ts`
-- `modules/crossbault/CrossbaultScene.ts`
-- `modules/crossbault/CrossbaultEtching.ts`
-- `modules/crossbault/CrossbaultPerformance.ts`
-- `__tests__/Cinema2CrossbaultPreset.test.ts`
-- `src/test/browser/Cinema2CrossbaultBrowserHarness.ts`
-- `src/test/browser/cinema2-crossbault.html`
-- `scripts/run-cinema2-crossbault-browser.mjs`
+- `presets/Cinema2CrossvaultPreset.ts`
+- `modules/Cinema2CrossvaultNativeModule.ts`
+- `modules/crossvault/CrossvaultGeometry.ts`
+- `modules/crossvault/CrossvaultScene.ts`
+- `modules/crossvault/CrossvaultEtching.ts`
+- `modules/crossvault/CrossvaultPerformance.ts`
+- `__tests__/Cinema2CrossvaultPreset.test.ts`
+- `src/test/browser/Cinema2CrossvaultBrowserHarness.ts`
+- `src/test/browser/cinema2-crossvault.html`
+- `scripts/run-cinema2-crossvault-browser.mjs`
 - This specification.
 
 The first seven paths above are relative to

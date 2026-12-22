@@ -7,7 +7,7 @@ import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
 import sharp from 'sharp'
 
-const output = resolve('artifacts/cinema2-crossbault')
+const output = resolve('artifacts/cinema2-crossvault')
 await mkdir(output, { recursive: true })
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, clearScreen: false, logLevel: 'error' })
 const errors = [], checks = [], captures = []
@@ -21,12 +21,12 @@ try {
   const page = await browser.newPage({ viewport: { width: resume ? 800 : 1600, height: resume ? 450 : 900 }, deviceScaleFactor: 1 })
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('Failed to load resource')) errors.push(m.text()) })
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/src/test/browser/cinema2-crossbault.html`)
-  await page.waitForFunction(() => window.crossbaultReview?.snapshot().modules.estimatedGpuBytes > 0, {}, { timeout: 90000 })
-  const api = (method, ...args) => page.evaluate(([method, args]) => window.crossbaultReview[method](...args), [method, args])
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/src/test/browser/cinema2-crossvault.html`)
+  await page.waitForFunction(() => window.crossvaultReview?.snapshot().modules.estimatedGpuBytes > 0, {}, { timeout: 90000 })
+  const api = (method, ...args) => page.evaluate(([method, args]) => window.crossvaultReview[method](...args), [method, args])
   const set = async (key, value) => assert((await api('set', key, value)).ok, key)
   const snapshot = () => api('snapshot')
-  const inspection = async () => (await snapshot()).modules.modules.find(m => m.moduleId === 'crossbault-machine')?.inspection
+  const inspection = async () => (await snapshot()).modules.modules.find(m => m.moduleId === 'crossvault-machine')?.inspection
   const capture = async name => {
     const png = await page.locator('canvas').screenshot()
     await writeFile(`${output}/${name}.png`, png); captures.push(name)
@@ -40,7 +40,7 @@ try {
     return change / x.length
   }
   // Allow shared model shader/environment preparation; timestamp remains fixed.
-  await page.waitForFunction(() => window.crossbaultReview.snapshot().modules.modules.some(m => m.inspection?.renderReady && m.inspection?.etching?.dirty === false), {}, { timeout: 90000 })
+  await page.waitForFunction(() => window.crossvaultReview.snapshot().modules.modules.some(m => m.inspection?.renderReady && m.inspection?.etching?.dirty === false), {}, { timeout: 90000 })
   await set('camera-motion', false)
   let front = resume ? await page.locator('canvas').screenshot() : await capture(process.argv.includes('--draft') ? 'draft-front' : 'front')
   const stats = await sharp(front).stats(); assert(stats.channels[0].stdev > 12, 'Nonblank authored geometry')
@@ -70,7 +70,7 @@ try {
     const binding = version => `user-model:11111111-1111-4111-8111-111111111111:${version}`
     for (const [name, version] of [['wide', 1], ['tall', 2], ['deep', 3]]) {
       await set('model', binding(version))
-      await page.waitForFunction(v => window.crossbaultReview.snapshot().modules.modules.some(m => m.inspection?.userModel?.binding.endsWith(`:${v}`) && m.inspection.userModel.status === 'ready' && !m.inspection.etching.dirty), version)
+      await page.waitForFunction(v => window.crossvaultReview.snapshot().modules.modules.some(m => m.inspection?.userModel?.binding.endsWith(`:${v}`) && m.inspection.userModel.status === 'ready' && !m.inspection.etching.dirty), version)
       await capture(`model-${name}`)
     }
     await set('model', binding(6)); await set('model', binding(1)); await page.waitForTimeout(300)
@@ -94,11 +94,11 @@ try {
       await set(key, min); const a = await page.locator('canvas').screenshot()
       await set(key, max); const b = await page.locator('canvas').screenshot()
       const delta = await difference(a, b); report.push({ key, delta }); assert(delta > .0001, `${key} visible output (${delta})`)
-      await set(key, controls[`crossbault-${key}`])
+      await set(key, controls[`crossvault-${key}`])
     }
     for (const key of ['armor', 'trim', 'primary', 'secondary', 'service', 'background']) {
       await set(key, [1, .08, .02, 1]); const changed = await page.locator('canvas').screenshot()
-      await set(key, controls[`crossbault-${key}`]); const restored = await page.locator('canvas').screenshot()
+      await set(key, controls[`crossvault-${key}`]); const restored = await page.locator('canvas').screenshot()
       const delta = await difference(changed, restored); report.push({ key, delta }); assert(delta > .005, `${key} palette consumer`)
     }
     checks.push('Twenty scalar controls at extremes; six independent palette roles')
@@ -128,7 +128,7 @@ try {
     const advanced = (await inspection()).basePattern; assert.notEqual(advanced, base)
     await api('advance', .01); assert.equal((await inspection()).basePattern, advanced)
     await set('pattern', 'docked'); assert.equal((await inspection()).activePattern, 'docked')
-    assert.equal((await snapshot()).parameters.persistentValues['crossbault-pattern-change'], true)
+    assert.equal((await snapshot()).parameters.persistentValues['crossvault-pattern-change'], true)
     checks.push('Shared fixture band/event response; fresh Trigger advance, duplicate suppression and manual Pattern preservation')
     } else {
       await api('music', { active: true, energy: .85, bass: .9, high: .8, sectionType: 'chorus' })
@@ -175,7 +175,7 @@ try {
     await api('timing', { paused: false }); await api('seek', 1); await api('advance', .1)
     const saved = (await snapshot()).parameters.persistentValues
     await api('restart')
-    await page.waitForFunction(() => window.crossbaultReview.snapshot().modules.modules.some(m => m.inspection?.renderReady && m.inspection?.etching?.dirty === false), {}, { timeout: 90000 })
+    await page.waitForFunction(() => window.crossvaultReview.snapshot().modules.modules.some(m => m.inspection?.renderReady && m.inspection?.etching?.dirty === false), {}, { timeout: 90000 })
     assert.deepEqual((await snapshot()).parameters.persistentValues, saved)
     checks.push('Square/portrait/wide resize; pause/seek; persisted re-entry')
     const final = await snapshot(), resources = await api('dispose')
@@ -183,6 +183,6 @@ try {
     assert.equal(resources.activeLeaseCount, 0); assert.equal(resources.activeSurfaceCount, 0)
     assert.deepEqual(errors, [])
     await writeFile(`${output}/report.json`, JSON.stringify({ checks, controls: report, captures, errors, resources, final }, null, 2))
-    console.log(`PASS CROSSBAULT production-canvas acceptance: ${checks.length} groups; ${captures.length} captures. ${output}`)
+    console.log(`PASS CROSSVAULT production-canvas acceptance: ${checks.length} groups; ${captures.length} captures. ${output}`)
   }
 } finally { await browser?.close(); await server.close() }

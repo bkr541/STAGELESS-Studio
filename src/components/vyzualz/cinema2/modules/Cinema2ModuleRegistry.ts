@@ -27,7 +27,7 @@ import { cinema2FractureNativeModuleDefinition } from './Cinema2FractureNativeMo
 import { cinema2RefractionNativeModuleDefinition } from './Cinema2RefractionNativeModule'
 import { cinema2MosaicNativeModuleDefinition } from './Cinema2MosaicNativeModule'
 import { cinema2ColossusNativeModuleDefinition } from './Cinema2ColossusNativeModule'
-import { cinema2CrossbaultNativeModuleDefinition } from './Cinema2CrossbaultNativeModule'
+import { cinema2CrossvaultNativeModuleDefinition } from './Cinema2CrossvaultNativeModule'
 import { cinema2ExoskeletonNativeModuleDefinition } from './Cinema2ExoskeletonNativeModule'
 import { cinema2MonumentNativeModuleDefinition } from './Cinema2MonumentNativeModule'
 import { cinema2WordSaladNativeModuleDefinition } from './Cinema2WordSaladNativeModule'
@@ -399,8 +399,8 @@ const arcAngelRegistration = cinema2NativeModuleRegistry.register(cinema2ArcAnge
 if (!arcAngelRegistration.ok) throw new Error('Cinema ARC ANGEL module registration failed.')
 const colossusRegistration = cinema2NativeModuleRegistry.register(cinema2ColossusNativeModuleDefinition)
 if (!colossusRegistration.ok) throw new Error('Cinema COLOSSUS module registration failed.')
-const crossbaultRegistration = cinema2NativeModuleRegistry.register(cinema2CrossbaultNativeModuleDefinition)
-if (!crossbaultRegistration.ok) throw new Error(crossbaultRegistration.diagnostics.map(d => d.message).join('; '))
+const crossvaultRegistration = cinema2NativeModuleRegistry.register(cinema2CrossvaultNativeModuleDefinition)
+if (!crossvaultRegistration.ok) throw new Error(crossvaultRegistration.diagnostics.map(d => d.message).join('; '))
 const exoskeletonRegistration = cinema2NativeModuleRegistry.register(cinema2ExoskeletonNativeModuleDefinition)
 const monumentRegistration = cinema2NativeModuleRegistry.register(cinema2MonumentNativeModuleDefinition)
 const wordSaladRegistration = cinema2NativeModuleRegistry.register(cinema2WordSaladNativeModuleDefinition)

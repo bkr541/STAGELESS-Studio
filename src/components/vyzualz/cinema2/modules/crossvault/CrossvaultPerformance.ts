@@ -5,25 +5,25 @@ import { Cinema2BeatClock } from '../Cinema2BeatClock'
 import { Cinema2MainframePatternController, createCinema2MainframePatternCycle } from '../mainframe/Cinema2MainframePatternController'
 import { Cinema2PatternAutoPerformance } from '../mainframe/Cinema2PatternAutoPerformance'
 import type { Cinema2ModuleParameterReadFacet, Cinema2ModuleUpdateContext } from '../Cinema2ModuleContracts'
-import { CROSSBAULT_PALETTE, CROSSBAULT_PATTERNS, type CrossbaultPattern } from './CrossbaultGeometry'
+import { CROSSVAULT_PALETTE, CROSSVAULT_PATTERNS, type CrossvaultPattern } from './CrossvaultGeometry'
 
 const MECHANICAL_BASES = new Set(['arm-articulation','armor-deployment','armor-articulation','jaw-opening','rear-travel'])
 
-export class CrossbaultPerformance {
+export class CrossvaultPerformance {
   private readonly clock=new Cinema2BeatClock()
   private readonly resolver=new Cinema2PatternControlResolver<Cinema2AfterhoursTriggerId>()
-  private readonly controller:Cinema2MainframePatternController<CrossbaultPattern>
-  private readonly auto=new Cinema2PatternAutoPerformance<CrossbaultPattern>({buildPattern:'compression',dropPattern:'breakout',dropBeats:3,mood:{options:{calm:['docked','service','throat'],driving:['crossfire','relay'],tense:['compression','counterphase'],peak:['breakout','compression']}}})
-  private identity='';private lastTime:number|null=null;private lastBeat:number|null=null;private lastPattern:CrossbaultPattern|null=null;private wasPlaying=false
+  private readonly controller:Cinema2MainframePatternController<CrossvaultPattern>
+  private readonly auto=new Cinema2PatternAutoPerformance<CrossvaultPattern>({buildPattern:'compression',dropPattern:'breakout',dropBeats:3,mood:{options:{calm:['docked','service','throat'],driving:['crossfire','relay'],tense:['compression','counterphase'],peak:['breakout','compression']}}})
+  private identity='';private lastTime:number|null=null;private lastBeat:number|null=null;private lastPattern:CrossvaultPattern|null=null;private wasPlaying=false
   private lastTimestamp:number|null=null;private lastRevision:number|null=null;private lastAuto=false;private suppressEvent:string|null=null;private lastSavedChange=false;private lastSavedTrigger:Cinema2AfterhoursTriggerId='bar4'
-  previousPattern:CrossbaultPattern='docked';patternBlend=1
+  previousPattern:CrossvaultPattern='docked';patternBlend=1
   private params:Cinema2ModuleParameterReadFacet|null=null
-  phase=0;routePhase=0;pattern:CrossbaultPattern='docked';basePattern:CrossbaultPattern='docked'
-  constructor(sample:(i:number)=>number){this.controller=new Cinema2MainframePatternController(createCinema2MainframePatternCycle(sample,CROSSBAULT_PATTERNS.map(p=>p.value)),'docked')}
+  phase=0;routePhase=0;pattern:CrossvaultPattern='docked';basePattern:CrossvaultPattern='docked'
+  constructor(sample:(i:number)=>number){this.controller=new Cinema2MainframePatternController(createCinema2MainframePatternCycle(sample,CROSSVAULT_PATTERNS.map(p=>p.value)),'docked')}
   n(key:string,fallback:number,min=0,max=1){const locked=this.params?.get('motion-safety')==='lockoff'&&MECHANICAL_BASES.has(key);const v=locked?this.params?.getAuthored(key):this.params?.get(key);return typeof v==='number'&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):fallback}
   text(key:string,fallback:string){const v=this.params?.get(key);return typeof v==='string'?v:fallback}
   on(key:string){return this.params?.get(key)!==false}
-  color(key:keyof typeof CROSSBAULT_PALETTE):readonly number[]{const v=this.params?.get(key);return Array.isArray(v)&&v.length===4&&v.every(c=>typeof c==='number'&&Number.isFinite(c))?v:CROSSBAULT_PALETTE[key]}
+  color(key:keyof typeof CROSSVAULT_PALETTE):readonly number[]{const v=this.params?.get(key);return Array.isArray(v)&&v.length===4&&v.every(c=>typeof c==='number'&&Number.isFinite(c))?v:CROSSVAULT_PALETTE[key]}
   get model(){return this.params?.get('userModel')??DEFAULT_MODEL_BINDING}
   get safety(){const value=this.text('motion-safety','reduced');return value==='lockoff'?0:value==='reduced'?.35:1}
   get inputs(){const intensity=this.n('intensity',.75);return {phase:this.phase,routePhase:this.routePhase,pattern:this.pattern,previousPattern:this.previousPattern,blend:this.patternBlend,articulation:this.n('arm-articulation',.45),deployment:this.n('armor-deployment',.35),armor:this.n('armor-articulation',.3),jaw:this.n('jaw-opening',.25),rear:this.n('rear-travel',.35),amount:Math.min(1,this.n('motion-amount',.55)*(1+.45*this.n('energy',0))),kick:this.n('kick',0)*intensity,snare:this.n('snare',0)*intensity,bass:(this.n('sub',0)+this.n('bass',0))*.5*intensity,mid:this.n('mid',0)*intensity,build:this.n('build',0)*intensity,drop:this.n('drop',0)*intensity*(.7+.3*this.n('impact',0)),vocal:this.n('vocal',0),safety:this.safety}}
@@ -40,7 +40,7 @@ export class CrossbaultPerformance {
     if(reset){this.clock.reset();this.resolver.reset();this.controller.reset();this.auto.reset();this.lastBeat=null;this.phase=0;this.routePhase=0;this.suppressEvent=null;this.patternBlend=1}
     const timingFrame={...frame,deltaTimeSec:active||idle?delta:0,...(frame.transport?{transport:{...frame.transport,animationActive:active||idle}}:{})}
     const beat=this.clock.update(timingFrame,parameters.get('bpm-sync')!==false&&frame.transport?.bpmSync!==false,90).beats
-    const authored=CROSSBAULT_PATTERNS.find(p=>p.value===parameters.get('pattern'))?.value??'docked'
+    const authored=CROSSVAULT_PATTERNS.find(p=>p.value===parameters.get('pattern'))?.value??'docked'
     const revision=parameters.getEditRevision?.('pattern')??0
     const changed=this.lastPattern!==null&&(authored!==this.lastPattern||revision!==this.lastRevision)
     const trigger=CINEMA2_AFTERHOURS_TRIGGER_IDS.find(t=>t===parameters.get('trigger'))??'bar4'

@@ -1,28 +1,28 @@
 import { cinema2StableId, type Cinema2ModuleTypeId } from '../../contracts/Cinema2NativePresetManifest'
 
-export const CINEMA2_CROSSBAULT_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('crossbault-native')
-export const CROSSBAULT_PATTERNS = [
+export const CINEMA2_CROSSVAULT_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('crossvault-native')
+export const CROSSVAULT_PATTERNS = [
   { value: 'docked', label: 'Docked' }, { value: 'crossfire', label: 'Crossfire' },
   { value: 'relay', label: 'Relay' }, { value: 'compression', label: 'Compression' },
   { value: 'breakout', label: 'Breakout' }, { value: 'counterphase', label: 'Counterphase' },
   { value: 'throat', label: 'Throat' }, { value: 'service', label: 'Service' },
 ] as const
-export type CrossbaultPattern = typeof CROSSBAULT_PATTERNS[number]['value']
-export const CROSSBAULT_PALETTE = {
+export type CrossvaultPattern = typeof CROSSVAULT_PATTERNS[number]['value']
+export const CROSSVAULT_PALETTE = {
   background: [16 / 255, 24 / 255, 39 / 255, 1], armor: [53 / 255, 66 / 255, 87 / 255, 1],
   trim: [117 / 255, 135 / 255, 153 / 255, 1], primary: [69 / 255, 219 / 255, 1, 1],
   secondary: [1, 56 / 255, 118 / 255, 1], service: [190 / 255, 218 / 255, 1, 1],
 } as const
-export type CrossbaultColor = keyof typeof CROSSBAULT_PALETTE
+export type CrossvaultColor = keyof typeof CROSSVAULT_PALETTE
 export const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
-export interface CrossbaultInput {
-  pattern: CrossbaultPattern; previousPattern?: CrossbaultPattern; blend: number
+export interface CrossvaultInput {
+  pattern: CrossvaultPattern; previousPattern?: CrossvaultPattern; blend: number
   phase: number; routePhase: number; safety: number; amount: number
   articulation: number; deployment: number; armor: number; jaw: number; rear: number
   bass: number; mid: number; kick: number; snare: number; build: number; drop: number; vocal: number
 }
-export interface CrossbaultPose { travel: number; hinge: number; elbow: number; jaw: number; rear: number; light: number }
-function pose(index: number, p: CrossbaultInput): CrossbaultPose {
+export interface CrossvaultPose { travel: number; hinge: number; elbow: number; jaw: number; rear: number; light: number }
+function pose(index: number, p: CrossvaultInput): CrossvaultPose {
   const t = p.phase * Math.PI / 2, wave = .5 + .5 * Math.sin(t - index * Math.PI / 2)
   const diagonal = index % 2 === 0 ? 1 : -1, vertical = index < 2 ? 1 : -1
   let travel = 0, hinge = 0, elbow = 0, jaw = 0, rear = 0, light = .15
@@ -47,7 +47,7 @@ function pose(index: number, p: CrossbaultInput): CrossbaultPose {
     light: clamp01(light + .45 * impulse + .7 * p.drop),
   }
 }
-export function crossbaultPose(index: number, input: CrossbaultInput): CrossbaultPose {
+export function crossvaultPose(index: number, input: CrossvaultInput): CrossvaultPose {
   const next = pose(index, input)
   if (!input.previousPattern || input.previousPattern === input.pattern || input.blend >= 1) return next
   const from = pose(index, { ...input, pattern: input.previousPattern }), t = clamp01(input.blend), k = t * t * (3 - 2 * t)

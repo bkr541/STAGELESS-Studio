@@ -1,12 +1,12 @@
 import type * as T from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
-import { CrossbaultEtching } from './CrossbaultEtching'
-import { crossbaultPose, type CrossbaultColor, type CrossbaultInput } from './CrossbaultGeometry'
+import { CrossvaultEtching } from './CrossvaultEtching'
+import { crossvaultPose, type CrossvaultColor, type CrossvaultInput } from './CrossvaultGeometry'
 
 interface Read {
   n(key: string, fallback: number, min?: number, max?: number): number
   on(key: string): boolean
-  color(key: CrossbaultColor): readonly number[]
+  color(key: CrossvaultColor): readonly number[]
 }
 type MaterialRole = 'armor' | 'trim' | 'dark' | 'wall' | 'deck' | 'primary' | 'secondary' | 'service'
 type FixtureFamily = 'architecture' | 'arm' | 'armor' | 'jaw' | 'floor' | 'rear' | 'ceiling'
@@ -14,8 +14,8 @@ interface Batch { mesh: T.InstancedMesh; used: number }
 interface Fixture { mesh: T.InstancedMesh | T.Mesh; index: number; role: 'primary' | 'secondary' | 'service'; family: FixtureFamily; phase: number; bank: number }
 interface Arm { group: T.Group; carrier: T.Group; upper: T.Mesh; piston: T.Mesh; rod: T.Mesh; mount: T.Mesh; anchor: T.Vector3; endpoint: T.Vector3; x: number; y: number }
 
-export class CrossbaultScene {
-  readonly etching: CrossbaultEtching
+export class CrossvaultScene {
+  readonly etching: CrossvaultEtching
   private readonly geometries = new Set<T.BufferGeometry>()
   private readonly materials = new Map<MaterialRole, T.MeshStandardMaterial>()
   private readonly textures: T.Texture[] = []
@@ -37,7 +37,7 @@ export class CrossbaultScene {
 
   constructor(private readonly library: Cinema2ThreeLibrary, readonly root: T.Object3D) {
     const { THREE } = library
-    root.name = 'crossbault-procedural-chamber'
+    root.name = 'crossvault-procedural-chamber'
     this.dummy = new THREE.Object3D(); this.direction = new THREE.Vector3(); this.midpoint = new THREE.Vector3()
     this.up = new THREE.Vector3(0, 1, 0); this.color = new THREE.Color()
     const shape = new THREE.Shape(), c = .12
@@ -68,13 +68,13 @@ export class CrossbaultScene {
       if (['primary', 'secondary', 'service'].includes(role)) { material.color.set(0x05070a); material.emissive.set(0xffffff) }
       this.materials.set(role, material)
       const mesh = new THREE.InstancedMesh(this.block, material, 1400)
-      mesh.name = `crossbault-static-${role}`; mesh.count = 0; mesh.frustumCulled = false
+      mesh.name = `crossvault-static-${role}`; mesh.count = 0; mesh.frustumCulled = false
       mesh.castShadow = !['primary', 'secondary', 'service', 'wall'].includes(role); mesh.receiveShadow = true
       mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage)
       root.add(mesh); this.statics.set(role, { mesh, used: 0 })
     }
     this.buildChamber()
-    this.etching = new CrossbaultEtching(library)
+    this.etching = new CrossvaultEtching(library)
     this.buildPlate()
     for (let i = 0; i < 4; i++) this.buildArm(i)
     this.buildJaws(); this.buildRear()
@@ -94,7 +94,7 @@ export class CrossbaultScene {
   private v(x: number, y: number, z: number) { return new this.library.THREE.Vector3(x, y, z) }
   private staticBox(role: MaterialRole, x: number, y: number, z: number, w: number, h: number, d: number, roll = 0, yaw = 0) {
     const batch = this.statics.get(role)!
-    if (batch.used >= batch.mesh.instanceMatrix.count) throw new Error(`CROSSBAULT ${role} capacity exceeded`)
+    if (batch.used >= batch.mesh.instanceMatrix.count) throw new Error(`CROSSVAULT ${role} capacity exceeded`)
     this.dummy.position.set(x, y, z); this.dummy.rotation.set(0, yaw, roll); this.dummy.scale.set(w, h, d); this.dummy.updateMatrix()
     const index = batch.used++; batch.mesh.setMatrixAt(index, this.dummy.matrix); return index
   }
@@ -115,7 +115,7 @@ export class CrossbaultScene {
     const mesh = new this.library.THREE.InstancedMesh(this.block, this.materials.get(role)!, 1)
     this.dummy.position.set(x, y, z); this.dummy.rotation.set(0, 0, roll); this.dummy.scale.set(w, h, d); this.dummy.updateMatrix()
     mesh.setMatrixAt(0, this.dummy.matrix); mesh.setColorAt(0, this.color.setRGB(1, 1, 1)); mesh.frustumCulled = false
-    mesh.name = `crossbault-${family}-fixture-${bank}`; parent.add(mesh)
+    mesh.name = `crossvault-${family}-fixture-${bank}`; parent.add(mesh)
     this.fixtures.push({ mesh, index: 0, role, family, phase, bank }); return mesh
   }
   private buildChamber() {
@@ -159,7 +159,7 @@ export class CrossbaultScene {
     this.staticBox('trim', 0, 0, .66, 4.62, 3.25, .36)
     this.staticBox('armor', 0, 0, .89, 4.4, 3.04, .28)
     const face = new this.library.THREE.Mesh(this.geometry(new this.library.THREE.PlaneGeometry(4, 2.65)), this.etching.material)
-    face.name = 'crossbault-stationary-etched-plate'; face.position.z = 1.05; face.receiveShadow = true; this.root.add(face)
+    face.name = 'crossvault-stationary-etched-plate'; face.position.z = 1.05; face.receiveShadow = true; this.root.add(face)
     for (const x of [-2.24, 2.24]) {
       this.staticBox('trim', x, 0, 1.08, .12, 2.9, .15)
       for (const y of [-1.25, -.62, .62, 1.25]) this.staticBox('dark', x, y, 1.18, .12, .12, .08)
@@ -171,7 +171,7 @@ export class CrossbaultScene {
   }
   private buildArm(index: number) {
     const { THREE } = this.library, x = index === 0 || index === 3 ? -1 : 1, y = index < 2 ? 1 : -1
-    const group = new THREE.Group(), carrier = new THREE.Group(); group.name = `crossbault-arm-${index}`; carrier.name = `crossbault-armor-${index}`
+    const group = new THREE.Group(), carrier = new THREE.Group(); group.name = `crossvault-arm-${index}`; carrier.name = `crossvault-armor-${index}`
     this.root.add(group); this.root.add(carrier)
     const anchor = this.v(x * 5.25, y * 3.5, -.15), endpoint = this.v(x * 2.85, y * 2.05, .8)
     this.mesh(this.root, 'dark', anchor.x, anchor.y, -.5, 1.3, 1.3, 1.1, .15 * x * y)
@@ -201,7 +201,7 @@ export class CrossbaultScene {
   }
   private buildJaws() {
     for (const side of [-1, 1]) {
-      const group = new this.library.THREE.Group(); group.name = `crossbault-jaw-${side}`
+      const group = new this.library.THREE.Group(); group.name = `crossvault-jaw-${side}`
       this.root.add(group); this.jaws.push(group)
       this.mesh(group, 'dark', side * .15, 0, .3, 1.35, .52, .5)
       this.mesh(group, 'trim', 0, 0, .59, 1.1, .42, .2)
@@ -213,7 +213,7 @@ export class CrossbaultScene {
   }
   private buildRear() {
     for (let i = 0; i < 5; i++) {
-      const group = new this.library.THREE.Group(); group.name = `crossbault-rear-diamond-${i}`
+      const group = new this.library.THREE.Group(); group.name = `crossvault-rear-diamond-${i}`
       group.position.z = -3 - i * 2.25; this.root.add(group); this.rear.push(group)
       const radius = 3.6 - i * .34, length = radius * Math.SQRT2
       for (let edge = 0; edge < 4; edge++) {
@@ -233,7 +233,7 @@ export class CrossbaultScene {
   detachModel(root: T.Object3D) { this.etching.detach(root) }
   prepare(renderer: T.WebGLRenderer) { this.etching.prepare(renderer) }
 
-  apply(p: Read, input: CrossbaultInput) {
+  apply(p: Read, input: CrossvaultInput) {
     if (this.disposed) return
     const { THREE } = this.library
     for (const [role, material] of this.materials) {
@@ -256,7 +256,7 @@ export class CrossbaultScene {
     this.etching.apply(p.n('model-scale', 1, .5, 1), p.n('model-x', 0, -.12, .12), p.n('model-y', 0, -.12, .12), p.n('etch-depth', .045, 0, .09), p.on('model-visible'))
     const clearance = p.n('shell-clearance', .25, .12, .5)
     this.arms.forEach((arm, i) => {
-      const pose = crossbaultPose(i, input), outward = 1.7 * (pose.travel - .35)
+      const pose = crossvaultPose(i, input), outward = 1.7 * (pose.travel - .35)
       // The inward stop protects the full etching window, independent of the source proportions.
       arm.endpoint.set(arm.x * Math.max(3.12 + clearance * .3, 3.1 + outward), arm.y * Math.max(2.12, 2.3 + outward * .6), .36 + .5 * pose.elbow)
       arm.carrier.position.copy(arm.endpoint); arm.carrier.rotation.set(arm.y * pose.hinge * .35, -arm.x * pose.hinge, 0)
@@ -267,12 +267,12 @@ export class CrossbaultScene {
       this.midpoint.set(arm.x * 2.22, arm.y * 1.4, .1)
       this.connect(arm.mount, this.midpoint, arm.endpoint, .24, .28)
     })
-    this.jaws.forEach((jaw, i) => { const side = i ? 1 : -1, pose = crossbaultPose(i, input); jaw.position.set(side * (2.9 + pose.jaw), 0, 0) })
-    this.rear.forEach((group, i) => { group.position.z = -3 - i * 2.25 + crossbaultPose(i % 4, input).rear * 1.5 })
+    this.jaws.forEach((jaw, i) => { const side = i ? 1 : -1, pose = crossvaultPose(i, input); jaw.position.set(side * (2.9 + pose.jaw), 0, 0) })
+    this.rear.forEach((group, i) => { group.position.z = -3 - i * 2.25 + crossvaultPose(i % 4, input).rear * 1.5 })
     const intensity = p.n('intensity', .75), coverage = p.n('coverage', .8), high = p.n('high', 0), air = p.n('air', 0)
     for (const f of this.fixtures) {
       const travel = .5 + .5 * Math.cos(2 * Math.PI * (input.routePhase - f.phase - f.bank * .17))
-      const pose = crossbaultPose(f.bank % 4, input), occupied = (f.phase * .7 + f.bank * .13) % 1 < coverage
+      const pose = crossvaultPose(f.bank % 4, input), occupied = (f.phase * .7 + f.bank * .13) % 1 < coverage
       const mechanical = f.family === 'arm' || f.family === 'armor' || f.family === 'jaw'
       let local = mechanical ? pose.light : f.family === 'rear' ? .3 * p.n('phrase', 0) + .55 * travel : f.family === 'ceiling' ? .20 * air + .35 * travel : .2 * high + .3 * travel + .35 * p.n('downbeat', 0)
       if (input.pattern === 'throat' && f.family === 'rear') local += .8 * travel
@@ -285,7 +285,7 @@ export class CrossbaultScene {
     }
     this.lights.forEach(({ light, role, family }, i) => {
       const c = p.color(role); light.color.setRGB(c[0]!, c[1]!, c[2]!, THREE.SRGBColorSpace)
-      const modulation = family === 'arm' ? crossbaultPose(i % 4, input).light : .3 * high + .25 * Math.sin(input.routePhase * Math.PI * 2 + i)
+      const modulation = family === 'arm' ? crossvaultPose(i % 4, input).light : .3 * high + .25 * Math.sin(input.routePhase * Math.PI * 2 + i)
       light.intensity = p.n('spill', .65) * intensity * (role === 'primary' ? 65 + 20 * modulation : role === 'secondary' ? 46 + 15 * modulation : 24 + 10 * modulation)
     })
     this.heroLight.intensity = p.n('hero-emission', .65) * 16
@@ -300,7 +300,7 @@ export class CrossbaultScene {
             totalEmissiveRadiance *= vColor.rgb;
           #endif`)
       }
-      material.customProgramCacheKey = () => 'crossbault-fixture-color-v1'
+      material.customProgramCacheKey = () => 'crossvault-fixture-color-v1'
     }
   }
   estimateAdditionalGpuBytes() {
