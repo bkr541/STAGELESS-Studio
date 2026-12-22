@@ -12,6 +12,7 @@ import { cinema2TransitNativeModuleDefinition } from './Cinema2TransitNativeModu
 import { cinema2AcceleratorNativeModuleDefinition } from './Cinema2AcceleratorNativeModule'
 import { cinema2VectorFoundryNativeModuleDefinition } from './Cinema2VectorFoundryNativeModule'
 import { cinema2ThunderGodNativeModuleDefinition } from './Cinema2ThunderGodNativeModule'
+import { cinema2NeedleArrayNativeModuleDefinition } from './Cinema2NeedleArrayNativeModule'
 import { cinema2AfterstreetNativeModuleDefinition } from './Cinema2AfterstreetNativeModule'
 import { cinema2PopNativeModuleDefinition } from './Cinema2PopNativeModule'
 import { cinema2SubstationNativeModuleDefinition } from './Cinema2SubstationNativeModule'
@@ -472,3 +473,5 @@ const haumeaRegistration = cinema2NativeModuleRegistry.register(cinema2HaumeaNat
 if (!haumeaRegistration.ok) throw new Error(haumeaRegistration.diagnostics.map(d => d.message).join("; "))
 const backroomsRegistration = cinema2NativeModuleRegistry.register(cinema2BackroomsNativeModuleDefinition)
 if (!backroomsRegistration.ok) throw new Error('Cinema BACKROOMS module registration failed.')
+const needleArrayRegistration = cinema2NativeModuleRegistry.register(cinema2NeedleArrayNativeModuleDefinition)
+if (!needleArrayRegistration.ok) throw new Error('Cinema NEEDLE ARRAY module registration failed.')

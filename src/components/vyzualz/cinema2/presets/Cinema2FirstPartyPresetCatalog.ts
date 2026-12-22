@@ -12,6 +12,7 @@ import { CINEMA2_TRANSIT_PRESET_MANIFEST } from './Cinema2TransitPreset'
 import { CINEMA2_ACCELERATOR_PRESET_MANIFEST } from './Cinema2AcceleratorPreset'
 import { CINEMA2_VECTOR_FOUNDRY_PRESET_MANIFEST } from './Cinema2VectorFoundryPreset'
 import { CINEMA2_THUNDER_GOD_PRESET_MANIFEST } from './Cinema2ThunderGodPreset'
+import { CINEMA2_NEEDLE_ARRAY_PRESET_MANIFEST } from './Cinema2NeedleArrayPreset'
 import { CINEMA2_AFTERSTREET_PRESET_MANIFEST } from './Cinema2AfterstreetPreset'
 import { CINEMA2_POP_PRESET_MANIFEST } from './Cinema2PopPreset'
 import { CINEMA2_SUBSTATION_PRESET_MANIFEST } from './Cinema2SubstationPreset'
@@ -173,6 +174,7 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_ACCELERATOR_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_VECTOR_FOUNDRY_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_THUNDER_GOD_PRESET_MANIFEST }),
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_NEEDLE_ARRAY_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_AFTERSTREET_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_POP_PRESET_MANIFEST }),
   // Public system preset: selectable native review entry; keeper promotion follows the owner's visual acceptance.
