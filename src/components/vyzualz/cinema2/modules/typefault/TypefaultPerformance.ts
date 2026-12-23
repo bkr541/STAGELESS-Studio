@@ -8,7 +8,7 @@ import { Cinema2BeatClock } from '../Cinema2BeatClock'
 import type { Cinema2ModuleUpdateContext } from '../Cinema2ModuleContracts'
 import { Cinema2MainframePatternController } from '../mainframe/Cinema2MainframePatternController'
 import {
-  TF_DEFAULT_TEXT, TF_MAX_LETTERS, TYPEFAULT_PALETTE, TYPEFAULT_PATTERN_CYCLE, TYPEFAULT_PATTERNS, TYPEFAULT_PRESET_KEY, typefaultHash,
+  TF_BLOCK_GROUPS, TF_DEFAULT_TEXT, TF_FLOOR_BARS, TF_MAX_LETTERS, TYPEFAULT_PALETTE, TYPEFAULT_PATTERN_CYCLE, TYPEFAULT_PATTERNS, TYPEFAULT_PRESET_KEY, typefaultHash,
   type TypefaultPalette, type TypefaultPattern,
 } from './TypefaultDomain'
 import { typefaultLetters } from './TypefaultGlyphs'
@@ -36,13 +36,23 @@ export function typefaultPatternLevel(pattern: TypefaultPattern, i: number, n: n
 
 /** The frame-by-frame light and movement of the word. The scene only reads it; no buffers are allocated per frame. */
 export class TypefaultPerformance {
+  /** `random` is the engine's own draw (0 to 1) for the n-th time the text changes. */
+  constructor(private readonly random: (index: number) => number = index => typefaultHash(index, 101)) {}
+
   /** Per letter: face light (0 dark, 1 full), knock away from its support (0 to 1) and hop height in world units. */
   readonly level = new Float32Array(TF_MAX_LETTERS)
   readonly knock = new Float32Array(TF_MAX_LETTERS)
   readonly hop = new Float32Array(TF_MAX_LETTERS)
+  /** The stage's own lights, 0 dark to 1 full: floor bars and the block groups behind, each left to right. */
+  readonly bars = new Float32Array(TF_FLOOR_BARS)
+  readonly blocks = new Float32Array(TF_BLOCK_GROUPS)
   readonly palette: TypefaultPalette = { ...TYPEFAULT_PALETTE }
   readonly signals = Object.fromEntries(SIGNALS.map(key => [key, 0])) as Record<Signal, number>
   text = TF_DEFAULT_TEXT
+  /** Which deal of the letters is standing: 0 is each view's authored staging, and every change of the text deals another. */
+  arrangement = 0
+  private typedText: string | null = null
+  private deals = 0
   count = TF_DEFAULT_TEXT.length
   intensity = 0.9
   illumination = 1
@@ -86,7 +96,7 @@ export class TypefaultPerformance {
 
   reset() {
     this.clock.reset(); this.policy.reset(); this.controller.reset()
-    this.level.fill(0); this.knock.fill(0); this.hop.fill(0); this.hopAge.fill(99); this.signals.drop = 0
+    this.level.fill(0); this.bars.fill(0); this.blocks.fill(0); this.knock.fill(0); this.hop.fill(0); this.hopAge.fill(99); this.signals.drop = 0
     this.lastTime = null; this.lastPlaying = false; this.suppressedEvent = null; this.manualChapter = null
     this.lastKick = 0; this.lastSnare = 0; this.lastDrop = 0; this.lastDownbeat = 0; this.snares = 0; this.burstAge = 99; this.idleTime = 0
     this.engage = 0; this.step = 0
@@ -116,6 +126,8 @@ export class TypefaultPerformance {
     }
     const typed = parameters.get('letters')
     this.text = typeof typed === 'string' ? typed : TF_DEFAULT_TEXT
+    if (this.typedText !== null && this.text !== this.typedText) this.arrangement = 1 + Math.floor(this.random(++this.deals) * 9973)
+    this.typedText = this.text
     const n = typefaultLetters(this.text, TF_MAX_LETTERS).length
     this.count = n
 
@@ -210,21 +222,48 @@ export class TypefaultPerformance {
       this.hop[i] = t > 0 && t < 1 ? 4 * t * (1 - t) * height : 0
     }
 
+    // The floor takes the low end, the skyline the top end; both run the same pattern as the letters.
+    const r = reactivity
+    this.lightRow(this.bars, pattern, bands, 0.45 * kick + 0.3 * Math.max(sub, bass), 0.3 * kick, 0, burst, r, reset, blend)
+    this.lightRow(this.blocks, pattern, bands, 0.35 * high + 0.2 * mid, 0, snare, burst, r, reset, blend)
+
     this.applyNotes(frame, active || paused, n)
     this.applyScore(n)
 
     this.identity = identity; this.lastTime = time; this.lastPlaying = active; this.lastEdit = edit
   }
 
-  /** Loaded-file notes, when available: a sounding pitch class holds its letter lit for exactly as long as the note lasts. */
+  /**
+   * One row of stage lights. `hit` strengthens what the pattern has lit, `pulse` also reaches the dark ones, and `flash` strikes every other
+   * light, swapping sides on each snare.
+   */
+  private lightRow(row: Float32Array, pattern: TypefaultPattern, bands: readonly number[], hit: number, pulse: number, flash: number,
+    burst: number, reactivity: number, reset: boolean, blend: (speed: number) => number) {
+    const { build, phrase, section, vocal, bar, downbeat } = this.signals
+    const n = row.length
+    for (let i = 0; i < n; i++) {
+      let target = typefaultPatternLevel(pattern, i, n, this.step, bands)
+      if (target > 0.5) target = target * (1 - 0.2 * vocal * reactivity) + hit * reactivity
+      else target = 0.06 + (pulse + 0.15 * Math.max(phrase, section)) * reactivity
+      target += 0.25 * downbeat * reactivity
+      if (flash > 0 && (i + this.snares) % 2 === 0) target = Math.max(target, 0.9 * flash * reactivity)
+      if (i < Math.ceil(build * reactivity * n)) target = Math.max(target, 0.45 + 0.55 * build)
+      if (bar > 0) target = Math.max(target, 0.9 * reactivity * Math.max(0, 1 - Math.abs(i - (1 - bar) * (n - 1)) / 1.5))
+      target = Math.min(1.5, Math.max(target, 1.35 * burst * (0.4 + 0.6 * reactivity)))
+      row[i] = row[i]! + (target - row[i]!) * (reset ? 1 : blend(target > row[i]! ? 30 : 8))
+    }
+  }
+
+  /** Loaded-file notes, when available: a sounding pitch class holds its letter and its block lit for exactly as long as the note lasts. */
   private applyNotes(frame: Cinema2ModuleUpdateContext['frame'], engaged: boolean, n: number) {
     const selected = frame.transport ? selectCinema2MelodicAudio(frame.audio, frame.transport) : null
     const melodic = selected?.melodic?.value ?? null
     this.melodicAvailable = !!melodic
-    if (!melodic || !engaged || !n) return
+    if (!melodic || !engaged) return
     for (const note of melodic.active) {
-      const i = (((Math.round(note.midi) % 12) + 12) % 12) % n
-      this.level[i] = Math.max(this.level[i]!, Math.max(0.7, Math.min(1.2, note.strength * 1.2)) * this.engage)
+      const pitch = ((Math.round(note.midi) % 12) + 12) % 12, lit = Math.max(0.7, Math.min(1.2, note.strength * 1.2)) * this.engage
+      this.blocks[pitch] = Math.max(this.blocks[pitch]!, lit)
+      if (n) this.level[pitch % n] = Math.max(this.level[pitch % n]!, lit)
     }
   }
 
@@ -235,5 +274,7 @@ export class TypefaultPerformance {
     const floor = score.rest ? 0.45 : 0.85
     for (let i = 0; i < n; i++) this.level[i] = Math.min(1.5, this.level[i]! * floor + 0.9 * level(`letter:${i}`) + (i === 0 ? 0.6 * level('hero') : 0))
     this.faultLevel = Math.min(2.5, this.faultLevel + 0.6 * level('fault'))
+    for (let i = 0; i < TF_BLOCK_GROUPS; i++) this.blocks[i] = Math.min(1.5, this.blocks[i]! * floor + 0.9 * level(`letter:${i}`))
+    for (let i = 0; i < TF_FLOOR_BARS; i++) this.bars[i] = Math.min(1.5, this.bars[i]! + 0.6 * level('fault'))
   }
 }

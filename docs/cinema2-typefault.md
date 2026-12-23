@@ -14,7 +14,15 @@ Source files: `presets/Cinema2TypefaultPreset.ts`, `modules/Cinema2TypefaultNati
 
 ## Text input
 
-**Source > Input > Text** (default `TYPEFAULT`). Up to 12 letters; spaces and characters without an outline are skipped. Glyph outlines come from the STAGELESS font already bundled for MONUMENT. Words of six letters or more stand in two rows, split at a word break near the middle when there is one. The whole arrangement is scaled to fit a 16:9 frame.
+**Source > Input > Text** (default `TYPEFAULT`). Up to 12 letters; spaces and characters without an outline are skipped. Glyph outlines come from the STAGELESS font already bundled for MONUMENT. The whole arrangement is scaled to fit a 16:9 frame.
+
+## Stacking and reshuffling
+
+- One or two letters stand in a single row. Three or more are stacked: a back row raised on ledges behind a front row, split at a word break near the middle when there is one.
+- Letters come in four sizes (0.86 to 1.14), the front row drawing from the larger ones.
+- Every change of the text, including each keystroke, deals a new arrangement: the row split, row offset, spacing, ledge heights, letter turns, sizes and what each letter leans on. The draw comes from the engine's random service, so canvases sharing an activation agree. Up to five deals are tried and the one with the largest letters is kept.
+- A wall lean that would take more than 52 degrees falls back to a slab, and a dealt word never leans a letter on a wall: either tips it far enough to read as another letter. Words of eight letters or more also use no boulders and turn their letters less, to stay large.
+- Before the text is first changed, each view shows its own authored arrangement.
 
 ## Resting physics
 
@@ -22,7 +30,8 @@ Each letter's roll, back lean, height and support are solved from its own outlin
 
 - It touches the floor or a ledge, and a leaning letter touches its support.
 - A letter that would topple gets a chock block under it.
-- Supports are slabs, columns, boulders (spheres), drums, walls and steps.
+- Supports are slabs, columns, boulders (spheres), drums, walls and steps. Boulders and drums rest on the floor, so a letter raised on a block leans on a slab instead.
+- A leaning letter is tipped far enough that its weight is behind its foot, whatever Lean Amount asks.
 - Letters do not pass through each other or their supports.
 
 A kick rocks a letter away from its support and it falls back; a drop throws the word up. Both only open a gap. Motion Amount or Music Reactivity at zero keeps the letters still. These rules are geometric, not a physics simulation.
@@ -33,9 +42,15 @@ Rupture (default, left and slightly low), Impact (right, near floor level), Afte
 
 Choosing a view also rebuilds where the letters and stones are (a short dip to black covers the change). Camera Motion adds gentle drift and lets a build tighten the lens and a drop open it; off holds the view. When music chooses the view, the staging follows the camera.
 
+## Stage lights
+
+The room is deliberately dark, so the light in the frame comes from the letters and the amber bars. Eleven bars run along the floor, and every background block carries a light bar (some also two vertical strips) with a glow down its face. The blocks light in twelve groups from left to right.
+
+Bars and blocks run the same pattern and step as the letters, across their own row. On top of it: the floor takes kick and low end, the blocks take high, mid and a snare strike on alternate groups; downbeat lifts both, a build charges them left to right, a bar sweeps across, a drop lights everything, and a sounding note holds the block for its pitch class. **Fault Light** scales them all; Master Intensity also dims them.
+
 ## Patterns
 
-| Pattern | Which letters light |
+| Pattern | Which letters, bars and blocks light |
 |---|---|
 | Faultline (default) | a scattered selection that shifts every four steps and on snares |
 | Relay | one letter runs along the word with a fading tail |
@@ -52,14 +67,14 @@ Pattern Change / Trigger follow the shared contract (11 canonical Triggers; a ma
 
 | Evidence | Visible result |
 |---|---|
-| sub, bass | amber fault seams brighten |
-| high | lit letters brighten |
-| mid, energy | drive Spectrum Stack |
+| sub, bass | floor bars brighten |
+| high | lit letters and blocks brighten |
+| mid, energy | lit blocks brighten (mid); both drive Spectrum Stack |
 | vocal | lit letters ease down |
 | build | letters charge from left to right |
-| kick | alternate letters rock off their supports, lit letters flash |
-| snare | shifts Faultline and Counter Strike |
-| downbeat | middle letter hops, letters and fault pulse |
+| kick | alternate letters rock off their supports, lit letters flash, floor bars pulse |
+| snare | shifts Faultline and Counter Strike, strikes alternate block groups |
+| downbeat | middle letter hops, letters, bars and blocks pulse |
 | bar | a soft light crosses the word |
 | phrase, section | dark letters lift slightly |
 | drop | the word is thrown up and flashes; the lens opens |
@@ -91,8 +106,13 @@ Fault (Background, Basalt Floor, Support Stone, Fault Light), Letters (Letter Li
 
 ## Arrangement
 
-Explicit score bindings: twelve letter places (primary and secondary), the first letter as hero (accent), the word (impact), the fault (atmosphere) and camera. Needs both the system Arrangement Choreography setting and Auto Performance.
+Explicit score bindings: twelve letter places (primary and secondary; the block groups follow the same places), the first letter as hero (accent), the word (impact), the fault (atmosphere, the floor bars) and camera. Needs both the system Arrangement Choreography setting and Auto Performance.
+
+## Known limits
+
+- In a stacked word the front row hides the lower part of some back letters.
+- Long words render smaller: typed words of 3 to 6 letters fill the frame at about 1.0 to 1.3 times the letter size, 12 letters at about 0.55 to 0.65.
 
 ## Review status
 
-The thumbnail (`public/preset-artwork/drmvyz.cinema2.typefault.webp`, the Rupture view from the browser review) was made at the owner's request. Not yet done: human visual acceptance, review with real music in the app, the Source text field clicked through in the signed-in app, arrangement playback on a real analyzed track, GPU performance measurement, and the release acceptance suite.
+The thumbnail (`public/preset-artwork/drmvyz.cinema2.typefault.webp`, the Rupture view of the default word with the Ignition pattern, from the browser harness) was made at the owner's request. Not yet done: human visual acceptance, review with real music in the app, the Source text field clicked through in the signed-in app, arrangement playback on a real analyzed track, GPU performance measurement, and the release acceptance suite.

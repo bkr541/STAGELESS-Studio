@@ -1,5 +1,5 @@
-import { TF_DEPTH, TF_MAX_LETTERS, typefaultHash, type TypefaultView } from './TypefaultDomain'
-import { typefaultFlank, typefaultIntervals, typefaultLetters, typefaultPointInRing, typefaultUnderside, type TypefaultGlyph, type Vec2 } from './TypefaultGlyphs'
+import { TF_DEPTH, TF_FOV, TF_MAX_LETTERS, TYPEFAULT_VIEWS, typefaultHash, type TypefaultView } from './TypefaultDomain'
+import { typefaultFlank, typefaultIntervals, typefaultLetters, typefaultPointInRing, typefaultSized, typefaultUnderside, type TypefaultGlyph, type Vec2 } from './TypefaultGlyphs'
 
 /**
  * Where every letter rests and what holds it there. Each letter is solved from its own outline so that, for any typed word, it touches the
@@ -102,7 +102,7 @@ const widest = (intervals: [number, number][]) => intervals.reduce<[number, numb
 
 /** Floor contacts of a rolled outline, as a span across. */
 function footing(rings: readonly Vec2[][]): [number, number] {
-  const xs = rings.flatMap(ring => ring.filter(p => p[1] < 0.04).map(p => p[0]))
+  const xs = rings.flatMap(ring => ring.filter(p => p[1] < 0.06).map(p => p[0]))
   return [Math.min(...xs), Math.max(...xs)]
 }
 /** A block under one side of the letter, its top exactly at the lowest point above it. */
@@ -126,7 +126,7 @@ export function typefaultRest(glyph: TypefaultGlyph, recipe: Recipe): TypefaultA
   if (wallLike) {
     // Tip toward the wall until the weight is past the foot it stands on, so it can only rest on the wall.
     let found: number | null = null
-    for (let angle = recipe.angle; angle <= 72 && found === null; angle += 4) {
+    for (let angle = recipe.angle; angle <= WALL_MAX_ROLL && found === null; angle += 4) {
       const turned = typefaultRolled(glyph.rings, -recipe.side * angle * DEG)
       const c = Math.cos(-recipe.side * angle * DEG), s = Math.sin(-recipe.side * angle * DEG)
       const com = glyph.com[0] * c - glyph.com[1] * s
@@ -136,7 +136,8 @@ export function typefaultRest(glyph: TypefaultGlyph, recipe: Recipe): TypefaultA
     if (found === null) return typefaultRest(glyph, { ...recipe, lean: 'slab', angle: 24 })
     roll = found
   } else if (stepLike) roll = recipe.side * recipe.angle * DEG
-  else pitch = recipe.angle * DEG
+  // Far enough back that the weight is behind the foot, so a short letter really does rest on its support.
+  else pitch = Math.max(recipe.angle * DEG, Math.atan(HALF * 1.15 / glyph.com[1]))
 
   const turned = typefaultRolled(glyph.rings, roll)
   const c = Math.cos(roll), s = Math.sin(roll)
@@ -156,7 +157,7 @@ export function typefaultRest(glyph: TypefaultGlyph, recipe: Recipe): TypefaultA
   if (wallLike) {
     const h = top * (0.45 + 0.25 * recipe.reach)
     const touch = typefaultFlank(a.rings, recipe.side, h)!
-    const face = touch[0], thick = 1.3
+    const face = touch[0], thick = 0.7
     a.supports.push(box('wall', recipe.side > 0 ? face : face - thick, recipe.side > 0 ? face + thick : face, 0, base + h, -1, 1))
     a.contacts.push([face, base + touch[1], 0])
     return a
@@ -196,7 +197,7 @@ export function typefaultRest(glyph: TypefaultGlyph, recipe: Recipe): TypefaultA
   const piece = widest(span)!, x = (piece[0] + piece[1]) / 2, height = r * (1 + sin), z = -HALF - r * (1 + sin) / cos
   if (recipe.lean === 'sphere') a.supports.push({ kind: 'sphere', role: 'back', x, y: r, z, w: 2 * r, h: 2 * r, d: 2 * r, r })
   else {
-    const x0 = span[0]![0] - 0.6, x1 = span[span.length - 1]![1] + 0.6
+    const x0 = span[0]![0] - 0.2, x1 = span[span.length - 1]![1] + 0.2
     a.supports.push({ kind: 'drum', role: 'back', x: (x0 + x1) / 2, y: r, z, w: x1 - x0, h: 2 * r, d: 2 * r, r })
   }
   a.contacts.push([x, height, z + r * cos])
@@ -230,22 +231,33 @@ interface Formation {
   seed: number
 }
 const FORMATIONS: Readonly<Record<TypefaultView, Formation>> = {
-  rupture: { front: ['step', 'slab', 'wall', 'drum'], rear: ['slab', 'column', 'step'], yaws: [18, -14, 8, -22, 12], pitches: [24, 30, 18, 34], arc: 0, skew: -0.1, ledge: 3.8, shift: -1.6, seed: 3 },
-  impact: { front: ['slab', 'sphere', 'step', 'wall'], rear: ['column', 'slab', 'wall'], yaws: [-22, 12, -8, 24, -14], pitches: [20, 28, 36, 24], arc: 0.012, skew: 0, ledge: 4.2, shift: 1.8, seed: 11 },
+  rupture: { front: ['step', 'slab', 'wall', 'drum'], rear: ['slab', 'column', 'step'], yaws: [18, -14, 8, -22, 12], pitches: [24, 30, 18, 34], arc: 0, skew: -0.1, ledge: 3.6, shift: -1.6, seed: 3 },
+  impact: { front: ['slab', 'sphere', 'step', 'wall'], rear: ['column', 'slab', 'wall'], yaws: [-22, 12, -8, 24, -14], pitches: [20, 28, 36, 24], arc: 0.012, skew: 0, ledge: 3.7, shift: 1.8, seed: 11 },
   aftershock: { front: ['drum', 'slab', 'sphere'], rear: ['column', 'step', 'slab'], yaws: [10, -26, 16, -6, 22], pitches: [34, 26, 40, 30], arc: 0, skew: 0.14, ledge: 1.8, shift: 1.2, seed: 23 },
-  faultline: { front: ['slab', 'column', 'step', 'sphere'], rear: ['slab', 'slab', 'column'], yaws: [-9, 7, -4, 12], pitches: [20, 24, 18, 28], arc: -0.009, skew: 0, ledge: 4, shift: 0, seed: 31 },
-  undercut: { front: ['wall', 'step', 'slab'], rear: ['slab', 'column'], yaws: [28, -30, 14, -18], pitches: [18, 26, 22], arc: 0, skew: -0.16, ledge: 4.4, shift: -2.2, seed: 43 },
+  faultline: { front: ['slab', 'column', 'step', 'sphere'], rear: ['slab', 'slab', 'column'], yaws: [-9, 7, -4, 12], pitches: [20, 24, 18, 28], arc: -0.009, skew: 0, ledge: 3.6, shift: 0, seed: 31 },
+  undercut: { front: ['wall', 'step', 'slab'], rear: ['slab', 'column'], yaws: [28, -30, 14, -18], pitches: [18, 26, 22], arc: 0, skew: -0.16, ledge: 3.9, shift: -2.2, seed: 43 },
   overlook: { front: ['drum', 'sphere', 'slab', 'step'], rear: ['slab', 'column', 'wall'], yaws: [-30, 24, -12, 34], pitches: [38, 30, 44, 34], arc: 0.018, skew: 0.06, ledge: 1.4, shift: 2.4, seed: 57 },
 }
 
 /** The frame the finished arrangement should fit, in world units at the view's distance. */
-const FIT_WIDTH = 21.4
-const FIT_HEIGHT = 11.5
-const GAP = 0.3
+const FIT_WIDTH = 20.8
+const FIT_HEIGHT = 11.3
+/** How much of the half frame, across, the arrangement may fill. */
+const FIT_ACROSS = 0.9
+const GAP = 0.14
+/** Degrees. A letter tipped further into a wall reads as another letter, so it leans on a slab instead. */
+const WALL_MAX_ROLL = 52
+const MAX_SCALE = 1.3
+const DEAL_TRIES = 5
+/** Cuts a letter comes in. The back row draws from the first three, the front row from the last three. */
+const SIZES = [0.86, 0.95, 1.04, 1.14]
 
-/** How many leading letters form the back row: none for a short word, else the typed word break nearest the middle, else half. */
-export function typefaultRowSplit(text: string, count: number): number {
-  if (count <= 5) return 0
+/**
+ * How many leading letters form the back row. One or two letters stand in a single row; three or more are stacked, split at the typed word
+ * break nearest the middle, else near half (`pick`, 0 to 1, moves the split about; without it the split is exactly half).
+ */
+export function typefaultRowSplit(text: string, count: number, pick?: number): number {
+  if (count < 3) return 0
   const breaks: number[] = []
   let letters = 0
   for (const ch of text.normalize('NFC').trim()) {
@@ -253,25 +265,58 @@ export function typefaultRowSplit(text: string, count: number): number {
     else if (typefaultLetters(ch, 1).length) letters++
   }
   const usable = breaks.filter(at => at >= count * 0.3 && at <= count * 0.7)
-  return usable.length ? usable.reduce((best, at) => Math.abs(at - count / 2) < Math.abs(best - count / 2) ? at : best) : Math.floor(count / 2)
+  if (usable.length) return usable.reduce((best, at) => Math.abs(at - count / 2) < Math.abs(best - count / 2) ? at : best)
+  if (pick === undefined) return Math.floor(count / 2)
+  const low = Math.max(1, Math.floor(count * 0.35)), high = Math.min(count - 1, Math.ceil(count * 0.65))
+  return low + Math.min(high - low, Math.floor(pick * (high - low + 1)))
 }
 
-export function typefaultLayout(view: TypefaultView, text: string, lean = 1): TypefaultLayout {
+/**
+ * `arrangement` 0 is the view's authored staging; any other number deals a new one, still solved by the same resting rules. A deal that
+ * sprawls would shrink the letters to fit the frame, so a few are tried and the one with the largest letters stands.
+ */
+export function typefaultLayout(view: TypefaultView, text: string, lean = 1, arrangement = 0): TypefaultLayout {
+  let best = typefaultStaging(view, text, lean, arrangement)
+  for (let tries = 1; arrangement > 0 && tries < DEAL_TRIES && best.scale < MAX_SCALE - 0.05; tries++) {
+    const next = typefaultStaging(view, text, lean, arrangement + tries * 131.7)
+    if (next.scale > best.scale) best = next
+  }
+  return best
+}
+
+function typefaultStaging(view: TypefaultView, text: string, lean: number, arrangement: number): TypefaultLayout {
   const formation = FORMATIONS[view]
+  const dealt = arrangement > 0
+  const draw = (i: number, salt: number) => typefaultHash(i, formation.seed + salt + arrangement * 0.731)
   const glyphs = typefaultLetters(text, TF_MAX_LETTERS)
-  const split = typefaultRowSplit(text, glyphs.length)
+  const split = typefaultRowSplit(text, glyphs.length, dealt ? draw(glyphs.length, 20) : undefined)
   const rank = glyphs.map((_, i) => i < split ? 1 : 0)
-  const letters = glyphs.map((glyph, i) => {
+  // A boulder takes room beside its neighbours, so long words lean on narrower things.
+  const long = dealt && glyphs.length > 7
+  const letters = glyphs.map((plain, i) => {
     const rear = rank[i] === 1, list = rear ? formation.rear : formation.front
-    const kind = list[(rear ? i : i - split) % list.length]!
-    const jitter = typefaultHash(i, formation.seed)
-    const angle = kind === 'wall' ? 40 + 8 * jitter : kind === 'step' ? 9 + 8 * jitter : formation.pitches[i % formation.pitches.length]!
+    let kind = list[dealt ? Math.floor(draw(i, 3) * list.length) : (rear ? i : i - split) % list.length]!
+    // Resting on a wall tips a letter far enough to read as another one, so a typed word steps it onto a block instead.
+    if (dealt && kind === 'wall') kind = 'step'
+    if (long && kind === 'sphere') kind = 'column'
+    const glyph = typefaultSized(plain, SIZES[(rear ? 0 : 1) + Math.floor(draw(i, 4) * 3)]!)
+    const jitter = draw(i, 0)
+    const angle = kind === 'wall' ? 40 + 8 * jitter : kind === 'step' ? 9 + 8 * jitter
+      : formation.pitches[dealt ? Math.floor(draw(i, 6) * formation.pitches.length) : i % formation.pitches.length]!
+    // The back row stands high on ledges; a dealt stack also lifts the odd front letter onto a low block.
+    const ledge = rear ? formation.ledge * (dealt ? 0.75 + 0.5 * draw(i, 2) : 0.88 + 0.24 * draw(i, 2))
+      : dealt && split && draw(i, 8) < 0.45 ? 0.4 + 0.6 * draw(i, 9) : 0
+    // A boulder or a drum rests on the floor, so a letter raised on a block leans on a slab instead.
+    if (ledge > 0 && (kind === 'sphere' || kind === 'drum')) kind = 'slab'
     return typefaultRest(glyph, {
-      lean: kind, side: (i + formation.seed) % 2 ? 1 : -1, yaw: formation.yaws[i % formation.yaws.length]!,
+      lean: kind, side: (dealt ? draw(i, 7) < 0.5 : !((i + formation.seed) % 2)) ? -1 : 1,
+      yaw: (dealt ? (draw(i, 5) - 0.5) * 30 : formation.yaws[i % formation.yaws.length]!) * (long ? 0.55 : 1),
       angle: kind === 'wall' ? angle : kind === 'drum' ? Math.max(30, angle * lean) : Math.max(15, Math.min(48, angle * lean)),
-      reach: typefaultHash(i, formation.seed + 1), ledge: rear ? formation.ledge * (0.85 + 0.3 * typefaultHash(i, formation.seed + 2)) : 0,
+      reach: draw(i, 1), ledge,
     })
   })
+  const shift = dealt ? (draw(0, 10) - 0.5) * 6 : formation.shift
+  const skew = formation.skew + (dealt ? (draw(0, 11) - 0.5) * 0.1 : 0)
   if (!letters.length) return { view, letters, scale: 1 }
 
   // Across: each row in reading order, side by side and centred, the rows slid apart a little.
@@ -279,14 +324,18 @@ export function typefaultLayout(view: TypefaultView, text: string, lean = 1): Ty
   for (const row of [0, 1]) {
     let edge = 0
     const members = letters.map((a, i) => ({ a, b: local[i]! })).filter((_, i) => rank[i] === row)
-    for (const { a, b } of members) { a.x = edge - b.min[0]; edge = a.x + b.max[0] + GAP }
-    for (const { a } of members) a.x -= (edge - GAP) / 2 + (row ? -formation.shift / 2 : formation.shift / 2)
+    let last = 0
+    for (const [n, { a, b }] of members.entries()) {
+      // A dealt row is unevenly spaced.
+      a.x = edge - b.min[0]; last = a.x + b.max[0]; edge = last + GAP + (dealt ? 0.6 * draw(n, 13 + row) : 0)
+    }
+    for (const { a } of members) a.x -= last / 2 + (row ? -shift / 2 : shift / 2)
   }
   // Depth: the back row stands wholly behind the front one; then the line bends.
   const frontBack = Math.min(0, ...local.filter((_, i) => !rank[i]).map(b => b.min[2]))
   const rearFront = Math.max(0, ...local.filter((_, i) => rank[i]).map(b => b.max[2]))
   const step = split ? rearFront - frontBack + GAP : 0
-  letters.forEach((a, i) => { a.z = formation.arc * a.x * a.x + formation.skew * a.x - rank[i]! * step })
+  letters.forEach((a, i) => { a.z = formation.arc * a.x * a.x + skew * a.x - rank[i]! * step + (dealt ? (draw(i, 12) - 0.5) * 1.6 : 0) })
   // The bend can bring two letters together again, along a row or between rows: move them apart until nothing overlaps.
   let placed = letters.map(typefaultBounds)
   const overlap = (i: number, j: number) => placed[i]!.min[0] < placed[j]!.max[0] && placed[i]!.max[0] > placed[j]!.min[0]
@@ -302,5 +351,10 @@ export function typefaultLayout(view: TypefaultView, text: string, lean = 1): Ty
   for (const a of letters) { a.x -= centre; a.z -= depth }
   const width = Math.max(...placed.map(b => b.max[0])) - Math.min(...placed.map(b => b.min[0]))
   const height = Math.max(...placed.map(b => b.max[1]))
-  return { view, letters, scale: Math.min(1.3, FIT_WIDTH / width, FIT_HEIGHT / height) }
+  // Whatever stands nearer the camera looks wider, so a deep stack is held to the frame edge by edge.
+  const { distance, elevation, targetY } = TYPEFAULT_VIEWS[view]
+  const e = elevation * DEG, across = FIT_ACROSS * Math.tan(TF_FOV / 2 * DEG) * 16 / 9
+  const near = Math.min(...letters.map(typefaultBounds).map(b => across * (distance + targetY * Math.sin(e))
+    / (Math.max(-b.min[0], b.max[0]) + across * (Math.max(0, b.max[2]) * Math.cos(e) + b.max[1] * Math.sin(e)))))
+  return { view, letters, scale: Math.min(MAX_SCALE, FIT_WIDTH / width, FIT_HEIGHT / height, near) }
 }

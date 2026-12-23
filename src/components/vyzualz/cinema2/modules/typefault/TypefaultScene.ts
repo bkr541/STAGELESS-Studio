@@ -1,18 +1,19 @@
 import type * as Three from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
-import { TF_BEVEL, TF_DEPTH, TF_MAX_LETTERS, TYPEFAULT_VIEWS, typefaultHash, type TypefaultView } from './TypefaultDomain'
+import { TF_BEVEL, TF_BLOCK_GROUPS, TF_DEPTH, TF_FLOOR_BARS, TF_MAX_LETTERS, TYPEFAULT_VIEWS, typefaultHash, type TypefaultView } from './TypefaultDomain'
 import { typefaultLayout, type TypefaultAssembly, type TypefaultLayout, type TypefaultSupport } from './TypefaultLayout'
 import type { TypefaultPerformance } from './TypefaultPerformance'
 
 /**
- * TYPEFAULT's world: the extruded letters, the things they rest on, and a basalt fault around them, all physically lit. A letter's face glows
- * as bright as the performance says and throws that light onto the stones. Each camera view turns the stage to face that camera and lays out
- * its own floor, far walls and supports.
+ * TYPEFAULT's world: the extruded letters, the things they rest on, and a dark basalt fault around them, all physically lit. A letter's face
+ * glows as bright as the performance says and throws that light onto the stones; amber bars on the floor and on the blocks behind answer the
+ * same pattern. Each camera view turns the stage to face that camera and lays out its own floor, far walls and supports.
  */
 const HALF = TF_DEPTH / 2
 const DIP_SEC = 0.45
 const TILE_W = 5.3, TILE_D = 4.6, TILE_GAP = 0.14
 const FAULT_LIGHTS = 3
+const BLOCKS = 26
 
 /** A box with chamfered edges, exactly w x h x d. */
 function chamferBox(T: typeof Three, w: number, h: number, d: number, b: number): Three.BufferGeometry {
@@ -22,6 +23,13 @@ function chamferBox(T: typeof Three, w: number, h: number, d: number, b: number)
   const geometry = new T.ExtrudeGeometry(shape, { depth: d - 2 * c, bevelEnabled: true, bevelThickness: c, bevelSize: c, bevelSegments: 1, curveSegments: 1, steps: 1 })
   geometry.translate(0, 0, -(d - 2 * c) / 2)
   return geometry
+}
+
+/** Opaque white that fades from the top edge down: the glow a light bar lays on the face below it. */
+function fade(side: number): Uint8Array {
+  const data = new Uint8Array(side * 4)
+  for (let y = 0; y < side; y++) data.set([255, 255, 255, Math.round(255 * (y / (side - 1)) ** 1.3)], y * 4)
+  return data
 }
 
 /** Tileable grain for the stone's surface relief. */
@@ -56,7 +64,10 @@ export class TypefaultScene {
   private readonly stone: Three.MeshStandardMaterial
   private readonly rock: Three.MeshStandardMaterial
   private readonly quarry: Three.MeshStandardMaterial
-  private readonly faultMaterial: Three.MeshStandardMaterial
+  private readonly barMaterials: Three.MeshStandardMaterial[]
+  private readonly ledMaterials: Three.MeshStandardMaterial[]
+  private readonly washMaterials: Three.MeshBasicMaterial[]
+  private readonly washTexture: Three.DataTexture
   private readonly skyMaterial: Three.ShaderMaterial
   private readonly skyGeometry: Three.SphereGeometry
   private readonly texture: Three.DataTexture
@@ -88,13 +99,19 @@ export class TypefaultScene {
     const stone = (roughness: number) => new T.MeshStandardMaterial({ metalness: 0.05, roughness, bumpMap: this.texture, bumpScale: 1.3 })
     this.stone = stone(0.74); this.rock = stone(0.82)
     this.quarry = stone(0.9)
-    this.faultMaterial = new T.MeshStandardMaterial({ color: 0x140a04, roughness: 0.4 })
+    // One material per light, made once, so each can be driven alone.
+    const led = () => new T.MeshStandardMaterial({ color: 0x140a04, roughness: 0.4 })
+    this.barMaterials = Array.from({ length: TF_FLOOR_BARS }, led)
+    this.ledMaterials = Array.from({ length: TF_BLOCK_GROUPS }, led)
+    this.washTexture = new T.DataTexture(fade(64), 1, 64, T.RGBAFormat)
+    this.washTexture.magFilter = T.LinearFilter; this.washTexture.minFilter = T.LinearFilter; this.washTexture.needsUpdate = true
+    this.washMaterials = Array.from({ length: TF_BLOCK_GROUPS }, () => new T.MeshBasicMaterial({ map: this.washTexture, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }))
 
     this.skyGeometry = new T.SphereGeometry(150, 24, 14)
     this.skyMaterial = new T.ShaderMaterial({
       side: T.BackSide, depthWrite: false, toneMapped: false, uniforms: { uColor: { value: new T.Vector3() } },
       vertexShader: 'varying vec3 vDir; void main(){ vDir = position; vec4 v = viewMatrix * vec4(position + cameraPosition, 1.0); gl_Position = projectionMatrix * v; gl_Position.z = gl_Position.w * 0.99999; }',
-      fragmentShader: 'uniform vec3 uColor; varying vec3 vDir; void main(){ float up = smoothstep(-0.1, 0.5, normalize(vDir).y); gl_FragColor = vec4(uColor * (1.15 - 0.55 * up), 1.0); }',
+      fragmentShader: 'uniform vec3 uColor; varying vec3 vDir; void main(){ float up = smoothstep(-0.1, 0.5, normalize(vDir).y); gl_FragColor = vec4(uColor * (0.75 - 0.4 * up), 1.0); }',
     })
     const sky = new T.Mesh(this.skyGeometry, this.skyMaterial); sky.name = 'sky'; sky.frustumCulled = false; sky.renderOrder = -1; this.root.add(sky)
 
@@ -116,13 +133,13 @@ export class TypefaultScene {
   apply(look: TypefaultPerformance, view: TypefaultView, timeSec = 0) {
     if (this.disposed) return
     const viewChanged = view !== this.view
-    const key = JSON.stringify([view, look.text, look.lean])
+    const key = JSON.stringify([view, look.text, look.lean, look.arrangement])
     if (viewChanged) {
       if (this.view !== null) this.dipFrom = timeSec
       this.view = view
       this.buildEnvironment(view)
     }
-    if (key !== this.builtKey) { this.builtKey = key; this.buildStage(view, look.text, look.lean) }
+    if (key !== this.builtKey) { this.builtKey = key; this.buildStage(view, look.text, look.lean, look.arrangement) }
     // A change of view is a dip to black and back: letters are never seen sliding between stagings.
     const dip = timeSec < this.dipFrom ? 1 : Math.min(1, (timeSec - this.dipFrom) / DIP_SEC)
     const layout = this.layout!
@@ -133,12 +150,24 @@ export class TypefaultScene {
     const palette = look.palette
     const paint = (color: Three.Color, value: readonly number[]) => color.setRGB(value[0]!, value[1]!, value[2]!, this.library.THREE.SRGBColorSpace)
     this.skyMaterial.uniforms.uColor!.value.set(palette.background[0], palette.background[1], palette.background[2])
-    paint(this.stone.color, palette.basalt); paint(this.rock.color, palette.support); paint(this.quarry.color, palette.basalt); this.quarry.color.multiplyScalar(0.45)
+    // A dark room: the stones are dimmed so the light in the frame is the letters' and the bars'.
+    paint(this.stone.color, palette.basalt); this.stone.color.multiplyScalar(0.7)
+    paint(this.rock.color, palette.support); this.rock.color.multiplyScalar(0.75)
+    paint(this.quarry.color, palette.basalt); this.quarry.color.multiplyScalar(0.3)
     paint(this.key.color, palette.key); paint(this.rim.color, palette.rim)
-    this.key.intensity = 0.95 * dip; this.rim.intensity = 0.8 * dip; this.fill.intensity = 0.14 * dip
-    paint(this.faultMaterial.emissive, palette.fault)
-    this.faultMaterial.emissiveIntensity = 2.1 * look.faultLevel * dip
-    for (const light of this.faults) { paint(light.color, palette.fault); light.intensity = 22 * look.faultLevel * dip }
+    this.key.intensity = 0.42 * dip; this.rim.intensity = 0.42 * dip; this.fill.intensity = 0.05 * dip
+
+    const amber = look.fault * (0.35 + 0.65 * look.intensity) * dip
+    this.barMaterials.forEach((material, i) => { paint(material.emissive, palette.fault); material.emissiveIntensity = 5 * look.bars[i]! * amber })
+    this.ledMaterials.forEach((material, i) => { paint(material.emissive, palette.fault); material.emissiveIntensity = 4.2 * look.blocks[i]! * amber })
+    this.washMaterials.forEach((material, i) => { paint(material.color, palette.fault); material.opacity = Math.min(0.95, 0.75 * look.blocks[i]! * amber) })
+    // Three lamps carry the bars' light onto the floor, each as bright as its third of the line.
+    this.faults.forEach((light, third) => {
+      let sum = 0, count = 0
+      for (let i = 0; i < TF_FLOOR_BARS; i++) if (Math.floor(i * FAULT_LIGHTS / TF_FLOOR_BARS) === third) { sum += look.bars[i]!; count++ }
+      paint(light.color, palette.fault)
+      light.intensity = (8 * look.faultLevel * dip + 30 * (sum / count) * amber)
+    })
 
     const glow = look.illumination * (0.35 + 0.65 * look.intensity) * dip
     this.letters.forEach((letter, i) => {
@@ -150,7 +179,7 @@ export class TypefaultScene {
       this.pose(letter, look.knock[i]!, look.hop[i]!)
       const light = this.spills[i]!
       paint(light.color, palette.light)
-      light.intensity = 12 * level * glow * look.spill
+      light.intensity = 20 * level * glow * look.spill
     })
     for (let i = this.letters.length; i < TF_MAX_LETTERS; i++) this.spills[i]!.intensity = 0
   }
@@ -180,7 +209,9 @@ export class TypefaultScene {
 
   private geometryFor(assembly: TypefaultAssembly): Three.BufferGeometry {
     const T = this.library.THREE, glyph = assembly.glyph
-    let geometry = this.glyphGeometry.get(glyph.ch)
+    // Letters come in a few cuts, each its own geometry.
+    const cut = `${glyph.ch}:${glyph.height.toFixed(3)}`
+    let geometry = this.glyphGeometry.get(cut)
     if (!geometry) {
       const shapes = glyph.shapes.map(part => {
         const shape = new T.Shape(part.outline.map(([x, y]) => new T.Vector2(x, y)))
@@ -190,7 +221,7 @@ export class TypefaultScene {
       const depth = TF_DEPTH - 2 * TF_BEVEL
       geometry = new T.ExtrudeGeometry(shapes, { depth, bevelEnabled: true, bevelThickness: TF_BEVEL, bevelSize: TF_BEVEL, bevelOffset: -TF_BEVEL, bevelSegments: 2, curveSegments: 1, steps: 1 })
       geometry.translate(0, 0, -depth / 2)
-      this.glyphGeometry.set(glyph.ch, geometry)
+      this.glyphGeometry.set(cut, geometry)
     }
     return geometry
   }
@@ -209,10 +240,10 @@ export class TypefaultScene {
     return mesh
   }
 
-  private buildStage(view: TypefaultView, text: string, lean: number) {
+  private buildStage(view: TypefaultView, text: string, lean: number, arrangement: number) {
     const T = this.library.THREE
     this.clearStage()
-    this.layout = typefaultLayout(view, text, lean)
+    this.layout = typefaultLayout(view, text, lean, arrangement)
     this.layout.letters.forEach((assembly, i) => {
       const face = new T.MeshStandardMaterial({ metalness: 0.5, roughness: 0.34 })
       const side = new T.MeshStandardMaterial({ metalness: 0.86, roughness: 0.3 })
@@ -276,18 +307,34 @@ export class TypefaultScene {
     const slope = (rand(2, 6) - 0.5) * 0.5, offset = 1 + rand(3, 7) * 3
     for (let i = -5; i <= 5; i++) {
       const x = i * 4.4 + rand(i + 9, 8)
-      slab(3.3, 0.07, 0.16, x, 0.035, offset + x * slope + (rand(i + 9, 9) - 0.5) * 0.9, -Math.atan(slope), this.faultMaterial).name = 'fault'
+      slab(3.3, 0.09, 0.24, x, 0.045, offset + x * slope + (rand(i + 9, 9) - 0.5) * 0.9, -Math.atan(slope), this.barMaterials[i + 5]!).name = `bar-${i + 5}`
     }
-    // Quarried walls behind and to the sides, some carrying a light slit.
-    for (let i = 0; i < 26; i++) {
+    // Quarried blocks behind and to the sides, each carrying a light bar. They light in groups from left to right.
+    const blocks = Array.from({ length: BLOCKS }, (_, i) => {
       const side = i >= 18
-      const w = 3 + rand(i, 11) * 3.6, h = 2.5 + rand(i, 12) * (side ? 5 : 9), d = 3 + rand(i, 13) * 4
-      const x = side ? (i % 2 ? 1 : -1) * (24 + rand(i, 14) * 8) : -34 + (i % 18) * 4 + (rand(i, 15) - 0.5) * 2
-      const z = side ? -16 + rand(i, 16) * 18 : -17 - rand(i, 17) * 16
-      const turn = (rand(i, 18) - 0.5) * 0.5
-      slab(w, h, d, x, h / 2 - 0.3, z, turn, this.quarry).receiveShadow = true
-      if (rand(i, 19) > 0.55) slab(w * 0.72, 0.09, 0.1, x + Math.sin(turn) * (d / 2 + 0.03), h - 0.75, z + Math.cos(turn) * (d / 2 + 0.03), turn, this.faultMaterial).name = 'fault'
-    }
+      return {
+        i, w: 3 + rand(i, 11) * 3.6, h: 2.5 + rand(i, 12) * (side ? 5 : 9), d: 3 + rand(i, 13) * 4,
+        x: side ? (i % 2 ? 1 : -1) * (24 + rand(i, 14) * 8) : -34 + (i % 18) * 4 + (rand(i, 15) - 0.5) * 2,
+        z: side ? -16 + rand(i, 16) * 18 : -17 - rand(i, 17) * 16, turn: (rand(i, 18) - 0.5) * 0.5,
+      }
+    }).sort((a, b) => a.x - b.x)
+    blocks.forEach(({ i, w, h, d, x, z, turn }, rank) => {
+      const group = Math.floor(rank * TF_BLOCK_GROUPS / BLOCKS)
+      const block = slab(w, h, d, x, h / 2 - 0.3, z, turn, this.quarry)
+      block.receiveShadow = true; block.name = `block-${group}`
+      // Everything on the face turns with its block.
+      const face = (geometry: Three.BufferGeometry, material: Three.Material, atX: number, atY: number, out: number) => {
+        this.worldGeometry.push(geometry)
+        const mesh = new T.Mesh(geometry, material)
+        mesh.position.set(atX, atY, d / 2 + out); block.add(mesh)
+        return mesh
+      }
+      const top = h / 2 - 0.45
+      face(new T.BoxGeometry(w * 0.84, 0.3, 0.1), this.ledMaterials[group]!, 0, top, 0.04).name = `led-${group}`
+      if (i % 3 === 0) for (const edge of [-1, 1]) face(new T.BoxGeometry(0.2, h * 0.62, 0.1), this.ledMaterials[group]!, edge * w * 0.4, top - h * 0.36, 0.04).name = `led-${group}`
+      const fall = Math.min(h * 0.85, 6)
+      face(new T.PlaneGeometry(w * 0.9, fall), this.washMaterials[group]!, 0, top - fall / 2, 0.02).name = `wash-${group}`
+    })
     this.environment.add(floor, far)
   }
 
@@ -324,7 +371,7 @@ export class TypefaultScene {
     for (const geometry of this.glyphGeometry.values()) geometry.dispose()
     this.glyphGeometry.clear()
     this.key.shadow.dispose()
-    for (const item of [this.stone, this.rock, this.quarry, this.faultMaterial, this.skyMaterial, this.skyGeometry, this.texture]) item.dispose()
+    for (const item of [this.stone, this.rock, this.quarry, ...this.barMaterials, ...this.ledMaterials, ...this.washMaterials, this.washTexture, this.skyMaterial, this.skyGeometry, this.texture]) item.dispose()
     this.root.removeFromParent()
   }
 }

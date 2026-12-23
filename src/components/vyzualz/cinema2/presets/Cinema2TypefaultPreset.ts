@@ -79,7 +79,7 @@ export const CINEMA2_TYPEFAULT_PARAMETERS: readonly Cinema2ParameterManifest[] =
   // Effects
   slider('illumination', 'Letter Illumination', 'effects', 'Light', 1, 1, 0, 2, 'Brightness of the lit faces.'),
   slider('spill', 'Light Spill', 'effects', 'Light', 2, 1, 0, 2, 'Light the letters throw onto the floor and supports.'),
-  slider('fault', 'Fault Light', 'effects', 'Light', 3, 1, 0, 2, 'Amber seams under and behind the stage.'),
+  slider('fault', 'Fault Light', 'effects', 'Light', 3, 1, 0, 2, 'Amber light bars on the floor and on the blocks behind the stage.'),
   slider('bloom', 'Bloom', 'effects', 'Optical', 1, 0.45, 0, 1, 'HDR bloom around lit letters and the fault.'),
   slider('fov', 'Field of View', 'effects', 'Camera', 2, TF_FOV, TF_FOV_RANGE.min, TF_FOV_RANGE.max, 'Vertical lens angle in degrees.', 0.1),
   // Palette

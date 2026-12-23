@@ -7,7 +7,9 @@ import {
   type TypefaultAssembly, type Vec3,
 } from '../modules/typefault/TypefaultLayout'
 
-const WORDS = ['TYPEFAULT', 'PFLJ7VTY4r', 'A', 'OOOOOOOOOOOO', 'bass drop', 'QXZKWM&?']
+const WORDS = ['TYPEFAULT', 'PFLJ7VTY4r', 'A', 'OOOOOOOOOOOO', 'bass drop', 'QXZKWM&?', 'GOONZ', 'CAT']
+/** The authored staging, and some of the deals that retyping produces. */
+const DEALS = [0, 1, 58, 977, 4096, 9001]
 const HALF = TF_DEPTH / 2
 
 /** Points over a letter's whole skin, in the arrangement's frame. */
@@ -46,13 +48,13 @@ describe('TYPEFAULT letter outlines', () => {
 })
 
 describe.each(TYPEFAULT_VIEW_KEYS)('TYPEFAULT %s view rests every letter physically', view => {
-  it.each(WORDS)('%s', word => {
-    const { letters, scale } = typefaultLayout(view, word)
+  it.each(WORDS.flatMap(word => DEALS.map(deal => [word, deal] as const)))('%s deal %i', (word, deal) => {
+    const { letters, scale } = typefaultLayout(view, word, 1, deal)
     expect(letters).toHaveLength(typefaultLetters(word, 12).length)
     expect(scale).toBeGreaterThan(0.35)
     const skins = letters.map(skin)
     letters.forEach((a, i) => {
-      const label = `${view} ${word} ${i}:${a.glyph.ch} (${a.lean})`
+      const label = `${view} ${word} deal ${deal} ${i}:${a.glyph.ch} (${a.lean})`
       // Stands on the floor or its plinth, and never below it.
       const low = Math.min(...skins[i]!.map(p => p[1]))
       expect(low, label).toBeGreaterThan(a.base - 0.02)
@@ -97,20 +99,21 @@ describe('TYPEFAULT framing', () => {
     const { position, target } = typefaultViewPose(view)
     camera.position.set(...position); camera.lookAt(...target); camera.updateMatrixWorld()
     const turn = new THREE.Matrix4().makeRotationY(TYPEFAULT_VIEWS[view].azimuth * Math.PI / 180)
-    for (const word of [...WORDS, 'MMMMMMMMMMMM', 'HI']) {
-      const { letters, scale } = typefaultLayout(view, word)
+    for (const [word, deal] of [...WORDS, 'MMMMMMMMMMMM', 'HI'].flatMap(word => DEALS.map(deal => [word, deal] as const))) {
+      camera.fov = TF_FOV; camera.updateProjectionMatrix()
+      const { letters, scale } = typefaultLayout(view, word, 1, deal)
       let across = 0, up = 0
       for (const a of letters) for (const p of skin(a)) {
         const v = new THREE.Vector3(...p).multiplyScalar(scale).applyMatrix4(turn).project(camera)
         across = Math.max(across, Math.abs(v.x)); up = Math.max(up, Math.abs(v.y))
       }
-      expect(across, `${word} across`).toBeLessThan(0.95)
-      expect(up, `${word} up`).toBeLessThan(0.97)
+      expect(across, `${word} ${deal} across`).toBeLessThan(0.95)
+      expect(up, `${word} ${deal} up`).toBeLessThan(0.97)
       // A drop hop (1.5 up) is still in frame once the camera opens by its 5 degrees.
       camera.fov = TF_FOV + 5; camera.updateProjectionMatrix()
       for (const a of letters) for (const p of skin(a)) {
         const v = new THREE.Vector3(p[0], p[1] + 1.5, p[2]).multiplyScalar(scale).applyMatrix4(turn).project(camera)
-        expect(Math.abs(v.y), `${word} hop`).toBeLessThan(1)
+        expect(Math.abs(v.y), `${word} ${deal} hop`).toBeLessThan(1)
       }
       camera.fov = TF_FOV; camera.updateProjectionMatrix()
     }
@@ -135,7 +138,29 @@ describe('TYPEFAULT views', () => {
     }
     expect(typefaultRowSplit('BASS DROP', 8)).toBe(4)
     expect(typefaultRowSplit('DJ NIGHT', 7)).toBe(3)
-    expect(typefaultRowSplit('HOUSE', 5)).toBe(0)
+    expect(typefaultRowSplit('HOUSE', 5)).toBe(2)
+    expect(typefaultRowSplit('HI', 2)).toBe(0)
+  })
+  it('stacks every word of three letters or more, in every deal', () => {
+    for (const view of TYPEFAULT_VIEW_KEYS) for (const deal of DEALS) for (const word of ['CAT', 'GOONZ', 'DVYDRM']) {
+      const { letters } = typefaultLayout(view, word, 1, deal)
+      // The back row stands well above the front one.
+      const high = letters.filter(a => a.base > 1)
+      expect(high.length, `${view} ${word} ${deal}`).toBeGreaterThan(0)
+      expect(high.length, `${view} ${word} ${deal}`).toBeLessThan(letters.length)
+      expect(Math.max(...high.map(a => a.z)), `${view} ${word} ${deal}`).toBeLessThan(Math.max(...letters.filter(a => a.base <= 1).map(a => a.z)))
+    }
+    expect(typefaultLayout('faultline', 'HI', 1, 58).letters.every(a => a.base === 0)).toBe(true)
+  })
+  it('deals the same word differently each time, with letters of different sizes', () => {
+    const dealt = DEALS.map(deal => typefaultLayout('faultline', 'GOONZ', 1, deal).letters.map(a => [a.x.toFixed(1), a.base.toFixed(1), a.yaw.toFixed(2)].join()).join('|'))
+    expect(new Set(dealt).size).toBe(DEALS.length)
+    expect(new Set(typefaultLayout('faultline', 'OOOOOOOOOOOO').letters.map(a => a.glyph.height.toFixed(2))).size).toBeGreaterThan(2)
+  })
+  it('never tips a letter so far that it reads as another', () => {
+    for (const view of TYPEFAULT_VIEW_KEYS) for (const word of WORDS) for (const a of typefaultLayout(view, word).letters) {
+      expect(Math.abs(a.roll) * 180 / Math.PI, `${view} ${word} ${a.glyph.ch}`).toBeLessThanOrEqual(52.001)
+    }
   })
   it('uses a variety of things to lean on', () => {
     const kinds = new Set(TYPEFAULT_VIEW_KEYS.flatMap(view => typefaultLayout(view, 'TYPEFAULT').letters.map(a => a.lean)))

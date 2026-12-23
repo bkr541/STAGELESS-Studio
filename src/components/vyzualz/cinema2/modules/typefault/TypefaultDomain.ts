@@ -12,6 +12,9 @@ export const TF_CAP = 5
 export const TF_DEPTH = 1
 export const TF_BEVEL = 0.09
 export const TF_MAX_LETTERS = 12
+/** Light bars along the floor, and the left-to-right groups the background blocks light in (also the twelve pitch classes). */
+export const TF_FLOOR_BARS = 11
+export const TF_BLOCK_GROUPS = 12
 export const TF_DEFAULT_TEXT = 'TYPEFAULT'
 export const TF_FOV = 32
 export const TF_FOV_RANGE = { min: 24, max: 46 } as const

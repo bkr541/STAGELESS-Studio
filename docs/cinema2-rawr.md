@@ -118,4 +118,4 @@ Explicit score bindings: six sectors of the clearing (primary and secondary), th
 
 ## Review status
 
-No thumbnail yet. Reviewed only through the browser harness with scripted audio. Not yet done: human visual acceptance, review with real music and an analyzed track in the app, the controls clicked through in the signed-in app, arrangement playback, the low quality tier by eye, GPU performance measurement, Electron, and the release acceptance suite.
+The thumbnail (`public/preset-artwork/drmvyz.cinema2.rawr.webp`, the open-jawed lunge in Eye to Eye from the browser harness, cropped toward the T-Rex) was made at the owner's request. Reviewed only through the browser harness with scripted audio. Not yet done: human visual acceptance, review with real music and an analyzed track in the app, the controls clicked through in the signed-in app, arrangement playback, the low quality tier by eye, GPU performance measurement, Electron, and the release acceptance suite.

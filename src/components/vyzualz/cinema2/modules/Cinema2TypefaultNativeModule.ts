@@ -16,7 +16,7 @@ export const CINEMA2_TYPEFAULT_MODULE_VERSION = 1
 export const cinema2TypefaultNativeModuleDefinition: Readonly<Cinema2ModuleTypeDefinition> = {
   typeId: CINEMA2_TYPEFAULT_MODULE_TYPE_ID, version: CINEMA2_TYPEFAULT_MODULE_VERSION,
   create(context) {
-    const performance = new TypefaultPerformance()
+    const performance = new TypefaultPerformance(i => context.randomness.sample('typefault-arrangement', i))
     let library: Cinema2ThreeLibrary | null = null, scene: TypefaultScene | null = null, bridge: Cinema2ThreeSceneBridge | null = null
     let starting = false, disposed = false, reported = -1, elapsed = 0
     const diagnostics: Cinema2ModuleDiagnostic[] = []
@@ -54,7 +54,7 @@ export const cinema2TypefaultNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
             } catch (error) { scene?.dispose(); scene = null; report(error); return }
           }
           if (bridge) {
-            bridge.draw(execution, { ...CINEMA2_THREE_DEFAULT_OVERRIDES, environmentIntensity: 0.12 })
+            bridge.draw(execution, { ...CINEMA2_THREE_DEFAULT_OVERRIDES, environmentIntensity: 0.05 })
             if (bridge.ready) { const bytes = bridge.estimateGpuBytes(); if (bytes !== reported) { reported = bytes; context.resources.reportGpuBytes(bytes) } }
           }
         },

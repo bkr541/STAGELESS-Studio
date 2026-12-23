@@ -97,6 +97,60 @@ describe('TYPEFAULT choreography', () => {
     run(performance, 0.1, { values: { pattern: 'ignition', trigger: 'bar' }, revision: 1 })
     expect(performance.pattern).toBe('ignition')
   })
+
+  it('deals a new arrangement whenever the text changes, and keeps it otherwise', () => {
+    const performance = engaged({ letters: 'GOONZ' })
+    expect(performance.arrangement).toBe(0)
+    run(performance, 0.1, { values: { letters: 'DVYDRM' } })
+    const first = performance.arrangement
+    expect(first).toBeGreaterThan(0)
+    run(performance, 0.5, { values: { letters: 'DVYDRM' } })
+    expect(performance.arrangement).toBe(first)
+    run(performance, 0.1, { values: { letters: 'GOONZ' } })
+    expect(performance.arrangement).toBeGreaterThan(0)
+    expect(performance.arrangement).not.toBe(first)
+  })
+})
+
+describe('TYPEFAULT stage lights', () => {
+  const show = (performance: TypefaultPerformance) => [...performance.bars, ...performance.blocks].map(v => v > 0.5 ? 1 : 0).join('')
+  const mean = (row: Float32Array) => row.reduce((sum, v) => sum + v, 0) / row.length
+
+  it('runs the chosen pattern along the floor bars and the blocks, selectively', () => {
+    const faultline = engaged()
+    expect(faultline.bars).toHaveLength(11)
+    expect(faultline.blocks).toHaveLength(12)
+    for (const row of [faultline.bars, faultline.blocks]) { expect(Math.max(...row)).toBeGreaterThan(0.8); expect(Math.min(...row)).toBeLessThan(0.2) }
+    const relay = engaged({ pattern: 'relay' })
+    expect([...relay.blocks].filter(v => v > 0.5).length).toBeLessThanOrEqual(2)
+    expect(show(relay)).not.toBe(show(faultline))
+  })
+
+  it('lifts the floor on a kick, strikes the blocks on a snare and lights everything on a drop', () => {
+    const quiet = () => engaged({ pattern: 'relay' })
+    const still = quiet(); run(still, 0.15, { values: { pattern: 'relay' } })
+    const kicked = quiet(); run(kicked, 0.15, { values: { pattern: 'relay', kick: 1 } })
+    expect(mean(kicked.bars)).toBeGreaterThan(mean(still.bars) + 0.15)
+    const snared = quiet(); run(snared, 0.15, { values: { pattern: 'relay', snare: 1 } })
+    expect(mean(snared.blocks)).toBeGreaterThan(mean(still.blocks) + 0.25)
+    const dropped = quiet(); run(dropped, 0.2, { values: { pattern: 'relay', drop: 1 } })
+    expect(Math.min(...dropped.bars, ...dropped.blocks)).toBeGreaterThan(0.8)
+    const deaf = quiet(); run(deaf, 0.15, { values: { pattern: 'relay', reactivity: 0, kick: 1, snare: 1 } })
+    expect(mean(deaf.bars)).toBeLessThan(mean(still.bars) + 0.05)
+  })
+
+  it('drives each bar and block on its own in the scene', () => {
+    const scene = new TypefaultScene({ THREE } as never, new THREE.Group())
+    const performance = engaged()
+    scene.apply(performance, 'faultline', 1)
+    const intensity = (name: string) => (scene.environment.getObjectByName(name) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>).material.emissiveIntensity
+    for (const [prefix, levels] of [['bar', performance.bars], ['led', performance.blocks]] as const) {
+      const shown = Array.from(levels, (_, i) => intensity(`${prefix}-${i}`))
+      expect(Math.max(...shown)).toBeGreaterThan(3)
+      expect(Math.min(...shown)).toBeLessThan(1)
+    }
+    scene.dispose()
+  })
 })
 
 describe('TYPEFAULT scene', () => {

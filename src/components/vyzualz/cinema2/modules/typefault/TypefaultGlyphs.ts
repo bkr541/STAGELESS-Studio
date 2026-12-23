@@ -84,6 +84,15 @@ export function typefaultGlyph(ch: string): TypefaultGlyph | null {
   return glyph
 }
 
+/** The same character cut larger or smaller. */
+export function typefaultSized(glyph: TypefaultGlyph, size: number): TypefaultGlyph {
+  const at = ([x, y]: Vec2): Vec2 => [x * size, y * size]
+  return {
+    ch: glyph.ch, width: glyph.width * size, height: glyph.height * size, com: at(glyph.com), rings: glyph.rings.map(ring => ring.map(at)),
+    shapes: glyph.shapes.map(part => ({ outline: part.outline.map(at), holes: part.holes.map(hole => hole.map(at)) })),
+  }
+}
+
 /** The characters of the typed text that become letters, in order. Spaces and unknown characters are left out. */
 export function typefaultLetters(text: string, max: number): TypefaultGlyph[] {
   return Array.from(text.normalize('NFC')).flatMap(ch => { const glyph = ch.trim() ? typefaultGlyph(ch) : null; return glyph ? [glyph] : [] }).slice(0, max)
