@@ -1,0 +1,20 @@
+{
+  "sourceSha256": "991d4059d26c954392e2d1a8c8b9b791cf99125c63bbc5bffc3691849b81bfa0",
+  "runtimeSha256": "186b77e4454de5024c420c6cb255975d27d585c3979f46a79748d5f77985b51a",
+  "sourceBytes": 9267536,
+  "runtimeBytes": 207180,
+  "shards": 130,
+  "triangles": 25148,
+  "pane": [
+    16,
+    9,
+    0.1
+  ],
+  "stretch": 1.247,
+  "impact": [
+    -0.2933,
+    -0.0736
+  ],
+  "burstSeconds": 3.55,
+  "source": "breaking_glass_window.glb"
+}

@@ -44,6 +44,7 @@ When a historical document conflicts with canonical current documentation or the
 | `docs/cinema2-bitcrush.md` | BITCRUSH block idol, eight patterns, attack state machine, controls, Mood Conductor drives, camera views, budgets and review status |
 | `docs/cinema2-cardstorm.md` | CARDSTORM holographic deck, user SVG suit, eight patterns, audio map, controls, Mood Conductor drives and review status |
 | `docs/cinema2-typefault.md` | TYPEFAULT typed 3D letters in a basalt fault, resting physics, six camera views, eight patterns, audio map, controls, Mood Conductor drives and review status |
+| `docs/cinema2-shards.md` | SHARDS shattering media window, lifecycle, media fills, eight formations, six camera views, audio map, controls, Mood Conductor drives, CC BY 4.0 model credit and review status |
 | `docs/cinema2-colossus.md` | COLOSSUS mechanical bay, private model integration, controls, choreography, authority and review status |
 | `docs/cinema2-exoskeleton.md` | EXOSKELETON adaptive armor, private model integration, controls, choreography and review status |
 | `docs/cinema2-monument.md` | MONUMENT brutalist text/model hall, controls, choreography, authority and review status |

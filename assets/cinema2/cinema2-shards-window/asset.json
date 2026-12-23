@@ -1,0 +1,11 @@
+{
+  "id": "cinema2-shards-window",
+  "kind": "model",
+  "compression": "meshopt",
+  "license": "CC-BY-4.0",
+  "origin": "Owner-supplied breaking_glass_window.glb (Sketchfab). Prepared by scripts/cinema2-assets/prepare-shards-window.mjs: all 130 shard meshes kept, pane refitted to 16:9, shards merged into one quantized, compressed mesh, the 50 s animation trimmed to its first 3.55 s of movement and resampled.",
+  "attribution": "Breaking Glass Window by cyberhirsch (https://sketchfab.com/cyberhirsch), https://sketchfab.com/3d-models/breaking-glass-window-cdeb461c6dca41e5ba636b21a640f66d, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: refitted, retextured, animation trimmed and resampled, glass rebuilt in the SHARDS scene.",
+  "files": {
+    "high": "public/cinema2/models/shards-window.glb"
+  }
+}

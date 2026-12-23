@@ -1390,6 +1390,25 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
+    "id": "cinema2-shards-window",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Breaking Glass Window by cyberhirsch (https://sketchfab.com/cyberhirsch), https://sketchfab.com/3d-models/breaking-glass-window-cdeb461c6dca41e5ba636b21a640f66d, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: refitted, retextured, animation trimmed and resampled, glass rebuilt in the SHARDS scene.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/shards-window.glb",
+        "bytes": 207180,
+        "triangles": 25148
+      }
+    },
+    "gpuBytes": {
+      "high": 433891,
+      "medium": 433891,
+      "low": 433891
+    }
+  },
+  {
     "id": "cinema2-signs",
     "kind": "model",
     "compression": "none",
