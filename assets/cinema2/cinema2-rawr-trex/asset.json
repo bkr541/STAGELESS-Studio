@@ -1,0 +1,12 @@
+{
+  "id": "cinema2-rawr-trex",
+  "kind": "model",
+  "compression": "meshopt",
+  "license": "CC-BY-4.0",
+  "origin": "Owner-supplied RAWR_TREX.glb (Sketchfab). Prepared by scripts/cinema2-assets/prepare-rawr.mjs: materials converted to metal-rough, textures resized to WebP, animation resampled, compressed.",
+  "attribution": "Animated T-Rex Dinosaur Biting Attack Loop by LasquetiSpice (https://sketchfab.com/LasquetiSpice), https://sketchfab.com/3d-models/animated-t-rex-dinosaur-biting-attack-loop-5bbcadb7d9274843abb5ada35767dba1, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: materials converted, textures resized, data compressed, posed and animated by the RAWR scene.",
+  "files": {
+    "high": "public/cinema2/models/rawr-trex.glb",
+    "low": "public/cinema2/models/rawr-trex-low.glb"
+  }
+}

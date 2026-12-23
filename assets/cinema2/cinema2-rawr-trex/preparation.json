@@ -1,0 +1,30 @@
+{
+  "sources": {
+    "RAWR_TREX.glb": "a4895ef979393e36fce6188226ba4f4fabda258babf1a00192bc2866d9842154",
+    "RAWR_jungle_1.glb": "620a412e22f7d11c3b926ea27299176b93b34d18cc4218360f274b42432c8339",
+    "RAWR_surface.glb": "cd41c858f38cf430ee58ed9b5237297f4b31ad3d97b0db275cdfa235db877282",
+    "RAWR_Jungle_Assets.glb": "ab7c9f774ccee55209cb7125a8a177a4710170867f248b902280da23808c2b69"
+  },
+  "outputs": {
+    "public/cinema2/models/rawr-trex.glb": {
+      "bytes": 1012636,
+      "sha256": "24c842ff23ec3a835892d3252014634742dac7af5103e03eb796912506fa1e23"
+    },
+    "public/cinema2/models/rawr-trex-low.glb": {
+      "bytes": 587656,
+      "sha256": "9ef9319f85ef73eba2dce6d905780ab1f2eece68067ce3f42b133c95157c30b0"
+    },
+    "public/cinema2/models/rawr-banyan.glb": {
+      "bytes": 840352,
+      "sha256": "949a59f8ea68a84ef5b9b48cf77d1835c7d2632cc7d1014043621f7ae042a0a6"
+    },
+    "public/cinema2/models/rawr-foliage.glb": {
+      "bytes": 639988,
+      "sha256": "bf570b270b4d868268bbc4ed19be96903e0d3283b1c3c282bdc29cd4803d2874"
+    },
+    "public/cinema2/models/rawr-foliage-low.glb": {
+      "bytes": 219744,
+      "sha256": "72e028ed566e611ffd96103291c0a6bf475bd5f2281aa5f7fa45ef15fb67355f"
+    }
+  }
+}

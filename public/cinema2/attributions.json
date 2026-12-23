@@ -457,6 +457,27 @@
       "origin": "scripts/cinema2-assets/build-psylo-runtime.mjs; immutable source GLBs in scripts/cinema2-assets/sources/psylo. Static Phase 1 environment; no musical or camera animation."
     },
     {
+      "id": "cinema2-rawr-banyan",
+      "kind": "model",
+      "license": "CC-BY-4.0",
+      "attribution": "Big banyan tree 3d model free by iGauravRajput (https://sketchfab.com/iGauravRajput), https://sketchfab.com/3d-models/big-banyan-tree-3d-model-free-730023dc312a45668e0734bf6c66c265, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: decimated, merged, textures resized, instanced by the RAWR scene.",
+      "origin": "Owner-supplied RAWR_jungle_1.glb (Sketchfab). Prepared by scripts/cinema2-assets/prepare-rawr.mjs: trunk decimated, meshes joined per material, textures resized to WebP, compressed."
+    },
+    {
+      "id": "cinema2-rawr-foliage",
+      "kind": "model",
+      "license": "CC-BY-4.0",
+      "attribution": "Jungle Ground with Water 3d model free by iGauravRajput (https://sketchfab.com/iGauravRajput), https://sketchfab.com/3d-models/jungle-ground-with-water-3d-model-free-3781a00ddb6146ceb51144d00349a240, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); organics assets by Kat_Cheese (https://sketchfab.com/Kat_Cheese), https://sketchfab.com/3d-models/organics-assets-6ea6e28ae7a94ef48893c27ffa656726, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: textures only, resized, applied to the RAWR scene's own geometry.",
+      "origin": "Textures taken from the owner-supplied RAWR_surface.glb and RAWR_Jungle_Assets.glb (Sketchfab) by scripts/cinema2-assets/prepare-rawr.mjs, on named carrier planes."
+    },
+    {
+      "id": "cinema2-rawr-trex",
+      "kind": "model",
+      "license": "CC-BY-4.0",
+      "attribution": "Animated T-Rex Dinosaur Biting Attack Loop by LasquetiSpice (https://sketchfab.com/LasquetiSpice), https://sketchfab.com/3d-models/animated-t-rex-dinosaur-biting-attack-loop-5bbcadb7d9274843abb5ada35767dba1, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: materials converted, textures resized, data compressed, posed and animated by the RAWR scene.",
+      "origin": "Owner-supplied RAWR_TREX.glb (Sketchfab). Prepared by scripts/cinema2-assets/prepare-rawr.mjs: materials converted to metal-rough, textures resized to WebP, animation resampled, compressed."
+    },
+    {
       "id": "cinema2-reference-torus-knot",
       "kind": "model",
       "license": "generated-in-house",

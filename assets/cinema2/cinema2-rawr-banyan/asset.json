@@ -1,0 +1,11 @@
+{
+  "id": "cinema2-rawr-banyan",
+  "kind": "model",
+  "compression": "meshopt",
+  "license": "CC-BY-4.0",
+  "origin": "Owner-supplied RAWR_jungle_1.glb (Sketchfab). Prepared by scripts/cinema2-assets/prepare-rawr.mjs: trunk decimated, meshes joined per material, textures resized to WebP, compressed.",
+  "attribution": "Big banyan tree 3d model free by iGauravRajput (https://sketchfab.com/iGauravRajput), https://sketchfab.com/3d-models/big-banyan-tree-3d-model-free-730023dc312a45668e0734bf6c66c265, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: decimated, merged, textures resized, instanced by the RAWR scene.",
+  "files": {
+    "high": "public/cinema2/models/rawr-banyan.glb"
+  }
+}

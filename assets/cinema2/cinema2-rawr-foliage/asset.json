@@ -1,0 +1,12 @@
+{
+  "id": "cinema2-rawr-foliage",
+  "kind": "model",
+  "compression": "none",
+  "license": "CC-BY-4.0",
+  "origin": "Textures taken from the owner-supplied RAWR_surface.glb and RAWR_Jungle_Assets.glb (Sketchfab) by scripts/cinema2-assets/prepare-rawr.mjs, on named carrier planes.",
+  "attribution": "Jungle Ground with Water 3d model free by iGauravRajput (https://sketchfab.com/iGauravRajput), https://sketchfab.com/3d-models/jungle-ground-with-water-3d-model-free-3781a00ddb6146ceb51144d00349a240, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); organics assets by Kat_Cheese (https://sketchfab.com/Kat_Cheese), https://sketchfab.com/3d-models/organics-assets-6ea6e28ae7a94ef48893c27ffa656726, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: textures only, resized, applied to the RAWR scene's own geometry.",
+  "files": {
+    "high": "public/cinema2/models/rawr-foliage.glb",
+    "low": "public/cinema2/models/rawr-foliage-low.glb"
+  }
+}

@@ -1314,6 +1314,73 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
+    "id": "cinema2-rawr-banyan",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Big banyan tree 3d model free by iGauravRajput (https://sketchfab.com/iGauravRajput), https://sketchfab.com/3d-models/big-banyan-tree-3d-model-free-730023dc312a45668e0734bf6c66c265, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: decimated, merged, textures resized, instanced by the RAWR scene.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/rawr-banyan.glb",
+        "bytes": 840352,
+        "triangles": 31380
+      }
+    },
+    "gpuBytes": {
+      "high": 7755401,
+      "medium": 7755401,
+      "low": 7755401
+    }
+  },
+  {
+    "id": "cinema2-rawr-foliage",
+    "kind": "model",
+    "compression": "none",
+    "license": "CC-BY-4.0",
+    "attribution": "Jungle Ground with Water 3d model free by iGauravRajput (https://sketchfab.com/iGauravRajput), https://sketchfab.com/3d-models/jungle-ground-with-water-3d-model-free-3781a00ddb6146ceb51144d00349a240, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); organics assets by Kat_Cheese (https://sketchfab.com/Kat_Cheese), https://sketchfab.com/3d-models/organics-assets-6ea6e28ae7a94ef48893c27ffa656726, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: textures only, resized, applied to the RAWR scene's own geometry.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/rawr-foliage.glb",
+        "bytes": 639988,
+        "triangles": 10
+      },
+      "low": {
+        "url": "/cinema2/models/rawr-foliage-low.glb",
+        "bytes": 219744,
+        "triangles": 10
+      }
+    },
+    "gpuBytes": {
+      "high": 11184901,
+      "medium": 11184901,
+      "low": 2796293
+    }
+  },
+  {
+    "id": "cinema2-rawr-trex",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Animated T-Rex Dinosaur Biting Attack Loop by LasquetiSpice (https://sketchfab.com/LasquetiSpice), https://sketchfab.com/3d-models/animated-t-rex-dinosaur-biting-attack-loop-5bbcadb7d9274843abb5ada35767dba1, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: materials converted, textures resized, data compressed, posed and animated by the RAWR scene.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/rawr-trex.glb",
+        "bytes": 1012636,
+        "triangles": 11938
+      },
+      "low": {
+        "url": "/cinema2/models/rawr-trex-low.glb",
+        "bytes": 587656,
+        "triangles": 11938
+      }
+    },
+    "gpuBytes": {
+      "high": 16992042,
+      "medium": 16992042,
+      "low": 7554858
+    }
+  },
+  {
     "id": "cinema2-reference-torus-knot",
     "kind": "model",
     "compression": "meshopt",
