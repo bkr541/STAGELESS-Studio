@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Canvas – Media Bank flow</title>
+<!-- The app's own colour, font and type settings. -->
+<link rel="stylesheet" href="src/styles.css">
+<link rel="stylesheet" href="src/styles/appearance.css">
+<link rel="stylesheet" href="src/styles/typography.css">
+<style>
+  html, body { height: auto; overflow: auto; }
+  body { padding: 40px 24px 64px; background: var(--color-background); color: var(--color-text); font-family: var(--font-ui); }
+
+  .flow { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; }
+
+  .box {
+    width: 100%; max-width: 300px; padding: 14px 16px; text-align: center;
+    background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-group);
+  }
+  .box h2 { margin: 0 0 6px; font: var(--type-window-heading); letter-spacing: var(--type-window-heading-tracking); text-transform: uppercase; color: var(--color-text-strong); }
+  .box h2:only-child { margin: 0; }
+  .box p { margin: 0; font-size: 13px; font-weight: 300; line-height: 1.4; color: var(--color-text-muted); }
+  .box.key { border-color: var(--color-primary); }
+  .box.key h2 { color: var(--color-primary); }
+  .box.wide { max-width: 420px; }
+
+  .down { width: 1px; height: 28px; background: var(--color-border); position: relative; flex: none; }
+  .down::after { content: ""; position: absolute; left: -4px; bottom: -1px; border: 4px solid transparent; border-top: 6px solid var(--color-border); border-bottom: 0; }
+
+  .ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; }
+  .way { display: flex; flex-direction: column; align-items: center; }
+  .way .box { max-width: none; }
+  .way .down:last-child { flex: 1; min-height: 28px; }
+  .bracket { align-self: flex-start; flex: none; height: 14px; margin-left: calc((100% - 32px) / 6); width: calc(100% - (100% - 32px) / 3); border: 1px solid var(--color-border); }
+  .bracket--top { border-bottom: 0; border-radius: var(--radius-group) var(--radius-group) 0 0; }
+  .bracket--bottom { border-top: 0; border-radius: 0 0 var(--radius-group) var(--radius-group); }
+
+  .ask { max-width: 280px; border-radius: 999px; border-color: var(--color-accent); }
+  .ask h2 { margin: 0; color: var(--color-text-strong); }
+
+  .fork { width: 50%; height: 24px; border: 1px solid var(--color-border); border-bottom: 0; border-radius: var(--radius-group) var(--radius-group) 0 0; flex: none; }
+  .branches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; width: 100%; }
+  .branch { display: flex; flex-direction: column; align-items: center; }
+  .branch .box { max-width: 420px; }
+  .answer { font: var(--type-window-heading); letter-spacing: var(--type-window-heading-tracking); text-transform: uppercase; color: var(--color-accent); margin-bottom: 8px; }
+  .box.muted { background: transparent; }
+</style>
+</head>
+<body>
+<div class="flow">
+
+  <div class="box"><h2>Media Library</h2><p>Pick an image, video or SVG</p></div>
+  <div class="down"></div>
+  <div class="bracket bracket--top"></div>
+
+  <div class="ways">
+    <div class="way">
+      <div class="box"><h2>Make Active</h2><p>Clears the Media Bank and puts only this item in it</p></div>
+      <div class="down"></div>
+    </div>
+    <div class="way">
+      <div class="box key"><h2>Add to Media Bank</h2><p>Adds this item to the Media Bank</p></div>
+      <div class="down"></div>
+    </div>
+    <div class="way">
+      <div class="box"><h2>Add to Pool</h2><p>Saves this item in a pool</p></div>
+      <div class="down"></div>
+      <div class="box"><h2>Set Pool Active</h2><p>Puts every item in the pool into the Media Bank</p></div>
+      <div class="down"></div>
+    </div>
+  </div>
+  <div class="bracket bracket--bottom"></div>
+  <div class="down"></div>
+
+  <div class="box key wide"><h2>Media Bank</h2><p>The media every scene can use</p></div>
+  <div class="down"></div>
+
+  <div class="box"><h2>Choose a scene</h2></div>
+  <div class="down"></div>
+
+  <div class="box ask"><h2>Auto Performance on?</h2></div>
+  <div class="fork"></div>
+
+  <div class="branches">
+    <div class="branch">
+      <div class="answer">No</div>
+      <div class="box wide"><h2>You choose</h2><p>For each spot in the scene, pick a Media Bank item and how it fits: Stretch, Contain or Cover</p></div>
+      <div class="down"></div>
+      <div class="box wide muted"><p>Items the scene can't use are greyed out</p></div>
+    </div>
+    <div class="branch">
+      <div class="answer">Yes</div>
+      <div class="box key wide"><h2>Canvas chooses</h2><p>Picks the media, where it goes, how it fits and the scene settings, following the music</p></div>
+      <div class="down"></div>
+      <div class="box wide muted"><p>Your choices are greyed out</p></div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
