@@ -125,6 +125,65 @@ describe('CROSSVAULT native scene', () => {
     } finally { scene.dispose() }
   })
 
+  it('stands four kinds of lit fixture 6 to 8 inches off the face of every ring', () => {
+    const root = new THREE.Group(), scene = build(root)
+    try {
+      const lamps = ['tube', 'beacon', 'projector', 'blade'].map(kind => root.getObjectByName(`crossvault-ring-lamps-${kind}`) as THREE.InstancedMesh)
+      expect(lamps.reduce((sum, mesh) => sum + mesh.count, 0)).toBe(22 * 8 * 2)
+      // Everything solid or lit, as points: the merged ring hardware plus every lens instance.
+      const points: THREE.Vector3[] = [], matrix = new THREE.Matrix4()
+      const collect = (mesh: THREE.Mesh, at?: THREE.Matrix4) => {
+        const position = mesh.geometry.getAttribute('position')
+        for (let v = 0; v < position.count; v++) { const point = new THREE.Vector3().fromBufferAttribute(position, v); points.push(at ? point.applyMatrix4(at) : point) }
+      }
+      root.children.filter(c => c.name.startsWith('crossvault-static-')).forEach(c => collect(c as THREE.Mesh))
+      for (const mesh of lamps) for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, matrix); collect(mesh, matrix) }
+      // The inner face of a ring sits 6.2 - 0.62 m from the axis; measure how far each fitting comes off it.
+      const face = 6.2 - 0.62
+      for (const ringZ of [12, 9, 6, 3]) for (let k = 0; k < 8; k++) for (const side of [-1, 1]) {
+        const c = Math.cos(k * Math.PI / 4), sn = Math.sin(k * Math.PI / 4)
+        let reach = 0
+        for (const p of points) {
+          const radial = p.x * c + p.y * sn, u = p.x * sn - p.y * c
+          if (Math.abs(p.z - ringZ) > 0.3 || Math.abs(u - side * 1.25) > 0.45 || radial < face - 0.5 || radial > face) continue
+          reach = Math.max(reach, face - radial)
+        }
+        expect(reach / 0.0254).toBeGreaterThanOrEqual(6)
+        expect(reach / 0.0254).toBeLessThanOrEqual(8)
+      }
+      const brightness = () => { const c = new THREE.Color(); let sum = 0; for (let i = 0; i < lamps[0]!.count; i++) { lamps[0]!.getColorAt(i, c); sum += c.r + c.g + c.b } return sum }
+      scene.apply(read, input); const quiet = brightness()
+      scene.apply({ ...read, n: (key: string, fallback: number) => key === 'snare' || key === 'kick' ? 1 : fallback }, input)
+      expect(brightness()).toBeGreaterThan(quiet)
+    } finally { scene.dispose() }
+  })
+
+  it('welds the logo to the plate as raised geometry with its back on the surface', () => {
+    const root = new THREE.Group(), scene = build(root)
+    const material = new THREE.MeshStandardMaterial(), geometry = new THREE.BoxGeometry(4, 4, 2)
+    try {
+      const source = new THREE.Group(), mesh = new THREE.Mesh(geometry, material)
+      mesh.position.set(1, 2, -3); source.add(mesh)
+      scene.attachModel(source)
+      const logo = root.getObjectByName('crossvault-welded-logo')!
+      const plate = root.getObjectByName('crossvault-stationary-etched-plate')!
+      for (const [depth, height] of [[0.045, 0.135], [0.09, 0.27], [0, 0]] as const) {
+        scene.apply({ ...read, n: (key: string, fallback: number) => key === 'etch-depth' ? depth : fallback }, input)
+        root.updateMatrixWorld(true)
+        const box = new THREE.Box3().setFromObject(logo)
+        expect(box.min.z).toBeCloseTo(plate.position.z, 5)
+        expect(box.max.z - plate.position.z).toBeCloseTo(height, 5)
+        expect(box.getSize(new THREE.Vector3()).x).toBeCloseTo(2.3, 5)
+      }
+      expect((logo.children[0]!.children[0] as THREE.Mesh).material).not.toBe(material)
+      expect(mesh.material).toBe(material)
+      scene.apply({ ...read, on: (key: string) => key !== 'model-visible' }, input)
+      expect(logo.visible).toBe(false)
+      scene.detachModel(source)
+      expect(logo.children).toHaveLength(0)
+    } finally { scene.dispose(); material.dispose(); geometry.dispose() }
+  })
+
   it('round-trips pinned source and hidden Trigger state with authored reset semantics', () => {
     const plan = compileCinema2NativePreset(manifest).plan!
     const state = new Cinema2ParameterState(plan.parameters)

@@ -25,6 +25,13 @@ const A = CV_APOTHEM
 const FACE_W = 2 * A * Math.tan(Math.PI / 8)
 const BAYS = CV_RINGS - 1
 const CORE_Z = 0
+/** The surface of the dock plate the logo is welded to. */
+const DOCK_FACE_Z = CV_DOCK_Z - 0.01
+/** Where ring fixtures mount (the trim ring's inner face, as an inset from the wall) and how far they stand off it: about 7 inches. */
+const RING_FACE = 0.62
+const RING_FIXTURE_DEPTH = 0.18
+/** Sideways position of the two fixtures on each ring face, clear of the carriage rails in the middle. */
+const RING_FIXTURE_U = 1.25
 const hash = (a: number, b: number) => {
   let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)
   h = Math.imul(h ^ (h >>> 13), 1274126177)
@@ -33,7 +40,7 @@ const hash = (a: number, b: number) => {
 const smooth = (v: number) => { const x = clamp01(v); return x * x * (3 - 2 * x) }
 const tri = (x: number, w: number) => Math.max(0, 1 - Math.abs(x) / w)
 
-interface Fixture { mesh: T.InstancedMesh; index: number; family: 'hex' | 'ring' | 'deck'; face: number; zone: number; z: number; depth: number; amber: boolean; phase: number }
+interface Fixture { mesh: T.InstancedMesh; index: number; family: 'hex' | 'ring' | 'deck' | 'lamp'; face: number; zone: number; z: number; depth: number; amber: boolean; phase: number }
 interface Link { group: T.Group; sleeve: T.Mesh; glass: T.Mesh; rod: T.Mesh; collars: T.Mesh[]; ends: T.Mesh[] }
 interface Strut { links: [Link, Link]; elbow: T.Mesh; carriage: T.Group; lamp: T.MeshBasicMaterial; face: number; core: T.Vector3; wall: T.Vector3 }
 interface Plate { centroid: T.Vector3; normal: T.Vector3; sector: number; basis: T.Quaternion; size: number }
@@ -116,10 +123,11 @@ export class CrossvaultScene {
     const core = new CrossvaultBuilder(library, this.merge, this.geometries, uvScale)
 
     this.buildTunnel(shell)
+    this.buildRingFixtures(shell)
     this.buildCore(core)
     shell.build(root, false); core.build(root, true)
 
-    this.etching = new CrossvaultEtching(library)
+    this.etching = new CrossvaultEtching(library, DOCK_FACE_Z)
     this.buildDock()
     this.buildStruts()
     this.buildGates()
@@ -228,6 +236,75 @@ export class CrossvaultScene {
     }
   }
 
+  // ── Ring fixtures ─────────────────────────────────────────────────────────
+  /**
+   * Four kinds of LED fitting standing off the inner face of every ring: a tube bar on standoffs, a caged beacon, a tilted projector on a
+   * yoke and a blade with a lit leading edge. Neighbouring faces carry different kinds and the mix shifts from ring to ring.
+   */
+  private buildRingFixtures(shell: CrossvaultBuilder) {
+    const { THREE } = this.library
+    const across = () => new THREE.CylinderGeometry(1, 1, 1, 10).rotateZ(Math.PI / 2)
+    // The projector points down off its face and back up the tunnel, so its lens is seen from the camera's end.
+    const aim = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 2.27)
+    const aimed = new THREE.Vector3(0, 1, 0).applyQuaternion(aim)
+    const lenses = [
+      across().scale(0.66, 0.048, 0.048),
+      new THREE.CylinderGeometry(0.082, 0.082, 0.095, 12),
+      new THREE.CylinderGeometry(0.064, 0.064, 0.03, 12),
+      new THREE.BoxGeometry(0.07, 0.15, 0.04),
+    ]
+    const per = CV_RINGS * CV_FACES / 2
+    const meshes = lenses.map((geometry, type) => {
+      const mesh = new THREE.InstancedMesh(this.geometry(geometry), this.stripLamp, per)
+      mesh.name = `crossvault-ring-lamps-${['tube', 'beacon', 'projector', 'blade'][type]}`
+      mesh.frustumCulled = false; this.instanced.push(mesh); this.root.add(mesh)
+      return mesh
+    })
+    const used = [0, 0, 0, 0]
+    for (let i = 0; i < CV_RINGS; i++) {
+      const z = crossvaultRingZ(i), phase = i / (CV_RINGS - 1)
+      for (let k = 0; k < CV_FACES; k++) {
+        const turn = this.faceTurn(k), type = (i + (k % 2) * 2) % 4
+        for (const side of [-1, 1]) {
+          const u = side * RING_FIXTURE_U
+          /** A point `out` metres off the ring face, `du` along it and `dz` along the tunnel. */
+          const at = (out: number, du = 0, dz = 0) => this.facePoint(k, u + du, RING_FACE + out, z + dz)
+          let lens: CrossvaultVec, lensTurn = turn
+          if (type === 0) {
+            for (const end of [-1, 1]) {
+              shell.box(this.dark, 0.06, 0.11, 0.07, at(0.055, end * 0.27), 0.012, turn)
+              shell.add(this.trim, across().scale(0.07, 0.055, 0.055), at(0.125, end * 0.365), turn)
+            }
+            lens = at(0.125)
+          } else if (type === 1) {
+            shell.cylinder(this.dark, 0.125, 0.04, at(0.02), 6, turn)
+            shell.cylinder(this.trim, 0.1, 0.032, at(RING_FIXTURE_DEPTH - 0.028), 12, turn)
+            shell.cylinder(this.dark, 0.035, 0.024, at(RING_FIXTURE_DEPTH - 0.004), 8, turn)
+            for (const [du, dz] of [[0.095, 0], [-0.095, 0], [0, 0.095], [0, -0.095]] as const) shell.box(this.trim, 0.013, 0.11, 0.013, at(0.085, du, dz), 0, turn)
+            lens = at(0.085)
+          } else if (type === 2) {
+            const tilt = turn.clone().multiply(aim)
+            shell.box(this.dark, 0.22, 0.03, 0.12, at(0.015), 0.008, turn)
+            for (const arm of [-1, 1]) shell.box(this.trim, 0.024, 0.11, 0.05, at(0.075, arm * 0.098), 0.006, turn)
+            // Offsets along the barrel's aim: local -Y is off the face, +Z back up the tunnel.
+            const along = (d: number) => at(0.082 - aimed.y * d, 0, aimed.z * d)
+            shell.cylinder(this.dark, 0.078, 0.15, along(0), 12, tilt)
+            shell.cylinder(this.trim, 0.084, 0.022, along(0.066), 12, tilt)
+            lens = along(0.084); lensTurn = tilt
+          } else {
+            shell.box(this.trim, 0.045, RING_FIXTURE_DEPTH, 0.24, at(RING_FIXTURE_DEPTH / 2), 0.01, turn)
+            shell.box(this.dark, 0.12, 0.028, 0.3, at(0.014), 0.008, turn)
+            lens = at(0.098, 0, 0.13)
+          }
+          const mesh = meshes[type]!, index = used[type]!++
+          this.matrix.compose(this.a.set(...lens), lensTurn, this.b.set(1, 1, 1)); mesh.setMatrixAt(index, this.matrix); mesh.setColorAt(index, this.color.setRGB(1, 1, 1))
+          this.fixtures.push({ mesh, index, family: 'lamp', face: k, zone: crossvaultZone(z), z, depth: 0, amber: type === 1 || type === 3, phase })
+        }
+      }
+    }
+    meshes.forEach((mesh, type) => { mesh.count = used[type]! })
+  }
+
   // ── The core ──────────────────────────────────────────────────────────────
   private buildCore(core: CrossvaultBuilder) {
     const { THREE } = this.library, R = CV_CORE_RADIUS
@@ -269,7 +346,8 @@ export class CrossvaultScene {
   private buildDock() {
     const { THREE } = this.library
     const face = new THREE.Mesh(this.geometry(new THREE.PlaneGeometry(2.6, 2.6)), this.etching.material)
-    face.name = 'crossvault-stationary-etched-plate'; face.position.z = CV_DOCK_Z - 0.01; face.receiveShadow = true; this.root.add(face)
+    face.name = 'crossvault-stationary-etched-plate'; face.position.z = DOCK_FACE_Z; face.receiveShadow = true; this.root.add(face)
+    this.root.add(this.etching.relief)
     // Four retaining pins on the bezel corners and eight clamp blocks that slide with the dock aperture.
     const pin = this.geometry(new THREE.CylinderGeometry(0.1, 0.1, 0.14, 14).rotateX(Math.PI / 2)), pinCap = this.geometry(new THREE.CylinderGeometry(0.055, 0.055, 0.05, 10).rotateX(Math.PI / 2))
     for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
@@ -374,7 +452,8 @@ export class CrossvaultScene {
     for (const m of [this.steel, this.panel, this.trim, this.hull, this.dark]) m.envMapIntensity = reflection * 1.7
     this.glass.envMapIntensity = reflection * 3.2
     tint(this.etching.material.color, p.color('trim'), 0.5); this.etching.material.envMapIntensity = reflection * 1.9
-    this.etching.apply(p.n('model-scale', 1, 0.5, 1), p.n('model-x', 0, -0.12, 0.12), p.n('model-y', 0, -0.12, 0.12), p.n('etch-depth', 0.045, 0, 0.09), p.on('model-visible'))
+    tint(this.etching.reliefMaterial.color, p.color('trim'), 0.34); this.etching.reliefMaterial.envMapIntensity = reflection * 2.4
+    this.etching.apply(p.n('model-scale', 1, 0.5, 1), p.n('model-x', 0, -0.12, 0.12), p.n('model-y', 0, -0.12, 0.12), p.n('etch-depth', 0.045, 0, 0.09) * 3, p.on('model-visible'))
     tint(this.amber, p.color('secondary')); tint(this.cool, p.color('primary')); tint(this.deck, p.color('service'))
 
     const intensity = p.n('intensity', 0.75), coverage = p.n('coverage', 0.8), reach = p.n('tunnel-depth', 0.85)
@@ -428,7 +507,8 @@ export class CrossvaultScene {
         case 'throat': wave = depth * depth * (0.3 + 0.7 * Math.pow(0.5 + 0.5 * Math.sin(TAU * input.routePhase * 2 - depth * 9), 3)); break
         case 'service': wave = Math.floor(input.routePhase * CV_FACES) % CV_FACES === f.face ? 1 : 0.12; break
       }
-      const continuous = f.family === 'hex' ? 0.25 * mid + 0.25 * high : f.family === 'ring' ? 0.55 * kick + 0.4 * downbeat + 0.2 * phrase : 0.5 * bass + 0.2 * mid
+      const continuous = f.family === 'hex' ? 0.25 * mid + 0.25 * high : f.family === 'ring' ? 0.55 * kick + 0.4 * downbeat + 0.2 * phrase
+        : f.family === 'lamp' ? 0.35 * kick + 0.45 * snare + 0.25 * high : 0.5 * bass + 0.2 * mid
       let level = 0.22 + wave * 0.85 + continuous
       level = Math.max(level, 0.9 * p.level(`zone:${f.zone}`), 0.85 * p.level(`face:${f.face}`), 0.9 * p.held(f.face))
       level = clamp01(level * (occupied ? 1 : 0.18)) * gate
