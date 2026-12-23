@@ -2,7 +2,7 @@
  * INFINIFORM shaders. The chamber is real geometry: a vertex shader projects each vertex with an explicit eye/basis (so camera, zoom and screen
  * shift stay in plain numbers), optionally displaces it (Resonance waves, Fracture/Suspension breathing, the Chamber Twist transition), and the
  * fragment shader maps the three surface groups (walls, bands, hero) with a placement mode, a palette or the original colours, a negative, a
- * depth shade and a scan transition. Graphic materials are unlit; depth shade is mix(1, exp(-depth * falloff), depthShade).
+ * and a scan transition. Graphic materials are unlit and are not shaded by depth.
  */
 export const INFINIFORM_VERTEX=`#version 300 es
 precision highp float;precision highp int;
@@ -35,7 +35,7 @@ in vec2 vUV;in vec3 vInfo;in float vZ;out vec4 outColor;
 uniform sampler2D uT0,uT1,uT2,uT3,uT4,uT5,uT6,uFeedback;
 uniform vec3 uLight,uDark,uDuoLight,uDuoDark;uniform vec2 uResolution;
 uniform float uRatio[7];uniform int uKind[7],uTreat[7],uPat[7];
-uniform float uTime,uTiles,uFlow,uShade,uInvert,uFlash,uSweep,uProtect,uFlowKick,uFeedbackAmount;uniform int uPlacement,uMode;
+uniform float uTime,uTiles,uFlow,uInvert,uFlash,uSweep,uProtect,uFlowKick,uFeedbackAmount;uniform int uPlacement,uMode;
 vec4 sampleRole(int r,vec2 q){
  if(r==0)return texture(uT0,q);if(r==1)return texture(uT1,q);if(r==2)return texture(uT2,q);if(r==3)return texture(uT3,q);
  if(r==4)return texture(uT4,q);if(r==5)return texture(uT5,q);return texture(uT6,q);
@@ -81,8 +81,7 @@ void main(){
   vec2 f=(gl_FragCoord.xy/uResolution-.5);float a=.03;f=mat2(cos(a),sin(a),-sin(a),cos(a))*f*.93+.5;
   vec3 fb=texture(uFeedback,f).rgb;col=mix(col,max(col,fb*.92),uFeedbackAmount);
  }
- float dim=mix(1.,exp(-max(vZ,0.)*.035),uShade);
- col*=vInfo.y*dim;
+ col*=vInfo.y;
  col=mix(col,vec3(1.)*vInfo.y,min(uFlash*.16,.16));
  if(uSweep>0.){float cut=abs(fract(vUV.x+vUV.y*.28)-uSweep);col*=smoothstep(0.,.16,cut);}
  outColor=vec4(col,1.);

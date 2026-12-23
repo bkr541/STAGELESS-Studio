@@ -118,7 +118,7 @@ try {
     const big = Object.assign(document.createElement('canvas'), { width: 1920, height: 1080 }), gl = (() => { const r = InfiniFormRenderer.create(big, pool); return r })()
     const timing = {}
     for (const pattern of ['corridor', 'vortex', 'elastic']) {
-      const s = { ...defaults, pattern, quality: 'high' }, frame = drive(s)
+      const s = { ...defaults, pattern }, frame = drive(s)
       const run = () => gl.render({ source: png, settings: s, frame, fitMode: 'contain', transform, viewport: { width: 1920, height: 1080 }, dpr: 1 })
       const g = big.getContext('webgl2'), px = new Uint8Array(4), sync = () => g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px)
       run(); sync(); const t0 = performance.now()

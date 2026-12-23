@@ -1,4 +1,4 @@
-import {CONTOUR_QUALITIES,CONTOUR_TRIGGERS} from '../contour/ContourSettings'
+import {CONTOUR_TRIGGERS} from '../contour/ContourSettings'
 
 /**
  * INFINIFORM: a media-agnostic procedural architectural 3D renderer. The user's media (image, SVG, video) and native typography are mapped
@@ -10,7 +10,8 @@ export type InfiniFormGeometry=typeof INFINIFORM_GEOMETRIES[number]
 export const INFINIFORM_CAMERAS=['auto','push','forward','reverse','hyper','cork','pendulum','offset','corner','orbit','impact','dolly','locked','free'] as const
 export type InfiniFormCamera=typeof INFINIFORM_CAMERAS[number]
 export const INFINIFORM_PLACEMENTS=['repeat','mirror','contain','stretch','alternate','continuous'] as const
-export const INFINIFORM_PALETTES=['mono','acid','ice','red','custom'] as const
+/** Original Colors shows the user's own media in its real colours; the others recolour every surface from a light and a dark. */
+export const INFINIFORM_PALETTES=['original','mono','acid','ice','red','custom'] as const
 /** Surface roles. Left/Right walls, Floor/Ceiling, the far-plane Hero, Frame (frames, ribs and panels) and Accent (alternate frames and floating slabs). */
 export const INFINIFORM_ROLES=['left','right','floor','ceiling','hero','frame','accent'] as const
 export type InfiniFormRole=typeof INFINIFORM_ROLES[number]
@@ -25,19 +26,30 @@ export type InfiniFormTransition=typeof INFINIFORM_TRANSITIONS[number]
 /** Transitions that make large luminance changes; Reduced Flash swaps them for Perspective Slam. */
 export const INFINIFORM_FLASHING_TRANSITIONS:readonly InfiniFormTransition[]=['negative','scan','flow','freeze']
 export interface InfiniFormRoleSettings{content:typeof INFINIFORM_CONTENTS[number];assetId:string|null;pattern:typeof INFINIFORM_PATTERNS[number];treatment:typeof INFINIFORM_TREATMENTS[number]}
-export {CONTOUR_TRIGGERS as INFINIFORM_TRIGGERS,CONTOUR_QUALITIES as INFINIFORM_QUALITIES}
+export {CONTOUR_TRIGGERS as INFINIFORM_TRIGGERS}
+/** Output size and Resonance tessellation always follow the machine (Auto); the layout seed is fixed. Neither is a user control. */
+export const INFINIFORM_QUALITY='auto' as const
+export const INFINIFORM_SEED=24601
+/** Strength of a drop or kick impact at Audio Reactivity 1 (one master control scales every audio response). */
+export const INFINIFORM_IMPACT=1
+
+/** Zoom also sets the projection scale (the shared Scale control no longer applies to INFINIFORM): 0.8 at Zoom 0, 1 at the default, 1.7 at Zoom 1. */
+export const infiniFormZoomScale=(zoom:number)=>.8+.9*zoom
+
+/** The authored camera baseline behind the two camera sliders: Zoom (travel depth and lens together) and Angle (sideways slide and pitch together). */
+export const infiniFormCameraBaseline=(s:Pick<CanvasInfiniFormSettings,'zoom'|'angle'>)=>({distance:11*s.zoom,fov:90-45*s.zoom,offset:2.5*s.angle,pitch:10*s.angle})
 
 export interface CanvasInfiniFormSettings {
  version:1;sourceMode:'single'|'pool';poolId:string|null
  amount:number;sourceMix:number
  roles:Record<InfiniFormRole,InfiniFormRoleSettings>
  text:string;placement:typeof INFINIFORM_PLACEMENTS[number];tiles:number;uvFlow:number;negative:boolean
- chamberDepth:number;twist:number;deformation:number;depthShade:number;heroProtection:boolean;feedback:number
- camera:InfiniFormCamera;distance:number;fov:number;roll:number;offset:number;pitch:number;speed:number
+ chamberDepth:number;twist:number;deformation:number;heroProtection:boolean;feedback:number
+ camera:InfiniFormCamera;zoom:number;angle:number;roll:number;shiftX:number;shiftY:number;speed:number
  palette:typeof INFINIFORM_PALETTES[number];light:string;dark:string
- audioReactivity:number;impactStrength:number;pattern:InfiniFormGeometry;patternChange:boolean;trigger:typeof CONTOUR_TRIGGERS[number];autoPerformance:boolean;bpmSync:boolean
+ audioReactivity:number;pattern:InfiniFormGeometry;patternChange:boolean;trigger:typeof CONTOUR_TRIGGERS[number];autoPerformance:boolean;bpmSync:boolean
  transition:InfiniFormTransition;transitionDuration:number;quantize:boolean;reducedFlash:boolean
- quality:typeof CONTOUR_QUALITIES[number];seed:number
+
 }
 export const DEFAULT_CANVAS_INFINIFORM_SETTINGS:CanvasInfiniFormSettings={
  version:1,sourceMode:'single',poolId:null,amount:1,sourceMix:0,
@@ -46,12 +58,12 @@ export const DEFAULT_CANVAS_INFINIFORM_SETTINGS:CanvasInfiniFormSettings={
   floor:{content:'text',assetId:null,pattern:'grid',treatment:'palette'},ceiling:{content:'link',assetId:null,pattern:'grid',treatment:'palette'},
   hero:{content:'inherit',assetId:null,pattern:'rings',treatment:'palette'},frame:{content:'link',assetId:null,pattern:'checker',treatment:'palette'},accent:{content:'link',assetId:null,pattern:'dots',treatment:'palette'},
  },text:'INFINIFORM',placement:'repeat',tiles:1,uvFlow:0,negative:false,
- chamberDepth:18,twist:.55,deformation:.32,depthShade:.34,heroProtection:true,feedback:0,
- camera:'auto',distance:2,fov:80,roll:0,offset:0,pitch:0,speed:1,
+ chamberDepth:18,twist:.55,deformation:.32,heroProtection:true,feedback:0,
+ camera:'auto',zoom:.22,angle:0,roll:0,shiftX:0,shiftY:0,speed:1,
  palette:'mono',light:'#f0f2f0',dark:'#040506',
- audioReactivity:.55,impactStrength:.75,pattern:'corridor',patternChange:false,trigger:'bar4',autoPerformance:false,bpmSync:true,
+ audioReactivity:.45,pattern:'corridor',patternChange:false,trigger:'bar4',autoPerformance:false,bpmSync:true,
  transition:'slam',transitionDuration:1,quantize:true,reducedFlash:false,
- quality:'auto',seed:24601,
+
 }
 export function normalizeCanvasInfiniFormSettings(value:unknown):CanvasInfiniFormSettings{
  const v=value&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:{},d=DEFAULT_CANVAS_INFINIFORM_SETTINGS
@@ -65,16 +77,21 @@ export function normalizeCanvasInfiniFormSettings(value:unknown):CanvasInfiniFor
   const content=pick('content',INFINIFORM_CONTENTS)
   return[role,{content:content==='link'&&!INFINIFORM_LINK_TARGET[role]?'inherit':content,assetId:typeof r.assetId==='string'&&r.assetId.trim()?r.assetId.trim().slice(0,128):null,pattern:pick('pattern',INFINIFORM_PATTERNS),treatment:pick('treatment',INFINIFORM_TREATMENTS)}]
  })) as Record<InfiniFormRole,InfiniFormRoleSettings>
+ // Earlier saves stored the camera as Travel, Field of View, Horizontal Offset and Pitch; Zoom and Angle replace them.
+ const num=(key:string)=>typeof v[key]==='number'&&Number.isFinite(v[key])?v[key] as number:null
+ const clampTo=(x:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,x))
+ const legacyZoom=typeof v.zoom==='number'||num('distance')===null?undefined:clampTo(num('distance')!/11,0,1)
+ const legacyAngle=typeof v.angle==='number'||num('offset')===null?undefined:clampTo(num('offset')!/2.5,-1,1)
  const text=typeof v.text==='string'?v.text.replace(/\s+/g,' ').trim().slice(0,32):d.text
  return {version:1,sourceMode:choice('sourceMode',['single','pool']),poolId:typeof v.poolId==='string'&&v.poolId.trim()?v.poolId.trim():null,
   amount:n('amount'),sourceMix:n('sourceMix'),
   roles,text:text||d.text,placement:choice('placement',INFINIFORM_PLACEMENTS),tiles:n('tiles',.5,3),uvFlow:n('uvFlow',-1,1),negative:v.negative===true,
-  chamberDepth:Math.round(n('chamberDepth',12,30)),twist:n('twist',-1.3,1.3),deformation:n('deformation'),depthShade:n('depthShade',0,.8),heroProtection:v.heroProtection!==false,feedback:n('feedback'),
-  camera:choice('camera',INFINIFORM_CAMERAS),distance:n('distance',0,11),fov:Math.round(n('fov',45,110)),roll:n('roll',-45,45),offset:n('offset',-2.5,2.5),pitch:n('pitch',-20,20),speed:n('speed',0,2),
+  chamberDepth:Math.round(n('chamberDepth',12,30)),twist:n('twist',-1.3,1.3),deformation:n('deformation'),heroProtection:v.heroProtection!==false,feedback:n('feedback'),
+  camera:choice('camera',INFINIFORM_CAMERAS),zoom:legacyZoom??n('zoom'),angle:legacyAngle??n('angle',-1,1),roll:n('roll',-45,45),shiftX:n('shiftX',-100,100),shiftY:n('shiftY',-100,100),speed:n('speed',0,2),
   palette:choice('palette',INFINIFORM_PALETTES),light:color('light'),dark:color('dark'),
-  audioReactivity:n('audioReactivity'),impactStrength:n('impactStrength'),pattern:choice('pattern',INFINIFORM_GEOMETRIES),patternChange:v.patternChange===true,
+  audioReactivity:n('audioReactivity'),pattern:choice('pattern',INFINIFORM_GEOMETRIES),patternChange:v.patternChange===true,
   trigger:choice('trigger',CONTOUR_TRIGGERS),autoPerformance:v.autoPerformance===true&&v.patternChange!==true,bpmSync:v.bpmSync!==false,
-  transition:choice('transition',INFINIFORM_TRANSITIONS),transitionDuration:n('transitionDuration',0,3),quantize:v.quantize!==false,reducedFlash:v.reducedFlash===true,quality:choice('quality',CONTOUR_QUALITIES),seed:Math.round(n('seed',0,0x7fffffff))}
+  transition:choice('transition',INFINIFORM_TRANSITIONS),transitionDuration:n('transitionDuration',0,3),quantize:v.quantize!==false,reducedFlash:v.reducedFlash===true}
 }
 /** With Transformation at 0 or Source Mix at 1 the chamber is bypassed and only the fitted original is drawn. */
 export const isInfiniFormClean=(s:CanvasInfiniFormSettings)=>s.amount===0||s.sourceMix===1

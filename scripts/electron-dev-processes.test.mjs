@@ -21,6 +21,13 @@ test('finds STAGELESS packaged, helper and isolated development processes', () =
 `, options)
   assert.deepEqual(result.map(p => p.pid), [51,52,53,54])
 })
+test('finds the STAGELESS Studio development shell and its helpers, wherever the checkout is', () => {
+  const result = findDrmvyzProcesses(`
+  61 /repo/node_modules/.cache/drmvyz-electron/43/STAGELESS Studio.app/Contents/MacOS/Electron
+  62 /another checkout/STAGELESS Studio.app/Contents/Frameworks/Electron Helper.app/Contents/MacOS/Electron Helper
+`, options)
+  assert.deepEqual(result.map(p => p.pid), [61, 62])
+})
 test('leaves unrelated Electron apps, similarly named folders and the current process alone', () => {
   const result = findDrmvyzProcesses(`
   21 /Applications/Codex.app/Contents/MacOS/Codex

@@ -1,13 +1,15 @@
 import { spawn, execFileSync } from 'node:child_process'
-import { constants, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, utimesSync } from 'node:fs'
+import { constants, cpSync, readdirSync, writeFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { selectDevServerUrl } from './electron-dev-port.mjs'
 import { findDrmvyzProcesses } from './electron-dev-processes.mjs'
 
 const require = createRequire(import.meta.url)
 const stockElectronBinary = require('electron')
+const asar = require('@electron/asar')
 const electronVersion = require('electron/package.json').version
 const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 const requestedDevUrl = process.env.DRMVYZ_VITE_DEV_SERVER_URL || 'http://127.0.0.1:5173'
@@ -168,7 +170,57 @@ function refreshIconRegistration(appPath) {
   }
 }
 
-function resolveElectronBinary() {
+const SHELL_NAME = 'STAGELESS Studio'
+const LEGACY_SHELL_NAMES = ['STAGELESS Dev', 'DRMVYZ Dev']
+const SHELL_LAUNCHER_SOURCE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'dev-shell')
+
+/**
+ * True while the shell's default app is the STAGELESS launcher for this checkout. Opening the shell without an application path (a Dock
+ * click) then starts the development launcher instead of Electron's "To run a local app" page.
+ */
+function hasShellLauncher(appPath) {
+  try {
+    const launcher = path.join(appPath, 'Contents', 'Resources', 'stageless-launcher.json')
+    return JSON.parse(readFileSync(launcher, 'utf8')).repoRoot === repoRoot
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Adds the launcher to the shell's default app. Electron's default app is also the code that loads `Electron .`, so it is patched, not
+ * replaced: only the branch that shows the welcome page changes, and the patch must apply or the shell keeps the stock default app.
+ */
+async function installShellLauncher(appPath) {
+  const resources = path.join(appPath, 'Contents', 'Resources')
+  const work = mkdtempSync(path.join(tmpdir(), 'stageless-launcher-'))
+  try {
+    const source = path.join(work, 'default_app')
+    await asar.extractAll(path.join(resources, 'default_app.asar'), source)
+    const main = path.join(source, 'main.js')
+    const original = readFileSync(main, 'utf8')
+    const welcomeBranch = 'else {\n    if (!option.noHelp) {'
+    if (original.split(welcomeBranch).length !== 2) throw new Error(`Electron ${electronVersion}'s default app no longer has the expected welcome branch`)
+    writeFileSync(main, `import { createRequire as stagelessCreateRequire } from 'node:module';\n${original.replace(welcomeBranch, `else if (stagelessCreateRequire(import.meta.url)('./stageless-launcher.cjs').launch()) {\n}\n${welcomeBranch}`)}`)
+    cpSync(path.join(SHELL_LAUNCHER_SOURCE, 'stageless-launcher.cjs'), path.join(source, 'stageless-launcher.cjs'))
+    writeFileSync(path.join(source, 'stageless-launcher.json'), JSON.stringify({ repoRoot }))
+    await asar.createPackage(source, path.join(resources, 'default_app.asar'))
+    writeFileSync(path.join(resources, 'stageless-launcher.json'), JSON.stringify({ repoRoot }))
+  } catch (error) {
+    console.error(`[electron:dev] Could not add the Dock launcher to the development shell (${error instanceof Error ? error.message : error}); a Dock click will show Electron's own page.`)
+  } finally {
+    rmSync(work, { recursive: true, force: true })
+  }
+}
+
+/** Removes shells built under an earlier name (and the Dock item they leave behind points at nothing, so it has to be pinned again). */
+function removeLegacyShells() {
+  try {
+    for (const version of readdirSync(electronCacheRoot)) for (const name of LEGACY_SHELL_NAMES) rmSync(path.join(electronCacheRoot, version, `${name}.app`), { recursive: true, force: true })
+  } catch { /* no cache yet */ }
+}
+
+async function resolveElectronBinary() {
   if (process.platform !== 'darwin') return stockElectronBinary
 
   // Electron's downloaded development shell identifies every project as
@@ -178,13 +230,13 @@ function resolveElectronBinary() {
   // stock Electron distribution untouched.
   const stockApp = path.dirname(path.dirname(path.dirname(stockElectronBinary)))
   const cacheRoot = path.join(process.cwd(), 'node_modules', '.cache', 'drmvyz-electron', electronVersion)
-  const appPath = path.join(cacheRoot, 'STAGELESS Dev.app')
+  const appPath = path.join(cacheRoot, `${SHELL_NAME}.app`)
   const binaryPath = path.join(appPath, 'Contents', 'MacOS', 'Electron')
   // A shell prepared before the Continuity Camera key existed is rebuilt once.
-  if (existsSync(binaryPath) && hasContinuityCameraKey(path.join(appPath, 'Contents', 'Info.plist')) && !hasStockElectronIcon(appPath)) return binaryPath
+  if (existsSync(binaryPath) && hasContinuityCameraKey(path.join(appPath, 'Contents', 'Info.plist')) && !hasStockElectronIcon(appPath) && hasShellLauncher(appPath)) { removeLegacyShells(); return binaryPath }
 
   mkdirSync(cacheRoot, { recursive: true })
-  const stagingPath = path.join(cacheRoot, `STAGELESS Dev.app.preparing-${process.pid}`)
+  const stagingPath = path.join(cacheRoot, `${SHELL_NAME}.app.preparing-${process.pid}`)
   rmSync(stagingPath, { recursive: true, force: true })
   console.error('[electron:dev] Preparing the isolated STAGELESS macOS development shell...')
   cpSync(stockApp, stagingPath, {
@@ -205,13 +257,15 @@ function resolveElectronBinary() {
     execFileSync('/usr/bin/plutil', ['-replace', CONTINUITY_CAMERA_KEY, '-bool', 'true', path.join(stagingPath, relativePlistPath)])
   }
   const mainPlist = path.join(stagingPath, 'Contents', 'Info.plist')
-  setPlistValue(mainPlist, 'CFBundleName', 'STAGELESS Dev')
-  setPlistValue(mainPlist, 'CFBundleDisplayName', 'STAGELESS Dev')
+  setPlistValue(mainPlist, 'CFBundleName', SHELL_NAME)
+  setPlistValue(mainPlist, 'CFBundleDisplayName', SHELL_NAME)
   applyAppIcon(stagingPath)
+  await installShellLauncher(stagingPath)
 
   rmSync(appPath, { recursive: true, force: true })
   renameSync(stagingPath, appPath)
   refreshIconRegistration(appPath)
+  removeLegacyShells()
   return binaryPath
 }
 
@@ -284,7 +338,7 @@ vite.once('exit', (code, signal) => {
 
 try {
   await waitForDevServer(devUrl)
-  const electronBinary = resolveElectronBinary()
+  const electronBinary = await resolveElectronBinary()
   const electron = spawnChild('Electron', electronBinary, ['.'], {
     env: {
       ...process.env,

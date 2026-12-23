@@ -6,7 +6,7 @@ import {boundMorphSize,morphOutputEdge} from '../morph/MorphSettings'
 import {buildInfiniFormMesh,infiniFormModeIndex,INFINIFORM_STRIDE,type InfiniFormMesh,type InfiniFormUvPlan} from './InfiniFormGeometry'
 import type {InfiniFormFrame} from './InfiniFormPerformance'
 import type {InfiniFormAssetPool} from './InfiniFormAssets'
-import {INFINIFORM_PATTERNS,INFINIFORM_PLACEMENTS,INFINIFORM_ROLES,INFINIFORM_TREATMENTS,infiniFormAssetIds,isInfiniFormClean,resolveInfiniFormRole,type CanvasInfiniFormSettings,type InfiniFormRole} from './InfiniFormSettings'
+import {INFINIFORM_QUALITY,INFINIFORM_SEED,INFINIFORM_PATTERNS,INFINIFORM_PLACEMENTS,INFINIFORM_ROLES,INFINIFORM_TREATMENTS,infiniFormAssetIds,isInfiniFormClean,resolveInfiniFormRole,type CanvasInfiniFormSettings,type InfiniFormRole} from './InfiniFormSettings'
 import {INFINIFORM_COPY_FRAGMENT,INFINIFORM_FIT_FRAGMENT,INFINIFORM_FIT_VERTEX,INFINIFORM_FRAGMENT,INFINIFORM_VERTEX} from './InfiniFormShaders'
 
 const NEAR=.09,FAR=120,TEXT_WIDTH=960,TEXT_HEIGHT=640
@@ -15,7 +15,7 @@ const PALETTES:Record<string,[[number,number,number],[number,number,number]]>={
  mono:[[.94,.95,.94],[.015,.017,.022]],acid:[[.85,1,.12],[.027,.04,.025]],ice:[[.53,.91,1],[.018,.035,.08]],red:[[1,.19,.15],[.05,.012,.018]]
 }
 /** [light, dark] colours for a palette (Custom uses the authored Light and Dark colours). */
-export const infiniFormPalette=(s:Pick<CanvasInfiniFormSettings,'palette'|'light'|'dark'>):[[number,number,number],[number,number,number]]=>s.palette==='custom'?[hex(s.light),hex(s.dark)]:PALETTES[s.palette]!
+export const infiniFormPalette=(s:Pick<CanvasInfiniFormSettings,'palette'|'light'|'dark'>):[[number,number,number],[number,number,number]]=>s.palette==='custom'?[hex(s.light),hex(s.dark)]:PALETTES[s.palette==='original'?'mono':s.palette]!
 /** How the wall UVs are planned for a placement: Contain and Stretch fit one image per surface; Continuous wraps a single image around the chamber. */
 export const infiniFormUvPlan=(placement:CanvasInfiniFormSettings['placement']):InfiniFormUvPlan=>placement==='contain'||placement==='stretch'?'fit':placement==='continuous'?'continuous':'tile'
 /** Perspective projection scale for a vertical FOV, aspect ratio and the shared Scale control. */
@@ -145,7 +145,7 @@ export class InfiniFormRenderer {
    else if(r.content==='pattern')kind=1
    else if(r.content==='solid')kind=2
    else if(r.content==='off')kind=3
-   return{kind,texture,ratio,treatment:INFINIFORM_TREATMENTS.indexOf(r.treatment),pattern:INFINIFORM_PATTERNS.indexOf(r.pattern),label:`${role}:${r.content}`}
+   return{kind,texture,ratio,treatment:INFINIFORM_TREATMENTS.indexOf(s.palette==='original'&&r.treatment==='palette'?'original':r.treatment),pattern:INFINIFORM_PATTERNS.indexOf(r.pattern),label:`${role}:${r.content}`}
   })
   this.status=notes.length?[...new Set(notes)][0]!:null
   this.lastPlan=roles.map(r=>r.label)
@@ -174,7 +174,7 @@ export class InfiniFormRenderer {
   this.uploadText(s)
   const before=this.media.stamp,mediaReady=this.media.update(source,this.maxEdge,this.staging);if(mediaReady&&this.media.stamp!==before)this.uploads++
   const roles=this.plan(s,mediaReady)
-  const edge=Math.min(morphOutputEdge(s.quality,viewport.width,viewport.height),this.maxEdge,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)),output=boundMorphSize(viewport.width*Math.max(1,Math.min(2,dpr)),viewport.height*Math.max(1,Math.min(2,dpr)),edge)
+  const edge=Math.min(morphOutputEdge(INFINIFORM_QUALITY,viewport.width,viewport.height),this.maxEdge,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)),output=boundMorphSize(viewport.width*Math.max(1,Math.min(2,dpr)),viewport.height*Math.max(1,Math.min(2,dpr)),edge)
   if(this.canvas.width!==output.width)this.canvas.width=output.width;if(this.canvas.height!==output.height)this.canvas.height=output.height
   const [light,dark]=infiniFormPalette(s),duo=[hex(s.light),hex(s.dark)] as const
   const clean=mediaReady&&isInfiniFormClean(s)
@@ -185,7 +185,7 @@ export class InfiniFormRenderer {
   if(target&&frame.reset)target.valid=false
   gl.bindFramebuffer(gl.FRAMEBUFFER,target?target.framebuffers[target.index]!:null);gl.viewport(0,0,output.width,output.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   if(!clean){
-   const mesh=buildInfiniFormMesh({mode:frame.geometry,depth:s.chamberDepth,twist:s.twist,uv:infiniFormUvPlan(s.placement),quality:s.quality==='auto'?'balanced':s.quality,seed:s.seed})
+   const mesh=buildInfiniFormMesh({mode:frame.geometry,depth:s.chamberDepth,twist:s.twist,uv:infiniFormUvPlan(s.placement),quality:'balanced',seed:INFINIFORM_SEED})
    gl.bindVertexArray(this.vao)
    if(mesh!==this.mesh){gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.bufferData(gl.ARRAY_BUFFER,mesh.vertices,gl.STATIC_DRAW);this.mesh=mesh;this.meshTriangles=mesh.triangles}
    scene.activate()
@@ -201,7 +201,7 @@ export class InfiniFormRenderer {
    scene.setVec2('uProj',proj0,proj1);scene.setVec2('uShift',2*transform.positionX/100,-2*transform.positionY/100);scene.setVec2('uResolution',output.width,output.height)
    scene.setVec3('uLight',...light);scene.setVec3('uDark',...dark);scene.setVec3('uDuoLight',...duo[0]);scene.setVec3('uDuoDark',...duo[1])
    scene.setInt('uMode',infiniFormModeIndex(frame.geometry));scene.setInt('uPlacement',INFINIFORM_PLACEMENTS.indexOf(s.placement))
-   for(const [key,value]of Object.entries({uTime:frame.motion,uDeform:s.deformation,uBass:frame.bass,uFold:ch.fold,uSpace:ch.space,uMirror:ch.mirror,uFlip:ch.flip,uShatter:ch.shatter,uNear:NEAR,uFar:FAR,uTiles:s.tiles,uFlow:s.uvFlow,uShade:s.depthShade,uInvert:frame.invert,uFlash:frame.flashLevel,uSweep:ch.sweep,uProtect:Number(s.heroProtection),uFlowKick:ch.flowKick,uFeedbackAmount:target&&target.valid?s.feedback:0}))scene.setFloat(key,value)
+   for(const [key,value]of Object.entries({uTime:frame.motion,uDeform:s.deformation,uBass:frame.bass,uFold:ch.fold,uSpace:ch.space,uMirror:ch.mirror,uFlip:ch.flip,uShatter:ch.shatter,uNear:NEAR,uFar:FAR,uTiles:s.tiles,uFlow:s.uvFlow,uInvert:frame.invert,uFlash:frame.flashLevel,uSweep:ch.sweep,uProtect:Number(s.heroProtection),uFlowKick:ch.flowKick,uFeedbackAmount:target&&target.valid?s.feedback:0}))scene.setFloat(key,value)
    gl.drawArraysInstanced(gl.TRIANGLES,0,mesh.vertexCount,Math.max(1,ch.copies))
   }
   if(target){

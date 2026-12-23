@@ -12,7 +12,7 @@ export function findDrmvyzProcesses(processList, { cacheRoot, stockElectronBinar
     const pid = Number(match[1]), executable = match[2].trim()
     if (pid === currentPid) return []
     const isolated = executable.startsWith(cachePrefix)
-    const packaged = /\/(?:STAGELESS|DRMVYZ)(?: Dev)?\.app\/Contents\/(?:MacOS|Frameworks)\//.test(executable)
+    const packaged = /\/(?:STAGELESS|DRMVYZ)(?: (?:Dev|Studio))?\.app\/Contents\/(?:MacOS|Frameworks)\//.test(executable)
     const stock = executable === stockElectronBinary && isRepoStockElectron(pid)
     return isolated || packaged || stock ? [{ pid, executable }] : []
   })

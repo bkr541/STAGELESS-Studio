@@ -2,7 +2,7 @@ import type {SharedPerformanceContext} from '../../../../../features/performance
 import {resolveSharedPerformanceTransportTransition} from '../../../../../features/performanceCore/transport'
 import {resolveMutagenMusicalEvents,resolveMutagenMotionPosition,resolveMutagenTriggerEventIdentity} from '../mutagen/MutagenPerformanceController'
 import {resolveInfiniFormPose} from './InfiniFormCamera'
-import {INFINIFORM_FLASHING_TRANSITIONS,INFINIFORM_GEOMETRIES,type CanvasInfiniFormSettings,type InfiniFormGeometry,type InfiniFormTransition} from './InfiniFormSettings'
+import {INFINIFORM_FLASHING_TRANSITIONS,INFINIFORM_IMPACT,infiniFormCameraBaseline,INFINIFORM_GEOMETRIES,type CanvasInfiniFormSettings,type InfiniFormGeometry,type InfiniFormTransition} from './InfiniFormSettings'
 
 const clamp=(v:number,lo=0,hi=1)=>Math.max(lo,Math.min(hi,Number.isFinite(v)?v:lo))
 /** Radians of camera phase per unit of the shared motion clock (about seconds at 120 BPM): one push/pull loop takes about 5.7 s at Speed 1. */
@@ -98,19 +98,19 @@ export class InfiniFormPerformance {
    const sections=Boolean(c?.capabilities.sections&&Math.max(c.sectionConfidence,c.confidence.section)>.15)
    this.build+=((sections&&c?enabled*clamp(c.buildProgress):0)-this.build)*(1-Math.exp(-dt/.5))
    this.bass+=((audioActive&&c?enabled*clamp(c.bass):0)-this.bass)*(1-Math.exp(-dt/.08))
-   if(events.kick)this.impact=Math.max(this.impact,enabled*s.impactStrength*clamp(c?.kickStrength??1)*.35)
+   if(events.kick)this.impact=Math.max(this.impact,enabled*INFINIFORM_IMPACT*clamp(c?.kickStrength??1)*.35)
    if(events.snare)this.flash=Math.max(this.flash,enabled*.5)
-   if(events.drop){this.impact=enabled*s.impactStrength;this.flash=enabled*s.impactStrength}
+   if(events.drop){this.impact=enabled*INFINIFORM_IMPACT;this.flash=enabled*INFINIFORM_IMPACT}
   }
   if(enabled===0){this.impact=this.flash=this.build=this.bass=0}
   if(!paused&&this.transition){
     this.transition.p=Math.min(1,this.transition.p+dt/this.transition.duration)
-    if(this.transition.p>=.5&&!this.transition.switched){this.transition.switched=true;this.shown=this.target??this.shown;if(this.transition.type==='freeze')this.impact=Math.max(this.impact,.8*s.impactStrength)}
+    if(this.transition.p>=.5&&!this.transition.switched){this.transition.switched=true;this.shown=this.target??this.shown;if(this.transition.type==='freeze')this.impact=Math.max(this.impact,.8*INFINIFORM_IMPACT)}
     if(this.transition.p>=1)this.transition=null
   }
   const channels=infiniFormTransitionChannels(this.transition?.type??null,this.transition?.p??0)
   const phase=this.motion*INFINIFORM_PHASE_RATE
-  const pose=resolveInfiniFormPose({camera:s.camera,geometry:this.shown,phase,beat:this.bass,impact:this.impact,slam:channels.slam,cut:channels.roll,build:this.build,distance:s.distance,offset:s.offset,roll:s.roll,pitch:s.pitch,fov:s.fov,depth:s.chamberDepth})
+  const pose=resolveInfiniFormPose({camera:s.camera,geometry:this.shown,phase,beat:this.bass,impact:this.impact,slam:channels.slam,cut:channels.roll,build:this.build,...infiniFormCameraBaseline(s),roll:s.roll,depth:s.chamberDepth})
   this.previous=c;this.settings=s;this.time=time;this.clock=clock;this.wasPaused=paused;this.wasActive=audioActive
   return{geometry:this.shown,pattern:this.selected,motion:this.motion,phase,pose,bass:this.bass,impact:this.impact,flashLevel:clamp(Math.max(this.flash,this.impact,this.bass*.4))*(s.reducedFlash?.25:1),
    invert:s.negative?1-channels.invert:channels.invert,channels,transitioning:Boolean(this.transition),transitionState:this.transition?'active' as const:this.pending?'scheduled' as const:'idle' as const,

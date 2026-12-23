@@ -27,7 +27,8 @@ import {isRiftClean} from './renderers/rift/RiftSettings'
 import {resolveRiftPoolItem} from './renderers/rift/RiftSource'
 import {CanvasInfiniFormLayer} from './renderers/infiniform/CanvasInfiniFormLayer'
 import {InfiniFormControls} from './renderers/infiniform/InfiniFormControls'
-import {infiniFormUsesMedia,isInfiniFormClean} from './renderers/infiniform/InfiniFormSettings'
+import {InfiniFormSourceControls} from './renderers/infiniform/InfiniFormSourceControls'
+import {infiniFormUsesMedia,infiniFormZoomScale,isInfiniFormClean} from './renderers/infiniform/InfiniFormSettings'
 import {resolveInfiniFormPoolItem} from './renderers/infiniform/InfiniFormSource'
 import {CanvasContourLayer} from './renderers/contour/CanvasContourLayer'
 import {ContourControls} from './renderers/contour/ContourControls'
@@ -610,10 +611,7 @@ function CanvasMediaLibrary({ compact = false }: { compact?: boolean }) {
         <CanvasSelectRow label="RIFT Source" value={riftSettings.sourceMode} options={[{ value: 'single', label: 'Active Media' }, { value: 'pool', label: 'Media Pool (Stills)' }]} onChange={sourceMode => setMorphSettings({ rift: { ...riftSettings, sourceMode: sourceMode as typeof riftSettings.sourceMode } })} />
         {riftSettings.sourceMode === 'pool' && <CanvasSelectRow label="Media Pool" value={riftSettings.poolId ?? ''} options={[{ value: '', label: 'Active Pool' }, ...orchestration.mediaPools.map(pool => ({ value: pool.id, label: pool.name }))]} onChange={poolId => setMorphSettings({ rift: { ...riftSettings, poolId: poolId || null } })} />}
       </>}
-      {infiniFormSelected && <>
-        <CanvasSelectRow label="INFINIFORM Source" value={infiniFormSettings.sourceMode} options={[{ value: 'single', label: 'Active Media' }, { value: 'pool', label: 'Media Pool (Stills)' }]} onChange={sourceMode => setMorphSettings({ infiniForm: { ...infiniFormSettings, sourceMode: sourceMode as typeof infiniFormSettings.sourceMode } })} />
-        {infiniFormSettings.sourceMode === 'pool' && <CanvasSelectRow label="Media Pool" value={infiniFormSettings.poolId ?? ''} options={[{ value: '', label: 'Active Pool' }, ...orchestration.mediaPools.map(pool => ({ value: pool.id, label: pool.name }))]} onChange={poolId => setMorphSettings({ infiniForm: { ...infiniFormSettings, poolId: poolId || null } })} />}
-      </>}
+      {infiniFormSelected && <InfiniFormSourceControls />}
       {erodeSelected && <>
         <CanvasSelectRow label="ERODE Source" value={erodeSettings.sourceMode} options={[{ value: 'single', label: 'Active Media' }, { value: 'pool', label: 'Media Pool (Stills)' }]} onChange={sourceMode => setMorphSettings({ erode: { ...erodeSettings, sourceMode: sourceMode as typeof erodeSettings.sourceMode } })} />
         {erodeSettings.sourceMode === 'pool' && <CanvasSelectRow label="Media Pool" value={erodeSettings.poolId ?? ''} options={[{ value: '', label: 'Active Pool' }, ...orchestration.mediaPools.map(pool => ({ value: pool.id, label: pool.name }))]} onChange={poolId => setMorphSettings({ erode: { ...erodeSettings, poolId: poolId || null } })} />}
@@ -1954,9 +1952,10 @@ export function CanvasEngineSurface({
     [orchestrationSettings.activeMediaPoolId, orchestrationSettings.mediaPools],
   )
   const outputContract = useMemo(() => resolveCanvasOutputContract({
-    canvasOutputOpacity: settings.opacity,
+    // INFINIFORM has no Canvas Output Opacity control, so a value stored by another preset never fades it.
+    canvasOutputOpacity: selectedCanvasPresetId === 'canvas-infiniform' ? 1 : settings.opacity,
     presetSettings: canvasPresetSettings,
-  }), [canvasPresetSettings, settings.opacity])
+  }), [canvasPresetSettings, settings.opacity, selectedCanvasPresetId])
   const liveSettingsRef = useRef(settings)
   const liveOutputContractRef = useRef(outputContract)
   liveSettingsRef.current = settings
@@ -2055,12 +2054,15 @@ export function CanvasEngineSurface({
   }, [])
   const mediaStyle = useMemo(
     () => makeCanvasMediaStyle(
-      settings,
+      // INFINIFORM's Zoom and Shift own the original's placement; the hidden Scale, Position and Rotation values never apply to it.
+      infiniFormRendererSelected
+        ? { ...settings, scale: infiniFormZoomScale(canvasPresetSettings.infiniForm.zoom), positionX: canvasPresetSettings.infiniForm.shiftX, positionY: canvasPresetSettings.infiniForm.shiftY, rotation: 0 }
+        : settings,
       directImageActive ? (!directImageReconstructed && directImageReadySourceKey === directImageSourceKey ? 0 : directImageSourceAlpha)
         : fragmentCollageActive && fracturesReadySourceKey === fracturesSourceKey ? 0 : outputContract.drySourceMix,
       activeMediaAspect,
     ),
-    [directImageSourceKey, directImageActive, directImageReconstructed, directImageSourceAlpha, directImageReadySourceKey, activeMediaAspect, fracturesReadySourceKey, fracturesSourceKey, fragmentCollageActive, outputContract.drySourceMix, settings],
+    [directImageSourceKey, directImageActive, directImageReconstructed, directImageSourceAlpha, directImageReadySourceKey, activeMediaAspect, fracturesReadySourceKey, fracturesSourceKey, fragmentCollageActive, outputContract.drySourceMix, settings, infiniFormRendererSelected, canvasPresetSettings.infiniForm.zoom, canvasPresetSettings.infiniForm.shiftX, canvasPresetSettings.infiniForm.shiftY],
   )
   const particleSourceRef = activeVideo ? videoRef : imageRef
   const handleParticleCanvasReady = useCallback((canvas: HTMLCanvasElement | null) => {
@@ -3302,7 +3304,7 @@ export function CanvasEngineSurface({
             activeItem={activeItem} sourceRef={particleSourceRef}
             outputAlpha={directImageReconstructed ? 0 : directImageSourceAlpha}
             settings={canvasPresetSettings.infiniForm} fitMode={settings.fitMode}
-            sourceTransform={{ scale: settings.scale, positionX: settings.positionX, positionY: settings.positionY, rotation: settings.rotation }}
+            sourceTransform={{ scale: infiniFormZoomScale(canvasPresetSettings.infiniForm.zoom), positionX: canvasPresetSettings.infiniForm.shiftX, positionY: canvasPresetSettings.infiniForm.shiftY, rotation: 0 }}
             performanceContextRef={particlePerformanceContextRef} trackIdentity={activeAudioTrackId ?? null}
             audioActive={reactivityActive} getAudioTime={getAudioTime} isPlaying={isPlaying} isPaused={isPaused}
             onCanvasReady={handleDirectImageCanvasReady} onStatusChange={setDirectImageRendererNotice}
@@ -5473,6 +5475,8 @@ export function CanvasEngineFxPanel() {
   const layerScopeActive = scope.kind === 'layer'
   const selectedCutbank = useReactStore(state => state.selectedCanvasPresetId === 'canvas-cutbank')
   const selectedShiftgrid = useReactStore(state => state.selectedCanvasPresetId === 'canvas-shiftgrid')
+  // INFINIFORM keeps Fit Mode only: its Zoom and Camera controls replace Scale, Position and Rotation, and it has no output opacity.
+  const selectedInfiniForm = useReactStore(state => state.selectedCanvasPresetId === 'canvas-infiniform') && !layerScopeActive
 
   const setSettings = (patch: Partial<CanvasLayerEngineBaseline>) => {
     updateSettings(patch)
@@ -5511,6 +5515,7 @@ export function CanvasEngineFxPanel() {
             { value: 'stretch', label: 'Stretch' },
           ]}
         />
+        {!selectedInfiniForm && <>
         <SliderRow
           label="Scale"
           value={settings.scale}
@@ -5561,6 +5566,7 @@ export function CanvasEngineFxPanel() {
           color="#b84fc9"
           resetValue={0.5}
         />
+        </>}
       </Collapsible>
 
       {/* Composition/Auto Role/Locks and Source + Reactivity describe the

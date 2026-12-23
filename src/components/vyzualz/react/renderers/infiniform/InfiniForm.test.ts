@@ -9,7 +9,7 @@ import {buildInfiniFormMesh,INFINIFORM_STRIDE} from './InfiniFormGeometry'
 import {InfiniFormAssetPool} from './InfiniFormAssets'
 import {INFINIFORM_REST_CHANNELS,InfiniFormPerformance,infiniFormEffectiveTransition,infiniFormSectionGeometry,infiniFormTransitionChannels} from './InfiniFormPerformance'
 import {infiniFormPalette,infiniFormProjection,infiniFormTextStyle,infiniFormUvPlan,rollBasis} from './InfiniFormRenderer'
-import {DEFAULT_CANVAS_INFINIFORM_SETTINGS as defaults,INFINIFORM_CAMERAS,INFINIFORM_DEFAULT_CAMERA,INFINIFORM_GEOMETRIES,INFINIFORM_ROLES,INFINIFORM_TRANSITIONS,INFINIFORM_TRIGGERS,infiniFormAssetIds,infiniFormUsesMedia,isInfiniFormClean,normalizeCanvasInfiniFormSettings,resolveInfiniFormRole,type CanvasInfiniFormSettings} from './InfiniFormSettings'
+import {DEFAULT_CANVAS_INFINIFORM_SETTINGS as defaults,INFINIFORM_CAMERAS,INFINIFORM_DEFAULT_CAMERA,INFINIFORM_GEOMETRIES,INFINIFORM_PALETTES,INFINIFORM_ROLES,INFINIFORM_TRANSITIONS,infiniFormCameraBaseline,infiniFormZoomScale,INFINIFORM_TRIGGERS,infiniFormAssetIds,infiniFormUsesMedia,isInfiniFormClean,normalizeCanvasInfiniFormSettings,resolveInfiniFormRole,type CanvasInfiniFormSettings} from './InfiniFormSettings'
 
 const context=(t:number,patch:Partial<SharedPerformanceContext>={})=>{const b=createSharedPerformanceFallbackContext(t);return{...b,bpm:120,absoluteBeat:32,absoluteBar:8,sectionConfidence:1,capabilities:{...b.capabilities,liveBands:true,beatGrid:true,rhythmEvents:true,sections:true},confidence:{...b.confidence,overall:1,rhythm:1,grid:1,downbeat:1,semantics:1,phrase:1,section:1},boundaries:{...b.boundaries,timingDiscontinuity:false},...patch} as SharedPerformanceContext}
 const mesh=(mode:typeof INFINIFORM_GEOMETRIES[number],extra:Partial<Parameters<typeof buildInfiniFormMesh>[0]>={})=>buildInfiniFormMesh({mode,depth:18,twist:.55,uv:'tile',quality:'balanced',seed:1,...extra})
@@ -26,8 +26,8 @@ describe('INFINIFORM integration and settings',()=>{
   expect(resolveCanvasPresetProvenance(preset,{...actual,infiniForm:{...defaults,pattern:'vortex'}}).status).toBe('modified')
  })
  it('clamps inputs, rejects unknown choices, and gives Pattern Change precedence over Auto Performance',()=>{
-  const n=normalizeCanvasInfiniFormSettings({fov:500,roll:-90,chamberDepth:3.6,pattern:'nope',camera:'nope',palette:'x',light:'red',tiles:99,text:'  a   b  ',patternChange:true,autoPerformance:true})
-  expect(n).toMatchObject({fov:110,roll:-45,chamberDepth:12,pattern:'corridor',camera:'auto',palette:'mono',light:defaults.light,tiles:3,text:'a b',patternChange:true,autoPerformance:false})
+  const n=normalizeCanvasInfiniFormSettings({zoom:5,angle:-9,roll:-90,chamberDepth:3.6,pattern:'nope',camera:'nope',palette:'x',light:'red',tiles:99,text:'  a   b  ',patternChange:true,autoPerformance:true})
+  expect(n).toMatchObject({zoom:1,angle:-1,roll:-45,chamberDepth:12,pattern:'corridor',camera:'auto',palette:'mono',light:defaults.light,tiles:3,text:'a b',patternChange:true,autoPerformance:false})
   expect(normalizeCanvasInfiniFormSettings({text:'   '}).text).toBe(defaults.text)
   expect(normalizeCanvasInfiniFormSettings(null)).toEqual(defaults)
  })
@@ -50,6 +50,26 @@ describe('INFINIFORM integration and settings',()=>{
   expect(n.roles.left).toMatchObject({content:'text',treatment:'halftone',pattern:'rings',assetId:'x'});expect(n.roles.hero.content).toBe('solid')
   expect(n).toMatchObject({feedback:1,reducedFlash:true,heroProtection:false,quantize:false,transition:'flip'});expect(normalizeCanvasInfiniFormSettings({}).roles).toEqual(defaults.roles)
   expect(infiniFormTextStyle('hero')).toBe(2);expect(infiniFormTextStyle('floor')).toBe(1);expect(infiniFormTextStyle('left')).toBe(0)
+ })
+ it('replaces Travel, Field of View, Offset and Pitch with Zoom and Angle, and migrates earlier saves',()=>{
+  const wide=infiniFormCameraBaseline({zoom:0,angle:0}),tight=infiniFormCameraBaseline({zoom:1,angle:0})
+  expect(wide.distance).toBe(0);expect(tight.distance).toBeGreaterThan(wide.distance);expect(tight.fov).toBeLessThan(wide.fov)
+  expect(tight.fov).toBeGreaterThanOrEqual(INFINIFORM_FOV_MIN);expect(wide.fov).toBeLessThanOrEqual(INFINIFORM_FOV_MAX)
+  const right=infiniFormCameraBaseline({zoom:.2,angle:1}),left=infiniFormCameraBaseline({zoom:.2,angle:-1})
+  expect(right.offset).toBeGreaterThan(0);expect(left.offset).toBeLessThan(0);expect(right.pitch).toBeGreaterThan(0);expect(left.pitch).toBeLessThan(0)
+  const old=normalizeCanvasInfiniFormSettings({distance:5.5,offset:-1.25,fov:60,pitch:5,depthShade:.5,quality:'high',seed:9,impactStrength:.2})
+  expect(old.zoom).toBeCloseTo(.5);expect(old.angle).toBeCloseTo(-.5)
+  for(const gone of ['distance','offset','fov','pitch','depthShade','quality','seed','impactStrength'])expect(old).not.toHaveProperty(gone)
+ })
+ it('puts Scale and Position inside the camera group: Zoom sets the projection scale and Shift moves the view',()=>{
+  expect(infiniFormZoomScale(defaults.zoom)).toBeCloseTo(1,2);expect(infiniFormZoomScale(1)).toBeGreaterThan(infiniFormZoomScale(0))
+  expect(normalizeCanvasInfiniFormSettings({shiftX:400,shiftY:-400})).toMatchObject({shiftX:100,shiftY:-100})
+  expect(defaults).toMatchObject({shiftX:0,shiftY:0})
+ })
+ it('offers the user media colours as a palette without changing the other palettes',()=>{
+  expect(INFINIFORM_PALETTES).toContain('original')
+  expect(infiniFormPalette({...defaults,palette:'original'})).toEqual(infiniFormPalette({...defaults,palette:'mono'}))
+  expect(normalizeCanvasInfiniFormSettings({palette:'original'}).palette).toBe('original')
  })
  it('maps palettes, placements and the shared transform to renderer inputs',()=>{
   expect(infiniFormPalette(defaults)[1]).toEqual([.015,.017,.022]);expect(infiniFormPalette({...defaults,palette:'custom',light:'#ff0000',dark:'#000000'})).toEqual([[1,0,0],[0,0,0]])

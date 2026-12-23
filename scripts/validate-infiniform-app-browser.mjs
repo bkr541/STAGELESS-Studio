@@ -58,9 +58,11 @@ try {
     mount(); controlsRoot.render(React.createElement(CanvasEngineFxPanel))
     await until(ready, 'INFINIFORM live output')
     check('layer mounts in the real shell and publishes a canvas', ready(), `${published.width}x${published.height}`)
-    await until(() => controls.textContent.includes('Left Wall') && controls.textContent.includes('Quantize to Beat'), 'INFINIFORM controls')
-    for (const label of ['Transformation', 'Source Mix', 'Left Wall', 'Hero (Far Plane)', 'Frames & Ribs', 'Placement', 'Camera', 'Palette', 'Quality', 'Seed', 'Audio Reactivity', 'Pattern Change', 'Auto Performance', 'Sync BPM', 'Transition Duration', 'Reduced Flash'])
+    await until(() => controls.textContent.includes('Floor & Ceiling') && controls.textContent.includes('Reduced Flash'), 'INFINIFORM controls')
+    for (const label of ['Transformation', 'Walls', 'Floor & Ceiling', 'Hero', 'Frames & Slabs', 'Palette', 'Style', 'Placement', 'Camera', 'Fit Mode', 'Zoom', 'Angle', 'Tilt', 'Shift Left / Right', 'Shift Up / Down', 'Audio Reactivity', 'Pattern Change', 'Auto Performance', 'Sync BPM', 'Transition', 'Reduced Flash'])
       check(`control present: ${label}`, controls.textContent.includes(label))
+    for (const label of ['Source Mix', 'Depth Shading', 'Quality', 'Seed', 'Impact Strength', 'Travel', 'Field of View', 'Horizontal Offset', 'Pitch', 'Transition Duration', 'Quantize to Beat', 'Tile Density', 'UV Flow', 'Hero Protection', 'Position X', 'Position Y', 'Rotation', 'Canvas Output Opacity'])
+      check(`control removed: ${label}`, !controls.textContent.includes(label))
     await frames(10); const a = pixels(published); await frames(30); const b = pixels(published)
     check('output animates with no audio (free-running camera)', diff(a, b) > .3, diff(a, b).toFixed(2))
     // pattern change through the store changes the chamber
@@ -117,11 +119,11 @@ try {
       const musicTime = () => ctx.currentTime - start
       let running = true; const pumpLoop = () => { if (!running) return; pump.sample({ analyser, audioTime: musicTime(), isPlaying: true, trackIdentity: trackId }); requestAnimationFrame(pumpLoop) }; pumpLoop()
       audioTime = 0; audioProps = { analyser, trackAnalysis: analysis, trackSections: sections, activeAudioTrackId: trackId, getAudioTime: musicTime }
-      const render = (patch) => { set({ audioReactivity: 1, impactStrength: 1, pattern: 'corridor', roles: defaults.roles, transitionDuration: .6, ...patch }) }
+      const render = (patch) => { set({ audioReactivity: 1, pattern: 'corridor', roles: defaults.roles, transitionDuration: .6, ...patch }) }
       render({}); root.render(React.createElement(CanvasEngineSurface, { isPlaying: true, isPaused: false, onCanvasReady: c => { published = c }, ...audioProps, getAudioTime: musicTime }))
       await until(ready, 'audio mount')
       // independent controller fed with the same production context path the shell uses
-      const controller = new InfiniFormPerformance(), settings = { ...defaults, audioReactivity: 1, impactStrength: 1, autoPerformance: true, transitionDuration: .5 }
+      const controller = new InfiniFormPerformance(), settings = { ...defaults, audioReactivity: 1, autoPerformance: true, transitionDuration: .5 }
       let prev = null, maxImpact = 0, maxBass = 0, kicks = 0, kickStrengthMax = 0, rhythmCap = 0, transients = 0, snares = 0, geometries = new Set(), grid = 0, sectionTypes = new Set(), transitionsStarted = 0, wasActive = false
       const motion = []
       // Pattern Change on the real track, quantized: each geometry change should start on a beat
