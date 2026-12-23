@@ -16,6 +16,7 @@ import { CINEMA2_NEEDLE_ARRAY_PRESET_MANIFEST } from './Cinema2NeedleArrayPreset
 import { CINEMA2_FIVE_AM_PRESET_MANIFEST } from './Cinema2FiveAmPreset'
 import { CINEMA2_BITCRUSH_PRESET_MANIFEST } from './Cinema2BitcrushPreset'
 import { CINEMA2_CARDSTORM_PRESET_MANIFEST } from './Cinema2CardstormPreset'
+import { CINEMA2_TYPEFAULT_PRESET_MANIFEST } from './Cinema2TypefaultPreset'
 import { CINEMA2_AFTERSTREET_PRESET_MANIFEST } from './Cinema2AfterstreetPreset'
 import { CINEMA2_POP_PRESET_MANIFEST } from './Cinema2PopPreset'
 import { CINEMA2_SUBSTATION_PRESET_MANIFEST } from './Cinema2SubstationPreset'
@@ -184,6 +185,8 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_BITCRUSH_PRESET_MANIFEST }),
   // Native holographic deck with a user SVG suit; human visual acceptance pending.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_CARDSTORM_PRESET_MANIFEST }),
+  // Native leaning 3D letters with six staged views; human visual acceptance pending.
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_TYPEFAULT_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_AFTERSTREET_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_POP_PRESET_MANIFEST }),
   // Public system preset: selectable native review entry; keeper promotion follows the owner's visual acceptance.

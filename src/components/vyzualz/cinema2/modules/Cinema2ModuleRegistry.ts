@@ -16,6 +16,7 @@ import { cinema2NeedleArrayNativeModuleDefinition } from './Cinema2NeedleArrayNa
 import { cinema2FiveAmNativeModuleDefinition } from './Cinema2FiveAmNativeModule'
 import { cinema2BitcrushNativeModuleDefinition } from './Cinema2BitcrushNativeModule'
 import { cinema2CardstormNativeModuleDefinition } from './Cinema2CardstormNativeModule'
+import { cinema2TypefaultNativeModuleDefinition } from './Cinema2TypefaultNativeModule'
 import { cinema2AfterstreetNativeModuleDefinition } from './Cinema2AfterstreetNativeModule'
 import { cinema2PopNativeModuleDefinition } from './Cinema2PopNativeModule'
 import { cinema2SubstationNativeModuleDefinition } from './Cinema2SubstationNativeModule'
@@ -484,3 +485,5 @@ const bitcrushRegistration = cinema2NativeModuleRegistry.register(cinema2Bitcrus
 if (!bitcrushRegistration.ok) throw new Error('Cinema BITCRUSH module registration failed.')
 const cardstormRegistration = cinema2NativeModuleRegistry.register(cinema2CardstormNativeModuleDefinition)
 if (!cardstormRegistration.ok) throw new Error('Cinema CARDSTORM module registration failed.')
+const typefaultRegistration = cinema2NativeModuleRegistry.register(cinema2TypefaultNativeModuleDefinition)
+if (!typefaultRegistration.ok) throw new Error('Cinema TYPEFAULT module registration failed.')
