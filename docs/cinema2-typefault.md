@@ -95,4 +95,4 @@ Explicit score bindings: twelve letter places (primary and secondary), the first
 
 ## Review status
 
-No thumbnail until the owner approves the look. Not yet done: human visual acceptance, review with real music in the app, the Source text field clicked through in the signed-in app, arrangement playback on a real analyzed track, GPU performance measurement, and the release acceptance suite.
+The thumbnail (`public/preset-artwork/drmvyz.cinema2.typefault.webp`, the Rupture view from the browser review) was made at the owner's request. Not yet done: human visual acceptance, review with real music in the app, the Source text field clicked through in the signed-in app, arrangement playback on a real analyzed track, GPU performance measurement, and the release acceptance suite.
