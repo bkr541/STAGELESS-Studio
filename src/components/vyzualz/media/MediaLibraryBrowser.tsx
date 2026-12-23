@@ -251,6 +251,13 @@ const MANAGER_FILTERS: { key: MediaLibraryFilter; label: string }[] = [
   { key: 'overlays',    label: 'Overlays' },
 ]
 
+/** A slot that takes only SVG files: every tab lists the user's own SVGs and nothing else. */
+const SVG_ONLY_FILTERS: { key: MediaLibraryFilter; label: string }[] = [
+  { key: 'svg',         label: 'SVG'         },
+  { key: 'collections', label: 'Collections' },
+  { key: 'favorites',   label: 'Favorites'   },
+]
+
 const REACT_ELIGIBLE_ROLES = new Set<MediaRole>(['svg', 'logo', 'transparent_element', 'overlay'])
 
 function isReactEligibleMedia(m: UploadedMedia): boolean {
@@ -635,6 +642,8 @@ export interface MediaLibraryBrowserProps {
   getDisabledReason?: (media: UploadedMedia) => string | null
   /** Default true: a disabled tile reads "Not supported". Pass false where the disabled reason is not about the media type. */
   disabledIsUnsupported?: boolean
+  /** Lists only uploaded SVG files (other media is left out, not greyed out). */
+  svgOnly?: boolean
   /** Manager-only: selects a saved audio track into the manager's own preview/
    * inspector panels. Independent of loading the track into the shared deck. */
   activeTrackId?: string | null
@@ -684,6 +693,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
   capabilities,
   getDisabledReason,
   disabledIsUnsupported = true,
+  svgOnly = false,
   activeTrackId = null,
   onSelectTrack,
   activeFontId = null,
@@ -757,7 +767,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
   const [loadingTrackId, setLoadingTrackId] = useState<string | null>(null)
   const [trackLoadErrors, setTrackLoadErrors] = useState<Record<string, string | null>>({})
 
-  const [libraryFilter, setMediaLibraryFilter] = useState<MediaLibraryFilter>('all')
+  const [libraryFilter, setMediaLibraryFilter] = useState<MediaLibraryFilter>(svgOnly ? 'svg' : 'all')
   const [openCollectionId, setOpenCollectionId] = useState<string | null>(null)
   const [openPoolId, setOpenPoolId] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
@@ -842,7 +852,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
 
   const isReactMode = context === 'react'
   const availableFilters = useMemo(() => {
-    const source = context === 'manager'
+    const source = svgOnly ? SVG_ONLY_FILTERS : context === 'manager'
       ? MANAGER_FILTERS
       : isCanvasMode
         ? CANVAS_FILTERS
@@ -855,7 +865,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
       .filter(filter => canBrowseModels || filter.key !== 'models')
       .filter(filter => canBrowseCollections || filter.key !== 'collections')
       .filter(filter => canBrowsePools || filter.key !== 'pools')
-  }, [canBrowseModels, canBrowseCollections, canBrowsePools, context, isCanvasMode, isPixGridMode, isReactMode])
+  }, [canBrowseModels, canBrowseCollections, canBrowsePools, context, isCanvasMode, isPixGridMode, isReactMode, svgOnly])
 
   const loadCollectionsRef = useRef(loadCollections)
   useEffect(() => { loadCollectionsRef.current = loadCollections }, [loadCollections])
@@ -864,11 +874,11 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
 
   const libraryQuery = useMemo<MediaLibraryQuery>(() => ({
     search: hasVisualGroups ? '' : debouncedSearch,
-    filter: toServerFilter(libraryFilter),
+    filter: svgOnly && libraryFilter === 'collections' ? 'svg' : toServerFilter(libraryFilter),
     scope: isReactMode ? 'react' : 'all',
     collectionId: openCollectionId,
     sort: 'created_desc',
-  }), [debouncedSearch, hasVisualGroups, isReactMode, libraryFilter, openCollectionId])
+  }), [debouncedSearch, hasVisualGroups, isReactMode, libraryFilter, openCollectionId, svgOnly])
 
   useEffect(() => {
     if (typeof setLibraryQuery === 'function' && typeof ensureLibraryLoaded === 'function') {
@@ -917,11 +927,18 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
 
   const filtered = useMemo(() => {
     const source = serverManaged ? queryItems : (isReactMode ? items.filter(isReactEligibleMedia) : items)
-    const base = serverManaged ? source : source.filter(item => matchesMediaLibraryFilter(item, libraryFilter))
+    const matched = serverManaged ? source : source.filter(item => matchesMediaLibraryFilter(item, libraryFilter))
+    const base = svgOnly ? matched.filter(isUnifiedSvgMediaItem) : matched
     if (hasVisualGroups || !searchActive) return base
     if (serverManaged && searchQuery.trim() === debouncedSearch) return base
     return base.filter(item => matchesSearch(item, searchQuery))
-  }, [debouncedSearch, hasVisualGroups, isReactMode, items, libraryFilter, queryItems, searchActive, searchQuery, serverManaged])
+  }, [debouncedSearch, hasVisualGroups, isReactMode, items, libraryFilter, queryItems, searchActive, searchQuery, serverManaged, svgOnly])
+
+  // Favorites arrive in pages of every type; keep paging until a page holds an SVG.
+  useEffect(() => {
+    if (!svgOnly || libraryFilter !== 'favorites' || filtered.length || !hasMore || loading || refreshing || nextPageLoading || queryError) return
+    void loadNextPage?.()
+  }, [filtered.length, hasMore, libraryFilter, loadNextPage, loading, nextPageLoading, queryError, refreshing, svgOnly])
 
   useEffect(() => {
     if (!hasVisualGroups || !hasMore || loading || refreshing || nextPageLoading || queryError) return
@@ -959,14 +976,14 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
   const itemsByCollection = useMemo(() => {
     const map = new Map<string, UploadedMedia[]>()
     for (const c of collections) map.set(c.id, [])
-    const source = isReactMode ? items.filter(isReactEligibleMedia) : items
+    const source = svgOnly ? items.filter(isUnifiedSvgMediaItem) : isReactMode ? items.filter(isReactEligibleMedia) : items
     for (const m of source) {
       for (const cid of m.collectionIds) {
         if (map.has(cid)) map.get(cid)!.push(m)
       }
     }
     return map
-  }, [collections, items, isReactMode])
+  }, [collections, items, isReactMode, svgOnly])
 
   const openCollection = useMemo(
     () => collections.find(c => c.id === openCollectionId) ?? null,
@@ -1000,10 +1017,10 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
 
   const openCollectionItems = useMemo(() => {
     const raw = serverManaged && openCollectionId ? queryItems : (openCollectionId ? (itemsByCollection.get(openCollectionId) ?? []) : [])
-    const base = isReactMode ? raw.filter(isReactEligibleMedia) : raw
+    const base = svgOnly ? raw.filter(isUnifiedSvgMediaItem) : isReactMode ? raw.filter(isReactEligibleMedia) : raw
     if (hasVisualGroups || !searchActive || (serverManaged && searchQuery.trim() === debouncedSearch)) return base
     return base.filter(item => matchesSearch(item, searchQuery))
-  }, [debouncedSearch, hasVisualGroups, isReactMode, itemsByCollection, openCollectionId, queryItems, searchActive, searchQuery, serverManaged])
+  }, [debouncedSearch, hasVisualGroups, isReactMode, itemsByCollection, openCollectionId, queryItems, searchActive, searchQuery, serverManaged, svgOnly])
 
   const filteredCollections = useMemo(() => {
     let list = collections
@@ -1802,7 +1819,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
             </div>
           ) : (
             <PerformanceDeckEmptyState
-              message={searchActive ? `No media matches "${searchQuery}"` : isCanvasMode ? 'No saved media available. Add files from Media Manager.' : 'No media available. Add files from Media Manager.'}
+              message={searchActive ? `No media matches "${searchQuery}"` : svgOnly ? 'No SVG files yet. Upload .svg files in Media Manager.' : isCanvasMode ? 'No saved media available. Add files from Media Manager.' : 'No media available. Add files from Media Manager.'}
               onOpenMediaManager={searchActive || isCanvasMode ? undefined : onOpenMediaManager}
             />
           )

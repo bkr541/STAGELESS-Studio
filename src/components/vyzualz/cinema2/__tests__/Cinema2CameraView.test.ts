@@ -10,6 +10,7 @@ import { CINEMA2_CROSSVAULT_PRESET_MANIFEST } from '../presets/Cinema2Crossvault
 import { CINEMA2_NEEDLE_ARRAY_PRESET_MANIFEST } from '../presets/Cinema2NeedleArrayPreset'
 import { CINEMA2_FIVE_AM_PRESET_MANIFEST } from '../presets/Cinema2FiveAmPreset'
 import { CINEMA2_BITCRUSH_PRESET_MANIFEST } from '../presets/Cinema2BitcrushPreset'
+import { CINEMA2_CARDSTORM_PRESET_MANIFEST } from '../presets/Cinema2CardstormPreset'
 import { CINEMA2_THUNDER_GOD_PRESET_MANIFEST } from '../presets/Cinema2ThunderGodPreset'
 import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { Cinema2CameraRuntime } from '../spatial/Cinema2CameraRuntime'
@@ -80,7 +81,7 @@ describe('Camera View chosen by Auto Performance', () => {
   })
 
   it.each([
-    ['CROSSVAULT', CINEMA2_CROSSVAULT_PRESET_MANIFEST], ['THUNDER GOD', CINEMA2_THUNDER_GOD_PRESET_MANIFEST], ['NEEDLE ARRAY', CINEMA2_NEEDLE_ARRAY_PRESET_MANIFEST], ['5AM', CINEMA2_FIVE_AM_PRESET_MANIFEST], ['BITCRUSH', CINEMA2_BITCRUSH_PRESET_MANIFEST],
+    ['CROSSVAULT', CINEMA2_CROSSVAULT_PRESET_MANIFEST], ['THUNDER GOD', CINEMA2_THUNDER_GOD_PRESET_MANIFEST], ['NEEDLE ARRAY', CINEMA2_NEEDLE_ARRAY_PRESET_MANIFEST], ['5AM', CINEMA2_FIVE_AM_PRESET_MANIFEST], ['BITCRUSH', CINEMA2_BITCRUSH_PRESET_MANIFEST], ['CARDSTORM', CINEMA2_CARDSTORM_PRESET_MANIFEST],
   ])('%s opts in with views that all exist, and the camera eases into a view the music chooses', (_name, manifest) => {
     const compiled = compileCinema2NativePreset(manifest)
     expect(compiled.diagnostics).toEqual([])

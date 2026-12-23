@@ -1247,3 +1247,32 @@ describe('Media Manager separate visual groups', () => {
     expect(group('Videos').querySelectorAll('.vz-media-card--sheet')).toHaveLength(1)
   })
 })
+
+describe('MediaLibraryBrowser SVG-only mode', () => {
+  const svg: UploadedMedia = { ...visual, id: 'svg-1', dbId: 'db-svg-1', name: 'bolt.svg', title: 'Bolt', mimeType: 'image/svg+xml', mediaRole: 'svg' }
+  const tabs = () => Array.from(container!.querySelectorAll('[role="tab"]')).map(tab => tab.textContent?.trim())
+
+  it('lists only the uploaded SVG files and leaves other media out instead of greying it', async () => {
+    const clip: UploadedMedia = { ...visual, id: 'video-1', name: 'clip.mp4', title: 'Clip', type: 'video' }
+    mocks.mediaState.items = [visual, clip, svg]
+    await renderBrowser({ context: 'canvas', capabilities: CANVAS_MEDIA_LIBRARY_CAPABILITIES, activeMediaId: null, onSelect: vi.fn(), svgOnly: true })
+    expect(container!.querySelectorAll('.vz-media-card')).toHaveLength(1)
+    expect(container!.textContent).toContain('Bolt')
+    expect(container!.textContent).not.toContain('Stage Image')
+    expect(container!.textContent).not.toContain('Clip')
+    expect(tabs()).toEqual(['SVG', 'Collections', 'Favorites'])
+  })
+
+  it('says where to upload when there is no SVG yet', async () => {
+    await renderBrowser({ context: 'canvas', capabilities: CANVAS_MEDIA_LIBRARY_CAPABILITIES, activeMediaId: null, onSelect: vi.fn(), svgOnly: true })
+    expect(container!.querySelectorAll('.vz-media-card')).toHaveLength(0)
+    expect(container!.textContent).toContain('No SVG files yet. Upload .svg files in Media Manager.')
+  })
+
+  it('leaves every other consumer unchanged', async () => {
+    mocks.mediaState.items = [visual, svg]
+    await renderBrowser({ context: 'canvas', capabilities: CANVAS_MEDIA_LIBRARY_CAPABILITIES, activeMediaId: null, onSelect: vi.fn() })
+    expect(container!.querySelectorAll('.vz-media-card')).toHaveLength(2)
+    expect(tabs()).toContain('Images')
+  })
+})

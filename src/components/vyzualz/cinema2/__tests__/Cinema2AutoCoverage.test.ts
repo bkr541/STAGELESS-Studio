@@ -93,6 +93,7 @@ describe('what Auto Performance does not move, and why', () => {
       canopy: ['Aperture Size (exempt)', 'Transition Smoothness (exempt)', 'Vault Depth (exempt)'],
       'ancient-machine': ['Music Reactivity (authority)'],
       cathedral: ['Music Reactivity (authority)'],
+      cardstorm: ['Card Count (structural)'],
       constellation: ['Music Reactivity (authority)'],
       spectrum: ['LED Pixel Density (exempt)', 'Media Brightness (exempt)', 'Media Opacity (exempt)', 'Media Rotation (exempt)', 'Media Scale (exempt)', 'Media X Offset (exempt)', 'Media Y Offset (exempt)', 'Music Reactivity (exempt)', 'Region Feather (exempt)', 'Sphere Radius (exempt)', 'Transition Duration (exempt)'],
       refraction: ['Bevel (exempt)', 'Media Brightness (exempt)', 'Media Opacity (exempt)', 'Media Rotation (exempt)', 'Media Scale (exempt)', 'Media X Offset (exempt)', 'Media Y Offset (exempt)', 'Music Reactivity (exempt)', 'Prism Count (structural)', 'Prism Depth (exempt)', 'Spacing (exempt)', 'Transition Duration (exempt)'],
