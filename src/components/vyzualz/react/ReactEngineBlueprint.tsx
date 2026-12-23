@@ -92,7 +92,7 @@ export function ReactEngineBlueprint({ engineId }: { engineId: ReactEngineId }) 
   return (
     <svg viewBox="0 0 140 150" fill="none" focusable="false">
       <g stroke="currentColor" strokeWidth={ENGINE_BLUEPRINT_STROKE_WIDTH}>
-        {engineId === 'canvas' && <>
+        {(engineId === 'canvas' || engineId === 'canvasV2') && <>
           {/* Exploded image planes with registration marks and projection lines. */}
           <path d="M4 83 88 55 138 89 54 117ZM4 89 54 123 138 95M4 83V89M54 117V123M138 89V95" opacity=".3" />
           <path d="M4 61 88 33 138 67 54 95Z" fill="currentColor" fillOpacity=".035" />

@@ -47,7 +47,7 @@ import type {
   ProductionTarget,
 } from './LaserDmxProductionRig'
 
-export type ReactEngineId = 'shaderPads' | 'cinematicPortal' | 'cinema' | 'cinema2' | 'oscilloscope' | 'xyScope' | 'canvas' | 'laserDmx' | 'pixGrid' | 'headliner'
+export type ReactEngineId = 'shaderPads' | 'cinematicPortal' | 'cinema' | 'cinema2' | 'oscilloscope' | 'xyScope' | 'canvas' | 'canvasV2' | 'laserDmx' | 'pixGrid' | 'headliner'
 
 // ── Oscillator path/glyph types ───────────────────────────────────────────────
 

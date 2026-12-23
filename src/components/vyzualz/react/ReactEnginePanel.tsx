@@ -2,6 +2,7 @@ import { AppIcon } from '../../shared/icons/AppIcon'
 import React, { useMemo } from 'react'
 import { LaserDmxEnginePanel } from './LaserDmxEnginePanel'
 import { CanvasEnginePanel } from './ReactCanvasEngineShell'
+import { CanvasV2SourcePanel } from './canvasV2/CanvasV2Workspace'
 import { PixGridEnginePanel } from './pixGrid/PixGridEnginePanel'
 import { HeadlinerEnginePanel } from './headliner/HeadlinerWorkspace'
 import { XyScopeEnginePanel } from './xyScope/XyScopeWorkspace'
@@ -236,6 +237,9 @@ export function ReactEnginePanel({
 
       {/* ── Engine Mode: CANVAS ──────────────────────────────────────── */}
       {activeReactEngineId === 'canvas' && <CanvasEnginePanel />}
+
+      {/* ── Engine Mode: Canvas V2 (replaces CANVAS) ─────────────────── */}
+      {activeReactEngineId === 'canvasV2' && <CanvasV2SourcePanel />}
 
       {/* ── Engine Mode: PixGrid ──────────────────────────────────────── */}
       {activeReactEngineId === 'pixGrid' && <PixGridEnginePanel onCreateDeck={onOpenPresetManager} />}

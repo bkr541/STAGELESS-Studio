@@ -62,6 +62,7 @@ When a historical document conflicts with canonical current documentation or the
 | `docs/cinema2-purity.md` | PURITY native architectural tunnel, controls, lighting patterns, audio authority and acceptance plan |
 | `docs/sound-drawing-xy.md` | Sound Drawing (which replaced the retired legacy Sound Drawing engine): the text-first phosphor-beam engine, its musical events, scope window, inspector standard, fonts, lifecycle, and limits |
 | `docs/canvas.md` | CANVAS media, authored composition, playback, effects, transitions, and limits |
+| `docs/canvas-v2.md` | Canvas V2, the replacement for the current CANVAS: engine id, workspace shell (Source, Layers, Scenes, Design, React, Output), files and removal plan for the legacy engine |
 | `docs/pixgrid.md` | PixGrid state, canonical controls, media, groups, routing, choreography, rendering, diagnostics, and acceptance |
 | `docs/laser-dmx-production-rig-architecture.md` | Current LaserDMX normalized rig, fixture, cue, stage, and output boundary |
 | `docs/laser-dmx-choreography.md` | Current LaserDMX choreography behavior |

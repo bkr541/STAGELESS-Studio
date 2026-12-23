@@ -28,7 +28,7 @@ import { getXyScopePreset } from '../components/vyzualz/react/xyScope/XyScopeSet
 
 const cinPreset       = DEFAULT_REACT_PRESETS.find(p => p.engine === 'cinematicPortal')!
 const pixGridPreset   = DEFAULT_REACT_PRESETS.find(p => p.engine === 'pixGrid')!
-const PRESET_FREE_ENGINE_IDS = new Set<ReactEngineId>(['canvas', 'cinema2', 'headliner', 'xyScope'])
+const PRESET_FREE_ENGINE_IDS = new Set<ReactEngineId>(['canvas', 'canvasV2', 'cinema2', 'headliner', 'xyScope'])
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

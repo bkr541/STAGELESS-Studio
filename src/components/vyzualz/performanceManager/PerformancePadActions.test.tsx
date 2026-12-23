@@ -107,7 +107,7 @@ describe('Performance pad context actions', () => {
   })
   it('random includes every engine and excludes the current assignment even at random zero', async () => {
     const all = getAllPerformancePresets(useReactStore.getState().reactPresets)
-    expect(new Set(all.map(p => p.engineId))).toEqual(new Set(REACT_ENGINE_IDS))
+    expect(new Set(all.map(p => p.engineId))).toEqual(new Set(REACT_ENGINE_IDS.filter(id => id !== 'canvasV2'))) // Canvas V2 has no scenes yet, so random cannot draw from it
     await act(async () => assignPerformancePreset('pad-17', all[0]))
     vi.spyOn(Math, 'random').mockReturnValue(0)
     await menu(); await click(button('Random'))

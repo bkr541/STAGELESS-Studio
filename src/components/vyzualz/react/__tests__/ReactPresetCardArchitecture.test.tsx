@@ -135,7 +135,7 @@ describe('canonical React preset card architecture', () => {
 
   it('maps every live engine to its supplied SVG, independently of preset identity or selection', async () => {
     const expectedIcons = {
-      cinema2: cinema2Icon, canvas: canvasIcon, laserDmx: laserDmxIcon,
+      cinema2: cinema2Icon, canvas: canvasIcon, canvasV2: canvasIcon, laserDmx: laserDmxIcon,
       pixGrid: pixGridIcon, headliner: headlinerIcon,
       oscilloscope: soundDrawingIcon, xyScope: soundDrawingIcon,
     }

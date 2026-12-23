@@ -5465,6 +5465,7 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 .rv-engine-card--material[data-engine='xyScope'] { --rv-engine-art-accent: #58AEBB; }
 .rv-engine-card--material[data-engine='cinema2'] { --rv-engine-art-accent: #658CC2; }
 .rv-engine-card--material[data-engine='canvas'] { --rv-engine-art-accent: #D9B350; }
+.rv-engine-card--material[data-engine='canvasV2'] { --rv-engine-art-accent: #C57BB8; }
 .rv-engine-card--material[data-engine='laserDmx'] { --rv-engine-art-accent: #D65A55; }
 .rv-engine-card--material[data-engine='pixGrid'] { --rv-engine-art-accent: #53B49A; }
 .rv-engine-card--material[data-engine='headliner'] { --rv-engine-art-accent: #AEB9C3; }
@@ -24195,3 +24196,71 @@ button.llhr-chip { cursor: pointer; }
 /* STAGELESS Link in the Audio Source popover. */
 .vz-dock-source-popover .vz-dock-link-field { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .vz-dock-source-popover .vz-dock-link-note { margin: 0; font: var(--type-dock-track-detail, 400 9.5px/1.4 sans-serif); color: rgba(196, 207, 211, .7); }
+
+/* Canvas V2: the empty stage of the replacement CANVAS engine, framed like the other engine surfaces. */
+.rv-canvas-v2-surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  background: #05080a;
+  /* The empty-state artwork scales with the stage (cqmin = the smaller of its width and height). */
+  container-type: size;
+}
+
+.rv-canvas-v2-output-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.rv-canvas-v2-surface-placeholder {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(10px, 2.4cqmin, 24px);
+  color: rgba(232, 244, 248, 0.58);
+  font-size: clamp(12px, 2.4cqmin, 24px);
+  line-height: 1.5;
+  text-align: center;
+  pointer-events: none;
+}
+
+.rv-canvas-v2-surface-placeholder strong {
+  font: 800 clamp(16px, 3.8cqmin, 38px)/1.2 var(--az-font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(232, 244, 248, 0.82);
+}
+
+.rv-canvas-v2-surface-icon {
+  width: clamp(64px, 16cqmin, 160px);
+  height: clamp(64px, 16cqmin, 160px);
+  color: rgba(232, 244, 248, 0.5);
+}
+
+.rv-canvas-v2-surface-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Canvas V2 Media Bank: the Media Library grid's tint, radius, padding and gap, holding empty (invisible) tile cells so the
+   group is exactly one row of four library tiles tall at any rail width. */
+.rv-canvas-v2-media-bank {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.012);
+  border-radius: 6px;
+}
+
+.rv-canvas-v2-media-bank-cell {
+  aspect-ratio: 1;
+  visibility: hidden;
+}

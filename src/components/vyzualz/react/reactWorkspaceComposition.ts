@@ -36,6 +36,7 @@ export function resolveReactWorkspaceComposition(
   const isCinema2 = engineId === 'cinema2'
   const isLaser = engineId === 'laserDmx'
   const isCanvas = engineId === 'canvas'
+  const isCanvasV2 = engineId === 'canvasV2'
   const isPixGrid = engineId === 'pixGrid'
   const isHeadliner = engineId === 'headliner'
   const isXyScope = engineId === 'xyScope'
@@ -67,6 +68,10 @@ export function resolveReactWorkspaceComposition(
     leftTabs = ['workspace', 'layers']
     workspaceTabLabel = 'RIG'
   } else if (isCanvas) {
+    leftTabs = ['workspace', 'layers']
+    workspaceTabLabel = 'SOURCE'
+  } else if (isCanvasV2) {
+    // Canvas V2: SOURCE and LAYERS. Its media and scene tooling will be added to these two tabs.
     leftTabs = ['workspace', 'layers']
     workspaceTabLabel = 'SOURCE'
   } else if (isPixGrid) {

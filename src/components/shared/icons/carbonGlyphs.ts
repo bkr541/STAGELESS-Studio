@@ -25,6 +25,8 @@ export const CARBON_GLYPHS = {
   // Save As: the save disk (same 24-unit footprint, outline weight and slots as `save`) with its lower right corner notched out for an add mark: a save that makes a new copy.
   saveAs: ['M22 19h2v3h3v2h-3v3h-2v-3h-3v-2h3Z', 'M6 4H22L28 10V18H18V28H6A2 2 0 0 1 4 26V6A2 2 0 0 1 6 4ZM6 6V26H16V16H26V10.83L21.17 6ZM12 6H20V10H12ZM8 18H14V24H8Z'],
   saveActive: ['m22 27.18l-2.59-2.59L18 26l4 4l8-8l-1.41-1.41z', 'M25 5h-3V4a2.006 2.006 0 0 0-2-2h-8a2.006 2.006 0 0 0-2 2v1H7a2.006 2.006 0 0 0-2 2v21a2.006 2.006 0 0 0 2 2h9v-2H7V7h3v3h12V7h3v11h2V7a2.006 2.006 0 0 0-2-2m-5 3h-8V4h8Z'],
+  // Image Stack (original artwork, not from Carbon): a picture frame with mountain and sun on the same 32-unit grid and 2-unit outline as `image`, with a second frame behind it (top and right edges only): a bank of pictures.
+  imageStack: ['M10 4h18a2 2 0 0 1 2 2v16h-2V6H10Z', 'M4 10h18a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V12a2 2 0 0 1 2-2ZM4 12v14h18V12Z', 'M17 15a1.5 1.5 0 1 0 0 3a1.5 1.5 0 0 0 0-3Z', 'M4 26v-3l4-4l3 3l4-4l7 7v1Z'],
   folder: ['m11.17 6l3.42 3.41l.58.59H28v16H4V6zm0-2H4a2 2 0 0 0-2 2v20a2 2 0 0 0 2 2h24a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2H16l-3.41-3.41A2 2 0 0 0 11.17 4'],
   // IBM Carbon `cloud--upload` (the Streamline "Carbon Free" cloud upload icon); its arrow polygon is written as a path.
   cloudUpload: ['M11 18l1.41 1.41L15 16.83V29h2V16.83l2.59 2.59L21 18l-5-5z', 'M23.5 22H23v-2h.5a4.5 4.5 0 0 0 .36-9L23 11l-.1-.82a7 7 0 0 0-13.88 0L9 11l-.86 0a4.5 4.5 0 0 0 .36 9H9v2h-.5A6.5 6.5 0 0 1 7.2 9.14a9 9 0 0 1 17.6 0A6.5 6.5 0 0 1 23.5 22'],

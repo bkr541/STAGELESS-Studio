@@ -10,6 +10,7 @@ const REACT_ENGINE_ICON_COMPONENTS: Record<ReactEngineId, () => ReactElement> = 
   oscilloscope: () => <AppIcon kind="waveform" />,
   xyScope: () => <AppIcon kind="waveform" />,
   canvas: () => <AppIcon kind="canvas" />,
+  canvasV2: () => <AppIcon kind="canvas" />,
   laserDmx: () => <AppIcon kind="laser" />,
   pixGrid: () => <AppIcon kind="pixGrid" />,
   headliner: () => <AppIcon kind="headliner" />,

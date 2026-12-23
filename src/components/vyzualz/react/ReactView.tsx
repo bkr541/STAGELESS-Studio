@@ -16,6 +16,13 @@ import { ReactPlaceholderCanvas } from './ReactPlaceholderCanvas'
 import { CanvasEngineSurface, CanvasLayersPanel } from './ReactCanvasEngineShell'
 import { PixGridSurface } from './pixGrid/PixGridSurface'
 import {
+  CanvasV2DesignPanel,
+  CanvasV2LayersPanel,
+  CanvasV2ReactivityPanel,
+  CanvasV2ScenesPanel,
+  CanvasV2Surface,
+} from './canvasV2/CanvasV2Workspace'
+import {
   HeadlinerDesignPanel,
   HeadlinerBackdropPanel,
   HeadlinerPresetsPanel,
@@ -569,7 +576,7 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
   // Fall back only within the active engine family. Never render a preset from
   // another engine merely because it appears first in the global collection.
   const activePreset =
-    activeReactEngineId === 'canvas' || activeReactEngineId === 'cinema2' || activeReactEngineId === 'headliner' || activeReactEngineId === 'xyScope'
+    activeReactEngineId === 'canvas' || activeReactEngineId === 'canvasV2' || activeReactEngineId === 'cinema2' || activeReactEngineId === 'headliner' || activeReactEngineId === 'xyScope'
       ? null
       : (selectedPresetForEngine ?? reactPresets.find((p) => p.engine === activeReactEngineId) ?? null)
 
@@ -756,7 +763,7 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
                       getDisabledReason={getMediaDisabledReason}
                     />
                   )}
-                  {leftTab === 'layers' && (activeReactEngineId === 'cinema2' ? <Cinema2LayersPanel runtime={cinema2Runtime} /> : activeReactEngineId === 'canvas' ? <CanvasLayersPanel /> : activeReactEngineId === 'pixGrid' ? <PixGridLayersPanel /> : workspaceComposition.showLaserLayersTab ? (
+                  {leftTab === 'layers' && (activeReactEngineId === 'cinema2' ? <Cinema2LayersPanel runtime={cinema2Runtime} /> : activeReactEngineId === 'canvas' ? <CanvasLayersPanel /> : activeReactEngineId === 'canvasV2' ? <CanvasV2LayersPanel /> : activeReactEngineId === 'pixGrid' ? <PixGridLayersPanel /> : workspaceComposition.showLaserLayersTab ? (
                     <Suspense fallback={<LazyWorkspaceFallback label="LaserDMX layers" />}><LaserDmxLayersPanel /></Suspense>
                   ) : null)}
                   {leftTab === 'pool' && activeReactEngineId === 'cinema2' && <Cinema2TextLibraryPanel runtime={cinema2Runtime} mode="pool" />}
@@ -803,6 +810,12 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
                 onOutputCapabilityChange={handleCanvasOutputCapabilityChange}
                 onLiveFps={setLiveFps}
                 showRuntimeStatus={false}
+              />
+            ) : activeReactEngineId === 'canvasV2' ? (
+              <CanvasV2Surface
+                key="react-live-canvasV2"
+                onCanvasReady={setOutputCanvas}
+                onLiveFps={setLiveFps}
               />
             ) : activeReactEngineId === 'pixGrid' ? (
               <PixGridSurface
@@ -1070,6 +1083,8 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
                 <HeadlinerPresetsPanel />
               ) : activeReactEngineId === 'xyScope' ? (
                 <XyScopePresetsPanel />
+              ) : activeReactEngineId === 'canvasV2' ? (
+                <CanvasV2ScenesPanel />
               ) : (
                 <ReactPresetsPanel />
               ))}
@@ -1082,7 +1097,9 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
                   ? <HeadlinerDesignPanel />
                   : activeReactEngineId === 'xyScope'
                     ? <XyScopeDesignPanel />
-                    : <ReactDesignWorkspacePanel hasSelection={inspectableSelection !== null} />
+                    : activeReactEngineId === 'canvasV2'
+                      ? <CanvasV2DesignPanel />
+                      : <ReactDesignWorkspacePanel hasSelection={inspectableSelection !== null} />
             )}
             {activeRightPanel === 'react' && (
               activeReactEngineId === 'cinema2'
@@ -1091,7 +1108,9 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
                   ? <HeadlinerReactivityPanel />
                   : activeReactEngineId === 'xyScope'
                     ? <XyScopeReactivityPanel />
-                    : <ReactReactivityWorkspacePanel />
+                    : activeReactEngineId === 'canvasV2'
+                      ? <CanvasV2ReactivityPanel />
+                      : <ReactReactivityWorkspacePanel />
             )}
             {activeRightPanel === 'output' && (
               <ReactOutputWorkspacePanel

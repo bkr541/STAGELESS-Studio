@@ -20,6 +20,7 @@ const PRESET_ENGINE_ICONS: Record<ReactLiveEngineId, string> = {
   cinema2: cinema2Icon,
   xyScope: soundDrawingIcon,
   canvas: canvasIcon,
+  canvasV2: canvasIcon,
   laserDmx: laserDmxIcon,
   pixGrid: pixGridIcon,
   headliner: headlinerIcon,

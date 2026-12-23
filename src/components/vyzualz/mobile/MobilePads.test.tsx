@@ -107,7 +107,7 @@ describe('mobile engine dropdown', () => {
     expect(options.map(option => option.getAttribute('data-engine')).sort()).toEqual([...MOBILE_DISABLED_ENGINES].sort())
     expect(options.every(option => option.disabled && option.getAttribute('aria-disabled') === 'true')).toBe(true)
     const cards = [...container.querySelectorAll<HTMLButtonElement>('.rv-engine-card--material')]
-    expect(cards).toHaveLength(6)
+    expect(cards).toHaveLength(7)
     for (const card of cards) {
       // The `?v=` cache tag changes whenever the artwork does, so only the file is checked.
       expect(card.querySelector('img')?.getAttribute('src')?.split('?')[0]).toBe(`/layout-lab/engine-backgrounds/minimal-dark-material-surfaces-${card.dataset.engine}.svg`)

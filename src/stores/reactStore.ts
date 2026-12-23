@@ -3147,6 +3147,7 @@ export function sanitizeRetiredNeonLatticeReactState(persistedState: unknown): R
   const validPresetFreeSelection = (
     activeEngineId === 'shaderPads'
     || activeEngineId === 'canvas'
+    || activeEngineId === 'canvasV2'
     || activeEngineId === 'headliner'
     || activeEngineId === 'xyScope'
   ) && activePresetId == null
@@ -3430,7 +3431,7 @@ function normalizeLockedLaserDmxPadAssignments(pads: ReactPerformancePad[]): Rea
 
 const VALID_REACT_ENGINE_IDS = new Set<ReactEngineId>(REACT_ENGINE_IDS)
 
-const STANDALONE_REACT_ENGINE_IDS = new Set<ReactEngineId>(['canvas', 'cinema2', 'headliner', 'xyScope'])
+const STANDALONE_REACT_ENGINE_IDS = new Set<ReactEngineId>(['canvas', 'canvasV2', 'cinema2', 'headliner', 'xyScope'])
 
 function isStandaloneReactEngineId(engineId: ReactEngineId): boolean {
   return STANDALONE_REACT_ENGINE_IDS.has(engineId)
