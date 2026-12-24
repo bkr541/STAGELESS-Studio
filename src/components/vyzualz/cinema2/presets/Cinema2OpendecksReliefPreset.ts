@@ -27,7 +27,7 @@ export const opendecksParameterId = (name: string) => cinema2StableId<Cinema2Par
 export const CINEMA2_OPENDECKS_PARTS = Object.freeze(['outline', 'sunburst', 'open', 'decks', 'cable', 'bulldog', 'usb', 'text', 'granite', 'rings', 'dots'] as const)
 /** The USB outline and the typed letters take part in the choreography: the outline is a feed (energy enters at the plug and runs along the stick), the letters its core. */
 export const CINEMA2_OPENDECKS_TEXT_PARTS = Object.freeze(['usb', 'text'] as const)
-const FONT_LABELS: Readonly<Record<typeof CINEMA2_OPENDECKS_FONTS[number], string>> = Object.freeze({ anton: 'Anton', stageless: 'STAGELESS' })
+const FONT_LABELS: Readonly<Record<typeof CINEMA2_OPENDECKS_FONTS[number], string>> = Object.freeze({ anton: 'Anton', stageless: 'STAGELESS', moka: 'Moka' })
 
 /** The lit background: the LED dot grid and the concentric LED rings, both lit one segment at a time by the shared segment lighting. */
 export const CINEMA2_OPENDECKS_LIGHT_PARTS = Object.freeze(['dots', 'rings'] as const)

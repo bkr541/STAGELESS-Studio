@@ -74,7 +74,7 @@ export const CINEMA2_TYPEPOP_PARAMETERS: readonly Cinema2ParameterManifest[] = [
   toggle('pattern-change', 'Pattern Change', 'design', 'Pattern', 2, false, 'Advance only on a fresh shared musical event.'),
   { ...choice('trigger', 'Trigger', 'design', 'Pattern', 3, 'bar4', CINEMA2_AFTERHOURS_TRIGGER_OPTIONS, 'Shared event for advancing patterns.'), visibleWhen: [{ kind: 'parameter-equals', parameterId: id('pattern-change'), value: true }] },
   {
-    ...choice('camera-view', 'Camera View', 'design', 'Camera', 1, 'front', CAMERA_VIEWS, 'Five gently angled views of the wall.'),
+    ...choice('camera-view', 'Camera View', 'design', 'Camera', 1, 'front', CAMERA_VIEWS, 'Head on, from the floor, overhead, from the left side, or close up from the right.'),
     metadata: cinema2CameraViewMetadata({ calm: ['front', 'high'], driving: ['front', 'left', 'right'], tense: ['low', 'left', 'right'], peak: ['low', 'front', 'high'] }),
   },
   // Design > Wall
@@ -154,13 +154,15 @@ const rules: readonly Cinema2ChoreographyRuleManifest[] = [
   ...cameraRules,
 ]
 
-/** A held view that drifts a little toward the wall and back. */
+/** A held view that drifts a little toward what it looks at and back. */
 const held = (view: TypepopView) => {
-  const { position } = TYPEPOP_VIEWS[view]
-  const at = (k: number) => ({ position: vec3(position[0] * (1 - k), position[1] * (1 - k), position[2] * (1 - k)), target: vec3(0, 0, 0), fovDegrees: TYPEPOP_FOV })
+  const { position, target } = TYPEPOP_VIEWS[view]
+  const at = (k: number) => {
+    const toward = (axis: 0 | 1 | 2) => position[axis] + (target[axis] - position[axis]) * k
+    return { position: vec3(toward(0), toward(1), toward(2)), target: vec3(target[0], target[1], target[2]), fovDegrees: TYPEPOP_FOV }
+  }
   return { kind: 'path' as const, durationSeconds: 22, loop: true, points: [at(0), at(0.025), at(0)] }
 }
-
 const camera: Cinema2CameraManifest = {
   id: CINEMA2_TYPEPOP_CAMERA_ID, label: 'Head On', projection: 'perspective', fovDegrees: TYPEPOP_FOV, minAspect: 16 / 9, near: 0.5, far: 200,
   transform: { position: vec3(...TYPEPOP_VIEWS.front.position) }, target: vec3(0, 0, 0), rig: { kind: 'static' },
@@ -168,7 +170,7 @@ const camera: Cinema2CameraManifest = {
   smoothingMs: 160,
   motion: cinema2CinematicMotion('gentle', { overrides: { tempo: { referenceBpm: 128, flightSpeed: false, weave: 0.06, bob: 0.04, roll: 0.2, fov: 0.35, punch: 1 } } }),
   controls: { rigMode: ref('camera-view'), motionEnabled: ref('camera-motion'), motionAmount: ref('camera-motion-intensity'), tempoSync: ref('bpm-sync'), fovDegrees: ref('fov') },
-  safety: { minPosition: vec3(-9, -9, 9), maxPosition: vec3(9, 9, 24), maxTargetOffset: vec3(1, 1, 1), minFovDegrees: 37, maxFovDegrees: 72 },
+  safety: { minPosition: vec3(-10, -10, 8), maxPosition: vec3(10, 10, 24), maxTargetOffset: vec3(1, 1, 1), minFovDegrees: 37, maxFovDegrees: 72 },
 }
 
 const target = (name: string) => cinema2StableId<Cinema2RenderTargetId>(`typepop-${name}-target`)

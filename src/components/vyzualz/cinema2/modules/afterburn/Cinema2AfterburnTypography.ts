@@ -7,18 +7,21 @@ import type { Cinema2ParameterId } from '../../contracts/Cinema2NativePresetMani
 export { LIVEWIRE_LAYOUT_OPTIONS as AFTERBURN_LAYOUT_OPTIONS, LIVEWIRE_FLOOR_Y as AFTERBURN_FLOOR_Y }
 /** Authored cap-height presentation; applied to placement, bounds, meshes and projected shadows alike. */
 export const AFTERBURN_CAP_HEIGHT = 1.6
-export type AfterburnFont = 'progress' | 'anton'
+export type AfterburnFont = 'progress' | 'anton' | 'moka'
+export const readAfterburnFont = (value: unknown): AfterburnFont => value === 'anton' || value === 'moka' ? value : 'progress'
 export type Commands = readonly (readonly (string | number)[])[]
 export interface AfterburnMetric { advance: number; bounds: readonly number[] }
 const progress: Readonly<Record<string, AfterburnMetric>> = fontMetrics.glyphs
 export const anton: Readonly<Record<string, { advance: number; commands: Commands }>> = monumentFonts.anton.glyphs
-const antonMetrics = Object.fromEntries(Object.entries(anton).map(([c, g]) => {
+export const moka: typeof anton = monumentFonts.moka.glyphs
+const outlineMetrics = (glyphs: typeof anton) => Object.fromEntries(Object.entries(glyphs).map(([c, g]) => {
   const xs: number[] = [], ys: number[] = []
   for (const command of g.commands) for (let i = 1; i < command.length; i += 2) { xs.push(command[i] as number); ys.push(command[i + 1] as number) }
   return [c, { advance: g.advance, bounds: xs.length ? [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] : [0, 0, 0, 0] }]
 }))
+const antonMetrics = outlineMetrics(anton), mokaMetrics = outlineMetrics(moka)
 export function afterburnMetric(character: string, font: AfterburnFont): AfterburnMetric & { key: string; fallback: boolean } {
-  const own = font === 'progress' ? progress[character] : antonMetrics[character]
+  const own = font === 'progress' ? progress[character] : font === 'moka' ? mokaMetrics[character] : antonMetrics[character]
   const fallback = own ? null : antonMetrics[character] ?? antonMetrics['?']!
   return { ...(own ?? fallback!), key: own ? `${font}:${character}` : `anton:${antonMetrics[character] ? character : '?'}`, fallback: !own && character.trim().length > 0 }
 }
@@ -76,7 +79,7 @@ export function createAfterburnCameraFraming(state: Cinema2ParameterState): () =
   return () => {
     if (revision === state.getPersistentRevision()) return cached
     revision = state.getPersistentRevision()
-    const result = resolveAfterburnLayout({ text: String(get('text') ?? ''), font: get('font') === 'anton' ? 'anton' : 'progress', tracking: Number(get('tracking')), spacing: Number(get('word-spacing')), size: Number(get('glyph-scale')), layout: get('layout') })
+    const result = resolveAfterburnLayout({ text: String(get('text') ?? ''), font: readAfterburnFont(get('font')), tracking: Number(get('tracking')), spacing: Number(get('word-spacing')), size: Number(get('glyph-scale')), layout: get('layout') })
     const { min, max } = result.bounds
     cached = { min, max, target: [(min[0] + max[0]) / 2, min[1] + (max[1] - min[1]) * .9, (min[2] + max[2]) / 2],
       basePosition: result.mode === 'depth' || result.mode === 'offset' ? [0, 4.5, 7.6] : [.18, .85, 6.5], ...(result.mode === 'orbit' ? { orbitArcDegrees: 9 } : {}) }

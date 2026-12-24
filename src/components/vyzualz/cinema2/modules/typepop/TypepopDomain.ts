@@ -26,11 +26,11 @@ export const TYPEPOP_DISTANCE = 13
 export const TYPEPOP_HERO_PUSH = 1.5
 /** Gently angled on purpose: a user model is always seen from its front. */
 export const TYPEPOP_VIEWS = {
-  front: { label: 'Front', position: [0, 0, TYPEPOP_DISTANCE] },
-  low: { label: 'Low', position: [0, -3.2, 12.6] },
-  high: { label: 'High', position: [0, 3.2, 12.6] },
-  left: { label: 'Left', position: [-3.4, .3, 12.6] },
-  right: { label: 'Right', position: [3.4, .3, 12.6] },
+  front: { label: 'Head On', position: [0, 0, TYPEPOP_DISTANCE], target: [0, 0, 0] },
+  low: { label: 'From the Floor', position: [0, -7, 10.6], target: [0, .6, .5] },
+  high: { label: 'Overhead', position: [0, 8.6, 13.4], target: [0, -.6, 0] },
+  left: { label: 'Left Side', position: [-8.4, .8, 10.8], target: [.4, 0, .8] },
+  right: { label: 'Right Close-Up', position: [5.4, -1.8, 9.4], target: [.4, 0, 1.6] },
 } as const
 export type TypepopView = keyof typeof TYPEPOP_VIEWS
 export const TYPEPOP_VIEW_KEYS = Object.keys(TYPEPOP_VIEWS) as TypepopView[]

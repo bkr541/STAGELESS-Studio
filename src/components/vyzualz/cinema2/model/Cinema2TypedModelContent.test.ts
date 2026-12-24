@@ -2,6 +2,7 @@ import { CINEMA2_CRYSTAL_DUST_PRESET_MANIFEST } from '../presets/Cinema2CrystalD
 import { CINEMA2_GRAVITY_FIELD_PRESET_MANIFEST } from '../presets/Cinema2GravityFieldPreset'
 import { CINEMA2_ION_FIELD_PRESET_MANIFEST } from '../presets/Cinema2IonFieldPreset'
 import * as THREE from 'three'
+import { bundledGlyphMetric, bundledGlyphShapes } from '../modules/typography/Cinema2BundledGlyphContours'
 import { describe, expect, it, vi } from 'vitest'
 import type { Cinema2JsonValue } from '../contracts/Cinema2NativePresetManifest'
 import type { Cinema2ModuleFrameReadContext, Cinema2ModuleUpdateContext } from '../modules/Cinema2ModuleContracts'
@@ -37,6 +38,7 @@ describe('3D DUST typed content: what is on stage', () => {
     expect(Array.from(normalizeCinema2TypedLine('x'.repeat(90)))).toHaveLength(24)
     expect(normalizeCinema2TypedLine('A\nB\t')).toBe('A B')
     expect(readCinema2TypedModelContent(params(text('A', 'B', { font: 'stageless' })))).toMatchObject({ font: 'stageless' })
+    expect(readCinema2TypedModelContent(params(text('A', 'B', { font: 'moka' })))).toMatchObject({ font: 'moka' })
     expect(readCinema2TypedModelContent(params(text('A', 'B', { font: 'comic-sans' })))).toMatchObject({ font: 'anton' })
     expect(readCinema2TypedModelContent(params(text('A', 'B'))).key).not.toBe(readCinema2TypedModelContent(params(text('A', 'C'))).key)
   })
@@ -55,6 +57,19 @@ describe('3D DUST typed text as a model', () => {
     expect(prepared.samplePositions.length).toBeGreaterThan(0)
     expect(buildCinema2TypedTextAsset(library, [], 'anton')).toBeNull()
     expect(buildCinema2TypedTextAsset(library, ['   '], 'anton')).toBeNull()
+  })
+})
+
+describe('Moka letter outlines', () => {
+  it('give every capital and digit a solid shape with its counters open, and draw lowercase as capitals', () => {
+    const counters = (character: string) => bundledGlyphShapes(THREE, bundledGlyphMetric(character, 'moka').metric).reduce((sum, shape) => sum + shape.holes.length, 0)
+    for (const character of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789') {
+      const { metric, fallback } = bundledGlyphMetric(character, 'moka')
+      expect(fallback).toBe(false)
+      expect(bundledGlyphShapes(THREE, metric).length).toBeGreaterThan(0)
+    }
+    expect(['O', 'D', 'P', 'A', 'B', '8', 'C', 'T'].map(counters)).toEqual([1, 1, 1, 1, 2, 2, 0, 0])
+    expect(bundledGlyphMetric('a', 'moka').metric.commands).toEqual(bundledGlyphMetric('A', 'moka').metric.commands)
   })
 })
 
@@ -162,7 +177,7 @@ describe('3D DUST manifest', () => {
     expect(find('contentType')).toMatchObject({ defaultValue: 'model', exposure: 'hidden', persistence: 'preset' })
     for (const key of ['text', 'line2']) expect(find(key)).toMatchObject({ type: 'string', metadata: { sourceInput: 'line' }, modulatable: false, choreographable: false, visibleWhen: [{ kind: 'parameter-equals', parameterId: id('contentType'), value: 'text' }] })
     expect(find('font')).toMatchObject({ metadata: { sourceInput: 'font' }, visibleWhen: [{ parameterId: id('contentType'), value: 'text' }] })
-    expect(find('font').options?.map(option => option.value)).toEqual(['anton', 'stageless'])
+    expect(find('font').options?.map(option => option.value)).toEqual(['anton', 'stageless', 'moka'])
     const module = dust.modules![0]!
     expect(module.config?.userModel).toMatchObject({ typed: true })
     expect(module.parameterBindings).toMatchObject({ contentType: { $ref: id('contentType') }, text: { $ref: id('text') }, line2: { $ref: id('line2') }, font: { $ref: id('font') }, userModel: { $ref: id('model') } })

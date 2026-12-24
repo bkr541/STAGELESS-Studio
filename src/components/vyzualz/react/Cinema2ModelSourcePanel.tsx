@@ -81,7 +81,7 @@ export function Cinema2ModelSourcePanel({ runtime, parameterId }: { runtime: Cin
   const activePinnedId = typographyActive ? null : pinnedId
   const lines = monumentLines(firstLine, secondLine, thirdLine)
   const typographyName = lines.filter(line => line.trim()).join(' / ') || 'Empty typography'
-  const typographyType = `${firstLine === typedSource?.defaultText && !secondLine && !thirdLine && font === 'anton' ? 'Built-in' : 'Custom'} typography · ${font === 'stageless' ? 'STAGELESS Sans Bold' : 'Anton'}`
+  const typographyType = `${firstLine === typedSource?.defaultText && !secondLine && !thirdLine && font === 'anton' ? 'Built-in' : 'Custom'} typography · ${font === 'stageless' ? 'STAGELESS Sans Bold' : font === 'moka' ? 'Moka' : 'Anton'}`
   // Use the runtime's existing slot inspection (not a second loading pipeline).
   const [renderStatus, setRenderStatus] = useState<{ key: string; snapshot: Cinema2UserModelSlotSnapshot } | null>(null)
   useEffect(() => {

@@ -11,6 +11,8 @@ const BLOCK_GEOMETRY = 'The module rebuilds the block layout whenever this chang
 const MAPPED_BY_RULE = 'The preset maps this saved value to its targets through a choreography rule, so it has no property of its own to add to; it needs a binding first.'
 
 export const CINEMA2_AUTO_COVERAGE_EXEMPT: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.freeze({
+  // TYPEPOP: a moving Block Size rebuilt the whole wall every frame, so no block ever finished a movement.
+  typepop: Object.freeze({ 'typepop-letter-size': REBUILDS_LAYOUT }),
   'word-salad': Object.freeze({
     'word-salad-reactivity': 'User-owned gain; zero must remove all musical contributions.',
     'word-salad-letter-spacing': REBUILDS_LAYOUT,

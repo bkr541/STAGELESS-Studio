@@ -12,6 +12,8 @@ import { TYPEPOP_MUSICAL_AUTHORING } from './TypepopMusicalAuthoring'
 
 const RESPONSE_KEYS = ['sub', 'bass', 'mid', 'high', 'air', 'energy', 'vocal', 'build', 'impact', 'kick', 'snare', 'downbeat', 'bar', 'phrase', 'section', 'drop'] as const
 
+const AUTO_HOLD_BEATS = 16
+
 /** TYPEPOP's music and transport state: what is on stage, the beat clock, the pattern in play and the resolved musical channels. */
 export class TypepopPerformance {
   private readonly clock = new Cinema2BeatClock()
@@ -19,7 +21,7 @@ export class TypepopPerformance {
   private readonly controller: Cinema2MainframePatternController<TypepopPattern>
   private readonly auto = new Cinema2PatternAutoPerformance<TypepopPattern>({ buildPattern: 'cascade', dropPattern: 'shockwave', dropBeats: 8, mood: { options: { calm: ['breathe', 'typewriter', 'vortex'], driving: ['pistons', 'equalizer', 'shockwave'], tense: ['cascade', 'vortex', 'sparks'], peak: ['shockwave', 'equalizer', 'sparks'] } } })
   private identity = ''; private lastTime: number | null = null; private lastBeat: number | null = null; private lastPattern: TypepopPattern | null = null; private wasPlaying = false
-  private lastTimestamp: number | null = null; private lastRevision: number | null = null; private lastAuto = false; private suppressEvent: string | null = null; private lastSavedChange = false; private lastSavedTrigger: Cinema2AfterhoursTriggerId = 'bar4'
+  private switchBeat = 0; private lastTimestamp: number | null = null; private lastRevision: number | null = null; private lastAuto = false; private suppressEvent: string | null = null; private lastSavedChange = false; private lastSavedTrigger: Cinema2AfterhoursTriggerId = 'bar4'
   private fromWeights: readonly number[] | undefined
   private params: Cinema2ModuleParameterReadFacet | null = null
   private manualChapter: string | null = null
@@ -28,6 +30,8 @@ export class TypepopPerformance {
   phase = 0
   /** Seconds the wall may animate this frame; zero while paused or locked off. */
   delta = 0
+  /** True while Auto Performance is choosing; the wall then moves in longer, smoother strokes. */
+  automatic = false
   /** True while music drives the wall. Held through pause; false with no source or zero reactivity. */
   listening = false
   musical: MusicalPerformance | null = null
@@ -56,7 +60,7 @@ export class TypepopPerformance {
     this.lastTimestamp = frame.timestampMs
     this.delta = (active || idle) && this.safety > 0 ? delta : 0
     const reset = identity !== this.identity || (this.lastTime != null && (time < this.lastTime - .035 || time - this.lastTime > Math.max(1, frame.deltaTimeSec * 6)))
-    if (reset) { this.clock.reset(); this.resolver.reset(); this.controller.reset(); this.auto.reset(); this.lastBeat = null; this.phase = 0; this.suppressEvent = null; this.patternBlend = 1; this.fromWeights = undefined; this.manualChapter = null }
+    if (reset) { this.clock.reset(); this.resolver.reset(); this.controller.reset(); this.auto.reset(); this.lastBeat = null; this.switchBeat = 0; this.phase = 0; this.suppressEvent = null; this.patternBlend = 1; this.fromWeights = undefined; this.manualChapter = null }
     const bpmSync = parameters.get('bpm-sync') !== false && frame.transport?.bpmSync !== false
     const timingFrame = { ...frame, deltaTimeSec: active || idle ? delta : 0, ...(frame.transport ? { transport: { ...frame.transport, animationActive: active || idle } } : {}) }
     const beat = this.clock.update(timingFrame, bpmSync, 100).beats
@@ -67,6 +71,7 @@ export class TypepopPerformance {
     const savedChange = parameters.get('pattern-change') === true
     const reactivity = this.n('reactivity', .8)
     const automatic = parameters.get('auto-performance') === true && reactivity > 0 && frame.transport?.sourcePresent === true && frame.mood != null && (active || frame.transport.paused)
+    this.automatic = automatic
     const controls = this.resolver.update({ saved: { patternChange: savedChange, trigger }, mood: frame.mood, autoPerformance: automatic })
     const silence = automatic && (frame.mood?.silence ?? 0) > .5
     if (active || reset || !frame.transport?.paused || reactivity === 0) {
@@ -91,7 +96,10 @@ export class TypepopPerformance {
       const scored = this.musical && this.musical.chapterId !== this.manualChapter ? TYPEPOP_PATTERNS.find(p => p.value === this.musical!.pattern)?.value : undefined
       const next = scored ?? override.pattern ?? this.basePattern
       if (changed && next === this.pattern) { this.patternBlend = 1; this.fromWeights = undefined }
-      if (next !== this.pattern) {
+      // Auto Performance lets a pattern play out for four bars so its movement completes; only a drop, or the user, cuts in sooner.
+      const settling = automatic && !manual && !reset && override.reason !== 'drop' && Math.abs(beat - this.switchBeat) < AUTO_HOLD_BEATS
+      if (next !== this.pattern && !settling) {
+        this.switchBeat = beat
         this.fromWeights = typepopPatternWeights(this.pattern, this.previousPattern, this.patternBlend, this.fromWeights)
         this.previousPattern = this.pattern; this.pattern = next
         // Automatic changes blend over 400 ms; an explicit selection is immediate, also while paused.
@@ -100,7 +108,7 @@ export class TypepopPerformance {
     }
     if (this.lastBeat !== null && this.safety > 0 && (active || idle)) {
       this.phase += Math.max(0, Math.min(1, beat - this.lastBeat)) * (active ? 1 : .5)
-      this.patternBlend = Math.min(1, this.patternBlend + delta * 2.5); if (this.patternBlend === 1) this.fromWeights = undefined
+      this.patternBlend = Math.min(1, this.patternBlend + delta * (automatic ? .8 : 2.5)); if (this.patternBlend === 1) this.fromWeights = undefined
     }
     this.lastRevision = revision; this.lastAuto = automatic; this.lastSavedChange = savedChange; this.lastSavedTrigger = trigger
     this.identity = identity; this.lastTime = time; this.lastBeat = beat; this.lastPattern = authored; this.wasPlaying = active

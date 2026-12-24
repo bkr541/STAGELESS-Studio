@@ -59,7 +59,7 @@ export const cinema2TypepopNativeModuleDefinition: Readonly<Cinema2ModuleTypeDef
           try {
             bridge = context.resources.acquire('typepop:scene', 'TypepopThreeScene', gl => new Cinema2ThreeSceneBridge(gl, lib, [{ asset: { id: 'typepop-world', scene: root, animations: [], triangleCount: 0, gpuBytes: 0, metadata: describeCinema2LoadedModel(root) }, node: null, preserveMaterials: true }], {
               hdr: true,
-              modelController: { afterVisibility: true, attach: (r, user) => { if (user) scene?.attachModel(r); else scene = new TypepopScene(lib, r) }, detach: r => scene?.detachModel(r), beforeDraw: () => scene?.apply(performance), dispose: () => scene?.dispose() },
+              modelController: { afterVisibility: true, attach: (r, user) => { if (user) scene?.attachModel(r); else scene = new TypepopScene(lib, r) }, detach: r => scene?.detachModel(r), beforeDraw: (_quality, camera) => scene?.apply(performance, camera), dispose: () => scene?.dispose() },
             }), value => { value.dispose(); slot?.dispose(); slot = null; releaseLogo() })
             slot = new Cinema2UserModelSlot(lib, asset => bridge?.replaceUserModel(asset ? { asset, node: null, preserveMaterials: true, userModel: true } : null), undefined, undefined, defaultAsset)
             selectModel()

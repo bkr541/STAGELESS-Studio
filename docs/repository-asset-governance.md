@@ -26,6 +26,18 @@ Run from a Git checkout using Node 22.12+ and Git. No extra npm package is neede
 - `npm run audit:assets` reports tracked working-tree sizes, largest assets, SHA-256 duplicate groups, categories and policy violations. `--json` emits machine-readable results; `--check` exits nonzero on policy violations or budget excess. Duplicate candidates are advisory, not deletion instructions. The policy budget is 704 MiB uncompressed, with an explicit legacy path allowlist. CI checks new violations and runs tooling tests.
 - `npm run test:asset-governance` validates export selection, deterministic ZIP bytes and optional source configuration without app dependencies.
 
+### Moka letter outlines (commercial licence required)
+
+The `moka` glyphs in `cinema2/modules/monument/MonumentFonts.generated.json` are outlines of **Moka Regular 1.000**, © 2026 Funtype Co. They appear as **Moka**
+in the Source tab's Font drop-downs (Typed Text, MONUMENT, OPENDECKS Relief and AFTERBURN).
+
+- The free download is **personal use only**. On 2026-12-24 the owner stated that they hold a commercial licence. The licence itself is not in the repository and
+  has not been checked: keep the receipt, and confirm it covers embedding the outlines in a distributed app. Without one, remove the font before a release.
+  Commercial licences: https://funtypefonts.com.
+- The `.ttf` is not committed. Keep it at `.asset-sources/moka/MokaRegular.ttf` (SHA-256 `bff1d3b470c4829b1da8f2dd6c330c72968549ce5eeb7679b777eb45d302cbb8`)
+  for `scripts/generate-monument-fonts.py`; without it the script carries the generated outlines over unchanged.
+- The face is all capitals (lowercase draws the same) and has no accented letters; those show as `?`.
+
 ### Bundled brand font revision
 
 The Studio and public email copies of `STAGELESS_Modular-ExtraLight-Updated.ttf` contain the supplied `STAGELESS_Modular-ExtraLight-Final.ttf` revision (2026-11-30). Existing filenames remain stable for CSS and email-template consumers. Keep these two runtime copies byte-identical and retain the existing Inter/OFL attribution. The shared page-header title role uses the font's native 200 weight with font synthesis disabled; its existing title stroke remains defined in `src/styles/typography.css`.

@@ -15,7 +15,7 @@ export const CINEMA2_OPENDECKS_TEXT_WINDOW = Object.freeze({
 })
 export const CINEMA2_OPENDECKS_TEXT_MAX_CHARACTERS = 24
 export const CINEMA2_OPENDECKS_DEFAULT_TEXT = 'DVYDRM'
-export const CINEMA2_OPENDECKS_FONTS = Object.freeze(['anton', 'stageless'] as const)
+export const CINEMA2_OPENDECKS_FONTS = Object.freeze(['anton', 'stageless', 'moka'] as const)
 export type OpendecksFont = typeof CINEMA2_OPENDECKS_FONTS[number]
 /** Name of the stand-in mesh in the GLB whose geometry the typed letters replace. */
 export const CINEMA2_OPENDECKS_TEXT_PART = 'text'
@@ -41,7 +41,7 @@ export function normalizeOpendecksText(value: unknown): string {
   // eslint-disable-next-line no-control-regex
   return Array.from(raw.replace(/[\u0000-\u001f\u007f]/g, ' ')).slice(0, CINEMA2_OPENDECKS_TEXT_MAX_CHARACTERS).join('').trim()
 }
-export const normalizeOpendecksFont = (value: unknown): OpendecksFont => value === 'stageless' ? 'stageless' : 'anton'
+export const normalizeOpendecksFont = (value: unknown): OpendecksFont => CINEMA2_OPENDECKS_FONTS.find(font => font === value) ?? 'anton'
 const sameText = (a: OpendecksText, b: OpendecksText) => a.text === b.text && a.font === b.font
 
 /**

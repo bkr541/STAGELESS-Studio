@@ -5,6 +5,8 @@ import type { TypepopCell } from './TypepopLayout'
 const TAU = Math.PI * 2
 /** Choreography delivers each channel scaled by Music Reactivity (default .8). */
 const DRIVE_GAIN = 1.25
+/** The hero's furthest draw back; blocks round it are held behind this. */
+const HERO_NEAREST_WALL = .35
 
 export interface TypepopDrive {
   low: number; mid: number; top: number; energy: number; build: number
@@ -21,6 +23,8 @@ export interface TypepopBlock {
   push: number
   /** Face, rim and side-circuit light, and how far colour moves to the accent. */
   face: number; edge: number; side: number; hot: number
+  /** Size pulse of the middle word or model, about the centre of the wall. 1 for wall blocks. */
+  swell: number
 }
 
 export function typepopDrive(response: Readonly<Record<string, number>>, weights: readonly number[], beat: number, letters: number, listening: boolean): TypepopDrive {
@@ -88,15 +92,17 @@ export function typepopBlock(cell: TypepopCell, d: TypepopDrive, out: TypepopBlo
   const edge = clamp01(.06 + program * .55 + hit * .7 + build * .4 + d.energy * .12 + glitter * .8)
   const side = clamp01(d.low * .25 + program * .5 + build * .6 + d.drop * .8 + d.top * .2 + idle * .3)
   if (cell.hero) {
-    // The hero is always lit and always proud of the wall, and answers the low end.
-    push = cell.rest + drift * .08 + program * .1 + kick * .15 + d.kick * .22 + d.low * .12 + d.drop * .3
+    // The hero runs the same pattern as the wall, both ways: each letter (or the model) drives out and draws back. It never sinks behind its neighbours.
+    const stroke = cell.rest - .45 + drift * .22 + program * .95 + kick * .35 + d.kick * .45 + d.low * .3 + snare * .35 + build * .4 + d.drop * .6
+    push = Math.max(HERO_NEAREST_WALL, stroke)
     face = clamp01(.7 + d.energy * .12 + Math.max(d.kick, d.snare, d.drop) * .25 + program * .08)
   } else if (cell.guard) {
     push = Math.min(push, .1)
     face *= .4
   }
-  out.push = Math.max(-1.6, Math.min(2.2, push))
+  out.push = Math.max(-1.6, Math.min(cell.hero ? 2.4 : 2.2, push))
   out.face = face; out.edge = edge; out.side = side
+  out.swell = cell.hero ? 1 + d.kick * .055 + d.low * .025 + d.drop * .05 + program * .015 : 1
   out.hot = clamp01(Math.max(snare, d.drop, phrase * .8, program > .85 && !cell.hero ? .7 : 0))
   return out
 }

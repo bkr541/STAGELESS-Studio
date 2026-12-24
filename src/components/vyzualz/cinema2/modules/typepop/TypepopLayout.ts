@@ -10,6 +10,8 @@ export interface TypepopCell {
   u: number; v: number
   /** Resting depth in local units: every block stands at its own, which is what shows the long sides. */
   rest: number
+  /** Forward step in world units of the curved outer wall; zero everywhere the Head On view can see. */
+  lift: number
   /** Extra size of this block (the hero model stands larger than its tiles). */
   size: number
   column: number; row: number
@@ -27,12 +29,17 @@ export interface TypepopLayout {
   letters: number
 }
 
-/** The framed wall in world units; wide enough for every camera view. */
+/** The framed wall in world units: what the patterns are measured across. */
 const HALF_WIDTH = 19, HALF_HEIGHT = 14
+/** The wall as built. It runs past the frame so the angled camera views never see beyond its edge. */
+const BUILD_HALF_WIDTH = 29, BUILD_HALF_HEIGHT = 17
+/** Outside this, the wall curves toward the lens and catches the glancing sight lines of the side, floor and overhead views. */
+const FLAT_HALF_WIDTH = 15.5, FLAT_HALF_HEIGHT = 9.5
+const liftOf = (worldX: number, worldY: number) => .08 * Math.max(0, Math.abs(worldX) - FLAT_HALF_WIDTH) ** 2 + .12 * Math.max(0, Math.abs(worldY) - FLAT_HALF_HEIGHT) ** 2
 const LINE_HEIGHT = 1.1, LETTER_GAP = .035, WORD_GAP = .12, SPACE = .42
 /** How much each letter outline is thickened on every side, giving the heavy display weight. */
 export const TYPEPOP_OUTSET = .045
-export const TYPEPOP_MAX_CELLS = 900
+export const TYPEPOP_MAX_CELLS = 1500
 /** Visible width and height per unit of distance, at 16:9. */
 const SPAN_Y = 2 * Math.tan(TYPEPOP_FOV * Math.PI / 360), SPAN_X = SPAN_Y * 16 / 9
 
@@ -69,7 +76,7 @@ export function typepopTextLayout(lines: readonly string[], measure: (character:
   if (!rows.length) return { cells: [], scale: 1, letters: 0 }
   const widest = Math.max(...rows.map(row => row.width)), tall = rows.length * LINE_HEIGHT
   const scale = Math.max(1, Math.min(2.4, fitHero(widest, .47, SPAN_X), fitHero(tall, .47, SPAN_Y))) * letterSize
-  const extentX = HALF_WIDTH / scale, extentY = HALF_HEIGHT / scale, top = (rows.length - 1) * LINE_HEIGHT / 2
+  const frameX = HALF_WIDTH / scale, frameY = HALF_HEIGHT / scale, extentX = BUILD_HALF_WIDTH / scale, extentY = BUILD_HALF_HEIGHT / scale, top = (rows.length - 1) * LINE_HEIGHT / 2
   const firstLetter = rows.map((_, i) => rows.slice(0, i).reduce((sum, row) => sum + row.glyphs.filter(g => g.character.trim()).length, 0))
   const cells: TypepopCell[] = []
   for (let r = Math.ceil((top - extentY) / LINE_HEIGHT); r <= Math.floor((top + extentY) / LINE_HEIGHT); r++) {
@@ -86,7 +93,7 @@ export function typepopTextLayout(lines: readonly string[], measure: (character:
           const guard = !hero && r >= -1 && r <= rows.length && Math.abs(centreX) < widest / 2 + 1
           const seed = seedOf(centreX, centreY), rest = restOf(centreX * scale, centreY * scale, seed)
           cells.push({
-            shape: glyph.character, x: left + glyph.offset, y: centreY - .5, u: centreX / extentX, v: centreY / extentY,
+            shape: glyph.character, x: left + glyph.offset, y: centreY - .5, u: centreX / frameX, v: centreY / frameY, lift: liftOf(centreX * scale, centreY * scale),
             rest: hero ? TYPEPOP_HERO_PUSH : guard ? Math.min(rest, -.25) : rest, size: 1, column: Math.round(centreX / .9), row: r, letter, hero, guard, seed,
           })
         }
@@ -101,12 +108,12 @@ export function typepopTextLayout(lines: readonly string[], measure: (character:
 export function typepopModelLayout(aspect: number, letterSize = 1): TypepopLayout {
   const width = Math.max(.35, Math.min(2.8, Number.isFinite(aspect) && aspect > 0 ? aspect : 1))
   const scale = Math.max(2, Math.min(2.9, 3.4 / width)) * letterSize
-  const extentX = HALF_WIDTH / scale, extentY = HALF_HEIGHT / scale
+  const frameX = HALF_WIDTH / scale, frameY = HALF_HEIGHT / scale, extentX = BUILD_HALF_WIDTH / scale, extentY = BUILD_HALF_HEIGHT / scale
   // The hero fills about half the frame's height, or half its width for a wide logo.
   const distance = TYPEPOP_DISTANCE - TYPEPOP_HERO_PUSH * scale
   const heroSize = Math.max(1.4, Math.min(SPAN_Y * .5 * distance / scale, SPAN_X * .48 * distance / (scale * width)))
   const stepX = width + .08, stepY = 1.09
-  const cells: TypepopCell[] = [{ shape: 'model', x: 0, y: 0, u: 0, v: 0, rest: TYPEPOP_HERO_PUSH, size: heroSize, column: 0, row: 0, letter: 0, hero: true, guard: false, seed: .5 }]
+  const cells: TypepopCell[] = [{ shape: 'model', x: 0, y: 0, u: 0, v: 0, rest: TYPEPOP_HERO_PUSH, lift: 0, size: heroSize, column: 0, row: 0, letter: 0, hero: true, guard: false, seed: .5 }]
   for (let row = -Math.ceil(extentY / stepY); row <= Math.ceil(extentY / stepY); row++) {
     for (let column = -Math.ceil(extentX / stepX); column <= Math.ceil(extentX / stepX); column++) {
       // Rows are offset like brickwork, so tiles never line up into blank seams.
@@ -115,7 +122,7 @@ export function typepopModelLayout(aspect: number, letterSize = 1): TypepopLayou
       // Tiles behind and beside the hero sink, so it stands clear of the wall.
       const guard = Math.abs(x) < (heroSize * width) / 2 + stepX && Math.abs(y) < heroSize / 2 + stepY
       const seed = seedOf(x, y), rest = restOf(x * scale, y * scale, seed)
-      cells.push({ shape: 'model', x, y, u: x / extentX, v: y / extentY, rest: guard ? Math.min(rest, -.7) : rest, size: 1, column, row, letter: mod(column + row, 4), hero: false, guard, seed })
+      cells.push({ shape: 'model', x, y, u: x / frameX, v: y / frameY, lift: liftOf(x * scale, y * scale), rest: guard ? Math.min(rest, -.7) : rest, size: 1, column, row, letter: mod(column + row, 4), hero: false, guard, seed })
     }
   }
   return { cells: bounded(cells), scale, letters: 4 }

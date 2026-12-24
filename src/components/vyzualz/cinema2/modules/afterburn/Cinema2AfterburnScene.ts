@@ -3,7 +3,7 @@ import type * as OT from 'opentype.js'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import type { Cinema2RenderQualityLevel } from '../../contracts/Cinema2NativePresetManifest'
 import { applyAfterburnMaterial, type AfterburnUniforms } from './Cinema2AfterburnMaterial'
-import { AFTERBURN_CAP_HEIGHT, AFTERBURN_FLOOR_Y as FLOOR, anton, resolveAfterburnLayout, type AfterburnFont, type Commands, type AfterburnGlyph } from './Cinema2AfterburnTypography'
+import { AFTERBURN_CAP_HEIGHT, AFTERBURN_FLOOR_Y as FLOOR, anton, moka, readAfterburnFont, resolveAfterburnLayout, type Commands, type AfterburnGlyph } from './Cinema2AfterburnTypography'
 import { Cinema2AfterburnPerformance } from './Cinema2AfterburnPerformance'
 import fontMetrics from './Cinema2AfterburnMetrics.generated.json'
 import { Cinema2AfterburnForge, geometryBytes } from './Cinema2AfterburnForge'
@@ -67,8 +67,9 @@ export class Cinema2AfterburnScene {
   private shapes(key:string) {
     const {THREE}=this.library, split=key.indexOf(':'), font=key.slice(0,split), character=key.slice(split+1)
     const path=new THREE.ShapePath()
-    if(font==='anton') {
-      const commands:Commands=anton[character]?.commands ?? anton['?']!.commands
+    if(font==='anton' || font==='moka') {
+      const glyphs=font==='moka'?moka:anton
+      const commands:Commands=glyphs[character]?.commands ?? glyphs['?']!.commands
       for(const c of commands) {
         const a=c.slice(1) as number[], command=String(c[0]).toUpperCase()
         if(command==='M')path.moveTo(a[0]!,a[1]!)
@@ -97,7 +98,7 @@ export class Cinema2AfterburnScene {
     });return shapes
   }
   private sync(p:Cinema2AfterburnPerformance,quality:Cinema2RenderQualityLevel) {
-    const settings={text:typeof p.value('text')==='string'?p.value('text') as string:'AFTERBURN',font:(p.value('font')==='anton'?'anton':'progress') as AfterburnFont,
+    const settings={text:typeof p.value('text')==='string'?p.value('text') as string:'AFTERBURN',font:readAfterburnFont(p.value('font')),
       tracking:p.n('tracking',.02,-.15,.5),spacing:p.n('wordSpacing',.84,.55,1.2),size:p.n('glyphScale',.85,.35,1.5),layout:p.value('layout')}
     // Dense distressed contours keep all characters at lower tessellation for long text.
     const count=Array.from(settings.text).filter(c=>c.trim()).length

@@ -15,8 +15,9 @@ import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary'
  */
 export const CINEMA2_TYPED_MODEL_MAX_LINES = 2
 export const CINEMA2_TYPED_MODEL_MAX_CHARACTERS = 24
-export const CINEMA2_TYPED_MODEL_FONTS = Object.freeze(['anton', 'stageless'] as const)
+export const CINEMA2_TYPED_MODEL_FONTS = Object.freeze(['anton', 'stageless', 'moka'] as const)
 export type Cinema2TypedModelFont = typeof CINEMA2_TYPED_MODEL_FONTS[number]
+const FONT_LABELS: Readonly<Record<Cinema2TypedModelFont, string>> = Object.freeze({ anton: 'Anton', stageless: 'STAGELESS', moka: 'Moka' })
 export const CINEMA2_TYPED_MODEL_DEFAULT_TEXT = 'DVYDRM'
 
 /**
@@ -42,7 +43,7 @@ export function createCinema2TypedModelParameters(
     { ...base, id: id('contentType'), label: 'Content', type: 'enum', defaultValue: 'model', exposure: 'hidden', order: 0, options: [{ value: 'model', label: 'Model' }, { value: 'text', label: 'Typed Text' }], description: 'Which content is on stage: the model or the typed text. The other stays saved.' },
     line('text', 'Line 1', CINEMA2_TYPED_MODEL_DEFAULT_TEXT, 0),
     line('line2', 'Line 2', '', 1),
-    { ...base, id: id('font'), label: 'Font', type: 'enum', defaultValue: 'anton', order: 2, metadata: { sourceInput: 'font' }, visibleWhen: typed, options: CINEMA2_TYPED_MODEL_FONTS.map(value => ({ value, label: value === 'anton' ? 'Anton' : 'STAGELESS' })), description: 'The bundled letter outlines used for typed text.' },
+    { ...base, id: id('font'), label: 'Font', type: 'enum', defaultValue: 'anton', order: 2, metadata: { sourceInput: 'font' }, visibleWhen: typed, options: CINEMA2_TYPED_MODEL_FONTS.map(value => ({ value, label: FONT_LABELS[value] })), description: 'The bundled letter outlines used for typed text.' },
   ]
 }
 
@@ -64,7 +65,8 @@ export function readCinema2TypedModelContent(parameters: Pick<Cinema2ModuleParam
   const lines = [normalizeCinema2TypedLine(parameters.get('text')), normalizeCinema2TypedLine(parameters.get('line2'))]
   // A second line with no first line moves up; trailing blank lines are dropped, so a single typed line is centred.
   const used = lines.filter(Boolean)
-  const font: Cinema2TypedModelFont = parameters.get('font') === 'stageless' ? 'stageless' : 'anton'
+  const saved = parameters.get('font')
+  const font = CINEMA2_TYPED_MODEL_FONTS.find(value => value === saved) ?? 'anton'
   return { kind: 'text', lines: used, font, key: `text:${font}:${used.join('\n')}` }
 }
 

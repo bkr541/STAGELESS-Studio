@@ -1,5 +1,7 @@
 """Generate bounded local glyph outlines for MONUMENT. No runtime font downloads.
 Anton is OFL (scripts/cinema2-assets/sources/anton/OFL.txt); STAGELESS is repo branding.
+Moka is (c) Funtype Co. and needs a commercial licence, so its font file is not committed: keep it at the ignored path below.
+Without it the Moka outlines already generated are carried over unchanged.
 Run from repository root with Python fonttools installed.
 """
 import json
@@ -19,8 +21,11 @@ class Outline(BasePen):
     def _closePath(self): self.emit('z')
     def _endPath(self): self.emit('z')
 
+OUTPUT=Path('src/components/vyzualz/cinema2/modules/monument/MonumentFonts.generated.json')
 fonts={}
-for name,path in [('anton','scripts/cinema2-assets/sources/anton/Anton-Regular.ttf'),('stageless','src/assets/fonts/STAGELESS_Sans-Bold.otf')]:
+for name,path in [('anton','scripts/cinema2-assets/sources/anton/Anton-Regular.ttf'),('stageless','src/assets/fonts/STAGELESS_Sans-Bold.otf'),('moka','.asset-sources/moka/MokaRegular.ttf')]:
+    if name=='moka' and not Path(path).exists():
+        fonts[name]=json.loads(OUTPUT.read_text())[name]; continue
     font=TTFont(path); glyphs=font.getGlyphSet(); cmap=font.getBestCmap(); units=font['head'].unitsPerEm
     pen=AreaPen(glyphs); glyphs[cmap[ord('H')]].draw(pen)
     data={}
@@ -29,4 +34,4 @@ for name,path in [('anton','scripts/cinema2-assets/sources/anton/Anton-Regular.t
         glyph=glyphs[cmap[cp]]; outline=Outline(glyphs,units); glyph.draw(outline)
         data[chr(cp)]={'advance':round(glyph.width/units,5),'commands':outline.commands}
     fonts[name]={'ccw':pen.value>0,'glyphs':data}
-Path('src/components/vyzualz/cinema2/modules/monument/MonumentFonts.generated.json').write_text(json.dumps(fonts,separators=(',',':'),ensure_ascii=True)+'\n')
+OUTPUT.write_text(json.dumps(fonts,separators=(',',':'),ensure_ascii=True)+'\n')

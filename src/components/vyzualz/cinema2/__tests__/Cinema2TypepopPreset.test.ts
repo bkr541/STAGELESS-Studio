@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { validateCinema2PresetAuthoringConventions } from '../presets/Cinema2PresetAuthoring'
 import { validMusicalAuthoring } from '../choreography/musical/MusicalChoreography'
 import { Cinema2ParameterState } from '../parameters/Cinema2ParameterState'
+import { CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS } from '../presets/Cinema2FirstPartyPresetCatalog'
 import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { typepopBlock, typepopDrive, type TypepopBlock } from '../modules/typepop/TypepopChoreography'
-import { TYPEPOP_PATTERNS, typepopPatternWeights, type TypepopPattern } from '../modules/typepop/TypepopDomain'
+import { TYPEPOP_PATTERNS, TYPEPOP_VIEW_KEYS, TYPEPOP_VIEWS, typepopPatternWeights, type TypepopPattern } from '../modules/typepop/TypepopDomain'
 import { TYPEPOP_MAX_CELLS, typepopModelLayout, typepopTextLayout } from '../modules/typepop/TypepopLayout'
 import { TYPEPOP_MUSICAL_AUTHORING } from '../modules/typepop/TypepopMusicalAuthoring'
 import { TypepopPerformance } from '../modules/typepop/TypepopPerformance'
@@ -14,7 +15,7 @@ import { typepopSilhouette } from '../modules/typepop/TypepopSilhouette'
 import { CINEMA2_TYPEPOP_PRESET_MANIFEST } from '../presets/Cinema2TypepopPreset'
 
 const measure = () => ({ offset: 0, width: .8 })
-const block = (): TypepopBlock => ({ push: 0, face: 0, edge: 0, side: 0, hot: 0 })
+const block = (): TypepopBlock => ({ push: 0, face: 0, edge: 0, side: 0, hot: 0, swell: 1 })
 const library = { THREE } as never
 
 /** A performance with fixed parameters and channels, without the audio pipeline. */
@@ -84,6 +85,52 @@ describe('TYPEPOP preset', () => {
     }
   })
 
+  it('looks at the word from five clearly different directions', () => {
+    const directions = TYPEPOP_VIEW_KEYS.map(key => {
+      const { position, target } = TYPEPOP_VIEWS[key]
+      return new THREE.Vector3(...position).sub(new THREE.Vector3(...target)).normalize()
+    })
+    directions.forEach((a, i) => directions.slice(i + 1).forEach(b => expect(a.angleTo(b) * 180 / Math.PI).toBeGreaterThan(30)))
+  })
+
+  it('curves only the wall outside the Head On frame toward the lens', () => {
+    for (const layout of [typepopTextLayout(['TYPE', 'POP'], measure), typepopModelLayout(1)]) {
+      const inside = layout.cells.filter(c => Math.abs(c.x * layout.scale) < 14 && Math.abs(c.y * layout.scale) < 8)
+      expect(inside.length).toBeGreaterThan(0)
+      expect(inside.every(c => c.lift === 0)).toBe(true)
+      expect(Math.max(...layout.cells.map(c => c.lift))).toBeGreaterThan(5)
+    }
+  })
+
+  it('never lets Auto Performance move Block Size, which rebuilds the wall', () => {
+    const shipped = CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS.find(d => d.manifest.id === CINEMA2_TYPEPOP_PRESET_MANIFEST.id)!.manifest
+    const driven = shipped.choreography!.rules!.flatMap(rule => rule.actions.map(action => (action.target as { property?: string }).property))
+    expect(driven).toContain('pop-depth')
+    expect(driven).not.toContain('letter-size')
+    const scene = new TypepopScene(library, new THREE.Group())
+    for (const popDepth of [1, 1.2, .8]) scene.apply(performanceWith({ 'pop-depth': popDepth }))
+    expect(scene.inspect().rebuilds).toBe(1)
+    scene.dispose()
+  })
+
+  it('moves the middle word and model out and back in every pattern, staying in front of the blocks round it', () => {
+    for (const layout of [typepopTextLayout(['TYPE', 'POP'], measure), typepopModelLayout(1)]) for (const { value } of TYPEPOP_PATTERNS) {
+      const hero: number[] = [], guard: number[] = []; let pulse = 1
+      for (let step = 0; step < 64; step++) {
+        const beat = step / 4, kick = Math.max(0, 1 - (step % 4) * .5)
+        const drive = typepopDrive({ kick, bass: .3 + kick * .5, energy: .5, mid: .4 }, typepopPatternWeights(value, value, 1), beat, layout.letters, true)
+        for (const cell of layout.cells) {
+          if (!cell.hero && !cell.guard) continue
+          const out = typepopBlock(cell, drive, block())
+          if (cell.hero) { hero.push(out.push); pulse = Math.max(pulse, out.swell) } else guard.push(out.push)
+        }
+      }
+      expect(Math.max(...hero) - Math.min(...hero), value).toBeGreaterThan(.8)
+      expect(Math.min(...hero), value).toBeGreaterThan(Math.max(...guard))
+      expect(pulse, value).toBeGreaterThan(1.04)
+    }
+  })
+
   it('gives every pattern its own movement', () => {
     const layout = typepopTextLayout(['TYPE', 'POP'], measure)
     const signature = (pattern: TypepopPattern) => {
@@ -129,6 +176,29 @@ describe('TYPEPOP preset', () => {
     expect(scene.inspect().blockCount).not.toBe(first.blockCount)
     scene.dispose()
     expect(root.children).toHaveLength(0)
+  })
+
+  it('keeps the hero letters near one depth when seen from an angle, and leaves them alone head on', () => {
+    const root = new THREE.Group(), scene = new TypepopScene(library, root), matrix = new THREE.Matrix4()
+    const heroDepths = () => {
+      const depths: number[] = []
+      root.traverse(object => {
+        if (!(object instanceof THREE.InstancedMesh)) return
+        const seed = object.geometry.getAttribute('aSeed')
+        for (let i = 0; i < object.count; i++) if (seed.getY(i) === 1) { object.getMatrixAt(i, matrix); depths.push(matrix.elements[14]!) }
+      })
+      return depths
+    }
+    const spread = (values: number[]) => Math.max(...values) - Math.min(...values)
+    const performance = performanceWith({}, { kick: 1, bass: 1 })
+    scene.apply(performance)
+    const free = heroDepths()
+    scene.apply(performance, { position: [0, 0, 13], target: [0, 0, 0] })
+    expect(heroDepths()).toEqual(free)
+    scene.apply(performance, { position: [-8.4, .8, 10.8], target: [.4, 0, .8] })
+    expect(spread(free)).toBeGreaterThan(0)
+    expect(spread(heroDepths())).toBeLessThan(spread(free) * .25)
+    scene.dispose()
   })
 
   it('stands the user model front-on in relief over a wall cut to its outline', () => {

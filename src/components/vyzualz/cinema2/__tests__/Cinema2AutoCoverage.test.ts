@@ -133,6 +133,7 @@ describe('what Auto Performance does not move, and why', () => {
       redline: ['Reactivity (authority)'],
       graviton: ['Camera Amount (unbound)', 'Letter Scale (exempt)', 'Letter Spacing (exempt)', 'Music Reactivity (exempt)', 'Shard Count (structural)', 'Word Spacing (exempt)'],
       afterburn: ['Bevel Width (exempt)', 'Camera Amount (unbound)', 'Letter Scale (exempt)', 'Letter Spacing (exempt)', 'Metal Thickness (exempt)', 'Music Reactivity (exempt)', 'Word Spacing (exempt)'],
+      typepop: ['Block Size (exempt)'],
       'word-salad': ['Letter Spacing (exempt)', 'Line Spacing (exempt)', 'Music Reactivity (exempt)', 'Repeat Count (structural)', 'Size (exempt)', 'Text Scale (exempt)'],
       'user-model-dust': [...USER_MODEL_LEFT, 'Particle Density (exempt)'].sort(),
       'user-model-hologram': USER_MODEL_LEFT,
