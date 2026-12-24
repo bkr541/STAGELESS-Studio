@@ -5,6 +5,7 @@ import { Cinema2MainframePatternController, createCinema2MainframePatternCycle }
 import { Cinema2PatternAutoPerformance } from '../mainframe/Cinema2PatternAutoPerformance'
 import type { Cinema2ModuleParameterReadFacet, Cinema2ModuleUpdateContext } from '../Cinema2ModuleContracts'
 import { LIL_BOY_PATTERNS, lilBoyPatternWeights, lilBoyProgram, type LilBoyPattern } from './LilBoyPatterns'
+import { LIL_BOY_TAUNTS, lilBoyTauntBlend, lilBoyTauntTime, type LilBoyTaunt } from './LilBoyTaunt'
 import { LIL_BOY_PALETTE, lilBoyPose, type LilBoyColor, type LilBoyPose } from './LilBoyDomain'
 
 export class LilBoyPerformance {
@@ -25,6 +26,12 @@ export class LilBoyPerformance {
   get safety(){const value=this.text('motion-safety','full');return value==='lockoff'?0:value==='reduced'?.65:1}
   get weights(){return lilBoyPatternWeights(this.pattern,this.previousPattern,this.patternBlend,this.fromWeights)}
   get program(){return lilBoyProgram(this.weights)}
+  /** Phase at which each pattern last took over; its taunts are timed from there. */
+  private readonly since=new Map<LilBoyPattern,number>()
+  /** The close-up LIL BOY is performing right now. Lock Off has none. */
+  get taunt():LilBoyTaunt{return lilBoyTauntBlend(this.safety===0?[]:this.weights,this.phase,pattern=>this.since.get(pattern)??0)}
+  /** True while it is at or heading for the lens, when every ray holds fire. */
+  get taunting(){const t=this.taunt;return t.approach>.02||t.duck>.02}
   get musicActive(){return this.wasPlaying}
   musicPresent=false
   time=0
@@ -43,7 +50,7 @@ export class LilBoyPerformance {
     this.performing=active
     const delta=Math.min(.1,Math.max(0,frame.deltaTimeSec))
     const reset=identity!==this.identity||(this.lastTime!=null&&(time<this.lastTime-.035||time-this.lastTime>Math.max(1,frame.deltaTimeSec*6)))
-    if(reset){this.epoch++;this.clock.reset();this.resolver.reset();this.controller.reset();this.auto.reset();this.lastBeat=null;this.phase=0;this.time=0;this.routePhase=0;this.suppressEvent=null;this.patternBlend=1;this.fromWeights=undefined}
+    if(reset){this.epoch++;this.clock.reset();this.resolver.reset();this.controller.reset();this.auto.reset();this.lastBeat=null;this.phase=0;this.time=0;this.routePhase=0;this.suppressEvent=null;this.patternBlend=1;this.fromWeights=undefined;this.since.clear()}
     const timingFrame={...frame,deltaTimeSec:active?delta:0,...(frame.transport?{transport:{...frame.transport,animationActive:active}}:{})}
     const beat=this.clock.update(timingFrame,parameters.get('bpm-sync')!==false&&frame.transport?.bpmSync!==false,100).beats
     const authored=LIL_BOY_PATTERNS.find(p=>p.value===parameters.get('pattern'))?.value??'patrol'
@@ -69,10 +76,12 @@ export class LilBoyPerformance {
       this.basePattern=this.controller.update({authoredPattern:authored,patternChange:controls.patternChange,trigger:controls.trigger,absoluteBeat:beat,reset,reselect:changed,triggerEventId:event}).activePattern
       const override=this.auto.update({enabled:automatic,absoluteBeat:beat,buildCharge:silence?0:this.n('build',0),dropEventId:drop,patternEdited:changed,reset,mood:frame.mood,deltaTimeSec:delta,basePattern:this.basePattern,patternChange:controls.patternChange,seed:identity})
       const next=override.pattern??this.basePattern
+      // A drop during Redline sends it charging again, unless a charge is already under way.
+      if(drop&&next===this.pattern&&LIL_BOY_TAUNTS[next]?.first===0&&lilBoyTauntTime(next,this.phase,this.since.get(next)??0)===null)this.since.set(next,this.phase)
       if(changed&&next===this.pattern){this.patternBlend=1;this.fromWeights=undefined}
       if(next!==this.pattern){
         this.fromWeights=lilBoyPatternWeights(this.pattern,this.previousPattern,this.patternBlend,this.fromWeights)
-        this.previousPattern=this.pattern;this.pattern=next
+        this.previousPattern=this.pattern;this.pattern=next;this.since.set(next,this.phase)
         // Automatic changes catch up over 400 ms; explicit manual selection is immediate.
         // While paused, an explicit user edit still previews the selected program immediately.
         this.patternBlend=reset||changed||(!active)||this.safety===0?1:0

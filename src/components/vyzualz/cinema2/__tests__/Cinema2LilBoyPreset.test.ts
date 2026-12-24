@@ -7,6 +7,7 @@ import { LilBoyPerformance } from '../modules/lilBoy/LilBoyPerformance'
 import { lilBoyClearanceTarget } from '../modules/lilBoy/LilBoyClearance'
 import { lilBoySentinelAttack } from '../modules/lilBoy/LilBoySentinelLasers'
 import { LilBoyScene } from '../modules/lilBoy/LilBoyScene'
+import { LIL_BOY_TAUNTS, lilBoyTaunt, lilBoyTauntTime } from '../modules/lilBoy/LilBoyTaunt'
 import { CINEMA2_LIL_BOY_PRESET_MANIFEST as manifest } from '../presets/Cinema2LilBoyPreset'
 import { CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS } from '../presets/Cinema2FirstPartyPresetCatalog'
 import { validateCinema2PresetAuthoringConventions } from '../presets/Cinema2PresetAuthoring'
@@ -119,11 +120,14 @@ describe('LIL BOY preset', () => {
     performance.performing=true;performance.phase = .45; scene.apply(performance, 'high', { position: [1, 2, 8] })
     const camera = scene.inspect().lasers[0]!
     expect(camera.firing && camera.camera).toBe(true)
-    expect(camera.target[0]).toBeCloseTo(1.18); expect(camera.target[1]).toBeCloseTo(1.91); expect(camera.target[2]).toBeCloseTo(6.9)
-    const actor = root.getObjectByName('lil-boy-sentinel-body')!, origin = actor.localToWorld(new THREE.Vector3(0, 0, .46))
-    expect(camera.origin).toEqual(origin.toArray())
+    // Rays are reported in the formation's own space, which has turned to face the camera at [1, 2, 8].
+    expect(camera.target[0]).toBeCloseTo(.18); expect(camera.target[1]).toBeCloseTo(1.91); expect(camera.target[2]).toBeCloseTo(Math.hypot(1, 8) - 1.1)
+    const formation = root.getObjectByName('lil-boy-formation')!
+    formation.updateWorldMatrix(true, true)
+    const actor = root.getObjectByName('lil-boy-sentinel-body')!, origin = formation.worldToLocal(actor.localToWorld(new THREE.Vector3(0, 0, .46)))
+    origin.toArray().forEach((value, i) => expect(camera.origin[i]).toBeCloseTo(value))
     const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(actor.getWorldQuaternion(new THREE.Quaternion()))
-    const towardTarget = new THREE.Vector3().fromArray(camera.target).sub(actor.getWorldPosition(new THREE.Vector3())).normalize()
+    const towardTarget = formation.localToWorld(new THREE.Vector3().fromArray(camera.target)).sub(actor.getWorldPosition(new THREE.Vector3())).normalize()
     expect(forward.dot(towardTarget)).toBeGreaterThan(.999)
     const aimed = actor.quaternion.clone()
     performance.phase = 2.45; scene.apply(performance, 'high')
@@ -243,6 +247,116 @@ describe('LIL BOY preset', () => {
 
 })
 
+
+describe('LIL BOY war bay and eye contact', () => {
+  it('encloses the camera on every side, out to its furthest reach', () => {
+    const root = new THREE.Group(), scene = new LilBoyScene(library, root), performance = new LilBoyPerformance()
+    scene.apply(performance, 'high'); root.updateMatrixWorld(true)
+    const bay = root.getObjectByName('lil-boy-war-bay')!, ray = new THREE.Raycaster()
+    for (const from of [[0, 0, 9.2], [14, 8, 0], [-9.9, -1.2, -9.9]] as const) {
+      for (let yaw = 0; yaw < 24; yaw++) for (const pitch of [-80, -30, -8, 0, 8, 30, 80]) {
+        const a = (yaw + .37) * Math.PI / 12, b = pitch * Math.PI / 180
+        ray.set(new THREE.Vector3(...from), new THREE.Vector3(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)))
+        expect(ray.intersectObject(bay, true).length, `${from} ${yaw} ${pitch}`).toBeGreaterThan(0)
+      }
+    }
+    scene.dispose(); expect(root.children).toHaveLength(0)
+  })
+
+  it('turns the whole formation to watch an orbiting camera, never trailing by more than 35 degrees', () => {
+    const root = new THREE.Group(), scene = new LilBoyScene(library, root), performance = new LilBoyPerformance()
+    const at = (degrees: number) => ({ position: [Math.sin(degrees * Math.PI / 180) * 9.2, 1.6, Math.cos(degrees * Math.PI / 180) * 9.2] as [number, number, number] })
+    const lag = (degrees: number) => Math.abs(Math.atan2(Math.sin(degrees * Math.PI / 180 - scene.inspect().facing), Math.cos(degrees * Math.PI / 180 - scene.inspect().facing))) * 180 / Math.PI
+    scene.apply(performance, 'high', at(0))
+    const bay = root.getObjectByName('lil-boy-war-bay')!, formation = root.getObjectByName('lil-boy-formation')!
+    let widest = 0
+    for (let i = 1; i <= 750; i++) {
+      performance.time = i / 30
+      scene.apply(performance, 'high', at(i * .48))
+      widest = Math.max(widest, lag(i * .48))
+    }
+    expect(widest).toBeGreaterThan(5); expect(widest).toBeLessThanOrEqual(35)
+    expect(formation.rotation.y).toBe(scene.inspect().facing); expect(bay.rotation.y).toBe(0)
+    const faceLight = root.getObjectByName('lil-boy-face-light') as THREE.PointLight
+    performance.epoch++; scene.apply(performance, 'high', at(0)); expect(faceLight.intensity).toBe(0)
+    performance.epoch++; scene.apply(performance, 'high', at(180)); expect(faceLight.intensity).toBeCloseTo(70)
+    scene.apply(performance, 'high', at(180)); expect(lag(180)).toBeLessThanOrEqual(35.001)
+    const held = scene.inspect().facing
+    scene.apply(performance, 'high', at(180)); expect(scene.inspect().facing).toBeCloseTo(held)
+    performance.epoch++; scene.apply(performance, 'high', at(-90)); expect(lag(-90)).toBeLessThan(.001)
+    vi.spyOn(performance, 'text').mockImplementation((key, fallback) => key === 'motion-safety' ? 'lockoff' : fallback)
+    scene.apply(performance, 'high', at(120)); expect(scene.inspect().facing).toBe(0)
+    scene.dispose()
+  })
+})
+
+describe('LIL BOY taunting close-ups', () => {
+  const position: [number, number, number] = [0, -.4 + 9.2 * Math.sin(10 * Math.PI / 180), 9.2 * Math.cos(10 * Math.PI / 180)]
+  const view = { position, target: [0, -.4, 0] as [number, number, number] }
+  /** Share of a 16:9, 40-degree frame that the character hides, sampled by rays from the lens. */
+  const coverage = (root: THREE.Object3D) => {
+    root.updateMatrixWorld(true)
+    const camera = new THREE.PerspectiveCamera(40, 16 / 9, .1, 70), ray = new THREE.Raycaster()
+    camera.position.set(...position); camera.lookAt(...view.target); camera.updateMatrixWorld()
+    const mech = root.getObjectByName('lil-boy-mech')!
+    let hits = 0
+    for (let x = 0; x < 48; x++) for (let y = 0; y < 27; y++) {
+      ray.setFromCamera(new THREE.Vector2((x + .5) / 24 - 1, (y + .5) / 13.5 - 1), camera)
+      if (ray.intersectObject(mech, true).length) hits++
+    }
+    return hits / (48 * 27)
+  }
+
+  it('gives four patterns their own taunt, every eight bars, and leaves the other four at their station', () => {
+    expect(Object.keys(LIL_BOY_TAUNTS).sort()).toEqual(['lock-on', 'overload', 'patrol', 'redline'])
+    expect(lilBoyTauntTime('patrol', 7.9, 0)).toBeNull(); expect(lilBoyTauntTime('patrol', 9, 0)).toBe(1)
+    expect(lilBoyTauntTime('patrol', 17, 0)).toBeNull(); expect(lilBoyTauntTime('patrol', 41, 0)).toBe(1)
+    expect(lilBoyTauntTime('redline', 16.3, 16.3)).toBe(0)
+    expect(lilBoyTauntTime('siege', 9, 0)).toBeNull()
+    for (const kind of ['stare', 'rush', 'peekaboo', 'headbutt'] as const) {
+      for (const t of [0, 7.999]) expect(lilBoyTaunt(kind, t).approach).toBeLessThan(.001)
+      let previous = lilBoyTaunt(kind, 0)
+      for (let t = .02; t < 8; t += .02) { const next = lilBoyTaunt(kind, t); expect(Math.abs(next.approach - previous.approach)).toBeLessThan(.05); previous = next }
+    }
+  })
+
+  it('fills most of the frame at the peak of each taunt, then goes home', () => {
+    const root = new THREE.Group(), scene = new LilBoyScene(library, root), performance = new LilBoyPerformance()
+    const peaks = [['lock-on', 13], ['redline', 3.5], ['patrol', 12.6], ['overload', 11.15]] as const
+    for (const [pattern, phase] of peaks) {
+      performance.pattern = performance.previousPattern = pattern
+      performance.phase = 0.5; scene.apply(performance, 'high', view)
+      if (pattern !== 'redline') expect(coverage(root), `${pattern} at station`).toBeLessThan(.25)
+      performance.phase = phase; scene.apply(performance, 'high', view)
+      const filled = coverage(root)
+      expect(filled, `${pattern} close up`).toBeGreaterThan(.65)
+      expect(performance.taunting).toBe(true)
+    }
+    // Half way through the peekaboo it has dropped out of sight entirely.
+    performance.pattern = performance.previousPattern = 'patrol'; performance.phase = 10.3; scene.apply(performance, 'high', view)
+    expect(coverage(root)).toBeLessThan(.05)
+    performance.pattern = performance.previousPattern = 'siege'; performance.phase = 13; scene.apply(performance, 'high', view)
+    expect(performance.taunting).toBe(false); expect(coverage(root)).toBeLessThan(.25)
+    scene.dispose()
+  }, 60000)
+
+  it('winks, holds every ray, stays home under Lock Off and travels less under Reduced Motion', () => {
+    const root = new THREE.Group(), scene = new LilBoyScene(library, root), performance = new LilBoyPerformance()
+    performance.performing = true; performance.pattern = performance.previousPattern = 'lock-on'; performance.phase = 13
+    scene.apply(performance, 'high', view)
+    expect(scene.inspect().lasers.every(lane => !lane.firing && !lane.charging)).toBe(true)
+    const lids = root.getObjectByName('lil-boy-mech')!.getObjectsByProperty('name', 'lil-boy-upper-eyelid')
+    expect(lids.map(lid => lid.visible)).toEqual([true, false])
+    const full = scene.inspect().position[2]!
+    let safety = 'reduced'
+    vi.spyOn(performance, 'text').mockImplementation((key, fallback) => key === 'motion-safety' ? safety : fallback)
+    scene.apply(performance, 'high', view)
+    expect(scene.inspect().position[2]!).toBeGreaterThan(1); expect(scene.inspect().position[2]!).toBeLessThan(full - 1)
+    safety = 'lockoff'; scene.apply(performance, 'high', view)
+    scene.inspect().position.forEach(value => expect(value).toBeCloseTo(0)); expect(performance.taunting).toBe(false)
+    scene.dispose()
+  })
+})
 
 describe('LIL BOY spatial and facial performance', () => {
   it('closes real eyelids briefly, tracks with the eyes and holds a neutral face when disabled', () => {

@@ -3,7 +3,7 @@ import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import type { LilBoyPerformance } from './LilBoyPerformance'
 import { LIL_BOY_CAMERA } from './LilBoyDomain'
 
-export type LilBoyWorldCamera = Readonly<{ position: readonly [number, number, number] }>
+export type LilBoyWorldCamera = Readonly<{ position: readonly [number, number, number]; target?: readonly [number, number, number] }>
 const clamp = (x: number) => Math.max(0, Math.min(1, x))
 
 /** Stateless two-beat salvo; both sides reconstruct the same pose after pause/re-entry. */
@@ -94,7 +94,7 @@ export class LilBoySentinelLasers {
     if(!this.main&&cue.barrage>.5&&state.age>1.3&&state.age<1.65){state.progress=(state.age-1.3)/.35;state.fire=Math.max(state.fire,Math.sin(state.progress*Math.PI)*musicWeight*cue.barrage)}
     state.charge=Math.max(state.charge*musicWeight,cue.charge*.6+(r.build??0)*.3)
     state.camera=state.camera||cue.camera>.5
-    if(p.safety===0||!p.performing){state.fire=0;state.charge=0}
+    if(p.safety===0||!p.performing||p.taunting){state.fire=0;state.charge=0}
 
     this.camera.fromArray(camera?.position ?? LIL_BOY_CAMERA.position)
     this.parent.updateWorldMatrix(true, false); this.parent.worldToLocal(this.camera)

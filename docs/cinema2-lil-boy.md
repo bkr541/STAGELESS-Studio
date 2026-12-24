@@ -6,6 +6,50 @@ The geometry is original and procedural: no model or texture assets are shipped.
 
 **Status (2026-12-10): LIL BOY orbit/spatial and facial enhancements implemented for review note `n_mxhgtbdhm5k`; visual review pending.** Eight native combat programs, shared Audio Intelligence choreography, Mood Conductor policy, five pooled laser lanes, camera permissions/safety and standard controls are implemented. The production completion specification and recorded checks below supersede the historical first-pass notes.
 
+## War bay and eye contact · 2026-12-23
+
+**War bay** (`LilBoyWarBay.ts`). The gray backdrop sphere and the floor that stopped at 6.4 m are replaced by a closed
+octagon (wall apothem 17 m, ceiling 11 m; the camera is bounded to ±14 m): armor courses, ledges and corner columns, blast
+doors on four faces and vent stacks on the other four, a gantry ceiling with work lights and a hatch, and floor plating,
+stripes and three octagonal guide rings out to the walls. Parts are instanced round the eight faces. Red channels follow
+the shared response (columns sweep the bay once a bar and hit on kick, ledges on snare, doors on downbeat, vents on highs,
+rings pulse outward) and are owned by Panel Lights and Master Intensity. Wall and armor tint come from Background.
+
+**Watching the viewer.** The character, both sentinels, their pads and every ray form one formation
+(`lil-boy-formation`) that yaws to face the camera while the bay stays fixed. It trails a moving camera (about 20° at the
+default orbit speed), never by more than 35°, holds during pause, snaps on a fresh performance and stays square under
+Lock Off. The head turns up to 17° further and the lenses follow (both owned by Face Motion, so zero still holds a neutral
+face). A face light inside the formation comes up only as it turns away from the fixed key light, so the front view is
+unchanged. Lasers and flight clearance are computed in the formation's own space; `inspect()` reports positions there,
+plus `facing`.
+
+Checked: the LIL BOY unit tests (including enclosure from inside the camera bounds, the facing lag limit and the face
+light), `tsc`, ESLint on the touched files, and GPU renders of front, side, rear and wide manual views. Not checked: the
+real app, real audio, frame rate on lower-end GPUs, the `run-cinema2-lil-boy-*` acceptance scripts. From behind the key
+light the face is still somewhat dimmer than from the front.
+
+## Taunting close-ups · 2026-12-23
+
+Four patterns fly LIL BOY into the lens (`LilBoyTaunt.ts`, pure functions of the shared beat phase):
+
+| Pattern | Taunt | Held coverage of a 16:9 frame |
+|---|---|---|
+| Lock On | Stare-down: slow creep, cocked head, one wink, scowl | 79% |
+| Redline | Rush and chomp: charges at once, bites on each beat | 79% |
+| Patrol | Peekaboo: sinks below the frame, pops up into the lens, winks | 78% |
+| Overload | Headbutt: draws back and knocks twice, shaking the view | 91% at the knock |
+
+A taunt lasts 8 beats and returns every 32. Lock On, Patrol and Overload start 8 beats (rounded to a bar) after the pattern
+takes over; Redline starts immediately and a drop re-arms it when no charge is under way. Coverage is measured by rays from
+the default orbit camera in the unit test. While a taunt runs every ray holds fire, weapon tracking and laser evasion ease
+off, and a face light follows the character, since the fixed key is behind it that close. Reduced Motion shortens the flight
+and drops the shake; Lock Off removes the taunts. There is no separate on/off control. The face gained iris rings, pupils,
+panel seams and rivets, and the brows drop into a scowl.
+
+Checked: unit tests for the schedule, coverage at each peak, dropping out of frame, wink, held rays, Reduced Motion and Lock
+Off; `tsc`, ESLint; GPU renders of the four peaks (two repeated after brightening the close-up light). Not checked: the taunts
+in motion, the real app, real music (including whether bites land on the track's beat), and aspect ratios other than 16:9.
+
 ## Review-note enhancement · 2026-12-10
 
 The scene now defaults to a full **Orbit** camera through the existing shared camera rig. **Front** retains a stationary front view; **Manual** exposes distance, heading and elevation. Camera Amount controls travel rate, with hard zero and Camera Motion OFF preserving the camera hold. Orbit travel remains under the existing audio-permission choreography, BPM Sync, pause and Motion Safety controls.
@@ -22,7 +66,9 @@ Existing revision-1 saved settings remain readable. New camera/expression fields
 |---|---|
 | Domain: palette, camera, the pure pose function | `src/components/vyzualz/cinema2/modules/lilBoy/LilBoyDomain.ts` |
 | Performance: shared beat clock, control reads | `src/components/vyzualz/cinema2/modules/lilBoy/LilBoyPerformance.ts` |
-| Scene: mech, pad and backdrop | `src/components/vyzualz/cinema2/modules/lilBoy/LilBoyScene.ts` |
+| Scene: mech, pad, formation and facing | `src/components/vyzualz/cinema2/modules/lilBoy/LilBoyScene.ts` |
+| War bay | `src/components/vyzualz/cinema2/modules/lilBoy/LilBoyWarBay.ts` |
+| Taunting close-ups | `src/components/vyzualz/cinema2/modules/lilBoy/LilBoyTaunt.ts` |
 | Native module (shared Three bridge) | `src/components/vyzualz/cinema2/modules/Cinema2LilBoyNativeModule.ts` |
 | Preset manifest | `src/components/vyzualz/cinema2/presets/Cinema2LilBoyPreset.ts` |
 | Tests | `src/components/vyzualz/cinema2/__tests__/Cinema2LilBoyPreset.test.ts` |
@@ -38,7 +84,7 @@ Every surface is flat-shaded, so every chamfer shows.
 - **Cap:** a chamfered crown with a band, a top ridge and a small grinning emblem.
 - **Weapons:** a six-barrel spinner (screen left) and a twin octagonal cannon (screen right). Each cannon barrel sits on its own slide so it can recoil.
 - **Collar and thrusters:** a collar with stepped light slots and a centre block, then three thrusters, each a ring, a nozzle and a two-layer flame.
-- **Stage:** a world-space docking floor, concentric inset guides and perimeter beacons around the original hover pads. The neutral hangar backdrop remains behind the complete 3D formation. Rear armor and vent inlays keep the main character readable from behind.
+- **Stage:** a world-space docking floor, concentric inset guides and perimeter beacons around the original hover pads, inside the closed octagon war bay (above). Rear armor and vent inlays stay modelled for the moments the character shows its back.
 
 ## Performance
 

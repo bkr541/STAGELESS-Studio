@@ -62,7 +62,7 @@ const parameters: readonly Cinema2ParameterManifest[] = [
   slider('laser-width', 'Laser Width', 'effects', 'Lasers', 2, 1, .35, 2, 'Thickness of the red beam cores and surrounding light sheaths.'),
   slider('sentinel-lights', 'Sentinel Lights', 'effects', 'Lighting', 5, .75, 0, 1, 'Red cores, perimeter strips, thrusters and landing rings; zero extinguishes their emitters.'),
   slider('eye-glow', 'Eye Glow', 'effects', 'Lighting', 1, .6, 0, 1, 'Light deep in the eye sockets, pulsing on the beat.'),
-  slider('panel-lights', 'Panel Lights', 'effects', 'Lighting', 2, .7, 0, 1, 'Red collar, cap, weapon and thruster inlays.'),
+  slider('panel-lights', 'Panel Lights', 'effects', 'Lighting', 2, .7, 0, 1, 'Red collar, cap, weapon and thruster inlays, and the war bay light channels.'),
   slider('pad-light', 'Pad Light', 'effects', 'Lighting', 3, .7, 0, 1, 'The hover pad ring, pulsing on the beat.'),
   slider('reflection', 'Reflection', 'effects', 'Lighting', 4, .12, 0, 1, 'Studio reflections on the body.'),
   slider('bloom', 'Bloom', 'effects', 'Finish', 1, .26, 0, 1, 'Restrained halo around the red energy sources.'),
@@ -80,7 +80,7 @@ const effectPass = (name: string, after: string, output: boolean) => ({ id: pass
 
 const manifest: Cinema2NativePresetManifest = {
   schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID, schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION, id: CINEMA2_LIL_BOY_PRESET_ID, revision: 1,
-  metadata: { name: 'LIL BOY', author: 'STAGELESS', category: 'Architecture', description: 'A chunky faceted skull mech in a cap, grinning, with a six-barrel spinner, a twin cannon and three thrusters holding it over a lit pad.', tags: ['3d', 'procedural', 'mechanical', 'character', 'audio-reactive'] },
+  metadata: { name: 'LIL BOY', author: 'STAGELESS', category: 'Architecture', description: 'A chunky faceted skull mech in a cap, grinning, with a six-barrel spinner, a twin cannon and three thrusters holding it over a lit pad inside an armored octagon war bay. It turns to keep watching the camera.', tags: ['3d', 'procedural', 'mechanical', 'character', 'audio-reactive'] },
   capabilities: [
     ...(['render.webgl2', 'render.depth', 'scene.3d', 'camera.world', 'lighting'] as const).map(capability => ({ id: capability, requirement: 'required' as const, purpose: 'Native world-space skull mech and hover pad.' })),
     ...(['render.hdr', 'audio.transport', 'audio.features', 'audio.bands', 'music.beat', 'music.rhythm-events', 'music.downbeat', 'music.bar', 'music.phrase', 'music.section', 'music.drop', 'visual-director.significance'] as const).map(capability => ({ id: capability, requirement: 'optional' as const, purpose: 'HDR glow and the shared tempo the performance follows.' })),
