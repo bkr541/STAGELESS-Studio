@@ -7,9 +7,10 @@ import { Cinema2BeatClock } from '../Cinema2BeatClock'
 import type { Cinema2ModuleUpdateContext } from '../Cinema2ModuleContracts'
 import { Cinema2MainframePatternController, createCinema2MainframePatternCycle } from '../mainframe/Cinema2MainframePatternController'
 import {
-  FIVE_AM_ELEMENTS, FIVE_AM_ELEMENT_COUNT, FIVE_AM_PALETTE, FIVE_AM_PATTERNS, FIVE_AM_SCHEMES, FIVE_AM_SCHEME_COLORS, FIVE_AM_TYPES,
-  createFiveAmField, fiveAmField, type FiveAmColors, type FiveAmField, type FiveAmPalette, type FiveAmPattern, type FiveAmScheme, type FiveAmType,
+  FIVE_AM_CELL_COUNT, FIVE_AM_ELEMENTS, FIVE_AM_ELEMENT_COUNT, FIVE_AM_PALETTE, FIVE_AM_PATTERNS, FIVE_AM_SCHEMES, FIVE_AM_SCHEME_COLORS, FIVE_AM_TYPES,
+  FIVE_AM_TUNNEL_DROP, FIVE_AM_TUNNEL_STATES, type FiveAmColors, type FiveAmPalette, type FiveAmPattern, type FiveAmScheme, type FiveAmType,
 } from './FiveAmDomain'
+import { FIVE_AM_CELL_START, FiveAmShots, createFiveAmField, fiveAmField, fiveAmLevels, type FiveAmField } from './FiveAmChoreography'
 import { FIVE_AM_MUSICAL_AUTHORING } from './FiveAmMusicalAuthoring'
 
 export const FIVE_AM_PRESET_KEY = 'drmvyz.cinema2.five-am'
@@ -20,12 +21,15 @@ export const FIVE_AM_FLOOD_BEATS = 16
 
 /** The frame-by-frame state of the hall. The scene only reads it; nothing is allocated per frame. */
 export class FiveAmPerformance {
-  /** Smoothed brightness, chase heads and sparkle the scene draws. */
+  /** Smoothed brightness of every cell and element: what the scene draws. */
   readonly field: FiveAmField = createFiveAmField()
   private readonly target = createFiveAmField()
+  private readonly shots = new FiveAmShots()
+  /** The clock the runs travel on: beats, running faster through a build. */
+  private travel = 0
   readonly palette: FiveAmPalette = { ...FIVE_AM_PALETTE }
   /** Element colors after the scheme (or the custom colors) are applied. */
-  readonly colors: FiveAmColors = { ...FIVE_AM_SCHEME_COLORS.fluorescent }
+  readonly colors: FiveAmColors = { ...FIVE_AM_SCHEME_COLORS.tunnel }
   readonly signals = Object.fromEntries(SIGNALS.map(key => [key, 0])) as Record<Signal, number>
   readonly enabled = Object.fromEntries(FIVE_AM_TYPES.map(type => [type, true])) as Record<FiveAmType, boolean>
   intensity = 0.85
@@ -34,7 +38,7 @@ export class FiveAmPerformance {
   haze = 0.35
   engage = 0
   pattern: FiveAmPattern = 'chase'
-  scheme: FiveAmScheme = 'fluorescent'
+  scheme: FiveAmScheme = 'tunnel'
   musical: MusicalPerformance | null = null
   /** Beat clock value, for the sparkle ticks and the scene. */
   beat = 0
@@ -64,12 +68,13 @@ export class FiveAmPerformance {
   inspect() {
     let lit = 0, sum = 0
     for (let i = 0; i < FIVE_AM_ELEMENT_COUNT; i++) { const v = this.field.level[i]!; if (v > 0.05) lit++; sum += v }
-    return { ...this.policy.inspect(), pattern: this.pattern, engage: this.engage, litElements: lit, meanLevel: sum / FIVE_AM_ELEMENT_COUNT, elements: FIVE_AM_ELEMENT_COUNT, drops: this.drops, flood: this.floodUntil > this.beat, musical: this.musical }
+    return { ...this.policy.inspect(), pattern: this.pattern, engage: this.engage, litElements: lit, meanLevel: sum / FIVE_AM_ELEMENT_COUNT, elements: FIVE_AM_ELEMENT_COUNT, drops: this.drops, runs: this.shots.list.filter(shot => shot.gain > 0 && this.beat - shot.born <= shot.span).length, flood: this.floodUntil > this.beat, musical: this.musical }
   }
 
   reset() {
     this.clock.reset(); this.policy.reset(); this.controller.reset()
-    this.field.level.fill(0); this.field.head.fill(-1); this.field.spark.fill(0); this.field.flash = 0
+    this.field.cell.fill(0); this.field.level.fill(0); this.field.flash = 0; this.field.blinder = 0
+    this.shots.reset(); this.travel = 0
     this.lastTime = null; this.lastBeat = null; this.lastPlaying = false; this.suppressedEvent = null; this.manualChapter = null
     this.lastDrop = 0; this.floodUntil = -1; this.engage = 0
   }
@@ -102,12 +107,12 @@ export class FiveAmPerformance {
       return Array.isArray(value) && value.length === 4 && value.every(c => typeof c === 'number' && Number.isFinite(c)) ? [value[0], value[1], value[2], value[3]] as Cinema2Color : fallback
     }
     this.palette.background = colorOf('background-color', FIVE_AM_PALETTE.background)
-    this.scheme = FIVE_AM_SCHEMES.find(s => s.value === parameters.get('scheme'))?.value ?? 'fluorescent'
+    this.scheme = FIVE_AM_SCHEMES.find(s => s.value === parameters.get('scheme'))?.value ?? 'tunnel'
     if (this.scheme === 'custom') {
       this.colors.primary = colorOf('primary-color', FIVE_AM_PALETTE.primary)
       this.colors.secondary = colorOf('secondary-color', FIVE_AM_PALETTE.secondary)
       this.colors.accent = colorOf('accent-color', FIVE_AM_PALETTE.accent)
-    } else Object.assign(this.colors, FIVE_AM_SCHEME_COLORS[this.scheme])
+    } else if (this.scheme !== 'tunnel') Object.assign(this.colors, FIVE_AM_SCHEME_COLORS[this.scheme])
     const reactivity = number('reactivity', 0.7)
     // A pause holds the last musical pose; a stop or a missing source clears it.
     if (active) for (const key of SIGNALS) this.signals[key] = number(key, 0)
@@ -146,28 +151,52 @@ export class FiveAmPerformance {
     const blend = (speed: number) => reset || paused ? 1 : 1 - Math.exp(-idleDelta * speed)
     this.engage += ((present && (active || paused) ? 1 : 0) - this.engage) * blend(5)
 
-    const target = fiveAmField({ pattern: this.pattern, beat, ...this.signals, drop: this.signals.drop, engage: this.engage }, this.target)
-    this.applyScore()
-    for (const e of FIVE_AM_ELEMENTS) if (!this.enabled[e.type]) target.level[e.slot] = 0
+    // The Tunnel scheme changes colour every four bars and opens pale on the drop hit.
+    if (this.scheme === 'tunnel') this.fade(this.signals.drop > 0.3 ? FIVE_AM_TUNNEL_DROP : FIVE_AM_TUNNEL_STATES[Math.max(0, Math.floor(beat / 16)) % FIVE_AM_TUNNEL_STATES.length]!, blend(4))
 
-    // Elements snap on and fall away over a few tenths of a second; heads, sparkle and the flash follow at once.
-    const attack = blend(38), release = blend(9)
-    const level = this.field.level
-    for (let i = 0; i < FIVE_AM_ELEMENT_COUNT; i++) { const t = target.level[i]!, c = level[i]!; level[i] = c + (t - c) * (t > c ? attack : release) }
-    this.field.head.set(target.head); this.field.spark.set(target.spark)
+    if (active) {
+      this.travel += this.lastBeat === null || !this.lastPlaying ? 0 : Math.max(0, beat - this.lastBeat) * (1 + 3 * this.signals.build)
+      this.shots.update(this.signals, beat)
+    }
+    const target = fiveAmField({ pattern: this.pattern, beat, travel: this.travel, ...this.signals, engage: this.engage, shots: this.shots.list }, this.target)
+    this.applyScore()
+    for (const e of FIVE_AM_ELEMENTS) {
+      if (this.enabled[e.type]) continue
+      target.level[e.slot] = 0
+      target.cell.fill(0, FIVE_AM_CELL_START[e.slot]!, FIVE_AM_CELL_START[e.slot]! + e.cells.length)
+    }
+
+    // Light snaps on and falls away over a tenth of a second or so, which leaves a short trail behind every run.
+    const attack = blend(45), release = blend(10)
+    const follow = (current: Float32Array, wanted: Float32Array, count: number) => {
+      for (let i = 0; i < count; i++) { const t = wanted[i]!, c = current[i]!; current[i] = c + (t - c) * (t > c ? attack : release) }
+    }
+    follow(this.field.cell, target.cell, FIVE_AM_CELL_COUNT)
+    follow(this.field.level, target.level, FIVE_AM_ELEMENT_COUNT)
+    fiveAmLevels(this.field)
     this.field.flash += (target.flash - this.field.flash) * (target.flash > this.field.flash ? attack : blend(5))
+    this.field.blinder += (target.blinder - this.field.blinder) * (target.blinder > this.field.blinder ? attack : blend(3))
 
     this.identity = identity; this.lastTime = time; this.lastBeat = beat; this.lastPlaying = active; this.lastEdit = edit
   }
 
-  /** The arrangement score lifts the elements it addresses and keeps the rest at a floor. */
+  private fade(to: Readonly<FiveAmColors>, amount: number) {
+    for (const role of ['primary', 'secondary', 'accent'] as const) {
+      const from = this.colors[role]
+      this.colors[role] = [from[0] + (to[role][0] - from[0]) * amount, from[1] + (to[role][1] - from[1]) * amount, from[2] + (to[role][2] - from[2]) * amount, 1]
+    }
+  }
+
+  /** The arrangement score lifts the elements it addresses without flattening the runs travelling across them. */
   private applyScore() {
     const score = this.musical
     if (!score) return
-    const floor = score.rest ? 0.15 : 0.5
     for (const e of FIVE_AM_ELEMENTS) {
       const scored = (score.targetLevels[e.id] ?? 0) * this.engage
-      this.target.level[e.slot] = Math.min(1, this.target.level[e.slot]! * floor + scored)
+      const gain = score.rest ? 0.3 : 0.7 + 0.5 * scored, lift = scored * 0.12
+      this.target.level[e.slot] = Math.min(1, this.target.level[e.slot]! * gain + lift)
+      const start = FIVE_AM_CELL_START[e.slot]!
+      for (let i = start; i < start + e.cells.length; i++) this.target.cell[i] = Math.min(1, this.target.cell[i]! * gain + lift)
     }
   }
 }

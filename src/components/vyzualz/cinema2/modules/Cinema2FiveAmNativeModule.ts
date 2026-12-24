@@ -12,7 +12,7 @@ export const CINEMA2_FIVE_AM_MODULE_VERSION = 1
 const overrides = { ...CINEMA2_THREE_DEFAULT_OVERRIDES, environmentIntensity: 0.02 }
 
 /**
- * 5AM's native module: a code-built warehouse tunnel inside the shared Three scene bridge, with 100 audio-driven lighting
+ * 5AM's native module: a code-built warehouse tunnel inside the shared Three scene bridge, with 158 audio-driven lighting
  * elements added by FiveAmScene and driven by FiveAmPerformance. One bridge per activation through the shared resource
  * manager; no second canvas or context.
  */

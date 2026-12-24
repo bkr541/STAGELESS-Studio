@@ -1,15 +1,16 @@
 import type * as Three from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
-import { FIVE_AM_ROOM, FIVE_AM_WINDOW_Y, fiveAmSeeded, type FiveAmVec } from './FiveAmDomain'
+import { FIVE_AM_ELEMENTS, FIVE_AM_ROOM, FIVE_AM_WINDOW_Y, fiveAmSeeded, type FiveAmVec } from './FiveAmDomain'
+import { createFiveAmFinish, createFiveAmReflections, mergeFiveAmMembers, type FiveAmBox, type FiveAmFinish, type FiveAmSurface } from './FiveAmSteel'
 
 /**
  * The unlit look, at the default Room Visibility of 0.1: mostly dark, moonlight from the high side windows, the columns and slab
  * just readable. Every value scales with Room Visibility, so zero is black.
  */
-const AMBIENT = 0.12
-const SKY = 0.22
-const MOON = 1.15
-const FILL = 0.18
+const AMBIENT = 0.065
+const SKY = 0.12
+const MOON = 0.72
+const FILL = 0.1
 const PANE = 0.085
 const PATCH = 0.045
 
@@ -18,7 +19,11 @@ const RIDGE_Y = 10.3
 const EAVE_Y = 9.5
 const RAIL_Y = 4.9
 
-interface Box { readonly at: FiveAmVec; readonly size: FiveAmVec; readonly turn?: Three.Quaternion }
+type Box = FiveAmBox
+
+/** How strongly the reflections show in the unlit hall, and how much the lit rig adds. */
+const REFLECT_UNLIT = 0.3
+const REFLECT_LIT = 2.2
 
 /**
  * The warehouse itself: a steel-framed hall a hundred metres long with a column row and a railed walkway each side of the aisle,
@@ -38,23 +43,39 @@ export class FiveAmHall {
   private readonly geometries = new Set<Three.BufferGeometry>()
   private readonly materials = new Set<Three.Material>()
   private readonly textures = new Set<Three.Texture>()
-  private readonly instanced: Three.InstancedMesh[] = []
-  private boxCount = 0
+  private triangleCount = 0
+  private readonly finishes: Readonly<Record<FiveAmSurface, FiveAmFinish>>
+  /** Surfaces with their authored colour: they pick up the reflections and take on the colour of the lit air. */
+  private readonly metals: { material: Three.MeshStandardMaterial; color: Three.Color; share: number }[] = []
+  private reflections: Three.WebGLRenderTarget | null = null
+  private reflectionRenderer: Three.WebGLRenderer | null = null
+  private readonly tint: Three.Color
+  private readonly airTint: Three.Color
 
   constructor(library: Cinema2ThreeLibrary) {
     const T = this.T = library.THREE
     this.group = new T.Group(); this.group.name = 'five-am-hall'
-    const steel: Box[] = [], concrete: Box[] = [], frame: Box[] = []
-    this.columns(steel, concrete)
-    this.walkway(steel, concrete)
+    this.tint = new T.Color(); this.airTint = new T.Color()
+    const finish = (surface: FiveAmSurface) => {
+      const made = createFiveAmFinish(T, surface)
+      for (const texture of [made.map, made.roughnessMap, made.normalMap]) this.textures.add(texture)
+      return made
+    }
+    this.finishes = { steel: finish('steel'), galvanized: finish('galvanized'), concrete: finish('concrete') }
+    const steel: Box[] = [], concrete: Box[] = [], frame: Box[] = [], fittings: Box[] = []
+    this.columns(steel, concrete, fittings)
+    this.walkway(steel, concrete, fittings)
     this.roof(steel, frame)
+    this.hardware(steel, frame)
     this.surfaces()
     const glass = this.windows(frame)
     this.paneMaterial = glass.pane; this.cityMaterial = glass.city; this.patchMaterial = glass.patch
-    this.boxes('steel', steel, new T.MeshStandardMaterial({ color: 0x595e62, roughness: 0.5, metalness: 0.35 }), true)
-    this.boxes('concrete', concrete, new T.MeshStandardMaterial({ map: this.grain(7), color: 0x9a9c9c, roughness: 0.85, metalness: 0 }), true)
+    // Polished dark steel for the structure, brighter galvanized steel for rails and fittings, pitted concrete.
+    this.members('steel', steel, 'steel', this.surfaced('steel', 0xc2cad8, 1, 0.9, 1), true)
+    this.members('fittings', fittings, 'galvanized', this.surfaced('galvanized', 0xd4dce6, 0.9, 0.9, 1), true)
+    this.members('concrete', concrete, 'concrete', this.surfaced('concrete', 0xb4b4b2, 1, 0, 0.2), true)
     // Roof steel and window mullions never shade the floor: the moonlight comes in as if through the high windows.
-    this.boxes('frame', frame, new T.MeshStandardMaterial({ color: 0x3e4247, roughness: 0.65, metalness: 0.3 }), false)
+    this.members('frame', frame, 'steel', this.surfaced('steel', 0x9aa0a9, 1.2, 0.85, 0.7), false)
 
     this.ambient = new T.AmbientLight(0x9a9ea6, 0)
     this.sky = new T.HemisphereLight(0x8d949f, 0x1a1815, 0)
@@ -71,26 +92,39 @@ export class FiveAmHall {
     this.group.add(this.ambient, this.sky, this.moon, this.moon.target, this.fill, this.fill.target)
   }
 
-  private columns(steel: Box[], concrete: Box[]) {
+  private columns(steel: Box[], concrete: Box[], fittings: Box[]) {
     const { columnX, columnZ } = FIVE_AM_ROOM
     for (const row of [-1, 1]) for (const x of columnX) {
       const z = row * columnZ
-      // An I-section: two flanges facing across the hall and the web between them.
-      for (const side of [-0.18, 0.18]) steel.push({ at: [x, TRUSS_Y / 2, z + side], size: [0.46, TRUSS_Y, 0.07] })
-      steel.push({ at: [x, TRUSS_Y / 2, z], size: [0.08, TRUSS_Y, 0.32] })
+      // A rolled I-section, its flanges facing across the hall, so the web shows down the length of it.
+      steel.push({ at: [x, TRUSS_Y / 2, z], size: [0.5, TRUSS_Y, 0.46], turn: this.quarter() })
+      this.splices(fittings, x, z)
       concrete.push({ at: [x, 0.33, z], size: [0.95, 0.66, 0.95] })
-      steel.push({ at: [x, 0.7, z], size: [0.66, 0.08, 0.66] })
+      fittings.push({ at: [x, 0.7, z], size: [0.66, 0.08, 0.66] })
+      for (const dx of [-0.24, 0.24]) for (const dz of [-0.26, 0.26]) fittings.push({ at: [x + dx, 0.77, z + dz], size: [0.06, 0.07, 0.06] })
       // A junction box and its conduit on the aisle face.
       steel.push({ at: [x + 0.16, 1.35, z - row * 0.27], size: [0.22, 0.34, 0.12] })
       steel.push({ at: [x + 0.16, 4.4, z - row * 0.23], size: [0.04, 5.8, 0.04] })
-      // The leaning tube's foot rail on the slab.
-      steel.push({ at: [x - 0.42, 0.05, z - row * 1.05], size: [0.22, 0.1, 1.5] })
     }
     // Cable trays high on both column rows.
     for (const row of [-1, 1]) steel.push({ at: [46, 6.6, row * (columnZ + 0.34)], size: [100, 0.07, 0.3] })
   }
 
-  private walkway(steel: Box[], concrete: Box[]) {
+  private quarter() { return new this.T.Quaternion().setFromAxisAngle(new this.T.Vector3(0, 1, 0), Math.PI / 2) }
+
+  /** Bolted splice plates where the lengths of a column meet: on both faces of the web and both flanges. */
+  private splices(fittings: Box[], x: number, z: number) {
+    for (const y of [3.1, 6.2]) {
+      for (const face of [-1, 1]) {
+        fittings.push({ at: [x + face * 0.042, y, z], size: [0.018, 0.62, 0.3] })
+        for (const dy of [-0.22, -0.08, 0.08, 0.22]) for (const dz of [-0.09, 0.09]) fittings.push({ at: [x + face * 0.062, y + dy, z + dz], size: [0.028, 0.045, 0.045] })
+        fittings.push({ at: [x, y, z + face * 0.262], size: [0.34, 0.62, 0.018] })
+        for (const dy of [-0.22, -0.08, 0.08, 0.22]) for (const dx of [-0.11, 0.11]) fittings.push({ at: [x + dx, y + dy, z + face * 0.283], size: [0.045, 0.045, 0.028] })
+      }
+    }
+  }
+
+  private walkway(steel: Box[], concrete: Box[], fittings: Box[]) {
     const { xMin, xMax, zMax, mezzanineZ, mezzanineY: deck, columnX } = FIVE_AM_ROOM
     const length = xMax - xMin, middle = (xMin + xMax) / 2
     for (const side of [-1, 1]) {
@@ -101,18 +135,14 @@ export class FiveAmHall {
         for (const dx of [-0.13, 0.13]) steel.push({ at: [x + dx, (deck - 0.3) / 2, edge + side * 0.25], size: [0.1, deck - 0.3, 0.2] })
         concrete.push({ at: [x, 0.19, edge + side * 0.25], size: [0.6, 0.38, 0.55] })
       }
-      for (let x = xMin + 0.5; x < xMax; x += 1.25) steel.push({ at: [x, (deck + RAIL_Y) / 2, edge], size: [0.06, RAIL_Y - deck, 0.06] })
-      for (const y of [RAIL_Y, (deck + RAIL_Y) / 2]) steel.push({ at: [middle, y, edge], size: [length, 0.06, 0.07] })
+      for (let x = xMin + 0.5; x < xMax; x += 1.25) fittings.push({ at: [x, (deck + RAIL_Y) / 2, edge], size: [0.06, RAIL_Y - deck, 0.06] })
+      for (const y of [RAIL_Y, (deck + RAIL_Y) / 2]) fittings.push({ at: [middle, y, edge], size: [length, 0.06, 0.07] })
     }
   }
 
   private roof(steel: Box[], frame: Box[]) {
     const { xMin, xMax, zMin, zMax, columnX } = FIVE_AM_ROOM
-    const beam = (list: Box[], a: FiveAmVec, b: FiveAmVec, thick: number) => {
-      const T = this.T, from = new T.Vector3(...a), to = new T.Vector3(...b), along = to.clone().sub(from)
-      const mid = from.add(to).multiplyScalar(0.5)
-      list.push({ at: [mid.x, mid.y, mid.z], size: [along.length(), thick, thick], turn: new T.Quaternion().setFromUnitVectors(new T.Vector3(1, 0, 0), along.normalize()) })
-    }
+    const beam = this.beam.bind(this)
     const top = (z: number) => RIDGE_Y - (RIDGE_Y - EAVE_Y) * Math.abs(z) / zMax
     for (const x of columnX.flatMap(x => [x - 3.75, x])) {
       beam(frame, [x, TRUSS_Y, zMin], [x, TRUSS_Y, zMax], 0.18)
@@ -130,22 +160,83 @@ export class FiveAmHall {
     for (const x of columnX) for (const z of [-2.2, 2.2]) steel.push({ at: [x, 7.5, z], size: [6.1, 0.09, 0.2] })
   }
 
+  private beam(list: Box[], a: FiveAmVec, b: FiveAmVec, thick: number) {
+    const T = this.T, from = new T.Vector3(...a), to = new T.Vector3(...b), along = to.clone().sub(from)
+    const mid = from.add(to).multiplyScalar(0.5)
+    list.push({ at: [mid.x, mid.y, mid.z], size: [along.length(), thick, thick], turn: new T.Quaternion().setFromUnitVectors(new T.Vector3(1, 0, 0), along.normalize()) })
+  }
+
+  /** What holds the installations up, so each still reads as a structure with its tubes off. */
+  private hardware(steel: Box[], frame: Box[]) {
+    const { columnZ } = FIVE_AM_ROOM
+    for (const e of FIVE_AM_ELEMENTS) {
+      const [x, y, z] = e.center, row = Math.sign(z) || 1
+      if (e.type === 'leaner') {
+        this.beam(steel, [x + 0.09, 0.14, row * (columnZ - 2)], [x + 0.09, 3.2, row * (columnZ - 0.34)], 0.11)
+        steel.push({ at: [x, 0.06, row * (columnZ - 1.45)], size: [0.26, 0.12, 1.4] })
+        steel.push({ at: [x + 0.28, 0.2, row * (columnZ - 1.1)], size: [0.26, 0.28, 0.34] })
+      } else if (e.type === 'aframe') {
+        const front = e.cells[0]!.position[0]
+        for (const foot of [-1.5, 1.5]) {
+          this.beam(steel, [front + 0.1, 0.16, row * columnZ + foot], [front + 0.1, 3.7, row * columnZ], 0.13)
+          steel.push({ at: [front, 0.05, row * columnZ + foot], size: [0.5, 0.1, 0.42] })
+        }
+        steel.push({ at: [front + 0.14, 0.1, row * columnZ], size: [0.16, 0.12, 3.2] })
+        steel.push({ at: [front + 0.3, 0.3, row * columnZ + 1.75], size: [0.3, 0.5, 0.34] })
+      } else if (e.type === 'portal') {
+        for (const side of [-4.4, 4.4]) {
+          steel.push({ at: [x + 0.11, 3.2, side], size: [0.17, 6.4, 0.17] })
+          steel.push({ at: [x + 0.05, 0.05, side], size: [0.55, 0.1, 0.5] })
+        }
+        steel.push({ at: [x + 0.11, 6.42, 0], size: [0.17, 0.17, 8.97] })
+      } else if (e.type === 'bundle') {
+        for (const end of [-3.14, 0, 3.14]) frame.push({ at: [x + end, y, z], size: [0.07, 0.8, 0.8] })
+        for (const end of [-3.14, 3.14]) frame.push({ at: [x + end, (y + 0.4 + TRUSS_Y + 0.8) / 2, z], size: [0.03, TRUSS_Y + 0.4 - y, 0.03] })
+      } else if (e.type === 'pendant') {
+        for (const cell of [e.cells[0]!, e.cells[8]!, e.cells[16]!]) frame.push({ at: [cell.position[0], (y + TRUSS_Y) / 2, cell.position[2]], size: [0.022, TRUSS_Y - y, 0.022] })
+      }
+    }
+  }
+
   private surfaces() {
     const T = this.T, { xMin, xMax, zMin, zMax, ceilingY } = FIVE_AM_ROOM
     const length = xMax - xMin, width = zMax - zMin, middle = (xMin + xMax) / 2
     const floorMap = this.slab(); floorMap.repeat.set(length / 7.5, width / 7.5)
-    // A little gloss, so the slab carries the light that falls on it like a sealed warehouse floor.
-    this.plane(length, width, new T.MeshStandardMaterial({ map: floorMap, color: 0x8f9498, roughness: 0.36, metalness: 0.12 }), [middle, 0, 0], [-Math.PI / 2, 0, 0], true)
+    // A sealed, polished slab: the pitting of the concrete breaks up the reflections, and darker patches shine more than pale ones.
+    const relief = this.repeated(this.finishes.concrete.normalMap, length / 2.4, width / 2.4)
+    const slab = new T.MeshStandardMaterial({ map: floorMap, roughnessMap: floorMap, normalMap: relief, color: 0x8f9498, roughness: 1, metalness: 0.2 })
+    slab.normalScale.set(0.4, 0.4)
+    this.plane(length, width, this.polished(slab, 0.8), [middle, 0, 0], [-Math.PI / 2, 0, 0], true)
     this.plane(length, 0.12, new T.MeshStandardMaterial({ color: 0x9a7420, roughness: 0.6 }), [middle, 0.006, -3.9], [-Math.PI / 2, 0, 0], true)
     const corrugated = (span: number) => {
       const map = this.ridges(); map.repeat.set(span / 2.4, 1)
-      return new T.MeshStandardMaterial({ map, color: 0x5d6165, roughness: 0.7, metalness: 0.25 })
+      // The same ridges stand out as relief; the zinc spangle gives the sheets their uneven shine.
+      const roughnessMap = this.repeated(this.finishes.galvanized.roughnessMap, span / 3, ceilingY / 3)
+      return this.polished(new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2.5, roughnessMap, color: 0x5d6165, roughness: 1.5, metalness: 0.55 }), 0.55)
     }
     this.plane(length, ceilingY, corrugated(length), [middle, ceilingY / 2, zMax], [0, Math.PI, 0])
     this.plane(length, ceilingY, corrugated(length), [middle, ceilingY / 2, zMin], [0, 0, 0])
     this.plane(width, ceilingY, corrugated(width), [xMax, ceilingY / 2, 0], [0, -Math.PI / 2, 0])
     this.plane(width, ceilingY, corrugated(width), [xMin, ceilingY / 2, 0], [0, Math.PI / 2, 0])
     this.plane(length, width, new T.MeshStandardMaterial({ color: 0x20252b, roughness: 0.9 }), [middle, ceilingY, 0], [Math.PI / 2, 0, 0])
+  }
+
+  /** A surface with its own repeat, for a plane whose coordinates run 0 to 1. */
+  private repeated(source: Three.Texture, x: number, y: number) {
+    const texture = source.clone(); texture.repeat.set(x, y); texture.needsUpdate = true
+    this.textures.add(texture)
+    return texture
+  }
+
+  private polished(material: Three.MeshStandardMaterial, share: number) {
+    this.metals.push({ material, color: material.color.clone(), share })
+    return material
+  }
+
+  /** A member material in one of the generated finishes: `gloss` scales the roughness map. */
+  private surfaced(surface: FiveAmSurface, color: number, gloss: number, metalness: number, share: number) {
+    const finish = this.finishes[surface]
+    return this.polished(new this.T.MeshStandardMaterial({ ...finish, color, roughness: gloss, metalness }), share)
   }
 
   /** The dim light from outside: frosted panes high on both walls, a few openings on the far wall, and the patches they throw. */
@@ -182,14 +273,12 @@ export class FiveAmHall {
     return mesh
   }
 
-  private boxes(name: string, list: readonly Box[], material: Three.Material, casts: boolean) {
-    const T = this.T, geometry = new T.BoxGeometry(1, 1, 1)
+  private members(name: string, list: readonly Box[], surface: FiveAmSurface, material: Three.Material, casts: boolean) {
+    const geometry = mergeFiveAmMembers(this.T, list, surface)
     this.geometries.add(geometry); this.materials.add(material)
-    const mesh = new T.InstancedMesh(geometry, material, list.length)
+    const mesh = new this.T.Mesh(geometry, material)
     mesh.name = `five-am-${name}`; mesh.frustumCulled = false; mesh.castShadow = casts; mesh.receiveShadow = casts
-    const matrix = new T.Matrix4(), position = new T.Vector3(), scale = new T.Vector3(), level = new T.Quaternion()
-    list.forEach((box, i) => mesh.setMatrixAt(i, matrix.compose(position.set(...box.at), box.turn ?? level, scale.set(...box.size))))
-    this.group.add(mesh); this.instanced.push(mesh); this.boxCount += list.length
+    this.group.add(mesh); this.triangleCount += geometry.attributes.position!.count / 3
   }
 
   private texture(width: number, height: number, draw: (g: CanvasRenderingContext2D, random: () => number) => void, seed: number) {
@@ -238,8 +327,25 @@ export class FiveAmHall {
     }, 17)
   }
 
-  /** Room Visibility, 0 to 0.35: everything seen with the elements off. */
-  setVisibility(visibility: number) {
+  /** Builds the reflections the first time the renderer is seen. */
+  prepare(renderer: Three.WebGLRenderer) {
+    if (this.reflectionRenderer === renderer) return
+    this.reflections?.dispose()
+    this.reflectionRenderer = renderer
+    this.reflections = createFiveAmReflections(this.T, renderer)
+    for (const { material } of this.metals) { material.envMap = this.reflections.texture; material.needsUpdate = true }
+  }
+
+  /**
+   * Room Visibility, 0 to 0.35: everything seen with the elements off. `lit` is how much of the rig is on (0 to 1) and `air`
+   * the average colour of it, which the metal picks up.
+   */
+  setVisibility(visibility: number, lit = 0, air?: Three.Color) {
+    const shine = REFLECT_UNLIT * Math.max(0, visibility) / 0.1 + REFLECT_LIT * lit
+    this.tint.setRGB(1, 1, 1)
+    const peak = air ? Math.max(air.r, air.g, air.b) : 0
+    if (air && peak > 0) this.tint.lerp(this.airTint.copy(air).multiplyScalar(1 / peak), Math.min(0.75, lit * 1.5))
+    for (const { material, color, share } of this.metals) { material.envMapIntensity = shine * share; material.color.copy(color).multiply(this.tint) }
     const k = Math.max(0, visibility) / 0.1
     this.ambient.intensity = AMBIENT * k; this.sky.intensity = SKY * k; this.moon.intensity = MOON * k; this.fill.intensity = FILL * k
     const paint = (material: Three.MeshBasicMaterial, r: number, g: number, b: number, gain: number) => material.color.setRGB(r, g, b, this.T.SRGBColorSpace).multiplyScalar(gain * k)
@@ -251,10 +357,10 @@ export class FiveAmHall {
   /** The shadow map is drawn once; ask for it again when the renderer's scene is new. */
   refreshShadow() { this.moon.shadow.needsUpdate = true }
 
-  triangles() { return this.boxCount * 12 }
+  triangles() { return this.triangleCount }
 
   dispose() {
-    for (const mesh of this.instanced) mesh.dispose()
+    this.reflections?.dispose()
     for (const geometry of this.geometries) geometry.dispose()
     for (const material of this.materials) material.dispose()
     for (const texture of this.textures) texture.dispose()

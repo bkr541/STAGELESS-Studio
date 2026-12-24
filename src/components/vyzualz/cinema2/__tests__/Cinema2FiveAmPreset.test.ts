@@ -6,15 +6,17 @@ import { CINEMA2_FIVE_AM_PRESET_MANIFEST as manifest } from '../presets/Cinema2F
 import { validMusicalAuthoring } from '../choreography/musical/MusicalChoreography'
 import { FIVE_AM_MUSICAL_AUTHORING } from '../modules/fiveAm/FiveAmMusicalAuthoring'
 import { CINEMA2_ASSET_RECORDS } from '../assets/Cinema2AssetManifest.generated'
+import { mergeFiveAmMembers } from '../modules/fiveAm/FiveAmSteel'
 import {
   FIVE_AM_ASSET_ID, FIVE_AM_CAMERA_BOUNDS, FIVE_AM_CELL_COUNT, FIVE_AM_DRIFT, FIVE_AM_ELEMENTS, FIVE_AM_ELEMENT_COUNT, FIVE_AM_PATTERNS, FIVE_AM_ROOM,
-  FIVE_AM_TYPES, FIVE_AM_TYPE_RANGES, FIVE_AM_VIEWS, createFiveAmField, fiveAmField, type FiveAmInput, type FiveAmVec,
+  FIVE_AM_TYPES, FIVE_AM_TYPE_RANGES, FIVE_AM_VIEWS, type FiveAmVec,
 } from '../modules/fiveAm/FiveAmDomain'
+import { FIVE_AM_CELL_T, FIVE_AM_PART, FiveAmShots, createFiveAmField, fiveAmField, type FiveAmInput, type FiveAmShot } from '../modules/fiveAm/FiveAmChoreography'
 
 const input: FiveAmInput = {
-  pattern: 'chase', beat: 5.3, bass: 0.3, mid: 0.3, high: 0.4, energy: 0.5, vocal: 0, build: 0, kick: 0, snare: 0, downbeat: 0, bar: 0, phrase: 0, drop: 0, engage: 1,
+  pattern: 'chase', beat: 5.3, travel: 5.3, bass: 0.3, mid: 0.3, high: 0.4, energy: 0.5, vocal: 0, build: 0, kick: 0, snare: 0, downbeat: 0, bar: 0, phrase: 0, drop: 0, engage: 1,
 }
-const field = (patch: Partial<FiveAmInput>) => fiveAmField({ ...input, ...patch }, createFiveAmField())
+const field = (patch: Partial<FiveAmInput>) => fiveAmField({ ...input, travel: patch.beat ?? input.beat, ...patch }, createFiveAmField())
 const meanOf = (values: Float32Array, [from, to]: readonly [number, number]) => {
   let sum = 0
   for (let i = from; i < to; i++) sum += values[i]!
@@ -42,16 +44,22 @@ describe('5AM manifest', () => {
 })
 
 describe('5AM layout', () => {
-  it('has at least 40 lighting elements in at least 5 types, here 100 in 7', () => {
+  it('has at least 40 lighting elements in at least 5 types, here 158 in 11', () => {
     expect(FIVE_AM_ELEMENT_COUNT).toBeGreaterThanOrEqual(40)
     expect(new Set(FIVE_AM_ELEMENTS.map(e => e.type)).size).toBeGreaterThanOrEqual(5)
-    expect(FIVE_AM_ELEMENT_COUNT).toBe(100)
-    expect(FIVE_AM_TYPES).toHaveLength(7)
+    expect(FIVE_AM_ELEMENT_COUNT).toBe(158)
+    expect(FIVE_AM_TYPES).toHaveLength(11)
     expect(FIVE_AM_CELL_COUNT).toBeGreaterThan(400)
     for (const type of FIVE_AM_TYPES) {
       const [from, to] = FIVE_AM_TYPE_RANGES[type]
       expect(to - from).toBeGreaterThan(0)
       for (let slot = from; slot < to; slot++) expect(FIVE_AM_ELEMENTS[slot]!.type).toBe(type)
+    }
+  })
+  it('mirrors every installation left and right', () => {
+    for (const type of FIVE_AM_TYPES) {
+      const zs = FIVE_AM_ELEMENTS.filter(e => e.type === type).flatMap(e => e.cells.length ? e.cells.map(c => c.position[2]) : [e.center[2]])
+      expect(Math.abs(zs.reduce((sum, z) => sum + z, 0) / zs.length), type).toBeLessThan(0.05)
     }
   })
   it('keeps every element and cell inside the hall, with unique ids and slots', () => {
@@ -117,9 +125,8 @@ describe('5AM field', () => {
       const f = field({ pattern: value, beat, drop: beat % 8 < 1 ? 1 : 0, kick: 1, snare: 0.5, bass: 1, build: 0.5, energy: 1 })
       for (let i = 0; i < FIVE_AM_ELEMENT_COUNT; i++) {
         expect(f.level[i]!).toBeGreaterThanOrEqual(0); expect(f.level[i]!).toBeLessThanOrEqual(1.0001)
-        expect(f.spark[i]!).toBeGreaterThanOrEqual(0); expect(f.spark[i]!).toBeLessThanOrEqual(1.0001)
-        expect(Number.isFinite(f.head[i]!)).toBe(true)
       }
+      expect(f.cell.every(v => v >= 0 && v <= 1.0001)).toBe(true)
     }
   })
   it('stays selective outside a drop: a quiet bar brightly lights well under the whole rig', () => {
@@ -136,6 +143,78 @@ describe('5AM field', () => {
     }
     const samples = [0, 0.5, 1, 1.5, 2].map(centre)
     expect(Math.max(...samples) - Math.min(...samples)).toBeGreaterThan(0.05)
+  })
+})
+
+describe('5AM choreography', () => {
+  /** Brightness-weighted position down the tunnel of the overhead cells. */
+  const overheadCentre = (cell: Float32Array) => {
+    let sum = 0, weight = 0, i = 0
+    for (const e of FIVE_AM_ELEMENTS) for (let c = 0; c < e.cells.length; c++, i++) if (FIVE_AM_PART[e.type] === 'overhead') {
+      const v = cell[i]! ** 4
+      sum += FIVE_AM_CELL_T[i]! * v; weight += v
+    }
+    return sum / weight
+  }
+  const shot = (dir: 1 | -1): FiveAmShot => ({ born: 4, span: 2, dir, gain: 1, part: 'overhead', side: 0 })
+  it('carries a run from one end of the tunnel to the other, in either direction', () => {
+    const at = (dir: 1 | -1, beat: number) => overheadCentre(field({ pattern: 'breath', beat, travel: 0, bass: 0, shots: [shot(dir)] }).cell)
+    const away = [4.3, 4.8, 5.3, 5.7].map(beat => at(1, beat)), toward = [4.3, 4.8, 5.3, 5.7].map(beat => at(-1, beat))
+    for (let i = 1; i < away.length; i++) { expect(away[i]!).toBeGreaterThan(away[i - 1]!); expect(toward[i]!).toBeLessThan(toward[i - 1]!) }
+    expect(away.at(-1)! - away[0]!).toBeGreaterThan(0.4)
+    expect(toward[0]! - toward.at(-1)!).toBeGreaterThan(0.4)
+  })
+  it('lets the overhead bars lead the show', () => {
+    const sum = { overhead: [0, 0], sides: [0, 0] }
+    for (let beat = 0; beat < 16; beat += 0.25) {
+      const f = field({ pattern: 'chase', beat })
+      for (const e of FIVE_AM_ELEMENTS) { const part = FIVE_AM_PART[e.type]; if (part !== 'back') { sum[part][0]! += f.level[e.slot]!; sum[part][1]!++ } }
+    }
+    expect(sum.overhead[0]! / sum.overhead[1]!).toBeGreaterThan(sum.sides[0]! / sum.sides[1]!)
+  })
+  it('fires one run per kick, snare and downbeat, and none while a signal stays up', () => {
+    const shots = new FiveAmShots(), live = () => shots.list.filter(s => s.gain > 0).map(s => s.part)
+    const quiet = { kick: 0, snare: 0, downbeat: 0, energy: 0.5, vocal: 0 }
+    shots.update({ ...quiet, kick: 0.7 }, 1); shots.update({ ...quiet, kick: 0.5 }, 1.05); shots.update(quiet, 1.6)
+    shots.update({ ...quiet, snare: 0.7 }, 2); shots.update({ ...quiet, downbeat: 0.7 }, 4)
+    expect(live()).toEqual(['overhead', 'sides', 'all'])
+    shots.reset()
+    expect(live()).toEqual([])
+  })
+  it('charges the tunnel from the far end through a build', () => {
+    const near = (build: number) => {
+      const f = field({ pattern: 'breath', beat: 0, build, bass: 0 })
+      let far = 0, close = 0, i = 0
+      for (const e of FIVE_AM_ELEMENTS) for (let c = 0; c < e.cells.length; c++, i++) if (e.type === 'truss') { if (FIVE_AM_CELL_T[i]! > 0.7) far += f.cell[i]!; else if (FIVE_AM_CELL_T[i]! < 0.3) close += f.cell[i]! }
+      return { far, close }
+    }
+    expect(near(0.4).far).toBeGreaterThan(near(0).far)
+    expect(near(0.4).close).toBe(near(0).close)
+  })
+})
+
+describe('5AM steelwork', () => {
+  it('rolls beams into I-sections, leaves rods as boxes and keeps each member its own size', async () => {
+    const T = await import('three')
+    const beam = mergeFiveAmMembers(T, [{ at: [0, 0, 0], size: [6, 0.2, 0.2] }], 'steel')
+    const rod = mergeFiveAmMembers(T, [{ at: [0, 0, 0], size: [0.03, 2, 0.03] }], 'steel')
+    expect(beam.attributes.position!.count).toBeGreaterThan(rod.attributes.position!.count)
+    expect(rod.attributes.position!.count).toBe(36)
+    for (const geometry of [beam, rod]) {
+      expect(Array.from(geometry.attributes.position!.array).every(Number.isFinite)).toBe(true)
+      expect(Array.from(geometry.attributes.uv!.array).every(Number.isFinite)).toBe(true)
+    }
+    beam.computeBoundingBox()
+    expect(beam.boundingBox!.max.x - beam.boundingBox!.min.x).toBeCloseTo(6, 4)
+    expect(beam.boundingBox!.max.y - beam.boundingBox!.min.y).toBeCloseTo(0.2, 4)
+    // Faces point out of the member.
+    const p = beam.attributes.position!, n = beam.attributes.normal!
+    const [a, b, c, face] = [new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3()]
+    for (let i = 0; i < p.count; i += 3) {
+      a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2)
+      face.crossVectors(b.sub(a), c.sub(a))
+      expect(face.dot(a.fromBufferAttribute(n, i))).toBeGreaterThanOrEqual(0)
+    }
   })
 })
 

@@ -51,7 +51,7 @@ export const CINEMA2_FIVE_AM_PARAMETERS: readonly Cinema2ParameterManifest[] = [
   slider('reactivity', 'Music Reactivity', 'master-controls', 'Playback', 4, 0.7, 0, 1, 'Strength of band, rhythm and structural responses.'),
   slider('camera-movement', 'Camera Movement', 'master-controls', 'Playback', 5, 0.6, 0, 1, 'Each view\'s drift and the music\'s camera rules. Zero holds the reference composition.'),
   toggle('zoom-on-kick', 'Zoom on Kick', 'master-controls', 'Playback', 7, false, 'Allow the shared camera rig to accent kicks.'),
-  choice('pattern', 'Pattern', 'design', 'Pattern', 1, 'chase', FIVE_AM_PATTERNS, 'Which elements answer the music, and how.'),
+  choice('pattern', 'Pattern', 'design', 'Pattern', 1, 'chase', FIVE_AM_PATTERNS, 'How light travels the tunnel. Kicks, snares and downbeats fire their own runs on top of every pattern except Blackout Re-Hit.'),
   toggle('pattern-change', 'Pattern Change', 'design', 'Pattern', 2, false, 'Advance only on a fresh shared musical event.'),
   { ...choice('trigger', 'Trigger', 'design', 'Pattern', 3, 'bar4', CINEMA2_AFTERHOURS_TRIGGER_OPTIONS, 'Shared event for advancing patterns.'), visibleWhen: [{ kind: 'parameter-equals', parameterId: id('pattern-change'), value: true }] },
   {
@@ -64,10 +64,10 @@ export const CINEMA2_FIVE_AM_PARAMETERS: readonly Cinema2ParameterManifest[] = [
   slider('visibility', 'Room Visibility', 'design', 'Lighting', 1, 0.1, 0, 0.35, 'How much of the hall shows with every lighting element off. The default is the authored ten percent.'),
   slider('spill', 'Light Spill', 'design', 'Lighting', 2, 1, 0, 2, 'How strongly the lit elements light the room around them. The drop reaches about seventy percent at 1.'),
   ...FIVE_AM_TYPES.map((type, order): Cinema2ParameterManifest => toggle(`show-${type}`, FIVE_AM_TYPE_LABELS[type], 'design', 'Lighting Elements', order + 1, true, `Show or hide the ${FIVE_AM_TYPE_LABELS[type].toLowerCase()}.`)),
-  slider('haze', 'Haze', 'effects', 'Optical', 1, 0.35, 0, 1, 'Atmospheric haze that softens the far end of the hall.'),
+  slider('haze', 'Haze', 'effects', 'Optical', 1, 0.35, 0, 1, 'Atmospheric haze: it softens the far end, takes on the colour of the lit rig and carries the blinders.'),
   slider('bloom', 'Bloom', 'effects', 'Optical', 2, 0.35, 0, 0.65, 'HDR bloom around the lit tubes, bars and panels.'),
   slider('finish', 'Cinematic Finish', 'effects', 'Optical', 3, 0.4, 0, 1, 'Filmic tone and vignette.'),
-  choice('scheme', 'Color Scheme', 'palette', 'Lighting', 1, 'fluorescent', FIVE_AM_SCHEMES, 'The colors of the lighting elements. Custom uses the three colors below.'),
+  choice('scheme', 'Color Scheme', 'palette', 'Lighting', 1, 'tunnel', FIVE_AM_SCHEMES, 'The colors of the lighting elements. Tunnel moves through blue, violet and cyan every four bars and opens pale on a drop. Custom uses the three colors below.'),
   ...([['primary', 'Primary Tubes'], ['secondary', 'Secondary Wash'], ['accent', 'Accent Strobe']] as const).map(([name, label], i): Cinema2ParameterManifest =>
     ({ ...base(`${name}-color`, label, 'palette', 'Lighting', i + 2, `${label} color for the Custom scheme.`), type: 'color', defaultValue: FIVE_AM_PALETTE[name], visibleWhen: custom })),
   { ...base('background-color', 'Background', 'palette', 'Hall', 1, 'Haze and background color.'), type: 'color', defaultValue: FIVE_AM_PALETTE.background },
@@ -138,7 +138,7 @@ const authored: Cinema2NativePresetManifest = {
   schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID, schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION, id: CINEMA2_FIVE_AM_PRESET_ID, revision: 1,
   metadata: {
     name: '5AM', author: 'STAGELESS', category: 'Environment',
-    description: 'A long steel warehouse at five in the morning, seen down its length: nearly dark but for the high windows until its 100 lighting elements wake. Column tubes, floor leaners, pendant pixel clusters, overhead LED bars, window backlights, floor lines and end slits chase, converge, split, blackout and re-hit to the music, and a drop floods about seventy percent of the room with selective light. Seven patterns, five camera views and four color schemes.',
+    description: 'A long steel warehouse at five in the morning, seen down its length: nearly dark but for the high windows until its 158 lighting elements wake. Column tubes, diagonals, A-frames, portal gates, overhead bars and bar clusters, hanging rings, walkway strips, window backlights, floor lines and end slits are choreographed as one show: light travels from one end of the tunnel to the other, the overhead bars leading and the side installations answering, with builds that charge the hall and drops that open the blinders. Seven patterns, five camera views and five color schemes.',
     tags: ['environment', '5am', 'warehouse', '3d'],
   },
   capabilities: [
