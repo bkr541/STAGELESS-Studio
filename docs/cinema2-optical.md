@@ -120,3 +120,33 @@ Nine focused tests passed, including ray intersections at center/off-center fram
 Ignored evidence: `artifacts/optical-rework-v3/` contains closed/opening captures for each style, the original-resolution motion frames, `six-opening-styles.png`, `optical-shutter-passage.mp4` (8.4 seconds), and `report.json`. The closed baseline and opening captures were visually inspected against the decoded reference. Human artistic acceptance remains pending; exact geometry and lighting equivalence to the reference is not claimed. Catalog classification remains `reference`.
 
 Net additional runtime/source/test **binary assets: 0 bytes**. Combined uncommitted OPTICAL revisions versus HEAD add 8,253 bytes of runtime source, 2,582 bytes of test source and 5,324 bytes of tooling, plus written documentation. The implementation is procedural source code; no supplied original was changed or removed. Evidence is ignored and excluded from runtime assets. Changes remain uncommitted; no commit was requested.
+
+## Revision 4 — audio-reactive platform LEDs (2026-12-23)
+
+The platform fixtures received the music channels but did not visibly respond: every segment was already near full brightness in quiet passages, so the added audio terms clipped. While music plays, `modules/optical/OpticalLeds.ts` now drives the surface banks, perimeter emitters, projecting tubes and their light pools. Unlit segments stay dark.
+
+| Pattern | LED program |
+|---|---|
+| Radial Bloom | bass fills from the centre; mid rings travel to the rim |
+| Counter Rotation | opposing arcs; energy lengthens them |
+| Helix | spiral arms; mids thicken them |
+| Cross Sweep | crossing blade; highs widen it |
+| Sequential Chase | perimeter comets; a build adds a second |
+| Breathing Chamber | twelve-sector spectrum meters stepping round each beat |
+| Mirror Fold | mirrored quadrant meters on turning axes: bass inner, highs outer |
+| Suspended Stillness | high-frequency glints over a slow bass core |
+
+Over every program: kick sends a ring outward, snare answers on alternate strips in the accent colour, downbeat flashes the rim, phrase/section/bar send a wide ring, build fills the perimeter and drop fires everything (no strobing). Tubes are per-band level meters. LED Chase mixes even glow with the travelling program, Segment Contrast sets the unlit level, Accent Amount bounds the hits and zero Reactivity returns the standby chase, as does having no source. Pause holds the lighting. A fixture is addressed only by its position on its platform, so new platform designs use the same programs. Tunnel-wall lights are unchanged.
+
+## Revision 5 — four additional levels (2026-12-24)
+
+The stream is now ten platforms: a new design follows each of the first four. `modules/optical/OpticalLevels.ts` authors them in platform coordinates and `OpticalLevelRig.ts` draws them.
+
+| Level | Structure and opening | LED fixtures | Raised design |
+|---|---|---|---|
+| Blade Iris | nine blades swivel on the rim | curved ribbons and a straight run per blade | leading-edge fins, cross ribs, rim studs |
+| Hex Cascade | 37 cells tumble outward in a ripple from the centre | hexagon halos with a round puck | hexagonal bosses |
+| Vault Rings | three rings of twelve counter-spin apart | concentric circles of round bulbs | rim bars and bolt studs |
+| Interlock Jaws | 24 interlocking teeth part in a wave across the columns | ladder rungs and chevron bars | chevron ridges and side rails |
+
+The new levels start opening at 12.5 × Spread instead of 8.5 (and finish at 3.5), so their motion happens while the platform is still in frame; the original six are unchanged. They are solid when closed and follow Aperture Opening, Panels, pause and lockoff like the others. Kick, snare, build, drop and downbeat move their release; Helix and Sequential Chase release them round the clock. Their fixtures use the revision 4 LED programs. Strip Count and the projecting tubes still apply to the original six only.

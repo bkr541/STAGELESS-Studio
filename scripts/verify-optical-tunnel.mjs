@@ -25,17 +25,18 @@ try{
  const seen=new Set(),closedSeen=new Set()
  for(let frame=0;frame<84;frame++){
   await api('advance',.1);const state=await inspect()
-  for(let i=0;i<6;i++){
-   if(state.gateDistances[i]>8.5)assert.equal(state.openingProgress[i],0,'Distant platform must remain fully shut')
+  for(let i=0;i<10;i++){
+   const opensAt=['blade-iris','hex-cascade','vault-rings','interlock-jaws'].includes(state.gateStyles[i])?12.5:8.5
+   if(state.gateDistances[i]>opensAt)assert.equal(state.openingProgress[i],0,'Distant platform must remain fully shut')
    const d=state.gateDistances[i],o=state.openingProgress[i],style=state.gateStyles[i]
-   if(d>8.5&&d<11&&!closedSeen.has(style)){await capture(`${style}-closed`);closedSeen.add(style)}
+   if(d>opensAt&&d<opensAt+2.5&&!closedSeen.has(style)){await capture(`${style}-closed`);closedSeen.add(style)}
    if(d>0&&o>.25&&o<.7&&!seen.has(style)){await capture(`${style}-opening`);seen.add(style);report.approaches.push({style,distance:d,opening:o,edgeLights:state.edgeLightCount,fixtures:state.stripCount})}
   }
   await page.locator('canvas').screenshot({path:`${out}/motion/${String(frame).padStart(3,'0')}.png`})
  }
- assert.equal(seen.size,6,'Each different mechanism must be encountered on a real forward passage')
- const lighting=await inspect();assert.equal(lighting.edgeLightCount,228);assert.equal(lighting.surfaceLightCount,2736);assert.equal(lighting.structuralLightCount,112);assert.equal(lighting.mechanicalLeaves,60)
- report.passed.push('Six SHUTTER/TORSION variants; 228 edge lights, 2736 addressable surface segments, 112 structural lights, plus projecting fixtures')
+ assert.equal(seen.size,10,'Each different mechanism must be encountered on a real forward passage')
+ const lighting=await inspect();assert.equal(lighting.edgeLightCount,228);assert.equal(lighting.surfaceLightCount,2736);assert.equal(lighting.structuralLightCount,176);assert.equal(lighting.mechanicalLeaves,166)
+ report.passed.push('Six SHUTTER/TORSION variants and four authored levels; 228 edge lights, 2736 addressable surface segments, 176 structural lights, plus projecting and level fixtures')
  // Pause travel at an opening to verify user control, real surface light, and lockoff independently.
  for(let i=0;i<25;i++){const s=await inspect();if(s.openingProgress.some((o,i)=>o>.3&&o<.7&&s.gateDistances[i]>0))break;await api('advance',.1)}
  await set('movement',0);await set('aperture',0);const closed=await capture('travel-control-closed')

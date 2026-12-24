@@ -28,6 +28,8 @@ export class OpticalPerformance {
   /** Musical channels are resolved by choreography. At pause the last pose remains held. */
   get response(){return this.audioResponse}
   private audioResponse:Record<string,number>={}
+  /** True while music is driving the fixtures. Held through pause; false with no source or zero reactivity. */
+  listening=false
   epoch=0
   update({frame,parameters}:Cinema2ModuleUpdateContext){
     this.params=parameters
@@ -50,7 +52,7 @@ export class OpticalPerformance {
     const automatic=parameters.get('auto-performance')===true&&this.n('reactivity',.75)>0&&frame.transport?.sourcePresent===true&&frame.mood!=null&&(active||frame.transport.paused)
     const controls=this.resolver.update({saved:{patternChange:savedChange,trigger},mood:frame.mood,autoPerformance:automatic})
     const silence=automatic&&(frame.mood?.silence??0)>.5
-    if(active||reset||!frame.transport?.paused){for(const key of ['sub','bass','mid','high','air','energy','vocal','build','impact','kick','snare','downbeat','phrase','drop','bar','section'])this.audioResponse[key]=active?this.n(key,0):0}
+    if(active||reset||!frame.transport?.paused){for(const key of ['sub','bass','mid','high','air','energy','vocal','build','impact','kick','snare','downbeat','phrase','drop','bar','section'])this.audioResponse[key]=active?this.n(key,0):0;this.listening=active&&this.n('reactivity',.75)>0}
     this.audioResponse.silence=automatic?(frame.mood?.silence??0):0
     const resume=active&&!this.wasPlaying
     const rawEvent=active&&(!silence||controls.trigger==='drop')?resolveCinema2AfterhoursTriggerEventIdentity(frame,controls.trigger,reset||resume?null:this.lastTime):null

@@ -3,13 +3,16 @@ import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import { blendOpticalPose, clamp01, OPTICAL_PROFILES } from './OpticalDomain'
 import { OPTICAL_GATES, opticalApproachOpening, opticalLeafOpening, type OpticalGateDefinition, type OpticalPoint } from './OpticalGates'
 import type { OpticalPerformance } from './OpticalPerformance'
+import { OPTICAL_SEQUENCE, OPTICAL_LEVELS, opticalLevelApproach, opticalLevelRelease, type OpticalLevel, type OpticalLevelFixture } from './OpticalLevels'
+import { OpticalLevelRig } from './OpticalLevelRig'
+import { opticalLedDrive, opticalLedLight, type OpticalLedDrive, type OpticalLedLight, type OpticalLedPoint } from './OpticalLeds'
 
 const MAX = 72, SEGMENTS = 12, TAU = Math.PI * 2
 const EDGE_COUNT = OPTICAL_GATES.reduce((sum,g)=>sum+g.polygons.reduce((n,poly)=>n+poly.length,0),0)
 const LEAF_COUNT = OPTICAL_GATES.reduce((sum,g)=>sum+g.polygons.length,0)
 const BANK_SEGMENTS = 6, BANK_ROWS = 2, BULKHEAD_SIDES = 8
 const BANK_CAPACITY = EDGE_COUNT*BANK_ROWS*BANK_SEGMENTS
-const FRAME_CAPACITY = OPTICAL_GATES.length*BULKHEAD_SIDES*2
+const FRAME_CAPACITY = OPTICAL_SEQUENCE.length*BULKHEAD_SIDES*2
 interface Leaf { polygon: OpticalPoint[]; center: Three.Vector3; matrix: Three.Matrix4; bank: number; index: number }
 /** Streaming world geometry supplies forward travel; the shared bridge alone owns the camera and renderer. */
 export class OpticalScene {
@@ -44,6 +47,12 @@ export class OpticalScene {
   private readonly direction: Three.Vector3
   private readonly point: Three.Vector3
   private disposed = false
+  private readonly rigs: OpticalLevelRig[]
+  private levelLightCount = 0
+  /** Null without music: the fixtures then run their standby chase. */
+  private drive: OpticalLedDrive | null = null
+  private readonly site: OpticalLedPoint = { x: 0, y: 0, along: .5, row: 0, lane: 0, gate: 0 }
+  private readonly light: OpticalLedLight = { level: 0, hot: 0 }
   private count = MAX
   private edgeCount = 0
   private faceCount = 0
@@ -116,6 +125,7 @@ export class OpticalScene {
     this.cage.name='optical-triangulated-framework';this.cage.frustumCulled=false;root.add(this.cage)
     this.wall = new T.Mesh(this.geo(new T.CylinderGeometry(12.8,12.8,1,8,1,true,Math.PI/8)),this.mat(new T.MeshStandardMaterial({color:0x10191e,metalness:.3,roughness:.55,side:T.BackSide,emissive:0x182b35,emissiveIntensity:.24})))
     this.wall.rotation.x=Math.PI/2;this.wall.position.z=-25;this.wall.name='optical-tunnel-liner';this.wall.receiveShadow=true;root.add(this.wall)
+    this.rigs=OPTICAL_LEVELS.map(level=>new OpticalLevelRig(lib,level,this.panels,{geo:g=>this.geo(g),mat:m=>this.mat(m),inst:(g,m,count,name,shadow,parent)=>this.inst(g,m,count,name,shadow,parent)}))
   }
   private geo<G extends Three.BufferGeometry>(g:G):G {this.geometries.add(g);return g}
   private mat<M extends Three.Material>(m:M):M {this.materials.add(m);return m}
@@ -129,6 +139,15 @@ export class OpticalScene {
   private setPart(mesh:Three.InstancedMesh,index:number,x:number,y:number,z:number,sx:number,sy:number,sz:number) {
     this.part.position.set(x,y,z);this.part.rotation.set(0,0,0);this.part.scale.set(sx,sy,sz);this.part.updateMatrix()
     this.matrix.multiplyMatrices(this.dummy.matrix,this.part.matrix);mesh.setMatrixAt(index,this.matrix)
+  }
+  private choreograph(x:number,y:number,along:number,row:number,lane:number,gate:number) {
+    const site=this.site;site.x=x;site.y=y;site.along=along;site.row=row;site.lane=lane;site.gate=gate
+    return opticalLedLight(site,this.drive!,this.light)
+  }
+  /** Writes `this.color` for one choreographed fixture: a role colour, pushed toward accent on hits. */
+  private lit(p:OpticalPerformance,role:'primary'|'secondary',gain:number) {
+    this.tint(this.color,p,role);this.tint(this.accent,p,'accent');this.color.lerp(this.accent,this.light.hot*.85).multiplyScalar(gain*this.light.level*2.6)
+    return this.color
   }
   /** All plate layers and fixtures use this one rigid-body transform. */
   private leafTransform(leaf:Leaf,def:OpticalGateDefinition,open:number,z:number,roll:number,spread:number,spacing:number) {
@@ -158,6 +177,35 @@ export class OpticalScene {
     this.part.position.set((x0+x1)*.5,(y0+y1)*.5,z);this.part.rotation.set(0,0,Math.atan2(dy,dx));this.part.scale.set(Math.hypot(dx,dy),width,depth);this.part.updateMatrix()
     this.matrix.multiplyMatrices(parent,this.part.matrix);mesh.setMatrixAt(index,this.matrix)
   }
+  /** One authored level: its own release order and LEDs, on the shared approach, music and pattern authority. */
+  private level(p:OpticalPerformance,level:OpticalLevel,rig:OpticalLevelRig,slot:number,z:number,spread:number,gain:number,phase:number,approach:number,aperture:number){
+    const a=(key:string)=>p.response[key]??0,mech=this.mechanical!,ma=(key:string)=>mech.response[key]??0
+    const n=(key:string,fallback:number)=>p.n(key,fallback)
+    const roll=(slot%2?1:-1)*mech.motion*(.12*Math.sin(mech.phase*.24+slot)+.24*ma('build')+.22*ma('drop')+.1*ma('phrase'))
+    this.rolls.push(roll)
+    this.gate.position.set(0,0,z);this.gate.rotation.set(0,0,roll);this.gate.scale.setScalar(spread);this.gate.updateMatrix()
+    const sync=clamp01(ma('drop')*.85+ma('downbeat')*.2)*mech.motion
+    // Spiral programs release the level round the clock instead of in its own order.
+    const spiral=Math.min(.8,(mech.weights[2]??0)+(mech.weights[4]??0))
+    const open=level.leaves.map(leaf=>{
+      const accent=mech.motion*clamp01((leaf.lane%2?ma('snare'):ma('kick'))*.75+ma('build')*.28+ma('bar')*.22+ma('impact')*.25)
+      const turn=(Math.atan2(leaf.y,leaf.x)/TAU+leaf.angle/TAU+1)%1
+      return aperture*opticalLevelRelease(leaf.order*(1-spiral)+turn*spiral,approach,sync,accent)
+    })
+    this.leafOpenings.push(open)
+    this.tint(this.color,p,'structural');this.tint(this.second,p,'secondary')
+    rig.tint(this.color,this.second,n('panels',.8),n('reflection',.16))
+    this.levelLightCount+=level.fixtures.length
+    const chase=n('led-chase',.65),contrast=n('segment-contrast',.65)
+    rig.update(this.gate.matrix,open,(fixture:OpticalLevelFixture)=>{
+      const role=fixture.row?'secondary':'primary',lane=level.leaves[fixture.leaf]!.lane
+      if(this.drive){this.choreograph(fixture.x,fixture.y,fixture.along,fixture.row,lane,slot);return this.lit(p,role,gain)}
+      // Standby: the same travelling dark interval as the platform banks.
+      const wave=Math.pow(.5+.5*Math.cos(TAU*(fixture.along-phase/4+lane*.09+fixture.row*.24)),2)
+      this.tint(this.color,p,role)
+      return this.color.multiplyScalar(gain*(1-chase*contrast+chase*contrast*wave)*(1+.5*a('mid'))*1.7)
+    })
+  }
   /** Fixed angular bulkhead and continuous axial tracks, independent of rotating stages. */
   private structure(p:OpticalPerformance,z:number,bank:number,spread:number,gain:number,phase:number,open:number){
     const a=(key:string)=>p.response[key]??0
@@ -177,6 +225,7 @@ export class OpticalScene {
     if(this.disposed)return
     const n=(key:string,fallback:number,min=0,max=1)=>p.n(key,fallback,min,max),a=(key:string)=>p.response[key]??0
     const motion=p.safety*n('movement',.65),phase=p.phase,gain=n('intensity',.75)*(1-.93*a('silence')),spread=n('spread',1,.65,1.4),spacing=14*n('spatial-depth',1,.5,1.5),cameraZ=camera?.position[2]??9.6,weights=p.weights
+    this.drive=p.listening?opticalLedDrive(p.response,weights,phase,n('led-chase',.65),n('segment-contrast',.65),n('accent-amount',.55)):null
     if(this.epoch!==p.epoch){this.travel=0;this.lastPhase=null;this.epoch=p.epoch;this.mechanical=null}
     if(this.lastPhase!==null){if(phase<this.lastPhase)this.travel=0;else this.travel+=(phase-this.lastPhase)*14*motion*(.85+.20*a('build')+.32*a('drop')+.10*a('impact'))}
     this.lastPhase=phase
@@ -185,7 +234,7 @@ export class OpticalScene {
     if(motion>0||!this.mechanical)this.mechanical={phase,motion,weights,response:{...p.response},cameraZ}
     const mech=this.mechanical,ma=(key:string)=>mech.response[key]??0
     const count=Math.min(quality==='low'?36:MAX,Math.round(n('strip-count',60,6,MAX)))
-    this.count=count;this.dimensions=[];this.openings=[];this.distances=[];this.positions=[];this.edgeCount=0;this.faceCount=0;this.housingCount=0;this.frameCount=0;this.rolls=[];this.leafOpenings=[]
+    this.count=count;this.dimensions=[];this.openings=[];this.distances=[];this.positions=[];this.edgeCount=0;this.faceCount=0;this.housingCount=0;this.frameCount=0;this.rolls=[];this.leafOpenings=[];this.levelLightCount=0
     this.body.count=this.glow.count=count;this.caps.count=count*2;this.leds.count=count*SEGMENTS
     this.tint(this.body.material.color,p,'structural');this.body.material.color.multiplyScalar(.5);this.body.material.metalness=.15+n('reflection',.16)*.5
     this.tint(this.caps.material.color,p,'structural');this.caps.material.color.multiplyScalar(.35)
@@ -193,7 +242,7 @@ export class OpticalScene {
     const panelAmount=n('panels',.8)
     this.panels.visible=panelAmount>0;this.wall.visible=this.panels.visible
     // Cover every streamed bank at all Spatial Depth/Spread settings, without exposed end caps.
-    const linerLength=spacing*OPTICAL_GATES.length+48
+    const linerLength=spacing*OPTICAL_SEQUENCE.length+48
     this.wall.scale.set(spread,linerLength,spread);this.wall.position.z=cameraZ-linerLength/2+20
     this.tint(this.wall.material.color,p,'structural');this.wall.material.color.multiplyScalar(.48*panelAmount)
     this.tint(this.wall.material.emissive,p,'secondary');this.wall.material.emissiveIntensity=.085*panelAmount
@@ -205,17 +254,19 @@ export class OpticalScene {
     }
     this.glow.material.uniforms.strength!.value=n('beam-glow',.28)*gain*.85;this.glow.visible=n('beam-glow',.28)>0
     const line=this.cage.geometry.attributes.position!;let lineIndex=0,fixture=0
-    for(let bank=0;bank<OPTICAL_GATES.length;bank++){
-      const def=OPTICAL_GATES[bank]!,stage=this.stages[bank]!,leaves=this.leaves[bank]!
-      const cycle=spacing*OPTICAL_GATES.length,rawZ=this.travel-bank*spacing
+    for(let slot=0;slot<OPTICAL_SEQUENCE.length;slot++){
+      const entry=OPTICAL_SEQUENCE[slot]!
+      const cycle=spacing*OPTICAL_SEQUENCE.length,rawZ=this.travel-slot*spacing
       const gateZ=rawZ-Math.floor((rawZ-mech.cameraZ-16)/cycle+1)*cycle
-      const distance=mech.cameraZ-gateZ,approach=opticalApproachOpening(distance,spread,spacing),aperture=n('aperture',.85),open=approach*aperture
+      const distance=mech.cameraZ-gateZ,approach=(entry.kind==='level'?opticalLevelApproach:opticalApproachOpening)(distance,spread,spacing),aperture=n('aperture',.85),open=approach*aperture
       this.openings.push(open);this.distances.push(distance);this.positions.push(gateZ)
+      if(entry.kind==='level'){this.level(p,entry.definition,this.rigs[entry.index]!,slot,gateZ,spread,gain,phase,approach,aperture);this.structure(p,gateZ,slot,spread,gain,phase,open);continue}
+      const bank=entry.index,def=entry.definition,stage=this.stages[bank]!,leaves=this.leaves[bank]!
       const program=blendOpticalPose(mech.weights,mech.phase,bank*6),rest=blendOpticalPose(mech.weights,0,bank*6)
       const rotationWeight=(mech.weights[1]??0)+(mech.weights[2]??0)*.65
       const spin=def.family==='torsion'?def.direction*this.travel/spacing*.55:0
       const roll=def.roll+spin+def.direction*mech.motion*(Math.max(-.25,Math.min(.25,(program.rz-rest.rz)*.12))+(def.family==='torsion'?.56:.28)*Math.sin(mech.phase*.24+bank)*(.65+.35*rotationWeight)+.34*ma('build')+.32*ma('drop')+.16*ma('phrase'))
-      this.rolls.push(roll);this.structure(p,gateZ,bank,spread,gain,phase,open)
+      this.rolls.push(roll);this.structure(p,gateZ,slot,spread,gain,phase,open)
       this.tint(stage.material.color,p,'structural');stage.material.color.multiplyScalar(.95*panelAmount);stage.material.metalness=.25+.45*n('reflection',.16)
       this.tint(stage.material.emissive,p,'secondary');stage.material.emissiveIntensity=.060*panelAmount
       const armor=this.armor[bank]!;this.tint(armor.material.color,p,'structural');armor.material.color.multiplyScalar(1.65*panelAmount)
@@ -248,6 +299,7 @@ export class OpticalScene {
           this.part.position.set((from[0]+to[0])*.5,(from[1]+to[1])*.5,.06);this.part.rotation.set(0,0,Math.atan2(dy,dx));this.part.scale.set(Math.hypot(dx,dy)*.97,.048,.055);this.part.updateMatrix()
           this.matrix.multiplyMatrices(leaf.matrix,this.part.matrix);this.edges.setMatrixAt(this.edgeCount,this.matrix)
           this.tint(this.color,p,'primary');this.color.multiplyScalar(gain*(.65+.45*(.5+.5*Math.sin(phase+index+program.chase))+.5*a('downbeat')+.65*a('drop')))
+          if(this.drive){this.choreograph((from[0]+to[0])*.5,(from[1]+to[1])*.5,.5,0,lane,bank);this.lit(p,'primary',gain)}
           this.edges.setColorAt(this.edgeCount++,this.color)
           // Each inset edge has two metal-backed, independently addressable surface rows.
           // Convex interpolation keeps all components on their own articulated plate.
@@ -261,6 +313,7 @@ export class OpticalScene {
               const wave=Math.pow(.5+.5*Math.cos(TAU*(j/BANK_SEGMENTS-surfacePose.chase+lane*.09+row*.24)),2)
               const level=(1-chase*contrast+chase*contrast*wave)*(.48+surfacePose.light*.55+a('mid')*.5+a('high')*.35+a('air')*.18+a('build')*.55+rhythm*.95+a('drop')*.7+a('bar')*.24)
               this.tint(this.color,p,row?'secondary':'primary');this.tint(this.accent,p,'accent');this.color.lerp(this.accent,flash*(j%3===0?1:.28)).multiplyScalar(gain*level*1.7)
+              if(this.drive){const f=(f0+f1)*.5;this.choreograph(ax+vx*f,ay+vy*f,(j+.5)/BANK_SEGMENTS,row,lane,bank);this.lit(p,row?'secondary':'primary',gain)}
               this.faceLights.setColorAt(this.faceCount++,this.color)
             }
           }
@@ -287,16 +340,24 @@ export class OpticalScene {
         this.tint(this.color,p,bank%2?'secondary':'primary');this.tint(this.accent,p,'accent')
         for(let segment=0;segment<SEGMENTS;segment++){
           const u=segment/SEGMENTS,wave=.5+.5*Math.cos((u-pose.chase)*TAU),lit=1-n('led-chase',.65)+n('led-chase',.65)*(1-n('segment-contrast',.65)+n('segment-contrast',.65)*Math.pow(wave,3))
-          this.second.copy(this.color).lerp(this.accent,hit*.6).multiplyScalar(gain*(1.8+pose.light+a('energy')*.4+a('sub')*.6+a('bass')*.45)*(lit+hit));this.leds.setColorAt(fixture*SEGMENTS+segment,this.second)
+          this.second.copy(this.color).lerp(this.accent,hit*.6).multiplyScalar(gain*(1.8+pose.light+a('energy')*.4+a('sub')*.6+a('bass')*.45)*(lit+hit))
+          if(this.drive){
+            // Each tube is a meter for one band, shaped by the pattern program.
+            const d=this.drive,band=[d.low,d.mid,d.top][fixture%3]!,along=(segment+.5)/SEGMENTS
+            const light=this.choreograph(x,y,along,fixture%2,f,bank),meter=band>.02?clamp01((band-along)*7+.5):0
+            light.level=Math.max(.06,.65*meter+.35*light.level)+(light.level>1?light.level-1:0)
+            this.second.copy(this.lit(p,bank%2?'secondary':'primary',gain))
+          }
+          this.leds.setColorAt(fixture*SEGMENTS+segment,this.second)
           this.setPart(this.leds,fixture*SEGMENTS+segment,0,.2+(u+.5/SEGMENTS)*length,0,width,length/SEGMENTS*.98,thickness)
         }
         this.part.position.set(x,y,.34);this.part.rotation.set(0,0,0);this.part.scale.set(2.2,2.2,1);this.part.updateMatrix();this.matrix.multiplyMatrices(leaf.matrix,this.part.matrix);this.glow.setMatrixAt(fixture,this.matrix)
-        this.tint(this.color,p,'atmosphere-tint');this.color.multiplyScalar(4+hit);this.glow.setColorAt(fixture,this.color)
+        this.tint(this.color,p,'atmosphere-tint');this.color.multiplyScalar(this.drive?.6+5*[this.drive.low,this.drive.mid,this.drive.top][fixture%3]!+hit:4+hit);this.glow.setColorAt(fixture,this.color)
       }
     }
     this.edges.count=this.edgeCount;this.faceHousings.count=this.housingCount;this.faceLights.count=this.faceCount;this.frameMetal.count=this.frameLights.count=this.frameCount;line.needsUpdate=true
     for(const mesh of this.instances){mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true}
   }
-  inspect(){return {stripCount:this.count,ledSegments:this.count*SEGMENTS,edgeLightCount:this.edgeCount,surfaceLightCount:this.faceCount,structuralLightCount:this.frameCount+BULKHEAD_SIDES*2,stageRolls:this.rolls,leafOpenings:this.leafOpenings,gateFamilies:OPTICAL_GATES.map(g=>g.family),profiles:OPTICAL_PROFILES,dimensions:this.dimensions,gateCount:6,gateStyles:OPTICAL_GATES.map(g=>g.style),mechanicalLeaves:LEAF_COUNT,apertureRadii:this.openings.map(open=>open*10),openingProgress:this.openings,gateDistances:this.distances,gatePositions:this.positions,travel:this.travel,tunnelDepth:this.positions.length?Math.max(...this.positions)-Math.min(...this.positions):70,procedural:true,geometry:'original-led-chamber'}}
+  inspect(){return {stripCount:this.count,ledSegments:this.count*SEGMENTS,edgeLightCount:this.edgeCount,surfaceLightCount:this.faceCount,structuralLightCount:this.frameCount+BULKHEAD_SIDES*2,stageRolls:this.rolls,leafOpenings:this.leafOpenings,gateFamilies:OPTICAL_SEQUENCE.map(s=>s.kind==='gate'?s.definition.family:s.definition.style),profiles:OPTICAL_PROFILES,dimensions:this.dimensions,gateCount:OPTICAL_SEQUENCE.length,gateStyles:OPTICAL_SEQUENCE.map(s=>s.definition.style),levelLightCount:this.levelLightCount,mechanicalLeaves:LEAF_COUNT+OPTICAL_LEVELS.reduce((sum,l)=>sum+l.leaves.length,0),apertureRadii:this.openings.map(open=>open*10),openingProgress:this.openings,gateDistances:this.distances,gatePositions:this.positions,travel:this.travel,tunnelDepth:this.positions.length?Math.max(...this.positions)-Math.min(...this.positions):70,procedural:true,geometry:'original-led-chamber'}}
   dispose(){if(this.disposed)return;this.disposed=true;for(const mesh of this.instances)mesh.dispose();for(const g of this.geometries)g.dispose();for(const m of this.materials)m.dispose();this.root.clear()}
 }
