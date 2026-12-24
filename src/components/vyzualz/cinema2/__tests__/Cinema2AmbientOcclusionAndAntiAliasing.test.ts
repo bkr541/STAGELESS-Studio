@@ -34,6 +34,7 @@ describe('registration is opt-in', () => {
     const optedIn: Record<string, readonly string[]> = {
       'drmvyz.cinema2.cardstorm': ['anti-aliasing'],
       'drmvyz.cinema2.typefault': ['anti-aliasing'],
+      'drmvyz.cinema2.typepop': ['ambient-occlusion', 'anti-aliasing'],
   'drmvyz.cinema2.shards': ['anti-aliasing'],
   'drmvyz.cinema2.rawr': ['anti-aliasing'],
       'drmvyz.cinema2.crate-moire-orb': ['ambient-occlusion'],

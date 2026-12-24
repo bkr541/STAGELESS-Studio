@@ -17,6 +17,7 @@ import { cinema2FiveAmNativeModuleDefinition } from './Cinema2FiveAmNativeModule
 import { cinema2BitcrushNativeModuleDefinition } from './Cinema2BitcrushNativeModule'
 import { cinema2CardstormNativeModuleDefinition } from './Cinema2CardstormNativeModule'
 import { cinema2TypefaultNativeModuleDefinition } from './Cinema2TypefaultNativeModule'
+import { cinema2TypepopNativeModuleDefinition } from './Cinema2TypepopNativeModule'
 import { cinema2ShardsNativeModuleDefinition } from './Cinema2ShardsNativeModule'
 import { cinema2RawrNativeModuleDefinition } from './Cinema2RawrNativeModule'
 import { cinema2AfterstreetNativeModuleDefinition } from './Cinema2AfterstreetNativeModule'
@@ -489,6 +490,8 @@ const cardstormRegistration = cinema2NativeModuleRegistry.register(cinema2Cardst
 if (!cardstormRegistration.ok) throw new Error('Cinema CARDSTORM module registration failed.')
 const typefaultRegistration = cinema2NativeModuleRegistry.register(cinema2TypefaultNativeModuleDefinition)
 if (!typefaultRegistration.ok) throw new Error('Cinema TYPEFAULT module registration failed.')
+const typepopRegistration = cinema2NativeModuleRegistry.register(cinema2TypepopNativeModuleDefinition)
+if (!typepopRegistration.ok) throw new Error('Cinema TYPEPOP module registration failed.')
 const shardsRegistration = cinema2NativeModuleRegistry.register(cinema2ShardsNativeModuleDefinition)
 if (!shardsRegistration.ok) throw new Error('Cinema SHARDS module registration failed.')
 const rawrRegistration = cinema2NativeModuleRegistry.register(cinema2RawrNativeModuleDefinition)

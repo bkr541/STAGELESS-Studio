@@ -5,6 +5,11 @@ import { LIL_BOY_PALETTE } from '../modules/lilBoy/LilBoyDomain'
 const HAUMEA = 'drmvyz.cinema2.haumea'
 const MOSAIC = 'drmvyz.cinema2.mosaic'
 const CONSTELLATION = 'drmvyz.cinema2.constellation'
+const TYPEPOP = 'drmvyz.cinema2.typepop'
+/** Stock values of TYPEPOP's first build. A workspace that opened it saved them, and they would override the current lens, lettering and palette. */
+const TYPEPOP_FIRST_DEFAULTS: Readonly<Record<string, number | string | readonly number[]>> = {
+  'typepop-fov': 42, 'typepop-font': 'anton', 'typepop-bloom': .45, 'typepop-body-color': [.11, .09, .24, 1], 'typepop-pool-color': [1, .55, .16, 1],
+}
 const RELAY_DEFAULTS = {
   background: [[.002,.001,.006,1],[.017,.028,.052,1]],
   primary: [[.9,.06,.22,1],[.23,.58,.94,1]],
@@ -19,7 +24,7 @@ const CLAY_PALETTE = {
   glow: [.92, .96, 1, 1], flame: [1, .98, .94, 1],
 } as const
 export function cinema2PresetDefaultsVersion(preset: string, revision: number): number {
-  return (preset === LIL_BOY || preset === CONSTELLATION || preset === MOSAIC || preset === HAUMEA) && revision === 1 ? 1 : 0
+  return (preset === LIL_BOY || preset === CONSTELLATION || preset === MOSAIC || preset === HAUMEA || preset === TYPEPOP) && revision === 1 ? 1 : 0
 }
 /** One-time stock-default repair. Custom colors and subsequently saved white palettes stay authoritative. */
 export function migrateCinema2PresetDefaults(preset: string, revision: number, values: Record<string, unknown>, version: unknown): Record<string, unknown> {
@@ -42,6 +47,13 @@ export function migrateCinema2PresetDefaults(preset: string, revision: number, v
       if (Array.isArray(saved) && saved.length === 4 && saved.every((value, i) => typeof value === 'number' && Math.abs(value - palette[key][i]!) < 1e-6)) migrated[`haumea-${key}`] = [...HAUMEA_PALETTE[key]]
     }
     return migrated
+  }
+  if (preset === TYPEPOP) {
+    // A dropped value restores as the current authored default; anything the user changed is kept.
+    return Object.fromEntries(Object.entries(values).filter(([key, saved]) => {
+      const old = TYPEPOP_FIRST_DEFAULTS[key]
+      return old === undefined || JSON.stringify(saved) !== JSON.stringify(old)
+    }))
   }
   if (preset === MOSAIC) {
     const migrated={...values}

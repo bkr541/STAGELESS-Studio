@@ -18,6 +18,7 @@ export const CINEMA2_SOURCE_TYPE_PARAMETERS: Readonly<Record<string, Cinema2Para
   'drmvyz.cinema2.user-model-dust': 'user-model-dust-content-type' as Cinema2ParameterId,
   'drmvyz.cinema2.gravity-field': 'gravity-field-content-type' as Cinema2ParameterId,
   'drmvyz.cinema2.ion-field': 'ion-field-content-type' as Cinema2ParameterId,
+  'drmvyz.cinema2.typepop': 'typepop-content-type' as Cinema2ParameterId,
   'drmvyz.cinema2.user-model-shatter': 'user-model-shatter-content-type' as Cinema2ParameterId,
   'drmvyz.cinema2.user-model-slices': 'user-model-slices-content-type' as Cinema2ParameterId,
 })

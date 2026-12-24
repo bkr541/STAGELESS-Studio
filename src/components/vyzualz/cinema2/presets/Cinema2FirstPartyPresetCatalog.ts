@@ -17,6 +17,7 @@ import { CINEMA2_FIVE_AM_PRESET_MANIFEST } from './Cinema2FiveAmPreset'
 import { CINEMA2_BITCRUSH_PRESET_MANIFEST } from './Cinema2BitcrushPreset'
 import { CINEMA2_CARDSTORM_PRESET_MANIFEST } from './Cinema2CardstormPreset'
 import { CINEMA2_TYPEFAULT_PRESET_MANIFEST } from './Cinema2TypefaultPreset'
+import { CINEMA2_TYPEPOP_PRESET_MANIFEST } from './Cinema2TypepopPreset'
 import { CINEMA2_SHARDS_PRESET_MANIFEST } from './Cinema2ShardsPreset'
 import { CINEMA2_RAWR_PRESET_MANIFEST } from './Cinema2RawrPreset'
 import { CINEMA2_AFTERSTREET_PRESET_MANIFEST } from './Cinema2AfterstreetPreset'
@@ -189,6 +190,7 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_CARDSTORM_PRESET_MANIFEST }),
   // Native leaning 3D letters with six staged views; human visual acceptance pending.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_TYPEFAULT_PRESET_MANIFEST }),
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_TYPEPOP_PRESET_MANIFEST }),
   // SHARDS: a window that shatters and reassembles around the user's media; human visual acceptance pending.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_SHARDS_PRESET_MANIFEST }),
   // RAWR: a T-Rex in a jungle clearing that bites on the drop; human visual acceptance pending.
