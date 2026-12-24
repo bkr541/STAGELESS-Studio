@@ -56,9 +56,9 @@ export const CINEMA2_FIVE_AM_PARAMETERS: readonly Cinema2ParameterManifest[] = [
   { ...choice('trigger', 'Trigger', 'design', 'Pattern', 3, 'bar4', CINEMA2_AFTERHOURS_TRIGGER_OPTIONS, 'Shared event for advancing patterns.'), visibleWhen: [{ kind: 'parameter-equals', parameterId: id('pattern-change'), value: true }] },
   {
     ...choice('camera-mode', 'Camera View', 'design', 'Camera', 1, 'nave', [
-      { value: 'nave', label: 'Nave Down' }, { value: 'aisle', label: 'Low Aisle' }, { value: 'truss', label: 'Truss Look-Up' },
-      { value: 'cross', label: 'Window Wall' }, { value: 'rear', label: 'Doors Reverse' }, { value: 'drift', label: 'Slow Push' },
-    ], 'Five authored views inside the hall, or a slow push down the nave.'),
+      { value: 'nave', label: 'Tunnel' }, { value: 'aisle', label: 'Low Aisle' }, { value: 'truss', label: 'Truss Look-Up' },
+      { value: 'cross', label: 'Cross Hall' }, { value: 'rear', label: 'Far End Reverse' }, { value: 'drift', label: 'Slow Push' },
+    ], 'Five authored views inside the hall, or a slow push down the aisle.'),
     metadata: cinema2CameraViewMetadata({ calm: ['drift', 'aisle', 'cross'], driving: ['nave', 'truss', 'cross'], tense: ['aisle', 'truss', 'nave'], peak: ['nave', 'truss', 'rear'] }),
   },
   slider('visibility', 'Room Visibility', 'design', 'Lighting', 1, 0.1, 0, 0.35, 'How much of the hall shows with every lighting element off. The default is the authored ten percent.'),
@@ -117,11 +117,11 @@ const held = (view: keyof typeof FIVE_AM_VIEWS) => {
 }
 
 const camera: Cinema2CameraManifest = {
-  id: CINEMA2_FIVE_AM_CAMERA_ID, label: 'Nave Down', projection: 'perspective', fovDegrees: FIVE_AM_VIEWS.nave.fov, minAspect: 16 / 9, near: 0.1, far: 90,
+  id: CINEMA2_FIVE_AM_CAMERA_ID, label: 'Tunnel', projection: 'perspective', fovDegrees: FIVE_AM_VIEWS.nave.fov, minAspect: 16 / 9, near: 0.1, far: 160,
   transform: { position: vec3(...FIVE_AM_VIEWS.nave.position) }, target: vec3(...FIVE_AM_VIEWS.nave.target), rig: { kind: 'static' },
   rigVariants: {
     nave: held('nave'), aisle: held('aisle'), truss: held('truss'), cross: held('cross'), rear: held('rear'),
-    drift: { kind: 'path', durationSeconds: 80, loop: true, points: FIVE_AM_DRIFT.map(position => ({ position: vec3(...position), target: vec3(16, position[1] - 0.2, -5.9), fovDegrees: 62 })) },
+    drift: { kind: 'path', durationSeconds: 80, loop: true, points: FIVE_AM_DRIFT.map(position => ({ position: vec3(...position), target: vec3(96, position[1] + 1.4, 0), fovDegrees: 62 })) },
   },
   smoothingMs: 240,
   motion: cinema2CinematicMotion('gentle', { overrides: { tempo: { referenceBpm: 128, flightSpeed: false, weave: 0.05, bob: 0.015, roll: 0.06, fov: 0.4, punch: 1 } } }),
@@ -138,11 +138,11 @@ const authored: Cinema2NativePresetManifest = {
   schemaId: CINEMA2_NATIVE_PRESET_SCHEMA_ID, schemaVersion: CINEMA2_NATIVE_PRESET_SCHEMA_VERSION, id: CINEMA2_FIVE_AM_PRESET_ID, revision: 1,
   metadata: {
     name: '5AM', author: 'STAGELESS', category: 'Environment',
-    description: 'An abandoned warehouse at five in the morning: the hall sits at roughly ten percent visibility until its 56 lighting elements wake. Column tubes, floor leaners, pendant pixel clusters, truss LED bars, window backlights, aisle floor strips and door slits chase, converge, split, blackout and re-hit to the music, and a drop floods about seventy percent of the room with selective light. Seven patterns, five camera views and four color schemes.',
+    description: 'A long steel warehouse at five in the morning, seen down its length: nearly dark but for the high windows until its 100 lighting elements wake. Column tubes, floor leaners, pendant pixel clusters, overhead LED bars, window backlights, floor lines and end slits chase, converge, split, blackout and re-hit to the music, and a drop floods about seventy percent of the room with selective light. Seven patterns, five camera views and four color schemes.',
     tags: ['environment', '5am', 'warehouse', '3d'],
   },
   capabilities: [
-    ...(['render.webgl2', 'render.depth', 'scene.3d', 'camera.world', 'lighting'] as const).map(id => ({ id, requirement: 'required' as const, purpose: 'Imported warehouse model, lighting elements and light pool.' })),
+    ...(['render.webgl2', 'render.depth', 'scene.3d', 'camera.world', 'lighting'] as const).map(id => ({ id, requirement: 'required' as const, purpose: 'Warehouse geometry, lighting elements and light pool.' })),
     ...(['render.hdr', 'audio.transport', 'audio.features', 'audio.bands', 'music.beat', 'music.rhythm-events', 'music.downbeat', 'music.bar', 'music.phrase', 'music.section', 'music.drop', 'visual-director.significance'] as const).map(id => ({ id, requirement: 'optional' as const, purpose: 'Shared musical, transport and director signals drive the lighting patterns.' })),
   ],
   parameters: CINEMA2_FIVE_AM_PARAMETERS,

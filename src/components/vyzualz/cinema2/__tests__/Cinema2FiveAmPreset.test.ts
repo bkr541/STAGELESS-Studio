@@ -42,10 +42,10 @@ describe('5AM manifest', () => {
 })
 
 describe('5AM layout', () => {
-  it('has at least 40 lighting elements in at least 5 types, here 56 in 7', () => {
+  it('has at least 40 lighting elements in at least 5 types, here 100 in 7', () => {
     expect(FIVE_AM_ELEMENT_COUNT).toBeGreaterThanOrEqual(40)
     expect(new Set(FIVE_AM_ELEMENTS.map(e => e.type)).size).toBeGreaterThanOrEqual(5)
-    expect(FIVE_AM_ELEMENT_COUNT).toBe(56)
+    expect(FIVE_AM_ELEMENT_COUNT).toBe(100)
     expect(FIVE_AM_TYPES).toHaveLength(7)
     expect(FIVE_AM_CELL_COUNT).toBeGreaterThan(400)
     for (const type of FIVE_AM_TYPES) {
@@ -54,7 +54,7 @@ describe('5AM layout', () => {
       for (let slot = from; slot < to; slot++) expect(FIVE_AM_ELEMENTS[slot]!.type).toBe(type)
     }
   })
-  it('keeps every element and cell inside the measured room, with unique ids and slots', () => {
+  it('keeps every element and cell inside the hall, with unique ids and slots', () => {
     expect(new Set(FIVE_AM_ELEMENTS.map(e => e.id)).size).toBe(FIVE_AM_ELEMENT_COUNT)
     expect(FIVE_AM_ELEMENTS.map(e => e.slot)).toEqual(FIVE_AM_ELEMENTS.map((_, i) => i))
     const margin = 0.6
@@ -64,7 +64,7 @@ describe('5AM layout', () => {
         expect(c.position[0]).toBeGreaterThanOrEqual(FIVE_AM_ROOM.xMin - margin)
         expect(c.position[0]).toBeLessThanOrEqual(FIVE_AM_ROOM.xMax + margin)
         expect(c.position[1]).toBeGreaterThanOrEqual(FIVE_AM_ROOM.floorY - 0.2)
-        expect(c.position[1]).toBeLessThanOrEqual(FIVE_AM_ROOM.ridgeY + 0.2)
+        expect(c.position[1]).toBeLessThanOrEqual(FIVE_AM_ROOM.ceilingY)
         expect(c.position[2]).toBeGreaterThanOrEqual(FIVE_AM_ROOM.zMin - margin)
         expect(c.position[2]).toBeLessThanOrEqual(FIVE_AM_ROOM.zMax + margin)
       }
@@ -79,6 +79,20 @@ describe('5AM layout', () => {
     }
     for (const view of Object.values(FIVE_AM_VIEWS)) check(view.position)
     FIVE_AM_DRIFT.forEach(check)
+  })
+})
+
+describe('5AM hall', () => {
+  it('is a long tunnel with the camera at one end and lighting the whole way down it', () => {
+    const length = FIVE_AM_ROOM.xMax - FIVE_AM_ROOM.xMin, width = FIVE_AM_ROOM.zMax - FIVE_AM_ROOM.zMin
+    expect(length).toBeGreaterThanOrEqual(width * 4)
+    expect(FIVE_AM_VIEWS.nave.position[0]).toBeLessThan(FIVE_AM_ROOM.xMin + length * 0.1)
+    expect(FIVE_AM_VIEWS.nave.target[0]).toBeGreaterThan(FIVE_AM_VIEWS.nave.position[0] + 20)
+    const bars = FIVE_AM_ELEMENTS.filter(e => e.type === 'truss')
+    expect(Math.min(...bars.map(e => e.t))).toBeLessThan(0.15)
+    expect(Math.max(...bars.map(e => e.t))).toBeGreaterThan(0.85)
+    // The overhead bars hang above the camera and every fixture stays clear of the aisle the camera looks down.
+    for (const e of FIVE_AM_ELEMENTS) for (const c of e.cells) if (Math.abs(c.position[2]) < 2) expect(c.position[1] > 3.5 || c.position[1] < 0.1 || c.position[0] > 90).toBe(true)
   })
 })
 

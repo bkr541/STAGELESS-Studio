@@ -5,18 +5,15 @@ import {
   type FiveAmElement, type FiveAmRole, type FiveAmType,
 } from './FiveAmDomain'
 import type { FiveAmPerformance } from './FiveAmPerformance'
+import { FiveAmHall } from './FiveAmHall'
 
-/**
- * Calibration. `AMBIENT_GAIN` turns Room Visibility into the ambient light that makes the unlit hall read at the owner's "10 percent"
- * reference (mean display luma about 0.048); `POOL_GAIN` is how much real light each lit element sends into the room, set so a drop with
- * every type at full brightness lands near 70 percent of a fully lit hall (about 0.34). Both were measured with the browser review script.
- */
-export const FIVE_AM_AMBIENT_GAIN = 1.3
-export const FIVE_AM_POOL_GAIN = 14
+/** How much real light each lit element sends into the hall. */
+export const FIVE_AM_POOL_GAIN = 16
 /** HDR boost of an emitting cell so bloom picks it up. */
 const CELL_GAIN = 3.2
 const PANEL_GAIN = 1.4
-const OFF_GLOW = 0.03
+/** An unlit tube's pale glass, at the default Room Visibility. */
+const OFF_GLOW = 0.022
 /** How strongly each type lights the room around it (point-light pool and floor/wall glow). */
 const SPILL: Readonly<Record<FiveAmType, number>> = { column: 0.55, leaner: 0.45, pendant: 0.7, truss: 0.6, window: 1, floor: 0.35, door: 0.5 }
 
@@ -25,10 +22,9 @@ const F = FIVE_AM_ROOM.floorY
 interface Glow { readonly slot: number; readonly gain: number }
 
 /**
- * Everything 5AM adds to the shared Three scene: the 56 lighting elements as instanced emissive cells and window panels, the soft light
- * pools they throw on the floor and walls, a fixed pool of eight point lights (one per slice of the nave) that really illuminates the
- * hall, a dim ambient fill, and haze. The model itself is only re-surfaced (the floor is made glossy); it is never lit by anything but
- * these. Created once per activation; nothing is allocated per frame.
+ * Everything 5AM puts in the shared Three scene: the warehouse (`FiveAmHall`), the 100 lighting elements as instanced emissive cells and
+ * window panels, the soft light pools they throw on the floor and columns, eight point lights (one per slice of the hall) that really
+ * illuminate it, and haze. Created once per activation; nothing is allocated per frame.
  */
 export class FiveAmScene {
   private readonly T: Cinema2ThreeLibrary['THREE']
@@ -41,7 +37,7 @@ export class FiveAmScene {
   private readonly floorGlow: Glow[] = []
   private readonly wallWashes: Three.InstancedMesh
   private readonly washGlow: Glow[] = []
-  private readonly ambient: Three.AmbientLight
+  private readonly hall: FiveAmHall
   private readonly lights: Three.PointLight[] = []
   private readonly zoneWeight = new Float32Array(FIVE_AM_ZONES)
   private readonly zoneColor: Three.Color[]
@@ -55,22 +51,14 @@ export class FiveAmScene {
   private previousFog: Three.Scene['fog'] = null
   private disposed = false
 
-  constructor(library: Cinema2ThreeLibrary, private readonly model: Three.Object3D) {
+  constructor(library: Cinema2ThreeLibrary, private readonly root: Three.Object3D) {
     const T = this.T = library.THREE
     this.color = new T.Color(); this.tint = new T.Color()
     this.zoneColor = Array.from({ length: FIVE_AM_ZONES }, () => new T.Color())
     this.group = new T.Group(); this.group.name = 'five-am-lighting'
     this.fog = new T.FogExp2(0x05070b, 0.014)
-
-    // The warehouse floor was authored fully rough; a wet-concrete finish lets the pools and lights read on it.
-    model.traverse(object => {
-      const mesh = object as Three.Mesh
-      if (!mesh.isMesh) return
-      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-        const standard = material as Three.MeshStandardMaterial
-        if (standard.name === 'material' && standard.isMeshStandardMaterial) { standard.roughness = 0.38; standard.metalness = 0.08 }
-      }
-    })
+    this.hall = new FiveAmHall(library)
+    this.group.add(this.hall.group)
 
     // Emissive cells: one draw call for every tube, pixel and strip in the hall.
     const cellGeometry = new T.CylinderGeometry(1, 1, 1, 6, 1); this.geometries.add(cellGeometry)
@@ -85,7 +73,7 @@ export class FiveAmScene {
         axis.set(cell.axis[0], cell.axis[1], cell.axis[2]); quaternion.setFromUnitVectors(up, axis)
         position.set(cell.position[0], cell.position[1], cell.position[2]); scale.set(cell.radius, cell.length, cell.radius)
         matrix.compose(position, quaternion, scale)
-        this.cells.setMatrixAt(c, matrix); this.cells.setColorAt(c, this.color.setRGB(OFF_GLOW, OFF_GLOW, OFF_GLOW))
+        this.cells.setMatrixAt(c, matrix); this.cells.setColorAt(c, this.color.setRGB(0, 0, 0))
         this.cellSlot[c] = e.slot; this.cellU[c] = cell.u; c++
       }
     }
@@ -109,24 +97,25 @@ export class FiveAmScene {
     const poolMaterial = new T.MeshBasicMaterial({ map: pool, color: 0xffffff, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: T.DoubleSide }); this.materials.add(poolMaterial)
     const flat = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); this.geometries.add(flat)
     const upright = new T.PlaneGeometry(1, 1); this.geometries.add(upright)
-    const floorEntries: { e: FiveAmElement; w: number; d: number; x: number; z: number }[] = []
+    const floorEntries: { e: FiveAmElement; w: number; d: number; x: number; y: number; z: number }[] = []
     const wallEntries: { e: FiveAmElement; w: number; h: number; x: number; y: number; z: number; flip: boolean }[] = []
     for (const e of FIVE_AM_ELEMENTS) {
-      const [x, , z] = e.center, front = z > FIVE_AM_ROOM.zMid
+      const [x, , z] = e.center, aisle = z < 0 ? 1 : -1
       switch (e.type) {
-        // Column tubes and leaners also wash the wall or column face they sit on.
-        case 'column': floorEntries.push({ e, w: 3.4, d: 1.1, x, z: z + (front ? -0.9 : 0.9) }); wallEntries.push({ e, w: 1.2, h: 3.4, x, y: F + 1.7, z: front ? FIVE_AM_ROOM.frontFaceZ - 0.04 : FIVE_AM_ROOM.backFaceZ + 0.04, flip: front }); break
-        case 'leaner': floorEntries.push({ e, w: 2.6, d: 1.6, x, z }); wallEntries.push({ e, w: 1.0, h: 2.6, x, y: F + 1.2, z: front ? -0.22 : -10.0, flip: front }); break
-        case 'pendant': floorEntries.push({ e, w: 4.2, d: 4.2, x, z }); break
-        case 'truss': floorEntries.push({ e, w: 3.6, d: 4.4, x, z }); break
-        case 'window': floorEntries.push({ e, w: Math.max(3, e.panel!.size[0] * 0.8), d: 2.6, x, z: z + e.side * 2 }); break
-        case 'floor': floorEntries.push({ e, w: 26, d: 1.2, x: 1.8, z }); break
-        case 'door': floorEntries.push({ e, w: 2.2, d: 3.6, x: 15.6, z }); break
+        // Column tubes also wash the face of the column they are fixed to.
+        case 'column': floorEntries.push({ e, w: 3.6, d: 3.2, x, y: F, z: z + aisle * 0.6 }); wallEntries.push({ e, w: 1.1, h: 4.6, x, y: 3.6, z: z - aisle * 0.11, flip: aisle < 0 }); break
+        case 'leaner': floorEntries.push({ e, w: 3, d: 2.6, x, y: F, z }); break
+        // The clusters hang over the walkways, so their light lands on the decks.
+        case 'pendant': floorEntries.push({ e, w: 4.6, d: 4, x, y: FIVE_AM_ROOM.mezzanineY, z }); break
+        case 'truss': floorEntries.push({ e, w: 8.4, d: 4.6, x, y: F, z }); break
+        case 'window': floorEntries.push({ e, w: 10, d: 4, x, y: FIVE_AM_ROOM.mezzanineY, z: z + aisle * 2 }); break
+        case 'floor': floorEntries.push({ e, w: 100, d: 1.3, x: 48, y: F, z }); break
+        case 'door': floorEntries.push({ e, w: 6, d: 3, x: 93.6, y: F, z }); break
       }
     }
     this.floorPools = new T.InstancedMesh(flat, poolMaterial, floorEntries.length); this.floorPools.frustumCulled = false
     floorEntries.forEach((p, i) => {
-      matrix.compose(position.set(p.x, F + 0.03, p.z), quaternion.identity(), scale.set(p.w, 1, p.d))
+      matrix.compose(position.set(p.x, p.y + 0.025, p.z), quaternion.identity(), scale.set(p.w, 1, p.d))
       this.floorPools.setMatrixAt(i, matrix); this.floorPools.setColorAt(i, this.color.setRGB(0, 0, 0)); this.floorGlow.push({ slot: p.e.slot, gain: SPILL[p.e.type] })
     })
     this.wallWashes = new T.InstancedMesh(upright, poolMaterial, wallEntries.length); this.wallWashes.frustumCulled = false
@@ -136,16 +125,14 @@ export class FiveAmScene {
     })
     this.group.add(this.floorPools, this.wallWashes)
 
-    // Real light: ambient fill plus one point light per slice of the nave. The count never changes, so no shader recompiles.
-    this.ambient = new T.AmbientLight(0xb8c6e6, 0.1)
-    this.group.add(this.ambient)
+    // Real light: one point light per slice of the hall. The count never changes, so no shader recompiles.
     const span = FIVE_AM_ROOM.xMax - FIVE_AM_ROOM.xMin
     for (let z = 0; z < FIVE_AM_ZONES; z++) {
-      const light = new T.PointLight(0xffffff, 0, 8, 2)
-      light.position.set(FIVE_AM_ROOM.xMin + (z + 0.5) * span / FIVE_AM_ZONES, F + 3.4, FIVE_AM_ROOM.zMid)
+      const light = new T.PointLight(0xffffff, 0, 22, 1.8)
+      light.position.set(FIVE_AM_ROOM.xMin + (z + 0.5) * span / FIVE_AM_ZONES, 6.2, FIVE_AM_ROOM.zMid)
       this.group.add(light); this.lights.push(light)
     }
-    model.add(this.group)
+    root.add(this.group)
   }
 
   private makePoolTexture() {
@@ -161,11 +148,14 @@ export class FiveAmScene {
 
   get ready() { return !this.disposed }
 
-  triangles() { return FIVE_AM_CELL_COUNT * 12 + this.panels.length * 2 }
+  triangles() { return FIVE_AM_CELL_COUNT * 24 + this.panels.length * 2 + this.hall.triangles() }
 
-  /** The bridge's shared Three scene: haze belongs to it, and is put back on dispose. */
-  prepareRender(_renderer: Three.WebGLRenderer, scene: Three.Scene) {
-    if (this.fogScene !== scene) { this.fogScene = scene; this.previousFog = scene.fog }
+  /** The bridge's shared Three scene: haze belongs to it, and is put back on dispose. Called just before the draw. */
+  prepareRender(renderer: Three.WebGLRenderer, scene: Three.Scene) {
+    // The bridge only turns shadows on for rig lights; the hall has its own static moonlight shadow.
+    renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = this.T.PCFShadowMap
+    if (this.fogScene !== scene) { this.fogScene = scene; this.previousFog = scene.fog; this.hall.refreshShadow() }
     scene.fog = this.fog
   }
 
@@ -180,11 +170,12 @@ export class FiveAmScene {
     const tick = Math.floor(perf.beat * 4)
     // Cells.
     const cells = this.cells, colorArray = cells.instanceColor!.array as Float32Array
+    const off = OFF_GLOW * perf.visibility / 0.1
     for (let i = 0; i < FIVE_AM_CELL_COUNT; i++) {
       const slot = this.cellSlot[i]!, e = FIVE_AM_ELEMENTS[slot]!
       const b = fiveAmCellBrightness(field.level[slot]!, field.head[slot]!, field.spark[slot]!, this.cellU[i]!, i, tick)
-      this.role(perf, e.role, this.color).multiplyScalar(OFF_GLOW + b * master * CELL_GAIN)
-      colorArray[i * 3] = this.color.r; colorArray[i * 3 + 1] = this.color.g; colorArray[i * 3 + 2] = this.color.b
+      this.role(perf, e.role, this.color).multiplyScalar(b * master * CELL_GAIN)
+      colorArray[i * 3] = off + this.color.r; colorArray[i * 3 + 1] = off + this.color.g; colorArray[i * 3 + 2] = off + this.color.b
     }
     cells.instanceColor!.needsUpdate = true
     // Window panels.
@@ -213,11 +204,11 @@ export class FiveAmScene {
       light.color.copy(this.zoneColor[z]!).multiplyScalar(1 / Math.max(w, 1e-4))
       light.intensity = FIVE_AM_POOL_GAIN * perf.spill * master * (w + spill) * (1 + field.flash * 0.35)
     }
-    this.ambient.intensity = FIVE_AM_AMBIENT_GAIN * perf.visibility
+    this.hall.setVisibility(perf.visibility)
     // Haze.
     const bg = perf.palette.background
     this.fog.color.setRGB(bg[0], bg[1], bg[2], this.T.SRGBColorSpace).multiplyScalar(1 + field.flash * 0.6)
-    this.fog.density = 0.006 + perf.haze * 0.02
+    this.fog.density = 0.007 + perf.haze * 0.018
   }
 
   private writeGlow(mesh: Three.InstancedMesh, entries: readonly Glow[], perf: FiveAmPerformance, gain: number) {
@@ -233,7 +224,8 @@ export class FiveAmScene {
   dispose() {
     this.disposed = true
     if (this.fogScene && this.fogScene.fog === this.fog) this.fogScene.fog = this.previousFog
-    this.model.remove(this.group)
+    this.root.remove(this.group)
+    this.hall.dispose()
     for (const geometry of this.geometries) geometry.dispose()
     for (const material of this.materials) material.dispose()
     for (const texture of this.textures) texture.dispose()

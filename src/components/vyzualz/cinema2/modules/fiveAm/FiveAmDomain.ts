@@ -1,12 +1,12 @@
 import { cinema2StableId, type Cinema2Color, type Cinema2ModuleTypeId } from '../../contracts/Cinema2NativePresetManifest'
 
 /**
- * Layout, patterns and the pure field of 5AM: an abandoned warehouse hall that stays at roughly ten percent visibility until
- * its 56 lighting elements are driven by the music. Native Y-up, metres, in the coordinates of the supplied model
- * (`cinema2-5am-warehouse`): the floor is at y -2.9, the nave runs along +X, the camera starts at the open west end.
- * Every number below was measured from that model, so the layout is deterministic and needs no asset to be tested.
+ * Layout, patterns and the pure field of 5AM: a long steel-framed warehouse, seen down its length from one end, that stays nearly
+ * dark until its 100 lighting elements are driven by the music. Native Y-up, metres: the floor is at y 0, the hall runs along +X
+ * from the camera end, a mezzanine runs along each side. The hall itself is built in code (`FiveAmHall`) from these numbers.
  */
 export const CINEMA2_FIVE_AM_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('five-am-native')
+/** The earlier brick-hall model. It is no longer loaded; its files stay until the owner asks for them to be removed. */
 export const FIVE_AM_ASSET_ID = 'cinema2-5am-warehouse'
 
 export const FIVE_AM_PATTERNS = [
@@ -44,25 +44,26 @@ export type FiveAmPalette = { -readonly [K in keyof typeof FIVE_AM_PALETTE]: Cin
 
 export type FiveAmVec = readonly [number, number, number]
 
-/** The hall in model coordinates (metres). */
+/** The hall (metres). */
 export const FIVE_AM_ROOM = {
-  floorY: -2.9, ridgeY: 3.7, xMin: -12.2, xMax: 16.9, zMin: -11.9, zMax: 0.1, zMid: -5.9,
-  /** Aisle faces of the two column rows and the five column centres along X (measured from the model's geometry). */
-  frontFaceZ: -0.55, backFaceZ: -9.61, columnX: [-2.65, 2.175, 7.03, 11.88, 16.7],
+  floorY: 0, ceilingY: 10.5, xMin: -4, xMax: 96, zMin: -12, zMax: 12, zMid: 0,
+  /** The two rows of steel columns that line the centre aisle, and the twelve bays along it. */
+  columnZ: 5, columnX: Array.from({ length: 12 }, (_, i) => 6 + i * 7.5),
+  /** The walkway along each side wall: how far its front edge is from the centre line, and its deck height. */
+  mezzanineZ: 7.8, mezzanineY: 3.8,
 } as const
-const F = FIVE_AM_ROOM.floorY
 
 /** Authored camera studies (position, target, vertical FOV), all inside the hall. */
 export const FIVE_AM_VIEWS = {
-  nave: { position: [-10.8, F + 2.45, -5.9], target: [16, F + 1.9, -5.9], fov: 62 },
-  aisle: { position: [-9.4, F + 0.7, -5.9], target: [16, F + 1.5, -5.9], fov: 72 },
-  truss: { position: [-6.5, F + 1.4, -5.9], target: [9, F + 4.6, -5.9], fov: 70 },
-  cross: { position: [6.6, F + 2.1, -9.0], target: [6.6, F + 2.2, 0], fov: 62 },
-  rear: { position: [15.4, F + 2.3, -5.9], target: [-12, F + 2.0, -5.9], fov: 62 },
+  nave: { position: [0.5, 2.5, -0.9], target: [40, 3.6, 0.3], fov: 62 },
+  aisle: { position: [3, 0.7, 1.9], target: [40, 3.8, -0.6], fov: 70 },
+  truss: { position: [3, 1.5, 0], target: [24, 8.2, 0], fov: 72 },
+  cross: { position: [12.5, 5.5, 7.4], target: [36, 2.2, -5], fov: 62 },
+  rear: { position: [91, 2.8, 0.8], target: [40, 3.4, -0.2], fov: 62 },
 } as const satisfies Record<string, { position: FiveAmVec; target: FiveAmVec; fov: number }>
-/** A slow push down the nave. */
-export const FIVE_AM_DRIFT: readonly FiveAmVec[] = [[-10.8, F + 2.45, -5.9], [-6.5, F + 2.2, -5.4], [-1.5, F + 2.0, -6.3], [3, F + 2.3, -5.7], [-1.5, F + 2.0, -6.3], [-6.5, F + 2.2, -5.4], [-10.8, F + 2.45, -5.9]]
-export const FIVE_AM_CAMERA_BOUNDS = { min: [-11.9, F + 0.35, -11.2], max: [16.3, F + 5.2, -0.8] } as const
+/** A slow push down the aisle and back. */
+export const FIVE_AM_DRIFT: readonly FiveAmVec[] = [[0.5, 2.5, -0.9], [9, 2.4, -0.4], [19, 2.6, -1.1], [29, 2.8, -0.3], [19, 2.6, -1.1], [9, 2.4, -0.4], [0.5, 2.5, -0.9]]
+export const FIVE_AM_CAMERA_BOUNDS = { min: [-3, 0.35, -11], max: [93, 8.5, 11] } as const
 
 export type FiveAmType = 'column' | 'leaner' | 'pendant' | 'truss' | 'window' | 'floor' | 'door'
 export const FIVE_AM_TYPES: readonly FiveAmType[] = ['column', 'leaner', 'pendant', 'truss', 'window', 'floor', 'door']
@@ -128,19 +129,15 @@ const mid = (cells: readonly FiveAmCell[]): FiveAmVec => {
   return [sum[0] / cells.length, sum[1] / cells.length, sum[2] / cells.length]
 }
 
-/** Lowest point of each pendant lamp shade, measured from the model: [x, z, y]. Eight pendants: the lamps the model already hangs. */
+/** Pendant clusters hang in the two side aisles: [x, z, height of the cluster's top]. */
 const PENDANTS: readonly (readonly [number, number, number])[] = [
-  [0.0, -2.35, 0.7], [4.5, -2.35, 1.0], [9.5, -2.35, 1.5], [14.9, -2.35, 1.0],
-  [0.1, -8.85, 0.5], [4.85, -8.8, 0.8], [9.5, -8.8, 1.1], [14.75, -8.85, 1.4],
+  ...[13.5, 36, 58.5, 81].map(x => [x, 9.4, 7.6] as const),
+  ...[13.5, 36, 58.5, 81].map(x => [x, -9.4, 7.6] as const),
 ]
-/** The five window openings in the window wall and the clerestory strip, as [x0, x1, y0, y1, z, facing]. */
-const WINDOWS: readonly (readonly [number, number, number, number, number, number])[] = [
-  [-2.5, 2.0, -1.3, 2.2, -0.16, -1], [2.4, 6.8, -1.3, 2.2, -0.16, -1], [7.2, 11.7, -1.3, 2.2, -0.16, -1], [12.0, 16.5, -1.3, 2.2, -0.16, -1],
-  [-11.0, -0.2, 1.9, 2.8, -11.84, 1], [0.2, 10.8, 1.9, 2.8, -11.84, 1],
-]
-const DOORS: readonly (readonly [number, number, number])[] = [[-2.6, F, 0.4], [-7.55, F, -0.2]] // [z, bottom y, top y]
+/** Height of the high side windows: bottom and top. */
+export const FIVE_AM_WINDOW_Y = [6.2, 8.2] as const
 
-/** Builds the whole rig: 16 column tubes, 8 floor leaners, 8 pendant clusters, 12 truss bars, 6 window panels, 4 floor strips and 2 door slits. */
+/** Builds the whole rig: 24 column tubes, 24 floor leaners, 8 pendant clusters, 24 overhead bars, 12 window panels, 4 floor lines and 4 end slits. */
 export function buildFiveAmLayout(): readonly FiveAmElement[] {
   const out: FiveAmElement[] = []
   const add = (type: FiveAmType, index: number, cells: readonly FiveAmCell[], extra: { panel?: FiveAmElement['panel']; center?: FiveAmVec; side?: -1 | 1 } = {}) => {
@@ -148,49 +145,41 @@ export function buildFiveAmLayout(): readonly FiveAmElement[] {
     const t = along(center[0])
     out.push({ id: `${type}:${index}`, type, index, slot: out.length, role: ROLE[type], t, side: extra.side ?? sideOf(center[2]), zone: zoneOf(t), center, cells, ...(extra.panel ? { panel: extra.panel } : {}) })
   }
-  // Column tubes: two vertical fluorescent tubes flanking the aisle face of each of the first four columns, in both rows.
+  const { columnX, columnZ } = FIVE_AM_ROOM
+  // Column tubes: one vertical tube on the aisle face of every column.
   let n = 0
-  for (const [face, push] of [[FIVE_AM_ROOM.frontFaceZ, -0.14], [FIVE_AM_ROOM.backFaceZ, 0.14]] as const) {
-    for (const cx of FIVE_AM_ROOM.columnX.slice(0, 4)) {
-      for (const dx of [-0.11, 0.11]) add('column', n++, segment([cx + dx, F + 0.35, face + push], [cx + dx, F + 3.05, face + push], 6, 0.045))
-    }
-  }
-  // Floor leaners: a tube leaning against the wall beside each of the first four columns, one row on each long wall.
-  // The window wall's inner face is at z -0.2; the far wall's brick face is at z -10.08 below the clerestory.
+  for (const row of [1, -1]) for (const x of columnX) add('column', n++, segment([x, 2.5, row * (columnZ - 0.34)], [x, 5.4, row * (columnZ - 0.34)], 6, 0.06))
+  // Floor leaners: a tube propped from every column down to the floor, toward the aisle.
   n = 0
-  for (const wall of ['front', 'back'] as const) {
-    for (const cx of FIVE_AM_ROOM.columnX.slice(0, 4)) {
-      const inward = wall === 'front' ? -1 : 1, topZ = wall === 'front' ? -0.2 : -9.95
-      add('leaner', n++, segment([cx + 0.7, F + 0.06, topZ + inward * 1.25], [cx + 0.7, F + 2.12, topZ + inward * 0.05], 6, 0.04))
-    }
-  }
-  // Pendant pixel clusters: five vertical pixel tubes in a ring under each of the model's eight lamps.
+  for (const row of [1, -1]) for (const x of columnX) add('leaner', n++, segment([x - 0.42, 0.08, row * (columnZ - 1.7)], [x - 0.42, 2.3, row * (columnZ - 0.3)], 8, 0.055))
+  // Pendant pixel clusters: five vertical pixel tubes in a ring.
   n = 0
   for (const [x, z, y] of PENDANTS) {
     const cells: FiveAmCell[] = []
     for (let tube = 0; tube < 5; tube++) {
-      const angle = tube / 5 * Math.PI * 2, px = x + Math.cos(angle) * 0.2, pz = z + Math.sin(angle) * 0.2
-      cells.push(...segment([px, y - 1.5, pz], [px, y - 0.1, pz], 6, 0.028))
+      const angle = tube / 5 * Math.PI * 2, px = x + Math.cos(angle) * 0.45, pz = z + Math.sin(angle) * 0.45
+      cells.push(...segment([px, y - 1.5, pz], [px, y, pz], 6, 0.04))
     }
-    add('pendant', n++, cells, { center: [x, y - 0.8, z] })
+    add('pendant', n++, cells, { center: [x, y - 0.75, z] })
   }
-  // Truss bars: six rows across the roof, each in two halves with a gap down the middle of the nave.
+  // Overhead bars: two broken lines running the length of the hall, one bar to a bay. The main source of light.
   n = 0
-  for (let row = 0; row < 6; row++) {
-    const x = -10.5 + row * 4.4
-    for (const zc of [-2.95, -8.85]) add('truss', n++, segment([x, F + 4.85, zc - 1.8], [x, F + 4.85, zc + 1.8], 20, 0.03))
+  for (const x of columnX) for (const z of [-2.2, 2.2]) add('truss', n++, segment([x - 3, 7.4, z], [x + 3, 7.4, z], 12, 0.065, 0.96))
+  // Window backlights: the high side windows, two bays to a panel.
+  n = 0
+  const [low, high] = FIVE_AM_WINDOW_Y
+  for (const [z, facing] of [[FIVE_AM_ROOM.zMax - 0.1, -1], [FIVE_AM_ROOM.zMin + 0.1, 1]] as const) {
+    for (let k = 0; k < 6; k++) {
+      const x = columnX[k * 2]! + 3.75
+      add('window', n++, [], { center: [x, (low + high) / 2, z], side: facing === -1 ? -1 : 1, panel: { size: [9, high - low], normal: [0, 0, facing] } })
+    }
   }
-  // Window backlights: glowing panels in each opening.
+  // Floor lines: dashes of light set into the slab, running to the far wall.
   n = 0
-  for (const [x0, x1, y0, y1, z, facing] of WINDOWS) {
-    add('window', n++, [], { center: [(x0 + x1) / 2, (y0 + y1) / 2, z], side: facing === -1 ? -1 : 1, panel: { size: [x1 - x0, y1 - y0], normal: [0, 0, facing === -1 ? -1 : 1] } })
-  }
-  // Aisle floor strips: four lines of light running to the rear doors.
+  for (const z of [-6.4, -2.7, 2.7, 6.4]) add('floor', n++, segment([3, 0.03, z], [93, 0.03, z], 60, 0.05, 0.22))
+  // End slits: vertical bars of light on the far wall.
   n = 0
-  for (const z of [-4.5, -5.5, -6.3, -7.3]) add('floor', n++, segment([-11.4, F + 0.04, z], [15.2, F + 0.04, z], 44, 0.035, 0.9))
-  // Door slits: a vertical bar of light in the gap of each rear door.
-  n = 0
-  for (const [z, bottom, top] of DOORS) add('door', n++, segment([16.78, bottom + 0.05, z], [16.78, top, z], 8, 0.07))
+  for (const z of [-4.5, -1.5, 1.5, 4.5]) add('door', n++, segment([95.8, 0.3, z], [95.8, 5.2, z], 8, 0.09))
   return out
 }
 
