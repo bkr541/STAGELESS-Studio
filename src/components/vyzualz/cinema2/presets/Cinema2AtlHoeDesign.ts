@@ -14,6 +14,7 @@ import {
   type Cinema2ParameterManifest,
   type Cinema2ParameterRef,
 } from '../contracts/Cinema2NativePresetManifest'
+import { CINEMA2_ATL_HOE_SIGN_LINES } from '../modules/atlHoe/Cinema2AtlHoeSignText'
 import atlHoeParts from './atlHoeParts.json'
 import atlHoeBolts from './atlHoeBolts.json'
 import {
@@ -52,6 +53,8 @@ export const CINEMA2_ATL_HOE_PARAMETER_IDS = Object.freeze({
   signColor: parameterId('atl-hoe-sign-color'),
   signBaseColor: parameterId('atl-hoe-sign-base-color'),
   letterColor: parameterId('atl-hoe-letter-color'),
+  signLine1: parameterId('atl-hoe-sign-line-1'),
+  signLine2: parameterId('atl-hoe-sign-line-2'),
   architectureColor: parameterId('atl-hoe-architecture-color'),
 })
 const P = CINEMA2_ATL_HOE_PARAMETER_IDS
@@ -168,7 +171,7 @@ export const CINEMA2_ATL_HOE_DESIGN_PARAMETERS: readonly Cinema2ParameterManifes
   }),
   Object.freeze({
     ...baseParameter, id: P.flicker, label: 'Flicker',
-    description: 'How much the WAFFLE HOUSE sign cells cut out and stutter on every beat, each in its own rhythm, like a tired neon sign. At 0 the sign is steady.',
+    description: 'How much the sign cells cut out and stutter on every beat, each in its own rhythm, like a tired neon sign. At 0 the sign is steady.',
     type: 'float' as const, defaultValue: 0, min: 0, max: 1, step: 0.01, designParentGroup: 'effects' as const, group: 'Sign', order: 1,
   }),
   Object.freeze({
@@ -176,9 +179,16 @@ export const CINEMA2_ATL_HOE_DESIGN_PARAMETERS: readonly Cinema2ParameterManifes
     description: 'The haze in front of the sign, between the sign and the city, and through the skyscrapers. 0 is a crisp night; 1 is a heavy, glowing haze. The middle is the authored look.',
     type: 'float' as const, defaultValue: 0.5, min: 0, max: 1, step: 0.01, designParentGroup: 'effects' as const, group: 'Atmosphere', order: 2,
   }),
+  // What the sign says. Typed in the Source tab; each line is limited to the number of cells in its row.
+  ...CINEMA2_ATL_HOE_SIGN_LINES.map((line, index) => Object.freeze({
+    ...baseParameter, id: index === 0 ? P.signLine1 : P.signLine2, label: `Line ${index + 1}`,
+    description: `The ${index === 0 ? 'top' : 'bottom'} row of the sign, up to ${line.cells} characters.`,
+    type: 'string' as const, defaultValue: line.text, order: index, designParentGroup: 'design' as const,
+    metadata: Object.freeze({ sourceInput: 'text', maxLength: line.cells }),
+  })),
   Object.freeze({
     ...baseParameter, id: P.signColor, label: 'Sign Color',
-    description: 'The color of the WAFFLE HOUSE sign\'s lit faces.',
+    description: 'The color of the sign\'s lit faces.',
     type: 'color' as const, defaultValue: color(1, 0.65, 0.01), designParentGroup: 'palette' as const, group: 'Sign', order: 1,
     metadata: Object.freeze({ mirrorParameters: Object.freeze([P.signBaseColor]) }),
   }),
@@ -219,6 +229,8 @@ export function atlHoeModuleBindings(): Readonly<Record<string, Cinema2Parameter
     bindings[`${part}.color`] = cinema2Ref(P.signBaseColor)
   }
   bindings['signLetters.color'] = cinema2Ref(P.letterColor)
+  bindings[CINEMA2_ATL_HOE_SIGN_LINES[0]!.parameter] = cinema2Ref(P.signLine1)
+  bindings[CINEMA2_ATL_HOE_SIGN_LINES[1]!.parameter] = cinema2Ref(P.signLine2)
   for (const part of atlHoeParts.windows) bindings[`${part}.emissive`] = cinema2Ref(P.architectureColor)
   for (const group of ARCHITECTURE_GROUPS) for (const part of group.parts) bindings[`${part}.emissive`] = cinema2Ref(architectureGroupId(group.key))
   return Object.freeze(bindings)

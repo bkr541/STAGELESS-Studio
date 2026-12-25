@@ -121,7 +121,7 @@ export function Cinema2TextInputPanel({ runtime }: { runtime: Cinema2Runtime }) 
       id={inputId(control.definition.id)}
       label={control.definition.label}
       value={drafts[control.definition.id] ?? (typeof control.value === 'string' ? control.value : '')}
-      maxLength={256}
+      maxLength={typeof control.definition.metadata?.maxLength === 'number' ? control.definition.metadata.maxLength : 256}
       placeholder="Type text"
       disabled={!control.enabled}
       description={[control.definition.description, control.disabledReason].filter(Boolean).join(' ') || undefined}

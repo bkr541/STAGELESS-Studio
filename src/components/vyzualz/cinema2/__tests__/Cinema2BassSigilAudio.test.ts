@@ -82,3 +82,12 @@ it('does not invent downbeat accents when shared musical features are unavailabl
   for(let i=0;i<100;i++){h.step({featuresAvailable:false},.0333333333);expect(h.value('heroScale')).toBe(1)}
   h.choreography.dispose()
 })
+
+it('drives the orb channels from the registers and hits, and not at all at zero reactivity',()=>{
+  const h=setup();h.set('reactivity',1);h.settle({energy:1,bass:1,high:1})
+  expect(h.value('orbBass')).toBeGreaterThan(.9);expect(h.value('orbHigh')).toBeGreaterThan(.9)
+  h.settle({energy:1});expect(h.value('orbBass')).toBeLessThan(.05)
+  let kick=0;h.step({energy:1,event:'kick',eventId:7});for(let i=0;i<3;i++){h.step({energy:1});kick=Math.max(kick,h.value('orbKick'))}
+  expect(kick).toBeGreaterThan(.4)
+  h.set('reactivity',0);h.settle({energy:1,bass:1,high:1});expect(h.value('orbBass')).toBe(0)
+})

@@ -73,8 +73,10 @@ it('removes the original logo and keeps the sphere, particles and glow, with the
   const sphere=root.getObjectByName('Object_18') as THREE.Mesh
   expect(sphere.geometry).not.toBe(originalSphere)
   expect(sphere.geometry.getAttribute('uv').array).toEqual(originalSphere.getAttribute('uv').array)
-  step();const before=root.getObjectByName('Object_22')!.matrixWorld.clone();for(let i=0;i<20;i++)step()
-  expect(root.getObjectByName('Object_22')!.matrixWorld.elements).not.toEqual(before.elements)
+  // The two particle meshes are replaced by one instance per orb, with a halo each.
+  for(const name of ['Object_20','Object_22'])expect(root.getObjectByName(name),name).toBeUndefined()
+  step();const orbs=root.getObjectByName('bass-sigil-orbs') as THREE.InstancedMesh,before=orbs.instanceMatrix.array.slice();for(let i=0;i<20;i++)step()
+  expect(orbs.count).toBe(320);expect(orbs.instanceMatrix.array).not.toEqual(before)
   expect(originalSphere.getAttribute('position').array).toEqual(template)
   controller.dispose()
 })
@@ -253,4 +255,36 @@ it('keeps the logo facing the camera between its quick turns with Auto Performan
   expect(samples.filter(angle=>angle<.2).length/samples.length).toBeGreaterThan(.6)
   expect(Math.max(...samples)).toBeGreaterThan(1)
   s.controller.dispose()
+})
+
+const orbState=(root:THREE.Object3D,index:number)=>{
+  const mesh=root.getObjectByName('bass-sigil-orbs') as THREE.InstancedMesh,matrix=new THREE.Matrix4(),position=new THREE.Vector3(),turn=new THREE.Quaternion(),scale=new THREE.Vector3()
+  mesh.getMatrixAt(index,matrix);matrix.decompose(position,turn,scale)
+  return {position,turn,size:scale.x,glow:(mesh.geometry.getAttribute('aGlow') as THREE.InstancedBufferAttribute).getX(index)}
+}
+it('moves every orb on its own path, turns it on its own axis, and holds both on pause',async()=>{
+  const s=await setup();s.step();s.step()
+  const before=[0,1,2,3].map(i=>orbState(s.root,i));for(let i=0;i<20;i++)s.step()
+  const after=[0,1,2,3].map(i=>orbState(s.root,i))
+  const travel=after.map((orb,i)=>orb.position.clone().sub(before[i]!.position))
+  travel.forEach(step=>expect(step.length()).toBeGreaterThan(.01))
+  expect(new Set(travel.map(step=>step.clone().normalize().toArray().map(v=>v.toFixed(2)).join())).size).toBe(4)
+  after.forEach((orb,i)=>expect(orb.turn.angleTo(before[i]!.turn)).toBeGreaterThan(.1))
+  s.step({paused:true});const held=orbState(s.root,0);for(let i=0;i<5;i++)s.step({paused:true})
+  expect(orbState(s.root,0).position.distanceTo(held.position)).toBeLessThan(1e-9)
+  s.controller.dispose();expect(s.root.getObjectByName('bass-sigil-orbs')).toBeUndefined()
+})
+it('gives each pattern its own orb choreography and lights each register from its own signal',async()=>{
+  const pose=async(pattern:string,channels:Record<string,number>={})=>{
+    const s=await setup();Object.assign(s.values,{pattern,patternChange:false},channels);for(let i=0;i<12;i++)s.step()
+    const orbs=[0,1,2,3,4,5].map(i=>orbState(s.root,i));s.controller.dispose();return orbs
+  }
+  const layouts=await Promise.all(BASS_SIGIL_PATTERN_IDS.map(async pattern=>JSON.stringify((await pose(pattern)).map(orb=>[orb.position.toArray().map(v=>v.toFixed(3)),orb.glow.toFixed(3)]))))
+  expect(new Set(layouts).size).toBe(8)
+  const quiet=await pose('reference-vortex')
+  for(const [channel,register] of [['orbBass',0],['orbMid',1],['orbHigh',2],['orbKick',0],['orbSnare',1]] as const){
+    const lit=await pose('reference-vortex',{[channel]:1})
+    expect(lit[register]!.glow,channel).toBeGreaterThan(quiet[register]!.glow+.5);expect(lit[register]!.size,channel).toBeGreaterThan(quiet[register]!.size)
+  }
+  const drop=await pose('reference-vortex',{orbDrop:1});drop.forEach((orb,i)=>expect(orb.glow).toBeGreaterThan(quiet[i]!.glow+1.5))
 })

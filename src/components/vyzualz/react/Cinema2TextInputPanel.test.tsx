@@ -59,6 +59,15 @@ async function press(label: string) {
 }
 
 describe('Cinema 2.0 Source Input group', () => {
+  it('shows ATL HOE two sign lines that stop at six and five characters', async () => {
+    const { state, runtime } = runtimeFor('drmvyz.cinema2.atl-hoe')
+    await act(async () => root.render(<Cinema2TextInputPanel runtime={runtime} />))
+    expect(inputIds()).toEqual(['atl-hoe-sign-line-1', 'atl-hoe-sign-line-2'])
+    expect([field('atl-hoe-sign-line-1'), field('atl-hoe-sign-line-2')].map(input => [input!.value, input!.maxLength])).toEqual([['WAFFLE', 6], ['HOUSE', 5]])
+    await type('atl-hoe-sign-line-1', 'PEACHY')
+    expect(value(state, 'atl-hoe-sign-line-1')).toBe('PEACHY')
+  })
+
   it.each([
     ['drmvyz.cinema2.final-boss', {}, ['final-boss-hero-name']],
     ['drmvyz.cinema2.particle-dust', {}, ['particle-dust-text', 'particle-dust-line-2-text']],

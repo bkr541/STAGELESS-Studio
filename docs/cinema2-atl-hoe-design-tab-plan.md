@@ -101,3 +101,11 @@ Where the build differs from the proposal:
 - Three small engine additions, all tested: `enabledWhen` on choreography rules, `metadata.mirrorParameters` on parameters and `tempoSyncParameter` on the choreography manifest. The capture harness also gained a development-only `--params` option for rendering Design-tab values.
 
 Verification and limits: the real manifest is run through the choreography runtime with synthetic audio (default brightness, Master Intensity, kick, pattern rest levels and the Marquee chase, Flicker, Stars and Thunderstorm strikes) and the Design tab layout is checked through the inspector model. Static renders confirm the palette and the Thunderstorm look (with bolts lit for the check). It has not been run against a real track in the app, so the feel (strike rate, hit strengths, how often transients fire) is untuned. Idle bolts leave a very faint outline in the sky.
+
+## Typed sign text
+
+The Source tab's Input group has two fields for the sign: **Line 1** (top row, six characters) and **Line 2** (bottom row, five characters). They default to WAFFLE and HOUSE.
+
+- The shipped wording uses the letters in the model. Any other wording is built at runtime by `Cinema2AtlHoeSignText` into the same `signLetters` mesh, so Letter Color and the sign's lighting apply unchanged. No model files are regenerated.
+- Supported: A–Z (lowercase shows as capitals, accents are dropped), 0–9 and `. , ! ? ' " - + = : * / # & $ ( )`. Other characters leave a blank cell. A shorter line is centred on whole cells.
+- The nine letters of WAFFLE HOUSE are copied from `scripts/cinema2-assets/generate-atl-hoe.mjs`, as are the sign's layout numbers. `Cinema2AtlHoeSignText.test.ts` checks the placement against the shipped model.

@@ -8,6 +8,7 @@ import { createCinema2ThreeSceneModuleDefinition } from './Cinema2ThreeSceneModu
 import { Cinema2BeatClock } from './Cinema2BeatClock'
 import { resolveCinema2AfterhoursTriggerEventIdentity, type Cinema2AfterhoursTriggerId } from './Cinema2AfterhoursNativeModule'
 import { Cinema2MainframePatternController } from './mainframe/Cinema2MainframePatternController'
+import { BassSigilOrbs } from './bassSigil/Cinema2BassSigilOrbs'
 import { BASS_SIGIL_CAMERA_PRESENCE, BASS_SIGIL_PALETTE, BASS_SIGIL_PATTERN_IDS, bassSigilPresenceTurn, deformBassSigilPoint, type BassSigilPattern } from './bassSigil/Cinema2BassSigilMotion'
 
 export const CINEMA2_BASS_SIGIL_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('bass-sigil-native')
@@ -32,7 +33,7 @@ export class Cinema2BassSigilModelController {
   private autoReason: string | null = null
   private basePattern: BassSigilPattern = 'reference-vortex'
   private performingPhase: number | null = null
-  private transition: { start:number; duration:number; poses:Rest[]; vertices:Float32Array } | null = null
+  private transition: { start:number; duration:number; poses:Rest[]; vertices:Float32Array; pattern:BassSigilPattern } | null = null
   private beats = 0
   private readonly surfaces: Surface[] = []
   private readonly owned: THREE.BufferGeometry[] = []
@@ -55,7 +56,7 @@ export class Cinema2BassSigilModelController {
   private lastTimestamp: number | null = null
   private sphere: THREE.Mesh | null = null
   private sphereBase: Float32Array | null = null
-  private readonly particles: THREE.Mesh[] = []
+  private orbs: BassSigilOrbs | null = null
   private context: Cinema2ModuleUpdateContext | null = null
   private phase = 0
   private lastBeat: number | null = null
@@ -94,13 +95,7 @@ export class Cinema2BassSigilModelController {
     if (!this.sphere?.isMesh) throw new Error('Bass Sigil original cellular sphere is missing.')
     this.sphere.geometry = this.sphere.geometry.clone(); this.owned.push(this.sphere.geometry)
     this.sphereBase = new Float32Array(this.sphere.geometry.attributes.position.array)
-    for (const name of ['Object_20','Object_22']) {
-      const mesh = root.getObjectByName(name) as THREE.Mesh
-      mesh.geometry = mesh.geometry.clone(); this.owned.push(mesh.geometry); this.particles.push(mesh)
-    }
-    for (const name of ['Object_18','Object_20','Object_22']) {
-      this.moving.push(restOf(root.getObjectByName(name)!.parent!))
-    }
+    this.moving.push(restOf(this.sphere.parent!))
     root.traverse(object => {
       const mesh = object as THREE.Mesh
       if (!mesh.isMesh) return
@@ -111,6 +106,12 @@ export class Cinema2BassSigilModelController {
         if (m.transparent) m.depthWrite = false
       }
     })
+    // The two particle meshes become individually moving orbs.
+    const clouds = ['Object_20','Object_22'].map(name => root.getObjectByName(name) as THREE.Mesh)
+    if (clouds.some(mesh => !mesh?.isMesh)) throw new Error('Bass Sigil source particles are missing.')
+    root.updateMatrixWorld(true)
+    const middle = root.worldToLocal(this.sphere.getWorldPosition(new THREE.Vector3()))
+    this.orbs = new BassSigilOrbs(this.library, root, clouds, middle, clouds[0].material as THREE.MeshStandardMaterial)
   }
   /** The scene module's slot attaches the chosen model (or its neutral stand-in, which is hidden: with no model chosen the middle is empty). */
   private attachUserModel(model: THREE.Object3D, assetId?: string) {
@@ -156,7 +157,7 @@ export class Cinema2BassSigilModelController {
     this.basePattern=selected.activePattern
     const performance=this.auto.update({enabled:autoOn,absoluteBeat:beats,buildCharge:frame.mood?.silence && frame.mood.silence>.5 ? 0 : frame.director?.context.build.available ? frame.director.context.build.value??0 : 0,dropEventId:drop,patternEdited,reset,basePattern:this.basePattern,patternChange:controls.patternChange})
     const next=performance.pattern??this.basePattern
-    if(next!==this.pattern && !patternEdited && !reset && this.sphere) this.transition={start:beats,duration:performance.reason==='drop'?.125:1,poses:this.moving.map(r=>restOf(r.object)),vertices:new Float32Array(this.sphere.geometry.attributes.position.array)}
+    if(next!==this.pattern && !patternEdited && !reset && this.sphere) this.transition={start:beats,duration:performance.reason==='drop'?.125:1,poses:this.moving.map(r=>restOf(r.object)),pattern:this.pattern,vertices:new Float32Array(this.sphere.geometry.attributes.position.array)}
     if(patternEdited||reset)this.transition=null
     this.pattern=next;this.autoReason=performance.reason
     // Auto Performance gives the logo a camera-facing spin program; it eases in and out over about a second so switching it never snaps the logo round.
@@ -238,26 +239,22 @@ export class Cinema2BassSigilModelController {
     for (const rest of this.moving) {
       rest.object.position.copy(rest.position); rest.object.quaternion.copy(rest.quaternion); rest.object.scale.copy(rest.scale)
     }
-    const shell = this.moving[0].object, first = this.moving[1].object, second = this.moving[2].object
+    const shell = this.moving[0].object
     const q = new THREE.Quaternion(), axis = new THREE.Vector3(0,1,0)
     const turn = (object: THREE.Object3D, x: number, y: number, z: number) => {
       object.quaternion.multiply(q.setFromAxisAngle(axis.set(1,0,0),x)).multiply(q.setFromAxisAngle(axis.set(0,1,0),y)).multiply(q.setFromAxisAngle(axis.set(0,0,1),z))
     }
     switch (this.pattern) {
-      case 'reference-vortex': turn(shell,phase*.55,phase*.8,phase*.35); turn(second,0,-phase*.7,0); break
-      case 'countercurrent': turn(shell,0,0,phase); turn(first,0,0,-phase*.8); turn(second,0,0,phase*.8); break
-      case 'axial-pressure': turn(shell,0,phase*.1,0); first.scale.z *= 1-.2*extent*(.5+.5*Math.sin(phase)); second.scale.z *= 1-.3*extent*(.5+.5*Math.sin(phase)); break
-      case 'orbital-weave': turn(shell,.45,phase*.5,.3); turn(first,phase*.5,0,.5); turn(second,-phase*.5,.6,-.5); break
-      case 'broken-crown': turn(shell,0,phase*.15,.15); turn(first,0,0,.35+phase*.15); turn(second,0,0,-.35-phase*.15); break
-      case 'tidal-ribbon': turn(shell,.2,phase*.25,0); turn(first,0,phase*.3,.3*Math.sin(phase)); turn(second,0,-phase*.3,-.3*Math.sin(phase)); break
-      case 'lens-collapse': turn(shell,.15,0,0); first.scale.multiplyScalar(.90); second.scale.multiplyScalar(.86); break
-      case 'shock-bloom': {
-        const r = 1 + extent * .2 * Math.pow(.5+.5*Math.cos(phase),4)
-        first.scale.multiplyScalar(r); second.scale.multiplyScalar(r); turn(shell,phase*.1,0,0); break
-      }
+      case 'reference-vortex': turn(shell,phase*.55,phase*.8,phase*.35); break
+      case 'countercurrent': turn(shell,0,0,phase); break
+      case 'axial-pressure': turn(shell,0,phase*.1,0); break
+      case 'orbital-weave': turn(shell,.45,phase*.5,.3); break
+      case 'broken-crown': turn(shell,0,phase*.15,.15); break
+      case 'tidal-ribbon': turn(shell,.2,phase*.25,0); break
+      case 'lens-collapse': turn(shell,.15,0,0); break
+      case 'shock-bloom': turn(shell,phase*.1,0,0); break
     }
     shell.scale.multiplyScalar(this.number('membraneScale', 1, .65, 1.4)); shell.scale.z *= depth
-    first.scale.z *= depth; second.scale.z *= depth
     const score = this.number('scoreAmount',.5,0,1)
     const release = score*this.number('shellRelease',0,0,1), twist = score*this.number('shellTwist',0,0,1)
     shell.scale.multiplyScalar(1+release*.12)
@@ -268,6 +265,13 @@ export class Cinema2BassSigilModelController {
       position.setXYZ(i,point[0]*c-point[1]*s,point[0]*s+point[1]*c,point[2])
     }
     position.needsUpdate = true; this.sphere.geometry.computeVertexNormals(); this.sphere.geometry.computeBoundingSphere()
+    const change = this.transition
+    const channel = (name: string) => this.number(name, 0, 0, 1)
+    this.orbs?.apply({
+      pattern: this.pattern, from: change?.pattern ?? null, blend: change ? Math.min(1,Math.max(0,(this.beats-change.start)/change.duration)) : 1,
+      orbit: this.phase, accent: phase, extent, depth, density: this.number('particleDensity', 1, 0, 1),
+      bass: channel('orbBass'), mid: channel('orbMid'), high: channel('orbHigh'), kick: channel('orbKick'), snare: channel('orbSnare'), drop: channel('orbDrop'),
+    })
     if(this.transition) {
       const t=Math.min(1,Math.max(0,(this.beats-this.transition.start)/this.transition.duration)),blend=t*t*(3-2*t)
       this.moving.forEach((rest,i)=>{const from=this.transition!.poses[i];rest.object.position.lerpVectors(from.position,rest.object.position.clone(),blend);rest.object.quaternion.slerpQuaternions(from.quaternion,rest.object.quaternion.clone(),blend);rest.object.scale.lerpVectors(from.scale,rest.object.scale.clone(),blend)})
@@ -276,11 +280,6 @@ export class Cinema2BassSigilModelController {
       position.needsUpdate=true;this.sphere.geometry.computeVertexNormals();this.sphere.geometry.computeBoundingSphere()
     }
     this.followUserModel(master, travel, score, phase)
-    const density = this.number('particleDensity', 1, 0, 1)
-    for(const mesh of this.particles) {
-      const count = mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count
-      mesh.geometry.setDrawRange(0,Math.floor(count*density/3)*3)
-    }
     const opacity = this.number('membraneOpacity', 1, 0, 1), glow = this.number('glow', 1, 0, 2)
     for(const surface of this.surfaces) {
       const {material,role} = surface
@@ -300,7 +299,7 @@ export class Cinema2BassSigilModelController {
     }
   }
   inspect() { return { ...this.policy.inspect(), basePattern:this.basePattern, overrideReason:this.autoReason, pattern: this.pattern, phase: this.phase, logoPhase: this.logoPhase, logoSpinPhase: this.logoSpinPhase, source: 'cinema2-crate-bass-sigil', ownedGeometryCount: this.owned.length } }
-  dispose() { this.owned.forEach(g=>g.dispose()); this.owned.length=0; this.surfaces.length=0; this.particles.length=0; this.moving.length=0; this.hero=null; this.assetRoot=null; this.userRoot=null; this.userBase=null; this.chain=null; this.fit=null; this.heroRest=null; this.sphere=null; this.sphereBase=null; this.context=null; this.clock.reset(); this.selection.reset(); this.policy.reset(); this.auto.reset(); this.transition=null }
+  dispose() { this.orbs?.dispose(); this.orbs=null; this.owned.forEach(g=>g.dispose()); this.owned.length=0; this.surfaces.length=0; this.moving.length=0; this.hero=null; this.assetRoot=null; this.userRoot=null; this.userBase=null; this.chain=null; this.fit=null; this.heroRest=null; this.sphere=null; this.sphereBase=null; this.context=null; this.clock.reset(); this.selection.reset(); this.policy.reset(); this.auto.reset(); this.transition=null }
 }
 export const cinema2BassSigilModuleDefinition = createCinema2ThreeSceneModuleDefinition({
   typeId: CINEMA2_BASS_SIGIL_MODULE_TYPE_ID, resourceKey: 'bass-sigil-native:bridge', createModelController: library => new Cinema2BassSigilModelController(library),

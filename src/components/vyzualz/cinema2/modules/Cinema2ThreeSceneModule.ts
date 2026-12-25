@@ -71,6 +71,7 @@ import { Cinema2MainframeBeatClockResolver, resolveCinema2MainframeTimeSec } fro
 import { resolveCinema2MainframeTriggerEventIdentity, type Cinema2MainframeTriggerId } from './mainframe/Cinema2MainframePatternController'
 import { shouldResetCinema2MainframeDropState } from './mainframe/Cinema2MainframeMusicAdapter'
 import { Cinema2AtlHoeMusicAdapter } from './atlHoe/Cinema2AtlHoeMusicAdapter'
+import { Cinema2AtlHoeSignText } from './atlHoe/Cinema2AtlHoeSignText'
 import {
   CINEMA2_THREE_SEGMENT_ROLES,
   Cinema2ThreeSegmentLighting,
@@ -309,7 +310,7 @@ export function createCinema2ThreeSceneModuleDefinition(options: Cinema2ThreeSce
             options.resourceKey ?? 'three-scene:bridge',
             'ThreeSceneBridge',
             gl => {
-              modelController = options.createModelController?.(library!, context) ?? (isCinema2UserModelPreview(context.module.config?.userModelPreview) ? new Cinema2UnifiedUserModelEffects(library!, context.module.config!.userModelPreview, true) : undefined)
+              modelController = options.createModelController?.(library!, context) ?? (isCinema2UserModelPreview(context.module.config?.userModelPreview) ? new Cinema2UnifiedUserModelEffects(library!, context.module.config!.userModelPreview, true) : context.module.config?.signText === true ? new Cinema2AtlHoeSignText(library!) : undefined)
               if (latestControllerUpdate) modelController?.update?.(latestControllerUpdate)
               return new Cinema2ThreeSceneBridge(gl, library!, loaded, { modelController, panels: areaLightTables ? panels : [], areaLightTables, environmentUrl: environmentId ? quality => environments.resolveUrl(environmentId, quality) : null, ...(glowShares ? { glow: glowShares } : {}), ...(segmentRoles ? { segments: segmentRoles } : {}), ...(atlHoeRoles ? { atlHoe: atlHoeRoles } : {}), ...(atlHoeLights.length > 0 ? { atlHoeLights } : {}), conduitSemantics: context.module.config?.conduitSemantics === true, hdr: context.module.config?.hdr === true, ...(particles.length > 0 ? { particles } : {}), ...(shadowParts ? { shadows: shadowParts } : {}) })
             },

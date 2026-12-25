@@ -29,6 +29,7 @@ import { CINEMA2_ATL_HOE_ASSET_ID } from '../modules/three/Cinema2ThreeAssetMani
 import { CINEMA2_ATL_HOE_SEMANTIC_PART_ROLES } from '../modules/atlHoe/Cinema2AtlHoeTopology'
 import { CINEMA2_STUDIO_NEUTRAL_ENVIRONMENT_ASSET_ID } from '../modules/three/Cinema2ThreeEnvironmentRegistry'
 import { CINEMA2_QUALITY_MODE_PARAMETER } from '../parameters/Cinema2PerformanceParameters'
+import { CINEMA2_ATL_HOE_SIGN_LINES } from '../modules/atlHoe/Cinema2AtlHoeSignText'
 import atlHoeParts from './atlHoeParts.json'
 import { cinema2CinematicMotion } from './Cinema2CameraMotionAuthoring'
 import {
@@ -249,6 +250,7 @@ const CINEMA2_ATL_HOE_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMani
       'road.environmentIntensity': 0,
       'roadGlow.emissive': color(1, 0.4, 0.06),
       'roadGlow.emissiveIntensity': 1.3,
+      ...Object.fromEntries(CINEMA2_ATL_HOE_SIGN_LINES.map(line => [line.parameter, line.text])),
       'foliageBack.environmentIntensity': 0.12,
       'foliage.environmentIntensity': 0.3,
       'foliageFaint.emissive': color(0.05, 0.14, 0.2),
@@ -262,6 +264,7 @@ const CINEMA2_ATL_HOE_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMani
       parts: Object.freeze([...LIT_PART_NAMES, 'road', 'roadPole', 'roadGlow', 'bofaGlass', 'bofaRib', 'bofaCore', 'bofaStone', 'bofaGlow', 'truistBody', 'truistCrown', 'beacon', 'gpStone', 'gpStoneB', 'gpStoneC', 'gpLedge', 'gpSlot', 'landmarkDark', 'landmarkGlass', 'distantBuildings', 'midBuildings', 'nearBuildings', 'signMetal', 'signTrim', 'signBorder', 'signLetters', 'foliageBack', 'foliage', 'foliageFaint', 'foliageLit']),
       atlHoe: CINEMA2_ATL_HOE_SEMANTIC_PART_ROLES,
       atlHoeLights: ATL_HOE_SPILL_LIGHTS,
+      signText: true,
       environment: CINEMA2_STUDIO_NEUTRAL_ENVIRONMENT_ASSET_ID,
       panels: Object.freeze([
         Object.freeze({ position: vec3(-9, 10.5, 11), target: vec3(-5, 6.6, 3), size: Object.freeze([7, 5]), color: Object.freeze([0.28, 0.42, 0.62]), intensity: 0.85 }),
