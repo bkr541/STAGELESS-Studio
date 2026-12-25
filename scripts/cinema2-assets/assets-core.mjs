@@ -12,6 +12,8 @@ export const LICENSE_ALLOWLIST = Object.freeze({
   'Apache-2.0': Object.freeze({ attribution: true }),
   'OFL-1.1': Object.freeze({ attribution: true }),
   'generated-in-house': Object.freeze({ attribution: false }),
+  // BlendKit (formerly BlenderKit) Royalty Free: commercial use without credit; the asset itself may not be resold or be easy to extract.
+  'BlendKit-RF': Object.freeze({ attribution: false }),
 })
 
 export const ASSET_KINDS = Object.freeze(['model', 'texture', 'environment'])

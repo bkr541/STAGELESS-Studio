@@ -32,22 +32,461 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
-    "id": "cinema2-afterstreet-graffiti",
-    "kind": "model",
-    "compression": "meshopt",
-    "license": "CC-BY-4.0",
-    "attribution": "crux 3d graffiti by danieltokyschott (https://sketchfab.com/danieltokyschott), https://sketchfab.com/3d-models/crux-3d-graffiti-29a82cf1964a40eda5ee56be55fc277c, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: geometry and textures losslessly recompressed, unused emissive map removed, scaled and relit in the AFTERSTREET scene.",
+    "id": "cinema2-afterstreet-asphalt-color",
+    "kind": "texture",
+    "layout": "color",
+    "license": "BlendKit-RF",
+    "attribution": null,
     "files": {
       "high": {
-        "url": "/cinema2/models/afterstreet-graffiti.glb",
-        "bytes": 5051880,
-        "triangles": 39572
+        "url": "/cinema2/textures/afterstreet-asphalt-color.webp",
+        "bytes": 889818,
+        "width": 1536,
+        "height": 1536
+      },
+      "medium": {
+        "url": "/cinema2/textures/afterstreet-asphalt-color-medium.webp",
+        "bytes": 328122,
+        "width": 1024,
+        "height": 1024
+      },
+      "low": {
+        "url": "/cinema2/textures/afterstreet-asphalt-color-low.webp",
+        "bytes": 47494,
+        "width": 512,
+        "height": 512
       }
     },
     "gpuBytes": {
-      "high": 18357063,
-      "medium": 18357063,
-      "low": 18357063
+      "high": 12582912,
+      "medium": 5592405,
+      "low": 1398101
+    }
+  },
+  {
+    "id": "cinema2-afterstreet-asphalt-normal",
+    "kind": "texture",
+    "layout": "color",
+    "license": "BlendKit-RF",
+    "attribution": null,
+    "files": {
+      "high": {
+        "url": "/cinema2/textures/afterstreet-asphalt-normal.webp",
+        "bytes": 352624,
+        "width": 1024,
+        "height": 1024
+      },
+      "medium": {
+        "url": "/cinema2/textures/afterstreet-asphalt-normal-medium.webp",
+        "bytes": 53862,
+        "width": 512,
+        "height": 512
+      },
+      "low": {
+        "url": "/cinema2/textures/afterstreet-asphalt-normal-medium.webp",
+        "bytes": 53862,
+        "width": 512,
+        "height": 512
+      }
+    },
+    "gpuBytes": {
+      "high": 5592405,
+      "medium": 1398101,
+      "low": 1398101
+    }
+  },
+  {
+    "id": "cinema2-afterstreet-asphalt-roughness",
+    "kind": "texture",
+    "layout": "color",
+    "license": "BlendKit-RF",
+    "attribution": null,
+    "files": {
+      "high": {
+        "url": "/cinema2/textures/afterstreet-asphalt-roughness.webp",
+        "bytes": 6624,
+        "width": 512,
+        "height": 512
+      },
+      "medium": {
+        "url": "/cinema2/textures/afterstreet-asphalt-roughness.webp",
+        "bytes": 6624,
+        "width": 512,
+        "height": 512
+      },
+      "low": {
+        "url": "/cinema2/textures/afterstreet-asphalt-roughness-low.webp",
+        "bytes": 3060,
+        "width": 256,
+        "height": 256
+      }
+    },
+    "gpuBytes": {
+      "high": 1398101,
+      "medium": 1398101,
+      "low": 349525
+    }
+  },
+  {
+    "id": "cinema2-afterstreet-brick-color",
+    "kind": "texture",
+    "layout": "color",
+    "license": "BlendKit-RF",
+    "attribution": null,
+    "files": {
+      "high": {
+        "url": "/cinema2/textures/afterstreet-brick-color.webp",
+        "bytes": 154706,
+        "width": 1024,
+        "height": 1024
+      },
+      "low": {
+        "url": "/cinema2/textures/afterstreet-brick-color-low.webp",
+        "bytes": 47462,
+        "width": 512,
+        "height": 512
+      }
+    },
+    "gpuBytes": {
+      "high": 5592405,
+      "medium": 5592405,
+      "low": 1398101
+    }
+  },
+  {
+    "id": "cinema2-afterstreet-brick-normal",
+    "kind": "texture",
+    "layout": "color",
+    "license": "BlendKit-RF",
+    "attribution": null,
+    "files": {
+      "high": {
+        "url": "/cinema2/textures/afterstreet-brick-normal.webp",
+        "bytes": 139230,
+        "width": 1024,
+        "height": 1024
+      },
+      "medium": {
+        "url": "/cinema2/textures/afterstreet-brick-normal-medium.webp",
+        "bytes": 35174,
+        "width": 512,
+        "height": 512
+      },
+      "low": {
+        "url": "/cinema2/textures/afterstreet-brick-normal-medium.webp",
+        "bytes": 35174,
+        "width": 512,
+        "height": 512
+      }
+    },
+    "gpuBytes": {
+      "high": 5592405,
+      "medium": 1398101,
+      "low": 1398101
+    }
+  },
+  {
+    "id": "cinema2-afterstreet-brick-roughness",
+    "kind": "texture",
+    "layout": "color",
+    "license": "BlendKit-RF",
+    "attribution": null,
+    "files": {
+      "high": {
+        "url": "/cinema2/textures/afterstreet-brick-roughness.webp",
+        "bytes": 53056,
+        "width": 512,
+        "height": 512
+      },
+      "medium": {
+        "url": "/cinema2/textures/afterstreet-brick-roughness-medium.webp",
+        "bytes": 13678,
+        "width": 256,
+        "height": 256
+      },
+      "low": {
+        "url": "/cinema2/textures/afterstreet-brick-roughness-medium.webp",
+        "bytes": 13678,
+        "width": 256,
+        "height": 256
+      }
+    },
+    "gpuBytes": {
+      "high": 1398101,
+      "medium": 349525,
+      "low": 349525
+    }
+  },
+  {
+    "id": "cinema2-afterstreet-concrete-color",
+    "kind": "texture",
+    "layout": "color",
+    "license": "CC0",
+    "attribution": null,
+    "files": {
+      "high": {
+        "url": "/cinema2/textures/afterstreet-concrete-color.webp",
+        "bytes": 9734,
+        "width": 512,
+        "height": 512
+      },
+      "low": {
+        "url": "/cinema2/textures/afterstreet-concrete-color-low.webp",
+        "bytes": 2420,
+        "width": 256,
+        "height": 256
+      }
+    },
+    "gpuBytes": {
+      "high": 1398101,
+      "medium": 1398101,
+      "low": 349525
+    }
+  },
+  {
+    "id": "cinema2-afterstreet-concrete-normal",
+    "kind": "texture",
+    "layout": "color",
+    "license": "CC0",
+    "attribution": null,
+    "files": {
+      "high": {
+        "url": "/cinema2/textures/afterstreet-concrete-normal.webp",
+        "bytes": 211928,
+        "width": 512,
+        "height": 512
+      },
+      "low": {
+        "url": "/cinema2/textures/afterstreet-concrete-normal-low.webp",
+        "bytes": 46172,
+        "width": 256,
+        "height": 256
+      }
+    },
+    "gpuBytes": {
+      "high": 1398101,
+      "medium": 1398101,
+      "low": 349525
+    }
+  },
+  {
+    "id": "cinema2-afterstreet-concrete-roughness",
+    "kind": "texture",
+    "layout": "color",
+    "license": "CC0",
+    "attribution": null,
+    "files": {
+      "high": {
+        "url": "/cinema2/textures/afterstreet-concrete-roughness.webp",
+        "bytes": 99512,
+        "width": 512,
+        "height": 512
+      },
+      "low": {
+        "url": "/cinema2/textures/afterstreet-concrete-roughness-low.webp",
+        "bytes": 24094,
+        "width": 256,
+        "height": 256
+      }
+    },
+    "gpuBytes": {
+      "high": 1398101,
+      "medium": 1398101,
+      "low": 349525
+    }
+  },
+  {
+    "id": "cinema2-afterstreet-sign-chilli",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Neon Sign by NikiYani, https://sketchfab.com/3d-models/neon-sign-b45ac0a6e8e54932a205aa9d3793db3e, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: reoriented and rescaled, textures reduced, geometry recompressed, and relit in the AFTERSTREET scene.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/afterstreet-sign-chilli.glb",
+        "bytes": 90408,
+        "triangles": 12252
+      },
+      "medium": {
+        "url": "/cinema2/models/afterstreet-sign-chilli-low.glb",
+        "bytes": 85056,
+        "triangles": 12252
+      },
+      "low": {
+        "url": "/cinema2/models/afterstreet-sign-chilli-low.glb",
+        "bytes": 85056,
+        "triangles": 12252
+      }
+    },
+    "gpuBytes": {
+      "high": 1920341,
+      "medium": 609621,
+      "low": 609621
+    }
+  },
+  {
+    "id": "cinema2-afterstreet-sign-club",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Night club sign by Mantas Stankaitis, https://sketchfab.com/3d-models/night-club-sign-d4d6df348cac47018ce3482464947259, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: reoriented and rescaled, textures reduced, geometry recompressed, and relit in the AFTERSTREET scene.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/afterstreet-sign-club.glb",
+        "bytes": 237764,
+        "triangles": 10580
+      },
+      "medium": {
+        "url": "/cinema2/models/afterstreet-sign-club-low.glb",
+        "bytes": 171292,
+        "triangles": 10580
+      },
+      "low": {
+        "url": "/cinema2/models/afterstreet-sign-club-low.glb",
+        "bytes": 171292,
+        "triangles": 10580
+      }
+    },
+    "gpuBytes": {
+      "high": 3078620,
+      "medium": 915932,
+      "low": 915932
+    }
+  },
+  {
+    "id": "cinema2-afterstreet-sign-japanese",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Japanese Neon Street Sign by Jackmcm, https://sketchfab.com/3d-models/japanese-neon-street-sign-c91524e74c8c463ca3ddf71bc73911db, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: reoriented and rescaled, textures reduced, geometry recompressed, and relit in the AFTERSTREET scene.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/afterstreet-sign-japanese.glb",
+        "bytes": 109736,
+        "triangles": 8542
+      },
+      "medium": {
+        "url": "/cinema2/models/afterstreet-sign-japanese-low.glb",
+        "bytes": 95232,
+        "triangles": 8542
+      },
+      "low": {
+        "url": "/cinema2/models/afterstreet-sign-japanese-low.glb",
+        "bytes": 95232,
+        "triangles": 8542
+      }
+    },
+    "gpuBytes": {
+      "high": 1916190,
+      "medium": 605470,
+      "low": 605470
+    }
+  },
+  {
+    "id": "cinema2-afterstreet-sign-motel",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Neon sign \"Motel\" in 3 types by Black vizual, https://sketchfab.com/3d-models/neon-sign-motel-in-3-types-794708f56b4e454caec677701781bca0, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: reoriented and rescaled, textures reduced, geometry recompressed, one variant used with its pole shortened, and relit in the AFTERSTREET scene.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/afterstreet-sign-motel.glb",
+        "bytes": 226668,
+        "triangles": 23520
+      },
+      "medium": {
+        "url": "/cinema2/models/afterstreet-sign-motel-low.glb",
+        "bytes": 211200,
+        "triangles": 23520
+      },
+      "low": {
+        "url": "/cinema2/models/afterstreet-sign-motel-low.glb",
+        "bytes": 211200,
+        "triangles": 23520
+      }
+    },
+    "gpuBytes": {
+      "high": 2148148,
+      "medium": 837428,
+      "low": 837428
+    }
+  },
+  {
+    "id": "cinema2-afterstreet-steel-color",
+    "kind": "texture",
+    "layout": "color",
+    "license": "CC0",
+    "attribution": null,
+    "files": {
+      "high": {
+        "url": "/cinema2/textures/afterstreet-steel-color.webp",
+        "bytes": 18218,
+        "width": 512,
+        "height": 512
+      },
+      "low": {
+        "url": "/cinema2/textures/afterstreet-steel-color-low.webp",
+        "bytes": 5546,
+        "width": 256,
+        "height": 256
+      }
+    },
+    "gpuBytes": {
+      "high": 1398101,
+      "medium": 1398101,
+      "low": 349525
+    }
+  },
+  {
+    "id": "cinema2-afterstreet-steel-normal",
+    "kind": "texture",
+    "layout": "color",
+    "license": "CC0",
+    "attribution": null,
+    "files": {
+      "high": {
+        "url": "/cinema2/textures/afterstreet-steel-normal.webp",
+        "bytes": 70400,
+        "width": 512,
+        "height": 512
+      },
+      "low": {
+        "url": "/cinema2/textures/afterstreet-steel-normal-low.webp",
+        "bytes": 10012,
+        "width": 256,
+        "height": 256
+      }
+    },
+    "gpuBytes": {
+      "high": 1398101,
+      "medium": 1398101,
+      "low": 349525
+    }
+  },
+  {
+    "id": "cinema2-afterstreet-steel-roughness",
+    "kind": "texture",
+    "layout": "color",
+    "license": "CC0",
+    "attribution": null,
+    "files": {
+      "high": {
+        "url": "/cinema2/textures/afterstreet-steel-roughness.webp",
+        "bytes": 74548,
+        "width": 512,
+        "height": 512
+      },
+      "low": {
+        "url": "/cinema2/textures/afterstreet-steel-roughness-low.webp",
+        "bytes": 16574,
+        "width": 256,
+        "height": 256
+      }
+    },
+    "gpuBytes": {
+      "high": 1398101,
+      "medium": 1398101,
+      "low": 349525
     }
   },
   {

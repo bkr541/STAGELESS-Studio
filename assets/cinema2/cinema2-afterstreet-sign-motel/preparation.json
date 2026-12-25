@@ -1,0 +1,11 @@
+{
+  "sourceSha256": "9722635812ff31e9724c96973cb5004dbe5c3e68ed1edb445f806ab5b42edfe6",
+  "high": {
+    "runtimeSha256": "d5996bd76f39d070cbd0f56f6f890d4224368f169d6a87d51177d404204ea6c5",
+    "runtimeBytes": 226668
+  },
+  "low": {
+    "runtimeSha256": "ab5ad9803059c46073684607d55f0cf4f0b3cec2bac3afcbec6e60d47036dbf2",
+    "runtimeBytes": 211200
+  }
+}

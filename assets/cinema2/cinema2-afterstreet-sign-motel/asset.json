@@ -1,0 +1,13 @@
+{
+  "id": "cinema2-afterstreet-sign-motel",
+  "kind": "model",
+  "compression": "meshopt",
+  "license": "CC-BY-4.0",
+  "origin": "User-supplied Downloads/signs/neon_sign_motel_in_3_types.glb, prepared by scripts/cinema2-assets/prepare-afterstreet-signs.mjs. Source and runtime hashes in preparation.json.",
+  "files": {
+    "high": "public/cinema2/models/afterstreet-sign-motel.glb",
+    "medium": "public/cinema2/models/afterstreet-sign-motel-low.glb",
+    "low": "public/cinema2/models/afterstreet-sign-motel-low.glb"
+  },
+  "attribution": "Neon sign \"Motel\" in 3 types by Black vizual, https://sketchfab.com/3d-models/neon-sign-motel-in-3-types-794708f56b4e454caec677701781bca0, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: reoriented and rescaled, textures reduced, geometry recompressed, one variant used with its pole shortened, and relit in the AFTERSTREET scene."
+}

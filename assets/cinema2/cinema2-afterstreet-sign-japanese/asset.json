@@ -1,0 +1,13 @@
+{
+  "id": "cinema2-afterstreet-sign-japanese",
+  "kind": "model",
+  "compression": "meshopt",
+  "license": "CC-BY-4.0",
+  "origin": "User-supplied Downloads/signs/japanese_neon_street_sign.glb, prepared by scripts/cinema2-assets/prepare-afterstreet-signs.mjs. Source and runtime hashes in preparation.json.",
+  "files": {
+    "high": "public/cinema2/models/afterstreet-sign-japanese.glb",
+    "medium": "public/cinema2/models/afterstreet-sign-japanese-low.glb",
+    "low": "public/cinema2/models/afterstreet-sign-japanese-low.glb"
+  },
+  "attribution": "Japanese Neon Street Sign by Jackmcm, https://sketchfab.com/3d-models/japanese-neon-street-sign-c91524e74c8c463ca3ddf71bc73911db, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: reoriented and rescaled, textures reduced, geometry recompressed, and relit in the AFTERSTREET scene."
+}

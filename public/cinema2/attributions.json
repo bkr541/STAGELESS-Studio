@@ -9,11 +9,116 @@
       "origin": "User-supplied abandoned_warehouse_-_interior_scene.glb (Sketchfab). Prepared by scripts/cinema2-assets/prepare-5am-warehouse.mjs: specular-glossiness converted to metal-roughness, the floor's baked emissive light patches removed, the pendant lamps, gravel and cables decimated (993k to about 70k triangles), textures capped per tier (1024/512/256 px walls and floor, smaller elsewhere) as WebP, geometry Meshopt-compressed. Three tier files differ only in texture size. The 68 MB original is kept outside the repository in the git-ignored .asset-sources/5am/ (checksum in preparation.json)."
     },
     {
-      "id": "cinema2-afterstreet-graffiti",
+      "id": "cinema2-afterstreet-asphalt-color",
+      "kind": "texture",
+      "license": "BlendKit-RF",
+      "attribution": null,
+      "origin": "BlendKit (formerly BlenderKit) material \"Asphalt Complete\" by Galindo, owner-supplied Asphalt_Complete.blend; color map baked in Blender 5.1.2 Cycles on an 11.6 m square at 2048 px (ponds opacity 0, lateral strips opacity 0), resized and converted to WebP"
+    },
+    {
+      "id": "cinema2-afterstreet-asphalt-normal",
+      "kind": "texture",
+      "license": "BlendKit-RF",
+      "attribution": null,
+      "origin": "BlendKit (formerly BlenderKit) material \"Asphalt Complete\" by Galindo, owner-supplied Asphalt_Complete.blend; normal map baked in Blender 5.1.2 Cycles on an 11.6 m square at 2048 px (ponds opacity 0, lateral strips opacity 0), resized and converted to WebP"
+    },
+    {
+      "id": "cinema2-afterstreet-asphalt-roughness",
+      "kind": "texture",
+      "license": "BlendKit-RF",
+      "attribution": null,
+      "origin": "BlendKit (formerly BlenderKit) material \"Asphalt Complete\" by Galindo, owner-supplied Asphalt_Complete.blend; roughness map baked in Blender 5.1.2 Cycles on an 11.6 m square at 2048 px (ponds opacity 0, lateral strips opacity 0), resized and converted to WebP"
+    },
+    {
+      "id": "cinema2-afterstreet-brick-color",
+      "kind": "texture",
+      "license": "BlendKit-RF",
+      "attribution": null,
+      "origin": "BlendKit (formerly BlenderKit) material \"Brick Wall\" by Abdelrahman Mohamed (asset 2c07e93b-6d71-4b3a-b9c9-7874236ebce7), owner-supplied Brick_Wall.blend; packed 4K color map, 2 m square, mortar-joint shade from the height map baked in, resized and converted to WebP"
+    },
+    {
+      "id": "cinema2-afterstreet-brick-normal",
+      "kind": "texture",
+      "license": "BlendKit-RF",
+      "attribution": null,
+      "origin": "BlendKit (formerly BlenderKit) material \"Brick Wall\" by Abdelrahman Mohamed (asset 2c07e93b-6d71-4b3a-b9c9-7874236ebce7), owner-supplied Brick_Wall.blend; packed 4K normal map, 2 m square, resized and converted to WebP"
+    },
+    {
+      "id": "cinema2-afterstreet-brick-roughness",
+      "kind": "texture",
+      "license": "BlendKit-RF",
+      "attribution": null,
+      "origin": "BlendKit (formerly BlenderKit) material \"Brick Wall\" by Abdelrahman Mohamed (asset 2c07e93b-6d71-4b3a-b9c9-7874236ebce7), owner-supplied Brick_Wall.blend; packed 4K roughness map, 2 m square, resized and converted to WebP"
+    },
+    {
+      "id": "cinema2-afterstreet-concrete-color",
+      "kind": "texture",
+      "license": "CC0",
+      "attribution": null,
+      "origin": "https://ambientcg.com/view?id=Concrete042A (Concrete042A_1K-JPG, Color map, resized and converted to WebP)"
+    },
+    {
+      "id": "cinema2-afterstreet-concrete-normal",
+      "kind": "texture",
+      "license": "CC0",
+      "attribution": null,
+      "origin": "https://ambientcg.com/view?id=Concrete042A (Concrete042A_1K-JPG, NormalGL map, resized and converted to WebP, near-lossless because it is data)"
+    },
+    {
+      "id": "cinema2-afterstreet-concrete-roughness",
+      "kind": "texture",
+      "license": "CC0",
+      "attribution": null,
+      "origin": "https://ambientcg.com/view?id=Concrete042A (Concrete042A_1K-JPG, Roughness map, resized and converted to WebP, near-lossless because it is data)"
+    },
+    {
+      "id": "cinema2-afterstreet-sign-chilli",
       "kind": "model",
       "license": "CC-BY-4.0",
-      "attribution": "crux 3d graffiti by danieltokyschott (https://sketchfab.com/danieltokyschott), https://sketchfab.com/3d-models/crux-3d-graffiti-29a82cf1964a40eda5ee56be55fc277c, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: geometry and textures losslessly recompressed, unused emissive map removed, scaled and relit in the AFTERSTREET scene.",
-      "origin": "User-supplied Downloads/afterstreet/crux_3d_graffiti.glb. Prepared by scripts/cinema2-assets/prepare-afterstreet-graffiti.mjs: all triangles and 1024px textures retained and losslessly compressed; the never-visible emissive map (factor zero) removed. One file serves all quality tiers. Source and runtime hashes in preparation.json."
+      "attribution": "Neon Sign by NikiYani, https://sketchfab.com/3d-models/neon-sign-b45ac0a6e8e54932a205aa9d3793db3e, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: reoriented and rescaled, textures reduced, geometry recompressed, and relit in the AFTERSTREET scene.",
+      "origin": "User-supplied Downloads/signs/neon_sign.glb, prepared by scripts/cinema2-assets/prepare-afterstreet-signs.mjs. Source and runtime hashes in preparation.json."
+    },
+    {
+      "id": "cinema2-afterstreet-sign-club",
+      "kind": "model",
+      "license": "CC-BY-4.0",
+      "attribution": "Night club sign by Mantas Stankaitis, https://sketchfab.com/3d-models/night-club-sign-d4d6df348cac47018ce3482464947259, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: reoriented and rescaled, textures reduced, geometry recompressed, and relit in the AFTERSTREET scene.",
+      "origin": "User-supplied Downloads/signs/night_club_sign.glb, prepared by scripts/cinema2-assets/prepare-afterstreet-signs.mjs. Source and runtime hashes in preparation.json."
+    },
+    {
+      "id": "cinema2-afterstreet-sign-japanese",
+      "kind": "model",
+      "license": "CC-BY-4.0",
+      "attribution": "Japanese Neon Street Sign by Jackmcm, https://sketchfab.com/3d-models/japanese-neon-street-sign-c91524e74c8c463ca3ddf71bc73911db, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: reoriented and rescaled, textures reduced, geometry recompressed, and relit in the AFTERSTREET scene.",
+      "origin": "User-supplied Downloads/signs/japanese_neon_street_sign.glb, prepared by scripts/cinema2-assets/prepare-afterstreet-signs.mjs. Source and runtime hashes in preparation.json."
+    },
+    {
+      "id": "cinema2-afterstreet-sign-motel",
+      "kind": "model",
+      "license": "CC-BY-4.0",
+      "attribution": "Neon sign \"Motel\" in 3 types by Black vizual, https://sketchfab.com/3d-models/neon-sign-motel-in-3-types-794708f56b4e454caec677701781bca0, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: reoriented and rescaled, textures reduced, geometry recompressed, one variant used with its pole shortened, and relit in the AFTERSTREET scene.",
+      "origin": "User-supplied Downloads/signs/neon_sign_motel_in_3_types.glb, prepared by scripts/cinema2-assets/prepare-afterstreet-signs.mjs. Source and runtime hashes in preparation.json."
+    },
+    {
+      "id": "cinema2-afterstreet-steel-color",
+      "kind": "texture",
+      "license": "CC0",
+      "attribution": null,
+      "origin": "https://ambientcg.com/view?id=CorrugatedSteel009 (CorrugatedSteel009_1K-JPG, Color map, resized and converted to WebP)"
+    },
+    {
+      "id": "cinema2-afterstreet-steel-normal",
+      "kind": "texture",
+      "license": "CC0",
+      "attribution": null,
+      "origin": "https://ambientcg.com/view?id=CorrugatedSteel009 (CorrugatedSteel009_1K-JPG, NormalGL map, resized and converted to WebP, near-lossless because it is data)"
+    },
+    {
+      "id": "cinema2-afterstreet-steel-roughness",
+      "kind": "texture",
+      "license": "CC0",
+      "attribution": null,
+      "origin": "https://ambientcg.com/view?id=CorrugatedSteel009 (CorrugatedSteel009_1K-JPG, Roughness map, resized and converted to WebP, near-lossless because it is data)"
     },
     {
       "id": "cinema2-arc-angel-body",

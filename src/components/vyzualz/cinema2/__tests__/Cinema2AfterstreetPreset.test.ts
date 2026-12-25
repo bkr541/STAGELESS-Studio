@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { validateCinema2PresetAuthoringConventions } from '../presets/Cinema2PresetAuthoring'
 import { withCinema2AutoCoverage } from '../presets/Cinema2AutoCoverage'
@@ -9,20 +9,39 @@ import { CINEMA2_AFTERSTREET_PRESET_MANIFEST as manifest } from '../presets/Cine
 import { validMusicalAuthoring } from '../choreography/musical/MusicalChoreography'
 import type { Cinema2ModuleUpdateContext } from '../modules/Cinema2ModuleContracts'
 import {
-  AFTERSTREET_FORMATIONS, AFTERSTREET_PANELS, AFTERSTREET_PATTERNS, AS_PANELS, AS_TAG_AREA, afterstreetField, afterstreetPanelHeight,
+  AFTERSTREET_PATTERNS, AS_FACADE_X, AS_SIGNS, afterstreetSignAssetId, AS_FLOODS, AS_PIECE, AS_WALL, AFTERSTREET_WINDOWS, afterstreetField,
   type AfterstreetFieldInput,
 } from '../modules/afterstreet/AfterstreetDomain'
 import glyphData from '../modules/afterstreet/AfterstreetGlyphs.generated.json'
 import { AfterstreetPerformance } from '../modules/afterstreet/AfterstreetPerformance'
 import { AfterstreetScene } from '../modules/afterstreet/AfterstreetScene'
-import { AfterstreetLettering, layoutAfterstreetText, normalizeAfterstreetLine } from '../modules/afterstreet/AfterstreetText'
+import { CINEMA2_ASSET_RECORDS } from '../assets/Cinema2AssetManifest.generated'
+import { AFTERSTREET_MAPS, AFTERSTREET_SURFACES, afterstreetTextureId, type AfterstreetTextures } from '../modules/afterstreet/AfterstreetMaterials'
+import { layoutAfterstreetText, normalizeAfterstreetLine, paintAfterstreetPiece } from '../modules/afterstreet/AfterstreetText'
 import { AFTERSTREET_MUSICAL_AUTHORING } from '../modules/afterstreet/AfterstreetMusicalAuthoring'
 
 const input: AfterstreetFieldInput = {
   pattern: 'street-pulse', beat: 1.3, bass: 0.4, mid: 0.3, high: 0.5, energy: 0.6, vocal: 0, build: 0, kick: 0, snare: 0, downbeat: 0,
-  bar: 0, phrase: 0, drop: 0, section: 0, impulses: [{ side: 2, age: 0.5, strength: 1 }], waveSpeed: 0.72, formation: 'scatter', engage: 1,
+  bar: 0, phrase: 0, drop: 0, section: 0, impulses: [{ side: 2, age: 0.5, strength: 1 }], waveSpeed: 0.72, engage: 1,
 }
 const field = (patch: Partial<AfterstreetFieldInput>) => afterstreetField({ ...input, ...patch })
+
+/** A 2D context that records nothing: the scene and painter run without a browser canvas. */
+const context2d = () => new Proxy({ createLinearGradient: () => ({ addColorStop: () => {} }) } as Record<string, unknown>, { get: (target, key: string) => (target[key] ??= vi.fn()) }) as unknown as CanvasRenderingContext2D
+beforeAll(() => {
+  vi.stubGlobal('document', { createElement: () => { const context = context2d(); return { width: 0, height: 0, getContext: () => context } } })
+})
+afterAll(() => { vi.unstubAllGlobals() })
+
+const textures = () => Object.fromEntries(AFTERSTREET_SURFACES.map(surface => [
+  surface, Object.fromEntries(AFTERSTREET_MAPS.map(map => [map, new THREE.Texture()])),
+])) as AfterstreetTextures
+
+const signModels = () => Object.fromEntries(AS_SIGNS.map(sign => {
+  const model = new THREE.Group()
+  model.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 1, 0.05), new THREE.MeshStandardMaterial({ emissiveMap: new THREE.Texture() })))
+  return [sign.model, model]
+})) as Record<(typeof AS_SIGNS)[number]['model'], THREE.Group>
 
 interface Options { time: number; values?: Record<string, unknown>; playing?: boolean; paused?: boolean; present?: boolean; kick?: string; revision?: number }
 function context({ time, values = {}, playing = true, paused = false, present = true, kick, revision = 0 }: Options): Cinema2ModuleUpdateContext {
@@ -65,33 +84,51 @@ describe('AFTERSTREET manifest', () => {
   })
 })
 
+describe('AFTERSTREET surfaces and media', () => {
+  it('asks for no media and grounds the scene with contact shadow and clean edges, with no screen-space floor', () => {
+    expect(manifest.mediaSlots ?? []).toEqual([])
+    expect(manifest.effects!.map(effect => effect.id)).toEqual(['occlusion', 'bloom', 'finish', 'edges'].map(name => `afterstreet-${name}`))
+  })
+  it('keeps its surfaces and sign models inside the per-preset GPU budget on every tier', () => {
+    const budgets = { low: 20132659, medium: 33554432, high: 53687091 } as const
+    const ids = [
+      ...AFTERSTREET_SURFACES.flatMap(surface => AFTERSTREET_MAPS.map(map => afterstreetTextureId(surface, map))),
+      ...AS_SIGNS.map(sign => afterstreetSignAssetId(sign.model)),
+    ]
+    for (const tier of ['low', 'medium', 'high'] as const) {
+      const total = ids.reduce((sum, id) => sum + (CINEMA2_ASSET_RECORDS.find(record => record.id === id)?.gpuBytes[tier] ?? NaN), 0)
+      expect(total, tier).toBeGreaterThan(0)
+      expect(total, tier).toBeLessThanOrEqual(budgets[tier])
+    }
+  })
+})
+
 describe('AFTERSTREET typed lettering', () => {
   const printable = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i))
-  it('has an extrudable outline for every printable ASCII character', () => {
+  it('paints every printable ASCII character', () => {
     const glyphs = glyphData.glyphs as unknown as Record<string, { commands: (string | number)[][] }>
     for (const character of printable) {
-      const commands = glyphs[character]!.commands
-      // A move followed by nothing is an empty contour, which Three cannot close.
-      commands.forEach((c, i) => { if (c[0] === 'm') expect(['l', 'c'], character).toContain(commands[i + 1]?.[0]) })
+      expect(glyphs[character], character).toBeDefined()
+      for (const command of glyphs[character]!.commands) expect(['m', 'l', 'q', 'c', 'z'], character).toContain(command[0])
+      expect(() => paintAfterstreetPiece(context2d(), context2d(), context2d(), [`A ${character}`], 1), character).not.toThrow()
     }
-    const lettering = new AfterstreetLettering({ THREE } as never)
-    printable.forEach((character, i) => expect(() => lettering.set([`A ${character}`], 1, i, true), character).not.toThrow())
-    lettering.dispose()
   })
   it('reduces unsupported input to drawable text', () => {
     expect(normalizeAfterstreetLine('“Café”… 🔥')).toBe('"Cafe"... ?')
     expect(normalizeAfterstreetLine('x'.repeat(40))).toHaveLength(24)
     expect(normalizeAfterstreetLine(undefined)).toBe('')
   })
-  it('fits one or two lines inside the barrier at every size', () => {
+  it('fits one or two lines inside the piece at every size', () => {
     for (const lines of [['AFTERSTREET'], ['WWWWWWWWWWWWWWWWWWWWWWWW', 'MMMMMMMMMMMMMMMMMMMMMMMM']]) for (const scale of [0.5, 1, 1.15]) {
       for (const letter of layoutAfterstreetText(lines, scale)) {
-        expect(Math.abs(letter.x)).toBeLessThanOrEqual(AS_TAG_AREA.width / 2 + 1e-6)
-        expect(letter.y).toBeGreaterThan(0)
-        expect(letter.y).toBeLessThan(AS_TAG_AREA.top)
+        expect(Math.abs(letter.x)).toBeLessThanOrEqual(AS_PIECE.width / 2 + 0.2)
+        expect(letter.y).toBeGreaterThan(AS_PIECE.bottom - 0.2)
+        expect(letter.y + letter.size * 0.74 * letter.stretch).toBeLessThan(AS_PIECE.top + 0.2)
+        expect(letter.stretch).toBeGreaterThanOrEqual(1)
       }
     }
     expect(layoutAfterstreetText(['', ''])).toEqual([])
+    expect(AS_PIECE.top).toBeLessThan(AS_WALL.height)
   })
 })
 
@@ -99,18 +136,25 @@ describe('AFTERSTREET lighting field', () => {
   it('gives six patterns that are different programs', () => {
     const shapes = AFTERSTREET_PATTERNS.map(({ value }) => {
       const f = field({ pattern: value, kick: 0.8, beat: 2.2 })
-      return JSON.stringify([...f.windows, ...f.strips, ...f.ledges, ...f.road].map(v => v.toFixed(2)))
+      return JSON.stringify([...f.windows, ...f.floods, ...f.ledges, ...f.road, f.sweep, f.outlineLeft, f.outlineRight, f.climb, f.checker].map(v => v.toFixed(2)))
     })
     expect(new Set(shapes).size).toBe(6)
   })
-  it('carries a hit down the street and keeps panel formations under the truss', () => {
-    const lit = (age: number) => Array.from(field({ high: 0, impulses: [{ side: 2, age, strength: 1 }] }).windows)
-    expect(lit(0.1)).not.toEqual(lit(1))
-    for (const formation of AFTERSTREET_FORMATIONS) for (let p = 0; p < AS_PANELS; p++) {
-      expect(afterstreetPanelHeight(formation, p) + AFTERSTREET_PANELS[p]!.height / 2).toBeLessThan(8)
-    }
+  it('carries a hit down the street and across the paint, and lights nothing without a source', () => {
+    const lit = (age: number) => field({ high: 0, impulses: [{ side: 2, age, strength: 1 }] })
+    expect(Array.from(lit(0.1).windows)).not.toEqual(Array.from(lit(1).windows))
+    expect(lit(0.6).sweep).toBeGreaterThan(lit(0.2).sweep)
+    expect(field({ drop: 1 }).blacklight).toBe(1)
     const idle = field({ engage: 0, drop: 1, kick: 1 })
-    expect(Math.max(...idle.windows, idle.shutter)).toBe(0)
+    expect(Math.max(...idle.windows, idle.blacklight, idle.outlineLeft, idle.outlineRight, idle.sweepGain)).toBe(0)
+    expect(idle.floods).toHaveLength(AS_FLOODS)
+    expect(Math.min(...idle.floods)).toBeGreaterThan(0.05)
+  })
+  it('keeps every window on a facade in front of the end wall', () => {
+    for (const w of AFTERSTREET_WINDOWS) {
+      expect(Math.abs(w.position[0])).toBe(AS_FACADE_X)
+      expect(w.position[2] - 0.56).toBeGreaterThan(AS_WALL.z)
+    }
   })
 })
 
@@ -130,7 +174,7 @@ describe('AFTERSTREET performance', () => {
     performance.update(context({ time: 1 }))
     const fresh = new AfterstreetPerformance(sample)
     fresh.update(context({ time: 1 }))
-    expect(Array.from(performance.field.strips)).toEqual(Array.from(fresh.field.strips))
+    expect(Array.from(performance.field.floods)).toEqual(Array.from(fresh.field.floods))
   })
   it('advances patterns only when Pattern Change is on and a new trigger event arrives', () => {
     const performance = new AfterstreetPerformance(sample)
@@ -145,13 +189,13 @@ describe('AFTERSTREET performance', () => {
     performance.update(context({ time: 1.4, values: { ...on, pattern: 'checker' }, revision: 1 }))
     expect(performance.pattern).toBe('checker')
   })
-  it('moves to the next panel formation once per section', () => {
+  it('moves to the next colourway once per section', () => {
     const performance = new AfterstreetPerformance(sample)
     run(performance, 0, 0.5, { values: { section: 1 } })
-    expect(performance.formation).toBe(AFTERSTREET_FORMATIONS[1])
+    expect(performance.colourway).toBe(1)
     run(performance, 0.6, 1, { values: { section: 0 } })
     run(performance, 1.1, 1.5, { values: { section: 1 } })
-    expect(performance.formation).toBe(AFTERSTREET_FORMATIONS[2])
+    expect(performance.colourway).toBe(2)
   })
   it('draws the second line only in two-line mode', () => {
     const performance = new AfterstreetPerformance(sample)
@@ -164,11 +208,9 @@ describe('AFTERSTREET performance', () => {
 })
 
 describe('AFTERSTREET geometry', () => {
-  it('builds finite geometry around the sculpture, dims with Master Intensity and releases everything', () => {
+  it('builds a finite alley with a painted wall, dims with Master Intensity and releases everything', () => {
     const parent = new THREE.Group()
-    // Stand-in for the loaded sculpture, which is widest along its own Z.
-    const model = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1, 3), new THREE.MeshStandardMaterial())
-    const scene = new AfterstreetScene({ THREE } as never, mergeGeometries, parent, model)
+    const scene = new AfterstreetScene({ THREE } as never, mergeGeometries, parent, textures(), signModels())
     const performance = new AfterstreetPerformance(() => 0.5)
     run(performance, 0, 2)
     scene.apply(performance, 'high')
@@ -176,28 +218,19 @@ describe('AFTERSTREET geometry', () => {
       const mesh = node as THREE.Mesh
       if (mesh.isMesh) expect(Array.from(mesh.geometry.attributes.position!.array).every(Number.isFinite)).toBe(true)
     })
-    const sculpture = scene.root.getObjectByName('afterstreet-sculpture')!
-    sculpture.updateMatrixWorld(true)
-    const bounds = new THREE.Box3().setFromObject(sculpture, true)
-    expect(bounds.min.y).toBeGreaterThan(AS_TAG_AREA.top)
-    expect(bounds.max.x - bounds.min.x).toBeGreaterThan(8)
+    expect(scene.root.getObjectByName('afterstreet-wall')).toBeDefined()
+    for (const built of ['afterstreet-dome', 'afterstreet-skyline', 'afterstreet-sign', 'afterstreet-road']) expect(scene.root.getObjectByName(built), built).toBeDefined()
+    for (const gone of ['afterstreet-sculpture', 'afterstreet-panel', 'afterstreet-billboard']) expect(scene.root.getObjectByName(gone)).toBeUndefined()
     expect(scene.letterCount).toBe(0)
+    expect(scene.root.children.filter(node => node.name === 'afterstreet-sign')).toHaveLength(AS_SIGNS.length)
     scene.apply(Object.assign(performance, { lines: ['AFTERSTREET'] }), 'high')
     expect(scene.letterCount).toBe(11)
 
-    // Panel strips are the four-instance meshes inside each panel group.
-    const stripChannels = () => {
-      let sum = 0
-      scene.root.traverse(node => {
-        const mesh = node as THREE.InstancedMesh
-        if (mesh.parent?.name === 'afterstreet-panel' && mesh.isInstancedMesh) for (const v of mesh.instanceColor!.array) sum += v
-      })
-      return sum
-    }
-    expect(stripChannels()).toBeGreaterThan(1)
+    const lamps = () => scene.root.children.reduce((sum, node) => sum + ((node as THREE.SpotLight).isSpotLight ? (node as THREE.SpotLight).intensity : 0), 0)
+    expect(lamps()).toBeGreaterThan(1)
     performance.intensity = 0
     scene.apply(performance, 'low')
-    expect(stripChannels()).toBe(0)
+    expect(lamps()).toBe(0)
     scene.dispose(); scene.dispose()
     expect(parent.children).toHaveLength(0)
   })

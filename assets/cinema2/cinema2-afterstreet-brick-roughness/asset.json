@@ -1,0 +1,12 @@
+{
+  "id": "cinema2-afterstreet-brick-roughness",
+  "kind": "texture",
+  "layout": "color",
+  "license": "BlendKit-RF",
+  "origin": "BlendKit (formerly BlenderKit) material \"Brick Wall\" by Abdelrahman Mohamed (asset 2c07e93b-6d71-4b3a-b9c9-7874236ebce7), owner-supplied Brick_Wall.blend; packed 4K roughness map, 2 m square, resized and converted to WebP",
+  "files": {
+    "high": "public/cinema2/textures/afterstreet-brick-roughness.webp",
+    "medium": "public/cinema2/textures/afterstreet-brick-roughness-medium.webp",
+    "low": "public/cinema2/textures/afterstreet-brick-roughness-medium.webp"
+  }
+}

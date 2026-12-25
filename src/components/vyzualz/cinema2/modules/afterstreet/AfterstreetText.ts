@@ -1,17 +1,21 @@
-import type * as Three from 'three'
-import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
-import { bundledGlyphShapes, type BundledGlyphCommands, type BundledGlyphMetric } from '../typography/Cinema2BundledGlyphContours'
-import { clamp01, smooth, staggered } from '../Cinema2TextChangeTransition'
+import type { BundledGlyphCommands } from '../typography/Cinema2BundledGlyphContours'
 import glyphData from './AfterstreetGlyphs.generated.json'
-import { AFTERSTREET_TEXT_MAX_CHARACTERS, AS_TAG_AREA } from './AfterstreetDomain'
+import { AFTERSTREET_TEXT_MAX_CHARACTERS, AS_PIECE, AS_WALL } from './AfterstreetDomain'
 
 /**
- * The typed lines as extruded graffiti lettering on the barrier under the sculpture. Outlines come from the licensed Black Graffiti font plus
- * the punctuation drawn for it (scripts/cinema2-assets/build-afterstreet-font.py). One mesh per letter, so a change can spray on letter by letter.
+ * The typed lines as a spray-painted piece on the alley's end wall. Outlines come from the licensed Black Graffiti font plus the
+ * punctuation drawn for it (scripts/cinema2-assets/build-afterstreet-font.py). Nothing here picks a colour: the piece is painted as
+ * sets of masks that the wall's shader colours, so the palette and the music can change it without repainting.
+ *
+ * Mask A: red = letter fill, green = keyline, blue = the cloud behind the letters.
+ * Mask B: red = any paint at all, green = highlights, blue = the 3D block. Paint in B's red and nowhere else is the black outline.
+ * Face: what the shader needs to paint each letter's surface: red = relief (0 at the edge, rising to 1 inside), green = height
+ * within the letter (0 at its foot), blue = a number of its own, so no two letters are sprayed alike.
  */
 const GLYPHS = glyphData.glyphs as unknown as Record<string, { advance: number; commands: BundledGlyphCommands }>
-const CAP_HEIGHT = 0.74, TRACKING = 0.035, DEPTH = 0.17
-export const AFTERSTREET_TEXT_CHANGE_SEC = 1.4
+const CAP_HEIGHT = 0.74
+/** Letters overlap a little, as they do in a piece. */
+const TRACKING = -0.035
 
 const SUBSTITUTES: Record<string, string> = { '‘': "'", '’': "'", '“': '"', '”': '"', '–': '-', '—': '-', '…': '...' }
 
@@ -32,128 +36,125 @@ export function normalizeAfterstreetLine(value: unknown): string {
   return Array.from(out).slice(0, AFTERSTREET_TEXT_MAX_CHARACTERS).join('').trim()
 }
 
-export interface AfterstreetLetter { character: string; x: number; y: number; size: number }
+export interface AfterstreetLetter {
+  character: string
+  /** Baseline origin on the wall, metres. */
+  x: number; y: number
+  /** Em width in metres, and how much taller than wide the letter is pulled. */
+  size: number; stretch: number
+  /** Lean, radians. */
+  turn: number
+}
 
-/** Where each drawn letter sits (baseline origin, world units), fitted to the barrier face. */
+/** Where each painted letter sits, fitted to the piece's area of the wall. */
 export function layoutAfterstreetText(lines: readonly string[], scale = 1): AfterstreetLetter[] {
   const used = lines.filter(Boolean)
   if (!used.length) return []
   const widths = used.map(line => Array.from(line).reduce((sum, c) => sum + GLYPHS[c]!.advance + TRACKING, -TRACKING))
-  const room = AS_TAG_AREA.top - AS_TAG_AREA.bottom, gap = 0.16
-  const byHeight = (room - gap * (used.length - 1)) / used.length / (CAP_HEIGHT * 1.12)
-  const byWidth = AS_TAG_AREA.width / Math.max(...widths)
-  const fitted = Math.min(Math.min(byHeight, byWidth) * Math.max(0.5, Math.min(1.15, scale)), byWidth)
-  const rowHeight = fitted * CAP_HEIGHT + gap
-  const middle = (AS_TAG_AREA.top + AS_TAG_AREA.bottom) / 2
+  const gap = 0.2, rowRoom = (AS_PIECE.top - AS_PIECE.bottom - gap * (used.length - 1)) / used.length
+  const byWidth = AS_PIECE.width / Math.max(...widths)
+  const size = Math.min(Math.min(byWidth, rowRoom / (CAP_HEIGHT * 1.2)) * Math.max(0.5, Math.min(1.15, scale)), byWidth)
+  const stretch = Math.max(1, Math.min(1.85, rowRoom / (size * CAP_HEIGHT * 1.2)))
+  const cap = size * CAP_HEIGHT * stretch, middle = (AS_PIECE.top + AS_PIECE.bottom) / 2
   const out: AfterstreetLetter[] = []
   used.forEach((line, row) => {
-    let cursor = -widths[row]! * fitted / 2
-    const baseline = middle + ((used.length - 1) / 2 - row) * rowHeight - fitted * CAP_HEIGHT / 2
-    for (const character of Array.from(line)) {
-      if (GLYPHS[character]!.commands.length) out.push({ character, x: cursor, y: baseline, size: fitted })
-      cursor += (GLYPHS[character]!.advance + TRACKING) * fitted
-    }
+    let cursor = -widths[row]! * size / 2
+    const baseline = middle + ((used.length - 1) / 2 - row) * (cap + gap) - cap / 2
+    Array.from(line).forEach((character, i) => {
+      if (GLYPHS[character]!.commands.length) {
+        out.push({ character, x: cursor, y: baseline + Math.sin(i * 1.7 + row) * 0.05 * size, size, stretch, turn: Math.sin(i * 2.3 + row * 1.3) * 0.075 })
+      }
+      cursor += (GLYPHS[character]!.advance + TRACKING) * size
+    })
   })
   return out
 }
 
-interface Letter { mesh: Three.Mesh; face: Three.MeshBasicMaterial; home: AfterstreetLetter }
+/** The mask canvases cover the whole wall. */
+export const AS_PAINT_PIXELS = [2048, Math.round(2048 * AS_WALL.height / (AS_WALL.halfWidth * 2))] as const
 
-export class AfterstreetLettering {
-  readonly group: Three.Group
-  private readonly geometries = new Map<string, Three.ExtrudeGeometry>()
-  private readonly side: Three.MeshStandardMaterial
-  private letters: Letter[] = []
-  private leaving: Letter[] = []
-  private words: string | null = null
-  private scale = 0
-  private changedAt: number | null = null
-  private readonly color: Three.Color
+const seeded = (seed: number) => () => {
+  let t = (seed = (seed + 0x6d2b79f5) | 0)
+  t = Math.imul(t ^ (t >>> 15), t | 1)
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+}
 
-  constructor(private readonly library: Cinema2ThreeLibrary) {
-    const T = library.THREE
-    this.group = new T.Group(); this.group.name = 'afterstreet-lettering'
-    this.side = new T.MeshStandardMaterial({ color: 0x151822, metalness: 0.55, roughness: 0.42 })
-    this.color = new T.Color()
+type Point = (x: number, y: number) => readonly [number, number]
+type Ink = readonly [string, string]
+const FILL: Ink = ['#ff0000', '#ff0000'], KEY: Ink = ['#00ff00', '#ff0000'], CLOUD: Ink = ['#0000ff', '#ff0000']
+const OUTLINE: Ink = ['#000000', '#ff0000'], BLOCK: Ink = ['#000000', '#ff00ff']
+
+/** Lays the masks down in painting order, back to front, so each stroke covers what is under it. */
+export function paintAfterstreetPiece(a: CanvasRenderingContext2D, b: CanvasRenderingContext2D, face: CanvasRenderingContext2D, lines: readonly string[], scale: number) {
+  const [width, height] = AS_PAINT_PIXELS, ppm = width / (AS_WALL.halfWidth * 2), random = seeded(1987)
+  const px = (x: number) => (x + AS_WALL.halfWidth) * ppm, py = (y: number) => height - y * ppm
+  for (const g of [a, b, face]) { g.fillStyle = '#000000'; g.fillRect(0, 0, width, height); g.lineJoin = 'round'; g.lineCap = 'round' }
+  const both = (ink: Ink, draw: (g: CanvasRenderingContext2D) => void) => {
+    a.fillStyle = a.strokeStyle = ink[0]; b.fillStyle = b.strokeStyle = ink[1]; draw(a); draw(b)
   }
-
-  private geometry(character: string) {
-    let geometry = this.geometries.get(character)
-    if (!geometry) {
-      const glyph = GLYPHS[character]!
-      const metric: BundledGlyphMetric = { ...glyph, minX: 0, minY: 0, maxX: glyph.advance, maxY: CAP_HEIGHT }
-      // Built one em high; depth and bevel are divided back out by the letter's size when it is scaled.
-      geometry = new this.library.THREE.ExtrudeGeometry(bundledGlyphShapes(this.library.THREE, metric), {
-        depth: 1, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.008, bevelSegments: 1, curveSegments: 3,
-      })
-      this.geometries.set(character, geometry)
+  const trace = (g: CanvasRenderingContext2D, character: string, point: Point) => {
+    g.beginPath()
+    for (const command of GLYPHS[character]!.commands) {
+      const n = command.slice(1) as number[]
+      const at = (i: number) => point(n[i]!, n[i + 1]!)
+      if (command[0] === 'm') g.moveTo(...at(0))
+      else if (command[0] === 'l') g.lineTo(...at(0))
+      else if (command[0] === 'q') g.quadraticCurveTo(...at(0), ...at(2))
+      else if (command[0] === 'c') g.bezierCurveTo(...at(0), ...at(2), ...at(4))
+      else g.closePath()
     }
-    return geometry
   }
-
-  private remove(letters: readonly Letter[]) {
-    for (const letter of letters) { this.group.remove(letter.mesh); letter.face.dispose() }
-  }
-
-  /** Rebuilds only when the words or their size change; a change of words animates when `animate` is on. */
-  set(lines: readonly string[], scale: number, timeSec: number, animate: boolean) {
-    const T = this.library.THREE
-    const words = lines.filter(Boolean).join('\n')
-    if (words === this.words && scale === this.scale) return
-    const reworded = this.words !== null && this.words !== words
-    this.remove(this.leaving)
-    this.leaving = []
-    if (reworded && animate) { this.leaving = this.letters; this.changedAt = timeSec }
-    else { this.remove(this.letters); if (reworded || !animate) this.changedAt = null }
-    this.words = words; this.scale = scale
-    this.letters = layoutAfterstreetText(lines, scale).map(home => {
-      const face = new T.MeshBasicMaterial({ color: 0xffffff })
-      const mesh = new T.Mesh(this.geometry(home.character), [face, this.side])
-      mesh.name = `letter ${home.character}`
-      mesh.position.set(home.x, home.y, AS_TAG_AREA.z)
-      mesh.scale.set(home.size, home.size, DEPTH)
-      this.group.add(mesh)
-      return { mesh, face, home }
-    })
-  }
-
-  /** `level` drives the paint; `beat` rolls a small wave along the word. The paint fades toward each side's color at the ends. */
-  apply(level: number, beat: number, bounce: number, timeSec: number, paint: Three.Color, left: Three.Color, right: Three.Color) {
-    let progress = 1
-    if (this.changedAt !== null) {
-      progress = clamp01((timeSec - this.changedAt) / AFTERSTREET_TEXT_CHANGE_SEC)
-      if (progress >= 1) { this.changedAt = null; this.remove(this.leaving); this.leaving = [] }
+  /** Maps a glyph's own units to canvas pixels: leant about the letter's middle, then shifted. */
+  const placed = (letter: AfterstreetLetter, dx = 0, dy = 0): Point => {
+    const half = GLYPHS[letter.character]!.advance / 2, cos = Math.cos(letter.turn), sin = Math.sin(letter.turn)
+    return (x, y) => {
+      const u = (x - half) * letter.size, v = (y - CAP_HEIGHT / 2) * letter.size * letter.stretch
+      return [px(letter.x + half * letter.size + u * cos - v * sin) + dx, py(letter.y + CAP_HEIGHT / 2 * letter.size * letter.stretch + u * sin + v * cos) + dy]
     }
-    this.leaving.forEach((letter, i) => {
-      const out = smooth(staggered(clamp01(progress / 0.45), i, this.leaving.length, 0.6))
-      letter.mesh.visible = out < 0.999
-      letter.mesh.position.set(letter.home.x, letter.home.y - out * 0.5, AS_TAG_AREA.z)
-      letter.mesh.scale.set(letter.home.size * (1 - out), letter.home.size * (1 - out), DEPTH)
-      this.paintLetter(letter, level * (1 - out), paint, left, right)
-    })
-    this.letters.forEach((letter, i) => {
-      const local = this.changedAt === null ? 1 : smooth(staggered(clamp01((progress - 0.3) / 0.7), i, this.letters.length, 0.45))
-      const hop = Math.max(0, Math.sin((beat - i * 0.16) * Math.PI * 2)) * bounce * 0.07
-      letter.mesh.visible = local > 0.001
-      letter.mesh.position.set(letter.home.x, letter.home.y + hop, AS_TAG_AREA.z + (1 - local) * 0.7)
-      const pop = letter.home.size * (local + Math.sin(local * Math.PI) * 0.25)
-      letter.mesh.scale.set(pop, pop, DEPTH)
-      this.paintLetter(letter, level, paint, left, right)
-    })
+  }
+  const disc = (ink: Ink, x: number, y: number, radius: number) => both(ink, g => { g.beginPath(); g.arc(x, y, radius, 0, Math.PI * 2); g.fill() })
+
+  const letters = layoutAfterstreetText(lines, scale)
+  const em = (letters[0]?.size ?? 0) * ppm
+  /** The letter's surface data, clipped to its own outline. */
+  const paintFace = (letter: AfterstreetLetter, point: Point) => {
+    const middle = GLYPHS[letter.character]!.advance / 2, seed = Math.round(random() * 255)
+    const rise = face.createLinearGradient(...point(middle, 0), ...point(middle, CAP_HEIGHT))
+    rise.addColorStop(0, `rgb(255,0,${seed})`); rise.addColorStop(1, `rgb(255,255,${seed})`)
+    face.save()
+    trace(face, letter.character, point); face.clip('evenodd')
+    face.fillStyle = rise; face.fill('evenodd')
+    // Ever narrower strokes along the outline darken the red only, leaving a rounded shoulder all round the face.
+    face.globalCompositeOperation = 'multiply'; face.strokeStyle = 'rgb(208,255,255)'
+    for (let ring = 8; ring >= 1; ring--) { face.lineWidth = em * 0.014 * ring; face.stroke() }
+    face.restore()
   }
 
-  private paintLetter(letter: Letter, level: number, paint: Three.Color, left: Three.Color, right: Three.Color) {
-    const at = letter.home.x / (AS_TAG_AREA.width / 2)
-    this.color.copy(paint).lerp(at < 0 ? left : right, Math.min(0.75, Math.abs(at)))
-    letter.face.color.copy(this.color).multiplyScalar(0.3 + level * 1.15)
+  // The cloud: overlapping bubbles behind the letters, with a scatter of spray round its edge.
+  for (const letter of letters) {
+    const [x, y] = placed(letter)(GLYPHS[letter.character]!.advance / 2, CAP_HEIGHT / 2)
+    const rise = em * CAP_HEIGHT * letter.stretch / 2
+    for (let i = 0; i < 4; i++) disc(CLOUD, x + (random() - 0.5) * em * 0.7, y + (random() - 0.5) * rise * 1.5, rise * (0.5 + random() * 0.35))
+    for (let i = 0; i < 40; i++) disc(CLOUD, x + (random() - 0.5) * em * 1.3, y + (random() - 0.5) * rise * 3, 1 + random() * 2.5)
   }
-
-  get count() { return this.letters.length }
-
-  dispose() {
-    this.remove(this.letters); this.remove(this.leaving); this.letters = []; this.leaving = []
-    this.geometries.forEach(g => g.dispose()); this.geometries.clear()
-    this.side.dispose(); this.words = null; this.changedAt = null
-    this.group.removeFromParent()
+  // The 3D block falls down and to the right of the whole word.
+  const depth = Math.round(em * 0.11)
+  for (const letter of letters) for (let d = depth; d > 0; d -= 2) both(BLOCK, g => { trace(g, letter.character, placed(letter, d * 0.7, d)); g.fill(); g.lineWidth = em * 0.07; g.stroke() })
+  // One keyline round the word: each letter's outline and fill paint over its neighbours' inner edges.
+  for (const letter of letters) both(KEY, g => { trace(g, letter.character, placed(letter)); g.lineWidth = em * 0.15; g.stroke() })
+  for (const letter of letters) {
+    const point = placed(letter)
+    both(OUTLINE, g => { trace(g, letter.character, point); g.lineWidth = em * 0.075; g.stroke() })
+    both(FILL, g => { trace(g, letter.character, point); g.fill('evenodd') })
+    paintFace(letter, point)
   }
+  // Drips run from the foot of the letters.
+  for (const letter of letters) for (let i = 0; i < 2; i++) {
+    const [x, y] = placed(letter)(GLYPHS[letter.character]!.advance * (0.2 + random() * 0.6), 0.05)
+    const fall = em * (0.1 + random() * 0.4), thick = em * (0.012 + random() * 0.012)
+    both(i ? FILL : OUTLINE, g => { g.beginPath(); g.moveTo(x, y - thick); g.lineTo(x, y + fall); g.lineWidth = thick; g.stroke() })
+    disc(i ? FILL : OUTLINE, x, y + fall, thick * 0.9)
+  }
+  return letters.length
 }

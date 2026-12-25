@@ -1,0 +1,11 @@
+{
+  "id": "cinema2-afterstreet-concrete-color",
+  "kind": "texture",
+  "layout": "color",
+  "license": "CC0",
+  "origin": "https://ambientcg.com/view?id=Concrete042A (Concrete042A_1K-JPG, Color map, resized and converted to WebP)",
+  "files": {
+    "high": "public/cinema2/textures/afterstreet-concrete-color.webp",
+    "low": "public/cinema2/textures/afterstreet-concrete-color-low.webp"
+  }
+}

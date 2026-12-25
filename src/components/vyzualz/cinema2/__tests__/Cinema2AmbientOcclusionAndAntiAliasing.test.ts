@@ -41,6 +41,7 @@ describe('registration is opt-in', () => {
       'drmvyz.cinema2.honey': ['ambient-occlusion', 'anti-aliasing'],
       'drmvyz.cinema2.hud': ['anti-aliasing'],
       'drmvyz.cinema2.metropolis': ['ambient-occlusion', 'anti-aliasing'],
+      'drmvyz.cinema2.afterstreet': ['ambient-occlusion', 'anti-aliasing'],
     }
     const used: Record<string, string[]> = {}
     for (const preset of presets) {

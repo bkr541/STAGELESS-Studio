@@ -1,0 +1,13 @@
+{
+  "id": "cinema2-afterstreet-sign-club",
+  "kind": "model",
+  "compression": "meshopt",
+  "license": "CC-BY-4.0",
+  "origin": "User-supplied Downloads/signs/night_club_sign.glb, prepared by scripts/cinema2-assets/prepare-afterstreet-signs.mjs. Source and runtime hashes in preparation.json.",
+  "files": {
+    "high": "public/cinema2/models/afterstreet-sign-club.glb",
+    "medium": "public/cinema2/models/afterstreet-sign-club-low.glb",
+    "low": "public/cinema2/models/afterstreet-sign-club-low.glb"
+  },
+  "attribution": "Night club sign by Mantas Stankaitis, https://sketchfab.com/3d-models/night-club-sign-d4d6df348cac47018ce3482464947259, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: reoriented and rescaled, textures reduced, geometry recompressed, and relit in the AFTERSTREET scene."
+}

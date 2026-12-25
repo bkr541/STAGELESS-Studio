@@ -1,0 +1,13 @@
+{
+  "id": "cinema2-afterstreet-sign-chilli",
+  "kind": "model",
+  "compression": "meshopt",
+  "license": "CC-BY-4.0",
+  "origin": "User-supplied Downloads/signs/neon_sign.glb, prepared by scripts/cinema2-assets/prepare-afterstreet-signs.mjs. Source and runtime hashes in preparation.json.",
+  "files": {
+    "high": "public/cinema2/models/afterstreet-sign-chilli.glb",
+    "medium": "public/cinema2/models/afterstreet-sign-chilli-low.glb",
+    "low": "public/cinema2/models/afterstreet-sign-chilli-low.glb"
+  },
+  "attribution": "Neon Sign by NikiYani, https://sketchfab.com/3d-models/neon-sign-b45ac0a6e8e54932a205aa9d3793db3e, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: reoriented and rescaled, textures reduced, geometry recompressed, and relit in the AFTERSTREET scene."
+}

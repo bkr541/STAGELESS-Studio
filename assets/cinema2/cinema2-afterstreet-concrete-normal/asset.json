@@ -1,0 +1,11 @@
+{
+  "id": "cinema2-afterstreet-concrete-normal",
+  "kind": "texture",
+  "layout": "color",
+  "license": "CC0",
+  "origin": "https://ambientcg.com/view?id=Concrete042A (Concrete042A_1K-JPG, NormalGL map, resized and converted to WebP, near-lossless because it is data)",
+  "files": {
+    "high": "public/cinema2/textures/afterstreet-concrete-normal.webp",
+    "low": "public/cinema2/textures/afterstreet-concrete-normal-low.webp"
+  }
+}

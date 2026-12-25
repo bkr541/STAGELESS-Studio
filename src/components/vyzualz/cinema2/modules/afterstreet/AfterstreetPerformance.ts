@@ -9,7 +9,7 @@ import type { Cinema2ModuleUpdateContext } from '../Cinema2ModuleContracts'
 import { Cinema2MainframePatternController, createCinema2MainframePatternCycle } from '../mainframe/Cinema2MainframePatternController'
 import { cinema2TextClockSec, cinema2TextTransitionsEnabled } from '../Cinema2TextChangeTransition'
 import {
-  AFTERSTREET_FORMATIONS, AFTERSTREET_PALETTE, AFTERSTREET_PATTERNS, AFTERSTREET_WINDOWS, AS_COLUMNS, AS_FLOORS, AS_PANELS, AS_ROAD_SEGMENTS, AS_SLATS, AS_STRIPS,
+  AFTERSTREET_PALETTE, AFTERSTREET_PATTERNS, AFTERSTREET_WINDOWS, AS_COLOURWAYS, AS_COLUMNS, AS_FLOODS, AS_FLOORS, AS_ROAD_SEGMENTS,
   afterstreetField, createAfterstreetField, type AfterstreetImpulse, type AfterstreetPalette, type AfterstreetPattern,
 } from './AfterstreetDomain'
 import { AFTERSTREET_MUSICAL_AUTHORING, AFTERSTREET_ZONES } from './AfterstreetMusicalAuthoring'
@@ -30,14 +30,13 @@ export class AfterstreetPerformance {
   intensity = 0.75
   windowLight = 1
   warmWindows = 0.55
-  panelLight = 1
-  panelTravel = 0.7
+  floodLight = 1
   neon = 1
-  shutterLift = 0.6
   textSize = 1
   textGlow = 0.8
-  sculptureMotion = 0.4
   haze = 0.2
+  /** How wet the road is. */
+  wet = 0.65
   engage = 0
   beat = 0
   pattern: AfterstreetPattern = 'street-pulse'
@@ -73,14 +72,14 @@ export class AfterstreetPerformance {
     return new Cinema2MainframePatternController<AfterstreetPattern>(createCinema2MainframePatternCycle(this.sample, AFTERSTREET_PATTERNS.map(p => p.value)), 'street-pulse')
   }
 
-  get formation() { return AFTERSTREET_FORMATIONS[this.sections % AFTERSTREET_FORMATIONS.length]! }
+  get colourway() { return this.sections % AS_COLOURWAYS }
 
   inspect() {
     let windows = 0
     for (let i = 0; i < this.field.windows.length; i++) if (this.field.windows[i]! > 0.3) windows++
     return {
-      ...this.policy.inspect(), pattern: this.pattern, formation: this.formation, engage: this.engage, litWindows: windows, impulses: this.impulses.length,
-      shutter: this.field.shutter, lines: [...this.lines], melodicAvailable: this.melodicAvailable, musical: this.musical,
+      ...this.policy.inspect(), pattern: this.pattern, colourway: this.colourway, engage: this.engage, litWindows: windows, impulses: this.impulses.length,
+      blacklight: this.field.blacklight, lines: [...this.lines], melodicAvailable: this.melodicAvailable, musical: this.musical,
     }
   }
 
@@ -88,7 +87,7 @@ export class AfterstreetPerformance {
     this.clock.reset(); this.policy.reset(); this.controller.reset()
     const fresh = createAfterstreetField()
     for (const [key, value] of Object.entries(this.field)) if (value instanceof Float32Array) value.set(fresh[key as 'windows'])
-    Object.assign(this.field, { lamps: 0, shutter: 0, letters: 0, left: 0, right: 0 })
+    for (const [key, value] of Object.entries(fresh)) if (typeof value === 'number') this.field[key as 'lamps'] = value
     this.impulses.length = 0
     this.lastTime = null; this.lastBeat = null; this.lastPlaying = false; this.suppressedEvent = null; this.manualChapter = null
     this.lastKick = null; this.lastSnare = null; this.lastHitBeat = null; this.sectionLatched = false; this.sections = 0; this.engage = 0
@@ -125,14 +124,12 @@ export class AfterstreetPerformance {
     this.intensity = number('intensity', 0.75)
     this.windowLight = number('window-light', 1)
     this.warmWindows = number('warm-windows', 0.55)
-    this.panelLight = number('panel-light', 1)
-    this.panelTravel = number('panel-travel', 0.7)
+    this.floodLight = number('floods', 1)
     this.neon = number('neon', 1)
-    this.shutterLift = number('shutter-lift', 0.6)
     this.textSize = number('text-size', 1, 0.5, 1.15)
     this.textGlow = number('text-glow', 0.8)
-    this.sculptureMotion = number('sculpture-motion', 0.4)
     this.haze = number('haze', 0.2)
+    this.wet = number('reflection', 0.65)
     const two = parameters.get('line-mode') === 'two'
     this.lines = [normalizeAfterstreetLine(parameters.get('line-1')), two ? normalizeAfterstreetLine(parameters.get('line-2')) : ''].filter(Boolean)
     this.textClockSec = cinema2TextClockSec(frame)
@@ -166,7 +163,7 @@ export class AfterstreetPerformance {
       ? AFTERSTREET_PATTERNS.find(p => p.value === this.musical!.pattern)?.value : undefined
     this.pattern = scored ?? selected
 
-    // Each new section moves the panels into the next formation.
+    // Each new section repaints the piece in the next colourway.
     if (active && this.signals.section > 0.35 && !this.sectionLatched) { this.sections++; this.sectionLatched = true }
     else if (this.signals.section < 0.1) this.sectionLatched = false
 
@@ -194,20 +191,21 @@ export class AfterstreetPerformance {
 
     const target = afterstreetField({
       pattern: this.pattern, beat, ...this.signals, impulses: this.impulses, waveSpeed: number('wave-speed', 1, 0.25, 2) * 0.72,
-      formation: this.formation, engage: this.engage,
+      engage: this.engage,
     }, this.target)
 
     this.applyNotes(frame, active || paused)
     this.applyScore()
 
-    // Lamps snap on; panels and the shutter are heavy and move more slowly.
-    const fast = blend(28), soft = blend(12), heavy = blend(4.5)
+    // Lamps snap on; the light across the paint eases a little more.
+    const fast = blend(28), soft = blend(12)
     const ease = (current: Float32Array, next: Float32Array, amount: number) => { for (let i = 0; i < current.length; i++) current[i] = current[i]! + (next[i]! - current[i]!) * amount }
-    ease(this.field.windows, target.windows, fast); ease(this.field.strips, target.strips, fast); ease(this.field.road, target.road, fast)
-    ease(this.field.ledges, target.ledges, soft); ease(this.field.slats, target.slats, soft); ease(this.field.plinth, target.plinth, fast)
-    ease(this.field.panelY, target.panelY, heavy); ease(this.field.panelTilt, target.panelTilt, heavy)
-    this.field.shutter += (target.shutter - this.field.shutter) * heavy
-    for (const key of ['lamps', 'letters', 'left', 'right'] as const) this.field[key] += (target[key] - this.field[key]) * soft
+    ease(this.field.windows, target.windows, fast); ease(this.field.floods, target.floods, fast); ease(this.field.road, target.road, fast)
+    ease(this.field.ledges, target.ledges, soft)
+    for (const key of ['lamps', 'letters', 'left', 'right', 'climb', 'checker', 'blacklight'] as const) this.field[key] += (target[key] - this.field[key]) * soft
+    for (const key of ['outlineLeft', 'outlineRight', 'sweepGain'] as const) this.field[key] += (target[key] - this.field[key]) * fast
+    // The band's place is where it is, not somewhere between two hits.
+    this.field.sweep = target.sweep
 
     this.identity = identity; this.lastTime = time; this.lastBeat = beat; this.lastPlaying = active; this.lastEdit = edit
   }
@@ -238,10 +236,9 @@ export class AfterstreetPerformance {
       const zone = Math.min(AFTERSTREET_ZONES - 1, Math.floor(w.depth * AFTERSTREET_ZONES))
       this.target.windows[w.index] = Math.min(1, this.target.windows[w.index]! * floor + level(`${w.side < 0 ? 'left' : 'right'}:${zone}`))
     }
-    for (let i = 0; i < AS_PANELS * AS_STRIPS; i++) this.target.strips[i] = Math.min(1, this.target.strips[i]! * floor + level(`panel:${Math.floor(i / AS_STRIPS)}`))
+    for (let i = 0; i < AS_FLOODS; i++) this.target.floods[i] = Math.min(1, this.target.floods[i]! * floor + level(`flood:${i}`))
     for (let i = 0; i < AS_ROAD_SEGMENTS * 2; i++) this.target.road[i] = Math.min(1, this.target.road[i]! * floor + level(i < AS_ROAD_SEGMENTS ? 'road:left' : 'road:right'))
-    const shutter = level('shutter')
-    for (let i = 0; i < AS_SLATS; i++) this.target.slats[i] = Math.min(1, this.target.slats[i]! + shutter)
-    this.target.shutter = Math.max(this.target.shutter, shutter > 0.6 ? shutter : 0)
+    const paint = level('paint')
+    this.target.outlineLeft = Math.min(1, this.target.outlineLeft + paint * 0.6); this.target.outlineRight = Math.min(1, this.target.outlineRight + paint * 0.6)
   }
 }

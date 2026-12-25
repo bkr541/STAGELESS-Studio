@@ -1,0 +1,11 @@
+{
+  "id": "cinema2-afterstreet-steel-normal",
+  "kind": "texture",
+  "layout": "color",
+  "license": "CC0",
+  "origin": "https://ambientcg.com/view?id=CorrugatedSteel009 (CorrugatedSteel009_1K-JPG, NormalGL map, resized and converted to WebP, near-lossless because it is data)",
+  "files": {
+    "high": "public/cinema2/textures/afterstreet-steel-normal.webp",
+    "low": "public/cinema2/textures/afterstreet-steel-normal-low.webp"
+  }
+}

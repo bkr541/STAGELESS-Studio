@@ -2,7 +2,6 @@ import { cinema2StableId, type Cinema2Color, type Cinema2ModuleTypeId } from '..
 
 /** Layout, patterns and the pure lighting field of AFTERSTREET. Native Y-up, metres, street level at y = 0, the camera looking toward negative Z. */
 export const CINEMA2_AFTERSTREET_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('afterstreet-native')
-export const AFTERSTREET_ASSET_ID = 'cinema2-afterstreet-graffiti'
 
 export const AFTERSTREET_PATTERNS = [
   { value: 'street-pulse', label: 'Street Pulse' },
@@ -23,9 +22,12 @@ export type AfterstreetPalette = { -readonly [K in keyof typeof AFTERSTREET_PALE
 export type AfterstreetVec = readonly [number, number, number]
 
 // ── Facades ─────────────────────────────────────────────────────────────────
-export const AS_FACADE_X = 8.6
-export const AS_COLUMNS = 18
-export const AS_FLOORS = 6
+export const AS_FACADE_X = 7
+/** Window columns from the camera end up to the end wall. */
+export const AS_COLUMNS = 13
+export const AS_FLOORS = 5
+/** How far the glass sits back from the face of a facade. */
+export const AS_WINDOW_INSET = 0.2
 export const AS_COLUMN_SPACING = 1.34
 export const AS_FIRST_COLUMN_Z = 16.8
 export const AS_FIRST_FLOOR_Y = 1.45
@@ -51,41 +53,46 @@ export const AFTERSTREET_WINDOWS: readonly AfterstreetWindow[] = Array.from({ le
   }
 })
 
-// ── Overhead panels ─────────────────────────────────────────────────────────
-export const AS_PANELS = 7
-export const AS_STRIPS = 4
-export const AS_PANEL_Z = -1.25
-/** Home positions from the reference composition: centre x, centre y, width, height, and whether the panel is pink. */
-export const AFTERSTREET_PANELS = [
-  { x: -6.3, y: 6.3, width: 1.95, height: 1.3, pink: false },
-  { x: -4.15, y: 6.95, width: 1.95, height: 1.5, pink: true },
-  { x: -2.05, y: 5.9, width: 1.82, height: 1.22, pink: false },
-  { x: -0.1, y: 5.15, width: 1.76, height: 1.1, pink: true },
-  { x: 1.8, y: 5.75, width: 1.72, height: 1.18, pink: false },
-  { x: 3.55, y: 6.4, width: 1.56, height: 1.22, pink: true },
-  { x: 5.3, y: 5.45, width: 1.3, height: 1.14, pink: false },
+// ── The end wall ────────────────────────────────────────────────────────────
+/** The wall that closes the alley, facing the camera: from facade to facade. */
+export const AS_WALL = { halfWidth: AS_FACADE_X, height: 6.5, z: 0 } as const
+/** Where on the wall the typed lines are painted. */
+export const AS_PIECE = { width: 10.4, bottom: 1.15, top: 5.0 } as const
+/** Gooseneck floodlights over the piece, left to right. */
+export const AS_FLOODS = 4
+export const AS_FLOOD_X = [-4.6, -1.55, 1.55, 4.6] as const
+export const AS_FLOOD_Y = 6.0
+export const AS_FLOOD_Z = 1.25
+/** The piece changes colours with each new section of the song. */
+export const AS_COLOURWAYS = 3
+
+/**
+ * The neon signs: owner-supplied models (see `assets/cinema2/cinema2-afterstreet-sign-*`), each hung flat to the camera from a facade.
+ * `height` is in metres; `glow` scales the model's own tubes.
+ */
+export const AS_SIGNS = [
+  { model: 'club', side: -1, y: 6.22, z: 3.6, height: 3.22, glow: 1.6, bracket: false },
+  { model: 'japanese', side: -1, y: 2.9, z: 3.6, height: 2.0, glow: 0.75, bracket: false },
+  { model: 'chilli', side: 1, y: 6.2, z: 3.6, height: 1.75, glow: 1.4, bracket: false },
+  { model: 'motel', side: 1, y: 3.5, z: 3.6, height: 3.4, glow: 0.75, bracket: true },
 ] as const
-export const AFTERSTREET_FORMATIONS = ['scatter', 'banner', 'arch', 'stairs'] as const
-export type AfterstreetFormation = (typeof AFTERSTREET_FORMATIONS)[number]
-/** Panel centre height in a formation. Every formation stays between the sculpture and the top of the truss. */
-export function afterstreetPanelHeight(formation: AfterstreetFormation, index: number) {
-  if (formation === 'banner') return 6.25
-  if (formation === 'arch') return 7.25 - ((index - 3) / 3) ** 2 * 1.9
-  if (formation === 'stairs') return 5.2 + index * 0.33
-  return AFTERSTREET_PANELS[index]!.y
-}
+export type AfterstreetSignModel = (typeof AS_SIGNS)[number]['model']
+export const afterstreetSignAssetId = (model: AfterstreetSignModel) => `cinema2-afterstreet-sign-${model}`
+
+/** The two curved street lamps: where the post stands, where the head hangs, and how far up the alley. */
+export const AS_LAMP = { postX: 5.95, headX: 5.0, headY: 4.45, z: 3.2 } as const
+// ── Beyond the wall ─────────────────────────────────────────────────────────
+/** The direction of the moon from the street. */
+export const AS_MOON: AfterstreetVec = [0.2, 10.9, -20.4]
 
 export const AS_ROAD_SEGMENTS = 12
-export const AS_SLATS = 9
 
-export const AFTERSTREET_CAMERA_BOUNDS = { min: [-5.6, 0.9, 6.5], max: [5.6, 6.5, 22] } as const
-export const AFTERSTREET_HERO = { position: [0, 2.4, 13] as AfterstreetVec, target: [0, 3.4, 0] as AfterstreetVec, fov: 45 }
+export const AFTERSTREET_CAMERA_BOUNDS = { min: [-4.6, 0.9, 6.5], max: [4.6, 6.5, 22] } as const
+export const AFTERSTREET_HERO = { position: [0, 2.3, 12.4] as AfterstreetVec, target: [0, 4.0, 0] as AfterstreetVec, fov: 50 }
 
 export const AFTERSTREET_TEXT_MAX_LINES = 2
 export const AFTERSTREET_TEXT_MAX_CHARACTERS = 24
 export const AFTERSTREET_DEFAULT_TEXT = 'AFTERSTREET'
-/** The barrier face under the sculpture that carries the typed lettering. */
-export const AS_TAG_AREA = { width: 9.4, bottom: 0.22, top: 1.82, z: 0.56 } as const
 
 // ── Lighting field ──────────────────────────────────────────────────────────
 export interface AfterstreetImpulse {
@@ -103,33 +110,34 @@ export interface AfterstreetFieldInput {
   impulses: readonly AfterstreetImpulse[]
   /** Street lengths a percussive front travels per beat. */
   waveSpeed: number
-  formation: AfterstreetFormation
   engage: number
 }
 export interface AfterstreetField {
   windows: Float32Array
-  /** Per panel strip, bottom to top. */
-  strips: Float32Array
-  /** Per panel: height and forward tilt. */
-  panelY: Float32Array; panelTilt: Float32Array
+  /** Floodlights over the piece, left to right. */
+  floods: Float32Array
   /** Facade floor ledges: left floors, then right floors. */
   ledges: Float32Array
   /** Road edge segments: left near to far, then right. */
   road: Float32Array
-  slats: Float32Array
-  plinth: Float32Array
   lamps: number
-  /** 0 closed, 1 fully raised. */
-  shutter: number
   letters: number
-  /** Sculpture accent from each side. */
+  /** Coloured light from each side. */
   left: number; right: number
+  /** A band of light crossing the piece: where it is (0 left, 1 right) and how strong. */
+  sweep: number; sweepGain: number
+  /** Neon on the keyline of each half of the piece. */
+  outlineLeft: number; outlineRight: number
+  /** The piece lit from the foot up, 0 off. */
+  climb: number
+  /** Alternating stripes through the fill. */
+  checker: number
+  /** Blacklight on a drop. */
+  blacklight: number
 }
 export const createAfterstreetField = (): AfterstreetField => ({
-  windows: new Float32Array(AS_WINDOWS), strips: new Float32Array(AS_PANELS * AS_STRIPS),
-  panelY: Float32Array.from(AFTERSTREET_PANELS, p => p.y), panelTilt: new Float32Array(AS_PANELS),
-  ledges: new Float32Array(AS_FLOORS * 2), road: new Float32Array(AS_ROAD_SEGMENTS * 2), slats: new Float32Array(AS_SLATS),
-  plinth: new Float32Array(2), lamps: 0, shutter: 0, letters: 0, left: 0, right: 0,
+  windows: new Float32Array(AS_WINDOWS), floods: new Float32Array(AS_FLOODS), ledges: new Float32Array(AS_FLOORS * 2), road: new Float32Array(AS_ROAD_SEGMENTS * 2),
+  lamps: 0, letters: 0, left: 0, right: 0, sweep: 0, sweepGain: 0, outlineLeft: 0, outlineRight: 0, climb: 0, checker: 0, blacklight: 0,
 })
 
 const clamp = (value: number) => value < 0 ? 0 : value > 1 ? 1 : value
@@ -153,7 +161,7 @@ export function afterstreetField(input: Readonly<AfterstreetFieldInput>, out: Af
   const { pattern, beat, bass, mid, high, energy, vocal, build, kick, snare, downbeat, bar, phrase, drop, impulses, waveSpeed, engage } = input
   const barPhase = frac(beat / 4), beatPhase = frac(beat), climb = Math.max(build, barPhase)
   const bands = [bass, mid, high, energy]
-  // Cross Town runs one front over the whole skyline each bar: left wall, panels, right wall.
+  // Cross Town runs one front over the whole skyline each bar: left wall, the piece, right wall.
   const town = barPhase * 3
   const lit = (value: number) => clamp(value) * engage
 
@@ -180,28 +188,18 @@ export function afterstreetField(input: Readonly<AfterstreetFieldInput>, out: Af
     out.windows[w.index] = lit(Math.max(level, drop * (w.floor % 2 ? 1 : 0.8)) + phrase * 0.25)
   }
 
-  for (let p = 0; p < AS_PANELS; p++) {
-    const right = p > 3, left = p < 3
-    for (let s = 0; s < AS_STRIPS; s++) {
-      // Each strip is a small meter; patterns decide which panels speak.
-      const meter = clamp(bands[(s + p) % 4]! * 1.15 - 0.1)
-      let level: number
-      switch (pattern) {
-        case 'call-response': level = 0.12 + 0.88 * (left ? kick : right ? snare : downbeat); break
-        case 'floor-climb': level = clamp(climb * (AS_STRIPS + 1) - s); break
-        case 'cross-town': { const d = town - (1 + p / AS_PANELS); level = d >= 0 && d < 0.4 ? 1 - d / 0.4 : 0.1; break }
-        case 'checker': level = mod(p + s + Math.floor(beat), 2) === 0 ? 0.95 : 0.1; break
-        case 'takeover': level = 0.45 + 0.35 * meter + 0.55 * downbeat; break
-        default: level = 0.3 + 0.55 * meter + (mod(p, 2) === mod(Math.floor(beat), 2) ? 0.6 * snare : 0)
-      }
-      out.strips[p * AS_STRIPS + s] = clamp(level + drop) * engage + 0.12 * (1 - engage)
+  for (let p = 0; p < AS_FLOODS; p++) {
+    const left = p < AS_FLOODS / 2, meter = clamp(bands[p % 4]! * 1.15 - 0.1)
+    let level: number
+    switch (pattern) {
+      case 'call-response': level = 0.15 + 0.85 * (left ? kick : snare) + downbeat * 0.2; break
+      case 'floor-climb': level = 0.1 + clamp(climb * (AS_FLOODS + 1) - p); break
+      case 'cross-town': { const d = town - (1 + p / AS_FLOODS); level = d >= 0 && d < 0.4 ? 1 - d / 0.4 : 0.15; break }
+      case 'checker': level = mod(p + Math.floor(beat), 2) === 0 ? 0.95 : 0.12; break
+      case 'takeover': level = 0.45 + 0.35 * meter + 0.55 * downbeat; break
+      default: level = 0.3 + 0.55 * meter + (mod(p, 2) === mod(Math.floor(beat), 2) ? 0.6 * snare : 0)
     }
-    const formation = pattern === 'takeover' ? 'banner' : pattern === 'floor-climb' ? 'stairs' : input.formation
-    let y = afterstreetPanelHeight(drop > 0.2 ? 'arch' : formation, p)
-    y += (mod(p, 2) === 0 ? kick : snare) * 0.22 + Math.sin(beat * Math.PI / 4 + p * 1.7) * 0.09
-    if (pattern === 'floor-climb') y += climb * 0.45
-    out.panelY[p] = AFTERSTREET_PANELS[p]!.y + (y - AFTERSTREET_PANELS[p]!.y) * engage
-    out.panelTilt[p] = (Math.sin(phrase * Math.PI + p) * phrase * 0.35 + drop * 0.22 - (pattern === 'call-response' ? (left ? kick : right ? snare : 0) * 0.18 : 0)) * engage
+    out.floods[p] = clamp(level + drop) * engage + 0.11 * (1 - engage)
   }
 
   for (let f = 0; f < AS_FLOORS * 2; f++) {
@@ -223,16 +221,26 @@ export function afterstreetField(input: Readonly<AfterstreetFieldInput>, out: Af
     if (pattern === 'checker') level = mod(i + Math.floor(beat * 2), 3) === 0 ? 1 : 0.12
     out.road[i] = clamp(level + drop) * engage + 0.3 * (1 - engage)
   }
-  for (let i = 0; i < AS_SLATS; i++) {
-    const u = i / (AS_SLATS - 1)
-    let level = 0.18 + 0.4 * clamp(1 - Math.abs(u - frac(beat / 2)) * 3) * energy + downbeat * 0.35
-    if (pattern === 'floor-climb') level = clamp(climb * AS_SLATS - i)
-    out.slats[i] = clamp(level + drop + bar * 0.2) * engage + 0.08 * (1 - engage)
+  // What happens to the paint.
+  out.sweep = 0; out.sweepGain = 0; out.climb = 0; out.checker = 0
+  let outlineLeft = 0.12, outlineRight = 0.12
+  switch (pattern) {
+    case 'call-response': outlineLeft = kick; outlineRight = snare; break
+    case 'floor-climb': out.climb = climb * engage; break
+    case 'cross-town': { const d = town - 1; out.sweep = d; out.sweepGain = d >= 0 && d <= 1 ? engage : 0; break }
+    case 'checker': out.checker = (0.35 + 0.5 * snare) * engage; break
+    case 'takeover': outlineLeft = outlineRight = 0.25 + 0.75 * downbeat; break
+    default: {
+      // The newest hit crosses the piece.
+      let newest: AfterstreetImpulse | null = null
+      for (const impulse of impulses) if (!newest || impulse.age < newest.age) newest = impulse
+      if (newest && newest.age * waveSpeed * 1.6 <= 1.15) { out.sweep = newest.age * waveSpeed * 1.6; out.sweepGain = newest.strength * engage }
+      outlineLeft = 0.1 + 0.55 * kick; outlineRight = 0.1 + 0.55 * snare
+    }
   }
-  out.plinth[0] = lit(0.55 + 0.45 * kick + bass * 0.2) + 0.45 * (1 - engage)
-  out.plinth[1] = lit(0.55 + 0.45 * snare + bass * 0.2) + 0.45 * (1 - engage)
+  out.outlineLeft = lit(outlineLeft); out.outlineRight = lit(outlineRight)
+  out.blacklight = lit(drop)
   out.lamps = 1 - engage * (0.15 * vocal + 0.1 * build)
-  out.shutter = clamp(Math.max(drop * 1.2, pattern === 'takeover' ? 0.35 + 0.3 * downbeat : 0, pattern === 'floor-climb' ? (climb - 0.7) * 2 : 0)) * engage
   out.letters = lit(0.55 + 0.3 * vocal + 0.35 * kick + downbeat * 0.2 + drop) + 0.5 * (1 - engage)
   out.left = lit(0.35 + 0.65 * kick + 0.3 * bass + drop) + 0.3 * (1 - engage)
   out.right = lit(0.35 + 0.65 * snare + 0.3 * mid + drop) + 0.3 * (1 - engage)

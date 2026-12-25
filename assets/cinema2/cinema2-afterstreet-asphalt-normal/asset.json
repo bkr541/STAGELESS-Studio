@@ -1,0 +1,12 @@
+{
+  "id": "cinema2-afterstreet-asphalt-normal",
+  "kind": "texture",
+  "layout": "color",
+  "license": "BlendKit-RF",
+  "origin": "BlendKit (formerly BlenderKit) material \"Asphalt Complete\" by Galindo, owner-supplied Asphalt_Complete.blend; normal map baked in Blender 5.1.2 Cycles on an 11.6 m square at 2048 px (ponds opacity 0, lateral strips opacity 0), resized and converted to WebP",
+  "files": {
+    "high": "public/cinema2/textures/afterstreet-asphalt-normal.webp",
+    "medium": "public/cinema2/textures/afterstreet-asphalt-normal-medium.webp",
+    "low": "public/cinema2/textures/afterstreet-asphalt-normal-medium.webp"
+  }
+}
