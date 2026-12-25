@@ -14,6 +14,8 @@ export const LICENSE_ALLOWLIST = Object.freeze({
   'generated-in-house': Object.freeze({ attribution: false }),
   // BlendKit (formerly BlenderKit) Royalty Free: commercial use without credit; the asset itself may not be resold or be easy to extract.
   'BlendKit-RF': Object.freeze({ attribution: false }),
+  // Sketchfab Standard: single-seat, bought by the owner; the model may not be distributed so that it can be extracted as a file.
+  'Sketchfab-Standard': Object.freeze({ attribution: true }),
 })
 
 export const ASSET_KINDS = Object.freeze(['model', 'texture', 'environment'])

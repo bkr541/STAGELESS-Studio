@@ -4,6 +4,7 @@ import { blendArcAngelPose, clamp01 } from './ArcAngelDomain'
 import { blendArcAngelAscension, blendArcAngelStage } from './ArcAngelPatterns'
 import type { ArcAngelPerformance } from './ArcAngelPerformance'
 import { ArcAngelBodyRig } from './ArcAngelBodyRig'
+import { ArcAngelWingRig } from './ArcAngelWingRig'
 import { createArcAngelAnatomy } from './ArcAngelAnatomy'
 
 type Arm = { shoulder: Three.Group; elbow: Three.Group; wrist: Three.Group; side: number }
@@ -37,6 +38,8 @@ export class ArcAngelSculpture {
   private ascensionPose = 0
   private dropPose = 0
   private readonly bodyRig: ArcAngelBodyRig | null
+  private readonly wingRig: ArcAngelWingRig | null
+  private readonly wingTint: Three.Color
   private readonly clearancePoint: Three.Vector3
   private readonly clearanceStart: Three.Vector3
   private readonly clearanceEnd: Three.Vector3
@@ -44,7 +47,7 @@ export class ArcAngelSculpture {
   private readonly clearanceInstance: Three.Matrix4
   private readonly clearanceInverse: Three.Matrix4
 
-  constructor(private readonly lib: Cinema2ThreeLibrary, parent: Three.Object3D, bodySource?: Three.Object3D) {
+  constructor(private readonly lib: Cinema2ThreeLibrary, parent: Three.Object3D, bodySource?: Three.Object3D, wingSource?: Three.Object3D) {
     const T = lib.THREE
     this.root = new T.Group(); this.root.name = 'arc-angel-original-figure'; parent.add(this.root)
     this.dummy = new T.Object3D(); this.rimColor = { value: new T.Color(.8, .88, 1) }
@@ -110,6 +113,16 @@ export class ArcAngelSculpture {
       }
       this.wings.push({ root:wingRoot,joints,feathers,coverts,side })
     }
+    this.wingRig=null;this.wingTint=new T.Color()
+    if(wingSource){
+      // The supplied feathered wings replace the built blades; the joint groups stay as the choreography's targets.
+      const built:Three.Mesh[]=[]
+      for(const wing of this.wings){wing.root.traverse(o=>{if((o as Three.Mesh).isMesh)built.push(o as Three.Mesh)});wing.feathers.length=wing.coverts.length=0}
+      for(const mesh of built){mesh.removeFromParent();if((mesh as Three.InstancedMesh).isInstancedMesh)(mesh as Three.InstancedMesh).dispose()}
+      for(const g of new Set(built.map(mesh=>mesh.geometry))){g.dispose();this.geometry.delete(g)}
+      this.wingRig=new ArcAngelWingRig(lib,wingSource,this.torso,WING_ANGLES)
+      this.addRim(this.wingRig.material,.08)
+    }
     this.halo = new T.Group(); this.halo.name='floating-halo'; this.halo.position.set(0,2.45,0); this.root.add(this.halo)
     this.mesh(this.halo,this.geo(new T.TorusGeometry(.58,.028,8,128)),this.haloMaterial)
     this.bodyRig = null
@@ -131,7 +144,10 @@ export class ArcAngelSculpture {
   }
   /** Large flat-shaded surfaces; selective edge light remains a real existing control. */
   private panelMaterial(color:number,edge:number) {
-    const T=this.lib.THREE,material=this.ownMaterial(new T.MeshStandardMaterial({ color,metalness:.08,roughness:.78,flatShading:true }))
+    const T=this.lib.THREE
+    return this.addRim(this.ownMaterial(new T.MeshStandardMaterial({ color,metalness:.08,roughness:.78,flatShading:true })),edge)
+  }
+  private addRim(material:Three.MeshStandardMaterial,edge:number) {
     material.onBeforeCompile=shader=>{
       shader.uniforms.arcRimGain=this.rimGain; shader.uniforms.arcRimColor=this.rimColor
       shader.fragmentShader=`uniform float arcRimGain; uniform vec3 arcRimColor;\n${shader.fragmentShader}`.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
@@ -198,7 +214,9 @@ export class ArcAngelSculpture {
       const wingDrop=dropPose*n('wing-motion',.85)*spread
       joint.rotation.x*=1-wingDrop;joint.rotation.y*=1-wingDrop
       joint.rotation.z+=([.50,-.06,-.10][section]!-joint.rotation.z)*wingDrop
-      const blades=wing.feathers[section]!,coverts=wing.coverts[section]!;blades.count=coverts.count=count
+      const blades=wing.feathers[section],coverts=wing.coverts[section]
+      if(!blades||!coverts)continue
+      blades.count=coverts.count=count
       for(let i=0;i<count;i++) {
         const t=i/(count-1),flutter=wingMove*secondary*(.045*Math.sin(phase*.8-t*3-section)+.065*a('high')*Math.sin(t*Math.PI))
         const length=[1.15,1.85,2.10][section]!+[.35,.30,.15][section]!*t
@@ -219,9 +237,16 @@ export class ArcAngelSculpture {
     this.halo.scale.setScalar(p.n('halo-scale',1,.6,1.4));this.halo.rotation.set(1.50+move*.04*Math.sin(phase*.12),-.12,-.24+move*n('halo-rotation',.35)*.15*Math.sin(phase*.12))
     this.life(p,move,jointMove,wingMove,dropPose,ascension)
     this.bodyRig?.update()
-    this.separateWingsFromArms()
+    if(this.wingRig){
+      // Feather ripple for the supplied wings, growing toward the tips and lively with the highs.
+      this.wingRig.update(this.wings,(side,section)=>wingMove*secondary*section*(.03*Math.sin(phase*.8-section*1.1+(side>0?0:.4))+.04*a('high')),this.bodyRig?.armSegments()??[])
+    }else this.separateWingsFromArms()
     const tint=(c:Three.Color,key:Parameters<ArcAngelPerformance['color']>[0])=>{const value=p.color(key);c.setRGB(value[0]!,value[1]!,value[2]!,this.lib.THREE.SRGBColorSpace)}
     tint(this.body.color,'body');tint(this.plumage.color,'body');this.plumage.color.multiplyScalar(.96);tint(this.haloMaterial.emissive,'accent');tint(this.haloMaterial.color,'accent');tint(this.rimColor.value,'accent')
+    if(this.wingRig){
+      // The painted feathers carry their own shading; the body colour tints them, lifted so they stay luminous.
+      tint(this.wingTint,'body');this.wingTint.lerp(this.rimColor.value,.3);this.wingRig.material.color.copy(this.wingTint);this.wingRig.material.emissive.copy(this.wingTint);this.wingRig.material.emissiveIntensity=.16*gain
+    }
     const flash=(key:string)=>p.response[key]??0
     this.rimGain.value=gain*n('selective-light',.7)*(1+.2*flash('high')+.8*dropCue*n('flash-accents',.45));this.haloMaterial.emissiveIntensity=gain*(2.4+.45*cue.conduit+.6*build+(clamp01(flash('drop')+flash('kick'))+3*dropCue)*n('flash-accents',.45))
   }
@@ -307,6 +332,6 @@ export class ArcAngelSculpture {
     }
   }
 
-  inspect(){return{provenance:this.bodyRig?'supplied-body-adaptation':'original-procedural',...this.bodyRig?.inspect(),ascensionPose:this.ascensionPose,dropPose:this.dropPose,armRigs:this.arms.length,wingRigs:this.wings.length,wingJoints:this.wings.reduce((sum,w)=>sum+w.joints.length,0),featherCount:this.wings.reduce((sum,w)=>sum+w.feathers.reduce((n,f)=>n+f.count,0),0),clipGroups:0}}
-  dispose(){if(this.disposed)return;this.disposed=true;this.bodyRig?.dispose();this.root.traverse(o=>{if((o as Three.InstancedMesh).isInstancedMesh)(o as Three.InstancedMesh).dispose()});for(const g of this.geometry)g.dispose();for(const m of this.materials)m.dispose();this.root.removeFromParent()}
+  inspect(){return{provenance:this.bodyRig?'supplied-body-adaptation':'original-procedural',...this.bodyRig?.inspect(),...this.wingRig?.inspect(),ascensionPose:this.ascensionPose,dropPose:this.dropPose,armRigs:this.arms.length,wingRigs:this.wings.length,wingJoints:this.wings.reduce((sum,w)=>sum+w.joints.length,0),featherCount:this.wings.reduce((sum,w)=>sum+w.feathers.reduce((n,f)=>n+f.count,0),0),clipGroups:0}}
+  dispose(){if(this.disposed)return;this.disposed=true;this.bodyRig?.dispose();this.wingRig?.dispose();this.root.traverse(o=>{if((o as Three.InstancedMesh).isInstancedMesh)(o as Three.InstancedMesh).dispose()});for(const g of this.geometry)g.dispose();for(const m of this.materials)m.dispose();this.root.removeFromParent()}
 }

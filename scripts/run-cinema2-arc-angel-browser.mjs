@@ -55,7 +55,7 @@ try {
   const heroDifference = difference(baseline, absent, [140, 35, 500, 330])
   assert(heroDifference > 5, `The original hero is visible, not only its background (${heroDifference})`)
   await set('model-visible', true)
-  report.measurements.push({ heroDifference }); report.passed.push('Continuous supplied body visible; six original wing joints; registered local body asset only')
+  report.measurements.push({ heroDifference }); report.passed.push('Continuous supplied body visible; six original wing joints; registered local body and wing assets only')
 
   // Manual changes at held time isolate geometry, not the moving background.
   for (const [control, low, high] of [['wing-spread', 0, 1], ['wing-motion', 0, 1], ['arm-spread', 0, 1], ['articulation', 0, 1], ['movement', 0, 1], ['model-scale', .65, 1.12], ['animation-blend', 0, 1], ['levitation', 0, 1], ['halo-scale', .6, 1.4]]) {
@@ -158,7 +158,7 @@ try {
   await page.setViewportSize({ width: W, height: H }); await api('restart'); await ready(); await advance(.1)
   const status = await snapshot(); assert.equal(status.modules.failedModuleCount, 0); assert.equal(status.render.failedPassCount, 0); assert.equal(status.effects.failedEffectCount, 0)
   const resources = await api('dispose'); assert.equal(resources.activeLeaseCount, 0)
-  assert.deepEqual(report.errors, []); assert(report.modelRequests.length>=1);assert(report.modelRequests.every(url=>url.includes('/cinema2/models/arc-angel/body-source.glb')))
+  assert.deepEqual(report.errors, []); assert(report.modelRequests.length>=1);assert(report.modelRequests.every(url=>/\/cinema2\/models\/arc-angel\/(body-source|wings)\.glb/.test(url)))
   report.passed.push('Portrait/ultrawide, preset re-entry and resource disposal; no module/pass/effect failures')
   await writeFile(`${output}/report.json`, JSON.stringify(report, null, 2))
   console.log(JSON.stringify(report, null, 2))

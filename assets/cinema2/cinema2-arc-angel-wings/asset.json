@@ -1,0 +1,11 @@
+{
+  "id": "cinema2-arc-angel-wings",
+  "kind": "model",
+  "compression": "none",
+  "license": "Sketchfab-Standard",
+  "attribution": "Angel wings by sxnneh (https://sketchfab.com/Sxnneh), Sketchfab Standard licence (https://sketchfab.com/licenses). Source: https://sketchfab.com/3d-models/angel-wings-a575b36467d840be84d8f91d5074d7d4. Adapted in STAGELESS Studio: split per side, scaled, skinned to the wing choreography and retinted.",
+  "origin": "Owner-supplied Downloads/angel_wings.glb, SHA-256 65c1b59bb8d992c661d9fe32e308bd09c246d6a2d1521250022f0b542ed5982b. Original bytes retained as runtime input. The licence is single-seat and bars distribution that lets third parties extract the model as a stand-alone file; resolve before a commercial release.",
+  "files": {
+    "high": "public/cinema2/models/arc-angel/wings.glb"
+  }
+}

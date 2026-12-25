@@ -538,6 +538,25 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
+    "id": "cinema2-arc-angel-wings",
+    "kind": "model",
+    "compression": "none",
+    "license": "Sketchfab-Standard",
+    "attribution": "Angel wings by sxnneh (https://sketchfab.com/Sxnneh), Sketchfab Standard licence (https://sketchfab.com/licenses). Source: https://sketchfab.com/3d-models/angel-wings-a575b36467d840be84d8f91d5074d7d4. Adapted in STAGELESS Studio: split per side, scaled, skinned to the wing choreography and retinted.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/arc-angel/wings.glb",
+        "bytes": 497828,
+        "triangles": 5700
+      }
+    },
+    "gpuBytes": {
+      "high": 3093610,
+      "medium": 3093610,
+      "low": 3093610
+    }
+  },
+  {
     "id": "cinema2-atl-hoe",
     "kind": "model",
     "compression": "none",

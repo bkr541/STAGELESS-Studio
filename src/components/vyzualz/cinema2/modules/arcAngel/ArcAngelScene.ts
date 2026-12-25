@@ -27,8 +27,8 @@ export class ArcAngelScene {
   private lastEpoch=-1;private lastPhase=NaN;private historyCount=0
   private disposed=false
 
-  constructor(private readonly lib:Cinema2ThreeLibrary,private readonly root:Three.Object3D,bodySource?:Three.Object3D) {
-    const T=lib.THREE;this.position=new T.Vector3();this.sculpture=new ArcAngelSculpture(lib,root,bodySource)
+  constructor(private readonly lib:Cinema2ThreeLibrary,private readonly root:Three.Object3D,bodySource?:Three.Object3D,wingSource?:Three.Object3D) {
+    const T=lib.THREE;this.position=new T.Vector3();this.sculpture=new ArcAngelSculpture(lib,root,bodySource,wingSource)
     this.sky=this.mat(new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{background:{value:new T.Color()},warm:{value:new T.Color()},cool:{value:new T.Color()},beamWidth:{value:.55},celestial:{value:0},sweep:{value:0}},vertexShader:'varying vec3 skyPosition; void main(){skyPosition=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
       varying vec3 skyPosition; uniform vec3 background,warm,cool; uniform float beamWidth,celestial,sweep;
       void main(){

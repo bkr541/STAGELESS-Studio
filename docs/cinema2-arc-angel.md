@@ -216,3 +216,9 @@ The seven hero satellites sat in one band beside the figure and left most of the
 - **Music to body.** `ArcAngelPerformance.flow` runs the movement channels through critically damped followers (`ArcAngelFlow`), so hits swell through the body. Lights and flashes still read the unsmoothed `response`. The drop pose keeps its authored envelope, eased at both ends. Pause freezes the followers.
 - **Emblem.** Rotation was `beat phase x current pattern speed`, which jumped or swung whenever the speed changed. It now turns steadily on the free-running clock, adds the accumulated `spin` travel for the music, and sways gently.
 - **Pattern changes.** Automatic changes crossfade over 1.3 s instead of 0.4 s. Manual selection is still immediate.
+
+## Supplied feathered wings
+
+The built low-poly blades are replaced by the owner-supplied "Angel wings" model (`cinema2-arc-angel-wings`, one 5,700-triangle mesh with painted feathers, 497,828 bytes added). `ArcAngelWingRig` splits it per side, scales it 4.32x (60% larger than the first fit), and skins each side to three bones that take their movement from the existing wing joints, so Wing Spread, Wing Motion, patterns, drop and ascension still apply; feather ripple grows toward the tips. Feathers are alpha-cut, tinted by the Body colour and lit with the shared rim. The pair retreats continuously to stay behind the arms. The procedural blades remain only as the fallback when no wing source is given.
+
+**Licence:** Sketchfab Standard (added to the asset allowlist as `Sketchfab-Standard`). It is single-seat and bars distribution that lets third parties extract the model as a stand-alone file; the GLB currently ships as a plain file. Resolve this (protected packaging, permission, or another model) before a commercial release.
