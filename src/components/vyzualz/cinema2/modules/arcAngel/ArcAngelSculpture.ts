@@ -8,6 +8,9 @@ import { createArcAngelAnatomy } from './ArcAngelAnatomy'
 
 type Arm = { shoulder: Three.Group; elbow: Three.Group; wrist: Three.Group; side: number }
 type Wing = { root: Three.Group; joints: Three.Group[]; feathers: Three.InstancedMesh[]; coverts: Three.InstancedMesh[]; side: number }
+const ease=(t:number)=>t*t*(3-2*t)
+/** How far past the arm's footprint a wing starts easing back. */
+const CLEARANCE_FADE = .6
 const FEATHERS = 4
 const WING_ANGLES = [.78, -.36, -.24] as const
 
@@ -156,13 +159,14 @@ export class ArcAngelSculpture {
   }
 
   apply(p:ArcAngelPerformance,quality:string,gain:number) {
-    const n=(key:string,fallback:number)=>p.n(key,fallback),a=(key:string)=>p.response[key]??0,phase=p.phase
+    const n=(key:string,fallback:number)=>p.n(key,fallback),response=p.flow??p.response,a=(key:string)=>response[key]??0,phase=p.phase
     const pose=blendArcAngelPose(p.weights,phase),cue=blendArcAngelStage(p.weights,phase)
     const move=p.safety*n('movement',.95),jointMove=move*n('articulation',.9)*n('animation-blend',.95),secondary=n('secondary-motion',.65)
     const bass=(a('bass')+a('sub'))*.5,build=a('build'),drop=a('drop'),restraint=1-.35*a('vocal')
-    const dropCue=p.choreographyActive?clamp01(a('drop-pose')):0
+    // Eased at both ends of its envelope, so the outstretched pose neither starts nor stops with a jerk.
+    const dropCue=p.choreographyActive?ease(clamp01(a('drop-pose'))):0
     const dropPose=this.dropPose=jointMove*dropCue
-    const ascension=this.ascensionPose=p.choreographyActive?jointMove*blendArcAngelAscension(p.weights,phase,p.response)*(1-dropCue):0
+    const ascension=this.ascensionPose=p.choreographyActive?jointMove*blendArcAngelAscension(p.weights,phase,response)*(1-dropCue):0
     const towardDrop=(value:number,target:number)=>value+(target-value)*dropPose
     this.bodyAxis.rotation.set(towardDrop(-.08,-.035),towardDrop(.30,-.18),towardDrop(-.018,0))
     this.root.visible=p.on('model-visible');this.root.scale.setScalar(p.n('model-scale',1,.65,1.12));this.root.position.y=move*n('levitation',.65)*(pose.lift*.35+.10*bass+.035*Math.sin(phase*.3))
@@ -218,7 +222,8 @@ export class ArcAngelSculpture {
     this.separateWingsFromArms()
     const tint=(c:Three.Color,key:Parameters<ArcAngelPerformance['color']>[0])=>{const value=p.color(key);c.setRGB(value[0]!,value[1]!,value[2]!,this.lib.THREE.SRGBColorSpace)}
     tint(this.body.color,'body');tint(this.plumage.color,'body');this.plumage.color.multiplyScalar(.96);tint(this.haloMaterial.emissive,'accent');tint(this.haloMaterial.color,'accent');tint(this.rimColor.value,'accent')
-    this.rimGain.value=gain*n('selective-light',.7)*(1+.2*a('high')+.8*dropCue*n('flash-accents',.45));this.haloMaterial.emissiveIntensity=gain*(2.4+.45*cue.conduit+.6*build+(clamp01(drop+a('kick'))+3*dropCue)*n('flash-accents',.45))
+    const flash=(key:string)=>p.response[key]??0
+    this.rimGain.value=gain*n('selective-light',.7)*(1+.2*flash('high')+.8*dropCue*n('flash-accents',.45));this.haloMaterial.emissiveIntensity=gain*(2.4+.45*cue.conduit+.6*build+(clamp01(flash('drop')+flash('kick'))+3*dropCue)*n('flash-accents',.45))
   }
 
   /**
@@ -229,7 +234,7 @@ export class ArcAngelSculpture {
    */
   private life(p:ArcAngelPerformance,move:number,jointMove:number,wingMove:number,dropPose:number,ascension:number){
     if(typeof p.ambient!=='number')return
-    const t=p.ambient,a=(key:string)=>p.response[key]??0,fade=1-.65*Math.max(dropPose,ascension),m=move*fade,j=jointMove*fade
+    const t=p.ambient,a=(key:string)=>(p.flow??p.response)[key]??0,fade=1-.65*Math.max(dropPose,ascension),m=move*fade,j=jointMove*fade
     const bass=(a('bass')+a('sub'))*.5,energy=clamp01(a('energy')),secondary=p.n('secondary-motion',.65),lift=p.n('levitation',.65)
     // Turns toward the camera, then away from it; the slower term keeps the cycle from repeating exactly.
     this.root.rotation.y=m*(.34*Math.sin(t*.21)+.15*Math.sin(t*.47+1.3))
@@ -276,8 +281,9 @@ export class ArcAngelSculpture {
         this.clearanceStart.setFromMatrixPosition(segment.start.matrixWorld).applyMatrix4(this.clearanceInverse)
         this.clearanceEnd.setFromMatrixPosition(segment.end.matrixWorld).applyMatrix4(this.clearanceInverse)
         const dx=this.clearanceEnd.x-this.clearanceStart.x,dy=this.clearanceEnd.y-this.clearanceStart.y,length=dx*dx+dy*dy
-        // Expanded projection covers the broad feather triangles between their sampled corners.
-        const radius=segment.radius+.32
+        // Expanded projection covers the broad feather triangles between their sampled corners. Beyond it the retreat fades
+        // out over a margin: a hard edge made the wing jump in depth whenever a feather crossed it.
+        const radius=segment.radius+.32,reach=radius+CLEARANCE_FADE
         wing.root.traverse(object=>{
           const mesh=object as Three.Mesh;if(!mesh.isMesh)return
           const positions=mesh.geometry.getAttribute('position'),instances=(mesh as Three.InstancedMesh).isInstancedMesh?(mesh as Three.InstancedMesh).count:1
@@ -288,9 +294,11 @@ export class ArcAngelSculpture {
               this.clearancePoint.fromBufferAttribute(positions,i).applyMatrix4(this.clearanceMatrix)
               const t=length>0?Math.max(0,Math.min(1,((this.clearancePoint.x-this.clearanceStart.x)*dx+(this.clearancePoint.y-this.clearanceStart.y)*dy)/length)):0
               const x=this.clearanceStart.x+dx*t,y=this.clearanceStart.y+dy*t
-              if((this.clearancePoint.x-x)**2+(this.clearancePoint.y-y)**2>radius*radius)continue
+              const distance=(this.clearancePoint.x-x)**2+(this.clearancePoint.y-y)**2
+              if(distance>reach*reach)continue
+              const near=Math.min(1,(reach-Math.sqrt(distance))/CLEARANCE_FADE)
               const armBack=this.clearanceStart.z+(this.clearanceEnd.z-this.clearanceStart.z)*t-segment.radius
-              retreat=Math.max(retreat,this.clearancePoint.z-armBack+.12)
+              retreat=Math.max(retreat,(this.clearancePoint.z-armBack+.12)*near*near*(3-2*near))
             }
           }
         })

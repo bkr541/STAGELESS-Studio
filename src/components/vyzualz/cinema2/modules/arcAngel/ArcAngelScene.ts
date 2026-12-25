@@ -106,7 +106,7 @@ export class ArcAngelScene {
     this.sculpture.apply(p,quality,gain)
     this.tint(this.sky.uniforms.background!.value as Three.Color,p,'background');this.tint(this.sky.uniforms.warm!.value as Three.Color,p,'primary');this.tint(this.sky.uniforms.cool!.value as Three.Color,p,'secondary');this.sky.uniforms.beamWidth!.value=n('beam-width',.55)
     this.sky.uniforms.celestial!.value=celestial*n('atmosphere',.28)*Math.min(1,n('flash-accents',.45)*2)
-    this.celestial.apply(p,gain)
+    this.celestial.apply(p,gain,quality)
     this.sky.uniforms.sweep!.value=(p.ambient??phase)*motion
     this.applyLights(p,quality,gain,hit,motion)
     for(const [i,wave] of this.ripples.entries()){const f=(phase*.12*motion+i*.43)%1;wave.scale.setScalar(3.4+f*2.8);this.tint(wave.material.color,p,'accent');wave.material.opacity=gain*n('impact-waves',.65)*Math.max(hit,celestial*n('flash-accents',.45))*(1-f)*.25}

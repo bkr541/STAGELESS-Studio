@@ -53,7 +53,7 @@ const parameters:readonly Cinema2ParameterManifest[]=[
   slider('spatial-depth','Spatial Depth','design','Celestial Apparatus',4,1,.6,1.5,'Separation of the three-dimensional ring layers.'),
   slider('platform-movement','Celestial Drift','design','Celestial Apparatus',5,.6,0,1,'Float and turn of the open cages and faceted orbs.'),
   slider('crown-reactor','Celestial Beacons','design','Celestial Apparatus',6,.8,0,1,'Glow of the celestial diagram intersection nodes.'),
-  slider('fragment-formation','Celestial Fragments','design','Celestial Apparatus',7,.7,0,1,'Size and visibility of the seven floating celestial objects; zero hides them.'),
+  slider('fragment-formation','Celestial Fragments','design','Celestial Apparatus',7,.7,0,1,'Size and visibility of the floating celestial objects around the figure; zero hides them.'),
   slider('pillar-lighting','Orbit Markers','effects','Lighting',4,.85,0,1,'Light on the celestial diagram nodes.'),
   slider('platform-lighting','Celestial Edge Light','effects','Lighting',5,.8,0,1,'Warm and cool luminous inlays along the open cage bars.'),
   slider('fixture-lighting','Orbit Accents','effects','Lighting',6,.8,0,1,'Intensity of the interrupted orbital arc accents.'),

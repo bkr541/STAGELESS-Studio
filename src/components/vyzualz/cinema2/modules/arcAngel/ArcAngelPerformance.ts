@@ -4,7 +4,8 @@ import { Cinema2BeatClock } from '../Cinema2BeatClock'
 import { Cinema2MainframePatternController, createCinema2MainframePatternCycle } from '../mainframe/Cinema2MainframePatternController'
 import { Cinema2PatternAutoPerformance } from '../mainframe/Cinema2PatternAutoPerformance'
 import type { Cinema2ModuleParameterReadFacet, Cinema2ModuleUpdateContext } from '../Cinema2ModuleContracts'
-import { ARC_ANGEL_PALETTE, ARC_ANGEL_PATTERNS, arcAngelPatternWeights, type ArcAngelPattern } from './ArcAngelDomain'
+import { ARC_ANGEL_PALETTE, ARC_ANGEL_PATTERNS, arcAngelPatternWeights, blendArcAngelPose, type ArcAngelPattern } from './ArcAngelDomain'
+import { ArcAngelFlow } from './ArcAngelFlow'
 
 export class ArcAngelPerformance {
   private readonly clock=new Cinema2BeatClock()
@@ -32,6 +33,11 @@ export class ArcAngelPerformance {
   /** Musical channels are resolved by choreography. At pause the last pose remains held. */
   get response(){return this.audioResponse}
   private audioResponse:Record<string,number>={}
+  private readonly body=new ArcAngelFlow()
+  /** The same channels eased for movement, so hits swell through the body instead of snapping it. Lights keep reading `response`. */
+  get flow(){return this.body.values}
+  /** Accumulated travel of the celestial diagram in beats x pattern speed, so a change of speed never jumps its angle. */
+  spin=0
   epoch=0
   update({frame,parameters}:Cinema2ModuleUpdateContext){
     this.params=parameters
@@ -46,7 +52,7 @@ export class ArcAngelPerformance {
     const reset=identity!==this.identity||(this.lastTime!=null&&(time<this.lastTime-.035||time-this.lastTime>Math.max(1,frame.deltaTimeSec*6)))
     // Hold an entered performance pose through pause; idle/source changes never start one.
     this.choreographyRunning=active||(!reset&&frame.transport?.sourcePresent===true&&frame.transport.paused===true&&this.choreographyRunning)
-    if(reset){this.epoch++;this.clock.reset();this.resolver.reset();this.controller.reset();this.auto.reset();this.lastBeat=null;this.phase=0;this.routePhase=0;this.suppressEvent=null;this.patternBlend=1;this.fromWeights=undefined}
+    if(reset){this.epoch++;this.clock.reset();this.resolver.reset();this.controller.reset();this.auto.reset();this.lastBeat=null;this.body.reset();this.spin=0;this.phase=0;this.routePhase=0;this.suppressEvent=null;this.patternBlend=1;this.fromWeights=undefined}
     const timingFrame={...frame,deltaTimeSec:active||idle?delta:0,...(frame.transport?{transport:{...frame.transport,animationActive:active||idle}}:{})}
     const beat=this.clock.update(timingFrame,parameters.get('bpm-sync')!==false&&frame.transport?.bpmSync!==false,90).beats
     const authored=ARC_ANGEL_PATTERNS.find(p=>p.value===parameters.get('pattern'))?.value??'awakening'
@@ -59,6 +65,8 @@ export class ArcAngelPerformance {
     const silence=automatic&&(frame.mood?.silence??0)>.5
     if(active||reset||!frame.transport?.paused){for(const key of ['sub','bass','mid','high','air','energy','vocal','build','impact','kick','snare','downbeat','phrase','drop','drop-pose','bar','section'])this.audioResponse[key]=active?this.n(key,0):0}
     this.audioResponse.silence=automatic?(frame.mood?.silence??0):0
+    // Pause holds the pose, so the eased channels stop with it.
+    if(!frame.transport?.paused)this.body.update(this.audioResponse,delta)
     const resume=active&&!this.wasPlaying
     const rawEvent=active&&(!silence||controls.trigger==='drop')?resolveCinema2AfterhoursTriggerEventIdentity(frame,controls.trigger,reset||resume?null:this.lastTime):null
     if(resume)this.suppressEvent=rawEvent
@@ -76,14 +84,16 @@ export class ArcAngelPerformance {
       if(next!==this.pattern){
         this.fromWeights=arcAngelPatternWeights(this.pattern,this.previousPattern,this.patternBlend,this.fromWeights)
         this.previousPattern=this.pattern;this.pattern=next
-        // Automatic changes catch up over 400 ms; explicit manual selection is immediate.
+        // Automatic changes flow across 1.3 s; explicit manual selection is immediate.
         // While paused, an explicit user edit still previews the selected program immediately.
         this.patternBlend=reset||changed||(!active&&!idle)||this.safety===0?1:0
       }
     }
     if(this.lastBeat!==null&&this.safety>0&&(active||idle)){
-      const beatDelta=Math.max(0,Math.min(1,beat-this.lastBeat));this.phase+=beatDelta*this.n('animation-rate',1,.25,2)*(active?1:.67);this.routePhase=(this.routePhase+beatDelta*.25)%1
-      this.patternBlend=Math.min(1,this.patternBlend+delta*2.5);if(this.patternBlend===1)this.fromWeights=undefined
+      const beatDelta=Math.max(0,Math.min(1,beat-this.lastBeat)),travel=beatDelta*this.n('animation-rate',1,.25,2)*(active?1:.67);this.phase+=travel
+      this.spin+=travel*blendArcAngelPose(this.weights,this.phase).ringSpeed
+      this.routePhase=(this.routePhase+beatDelta*.25)%1
+      this.patternBlend=Math.min(1,this.patternBlend+delta*.75);if(this.patternBlend===1)this.fromWeights=undefined
     }
     this.lastRevision=revision;this.lastAuto=automatic;this.lastSavedChange=savedChange;this.lastSavedTrigger=trigger
     this.identity=identity;this.lastTime=time;this.lastBeat=beat;this.lastPattern=authored;this.wasPlaying=active

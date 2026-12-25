@@ -37,6 +37,35 @@ describe('ARC ANGEL reference celestial geometry', () => {
     celestial.dispose()
   })
 
+  it('fills the frame around the figure from the front, both orbit extremes and high and low', () => {
+    const { parent, celestial } = make(); celestial.apply(frame(), .75)
+    const root = parent.getObjectByName('arc-angel-celestial-geometry')!; root.updateMatrixWorld(true)
+    const points = satellites(parent).map(object => object.getWorldPosition(new THREE.Vector3())), matrix = new THREE.Matrix4()
+    root.getObjectByName('arc-angel-celestial-field')!.children.forEach(child => {
+      const mesh = child as THREE.InstancedMesh
+      for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, matrix); points.push(new THREE.Vector3().setFromMatrixPosition(matrix)) }
+    })
+    const camera = new THREE.PerspectiveCamera(49, 16 / 9, .12, 65), target = new THREE.Vector3(-.35, .35, 0)
+    for (const azimuth of [-58, -30, 0, 30, 58]) for (const height of [-2.6, -.6, 1.4]) {
+      const angle = azimuth * Math.PI / 180
+      camera.position.set(target.x + Math.sin(angle) * 11.4, height, Math.cos(angle) * 11.4); camera.lookAt(target); camera.updateMatrixWorld(true)
+      const cells = new Set<string>()
+      for (const point of points) {
+        const ndc = point.clone().project(camera)
+        if (ndc.z < 1 && Math.abs(ndc.x) < 1 && Math.abs(ndc.y) < 1) cells.add(`${Math.floor((ndc.x + 1) * 2)},${Math.floor((ndc.y + 1) * 1.5)}`)
+      }
+      // A 4 x 3 screen grid; the two middle cells belong to the figure.
+      for (let column = 0; column < 4; column++) for (let row = 0; row < 3; row++) {
+        if (row === 1 && (column === 1 || column === 2)) continue
+        expect(cells.has(`${column},${row}`), `azimuth ${azimuth}, height ${height}: cell ${column},${row} is empty`).toBe(true)
+      }
+    }
+    const drawn = () => root.getObjectByName('arc-angel-celestial-field')!.children.reduce((sum, child) => sum + (child as THREE.InstancedMesh).count, 0)
+    const high = drawn(); celestial.apply(frame(), .75, 'low'); expect(drawn()).toBeLessThan(high * .6)
+    celestial.apply(frame({ 'fragment-formation': 0 }), .75); expect(root.getObjectByName('arc-angel-celestial-field')!.children.every(mesh => !mesh.visible)).toBe(true)
+    celestial.dispose()
+  })
+
   it('respects visibility, node, accent and motion permissions without rebuilding geometry', () => {
     const { parent, celestial } = make(), geometry = new Set<THREE.BufferGeometry>()
     parent.traverse(object => { if ((object as THREE.Mesh).isMesh) geometry.add((object as THREE.Mesh).geometry) })

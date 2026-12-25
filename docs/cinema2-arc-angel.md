@@ -201,3 +201,18 @@ Regression checks now compare all 2,591 fitted positions to the uniformly transf
 Close-up evidence: ignored `artifacts/archangel-anatomy/corrected-closeup.png`, full-scene `after-production.png`, diagnostic front/three-quarter/side views and `anatomy-measurements.json`. Visual review examined face shape, natural neck length, intact arm silhouette, chest projection, abdominal contour and visible wing/arm separation. Human artistic acceptance remains pending; automated checks are not presented as that acceptance.
 
 Final correction checks passed: 20 focused tests (including uniform source-shape preservation, real edge-stretch limits and animated feather/arm clearance), targeted TypeScript/ESLint, the real Metal GPU suite and production bundling. Inspected production/close-up plus front, side and back anatomy views. The existing twelve programs, both reference poses, audio response, pause, Pattern Change/Auto Performance, resize/re-entry and disposal remain functional. The working-tree diff was reviewed. No additional runtime or fixture binaries were introduced by this correction; the existing uncommitted integration still includes the single 126,048-byte canonical supplied body and its attribution. Cumulative uncommitted source/tests/metadata/documentation is approximately 49 KiB relative to HEAD. Asset integrity, zero-violation repository audit and development-export dry run passed. No commit or publication was requested.
+
+## Arm correction
+
+The arms left a flap of shoulder on the chest when raised: the old skin boundary ran outside the shoulder joint, so the deltoid stayed with the torso. `ArcAngelBodyRig` now follows the arm along the mesh from the fingertips to an armpit–acromion boundary, turns a half-angle deltoid bone at each shoulder, and spreads a forearm twist across four joints so the palms face upward. Joint pivots are measured from the supplied mesh. Choreography deltas are retargeted and bounded so elbows fold forward and never hyper-extend, and the wrist no longer kinks upward. The body uses 18 bones (previously 14); geometry, material and asset are unchanged.
+
+## Floating object field
+
+The seven hero satellites sat in one band beside the figure and left most of the frame empty. `ArcAngelCelestialField` adds smaller cages and faceted orbs in depth layers (near, middle, far, both flanks, above, below and the front corners), keeping the space around the figure and wings clear. It draws them as six instanced meshes, takes its motion from the free-running clock, follows the same visibility, drift, spin and lighting controls as the hero satellites, and draws every other object at Low quality. A unit test projects the objects through the front, both orbit extremes and high/low camera positions and requires every screen cell around the figure to be occupied.
+
+## Fluid motion
+
+- **Wing clearance.** The retreat that keeps wings behind the arms switched on at a hard edge and moved a wing up to 0.087 scene units in one frame. It now fades in over a margin.
+- **Music to body.** `ArcAngelPerformance.flow` runs the movement channels through critically damped followers (`ArcAngelFlow`), so hits swell through the body. Lights and flashes still read the unsmoothed `response`. The drop pose keeps its authored envelope, eased at both ends. Pause freezes the followers.
+- **Emblem.** Rotation was `beat phase x current pattern speed`, which jumped or swung whenever the speed changed. It now turns steadily on the free-running clock, adds the accumulated `spin` travel for the music, and sways gently.
+- **Pattern changes.** Automatic changes crossfade over 1.3 s instead of 0.4 s. Manual selection is still immediate.

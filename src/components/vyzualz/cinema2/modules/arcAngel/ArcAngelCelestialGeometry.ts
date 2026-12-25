@@ -1,8 +1,9 @@
 import type * as Three from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import type { ArcAngelPerformance } from './ArcAngelPerformance'
-import { blendArcAngelPose, clamp01 } from './ArcAngelDomain'
+import { clamp01 } from './ArcAngelDomain'
 import { blendArcAngelStage } from './ArcAngelPatterns'
+import { ArcAngelCelestialField } from './ArcAngelCelestialField'
 
 type ColoredInstances = { mesh: Three.InstancedMesh; blends: number[] }
 type Satellite = { root: Three.Group; base: Three.Vector3; size: number; frame?: Three.MeshStandardMaterial; core?: Three.MeshBasicMaterial; colors?: ColoredInstances[]; orb?: Three.MeshStandardMaterial }
@@ -15,6 +16,7 @@ export class ArcAngelCelestialGeometry {
   private readonly geometry = new Set<Three.BufferGeometry>()
   private readonly materials = new Set<Three.Material>()
   private readonly satellites: Satellite[] = []
+  private readonly field: ArcAngelCelestialField
   private readonly wires: Three.MeshBasicMaterial[] = []
   private readonly arcs: { root: Three.Mesh; material: Three.MeshBasicMaterial; cool: boolean; angle: number }[] = []
   private readonly diagramLines: ColoredInstances
@@ -101,6 +103,14 @@ export class ArcAngelCelestialGeometry {
       }
       this.satellites.push(satellite)
     }
+    const edgePairs = (solid: Three.BufferGeometry) => {
+      const edges = new T.EdgesGeometry(solid), points = edges.getAttribute('position')
+      const pairs = Array.from({ length: points.count / 2 }, (_, i) => [new T.Vector3().fromBufferAttribute(points, i * 2), new T.Vector3().fromBufferAttribute(points, i * 2 + 1)] as const)
+      edges.dispose(); return pairs
+    }
+    this.field = new ArcAngelCelestialField(lib, this.root, {
+      beam: this.geo(new T.CylinderGeometry(.038, .038, 1, 5)), orb: orbGeometry, edges: { tetrahedron: edgePairs(tetra), diamond: edgePairs(diamond) },
+    }, material => this.mat(material))
   }
   private geo<G extends Three.BufferGeometry>(g: G): G { this.geometry.add(g); return g }
   private mat<M extends Three.Material>(m: M): M { this.materials.add(m); return m }
@@ -123,11 +133,11 @@ export class ArcAngelCelestialGeometry {
   }
   /** Mean brightness of the diagram's left and right intersection nodes, for the lights that spill from them onto the figure. */
   readonly glow = { left: 0, right: 0 }
-  apply(p: ArcAngelPerformance, gain: number) {
+  apply(p: ArcAngelPerformance, gain: number, quality = 'high') {
     if (this.disposed) return
     const n = (key: string, fallback: number) => p.n(key, fallback), phase = p.phase, time = p.ambient ?? phase
     const response = (key: string) => p.response[key] ?? 0
-    const pose = blendArcAngelPose(p.weights, phase), cue = blendArcAngelStage(p.weights, phase)
+    const cue = blendArcAngelStage(p.weights, phase)
     const motion = p.safety * n('movement', .95), density = n('environment-density', .55)
     const hit = clamp01(response('kick') * .4 + response('snare') * .28 + response('drop') * .7) * n('flash-accents', .45)
     // Each family of diagram elements follows its own part of the music: the outer figures the low end, the inner ones the mids and highs.
@@ -137,14 +147,16 @@ export class ArcAngelCelestialGeometry {
     const ringGain = n('ring-intensity', .8) * gain
     this.diagram.visible = density > 0 && ringGain > 0
     this.diagram.scale.z = p.n('spatial-depth', 1, .6, 1.5)
-    this.diagram.rotation.z = motion * n('ring-rotation', .65) * phase * .015 * pose.ringSpeed
+    // A steady turn and a slow sway from the free-running clock; the music adds accumulated travel on top, never a jump in angle.
+    const turn = motion * n('ring-rotation', .65), spin = p.spin ?? 0
+    this.diagram.rotation.set(motion * .035 * Math.sin(time * .23), motion * .055 * Math.sin(time * .17 + 1), turn * (time * .06 + spin * .04))
     const ringBands = [band.high, band.mid, band.bass]
     this.wires.forEach((material, i) => {
       const ring = i >> 1, local = blendArcAngelStage(p.weights, phase, ring * 4 + (i & 1) * 2, ring)
       material.color.copy(i % 2 ? this.cool : this.warm).multiplyScalar((.65 + ringGain) * (.7 + .6 * local.floor + ringBands[ring]! + .6 * hit)); material.opacity = .32 + density * .5
     })
     const arcLevel = .75 + .8 * band.high + .5 * band.energy
-    this.arcs.forEach(arc => { arc.root.rotation.z = arc.angle + motion * n('ring-rotation', .65) * phase * .035 * pose.ringSpeed; arc.material.color.copy(arc.cool ? this.cool : this.warm).multiplyScalar(ringGain * n('fixture-lighting', .8) * (5 + cue.floor + hit * 1.5) * arcLevel) })
+    this.arcs.forEach(arc => { arc.root.rotation.z = arc.angle + turn * (time * .14 + spin * .09); arc.material.color.copy(arc.cool ? this.cool : this.warm).multiplyScalar(ringGain * n('fixture-lighting', .8) * (5 + cue.floor + hit * 1.5) * arcLevel) })
     this.lineMaterial.color.setScalar(ringGain * (.9 + density * .65 + hit * .8))
     this.nodeMaterial.color.setScalar(ringGain * n('crown-reactor', .8) * (8 + cue.crown + hit * 2))
     this.nodes.mesh.visible = n('crown-reactor', .8) > 0
@@ -167,7 +179,8 @@ export class ArcAngelCelestialGeometry {
     if (this.nodes.mesh.instanceColor) this.nodes.mesh.instanceColor.needsUpdate = true
     this.glow.left = leftCount ? left / leftCount : 0; this.glow.right = rightCount ? right / rightCount : 0
     // The satellites carry their own motion: each floats on an orbit of its own and tumbles on all three axes at its own rate.
-    const float = motion * n('platform-movement', .6), spin = motion * n('fixture-movement', .7)
+    const float = motion * n('platform-movement', .6), tumbleAmount = motion * n('fixture-movement', .7)
+    this.field.apply(p, gain, quality, this.warm, this.cool)
     for (const [index, satellite] of this.satellites.entries()) {
       const seed = index * 1.713, speed = .12 + .037 * index
       satellite.root.visible = n('fragment-formation', .7) > 0
@@ -177,7 +190,7 @@ export class ArcAngelCelestialGeometry {
         satellite.base.y + float * (.5 + .08 * (index % 3)) * Math.sin(time * (speed * 1.31) + seed * 1.9) + float * .12 * Math.sin(phase * .25 + index),
         satellite.base.z + float * .8 * Math.sin(time * (speed * .83) + seed * .6))
       const tumble = time * (.22 + .07 * (index % 4)) + phase * .02
-      satellite.root.rotation.set(.12 + spin * tumble * (index % 2 ? -1 : 1) * .9, (index === 0 ? .3 : index === 1 ? -.6 : Math.PI / 4) + spin * tumble * 1.25, (index < 2 ? -.2 + index * .7 : .08) + spin * tumble * .55 * (index % 3 === 0 ? -1 : 1))
+      satellite.root.rotation.set(.12 + tumbleAmount * tumble * (index % 2 ? -1 : 1) * .9, (index === 0 ? .3 : index === 1 ? -.6 : Math.PI / 4) + tumbleAmount * tumble * 1.25, (index < 2 ? -.2 + index * .7 : .08) + tumbleAmount * tumble * .55 * (index % 3 === 0 ? -1 : 1))
       const level = .75 + .6 * blendArcAngelStage(p.weights, phase, index * 2, index % 4).fragment + (index % 2 ? band.high : band.bass) + hit
       if (satellite.frame && satellite.core && satellite.colors) {
         satellite.colors.forEach(instances => this.palette(instances))
@@ -193,7 +206,7 @@ export class ArcAngelCelestialGeometry {
       }
     }
   }
-  inspect() { return { ringCount: 3, celestialSatellites: 7, celestialTetrahedra: 2, celestialDiamondCages: 2, celestialOrbs: 3, celestialDiagramNodes: this.nodes.mesh.count, celestialDiagramSegments: this.diagramLines.mesh.count } }
+  inspect() { return { ringCount: 3, celestialSatellites: 7, celestialTetrahedra: 2, celestialDiamondCages: 2, celestialOrbs: 3, celestialFieldObjects: this.field.count, celestialDiagramNodes: this.nodes.mesh.count, celestialDiagramSegments: this.diagramLines.mesh.count } }
   dispose() {
     if (this.disposed) return
     this.disposed = true

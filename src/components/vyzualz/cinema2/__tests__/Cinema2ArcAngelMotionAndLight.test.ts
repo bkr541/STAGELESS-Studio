@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { ArcAngelFlow } from '../modules/arcAngel/ArcAngelFlow'
+import { ArcAngelCelestialGeometry } from '../modules/arcAngel/ArcAngelCelestialGeometry'
 import * as THREE from 'three'
 import { ArcAngelScene } from '../modules/arcAngel/ArcAngelScene'
-import { ARC_ANGEL_PALETTE, arcAngelPatternWeights } from '../modules/arcAngel/ArcAngelDomain'
+import { ARC_ANGEL_PALETTE, arcAngelPatternWeights, type ArcAngelPattern } from '../modules/arcAngel/ArcAngelDomain'
 import type { ArcAngelPerformance } from '../modules/arcAngel/ArcAngelPerformance'
 import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary'
 
@@ -73,5 +75,28 @@ describe('ARC ANGEL illumination', () => {
     scene.apply(performance(7), 'low'); expect(lights().every(l => l.intensity === 0)).toBe(true)
     expect(lights()).toHaveLength(6)
     scene.dispose(); expect(root.children).toHaveLength(0)
+  })
+
+  it('eases a sharp musical hit into the body instead of snapping it, and still arrives', () => {
+    const flow = new ArcAngelFlow(), seen: number[] = []
+    for (let i = 0; i < 120; i++) { flow.update({ kick: 1, bass: 1 }, 1 / 60); seen.push(flow.values.kick!) }
+    expect(seen[0]).toBeLessThan(.05)
+    expect(Math.max(...seen.slice(1).map((v, i) => v - seen[i]!))).toBeLessThan(.09)
+    expect(Math.max(...seen)).toBeLessThanOrEqual(1)
+    expect(flow.values.kick).toBeGreaterThan(.99); expect(flow.values.bass).toBeGreaterThan(.99)
+    flow.reset(); expect(flow.values).toEqual({})
+  })
+
+  it('turns the celestial emblem without jumping when the pattern speed changes late in a song', () => {
+    const parent = new THREE.Group(), celestial = new ArcAngelCelestialGeometry(library, parent)
+    const diagram = parent.getObjectByName('arc-angel-celestial-diagram')!, arc = parent.getObjectByName('arc-angel-celestial-luminous-arc')!
+    const turn = (pattern: ArcAngelPattern, ambient: number) => {
+      celestial.apply(Object.assign(performance(ambient), { phase: 600, spin: 200, weights: arcAngelPatternWeights(pattern, pattern, 1) }), .75)
+      return [diagram.rotation.z, arc.rotation.z]
+    }
+    const before = turn('awakening', 300), after = turn('judgment', 300 + 1 / 60)
+    after.forEach((angle, i) => expect(Math.abs(angle - before[i]!)).toBeLessThan(.005))
+    expect(turn('judgment', 310)[0]).toBeGreaterThan(after[0]!)
+    celestial.dispose()
   })
 })

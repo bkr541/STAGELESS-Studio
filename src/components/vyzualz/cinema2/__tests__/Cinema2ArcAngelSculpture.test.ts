@@ -222,13 +222,13 @@ describe('ARC ANGEL original procedural sculpture', () => {
     const rest=new Float32Array(original!.getAttribute('position').array),dispose=vi.spyOn(original!,'dispose')
     const root=new THREE.Group(),sculpture=new ArcAngelSculpture(library,root,source)
     sculpture.apply(performance('awakening',{movement:0}),'high',.8);root.updateMatrixWorld(true)
-    expect(sculpture.inspect()).toMatchObject({provenance:'supplied-body-adaptation',bodyTopology:'continuous-skinned',bodyVertices:2591,bodyTriangles:5176,bodyBones:14})
+    expect(sculpture.inspect()).toMatchObject({provenance:'supplied-body-adaptation',bodyTopology:'continuous-skinned',bodyVertices:2591,bodyTriangles:5176,bodyBones:18})
     const mesh=root.getObjectByName('arc-angel-continuous-body') as THREE.SkinnedMesh
     expect(mesh.isSkinnedMesh).toBe(true)
     const weights=mesh.geometry.getAttribute('skinWeight'),indices=mesh.geometry.getAttribute('skinIndex')
     for(let i=0;i<weights.count;i++){
       expect(weights.getX(i)+weights.getY(i)+weights.getZ(i)+weights.getW(i)).toBeCloseTo(1,5)
-      for(let j=0;j<4;j++)expect(indices.getComponent(i,j)).toBeLessThan(14)
+      for(let j=0;j<4;j++)expect(indices.getComponent(i,j)).toBeLessThan(18)
     }
     const sourcePositions=original!.getAttribute('position')
     const fitted=mesh.geometry.getAttribute('position')
@@ -285,6 +285,14 @@ describe('ARC ANGEL original procedural sculpture', () => {
       }
     }
     expect(clearanceSamples).toBeGreaterThan(10)
+    // The wing eases back from the arm; it must never pop in depth between two neighbouring frames.
+    let depth: number | null = null
+    for (let frame = 0; frame < 600; frame++) {
+      sculpture.apply(Object.assign(performance('incantation', {}, { energy: .8 }, frame / 30), { ambient: frame / 60, choreographyActive: true }), 'high', .8)
+      const next = root.getObjectByName('wing-root-1')!.position.z
+      if (depth !== null) expect(Math.abs(next - depth)).toBeLessThan(.025)
+      depth = next
+    }
     expect(mesh.geometry.getAttribute('position').array).toEqual(buffer)
     expect(original!.getAttribute('position').array).toEqual(rest)
     sculpture.dispose();sculpture.dispose();expect(dispose).not.toHaveBeenCalled();expect(root.children).toHaveLength(0)
