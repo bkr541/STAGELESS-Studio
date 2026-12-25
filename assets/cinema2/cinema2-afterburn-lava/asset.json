@@ -1,0 +1,13 @@
+{
+  "id": "cinema2-afterburn-lava",
+  "kind": "model",
+  "compression": "meshopt",
+  "license": "CC-BY-4.0",
+  "origin": "User-supplied Downloads/just_lava.glb, prepared by scripts/cinema2-assets/prepare-afterburn-lava.mjs. Source and runtime hashes in preparation.json.",
+  "files": {
+    "high": "public/cinema2/models/afterburn-lava.glb",
+    "medium": "public/cinema2/models/afterburn-lava.glb",
+    "low": "public/cinema2/models/afterburn-lava.glb"
+  },
+  "attribution": "Just Lava by Rowan Design (https://sketchfab.com/rowansreid), https://sketchfab.com/3d-models/just-lava-127487ca02524889b94345b2b205080e, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: rescaled and recompressed, with new materials for the AFTERBURN scene."
+}

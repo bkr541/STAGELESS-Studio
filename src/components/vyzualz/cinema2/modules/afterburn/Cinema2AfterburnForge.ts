@@ -3,6 +3,7 @@ import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import type { Cinema2RenderQualityLevel } from '../../contracts/Cinema2NativePresetManifest'
 import { Cinema2AfterburnPerformance, clamp01 } from './Cinema2AfterburnPerformance'
 import { AFTERBURN_FLOOR_Y as FLOOR } from './Cinema2AfterburnTypography'
+import { createAfterburnLava, type AfterburnLavaUniforms } from './Cinema2AfterburnLava'
 
 /** A spatial sample of the existing blended thermal field, never a second heat integrator. */
 export function sampleAfterburnApparatus(p: Cinema2AfterburnPerformance, x: number, y: number) {
@@ -32,7 +33,8 @@ export class Cinema2AfterburnForge {
   readonly root: T.Group
   readonly steel: T.MeshStandardMaterial
   readonly recess: T.MeshStandardMaterial
-  readonly floor: T.MeshStandardMaterial
+  private readonly lava: ReturnType<typeof createAfterburnLava>
+  private readonly lavaUniforms: AfterburnLavaUniforms
   private readonly trim: T.MeshStandardMaterial
   private readonly box: T.BoxGeometry
   private readonly tiers = new Map<Cinema2RenderQualityLevel, { core: T.CylinderGeometry; cap: T.CylinderGeometry; ring: T.TorusGeometry; helix: T.TubeGeometry }>()
@@ -46,14 +48,13 @@ export class Cinema2AfterburnForge {
   private readonly secondary: { value: T.Color }
   private readonly accent: { value: T.Color }
   private disposed = false
-  constructor(private readonly library: Cinema2ThreeLibrary) {
+  constructor(private readonly library: Cinema2ThreeLibrary, lavaModel: T.Object3D) {
     const { THREE } = library
     this.root = new THREE.Group(); this.root.name = 'afterburn-induction-forge'
     this.box = new THREE.BoxGeometry(1, 1, 1)
     this.steel = new THREE.MeshStandardMaterial({ metalness: .74, roughness: .59 })
     this.recess = new THREE.MeshStandardMaterial({ metalness: .7, roughness: .66 })
     this.trim = new THREE.MeshStandardMaterial({ metalness: .82, roughness: .5 })
-    this.floor = new THREE.MeshStandardMaterial({ metalness: .73, roughness: .62 })
     this.dummy = new THREE.Object3D()
     this.energy = { value: 0 }; this.primary = { value: new THREE.Color() }; this.secondary = { value: new THREE.Color() }; this.accent = { value: new THREE.Color() }
     const buckets = new Map<T.MeshStandardMaterial, number[][]>()
@@ -73,22 +74,11 @@ export class Cinema2AfterburnForge {
       block(this.trim, x, FLOOR + 1.01, -3.18, .74, .045, .08)
       this.mesh(this.box, thermal, [x, FLOOR + .65, -3.15], [.43, .48, .025])
     }
-    // Floor plates sit below the shared virtual floor; slim raised seams remain visible above it.
-    // The pass supplies the plate interiors/reflections; the physical rails and contact silhouettes occlude correctly.
-    for (let z = -4; z <= 5; z += 1.5) for (let x = -6; x <= 6; x += 2) {
-      block(this.floor, x, FLOOR - .065, z, 1.98, .10, 1.48)
-      block(this.recess, x - 1, FLOOR + .002, z, .018, .006, 1.5)
-      block(this.recess, x, FLOOR + .002, z - .75, 2, .006, .018)
-    }
+    this.lavaUniforms = { temperatures: { value: new THREE.Vector3() }, energy: this.energy, phase: { value: 0 }, primary: this.primary, secondary: this.secondary, accent: this.accent }
+    this.lava = createAfterburnLava(library, lavaModel, this.lavaUniforms, this.steel); this.root.add(this.lava.root)
     const foundation = this.surface(.5, true, false)
     block(this.recess, 0, FLOOR + .025, .40, 8.6, .07, .12)
     this.mesh(this.box, foundation, [0, FLOOR + .064, .40], [8.45, .014, .025])
-    for (let i = 0; i < 3; i++) {
-      const z = 1.30 + i * .15
-      block(this.recess, 0, FLOOR + .012, z, 13, .026, .055)
-      const material = this.surface(.35 + i * .15, true, false)
-      this.mesh(this.box, material, [0, FLOOR + .031, z], [12.95, .012, .022])
-    }
     for (const quality of ['high', 'medium', 'low'] as const) {
       const radial = quality === 'high' ? 40 : quality === 'medium' ? 32 : 24
       class Helix extends THREE.Curve<T.Vector3> {
@@ -144,7 +134,9 @@ export class Cinema2AfterburnForge {
   }
   apply(p: Cinema2AfterburnPerformance, quality: Cinema2RenderQualityLevel, structural: T.Color, primary: T.Color, secondary: T.Color, accent: T.Color) {
     this.steel.color.copy(structural).multiplyScalar(.58); this.recess.color.copy(structural).multiplyScalar(.30)
-    this.trim.color.copy(structural).multiplyScalar(1.1); this.floor.color.copy(structural).multiplyScalar(.60)
+    this.trim.color.copy(structural).multiplyScalar(1.1)
+    // Warm basalt, only lightly tinted by the structural colour.
+    this.lava.crust.color.copy(structural).lerp(secondary, .18).multiplyScalar(.55)
     this.energy.value = p.n('emission', .72) * p.n('masterIntensity', .75)
     this.primary.value.copy(primary); this.secondary.value.copy(secondary); this.accent.value.copy(accent)
     for (const surface of this.thermal) {
@@ -158,6 +150,11 @@ export class Cinema2AfterburnForge {
         clamp01(sampleAfterburnApparatus(p, floor ? 1 : rank, floor ? 0 : 1) + floorBias),
       )
     }
+    // The floor's heat runs across its width.
+    const floorHeat = .18 + p.weights[7]! * .35
+    this.lavaUniforms.temperatures.value.set(
+      clamp01(sampleAfterburnApparatus(p, 0, 0) + floorHeat), clamp01(sampleAfterburnApparatus(p, .5, 0) + floorHeat), clamp01(sampleAfterburnApparatus(p, 1, 0) + floorHeat))
+    this.lavaUniforms.phase.value = p.phase
     for (let i = 0; i < 9; i++) {
       const heat = sampleAfterburnApparatus(p, i / 8, 0)
       const aperture = p.n('ventAperture', .48) * (.25 + heat * .75)
@@ -167,6 +164,8 @@ export class Cinema2AfterburnForge {
     for (const { mesh, kind } of this.tierMeshes) mesh.geometry = this.tiers.get(quality)![kind]
   }
   geometries() { return new Set<T.BufferGeometry>([this.box, ...Array.from(this.tiers.values()).flatMap(tier => Object.values(tier))]) }
+  /** The lava slab's geometry is the asset cache's: measured with the scene, never disposed here. */
+  lavaGeometries() { return this.lava.geometries }
   /** The bridge already measures attached geometry; add only cache geometry absent from its tree and instance buffers. */
   additionalGpuBytes() {
     const attached = new Set<T.BufferGeometry>([this.box, ...this.tierMeshes.map(({ mesh }) => mesh.geometry)])
@@ -174,11 +173,11 @@ export class Cinema2AfterburnForge {
     for (const g of this.geometries()) if (!attached.has(g)) bytes += geometryBytes(g)
     return bytes
   }
-  inspect() { return { wallPanels: 9, inductionAssemblies: 2, coilTurns: 5, foregroundChannels: 3, foundationChannels: 1 } }
+  inspect() { return { lavaMeshes: this.lava.geometries.size, wallPanels: 9, inductionAssemblies: 2, coilTurns: 5, foundationChannels: 1 } }
   dispose() {
     if (this.disposed) return; this.disposed = true
     for (const g of this.geometries()) g.dispose()
-    for (const m of [this.steel, this.recess, this.trim, this.floor, ...this.thermal.map(s => s.material)]) m.dispose()
+    for (const m of [this.steel, this.recess, this.trim, ...this.lava.materials, ...this.thermal.map(s => s.material)]) m.dispose()
     for (const mesh of this.instances) mesh.dispose()
     this.root.removeFromParent(); this.root.clear()
   }

@@ -9,6 +9,13 @@
       "origin": "User-supplied abandoned_warehouse_-_interior_scene.glb (Sketchfab). Prepared by scripts/cinema2-assets/prepare-5am-warehouse.mjs: specular-glossiness converted to metal-roughness, the floor's baked emissive light patches removed, the pendant lamps, gravel and cables decimated (993k to about 70k triangles), textures capped per tier (1024/512/256 px walls and floor, smaller elsewhere) as WebP, geometry Meshopt-compressed. Three tier files differ only in texture size. The 68 MB original is kept outside the repository in the git-ignored .asset-sources/5am/ (checksum in preparation.json)."
     },
     {
+      "id": "cinema2-afterburn-lava",
+      "kind": "model",
+      "license": "CC-BY-4.0",
+      "attribution": "Just Lava by Rowan Design (https://sketchfab.com/rowansreid), https://sketchfab.com/3d-models/just-lava-127487ca02524889b94345b2b205080e, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: rescaled and recompressed, with new materials for the AFTERBURN scene.",
+      "origin": "User-supplied Downloads/just_lava.glb, prepared by scripts/cinema2-assets/prepare-afterburn-lava.mjs. Source and runtime hashes in preparation.json."
+    },
+    {
       "id": "cinema2-afterstreet-asphalt-color",
       "kind": "texture",
       "license": "BlendKit-RF",

@@ -20,6 +20,8 @@ import { Cinema2ChoreographyRuntime } from '../choreography/Cinema2ChoreographyR
 import { Cinema2VisualDirector } from '../director/Cinema2VisualDirector'
 import { Cinema2FinalValueResolver } from '../parameters/Cinema2TargetRuntime'
 import { nightshiftMusicFixture, type NightshiftFixtureOptions } from '../../../../test/support/NightshiftMusicFixture'
+// The supplied slab's two parts, stood in by boxes.
+const lava=()=>new THREE.Group().add(...['lava','crust'].map(name=>new THREE.Mesh(new THREE.BoxGeometry(1,.02,1),new THREE.MeshStandardMaterial({name}))))
 const parameter=(name:string)=>manifest.parameters!.find(p=>p.id===`afterburn-${name}`)!
 const settings={text:'AFTERBURN',font:'progress' as const,tracking:.04,spacing:.84,size:.42,layout:'unified'}
 function runner(initial: Record<string,unknown>={}) {
@@ -38,6 +40,10 @@ function runner(initial: Record<string,unknown>={}) {
   return {p,step,values}
 }
 describe('AFTERBURN native contract',()=>{
+  it('stands on the lava slab, with bloom reading the scene and no mirror floor over it',()=>{
+    expect(manifest.effects!.map(effect=>effect.id)).toEqual(['afterburn-bloom-effect','afterburn-finish-effect'])
+    expect(manifest.render!.passes.map(pass=>pass.id)).toEqual(['afterburn-scene-pass','afterburn-bloom-pass','afterburn-finish-pass'])
+  })
   it('compiles, registers independently, owns exactly four design parents and five palette fields',()=>{
     const result=cinema2NativePresetRegistry.compile(CINEMA2_AFTERBURN_PRESET_ID)
     expect(result.diagnostics).toEqual([]);expect(result.ok).toBe(true)
@@ -125,7 +131,7 @@ describe('AFTERBURN musical authority',()=>{
 it('builds real supplied font geometry, caches edits, honors effect zeros and disposes resources',()=>{
   const bytes=readFileSync('public/cinema2/fonts/afterburn.ttf'),font=opentype.parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength))
   const root=new THREE.Group(),library={THREE} as unknown as Cinema2ThreeLibrary,r=runner({text:'B8O0',font:'progress',emission:0,embers:0,haze:0,shadow:0})
-  const scene=new Cinema2AfterburnScene(library,root,font);r.step(0);scene.apply(r.p,'low')
+  const scene=new Cinema2AfterburnScene(library,root,font,lava());r.step(0);scene.apply(r.p,'low')
   const before=scene.inspect();expect(before.glyphCount).toBe(4);expect(scene.estimateGpuBytes()).toBeGreaterThan(10000)
   scene.apply(r.p,'low');expect(scene.inspect().rebuilds).toBe(before.rebuilds);expect(scene.inspect().emberCount).toBe(0)
   let disposed=0;root.traverse(o=>{const m=o as THREE.Mesh;if(m.isMesh)m.geometry.addEventListener('dispose',()=>disposed++)})
@@ -134,7 +140,7 @@ it('builds real supplied font geometry, caches edits, honors effect zeros and di
 
 it('keeps apparatus animation on the shared blended field without allocating geometry',async()=>{
   const { Cinema2AfterburnForge, sampleAfterburnApparatus }=await import('../modules/afterburn/Cinema2AfterburnForge')
-  const r=runner(), forge=new Cinema2AfterburnForge({THREE} as unknown as Cinema2ThreeLibrary)
+  const r=runner(), forge=new Cinema2AfterburnForge({THREE} as unknown as Cinema2ThreeLibrary,lava())
   const colors=[new THREE.Color('#34373B'),new THREE.Color('#FF762D'),new THREE.Color('#B32C26'),new THREE.Color('#FFE1A2')] as const
   r.step(0)
   const geometries=[...forge.geometries()]
@@ -163,7 +169,7 @@ it('counts each owned geometry once and adds only cache and instance buffers to 
   const bytes=readFileSync('public/cinema2/fonts/afterburn.ttf'),font=opentype.parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength))
   for(let activation=0;activation<3;activation++) {
     const root=new THREE.Group(),r=runner({text:'B8O0',thickness:.72,bevel:.32})
-    const scene=new Cinema2AfterburnScene({THREE} as unknown as Cinema2ThreeLibrary,root,font);r.step(0);scene.apply(r.p,'low')
+    const scene=new Cinema2AfterburnScene({THREE} as unknown as Cinema2ThreeLibrary,root,font,lava());r.step(0);scene.apply(r.p,'low')
     expect(measureObject(root).bytes+scene.estimateAdditionalGpuBytes()).toBe(scene.estimateGpuBytes())
     const count=scene.rebuilds
     for(let frame=1;frame<10;frame++){r.step(frame*.05,{sub:.8,kick:.6});scene.apply(r.p,'low')}
@@ -175,7 +181,7 @@ it('counts each owned geometry once and adds only cache and instance buffers to 
 
 it.each([{font:'anton',text:'B8O0'},{font:'progress',text:'Bass 2026!'},{font:'progress',text:'🎚Été'}])('builds nonempty alternate/fallback contours: $font $text',({font,text})=>{
   const bytes=readFileSync('public/cinema2/fonts/afterburn.ttf'),parsed=opentype.parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength))
-  const root=new THREE.Group(),r=runner({font,text}),scene=new Cinema2AfterburnScene({THREE} as unknown as Cinema2ThreeLibrary,root,parsed)
+  const root=new THREE.Group(),r=runner({font,text}),scene=new Cinema2AfterburnScene({THREE} as unknown as Cinema2ThreeLibrary,root,parsed,lava())
   r.step(0);scene.apply(r.p,'low');expect(scene.inspect().glyphVertices).toBeGreaterThan(0)
   const textRoot=root.getObjectByName('afterburn-editable-metal')!
   textRoot.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh)expect(mesh.geometry.getAttribute('position').count).toBeGreaterThan(0)})

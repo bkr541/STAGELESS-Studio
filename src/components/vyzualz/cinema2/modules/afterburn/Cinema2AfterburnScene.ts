@@ -39,9 +39,9 @@ export class Cinema2AfterburnScene {
   rebuilds = 0
   replacementCount = 0
   truncated = false
-  constructor(private readonly library: Cinema2ThreeLibrary, private readonly root: T.Object3D, private readonly font: OT.Font) {
+  constructor(private readonly library: Cinema2ThreeLibrary, private readonly root: T.Object3D, private readonly font: OT.Font, lava: T.Object3D) {
     const { THREE } = library
-    this.forge = new Cinema2AfterburnForge(library); root.add(this.forge.root)
+    this.forge = new Cinema2AfterburnForge(library, lava); root.add(this.forge.root)
     this.shadow = new THREE.MeshBasicMaterial({ color:0x000000,transparent:true,depthWrite:false,opacity:.55,polygonOffset:true,polygonOffsetFactor:-1 })
     this.hazeMaterial = new THREE.MeshBasicMaterial({ color:0xff762d,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending })
     this.textRoot = new THREE.Group(); this.textRoot.name='afterburn-editable-metal'; root.add(this.textRoot)
@@ -176,7 +176,7 @@ export class Cinema2AfterburnScene {
   }
   estimateAdditionalGpuBytes() { return this.forge.additionalGpuBytes()+this.sparks.instanceMatrix.array.byteLength }
   estimateGpuBytes() {
-    const geometries=new Set([...this.forge.geometries(),this.sparks.geometry,...this.ribbons.map(r=>r.geometry),...this.geometries.values()])
+    const geometries=new Set([...this.forge.geometries(),...this.forge.lavaGeometries(),this.sparks.geometry,...this.ribbons.map(r=>r.geometry),...this.geometries.values()])
     return [...geometries].reduce((sum,g)=>sum+geometryBytes(g),0)+this.sparks.instanceMatrix.array.byteLength+this.forgeInstanceBytes()
   }
   private forgeInstanceBytes() { let bytes=0;this.forge.root.traverse(o=>{const m=o as T.InstancedMesh;if(m.isInstancedMesh)bytes+=m.instanceMatrix.array.byteLength});return bytes }

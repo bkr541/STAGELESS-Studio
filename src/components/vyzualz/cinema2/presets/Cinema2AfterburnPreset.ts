@@ -10,7 +10,7 @@ import { cinema2AutoTargets } from './Cinema2AutoPerformanceAuthoring'
 export const CINEMA2_AFTERBURN_PRESET_ID=cinema2NamespacedId<Cinema2PresetId>('drmvyz.cinema2.afterburn')
 const id=(name:string)=>cinema2StableId<Cinema2ParameterId>(`afterburn-${name}`)
 const ref=(name:string)=>cinema2Ref(id(name))
-// Reuse LIVEWIRE's proven native camera, grounded reflective stage graph and HDR finish.
+// Reuse LIVEWIRE's proven native camera and HDR finish. Its mirror floor is left out: AFTERBURN stands on its own lava.
 const template=JSON.parse(JSON.stringify(CINEMA2_LIVEWIRE_PRESET_MANIFEST).replaceAll('livewire','afterburn').replaceAll('LIVEWIRE','AFTERBURN')) as Cinema2NativePresetManifest
 const module=template.modules![0]!
 const base=(name:string,label:string,parent:'master-controls'|'design'|'effects'|'palette',order:number,description:string):Cinema2ParameterManifest=>({id:id(name),label,type:'float',defaultValue:0,section:'Design',designParentGroup:parent,group:parent==='design'?'Thermal System':parent==='effects'?'Effects':parent==='palette'?'Color':'Playback',order,description,exposure:'primary',persistence:'preset',reset:'authored-default',modulatable:true,choreographable:true})
@@ -47,7 +47,7 @@ const parameters: Cinema2ParameterManifest[]=[
   ] as const).map(([name,label,value,description],i)=>slider(name,label,'design',12+i,value,description)),
   ...([
     ['bloom','Bloom',.5,'Shared HDR bloom of thermal highlights.'],['atmosphere','Atmosphere',.5,'Native scene depth fog; zero removes contribution.'],
-    ['reflection','Reflection Strength',.34,'Shared reflective floor and environment reflection.'],['shadow','Shadow Strength',.62,'Contrast of projected geometric glyph contact shadows.'],
+    ['reflection','Reflection Strength',.34,'Environment reflections on the metal.'],['shadow','Shadow Strength',.62,'Contrast of projected geometric glyph contact shadows.'],
     ['light-spill','Light Spill',.6,'Local furnace illumination of nearby metal.'],['finish','Cinematic Finish',.85,'Shared tonal finishing pass.'],
     ['emission','Thermal Emission',.72,'Surface heat emission, vents and hot troughs.'],['embers','Ember Density',.20,'Quantity within a fixed quality-tier instance pool.'],
     ['haze','Heat Haze',.16,'Moving translucent thermal ribbons; low quality omits them.'],['oxide','Oxide Contrast',.32,'Cold/hot machined surface variation.'],
@@ -79,6 +79,17 @@ function lightHit(signal:'kick'|'snare'|'drop',name:'key'|'rim',factor:number,re
     source:{signal,capability:signal==='drop'?'music.drop':'music.rhythm-events'},conditions:[{kind:'once-per-event'},{kind:'not-silent'}],
     actions:[{id:actionId(`${signal}-${name}-light`),target:light(name),operation:'envelope',composition:'multiply',value:factor,envelope:{attack:.015,hold:.04,release,unit:'seconds'},retrigger:'restart'}]}
 }
+// The template's passes without the floor: bloom reads the scene directly.
+const passes=template.render!.passes
+const scenePass=passes.find(pass=>pass.kind==='scene')!,floorPass=passes.find(pass=>pass.effect?.$ref==='afterburn-reflective-floor')!
+const stage:Cinema2NativePresetManifest['render']={
+  ...template.render!,
+  targets:template.render!.targets?.filter(target=>!floorPass.outputs!.some(output=>output.target?.$ref===target.id)),
+  passes:passes.filter(pass=>pass!==floorPass).map(pass=>pass.effect?.$ref!=='afterburn-bloom-effect'?pass:{
+    ...pass,dependsOn:[cinema2Ref(scenePass.id)],
+    inputs:pass.inputs!.map(input=>({...input,source:{pass:cinema2Ref(scenePass.id),output:scenePass.outputs!.find(output=>output.attachment==='color')!.id}})),
+  }),
+}
 const manifest:Cinema2NativePresetManifest={
   ...template,id:CINEMA2_AFTERBURN_PRESET_ID,revision:1,
   metadata:{name:'AFTERBURN',description:'Monumental machined metal typography inside a copper induction forge.',tags:['3d','typography','thermal','industrial']},
@@ -87,7 +98,8 @@ const manifest:Cinema2NativePresetManifest={
   environment:{...template.environment,backgroundColor:[3/255,2/255,2/255,1]},
   cameras:template.cameras!.map(camera=>({...camera,transform:{position:[.18,.85,6.5]},target:[0,.2,0],safety:{...camera.safety,minPosition:[-2.5,-.4,5.8],maxPosition:[2.5,5,8.8]},motion:{...camera.motion,drift:{position:.22,target:0,rollDegrees:0,fovDegrees:0,speed:.07,seed:718}}})),
   lighting:{...template.lighting,lights:template.lighting!.lights.map(light=>({...light,color:light.type==='ambient'?[.5,.55,.65,1]:light.id==='afterburn-key'?[.82,.88,1,1]:[1,.62,.35,1],intensity:light.type==='ambient'?.025:light.id==='afterburn-key'?2.2:3}))},
-  effects:template.effects!.map((effect):Cinema2EffectManifest=>effect.id==='afterburn-reflective-floor'?{...effect,parameters:{...effect.parameters,reflectivity:.34,roughness:.42,grit:0,surfaceTextureStrength:0,baseColor:[.012,.012,.015,1],skyColor:[3/255,2/255,2/255,1]},parameterBindings:{reflectivity:ref('reflection'),skyColor:ref('background')}}:effect.id==='afterburn-bloom-effect'?{...effect,parameters:{...effect.parameters,intensity:.5,threshold:1},parameterBindings:{intensity:ref('bloom')}}:{...effect,parameters:{...effect.parameters,mix:.85,exposure:1,contrast:1.18,saturation:1.06,vignette:.46},parameterBindings:{mix:ref('finish')}}),
+  effects:template.effects!.filter(effect=>effect.id!=='afterburn-reflective-floor').map((effect):Cinema2EffectManifest=>effect.id==='afterburn-bloom-effect'?{...effect,parameters:{...effect.parameters,intensity:.5,threshold:1},parameterBindings:{intensity:ref('bloom')}}:{...effect,parameters:{...effect.parameters,mix:.85,exposure:1,contrast:1.18,saturation:1.06,vignette:.46},parameterBindings:{mix:ref('finish')}}),
+  render:stage,
   choreography:{tempoSyncParameter:ref('bpm-sync'),rules:[
     continuous('energy','audio.features.overallEnergy','audio.features'),continuous('sub','audio.bands.sub','audio.bands'),continuous('mid','audio.bands.mid','audio.bands'),continuous('high','audio.bands.high','audio.bands'),continuous('build','director.build','visual-director.significance'),
     accent('kick','kick',.035,.3),accent('snare','snare',.05,.32),accent('drop','drop',.18,1.6),
@@ -98,7 +110,6 @@ const manifest:Cinema2NativePresetManifest={
 }
 export const CINEMA2_AFTERBURN_PRESET_MANIFEST=withCinema2MoodDrives(manifest,{idPrefix:'afterburn-auto',enabledParameter:id('auto-performance'),patternControls:{patternChange:id('pattern-change'),trigger:id('trigger')},drives:[
   {id:'bloom-activity',source:'mood.activity',target:cinema2AutoTargets.effect('afterburn-bloom-effect','intensity'),operation:'multiply',value:.3},
-  {id:'floor-activity',source:'mood.activity',target:cinema2AutoTargets.effect('afterburn-reflective-floor','reflectivity'),operation:'multiply',value:.2},
   {id:'finish-calm',source:'mood.calm',target:cinema2AutoTargets.effect('afterburn-finish-effect','mix'),operation:'multiply',value:.1},
   {id:'stored-build',source:'mood.activity',target:cinema2AutoTargets.module(module.id,'heatCapacity'),operation:'add',value:.12},
   {id:'vents-peak',source:'mood.peak',target:cinema2AutoTargets.module(module.id,'ventAperture'),operation:'add',value:.18},

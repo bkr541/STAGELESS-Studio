@@ -32,6 +32,35 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
+    "id": "cinema2-afterburn-lava",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "CC-BY-4.0",
+    "attribution": "Just Lava by Rowan Design (https://sketchfab.com/rowansreid), https://sketchfab.com/3d-models/just-lava-127487ca02524889b94345b2b205080e, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified by STAGELESS: rescaled and recompressed, with new materials for the AFTERBURN scene.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/afterburn-lava.glb",
+        "bytes": 333456,
+        "triangles": 50600
+      },
+      "medium": {
+        "url": "/cinema2/models/afterburn-lava.glb",
+        "bytes": 333456,
+        "triangles": 50600
+      },
+      "low": {
+        "url": "/cinema2/models/afterburn-lava.glb",
+        "bytes": 333456,
+        "triangles": 50600
+      }
+    },
+    "gpuBytes": {
+      "high": 829974,
+      "medium": 829974,
+      "low": 829974
+    }
+  },
+  {
     "id": "cinema2-afterstreet-asphalt-color",
     "kind": "texture",
     "layout": "color",

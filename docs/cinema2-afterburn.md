@@ -8,7 +8,7 @@ The former box-based stage is replaced by a purpose-built induction chamber. Nin
 
 A shared instanced box supplies the wall, floor plates, structural rails and channel housings. Four static material batches and one dynamic louver batch replace dozens of separate architectural draws. One foundation channel and three parallel foreground channels stay fixed in world space; thermal gradients animate their light rather than scaling their physical lengths.
 
-Floor plates sit below the existing virtual reflective floor. Thin raised seam geometry defines the plate boundaries above it. The shared pass supplies subdued plate-interior reflections; contact silhouettes sit above the virtual plane, and thermal channel housings sit above both. This preserves reflection authority without adding a second floor renderer or coplanar surfaces. Wet-concrete surface contribution and procedural grit are disabled for this authored floor. All architecture remains actual geometry, including in the oblique and elevated layout views.
+The floor is the owner-supplied CC BY 4.0 model **Just Lava** by Rowan Design (`cinema2-afterburn-lava`, prepared by `scripts/cinema2-assets/prepare-afterburn-lava.mjs`; credit in the asset record and `attributions.json`): a molten layer under a broken crust, 14 world units wide. `Cinema2AfterburnLava.ts` gives it its materials. The molten layer churns with the animation phase in Primary, Secondary and Accent; the crust's sides are procedurally grained basalt with hot edges and fine fissures, and the flat top of each plate has the back wall's smooth dark steel finish (same colour, roughness and metalness). Both follow the thermal field across the floor's width, so patterns, stored heat and hits move them, and Thermal Emission and Master Intensity bound them. The former floor plates, seams and virtual reflective floor are removed; Reflection Strength now sets environment reflections only. The foundation channel at the foot of the letters and the contact silhouettes sit just above the crust; the three foreground channels of the earlier build were removed so the floor is uninterrupted. Sections below that describe the reflective floor record the earlier build.
 
 The hero camera uses the existing shared runtime, starting at `[0.18, 0.85, 6.5]`; bounds-derived targeting places the text in the lower middle. Default landscape captures put the word at approximately 8–94% horizontally, 49–69% vertically. Unified/Depth text can use 7.5 world units; Offset retains a 5.4-unit row limit to avoid the side assemblies. Orbit retains coherent word orientations and bounded shared camera travel. Depth/Offset retain elevated views. Camera Motion off or Camera Amount zero restores the fitted static composition.
 
@@ -26,7 +26,7 @@ The PBR shader retains the existing thermal uniforms and ten blended pattern wei
 
 The chamber rests in near-darkness so that the thermal elements carry the frame, in the manner of CHAMBER, MOIRE ORB and OVERDRIVE.
 
-- Background `#030202`; reflective floor base `[0.012, 0.012, 0.015]`, roughness 0.42.
+- Background `#030202`.
 - Lights: ambient 0.025, key 2.2, rim 3 (previously 0.32 / 4.2 / 2.6). Environment reflection intensity is `0.06 + Reflection Strength × 0.55` (previously `0.65 + × 0.8`).
 - Letters: metalness 0.66 and Structural × 1.7, so the key light stays readable on the faces against the dark surroundings.
 - Finish: exposure 1, contrast 1.18, saturation 1.06, vignette 0.46. Bloom threshold 1.
