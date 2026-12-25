@@ -48,6 +48,24 @@ it('draws a different composition for every pattern and keeps changing its move 
  for(let i=0;i<1000;i++){s.step();seen.add(s.controller.inspect().moves.indexOf(Math.max(...s.controller.inspect().moves)))}
  expect(seen.size).toBe(4);s.controller.dispose()
 })
+it('sends beams overhead and past both sides of the camera wherever it stands',async()=>{
+ const s=await setup();s.step()
+ const camera=new THREE.PerspectiveCamera(62,16/9)
+ for(const [position,target] of [[[0,-3,19],[0,1,-10]],[[29,0,-7],[-6,1,-12]],[[4,4,-7],[-5,0,-22]],[[3,31,0],[0,-5,-13]]] as const){
+  camera.position.fromArray(position);camera.lookAt(new THREE.Vector3().fromArray(target));camera.updateMatrixWorld()
+  s.controller.beforeDraw('high',{position:[...position] as [number,number,number],target:[...target] as [number,number,number]})
+  const from=buffer(s.root,'iStart'),to=buffer(s.root,'iEnd'),passing={over:0,left:0,right:0},view=camera.matrixWorld.clone().invert()
+  for(let i=0;i<from.length;i+=3){
+   const a=new THREE.Vector3().fromArray(from,i).applyMatrix4(view),b=new THREE.Vector3().fromArray(to,i).applyMatrix4(view)
+   // In view space the camera looks down -z: find where the beam goes past it.
+   if(a.z>=0||b.z<=0)continue
+   const at=a.lerp(b,-a.z/(b.z-a.z));if(Math.hypot(at.x,at.y)>14)continue
+   if(at.y>1)passing.over++;if(at.x<-2)passing.left++;if(at.x>2)passing.right++
+  }
+  for(const count of Object.values(passing))expect(count,position.join()).toBeGreaterThan(5)
+ }
+ s.controller.dispose()
+})
 it('honors lighting zeros, group colours and Beam Thickness',async()=>{
  const s=await setup();s.step();const widths=buffer(s.root,'iWidth');s.values.referenceBeamThickness=4;s.step()
  expect(buffer(s.root,'iWidth')[0]).toBeCloseTo(widths[0]!*2,4)

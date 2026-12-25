@@ -12,6 +12,7 @@ import {resolveCinema2AfterhoursTriggerEventIdentity,type Cinema2AfterhoursTrigg
 import {BEAM_LATTICE_PALETTE,BEAM_LATTICE_PATTERN_IDS,type BeamLatticePattern} from './beamLattice/BeamLatticePatterns'
 import {BEAM_ROLES,BeamLatticeRig,beamLatticeMoves} from './beamLattice/BeamLatticeRig'
 export const CINEMA2_BEAM_LATTICE_MODULE_TYPE_ID=cinema2StableId<Cinema2ModuleTypeId>('beam-lattice-original')
+type BeamCameraPose=Readonly<{position:readonly [number,number,number];target?:readonly [number,number,number]}>
 export class Cinema2BeamLatticeController {
  readonly afterVisibility=true
  private rig:BeamLatticeRig|null=null
@@ -71,12 +72,21 @@ export class Cinema2BeamLatticeController {
   this.overrideReason=performing.reason;this.lastBeat=beats;this.previousTriggerBeat=triggerTiming.beats;this.previousTime=time;this.identity=identity;this.editRevision=revision;this.authored=authored
  }
  private number(name:string,fallback:number,min:number,max:number){const value=this.context?.parameters.get(name);return typeof value==='number'&&Number.isFinite(value)?Math.max(min,Math.min(max,value)):fallback}
- beforeDraw(quality?:unknown){
+ /** The camera's place and facing in the rig's own space, so the crowd scanners can pass it. */
+ private viewer(camera?:BeamCameraPose){
+  if(!camera?.target||!this.rig)return
+  const T=this.library.THREE;this.rig.group.updateWorldMatrix(true,false)
+  const toLocal=new T.Matrix4().copy(this.rig.group.matrixWorld).invert(),at=new T.Vector3(...camera.position).applyMatrix4(toLocal),forward=new T.Vector3(...camera.target).applyMatrix4(toLocal).sub(at).normalize()
+  // Looking straight up or down leaves no "right" from world up; take it from the room's depth instead.
+  const right=new T.Vector3().crossVectors(forward,Math.abs(forward.y)>.99?new T.Vector3(0,0,-1):new T.Vector3(0,1,0)).normalize(),up=new T.Vector3().crossVectors(right,forward)
+  return {at:at.toArray(),right:right.toArray(),up:up.toArray(),forward:forward.toArray()}
+ }
+ beforeDraw(quality?:unknown,camera?:BeamCameraPose){
   if(!this.context||!this.rig)return
   const p=this.context.parameters
   this.thickness=this.number('referenceBeamThickness',2,.25,4)
   this.rig.apply({
-   phase:this.phase,weights:this.weights,low:quality==='low',thickness:this.thickness,
+   phase:this.phase,weights:this.weights,viewer:this.viewer(camera),low:quality==='low',thickness:this.thickness,
    aperture:this.number('aperture',1,.65,1.35),travel:this.number('bankTravel',1,0,1.5),intensity:this.number('intensity',1,0,2),
    lighting:BEAM_ROLES.map(role=>this.number(role+'Lighting',1,0,2)),
    colors:BEAM_ROLES.map((role,i)=>{const value=p.get(role+'Color');return Array.isArray(value)&&value.length>=3?value.slice(0,3).map(Number):BEAM_LATTICE_PALETTE[i]!}),

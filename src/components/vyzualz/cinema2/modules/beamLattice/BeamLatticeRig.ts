@@ -1,6 +1,7 @@
 /**
  * Beam Lattice's laser rig: a room of beams about 36 wide, 20 tall and 36 deep, built from seven unlike families so that the frame has near and far,
- * thin and wide, steady and travelling light, and so that moving the camera really changes the picture.
+ * thin and wide, steady and travelling light, and so that moving the camera really changes the picture. An eighth family, the crowd scanners, is aimed
+ * past the viewer so that in every view beams cross overhead and by the sides.
  *
  *  fans    thin lasers sweeping up from six floor emitters
  *  shafts  wide soft cones panning down from the ceiling
@@ -9,6 +10,7 @@
  *  rakes   crisp lines thrown across from both side walls
  *  burst   a starburst of needles from the back of the room
  *  helix   a turning double helix with rungs
+ *  crowd   scanners on the far side of the room: a sheet over the head, a turning tunnel around it and two crossing fans
  *
  * A pattern is a mix of families. Within a pattern the motion keeps changing: every sixteen beats it eases into another move (sway together, cross,
  * breathe, chase). All motion is a pure function of the musical phase, so pause holds it exactly.
@@ -17,25 +19,25 @@ import type * as THREE from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import { BEAM_LATTICE_PATTERN_IDS, type BeamLatticePattern } from './BeamLatticePatterns'
 
-export const BEAM_FAMILIES = ['fans', 'shafts', 'weave', 'rings', 'rakes', 'burst', 'helix'] as const
+export const BEAM_FAMILIES = ['fans', 'shafts', 'weave', 'rings', 'rakes', 'burst', 'helix', 'crowd'] as const
 export type BeamFamily = typeof BEAM_FAMILIES[number]
 /** The four lighting groups the palette and lighting controls address. */
 export const BEAM_ROLES = ['upper', 'lower', 'right', 'left'] as const
 
 /** How strongly each family plays under each pattern, in BEAM_FAMILIES order. */
 export const BEAM_LATTICE_MIX: Readonly<Record<BeamLatticePattern, readonly number[]>> = Object.freeze({
-  //                 fans shafts weave rings rakes burst helix
-  'reference-fan':  [1,   .75,   0,    .42,  0,    .55,  0],
-  'counter-sweep':  [.85, .3,    0,    0,    1,    0,    0],
-  'iris-gate':      [0,   .25,   0,    1,    0,    .85,  0],
-  'scissor-cross':  [.55, 0,     .8,   0,    1,    0,    0],
-  'bank-relay':     [0,   1,     .85,  .5,   0,    0,    0],
-  'pressure-cage':  [0,   0,     1,    .8,   0,    0,    .75],
-  'radial-release': [.35, .45,   0,    0,    0,    1,    1],
+  //                 fans shafts weave rings rakes burst helix crowd
+  'reference-fan':  [1,   .75,   0,    .42,  0,    .55,  0,    .9],
+  'counter-sweep':  [.85, .3,    0,    0,    1,    0,    0,    .85],
+  'iris-gate':      [0,   .25,   0,    1,    0,    .85,  0,    .7],
+  'scissor-cross':  [.55, 0,     .8,   0,    1,    0,    0,    .85],
+  'bank-relay':     [0,   1,     .85,  .5,   0,    0,    0,    .8],
+  'pressure-cage':  [0,   0,     1,    .8,   0,    0,    .75,  .65],
+  'radial-release': [.35, .45,   0,    0,    0,    1,    1,    1],
 })
 
-/** Shader styles: thin laser, travelling comets, moving dashes, soft volumetric shaft, twin rail. */
-const SOLID = 0, PULSE = 1, DASH = 2, SHAFT = 3, TWIN = 4
+/** Shader styles: thin laser, travelling comets, moving dashes, soft volumetric shaft, twin rail, and a thin laser allowed to swell as it nears the viewer. */
+const SOLID = 0, PULSE = 1, DASH = 2, SHAFT = 3, TWIN = 4, NEAR = 5
 
 interface Beam { family: BeamFamily | 'floor'; role: 0 | 1 | 2 | 3; group: number; n: number; seed: number; style: number; width: number; gain: number }
 
@@ -52,7 +54,13 @@ export interface BeamRigFrame {
   /** sRGB, per role. */
   colors: readonly (readonly number[])[]
   low: boolean
+  /** Where the camera stands and faces, in the rig's own space. */
+  viewer?: BeamViewer
 }
+
+export interface BeamViewer { at: readonly number[]; right: readonly number[]; up: readonly number[]; forward: readonly number[] }
+/** Used before a camera is known: the Front Row position. */
+const FRONT_ROW: BeamViewer = { at: [0, -3, 19], right: [1, 0, 0], up: [0, 1, 0], forward: [0, 0, -1] }
 
 const hash = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x) }
 const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x) }
@@ -90,7 +98,7 @@ void main() {
   float fade = 1.0;
   // A soft shaft seen end on would pile up into a solid blot; a near laser would grow into a slab.
   if (iStyle.x > 2.5 && iStyle.x < 3.5) fade = 1.0 - .85 * smoothstep(.8, .99, abs(dot(normalize(b.xyz - a.xyz), normalize(p))));
-  else width = min(width, max(-p.z * 0.013 / projectionMatrix[1][1], 0.0));
+  else width = min(width, max(-p.z * (iStyle.x > 4.5 ? 0.032 : 0.013) / projectionMatrix[1][1], 0.0));
   p += side * position.y * width;
   // Offset and half width are passed apart and divided per pixel, so a widening shaft has no seam.
   vAt = vec3(u, position.y * width, width); vColor = iColor * fade; vStyle = iStyle;
@@ -103,7 +111,8 @@ varying vec3 vAt; varying vec3 vColor; varying vec2 vStyle;
 void main() {
   float u = vAt.x, across = vAt.y / vAt.z, v = abs(across), edge = max(0.0, 1.0 - v), style = vStyle.x, offset = vStyle.y;
   float core = smoothstep(.3, .04, v), light = core + edge * edge * edge * .5, along = 1.0;
-  if (style > 3.5) { core = smoothstep(.2, .0, abs(v - .58)); light = core + edge * .18; }
+  if (style > 4.5) along = .7 + 1.1 * smoothstep(.3, .74, u);
+  else if (style > 3.5) { core = smoothstep(.2, .0, abs(v - .58)); light = core + edge * .18; }
   else if (style > 2.5) {
     core = 0.0;
     float smoke = .72 + .18 * sin(u * 19.0 - uTime * 2.3 + offset * 7.0 + across * 2.0) + .1 * sin(u * 43.0 + uTime * 3.1 + across * 5.0);
@@ -112,7 +121,8 @@ void main() {
   }
   else if (style > 1.5) along = .1 + .9 * smoothstep(.62, .5, fract(u * 9.0 - uTime * 1.4 + offset));
   else if (style > .5) along = .45 + 2.2 * pow(fract(u * 2.0 - uTime * .9 + offset), 7.0);
-  along *= smoothstep(0.0, .015, u) * smoothstep(1.0, .78, u);
+  // A scanner beam keeps its strength to the end: the end is the part that passes the viewer.
+  along *= smoothstep(0.0, .015, u) * (style > 4.5 ? 1.0 : smoothstep(1.0, .78, u));
   // A white-hot centre inside the coloured light.
   vec3 color = (vColor * light + vec3(dot(vColor, vec3(.4))) * core * core * .55) * along * uDim;
   gl_FragColor = vec4(color, 1.0);
@@ -229,6 +239,10 @@ function createBeams(): Beam[] {
   for (let i = 0; i < 84; i++) add('burst', ([2, 0, 3, 1] as const)[Math.floor(((i / 84 + .125) % 1) * 4)]!, i % 2, i / 84, i % 3 === 0 ? PULSE : SOLID, i % 7 === 0 ? .2 : .07, .7)
   for (const strand of [0, 1]) for (let j = 0; j < 36; j++) add('helix', strand ? 3 : 2, strand, j / 36, SOLID, .16, .95)
   for (let j = 0; j < 18; j++) add('helix', 0, 2, j / 18, TWIN, .14, .65)
+  // Crowd scanners: a sheet (group 0), the two halves of a tunnel (1, 2) and two crossing fans (3, 4).
+  for (let i = 0; i < 17; i++) add('crowd', 1, 0, i / 16, NEAR, i % 4 === 0 ? .24 : .13, .95)
+  for (const half of [0, 1]) for (let i = 0; i < 12; i++) add('crowd', half ? 2 : 3, 1 + half, (i + half * .5) / 12, NEAR, .12, .9)
+  for (const side of [0, 1]) for (let i = 0; i < 7; i++) add('crowd', side ? 1 : 0, 3 + side, i / 6, NEAR, .15, .95)
   // A faint floor grid: the fixed thing that shows where the camera is.
   for (let i = 0; i < 9; i++) add('floor', 1, 0, i / 8, SOLID, .035, .12)
   for (let i = 0; i < 9; i++) add('floor', 1, 1, i / 8, SOLID, .035, .12)
@@ -318,6 +332,32 @@ function place(beam: Beam, f: BeamRigFrame, moves: readonly number[], a: number[
       if (beam.group === 2) { const z = at(Math.round(beam.n * 18) * 2); point(a, 0, z); point(b, 1, z) }
       else { const j = Math.round(beam.n * 36); point(a, beam.group, at(j)); point(b, beam.group, at(j + 1.12)) }
       light = 1 - chase * .7 * (1 - (.5 + .5 * Math.cos(t * 5 - beam.n * 14)) ** 3)
+      break
+    }
+    case 'crowd': {
+      const { at, right, up, forward } = f.viewer ?? FRONT_ROW, group = beam.group, side = group === 1 || group === 3 ? -1 : 1
+      // Where this scanner hangs: on the far side of the room from the viewer, so its beams come out of the depth toward them.
+      const sx = group === 0 ? 0 : side * (group < 3 ? 9 : 15), sy = group === 0 ? 6 : group < 3 ? -3 : 2
+      const low = [-18, -8.5, -30], high = [18, 11, 6]
+      for (let k = 0; k < 3; k++) a[k] = Math.min(high[k]!, Math.max(low[k]!, at[k]! + forward[k]! * 48 + right[k]! * sx + up[k]! * sy))
+      // The point beside the viewer that the beam passes through: across to the right (ox) and up (oy).
+      let ox: number, oy: number
+      if (group === 0) {
+        ox = (beam.n - .5) * (20 + 6 * breathing * Math.sin(t * 1.7))
+        oy = 2.6 + 3.2 * Math.sin(t * .85) * travel + crossing * (beam.n - .5) * 5 * Math.sin(t * 1.3)
+      } else if (group < 3) {
+        const angle = beam.n * TAU + t * .42 * side * (.4 + travel * .6)
+        const radius = 3.6 + 1.4 * Math.sin(t * 1.4 + beam.n * TAU * 2) * (.35 + breathing)
+        ox = Math.cos(angle) * radius * 1.5; oy = Math.sin(angle) * radius
+      } else {
+        // Each fan throws to the opposite side, so the two cross over the viewer's head.
+        ox = -side * (1 + beam.n * 9) + Math.sin(t * 1.1 + beam.n * 3) * 2 * travel
+        oy = 1.4 + beam.n * 3.2 + Math.sin(t * .7 + beam.n * 4 + side) * 2.4 * travel
+      }
+      // It carries on past them and out of sight.
+      for (let k = 0; k < 3; k++) b[k] = a[k]! + (at[k]! + forward[k]! * 2 + right[k]! * ox + up[k]! * oy - a[k]!) * 1.35
+      light = 1 - Math.min(1, chase + w('bank-relay')) * .7 * (1 - (.5 + .5 * Math.cos(t * 4 - beam.n * TAU - group)) ** 3)
+      emitter = beam.n === .5
       break
     }
     case 'floor': {
