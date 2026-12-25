@@ -13,7 +13,7 @@ import { Cinema2SpatialRuntime } from '../spatial/Cinema2SpatialRuntime'
 import type { Cinema2ModuleFrameReadContext, Cinema2ModuleUpdateContext } from '../modules/Cinema2ModuleContracts'
 import {
   BC_BLOCKS, BC_FRAGMENTS, BC_GROUP, BC_PYLONS, BC_RAIL_RADII, BC_WINDOWS, BITCRUSH_BLOCKS, BITCRUSH_CAMERA_BOUNDS, BITCRUSH_HERO_FOV, BITCRUSH_PATTERN_CYCLE, BITCRUSH_PATTERNS,
-  BITCRUSH_PYLONS, BITCRUSH_VIEWS, bcHash, bitcrushDefaultInput, bitcrushField, bitcrushVerticalFov, createBitcrushField, type BitcrushInput,
+  BITCRUSH_PYLONS, BITCRUSH_VIEWS, bcHash, bitcrushDefaultInput, bitcrushOrbitPoints, bitcrushField, bitcrushVerticalFov, createBitcrushField, type BitcrushInput,
 } from '../modules/bitcrush/BitcrushDomain'
 import { BITCRUSH_MUSICAL_AUTHORING } from '../modules/bitcrush/BitcrushMusicalAuthoring'
 import { BitcrushPerformance, bitcrushMinorGap, bitcrushRuptureGap } from '../modules/bitcrush/BitcrushPerformance'
@@ -422,6 +422,26 @@ describe('BITCRUSH camera', () => {
     for (let i = 0; i < 300; i++) moving.runtime.update(frame())
     expect(Math.hypot(...pose(moving.runtime).map((v, k) => v - start[k]!))).toBeGreaterThan(0.01)
   })
+  it('orbits the idol in every view, and goes all the way round in the 360 view', () => {
+    expect(label('Camera View').options!.map(o => o.label)).toEqual(['Hero Front', 'Raster Ascent Low', 'Jaw Snap Right', '360 Orbit', 'Respawn Left'])
+    for (const view of ['hero', 'raster', 'jaw', 'corruption', 'respawn'] as const) {
+      const moving = build(true)
+      moving.state.setPersistentValue('bitcrush-camera-view' as never, view)
+      const angles: number[] = [], spots: number[][] = []
+      // Forty-five seconds covers more than one loop of every view at the default Camera Motion Intensity.
+      for (let i = 0; i < 30 * 52; i++) { moving.runtime.update(frame()); if (i % 30 === 0) { const p = pose(moving.runtime); spots.push(p); angles.push(Math.atan2(p[0]!, p[2]!) * 180 / Math.PI) } }
+      const width = Math.max(...spots.map(p => p[0]!)) - Math.min(...spots.map(p => p[0]!))
+      expect(width, view).toBeGreaterThan(20)
+      if (view === 'corruption') {
+        expect(Math.min(...spots.map(p => p[2]!))).toBeLessThan(-20); expect(Math.max(...angles)).toBeGreaterThan(150); expect(Math.min(...angles)).toBeLessThan(-150)
+      } else expect(Math.min(...spots.map(p => p[2]!)), view).toBeGreaterThan(0)
+    }
+  })
+  it('loads settings saved with the view the 360 orbit replaced', () => {
+    const state = new Cinema2ParameterState(plan.parameters)
+    expect(state.setPersistentValue('bitcrush-camera-view' as never, 'corruption').ok).toBe(true)
+    expect(new Cinema2ParameterState(plan.parameters).restore(state.serialize()).ok).toBe(true)
+  })
   it('frames every view on the idol at the shared lens', () => {
     for (const [name, view] of Object.entries(BITCRUSH_VIEWS)) {
       expect(view.fov, name).toBeCloseTo(BITCRUSH_HERO_FOV, 5)
@@ -463,6 +483,28 @@ describe('BITCRUSH geometry', () => {
     expect(green).not.toEqual(amber); expect(green[1]).toBeGreaterThan(green[0]!)
     scene.dispose(); scene.dispose()
     expect(parent.children).toHaveLength(0)
+  })
+  it('surrounds the idol with a city on every side and keeps the camera orbits clear', () => {
+    const scene = new BitcrushScene({ THREE } as never, new THREE.Group())
+    const performance = new BitcrushPerformance()
+    run(performance, 0, 3)
+    scene.apply(performance, 'high')
+    const matrix = new THREE.Matrix4(), box = new THREE.Box3(), unit = new THREE.Box3(new THREE.Vector3(-0.5, -0.5, -0.5), new THREE.Vector3(0.5, 0.5, 0.5))
+    const boxes = (name: string) => {
+      const mesh = scene.root.getObjectByName(name) as THREE.InstancedMesh
+      expect(mesh, name).toBeDefined()
+      return Array.from({ length: mesh.count }, (_, i) => { mesh.getMatrixAt(i, matrix); return box.copy(unit).applyMatrix4(matrix).clone() }).filter(b => !b.isEmpty() && b.max.x > b.min.x)
+    }
+    for (const name of ['city-towers', 'arcade', 'pixel-icons', 'equalizer', 'ridge', 'stars'].map(n => n === 'arcade' ? 'cabinets' : n)) {
+      const quarters = new Set(boxes(name).map(b => Math.floor((Math.atan2((b.min.x + b.max.x), (b.min.z + b.max.z)) / Math.PI + 1) * 2) % 4))
+      expect(quarters.size, name).toBe(4)
+    }
+    const solid = ['city-towers', 'cabinets', 'cabinet-screens', 'pixel-icons', 'equalizer', 'halos', 'pylons'].flatMap(boxes)
+    for (const view of ['hero', 'raster', 'jaw', 'corruption', 'respawn'] as const) for (const { position } of bitcrushOrbitPoints(view)) {
+      const eye = new THREE.Vector3(...position)
+      expect(solid.some(b => b.distanceToPoint(eye) < 1), `${view} ${position.map(Math.round)}`).toBe(false)
+    }
+    scene.dispose()
   })
   it('hashes deterministically', () => { expect(bcHash(3, 4, 5)).toBe(bcHash(3, 4, 5)); expect(bcHash(3, 4, 5)).not.toBe(bcHash(3, 4, 6)) })
 })

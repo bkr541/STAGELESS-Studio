@@ -2,7 +2,7 @@
 
 Preset `drmvyz.cinema2.bitcrush`, native module `bitcrush-native`, category Arcade, catalogued as `role: 'reference'` (human visual acceptance pending). A colossal arcade idol built from individually addressable blocks stands in an open data landscape. Its raster rows scan and slide, its jaw snaps on the kick and throws pressure windows, a drop can burst the shell into spinning cuboids, and the idol then respawns row by row. It is a native engine scene: no billboards, no PNG at runtime, no second analyzer, renderer or frame loop.
 
-Source files: `presets/Cinema2BitcrushPreset.ts`, `modules/Cinema2BitcrushNativeModule.ts`, `modules/bitcrush/` (`Domain` layout, patterns and the pure field; `Performance` audio state and the attack state machine; `Scene` Three objects; `MusicalAuthoring`). Tests: `__tests__/Cinema2BitcrushPreset.test.ts`. Browser review: `npm run dev` then `node scripts/run-cinema2-bitcrush-browser.mjs` (writes to git-ignored `artifacts/bitcrush/`; harness `src/test/browser/Cinema2BitcrushBrowserHarness.ts`). The design reference (specification, hero image and four action stills) is not in the repository; it lives in the owner's `Downloads/BITCRUSH/` folder.
+Source files: `presets/Cinema2BitcrushPreset.ts`, `modules/Cinema2BitcrushNativeModule.ts`, `modules/bitcrush/` (`Domain` layout, patterns and the pure field; `Performance` audio state and the attack state machine; `Scene` Three objects; `Environment` the arcade city around the idol; `MusicalAuthoring`). Tests: `__tests__/Cinema2BitcrushPreset.test.ts`. Browser review: `npm run dev` then `node scripts/run-cinema2-bitcrush-browser.mjs` (writes to git-ignored `artifacts/bitcrush/`; harness `src/test/browser/Cinema2BitcrushBrowserHarness.ts`). The design reference (specification, hero image and four action stills) is not in the repository; it lives in the owner's `Downloads/BITCRUSH/` folder.
 
 ## Coordinates
 
@@ -54,9 +54,13 @@ Multiplicative, baseline-relative, bounded by each control's own range and scale
 | Bloom | mood.shock | 1.22x |
 | Haze | mood.calm | 1.15x |
 
+## The arcade city
+
+The idol is surrounded on every side, so an orbit never looks into empty space. From near to far: an equalizer ring at 19.5 m that answers sub, bass, mid and high; two upright rings just behind the idol; 22 original pixel icons and 12 giant arcade cabinets with animated screens; a skyline of 320 towers with lit windows and searchlights; a voxel ridge, a banded sun and stars. All of it moves on the musical beat, so pause holds it. Camera orbits stay 22 to 36 m from the idol, and nothing taller than the equalizer (under 4 m) stands inside 38 m.
+
 ## Camera
 
-Five views, each held (a few centimetres of drift): Hero Front (default), Raster Ascent Low, Jaw Snap Right, Total Corruption High, Respawn Left, taken from the reference shots. The reference lens values are focal lengths on a 36 mm sensor, not angles; the vertical field of view for 16:9 is derived (40 mm is 28.4 degrees). Field of View is one absolute lens shared by all views, so each shot keeps its distance in proportion to its own reference lens, and at the default the hero is exactly the reference. Camera Motion off is a hard permission: the camera holds the chosen view exactly (tested against the camera runtime). A build pushes the camera in and a drop gives a short dolly and lens punch, both gated by Camera Motion and scaled by its intensity. The arrangement may add a bounded dolly (at most 0.45 m, 3 degrees).
+Five views, each a closed loop around the idol: Hero Front (default, swings 40 degrees to each side), Raster Ascent Low (cranes up as it swings), Jaw Snap Right (pushes in as it swings), 360 Orbit (all the way round) and Respawn Left (comes down from above). Each starts exactly on its authored shot. 360 Orbit keeps the saved id `corruption` of the Total Corruption High view it replaced, so older saved settings still load. **Camera Motion Intensity** sets the orbit speed as well as the amount of sway; at the default 0.45 a loop takes about 27 to 49 seconds. Camera Motion off is a hard permission: the camera holds the view's opening shot exactly (tested against the camera runtime). The reference lens values are focal lengths on a 36 mm sensor, not angles; the vertical field of view for 16:9 is derived (40 mm is 28.4 degrees). Field of View is one absolute lens shared by all views, so each shot keeps its distance in proportion to its own reference lens. A build pushes the camera in and a drop gives a short dolly and lens punch, both gated by Camera Motion and scaled by its intensity. The arrangement may add a bounded dolly (at most 0.45 m, 3 degrees).
 
 ## Audio and arrangement
 
@@ -64,8 +68,8 @@ Only the shared Audio Intelligence bridge, Mood Conductor and Visual Director ar
 
 ## Budgets (asserted by the test)
 
-About 1,100 blocks, 190 rail dashes, 18 pylons with 90 ticks, 64 strips, 480 fragments and 6 pressure windows. 13 instanced meshes plus the floor and sky; under 30 draw calls; no shadows. Low quality hides 40% of the fragments.
+About 1,100 blocks, 190 rail dashes, 18 pylons with 90 ticks, 64 strips, 480 fragments and 6 pressure windows, plus the arcade city. 27 instanced meshes plus the floor and sky; under 30 draw calls and 150,000 triangles; no shadows. Low quality hides 40% of the fragments, windows and stars.
 
 ## Review status
 
-Unit tests pass (`Cinema2BitcrushPreset.test.ts`). Browser review ran three times during tuning (headless Chromium, Metal; every pattern, the five views, a drop with its rupture and respawn, and idle): no module failures, no console errors and zero resource leases afterwards. The last two tweaks (eye emissive and the rupture level) were checked by unit tests only and have not been re-rendered. Not done: human visual acceptance against the reference, a run against real music, production build and release gates, and a mobile or low-tier check. The committed thumbnail is a crop of the idle hero from that pass and is provisional until the owner approves it.
+Unit tests pass (`Cinema2BitcrushPreset.test.ts`). Browser review ran three times during tuning (headless Chromium, Metal; every pattern, the five views, a drop with its rupture and respawn, and idle): no module failures, no console errors and zero resource leases afterwards. The last two tweaks (eye emissive and the rupture level) were checked by unit tests only and have not been re-rendered. The orbits and the arcade city were added later and reviewed in still frames from the same harness. Not done: human visual acceptance against the reference, a run against real music, production build and release gates, and a mobile or low-tier check. The committed thumbnail is a crop of the idle hero from the first pass, predates the arcade city, and is provisional until the owner approves it.

@@ -4,6 +4,7 @@ import {
   BC_BLOCKS, BC_FRAGMENTS, BC_PYLONS, BC_PYLON_TICKS, BC_RAILS, BC_RAIL_DASHES, BC_RAIL_RADII, BC_RAIL_ROLES, BC_RAIL_SPIN, BC_STRIPS, BC_WAVES, BC_WINDOWS,
   BC_WINDOW_CUBES, BC_WINDOW_DASHES, BC_WORLD_CENTRE, BITCRUSH_BLOCKS, BITCRUSH_FRAGMENTS, BITCRUSH_NEUTRALS, BITCRUSH_PYLONS, BITCRUSH_STRIPS, BC_GROUP, bcHash,
 } from './BitcrushDomain'
+import { BitcrushEnvironment } from './BitcrushEnvironment'
 import type { BitcrushPerformance } from './BitcrushPerformance'
 
 const TAU = Math.PI * 2
@@ -36,7 +37,8 @@ function floorTexture(library: Cinema2ThreeLibrary) {
 }
 
 /**
- * BITCRUSH's world: the block idol, the floor rails, pylons and raster strips, the fragment pool and the pressure windows. Every moving family
+ * BITCRUSH's world: the block idol, the floor rails, pylons and raster strips, the fragment pool and the pressure windows, inside the arcade
+ * city of BitcrushEnvironment. Every moving family
  * is one instanced mesh that only rewrites transforms and colors per frame; the whole scene is a few dozen draw calls and nothing is allocated
  * while playing.
  */
@@ -46,6 +48,7 @@ export class BitcrushScene {
   private readonly geometries = new Set<Three.BufferGeometry>()
   private readonly textures: Three.Texture[] = []
   private readonly instanced: Three.InstancedMesh[] = []
+  private readonly environment: BitcrushEnvironment
   private readonly lit: Three.InstancedMesh
   private readonly emissive: Three.InstancedMesh
   private readonly ticks: Three.InstancedMesh
@@ -109,8 +112,8 @@ export class BitcrushScene {
       const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness, metalness, ...extra }); m.name = name; this.materials.add(m); return m
     }
     const basic = (name: string, extra: Three.MeshBasicMaterialParameters = {}) => { const m = new T.MeshBasicMaterial({ color: 0xffffff, ...extra }); m.name = name; this.materials.add(m); return m }
-    const instances = (material: Three.Material, count: number, colored = true) => {
-      const mesh = new T.InstancedMesh(box, material, count)
+    const instances = (material: Three.Material, count: number, colored = true, geometry: Three.BufferGeometry = box) => {
+      const mesh = new T.InstancedMesh(geometry, material, count)
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); mesh.frustumCulled = false
       for (let i = 0; i < count; i++) { mesh.setMatrixAt(i, this.zero); if (colored) mesh.setColorAt(i, this.white) }
       this.instanced.push(mesh); this.root.add(mesh)
@@ -133,7 +136,8 @@ export class BitcrushScene {
     for (const t of [tile.map, tile.mask]) t.repeat.set(360 / tile.metres, 360 / tile.metres)
     const floorGeometry = new T.PlaneGeometry(360, 360).rotateX(-Math.PI / 2); this.geometries.add(floorGeometry)
     const ground = new T.Mesh(floorGeometry, this.floor); ground.name = 'floor'; this.root.add(ground)
-    const radius = 450, domeGeometry = new T.SphereGeometry(radius, 36, 20), domePosition = domeGeometry.getAttribute('position')
+    // Inside the camera's far plane from anywhere on an orbit, so the sky is really drawn.
+    const radius = 205, domeGeometry = new T.SphereGeometry(radius, 36, 20), domePosition = domeGeometry.getAttribute('position')
     const shades = new Float32Array(domePosition.count * 3)
     for (let i = 0; i < domePosition.count; i++) {
       const t = Math.max(0, Math.min(1, domePosition.getY(i) / (radius * 0.55))), shade = 1.45 - 0.75 * t
@@ -162,12 +166,20 @@ export class BitcrushScene {
     this.windowDashes = instances(basic('pressure window frame'), BC_WINDOWS * BC_WINDOW_DASHES); this.windowDashes.name = 'window-frames'
     this.windowCubes = instances(basic('pressure window cubes'), BC_WINDOWS * BC_WINDOW_CUBES); this.windowCubes.name = 'window-cubes'
 
+    this.environment = new BitcrushEnvironment(library, {
+      instances: (name, material, count, geometry) => { const mesh = instances(material, count, true, geometry); mesh.name = name; return mesh },
+      material: (material, name) => { material.name = name; this.materials.add(material); return material },
+      geometry: geometry => { this.geometries.add(geometry); return geometry },
+    })
+
     // ── Lighting: a modest, fixed rig ──────────────────────────────────────
     const add = (light: Three.Light) => { this.root.add(light); this.fills.push({ light, base: light.intensity }) }
     this.hemisphere = new T.HemisphereLight(0x7a56c8, 0x120a28, 0.62); add(this.hemisphere)
     const key = new T.DirectionalLight(0xd9c4ff, 1.5); key.position.set(-8, 24, 30); key.target.position.set(0, 7, 0); this.root.add(key.target); add(key)
     this.fill = new T.DirectionalLight(0xf337a8, 0.85); this.fill.position.set(14, 9, 20); this.fill.target.position.set(0, 6, 0); this.root.add(this.fill.target); add(this.fill)
     this.rim = new T.DirectionalLight(0x34d9f5, 0.28); this.rim.position.set(-12, 10, -14); this.rim.target.position.set(0, 7, 0); this.root.add(this.rim.target); add(this.rim)
+    // Lights the idol's back for the far side of an orbit; it cannot reach the faces seen from the front.
+    const back = new T.DirectionalLight(0x9a6cff, 1.6); back.position.set(9, 16, -28); back.target.position.set(0, 7, 0); this.root.add(back.target); add(back)
     const lantern = (range: number) => { const light = new T.PointLight(0xffffff, 0, range, 2); this.root.add(light); return light }
     this.coreLight = lantern(11); this.coreLight.position.set(0, 4.3, 3.4)
     this.eyeLight = lantern(9); this.eyeLight.position.set(0, 8.6, 4.8)
@@ -309,7 +321,7 @@ export class BitcrushScene {
     this.floor.emissive.copy(this.lineC).lerp(this.corrC, Math.min(1, f.floor * 0.25)).multiplyScalar(floorLevel * (0.4 + 0.35 * gain))
     this.dome.color.copy(this.bgC).multiplyScalar(1 + f.flash * 0.5)
     this.fog.color.copy(this.bgC).multiplyScalar(1.1)
-    this.fog.density = 0.003 + look.haze * 0.034
+    this.fog.density = 0.002 + look.haze * 0.02
 
     // ── Lights ────────────────────────────────────────────────────────────
     this.coreLight.color.copy(this.corrC).lerp(this.coreC, f.mouthHot); this.coreLight.intensity = (f.core * 22 + f.mouthHot * 18) * dimmer * gain
@@ -318,6 +330,8 @@ export class BitcrushScene {
     this.floorLight.intensity = (f.floor * 9 + (f.waveLevel[0]! + f.waveLevel[1]! + f.waveLevel[2]!) * 24 + f.flash * 16) * dimmer * gain
     this.fill.color.copy(this.corrC); this.rim.color.copy(this.signalC); this.hemisphere.color.copy(this.shellC).lerp(this.white, 0.15)
     for (const { light, base } of this.fills) light.intensity = base * (0.55 + 0.45 * look.engage) * (0.7 + 0.4 * look.intensity)
+
+    this.environment.apply(look, quality, dimmer, gain)
 
     for (const mesh of this.instanced) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true }
   }

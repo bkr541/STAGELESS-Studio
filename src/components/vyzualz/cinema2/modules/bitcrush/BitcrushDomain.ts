@@ -47,7 +47,8 @@ const SHOTS = {
   hero: { position: design(6.3, -27, 10.3), target: design(0, 2, 6.6), lens: 40 },
   raster: { position: design(-12.8, -28.2, 6.4), target: design(0, 1.2, 6.4), lens: 40 },
   jaw: { position: design(15.2, -27.2, 7.6), target: design(1, -2.2, 5.8), lens: 37 },
-  corruption: { position: design(12, -36, 20.8), target: design(0, 2, 6.1), lens: 34 },
+  // The 360 degree orbit. It keeps the id of the view it replaced, so settings saved with that view still load.
+  corruption: { position: design(0, -31, 14), target: design(0, -0.5, 6.4), lens: 40 },
   respawn: { position: design(-18.3, -25.1, 13.6), target: design(0.5, 1.2, 6.6), lens: 41 },
 } as const
 export type BitcrushView = keyof typeof SHOTS
@@ -60,7 +61,33 @@ export const BITCRUSH_VIEWS = Object.fromEntries((Object.entries(SHOTS) as [Bitc
   const position = shot.position.map((value, axis) => shot.target[axis]! + (value - shot.target[axis]!) * ratio) as unknown as BitcrushVec
   return [name, { position, target: shot.target, fov: BITCRUSH_HERO_FOV }]
 })) as Record<BitcrushView, { position: BitcrushVec; target: BitcrushVec; fov: number }>
-export const BITCRUSH_CAMERA_BOUNDS = { min: [-32, 1.2, 8], max: [32, 34, 56] } as const
+export const BITCRUSH_CAMERA_BOUNDS = { min: [-36, 1.2, -40], max: [36, 34, 56] } as const
+
+/**
+ * How each view travels around the idol: how far it swings to each side, how far it cranes up and pushes in on the way, and how long one loop
+ * takes at full Camera Motion Intensity. `full` goes all the way round.
+ */
+export const BITCRUSH_ORBITS: Readonly<Record<BitcrushView, { swing: number; rise: number; push: number; seconds: number; full?: boolean }>> = {
+  hero: { swing: 40, rise: 7, push: 0.12, seconds: 14 },
+  raster: { swing: 32, rise: 24, push: 0.06, seconds: 13 },
+  jaw: { swing: 30, rise: 8, push: 0.2, seconds: 12 },
+  corruption: { swing: 0, rise: 7, push: 0.08, seconds: 22, full: true },
+  respawn: { swing: 34, rise: -11, push: 0.1, seconds: 15 },
+}
+const ORBIT_STEPS = 48
+/** One closed loop around the view's target. It starts, and ends, exactly on the view's own shot. */
+export function bitcrushOrbitPoints(view: BitcrushView): { position: BitcrushVec; target: BitcrushVec }[] {
+  const { position, target } = BITCRUSH_VIEWS[view], orbit = BITCRUSH_ORBITS[view]
+  const dx = position[0] - target[0], dy = position[1] - target[1], dz = position[2] - target[2], radius = Math.hypot(dx, dy, dz)
+  const azimuth = Math.atan2(dx, dz), elevation = Math.asin(dy / radius), rad = Math.PI / 180
+  return Array.from({ length: ORBIT_STEPS + 1 }, (_, i) => {
+    const u = i / ORBIT_STEPS, away = (1 - Math.cos(u * Math.PI * 2)) / 2
+    const a = azimuth + (orbit.full ? u * Math.PI * 2 : Math.sin(u * Math.PI * 2) * orbit.swing * rad)
+    const e = elevation + (orbit.full ? Math.sin(u * Math.PI * 4) : away) * orbit.rise * rad
+    const r = radius * (1 - orbit.push * (orbit.full ? Math.abs(Math.sin(u * Math.PI * 2)) : away))
+    return { position: [target[0] + Math.sin(a) * Math.cos(e) * r, target[1] + Math.sin(e) * r, target[2] + Math.cos(a) * Math.cos(e) * r], target }
+  })
+}
 export const BITCRUSH_FOV_RANGE = { min: 20, max: 44 } as const
 
 // ── Small maths ───────────────────────────────────────────────────────────

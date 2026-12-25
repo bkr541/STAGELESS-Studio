@@ -8,7 +8,7 @@ import {
 import { CINEMA2_CINEMATIC_FINISH_EFFECT_TYPE_ID } from '../effects/Cinema2CinematicFinishEffect'
 import { CINEMA2_HDR_BLOOM_EFFECT_TYPE_ID } from '../effects/Cinema2HdrBloomEffect'
 import { CINEMA2_BITCRUSH_MODULE_VERSION } from '../modules/Cinema2BitcrushNativeModule'
-import { BITCRUSH_CAMERA_BOUNDS, BITCRUSH_FOV_RANGE, BITCRUSH_HERO_FOV, BITCRUSH_PALETTE, BITCRUSH_PATTERNS, BITCRUSH_VIEWS, CINEMA2_BITCRUSH_MODULE_TYPE_ID, type BitcrushView } from '../modules/bitcrush/BitcrushDomain'
+import { BITCRUSH_CAMERA_BOUNDS, BITCRUSH_FOV_RANGE, BITCRUSH_HERO_FOV, bitcrushOrbitPoints, BITCRUSH_ORBITS, BITCRUSH_PALETTE, BITCRUSH_PATTERNS, BITCRUSH_VIEWS, CINEMA2_BITCRUSH_MODULE_TYPE_ID, type BitcrushView } from '../modules/bitcrush/BitcrushDomain'
 import { BITCRUSH_MUSICAL_AUTHORING } from '../modules/bitcrush/BitcrushMusicalAuthoring'
 import { CINEMA2_QUALITY_MODE_PARAMETER } from '../parameters/Cinema2PerformanceParameters'
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from './Cinema2AfterhoursPreset'
@@ -42,7 +42,7 @@ const choice = (name: string, label: string, parent: Cinema2DesignParentGroup, g
 
 const CAMERA_VIEWS: readonly { value: BitcrushView; label: string }[] = [
   { value: 'hero', label: 'Hero Front' }, { value: 'raster', label: 'Raster Ascent Low' }, { value: 'jaw', label: 'Jaw Snap Right' },
-  { value: 'corruption', label: 'Total Corruption High' }, { value: 'respawn', label: 'Respawn Left' },
+  { value: 'corruption', label: '360 Orbit' }, { value: 'respawn', label: 'Respawn Left' },
 ]
 
 export const CINEMA2_BITCRUSH_PARAMETERS: readonly Cinema2ParameterManifest[] = [
@@ -53,14 +53,14 @@ export const CINEMA2_BITCRUSH_PARAMETERS: readonly Cinema2ParameterManifest[] = 
   slider('intensity', 'Master Intensity', 'master-controls', 'Playback', 3, 0.85, 0, 1, 'Brightness of the eyes, core, rails, fragments, windows and the light they throw.'),
   slider('motion', 'Motion Amount', 'master-controls', 'Playback', 4, 0.65, 0, 1, 'How far each pattern moves the idol and its fragments. Zero holds the assembled idol.'),
   slider('reactivity', 'Music Reactivity', 'master-controls', 'Playback', 5, 0.8, 0, 1, 'Strength of band, rhythm and structural responses, including every attack.'),
-  toggle('camera-motion', 'Camera Motion', 'master-controls', 'Camera', 6, true, 'Allow the camera to drift, sway with the beat and push on builds and drops. Off holds the chosen view exactly.'),
-  { ...slider('camera-motion-intensity', 'Camera Motion Intensity', 'master-controls', 'Camera', 7, 0.45, 0, 1, 'How much the camera moves while Camera Motion is on.'), visibleWhen: [{ kind: 'parameter-equals', parameterId: id('camera-motion'), value: true }] },
+  toggle('camera-motion', 'Camera Motion', 'master-controls', 'Camera', 6, true, 'Allow the camera to orbit the idol, sway with the beat and push on builds and drops. Off holds the chosen view exactly.'),
+  { ...slider('camera-motion-intensity', 'Camera Motion Intensity', 'master-controls', 'Camera', 7, 0.45, 0, 1, 'How fast the camera orbits and how much it sways while Camera Motion is on.'), visibleWhen: [{ kind: 'parameter-equals', parameterId: id('camera-motion'), value: true }] },
   // Design > Pattern and Camera
   choice('pattern', 'Pattern', 'design', 'Pattern', 1, 'raster-ascent', BITCRUSH_PATTERNS, 'Which program the idol, its rows and its world run.'),
   toggle('pattern-change', 'Pattern Change', 'design', 'Pattern', 2, false, 'Advance only on a fresh shared musical event.'),
   { ...choice('trigger', 'Trigger', 'design', 'Pattern', 3, 'bar4', CINEMA2_AFTERHOURS_TRIGGER_OPTIONS, 'Shared event for advancing patterns.'), visibleWhen: [{ kind: 'parameter-equals', parameterId: id('pattern-change'), value: true }] },
   {
-    ...choice('camera-view', 'Camera View', 'design', 'Camera', 1, 'hero', CAMERA_VIEWS, 'Five authored views of the idol: the hero front, and the shot made for each of the four actions.'),
+    ...choice('camera-view', 'Camera View', 'design', 'Camera', 1, 'hero', CAMERA_VIEWS, 'Five orbiting views of the idol: four that swing around one side of it, and a full 360 degree orbit.'),
     metadata: cinema2CameraViewMetadata({ calm: ['hero', 'respawn', 'raster'], driving: ['raster', 'jaw', 'hero'], tense: ['jaw', 'corruption', 'raster'], peak: ['corruption', 'jaw', 'hero'] }),
   },
   // Design > Raster
@@ -149,20 +149,19 @@ const rules: readonly Cinema2ChoreographyRuleManifest[] = [
   ...cameraRules,
 ]
 
-/** A held view that drifts a few centimetres toward its subject and back. */
-const held = (view: BitcrushView) => {
-  const { position, target, fov } = BITCRUSH_VIEWS[view]
-  const at = (k: number) => ({ position: vec3(position[0] + (target[0] - position[0]) * k, position[1] + (target[1] - position[1]) * k, position[2] + (target[2] - position[2]) * k), target: vec3(target[0], target[1], target[2]), fovDegrees: fov })
-  return { kind: 'path' as const, durationSeconds: 24, loop: true, points: [at(0), at(0.012), at(0)] }
-}
+/** A view's loop around the idol. Camera Motion Intensity sets how fast it travels. */
+const orbit = (view: BitcrushView) => ({
+  kind: 'path' as const, durationSeconds: BITCRUSH_ORBITS[view].seconds, loop: true,
+  points: bitcrushOrbitPoints(view).map(({ position, target }) => ({ position: vec3(...position), target: vec3(...target), fovDegrees: BITCRUSH_VIEWS[view].fov })),
+})
 
 const camera: Cinema2CameraManifest = {
   id: CINEMA2_BITCRUSH_CAMERA_ID, label: 'Hero Front', projection: 'perspective', fovDegrees: BITCRUSH_HERO_FOV, minAspect: 16 / 9, near: 0.15, far: 250,
   transform: { position: vec3(...BITCRUSH_VIEWS.hero.position) }, target: vec3(...BITCRUSH_VIEWS.hero.target), rig: { kind: 'static' },
-  rigVariants: { hero: held('hero'), raster: held('raster'), jaw: held('jaw'), corruption: held('corruption'), respawn: held('respawn') },
+  rigVariants: { hero: orbit('hero'), raster: orbit('raster'), jaw: orbit('jaw'), corruption: orbit('corruption'), respawn: orbit('respawn') },
   smoothingMs: 240,
   motion: cinema2CinematicMotion('gentle', { overrides: { tempo: { referenceBpm: 128, flightSpeed: false, weave: 0.06, bob: 0.02, roll: 0.08, fov: 0.35, punch: 1 } } }),
-  controls: { rigMode: ref('camera-view'), motionEnabled: ref('camera-motion'), motionAmount: ref('camera-motion-intensity'), tempoSync: ref('bpm-sync'), fovDegrees: ref('fov') },
+  controls: { rigMode: ref('camera-view'), motionEnabled: ref('camera-motion'), motionAmount: ref('camera-motion-intensity'), motionSpeed: ref('camera-motion-intensity'), tempoSync: ref('bpm-sync'), fovDegrees: ref('fov') },
   safety: { minPosition: vec3(...BITCRUSH_CAMERA_BOUNDS.min), maxPosition: vec3(...BITCRUSH_CAMERA_BOUNDS.max), maxTargetOffset: vec3(1, 1, 1), minFovDegrees: BITCRUSH_FOV_RANGE.min - 2, maxFovDegrees: BITCRUSH_FOV_RANGE.max + 2 },
 }
 

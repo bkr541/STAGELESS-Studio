@@ -110,6 +110,8 @@ describe('Camera View chosen by Auto Performance', () => {
     // Auto Performance off: the saved view stands even through a drop.
     for (let i = 0; i < 20; i++) runtime.update(frame(mood('peak', i === 10 ? { id: 'off', kind: 'drop' } : null)))
     expect(runtime.getCameraViewChoice()).toMatchObject({ automatic: false, view: state.getValue(rigModeId as never) })
+    // BITCRUSH's views orbit; slow that to a crawl so only the change of view moves the camera here.
+    if (_name === 'BITCRUSH') state.setPersistentValue('bitcrush-camera-motion-intensity' as never, 0.01)
     state.setPersistentValue(autoId, true)
     for (let i = 0; i < 20; i++) runtime.update(frame(mood('driving')))
     const saved = String(state.getValue(rigModeId as never)), before = position()
