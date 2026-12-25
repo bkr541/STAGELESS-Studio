@@ -538,6 +538,44 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
+    "id": "cinema2-arc-angel-orb-of-chi",
+    "kind": "model",
+    "compression": "none",
+    "license": "CC-BY-4.0",
+    "attribution": "orb of Chi by themighty808 (https://sketchfab.com/themighty808), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Source: https://sketchfab.com/3d-models/orb-of-chi-5b9b6b38c601459e95b24184d68e3255. Adapted in STAGELESS Studio: scaled, instanced, animated and light intensity adjusted.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/arc-angel/orb-of-chi.glb",
+        "bytes": 100544,
+        "triangles": 2440
+      }
+    },
+    "gpuBytes": {
+      "high": 86784,
+      "medium": 86784,
+      "low": 86784
+    }
+  },
+  {
+    "id": "cinema2-arc-angel-time-orb",
+    "kind": "model",
+    "compression": "none",
+    "license": "CC-BY-4.0",
+    "attribution": "Time Orb by murilojones (https://sketchfab.com/murilojones), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Source: https://sketchfab.com/3d-models/time-orb-4a5c39889f0e4328b233e94d47b4a929. Adapted in STAGELESS Studio: scaled, instanced, animated and light intensity adjusted.",
+    "files": {
+      "high": {
+        "url": "/cinema2/models/arc-angel/time-orb.glb",
+        "bytes": 1867200,
+        "triangles": 3360
+      }
+    },
+    "gpuBytes": {
+      "high": 22500276,
+      "medium": 22500276,
+      "low": 22500276
+    }
+  },
+  {
     "id": "cinema2-arc-angel-wings",
     "kind": "model",
     "compression": "none",

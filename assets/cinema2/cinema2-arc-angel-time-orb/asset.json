@@ -1,0 +1,11 @@
+{
+  "id": "cinema2-arc-angel-time-orb",
+  "kind": "model",
+  "compression": "none",
+  "license": "CC-BY-4.0",
+  "attribution": "Time Orb by murilojones (https://sketchfab.com/murilojones), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Source: https://sketchfab.com/3d-models/time-orb-4a5c39889f0e4328b233e94d47b4a929. Adapted in STAGELESS Studio: scaled, instanced, animated and light intensity adjusted.",
+  "origin": "Owner-supplied Downloads/orb/time_orb.glb, SHA-256 941493dd9faaf2f9b5dd2e1ee733b95201a11027871cfaaac8a5a3035a3616ed. Original bytes retained as runtime input.",
+  "files": {
+    "high": "public/cinema2/models/arc-angel/time-orb.glb"
+  }
+}

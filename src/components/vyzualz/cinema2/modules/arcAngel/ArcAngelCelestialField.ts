@@ -3,6 +3,9 @@ import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import type { ArcAngelPerformance } from './ArcAngelPerformance'
 import { clamp01 } from './ArcAngelDomain'
 import { blendArcAngelStage } from './ArcAngelPatterns'
+import { arcAngelFlight, arcAngelSpin } from './ArcAngelFlight'
+import { arcAngelCrystalRim } from './ArcAngelCrystal'
+import type { ArcAngelChiOrbs } from './ArcAngelOrbs'
 
 type Shape = 'tetrahedron' | 'diamond' | 'orb'
 type Item = { shape: Shape; position: Three.Vector3; size: number; dim: number; blend: number; seed: number; index: number }
@@ -23,6 +26,7 @@ function layout(T: Cinema2ThreeLibrary['THREE']): Item[] {
     { xs: [-4, 1.5], ys: [.8], z: -11, depth: .8, size: [.45, .8] },
     { xs: [-10, -3.5, 4, 10.5], ys: [-7, 7.8], z: .9, depth: 1.3, size: [.26, .5] },
     { xs: [-9.6, 9.6], ys: [-4.6, .6, 6], z: 3.3, depth: .5, size: [.24, .36] },
+    { xs: [-13, -11, 11, 13], ys: [-3.5, 1.5, 6.5], z: 2.6, depth: .8, size: [.3, .55] },
   ] as const
   const items: Item[] = []
   let cell = 0
@@ -48,6 +52,7 @@ export class ArcAngelCelestialField {
   private readonly frameMaterial: Three.MeshStandardMaterial
   private readonly coreMaterial: Three.MeshBasicMaterial
   private readonly object: Three.Object3D
+  private readonly axis: Three.Vector3
   private readonly matrix: Three.Matrix4
   private readonly color: Three.Color
 
@@ -55,7 +60,7 @@ export class ArcAngelCelestialField {
     beam: Three.BufferGeometry; orb: Three.BufferGeometry; edges: Readonly<Record<'tetrahedron' | 'diamond', readonly (readonly [Three.Vector3, Three.Vector3])[]>>
   }, material: <M extends Three.Material>(m: M) => M) {
     const T = lib.THREE
-    this.items = layout(T); this.object = new T.Object3D(); this.matrix = new T.Matrix4(); this.color = new T.Color()
+    this.items = layout(T); this.object = new T.Object3D(); this.axis = new T.Vector3(); this.matrix = new T.Matrix4(); this.color = new T.Color()
     const root = new T.Group(); root.name = 'arc-angel-celestial-field'; parent.add(root)
     this.frameMaterial = material(new T.MeshStandardMaterial({ metalness: .45, roughness: .3 }))
     this.coreMaterial = material(new T.MeshBasicMaterial())
@@ -77,14 +82,15 @@ export class ArcAngelCelestialField {
     }
     const orbCount = this.items.filter(item => item.shape === 'orb').length
     for (const cool of [false, true]) {
-      const surface = material(new T.MeshStandardMaterial({ flatShading: true, vertexColors: true, metalness: .25, roughness: .46 }))
-      this.orbs.push({ mesh: instanced(cool ? 'orbs-cool' : 'orbs-warm', shapes.orb, surface, orbCount), material: surface, cool })
+      // See-through crystal, so the energy inside shows.
+      const surface = arcAngelCrystalRim(material(new T.MeshStandardMaterial({ flatShading: true, vertexColors: true, metalness: .25, roughness: .46, transparent: true, opacity: .42, depthWrite: false })))
+      this.orbs.push({ mesh: Object.assign(instanced(cool ? 'orbs-cool' : 'orbs-warm', shapes.orb, surface, orbCount), { renderOrder: 3 }), material: surface, cool })
     }
   }
 
   get count() { return this.items.length }
 
-  apply(p: ArcAngelPerformance, gain: number, quality: string, warm: Three.Color, cool: Three.Color) {
+  apply(p: ArcAngelPerformance, gain: number, quality: string, warm: Three.Color, cool: Three.Color, orbs: ArcAngelChiOrbs | null) {
     const n = (key: string, fallback: number) => p.n(key, fallback), phase = p.phase, time = p.ambient ?? phase
     const response = (key: string) => p.response[key] ?? 0
     const motion = p.safety * n('movement', .95), float = motion * n('platform-movement', .6), spin = motion * n('fixture-movement', .7)
@@ -99,16 +105,13 @@ export class ArcAngelCelestialField {
     for (const item of this.items) {
       // Low quality keeps every other object, so all depth layers stay populated.
       if (quality === 'low' && item.index % 2) continue
-      const { seed, index } = item, speed = .09 + .013 * (index % 7), side = index % 2 ? -1 : 1
-      this.object.position.set(
-        item.position.x + float * .9 * Math.sin(time * speed + seed),
-        item.position.y + float * .7 * Math.sin(time * speed * 1.31 + seed * 1.9),
-        item.position.z + float * .8 * Math.sin(time * speed * .83 + seed * .6))
-      const tumble = time * (.16 + .05 * (index % 4))
-      this.object.rotation.set(.12 + seed + spin * tumble * side * .9, seed * 1.7 + spin * tumble * 1.25, seed * .4 + spin * tumble * .55)
+      const { seed, index } = item
+      arcAngelFlight(this.object.position, item.position, seed, index, time, float)
+      arcAngelSpin(this.object, this.axis, seed, index, time, spin)
       this.object.scale.setScalar(item.size * (.65 + .5 * formation)); this.object.updateMatrix()
       const level = .75 + .6 * blendArcAngelStage(p.weights, phase, index * 2, index % 4).fragment + (index % 2 ? high : bass) + hit
       glow += level
+      orbs?.add(this.object.position, this.object.scale.x * (item.shape === 'orb' ? .6 : .46), seed)
       if (item.shape === 'orb') {
         place(this.orbs[item.blend > .5 ? 1 : 0]!.mesh, this.object.matrix, this.color.setScalar(item.dim))
         continue

@@ -135,6 +135,20 @@
       "origin": "Owner-supplied Downloads/ARC ANGEL/female_2500__base_mesh.glb, SHA-256 32c950dd7a153cb4e9384cf0f446cc17ca3f970534c9492c20cec5906b2dc373. Original bytes retained as canonical runtime input; existing sculptural material replaces source material. Other supplied body/wings used for inspection only."
     },
     {
+      "id": "cinema2-arc-angel-orb-of-chi",
+      "kind": "model",
+      "license": "CC-BY-4.0",
+      "attribution": "orb of Chi by themighty808 (https://sketchfab.com/themighty808), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Source: https://sketchfab.com/3d-models/orb-of-chi-5b9b6b38c601459e95b24184d68e3255. Adapted in STAGELESS Studio: scaled, instanced, animated and light intensity adjusted.",
+      "origin": "Owner-supplied Downloads/orb/orb_of_chi.glb, SHA-256 4eb532f5b489a916f84725d254a706ba31453960fc2e0eaf0d562b43cbe2f938. Original bytes retained as runtime input."
+    },
+    {
+      "id": "cinema2-arc-angel-time-orb",
+      "kind": "model",
+      "license": "CC-BY-4.0",
+      "attribution": "Time Orb by murilojones (https://sketchfab.com/murilojones), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Source: https://sketchfab.com/3d-models/time-orb-4a5c39889f0e4328b233e94d47b4a929. Adapted in STAGELESS Studio: scaled, instanced, animated and light intensity adjusted.",
+      "origin": "Owner-supplied Downloads/orb/time_orb.glb, SHA-256 941493dd9faaf2f9b5dd2e1ee733b95201a11027871cfaaac8a5a3035a3616ed. Original bytes retained as runtime input."
+    },
+    {
       "id": "cinema2-arc-angel-wings",
       "kind": "model",
       "license": "Sketchfab-Standard",

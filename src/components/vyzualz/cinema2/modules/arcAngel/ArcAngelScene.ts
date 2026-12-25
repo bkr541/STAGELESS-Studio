@@ -1,7 +1,7 @@
 import type * as Three from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import { ArcAngelSculpture } from './ArcAngelSculpture'
-import { ArcAngelCelestialGeometry } from './ArcAngelCelestialGeometry'
+import { ArcAngelCelestialGeometry, type ArcAngelOrbModels } from './ArcAngelCelestialGeometry'
 import { blendArcAngelPose, clamp01 } from './ArcAngelDomain'
 import { blendArcAngelStage } from './ArcAngelPatterns'
 import type { ArcAngelPerformance } from './ArcAngelPerformance'
@@ -27,7 +27,7 @@ export class ArcAngelScene {
   private lastEpoch=-1;private lastPhase=NaN;private historyCount=0
   private disposed=false
 
-  constructor(private readonly lib:Cinema2ThreeLibrary,private readonly root:Three.Object3D,bodySource?:Three.Object3D,wingSource?:Three.Object3D) {
+  constructor(private readonly lib:Cinema2ThreeLibrary,private readonly root:Three.Object3D,bodySource?:Three.Object3D,wingSource?:Three.Object3D,orbModels?:ArcAngelOrbModels) {
     const T=lib.THREE;this.position=new T.Vector3();this.sculpture=new ArcAngelSculpture(lib,root,bodySource,wingSource)
     this.sky=this.mat(new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{background:{value:new T.Color()},warm:{value:new T.Color()},cool:{value:new T.Color()},beamWidth:{value:.55},celestial:{value:0},sweep:{value:0}},vertexShader:'varying vec3 skyPosition; void main(){skyPosition=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
       varying vec3 skyPosition; uniform vec3 background,warm,cool; uniform float beamWidth,celestial,sweep;
@@ -51,7 +51,7 @@ export class ArcAngelScene {
         #include <colorspace_fragment>
       }`}))
     const sky=new T.Mesh(this.geo(new T.SphereGeometry(42,32,16)),this.sky);sky.name='arc-angel-open-atmosphere';sky.renderOrder=-100;root.add(sky)
-    this.celestial=new ArcAngelCelestialGeometry(lib,root)
+    this.celestial=new ArcAngelCelestialGeometry(lib,root,orbModels)
     const waveGeometry=this.geo(new T.TorusGeometry(1,.008,5,160))
     for(let i=0;i<2;i++){const wave=new T.Mesh(waveGeometry,this.mat(new T.MeshBasicMaterial({color:0xf2d1ae,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending})));wave.position.set(0,.1,-1.3-i*.3);root.add(wave);this.ripples.push(wave)}
     const particles=this.geo(new T.BufferGeometry());particles.setAttribute('position',new T.BufferAttribute(this.particlePositions,3).setUsage(T.DynamicDrawUsage));this.particles=new T.Points(particles,this.mat(new T.PointsMaterial({color:0xe6e9df,size:.016,transparent:true,opacity:.35,depthWrite:false,blending:T.AdditiveBlending})));this.particles.frustumCulled=false;root.add(this.particles)

@@ -4,10 +4,16 @@ import type { ArcAngelPerformance } from './ArcAngelPerformance'
 import { clamp01 } from './ArcAngelDomain'
 import { blendArcAngelStage } from './ArcAngelPatterns'
 import { ArcAngelCelestialField } from './ArcAngelCelestialField'
+import { arcAngelCrystalRim } from './ArcAngelCrystal'
+import { ArcAngelChiOrbs, ArcAngelTimeOrbs } from './ArcAngelOrbs'
+import { arcAngelFlight, arcAngelSpin } from './ArcAngelFlight'
 
 type ColoredInstances = { mesh: Three.InstancedMesh; blends: number[] }
 type Satellite = { root: Three.Group; base: Three.Vector3; size: number; frame?: Three.MeshStandardMaterial; core?: Three.MeshBasicMaterial; colors?: ColoredInstances[]; orb?: Three.MeshStandardMaterial }
 const TAU = Math.PI * 2
+
+/** The owner-supplied orb models: Orb of Chi rides inside the artifacts, Time Orb flies on its own. */
+export type ArcAngelOrbModels = { chi?: Three.Object3D; time?: Three.Object3D }
 
 /** Reference-built solid geometry. All motion follows the existing performance clock and permissions. */
 export class ArcAngelCelestialGeometry {
@@ -17,6 +23,9 @@ export class ArcAngelCelestialGeometry {
   private readonly materials = new Set<Three.Material>()
   private readonly satellites: Satellite[] = []
   private readonly field: ArcAngelCelestialField
+  private readonly orbs: ArcAngelChiOrbs | null
+  private readonly timeOrbs: ArcAngelTimeOrbs | null
+  private readonly axis: Three.Vector3
   private readonly wires: Three.MeshBasicMaterial[] = []
   private readonly arcs: { root: Three.Mesh; material: Three.MeshBasicMaterial; cool: boolean; angle: number }[] = []
   private readonly diagramLines: ColoredInstances
@@ -28,9 +37,9 @@ export class ArcAngelCelestialGeometry {
   private readonly color: Three.Color
   private disposed = false
 
-  constructor(private readonly lib: Cinema2ThreeLibrary, parent: Three.Object3D) {
+  constructor(private readonly lib: Cinema2ThreeLibrary, parent: Three.Object3D, models: ArcAngelOrbModels = {}) {
     const T = lib.THREE
-    this.warm = new T.Color(); this.cool = new T.Color(); this.color = new T.Color()
+    this.warm = new T.Color(); this.cool = new T.Color(); this.color = new T.Color(); this.axis = new T.Vector3()
     this.root = new T.Group(); this.root.name = 'arc-angel-celestial-geometry'; parent.add(this.root)
     this.diagram = new T.Group(); this.diagram.name = 'arc-angel-celestial-diagram'; this.diagram.position.set(0, .55, -2.4); this.root.add(this.diagram)
     for (const [index, radius] of [4.6, 5.15, 5.55].entries()) {
@@ -76,20 +85,20 @@ export class ArcAngelCelestialGeometry {
     for (let i = 0; i < positions.count; i++) { const tone = .62 + .38 * ((Math.floor(i / 3) * 7 % 19) / 18); colors.set([tone, tone, tone], i * 3) }
     orbGeometry.setAttribute('color', new T.BufferAttribute(colors, 3))
     const specs = [
-      { shape: 'tetrahedron', x: -6, y: -.7, z: -.8, size: .95 },
-      { shape: 'tetrahedron', x: 6.8, y: -2.6, z: -1, size: 1.05 },
-      { shape: 'diamond', x: -5.7, y: -2.8, z: -.7, size: .62 },
-      { shape: 'diamond', x: 6.9, y: 1.05, z: -1.2, size: .77 },
-      { shape: 'orb', x: -6, y: 1.65, z: -1, size: .3 },
-      { shape: 'orb', x: 5.75, y: -.65, z: -.8, size: .28 },
-      { shape: 'orb', x: 4.8, y: -3.3, z: -.7, size: .48 },
+      { shape: 'tetrahedron', x: -6.6, y: -2.6, z: -.6, size: .95 },
+      { shape: 'tetrahedron', x: 7.2, y: -3.2, z: -.8, size: 1.05 },
+      { shape: 'diamond', x: -4.8, y: -4.2, z: -.2, size: .62 },
+      { shape: 'diamond', x: 10.4, y: 1.6, z: -4, size: .77 },
+      { shape: 'orb', x: -10.6, y: 2.4, z: -4, size: .42 },
+      { shape: 'orb', x: 5.2, y: -2.4, z: .2, size: .36 },
+      { shape: 'orb', x: 4.2, y: -4.6, z: -.4, size: .48 },
     ]
     for (const [index, spec] of specs.entries()) {
       const root = new T.Group(); root.name = `arc-angel-celestial-${spec.shape}-${index}`; root.position.set(spec.x, spec.y, spec.z); root.scale.setScalar(spec.size); this.root.add(root)
       const satellite: Satellite = { root, base: root.position.clone(), size: spec.size }
       if (spec.shape === 'orb') {
-        satellite.orb = this.mat(new T.MeshStandardMaterial({ flatShading: true, vertexColors: true, metalness: .25, roughness: .46 }))
-        const mesh = new T.Mesh(orbGeometry, satellite.orb); mesh.castShadow = true; mesh.receiveShadow = true; root.add(mesh)
+        satellite.orb = arcAngelCrystalRim(this.mat(new T.MeshStandardMaterial({ flatShading: true, vertexColors: true, metalness: .25, roughness: .46, transparent: true, opacity: .42, depthWrite: false })))
+        const mesh = new T.Mesh(orbGeometry, satellite.orb); mesh.receiveShadow = true; mesh.renderOrder = 3; root.add(mesh)
       } else {
         satellite.frame = this.mat(new T.MeshStandardMaterial({ metalness: .45, roughness: .3 }))
         satellite.core = this.mat(new T.MeshBasicMaterial())
@@ -111,6 +120,9 @@ export class ArcAngelCelestialGeometry {
     this.field = new ArcAngelCelestialField(lib, this.root, {
       beam: this.geo(new T.CylinderGeometry(.038, .038, 1, 5)), orb: orbGeometry, edges: { tetrahedron: edgePairs(tetra), diamond: edgePairs(diamond) },
     }, material => this.mat(material))
+    const geometry = <G extends Three.BufferGeometry>(g: G) => this.geo(g), material = <M extends Three.Material>(m: M) => this.mat(m)
+    this.orbs = models.chi ? new ArcAngelChiOrbs(lib, this.root, specs.length + this.field.count, models.chi, geometry, material) : null
+    this.timeOrbs = models.time ? new ArcAngelTimeOrbs(lib, this.root, models.time, geometry, material) : null
   }
   private geo<G extends Three.BufferGeometry>(g: G): G { this.geometry.add(g); return g }
   private mat<M extends Three.Material>(m: M): M { this.materials.add(m); return m }
@@ -179,18 +191,15 @@ export class ArcAngelCelestialGeometry {
     if (this.nodes.mesh.instanceColor) this.nodes.mesh.instanceColor.needsUpdate = true
     this.glow.left = leftCount ? left / leftCount : 0; this.glow.right = rightCount ? right / rightCount : 0
     // The satellites carry their own motion: each floats on an orbit of its own and tumbles on all three axes at its own rate.
-    const float = motion * n('platform-movement', .6), tumbleAmount = motion * n('fixture-movement', .7)
-    this.field.apply(p, gain, quality, this.warm, this.cool)
+    const float = motion * n('platform-movement', .6), turning = motion * n('fixture-movement', .7)
+    this.orbs?.begin()
+    this.field.apply(p, gain, quality, this.warm, this.cool, this.orbs)
     for (const [index, satellite] of this.satellites.entries()) {
-      const seed = index * 1.713, speed = .12 + .037 * index
+      const seed = index * 1.713
       satellite.root.visible = n('fragment-formation', .7) > 0
       satellite.root.scale.setScalar(satellite.size * (.65 + .5 * n('fragment-formation', .7)))
-      satellite.root.position.set(
-        satellite.base.x + float * (.75 + .1 * index) * Math.sin(time * speed + seed),
-        satellite.base.y + float * (.5 + .08 * (index % 3)) * Math.sin(time * (speed * 1.31) + seed * 1.9) + float * .12 * Math.sin(phase * .25 + index),
-        satellite.base.z + float * .8 * Math.sin(time * (speed * .83) + seed * .6))
-      const tumble = time * (.22 + .07 * (index % 4)) + phase * .02
-      satellite.root.rotation.set(.12 + tumbleAmount * tumble * (index % 2 ? -1 : 1) * .9, (index === 0 ? .3 : index === 1 ? -.6 : Math.PI / 4) + tumbleAmount * tumble * 1.25, (index < 2 ? -.2 + index * .7 : .08) + tumbleAmount * tumble * .55 * (index % 3 === 0 ? -1 : 1))
+      arcAngelFlight(satellite.root.position, satellite.base, seed, index, time, float)
+      arcAngelSpin(satellite.root, this.axis, seed, index, time, turning)
       const level = .75 + .6 * blendArcAngelStage(p.weights, phase, index * 2, index % 4).fragment + (index % 2 ? band.high : band.bass) + hit
       if (satellite.frame && satellite.core && satellite.colors) {
         satellite.colors.forEach(instances => this.palette(instances))
@@ -199,14 +208,18 @@ export class ArcAngelCelestialGeometry {
         satellite.core.color.setScalar(gain * n('platform-lighting', .8) * (5 + cue.fragment * .6 + hit) * level)
         satellite.colors[1]!.mesh.visible = n('platform-lighting', .8) > 0
       }
+      this.orbs?.add(satellite.root.position, satellite.root.scale.x * (satellite.orb ? .6 : .46), seed)
       if (satellite.orb) {
         const body = p.color('body'); satellite.orb.color.setRGB(body[0]!, body[1]!, body[2]!, this.lib.THREE.SRGBColorSpace)
         // The faceted orbs glow from within in step with the diagram instead of staying dull grey.
         satellite.orb.emissive.copy(index % 2 ? this.cool : this.warm).multiplyScalar(gain * n('platform-lighting', .8) * (level - .6) * .22)
       }
     }
+    const formation = n('fragment-formation', .7), brightness = gain / .75 * (.4 + .75 * n('platform-lighting', .8)) * (1 + .6 * hit + .25 * band.high)
+    this.orbs?.end(formation > 0 && n('platform-lighting', .8) > 0, time, brightness)
+    this.timeOrbs?.apply({ time, travel: float, spin: turning, visible: formation > 0, size: .65 + .5 * formation, brightness, quality })
   }
-  inspect() { return { ringCount: 3, celestialSatellites: 7, celestialTetrahedra: 2, celestialDiamondCages: 2, celestialOrbs: 3, celestialFieldObjects: this.field.count, celestialDiagramNodes: this.nodes.mesh.count, celestialDiagramSegments: this.diagramLines.mesh.count } }
+  inspect() { return { ringCount: 3, celestialSatellites: 7, celestialTetrahedra: 2, celestialDiamondCages: 2, celestialOrbs: 3, celestialFieldObjects: this.field.count, celestialTimeOrbs: this.timeOrbs?.count ?? 0, celestialDiagramNodes: this.nodes.mesh.count, celestialDiagramSegments: this.diagramLines.mesh.count } }
   dispose() {
     if (this.disposed) return
     this.disposed = true

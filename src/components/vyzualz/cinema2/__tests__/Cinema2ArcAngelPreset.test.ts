@@ -99,7 +99,7 @@ describe('ARC ANGEL native authoring', () => {
   it('ships a registered supplied body with original scene geometry and no private/development route', () => {
     expect(manifest.modules![0]!.config).toEqual({ geometry: 'original-automaton' })
     const native = readFileSync('src/components/vyzualz/cinema2/modules/Cinema2ArcAngelNativeModule.ts', 'utf8')
-    expect(native).toContain("bodyAssetId='cinema2-arc-angel-body'")
+    for (const id of ['body', 'wings', 'orb-of-chi', 'time-orb']) expect(native).toContain(`'cinema2-arc-angel-${id}'`)
     expect(native).not.toMatch(/cloneCinema2AssetScene|__stageless_arc_angel|import\.meta\.env\.DEV/)
     expect(readFileSync('vite.config.ts', 'utf8')).not.toContain('arcAngelPreviewPlugin')
     expect(manifest.parameters!.find(p => p.id === 'arc-angel-wing-spread')).toMatchObject({ min: 0, max: 1, defaultValue: .82 })
