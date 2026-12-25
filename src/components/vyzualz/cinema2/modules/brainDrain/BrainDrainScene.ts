@@ -4,7 +4,7 @@ import { brainDrainBody, BrainDrainBodySmoother } from './BrainDrainChoreography
 import { createBrainDrainChamber } from './BrainDrainChamber'
 import { createBrainDrainHandTurner, curlBrainDrainClaw } from './BrainDrainHands'
 import { createBrainDrainReactor } from './BrainDrainReactor'
-import { blendBrainDrainPose, BRAIN_DRAIN_PALETTE, clamp01 } from './BrainDrainDomain'
+import { blendBrainDrainPose, BRAIN_DRAIN_HERO_LIFT, BRAIN_DRAIN_HERO_SIZE, BRAIN_DRAIN_PALETTE, clamp01 } from './BrainDrainDomain'
 import { brainDrainHoseRoute, brainDrainHoseRadius, brainDrainHoseCoreRadius } from './BrainDrainHoses'
 import { smoothBrainDrainSurfaceNormals } from './BrainDrainSurface'
 import type { BrainDrainPerformance } from './BrainDrainPerformance'
@@ -21,7 +21,7 @@ export class BrainDrainScene {
  private readonly packets:Three.InstancedMesh<Three.SphereGeometry,Three.MeshBasicMaterial>
  private readonly coreLight:Three.PointLight;private readonly headLight:Three.PointLight
  private readonly chamber:ReturnType<typeof createBrainDrainChamber>;private lastAmbient=0
- private readonly surface:{titanium:{value:Three.Color};gunmetal:{value:Three.Color};void:{value:Three.Color};polish:{value:number};eyes:{value:Three.Color};iris:{value:Three.Color}}
+ private readonly surface:{titanium:{value:Three.Color};gunmetal:{value:Three.Color};void:{value:Three.Color};rim:{value:Three.Color};polish:{value:number};eyes:{value:Three.Color};iris:{value:Three.Color}}
  private readonly dummy:Three.Object3D;private readonly point:Three.Vector3;private readonly tangent:Three.Vector3;private readonly normal:Three.Vector3;private readonly binormal:Three.Vector3;private readonly up:Three.Vector3;private readonly color:Three.Color
  private readonly previousTangent:Three.Vector3;private readonly transportRotation:Three.Quaternion
  private disposed=false;private count=10;private riggedMeshes=0
@@ -30,15 +30,15 @@ export class BrainDrainScene {
  constructor(private readonly lib:Cinema2ThreeLibrary,private readonly root:Three.Object3D,model:Three.Object3D,chamberModel:Three.Object3D){
   // The prepared android already faces +Z, toward the preset camera.
   const T=lib.THREE;this.hero=new T.Group();this.hero.name='brain-drain-android';root.add(this.hero);this.hero.add(model);model.scale.setScalar(3.3);model.rotation.y=0
-  this.dummy=new T.Object3D();this.point=new T.Vector3();this.tangent=new T.Vector3();this.normal=new T.Vector3();this.binormal=new T.Vector3();this.up=new T.Vector3(0,0,1);this.color=new T.Color();this.previousTangent=new T.Vector3();this.transportRotation=new T.Quaternion();this.surface={titanium:{value:new T.Color()},gunmetal:{value:new T.Color()},void:{value:new T.Color()},polish:{value:.20},eyes:{value:new T.Color()},iris:{value:new T.Color()}}
+  this.dummy=new T.Object3D();this.point=new T.Vector3();this.tangent=new T.Vector3();this.normal=new T.Vector3();this.binormal=new T.Vector3();this.up=new T.Vector3(0,0,1);this.color=new T.Color();this.previousTangent=new T.Vector3();this.transportRotation=new T.Quaternion();this.surface={titanium:{value:new T.Color()},gunmetal:{value:new T.Color()},void:{value:new T.Color()},rim:{value:new T.Color()},polish:{value:.20},eyes:{value:new T.Color()},iris:{value:new T.Color()}}
   model.traverse(o=>{if(o.name.startsWith('drain-'))this.bones.set(o.name,o);const mesh=o as Three.Mesh;if(!mesh.isMesh)return;mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false
    // The source color texture supplies a spatial surface mask and retained wear detail.
    // It does not tint all armor and joints with the same green diffuse treatment.
    const clone=(m:Three.Material)=>{const source=m as Three.MeshStandardMaterial;const material=this.mat(new T.MeshPhysicalMaterial({map:source.map,aoMap:source.aoMap,color:0xffffff,metalness:.94,roughness:.20,clearcoat:.12,clearcoatRoughness:.18}));
     material.onBeforeCompile=shader=>{
-     Object.assign(shader.uniforms,{uBrainTitanium:this.surface.titanium,uBrainGunmetal:this.surface.gunmetal,uBrainVoid:this.surface.void,uBrainPolish:this.surface.polish,uBrainEyes:this.surface.eyes,uBrainIris:this.surface.iris})
+     Object.assign(shader.uniforms,{uBrainTitanium:this.surface.titanium,uBrainGunmetal:this.surface.gunmetal,uBrainVoid:this.surface.void,uBrainRim:this.surface.rim,uBrainPolish:this.surface.polish,uBrainEyes:this.surface.eyes,uBrainIris:this.surface.iris})
      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vBrainSourcePosition;').replace('#include <begin_vertex>','#include <begin_vertex>\nvBrainSourcePosition=position;')
-     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uBrainTitanium;uniform vec3 uBrainGunmetal;uniform vec3 uBrainVoid;uniform float uBrainPolish;uniform vec3 uBrainEyes;uniform vec3 uBrainIris;varying vec3 vBrainSourcePosition;')
+     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uBrainTitanium;uniform vec3 uBrainGunmetal;uniform vec3 uBrainVoid;uniform vec3 uBrainRim;uniform float uBrainPolish;uniform vec3 uBrainEyes;uniform vec3 uBrainIris;varying vec3 vBrainSourcePosition;')
       .replace('#include <map_fragment>',`#include <map_fragment>
        vec3 brainSource=diffuseColor.rgb;
        float brainLuma=dot(brainSource,vec3(.2126,.7152,.0722));
@@ -60,8 +60,10 @@ export class BrainDrainScene {
       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(mix(.78,.94,brainArmor),.42,brainHead);')
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
        // Iris rings and pupil come from the paint, so the eyes read as eyes instead of two lamps.
-       totalEmissiveRadiance+=mix(uBrainIris,uBrainEyes,smoothstep(.12,.45,brainLuma))*brainEye*(.12+clamp(brainLuma*5.,0.,1.));`)
-    };material.customProgramCacheKey=()=> 'brain-drain-titanium-v2';this.body.push(material);return material}
+       totalEmissiveRadiance+=mix(uBrainIris,uBrainEyes,smoothstep(.12,.45,brainLuma))*brainEye*(.12+clamp(brainLuma*5.,0.,1.));
+       // A thin edge light draws the whole silhouette, the dark mechanical parts hardest, against the black behind it.
+       totalEmissiveRadiance+=uBrainRim*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.5)*(1.6-.6*brainArmor);`)
+    };material.customProgramCacheKey=()=> 'brain-drain-titanium-v3';this.body.push(material);return material}
    // Clone only geometry we reshape, so cached assets and other instances remain untouched.
    mesh.geometry=this.geo(mesh.geometry.clone());const positions=mesh.geometry.getAttribute('position'),normals=mesh.geometry.getAttribute('normal')
    for(let i=0;i<positions.count;i++){const y=positions.getY(i),t=clamp01((-.83-y)/.1),angle=t*t*(3-2*t)*.92;if(!angle)continue;const dy=y+.86,z=positions.getZ(i)-.015,c=Math.cos(angle),sn=Math.sin(angle);positions.setY(i,-.86+dy*c-z*sn);positions.setZ(i,.015+dy*sn+z*c);if(normals){const ny=normals.getY(i),nz=normals.getZ(i);normals.setY(i,ny*c-nz*sn);normals.setZ(i,ny*sn+nz*c)}}
@@ -80,9 +82,9 @@ export class BrainDrainScene {
   }})
   this.core=new T.Group();this.core.position.set(0,1.36,.48);this.core.name='brain-drain-chest-core';this.hero.add(this.core)
   this.reactor=createBrainDrainReactor(T,g=>this.geo(g),m=>this.mat(m));this.core.add(this.reactor.group)
-  this.coreLight=new T.PointLight(0x22ff44,1.2,4,2);this.coreLight.position.set(0,.02,.46);this.core.add(this.coreLight)
+  this.coreLight=new T.PointLight(0x22ff44,1.2,4*BRAIN_DRAIN_HERO_SIZE,2);this.coreLight.position.set(0,.02,.46);this.core.add(this.coreLight)
   const head=this.bones.get('drain-head')!
-  this.headLight=new T.PointLight(0x88ff99,.2,2,2);this.headLight.position.set(0,.14,.27);head.add(this.headLight)
+  this.headLight=new T.PointLight(0x88ff99,.2,2*BRAIN_DRAIN_HERO_SIZE,2);this.headLight.position.set(0,.14,.27);head.add(this.headLight)
   this.linerMaterial=this.mat(new T.MeshStandardMaterial({color:0x087c30,metalness:.12,roughness:.34,emissive:0x087c30,emissiveIntensity:.35}))
   this.connectorMaterial=this.mat(new T.MeshStandardMaterial({color:0x252c30,metalness:.88,roughness:.30}))
   // Physical transmission provides one solid tinted jacket, rather than overlapping alpha-blended ribbons.
@@ -111,16 +113,17 @@ export class BrainDrainScene {
   if(this.disposed)return
   const n=(k:string,f:number,min=0,max=1)=>p.n(k,f,min,max),a=(k:string)=>p.response[k]??0,phase=p.phase,pose=blendBrainDrainPose(p.weights,phase),motion=p.safety*n('movement',.55),joint=motion*n('articulation',.7),restraint=1-.5*a('vocal')
   const gain=n('intensity',.72)*(1-.96*a('silence')),hit=clamp01(a('kick')*.45+a('downbeat')*.35+a('drop')*.8),build=a('build')
-  this.hero.visible=p.on('model-visible');this.hero.scale.setScalar(n('model-scale',1,.75,1.12));const amb=p.ambient,dt=Math.min(.1,Math.max(0,amb-this.lastAmbient));this.lastAmbient=amb
+  this.hero.visible=p.on('model-visible');this.hero.scale.setScalar(n('model-scale',1,.75,1.12)*BRAIN_DRAIN_HERO_SIZE);const amb=p.ambient,dt=Math.min(.1,Math.max(0,amb-this.lastAmbient));this.lastAmbient=amb
   // The pattern's ritual, taken over by the music and eased, over a slow levitation that continues between beats and while paused.
   const body=this.dancer.step(brainDrainBody(p.weights,phase,p.response),dt),shudder=motion*body.tremble*.5*(Math.sin(amb*61)+Math.sin(amb*47+1))
   // The choreography is authored at full size: the default Movement and Articulation play it as written, and the sliders scale from there.
   const travel=Math.min(1.4,motion/.55),limb=travel*Math.min(1.4,n('articulation',.7)/.7)
   const surge=1+.9*body.charge+1.5*body.release
-  this.hero.position.set(travel*body.sway+motion*.04*Math.sin(amb*.23)+shudder*.012,travel*body.bob+motion*.05*Math.sin(amb*.4),travel*body.surge)
+  this.hero.position.set(travel*body.sway+motion*.04*Math.sin(amb*.23)+shudder*.012,travel*body.bob+motion*.05*Math.sin(amb*.4),travel*body.surge).multiplyScalar(BRAIN_DRAIN_HERO_SIZE).y+=BRAIN_DRAIN_HERO_LIFT
   this.hero.rotation.set(limb*body.pitch,limb*body.yaw+joint*.05*Math.sin(amb*.21),limb*body.roll+shudder*.008)
   this.tint(this.surface.titanium.value,p,'metal');this.tint(this.surface.gunmetal.value,p,'gunmetal');this.tint(this.surface.void.value,p,'void');this.surface.polish.value=.31-.10*n('reflection',.35)
-  this.tint(this.reactor.steel.color,p,'metal');this.tint(this.reactor.dark.color,p,'gunmetal');this.tint(this.cableMaterial.color,p,'secondary');this.cableMaterial.attenuationColor.copy(this.cableMaterial.color);this.cableMaterial.color.multiplyScalar(.42);this.tint(this.connectorMaterial.color,p,'gunmetal');this.tint(this.linerMaterial.color,p,'secondary');this.tint(this.linerMaterial.emissive,p,'primary');this.linerMaterial.emissiveIntensity=0
+  this.tint(this.surface.rim.value,p,'primary');this.tint(this.color,p,'accent');this.surface.rim.value.lerp(this.color,.55).multiplyScalar(gain*n('rim-light',.55)*1.5)
+  this.tint(this.reactor.steel.color,p,'metal');this.tint(this.reactor.dark.color,p,'gunmetal');this.tint(this.cableMaterial.color,p,'secondary');this.cableMaterial.attenuationColor.copy(this.cableMaterial.color);this.cableMaterial.color.multiplyScalar(.28);this.tint(this.connectorMaterial.color,p,'gunmetal');this.tint(this.linerMaterial.color,p,'secondary');this.tint(this.linerMaterial.emissive,p,'primary');this.linerMaterial.emissiveIntensity=0
   const head=this.bones.get('drain-head')!
   head.rotation.set(-.05+limb*body.headNod,limb*body.headTurn+joint*.05*Math.sin(amb*.31+.7),limb*body.headTilt+shudder*.025)
   for(const side of [-1,1]){
@@ -143,8 +146,8 @@ export class BrainDrainScene {
   this.tint(this.reactor.orb.uOrbColor.value,p,'primary');this.tint(this.reactor.orb.uOrbHot.value,p,'accent');this.reactor.orb.uOrbPower.value=Math.min(1.15,power*1.2)
   const eyeLevel=gain*n('eye-light',.7)*(1.7+.5*a('high')+hit*.6+1.1*body.charge+1.8*body.release)
   this.tint(this.surface.iris.value,p,'primary');this.surface.iris.value.multiplyScalar(eyeLevel);this.tint(this.surface.eyes.value,p,'accent');this.surface.eyes.value.multiplyScalar(eyeLevel*.75)
-  this.tint(this.coreLight.color,p,'primary');this.coreLight.intensity=this.hero.visible?gain*n('light-spill',.6)*n('core-energy',.75)*(.9+.6*hit)*surge:0
-  this.tint(this.headLight.color,p,'primary');this.headLight.intensity=this.hero.visible?gain*n('light-spill',.6)*n('eye-light',.7)*.025:0
+  this.tint(this.coreLight.color,p,'primary');this.coreLight.intensity=this.hero.visible?BRAIN_DRAIN_HERO_SIZE**2*gain*n('light-spill',.6)*n('core-energy',.75)*(.9+.6*hit)*surge:0
+  this.tint(this.headLight.color,p,'primary');this.headLight.intensity=this.hero.visible?BRAIN_DRAIN_HERO_SIZE**2*gain*n('light-spill',.6)*n('eye-light',.7)*.025:0
   // The number of hoses never changes with the music or pattern: patterns change the energy inside them instead (see `energy` below).
   const count=Math.min(quality==='low'?8:MAX_CABLES,Math.round(n('cable-count',MAX_CABLES,2,MAX_CABLES)));this.count=count;const packets=quality==='low'?2:PACKETS;this.packets.count=count*packets
   for(let i=0;i<MAX_CABLES;i++){
@@ -152,7 +155,7 @@ export class BrainDrainScene {
    cable.mesh.visible=cable.liner.visible=cable.port.visible=i<count;if(i>=count)continue
    // Pattern fan = how far the charge reaches along the crown; every hose stays present, the outer ones just carry less energy.
    const energy=Math.max(.12,Math.min(1,2.2*(.34+.66*cue.fan)-1.1*i/Math.max(1,count-1)+.3*a('energy')))*(.8+.2*Math.sin(amb*1.6+i*1.7))
-   const lm=cable.liner.material;lm.color.copy(this.linerMaterial.color);lm.emissive.copy(this.linerMaterial.emissive);lm.emissiveIntensity=gain*(.02+.16*energy*(.6+.4*hit+.5*a('mid'))+.1*body.charge+.22*body.release)
+   const lm=cable.liner.material;lm.color.copy(this.linerMaterial.color);lm.emissive.copy(this.linerMaterial.emissive);lm.emissiveIntensity=gain*(.01+.1*energy*(.6+.4*hit+.5*a('mid'))+.07*body.charge+.16*body.release)
    const moving=motion*n('cable-motion',.75)*restraint,spread=n('cable-spread',.85)*(.82+rest.spread*.18+(cue.spread-rest.spread)*moving)
    const route=brainDrainHoseRoute(i,cue,spread,moving,build,a('drop'))
    for(const [point,index]of [[cable.curve.v0,0],[cable.curve.v1,1]]as const){point.fromArray(route[index]);point.applyEuler(this.hero.rotation).multiplyScalar(this.hero.scale.x).add(this.hero.position)}

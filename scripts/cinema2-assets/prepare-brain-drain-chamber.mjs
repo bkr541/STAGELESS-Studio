@@ -1,5 +1,5 @@
 // Owner-supplied BRAIN DRAIN activation chamber: original procedural geometry. The two static tube banks are removed (the runtime draws live
-// ones that plug into the android), the parts are merged to one mesh per material, and the geometry is quantized and Meshopt-compressed.
+// ones that plug into the android), the robot arms are moved outward to frame the android, the parts are merged to one mesh per material, and the geometry is quantized and Meshopt-compressed.
 // node scripts/cinema2-assets/prepare-brain-drain-chamber.mjs /absolute/path/Cyborg_Activation_Chamber.glb
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
@@ -35,6 +35,16 @@ for (const node of root.listNodes()) {
     primitive.setIndices(primitive.getIndices().clone().setArray(new Uint32Array(keep)))
   }
 }
+/** The android stands far larger than the placement the chamber was modelled around, so each robot arm moves this far out from the centre. */
+const ARM_CLEARANCE = .6
+let movedArmParts = 0
+for (const node of root.listNodes()) {
+  const arm = node.getName().match(/^0[78]_(?:floor|overhead)_manipulator_(-?1)__/)
+  if (!arm) continue
+  const [x, y, z] = node.getTranslation()
+  node.setTranslation([x + Number(arm[1]) * ARM_CLEARANCE, y, z]); movedArmParts++
+}
+if (!movedArmParts) throw Error('The supplied chamber has no robot arms to move.')
 // Across the 28 m chamber, 16-bit positions move a vertex by under half a millimetre; this keeps the installer within its asset budget.
 await doc.transform(flatten(), join({ keepNamed: false }), prune(), weld(), quantize({ quantizePosition: 16, quantizeNormal: 10 }))
 
@@ -45,6 +55,6 @@ await mkdir('public/cinema2/models', { recursive: true })
 await writeFile('public/cinema2/models/brain-drain-chamber.glb', result.bytes)
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 await mkdir('assets/cinema2/cinema2-brain-drain-chamber', { recursive: true })
-const record = { sourceSha256: sha(source.bytes), runtimeSha256: sha(result.bytes), runtimeBytes: result.bytes.length, sourceTriangles, removedTubeBankTriangles: removed, triangles: triangles(), meshes: root.listMeshes().reduce((n, m) => n + m.listPrimitives().length, 0), positionBits: 16, normalBits: 10 }
+const record = { sourceSha256: sha(source.bytes), runtimeSha256: sha(result.bytes), runtimeBytes: result.bytes.length, sourceTriangles, removedTubeBankTriangles: removed, armClearanceMetres: ARM_CLEARANCE, movedArmParts, triangles: triangles(), meshes: root.listMeshes().reduce((n, m) => n + m.listPrimitives().length, 0), positionBits: 16, normalBits: 10 }
 await writeFile('assets/cinema2/cinema2-brain-drain-chamber/preparation.json', `${JSON.stringify(record, null, 2)}\n`)
 console.log(JSON.stringify(record, null, 2))

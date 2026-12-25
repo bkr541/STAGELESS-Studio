@@ -35,7 +35,7 @@ it('provides the reference shots manually and honors disabled motion, zero amoun
   s.camera.dispose()
  }
  const s=setup();s.set('camera-shot','face');const face=s.play({energy:.8,build:1})
- expect(face.position[2]).toBeCloseTo(2.7,1);expect(face.target[1]).toBeCloseTo(2.62,1)
+ expect(face.position[2]).toBeCloseTo(4.6,1);expect(face.target[1]).toBeCloseTo(5.05,1)
  s.set('camera-shot','orbit');const orbit=s.play({energy:.5},12);expect(Math.abs(orbit.position[0])).toBeGreaterThan(1)
  const source=s.music.next({energy:.5}),frame={...source,transport:{...source.transport!,playing:false,paused:true,animationActive:false}}
  s.choreography.update(frame);const paused=s.camera.update(frame)

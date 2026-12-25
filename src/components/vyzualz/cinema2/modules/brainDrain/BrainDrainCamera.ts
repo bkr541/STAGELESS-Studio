@@ -14,12 +14,12 @@ export const BRAIN_DRAIN_CAMERA: Cinema2CameraManifest={
   'music-directed':hold(HERO),
   hero:hold(HERO),
   orbit:{kind:'path',durationSeconds:32,loop:true,points:[HERO,shot([8,1.4,12.5],[0,.6,0],46),HERO,shot([-8,1.4,12.5],[0,.6,0],46)]},
-  face:hold(shot([0,1.85,2.7],[0,2.62,.05],43)),
+  face:hold(shot([0,3.75,4.6],[0,5.05,.09],43)),
  },
  motion:{idleMotion:true,preservePoseOnDiscontinuity:true,interpolation:'spline',constantSpeed:true,tempo:{referenceBpm:120,flightSpeed:true,weave:.11,bob:.012,fov:.12},drift:{position:.025,target:.008,rollDegrees:.12,fovDegrees:.15,speed:.045,seed:918},fovRateLimitDegreesPerSecond:7},
  smoothingMs:850,
  controls:{rigMode:bind('camera-shot'),motionEnabled:bind('camera-motion'),masterMotionAmount:bind('camera-amount'),motionAmount:bind('camera-amount'),motionSafety:bind('motion-safety'),tempoSync:bind('bpm-sync')},
- safety:{minPosition:[-10,-2.5,2.4],maxPosition:[10,4,16.4],maxPositionOffset:[8,2.7,13],maxTargetOffset:[.6,2.7,.5],minFovDegrees:29,maxFovDegrees:49},
+ safety:{minPosition:[-10,-2.5,2.4],maxPosition:[10,7,16.4],maxPositionOffset:[8,5,13],maxTargetOffset:[.6,5.4,.5],minFovDegrees:29,maxFovDegrees:49},
 }
 const enabledWhen=[{kind:'parameter-equals' as const,parameterId:bind('camera-shot').$ref,value:'music-directed'}]
 const action=(name:string,property:string,value:number|Cinema2Vector3)=>({id:cinema2StableId<Cinema2ChoreographyActionId>(`brain-drain-camera-${name}`),target:{kind:'camera' as const,ref:cinema2Ref(camera),property},operation:'add' as const,value})
@@ -29,13 +29,13 @@ export const BRAIN_DRAIN_CAMERA_RULES:readonly Cinema2ChoreographyRuleManifest[]
   id:cinema2StableId<Cinema2ChoreographyRuleId>('brain-drain-camera-build'),priority:40,enabledWhen,enabledParameter:bind('camera-motion'),strengthParameter:bind('reactivity'),
   source:{signal:'continuous',path:'director.build',capability:'visual-director.significance',clamp:[0,1],smoothingMs:900},
   conditions:[{kind:'not-silent'},{kind:'director-phase',phases:['rising','building']}],
-  actions:[action('build-push','transform.position',[0,2.17,-12.4]),action('build-look','target',[0,2.15,0]),action('build-lens','fovDegrees',-17)],
+  actions:[action('build-push','transform.position',[0,4.5,-10.9]),action('build-look','target',[0,4.7,0]),action('build-lens','fovDegrees',-17)],
  },
  {
   id:cinema2StableId<Cinema2ChoreographyRuleId>('brain-drain-camera-vocal'),priority:40,enabledWhen,enabledParameter:bind('camera-motion'),strengthParameter:bind('reactivity'),
   source:{signal:'continuous',path:'audio.features.vocalPresence',capability:'audio.features',clamp:[0,1],smoothingMs:1200},
   conditions:[{kind:'not-silent'},{kind:'director-phase',phases:['low','release']}],
-  actions:[action('vocal-push','transform.position',[0,2.32,-12.9]),action('vocal-look','target',[0,2.45,0]),action('vocal-lens','fovDegrees',-18)],
+  actions:[action('vocal-push','transform.position',[0,4.75,-11.8]),action('vocal-look','target',[0,5.2,0]),action('vocal-lens','fovDegrees',-18)],
  },
  {
   id:cinema2StableId<Cinema2ChoreographyRuleId>('brain-drain-camera-groove'),priority:30,enabledWhen,enabledParameter:bind('camera-motion'),strengthParameter:bind('reactivity'),

@@ -1,9 +1,11 @@
 {
   "sourceSha256": "8966568dc7d608ea53c56c11cbdda7f530472016cfff36518789681bce52b701",
-  "runtimeSha256": "21525e5f3ef82ad87d0915e00c0b86abd9c425e54e7a43050b2e44a35631c3ce",
-  "runtimeBytes": 2489692,
+  "runtimeSha256": "5a84ff9e26c96230c49b7a384811fc447667b8fc7e3695574e117762ed6f7780",
+  "runtimeBytes": 2489668,
   "sourceTriangles": 211124,
   "removedTubeBankTriangles": 22568,
+  "armClearanceMetres": 0.6,
+  "movedArmParts": 20,
   "triangles": 188556,
   "meshes": 13,
   "positionBits": 16,

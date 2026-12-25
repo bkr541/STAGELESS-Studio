@@ -27,7 +27,7 @@ try{
  await set('camera-shot','orbit');await advance(6);await capture('orbit')
  await set('camera-shot','hero');await set('pattern','synaptic-cascade');await advance(.5);await capture('cables')
  await set('camera-shot','face');await advance(.2);await capture('face')
- assert((await snapshot()).camera.position[2]<3,'Face study reaches an actual close camera position')
+ assert((await snapshot()).camera.position[2]<5,'Face study reaches an actual close camera position')
  await set('camera-shot','music-directed');await set('auto-performance',true)
  const saved=(await snapshot()).saved
  const passage=async(name,options,seconds)=>{await api('music',options);await advance(seconds);const s=await snapshot();assert.equal(s.saved,saved);report.music.push({name,camera:s.camera,pattern:s.modules.modules[0].inspection.activePattern});return s.camera}

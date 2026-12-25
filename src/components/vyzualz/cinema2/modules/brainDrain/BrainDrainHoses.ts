@@ -3,7 +3,7 @@ import type { BrainDrainPose } from './BrainDrainDomain'
 
 export const BRAIN_DRAIN_HOSE_RADIUS=.068
 /**
- * The first two points are in the android's frame: a socket on its back (+Z is the face) and the way out of it. The last two are in the chamber:
+ * The first two points are in the android's frame: a socket on its back (+Z is the face) and the way out of it. The last two are in the scene:
  * the hose hangs from the overhead reactor along the path of the chamber model's own tube bundles, which were removed so these can move.
  */
 export function brainDrainHoseRoute(index:number,pose:BrainDrainPose,spreadControl:number,movement:number,build:number,drop:number){
@@ -17,7 +17,7 @@ export function brainDrainHoseRoute(index:number,pose:BrainDrainPose,spreadContr
  return [
   [x,y,z],
   [x+side*row*.07,y+.12,z-2.2-row*.08],
-  [side*(1.05+row*.5)*spread+breath*4,3.5+row*.42,-3.6+row*.36],
+  [side*(1.8+row*.8)*spread+breath*6,6.4+row*.45,-6+row*.55],
   [anchor[0],anchor[1],anchor[2]],
  ] as const
 }

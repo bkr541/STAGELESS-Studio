@@ -1,6 +1,6 @@
 import type { Object3D } from 'three'
 import type { Cinema2ModuleDiagnostic, Cinema2ModuleTypeDefinition } from './Cinema2ModuleContracts'
-import { BRAIN_DRAIN_ASSET_ID, BRAIN_DRAIN_CHAMBER_ASSET_ID, CINEMA2_BRAIN_DRAIN_MODULE_TYPE_ID } from './brainDrain/BrainDrainDomain'
+import { BRAIN_DRAIN_ASSET_ID, BRAIN_DRAIN_CHAMBER_ASSET_ID, BRAIN_DRAIN_HERO_SIZE, brainDrainHeroPoint, CINEMA2_BRAIN_DRAIN_MODULE_TYPE_ID } from './brainDrain/BrainDrainDomain'
 import { BrainDrainPerformance } from './brainDrain/BrainDrainPerformance'
 import { BrainDrainScene } from './brainDrain/BrainDrainScene'
 import { Cinema2ThreeAssetCache, type Cinema2ThreeLoadedAsset } from './three/Cinema2ThreeAssetCache'
@@ -60,7 +60,8 @@ export const cinema2BrainDrainNativeModuleDefinition: Readonly<Cinema2ModuleType
                 { position: [-3,4,4], target: [0,.7,0], width: 2.6, height: 6, color: [.97,.99,1], intensity: 1.1 },
                 { position: [3,1,3], target: [0,.5,0], width: 1.2, height: 5, color: [.72,.80,.84], intensity: .45 },
                 { position: [0,3,-2], target: [0,.5,0], width: 3, height: 4, color: [57/255,1,20/255], intensity: 2.5 },
-              ],
+              // The studio strips are laid out around the android, so they grow and move out with it.
+              ].map(panel => ({ ...panel, position: [...brainDrainHeroPoint(...panel.position as [number,number,number])] as [number,number,number], target: [...brainDrainHeroPoint(...panel.target as [number,number,number])] as [number,number,number], width: panel.width * BRAIN_DRAIN_HERO_SIZE, height: panel.height * BRAIN_DRAIN_HERO_SIZE, color: panel.color as [number,number,number] })),
               modelController: { afterVisibility: true, attach: r => { scene = new BrainDrainScene(lib, r, android, chamber.clone(true)) }, beforeDraw: quality => scene?.apply(performance, quality), dispose: () => scene?.dispose() },
             }), value => { value.dispose(); release() })
           } catch (error) { scene?.dispose(); release(); fail('BRAIN_DRAIN_SCENE_BUILD_FAILED', error); return }

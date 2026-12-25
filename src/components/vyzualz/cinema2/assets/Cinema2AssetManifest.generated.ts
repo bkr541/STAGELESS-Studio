@@ -790,7 +790,7 @@ export const CINEMA2_ASSET_RECORDS = [
     "files": {
       "high": {
         "url": "/cinema2/models/brain-drain-chamber.glb",
-        "bytes": 2489692,
+        "bytes": 2489668,
         "triangles": 188556
       }
     },
