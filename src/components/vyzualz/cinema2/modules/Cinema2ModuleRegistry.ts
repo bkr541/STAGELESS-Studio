@@ -36,6 +36,7 @@ import { cinema2MosaicNativeModuleDefinition } from './Cinema2MosaicNativeModule
 import { cinema2ColossusNativeModuleDefinition } from './Cinema2ColossusNativeModule'
 import { cinema2CrossvaultNativeModuleDefinition } from './Cinema2CrossvaultNativeModule'
 import { cinema2DeadlockNativeModuleDefinition } from './Cinema2DeadlockNativeModule'
+import { cinema2MetropolisNativeModuleDefinition } from './Cinema2MetropolisNativeModule'
 import { cinema2ExoskeletonNativeModuleDefinition } from './Cinema2ExoskeletonNativeModule'
 import { cinema2MonumentNativeModuleDefinition } from './Cinema2MonumentNativeModule'
 import { cinema2WordSaladNativeModuleDefinition } from './Cinema2WordSaladNativeModule'
@@ -500,3 +501,6 @@ if (!rawrRegistration.ok) throw new Error('Cinema RAWR module registration faile
 
 const deadlockRegistration = cinema2NativeModuleRegistry.register(cinema2DeadlockNativeModuleDefinition)
 if (!deadlockRegistration.ok) throw new Error('Cinema DEADLOCK module registration failed.')
+
+const metropolisRegistration = cinema2NativeModuleRegistry.register(cinema2MetropolisNativeModuleDefinition)
+if (!metropolisRegistration.ok) throw new Error('Cinema METROPOLIS module registration failed.')
