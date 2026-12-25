@@ -35,6 +35,7 @@ import { CINEMA2_REFRACTION_PRESET_MANIFEST } from './Cinema2RefractionPreset'
 import { CINEMA2_MOSAIC_PRESET_MANIFEST } from './Cinema2MosaicPreset'
 import { CINEMA2_COLOSSUS_PRESET_MANIFEST } from './Cinema2ColossusPreset'
 import { CINEMA2_CROSSVAULT_PRESET_MANIFEST } from './Cinema2CrossvaultPreset'
+import { CINEMA2_DEADLOCK_PRESET_MANIFEST } from './Cinema2DeadlockPreset'
 import { CINEMA2_EXOSKELETON_PRESET_MANIFEST } from './Cinema2ExoskeletonPreset'
 import { CINEMA2_MONUMENT_PRESET_MANIFEST } from './Cinema2MonumentPreset'
 import { CINEMA2_WORD_SALAD_PRESET_MANIFEST } from './Cinema2WordSaladPreset'
@@ -191,6 +192,8 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   // Native leaning 3D letters with six staged views; human visual acceptance pending.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_TYPEFAULT_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_TYPEPOP_PRESET_MANIFEST }),
+  // DEADLOCK: two truss gates before a four-arm X, lit from behind; human visual acceptance pending.
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_DEADLOCK_PRESET_MANIFEST }),
   // SHARDS: a window that shatters and reassembles around the user's media; human visual acceptance pending.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_SHARDS_PRESET_MANIFEST }),
   // RAWR: a T-Rex in a jungle clearing that bites on the drop; human visual acceptance pending.
