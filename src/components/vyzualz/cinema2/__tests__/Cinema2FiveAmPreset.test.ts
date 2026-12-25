@@ -147,6 +147,19 @@ describe('5AM field', () => {
 })
 
 describe('5AM choreography', () => {
+  it('moves the gates square by square in every pattern', () => {
+    const gate = FIVE_AM_ELEMENTS.find(e => e.type === 'portal')!
+    const start = FIVE_AM_ELEMENTS.slice(0, gate.slot).reduce((sum, e) => sum + e.cells.length, 0)
+    expect(gate.cells.every(c => c.square)).toBe(true)
+    for (const { value } of FIVE_AM_PATTERNS) {
+      let uneven = 0
+      for (let beat = 0; beat < 8; beat += 0.125) {
+        const squares = field({ pattern: value, beat, travel: beat, bass: 0.5, energy: 0.6 }).cell.slice(start, start + gate.cells.length)
+        if (Math.max(...squares) - Math.min(...squares) > 0.3) uneven++
+      }
+      expect(uneven, value).toBeGreaterThan(2)
+    }
+  })
   /** Brightness-weighted position down the tunnel of the overhead cells. */
   const overheadCentre = (cell: Float32Array) => {
     let sum = 0, weight = 0, i = 0

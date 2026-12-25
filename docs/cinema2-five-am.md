@@ -27,14 +27,14 @@ it scales with **Room Visibility**.
 
 ## Lighting elements
 
-158 elements, 11 types, 2,300 emissive cells, mirrored left and right. Each type has its own Show toggle.
+158 elements, 11 types, 2,270 emissive cells, mirrored left and right. Each type has its own Show toggle.
 
 | Type | Count | Layout |
 |---|---|---|
 | Column Tubes | 24 | a vertical tube high on every column |
 | Floor Leaners | 12 | a long diagonal on every other column |
 | A-Frames | 12 | two tubes in an A round the columns between them |
-| Portal Gates | 6 | up, across and down the aisle, every second bay |
+| Portal Gates | 6 | wide frames up, across and down the aisle, every second bay, faced with square lamps |
 | Overhead Bars | 24 | two broken lines the length of the hall (the main source) |
 | Side Bar Clusters | 24 | four parallel bars high on each side |
 | Hanging Rings & Frames | 12 | rings and squares in turn, in the bays the gates leave open |
@@ -48,7 +48,7 @@ light the building from whatever is lit; the count is fixed so nothing recompile
 
 ## Choreography
 
-Every one of the 2,300 cells knows how far down the tunnel it is, so light travels smoothly through all the installations. The overhead bars and side bar
+Every one of the 2,270 cells knows how far down the tunnel it is, so light travels smoothly through all the installations. The overhead bars and side bar
 clusters lead; the other installations answer. Runs swap direction every two bars: away from the camera, then toward it.
 
 | Audio signal | What it does |
@@ -61,6 +61,24 @@ clusters lead; the other installations answer. Runs swap direction every two bar
 | Vocals | windows and walkway strips come up; runs soften |
 | Build | the tunnel fills from the far end toward the camera in stripes that speed up |
 | Phrase, drop | blinders bloom in the haze (softly at a phrase, fully on a drop); a drop lights every type and whitens the haze |
+
+### Gate squares
+
+Each Portal Gate is a 0.72 m frame faced front and back with 29 square lamps: eight up each side and thirteen across the top. Every square is driven on its
+own:
+
+| Pattern | Gate squares |
+|---|---|
+| Breath | a slow ripple climbs both sides to the top, deeper with the bass |
+| Tunnel Run | a head of light laps the frame; bass fills the sides like a level meter; the run lights alternate squares as it passes |
+| Converge | both sides fill from the floor and meet in the middle of the top at the end of the bar |
+| Split | left and right halves take turns on the beat, in a checkerboard |
+| Blackout Re-Hit | the hit breaks up square by square as it dies |
+| Starfield | random squares, more of them with energy and highs |
+| Drop Flood | a checkerboard that swaps twice a beat |
+
+In every pattern but Breath and Blackout Re-Hit the kick also flashes the top and the snare every other side square. A build fills the gates from the floor,
+and a drop strobes them in a checkerboard.
 
 Signals reach the module scaled by **Music Reactivity**; at zero no runs are fired. With Auto Performance on, the arrangement score picks patterns by song
 section, and Drop Flood is held for 16 beats after a detected drop. With no music source every value is exactly zero, so the hall rests at its ambient.
@@ -98,6 +116,6 @@ until the owner asks for them to be removed; the original is at `.asset-sources/
 
 ## Not yet checked
 
-A real music track, motion in real time, the running app, frame rate (the field is now worked out for all 2,300 cells every frame), Low and Medium quality, the
+A real music track, motion in real time, the running app, frame rate (the field is now worked out for all 2,270 cells every frame), Low and Medium quality, the
 Split, Converge, Starfield, Breath and Blackout Re-Hit patterns on screen (the field tests cover them), the build charge on screen, the Low Aisle, Truss Look-Up and
 Far End Reverse views, Drop Flood since the metal finish, and the preset thumbnail, which still shows the old hall.

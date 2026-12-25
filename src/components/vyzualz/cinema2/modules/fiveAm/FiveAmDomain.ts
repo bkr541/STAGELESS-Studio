@@ -87,7 +87,14 @@ export const FIVE_AM_LAYOUT_PATTERNS: Readonly<Record<FiveAmType, string>> = {
   pendant: 'rings and squares hung in turn', edge: 'a line under each walkway', window: 'flat backlit panels', floor: 'leading lines to the far wall', door: 'vertical reveal slits',
 }
 const ROLE: Readonly<Record<FiveAmType, FiveAmRole>> = { column: 'primary', leaner: 'primary', aframe: 'primary', portal: 'accent', truss: 'primary', bundle: 'primary', pendant: 'secondary', edge: 'secondary', window: 'secondary', floor: 'accent', door: 'accent' }
-/** One tube-like cell of an element: a short emissive cylinder. */
+/**
+ * The portal gates: a wide frame up both sides of the aisle and across it, faced front and back with separate square lamps.
+ * `halfSpan` is from the centre line to the middle of a side, `headY` the middle of the top. The sides run from `footY` to the
+ * underside of the top, which covers both corners.
+ */
+export const FIVE_AM_GATE = { halfSpan: 4.4, headY: 6.4, footY: 0.14, width: 0.72, square: 0.66, depth: 0.24, sideSquares: 8, headSquares: 13 } as const
+
+/** One cell of an element: a short emissive cylinder, or a square lamp on a gate. */
 export interface FiveAmCell {
   readonly position: FiveAmVec
   /** Unit direction of the cell's long axis. */
@@ -96,6 +103,8 @@ export interface FiveAmCell {
   readonly radius: number
   /** Position along the element, 0 to 1 (drives chases). */
   readonly u: number
+  /** Set on a square lamp: the length of its side. It faces along the hall, both ways. */
+  readonly square?: number
 }
 
 export interface FiveAmElement {
@@ -137,6 +146,16 @@ const mid = (cells: readonly FiveAmCell[]): FiveAmVec => {
   return [sum[0] / cells.length, sum[1] / cells.length, sum[2] / cells.length]
 }
 
+/** A gate's squares, in order from one foot, over the top, to the other. */
+function gateSquares(x: number): FiveAmCell[] {
+  const { halfSpan, headY, footY, width, square, depth, sideSquares, headSquares } = FIVE_AM_GATE
+  const rise = (headY - width / 2 - footY) / sideSquares, reach = halfSpan + width / 2, run = reach * 2 / headSquares
+  const post = (z: number) => Array.from({ length: sideSquares }, (_, k): FiveAmVec => [x, footY + (k + 0.5) * rise, z])
+  const head = Array.from({ length: headSquares }, (_, k): FiveAmVec => [x, headY, -reach + (k + 0.5) * run])
+  const at = [...post(-halfSpan), ...head, ...post(halfSpan).reverse()]
+  return at.map((position, k) => ({ position, axis: [1, 0, 0], length: depth, radius: square / 2, square, u: k / (at.length - 1) }))
+}
+
 /** Height of the high side windows: bottom and top. */
 export const FIVE_AM_WINDOW_Y = [6.2, 8.2] as const
 
@@ -174,7 +193,7 @@ export function buildFiveAmLayout(): readonly FiveAmElement[] {
   // Portal gates: up one side of the aisle, across, and down the other, one every second bay.
   n = 0
   for (const x of [0, 1, 2, 3, 4, 5].map(k => columnX[0]! + 3.75 + k * 15)) {
-    add('portal', n++, path([[[x, 0.15, -4.4], [x, 6.4, -4.4], 10], [[x, 6.4, -4.4], [x, 6.4, 4.4], 14], [[x, 6.4, 4.4], [x, 0.15, 4.4], 10]], 0.075), { center: [x, 4.3, 0] })
+    add('portal', n++, gateSquares(x), { center: [x, 4.3, 0] })
   }
   // Overhead bars: two broken lines running the length of the hall, one bar to a bay. The main source of light.
   n = 0

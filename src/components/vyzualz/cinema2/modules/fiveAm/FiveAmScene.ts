@@ -12,6 +12,10 @@ export const FIVE_AM_POOL_GAIN = 6
 /** HDR boost of an emitting cell so bloom picks it up. */
 const CELL_GAIN = 3.2
 const PANEL_GAIN = 0.8
+/** A gate square is far larger than a tube, so it is driven less hard to keep its edges through the bloom. */
+const SQUARE_GAIN = 1.5
+/** An unlit square shows this much of a tube's glass glow: it has many times the area, and the hall should stay dark. */
+const SQUARE_OFF = 0.3
 /** The overhead bars are the main source, so they burn brighter than the rest. */
 const OVERHEAD_GAIN = 1.35
 /** Where the two blinders sit over the aisle, and how wide they open: one near the camera, one far down the tunnel. */
@@ -34,6 +38,10 @@ export class FiveAmScene {
   private readonly T: Cinema2ThreeLibrary['THREE']
   private readonly group: Three.Group
   private readonly cells: Three.InstancedMesh
+  private readonly squares: Three.InstancedMesh
+  /** Where each cell is drawn: its instance among the tubes, or among the squares. */
+  private readonly cellAt: Uint16Array
+  private readonly cellSquare: Uint8Array
   private readonly cellSlot: Uint16Array
   private readonly cellGain: Float32Array
   /** Glows hanging in the haze: one per slice of the hall, following its light, and the blinders. */
@@ -70,24 +78,31 @@ export class FiveAmScene {
     this.hall = new FiveAmHall(library)
     this.group.add(this.hall.group)
 
-    // Emissive cells: one draw call for every tube, pixel and strip in the hall.
+    // Emissive cells: one draw call for every tube and strip in the hall, and one for the gates' squares.
     const cellGeometry = new T.CylinderGeometry(1, 1, 1, 6, 1); this.geometries.add(cellGeometry)
     const cellMaterial = new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false }); this.materials.add(cellMaterial)
-    this.cells = new T.InstancedMesh(cellGeometry, cellMaterial, FIVE_AM_CELL_COUNT)
-    this.cells.frustumCulled = false
+    const squareGeometry = new T.BoxGeometry(1, 1, 1); this.geometries.add(squareGeometry)
+    const squareCount = FIVE_AM_ELEMENTS.reduce((sum, e) => sum + e.cells.filter(cell => cell.square).length, 0)
+    this.cells = new T.InstancedMesh(cellGeometry, cellMaterial, FIVE_AM_CELL_COUNT - squareCount)
+    this.squares = new T.InstancedMesh(squareGeometry, cellMaterial, squareCount)
+    this.cells.frustumCulled = this.squares.frustumCulled = false
+    this.cellAt = new Uint16Array(FIVE_AM_CELL_COUNT); this.cellSquare = new Uint8Array(FIVE_AM_CELL_COUNT)
     this.cellSlot = new Uint16Array(FIVE_AM_CELL_COUNT); this.cellGain = new Float32Array(FIVE_AM_CELL_COUNT)
     const matrix = new T.Matrix4(), quaternion = new T.Quaternion(), up = new T.Vector3(0, 1, 0), axis = new T.Vector3(), position = new T.Vector3(), scale = new T.Vector3()
-    let c = 0
+    let c = 0, tube = 0, square = 0
     for (const e of FIVE_AM_ELEMENTS) {
       for (const cell of e.cells) {
-        axis.set(cell.axis[0], cell.axis[1], cell.axis[2]); quaternion.setFromUnitVectors(up, axis)
-        position.set(cell.position[0], cell.position[1], cell.position[2]); scale.set(cell.radius, cell.length, cell.radius)
+        position.set(cell.position[0], cell.position[1], cell.position[2])
+        if (cell.square) { quaternion.identity(); scale.set(cell.length, cell.square, cell.square) }
+        else { axis.set(cell.axis[0], cell.axis[1], cell.axis[2]); quaternion.setFromUnitVectors(up, axis); scale.set(cell.radius, cell.length, cell.radius) }
         matrix.compose(position, quaternion, scale)
-        this.cells.setMatrixAt(c, matrix); this.cells.setColorAt(c, this.color.setRGB(0, 0, 0))
-        this.cellSlot[c] = e.slot; this.cellGain[c] = e.type === 'truss' || e.type === 'bundle' ? CELL_GAIN * OVERHEAD_GAIN : CELL_GAIN; c++
+        const mesh = cell.square ? this.squares : this.cells, at = cell.square ? square++ : tube++
+        mesh.setMatrixAt(at, matrix); mesh.setColorAt(at, this.color.setRGB(0, 0, 0))
+        this.cellAt[c] = at; this.cellSquare[c] = cell.square ? 1 : 0
+        this.cellSlot[c] = e.slot; this.cellGain[c] = cell.square ? SQUARE_GAIN : e.type === 'truss' || e.type === 'bundle' ? CELL_GAIN * OVERHEAD_GAIN : CELL_GAIN; c++
       }
     }
-    this.group.add(this.cells)
+    this.group.add(this.cells, this.squares)
 
     // Window backlights: a glowing pane set just inside each glazed opening.
     const panelMaterials = new Map<number, Three.MeshBasicMaterial>()
@@ -169,7 +184,7 @@ export class FiveAmScene {
 
   get ready() { return !this.disposed }
 
-  triangles() { return FIVE_AM_CELL_COUNT * 24 + (this.panels.length + this.hazeGlow.length + this.blinders.length) * 2 + this.hall.triangles() }
+  triangles() { return this.cells.count * 24 + this.squares.count * 12 + (this.panels.length + this.hazeGlow.length + this.blinders.length) * 2 + this.hall.triangles() }
 
   /** The bridge's shared Three scene: haze belongs to it, and is put back on dispose. Called just before the draw. */
   prepareRender(renderer: Three.WebGLRenderer, scene: Three.Scene) {
@@ -190,7 +205,7 @@ export class FiveAmScene {
     if (this.disposed) return
     const field = perf.field, master = perf.intensity
     // Cells.
-    const cells = this.cells, colorArray = cells.instanceColor!.array as Float32Array
+    const tubes = this.cells.instanceColor!.array as Float32Array, squares = this.squares.instanceColor!.array as Float32Array
     const off = OFF_GLOW * perf.visibility / 0.1
     for (const role of ['primary', 'secondary', 'accent'] as const) this.role(perf, role, this.roleColor[role])
     for (let i = 0; i < FIVE_AM_CELL_COUNT; i++) {
@@ -199,9 +214,10 @@ export class FiveAmScene {
       // The very top of the range burns toward white.
       this.color.copy(this.roleColor[e.role]).lerp(this.roleColor.accent, Math.max(0, b - 0.8) * 2.2).multiplyScalar(b * b * master * this.cellGain[i]!)
       // Unlit glass picks up a touch of the night's blue, so it does not read as tan against the steel.
-      colorArray[i * 3] = off * 0.85 + this.color.r; colorArray[i * 3 + 1] = off + this.color.g; colorArray[i * 3 + 2] = off * 1.25 + this.color.b
+      const square = this.cellSquare[i], array = square ? squares : tubes, at = this.cellAt[i]! * 3, glass = square ? off * SQUARE_OFF : off
+      array[at] = glass * 0.85 + this.color.r; array[at + 1] = glass + this.color.g; array[at + 2] = glass * 1.25 + this.color.b
     }
-    cells.instanceColor!.needsUpdate = true
+    this.cells.instanceColor!.needsUpdate = true; this.squares.instanceColor!.needsUpdate = true
     // Window panels.
     for (const { mesh, slot } of this.panels) {
       const e = FIVE_AM_ELEMENTS[slot]!
@@ -270,6 +286,6 @@ export class FiveAmScene {
     for (const geometry of this.geometries) geometry.dispose()
     for (const material of this.materials) material.dispose()
     for (const texture of this.textures) texture.dispose()
-    this.cells.dispose(); this.floorPools.dispose(); this.wallWashes.dispose()
+    this.cells.dispose(); this.squares.dispose(); this.floorPools.dispose(); this.wallWashes.dispose()
   }
 }

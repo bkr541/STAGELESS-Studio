@@ -122,11 +122,63 @@ const along = (x: number) => clamp01((x - FIVE_AM_ROOM.xMin) / (FIVE_AM_ROOM.xMa
 /** How far down the tunnel each cell is, 0 at the camera end. */
 export const FIVE_AM_CELL_T: Float32Array = Float32Array.from(FIVE_AM_ELEMENTS.flatMap(e => e.cells.map(c => along(c.position[0]))))
 
-interface Point { readonly t: number; readonly slot: number; readonly type: FiveAmType; readonly part: FiveAmPart; readonly side: -1 | 1; readonly id: number }
+/** `u` and `k` are the cell's place along its element: as a fraction, and counted from the first cell. */
+interface Point { readonly t: number; readonly slot: number; readonly type: FiveAmType; readonly part: FiveAmPart; readonly side: -1 | 1; readonly id: number; readonly u: number; readonly k: number }
+
+/** Every other square of a gate, swapping twice a beat. */
+const gateChecker = (input: FiveAmInput, p: Point) => (p.k + Math.floor(input.beat * 2)) % 2 === 0
+
+/**
+ * The squares of the portal gates. `u` runs round the frame from one foot to the other and `climb` from either foot (0) to the middle
+ * of the top (1). Every pattern moves the squares its own way, so a gate never lights as one bar.
+ */
+function gate(input: FiveAmInput, p: Point): number {
+  const { beat } = input, { t, u, k } = p
+  const climb = 1 - Math.abs(2 * u - 1)
+  const bass = clamp01(input.bass), energy = clamp01(input.energy), high = clamp01(input.high), kick = clamp01(input.kick), snare = clamp01(input.snare)
+  const dir = fiveAmDirection(beat), barPos = frac(beat / 4)
+  switch (input.pattern) {
+    case 'breath': {
+      // A slow ripple climbing both sides to the top, deeper with the bass.
+      const ripple = 0.5 + 0.5 * Math.sin((climb * 1.5 - input.travel / 4) * Math.PI * 2)
+      return 0.04 + (0.16 + 0.34 * bass) * ripple * ripple + 0.3 * fiveAmRun(t, frac(input.travel / 8), dir, 0.55)
+    }
+    case 'chase': {
+      // A head of light laps the frame, further round in each gate down the hall. The bass fills the sides like a level meter,
+      // and the tunnel's run lights alternate squares hard as it passes.
+      const behind = frac(input.travel / 2 - t - (dir > 0 ? u : 1 - u)), head = Math.max(0, 1 - behind * 3.5)
+      const passing = fiveAmRun(t, frac(input.travel / 2 - 0.125), dir, 0.2)
+      const meter = climb <= bass * 0.8 ? 0.35 + 0.45 * passing : 0
+      return Math.max(0.04 + 0.9 * head * (0.5 + 0.5 * energy), meter, passing * (k % 2 === 0 ? 0.85 : 0.3))
+    }
+    case 'converge': {
+      // Both sides fill from the floor and meet in the middle of the top on the last beat of the bar.
+      const above = climb - barPos * 1.15
+      return above > 0 ? 0.03 : above > -0.14 ? 0.95 : 0.14 + 0.25 * kick
+    }
+    case 'split': {
+      // One half of the frame at a time, changing over on the beat.
+      const active = (u < 0.5) === (Math.floor(beat) % 2 === 0), even = gateChecker(input, p)
+      if (active) return even ? 0.55 + 0.4 * energy : 0.22
+      return even ? 0.03 + 0.4 * snare : 0.03
+    }
+    case 'rehit': {
+      // The one hit of the bar breaks up square by square as it dies.
+      const since = barPos - (dir > 0 ? t : 1 - t) * 0.07
+      if (since < 0 || since >= 0.3) return 0
+      return Math.exp(-since * 9) * (hash(k, Math.floor(beat / 4)) < 1 - since * 2.5 ? 0.95 : 0.15)
+    }
+    case 'starfield':
+      return hash(p.id, Math.floor(input.travel * 4)) < 0.08 + 0.32 * energy + 0.25 * high ? 0.9 : 0.03
+    case 'flood':
+      return (gateChecker(input, p) ? 1 : 0.45) * (1 - 0.2 * frac(beat))
+  }
+}
 
 /** Brightness of one point of the rig in the chosen pattern, before the music's runs, the build and the drop. */
 function programme(input: FiveAmInput, p: Point): number {
   const { beat } = input, { t, type, part, side } = p
+  if (type === 'portal') return gate(input, p)
   const bass = clamp01(input.bass), energy = clamp01(input.energy), high = clamp01(input.high), kick = clamp01(input.kick), snare = clamp01(input.snare)
   const dir = fiveAmDirection(beat), barPos = frac(beat / 4)
   // Breakdowns leave the overhead lines leading and pull the sides back.
@@ -195,25 +247,35 @@ function programme(input: FiveAmInput, p: Point): number {
 /** Everything that acts on a point: the pattern, the runs the music fired, the build's charge and the drop. */
 function point(input: FiveAmInput, p: Point): number {
   let v = programme(input, p)
-  const { t, type, part, side } = p
+  const { t, type, part, side, u, k } = p
+  const gates = type === 'portal', climb = 1 - Math.abs(2 * u - 1), even = gates && gateChecker(input, p)
   if (input.shots && input.pattern !== 'rehit') {
     const strength = input.pattern === 'breath' ? 0.5 : 1
     for (const shot of input.shots) {
       if (shot.gain <= 0) continue
       if (shot.part === 'overhead' && part !== 'overhead') continue
-      if (shot.part === 'sides' && (part !== 'sides' || (side !== shot.side && type !== 'portal'))) continue
+      if (shot.part === 'sides' && (part !== 'sides' || (side !== shot.side && !gates))) continue
       if (shot.part === 'all' && (type === 'window' || type === 'pendant')) continue
-      v = Math.max(v, shot.gain * strength * fiveAmRun(t, (input.beat - shot.born) / shot.span, shot.dir, 0.14))
+      // A run through a gate lights every other square fully, so it does not flatten the frame into one bar.
+      v = Math.max(v, shot.gain * strength * fiveAmRun(t, (input.beat - shot.born) / shot.span, shot.dir, 0.14) * (gates && !even ? 0.35 : 1))
     }
   }
-  // A build charges the tunnel from the far end toward the camera, in stripes that speed up as it rises.
+  // The drums land on the gates' squares too: the kick across the top, the snare on every other square up the sides.
+  if (gates && input.pattern !== 'rehit' && input.pattern !== 'breath') {
+    if (climb > 0.7) v = Math.max(v, 0.85 * clamp01(input.kick) * (even ? 1 : 0.5))
+    else if (k % 2 === 0) v = Math.max(v, 0.65 * clamp01(input.snare))
+  }
+  // A build charges the tunnel from the far end toward the camera, in stripes that speed up as it rises; the gates fill from the floor.
   const build = clamp01(input.build)
-  if (build > 0.02 && t >= 1 - build * 1.05 && (part === 'overhead' || type === 'portal' || type === 'column' || type === 'floor'))
-    v = Math.max(v, build * (frac(t * 11 + input.travel) < 0.5 ? 0.8 : 0.12))
+  if (build > 0.02) {
+    if (gates) { if (climb <= build) v = Math.max(v, build * (frac(k * 0.5 + input.travel * 2) < 0.5 ? 0.85 : 0.15)) }
+    else if (t >= 1 - build * 1.05 && (part === 'overhead' || type === 'column' || type === 'floor'))
+      v = Math.max(v, build * (frac(t * 11 + input.travel) < 0.5 ? 0.8 : 0.12))
+  }
   // Vocals bring up the soft architecture.
   if (type === 'window' || type === 'edge') v = Math.max(v, 0.35 * clamp01(input.vocal))
-  // A drop lights every type, whatever the pattern.
-  return clamp01(Math.max(v, clamp01(input.drop) * DROP_WEIGHT[type]))
+  // A drop lights every type, whatever the pattern; on the gates it strobes in a checkerboard.
+  return clamp01(Math.max(v, clamp01(input.drop) * DROP_WEIGHT[type] * (gates && !even ? 0.55 : 1)))
 }
 
 /** Element brightness from its cells: mostly the average, partly the brightest, so a run crossing a long bar still lights the room. */
@@ -233,12 +295,12 @@ export function fiveAmLevels(field: FiveAmField) {
  */
 export function fiveAmField(input: FiveAmInput, out: FiveAmField = createFiveAmField()): FiveAmField {
   const engage = clamp01(input.engage)
-  const p = { t: 0, slot: 0, type: 'truss' as FiveAmType, part: 'overhead' as FiveAmPart, side: 1 as -1 | 1, id: 0 }
+  const p = { t: 0, slot: 0, type: 'truss' as FiveAmType, part: 'overhead' as FiveAmPart, side: 1 as -1 | 1, id: 0, u: 0, k: 0 }
   let i = 0
   for (const e of FIVE_AM_ELEMENTS) {
     p.slot = e.slot; p.type = e.type; p.part = FIVE_AM_PART[e.type]; p.side = e.side
     if (!e.cells.length) { p.t = e.t; p.id = FIVE_AM_CELL_COUNT + e.slot; out.level[e.slot] = point(input, p) * engage; continue }
-    for (let c = 0; c < e.cells.length; c++, i++) { p.t = FIVE_AM_CELL_T[i]!; p.id = i; out.cell[i] = point(input, p) * engage }
+    for (let c = 0; c < e.cells.length; c++, i++) { p.t = FIVE_AM_CELL_T[i]!; p.id = i; p.u = e.cells[c]!.u; p.k = c; out.cell[i] = point(input, p) * engage }
   }
   fiveAmLevels(out)
   out.flash = clamp01(input.drop) * engage

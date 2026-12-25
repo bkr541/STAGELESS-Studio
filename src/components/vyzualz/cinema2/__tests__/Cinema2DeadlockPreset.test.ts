@@ -45,7 +45,8 @@ describe('DEADLOCK geometry', () => {
     const fans = DEADLOCK_FAN_COUNT * (count(buildDeadlockRotor(1)) + buildDeadlockRing().length / 9)
     const source = count(geometry.fixed) + DEADLOCK_BAR_TRIANGLES + fans + DEADLOCK_TRIM_COUNT * (buildDeadlockTrim().length / 9)
     // The source has 235,468. Three boxes per 3.6 m wall bay (11 a side) would run through the fans.
-    expect(source).toBe(235468 - 2 * 11 * 3 * 44)
+    // Each gate also stands on a footing the source does not have: a 12-triangle block and a 44-triangle base plate.
+    expect(source).toBe(235468 - 2 * 11 * 3 * 44 + DEADLOCK_GATES.length * (12 + 44))
     expect([DEADLOCK_FAN_COUNT, DEADLOCK_TRIM_COUNT, DEADLOCK_BAY_Z.length]).toEqual([28, 14, 7])
   })
   it('stays inside the chamber, mirrored wall to wall, with both gates standing', () => {

@@ -193,7 +193,7 @@ function paneling(s: Builder, wall: number) {
 }
 
 /** The bulb on each fan's hub: a rounded dome of `radius`, standing `rise` proud of the hub's cap at `depth`. */
-export const DEADLOCK_BULB = { depth: 1.16, radius: 0.34, rise: 0.28 } as const
+export const DEADLOCK_BULB = { depth: 1.16, radius: 0.34, rise: 0.12 } as const
 
 /** One fan's turning part, centred on its axis (the X axis): twelve swept blades and the hub. */
 export function buildDeadlockRotor(wall: number): DeadlockTriangles {
@@ -243,7 +243,16 @@ function gates(s: Builder) {
     const points: V[] = [[0, top, z], [5.4 * size, 5.4, z], [0, 0.38, z], [-5.4 * size, 5.4, z], [0, top, z]]
     for (let i = 0; i < 4; i++) s.truss(points[i]!, points[i + 1]!, 0.74, 0.85)
     for (const side of [-1, 1]) s.beam([side * 5.4 * size, 5.4, z], [side * 7.6, 5.4, z], 0.8, 1, 'iron')
+    foot(s, z)
   }
+}
+
+/** A gate's footing: a solid block from the floor up into the truss's bottom node, so no light passes under the gate. */
+function foot(s: Builder, z: number) {
+  const face = (dz: number): V[] => [[-1.3, 0, z + dz], [1.3, 0, z + dz], [0.9, 0.68, z + dz], [-0.9, 0.68, z + dz]]
+  s.prism(face(-0.55), face(0.55), 'iron')
+  // The base plate is sunk into the floor tiles.
+  s.box([0, 0.06, z], [2.9, 0.16, 1.35], 'steel')
 }
 
 /** The body of the X: arms, hardware rings and hub. The glowing bars are separate, see `deadlockArmPoint`. */

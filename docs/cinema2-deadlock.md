@@ -11,7 +11,7 @@ from CROSSVAULT.
 ## Scene
 
 The chamber is 16 m wide, 11 m high and 40 m long, with a tiled floor, side grates, and ceiling beams with two duct runs. The gates
-stand at 6 m and 15 m along it, and the X sits just in front of the rear wall.
+stand at 6 m and 15 m along it, each on a solid footing that sits flush on the floor, and the X sits just in front of the rear wall.
 
 Each side wall has seven bays of turbine machinery: a lower and an upper fan (28 in all), each with a violet LED ring and a domed bulb on its hub, an amber LED
 section between them, mounting rails and paired pipes. Between the bays stand columns of square modules with a leaning brace at the foot.

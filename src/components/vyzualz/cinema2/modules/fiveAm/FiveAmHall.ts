@@ -1,6 +1,6 @@
 import type * as Three from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
-import { FIVE_AM_ELEMENTS, FIVE_AM_ROOM, FIVE_AM_WINDOW_Y, fiveAmSeeded, type FiveAmVec } from './FiveAmDomain'
+import { FIVE_AM_ELEMENTS, FIVE_AM_GATE, FIVE_AM_ROOM, FIVE_AM_WINDOW_Y, fiveAmSeeded, type FiveAmVec } from './FiveAmDomain'
 import { createFiveAmFinish, createFiveAmReflections, mergeFiveAmMembers, type FiveAmBox, type FiveAmFinish, type FiveAmSurface } from './FiveAmSteel'
 
 /**
@@ -184,11 +184,13 @@ export class FiveAmHall {
         steel.push({ at: [front + 0.14, 0.1, row * columnZ], size: [0.16, 0.12, 3.2] })
         steel.push({ at: [front + 0.3, 0.3, row * columnZ + 1.75], size: [0.3, 0.5, 0.34] })
       } else if (e.type === 'portal') {
-        for (const side of [-4.4, 4.4]) {
-          steel.push({ at: [x + 0.11, 3.2, side], size: [0.17, 6.4, 0.17] })
-          steel.push({ at: [x + 0.05, 0.05, side], size: [0.55, 0.1, 0.5] })
+        // A shallower frame than the squares are deep, so they stand proud of it front and back and it shows between them.
+        const { halfSpan, headY, width } = FIVE_AM_GATE, frame = width + 0.1, under = headY - frame / 2
+        for (const side of [-halfSpan, halfSpan]) {
+          steel.push({ at: [x, under / 2, side], size: [0.18, under, frame] })
+          steel.push({ at: [x, 0.05, side], size: [0.7, 0.1, frame + 0.2] })
         }
-        steel.push({ at: [x + 0.11, 6.42, 0], size: [0.17, 0.17, 8.97] })
+        steel.push({ at: [x, headY, 0], size: [0.18, frame, halfSpan * 2 + frame] })
       } else if (e.type === 'bundle') {
         for (const end of [-3.14, 0, 3.14]) frame.push({ at: [x + end, y, z], size: [0.07, 0.8, 0.8] })
         for (const end of [-3.14, 3.14]) frame.push({ at: [x + end, (y + 0.4 + TRUSS_Y + 0.8) / 2, z], size: [0.03, TRUSS_Y + 0.4 - y, 0.03] })
