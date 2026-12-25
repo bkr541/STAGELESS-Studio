@@ -72,3 +72,16 @@ npx vitest run src/components/vyzualz/cinema2/__tests__/Cinema2Centrifuge.test.t
 ```
 
 Commit both regenerated `public/cinema2/models/centrifuge*.glb` files and the updated generated asset manifest/attributions. Do not ship the source-only patch with stale GLBs. Check installer budgets, GPU shader compilation, actual geometry clearances, native renderer screenshots at rest/build/drop and all quality tiers/aspects; the new numeric settings are initial calibration, not proof of visual equivalence. The historical verification results above apply to the previous revision only.
+
+## Test-pit environment — 2026-12-25
+
+Replaces every earlier description of the room, walls, pylons, ceiling and plinth above. The machine (stator, three rotors, hub, blades) is unchanged, and so are the camera, controls and six programs. No human visual acceptance is claimed.
+
+- **Built in code:** `modules/centrifuge/CentrifugeEnvironment.ts`. The controller hides the `centrifuge-room` node of the shipped model and adds the pit, so no model was regenerated and no runtime bytes are added. The hidden room is still inside the GLBs.
+- **What is in it:** a concrete bulkhead with pour joints and tie holes, a deep ribbed bore with a far grille behind the rings, riveted I-beam columns with cross-bracing, box-beam trunnions and hydraulic struts holding the outer ring, catwalks, a caged ladder, flanged pipes with valve wheels, an accumulator tank, switchgear, a vent duct, sagging cables, an overhead crane, a plated machine bed with saddle clamps and a grated ring, caged warm work lamps and dust.
+- **Surfaces:** the shipped CC0 concrete photograph (color, normal, roughness), laid from three world axes, with streaks and rust. Metals reuse its grain at low relief because the shipped steel photograph is corrugated sheet.
+- **Music:** light strips on the bed (route 6) and columns (route 5) carry the `_centrifuge` attribute and run the same programs as the machine. Work lamps are steady.
+- **Floor and haze:** the reflective floor is now wet, cracked concrete (the shipped wet-concrete map), and haze and mist are much lower.
+- **Low quality:** rivets, grating, bolts and dust are hidden.
+- **Validated:** CENTRIFUGE unit tests, type-check, lint; still captures from the real renderer at rest, active and drop. Not checked: motion in the running app, a real track, Low and Medium quality, square or portrait framing, frame rate on the target machine.
+- **Known, older than this change:** `centrifuge-geometry.test.mjs` fails because the shipped GLBs are older than the generator (see the source-patch note above). Regenerating them would also change the machine.

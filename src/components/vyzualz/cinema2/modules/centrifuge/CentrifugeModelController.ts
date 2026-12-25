@@ -1,6 +1,7 @@
 import type * as Three from 'three'
 import type {Cinema2ThreeLibrary} from '../three/Cinema2ThreeLibrary'
 import {CentrifugePerformance} from './CentrifugePerformance'
+import {createCentrifugeEnvironment,type CentrifugeEnvironment} from './CentrifugeEnvironment'
 import {CENTRIFUGE_LIGHTING_GLSL,evaluateCentrifugeLight} from './CentrifugeLighting'
 import type {Cinema2ModuleUpdateContext,Cinema2ModuleCreateContext} from '../Cinema2ModuleContracts'
 import type {Cinema2DispatchedTargetAction} from '../../parameters/Cinema2TargetRuntime'
@@ -11,6 +12,7 @@ export class CentrifugeModelController {
  private rotors:Three.Object3D[]=[];private gimbals:Three.Object3D[]=[];private hub:Three.Object3D|null=null
  private readonly uniforms:{cfTime:{value:Three.Vector4};cfControl:{value:Three.Vector4};cfDrops:{value:Float32Array};cfWeights:{value:Float32Array};cfImpulses:{value:Float32Array};cfDropIntensity:{value:number};cfSilence:{value:number};cfColor:{value:Three.Color}}
  private spills:Three.PointLight[]=[]
+ private environments=new Map<Three.Object3D,CentrifugeEnvironment>()
  private emitterCount=0;private badAttributes=0
  constructor(private library:Cinema2ThreeLibrary,context:Pick<Cinema2ModuleCreateContext,'randomness'>){
   this.performance=new CentrifugePerformance(i=>context.randomness.sample('centrifuge-program-order',i))
@@ -21,6 +23,10 @@ export class CentrifugeModelController {
   this.roots.add(root)
   for(const name of ['outer','middle','inner']){const rotor=root.getObjectByName(`centrifuge-ring-${name}`),gimbal=root.getObjectByName(`centrifuge-gimbal-${name}`);if(rotor&&gimbal){this.rotors.push(rotor);this.gimbals.push(gimbal)}}
   this.hub=root.getObjectByName('centrifuge-hub')??null
+  // The room modelled into the machine file is replaced by the test pit built in code. It is added before the material pass
+  // below, so the pit's light strips run the same musical programs as the machine.
+  const room=root.getObjectByName('centrifuge-room')
+  if(room&&!this.environments.has(root)){const environment=createCentrifugeEnvironment(this.library);room.visible=false;root.add(environment.group);this.environments.set(root,environment)}
   // Keep the existing three-light quality budget; attach the first two to
   // actual moving geometry so energy follows the hub and foreground ring.
   const outer=root.getObjectByName('centrifuge-ring-outer')
@@ -83,13 +89,15 @@ export class CentrifugeModelController {
   for(let i=0;i<this.spills.length;i++){const light=this.spills[i]!;light.visible=quality==='high'||quality==='medium'&&i!==1||i===2;light.color.copy(u.cfColor.value);light.intensity=Math.min(18,2.2+evaluateCentrifugeLight(p,i===0?0:i===1?3:6,.2+i*.3,.3+i*.2)*10)}
   for(let i=0;i<this.rotors.length;i++){this.rotors[i]!.rotation.z=p.angles[i]!;const g=this.gimbals[i]!;g.rotation.set(i===1?p.tilts[i]!:0,i!==1?p.tilts[i]!:0,0)}
   if(this.hub)this.hub.rotation.z=p.angles[2]!*.42
+  for(const environment of this.environments.values()){environment.setTime(p.beat);for(const part of environment.detail)part.visible=quality!=='low'}
  }
  detach(root:Three.Object3D){
   this.roots.delete(root)
+  this.environments.get(root)?.dispose();this.environments.delete(root)
   this.spills=this.spills.filter(light=>{let node:Three.Object3D|null=light;while(node&&node!==root)node=node.parent;if(node===root){light.removeFromParent();light.shadow.dispose();return false}return true})
   this.rotors=[];this.gimbals=[];this.hub=null
  }
- dispose(){for(const light of this.spills){light.removeFromParent();light.shadow.dispose()}this.spills=[];this.roots.clear();this.rotors=[];this.gimbals=[];this.hub=null;this.performance.reset()}
+ dispose(){for(const environment of this.environments.values())environment.dispose();this.environments.clear();for(const light of this.spills){light.removeFromParent();light.shadow.dispose()}this.spills=[];this.roots.clear();this.rotors=[];this.gimbals=[];this.hub=null;this.performance.reset()}
  getDiagnostics(){return this.badAttributes?[{code:'CINEMA2_CENTRIFUGE_ATTRIBUTES',message:'Emitter geometry lacks required _CENTRIFUGE attributes.'}]:[]}
  inspect(){return {...this.performance.inspect(),rotorCount:this.rotors.length,gimbalCount:this.gimbals.length,emitterMeshes:this.emitterCount,invalidEmitterMeshes:this.badAttributes}}
 }
