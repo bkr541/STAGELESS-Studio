@@ -9,14 +9,12 @@ import {Cinema2PatternAutoPerformance} from './mainframe/Cinema2PatternAutoPerfo
 import {Cinema2MainframePatternController,resolveCinema2MainframeTriggerEventIdentity} from './mainframe/Cinema2MainframePatternController'
 import {Cinema2MainframeBeatClockResolver} from './mainframe/Cinema2MainframePatternEngine'
 import {resolveCinema2AfterhoursTriggerEventIdentity,type Cinema2AfterhoursTriggerId} from './Cinema2AfterhoursNativeModule'
-import {BEAM_LATTICE_PATTERN_IDS,type BeamLatticePattern,beamLatticePattern} from './beamLattice/BeamLatticePatterns'
-import {Cinema2ThreeAnimationController} from './three/Cinema2ThreeAnimation'
+import {BEAM_LATTICE_PALETTE,BEAM_LATTICE_PATTERN_IDS,type BeamLatticePattern} from './beamLattice/BeamLatticePatterns'
+import {BEAM_ROLES,BeamLatticeRig,beamLatticeMoves} from './beamLattice/BeamLatticeRig'
 export const CINEMA2_BEAM_LATTICE_MODULE_TYPE_ID=cinema2StableId<Cinema2ModuleTypeId>('beam-lattice-original')
 export class Cinema2BeamLatticeController {
  readonly afterVisibility=true
- private animation:Cinema2ThreeAnimationController|null=null
- private clips:readonly THREE.AnimationClip[]=[]
- private beams:{mesh:THREE.Mesh;position:THREE.Vector3;rotation:THREE.Quaternion;scale:THREE.Vector3;parentRotation:THREE.Quaternion;sampledRotation:THREE.Quaternion}[]=[]
+ private rig:BeamLatticeRig|null=null
  private thickness=2
  private triggerClock=new Cinema2MainframeBeatClockResolver()
  private previousTriggerBeat:number|null=null
@@ -39,17 +37,17 @@ export class Cinema2BeamLatticeController {
  private autoWasEnabled=false
  private authored:BeamLatticePattern|null=null
  constructor(private readonly library:Cinema2ThreeLibrary){}
- attach(root:THREE.Object3D,_userModel?:boolean,clips:readonly THREE.AnimationClip[]=[]){
-  this.animation?.dispose();this.clips=clips;this.beams=[]
-  root.traverse(object=>{if((object as THREE.Mesh).isMesh){const mesh=object as THREE.Mesh;this.beams.push({mesh,position:mesh.position.clone(),rotation:mesh.quaternion.clone(),scale:mesh.scale.clone(),parentRotation:mesh.parent!.quaternion.clone(),sampledRotation:mesh.parent!.quaternion.clone()})}})
-  this.animation=new Cinema2ThreeAnimationController(this.library.THREE,root,clips)
-  if(clips[0]){this.animation.play(clips[0].name,{loop:'repeat'});this.animation.sync(0);this.beams.forEach(beam=>{beam.parentRotation.copy(beam.mesh.parent!.quaternion);beam.sampledRotation.copy(beam.mesh.parent!.quaternion)})}
+ /** The source model's four flat fans are taken out of this instance (the asset itself is untouched) and the rig is built in their place. */
+ attach(root:THREE.Object3D){
+  this.rig?.dispose()
+  const source:THREE.Object3D[]=[];root.traverse(object=>{if((object as THREE.Mesh).isMesh)source.push(object)});source.forEach(mesh=>mesh.removeFromParent())
+  this.rig=new BeamLatticeRig(this.library);root.add(this.rig.group)
  }
  update(context:Cinema2ModuleUpdateContext){
   this.context=context;const {frame,parameters}=context,time=frame.audio?.upstream.timeSec??frame.transport?.timeSec??frame.elapsedTimeSec
   const identity=JSON.stringify([frame.contextGeneration,frame.transport?.trackId,frame.audio?.upstream.sourceId,frame.audio?.upstream.analysisRevision,frame.audio?.upstream.timelineRevision,frame.audio?.discontinuity.generation])
   const reset=identity!==this.identity||(this.previousTime!=null&&time<this.previousTime-.01)
-  if(reset){this.clock.reset();this.selection.reset();this.policy.reset();this.performance.reset();this.phase=Math.max(0,time);this.beams.forEach(({mesh})=>{delete mesh.userData.beamLatticePose});this.lastBeat=null;this.triggerClock.reset();this.previousTriggerBeat=null;this.transitionStart=null}
+  if(reset){this.clock.reset();this.selection.reset();this.policy.reset();this.performance.reset();this.phase=Math.max(0,time);this.lastBeat=null;this.triggerClock.reset();this.previousTriggerBeat=null;this.transitionStart=null}
   const active=!frame.transport?.paused&&(!frame.transport?.sourcePresent||frame.transport.animationActive!==false)
   const idleDelta=this.lastTimestamp==null?0:Math.max(0,(frame.timestampMs-this.lastTimestamp)/1000)
   const dt=Math.min(.1,Math.max(0,frame.transport?.sourcePresent?frame.deltaTimeSec:idleDelta));this.lastTimestamp=frame.timestampMs
@@ -73,39 +71,18 @@ export class Cinema2BeamLatticeController {
   this.overrideReason=performing.reason;this.lastBeat=beats;this.previousTriggerBeat=triggerTiming.beats;this.previousTime=time;this.identity=identity;this.editRevision=revision;this.authored=authored
  }
  private number(name:string,fallback:number,min:number,max:number){const value=this.context?.parameters.get(name);return typeof value==='number'&&Number.isFinite(value)?Math.max(min,Math.min(max,value)):fallback}
- beforeDraw(){
-  if(!this.context||!this.animation)return
-  const T=this.library.THREE,p=this.context.parameters
-  // Mixer bindings skip unchanged samples. Restore the unmodified clip pose before sampling,
-  // otherwise Bank Travel compounds on every render of a held audio timestamp.
-  this.beams.forEach(({mesh,sampledRotation})=>mesh.parent!.quaternion.copy(sampledRotation))
-  this.animation.sync(this.phase)
+ beforeDraw(quality?:unknown){
+  if(!this.context||!this.rig)return
+  const p=this.context.parameters
   this.thickness=this.number('referenceBeamThickness',2,.25,4)
-  const shape=(bank:number)=>{
-   const result={x:0,y:0,z:0,width:0,length:0,light:0}
-   BEAM_LATTICE_PATTERN_IDS.forEach((id,i)=>{const v=beamLatticePattern(id,this.phase,bank);for(const key of Object.keys(result) as (keyof typeof result)[])result[key]+=v[key]*(this.weights[i]??0)})
-   return result
-  }
-  const shapes=this.beams.map((_,i)=>shape(i))
-  this.beams.forEach(({mesh,position,rotation,scale,parentRotation,sampledRotation},i)=>{
-   const v=shapes[i],light=shapes[i].light,travel=this.number('bankTravel',1,0,1.5),aperture=this.number('aperture',1,.65,1.35)
-   const parent=mesh.parent!,sampled=parent.quaternion.clone();sampledRotation.copy(sampled)
-   const difference=parentRotation.clone().invert().multiply(sampled),axis=new T.Vector3(difference.x,difference.y,difference.z)
-   if(Math.abs(travel-1)>1e-9&&axis.lengthSq()>1e-12){axis.normalize();parent.quaternion.copy(parentRotation).multiply(new T.Quaternion().setFromAxisAngle(axis,Math.min(1.33,2*Math.acos(Math.max(-1,Math.min(1,difference.w)))*travel)))}
-   // The source stretches the fan normal 20x on its parent. Compensate emitter tilt
-   // so a small pattern angle cannot become a near-right-angle fold of the field.
-   mesh.quaternion.copy(rotation).multiply(new T.Quaternion().setFromEuler(new T.Euler(v.x*travel/Math.max(1,Math.abs(parent.scale.y)),v.y*travel,v.z*travel)))
-   mesh.scale.copy(scale);mesh.scale.x*=v.width*aperture;mesh.scale.y*=this.thickness;mesh.scale.z*=Math.max(4,v.length)
-   // Keep the centre of the emitter bank fixed. Scaling about its leftmost ray opened artificial gaps.
-   const centre=new T.Vector3(23.931602746248245,0,0),shift=centre.clone().multiply(mesh.scale).applyQuaternion(mesh.quaternion)
-   mesh.position.copy(position).add(centre.clone().multiply(scale).applyQuaternion(rotation)).sub(shift)
-   const role=['upper','lower','right','left'][i],value=p.get(role+'Color'),rgb=Array.isArray(value)&&value.length>=3?value:[1,1,0]
-   const material=mesh.material as THREE.MeshStandardMaterial
-   material.color.setRGB(0,0,0);material.emissive.setRGB(Number(rgb[0]),Number(rgb[1]),Number(rgb[2]),T.SRGBColorSpace)
-   material.emissiveIntensity=6.019065962867696*this.number('intensity',1,0,2)*this.number(role+'Lighting',1,0,2)*light
+  this.rig.apply({
+   phase:this.phase,weights:this.weights,low:quality==='low',thickness:this.thickness,
+   aperture:this.number('aperture',1,.65,1.35),travel:this.number('bankTravel',1,0,1.5),intensity:this.number('intensity',1,0,2),
+   lighting:BEAM_ROLES.map(role=>this.number(role+'Lighting',1,0,2)),
+   colors:BEAM_ROLES.map((role,i)=>{const value=p.get(role+'Color');return Array.isArray(value)&&value.length>=3?value.slice(0,3).map(Number):BEAM_LATTICE_PALETTE[i]!}),
   })
  }
- inspect(){return {source:'lasers_-_vj.glb',sourceMeshes:this.beams.length,addedGeometry:0,referenceBeamThickness:this.thickness,clipCount:this.clips.length,clipName:this.clips[0]?.name??null,clipDuration:this.clips[0]?.duration??0,clipTracks:this.clips[0]?.tracks.length??0,timeSec:this.phase,phase:this.phase,animation:this.animation?.getSnapshot()??null,...this.policy.inspect(),pattern:this.pattern,overrideReason:this.overrideReason,patternWeights:[...this.weights]}}
- dispose(){this.animation?.dispose();this.animation=null;this.beams=[];this.clips=[];this.context=null;this.clock.reset();this.selection.reset();this.policy.reset();this.performance.reset();this.triggerClock.reset()}
+ inspect(){return {beams:this.rig?.beams.length??0,visibleBeams:this.rig?.visibleBeams??0,referenceBeamThickness:this.thickness,timeSec:this.phase,phase:this.phase,moves:beamLatticeMoves(this.phase),...this.policy.inspect(),pattern:this.pattern,overrideReason:this.overrideReason,patternWeights:[...this.weights]}}
+ dispose(){this.rig?.dispose();this.rig=null;this.context=null;this.clock.reset();this.selection.reset();this.policy.reset();this.performance.reset();this.triggerClock.reset()}
 }
 export const cinema2BeamLatticeModuleDefinition=createCinema2ThreeSceneModuleDefinition({typeId:CINEMA2_BEAM_LATTICE_MODULE_TYPE_ID,resourceKey:'beam-lattice-original:bridge',createModelController:library=>new Cinema2BeamLatticeController(library)})

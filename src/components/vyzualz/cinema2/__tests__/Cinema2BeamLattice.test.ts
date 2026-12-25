@@ -14,31 +14,46 @@ import {moodMusic} from './support/MoodMigrationHarness'
 const manifest=CINEMA2_CRATE_PRESET_MANIFESTS.find(m=>m.id==='drmvyz.cinema2.crate-beam-lattice')!
 async function setup(){
  const b=readFileSync('public/cinema2/models/crate/lasers_-_vj.glb'),gltf=await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),''),original:THREE.Mesh[]=[];gltf.scene.traverse(o=>{if(o instanceof THREE.Mesh)original.push(o)})
- const values:Record<string,unknown>={...manifest.modules![0].parameters},controller=new Cinema2BeamLatticeController({THREE} as Cinema2ThreeLibrary);controller.attach(gltf.scene,false,gltf.animations)
+ const values:Record<string,unknown>={...manifest.modules![0].parameters},controller=new Cinema2BeamLatticeController({THREE} as Cinema2ThreeLibrary);controller.attach(gltf.scene)
  let time=0,revision=0
  const step=(provided?:Cinema2ModuleFrameReadContext)=>{time+=1/30;const frame=provided??{frameId:Math.round(time*30),timestampMs:time*1000,elapsedTimeSec:time,deltaTimeSec:1/30,contextGeneration:1,audio:null,director:null,mood:null,transport:{sourcePresent:false,playing:false,paused:false,animationActive:true,timeSec:time,trackId:null,bpm:120}};controller.update({frame,parameters:{get:(name:string)=>values[name],getEditRevision:()=>revision},targets:{}} as unknown as Cinema2ModuleUpdateContext);controller.beforeDraw();gltf.scene.updateMatrixWorld(true)}
- return {controller,values,step,root:gltf.scene,original,gltf,edit:()=>{revision++}}
+ return {controller,values,step,root:gltf.scene,original,buffer,edit:()=>{revision++}}
 }
-it('preserves source identity and reference framing while exposing seven real programs and canonical controls',()=>{
+/** One per-beam attribute of the visible beams, copied. */
+function buffer(root:THREE.Object3D,name:'iStart'|'iEnd'|'iColor'|'iWidth'|'iStyle'){
+ const geometry=(root.getObjectByName('beam-lattice-beams') as THREE.Mesh).geometry as THREE.InstancedBufferGeometry,attribute=geometry.getAttribute(name)
+ return Array.from(attribute.array.slice(0,geometry.instanceCount*attribute.itemSize))
+}
+it('keeps its identity, canonical controls and untouched source asset',()=>{
  expect(cinema2NativePresetRegistry.compile(manifest.id).ok).toBe(true);expect(manifest.parameters!.find(p=>p.label==='Trigger')!.options).toEqual(CINEMA2_AFTERHOURS_TRIGGER_OPTIONS)
- expect(manifest.parameters!.filter(p=>p.designParentGroup==='palette')).toHaveLength(5);expect(manifest.cameras![0].fovDegrees).toBe(154)
+ expect(manifest.parameters!.filter(p=>p.designParentGroup==='palette')).toHaveLength(5)
  expect(createHash('sha256').update(readFileSync('public/cinema2/models/crate/lasers_-_vj.glb')).digest('hex')).toBe('b2dd79d39bc3caee20898bf0f863a2327b9fca8bef7b4558f8091c0fe1979e87')
 })
-it('keeps the default reference clip pose and all source geometry and releases only its own animation state',async()=>{
- const s=await setup(),expected=s.root.clone(true),mixer=new THREE.AnimationMixer(expected);mixer.clipAction(s.gltf.animations[0]).play();s.values.referenceBeamThickness=1
- for(let i=0;i<30;i++){s.step();mixer.setTime(s.controller.inspect().phase);expected.updateMatrixWorld(true);s.root.traverse(o=>{if(o instanceof THREE.Mesh){expect(o.quaternion.toArray()).toEqual(expected.getObjectByName(o.name)!.quaternion.toArray());expect(o.scale.z).toBe(4)}else expect(o.matrixWorld.toArray(),o.name).toEqual(expected.getObjectByName(o.name)!.matrixWorld.toArray())})}
- let disposed=0;s.original.forEach(m=>m.geometry.addEventListener('dispose',()=>disposed++));expect(s.controller.inspect()).toMatchObject({sourceMeshes:4,addedGeometry:0,clipTracks:8});s.controller.dispose();s.controller.dispose();expect(disposed).toBe(0);mixer.stopAllAction();mixer.uncacheRoot(expected)
+it('replaces the four flat fans in its own instance with a rig of unlike beams, and releases only that rig',async()=>{
+ const s=await setup();s.step()
+ let disposed=0;s.original.forEach(m=>m.geometry.addEventListener('dispose',()=>disposed++))
+ expect(s.original.every(mesh=>mesh.parent===null)).toBe(true)
+ const styles=new Set(buffer(s.root,'iStyle').filter((_,i)=>i%2===0)),widths=buffer(s.root,'iWidth').filter((_,i)=>i%2===0)
+ expect(styles.size).toBeGreaterThanOrEqual(4);expect(Math.max(...widths)/Math.min(...widths)).toBeGreaterThan(5)
+ // Beams reach well apart in all three directions, near and far.
+ const ends=buffer(s.root,'iEnd');for(const axis of [0,1,2]){const values=ends.filter((_,i)=>i%3===axis);expect(Math.max(...values)-Math.min(...values)).toBeGreaterThan(18)}
+ expect(ends.every(Number.isFinite)).toBe(true)
+ s.controller.dispose();s.controller.dispose();expect(s.root.getObjectByName('beam-lattice-rig')).toBeUndefined();expect(disposed).toBe(0)
 })
-it('produces distinct physical geometry for every pattern and keeps width calibration nonaccumulating',async()=>{
- const s=await setup(),poses=[]
- for(const pattern of BEAM_LATTICE_PATTERN_IDS){s.values.pattern=pattern;s.edit();s.step();poses.push(JSON.stringify(s.original.map(m=>[...m.quaternion.toArray(),...m.scale.toArray()])))}expect(new Set(poses).size).toBe(7)
- s.step();expect(s.original.every(m=>m.scale.y===2)).toBe(true);s.controller.dispose()
+it('draws a different composition for every pattern and keeps changing its move within one',async()=>{
+ const s=await setup(),counts=new Set<string>()
+ for(const pattern of BEAM_LATTICE_PATTERN_IDS){s.values.pattern=pattern;s.edit();s.step();counts.add(JSON.stringify([buffer(s.root,'iStart'),buffer(s.root,'iStyle')]))}
+ expect(counts.size).toBe(7)
+ s.values.pattern='reference-fan';s.edit();s.step();const seen=new Set<number>()
+ for(let i=0;i<1000;i++){s.step();seen.add(s.controller.inspect().moves.indexOf(Math.max(...s.controller.inspect().moves)))}
+ expect(seen.size).toBe(4);s.controller.dispose()
 })
-it('has no freeze setting (a saved one is ignored) and honors independent lighting zeros',async()=>{
- const s=await setup();s.values.pattern='scissor-cross';s.step();s.values.geometryMotion=false;s.step();const pose=s.original.map(m=>m.matrixWorld.toArray())
- s.values.aperture=.65;s.values.bankTravel=1.5;for(let i=0;i<20;i++)s.step();expect(s.original.map(m=>m.matrixWorld.toArray())).not.toEqual(pose)
- for(const role of ['upper','lower','right','left'])s.values[role+'Lighting']=0;s.step();expect(s.original.every(m=>(m.material as THREE.MeshStandardMaterial).emissiveIntensity===0)).toBe(true)
- s.controller.dispose()
+it('honors lighting zeros, group colours and Beam Thickness',async()=>{
+ const s=await setup();s.step();const widths=buffer(s.root,'iWidth');s.values.referenceBeamThickness=4;s.step()
+ expect(buffer(s.root,'iWidth')[0]).toBeCloseTo(widths[0]!*2,4)
+ for(const role of ['upper','right','left'])s.values[role+'Lighting']=0;s.values.lowerColor=[1,0,0,1];s.step()
+ const color=buffer(s.root,'iColor');expect(color.some(v=>v>0)).toBe(true);expect(color.filter((_,i)=>i%3!==0).every(v=>v===0)).toBe(true)
+ s.values.lowerLighting=0;s.step();expect(buffer(s.root,'iColor').every(v=>v===0)).toBe(true);s.controller.dispose()
 })
 it('uses shared BPM Sync, pauses exactly, and holds speed zero',async()=>{
  const a=await setup(),b=await setup(),music=moodMusic();b.values.bpmSync=false
@@ -72,29 +87,17 @@ it('allows explicit idle movement without a loaded source and freezes an inactiv
  for(let i=0;i<5;i++){const f=music.next();s.step({...f,transport:{...f.transport!,playing:false,analysisActive:false,animationActive:false}})}expect(s.controller.inspect().phase).toBe(held);s.controller.dispose()
 })
 
-it('keeps all bank emitter centres fixed through pattern rotations and aperture changes',async()=>{
- const s=await setup(),centre=new THREE.Vector3(23.931602746248245,0,0)
- for(const pattern of BEAM_LATTICE_PATTERN_IDS){s.values.pattern=pattern;s.values.aperture=.65;s.edit();s.step();for(const mesh of s.original){const actual=mesh.localToWorld(centre.clone()),expected=mesh.parent!.localToWorld(centre.clone());expect(actual.distanceTo(expected),pattern).toBeLessThan(1e-6)}}s.controller.dispose()
-})
 it('advances triggers using shared tempo when live audio has no explicit beat events and transport time is coarse',async()=>{
  const s=await setup(),music=moodMusic();s.values.patternChange=true;s.values.trigger='beat'
  for(let i=0;i<40;i++){const f=music.next({energy:.6}),a=f.audio!;s.step({...f,transport:{...f.transport!,timeSec:Math.floor(f.transport!.timeSec)},audio:{...a,rhythm:{...a.rhythm,beat:null,downbeat:null,beatPhase:{available:false,value:null},beatIndex:{available:false,value:null},barIndex:{available:false,value:null},beatInBar:{available:false,value:null}}}} as unknown as Cinema2ModuleFrameReadContext)}
  expect(s.controller.inspect().pattern).not.toBe('reference-fan');s.controller.dispose()
 })
 
-it('does not accumulate Bank Travel when the audio timestamp is held across renders',async()=>{
- const s=await setup(),music=moodMusic();s.values.bankTravel=1.5;s.values.pattern='counter-sweep'
+it('holds every beam exactly while the music is paused',async()=>{
+ const s=await setup(),music=moodMusic();s.values.pattern='pressure-cage'
  for(let i=0;i<50;i++)s.step(music.next())
- const frame=music.next();s.step({...frame,transport:{...frame.transport!,paused:true,animationActive:false}})
- const pose=s.original.map(mesh=>mesh.matrixWorld.toArray())
- for(let i=0;i<20;i++){s.controller.beforeDraw();s.root.updateMatrixWorld(true);expect(s.original.map(mesh=>mesh.matrixWorld.toArray())).toEqual(pose)}
+ const frame=music.next(),held={...frame,transport:{...frame.transport!,paused:true,animationActive:false}};s.step(held)
+ const pose=[buffer(s.root,'iStart'),buffer(s.root,'iEnd')]
+ for(let i=0;i<20;i++){s.step(held);expect([buffer(s.root,'iStart'),buffer(s.root,'iEnd')]).toEqual(pose)}
  s.controller.dispose()
-})
-
-it('keeps pattern tilts bounded despite the source fan normal being stretched twentyfold',async()=>{
- const s=await setup(),reference=s.root.clone(true),mixer=new THREE.AnimationMixer(reference);mixer.clipAction(s.gltf.animations[0]).play()
- for(const pattern of BEAM_LATTICE_PATTERN_IDS){s.values.pattern=pattern;s.edit();for(let i=0;i<35;i++)s.step();mixer.setTime(s.controller.inspect().phase);reference.updateMatrixWorld(true)
-  for(const mesh of s.original){const actual=new THREE.Vector3(0,0,1).transformDirection(mesh.matrixWorld),authored=new THREE.Vector3(0,0,1).transformDirection(reference.getObjectByName(mesh.name)!.matrixWorld);expect(actual.angleTo(authored),pattern).toBeLessThan(.22)}
- }
- s.controller.dispose();mixer.stopAllAction();mixer.uncacheRoot(reference)
 })
