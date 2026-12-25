@@ -1,7 +1,7 @@
 type ViewMode = 'grid' | 'list'
 
-/** Contact-sheet grid: four square tiles across, with this gap between tiles (px). Mirrors .vz-media-sheet in vyzualz.css. */
-export const MEDIA_SHEET_COLUMNS = 4
+/** Contact-sheet grid: three square tiles across, with this gap between tiles (px). Mirrors .vz-media-sheet in vyzualz.css. */
+export const MEDIA_SHEET_COLUMNS = 3
 export const MEDIA_SHEET_GAP = 6
 
 export interface VirtualMediaWindow {

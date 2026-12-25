@@ -1,6 +1,7 @@
 import { cinema2StableId, type Cinema2ModuleTypeId } from '../../contracts/Cinema2NativePresetManifest'
 export const CINEMA2_BRAIN_DRAIN_MODULE_TYPE_ID=cinema2StableId<Cinema2ModuleTypeId>('brain-drain-native')
 export const BRAIN_DRAIN_ASSET_ID='cinema2-brain-drain-android'
+export const BRAIN_DRAIN_CHAMBER_ASSET_ID='cinema2-brain-drain-chamber'
 export const BRAIN_DRAIN_PATTERNS=[
  {value:'dormant-circuit',label:'Dormant Circuit'},{value:'neural-pulse',label:'Neural Pulse'},
  {value:'synaptic-cascade',label:'Synaptic Cascade'},{value:'cortex-bloom',label:'Cortex Bloom'},
@@ -8,7 +9,7 @@ export const BRAIN_DRAIN_PATTERNS=[
  {value:'signal-collapse',label:'Signal Collapse'},{value:'reboot',label:'Reboot'},
 ] as const
 export type BrainDrainPattern=typeof BRAIN_DRAIN_PATTERNS[number]['value']
-/** Reference swatches are sRGB; background is pure black, Void is reserved for cavities. */
+/** Reference swatches are sRGB; the background behind the chamber is pure black, Void is reserved for cavities. */
 export const BRAIN_DRAIN_PALETTE={background:[0,0,0,1],metal:[168/255,180/255,184/255,1],primary:[57/255,1,20/255,1],secondary:[8/255,124/255,48/255,1],gunmetal:[37/255,44/255,48/255,1],void:[3/255,5/255,4/255,1],accent:[.87,1,.84,1]} as const
 export const clamp01=(n:number)=>Math.max(0,Math.min(1,n))
 export interface BrainDrainPose {spread:number;twist:number;arms:number;head:number;core:number;ring:number;packet:number;drain:number;fan:number}

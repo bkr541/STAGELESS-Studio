@@ -795,12 +795,12 @@ describe('MediaLibraryBrowser virtualization', () => {
     expect(windowed.bottomSpacer).toBeGreaterThan(0)
   })
 
-  it('lays the grid out as four square contact-sheet tiles and sizes rows from the width', () => {
+  it('lays the grid out as three square contact-sheet tiles and sizes rows from the width', () => {
     const windowed = computeVirtualMediaWindow({ itemCount: 100, width: 370, height: 600, scrollTop: 0, viewMode: 'grid', manager: false })
-    expect(windowed.columns).toBe(4)
-    // (370 - 3 gaps of 6px) / 4, floored; a row is one tile plus one gap.
-    expect(windowed.tileSize).toBe(88)
-    expect(windowed.rowHeight).toBe(94)
+    expect(windowed.columns).toBe(3)
+    // (370 - 2 gaps of 6px) / 3, floored; a row is one tile plus one gap.
+    expect(windowed.tileSize).toBe(119)
+    expect(windowed.rowHeight).toBe(125)
     expect(windowed.startIndex % windowed.columns).toBe(0)
     const list = computeVirtualMediaWindow({ itemCount: 100, width: 370, height: 600, scrollTop: 0, viewMode: 'list', manager: false })
     expect(list.columns).toBe(1)

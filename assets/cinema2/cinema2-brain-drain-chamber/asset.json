@@ -1,0 +1,8 @@
+{
+  "id": "cinema2-brain-drain-chamber",
+  "kind": "model",
+  "compression": "meshopt",
+  "license": "generated-in-house",
+  "origin": "Owner-supplied Downloads/braindrain_2/model/Cyborg_Activation_Chamber.glb, described by its package as original procedural geometry with no downloaded models or generated imagery. Prepared by scripts/cinema2-assets/prepare-brain-drain-chamber.mjs: the two static overhead tube banks are removed (the runtime draws live tubes that plug into the android), parts are merged to one mesh per material and geometry is quantized (16-bit positions, 10-bit normals) and Meshopt-compressed; every remaining triangle is retained. Original and build source retained in Downloads; source/runtime hashes in preparation.json.",
+  "files": { "high": "public/cinema2/models/brain-drain-chamber.glb" }
+}

@@ -1,7 +1,7 @@
 import { CINEMA2_NATIVE_PRESET_SCHEMA_ID, CINEMA2_NATIVE_PRESET_SCHEMA_VERSION, cinema2NamespacedId, cinema2Ref, cinema2StableId, type Cinema2ChoreographyActionId, type Cinema2ChoreographyContinuousSourcePath, type Cinema2ChoreographyRuleId, type Cinema2ChoreographyRuleManifest, type Cinema2DesignParentGroup, type Cinema2EffectId, type Cinema2LayerId, type Cinema2LightId, type Cinema2ModuleId, type Cinema2NativePresetManifest, type Cinema2ParameterId, type Cinema2ParameterManifest, type Cinema2PresetId, type Cinema2RenderPassId, type Cinema2RenderSlotId, type Cinema2RenderTargetId, type Cinema2SceneNodeId } from '../contracts/Cinema2NativePresetManifest'
 import { CINEMA2_HDR_BLOOM_EFFECT_TYPE_ID } from '../effects/Cinema2HdrBloomEffect'
 import { CINEMA2_CINEMATIC_FINISH_EFFECT_TYPE_ID } from '../effects/Cinema2CinematicFinishEffect'
-import { CINEMA2_BRAIN_DRAIN_MODULE_TYPE_ID, BRAIN_DRAIN_PALETTE, BRAIN_DRAIN_PATTERNS, BRAIN_DRAIN_ASSET_ID } from '../modules/brainDrain/BrainDrainDomain'
+import { CINEMA2_BRAIN_DRAIN_MODULE_TYPE_ID, BRAIN_DRAIN_PALETTE, BRAIN_DRAIN_PATTERNS, BRAIN_DRAIN_ASSET_ID, BRAIN_DRAIN_CHAMBER_ASSET_ID } from '../modules/brainDrain/BrainDrainDomain'
 import { BRAIN_DRAIN_CAMERA, BRAIN_DRAIN_CAMERA_RULES, BRAIN_DRAIN_CAMERA_SHOTS } from '../modules/brainDrain/BrainDrainCamera'
 import { CINEMA2_QUALITY_MODE_PARAMETER } from '../parameters/Cinema2PerformanceParameters'
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from './Cinema2AfterhoursPreset'
@@ -41,7 +41,7 @@ const parameters:readonly Cinema2ParameterManifest[]=[
  slider('cable-motion','Cable Motion','design','Cable Crown',3,.75,0,1,'Restrained musical flex of the vertical rear hoses.'),
  slider('core-energy','Core Energy','design','Energy Systems',1,.75,0,1,'Chest reactor illumination; zero disables it.'),
  slider('eye-light','Eye Light','design','Energy Systems',2,.7,0,1,'Head-mounted optical source.'),
- slider('ring-light','Ring Light','design','Energy Systems',3,.6,0,1,'Rear ring illumination and traveling program.'),
+ slider('ring-light','Chamber Light','design','Energy Systems',3,.6,0,1,'Light of the activation chamber: reactor, strips, haze and dust.'),
  slider('packet-energy','Packet Energy','design','Energy Systems',4,.7,0,1,'Light packets traveling on cable geometry.'),
  choice('camera-shot','Camera View','design','Camera',0,'music-directed',BRAIN_DRAIN_CAMERA_SHOTS,'Music Directed frames vocals, builds, grooves and drops using Audio Intelligence; the other shots provide manual view selection.'),
  toggle('camera-motion','Camera Motion','design','Camera',1,true,'Authorize constrained shared parallax and musical accents.'),
@@ -65,10 +65,10 @@ const viewportTarget=(name:string,depth=false)=>({id:targetId(name),descriptor:{
 const effectPass=(name:string,after:string,withDepth:boolean,output:boolean)=>({id:passId(name),kind:'fullscreen' as const,dependsOn:[cinema2Ref(passId(after))],effect:cinema2Ref(effectId(name)),inputs:[{id:slotId(`${name}-color-input`),source:{pass:cinema2Ref(passId(after)),output:slotId(`${after}-color`)},attachment:'color' as const},...(withDepth?[{id:slotId(`${name}-depth-input`),source:{pass:cinema2Ref(passId('scene')),output:slotId('scene-depth')},attachment:'depth' as const}]:[])],...(output?{outputs:[{id:slotId(`${name}-color`),target:cinema2Ref(targetId(name)),attachment:'color' as const}]}:{})})
 const manifest:Cinema2NativePresetManifest={
  schemaId:CINEMA2_NATIVE_PRESET_SCHEMA_ID,schemaVersion:CINEMA2_NATIVE_PRESET_SCHEMA_VERSION,id:CINEMA2_BRAIN_DRAIN_PRESET_ID,revision:5,
- metadata:{name:'BRAIN DRAIN',author:'STAGELESS',category:'Architecture',description:'A suspended articulated android with a luminous chest reactor, optical eyes and a crown of traveling neural cables in a selectively lit black environment.',tags:['reference','3d','android','selective-lighting','audio-reactive']},
+ metadata:{name:'BRAIN DRAIN',author:'STAGELESS',category:'Architecture',description:'A dark articulated android floating above the platform of an activation chamber, fed by glowing tubes from the overhead reactor into its back.',tags:['reference','3d','android','selective-lighting','audio-reactive']},
  capabilities:[...(['render.webgl2','render.depth','scene.3d','camera.world','lighting'] as const).map(id=>({id,requirement:'required' as const,purpose:'Articulated android, neural cable geometry and selective lighting.'})),...(['render.hdr','audio.transport','audio.features','audio.bands','music.beat','music.rhythm-events','music.downbeat','music.bar','music.phrase','music.section','music.drop','visual-director.significance'] as const).map(id=>({id,requirement:'optional' as const,purpose:'Shared visual, musical and transport services.'}))],
  parameters,
- modules:[{id:moduleId,typeId:CINEMA2_BRAIN_DRAIN_MODULE_TYPE_ID,version:1,config:{asset:BRAIN_DRAIN_ASSET_ID},parameters:{...Object.fromEntries(Object.entries(bindings).map(([key,ref])=>[key,parameters.find(p=>p.id===ref.$ref)!.defaultValue!])),...Object.fromEntries(['sub','bass','mid','high','air','energy','vocal','build','impact','kick','snare','downbeat','phrase','drop','bar','section'].map(key=>[key,0]))},parameterBindings:bindings}],
+ modules:[{id:moduleId,typeId:CINEMA2_BRAIN_DRAIN_MODULE_TYPE_ID,version:1,config:{asset:BRAIN_DRAIN_ASSET_ID,chamber:BRAIN_DRAIN_CHAMBER_ASSET_ID},parameters:{...Object.fromEntries(Object.entries(bindings).map(([key,ref])=>[key,parameters.find(p=>p.id===ref.$ref)!.defaultValue!])),...Object.fromEntries(['sub','bass','mid','high','air','energy','vocal','build','impact','kick','snare','downbeat','phrase','drop','bar','section'].map(key=>[key,0]))},parameterBindings:bindings}],
  scene:{roots:[cinema2Ref(root)],nodes:[{id:root,kind:'group',coordinateSpace:'world'},{id:node,kind:'module',parent:cinema2Ref(root),module:cinema2Ref(moduleId)}]},
  layers:[{id:layer,label:'Neural chamber',source:cinema2Ref(root),role:'world',depthPolicy:'read-write',order:0}],
  cameras:[BRAIN_DRAIN_CAMERA],

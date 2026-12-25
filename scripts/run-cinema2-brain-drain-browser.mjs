@@ -136,7 +136,7 @@ try {
  const status = await snapshot(); assert.equal(status.modules.failedModuleCount, 0); assert.equal(status.effects.failedEffectCount, 0); assert.equal(status.render.failedPassCount, 0)
  report.finalImage = `${output}/brain-drain-${randomUUID()}.png`; await page.setViewportSize({ width: 1920, height: 1080 }); await api('music', { active: false }); await set('motion-safety', 'reduced'); await set('pattern', 'neural-pulse'); await advance(.4); await writeFile(report.finalImage, Buffer.from((await api('capture')).split(',')[1], 'base64'))
  const resources = await api('dispose'); assert.equal(resources.activeLeaseCount, 0)
- assert.deepEqual(report.errors, []); assert(report.modelRequests.length > 0); assert(report.modelRequests.every(url => url.includes('brain-drain-android.glb')), 'Only the attributed android is fetched')
+ assert.deepEqual(report.errors, []); assert(report.modelRequests.length > 0); assert(report.modelRequests.every(url => /brain-drain-(android|chamber)\.glb/.test(url)), 'Only the android and its chamber are fetched')
  pass('Portrait/ultrawide, re-entry, clean module/effect/render status and resource teardown')
  await writeFile(`${output}/report.json`, JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2))
 } catch (error) { await writeFile(`${output}/report.json`, JSON.stringify({ ...report, failure: String(error) }, null, 2)); throw error }

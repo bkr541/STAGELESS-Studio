@@ -782,6 +782,25 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
+    "id": "cinema2-brain-drain-chamber",
+    "kind": "model",
+    "compression": "meshopt",
+    "license": "generated-in-house",
+    "attribution": null,
+    "files": {
+      "high": {
+        "url": "/cinema2/models/brain-drain-chamber.glb",
+        "bytes": 2489692,
+        "triangles": 188556
+      }
+    },
+    "gpuBytes": {
+      "high": 5274396,
+      "medium": 5274396,
+      "low": 5274396
+    }
+  },
+  {
     "id": "cinema2-centrifuge",
     "kind": "model",
     "compression": "meshopt",

@@ -21,11 +21,9 @@ try{
  const material=(await snapshot()).modules.modules[0].inspection
  assert.deepEqual(material.surfacePalette,{titanium:'a8b4b8',gunmetal:'252c30',void:'030504'})
  assert(material.tubeTransmission>.3&&material.tubeTransmission<.8,'Tubes transmit light')
- assert.equal(material.sceneryObjects,0)
+ assert.equal(material.chamberMeshes,13,'The activation chamber is present')
  assert.equal(material.hoseMount,'back')
  assert(material.hoseRoutes.every(route=>route.every(p=>p[2]<-.55)),'Every hose is rear-mounted')
- const pixels=await sharp(`${output}/enhanced-hero.png`).removeAlpha().raw().toBuffer()
- for(const i of [0,(1440-1)*3,1440*(900-1)*3,(1440*900-1)*3])assert.deepEqual([...pixels.subarray(i,i+3)],[0,0,0],'Pure-black backdrop')
  await set('camera-shot','orbit');await advance(6);await capture('orbit')
  await set('camera-shot','hero');await set('pattern','synaptic-cascade');await advance(.5);await capture('cables')
  await set('camera-shot','face');await advance(.2);await capture('face')

@@ -712,13 +712,13 @@
 }
 
 /* ── Contact Sheet grid (Layout Lab → Media Thumbnail Styles → "02 · Contact Sheet") ─────────
-   Four across, square tiles. The picture leads; the name sits on a slim strip along the foot of
+   Three across, square tiles. The picture leads; the name sits on a slim strip along the foot of
    the tile. Everything else is a small overlay: type chip top-left, favourite / select top-right,
    preview + remove on hover. The tile edge is computed in JS (computeVirtualMediaWindow) and fed
    in as --vz-sheet-tile so the virtual-scroll row height matches the CSS row height exactly. */
 .vz-media-sheet {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: var(--vz-sheet-tile, auto);
   gap: 6px;
   padding: 0;
@@ -791,6 +791,12 @@
 }
 .vz-media-card--sheet.vz-media-card--video .vz-media-type-badge { color: #67f7ff; }
 .vz-media-card--sheet.vz-media-card--svg .vz-media-type-badge { color: #d8b95a; }
+.vz-media-card--sheet .vz-media-type-badge--icon { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; }
+.vz-media-row-thumb .vz-media-type-badge--icon { display: grid; place-items: center; width: 12px; height: 12px; padding: 0; }
+/* Every type icon is white, whatever the tile's tone, including the accent strokes some icons draw in cyan. */
+.vz-media-card--sheet .vz-media-type-badge.vz-media-type-badge--icon,
+.vz-media-row-thumb .vz-media-type-badge.vz-media-type-badge--icon { color: #fff; --app-icon-accent: #fff; }
+.vz-media-type-badge--icon .app-icon path { opacity: 1; }
 
 /* Favourite: top-right, shown on hover / focus or whenever it is set. */
 .vz-media-card--sheet .vz-media-star {
@@ -812,6 +818,30 @@
 
 /* Bulk-select circle (Media Manager), top-right. */
 .vz-media-card--sheet .vz-media-select-toggle { top: 3px; right: 3px; width: 14px; height: 14px; border-width: 1px; }
+
+/* Transparent background: a round mark just right of the type icon, lapping over its edge. */
+.vz-media-alpha-badge {
+  position: absolute;
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  border: 1px solid rgba(232, 244, 248, 0.45);
+  border-radius: 50%;
+  background: rgba(4, 8, 12, 0.8);
+}
+.vz-media-alpha-badge::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  background: #e8f4f8;
+  -webkit-mask: url('../assets/media/transparent-background.svg') center / contain no-repeat;
+  mask: url('../assets/media/transparent-background.svg') center / contain no-repeat;
+}
+.vz-media-card--sheet .vz-media-alpha-badge { top: 4px; left: 17px; box-sizing: border-box; }
+.vz-media-row-thumb .vz-media-alpha-badge { top: 8px; left: 7px; box-sizing: border-box; width: 12px; height: 12px; }
+.vz-media-row-thumb .vz-media-alpha-badge::after { inset: 1px; }
+/* A worded warning (sync, local, derivative) takes the icon's place; the mark sits under it so the words stay readable. */
+.vz-media-card--sheet .vz-media-type-badge:not(.vz-media-type-badge--icon) + .vz-media-alpha-badge { top: 18px; left: 3px; }
 
 /* Preview + remove: small hover-only buttons in the foot corners, over the name strip. */
 .vz-media-card--sheet .vz-media-preview-btn,

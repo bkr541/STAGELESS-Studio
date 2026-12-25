@@ -4,7 +4,7 @@ import { ModelLibraryCards } from './ModelLibraryCards'
 import { ModelSurfaceLibrary, type SurfaceSelection } from './ModelSurfaceLibrary'
 import type { ModelAsset } from '../../../features/models/domain/modelAssetTypes'
 import { LibraryViewToggle } from '../react/controls/LibraryViewToggle'
-import { AppIcon } from '../../shared/icons/AppIcon'
+import { AppIcon, type AppIconKind } from '../../shared/icons/AppIcon'
 import { DreamVizTextInput } from '../react/controls/DreamVizTextInput'
 import { PoolTextEntries } from './PoolTextEntries'
 import { UnderlineTabs } from '../react/controls/UnderlineTabs'
@@ -29,10 +29,11 @@ import { isFontUploadFile } from '../mediaUploadFonts'
 import { isModelBatch } from '../mediaUploadModels'
 import { MediaPreviewModal } from './MediaPreviewModal'
 import { MediaStatusBar } from './MediaStatusBar'
+import { useTransparentBackground } from './mediaTransparency'
 import { CollectionEditorModal } from './CollectionEditorModal'
 import { MediaDeleteConfirmDialog } from './MediaDeleteConfirmDialog'
 import { ConfirmDialog } from '../react/controls/ConfirmDialog'
-import { MEDIA_ROLE_BADGE_LABELS, MEDIA_ROLE_LABELS } from '../../../lib/mediaRoles'
+import { MEDIA_ROLE_LABELS } from '../../../lib/mediaRoles'
 import { isUnifiedSvgMediaItem } from '../../../lib/svgMediaEligibility'
 import type { MediaLibraryCapability, MediaLibraryContext } from './mediaLibraryCapabilities'
 import { loadSavedTrackIntoEngine } from '../../../audio/savedTrackLoader'
@@ -344,6 +345,11 @@ function CollectionFolder({
 
 // ── Media card (shared between all views) ─────────────────────────────────
 
+const MEDIA_ROLE_GLYPHS: Record<MediaRole, AppIconKind> = {
+  background_image: 'image', background_video: 'play', logo: 'shape', transparent_element: 'scissors', overlay: 'layers',
+  character_art: 'user', texture: 'texture', loop: 'sync', transition: 'split', reference: 'tag', svg: 'svg', audio_track: 'music', other: 'file',
+}
+
 function MediaCard({
   m,
   isActive,
@@ -401,6 +407,8 @@ function MediaCard({
   onShiftSelect: () => void
 }) {
   const isList = viewMode === 'list'
+  const transparent = useTransparentBackground(m)
+  const transparentMark = transparent ? <span className="vz-media-alpha-badge" role="img" aria-label="Transparent background" title="Transparent background" /> : null
   const disabled = Boolean(disabledReason)
   // Media that is still uploading, pending deletion or has no source is not "unsupported"; it keeps the reason text.
   const unsupported = disabled && disabledIsUnsupported && !m.uploading && m.lifecycleStatus !== 'deletion_pending' && Boolean(m.url || m.proxyUrl)
@@ -418,18 +426,21 @@ function MediaCard({
     ? (m.title ?? m.name).slice(0, 40) + '…'
     : (m.title ?? m.name)
 
+  // The top-left mark says what the item is for; without a role it says image or video. Its name is in the tooltip.
+  const role = m.mediaRole && m.mediaRole !== 'other' ? m.mediaRole : null
+  const roleIcon = role ? MEDIA_ROLE_GLYPHS[role] : m.type === 'video' ? 'play' : 'image'
+  const roleName = role ? MEDIA_ROLE_LABELS[role] : m.type === 'video' ? 'Video' : 'Image'
+
   const badge = m.uploading ? (
     <span className="vz-media-type-badge" style={{ background: 'rgba(74,199,219,0.25)', color: '#4ac7db' }}><AppIcon kind="up" size={14} /> SYNC</span>
   ) : m.uploadError ? (
     <span className="vz-media-type-badge" style={{ background: 'rgba(248,113,113,0.22)', color: '#f87171' }} title={m.uploadError}><AppIcon kind="warning" size={14} /> LOCAL</span>
   ) : m.derivativeWarning ? (
     <span className="vz-media-type-badge" style={{ background: 'rgba(251,191,36,0.22)', color: '#fbbf24' }} title={m.derivativeWarning}><AppIcon kind="warning" size={14} /> DERIVATIVE</span>
-  ) : m.mediaRole && m.mediaRole !== 'other' ? (
-    <span className="vz-media-type-badge" title={`Role: ${MEDIA_ROLE_LABELS[m.mediaRole]}`}>
-      {MEDIA_ROLE_BADGE_LABELS[m.mediaRole]}
-    </span>
   ) : (
-    <span className="vz-media-type-badge">{m.type === 'video' ? 'VID' : 'IMG'}</span>
+    <span className="vz-media-type-badge vz-media-type-badge--icon" role="img" aria-label={roleName} title={roleName}>
+      <AppIcon kind={roleIcon} size={isList ? 9 : 12} color="currentColor" />
+    </span>
   )
 
   if (isList) {
@@ -463,6 +474,7 @@ function MediaCard({
             </div>
           )}
           {badge}
+          {transparentMark}
           {canMultiSelect && (
             <button
               type="button"
@@ -562,6 +574,7 @@ function MediaCard({
         </div>
       )}
       {!unsupported && badge}
+      {!unsupported && transparentMark}
       {canMultiSelect && (
         <button
           type="button"

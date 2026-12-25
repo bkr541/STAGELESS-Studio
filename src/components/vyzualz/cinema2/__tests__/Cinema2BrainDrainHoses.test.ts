@@ -1,7 +1,7 @@
 import { expect,it } from 'vitest'
 import { CubicBezierCurve3,Vector3 } from 'three'
 import { BRAIN_DRAIN_PATTERNS,brainDrainPose } from '../modules/brainDrain/BrainDrainDomain'
-import { brainDrainHoseRoute,brainDrainHoseRadius,BRAIN_DRAIN_HOSE_RADIUS } from '../modules/brainDrain/BrainDrainHoses'
+import { brainDrainHoseRoute,brainDrainHoseRadius,brainDrainHoseCoreRadius,BRAIN_DRAIN_HOSE_RADIUS } from '../modules/brainDrain/BrainDrainHoses'
 
 it('routes every pattern and hose behind the back and upward, including spread and musical extremes',()=>{
  const point=new Vector3(),tangent=new Vector3()
@@ -12,16 +12,19 @@ it('routes every pattern and hose behind the back and upward, including spread a
   for(let j=0;j<=32;j++){
    curve.getPoint(j/32,point);curve.getTangent(j/32,tangent)
    expect(point.z).toBeLessThan(-.55)
-   expect(Math.abs(point.x)).toBeLessThan(2.5)
+   expect(Math.abs(point.x)).toBeLessThan(5)
    expect(tangent.y).toBeGreaterThan(0)
-   if(point.y<2.7)expect(Math.abs(point.x)).toBeLessThan(1.6)
+   // Low down they stay close behind the torso, and only spread out above the shoulders.
+   if(point.y<2.7)expect(Math.abs(point.x)).toBeLessThan(2.2)
   }
-  expect(points[3][1]).toBeGreaterThan(6.5)
+  // The ceiling end stays on the chamber's overhead reactor.
+  expect(points[3][1]).toBeCloseTo((6.53-2.1)*2.75);expect(Math.sign(points[3][0])).toBe(i%2?1:-1)
   expect(curve.getTangent(0,tangent).z).toBeLessThan(-.9)
  }
 })
-it('has consistent hose walls, shallow reinforcement ribs and rigid rear sockets across patterns',()=>{
- for(let i=0;i<=128;i++){const radius=brainDrainHoseRadius(i/128);expect(radius).toBeGreaterThanOrEqual(BRAIN_DRAIN_HOSE_RADIUS);expect(radius).toBeLessThanOrEqual(BRAIN_DRAIN_HOSE_RADIUS+.0018)}
+it('has jackets that thicken toward the reactor and rigid rear sockets across patterns',()=>{
+ for(let i=0;i<=128;i++){const radius=brainDrainHoseRadius(i/128);expect(radius).toBeGreaterThanOrEqual(BRAIN_DRAIN_HOSE_RADIUS);expect(radius).toBeLessThanOrEqual(BRAIN_DRAIN_HOSE_RADIUS+.073);expect(brainDrainHoseCoreRadius(i/128)).toBeLessThan(radius)}
+ expect(brainDrainHoseRadius(0)).toBeCloseTo(BRAIN_DRAIN_HOSE_RADIUS);expect(brainDrainHoseRadius(1)).toBeGreaterThan(BRAIN_DRAIN_HOSE_RADIUS*1.9)
  for(let i=0;i<12;i++){
   const rest=brainDrainHoseRoute(i,brainDrainPose('neural-pulse',0),0,0,0,0)
   const active=brainDrainHoseRoute(i,brainDrainPose('feedback-spiral',8),1,1,1,1)

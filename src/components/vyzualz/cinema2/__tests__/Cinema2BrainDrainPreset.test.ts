@@ -1,3 +1,6 @@
+import * as THREE from 'three'
+import { createBrainDrainHandTurner, curlBrainDrainClaw } from '../modules/brainDrain/BrainDrainHands'
+import { BRAIN_DRAIN_ORB_RADIUS, createBrainDrainReactor } from '../modules/brainDrain/BrainDrainReactor'
 import { describe, expect, it } from 'vitest'
 import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
@@ -9,6 +12,7 @@ import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from '../presets/Cinema2AfterhoursPreset'
 import { BRAIN_DRAIN_PATTERNS, brainDrainPose, brainDrainPatternWeights } from '../modules/brainDrain/BrainDrainDomain'
 import { BrainDrainPerformance } from '../modules/brainDrain/BrainDrainPerformance'
+import { BRAIN_DRAIN_BODY_KEYS, brainDrainBody, brainDrainRitual, BrainDrainBodySmoother } from '../modules/brainDrain/BrainDrainChoreography'
 import { MOOD_CAPABILITIES, moodMusic, moodTwin } from './support/MoodMigrationHarness'
 import type { Cinema2JsonValue } from '../contracts/Cinema2NativePresetManifest'
 import type { Cinema2ModuleParameterReadFacet, Cinema2ModuleUpdateContext } from '../modules/Cinema2ModuleContracts'
@@ -73,12 +77,21 @@ describe('BRAIN DRAIN native authoring and prepared android',()=>{
   }
   expect(thighVertices).toBeGreaterThan(20000)
  })
- it('uses the shared bridge/cache and ships only the attributed android',()=>{
+ it('uses the shared bridge/cache for the attributed android and the in-house chamber',()=>{
   const code=readFileSync('src/components/vyzualz/cinema2/modules/Cinema2BrainDrainNativeModule.ts','utf8')
   expect(code).toContain('Cinema2ThreeSceneBridge');expect(code).toContain('cloneCinema2AssetScene');expect(code).not.toContain('new WebGLRenderer')
   const record=JSON.parse(readFileSync('assets/cinema2/cinema2-brain-drain-android/asset.json','utf8'))
   expect(record.license).toBe('CC-BY-4.0');expect(record.attribution).toContain('3dUVpro')
-  expect(manifest.modules![0]!.config).toEqual({asset:'cinema2-brain-drain-android'})
+  expect(manifest.modules![0]!.config).toEqual({asset:'cinema2-brain-drain-android',chamber:'cinema2-brain-drain-chamber'})
+ })
+ it('ships the prepared chamber its record describes, with its overhead tube bundles left out for the live hoses',()=>{
+  const bytes=readFileSync('public/cinema2/models/brain-drain-chamber.glb'),json=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString())
+  const record=JSON.parse(readFileSync('assets/cinema2/cinema2-brain-drain-chamber/preparation.json','utf8'))
+  expect(createHash('sha256').update(bytes).digest('hex')).toBe(record.runtimeSha256)
+  const triangles=json.meshes.flatMap((m:{primitives:{indices:number}[]})=>m.primitives).reduce((sum:number,p:{indices:number})=>sum+json.accessors[p.indices].count/3,0)
+  expect(triangles).toBe(188556);expect(record.removedTubeBankTriangles).toBe(22568)
+  // The scene animates the chamber's light by these material names.
+  expect(json.materials.map((m:{name:string})=>m.name)).toEqual(expect.arrayContaining(['green','mint','white','dim','screen']))
  })
  it('uses baseline-relative mood drives across Design/Effects, preserves saved settings and honors zero strength',()=>{
   const before=JSON.stringify(manifest),twin=moodTwin(manifest,'brain-drain-auto-performance' as Cinema2ParameterId)
@@ -99,7 +112,7 @@ describe('BRAIN DRAIN native authoring and prepared android',()=>{
  })
 })
 
-it('matches the supplied sRGB material swatches and pure-black, scenery-free composition',()=>{
+it('matches the supplied sRGB material swatches over a black backing with no atmosphere pass',()=>{
  const color=(key:string)=>manifest.parameters!.find(p=>p.id===`brain-drain-${key}`)!.defaultValue as number[]
  const hex=(key:string)=>color(key).slice(0,3).map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('')
  expect(hex('primary')).toBe('39ff14');expect(hex('secondary')).toBe('087c30')
@@ -107,4 +120,83 @@ it('matches the supplied sRGB material swatches and pure-black, scenery-free com
  expect(hex('background')).toBe('000000')
  expect(manifest.effects!.map(e=>e.typeId).some(id=>String(id).includes('atmosphere'))).toBe(false)
  expect(manifest.parameters!.some(p=>p.id==='brain-drain-energy-column'||p.id==='brain-drain-atmosphere')).toBe(false)
+})
+
+describe('BRAIN DRAIN body language', () => {
+  const only = (i: number) => BRAIN_DRAIN_PATTERNS.map((_, k) => k === i ? 1 : 0)
+  it('gives every pattern its own ritual, without jumps', () => {
+    const signatures = BRAIN_DRAIN_PATTERNS.map(({ value }) => {
+      const poses = Array.from({ length: 640 }, (_, i) => brainDrainRitual(value, i / 40))
+      for (const key of BRAIN_DRAIN_BODY_KEYS) for (let i = 1; i < poses.length; i++) expect(Math.abs(poses[i]![key] - poses[i - 1]![key]), `${value} ${key}`).toBeLessThan(.25)
+      return JSON.stringify(poses.filter((_, i) => i % 37 === 0))
+    })
+    expect(new Set(signatures).size).toBe(8)
+  })
+  it('coils with its head bowed as the charge builds, then unleashes chest out and arms wide', () => {
+    const coiled = brainDrainRitual('neural-pulse', 5.7), loose = brainDrainRitual('neural-pulse', 6.5)
+    expect(coiled.charge).toBeGreaterThan(.95); expect(loose.release).toBe(1)
+    expect(coiled.headNod).toBeGreaterThan(.35); expect(coiled.pitch).toBeGreaterThan(.2); expect(coiled.lFlare).toBeLessThan(-1)
+    expect(loose.headNod).toBeLessThan(-.3); expect(loose.lRaise).toBeGreaterThan(coiled.lRaise + .7); expect(loose.surge).toBeGreaterThan(coiled.surge + .3)
+  })
+  it('never bounces to the beat: a kick jolts the head and shakes the frame without lifting it', () => {
+    const weights = only(1), quiet = brainDrainBody(weights, 1.3, {}), hit = brainDrainBody(weights, 1.3, { kick: 1 })
+    expect(hit.bob).toBe(quiet.bob); expect(hit.headNod).toBeGreaterThan(quiet.headNod); expect(hit.tremble).toBeGreaterThan(quiet.tremble)
+    // Height only follows the slow charge: it changes direction a couple of times per eight beats, not every beat.
+    const height = Array.from({ length: 320 }, (_, i) => brainDrainRitual('neural-pulse', i / 40).bob)
+    let turns = 0, direction = 0
+    for (let i = 1; i < height.length; i++) { const next = Math.sign(height[i]! - height[i - 1]!); if (next && direction && next !== direction) turns++; if (next) direction = next }
+    expect(turns).toBeLessThanOrEqual(2)
+  })
+  it('lets a build and a drop take over any pattern, inside the range the shoulders can skin', () => {
+    for (let i = 0; i < 8; i++) {
+      const built = brainDrainBody(only(i), 2, { build: 1 }), dropped = brainDrainBody(only(i), 2, { drop: 1 })
+      expect(built.charge).toBeGreaterThan(.95); expect(built.headNod).toBeGreaterThan(.35)
+      expect(dropped.release).toBeGreaterThan(.95); expect(dropped.lRaise).toBeGreaterThan(.6); expect(dropped.headNod).toBeLessThan(-.3)
+      for (let beat = 0; beat < 32; beat += .3) {
+        const pose = brainDrainBody(only(i), beat, { energy: 1, bass: 1, downbeat: 1, mid: 1, snare: 1 })
+        for (const key of ['lRaise', 'rRaise'] as const) { expect(pose[key]).toBeLessThanOrEqual(.9); expect(pose[key]).toBeGreaterThanOrEqual(-.35) }
+        expect(Object.values(pose).every(Number.isFinite)).toBe(true)
+      }
+    }
+  })
+  it('snaps into a release faster than it winds up', () => {
+    const from = brainDrainRitual('neural-pulse', 0), coil = brainDrainRitual('neural-pulse', 5.7), burst = brainDrainRitual('neural-pulse', 6.5)
+    const share = (to: typeof coil) => { const s = new BrainDrainBodySmoother(); s.step(from, 0); return (s.step(to, 1 / 30).headNod - from.headNod) / (to.headNod - from.headNod) }
+    expect(share(burst)).toBeGreaterThan(share(coil) * 2)
+  })
+})
+
+describe('BRAIN DRAIN hands', () => {
+  it('curls the fingers toward the palm and leaves the heel of the hand alone', () => {
+    const geometry = new THREE.BufferGeometry(), wrist = new THREE.Vector3(.4, 0, 0)
+    // A straight hand hanging from the right wrist: heel, then fingertip, both owned by joint 7.
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute([.4, -.05, 0, .4, -.2, 0], 3))
+    geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute([7, 0, 0, 0, 7, 0, 0, 0], 4))
+    geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0], 4))
+    expect(curlBrainDrainClaw(THREE, geometry, 7, wrist, 1)).toBe(1)
+    const at = geometry.getAttribute('position')
+    expect(at.getX(0)).toBeCloseTo(.4); expect(at.getY(0)).toBeCloseTo(-.05)
+    expect(at.getX(1)).toBeLessThan(.37); expect(at.getY(1)).toBeGreaterThan(-.2)
+  })
+  it('rolls the palm to face where it is asked', () => {
+    const turn = createBrainDrainHandTurner(THREE), shoulder = new THREE.Object3D(), elbow = new THREE.Object3D(), wrist = new THREE.Object3D()
+    wrist.position.set(0, -.25, 0)
+    for (const toward of [new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1)]) {
+      shoulder.quaternion.identity(); elbow.quaternion.identity()
+      turn(shoulder, elbow, wrist, 1, toward, 0)
+      const palm = new THREE.Vector3(-1, 0, 0).applyQuaternion(elbow.quaternion.clone().multiply(wrist.quaternion))
+      expect(palm.dot(toward)).toBeGreaterThan(toward.x > 0 ? .3 : .99)
+    }
+  })
+})
+
+describe('BRAIN DRAIN chest reactor', () => {
+  it('is opaque all the way through and stands clear of the chest', () => {
+    const materials: THREE.Material[] = [], reactor = createBrainDrainReactor(THREE, g => g, m => { materials.push(m); return m })
+    expect(materials.every(material => !material.transparent && material.opacity === 1 && material.depthWrite)).toBe(true)
+    const orb = reactor.group.getObjectByName('brain-drain-core-orb')!
+    // The chest surface is at .55 in the android's frame; the reactor group sits at .48 and is scaled by .85.
+    expect(.48 + .85 * (orb.position.z + BRAIN_DRAIN_ORB_RADIUS)).toBeGreaterThan(.75)
+    expect(new THREE.Box3().setFromObject(reactor.group).min.z).toBeLessThan(0)
+  })
 })
