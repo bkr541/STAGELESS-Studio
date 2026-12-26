@@ -1,1 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Transparent background"><title>Transparent background</title><path d="M14 57V16Q14 8 22 8H79L114 42V57 M79 8V34Q79 42 87 42H114" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path fill="currentColor" d="M25 72h13v13H25z M51 72h13v13H51z M77 72h13v13H77z M38 85h13v13H38z M64 85h13v13H64z M90 85h13v13H90z M25 98h13v13H25z M51 98h13v13H51z M77 98h13v13H77z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Transparent background — split background">
+  <defs>
+    <clipPath id="split-clip"><rect x="7" y="7" width="50" height="50" rx="5"/></clipPath>
+    <clipPath id="split-half"><path d="M7 57 57 7V57Z"/></clipPath>
+  </defs>
+  <g fill="none" stroke="currentColor" stroke-width="3.35" stroke-linecap="round" stroke-linejoin="round">
+    <g clip-path="url(#split-clip)">
+      <path d="M44.5 7H57V19.5H44.5ZM32 19.5H44.5V32H32ZM7 44.5H19.5V57H7ZM32 44.5H44.5V57H32ZM44.5 32H57V44.5H44.5ZM19.5 32H32V44.5H19.5Z
+               M44.25 19.25H44.75V19.75H44.25ZM44.25 31.75H44.75V32.25H44.25ZM44.25 44.25H44.75V44.75H44.25ZM19.25 44.25H19.75V44.75H19.25ZM31.75 44.25H32.25V44.75H31.75ZM31.75 31.75H32.25V32.25H31.75Z"
+            fill="currentColor" stroke="none" clip-path="url(#split-half)"/>
+      <path d="M7 57 57 7"/>
+    </g>
+    <rect x="7" y="7" width="50" height="50" rx="5"/>
+  </g>
+</svg>

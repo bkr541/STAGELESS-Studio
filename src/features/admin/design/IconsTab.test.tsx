@@ -5,12 +5,19 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { APP_ICON_KINDS, UNUSED_APP_ICON_KINDS } from '../../../components/shared/icons/AppIcon'
 import { iconFiles } from './exportIcons'
 import { ICON_CATALOG, stepperEntries } from './iconCatalog'
 import { IconsTab } from './IconsTab'
 import usage from './iconUsage.generated.json'
+
+const publications = vi.hoisted(() => ({ fetch: vi.fn<() => Promise<string[]>>(), set: vi.fn<(id: string, on: boolean) => Promise<void>>() }))
+vi.mock('./iconPublicationsApi', () => ({ fetchPublishedIcons: publications.fetch, setIconPublished: publications.set }))
+beforeEach(() => {
+  publications.fetch.mockReset().mockResolvedValue([])
+  publications.set.mockReset().mockResolvedValue(undefined)
+})
 
 let cleanup: (() => void) | null = null
 afterEach(() => { cleanup?.(); cleanup = null })
@@ -26,12 +33,38 @@ function mount() {
 describe('Admin → Design → Icons', () => {
   it('lists every icon under column headers and switches to a grid', () => {
     const view = mount()
-    expect([...view.querySelectorAll('.adm-icon-table th')].map(th => th.textContent)).toEqual(['Icon', 'States', 'Set', 'Page', 'File type', 'Source'])
+    expect([...view.querySelectorAll('.adm-icon-table th')].map(th => th.textContent)).toEqual(['Icon', 'States', 'Set', 'Page', 'File type', 'Source', 'Published'])
     expect(view.querySelectorAll('.adm-icon-table tbody tr')).toHaveLength(ICON_CATALOG.length)
     act(() => view.querySelector<HTMLButtonElement>('[aria-label="Grid view"]')!.click())
     expect(view.querySelector('.adm-icon-table')).toBeNull()
     expect(view.querySelectorAll('.adm-icon-grid > li')).toHaveLength(ICON_CATALOG.length)
     expect(view.querySelector('[aria-label="List view"]')).not.toBeNull()
+  })
+
+  it('marks an icon Published in either view, and undoes the mark if it cannot be saved', async () => {
+    publications.fetch.mockResolvedValue(['interface/cart'])
+    const view = mount()
+    await act(async () => { await Promise.resolve() })
+    const box = (id: string) => view.querySelector<HTMLInputElement>(`[data-icon-id="${id}"] input[type="checkbox"]`)!
+    expect(box('interface/cart').checked).toBe(true)
+    expect(box('interface/delete').checked).toBe(false)
+    await act(async () => { box('interface/delete').click() })
+    expect(publications.set).toHaveBeenLastCalledWith('interface/delete', true)
+    expect(box('interface/delete').checked).toBe(true)
+
+    act(() => view.querySelector<HTMLButtonElement>('[aria-label="Grid view"]')!.click())
+    expect(box('interface/delete').checked).toBe(true)
+    publications.set.mockRejectedValue(new Error('offline'))
+    await act(async () => { box('interface/cart').click() })
+    expect(publications.set).toHaveBeenLastCalledWith('interface/cart', false)
+    expect(box('interface/cart').checked).toBe(true)
+  })
+
+  it('keeps the checkboxes off when the marks cannot be read', async () => {
+    publications.fetch.mockRejectedValue(new Error("Could not find the table 'public.admin_icon_publications' in the schema cache"))
+    const view = mount()
+    await act(async () => { await Promise.resolve() })
+    expect([...view.querySelectorAll<HTMLInputElement>('.adm-icon-published input')].every(input => input.disabled)).toBe(true)
   })
 
   it('lists the pages for each icon and filters by page', () => {

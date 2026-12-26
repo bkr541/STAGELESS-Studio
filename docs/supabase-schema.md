@@ -148,6 +148,8 @@ Migration `0030_appearance_themes.sql` converts legacy `system` rows to `dark` a
 
 `user_settings.section_colors` (migration `0077_section_colors_sync.sql`) holds the Track Section colors: `{typeColors, names, changedAt}`. The client keeps a local copy, reconciles it at sign-in, after each edit and when the window regains focus or the network, and the copy edited last wins.
 
+`admin_icon_publications` (migration `0078_admin_icon_publications.sql`) holds which icons an admin has marked Published: `icon_id` (the console's catalog id), `published_at`, `published_by`. A row means published. Only admins can read, add or remove rows.
+
 ## Security
 
 - **No secrets in code**: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are loaded from environment variables only

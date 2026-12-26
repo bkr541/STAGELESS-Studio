@@ -9,8 +9,9 @@ import { downloadBlob } from '../../../utils/wavExport'
 import { AdminPage } from '../AdminPage'
 import { iconZip } from './exportIcons'
 import { IconStates } from './IconStates'
-import { ICON_CATALOG, ICON_SETS } from './iconCatalog'
+import { ICON_CATALOG, ICON_SETS, type IconEntry } from './iconCatalog'
 import usage from './iconUsage.generated.json'
+import { useIconPublications } from './useIconPublications'
 
 /** The pages whose code can show each icon, written by `npm run icons:usage`. */
 const ICON_PAGES: Readonly<Record<string, readonly string[]>> = usage.icons
@@ -25,6 +26,14 @@ export function IconsTab() {
   const [set, setSet] = useState('all')
   const [page, setPage] = useState('all')
   const [error, setError] = useState<string | null>(null)
+  const publications = useIconPublications()
+  const publishedBox = (icon: IconEntry) => (
+    <input className="adm-checkbox" type="checkbox" aria-label={`${icon.name} published`}
+      checked={publications.published?.has(icon.id) ?? false}
+      disabled={!publications.published || publications.saving.has(icon.id)}
+      title={publications.published ? 'Reviewed and marked for production use' : 'Published marks are not loaded'}
+      onChange={event => void publications.toggle(icon.id, event.target.checked)} />
+  )
   const shown = useMemo(() => {
     const needle = query.trim().toLowerCase()
     return ICON_CATALOG.filter(icon => (set === 'all' || icon.set === set)
@@ -41,6 +50,7 @@ export function IconsTab() {
       action={<IconChipButton labeled tone="primary" onClick={exportAll} icon={<AppIcon kind="download" size={12} color="currentColor" />}>Export SVGs</IconChipButton>}
       footer={<span className="adm-count" role="status" aria-live="polite"><strong>{shown.length}</strong> of {ICON_CATALOG.length} icons</span>}>
       {error && <DrawerNotice tone="error" title="Icons were not exported" role="alert">{error}</DrawerNotice>}
+      {publications.error && <DrawerNotice tone="error" title={publications.error.title} role="alert">{publications.error.message}</DrawerNotice>}
       <div className="adm-toolbar">
         <LibrarySearchRow value={query} onChange={setQuery} placeholder="Search icons…" label="Search icons" clearable className="adm-search" />
         <UnderlineDropdown id="adm-icon-set" className="adm-toolbar-filter adm-icon-filter" value={set} onChange={setSet} ariaLabel="Filter by set" menuLabel="Set" title="Set" size="dense" showDescriptions={false}
@@ -52,7 +62,7 @@ export function IconsTab() {
       <div className="adm-table-wrap adm-list">
         {shown.length === 0 ? <p className="adm-empty">No icons match.</p> : view === 'list' ? (
           <table className="adm-table adm-icon-table">
-            <thead><tr><th scope="col">Icon</th><th scope="col">States</th><th scope="col">Set</th><th scope="col">Page</th><th scope="col">File type</th><th scope="col">Source</th></tr></thead>
+            <thead><tr><th scope="col">Icon</th><th scope="col">States</th><th scope="col">Set</th><th scope="col">Page</th><th scope="col">File type</th><th scope="col">Source</th><th scope="col">Published</th></tr></thead>
             <tbody>
               {shown.map(icon => (
                 <tr key={icon.id} data-icon-id={icon.id}>
@@ -67,6 +77,7 @@ export function IconsTab() {
                   <td className="adm-icon-pages">{pageText(icon.id)}</td>
                   <td>{icon.svg ? 'SVG file' : 'Drawn in code'}</td>
                   <td className="adm-cell-wide" title={icon.source}>{icon.source}</td>
+                  <td className="adm-icon-published">{publishedBox(icon)}</td>
                 </tr>
               ))}
             </tbody>
@@ -79,6 +90,7 @@ export function IconsTab() {
                 <strong>{icon.name}</strong>
                 <small>{icon.set}</small>
                 <IconStates icon={icon} />
+                <label className="adm-icon-published">{publishedBox(icon)}<span>Published</span></label>
               </li>
             ))}
           </ul>
