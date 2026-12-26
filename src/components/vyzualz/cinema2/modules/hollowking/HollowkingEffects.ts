@@ -24,6 +24,7 @@ export interface HollowkingEffectsFrame {
   moon: Three.Color
   ember: Three.Color
   forest: Three.Color
+  fog: Three.Color
 }
 
 /** The air of the clearing: night sky, ground mist, moonlight shafts, embers and what an impact throws up. */
@@ -50,7 +51,7 @@ export class HollowkingEffects {
     parent.add(this.root)
     this.matrix = new T.Matrix4(); this.q = new T.Quaternion(); this.euler = new T.Euler(); this.position = new T.Vector3(); this.scale = new T.Vector3()
 
-    this.sky = this.shader(new T.ShaderMaterial({
+    this.sky = this.encoded(new T.ShaderMaterial({
       side: T.BackSide, depthWrite: false, fog: false,
       uniforms: { uHorizon: { value: new T.Color() }, uMoon: { value: new T.Color() }, uGlow: { value: 1 }, uTime: { value: 0 } },
       vertexShader: 'varying vec3 vDir; void main(){ vDir=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
@@ -60,7 +61,7 @@ export class HollowkingEffects {
           float h=clamp(d.y,0.0,1.0);
           vec3 c=mix(uHorizon, uHorizon*0.32, pow(h,0.7));
           float moon=max(0.0, dot(d, normalize(vec3(0.07,0.17,-1.0))));
-          c+=uMoon*uGlow*(pow(moon,1400.0)*2.2 + pow(moon,60.0)*0.55 + pow(moon,9.0)*0.24);
+          c+=uMoon*uGlow*(pow(moon,1400.0)*1.6 + pow(moon,60.0)*0.16 + pow(moon,9.0)*0.06);
           // The far wall of the wood: two ranks of crowns and boles against the haze.
           float a=atan(d.x,d.z);
           for(int i=0;i<2;i++){
@@ -68,7 +69,7 @@ export class HollowkingEffects {
             float ridge=0.07+k*0.07+fbm(vec2(a*(9.0-k*3.0)+k*7.0, 2.0))*0.17;
             float bole=smoothstep(0.62,0.7,noise(vec2(a*(55.0-k*20.0)+k*31.0, d.y*2.0)));
             float mask=max(1.0-smoothstep(ridge-0.03,ridge+0.02,d.y+fbm(d.xy*40.0+k)*0.05), bole*(1.0-smoothstep(ridge+0.05,ridge+0.3,d.y)));
-            c=mix(c, uHorizon*(0.42-k*0.16), mask*(0.55+k*0.2));
+            c=mix(c, uHorizon*(0.42-k*0.16), mask*(0.55+k*0.2)*smoothstep(0.0,0.07,d.y));
           }
           gl_FragColor=vec4(c,1.0);
         }`,
@@ -81,7 +82,7 @@ export class HollowkingEffects {
       [0, 1.4, -30, 80, 9], [-6, 1.0, -18, 46, 5], [8, 0.9, -12, 34, 4], [-13, 0.7, -3, 18, 2.6], [13, 0.7, -2, 18, 2.6], [0, 0.55, -5, 28, 2.4], [-7, 0.35, 7, 13, 1.3], [8, 0.35, 9, 13, 1.3],
     ]
     layers.forEach(([x, y, z, width, height], i) => {
-      const material = this.shader(new T.ShaderMaterial({
+      const material = this.encoded(new T.ShaderMaterial({
         transparent: true, depthWrite: false, side: T.DoubleSide, fog: false,
         uniforms: { uColor: { value: new T.Color() }, uTime: { value: 0 }, uAmount: { value: 0.3 }, uSeed: { value: i * 7.3 } },
         vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
@@ -171,6 +172,12 @@ export class HollowkingEffects {
 
   private shader<M extends Three.Material>(material: M): M { this.materials.push(material); return material }
 
+  /** Sky and mist must encode their output as the built-in materials do, or they render darker than the fog they meet. */
+  private encoded(material: Three.ShaderMaterial) {
+    material.fragmentShader = material.fragmentShader.replace(/\}\s*$/, '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}')
+    return this.shader(material)
+  }
+
   private throwPieces(impacts: readonly HollowkingImpact[], amount: number) {
     for (let b = 0; b < HOLLOWKING_BURSTS; b++) {
       const hit = impacts[b]
@@ -191,11 +198,11 @@ export class HollowkingEffects {
 
   apply(frame: HollowkingEffectsFrame) {
     const sky = this.sky.uniforms
-    ;(sky.uHorizon!.value as Three.Color).copy(frame.forest).lerp(frame.moon, 0.5).multiplyScalar(0.62)
+    ;(sky.uHorizon!.value as Three.Color).copy(frame.fog)
     ;(sky.uMoon!.value as Three.Color).copy(frame.moon)
     sky.uGlow!.value = frame.moonGlow
     for (const material of this.mist) {
-      ;(material.uniforms.uColor!.value as Three.Color).copy(frame.forest).lerp(frame.moon, 0.6).multiplyScalar(0.62)
+      ;(material.uniforms.uColor!.value as Three.Color).copy(frame.fog).multiplyScalar(1.6)
       material.uniforms.uTime!.value = frame.time
       material.uniforms.uAmount!.value = 0.08 + frame.mist * 0.75
     }

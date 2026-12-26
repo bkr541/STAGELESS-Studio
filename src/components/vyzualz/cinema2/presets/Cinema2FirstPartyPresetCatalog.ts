@@ -21,6 +21,7 @@ import { CINEMA2_TYPEPOP_PRESET_MANIFEST } from './Cinema2TypepopPreset'
 import { CINEMA2_SHARDS_PRESET_MANIFEST } from './Cinema2ShardsPreset'
 import { CINEMA2_RAWR_PRESET_MANIFEST } from './Cinema2RawrPreset'
 import { CINEMA2_HOLLOWKING_PRESET_MANIFEST } from './Cinema2HollowkingPreset'
+import { CINEMA2_BLACKBLOOM_PRESET_MANIFEST } from './Cinema2BlackbloomPreset'
 import { CINEMA2_AFTERSTREET_PRESET_MANIFEST } from './Cinema2AfterstreetPreset'
 import { CINEMA2_POP_PRESET_MANIFEST } from './Cinema2PopPreset'
 import { CINEMA2_SUBSTATION_PRESET_MANIFEST } from './Cinema2SubstationPreset'
@@ -204,6 +205,8 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_RAWR_PRESET_MANIFEST }),
   // HOLLOWKING: a possessed tree in a moonlit clearing; human visual acceptance pending.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_HOLLOWKING_PRESET_MANIFEST }),
+  // BLACKBLOOM: a carnivorous flower in a corrupted forest; human visual acceptance pending.
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_BLACKBLOOM_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_AFTERSTREET_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_POP_PRESET_MANIFEST }),
   // Public system preset: selectable native review entry; keeper promotion follows the owner's visual acceptance.

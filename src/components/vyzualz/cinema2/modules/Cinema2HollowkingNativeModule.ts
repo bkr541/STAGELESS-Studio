@@ -15,7 +15,7 @@ export const CINEMA2_HOLLOWKING_MODULE_VERSION = 1
 const MAPS = { barkColor: 'bark-color', barkNormal: 'bark-normal', soilColor: 'soil-color', soilNormal: 'soil-normal' } as const
 
 /** The bark and forest floor photographs (`assets/cinema2/cinema2-hollowking-*`, CC0 from Poly Haven). The caller disposes them. */
-async function loadHollowkingTextures(library: Cinema2ThreeLibrary, quality: Cinema2RenderQualityLevel): Promise<HollowkingTextures> {
+export async function loadHollowkingTextures(library: Cinema2ThreeLibrary, quality: Cinema2RenderQualityLevel): Promise<HollowkingTextures> {
   const T = library.THREE, loader = new T.TextureLoader(), made: Three.Texture[] = []
   try {
     const entries = await Promise.all(Object.entries(MAPS).map(async ([key, name]) => {

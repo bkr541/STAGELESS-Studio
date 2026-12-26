@@ -77,4 +77,4 @@ The creature is held to 130,000 triangles and the high-quality scene to 750,000 
 
 ## Review status
 
-Unit tests pass. Two browser render passes were reviewed during the build; the Establishing, Three Quarter and Canopy Watch framing was changed afterwards and checked by projection in the test; only Establishing has been seen since, in the thumbnail capture. Still open: review with a real track, frame rate and GPU cost, Low and Medium quality, ultrawide and portrait. Known visual limits from the last render pass: distant foliage reads flat, and a near-black band shows behind the trunks in some views.
+Unit tests pass. The Establishing and Three Quarter views were last reviewed in a browser after the sky and mist fix; Canopy Watch has not been seen since its framing was changed (it is checked by projection in the test). Still open: review with a real track, frame rate and GPU cost, Low and Medium quality, ultrawide and portrait. Known visual limit: distant foliage reads flat.

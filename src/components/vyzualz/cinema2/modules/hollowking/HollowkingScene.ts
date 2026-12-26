@@ -121,7 +121,7 @@ export class HollowkingScene {
 
     this.effects.apply({
       time: look.time, mist: v.fog, moonGlow: 0.3 + moonlight * 0.9, shafts: moonlight, embers: v.embers * (0.55 + 0.45 * Math.min(1, look.signals.energy + look.signals.high * 0.5)),
-      emberRise: look.emberRise, impacts: look.impacts, debris: response, moon: colors.moon, ember: colors.ember, forest: colors.forest,
+      emberRise: look.emberRise, impacts: look.impacts, debris: response, moon: colors.moon, ember: colors.ember, forest: colors.forest, fog: this.fog.color,
     })
   }
 

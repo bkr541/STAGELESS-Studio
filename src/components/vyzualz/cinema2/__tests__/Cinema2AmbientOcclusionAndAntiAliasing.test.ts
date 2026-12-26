@@ -38,6 +38,7 @@ describe('registration is opt-in', () => {
   'drmvyz.cinema2.shards': ['anti-aliasing'],
   'drmvyz.cinema2.rawr': ['anti-aliasing'],
       'drmvyz.cinema2.hollowking': ['anti-aliasing'],
+      'drmvyz.cinema2.blackbloom': ['anti-aliasing'],
       'drmvyz.cinema2.crate-moire-orb': ['ambient-occlusion'],
       'drmvyz.cinema2.honey': ['ambient-occlusion', 'anti-aliasing'],
       'drmvyz.cinema2.hud': ['anti-aliasing'],
