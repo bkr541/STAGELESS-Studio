@@ -113,7 +113,7 @@ afterEach(async () => { await act(async () => root.unmount()); host.remove() })
 
 describe('Admin Preset Catalog inside the real Admin page', () => {
   it('shows the Scenes page in one catalog window and puts its actions in the page header', () => {
-    expect(qa('.adm-nav-item[data-section]').map(item => item.textContent)).toEqual(['User Accounts', 'Scenes', 'Packs', 'Traits', 'Message Center'])
+    expect(qa('.adm-nav-item[data-section]').map(item => item.textContent)).toEqual(['User Accounts', 'Scenes', 'Packs', 'Traits', 'Message Center', 'Icons'])
     expect(q('.adm-nav-item[data-section="scenes"]')!.getAttribute('aria-current')).toBe('page')
     expect(q('.adm-catalog-shell')).not.toBeNull()
     expect(pane().querySelector('.adm-page-title')!.textContent).toBe('Scene Catalog')

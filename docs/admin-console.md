@@ -14,9 +14,15 @@ where email = 'YOUR-EMAIL';
 
 A sidebar and a page (`AdminView.tsx`, `AdminPage.tsx`, styles in `admin.css`).
 
-- **Sidebar:** **S / Admin**, then **Workspace** (User Accounts), **Scene Catalog** (Scenes, with Packs and Traits under it) and **Communications** (Message Center) and **Design** (Icons, an empty page for now), with **Back to Studio** at the foot. Below 900px wide it shows icons only.
+- **Sidebar:** **S / Admin**, then **Workspace** (User Accounts), **Scene Catalog** (Scenes, with Packs and Traits under it) and **Communications** (Message Center) and **Design** (Icons), with **Back to Studio** at the foot. Below 900px wide it shows icons only.
 - **Page:** breadcrumb, title, one line of purpose and the page's main action (**Invite user**, **New pack**, **New trait**, **New announcement**; Scenes has none, because scenes ship with the app and cannot be created here), then tabs (Scenes: one per engine; User Accounts and Message Center: by status), search, the filter fields beside it, sort, the records, and a count line. Filters are never behind a button. Icon-only buttons inside a page are the bordered icon chips (delete in red), and showing them never moves the records. A row, its name or its **···** opens the record.
 - **Drawer:** slides over the page from the right with its own tabs and a footer. Close it with **×**, **Close**, Escape or the dimmed page. A pack, trait or announcement with unsaved changes asks before closing; scene edits are kept as drafts instead.
+
+## Design → Icons
+
+Every icon the app displays, in seven sets (Interface, Navigation, Media Type, Scene Trait, Scene Engine, Control, Status), as a list (Icon, Set, File type, Source) or a grid, with search and a set filter. **Export SVGs** (top right) downloads `stageless-icons.zip`: one `.svg` per icon in a folder per set, always all of them, whatever the search or filter shows. Icons that are files are written unchanged; icons drawn in code are written as black ink with their accent colours.
+
+The list is in `src/features/admin/design/iconCatalog.tsx`. New `AppIcon` kinds and new media type, trait and engine files appear by themselves; an icon drawn anywhere else has to be added there. Illustrations, artwork, logos, loading animations and shapes made only of CSS are not listed.
 
 ## User Accounts
 

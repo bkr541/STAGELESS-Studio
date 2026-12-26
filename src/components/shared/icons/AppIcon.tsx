@@ -72,6 +72,10 @@ const DRAWINGS = {
 
 export type AppIconDrawing = keyof typeof DRAWINGS
 export type AppIconKind = AppIconDrawing | CarbonGlyphKind
+/** Every kind AppIcon can draw, for the Admin icon catalog. */
+export const APP_ICON_KINDS: readonly AppIconKind[] = [...new Set([...Object.keys(DRAWINGS), ...Object.keys(CARBON_GLYPHS)])] as AppIconKind[]
+/** Kinds no screen draws; the catalog leaves them out (a test holds this list to the source). */
+export const UNUSED_APP_ICON_KINDS: readonly AppIconKind[] = ['devices', 'panelRight', 'panelRightFilled', 'tap']
 export const AppIconAppearanceContext = createContext<'default' | 'outline'>('default')
 
 export interface AppIconProps extends Omit<SVGProps<SVGSVGElement>, 'children'> {

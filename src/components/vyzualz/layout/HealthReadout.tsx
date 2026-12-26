@@ -20,7 +20,7 @@ function healthDetail(system: HealthSystem, health: SystemHealth): string {
 }
 
 /** The popover's rows keep distinct silhouettes, so the state is readable even when its color cannot be distinguished. */
-function HealthStatusIcon({ state }: { state: HealthState }) {
+export function HealthStatusIcon({ state }: { state: HealthState }) {
   return <svg className="vz-health-status-icon" data-health={state} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
     {state === 'degraded' ? <><path d="M8 1.8 14.5 13.5H1.5L8 1.8Z" /><path d="M8 5.8v3.3m0 2.2v.1" /></>
       : state === 'healing' ? <><path d="M13.8 6a6 6 0 0 0-10.6-2L1.8 5.5M1.8 2v3.5h3.5M2.2 10a6 6 0 0 0 10.6 2l1.4-1.5m0 3.5v-3.5h-3.5" /></>

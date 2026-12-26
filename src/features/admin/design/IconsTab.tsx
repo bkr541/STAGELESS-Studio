@@ -1,10 +1,73 @@
+import { useMemo, useState } from 'react'
+import { AppIcon } from '../../../components/shared/icons/AppIcon'
+import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
+import { LibrarySearchRow } from '../../../components/vyzualz/react/controls/LibrarySearchRow'
+import { LibraryViewToggle, type LibraryView } from '../../../components/vyzualz/react/controls/LibraryViewToggle'
+import { UnderlineDropdown } from '../../../components/vyzualz/react/controls/UnderlineDropdown'
+import { DrawerNotice } from '../../../components/vyzualz/shared/DrawerNotice'
+import { downloadBlob } from '../../../utils/wavExport'
 import { AdminPage } from '../AdminPage'
+import { iconZip } from './exportIcons'
+import { ICON_CATALOG, ICON_SETS } from './iconCatalog'
 
-/** Design → Icons: the page for the app's icons. It has no records yet. */
+/** Design → Icons: every icon the app displays, as a list or a grid, with all of their .svg files to download. */
 export function IconsTab() {
+  const [view, setView] = useState<LibraryView>('list')
+  const [query, setQuery] = useState('')
+  const [set, setSet] = useState('all')
+  const [error, setError] = useState<string | null>(null)
+  const shown = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    return ICON_CATALOG.filter(icon => (set === 'all' || icon.set === set) && `${icon.name} ${icon.key} ${icon.source}`.toLowerCase().includes(needle))
+  }, [query, set])
+  const exportAll = () => {
+    setError(null)
+    try { downloadBlob(iconZip(ICON_CATALOG), 'stageless-icons.zip') }
+    catch (reason) { setError(reason instanceof Error ? reason.message : 'The icons could not be exported.') }
+  }
   return (
-    <AdminPage crumb="Design / Icons" title="Icons" description="The icons used across the app.">
-      <p className="adm-empty">Nothing here yet.</p>
+    <AdminPage crumb="Design / Icons" title="Icons" description="Every icon the app displays."
+      action={<IconChipButton labeled tone="primary" onClick={exportAll} icon={<AppIcon kind="download" size={12} color="currentColor" />}>Export SVGs</IconChipButton>}
+      footer={<span className="adm-count" role="status" aria-live="polite"><strong>{shown.length}</strong> of {ICON_CATALOG.length} icons</span>}>
+      {error && <DrawerNotice tone="error" title="Icons were not exported" role="alert">{error}</DrawerNotice>}
+      <div className="adm-toolbar">
+        <LibrarySearchRow value={query} onChange={setQuery} placeholder="Search icons…" label="Search icons" clearable className="adm-search" />
+        <UnderlineDropdown id="adm-icon-set" className="adm-toolbar-filter adm-icon-filter" value={set} onChange={setSet} ariaLabel="Filter by set" menuLabel="Set" title="Set" size="dense" showDescriptions={false}
+          options={[{ value: 'all', label: 'All sets' }, ...ICON_SETS.map(value => ({ value, label: value }))]} />
+        <div className="adm-toolbar-end"><LibraryViewToggle view={view} onChange={setView} /></div>
+      </div>
+      <div className="adm-table-wrap adm-list">
+        {shown.length === 0 ? <p className="adm-empty">No icons match.</p> : view === 'list' ? (
+          <table className="adm-table adm-icon-table">
+            <thead><tr><th scope="col">Icon</th><th scope="col">Set</th><th scope="col">File type</th><th scope="col">Source</th></tr></thead>
+            <tbody>
+              {shown.map(icon => (
+                <tr key={icon.id} data-icon-id={icon.id}>
+                  <td>
+                    <span className="adm-identity">
+                      <span className="adm-icon-preview" aria-hidden="true">{icon.preview()}</span>
+                      <span className="adm-identity-text"><strong>{icon.name}</strong><small>{icon.key}</small></span>
+                    </span>
+                  </td>
+                  <td>{icon.set}</td>
+                  <td>{icon.svg ? 'SVG file' : 'Drawn in code'}</td>
+                  <td className="adm-cell-wide" title={icon.source}>{icon.source}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <ul className="adm-icon-grid">
+            {shown.map(icon => (
+              <li key={icon.id} data-icon-id={icon.id} title={`${icon.name} · ${icon.source}`}>
+                <span className="adm-icon-preview" aria-hidden="true">{icon.preview()}</span>
+                <strong>{icon.name}</strong>
+                <small>{icon.set}</small>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </AdminPage>
   )
 }

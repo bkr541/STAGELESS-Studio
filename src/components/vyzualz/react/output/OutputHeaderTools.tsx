@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { RecordDotIcon } from '../../../shared/icons/standaloneIcons'
 import { AppIcon, type AppIconKind } from '../../../shared/icons/AppIcon'
 import { SelectRow, type SelectOption } from '../ReactControlRows'
 import { DualRailCollapsible } from '../DualRailCollapsible'
@@ -64,9 +65,7 @@ export function OutputHeaderTools({ settings, onChange, recording, onRecord, onS
     <div className="rv-output-actions" role="group" aria-label="Capture actions">
       <IconChipButton className={`dv-icon-chip--danger rv-output-record${recording ? ' is-recording' : ''}`}
         icon={recording ? <AppIcon kind="stop" size={16} /> : (
-          <svg className="app-icon" width={16} height={16} viewBox="0 0 16 16" aria-hidden="true">
-            <circle cx={8} cy={8} r={6} fill="currentColor" stroke="none" />
-          </svg>
+          <RecordDotIcon />
         )} aria-label={action}
         aria-pressed={recording} title={action} disabled={!recording && !canRecord} onClick={onRecord}>{action}</IconChipButton>
       <IconChipButton icon={<AppIcon kind="camera" size={16} />} aria-label="Screenshot" title="Screenshot (export PNG)"
