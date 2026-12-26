@@ -49,6 +49,7 @@ When a historical document conflicts with canonical current documentation or the
 | `docs/cinema2-hollowking.md` | HOLLOWKING possessed tree in a moonlit clearing, five camera views, seven patterns, trigger ladder, Auto Performance phases, controls, budgets and review status |
 | `docs/cinema2-blackbloom.md` | BLACKBLOOM carnivorous flower in a corrupted forest, five camera views, seven patterns, trigger ladder, Auto Performance phases, controls, budgets and review status |
 | `docs/cinema2-rootmaw.md` | ROOTMAW root-jaw maw over a pit in a forest clearing, five camera views, seven patterns, trigger ladder, Auto Performance phases, controls, budgets and review status |
+| `docs/cinema2-thornwake.md` | THORNWAKE root claws round a suspended seed in a dark forest, five camera views, seven patterns, trigger ladder, Auto Performance phases, controls, budgets and review status |
 | `docs/cinema2-colossus.md` | COLOSSUS mechanical bay, private model integration, controls, choreography, authority and review status |
 | `docs/cinema2-exoskeleton.md` | EXOSKELETON adaptive armor, private model integration, controls, choreography and review status |
 | `docs/cinema2-monument.md` | MONUMENT brutalist text/model hall, controls, choreography, authority and review status |

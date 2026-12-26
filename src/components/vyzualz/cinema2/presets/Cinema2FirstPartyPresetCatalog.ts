@@ -23,6 +23,7 @@ import { CINEMA2_RAWR_PRESET_MANIFEST } from './Cinema2RawrPreset'
 import { CINEMA2_HOLLOWKING_PRESET_MANIFEST } from './Cinema2HollowkingPreset'
 import { CINEMA2_BLACKBLOOM_PRESET_MANIFEST } from './Cinema2BlackbloomPreset'
 import { CINEMA2_ROOTMAW_PRESET_MANIFEST } from './Cinema2RootmawPreset'
+import { CINEMA2_THORNWAKE_PRESET_MANIFEST } from './Cinema2ThornwakePreset'
 import { CINEMA2_AFTERSTREET_PRESET_MANIFEST } from './Cinema2AfterstreetPreset'
 import { CINEMA2_POP_PRESET_MANIFEST } from './Cinema2PopPreset'
 import { CINEMA2_SUBSTATION_PRESET_MANIFEST } from './Cinema2SubstationPreset'
@@ -210,6 +211,8 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_BLACKBLOOM_PRESET_MANIFEST }),
   // ROOTMAW: a mouth of root jaws over a pit in the forest; human visual acceptance pending.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_ROOTMAW_PRESET_MANIFEST }),
+  // THORNWAKE: root claws round a suspended seed in a dark forest; human visual acceptance pending.
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_THORNWAKE_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_AFTERSTREET_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_POP_PRESET_MANIFEST }),
   // Public system preset: selectable native review entry; keeper promotion follows the owner's visual acceptance.

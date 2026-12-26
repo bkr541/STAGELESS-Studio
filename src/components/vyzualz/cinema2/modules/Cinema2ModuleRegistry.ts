@@ -23,6 +23,7 @@ import { cinema2RawrNativeModuleDefinition } from './Cinema2RawrNativeModule'
 import { cinema2HollowkingNativeModuleDefinition } from './Cinema2HollowkingNativeModule'
 import { cinema2BlackbloomNativeModuleDefinition } from './Cinema2BlackbloomNativeModule'
 import { cinema2RootmawNativeModuleDefinition } from './Cinema2RootmawNativeModule'
+import { cinema2ThornwakeNativeModuleDefinition } from './Cinema2ThornwakeNativeModule'
 import { cinema2AfterstreetNativeModuleDefinition } from './Cinema2AfterstreetNativeModule'
 import { cinema2PopNativeModuleDefinition } from './Cinema2PopNativeModule'
 import { cinema2SubstationNativeModuleDefinition } from './Cinema2SubstationNativeModule'
@@ -514,3 +515,5 @@ const blackbloomRegistration = cinema2NativeModuleRegistry.register(cinema2Black
 if (!blackbloomRegistration.ok) throw new Error('Cinema BLACKBLOOM module registration failed.')
 const rootmawRegistration = cinema2NativeModuleRegistry.register(cinema2RootmawNativeModuleDefinition)
 if (!rootmawRegistration.ok) throw new Error('Cinema ROOTMAW module registration failed.')
+const thornwakeRegistration = cinema2NativeModuleRegistry.register(cinema2ThornwakeNativeModuleDefinition)
+if (!thornwakeRegistration.ok) throw new Error('Cinema THORNWAKE module registration failed.')
