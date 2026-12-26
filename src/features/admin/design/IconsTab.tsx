@@ -11,13 +11,21 @@ import { iconZip } from './exportIcons'
 import { IconStates } from './IconStates'
 import { ICON_CATALOG, ICON_SETS, type IconEntry } from './iconCatalog'
 import usage from './iconUsage.generated.json'
-import { useIconPublications } from './useIconPublications'
 
 /** The pages whose code can show each icon, written by `npm run icons:usage`. */
 const ICON_PAGES: Readonly<Record<string, readonly string[]>> = usage.icons
 const NO_PAGE = 'none'
 const pagesOf = (id: string) => ICON_PAGES[id] ?? []
 const pageText = (id: string) => pagesOf(id).join(', ') || 'Not on any page'
+
+/** The icons marked Published: a review note kept in this browser only. */
+const PUBLISHED_KEY = 'stageless:published-icons'
+function readPublished(): ReadonlySet<string> {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(PUBLISHED_KEY) ?? '[]')
+    return new Set(Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string') : [])
+  } catch { return new Set() }
+}
 
 /** Design → Icons: every icon the app displays, as a list or a grid, with all of their .svg files to download. */
 export function IconsTab() {
@@ -26,13 +34,20 @@ export function IconsTab() {
   const [set, setSet] = useState('all')
   const [page, setPage] = useState('all')
   const [error, setError] = useState<string | null>(null)
-  const publications = useIconPublications()
+  const [published, setPublished] = useState(readPublished)
+  const publish = (id: string, on: boolean) => {
+    const next = new Set(published)
+    if (on) next.add(id)
+    else next.delete(id)
+    setPublished(next)
+    try { localStorage.setItem(PUBLISHED_KEY, JSON.stringify([...next])) }
+    catch { /* Storage is full or blocked: the mark lasts until the page is closed. */ }
+  }
   const publishedBox = (icon: IconEntry) => (
     <input className="adm-checkbox" type="checkbox" aria-label={`${icon.name} published`}
-      checked={publications.published?.has(icon.id) ?? false}
-      disabled={!publications.published || publications.saving.has(icon.id)}
-      title={publications.published ? 'Reviewed and marked for production use' : 'Published marks are not loaded'}
-      onChange={event => void publications.toggle(icon.id, event.target.checked)} />
+      checked={published.has(icon.id)}
+      title="Reviewed and marked for production use"
+      onChange={event => publish(icon.id, event.target.checked)} />
   )
   const shown = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -50,7 +65,6 @@ export function IconsTab() {
       action={<IconChipButton labeled tone="primary" onClick={exportAll} icon={<AppIcon kind="download" size={12} color="currentColor" />}>Export SVGs</IconChipButton>}
       footer={<span className="adm-count" role="status" aria-live="polite"><strong>{shown.length}</strong> of {ICON_CATALOG.length} icons</span>}>
       {error && <DrawerNotice tone="error" title="Icons were not exported" role="alert">{error}</DrawerNotice>}
-      {publications.error && <DrawerNotice tone="error" title={publications.error.title} role="alert">{publications.error.message}</DrawerNotice>}
       <div className="adm-toolbar">
         <LibrarySearchRow value={query} onChange={setQuery} placeholder="Search icons…" label="Search icons" clearable className="adm-search" />
         <UnderlineDropdown id="adm-icon-set" className="adm-toolbar-filter adm-icon-filter" value={set} onChange={setSet} ariaLabel="Filter by set" menuLabel="Set" title="Set" size="dense" showDescriptions={false}

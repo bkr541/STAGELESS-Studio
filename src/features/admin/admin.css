@@ -297,7 +297,6 @@
 .adm-icon-table .adm-icon-pages { min-width: 180px; white-space: normal; line-height: 1.5; }
 /* The path wraps inside its column, so it never runs under the Published checkbox. */
 .adm-icon-table .adm-cell-wide { min-width: 200px; max-width: none; white-space: normal; overflow-wrap: anywhere; line-height: 1.5; color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); }
-.adm-icon-published .adm-checkbox:disabled { opacity: 0.4; cursor: default; }
 .adm-icon-grid .adm-icon-published { display: flex; align-items: center; gap: 6px; color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); font: var(--type-record-meta); cursor: pointer; }
 .adm-icon-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; }
 .adm-icon-grid > li { display: grid; justify-items: center; align-content: start; gap: 8px; min-width: 0; padding: 16px 8px 10px; border: 1px solid rgba(103, 247, 255, 0.14); border-radius: var(--radius-group, 8px); background: rgba(255, 255, 255, 0.02); text-align: center; }
