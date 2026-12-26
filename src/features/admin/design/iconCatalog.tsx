@@ -59,12 +59,19 @@ const traitFiles = import.meta.glob<string>('../../../assets/preset-trait-icons/
 const engineFiles = import.meta.glob<string>('../../../assets/preset-engine-icons/*.svg', { query: '?raw', import: 'default', eager: true })
 const cssGlyphFiles = import.meta.glob<string>('../../../components/shared/icons/css/*.svg', { query: '?raw', import: 'default', eager: true })
 
+/** A file the app shows in its own ink rather than white: drawn as a mask, so a state can recolour it. */
+function inked(set: IconSet, key: string, name: string, source: string, svg: string, ink: string): IconEntry {
+  const mask = `url("data:image/svg+xml,${encodeURIComponent(svg)}") center / contain no-repeat`
+  return entry(set, key, name, source, () => <span className="adm-icon-ink" style={{ color: `var(--adm-icon-ink, ${ink})`, mask, WebkitMask: mask }} />, svg)
+}
+
 /** The number stepper's plus and minus are written into its stylesheet. */
 export function stepperEntries(css: string): IconEntry[] {
   const found = [...css.matchAll(/url\("data:image\/svg\+xml,([^"]+)"\)/g)].map(match => decodeURIComponent(match[1]!))
   const source = 'src/components/vyzualz/react/controls/canonicalControls.css'
   const plus = found.find(svg => svg.includes('M8 2v6')), minus = found.find(svg => !svg.includes('M8 2v6'))
-  return [...(plus ? [file('Control', 'stepper-plus', 'Stepper Plus', source, plus)] : []), ...(minus ? [file('Control', 'stepper-minus', 'Stepper Minus', source, minus)] : [])]
+  const stepper = (key: string, name: string, svg: string) => inked('Control', key, name, source, svg, '#c4cfd3')
+  return [...(plus ? [stepper('stepper-plus', 'Stepper Plus', plus)] : []), ...(minus ? [stepper('stepper-minus', 'Stepper Minus', minus)] : [])]
 }
 
 const NAV: readonly (readonly [NavMedallionKind, string, string?, string?])[] = [

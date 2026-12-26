@@ -8,18 +8,29 @@ import { DrawerNotice } from '../../../components/vyzualz/shared/DrawerNotice'
 import { downloadBlob } from '../../../utils/wavExport'
 import { AdminPage } from '../AdminPage'
 import { iconZip } from './exportIcons'
+import { IconStates } from './IconStates'
 import { ICON_CATALOG, ICON_SETS } from './iconCatalog'
+import usage from './iconUsage.generated.json'
+
+/** The pages whose code can show each icon, written by `npm run icons:usage`. */
+const ICON_PAGES: Readonly<Record<string, readonly string[]>> = usage.icons
+const NO_PAGE = 'none'
+const pagesOf = (id: string) => ICON_PAGES[id] ?? []
+const pageText = (id: string) => pagesOf(id).join(', ') || 'Not on any page'
 
 /** Design → Icons: every icon the app displays, as a list or a grid, with all of their .svg files to download. */
 export function IconsTab() {
   const [view, setView] = useState<LibraryView>('list')
   const [query, setQuery] = useState('')
   const [set, setSet] = useState('all')
+  const [page, setPage] = useState('all')
   const [error, setError] = useState<string | null>(null)
   const shown = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    return ICON_CATALOG.filter(icon => (set === 'all' || icon.set === set) && `${icon.name} ${icon.key} ${icon.source}`.toLowerCase().includes(needle))
-  }, [query, set])
+    return ICON_CATALOG.filter(icon => (set === 'all' || icon.set === set)
+      && (page === 'all' || (page === NO_PAGE ? pagesOf(icon.id).length === 0 : pagesOf(icon.id).includes(page)))
+      && `${icon.name} ${icon.key} ${icon.source}`.toLowerCase().includes(needle))
+  }, [query, set, page])
   const exportAll = () => {
     setError(null)
     try { downloadBlob(iconZip(ICON_CATALOG), 'stageless-icons.zip') }
@@ -34,12 +45,14 @@ export function IconsTab() {
         <LibrarySearchRow value={query} onChange={setQuery} placeholder="Search icons…" label="Search icons" clearable className="adm-search" />
         <UnderlineDropdown id="adm-icon-set" className="adm-toolbar-filter adm-icon-filter" value={set} onChange={setSet} ariaLabel="Filter by set" menuLabel="Set" title="Set" size="dense" showDescriptions={false}
           options={[{ value: 'all', label: 'All sets' }, ...ICON_SETS.map(value => ({ value, label: value }))]} />
+        <UnderlineDropdown id="adm-icon-page" className="adm-toolbar-filter adm-icon-filter adm-icon-filter--page" value={page} onChange={setPage} ariaLabel="Filter by page" menuLabel="Page" title="Page" size="dense" showDescriptions={false}
+          options={[{ value: 'all', label: 'All pages' }, ...usage.pages.map(value => ({ value, label: value })), { value: NO_PAGE, label: 'Not on any page' }]} />
         <div className="adm-toolbar-end"><LibraryViewToggle view={view} onChange={setView} /></div>
       </div>
       <div className="adm-table-wrap adm-list">
         {shown.length === 0 ? <p className="adm-empty">No icons match.</p> : view === 'list' ? (
           <table className="adm-table adm-icon-table">
-            <thead><tr><th scope="col">Icon</th><th scope="col">Set</th><th scope="col">File type</th><th scope="col">Source</th></tr></thead>
+            <thead><tr><th scope="col">Icon</th><th scope="col">States</th><th scope="col">Set</th><th scope="col">Page</th><th scope="col">File type</th><th scope="col">Source</th></tr></thead>
             <tbody>
               {shown.map(icon => (
                 <tr key={icon.id} data-icon-id={icon.id}>
@@ -49,7 +62,9 @@ export function IconsTab() {
                       <span className="adm-identity-text"><strong>{icon.name}</strong><small>{icon.key}</small></span>
                     </span>
                   </td>
+                  <td className="adm-icon-states-cell"><IconStates icon={icon} /></td>
                   <td>{icon.set}</td>
+                  <td className="adm-icon-pages">{pageText(icon.id)}</td>
                   <td>{icon.svg ? 'SVG file' : 'Drawn in code'}</td>
                   <td className="adm-cell-wide" title={icon.source}>{icon.source}</td>
                 </tr>
@@ -59,10 +74,11 @@ export function IconsTab() {
         ) : (
           <ul className="adm-icon-grid">
             {shown.map(icon => (
-              <li key={icon.id} data-icon-id={icon.id} title={`${icon.name} · ${icon.source}`}>
+              <li key={icon.id} data-icon-id={icon.id} title={`${icon.name} · ${pageText(icon.id)} · ${icon.source}`}>
                 <span className="adm-icon-preview" aria-hidden="true">{icon.preview()}</span>
                 <strong>{icon.name}</strong>
                 <small>{icon.set}</small>
+                <IconStates icon={icon} />
               </li>
             ))}
           </ul>

@@ -10,6 +10,7 @@ import { APP_ICON_KINDS, UNUSED_APP_ICON_KINDS } from '../../../components/share
 import { iconFiles } from './exportIcons'
 import { ICON_CATALOG, stepperEntries } from './iconCatalog'
 import { IconsTab } from './IconsTab'
+import usage from './iconUsage.generated.json'
 
 let cleanup: (() => void) | null = null
 afterEach(() => { cleanup?.(); cleanup = null })
@@ -25,12 +26,48 @@ function mount() {
 describe('Admin → Design → Icons', () => {
   it('lists every icon under column headers and switches to a grid', () => {
     const view = mount()
-    expect([...view.querySelectorAll('.adm-icon-table th')].map(th => th.textContent)).toEqual(['Icon', 'Set', 'File type', 'Source'])
+    expect([...view.querySelectorAll('.adm-icon-table th')].map(th => th.textContent)).toEqual(['Icon', 'States', 'Set', 'Page', 'File type', 'Source'])
     expect(view.querySelectorAll('.adm-icon-table tbody tr')).toHaveLength(ICON_CATALOG.length)
     act(() => view.querySelector<HTMLButtonElement>('[aria-label="Grid view"]')!.click())
     expect(view.querySelector('.adm-icon-table')).toBeNull()
     expect(view.querySelectorAll('.adm-icon-grid > li')).toHaveLength(ICON_CATALOG.length)
     expect(view.querySelector('[aria-label="List view"]')).not.toBeNull()
+  })
+
+  it('lists the pages for each icon and filters by page', () => {
+    const view = mount()
+    const rows = () => [...view.querySelectorAll<HTMLTableRowElement>('.adm-icon-table tbody tr')]
+    const cart = view.querySelector('[data-icon-id="interface/cart"] .adm-icon-pages')
+    expect(cart?.textContent).toBe('Scene Manager')
+    const choose = (label: string) => {
+      act(() => view.querySelector<HTMLButtonElement>('.adm-icon-filter--page button')!.click())
+      act(() => [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(option => option.textContent === label)!.click())
+    }
+    choose('Show Manager')
+    expect(rows().length).toBeGreaterThan(0)
+    expect(rows().length).toBeLessThan(ICON_CATALOG.length)
+    expect(rows().every(row => row.querySelector('.adm-icon-pages')!.textContent!.split(', ').includes('Show Manager'))).toBe(true)
+    choose('Not on any page')
+    expect(rows().length).toBeGreaterThan(0)
+    expect(rows().every(row => row.querySelector('.adm-icon-pages')!.textContent === 'Not on any page')).toBe(true)
+  })
+
+  it('draws each other state of an icon in its row, in both views', () => {
+    const view = mount()
+    const states = (id: string) => [...view.querySelectorAll(`[data-icon-id="${id}"] [data-icon-state]`)].map(node => node.getAttribute('data-icon-state'))
+    expect(states('interface/delete')).toEqual(expect.arrayContaining(['Default', 'Hover', 'Disabled', 'Danger']))
+    expect(states('navigation/navPreset')).toEqual(['Default', 'Hover', 'Active'])
+    act(() => view.querySelector<HTMLButtonElement>('[aria-label="Grid view"]')!.click())
+    expect(states('navigation/navPreset')).toEqual(['Default', 'Hover', 'Active'])
+  })
+
+  it('has page data only for icons that are listed', () => {
+    const ids = new Set(ICON_CATALOG.map(icon => icon.id))
+    // The stepper's two are left out of the catalog here, because the test runner empties CSS imports.
+    const unknown = Object.keys(usage.icons).filter(id => !ids.has(id) && !id.startsWith('control/stepper-'))
+    expect(unknown, 'run npm run icons:usage').toEqual([])
+    expect(Object.keys(usage.states).filter(id => !ids.has(id) && !id.startsWith('control/stepper-')), 'run npm run icons:usage').toEqual([])
+    for (const list of Object.values(usage.icons)) expect(list.every(page => usage.pages.includes(page))).toBe(true)
   })
 
   it('has one entry per id, covering every set', () => {

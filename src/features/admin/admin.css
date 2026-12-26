@@ -282,7 +282,19 @@
 .adm-icon-preview > .nav-medallion { width: 36px; height: 36px; overflow: visible; }
 .adm-icon-preview > .dv-icon-morph-toggle__icon { transform: scale(1.8); }
 .adm-icon-file { object-fit: contain; filter: brightness(0) invert(1); }
+.adm-icon-ink { width: 32px; height: 32px; background: currentColor; }
+.adm-icon-states { display: flex; flex-wrap: wrap; gap: 6px; }
+.adm-icon-state { display: grid; justify-items: center; gap: 4px; min-width: 48px; }
+.adm-icon-state small { color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); font: var(--type-record-meta); white-space: nowrap; }
+.adm-icon-state-art { display: grid; place-items: center; }
+.adm-icon-state-art > svg, .adm-icon-state-art > img, .adm-icon-state-art > .adm-icon-ink, .adm-icon-state-art > .vz-health-status-icon { width: 32px; height: 32px; }
+.adm-icon-state-art > .nav-medallion { width: 36px; height: 36px; overflow: visible; }
+.adm-icon-state-art > .dv-icon-morph-toggle__icon { transform: scale(1.8); }
+.adm-icon-preview--spin .app-icon__signal, .adm-icon-preview--spin .app-icon__glyph { transform-origin: 16px 16px; animation: app-icon-spin 1.2s linear infinite; }
+.adm-icon-table .adm-icon-states { flex-wrap: nowrap; }
+.adm-icon-grid .adm-icon-states { justify-content: center; }
 .adm-table.adm-icon-table tbody tr { cursor: default; }
+.adm-icon-table .adm-icon-pages { min-width: 180px; white-space: normal; line-height: 1.5; }
 .adm-icon-table .adm-cell-wide { color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); }
 .adm-icon-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; }
 .adm-icon-grid > li { display: grid; justify-items: center; align-content: start; gap: 8px; min-width: 0; padding: 16px 8px 10px; border: 1px solid rgba(103, 247, 255, 0.14); border-radius: var(--radius-group, 8px); background: rgba(255, 255, 255, 0.02); text-align: center; }
