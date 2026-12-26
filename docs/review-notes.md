@@ -1,11 +1,11 @@
 # Review notes (temporary, development only)
 
-A floating **Review notes** button in the bottom right of the visualizer lets you type a note about the preset on screen, optionally with a screenshot of the current frame. Notes are written to `.review-notes/` by the dev server so they can be read and worked through later. None of it is part of a production build.
+A **Review notes** button in the left navigation lets you type a note about the preset on screen, the page or the whole app, optionally with a screenshot of the window. Notes are written to `.review-notes/` by the dev server so they can be read and worked through later. None of it is part of a production build.
 
 ## Using it
 
-- Run the app with the dev server (`npm run dev`). A pencil button sits in the **middle of the app header**, on every page; a badge shows how many notes are open in the whole app.
-- Click it. A panel hangs from the button. Choose what the note is about, what kind it is, type it, and save it (**Save note** or ⌘/Ctrl + Enter).
+- Run the app with the dev server (`npm run dev`). A pencil button sits in the **left navigation, above Layout Lab**, on every page; a badge shows how many notes are open in the whole app.
+- Click it. A panel opens beside the navigation. Choose what the note is about, what kind it is, type it, and save it (**Save note** or ⌘/Ctrl + Enter).
   - **About:** the preset on stage (only while the visualizer is showing one), **this page** (React, Preset Manager, Media Manager, Show Manager, Lyric Manager, Performance Manager or Admin), or **the whole app**. The default is the preset when there is one, else the page.
   - **Kind:** Bug, Gap (something missing), Change (something that exists should be different) or Idea.
   - **Area** (optional): where in the page, in your words, for example "upload modal" or "header".
@@ -34,12 +34,12 @@ Read `.review-notes/INDEX.md` (or run `list`), open any screenshots, make the ch
 ## How it is kept out of production
 
 - `src/dev/reviewNotes/reviewNotesPlugin.ts` is a Vite plugin with `apply: 'serve'`, so the endpoints exist only in the dev server. Requests need an `x-review-notes: 1` header, which a web page on another origin cannot send without a pre-flight the server never answers; file names are sanitised, screenshots must be PNG, WebP or JPEG data URLs, and bodies are capped.
-- `ApplicationWorkspaceFrame` (the header) and `ReactView` (which says which preset is on stage) load the dev code with `import.meta.env.DEV ? lazy(() => import(...)) : null`, so a production build removes it and its modules, including `html-to-image`, which is a dev dependency used only for the window screenshot.
+- `ApplicationWorkspaceFrame` (the navigation) and `ReactView` (which says which preset is on stage) load the dev code with `import.meta.env.DEV ? lazy(() => import(...)) : null`, so a production build removes it and its modules, including `html-to-image`, which is a dev dependency used only for the window screenshot.
 - Electron exposes native screenshot capture only in development and limits it to the main app window's trusted dev origin.
 - The folder `.review-notes/` is in `.gitignore`.
 
 ## Checks
 
 - `npx vitest run --config vitest.node.config.ts src/dev/reviewNotes` covers the file format (round trip, awkward text, type and area), the store and the endpoints (one file per place, screenshots, status, delete, concurrent saves, refusals, an unknown type ignored, list-all).
-- `npm run test:e2e:review-notes` (needs a dev server at `PLAYWRIGHT_BASE_URL`, default `http://127.0.0.1:5174`) drives the real control on a fixture page with a header and an animated WebGL canvas with a label over it: the button is in the middle of the header, the default place with and without a preset, typing is isolated from shortcuts, the window screenshot has the header, the WebGL canvas (not blank), the label still over the canvas and no notes panel, the files on disk, list-everything, mark done and delete.
+- `npm run test:e2e:review-notes` (needs a dev server at `PLAYWRIGHT_BASE_URL`, default `http://127.0.0.1:5174`) drives the real control on a fixture page with a header, a navigation rail and an animated WebGL canvas with a label over it: the button is in the rail, the default place with and without a preset, typing is isolated from shortcuts, the window screenshot has the header, the WebGL canvas (not blank), the label still over the canvas and no notes panel, the files on disk, list-everything, mark done and delete.
 - The browser capture can differ slightly from the screen for fonts and effects. The Electron capture uses the rendered pixels.

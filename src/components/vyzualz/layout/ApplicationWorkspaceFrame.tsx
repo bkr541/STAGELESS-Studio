@@ -14,7 +14,7 @@ import { VyzualzSidebar } from '../VyzualzSidebar'
 import { FloatingWorkspaceFrame, WorkspaceRegion, WorkspaceSurface } from './FloatingWorkspace'
 import { HeaderSlotContext } from './applicationHeaderSlot'
 
-// Development only: the app-level review notes button in the middle of the header (see docs/review-notes.md). In a production build `import.meta.env.DEV` is false, so this and the module it imports are removed.
+// Development only: the app-level review notes button in the left navigation (see docs/review-notes.md). In a production build `import.meta.env.DEV` is false, so this and the module it imports are removed.
 const AppReviewNotes = import.meta.env.DEV ? lazy(() => import('../../../dev/reviewNotes/AppReviewNotes').then(module => ({ default: module.AppReviewNotes }))) : null
 
 /** The page a view reports its status readouts under. */
@@ -84,7 +84,6 @@ export function ApplicationWorkspaceFrame({
                   </div>}
                 </div>
                 <div ref={setHeaderTarget} className="fw-app-header-controls" data-app-header-slot="controls" />
-                {AppReviewNotes && <div className="fw-app-header-center"><Suspense fallback={null}><AppReviewNotes page={{ id: appView, label: APP_VIEW_LABELS[appView] }} /></Suspense></div>}
               </div>
             </WorkspaceSurface>
           </WorkspaceRegion>
@@ -95,6 +94,7 @@ export function ApplicationWorkspaceFrame({
                 appView={appView}
                 onAppViewChange={onAppViewChange}
                 utilityControls={<>
+                  {AppReviewNotes && <Suspense fallback={null}><AppReviewNotes page={{ id: appView, label: APP_VIEW_LABELS[appView] }} /></Suspense>}
                   {!isMobileAppPreviewFrame() && <MobileAppPreviewLauncher />}
                   <button type="button" className="fw-layout-lab-launcher az-sidebar-utility" aria-label="Layout Lab"
                     title="Layout Lab" aria-haspopup="dialog" onClick={() => setLayoutLabOpen(true)}>

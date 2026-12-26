@@ -17,7 +17,7 @@ const sameplace = (a: ReviewNotePlace, b: ReviewNotePlace) => a.engine === b.eng
 const openOf = (entries: readonly ReviewNotesEntry[]) => entries.reduce((sum, entry) => sum + entry.notes.filter(note => note.status === 'open').length, 0)
 
 /**
- * Development-only review notes for the whole app, a button in the middle of the app header. A note is about the preset on stage (when the visualizer is showing one),
+ * Development-only review notes for the whole app, a button in the left navigation above Layout Lab. A note is about the preset on stage (when the visualizer is showing one),
  * the page you are on, or the whole app, and says whether it is a bug, a gap, a change or an idea. It can carry a screenshot of the current window. Notes are saved to
  * `.review-notes/` by the dev server so they can be worked through later. Never rendered in a production build.
  */
@@ -34,7 +34,7 @@ export function AppReviewNotes({ page }: AppReviewNotesProps) {
   const [capturing, setCapturing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
-  const [anchor, setAnchor] = useState<{ top: number; left: number }>({ top: 56, left: 16 })
+  const [anchor, setAnchor] = useState<{ bottom: number; left: number }>({ bottom: 12, left: 72 })
   const button = useRef<HTMLButtonElement | null>(null)
   const field = useRef<HTMLTextAreaElement | null>(null)
 
@@ -52,13 +52,13 @@ export function AppReviewNotes({ page }: AppReviewNotesProps) {
   useEffect(() => { refresh() }, [refresh])
   useEffect(() => { if (open) { refresh(); field.current?.focus() } }, [open, refresh])
 
-  // The panel hangs from the button, wherever the header puts it.
+  // The panel stands beside the navigation, level with the bottom of the window.
   useLayoutEffect(() => {
     if (!open) return
     const place = () => {
       const rect = button.current?.getBoundingClientRect()
       if (!rect) return
-      setAnchor({ top: rect.bottom + 8, left: Math.max(8, Math.min(window.innerWidth - PANEL_WIDTH - 8, rect.left + rect.width / 2 - PANEL_WIDTH / 2)) })
+      setAnchor({ bottom: 12, left: Math.max(8, Math.min(window.innerWidth - PANEL_WIDTH - 8, rect.right + 12)) })
     }
     place(); window.addEventListener('resize', place)
     return () => window.removeEventListener('resize', place)
@@ -102,7 +102,7 @@ export function AppReviewNotes({ page }: AppReviewNotesProps) {
   const total = openOf(entries)
 
   const panel = open && createPortal(
-    <section className="rn-panel" data-review-notes style={{ top: anchor.top, left: anchor.left, width: PANEL_WIDTH }} aria-label="Review notes" onKeyDown={keep} onKeyUp={keep} onKeyPress={keep}>
+    <section className="rn-panel" data-review-notes style={{ bottom: anchor.bottom, left: anchor.left, width: PANEL_WIDTH }} aria-label="Review notes" onKeyDown={keep} onKeyUp={keep} onKeyPress={keep}>
       <header className="rn-head">
         <span className="rn-title">Review notes</span>
         <button type="button" className="rn-icon" aria-label="Close review notes" onClick={() => setOpen(false)}>×</button>
@@ -159,8 +159,8 @@ export function AppReviewNotes({ page }: AppReviewNotesProps) {
 
   return (
     <>
-      <button ref={button} type="button" className="rn-header-button" data-review-notes aria-label={`Review notes${total ? `, ${total} open` : ''}`} aria-expanded={open} title="Review notes (development only)" onClick={() => setOpen(value => !value)}>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z" /><path d="M13.5 8.5l3 3" /></svg>
+      <button ref={button} type="button" className="rn-nav-button az-sidebar-utility" data-review-notes aria-label={`Review notes${total ? `, ${total} open` : ''}`} aria-expanded={open} title="Review notes (development only)" onClick={() => setOpen(value => !value)}>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z" /><path d="M13.5 8.5l3 3" /></svg>
         {total > 0 && <span className="rn-badge">{total}</span>}
       </button>
       {panel}

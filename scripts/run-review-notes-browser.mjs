@@ -4,7 +4,7 @@ import { readFile, readdir, stat } from 'node:fs/promises'
 import { chromium } from '@playwright/test'
 import sharp from 'sharp'
 
-// Real-browser check of the app-level review notes (development only): the button sits in the middle of the header, a note belongs to the preset, the page or the whole
+// Real-browser check of the app-level review notes (development only): the button sits in the left navigation, a note belongs to the preset, the page or the whole
 // app and has a type and an area, the "Screenshot this window" button captures the window (the WebGL canvas included, with what sits over it still over it, and
 // without the notes panel), notes land in .review-notes/ and can be listed for the whole app, marked done and deleted. Needs a Vite dev server for the project root
 // (PLAYWRIGHT_BASE_URL, default http://127.0.0.1:5174). It writes under .review-notes/ (git-ignored) with fixture ids and cleans up after.
@@ -20,10 +20,9 @@ try {
   const fab = page.getByRole('button', { name: /^Review notes/ })
   await fab.waitFor({ timeout: 60000 })
 
-  // In the middle of the header.
-  const header = await page.locator('#header').boundingBox(), box = await fab.boundingBox()
-  assert(Math.abs(box.x + box.width / 2 - (header.x + header.width / 2)) < 4, `the button is at the horizontal middle of the header (${JSON.stringify(box)})`)
-  assert(box.y >= header.y && box.y + box.height <= header.y + header.height, 'and inside the header')
+  // In the left navigation.
+  const rail = await page.locator('#rail').boundingBox(), box = await fab.boundingBox()
+  assert(box.x >= rail.x && box.x + box.width <= rail.x + rail.width && box.y >= rail.y && box.y + box.height <= rail.y + rail.height, `the button is in the navigation rail (${JSON.stringify(box)})`)
 
   await fab.click()
   const note = page.getByRole('textbox', { name: 'Note' })
@@ -50,10 +49,10 @@ try {
   const pixel = (x, y) => { const i = (y * image.info.width + x) * 3; return [...image.data.subarray(i, i + 3)] }
   const near = (actual, expected, label) => assert(actual.every((v, k) => Math.abs(v - expected[k]) <= 12), `${label}: ${actual} is not near ${expected}`)
   near(pixel(700, 20), [11, 16, 18], 'the header')
-  near(pixel(24 + 400, 24 + 56 + 250), [230, 51, 26], 'the WebGL canvas is in the screenshot, not blank')
-  near(pixel(24 + 20 + 4, 56 + 24 + 20 + 4), [0, 170, 68], 'the label that sits over the canvas is still over it')
+  near(pixel(460 + 400, 24 + 56 + 250), [230, 51, 26], 'the WebGL canvas is in the screenshot, not blank')
+  near(pixel(460 + 20 + 4, 56 + 24 + 20 + 4), [0, 170, 68], 'the label that sits over the canvas is still over it')
   near(pixel(1000, 700), [18, 52, 86], 'the page behind')
-  // The panel hangs from the button and is left out of the picture: where it is, the page shows through.
+  // The panel stands beside the navigation and is left out of the picture: where it is, the page shows through.
   const panel = await page.locator('.rn-panel').boundingBox()
   near(pixel(Math.round(panel.x + panel.width / 2), Math.round(panel.y + 40)), [18, 52, 86], 'the notes panel is not in the screenshot')
   await page.screenshot({ path: 'artifacts/review-notes-open.png' }).catch(() => {})
@@ -94,7 +93,7 @@ try {
   const where = await page.locator('.rn-where').allTextContents()
   assert(where.some(text => text.includes('Fixture Page (app)')) && where.some(text => text.includes('General (app)')) && where.some(text => text.includes('Fixture Preset')), `every place is named (${where})`)
   assert((await readFile('.review-notes/INDEX.md', 'utf8')).includes('[bug]'))
-  assert.equal(await page.locator('.rn-badge').textContent(), '3', 'the header button counts every open note in the app')
+  assert.equal(await page.locator('.rn-badge').textContent(), '3', 'the button counts every open note in the app')
 
   // Mark done, reopen, delete, across places.
   await page.getByRole('button', { name: 'Mark done' }).first().click()
@@ -109,7 +108,7 @@ try {
   while (await page.locator('.rn-note').count()) { await page.getByRole('button', { name: 'Delete' }).first().click(); await page.waitForTimeout(250) }
   await assert.rejects(stat(files.page)); await assert.rejects(stat(shotPath))
   assert.deepEqual(errors, [], 'no page errors')
-  console.log('PASS review notes: header button, preset/page/app places, type and area, window screenshot with canvas and overlay and no panel, list everything, done and delete')
+  console.log('PASS review notes: navigation button, preset/page/app places, type and area, window screenshot with canvas and overlay and no panel, list everything, done and delete')
 } finally {
   await browser.close()
   const left = await leftovers()
