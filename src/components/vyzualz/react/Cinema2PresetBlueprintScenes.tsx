@@ -15,7 +15,7 @@ export const ADDITIONAL_BLUEPRINT_MOTIFS = {
   'drmvyz.cinema2.mosaic': ['Radial media sculpture', 'Wedge cartridges', 'Suspension carriages', 'Gantry chamber'],
   'drmvyz.cinema2.monument': ['Extruded hero', 'Stepped podium', 'Hall buttresses', 'Floor relays'],
   'drmvyz.cinema2.exoskeleton': ['Hinged armor plates', 'Faceted core', 'Hexagonal service bays', 'Circular plinth'],
-  'drmvyz.cinema2.colossus': ['Articulated arms', 'Open mechanical emblem', 'Octagonal bulkheads', 'Floor energy tracks'],
+  'drmvyz.cinema2.colossus': ['Tiered stadium crowd', 'Suspended hero emblem', 'Floodlight towers', 'Centre stage and pitch'],
   'drmvyz.cinema2.backstreet': ['Neon wordmark', 'Glass tube returns', 'Brick courses', 'Wall mounts'],
   'drmvyz.cinema2.conduit': ['Chrome feed tubes', 'Cloud core', 'Chamber ribs', 'Segmented energy routes'],
   'drmvyz.cinema2.echoform': ['Headphone bulldog', 'Layered facial contours', 'Triangulated scan', 'Suspended scan points'],
@@ -389,10 +389,29 @@ function Exoskeleton() {
 
 function Colossus() {
   return <Scene id="drmvyz.cinema2.colossus">
-    <g>{[[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,y],i)=><g key={i} transform={`translate(142 70) scale(${x} ${y})`}><path d="M85 45 58 31 45 16 39 16 36 21 52 38 81 53Z" fill="currentColor" fillOpacity=".11"/><circle cx="58" cy="34" r="7"/><circle cx="82" cy="49" r="9"/><path d="M79 44 58 29 45 18M42 13 35 13 30 19M42 23 35 26 30 22"/></g>)}</g>
-    <g><path d="M111 78 125 53 162 53 178 67 162 87 124 87Z M124 74 132 61 157 61 166 68 157 79 131 79Z" fill="currentColor" fillRule="evenodd" fillOpacity=".13"/><path d="M111 78 111 83 124 92 162 92 178 72 178 67"/></g>
-    <g opacity=".28">{[0,1,2].map(i=><path key={i} transform={`translate(142 70) scale(${1-i*.18}) translate(-142 -70)`} d="M35 16H249L270 38V108L249 132H35L14 108V38Z"/>)}</g>
-    <g opacity=".6"><ellipse cx="142" cy="119" rx="66" ry="14" strokeDasharray="5 3"/><ellipse cx="142" cy="119" rx="48" ry="10"/><path d="M76 119H208M142 105V133" opacity=".35"/></g>
+    <g>
+      <path d="M-12 50Q140 94 292 50V72Q140 110 -12 72ZM-12 80Q140 114 292 80V98Q140 128 -12 98Z" fill="currentColor" fillOpacity=".07" />
+      <g strokeDasharray="1 4" opacity=".65">{[56, 61, 66, 85, 90].map((y, i) => <path key={y} d={`M-12 ${y}Q140 ${y + (i < 3 ? 41 : 33)} 292 ${y}`} />)}</g>
+      <path d="M14 57 28 103M52 66 60 112M96 72 100 119M188 72 184 119M232 66 224 112M266 57 252 103" opacity=".35" />
+      <path d="M-12 34Q140 78 292 34M-12 39Q140 83 292 39" opacity=".5" />
+    </g>
+    <g>
+      <path d="M165 40C158 29 141 27 129 35C117 44 117 58 127 66L132 61C126 55 126 47 134 41C142 35 153 36 158 44ZM119 80C126 91 143 93 155 85C167 76 167 62 157 54L152 59C158 65 158 73 150 79C142 85 131 84 126 76ZM133 56 137 51 151 64 147 69Z" fill="currentColor" fillOpacity=".13" />
+      {[[162, 42, 5.5], [122, 78, 5.5], [135, 54, 3.5], [149, 66, 3.5]].map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} fill="currentColor" fillOpacity=".13" />)}
+    </g>
+    <g>
+      {[[46, 22, -14], [238, 24, 14]].map(([x, y, angle]) => <g key={x}>
+        <g transform={`translate(${x} ${y}) rotate(${angle})`}><path d="M-13-7H13V7H-13Z" fill="currentColor" fillOpacity=".1" /><path d="M-13 0H13M-6-7V7M0-7V7M6-7V7M-2 7V30M2 7V30" opacity=".55" /></g>
+      </g>)}
+      <path d="M46 29 92 118 138 108ZM238 31 148 106 196 118Z" fill="currentColor" fillOpacity=".045" opacity=".5" />
+    </g>
+    <g>
+      <path d="M103 121C103 108 193 108 193 121V128C193 141 103 141 103 128Z" fill="currentColor" fillOpacity=".1" />
+      <ellipse cx="148" cy="121" rx="45" ry="10" />
+      <ellipse cx="148" cy="121" rx="29" ry="6" opacity=".5" />
+      <ellipse cx="148" cy="127" rx="88" ry="21" opacity=".3" />
+      <g strokeDasharray="1 5" opacity=".7"><path d="M10 122Q52 134 92 142M18 134Q50 144 78 150M204 142Q244 134 280 120M218 150Q250 144 274 134" /></g>
+    </g>
   </Scene>
 }
 

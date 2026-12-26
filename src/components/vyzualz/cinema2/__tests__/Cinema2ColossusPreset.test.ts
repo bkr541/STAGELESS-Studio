@@ -13,16 +13,17 @@ import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { validateCinema2PresetAuthoringConventions } from '../presets/Cinema2PresetAuthoring'
 import { withCinema2AutoCoverage } from '../presets/Cinema2AutoCoverage'
 import { CINEMA2_AUTO_COVERAGE_EXEMPT } from '../presets/Cinema2AutoCoverageExemptions'
-import { ARM_SURFACE_ALLOWANCE, COLOSSUS_CAMERA, COLOSSUS_FLOOR_Y, COLOSSUS_PALETTE, COLOSSUS_PATTERNS, HERO_EXCLUSION, colossusArmPose, type ArmInput } from '../modules/colossus/ColossusGeometry'
-import { checkColossusProgramSeparation, checkColossusCamera, checkColossusTriggerAuthority, checkColossusAutoPerformance } from './support/ColossusMotionChecks'
+import { COLOSSUS_PALETTE, COLOSSUS_PATTERNS, COLOSSUS_VIEWS, HERO_RADIUS, colossusShowPose, type ColossusView } from '../modules/colossus/ColossusGeometry'
+import { colossusCrowdSeats } from '../modules/colossus/ColossusCrowd'
+import { checkColossusProgramSeparation, checkColossusCamera, checkColossusTriggerAuthority, checkColossusAutoPerformance, colossusInput } from './support/ColossusMotionChecks'
 import { ColossusPerformance } from '../modules/colossus/ColossusPerformance'
 import type { Cinema2ModuleUpdateContext } from '../modules/Cinema2ModuleContracts'
 const param=(name:string)=>manifest.parameters!.find(p=>p.id===`colossus-${name}`)!
-const input:ArmInput={pattern:'assembly',phase:2.3,routePhase:.2,reach:.5,articulation:.5,piston:.4,jaw:.4,release:0,kick:0,snare:0,bass:0,mid:0,build:0,vocal:0,safety:1}
+const read=(values:Record<string,number>={})=>({n:(key:string,fallback:number)=>values[key]??fallback,text:(_key:string,fallback:string)=>fallback,on:()=>true,color:(key:keyof typeof COLOSSUS_PALETTE)=>COLOSSUS_PALETTE[key]})
 
 describe('COLOSSUS',()=>{
-  it('separates all six reduced-motion trajectories and retargets without a discontinuity',()=>{checkColossusProgramSeparation()})
-  it('drives the shared camera runtime from real choreography and respects permission and safety',()=>{checkColossusCamera()})
+  it('gives all six patterns a different show and retargets without a jump',()=>{checkColossusProgramSeparation()})
+  it('drives all five camera views through the shared camera runtime and respects permission and safety',()=>{checkColossusCamera()})
   it('uses shared Auto Performance build and drop overrides without changing saved controls',()=>{checkColossusAutoPerformance()})
   it('consumes two real shared drop events with manual takeover, pause and seek',()=>{checkColossusTriggerAuthority()})
   it('compiles both authored and production coverage with canonical source, pattern and Inspector contracts',()=>{
@@ -41,61 +42,71 @@ describe('COLOSSUS',()=>{
     expect(param('model')).toMatchObject({exposure:'hidden',metadata:{editor:'user-model-selector'}})
     expect(manifest.parameters!.filter(p=>p.designParentGroup==='palette'&&p.type==='color')).toHaveLength(5)
   })
-  it('keeps all links and end tools outside the maximum hero exclusion radius',()=>{
-    for(const {value} of COLOSSUS_PATTERNS)for(let arm=0;arm<4;arm++)for(let phase=0;phase<16;phase+=.25)for(const amount of [0,.5,1]){
-      const pose=colossusArmPose(arm,{...input,pattern:value,phase,reach:amount,articulation:amount,piston:amount,jaw:amount,release:amount,kick:amount,snare:amount,bass:amount,mid:amount,build:amount})
-      const joints=[pose.shoulder,pose.elbow,pose.tip]
-      for(let i=0;i<2;i++)for(let k=0;k<=10;k++){const a=joints[i]!,b=joints[i+1]!,t=k/10;expect(Math.hypot(...a.map((x,j)=>x+(b[j]!-x)*t))-ARM_SURFACE_ALLOWANCE).toBeGreaterThan(HERO_EXCLUSION)}
-    }
+  it('offers five camera views and lets Auto Performance choose between them',()=>{
+    expect(param('camera-view').options).toEqual(Object.entries(COLOSSUS_VIEWS).map(([value,view])=>({value,label:view.label})))
+    expect(Object.keys(manifest.cameras![0]!.rigVariants!)).toEqual(Object.keys(COLOSSUS_VIEWS))
+    expect(param('camera-view').metadata?.moodPolicy).toBe('cameraView')
   })
-  it('keeps blended native poses clear of the hero and the expanded floor',()=>{
-    for(const {value} of COLOSSUS_PATTERNS)for(const {value:previousPattern} of COLOSSUS_PATTERNS)for(let arm=0;arm<4;arm++)for(const blend of [0,.25,.5,.75,1]){
-      const pose=colossusArmPose(arm,{...input,pattern:value,previousPattern,blend,phase:5.4,reach:1,articulation:1,piston:1,jaw:1,kick:1,bass:1,build:1})
-      for(const point of [pose.shoulder,pose.elbow,pose.tip]){
-        expect(Math.hypot(...point)-ARM_SURFACE_ALLOWANCE).toBeGreaterThan(HERO_EXCLUSION)
-        // The shoulder is a fixed attachment inside its side tower; the mobile links must clear the deck.
-        if(point!==pose.shoulder)expect(point[1]-ARM_SURFACE_ALLOWANCE).toBeGreaterThan(COLOSSUS_FLOOR_Y)
+  it('sells out the house with tens of thousands of people, clear of the hero and of the camera among them',()=>{
+    const {count,position}=colossusCrowdSeats()
+    expect(count).toBeGreaterThan(20000)
+    const crowd=COLOSSUS_VIEWS.crowd.position
+    let nearHero=Infinity,nearCamera=Infinity
+    for(let i=0;i<count;i++){
+      const x=position[i*3]!,y=position[i*3+1]!,z=position[i*3+2]!
+      nearHero=Math.min(nearHero,Math.hypot(x,y,z));nearCamera=Math.min(nearCamera,Math.hypot(x-crowd[0],z-crowd[2]))
+    }
+    expect(nearHero).toBeGreaterThan(HERO_RADIUS+1);expect(nearCamera).toBeGreaterThan(1)
+  })
+  it('keeps the whole stadium outside the space the hero hangs in',()=>{
+    const root=new THREE.Group(),scene=new ColossusScene({THREE} as Cinema2ThreeLibrary,root)
+    scene.apply(read(),colossusInput,2,'high');root.updateMatrixWorld(true)
+    const sphere=new THREE.Sphere(new THREE.Vector3(),HERO_RADIUS),instance=new THREE.Matrix4(),intruders:string[]=[]
+    root.getObjectByName('colossus-stadium')!.traverse(object=>{
+      const mesh=object as THREE.InstancedMesh
+      if(!mesh.isInstancedMesh)return
+      mesh.geometry.computeBoundingBox()
+      for(let i=0;i<mesh.count;i++){mesh.getMatrixAt(i,instance);if(mesh.geometry.boundingBox!.clone().applyMatrix4(instance).applyMatrix4(mesh.matrixWorld).intersectsSphere(sphere))intruders.push(`${mesh.name} ${i}`)}
+    })
+    expect(intruders).toEqual([])
+    scene.dispose()
+  })
+  it('frames the hero in every view, keeps private model materials and thins the house on lower tiers',()=>{
+    const root=new THREE.Group(),scene=new ColossusScene({THREE} as Cinema2ThreeLibrary,root)
+    const defaultHero=root.getObjectByName('colossus-default-hero')!,people=root.getObjectByName('colossus-crowd') as THREE.Mesh
+    const seated=()=>(people.geometry as THREE.InstancedBufferGeometry).instanceCount
+    const assertFits=(model:THREE.Object3D,view:ColossusView)=>{
+      const {position,target,fovDegrees}=COLOSSUS_VIEWS[view],camera=new THREE.PerspectiveCamera(fovDegrees,16/9,.2,400)
+      camera.position.set(...position);camera.lookAt(...target);camera.updateMatrixWorld(true);root.updateMatrixWorld(true);model.updateMatrixWorld(true)
+      const box=new THREE.Box3().setFromObject(model)
+      for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
+        const projected=new THREE.Vector3(x,y,z).project(camera);expect(Math.abs(projected.x),view).toBeLessThan(1);expect(Math.abs(projected.y),view).toBeLessThan(1)
       }
     }
-  })
-  it('contains the conservative hero volume throughout the shared camera safety envelope',()=>{
-    const camera=new THREE.PerspectiveCamera(COLOSSUS_CAMERA.minFovDegrees,16/9,.12,65)
-    const sphere=new THREE.Sphere(new THREE.Vector3(),HERO_EXCLUSION/1.15)
-    for(const x of [COLOSSUS_CAMERA.minPosition[0],COLOSSUS_CAMERA.maxPosition[0]])for(const y of [COLOSSUS_CAMERA.minPosition[1],COLOSSUS_CAMERA.maxPosition[1]])for(const z of [COLOSSUS_CAMERA.minPosition[2],COLOSSUS_CAMERA.maxPosition[2]])for(const offset of [-.08,.08]){
-      camera.position.set(x,y,z);camera.lookAt(offset,COLOSSUS_CAMERA.target[1]+offset,offset);camera.updateMatrixWorld(true)
-      const frustum=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-      for(const plane of frustum.planes)expect(plane.distanceToPoint(sphere.center)).toBeGreaterThan(sphere.radius)
-    }
-  })
-  it('uses actual native scene geometry, preserves private model materials and scales detail by tier',()=>{
-    const root=new THREE.Group(),scene=new ColossusScene({THREE} as Cinema2ThreeLibrary,root)
-    const values:Record<string,number>={'model-scale':1.2,'model-x':.2,'model-y':.2,'model-z':.2,'model-yaw':90,'model-pitch':25,'model-roll':20}
-    const p={n:(key:string,fallback:number)=>values[key]??fallback,text:(_key:string,fallback:string)=>fallback,on:()=>true,color:(key:keyof typeof COLOSSUS_PALETTE)=>COLOSSUS_PALETTE[key]}
-    const defaultHero=root.getObjectByName('colossus-default-hero')!,tool=root.getObjectByName('colossus-tool-0')!
-    const camera=new THREE.PerspectiveCamera(COLOSSUS_CAMERA.fovDegrees,16/9,.12,65)
-    camera.position.set(...COLOSSUS_CAMERA.position);camera.lookAt(...COLOSSUS_CAMERA.target);camera.updateMatrixWorld(true)
-    const countVisibleMeshes=()=>{let count=0;root.traverseVisible(o=>{if((o as THREE.Mesh).isMesh)count++});return count}
-    const assertFits=(model:THREE.Object3D)=>{root.updateMatrixWorld(true);model.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(model);for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
-      const projected=new THREE.Vector3(x,y,z).project(camera);expect(Math.abs(projected.x)).toBeLessThan(1);expect(Math.abs(projected.y)).toBeLessThan(1)
-    }}
-    scene.apply(p,input,0,0,'high');const idle=tool.position.clone(),high=countVisibleMeshes();assertFits(defaultHero)
+    for(const view of Object.keys(COLOSSUS_VIEWS) as ColossusView[]){scene.apply(read(),colossusInput,0,'high',{time:0,confettiAge:-1,camera:COLOSSUS_VIEWS[view].position});assertFits(defaultHero,view)}
+    scene.apply(read(),colossusInput,0,'high');const high=seated()
+    scene.apply(read(),colossusInput,0,'medium');const medium=seated()
+    scene.apply(read(),colossusInput,0,'low');expect(seated()).toBeLessThan(medium);expect(medium).toBeLessThan(high)
     expect(scene.estimateAdditionalGpuBytes()).toBeGreaterThan(0)
-    let instanceBatches=0;root.traverse(o=>{if((o as THREE.InstancedMesh).isInstancedMesh)instanceBatches++});expect(instanceBatches).toBeGreaterThan(30)
-    scene.apply(p,{...input,build:1},3,.5,'medium');const medium=countVisibleMeshes(),build=tool.position.clone();expect(build.distanceTo(idle)).toBeGreaterThan(.01)
-    scene.apply(p,{...input,pattern:'impact',release:1},6,.75,'low');expect(tool.position.distanceTo(build)).toBeGreaterThan(.01);expect(countVisibleMeshes()).toBeLessThan(medium);expect(medium).toBeLessThan(high)
     for(const dims of [[10,1,2],[1,12,2]] as const){
       const geometry=new THREE.BoxGeometry(dims[0],dims[1],dims[2]),material=new THREE.MeshStandardMaterial({color:0x9a374f,metalness:.21,roughness:.74,emissive:0x112233,emissiveIntensity:.12})
       const model=new THREE.Mesh(geometry,material);model.position.set(3,-7,2);root.add(model);scene.attachModel(model)
-      scene.apply(p,input,2,.2,'high');assertFits(model);expect(defaultHero.visible).toBe(false);expect(model.visible).toBe(true);expect(material.color.getHex()).toBe(0x9a374f);expect(material.metalness).toBe(.21);expect(material.roughness).toBe(.74);expect(material.emissive.getHex()).toBe(0x112233)
+      scene.apply(read(),colossusInput,2,'high',{time:1,confettiAge:-1,camera:COLOSSUS_VIEWS.pitch.position});assertFits(model,'pitch');expect(defaultHero.visible).toBe(false);expect(model.visible).toBe(true);expect(material.color.getHex()).toBe(0x9a374f);expect(material.metalness).toBe(.21);expect(material.roughness).toBe(.74);expect(material.emissive.getHex()).toBe(0x112233)
       scene.detachModel(model);root.remove(model);geometry.dispose();material.dispose()
     }
-    scene.apply(p,input,0,0,'low');expect(defaultHero.visible).toBe(true);scene.dispose();scene.dispose()
+    scene.apply(read(),colossusInput,0,'low');expect(defaultHero.visible).toBe(true);scene.dispose();scene.dispose()
+  })
+  it('fires confetti only when a drop has happened and never at zero',()=>{
+    const root=new THREE.Group(),scene=new ColossusScene({THREE} as Cinema2ThreeLibrary,root),confetti=root.getObjectByName('colossus-confetti')!
+    const show=(confettiAge:number,values?:Record<string,number>)=>{scene.apply(read(values),colossusInput,0,'high',{time:4,confettiAge});return confetti.visible}
+    expect(show(-1)).toBe(false);expect(show(1)).toBe(true);expect(show(30)).toBe(false);expect(show(1,{confetti:0})).toBe(false)
+    scene.dispose()
   })
   it('restores the native hero on removal or revoked version, ignores stale loads and preserves the selected material', async () => {
     const lib={THREE} as Cinema2ThreeLibrary, root=new THREE.Group(), scene=new ColossusScene(lib,root)
-    const native=root.getObjectByName('colossus-default-hero')!, tool=root.getObjectByName('colossus-tool-0')!
+    const native=root.getObjectByName('colossus-default-hero')!
     const p={n:(_key:string,fallback:number)=>fallback,text:(_key:string,fallback:string)=>fallback,on:()=>true,color:(key:keyof typeof COLOSSUS_PALETTE)=>COLOSSUS_PALETTE[key]}
-    const apply=()=>scene.apply(p,input,2,.2,'high')
+    const apply=()=>scene.apply(p,colossusInput,2,'high')
     const modelId='c0000000-0000-4000-8000-000000000001', v1=`user-model:${modelId}:1`, v2=`user-model:${modelId}:2`
     const makeLease=(id:string,color:number)=>{
       const model=new THREE.Group(), material=new THREE.MeshPhysicalMaterial({color,metalness:.23,roughness:.68,transparent:true,opacity:.65,clearcoat:.4})
@@ -113,7 +124,7 @@ describe('COLOSSUS',()=>{
       if(asset){attached=asset.scene;root.add(attached);scene.attachModel(attached)}
     },cache,()=>()=>{})
     const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve()}
-    apply();const pose=tool.position.clone();expect(native.visible).toBe(true)
+    apply();expect(native.visible).toBe(true)
     slot.select(v1);slot.select(v2);await flush();resolveOld(old);await flush();apply()
     expect(old.release).toHaveBeenCalledOnce();expect(root.children).not.toContain(old.asset.scene)
     expect(root.children).toContain(next.asset.scene);expect(native.visible).toBe(false)
@@ -128,22 +139,22 @@ describe('COLOSSUS',()=>{
     authorize.mockRejectedValueOnce(missing)
     slot.revalidate();await flush();apply()
     expect(slot.getSnapshot()).toMatchObject({binding:v1,status:'missing'});expect(again.release).toHaveBeenCalledOnce()
-    expect(native.visible).toBe(true);expect(root.children).not.toContain(again.asset.scene);expect(tool.position.distanceTo(pose)).toBeLessThan(1e-6)
+    expect(native.visible).toBe(true);expect(root.children).not.toContain(again.asset.scene)
     slot.dispose();scene.dispose()
   })
-  it('has six distinct poses, a bounded release and a hard motion lock',()=>{
-    const signatures=COLOSSUS_PATTERNS.map(({value})=>JSON.stringify([0,1,2,3].map(i=>colossusArmPose(i,{...input,pattern:value}))))
-    expect(new Set(signatures).size).toBe(6)
-    const p=colossusArmPose(0,input),drop=colossusArmPose(0,{...input,release:1})
-    expect(Math.hypot(...drop.tip)).toBeGreaterThan(Math.hypot(...p.tip))
-    expect(colossusArmPose(0,{...input,safety:0,phase:0}).tip).toEqual(colossusArmPose(0,{...input,safety:0,phase:10,pattern:'impact',kick:1}).tip)
+  it('flashes the house on the drop, stills it under a hard motion lock',()=>{
+    expect(colossusShowPose({...colossusInput,release:1}).flash).toBeGreaterThan(colossusShowPose(colossusInput).flash)
+    const locked=colossusShowPose({...colossusInput,pattern:'finale',safety:0,kick:1,release:1})
+    expect([locked.wave,locked.bounce,locked.flash,locked.beamSpeed]).toEqual([0,0,0,0])
   })
   it('applies manual pattern edits, pauses phase and resets on track replacement',()=>{
-    const perf=new ColossusPerformance(i=>(i%7)/7),values:Record<string,unknown>={pattern:'assembly','bpm-sync':true,'pattern-change':false,'auto-performance':false}
+    const perf=new ColossusPerformance(i=>(i%7)/7),values:Record<string,unknown>={pattern:'lights','bpm-sync':true,'pattern-change':false,'auto-performance':false,drop:0}
     const update=(time:number,paused=false,trackId='track')=>perf.update({parameters:{get:(key:string)=>values[key]},frame:{contextGeneration:1,frameId:Math.round(time*60),timestampMs:time*1000,elapsedTimeSec:time,deltaTimeSec:.05,audio:null,director:null,mood:null,transport:{trackId,timeSec:time,playing:!paused,paused,animationActive:!paused,bpmSync:true,bpm:120,sourcePresent:true}}} as unknown as Cinema2ModuleUpdateContext)
-    update(0);update(.05);expect(perf.phase).toBeGreaterThan(0)
-    values.pattern='separation';update(.1);expect(perf.pattern).toBe('separation');expect(perf.patternBlend).toBeLessThan(1);expect(perf.basePattern).toBe('separation')
-    const phase=perf.phase;update(.15,true);expect(perf.phase).toBe(phase)
-    update(.2,false,'new');expect(perf.phase).toBe(0)
+    update(0);update(.05);expect(perf.phase).toBeGreaterThan(0);expect(perf.confettiAge).toBeLessThan(0)
+    values.drop=1;update(.1);expect(perf.confettiAge).toBe(0);update(.15);expect(perf.confettiAge).toBeGreaterThan(0)
+    values.drop=0;values.pattern='bounce';update(.2);expect(perf.pattern).toBe('bounce');expect(perf.patternBlend).toBeLessThan(1);expect(perf.basePattern).toBe('bounce')
+    const phase=perf.phase;update(.25,true);expect(perf.phase).toBe(phase)
+    update(.3,false,'new');expect(perf.phase).toBe(0);expect(perf.confettiAge).toBeLessThan(0)
+    expect(COLOSSUS_PATTERNS.map(p=>p.value)).toContain(perf.pattern)
   })
 })

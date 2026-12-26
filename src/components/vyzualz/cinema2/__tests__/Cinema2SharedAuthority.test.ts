@@ -10,7 +10,7 @@ import type { Cinema2ModuleFrameReadContext } from '../modules/Cinema2ModuleCont
 import { Cinema2MainframePatternController } from '../modules/mainframe/Cinema2MainframePatternController'
 import { Cinema2SayItPatternController, CINEMA2_SAY_IT_PATTERN_IDS } from '../modules/sayIt/Cinema2SayItPatternController'
 import { resolveCinema2AfterhoursTriggerEventIdentity } from '../modules/Cinema2AfterhoursNativeModule'
-import { COLOSSUS_PATTERNS, colossusArmPose } from '../modules/colossus/ColossusGeometry'
+import { COLOSSUS_PATTERNS, colossusShowPose } from '../modules/colossus/ColossusGeometry'
 import { HONEY_PATTERN_IDS } from '../modules/honey/Cinema2HoneyDomain'
 import { buildHoneyLayout } from '../modules/honey/Cinema2HoneyLayout'
 import { sampleHoneyPattern } from '../modules/honey/Cinema2HoneyPatterns'
@@ -149,7 +149,7 @@ describe('Cinema 2.0 shared authority', () => {
   })
 
   it('preserves genuinely distinct native Colossus and Honey pattern samples', () => {
-    const colossus = COLOSSUS_PATTERNS.map(({ value: pattern }) => JSON.stringify([0, 1, 2, 3].map(i => colossusArmPose(i, { pattern, phase: 2.3, routePhase: .2, reach: .5, articulation: .5, piston: .4, jaw: .4, release: 0, kick: 0, snare: 0, bass: 0, mid: 0, build: 0, vocal: 0, safety: 1 }))))
+    const colossus = COLOSSUS_PATTERNS.map(({ value: pattern }) => JSON.stringify(colossusShowPose({ pattern, phase: 2.3, lights: .55, motion: .55, sweep: .5, kick: 0, snare: 0, bass: 0, mid: 0, high: 0, build: 0, vocal: 0, release: 0, safety: 1 })))
     assert.ok(new Set(colossus).size >= 6)
     const cells = buildHoneyLayout().slice(0, 20)
     const honey = HONEY_PATTERN_IDS.map(pattern => JSON.stringify(cells.map(cell => sampleHoneyPattern(pattern, cell, 2.3))))

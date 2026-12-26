@@ -15,7 +15,7 @@ The production frame order remains Audio Intelligence -> Visual Director -> Mood
 
 | Preset / profile | Existing implementation | Direction for its local visual task |
 | --- | --- | --- |
-| Colossus / hero | Static perspective, bounded drift and tempo sway, reduced motion default | Keep the hero and arms readable; use constrained dolly and parallax, with deliberate drop emphasis within safe framing. |
+| Colossus / hero | Five held views as shared rig variants, chosen by Camera View | See `cinema2-colossus.md`. |
 | Livewire / typography | Static Say It-derived camera; its replacement choreography routes LED events, not the inherited camera accents | Add native shared camera bindings or appropriately gated target contributions; use restrained lateral movement/push that preserves word readability and reflection framing. Do not restore unrelated Say It motion. |
 | Honey / spatial parallax | Close static camera with tempo weave, master motion gain and existing camera toggle | Author restrained parallax and drop depth appropriate to the tiled wall; preserve substrate coverage and avoid generic orbiting. |
 | Wireframe Portal / forward flight and orbital | Authored path/fly/orbit variants with existing manual mode, BPM sync and kick zoom | Preserve the distinct flythrough/orbit paths; check near clearance, first-frame lockoff and lens safety. |
