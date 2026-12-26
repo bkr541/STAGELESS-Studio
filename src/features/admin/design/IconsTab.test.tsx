@@ -81,9 +81,11 @@ describe('Admin → Design → Icons', () => {
     expect(ICON_CATALOG.filter(icon => icon.set === 'Interface').length).toBe(APP_ICON_KINDS.length - UNUSED_APP_ICON_KINDS.length + 5)
   })
 
-  it('writes a standalone .svg for every icon', () => {
+  it('writes a standalone .svg for every icon and each of its states', () => {
     const files = iconFiles(ICON_CATALOG)
-    expect(Object.keys(files).sort()).toEqual(ICON_CATALOG.map(icon => `${icon.id}.svg`).sort())
+    const states = usage.states as Record<string, { name: string }[]>
+    const named = ICON_CATALOG.flatMap(icon => [`${icon.id}.svg`, ...(states[icon.id] ?? []).map(state => `${icon.id}--${state.name.toLowerCase().replace(/ /g, '-')}.svg`)])
+    expect(Object.keys(files).sort()).toEqual(named.sort())
     for (const [path, svg] of Object.entries(files)) {
       const document_ = new DOMParser().parseFromString(svg, 'image/svg+xml')
       expect(document_.querySelector('parsererror'), path).toBeNull()
@@ -91,6 +93,26 @@ describe('Admin → Design → Icons', () => {
       expect(document_.documentElement.namespaceURI, path).toBe('http://www.w3.org/2000/svg')
     }
     expect(document.body.querySelector('[data-icon]')).toBeNull()
+  })
+
+  it("writes a state's colour, fade and filter into its file", () => {
+    // A file icon: the test runner does not compute SVG paint, so drawn icons' colours are only real in a browser.
+    const preset = ICON_CATALOG.find(entry => entry.id === 'navigation/navPreset')!
+    const files = iconFiles([preset], {
+      'navigation/navPreset': [
+        { name: 'Disabled', color: 'rgba(255, 0, 0, 0.5)', opacity: 0.4, in: 'sidebar' },
+        { name: 'Active', color: 'rgb(74, 199, 219)', filter: 'drop-shadow(rgba(74, 199, 219, 0.4) 0px 0px 6px)', in: 'sidebar' },
+      ],
+    })
+    const faded = files['navigation/navPreset--disabled.svg']!
+    expect(faded).toContain('#ff0000')
+    expect(faded).toMatch(/(fill|stroke)-opacity="0.5"/)
+    expect(faded).toContain('opacity="0.4"')
+    const active = files['navigation/navPreset--active.svg']!
+    expect(active).toContain('#4ac7db')
+    expect(active).toContain('filter:drop-shadow')
+    expect(active).not.toMatch(/#000\b|#000000|black/)
+    expect(files['navigation/navPreset.svg']).not.toContain('#4ac7db')
   })
 
   it('leaves out only the AppIcon kinds that nothing draws', () => {

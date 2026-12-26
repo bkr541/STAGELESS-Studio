@@ -443,7 +443,7 @@ function MediaCard({
     <span className="vz-media-type-badge" style={{ background: 'rgba(251,191,36,0.22)', color: '#fbbf24' }} title={m.derivativeWarning}><AppIcon kind="warning" size={14} /> DERIVATIVE</span>
   ) : (
     <span className="vz-media-type-badge vz-media-type-badge--icon" role="img" aria-label={roleName} title={roleName}>
-      {roleCode ? <MediaTypeIcon code={roleCode} size={isList ? 14 : 16} /> : <AppIcon kind={roleIcon} size={isList ? 9 : 12} color="currentColor" />}
+      {roleCode ? <MediaTypeIcon code={roleCode} size={isList ? 12 : 14} /> : <AppIcon kind={roleIcon} size={isList ? 9 : 12} color="currentColor" />}
     </span>
   )
 

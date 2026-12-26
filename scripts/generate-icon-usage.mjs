@@ -491,11 +491,20 @@ const unique = [...new Map([...contexts.values()].flatMap(context => [...context
 const measured = new Map((await measureStates(src, unique.map(([, host]) => host))).map((value, index) => [unique[index][0], value]))
 const ORDER = ['Default', 'Hover', 'Pressed', 'Active', 'Selected', 'On', 'Open', 'Expanded', 'Checked', 'Playing', 'Recording', 'Lit', 'Primary', 'Primary hover', 'Danger', 'Danger hover', 'Disabled', 'Spinning']
 const states = {}
+/** AppIcon drawings with no separately coloured accent part. */
+const PLAIN = new Set(['stagelessLink', 'lyricVersions', 'metronome', 'audioTrack'])
+// ...and the drawings whose accent path is empty.
+const findEmpty = node => {
+  if (ts.isPropertyAssignment(node) && ts.isArrayLiteralExpression(node.initializer) && node.initializer.elements[1] && ts.isStringLiteral(node.initializer.elements[1]) && node.initializer.elements[1].text === '') PLAIN.add(node.name.getText())
+  ts.forEachChild(node, findEmpty)
+}
+findEmpty(appIconFile)
 // The shared controls come first, so a state is drawn as the standard button shows it; then the one-off buttons, most used first.
 const RANK = { chip: 0, header: 1, nav: 2, toggle: 3, button: 4 }
 for (const [id, { hosts, uses, spin }] of [...contexts].sort()) {
   // An icon drawn without an accent part cannot show an accent change; a file or nav icon keeps its own.
-  const accented = id.startsWith('interface/') && !carbon.has(id.slice('interface/'.length)) || id.startsWith('navigation/')
+  const kind = id.slice(id.indexOf('/') + 1)
+  const accented = id === 'navigation/navAdmin' || (id.startsWith('interface/') && kinds.has(kind) && !carbon.has(kind) && !PLAIN.has(kind))
   const tidy = (name, look, rest, type) => ({ name, color: look.color, ...(accented && look.accent && look.accent !== 'none' ? { accent: look.accent } : {}), ...(look.opacity !== 1 ? { opacity: look.opacity } : {}), ...(look.filter !== rest.filter ? { filter: look.filter || 'none' } : {}), in: type })
   const key = state => JSON.stringify([state.color, state.accent, state.opacity, state.filter])
   const ranked = [...hosts].sort(([a, first], [b, second]) => RANK[first.type] - RANK[second.type] || uses.get(b) - uses.get(a) || a.localeCompare(b))
@@ -525,10 +534,13 @@ for (const [id, { hosts, uses, spin }] of [...contexts].sort()) {
   }
   if (spin) { add({ name: 'Spinning', color: 'rgb(232, 244, 248)', spin: true, in: 'loading' }); changes = true }
   if (!changes) continue
-  states[id] = [...found].sort(([a], [b]) => ORDER.indexOf(a) - ORDER.indexOf(b)).map(([, looks]) => {
-    const [first] = looks.values()
-    return looks.size > 1 ? { ...first, others: looks.size - 1 } : first
+  // A state that draws the icon exactly as at rest is not a state of the icon.
+  const atRest = found.get('Default')?.keys().next().value
+  const list = [...found].sort(([a], [b]) => ORDER.indexOf(a) - ORDER.indexOf(b)).flatMap(([name, looks]) => {
+    const shown = [...looks].filter(([look, state]) => name === 'Default' || state.spin || look !== atRest).map(([, state]) => state)
+    return shown.length ? [shown.length > 1 ? { ...shown[0], others: shown.length - 1 } : shown[0]] : []
   })
+  if (list.some(state => state.name !== 'Default')) states[id] = list
 }
 // The number stepper swaps to a white drawing under the pointer (canonicalControls.css).
 for (const id of ['control/stepper-plus', 'control/stepper-minus']) states[id] = [{ name: 'Hover', color: 'rgb(255, 255, 255)', in: 'number field' }]
