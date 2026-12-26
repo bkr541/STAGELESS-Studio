@@ -36,6 +36,8 @@ export interface BlackbloomForestLayout {
   readonly frames: readonly (readonly [number, number, number, number, number])[]
   /** Clusters of glowing fungus. */
   readonly caps: number
+  /** False leaves the floor without fallen leaves. */
+  readonly litter?: boolean
 }
 
 const BLACKBLOOM_LAYOUT: BlackbloomForestLayout = {
@@ -281,6 +283,7 @@ export class BlackbloomForest {
     this.instances(bramble, this.surfaces.bark, scatter(ground, 48, 783, 6.5, 24, (x, z) => clear(x, z) && woodlandSightClearance(views, x, z) > 2.2 && this.clearOfLens(x, z, 5), i => 0.6 + hollowkingHash(i, 784) * 0.8), { shadow: true, fixed: true })
 
     // Dead leaves on the floor.
+    if (this.layout.litter === false) return
     const litter = new T.PlaneGeometry(0.22, 0.12); litter.rotateX(-Math.PI / 2)
     litter.setAttribute('color', new T.Float32BufferAttribute(new Array(litter.getAttribute('position').count * 3).fill(1), 3))
     const dead = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.9, metalness: 0 }); this.owned.push(dead)

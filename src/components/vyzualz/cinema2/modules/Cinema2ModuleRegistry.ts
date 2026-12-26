@@ -24,6 +24,7 @@ import { cinema2HollowkingNativeModuleDefinition } from './Cinema2HollowkingNati
 import { cinema2BlackbloomNativeModuleDefinition } from './Cinema2BlackbloomNativeModule'
 import { cinema2RootmawNativeModuleDefinition } from './Cinema2RootmawNativeModule'
 import { cinema2ThornwakeNativeModuleDefinition } from './Cinema2ThornwakeNativeModule'
+import { cinema2BriarstormNativeModuleDefinition } from './Cinema2BriarstormNativeModule'
 import { cinema2AfterstreetNativeModuleDefinition } from './Cinema2AfterstreetNativeModule'
 import { cinema2PopNativeModuleDefinition } from './Cinema2PopNativeModule'
 import { cinema2SubstationNativeModuleDefinition } from './Cinema2SubstationNativeModule'
@@ -517,3 +518,5 @@ const rootmawRegistration = cinema2NativeModuleRegistry.register(cinema2RootmawN
 if (!rootmawRegistration.ok) throw new Error('Cinema ROOTMAW module registration failed.')
 const thornwakeRegistration = cinema2NativeModuleRegistry.register(cinema2ThornwakeNativeModuleDefinition)
 if (!thornwakeRegistration.ok) throw new Error('Cinema THORNWAKE module registration failed.')
+const briarstormRegistration = cinema2NativeModuleRegistry.register(cinema2BriarstormNativeModuleDefinition)
+if (!briarstormRegistration.ok) throw new Error('Cinema BRIARSTORM module registration failed.')
