@@ -398,6 +398,13 @@ body,
   grid-column: 1 / -1;
 }
 
+/* Appearance → Track Section Colors: swatch, value and row action on one line. */
+.vsm-section-color-line { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.vsm-section-color-line > .dv-text-input { flex: 1 1 0; min-width: 0; }
+.vsm-section-color-line > .dv-icon-chip { flex: 0 0 auto; margin-left: auto; }
+.vsm-section-colors-status { grid-column: 1 / -1; }
+.vsm-section-names { display: flex; flex-direction: column; gap: 8px; grid-column: 1 / -1; max-width: 560px; }
+
 .vsm-dj-software,
 .bk-settings {
   display: flex;

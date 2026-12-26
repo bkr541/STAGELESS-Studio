@@ -13,6 +13,7 @@ import { getProfile, updateProfile, uploadAvatar } from '../../../lib/profileDb'
 import type { Profile } from '../../../types/database'
 import { BrandKitSettingsPanel } from '../../../features/personalization/components/BrandKitSettingsPanel'
 import { AppearanceSettingsPanel } from '../../../features/appearance/AppearanceSettingsPanel'
+import { SectionColorSettingsPanel } from '../../../features/appearance/SectionColorSettingsPanel'
 import { getRecentLogEntries } from '../../../lib/logger'
 import { DeveloperPanel } from './developer/DeveloperPanel'
 import { StagelessLinkSettingsPanel } from './StagelessLinkSettingsPanel'
@@ -339,7 +340,6 @@ function SystemSettingsPanel() {
 
   return (
     <SystemSettingsView
-      appearance={<AppearanceSettingsPanel />}
       renderQuality={renderQuality}
       onRenderQualityChange={setRenderQuality}
       autoPerformanceDefault={autoPerformanceDefault}
@@ -373,13 +373,26 @@ const TRANSITION_OPTIONS: SelectOption[] = PRESET_TRANSITION_CHOICES.map(choice 
   description: PRESET_TRANSITION_DESCRIPTIONS[choice],
 }))
 
+/** The Appearance tab: the theme chooser and the Track Section colors, each in a standard parent group. */
+function AppearancePanel() {
+  return (
+    <div className="vsm-system-settings">
+      <Collapsible label="Theme" icon={<AppIcon kind="paintBrush" size={15} color="currentColor" />}>
+        <AppearanceSettingsPanel />
+      </Collapsible>
+      <Collapsible label="Track Section Colors" icon={<AppIcon kind="timeline" size={15} color="currentColor" />} bodyClassName="vsm-settings-columns">
+        <SectionColorSettingsPanel />
+      </Collapsible>
+    </div>
+  )
+}
+
 /**
  * The System Settings tab: the same parent groups, rows, toggles and dropdowns as React's left and right windows
  * (Collapsible, ToggleRow, SelectRow), with settings grouped by area. Toggles and icon-only actions sit on the right
  * of their rows. Layout Lab can mount it with placeholder values instead of the visual store.
  */
 export function SystemSettingsView({
-  appearance,
   renderQuality, onRenderQualityChange,
   autoPerformanceDefault, onAutoPerformanceDefaultChange, bpmSync, onToggleBpmSync, bpm,
   transitionsEnabled, onTransitionsEnabledChange, transitionStyle, onTransitionStyleChange,
@@ -387,8 +400,6 @@ export function SystemSettingsView({
   arrangementChoreographyEnabled, onArrangementChoreographyEnabledChange,
   onResetEffects, onResetModulation, diagnosticsStatus, onCopyDiagnostics,
 }: {
-  /** The Appearance group's content (the theme chooser). */
-  appearance?: React.ReactNode
   renderQuality: RenderQuality
   onRenderQualityChange: (quality: RenderQuality) => void
   autoPerformanceDefault: boolean
@@ -413,10 +424,6 @@ export function SystemSettingsView({
 }) {
   return (
     <div className="vsm-system-settings">
-      {appearance != null && (
-        <Collapsible label="Appearance">{appearance}</Collapsible>
-      )}
-
       <Collapsible label="Rendering">
         <SelectRow
           label="Quality"
@@ -491,10 +498,11 @@ export function SystemSettingsView({
   )
 }
 
-export type SettingsTab = 'account' | 'brand' | 'system' | 'stageless-link' | 'beta' | 'developer'
+export type SettingsTab = 'account' | 'appearance' | 'brand' | 'system' | 'stageless-link' | 'beta' | 'developer'
 
 export const SETTINGS_TABS: Array<{ id: SettingsTab; label: string; icon: AppIconKind }> = [
   { id: 'account', label: 'Account', icon: 'user' },
+  { id: 'appearance', label: 'Appearance', icon: 'paintBrush' },
   { id: 'brand', label: 'Brand Kit', icon: 'image' },
   { id: 'system', label: 'System Settings', icon: 'settings' },
   { id: 'stageless-link', label: 'STAGELESS Link', icon: 'stagelessLink' },
@@ -637,6 +645,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         modalRef={modalRef}
       >
         {tab === 'account' && <AccountPanel />}
+        {tab === 'appearance' && <AppearancePanel />}
         {tab === 'brand' && <BrandKitSettingsPanel />}
         {tab === 'system' && <SystemSettingsPanel />}
         {tab === 'stageless-link' && <StagelessLinkSettingsPanel />}

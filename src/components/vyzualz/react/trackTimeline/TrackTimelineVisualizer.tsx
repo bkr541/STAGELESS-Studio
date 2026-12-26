@@ -1,4 +1,5 @@
 import { noticeObject } from '../../../../lib/noticeIdentity'
+import { useSectionColorStore } from '../../../../features/appearance/sectionColors'
 import { AppIcon } from '../../../shared/icons/AppIcon'
 import {
   useCallback,
@@ -318,6 +319,9 @@ function TrackTimelineCanvas({ model, spec, height }: {
     resizeObserver.observe(canvas)
     return () => resizeObserver.disconnect()
   }, [draw])
+
+  // Sections are painted on the canvas, so a colour changed in Settings has to repaint it.
+  useEffect(() => useSectionColorStore.subscribe(draw), [draw])
 
   const handleMove = useCallback((event: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current
@@ -874,7 +878,7 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
       })),
   ]
 
-  // The Track Analysis column sticks just under the sticky overview, so it needs the overview's live height.
+  // The detail workspace fills the window under the sticky overview, so it needs the overview's live height.
   useEffect(() => {
     const overview = overviewRef.current
     const shell = appShellRef.current
@@ -1053,34 +1057,33 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
                   />
                 ))}
               </section>
-              <aside className="ttv-analysis-panel" aria-label="Audio Intelligence details">
-                <header className="ttv-analysis-panel-header">
-                  <div>
-                    <AudioIntelligenceIcon />
-                    <span>Audio Intelligence</span>
-                  </div>
-                </header>
-                <div
-                  className="ttv-analysis-panel-body"
-                  tabIndex={0}
-                  role="region"
-                  aria-label="Scrollable Audio Intelligence details"
-                >
-                  <MusicIntelligenceDiagnosticsPanel
-                    ungrouped
-                    beatGridAnalysis={analysis}
-                    beatGridStale={engine.currentTrack?.analysisRuntime.gridStale ?? analysis.gridStale ?? false}
-                    headerRowLabel="Track"
-                    headerRow={(
-                      <TrackInfoGrid model={model} trackTitle={trackTitle} artistName={artistName} positionRef={playheadTimeRef} />
-                    )}
-                  />
-                </div>
-              </aside>
             </main>
           </div>
-
         </section>
+        <aside className="ttv-analysis-panel" aria-label="Audio Intelligence details">
+          <header className="ttv-analysis-panel-header">
+            <div>
+              <AudioIntelligenceIcon />
+              <span>Audio Intelligence</span>
+            </div>
+          </header>
+          <div
+            className="ttv-analysis-panel-body"
+            tabIndex={0}
+            role="region"
+            aria-label="Scrollable Audio Intelligence details"
+          >
+            <MusicIntelligenceDiagnosticsPanel
+              ungrouped
+              beatGridAnalysis={analysis}
+              beatGridStale={engine.currentTrack?.analysisRuntime.gridStale ?? analysis.gridStale ?? false}
+              headerRowLabel="Track"
+              headerRow={(
+                <TrackInfoGrid model={model} trackTitle={trackTitle} artistName={artistName} positionRef={playheadTimeRef} />
+              )}
+            />
+          </div>
+        </aside>
       </div>
 
       {notificationsOpen && <NotificationDrawer cards={notificationCards} onClose={closeNotifications} />}

@@ -6,6 +6,7 @@ import { IconChipButton } from './controls/IconChipButton'
 import { Collapsible, NumberInputRow, SelectRow, SliderRow, TextInputRow } from './ReactControlRows'
 import { forwardRef, useState, useCallback, useRef, useEffect, useLayoutEffect, useId, useImperativeHandle, useMemo, type MutableRefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { DEFAULT_SECTION_COLORS, useSectionColor } from '../../../features/appearance/sectionColors'
 import { useShallow } from 'zustand/react/shallow'
 import { useSharedAudio } from '../../../context/AudioEngineContext'
 import { useReactStore } from '../../../stores/reactStore'
@@ -200,17 +201,8 @@ interface TimelineCueItem {
 
 // ── Section display metadata ───────────────────────────────────────────────────
 
-export const SECTION_COLORS: Record<ReactSectionType, string> = {
-  intro:     '#61d6aa',
-  verse:     '#4ac7db',
-  build:     '#d8b95a',
-  preDrop:   '#f0a060',
-  drop:      '#c0314a',
-  breakdown: '#b84fc9',
-  bridge:    '#5b8def',
-  outro:     '#80dfc0',
-  unknown:   '#6a7a8a',
-}
+/** STAGELESS's starting colours. What is drawn comes from `useSectionColor`, which applies the user's choices. */
+export const SECTION_COLORS = DEFAULT_SECTION_COLORS
 
 const SECTION_ORDER: ReactSectionType[] = [
   'intro', 'verse', 'build', 'preDrop', 'drop', 'breakdown', 'bridge', 'outro', 'unknown',
@@ -346,6 +338,8 @@ export const TRACK_MAP_BEAT_LINE_WIDTH        = 1    // px
 export const TRACK_MAP_DOWNBEAT_LINE_WIDTH    = 2    // px
 export const TRACK_MAP_FOUR_BAR_LINE_WIDTH    = 2    // px
 export const TRACK_MAP_RULER_FONT_SIZE        = 10   // CSS px
+const TRACK_MAP_RULER_BASE_HEIGHT = 24 // CSS px
+const TRACK_MAP_MAX_TEXT_SCALE    = 1.5
 export const TRACK_MAP_RULER_LABEL_COLOR      = 'rgba(232,244,248,0.42)'
 export const TRACK_MAP_RULER_TICK_COLOR       = 'rgba(74,199,219,0.12)'
 export const TRACK_MAP_RULER_BACKGROUND       = 'rgba(4, 10, 15, 0.9)'
@@ -546,7 +540,9 @@ export function drawTimelineRuler(
   if (w <= 0 || h <= 0 || !Number.isFinite(span) || span <= 0) return
 
   ctx.clearRect(0, 0, w, h)
-  ctx.font = `${TRACK_MAP_RULER_FONT_SIZE}px sans-serif`
+  // The lane grows when the Track Map is dragged taller: ticks follow it, labels up to 1.5x.
+  const scale = Math.max(1, h / TRACK_MAP_RULER_BASE_HEIGHT)
+  ctx.font = `${TRACK_MAP_RULER_FONT_SIZE * Math.min(scale, TRACK_MAP_MAX_TEXT_SCALE)}px sans-serif`
   ctx.textBaseline = 'middle'
   ctx.fillStyle = TRACK_MAP_RULER_LABEL_COLOR
   ctx.strokeStyle = TRACK_MAP_RULER_TICK_COLOR
@@ -559,7 +555,7 @@ export function drawTimelineRuler(
     const timeSec = viewport.startSec + ratio * span
 
     ctx.beginPath()
-    ctx.moveTo(x, h - 5)
+    ctx.moveTo(x, h - 5 * scale)
     ctx.lineTo(x, h)
     ctx.stroke()
 
@@ -641,7 +637,7 @@ const CUE_ROW_ICONS = {
 } as const
 
 function TrackMapCueLaneIcons({ rows }: { rows: ReadonlyArray<{ id: TimelineCueRowId; heightPx: number }> }) {
-  const rowGrid = rows.map(row => `${row.heightPx}px`).join(' ')
+  const rowGrid = rows.map(row => `minmax(0, ${row.heightPx}fr)`).join(' ')
 
   return (
     <span
@@ -657,7 +653,6 @@ function TrackMapCueLaneIcons({ rows }: { rows: ReadonlyArray<{ id: TimelineCueR
           aria-label={CUE_ROW_ICONS[row.id].label}
           title={CUE_ROW_ICONS[row.id].label}
           data-cue-label-row={row.id}
-          style={{ height: `${row.heightPx}px`, minHeight: `${row.heightPx}px` }}
         >
           <AppIcon kind={CUE_ROW_ICONS[row.id].kind} size={16} />
           <span>{CUE_ROW_ICONS[row.id].label}</span>
@@ -1082,6 +1077,7 @@ interface AddSectionFormProps {
 }
 
 function AddSectionForm({ onAdd, onCancel }: AddSectionFormProps) {
+  const sectionColor = useSectionColor()
   const idPrefix = useId()
   const [type,      setType]      = useState<ReactSectionType>('intro')
   const [label,     setLabel]     = useState('')
@@ -1112,7 +1108,7 @@ function AddSectionForm({ onAdd, onCancel }: AddSectionFormProps) {
           onChange={e => setType(e.target.value as ReactSectionType)}
         >
           {SECTION_ORDER.map(t => (
-            <option key={t} value={t} style={{ color: SECTION_COLORS[t] }}>
+            <option key={t} value={t} style={{ color: sectionColor({ type: t }) }}>
               {formatReactSectionTypeLabel(t)}
             </option>
           ))}
@@ -1259,6 +1255,7 @@ export const SectionTimeline = forwardRef<SectionTimelineHandle, SectionTimeline
   onDragPreview,
   presetAssignedSectionIds,
 }, ref) {
+  const sectionColor = useSectionColor()
   const containerRef = useRef<HTMLDivElement>(null)
   const [drag, setDrag] = useState<SectionBoundaryDragState | null>(null)
   // Ref so pointer-move handlers always read the latest drag state without
@@ -1413,7 +1410,7 @@ export const SectionTimeline = forwardRef<SectionTimelineHandle, SectionTimeline
       {display.map((section, i) => {
         const orig       = sorted[i]
         const layout     = computeViewportRangeLayout(section, viewport)
-        const color      = SECTION_COLORS[section.type] ?? '#6a7a8a'
+        const color      = sectionColor(section)
         const barRange   = beatGrid ? buildBarRange(section, beatGrid) : null
         const isSelected = selectedId === section.id
         const isDeselected = selectedId !== null && !isSelected
@@ -1674,6 +1671,7 @@ export function ReactTrackMapStrip({ audioDurationSec = 180, embedded = false, l
     endSec:   fallbackDurationSec,
   })
 
+  const sectionColor = useSectionColor()
   const stripRef        = useRef<HTMLDivElement>(null)
   const rulerCanvasRef  = useRef<HTMLCanvasElement>(null)
   const beatCanvasRef   = useRef<HTMLCanvasElement>(null)
@@ -2537,7 +2535,7 @@ export function ReactTrackMapStrip({ audioDurationSec = 180, embedded = false, l
               ? { start: dragPreview.start, end: dragPreview.end }
               : null
             const isSectionDetailOpen = editorMode === 'edit' && selectedSection != null
-            const selectedSectionColor = selectedSection ? SECTION_COLORS[selectedSection.type] : '#4ac7db'
+            const selectedSectionColor = selectedSection ? sectionColor(selectedSection) : '#4ac7db'
             const selectedSectionBars = selectedSection
               ? buildBarRange(selectedSection, currentEffectiveBeatGrid ?? currentAnalysis?.beatGrid ?? [])
               : null
@@ -2602,7 +2600,9 @@ export function ReactTrackMapStrip({ audioDurationSec = 180, embedded = false, l
                   className={`rv-timeline-lanes${laneIconsExpanded ? ' rv-timeline-lanes--icons-expanded' : ''}`}
                   aria-label="Expandable Track Map timeline lanes"
                   style={{
-                    '--rv-cue-row-grid': timelineCueRows.map(row => `${row.heightPx}px`).join(' '),
+                    '--rv-cue-row-grid': timelineCueRows.map(row => `minmax(0, ${row.heightPx}fr)`).join(' '),
+                    '--rv-cue-lane-fr': `${cueLaneHeight}fr`,
+                    '--rv-timeline-lanes-base': timelineLanesHeight,
                     '--rv-cue-lane-height': `${cueLaneHeight}px`,
                     '--rv-timeline-lanes-height': `${timelineLanesHeight}px`,
                   } as React.CSSProperties}
@@ -2696,6 +2696,7 @@ export function ReactTrackMapStrip({ audioDurationSec = 180, embedded = false, l
                           key={row.id}
                           className={`rv-timeline-cue-row rv-timeline-cue-row--${row.id}${row.empty ? ' rv-timeline-cue-row--empty' : ''}`}
                           data-cue-row={row.id}
+                          style={{ '--rv-cue-row-h': row.heightPx } as React.CSSProperties}
                         >
                           {row.items.map((cue, index) => {
                             const nextSameLevelCue = row.items[index + 2] ?? null

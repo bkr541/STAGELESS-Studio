@@ -68,13 +68,23 @@ describe('System Settings > Performance', () => {
 })
 
 describe('System Settings layout', () => {
-  it('groups settings by area, includes Appearance, and has no Media Sync group or Appearance tab', async () => {
+  it('groups settings by area, with no theme chooser or Media Sync group', async () => {
     await openSystemSettings()
     const headers = [...document.querySelectorAll('.vsm-system-settings > .drc-group > .drc-header')].map(header => header.textContent?.trim())
-    expect(headers).toEqual(['Appearance', 'Rendering', 'Performance', 'Transitions', 'Reset & Diagnostics', 'Keyboard Shortcuts'])
-    expect(groupNamed('Appearance')!.querySelector('[role="radiogroup"][aria-label="Application theme"]')).toBeTruthy()
+    expect(headers).toEqual(['Rendering', 'Performance', 'Transitions', 'Reset & Diagnostics', 'Keyboard Shortcuts'])
+    expect(document.querySelector('[role="radiogroup"][aria-label="Application theme"]')).toBeNull()
     expect(document.body.textContent).not.toContain('Media Sync')
-    expect([...document.querySelectorAll('[role="tab"]')].map(tab => tab.textContent)).not.toContain('Appearance')
+  })
+  it('keeps the theme chooser in a Theme group on the Appearance tab, directly under Account', async () => {
+    await act(async () => { root.render(<SettingsModal onClose={vi.fn()} />) })
+    const tabs = [...document.querySelectorAll('[role="tab"]')] as HTMLElement[]
+    expect(tabs.slice(0, 2).map(tab => tab.textContent)).toEqual(['Account', 'Appearance'])
+    await act(async () => { tabs[1].click() })
+    expect(groupNamed('Theme')!.querySelector('[role="radiogroup"][aria-label="Application theme"]')).toBeTruthy()
+    const colors = groupNamed('Track Section Colors')!
+    expect(colors.querySelector<HTMLInputElement>('input[type="color"][aria-label="Drop color"]')!.value).toBe('#c0314a')
+    expect(colors.textContent).toContain('Default #C0314A')
+    expect(colors.querySelector('input[aria-label="New section name"]')).toBeTruthy()
   })
   it('makes every action an icon-only button on the right of its row, named by the row label', async () => {
     await openSystemSettings()

@@ -115,6 +115,8 @@ export interface UserSettings {
   info_enabled: boolean
   /** Settings > System Settings, synced across devices; null until first saved. */
   system_settings: Json | null
+  /** Settings > Appearance > Track Section Colors, synced across devices; null until first saved. */
+  section_colors: Json | null
   active_brand_kit_id: string | null
   updated_at: string
 }

@@ -506,5 +506,6 @@
 .ttv-motif-tools,
 .ttv-motif-inspector,
 .ttv-motif-availability,
+.ttv-motif-unavailable,
 .ttv-motif-tools button,
 .ttv-motif-occurrences button { font: var(--type-field-value); letter-spacing: normal; }

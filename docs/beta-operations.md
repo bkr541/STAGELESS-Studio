@@ -21,6 +21,7 @@ Beta remediation packages 05 (authentication and beta access) and 06 (performanc
    | `0074_scene_traits` | Scene traits master list and assignments | no |
    | `0075_cinema2_word_salad` | WORD SALAD preset and its text-library ownership constraints | no |
    | `0076_record_terms_acceptance` | Records the terms version agreed to at sign-up | no |
+   | `0077_section_colors_sync` | Syncs Track Section colors across a user's devices | yes |
 
    Where there is no rollback, undo by writing a new forward migration. A migration that is already applied is also a deployment step: **Edge Functions** (`admin-delete-user`, `lyric-transcription`, `stage-link`, `web-cast`) are deployed separately with `supabase functions deploy <name>`.
 2. **Supabase dashboard › Authentication:**

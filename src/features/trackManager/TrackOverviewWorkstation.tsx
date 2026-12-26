@@ -3,7 +3,7 @@ import { AppIcon, type AppIconKind } from '../../components/shared/icons/AppIcon
 import { InfoPopover } from '../../components/shared/InfoPopover/InfoPopover'
 import { IconChipButton } from '../../components/vyzualz/react/controls/IconChipButton'
 import { Collapsible, NumberInputRow, TextInputRow } from '../../components/vyzualz/react/ReactControlRows'
-import { SECTION_COLORS } from '../../components/vyzualz/react/ReactTrackMapStrip'
+import { useSectionColor } from '../appearance/sectionColors'
 import type { ReactTrackSection } from '../../components/vyzualz/react/ReactTypes'
 import type { SavedAudioMetadataPatch } from '../../stores/audioStore'
 import { LyricTrackTimelineWindow } from '../lyrics/components/LyricTrackTimelineWindow'
@@ -189,6 +189,7 @@ export function TrackOverviewWorkstation({
   track, durationMs, currentTimeMs, getCurrentTimeMs, sections, beatGrid, peaks, peaksLoading, cues, lyricCues, zoom, onZoomChange,
   laneIconsExpanded, onSeek, onPlayFromCue,
 }: Props) {
+  const sectionColor = useSectionColor()
   const durationSec = Math.max(1, durationMs / 1000)
   const loaded = currentTimeMs !== null
   // Without the deck, clicking the overview or a cue moves the timeline's focus (and the playhead line) instead of seeking.
@@ -251,7 +252,7 @@ export function TrackOverviewWorkstation({
             <button key={item.id} type="button" role="option" aria-selected={item.id === selectedSectionId}
               className={`tmv-section-row${item.id === selectedSectionId ? ' is-selected' : ''}`}
               onClick={() => { setSelectedSectionId(item.id); moveTo(Math.round(item.startSec * 1000)) }}>
-              <span className="tmv-swatch" style={{ background: SECTION_COLORS[item.type] ?? '#6a7a8a' }} />
+              <span className="tmv-swatch" style={{ background: sectionColor(item) }} />
               <span className="tmv-section-name">{item.label}</span>
               <span className="tmv-section-time">{formatDuration(item.startSec)} – {formatDuration(item.endSec)}</span>
               <span className="tmv-section-source">{sectionSource(item)}</span>

@@ -146,6 +146,8 @@ All types are in [`src/types/database.ts`](../src/types/database.ts). The `Datab
 
 Migration `0030_appearance_themes.sql` converts legacy `system` rows to `dark` and updates the database check constraint.
 
+`user_settings.section_colors` (migration `0077_section_colors_sync.sql`) holds the Track Section colors: `{typeColors, names, changedAt}`. The client keeps a local copy, reconciles it at sign-in, after each edit and when the window regains focus or the network, and the copy edited last wins.
+
 ## Security
 
 - **No secrets in code**: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are loaded from environment variables only

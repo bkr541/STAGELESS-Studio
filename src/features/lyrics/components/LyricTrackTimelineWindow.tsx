@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, type KeyboardEventHandler, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useSectionColor } from '../../appearance/sectionColors'
 import type { BeatMarkerMI } from '../../musicIntelligence/types'
 import type { ReactTrackSection } from '../../../components/vyzualz/react/ReactTypes'
 import { TrackMapLaneIcon, type TrackMapLaneIconKind } from '../../../components/vyzualz/react/TrackMapLaneIcon'
@@ -6,7 +7,6 @@ import { DualRailCollapsible } from '../../../components/vyzualz/react/DualRailC
 import {
   drawBeatGridCanvas,
   drawTimelineRuler,
-  SECTION_COLORS,
 } from '../../../components/vyzualz/react/ReactTrackMapStrip'
 import { clientXToTimelineTime, computeViewportRangeLayout, computeWaveformViewport, timeToViewportRatio } from '../../timeline/timelineViewport'
 import { LyricWaveformCanvas } from '../editor/LyricWaveformCanvas'
@@ -43,12 +43,13 @@ interface Props {
  * pixel-consistent with Track Map without duplicating its stateful
  * section-editing component (section editing already lives there). */
 function TrackSectionRow({ sections, viewport }: { sections: ReactTrackSection[]; viewport: { startSec: number; endSec: number } }) {
+  const sectionColor = useSectionColor()
   return (
     <div className="lmv-track-timeline-lane-content">
       {sections.map(section => {
         const layout = computeViewportRangeLayout(section, viewport)
         if (!layout.visible) return null
-        const color = SECTION_COLORS[section.type] ?? '#6a7a8a'
+        const color = sectionColor(section)
         return (
           <div
             key={section.id}

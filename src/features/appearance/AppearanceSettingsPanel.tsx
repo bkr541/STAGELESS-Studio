@@ -42,7 +42,7 @@ export function AppearanceSettingsPanel() {
   )
 }
 
-/** System Settings → Appearance: the theme chooser and its sync status. Layout Lab can mount it with placeholder state. */
+/** Settings → Appearance → Theme: the theme chooser and its sync status. Layout Lab can mount it with placeholder state. */
 export function AppearanceSettingsView({ theme, loading, syncing, error, currentUserId, onSetTheme, onRetrySync }: {
   theme: AppearanceTheme
   loading: boolean
@@ -62,7 +62,7 @@ export function AppearanceSettingsView({ theme, loading, syncing, error, current
           ? 'Saved locally and synced to Supabase.'
           : 'Saved locally on this device.'
 
-  // The content of System Settings → Appearance (a standard parent group supplies the heading).
+  // The content of Appearance → Theme (a standard parent group supplies the heading).
   return (
     <>
       <div className="vsm-theme-grid" role="radiogroup" aria-label="Application theme">

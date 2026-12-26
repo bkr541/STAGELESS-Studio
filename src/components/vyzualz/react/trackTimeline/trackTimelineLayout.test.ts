@@ -10,7 +10,8 @@ function rule(selector: string): string {
 
 describe('Track Timeline analysis panel layout', () => {
   it('gives the bounded analysis body sole ownership of vertical scrolling', () => {
-    expect(rule('.ttv-analysis-panel')).toContain('height: calc(')
+    expect(rule('.ttv-analysis-panel')).toContain('min-height: 0')
+    expect(rule('.ttv-analysis-panel')).toContain('overflow: hidden')
     expect(rule('.ttv-analysis-panel-body')).toContain('flex: 1 1 auto')
     expect(rule('.ttv-analysis-panel-body')).toContain('overflow-y: auto')
     expect(rule('.ttv-analysis-panel-body > .vz-mi-panel')).toContain('overflow: visible')

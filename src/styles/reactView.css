@@ -21777,9 +21777,10 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 }
 .llp4-wall .llp4-chips { padding: 0 2px; }
 
-/* ── Fixed Track Map lane geometry ──────────────────────────────────────────
-   The staggered marker treatment depends on four exact 46px rows. Extra workspace height remains outside the lane stack rather than
-   stretching the high/low levels apart. */
+/* ── Track Map lane geometry ────────────────────────────────────────────────
+   The lanes keep their base sizes as a minimum. Dragging the surface taller shares the extra height between the lanes in the same
+   proportions, and what is inside them scales too. --rv-u is one base pixel at the current scale (17 of them are 17px at the base
+   height). Text follows only part of the way (1.5x at most), because the widths it sits in do not change. */
 .rv-lower-workspace-surface--track-map .rv-track-map-strip--embedded {
   display: flex;
   flex-direction: column;
@@ -21788,14 +21789,17 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 }
 
 .rv-lower-workspace-surface--track-map .rv-track-map-strip--embedded .rv-timeline-lanes {
-  flex: 0 0 var(--rv-timeline-lanes-height, 270px);
-  grid-template-rows: 26px 36px var(--rv-cue-lane-height, 184px) 24px;
+  flex: 1 0 var(--rv-timeline-lanes-height, 270px);
+  container-type: size;
+  grid-template-rows: minmax(0, 26fr) minmax(0, 36fr) minmax(0, var(--rv-cue-lane-fr, 184fr)) minmax(0, 24fr);
+  --rv-u: calc(100cqh / var(--rv-timeline-lanes-base, 270));
+  --rv-text-u: min(var(--rv-u), 1.5px);
 }
 
 .rv-lower-workspace-surface--track-map .rv-timeline-lane-content .rv-section-timeline {
   /* Compact the section row while preserving room for labels and resize handles. */
   position: absolute;
-  inset: 4px 0 5px;
+  inset: calc(4 * var(--rv-u)) 0 calc(5 * var(--rv-u));
   height: auto;
   margin: 0;
 }
@@ -21803,13 +21807,38 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 .rv-lower-workspace-surface--track-map .rv-section-header {
   top: 0;
   bottom: auto;
-  height: 14px;
+  height: calc(14 * var(--rv-u));
 }
 
 .rv-lower-workspace-surface--track-map .rv-section-color-bar {
-  top: 18px;
+  top: calc(18 * var(--rv-u));
   bottom: auto;
+  height: calc(5 * var(--rv-u));
 }
+
+.rv-lower-workspace-surface--track-map .rv-section-region--selected .rv-section-color-bar,
+.rv-lower-workspace-surface--track-map .rv-section-region:hover .rv-section-color-bar { height: calc(6 * var(--rv-u)); }
+
+/* Section names get less growth than marker labels: short sections are the narrowest text boxes in the map. */
+.rv-lower-workspace-surface--track-map .rv-section-label { font-size: calc(9 * min(var(--rv-u), 1.25px)); }
+.rv-lower-workspace-surface--track-map .rv-section-preset-dot { font-size: calc(7 * var(--rv-text-u)); }
+.rv-lower-workspace-surface--track-map .rv-timeline-lane-empty { font-size: calc(8.5 * var(--rv-text-u)); }
+
+.rv-lower-workspace-surface--track-map .rv-timeline-cue-row {
+  flex: var(--rv-cue-row-h, 46) 1 0px;
+  height: auto;
+  min-height: 0;
+}
+
+.rv-lower-workspace-surface--track-map .rv-timeline-cue-row .rv-timeline-cue {
+  height: calc(17 * var(--rv-u));
+  max-width: calc(130 * var(--rv-text-u));
+  font-size: calc(9.5 * var(--rv-text-u));
+}
+
+.rv-lower-workspace-surface--track-map .rv-timeline-cue-row .rv-timeline-cue.is-high { top: calc(3 * var(--rv-u)); }
+.rv-lower-workspace-surface--track-map .rv-timeline-cue-row .rv-timeline-cue.is-low { bottom: calc(3 * var(--rv-u)); }
+.rv-lower-workspace-surface--track-map .rv-timeline-cue-row-empty { font-size: calc(9 * var(--rv-text-u)); }
 
 /* ── Audio dock: one flat strip ─────────────────────────────────────────────
    Colour and surface styling only; no sizes change. The three dock sections read as a single continuous slate surface

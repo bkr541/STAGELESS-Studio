@@ -18,6 +18,7 @@ import { useMediaStore } from './stores/mediaStore'
 import { useCinema2TextLibraryStore } from './features/cinema2Text/cinema2TextStore'
 import { useAppearanceStore } from './features/appearance/appearanceStore'
 import { useSystemSettingsStore } from './features/systemSettings/systemSettingsStore'
+import { useSectionColorSync } from './features/appearance/sectionColorSync'
 import './stores/mediaDeletionGuardBootstrap'
 import { usePerformancePadSync } from './features/performancePads/usePerformancePadSync'
 import { useAdminAccess } from './lib/adminAccess'
@@ -100,7 +101,10 @@ export default function App() {
   }, [authGate])
 
   useEffect(() => {
-    const retry = () => { void useCinema2TextLibraryStore.getState().sync() }
+    const retry = () => {
+      void useCinema2TextLibraryStore.getState().sync()
+      void useSectionColorSync.getState().sync()
+    }
     window.addEventListener('online', retry)
     window.addEventListener('focus', retry)
     return () => {
@@ -126,6 +130,7 @@ export default function App() {
       void useBrandKitStore.getState().initializeForUser(userId)
       void useAppearanceStore.getState().initializeForUser(userId)
       void useSystemSettingsStore.getState().initializeForUser(userId)
+      void useSectionColorSync.getState().initializeForUser(userId)
       void useCinema2TextLibraryStore.getState().initializeForUser(userId)
     }
 
@@ -141,6 +146,7 @@ export default function App() {
       useBrandKitStore.getState().clearForSignedOut()
       useAppearanceStore.getState().clearForSignedOut()
       useSystemSettingsStore.getState().clearForSignedOut()
+      useSectionColorSync.getState().clearForSignedOut()
       useCinema2TextLibraryStore.getState().clearForSignedOut()
     }
 
@@ -150,6 +156,7 @@ export default function App() {
       useBrandKitStore.getState().clearForSignedOut()
       useAppearanceStore.getState().clearForSignedOut()
       useSystemSettingsStore.getState().clearForSignedOut()
+      useSectionColorSync.getState().clearForSignedOut()
       useCinema2TextLibraryStore.getState().clearForSignedOut()
       useMediaStore.getState().clear()
       setAuthGate('configuration-required')

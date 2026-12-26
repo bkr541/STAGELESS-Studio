@@ -123,9 +123,13 @@ export function TrackTimelineMotifs({ input, result, state, engine, model, viewp
     <Lane label="STAGELESS" items={sections} grid={input?.effectiveGrid} waveform={model.waveform} viewport={viewport} selected={selected} onSelect={choose} onSeek={seek} />
     {!sections.length && <p className="ttv-motif-availability">{state.status === 'pending' ? 'Native section comparison pending' : 'Native section comparison unavailable'}</p>}
     <Lane label="PHRASES" items={phrases} viewport={viewport} selected={selected} onSelect={choose} onSeek={seek} />
-    <Lane label="REKORDBOX PSSI" items={pssi} grid={input?.originalGrid} waveform={model.waveform} viewport={viewport} selected={selected} warm onSelect={choose} onSeek={seek} />
-    <Lane label="PSSI fills" items={fills} viewport={viewport} selected={selected} warm onSelect={choose} onSeek={seek} />
-    {!pssi.length && <p className="ttv-motif-availability">Original Rekordbox phrase data unavailable</p>}
+    {pssi.length
+      ? <Lane label="REKORDBOX PSSI" items={pssi} grid={input?.originalGrid} waveform={model.waveform} viewport={viewport} selected={selected} warm onSelect={choose} onSeek={seek} />
+      : <div className="ttv-timeline-row ttv-motif-row">
+        <div className="ttv-row-label"><strong>REKORDBOX PSSI</strong></div>
+        <div className="ttv-motif-unavailable">Unavailable</div>
+      </div>}
+    {(pssi.length > 0 || fills.length > 0) && <Lane label="PSSI fills" items={fills} viewport={viewport} selected={selected} warm onSelect={choose} onSeek={seek} />}
     <button type="button" className="ttv-motif-source-heading ttv-motif-heading" aria-expanded={!collapsed} onClick={() => setCollapsed(v => !v)}><AppIcon kind="audioTrack" />Motif Intelligence <small>{state.stage}{state.status === 'pending' ? ` · ${Math.round(state.progress * 100)}%` : ''}</small></button>
     {!collapsed && <>
       <div className="ttv-motif-tools">

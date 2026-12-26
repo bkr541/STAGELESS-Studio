@@ -1,4 +1,5 @@
 import { noticeObject } from '../../../lib/noticeIdentity'
+import { useSectionColor } from '../../../features/appearance/sectionColors'
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { DreamVizTextInput } from '../react/controls/DreamVizTextInput'
 import { IconChipButton } from '../react/controls/IconChipButton'
@@ -153,18 +154,6 @@ const ASSETS = [
   ['shader', 'Shaders', '18'],
   ['font', 'Fonts', '9'],
 ] as const
-
-const SHOW_MANAGER_SECTION_COLORS: Record<ReactSectionType, string> = {
-  intro: '#61d6aa',
-  verse: '#4ac7db',
-  build: '#d8b95a',
-  preDrop: '#f0a060',
-  drop: '#c0314a',
-  breakdown: '#b84fc9',
-  bridge: '#5b8def',
-  outro: '#80dfc0',
-  unknown: '#6a7a8a',
-}
 
 interface ShowManagerSectionSegment {
   id: string
@@ -480,6 +469,7 @@ function ShowManagerSectionStrip({
   onSelect?: (sectionId: string) => void
   onContextMenu?: (event: MouseEvent<HTMLDivElement>, sectionId: string) => void
 }) {
+  const sectionColor = useSectionColor()
   const safeDuration = Math.max(0.001, durationSec)
   return (
     <div className="rv-section-timeline sm-section-strip" aria-label="Section timeline">
@@ -501,7 +491,7 @@ function ShowManagerSectionStrip({
               display: layout.visible ? undefined : 'none',
               left: `${layout.leftPct}%`,
               width: `${layout.widthPct}%`,
-              '--section-color': SHOW_MANAGER_SECTION_COLORS[section.type] ?? SHOW_MANAGER_SECTION_COLORS.unknown,
+              '--section-color': sectionColor(section),
             } as CSSProperties}
           >
             <div

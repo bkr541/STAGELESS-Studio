@@ -1,6 +1,6 @@
 import { useMemo, type CSSProperties } from 'react'
 import type { LinkDeckAnalysis } from '../../../../features/stagelessLink/linkDeckAnalysis'
-import { SECTION_COLORS } from '../ReactTrackMapStrip'
+import { useSectionColor } from '../../../../features/appearance/sectionColors'
 import './stagelessLink.css'
 
 const WAVE_BARS = 120
@@ -19,6 +19,7 @@ function reducePeaks(peaks: readonly number[]): number[] {
 
 /** The whole track: waveform with cue marks, bar grid, phrases and lyric timing, with the live position across them. */
 export function LinkTrackVisual({ analysis, positionSec, message }: { analysis: LinkDeckAnalysis | null; positionSec: number | null; message: string }) {
+  const sectionColor = useSectionColor()
   const detail = analysis?.detail
   const duration = detail?.durationSec ?? 0
   const bars = useMemo(() => (detail?.peaks ? reducePeaks(detail.peaks) : []), [detail])
@@ -53,7 +54,7 @@ export function LinkTrackVisual({ analysis, positionSec, message }: { analysis: 
         </div>
         <div className="sl-lane" aria-label="Phrases">
           {detail.sections.map(section => (
-            <span key={section.id} className="sl-phrase" style={{ ...span(section.startSec, section.endSec), '--section-color': SECTION_COLORS[section.type] ?? '#6a7a8a' } as CSSProperties} title={section.label}>{section.label.toUpperCase()}</span>
+            <span key={section.id} className="sl-phrase" style={{ ...span(section.startSec, section.endSec), '--section-color': sectionColor(section) } as CSSProperties} title={section.label}>{section.label.toUpperCase()}</span>
           ))}
         </div>
         <div className="sl-lane" aria-label="Lyrics">

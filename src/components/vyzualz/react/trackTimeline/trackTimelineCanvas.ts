@@ -1,3 +1,4 @@
+import { resolveSectionColor } from '../../../../features/appearance/sectionColors'
 import type {
   TrackTimelineBeat,
   TrackTimelineEvent,
@@ -328,7 +329,7 @@ function drawSectionContext(draw: DrawContext) {
     if (!overlapsViewport(section.start, section.end, viewport)) return
     const x1 = timeToX(section.start, width, viewport)
     const x2 = Math.max(x1 + 1, timeToX(section.end, width, viewport))
-    ctx.fillStyle = rgba(sectionColor(section.type), 0.055)
+    ctx.fillStyle = rgba(resolveSectionColor(section), 0.055)
     ctx.fillRect(x1, 0, x2 - x1, height)
   })
 }
@@ -683,7 +684,7 @@ function drawSections(draw: DrawContext, sections: TrackTimelineSection[]) {
     if (!overlapsViewport(section.start, section.end, viewport)) return
     const x1 = timeToX(section.start, width, viewport)
     const x2 = Math.max(x1 + 1, timeToX(section.end, width, viewport))
-    const color = sectionColor(section.type)
+    const color = resolveSectionColor(section)
     const spanW = x2 - x1
 
     // Colour pill (rounded, soft glow), inset 2px like .rv-section-color-bar.
@@ -721,35 +722,6 @@ function drawSections(draw: DrawContext, sections: TrackTimelineSection[]) {
   })
   ctx.textAlign = 'start'
   ctx.textBaseline = 'alphabetic'
-}
-
-// React Track Map SECTION_COLORS (ReactTrackMapStrip). Free-form analysis
-// section types are normalised onto the same enum palette; anything
-// unrecognised falls back to the RTM "unknown" grey (no index cycling).
-const TRACK_MAP_SECTION_COLORS: Record<string, string> = {
-  intro: '#61d6aa',
-  verse: '#4ac7db',
-  build: '#d8b95a',
-  predrop: '#f0a060',
-  drop: '#c0314a',
-  breakdown: '#b84fc9',
-  bridge: '#5b8def',
-  outro: '#80dfc0',
-  unknown: '#6a7a8a',
-}
-
-function sectionColor(type: string): string {
-  const key = type.toLowerCase().replace(/[^a-z]/g, '')
-  if (TRACK_MAP_SECTION_COLORS[key]) return TRACK_MAP_SECTION_COLORS[key]!
-  if (key.includes('predrop') || key.includes('prebuild')) return TRACK_MAP_SECTION_COLORS.predrop!
-  if (key.includes('break')) return TRACK_MAP_SECTION_COLORS.breakdown!
-  if (key.includes('drop')) return TRACK_MAP_SECTION_COLORS.drop!
-  if (key.includes('build') || key.includes('rise')) return TRACK_MAP_SECTION_COLORS.build!
-  if (key.includes('intro')) return TRACK_MAP_SECTION_COLORS.intro!
-  if (key.includes('outro')) return TRACK_MAP_SECTION_COLORS.outro!
-  if (key.includes('bridge')) return TRACK_MAP_SECTION_COLORS.bridge!
-  if (key.includes('verse') || key.includes('chorus') || key.includes('hook')) return TRACK_MAP_SECTION_COLORS.verse!
-  return TRACK_MAP_SECTION_COLORS.unknown!
 }
 
 function drawLineRow(draw: DrawContext, spec: Extract<TrackTimelineCanvasSpec, { kind: 'line' }>) {
