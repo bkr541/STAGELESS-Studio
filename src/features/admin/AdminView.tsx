@@ -6,18 +6,20 @@ import { HeaderControlGroup } from '../../components/vyzualz/layout/HeaderContro
 import { VyzualzHeaderActions } from '../../components/vyzualz/shared/VyzualzHeaderActions'
 import { WorkspaceSurface } from '../../components/vyzualz/layout/FloatingWorkspace'
 import { useAdminAccess } from '../../lib/adminAccess'
+import { IconsTab } from './design/IconsTab'
 import { MessagesTab } from './messages/MessagesTab'
 import { PresetsTab } from './presets/PresetsTab'
 import { UsersTab } from './users/UsersTab'
 import '../../styles/reactView.css'
 import './admin.css'
 
-type AdminSection = 'users' | 'scenes' | 'packs' | 'traits' | 'messages'
+type AdminSection = 'users' | 'scenes' | 'packs' | 'traits' | 'messages' | 'icons'
 interface NavItem { id: AdminSection; label: string; icon: AppIconKind }
 const NAVIGATION: readonly { group: string; icon: AppIconKind; items: readonly NavItem[] }[] = [
   { group: 'Workspace', icon: 'user', items: [{ id: 'users', label: 'User Accounts', icon: 'user' }] },
   { group: 'Scene Catalog', icon: 'image', items: [{ id: 'scenes', label: 'Scenes', icon: 'image' }, { id: 'packs', label: 'Packs', icon: 'layers' }, { id: 'traits', label: 'Traits', icon: 'tag' }] },
   { group: 'Communications', icon: 'mail', items: [{ id: 'messages', label: 'Message Center', icon: 'mail' }] },
+  { group: 'Design', icon: 'colorPalette', items: [{ id: 'icons', label: 'Icons', icon: 'grid' }] },
 ]
 
 /**
@@ -73,6 +75,7 @@ export function AdminView({ onBackToStudio }: { onBackToStudio?: () => void }) {
                 {section === 'users' && <WorkspaceSurface className="adm-surface"><UsersTab /></WorkspaceSurface>}
                 {(section === 'scenes' || section === 'packs' || section === 'traits') && <PresetsTab section={section} />}
                 {section === 'messages' && <WorkspaceSurface className="adm-surface"><MessagesTab /></WorkspaceSurface>}
+                {section === 'icons' && <WorkspaceSurface className="adm-surface"><IconsTab /></WorkspaceSurface>}
               </div>
             </>
           )}

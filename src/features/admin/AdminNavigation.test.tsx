@@ -64,8 +64,11 @@ describe('Admin entrance and workspace', () => {
     mount(<AdminView onBackToStudio={back} />)
     await act(async () => { await Promise.resolve() })
     const view = container!.querySelector('[data-testid="admin-view"]')!
-    expect([...view.querySelectorAll('.adm-nav-item[data-section]')].map(item => item.textContent)).toEqual(['User Accounts', 'Scenes', 'Packs', 'Traits', 'Message Center'])
+    expect([...view.querySelectorAll('.adm-nav-item[data-section]')].map(item => item.textContent)).toEqual(['User Accounts', 'Scenes', 'Packs', 'Traits', 'Message Center', 'Icons'])
     expect(view.querySelector('.adm-nav-item[aria-current="page"]')!.textContent).toBe('User Accounts')
+    act(() => view.querySelector<HTMLButtonElement>('[data-section="icons"]')!.click())
+    expect(view.querySelector('.adm-page-title')!.textContent).toBe('Icons')
+    expect(view.querySelector('.adm-crumb')!.textContent).toBe('Admin Console / Design / Icons')
     act(() => view.querySelector<HTMLButtonElement>('[aria-label="Back to Studio"]')!.click())
     expect(back).toHaveBeenCalledOnce()
     act(() => root?.unmount())

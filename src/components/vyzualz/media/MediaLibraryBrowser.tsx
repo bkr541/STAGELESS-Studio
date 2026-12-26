@@ -5,6 +5,8 @@ import { ModelSurfaceLibrary, type SurfaceSelection } from './ModelSurfaceLibrar
 import type { ModelAsset } from '../../../features/models/domain/modelAssetTypes'
 import { LibraryViewToggle } from '../react/controls/LibraryViewToggle'
 import { AppIcon, type AppIconKind } from '../../shared/icons/AppIcon'
+import { MediaTypeIcon } from '../../shared/icons/MediaTypeIcon'
+import type { MediaTypeCode } from '../../shared/icons/mediaTypeGlyphs'
 import { DreamVizTextInput } from '../react/controls/DreamVizTextInput'
 import { PoolTextEntries } from './PoolTextEntries'
 import { UnderlineTabs } from '../react/controls/UnderlineTabs'
@@ -345,9 +347,10 @@ function CollectionFolder({
 
 // ── Media card (shared between all views) ─────────────────────────────────
 
-const MEDIA_ROLE_GLYPHS: Record<MediaRole, AppIconKind> = {
-  background_image: 'image', background_video: 'play', logo: 'shape', transparent_element: 'scissors', overlay: 'layers',
-  character_art: 'user', texture: 'texture', loop: 'sync', transition: 'split', reference: 'tag', svg: 'svg', audio_track: 'music', other: 'file',
+/** Audio has no thumbnail code of its own; it keeps the music icon. */
+const MEDIA_ROLE_CODES: Record<Exclude<MediaRole, 'audio_track'>, MediaTypeCode> = {
+  background_image: 'BGIM', background_video: 'BGVD', logo: 'LOGO', transparent_element: 'ALPH', overlay: 'OVLY',
+  character_art: 'CHAR', texture: 'TXTR', loop: 'LOOP', transition: 'TRNS', reference: 'REFR', svg: 'SVG', other: 'MISC',
 }
 
 function MediaCard({
@@ -427,8 +430,9 @@ function MediaCard({
     : (m.title ?? m.name)
 
   // The top-left mark says what the item is for; without a role it says image or video. Its name is in the tooltip.
-  const role = m.mediaRole && m.mediaRole !== 'other' ? m.mediaRole : null
-  const roleIcon = role ? MEDIA_ROLE_GLYPHS[role] : m.type === 'video' ? 'play' : 'image'
+  const role = m.mediaRole ?? null
+  const roleCode = role && role !== 'audio_track' ? MEDIA_ROLE_CODES[role] : null
+  const roleIcon: AppIconKind = role === 'audio_track' ? 'music' : m.type === 'video' ? 'play' : 'image'
   const roleName = role ? MEDIA_ROLE_LABELS[role] : m.type === 'video' ? 'Video' : 'Image'
 
   const badge = m.uploading ? (
@@ -439,7 +443,7 @@ function MediaCard({
     <span className="vz-media-type-badge" style={{ background: 'rgba(251,191,36,0.22)', color: '#fbbf24' }} title={m.derivativeWarning}><AppIcon kind="warning" size={14} /> DERIVATIVE</span>
   ) : (
     <span className="vz-media-type-badge vz-media-type-badge--icon" role="img" aria-label={roleName} title={roleName}>
-      <AppIcon kind={roleIcon} size={isList ? 9 : 12} color="currentColor" />
+      {roleCode ? <MediaTypeIcon code={roleCode} size={isList ? 14 : 16} /> : <AppIcon kind={roleIcon} size={isList ? 9 : 12} color="currentColor" />}
     </span>
   )
 

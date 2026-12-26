@@ -792,7 +792,7 @@
 .vz-media-card--sheet.vz-media-card--video .vz-media-type-badge { color: #67f7ff; }
 .vz-media-card--sheet.vz-media-card--svg .vz-media-type-badge { color: #d8b95a; }
 .vz-media-card--sheet .vz-media-type-badge--icon { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; }
-.vz-media-row-thumb .vz-media-type-badge--icon { display: grid; place-items: center; width: 12px; height: 12px; padding: 0; }
+.vz-media-row-thumb .vz-media-type-badge--icon { display: grid; place-items: center; width: 14px; height: 14px; padding: 0; }
 /* Every type icon is white, whatever the tile's tone, including the accent strokes some icons draw in cyan. */
 .vz-media-card--sheet .vz-media-type-badge.vz-media-type-badge--icon,
 .vz-media-row-thumb .vz-media-type-badge.vz-media-type-badge--icon { color: #fff; --app-icon-accent: #fff; }
@@ -837,8 +837,8 @@
   -webkit-mask: url('../assets/media/transparent-background.svg') center / contain no-repeat;
   mask: url('../assets/media/transparent-background.svg') center / contain no-repeat;
 }
-.vz-media-card--sheet .vz-media-alpha-badge { top: 4px; left: 17px; box-sizing: border-box; }
-.vz-media-row-thumb .vz-media-alpha-badge { top: 8px; left: 7px; box-sizing: border-box; width: 12px; height: 12px; }
+.vz-media-card--sheet .vz-media-alpha-badge { top: 4px; left: 20px; box-sizing: border-box; }
+.vz-media-row-thumb .vz-media-alpha-badge { top: 9px; left: 12px; box-sizing: border-box; width: 12px; height: 12px; }
 .vz-media-row-thumb .vz-media-alpha-badge::after { inset: 1px; }
 /* A worded warning (sync, local, derivative) takes the icon's place; the mark sits under it so the words stay readable. */
 .vz-media-card--sheet .vz-media-type-badge:not(.vz-media-type-badge--icon) + .vz-media-alpha-badge { top: 18px; left: 3px; }

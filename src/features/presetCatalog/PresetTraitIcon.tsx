@@ -5,7 +5,7 @@ import textIcon from '../../assets/preset-trait-icons/text.svg'
 import mediaIcon from '../../assets/preset-trait-icons/custommedia.svg'
 import lyricIcon from '../../assets/preset-trait-icons/lyricreactive.svg'
 
-/** Stable icon keys from the Traits catalog (migration 0074); artwork is the supplied SVG, unchanged. */
+/** Stable icon keys from the Traits catalog (migration 0074); artwork is the supplied SVGs, matched in weight. */
 export const PRESET_TRAIT_ICONS: Readonly<Record<string, { src: string; label: string }>> = Object.freeze({
   'trait-world': { src: worldIcon, label: '3D World' },
   'trait-3d-world': { src: worldIcon, label: '3D World' },

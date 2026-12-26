@@ -10,6 +10,8 @@
 .adm-nav-surface { flex: 0 0 200px; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .adm-nav-surface > .vsm-nav { flex: 1; min-height: 0; border-right: 0; overflow: auto; }
 .adm-nav-group { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; padding: 0 18px; color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); font: var(--type-record-meta); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.75; }
+/* A group that follows another stands further off; the first sits under the brand as before. */
+.adm-nav-item + .adm-nav-group { margin-top: 18px; }
 .adm-nav-item { box-sizing: border-box; flex: 0 0 auto; width: 100%; border: 0; background: transparent; text-align: left; }
 .adm-brand { margin: 4px 0 10px; padding: 0 18px; color: var(--color-primary, #4ac7db); font: var(--type-page-heading); -webkit-text-stroke: var(--type-page-heading-stroke, 0) currentColor; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
 /* The group heading carries the icon; a section's own icon only holds its place, so its text starts where the heading's text starts. The section icons show when the sidebar is icons only. */

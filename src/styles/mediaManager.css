@@ -1287,6 +1287,9 @@
 .mm-model-library { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 440px; }
 .mm-model-library--sectioned { height: auto; max-height: 300px; flex-shrink: 0; }
 .mm-model-card-scroll { overflow: auto; min-height: 0; flex: 1; }
+/* The sectioned grid shows two whole rows of square tiles at any rail width (6px is the sheet gap). */
+.mm-model-library--sectioned[data-view='grid'] { max-height: none; }
+.mm-model-library--sectioned[data-view='grid'] .mm-model-card-scroll { max-height: calc(var(--vz-sheet-tile) * 2 + 6px); }
 .mm-model-card-scroll:has(> .mm-model-card-list) { padding: 6px; }
 .mm-model-library > .drc-group { display: flex; flex-direction: column; min-height: 0; }
 .mm-model-group-body { min-height: 0; overflow: hidden; }
