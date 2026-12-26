@@ -1,18 +1,7 @@
 import { noticeObject } from '../../../../lib/noticeIdentity'
 import { useSectionColorStore } from '../../../../features/appearance/sectionColors'
 import { AppIcon } from '../../../shared/icons/AppIcon'
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
-  type WheelEvent as ReactWheelEvent,
-  type RefObject,
-} from 'react'
+import { useCallback, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent, type RefObject } from 'react'
 import type { TrackIntelligenceAnalysis } from '../../../../features/musicIntelligence/types'
 import type { RgbWaveformAnalysis } from '../../../../features/waveform/rgbWaveformTypes'
 import { useSharedAudio } from '../../../../context/AudioEngineContext'
@@ -34,6 +23,7 @@ import {
   type TrackTimelinePoint,
 } from './trackTimelineModel'
 import { NotificationDrawer, NotificationBellIcon, type NotificationCard } from '../../shared/NotificationDrawer'
+import { TrackTimelineAnalysisDrawer } from './TrackTimelineAnalysisDrawer'
 import { MusicIntelligenceDiagnosticsPanel } from '../../modulation/MusicIntelligenceDiagnosticsPanel'
 import {
   clampTrackTimelinePlayheadTime,
@@ -476,7 +466,7 @@ function RailIcon({ name }: { name: RailIconName }) {
   return <span className="ttv-detail-toolbar-icon" aria-hidden="true"><AppIcon kind={name} size="100%" /></span>
 }
 
-function AudioIntelligenceIcon() { return <AppIcon kind="waveform" className="ttv-analysis-panel-header-icon" /> }
+function AudioIntelligenceIcon() { return <AppIcon kind="waveform" aria-hidden="true" /> }
 
 function TrackTimelinePlayheadController({
   appShellRef,
@@ -765,6 +755,9 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
   const minimumViewportDuration = Math.min(model.durationSec || 1, Math.max(.25, model.durationSec / 128))
   const [activeZoom, setActiveZoom] = useState<TrackTimelineZoomPreset | 'custom'>(32)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [analysisOpen, setAnalysisOpen] = useState(false)
+  const analysisTriggerRef = useRef<HTMLButtonElement>(null)
+  const analysisDrawerId = useId()
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
   const [viewport, setViewport] = useState<TrackTimelineViewport>(() => createTrackTimelineViewport(
@@ -890,7 +883,9 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
     return () => observer.disconnect()
   }, [])
 
-  const openNotifications = useCallback(() => setNotificationsOpen(true), [])
+  // One right-edge drawer at a time.
+  const openNotifications = useCallback(() => { setAnalysisOpen(false); setNotificationsOpen(true) }, [])
+  const closeAnalysis = useCallback(() => { setAnalysisOpen(false); analysisTriggerRef.current?.focus() }, [])
   const closeNotifications = useCallback(() => setNotificationsOpen(false), [])
 
   async function exportTimeline(ownerDocument: Document) {
@@ -903,7 +898,7 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
       if (ownerDocument.defaultView && !ownerDocument.defaultView.closed) downloadTrackTimelineExport(snapshot, ownerDocument)
     } catch (error) {
       setExportError(error instanceof Error ? error.message : 'The ZIP could not be created.')
-      setNotificationsOpen(true)
+      openNotifications()
     } finally {
       setExporting(false)
     }
@@ -938,6 +933,19 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
             title={exporting ? 'Preparing track timeline ZIP…' : 'Export track timeline (ZIP)'}
           >
             <AppIcon kind="download" aria-hidden="true" />
+          </button>
+          <button
+            ref={analysisTriggerRef}
+            type="button"
+            className="ttv-icon-btn ttv-analysis-trigger"
+            onClick={() => setAnalysisOpen(open => !open)}
+            aria-haspopup="dialog"
+            aria-expanded={analysisOpen}
+            aria-controls={analysisDrawerId}
+            aria-label="Audio Intelligence"
+            title={analysisOpen ? 'Hide Audio Intelligence' : 'Show Audio Intelligence'}
+          >
+            <AudioIntelligenceIcon />
           </button>
           <button
             type="button"
@@ -1060,31 +1068,19 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
             </main>
           </div>
         </section>
-        <aside className="ttv-analysis-panel" aria-label="Audio Intelligence details">
-          <header className="ttv-analysis-panel-header">
-            <div>
-              <AudioIntelligenceIcon />
-              <span>Audio Intelligence</span>
-            </div>
-          </header>
-          <div
-            className="ttv-analysis-panel-body"
-            tabIndex={0}
-            role="region"
-            aria-label="Scrollable Audio Intelligence details"
-          >
-            <MusicIntelligenceDiagnosticsPanel
-              ungrouped
-              beatGridAnalysis={analysis}
-              beatGridStale={engine.currentTrack?.analysisRuntime.gridStale ?? analysis.gridStale ?? false}
-              headerRowLabel="Track"
-              headerRow={(
-                <TrackInfoGrid model={model} trackTitle={trackTitle} artistName={artistName} positionRef={playheadTimeRef} />
-              )}
-            />
-          </div>
-        </aside>
       </div>
+
+      <TrackTimelineAnalysisDrawer id={analysisDrawerId} open={analysisOpen} onClose={closeAnalysis}>
+        <MusicIntelligenceDiagnosticsPanel
+          ungrouped
+          beatGridAnalysis={analysis}
+          beatGridStale={engine.currentTrack?.analysisRuntime.gridStale ?? analysis.gridStale ?? false}
+          headerRowLabel="Track"
+          headerRow={(
+            <TrackInfoGrid model={model} trackTitle={trackTitle} artistName={artistName} positionRef={playheadTimeRef} />
+          )}
+        />
+      </TrackTimelineAnalysisDrawer>
 
       {notificationsOpen && <NotificationDrawer cards={notificationCards} onClose={closeNotifications} />}
     </div>

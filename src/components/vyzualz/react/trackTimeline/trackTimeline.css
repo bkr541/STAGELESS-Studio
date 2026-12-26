@@ -155,7 +155,8 @@
   position: sticky;
   top: 0;
   z-index: 60;
-  padding: 24px 0 24px 24px;
+  /* 14px on the right plus the scroll region's 10px scrollbar gutter matches the 24px on the left. */
+  padding: 24px 14px 24px 24px;
   border-bottom: 1px solid rgba(154, 178, 188, 0.12);
   background: color-mix(in srgb, var(--color-background, #090d0f) 97%, transparent);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
@@ -400,7 +401,7 @@ summary.ttv-icon-btn::-webkit-details-marker {
 .ttv-line-hover-dot--slate { color: #6a7a8a; }
 
 .ttv-content-area {
-  padding: 24px 0 24px 24px;
+  padding: 24px 14px 24px 24px;
 }
 
 .ttv-detail-workspace {
@@ -749,56 +750,19 @@ summary.ttv-icon-btn::-webkit-details-marker {
   text-align: center;
 }
 
-/* A full-height column beside the overview and detail view, not inside their scroll region. */
-.ttv-analysis-panel {
-  flex: 0 0 21%;
-  min-width: 0;
+/* Audio Intelligence drawer: the shared notification drawer, kept below the 60px view header so its button stays usable. */
+.ttv-analysis-overlay.vz-notifications-overlay { top: 60px; }
+.ttv-analysis-overlay.vz-notifications-overlay[hidden] { display: none; }
+
+.ttv-analysis-drawer {
   min-height: 0;
-  margin: 24px 24px 24px 10px;
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
-  border: 1px solid rgba(var(--color-primary-rgb, 74, 199, 219), 0.24);
-  border-radius: var(--radius-group);
-  background: color-mix(in srgb, var(--color-popover, #171b1d) 98%, transparent);
-  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.22);
 }
 
-.ttv-analysis-panel-header {
-  flex: 0 0 auto;
-  min-height: 54px;
-  padding: 9px 10px 9px 13px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  border-bottom: 1px solid rgba(154, 178, 188, 0.15);
-  background: rgba(var(--color-primary-rgb, 74, 199, 219), 0.045);
-}
-
-.ttv-analysis-panel-header > div {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.ttv-analysis-panel-header span {
+.ttv-analysis-trigger[aria-expanded='true'] {
   color: var(--color-primary, #4ac7db);
-  font: 800 11px/1 var(--az-font-data, Inter, system-ui, sans-serif);
-  letter-spacing: 0.08em;
-}
-
-.ttv-analysis-panel-header-icon {
-  width: 20px;
-  height: 20px;
-  flex: 0 0 20px;
-  overflow: visible;
-  fill: none;
-  stroke: var(--color-primary, #4ac7db);
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  border-color: rgba(var(--color-primary-rgb, 74, 199, 219), 0.38);
+  background: rgba(var(--color-primary-rgb, 74, 199, 219), 0.08);
 }
 
 .ttv-analysis-panel-body {
@@ -844,29 +808,6 @@ summary.ttv-icon-btn::-webkit-details-marker {
 @media (max-width: 960px) {
   .ttv-app-shell.rv-shell {
     --ttv-label-column: 170px;
-  }
-
-  /* Too narrow for two columns: the panel follows the detail view and the whole body scrolls. */
-  .ttv-body {
-    flex-direction: column;
-    overflow-y: auto;
-  }
-
-  .ttv-visualization-shell,
-  .ttv-scroll-region {
-    flex: none;
-    height: auto;
-    overflow: visible;
-  }
-
-  .ttv-sticky-timeline,
-  .ttv-content-area {
-    padding-right: 24px;
-  }
-
-  .ttv-analysis-panel {
-    flex: none;
-    margin: 0 24px 24px;
   }
 
   .ttv-detail-header {
