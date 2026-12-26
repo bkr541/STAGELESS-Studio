@@ -25,6 +25,12 @@ export interface BlackbloomEffectsFrame {
   venom: Three.Color
 }
 
+/** What a scene changes about the air: its floor, and whether its particles climb instead of drifting down. */
+export interface BlackbloomAirOptions {
+  ground(x: number, z: number): number
+  readonly rising: boolean
+}
+
 /** The air of the clearing: violet dusk, ground haze, backlight shafts, drifting motes and the spore bursts. */
 export class BlackbloomEffects {
   readonly root: Three.Group
@@ -39,7 +45,7 @@ export class BlackbloomEffects {
   private readonly sporeSize: Three.BufferAttribute
   private readonly origins = new Map<number, Three.Vector3>()
 
-  constructor(private readonly library: Cinema2ThreeLibrary, parent: Three.Object3D) {
+  constructor(private readonly library: Cinema2ThreeLibrary, parent: Three.Object3D, private readonly options: BlackbloomAirOptions = { ground: blackbloomGroundHeight, rising: false }) {
     const T = library.THREE
     this.root = new T.Group(); this.root.name = 'blackbloom-air'
     parent.add(this.root)
@@ -55,7 +61,8 @@ export class BlackbloomEffects {
           float h=clamp(d.y,0.0,1.0);
           vec3 c=mix(uFog, uFog*0.22, smoothstep(0.08,0.75,h));
           float back=max(0.0, dot(d, normalize(vec3(0.05,0.12,-1.0))));
-          float cloud=0.65+0.7*fbm(vec2(atan(d.x,d.z)*5.0+uTime*0.008, d.y*9.0));
+          // Laid out across x, not round the sky: an angle wraps straight behind the subject and leaves a seam there.
+          float cloud=0.65+0.7*fbm(vec2(d.x*6.0+uTime*0.008, d.y*9.0));
           c+=uViolet*uGlow*(pow(back,26.0)*1.5 + pow(back,5.0)*0.55)*cloud*smoothstep(0.0,0.09,h);
           gl_FragColor=vec4(c,1.0);
         }`,
@@ -118,7 +125,7 @@ export class BlackbloomEffects {
       uniforms: { uColor: { value: new T.Color() }, uAmount: { value: 0.5 }, uTime: { value: 0 } },
       vertexShader: `attribute vec4 aSeed; uniform float uTime; uniform float uAmount; varying float vGlow;
         void main(){
-          float life=fract(aSeed.w - uTime*(0.012+aSeed.x*0.02));
+          float life=fract(aSeed.w ${options.rising ? '+' : '-'} uTime*(0.012+aSeed.x*0.02));
           float a=aSeed.y*6.2832, r=2.0+pow(aSeed.z,1.4)*11.0;
           vec3 p=vec3(sin(a)*r, life*(7.0+aSeed.x*6.0), cos(a)*r*0.75+0.8);
           p.x+=sin(uTime*0.6+aSeed.w*40.0)*0.5; p.z+=cos(uTime*0.5+aSeed.z*30.0)*0.5;
@@ -173,8 +180,10 @@ export class BlackbloomEffects {
         const a = hollowkingHash(k, burst.seed + 912) * Math.PI * 2, spread = hollowkingHash(k, burst.seed + 913)
         const speed = (burst.source < 0 ? 4 : 2.2) * (0.35 + hollowkingHash(k, burst.seed + 914)) * (0.6 + burst.strength * 0.4)
         const travel = speed * (1 - Math.exp(-burst.age * 2.6)) / 1.1
-        const x = from.x + Math.sin(a) * spread * travel, z = from.z + (0.35 + (1 - spread)) * travel
-        const y = Math.max(blackbloomGroundHeight(x, z) + 0.05, from.y + Math.cos(a) * spread * travel - 0.7 * burst.age * burst.age)
+        const up = this.options.rising
+        const x = from.x + Math.sin(a) * spread * travel * (up ? 0.7 : 1)
+        const z = from.z + (up ? Math.cos(a) * spread * travel * 0.55 : (0.35 + (1 - spread)) * travel)
+        const y = Math.max(this.options.ground(x, z) + 0.05, from.y + (up ? (0.45 + (1 - spread)) * travel : Math.cos(a) * spread * travel) - (up ? 0.35 : 0.7) * burst.age * burst.age)
         this.sporePosition.setXYZ(n, x, y, z)
         this.sporeSize.setX(n, (0.6 + hollowkingHash(k, burst.seed + 915)) * hollowkingClamp((1 - burst.age / life) * 1.6))
       }

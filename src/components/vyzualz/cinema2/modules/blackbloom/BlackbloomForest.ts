@@ -10,28 +10,55 @@ import { BLACKBLOOM_VIEW_KEYS, BLACKBLOOM_VIEWS, blackbloomGroundHeight } from '
 
 const SHARE: Readonly<Record<Cinema2RenderQualityLevel, number>> = { low: 0.4, medium: 0.68, high: 1, export: 1 } as Record<Cinema2RenderQualityLevel, number>
 
-/** How far a spot on the floor is from the nearest camera's line to the flower. */
-export function blackbloomSightClearance(x: number, z: number) {
+type Point = readonly [number, number, number]
+
+/** How far a spot on the floor is from the nearest camera's line to the middle of the clearing. */
+export function woodlandSightClearance(views: readonly Point[], x: number, z: number) {
   let nearest = Infinity
-  for (const key of BLACKBLOOM_VIEW_KEYS) {
-    const [cx, , cz] = BLACKBLOOM_VIEWS[key].position
+  for (const [cx, , cz] of views) {
     const ex = cx * 1.15, ez = cz * 1.15, length = ex * ex + ez * ez
     const t = hollowkingClamp((x * ex + z * ez) / length)
     nearest = Math.min(nearest, Math.hypot(x - ex * t, z - ez * t))
   }
   return nearest
 }
-const clearOfLens = (x: number, z: number, by = 4) => BLACKBLOOM_VIEW_KEYS.every(k => Math.hypot(x - BLACKBLOOM_VIEWS[k].position[0], z - BLACKBLOOM_VIEWS[k].position[2]) > by)
+
+/** What a scene changes about the wood round its subject. */
+export interface BlackbloomForestLayout {
+  /** Camera positions: trees stay off their lines and undergrowth off their lenses. */
+  readonly views: readonly Point[]
+  ground(x: number, z: number): number
+  /** False where the floor belongs to the subject. */
+  clear(x: number, z: number): boolean
+  /** False where a tree would stand against the subject's silhouette. */
+  open(x: number, z: number): boolean
+  /** The great trunks that frame the establishing shot: x, z, turn, size, variant. */
+  readonly frames: readonly (readonly [number, number, number, number, number])[]
+  /** Clusters of glowing fungus. */
+  readonly caps: number
+}
+
+const BLACKBLOOM_LAYOUT: BlackbloomForestLayout = {
+  views: BLACKBLOOM_VIEW_KEYS.map(key => BLACKBLOOM_VIEWS[key].position),
+  ground: blackbloomGroundHeight,
+  clear: () => true,
+  // The sky is left open behind the mouth so the petals cut out against the haze.
+  open: (x, z) => !(z < 0 && Math.abs(x) < 7.5 && Math.hypot(x, z) < 27),
+  frames: [[-9.6, 4.2, 0.9, 1.2, 1], [10.4, 0.6, 3.9, 1.15, 3], [-13.5, -6, 2.1, 1.1, 0]],
+  caps: 54,
+}
+
+export const blackbloomSightClearance = (x: number, z: number) => woodlandSightClearance(BLACKBLOOM_LAYOUT.views, x, z)
 
 interface Spot { x: number; z: number; y: number; turn: number; size: number; variant: number }
 
-function scatter(count: number, seed: number, inner: number, outer: number, keep: (x: number, z: number, i: number) => boolean, size: (i: number) => number, variants = 1): Spot[] {
+function scatter(ground: (x: number, z: number) => number, count: number, seed: number, inner: number, outer: number, keep: (x: number, z: number, i: number) => boolean, size: (i: number) => number, variants = 1): Spot[] {
   const spots: Spot[] = []
   for (let i = 0; spots.length < count && i < count * 8; i++) {
     const a = hollowkingHash(i, seed) * Math.PI * 2, r = Math.sqrt(inner * inner + hollowkingHash(i, seed + 1) * (outer * outer - inner * inner))
     const x = Math.sin(a) * r, z = Math.cos(a) * r
     if (!keep(x, z, i)) continue
-    spots.push({ x, z, y: blackbloomGroundHeight(x, z), turn: hollowkingHash(i, seed + 2) * Math.PI * 2, size: size(i), variant: Math.floor(hollowkingHash(i, seed + 3) * variants) })
+    spots.push({ x, z, y: ground(x, z), turn: hollowkingHash(i, seed + 2) * Math.PI * 2, size: size(i), variant: Math.floor(hollowkingHash(i, seed + 3) * variants) })
   }
   return spots
 }
@@ -53,7 +80,7 @@ export class BlackbloomForest {
   readonly treeSpots: Spot[] = []
   private quality: Cinema2RenderQualityLevel | null = null
 
-  constructor(private readonly library: Cinema2ThreeLibrary, parent: Three.Object3D, private readonly surfaces: BlackbloomForestMaterials) {
+  constructor(private readonly library: Cinema2ThreeLibrary, parent: Three.Object3D, private readonly surfaces: BlackbloomForestMaterials, private readonly layout: BlackbloomForestLayout = BLACKBLOOM_LAYOUT) {
     const T = library.THREE
     this.root = new T.Group(); this.root.name = 'blackbloom-forest'
     parent.add(this.root)
@@ -119,7 +146,7 @@ export class BlackbloomForest {
     const color: number[] = []
     for (let i = 0; i < position.count; i++) {
       const x = position.getX(i), z = position.getZ(i), r = Math.hypot(x, z)
-      position.setY(i, blackbloomGroundHeight(x, z))
+      position.setY(i, this.layout.ground(x, z))
       uv.setXY(i, x / 6, -z / 6)
       const moss = hollowkingEase((hollowkingNoise(x * 0.3 + 12, z * 0.3 + 3) - 0.42) * 3.2)
       // Churned, stained earth where the stem goes in.
@@ -163,11 +190,12 @@ export class BlackbloomForest {
   private buildTrees() {
     const T = this.library.THREE
     const variants = Array.from({ length: 5 }, (_, v) => this.tree(v))
-    // Kept off every camera's line, with the sky left open behind the mouth so the petals cut out against the haze.
-    const open = (x: number, z: number) => blackbloomSightClearance(x, z) > (z > 0 ? 7 : 4.5) && !(z < 0 && Math.abs(x) < 7.5 && Math.hypot(x, z) < 27)
-    const spots = scatter(128, 721, 10.5, 62, open, i => 0.7 + hollowkingHash(i, 725) * 0.75, variants.length)
+    // Kept off every camera's line.
+    const { views, ground, open: unblocked } = this.layout
+    const open = (x: number, z: number) => woodlandSightClearance(views, x, z) > (z > 0 ? 7 : 4.5) && unblocked(x, z)
+    const spots = scatter(ground, 128, 721, 10.5, 62, open, i => 0.7 + hollowkingHash(i, 725) * 0.75, variants.length)
     // Great dark trunks that frame the establishing shot, as in the reference.
-    for (const [x, z, turn, size, variant] of [[-9.6, 4.2, 0.9, 1.2, 1], [10.4, 0.6, 3.9, 1.15, 3], [-13.5, -6, 2.1, 1.1, 0]] as const) spots.unshift({ x, z, y: blackbloomGroundHeight(x, z), turn, size, variant })
+    for (const [x, z, turn, size, variant] of this.layout.frames) spots.unshift({ x, z, y: ground(x, z), turn, size, variant })
     this.treeSpots.push(...spots)
     variants.forEach((variant, v) => this.instances(variant.geometry, this.surfaces.bark, spots.filter(s => s.variant === v), { shadow: true }))
 
@@ -188,7 +216,7 @@ export class BlackbloomForest {
         const c = Math.cos(tree.turn), s = Math.sin(tree.turn)
         const x = tree.x + (at.x * c + at.z * s) * tree.size + Math.sin(a) * out, z = tree.z + (-at.x * s + at.z * c) * tree.size + Math.cos(a) * out
         const y = tree.y + at.y * tree.size + (hollowkingHash(i, 734) - 0.35) * 2
-        if (y < 7.5 || blackbloomSightClearance(x, z) < 2.5 || Math.hypot(x, z) < 9) continue
+        if (y < 7.5 || woodlandSightClearance(views, x, z) < 2.5 || Math.hypot(x, z) < 9) continue
         leaves.push({ x, z, y, turn: a, size: 0.45 + hollowkingHash(i, 735) * 0.85, variant: 0 })
       }
     })
@@ -208,8 +236,13 @@ export class BlackbloomForest {
     return geometry
   }
 
+  /** True where no camera sits on top of the spot. */
+  private clearOfLens(x: number, z: number, by = 4) {
+    return this.layout.views.every(view => Math.hypot(x - view[0], z - view[2]) > by)
+  }
+
   private buildUndergrowth() {
-    const T = this.library.THREE
+    const T = this.library.THREE, { ground, clear, views } = this.layout
     // Arching fronds with real leaflets, dark green bruising to plum.
     const fern = this.blades(tri => {
       for (let f = 0; f < 7; f++) {
@@ -229,8 +262,8 @@ export class BlackbloomForest {
         tri([x - sx, 0, z - sz], [x + sx, 0, z + sz], [x + Math.sin(a) * lean, h, z + Math.cos(a) * lean], [0.12, 0.23, 0.15])
       }
     })
-    this.instances(fern, this.growth, scatter(460, 761, 6.5, 32, (x, z, i) => clearOfLens(x, z) && (hollowkingNoise(x * 0.3 + 4, z * 0.3) > 0.44 || hollowkingHash(i, 762) > 0.82), i => 0.55 + hollowkingHash(i, 763) * 0.95), { tilt: 0.2 })
-    this.instances(tuft, this.growth, scatter(3400, 771, 3.2, 32, (x, z) => hollowkingNoise(x * 0.42 + 5, z * 0.42) > 0.4, i => 0.6 + hollowkingHash(i, 773) * 1.1), { tilt: 0.3 })
+    this.instances(fern, this.growth, scatter(ground, 460, 761, 6.5, 32, (x, z, i) => clear(x, z) && this.clearOfLens(x, z) && (hollowkingNoise(x * 0.3 + 4, z * 0.3) > 0.44 || hollowkingHash(i, 762) > 0.82), i => 0.55 + hollowkingHash(i, 763) * 0.95), { tilt: 0.2 })
+    this.instances(tuft, this.growth, scatter(ground, 3400, 771, 3.2, 32, (x, z) => clear(x, z) && hollowkingNoise(x * 0.42 + 5, z * 0.42) > 0.4, i => 0.6 + hollowkingHash(i, 773) * 1.1), { tilt: 0.3 })
 
     // Hooked brambles coiling out of the floor.
     const bramble = hollowkingMerge(T, Array.from({ length: 4 }, (_, k) => {
@@ -245,21 +278,21 @@ export class BlackbloomForest {
       }
       return hollowkingMerge(T, parts)
     }))
-    this.instances(bramble, this.surfaces.bark, scatter(48, 783, 6.5, 24, (x, z) => blackbloomSightClearance(x, z) > 2.2 && clearOfLens(x, z, 5), i => 0.6 + hollowkingHash(i, 784) * 0.8), { shadow: true, fixed: true })
+    this.instances(bramble, this.surfaces.bark, scatter(ground, 48, 783, 6.5, 24, (x, z) => clear(x, z) && woodlandSightClearance(views, x, z) > 2.2 && this.clearOfLens(x, z, 5), i => 0.6 + hollowkingHash(i, 784) * 0.8), { shadow: true, fixed: true })
 
     // Dead leaves on the floor.
     const litter = new T.PlaneGeometry(0.22, 0.12); litter.rotateX(-Math.PI / 2)
     litter.setAttribute('color', new T.Float32BufferAttribute(new Array(litter.getAttribute('position').count * 3).fill(1), 3))
     const dead = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.9, metalness: 0 }); this.owned.push(dead)
-    this.instances(litter, dead, scatter(1600, 791, 2.2, 23, () => true, i => 0.6 + hollowkingHash(i, 792) * 1.2), {
+    this.instances(litter, dead, scatter(ground, 1600, 791, 2.2, 23, (x, z) => clear(x, z), i => 0.6 + hollowkingHash(i, 792) * 1.2), {
       lift: () => 0.035, tilt: 0.45, tint: i => { const k = 0.25 + hollowkingHash(i, 793) * 0.75; return [0.22 * k, 0.09 * k, 0.11 * k] },
     })
   }
 
   private buildRocks() {
-    const T = this.library.THREE
+    const T = this.library.THREE, { ground, clear, views } = this.layout
     const rock = hollowkingKnot(T, 0.55, 801, 2, 1, 1.4)
-    this.instances(rock, this.surfaces.soil, scatter(80, 802, 5.2, 27, (x, z) => (blackbloomSightClearance(x, z) > 1.5 || Math.hypot(x, z) < 9) && clearOfLens(x, z), i => 0.3 + hollowkingHash(i, 803) ** 2 * 1.6), {
+    this.instances(rock, this.surfaces.soil, scatter(ground, 80, 802, 5.2, 27, (x, z) => clear(x, z) && (woodlandSightClearance(views, x, z) > 1.5 || Math.hypot(x, z) < 9) && this.clearOfLens(x, z), i => 0.3 + hollowkingHash(i, 803) ** 2 * 1.6), {
       shadow: true, tilt: 0.6, squash: (_, i) => [1 + hollowkingHash(i, 804) * 0.5, 0.55, 1], lift: s => -0.05 * s.size,
       tint: i => { const k = 0.55 + hollowkingHash(i, 805) * 0.55; return [0.45 * k, 0.72 * k, 0.55 * k] },
     })
@@ -276,7 +309,7 @@ export class BlackbloomForest {
       for (const [part, tone] of [[stalk, 0.2], [cap, 1]] as const) part.setAttribute('color', new T.Float32BufferAttribute(new Array(part.getAttribute('position').count * 3).fill(tone), 3))
       return hollowkingMerge(T, [stalk, cap])
     }))
-    this.instances(cluster, this.glowcap, scatter(54, 813, 2.6, 17, (x, z) => hollowkingNoise(x * 0.5 + 8, z * 0.5 + 2) > 0.45 && clearOfLens(x, z, 5), i => 0.7 + hollowkingHash(i, 814) * 1.1), { tilt: 0.2 })
+    this.instances(cluster, this.glowcap, scatter(this.layout.ground, this.layout.caps, 813, 2.6, 17, (x, z) => this.layout.clear(x, z) && hollowkingNoise(x * 0.5 + 8, z * 0.5 + 2) > 0.45 && this.clearOfLens(x, z, 5), i => 0.7 + hollowkingHash(i, 814) * 1.1), { tilt: 0.2 })
   }
 
   apply(time: number, wind: number, push: number, glow: number, quality: Cinema2RenderQualityLevel, moss: Three.Color, venom: Three.Color) {
