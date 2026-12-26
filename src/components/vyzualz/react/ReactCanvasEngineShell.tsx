@@ -2428,8 +2428,19 @@ export function CanvasEngineSurface({
     return () => onCanvasReady?.(null)
   }, [directImageOwnerPending, cutbankActive, onCanvasReady, orchestrationRenderable, outputAvailable, shiftgridDirectActive])
 
+  // The frame-rate sample outlives the loop below, which restarts on any media, setting or transport change. Reporting 0
+  // on every restart blanked the header's RENDER reading and made it flicker between a number and a dash.
+  const fpsSampleRef = useRef({ frames: 0, since: 0 })
+
   useEffect(() => {
-    if (directImageOwnerPending || orchestrationRenderable || fragmentCollageActive || cutbankActive || shiftgridDirectActive) return
+    if (directImageOwnerPending || orchestrationRenderable || fragmentCollageActive || cutbankActive || shiftgridDirectActive) {
+      // Another renderer has taken over. Say so once; it reports its own rate from here.
+      if (fpsSampleRef.current.since) {
+        fpsSampleRef.current = { frames: 0, since: 0 }
+        onLiveFps?.(0)
+      }
+      return
+    }
     const captureCanvas = outputCaptureCanvasRef.current
     const effectsCanvas = sourceEffectsCanvasRef.current
     if (!captureCanvas || !effectsCanvas) return
@@ -2446,8 +2457,8 @@ export function CanvasEngineSurface({
     let frameId = 0
     let previousBass = 0
     let heldBeat = 0
-    let fpsFrames = 0
-    let fpsLastAt = typeof performance !== 'undefined' ? performance.now() : Date.now()
+    const fpsSample = fpsSampleRef.current
+    fpsSample.since ||= typeof performance !== 'undefined' ? performance.now() : Date.now()
 
     const drawSource = () => {
       const liveSettings = liveSettingsRef.current
@@ -2647,11 +2658,11 @@ export function CanvasEngineSurface({
     const tick = () => {
       drawSource()
       const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now()
-      fpsFrames += 1
-      if (nowMs - fpsLastAt >= 1000) {
-        onLiveFps?.(Math.round((fpsFrames * 1000) / Math.max(1, nowMs - fpsLastAt)))
-        fpsFrames = 0
-        fpsLastAt = nowMs
+      fpsSample.frames += 1
+      if (nowMs - fpsSample.since >= 1000) {
+        onLiveFps?.(Math.round((fpsSample.frames * 1000) / Math.max(1, nowMs - fpsSample.since)))
+        fpsSample.frames = 0
+        fpsSample.since = nowMs
       }
       frameId = window.requestAnimationFrame(tick)
     }
@@ -2659,7 +2670,6 @@ export function CanvasEngineSurface({
     tick()
     return () => {
       window.cancelAnimationFrame(frameId)
-      onLiveFps?.(0)
     }
   }, [dataBleedActive, phaseDragActive, cellularActive, terminalActive, morphActive, contourActive, inlayActive, strataActive, erodeActive, riftActive, membraneActive, inflateActive, singularityActive, fluidityActive, divinityActive, vhsActive, infiniFormActive, directImageSelected, directImageOwnerPending, directImageSourceReady, directImageActive, directImageReconstructed, activeItem, analyser, canvasPresetSettings, effectPassActive, effectiveBackgroundMode, cutbankActive, fragmentCollageActive, isPaused, isPlaying, laserImageFxActive, liveInputAnalysisOnly, onLiveFps, orchestrationRenderable, particleReconstructionActive, particleSourceRef, reactivityActive, shiftgridDirectActive])
 
