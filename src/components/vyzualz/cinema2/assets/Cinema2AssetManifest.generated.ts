@@ -1663,6 +1663,86 @@ export const CINEMA2_ASSET_RECORDS = [
     }
   },
   {
+    "id": "cinema2-hollowking-bark-color",
+    "kind": "texture",
+    "layout": "color",
+    "license": "CC0",
+    "attribution": null,
+    "files": {
+      "high": {
+        "url": "/cinema2/textures/hollowking-bark-color.webp",
+        "bytes": 138064,
+        "width": 1024,
+        "height": 1024
+      }
+    },
+    "gpuBytes": {
+      "high": 5592405,
+      "medium": 5592405,
+      "low": 5592405
+    }
+  },
+  {
+    "id": "cinema2-hollowking-bark-normal",
+    "kind": "texture",
+    "layout": "color",
+    "license": "CC0",
+    "attribution": null,
+    "files": {
+      "high": {
+        "url": "/cinema2/textures/hollowking-bark-normal.webp",
+        "bytes": 508064,
+        "width": 1024,
+        "height": 1024
+      }
+    },
+    "gpuBytes": {
+      "high": 5592405,
+      "medium": 5592405,
+      "low": 5592405
+    }
+  },
+  {
+    "id": "cinema2-hollowking-soil-color",
+    "kind": "texture",
+    "layout": "color",
+    "license": "CC0",
+    "attribution": null,
+    "files": {
+      "high": {
+        "url": "/cinema2/textures/hollowking-soil-color.webp",
+        "bytes": 134098,
+        "width": 768,
+        "height": 768
+      }
+    },
+    "gpuBytes": {
+      "high": 3145728,
+      "medium": 3145728,
+      "low": 3145728
+    }
+  },
+  {
+    "id": "cinema2-hollowking-soil-normal",
+    "kind": "texture",
+    "layout": "color",
+    "license": "CC0",
+    "attribution": null,
+    "files": {
+      "high": {
+        "url": "/cinema2/textures/hollowking-soil-normal.webp",
+        "bytes": 238008,
+        "width": 768,
+        "height": 768
+      }
+    },
+    "gpuBytes": {
+      "high": 3145728,
+      "medium": 3145728,
+      "low": 3145728
+    }
+  },
+  {
     "id": "cinema2-interface",
     "kind": "model",
     "compression": "none",

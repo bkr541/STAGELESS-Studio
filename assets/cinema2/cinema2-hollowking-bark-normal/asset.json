@@ -1,0 +1,10 @@
+{
+  "id": "cinema2-hollowking-bark-normal",
+  "kind": "texture",
+  "layout": "color",
+  "license": "CC0",
+  "origin": "https://polyhaven.com/a/bark_willow (Poly Haven \"Bark Willow\", CC0; OpenGL normal map, 1K, converted to WebP)",
+  "files": {
+    "high": "public/cinema2/textures/hollowking-bark-normal.webp"
+  }
+}

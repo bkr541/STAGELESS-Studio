@@ -1,0 +1,10 @@
+{
+  "id": "cinema2-hollowking-soil-color",
+  "kind": "texture",
+  "layout": "color",
+  "license": "CC0",
+  "origin": "https://polyhaven.com/a/forrest_ground_01 (Poly Haven \"Forrest Ground 01\", CC0; diffuse map, resized to 768 px and converted to WebP)",
+  "files": {
+    "high": "public/cinema2/textures/hollowking-soil-color.webp"
+  }
+}

@@ -527,6 +527,34 @@
       "origin": "User-supplied Downloads/haumea_dwarf_planet.glb, retained unchanged. Runtime SHA-256 bc2549ace9865f6d9b78b32980a008bb604ce2f43d413c6675923f84dad13090; 4,385,648 bytes. Same full-fidelity GLB at every quality tier."
     },
     {
+      "id": "cinema2-hollowking-bark-color",
+      "kind": "texture",
+      "license": "CC0",
+      "attribution": null,
+      "origin": "https://polyhaven.com/a/bark_willow (Poly Haven \"Bark Willow\", CC0; diffuse map, 1K, converted to WebP)"
+    },
+    {
+      "id": "cinema2-hollowking-bark-normal",
+      "kind": "texture",
+      "license": "CC0",
+      "attribution": null,
+      "origin": "https://polyhaven.com/a/bark_willow (Poly Haven \"Bark Willow\", CC0; OpenGL normal map, 1K, converted to WebP)"
+    },
+    {
+      "id": "cinema2-hollowking-soil-color",
+      "kind": "texture",
+      "license": "CC0",
+      "attribution": null,
+      "origin": "https://polyhaven.com/a/forrest_ground_01 (Poly Haven \"Forrest Ground 01\", CC0; diffuse map, resized to 768 px and converted to WebP)"
+    },
+    {
+      "id": "cinema2-hollowking-soil-normal",
+      "kind": "texture",
+      "license": "CC0",
+      "attribution": null,
+      "origin": "https://polyhaven.com/a/forrest_ground_01 (Poly Haven \"Forrest Ground 01\", CC0; OpenGL normal map, resized to 768 px and converted to WebP)"
+    },
+    {
       "id": "cinema2-interface",
       "kind": "model",
       "license": "CC-BY-4.0",

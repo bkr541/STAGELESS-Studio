@@ -20,6 +20,7 @@ import { cinema2TypefaultNativeModuleDefinition } from './Cinema2TypefaultNative
 import { cinema2TypepopNativeModuleDefinition } from './Cinema2TypepopNativeModule'
 import { cinema2ShardsNativeModuleDefinition } from './Cinema2ShardsNativeModule'
 import { cinema2RawrNativeModuleDefinition } from './Cinema2RawrNativeModule'
+import { cinema2HollowkingNativeModuleDefinition } from './Cinema2HollowkingNativeModule'
 import { cinema2AfterstreetNativeModuleDefinition } from './Cinema2AfterstreetNativeModule'
 import { cinema2PopNativeModuleDefinition } from './Cinema2PopNativeModule'
 import { cinema2SubstationNativeModuleDefinition } from './Cinema2SubstationNativeModule'
@@ -504,3 +505,6 @@ if (!deadlockRegistration.ok) throw new Error('Cinema DEADLOCK module registrati
 
 const metropolisRegistration = cinema2NativeModuleRegistry.register(cinema2MetropolisNativeModuleDefinition)
 if (!metropolisRegistration.ok) throw new Error('Cinema METROPOLIS module registration failed.')
+
+const hollowkingRegistration = cinema2NativeModuleRegistry.register(cinema2HollowkingNativeModuleDefinition)
+if (!hollowkingRegistration.ok) throw new Error('Cinema HOLLOWKING module registration failed.')
