@@ -820,27 +820,23 @@
 /* Bulk-select circle (Media Manager), top-right. */
 .vz-media-card--sheet .vz-media-select-toggle { top: 3px; right: 3px; width: 14px; height: 14px; border-width: 1px; }
 
-/* Transparent background: a round mark just right of the type icon, lapping over its edge. */
+/* Transparent background: drawn like the type icon, just to its right: the same backdrop, size and white mark, no ring. */
 .vz-media-alpha-badge {
   position: absolute;
   z-index: 2;
-  width: 16px;
-  height: 16px;
-  border: 1px solid rgba(232, 244, 248, 0.45);
+  box-sizing: border-box;
   border-radius: 50%;
-  background: rgba(4, 8, 12, 0.8);
 }
 .vz-media-alpha-badge::after {
   content: '';
   position: absolute;
   inset: 2px;
-  background: #e8f4f8;
+  background: #fff;
   -webkit-mask: url('../assets/media/transparent-background.svg') center / contain no-repeat;
   mask: url('../assets/media/transparent-background.svg') center / contain no-repeat;
 }
-.vz-media-card--sheet .vz-media-alpha-badge { top: 4px; left: 20px; box-sizing: border-box; }
-.vz-media-row-thumb .vz-media-alpha-badge { top: 9px; left: 16px; box-sizing: border-box; width: 12px; height: 12px; }
-.vz-media-row-thumb .vz-media-alpha-badge::after { inset: 1px; }
+.vz-media-card--sheet .vz-media-alpha-badge { top: 3px; left: 22px; width: 18px; height: 18px; background: rgba(4, 8, 12, 0.74); }
+.vz-media-row-thumb .vz-media-alpha-badge { top: 8px; left: 18px; width: 16px; height: 16px; background: var(--vz-media-tone); }
 /* A worded warning (sync, local, derivative) takes the icon's place; the mark sits under it so the words stay readable. */
 .vz-media-card--sheet .vz-media-type-badge:not(.vz-media-type-badge--icon) + .vz-media-alpha-badge { top: 18px; left: 3px; }
 

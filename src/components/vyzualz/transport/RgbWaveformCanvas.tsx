@@ -286,9 +286,9 @@ export function RgbWaveformCanvas({
       ctx.shadowBlur = 5
       if (cueMarkerLinesVisible) ctx.fillRect(mx - 1, 0, 2, cssH)
       ctx.beginPath()
-      ctx.moveTo(mx - 6, 0)
-      ctx.lineTo(mx + 6, 0)
-      ctx.lineTo(mx, 8)
+      ctx.moveTo(mx - 5, 0)
+      ctx.lineTo(mx + 5, 0)
+      ctx.lineTo(mx, 7)
       ctx.closePath()
       ctx.fill()
       ctx.restore()

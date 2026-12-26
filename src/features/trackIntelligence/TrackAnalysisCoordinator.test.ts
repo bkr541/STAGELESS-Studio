@@ -107,6 +107,29 @@ describe('independent decoded sidecar handoff', () => {
   })
 })
 
+describe('a track queued again with different analysis input', () => {
+  it('drops the running analysis and commits only the new one', async () => {
+    const finish: Array<(analysis: TrackIntelligenceAnalysis) => void> = []
+    const analyze = vi.fn(() => new Promise<TrackIntelligenceAnalysis>(resolve => { finish.push(resolve) }))
+    const { coordinator, cbs, deps } = makeCoordinator({ analyze })
+    const track = makeTrack()
+    coordinator.enqueue(track, 'high')
+    await vi.waitFor(() => expect(analyze).toHaveBeenCalledTimes(1))
+
+    // Rekordbox data arrives while the first analysis is still running.
+    const seed = { source: 'rekordbox_usb' as const, bpm: 140 }
+    coordinator.enqueue({ ...track, importedAnalysisSeed: seed, analysisRuntime: { ...track.analysisRuntime, analysisKey: 'with-rekordbox' } }, 'high')
+    finish[0]!(makeAnalysis(100))
+    await vi.waitFor(() => expect(analyze).toHaveBeenCalledTimes(2))
+    finish[1]!(makeAnalysis(140))
+
+    await vi.waitFor(() => expect(cbs.onRuntimeUpdate).toHaveBeenCalledWith('track-1', expect.objectContaining({ status: 'complete' })))
+    expect(cbs.onRuntimeUpdate).not.toHaveBeenCalledWith('track-1', expect.objectContaining({ analysis: expect.objectContaining({ bpm: 100 }) }))
+    expect(deps.saveCachedAnalysis).toHaveBeenCalledTimes(1)
+    expect(deps.saveCachedAnalysis).toHaveBeenCalledWith('with-rekordbox', expect.objectContaining({ bpm: 140 }))
+  })
+})
+
 describe('computeAnalysisKey', () => {
   it('strips signing token from remote url, no other params', () => {
     const track = makeTrack({ sourceKind: 'remote', url: 'https://cdn.example.com/song.mp3?token=xyz' })

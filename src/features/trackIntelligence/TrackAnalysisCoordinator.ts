@@ -194,6 +194,8 @@ export class TrackAnalysisCoordinator {
   private running          = 0
   private generation       = 0
   private cancelledIds     = new Set<string>()
+  /** The analysis each track was last queued for: a job for any other is out of date. */
+  private latestKeys       = new Map<string, string>()
   private bufferCache:     LRUCache<string, AudioBuffer>
   private maxConcurrent:   number
   private abortControllers = new Map<string, AbortController>()
@@ -234,6 +236,7 @@ export class TrackAnalysisCoordinator {
       analysisSeed: track.importedAnalysisSeed,
     }
 
+    this.supersede(job)
     if (priority === 'high') {
       this.queue.unshift(job)
     } else {
@@ -267,6 +270,7 @@ export class TrackAnalysisCoordinator {
       analysisSeed:          track.importedAnalysisSeed,
     }
 
+    this.supersede(job)
     this.queue.unshift(job)
     this.pump()
   }
@@ -281,6 +285,7 @@ export class TrackAnalysisCoordinator {
     this.generation++
     this.queue = []
     this.cancelledIds.clear()
+    this.latestKeys.clear()
     for (const ac of this.abortControllers.values()) ac.abort()
     this.abortControllers.clear()
   }
@@ -327,10 +332,22 @@ export class TrackAnalysisCoordinator {
     }
   }
 
-  private async runJob(job: AnalysisJob): Promise<void> {
-    const { trackId, analysisKey, generation } = job
+  /**
+   * A track queued for a different analysis (its Rekordbox grid or PSSI arrived) makes a job still running for the old one
+   * out of date: stop it, so it cannot finish later and be committed.
+   */
+  private supersede(job: AnalysisJob): void {
+    const previous = this.latestKeys.get(job.trackId)
+    this.latestKeys.set(job.trackId, job.analysisKey)
+    if (previous === undefined || previous === job.analysisKey) return
+    this.abortControllers.get(job.trackId)?.abort()
+    this.abortControllers.delete(job.trackId)
+  }
 
-    if (this.isStale(trackId, generation)) return
+  private async runJob(job: AnalysisJob): Promise<void> {
+    const { trackId, analysisKey } = job
+
+    if (this.isStale(job)) return
 
     // ── 1. Check persistent analysis cache (skipped when reanalyzing) ────────
     if (!job.bypassPersistentCache) {
@@ -341,7 +358,7 @@ export class TrackAnalysisCoordinator {
         console.warn(`[TrackAnalysis] cache load failed — key=${analysisKey} trackId=${trackId}:`, err)
       }
       if (cached && isUsableTrackAnalysis(cached) && isCurrentAnalysisVersion(cached.analysisVersion)) {
-        if (this.isStale(trackId, generation)) return
+        if (this.isStale(job)) return
 
         // Decode and cache the buffer so AudioEngine/Peaks can initialize.
         // Full analysis is skipped — the cached result is used as-is.
@@ -363,11 +380,11 @@ export class TrackAnalysisCoordinator {
             }
             this.bufferCache.set(trackId, buffer)
           }
-          if (!this.isStale(trackId, generation)) {
+          if (!this.isStale(job)) {
             this.callbacks.onDurationUpdate(trackId, buffer.duration)
           }
         } catch (err) {
-          if (this.isStale(trackId, generation)) return
+          if (this.isStale(job)) return
           if (err instanceof Error && err.name === 'AbortError') return
           // Non-fatal: cached analysis is still valid even if buffer decode fails.
           console.warn(
@@ -375,13 +392,13 @@ export class TrackAnalysisCoordinator {
           )
         }
 
-        if (this.isStale(trackId, generation)) return
+        if (this.isStale(job)) return
         try {
           await this.deps.saveCompletedTrackAnalysis?.(trackId, cached)
         } catch (err) {
           console.warn(`[TrackAnalysis] cached analysis persistence failed — trackId=${trackId}:`, err)
         }
-        if (this.isStale(trackId, generation)) return
+        if (this.isStale(job)) return
         this.callbacks.onRuntimeUpdate(trackId, {
           status:          'complete',
           analysis:        cached,
@@ -393,7 +410,7 @@ export class TrackAnalysisCoordinator {
         if (this.callbacks.isActiveTrack(trackId)) {
           this.callbacks.onApplyToEngine(cached, trackId)
         }
-        if (!this.isStale(trackId, generation)) this.notifyDecodedReady(trackId, analysisKey, cached)
+        if (!this.isStale(job)) this.notifyDecodedReady(trackId, analysisKey, cached)
         return
       }
     }
@@ -426,7 +443,7 @@ export class TrackAnalysisCoordinator {
         this.bufferCache.set(trackId, buffer)
       }
     } catch (err) {
-      if (this.isStale(trackId, generation)) return
+      if (this.isStale(job)) return
       // AbortError means the job was cancelled — do not report as failure
       if (err instanceof Error && err.name === 'AbortError') return
       const msg = err instanceof Error ? err.message : String(err)
@@ -439,7 +456,7 @@ export class TrackAnalysisCoordinator {
       return
     }
 
-    if (this.isStale(trackId, generation)) return
+    if (this.isStale(job)) return
 
     this.callbacks.onDurationUpdate(trackId, buffer.duration)
 
@@ -455,7 +472,7 @@ export class TrackAnalysisCoordinator {
     this.abortControllers.set(trackId, analysisController)
     try {
       analysis = await this.deps.analyze(buffer, job.analysisSeed, progress => {
-        if (this.isStale(trackId, generation)) return
+        if (this.isStale(job)) return
         this.callbacks.onRuntimeUpdate(trackId, {
           status: 'analyzing',
           analysisStage: progress.stage,
@@ -463,7 +480,7 @@ export class TrackAnalysisCoordinator {
         })
       }, analysisController.signal)
     } catch (err) {
-      if (this.isStale(trackId, generation)) return
+      if (this.isStale(job)) return
       if (err instanceof Error && err.name === 'AbortError') return
       const msg = err instanceof Error ? err.message : String(err)
       analysisLog.warn('track analysis failed', { ...describeTrackForLog({ id: trackId, name: job.sourceFile?.name, sourceFile: job.sourceFile, url: job.url }), reason: msg })
@@ -480,7 +497,7 @@ export class TrackAnalysisCoordinator {
     }
 
     // ── 4. Final stale check then commit ────────────────────────────────────
-    if (this.isStale(trackId, generation)) return
+    if (this.isStale(job)) return
 
     try {
       this.deps.saveCachedAnalysis(analysisKey, analysis)
@@ -493,7 +510,7 @@ export class TrackAnalysisCoordinator {
     } catch (err) {
       console.warn(`[TrackAnalysis] persisted analysis save failed — trackId=${trackId}:`, err)
     }
-    if (this.isStale(trackId, generation)) return
+    if (this.isStale(job)) return
 
     this.callbacks.onRuntimeUpdate(trackId, {
       status:          'complete',
@@ -507,7 +524,7 @@ export class TrackAnalysisCoordinator {
     if (this.callbacks.isActiveTrack(trackId)) {
       this.callbacks.onApplyToEngine(analysis, trackId)
     }
-    if (!this.isStale(trackId, generation)) this.notifyDecodedReady(trackId, analysisKey, analysis)
+    if (!this.isStale(job)) this.notifyDecodedReady(trackId, analysisKey, analysis)
   }
 
   private notifyDecodedReady(trackId: string, analysisKey: string, analysis: TrackIntelligenceAnalysis): void {
@@ -516,7 +533,7 @@ export class TrackAnalysisCoordinator {
     try { this.callbacks.onDecodedAnalysisReady?.(trackId, analysisKey, buffer, analysis) } catch { /* A sidecar must not fail base analysis. */ }
   }
 
-  private isStale(trackId: string, generation: number): boolean {
-    return generation !== this.generation || this.cancelledIds.has(trackId)
+  private isStale({ trackId, generation, analysisKey }: AnalysisJob): boolean {
+    return generation !== this.generation || this.cancelledIds.has(trackId) || this.latestKeys.get(trackId) !== analysisKey
   }
 }

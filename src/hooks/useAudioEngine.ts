@@ -1597,8 +1597,16 @@ export function useAudioEngine(): AudioEngine {
       currentIndexPreserved: currentIndexRef.current === previousCurrentIndex,
       activeTrack: index === previousCurrentIndex,
     })
+    // The analyzer reads the Rekordbox grid and PSSI, so an analysis made (or still running) without them is out of date.
+    // A BPM the user set by hand stays: analyzing again would replace the grid built on it.
+    const analysisInputChanged = computeImportedGridRevision(previousTrack.importedAnalysisSeed)
+      !== computeImportedGridRevision(hydratedTrack.importedAnalysisSeed)
+    if (analysisInputChanged && hydratedTrack.analysisRuntime.bpmOverride == null) {
+      updateTrackRuntime(trackId, { status: 'queued', error: null })
+      coordinatorRef.current?.enqueue(hydratedTrack, index === previousCurrentIndex ? 'high' : 'normal')
+    }
     return true
-  }, [])
+  }, [updateTrackRuntime])
 
   const addPreparedTracks = useCallback((inputs: PreparedTrackInput[], options: AudioSourceMutationOptions = {}) => {
     if (!requestAudioSourceMutation(options)) return

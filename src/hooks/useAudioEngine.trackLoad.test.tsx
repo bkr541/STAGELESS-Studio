@@ -14,6 +14,8 @@ import {
   SHOW_MANAGER_AUDIO_SOURCE_LOCK_MESSAGE,
 } from '../audio/audioSourcePolicy'
 
+const enqueuedTracks = vi.hoisted(() => [] as Track[])
+
 vi.mock('../features/trackIntelligence/TrackAnalysisCoordinator', async () => {
   const actual = await vi.importActual<typeof import('../features/trackIntelligence/TrackAnalysisCoordinator')>(
     '../features/trackIntelligence/TrackAnalysisCoordinator',
@@ -30,6 +32,7 @@ vi.mock('../features/trackIntelligence/TrackAnalysisCoordinator', async () => {
     ) {}
 
     enqueue(track: Track): void {
+      enqueuedTracks.push(track)
       // Mirrors the real coordinator's first same-tick status publication.
       this.callbacks.onRuntimeUpdate(track.id, {
         status: 'decoding',
@@ -457,9 +460,16 @@ describe('useAudioEngine track loading', () => {
     }
 
     let hydrated = false
+    enqueuedTracks.length = 0
     act(() => {
       hydrated = engine?.hydrateTrackMetadata(loaded.id, imported) ?? false
     })
+
+    // The track is analyzed again with the Rekordbox data, and only when that data changes.
+    expect(enqueuedTracks).toHaveLength(1)
+    expect(enqueuedTracks[0]?.importedAnalysisSeed).toEqual(imported.analysisSeed)
+    act(() => { engine?.hydrateTrackMetadata(loaded.id, imported) })
+    expect(enqueuedTracks).toHaveLength(1)
 
     const current = engine?.tracks[0]
     expect(hydrated).toBe(true)
