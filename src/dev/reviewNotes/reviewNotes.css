@@ -7,6 +7,8 @@
   color: var(--color-text-on-primary, #081014); font: 700 10px/16px var(--type-tab-family, monospace); text-align: center; }
 .rn-panel { position: fixed; z-index: 10000; max-height: calc(100vh - 80px); overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; box-sizing: border-box;
   background: var(--color-panel, #0b1012); border: 1px solid var(--color-border, rgba(154, 178, 188, 0.26)); border-radius: 10px; box-shadow: 0 12px 36px rgba(0, 0, 0, .5); color: var(--color-text, #e8eef0); }
+/* The panel scrolls when it is too tall; its rows keep their height (a row that clips its own overflow would otherwise be squashed flat). */
+.rn-panel > * { flex-shrink: 0; }
 .rn-head { display: flex; align-items: center; justify-content: space-between; }
 .rn-title { font: var(--type-window-heading, 700 12px/1.2 sans-serif); letter-spacing: var(--type-window-heading-tracking, 0.15em); text-transform: uppercase; color: var(--color-text-strong, #fff); }
 .rn-icon { background: none; border: 0; color: var(--color-text-muted, #9aa); font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 6px; }
