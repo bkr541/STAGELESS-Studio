@@ -1,93 +1,88 @@
-import { useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AppIcon } from '../../components/shared/icons/AppIcon'
-import { Collapsible } from '../../components/vyzualz/react/ReactControlRows'
 import { DreamVizTextInput } from '../../components/vyzualz/react/controls/DreamVizTextInput'
 import { IconChipButton } from '../../components/vyzualz/react/controls/IconChipButton'
 import { SettingsActionRow } from '../../components/vyzualz/settings/SettingsActionRow'
-import { DEFAULT_SECTION_TYPES, isSectionNameTaken, normalizeSectionName, useSectionColorStore } from './sectionColors'
+import { SectionColorPicker } from './SectionColorPicker'
+import { DEFAULT_SECTION_TYPES, isSectionNameTaken, newSectionNameId, normalizeSectionName, useSectionColorStore, type NamedSectionColor } from './sectionColors'
 import { useSectionColorSync } from './sectionColorSync'
 
-/** A colour swatch with its hex value, as React's ColorRow draws them. */
-function Swatch({ id, label, color, onChange }: { id?: string; label: string; color: string; onChange: (color: string) => void }) {
-  return (
-    <>
-      <input id={id} type="color" className="rv-ctrl-color-input" aria-label={label} value={color} onChange={event => onChange(event.target.value)} />
-      <output className="rv-ctrl-color-value">{color.toUpperCase()}</output>
-    </>
-  )
-}
+const NEW_NAME_COLOR = '#ff8a3d'
 
 function DefaultSectionRow({ type, name, color: defaultColor }: (typeof DEFAULT_SECTION_TYPES)[number]) {
-  const id = useId()
   const override = useSectionColorStore(state => state.typeColors[type])
   const setTypeColor = useSectionColorStore(state => state.setTypeColor)
   const resetTypeColor = useSectionColorStore(state => state.resetTypeColor)
   return (
-    <div className="rv-ctrl-row">
-      <span className="rv-ctrl-label-cluster"><label className="rv-ctrl-label" htmlFor={id}>{name}</label></span>
-      <div className="vsm-section-color-line">
-        <Swatch id={id} label={`${name} color`} color={override ?? defaultColor} onChange={color => setTypeColor(type, color)} />
-        <IconChipButton
-          className="dv-icon-chip--icon-only"
-          icon={<AppIcon kind="undo" size={16} />}
-          onClick={() => resetTypeColor(type)}
-          disabled={!override}
-          title={`Reset ${name} to its default color`}
-          aria-label={`Reset ${name} to its default color`}
-        />
-      </div>
-      <span className="rv-ctrl-description">Default {defaultColor.toUpperCase()}</span>
+    <div className="vsm-section-color-row">
+      <DreamVizTextInput aria-label={`${name} section name`} value={name} readOnly />
+      <SectionColorPicker
+        label={`${name} color`}
+        value={override ?? defaultColor}
+        defaultColor={defaultColor}
+        onChange={color => (color === defaultColor ? resetTypeColor(type) : setTypeColor(type, color))}
+      />
     </div>
   )
 }
 
-function OwnSectionNames() {
+/**
+ * The user's own names, listed after STAGELESS's, and the button that adds one. A new row is saved as soon as it has a name
+ * that is not already listed.
+ */
+function OwnSectionRows() {
   const { names, addName, updateName, removeName } = useSectionColorStore()
-  const [draftName, setDraftName] = useState('')
-  const [draftColor, setDraftColor] = useState('#ff8a3d')
-  const draftTaken = normalizeSectionName(draftName) !== '' && isSectionNameTaken(draftName, names)
-  const canAdd = normalizeSectionName(draftName) !== '' && !draftTaken
+  const [draft, setDraft] = useState<NamedSectionColor | null>(null)
 
-  const add = () => { if (addName(draftName, draftColor)) setDraftName('') }
+  // A saved name the user emptied matches nothing: drop it on the way out.
+  useEffect(() => () => {
+    const { names: saved, removeName: remove } = useSectionColorStore.getState()
+    saved.filter(entry => !normalizeSectionName(entry.name)).forEach(entry => remove(entry.id))
+  }, [])
+
+  const rows = draft ? [...names, draft] : names
+  const duplicate = rows.some(entry => normalizeSectionName(entry.name) !== '' && isSectionNameTaken(entry.name, names, entry.id))
+
+  const change = (entry: NamedSectionColor, patch: Partial<NamedSectionColor>) => {
+    if (entry !== draft) { updateName(entry.id, patch); return }
+    const next = { ...draft, ...patch }
+    setDraft(addName(next.name, next.color, next.id) ? null : next)
+  }
 
   return (
-    <div className="vsm-section-names">
-      {names.map(entry => (
-        <div key={entry.id} className="vsm-section-color-line">
+    <>
+      {rows.map(entry => (
+        <div key={entry.id} className="vsm-section-color-row">
           <DreamVizTextInput
             aria-label="Section name"
+            placeholder="Section name"
             value={entry.name}
             maxLength={32}
-            onChange={event => updateName(entry.id, { name: event.target.value })}
+            autoFocus={entry === draft}
+            onChange={event => change(entry, { name: event.target.value })}
           />
-          <Swatch label={`${entry.name} color`} color={entry.color} onChange={color => updateName(entry.id, { color })} />
+          <SectionColorPicker label={`${entry.name || 'New section'} color`} value={entry.color} onChange={color => change(entry, { color })} />
           <IconChipButton
             className="dv-icon-chip--icon-only"
             icon={<AppIcon kind="delete" size={16} />}
-            onClick={() => removeName(entry.id)}
-            title={`Remove ${entry.name}`}
-            aria-label={`Remove ${entry.name}`}
+            onClick={() => (entry === draft ? setDraft(null) : removeName(entry.id))}
+            title={`Remove ${entry.name || 'new section name'}`}
+            aria-label={`Remove ${entry.name || 'new section name'}`}
           />
         </div>
       ))}
-      <div className="vsm-section-color-line">
-        <DreamVizTextInput
-          aria-label="New section name"
-          placeholder="Section name, e.g. Vocal"
-          value={draftName}
-          maxLength={32}
-          onChange={event => setDraftName(event.target.value)}
-          onKeyDown={event => { if (event.key === 'Enter') add() }}
-        />
-        <Swatch label="New section name color" color={draftColor} onChange={setDraftColor} />
-        <IconChipButton onClick={add} disabled={!canAdd}>Add section name</IconChipButton>
+      {/* The next cell of the list, so a new row appears where the button was. */}
+      <div className="vsm-section-color-add">
+        <IconChipButton onClick={() => setDraft({ id: newSectionNameId(), name: '', color: NEW_NAME_COLOR })} disabled={draft !== null}>
+          Add section name
+        </IconChipButton>
       </div>
-      <span className="rv-ctrl-description" role="status" aria-live="polite">
-        {draftTaken
+      <span className="rv-ctrl-description vsm-section-colors-note" role="status" aria-live="polite">
+        {duplicate
           ? 'That name is already listed.'
           : 'A section with one of these names takes its color, with or without a number ("Vocal" also colors "Vocal 2").'}
       </span>
-    </div>
+    </>
   )
 }
 
@@ -104,16 +99,12 @@ function SyncStatus() {
   )
 }
 
-/** The content of Appearance → Track Section Colors (a standard parent group supplies the heading). */
+/** The content of Appearance → Track Section Colors (a standard parent group supplies the heading and two-column body). */
 export function SectionColorSettingsPanel() {
   return (
     <>
-      <Collapsible label="Default Sections" bodyClassName="vsm-settings-columns">
-        {DEFAULT_SECTION_TYPES.map(entry => <DefaultSectionRow key={entry.type} {...entry} />)}
-      </Collapsible>
-      <Collapsible label="Your Section Names">
-        <OwnSectionNames />
-      </Collapsible>
+      {DEFAULT_SECTION_TYPES.map(entry => <DefaultSectionRow key={entry.type} {...entry} />)}
+      <OwnSectionRows />
       <SyncStatus />
     </>
   )

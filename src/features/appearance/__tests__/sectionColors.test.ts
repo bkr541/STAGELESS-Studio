@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it } from 'vitest'
-import { resolveSectionColor, useSectionColorStore } from '../sectionColors'
+import { DEFAULT_SECTION_TYPES, resolveSectionColor, SECTION_COLOR_PRESETS, useSectionColorStore } from '../sectionColors'
 
 afterEach(() => useSectionColorStore.setState({ typeColors: {}, names: [], changedAt: null }))
 
@@ -35,5 +35,17 @@ describe('Track Section colors', () => {
     expect(store().addName('Vocal', '#111111')).toBe(true)
     for (const name of ['', '  ', 'vocal', 'drop', 'Pre Drop']) expect(store().addName(name, '#222222')).toBe(false)
     expect(store().names).toHaveLength(1)
+  })
+
+  it('keeps a STAGELESS row in charge of its own name', () => {
+    store().addName('Vocal', '#111111')
+    store().updateName(store().names[0].id, { name: 'Drop' })
+    expect(resolveSectionColor({ type: 'drop', label: 'Drop' })).toBe('#c0314a')
+  })
+
+  it('offers 64 different preset colors, every default among them', () => {
+    expect(SECTION_COLOR_PRESETS).toHaveLength(64)
+    expect(new Set(SECTION_COLOR_PRESETS).size).toBe(64)
+    for (const entry of DEFAULT_SECTION_TYPES) expect(SECTION_COLOR_PRESETS).toContain(entry.color)
   })
 })

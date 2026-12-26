@@ -82,9 +82,10 @@ describe('System Settings layout', () => {
     await act(async () => { tabs[1].click() })
     expect(groupNamed('Theme')!.querySelector('[role="radiogroup"][aria-label="Application theme"]')).toBeTruthy()
     const colors = groupNamed('Track Section Colors')!
-    expect(colors.querySelector<HTMLInputElement>('input[type="color"][aria-label="Drop color"]')!.value).toBe('#c0314a')
-    expect(colors.textContent).toContain('Default #C0314A')
-    expect(colors.querySelector('input[aria-label="New section name"]')).toBeTruthy()
+    expect(colors.querySelector<HTMLInputElement>('input[aria-label="Drop section name"]')!.value).toBe('Drop')
+    expect(colors.querySelector('button[aria-label="Drop color"]')!.getAttribute('data-color')).toBe('#c0314a')
+    expect(colors.textContent).not.toMatch(/#[0-9a-f]{6}/i)
+    expect(colors.querySelector('button[aria-label="Add section name"]')).toBeTruthy()
   })
   it('makes every action an icon-only button on the right of its row, named by the row label', async () => {
     await openSystemSettings()

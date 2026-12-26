@@ -27,6 +27,18 @@ export const DEFAULT_SECTION_COLORS = Object.fromEntries(
   DEFAULT_SECTION_TYPES.map(entry => [entry.type, entry.color]),
 ) as Record<ReactSectionType, string>
 
+/** The colours the picker offers, eight to a row: hues across, light to dark down. Every default above is one of them. */
+export const SECTION_COLOR_PRESETS: readonly string[] = [
+  '#ffb3b8', '#ffd0a8', '#fff1a8', '#d4f7a1', '#c3f5e3', '#b8f0fa', '#bcd3ff', '#e6c4ff',
+  '#ff8088', '#ffb77d', '#ffe45c', '#b2ee5b', '#80dfc0', '#7fe3f5', '#8fb4ff', '#d08cf2',
+  '#ff4d5e', '#f0a060', '#ffd000', '#8ad62f', '#61d6aa', '#4ac7db', '#5b8def', '#b84fc9',
+  '#e5383b', '#ff8a3d', '#e8b923', '#4fc24a', '#2fc99a', '#22b8e6', '#3b6fe0', '#a855f7',
+  '#c0314a', '#f26b1d', '#d8b95a', '#2ea043', '#14b8a6', '#0e96c4', '#2a52be', '#8b3fd6',
+  '#96223a', '#c4520f', '#a8861f', '#1f7a34', '#0f8a7e', '#0b7196', '#233f94', '#6a2fa8',
+  '#6b1a2c', '#8a3a0c', '#755c14', '#165626', '#0b625a', '#094f6a', '#1c2f6b', '#4b2277',
+  '#ff9ecf', '#ff4fa3', '#d6247a', '#ffffff', '#d5dde3', '#a8b4bf', '#6a7a8a', '#46525e',
+]
+
 export interface NamedSectionColor {
   id: string
   name: string
@@ -85,10 +97,10 @@ export function resolveSectionColor(
   for (const candidate of [label, label.replace(/[\s#_-]*\d+\s*$/, '')]) {
     const key = normalizeSectionName(candidate)
     if (!key) continue
-    const own = settings.names.find(entry => normalizeSectionName(entry.name) === key)
-    if (own) return own.color
     const builtIn = DEFAULT_SECTION_TYPES.find(entry => normalizeSectionName(entry.name) === key)
     if (builtIn) return typeColor(builtIn.type)
+    const own = settings.names.find(entry => normalizeSectionName(entry.name) === key)
+    if (own) return own.color
   }
   return typeColor(sectionTypeFor(section.type))
 }
@@ -96,10 +108,14 @@ export function resolveSectionColor(
 interface SectionColorState extends SectionColorSettings {
   setTypeColor(type: ReactSectionType, color: string): void
   resetTypeColor(type: ReactSectionType): void
-  /** False when the name is empty or already listed. */
-  addName(name: string, color: string): boolean
+  /** False when the name is empty or already listed. `id` lets a row being typed keep its identity once saved. */
+  addName(name: string, color: string, id?: string): boolean
   updateName(id: string, patch: Partial<Pick<NamedSectionColor, 'name' | 'color'>>): void
   removeName(id: string): void
+}
+
+export function newSectionNameId(): string {
+  return globalThis.crypto?.randomUUID?.() ?? `section-name-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
 
 /** The time of an edit: always later than the copy being edited, even if that came from a device whose clock runs ahead. */
@@ -145,10 +161,9 @@ export const useSectionColorStore = create<SectionColorState>()(persist(
         return { typeColors, changedAt: editTime(state.changedAt) }
       })
     },
-    addName(name, color) {
+    addName(name, color, id = newSectionNameId()) {
       const trimmed = name.trim()
       if (!normalizeSectionName(trimmed) || !HEX_COLOR.test(color) || isSectionNameTaken(trimmed, get().names)) return false
-      const id = globalThis.crypto?.randomUUID?.() ?? `section-name-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
       set(state => ({ names: [...state.names, { id, name: trimmed, color: color.toLowerCase() }], changedAt: editTime(state.changedAt) }))
       return true
     },
