@@ -2,7 +2,7 @@ import {
   CINEMA2_NATIVE_PRESET_SCHEMA_ID, CINEMA2_NATIVE_PRESET_SCHEMA_VERSION, cinema2NamespacedId, cinema2Ref, cinema2StableId,
   type Cinema2CameraId, type Cinema2CapabilityId, type Cinema2ChoreographyActionId, type Cinema2ChoreographyContinuousSourcePath,
   type Cinema2ChoreographyRuleId, type Cinema2ChoreographyRuleManifest, type Cinema2Color, type Cinema2DesignParentGroup, type Cinema2EffectId,
-  type Cinema2EffectTypeId, type Cinema2LayerId, type Cinema2ModuleId, type Cinema2NativePresetManifest, type Cinema2ParameterId,
+  type Cinema2EffectTypeId, type Cinema2LayerId, type Cinema2MediaSlotId, type Cinema2ModuleId, type Cinema2NativePresetManifest, type Cinema2ParameterId,
   type Cinema2ParameterManifest, type Cinema2PresetId, type Cinema2RenderPassId, type Cinema2RenderSlotId, type Cinema2RenderTargetId,
   type Cinema2SceneNodeId, type Cinema2Vector3,
 } from '../contracts/Cinema2NativePresetManifest'
@@ -21,6 +21,7 @@ const id = (name: string) => cinema2StableId<Cinema2ParameterId>(`circuit-breake
 const ref = (name: string) => cinema2Ref(id(name))
 export const CINEMA2_CIRCUIT_BREAKER_MODULE_ID = cinema2StableId<Cinema2ModuleId>('circuit-breaker-board')
 export const CINEMA2_CIRCUIT_BREAKER_CAMERA_ID = cinema2StableId<Cinema2CameraId>('circuit-breaker-camera')
+export const CINEMA2_CIRCUIT_BREAKER_MEDIA_SLOT = cinema2StableId<Cinema2MediaSlotId>('circuit-breaker-chip-art')
 const ROOT = cinema2StableId<Cinema2SceneNodeId>('circuit-breaker-root-node')
 const BOARD = cinema2StableId<Cinema2SceneNodeId>('circuit-breaker-board-node')
 const LAYER = cinema2StableId<Cinema2LayerId>('circuit-breaker-world')
@@ -119,8 +120,8 @@ const AUTHORED: Cinema2NativePresetManifest = {
   revision: 1,
   metadata: {
     name: 'Circuit Breaker', author: 'STAGELESS', category: 'Technology',
-    description: 'A black circuit board where red signals fill and drain along wired paths between a central processor, satellite chips, pads and edge ports.',
-    tags: ['3d', 'circuit', 'led', 'neon', 'audio-reactive', 'network'],
+    description: 'A black circuit board where red signals fill and drain along wired paths between a central processor, satellite chips, pads and edge ports. Choose your own SVG to light up on the processor.',
+    tags: ['3d', 'circuit', 'led', 'neon', 'audio-reactive', 'network', 'user-media'],
   },
   capabilities: [
     { id: 'render.webgl2', requirement: 'required', purpose: 'Native Cinema Stage rendering of the board.' },
@@ -139,12 +140,15 @@ const AUTHORED: Cinema2NativePresetManifest = {
     { id: 'music.vocal-presence', requirement: 'optional', purpose: 'Vocal passages thin the paths.' },
     { id: 'music.drop', requirement: 'optional', purpose: 'A full-board release.' },
     { id: 'visual-director.significance', requirement: 'optional', purpose: 'Build progress for the signals and the camera.' },
+    { id: 'media.svg', requirement: 'optional', purpose: 'The user\'s artwork on the processor.' },
   ],
   parameters: CINEMA2_CIRCUIT_BREAKER_PARAMETERS,
+  mediaSlots: [{ id: CINEMA2_CIRCUIT_BREAKER_MEDIA_SLOT, label: 'Chip Logo', accepts: ['svg'] }],
   modules: [{
     id: CINEMA2_CIRCUIT_BREAKER_MODULE_ID, typeId: CINEMA2_CIRCUIT_BREAKER_MODULE_TYPE_ID, version: CINEMA2_CIRCUIT_BREAKER_MODULE_VERSION, enabled: true,
     parameters: { ...DEFAULTS, energy: 0, bass: 0, mid: 0, high: 0, vocal: 0, transient: 0, build: 0 },
     parameterBindings: BINDINGS,
+    media: { chipArt: cinema2Ref(CINEMA2_CIRCUIT_BREAKER_MEDIA_SLOT) },
   }],
   scene: {
     nodes: [

@@ -130,7 +130,7 @@ export function Cinema2MediaSourcePanel({ runtime }: Cinema2MediaSourcePanelProp
       {snapshot.slots.length > 1 && <SelectRow id="cinema2-media-slot" label="Slot" value={selectedSlot.id}
         options={snapshot.slots.map(slot => ({ value: slot.id, label: `${slot.label}${slot.required ? ' · Required' : ''}` }))}
         onChange={setSelectedSlotId} />}
-      <Cinema2ActiveSource key={selectedSlot.id} name={activePool?.name ?? displayedSource?.label ?? (selectedSlot.required ? 'Source required' : everywhere ? 'Default Eyes' : selectedSlot.id === 'cardstorm-suit-art' ? 'Classic suits' : 'Native scene content')}
+      <Cinema2ActiveSource key={selectedSlot.id} name={activePool?.name ?? displayedSource?.label ?? (selectedSlot.required ? 'Source required' : everywhere ? 'Default Eyes' : selectedSlot.id === 'cardstorm-suit-art' ? 'Classic suits' : selectedSlot.id === 'circuit-breaker-chip-art' ? 'Processor dot grid' : 'Native scene content')}
         type={activePool ? 'Media pool' : displayedSource ? displayedSource.kind.toUpperCase() : selectedSlot.required ? 'Required slot' : 'Built-in content'}
         preview={<Cinema2SourceThumbnail url={previewItem?.localThumbnailObjectUrl ?? previewItem?.thumbnailUrl ?? (!activePool && displayedSource?.kind !== 'video' ? displayedSource?.url ?? (everywhere ? '/cinema2/textures/everywhere-eye.webp' : null) : null)} />}
         status={pending || selectedSlot.status === 'loading' ? everywhere ? 'Loading replacement…' : 'Loading media…' : activePool ? `${compatiblePoolCount} media items${!compatiblePoolCount ? everywhere ? ' · Showing default eyes' : ' · Showing native content' : ''}` : selectedSlot.required && !selectedSlot.source ? 'Choose compatible media.' : undefined}

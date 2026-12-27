@@ -10,7 +10,10 @@ import { Cinema2ThreeSceneBridge, CINEMA2_THREE_DEFAULT_OVERRIDES } from './thre
 export const CINEMA2_CIRCUIT_BREAKER_MODULE_TYPE_ID = cinema2StableId<Cinema2ModuleTypeId>('circuit-breaker-native')
 export const CINEMA2_CIRCUIT_BREAKER_MODULE_VERSION = 1
 
-/** CIRCUIT BREAKER's native module: the procedural board inside the shared Three scene bridge, lit by the preset's choreography. */
+/**
+ * CIRCUIT BREAKER's native module: the procedural board inside the shared Three scene bridge, lit by the preset's choreography.
+ * The optional `chipArt` media slot puts the user's SVG on the processor die in place of its dot grid.
+ */
 export const cinema2CircuitBreakerNativeModuleDefinition: Readonly<Cinema2ModuleTypeDefinition> = {
   typeId: CINEMA2_CIRCUIT_BREAKER_MODULE_TYPE_ID, version: CINEMA2_CIRCUIT_BREAKER_MODULE_VERSION,
   create(context) {
@@ -42,7 +45,7 @@ export const cinema2CircuitBreakerNativeModuleDefinition: Readonly<Cinema2Module
                 environmentUrl: quality => cinema2ThreeEnvironmentRegistry.resolveUrl(CINEMA2_STUDIO_NEUTRAL_ENVIRONMENT_ASSET_ID, quality),
                 modelController: {
                   attach: r => { scene = new CircuitBreakerScene(three, r) },
-                  beforeDraw: quality => { scene?.apply(performance.look, quality) },
+                  beforeDraw: quality => { scene?.apply(performance.look, quality, context.media.get('chipArt')) },
                   dispose: () => { scene?.dispose(); scene = null },
                 },
               }), value => value.dispose())
@@ -55,7 +58,7 @@ export const cinema2CircuitBreakerNativeModuleDefinition: Readonly<Cinema2Module
         },
       }] },
       getDiagnostics: () => diagnostics,
-      inspect: () => ({ ...performance.inspect(), renderReady: bridge?.ready === true && scene?.ready === true }),
+      inspect: () => ({ ...performance.inspect(), renderReady: bridge?.ready === true && scene?.ready === true, customLogo: scene?.customLogo ?? false }),
     }
   },
 }

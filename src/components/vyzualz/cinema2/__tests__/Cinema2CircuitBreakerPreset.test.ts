@@ -119,6 +119,28 @@ describe('Circuit Breaker module', () => {
     expect(parent.children).toHaveLength(0)
   })
 
+  it('takes only SVG artwork, fits it on the processor die in place of the dot grid and gives the die back', () => {
+    expect(manifest.mediaSlots).toEqual([{ id: 'circuit-breaker-chip-art', label: 'Chip Logo', accepts: ['svg'] }])
+    expect(manifest.modules![0]!.media).toEqual({ chipArt: { $ref: 'circuit-breaker-chip-art' } })
+    const parent = new T.Group()
+    const scene = new CircuitBreakerScene({ THREE: T } as unknown as Cinema2ThreeLibrary, parent)
+    const look = new CircuitBreakerPerformance(() => 0.5).look
+    const logo = scene.root.getObjectByName('circuit-breaker-logo') as T.Mesh
+    const dots = scene.root.getObjectByName('circuit-breaker-chips') as T.Mesh
+    const uLogo = () => (dots.material as T.ShaderMaterial).uniforms.uLogo!.value
+    const art = (width: number, height: number) => ({ width, height, texture: {} }) as unknown as Parameters<typeof scene.apply>[2]
+
+    // A wide wordmark fills the die's width; a tall mark fills its height. Neither is stretched.
+    scene.apply(look, 'high', art(800, 200))
+    expect(scene.customLogo).toBe(true); expect(uLogo()).toBe(1)
+    expect(logo.scale.x).toBeCloseTo(2.7 * 0.5 * 0.86, 5); expect(logo.scale.x / logo.scale.y).toBeCloseTo(4, 5)
+    scene.apply(look, 'high', art(100, 400))
+    expect(logo.scale.y).toBeCloseTo(2.9 * 0.72 * 0.86, 5); expect(logo.scale.x / logo.scale.y).toBeCloseTo(0.25, 5)
+    scene.apply(look, 'high', null)
+    expect(scene.customLogo).toBe(false); expect(uLogo()).toBe(0); expect(logo.visible).toBe(false)
+    scene.dispose()
+  })
+
   it('stands off the board: real raised geometry that writes depth, with the signals drawn above the wire channels', () => {
     const parent = new T.Group()
     const scene = new CircuitBreakerScene({ THREE: T } as unknown as Cinema2ThreeLibrary, parent)

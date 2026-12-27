@@ -1,4 +1,5 @@
 import type * as Three from 'three'
+import type { Cinema2ManagedMediaResource } from '../../media/Cinema2MediaSlotRuntime'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import { CIRCUIT_CHIPS, CIRCUIT_SPURS, circuitAlong, circuitBoard, circuitHash, circuitMiter, type CircuitBoard, type CircuitChip, type CircuitPoint } from './CircuitBreakerBoard'
 import { CIRCUIT_CHIP_STRIDE } from './CircuitBreakerChoreography'
@@ -11,6 +12,9 @@ const HALO_WIDTH = 0.42
 const LIFT = 0.003
 /** The board's own colour above the Background Color: dark enough to stay near black, light enough for channels and shadows to show on it. */
 const SURFACE_LIFT = [0.185, 0.165, 0.175] as const
+/** The processor die as a share of its package, and the largest share of the die the user's artwork fills. */
+const CPU_DIE = [0.5, 0.72] as const
+const LOGO_FILL = [0.86, 0.86] as const
 
 /** Where unlit metal catches light: brightest around the processor, faintly around the other chips, black elsewhere (as in the reference). */
 export function circuitSheenAt(x: number, y: number): number {
@@ -123,11 +127,13 @@ void main() {
 `
 /** aA: role (0 frame, 1 micro trace, 2 dot, 3 die fill) plus micro group / 10. aB: chip index. */
 const CHIP_FRAGMENT = `
-uniform vec4 uChip[5]; uniform vec3 uColor; uniform vec3 uSignal; uniform float uGroup; uniform float uGlow; uniform float uHalo;
+uniform vec4 uChip[5]; uniform vec3 uColor; uniform vec3 uSignal; uniform float uGroup; uniform float uGlow; uniform float uHalo; uniform float uLogo;
 varying float vAcross; varying float vA; varying float vB; varying float vSheen;
 void main() {
   vec4 chip = uChip[int(vB + 0.5)];
   float role = floor(vA + 0.001), group = floor(fract(vA + 0.001) * 10.0);
+  // The user's artwork takes the place of the processor's dot grid.
+  if (uLogo > 0.5 && vB < 0.5 && role > 1.5 && role < 2.5) discard;
   float edge = abs(vAcross);
   float level = role < 0.5 ? chip.x : role < 1.5 ? chip.y * (abs(group - uGroup) < 0.5 ? 1.5 : 0.35) : role < 2.5 ? chip.z : chip.w;
   if (uHalo > 0.5) { gl_FragColor = vec4(uSignal * max(0.0, level - 0.35) * exp(-edge * edge * 5.0) * (1.0 - edge) * uGlow * 0.4, 1.0); return; }
@@ -147,6 +153,22 @@ void main() {
   gl_FragColor = vec4(uMetal * vA * vSheen * uSheen * cover, 1.0);
 }
 `
+const LOGO_VERTEX = `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+`
+/** The artwork is a stencil: only its alpha is read, lit in the scene's colors at the processor dot grid's level. */
+const LOGO_FRAGMENT = `
+uniform sampler2D uArt; uniform vec4 uChip[5]; uniform vec3 uColor; uniform vec3 uSignal;
+varying vec2 vUv;
+void main() {
+  // Image row 0 is its top.
+  float mask = texture2D(uArt, vec2(vUv.x, 1.0 - vUv.y)).a;
+  if (mask < 0.01) discard;
+  float level = clamp(uChip[0].z, 0.0, 1.0);
+  gl_FragColor = vec4(mix(uColor, uSignal * 1.2, 0.35 + 0.65 * level) * (0.7 + 0.6 * level) * mask, 1.0);
+}
+`
 
 export class CircuitBreakerScene {
   readonly root: Three.Group
@@ -154,8 +176,13 @@ export class CircuitBreakerScene {
   private readonly geometries = new Set<Three.BufferGeometry>()
   private readonly texture: Three.DataTexture
   private readonly lightData: Float32Array
-  private readonly shared: { uSignal: { value: Three.Color }; uMetal: { value: Three.Color }; uColor: { value: Three.Color }; uSheen: { value: number }; uGlow: { value: number }; uGroup: { value: number }; uLight: { value: Three.DataTexture }; uChip: { value: Three.Vector4[] } }
+  private readonly shared: { uSignal: { value: Three.Color }; uMetal: { value: Three.Color }; uColor: { value: Three.Color }; uSheen: { value: number }; uGlow: { value: number }; uGroup: { value: number }; uLogo: { value: number }; uLight: { value: Three.DataTexture }; uChip: { value: Three.Vector4[] } }
   private readonly surface: { uSurface: { value: Three.Color }; uMetal: { value: Three.Color }; uSheen: { value: number } }
+  /** Stands in for the engine-owned texture of the user's SVG. */
+  private readonly art: Three.Texture
+  private readonly logo: Three.Mesh
+  private media: Readonly<Cinema2ManagedMediaResource> | null = null
+  private renderer: Three.WebGLRenderer | null = null
   private disposed = false
 
   constructor(private readonly library: Cinema2ThreeLibrary, parent: Three.Object3D, board: CircuitBoard = circuitBoard()) {
@@ -165,7 +192,7 @@ export class CircuitBreakerScene {
     this.texture = new T.DataTexture(this.lightData, board.paths.length, 2, T.RGBAFormat, T.FloatType)
     this.texture.needsUpdate = true
     this.shared = {
-      uSignal: { value: new T.Color() }, uMetal: { value: new T.Color() }, uColor: { value: new T.Color() }, uSheen: { value: 0.4 }, uGlow: { value: 0.55 }, uGroup: { value: 0 },
+      uSignal: { value: new T.Color() }, uMetal: { value: new T.Color() }, uColor: { value: new T.Color() }, uSheen: { value: 0.4 }, uGlow: { value: 0.55 }, uGroup: { value: 0 }, uLogo: { value: 0 },
       uLight: { value: this.texture }, uChip: { value: CIRCUIT_CHIPS.map(() => new T.Vector4()) },
     }
 
@@ -228,7 +255,7 @@ export class CircuitBreakerScene {
       // The package is a slab of the same surface as the board; the die is a second, smaller step on top of it.
       const packageTop = main ? CIRCUIT_HEIGHT.cpu : CIRCUIT_HEIGHT.chip, bevel = main ? 0.13 : 0.07, dieTop = packageTop + CIRCUIT_HEIGHT.die
       const z = packageTop + LIFT, onDie = dieTop + LIFT
-      const dieW = c.width * (main ? 0.5 : 0.56), dieH = c.height * (main ? 0.72 : 0.56), corner = main ? 0.14 : 0.07
+      const dieW = c.width * (main ? CPU_DIE[0] : 0.56), dieH = c.height * (main ? CPU_DIE[1] : 0.56), corner = main ? 0.14 : 0.07
       // A package stands well above the channels around it, so its shadow falls across them.
       solids.slab(chamfered(c.x, c.y, c.width + 0.02, c.height + 0.02, bevel), 0, packageTop, bevel, 1.1, CIRCUIT_HEIGHT.wire + 0.0015)
       solids.slab(chamfered(c.x, c.y, dieW + 0.24, dieH + 0.24, corner + 0.05), packageTop, CIRCUIT_HEIGHT.die, 0.055, 1.15)
@@ -334,13 +361,48 @@ export class CircuitBreakerScene {
     mesh('circuit-breaker-traces', traces, material('trace', TRACE_FRAGMENT, 0, true), 3)
     mesh('circuit-breaker-chip-halo', chipHalos, material('chip-halo', CHIP_FRAGMENT, 1, true), 4)
     mesh('circuit-breaker-chips', chipLines, material('chip', CHIP_FRAGMENT, 0, true), 5)
+
+    // ── The user's artwork on the processor die ──────────────────────────────────────────────────────────────────────────────
+    this.art = new T.Texture()
+    const logoMaterial = new T.ShaderMaterial({
+      vertexShader: LOGO_VERTEX, fragmentShader: LOGO_FRAGMENT, uniforms: { ...this.shared, uArt: { value: this.art } },
+      transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    })
+    const logoGeometry = new T.PlaneGeometry(1, 1)
+    this.materials.add(logoMaterial); this.geometries.add(logoGeometry)
+    this.logo = new T.Mesh(logoGeometry, logoMaterial); this.logo.name = 'circuit-breaker-logo'
+    this.logo.renderOrder = 6; this.logo.frustumCulled = false; this.logo.visible = false
+    const cpu = CIRCUIT_CHIPS[0]!
+    this.logo.position.set(cpu.x, cpu.y, CIRCUIT_HEIGHT.cpu + CIRCUIT_HEIGHT.die + LIFT * 2)
+    // The engine owns the user's decoded texture; point Three at it for the draw instead of uploading a second copy.
+    this.logo.onBeforeRender = renderer => {
+      this.renderer = renderer as Three.WebGLRenderer
+      const properties = renderer.properties.get(this.art) as { __webglTexture?: WebGLTexture; __version?: number }
+      if (this.media) { properties.__webglTexture = this.media.texture; properties.__version = this.art.version }
+    }
+    this.root.add(this.logo)
   }
 
   get ready(): boolean { return !this.disposed }
+  /** True while the processor shows the user's artwork. */
+  get customLogo(): boolean { return this.logo.visible }
 
-  apply(look: Readonly<CircuitLook>, quality: string): void {
+  /** Contain-fits the artwork on the processor die, or gives the die back to its dot grid. */
+  private showArtwork(media: Readonly<Cinema2ManagedMediaResource> | null): void {
+    this.media = media && media.width > 0 && media.height > 0 ? media : null
+    this.logo.visible = this.media !== null
+    this.shared.uLogo.value = this.media ? 1 : 0
+    if (!this.media) return
+    const cpu = CIRCUIT_CHIPS[0]!
+    const boxW = cpu.width * CPU_DIE[0] * LOGO_FILL[0], boxH = cpu.height * CPU_DIE[1] * LOGO_FILL[1]
+    const scale = Math.min(boxW / this.media.width, boxH / this.media.height)
+    this.logo.scale.set(this.media.width * scale, this.media.height * scale, 1)
+  }
+
+  apply(look: Readonly<CircuitLook>, quality: string, media: Readonly<Cinema2ManagedMediaResource> | null = null): void {
     if (this.disposed) return
     const T = this.library.THREE
+    this.showArtwork(media)
     const set = (color: Three.Color, v: readonly number[]) => color.setRGB(v[0]!, v[1]!, v[2]!, T.SRGBColorSpace)
     set(this.shared.uSignal.value, look.colors.signal)
     set(this.shared.uColor.value, look.colors.chip)
@@ -363,6 +425,10 @@ export class CircuitBreakerScene {
   dispose(): void {
     if (this.disposed) return
     this.disposed = true
+    // Never let Three delete the engine-owned texture.
+    this.renderer?.properties.remove(this.art)
+    this.media = null
+    this.art.dispose()
     this.texture.dispose()
     this.geometries.forEach(g => g.dispose()); this.materials.forEach(m => m.dispose())
     this.root.removeFromParent()
