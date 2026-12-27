@@ -1,7 +1,7 @@
 import { analyzeStructuralRegions } from '../sectionAnalysis'
 import { validateRekordboxPssi } from '../rekordboxSectionAnalysis'
 import { MOTIF_VERSION, type MotifInput, type MotifAnalysis, type MotifBoundary, type MotifBoundaryReason, type MotifPassage, type MotifSoundEvent, type BoundaryKind } from './types'
-import { Spectrum, completeLink, dot, gaussian, mean, medianAt, peaks, percentile, reflect, resampleMono, unit } from './numeric'
+import { Spectrum, completeLink, dot, gaussian, mean, middleOf, peaks, percentile, reflect, resampleMono, slidingMedian, unit } from './numeric'
 const SR = 16000, HOP = 160, N = 2048, BANDS = 24
 const curveKeys = ['energyCurves.shortTerm', 'energyCurves.bass', 'energyCurves.mid', 'energyCurves.high', 'spectralCurves.centroid', 'spectralCurves.flux', 'spectralCurves.complexity', 'barFeatures.overallTransientDensity', 'barFeatures.lowFrequencyOnsetDensity', 'barFeatures.midFrequencyOnsetDensity', 'barFeatures.highFrequencyOnsetDensity', 'barFeatures.harmonicChange', 'barFeatures.silenceRatio']
 const round = (x: number, digits = 3) => Number(x.toFixed(digits))
@@ -29,12 +29,16 @@ export function analyzeMotifs(input: MotifInput, channels: Float32Array[], sampl
   // Seven-frame ring: HPSS needs local time context, never a full-track STFT tensor.
   const spectra = new Map<number, Float32Array>()
   const spectrum = (f: number) => { const i = reflect(f, frames); let m = spectra.get(i); if (!m) { m = fft.magnitude(y, i * HOP - N / 2); spectra.set(i, m) } return m }
+  const across = new Float64Array(7), along = new Float64Array(7)
   for (let f = 0; f < frames; f++) {
     const m = spectrum(f), neighbors = Array.from({ length: 7 }, (_, j) => spectrum(f + j - 3))
     const harmonic = new Float32Array(bins), percussive = new Float32Array(bins)
     let lo = 0, dr = 0, to = 0, nl = 0, nd = 0, nt = 0
     for (let k = 0; k < bins; k++) {
-      const h = neighbors.map(v => v[k]).sort((a, b) => a - b)[3], p = medianAt(m, k, 3)
+      for (let j = 0; j < 7; j++) across[j] = neighbors[j][k]
+      if (k >= 3 && k < bins - 3) for (let j = 0; j < 7; j++) along[j] = m[k + j - 3]
+      else for (let j = 0; j < 7; j++) along[j] = m[reflect(k + j - 3, bins)]
+      const h = middleOf(across), p = middleOf(along)
       const mask = h * h / (h * h + p * p + 1e-12), hz = k * SR / N
       harmonic[k] = m[k] * mask; percussive[k] = m[k] * (1 - mask)
       if (hz >= 30 && hz < 250) { lo += harmonic[k] ** 2; nl++ }
@@ -176,8 +180,11 @@ export function analyzeMotifs(input: MotifInput, channels: Float32Array[], sampl
   function pitch(t: number, lo: number, hi: number): [number | null, number | null] {
     const start = Math.max(0, Math.floor((t + .025) * SR)), len = Math.min(3072, y.length - start)
     if (len < 2048) return [null, null]
-    const spectrum = pitchFFT.magnitude(y, start, len), floor = Float64Array.from(spectrum, (_, k) => medianAt(spectrum, k, 7)), s = Float64Array.from(spectrum, (v, k) => Math.max(0, v - .9 * floor[k])), binHz = SR / 8192
+    const spectrum = pitchFFT.magnitude(y, start, len), binHz = SR / 8192
     const first = Math.ceil(69 + 12 * Math.log2(lo / 440)), last = Math.floor(69 + 12 * Math.log2(hi / 440)), scores: number[] = [], fundamentals: number[] = []
+    // The noise floor is only needed up to the highest bin the fourth harmonic of the top note can reach.
+    const used = Math.min(spectrum.length, Math.ceil(440 * 2 ** ((last - 69) / 12) * 4 / binHz * 1.02) + 2)
+    const floor = slidingMedian(spectrum, 7, used), s = Float64Array.from(floor, (v, k) => Math.max(0, spectrum[k] - .9 * v))
     let peak = 0; for (let k = Math.floor(lo / binHz); k <= Math.floor(hi * 2 / binHz); k++) peak = Math.max(peak, spectrum[k] ?? 0)
     for (let m = first; m <= last; m++) {
       let score = 0
@@ -200,7 +207,7 @@ export function analyzeMotifs(input: MotifInput, channels: Float32Array[], sampl
     }
     flux = gaussian(flux, 1)
     const envScale = percentile(envelope, .95) + 1e-8, norm = Float64Array.from(envelope, v => v / envScale), floor = percentile(flux, .7) * .8
-    const heights = Float64Array.from(flux, (_, i) => Math.max(medianAt(flux, i, 25) * 1.8, floor))
+    const heights = slidingMedian(flux, 25).map(v => Math.max(v * 1.8, floor))
     const onsets = peaks(flux, heights, Math.max(.016, percentile(flux, .85) * .22), lane === 'percussion' ? 6 : 8).filter(p => p > 2 && Math.max(...norm.slice(p, p + 10)) > .09 && p / 100 < input.durationSec)
     if (onsets.length > 2200) throw new Error(`Exact motif clustering limit exceeded (${onsets.length} ${lane} events; maximum 2,200).`)
     const events: MotifSoundEvent[] = [], features: number[][] = []

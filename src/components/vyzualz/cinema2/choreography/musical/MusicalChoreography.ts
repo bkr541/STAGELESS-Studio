@@ -96,7 +96,7 @@ export function compileMusicalScore(artifact: ArrangementArtifact, authoring: Mu
 }
 const cache = new Map<string,MusicalScore>()
 export function musicalScore(artifact: ArrangementArtifact, authoring: MusicalChoreographyAuthoring, presetId: string): MusicalScore {
-  const key=`${artifact.revision}:${presetId}:${authoringSignature(authoring)}`
+  const key=`${artifact.trackId}:${artifact.revision}:${presetId}:${authoringSignature(authoring)}`
   let score=cache.get(key)
   if(!score){score=compileMusicalScore(artifact,authoring,presetId);cache.set(key,score);while(cache.size>4)cache.delete(cache.keys().next().value!)}
   return score

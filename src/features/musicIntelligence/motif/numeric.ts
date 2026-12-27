@@ -18,6 +18,31 @@ export function medianAt(x: ArrayLike<number>, i: number, radius: number): numbe
   const a = Array.from({ length: radius * 2 + 1 }, (_, j) => x[reflect(i + j - radius, x.length)]).sort((a, b) => a - b)
   return a[radius]
 }
+/** Median of a small scratch buffer, sorted in place: no allocation, for the loops that run millions of times. */
+export function middleOf(a: Float64Array): number {
+  for (let i = 1; i < a.length; i++) {
+    const v = a[i]; let j = i - 1
+    while (j >= 0 && a[j] > v) { a[j + 1] = a[j]; j-- }
+    a[j + 1] = v
+  }
+  return a[a.length >> 1]
+}
+/** `medianAt(x, i, radius)` for every i below `count`, keeping one sorted window that moves a value at a time. */
+export function slidingMedian(x: ArrayLike<number>, radius: number, count = x.length): Float64Array {
+  const n = x.length, size = radius * 2 + 1, out = new Float64Array(count)
+  const window = Float64Array.from({ length: size }, (_, j) => x[reflect(j - radius, n)]).sort()
+  const find = (v: number) => { let lo = 0, hi = size; while (lo < hi) { const m = (lo + hi) >> 1; if (window[m] < v) lo = m + 1; else hi = m } return lo }
+  for (let i = 0; i < count; i++) {
+    out[i] = window[radius]
+    const leaving = x[reflect(i - radius, n)], entering = x[reflect(i + radius + 1, n)]
+    if (leaving === entering) continue
+    let at = find(leaving)
+    while (at + 1 < size && window[at + 1] < entering) { window[at] = window[at + 1]; at++ }
+    while (at > 0 && window[at - 1] > entering) { window[at] = window[at - 1]; at-- }
+    window[at] = entering
+  }
+  return out
+}
 export function peaks(x: ArrayLike<number>, heights: ArrayLike<number>, prominence: number, distance: number): number[] {
   const candidates: number[] = []
   for (let i = 1; i < x.length - 1; i++) {
@@ -39,41 +64,64 @@ export function peaks(x: ArrayLike<number>, heights: ArrayLike<number>, prominen
 }
 export class Spectrum {
   private re: Float64Array; private im: Float64Array; private reverse: Uint32Array
+  private windows = new Map<number, Float64Array>(); private twiddles: { wr: Float64Array; wi: Float64Array }[] = []
   constructor(readonly size: number) {
     this.re = new Float64Array(size); this.im = new Float64Array(size); this.reverse = new Uint32Array(size)
     const bits = Math.log2(size)
     for (let i = 0; i < size; i++) { let x = i, r = 0; for (let b = 0; b < bits; b++) { r = (r << 1) | (x & 1); x >>= 1 } this.reverse[i] = r }
+    for (let len = 2; len <= size; len *= 2) {
+      const half = len / 2, c = Math.cos(-2 * Math.PI / len), s = Math.sin(-2 * Math.PI / len), wr = new Float64Array(half), wi = new Float64Array(half)
+      let r = 1, q = 0
+      for (let j = 0; j < half; j++) { wr[j] = r; wi[j] = q; const next = r * c - q * s; q = r * s + q * c; r = next }
+      this.twiddles.push({ wr, wi })
+    }
+  }
+  private window(length: number): Float64Array {
+    let window = this.windows.get(length)
+    if (!window) { window = Float64Array.from({ length }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / (length - 1))); this.windows.set(length, window) }
+    return window
   }
   magnitude(samples: Float32Array, start: number, windowLength = this.size): Float32Array {
-    const { re, im, size, reverse } = this; re.fill(0); im.fill(0)
-    for (let i = 0; i < windowLength; i++) re[reverse[i]] = (samples[start + i] ?? 0) * (.5 - .5 * Math.cos(2 * Math.PI * i / (windowLength - 1)))
-    for (let len = 2; len <= size; len *= 2) {
-      const half = len / 2, c = Math.cos(-2 * Math.PI / len), s = Math.sin(-2 * Math.PI / len)
+    const { re, im, size, reverse, twiddles } = this, window = this.window(windowLength); re.fill(0); im.fill(0)
+    for (let i = Math.max(0, -start), end = Math.min(windowLength, samples.length - start); i < end; i++) re[reverse[i]] = samples[start + i] * window[i]
+    for (let len = 2, stage = 0; len <= size; len *= 2, stage++) {
+      const half = len / 2, { wr, wi } = twiddles[stage]
       for (let i = 0; i < size; i += len) {
-        let wr = 1, wi = 0
         for (let j = 0; j < half; j++) {
-          const a = i + j, b = a + half, vr = re[b] * wr - im[b] * wi, vi = re[b] * wi + im[b] * wr
+          const a = i + j, b = a + half, vr = re[b] * wr[j] - im[b] * wi[j], vi = re[b] * wi[j] + im[b] * wr[j]
           re[b] = re[a] - vr; im[b] = im[a] - vi; re[a] += vr; im[a] += vi
-          const next = wr * c - wi * s; wi = wr * s + wi * c; wr = next
         }
       }
     }
-    return Float32Array.from({ length: size / 2 + 1 }, (_, i) => Math.hypot(re[i], im[i]))
+    const out = new Float32Array(size / 2 + 1)
+    for (let i = 0; i < out.length; i++) out[i] = Math.sqrt(re[i] * re[i] + im[i] * im[i])
+    return out
   }
 }
 /** Windowed-sinc low-pass resampling; differs from ffmpeg's resampler, independently versioned. */
 export function resampleMono(channels: Float32Array[], sampleRate: number): Float32Array {
   const inputLength = channels[0]?.length ?? 0, ratio = sampleRate / 16000
-  const output = new Float32Array(Math.round(inputLength / ratio)), cutoff = Math.min(1, 1 / ratio) * .95, radius = 24
+  const output = new Float32Array(Math.round(inputLength / ratio)), cutoff = Math.min(1, 1 / ratio) * .95, radius = 24, taps = radius * 2
+  const tap = (d: number) => { const z = Math.PI * d * cutoff; return (Math.abs(z) < 1e-12 ? cutoff : Math.sin(z) / (Math.PI * d)) * (.5 + .5 * Math.cos(Math.PI * d / radius)) }
+  const mono = new Float32Array(inputLength), [left, right] = channels
+  if (channels.length === 1) mono.set(left)
+  else if (channels.length === 2) for (let j = 0; j < inputLength; j++) mono[j] = left[j] * .5 + right[j] * .5
+  else for (let j = 0; j < inputLength; j++) { let v = 0; for (const c of channels) v += c[j] / channels.length; mono[j] = v }
+  for (let j = 0; j < inputLength; j++) if (!Number.isFinite(mono[j])) mono[j] = 0
+  // For whole-number rates the filter offsets repeat every few hundred samples, so their weights are worked out once.
+  const whole = Number.isInteger(sampleRate)
+  let divisor = 16000
+  if (whole) for (let rest = sampleRate % divisor; rest; ) [divisor, rest] = [rest, divisor % rest]
+  const phases = whole ? 16000 / divisor : 1, step = whole ? sampleRate / divisor : 0
+  const table = new Float64Array(whole ? phases * taps : taps)
+  if (whole) for (let p = 0; p < phases; p++) for (let k = 0; k < taps; k++) table[p * taps + k] = tap(p / phases - (k - radius + 1))
   for (let i = 0; i < output.length; i++) {
-    const t = i * ratio, center = Math.floor(t); let sum = 0, weight = 0
-    for (let j = center - radius + 1; j <= center + radius; j++) {
-      if (j < 0 || j >= inputLength) continue
-      const d = t - j, z = Math.PI * d * cutoff
-      const w = (Math.abs(z) < 1e-12 ? cutoff : Math.sin(z) / (Math.PI * d)) * (.5 + .5 * Math.cos(Math.PI * d / radius))
-      let v = 0; for (const c of channels) v += c[j] / channels.length
-      sum += (Number.isFinite(v) ? v : 0) * w; weight += w
-    }
+    let center: number, base = 0
+    if (whole) { const position = i * step, phase = position % phases; center = (position - phase) / phases; base = phase * taps }
+    else { const t = i * ratio; center = Math.floor(t); for (let k = 0; k < taps; k++) table[k] = tap(t - (center - radius + 1 + k)) }
+    const first = center - radius + 1
+    let sum = 0, weight = 0
+    for (let k = Math.max(0, -first), end = Math.min(taps, inputLength - first); k < end; k++) { const w = table[base + k]; sum += mono[first + k] * w; weight += w }
     output[i] = weight ? sum / weight : 0
   }
   return output

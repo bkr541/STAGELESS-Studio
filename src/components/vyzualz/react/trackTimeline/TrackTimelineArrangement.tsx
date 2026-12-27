@@ -9,7 +9,7 @@ import { TimelineGroupHeading } from './TrackTimelineGroupHeader'
 import { TTV } from './trackTimelineStyle'
 import { formatSelection } from './trackTimelineCanvas'
 const sentence = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
-export function TrackTimelineArrangement({ input, viewport, onSeek, onSelectionChange }: { input: MotifInput | null; viewport: TrackTimelineViewport; onSeek: (time: number) => void; onSelectionChange?: (text: string | null) => void }) {
+export function TrackTimelineArrangement({ input, motifLoading = false, viewport, onSeek, onSelectionChange }: { motifLoading?: boolean; input: MotifInput | null; viewport: TrackTimelineViewport; onSeek: (time: number) => void; onSelectionChange?: (text: string | null) => void }) {
   const state = useArrangementStore(), activeScore = useSyncExternalStore(subscribeMusicalPerformance, getMusicalScoreSnapshot, () => null)
   const artifact = input && state.result?.motifRevision === input.revision && state.result.trackId === input.trackId ? state.result : null
   const score = artifact && activeScore?.artifact.revision === artifact.revision ? activeScore : null
@@ -36,9 +36,9 @@ export function TrackTimelineArrangement({ input, viewport, onSeek, onSelectionC
     return rows
   }, [artifact, score, sectionColor])
   return <details className="ttv-arrangement-group">
-    <summary className="ttv-group-header"><TimelineGroupHeading title="Arrangement &amp; performance" meta={artifact?`${artifact.motifs.length} ordered motifs · ${artifact.occurrences.length} occurrences`:state.status} /></summary>
+    <summary className="ttv-group-header"><TimelineGroupHeading title="Arrangement &amp; performance" meta={artifact?`${artifact.motifs.length} ordered motifs · ${artifact.occurrences.length} occurrences`:motifLoading?'pending':state.status} /></summary>
     {state.status==='failed' && <div className="ttv-motif-tools ttv-motif-tools--compact"><button type="button" onClick={retryArrangementAnalysis}>Retry arrangement analysis</button></div>}
-    {!artifact && <p className="ttv-motif-availability">Arrangement analysis {state.status === 'pending' ? 'pending' : 'unavailable'}</p>}
+    {!artifact && <p className="ttv-motif-availability">Arrangement analysis {motifLoading || state.status === 'pending' ? 'pending' : 'unavailable'}</p>}
     {rows.map(row=><Lane key={row.label} label={row.label} variant={row.variant} items={row.items} grid={input?.effectiveGrid} viewport={viewport} selected={selected} onSelect={item=>{setSelected(item);onSeek(item.start)}} onSeek={onSeek}/>)}
     {artifact && <div className="ttv-motif-inspector" aria-label="Arrangement inspector" aria-live="polite">
       <strong>{score?`Compiled score · ${presetLabel}`:'Arrangement available · no enhanced scene active'}</strong>

@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { useMotifStore } from '../motif/scheduling'
 import { ARRANGEMENT_VERSION, type ArrangementArtifact } from './types'
 import { publishArrangement } from './runtime'
+import { baseAnalysisRevision } from './analyzeArrangement'
 import { readArrangement, validArrangement, writeArrangement } from './storage'
 export const useArrangementStore = create<{ retry: number; status: 'pending' | 'complete' | 'unavailable' | 'failed'; result: ArrangementArtifact | null; error: string | null }>(() => ({ retry: 0, status: 'unavailable', result: null, error: null }))
 export const retryArrangementAnalysis = () => useArrangementStore.setState(s => ({retry:s.retry+1}))
@@ -22,7 +23,8 @@ export function useArrangementScheduling() {
     void (async () => {
       const cached = await readArrangement(`${motif.revision}:${ARRANGEMENT_VERSION}`)
       if (cancelled) return
-      if (cached) { complete(cached); return }
+      // Saved arrangements are shared by identical audio, so bind them to this track and this analysis.
+      if (cached) { complete({ ...cached, trackId: input.trackId, baseAnalysisRevision: baseAnalysisRevision(input) }); return }
       worker = new Worker(new URL('./arrangement.worker.ts', import.meta.url), { type: 'module' })
       worker.onmessage = event => {
         if (cancelled) return

@@ -22,9 +22,11 @@ const LANE_HEIGHTS: Record<LaneVariant, number> = { chip: 32, block: 32, banded:
 const PACKED_TIER = { top: 2, height: 12, gap: 1 } as const
 interface TagBox { x1: number; x2: number; y1: number; y2: number; item: Item }
 const stamp = (t: number) => `${t.toFixed(3)} s`
-export function Lane({ label, items, count = items.length, emptyText, grid = [], viewport, selected, notes = true, variant = 'block', onSelect, onSeek }: {
+export function Lane({ label, items, count = items.length, emptyText, loading = false, grid = [], viewport, selected, notes = true, variant = 'block', onSelect, onSeek }: {
   /** Shown across the middle of a lane that has nothing at all, in place of "Unavailable" beside its name. */
   emptyText?: string
+  /** Still being analyzed: an empty lane is not called unavailable. */
+  loading?: boolean
   label: string; items: Item[]; count?: number; grid?: BeatMarkerMI[]; viewport: TrackTimelineViewport
   selected: Item | null; notes?: boolean; variant?: LaneVariant; onSelect: (item: Item) => void; onSeek: (t: number) => void
 }) {
@@ -138,7 +140,7 @@ export function Lane({ label, items, count = items.length, emptyText, grid = [],
     }
   }, [emptyText, height, items, label, notes, selected, variant, viewport, visible, width, grid])
   return <div className="ttv-timeline-row ttv-motif-row">
-    <div className="ttv-row-label"><strong>{label}</strong>{count ? <small>{count.toLocaleString()}</small> : !emptyText && <small>Unavailable</small>}</div>
+    <div className="ttv-row-label"><strong>{label}</strong>{count ? <small>{count.toLocaleString()}</small> : !emptyText && !loading && <small>Unavailable</small>}</div>
     <canvas ref={ref} style={{ height }} tabIndex={0} role="group" aria-label={`${label} timeline. Arrow keys inspect events; Enter seeks. Home and End select first and last visible event.`}
       title={visible[Math.min(cursor, Math.max(0, visible.length - 1))]?.label ?? `${label}: click to seek`}
       onClick={event => {
@@ -195,6 +197,7 @@ export function TrackTimelineMotifs({ input, result, state, engine, model, viewp
   const passageItems: Item[] = useMemo(() => (result?.passages ?? []).map((p: MotifPassage) => ({ start: p.startSec, end: p.endSec, family: p.familyId, role: p.role, label: p.familyId ?? (p.role === 'rest' ? 'REST' : 'Unmatched'), details: [p.role.replaceAll('_', ' '), ...(p.durationBeats == null ? [] : [`${p.durationBeats} beats`]), `Minimum within-family similarity: ${p.minWithinFamilySimilarity ?? 'unmatched'}`, ...[p.startBoundaryIndex, p.endBoundaryIndex].flatMap((index, side) => (result?.boundaries[index].reasons ?? []).map(r => `${side ? 'End' : 'Start'}: ${r.label}${r.sourceConfidence == null ? '' : ` · source confidence ${r.sourceConfidence}`}`))] })), [result])
   const soundItems = useMemo(() => (['low', 'percussion', 'tonal'] as const).map(lane => (result?.[lane] ?? []).filter(e => showUnmatched || e.familyId).map((e: MotifSoundEvent) => ({ start: e.startSec, end: e.endSec, family: e.familyId, short: e.familyId ? undefined : '–', label: `${e.familyId ?? 'Unmatched'}${e.noteLabel ? ` · ${e.noteLabel}?` : ''}`, details: [`${lane} sound candidate; onset and envelope-decay estimate`, `Estimated note: ${e.noteLabel ? `${e.noteLabel}? (MIDI ${e.midi})` : 'unresolved / not applicable'}`, `Pitch prominence: ${e.pitchProminence ?? 'unavailable'}`, `Similarity to family centroid: ${e.prototypeSimilarity ?? 'unmatched'}`, `Normalized peak: ${e.normalizedPeakLevel}`] }))), [result, showUnmatched])
   const stats = result?.stats
+  const loading = state.status === 'pending'
   const counted = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`
   const motifMeta = state.status === 'pending' ? `${state.stage} · ${Math.round(state.progress * 100)}%`
     : stats ? `${counted(stats.regions, 'passage', 'passages')} · ${stats.matched.toLocaleString()} matched · ${counted(stats.families, 'family', 'families')} · ${counted(stats.rests, 'rest', 'rests')}`
@@ -214,24 +217,27 @@ export function TrackTimelineMotifs({ input, result, state, engine, model, viewp
     {(pssi.length > 0 || fills.length > 0) && <Lane label="PSSI fills" variant="fill" items={fills} grid={input?.effectiveGrid} viewport={viewport} selected={selected} onSelect={choose} onSeek={seek} />}
     <Lane label="Hot cues" variant="cue" emptyText={NO_CUES_MESSAGE} items={hotCues} grid={input?.effectiveGrid} viewport={viewport} selected={selected} onSelect={choose} onSeek={seek} />
     {moments.length > 0 && <Lane label="Moments" variant="moment" items={moments} count={model.semanticMoments.length} grid={input?.effectiveGrid} viewport={viewport} selected={selected} onSelect={choose} onSeek={seek} />}
+    <div className="ttv-motif-group" aria-busy={loading}>
+    {loading && <div className="ttv-motif-loading" role="status" aria-label="Loading motif intelligence"><AppIcon kind="loading" size={32} className="app-icon--spinning" /></div>}
     <button type="button" className="ttv-group-header" aria-expanded={!collapsed} onClick={() => setCollapsed(v => !v)}><TimelineGroupHeading title="Motif Intelligence" meta={motifMeta} /></button>
     {!collapsed && <>
       <div className="ttv-motif-tools ttv-motif-tools--compact">
-        {!result && <span>{state.status === 'pending' ? 'Analyzing selected track' : 'Motif analysis unavailable'}</span>}
+        {!result && !loading && <span>Motif analysis unavailable</span>}
         <label><input type="checkbox" checked={showNotes} onChange={e => setShowNotes(e.target.checked)} />Note labels</label>
         <label><input type="checkbox" checked={showUnmatched} onChange={e => setShowUnmatched(e.target.checked)} />Unmatched sounds</label>
         <button type="button" onClick={() => setSelected(null)}>Clear selection</button>
         {(state.status === 'failed' || state.status === 'unavailable') && <button type="button" onClick={retryMotifAnalysis}>Retry analysis</button>}
       </div>
-      <Lane label="Boundaries" variant="marker" items={boundaries} grid={input?.effectiveGrid} viewport={viewport} selected={selected} onSelect={choose} onSeek={seek} />
-      <Lane label="Recurring passages" variant="chip" items={passageItems} grid={input?.effectiveGrid} viewport={viewport} selected={selected} onSelect={choose} onSeek={seek} />
-      {soundItems.map((items, i) => <Lane key={i} variant="chip" label={['Low tonal', 'Percussive', 'Mid/high tonal'][i]} items={items} grid={input?.effectiveGrid} viewport={viewport} selected={selected} notes={showNotes} onSelect={choose} onSeek={seek} />)}
+      <Lane loading={loading} label="Boundaries" variant="marker" items={boundaries} grid={input?.effectiveGrid} viewport={viewport} selected={selected} onSelect={choose} onSeek={seek} />
+      <Lane loading={loading} label="Recurring passages" variant="chip" items={passageItems} grid={input?.effectiveGrid} viewport={viewport} selected={selected} onSelect={choose} onSeek={seek} />
+      {soundItems.map((items, i) => <Lane key={i} loading={loading} variant="chip" label={['Low tonal', 'Percussive', 'Mid/high tonal'][i]} items={items} grid={input?.effectiveGrid} viewport={viewport} selected={selected} notes={showNotes} onSelect={choose} onSeek={seek} />)}
       {selected && <div className="ttv-motif-inspector" aria-live="polite" aria-label="Motif inspector">
         <strong>{selected.label} · {stamp(selected.start)} → {stamp(selected.end)} · duration {stamp(selected.end - selected.start)}</strong>
         {selected.details.map((line, i) => <div key={i}>{line}</div>)}
         {!!occurrences.length && <div className="ttv-motif-occurrences">{occurrences.slice(page * 20, page * 20 + 20).map((o, i) => <button type="button" key={`${o.start}-${i}`} onClick={() => { setSelected(o); seek(o.start) }}>{stamp(o.start)}</button>)}{page > 0 && <button type="button" onClick={() => setPage(p => p - 1)}>Previous occurrences</button>}{(page + 1) * 20 < occurrences.length && <button type="button" onClick={() => setPage(p => p + 1)}>More occurrences</button>}</div>}
       </div>}
     </>}
-    <TrackTimelineArrangement input={input} viewport={viewport} onSeek={seek} onSelectionChange={onArrangementSelectionChange} />
+    </div>
+    <TrackTimelineArrangement input={input} motifLoading={loading} viewport={viewport} onSeek={seek} onSelectionChange={onArrangementSelectionChange} />
   </section>
 }

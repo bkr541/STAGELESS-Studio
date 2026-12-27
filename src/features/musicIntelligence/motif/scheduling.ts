@@ -3,8 +3,9 @@ import { create } from 'zustand'
 import type { Track } from '../../../types'
 import { adaptMIAnalysis, resolveTrackSections } from '../../trackIntelligence/trackMapAdapter'
 import { useReactStore } from '../../../stores/reactStore'
-import { MOTIF_VERSION, type MotifInput, type MotifState } from './types'
+import type { MotifInput, MotifState } from './types'
 import { sourceSnapshot } from './sourceSnapshot'
+import { motifIdentity } from './identity'
 import { readMotif, validMotif, writeMotif } from './storage'
 import type { TrackIntelligenceAnalysis, TrackSectionMI } from '../types'
 
@@ -30,14 +31,14 @@ export function useMotifScheduling(track: Track | null, analysis: TrackIntellige
     }).map(s => ({ ...s, intensity: s.intensity ?? .5, confidence: s.confidence ?? 1, source: s.source === 'auto' ? 'analysis' : s.source === 'imported' ? 'rekordbox' : 'manual' }))
     const input = sourceSnapshot(track, analysis, sections)
     void (async () => {
-      const identity = JSON.stringify({ version: MOTIF_VERSION, input, audio: { url: track.sourceFile ? null : track.url, key: track.analysisRuntime.analysisKey, storage: track.storagePath, size: track.sourceFile?.size, modified: track.sourceFile?.lastModified } })
-      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(identity))
+      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(motifIdentity(track, input)))
       input.revision = Array.from(new Uint8Array(hash), v => v.toString(16).padStart(2, '0')).join('')
       if (cancelled) return
       useMotifStore.setState({ input, revision: input.revision })
       const cached = force ? null : await readMotif(input.revision)
       if (cancelled) return
-      if (cached) { publish({ result: cached, status: 'complete', stage: 'Cached analysis', progress: 1 }); return }
+      // A saved result belongs to the audio, not to the runtime track that first produced it.
+      if (cached) { publish({ result: { ...cached, trackId: track.id }, status: 'complete', stage: 'Cached analysis', progress: 1 }); return }
       worker = new Worker(new URL('./motifAnalysis.worker.ts', import.meta.url), { type: 'module' })
       worker.onmessage = event => { if (!cancelled && event.data.nativeSections) useMotifStore.setState({ nativeSections: event.data.nativeSections }) }
       worker.postMessage({ input, comparisonOnly: true })
