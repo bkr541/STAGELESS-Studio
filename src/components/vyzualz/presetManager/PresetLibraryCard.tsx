@@ -1,4 +1,6 @@
 import { useId, type ReactNode } from 'react'
+import { PresetTraitIcon, resolvePresetTraitIcon } from '../../../features/presetCatalog/PresetTraitIcon'
+import { usePresetTraits } from '../../../features/presetCatalog/presetMetadataStore'
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { ReactPresetArtwork } from '../react/ReactPresetCard'
 import { ReactPresetThumbnail } from '../react/ReactPresetThumbnail'
@@ -29,9 +31,9 @@ export function PresetLibraryArtwork({ preset, className }: { preset: PresetMana
 
 export function PresetLibraryCard({ preset, active, favorite, onSelect, onToggleFavorite }: { preset: PresetManagerRecord; active: boolean; favorite: boolean; onSelect: () => void; onToggleFavorite: () => void }) {
   const metadataId = useId()
+  const traits = usePresetTraits(preset.artwork, preset.sourceId).filter(trait => resolvePresetTraitIcon(trait.icon_key, trait.label))
   const capabilities = [
     { label: 'Camera', icon: 'camera', available: preset.hasCamera },
-    { label: 'User Media', icon: 'image', available: preset.canIntegrateUserMedia },
     { label: '3D Environment', icon: 'shader', available: preset.is3dEnvironment },
   ] as const
 
@@ -43,6 +45,9 @@ export function PresetLibraryCard({ preset, active, favorite, onSelect, onToggle
           <strong>{preset.name}</strong>
           <span className="pmv-card-meta" id={metadataId}>
             <span className="pmv-card-type">{preset.engineName}</span>
+            {traits.length > 0 && <span className="pmv-card-traits">
+              {traits.map(trait => <PresetTraitIcon key={trait.id} iconKey={trait.icon_key} label={trait.label} />)}
+            </span>}
             <span className="pmv-card-capabilities">
               {capabilities.filter(capability => capability.available).map(({ label, icon }) => (
                 <span key={label} className="pmv-capability-badge" role="img" aria-label={label} title={label}>

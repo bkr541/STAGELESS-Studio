@@ -263,6 +263,11 @@
   margin: 8px 31% 8px 14px;
   z-index: 1;
 }
+/* Assigned scene traits sit beside the engine name, drawn by the same icon component as the poster cards. */
+.pmv-card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pmv-card-traits { display: flex; flex-wrap: wrap; gap: 2px 4px; min-width: 0; }
+/* The shared icons are white for use over artwork; the Light theme's card is pale, so they get the capability badges' backing there. */
+[data-theme='light'] .pmv-card-traits .preset-trait-icon { border-radius: 4px; background: rgba(7, 14, 17, 0.68); }
 .pmv-card-capabilities {
   position: absolute;
   right: 10px;

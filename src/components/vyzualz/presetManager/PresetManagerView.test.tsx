@@ -9,6 +9,7 @@ import { PresetManagerView } from './PresetManagerView'
 import { PRESET_MANAGER_PRESETS } from './presetManagerCatalog'
 import { usePresetOrganizationStore } from '../../../features/presetOrganization/presetOrganizationStore'
 import { useReactStore } from '../../../stores/reactStore'
+import { usePresetMetadataStore } from '../../../features/presetCatalog/presetMetadataStore'
 import { cinema2NativePresetRegistry } from '../cinema2'
 import { DEFAULT_REACT_PRESETS, type ReactPreset } from '../react/ReactTypes'
 import { hasPresetBlueprintArtwork } from '../react/PresetBlueprintArtwork'
@@ -47,6 +48,23 @@ afterEach(() => {
 })
 
 describe('Preset Manager view', () => {
+  it('shows a scene\'s assigned traits on its library card, only for the owning engine', () => {
+    const reactor = PRESET_MANAGER_PRESETS.find(preset => preset.name === 'Reactor' && preset.activation === 'cinema2')!
+    usePresetMetadataStore.getState().setTraits(
+      [{ id: 'media', label: 'Custom Media', description: null, icon_key: 'trait-custom-media', trait_group: null, display_order: 1, active: true }],
+      [{ engine_id: reactor.artwork, preset_key: reactor.sourceId, trait_id: 'media' }],
+    )
+    try {
+      renderView()
+      const card = container!.querySelector(`.pmv-card[data-preset-id="${reactor.sourceId}"]`)!
+      expect(card.querySelector('.pmv-card-meta [data-preset-trait-icon] img')?.getAttribute('alt')).toBe('Custom Media')
+      expect(card.querySelector('.pmv-card-meta')?.textContent).toBe(reactor.engineName)
+      expect(container!.querySelectorAll('.pmv-card [data-preset-trait-icon]')).toHaveLength(1)
+    } finally {
+      usePresetMetadataStore.getState().setTraits([], [])
+    }
+  })
+
   it('uses the production artwork and backdrop for each library preset', () => {
     renderView()
     const missingArtwork: string[] = []
@@ -190,7 +208,7 @@ describe('Preset Manager view', () => {
     const card = container?.querySelector(`.pmv-card[data-preset-id="${reactor.sourceId}"]`)
     const metadata = card?.querySelector('.pmv-card-meta')
     expect(metadata?.textContent).toBe(reactor.engineName)
-    expect(metadata?.querySelector('[role="img"][aria-label="User Media"]')).toBeTruthy()
+    expect(metadata?.querySelector('[role="img"][aria-label="User Media"]')).toBeNull()
     expect(metadata?.querySelector('[role="img"][aria-label="3D Environment"]')).toBeNull()
     expect(card?.querySelector('.pmv-card-main')?.getAttribute('aria-describedby')).toBe(metadata?.id)
     expect(container?.textContent).toContain('Cinema')
