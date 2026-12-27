@@ -191,7 +191,8 @@
   .rv-ctrl-label,
   .dv-scrub-field-label,
   .drm-dropdown__label,
-  .drm-dropdown__eyebrow
+  .drm-dropdown__eyebrow,
+  .vsm-acct-label
 ) {
   font: var(--type-field-label) !important;
   letter-spacing: normal !important;
@@ -386,10 +387,29 @@
 :root body .vz-header-readout-values em { font: var(--type-header-readout-secondary); }
 :root body .vz-header-readout-values button { font: var(--type-header-readout-secondary); }
 
+/* Supporting text: the sentences and detail lines that explain a field, toggle, group or option. Pop-up copy is the same role. */
+:root { --type-supporting-copy: 400 11px/1.5 var(--az-font, Inter, system-ui, sans-serif); }
+
+/* Field descriptions are a shared control, so theirs applies in every workspace; the rest are Settings' own supporting text. */
+:root body :is(
+  .rv-ctrl-description,
+  .vsm-settings-group-heading p,
+  .vsm-settings-detail,
+  .vsm-acct-avatar-hint,
+  .vsm-theme-copy span,
+  .vz-shortcut-desc,
+  .vsm-dj-libraries-empty,
+  .vsm-dj-library-detail,
+  .bk-description,
+  .bk-delete-confirm,
+  .bk-linked-asset-copy span,
+  .bk-picker-header p
+) { font: var(--type-supporting-copy); letter-spacing: normal; }
+
 /* Information and confirmation prompts share centered typography and capitalize every heading word. */
 :root {
   --type-dialog-heading: 700 14px/1.2 var(--az-font, Inter, system-ui, sans-serif);
-  --type-dialog-copy: 400 11px/1.5 var(--az-font, Inter, system-ui, sans-serif);
+  --type-dialog-copy: var(--type-supporting-copy);
 }
 :root body [class].dv-confirm-dialog > h2,
 :root body [class].drm-info-popover__title { font: var(--type-dialog-heading); letter-spacing: normal; text-transform: capitalize; }
@@ -427,7 +447,7 @@
 }
 
 /* Reusable field labels keep their secondary color outside workspace shells too. */
-:root body .rv-ctrl-label {
+:root body :is(.rv-ctrl-label, .vsm-acct-label) {
   color: var(--ui-text-secondary, rgba(214, 228, 234, 0.68));
 }
 

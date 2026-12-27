@@ -361,7 +361,7 @@ body,
    the pop-up use weight 500 and the theme's main text colour so they stand out from their values and descriptions.
    Only the weight is overridden (the shared role sets it with !important), so each typography preset keeps its
    label size, face and line height. React, Media Manager and the other windows keep the shared role. */
-:root body .vsm-content [class].rv-ctrl-label {
+:root body .vsm-content [class]:is(.rv-ctrl-label, .vsm-acct-label) {
   font-weight: 500 !important;
   color: var(--color-text, rgba(232, 238, 240, 0.88));
 }
