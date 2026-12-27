@@ -34,6 +34,14 @@ If a clean handoff cannot be reached because of a blocker or usage constraint, s
 
 Keep progress updates concise. Lead with completed outcomes and concrete blockers rather than lengthy process narration.
 
+## Scene traits
+
+Whenever a scene is created, or its text, 3D model or media inputs change, do this before the handoff:
+
+- Run `npm run scene-traits -- --no-apply`. Custom Text, Custom 3D Model and Custom Media are read from the scene's code. Decide the scene's other traits (`shader`, `world`, `lyrics`), list them in `src/features/presetCatalog/sceneTraits.json`, and run it again if you added any.
+- If a migration was written or is still pending, name it and ask the user before applying it to their database.
+- `src/features/presetCatalog/sceneTraitAudit.test.ts` fails when a scene's traits are not covered. Run it for any scene change.
+
 ## Canonical product terminology
 
 Use the names and responsibility boundaries in `docs/stageless-terminology.md` consistently in application copy, documentation, marketing, and engineering discussions. The canonical terms are Music Input, Audio Intelligence, Music Synchronizer, Performance Architect, Creative Designer, Visual Producer, Visual Animator, and Live Visual Performance. When a request names one of these systems, use its implementation mapping to locate the affected code; the term can span shared infrastructure and engine-specific components.
