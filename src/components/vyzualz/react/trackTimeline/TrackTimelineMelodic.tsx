@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { TimelineGroupHeading } from './TrackTimelineGroupHeader'
+import { AppIcon } from '../../../shared/icons/AppIcon'
+import { Dropdown } from '../../../shared/Dropdown/Dropdown'
 import { TTV } from './trackTimelineStyle'
 import { useSharedAudio } from '../../../../context/AudioEngineContext'
 import { retryMelodicAnalysis, useMelodicStore } from '../../../../features/musicIntelligence/melodic/scheduling'
@@ -8,7 +10,9 @@ import { describeMelodicNote, MELODIC_ROLE_LABELS } from '../../../../features/m
 import type { MelodicNote, MelodicRole } from '../../../../features/musicIntelligence/melodic/types'
 import { drawMelodicCanvas, melodicNoteRect, type MelodicCanvasSpec } from './trackTimelineMelodicCanvas'
 import type { TrackTimelineViewport } from './trackTimelineViewport'
-export function TrackTimelineMelodic({ viewport, onSeek }: { viewport: TrackTimelineViewport; onSeek: (time: number) => void }) {
+const LAYER_OPTIONS = [{ value: 'all', label: 'All notes' }, ...(['bass', 'lead', 'harmony', 'other', 'unknown'] as const).map(r => ({ value: r, label: MELODIC_ROLE_LABELS[r] }))]
+const VIEW_OPTIONS = [{ value: 'notes', label: 'Notes' }, { value: 'flow', label: 'Flow' }]
+export function TrackTimelineMelodic({ viewport, onSeek, onSelectionChange }: { viewport: TrackTimelineViewport; onSeek: (time: number) => void; onSelectionChange?: (text: string | null) => void }) {
   const state = useMelodicStore(), engine = useSharedAudio(), engineRef = useRef(engine); engineRef.current = engine
   const artifact = state.trackId === engine.currentTrackId && engine.source === 'file' ? state.result : null
   const [open, setOpen] = useState(false), [role, setRole] = useState<MelodicRole | 'all'>('all')
@@ -16,6 +20,7 @@ export function TrackTimelineMelodic({ viewport, onSeek }: { viewport: TrackTime
   const [confidence, setConfidence] = useState(0), [selected, setSelected] = useState<MelodicNote | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null), specRef = useRef<MelodicCanvasSpec | null>(null)
   useEffect(() => setSelected(null), [artifact?.revision, engine.currentTrackId])
+  useEffect(() => onSelectionChange?.(selected ? describeMelodicNote(selected) : null), [selected, onSelectionChange])
   const visible = useMemo(() => artifact && state.trackId ? queryMelodicRange(state.trackId, state.trackId, viewport.startSec, viewport.endSec)
     .filter(n => (role === 'all' || n.role === role) && (n.pitchConfidence === null || n.pitchConfidence >= confidence)) : [], [artifact, state.trackId, viewport, role, confidence])
   const minMidi = fit ? Math.max(0, (artifact?.diagnostics.pitchMin ?? 24) - 2) : 24, maxMidi = fit ? Math.min(127, (artifact?.diagnostics.pitchMax ?? 88) + 2) : 88
@@ -48,26 +53,29 @@ export function TrackTimelineMelodic({ viewport, onSeek }: { viewport: TrackTime
     }
     draw(); return () => { cancelAnimationFrame(raf); observer.disconnect(); specRef.current = null }
   }, [open, artifact, displayed, viewport, minMidi, maxMidi, labels, mode, density, selected])
-  return <details className="ttv-melodic-group" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary className="ttv-group-header"><TimelineGroupHeading title="Melodic intelligence" meta={artifact ? `${artifact.notes.length.toLocaleString()} estimated notes${state.cached ? ' · cached' : ''}` : state.status} /></summary>
+  // The controls live in the header so they work while the group is closed; only the title opens and closes it.
+  return <section className="ttv-melodic-group" aria-label="Melodic intelligence">
+    <div className="ttv-group-header ttv-group-header--static ttv-group-header--controls">
+      <button type="button" className="ttv-group-toggle" aria-expanded={open} onClick={() => setOpen(value => !value)}><TimelineGroupHeading title="Melodic intelligence" /></button>
+      <div className="ttv-melodic-controls">
+        <button type="button" className="ttv-icon-btn" aria-label="Retry note analysis" title="Retry note analysis" onClick={retryMelodicAnalysis} disabled={!engine.currentTrackId || engine.source !== 'file'}><AppIcon kind="sync" size={16} /></button>
+        <label><input type="checkbox" checked={state.allowDuringPlayback} onChange={e => useMelodicStore.setState({ allowDuringPlayback: e.target.checked })} />Analyze while playing (uses CPU)</label>
+        <span className="ttv-melodic-choice">Layer<span className="ttv-melodic-choice-field ttv-melodic-choice-field--layer"><Dropdown size="dense" ariaLabel="Layer" options={LAYER_OPTIONS} value={role} disabled={!artifact} onChange={value => setRole(value as MelodicRole | 'all')} /></span></span>
+        <span className="ttv-melodic-choice">View<span className="ttv-melodic-choice-field"><Dropdown size="dense" ariaLabel="View" options={VIEW_OPTIONS} value={mode} disabled={!artifact} onChange={value => setMode(value as 'notes' | 'flow')} /></span></span>
+        <label><input type="checkbox" checked={labels} disabled={!artifact} onChange={e => setLabels(e.target.checked)} />Labels</label>
+        <label><input type="checkbox" checked={fit} disabled={!artifact} onChange={e => setFit(e.target.checked)} />Fit whole-track pitch range</label>
+        <label>Minimum known pitch confidence<input aria-label="Minimum known pitch confidence" type="range" min="0" max="1" step="0.05" value={confidence} disabled={!artifact} onChange={e => setConfidence(Number(e.target.value))} />{confidence.toFixed(2)}</label>
+      </div>
+      <span className="ttv-group-meta">{artifact ? `${visible.length.toLocaleString()} / ${artifact.notes.length.toLocaleString()} estimated notes${state.cached ? ' · cached' : ''}` : state.status}</span>
+    </div>
+    {open && <>
     <p className="ttv-motif-availability">Experimental local estimates. Bass and lead are candidates from the mix; instrument identity is unverified. Cache stays on this device.</p>
     {!artifact && <p className="ttv-motif-availability" role="status">{state.stage ?? 'Load a file to analyze pitched notes.'}{state.status === 'analyzing' ? ` · ${Math.round(state.progress * 100)}%` : ''}</p>}
     {state.error && <p className="ttv-motif-availability" role="alert">{state.error}</p>}
-    <div className="ttv-motif-tools">
-      <button type="button" onClick={retryMelodicAnalysis} disabled={!engine.currentTrackId || engine.source !== 'file'}>Retry note analysis</button>
-      <label><input type="checkbox" checked={state.allowDuringPlayback} onChange={e => useMelodicStore.setState({ allowDuringPlayback: e.target.checked })} />Analyze while playing (uses CPU)</label>
-      {artifact && <>
-        <label>Layer<select value={role} onChange={e => setRole(e.target.value as MelodicRole | 'all')}><option value="all">All notes</option>{(['bass', 'lead', 'harmony', 'other', 'unknown'] as const).map(r => <option key={r} value={r}>{MELODIC_ROLE_LABELS[r]}</option>)}</select></label>
-        <label>View<select value={mode} onChange={e => setMode(e.target.value as 'notes' | 'flow')}><option value="notes">Notes</option><option value="flow">Flow</option></select></label>
-        <label><input type="checkbox" checked={labels} onChange={e => setLabels(e.target.checked)} />Labels</label>
-        <label><input type="checkbox" checked={fit} onChange={e => setFit(e.target.checked)} />Fit whole-track pitch range</label>
-        <label>Minimum known pitch confidence<input aria-label="Minimum known pitch confidence" type="range" min="0" max="1" step="0.05" value={confidence} onChange={e => setConfidence(Number(e.target.value))} />{confidence.toFixed(2)}</label>
-      </>}
-    </div>
     {artifact && <>
       <p id="ttv-melodic-help" className="ttv-motif-availability">{visible.length} notes in view · MIDI {minMidi}–{maxMidi} · {density ? 'Density overview: representative real notes, zoom in for all events.' : 'Exact durations; one row per semitone.'} Unknown pitch confidence remains visible. Arrow keys select a note; Enter seeks to its attack.</p>
       {artifact.notes.length === 0 && <p className="ttv-motif-availability">Analysis finished with no supported pitched notes.</p>}
-      {open && <canvas ref={canvasRef} className="ttv-melodic-canvas" tabIndex={0} role="img" aria-label="Melodic pitch and time timeline" aria-describedby="ttv-melodic-help ttv-melodic-inspector"
+      <canvas ref={canvasRef} className="ttv-melodic-canvas" tabIndex={0} role="img" aria-label="Melodic pitch and time timeline" aria-describedby="ttv-melodic-help ttv-melodic-inspector"
         onPointerMove={e => {
           const spec = specRef.current; if (!spec) return
           const rect = e.currentTarget.getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top
@@ -85,8 +93,9 @@ export function TrackTimelineMelodic({ viewport, onSeek }: { viewport: TrackTime
           if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
           e.preventDefault(); const at = selected ? visible.indexOf(selected) : -1, next = Math.max(0, Math.min(visible.length - 1, at + (e.key === 'ArrowRight' ? 1 : -1)))
           setSelected(visible[next] ?? null)
-        }} />}
+        }} />
       <div id="ttv-melodic-inspector" className="ttv-motif-inspector" aria-live="polite">{selected ? describeMelodicNote(selected) : `${artifact.notes.length} estimated events. ${state.persistent ? 'Persistent local cache ready.' : 'Session cache only; local persistence unavailable.'}`}</div>
     </>}
-  </details>
+    </>}
+  </section>
 }

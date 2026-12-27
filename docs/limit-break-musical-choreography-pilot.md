@@ -32,7 +32,7 @@ The existing module consumes transient target levels; no runtime score values ar
 
 ## Inspection and export
 
-The existing Track Timeline Visualizer has an optional Arrangement & performance group. It shows role/development chapters, ordered motif occurrences and variants, overlapping family activity, classified rests and, when an enhanced preset is active, its compiled primary/secondary/accent/impact cues and parent compositions. Selecting a cue seeks and inspects its source, target addresses, gesture and authored strength. This is labelled a compiled score, distinct from the native rendered output. The Audio Intelligence side panel and its styles were not altered.
+The existing Track Timeline Visualizer has an optional Arrangement & performance group. It shows role/development chapters, ordered motif occurrences and variants, overlapping family activity, classified rests, analyzed impacts and, when an enhanced preset is active, its compiled primary/secondary/accent/impact cues and parent compositions. Selecting a cue seeks and inspects its source, target addresses, gesture and authored strength. This is labelled a compiled score, distinct from the native rendered output. The Audio Intelligence side panel and its styles were not altered.
 
 The existing ZIP export adds optional arrangement data/state and the matching active score plus sampled performance state. These include track/revision IDs, exact times, source IDs, target bindings, sequence modes, similarity and candidate authority. The HTML report adds arrangement and score lanes. It preserves prior data and old-export compatibility, and embeds no source audio.
 

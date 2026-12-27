@@ -24072,7 +24072,7 @@ button.llhr-chip { cursor: pointer; }
 
 /* ── Compact expanded dock (React, Performance Manager; VyzualzAudioDock `compactLayout`) ─────────────────────────
    The same three cards in an 84px dock. Left: artist above title, then one transport row (Audio Source, load,
-   previous / play / next). Right: BPM, Tap, a short volume slider, Playlist and the action keys share one row. The collapsed dock
+   playlist, previous / play / next). Right: BPM, Tap, a short volume slider and the action keys share one row. The collapsed dock
    and Show Manager's dock keep their own layouts. */
 .rv-shell:has(> .vz-transport-dock--compact) { --rv-react-dock-height: 84px; }
 .rv-shell > .az-dock.vz-transport-dock.vz-transport-dock--compact { height: var(--rv-react-dock-height); }

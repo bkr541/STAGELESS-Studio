@@ -14,13 +14,13 @@ describe('Track Timeline line hover values', () => {
       width: 100,
       height: 60,
       x: 50,
-      y: 29,
+      y: 31,
     })
 
     expect(hover?.time).toBe(5)
     expect(hover?.value).toBe(0.5)
     expect(hover?.x).toBe(50)
-    expect(hover?.y).toBe(29)
+    expect(hover?.y).toBe(31)
   })
 
   it('does not report a value when the pointer is away from the line', () => {

@@ -14,18 +14,16 @@
   background: #101215;
 }
 
-/* Standard DRMVYZ view header — same box + type as .lmv-header / .mmv-header:
-   a fixed 60px bar with a left-justified uppercase title over supporting text. */
+/* View header: title over the track name on the left, track facts and actions on the right. */
 .ttv-view-header {
   flex-shrink: 0;
-  height: 60px;
+  height: 58px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   padding: 0 20px;
-  background: rgba(12, 16, 19, 0.96);
-  border-bottom: 1px solid rgba(154, 178, 188, 0.14);
+  background: #15181c;
+  border-bottom: 1px solid #2b3036;
 }
 
 .ttv-view-header-actions {
@@ -39,8 +37,33 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 4px;
 }
+
+.ttv-header-track {
+  overflow: hidden;
+  color: var(--ttv-label);
+  font: 500 11px/1.3 var(--az-font, Inter, system-ui, sans-serif);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ttv-header-facts {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 0 auto;
+  color: var(--ttv-label);
+  font: 500 11px/1 var(--az-font-data, Inter, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Value first, then its quieter name: "132 BPM". */
+.ttv-header-facts > div { display: flex; flex-direction: row-reverse; align-items: baseline; gap: 4px; }
+.ttv-header-facts dt,
+.ttv-header-facts dd { margin: 0; }
+.ttv-header-facts dd { color: var(--ttv-text); font-weight: 650; }
 
 .ttv-view-header-title {
   color: rgba(232, 238, 240, 0.95);
@@ -51,7 +74,7 @@
 }
 
 .ttv-app-shell.rv-shell {
-  --ttv-label-column: 218px;
+  --ttv-label-column: 184px;
   --ttv-overview-playhead-ratio: 0;
   --ttv-detail-playhead-ratio: 0;
   display: flex;
@@ -69,6 +92,12 @@
   --ttv-label: #b6bdc4;
   --ttv-muted: #848d96;
   background: var(--ttv-page);
+}
+
+/* The redesign's cyan, on the default dark theme only: the CDJ and light themes keep their own accent. */
+:root:not([data-theme='cdj']):not([data-theme='light']) .ttv-app-shell.rv-shell {
+  --color-primary: #19bff2;
+  --color-primary-rgb: 25, 191, 242;
 }
 
 .ttv-app-shell,
@@ -131,42 +160,15 @@
   width: 100%;
   height: 100%;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-  scrollbar-color: rgba(var(--color-primary-rgb, 74, 199, 219), 0.32) transparent;
-}
-
-.ttv-scroll-region::-webkit-scrollbar {
-  width: 10px;
-}
-
-.ttv-scroll-region::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.012);
-}
-
-.ttv-scroll-region::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 999px;
-  background: rgba(var(--color-primary-rgb, 74, 199, 219), 0.27);
-  background-clip: padding-box;
-}
-
-.ttv-scroll-region::-webkit-scrollbar-thumb:hover {
-  background: rgba(var(--color-primary-rgb, 74, 199, 219), 0.43);
-  background-clip: padding-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .ttv-sticky-timeline {
-  position: sticky;
-  top: 0;
-  z-index: 60;
-  /* 14px on the right plus the scroll region's 10px scrollbar gutter matches the 24px on the left. */
-  padding: 24px 14px 24px 24px;
-  border-bottom: 1px solid var(--ttv-border);
+  flex: none;
+  padding: 12px 20px 0;
   background: var(--ttv-page);
-  scroll-margin-top: 0;
 }
 
 .ttv-detail-header-actions,
@@ -191,6 +193,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  margin-right: var(--ttv-scrollbar-w, 0px);
   border: 1px solid var(--ttv-border);
   border-radius: 4px;
   background: var(--ttv-panel);
@@ -198,9 +201,13 @@
 
 .ttv-overview-row {
   position: relative;
+  display: grid;
+  grid-template-columns: var(--ttv-label-column) minmax(0, 1fr);
   border-bottom: 1px solid var(--ttv-border);
   background: var(--ttv-panel);
 }
+
+.ttv-row-label.ttv-overview-label { color: var(--ttv-label); font-size: 11px; }
 
 .ttv-overview-row:last-of-type {
   border-bottom: 0;
@@ -209,7 +216,10 @@
 .ttv-overview-viewport-layer {
   position: absolute;
   z-index: 24;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: var(--ttv-label-column);
   overflow: hidden;
   touch-action: none;
   cursor: crosshair;
@@ -299,46 +309,44 @@
   background: currentColor;
 }
 
-.ttv-line-hover-dot--cyan { color: var(--color-primary, #4ac7db); }
-.ttv-line-hover-dot--teal { color: var(--color-secondary, #61d6aa); }
-.ttv-line-hover-dot--green { color: #61d6aa; }
-.ttv-line-hover-dot--orange { color: #e89b5e; }
-.ttv-line-hover-dot--red { color: #e05252; }
-.ttv-line-hover-dot--magenta { color: var(--az-magenta, #b84fc9); }
-.ttv-line-hover-dot--purple { color: #9b7de3; }
-.ttv-line-hover-dot--yellow { color: var(--az-yellow, #d8b95a); }
-.ttv-line-hover-dot--slate { color: #6a7a8a; }
-.ttv-line-hover-dot--curve { color: #6fb6cf; }
-.ttv-line-hover-dot--gold { color: #c5a55e; }
 
 .ttv-content-area {
-  padding: 24px 14px 24px 24px;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  padding: 12px 20px;
 }
 
 .ttv-detail-workspace {
   position: relative;
-  height: calc(100vh - 60px - 12px - var(--ttv-overview-h, 270px) - 48px);
-  max-height: calc(100vh - 60px - 12px - var(--ttv-overview-h, 270px) - 48px);
-  margin-top: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   scrollbar-color: rgba(var(--color-primary-rgb, 74, 199, 219), 0.32) transparent;
   border: 1px solid var(--ttv-border);
   border-radius: 4px;
   background: var(--ttv-panel);
-  scroll-margin-top: 270px;
+}
+
+/* The detail header and ruler stay put while the lanes scroll under them. */
+.ttv-detail-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 70;
 }
 
 .ttv-detail-header {
-  position: relative;
-  z-index: 45;
-  min-height: 60px;
-  padding: 8px 12px 8px 16px;
+  min-height: 45px;
+  padding: 6px 10px 6px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 8px;
   border-bottom: 1px solid var(--ttv-border);
   background: var(--ttv-raised);
 }
@@ -348,13 +356,24 @@
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 7px 16px;
+  gap: 6px 8px;
+  white-space: nowrap;
 }
 
 .ttv-detail-header-actions {
   flex: 0 0 auto;
-  gap: 10px;
+  gap: 6px;
 }
+
+.ttv-detail-header .ttv-toolbar-actions { gap: 6px; }
+.ttv-detail-header .ttv-icon-btn { width: 29px; height: 28px; }
+.ttv-detail-header .ttv-detail-toolbar-icon,
+.ttv-detail-header .ttv-detail-toolbar-icon > svg,
+.ttv-detail-header .ttv-icon-btn svg { width: 16px; height: 16px; }
+.ttv-window-step--previous svg { transform: scaleX(-1); }
+
+.ttv-detail-header .ttv-segmented { padding: 2px; border-radius: 5px; background: #111417; }
+.ttv-detail-header .ttv-segmented-btn { min-width: 32px; height: 26px; padding: 0 8px; font-size: 11px; }
 
 .ttv-detail-kicker {
   color: var(--ttv-text);
@@ -364,13 +383,13 @@
 
 .ttv-detail-header strong {
   color: var(--color-text-strong, rgba(245, 248, 250, 0.94));
-  font: 600 13px/1 var(--az-font-data, Inter, system-ui, sans-serif);
+  font: 600 11px/1 var(--az-font-data, Inter, system-ui, sans-serif);
   font-variant-numeric: tabular-nums;
 }
 
 .ttv-detail-header small {
   color: var(--color-text-muted, rgba(196, 207, 211, 0.58));
-  font: 500 11px/1 var(--az-font-data, Inter, system-ui, sans-serif);
+  font: 500 10px/1 var(--az-font-data, Inter, system-ui, sans-serif);
 }
 
 .ttv-toolbar-actions {
@@ -394,12 +413,31 @@
 
 .ttv-detail-ruler-row {
   position: relative;
-  z-index: 20;
   border-bottom: 1px solid rgba(154, 178, 188, 0.15);
+  background: var(--ttv-lane);
+}
+
+/* The detail playhead line runs under the sticky ruler, so the ruler draws its own length of it. */
+.ttv-detail-ruler-row .ttv-canvas-wrap::after {
+  content: '';
+  position: absolute;
+  z-index: 12;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--ttv-detail-playhead-ratio, 0) * 100%);
+  width: 1px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-0.5px);
+  background: var(--color-primary, #48cbed);
+}
+
+.ttv-app-shell[data-detail-playhead-visible='true'] .ttv-detail-ruler-row .ttv-canvas-wrap::after {
+  opacity: 1;
 }
 
 .ttv-detail-ruler-label {
-  padding: 0 16px;
+  padding: 0 10px 0 12px;
   display: grid;
   grid-template-rows: 1fr;
   align-items: center;
@@ -411,10 +449,14 @@
   text-transform: uppercase;
 }
 
+.ttv-detail-lanes {
+  position: relative;
+}
+
 .ttv-detail-playhead-line {
   position: absolute;
   z-index: 40;
-  top: 60px;
+  top: 0;
   right: 0;
   bottom: 0;
   left: var(--ttv-label-column);
@@ -446,10 +488,10 @@
 .ttv-row-label {
   position: relative;
   min-width: 0;
-  padding: 0 14px 0 16px;
+  padding: 0 10px 0 12px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   border-right: 1px solid var(--ttv-border);
   background: var(--ttv-lane);
   color: var(--ttv-text);
@@ -479,20 +521,20 @@
   z-index: 21;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
-  min-height: 44px;
-  padding: 0 14px 0 16px;
+  min-height: 32px;
+  padding: 0 12px;
   border: 0;
   border-bottom: 1px solid var(--ttv-border);
-  background: var(--ttv-raised);
+  background: #202429;
   color: var(--ttv-text);
   text-align: left;
   cursor: pointer;
   list-style: none;
 }
 .ttv-group-header:not(.ttv-group-header--static):hover {
-  background: #21262b;
+  background: #262b31;
 }
 .ttv-group-header--static { cursor: default; }
 .ttv-group-name {
@@ -583,10 +625,25 @@ details:not([open]) > summary.ttv-group-header .ttv-chevron {
   color: var(--color-primary, #48cbed);
 }
 .ttv-segmented-btn:focus-visible { outline: 2px solid var(--color-primary, #48cbed); outline-offset: -2px; }
-.ttv-zoom-row { display: flex; padding: 8px 16px; border-bottom: 1px solid var(--ttv-border); }
+.ttv-status-bar {
+  flex: none;
+  height: 27px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  overflow: hidden;
+  border-top: 1px solid var(--ttv-border);
+  background: #171a1e;
+  color: var(--ttv-label);
+  font: 500 11px/1 var(--az-font-data, Inter, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ttv-status-selection { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-/* Audio Intelligence drawer: the shared notification drawer, kept below the 60px view header so its button stays usable. */
-.ttv-analysis-overlay.vz-notifications-overlay { top: 60px; }
+/* Audio Intelligence drawer: the shared notification drawer, kept below the 58px view header so its button stays usable. */
+.ttv-analysis-overlay.vz-notifications-overlay { top: 58px; }
 .ttv-analysis-overlay.vz-notifications-overlay[hidden] { display: none; }
 
 .ttv-analysis-drawer {
@@ -645,6 +702,10 @@ details:not([open]) > summary.ttv-group-header .ttv-chevron {
     --ttv-label-column: 170px;
   }
 
+  .ttv-header-facts {
+    display: none;
+  }
+
   .ttv-detail-header {
     align-items: flex-start;
   }
@@ -700,14 +761,14 @@ details:not([open]) > summary.ttv-group-header .ttv-chevron {
 }
 
 /* Motif lanes share the existing label column, viewport and projected playhead. */
-.ttv-motif-row { min-height: 30px; }
+.ttv-motif-row { min-height: 26px; }
 .ttv-motif-row canvas { display: block; width: 100%; min-width: 0; cursor: crosshair; }
 .ttv-motif-row canvas:focus-visible { outline: 2px solid var(--color-primary, #62c9ff); outline-offset: -2px; }
 .ttv-motif-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--ttv-border); color: var(--ttv-label); }
 .ttv-motif-tools span { flex: 1 1 100%; }
 .ttv-motif-tools label { display: inline-flex; align-items: center; gap: 5px; }
 .ttv-motif-tools button, .ttv-motif-occurrences button { padding: 5px 9px; border: 1px solid var(--ttv-border); border-radius: 4px; background: var(--ttv-raised); color: var(--ttv-label); cursor: pointer; }
-.ttv-motif-inspector { padding: 12px 16px; color: var(--ttv-label); line-height: 1.6; border-bottom: 1px solid var(--ttv-border); }
+.ttv-motif-inspector { padding: 5px 10px; color: var(--ttv-label); line-height: 1.4; border-bottom: 1px solid var(--ttv-border); }
 .ttv-motif-occurrences { display: flex; flex-wrap: wrap; gap: 5px; padding-top: 8px; }
 .ttv-motif-availability { margin: 0; padding: 6px 16px; color: var(--ttv-muted); }
 .ttv-motif-unavailable { display: grid; place-items: center; min-height: 80px; color: var(--ttv-muted); }
@@ -715,4 +776,20 @@ details:not([open]) > summary.ttv-group-header .ttv-chevron {
 .ttv-motif-row canvas { touch-action: pan-y; }
 .ttv-melodic-canvas { display: block; width: calc(100% - 34px); margin: 12px 16px; border: 1px solid var(--ttv-border); box-sizing: content-box; height: 260px; touch-action: pan-y; cursor: crosshair; }
 .ttv-melodic-canvas:focus-visible { outline: 2px solid var(--color-primary, #4ac7db); outline-offset: -2px; }
-.ttv-melodic-group .ttv-motif-tools select { font: inherit; color: inherit; background: var(--color-background, #090d0f); border: 1px solid var(--color-border, #273338); border-radius: var(--radius-control, 4px); padding: 4px; }
+.ttv-motif-tools--compact { gap: 8px; min-height: 28px; padding: 3px 10px; }
+.ttv-motif-tools--compact button { padding: 3px 6px; }
+
+/* Melodic intelligence keeps its controls in the header, so only the title opens and closes the group. */
+/* Stacked over the playhead line so it does not cross the controls, and still under the sticky ruler. */
+.ttv-group-header--controls { z-index: 41; flex-wrap: wrap; column-gap: 16px; row-gap: 2px; }
+.ttv-group-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 31px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.ttv-group-toggle[aria-expanded='false'] .ttv-chevron { transform: rotate(-90deg); }
+.ttv-melodic-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-width: 0; color: var(--ttv-label); }
+.ttv-melodic-controls label,
+.ttv-melodic-choice { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.ttv-melodic-controls input[type='range'] { width: 90px; }
+.ttv-melodic-controls .ttv-icon-btn { width: 29px; height: 28px; }
+.ttv-melodic-controls .ttv-icon-btn svg { width: 16px; height: 16px; }
+/* The shared dropdown fills its container; these only size the containers. */
+.ttv-melodic-choice-field { width: 84px; }
+.ttv-melodic-choice-field--layer { width: 128px; }

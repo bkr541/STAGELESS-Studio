@@ -43,7 +43,7 @@ try {
   else await page.route('**/models/melodic/nmp.onnx', route => route.fulfill({ status: 404, body: '' }))
   await page.evaluate(() => window.__melodicHarness.load())
   await page.waitForFunction(() => window.__melodicHarness.state().base === 'complete', undefined, { timeout: 90000 })
-  await page.locator('summary').click()
+  await page.getByRole('button', { name: /^Melodic intelligence/i }).click()
   // Force bypass of a previous local cache, including a reused Electron profile.
   await page.getByRole('button', { name: 'Retry note analysis' }).click()
   await page.waitForFunction(() => window.__melodicHarness.state().base === 'complete' && window.__melodicHarness.state().melodic.status === 'failed', undefined, { timeout: 90000 })

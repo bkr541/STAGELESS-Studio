@@ -461,10 +461,9 @@ describe('Show Manager Audio Dock source lock integration', () => {
     await renderView('react')
 
     const trigger = container?.querySelector<HTMLButtonElement>('[aria-label="Playlist"]')
-    expect(trigger?.closest('.vz-dock-left')).toBeNull()
-    expect(trigger?.parentElement).toBe(container?.querySelector('.vz-dock-right-btns'))
-    expect(trigger?.nextElementSibling).toBe(container?.querySelector('.vz-dock-sync-master-btn'))
     const loadControl = container?.querySelector('.vz-dock-addtrack-btn')
+    expect(trigger?.closest('.vz-dock-left')).not.toBeNull()
+    expect(loadControl?.nextElementSibling).toBe(trigger)
     expect(loadControl?.getAttribute('aria-label')).toBe('Replace Track')
     expect(loadControl?.getAttribute('title')).toBe('')
     await act(async () => trigger?.click())

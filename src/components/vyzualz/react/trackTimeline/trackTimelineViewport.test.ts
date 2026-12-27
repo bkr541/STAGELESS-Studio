@@ -5,6 +5,7 @@ import {
   moveTrackTimelineViewport,
   normalizeTrackTimelineViewport,
   resolveTrackTimelineViewportRatio,
+  stepTrackTimelineViewport,
 } from './trackTimelineViewport'
 
 const bars = Array.from({ length: 80 }, (_, index) => ({
@@ -44,5 +45,23 @@ describe('track timeline viewport', () => {
   it('returns a local playhead ratio only while the playhead is in view', () => {
     expect(resolveTrackTimelineViewportRatio(35, { startSec: 20, endSec: 50 })).toBe(0.5)
     expect(resolveTrackTimelineViewportRatio(10, { startSec: 20, endSec: 50 })).toBeNull()
+  })
+})
+
+describe('stepTrackTimelineViewport', () => {
+  const bars = Array.from({ length: 20 }, (_, index) => ({ start: index * 2, end: index * 2 + 2 }))
+
+  it('moves by the bar preset and stops at the ends', () => {
+    const first = { startSec: 0, endSec: 16 }
+    const second = stepTrackTimelineViewport(first, 1, 40, bars, 8)
+    expect(second).toEqual({ startSec: 16, endSec: 32 })
+    expect(stepTrackTimelineViewport(second, 1, 40, bars, 8)).toEqual({ startSec: 24, endSec: 40 })
+    expect(stepTrackTimelineViewport(second, -1, 40, bars, 8)).toEqual(first)
+    expect(stepTrackTimelineViewport(first, -1, 40, bars, 8)).toEqual(first)
+  })
+
+  it('moves a custom zoom by its own width', () => {
+    expect(stepTrackTimelineViewport({ startSec: 3, endSec: 8 }, 1, 40, bars, null)).toEqual({ startSec: 8, endSec: 13 })
+    expect(stepTrackTimelineViewport({ startSec: 3, endSec: 8 }, -1, 40, [], 8)).toEqual({ startSec: 0, endSec: 5 })
   })
 })

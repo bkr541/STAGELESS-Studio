@@ -199,8 +199,8 @@ export interface VyzualzAudioDockProps {
   onOpenStagelessLink?: () => void
   /** Header activity destination for this dock's track-analysis work. */
   activityPage?: AppPageId
-  /** Reduced-height expanded layout (React, Performance Manager): title over one transport row (load, playlist,
-   *  previous / play / next, audio source) on the left; BPM over volume, then Sync / reserved key / Cue on the right. */
+  /** Reduced-height expanded layout (React, Performance Manager): title over one transport row (audio source, load,
+   *  playlist, previous / play / next) on the left; BPM over volume, then Sync / reserved key / Cue on the right. */
   compactLayout?: boolean
 }
 
@@ -1184,7 +1184,7 @@ export function VyzualzAudioDock({
             <AppIcon kind="plus" size="18" />
             <span>{trackLoadActionLabel}</span>
           </label>
-          {!compactDock && playlistButtonEl}
+          {playlistButtonEl}
         </div>
   )
   const cueBtnEl = (
@@ -1479,8 +1479,8 @@ export function VyzualzAudioDock({
         </div>
 
         <div className="vz-dock-right-btns">
-          {/* React uses the reserved slot for Track Timeline. Compact order: Playlist, Sync, reserved, Cue. */}
-          {compactDock ? <>{playlistButtonEl}{syncBtnEl}{blankGroupEl}{cueBtnEl}{lowerTrailingAction}</> : <>{cueBtnEl}{syncBtnEl}{blankGroupEl}{lowerTrailingAction}</>}
+          {/* React uses the reserved slot for Track Timeline. Compact order: Sync, reserved, Cue. */}
+          {compactDock ? <>{syncBtnEl}{blankGroupEl}{cueBtnEl}{lowerTrailingAction}</> : <>{cueBtnEl}{syncBtnEl}{blankGroupEl}{lowerTrailingAction}</>}
           <InfoPopover
             open={playlistPopoverOpen}
             anchorRef={playlistTriggerRef}

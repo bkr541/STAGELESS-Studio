@@ -8,7 +8,9 @@ import type {
   TrackTimelineWaveformBin,
 } from './trackTimelineModel'
 import type { TrackTimelineViewport } from './trackTimelineViewport'
-import { TTV, barStep, drawMarker, drawMomentChip, drawPlotFrame, drawStem, fitLabel, momentChipWidth } from './trackTimelineStyle'
+import { TAG_HEIGHT, TTV, barStep, drawCueStem, drawCueTag, drawMarker, drawMomentTag, drawStem, fitLabel, tagWidth } from './trackTimelineStyle'
+import { drawTimelineMarkers, momentColor } from './trackTimelineMarkers'
+import { cueTagName } from './trackTimelineSources'
 
 export interface TrackTimelineHitRegion {
   x1: number
@@ -24,35 +26,13 @@ export type TrackTimelineCanvasSpec =
   | WithViewport<{ kind: 'waveform' }>
   | WithViewport<{ kind: 'beatGrid' }>
   | WithViewport<{ kind: 'timeRuler' }>
+  | WithViewport<{ kind: 'cues'; cues: ReadonlyArray<{ time: number; label: string; color?: string }> }>
   | WithViewport<{ kind: 'detailRuler' }>
   | WithViewport<{ kind: 'sections'; sections: TrackTimelineSection[] }>
-  | WithViewport<{ kind: 'line'; points: TrackTimelinePoint[]; color: PaletteKey; curveName: string; label: string; fill: boolean }>
-  | WithViewport<{ kind: 'heat'; points: TrackTimelinePoint[]; color: PaletteKey; metric: string }>
-  | WithViewport<{ kind: 'events'; events: TrackTimelineEvent[]; eventType: string; color: PaletteKey; marker: 'moment' | 'event' }>
-  | WithViewport<{ kind: 'extrema'; points: TrackTimelinePoint[]; color: PaletteKey; metric: string; style: 'line' | 'heat' }>
-
-export type PaletteKey = keyof TrackTimelinePalette
-
-interface TrackTimelinePalette {
-  background: string
-  panel: string
-  surface: string
-  border: string
-  text: string
-  muted: string
-  faint: string
-  cyan: string
-  teal: string
-  green: string
-  orange: string
-  red: string
-  magenta: string
-  purple: string
-  yellow: string
-  slate: string
-  curve: string
-  gold: string
-}
+  | WithViewport<{ kind: 'line'; points: TrackTimelinePoint[]; color: string; curveName: string; label: string }>
+  | WithViewport<{ kind: 'heat'; points: TrackTimelinePoint[]; color: string; metric: string }>
+  | WithViewport<{ kind: 'events'; events: TrackTimelineEvent[]; eventType: string; marker: 'moment' | 'event' }>
+  | WithViewport<{ kind: 'extrema'; points: TrackTimelinePoint[]; metric: string; style: 'line' | 'heat' }>
 
 interface CanvasFonts {
   ui: string
@@ -64,7 +44,6 @@ interface DrawContext {
   width: number
   height: number
   model: TrackTimelineModel
-  palette: TrackTimelinePalette
   fonts: CanvasFonts
   hits: TrackTimelineHitRegion[]
   viewport: TrackTimelineViewport
@@ -75,77 +54,9 @@ const GRID_BEAT_RGB = 'rgb(74, 199, 219)'
 const GRID_DOWNBEAT_RGB = 'rgb(97, 214, 170)'
 const GRID_FOUR_BAR_RGB = 'rgb(192, 49, 74)'
 
-/** Beat and bar markers use the beat grid's colours (see findFourBarBeats) so they read the same everywhere in the app. */
-const GRID_EVENT_COLORS: Record<string, string> = {
-  beat: GRID_BEAT_RGB,
-  downbeat: GRID_DOWNBEAT_RGB,
-  bar_start: GRID_DOWNBEAT_RGB,
-  '4_bar_block_start': GRID_FOUR_BAR_RGB,
-  '8_bar_block_start': GRID_FOUR_BAR_RGB,
-  '16_bar_block_start': GRID_FOUR_BAR_RGB,
-  '32_bar_block_start': GRID_FOUR_BAR_RGB,
-}
-
-const EVENT_COLOR_KEYS: Record<string, PaletteKey> = {
-  beat: 'teal',
-  downbeat: 'cyan',
-  bar_start: 'slate',
-  phrase_boundary: 'purple',
-  section_start: 'green',
-  section_end: 'slate',
-  section_entry: 'green',
-  section_exit: 'slate',
-  build_start: 'yellow',
-  pre_drop_start: 'orange',
-  drop_impact: 'red',
-  major_impact: 'orange',
-  breakdown_entry: 'orange',
-  energy_release: 'yellow',
-  fakeout_candidate: 'purple',
-  silence_or_stop: 'slate',
-  selected_boundary: 'cyan',
-  boundary_candidate: 'slate',
-  alternative_boundary: 'orange',
-  ranked_boundary_alternative: 'purple',
-  global_maximum: 'magenta',
-  global_minimum: 'cyan',
-  local_peak: 'purple',
-  rgb_bin_peak: 'teal',
-  top_bar: 'yellow',
-  track_start: 'green',
-  track_end: 'red',
-  '4_bar_block_start': 'slate',
-  '8_bar_block_start': 'cyan',
-  '16_bar_block_start': 'teal',
-  '32_bar_block_start': 'green',
-}
-
 function cssVar(canvas: HTMLCanvasElement, name: string, fallback: string): string {
   const value = getComputedStyle(canvas).getPropertyValue(name).trim()
   return value || fallback
-}
-
-function resolvePalette(canvas: HTMLCanvasElement): TrackTimelinePalette {
-  return {
-    background: TTV.panel,
-    panel: TTV.panel,
-    surface: TTV.raised,
-    border: TTV.border,
-    text: TTV.text,
-    muted: TTV.muted,
-    faint: TTV.borderStrong,
-    cyan: cssVar(canvas, '--color-primary', '#48cbed'),
-    teal: TTV.change,
-    green: TTV.change,
-    orange: TTV.impact,
-    red: TTV.red,
-    magenta: TTV.extremum,
-    purple: TTV.event,
-    yellow: TTV.gold,
-    slate: TTV.rest,
-    curve: TTV.curve,
-    gold: TTV.low,
-  }
 }
 
 function resolveFonts(canvas: HTMLCanvasElement): CanvasFonts {
@@ -215,7 +126,6 @@ export function drawTrackTimelineCanvas(
   const draw: DrawContext = {
     ...prepared,
     model,
-    palette: resolvePalette(canvas),
     fonts: resolveFonts(canvas),
     hits: [],
     viewport: resolveViewport(spec.viewport, model.durationSec),
@@ -227,6 +137,9 @@ export function drawTrackTimelineCanvas(
       break
     case 'beatGrid':
       drawBeatGrid(draw)
+      break
+    case 'cues':
+      drawCueRow(draw, spec.cues)
       break
     case 'timeRuler':
       drawTimeRuler(draw)
@@ -254,10 +167,10 @@ export function drawTrackTimelineCanvas(
   return draw.hits
 }
 
-/** Flat row background. Rows draw only their own content: no decorative horizontal rules behind curves, markers or rulers. */
+/** Flat row background. */
 function drawBackground(draw: DrawContext) {
-  const { ctx, width, height, palette } = draw
-  ctx.fillStyle = palette.background
+  const { ctx, width, height } = draw
+  ctx.fillStyle = TTV.panel
   ctx.fillRect(0, 0, width, height)
 }
 
@@ -323,7 +236,7 @@ export function resolveTrackTimelineLineHoverValue(input: {
   const span = right.time - left.time
   const ratio = span > 0 ? clamp((time - left.time) / span, 0, 1) : 0
   const value = left.value + (right.value - left.value) * ratio
-  const lineY = valueToY(value, valueRange(visiblePoints), 8, height - 10)
+  const lineY = valueToY(value, valueRange(visiblePoints), LINE_INSET.top, height - LINE_INSET.bottom)
   if (Math.abs(y - lineY) > tolerance) return null
   return { time, value, x, y: lineY }
 }
@@ -336,10 +249,6 @@ function visibleRulerBars(draw: DrawContext) {
   const barSeconds = visible.reduce((total, bar) => total + Math.max(0, bar.end - bar.start), 0) / visible.length
   const step = barStep(barSeconds / Math.max(viewport.endSec - viewport.startSec, 0.001) * width)
   return visible.filter(bar => (bar.barNumber - 1) % step === 0 && bar.start >= viewport.startSec - 0.01)
-}
-
-function gridXs(draw: DrawContext): number[] {
-  return visibleRulerBars(draw).map(bar => timeToX(bar.start, draw.width, draw.viewport))
 }
 
 function drawWaveform(draw: DrawContext) {
@@ -529,14 +438,14 @@ function drawDetailRuler(draw: DrawContext) {
   visibleRulerBars(draw).forEach(bar => {
     const x = Math.floor(timeToX(bar.start, width, viewport))
     ctx.fillStyle = TTV.borderStrong
-    ctx.fillRect(x, 8, 1, height - 14)
+    ctx.fillRect(x, 5, 1, height - 10)
     if (width - x < 34) return
-    ctx.font = `600 12px ${fonts.data}`
+    ctx.font = `600 11px ${fonts.data}`
     ctx.fillStyle = TTV.label
-    ctx.fillText(String(bar.barNumber), x + 9, 14)
-    ctx.font = `500 11px ${fonts.data}`
+    ctx.fillText(String(bar.barNumber), x + 7, 10)
+    ctx.font = `500 10px ${fonts.data}`
     ctx.fillStyle = TTV.muted
-    ctx.fillText(formatTime(bar.start, false), x + 9, height - 12)
+    ctx.fillText(formatTime(bar.start, false), x + 7, height - 9)
   })
   ctx.textBaseline = 'alphabetic'
 
@@ -594,38 +503,63 @@ function drawTimeLabels(draw: DrawContext, y: number) {
   ctx.textBaseline = 'alphabetic'
 }
 
-// Dedicated time row — a 1:1 port of drawTimelineRuler in ReactTrackMapStrip:
-// a flat dark strip (no grid, no horizontal rules), six even divisions, 10px
-// system font, faint cyan 5px ticks anchored to the bottom edge, non-padded
-// M:SS labels vertically centered, first/last labels aligned to the edges.
+/** The overview's time row: a tick and mm:ss every 30 seconds (wider apart when narrow), and the track's end at the right. */
 function drawTimeRuler(draw: DrawContext) {
-  const { ctx, width, height, viewport } = draw
+  const { ctx, width, height, viewport, fonts } = draw
   ctx.fillStyle = TTV.panel
   ctx.fillRect(0, 0, width, height)
 
   const span = viewport.endSec - viewport.startSec
   if (!(span > 0) || width <= 0 || height <= 0) return
 
-  ctx.font = TRACK_MAP_RULER_FONT
-  ctx.fillStyle = TRACK_MAP_RULER_TEXT
-  ctx.strokeStyle = TRACK_MAP_RULER_LINE
-  ctx.lineWidth = 1
+  const step = TIME_STEPS_SEC.find(seconds => seconds / span * width >= 100) ?? TIME_STEPS_SEC[TIME_STEPS_SEC.length - 1]!
+  ctx.font = `500 10px ${fonts.data}`
   ctx.textBaseline = 'middle'
-
-  const count = Math.max(2, Math.floor(TRACK_MAP_RULER_DIVISIONS))
-  for (let i = 0; i <= count; i += 1) {
-    const ratio = i / count
-    const x = Math.round(ratio * width) + 0.5
-    ctx.beginPath()
-    ctx.moveTo(x, height - 5)
-    ctx.lineTo(x, height)
-    ctx.stroke()
-
-    ctx.textAlign = i === 0 ? 'left' : i === count ? 'right' : 'center'
-    ctx.fillText(formatRulerTime(viewport.startSec + ratio * span), clamp(x, 1, width - 1), height / 2)
+  ctx.textAlign = 'left'
+  const endLabel = formatTime(viewport.endSec, false)
+  const endRoom = ctx.measureText(endLabel).width * 2 + 12
+  for (let time = Math.ceil(viewport.startSec / step) * step; time < viewport.endSec; time += step) {
+    const x = Math.round(timeToX(time, width, viewport))
+    ctx.fillStyle = TTV.borderStrong
+    ctx.fillRect(x, height - 5, 1, 5)
+    if (width - x < endRoom) continue
+    ctx.fillStyle = TTV.muted
+    ctx.fillText(formatTime(time, false), x + 4, height / 2)
   }
+  ctx.fillStyle = TTV.muted
+  ctx.textAlign = 'right'
+  ctx.fillText(endLabel, width - 4, height / 2)
   ctx.textAlign = 'start'
   ctx.textBaseline = 'alphabetic'
+}
+
+const TIME_STEPS_SEC = [15, 30, 60, 120, 300, 600]
+
+export const NO_CUES_MESSAGE = 'None available'
+
+/** The overview's cue points. A tag that would cover its neighbour is left as a stem. */
+function drawCueRow(draw: DrawContext, cues: ReadonlyArray<{ time: number; label: string; color?: string }>) {
+  const { ctx, width, height, fonts, hits, viewport } = draw
+  drawBackground(draw)
+  if (!cues.length) {
+    drawCenteredMessage(draw, NO_CUES_MESSAGE)
+    return
+  }
+  let edge = -Infinity
+  for (const cue of [...cues].sort((a, b) => a.time - b.time)) {
+    if (cue.time < viewport.startSec || cue.time > viewport.endSec) continue
+    const x = Math.max(0, Math.min(width - 1, timeToX(cue.time, width, viewport)))
+    const color = cue.color ?? TTV.gold
+    const text = `${cueTagName(cue.label)}  ${formatTime(cue.time, false)}`
+    const tag = tagWidth(ctx, text, fonts.data)
+    const left = Math.max(0, Math.min(x, width - tag - 2))
+    if (left < edge + 3) drawCueStem(ctx, x, 3 + TAG_HEIGHT, height, color)
+    else {
+      drawCueTag(ctx, { x, left, top: 3, width: tag, laneHeight: height, color, label: text, family: fonts.data })
+      edge = left + tag
+    }
+    hits.push({ x1: x - 4, x2: x + 4, y1: 0, y2: height, text: `${cue.label}\n${formatTime(cue.time)}` })
+  }
 }
 
 function drawSections(draw: DrawContext, sections: TrackTimelineSection[]) {
@@ -677,146 +611,139 @@ function drawSections(draw: DrawContext, sections: TrackTimelineSection[]) {
   ctx.textBaseline = 'alphabetic'
 }
 
+/** Faint bar lines behind the lower rows, stronger every fourth bar, with beat lines once they are far enough apart. */
+function drawBarGrid(draw: DrawContext) {
+  const { ctx, width, height, model, viewport } = draw
+  const span = Math.max(.001, viewport.endSec - viewport.startSec)
+  const beatSec = model.beats.length > 1 ? model.beats[1]!.time - model.beats[0]!.time : 0
+  const beats = beatSec > 0 && beatSec / span * width > 10
+  if (beats) for (const beat of model.beats) {
+    if (beat.isDownbeat || beat.time < viewport.startSec || beat.time > viewport.endSec) continue
+    ctx.fillStyle = 'rgba(255, 255, 255, .02)'
+    ctx.fillRect(Math.round(timeToX(beat.time, width, viewport)), 0, 1, height)
+  }
+  for (const bar of model.bars) {
+    if (bar.start < viewport.startSec || bar.start > viewport.endSec) continue
+    ctx.fillStyle = bar.barNumber % 4 === 1 ? 'rgba(255, 255, 255, .067)' : 'rgba(255, 255, 255, .031)'
+    ctx.fillRect(Math.round(timeToX(bar.start, width, viewport)), 0, 1, height)
+  }
+}
+
+/** Where a curve's maximum and minimum sit, from the top and bottom of its row. */
+const LINE_INSET = { top: 7, bottom: 5 }
+
 function drawLineRow(draw: DrawContext, spec: Extract<TrackTimelineCanvasSpec, { kind: 'line' }>) {
-  const { ctx, width, height, palette, hits, viewport } = draw
+  const { ctx, width, height, viewport } = draw
   drawBackground(draw)
-  drawPlotFrame(ctx, width, height, gridXs(draw))
+  drawBarGrid(draw)
+  ctx.save()
+  ctx.strokeStyle = 'rgba(255, 255, 255, .08)'
+  ctx.setLineDash([3, 4])
+  ctx.beginPath()
+  ctx.moveTo(0, Math.round(height / 2) + .5)
+  ctx.lineTo(width, Math.round(height / 2) + .5)
+  ctx.stroke()
+  ctx.restore()
   const points = pointsInViewport(spec.points, viewport)
   if (!points.length) {
     drawCenteredMessage(draw, 'No curve points')
     return
   }
   const range = valueRange(points)
-  const top = 8
-  const bottom = height - 10
-  const color = palette[spec.color]
-
-  ctx.beginPath()
-  points.forEach((point, index) => {
+  const trace = () => points.forEach((point, index) => {
     const x = timeToX(point.time, width, viewport)
-    const y = valueToY(point.value, range, top, bottom)
+    const y = valueToY(point.value, range, LINE_INSET.top, height - LINE_INSET.bottom)
     if (index === 0) ctx.moveTo(x, y)
     else ctx.lineTo(x, y)
   })
-  if (spec.fill) {
-    const first = points[0]!
-    const last = points[points.length - 1]!
-    ctx.lineTo(timeToX(last.time, width, viewport), bottom)
-    ctx.lineTo(timeToX(first.time, width, viewport), bottom)
-    ctx.closePath()
-    ctx.fillStyle = rgba(color, 0.09)
-    ctx.fill()
-  }
 
   ctx.beginPath()
-  points.forEach((point, index) => {
-    const x = timeToX(point.time, width, viewport)
-    const y = valueToY(point.value, range, top, bottom)
-    if (index === 0) ctx.moveTo(x, y)
-    else ctx.lineTo(x, y)
-  })
-  ctx.strokeStyle = color
-  ctx.lineWidth = 1.35
+  trace()
+  ctx.lineTo(timeToX(points[points.length - 1]!.time, width, viewport), height - 2)
+  ctx.lineTo(timeToX(points[0]!.time, width, viewport), height - 2)
+  ctx.closePath()
+  ctx.fillStyle = rgba(spec.color, 0.1)
+  ctx.fill()
+
+  ctx.beginPath()
+  trace()
+  ctx.strokeStyle = spec.color
+  ctx.lineWidth = 1.25
   ctx.stroke()
   drawRangeLabels(draw, range)
   const rangePoints = calculateExtrema(points)
   addPointHit(draw, rangePoints.min, `Minimum · ${spec.curveName}`)
   addPointHit(draw, rangePoints.max, `Maximum · ${spec.curveName}`)
-  void hits
 }
 
-/** Frequency band: thin upright bars in a framed plot, brighter and taller where the band is stronger. */
+/** Frequency band: a column per pixel, standing on the row's floor. Its height is the band's level, measured from zero. */
 function drawHeatRow(draw: DrawContext, spec: Extract<TrackTimelineCanvasSpec, { kind: 'heat' }>) {
-  const { ctx, width, height, palette, viewport } = draw
+  const { ctx, width, height, viewport } = draw
   drawBackground(draw)
-  drawPlotFrame(ctx, width, height, gridXs(draw), false)
+  drawBarGrid(draw)
   const points = pointsInViewport(spec.points, viewport)
   if (!points.length) {
     drawCenteredMessage(draw, 'No heat-map points')
     return
   }
-  const range = valueRange(points)
-  const pitch = 3
-  const color = palette[spec.color]
-  aggregateTimePoints(points, width / pitch, viewport).forEach((entry, index) => {
-    if (!entry) return
-    const normalized = normalizeValue(entry.value, range)
-    const barHeight = Math.max(1, normalized * (height - 14))
-    ctx.fillStyle = rgba(color, 0.22 + normalized * 0.46)
-    ctx.fillRect(index * pitch + 1, height - 5 - barHeight, 2, barHeight)
+  columnPeaks(points, width, viewport).forEach((value, x) => {
+    if (value === null) return
+    const level = clamp(value, 0, 1)
+    const barHeight = level * (height - 6)
+    ctx.fillStyle = rgba(spec.color, 0.16 + level * 0.7)
+    ctx.fillRect(x, height - 3 - barHeight, 1, barHeight)
   })
-  drawRangeLabels(draw, range)
   const rangePoints = calculateExtrema(points)
   addPointHit(draw, rangePoints.min, `Minimum · ${spec.metric}`)
   addPointHit(draw, rangePoints.max, `Maximum · ${spec.metric}`)
 }
 
-/** Moments are chips pinned to the baseline; other events are a stem with a diamond (impacts) or dot head. */
+/** Semantic moments are tags that start at their time; the Timeline group's events take one of its marker shapes. */
 function drawEventRow(draw: DrawContext, spec: Extract<TrackTimelineCanvasSpec, { kind: 'events' }>) {
-  const { ctx, width, height, palette, fonts, hits, viewport } = draw
-  drawBackground(draw)
-  const visible = spec.events.filter(item => overlapsViewport(item.time, item.time + Math.max(0, item.duration), viewport))
-  const labelled = visible.length <= 45
-  let lastLabelRight = -100
-  // Drawn after every marker, so a later stem never runs through an earlier label.
-  const labels: { x: number; text: string; width: number }[] = []
+  const { ctx, width, height, fonts, hits, viewport, model } = draw
+  const describe = (item: TrackTimelineEvent) => `${item.label}\n${formatTime(item.time)}${item.duration ? ` · duration ${item.duration.toFixed(3)}s` : ''}${item.confidence !== null ? `\nConfidence: ${formatTrackTimelineValue(item.confidence)}` : ''}${item.value !== null && item.value !== undefined ? `\nValue: ${formatTrackTimelineValue(item.value)}` : ''}`
 
+  if (spec.marker === 'event') {
+    ctx.fillStyle = '#24262b'
+    ctx.fillRect(0, 0, width, height)
+    ctx.fillStyle = 'rgba(255, 255, 255, .025)'
+    for (const bar of model.bars) {
+      if (bar.barNumber % 4 === 1 && bar.start >= viewport.startSec && bar.start <= viewport.endSec) ctx.fillRect(Math.round(timeToX(bar.start, width, viewport)), 0, 1, height)
+    }
+    drawTimelineMarkers(ctx, {
+      width, height, events: spec.events, eventType: spec.eventType, viewport,
+      durationSec: model.durationSec, sections: model.sections, family: fonts.data,
+    }).forEach(({ x1, x2, y1, y2, event }) => hits.push({ x1, x2, y1, y2, text: describe(event) }))
+    return
+  }
+
+  drawBackground(draw)
+  drawBarGrid(draw)
+  const visible = spec.events.filter(item => item.time >= viewport.startSec && item.time <= viewport.endSec)
+  const labelled = visible.length <= 45
+  const top = Math.round((height - TAG_HEIGHT) / 2)
+  let edge = -Infinity
   visible.forEach(item => {
     const x = Math.floor(timeToX(item.time, width, viewport))
-    const x2 = item.duration > 0 ? Math.max(x + 2, timeToX(item.time + item.duration, width, viewport)) : x
-    const color = GRID_EVENT_COLORS[item.type] ?? palette[EVENT_COLOR_KEYS[item.type] ?? spec.color]
-    if (item.duration > 0) {
-      ctx.fillStyle = rgba(color, 0.1)
-      ctx.fillRect(x, height - 10, x2 - x, 8)
-    }
-
-    if (spec.marker === 'moment') {
-      const chipWidth = momentChipWidth(ctx, item.label, fonts.data)
-      const chipX = clamp(x - 12, 0, Math.max(0, width - chipWidth))
-      if (labelled && chipX > lastLabelRight + 4) {
-        drawMomentChip(ctx, { x, chipX, width: chipWidth, baseline: height - 1, color, label: item.label, family: fonts.data })
-        lastLabelRight = chipX + chipWidth
-      } else {
-        drawStem(ctx, x, height - 1, color)
-      }
+    const color = momentColor(item, model.sections)
+    const tag = tagWidth(ctx, item.label, fonts.data)
+    const left = clamp(x, 0, Math.max(0, width - tag - 2))
+    if (labelled && left >= edge + 3) {
+      drawMomentTag(ctx, { left, top, width: tag, color, label: item.label, family: fonts.data })
+      edge = left + tag
+      hits.push({ x1: left, x2: left + tag, y1: 0, y2: height, text: describe(item) })
     } else {
-      ctx.font = `500 12px ${fonts.data}`
-      const labelWidth = ctx.measureText(item.label).width
-      const showLabel = labelled && x > lastLabelRight + 8 && x + 12 + labelWidth <= width
-      drawMarker(ctx, {
-        x, top: 5, bottom: height - 5, color, family: fonts.data,
-        head: item.type.includes('impact') ? 'diamond' : 'dot',
-      })
-      if (showLabel) {
-        labels.push({ x: x + 12, text: item.label, width: labelWidth })
-        lastLabelRight = x + 12 + labelWidth
-      }
+      drawStem(ctx, x, height - 1, color)
+      hits.push({ x1: x - 5, x2: x + 6, y1: 0, y2: height, text: describe(item) })
     }
-
-    hits.push({
-      x1: x - 5,
-      x2: Math.max(x + 6, x2),
-      y1: 0,
-      y2: height,
-      text: `${item.label}\n${formatTime(item.time)}${item.duration ? ` · duration ${item.duration.toFixed(3)}s` : ''}${item.confidence !== null ? `\nConfidence: ${formatTrackTimelineValue(item.confidence)}` : ''}${item.value !== null && item.value !== undefined ? `\nValue: ${formatTrackTimelineValue(item.value)}` : ''}`,
-    })
   })
-
-  ctx.font = `500 12px ${fonts.data}`
-  ctx.textBaseline = 'middle'
-  labels.forEach(label => {
-    ctx.fillStyle = TTV.panel
-    ctx.fillRect(label.x - 3, height / 2 - 6, label.width + 6, 13)
-    ctx.fillStyle = TTV.label
-    ctx.fillText(label.text, label.x, height / 2 + .5)
-  })
-  ctx.textBaseline = 'alphabetic'
 }
 
 /** Extremum markers: the row's minimum and maximum in view, each a labelled stem on the baseline. */
 function drawExtremaRow(draw: DrawContext, spec: Extract<TrackTimelineCanvasSpec, { kind: 'extrema' }>) {
   const { ctx, width, height, fonts, hits, viewport } = draw
   drawBackground(draw)
+  drawBarGrid(draw)
   const points = pointsInViewport(spec.points, viewport)
   if (!points.length) return
   const { min, max } = calculateExtrema(points)
@@ -827,11 +754,11 @@ function drawExtremaRow(draw: DrawContext, spec: Extract<TrackTimelineCanvasSpec
     .forEach(({ point, name, color }) => {
       const x = Math.floor(timeToX(point.time, width, viewport))
       const text = `${name} ${formatTrackTimelineValue(point.value)}`
-      ctx.font = `500 12px ${fonts.data}`
+      ctx.font = `500 11px ${fonts.data}`
       const textWidth = ctx.measureText(text).width
       // Beside the stem; on its other side at the right edge. A label that would run into the previous one is left to the tooltip.
       const left = x + 12 + textWidth <= width ? x + 12 : x - 8 - textWidth
-      drawMarker(ctx, { x, top: 5, bottom: height - 5, color, head: 'dot', family: fonts.data })
+      drawMarker(ctx, { x, top: 4, bottom: height - 4, color, head: 'dot', family: fonts.data })
       if (left > labelRight + 8) {
         ctx.fillStyle = TTV.label
         ctx.textBaseline = 'middle'
@@ -861,18 +788,18 @@ function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, width:
   ctx.closePath()
 }
 
-function aggregateTimePoints(points: TrackTimelinePoint[], width: number, viewport: TrackTimelineViewport) {
-  const columns = Array.from({ length: Math.max(1, Math.floor(width)) }, () => null as { value: number; count: number } | null)
-  points.forEach(point => {
-    if (point.time < viewport.startSec || point.time > viewport.endSec) return
-    const index = clamp(Math.floor(((point.time - viewport.startSec) / Math.max(viewport.endSec - viewport.startSec, 0.001)) * columns.length), 0, columns.length - 1)
-    const existing = columns[index] ?? { value: 0, count: 0 }
-    existing.value += point.value
-    existing.count += 1
-    columns[index] = existing
-  })
-  columns.forEach(column => {
-    if (column) column.value /= column.count
+/** The strongest value under each pixel column. A point covers the columns halfway to its neighbours, so no gaps open when zoomed in. */
+function columnPeaks(points: TrackTimelinePoint[], width: number, viewport: TrackTimelineViewport) {
+  const columns = Array.from({ length: Math.max(1, Math.floor(width)) }, () => null as number | null)
+  const span = Math.max(viewport.endSec - viewport.startSec, 0.001)
+  points.forEach((point, index) => {
+    const previous = points[index - 1]?.time ?? point.time
+    const next = points[index + 1]?.time ?? point.time
+    const first = Math.max(0, Math.floor(((previous + point.time) / 2 - viewport.startSec) / span * columns.length))
+    const end = Math.ceil(((point.time + next) / 2 - viewport.startSec) / span * columns.length)
+    for (let x = first; x < Math.min(columns.length, Math.max(end, first + 1)); x += 1) {
+      columns[x] = Math.max(columns[x] ?? 0, point.value)
+    }
   })
   return columns
 }
@@ -908,7 +835,6 @@ function normalizeValue(value: number, range: { min: number; max: number }): num
   return clamp((value - range.min) / Math.max(range.max - range.min, 1e-9), 0, 1)
 }
 
-/** The row's max (top-left) and min (bottom-left) values: bold, bright and on a dark plate so they read over the curve and its fill. */
 /** The row's max (top-left) and min (bottom-left) values, small and quiet on a plate so they read over the plot. */
 function drawRangeLabels(draw: DrawContext, range: { min: number; max: number }) {
   const { ctx, height, fonts } = draw
@@ -939,8 +865,8 @@ function addPointHit(draw: DrawContext, point: TrackTimelinePoint, label: string
 }
 
 function drawCenteredMessage(draw: DrawContext, message: string) {
-  const { ctx, width, height, palette, fonts } = draw
-  ctx.fillStyle = rgba(palette.muted, 0.82)
+  const { ctx, width, height, fonts } = draw
+  ctx.fillStyle = rgba(TTV.muted, 0.82)
   ctx.font = `11px ${fonts.data}`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
@@ -955,6 +881,11 @@ export function formatTime(seconds: number, milliseconds = true): string {
   const wholeSeconds = Math.floor(safe % 60)
   const ms = Math.round((safe - Math.floor(safe)) * 1000)
   return `${String(minutes).padStart(2, '0')}:${String(wholeSeconds).padStart(2, '0')}${milliseconds ? `.${String(ms).padStart(3, '0')}` : ''}`
+}
+
+/** One line naming a selected item and when it happens, for the status bar. */
+export function formatSelection(label: string, startSec: number, endSec: number): string {
+  return `${label} · ${formatTime(startSec)}${endSec > startSec ? ` — ${formatTime(endSec)}` : ''}`
 }
 
 export function formatTrackTimelineValue(value: number | null | undefined): string {

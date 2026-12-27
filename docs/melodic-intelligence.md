@@ -78,7 +78,7 @@ Native explicit seeks are the forward-discontinuity authority. The sampler does 
 
 ## Timeline behavior
 
-The collapsible panel provides candidate-layer filtering, known-confidence threshold, note labels, fixed MIDI 24–88 / whole-track fit, Notes/Flow display, status/progress, retry, local-cache explanation, keyboard selection/seek and exact hover/selection details. Semitone spacing and note widths use true MIDI and seconds; a one-pixel minimum only affects visibility. Dense full-track views explicitly display representative real notes and require zoom for all events; stored notes remain unchanged. Canvas DPR is capped at 2, and React state is not updated per note/frame. This is a diagnostic surface, not a new DAW or choreography editor.
+The collapsible panel provides candidate-layer filtering, known-confidence threshold, note labels, fixed MIDI 24–88 / whole-track fit, Notes/Flow display, status/progress, retry, local-cache explanation, keyboard selection/seek and exact hover/selection details. Its controls (retry, analyze while playing, Layer, View, labels, pitch-range fit and confidence threshold) sit in the group header and stay usable while the group is closed; only the title opens and closes it. Semitone spacing and note widths use true MIDI and seconds; a one-pixel minimum only affects visibility. Dense full-track views explicitly display representative real notes and require zoom for all events; stored notes remain unchanged. Canvas DPR is capped at 2, and React state is not updated per note/frame. This is a diagnostic surface, not a new DAW or choreography editor.
 
 ## Initial provider reference evidence (2026-12-14)
 

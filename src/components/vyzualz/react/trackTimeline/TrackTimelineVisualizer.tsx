@@ -11,10 +11,10 @@ import {
   formatTime,
   formatTrackTimelineValue,
   resolveTrackTimelineLineHoverValue,
-  type PaletteKey,
   type TrackTimelineCanvasSpec,
   type TrackTimelineHitRegion,
 } from './trackTimelineCanvas'
+import { markerRowHeight } from './trackTimelineMarkers'
 import {
   buildTrackTimelineModel,
   TRACK_TIMELINE_BAR_METRICS,
@@ -22,6 +22,8 @@ import {
   type TrackTimelineModel,
   type TrackTimelinePoint,
 } from './trackTimelineModel'
+import { useVisualStore } from '../../../../stores/visualStore'
+import { cueMarkerBelongsToTrack } from '../../../../types/cue'
 import { NotificationDrawer, NotificationBellIcon, type NotificationCard } from '../../shared/NotificationDrawer'
 import { TrackTimelineAnalysisDrawer } from './TrackTimelineAnalysisDrawer'
 import { MusicIntelligenceDiagnosticsPanel } from '../../modulation/MusicIntelligenceDiagnosticsPanel'
@@ -32,6 +34,7 @@ import {
 import {
   createTrackTimelineViewport,
   moveTrackTimelineViewport,
+  stepTrackTimelineViewport,
   normalizeTrackTimelineViewport,
   resolveTrackTimelineViewportRatio,
   zoomTrackTimelineViewport,
@@ -125,16 +128,6 @@ function titleCase(value: string): string {
     .replace(/\b\w/g, character => character.toUpperCase())
 }
 
-function timelineColorForType(type: string): PaletteKey {
-  if (type.includes('drop') || type === 'track_end') return 'red'
-  if (type.includes('boundary')) return type === 'selected_boundary' ? 'cyan' : type.includes('alternative') ? 'purple' : 'slate'
-  if (type.includes('section')) return 'green'
-  if (type.includes('bar') || type.includes('phrase')) return 'teal'
-  if (type.includes('maximum') || type.includes('peak') || type.includes('impact')) return 'magenta'
-  if (type.includes('minimum')) return 'cyan'
-  return 'slate'
-}
-
 function plural(count: number, noun: string): string {
   return `${count.toLocaleString()} ${noun}${count === 1 ? '' : 's'}`
 }
@@ -144,65 +137,58 @@ function curvePoints(model: TrackTimelineModel, key: string): TrackTimelinePoint
 }
 
 function buildGroups(model: TrackTimelineModel): GroupDefinition[] {
-  const energyRows: RowDefinition[] = [
-    ['Instant Energy', 'energyCurves.instant', 'curve'],
-    ['Short-Term Energy', 'energyCurves.shortTerm', 'curve'],
-    ['Low-Frequency Energy', 'energyCurves.bass', 'curve'],
-    ['Dynamic Range', 'barFeatures.dynamicRange', 'curve'],
-    ['Mid Energy', 'energyCurves.mid', 'curve'],
-    ['High Energy', 'energyCurves.high', 'curve'],
-  ].flatMap(([label, key, color]) => {
+  const curveRows = (curves: readonly (readonly [label: string, key: string, color: string])[]): RowDefinition[] => curves.flatMap(([label, key, color]) => {
     const points = curvePoints(model, key)
     return points.length ? [{
       label,
-      height: 64,
+      height: 48,
       count: points.length,
-      spec: { kind: 'line', points, color: color as PaletteKey, curveName: key, label, fill: true },
+      spec: { kind: 'line' as const, points, color, curveName: key, label },
     }] : []
   })
 
-  const harmonicRows: RowDefinition[] = [
-    ['Pitch Curve', 'harmonic.pitchCurve', 'gold'],
-    ['Melody Contour', 'harmonic.melodyContourCurve', 'gold'],
-    ['Harmonic Change', 'barFeatures.harmonicChange', 'gold'],
-  ].flatMap(([label, key, color]) => {
-    const points = curvePoints(model, key)
-    return points.length ? [{
-      label,
-      height: 64,
-      count: points.length,
-      spec: { kind: 'line', points, color: color as PaletteKey, curveName: key, label, fill: false },
-    }] : []
-  })
+  const energyRows = curveRows([
+    ['Instant Energy', 'energyCurves.instant', '#73b9cf'],
+    ['Short-Term Energy', 'energyCurves.shortTerm', '#88a8d8'],
+    ['Low-Frequency Energy', 'energyCurves.bass', '#c5a55e'],
+    ['Dynamic Range', 'barFeatures.dynamicRange', '#8295a1'],
+    ['Mid Energy', 'energyCurves.mid', '#68b6a8'],
+    ['High Energy', 'energyCurves.high', '#aa83c3'],
+  ])
+
+  const harmonicRows = curveRows([
+    ['Pitch Curve', 'harmonic.pitchCurve', '#68b6a8'],
+    ['Melody Contour', 'harmonic.melodyContourCurve', '#729fc8'],
+    ['Harmonic Change', 'barFeatures.harmonicChange', '#c5a55e'],
+  ])
 
   const frequencyRows: RowDefinition[] = model.waveform.length ? [
-    ['Low-Frequency Energy', 'low', 'gold'],
-    ['Mid-Frequency Energy', 'mid', 'curve'],
-    ['High-Frequency Energy', 'high', 'magenta'],
-    ['RMS Loudness', 'rms', 'green'],
+    ['Low-Frequency Energy', 'low', '#c5a55e'],
+    ['Mid-Frequency Energy', 'mid', '#68b6a8'],
+    ['High-Frequency Energy', 'high', '#aa83c3'],
+    ['RMS Loudness', 'rms', '#8aa9c4'],
   ].map(([label, metric, color]) => ({
     label,
-    height: 48,
+    height: 32,
     count: model.waveform.length,
     spec: {
       kind: 'heat' as const,
       points: model.waveform.map(bin => ({ time: bin.center, value: bin[metric as 'low' | 'mid' | 'high' | 'rms'] })),
-      color: color as PaletteKey,
-      metric,
+      color: color!,
+      metric: metric!,
     },
   })) : []
 
   const semanticByType = groupByType(model.semanticMoments)
   const semanticRows = Object.keys(semanticByType).sort().map(type => ({
     label: titleCase(type),
-    height: 48,
+    height: 32,
     count: semanticByType[type]!.length,
     spec: {
       kind: 'events' as const,
       marker: 'moment' as const,
       events: semanticByType[type]!,
       eventType: type,
-      color: timelineColorForType(type),
     },
   }))
 
@@ -214,14 +200,13 @@ function buildGroups(model: TrackTimelineModel): GroupDefinition[] {
   })
   const timelineRows = timelineTypes.map(type => ({
     label: titleCase(type),
-    height: 40,
+    height: markerRowHeight(type),
     count: timelineByType[type]!.length,
     spec: {
       kind: 'events' as const,
       marker: 'event' as const,
       events: timelineByType[type]!,
       eventType: type,
-      color: timelineColorForType(type),
     },
   }))
 
@@ -230,12 +215,11 @@ function buildGroups(model: TrackTimelineModel): GroupDefinition[] {
     if (!points.length || name.startsWith('barFeatures.')) return
     extremaRows.push({
       label: titleCase(name.replace(/^.*\./, '')),
-      height: 40,
+      height: 32,
       count: points.length,
       spec: {
         kind: 'extrema',
         points,
-        color: name.startsWith('energyCurves.') ? 'cyan' : name.startsWith('harmonic.') ? 'purple' : 'yellow',
         metric: name,
         style: 'line',
       },
@@ -243,23 +227,22 @@ function buildGroups(model: TrackTimelineModel): GroupDefinition[] {
   })
 
   const waveformExtrema = [
-    ['Positive Peaks', 'positive', 'teal'],
-    ['Negative Peaks', 'negative', 'red'],
-    ['RMS', 'rms', 'cyan'],
-    ['Low Energy', 'low', 'orange'],
-    ['Mid Energy', 'mid', 'cyan'],
-    ['High Energy', 'high', 'magenta'],
+    ['Positive Peaks', 'positive'],
+    ['Negative Peaks', 'negative'],
+    ['RMS', 'rms'],
+    ['Low Energy', 'low'],
+    ['Mid Energy', 'mid'],
+    ['High Energy', 'high'],
   ] as const
-  waveformExtrema.forEach(([label, metric, color]) => {
+  waveformExtrema.forEach(([label, metric]) => {
     if (!model.waveform.length) return
     extremaRows.push({
       label,
-      height: 40,
+      height: 32,
       count: model.waveform.length,
       spec: {
         kind: 'extrema',
         points: model.waveform.map(bin => ({ time: bin.center, value: bin[metric] })),
-        color,
         metric: `rgbWaveform.${metric}`,
         style: 'heat',
       },
@@ -271,12 +254,11 @@ function buildGroups(model: TrackTimelineModel): GroupDefinition[] {
     if (!points.length) return
     extremaRows.push({
       label: titleCase(metric),
-      height: 40,
+      height: 32,
       count: points.length,
       spec: {
         kind: 'extrema',
         points,
-        color: 'yellow',
         metric: `barFeatures.${metric}`,
         style: 'heat',
       },
@@ -378,7 +360,8 @@ function TrackTimelineCanvas({ model, spec, height }: {
       />
       <span
         ref={hoverDotRef}
-        className={`ttv-line-hover-dot${spec.kind === 'line' ? ` ttv-line-hover-dot--${spec.color}` : ''}`}
+        className="ttv-line-hover-dot"
+        style={spec.kind === 'line' ? { color: spec.color } : undefined}
         aria-hidden="true"
         hidden
       />
@@ -410,11 +393,16 @@ function TimelineRow({
     viewport ? { ...spec, viewport } as TrackTimelineCanvasSpec : spec
   ), [spec, viewport])
 
+  const sampled = spec.kind === 'line' || spec.kind === 'heat' || spec.kind === 'extrema'
+
   return (
     <div className="ttv-timeline-row">
-      <div className={`ttv-row-label${stickyLabel ? ' ttv-row-label--sticky' : ''}`} title={label}>
+      <div
+        className={`ttv-row-label${stickyLabel ? ' ttv-row-label--sticky' : ''}`}
+        title={sampled && count > 0 ? `${label} · ${count.toLocaleString()} analysis samples` : label}
+      >
         <span className="ttv-label-text">{label}</span>
-        {count > 0 && <small>{count.toLocaleString()}</small>}
+        {!sampled && count > 0 && <small>{count.toLocaleString()}</small>}
       </div>
       <div className={`ttv-canvas-wrap ttv-canvas-wrap--${playheadScope}${playheadAnchor ? ' ttv-canvas-wrap--playhead-anchor' : ''}`}>
         <TrackTimelineCanvas model={model} spec={rangedSpec} height={height} />
@@ -425,17 +413,20 @@ function TimelineRow({
 
 function OverviewTimelineRow({
   model,
+  label,
   height,
   spec,
   playheadAnchor = false,
 }: {
   model: TrackTimelineModel
+  label: string
   height: number
   spec: TrackTimelineCanvasSpec
   playheadAnchor?: boolean
 }) {
   return (
     <div className="ttv-overview-row">
+      <div className="ttv-row-label ttv-overview-label"><span className="ttv-label-text">{label}</span></div>
       <div className={`ttv-canvas-wrap ttv-canvas-wrap--overview${playheadAnchor ? ' ttv-canvas-wrap--playhead-anchor' : ''}`}>
         <TrackTimelineCanvas model={model} spec={spec} height={height} />
       </div>
@@ -443,8 +434,22 @@ function OverviewTimelineRow({
   )
 }
 
+/** Ignores floating-point overlap between a bar and its neighbour when counting the bars in view. */
+const BAR_EDGE_TOLERANCE_SEC = 0.01
+
+/** Header name for where the beat grid came from. */
+const GRID_SOURCE_LABELS: Record<string, string> = {
+  imported: 'Rekordbox',
+  locked_user: 'Locked',
+  manual_correction: 'Manual',
+  automatic: 'STAGELESS',
+  legacy_fallback: 'Estimated',
+}
+
+const WAVEFORM_SPEC: TrackTimelineCanvasSpec = { kind: 'waveform' }
+
 /** Bars and beats share one ruler row. */
-const DETAIL_RULER_HEIGHT = 44
+const DETAIL_RULER_HEIGHT = 30
 
 function DetailRuler({ model, viewport }: {
   model: TrackTimelineModel
@@ -477,11 +482,13 @@ function AudioIntelligenceIcon() { return <AppIcon kind="waveform" aria-hidden="
 function TrackTimelinePlayheadController({
   appShellRef,
   playheadTimeRef,
+  statusTimeRef,
   durationSec,
   viewport,
 }: {
   appShellRef: RefObject<HTMLDivElement>
   playheadTimeRef: RefObject<HTMLSpanElement>
+  statusTimeRef: RefObject<HTMLSpanElement>
   durationSec: number
   viewport: TrackTimelineViewport
 }) {
@@ -507,10 +514,9 @@ function TrackTimelinePlayheadController({
         appShell.dataset.overviewPlayheadVisible = 'true'
         appShell.dataset.detailPlayheadVisible = detailRatio === null ? 'false' : 'true'
 
-        if (playheadTimeRef.current && (
-          !Number.isFinite(lastRenderedTime) || Math.abs(currentTimeSec - lastRenderedTime) >= 0.025
-        )) {
-          playheadTimeRef.current.textContent = `${formatTime(currentTimeSec)} / ${formatTime(durationSec)}`
+        if (!Number.isFinite(lastRenderedTime) || Math.abs(currentTimeSec - lastRenderedTime) >= 0.025) {
+          if (playheadTimeRef.current) playheadTimeRef.current.textContent = `${formatTime(currentTimeSec)} / ${formatTime(durationSec)}`
+          if (statusTimeRef.current) statusTimeRef.current.textContent = formatTime(currentTimeSec)
           lastRenderedTime = currentTimeSec
         }
       }
@@ -519,7 +525,7 @@ function TrackTimelinePlayheadController({
 
     animationFrame = requestAnimationFrame(updatePlayhead)
     return () => cancelAnimationFrame(animationFrame)
-  }, [appShellRef, durationSec, playheadTimeRef, viewport])
+  }, [appShellRef, durationSec, playheadTimeRef, statusTimeRef, viewport])
 
   return null
 }
@@ -730,8 +736,9 @@ function zoomPresetLabel(preset: TrackTimelineZoomPreset): string {
 export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
   const { analysis, rgbWaveform, resolvedSections, filename, channels, trackTitle, artistName } = props
   const appShellRef = useRef<HTMLDivElement>(null)
-  const overviewRef = useRef<HTMLDivElement>(null)
   const playheadTimeRef = useRef<HTMLSpanElement>(null)
+  const statusTimeRef = useRef<HTMLSpanElement>(null)
+  const workspaceRef = useRef<HTMLElement>(null)
   const engine = useSharedAudio()
   const engineRef = useRef(engine)
   engineRef.current = engine
@@ -743,6 +750,14 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
     resolvedSections,
     engine.currentEffectiveBeatGrid,
   ])
+  // The same cue points the dock's waveform shows for this track.
+  const manualCues = useVisualStore(state => state.cueMarkers)
+  const currentTrackId = engine.currentTrack?.id
+  const importedCues = engine.currentTrack?.importedCueMarkers
+  const cueMarkers = useMemo(() => [
+    ...manualCues.filter(marker => cueMarkerBelongsToTrack(marker, currentTrackId)),
+    ...(importedCues ?? []),
+  ].sort((a, b) => a.time - b.time), [currentTrackId, importedCues, manualCues])
   const motif = useMotifStore()
   const arrangement = useArrangementStore()
   const motifMatches = motif.trackId === engine.currentTrackId && motif.input?.analysis === engine.currentAnalysis
@@ -825,8 +840,38 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
     setViewport(moveTrackTimelineViewport(viewport, currentTime - width / 2, model.durationSec))
   }, [model.durationSec, viewport])
 
+  // The status bar shows the latest selection; a lane group clearing its own selection leaves another group's in place.
+  const [statusSelection, setStatusSelection] = useState<{ source: string; text: string } | null>(null)
+  const reportSelection = useCallback((source: string, text: string | null) => {
+    setStatusSelection(current => text ? { source, text } : current?.source === source ? null : current)
+  }, [])
+  const reportMotifSelection = useCallback((text: string | null) => reportSelection('motif', text), [reportSelection])
+  const reportArrangementSelection = useCallback((text: string | null) => reportSelection('arrangement', text), [reportSelection])
+  const reportMelodicSelection = useCallback((text: string | null) => reportSelection('melodic', text), [reportSelection])
+  useEffect(() => setStatusSelection(null), [model.meta.filename])
+
+  const stepWindow = useCallback((direction: -1 | 1) => {
+    setViewport(current => stepTrackTimelineViewport(current, direction, model.durationSec, model.bars, typeof activeZoom === 'number' ? activeZoom : null))
+  }, [activeZoom, model.bars, model.durationSec])
+  const atStart = viewport.startSec <= BAR_EDGE_TOLERANCE_SEC || activeZoom === 'full'
+  const atEnd = viewport.endSec >= (model.bars[model.bars.length - 1]?.end ?? model.durationSec) - BAR_EDGE_TOLERANCE_SEC || activeZoom === 'full'
+
+  const headerName = trackTitle?.trim() || model.meta.filename
+  const gridSource = analysis.musicalGrid?.source
+  const gridConfidence = analysis.barGridConfidence
+  const gridSummary = [
+    gridSource ? GRID_SOURCE_LABELS[gridSource] : null,
+    typeof gridConfidence === 'number' && Number.isFinite(gridConfidence) ? `${Math.round(gridConfidence * 100)}%` : null,
+  ].filter(Boolean).join(' · ') || '—'
+  const headerFacts = [
+    ['BPM', model.meta.bpm ? String(Math.round(model.meta.bpm)) : '—'],
+    ['Key', model.meta.dominantKey || '—'],
+    ['Duration', formatTime(model.durationSec, false)],
+    ['Grid', gridSummary],
+  ] as const
+
   const visibleBars = useMemo(() => model.bars.filter(bar => (
-    bar.end > viewport.startSec && bar.start < viewport.endSec
+    bar.end > viewport.startSec + BAR_EDGE_TOLERANCE_SEC && bar.start < viewport.endSec - BAR_EDGE_TOLERANCE_SEC
   )).length, [model.bars, viewport])
 
   const downbeatAvailable = model.beats.some(beat => beat.isDownbeat)
@@ -864,15 +909,15 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
       })),
   ]
 
-  // The detail workspace fills the window under the sticky overview, so it needs the overview's live height.
+  // The overview stops short of the detail scrollbar, so a time sits at the same place in both.
   useEffect(() => {
-    const overview = overviewRef.current
+    const workspace = workspaceRef.current
     const shell = appShellRef.current
-    if (!overview || !shell || typeof ResizeObserver === 'undefined') return
-    const apply = () => shell.style.setProperty('--ttv-overview-h', `${overview.getBoundingClientRect().height}px`)
+    if (!workspace || !shell || typeof ResizeObserver === 'undefined') return
+    const apply = () => shell.style.setProperty('--ttv-scrollbar-w', `${Math.max(0, workspace.offsetWidth - workspace.clientWidth - 2)}px`)
     apply()
     const observer = new ResizeObserver(apply)
-    observer.observe(overview)
+    observer.observe(workspace)
     return () => observer.disconnect()
   }, [])
 
@@ -907,6 +952,7 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
       <TrackTimelinePlayheadController
         appShellRef={appShellRef}
         playheadTimeRef={playheadTimeRef}
+        statusTimeRef={statusTimeRef}
         durationSec={model.durationSec}
         viewport={viewport}
       />
@@ -914,7 +960,16 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
       <header className="ttv-view-header">
         <div className="ttv-view-header-title-group">
           <span className="ttv-view-header-title">Track Timeline Visualizer</span>
+          <span className="ttv-header-track" title={headerName}>{headerName}</span>
         </div>
+        <dl className="ttv-header-facts">
+          {headerFacts.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
         <div className="ttv-view-header-actions">
           <button
             type="button"
@@ -958,27 +1013,37 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
       <div className="ttv-body">
         <section className="ttv-visualization-shell">
           <div className="ttv-scroll-region">
-            <div ref={overviewRef} className="ttv-sticky-timeline">
+            <div className="ttv-sticky-timeline">
               <div className="ttv-overview-stack">
                 <OverviewTimelineRow
                   model={model}
-                  height={38}
+                  label="Beat grid"
+                  height={26}
                   spec={{ kind: 'beatGrid' }}
                   playheadAnchor
                 />
                 <OverviewTimelineRow
                   model={model}
-                  height={48}
+                  label="Track sections"
+                  height={36}
                   spec={{ kind: 'sections', sections: model.sections }}
                 />
                 <OverviewTimelineRow
                   model={model}
-                  height={72}
+                  label="Hot cues"
+                  height={27}
+                  spec={{ kind: 'cues', cues: cueMarkers }}
+                />
+                <OverviewTimelineRow
+                  model={model}
+                  label="RGB waveform"
+                  height={84}
                   spec={{ kind: 'waveform' }}
                 />
                 <OverviewTimelineRow
                   model={model}
-                  height={26}
+                  label="Time"
+                  height={24}
                   spec={{ kind: 'timeRuler' }}
                 />
                 <OverviewViewportNavigator
@@ -991,10 +1056,11 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
             </div>
 
             <main className="ttv-content-area">
-              <section className="ttv-detail-workspace">
+              <section ref={workspaceRef} className="ttv-detail-workspace">
+                <div className="ttv-detail-sticky">
                 <header className="ttv-detail-header">
                   <div className="ttv-detail-heading-copy">
-                    <span className="ttv-detail-kicker">DETAIL VIEW (ZOOMED)</span>
+                    <span className="ttv-detail-kicker">{activeZoom === 'full' ? 'FULL TRACK' : 'DETAIL VIEW'}</span>
                     <strong>{formatTime(viewport.startSec)} → {formatTime(viewport.endSec)}</strong>
                     <small>{visibleBars || 'Custom'}{visibleBars ? ' bars' : ' range'}</small>
                     <small>{(viewport.endSec - viewport.startSec).toFixed(2)} seconds</small>
@@ -1026,40 +1092,48 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
                         </button>
                       ))}
                     </div>
+                    <div className="ttv-toolbar-actions">
+                      <button type="button" className="ttv-icon-btn ttv-window-step ttv-window-step--previous" onClick={() => stepWindow(-1)} disabled={atStart} aria-label="Previous window" title="Previous window">
+                        <AppIcon kind="chevronRight" aria-hidden="true" />
+                      </button>
+                      <button type="button" className="ttv-icon-btn ttv-window-step" onClick={() => stepWindow(1)} disabled={atEnd} aria-label="Next window" title="Next window">
+                        <AppIcon kind="chevronRight" aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 </header>
-
-                <div className="ttv-zoom-row">
-                  <div className="ttv-segmented" role="group" aria-label="Comparison zoom">
-                    <span className="ttv-segmented-label" aria-hidden="true">Zoom</span>
-                    {[1, 2, 4, 8, 16, 32, 64, 128].map(factor => <button type="button" className="ttv-segmented-btn" key={factor} onClick={() => {
-                      const width = Math.max(minimumViewportDuration, model.durationSec / factor)
-                      const startSec = Math.max(0, Math.min(model.durationSec - width, engineRef.current.getCurrentTime() - width / 2))
-                      updateViewport({ startSec, endSec: startSec + width })
-                    }}>{factor}×</button>)}
-                  </div>
-                </div>
                 <DetailRuler model={model} viewport={viewport} />
-                <div className="ttv-detail-playhead-line" aria-hidden="true" />
+                </div>
 
-                <TrackTimelineMotifs onSeek={seekAndCenter} nativeSections={motifMatches ? motif.nativeSections : null} input={motifInput} result={motifResult} state={motif} engine={engine} model={model} viewport={viewport} />
-                <TrackTimelineMelodic viewport={viewport} onSeek={seekAndCenter} />
+                {/* The playhead line spans every lane, so it stays visible however far the lanes are scrolled. */}
+                <div className="ttv-detail-lanes">
+                  <div className="ttv-detail-playhead-line" aria-hidden="true" />
 
-                {groups.map(group => (
-                  <TimelineGroup
-                    key={group.id}
-                    group={group}
-                    model={model}
-                    viewport={viewport}
-                    collapsed={collapsed[group.id] ?? group.defaultCollapsed}
-                    onToggle={() => setCollapsed(current => ({ ...current, [group.id]: !current[group.id] }))}
-                  />
-                ))}
+                  <TimelineRow model={model} label="Waveform" count={0} height={42} spec={WAVEFORM_SPEC} viewport={viewport} />
+                  <TrackTimelineMotifs onSeek={seekAndCenter} onSelectionChange={reportMotifSelection} onArrangementSelectionChange={reportArrangementSelection} cueMarkers={cueMarkers} nativeSections={motifMatches ? motif.nativeSections : null} input={motifInput} result={motifResult} state={motif} engine={engine} model={model} viewport={viewport} />
+                  <TrackTimelineMelodic viewport={viewport} onSeek={seekAndCenter} onSelectionChange={reportMelodicSelection} />
+
+                  {groups.map(group => (
+                    <TimelineGroup
+                      key={group.id}
+                      group={group}
+                      model={model}
+                      viewport={viewport}
+                      collapsed={collapsed[group.id] ?? group.defaultCollapsed}
+                      onToggle={() => setCollapsed(current => ({ ...current, [group.id]: !current[group.id] }))}
+                    />
+                  ))}
+                </div>
               </section>
             </main>
           </div>
         </section>
       </div>
+
+      <footer className="ttv-status-bar">
+        <span ref={statusTimeRef} className="ttv-status-time">{formatTime(0)}</span>
+        <span className="ttv-status-selection" aria-live="polite">{statusSelection?.text}</span>
+      </footer>
 
       <TrackTimelineAnalysisDrawer id={analysisDrawerId} open={analysisOpen} onClose={closeAnalysis}>
         <MusicIntelligenceDiagnosticsPanel

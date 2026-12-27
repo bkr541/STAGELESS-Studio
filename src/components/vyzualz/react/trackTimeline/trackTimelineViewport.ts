@@ -128,6 +128,28 @@ export function moveTrackTimelineViewport(
 }
 
 /**
+ * The previous (-1) or next (1) window. With a bar preset it moves by that many bars and stays on bar lines;
+ * otherwise (pinch or drag zoom, or no bar grid) it moves by the window's own width.
+ */
+export function stepTrackTimelineViewport(
+  viewport: TrackTimelineViewport,
+  direction: -1 | 1,
+  durationSec: number,
+  bars: readonly TrackTimelineViewportBar[],
+  barCount: number | null,
+): TrackTimelineViewport {
+  if (barCount === null || bars.length === 0) {
+    return moveTrackTimelineViewport(viewport, viewport.startSec + direction * (viewport.endSec - viewport.startSec), durationSec)
+  }
+  const count = Math.min(barCount, bars.length)
+  const current = bars.reduce((best, bar, index) => (
+    Math.abs(bar.start - viewport.startSec) < Math.abs(bars[best]!.start - viewport.startSec) ? index : best
+  ), 0)
+  const start = clamp(current + direction * count, 0, bars.length - count)
+  return normalizeTrackTimelineViewport({ startSec: bars[start]!.start, endSec: bars[start + count - 1]!.end }, durationSec, 0.25)
+}
+
+/**
  * Scales the viewport width by `factor` (<1 zooms in, >1 zooms out) while
  * holding `centerSec` at the same relative position within the viewport —
  * the point under the cursor stays put as the user zooms.
