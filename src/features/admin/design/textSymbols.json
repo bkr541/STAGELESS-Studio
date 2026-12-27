@@ -1,0 +1,18 @@
+[
+  {"key": "symbol-times", "name": "Close Symbol", "glyph": "×", "uses": [{"file": "src/components/vyzualz/react/controls/TagPill.tsx", "marker": ">×</span>"}, {"file": "src/features/admin/presets/PackPane.tsx", "marker": ">×</button>"}, {"file": "src/dev/reviewNotes/AppReviewNotes.tsx", "marker": ">×</button>"}]},
+  {"key": "symbol-arrow-up", "name": "Move Up Symbol", "glyph": "↑", "uses": [{"file": "src/features/admin/presets/PackPane.tsx", "marker": ">↑</button>"}]},
+  {"key": "symbol-arrow-down", "name": "Move Down Symbol", "glyph": "↓", "uses": [{"file": "src/features/admin/presets/PackPane.tsx", "marker": ">↓</button>"}]},
+  {"key": "symbol-arrow-right", "name": "Arrow Symbol", "glyph": "→", "uses": [{"file": "src/components/vyzualz/shared/VyzualzAudioDock.tsx", "marker": ">→</span>"}, {"file": "src/components/vyzualz/react/shaders/ui/ShaderModulationPanel.tsx", "marker": ">→</span>"}]},
+  {"key": "symbol-plus", "name": "Duplicate Symbol", "glyph": "＋", "uses": [{"file": "src/components/vyzualz/showManager/PixGridDeckBuilder.tsx", "marker": ">＋</button>"}]},
+  {"key": "symbol-grip", "name": "Grip Symbol", "glyph": "⋮⋮", "uses": [{"file": "src/components/vyzualz/showManager/ShowManagerView.tsx", "marker": ">⋮⋮</span>"}]},
+  {"key": "symbol-dot", "name": "Dot Symbol", "glyph": "●", "uses": [{"file": "src/components/vyzualz/showManager/ShowManagerView.tsx", "marker": "'●'"}, {"file": "src/components/vyzualz/react/ReactTrackMapStrip.tsx", "marker": ">●</span>"}]},
+  {"key": "symbol-note", "name": "Audio Note Symbol", "glyph": "♪", "uses": [{"file": "src/components/vyzualz/MediaUploadModal.tsx", "marker": ">♪</div>"}]},
+  {"key": "symbol-chevron-left", "name": "Collapse Left Symbol", "glyph": "‹", "uses": [{"file": "src/components/vyzualz/layout/WorkspaceRail.tsx", "marker": "'‹'"}]},
+  {"key": "symbol-chevron-right", "name": "Collapse Right Symbol", "glyph": "›", "uses": [{"file": "src/components/vyzualz/layout/WorkspaceRail.tsx", "marker": "'›'"}]},
+  {"key": "symbol-menu", "name": "Menu Symbol", "glyph": "☰", "uses": [{"file": "src/features/lyrics/LyricManagerView.tsx", "marker": "☰ Tracks"}]},
+  {"key": "symbol-sort-up", "name": "Sort Ascending Symbol", "glyph": "▲", "uses": [{"file": "src/components/vyzualz/settings/developer/DeveloperLoggingPanel.tsx", "marker": "' ▲'"}]},
+  {"key": "symbol-sort-down", "name": "Sort Descending Symbol", "glyph": "▼", "uses": [{"file": "src/components/vyzualz/settings/developer/DeveloperLoggingPanel.tsx", "marker": "' ▼'"}]},
+  {"key": "symbol-warning", "name": "Warning Symbol", "glyph": "⚠", "uses": [{"file": "src/features/lyrics/editor/LyricCueTimeline.tsx", "marker": "`⚠ "}]},
+  {"key": "symbol-expand", "name": "Expand Symbol", "glyph": "+", "uses": [{"file": "src/components/vyzualz/react/stagelessLink/StagelessLinkWindow.tsx", "marker": "sl-metadata"}]},
+  {"key": "symbol-collapse", "name": "Collapse Symbol", "glyph": "−", "uses": [{"file": "src/components/vyzualz/react/stagelessLink/StagelessLinkWindow.tsx", "marker": "sl-metadata"}]}
+]

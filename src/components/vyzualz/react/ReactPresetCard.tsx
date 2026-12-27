@@ -1,6 +1,7 @@
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { useId, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { PresetBlueprintImage } from './PresetBlueprintImage'
+import { useSceneThumbnail } from '../../../features/sceneThumbnails/sceneThumbnailStore'
 import { hasPresetBlueprintArtwork, PresetBlueprintArtwork } from './PresetBlueprintArtwork'
 import { PresetTraitIcon, resolvePresetTraitIcon } from '../../../features/presetCatalog/PresetTraitIcon'
 import { usePresetTraits } from '../../../features/presetCatalog/presetMetadataStore'
@@ -133,6 +134,9 @@ export function ReactPresetArtwork({ id, backdrop, className = '', appearance = 
   appearance?: 'blueprint' | 'frame'
 }) {
   const artworkFilterId = `preset-blueprint-${useId().replaceAll(':', '')}`
+  // An image the user captured for this scene replaces its artwork, whether that is shipped, drawn or rendered live.
+  const capturedThumbnail = useSceneThumbnail(id)
+  if (capturedThumbnail) backdrop = <PresetBlueprintImage presetId={id} />
   if (appearance === 'frame') {
     return <span className={`rv-preset-spotlight-thumb rv-preset-spotlight-thumb--frame ${className}`.trim()} aria-hidden="true">
       <span className="rv-preset-frame-scene">{backdrop ?? <PresetBlueprintImage presetId={id} />}</span>

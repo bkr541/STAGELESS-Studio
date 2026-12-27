@@ -35,6 +35,16 @@ export function IconsTab() {
   const [page, setPage] = useState('all')
   const [error, setError] = useState<string | null>(null)
   const [published, setPublished] = useState(readPublished)
+  /** The icons ticked for export. */
+  const [checked, setChecked] = useState<ReadonlySet<string>>(new Set())
+  const check = (ids: readonly string[], on: boolean) => {
+    const next = new Set(checked)
+    for (const id of ids) {
+      if (on) next.add(id)
+      else next.delete(id)
+    }
+    setChecked(next)
+  }
   const publish = (id: string, on: boolean) => {
     const next = new Set(published)
     if (on) next.add(id)
@@ -55,14 +65,16 @@ export function IconsTab() {
       && (page === 'all' || (page === NO_PAGE ? pagesOf(icon.id).length === 0 : pagesOf(icon.id).includes(page)))
       && `${icon.name} ${icon.key} ${icon.source}`.toLowerCase().includes(needle))
   }, [query, set, page])
-  const exportAll = () => {
+  const allShownChecked = shown.length > 0 && shown.every(icon => checked.has(icon.id))
+  const exportIconFiles = () => {
     setError(null)
-    try { downloadBlob(iconZip(ICON_CATALOG), 'stageless-icons.zip') }
+    const picked = ICON_CATALOG.filter(icon => checked.has(icon.id))
+    try { downloadBlob(iconZip(picked.length ? picked : ICON_CATALOG), picked.length ? 'stageless-icons-selected.zip' : 'stageless-icons.zip') }
     catch (reason) { setError(reason instanceof Error ? reason.message : 'The icons could not be exported.') }
   }
   return (
     <AdminPage crumb="Design / Icons" title="Icons" description="Every icon the app displays."
-      action={<IconChipButton labeled tone="primary" onClick={exportAll} icon={<AppIcon kind="download" size={12} color="currentColor" />}>Export SVGs</IconChipButton>}
+      action={<IconChipButton labeled tone="primary" onClick={exportIconFiles} icon={<AppIcon kind="download" size={12} color="currentColor" />}>{checked.size ? `Export selected (${checked.size})` : 'Export SVGs'}</IconChipButton>}
       footer={<span className="adm-count" role="status" aria-live="polite"><strong>{shown.length}</strong> of {ICON_CATALOG.length} icons</span>}>
       {error && <DrawerNotice tone="error" title="Icons were not exported" role="alert">{error}</DrawerNotice>}
       <div className="adm-toolbar">
@@ -76,10 +88,20 @@ export function IconsTab() {
       <div className="adm-table-wrap adm-list">
         {shown.length === 0 ? <p className="adm-empty">No icons match.</p> : view === 'list' ? (
           <table className="adm-table adm-icon-table">
-            <thead><tr><th scope="col">Icon</th><th scope="col">States</th><th scope="col">Set</th><th scope="col">Page</th><th scope="col">File type</th><th scope="col">Source</th><th scope="col">Published</th></tr></thead>
+            <thead><tr>
+              <th scope="col" className="adm-cell-check">
+                <input className="adm-checkbox" type="checkbox" aria-label="Select all shown icons for export" checked={allShownChecked}
+                  ref={node => { if (node) node.indeterminate = !allShownChecked && shown.some(icon => checked.has(icon.id)) }}
+                  onChange={() => check(shown.map(icon => icon.id), !allShownChecked)} />
+              </th>
+              <th scope="col">Icon</th><th scope="col">States</th><th scope="col">Set</th><th scope="col">Page</th><th scope="col">File type</th><th scope="col">Source</th><th scope="col">Published</th></tr></thead>
             <tbody>
               {shown.map(icon => (
                 <tr key={icon.id} data-icon-id={icon.id}>
+                  <td className="adm-cell-check">
+                    <input className="adm-checkbox" type="checkbox" aria-label={`Select ${icon.name} for export`} checked={checked.has(icon.id)}
+                      onChange={event => check([icon.id], event.target.checked)} />
+                  </td>
                   <td>
                     <span className="adm-identity">
                       <span className="adm-icon-preview" aria-hidden="true">{icon.preview()}</span>

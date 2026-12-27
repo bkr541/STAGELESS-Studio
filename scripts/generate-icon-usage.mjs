@@ -21,7 +21,35 @@ const relative = file => path.relative(root, file).split(path.sep).join('/')
 const OUTPUT = 'src/features/admin/design/iconUsage.generated.json'
 
 const PAGES = ['React', 'Performance Manager', 'Scene Manager', 'Show Manager', 'Track Manager', 'Media Manager', 'Admin']
-const LOCATIONS = [...PAGES, 'Settings', 'Layout Lab', 'Sign In', 'Mobile App']
+/**
+ * What the sidebar itself draws. Listed by hand: following its buttons' references would also count every icon in the
+ * popovers and drawers they open. Update it when a sidebar button is added, removed or redrawn.
+ */
+const LEFT_NAV = 'Left Navigation'
+const LEFT_NAV_ICONS = [
+  ...['navReact', 'navPerformance', 'navPerformanceActive', 'navPreset', 'navShow', 'navLyrics', 'navMedia', 'navAdmin'].map(kind => `navigation/${kind}`),
+  ...['mobileApp', 'sliders', 'search', 'notificationBell', 'settings'].map(kind => `interface/${kind}`),
+]
+
+/**
+ * The header bar: every icon the code puts in a header button, plus what the listed declarations draw (the readouts, and
+ * the wrappers whose button the code scan cannot see).
+ */
+const HEADER = 'Header'
+/** These use the header's button style but sit in a panel, not the header. */
+const PANEL_HEADER_KEYS = new Set(['LibraryViewToggle', 'VisualPresetSearch', 'Cinema2TextLibraryPanel'])
+/** Header buttons whose icon is looked up from data: Scene Manager's Create PixGrid Deck. */
+const HEADER_BY_HAND = ['interface/pixGrid']
+const HEADER_READOUTS = ['ReactHeaderStatusCluster', 'RenderReadoutIcon', 'QualityReadoutIcon', 'ReactPersistenceStatus', 'HealthStatusIcon', 'SYSTEM_ICON', 'ActivitySpinner', 'OutputHeaderTools', 'RecordDotIcon', 'LyricHeaderIcon']
+
+/** Parts of a page rather than pages: followed like a page, without stopping the pages from reaching them too. */
+const DRAWER = 'Notifications Drawer'
+const PARTS = { [DRAWER]: ['src/components/vyzualz/shared/NotificationDrawer.tsx#NotificationDrawer'] }
+
+/** Development-only buttons: src/dev is not scanned, so their places are listed by hand. */
+const DEV_ICONS = { 'interface/reviewNotes': [LEFT_NAV, ...PAGES], 'interface/screenshot': [...PAGES] }
+
+const LOCATIONS = [LEFT_NAV, HEADER, DRAWER, ...PAGES, 'Settings', 'Layout Lab', 'Sign In', 'Mobile App']
 
 /** The components each location starts from, as `file#name`. */
 const VIEW = 'src/components/vyzualz/VyzualzView.tsx'
@@ -94,9 +122,10 @@ const COMPONENTS = {
   ToggleGlyph: ['control/toggle-on', 'control/toggle-off'],
   HealthStatusIcon: ['idle', 'ok', 'degraded', 'healing', 'failed'].map(state => `status/health-${state}`),
   MediaTypeIcon: MEDIA_CODES.map(code => `media-type/${code}`),
+  SystemHealthIcon: ['interface/systemHealth'], TrackLoadingIcon: ['interface/trackLoading'],
 }
 /** Files that define the icons, whose own mentions of a name are not a use of it. */
-const DEFINES = /shared\/icons\/(AppIcon\.tsx|mediaTypeGlyphs\.ts)$/
+const DEFINES = /shared\/icons\/(AppIcon\.tsx|mediaTypeGlyphs\.ts|lineGlyphs\.ts)$/
 
 const literalTypes = type => (type?.isUnion() ? type.types : type ? [type] : []).filter(part => part.isStringLiteral()).map(part => part.value)
 const compared = node => (ts.isBinaryExpression(node.parent) && /[=!]==?/.test(node.parent.operatorToken.getText())) || ts.isCaseClause(node.parent)
@@ -389,6 +418,17 @@ for (const { selector, ids } of cssUse) {
   for (const info of rarest) if (!stepper || info.strings.has('number')) for (const id of ids) info.icons.add(id)
 }
 
+// ── Text characters used as icons ───────────────────────────────────────────
+for (const { key, uses } of JSON.parse(fs.readFileSync(path.join(src, 'features/admin/design/textSymbols.json'), 'utf8'))) {
+  for (const { file, marker } of uses) {
+    if (!fs.readFileSync(path.join(root, file), 'utf8').includes(marker)) throw new Error(`${file} no longer draws ${key}. Update textSymbols.json.`)
+    if (file.startsWith('src/dev/')) continue
+    const holders = [...nodes].filter(([statement, info]) => info.file === file && statement.getText().includes(marker))
+    if (!holders.length) throw new Error(`No declaration in ${file} holds ${key}.`)
+    for (const [, info] of holders) info.icons.add(`text-symbol/${key}`)
+  }
+}
+
 // ── Reachability ─────────────────────────────────────────────────────────────
 const find = key => {
   const info = byName.get(key)
@@ -422,9 +462,10 @@ function record(location, declarations) {
     evidence.get(id).add(`${info.file}#${info.name}`)
   }
 }
-for (const location of LOCATIONS) record(location, reach(ROOTS[location]))
+for (const location of Object.keys(ROOTS)) record(location, reach(ROOTS[location]))
 const shell = reach(SHELL)
 for (const page of PAGES) record(page, shell)
+for (const [part, roots] of Object.entries(PARTS)) record(part, reach(roots))
 
 const why = process.argv.indexOf('--why')
 if (why > 0) {
@@ -439,12 +480,20 @@ if (why > 0) {
 
 // The sidebar shows the second Performance Manager drawing only while that page is open.
 usage.set('navigation/navPerformanceActive', new Set(['Performance Manager']))
+for (const id of LEFT_NAV_ICONS) usage.set(id, (usage.get(id) ?? new Set()).add(LEFT_NAV))
+const placeIn = (id, location) => usage.set(id, (usage.get(id) ?? new Set()).add(location))
+for (const [id, locations] of Object.entries(DEV_ICONS)) for (const location of locations) placeIn(id, location)
+for (const id of HEADER_BY_HAND) placeIn(id, HEADER)
+for (const info of new Set([shell, ...Object.values(ROOTS).map(reach)].flatMap(seen => [...seen.keys()]))) {
+  if (!PANEL_HEADER_KEYS.has(info.name)) for (const [id, { hosts }] of info.hosts) if ([...hosts.values()].some(host => host.header)) placeIn(id, HEADER)
+  if (HEADER_READOUTS.includes(info.name)) for (const id of info.icons) placeIn(id, HEADER)
+}
 
 const result = Object.fromEntries([...usage.keys()].sort().map(id => [id, LOCATIONS.filter(location => usage.get(id).has(location))]))
 // ── States ───────────────────────────────────────────────────────────────────
 const carbon = new Set(Object.keys((await rule('components/shared/icons/carbonGlyphs.ts', 'CARBON_GLYPHS'))))
 const contexts = new Map() // icon id → { hosts, spin }
-const reached = new Set([shell, ...LOCATIONS.map(location => reach(ROOTS[location]))].flatMap(seen => [...seen.keys()]))
+const reached = new Set([shell, ...Object.values(ROOTS).map(reach)].flatMap(seen => [...seen.keys()]))
 function place(id, host, spin = false) {
   const known = contexts.get(id) ?? { hosts: new Map(), uses: new Map(), spin: false }
   known.spin ||= spin

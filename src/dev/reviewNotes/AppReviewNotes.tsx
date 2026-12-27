@@ -5,6 +5,7 @@ import { reviewNotesClient, type ReviewNotePlace, type ReviewNotesEntry } from '
 import { REVIEW_NOTES_APP_ENGINE, REVIEW_NOTE_KINDS, REVIEW_NOTE_KIND_LABELS, REVIEW_NOTES_MAX_AREA, type ReviewNote, type ReviewNoteKind } from './reviewNotesFormat'
 import { useReviewNotesScene } from './reviewNotesSceneStore'
 import './reviewNotes.css'
+import { ReviewNotesIcon, ScreenshotIcon } from '../../components/shared/icons/standaloneIcons'
 
 export interface AppReviewNotesProps {
   /** The page the app is showing: its id (`media`, `admin`, ...) and its name. */
@@ -119,7 +120,7 @@ export function AppReviewNotes({ page }: AppReviewNotesProps) {
       <input className="rn-area" value={area} maxLength={REVIEW_NOTES_MAX_AREA} onChange={event => setArea(event.target.value)} onKeyDown={onKey} placeholder="Where in the page? (optional: “upload modal”, “header”)" aria-label="Area" />
       <div className="rn-capture">
         <button type="button" className="rn-capture-button" onClick={() => void take()} disabled={capturing}>
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.2" /></svg>
+          <ScreenshotIcon />
           {capturing ? 'Capturing…' : shot ? 'Retake screenshot' : 'Screenshot this window'}
         </button>
         {shot && <button type="button" className="rn-link" onClick={() => setShot(null)}>Remove</button>}
@@ -160,7 +161,7 @@ export function AppReviewNotes({ page }: AppReviewNotesProps) {
   return (
     <>
       <button ref={button} type="button" className="rn-nav-button az-sidebar-utility" data-review-notes aria-label={`Review notes${total ? `, ${total} open` : ''}`} aria-expanded={open} title="Review notes (development only)" onClick={() => setOpen(value => !value)}>
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z" /><path d="M13.5 8.5l3 3" /></svg>
+        <ReviewNotesIcon />
         {total > 0 && <span className="rn-badge">{total}</span>}
       </button>
       {panel}

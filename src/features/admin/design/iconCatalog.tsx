@@ -3,7 +3,8 @@ import { AppIcon, APP_ICON_KINDS, UNUSED_APP_ICON_KINDS } from '../../../compone
 import { LINE_GLYPHS } from '../../../components/shared/icons/lineGlyphs'
 import { MediaTypeIcon } from '../../../components/shared/icons/MediaTypeIcon'
 import { MEDIA_TYPE_LETTERS, type MediaTypeCode } from '../../../components/shared/icons/mediaTypeGlyphs'
-import { QualityReadoutIcon, RecordDotIcon, RenderReadoutIcon } from '../../../components/shared/icons/standaloneIcons'
+import { QualityReadoutIcon, RecordDotIcon, RenderReadoutIcon, ReviewNotesIcon, ScreenshotIcon, SystemHealthIcon, TrackLoadingIcon } from '../../../components/shared/icons/standaloneIcons'
+import textSymbols from './textSymbols.json'
 import { NavMedallionIcon, type NavMedallionKind } from '../../../components/vyzualz/navMedallionIcons'
 import { HealthStatusIcon } from '../../../components/vyzualz/layout/HealthReadout'
 import { CartIcon } from '../../../components/vyzualz/presetManager/PresetStore'
@@ -20,7 +21,7 @@ import navLyrics from '../../../assets/navigation/lyric-manager.svg?raw'
 import navMedia from '../../../assets/navigation/media-manager.svg?raw'
 import navAdmin from '../../../assets/navigation/admin.svg?raw'
 
-export const ICON_SETS = ['Interface', 'Navigation', 'Media Type', 'Scene Trait', 'Scene Engine', 'Control', 'Status'] as const
+export const ICON_SETS = ['Interface', 'Navigation', 'Media Type', 'Scene Trait', 'Scene Engine', 'Control', 'Status', 'Text Symbol'] as const
 export type IconSet = (typeof ICON_SETS)[number]
 
 export interface IconEntry {
@@ -38,7 +39,7 @@ export interface IconEntry {
 
 const SHARED = 'src/components/shared/icons'
 const folders: Record<IconSet, string> = {
-  Interface: 'interface', Navigation: 'navigation', 'Media Type': 'media-type', 'Scene Trait': 'scene-trait', 'Scene Engine': 'scene-engine', Control: 'control', Status: 'status',
+  Interface: 'interface', Navigation: 'navigation', 'Media Type': 'media-type', 'Scene Trait': 'scene-trait', 'Scene Engine': 'scene-engine', Control: 'control', Status: 'status', 'Text Symbol': 'text-symbol',
 }
 const title = (key: string) => key.replace(/([a-z])(\d+x\d+)/, '$1 $2').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[-_]+/g, ' ').replace(/(^| )([a-z])/g, (_, gap: string, letter: string) => gap + letter.toUpperCase())
 
@@ -67,6 +68,12 @@ function inked(set: IconSet, key: string, name: string, source: string, svg: str
   return entry(set, key, name, source, () => <span className="adm-icon-ink" style={{ color: `var(--adm-icon-ink, ${ink})`, mask, WebkitMask: mask }} />, svg)
 }
 
+/** A typed character that a control uses as its icon, as the .svg that shows that character. */
+function textSymbol({ key, name, glyph, uses }: (typeof textSymbols)[number]): IconEntry {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><text x="12" y="12" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="18" fill="#000">${glyph}</text></svg>`
+  return file('Text Symbol', key, name, uses[0]!.file, svg)
+}
+
 /** The number stepper's plus and minus are written into its stylesheet. */
 export function stepperEntries(css: string): IconEntry[] {
   const found = [...css.matchAll(/url\("data:image\/svg\+xml,([^"]+)"\)/g)].map(match => decodeURIComponent(match[1]!))
@@ -91,6 +98,11 @@ const entries: IconEntry[] = [
   entry('Interface', 'render', 'Render Readout', `${SHARED}/standaloneIcons.tsx`, () => <RenderReadoutIcon />),
   entry('Interface', 'quality', 'Quality Readout', `${SHARED}/standaloneIcons.tsx`, () => <QualityReadoutIcon />),
   entry('Interface', 'recordDot', 'Record Dot', `${SHARED}/standaloneIcons.tsx`, () => <RecordDotIcon />),
+  entry('Interface', 'systemHealth', 'System Health', `${SHARED}/standaloneIcons.tsx`, () => <SystemHealthIcon />),
+  entry('Interface', 'trackLoading', 'Track Loading', `${SHARED}/standaloneIcons.tsx`, () => <TrackLoadingIcon />),
+  entry('Interface', 'reviewNotes', 'Review Notes (development only)', `${SHARED}/standaloneIcons.tsx`, () => <ReviewNotesIcon />),
+  entry('Interface', 'screenshot', 'Screenshot (development only)', `${SHARED}/standaloneIcons.tsx`, () => <ScreenshotIcon />),
+  ...textSymbols.map(textSymbol),
   ...NAV.map(([kind, name, asset, svg]) => entry('Navigation', kind, name, asset ? `src/assets/navigation/${asset}.svg` : 'src/components/vyzualz/navMedallionIcons.tsx',
     () => <NavMedallionIcon kind={kind} size={27} />, svg)),
   file('Navigation', 'navPerformanceActive', 'Performance Manager (Active)', 'src/assets/navigation/performance-manager-active.svg', navPerformanceActive),

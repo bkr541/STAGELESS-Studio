@@ -2,7 +2,7 @@ import { flushSync } from 'react-dom'
 import { NavMedallionIcon, type NavMedallionKind } from '../../../components/vyzualz/navMedallionIcons'
 import { createRoot } from 'react-dom/client'
 import { strToU8, zipSync } from 'fflate'
-import type { IconEntry } from './iconCatalog'
+import { ICON_CATALOG, type IconEntry } from './iconCatalog'
 import { activeDrawing, ICON_STATES, stateInk, type IconState } from './IconStates'
 
 /** What a stylesheet may have set on an icon, which a standalone file would otherwise lose. */
@@ -122,8 +122,8 @@ export function iconFiles(entries: readonly IconEntry[], states: Readonly<Record
     for (const entry of entries) {
       files[`${entry.id}.svg`] = entry.svg ?? draw(entry, entry.id)
       for (const state of states[entry.id] ?? []) {
-        // A sidebar file icon whose open page has its own drawing uses that file.
-        const other = activeDrawing(entry, state) ? entries.find(candidate => candidate.id === `${entry.id}Active`) : undefined
+        // A sidebar file icon whose open page has its own drawing uses that file, whether or not it is being exported too.
+        const other = activeDrawing(entry, state) ? ICON_CATALOG.find(candidate => candidate.id === `${entry.id}Active`) : undefined
         const source = entry.svg ? other?.svg ?? entry.svg : draw(entry, `${entry.id} ${state.name}`, state.spin)
         files[`${entry.id}--${state.name.toLowerCase().replace(/ /g, '-')}.svg`] = inState(source, state, Boolean(entry.svg))
       }

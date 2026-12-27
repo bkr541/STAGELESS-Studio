@@ -68,12 +68,12 @@ describe('Preset Manager view', () => {
     expect(missingArtwork).toEqual([])
   })
 
-  it('keeps the three surfaces and puts Create, Create PixGrid Deck, Save, Duplicate and Delete in the header control group, with none in the library window header', () => {
+  it('keeps the three surfaces and puts Create, Create PixGrid Deck, Save, Duplicate, Delete and Capture thumbnail in the header control group, with none in the library window header', () => {
     renderView()
     const keys = [...container!.querySelectorAll<HTMLButtonElement>('.pmv-header .vz-header-group button')]
-    expect(keys.map(key => key.getAttribute('aria-label'))).toEqual(['Create scene', 'Create PixGrid Deck', 'Save scene', 'Duplicate scene', 'Delete scene'])
+    expect(keys.map(key => key.getAttribute('aria-label'))).toEqual(['Create scene', 'Create PixGrid Deck', 'Save scene', 'Duplicate scene', 'Delete scene', 'Capture thumbnail'])
     // Placeholders: live (not disabled) and without any effect.
-    expect(keys.every(key => !key.disabled)).toBe(true)
+    expect(keys.slice(0, 5).every(key => !key.disabled)).toBe(true)
     expect(container?.querySelector('.rw-window-header-actions')).toBeNull()
     expect(container?.querySelectorAll('.pmv-content > .fw-surface')).toHaveLength(3)
     expect(container?.querySelector('.pmv-content > .vz-inspector--left.fw-surface')).not.toBeNull()

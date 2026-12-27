@@ -28,7 +28,7 @@ function mount() {
 describe('Admin → Design → Icons', () => {
   it('lists every icon under column headers and switches to a grid', () => {
     const view = mount()
-    expect([...view.querySelectorAll('.adm-icon-table th')].map(th => th.textContent)).toEqual(['Icon', 'States', 'Set', 'Page', 'File type', 'Source', 'Published'])
+    expect([...view.querySelectorAll('.adm-icon-table th')].map(th => th.textContent)).toEqual(['', 'Icon', 'States', 'Set', 'Page', 'File type', 'Source', 'Published'])
     expect(view.querySelectorAll('.adm-icon-table tbody tr')).toHaveLength(ICON_CATALOG.length)
     act(() => view.querySelector<HTMLButtonElement>('[aria-label="Grid view"]')!.click())
     expect(view.querySelector('.adm-icon-table')).toBeNull()
@@ -38,7 +38,7 @@ describe('Admin → Design → Icons', () => {
 
   it('keeps an icon marked Published, in either view and after reopening the page', () => {
     let view = mount()
-    const box = () => view.querySelector<HTMLInputElement>('[data-icon-id="interface/delete"] input[type="checkbox"]')!
+    const box = () => view.querySelector<HTMLInputElement>('[data-icon-id="interface/delete"] input[aria-label$=" published"]')!
     expect(box().checked).toBe(false)
     act(() => box().click())
     act(() => view.querySelector<HTMLButtonElement>('[aria-label="Grid view"]')!.click())
@@ -51,6 +51,32 @@ describe('Admin → Design → Icons', () => {
     cleanup!()
     view = mount()
     expect(box().checked).toBe(false)
+  })
+
+  it('ticks icons for export, one at a time or every one shown', () => {
+    const view = mount()
+    const box = (label: string) => view.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!
+    const rowBoxes = () => [...view.querySelectorAll<HTMLInputElement>('.adm-icon-table tbody .adm-cell-check input')]
+    const all = () => box('Select all shown icons for export')
+    expect(view.textContent).toContain('Export SVGs')
+    act(() => rowBoxes()[0]!.click())
+    expect(view.textContent).toContain('Export selected (1)')
+    expect(all().indeterminate).toBe(true)
+    act(() => all().click())
+    expect(rowBoxes().every(input => input.checked)).toBe(true)
+    expect(view.textContent).toContain(`Export selected (${ICON_CATALOG.length})`)
+    act(() => all().click())
+    expect(rowBoxes().some(input => input.checked)).toBe(false)
+    expect(view.textContent).toContain('Export SVGs')
+  })
+
+  it('exports a sidebar icon alone with its own Active drawing', () => {
+    const preset = ICON_CATALOG.find(entry => entry.id === 'navigation/navPerformance')!
+    const active = ICON_CATALOG.find(entry => entry.id === 'navigation/navPerformanceActive')!
+    const states = { [preset.id]: [{ name: 'Active', color: 'rgb(74, 199, 219)', in: 'sidebar' }] }
+    const alone = iconFiles([preset], states)[`${preset.id}--active.svg`]
+    expect(alone).toBeDefined()
+    expect(alone).toBe(iconFiles([preset, active], states)[`${preset.id}--active.svg`])
   })
 
   it('lists the pages for each icon and filters by page', () => {
@@ -62,6 +88,15 @@ describe('Admin → Design → Icons', () => {
       act(() => view.querySelector<HTMLButtonElement>('.adm-icon-filter--page button')!.click())
       act(() => [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(option => option.textContent === label)!.click())
     }
+    choose('Left Navigation')
+    expect(rows().map(row => row.dataset['iconId'])).toEqual(expect.arrayContaining(['navigation/navReact', 'navigation/navAdmin', 'interface/sliders']))
+    expect(rows()).toHaveLength(14)
+    const ids = () => rows().map(row => row.dataset['iconId'])
+    choose('Notifications Drawer')
+    expect(ids().sort()).toEqual(['interface/chevronDown', 'interface/close', 'interface/info', 'interface/open'])
+    choose('Header')
+    expect(ids()).toEqual(expect.arrayContaining(['interface/save', 'interface/scissors', 'interface/render', 'interface/pixGrid', 'status/health-ok']))
+    expect(ids()).not.toContain('interface/userProfile')
     choose('Show Manager')
     expect(rows().length).toBeGreaterThan(0)
     expect(rows().length).toBeLessThan(ICON_CATALOG.length)
@@ -92,12 +127,13 @@ describe('Admin → Design → Icons', () => {
   it('has one entry per id, covering every set', () => {
     const ids = ICON_CATALOG.map(icon => icon.id)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(new Set(ICON_CATALOG.map(icon => icon.set)).size).toBe(7)
+    expect(new Set(ICON_CATALOG.map(icon => icon.set)).size).toBe(8)
     expect(ICON_CATALOG.filter(icon => icon.set === 'Scene Trait')).toHaveLength(6)
     // The test runner empties CSS imports, so the stylesheet is read directly here.
     const css = readFileSync(join(process.cwd(), 'src/components/vyzualz/react/controls/canonicalControls.css'), 'utf8')
     expect(stepperEntries(css).map(icon => icon.key)).toEqual(['stepper-plus', 'stepper-minus'])
-    expect(ICON_CATALOG.filter(icon => icon.set === 'Interface').length).toBe(APP_ICON_KINDS.length - UNUSED_APP_ICON_KINDS.length + 5)
+    expect(ICON_CATALOG.filter(icon => icon.set === 'Interface').length).toBe(APP_ICON_KINDS.length - UNUSED_APP_ICON_KINDS.length + 9)
+    expect(ICON_CATALOG.filter(icon => icon.set === 'Text Symbol').map(icon => icon.key)).toContain('symbol-times')
   })
 
   it('writes a standalone .svg for every icon and each of its states', () => {

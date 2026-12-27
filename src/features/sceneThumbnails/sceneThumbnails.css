@@ -1,0 +1,17 @@
+/* The Scene Manager's "Replace thumbnail?" pop-up: the capture, then how a scene card draws it. */
+.scene-capture { justify-self: stretch; display: grid; gap: 10px; }
+.scene-capture figure { margin: 0; display: grid; gap: 4px; }
+.scene-capture figure > img { width: 100%; aspect-ratio: 16 / 9; border: 1px solid rgba(126, 218, 232, 0.14); border-radius: var(--radius-group); }
+.scene-capture figcaption { color: var(--color-text-muted, rgba(196, 212, 220, 0.66)); font: var(--type-record-meta); text-align: left; }
+.scene-capture-card {
+  --pmv-art-width: 52%;
+  position: relative;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(126, 218, 232, 0.14);
+  border-radius: var(--radius-group);
+  background: var(--color-panel, #0d1417);
+}
+.scene-capture-card strong { position: relative; z-index: 1; padding: 0 14px; color: #e8f4f8; font: var(--type-field-value); text-align: left; }

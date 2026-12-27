@@ -8,6 +8,12 @@ The shared rules live in `src/styles/reactView.css`. Cards scale to the grid wid
 
 Posters use generated production frames or a supplied renderer backdrop without the blueprint filter, registration grid, color wash, image offset or mask. Metadata, Modified / Switch & Load badges, restore/reload actions, activation, favorites and keyboard navigation retain their existing behavior. Compatibility row cards retain their row layout. `ReactPresetArtwork` defaults to its blueprint appearance for independent consumers such as Preset Manager; the production card explicitly requests `appearance="frame"`.
 
+## Captured thumbnails
+
+The camera key in the Scene Manager header captures the next frame the live preview draws, centre-cropped to 16:9 at 480×270, and asks before using it. Once confirmed, the capture replaces the scene's shipped, authored or live artwork in `ReactPresetArtwork` and `PresetBlueprintImage`, keyed by preset `sourceId`; frame cards show it in full color and blueprint cards apply their usual line-art filter. The same pop-up restores the original. The key is disabled when the preview has no canvas to capture.
+
+Captures are stored in IndexedDB per account on this device and are not synced. The code is in `src/features/sceneThumbnails/`.
+
 The blueprint catalog below documents the separate illustrations used by those other consumers.
 
 All 36 public Cinema presets use composed SVG drawings, built from four defining motifs per preset. The original ten were (BWC has since been removed, leaving nine):

@@ -1,13 +1,15 @@
 import { useState } from 'react'
+import { useSceneThumbnail } from '../../../features/sceneThumbnails/sceneThumbnailStore'
 
-/** Catalog artwork is shipped with the app. Browsing must never start a renderer. */
+/** Catalog artwork is shipped with the app, unless the user captured their own for the scene. Browsing must never start a renderer. */
 export function PresetBlueprintImage({ presetId }: { presetId: string }) {
-  return <PresetImage key={presetId} presetId={presetId} />
+  const captured = useSceneThumbnail(presetId)
+  return <PresetImage key={captured ?? presetId} presetId={presetId} captured={captured} />
 }
 
-function PresetImage({ presetId }: { presetId: string }) {
+function PresetImage({ presetId, captured }: { presetId: string; captured?: string }) {
   const [failed, setFailed] = useState(false)
-  const src = `${import.meta.env.BASE_URL}preset-artwork/${encodeURIComponent(presetId)}.webp`
+  const src = captured ?? `${import.meta.env.BASE_URL}preset-artwork/${encodeURIComponent(presetId)}.webp`
   return (
     <img
       className="rv-preset-blueprint-image"
@@ -18,7 +20,7 @@ function PresetImage({ presetId }: { presetId: string }) {
       width={480}
       height={270}
       data-thumbnail-kind="blueprint"
-      data-thumbnail-state={failed ? 'unavailable' : 'shipped'}
+      data-thumbnail-state={failed ? 'unavailable' : captured ? 'captured' : 'shipped'}
       hidden={failed}
       onError={() => setFailed(true)}
     />

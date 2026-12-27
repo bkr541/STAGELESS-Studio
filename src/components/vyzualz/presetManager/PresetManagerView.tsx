@@ -1,9 +1,10 @@
 import { normalizeEngineSearchQuery } from '../react/engineSearch'
 import { AppIcon } from '../../shared/icons/AppIcon'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useShallow } from 'zustand/react/shallow'
 import { useRecorder } from '../../../hooks/useRecorder'
+import { SceneThumbnailCapture } from '../../../features/sceneThumbnails/SceneThumbnailCapture'
 import { EMPTY_PRESET_ORGANIZATION, usePresetOrganizationStore } from '../../../features/presetOrganization/presetOrganizationStore'
 import { usePresetCatalogStore, usePresetScopeFilter } from '../../../features/presetCatalog/presetCatalogStore'
 import { applyPresetMetadata } from '../../../features/presetCatalog/presetMetadata'
@@ -184,6 +185,7 @@ export function PresetManagerView() {
   const [cinema2RuntimeSnapshot, setCinema2RuntimeSnapshot] = useState<Cinema2RuntimeSnapshot | null>(null)
   const [outputCanvas, setOutputCanvas] = useState<HTMLCanvasElement | null>(null)
   const recorder = useRecorder()
+  const previewRef = useRef<HTMLDivElement>(null)
 
   // The shipped presets with the admin's metadata applied (name, description, category, tags and display order; see presetMetadata.ts).
   const presetMetadata = usePresetMetadata()
@@ -277,6 +279,9 @@ export function PresetManagerView() {
       return !needle || [preset.name, preset.description, preset.engineName, preset.category, ...preset.tags].some(value => normalizeEngineSearchQuery(value).toLowerCase().includes(needle))
     })
   }, [category, favoriteIds, presetList, query, tab])
+
+  const showsCinema2Preview = selectedPreset?.activation === 'cinema2' && Boolean(selectedCinema2PresetId) && CAN_HOST_CINEMA2_STAGE
+  const hasLivePreview = stageTab === 'visualizer' && !deckBuilder.active && (showsCinema2Preview || Boolean(selectedReactPreset))
 
   const toggleFavorite = (id: string) => setFavoriteIds(current => {
     const next = new Set(current)
@@ -418,6 +423,11 @@ export function PresetManagerView() {
             <HeaderIconKey label="Save scene" icon={<SaveGlyph />} onClick={NOOP} />
             <HeaderIconKey label="Duplicate scene" icon={<HeaderActionIcon action="duplicate" />} onClick={NOOP} />
             <HeaderIconKey label="Delete scene" icon={<HeaderActionIcon action="delete" />} danger onClick={NOOP} />
+            <SceneThumbnailCapture
+              scene={selectedPreset && { id: selectedPreset.sourceId, name: selectedPreset.name }}
+              preview={previewRef}
+              available={hasLivePreview}
+            />
           </HeaderControlGroup>
           <div className="pmv-summary">
             <VyzualzHeaderActions page="preset-manager" />
@@ -499,7 +509,7 @@ export function PresetManagerView() {
                 <p>Packs and scenes you download will appear here. Coming soon.</p>
               </section>
             ) : (
-              <div className="pmv-preview-group" role="group" aria-label="Scene preview">
+              <div className="pmv-preview-group" role="group" aria-label="Scene preview" ref={previewRef}>
                 {/* The modal uses the same exclusive live renderer. Retire the background
                     preview until Done/Close, including the creation confirmation. */}
                 {deckBuilder.active ? null : selectedPreset?.activation === 'cinema2' && selectedCinema2PresetId && CAN_HOST_CINEMA2_STAGE ? (

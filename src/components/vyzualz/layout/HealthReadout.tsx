@@ -3,6 +3,7 @@ import { HEALTH_LABELS, HEALTH_SYSTEMS, useHealthStore, type HealthState, type H
 import { InfoPopover } from '../../shared/InfoPopover'
 import { AppIcon, type AppIconKind } from '../../shared/icons/AppIcon'
 import './HeaderReadout.css'
+import { SystemHealthIcon } from '../../shared/icons/standaloneIcons'
 import { LINE_GLYPH_WIDTH } from '../../shared/icons/lineGlyphs'
 
 /** The header shows each system as an icon only; the full name is in the chip's tooltip and the readout's accessible name. */
@@ -66,7 +67,7 @@ export function HealthReadout() {
     <InfoPopover id={id} open={open} anchorRef={trigger} title="System Health" closeLabel="Close system health"
       placement="below" align="end" width={320} offset={8} className="vz-health-popover" showBackdrop={false}
       onOpenChange={setOpen}
-      headerIcon={<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1 8h3l2-5 3.3 10 2-5H15" /></svg>}
+      headerIcon={<SystemHealthIcon />}
       footer={<><span>Automatic system recovery</span><span className="vz-health-recovery-enabled">Enabled</span></>}>
       <div className="vz-health-diagnostics">
         {HEALTH_SYSTEMS.map(system => {

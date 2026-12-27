@@ -22,6 +22,7 @@ Each entry is: **Icon name** — what it does — **Unique** or **Shared**.
   - **Save + Make Active (disk with mark)** — save and make that version the active one. Lyric and Show Manager. — **Shared**
   - **Duplicate (copy)** — copy the selected item. Preset Manager header (placeholder, does nothing yet). — **Shared** (same icon as Copy/Duplicate elsewhere)
   - **Delete (trash)** — delete the selected item; turns red on hover. Media and Preset Manager headers. — **Shared**
+  - **Capture thumbnail (camera)** — capture the current scene preview and offer it as that scene's thumbnail. Scene Manager header. — **Shared** (same camera as frame export)
   - **Show Lyrics** — show or hide active lyrics in the visualizer. Lyric Manager; Show Manager (currently disabled). — **Shared**
   - **Undo / Redo** — step back or forward through edits. Show Manager header. — **Shared** (also in the Lyric Manager timeline)
   - **List** — expand or collapse the Track Timeline row icons. Lyric Manager. — **Unique**

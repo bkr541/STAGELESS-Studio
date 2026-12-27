@@ -19,6 +19,7 @@ import { useCinema2TextLibraryStore } from './features/cinema2Text/cinema2TextSt
 import { useAppearanceStore } from './features/appearance/appearanceStore'
 import { useSystemSettingsStore } from './features/systemSettings/systemSettingsStore'
 import { useSectionColorSync } from './features/appearance/sectionColorSync'
+import { useSceneThumbnailStore } from './features/sceneThumbnails/sceneThumbnailStore'
 import './stores/mediaDeletionGuardBootstrap'
 import { usePerformancePadSync } from './features/performancePads/usePerformancePadSync'
 import { useAdminAccess } from './lib/adminAccess'
@@ -131,6 +132,7 @@ export default function App() {
       void useAppearanceStore.getState().initializeForUser(userId)
       void useSystemSettingsStore.getState().initializeForUser(userId)
       void useSectionColorSync.getState().initializeForUser(userId)
+      void useSceneThumbnailStore.getState().initializeForUser(userId)
       void useCinema2TextLibraryStore.getState().initializeForUser(userId)
     }
 
@@ -147,6 +149,7 @@ export default function App() {
       useAppearanceStore.getState().clearForSignedOut()
       useSystemSettingsStore.getState().clearForSignedOut()
       useSectionColorSync.getState().clearForSignedOut()
+      useSceneThumbnailStore.getState().clearForSignedOut()
       useCinema2TextLibraryStore.getState().clearForSignedOut()
     }
 
@@ -157,6 +160,7 @@ export default function App() {
       useAppearanceStore.getState().clearForSignedOut()
       useSystemSettingsStore.getState().clearForSignedOut()
       useSectionColorSync.getState().clearForSignedOut()
+      useSceneThumbnailStore.getState().clearForSignedOut()
       useCinema2TextLibraryStore.getState().clearForSignedOut()
       useMediaStore.getState().clear()
       setAuthGate('configuration-required')
