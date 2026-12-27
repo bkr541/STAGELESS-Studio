@@ -6,11 +6,15 @@ export const ACCELERATOR_ONSET_Z = -12
 export const ACCELERATOR_TERMINAL_Z = -53.25
 export const ACCELERATOR_FLIGHT_SEC = (ACCELERATOR_ONSET_Z-ACCELERATOR_TERMINAL_Z)/ACCELERATOR_SPEED
 export const ACCELERATOR_RELEASE_SEC = .25
+/** Left-hand lane positions. The scene mirrors every lane and cartridge to the right, so the viewer stands between two banks. */
 export const ACCELERATOR_LANES = [
-  [-6.1, 2.0], [-5.4, 3.25], [-4.65, 4.5], [-3.55, 5.75], [-2.0, 7.15], [0.1, 8.55],
+  [-5.5, 1.9], [-5.4, 3.45], [-5.1, 5.0], [-4.45, 6.55], [-3.4, 7.95], [-1.9, 8.85],
 ] as const
+export const ACCELERATOR_SIDES = [1, -1] as const
 export interface AcceleratorCartridge {
  id:string;lane:number;x:number;y:number;z:number;length:number;gain:number;active:boolean
+ /** Seconds since the note's start (negative while upcoming). */
+ age:number
  /** Source activity and physical transit are different facts: a released payload still travels. */
  state:'upcoming'|'active'|'transit'|'release'; arriving:boolean
 }
@@ -37,9 +41,9 @@ export function projectAcceleratorNotes(frame:MelodicFrame|null,output:Accelerat
   // The trailing edge follows the real release time. Long holds saturate chamber space without shortening their active interval.
   const tail=Math.max(head+.27,Math.min(19,head+32,ACCELERATOR_ONSET_Z-ACCELERATOR_SPEED*(t-note.endSec)))
   const strength=Number.isFinite(note.strength)?Math.max(0,Math.min(1,note.strength)):.5
-  const envelope=state==='upcoming'?.42:state==='release'?Math.max(0,1-(t-arrivalEnd)/ACCELERATOR_RELEASE_SEC):active?1:.8
-  const cartridge=pool?.[output.length]??{id:'',lane:0,x:0,y:0,z:0,length:0,gain:0,active:false,state:'upcoming',arriving:false}
-  Object.assign(cartridge,{id:note.id,lane,x:x+(cell%7-3)*.34,y:y+(Math.floor(cell/7)-2)*.34,z:(head+tail)/2,length:tail-head,gain:(.65+strength*.35)*envelope,active,state,arriving})
+  const envelope=state==='upcoming'?.6:state==='release'?Math.max(0,1-(t-arrivalEnd)/ACCELERATOR_RELEASE_SEC):active?1:.8
+  const cartridge=pool?.[output.length]??{id:'',lane:0,x:0,y:0,z:0,length:0,gain:0,active:false,age:0,state:'upcoming',arriving:false}
+  Object.assign(cartridge,{id:note.id,lane,x:x+(cell%7-3)*.45,y:y+(Math.floor(cell/7)-2)*.5,z:(head+tail)/2,length:tail-head,gain:(.65+strength*.35)*envelope,active,age,state,arriving})
   if(pool&&!pool[output.length])pool[output.length]=cartridge
   output.push(cartridge)
  }

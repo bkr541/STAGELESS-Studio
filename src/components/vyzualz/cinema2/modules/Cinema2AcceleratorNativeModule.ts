@@ -55,7 +55,7 @@ export const cinema2AcceleratorNativeModuleDefinition: Readonly<Cinema2ModuleTyp
             } catch (error) { scene?.dispose(); scene = null; report(error); return }
           }
           if (bridge) {
-            bridge.draw(execution, { ...CINEMA2_THREE_DEFAULT_OVERRIDES, environmentIntensity: 0.55 })
+            bridge.draw(execution, { ...CINEMA2_THREE_DEFAULT_OVERRIDES, environmentIntensity: 0.07 })
             if (bridge.ready) { const bytes = bridge.estimateGpuBytes(); if (bytes !== reported) { reported = bytes; context.resources.reportGpuBytes(bytes) } }
           }
         },

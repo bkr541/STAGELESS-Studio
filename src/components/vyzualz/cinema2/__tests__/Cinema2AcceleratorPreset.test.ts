@@ -10,7 +10,9 @@ import { CINEMA2_ACCELERATOR_PRESET_MANIFEST as manifest } from '../presets/Cine
 import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { validateCinema2PresetAuthoringConventions } from '../presets/Cinema2PresetAuthoring'
 import { withCinema2AutoCoverage } from '../presets/Cinema2AutoCoverage'
-import { AcceleratorPerformance, ACCELERATOR_PATTERNS } from '../modules/accelerator/AcceleratorPerformance'
+import { AcceleratorPerformance, ACCELERATOR_PATTERNS, ACCELERATOR_SIGNALS, acceleratorPatternLevel } from '../modules/accelerator/AcceleratorPerformance'
+import { ACCELERATOR_MUSICAL_AUTHORING } from '../modules/accelerator/AcceleratorMusicalAuthoring'
+import { validMusicalAuthoring } from '../choreography/musical/MusicalChoreography'
 import type { Cinema2ModuleUpdateContext } from '../modules/Cinema2ModuleContracts'
 
 function note(id: string, midi: number, startSec: number, endSec: number): MelodicNote {
@@ -107,4 +109,31 @@ it('honors a bounded canonical history query without changing legacy unbounded r
  bindMelodicArtifact(await melodicFixture(Array.from({length:20},(_,i)=>note(`n${i}`,45+i,0,1))),'track','file')
  expect(queryMelodicRange('track','file',0,1,5)).toHaveLength(5)
  expect(queryMelodicRange('track','file',0,1)).toHaveLength(20)
+})
+
+it('wires the shared signals and its own arrangement score', () => {
+  const driven = manifest.choreography!.rules!.flatMap(rule => rule.actions.map(action => 'property' in action.target ? action.target.property : ''))
+  for (const signal of ACCELERATOR_SIGNALS) expect(driven, signal).toContain(signal)
+  expect(manifest.musicalChoreography).toBe(ACCELERATOR_MUSICAL_AUTHORING)
+  expect(validMusicalAuthoring(ACCELERATOR_MUSICAL_AUTHORING)).toBe(true)
+})
+it('lights each note object from the music and the pattern without moving it', async () => {
+  bindMelodicArtifact(await melodicFixture([note('held', 64, .3, 2.8)]), 'track', 'file')
+  const run = (signals: Record<string, number>) => {
+    const performance = new AcceleratorPerformance(() => .5)
+    const { audio, transport } = delivery(1.5)
+    performance.update({ frame: { frameId: 1, timestampMs: 1500, elapsedTimeSec: 1.5, deltaTimeSec: .1, contextGeneration: 1, viewport: { width: 1600, height: 900, dpr: 1 }, audio, transport, director: null }, parameters: { get: key => signals[key], getAuthored: () => undefined, resolve: () => null }, targets: {} as Cinema2ModuleUpdateContext['targets'] } as Cinema2ModuleUpdateContext)
+    return performance
+  }
+  const quiet = run({})
+  for (const signal of ['bass', 'kick', 'drop', 'energy']) {
+    const loud = run({ [signal]: 1 })
+    expect(loud.level[0]!, signal).toBeGreaterThan(quiet.level[0]!)
+    expect(loud.notes).toEqual(quiet.notes)
+  }
+  expect(run({ kick: 1 }).size[0]!).toBeGreaterThan(quiet.size[0]!)
+  expect(run({ masterIntensity: 0 }).level[0]).toBe(0)
+  expect(acceleratorPatternLevel('split-bank', .5, 0, 0)).toBeGreaterThan(acceleratorPatternLevel('split-bank', .5, 1, 0))
+  expect(acceleratorPatternLevel('split-bank', .5, 1, 2)).toBeGreaterThan(acceleratorPatternLevel('split-bank', .5, 0, 2))
+  expect(acceleratorPatternLevel('aperture-lock', .9, 0, 0)).toBeGreaterThan(acceleratorPatternLevel('aperture-lock', .2, 0, 0))
 })

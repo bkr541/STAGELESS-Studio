@@ -1,11 +1,13 @@
 import type * as Three from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
-import { ACCELERATOR_LANES, ACCELERATOR_NOTE_LIMIT } from './AcceleratorNotes'
+import { ACCELERATOR_LANES, ACCELERATOR_NOTE_LIMIT, ACCELERATOR_SIDES } from './AcceleratorNotes'
+import { createAcceleratorLighting, ACCELERATOR_LIGHT_LIMIT } from './AcceleratorLighting'
 import type { AcceleratorPerformance } from './AcceleratorPerformance'
 
 type Merge = typeof import('three/examples/jsm/utils/BufferGeometryUtils.js')['mergeGeometries']
 type Vec = readonly [number, number, number]
 
+const WHITE_HOT = { r: 1, g: 1, b: 1 } as Three.Color
 /** Enclosed world in native Y-up, looking toward negative Z. All permanent detail is batched by material. */
 export class AcceleratorScene {
   readonly root: Three.Group
@@ -19,16 +21,19 @@ export class AcceleratorScene {
   private readonly cyan: Three.MeshStandardMaterial
   private readonly amber: Three.MeshStandardMaterial
   private readonly ice: Three.MeshStandardMaterial
-  private readonly notes: Three.InstancedMesh[] = []
+  private readonly notes: Record<'core' | 'crystal' | 'ring' | 'cage' | 'halo' | 'mount', Three.InstancedMesh>
+  private readonly lighting: ReturnType<typeof createAcceleratorLighting>
+  private readonly noteColor: Three.Color
   private readonly dummy: Three.Object3D
   private readonly tempColor: Three.Color
   private disposed = false
   constructor(private readonly library: Cinema2ThreeLibrary, merge: Merge, parent: Three.Object3D) {
     const T = library.THREE
     this.root = new T.Group(); this.root.name = 'accelerator-world'; parent.add(this.root)
-    this.dummy = new T.Object3D(); this.tempColor = new T.Color()
+    this.dummy = new T.Object3D(); this.tempColor = new T.Color(); this.noteColor = new T.Color()
+    this.lighting = createAcceleratorLighting(T)
     const mat = (name: string, color: number, metalness: number, roughness: number, emission = 0) => {
-      const m = new T.MeshStandardMaterial({ color, metalness, roughness, emissive: emission ? color : 0, emissiveIntensity: emission }); m.name = name; this.materials.add(m); return m
+      const m = new T.MeshStandardMaterial({ color, metalness, roughness, emissive: emission ? color : 0, emissiveIntensity: emission }); m.name = name; this.lighting.apply(m); this.materials.add(m); return m
     }
     this.metal = mat('machined blue graphite ribs', 0x4a596b, .64, .42)
     this.panel = mat('recessed blue black wall', 0x131b27, .38, .57)
@@ -118,14 +123,15 @@ export class AcceleratorScene {
         const light=new T.PointLight(i%3===0?0x37cfff:0xb6dfff,8,14,2);light.position.set(i%4===0?-5.3:5.3,6.3,z);this.root.add(light);this.spill.push(light)
       }
     }
-    // Six fixed longitudinal pitch bands, supported by sockets at each portal and utility braces.
-    for(const [x,y] of ACCELERATOR_LANES) {
+    // Six fixed longitudinal pitch bands per side, supported by sockets at each portal and utility braces.
+    for(const side of ACCELERATOR_SIDES) for(const [laneX,y] of ACCELERATOR_LANES) {
+      const x=laneX*side
       cylinder(dark,[x,y,19],[x,y,-53],.067,12)
       cylinder(trim,[x,y+.09,19],[x,y+.09,-53],.029,10)
       for(let i=0;i<12;i++) {
         const z=12-i*6
         cylinder(this.metal,[x,y,z-.10],[x,y,z+.10],.117,16)
-        if(y<6) beam(dark,[-7.25,y-.37,z],[x,y,z],.09,.12)
+        if(y<6) beam(dark,[-7.25*side,y-.37,z],[x,y,z],.09,.12)
         else beam(dark,[x,10.5,z],[x,y,z],.085,.12)
       }
     }
@@ -144,11 +150,36 @@ export class AcceleratorScene {
       if(!g) throw new Error(`ACCELERATOR geometry merge failed: ${m.name}`)
       this.geometries.add(g); const mesh=new T.Mesh(g,m);mesh.castShadow=false;mesh.receiveShadow=true;this.root.add(mesh)
     }
-    // Fixed-capacity cartridge meshes: luminous core, dark end collars and an outer metallic spine.
-    const core=new T.MeshBasicMaterial({color:0xffffff});this.materials.add(core)
-    const noteGeom = [new T.CylinderGeometry(.12,.12,1,12).rotateX(Math.PI/2),new T.CylinderGeometry(.165,.165,1,16).rotateX(Math.PI/2),new T.CylinderGeometry(.165,.165,1,16).rotateX(Math.PI/2),new T.BoxGeometry(.045,.045,1),new T.BoxGeometry(.045,1,.045)]
-    noteGeom.forEach((g,i)=>{this.geometries.add(g);const m=new T.InstancedMesh(g,i===0?core:i===3?dark:trim,ACCELERATOR_NOTE_LIMIT);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.count=0;m.frustumCulled=false;this.root.add(m);this.notes.push(m)})
-    const fill=new T.HemisphereLight(0xc1dcff,0x384253,1.25);this.root.add(fill)
+    // Fixed-capacity note objects: a burning core, a faceted crystal and containment ring at each end, a turning cage and a soft halo.
+    const basic=(vertexColors=false)=>{const m=new T.MeshBasicMaterial({color:0xffffff,vertexColors,fog:false});this.materials.add(m);return m}
+    const crystal=new T.IcosahedronGeometry(.5,0).toNonIndexed()
+    const facets=new Float32Array(crystal.attributes.position!.count*3)
+    for(let i=0;i<facets.length;i++) facets[i]=.45+.55*((Math.floor(i/9)*7)%20)/19
+    crystal.setAttribute('color',new T.BufferAttribute(facets,3))
+    const rods=[0,1,2].map(i=>{const a=i*Math.PI*2/3;return new T.BoxGeometry(.075,.075,1).translate(Math.cos(a)*.5,Math.sin(a)*.5,0)})
+    const cage=merge(rods);rods.forEach(g=>g.dispose())
+    if(!cage) throw new Error('ACCELERATOR note cage merge failed')
+    const halo=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+      vertexShader:`varying vec3 vColour; varying vec3 vNormalView; varying vec3 vView;
+        void main(){ vColour=instanceColor; vec4 view=modelViewMatrix*instanceMatrix*vec4(position,1.0);
+          vNormalView=normalize(normalMatrix*mat3(instanceMatrix)*(normal/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz))));
+          vView=-view.xyz; gl_Position=projectionMatrix*view; }`,
+      fragmentShader:`varying vec3 vColour; varying vec3 vNormalView; varying vec3 vView;
+        void main(){ float core=pow(abs(dot(normalize(vNormalView),normalize(vView))),3.0); gl_FragColor=vec4(vColour*core,1.0); }`})
+    this.materials.add(halo)
+    const make=(geometry:Three.BufferGeometry,material:Three.Material,perNote:number)=>{
+      this.geometries.add(geometry);const m=new T.InstancedMesh(geometry,material,ACCELERATOR_NOTE_LIMIT*ACCELERATOR_SIDES.length*perNote)
+      m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.count=0;m.frustumCulled=false;this.root.add(m);return m
+    }
+    this.notes={
+      core:make(new T.CylinderGeometry(.3,.3,1,24).rotateX(Math.PI/2),basic(),1),
+      crystal:make(crystal,basic(true),2),
+      ring:make(new T.TorusGeometry(.62,.07,10,48),basic(),2),
+      cage:make(cage,trim,1),
+      halo:make(new T.SphereGeometry(1,24,16),halo,1),
+      mount:make(new T.BoxGeometry(.07,1,.07),dark,1),
+    }
+    const fill=new T.HemisphereLight(0xc1dcff,0x384253,.09);this.root.add(fill)
   }
   get ready(){return !this.disposed}
   apply(look: AcceleratorPerformance, quality: string) {
@@ -156,29 +187,51 @@ export class AcceleratorScene {
     const T=this.library.THREE
     const set=(m:Three.MeshStandardMaterial,c:readonly number[],emit=false)=>{m.color.setRGB(c[0]!,c[1]!,c[2]!,T.SRGBColorSpace);if(emit)m.emissive.copy(m.color)}
     set(this.metal,look.palette.metal);set(this.panel,look.palette.panel);set(this.cyan,look.palette.cyan,true);set(this.amber,look.palette.amber,true);set(this.ice,look.palette.ice,true);set(this.aperture,look.palette.cyan,true)
-    this.aperture.emissiveIntensity=2+look.aperture*4
-    this.portal.forEach((m,i)=>{set(m,i%3===0?look.palette.cyan:look.palette.ice,true);m.emissiveIntensity=1.8+look.portal[i]!*3.5})
-    this.spill.forEach((light,i)=>{const c=i%3===0?look.palette.cyan:look.palette.ice;light.color.setRGB(c[0],c[1],c[2],T.SRGBColorSpace);light.intensity=quality==='low'?0:8+32*look.portal[i*2]!})
+    this.cyan.emissiveIntensity=this.amber.emissiveIntensity=.05+look.strips*1.8
+    this.ice.emissiveIntensity=.02+look.tubes*1.4
+    this.aperture.emissiveIntensity=.25+look.aperture*3.5
+    this.portal.forEach((m,i)=>{set(m,i%3===0?look.palette.cyan:look.palette.ice,true);m.emissiveIntensity=.02+look.portal[i]!*2.4})
+    this.spill.forEach((light,i)=>{const c=i%3===0?look.palette.cyan:look.palette.ice;light.color.setRGB(c[0],c[1],c[2],T.SRGBColorSpace);light.intensity=quality==='low'?0:12*look.portal[i*2]!**2})
+
     const count=look.master>0?look.notes.length:0
-    for(const m of this.notes)m.count=count
+    const sides=ACCELERATOR_SIDES.length, parts=this.notes, uniforms=this.lighting.uniforms
+    parts.core.count=parts.cage.count=parts.halo.count=parts.mount.count=count*sides
+    parts.crystal.count=parts.ring.count=count*sides*2
+    const lightLimit=quality==='low'?10:ACCELERATOR_LIGHT_LIMIT
+    let lights=0
+    const place=(mesh:Three.InstancedMesh,slot:number,x:number,y:number,z:number,sx:number,sy:number,sz:number,rz=0,rx=0)=>{
+      this.dummy.position.set(x,y,z);this.dummy.rotation.set(rx,0,rz);this.dummy.scale.set(sx,sy,sz);this.dummy.updateMatrix();mesh.setMatrixAt(slot,this.dummy.matrix)
+    }
+    const paint=(mesh:Three.InstancedMesh,slot:number,gain:number,white=0)=>{this.tempColor.copy(this.noteColor).lerp(WHITE_HOT,white).multiplyScalar(gain);mesh.setColorAt(slot,this.tempColor)}
     for(let i=0;i<count;i++) {
       const n=look.notes[i]!, c=n.lane>=4?look.palette.amber:look.palette.cyan
-      this.tempColor.setRGB(c[0],c[1],c[2],T.SRGBColorSpace).multiplyScalar(n.gain*look.master*3)
-      this.notes[0]!.setColorAt(i,this.tempColor)
-      for(let part=0;part<4;part++) {
-        const collar=Math.min(.10,n.length*.26), coreLength=Math.max(.04,n.length-2*collar)
-        this.dummy.quaternion.identity();this.dummy.position.set(n.x,n.y+(part===3?.13:0),n.z+(part===1?-(n.length-collar)/2:part===2?(n.length-collar)/2:0))
-        this.dummy.scale.setScalar(1);this.dummy.scale.z=part===0||part===3?coreLength:collar
-        this.dummy.updateMatrix();this.notes[part]!.setMatrixAt(i,this.dummy.matrix)
-      }
-      // The sub-lane cartridge rides on a physical radial mount back to the main conduit.
+      this.noteColor.setRGB(c[0],c[1],c[2],T.SRGBColorSpace)
+      const size=look.size[i]!, length=Math.max(1.5,n.length), back=n.z+length/2, front=n.z-length/2
       const [railX,railY]=ACCELERATOR_LANES[n.lane]!
       const dx=n.x-railX,dy=n.y-railY,dist=Math.hypot(dx,dy)
-      this.dummy.position.set((n.x+railX)/2,(n.y+railY)/2,n.z)
-      this.dummy.rotation.set(0,0,Math.atan2(-dx,dy));this.dummy.scale.set(1,Math.max(.001,dist),1)
-      this.dummy.updateMatrix();this.notes[4]!.setMatrixAt(i,this.dummy.matrix)
+      for(let s=0;s<sides;s++) {
+        const side=ACCELERATOR_SIDES[s]!, slot=i*sides+s, level=look.level[slot]!, x=n.x*side, turn=look.spin*side
+        place(parts.core,slot,x,n.y,n.z,size,size,length);paint(parts.core,slot,.2+level*2.4,.55)
+        place(parts.cage,slot,x,n.y,n.z,size,size,length,turn)
+        place(parts.halo,slot,x,n.y,n.z,1.3*size,1.3*size,length/2+1);paint(parts.halo,slot,level*.55)
+        for(let end=0;end<2;end++) {
+          const z=end===0?back:front
+          place(parts.crystal,slot*2+end,x,n.y,z,size,size,size,turn*2,turn+end);paint(parts.crystal,slot*2+end,.1+level*.85,.12)
+          place(parts.ring,slot*2+end,x,n.y,z+(end===0?-.34:.34),size,size,size,-turn);paint(parts.ring,slot*2+end,.08+level*.7)
+        }
+        // The note rides on a radial mount back to its rail.
+        place(parts.mount,slot,(n.x+railX)/2*side,(n.y+railY)/2,n.z,1,Math.max(.001,dist),1,Math.atan2(-dx*side,dy))
+      }
+      if(lights<lightLimit&&front<20&&back>-56) {
+        uniforms.uAccSegment.value[lights]!.set(n.x,n.y,front,back)
+        const reach=look.selective*1.6
+        uniforms.uAccLeft.value[lights]!.set(this.noteColor.r,this.noteColor.g,this.noteColor.b).multiplyScalar(look.level[i*sides]!*reach)
+        uniforms.uAccRight.value[lights]!.set(this.noteColor.r,this.noteColor.g,this.noteColor.b).multiplyScalar(look.level[i*sides+1]!*reach)
+        lights++
+      }
     }
-    for(const m of this.notes){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
+    uniforms.uAccCount.value=lights
+    for(const m of Object.values(this.notes)){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
   }
-  dispose(){if(this.disposed)return;this.disposed=true;this.notes.forEach(m=>m.dispose());this.geometries.forEach(g=>g.dispose());this.materials.forEach(m=>m.dispose());this.root.removeFromParent()}
+  dispose(){if(this.disposed)return;this.disposed=true;Object.values(this.notes).forEach(m=>m.dispose());this.geometries.forEach(g=>g.dispose());this.materials.forEach(m=>m.dispose());this.root.removeFromParent()}
 }
