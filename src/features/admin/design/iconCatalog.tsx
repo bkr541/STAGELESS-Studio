@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { AppIcon, APP_ICON_KINDS, UNUSED_APP_ICON_KINDS } from '../../../components/shared/icons/AppIcon'
+import { LINE_GLYPHS } from '../../../components/shared/icons/lineGlyphs'
 import { MediaTypeIcon } from '../../../components/shared/icons/MediaTypeIcon'
 import { MEDIA_TYPE_LETTERS, type MediaTypeCode } from '../../../components/shared/icons/mediaTypeGlyphs'
 import { QualityReadoutIcon, RecordDotIcon, RenderReadoutIcon } from '../../../components/shared/icons/standaloneIcons'
@@ -17,6 +18,7 @@ import navPreset from '../../../assets/navigation/preset-manager.svg?raw'
 import navShow from '../../../assets/navigation/show-manager.svg?raw'
 import navLyrics from '../../../assets/navigation/lyric-manager.svg?raw'
 import navMedia from '../../../assets/navigation/media-manager.svg?raw'
+import navAdmin from '../../../assets/navigation/admin.svg?raw'
 
 export const ICON_SETS = ['Interface', 'Navigation', 'Media Type', 'Scene Trait', 'Scene Engine', 'Control', 'Status'] as const
 export type IconSet = (typeof ICON_SETS)[number]
@@ -76,14 +78,14 @@ export function stepperEntries(css: string): IconEntry[] {
 
 const NAV: readonly (readonly [NavMedallionKind, string, string?, string?])[] = [
   ['navReact', 'React', 'react', navReact], ['navPerformance', 'Performance Manager', 'performance-manager', navPerformance], ['navPreset', 'Preset Manager', 'preset-manager', navPreset],
-  ['navShow', 'Show Manager', 'show-manager', navShow], ['navLyrics', 'Lyric Manager', 'lyric-manager', navLyrics], ['navMedia', 'Media Manager', 'media-manager', navMedia], ['navAdmin', 'Admin'],
+  ['navShow', 'Show Manager', 'show-manager', navShow], ['navLyrics', 'Lyric Manager', 'lyric-manager', navLyrics], ['navMedia', 'Media Manager', 'media-manager', navMedia], ['navAdmin', 'Admin', 'admin', navAdmin],
 ]
 const MEDIA_NAMES: Record<MediaTypeCode, string> = {
   BGIM: 'Background Image', BGVD: 'Background Video', LOGO: 'Logo', ALPH: 'Transparent Element', OVLY: 'Overlay', CHAR: 'Character Art', TXTR: 'Texture', LOOP: 'Loop', TRNS: 'Transition', REFR: 'Reference', MISC: 'Other', SVG: 'SVG',
 }
 
 const entries: IconEntry[] = [
-  ...APP_ICON_KINDS.filter(kind => !UNUSED_APP_ICON_KINDS.includes(kind)).map(kind => entry('Interface', kind, title(kind), `${SHARED}/AppIcon.tsx`, () => <AppIcon kind={kind} size={32} />)),
+  ...APP_ICON_KINDS.filter(kind => !UNUSED_APP_ICON_KINDS.includes(kind)).map(kind => entry('Interface', kind, title(kind), `${SHARED}/${kind in LINE_GLYPHS ? 'lineGlyphs.ts' : 'AppIcon.tsx'}`, () => <AppIcon kind={kind} size={32} />)),
   entry('Interface', 'notificationBell', 'Notification Bell', 'src/components/vyzualz/shared/NotificationDrawer.tsx', () => <NotificationBellIcon />),
   entry('Interface', 'cart', 'Cart', 'src/components/vyzualz/presetManager/PresetStore.tsx', () => <CartIcon size={32} />),
   entry('Interface', 'render', 'Render Readout', `${SHARED}/standaloneIcons.tsx`, () => <RenderReadoutIcon />),

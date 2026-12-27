@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AppIcon } from '../../../shared/icons/AppIcon'
+import { TimelineGroupHeading } from './TrackTimelineGroupHeader'
+import { TTV } from './trackTimelineStyle'
 import { useSharedAudio } from '../../../../context/AudioEngineContext'
 import { retryMelodicAnalysis, useMelodicStore } from '../../../../features/musicIntelligence/melodic/scheduling'
 import { queryMelodicRange } from '../../../../features/musicIntelligence/melodic/runtime'
@@ -35,9 +36,8 @@ export function TrackTimelineMelodic({ viewport, onSeek }: { viewport: TrackTime
       canvas.width = Math.round(width * dpr); canvas.height = height * dpr
       const ctx = canvas.getContext('2d'); if (!ctx) return
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.font = style.font
-      const token = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback
       specRef.current = { notes: displayed, viewport, minMidi, maxMidi, width, height, labels: labels && !density, mode,
-        colors: { bass: token('--color-secondary', '#61d6aa'), lead: token('--color-primary', '#4ac7db'), harmony: token('--color-accent', '#c5adf0'), vocal: token('--color-secondary', '#61d6aa'), other: token('--color-text-muted', '#9baeb8'), unknown: token('--color-text-muted', '#9baeb8') }, text: token('--color-text-strong', '#e8eef0'), grid: token('--color-border', '#273338') }
+        colors: { bass: TTV.change, lead: TTV.curve, harmony: TTV.ordered, vocal: TTV.change, other: TTV.muted, unknown: TTV.muted }, text: TTV.text, grid: TTV.border }
       dirty = true
     }
     const observer = new ResizeObserver(prepare); observer.observe(canvas); prepare()
@@ -49,7 +49,7 @@ export function TrackTimelineMelodic({ viewport, onSeek }: { viewport: TrackTime
     draw(); return () => { cancelAnimationFrame(raf); observer.disconnect(); specRef.current = null }
   }, [open, artifact, displayed, viewport, minMidi, maxMidi, labels, mode, density, selected])
   return <details className="ttv-melodic-group" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary className="ttv-motif-source-heading"><AppIcon kind="audioTrack" />MELODIC INTELLIGENCE<small>{artifact ? `${artifact.notes.length} estimated notes${state.cached ? ' · cached' : ''}` : state.status}</small></summary>
+    <summary className="ttv-group-header"><TimelineGroupHeading title="Melodic intelligence" meta={artifact ? `${artifact.notes.length.toLocaleString()} estimated notes${state.cached ? ' · cached' : ''}` : state.status} /></summary>
     <p className="ttv-motif-availability">Experimental local estimates. Bass and lead are candidates from the mix; instrument identity is unverified. Cache stays on this device.</p>
     {!artifact && <p className="ttv-motif-availability" role="status">{state.stage ?? 'Load a file to analyze pitched notes.'}{state.status === 'analyzing' ? ` · ${Math.round(state.progress * 100)}%` : ''}</p>}
     {state.error && <p className="ttv-motif-availability" role="alert">{state.error}</p>}

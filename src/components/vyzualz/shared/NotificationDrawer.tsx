@@ -8,12 +8,12 @@ import './notificationDrawer.css'
 import { NOTIFICATION_BELL_BODY, NOTIFICATION_BELL_CLASP } from './notificationBellArt'
 
 export function NotificationBellIcon() {
-  // Artwork: Bell--Streamline-Solar.svg supplied by the user (streamlinehq.com).
-  // Inherit the control color so the original black strokes remain visible in dark themes.
+  // Inherits the control color so the strokes remain visible in dark themes. 1.26 on 24 units is the shared 3.35 on 64.
   return (
     <svg className="app-icon" data-app-icon="bell" xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24" width={24} height={24} fill="none" aria-hidden="true" stroke="currentColor" strokeWidth={1.5}>
-      <path strokeLinecap="round" opacity={0.55} d={NOTIFICATION_BELL_CLASP} />
+      viewBox="0 0 24 24" width={24} height={24} fill="none" aria-hidden="true" stroke="currentColor" strokeWidth={1.26}
+      strokeLinecap="round" strokeLinejoin="round">
+      <path d={NOTIFICATION_BELL_CLASP} />
       <path d={NOTIFICATION_BELL_BODY} />
     </svg>
   )

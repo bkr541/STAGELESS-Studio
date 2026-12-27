@@ -301,7 +301,7 @@ describe('Admin Preset Catalog inside the real Admin page', () => {
     const keys = [...pane().querySelectorAll('.adm-toolbar .adm-selection button')]
     expect(keys.map(key => key.getAttribute('aria-label'))).toEqual(['Delete selected', 'Clear selection'])
     // Buttons inside the page are icon chips, not header keys, and delete keeps its red.
-    expect(keys.every(key => key.classList.contains('dv-icon-chip--icon-only') && key.querySelector('svg.app-icon--carbon'))).toBe(true)
+    expect(keys.every(key => key.classList.contains('dv-icon-chip--icon-only') && key.querySelector('svg.app-icon--carbon, svg.app-icon--line'))).toBe(true)
     expect(keys.map(key => key.classList.contains('dv-icon-chip--danger'))).toEqual([true, false])
   })
 

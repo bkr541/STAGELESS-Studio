@@ -6,6 +6,7 @@ import presetManagerNavIcon from '../../assets/navigation/preset-manager.svg'
 import showManagerNavIcon from '../../assets/navigation/show-manager.svg'
 import lyricManagerNavIcon from '../../assets/navigation/lyric-manager.svg'
 import mediaManagerNavIcon from '../../assets/navigation/media-manager.svg'
+import adminNavIcon from '../../assets/navigation/admin.svg'
 import './navMedallionIcons.css'
 
 /**
@@ -91,6 +92,7 @@ const SIDEBAR_ICON_ASSETS: Partial<Record<NavMedallionKind, string>> = {
   navShow: showManagerNavIcon,
   navLyrics: lyricManagerNavIcon,
   navMedia: mediaManagerNavIcon,
+  navAdmin: adminNavIcon,
 }
 
 /** `size` is the symbol's scale (px per 32 grid); the svg is 38/32 larger so the wider ring fits. */

@@ -18,6 +18,7 @@ import {
   type StoreSectionId,
   type StoreSortId,
 } from './storeCatalog'
+import { CART_GLYPH, LINE_GLYPH_WIDTH } from '../../shared/icons/lineGlyphs'
 import { PresetStoreDetail } from './PresetStoreDetail'
 import { StarButton, StoreArt } from './StoreArt'
 import '../../../styles/presetStore.css'
@@ -42,10 +43,9 @@ const PRICE_OPTIONS = [
 
 export function CartIcon({ size = 14 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth={LINE_GLYPH_WIDTH}
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3 4h2.4l2.2 10.2a1 1 0 0 0 1 .8h8.7a1 1 0 0 0 1-.76L20 8H6.2" />
-      <circle cx="9.5" cy="19" r="1.3" /><circle cx="17" cy="19" r="1.3" />
+      {CART_GLYPH.map(d => <path key={d} d={d} />)}
     </svg>
   )
 }

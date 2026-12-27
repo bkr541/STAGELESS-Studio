@@ -32,9 +32,10 @@ export function drawMelodicCanvas(ctx: CanvasRenderingContext2D, spec: MelodicCa
       if (prior) { ctx.beginPath(); ctx.moveTo(prior.x, prior.y); ctx.lineTo(center.x, center.y); ctx.stroke() }
       previous.set(note.role, { x: box.x + box.width, y: center.y })
     }
-    ctx.fillRect(box.x, box.y + .5, Math.max(1, box.width), Math.max(1, box.height - 1))
+    // A note is a thin dash along the middle of its semitone row.
+    const dash = Math.max(1, Math.min(3, box.height - 1))
+    ctx.fillRect(box.x, box.y + (box.height - dash) / 2, Math.max(2, box.width), dash)
     ctx.globalAlpha = 1
-    ctx.fillRect(box.x, box.y, 1, Math.max(1, box.height))
     if (active || selectedId === note.id) { ctx.strokeStyle = spec.text; ctx.strokeRect(box.x, box.y, Math.max(1, box.width), Math.max(1, box.height)) }
     if (spec.labels && box.width > 38 && box.height > 10) { ctx.fillStyle = spec.text; ctx.fillText(melodicNoteLabel(note.midi), box.x + 3, box.y + box.height / 2) }
   }

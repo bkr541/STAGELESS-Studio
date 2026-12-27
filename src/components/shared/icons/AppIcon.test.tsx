@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppIcon, AppIconAppearanceContext } from './AppIcon'
 import { APP_ICON_INVENTORY } from './__fixtures__/appIconInventory'
+import { LINE_GLYPHS, type LineGlyphKind } from './lineGlyphs'
 
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
@@ -21,7 +22,7 @@ afterEach(async () => {
 
 describe('approved production icons', () => {
   it('uses different monoline artwork only inside the opt-in study', async () => {
-    await act(async () => root.render(<><AppIcon kind="play" /><AppIconAppearanceContext.Provider value="outline"><AppIcon kind="play" size={20} /></AppIconAppearanceContext.Provider></>))
+    await act(async () => root.render(<><AppIcon kind="tap" /><AppIconAppearanceContext.Provider value="outline"><AppIcon kind="tap" size={20} /></AppIconAppearanceContext.Provider></>))
     const [production, study] = container.querySelectorAll('svg')
     expect(production.getAttribute('viewBox')).toBe('0 0 32 32')
     expect(study.getAttribute('viewBox')).toBe('0 0 24 24')
@@ -42,13 +43,13 @@ describe('approved production icons', () => {
       expect(gallery.getAttribute('width')).toBe('36')
       expect([...production.querySelectorAll('path')].map(path => path.getAttribute('d')))
         .toEqual([...gallery.querySelectorAll('path')].map(path => path.getAttribute('d')))
-      const carbon = production.classList.contains('app-icon--carbon')
-      expect(production.querySelector(carbon ? '.app-icon__glyph path' : '.app-icon__signal')?.getAttribute('d')).toBeTruthy()
+      const glyph = production.classList.contains('app-icon--carbon') || production.classList.contains('app-icon--line')
+      expect(production.querySelector(glyph ? '.app-icon__glyph path' : '.app-icon__signal')?.getAttribute('d')).toBeTruthy()
     }
   })
 
   it('preserves caller sizing, color, hooks and animation classes on a Carbon glyph while protecting its fill', async () => {
-    await act(async () => root.render(<AppIcon kind="loading" size={16} color="red" className="header-ring" signalClassName="header-spin" style={{ opacity: 0.5, strokeWidth: 9, fill: 'none', stroke: 'red' }} data-testid="activity" />))
+    await act(async () => root.render(<AppIcon kind="devices" size={16} color="red" className="header-ring" signalClassName="header-spin" style={{ opacity: 0.5, strokeWidth: 9, fill: 'none', stroke: 'red' }} data-testid="activity" />))
     const svg = container.querySelector('svg')!
     expect(svg.getAttribute('width')).toBe('16')
     expect(svg.getAttribute('color')).toBe('red')
@@ -61,22 +62,34 @@ describe('approved production icons', () => {
     expect(svg.querySelector('.app-icon__glyph.header-spin path')).not.toBeNull()
   })
 
-  it('preserves caller sizing, color, hooks and animation classes on custom linework while protecting the approved strokes', async () => {
-    await act(async () => root.render(<AppIcon kind="haze" size={16} color="red" className="header-ring" signalClassName="header-spin" style={{ opacity: 0.5, strokeWidth: 9, fill: 'red' }} data-testid="activity" />))
+  it('preserves caller sizing, color, hooks and animation classes on a redrawn icon while protecting its strokes', async () => {
+    await act(async () => root.render(<AppIcon kind="rekordbox" size={16} color="red" className="header-ring" signalClassName="header-spin" style={{ opacity: 0.5, strokeWidth: 9, fill: 'red' }} data-testid="activity" />))
     const svg = container.querySelector('svg')!
     expect(svg.getAttribute('width')).toBe('16')
-    expect(svg.classList.contains('app-icon--carbon')).toBe(false)
-    expect(svg.style.strokeWidth).toBe('1.5')
+    expect(svg.getAttribute('color')).toBe('red')
+    expect(svg.classList.contains('header-ring')).toBe(true)
+    expect(svg.style.strokeWidth).toBe('3.35')
     expect(svg.style.fill).toBe('none')
-    expect(svg.querySelector('.app-icon__signal.header-spin')).not.toBeNull()
+    expect(svg.querySelector('.app-icon__glyph.header-spin path')).not.toBeNull()
   })
 
-  it('keeps custom artwork for icons Carbon has no equivalent for', async () => {
-    const custom = ['brand', 'rekordbox', 'haze', 'co2', 'laser', 'movingHead', 'ledBar', 'ledTube', 'strobe', 'blinder', 'wash', 'videoWall', 'apple', 'windows', 'google'] as const
-    await act(async () => root.render(<>{custom.map(kind => <AppIcon key={kind} kind={kind} />)}</>))
-    for (const svg of container.querySelectorAll('svg')) {
-      expect(svg.classList.contains('app-icon--carbon')).toBe(false)
-      expect(svg.querySelector('.app-icon__signal')).not.toBeNull()
+  it('fills the favourite star and leaves the unfavourite one an outline', async () => {
+    await act(async () => root.render(<><AppIcon kind="star" /><AppIcon kind="starOff" /></>))
+    const [filled, outline] = container.querySelectorAll('svg path')
+    expect(filled.getAttribute('fill')).toBe('currentColor')
+    expect(outline.hasAttribute('fill')).toBe(false)
+  })
+
+  it('draws the redrawn icons in one ink and line weight, also inside the outline study', async () => {
+    const kinds = Object.keys(LINE_GLYPHS) as LineGlyphKind[]
+    await act(async () => root.render(<AppIconAppearanceContext.Provider value="outline">{kinds.map(kind => <AppIcon key={kind} kind={kind} />)}</AppIconAppearanceContext.Provider>))
+    const drawn = [...container.querySelectorAll('svg')]
+    expect(drawn).toHaveLength(kinds.length)
+    for (const svg of drawn) {
+      expect(svg.classList.contains('app-icon--line')).toBe(true)
+      expect(svg.getAttribute('viewBox')).toBe('0 0 32 32')
+      expect(svg.style.strokeWidth).toBe('3.35')
+      expect(svg.querySelector('.app-icon__signal')).toBeNull()
     }
   })
 })

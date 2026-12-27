@@ -3,6 +3,7 @@ import { HEALTH_LABELS, HEALTH_SYSTEMS, useHealthStore, type HealthState, type H
 import { InfoPopover } from '../../shared/InfoPopover'
 import { AppIcon, type AppIconKind } from '../../shared/icons/AppIcon'
 import './HeaderReadout.css'
+import { LINE_GLYPH_WIDTH } from '../../shared/icons/lineGlyphs'
 
 /** The header shows each system as an icon only; the full name is in the chip's tooltip and the readout's accessible name. */
 const SYSTEM_ICON: Readonly<Record<HealthSystem, AppIconKind>> = { cast: 'cast', audio: 'volume', graphics: 'monitor' }
@@ -21,10 +22,10 @@ function healthDetail(system: HealthSystem, health: SystemHealth): string {
 
 /** The popover's rows keep distinct silhouettes, so the state is readable even when its color cannot be distinguished. */
 export function HealthStatusIcon({ state }: { state: HealthState }) {
-  return <svg className="vz-health-status-icon" data-health={state} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-    {state === 'degraded' ? <><path d="M8 1.8 14.5 13.5H1.5L8 1.8Z" /><path d="M8 5.8v3.3m0 2.2v.1" /></>
-      : state === 'healing' ? <><path d="M13.8 6a6 6 0 0 0-10.6-2L1.8 5.5M1.8 2v3.5h3.5M2.2 10a6 6 0 0 0 10.6 2l1.4-1.5m0 3.5v-3.5h-3.5" /></>
-      : <><circle cx="8" cy="8" r="6.3" />{state === 'idle' ? <path d="M5 8h6" /> : state === 'ok' ? <path d="m4.7 8 2.2 2.2 4.4-4.4" /> : <path d="m5.6 5.6 4.8 4.8m0-4.8-4.8 4.8" />}</>}
+  return <svg className="vz-health-status-icon" data-health={state} viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth={LINE_GLYPH_WIDTH} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    {state === 'degraded' ? <path d="M28.5 11Q32 5 35.5 11L57 48Q60 55 52 55H12Q4 55 7 48ZM32 23V37M30.4 46a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0Z" />
+      : state === 'healing' ? <path d="M52 24C48.5 15.5 41 10 32 10C22 10 13.8 17 11.5 26M53 10V24H39M12 40C15.5 48.5 23 54 32 54C42 54 50.2 47 52.5 38M11 54V40H25" />
+      : <><circle cx="32" cy="32" r="25" />{state === 'idle' ? <path d="M20 32h24" /> : state === 'ok' ? <path d="M19 33L28 42L45 24" /> : <path d="M23 23L41 41M41 23L23 41" />}</>}
   </svg>
 }
 

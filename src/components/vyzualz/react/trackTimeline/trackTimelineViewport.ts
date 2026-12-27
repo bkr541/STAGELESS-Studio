@@ -8,10 +8,11 @@ export interface TrackTimelineViewportBar {
   end: number
 }
 
-export type TrackTimelineZoomPreset = 'full' | 32 | 16 | 8 | 4
+export type TrackTimelineZoomPreset = 'full' | 64 | 32 | 16 | 8 | 4
 
 export const TRACK_TIMELINE_ZOOM_PRESETS: readonly TrackTimelineZoomPreset[] = [
   'full',
+  64,
   32,
   16,
   8,

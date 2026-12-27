@@ -2,6 +2,7 @@ import { createContext, useContext, type SVGProps } from 'react'
 import { OUTLINE_GLYPHS } from './outlineGlyphs'
 import './appIcon.css'
 import { CARBON_GLYPHS, type CarbonGlyphKind } from './carbonGlyphs'
+import { FILLED_LINE_GLYPHS, LINE_GLYPHS, LINE_GLYPH_WIDTH, type LineGlyphKind } from './lineGlyphs'
 
 /** Custom 32px artwork for icons Carbon has no equivalent for (brand, workspace, lighting and effect icons): 1.5px round strokes, subdued structural lines and cyan functional details. */
 const DRAWINGS = {
@@ -71,9 +72,9 @@ const DRAWINGS = {
 } as const
 
 export type AppIconDrawing = keyof typeof DRAWINGS
-export type AppIconKind = AppIconDrawing | CarbonGlyphKind
+export type AppIconKind = AppIconDrawing | CarbonGlyphKind | LineGlyphKind
 /** Every kind AppIcon can draw, for the Admin icon catalog. */
-export const APP_ICON_KINDS: readonly AppIconKind[] = [...new Set([...Object.keys(DRAWINGS), ...Object.keys(CARBON_GLYPHS)])] as AppIconKind[]
+export const APP_ICON_KINDS: readonly AppIconKind[] = [...new Set([...Object.keys(DRAWINGS), ...Object.keys(CARBON_GLYPHS), ...Object.keys(LINE_GLYPHS)])] as AppIconKind[]
 /** Kinds no screen draws; the catalog leaves them out (a test holds this list to the source). */
 export const UNUSED_APP_ICON_KINDS: readonly AppIconKind[] = ['devices', 'panelRight', 'panelRightFilled', 'tap']
 export const AppIconAppearanceContext = createContext<'default' | 'outline'>('default')
@@ -89,14 +90,21 @@ function isCarbonGlyph(kind: AppIconKind): kind is CarbonGlyphKind {
   return Object.prototype.hasOwnProperty.call(CARBON_GLYPHS, kind)
 }
 
-/** Shared production renderer: Carbon glyphs where Carbon has an equivalent, custom linework otherwise. */
+function isLineGlyph(kind: AppIconKind): kind is LineGlyphKind {
+  return Object.prototype.hasOwnProperty.call(LINE_GLYPHS, kind)
+}
+
+/** Shared production renderer: the redrawn line icons first, then Carbon glyphs where Carbon has an equivalent, custom linework otherwise. */
 export function AppIcon({ kind, size = 18, className, signalClassName, style, viewBox, ...props }: AppIconProps) {
   const appearance = useContext(AppIconAppearanceContext)
-  if (kind === 'stagelessLink' || kind === 'lyricVersions' || kind === 'metronome') return (
-    <svg {...props} className={`app-icon${className ? ` ${className}` : ''}`} data-app-icon={kind}
-      viewBox={viewBox ?? (kind === 'stagelessLink' ? '0 0 16 16' : kind === 'metronome' ? '0 0 512 512' : '0 0 24 24')} width={size} height={size} aria-hidden="true"
-      fill="currentColor" style={{ ...style, fill: 'currentColor', stroke: 'none' }}>
-      <path d={DRAWINGS[kind][0]} />
+  // Drawn on the 64-unit grid of the artwork they match, at half scale. The scale sits inside the glyph group so an activity animation on that group keeps it.
+  if (isLineGlyph(kind)) return (
+    <svg {...props} className={`app-icon app-icon--line${className ? ` ${className}` : ''}`} data-app-icon={kind}
+      viewBox={viewBox ?? '0 0 32 32'} width={size} height={size} aria-hidden="true" fill="none" stroke="currentColor"
+      strokeLinecap="round" strokeLinejoin="round" style={{ ...style, fill: 'none', strokeWidth: LINE_GLYPH_WIDTH }}>
+      <g className={`app-icon__glyph${signalClassName ? ` ${signalClassName}` : ''}`}>
+        <g transform="scale(0.5)">{LINE_GLYPHS[kind].map(d => <path key={d} d={d} fill={FILLED_LINE_GLYPHS.has(kind) ? 'currentColor' : undefined} />)}</g>
+      </g>
     </svg>
   )
   const outline = appearance === 'outline' ? OUTLINE_GLYPHS[kind] : undefined
@@ -126,7 +134,7 @@ export function AppIcon({ kind, size = 18, className, signalClassName, style, vi
       </svg>
     )
   }
-  const [structure, signal] = DRAWINGS[kind]
+  const [structure, signal] = DRAWINGS[kind as AppIconDrawing]
   return (
     <svg
       {...props}

@@ -268,7 +268,7 @@ describe('Preset Catalog: library', () => {
     // Icon-only, between the sort direction arrow and the view toggle, and all three are the same kind of key.
     const keys = qa('.adm-toolbar-end > :not(.adm-selection-keys) .dv-icon-chip, .adm-toolbar-end > .dv-icon-chip')
     expect(keys.map(key => key.getAttribute('aria-label'))).toEqual(['Sorted ascending. Switch to descending', 'Clear filters', 'Grid view'])
-    expect(keys.every(key => key.classList.contains('dv-icon-chip--icon-only') && key.querySelector('svg.app-icon--carbon'))).toBe(true)
+    expect(keys.every(key => key.classList.contains('dv-icon-chip--icon-only') && key.querySelector('svg.app-icon--carbon, svg.app-icon--line'))).toBe(true)
     await selectStatus('Published')
     expect(names()).toEqual(['alpha'])
     await click(clearFilters())
@@ -444,7 +444,7 @@ describe('Preset Catalog: publishing', () => {
     expect([shown('Edit selected'), shown('Clear selection')]).toEqual(['true', 'true'])
     expect(q('.adm-foot .adm-selection-count')!.textContent).toBe('2 selected')
     const keys = qa('.adm-selection-keys button')
-    expect(keys.every(key => key.classList.contains('dv-icon-chip--icon-only') && key.querySelector('svg.app-icon--carbon'))).toBe(true)
+    expect(keys.every(key => key.classList.contains('dv-icon-chip--icon-only') && key.querySelector('svg.app-icon--carbon, svg.app-icon--line'))).toBe(true)
     await editSelected()
     expect(drawerTitle()).toBe('2 scenes selected')
     await click(selectionKey('Clear selection'))

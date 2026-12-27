@@ -41,6 +41,7 @@ import {
 } from './trackTimelineViewport'
 import { captureTrackTimelineExport } from './trackTimelineExportData'
 import { TrackTimelineMotifs } from './TrackTimelineMotifs'
+import { TimelineGroupHeading } from './TrackTimelineGroupHeader'
 import { TrackTimelineMelodic } from './TrackTimelineMelodic'
 import { useTrackTimelineGestures } from './useTrackTimelineGestures'
 import { useArrangementStore } from '../../../../features/musicIntelligence/arrangement/scheduling'
@@ -69,6 +70,7 @@ interface GroupDefinition {
   id: string
   title: string
   summary: string
+  meta: string
   defaultCollapsed: boolean
   rows: RowDefinition[]
 }
@@ -133,50 +135,54 @@ function timelineColorForType(type: string): PaletteKey {
   return 'slate'
 }
 
+function plural(count: number, noun: string): string {
+  return `${count.toLocaleString()} ${noun}${count === 1 ? '' : 's'}`
+}
+
 function curvePoints(model: TrackTimelineModel, key: string): TrackTimelinePoint[] {
   return model.curves[key] ?? []
 }
 
 function buildGroups(model: TrackTimelineModel): GroupDefinition[] {
   const energyRows: RowDefinition[] = [
-    ['Instant Energy', 'energyCurves.instant', 'cyan'],
-    ['Short-Term Energy', 'energyCurves.shortTerm', 'teal'],
-    ['Low-Frequency Energy', 'energyCurves.bass', 'orange'],
-    ['Dynamic Range', 'barFeatures.dynamicRange', 'yellow'],
-    ['Mid Energy', 'energyCurves.mid', 'magenta'],
-    ['High Energy', 'energyCurves.high', 'purple'],
+    ['Instant Energy', 'energyCurves.instant', 'curve'],
+    ['Short-Term Energy', 'energyCurves.shortTerm', 'curve'],
+    ['Low-Frequency Energy', 'energyCurves.bass', 'curve'],
+    ['Dynamic Range', 'barFeatures.dynamicRange', 'curve'],
+    ['Mid Energy', 'energyCurves.mid', 'curve'],
+    ['High Energy', 'energyCurves.high', 'curve'],
   ].flatMap(([label, key, color]) => {
     const points = curvePoints(model, key)
     return points.length ? [{
       label,
-      height: 60,
+      height: 64,
       count: points.length,
       spec: { kind: 'line', points, color: color as PaletteKey, curveName: key, label, fill: true },
     }] : []
   })
 
   const harmonicRows: RowDefinition[] = [
-    ['Pitch Curve', 'harmonic.pitchCurve', 'purple'],
-    ['Melody Contour', 'harmonic.melodyContourCurve', 'magenta'],
-    ['Harmonic Change', 'barFeatures.harmonicChange', 'yellow'],
+    ['Pitch Curve', 'harmonic.pitchCurve', 'gold'],
+    ['Melody Contour', 'harmonic.melodyContourCurve', 'gold'],
+    ['Harmonic Change', 'barFeatures.harmonicChange', 'gold'],
   ].flatMap(([label, key, color]) => {
     const points = curvePoints(model, key)
     return points.length ? [{
       label,
-      height: 60,
+      height: 64,
       count: points.length,
       spec: { kind: 'line', points, color: color as PaletteKey, curveName: key, label, fill: false },
     }] : []
   })
 
   const frequencyRows: RowDefinition[] = model.waveform.length ? [
-    ['Low-Frequency Energy', 'low', 'orange'],
-    ['Mid-Frequency Energy', 'mid', 'cyan'],
+    ['Low-Frequency Energy', 'low', 'gold'],
+    ['Mid-Frequency Energy', 'mid', 'curve'],
     ['High-Frequency Energy', 'high', 'magenta'],
-    ['RMS Loudness', 'rms', 'teal'],
+    ['RMS Loudness', 'rms', 'green'],
   ].map(([label, metric, color]) => ({
     label,
-    height: 36,
+    height: 48,
     count: model.waveform.length,
     spec: {
       kind: 'heat' as const,
@@ -189,10 +195,11 @@ function buildGroups(model: TrackTimelineModel): GroupDefinition[] {
   const semanticByType = groupByType(model.semanticMoments)
   const semanticRows = Object.keys(semanticByType).sort().map(type => ({
     label: titleCase(type),
-    height: 34,
+    height: 48,
     count: semanticByType[type]!.length,
     spec: {
       kind: 'events' as const,
+      marker: 'moment' as const,
       events: semanticByType[type]!,
       eventType: type,
       color: timelineColorForType(type),
@@ -207,10 +214,11 @@ function buildGroups(model: TrackTimelineModel): GroupDefinition[] {
   })
   const timelineRows = timelineTypes.map(type => ({
     label: titleCase(type),
-    height: 32,
+    height: 40,
     count: timelineByType[type]!.length,
     spec: {
       kind: 'events' as const,
+      marker: 'event' as const,
       events: timelineByType[type]!,
       eventType: type,
       color: timelineColorForType(type),
@@ -222,7 +230,7 @@ function buildGroups(model: TrackTimelineModel): GroupDefinition[] {
     if (!points.length || name.startsWith('barFeatures.')) return
     extremaRows.push({
       label: titleCase(name.replace(/^.*\./, '')),
-      height: 44,
+      height: 40,
       count: points.length,
       spec: {
         kind: 'extrema',
@@ -246,7 +254,7 @@ function buildGroups(model: TrackTimelineModel): GroupDefinition[] {
     if (!model.waveform.length) return
     extremaRows.push({
       label,
-      height: 42,
+      height: 40,
       count: model.waveform.length,
       spec: {
         kind: 'extrema',
@@ -263,7 +271,7 @@ function buildGroups(model: TrackTimelineModel): GroupDefinition[] {
     if (!points.length) return
     extremaRows.push({
       label: titleCase(metric),
-      height: 42,
+      height: 40,
       count: points.length,
       spec: {
         kind: 'extrema',
@@ -276,12 +284,12 @@ function buildGroups(model: TrackTimelineModel): GroupDefinition[] {
   })
 
   return [
-    { id: 'energy', title: 'Energy', summary: 'Continuous timestamped energy curves', rows: energyRows, defaultCollapsed: false },
-    { id: 'harmonic', title: 'Harmonic', summary: 'Pitch, melody contour, and bar-level harmonic change', rows: harmonicRows, defaultCollapsed: false },
-    { id: 'frequency', title: 'Frequency Bands', summary: 'RGB-waveform frequency energy rendered as heat bars', rows: frequencyRows, defaultCollapsed: false },
-    { id: 'events', title: 'Events', summary: 'Semantic moments positioned at their exact track times', rows: semanticRows, defaultCollapsed: false },
-    { id: 'timeline', title: 'Timeline', summary: 'Unified event types aligned to the master beat grid', rows: timelineRows, defaultCollapsed: true },
-    { id: 'extrema', title: 'Extrema', summary: 'Derived minimum and maximum landmarks', rows: extremaRows, defaultCollapsed: true },
+    { id: 'energy', meta: plural(energyRows.length, 'curve'), title: 'Energy', summary: 'Continuous timestamped energy curves', rows: energyRows, defaultCollapsed: false },
+    { id: 'harmonic', meta: plural(harmonicRows.length, 'curve'), title: 'Harmonic', summary: 'Pitch, melody contour, and bar-level harmonic change', rows: harmonicRows, defaultCollapsed: false },
+    { id: 'frequency', meta: plural(frequencyRows.length, 'band'), title: 'Frequency Bands', summary: 'RGB-waveform frequency energy rendered as heat bars', rows: frequencyRows, defaultCollapsed: false },
+    { id: 'events', meta: plural(model.semanticMoments.length, 'moment'), title: 'Events', summary: 'Semantic moments positioned at their exact track times', rows: semanticRows, defaultCollapsed: false },
+    { id: 'timeline', meta: plural(model.timelineEvents.length, 'event'), title: 'Timeline', summary: 'Unified event types aligned to the master beat grid', rows: timelineRows, defaultCollapsed: true },
+    { id: 'extrema', meta: plural(extremaRows.length, 'lane'), title: 'Extrema', summary: 'Derived minimum and maximum landmarks', rows: extremaRows, defaultCollapsed: true },
   ]
 }
 
@@ -391,14 +399,12 @@ function TimelineRow({
   playheadScope = 'detail',
   playheadAnchor = false,
   stickyLabel = false,
-  nested = false,
 }: RowDefinition & {
   model: TrackTimelineModel
   viewport?: TrackTimelineViewport
   playheadScope?: PlayheadScope
   playheadAnchor?: boolean
   stickyLabel?: boolean
-  nested?: boolean
 }) {
   const rangedSpec = useMemo<TrackTimelineCanvasSpec>(() => (
     viewport ? { ...spec, viewport } as TrackTimelineCanvasSpec : spec
@@ -406,7 +412,7 @@ function TimelineRow({
 
   return (
     <div className="ttv-timeline-row">
-      <div className={`ttv-row-label${stickyLabel ? ' ttv-row-label--sticky' : ''}${nested ? ' ttv-row-label--nested' : ''}`} title={label}>
+      <div className={`ttv-row-label${stickyLabel ? ' ttv-row-label--sticky' : ''}`} title={label}>
         <span className="ttv-label-text">{label}</span>
         {count > 0 && <small>{count.toLocaleString()}</small>}
       </div>
@@ -438,7 +444,7 @@ function OverviewTimelineRow({
 }
 
 /** Bars and beats share one ruler row. */
-const DETAIL_RULER_HEIGHT = 34
+const DETAIL_RULER_HEIGHT = 44
 
 function DetailRuler({ model, viewport }: {
   model: TrackTimelineModel
@@ -447,7 +453,7 @@ function DetailRuler({ model, viewport }: {
   return (
     <div className="ttv-detail-ruler-row">
       <div className="ttv-detail-ruler-label" aria-hidden="true">
-        <span>BARS · BEATS</span>
+        <span>Bars · Time</span>
       </div>
       <div className="ttv-canvas-wrap">
         <TrackTimelineCanvas
@@ -529,13 +535,11 @@ function OverviewViewportNavigator({
   viewport,
   durationSec,
   minimumDurationSec,
-  label,
   onChange,
 }: {
   viewport: TrackTimelineViewport
   durationSec: number
   minimumDurationSec: number
-  label: string
   onChange: (viewport: TrackTimelineViewport) => void
 }) {
   const layerRef = useRef<HTMLDivElement>(null)
@@ -671,7 +675,6 @@ function OverviewViewportNavigator({
           aria-label="Resize detail range start"
           onPointerDown={event => beginDrag(event, 'start')}
         />
-        <span className="ttv-viewport-label">{label}</span>
         <button
           type="button"
           className="ttv-viewport-handle ttv-viewport-handle--end"
@@ -699,12 +702,7 @@ function TimelineGroup({ group, model, collapsed, viewport, onToggle }: {
         title={group.summary}
         onClick={onToggle}
       >
-        <span className="ttv-group-title">
-          <span className="ttv-chevron"><AppIcon kind="chevronDown" size={14} /></span>
-          <span>{group.title}</span>
-          <span className="ttv-group-toggle-mark" aria-hidden="true"><AppIcon kind="chevronDown" size={14} /></span>
-        </span>
-        <span className="ttv-group-track" aria-hidden="true" />
+        <TimelineGroupHeading title={group.title} meta={group.meta} />
       </button>
       {!collapsed && (
         <div className="ttv-group-content">
@@ -716,7 +714,6 @@ function TimelineGroup({ group, model, collapsed, viewport, onToggle }: {
                 model={model}
                 viewport={viewport}
                 playheadScope="detail"
-                nested
               />
             ))
             : <div className="ttv-empty-row">No compatible data was found for this group.</div>}
@@ -727,7 +724,7 @@ function TimelineGroup({ group, model, collapsed, viewport, onToggle }: {
 }
 
 function zoomPresetLabel(preset: TrackTimelineZoomPreset): string {
-  return preset === 'full' ? 'FULL TRACK' : `${preset} BARS`
+  return preset === 'full' ? 'Full' : String(preset)
 }
 
 export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
@@ -831,10 +828,6 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
   const visibleBars = useMemo(() => model.bars.filter(bar => (
     bar.end > viewport.startSec && bar.start < viewport.endSec
   )).length, [model.bars, viewport])
-
-  const viewportLabel = activeZoom === 'custom'
-    ? `VIEWPORT · ${visibleBars || 'CUSTOM'}${visibleBars ? ' BARS' : ''}`
-    : `VIEWPORT · ${zoomPresetLabel(activeZoom)}`
 
   const downbeatAvailable = model.beats.some(beat => beat.isDownbeat)
   const analysisStatusText = downbeatAvailable
@@ -992,7 +985,6 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
                   viewport={viewport}
                   durationSec={model.durationSec}
                   minimumDurationSec={minimumViewportDuration}
-                  label={viewportLabel}
                   onChange={updateViewport}
                 />
               </div>
@@ -1019,34 +1011,33 @@ export function TrackTimelineVisualizer(props: TrackTimelineVisualizerProps) {
                     <button type="button" className="ttv-icon-btn ttv-icon-btn--primary" onClick={centerDetailOnPlayhead} aria-label="Center on playhead" title="Center on playhead">
                       <RailIcon name="center" />
                     </button>
-                    <details className="ttv-overflow-menu ttv-overflow-menu--detail">
-                      <summary className="ttv-icon-btn" aria-label="Open detail range menu" title="Detail range">•••</summary>
-                      <div className="ttv-overflow-popover ttv-overflow-popover--detail">
-                        <span className="ttv-menu-label">Detail range</span>
-                        <div className="ttv-zoom-controls" role="group" aria-label="Detail zoom range">
-                          {TRACK_TIMELINE_ZOOM_PRESETS.map(preset => (
-                            <button
-                              key={preset}
-                              type="button"
-                              className={`ttv-zoom-btn${activeZoom === preset ? ' ttv-zoom-btn--active' : ''}`}
-                              aria-pressed={activeZoom === preset}
-                              onClick={() => applyZoomPreset(preset)}
-                            >
-                              {zoomPresetLabel(preset)}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </details>
+                    <div className="ttv-segmented" role="group" aria-label="Detail zoom range">
+                      <span className="ttv-segmented-label" aria-hidden="true">Bars</span>
+                      {TRACK_TIMELINE_ZOOM_PRESETS.map(preset => (
+                        <button
+                          key={preset}
+                          type="button"
+                          className="ttv-segmented-btn"
+                          aria-pressed={activeZoom === preset}
+                          title={preset === 'full' ? 'Full track' : `${preset} bars`}
+                          onClick={() => applyZoomPreset(preset)}
+                        >
+                          {zoomPresetLabel(preset)}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </header>
 
-                <div className="ttv-motif-tools" role="group" aria-label="Comparison zoom">
-                  {[1, 2, 4, 8, 16, 32, 64, 128].map(factor => <button type="button" key={factor} onClick={() => {
-                    const width = Math.max(minimumViewportDuration, model.durationSec / factor)
-                    const startSec = Math.max(0, Math.min(model.durationSec - width, engineRef.current.getCurrentTime() - width / 2))
-                    updateViewport({ startSec, endSec: startSec + width })
-                  }}>{factor}×</button>)}
+                <div className="ttv-zoom-row">
+                  <div className="ttv-segmented" role="group" aria-label="Comparison zoom">
+                    <span className="ttv-segmented-label" aria-hidden="true">Zoom</span>
+                    {[1, 2, 4, 8, 16, 32, 64, 128].map(factor => <button type="button" className="ttv-segmented-btn" key={factor} onClick={() => {
+                      const width = Math.max(minimumViewportDuration, model.durationSec / factor)
+                      const startSec = Math.max(0, Math.min(model.durationSec - width, engineRef.current.getCurrentTime() - width / 2))
+                      updateViewport({ startSec, endSec: startSec + width })
+                    }}>{factor}×</button>)}
+                  </div>
                 </div>
                 <DetailRuler model={model} viewport={viewport} />
                 <div className="ttv-detail-playhead-line" aria-hidden="true" />
