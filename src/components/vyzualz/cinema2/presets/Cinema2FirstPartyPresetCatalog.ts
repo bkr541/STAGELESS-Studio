@@ -16,6 +16,7 @@ import { CINEMA2_NEEDLE_ARRAY_PRESET_MANIFEST } from './Cinema2NeedleArrayPreset
 import { CINEMA2_FIVE_AM_PRESET_MANIFEST } from './Cinema2FiveAmPreset'
 import { CINEMA2_BITCRUSH_PRESET_MANIFEST } from './Cinema2BitcrushPreset'
 import { CINEMA2_CARDSTORM_PRESET_MANIFEST } from './Cinema2CardstormPreset'
+import { CINEMA2_WING_IT_PRESET_MANIFEST } from './Cinema2WingItPreset'
 import { CINEMA2_TYPEFAULT_PRESET_MANIFEST } from './Cinema2TypefaultPreset'
 import { CINEMA2_TYPEPOP_PRESET_MANIFEST } from './Cinema2TypepopPreset'
 import { CINEMA2_SHARDS_PRESET_MANIFEST } from './Cinema2ShardsPreset'
@@ -195,6 +196,8 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_BITCRUSH_PRESET_MANIFEST }),
   // Native holographic deck with a user SVG suit; human visual acceptance pending.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_CARDSTORM_PRESET_MANIFEST }),
+  // WING IT: a motif-driven swarm of glowing butterflies; human visual acceptance pending.
+  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_WING_IT_PRESET_MANIFEST }),
   // Native leaning 3D letters with six staged views; human visual acceptance pending.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_TYPEFAULT_PRESET_MANIFEST }),
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_TYPEPOP_PRESET_MANIFEST }),

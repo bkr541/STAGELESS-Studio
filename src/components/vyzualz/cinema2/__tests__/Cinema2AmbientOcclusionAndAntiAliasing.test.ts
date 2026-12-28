@@ -33,6 +33,7 @@ describe('registration is opt-in', () => {
     // Adding either effect to another preset is a deliberate, reviewed choice: add it here with the preset.
     const optedIn: Record<string, readonly string[]> = {
       'drmvyz.cinema2.cardstorm': ['anti-aliasing'],
+      'drmvyz.cinema2.wing-it': ['anti-aliasing'],
       'drmvyz.cinema2.typefault': ['anti-aliasing'],
       'drmvyz.cinema2.typepop': ['ambient-occlusion', 'anti-aliasing'],
   'drmvyz.cinema2.shards': ['anti-aliasing'],
