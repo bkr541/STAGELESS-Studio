@@ -24203,10 +24203,6 @@ button.llhr-chip { cursor: pointer; }
 .rv-shell:has(> .vz-transport-dock--compact) { --rv-react-dock-height: 84px; }
 .rv-shell > .az-dock.vz-transport-dock.vz-transport-dock--compact { height: var(--rv-react-dock-height); }
 
-[data-workspace-layout='floating']:is([data-app-workspace='react'], [data-app-workspace='performanceManager'], [data-app-workspace='lyrics']) .rv-shell--floating > .az-dock.vz-transport-dock--compact {
-  --vz-dock-right-col: min(max(var(--rv-floating-rail-width), 380px), 48%);
-}
-
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-left {
   display: flex;
   flex-direction: column;
@@ -24280,15 +24276,18 @@ button.llhr-chip { cursor: pointer; }
   padding: 5px 8px;
 }
 
+/* The right card is exactly as wide as the rail above it, so the waveform ends where the Track Map does. BPM, metronome and
+   volume sit in the middle of it, with the action keys in a 2x2 block at its right. */
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-right {
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: none;
+  display: flex;
+  flex-direction: row;
   align-items: center;
-  column-gap: 8px;
+  gap: 8px;
   padding: 6px 10px;
 }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-right-main {
-  grid-column: 1;
+  flex: 1 1 0;
+  justify-content: center;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -24329,10 +24328,11 @@ button.llhr-chip { cursor: pointer; }
   align-items: center;
 }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-right-btns {
-  grid-column: 2;
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, 28px);
+  gap: 4px;
+  align-content: center;
 }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-right-btns > :is(button, .vz-dock-blank-group),
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-blank-group > * {
