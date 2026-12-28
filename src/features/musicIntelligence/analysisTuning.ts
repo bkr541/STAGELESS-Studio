@@ -71,6 +71,28 @@ export const ANALYSIS_TUNING = Object.freeze({
     uncertainScoreMargin: 0.035,
     uncertainLabelConfidence: 0.50,
   }),
+  /**
+   * Sequence naming for STAGELESS's own analysis. Feature levels are each
+   * measured against the track's own loud end. Set from six performed tracks.
+   */
+  naming: Object.freeze({
+    /** A bar is held back when a feature is under this share of what follows. */
+    heldBass: 0.6,
+    heldHighs: 0.8,
+    heldEnergy: 0.7,
+    /** Held-back bars needed, out of the five before, to count as a build-up. */
+    buildUpBars: 4,
+    /** A Drop ends when a part falls under this share of its opening. */
+    dropEndRatio: 0.6,
+    dropEndMidRatio: 0.7,
+    dropEndSpreadChange: 0.25,
+    preDropRatio: 0.7,
+    preDropStartRatio: 0.9,
+    breakdownLevel: 0.65,
+    /** Rise in loudness from a held-back stretch's quietest point that makes it a Build. */
+    buildClimb: 0.09,
+    buildMaxBars: 8,
+  }),
   persistence: Object.freeze({
     maxStoredPhrases: 192,
     maxStoredSemanticMoments: 128,

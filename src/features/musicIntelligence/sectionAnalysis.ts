@@ -771,6 +771,7 @@ function analyzeBarAligned(
     barFeatures: sortedBars,
     durationSec,
     boundaryCandidates: candidates,
+    nameBySequence: true,
   })
   const sections = contextual.sections
   const bounded = boundedCandidateOutput(candidates)

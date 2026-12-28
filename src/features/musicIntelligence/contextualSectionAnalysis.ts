@@ -12,6 +12,7 @@ import type {
   StructuralRegion,
   TrackSectionMI,
 } from './types'
+import { nameSections, type SectionName } from './sectionNaming'
 import { ANALYSIS_TUNING } from './analysisTuning'
 import type {
   ReactDropAnchorDiagnostics,
@@ -37,6 +38,8 @@ export interface ContextualSectionClassificationInput {
   barFeatures: BarMusicalFeatures[]
   durationSec: number
   boundaryCandidates?: StructuralBoundaryCandidate[]
+  /** Name sections by the order things happen in. For STAGELESS's own analysis, not imported phrases. */
+  nameBySequence?: boolean
 }
 
 export interface ContextualSectionClassificationResult {
@@ -125,6 +128,59 @@ interface SectionDraft {
   dropConfidence: number
   boundaryReason?: string
   dropAnchor?: DropAnchor
+  /** Shown instead of the type's own name. */
+  displayName?: string
+}
+
+const SEQUENCE_REASONS: Record<SectionName, string> = {
+  intro: 'Opening material before the track gets going.',
+  verse: 'Full material that neither follows a build-up nor continues a Drop.',
+  build: 'Held-back material that is climbing, or leading into a Drop.',
+  preDrop: 'A further cut in the last bar or two before a Drop.',
+  drop: 'The full sound returns after a build-up, or continues from a Drop that has not lost a part.',
+  breakdown: 'Bass or loudness is well below the track\'s own level, and not climbing out of it yet.',
+  bridge: 'Harmonic contrast within the track.',
+  outro: 'Closing release.',
+  down: 'A short stretch straight after a Drop with parts taken out.',
+  unknown: 'No role is clear.',
+}
+
+/**
+ * Replaces the names, and adds the boundaries they need, using the order of the
+ * whole track. Intro and Outro keep the classifier's scoring.
+ */
+function nameDraftsBySequence(
+  drafts: SectionDraft[],
+  bars: BarMusicalFeatures[],
+  drops: DropAnchor[],
+  draftSpan: (startBar: number, endBar: number) => SectionDraft,
+): SectionDraft[] {
+  const baseTypes: ReactSectionType[] = []
+  for (const draft of drafts) baseTypes.push(...new Array<ReactSectionType>(draft.endBar - draft.startBar).fill(draft.type))
+  const naming = nameSections({ bars, baseTypes, cuts: drafts.map(draft => draft.startBar) })
+
+  return naming.cuts.slice(0, -1).map((startBar, index) => {
+    const draft = draftSpan(startBar, naming.cuts[index + 1]!)
+    const name = naming.names[startBar]!
+    const type: ReactSectionType = name === 'down' ? 'verse' : name
+    const anchor = type === 'drop' ? drops.find(drop => drop.barIndex === startBar) : undefined
+    const labelConfidence = draft.type === type ? draft.labelConfidence : 0.66
+    return {
+      ...draft,
+      type,
+      displayName: name === 'down' ? 'Down' : undefined,
+      labelConfidence,
+      alternatives: [
+        { type, confidence: labelConfidence },
+        ...draft.alternatives.filter(alternative => alternative.type !== type),
+      ].slice(0, MAX_ALTERNATIVES),
+      scores: { ...draft.scores, [type]: Math.max(draft.scores[type] ?? 0, labelConfidence) },
+      evidence: [SEQUENCE_REASONS[name], ...draft.evidence],
+      dropConfidence: type === 'drop' ? anchor?.confidence ?? Math.max(draft.dropConfidence, 0.6) : 0,
+      boundaryReason: draft.type === type ? draft.boundaryReason : SEQUENCE_REASONS[name],
+      dropAnchor: anchor,
+    }
+  })
 }
 
 function clamp01(value: number): number {
@@ -1074,8 +1130,8 @@ function assignFamilies(
   return familyCount
 }
 
-function applyDisplayLabels(sections: TrackSectionMI[]): void {
-  const counts = new Map<ReactSectionType, number>()
+function applyDisplayLabels(sections: TrackSectionMI[], drafts: SectionDraft[]): void {
+  const counts = new Map<string, number>()
   const display: Record<ReactSectionType, string> = {
     intro: 'Intro',
     verse: 'Verse',
@@ -1087,10 +1143,11 @@ function applyDisplayLabels(sections: TrackSectionMI[]): void {
     outro: 'Outro',
     unknown: 'Section',
   }
-  for (const section of sections) {
-    const next = (counts.get(section.type) ?? 0) + 1
-    counts.set(section.type, next)
-    section.label = `${display[section.type]} ${next}`
+  for (const [index, section] of sections.entries()) {
+    const name = drafts[index]?.displayName ?? display[section.type]
+    const next = (counts.get(name) ?? 0) + 1
+    counts.set(name, next)
+    section.label = `${name} ${next}`
     if (section.interpretation?.occurrenceIndex == null && section.interpretation) {
       section.interpretation.occurrenceIndex = next
     }
@@ -1123,63 +1180,71 @@ export function classifyContextualSections(
   const intervals = forcedIntervals(regions, drops, refinements, bars.length)
   const cuts = buildSemanticCuts(regions, intervals, bars.length)
   const gridConfidence = rounded(average(bars.map(bar => bar.gridConfidence)))
-  const features: RegionFeatures[] = []
-  for (let index = 0; index < cuts.length - 1; index++) {
-    const startBar = cuts[index]!
-    const endBar = cuts[index + 1]!
-    if (endBar <= startBar) continue
-    features.push(extractRegionFeatures(bars, context, regions, startBar, endBar, input.durationSec))
-  }
-  populateNeighborSimilarity(features)
+  const draftCuts = (spanCuts: number[]): SectionDraft[] => {
+    const features: RegionFeatures[] = []
+    for (let index = 0; index < spanCuts.length - 1; index++) {
+      const startBar = spanCuts[index]!
+      const endBar = spanCuts[index + 1]!
+      if (endBar <= startBar) continue
+      features.push(extractRegionFeatures(bars, context, regions, startBar, endBar, input.durationSec))
+    }
+    populateNeighborSimilarity(features)
 
-  const drafts: SectionDraft[] = features.map((feature, index) => {
-    const forced = intervalForSpan(intervals, feature.startBar, feature.endBar)
-    const previous = features[index - 1] ?? null
-    const next = features[index + 1] ?? null
-    const scored = scoreSection(feature, forced, drops, previous, next)
-    const resolved = normalizedAlternatives(scored.scores)
-    const remainsUnknown = !forced && resolved.type !== 'unknown' &&
-      resolved.rawPrimaryScore < ANALYSIS_TUNING.semantic.uncertainPrimaryScore &&
-      resolved.rawScoreMargin < ANALYSIS_TUNING.semantic.uncertainScoreMargin &&
-      resolved.labelConfidence < ANALYSIS_TUNING.semantic.uncertainLabelConfidence
-    if (remainsUnknown) {
-      scored.evidence.push('Competing semantic roles are too close and weak; the region remains Unknown instead of publishing a confident guess.')
-    }
-    const labelConfidence = forced
-      ? rounded(Math.max(resolved.labelConfidence, forced.confidence * 0.86 + 0.12))
-      : remainsUnknown
-        ? rounded(Math.min(resolved.labelConfidence, ANALYSIS_TUNING.semantic.uncertainLabelConfidence - 0.01))
-        : resolved.labelConfidence
-    const boundaryConfidence = boundaryConfidenceForSpan(
-      feature.startBar,
-      feature.endBar,
-      boundarySupport,
-      intervals,
-      gridConfidence,
-    )
-    const analysisConfidence = rounded(
-      boundaryConfidence * 0.30 +
-      labelConfidence * 0.42 +
-      gridConfidence * 0.18 +
-      clamp01(1 - feature.energyVariance * 2.5) * 0.10,
-    )
-    return {
-      startBar: feature.startBar,
-      endBar: feature.endBar,
-      features: feature,
-      type: remainsUnknown ? 'unknown' : resolved.type,
-      labelConfidence,
-      alternatives: remainsUnknown ? alternativesWithUnknown(resolved.alternatives) : resolved.alternatives,
-      scores: scored.scores,
-      evidence: scored.evidence,
-      boundaryConfidence,
-      gridConfidence,
-      analysisConfidence,
-      dropConfidence: forced?.type === 'drop' ? forced.confidence : 0,
-      boundaryReason: forced?.reason,
-      dropAnchor: forced?.dropAnchor,
-    }
-  })
+    return features.map((feature, index) => {
+      const forced = intervalForSpan(intervals, feature.startBar, feature.endBar)
+      const previous = features[index - 1] ?? null
+      const next = features[index + 1] ?? null
+      const scored = scoreSection(feature, forced, drops, previous, next)
+      const resolved = normalizedAlternatives(scored.scores)
+      const remainsUnknown = !forced && resolved.type !== 'unknown' &&
+        resolved.rawPrimaryScore < ANALYSIS_TUNING.semantic.uncertainPrimaryScore &&
+        resolved.rawScoreMargin < ANALYSIS_TUNING.semantic.uncertainScoreMargin &&
+        resolved.labelConfidence < ANALYSIS_TUNING.semantic.uncertainLabelConfidence
+      if (remainsUnknown) {
+        scored.evidence.push('Competing semantic roles are too close and weak; the region remains Unknown instead of publishing a confident guess.')
+      }
+      const labelConfidence = forced
+        ? rounded(Math.max(resolved.labelConfidence, forced.confidence * 0.86 + 0.12))
+        : remainsUnknown
+          ? rounded(Math.min(resolved.labelConfidence, ANALYSIS_TUNING.semantic.uncertainLabelConfidence - 0.01))
+          : resolved.labelConfidence
+      const boundaryConfidence = boundaryConfidenceForSpan(
+        feature.startBar,
+        feature.endBar,
+        boundarySupport,
+        intervals,
+        gridConfidence,
+      )
+      const analysisConfidence = rounded(
+        boundaryConfidence * 0.30 +
+        labelConfidence * 0.42 +
+        gridConfidence * 0.18 +
+        clamp01(1 - feature.energyVariance * 2.5) * 0.10,
+      )
+      return {
+        startBar: feature.startBar,
+        endBar: feature.endBar,
+        features: feature,
+        type: remainsUnknown ? 'unknown' : resolved.type,
+        labelConfidence,
+        alternatives: remainsUnknown ? alternativesWithUnknown(resolved.alternatives) : resolved.alternatives,
+        scores: scored.scores,
+        evidence: scored.evidence,
+        boundaryConfidence,
+        gridConfidence,
+        analysisConfidence,
+        dropConfidence: forced?.type === 'drop' ? forced.confidence : 0,
+        boundaryReason: forced?.reason,
+        dropAnchor: forced?.dropAnchor,
+      }
+    })
+  }
+
+  let drafts = draftCuts(cuts)
+  if (input.nameBySequence) {
+    // Each new span is scored on its own audio before it is given its name.
+    drafts = nameDraftsBySequence(drafts, bars, drops, (startBar, endBar) => draftCuts([startBar, endBar])[0]!)
+  }
 
   const sections: TrackSectionMI[] = drafts.map((draft, index) => ({
     id: `auto-sec-${index}`,
@@ -1223,7 +1288,7 @@ export function classifyContextualSections(
   }))
 
   const familyCount = assignFamilies(sections, drafts, regions)
-  applyDisplayLabels(sections)
+  applyDisplayLabels(sections, drafts)
   const ambiguousSectionCount = drafts.filter(draft => {
     const primary = draft.alternatives[0]?.confidence ?? 0
     const second = draft.alternatives[1]?.confidence ?? 0
