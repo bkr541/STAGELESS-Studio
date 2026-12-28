@@ -4,12 +4,13 @@ import { Dropdown } from '../../../shared/Dropdown/Dropdown'
 import { AppIcon } from '../../../shared/icons/AppIcon'
 import { TextInputRow } from '../../react/ReactControlRows'
 import { IconChipButton } from '../../react/controls/IconChipButton'
-import { DrawerNotice } from '../../shared/DrawerNotice'
 import { useMediaStore } from '../../../../stores/mediaStore'
 import { modelAssetRepository, type ModelListCursor } from '../../../../features/models/data/modelAssetRepository'
 import type { ModelAsset, ModelAssetVersion } from '../../../../features/models/domain/modelAssetTypes'
 import { DEFAULT_MODEL_BINDING, parseUserModelBinding, serializeUserModelBinding } from './Cinema2ModelBinding'
 import './Cinema2ModelSelector.css'
+import { MediaNoticeCard } from '../../media/MediaNoticeCard'
+import { modelLookupNotice, type ModelLookup } from '../../media/modelNotices'
 export const Cinema2ModelSelectorContext = createContext<{ openManager?: () => void; runtime?: Cinema2Runtime }>({})
 export function Cinema2ModelSelector({ id, label, value, disabled, onChange, versionsOnly = false }: { id: string; label: string; value: unknown; disabled: boolean; onChange(value: string): void; versionsOnly?: boolean }) {
   const account = useMediaStore(s => s.accountId), { openManager } = useContext(Cinema2ModelSelectorContext)
@@ -20,13 +21,13 @@ export function Cinema2ModelSelector({ id, label, value, disabled, onChange, ver
   const [versions, setVersions] = useState<ModelAssetVersion[]>([])
   const [versionLoading, setVersionLoading] = useState(false)
   const [versionHasMore, setVersionHasMore] = useState(false)
-  const [error, setError] = useState<string | null>(null), [loading, setLoading] = useState(false), [selecting, setSelecting] = useState(false), [imageRetry, setImageRetry] = useState(0)
+  const [error, setError] = useState<{ what: ModelLookup; reason: string } | null>(null), [loading, setLoading] = useState(false), [selecting, setSelecting] = useState(false), [imageRetry, setImageRetry] = useState(0)
   requestKey.current = JSON.stringify([account, search, refresh])
   useEffect(() => { setSelecting(false); return () => { selectionSerial.current++ } }, [account, value])
   useEffect(() => {
     if (versionsOnly) return
     let active = true; setLoading(true); setError(null); setPage({ items: [], cursor: null })
-    const timer = setTimeout(() => { void modelAssetRepository.list({ search, limit: 50 }).then(result => { if (active) setPage({ items: result.items.filter(a => a.status === 'ready'), cursor: result.nextCursor }) }).catch(error => { if (active) setError(error instanceof Error ? error.message : 'Models are unavailable.') }).finally(() => { if (active) setLoading(false) }) }, 200)
+    const timer = setTimeout(() => { void modelAssetRepository.list({ search, limit: 50 }).then(result => { if (active) setPage({ items: result.items.filter(a => a.status === 'ready'), cursor: result.nextCursor }) }).catch(error => { if (active) setError({ what: 'models', reason: error instanceof Error ? error.message : 'Models are unavailable.' }) }).finally(() => { if (active) setLoading(false) }) }, 200)
     return () => { active = false; clearTimeout(timer) }
   }, [account, search, refresh, versionsOnly])
   useEffect(() => {
@@ -37,8 +38,8 @@ export function Cinema2ModelSelector({ id, label, value, disabled, onChange, ver
         if (!active) return
         if (asset.status !== 'ready') throw new Error('This model has been deleted or is unavailable.')
         setSelected({ asset, version: binding.version, record })
-      }).catch(error => { if (active) setError(error instanceof Error ? error.message : 'The pinned model is unavailable.') })
-    } catch (error) { setError(error instanceof Error ? error.message : 'Invalid model selection.') }
+      }).catch(error => { if (active) setError({ what: 'selected', reason: error instanceof Error ? error.message : 'The pinned model is unavailable.' }) })
+    } catch (error) { setError({ what: 'selected', reason: error instanceof Error ? error.message : 'Invalid model selection.' }) }
     return () => { active = false }
   }, [account, value, refresh])
   useEffect(() => {
@@ -51,7 +52,7 @@ export function Cinema2ModelSelector({ id, label, value, disabled, onChange, ver
     let active = true; setVersions([]); setVersionHasMore(false); setVersionLoading(false)
     if (selectedId) {
       setVersionLoading(true)
-      void modelAssetRepository.listVersions(selectedId).then(rows => { if (active) { setVersions(rows); setVersionHasMore(rows.length === 50) } }).catch(error => { if (active) setError(error instanceof Error ? error.message : 'Version history unavailable.') }).finally(() => { if (active) setVersionLoading(false) })
+      void modelAssetRepository.listVersions(selectedId).then(rows => { if (active) { setVersions(rows); setVersionHasMore(rows.length === 50) } }).catch(error => { if (active) setError({ what: 'versions', reason: error instanceof Error ? error.message : 'Version history unavailable.' }) }).finally(() => { if (active) setVersionLoading(false) })
     }
     return () => { active = false }
   }, [account, selectedId, refresh])
@@ -67,7 +68,7 @@ export function Cinema2ModelSelector({ id, label, value, disabled, onChange, ver
       if (token !== selectionSerial.current) return
       if (asset.status !== 'ready' || useMediaStore.getState().accountId !== account) throw new Error('This model is unavailable to the current account.')
       onChange(serializeUserModelBinding(binding))
-    } catch (error) { if (token === selectionSerial.current) setError(error instanceof Error ? error.message : 'Model selection failed.') }
+    } catch (error) { if (token === selectionSerial.current) setError({ what: 'choose', reason: error instanceof Error ? error.message : 'Model selection failed.' }) }
     finally { if (token === selectionSerial.current) setSelecting(false) }
   }
   const options = [{ value: DEFAULT_MODEL_BINDING, label: 'No model', description: 'Leave the model slot empty' }, ...page.items.map(asset => ({ value: serializeUserModelBinding({ kind: 'user-model', modelAssetId: asset.id, version: asset.currentVersion }), label: `${asset.name} · v${asset.currentVersion}`, description: 'Pin this immutable version' }))]
@@ -85,7 +86,7 @@ export function Cinema2ModelSelector({ id, label, value, disabled, onChange, ver
         const assetId = selected.asset.id, token = selectionSerial.current, before = versions.at(-1)?.version
         if (!before) return
         setVersionLoading(true)
-        void modelAssetRepository.listVersions(assetId, before).then(rows => { if (token === selectionSerial.current) { setVersions(previous => [...new Map([...previous, ...rows].map(row => [row.version, row])).values()]); setVersionHasMore(rows.length === 50) } }).catch(error => { if (token === selectionSerial.current) setError(error instanceof Error ? error.message : 'More versions unavailable.') }).finally(() => { if (token === selectionSerial.current) setVersionLoading(false) })
+        void modelAssetRepository.listVersions(assetId, before).then(rows => { if (token === selectionSerial.current) { setVersions(previous => [...new Map([...previous, ...rows].map(row => [row.version, row])).values()]); setVersionHasMore(rows.length === 50) } }).catch(error => { if (token === selectionSerial.current) setError({ what: 'versions', reason: error instanceof Error ? error.message : 'More versions unavailable.' }) }).finally(() => { if (token === selectionSerial.current) setVersionLoading(false) })
       }}>Load older versions</IconChipButton>}
       {stats && <details className="rv-ctrl-info"><summary>Model details</summary><div>{stats.imported?.fileName ?? selected.asset.name}</div><div>{stats.triangles.toLocaleString()} triangles · {stats.meshes} meshes · {stats.materialCount ?? '—'} materials</div><div>{stats.imported?.imageCount ?? 0} embedded images · {stats.glbBytes ? `${(stats.glbBytes / 1048576).toFixed(1)} MiB GLB` : 'Size unavailable'}</div><div>Bounds: {stats.bounds.max.map((n,i) => (n-stats.bounds.min[i]!).toFixed(2)).join(' × ')}</div><div>{stats.imported?.gpuBytesEstimate ? `Estimated source buffers/textures: ${(stats.imported.gpuBytesEstimate / 1048576).toFixed(1)} MiB` : 'GPU estimate unavailable'}</div>{stats.imported?.warnings?.map(warning => <div key={warning}>{warning}</div>)}<div>Recommended quality: {stats.triangles > 40000 || (stats.imported?.maxImageSide ?? 0) > 4096 ? 'Auto / Performance' : 'Auto'}</div></details>}
     </>}
@@ -95,9 +96,9 @@ export function Cinema2ModelSelector({ id, label, value, disabled, onChange, ver
     {!loading && !page.items.length && !error && <p>No saved models match. Create a model in Media Manager.</p>}
     {page.cursor && <IconChipButton disabled={loading} onClick={() => {
       const key = requestKey.current, cursor = page.cursor; setLoading(true)
-      void modelAssetRepository.list({ search, cursor: cursor!, limit: 50 }).then(result => { if (requestKey.current === key) setPage(p => ({ items: [...new Map([...p.items, ...result.items.filter(a => a.status === 'ready')].map(a => [a.id, a])).values()], cursor: result.nextCursor })) }).catch(error => setError(error instanceof Error ? error.message : 'More models could not be loaded.')).finally(() => setLoading(false))
+      void modelAssetRepository.list({ search, cursor: cursor!, limit: 50 }).then(result => { if (requestKey.current === key) setPage(p => ({ items: [...new Map([...p.items, ...result.items.filter(a => a.status === 'ready')].map(a => [a.id, a])).values()], cursor: result.nextCursor })) }).catch(error => setError({ what: 'models', reason: error instanceof Error ? error.message : 'More models could not be loaded.' })).finally(() => setLoading(false))
     }}>Load more models</IconChipButton>}
     <IconChipButton disabled={!openManager} onClick={openManager}>Open Model Library</IconChipButton></>}
-    {error && <DrawerNotice tone="warning" title="Model unavailable" role="alert">{error} <IconChipButton onClick={() => setRefresh(n => n + 1)}>Retry models</IconChipButton></DrawerNotice>}
+    {error && <MediaNoticeCard notice={modelLookupNotice(error.what, error.reason)}><IconChipButton onClick={() => setRefresh(n => n + 1)}>Retry models</IconChipButton></MediaNoticeCard>}
   </div>
 }

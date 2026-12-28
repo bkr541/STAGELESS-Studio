@@ -69,6 +69,8 @@ interface MediaEditSessionState {
   busy: MediaEditBusy
   progress: MediaEditProgress | null
   error: string | null
+  /** `error` came from removing the background, not from saving. */
+  errorFromBackgroundRemoval: boolean
 
   beginSession(mediaId: string | null): void
   endSession(): void
@@ -99,7 +101,7 @@ interface MediaEditSessionState {
 
 let inFlightAbort: AbortController | null = null
 
-function newSession(mediaId: string | null): Pick<MediaEditSessionState, 'mediaId' | 'baseline' | 'edit' | 'backgroundRemoval' | 'cropMode' | 'cutoutMode' | 'cutoutDirty' | 'busy' | 'progress' | 'error'> {
+function newSession(mediaId: string | null): Pick<MediaEditSessionState, 'mediaId' | 'baseline' | 'edit' | 'backgroundRemoval' | 'cropMode' | 'cutoutMode' | 'cutoutDirty' | 'errorFromBackgroundRemoval' | 'busy' | 'progress' | 'error'> {
   return {
     mediaId,
     baseline: createDefaultMediaEdit(),
@@ -111,6 +113,7 @@ function newSession(mediaId: string | null): Pick<MediaEditSessionState, 'mediaI
     busy: 'idle',
     progress: null,
     error: null,
+    errorFromBackgroundRemoval: false,
   }
 }
 
@@ -176,7 +179,7 @@ export const useMediaEditStore = create<MediaEditSessionState>((set, get) => {
     if (mediaEditsEqual(state.edit, state.baseline) && !state.backgroundRemoval) return { ok: false, kind: 'no-changes', error: 'There are no edits to save.' }
     const controller = new AbortController()
     inFlightAbort = controller
-    set({ busy: mode, error: null, progress: { stage: 'rendering', fraction: null } })
+    set({ busy: mode, error: null, errorFromBackgroundRemoval: false, progress: { stage: 'rendering', fraction: null } })
     return { media, edit: state.edit, backgroundRemoval: state.backgroundRemoval, signal: controller.signal }
   }
 
@@ -243,7 +246,7 @@ export const useMediaEditStore = create<MediaEditSessionState>((set, get) => {
 
     applyCutout(result) {
       if (!get().cutoutMode || get().busy !== 'idle') return
-      if (typeof URL.createObjectURL !== 'function') { set({ error: 'Transparent image previews are unavailable in this environment.' }); return }
+      if (typeof URL.createObjectURL !== 'function') { set({ error: 'Transparent image previews are unavailable in this environment.', errorFromBackgroundRemoval: true }); return }
       revokeBackgroundRemoval(get().backgroundRemoval)
       set({ backgroundRemoval: { ...result, url: URL.createObjectURL(result.blob) }, cutoutMode: false, cutoutDirty: false, error: null })
     },
@@ -254,7 +257,7 @@ export const useMediaEditStore = create<MediaEditSessionState>((set, get) => {
       const media = useMediaStore.getState().items.find(item => item.id === state.mediaId)
       if (!media || media.type !== 'image') return
       const unsupported = mediaEditUnsupportedReason(media)
-      if (unsupported) { set({ error: unsupported }); return }
+      if (unsupported) { set({ error: unsupported, errorFromBackgroundRemoval: true }); return }
 
       const controller = new AbortController()
       inFlightAbort = controller
@@ -270,7 +273,7 @@ export const useMediaEditStore = create<MediaEditSessionState>((set, get) => {
         set({ backgroundRemoval: next })
       } catch (error) {
         if (!isAbort(error) && get().mediaId === media.id) {
-          set({ error: errorMessage(error, 'The image background could not be removed.') })
+          set({ error: errorMessage(error, 'The image background could not be removed.'), errorFromBackgroundRemoval: true })
         }
       } finally {
         if (inFlightAbort === controller) {

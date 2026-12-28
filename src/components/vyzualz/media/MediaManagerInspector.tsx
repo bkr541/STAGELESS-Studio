@@ -1,4 +1,3 @@
-import { noticeObject } from '../../../lib/noticeIdentity'
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -7,7 +6,6 @@ import { Collapsible, NumberInputRow, SelectRow, TextInputRow, ToggleRow } from 
 import { IconChipButton } from '../react/controls/IconChipButton'
 import { DreamVizTextInput } from '../react/controls/DreamVizTextInput'
 import { TagPill } from '../react/controls/TagPill'
-import { DrawerNotice } from '../shared/DrawerNotice'
 import { Dropdown } from '../../shared/Dropdown/Dropdown'
 import { useMediaStore } from '../../../stores/mediaStore'
 import { findCollectionByName, formatTagTyping, normalizeCollectionName, normalizeTag } from '../../../lib/mediaOrganization'
@@ -31,6 +29,12 @@ import {
 } from '../../../lib/mediaRoles'
 import type { OscillatorFontAsset } from '../react/ReactTypes'
 import { useReactStore } from '../../../stores/reactStore'
+import { noticeName } from '../shared/noticeCause'
+import { MediaNoticeCard } from './MediaNoticeCard'
+import { changesNotSavedNotice, fontWarningNotice, itemNotDeletedNotice } from './mediaNotices'
+
+/** What the inspector's save or delete reported. */
+interface InspectorError { kind: 'save' | 'delete'; reason?: string | null }
 
 /**
  * What the Info tab hands the page header: the header's centre group owns the buttons, the tab owns the
@@ -239,7 +243,7 @@ function VisualMediaInspector({ media, onMediaCreated, onHeaderActions }: { medi
   const [loopable, setLoopable] = useState(media.metadata.loopable ?? false)
   const [hasAlpha, setHasAlpha] = useState(media.metadata.hasAlpha ?? false)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<InspectorError | null>(null)
 
   const resetDraft = () => {
     setRole(media.mediaRole)
@@ -292,7 +296,11 @@ function VisualMediaInspector({ media, onMediaCreated, onHeaderActions }: { medi
       },
     })
     setSaving(false)
-    if (!saved) { setError('Could not save changes. Try again.'); return }
+    if (!saved) {
+      const failure = Object.values(useMediaStore.getState?.().mutationStates ?? {}).find(state => state.itemId === media.id && state.operation === 'edit')
+      setError({ kind: 'save', reason: failure?.message })
+      return
+    }
     notify('media-manager', { tone: 'success', title: 'Media saved', message: `Changes to "${title.trim() || media.title || media.name}" were saved.` })
   }
 
@@ -302,7 +310,7 @@ function VisualMediaInspector({ media, onMediaCreated, onHeaderActions }: { medi
     setDeleting(false)
     setConfirmingDelete(false)
     if (deleted) notify('media-manager', { tone: 'success', title: 'Media deleted', message: `"${media.title ?? media.name}" was deleted from your media library.` })
-    else setError('Could not delete this media item. Try again.')
+    else setError({ kind: 'delete', reason: useMediaStore.getState?.().deleteError?.replace(/^Media (“.*?”|\S+): /, '') })
   }
 
   const saveEverything = async () => {
@@ -405,7 +413,9 @@ function VisualMediaInspector({ media, onMediaCreated, onHeaderActions }: { medi
         )}
       </Collapsible>
 
-      {error && <DrawerNotice tone="error" role="alert" title="Save failed" subject={noticeObject('Media', media.title || media.name, media.id)}>{error}</DrawerNotice>}
+      {error && <MediaNoticeCard notice={error.kind === 'delete'
+        ? itemNotDeletedNotice(noticeName(media.title || media.name, 'Media', media.id), error.reason)
+        : changesNotSavedNotice('Media', noticeName(media.title || media.name, 'Media', media.id), error.reason)} />}
 
       {confirmingDelete && (
         <MediaDeleteConfirmDialog
@@ -430,7 +440,7 @@ function AudioTrackInspector({ track, onHeaderActions }: { track: SavedAudioTrac
   const [bpm, setBpm] = useState(track.bpm != null ? String(track.bpm) : '')
   const [musicalKey, setMusicalKey] = useState(track.musicalKey ?? '')
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<InspectorError | null>(null)
 
   useEffect(() => {
     setTitle(track.title)
@@ -443,9 +453,9 @@ function AudioTrackInspector({ track, onHeaderActions }: { track: SavedAudioTrac
 
   const handleSave = async () => {
     const trimmedTitle = title.trim()
-    if (!trimmedTitle) { setError('Title is required.'); return }
+    if (!trimmedTitle) { setError({ kind: 'save', reason: 'Title is required.' }); return }
     const parsedBpm = bpm.trim() ? Number(bpm) : null
-    if (parsedBpm !== null && (!Number.isFinite(parsedBpm) || parsedBpm <= 0)) { setError('BPM must be a positive number.'); return }
+    if (parsedBpm !== null && (!Number.isFinite(parsedBpm) || parsedBpm <= 0)) { setError({ kind: 'save', reason: 'BPM must be a positive number.' }); return }
     setSaving(true)
     setError(null)
     const saved = await updateSavedTrackMetadata(track.id, {
@@ -456,7 +466,7 @@ function AudioTrackInspector({ track, onHeaderActions }: { track: SavedAudioTrac
       musicalKey: musicalKey.trim() || null,
     })
     setSaving(false)
-    if (!saved) { setError('Could not save changes. Try again.'); return }
+    if (!saved) { setError({ kind: 'save', reason: useAudioStore.getState?.().loadError }); return }
     notify('media-manager', { tone: 'success', title: 'Track saved', message: `Changes to "${trimmedTitle}" were saved.` })
   }
 
@@ -472,7 +482,7 @@ function AudioTrackInspector({ track, onHeaderActions }: { track: SavedAudioTrac
         <SelectRow id="mmi-track-key" label="Musical Key" value={musicalKey} options={[{ value: '', label: 'Unknown' }, ...MUSICAL_KEYS.map(k => ({ value: k, label: k }))]} onChange={setMusicalKey} />
       </Collapsible>
 
-      {error && <DrawerNotice tone="error" role="alert" title="Save failed" subject={noticeObject('Track', track.title, track.id)}>{error}</DrawerNotice>}
+      {error && <MediaNoticeCard notice={changesNotSavedNotice('Track', noticeName(track.title, 'Track', track.id), error.reason)} />}
     </div>
   )
 }
@@ -506,7 +516,7 @@ function FontInspector({
   const [tags, setTags] = useState<string[]>(font.tags ?? [])
   const [collectionIds, setCollectionIds] = useState<string[]>(font.collectionIds ?? [])
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<InspectorError | null>(null)
 
   useEffect(() => {
     setName(font.name)
@@ -518,7 +528,7 @@ function FontInspector({
   const handleSave = async () => {
     const nextName = name.trim()
     if (!nextName) {
-      setError('Font name is required.')
+      setError({ kind: 'save', reason: 'Font name is required.' })
       return
     }
     setSaving(true)
@@ -526,7 +536,7 @@ function FontInspector({
     const saved = await updateOscillatorFontAssetMetadata(font.id, { name: nextName, tags, collectionIds })
     setSaving(false)
     if (!saved) {
-      setError('Could not save the font details. Try again.')
+      setError({ kind: 'save', reason: useReactStore.getState?.().fontMetadataError })
       return
     }
     setName(nextName)
@@ -596,9 +606,9 @@ function FontInspector({
         collectionIds={collectionIds}
         onCollectionIdsChange={setCollectionIds}
       />
-      {error && <DrawerNotice tone="error" role="alert" title="Save failed" subject={noticeObject('Font', font.name, font.id)}>{error}</DrawerNotice>}
+      {error && <MediaNoticeCard notice={changesNotSavedNotice('Font', noticeName(font.name, 'Font', font.id), error.reason)} />}
       {font.parseError && (
-        <DrawerNotice tone="warning" role="status" title="Font parsing warning" subject={noticeObject('Font', font.name, font.id)}>{font.parseError}</DrawerNotice>
+        <MediaNoticeCard role="status" notice={fontWarningNotice(noticeName(font.name, 'Font', font.id), font.parseError)} />
       )}
     </div>
   )

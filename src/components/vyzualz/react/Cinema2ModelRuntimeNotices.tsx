@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { Cinema2Runtime } from '../cinema2/runtime/Cinema2Runtime'
 import { isCinema2UserModelPreparationDiagnostic } from '../cinema2/model/Cinema2UserModelPreviewPatterns'
-import { DrawerNotice } from '../shared/DrawerNotice'
 import { noticeObject } from '../../../lib/noticeIdentity'
 import type { Cinema2UserModelSlotSnapshot } from '../cinema2/model/Cinema2UserModelSlot'
+import { MediaNoticeCard } from '../media/MediaNoticeCard'
+import { modelEffectNotice, sceneModelNotShownNotice } from '../media/modelNotices'
 
 type ModelNotice = { code: string; message: string; subject?: string }
 
@@ -29,9 +30,13 @@ export function Cinema2ModelRuntimeNotices({ runtime }: { runtime: Cinema2Runtim
     const timer = setInterval(update, 500)
     return () => clearInterval(timer)
   }, [runtime])
-  return <>{snapshot?.runtime === runtime && snapshot?.notices.map(notice => (
-    <DrawerNotice key={JSON.stringify([notice.code, notice.message, notice.subject])} tone="warning" role="alert" subject={notice.subject} title={isCinema2UserModelPreparationDiagnostic(notice.code) ? 'Model effect preparation' : 'The model could not be shown'}>
-      {notice.message}
-    </DrawerNotice>
-  ))}</>
+  return <>{snapshot?.runtime === runtime && snapshot?.notices.map(notice => {
+    // An effect limitation keeps the item in front of the message; a model that is not shown has it in the title.
+    const limited = isCinema2UserModelPreparationDiagnostic(notice.code)
+    return <MediaNoticeCard
+      key={JSON.stringify([notice.code, notice.message, notice.subject])}
+      notice={limited ? modelEffectNotice(notice.code, notice.message) : sceneModelNotShownNotice(notice.message, notice.subject)}
+      subject={limited ? notice.subject : undefined}
+    />
+  })}</>
 }

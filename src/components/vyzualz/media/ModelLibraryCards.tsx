@@ -7,11 +7,12 @@ import type { ModelAsset } from '../../../features/models/domain/modelAssetTypes
 import { useModelEditorStore } from '../../../features/models/state/modelEditorStore'
 import { useMediaStore } from '../../../stores/mediaStore'
 import { AppIcon } from '../../shared/icons/AppIcon'
-import { DrawerNotice } from '../shared/DrawerNotice'
 import { IconChipButton } from '../react/controls/IconChipButton'
 import { Collapsible } from '../react/ReactControlRows'
 import { computeVirtualMediaWindow, MEDIA_SHEET_GAP } from './mediaLibraryWindow'
 import { ModelLibraryCard } from './ModelLibraryCard'
+import { MediaNoticeCard } from './MediaNoticeCard'
+import { modelLibraryNotice, type ModelLibraryStep } from './modelNotices'
 
 const MODEL_LIST_ROW_HEIGHT = 64
 
@@ -34,7 +35,7 @@ export function ModelLibraryCards({ search, favorites, viewMode, activeId, onSel
   const showBuiltins = !!onSelectBuiltin && !favorites
   const [page, setPage] = useState<{ key: string; items: ModelAsset[]; cursor: ModelListCursor | null; builtinIds: BuiltinModel['id'][] }>({ key: '', items: [], cursor: null, builtinIds: [] })
   const key = JSON.stringify([accountId, search, favorites, collectionId, libraryRevision, showBuiltins])
-  const [error, setError] = useState<string | null>(null), [loading, setLoading] = useState(false), [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState<{ step: ModelLibraryStep; reason: string } | null>(null), [loading, setLoading] = useState(false), [busy, setBusy] = useState<string | null>(null)
   const [refresh, setRefresh] = useState(0), [metrics, setMetrics] = useState({ width: 280, height: 320, scrollTop: 0 })
   const [expanded, setExpanded] = useState(true)
   const root = useRef<HTMLDivElement>(null), generation = useRef(0), inFlight = useRef(false)
@@ -53,7 +54,7 @@ export function ModelLibraryCards({ search, favorites, viewMode, activeId, onSel
         builtinIds: builtins.status === 'fulfilled' ? builtins.value : [],
       })
       const failure = models.status === 'rejected' ? models.reason : builtins.status === 'rejected' ? builtins.reason : null
-      if (failure) setError(failure instanceof Error ? failure.message : 'Models could not be loaded.')
+      if (failure) setError({ step: 'load', reason: failure instanceof Error ? failure.message : 'Models could not be loaded.' })
       inFlight.current = false
       setLoading(false)
     })
@@ -88,7 +89,7 @@ export function ModelLibraryCards({ search, favorites, viewMode, activeId, onSel
     try {
       const result = await modelAssetRepository.list({ search, favorite: favorites ? true : undefined, collectionId, includeDeletionPending: true, cursor: page.cursor, limit: 50 })
       if (generation.current === token) setPage(previous => ({ ...previous, items: [...new Map([...previous.items, ...result.items].map(item => [item.id, item])).values()], cursor: result.nextCursor }))
-    } catch (error) { if (generation.current === token) setError(error instanceof Error ? error.message : 'More models could not be loaded.') }
+    } catch (error) { if (generation.current === token) setError({ step: 'more', reason: error instanceof Error ? error.message : 'More models could not be loaded.' }) }
     finally { if (generation.current === token) { inFlight.current = false; setLoading(false) } }
   }
   const favorite = async (asset: ModelAsset) => {
@@ -97,7 +98,7 @@ export function ModelLibraryCards({ search, favorites, viewMode, activeId, onSel
       const updated = await modelAssetRepository.update(asset.id, { favorite: !asset.favorite })
       useModelEditorStore.getState().acceptFavorite(updated.id, updated.favorite)
       if (generation.current === token) setPage(previous => ({ ...previous, items: previous.items.map(item => item.id === updated.id ? updated : item).filter(item => !favorites || item.favorite) }))
-    } catch (error) { if (generation.current === token) setError(error instanceof Error ? error.message : 'The model favorite could not be updated.') }
+    } catch (error) { if (generation.current === token) setError({ step: 'favorite', reason: error instanceof Error ? error.message : 'The model favorite could not be updated.' }) }
     finally { setBusy(null) }
   }
   return <section className={`mm-model-library${sectioned ? ' mm-model-library--sectioned' : ''}`} aria-label="Models" data-expanded={expanded} data-view={viewMode}>
@@ -105,7 +106,7 @@ export function ModelLibraryCards({ search, favorites, viewMode, activeId, onSel
     {searchControl}
     <div className="mm-model-card-scroll" ref={root} style={cardLayout as CSSProperties}>
       {draftId && !favorites && !collectionId && draftName.toLowerCase().includes(search.toLowerCase()) && <div className="mm-model-draft-card" role="status"><AppIcon kind="layers" size={14} /> {draftName} · Draft / Unsaved</div>}
-      {error && <DrawerNotice tone="error" title="Model library unavailable" role="alert">{error} <IconChipButton onClick={() => setRefresh(n => n + 1)}>Retry models</IconChipButton></DrawerNotice>}
+      {error && <MediaNoticeCard notice={modelLibraryNotice(error.step, error.reason)}><IconChipButton onClick={() => setRefresh(n => n + 1)}>Retry models</IconChipButton></MediaNoticeCard>}
       {!loading && !error && !rows.length && <div className="vz-media-page-state">{search ? 'No models match this search.' : 'No saved models.'}</div>}
       {windowed.topSpacer > 0 && <div style={{ height: windowed.topSpacer }} aria-hidden="true" />}
       <div className={grid ? 'vz-media-sheet' : 'vz-media-list mm-model-card-list'}>

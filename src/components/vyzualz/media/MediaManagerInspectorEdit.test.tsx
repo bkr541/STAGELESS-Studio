@@ -298,7 +298,7 @@ describe('Media Manager inspector: no success card when a save fails', () => {
       // A visual item only saves what changed, so give it something to save.
       if (props.media) await typeInto('#mmi-title', 'Changed')
       await act(async () => { published[published.length - 1]?.onSave(); await Promise.resolve() })
-      expect(container!.textContent).toMatch(/Could not save/)
+      expect(container!.textContent).toMatch(/(Media|Track|Font) changes were not saved/)
       act(() => root?.unmount()); container?.remove(); root = null
     }
     expect(cards()).toHaveLength(0)

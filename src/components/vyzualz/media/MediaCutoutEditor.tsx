@@ -20,6 +20,9 @@ import {
 import { MAX_IMAGE_EXPORT_EDGE } from '../../../features/media/edit/mediaEditImageExport'
 import { useMediaEditStore, type MediaEditBackgroundRemoval } from '../../../stores/mediaEditStore'
 import { useMediaStore, type UploadedMedia } from '../../../stores/mediaStore'
+import { noticeName } from '../shared/noticeCause'
+import { MediaNoticeCard } from './MediaNoticeCard'
+import { cutoutFailedNotice } from './mediaNotices'
 
 interface HistoryStep { rect: PixelRect; before: Uint8ClampedArray; after: Uint8ClampedArray }
 interface Pixels { width: number; height: number; working: ImageData; original: Uint8ClampedArray }
@@ -309,7 +312,7 @@ export function MediaCutoutEditor({ media, backgroundRemoval }: { media: Uploade
         onContextMenu={event => event.preventDefault()}
       >
         {loadError ? (
-          <DrawerNotice tone="error" role="alert" title="Select & Remove unavailable">{loadError}</DrawerNotice>
+          <MediaNoticeCard notice={cutoutFailedNotice(noticeName(media.title || media.name, 'Media', media.id), loadError)} />
         ) : !size ? (
           <div className="mmce-loading" role="status"><AppIcon kind="loading" size={16} className="app-icon--spinning" /> Preparing the image…</div>
         ) : (

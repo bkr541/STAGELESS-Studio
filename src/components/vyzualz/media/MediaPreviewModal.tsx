@@ -1,13 +1,14 @@
-import { noticeObject } from '../../../lib/noticeIdentity'
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { BubbleRevealSlider } from '../react/controls/BubbleRevealSlider'
-import { DrawerNotice } from '../shared/DrawerNotice'
 import { IconChipButton } from '../react/controls/IconChipButton'
 import { useRef, useState, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useMediaStore } from '../../../stores/mediaStore'
 import type { UploadedMedia } from '../../../stores/mediaStore'
+import { noticeName } from '../shared/noticeCause'
+import { MediaNoticeCard } from './MediaNoticeCard'
+import { imageFailedNotice, noSourceNotice, videoFailedNotice } from './mediaNotices'
 
 function formatTime(s: number): string {
   if (!isFinite(s) || s < 0) return '0:00'
@@ -124,12 +125,11 @@ export function MediaPreviewModal({
 
         <div className={`mpm-media-area${hasAlpha ? ' mpm-media-area--transparent' : ''}`}>
           {!src ? (
-            <DrawerNotice className="mpm-error" tone="error" role="status" title="Media unavailable" subject={noticeObject('Media', media.title || media.name, media.id)}>{recovering ? 'Refreshing media link…' : 'Media file unavailable'}</DrawerNotice>
+            <MediaNoticeCard className="mpm-error" role="status" notice={noSourceNotice(noticeName(media.title || media.name, 'Media', media.id), recovering || Boolean(media.originalSigning), media.originalSigningError)} />
           ) : isVideo && videoError ? (
-            <DrawerNotice className="mpm-error" tone="error" role="alert" title="Video unavailable" subject={noticeObject('Media', media.title || media.name, media.id)}>
-              {recovering ? 'Refreshing media link…' : 'Video could not be loaded'}{' '}
+            <MediaNoticeCard className="mpm-error" notice={videoFailedNotice(noticeName(media.title || media.name, 'Media', media.id), recovering)}>
               {!recovering && <IconChipButton onClick={() => { void recoverAsset('original') }}>Retry</IconChipButton>}
-            </DrawerNotice>
+            </MediaNoticeCard>
           ) : isVideo ? (
             <video
               ref={videoRef}
@@ -153,10 +153,9 @@ export function MediaPreviewModal({
               playsInline
             />
           ) : imageError ? (
-            <DrawerNotice className="mpm-error" tone="error" role="alert" title="Image unavailable" subject={noticeObject('Media', media.title || media.name, media.id)}>
-              {recovering ? 'Refreshing media link…' : 'Image could not be loaded'}{' '}
+            <MediaNoticeCard className="mpm-error" notice={imageFailedNotice(noticeName(media.title || media.name, 'Media', media.id), recovering)}>
               {!recovering && <IconChipButton onClick={() => { void recoverAsset('original') }}>Retry</IconChipButton>}
-            </DrawerNotice>
+            </MediaNoticeCard>
           ) : (
             <img
               src={src}

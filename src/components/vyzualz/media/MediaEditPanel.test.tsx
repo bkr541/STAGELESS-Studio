@@ -277,7 +277,9 @@ describe('saving the edits (Save)', () => {
     await dirty()
     await act(async () => { void useMediaEditStore.getState().save() })
     await flush()
-    expect(container!.querySelector('[role="alert"]')?.textContent).toContain('Storage permission denied')
+    expect(container!.querySelector('[role="alert"]')?.textContent).toContain('Your edit was not saved')
+    await act(async () => { container!.querySelector<HTMLButtonElement>('[role="alert"] .dv-notice-details-toggle')!.click() })
+    expect(container!.querySelector('.dv-notice-details')?.textContent).toContain('Storage permission denied')
     expect(selectMediaEditDirty(useMediaEditStore.getState())).toBe(true)
     expect(selectMediaEditCanSave(useMediaEditStore.getState())).toBe(true)
   })
@@ -341,7 +343,7 @@ describe('unsupported media', () => {
     ['GIF', media({ name: 'anim.gif', mimeType: 'image/gif' })],
   ])('explains why %s cannot be edited instead of offering a lossy save', async (_kind, item) => {
     await renderPanel(item)
-    expect(container!.textContent).toContain('Editing unavailable')
+    expect(container!.textContent).toContain('This item cannot be edited')
   })
 })
 

@@ -69,7 +69,7 @@ describe('model card paging and interactions', () => {
   })
   it('renders and retries explicit repository errors', async () => {
     mocks.list.mockRejectedValueOnce(new Error('Sign in to access model assets.'))
-    await render(); expect(host.querySelector('[role="alert"]')?.textContent).toContain('Sign in')
+    await render(); expect(host.querySelector('[role="alert"]')?.textContent).toContain('Your sign-in has expired.')
     await act(async () => [...host.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent === 'Retry models')!.click())
     expect(host.textContent).toContain('Model shared-id')
   })

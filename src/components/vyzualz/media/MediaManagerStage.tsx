@@ -1,8 +1,6 @@
-import { noticeObject } from '../../../lib/noticeIdentity'
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 
-import { DrawerNotice } from '../shared/DrawerNotice'
 import { IconChipButton } from '../react/controls/IconChipButton'
 import { BubbleRevealSlider } from '../react/controls/BubbleRevealSlider'
 import { VzMiniWaveform } from '../transport/VzMiniWaveform'
@@ -35,6 +33,9 @@ import { useAudioStore } from '../../../stores/audioStore'
 import type { SavedAudioTrack } from '../../../stores/audioStore'
 import { useFontPreviewPreload } from '../react/useFontPreviewPreload'
 import type { OscillatorFontAsset } from '../react/ReactTypes'
+import { noticeName } from '../shared/noticeCause'
+import { MediaNoticeCard } from './MediaNoticeCard'
+import { imageFailedNotice, noSourceNotice, previewStoppedNotice, videoFailedNotice } from './mediaNotices'
 
 function formatTime(s: number): string {
   if (!isFinite(s) || s < 0) return '0:00'
@@ -214,12 +215,11 @@ function VisualMediaStage({ media }: { media: UploadedMedia }) {
       >
         <div ref={zoomContentRef} className={`mms-zoom-content${cropMode ? ' mms-zoom-content--off' : ''}`} style={zoom.contentStyle}>
         {!src ? (
-          <DrawerNotice tone="error" role="status" title="Media unavailable" subject={noticeObject('Media', media.title || media.name, media.id)}>{recovering ? 'Refreshing media link…' : 'Media file unavailable'}</DrawerNotice>
+          <MediaNoticeCard role="status" notice={noSourceNotice(noticeName(media.title || media.name, 'Media', media.id), recovering || Boolean(media.originalSigning), media.originalSigningError)} />
         ) : isVideo && videoError ? (
-          <DrawerNotice tone="error" role="alert" title="Video unavailable" subject={noticeObject('Media', media.title || media.name, media.id)}>
-            {recovering ? 'Refreshing media link…' : 'Video could not be loaded'}{' '}
+          <MediaNoticeCard notice={videoFailedNotice(noticeName(media.title || media.name, 'Media', media.id), recovering)}>
             {!recovering && <IconChipButton onClick={() => { void recoverAsset() }}>Retry</IconChipButton>}
-          </DrawerNotice>
+          </MediaNoticeCard>
         ) : isVideo ? (
           <video
             ref={videoRef}
@@ -235,10 +235,9 @@ function VisualMediaStage({ media }: { media: UploadedMedia }) {
             playsInline
           />
         ) : imageError ? (
-          <DrawerNotice tone="error" role="alert" title="Image unavailable" subject={noticeObject('Media', media.title || media.name, media.id)}>
-            {recovering ? 'Refreshing media link…' : activeBackgroundRemoval ? 'The transparent preview could not be loaded' : 'Image could not be loaded'}{' '}
+          <MediaNoticeCard notice={imageFailedNotice(noticeName(media.title || media.name, 'Media', media.id), recovering, Boolean(activeBackgroundRemoval))}>
             {!recovering && !activeBackgroundRemoval && <IconChipButton onClick={() => { void recoverAsset() }}>Retry</IconChipButton>}
-          </DrawerNotice>
+          </MediaNoticeCard>
         ) : (
           <img
             ref={imageRef}
@@ -290,7 +289,7 @@ function VisualMediaStage({ media }: { media: UploadedMedia }) {
         {src && !cropMode && !cutoutMode && !(isVideo ? videoError : imageError) && <MediaZoomControls zoom={zoom} />}
         {cutoutMode && <MediaCutoutEditor media={media} backgroundRemoval={activeBackgroundRemoval} />}
         {previewFault && editing && (
-          <DrawerNotice tone="warning" role="status" title="Live preview unavailable" subject={noticeObject('Media', media.title || media.name, media.id)}>{previewFault}</DrawerNotice>
+          <MediaNoticeCard role="status" notice={previewStoppedNotice(noticeName(media.title || media.name, 'Media', media.id), previewFault)} />
         )}
         {cropMode && showEditPreview && (
           <div className="mms-crop-toolbar" role="toolbar" aria-label="Crop">

@@ -1,4 +1,3 @@
-import { noticeObject } from '../../lib/noticeIdentity'
 import { ConfirmDialog } from './react/controls/ConfirmDialog'
 import { AppIcon } from '../shared/icons/AppIcon'
 
@@ -56,6 +55,8 @@ import {
   isModelBatch,
   type ModelQueueEntry,
 } from './mediaUploadModels'
+import { noticeName, reportedDetails } from './shared/noticeCause'
+import { editConflictNotice, editNotSavedNotice } from './media/mediaNotices'
 
 // ── Local display metadata ────────────────────────────────────────────────────
 // Separate from store queue — purely for thumbnail/dims display in modal file list
@@ -1566,23 +1567,29 @@ export function MediaUploadModal({
           </div>{/* /mum-right */}
         </div>{/* /mum-body */}
 
-        {isEdit && editMutation?.status === 'conflict' && (
-          <DrawerNotice className="mum-conflict-panel" tone="warning" role="alert" title="Newer media changes are available." subject={noticeObject('Media', canonicalEditItem?.title || canonicalEditItem?.name, editItem?.id)}>
-            <p>{editMutation.message} Your attempted values are still in this form.</p>
+        {isEdit && editMutation?.status === 'conflict' && (() => {
+          const notice = editConflictNotice(noticeName(canonicalEditItem?.title || canonicalEditItem?.name, 'Media', editItem?.id), editMutation.message)
+          return (
+          <DrawerNotice className="mum-conflict-panel" tone={notice.tone} role="alert" title={notice.title} details={reportedDetails(notice.reported)}>
+            <p>{notice.message}</p>
             <div className="mum-conflict-actions">
               <IconChipButton labeled disabled={saving} onClick={handleUseServerVersion}>Use Server Version</IconChipButton>
               <IconChipButton labeled tone="primary" disabled={saving} onClick={handleReapplyEdit}>{saving ? 'Reapplying…' : 'Reapply My Changes'}</IconChipButton>
             </div>
           </DrawerNotice>
-        )}
-        {isEdit && editMutation?.status === 'failed' && (
-          <DrawerNotice className="mum-conflict-panel" tone="error" role="alert" title="Media changes were not saved." subject={noticeObject('Media', canonicalEditItem?.title || canonicalEditItem?.name, editItem?.id)}>
-            <p>{editMutation.message?.trim() || 'Your media changes could not be saved. Retry to save the values still shown in this form.'}</p>
+          )
+        })()}
+        {isEdit && editMutation?.status === 'failed' && (() => {
+          const notice = editNotSavedNotice(noticeName(canonicalEditItem?.title || canonicalEditItem?.name, 'Media', editItem?.id), editMutation.message?.trim())
+          return (
+          <DrawerNotice className="mum-conflict-panel" tone={notice.tone} role="alert" title={notice.title} details={reportedDetails(notice.reported)}>
+            <p>{notice.message}</p>
             <div className="mum-conflict-actions">
               <IconChipButton labeled tone="primary" disabled={saving} onClick={handleRetryEdit}>{saving ? 'Retrying…' : 'Retry Save'}</IconChipButton>
             </div>
           </DrawerNotice>
-        )}
+          )
+        })()}
 
         {uploading && progress.total > 0 && (
           <div className="mum-progress" aria-label={`Uploaded ${progress.completed} of ${progress.total} files`}>

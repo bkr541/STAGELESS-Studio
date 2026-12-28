@@ -55,6 +55,9 @@ type ViewMode = 'grid' | 'list'
 type LibraryViewGroup = 'library' | 'models' | 'materials' | 'textures' | 'images' | 'videos'
 
 import { computeVirtualMediaWindow } from './mediaLibraryWindow'
+import { noticeName } from '../shared/noticeCause'
+import { MediaNoticeCard } from './MediaNoticeCard'
+import { downloadFailedNotice, fontsNotLoadedNotice, groupNotLoadedNotice, libraryNotLoadedNotice, type MediaNotice } from './mediaNotices'
 export { computeVirtualMediaWindow, MEDIA_SHEET_COLUMNS, MEDIA_SHEET_GAP } from './mediaLibraryWindow'
 export type { VirtualMediaWindow } from './mediaLibraryWindow'
 
@@ -823,12 +826,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
   const lastShiftRangeIdsRef = useRef<Set<string>>(new Set())
   const [deleteConfirm, setDeleteConfirm] = useState<{ ids: string[] } | null>(null)
   const [bulkDeleting, setBulkDeleting] = useState(false)
-  const [bulkActionError, setBulkActionErrorMessage] = useState<string | null>(null)
-  const [bulkActionSubject, setBulkActionSubject] = useState('')
-  const setBulkActionError = useCallback((message: string | null) => {
-    setBulkActionErrorMessage(message)
-    setBulkActionSubject(message ? noticeObjects('Requested media', [...selectedForBulk].map(id => items.find(item => item.id === id) ?? { id })) : '')
-  }, [selectedForBulk, items])
+  const [bulkActionError, setBulkActionError] = useState<MediaNotice | null>(null)
   const [deleteCollectionConfirm, setDeleteCollectionConfirm] = useState<{ id: string; name: string } | null>(null)
   const [deletingCollection, setDeletingCollection] = useState(false)
   const [deletePoolConfirm, setDeletePoolConfirm] = useState<{ id: string; name: string } | null>(null)
@@ -1218,8 +1216,8 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
         anchor.click()
         anchor.remove()
         window.setTimeout(() => URL.revokeObjectURL(objectUrl), 4000)
-      } catch {
-        setBulkActionError(`Could not download "${media.title ?? media.name}".`)
+      } catch (error) {
+        setBulkActionError(downloadFailedNotice(noticeName(media.title || media.name, 'Media', media.id), error instanceof Error ? error.message : String(error)))
       }
       // Small gap between triggers — most browsers block/prompt when a page
       // fires several downloads in the same tick.
@@ -1364,7 +1362,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
     return visibleGroups.map(group => <section key={group.type} className="mm-visual-library-group" aria-label={group.label}>
       <Collapsible label={group.label} icon={<AppIcon kind={group.icon} size={15} />}>
         {renderGroupSearch(group.query, group.setQuery, `Search ${group.label.toLowerCase()}`, group.view)}
-        {queryError ? <DrawerNotice tone="error" role="alert" title={`${group.label} unavailable`}>{queryError} <IconChipButton onClick={() => { void refreshLibrary?.() }}>Retry</IconChipButton></DrawerNotice> : null}
+        {queryError ? <MediaNoticeCard notice={groupNotLoadedNotice(group.label, queryError)}><IconChipButton onClick={() => { void refreshLibrary?.() }}>Retry</IconChipButton></MediaNoticeCard> : null}
         {(loading || refreshing) && !group.media.length ? <MediaLibrarySkeleton viewMode={viewModes[group.view]} /> : group.media.length ? renderGrid(group.media, false, viewModes[group.view]) : <div className="vz-media-page-state">{group.query ? `No ${group.label.toLowerCase()} match "${group.query}".` : `No ${group.label.toLowerCase()} yet.`}</div>}
         {hasMore && <IconChipButton disabled={nextPageLoading} onClick={() => { void loadNextPage?.() }}>{nextPageLoading ? 'Loading media…' : 'Load more media'}</IconChipButton>}
       </Collapsible>
@@ -1442,10 +1440,9 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
 
     if (fontsLoadState === 'error' && oscillatorFontAssets.length === 0) {
       return (
-        <DrawerNotice tone="error" role="alert" title="Font library unavailable">
-          {fontLoadError ?? 'The uploaded fonts could not be loaded.'}{' '}
+        <MediaNoticeCard notice={fontsNotLoadedNotice(fontLoadError)}>
           <IconChipButton onClick={() => { void loadOscillatorFonts() }}>Retry</IconChipButton>
-        </DrawerNotice>
+        </MediaNoticeCard>
       )
     }
 
@@ -1807,10 +1804,9 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
         ) : libraryFilter === 'pools' ? (
           renderFolderGroup('Pools', renderPoolsView())
         ) : queryError && filtered.length === 0 ? (
-          <DrawerNotice tone="error" role="alert" title="Media library unavailable">
-            {queryError}{' '}
+          <MediaNoticeCard notice={libraryNotLoadedNotice(queryError)}>
             <IconChipButton onClick={() => { void refreshLibrary?.() }}>Retry</IconChipButton>
-          </DrawerNotice>
+          </MediaNoticeCard>
         ) : (loading || refreshing) && filtered.length === 0 ? (
           <MediaLibrarySkeleton viewMode={viewMode} />
         ) : filtered.length === 0 && !searchActive && canUpload ? (
@@ -1891,9 +1887,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
         />
       )}
       {bulkActionError && (
-        <DrawerNotice tone="error" role="alert" title="Media action failed" subject={bulkActionSubject} onDismiss={() => setBulkActionError(null)}>
-          {bulkActionError}
-        </DrawerNotice>
+        <MediaNoticeCard notice={bulkActionError} onDismiss={() => setBulkActionError(null)} />
       )}
       {deleteConfirm && (
         <MediaDeleteConfirmDialog

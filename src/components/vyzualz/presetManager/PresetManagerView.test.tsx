@@ -287,6 +287,10 @@ describe('Preset Manager view', () => {
     const sceneName = container!.querySelector('.pmv-info-panel')!.getAttribute('aria-label')!.replace(' scene information', '')
     expect(notice.textContent).toContain('Scene details could not be loaded')
     expect(notice.querySelector('.dv-notice-subject')?.textContent).toBe(`${sceneName}: `)
+    expect(notice.textContent).toContain('The database has not been updated')
+    // The technical message stays out of the way until asked for.
+    expect(notice.textContent).not.toContain('column display_name does not exist')
+    act(() => notice.querySelector<HTMLButtonElement>('.dv-notice-details-toggle')!.click())
     expect(notice.textContent).toContain('column display_name does not exist')
     expect(container!.querySelector<HTMLInputElement>('#pmv-preset-tags')!.disabled).toBe(true)
     const displayName = [...container!.querySelectorAll('.pmv-info-panel .rv-ctrl-row')].find(row => row.querySelector('.rv-ctrl-label')?.textContent === 'Display Name')!

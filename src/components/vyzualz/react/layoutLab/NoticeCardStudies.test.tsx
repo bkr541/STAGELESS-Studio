@@ -58,12 +58,13 @@ describe('Layout Lab Notice Cards', () => {
     expect(sync.querySelector('.dv-notice-action button')?.textContent).toBe('Sync now')
     expect(sync.querySelector('.dv-notice-dismiss')?.getAttribute('aria-label')).toBe('Not now')
     // Inline chip, only on the variant whose source renders one.
-    const videoCards = [...host.querySelectorAll<HTMLElement>('.ll-notice-cell')].filter(cell => cell.querySelector('.dv-notice-title')?.textContent === 'Video unavailable')
-    expect(videoCards.map(cell => cell.querySelector('.dv-notice-action button')?.getAttribute('aria-label') ?? null)).toEqual([null, 'Retry'])
-    // Show Details only on the Cinema media failures.
+    const videoCards = [...host.querySelectorAll<HTMLElement>('.ll-notice-cell')].filter(cell => cell.querySelector('.dv-notice-title')?.textContent === 'The video could not be played')
+    expect(videoCards.map(cell => cell.querySelector('.dv-notice-action button')?.getAttribute('aria-label') ?? null)).toEqual(['Retry'])
+    // Show Details only where the entry has details.
     const withDetails = [...host.querySelectorAll('.dv-notice-details-toggle')]
     expect(withDetails).toHaveLength(NOTICE_CATALOG.filter(entry => entry.details).length)
-    await act(async () => (withDetails[0] as HTMLButtonElement).click())
+    const cinema = [...withDetails].find(toggle => toggle.closest('.ll-notice-cell')?.querySelector('.ll-notice-source')?.textContent?.startsWith('Cinema2')) as HTMLButtonElement
+    await act(async () => cinema.click())
     expect(host.querySelector('.dv-notice-details')?.textContent).toContain('Preset ID')
     // Events always carry the drawer's dismiss chip; registered cards only when their source passes onDismiss.
     for (const cell of host.querySelectorAll<HTMLElement>('[data-notice-origin="event"]')) expect(cell.querySelector('.dv-notice-dismiss'), cell.textContent ?? '').not.toBeNull()
@@ -74,7 +75,7 @@ describe('Layout Lab Notice Cards', () => {
     await act(async () => root.render(<NoticeCardStudies defaultOpen />))
     const cell = (source: string) => [...host.querySelectorAll<HTMLElement>('.ll-notice-cell')].find(c => c.querySelector('.ll-notice-source')?.textContent === source)!
     // The producers' wrappers are written as in the source; the card lifts their buttons into its right column and drops a wrapper left empty.
-    for (const source of ['MediaUploadModal.tsx:1569', 'AiLyricExtractor.tsx:1034', 'HeadlinerWorkspace.tsx:298', 'ReactCanvasEngineShell.tsx:248']) {
+    for (const source of ['MediaUploadModal.tsx:1570', 'AiLyricExtractor.tsx:1034', 'HeadlinerWorkspace.tsx:298', 'ReactCanvasEngineShell.tsx:248']) {
       expect(cell(source).querySelector('.dv-notice-body button'), source).toBeNull()
       expect(cell(source).querySelector('.dv-notice-side .dv-notice-action button'), source).not.toBeNull()
     }
@@ -103,11 +104,11 @@ describe('Layout Lab Notice Cards', () => {
     } }
     walk(root)
     // The notice components and the store are the machinery, not producers.
-    const machinery = /(shared\/(DrawerNotice|PostedNotice)\.tsx|stores\/notificationStore\.ts)$/
+    const machinery = /(shared\/(DrawerNotice|PostedNotice)\.tsx|media\/MediaNoticeCard\.tsx|stores\/notificationStore\.ts)$/
     const producers = files.filter(file => {
       if (machinery.test(file)) return false
       const text = readFileSync(file, 'utf8')
-      return /<(DrawerNotice|PostedNotice)\b/.test(text)
+      return /<(DrawerNotice|PostedNotice|MediaNoticeCard)\b/.test(text)
         || (/\bnotify(Page)?\(\s*(\{|'|"|[A-Za-z]+,)/.test(text) && /from '[./]*(stores\/)?notificationStore'/.test(text))
     }).map(file => relative(root, file).split('/').pop()!)
     const catalogued = NOTICE_CATALOG.map(entry => entry.source).join(' | ')
@@ -122,5 +123,5 @@ it('uses named examples and saved-ID fallbacks for the audited production failur
   expect(subjectFor('Layer action failed')).toBe('Layer layer-2')
   expect(subjectFor('Media could not be loaded')).toBe('Media “Spectrum backdrop.mp4”')
   expect(subjectFor('Lyrics not saved')).toBe('Lyrics “Night Drive”')
-  expect(NOTICE_CATALOG.find(entry => entry.title === 'The model could not be shown')?.body).toContain('Model “Torus”')
+  expect(NOTICE_CATALOG.some(entry => entry.title === '“Torus” (v1) could not be shown in this scene')).toBe(true)
 })

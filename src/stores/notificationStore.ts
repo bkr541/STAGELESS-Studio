@@ -26,6 +26,8 @@ export interface NotificationEvent {
   tone: NoticeCardTone
   title: string
   message: string
+  /** The recorded error, shown under Show Details. */
+  reported?: string
   unread: boolean
 }
 
@@ -34,6 +36,7 @@ export interface NotifyOptions {
   title: string
   message: string
   subject?: string
+  reported?: string
 }
 
 const MAX_EVENTS_PER_PAGE = 20
@@ -84,10 +87,10 @@ export const useNotificationStore = create<NotificationState>(set => ({
     ...state.drawerCloseRequests, [page]: (state.drawerCloseRequests[page] ?? 0) + 1,
   } })),
   events: EMPTY_EVENT_PAGES,
-  pushEvent: (page, { tone = 'info', title, message, subject }) => {
+  pushEvent: (page, { tone = 'info', title, message, subject, reported }) => {
     const id = `event-${++nextEventId}`
     set(state => ({
-      events: { ...state.events, [page]: [{ id, tone, title, message: noticeMessage(subject, message), unread: true }, ...state.events[page]].slice(0, MAX_EVENTS_PER_PAGE) },
+      events: { ...state.events, [page]: [{ id, tone, title, message: noticeMessage(subject, message), ...(reported ? { reported } : {}), unread: true }, ...state.events[page]].slice(0, MAX_EVENTS_PER_PAGE) },
     }))
     return id
   },

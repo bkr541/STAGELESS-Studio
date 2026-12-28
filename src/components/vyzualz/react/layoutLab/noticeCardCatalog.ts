@@ -1,4 +1,20 @@
 import type { NoticeCardTone, NoticeDetailGroup } from '../controls/NoticeCard'
+import type { MediaUploadCleanupState } from '../../../../stores/mediaStore'
+import { reportedGroups } from '../../shared/noticeCause'
+import { describeUploadCleanup } from '../../media/MediaStatusBar'
+import {
+  EDIT_UNSUPPORTED_TITLE, LIBRARY_REFRESHING, SIGNED_OUT, STORAGE_NOT_SET_UP, audioProblemNotice, changeNotSavedNotice, changesNotSavedNotice,
+  cutoutFailedNotice, deleteRefusedNotice, deletingNotice, downloadFailedNotice, editConflictNotice, editFailedNotice, editNotSavedNotice,
+  fontWarningNotice, fontsNotLoadedNotice, groupNotLoadedNotice, imageFailedNotice, itemNotDeletedNotice, libraryNotLoadedNotice,
+  libraryProblemNotice, noSourceNotice, notCopiedNotice, notFullyDeletedNotice, previewStoppedNotice, reorderNotSavedNotice, videoFailedNotice,
+  type MediaNotice,
+} from '../../media/mediaNotices'
+import {
+  cleanupRefusedNotice, cutoutPreviewStaleNotice, downloadNotStartedNotice, materialNotice, modelEffectNotice, modelFailedNotice,
+  modelLibraryNotice, modelLookupNotice, modelNotLoadedNotice, modelNotSavedNotice, modelTagsNotice, modelWarningNotice,
+  sceneModelNotShownNotice, surfaceNotAppliedNotice, viewportNotice,
+} from '../../media/modelNotices'
+import { describeSceneDetailsProblem } from '../../../../features/presetOrganization/presetOrganizationNotice'
 
 /**
  * Every notice card the app can put in a page's Notifications drawer, one entry per distinct rendering.
@@ -7,7 +23,7 @@ import type { NoticeCardTone, NoticeDetailGroup } from '../controls/NoticeCard'
  * a count) the entry sets `sample` and shows a representative value in its place.
  */
 
-export type NoticeGroupId = 'media' | 'react' | 'show' | 'perf' | 'admin' | 'lyric' | 'shared' | 'timeline'
+export type NoticeGroupId = 'media' | 'react' | 'show' | 'perf' | 'scenes' | 'admin' | 'lyric' | 'shared' | 'timeline'
 
 /** How the card reaches the drawer. */
 export type NoticeOrigin =
@@ -63,12 +79,25 @@ const F = (g: NoticeGroupId, source: string, when: string, tone: NoticeCardTone,
 
 const SAMPLE_ERROR = 'The request failed with status 500.'
 const SAVE_ERROR = 'The changes could not be saved.'
+const BACKDROP = '“Spectrum backdrop.mp4”'
+const TORUS = '“Torus”'
+const MR = (group: NoticeGroupId, source: string, when: string, notice: MediaNotice, o: Opts = {}) =>
+  R(group, source, when, notice.tone, notice.title, notice.message, { ...o, details: reportedGroups(notice.reported), sample: true })
+const EM = (group: NoticeGroupId, source: string, when: string, notice: MediaNotice) => E(group, source, when, notice.tone, notice.title, notice.message, { sample: true })
+const M = (source: string, when: string, notice: MediaNotice, o: Opts = {}) =>
+  R('media', source, when, notice.tone, notice.title, notice.message, { ...o, details: reportedGroups(notice.reported), sample: true })
+const cleanup = (patch: Partial<MediaUploadCleanupState>): MediaUploadCleanupState => ({
+  jobId: 'job', operationId: 'operation', status: 'pending', message: null, storagePaths: [], completedPaths: [], updatedAt: 0,
+  displayName: 'Spectrum backdrop.mp4', createdAt: Date.UTC(2026, 11, 1, 12), ...patch,
+})
+const copyProblem = notCopiedNotice(BACKDROP, 'Document is not focused.')
 
 export const NOTICE_GROUPS: { id: NoticeGroupId; label: string; page: string }[] = [
   { id: 'media', label: 'Media Library and Media Manager', page: 'Media Manager bell, and any page that opens the Media Library' },
   { id: 'react', label: 'React view', page: 'React bell' },
   { id: 'show', label: 'Show Manager', page: 'Show Manager bell' },
   { id: 'perf', label: 'Performance Manager', page: 'Performance Manager bell' },
+  { id: 'scenes', label: 'Scene Manager', page: 'Scene Manager bell' },
   { id: 'lyric', label: 'Lyric Manager and Track Manager', page: 'Lyric Manager bell' },
   { id: 'admin', label: 'Admin', page: 'Admin bell' },
   { id: 'shared', label: 'Audio dock, Settings, dialogs and every page', page: 'The bell of whichever page is open' },
@@ -84,61 +113,77 @@ const cinemaDetails: NoticeDetailGroup[] = [
   { heading: 'Scene', rows: [{ label: 'Preset ID', value: 'spectrum' }] },
 ]
 
+// The Scene Manager's own wording, so the study cannot drift from it.
+const sceneLoadProblem = describeSceneDetailsProblem({ action: 'load', reason: 'column preset_organization.display_name does not exist' })
+const sceneSaveProblem = describeSceneDetailsProblem({ action: 'save', reason: 'TypeError: Failed to fetch' })
+const SCENE = 'ACCELERATOR'
+
 export const NOTICE_CATALOG: NoticeEntry[] = [
   // ── Media Library and Media Manager ───────────────────────────────────────────────
-  R('media', 'MediaUploadModal.tsx:1569', 'Editing media and the save hit a newer version (conflict)', 'warning', 'Newer media changes are available.', 'This media was changed since you opened it. Your attempted values are still in this form.', { subject: "Media “Spectrum backdrop.mp4”", chips: ['Use Server Version', '*Reapply My Changes'], sample: true, layout: 'conflict' }),
-  R('media', 'MediaUploadModal.tsx:1578', 'Editing media and the save failed (no message recorded)', 'error', 'Media changes were not saved.', 'Your media changes could not be saved. Retry to save the values still shown in this form.', { subject: "Media “Spectrum backdrop.mp4”", sample: true, chips: ['*Retry Save'], layout: 'conflict' }),
-  R('media', 'MediaUploadModal.tsx:1578', 'Editing media and the save failed (message recorded)', 'error', 'Media changes were not saved.', SAVE_ERROR, { subject: "Media “Spectrum backdrop.mp4”", chips: ['*Retry Save'], sample: true, layout: 'conflict' }),
-  R('media', 'MediaCutoutEditor.tsx:312', 'Select & Remove failed to load', 'error', 'Select & Remove unavailable', 'The cut-out tool could not be loaded.', { sample: true }),
-  R('media', 'MediaEditPanel.tsx:50', 'The media type cannot be edited', 'warning', 'Editing unavailable', 'This media type cannot be edited here.', { subject: "Media “Spectrum backdrop.mp4”", sample: true }),
-  R('media', 'MediaEditPanel.tsx:224', 'An edit failed', 'error', 'Edit failed', 'The edit could not be applied.', { subject: "Media “Spectrum backdrop.mp4”", sample: true }),
-  R('media', 'MediaLibraryBrowser.tsx:1311', 'A visual library group failed to load', 'error', 'Images unavailable', SAMPLE_ERROR, { chips: ['Retry'], sample: true, tight: true }),
-  R('media', 'MediaLibraryBrowser.tsx:1389', 'Fonts failed to load and none are cached', 'error', 'Font library unavailable', 'The uploaded fonts could not be loaded.', { chips: ['Retry'] }),
-  R('media', 'MediaLibraryBrowser.tsx:1389', 'Fonts failed to load, with an error message', 'error', 'Font library unavailable', 'Fonts could not be read from storage.', { chips: ['Retry'], sample: true }),
-  R('media', 'MediaLibraryBrowser.tsx:1754', 'The library failed to load and nothing is listed', 'error', 'Media library unavailable', SAMPLE_ERROR, { chips: ['Retry'], sample: true }),
-  R('media', 'MediaLibraryBrowser.tsx:1838', 'A bulk action failed', 'error', 'Media action failed', 'Some items could not be moved.', { subject: "Media “Spectrum backdrop.mp4”, Media “Particles.png”", dismiss: true, sample: true }),
-  R('media', 'MediaManagerInspector.tsx:407, :474, :598', 'Saving media, a track or a font failed', 'error', 'Save failed', SAVE_ERROR, { subject: "Media “Spectrum backdrop.mp4”", sample: true }),
-  R('media', 'MediaManagerInspector.tsx:600', 'A font has a parse warning', 'warning', 'Font parsing warning', 'The font file has a malformed name table.', { subject: "Font “Orbitron Bold”", sample: true }),
-  R('media', 'MediaManagerStage.tsx:216, MediaPreviewModal.tsx:126', 'The preview has no source, link refreshing', 'error', 'Media unavailable', 'Refreshing media link…', { subject: "Media “Spectrum backdrop.mp4”", sample: true }),
-  R('media', 'MediaManagerStage.tsx:216, MediaPreviewModal.tsx:126', 'The preview has no source', 'error', 'Media unavailable', 'Media file unavailable', { subject: "Media “Spectrum backdrop.mp4”", sample: true }),
-  R('media', 'MediaManagerStage.tsx:218, MediaPreviewModal.tsx:128', 'A video failed, link refreshing', 'error', 'Video unavailable', 'Refreshing media link…', { subject: "Media “Spectrum backdrop.mp4”", sample: true }),
-  R('media', 'MediaManagerStage.tsx:218, MediaPreviewModal.tsx:128', 'A video failed to load', 'error', 'Video unavailable', 'Video could not be loaded', { subject: "Media “Spectrum backdrop.mp4”", sample: true, chips: ['Retry'] }),
-  R('media', 'MediaManagerStage.tsx:237, MediaPreviewModal.tsx:155', 'An image failed, link refreshing', 'error', 'Image unavailable', 'Refreshing media link…', { subject: "Media “Spectrum backdrop.mp4”", sample: true }),
-  R('media', 'MediaManagerStage.tsx:237', 'The transparent (background-removed) preview failed', 'error', 'Image unavailable', 'The transparent preview could not be loaded', { subject: "Media “Spectrum backdrop.mp4”", sample: true }),
-  R('media', 'MediaManagerStage.tsx:237, MediaPreviewModal.tsx:155', 'An image failed to load', 'error', 'Image unavailable', 'Image could not be loaded', { subject: "Media “Spectrum backdrop.mp4”", sample: true, chips: ['Retry'] }),
-  R('media', 'MediaManagerStage.tsx:292', 'The live edit preview faulted', 'warning', 'Live preview unavailable', 'The live preview stopped because the edit could not be rendered.', { subject: "Media “Spectrum backdrop.mp4”", sample: true }),
-  R('media', 'MediaStatusBar.tsx:72', 'The library is reloading', 'info', 'Media library refresh', 'Reloading media library…'),
-  R('media', 'MediaStatusBar.tsx:78', 'Cloud storage is not configured', 'warning', 'Cloud storage unavailable', 'Storage not configured — files are local only'),
-  R('media', 'MediaStatusBar.tsx:84', 'A media update hit a conflict', 'warning', 'Media edit needs attention', 'Media edit: This item was changed somewhere else.', { subject: "Media “Spectrum backdrop.mp4”", chips: ['Reapply'], dismiss: true, sample: true }),
-  R('media', 'MediaStatusBar.tsx:84', 'A media update failed', 'error', 'Media edit needs attention', 'Media edit: The update could not be saved.', { subject: "Media “Spectrum backdrop.mp4”", chips: ['Retry'], dismiss: true, sample: true }),
-  R('media', 'MediaStatusBar.tsx:102', 'A collection reorder hit a conflict', 'warning', 'Collection order needs attention', 'Collection order: The collection was changed somewhere else.', { subject: "Collection “Opening set”", chips: ['Retry'], dismiss: true, sample: true }),
-  R('media', 'MediaStatusBar.tsx:102', 'A collection reorder failed', 'error', 'Collection order needs attention', 'Collection order: The new order could not be saved.', { subject: "Collection “Opening set”", chips: ['Retry'], dismiss: true, sample: true }),
-  R('media', 'MediaStatusBar.tsx:116', 'An interrupted upload is waiting for cleanup', 'warning', 'Interrupted upload needs cleanup', '“Spectrum backdrop.mp4” didn’t finish uploading. Retry cleanup removes anything it left in storage.', { chips: ['Retry cleanup'], sample: true }),
-  R('media', 'MediaStatusBar.tsx:116', 'Cleanup is retrying', 'warning', 'Interrupted upload needs cleanup', 'Cleaning up “Spectrum backdrop.mp4”…', { chips: ['Retrying…'], sample: true }),
-  R('media', 'MediaStatusBar.tsx:116', 'Cleanup failed', 'error', 'Interrupted upload needs cleanup', '“Spectrum backdrop.mp4” could not be cleaned up: the cleanup did not finish.', { chips: ['Retry cleanup'], sample: true }),
-  R('media', 'MediaStatusBar.tsx:129', 'Media deletion is in progress', 'info', 'Media deletion', 'Deleting media safely (2/5 objects)…', { sample: true }),
-  R('media', 'MediaStatusBar.tsx:129', 'Media deletion cleanup failed', 'error', 'Media deletion', 'Media deletion cleanup needs attention: Retry the remaining storage objects.', { subject: "Media “Spectrum backdrop.mp4”", sample: true, chips: ['Retry'], tight: true }),
-  R('media', 'MediaStatusBar.tsx:140', 'A delete failed', 'error', 'Delete failed', "Media “Spectrum backdrop.mp4”: Delete failed: The media item could not be deleted.", { dismiss: true, sample: true }),
-  R('media', 'MediaStatusBar.tsx:146', 'The audio library failed', 'error', 'Audio library error', 'The audio library could not be loaded.', { dismiss: true, sample: true }),
-  R('media', 'MediaStatusBar.tsx:152', 'The media library failed to load', 'error', 'Media library error', SAMPLE_ERROR, { dismiss: true, sample: true }),
-  R('media', 'MediaStatusBar.tsx:158', 'Signed out', 'info', 'Cloud sync unavailable', 'Sign in to sync media to cloud'),
-  R('media', 'ModelEditorInspector.tsx:91', 'The built-in model editor failed', 'error', 'Model unavailable', 'The model could not be opened.', { subject: "Model “Torus”", sample: true }),
-  R('media', 'ModelEditorInspector.tsx:127', 'A texture failed', 'error', 'Texture unavailable', 'The texture could not be loaded.', { subject: "Model “Torus” · Texture “Brushed Metal”", sample: true }),
-  R('media', 'ModelEditorInspector.tsx:162', 'Built-in model tags failed, nothing saved yet', 'error', 'Model organization unavailable', 'Tags and collections could not be loaded.', { subject: "Model “Torus”", chips: ['Retry tags and collections'], sample: true, tight: true }),
-  R('media', 'ModelEditorInspector.tsx:162', 'Built-in model tags failed, metadata already saved', 'error', 'Model organization unavailable', 'Tags and collections could not be loaded.', { subject: "Model “Torus”", sample: true }),
-  R('media', 'ModelEditorInspector.tsx:193', 'The foreground preview failed', 'warning', 'Preview unavailable', 'Could not display the latest foreground preview.', { subject: "Model “Torus”", sample: true }),
-  R('media', 'ModelEditorInspector.tsx:340', 'Geometry was cleaned up', 'warning', 'Geometry cleanup', 'Duplicate vertices were merged to keep the mesh watertight.', { subject: "Model “Torus”", sample: true }),
-  R('media', 'ModelEditorInspector.tsx:341', 'A model operation failed, with a save target', 'error', 'Model operation failed', 'The model could not be saved.', { subject: "Model “Torus”", chips: ['Retry Save'], sample: true, tight: true }),
-  R('media', 'ModelEditorInspector.tsx:341', 'A model operation failed during generation, with recovery advice', 'error', 'Model operation failed', 'The geometry could not be generated.', { subject: "Model “Torus”", more: ['Lower the segment count, then try again.'], chips: ['Retry generation'], sample: true, tight: true }),
-  R('media', 'ModelEditorInspector.tsx:341', 'A model geometry update failed', 'error', 'Model operation failed', 'The geometry could not be updated.', { subject: "Model “Torus”", chips: ['Retry geometry update'], sample: true, tight: true }),
-  R('media', 'ModelEditorInspector.tsx:341', 'The model source failed to load', 'error', 'Model operation failed', 'The model source could not be loaded.', { subject: "Model “Torus”", chips: ['Retry source'], sample: true, tight: true }),
-  R('media', 'ModelEditorInspector.tsx:347', 'A bevel warning', 'warning', 'Bevel adjustment', 'Bevel width was reduced to fit the smallest edge.', { subject: "Model “Torus”", sample: true }),
-  R('media', 'ModelEditorInspector.tsx:347', 'A model source warning', 'warning', 'Model source', 'The source mesh has no normals; they were generated.', { subject: "Model “Torus”", sample: true }),
-  R('media', 'ModelEditorStage.tsx:236', 'The 3D viewport failed', 'error', '3D viewport unavailable', 'The 3D viewport could not start on this device.', { chips: ['Retry viewport'], sample: true, tight: true }),
-  R('media', 'ModelEditorStage.tsx:237', 'A GLB download failed', 'error', 'GLB download failed', 'The GLB file could not be created.', { subject: "Model “Torus”", sample: true }),
-  R('media', 'ModelLibraryCards.tsx:108', 'The model library failed to load', 'error', 'Model library unavailable', SAMPLE_ERROR, { chips: ['Retry models'], sample: true, tight: true }),
-  R('media', 'ModelMaterialSelect.tsx:36', 'Materials failed to load', 'error', 'Material unavailable', 'The material list could not be loaded.', { sample: true }),
-  R('media', 'ModelSurfaceStage.tsx:70', 'The surface preview failed', 'error', 'Surface preview unavailable', 'The surface preview could not start.', { chips: ['Retry viewport'], sample: true, tight: true }),
+  M('MediaUploadModal.tsx:1570', 'Editing media and the save hit a newer version (conflict)', editConflictNotice(BACKDROP, 'This item was changed somewhere else.'), { chips: ['Use Server Version', '*Reapply My Changes'], layout: 'conflict' }),
+  M('MediaUploadModal.tsx:1582', 'Editing media and the save failed (no message recorded)', editNotSavedNotice(BACKDROP), { chips: ['*Retry Save'], layout: 'conflict' }),
+  M('MediaUploadModal.tsx:1582', 'Editing media and the save failed (message recorded)', editNotSavedNotice(BACKDROP, 'Network error — check connection'), { chips: ['*Retry Save'], layout: 'conflict' }),
+  M('MediaCutoutEditor.tsx:315', 'Select & Remove failed to load', cutoutFailedNotice(BACKDROP, 'The image could not be loaded for editing.')),
+  R('media', 'MediaEditPanel.tsx:55', 'The media type cannot be edited', 'warning', EDIT_UNSUPPORTED_TITLE, 'Animated GIFs cannot be edited here because saving would remove the animation.', { subject: "Media “Spectrum loop.gif”", sample: true }),
+  M('MediaEditPanel.tsx:229', 'Saving an edit failed', editFailedNotice(BACKDROP, 'Storage permission denied — check RLS policies')),
+  M('MediaEditPanel.tsx:229', 'Removing the background failed', editFailedNotice(BACKDROP, 'The image background could not be removed.', true)),
+  M('MediaLibraryBrowser.tsx:1365', 'A visual library group failed to load', groupNotLoadedNotice('Images', 'Network error — check connection'), { chips: ['Retry'] }),
+  M('MediaLibraryBrowser.tsx:1443', 'Fonts failed to load and none are cached', fontsNotLoadedNotice('Sign in to load fonts'), { chips: ['Retry'] }),
+  M('MediaLibraryBrowser.tsx:1807', 'The library failed to load and nothing is listed', libraryNotLoadedNotice(SAMPLE_ERROR), { chips: ['Retry'] }),
+  M('MediaLibraryBrowser.tsx:1890', 'A download failed', downloadFailedNotice(BACKDROP, 'Failed to fetch'), { dismiss: true }),
+  M('MediaManagerInspector.tsx:416', 'Saving media failed', changesNotSavedNotice('Media', BACKDROP, 'Network error — check connection')),
+  M('MediaManagerInspector.tsx:416', 'Deleting media from the inspector failed', itemNotDeletedNotice(BACKDROP, 'Permission denied — check RLS policies')),
+  M('MediaManagerInspector.tsx:485', 'Saving a track failed', changesNotSavedNotice('Track', '“Night Drive”', 'Title is required.')),
+  M('MediaManagerInspector.tsx:609', 'Saving a font failed', changesNotSavedNotice('Font', '“Orbitron Bold”', SAVE_ERROR)),
+  M('MediaManagerInspector.tsx:611', 'A font has a parse warning', fontWarningNotice('“Orbitron Bold”', 'The font file has a malformed name table.')),
+  M('MediaManagerStage.tsx:218, MediaPreviewModal.tsx:128', 'The preview is still fetching the file', noSourceNotice(BACKDROP, true)),
+  M('MediaManagerStage.tsx:218, MediaPreviewModal.tsx:128', 'The preview has no file and no error', noSourceNotice(BACKDROP, false)),
+  M('MediaManagerStage.tsx:218, MediaPreviewModal.tsx:128', 'The file could not be fetched from storage', noSourceNotice(BACKDROP, false, 'Network error — check connection')),
+  M('MediaManagerStage.tsx:220, MediaPreviewModal.tsx:130', 'A video failed, link refreshing', videoFailedNotice(BACKDROP, true)),
+  M('MediaManagerStage.tsx:220, MediaPreviewModal.tsx:130', 'A video failed to load', videoFailedNotice(BACKDROP, false), { chips: ['Retry'] }),
+  M('MediaManagerStage.tsx:238, MediaPreviewModal.tsx:156', 'An image failed, link refreshing', imageFailedNotice(BACKDROP, true)),
+  M('MediaManagerStage.tsx:238', 'The transparent (background-removed) preview failed', imageFailedNotice(BACKDROP, false, true)),
+  M('MediaManagerStage.tsx:238, MediaPreviewModal.tsx:156', 'An image failed to load', imageFailedNotice(BACKDROP, false), { chips: ['Retry'] }),
+  M('MediaManagerStage.tsx:292', 'The live edit preview faulted', previewStoppedNotice(BACKDROP, 'Editing renders through the GPU (WebGL2), which this window cannot provide, so the preview and crop tools are unavailable.')),
+  M('MediaStatusBar.tsx:85', 'The library is reloading', LIBRARY_REFRESHING),
+  M('MediaStatusBar.tsx:87', 'Cloud storage is not configured', STORAGE_NOT_SET_UP),
+  M('MediaStatusBar.tsx:90', 'A media update hit a conflict', changeNotSavedNotice('Media edit', BACKDROP, true, 'This item was changed somewhere else.'), { chips: ['Reapply'], dismiss: true }),
+  M('MediaStatusBar.tsx:90', 'A media update failed', changeNotSavedNotice('Media edit', BACKDROP, false, 'Network error — check connection'), { chips: ['Retry'], dismiss: true }),
+  M('MediaStatusBar.tsx:110', 'A collection reorder hit a conflict', reorderNotSavedNotice(true, 'The collection was changed somewhere else.'), { subject: "Collection “Opening set”", chips: ['Retry'], dismiss: true }),
+  M('MediaStatusBar.tsx:110', 'A collection reorder failed', reorderNotSavedNotice(false, SAVE_ERROR), { subject: "Collection “Opening set”", chips: ['Retry'], dismiss: true }),
+  M('MediaStatusBar.tsx:120', 'An interrupted upload is waiting for cleanup', describeUploadCleanup(cleanup({})), { chips: ['Retry cleanup'] }),
+  M('MediaStatusBar.tsx:120', 'Cleanup is retrying', describeUploadCleanup(cleanup({ retrying: true })), { chips: ['Retrying…'] }),
+  M('MediaStatusBar.tsx:120', 'Cleanup failed', describeUploadCleanup(cleanup({ status: 'failed', message: 'Network error — check connection' })), { chips: ['Retry cleanup'] }),
+  M('MediaStatusBar.tsx:134', 'Media deletion is in progress', deletingNotice(BACKDROP, 2, 5)),
+  M('MediaStatusBar.tsx:134', 'Media deletion cleanup failed', notFullyDeletedNotice(BACKDROP, 'Network error — check connection'), { chips: ['Retry'] }),
+  M('MediaStatusBar.tsx:140', 'A delete failed', deleteRefusedNotice('Media “Spectrum backdrop.mp4”: The deletion could not finish.', false), { dismiss: true }),
+  M('MediaStatusBar.tsx:140', 'STAGELESS refused a delete', deleteRefusedNotice('Media “Spectrum backdrop.mp4”: This media is referenced by 1 Canvas Show (Opening set). Remove those Show elements before deleting the shared media.', true), { dismiss: true }),
+  M('MediaStatusBar.tsx:142', 'The audio library failed', audioProblemNotice('Track update failed: Permission denied — check RLS policies'), { dismiss: true }),
+  M('MediaStatusBar.tsx:144', 'A media library change failed', libraryProblemNotice('Collection creation failed: Network error — check connection', false), { dismiss: true }),
+  M('MediaStatusBar.tsx:144', 'The media library failed to load', libraryProblemNotice(SAMPLE_ERROR, true), { dismiss: true }),
+  M('MediaStatusBar.tsx:144', 'A preview image was not created', libraryProblemNotice('Thumbnail failed: Network error — check connection', false), { dismiss: true }),
+  M('MediaStatusBar.tsx:146', 'Signed out', SIGNED_OUT),
+  E('media', 'MediaManagerView.tsx:136', 'Copying to the clipboard failed', 'warning', copyProblem.title, copyProblem.message, { details: reportedGroups(copyProblem.reported), sample: true }),
+  MR('media', 'ModelEditorInspector.tsx:95', 'The built-in model editor failed', modelNotLoadedNotice(TORUS, SAMPLE_ERROR)),
+  MR('media', 'ModelEditorInspector.tsx:131', 'A texture or material failed', surfaceNotAppliedNotice(TORUS, 'The Brushed Metal texture could not be loaded.')),
+  MR('media', 'ModelEditorInspector.tsx:166', 'Built-in model tags failed to load', modelTagsNotice(TORUS, 'Failed to fetch', true), { chips: ['Retry tags and collections'] }),
+  MR('media', 'ModelEditorInspector.tsx:166', 'Built-in model tags failed to save', modelTagsNotice(TORUS, 'Failed to fetch', false)),
+  MR('media', 'ModelEditorInspector.tsx:197', 'The foreground preview failed', cutoutPreviewStaleNotice(TORUS)),
+  MR('media', 'ModelEditorInspector.tsx:344', 'Removing every element was refused', cleanupRefusedNotice('Keep at least one solid element in the model.')),
+  MR('media', 'ModelEditorInspector.tsx:345', 'Saving a model failed', modelFailedNotice('Failed to fetch', { deleting: false, saving: true, generating: false, loading: false }), { subject: "Model “Torus”", chips: ['Retry Save'] }),
+  MR('media', 'ModelEditorInspector.tsx:345', 'Generating a model failed, with recovery advice', modelFailedNotice('Model tracing exceeded the 30-second budget.', { deleting: false, saving: false, generating: true, loading: false }), { subject: "Model “Torus”", more: ['Tracing could not finish. Draft quality and increased smoothing may reduce the workload.'], chips: ['Retry generation'] }),
+  MR('media', 'ModelEditorInspector.tsx:345', 'A model geometry update failed', modelFailedNotice('Contour validation exceeded its time budget.', { deleting: false, saving: false, generating: true, loading: false }), { subject: "Model “Torus”", chips: ['Retry geometry update'] }),
+  MR('media', 'ModelEditorInspector.tsx:345', 'The model source failed to load', modelFailedNotice('The original image is unavailable. Reload the media library.', { deleting: false, saving: false, generating: false, loading: true }), { subject: "Model “Torus”", chips: ['Retry source'] }),
+  MR('media', 'ModelEditorInspector.tsx:357', 'A bevel warning', modelWarningNotice('Bevel was reduced to protect thin silhouette details. Width may be very small on intricate logos.'), { subject: "Model “Torus”" }),
+  MR('media', 'ModelEditorInspector.tsx:357', 'A model source warning', modelWarningNotice('Tracing resolution was reduced to the selected quality budget; the source snapshot is preserved.'), { subject: "Model “Torus”" }),
+  MR('media', 'ModelEditorStage.tsx:239', 'The 3D viewport could not start', viewportNotice('WebGL is unavailable. Enable hardware acceleration or retry the viewport.'), { chips: ['Retry viewport'] }),
+  MR('media', 'ModelEditorStage.tsx:239', 'The 3D viewport stopped', viewportNotice('The graphics context was lost. Waiting for recovery…'), { chips: ['Retry viewport'] }),
+  MR('media', 'ModelEditorStage.tsx:240', 'A GLB download failed', downloadNotStartedNotice(TORUS, 'The request failed with status 500.')),
+  MR('media', 'ModelLibraryCards.tsx:109', 'The model library failed to load', modelLibraryNotice('load', SAMPLE_ERROR), { chips: ['Retry models'] }),
+  MR('media', 'ModelLibraryCards.tsx:109', 'A model favorite failed', modelLibraryNotice('favorite', 'Failed to fetch'), { chips: ['Retry models'] }),
+  MR('media', 'ModelMaterialSelect.tsx:40', 'Applying a material failed', materialNotice('apply', TORUS, 'Could not apply this material.')),
+  MR('media', 'ModelMaterialSelect.tsx:40', 'Removing a material file failed', materialNotice('remove', TORUS, 'Could not remove the local material file.')),
+  MR('media', 'ModelSurfaceStage.tsx:71', 'A surface preview failed to load', viewportNotice('Brushed Metal could not be loaded.'), { chips: ['Retry viewport'] }),
   E('media', 'MediaUploadModal.tsx:212', 'Fonts finished uploading (one)', 'success', 'Font uploaded', '"Orbitron Bold" was added to your font library.', { sample: true }),
   E('media', 'MediaUploadModal.tsx:212', 'Fonts finished uploading (several)', 'success', 'Fonts uploaded', '3 fonts were added to your font library.', { sample: true }),
   E('media', 'MediaUploadModal.tsx:212', 'Models finished importing (one)', 'success', 'Model imported', '"Torus" was added to your Models.', { sample: true }),
@@ -185,9 +230,10 @@ export const NOTICE_CATALOG: NoticeEntry[] = [
   R('react', 'Cinema2Stage.tsx:338', 'A render pass failed', 'warning', 'Cinema', "bloom-pass: Cinema is still running with a failed render pass isolated safely."),
   R('react', 'Cinema2Stage.tsx:338', 'One media source failed (has Show Details)', 'warning', 'Cinema', 'Cinema is still running while “Spectrum backdrop.mp4” failed to load or is unavailable.', { details: cinemaDetails, sample: true }),
   R('react', 'Cinema2Stage.tsx:338', 'Several media sources failed (has Show Details)', 'warning', 'Cinema', 'Cinema is still running while 2 media sources failed to load or are unavailable: “Spectrum backdrop.mp4”, “Particles”.', { details: cinemaDetails, sample: true }),
-  R('react', 'Cinema2ModelRuntimeNotices.tsx:27', 'A 3D model effect is being prepared', 'warning', 'Model effect preparation', 'The model is being prepared for this effect.', { subject: "Model “Torus”", sample: true }),
-  R('react', 'Cinema2ModelRuntimeNotices.tsx:27', 'A 3D model could not be shown', 'warning', 'The model could not be shown', "Model “Torus”: The model file could not be read.", { sample: true }),
-  R('react', 'Cinema2ModelSelector.tsx:101', 'The model list failed to load', 'warning', 'Model unavailable', SAMPLE_ERROR, { chips: ['Retry models'], sample: true, tight: true }),
+  MR('react', 'Cinema2ModelRuntimeNotices.tsx:36', 'A 3D model effect is limited', modelEffectNotice('CINEMA2_USER_MODEL_VOXEL_SHELL', 'This model has open or non-manifold edges.'), { subject: "Model “Torus”" }),
+  MR('react', 'Cinema2ModelRuntimeNotices.tsx:36', 'A 3D model could not be shown', sceneModelNotShownNotice('Model “Torus” (v1): The selected model or pinned version is unavailable or deleted.')),
+  MR('react', 'Cinema2ModelSelector.tsx:102', 'The model list failed to load', modelLookupNotice('models', 'Failed to fetch'), { chips: ['Retry models'] }),
+  MR('react', 'Cinema2ModelSelector.tsx:102', 'Choosing a model failed', modelLookupNotice('choose', 'This model is unavailable to the current account.'), { chips: ['Retry models'] }),
   R('react', 'CinematicWorldsControls.tsx:507', 'Ultra quality is requested but unsupported', 'warning', 'Ultra quality unavailable', 'This project requests Ultra, but this device does not meet the safe WebGL2 and CPU threshold. Choose Auto to avoid overload.'),
   R('react', 'CinematicWorldsControls.tsx:570', 'Audio mappings use unavailable inputs', 'warning', 'Unavailable Music Intelligence inputs', 'Beat data is not available for this track.', { subject: "Scene “Nebula” · Track “Night Drive” · mappings beat-to-camera", more: ['Only 1 of 3 active audio mappings needs attention.'], sample: true, layout: 'paragraphs' }),
   R('react', 'CinematicWorldsControls.tsx:594', 'A mapping’s audio source is unavailable (no reason recorded)', 'warning', 'Beat unavailable', 'This audio source is unavailable. Choose another source for this mapping.', { subject: "Scene “Nebula” · Mapping beat-to-camera · Track “Night Drive”", sample: true }),
@@ -257,7 +303,8 @@ export const NOTICE_CATALOG: NoticeEntry[] = [
   E('react', 'Cinema2MediaSourcePanel.tsx:100', 'Cinema media is unavailable or unsupported', 'error', 'Media could not be loaded', 'Media is unavailable or unsupported.', { subject: 'Media “Spectrum backdrop.mp4”', sample: true }),
   E('react', 'Cinema2MediaSourcePanel.tsx:109, :112, :120', 'Cinema media failed with an error', 'error', 'Media could not be loaded', 'Backdrop: The media file could not be decoded.', { subject: 'Media “Spectrum backdrop.mp4”', sample: true }),
   E('react', 'Cinema2MediaSourcePanel.tsx:156', 'A Cinema pool action reported a problem', 'warning', 'Pool action', 'That media is already in the pool.', { sample: true }),
-  E('react', 'Cinema2ModelSourcePanel.tsx:128', 'A model has no saved version', 'error', 'Model unavailable', 'Torus has no saved version to use.', { sample: true }),
+  EM('react', 'Cinema2ModelSourcePanel.tsx:132', 'A model has no saved version', modelNotSavedNotice('“Torus”', false)),
+  EM('react', 'Cinema2ModelSourcePanel.tsx:132', 'A model picked while it is being deleted', modelNotSavedNotice('“Torus”', true)),
   E('react', 'Cinema2Stage.tsx:268', 'Saved Cinema media could not be restored', 'warning', 'Saved media not restored', 'The media from your last session could not be reloaded: The file is no longer in your library.', { subject: 'Media “Spectrum backdrop.mp4”', sample: true }),
   E('react', 'HeadlinerTrackerNotices.ts:23', 'Face tracking did not start', 'warning', 'Face tracking unavailable', 'Face tracking could not start. Face-reactive effects will fall back to a simpler look.'),
   E('react', 'HeadlinerTrackerNotices.ts:23', 'Face tracking stopped', 'warning', 'Face tracking stopped', 'Face tracking hit an error while running. Face-reactive effects will fall back to a simpler look.'),
@@ -428,4 +475,25 @@ export const NOTICE_CATALOG: NoticeEntry[] = [
   F('timeline', 'TrackTimelineVisualizer.tsx:857', 'Analysis is complete', 'success', 'Analysis Status', 'Analysis complete. Beat grid, downbeats and sections are available.', { subject: "Track “Night Drive”", sample: true }),
   F('timeline', 'TrackTimelineVisualizer.tsx:857', 'Analysis has a warning', 'warning', 'Analysis Status', 'Analysis finished with warnings. Downbeats are not available for this track.', { subject: "Track “Night Drive”", sample: true }),
   F('timeline', 'TrackTimelineVisualizer.tsx:865', 'Each distinct analysis warning gets its own card', 'warning', 'Analysis warning', 'The track is shorter than 30 seconds, so section detection may be unreliable.', { subject: "Track “Night Drive”", sample: true }),
+  // ── Scene Manager ─────────────────────────────────────────────────────────────────
+  R('scenes', 'PresetManagerView.tsx:155', 'Saved scene details could not be loaded', 'error', sceneLoadProblem.title, sceneLoadProblem.message, { subject: SCENE, details: sceneLoadProblem.details, sample: true }),
+  R('scenes', 'PresetManagerView.tsx:155', 'A change to a scene’s details could not be saved', 'error', sceneSaveProblem.title, sceneSaveProblem.message, { subject: SCENE, details: sceneSaveProblem.details, sample: true }),
+  E('scenes', 'SceneThumbnailCapture.tsx:34', 'Capture pressed before the preview appears', 'error', 'Nothing to capture', 'The preview is not showing yet. Try again once it appears.', { subject: SCENE }),
+  E('scenes', 'SceneThumbnailCapture.tsx:37', 'The preview could not be captured', 'error', 'Capture failed', 'The preview could not be read.', { subject: SCENE, sample: true }),
+  E('scenes', 'SceneThumbnailCapture.tsx:46', 'A new thumbnail could not be stored', 'error', 'Thumbnail not replaced', 'This device could not store the change.', { subject: SCENE }),
+  E('scenes', 'SceneThumbnailCapture.tsx:46', 'The original thumbnail could not be restored', 'error', 'Thumbnail not restored', 'This device could not store the change.', { subject: SCENE }),
+  // ── Cinema note effects and Canvas V2 ─────────────────────────────────────────────
+  R('react', 'Cinema2MelodicRuntimeNotice.tsx:25', 'The notes analysis found no clear notes', 'info', 'Note effects', 'No clear notes were found in this track, so there are no note effects. The rest of the scene works as normal.'),
+  R('react', 'Cinema2MelodicRuntimeNotice.tsx:25', 'Notes are being found', 'info', 'Note effects', 'STAGELESS is finding the notes in this track. The note effects start when it finishes.'),
+  R('react', 'Cinema2MelodicRuntimeNotice.tsx:25', 'Finding the notes failed', 'info', 'Note effects', 'STAGELESS could not find the notes in this track. To try again, open the Track Timeline and press the retry button under Melodic Intelligence.'),
+  R('react', 'Cinema2MelodicRuntimeNotice.tsx:25', 'The loaded file cannot be analyzed', 'info', 'Note effects', 'STAGELESS cannot read the notes in this file. It may be longer than 20 minutes, very large, or a kind of file STAGELESS cannot read.'),
+  R('react', 'Cinema2MelodicRuntimeNotice.tsx:25', 'No music file is loaded', 'info', 'Note effects', 'This scene can move and light up with the notes in your music. Load a music file to turn this on. It does not work with Live Input or demo audio.'),
+  R('react', 'Cinema2MelodicRuntimeNotice.tsx:25', 'Queued and allowed to run during playback', 'info', 'Note effects', 'STAGELESS will find the notes in this track once it finishes other work on it and you are not casting or recording.'),
+  R('react', 'Cinema2MelodicRuntimeNotice.tsx:25', 'Waiting to find the notes', 'info', 'Note effects', 'STAGELESS has not found the notes in this track yet. It does this while the music is paused and you are not casting or recording.'),
+  R('react', 'Cinema2MelodicRuntimeNotice.tsx:25', 'Waiting, with the choice to analyze while playing', 'info', 'Note effects', 'STAGELESS has not found the notes in this track yet. It does this while the music is paused and you are not casting or recording. To let it work while the music plays, press the button on the right. This uses more of your computer\'s power.', { open: 'Analyze while playing' }),
+  R('react', 'CanvasV2Workspace.tsx:192', 'Added to the Media Bank when it is already there', 'warning', 'Canvas V2 media action', '“Night Loop” is already in the Media Bank.', { subject: 'Media “Night Loop”', dismiss: true, sample: true }),
+  R('react', 'CanvasV2Workspace.tsx:192', 'Added to a full Media Bank', 'warning', 'Canvas V2 media action', 'The Media Bank is full (4 items). Nothing was added.', { subject: 'Media “Night Loop”', dismiss: true, sample: true }),
+  R('react', 'CanvasV2Workspace.tsx:192', 'Adding to a pool failed', 'warning', 'Canvas V2 media action', 'The media could not be added to the pool.', { subject: 'Media “Night Loop”', dismiss: true, sample: true }),
+  // ── Admin icons ───────────────────────────────────────────────────────────────────
+  R('admin', 'IconsTab.tsx:79', 'The icon export failed', 'error', 'Icons were not exported', 'The icons could not be exported.', { sample: true }),
 ]

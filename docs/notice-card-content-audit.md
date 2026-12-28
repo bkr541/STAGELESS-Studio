@@ -11,11 +11,19 @@ are viewed in Settings → Developer → Logging.
 
 ## Contract and corrections
 
-Every rendered card must contain a nonblank heading and a supporting text line.
-NoticeCard now checks strings, arrays, fragments and nested DOM text; missing,
-whitespace-only, empty-collection and action-only content receives tone-specific
-supporting copy. Existing content and actions remain visible. Empty headings also
-receive a nonblank title. NotificationDrawer and DrawerNotice use the same guard.
+Every card must say **what happened, to which item, why in plain words, and what
+the person can do**. Technical text (database, network or engine messages) goes
+under Show Details, not in the message.
+
+Producers must pass their own title and message.
+`src/components/vyzualz/shared/noticeProducers.test.ts` fails when a card is
+written without one, and `NoticeCardStudies.test.tsx` fails when a file that posts
+cards is missing from Layout Lab → Notice Cards. There is no filler guidance: a
+message that turns out empty at runtime reads “No details were recorded.”
+
+These tests cannot tell whether a message is clear. The older entries below were
+checked only for having a heading and a supporting line, not for plain wording;
+that review is still to be done.
 
 The reported No cues in document state now explains how to add/import/extract cues.
 All 12 lyric validation codes have explicit recovery guidance (cue text/time/bounds/

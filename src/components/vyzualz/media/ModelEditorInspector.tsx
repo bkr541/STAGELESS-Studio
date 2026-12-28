@@ -18,9 +18,11 @@ import { MODEL_MATERIAL_PRESETS } from '../../../features/models/materials/model
 import { Collapsible, NumberInputRow, PaletteColorRow, SelectRow, SliderRow, TextAreaRow, TextInputRow, ToggleRow } from '../react/ReactControlRows'
 import { IconChipButton } from '../react/controls/IconChipButton'
 import { ConfirmDialog } from '../react/controls/ConfirmDialog'
-import { DrawerNotice } from '../shared/DrawerNotice'
 import { MediaDetailsHeader, TagsCollectionsGroup, type MediaInspectorTab } from './MediaManagerInspector'
 import { AppIcon } from '../../shared/icons/AppIcon'
+import { noticeName } from '../shared/noticeCause'
+import { MediaNoticeCard } from './MediaNoticeCard'
+import { cleanupRefusedNotice, cutoutPreviewStaleNotice, modelFailedNotice, modelNotLoadedNotice, modelTagsNotice, modelWarningNotice, surfaceNotAppliedNotice } from './modelNotices'
 
 function ModelInfoRow({ label, children }: { label: string; children: ReactNode }) {
   return <div className="ttv-track-info-row">
@@ -83,14 +85,14 @@ function ModelTextureRow({ value, defaultLabel, disabled, ariaLabel, originalSwa
 }
 
 function BuiltinModelEditPanel() {
-  const modelSubject = useModelEditorStore(s => noticeObject('Model', s.builtinModel?.name || s.name || s.asset?.name || 'Untitled model', s.asset?.id ?? s.sessionKey))
+  const modelName = useModelEditorStore(s => noticeName(s.builtinModel?.name || s.name || s.asset?.name || 'Untitled model', 'Model', s.asset?.id ?? s.sessionKey))
   const { edit, exporting, saving, error, textureLoading, textureError, editBuiltin, editBuiltinTexture } = useModelEditorStore(useShallow(s => ({
     edit: s.builtinEdit, exporting: s.builtinExporting, saving: s.status === 'saving', error: s.error, editBuiltin: s.editBuiltin,
     textureLoading: s.builtinTextureLoading, textureError: s.builtinTextureError, editBuiltinTexture: s.editBuiltinTexture,
   })))
   const [materialIndex, setMaterialIndex] = useState(0)
   if (!edit) return error
-    ? <DrawerNotice tone="error" title="Model unavailable" subject={modelSubject}>{error}</DrawerNotice>
+    ? <MediaNoticeCard notice={modelNotLoadedNotice(modelName, error)} />
     : <p role="status">Loading model for editing…</p>
 
   const { scale, rotation, materials, twoSided } = edit.values, material = materials[materialIndex]
@@ -126,7 +128,7 @@ function BuiltinModelEditPanel() {
         <ToggleRow label="Geometry relief" value={!!edit.values.relief} disabled={disabled || !!edit.reliefWarning} onChange={relief => editBuiltin({ relief })} description="Moves existing vertices using the material’s height map. Detail depends on mesh density; saved GLBs keep the changed shape." />
       </>}
       {textureLoading && <span className="rv-ctrl-description" role="status">Loading texture…</span>}
-      {textureError && <DrawerNotice tone="error" role="alert" title="Texture unavailable" subject={`${modelSubject} · ${noticeObject('Texture', material?.textureId ? MODEL_TEXTURES[material.textureId] : originalTexture || material?.name, materialIndex)}`}>{textureError}</DrawerNotice>}
+      {textureError && <MediaNoticeCard notice={surfaceNotAppliedNotice(modelName, textureError)} />}
       <PaletteColorRow label="Base color" value={material.color} disabled={disabled} onChange={color => changeMaterial({ color })} />
       <div className="mm-model-field-grid">
       <SliderRow label="Metallic" value={material.metalness} disabled={disabled} onChange={metalness => changeMaterial({ metalness })} />
@@ -161,10 +163,9 @@ function BuiltinModelInspector({ model }: { model: BuiltinModel }) {
         <ModelInfoRow label="Viewport">Drag to orbit, scroll to zoom, or use Fit Model and Reset Camera.</ModelInfoRow>
       </Collapsible>
       {state.builtinOrganizationLoading && <div role="status">Loading tags and collections…</div>}
-      {state.builtinOrganizationError && <DrawerNotice tone="error" role="alert" title="Model organization unavailable" subject={noticeObject('Model', model.name, model.id)}>
-        {state.builtinOrganizationError}
+      {state.builtinOrganizationError && <MediaNoticeCard notice={modelTagsNotice(noticeName(model.name, 'Model', model.id), state.builtinOrganizationError, !state.savedMetadata)}>
         {!state.savedMetadata && <IconChipButton onClick={() => { void state.loadBuiltinOrganization() }}>Retry tags and collections</IconChipButton>}
-      </DrawerNotice>}
+      </MediaNoticeCard>}
     </div>}
     {tab === 'edit' && <div className="mmi-body mm-model-inspector"><BuiltinModelEditPanel key={state.sessionKey} /></div>}
   </>
@@ -177,7 +178,7 @@ export function ModelEditorInspector(props: { onSelectSource?: () => void }) {
 
 /** Decode replacements offscreen; never revoke the visible URL until its replacement is ready. */
 function ModelSourcePreview({ blob }: { blob: Blob | null }) {
-  const modelSubject = useModelEditorStore(s => noticeObject('Model', s.name || s.asset?.name || 'Untitled model', s.asset?.id ?? s.sessionKey))
+  const modelName = useModelEditorStore(s => noticeName(s.name || s.asset?.name || 'Untitled model', 'Model', s.asset?.id ?? s.sessionKey))
   const [url, setUrl] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -193,7 +194,7 @@ function ModelSourcePreview({ blob }: { blob: Blob | null }) {
   useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
   return <>
     <div className="mm-model-source-preview">{url && <img src={url} alt="Foreground and cutout preview" />}</div>
-    {failed && <DrawerNotice tone="warning" title="Preview unavailable" subject={modelSubject}>Could not display the latest foreground preview.</DrawerNotice>}
+    {failed && <MediaNoticeCard role="status" notice={cutoutPreviewStaleNotice(modelName)} />}
   </>
 }
 
@@ -340,14 +341,20 @@ function EditableModelInspector({ onSelectSource }: { onSelectSource?: () => voi
         </Collapsible>
       </>}
       {(s.status === 'loading-source' || s.status === 'loading-model' || s.status === 'generating' || busy) && <div role="status">{s.progress ?? s.generationStage ?? (s.generationPending ? 'Updating 3D geometry…' : 'Loading model source…')} {s.status !== 'loading-model' && <IconChipButton disabled={s.status === 'deleting'} onClick={s.cancel}>Cancel operation</IconChipButton>}</div>}
-      {s.cleanupNotice && <DrawerNotice tone="warning" title="Geometry cleanup" subject={noticeObject('Model', s.name || s.asset?.name || 'Untitled model', s.asset?.id ?? s.sessionKey)}>{s.cleanupNotice}</DrawerNotice>}
-      {s.error && <DrawerNotice tone="error" role="alert" title="Model operation failed" subject={noticeObject('Model', s.name || s.asset?.name || 'Untitled model', s.asset?.id ?? s.sessionKey)}>{s.error}
+      {s.cleanupNotice && <MediaNoticeCard role="status" notice={cleanupRefusedNotice(s.cleanupNotice)} />}
+      {s.error && <MediaNoticeCard
+        notice={modelFailedNotice(s.error, {
+          deleting: s.asset?.status === 'deletion_pending', saving: s.saveFailure || !!s.saveTarget,
+          generating: !!s.generationErrorCode || (s.status === 'error' && !!s.source), loading: s.status === 'error' && !s.model,
+        })}
+        subject={noticeObject('Model', s.name || s.asset?.name || 'Untitled model', s.asset?.id ?? s.sessionKey)}
+      >
         {s.generationErrorCode && <p>{modelGenerationRecovery(s.generationErrorCode, s.recipe, s.error).text}</p>}
         {(s.saveTarget || s.saveFailure) && <IconChipButton onClick={() => { void s.save() }}>Retry Save</IconChipButton>}
         {!s.saveTarget && !s.saveFailure && s.source && <IconChipButton onClick={() => { void s.retryGeneration() }}>{s.model ? 'Retry geometry update' : 'Retry generation'}</IconChipButton>}
         {!s.source && !s.asset && <IconChipButton onClick={() => { void s.retrySource() }}>Retry source</IconChipButton>}
-      </DrawerNotice>}
-      {[...new Set(s.warnings)].map(warning => <DrawerNotice key={warning} tone="warning" title={/^Bevel/.test(warning) ? 'Bevel adjustment' : 'Model source'} subject={noticeObject('Model', s.name || s.asset?.name || 'Untitled model', s.asset?.id ?? s.sessionKey)}>{warning}</DrawerNotice>)}
+      </MediaNoticeCard>}
+      {[...new Set(s.warnings)].map(warning => <MediaNoticeCard key={warning} role="status" notice={modelWarningNotice(warning)} subject={noticeObject('Model', s.name || s.asset?.name || 'Untitled model', s.asset?.id ?? s.sessionKey)} />)}
     </div>
     {(pendingVersion !== null || revertOpen) && <ConfirmDialog title="Discard model edits?" message="Reloading a saved version replaces your current edits." confirmLabel="Discard and Reload" onCancel={() => { setPendingVersion(null); setRevertOpen(false) }} onConfirm={() => { if (pendingVersion !== null && s.asset) s.load(s.asset, pendingVersion); else if (s.error) void s.reloadLatest(); else s.revert(); setPendingVersion(null); setRevertOpen(false) }} />}
   </>

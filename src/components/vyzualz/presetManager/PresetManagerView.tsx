@@ -47,6 +47,8 @@ import { useCinema2WorkspaceRestoreState } from '../react/useCinema2WorkspaceRes
 import { Collapsible, TextInputRow } from '../react/ReactControlRows'
 import { DrawerNotice } from '../shared/DrawerNotice'
 import { InfoRow } from '../react/controls/InfoRow'
+import { NoticeDetailList } from '../react/controls/NoticeCard'
+import { describeSceneDetailsProblem } from '../../../features/presetOrganization/presetOrganizationNotice'
 import { IconChipButton } from '../react/controls/IconChipButton'
 import { isPixGridDeckGeneratedPreset } from '../react/pixGrid/PixGridDeckPreset'
 import { usePixGridDeckBuilder } from '../react/pixGrid/usePixGridDeckBuilder'
@@ -140,6 +142,7 @@ function PresetInfoPanel({ preset, onEditDeck }: {
   const updateOrganization = (next: typeof organization) => saveOrganization(preset.id, next, preset.name)
   const organizationReady = usePresetOrganizationStore(state => state.status === 'ready')
   const organizationError = usePresetOrganizationStore(state => state.error)
+  const organizationProblem = organizationError && describeSceneDetailsProblem(organizationError)
   const loadCollections = useMediaStore(state => state.loadCollections)
 
   // Selecting another scene tries a failed load again.
@@ -148,11 +151,10 @@ function PresetInfoPanel({ preset, onEditDeck }: {
 
   return (
     <div className="rv-workspace-panel pmv-info-panel" aria-label={`${preset.name} scene information`}>
-      {organizationError && (
-        <DrawerNotice tone="error" role="alert" subject={organizationError.sceneName ?? preset.name}
-          title={organizationError.action === 'load' ? 'Scene details could not be loaded' : 'Scene details were not saved'}>
-          {organizationError.reason}
-          {organizationError.action === 'load' && <div>Display name, tags and collections are locked until they load.</div>}
+      {organizationProblem && (
+        <DrawerNotice tone="error" role="alert" subject={organizationError?.sceneName ?? preset.name} title={organizationProblem.title}
+          details={<NoticeDetailList groups={organizationProblem.details} />}>
+          {organizationProblem.message}
         </DrawerNotice>
       )}
       <div className="rv-workspace-panel-body">

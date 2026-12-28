@@ -178,7 +178,7 @@ describe('the model Source panel', () => {
 
   it.each(['SLICES_OPEN', 'SHATTER_LIMIT', 'HOLOGRAM_EDGES', 'VOXEL_SHELL'])('presents %s as an effect limitation without claiming the model failed to load', async code => {
     await render(`user-model:${MODEL_ID}:1`, [{ code: `CINEMA2_USER_MODEL_${code}`, message: 'The model remains visible with a bounded effect.' }])
-    expect(drawerText()).toContain('Model effect preparation'); expect(container.querySelector('[data-cinema2-model-source]')?.textContent).not.toContain('The model remains visible with a bounded effect.'); expect(text()).not.toContain('The model could not be shown')
+    expect(drawerText()).toContain('One effect is limited for this model'); expect(container.querySelector('[data-cinema2-model-source]')?.textContent).not.toContain('The model remains visible with a bounded effect.'); expect(text()).not.toContain('The model could not be shown')
     expect(mocks.selectProps.activeId).toBe(MODEL_ID)
   })
 

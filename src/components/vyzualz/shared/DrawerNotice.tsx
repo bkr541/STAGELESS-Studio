@@ -8,7 +8,7 @@ const stop = (event: SyntheticEvent) => event.stopPropagation()
 /** One actual error per card, both inline and in a page's Notifications drawer.
  * Keep structured errors separate rather than joining or truncating messages. */
 export function ErrorNoticeCards({ errors }: {
-  errors: readonly { id: string; message: string; detail?: ReactNode; onOpen?: () => void; openLabel?: string }[]
+  errors: readonly { id: string; message: string; detail: ReactNode; onOpen?: () => void; openLabel?: string }[]
 }) {
   return <>{errors.map(error => (
     <DrawerNotice key={error.id} tone="error" role="alert" title={error.message} ariaLabel={`Error: ${error.message}`} onOpen={error.onOpen} openLabel={error.openLabel}>

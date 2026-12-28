@@ -269,6 +269,6 @@ describe('Media Manager stage with the edit session', () => {
     await act(async () => { lastProps(mocks.preview).onFault('Live edit preview needs GPU (WebGL2) rendering') })
     expect(container!.querySelector('[data-testid="edit-canvas"]')).toBeNull()
     expect(container!.querySelector('img.mms-source--hidden')).toBeNull()
-    expect(container!.textContent).toContain('Live preview unavailable')
+    expect(container!.textContent).toContain('The live preview stopped')
   })
 })

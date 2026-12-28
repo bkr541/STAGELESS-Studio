@@ -5,8 +5,9 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { SURFACE_BLOCK_FRAMING, buildSurfaceBlock } from '../../../features/models/materials/surfaceBlock'
 import { registerModelViewport, setModelCameraAtReset } from '../../../features/models/state/modelViewportBridge'
 import { IconChipButton } from '../react/controls/IconChipButton'
-import { DrawerNotice } from '../shared/DrawerNotice'
 import type { SurfaceSelection } from './ModelSurfaceLibrary'
+import { MediaNoticeCard } from './MediaNoticeCard'
+import { viewportNotice } from './modelNotices'
 
 /** The Media Preview for a material or surface texture: the rounded block, orbited the same way as a 3D model (same lights, backdrop and camera). */
 export function ModelSurfaceStage({ selection }: { selection: SurfaceSelection }) {
@@ -67,6 +68,6 @@ export function ModelSurfaceStage({ selection }: { selection: SurfaceSelection }
   }, [selection, epoch])
   return <section className="mm-model-stage" aria-label="Surface preview">
     <div className="mm-model-canvas" ref={root} />
-    {error && <DrawerNotice tone="error" role="alert" title="Surface preview unavailable">{error} <IconChipButton onClick={() => setEpoch(value => value + 1)}>Retry viewport</IconChipButton></DrawerNotice>}
+    {error && <MediaNoticeCard notice={viewportNotice(error)}><IconChipButton onClick={() => setEpoch(value => value + 1)}>Retry viewport</IconChipButton></MediaNoticeCard>}
   </section>
 }

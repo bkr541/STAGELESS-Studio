@@ -16,6 +16,9 @@ import {
 import { mediaEditUnsupportedReason } from '../../../features/media/edit/mediaEditRender'
 import { selectMediaEditDirty, useMediaEditStore } from '../../../stores/mediaEditStore'
 import type { UploadedMedia } from '../../../stores/mediaStore'
+import { noticeName } from '../shared/noticeCause'
+import { MediaNoticeCard } from './MediaNoticeCard'
+import { EDIT_UNSUPPORTED_TITLE, editFailedNotice } from './mediaNotices'
 
 interface SliderSpec {
   key: MediaEditSliderKey
@@ -43,12 +46,13 @@ export function MediaEditPanel({ media }: { media: UploadedMedia }) {
   const busy = useMediaEditStore(state => state.busy)
   const progress = useMediaEditStore(state => state.progress)
   const error = useMediaEditStore(state => state.error)
+  const errorFromBackgroundRemoval = useMediaEditStore(state => state.errorFromBackgroundRemoval)
 
   const unsupported = mediaEditUnsupportedReason(media)
   if (unsupported) {
     return (
       <div className="mmi-body">
-        <DrawerNotice tone="warning" role="status" title="Editing unavailable" subject={noticeObject('Media', media.title || media.name, media.id)}>{unsupported}</DrawerNotice>
+        <DrawerNotice tone="warning" role="status" title={EDIT_UNSUPPORTED_TITLE} subject={noticeObject('Media', media.title || media.name, media.id)}>{unsupported}</DrawerNotice>
       </div>
     )
   }
@@ -222,7 +226,7 @@ export function MediaEditPanel({ media }: { media: UploadedMedia }) {
       </Collapsible>
 
 
-      {error && <DrawerNotice tone="error" role="alert" title="Edit failed" subject={noticeObject('Media', media.title || media.name, media.id)}>{error}</DrawerNotice>}
+      {error && <MediaNoticeCard notice={editFailedNotice(noticeName(media.title || media.name, 'Media', media.id), error, errorFromBackgroundRemoval)} />}
       {progressLabel && <div className="mmi-edit-progress" role="status" aria-live="polite">{progressLabel}</div>}
 
     </div>

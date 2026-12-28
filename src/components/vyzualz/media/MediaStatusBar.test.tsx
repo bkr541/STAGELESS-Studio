@@ -57,7 +57,8 @@ describe('MediaStatusBar mutation recovery', () => {
 
     act(() => root.render(<MediaStatusBar />))
 
-    expect(container.textContent).toContain('Media edit: Changed in another session.')
+    expect(container.textContent).toContain('Media db-media-1 was changed somewhere else')
+    expect(container.textContent).toContain('Press Reapply to save your change again.')
     const button = Array.from(container.querySelectorAll('button')).find(item => item.textContent === 'Reapply')
     act(() => button?.click())
     expect(mocks.mediaState.reapplyMediaMutation).toHaveBeenCalledWith('db-media-1', 'edit')
@@ -82,8 +83,8 @@ describe('MediaStatusBar mutation recovery', () => {
     }
     mocks.mediaState.retryUploadCleanup = vi.fn()
     act(() => root.render(<MediaStatusBar />))
-    expect(container.textContent).toContain('Interrupted upload needs cleanup')
-    expect(container.textContent).toContain('Cleaning up “Night Drive”…')
+    expect(container.textContent).toContain('Cleaning up an upload')
+    expect(container.textContent).toContain('Removing what “Night Drive” left in storage…')
     const button = container.querySelector<HTMLButtonElement>('.dv-notice-action button.dv-icon-chip')!
     expect(button.textContent).toBe('Retrying…')
     expect(button.disabled).toBe(true)
@@ -99,7 +100,10 @@ describe('MediaStatusBar mutation recovery', () => {
 
     act(() => root.render(<MediaStatusBar />))
 
-    expect(container.textContent).toContain('Collection order: Foreign item.')
+    expect(container.textContent).toContain('The new collection order was not saved')
+    expect(container.textContent).toContain('STAGELESS does not recognize this error.')
+    act(() => container.querySelector<HTMLButtonElement>('.dv-notice-details-toggle')!.click())
+    expect(container.querySelector('.dv-notice-details')?.textContent).toContain('Foreign item.')
     const button = Array.from(container.querySelectorAll('button')).find(item => item.textContent === 'Retry')
     act(() => button?.click())
     expect(mocks.mediaState.retryCollectionReorder).toHaveBeenCalledWith('collection-1')
@@ -109,14 +113,17 @@ describe('MediaStatusBar mutation recovery', () => {
 describe('describeUploadCleanup', () => {
   const base = { jobId: 'j', operationId: 'o', status: 'pending' as const, message: 'Upload has not been finalized.', completedPaths: [], updatedAt: 1, createdAt: Date.UTC(2026, 10, 23, 12) }
   it('names the media, or else the start date and file type', () => {
-    expect(describeUploadCleanup({ ...base, displayName: 'Night Drive', storagePaths: [] }).body)
-      .toBe('“Night Drive” didn\'t finish uploading. Retry cleanup removes anything it left in storage.')
-    const unnamed = describeUploadCleanup({ ...base, displayName: null, storagePaths: ['u/uploads/o/original.mp4', 'u/uploads/o/thumbnail.jpg'] }).body
-    expect(unnamed).toMatch(/^An upload started .*2026 \(MP4 file\) didn't finish uploading\./)
+    expect(describeUploadCleanup({ ...base, displayName: 'Night Drive', storagePaths: [] }).message)
+      .toBe('“Night Drive” is not in your library. Press Retry cleanup to remove the partial file, then upload it again.')
+    const unnamed = describeUploadCleanup({ ...base, displayName: null, storagePaths: ['u/uploads/o/original.mp4', 'u/uploads/o/thumbnail.jpg'] }).message
+    expect(unnamed).toMatch(/^The upload started .*2026 \(MP4 file\) is not in your library\./)
   })
   it('reports a failed cleanup as an error with its reason', () => {
-    expect(describeUploadCleanup({ ...base, status: 'failed', message: 'Storage is offline.', displayName: 'Night Drive', storagePaths: [] }))
-      .toEqual({ tone: 'error', body: '“Night Drive” could not be cleaned up: Storage is offline.' })
+    expect(describeUploadCleanup({ ...base, status: 'failed', message: 'Network error — check connection', displayName: 'Night Drive', storagePaths: [] }))
+      .toEqual({
+        tone: 'error', title: 'An upload could not be cleaned up', reported: 'Network error — check connection',
+        message: '“Night Drive” is not in your library, and its partial file is still in storage. STAGELESS could not reach the server. Check your internet connection. Press Retry cleanup.',
+      })
   })
 })
 
@@ -124,8 +131,8 @@ it('names the failed media edit and keeps its saved ID when the item is gone', (
   mocks.mediaState.items = [{ id: 'media-1', title: 'Stage Logo', name: 'logo.png' }]
   mocks.mediaState.mutationStates = { edit: { itemId: 'media-1', operation: 'edit', status: 'failed', message: 'Offline.', attempted: {}, updatedAt: 1 } }
   act(() => root.render(<MediaStatusBar />))
-  expect(container.querySelector('.dv-notice-body')?.textContent).toContain('Media “Stage Logo”:')
+  expect(container.querySelector('.dv-notice-body')?.textContent).toContain('The change to “Stage Logo” was not saved.')
   mocks.mediaState.items = []
   act(() => root.render(<MediaStatusBar />))
-  expect(container.querySelector('.dv-notice-body')?.textContent).toContain('Media media-1:')
+  expect(container.querySelector('.dv-notice-body')?.textContent).toContain('The change to Media media-1 was not saved.')
 })

@@ -6,6 +6,7 @@ import { useNotificationStore, usePageNotificationEntries, usePageNotificationEv
 import type { AppPageId } from '../../../stores/pageActivityStore'
 import './notificationDrawer.css'
 import { NOTIFICATION_BELL_BODY, NOTIFICATION_BELL_CLASP } from './notificationBellArt'
+import { reportedDetails } from './noticeCause'
 
 export function NotificationBellIcon() {
   // Inherits the control color so the strokes remain visible in dark themes. 1.26 on 24 units is the shared 3.35 on 64.
@@ -123,6 +124,7 @@ export function NotificationDrawer({ cards = [], page, onClose, scope = 'contain
                 role={event.tone === 'error' ? 'alert' : 'status'}
                 title={event.title}
                 onDismiss={() => dismissEvent(page as AppPageId, event.id)}
+                details={reportedDetails(event.reported)}
               >
                 {event.message}
               </NoticeCard>

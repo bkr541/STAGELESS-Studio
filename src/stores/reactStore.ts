@@ -2113,6 +2113,8 @@ export interface ReactStoreState {
   removeOscillatorFontAsset: (id: string) => Promise<void>
   fontRemovePending: string | null
   fontRemoveError: string | null
+  /** Why the last font detail save failed. */
+  fontMetadataError: string | null
   clearOscillatorFontAssets: () => void
   /**
    * Uploads a font to the Font Library. `details` optionally names it and files it under tags and
@@ -5605,6 +5607,7 @@ export const useReactStore = create<ReactStoreState>()(
       oscillatorFontAssets: [],
       fontRemovePending:  null,
       fontRemoveError:    null,
+      fontMetadataError:  null,
       fontUploadPending: false,
       fontUploadError:   null,
       fontsLoadState:    'idle',
@@ -9012,6 +9015,7 @@ export const useReactStore = create<ReactStoreState>()(
           collectionIds: Array.from(new Set(patch.collectionIds)),
         }
         const { error } = await updateFontAssetMetadata(id, nextPatch)
+        set({ fontMetadataError: error ?? null })
         if (error) return false
         set(state => ({
           oscillatorFontAssets: state.oscillatorFontAssets.map(asset =>

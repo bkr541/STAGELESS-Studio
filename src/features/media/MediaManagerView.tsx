@@ -35,6 +35,8 @@ import { ConfirmDialog } from '../../components/vyzualz/react/controls/ConfirmDi
 import { ModelCreateInspector } from '../../components/vyzualz/media/ModelCreateInspector'
 import type { OscillatorFontAsset } from '../../components/vyzualz/react/ReactTypes'
 import type { SurfaceSelection } from '../../components/vyzualz/media/ModelSurfaceLibrary'
+import { noticeName } from '../../components/vyzualz/shared/noticeCause'
+import { notCopiedNotice } from '../../components/vyzualz/media/mediaNotices'
 
 const ModelEditorStage = lazy(() => import('../../components/vyzualz/media/ModelEditorStage').then(module => ({ default: module.ModelEditorStage })))
 
@@ -129,7 +131,10 @@ export function MediaManagerView({ onOpenLyricManager }: MediaManagerViewProps) 
     const label = media.title?.trim() || media.name
     void copyMediaToClipboard(media)
       .then(() => notify('media-manager', { tone: 'success', title: 'Copied', message: `${noticeObject('Media', label, media.id)} was copied to the clipboard.` }))
-      .catch(reason => notify('media-manager', { tone: 'warning', title: 'Not copied', message: `${noticeObject('Media', label, media.id)} was not copied. ${reason instanceof Error ? reason.message : 'That did not work.'}` }))
+      .catch(reason => {
+        const notice = notCopiedNotice(noticeName(label, 'Media', media.id), reason instanceof Error ? reason.message : null)
+        notify('media-manager', { tone: notice.tone, title: notice.title, message: notice.message, reported: notice.reported ?? undefined })
+      })
       .finally(() => setCopying(false))
   }
   const createFromImage = (media: UploadedMedia) => requestTransition(() => {

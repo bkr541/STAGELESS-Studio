@@ -59,7 +59,7 @@ describe('DrawerNotice', () => {
   })
 
   it('registers one actionable card per actual error and removes resolved errors', async () => {
-    const errors = [{ id: 'timing', message: 'Cue 1 ends before it starts.' }, { id: 'text', message: 'Cue 2 has no text.' }]
+    const errors = [{ id: 'timing', message: 'Cue 1 ends before it starts.', detail: 'Move the end time later.' }, { id: 'text', message: 'Cue 2 has no text.', detail: 'Add text or delete the cue.' }]
     const render = (items: typeof errors) => root.render(<Page page="lyric-manager"><ErrorNoticeCards errors={items} /></Page>)
     await act(async () => render(errors))
     expect(bell().getAttribute('aria-label')).toBe('Notifications (2)')

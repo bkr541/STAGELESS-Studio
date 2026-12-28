@@ -1,4 +1,3 @@
-import { noticeObject } from '../../../lib/noticeIdentity'
 import { useEffect, useRef, useState } from 'react'
 import { AxesHelper, Box3, Color, DirectionalLight, GridHelper, Group, HemisphereLight, LineSegments, Mesh, MeshBasicMaterial, Raycaster, Vector2, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, Vector3, WebGLRenderer } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -6,11 +5,13 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { registerModelViewport, setModelCameraAtReset } from '../../../features/models/state/modelViewportBridge'
 import { selectBuiltinModelEdited, selectBuiltinModelNeedsExport, selectModelCanCleanup, useModelEditorStore } from '../../../features/models/state/modelEditorStore'
 import { IconChipButton } from '../react/controls/IconChipButton'
-import { DrawerNotice } from '../shared/DrawerNotice'
 import { ModelGenerationGuide } from './ModelGenerationGuide'
 import { AppIcon } from '../../shared/icons/AppIcon'
+import { noticeName } from '../shared/noticeCause'
+import { MediaNoticeCard } from './MediaNoticeCard'
+import { downloadNotStartedNotice, viewportNotice } from './modelNotices'
 export function ModelEditorStage() {
-  const modelSubject = useModelEditorStore(s => noticeObject('Model', s.builtinModel?.name || s.name || s.asset?.name || 'Untitled model', s.asset?.id ?? s.sessionKey))
+  const modelName = useModelEditorStore(s => noticeName(s.builtinModel?.name || s.name || s.asset?.name || 'Untitled model', 'Model', s.asset?.id ?? s.sessionKey))
   const hasModel = useModelEditorStore(s => !!s.model?.group), status = useModelEditorStore(s => s.status)
   const sessionKey = useModelEditorStore(s => s.sessionKey)
   const exportError = useModelEditorStore(s => s.builtinExportError)
@@ -235,8 +236,8 @@ export function ModelEditorStage() {
     {hasModel && status === 'generating' && <div className="mm-model-generation-overlay"><ModelGenerationGuide overlay /></div>}
     <div className="sr-only" role="status">{exportStatus}</div>
     {(error || exportError) && <>
-      {error && <DrawerNotice tone="error" role="alert" title="3D viewport unavailable">{error} <IconChipButton onClick={() => setEpoch(value => value + 1)}>Retry viewport</IconChipButton></DrawerNotice>}
-      {exportError && <DrawerNotice tone="error" role="alert" title="GLB download failed" subject={modelSubject}>{exportError}</DrawerNotice>}
+      {error && <MediaNoticeCard notice={viewportNotice(error)}><IconChipButton onClick={() => setEpoch(value => value + 1)}>Retry viewport</IconChipButton></MediaNoticeCard>}
+      {exportError && <MediaNoticeCard notice={downloadNotStartedNotice(modelName, exportError)} />}
     </>}
   </section>
 }

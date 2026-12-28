@@ -77,12 +77,10 @@ function quietNoticeAction(node: ReactNode): ReactNode {
   return cloneElement(node, { tone: 'default', className: className || undefined })
 }
 
-const FALLBACK_COPY: Record<NoticeCardTone, { title: string; body: string }> = {
-  info: { title: 'Status update', body: 'Review the related workspace for details about this status.' },
-  success: { title: 'Action completed', body: 'The requested action completed successfully.' },
-  warning: { title: 'Review required', body: 'Review the related settings before continuing with this action.' },
-  error: { title: 'Action needs attention', body: 'Review the related workspace and resolve this issue before trying again.' },
-}
+// A producer must pass its own title and message (shared/noticeProducers.test.ts). If one still turns out empty at
+// runtime, the card says exactly that and does not invent advice.
+const MISSING_TITLE: Record<NoticeCardTone, string> = { info: 'Notice', success: 'Done', warning: 'Warning', error: 'Error' }
+const MISSING_BODY = 'No details were recorded.'
 
 function NoticeCardIcon() {
   return <AppIcon kind="info" />
@@ -118,12 +116,12 @@ export function NoticeCard({
   const [detailsOpen, setDetailsOpen] = useState(false)
   const detailsId = useId()
   const { rest, actions } = extractNoticeActions(children)
-  const body = <div className="dv-notice-body">{subject?.trim() && <span className="dv-notice-subject">{subject.trim()}: </span>}{!hasNoticeText(rest) && <>{FALLBACK_COPY[tone].body}{' '}</>}{rest}</div>
+  const body = <div className="dv-notice-body">{subject?.trim() && <span className="dv-notice-subject">{subject.trim()}: </span>}{!hasNoticeText(rest) && <>{MISSING_BODY}{' '}</>}{rest}</div>
   return (
     <div className={`dv-notice${className ? ` ${className}` : ''}`} data-tone={tone} role={role} aria-label={ariaLabel}>
       <div className="dv-notice-hdr">
         <span className="dv-notice-icon"><NoticeCardIcon /></span>
-        <strong className="dv-notice-title">{hasNoticeText(title) ? title : FALLBACK_COPY[tone].title}</strong>
+        <strong className="dv-notice-title">{hasNoticeText(title) ? title : MISSING_TITLE[tone]}</strong>
       </div>
       {body}
       {details && detailsOpen && <div id={detailsId} className="dv-notice-details">{details}</div>}

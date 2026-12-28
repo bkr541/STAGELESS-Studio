@@ -14,6 +14,8 @@ import { LibrarySearchRow } from './controls/LibrarySearchRow'
 import { LibraryViewToggle, type LibraryView } from './controls/LibraryViewToggle'
 import { monumentLines } from '../cinema2/modules/monument/MonumentGeometry'
 import type { Cinema2UserModelSlotSnapshot } from '../cinema2/model/Cinema2UserModelSlot'
+import { noticeName } from '../shared/noticeCause'
+import { modelNotSavedNotice } from '../media/modelNotices'
 
 
 /** The preset parameter that holds the pinned model, when the preset has a model slot (its scene module declares `config.userModel`). */
@@ -125,7 +127,11 @@ export function Cinema2ModelSourcePanel({ runtime, parameterId }: { runtime: Cin
     else state.setPersistentValue(parameterId, next)
   }
   const pin = (asset: ModelAsset) => {
-    if (asset.status !== 'ready' || asset.currentVersion < 1) { notify('react', { tone: 'error', title: 'Model unavailable', message: `${asset.name} has no saved version to use.` }); return }
+    if (asset.status !== 'ready' || asset.currentVersion < 1) {
+      const problem = modelNotSavedNotice(noticeName(asset.name, 'Model', asset.id), asset.status === 'deletion_pending')
+      notify('react', { tone: problem.tone, title: problem.title, message: problem.message })
+      return
+    }
     writeBinding(serializeUserModelBinding({ kind: 'user-model', modelAssetId: asset.id, version: asset.currentVersion }), 'model')
   }
   const currentPinned = pinned?.lookupKey === lookupKey && pinned.asset.id === pinnedId && pinned.version === pinnedVersion ? pinned : null
