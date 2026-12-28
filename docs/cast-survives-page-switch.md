@@ -40,7 +40,7 @@ What it needs:
 - the output window runs the Cinema 2.0 runtime (and each other engine that can be cast) on its own canvas;
 - the audio analysis (the analyser data every preset reads) delivered to it from the main window continuously, or analysis run in the output window from a shared audio tap;
 - the active preset, its parameters and the transport state mirrored to it, and every change forwarded (preset switches, parameter edits, automation);
-- a decision for engines that need main-window-only resources (camera for Headliner, MIDI/DMX hardware for Laser DMX, media/text scenes);
+- a decision for engines that need main-window-only resources (camera for Headliner, media/text scenes);
 - a fallback to today's stream for engines that cannot render in the output window.
 
 This is a project of its own; do not start it as part of a bug fix. Option 1 should hold until then.

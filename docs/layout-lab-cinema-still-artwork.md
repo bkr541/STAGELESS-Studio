@@ -1,13 +1,12 @@
 # Cinema Still artwork
 
-The PNG backgrounds below were generated with the built-in OpenAI ImageGen tool for the Layout Lab Cinema Still engine mockups. They are original visual-study assets, not preset screenshots or claims about rendered engine output. The full generated PNGs are preserved unchanged in `public/layout-lab/`; Headliner and PixGrid use their existing artwork. No existing image is removed or overwritten. The Cinema Still row consumes all four files. AUTH uses these compositions as visual references for fully procedural Cinema 2.0, CANVAS and HEADLINER animations; it does not load or overlay the PNGs. No additional image assets or production authentication changes are introduced.
+The PNG backgrounds below were generated with the built-in OpenAI ImageGen tool for the Layout Lab Cinema Still engine mockups. They are original visual-study assets, not preset screenshots or claims about rendered engine output. The full generated PNGs are preserved unchanged in `public/layout-lab/`; Headliner and PixGrid use their existing artwork. No existing image is removed or overwritten. The Cinema Still row consumes all three files. AUTH uses these compositions as visual references for fully procedural Cinema 2.0, CANVAS and HEADLINER animations; it does not load or overlay the PNGs. No additional image assets or production authentication changes are introduced.
 
 | Engine | Final asset |
 | --- | --- |
 | Cinema 2.0 | `public/layout-lab/cinema-still-cinema2.png` |
 | Sound Drawing XY | `public/layout-lab/cinema-still-xyScope.png` |
 | CANVAS | `public/layout-lab/cinema-still-canvas.png` |
-| LaserDMX | `public/layout-lab/cinema-still-laserDmx.png` |
 | HEADLINER | `public/layout-lab/headliner.png` (original supplied image) |
 
 HEADLINER uses the original supplied artwork unchanged. In Cinema Still only, right-aligned `object-fit: contain` preserves the full DJ and decks, an SVG gamma exposure filter lifts the existing dark pixels without changing shapes or inventing details, and a lighter right-side overlay keeps the image visible. Other studies retain their previous presentation.
@@ -27,10 +26,6 @@ Macro cinematic photograph of an analog XY oscilloscope, luminous violet and lav
 ### CANVAS
 
 Premium cinematic artwork of layered floating media planes and folded frosted-glass sheets, coral and blush photographic textures flowing through liquid-chrome refractions, delicate teal shadows, sculptural depth, warm gallery lighting against deep black. Composition concentrated on the right, left 40% near-black negative space for a title, focal detail centered vertically. --ar 4:1 --no text, lettering, logos, watermarks, interface
-
-### LaserDMX
-
-Cinematic photograph of a sophisticated concert lighting rig, sharp magenta laser fans and cyan beam accents from distinct black stage fixtures, layered geometric light tunnels in restrained volumetric haze, vivid saturated light against deep darkness, realistic optics and fixture origins. Activity on the right, left 40% near-black negative space for a title. --ar 4:1 --no text, lettering, logos, watermarks, crowds
 
 ### PixGrid
 
@@ -53,8 +48,3 @@ Use case: stylized-concept. Asset type: original background artwork for a STAGEL
 ### canvas
 
 Use case: stylized-concept. Asset type: original background artwork for a STAGELESS engine selector card in the Layout Lab CINEMA STILL mockup. Make a wide landscape 3:2 image that will be cropped to a very wide 4:1 banner. Put the recognizable subject in the RIGHT half, with the important detail in the CENTRAL HORIZONTAL THIRD vertically so a shallow crop keeps it. LEFT 40 percent must be near-black clean negative space for white UI text added later. Match a premium dark cinematic editorial series: the existing companion cards use a cyan-rim-lit DJ silhouette on black and a macro amber LED matrix on black, with restrained luminous highlights, rich physical texture and no UI decoration. Create the image itself, not a screenshot or interface. No words, letters, logos, watermarks, buttons, grids of cards, captions, or borders. Subject: a gallery-like composition of layered translucent image planes and folded frosted-glass sheets suspended in darkness on the right, with flowing liquid-chrome refraction and abstract warm coral / blush / pearl imagery passing across the planes, hints of teal shadow. Represents an expressive media-compositing engine, combining real image texture, depth and fluid motion into a polished art installation. Central horizontal focal area, sculptural and tangible, sophisticated warm lighting. Not a humanoid icon or software UI. Left side very dark clean space.
-
-### laserDmx
-
-Use case: stylized-concept. Asset type: original background artwork for a STAGELESS engine selector card in the Layout Lab CINEMA STILL mockup. Make a wide landscape 3:2 image that will be cropped to a very wide 4:1 banner. Put the recognizable subject in the RIGHT half, with the important detail in the CENTRAL HORIZONTAL THIRD vertically so a shallow crop keeps it. LEFT 40 percent must be near-black clean negative space for white UI text added later. Match a premium dark cinematic editorial series: the existing companion cards use a cyan-rim-lit DJ silhouette on black and a macro amber LED matrix on black, with restrained luminous highlights, rich physical texture and no UI decoration. Create the image itself, not a screenshot or interface. No words, letters, logos, watermarks, buttons, grids of cards, captions, or borders. Subject: a believable concert lighting installation with real black stage fixtures along the lower-right central band projecting elegant fuchsia, magenta and a few cyan laser fans into deep smoky darkness. Distinct narrow rays from localized fixture origins form a dramatic layered tunnel / geometric fan composition on the right. Vivid but controlled saturated beams, photographic volumetric haze, cinematic depth, no crowds or performers. Fixture and beam focal details remain readable in a central horizontal banner crop. Avoid flat schematic lines, node diagrams, text and logos.
-

@@ -109,7 +109,7 @@ const entries: IconEntry[] = [
   ...(Object.keys(MEDIA_TYPE_LETTERS) as MediaTypeCode[]).map(code => entry('Media Type', code, MEDIA_NAMES[code], `${SHARED}/mediaTypeGlyphs.ts`, () => <MediaTypeIcon code={code} size={32} />)),
   file('Media Type', 'transparent-background', 'Transparent Background', 'src/assets/media/transparent-background.svg', transparentMark),
   ...folderEntries('Scene Trait', 'src/assets/preset-trait-icons', traitFiles, { '3dworld': '3D World', shader: 'Shader', '3dmodel': 'Custom 3D Model', text: 'Custom Text', custommedia: 'Custom Media', lyricreactive: 'Lyric Reactive' }),
-  ...folderEntries('Scene Engine', 'src/assets/preset-engine-icons', engineFiles, { icon_Cinema20: 'Cinema', icon_canvas: 'Canvas', icon_headliner: 'Headliner', icon_laserdmx: 'LaserDMX', icon_pixgrid: 'PixGrid', icon_sounddrawing: 'Sound Drawing' }),
+  ...folderEntries('Scene Engine', 'src/assets/preset-engine-icons', engineFiles, { icon_Cinema20: 'Cinema', icon_canvas: 'Canvas', icon_headliner: 'Headliner', icon_pixgrid: 'PixGrid', icon_sounddrawing: 'Sound Drawing' }),
   entry('Control', 'toggle-on', 'Toggle On', 'src/components/vyzualz/react/controls/IconMorphToggle.tsx', () => <ToggleGlyph checked />),
   entry('Control', 'toggle-off', 'Toggle Off', 'src/components/vyzualz/react/controls/IconMorphToggle.tsx', () => <ToggleGlyph checked={false} />),
   ...stepperEntries(controlsCss),

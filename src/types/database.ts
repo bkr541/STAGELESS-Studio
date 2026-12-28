@@ -650,7 +650,7 @@ export type ShowUpdate = Partial<Omit<ShowRow, 'id' | 'user_id' | 'created_at'>>
 
 export interface ShowEngineConfigRow {
   show_id: string
-  engine_id: 'canvas' | 'laserDmx'
+  engine_id: 'canvas'
   schema_version: number
   payload: Json
   revision: number

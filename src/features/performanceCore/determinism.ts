@@ -14,7 +14,7 @@ export function createPerformanceDeterministicSeed(
   return hashPerformanceIdentity(parts.map(part => part ?? '').join('|'))
 }
 
-/** Kept bit-for-bit compatible with the original Show Director resolver. */
+/** Kept bit-for-bit compatible with the original show resolver. */
 export function performanceDeterministicUnit(
   ...parts: Array<string | number | boolean | null | undefined>
 ): number {

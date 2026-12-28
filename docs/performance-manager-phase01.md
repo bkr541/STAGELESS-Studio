@@ -11,7 +11,7 @@ WorkspaceRail, preset cards/search/scope controls and VyzualzAudioDock are reuse
 - The left engine grid starts 18px below its tab row, matching Lyric Manager after removal of its 12px tab-bottom margin (8px panel inset + shared 10px library-body spacing).
 - The left window has ENGINE and two disabled placeholder tabs. ENGINE lists all
   seven currently selectable engines in a two-column grid: Cinema 2.0, Sound
-  Drawing, Sound Drawing XY, CANVAS, LaserDMX, PixGrid and HEADLINER. Retired
+  Drawing, Sound Drawing XY, CANVAS, PixGrid and HEADLINER. Retired
   Shader Pads/Cinema identities are not resurrected. Cards reuse React’s engine
   dropdown blueprint artwork, themed surfaces and shared identity typography,
   with wrapped names and the same selected outline/glow as shared preset poster cards.
@@ -21,9 +21,8 @@ WorkspaceRail, preset cards/search/scope controls and VyzualzAudioDock are reuse
 - The right window has PRESETS, EDIT and one disabled placeholder. EDIT is empty.
   PRESETS filters the canonical engine definitions with the shared account scope
   and discovery search. Cinema uses the current native registry; Sound Drawing
-  and PixGrid use live React presets; XY uses its own catalog; CANVAS, LaserDMX
-  and Headliner reuse the Preset Manager's canonical source adapters. LaserDMX
-  follows React's current Beam Matrix/Show Director mode. The search sits below
+  and PixGrid use live React presets; XY uses its own catalog; CANVAS and
+  Headliner reuse the Preset Manager's canonical source adapters. The search sits below
   SYSTEM/USER in the same rail structure as React's Cinema preset browser.
 - Clicking a preset highlights it locally. It does not apply the preset, start a
   visualizer, assign a pad or change live authored state. Search and selection
@@ -121,7 +120,7 @@ The canonical `HeaderControlGroup` places Add, Clear, Clear all, Delete and Rese
 
 Preset cards in the right rail carry a typed drag payload containing engine and preset IDs. Drops on assigned or empty pads resolve the current canonical preset and open the standard `ConfirmDialog`, naming the preset and pad shortcut. Cancel leaves assignments unchanged. Link updates the persisted `reactStore.performancePads` entry; browsing and linking do not activate the preset. Target and catalog membership are checked again on confirmation. Invalid drops and unavailable presets produce an error notice.
 
-Cinema 2.0 and native CANVAS, HEADLINER, Sound Drawing XY and LaserDMX destinations are supported alongside live React preset IDs (including Sound Drawing and PixGrid). Native destinations are validated and use their existing store activation actions when performed. Explicit assignments take precedence over contextual engine actions for both clicks and shortcuts. The saved `assignmentOverridesAction` flag preserves this choice across navigation and persistence.
+Cinema 2.0 and native CANVAS, HEADLINER and Sound Drawing XY destinations are supported alongside live React preset IDs (including Sound Drawing and PixGrid). Native destinations are validated and use their existing store activation actions when performed. Explicit assignments take precedence over contextual engine actions for both clicks and shortcuts. The saved `assignmentOverridesAction` flag preserves this choice across navigation and persistence.
 
 `notify('performance-manager', ...)` records review, cancellation, success and failure cards in the existing Notifications drawer and unread bell system. The confirmation also uses the standard informational NoticeCard to explain the shared assignment. No new notification UI or cloud schema is introduced.
 
@@ -134,7 +133,7 @@ Right-clicking an assigned or empty pad opens the same `ContextActionMenu` used 
 
 - Edit opens the inspector's Edit tab and displays the selected pad's slot, shortcut, assigned preset and engine. The shared palette control saves an optional explicit pad color; multiple pads can share a color. Existing slot colors remain the default. The persisted `colorAssigned` flag makes an explicit color visible on both manager and live React pad surfaces without changing the default palette.
 - Link opens Presets for the selected pad. Clicking a visible preset card assigns it directly, without performing the pad. Any other click is intercepted before its action and opens the standard cancellation dialog. Keep linking (or dismissing the dialog) preserves the linking session; Cancel link ends it without changing the existing assignment. Escape also offers cancellation. Preset browsing outside a linking session and the existing drag-and-confirm/header workflow are unchanged.
-- Random chooses from the combined canonical catalogs of all seven engines, including both LaserDMX authoring modes, without search or scope filtering. The current engine/preset pair is excluded; other pads may share the chosen preset.
+- Random chooses from the combined canonical catalogs of every engine, without search or scope filtering. The current engine/preset pair is excluded; other pads may share the chosen preset.
 - Clear removes only the targeted assignment, preserves its shortcut and color, and is disabled for empty pads.
 
 Assignments and colors use the existing persisted performance pad store; no database migration is required. The inspector uses the reusable parent group, color picker and shared typography. Its preset search row retains its normal placement.

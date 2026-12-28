@@ -39,13 +39,10 @@ Phase 1 migrates 100 third-party icon instances in 24 production files in additi
 | Show Manager | 31 |
 | Lyric Manager | 25 |
 | Lyric timeline | 14 |
-| Engines | 8 |
+| Engines | 7 |
 | Sound Drawing | 11 |
 | Cinematic Worlds | 14 |
-| Lighting fixtures | 10 |
 | Headliner | 1 |
-| Beam Matrix presets | 3 |
-| LaserDMX diagnostics | 1 |
 | Track Map | 18 |
 | Audio Intelligence | 15 |
 | Canvas & PixGrid | 21 |
@@ -56,7 +53,7 @@ Phase 1 migrates 100 third-party icon instances in 24 production files in additi
 | Settings & account | 18 |
 | Shared controls | 9 |
 
-The inventory references 76 production source files. Add new icon meanings or label variants there when production UI changes.
+The inventory references 67 production source files. Add new icon meanings or label variants there when production UI changes.
 
 ## Validation
 

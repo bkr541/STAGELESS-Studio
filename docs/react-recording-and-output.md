@@ -1,14 +1,13 @@
-# React View recording and production output
+# React View recording and output
 
 ## Scope
 
-DRMVYZ has three distinct output paths:
+DRMVYZ has two distinct output paths:
 
 1. Browser recording and still capture of the visible React View canvas.
 2. Visual-output casting to a local display or another DRMVYZ desktop receiver.
-3. LaserDMX Production Output, which compiles normalized fixture frames for a virtual adapter and protocol-ready trusted-host adapters.
 
-These paths must not be conflated. Recording captures pixels and optional program audio. Visual casting publishes the clean live canvas over a dedicated WebRTC session. Production Output compiles fixture-channel intent and applies fail-dark safety rules.
+These paths must not be conflated. Recording captures pixels and optional program audio. Visual casting publishes the clean live canvas over a dedicated WebRTC session.
 
 ## Browser recording
 
@@ -176,56 +175,12 @@ The renderer remains responsible for the visual content. The receiver uses conta
 
 Browser builds show the casting control and explain that device discovery and output-window creation require the DRMVYZ desktop bridge. They do not fabricate devices or claim a cast session has started.
 
-## LaserDMX Production Output
-
-### Canonical implementation
-
-| Responsibility | Current authority |
-| --- | --- |
-| Output types, protocols, adapters, controller, and safety | `src/components/vyzualz/react/output/ProductionOutput.ts` |
-| React control panel | `src/components/vyzualz/react/output/ProductionOutputPanel.tsx` |
-| Normalized rig and fixture frames | `src/components/vyzualz/react/LaserDmxProductionRig.ts` |
-| Architecture | `docs/laser-dmx-production-rig-architecture.md` |
-| Output summary | `docs/laser-dmx-production-output.md` |
-
-### Security model
-
-The executable default is the in-process virtual adapter. It opens no network socket.
-
-Art-Net and sACN entries are protocol descriptors in the renderer code. Physical UDP transmission requires a trusted Electron main-process or equivalent host bridge. Renderer UI must not open arbitrary network sockets or bypass the trusted-host boundary.
-
-### Session and arming
-
-Production Output distinguishes:
-
-- Connected
-- Armed
-- Blackout
-- Rehearsal
-- Error or unavailable
-
-Physical output is not enabled merely by choosing a protocol. A session must satisfy adapter availability, explicit physical-output enablement, network binding, validation, arming, and safety requirements.
-
-### Safety contract
-
-The output controller enforces bounded universe and channel mapping, profile and footprint validation, overlap detection, exclusion zones, stale-frame detection, heartbeat timeout, hardware master intensity, strobe limits, atmospheric cooldown rules, rehearsal restrictions, and fail-dark behavior.
-
-Emergency blackout and fail-dark paths have priority over authored output. Stale or invalid frames must not remain latched on physical fixtures.
-
-### Single normalized source
-
-Virtual rendering and Production Output must compile from the same normalized rig and fixture-frame authority. The physical path must not reinterpret a visually similar but semantically different show.
-
 ## UI placement
 
-Browser recording is available under **OUTPUT → RECORDING** for React engines. Visual-output casting is opened from the cast icon in the lower visualizer toolbar.
-
-LaserDMX additionally exposes **OUTPUT → PRODUCTION**. Other engines must not display physical fixture-output controls unless they adopt the normalized rig and safety architecture.
+Browser recording is available under **OUTPUT** for React engines. Visual-output casting is opened from the cast icon in the lower visualizer toolbar.
 
 ## Verification
 
 Casting changes require native validation coverage for target requests, window geometry, local-network restrictions, and receiver URL ownership, plus UI coverage for the required window/aspect gating.
 
 Recording changes require unit coverage for MIME selection, combined-stream construction, track cleanup, errors, and active-canvas ownership.
-
-Production Output changes require controller, mapping, stale-frame, heartbeat, blackout, fixture-profile, network-boundary, and safety validation. Physical transmission must never be claimed as complete based solely on the renderer-side protocol descriptors.

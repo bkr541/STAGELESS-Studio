@@ -4,7 +4,7 @@ All seven engines use Cinema's card styling in both the selected engine and drop
 
 The active preset name uses 16px display type. Three decorative copies recede upward and left into the artwork, with progressively lower opacity and greater blur under a fading mask. The foreground name remains crisp and truncates independently. Echoes use the same primary color, ignore pointer events, and are hidden from assistive technology; cards without preset names do not render them.
 
-Each engine keeps its own technical illustration: Cinema's wireframe geometry, Sound Drawing's phase portrait, CANVAS's layered media planes, LaserDMX's optical assembly, PixGrid's isometric pixel lattice, and HEADLINER's faceted performer. All artwork sits on the right at 56% card width and 170px height, with a −8° tilt. The frame, technical grid, background glow, colors, and hover treatment are shared.
+Each engine keeps its own technical illustration: Cinema's wireframe geometry, Sound Drawing's phase portrait, CANVAS's layered media planes, PixGrid's isometric pixel lattice, and HEADLINER's faceted performer. All artwork sits on the right at 56% card width and 170px height, with a −8° tilt. The frame, technical grid, background glow, colors, and hover treatment are shared.
 
 Colors come from the app's `--color-*` theme tokens. Gradients and glows blend primary color with standard surfaces or transparency; titles and labels use the standard text roles. The menu surface and scrollbar also follow the appearance theme.
 

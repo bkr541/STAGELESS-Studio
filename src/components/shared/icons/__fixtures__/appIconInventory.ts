@@ -123,7 +123,7 @@ export const APP_ICON_INVENTORY: readonly AppIconEntry[] = [
   ]),
   ...inventory('Engines', ['src/components/vyzualz/react/reactEngineCatalog.ts', 'src/components/vyzualz/react/reactEngineIcons.tsx'], [
     ['Shader Pads', 'shader'], ['Cinematic Worlds', 'orbit'], ['Cinema', 'cinema'],
-    ['Sound Drawing', 'waveform'], ['CANVAS', 'canvas'], ['LaserDMX', 'laser'], ['PixGrid', 'pixGrid'], ['HEADLINER', 'headliner'],
+    ['Sound Drawing', 'waveform'], ['CANVAS', 'canvas'], ['PixGrid', 'pixGrid'], ['HEADLINER', 'headliner'],
   ]),
   ...inventory('Cinematic Worlds', ['src/components/vyzualz/react/ReactEnginePanel.tsx', 'src/components/vyzualz/react/CinematicWorldControlSchema.ts'], [
     ['Event Horizon', 'orbit'], ['Mirror Dimension', 'mirror'], ['Reactive Constellation', 'constellation'],
@@ -132,18 +132,8 @@ export const APP_ICON_INVENTORY: readonly AppIconEntry[] = [
     ['Liquid Membrane', 'shape'], ['Celestial Cathedral', 'shape'], ['Afterhours', 'shape'],
     ['Orbital Prism Array', 'shape'], ['Legacy Portal', 'shape'],
   ]),
-  ...inventory('Lighting fixtures', ['src/components/vyzualz/react/ReactTypes.ts', 'src/components/vyzualz/react/LaserDmxShowDirectorPalette.tsx', 'src/components/vyzualz/react/LaserDmxShowDirectorFixtureIcon.tsx'], [
-    ['Laser', 'laser'], ['Moving Head', 'movingHead'], ['LED Bar', 'ledBar'], ['LED Tube', 'ledTube'],
-    ['Strobe', 'strobe'], ['Blinder', 'blinder'], ['PAR Wash', 'wash'], ['Video Wall', 'videoWall'], ['Haze', 'haze'], ['CO₂ Jet', 'co2'],
-  ]),
   ...inventory('Headliner', ['src/components/vyzualz/react/headliner/HeadlinerWorkspace.tsx'], [
     ['Fullscreen', 'borderless'],
-  ]),
-  ...inventory('Beam Matrix presets', ['src/components/vyzualz/react/LaserDmxBeamMatrixPresetBrowser.tsx'], [
-    ['Search Beam Matrix presets', 'search'], ['Clear preset search', 'close'], ['Remove filter: [tag]', 'close'],
-  ]),
-  ...inventory('LaserDMX diagnostics', ['src/components/vyzualz/react/LaserDmxRendererDiagnosticsPanel.tsx'], [
-    ['Awaiting Audio', 'waveform'],
   ]),
   ...inventory('Track Map', ['src/components/vyzualz/react/ReactTrackMapStrip.tsx', 'src/components/vyzualz/react/trackTimeline/TrackTimelineVisualizer.tsx'], [
     ['Beats', 'rhythm'], ['Sections', 'layers'], ['Energy', 'bars'], ['Time', 'timeline'], ['Track Timeline', 'timeline'],

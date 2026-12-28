@@ -12,7 +12,6 @@ Adding a second global behavior controller, beat grid, or section detector insid
 
 The shared context is consumed by:
 
-- LaserDMX Show Director
 - CANVAS
 - Shader Pads
 - PixGrid
@@ -43,7 +42,6 @@ It validates the catalogs wired into that coordinator. Engine-specific validator
 
 | Engine | Primary sources |
 | --- | --- |
-| LaserDMX | `src/components/vyzualz/react/LaserDmxShowDirectorPerformanceProgram.ts`, `LaserDmxShowDirectorPerformanceContext.ts`, and related Show Director runtime/validation files |
 | CANVAS | `src/components/vyzualz/react/canvasPerformance/CanvasPerformanceTypes.ts`, `CanvasPerformanceEngine.ts`, and composition/effect/transition registries |
 | Shader Pads | `src/components/vyzualz/react/shaders/performance/` plus the authored `performanceProgram` on shader definitions |
 | PixGrid | `src/components/vyzualz/react/pixGrid/PixGridPerformancePrograms.ts`, `PixGridPerformanceRuntime.ts`, `PixGridAudioRouting.ts`, and `PixGridUnifiedPerformanceRuntime.ts` |
@@ -205,7 +203,6 @@ Each engine owns bounded resource policies:
 - CANVAS: active layers, media handles, video decoders, preload work, transitions, effect depth, and feedback
 - Shader Pads: route, graph, texture, feedback, render-target, and WebGL lifecycle limits
 - PixGrid: layers, groups, routes, cues, masks, logical framebuffers, transitions, diagnostic history, and post-composite effect count
-- LaserDMX: fixtures, beams, scanner samples, atmosphere, cues, output universes, and safety-related clamps
 
 Limits must be visible in validation or diagnostics when they alter authored demand.
 
@@ -220,7 +217,6 @@ npm run verify:fast
 Useful focused checks include:
 
 ```bash
-npm run test:laser-dmx:programming
 npm run test:pix-grid:perceptual
 npm run test:node
 ```

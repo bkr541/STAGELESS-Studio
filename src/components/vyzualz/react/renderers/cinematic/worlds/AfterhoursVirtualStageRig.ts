@@ -3,7 +3,7 @@
  *
  * This module owns physical/logical fixture identity, placement, mounting
  * direction, mirror relationships, and deterministic beam-budget allocation.
- * It is intentionally independent of Show Director choreography and of any
+ * It is intentionally independent of any
  * per-frame music/scanner state: persisted settings express user intent, while
  * this pure rig reconstructs the same fixture allocation from that intent.
  */

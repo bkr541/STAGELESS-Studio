@@ -1,6 +1,6 @@
 # STAGELESS repository asset governance
 
-Applies to Cinema 2.0, legacy Cinema, Sound Drawing, PixGrid, LaserDMX, CANVAS, Layout Lab, Media Manager, Admin Console and every other engine or feature.
+Applies to Cinema 2.0, legacy Cinema, Sound Drawing, PixGrid, CANVAS, Layout Lab, Media Manager, Admin Console and every other engine or feature.
 
 The main repository contains what is necessary to build, run, test, maintain and distribute Studio. Production visuals are not expendable. Asset owners must explain purpose, attribution, license, expected runtime paths and intentional quality tiers. Review SHA-256 duplicates before consolidating; different logical URLs can be contracts even when bytes match. Never reduce quality solely for size. Keep original hashes separate from test inputs.
 

@@ -89,15 +89,6 @@ when investigating a suspected leaked timer or open handle. It adds Vitest's han
 
 ## Specialized verification
 
-### LaserDMX physical rendering
-
-```bash
-npm run verify:laser-dmx:physical
-npm run verify:laser-dmx:programming
-```
-
-The WebGL visual-review scripts generate evidence but do not replace human review where the relevant acceptance document requires it.
-
 ### PixGrid
 
 ```bash

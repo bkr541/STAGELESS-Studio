@@ -17,25 +17,24 @@
 9. [Sound Drawing](#sound-drawing)
 10. [Sound Drawing](#sound-drawing-xy)
 11. [CANVAS](#canvas)
-12. [LaserDMX](#laserdmx)
-13. [PixGrid](#pixgrid)
-14. [HEADLINER](#headliner)
-15. [Performance Manager](#performance-manager)
-16. [Preset Manager](#preset-manager)
-17. [Media Manager](#media-manager)
-18. [Lyric Manager](#lyric-manager)
-19. [Show Manager](#show-manager)
-20. [Settings, Brand Kit, notifications, and administration](#settings-brand-kit-notifications-and-administration)
-21. [Recording, stills, casting, and production output](#recording-stills-casting-and-production-output)
-22. [Mobile and design previews](#mobile-and-design-previews)
-23. [Saving, identity, and recovery](#saving-identity-and-recovery)
-24. [Architecture for advanced users and maintainers](#architecture-for-advanced-users-and-maintainers)
-25. [Performance and resource limits](#performance-and-resource-limits)
-26. [Recipes for common tasks](#recipes-for-common-tasks)
-27. [Troubleshooting](#troubleshooting)
-28. [Control reference](#control-reference)
-29. [Glossary](#glossary)
-30. [Source map and maintaining this guide](#source-map-and-maintaining-this-guide)
+12. [PixGrid](#pixgrid)
+13. [HEADLINER](#headliner)
+14. [Performance Manager](#performance-manager)
+15. [Preset Manager](#preset-manager)
+16. [Media Manager](#media-manager)
+17. [Lyric Manager](#lyric-manager)
+18. [Show Manager](#show-manager)
+19. [Settings, Brand Kit, notifications, and administration](#settings-brand-kit-notifications-and-administration)
+20. [Recording, stills, and casting](#recording-stills-and-casting)
+21. [Mobile and design previews](#mobile-and-design-previews)
+22. [Saving, identity, and recovery](#saving-identity-and-recovery)
+23. [Architecture for advanced users and maintainers](#architecture-for-advanced-users-and-maintainers)
+24. [Performance and resource limits](#performance-and-resource-limits)
+25. [Recipes for common tasks](#recipes-for-common-tasks)
+26. [Troubleshooting](#troubleshooting)
+27. [Control reference](#control-reference)
+28. [Glossary](#glossary)
+29. [Source map and maintaining this guide](#source-map-and-maintaining-this-guide)
 
 ## Welcome and scope
 
@@ -61,7 +60,7 @@ The central activity is a performance: choose a visual engine and its content, p
 | Deployment dependent | Requires configured authentication, storage, database policies, or a server-side provider. |
 | Reserved / unavailable | A control may be shown but disabled; visibility alone is not proof of functionality. |
 
-The presence of a preset card, hardware protocol name, mobile screen, or test fixture does not establish physical-device support. This distinction is especially relevant to LaserDMX output, mobile Remote, reference Cinema scenes, and cloud extraction.
+The presence of a preset card, hardware protocol name, mobile screen, or test fixture does not establish physical-device support. This distinction is especially relevant to mobile Remote, reference Cinema scenes, and cloud extraction.
 
 ## First session
 
@@ -139,7 +138,6 @@ The shell stays consistent while tools change with the engine. An engine should 
 | Sound Drawing | SOURCE, MEDIA, FONTS |
 | Sound Drawing | SOURCE; a separate MEDIA tab is reserved/disabled in the composition resolver. SVG selection is available through the supported source controls. |
 | CANVAS | SOURCE and LAYERS |
-| LaserDMX | RIG and LAYERS; beam-editor presentation is conditional |
 | PixGrid | SOURCE, LAYERS, MEDIA |
 | HEADLINER | SETUP and MEDIA for supported backdrop content |
 
@@ -243,7 +241,6 @@ Sound Drawing explicitly distinguishes **Manual, Program, Locked, Mixed, and Una
 | Sound Drawing | Waveform, shapes, text, SVG, lyric and authored drawing performances | Engine Mode and prepared source geometry |
 | Sound Drawing | Phosphor-style beam drawings and evolving text/SVG performances | Word, SVG, or supported scope source |
 | CANVAS | Uploaded media with compositing and reactive visual treatments | Video, image, SVG or authored media layers |
-| LaserDMX | Virtual lighting rigs, beam matrices and show programming | Rig, fixtures, cues and musical context |
 | PixGrid | LED-cell artwork, animation, media conversion and pixel shows | Artwork/layers, prepared media and performance program |
 | HEADLINER | Camera-based performer effects | Camera, optional tracking/isolation and backdrop |
 
@@ -367,31 +364,6 @@ Use each preset's source requirements and parameter descriptions. These names do
 Direct-source treatments publish their processed snapshot through the shell capture compositor so the visible processed image can reach recording/casting. Authored layers and active Shows retain their own output ownership. A temporary video seek can hold the last drawable snapshot until a replacement frame is ready. An unavailable source must not leave stale output represented as a successful new load.
 
 Further reference: [canvas.md](canvas.md).
-
-## LaserDMX
-
-LaserDMX combines virtual lighting presentation with rig, fixture, cue, routing and performance authoring. Beam Matrix and Show Director are different authoring contexts; a preset must be valid for the current context.
-
-### Virtual workflow
-
-1. Choose LaserDMX and the intended workspace mode.
-2. Select or prepare the rig and fixtures.
-3. Choose a supported look/preset and review layers and beam-editor tools where available.
-4. Set fixture design, spatial behavior, optical presentation and atmosphere.
-5. Configure musical routes and events, then rehearse builds, drops and transitions.
-6. Inspect the normalized rig/output state before enabling any production-output session.
-
-A virtual shaft, glow or fog image is a rendered effect. It does not demonstrate that a real fixture is connected, patched correctly, calibrated or safe.
-
-### Production-output boundaries
-
-The executable default is the in-process **virtual adapter**, which opens no network socket. Art-Net and sACN identifiers in renderer code describe protocols; physical UDP transmission requires an available trusted host adapter and the full output safety workflow.
-
-Connected, Armed, Blackout, Rehearsal, and Error are separate states. Selecting a protocol does not arm fixtures. Emergency blackout and fail-dark behavior take precedence over authored output. Validation includes channel footprints, overlaps, stale frames, heartbeat timeout, exclusion zones, intensity/strobe limits and atmospheric cooldown rules.
-
-For real laser equipment, follow the equipment's operator requirements and venue procedures. The software visualizer and a successful virtual test do not certify a physical installation.
-
-Further reference: [laser-dmx-production-rig-architecture.md](laser-dmx-production-rig-architecture.md) and [laser-dmx-production-output.md](laser-dmx-production-output.md).
 
 ## PixGrid
 
@@ -637,9 +609,9 @@ Examples include pad linking, missing private model versions, geometry preparati
 
 Admin access is server verified. The navigation item appears only for an authorized account, and the administrative view checks access again. This manual does not grant privileges or document bypasses. Use the current authorized interface for administrative operations; ordinary visual-authoring tasks do not require administrative access.
 
-## Recording, stills, casting, and production output
+## Recording, stills, and casting
 
-These are three different paths: capturing pixels/audio, transmitting a clean stage, and compiling hardware fixture intent. Success in one does not certify another.
+These are different paths: capturing pixels/audio and transmitting a clean stage. Success in one does not certify another.
 
 ### Video recording
 
@@ -671,12 +643,6 @@ Window modes are Window, Borderless and Full Screen. Supported chooser aspects i
 Local targets come from Electron's display inventory. LAN DRMVYZ receivers use discovery, scoped receiver/session tokens and WebRTC. A stable relay carries the clean stage across engine canvas replacement. The small movable cast preview samples that existing relay; it does not create a second engine, capture session or audio path.
 
 AirPlay/Miracast displays are operating-system connections when exposed as displays. Do not infer arbitrary proprietary-device control from a casting icon or transport-related code. Browser-only builds explain the missing native bridge rather than fabricating devices. Other transport availability remains dependent on its actual adapter/session status.
-
-### Fixture output
-
-LaserDMX Production Output compiles normalized fixture frames and enforces its safety contract. Its virtual adapter is distinct from both recording and visual casting. Physical protocols require an implemented trusted-host path, explicit enablement, valid patching, arming and ongoing heartbeat/validation.
-
-Further reference: [react-recording-and-output.md](react-recording-and-output.md).
 
 ## Mobile and design previews
 
@@ -782,8 +748,6 @@ Sensitive provider credentials remain in their trusted/server environment. A cli
 ### Output authority
 
 The live renderer publishes its output rather than allowing recording or casting to discover an arbitrary canvas by proximity. A stable relay decouples receiver transport from engine canvas replacement. PixGrid thumbnails have their own renderer; CANVAS processed snapshots participate through their documented capture compositor; Cinema publishes its native stage.
-
-LaserDMX fixture intent follows a separate normalized rig/frame contract. It should agree with virtual presentation semantically without treating video pixels as physical channel instructions.
 
 ## Performance and resource limits
 
@@ -1023,8 +987,6 @@ This guide intentionally does not invent a universal Space/record/blackout keybo
 | XY performance | [Sound Drawing](sound-drawing-xy.md) |
 | Media performances | [CANVAS](canvas.md) |
 | Pixel authoring and Decks | [PixGrid](pixgrid.md) |
-| Rig architecture | [LaserDMX rig](laser-dmx-production-rig-architecture.md) |
-| Fixture-output boundaries | [LaserDMX output](laser-dmx-production-output.md) |
 | Pad workflows and later additions | [Performance Manager](performance-manager-phase01.md) |
 | Lyric authoring | [Lyric Manager](lyric-manager.md) |
 | Extraction deployment | [Lyric transcription](lyric-transcription-deployment.md) |

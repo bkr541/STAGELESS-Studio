@@ -19,7 +19,7 @@ Animated GIF, animated WebP, video, sprite-sheet slicing, and image sequences ar
 
 Adaptive mode is the default. It first reduces diagnostics, glow/diffusion work, and secondary presentation effects. Only sustained pressure can reduce the logical matrix, never below 96 × 54. Recovery is gradual and hysteresis prevents rapid quality oscillation. The quality selector changes only the requested tier; only the explicit Adaptive Quality control changes fixed/adaptive mode. Requested and effective quality remain separate. Fixed GPU Draft stays 64 × 36 where supported, while adaptive safety-floor or Canvas2D promotion is published as effective Low without overwriting the saved Draft request. Thumbnail rendering has an independent renderer and does not influence live quality.
 
-The logical framebuffer uses nearest sampling. The presentation shader preserves black/off texels, restrained glow, chromatic highlights, and dark cell gaps at 1080p and 4K. Recording and production output consume the same visible output canvas as normal React View playback.
+The logical framebuffer uses nearest sampling. The presentation shader preserves black/off texels, restrained glow, chromatic highlights, and dark cell gaps at 1080p and 4K. Recording and casting consume the same visible output canvas as normal React View playback.
 
 
 ## Canonical control hierarchy
@@ -74,7 +74,7 @@ Each group can route existing Music Intelligence or Shared Performance signals t
 
 Each built-in preset has an authored PixGrid Performance Program resolved through the engine-neutral Shared Performance Core. Programs react to song sections, section occurrence, entry/body/exit phases, beat and percussion events, 4/8/16-bar development, phrase boundaries, energy, and semantic moments. The resolver reconstructs state from authoritative musical time, so seeking, looping, pause, track replacement, and repeated playback remain deterministic.
 
-Manual locks and Track Map actions take precedence over lower-priority automatic choreography without invoking LaserDMX fixture, beam, or runtime state.
+Manual locks and Track Map actions take precedence over lower-priority automatic choreography without invoking another engine's runtime state.
 
 ## Structural choreography and post-composite magnitude
 

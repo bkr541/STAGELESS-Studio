@@ -633,8 +633,7 @@ the capture compositor, including partially transparent output opacity.
 
 The shell publishes its current output canvas, drawing the current GPU snapshot
 via Canvas2D without per-frame GPU/CPU pixel readback. The same published canvas
-is used for screenshots, recording and visual-output casting. `ProductionOutput`
-is the LaserDMX hardware adapter and is not a CANVAS processor. A missing,
+is used for screenshots, recording and visual-output casting. A missing,
 failed, expired or deleted primary source clears/unpublishes capture and reports
 output unavailable. A drawable original remains a truthful available fallback
 when WebGL2, shader compilation, allocation, capture or context restoration fails.

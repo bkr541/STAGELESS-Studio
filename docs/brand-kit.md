@@ -21,7 +21,6 @@ Brand Kit is the shared personalization system for palettes, logos, image assets
 | Effective React presets | `src/features/personalization/useEffectiveReactPresets.ts` |
 | Active overlay | `src/features/personalization/useActiveBrandOverlay.ts` |
 | Settings UI | `src/features/personalization/components/` |
-| LaserDMX integration | `src/features/personalization/laserDmxPersonalization.ts` |
 
 ## Settings interface
 
@@ -75,7 +74,6 @@ Current integration paths include:
 - React preset palette and overlay resolution
 - Shader palette uniforms, color parameters, and texture assets
 - PixGrid recolor and overlay modes
-- LaserDMX color personalization within fixture and safety limits
 - Sound Drawing shortcuts and source treatment
 - Application accent personalization
 
@@ -107,4 +105,4 @@ Palette and asset controls must use text labels in addition to swatches or thumb
 
 ## Validation
 
-Brand Kit tests cover storage foundations, settings, palette extraction, effective palette resolution, asset runtime and compositing, React integration, application accents, and LaserDMX personalization under `src/features/personalization/__tests__/`.
+Brand Kit tests cover storage foundations, settings, palette extraction, effective palette resolution, asset runtime and compositing, React integration, and application accents under `src/features/personalization/__tests__/`.

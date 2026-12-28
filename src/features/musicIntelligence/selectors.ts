@@ -148,7 +148,7 @@ export function getModulationSourceValue(
     case 'melodyHeight':     return frame.harmonic.pitchHz != null ? Math.min(1, Math.max(0, (frame.harmonic.pitchHz - 50) / 1950)) : 0
     case 'keyConfidence':       return frame.harmonic.keyConfidence
     case 'chordConfidence':     return frame.harmonic.chordConfidence
-    // Backward-compat alias (older routes and LaserDMX mod matrix may use this key)
+    // Backward-compat alias (older routes may use this key)
     case 'harmonicConfidence':  return Math.max(frame.confidence.harmonic, frame.harmonic.keyConfidence, frame.harmonic.chordConfidence)
     // Stems
     case 'stemVocals':       return frame.stems.vocals
@@ -208,7 +208,7 @@ export function getTriggerSourceValue(
     case 'lineExit':   return frame.lyrics.lineExit === true
     case 'drumTrans':  return frame.stems.drumTransient
     case 'bassTrans':  return frame.stems.bassStemTransient
-    // Explicit Hit aliases (Beam Matrix reaction groups use these)
+    // Explicit Hit aliases
     case 'beatHit':      return frame.rhythm.beatHit
     case 'kickHit':      return frame.rhythm.kickHit
     case 'snareHit':     return frame.rhythm.snareHit

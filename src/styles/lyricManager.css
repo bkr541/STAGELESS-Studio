@@ -1385,8 +1385,8 @@
   flex-direction: column;
 }
 
-/* Track Library uses the same reusable Collapsible group as LaserDMX's
-   Lighting Components / Cinema's Engine Mode. .lmv-track-browser is the
+/* Track Library uses the same reusable Collapsible group as Cinema's Engine
+   Mode. .lmv-track-browser is the
    group's only child now, so it needs to stay in the flex/scroll chain that
    lets .lmv-track-grid scroll internally instead of overflowing the panel. */
 .lmv-track-browser > .drc-group {

@@ -21,16 +21,13 @@ const cinema2AfterhoursBrowser = process.env.DRMVYZ_CINEMA2_AFTERHOURS_BROWSER =
 const deckPresetManagerBrowser = process.env.DRMVYZ_PIX_GRID_DECK_PRESET_MANAGER_BROWSER === '1'
 const authenticatedDeckBrowser = process.env.DRMVYZ_PIX_GRID_DECK_AUTHENTICATED_BROWSER === '1'
 const authenticatedStorageState = process.env.DRMVYZ_E2E_AUTH_STORAGE_STATE
-const offlineVisualReview = process.env.DRMVYZ_SHOW_DIRECTOR_VISUAL_REVIEW === '1'
-  || process.env.DRMVYZ_SHOW_DIRECTOR_WEBGL_VISUAL === '1'
-  || pixGridBrowserSmoke
+const offlineVisualReview = pixGridBrowserSmoke
   || deckCompilerBrowser
   || deckRuntimeBrowser
   || deckPresetManagerBrowser
   || cinemaRuntimeBrowser
   || cinema2AfterhoursBrowser
-const webglVisualReview = process.env.DRMVYZ_SHOW_DIRECTOR_WEBGL_VISUAL === '1'
-const forceWebglBrowser = webglVisualReview || pixGridBrowserSmoke || deckCompilerBrowser || deckRuntimeBrowser || cinemaRuntimeBrowser || cinema2AfterhoursBrowser || authenticatedDeckBrowser
+const forceWebglBrowser = pixGridBrowserSmoke || deckCompilerBrowser || deckRuntimeBrowser || cinemaRuntimeBrowser || cinema2AfterhoursBrowser || authenticatedDeckBrowser
 const recordFailureVideo = !!process.env.CI || process.env.DRMVYZ_PLAYWRIGHT_VIDEO === '1'
 
 export default defineConfig({
@@ -72,8 +69,8 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
 
-  // Normal E2E runs use the production preview server. The deterministic
-  // Show Director review injects an offline browser bundle and needs no server.
+  // Normal E2E runs use the production preview server. The offline browser
+  // checks above inject their own bundle and need no server.
   webServer: offlineVisualReview ? undefined : {
     command: 'npm run preview',
     url: 'http://127.0.0.1:4173',
@@ -86,7 +83,6 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
-        ...(webglVisualReview ? { headless: process.env.DRMVYZ_WEBGL_HEADLESS === '1' } : {}),
         launchOptions: {
           ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
             ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }

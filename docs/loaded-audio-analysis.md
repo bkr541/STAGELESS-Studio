@@ -1,6 +1,6 @@
 # Loaded Audio Musical Structure Analysis
 
-DRMVYZ has one shared, local interpretation layer for every loaded track. It answers musical timing and structure questions once, resolves user/import authority once, and publishes one authoritative timeline to Track Map, Music Intelligence, Show Director, Shaders, Sound Drawing, Cinematic Worlds, CANVAS, and generic React automation.
+DRMVYZ has one shared, local interpretation layer for every loaded track. It answers musical timing and structure questions once, resolves user/import authority once, and publishes one authoritative timeline to Track Map, Music Intelligence, Shaders, Sound Drawing, Cinematic Worlds, CANVAS, and generic React automation.
 
 An engine may interpret an authoritative section for its own choreography. It must not run a second Track Section analyzer or replace the shared section identity.
 
@@ -44,7 +44,6 @@ Engine-level interpretation may determine:
 - which fixture family responds to the current section
 - how a Shader evolves inside a Build
 - how Sound Drawing maps phrase progress to motion
-- how Show Director distinguishes a first Drop occurrence from an evolved return
 
 Engine interpretation consumes shared facts. It must not produce a different answer to “What section is active right now?”
 
@@ -185,7 +184,7 @@ Section-aware systems must consume these fields from the shared Music Intelligen
 
 Fallbacks inside renderers are compatibility guards for absent legacy data, not alternate authority. New code must not import `detectSections` into an engine, renderer, preset, or automation module.
 
-Show Director may compile macro performance sections from the authoritative fine timeline, but occurrence identity, seeking, looping, and 4/8/16-bar counters must remain deterministic. Track replacement must reset compiled state. Low-confidence upstream analysis must reduce specificity rather than destabilize choreography.
+An engine may compile macro performance sections from the authoritative fine timeline, but occurrence identity, seeking, looping, and 4/8/16-bar counters must remain deterministic. Track replacement must reset compiled state. Low-confidence upstream analysis must reduce specificity rather than destabilize choreography.
 
 ## Known limitations
 

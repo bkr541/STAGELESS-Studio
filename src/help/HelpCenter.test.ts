@@ -205,33 +205,6 @@ describe('Help Center registry', () => {
     }
   })
 
-  it('documents the explicit LaserDMX workspace, preset, design, and performance controls', () => {
-    expect(getHelpEntry('react.laserDmx.workspace.overview')).toMatchObject({
-      title: 'LaserDMX Workspace',
-      componentType: 'group',
-    })
-    expect(getHelpEntry('react.laserDmx.presetLibrary')).toMatchObject({
-      title: 'LaserDMX Scenes',
-      componentType: 'selection',
-    })
-    expect(getHelpEntry('react.laserDmx.design.previewOutputTrim')).toMatchObject({
-      title: 'Preview Output Trim',
-      componentType: 'slider',
-    })
-    expect(getHelpEntry('react.laserDmx.design.previewGlowTrim')).toMatchObject({
-      title: 'Preview Glow Trim',
-      componentType: 'slider',
-    })
-    expect(getHelpEntry('react.laserDmx.beamMatrix.programAndCanvas.canvas.overscan')).toMatchObject({
-      title: 'Overscan',
-      componentType: 'slider',
-    })
-    expect(getHelpEntry('react.laserDmx.showDirector.performanceProgram.audioIntelligenceResponse')).toMatchObject({
-      title: 'Audio Intelligence Response',
-      componentType: 'toggle',
-    })
-  })
-
   it('documents the explicit PixGrid authoring, design, preset, and reactivity controls', () => {
     expect(getHelpEntry('react.pixGrid.workspace.tabs')).toMatchObject({
       title: 'Setup and Media',

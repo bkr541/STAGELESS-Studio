@@ -56,7 +56,6 @@ Before changing React View, inspect the files that own the affected boundary.
 - `src/components/vyzualz/react/renderers/cinematic/CinematicWebGLRuntime.ts`
 - `src/components/vyzualz/react/shaders/runtime/ShaderWebGLRuntime.ts`
 - `src/hooks/useRecorder.ts`
-- `src/components/vyzualz/react/output/ProductionOutput.ts`
 
 Never assume that a renderer, dependency, store, bridge, capability, or output adapter exists. Confirm it in the repository.
 
@@ -88,7 +87,6 @@ It owns contextual setup and source surfaces:
 
 - Engine selection and engine-specific setup.
 - Media browsing through the existing media system.
-- LaserDMX layers.
 - Sound Drawing fonts.
 - Other source or rig browsing explicitly declared by `reactWorkspaceComposition.ts`.
 
@@ -113,7 +111,7 @@ The current renderer ownership is:
 
 - CANVAS: `CanvasEngineSurface`, exported by `ReactCanvasEngineShell.tsx`
 - PixGrid: `PixGridSurface`
-- Cinematic Worlds, Sound Drawing, and LaserDMX live rendering: `ReactPlaceholderCanvas` and engine renderers
+- Cinematic Worlds and Sound Drawing live rendering: `ReactPlaceholderCanvas` and engine renderers
 
 #### Explicit authoring-overlay exception
 
@@ -129,8 +127,6 @@ An engine may mount a center-stage authoring overlay only when all of the follow
 Current approved overlays are:
 
 - `PixGridEditorOverlay`
-- `LaserDmxShowDirectorCanvas` with `variant="stage"`
-- `LaserDmxBeamMatrixEditorOverlay`
 
 Do not generalize this exception into arbitrary center-stage UI.
 
@@ -147,15 +143,15 @@ Top-level destinations are:
 
 `src/components/vyzualz/react/panels/ReactWorkspacePanels.tsx` owns the canonical nested surfaces:
 
-- DESIGN: `ENGINE` / `SELECTION`, with PixGrid and Show Director specialized design surfaces.
+- DESIGN: `ENGINE` / `SELECTION`, with a PixGrid specialized design surface.
 - REACT: `ROUTING` / `ANALYSIS`.
 - PixGrid REACT: `ROUTING` / `EVENTS` / `CHOREOGRAPHY` / `ANALYSIS`.
-- OUTPUT: `RECORDING` / `PRODUCTION`, with Production enabled only for LaserDMX.
+- OUTPUT: recording.
 
 Rules:
 
 - Use `PanelSubtabs` for right-rail subnavigation.
-- Keep controls, FX, parameters, presets, routing, diagnostics, recording, and production output in the right rail.
+- Keep controls, FX, parameters, presets, routing, diagnostics, and recording in the right rail.
 - Do not create a new parallel inspector shell.
 - Keep right-panel content inside `.rv-workspace-panel`, `.rv-workspace-panel-body`, `.rv-inspector`, and `.rv-inspector-scroll`.
 
@@ -182,7 +178,6 @@ The selectable engines are defined only in `REACT_ENGINE_IDS` and `REACT_ENGINE_
 | `cinematicPortal` | Cinematic Worlds | Cinematic renderer through `ReactPlaceholderCanvas` |
 | `oscilloscope` | Sound Drawing | Sound Drawing renderer through `ReactPlaceholderCanvas` |
 | `canvas` | CANVAS | `CanvasEngineSurface` |
-| `laserDmx` | LaserDMX | LaserDMX renderer through `ReactPlaceholderCanvas` |
 | `pixGrid` | PixGrid | `PixGridSurface` |
 
 `resolveReactWorkspaceComposition()` decides:
@@ -190,7 +185,6 @@ The selectable engines are defined only in `REACT_ENGINE_IDS` and `REACT_ENGINE_
 - Left-rail tabs and their labels.
 - Whether Performance Pads are available.
 - Whether Sound Drawing timeline is mounted.
-- Whether the LaserDMX layers tab and Beam Matrix editor are available.
 - Whether the preset surface is engine presets or Shader scenes.
 
 Track Map is shared by every React engine. Shader Pads intentionally omit React Performance Pads because Shader scenes use an independent scene system.
@@ -221,7 +215,7 @@ Rules:
 
 `src/components/vyzualz/react/ReactPresetCard.tsx` is the shared engine-preset card.
 
-It is used by standard React presets and Beam Matrix presets and supports:
+It is used by standard React presets and supports:
 
 - Active, modified, and favorite state.
 - Thumbnails.
@@ -318,7 +312,7 @@ Rules:
 - A renderer must not subscribe to Zustand inside its animation loop.
 - A renderer must not create a second audio-analysis path.
 - Canvas2D and WebGL paths for the same engine must consume the same resolved semantic frame.
-- Preview and thumbnail renderers must not mutate live production output or live renderer state.
+- Preview and thumbnail renderers must not mutate the live output or live renderer state.
 - Transient buffers, textures, workers, observers, animation frames, timers, and object URLs must be disposed by their owner.
 
 ## Persistence contract
@@ -397,8 +391,6 @@ use the current appearance theme's primary accent.
 The following items were previously listed as future cleanup and are now implemented:
 
 - Shared `ReactPresetCard`.
-- Beam Matrix conversion to the shared preset card.
-- Beam Matrix filter/search class cleanup.
 - Shared `ColorRow`.
 - Track Map inline intensity-row cleanup.
 - Duplicate preset fallback-glow selector cleanup.
@@ -411,8 +403,7 @@ Do not reintroduce these items as future work.
 | Area | Current state | Contract direction |
 | --- | --- | --- |
 | Sound Drawing timeline active toggle | A compact manual toggle remains in `SoundDrawingTimelineLane.tsx`. | Keep it timeline-scoped or add a deliberate compact variant to `ToggleRow`; do not copy it into right panels. |
-| Static inline layout | Small static margins and flex layouts remain in `ReactModulationPanel.tsx`, `FontLibraryPanel.tsx`, and `output/ProductionOutputPanel.tsx`. | Move static layout into named CSS classes when those files are next touched. Preserve runtime geometry and user-color inline styles. |
-| Show Director fixed color fields | Simple raw color inputs remain inside a specialized fixture inspector. | Reuse `ColorRow` where the layout is a normal row; keep genuinely compound fixture color editors specialized. |
+| Static inline layout | Small static margins and flex layouts remain in `ReactModulationPanel.tsx` and `FontLibraryPanel.tsx`. | Move static layout into named CSS classes when those files are next touched. Preserve runtime geometry and user-color inline styles. |
 | Dead timing CSS | `.rv-timing-num-input` and `.rv-timing-bars-input` remain in `reactView.css` without TSX consumers. | Remove after confirming no compatibility or dynamically generated markup depends on them. |
 | CANVAS legacy media cards | Compatibility cards remain for session media. | Do not use them as the primary media selection path. |
 | Specialized editors | Shader gradients, shader textures, timeline time fields, scene cards, and Track Map forms use scoped systems. | Keep them specialized. Do not promote them into general engine controls. |
@@ -425,7 +416,7 @@ Any patch that changes one of these boundaries must update its canonical documen
 - Engine behavior: the engine's current architecture document
 - Music Intelligence or analysis authority: `docs/music-intelligence.md` or `docs/loaded-audio-analysis.md`
 - Shared performance behavior: `docs/shared-performance-core.md`
-- Recording or production output: `docs/react-recording-and-output.md`
+- Recording: `docs/react-recording-and-output.md`
 - Brand Kit: `docs/brand-kit.md`
 - Verification scripts, Node baseline, or CI: `docs/verification.md`
 - Source packaging: `docs/source-packaging.md`

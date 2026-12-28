@@ -168,7 +168,6 @@ Playlist sits immediately after Add Track on the left. Tap Tempo sits beside the
 | `cinema2` | Cinema | `Cinema2Stage` → `Cinema2Runtime` |
 | `xyScope` | Sound Drawing | `XyScopeSurface` phosphor-beam text renderer (standalone, preset-free; see `docs/sound-drawing-xy.md`) |
 | `canvas` | CANVAS | `CanvasEngineSurface` from `ReactCanvasEngineShell.tsx` |
-| `laserDmx` | LaserDMX | `ReactPlaceholderCanvas` → LaserDMX renderer |
 | `pixGrid` | PixGrid | `PixGridSurface` |
 | `headliner` | HEADLINER | `HeadlinerStage` camera-effects renderer |
 
@@ -185,7 +184,6 @@ Current composition is resolved centrally:
 | Cinema | SOURCE + LAYERS | Native Cinema presets | Track Map | None |
 | Sound Drawing | SOURCE + MEDIA (disabled until SVG artwork exists) | Native XY presets | Track Map + Performance Pads | None |
 | CANVAS | SOURCE + LAYERS | PRESETS | Track Map + Performance Pads | None |
-| LaserDMX | RIG + LAYERS | PRESETS | Track Map + Performance Pads | Show Director stage editor or Beam Matrix editor when enabled |
 | PixGrid | SETUP + MEDIA | PRESETS | Track Map + Performance Pads | PixGrid editor when enabled |
 | HEADLINER | SETUP | PRESETS | None | None |
 
@@ -215,7 +213,6 @@ Default engines use:
 Specialized surfaces:
 
 - PixGrid → `PixGridDesignPanel`
-- LaserDMX Show Director → `LaserDmxShowDirectorControls`
 
 ### REACT
 
@@ -235,8 +232,7 @@ through `PixGridReactivityWorkspace`.
 
 ### OUTPUT
 
-- RECORDING is available to every engine.
-- PRODUCTION is enabled only for LaserDMX.
+- Recording is available to every engine.
 - Recorder ownership remains in `ReactView` so active recording survives right-rail tab changes.
 
 ## Center-stage authoring overlays
@@ -246,19 +242,16 @@ The center remains output-focused during ordinary playback.
 Approved overlays are mounted only through explicit engine authoring state:
 
 - `PixGridEditorOverlay`
-- `LaserDmxShowDirectorCanvas` with stage variant
-- `LaserDmxBeamMatrixEditorOverlay`
 
 Overlay visibility must be derived from active-engine and authoring-mode state. Engine switches must hide or dispose incompatible overlays.
 
-An overlay may edit stage geometry, pixels, masks, fixtures, beams, or other spatial content. It must not become a general control panel or media library.
+An overlay may edit stage geometry, pixels, masks, or other spatial content. It must not become a general control panel or media library.
 
 ## Renderer selection and lazy loading
 
 Large engine-specific surfaces are lazy-loaded only when their workspace becomes visible:
 
 - Track Map
-- LaserDMX layers
 - Media Manager and other modal workspaces
 
 The center renderer selection occurs in `ReactView.tsx`.
@@ -338,7 +331,6 @@ Stage Focus must not:
 - Rewrite saved rail preferences
 - Change the active engine
 - Change authored state
-- Arm production output
 - Create a second recording canvas
 
 ## Recording and output
@@ -351,7 +343,7 @@ second renderer.
 
 The selected engine must publish the actual visible live canvas. Preview and thumbnail canvases must not replace it.
 
-LaserDMX Production Output is a separate normalized frame and adapter boundary. See `docs/react-recording-and-output.md`.
+See `docs/react-recording-and-output.md`.
 
 ## Shared diagnostics lifecycle
 

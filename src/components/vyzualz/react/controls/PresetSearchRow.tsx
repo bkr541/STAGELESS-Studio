@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 // ── PresetSearchRow ──────────────────────────────────────────────────────────
 //
 // Canonical DRMVYZ preset-tab search header, shared by every engine's Preset
-// tab (Cinema, Sound Drawing, Canvas, LaserDMX, PixGrid). A borderless search
+// tab (Cinema, Sound Drawing, Canvas, PixGrid). A borderless search
 // field whose bottom rule also spans a leading magnifier icon, a clear button
 // that appears once text is typed. Preset lists have a single layout (the
 // 01 · Preset Card row), so there is no grid / list toggle. Reuses the Media

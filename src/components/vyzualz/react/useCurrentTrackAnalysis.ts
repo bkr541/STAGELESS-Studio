@@ -5,7 +5,7 @@ import { adaptMIAnalysis, resolveTrackSections } from '../../../features/trackIn
 import { useReactStore } from '../../../stores/reactStore'
 
 /**
- * The loaded track's analysis exactly as the Track Map, the Track Timeline and Show Director read it.
+ * The loaded track's analysis exactly as the Track Map and the Track Timeline read it.
  *
  * - `effectiveTrackAnalysis` is the saved analysis with any manual BPM override applied to the grid.
  * - `resolvedTrackSections` is the track's sections with the user's own sections merged in and removed ones left out.

@@ -36,7 +36,7 @@ Historical patch records are useful evidence, but they are not automatically cur
 
 | Workspace | Purpose |
 | --- | --- |
-| **React** | Main VJ workspace with six visual engines, Track Map, performance controls, recording, and production output |
+| **React** | Main VJ workspace with six visual engines, Track Map, performance controls, and recording |
 | **Visualizer** | Classic modular spectrum, waveform, meter, and social-layout workspace |
 | **Performance Manager** | Engine/preset browsing and a mirror of current performance pads, with Configuration reserved for later phases |
 | **Media Manager** | Shared image, SVG, video, audio, and Brand Kit asset management, including offline image background removal |
@@ -52,7 +52,6 @@ The selectable engine registry is `src/components/vyzualz/react/reactEngineCatal
 | **HEADLINER** | Live-camera effects and compositing with musical timing and reactive controls |
 | **Sound Drawing** | Text and SVG drawn as a phosphor beam in the style of an analog XY scope, plus oscillator instruments |
 | **CANVAS** | User media compositions, transitions, effect recipes, and authored full-song shows |
-| **LaserDMX** | Virtual fixture rigs, Beam Matrix compatibility, Show Director, cues, and production-output preparation |
 | **PixGrid** | Programmable LED-cell artwork, media conversion, smart groups, routing, and full-song pixel choreography |
 
 React View is organized into an engine-aware left rail, a live center stage, a role-based right rail, a lower Track Map/Performance Pads workspace, and a shared audio dock. See [`docs/react-view-architecture.md`](docs/react-view-architecture.md).
@@ -126,7 +125,7 @@ See:
 - [`docs/loaded-audio-analysis.md`](docs/loaded-audio-analysis.md)
 - [`docs/shared-performance-core.md`](docs/shared-performance-core.md)
 
-## Recording and production output
+## Recording
 
 React View records the active output canvas through `HTMLCanvasElement.captureStream()` and `MediaRecorder`.
 
@@ -136,8 +135,6 @@ React View records the active output canvas through `HTMLCanvasElement.captureSt
 - Recording falls back to video-only when no program-audio stream is available.
 - PNG frame export uses the same active output canvas.
 - Recorder state lives at React View level so an active recording survives right-panel tab changes.
-
-LaserDMX also exposes a Production Output surface. Virtual Output is the executable default. Art-Net and sACN are protocol-ready descriptors, but physical transmission requires a trusted host boundary and explicit safety work.
 
 See [`docs/react-recording-and-output.md`](docs/react-recording-and-output.md).
 
@@ -195,7 +192,7 @@ The LUFS and true-peak displays are approximate visual tools, not broadcast-comp
 
 Authentication fields use `DreamVizTextInput` with the same label, value, placeholder, and focus styling as reusable groups. Remember Me uses the shared `IconMorphToggle` after its label, matching Cinema's Pattern Change control: an outlined circle off and a cyan dot with a thin outline on. The outer focus ring appears for keyboard navigation. Auth typography is defined in `src/styles/typography.css`, using Space Grotesk for primary UI and Manrope for supporting copy.
 
-The auth panel's ambient Canvas 2D animation cycles through Sound Drawing, Cinema, CANVAS, LaserDMX, PixGrid, and Headliner. Each scene lasts 4.6 seconds with a 950 ms transition, driven by a synthetic 124 BPM pulse. Headliner depicts a headphone-wearing DJ working twin decks and a mixer, with delayed cyan/magenta silhouette echoes and a centered animated name; it does not request camera access or load the engine runtime. Reduced-motion mode keeps the existing static Cinema constellation.
+The auth panel's ambient Canvas 2D animation cycles through Sound Drawing, Cinema, CANVAS, PixGrid, and Headliner. Each scene lasts 4.6 seconds with a 950 ms transition, driven by a synthetic 124 BPM pulse. Headliner depicts a headphone-wearing DJ working twin decks and a mixer, with delayed cyan/magenta silhouette echoes and a centered animated name; it does not request camera access or load the engine runtime. Reduced-motion mode keeps the existing static Cinema constellation.
 
 ## Verification
 

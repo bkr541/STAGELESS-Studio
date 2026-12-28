@@ -328,7 +328,7 @@ In priority order. These are proposals only; nothing has been changed.
 1. **Multi-ray fixtures and sheets (visual foundation).**
    - Let one fixture emit a fan of N rays (4–20), with fan width, orientation and optional "sheet" mode (dense fan drawn as a surface).
    - Raise the render budget from 16 single-beam instances to a ray budget of roughly 256–512 rays and 8–16 sheets.
-   - The LaserDMX engine already documents fan, layered fan, sheet, tunnel, canopy, diamond-plane and lattice primitives (`docs/laser-dmx-fixture-optics-and-primitives.md`). Check whether that code can be reused before writing new geometry; I have read the doc only, not the code.
+   - The LaserDMX engine, which documented fan, layered fan, sheet, tunnel, canopy, diamond-plane and lattice primitives, has since been removed. Its code and `docs/laser-dmx-fixture-optics-and-primitives.md` remain in git history before commit `64d70df7`.
 2. **Emitter hotspots and a stronger volumetric beam profile,** with additive overlap bloom.
 3. **Looks as groups × primitive.** Redefine the topologies as looks that pick fixture groups and a shape. Examples:
    - "upper row W fans";

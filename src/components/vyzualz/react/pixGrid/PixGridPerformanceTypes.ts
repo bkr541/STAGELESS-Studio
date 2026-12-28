@@ -30,7 +30,7 @@ export type PixGridPerformanceTransition = PixGridCueTransition | 'fade' | 'wipe
 export type PixGridPerformanceBackgroundState = 'preset' | 'black' | 'dim' | 'lifted'
 export type PixGridPerformanceLayerOpacityMode = 'set' | 'blend'
 
-/** PixGrid-only action intent. Renderer objects and LaserDMX fixture state are deliberately excluded. */
+/** PixGrid-only action intent. Renderer objects are deliberately excluded. */
 export type PixGridPerformanceAction =
   | { type: 'setScene'; sceneId: string }
   | { type: 'setLayerActive'; layerId: string; active: boolean }

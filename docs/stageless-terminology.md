@@ -17,11 +17,11 @@ These names identify stable responsibilities. A responsibility can span shared i
 | **Visual Animator** | Brings the performance to life. | Runtime lighting, motion, cameras, media playback, effects, simulation, and rendering. |
 | **Live Visual Performance** | Presents the result. | The active visual output shown on stage and made available to recording and supported casting/output paths. |
 
-The Visual Producer engines are **Cinema**, **CANVAS**, **HEADLINER**, **PixGrid**, **LaserDMX**, and **Sound Drawing**.
+The Visual Producer engines are **Cinema**, **CANVAS**, **HEADLINER**, **PixGrid**, and **Sound Drawing**.
 
 ## Engine scenes and compatibility
 
-A **Scene** is a selectable visual look and configuration within a Visual Producer engine. Application copy uses **Scenes**, **System scenes**, and **User scenes**, including selectors, search, empty states, tooltips, and accessibility labels. The management workspace is **Scene Manager**, its library is **Scene Library**, and the store is **Scene Store**. Performance pads, Shows, Track Map assignments, settings, mobile, admin controls, and help use the same scene vocabulary. This applies to Cinema, CANVAS, HEADLINER, PixGrid, LaserDMX, and Sound Drawing.
+A **Scene** is a selectable visual look and configuration within a Visual Producer engine. Application copy uses **Scenes**, **System scenes**, and **User scenes**, including selectors, search, empty states, tooltips, and accessibility labels. The management workspace is **Scene Manager**, its library is **Scene Library**, and the store is **Scene Store**. Performance pads, Shows, Track Map assignments, settings, mobile, admin controls, and help use the same scene vocabulary. This applies to Cinema, CANVAS, HEADLINER, PixGrid, and Sound Drawing.
 
 This display-copy change preserves `preset` implementation names, tab IDs, persisted identifiers, database schemas, asset paths, and saved-data formats. Existing “preset” help-search keywords remain aliases. Material presets and lyric animation/effect presets are settings recipes, so they retain “preset.” Qualified concepts such as Cinema **Text Scenes** and PixGrid **Deck scenes** retain their existing meaning as content within an engine scene.
 

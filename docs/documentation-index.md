@@ -73,15 +73,6 @@ When a historical document conflicts with canonical current documentation or the
 | `docs/canvas.md` | CANVAS media, authored composition, playback, effects, transitions, and limits |
 | `docs/canvas-v2.md` | Canvas V2, the replacement for the current CANVAS: engine id, workspace shell (Source, Layers, Scenes, Design, React, Output), files and removal plan for the legacy engine |
 | `docs/pixgrid.md` | PixGrid state, canonical controls, media, groups, routing, choreography, rendering, diagnostics, and acceptance |
-| `docs/laser-dmx-production-rig-architecture.md` | Current LaserDMX normalized rig, fixture, cue, stage, and output boundary |
-| `docs/laser-dmx-choreography.md` | Current LaserDMX choreography behavior |
-| `docs/laser-dmx-professional-show-authoring.md` | Show Director authoring conventions |
-| `docs/show-director-performance-programs.md` | Show Director performance-program architecture and built-in programs |
-| `docs/laser-dmx-fixture-optics-and-primitives.md` | Current fixture optics and rendered primitive ownership |
-| `docs/laser-dmx-temporal-optics.md` | Current temporal optics behavior |
-| `docs/laser-dmx-webgl-rendering.md` | Current WebGL rendering architecture |
-| `docs/laser-dmx-webgl-hdr-post-processing.md` | Current HDR and post-processing behavior |
-| `docs/laser-dmx-production-output.md` | LaserDMX output summary and safety boundary |
 
 ### CANVAS preset specifications
 
@@ -121,8 +112,8 @@ Each specification tracks its preset’s implementation status and requirements.
 | `docs/model-editor-phase04.md` | Model styling, versioned save/retry/reopen/export, organization migration and pending cloud acceptance |
 | `docs/model-manager-phase03.md` | Media Manager model discovery, source preparation, viewport, draft guards and Phase 04 handoff |
 | `docs/brand-kit.md` | Brand Kit storage, palettes, assets, overlays, and engine integration |
-| `docs/react-recording-and-output.md` | React View recording and LaserDMX Production Output |
-| `docs/contracts/CROSS_ENGINE_CONTROL_SCOPES.md` | Canonical LaserDMX, Shader Pads, CANVAS, Cinematic camera, and preset-provenance control scopes |
+| `docs/react-recording-and-output.md` | React View recording |
+| `docs/contracts/CROSS_ENGINE_CONTROL_SCOPES.md` | Canonical Shader Pads, CANVAS, Cinematic camera, and preset-provenance control scopes |
 | `docs/contracts/APPEARANCE_CONTRACT.md` | Canonical Dark/Light/CDJ ownership, startup bootstrap, persistence, and legacy appearance compatibility |
 | `docs/visual-simulation.md` | Shared bounded visual-simulation utilities |
 | `docs/lyric-manager.md` | Lyric Manager behavior |
@@ -149,18 +140,6 @@ These documents remain active only for the acceptance gate they define.
 
 The following files describe implementation phases or corrective patches. They are retained as history and test rationale, not as the primary source for current architecture:
 
-- `docs/LASER_DMX_FINITE_CUE_PHYSICAL_RENDERER_PATCH_2.md`
-- `docs/LASER_DMX_PHYSICAL_SCANNER_ARCHITECTURE.md`
-- `docs/LASER_DMX_PHYSICAL_SCANNER_PATCH_2.md`
-- `docs/LASER_DMX_PHYSICAL_SCANNER_PATCH_3.md`
-- `docs/LASER_DMX_PHYSICAL_SCANNER_PATCH_4.md`
-- `docs/LASER_DMX_PHYSICAL_SCANNER_PATCH_5.md`
-- `docs/LASER_DMX_PHYSICAL_SCANNER_PATCH_6.md`
-- `docs/LASER_DMX_PRESET_REALISM_PATCH_3.md`
-- `docs/LASER_DMX_SHOW_PROGRAMMING_ARCHITECTURE.md`
-- `docs/LASER_DMX_SHOW_PROGRAMMING_CORRECTIVE_PATCH_2.md`
-- `docs/laser-dmx-corrective-patch-2-depth-history-optics.md`
-- `docs/laser-dmx-corrective-patch-3-final-hardening.md`
 - `docs/PIXGRID_UNIFIED_PERFORMANCE_RUNTIME.md`
 
 Do not copy a “deferred” item or file path from a historical record into a new prompt without confirming it against the current repository.
@@ -174,7 +153,7 @@ Update documentation in the same patch when changing:
 - Persistence versions or migrations
 - Music Intelligence or Shared Performance authority
 - Renderer lifecycle, quality, fallback, or recovery
-- Recording or production output
+- Recording
 - Brand Kit ownership
 - Verification scripts, Node baseline, or CI
 - Source packaging rules

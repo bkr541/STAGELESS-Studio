@@ -13,7 +13,7 @@ An active managed cast owns the visualizer's aspect ratio, not the React workspa
 | 1:1 | 1080x1080 | 720x720 |
 | 9:16 | 1080x1920 | 720x1280 |
 
-Engine renderers must measure via `measurePerformanceSurface` when reading a stage's CSS dimensions; transformed `getBoundingClientRect()` dimensions are presentation coordinates only. Pointer interaction still uses screen-space rects and converts back to logical coordinates where needed. Physical LaserDMX fixture output is not changed. OS-level whole-desktop mirroring is outside the managed cast contract: use an extended display and choose its managed output target. A differently shaped physical screen may have intentional letterbox/pillarbox space. The receiver must contain, never stretch, the program frame.
+Engine renderers must measure via `measurePerformanceSurface` when reading a stage's CSS dimensions; transformed `getBoundingClientRect()` dimensions are presentation coordinates only. Pointer interaction still uses screen-space rects and converts back to logical coordinates where needed. OS-level whole-desktop mirroring is outside the managed cast contract: use an extended display and choose its managed output target. A differently shaped physical screen may have intentional letterbox/pillarbox space. The receiver must contain, never stretch, the program frame.
 
 ## Regression checks
 

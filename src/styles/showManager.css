@@ -382,8 +382,6 @@
   scrollbar-color: rgba(74, 199, 219, 0.22) transparent;
 }
 
-.sm-laser-library-groups > * + * { margin-top: 10px; }
-
 .sm-library-section { border-bottom: 1px solid rgba(154, 178, 188, 0.09); }
 button.sm-library-section-toggle {
   height: 29px;
@@ -453,29 +451,6 @@ button.sm-library-section-toggle:focus-visible {
 .sm-library-row small { color: rgba(196, 212, 220, 0.34); font-size: 8px; }
 .sm-library-grip { color: rgba(196, 212, 220, 0.18); font-size: 7px; }
 .sm-library-icon { color: rgba(111, 219, 232, 0.7); text-align: center; }
-.sm-library-row--fixture:not(:disabled) { cursor: grab; }
-.sm-library-row--fixture:not(:disabled):active { cursor: grabbing; }
-.sm-library-row--fixture.is-disabled {
-  color: rgba(196, 212, 220, 0.28);
-  cursor: not-allowed;
-}
-.sm-library-row--fixture.is-disabled .sm-library-icon,
-.sm-library-row--fixture.is-disabled .sm-library-grip,
-.sm-library-row--fixture.is-disabled small { opacity: 0.48; }
-.sm-library-fixture-icon {
-  width: 18px;
-  height: 18px;
-  display: grid;
-  place-items: center;
-}
-.sm-library-fixture-icon .rv-show-director-fixture-icon,
-.sm-library-fixture-icon img,
-.sm-library-fixture-icon svg {
-  width: 16px;
-  height: 16px;
-  max-width: 16px;
-  max-height: 16px;
-}
 .sm-scene-index { color: rgba(196, 212, 220, 0.42); font-size: 8px; }
 .sm-layer-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ac7db; justify-self: center; }
 .sm-library-empty { padding: 6px; color: rgba(196, 212, 220, 0.3); font-size: 9px; }
@@ -775,22 +750,12 @@ button.sm-library-section-toggle:focus-visible {
 .sm-inspector--deck { overflow: hidden; }
 
 
-/* LaserDMX Show Manager Part 1 authoring surface. */
+/* Show Manager stage surface. */
 .sm-laser-stage {
   position: absolute;
   inset: 0;
   overflow: hidden;
   background: radial-gradient(circle at 50% 45%, rgba(28, 92, 108, 0.18), transparent 48%), #020506;
-}
-
-.sm-laser-stage-instruction {
-  position: absolute;
-  top: 12px;
-  left: 14px;
-  z-index: 4;
-  color: rgba(103, 247, 255, 0.62);
-  font-size: 8px;
-  pointer-events: none;
 }
 
 .sm-laser-stage-grid-surface {
@@ -826,84 +791,6 @@ button.sm-library-section-toggle:focus-visible {
   box-shadow: inset 0 0 34px rgba(74, 199, 219, 0.1), 0 0 16px rgba(74, 199, 219, 0.08);
 }
 
-.sm-laser-runtime-preview {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-.sm-laser-beam-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
-.sm-laser-beam-overlay line {
-  stroke-width: 2.75;
-  stroke-linecap: round;
-  opacity: 0.92;
-  filter: drop-shadow(0 0 3px currentColor);
-}
-.sm-laser-beam-target {
-  stroke-width: 1.75;
-  opacity: 0.95;
-}
-.sm-laser-fixture {
-  position: absolute;
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 24px;
-  min-height: 24px;
-  padding: 3px 5px;
-  border: 1px solid rgba(196, 212, 220, 0.28);
-  border-radius: 5px;
-  background: rgba(4, 10, 12, 0.96);
-  color: rgba(232, 244, 248, 0.76);
-  font: inherit;
-  font-size: 7px;
-  line-height: 1;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  transform: translate(-50%, -50%);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32);
-}
-.sm-laser-fixture:hover { border-color: rgba(232, 244, 248, 0.5); }
-.sm-laser-fixture.is-dragging { cursor: grabbing; }
-.sm-laser-fixture.is-selected {
-  z-index: 4;
-  border-color: rgba(232, 244, 248, 0.9);
-  box-shadow: 0 0 0 1px rgba(232, 244, 248, 0.18), 0 0 12px rgba(0, 0, 0, 0.34);
-}
-.sm-laser-fixture-icon {
-  display: inline-grid;
-  width: 13px;
-  height: 13px;
-  place-items: center;
-  flex: 0 0 auto;
-  color: rgba(232, 244, 248, 0.7);
-  transform-origin: center;
-}
-.sm-laser-fixture-icon.is-orientation-aware { transition: transform 100ms linear; }
-.sm-laser-fixture-icon .rv-show-director-fixture-icon { --fixture-color: rgba(232, 244, 248, 0.7); color: rgba(232, 244, 248, 0.7); }
-.sm-laser-fixture-icon svg { width: 12px; height: 12px; }
-.sm-laser-fixture-label { white-space: nowrap; }
-.sm-laser-stage-empty {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: rgba(196, 212, 220, 0.28);
-  font-size: 9px;
-  pointer-events: none;
-}
-
 .sm-timeline-row--sections { min-height: 48px; }
 .sm-timeline-row--sections .rv-section-timeline { height: 100%; min-height: 45px; margin-inline: 0; }
 .sm-timeline-row--sections .rv-section-region:first-child .rv-section-body { left: 0; }
@@ -911,128 +798,6 @@ button.sm-library-section-toggle:focus-visible {
 .sm-section-strip .rv-section-body { cursor: default; }
 .sm-section-strip .rv-section-body[role='button'] { cursor: pointer; }
 .sm-laser-timeline-empty { display: grid; place-items: center; color: rgba(196, 212, 220, 0.34); font-size: 8px; }
-
-.sm-laser-section-actions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
-  margin: 7px 0;
-}
-.sm-laser-section-actions button,
-.sm-laser-empty-section button {
-  min-height: 28px;
-  border: 1px solid rgba(74, 199, 219, 0.18);
-  border-radius: 5px;
-  background: rgba(74, 199, 219, 0.06);
-  color: rgba(232, 244, 248, 0.72);
-  font: inherit;
-  font-size: 8px;
-}
-.sm-laser-section-actions button:disabled { opacity: 0.35; }
-
-.sm-laser-copy-fixtures {
-  margin: 7px 0;
-  padding: 8px 0;
-  display: grid;
-  gap: 7px;
-  border-top: 1px solid var(--sm-border);
-}
-.sm-laser-copy-fixtures .rv-ctrl-toggle-row { padding: 0; }
-.sm-laser-copy-fixtures-picker { display: grid; gap: 6px; }
-.sm-laser-copy-fixtures-dropdown {
-  --drm-dropdown-trigger-height: 29px;
-  --drm-dropdown-trigger-padding: 8px;
-  --drm-dropdown-value-size: 8px;
-  --drm-dropdown-radius: 4px;
-}
-.sm-laser-copy-fixtures-picker p {
-  margin: 0;
-  color: rgba(196, 212, 220, 0.48);
-  font-size: 8px;
-  line-height: 1.4;
-}
-
-.sm-laser-empty-section { display: grid; gap: 8px; padding: 12px 2px; color: rgba(196, 212, 220, 0.48); font-size: 9px; }
-.sm-laser-section-inspector .rv-add-section-form { margin-top: 7px; }
-
-.sm-laser-fixture-inspector {
-  display: grid;
-  gap: 1px;
-}
-
-/* ── Fixture header card ────────────────────────────────────────────────── */
-.sm-inspector-fixture-card {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 4px 0 10px;
-  padding: 8px 0 10px;
-  border-bottom: 1px solid var(--sm-border);
-}
-
-.sm-inspector-fixture-icon {
-  display: grid;
-  flex: 0 0 30px;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.sm-inspector-fixture-icon img { width: 18px; height: 18px; }
-
-.sm-inspector-fixture-copy {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  gap: 1px;
-}
-
-.sm-inspector-fixture-copy > strong {
-  overflow: hidden;
-  color: rgba(245, 248, 250, 0.94);
-  font-size: 11px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sm-inspector-fixture-copy > span {
-  color: rgba(196, 212, 220, 0.48);
-  font-size: 8.5px;
-}
-
-.sm-inspector-fixture-dot {
-  flex: 0 0 auto;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
-}
-
-.sm-inspector-fixture-menu { flex: 0 0 auto; }
-
-/* ── Transform's compact X / Y / Z row ──────────────────────────────────── */
-.sm-inspector-triple-row {
-  display: flex;
-  gap: 6px;
-}
-
-.sm-inspector-triple-row > .rv-ctrl-row {
-  flex: 1;
-  min-width: 0;
-}
-
-/* ── Footer hint ─────────────────────────────────────────────────────────── */
-.sm-inspector-hint {
-  margin: 8px 0 0;
-  color: rgba(196, 212, 220, 0.4);
-  font-size: 8px;
-  line-height: 1.4;
-}
 
 /* Canvas Show Manager Stage 1 lifecycle and section-timing shell. */
 .sm-canvas-library-empty,
@@ -1097,7 +862,6 @@ button.sm-library-section-toggle:focus-visible {
 .sm-canvas-dialog-backdrop {
   position: fixed;
   inset: 0;
-  /* Can be launched from on top of the Open Show browser (z-index 1100). */
   z-index: 1200;
   display: grid;
   place-items: center;
