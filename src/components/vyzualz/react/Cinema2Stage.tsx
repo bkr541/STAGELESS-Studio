@@ -1,5 +1,4 @@
 import { Cinema2MelodicRuntimeNotice } from './Cinema2MelodicRuntimeNotice'
-import { noticeObject, noticeObjects } from '../../../lib/noticeIdentity'
 import { useVisualStore } from '../../../stores/visualStore'
 import { cinema2QualityModeForSetting } from '../cinema2/parameters/Cinema2PerformanceParameters'
 import { cinema2SlotSupportsPool } from '../cinema2/media/Cinema2SourceCapabilities'
@@ -28,6 +27,8 @@ import { cinemaMediaFailuresFromDetails, useCinemaMediaFailureStore } from '../.
 import { acquireReactLiveEngineOwnership } from './renderers/ReactLiveEngineOwnership'
 import { resolveCanvasResolution, type CanvasResolution } from './rendering/canvasResolution'
 import { assertDrmvyzWebGLContextOwnershipBoundsForDevelopment } from './shaders/runtime/WebGLContextLifecycle'
+import { noticeName, reportedGroups } from '../shared/noticeCause'
+import { cinemaStageNotice, savedMediaNotice } from './reactNotices'
 
 export interface Cinema2StageProps {
   presetId?: Cinema2PresetId
@@ -271,12 +272,8 @@ export function Cinema2Stage({
       restoringMedia = restoreMedia
       void restoreCinema2WorkspaceMedia(runtime, restoreMedia).catch(error => {
         if (retired) return
-        notify('react', {
-          tone: 'warning',
-          title: 'Saved media not restored',
-          subject: noticeObjects('Media', restoreMedia?.mediaSlots.map(slot => ({ id: slot.source.id, name: slot.source.label })) ?? []) || noticeObject('Scene', undefined, presetId ?? 'foundation'),
-          message: `The media from your last session could not be reloaded: ${error instanceof Error ? error.message : String(error)}`,
-        })
+        notify('react', savedMediaNotice(restoreMedia?.mediaSlots.map(slot => noticeName(slot.source.label, 'Media', slot.source.id)) ?? [],
+          error instanceof Error ? error.message : String(error)))
         if (import.meta.env.DEV) console.warn('[Cinema2Stage] media restore failed:', error)
       })
       resize()
@@ -325,6 +322,7 @@ export function Cinema2Stage({
   }, [presetId, restoreState, healKey])
 
   const message = statusCopy(runtimeSnapshot)
+  const stageNotice = message ? cinemaStageNotice(runtimeSnapshot?.phase, message) : null
 
   return (
     <section
@@ -342,14 +340,14 @@ export function Cinema2Stage({
       />
       <Cinema2ModelRuntimeNotices runtime={activeRuntime} />
       <Cinema2MelodicRuntimeNotice runtime={activeRuntime} />
-      {message && (
+      {stageNotice && (
         <DrawerNotice
-          tone={runtimeSnapshot?.phase === 'unavailable' ? 'error' : 'warning'}
+          tone={stageNotice.tone}
           role="status"
-          title={runtimeSnapshot?.phase === 'unavailable' ? 'Cinema unavailable' : runtimeSnapshot?.phase === 'context-lost' ? 'Cinema recovering' : 'Cinema'}
-          details={runtimeSnapshot?.statusDetails?.length ? <NoticeDetailList groups={runtimeSnapshot.statusDetails} /> : undefined}
+          title={stageNotice.title}
+          details={<NoticeDetailList groups={[...(runtimeSnapshot?.statusDetails ?? []), ...(reportedGroups(stageNotice.reported) ?? [])]} />}
         >
-          {message}
+          {stageNotice.message}
         </DrawerNotice>
       )}
     </section>

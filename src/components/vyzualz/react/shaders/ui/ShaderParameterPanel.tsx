@@ -1,7 +1,5 @@
-import { noticeObject } from '../../../../../lib/noticeIdentity'
 import React from 'react'
 import { IconChipButton } from '../../controls/IconChipButton'
-import { DrawerNotice } from '../../../shared/DrawerNotice'
 import { useShallow } from 'zustand/react/shallow'
 import { useShaderPanelStore } from './shaderPanelStore'
 import { shaderRegistry } from '../registry'
@@ -10,6 +8,9 @@ import { ShaderTextureInputControl } from './ShaderTextureInputControl'
 import { Collapsible } from '../../ReactControlRows'
 import { groupParams } from './shaderParameterUiTypes'
 import { REACTOR_SCENE_ID, isReactorParamVisible } from '../scenes/reactor'
+import { MediaNoticeCard } from '../../../media/MediaNoticeCard'
+import { noticeName } from '../../../shared/noticeCause'
+import { shaderCodeNotice } from '../../reactNotices'
 
 // ── ShaderParameterPanel ──────────────────────────────────────────────────────
 //
@@ -61,7 +62,7 @@ export function ShaderParameterPanel() {
   if (compileError) {
     return (
       <div className="rv-ctrl-group">
-        <DrawerNotice tone="error" role="alert" title="Shader compile error" subject={noticeObject('Shader', def.name, activeShaderId)}>{compileError}</DrawerNotice>
+        <MediaNoticeCard notice={shaderCodeNotice(noticeName(def.name, 'Shader', activeShaderId), compileError)} />
         <div className="rv-ctrl-info">Parameters are unavailable until the shader compiles.</div>
       </div>
     )

@@ -10,7 +10,7 @@ describe('reportReactEngineFailure', () => {
   it('names the engine and the reason when the preview cannot be set up', () => {
     reportReactEngineFailure('laserDmx', 'setup-failed', new Error('WebGL2 is not available'))
     expect(cards()[0]).toMatchObject({ tone: 'error', title: 'LaserDMX could not start' })
-    expect(cards()[0]!.message).toContain('WebGL2 is not available')
+    expect(cards()[0]!.reported).toContain('WebGL2 is not available')
   })
 
   it('says the preview was stopped when rendering fails mid-run', () => {

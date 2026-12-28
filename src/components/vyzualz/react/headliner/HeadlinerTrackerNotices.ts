@@ -23,6 +23,7 @@ export function reportHeadlinerTrackerFailure(kind: HeadlinerTrackerKind, stage:
   notify('react', {
     tone: 'warning',
     title: stage === 'start' ? `${name} unavailable` : `${name} stopped`,
-    message: `${stage === 'start' ? `${name} could not start.` : `${name} hit an error while running.`} ${affects} will fall back to a simpler look.${detail ? ` (${detail})` : ''}`,
+    message: `${stage === 'start' ? `${name} could not start.` : `${name} hit an error while running.`} ${affects} will fall back to a simpler look.`,
+    reported: detail,
   })
 }

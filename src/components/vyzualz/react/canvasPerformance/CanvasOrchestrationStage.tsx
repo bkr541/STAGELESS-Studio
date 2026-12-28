@@ -1,4 +1,3 @@
-import { noticeObjects } from '../../../../lib/noticeIdentity'
 import { measurePerformanceSurface, performanceRenderDpr } from '../output/performanceOutputGeometry'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { TrackIntelligenceAnalysis } from '../../../../features/musicIntelligence/types'
@@ -21,7 +20,6 @@ import { resolveCanvasEffectVisualState } from './CanvasEffectRecipes'
 import { CanvasLayerEffectRuntime, type CanvasLayerEffectFrameContext } from './CanvasLayerEffectRendering'
 import { isCanvasPreloadHandleDrawable, type CanvasPreloadHandle, type CanvasPreloadManager } from './CanvasPreloadManager'
 import { resolveCanvasTransitionVisualState } from './CanvasTransitions'
-import { DrawerNotice } from '../../shared/DrawerNotice'
 import { CanvasShowAdaptiveQualityController, resolveCanvasShowCompositionDimensions, type CanvasShowQualitySnapshot } from './CanvasShowAdaptiveQuality'
 import { resolveCanvasLayerAlphaHierarchy, resolveCanvasOutputContract, type CanvasLayerAlphaHierarchy } from './CanvasOutputContract'
 import type {
@@ -30,6 +28,10 @@ import type {
   CanvasResolvedPerformanceFrame,
   CanvasTransitionId,
 } from './CanvasPerformanceTypes'
+import { useMediaStore } from '../../../../stores/mediaStore'
+import { MediaNoticeCard } from '../../media/MediaNoticeCard'
+import { noticeName } from '../../shared/noticeCause'
+import { showMediaNotice } from '../reactNotices'
 
 interface CanvasOrchestrationStageProps {
   frame: CanvasResolvedPerformanceFrame
@@ -999,9 +1001,7 @@ function CanvasGenericOrchestrationStage({
         />
       )}
       {mediaErrors.length > 0 && (
-        <DrawerNotice tone="error" role="alert" title="CANVAS show media could not load" subject={noticeObjects('Media', mediaErrors.map(error => ({ id: error.mediaId })))}>
-          Failed to load {mediaErrors.length} source{mediaErrors.length === 1 ? '' : 's'}{mediaErrors[0]?.message ? ` · ${mediaErrors[0].message}` : ''}
-        </DrawerNotice>
+        <MediaNoticeCard notice={showMediaNotice(mediaErrors.map(error => noticeName(useMediaStore.getState().items.find(item => item.id === error.mediaId)?.name, 'Media', error.mediaId)), mediaErrors[0]?.message)} />
       )}
       {showStatus !== false && <div className="rv-canvas-orchestration-status" role="status">
         <strong>{frame.showLabel} · {frame.template.label}</strong>

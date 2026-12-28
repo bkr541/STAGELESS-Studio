@@ -12,6 +12,7 @@ import { AppIcon } from '../../shared/icons/AppIcon'
 import { Collapsible, TextInputRow } from './ReactControlRows'
 import { Cinema2SchemaControl } from './Cinema2InspectorPanel'
 import { AddTextEntryButton, RemovableTextEntry } from './controls/TextEntryControls'
+import { settingRejectedNotice } from './reactNotices'
 
 const ID_PREFIX = 'cinema2-input'
 const inputId = (parameterId: string) => `${ID_PREFIX}-${parameterId}`
@@ -51,7 +52,7 @@ export function Cinema2TextInputPanel({ runtime }: { runtime: Cinema2Runtime }) 
   const apply = (patch: Record<string, Cinema2JsonValue>, label: string) => {
     const result = state.setPersistentValues(patch as Parameters<typeof state.setPersistentValues>[0])
     if (!result.ok) {
-      notify('react', { tone: 'warning', title: 'Setting not applied', message: `${label} was not changed: ${result.diagnostics[0]?.message ?? 'the value was rejected.'}` })
+      notify('react', settingRejectedNotice(label, result.diagnostics[0]?.message))
       return
     }
     useReactStore.getState().storeCinema2WorkspacePresetState(captureCinema2WorkspacePresetState(runtime))

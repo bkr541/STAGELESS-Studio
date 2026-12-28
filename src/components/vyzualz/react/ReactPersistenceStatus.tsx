@@ -3,10 +3,11 @@ import { usePageActivityLabels } from '../../../stores/pageActivityStore'
 import { useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useReactPersistenceStatusStore } from '../../../stores/reactPersistenceStatusStore'
-import { DrawerNotice } from '../shared/DrawerNotice'
 import { IconChipButton } from './controls/IconChipButton'
 import type { AppPageId } from '../../../stores/pageActivityStore'
 import type { HeaderSaveTone } from '../shared/HeaderSaveChip'
+import { MediaNoticeCard } from '../media/MediaNoticeCard'
+import { viewNotSavedNotice } from './reactNotices'
 
 function formatSavedTime(timestamp: number | null): string | null {
   if (!timestamp) return null
@@ -28,12 +29,11 @@ export function ReactPersistenceStatus({ presentation = 'chip', page = 'react', 
   })))
   const savedTime = useMemo(() => formatSavedTime(lastSavedAt), [lastSavedAt])
 
-  const failureNotice = phase === 'error' ? (<DrawerNotice tone="error" role="alert" title="Changes not safely stored">
-          Your latest React view changes could not be saved{error ? `: ${error}` : '.'}{' '}
+  const failureNotice = phase === 'error' ? (<MediaNoticeCard notice={viewNotSavedNotice(error)}>
           <IconChipButton onClick={() => { void retry() }} disabled={retryPending}>
             {retryPending ? 'Retrying…' : 'Retry save'}
           </IconChipButton>
-        </DrawerNotice>) : null
+        </MediaNoticeCard>) : null
 
   if (presentation === 'readout') {
     const busy = activity.length > 0

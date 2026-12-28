@@ -125,7 +125,7 @@ describe('Option E React header readouts', () => {
       useReactPersistenceStatusStore.setState({ phase: 'error', error: 'Disk full', retry })
       await render()
       expect(container.querySelector('.vz-header-readout-primary')?.textContent).toBe('Save failed')
-      expect(container.textContent).toContain('Disk full')
+      expect(container.textContent).toContain('out of storage space')
       await act(async () => container.querySelector<HTMLButtonElement>('.vz-header-readout button')!.click())
       expect(retry).toHaveBeenCalledOnce()
     } finally { await act(async () => useReactPersistenceStatusStore.setState({ retry: originalRetry })) }

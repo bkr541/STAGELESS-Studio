@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePresetScopeFilter } from '../../../../features/presetCatalog/presetCatalogStore'
 import { isUnifiedSvgMediaItem } from '../../../../lib/svgMediaEligibility'
-import { noticeObject } from '../../../../lib/noticeIdentity'
 import { useMediaStore, type UploadedMedia } from '../../../../stores/mediaStore'
 import { AppIcon } from '../../../shared/icons/AppIcon'
 import { ContextActionMenu } from '../../context-menu/ContextActionMenu'
 import { MediaAddToPoolPicker } from '../../media/MediaAddToMenu'
 import { MediaLibraryBrowser, type MediaLibraryCardActionAnchor } from '../../media/MediaLibraryBrowser'
 import { CANVAS_ENGINE_MEDIA_LIBRARY_CAPABILITIES } from '../../media/mediaLibraryCapabilities'
-import { DrawerNotice } from '../../shared/DrawerNotice'
 import { HeadlinerBackdropLoader, fitBackdrop, type HeadlinerBackdropMedia } from '../headliner/HeadlinerBackdrop'
 import { resolvePresetDiscoveryMetadata } from '../presetDiscovery'
 import { ReactPresetCard } from '../ReactPresetCard'
@@ -19,6 +17,10 @@ import { VisualPresetSearch } from '../controls/VisualPresetSearch'
 import { useVisualPresetSearch } from '../controls/useVisualPresetSearch'
 import { CANVAS_V2_SCENES, type CanvasV2SceneId } from './CanvasV2Scenes'
 import { CANVAS_V2_MEDIA_BANK_CAPACITY, useCanvasV2Store } from './canvasV2Store'
+import { MediaNoticeCard } from '../../media/MediaNoticeCard'
+import type { MediaNotice } from '../../media/mediaNotices'
+import { noticeName } from '../../shared/noticeCause'
+import { mediaBankNotice, notAddedToPoolNotice } from '../reactNotices'
 
 /**
  * Canvas V2 workspace shell.
@@ -134,12 +136,6 @@ function MediaBankTile({ mediaId, media }: { mediaId: string; media: UploadedMed
 }
 
 /** Why an Add to Media Bank was refused, in words. */
-function mediaBankRefusal(reason: 'duplicate' | 'full', name: string): string {
-  return reason === 'duplicate'
-    ? `“${name}” is already in the Media Bank.`
-    : `The Media Bank is full (${CANVAS_V2_MEDIA_BANK_CAPACITY} items). Nothing was added.`
-}
-
 /**
  * Left window, Source tab: the Media Bank (this engine's active media) above the standard Media Library.
  *
@@ -154,7 +150,7 @@ export function CanvasV2SourcePanel() {
   const items = useMediaStore(state => state.items)
   const ensureMediaSigned = useMediaStore(state => state.ensureMediaSigned)
   const [actionMenu, setActionMenu] = useState<({ mediaId: string } & MediaLibraryCardActionAnchor) | null>(null)
-  const [feedback, setFeedback] = useState<string | null>(null)
+  const [feedback, setFeedback] = useState<MediaNotice | null>(null)
   const byId = useMemo(() => new Map(items.map(item => [item.id, item])), [items])
   const actionMedia = actionMenu ? byId.get(actionMenu.mediaId) : undefined
 
@@ -189,15 +185,7 @@ export function CanvasV2SourcePanel() {
           capabilities={CANVAS_ENGINE_MEDIA_LIBRARY_CAPABILITIES}
         />
         {feedback && (
-          <DrawerNotice
-            tone="warning"
-            role="alert"
-            title="Canvas V2 media action"
-            subject={noticeObject('Media', actionMedia?.name, actionMenu?.mediaId)}
-            onDismiss={() => setFeedback(null)}
-          >
-            {feedback}
-          </DrawerNotice>
+          <MediaNoticeCard notice={feedback} onDismiss={() => setFeedback(null)} />
         )}
         {actionMenu && (
           <ContextActionMenu
@@ -211,7 +199,7 @@ export function CanvasV2SourcePanel() {
                 label: 'Add to Media Bank',
                 onSelect: () => {
                   const result = addToMediaBank(actionMenu.mediaId)
-                  setFeedback(result.ok ? null : mediaBankRefusal(result.reason, actionMedia?.title ?? actionMedia?.name ?? 'This media'))
+                  setFeedback(result.ok ? null : mediaBankNotice(result.reason, noticeName(actionMedia?.title ?? actionMedia?.name, 'Media', actionMenu.mediaId), CANVAS_V2_MEDIA_BANK_CAPACITY))
                 },
               },
               {
@@ -221,7 +209,7 @@ export function CanvasV2SourcePanel() {
                   <MediaAddToPoolPicker
                     targetIds={[actionMenu.mediaId]}
                     onDone={message => {
-                      setFeedback(message)
+                      setFeedback(message ? notAddedToPoolNotice(message) : null)
                       setActionMenu(null)
                     }}
                   />

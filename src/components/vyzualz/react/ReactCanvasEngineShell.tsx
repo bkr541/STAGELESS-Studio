@@ -213,6 +213,12 @@ import {
   type ReactSectionType,
   type ReactTrackSection,
 } from './ReactTypes'
+import { MediaNoticeCard } from '../media/MediaNoticeCard'
+import type { MediaNotice } from '../media/mediaNotices'
+import { noticeName } from '../shared/noticeCause'
+import {
+  canvasMediaLoadNotice, canvasSceneNotice, imageNotPastedNotice, layerActionNotice, notAddedNotice, notAddedToPoolNotice, particlesImageNotice,
+} from './reactNotices'
 
 const TYPE_LABELS: Record<CanvasMediaItemType, string> = {
   video: 'Video',
@@ -445,7 +451,7 @@ function CanvasMediaLibrary({ compact = false }: { compact?: boolean }) {
   const mediaItems = useCanvasRuntimeMediaItems()
   const [actionMenu, setActionMenu] = useState<({ mediaId: string } & MediaLibraryCardActionAnchor) | null>(null)
   const [duplicateConfirmation, setDuplicateConfirmation] = useState<({ mediaId: string } & MediaLibraryCardActionAnchor) | null>(null)
-  const [actionFeedback, setActionFeedback] = useState<string | null>(null)
+  const [actionFeedback, setActionFeedback] = useState<MediaNotice | null>(null)
   const [, setLayerEligibilityRevision] = useState(0)
   const activeItem = mediaItems.find(item => item.id === activeCanvasMediaId) ?? null
   const actionMedia = actionMenu ? mediaItems.find(item => item.id === actionMenu.mediaId) ?? null : null
@@ -459,6 +465,12 @@ function CanvasMediaLibrary({ compact = false }: { compact?: boolean }) {
     renderMode: orchestration.renderMode,
     activeCanvasMediaId,
   }) : null
+
+  const layerName = (mediaId: string) => {
+    const item = useMediaStore.getState().items.find(candidate => candidate.id === mediaId)
+      ?? useReactStore.getState().canvasMediaItems.find(candidate => candidate.id === mediaId)
+    return noticeName(item?.name, 'Media', mediaId)
+  }
 
   const openMediaActions = (mediaId: string, anchor: MediaLibraryCardActionAnchor) => {
     setActionFeedback(null)
@@ -493,18 +505,18 @@ function CanvasMediaLibrary({ compact = false }: { compact?: boolean }) {
       : useReactStore.getState().canvasMediaItems.find(item => item.id === mediaId) ?? null
     const candidateKind = getCanvasAuthoredLayerCandidateKind(candidate)
     if (!candidate || !candidateKind) {
-      setActionFeedback('Only SVG files and transparent PNG images can be added as layers.')
+      setActionFeedback(notAddedNotice(layerName(mediaId), 'Only SVG files and transparent PNG images can be added as layers.'))
       return
     }
     if (candidateKind === 'png' && await ensureCanvasTransparentPngVerification(candidate) !== true) {
-      setActionFeedback(describeCanvasLayerRejection({
+      setActionFeedback(notAddedNotice(layerName(mediaId), describeCanvasLayerRejection({
         eligible: false,
         candidateKind,
         verifiedTransparentPng: getCanvasTransparentPngVerification(candidate),
         occupiedSlots: 0,
         requiredSlots: 0,
         hasCapacity: true,
-      }))
+      }) ?? ''))
       return
     }
     const latestState = useReactStore.getState()
@@ -516,7 +528,7 @@ function CanvasMediaLibrary({ compact = false }: { compact?: boolean }) {
       activeCanvasMediaId: latestState.activeCanvasMediaId,
     })
     if (!admission.eligible) {
-      setActionFeedback(describeCanvasLayerRejection(admission))
+      setActionFeedback(notAddedNotice(layerName(mediaId), describeCanvasLayerRejection(admission) ?? ''))
       return
     }
 
@@ -525,7 +537,7 @@ function CanvasMediaLibrary({ compact = false }: { compact?: boolean }) {
       pinned: true,
       preserveActiveSource: true,
     })
-    if (!result.ok) setActionFeedback(result.message)
+    if (!result.ok) setActionFeedback(notAddedNotice(layerName(mediaId), result.message))
     else setActionFeedback(null)
   }
 
@@ -541,7 +553,7 @@ function CanvasMediaLibrary({ compact = false }: { compact?: boolean }) {
     })
     if (!admission.eligible) {
       setDuplicateConfirmation(null)
-      setActionFeedback(describeCanvasLayerRejection(admission))
+      setActionFeedback(notAddedNotice(layerName(mediaId), describeCanvasLayerRejection(admission) ?? ''))
       return
     }
     if (currentState.canvasOrchestrationSettings.authoredLayers.some(layer => layer.mediaId === mediaId)) {
@@ -569,7 +581,7 @@ function CanvasMediaLibrary({ compact = false }: { compact?: boolean }) {
       await ensureMediaSigned([result.item.id], 'visible')
       if (useReactStore.getState().selectedCanvasPresetId === 'canvas-morph') selectCanvasMediaItem(result.item.id)
     } catch (error) {
-      setActionFeedback(error instanceof Error ? error.message : 'Unable to paste image.')
+      setActionFeedback(imageNotPastedNotice(error))
     } finally {
       pasteBusy.current = false
       setPastingMorph(false)
@@ -651,14 +663,7 @@ function CanvasMediaLibrary({ compact = false }: { compact?: boolean }) {
         getDisabledReason={getCanvasLibraryDisabledReason}
       />
       {actionFeedback && (
-        <DrawerNotice
-          tone="warning"
-          role="alert"
-          title="CANVAS media action" subject={noticeObject('Media', activeItem?.name, activeItem?.id)}
-          onDismiss={() => setActionFeedback(null)}
-        >
-          {actionFeedback}
-        </DrawerNotice>
+        <MediaNoticeCard notice={actionFeedback} onDismiss={() => setActionFeedback(null)} />
       )}
       {actionMenu && (
         <ContextActionMenu
@@ -687,7 +692,7 @@ function CanvasMediaLibrary({ compact = false }: { compact?: boolean }) {
                 <MediaAddToPoolPicker
                   targetIds={[actionMenu.mediaId]}
                   onDone={message => {
-                    setActionFeedback(message)
+                    setActionFeedback(message ? notAddedToPoolNotice(message) : null)
                     setActionMenu(null)
                   }}
                 />
@@ -3065,7 +3070,7 @@ export function CanvasEngineSurface({
           onStatusChange={setCutbankRendererNotice}
         />
         {cutbankRendererNotice && (
-          <DrawerNotice tone="warning" role="status" title="CUTBANK">{cutbankRendererNotice}</DrawerNotice>
+          <MediaNoticeCard role="status" notice={canvasSceneNotice(selectedPreset.name, cutbankRendererNotice)} />
         )}
       </div>
     )
@@ -3187,9 +3192,7 @@ export function CanvasEngineSurface({
           {sourceEffectsCanvasNode}
         </div>
         {activeMediaLoadError && (
-          <DrawerNotice tone="error" role="alert" title="CANVAS media could not load" subject={noticeObject('Media', activeItem?.name, activeItem?.id)}>
-            {activeMediaLoadError}
-          </DrawerNotice>
+          <MediaNoticeCard notice={canvasMediaLoadNotice(noticeName(activeItem?.name, 'Media', activeItem?.id), activeMediaLoadError)} />
         )}
         <CanvasParticleAuraLayer
           active={particleReconstructionActive}
@@ -3472,16 +3475,16 @@ export function CanvasEngineSurface({
           />
         )}
         {particleRendererNotice && particleReconstructionActive && (
-          <DrawerNotice tone="warning" role="status" title="Particle renderer">{particleRendererNotice}</DrawerNotice>
+          <MediaNoticeCard role="status" notice={canvasSceneNotice(selectedPreset.name, particleRendererNotice)} />
         )}
         {directImageRendererNotice && directImageActive && (
-          <DrawerNotice tone="warning" role="status" title={selectedPreset.name}>{directImageRendererNotice}</DrawerNotice>
+          <MediaNoticeCard role="status" notice={canvasSceneNotice(selectedPreset.name, directImageRendererNotice)} />
         )}
         {laserImageFxRendererNotice && laserImageFxActive && (
-          <DrawerNotice tone="warning" role="status" title="Laser Image FX renderer">{laserImageFxRendererNotice}</DrawerNotice>
+          <MediaNoticeCard role="status" notice={canvasSceneNotice(selectedPreset.name, laserImageFxRendererNotice)} />
         )}
         {fracturesRendererNotice && fragmentCollageActive && (
-          <DrawerNotice tone="warning" role="status" title="Fractures renderer">{fracturesRendererNotice}</DrawerNotice>
+          <MediaNoticeCard role="status" notice={canvasSceneNotice(selectedPreset.name, fracturesRendererNotice)} />
         )}
         <CanvasVisualizerOverrideNotices />
       </div>
@@ -4162,7 +4165,7 @@ export function CanvasLayersPanel() {
   const mediaItems = useCanvasRuntimeMediaItems()
   const [draggedLayerId, setDraggedLayerId] = useState<string | null>(null)
   const [dragOverLayerId, setDragOverLayerId] = useState<string | null>(null)
-  const [actionFeedback, setActionFeedback] = useState<string | null>(null)
+  const [actionFeedback, setActionFeedback] = useState<MediaNotice | null>(null)
 
   const layers = settings.authoredLayers
   // Single render mode keeps `authoredLayers` empty and owns the one live
@@ -4186,6 +4189,11 @@ export function CanvasLayersPanel() {
   const canvasScopeLocked = hasAnyCanvasLayerEngineOverrides(layers)
   const canvasScopeActive = controlScope.kind === 'canvas'
 
+  const layerItemName = (layerId: string) => {
+    const layer = layers.find(candidate => candidate.id === layerId)
+    return noticeName(mediaItems.find(item => item.id === layer?.mediaId)?.name, 'Layer', layerId)
+  }
+
   const handleDragStart = (event: DragEvent<HTMLDivElement>, layerId: string) => {
     setDraggedLayerId(layerId)
     setDragOverLayerId(null)
@@ -4208,7 +4216,7 @@ export function CanvasLayersPanel() {
     const targetIndex = layers.findIndex(layer => layer.id === targetLayerId)
     if (sourceLayerId && targetIndex >= 0 && sourceLayerId !== targetLayerId) {
       const result = reorderCanvasAuthoredLayer(sourceLayerId, targetIndex)
-      if (!result.ok) setActionFeedback(result.message)
+      if (!result.ok) setActionFeedback(layerActionNotice(layerItemName(sourceLayerId), 'moved', result.message))
       else setActionFeedback(null)
     }
     setDraggedLayerId(null)
@@ -4217,13 +4225,13 @@ export function CanvasLayersPanel() {
 
   const duplicateLayer = (layerId: string) => {
     const result = duplicateCanvasAuthoredLayer(layerId)
-    if (!result.ok) setActionFeedback(result.message)
+    if (!result.ok) setActionFeedback(layerActionNotice(layerItemName(layerId), 'duplicated', result.message))
     else setActionFeedback(null)
   }
 
   const deleteLayer = (layerId: string) => {
     const result = removeCanvasAuthoredLayer(layerId)
-    if (!result.ok) setActionFeedback(result.message)
+    if (!result.ok) setActionFeedback(layerActionNotice(layerItemName(layerId), 'deleted', result.message))
     else setActionFeedback(null)
   }
 
@@ -4231,7 +4239,7 @@ export function CanvasLayersPanel() {
     <section className="rv-engine-panel-list" aria-label="Canvas layers">
       <div className="rv-engine-panel-list__header"><strong>Layers</strong><span>{activeLayerCount} / {MAX_CANVAS_AUTHORED_LAYERS}</span></div>
       <p className="rv-engine-panel-list__hint">Top rows render above lower rows. Select a layer for Selection context, or drag a row to change stack order.</p>
-      {actionFeedback && <DrawerNotice tone="error" role="status" title="Layer action failed" subject={noticeObject('Layer', undefined, selectedLayerId)}>{actionFeedback}</DrawerNotice>}
+      {actionFeedback && <MediaNoticeCard role="status" notice={actionFeedback} />}
       <div className="rv-engine-layer-tree">
         {showCanvasRow && (
           <div className="rv-canvas-scope-row-wrap">
@@ -4306,7 +4314,7 @@ export function CanvasLayersPanel() {
                   onClick={event => {
                     event.stopPropagation()
                     const result = setCanvasAuthoredLayerSolo(layer.id, !layer.solo)
-                    if (!result.ok) setActionFeedback(result.message)
+                    if (!result.ok) setActionFeedback(layerActionNotice(layerItemName(layer.id), layer.solo ? 'taken out of solo' : 'soloed', result.message))
                     else setActionFeedback(null)
                   }}
                 >S</IconChipButton>
@@ -4325,7 +4333,7 @@ export function CanvasLayersPanel() {
                     onClick={event => {
                       event.stopPropagation()
                       const result = resetCanvasLayerEngineOverrides(layer.id)
-                      if (!result.ok) setActionFeedback(result.message)
+                      if (!result.ok) setActionFeedback(layerActionNotice(layerItemName(layer.id), 'reset', result.message))
                       else setActionFeedback(null)
                     }}
                   />
@@ -5346,9 +5354,7 @@ function CanvasPresetControlGroupSection({ title, label = title }: { title: stri
   return (
     <Collapsible label={label} defaultOpen>
       {title === 'Particles' && canvasPresetSettings.particleDensity > 0.02 && !activeItem && (
-        <DrawerNotice tone="warning" role="status" title="Active media required">
-          Particles need an active CANVAS library media item before they can sample pixels and emit from the source.
-        </DrawerNotice>
+        <MediaNoticeCard role="status" notice={particlesImageNotice()} />
       )}
       {group.controls.map(control => renderCanvasPresetControl(control, canvasPresetSettings, setCanvasPresetSettings))}
     </Collapsible>

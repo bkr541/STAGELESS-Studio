@@ -2,9 +2,11 @@ import { AppIcon } from '../../shared/icons/AppIcon'
 import type { RecorderState, RecordingMode } from '../../../hooks/useRecorder'
 import { Badge } from '../react/controls/Badge'
 import { IconChipButton } from '../react/controls/IconChipButton'
-import { DrawerNotice } from '../shared/DrawerNotice'
 import { StatusBadge } from '../react/controls/StatusBadge'
 import { CtrlSection, SelectRow } from '../react/ReactControlRows'
+import { MediaNoticeCard } from '../media/MediaNoticeCard'
+import { RecordingErrorCard } from '../react/output/RecordingErrorCard'
+import { choppyRecordingNotice } from '../react/output/outputNotices'
 
 function fmtRecTime(secs: number): string {
   const m = Math.floor(secs / 60)
@@ -75,15 +77,11 @@ export function RecordingPanel({
       )}
 
       {fpsWarning && (
-        <DrawerNotice tone="warning" role="alert" title="FPS drop">
-          {Math.round(liveFps)} fps — recording may be choppy.
-        </DrawerNotice>
+        <MediaNoticeCard notice={choppyRecordingNotice(Math.round(liveFps))} />
       )}
 
       {recorderError && (
-        <DrawerNotice tone="error" role="alert" title="Recording error">
-          {recorderError}
-        </DrawerNotice>
+        <RecordingErrorCard error={recorderError} />
       )}
 
       <div className="rv-ctrl-action-row">

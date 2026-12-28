@@ -28,6 +28,7 @@ import { useReactStore } from '../../../stores/reactStore'
 import { getCinema2PresetPoolId } from './Cinema2EverywhereMediaSourceController'
 import { cinema2SlotSupportsPool } from '../cinema2/media/Cinema2SourceCapabilities'
 import { DualRailCollapsible } from './DualRailCollapsible'
+import { actionRejectedNotice, settingRejectedNotice } from './reactNotices'
 
 export interface Cinema2InspectorPanelProps {
   runtime: Cinema2Runtime | null
@@ -138,11 +139,7 @@ export function Cinema2InspectorPanel({ runtime, surface, sharedAudioAnalysis = 
       if (control.definition.type === 'string' || control.definition.type === 'text') onTextChange?.()
       refresh()
     } else {
-      notify('react', {
-        tone: 'warning',
-        title: 'Setting not applied',
-        message: `${control.definition.label ?? 'This setting'} was not changed: ${result.diagnostics[0]?.message ?? 'the value was rejected.'}`,
-      })
+      notify('react', settingRejectedNotice(control.definition.label ?? 'This setting', result.diagnostics[0]?.message))
       if (import.meta.env.DEV) console.warn('[Cinema2InspectorPanel] parameter update rejected:', result.diagnostics)
     }
   }
@@ -165,11 +162,7 @@ export function Cinema2InspectorPanel({ runtime, surface, sharedAudioAnalysis = 
       eventId: `cinema2-inspector:${control.definition.id}:${actionSequence.current}`,
     }])
     if (!result.ok) {
-      notify('react', {
-        tone: 'warning',
-        title: 'Action not run',
-        message: `${control.definition.label ?? 'The action'} could not run: ${result.diagnostics[0]?.message ?? 'it was rejected.'}`,
-      })
+      notify('react', actionRejectedNotice(control.definition.label ?? 'The action', result.diagnostics[0]?.message))
       if (import.meta.env.DEV) console.warn('[Cinema2InspectorPanel] action dispatch rejected:', result.diagnostics)
     }
   }

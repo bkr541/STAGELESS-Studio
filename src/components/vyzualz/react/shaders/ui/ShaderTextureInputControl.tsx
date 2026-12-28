@@ -1,7 +1,5 @@
-import { noticeObject } from '../../../../../lib/noticeIdentity'
 import { AppIcon } from '../../../../shared/icons/AppIcon'
 import { useId } from 'react'
-import { DrawerNotice } from '../../../shared/DrawerNotice'
 import type { ShaderDefinition, TextureInputDef } from '../registry/shaderRegistryTypes'
 import type {
   ShaderTexSourceSelection,
@@ -9,6 +7,8 @@ import type {
   TextureInputValidation,
 } from '../textures/shaderTextureInputTypes'
 import { DropdownSelect } from '../../../../shared/Dropdown/Dropdown'
+import { MediaNoticeCard } from '../../../media/MediaNoticeCard'
+import { shaderInputNotice } from '../../reactNotices'
 
 // ── ShaderTextureInputControl ─────────────────────────────────────────────────
 //
@@ -122,7 +122,7 @@ function TextureInputRow({ input, selection, valid, onSelectionChange }: RowProp
       </DropdownSelect>
 
       {warning && (
-        <DrawerNotice tone="warning" role="alert" title="Texture input unavailable" subject={noticeObject('Texture input', input.label, input.name)}>{warning}</DrawerNotice>
+        <MediaNoticeCard notice={shaderInputNotice(input.label, warning)} />
       )}
     </div>
   )

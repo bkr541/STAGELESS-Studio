@@ -1,5 +1,8 @@
 import { pickVideoMimeType, type Recorder, type RecordingBitrate, type RecordingFormat, type RecordingFps } from '../../../hooks/useRecorder'
-import { DrawerNotice } from '../shared/DrawerNotice'
+import { MediaNoticeCard } from '../media/MediaNoticeCard'
+import { getNativeRecordingBridge } from '../../../native/recordingBridge'
+import { RecordingErrorCard } from './output/RecordingErrorCard'
+import { choppyRecordingNotice, videoRecordingUnavailableNotice } from './output/outputNotices'
 import { OutputHeaderTools, OUTPUT_FIELDS, type OutputSettings } from './output/OutputHeaderTools'
 
 interface Props {
@@ -31,10 +34,10 @@ export function ReactRecordingPanel({ canvas, recorder, liveFps, hasActiveProgra
       canRecord={Boolean(canvas && pickVideoMimeType(recorder.format))} canScreenshot={Boolean(canvas)}
       onRecord={() => recording ? recorder.stopRecording() : canvas && onStartRecording(canvas)}
       onScreenshot={() => { if (canvas) recorder.exportPNG(canvas) }} />
-    {!recording && canvas && !formats.some(option => !option.disabled) && <DrawerNotice tone="warning" title="Video recording unavailable">This runtime does not expose a supported video encoder. PNG screenshots remain available.</DrawerNotice>}
+    {!recording && canvas && !formats.some(option => !option.disabled) && <MediaNoticeCard notice={videoRecordingUnavailableNotice(getNativeRecordingBridge() !== null)} />}
     {recording && <div className="rv-ctrl-info" role="status">Recording · {elapsed} · {recorder.recordingMode === 'video-audio' ? 'Video + audio' : 'Video only'}</div>}
     {!recording && canvas && !hasActiveProgramAudio && <span className="sr-only">Recording will contain video only.</span>}
-    {recording && liveFps > 0 && liveFps < recorder.fps * .75 && <DrawerNotice tone="warning" role="alert" title="FPS drop">{Math.round(liveFps)} fps — recording may be choppy.</DrawerNotice>}
-    {recorder.recorderError && <DrawerNotice tone="error" role="alert" title="Recording error">{recorder.recorderError}</DrawerNotice>}
+    {recording && liveFps > 0 && liveFps < recorder.fps * .75 && <MediaNoticeCard notice={choppyRecordingNotice(Math.round(liveFps))} />}
+    {recorder.recorderError && <RecordingErrorCard error={recorder.recorderError} />}
   </div>
 }

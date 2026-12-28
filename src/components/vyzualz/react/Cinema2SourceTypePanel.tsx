@@ -5,6 +5,7 @@ import { captureCinema2WorkspacePresetState } from '../cinema2/runtime/Cinema2Wo
 import { useReactStore } from '../../../stores/reactStore'
 import { notify } from '../../../stores/notificationStore'
 import { AppIcon } from '../../shared/icons/AppIcon'
+import { settingRejectedNotice } from './reactNotices'
 
 const SOURCE_TYPES = [
   { id: 'text', label: 'TEXT', icon: 'text' },
@@ -32,7 +33,7 @@ export function Cinema2SourceTypePanel({ runtime, parameterId, text, model }: { 
     if (next === selected) return
     const result = state.setPersistentValues({ [parameterId]: next } as Parameters<typeof state.setPersistentValues>[0])
     if (!result.ok) {
-      notify('react', { tone: 'warning', title: 'Setting not applied', message: `The source was not changed: ${result.diagnostics[0]?.message ?? 'the value was rejected.'}` })
+      notify('react', settingRejectedNotice('The source', result.diagnostics[0]?.message))
       return
     }
     useReactStore.getState().storeCinema2WorkspacePresetState(captureCinema2WorkspacePresetState(runtime))

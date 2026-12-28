@@ -285,7 +285,7 @@ describe('ReactPlaceholderCanvas live ownership boundary', () => {
     const cards = useNotificationStore.getState().events['react']
     expect(cards).toHaveLength(1)
     expect(cards[0]).toMatchObject({ tone: 'error', title: 'Cinematic Worlds stopped rendering' })
-    expect(cards[0]!.message).toContain('render failed')
+    expect(cards[0]!.reported).toContain('render failed')
 
     expect(getReactLiveEngineOwnershipDiagnosticsForTests()).toMatchObject({
       activeOwnerCount: 0,

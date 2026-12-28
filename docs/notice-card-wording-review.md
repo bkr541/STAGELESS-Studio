@@ -1,6 +1,6 @@
 # Notice card wording review
 
-Current wording next to proposed wording. The Media Library, Media Manager and 3D models sections have been applied to the app.
+Current wording next to proposed wording. The Media Library, Media Manager, 3D models, React view and Casting, output and recording sections have been applied to the app.
 
 ## How to approve
 
@@ -134,6 +134,23 @@ Cards that confirm something you just did ("Media saved", "Pad link cleared") al
 
 ## React view
 
+**Applied on 2026-12-28 (R1 to R40).** The app's wording is in `src/components/vyzualz/react/reactNotices.ts`. These differ from the table below:
+
+- **R4:** "keeps its previous media" appears only when the slot had media. An empty slot says it is unchanged.
+- **R5:** there is no success card on this path, so only "The pool was not updated" exists.
+- **R7:** "hardware acceleration" appears only when that is the problem. A stop while running is titled "Cinema stopped". The warnings about picture size and graphics memory have their own titles, because no part of the scene failed to load.
+- **R12:** "may be lost" instead of "will be lost", because a copy can already be saved on the computer. A full disk says so.
+- **R16:** the camera's own sentence is kept (busy, not found, blocked and so on). "Allow camera access" is only the fallback.
+- **R18:** there is no success case. A failed paste is titled "The image was not pasted" and a failed pool add "Not added to the pool".
+- **R19:** the title says what failed, for example "“Logo.svg” was not moved".
+- **R20:** renderers also report that they are preparing, or that a video cannot use an effect. Preparing is titled "[scene] is getting ready" and is not a warning.
+- **R25, R27:** "it" or "them" follows the number of items.
+- **R26 to R28:** two more cases got their own cards: no image chosen, and Shiftgrid could not start.
+- **R30:** the shader check's own reason is shown, for example "Fragment shader is empty."
+- **R32:** nothing in the app sets this warning, so the card cannot appear today. The input only offers generated and audio sources, so it says to choose another source, not an image.
+- **R35:** when the file could not be downloaded or found, the card says that instead of advising a simpler SVG.
+- **R39:** permission, unsupported system and missing reader keep their own instructions. A switched-off integration says where to turn it on.
+
 | # | Source | Now | Proposed |
 | --- | --- | --- | --- |
 | R1 | Cinema2InspectorPanel.tsx:141 · Cinema2TextInputPanel.tsx:54 · Cinema2SourceTypePanel.tsx:35 | **Setting not applied** "[setting] was not changed: [error]" or "the value was rejected." | **[setting] was not changed** The scene did not accept that value. Try another one. +details |
@@ -180,6 +197,14 @@ Cards that confirm something you just did ("Media saved", "Pad link cleared") al
 **Keep:** ShaderInspectorPanel.tsx:72, 76 (shader saved).
 
 ## Casting, output and recording
+
+**Applied on 2026-12-28 (O1 to O15).** The app's wording is in `src/components/vyzualz/react/output/outputNotices.ts`. O1 was removed. These differ from the table below:
+
+- **O3:** a display type that works through a backup method says so instead of "not available", and one that is still starting says it is starting.
+- **O4:** the web cast, finding devices, opening display settings and stopping each have their own card. A screen plugged into the computer says to check the connection, not the network.
+- **O6:** the desktop app says "This computer cannot record video" instead of telling you to use the desktop app.
+- **O8:** the card adds what to try: another video format, or start recording again.
+- **O12:** "Check that the folder exists" is for the desktop app. In a browser it says to record again.
 
 | # | Source | Now | Proposed |
 | --- | --- | --- | --- |

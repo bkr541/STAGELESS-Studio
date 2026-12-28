@@ -83,6 +83,6 @@ describe('Shader editor Save', () => {
     mocks.addUserScene.mockReturnValue({ ok: false, error: 'Scene ID "user-glow" already exists' })
     await act(async () => { container.querySelector<HTMLButtonElement>('[data-testid="save"]')!.click() })
     expect(cards()[0]).toMatchObject({ tone: 'error', title: 'Shader not saved' })
-    expect(cards()[0]!.message).toContain('already exists')
+    expect(cards()[0]!.message).toContain('Another shader already uses this ID.')
   })
 })

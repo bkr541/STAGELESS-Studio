@@ -1,4 +1,3 @@
-import { noticeObject } from '../../../../lib/noticeIdentity'
 import { measurePerformanceSurface, performanceRenderDpr } from '../output/performanceOutputGeometry'
 import { useEffect, useRef, useState } from 'react'
 import type { StereoScopeAudioTap } from '../../../../audio/scope/StereoScopeAudioTap'
@@ -14,7 +13,6 @@ import { TEXT_V2_STYLES } from './XyScopeTextV2Settings'
 import { isXyScopeTextSource } from './XyScopeSettings'
 import { useXyScopeFont } from './XyScopeFontLibrary'
 import { useXyScopeSvg } from './useXyScopeSvg'
-import { DrawerNotice } from '../../shared/DrawerNotice'
 import { XyScopeTransportTracker } from './XyScopeTransport'
 import { publishOsc1Live } from './XyScopeOsc1Live'
 import { publishOsc2Live } from './XyScopeOsc2Live'
@@ -22,6 +20,10 @@ import { PHASE_PORTAL_PRESET_ID, PHASE_PORTAL_WINDOW_SECONDS } from './XyScopePh
 import { publishInitLive } from './XyScopeInitLive'
 import { publishOctaLive } from './XyScopeOctaLive'
 import { publishWireLive } from './XyScopeWireLive'
+import { useMediaStore } from '../../../../stores/mediaStore'
+import { MediaNoticeCard } from '../../media/MediaNoticeCard'
+import { noticeName } from '../../shared/noticeCause'
+import { svgNotDrawnNotice } from '../reactNotices'
 
 /** Default read size for the other Sound Drawing XY instruments. */
 const STEREO_READ_FRAMES = 2048
@@ -228,7 +230,7 @@ export function XyScopeSurface({
       {settings.sourceMode === 'svg' && svg.status === 'loading' && <div className="rv-xyscope-note rv-xyscope-note--top" role="status">Loading SVG…</div>}
       {settings.sourceMode === 'svg' && svg.error && <>
         <div className="rv-xyscope-note rv-xyscope-note--top" role="alert">{svg.error}</div>
-        <DrawerNotice tone="error" title="Sound Drawing SVG" subject={noticeObject('SVG', undefined, settings.svgMediaId)}>{svg.error}</DrawerNotice>
+        <MediaNoticeCard notice={svgNotDrawnNotice(noticeName(useMediaStore.getState().items.find(item => item.id === settings.svgMediaId)?.name, 'SVG', settings.svgMediaId), svg.error)} />
       </>}
       {settings.sourceMode === 'textV2' && performanceStatus && (resolution.status === 'ready' || resolution.status === 'default') && (
         <div className="rv-xyscope-note rv-xyscope-note--top" data-text-v2-performance="true">

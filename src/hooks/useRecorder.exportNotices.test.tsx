@@ -72,7 +72,8 @@ describe('Recorder export problems reach the Notifications drawer', () => {
     vi.spyOn(Date, 'now').mockReturnValue(123456789)
     vi.mocked(captureRecordingPng).mockRejectedValueOnce(new Error('Canvas could not be read.'))
     await act(async () => recorder.exportPNG(document.createElement('canvas')))
-    expect(cards()[0].message).toBe(`Screenshot “${BRAND_FILE_PREFIX}-frame-123456789.png”: Error: Canvas could not be read.`)
+    expect(cards()[0].message).toBe(`Screenshot “${BRAND_FILE_PREFIX}-frame-123456789.png”: Start a scene, then try again.`)
+    expect(cards()[0].reported).toBe('Error: Canvas could not be read.')
   })
 
   it('names the requested recording file even when its encoder cannot start', () => {

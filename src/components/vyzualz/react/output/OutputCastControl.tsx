@@ -30,7 +30,6 @@ import {
   type MutableRefObject,
 } from 'react'
 import { createPortal, flushSync } from 'react-dom'
-import { DrawerNotice } from '../../shared/DrawerNotice'
 import {
   CANVAS_OUTPUT_AVAILABLE,
   isCanvasFracturesOutputDeferred,
@@ -49,6 +48,9 @@ import {
   type OutputTransportStats,
   type OutputWindowMode,
 } from '../../../../native/outputBridge'
+import { MediaNoticeCard } from '../../media/MediaNoticeCard'
+import { noticeName } from '../../shared/noticeCause'
+import { castRequestNotice, castSessionNotice, pictureNotReadyNotice, providerNotice, webCastNotice, type CastStep } from './outputNotices'
 
 const WINDOW_OPTIONS: ReadonlyArray<{ id: OutputWindowMode; label: string; description: string }> = [
   { id: 'windowed', label: 'Window', description: 'Standard movable output window' },
@@ -955,16 +957,9 @@ function OutputCastPopover({
               ))}
             </div>
 
-            {!bridge && (
-              <DrawerNotice tone="info" role="status" title="Browser output">STAGELESS Cast works in your browser. Local and native wireless displays require the desktop app.</DrawerNotice>
-            )}
-            {bridge && !canvasReady && (
-              <DrawerNotice tone="info" role="status" title="Output canvas preparing">The active engine is still preparing its live output canvas.</DrawerNotice>
-            )}
+            {bridge && !canvasReady && <MediaNoticeCard role="status" notice={pictureNotReadyNotice()} />}
             {providerIssues.map(status => (
-              <DrawerNotice key={status.providerId} tone="warning" role="status" title={status.label}>
-                {status.message ?? 'This output provider is currently unavailable.'}
-              </DrawerNotice>
+              <MediaNoticeCard key={status.providerId} role="status" notice={providerNotice(status.label, status.state, status.message)} />
             ))}
 
             <div className="rv-cast-destination-layout">
@@ -1123,7 +1118,8 @@ export function OutputCastControl({
   const [providerStatuses, setProviderStatuses] = useState<OutputProviderStatus[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [errorSubject, setErrorSubject] = useState('Output device discovery')
+  // What was being done when `error` was set, so the card can name it.
+  const [errorContext, setErrorContext] = useState<{ step: CastStep; device: string; display: boolean }>({ step: 'discover', device: '', display: false })
 
   const lastStatsLogRef = useRef(0)
   const castState = outputAvailable ? session?.state ?? 'disconnected' : 'unavailable'
@@ -1215,6 +1211,7 @@ export function OutputCastControl({
       if (revision === sessionRevisionRef.current) setSession(nextSession)
     } catch (value) {
       if (outputAvailableRef.current && generation === refreshGenerationRef.current) {
+        setErrorContext({ step: 'discover', device: '', display: false })
         setError(value instanceof Error ? value.message : 'Could not discover output devices')
       }
     } finally {
@@ -1264,7 +1261,7 @@ export function OutputCastControl({
   }, [bridge, outputAvailable])
 
   const performProviderAction = useCallback(async (providerId: OutputProviderId, actionId: string, payload?: unknown) => {
-    setErrorSubject(`Output provider ${providerId} · Action ${actionId}`)
+    setErrorContext({ step: 'action', device: '', display: false })
     if (!bridge?.performProviderAction || !outputAvailable || (providerId === 'google-cast' && webCast.active)) return
     setError(null)
     try {
@@ -1289,7 +1286,7 @@ export function OutputCastControl({
   ) => {
     if (!bridge || !outputAvailable || !safeCanvas || webCast.active) return
     setError(null)
-    setErrorSubject(noticeObject('Output', target.name, target.id))
+    setErrorContext({ step: 'start', device: noticeName(target.name, 'Device', target.id), display: target.id.startsWith('display:') })
     const request: OutputCastRequest = { targetId: target.id, windowMode, aspectRatio }
     reconnectorRef.current?.remember(request)
     sessionRevisionRef.current += 1
@@ -1315,6 +1312,7 @@ export function OutputCastControl({
   const stopCast = useCallback(async () => {
     if (!bridge) return
     setError(null)
+    setErrorContext({ step: 'stop', device: noticeName(session?.targetName, 'Device', session?.targetId), display: Boolean(session?.targetId.startsWith('display:')) })
     reconnectorRef.current?.forget()
     sessionRevisionRef.current += 1
     try {
@@ -1325,7 +1323,7 @@ export function OutputCastControl({
     } catch (value) {
       setError(value instanceof Error ? value.message : 'Could not stop output')
     }
-  }, [bridge])
+  }, [bridge, session?.targetId, session?.targetName])
 
   if (!outputAvailable) {
     const fracturesDeferred = isCanvasFracturesOutputDeferred(capability)
@@ -1390,12 +1388,10 @@ export function OutputCastControl({
         />
       )}
       {/* Failures are listed here, outside the popover, so they stay in the Notifications drawer after it is closed. */}
-      {webCast.view.error && !open && <DrawerNotice tone="error" role="alert" title="STAGELESS Cast">{webCast.view.error}</DrawerNotice>}
-      {error && <DrawerNotice tone="error" role="alert" title="Casting error" subject={errorSubject}>{error}</DrawerNotice>}
+      {webCast.view.error && !open && <MediaNoticeCard notice={webCastNotice(webCast.view.error, webCast.view.status === 'Reconnecting…')} />}
+      {error && <MediaNoticeCard notice={castRequestNotice(errorContext.step, errorContext.device, error, errorContext.display)} />}
       {session?.error && (
-        <DrawerNotice tone="error" role="alert" title={session.state === 'failed' ? 'Output failed' : 'Output problem'} subject={noticeObject('Output session', session.targetName, session.targetId || session.id)}>
-          {session.error}
-        </DrawerNotice>
+        <MediaNoticeCard notice={castSessionNotice(noticeName(session.targetName, 'Device', session.targetId || session.id), session.state === 'failed', session.error, session.targetId.startsWith('display:'))} />
       )}
     </>
   )

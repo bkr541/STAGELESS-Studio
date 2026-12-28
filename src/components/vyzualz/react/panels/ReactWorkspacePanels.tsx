@@ -21,6 +21,8 @@ import {
   isCanvasOutputAvailable,
   type CanvasOutputCapability,
 } from '../canvasFracturesOutputContract'
+import { MediaNoticeCard } from '../../media/MediaNoticeCard'
+import { fracturesNotRecordableNotice, nothingToCaptureNotice } from '../output/outputNotices'
 
 type DesignSurface = 'engine' | 'selection'
 type ReactivitySurface = 'routing' | 'analysis'
@@ -189,11 +191,11 @@ export function ReactOutputWorkspacePanel({
                 onStartRecording={onStartRecording}
               />
               {fracturesOutputDeferred ? (
-                <DrawerNotice tone="info" title="Fractures recording is unavailable" ariaLabel="Fractures recording unavailable">
-                  <p>The effective Fractures renderer is active for preview and performance, but capture is intentionally disabled in the current MVP.</p>
+                <DrawerNotice tone="info" title={fracturesNotRecordableNotice().title} ariaLabel="Fractures recording unavailable">
+                  <p>{fracturesNotRecordableNotice().message}</p>
                 </DrawerNotice>
               ) : !isCanvasOutputAvailable(outputCapability) ? (
-                <DrawerNotice tone="info" title="Output unavailable">The active renderer has not resolved a capture surface.</DrawerNotice>
+                <MediaNoticeCard role="status" notice={nothingToCaptureNotice()} />
               ) : null}
               {isCinema2 && <DualRailCollapsible label="Runtime Diagnostics" defaultOpen={false}>
                 <Cinema2RuntimeDiagnostics runtime={cinema2Runtime} snapshot={cinema2RuntimeSnapshot} />

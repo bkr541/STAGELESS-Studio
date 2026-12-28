@@ -9,6 +9,7 @@ import type { MutableRefObject } from 'react'
 import { createRecordingFrame, captureRecordingPng } from './recordingFrame'
 import { getNativeRecordingBridge } from '../native/recordingBridge'
 import { createDiskRecordingSink, createMemoryRecordingSink, MEMORY_RECORDING_LIMIT_BYTES, type RecordingSink, type RecordingSinkOutcome } from './recordingSink'
+import { emptyRecordingNotice, recordingNotSavedNotice, recordingWrongFormatNotice, screenshotNotice } from '../components/vyzualz/react/output/outputNotices'
 
 export type RecordingFps = 24 | 30 | 60
 export type RecordingFormat = 'WebM' | 'MP4' | 'MOV'
@@ -206,9 +207,9 @@ export function useRecorder(): Recorder {
     const report = (outcome: RecordingSinkOutcome) => {
       if (outcome.kind === 'saved-to-disk') notify('react', { tone: 'success', title: 'Recording saved', message: `Saved to ${outcome.path}` })
       else if (outcome.kind === 'kept-partial') notify('react', { tone: 'warning', title: 'Recording kept', message: `What was recorded is in ${outcome.path}` })
-      else if (outcome.kind === 'empty') notify('react', { tone: 'warning', title: 'Recording empty', message: 'No video data was produced.' })
+      else if (outcome.kind === 'empty') notify('react', emptyRecordingNotice())
     }
-    const fail = (error: unknown) => notify('react', { tone: 'error', title: 'Recording not saved', subject: noticeObject('Recording', fileName), message: error instanceof Error ? error.message : String(error) })
+    const fail = (error: unknown) => notify('react', { ...recordingNotSavedNotice(error instanceof Error ? error.message : String(error), bridge !== null), subject: noticeObject('Recording', fileName) })
 
     mr.ondataavailable = (e) => {
       if (e.data.size > 0) sink.write(e.data)
@@ -218,7 +219,7 @@ export function useRecorder(): Recorder {
       const actualType = (mr.mimeType || mimeType).split(';')[0].trim().toLowerCase()
       if (actualType !== expectedType) {
         // In memory nothing is saved under the wrong name; on disk the recording is kept under its .partial name rather than lost.
-        notify('react', { tone: 'error', title: 'Recording format mismatch', message: `Encoder returned ${actualType} instead of ${expectedType}. No mislabeled file was saved.` })
+        notify('react', { ...recordingWrongFormatNotice(`Encoder returned ${actualType} instead of ${expectedType}. No mislabeled file was saved.`), subject: noticeObject('Recording', fileName) })
         if (bridge) void sink.abort().then(report, fail)
         return
       }
@@ -295,7 +296,7 @@ export function useRecorder(): Recorder {
     const fileName = `${BRAND_FILE_PREFIX}-frame-${Date.now()}.png`
     void captureRecordingPng(target, settingsRef.current.aspect).then(blob => {
       downloadBlob(blob, fileName)
-    }).catch(error => notify('react', { tone: 'error', title: 'Screenshot failed', subject: noticeObject('Screenshot', fileName), message: String(error) }))
+    }).catch(error => notify('react', { ...screenshotNotice(String(error)), subject: noticeObject('Screenshot', fileName) }))
   }, [])
 
   return {

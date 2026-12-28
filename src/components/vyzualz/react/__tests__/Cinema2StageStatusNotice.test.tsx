@@ -39,8 +39,8 @@ describe('Cinema 2.0 Stage status', () => {
       </WithNotificationDrawer>,
     ))
     expect(container.querySelector('[data-cinema2-stage="runtime"]')?.getAttribute('data-runtime-available')).toBe('false')
-    expect(drawerText()).toContain('Cinema unavailable')
-    expect(drawerText()).toContain('Cinema requires WebGL2')
-    expect(container.textContent).not.toContain('Cinema requires WebGL2')
+    expect(drawerText()).toContain('Cinema could not start')
+    expect(drawerText()).toContain('Turn on hardware acceleration')
+    expect(container.textContent).not.toContain('Turn on hardware acceleration')
   })
 })

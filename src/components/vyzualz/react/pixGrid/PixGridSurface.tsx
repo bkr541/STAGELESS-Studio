@@ -98,6 +98,8 @@ import { getPixGridRegisteredSequenceDeckByPresetId } from './PixGridPresetRegis
 import { clearPixGridDevelopmentDiagnostics, publishPixGridDevelopmentDiagnostics } from './PixGridDevelopmentDiagnostics'
 import { DrawerNotice } from '../../shared/DrawerNotice'
 import { IconChipButton } from '../controls/IconChipButton'
+import { MediaNoticeCard } from '../../media/MediaNoticeCard'
+import { pixGridMediaNotice, pixGridSimplerNotice, pixGridStoppedNotice } from '../reactNotices'
 
 function activeDeckSourceId(state: PixGridState, sceneId?: string | null): string | null {
   const scene = state.scenes.find(candidate => candidate.id === (sceneId ?? state.selectedSceneId))
@@ -414,6 +416,8 @@ export function PixGridSurface(props: PixGridSurfaceProps) {
   const [preparedAssets, setPreparedAssets] = useState<ReadonlyMap<string, PixGridPreparedAsset>>(new Map())
   const [mediaPreparationStatus, setMediaPreparationStatus] = useState<'idle' | 'loading' | 'ready' | 'missing' | 'error'>('idle')
   const [mediaPreparationMessage, setMediaPreparationMessage] = useState<string | null>(null)
+  // The error behind a preparation that threw; null when PixGrid wrote the message itself.
+  const [mediaPreparationReported, setMediaPreparationReported] = useState<string | null>(null)
   const preparedAssetRef = useRef<ReadonlyMap<string, PixGridPreparedAsset>>(new Map())
   preparedAssetRef.current = preparedAssets
   const selectedMediaId = props.pixGridState.conversion.selectedMediaId
@@ -463,6 +467,7 @@ export function PixGridSurface(props: PixGridSurfaceProps) {
     const controller = new AbortController()
     let active = true
     setMediaPreparationStatus('loading')
+    setMediaPreparationReported(null)
     setMediaPreparationMessage(`Preparing ${mediaIds.length} PixGrid media layer${mediaIds.length === 1 ? '' : 's'}…`)
     void (async () => {
       try {
@@ -494,7 +499,9 @@ export function PixGridSurface(props: PixGridSurfaceProps) {
         if (!active || controller.signal.aborted) return
         setPreparedAssets(new Map())
         setMediaPreparationStatus('error')
-        setMediaPreparationMessage(error instanceof Error ? error.message : 'PixGrid could not prepare the selected media.')
+        const reason = error instanceof Error ? error.message : 'PixGrid could not prepare the selected media.'
+        setMediaPreparationReported(reason)
+        setMediaPreparationMessage(reason)
         requestRenderRef.current(true)
       }
     })()
@@ -1689,6 +1696,8 @@ export function PixGridSurface(props: PixGridSurfaceProps) {
   }, [fatalRenderError, props.activePreset?.id])
 
   const fallbackActive = diagnostics.path === 'canvas2d-fallback'
+  const mediaSubject = noticeObjects('Media', mediaIds.map(id => mediaItems.find(item => item.id === id) ?? { id }))
+
   return (
     <div
       className="rv-pix-grid-surface-host"
@@ -1713,30 +1722,28 @@ export function PixGridSurface(props: PixGridSurfaceProps) {
         hidden={!fallbackActive}
       />
       {selectedMediaId && mediaPreparationMessage && (
-        <DrawerNotice
-          className="rv-pix-grid-diagnostic rv-pix-grid-diagnostic--media"
-          tone={/^Preparing /.test(mediaPreparationMessage) ? 'info' : 'warning'}
-          role="status"
-          title={/^Preparing /.test(mediaPreparationMessage) ? 'PixGrid media' : 'PixGrid media unavailable'} subject={noticeObjects('Media', mediaIds.map(id => mediaItems.find(item => item.id === id) ?? { id }))}
-        >
-          {mediaPreparationMessage}
-        </DrawerNotice>
+        /^Preparing /.test(mediaPreparationMessage) ? (
+          <DrawerNotice className="rv-pix-grid-diagnostic rv-pix-grid-diagnostic--media" tone="info" role="status" title="PixGrid media" subject={mediaSubject}>
+            {mediaPreparationMessage}
+          </DrawerNotice>
+        ) : (
+          <MediaNoticeCard className="rv-pix-grid-diagnostic rv-pix-grid-diagnostic--media" role="status" subject={mediaSubject}
+            notice={pixGridMediaNotice(mediaPreparationMessage, mediaPreparationReported)} />
+        )
       )}
       {fatalRenderError && (
-        <DrawerNotice className="rv-pix-grid-diagnostic" tone="warning" role="status" title="PixGrid preview stopped">
-          {fatalRenderError.reason}{' '}
+        <MediaNoticeCard className="rv-pix-grid-diagnostic" role="status" notice={pixGridStoppedNotice(fatalRenderError.reason)}>
           <IconChipButton onClick={() => { setFatalRenderError(null); setRendererAttempt(value => value + 1) }}>
             Restart PixGrid
           </IconChipButton>
-        </DrawerNotice>
+        </MediaNoticeCard>
       )}
       {!fatalRenderError && fallbackActive && diagnostics.fallbackReason && (
-        <DrawerNotice className="rv-pix-grid-diagnostic" tone="warning" role="status" title="PixGrid is using the fallback renderer">
-          {diagnostics.fallbackReason}{' '}
+        <MediaNoticeCard className="rv-pix-grid-diagnostic" role="status" notice={pixGridSimplerNotice(diagnostics.fallbackReason)}>
           <IconChipButton onClick={() => retryGpuRef.current()}>
             Retry GPU
           </IconChipButton>
-        </DrawerNotice>
+        </MediaNoticeCard>
       )}
     </div>
   )

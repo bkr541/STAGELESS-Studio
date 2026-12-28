@@ -1,11 +1,12 @@
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { Collapsible } from './ReactControlRows'
 import { IconChipButton } from './controls/IconChipButton'
-import { DrawerNotice } from '../shared/DrawerNotice'
 import {
   requestLaserDmxWebGLRetry,
   useLaserDmxRendererDiagnostics,
 } from './LaserDmxRendererDiagnosticsStore'
+import { MediaNoticeCard } from '../media/MediaNoticeCard'
+import { laserSimplerNotice } from './reactNotices'
 
 function timing(value: number | null): string {
   return value == null ? 'Unavailable' : `${value.toFixed(1)} ms`
@@ -32,16 +33,9 @@ export function LaserDmxRendererNotice() {
   if (!reason) return null
   const canRetry = diagnostics.presentationMode !== 'capture' && diagnostics.manualRetryAvailable
   return (
-    <DrawerNotice tone="warning" role="status" title="LaserDMX is using a fallback renderer">
-      {reason}
-      {diagnostics.contextLossCount > 0 ? ` The graphics context was lost ${diagnostics.contextLossCount} time${diagnostics.contextLossCount === 1 ? '' : 's'}.` : ''}
-      {canRetry && (
-        <>
-          {' '}
-          <IconChipButton onClick={() => requestLaserDmxWebGLRetry()}>Retry WebGL</IconChipButton>
-        </>
-      )}
-    </DrawerNotice>
+    <MediaNoticeCard role="status" notice={laserSimplerNotice(reason, diagnostics.contextLossCount, canRetry)}>
+      {canRetry && <IconChipButton onClick={() => requestLaserDmxWebGLRetry()}>Retry WebGL</IconChipButton>}
+    </MediaNoticeCard>
   )
 }
 

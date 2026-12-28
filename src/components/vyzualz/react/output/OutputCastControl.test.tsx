@@ -218,11 +218,11 @@ describe('OutputCastControl', () => {
       })
     })
     expect(document.body.querySelector('[role="dialog"].rv-cast-popover')).toBeNull()
-    expect(drawerText()).toContain('Output failed')
-    expect(drawerText()).toContain('The receiver rejected the connection.')
+    expect(drawerText()).toContain('Casting to “Stage Screen” failed')
+    expect(drawerText()).toContain('Check that the display is connected and turned on, then try again.')
 
     await act(async () => { sessionChanged?.(null) })
-    expect(drawerText()).not.toContain('The receiver rejected the connection.')
+    expect(drawerText()).not.toContain('Casting to “Stage Screen” failed')
   })
 
   it('places casting behind the visualizer icon and requires window and aspect selections', async () => {
@@ -524,7 +524,7 @@ describe('OutputCastControl', () => {
     await act(async () => buttonWithText('Wireless').click())
     const picker = buttonWithText('Choose Google Cast Device')
     expect(picker.disabled).toBe(true)
-    expect(document.body.textContent).toContain('Google Cast deployment configuration is missing.')
+    expect(document.body.textContent).toContain('Google Cast is not available')
   })
 
   it('dispatches Google Cast picker through the provider action with current output choices', async () => {

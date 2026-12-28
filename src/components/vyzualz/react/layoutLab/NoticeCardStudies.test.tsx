@@ -63,7 +63,7 @@ describe('Layout Lab Notice Cards', () => {
     // Show Details only where the entry has details.
     const withDetails = [...host.querySelectorAll('.dv-notice-details-toggle')]
     expect(withDetails).toHaveLength(NOTICE_CATALOG.filter(entry => entry.details).length)
-    const cinema = [...withDetails].find(toggle => toggle.closest('.ll-notice-cell')?.querySelector('.ll-notice-source')?.textContent?.startsWith('Cinema2')) as HTMLButtonElement
+    const cinema = [...withDetails].find(toggle => toggle.closest('.ll-notice-cell')?.querySelector('.dv-notice-title')?.textContent === 'Part of this scene did not load') as HTMLButtonElement
     await act(async () => cinema.click())
     expect(host.querySelector('.dv-notice-details')?.textContent).toContain('Preset ID')
     // Events always carry the drawer's dismiss chip; registered cards only when their source passes onDismiss.
@@ -119,9 +119,10 @@ describe('Layout Lab Notice Cards', () => {
 
 it('uses named examples and saved-ID fallbacks for the audited production failures', () => {
   const subjectFor = (title: string) => NOTICE_CATALOG.find(entry => entry.title === title)?.subject
-  expect(subjectFor('Shader compile error')).toBe('Shader “Pulse Rings”')
-  expect(subjectFor('Layer action failed')).toBe('Layer layer-2')
-  expect(subjectFor('Media could not be loaded')).toBe('Media “Spectrum backdrop.mp4”')
+  const messageFor = (title: string) => NOTICE_CATALOG.find(entry => entry.title === title)?.body
+  expect(messageFor('The shader has a code error')).toContain('“Pulse Rings”')
+  expect(NOTICE_CATALOG.some(entry => entry.title === 'Layer layer-2 was not moved')).toBe(true)
+  expect(NOTICE_CATALOG.some(entry => entry.title === '“Spectrum backdrop.mp4” could not be used in the scene')).toBe(true)
   expect(subjectFor('Lyrics not saved')).toBe('Lyrics “Night Drive”')
   expect(NOTICE_CATALOG.some(entry => entry.title === '“Torus” (v1) could not be shown in this scene')).toBe(true)
 })

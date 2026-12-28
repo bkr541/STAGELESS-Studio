@@ -364,9 +364,8 @@ describe('PixGridSurface lifecycle', () => {
   it('lists the fallback renderer in the Notifications drawer with a working Retry GPU', () => {
     renderSurface({ isPlaying: false, inNotificationPage: true })
     runNextFrame()
-    expect(drawerText()).toContain('PixGrid is using the fallback renderer')
-    expect(drawerText()).toContain('Canvas2D PixGrid fallback')
-    expect(host.textContent).not.toContain('Canvas2D PixGrid fallback')
+    expect(drawerText()).toContain('PixGrid is running in a simpler mode')
+    expect(host.textContent).not.toContain('PixGrid is running in a simpler mode')
     const retry = [...document.body.querySelectorAll<HTMLButtonElement>('.vz-notifications-drawer button')].find(b => b.textContent?.includes('Retry GPU'))!
     act(() => retry.click())
     expect(webglAttempts).toBe(2)
@@ -375,7 +374,7 @@ describe('PixGridSurface lifecycle', () => {
   it('surfaces a concise retryable fallback diagnostic', () => {
     renderSurface({ isPlaying: false })
     runNextFrame()
-    expect(host.textContent).toContain('Canvas2D PixGrid fallback')
+    expect(host.textContent).toContain('PixGrid is running in a simpler mode')
     const button = host.querySelector<HTMLButtonElement>('.rv-pix-grid-diagnostic button')!
     act(() => button.click())
     expect(webglAttempts).toBe(2)

@@ -10,6 +10,8 @@ import type { PassInspectorData }   from '../editor/ShaderPassInspector'
 import { ShaderCodeEditor }         from '../editor/ShaderCodeEditor'
 import type { ShaderDefinition }    from '../registry/shaderRegistryTypes'
 import { Collapsible }              from '../../ReactControlRows'
+import { noticeName } from '../../../shared/noticeCause'
+import { shaderNotSavedNotice } from '../../reactNotices'
 
 // ── ShaderInspectorPanel ──────────────────────────────────────────────────────
 
@@ -64,7 +66,7 @@ export function ShaderInspectorPanel() {
     if (userSceneEntry) {
       const result = libStore.updateUserScene(updated.id, updated)
       if (result?.ok === false) {
-        notify('react', { tone: 'error', title: 'Shader not saved', message: `"${updated.name}" could not be saved: ${result.error}` })
+        notify('react', shaderNotSavedNotice(noticeName(updated.name, 'Shader', updated.id), result.error))
         if (import.meta.env.DEV) console.warn('[ShaderInspectorPanel] updateUserScene failed:', result.error)
       } else {
         // Force recompile after a successful update so the renderer picks up the change
@@ -74,7 +76,7 @@ export function ShaderInspectorPanel() {
     } else {
       const added = libStore.addUserScene(updated)
       if (added.ok) notify('react', { tone: 'success', title: 'Shader saved', message: `"${updated.name}" was added to your shader scenes.` })
-      else notify('react', { tone: 'error', title: 'Shader not saved', message: `"${updated.name}" could not be saved: ${added.error}` })
+      else notify('react', shaderNotSavedNotice(noticeName(updated.name, 'Shader', updated.id), added.error))
     }
   }, [userSceneEntry, libStore])
 

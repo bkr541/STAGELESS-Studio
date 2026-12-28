@@ -13,7 +13,6 @@ import { IconChipButton } from '../controls/IconChipButton'
 import { VisualPresetSearch } from '../controls/VisualPresetSearch'
 import { useVisualPresetSearch } from '../controls/useVisualPresetSearch'
 import { ReactPresetCard } from '../ReactPresetCard'
-import { DrawerNotice } from '../../shared/DrawerNotice'
 import { usePresetScopeFilter } from '../../../../features/presetCatalog/presetCatalogStore'
 import { AudioFeatureBus } from '../../../../features/musicIntelligence/AudioFeatureBus'
 import { buildSharedPerformanceContext, type SharedPerformanceContext } from '../../../../features/performanceCore'
@@ -45,6 +44,8 @@ import { createHeadlinerEffectProcessor, type HeadlinerEffectProcessor } from '.
 import { HeadlinerTimingTracker } from './HeadlinerTiming'
 import { fireHeadlinerTrigger } from './HeadlinerTriggers'
 import { resolvePresetDiscoveryMetadata } from '../presetDiscovery'
+import { MediaNoticeCard } from '../../media/MediaNoticeCard'
+import { cameraNotice } from '../reactNotices'
 
 function HeadlinerFullscreenIcon() {
   return (
@@ -296,12 +297,9 @@ export function HeadlinerSurface({
         />
       )}
       {showNotice && (
-        <DrawerNotice tone="warning" role="alert" title={status.title} subject={noticeObject('Camera', snapshot.cameraLabel, inputSourceId || 'Default front camera')}>
-          <div>{status.detail?.trim() || 'The HEADLINER camera preview is not ready. Check camera access, then try again.'}</div>
-          <div className="rv-ctrl-action-row">
-            <IconChipButton onClick={() => runtime.retry()}>Try again</IconChipButton>
-          </div>
-        </DrawerNotice>
+        <MediaNoticeCard notice={cameraNotice(status.detail, snapshot.errorCode)} subject={noticeObject('Camera', snapshot.cameraLabel, inputSourceId || 'Default front camera')}>
+          <IconChipButton onClick={() => runtime.retry()}>Try again</IconChipButton>
+        </MediaNoticeCard>
       )}
       {!isLive && (
         <div className="sr-only" role="status" aria-live="polite">

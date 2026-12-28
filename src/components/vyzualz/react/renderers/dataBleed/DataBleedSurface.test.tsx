@@ -118,7 +118,7 @@ describe('Data Bleed actual CANVAS surface', () => {
     expect(image.style.opacity).toBe('1')
     expect(capability?.status).toBe('available')
     expect(published).not.toBeNull()
-    expect(host.textContent).toContain('Showing the original source')
+    expect(host.textContent).toContain('You are seeing your picture without the effect.')
   })
 
   it('replaces signed URL/revision resources without altering the URL or source selection', async () => {

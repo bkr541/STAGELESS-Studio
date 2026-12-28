@@ -1,7 +1,6 @@
 import { measurePerformanceSurface, performanceRenderDpr } from '../../output/performanceOutputGeometry'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { SharedPerformanceContext } from '../../../../../features/performanceCore'
-import { DrawerNotice } from '../../../shared/DrawerNotice'
 import { CanvasPreloadManager, MAX_CANVAS_MEDIA_HANDLES, MAX_CANVAS_PRELOAD_QUEUE, type CanvasMediaPool } from '../../canvasPerformance'
 import type { CanvasMediaItem } from '../../ReactTypes'
 import { subscribeShiftgridCommand } from './ShiftgridCommandBus'
@@ -14,6 +13,9 @@ import { isShiftgridP1ImageSource, resolveShiftgridSourceSet } from './Shiftgrid
 import type { CanvasShiftgridSettings } from './ShiftgridSettings'
 import { createShiftgridTileGeometry, resolveShiftgridGridDimensions } from './ShiftgridTileGeometry'
 import { resolveShiftgridBpmDurationScale, ShiftgridPerformanceController, type ShiftgridPerformanceDecision } from './ShiftgridPerformanceController'
+import { MediaNoticeCard } from '../../../media/MediaNoticeCard'
+import { noticeName } from '../../../shared/noticeCause'
+import { shiftgridFailedNotice, shiftgridLoadingNotice, shiftgridNoImageNotice, shiftgridSkippedNotice, shiftgridStillImageNotice } from '../../reactNotices'
 
 interface LoadedShiftgridSource { media: CanvasMediaItem; image: HTMLImageElement }
 type LoadState = { status: 'idle' | 'loading' | 'ready' | 'error'; sources: readonly LoadedShiftgridSource[]; failedNames: readonly string[]; message?: string }
@@ -249,18 +251,18 @@ export function CanvasShiftgridLayer({ settings, activeMediaId, activePool, medi
     return () => { cancelAnimationFrame(frameId); unsubscribe(); canvas.removeEventListener('webglcontextlost', contextLost); renderer.dispose(); onCanvasReady?.(null); onLiveFps?.(0) }
   }, [audioActive, canvasRevision, forceCanvas2D, loadState.sources, loadState.status, onCanvasReady, onLiveFps, performanceContextRef, settings.quality, sources.identity])
 
-  const emptyMessage = loadState.status === 'idle'
-    ? sources.media.length > 0 ? 'SHIFTGRID supports PNG, JPEG, WebP, and SVG pool sources; video sources are ignored.' : 'Select an image or SVG in CANVAS Media, or add images to the active Media Pool.'
-    : loadState.status === 'error' ? loadState.message : null
+  const emptyNotice = loadState.status === 'idle'
+    ? sources.media.length > 0 ? shiftgridStillImageNotice() : shiftgridNoImageNotice()
+    : loadState.status === 'error' ? shiftgridFailedNotice(loadState.message ?? '') : null
 
   return (
-    <div className={`rv-canvas-engine-surface rv-canvas-engine-surface--shiftgrid${emptyMessage ? ' rv-canvas-engine-surface--empty' : ''}`}
+    <div className={`rv-canvas-engine-surface rv-canvas-engine-surface--shiftgrid${emptyNotice ? ' rv-canvas-engine-surface--empty' : ''}`}
       role="region" aria-label="SHIFTGRID tile render surface" data-renderer-kind="shiftgrid" data-shiftgrid-source-mode={sources.mode}
       data-shiftgrid-source-count={sources.media.length} data-shiftgrid-backend={backend ?? 'pending'}>
       <canvas key={canvasRevision} ref={canvasRef} className="rv-canvas-shiftgrid-layer" aria-label="SHIFTGRID single-image tile composition" />
-      {loadState.status === 'loading' && <DrawerNotice tone="info" role="status" title="SHIFTGRID">Loading retained Media Pool images…</DrawerNotice>}
-      {loadState.status === 'ready' && loadState.failedNames.length > 0 && <DrawerNotice tone="warning" role="status" title="SHIFTGRID · Degraded Pool">Skipped: {loadState.failedNames.join(', ')}</DrawerNotice>}
-      {emptyMessage && <DrawerNotice tone="info" role="status" title="SHIFTGRID · Media Pool">{emptyMessage}</DrawerNotice>}
+      {loadState.status === 'loading' && <MediaNoticeCard role="status" notice={shiftgridLoadingNotice()} />}
+      {loadState.status === 'ready' && loadState.failedNames.length > 0 && <MediaNoticeCard role="status" notice={shiftgridSkippedNotice(loadState.failedNames.map(name => noticeName(name, 'Image')))} />}
+      {emptyNotice && <MediaNoticeCard role="status" notice={emptyNotice} />}
     </div>
   )
 }

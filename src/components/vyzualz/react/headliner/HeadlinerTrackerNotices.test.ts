@@ -24,7 +24,7 @@ describe('Headliner tracker failure cards', () => {
     expect(tracker.getStatus()).toBe('unavailable')
     expect(cards()).toHaveLength(1)
     expect(cards()[0]).toMatchObject({ tone: 'warning', title: 'Face tracking unavailable' })
-    expect(cards()[0]!.message).toContain('model file missing')
+    expect(cards()[0]!.reported).toContain('model file missing')
   })
 
   it('tells the user when the body model cannot start', async () => {
