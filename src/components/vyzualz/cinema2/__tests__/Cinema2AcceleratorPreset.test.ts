@@ -1,3 +1,7 @@
+import * as T from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { AcceleratorScene } from '../modules/accelerator/AcceleratorScene'
+import type { Cinema2ThreeLibrary } from '../modules/three/Cinema2ThreeLibrary'
 import { bindMelodicArtifact, clearMelodicBinding, sampleMelodicAt } from '../../../../features/musicIntelligence/melodic/runtime'
 import { melodicFixture } from '../../../../features/musicIntelligence/melodic/__tests__/fixtures'
 import { Cinema2AudioIntelligenceBridge } from '../audio/Cinema2AudioIntelligenceBridge'
@@ -136,4 +140,14 @@ it('lights each note object from the music and the pattern without moving it', a
   expect(acceleratorPatternLevel('split-bank', .5, 0, 0)).toBeGreaterThan(acceleratorPatternLevel('split-bank', .5, 1, 0))
   expect(acceleratorPatternLevel('split-bank', .5, 1, 2)).toBeGreaterThan(acceleratorPatternLevel('split-bank', .5, 0, 2))
   expect(acceleratorPatternLevel('aperture-lock', .9, 0, 0)).toBeGreaterThan(acceleratorPatternLevel('aperture-lock', .2, 0, 0))
+})
+
+it('gives painted note meshes their colour buffer before any note arrives, so the halo shader can compile', () => {
+  const parent = new T.Scene(), scene = new AcceleratorScene({ THREE: T } as Cinema2ThreeLibrary, mergeGeometries, parent)
+  const halos: T.InstancedMesh[] = []
+  parent.traverse(o => { const mesh = o as T.InstancedMesh; if (mesh.isInstancedMesh && (mesh.material as T.ShaderMaterial).isShaderMaterial) halos.push(mesh) })
+  expect(halos).toHaveLength(1)
+  expect(halos[0]!.count).toBe(0)
+  expect(halos[0]!.instanceColor).not.toBeNull()
+  scene.dispose()
 })

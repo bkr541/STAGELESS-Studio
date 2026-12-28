@@ -179,6 +179,9 @@ export class AcceleratorScene {
       halo:make(new T.SphereGeometry(1,24,16),halo,1),
       mount:make(new T.BoxGeometry(.07,1,.07),dark,1),
     }
+    // Painted meshes need their colour buffer before the first draw: Three only declares `instanceColor` when it exists, and the halo
+    // shader reads it, so a frame with no notes would otherwise fail to compile (and the next GL check blames the bloom).
+    for(const mesh of [this.notes.core,this.notes.crystal,this.notes.ring,this.notes.halo]) mesh.setColorAt(0,this.tempColor.setRGB(1,1,1))
     const fill=new T.HemisphereLight(0xc1dcff,0x384253,.09);this.root.add(fill)
   }
   get ready(){return !this.disposed}
