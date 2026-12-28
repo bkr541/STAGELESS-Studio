@@ -16,8 +16,10 @@ import {
   estimateBeatPhaseConfidence,
   resolveMusicalGrid,
   type ChromaFrame,
+  type DownbeatResolution,
   type MusicalFeatureCurves,
 } from './musicalGridAnalysis'
+import { estimateOnsetBeatGrid, resolveAcousticDownbeat } from './onsetBeatGrid'
 import type { RekordboxFeatureAvailability, RekordboxImportSource, RekordboxPhrase, RekordboxPssiIntegrity } from '../rekordboxImport/sourceTypes'
 import type {
   TrackIntelligenceAnalysis,
@@ -491,6 +493,10 @@ export async function analyzeTrackBuffer(
   const lowOnsetPts:    FeatureCurvePoint[] = []
   const midOnsetPts:    FeatureCurvePoint[] = []
   const highOnsetPts:   FeatureCurvePoint[] = []
+  // Attacks at the full hop rate. Beat placement needs every frame, so these
+  // are not thinned like the stored curves.
+  const lowAttacks:     FeatureCurvePoint[] = []
+  const broadAttacks:   FeatureCurvePoint[] = []
   const rmsPoints:      FeatureCurvePoint[] = []
   const pitchPoints:    FeatureCurvePoint[] = []
   const chromaFrames:   ChromaFrame[] = []
@@ -539,6 +545,12 @@ export async function analyzeTrackBuffer(
     const rms = frameRms(monoData, sampleOffset, fftSize)
 
     shortTermEma = EMA_ALPHA * energy + (1 - EMA_ALPHA) * shortTermEma
+
+    // The first frame rises from nothing, which is not an attack.
+    if (frame > 0) {
+      lowAttacks.push({ timeSec, value: lowOnset })
+      broadAttacks.push({ timeSec, value: transient })
+    }
 
     const captureFeaturePoint = frame % featureCaptureStride === 0 || frame === totalFrames - 1
     if (captureFeaturePoint) {
@@ -658,6 +670,7 @@ export async function analyzeTrackBuffer(
   let bpmConfidence: number | null = null
   let beatPhaseConfidence: number | null = null
   let beatOffsetSec: number | null = null
+  let acousticDownbeat: DownbeatResolution | undefined
 
   if (seed?.bpm != null && seed.bpm > 0) {
     bpm = seed.bpm
@@ -681,8 +694,23 @@ export async function analyzeTrackBuffer(
       bpm = Number.isFinite(result.bpm) && result.bpm > 0 ? result.bpm : null
       beatOffsetSec = Number.isFinite(result.offset) ? result.offset : 0
       if (bpm != null) {
-        const provisional = buildMusicalBeatMarkers(bpm, beatOffsetSec ?? 0, durationSec)
-        beatPhaseConfidence = estimateBeatPhaseConfidence(provisional, normTransient, bpm)
+        const onsetGrid = estimateOnsetBeatGrid([lowAttacks, broadAttacks], bpm, hopSize / 2 / sampleRate)
+        if (onsetGrid) {
+          // The detector's first beat was the bar start before this; it stays
+          // the fallback when the levels do not point at one.
+          acousticDownbeat = resolveAcousticDownbeat({
+            bpm,
+            beatOffsetSec: onsetGrid.beatOffsetSec,
+            durationSec,
+            bandLevels: [normBass, normMid, normHigh],
+            keptBarStartSec: (beatOffsetSec ?? 0) % (60 / bpm),
+          })
+          beatOffsetSec = onsetGrid.beatOffsetSec
+          beatPhaseConfidence = onsetGrid.confidence
+        } else {
+          const provisional = buildMusicalBeatMarkers(bpm, beatOffsetSec ?? 0, durationSec)
+          beatPhaseConfidence = estimateBeatPhaseConfidence(provisional, normTransient, bpm)
+        }
         bpmConfidence = beatPhaseConfidence > 0
           ? Math.max(0.05, Math.min(1, 0.15 + beatPhaseConfidence * 0.85))
           : 0.05
@@ -727,6 +755,7 @@ export async function analyzeTrackBuffer(
     source: gridSource,
     importedBeatGrid: importedBeatGrid.length ? importedBeatGrid : undefined,
     importedDownbeats: importedBeatGrid.length ? seed?.downbeats : undefined,
+    acousticDownbeat,
     features: {
       energy: normInstant,
       transient: normTransient,
@@ -739,7 +768,7 @@ export async function analyzeTrackBuffer(
     typedWarnings.push({
       code: 'low_downbeat_phase_confidence',
       stage: 'resolving_musical_grid',
-      message: 'No downbeat phase clearly won the four-phase evaluation; deterministic phase-zero fallback is explicitly marked.',
+      message: 'No downbeat phase clearly won the four-phase evaluation; the default bar start is kept and explicitly marked.',
       recoverable: true,
     })
   }

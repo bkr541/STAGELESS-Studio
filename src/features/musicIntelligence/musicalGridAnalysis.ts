@@ -62,6 +62,8 @@ export interface ResolveMusicalGridInput {
   source: MusicalGridSource
   importedBeatGrid?: BeatMarkerMI[]
   importedDownbeats?: BeatMarkerMI[]
+  /** Bar start measured from the audio by the caller; replaces the beat-by-beat scoring. */
+  acousticDownbeat?: DownbeatResolution
   features: Pick<MusicalFeatureCurves,
     'energy' | 'transient' | 'lowFrequencyOnset' | 'highFrequencyOnset'>
 }
@@ -461,7 +463,7 @@ export function resolveMusicalGrid(input: ResolveMusicalGridInput): MusicalGridR
     : authoritativeSource
       ? normalizedImported.filter(marker => marker.isDownbeat)
       : []) ?? []
-  const downbeatResolution = resolveDownbeatPhase(baseGrid, input.features, {
+  const downbeatResolution = input.acousticDownbeat ?? resolveDownbeatPhase(baseGrid, input.features, {
     timeSignature,
     bpm,
     authoritativeDownbeats: explicitDownbeats,
