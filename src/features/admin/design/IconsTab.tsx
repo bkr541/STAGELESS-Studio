@@ -94,7 +94,7 @@ export function IconsTab() {
                   ref={node => { if (node) node.indeterminate = !allShownChecked && shown.some(icon => checked.has(icon.id)) }}
                   onChange={() => check(shown.map(icon => icon.id), !allShownChecked)} />
               </th>
-              <th scope="col">Icon</th><th scope="col">States</th><th scope="col">Set</th><th scope="col">Page</th><th scope="col">File type</th><th scope="col">Source</th><th scope="col">Published</th></tr></thead>
+              <th scope="col">Icon</th><th scope="col">States</th><th scope="col">Set</th><th scope="col">Page</th><th scope="col">Source</th><th scope="col">Published</th></tr></thead>
             <tbody>
               {shown.map(icon => (
                 <tr key={icon.id} data-icon-id={icon.id}>
@@ -111,7 +111,6 @@ export function IconsTab() {
                   <td className="adm-icon-states-cell"><IconStates icon={icon} /></td>
                   <td>{icon.set}</td>
                   <td className="adm-icon-pages">{pageText(icon.id)}</td>
-                  <td>{icon.svg ? 'SVG file' : 'Drawn in code'}</td>
                   <td className="adm-cell-wide" title={icon.source}>{icon.source}</td>
                   <td className="adm-icon-published">{publishedBox(icon)}</td>
                 </tr>

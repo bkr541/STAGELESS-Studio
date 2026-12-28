@@ -20,7 +20,7 @@ vi.mock('../../../components/vyzualz/react/Cinema2Stage', () => ({ Cinema2Stage:
 
 const record = (sourceId: string, name: string, engineName = 'Cinema', category = 'cinematic'): PresetManagerRecord => ({
   id: `cinema2:${sourceId}`, sourceId, name, description: `${name} description`, engineName, category, tags: ['one'], artwork: 'cinema2', activation: 'cinema2',
-  hasCamera: true, canIntegrateUserMedia: false, is3dEnvironment: true, sourceData: {},
+  canIntegrateUserMedia: false, sourceData: {},
 })
 const RECORDS = [record('alpha', 'Alpha'), record('bravo', 'Bravo'), record('charlie', 'Charlie'), record('delta', 'Delta', 'CANVAS', 'abstract')]
 const row = (key: string, patch: Partial<PresetMetadataRow>): PresetMetadataRow => ({

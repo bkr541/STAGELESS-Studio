@@ -33,7 +33,7 @@ vi.mock('../messages/MessagesTab', () => ({ MessagesTab: () => <p>Messages</p> }
 vi.mock('../../../components/vyzualz/presetManager/presetManagerCatalog', () => {
   const make = (sourceId: string, name: string) => ({
     id: `cinema2:${sourceId}`, sourceId, name, description: `${name} description`, engineName: 'Cinema', category: 'cinematic', tags: ['one'], artwork: 'cinema2', activation: 'cinema2',
-    hasCamera: false, canIntegrateUserMedia: false, is3dEnvironment: false, sourceData: {},
+    canIntegrateUserMedia: false, sourceData: {},
   })
   return { PRESET_MANAGER_PRESETS: [make('alpha', 'Alpha'), make('bravo', 'Bravo'), make('charlie', 'Charlie')] }
 })

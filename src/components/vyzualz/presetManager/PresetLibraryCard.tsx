@@ -41,10 +41,6 @@ export function SceneCardFace({ artwork }: { artwork: ReactNode }) {
 export function PresetLibraryCard({ preset, active, favorite, onSelect, onToggleFavorite }: { preset: PresetManagerRecord; active: boolean; favorite: boolean; onSelect: () => void; onToggleFavorite: () => void }) {
   const metadataId = useId()
   const traits = usePresetTraits(preset.artwork, preset.sourceId).filter(trait => resolvePresetTraitIcon(trait.icon_key, trait.label))
-  const capabilities = [
-    { label: 'Camera', icon: 'camera', available: preset.hasCamera },
-    { label: '3D Environment', icon: 'shader', available: preset.is3dEnvironment },
-  ] as const
 
   return (
     <article className={`pmv-card${active ? ' is-active' : ''}`} data-preset-id={preset.sourceId} data-preset-engine={preset.engineName}>
@@ -57,13 +53,6 @@ export function PresetLibraryCard({ preset, active, favorite, onSelect, onToggle
             {/* Kept when empty, so names line up from card to card. */}
             <span className="pmv-card-traits">
               {traits.map(trait => <PresetTraitIcon key={trait.id} iconKey={trait.icon_key} label={trait.label} />)}
-            </span>
-            <span className="pmv-card-capabilities">
-              {capabilities.filter(capability => capability.available).map(({ label, icon }) => (
-                <span key={label} className="pmv-capability-badge" role="img" aria-label={label} title={label}>
-                  <AppIcon kind={icon} size={12} />
-                </span>
-              ))}
             </span>
           </span>
         </span>

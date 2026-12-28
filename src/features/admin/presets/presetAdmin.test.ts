@@ -10,7 +10,7 @@ import {
 
 const record = (source: PresetManagerRecord['artwork'], sourceId: string, name: string, engineName: string, category = 'Light', tags: string[] = ['a']): PresetManagerRecord => ({
   id: `${source}:${sourceId}`, sourceId, name, description: `${name} description`, engineName, category, tags, artwork: source, activation: 'react',
-  hasCamera: false, canIntegrateUserMedia: false, is3dEnvironment: false, sourceData: {},
+  canIntegrateUserMedia: false, sourceData: {},
 })
 const RECORDS = [record('cinema2', 'x', 'Xenon', 'Cinema'), record('cinema2', 'a', 'Alpha', 'Cinema', 'Dark'), record('canvas', 'c', 'Cube', 'CANVAS')]
 const row = (engine: string, key: string, patch: Partial<PresetMetadataRow> = {}): PresetMetadataRow => ({

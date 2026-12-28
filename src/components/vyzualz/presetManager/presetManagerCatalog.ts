@@ -31,9 +31,7 @@ export interface PresetManagerRecord {
   tags: readonly string[]
   artwork: PresetManagerArtwork
   activation: PresetManagerActivation
-  hasCamera: boolean
   canIntegrateUserMedia: boolean
-  is3dEnvironment: boolean
   /** The complete source definition, exposed read-only by the Info inspector. */
   sourceData: Readonly<Record<string, unknown>>
   custom?: boolean
@@ -49,10 +47,8 @@ function record(
   tags: readonly string[],
   activation: PresetManagerActivation = 'react',
   sourceData: Readonly<Record<string, unknown>> = {},
-  capabilities: Pick<PresetManagerRecord, 'hasCamera' | 'canIntegrateUserMedia' | 'is3dEnvironment'> = {
-    hasCamera: false,
+  capabilities: Pick<PresetManagerRecord, 'canIntegrateUserMedia'> = {
     canIntegrateUserMedia: false,
-    is3dEnvironment: false,
   },
 ): PresetManagerRecord {
   return {
@@ -79,16 +75,10 @@ const currentReactPresets = DEFAULT_REACT_PRESETS.filter(preset => (
 
 function cinema2Capabilities(manifest: ReturnType<typeof cinema2NativePresetRegistry.list>[number]) {
   return {
-    hasCamera: manifest.cameras?.some(camera => (
-      (camera.rig != null && camera.rig.kind !== 'static')
-      || camera.motion != null
-      || camera.transition != null
-    )) ?? false,
     canIntegrateUserMedia: Boolean(
       manifest.mediaSlots?.length
       || manifest.parameters?.some(parameter => parameter.type === 'media'),
     ),
-    is3dEnvironment: manifest.capabilities?.some(capability => capability.id === 'scene.3d') ?? false,
   }
 }
 
@@ -114,9 +104,7 @@ const canvasPresets = CANVAS_VISIBLE_PRESETS
   .map(preset => {
     const discovery = resolvePresetDiscoveryMetadata(preset, preset.rendererKind)
     return record('canvas', preset.id, preset.name, preset.description, 'CANVAS', discovery.category, discovery.tags, 'canvas', preset as unknown as Readonly<Record<string, unknown>>, {
-      hasCamera: false,
       canIntegrateUserMedia: true,
-      is3dEnvironment: false,
     })
   })
 
@@ -131,16 +119,12 @@ const laserDmxPresets = [
       [...preset.genreTags, ...preset.behaviorTags, ...preset.musicIntelligenceCapabilities],
     )
     return record('laserDmx', preset.id, preset.name, preset.description, 'LaserDMX', discovery.category, discovery.tags, 'laserDmxPerformance', preset as unknown as Readonly<Record<string, unknown>>, {
-      hasCamera: false,
       canIntegrateUserMedia: true,
-      is3dEnvironment: false,
     })
   }),
   ...LASER_DMX_SHOW_DIRECTOR_TEMPLATES.map(preset => record(
     'laserDmx', preset.id, preset.name, preset.description, 'LaserDMX', preset.category, preset.tags, 'laserDmxTemplate', preset as unknown as Readonly<Record<string, unknown>>, {
-      hasCamera: false,
       canIntegrateUserMedia: true,
-      is3dEnvironment: false,
     },
   )),
 ]
@@ -150,10 +134,8 @@ const pixGridPresets = currentReactPresets
   .map(preset => {
     const discovery = resolvePresetDiscoveryMetadata(preset, preset.pixGridDeck ? 'media-deck' : 'pixel-art')
     return record('pixGrid', preset.id, preset.name, preset.description, 'PixGrid', discovery.category, discovery.tags, 'react', preset as unknown as Readonly<Record<string, unknown>>, {
-      hasCamera: false,
       // A shipped Deck uses bundled images; only a user's own Deck takes their media.
       canIntegrateUserMedia: Boolean(preset.pixGridDeck) && preset.id.startsWith('pix-grid-deck:'),
-      is3dEnvironment: false,
     })
   })
 
@@ -165,9 +147,7 @@ export function pixGridDeckPresetRecord(preset: ReactPreset): PresetManagerRecor
   const discovery = resolvePresetDiscoveryMetadata(preset, 'media-deck')
   return {
     ...record('pixGrid', preset.id, preset.name, preset.description, 'PixGrid', discovery.category, discovery.tags, 'react', preset as unknown as Readonly<Record<string, unknown>>, {
-      hasCamera: false,
       canIntegrateUserMedia: true,
-      is3dEnvironment: false,
     }),
     custom: true,
   }

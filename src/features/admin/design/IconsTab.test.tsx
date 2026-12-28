@@ -28,7 +28,7 @@ function mount() {
 describe('Admin → Design → Icons', () => {
   it('lists every icon under column headers and switches to a grid', () => {
     const view = mount()
-    expect([...view.querySelectorAll('.adm-icon-table th')].map(th => th.textContent)).toEqual(['', 'Icon', 'States', 'Set', 'Page', 'File type', 'Source', 'Published'])
+    expect([...view.querySelectorAll('.adm-icon-table th')].map(th => th.textContent)).toEqual(['', 'Icon', 'States', 'Set', 'Page', 'Source', 'Published'])
     expect(view.querySelectorAll('.adm-icon-table tbody tr')).toHaveLength(ICON_CATALOG.length)
     act(() => view.querySelector<HTMLButtonElement>('[aria-label="Grid view"]')!.click())
     expect(view.querySelector('.adm-icon-table')).toBeNull()

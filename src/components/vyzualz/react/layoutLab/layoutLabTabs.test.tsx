@@ -89,7 +89,7 @@ describe('persistent Layout Lab tabs', () => {
     expect(presets.querySelectorAll('.pmv-thumbnail.rv-preset-spotlight-thumb--frame')).toHaveLength(4)
     expect(presets.querySelector('.rv-preset-card')).toBeNull()
     expect(presets.querySelector('.pmv-card-copy strong')?.textContent).toBe('Afterhours')
-    expect(presets.querySelector('[aria-label="3D Environment"]')).not.toBeNull()
+    expect(presets.querySelector('[aria-label="3D Environment"]')).toBeNull()
     expect(audio.getAttribute('data-view')).toBe('list')
     expect(models.getAttribute('data-view')).toBe('grid')
     await act(async () => audio.querySelector<HTMLButtonElement>('[aria-label="Grid view"]')!.click())

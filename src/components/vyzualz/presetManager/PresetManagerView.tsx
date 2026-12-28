@@ -134,9 +134,7 @@ function PresetInfoPanel({ preset, onEditDeck }: {
                 <InfoRow label="Engine" value={preset.engineName} />
                 <InfoRow label="OWNER" value={owner} />
                 <InfoRow label="Category" value={preset.category} />
-                <InfoRow label="Has Camera" value={preset.hasCamera} />
                 <InfoRow label="Can Integrate User Media" value={preset.canIntegrateUserMedia} />
-                <InfoRow label="3D Environment" value={preset.is3dEnvironment} />
                 <InfoRow label="Custom" value={preset.custom ?? false} />
               </div>
             </Collapsible>

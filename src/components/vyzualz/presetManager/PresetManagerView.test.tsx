@@ -169,24 +169,16 @@ describe('Preset Manager view', () => {
 
   it('derives preset capabilities from their engine definitions', () => {
     expect(PRESET_MANAGER_PRESETS.find(preset => preset.name === 'Constellation')).toMatchObject({
-      hasCamera: true,
       canIntegrateUserMedia: false,
-      is3dEnvironment: true,
     })
     expect(PRESET_MANAGER_PRESETS.find(preset => preset.name === 'Reactor' && preset.activation === 'cinema2')).toMatchObject({
-      hasCamera: false,
       canIntegrateUserMedia: true,
-      is3dEnvironment: false,
     })
     expect(PRESET_MANAGER_PRESETS.find(preset => preset.activation === 'laserDmxBeamMatrix')).toMatchObject({
-      hasCamera: false,
       canIntegrateUserMedia: false,
-      is3dEnvironment: false,
     })
     expect(PRESET_MANAGER_PRESETS.every(preset => (
-      typeof preset.hasCamera === 'boolean'
-      && typeof preset.canIntegrateUserMedia === 'boolean'
-      && typeof preset.is3dEnvironment === 'boolean'
+      typeof preset.canIntegrateUserMedia === 'boolean'
     ))).toBe(true)
   })
 
@@ -205,8 +197,8 @@ describe('Preset Manager view', () => {
     const card = container?.querySelector(`.pmv-card[data-preset-id="${reactor.sourceId}"]`)
     const metadata = card?.querySelector('.pmv-card-meta')
     expect(metadata?.textContent).toBe(reactor.engineName)
-    expect(metadata?.querySelector('[role="img"][aria-label="User Media"]')).toBeNull()
-    expect(metadata?.querySelector('[role="img"][aria-label="3D Environment"]')).toBeNull()
+    // Cards carry assigned traits only: no badge is worked out from the scene's definition.
+    expect(container?.querySelector('.pmv-card [aria-label="Camera"], .pmv-card [aria-label="3D Environment"]')).toBeNull()
     expect(card?.querySelector('.pmv-card-main')?.getAttribute('aria-describedby')).toBe(metadata?.id)
     expect(container?.textContent).toContain('Cinema')
     expect(container?.textContent).toContain('CANVAS')
@@ -269,9 +261,7 @@ describe('Preset Manager view', () => {
       'Engine',
       'OWNER',
       'Category',
-      'Has Camera',
       'Can Integrate User Media',
-      '3D Environment',
       'Custom',
     ])
     expect(container?.querySelector('#pmv-preset-tags')).not.toBeNull()

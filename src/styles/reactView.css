@@ -6455,6 +6455,26 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   box-shadow: 0 0 17px rgba(103, 247, 255, 0.24);
 }
 
+/* The Track Map row's keys are icons only: no border or chip in any state. Hover and on states change the icon's colour. These outrank the
+   theme's standard control surface (appearance.css). */
+:root body .rv-lower-workspace-toolbar .rv-lower-workspace-output-actions :is(.rv-track-map-lane-icons-toggle, .rv-stage-focus-btn, .rv-cast-trigger) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+:root body .rv-lower-workspace-toolbar .rv-lower-workspace-output-actions :is(.rv-track-map-lane-icons-toggle, .rv-stage-focus-btn, .rv-cast-trigger):hover:not(:disabled) {
+  background: transparent;
+  color: var(--color-text-strong);
+}
+:root body .rv-lower-workspace-toolbar .rv-lower-workspace-output-actions :is(.rv-track-map-lane-icons-toggle, .rv-stage-focus-btn, .rv-cast-trigger):is(.is-active, [aria-pressed='true']) {
+  background: transparent;
+  color: var(--color-primary);
+}
+:root body .rv-lower-workspace-toolbar .rv-lower-workspace-output-actions :is(.rv-track-map-lane-icons-toggle, .rv-stage-focus-btn, .rv-cast-trigger):focus-visible {
+  outline: 1px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
 .rv-lower-workspace-surface {
   height: 205px;
   max-height: 205px;

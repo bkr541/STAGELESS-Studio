@@ -62,14 +62,7 @@ function PadStar({ name, active, onToggle }: { name: string; active: boolean; on
 function PresetPad({ preset, view, selected, favorite, onSelect, onToggleFavorite }: {
   preset: PresetManagerRecord; view: LibraryView; selected: boolean; favorite: boolean; onSelect: () => void; onToggleFavorite: () => void
 }) {
-  const capabilities = [
-    { label: 'Camera', icon: 'camera', available: preset.hasCamera },
-    { label: 'User Media', icon: 'image', available: preset.canIntegrateUserMedia },
-    { label: '3D Environment', icon: 'shader', available: preset.is3dEnvironment },
-  ] as const
-  const available = capabilities.filter(capability => capability.available)
   return <RecordRow section="presets" view={view} selected={selected} label={`Select ${preset.name}`} title={preset.name} secondary={preset.engineName} onSelect={onSelect}
-    meta={available.length > 0 && <ul className="ll-record-row-meta">{available.map(({ label, icon }) => <MetaItem key={label} icon={icon} label={label} />)}</ul>}
     actions={<PadStar name={preset.name} active={favorite} onToggle={onToggleFavorite} />} />
 }
 

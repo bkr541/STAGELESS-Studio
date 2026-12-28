@@ -160,9 +160,7 @@ export function PresetCatalogInspector({ tab, preset, shown, edit, problems, bus
             <TextInputRow label="Scene ID" value={record.id} onChange={NOOP} readOnly maxLength={400} />
             <TextInputRow label="Source ID" value={record.sourceId} onChange={NOOP} readOnly maxLength={400} />
             <TextInputRow label="Activation Type" value={activationLabel(record)} onChange={NOOP} readOnly maxLength={100} />
-            <TextInputRow label="Camera Support" value={record.hasCamera ? 'Yes' : 'No'} onChange={NOOP} readOnly maxLength={10} />
             <TextInputRow label="User Media Integration" value={record.canIntegrateUserMedia ? 'Yes' : 'No'} onChange={NOOP} readOnly maxLength={10} />
-            <TextInputRow label="3D Environment" value={record.is3dEnvironment ? 'Yes' : 'No'} onChange={NOOP} readOnly maxLength={10} />
             <TextInputRow label="Version" value={version.version} onChange={NOOP} readOnly maxLength={100} />
             <TextInputRow label="Compatibility" value={version.compatibility} onChange={NOOP} readOnly maxLength={400} />
             <TextInputRow label="Last Changed" value={preset.row?.updated_at ? new Date(preset.row.updated_at).toLocaleString() : 'As shipped'} onChange={NOOP} readOnly maxLength={100} />
