@@ -8,6 +8,7 @@ import { forwardRef, useState, useCallback, useRef, useEffect, useLayoutEffect, 
 import { formatTime as formatTagTime } from './trackTimeline/trackTimelineCanvas'
 import { MOMENT_COLORS, cueTagName } from './trackTimeline/trackTimelineSources'
 import { TTV } from './trackTimeline/trackTimelineStyle'
+import { TrackMapEmptyState } from './TrackMapEmptyState'
 import { createPortal } from 'react-dom'
 import { DEFAULT_SECTION_COLORS, useSectionColor } from '../../../features/appearance/sectionColors'
 import { useShallow } from 'zustand/react/shallow'
@@ -2512,11 +2513,7 @@ export function ReactTrackMapStrip({ audioDurationSec = 180, embedded = false, l
 
       {(!collapsed || embedded) && (
         <>
-          {!hasTrack && (
-            <div className="rv-strip-empty">
-              Load a track to generate its beat grid, energy map, sections, and cue lanes.
-            </div>
-          )}
+          {!hasTrack && <TrackMapEmptyState />}
           {hasTrack && currentAnalysisStatus === 'not_analyzed' && (
             <div className="rv-strip-empty">Track loaded — analysis will begin shortly.</div>
           )}
@@ -2619,8 +2616,6 @@ export function ReactTrackMapStrip({ audioDurationSec = 180, embedded = false, l
                   aria-label="Expandable Track Map timeline lanes"
                   style={{
                     '--rv-cue-row-grid': timelineCueRows.map(row => `minmax(0, ${row.heightPx}fr)`).join(' '),
-                    '--rv-cue-lane-fr': `${cueLaneHeight}fr`,
-                    '--rv-timeline-lanes-base': timelineLanesHeight,
                     '--rv-cue-lane-height': `${cueLaneHeight}px`,
                     '--rv-timeline-lanes-height': `${timelineLanesHeight}px`,
                   } as React.CSSProperties}

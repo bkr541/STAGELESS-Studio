@@ -2466,6 +2466,32 @@
   font-style: italic;
 }
 
+/* Track Map with no track: a quiet, centred note that fills the surface. */
+.rv-track-map-empty {
+  flex: 1 0 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 16px;
+  color: rgba(232, 244, 248, 0.34);
+  text-align: center;
+}
+
+.rv-track-map-empty strong {
+  margin-top: 4px;
+  color: rgba(232, 244, 248, 0.78);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rv-track-map-empty p {
+  margin: 0;
+  color: rgba(232, 244, 248, 0.44);
+  font-size: 11px;
+}
+
 /* Section group header and controls */
 .rv-section-group-header {
   display: flex;
@@ -21805,9 +21831,8 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 .llp4-wall .llp4-chips { padding: 0 2px; }
 
 /* ── Track Map lane geometry ────────────────────────────────────────────────
-   The lanes keep their base sizes as a minimum. Dragging the surface taller shares the extra height between the lanes in the same
-   proportions, and what is inside them scales too. --rv-u is one base pixel at the current scale (17 of them are 17px at the base
-   height). Text follows only part of the way (1.5x at most), because the widths it sits in do not change. */
+   Text and controls keep one size whatever the height. The beat grid, sections and time ruler keep their rows; a taller
+   surface gives all of its extra height to the marker lane. --rv-u is one pixel, which the rules below are written in. */
 .rv-lower-workspace-surface--track-map .rv-track-map-strip--embedded {
   display: flex;
   flex-direction: column;
@@ -21817,10 +21842,9 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 
 .rv-lower-workspace-surface--track-map .rv-track-map-strip--embedded .rv-timeline-lanes {
   flex: 1 0 var(--rv-timeline-lanes-height, 270px);
-  container-type: size;
-  grid-template-rows: minmax(0, 26fr) minmax(0, 36fr) minmax(0, var(--rv-cue-lane-fr, 184fr)) minmax(0, 24fr);
-  --rv-u: calc(100cqh / var(--rv-timeline-lanes-base, 270));
-  --rv-text-u: min(var(--rv-u), 1.5px);
+  grid-template-rows: 26px 36px minmax(0, 1fr) 24px;
+  --rv-u: 1px;
+  --rv-text-u: 1px;
 }
 
 .rv-lower-workspace-surface--track-map .rv-timeline-lane-content .rv-section-timeline {
@@ -21832,22 +21856,22 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 }
 
 .rv-lower-workspace-surface--track-map .rv-section-header {
-  top: calc(3 * var(--rv-u));
+  top: 0;
   bottom: auto;
   height: calc(14 * var(--rv-u));
 }
 
-/* Sections as in the Track Timeline Visualizer: a 10px name in the section colour over a flat 5px bar. */
+/* Sections in the Track Timeline Visualizer's style: a flat name in the section colour over a flat bar. */
 .rv-lower-workspace-surface--track-map .rv-section-color-bar {
   top: calc(18 * var(--rv-u));
   bottom: auto;
-  height: min(5px, calc(5 * var(--rv-u)));
+  height: calc(5 * var(--rv-u));
   border-radius: 1.5px;
   box-shadow: none;
 }
 
 .rv-lower-workspace-surface--track-map .rv-section-label {
-  font-size: min(10px, calc(10 * var(--rv-u)));
+  font-size: calc(9 * var(--rv-u));
   font-weight: 700;
   letter-spacing: normal;
   text-shadow: none;
@@ -22986,11 +23010,12 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   pointer-events: none;
 }
 .rv-timeline-cue-row:first-child { border-top: 0; }
-/* Markers take the Track Timeline Visualizer's shapes and sizes (trackTimeline/trackTimelineStyle.ts): a 19px tag with a
-   10px name, and a segmented block for phrases. They only shrink when the lanes are shorter than their base height. */
+/* Markers take the Track Timeline Visualizer's shapes (trackTimeline/trackTimelineStyle.ts) at the Track Map's own compact
+   size. The row is a size container so a cue's stem can reach the bottom of a row of any height. */
 .rv-timeline-cue-row {
-  --tag-h: min(19px, calc(19 * var(--rv-u, 1px)));
-  --tag-font: min(10px, calc(10 * var(--rv-u, 1px)));
+  container-type: size;
+  --tag-h: 17px;
+  --tag-font: 9.5px;
 }
 .rv-timeline-cue-row .rv-timeline-cue {
   top: auto;
@@ -23000,7 +23025,7 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   box-sizing: border-box;
   width: max-content;
   min-width: 3px;
-  max-width: min(155px, var(--cue-room, 100%));
+  max-width: min(130px, var(--cue-room, 100%));
   height: var(--tag-h);
   padding: 0 5px;
   gap: 4px;
@@ -23018,9 +23043,12 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   opacity: 1;
   z-index: 2;
 }
-.rv-timeline-cue-row .rv-timeline-cue.is-high { top: calc(3 * var(--rv-u, 1px)); }
+.rv-timeline-cue-row .rv-timeline-cue.is-high { top: calc(50% - var(--tag-h) - 1.5px); }
 /* A lower tag sits over the stem of the tag above it. */
-.rv-timeline-cue-row .rv-timeline-cue.is-low { top: calc(6 * var(--rv-u, 1px) + var(--tag-h)); z-index: 3; }
+.rv-timeline-cue-row .rv-timeline-cue.is-low { top: calc(50% + 1.5px); z-index: 3; }
+/* Hot cue tags hang from the top of their row, so their stems run down to its baseline. */
+.rv-timeline-cue-row .rv-timeline-cue--cue.is-high { top: 3px; }
+.rv-timeline-cue-row .rv-timeline-cue--cue.is-low { top: calc(6px + var(--tag-h)); }
 .rv-timeline-cue-row .rv-timeline-cue:hover {
   border-color: color-mix(in srgb, var(--cue-color, #e2364f) 82%, transparent);
 }
@@ -23032,8 +23060,8 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   background: color-mix(in srgb, var(--cue-color, #e2364f) 10%, #20262b);
 }
 .rv-timeline-cue-row .rv-timeline-cue--cue:hover { border: 1px solid var(--cue-color, #e2364f); }
-.rv-timeline-cue-row .rv-timeline-cue--cue { --stem: max(4px, calc(43 * var(--rv-u, 1px) - var(--tag-h))); }
-.rv-timeline-cue-row .rv-timeline-cue--cue.is-low { --stem: max(4px, calc(40 * var(--rv-u, 1px) - 2 * var(--tag-h))); }
+.rv-timeline-cue-row .rv-timeline-cue--cue { --stem: max(4px, calc(100cqh - var(--tag-h) - 5px)); }
+.rv-timeline-cue-row .rv-timeline-cue--cue.is-low { --stem: max(4px, calc(100cqh - 2 * var(--tag-h) - 8px)); }
 .rv-timeline-cue-row .rv-timeline-cue--cue::before,
 .rv-timeline-cue-row .rv-timeline-cue--cue::after,
 .rv-timeline-cue-row .rv-timeline-cue--cue:hover::before {
@@ -23076,25 +23104,24 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   justify-content: center;
   width: var(--cue-room, 100%);
   max-width: none;
-  height: min(24px, calc(24 * var(--rv-u, 1px)));
+  height: var(--tag-h);
   margin-left: 1.5px;
-  padding: 0 4px 5px;
+  padding: 0 4px 4px;
   overflow: hidden;
   border: 1px solid #343d43;
   border-radius: 3px;
   background: #20262b;
   color: #e6e9ec;
-  font-size: min(12px, calc(12 * var(--rv-u, 1px)));
 }
 .rv-timeline-cue-row .rv-timeline-cue--phrase:hover { border-color: #8295a1; }
-.rv-timeline-cue-row .rv-timeline-cue--phrase.is-high { top: calc(23 * var(--rv-u, 1px) - min(12px, calc(12 * var(--rv-u, 1px)))); }
+.rv-timeline-cue-row .rv-timeline-cue--phrase.is-high { top: calc(50% - var(--tag-h) / 2); }
 .rv-timeline-cue-row .rv-timeline-cue--phrase::after {
   content: '';
   position: absolute;
   right: 3px;
-  bottom: 3px;
+  bottom: 2px;
   left: 3px;
-  height: 3px;
+  height: 2px;
   background-image: linear-gradient(90deg, #8295a1 calc(100% - 2px), transparent 0);
   background-size: calc((100% + 2px) / var(--bars, 8)) 100%;
   pointer-events: none;
@@ -23111,7 +23138,7 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 .rv-timeline-cue-row .rv-timeline-cue.is-hover-reveal:hover,
 .rv-timeline-cue-row .rv-timeline-cue.is-hover-reveal:focus-visible {
   width: max-content !important;
-  max-width: 155px;
+  max-width: 130px;
   padding: 0 5px;
   border-right-width: 1px;
 }
