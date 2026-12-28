@@ -106,8 +106,8 @@ describe('valid preset with stale shaderPads engine → engine repaired', () => 
       activeReactPresetId: 'preset-laser-dmx-default',
       activeReactEngineId: 'shaderPads',
     })
-    expect(result.activeReactPresetId).toBe(LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID)
-    expect(result.activeReactEngineId).toBe('laserDmx')
+    expect(result.activeReactPresetId).toBeNull()
+    expect(result.activeReactEngineId).toBe('cinema2')
   })
 })
 
@@ -123,13 +123,13 @@ describe('valid non-Shader state is not modified', () => {
     expect(result.activeReactEngineId).toBe('xyScope')
   })
 
-  it('legacy LaserDMX state is coerced to Beam Matrix', () => {
+  it('legacy LaserDMX state is retired to the safe fallback', () => {
     const result = migrate18({
       activeReactPresetId: 'preset-laser-dmx-default',
       activeReactEngineId: 'laserDmx',
     })
-    expect(result.activeReactPresetId).toBe(LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID)
-    expect(result.activeReactEngineId).toBe('laserDmx')
+    expect(result.activeReactPresetId).toBeNull()
+    expect(result.activeReactEngineId).toBe('cinema2')
   })
 
   it('Neon Lattice state is retired to the safe fallback', () => {

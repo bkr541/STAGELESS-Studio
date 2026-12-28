@@ -1334,7 +1334,7 @@ export function OutputCastControl({
         disabled
         aria-label={fracturesDeferred ? 'Fractures cast unavailable' : 'Cast output unavailable'}
         title={fracturesDeferred
-          ? 'Fractures cast and production output are intentionally unavailable in the current MVP.'
+          ? 'Fractures cast is intentionally unavailable in the current MVP.'
           : 'The active Canvas renderer has not published a supported output.'}
       >
         {fracturesDeferred ? 'Cast unavailable for Fractures' : <CastIcon />}

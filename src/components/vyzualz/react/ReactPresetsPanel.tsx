@@ -19,8 +19,6 @@ import {
   DEFAULT_CANVAS_PRESET_SETTINGS,
 } from './ReactTypes'
 import { ReactPresetThumbnail } from './ReactPresetThumbnail'
-import { Badge } from './controls/Badge'
-import { TagPill } from './controls/TagPill'
 import { VisualPresetSearch } from './controls/VisualPresetSearch'
 import { useVisualPresetSearch } from './controls/useVisualPresetSearch'
 import {
@@ -28,25 +26,8 @@ import {
   type ReactPresetCardChip,
   type ReactPresetCardLayout,
 } from './ReactPresetCard'
-import {
-  getShowDirectorPerformancePresetPalette,
-  getShowDirectorTemplatePalette,
-} from './LaserDmxPresetThumbnail'
-import {
-  LASER_DMX_SHOW_DIRECTOR_TEMPLATES,
-  type LaserDmxShowDirectorTemplate,
-} from './laserDmxShowDirectorTemplates'
-import {
-  LASER_DMX_SHOW_DIRECTOR_PERFORMANCE_PRESETS,
-  readLaserDmxShowDirectorPerformanceFavorites,
-  writeLaserDmxShowDirectorPerformanceFavorites,
-} from './LaserDmxShowDirectorPerformancePresets'
-import { LaserDmxBeamMatrixPresetBrowser, requiresBeamMatrixPresetConfirmation } from './LaserDmxBeamMatrixPresetBrowser'
-import { ConfirmDialog } from './controls/ConfirmDialog'
-import { LASER_DMX_BEAM_MATRIX_PRESETS } from './laserDmxBeamMatrixPresets'
 import { useBrandKitStore } from '../../../features/personalization/brandKitStore'
 import { resolveBrandedReactPreset } from '../../../features/personalization/resolveBrandedReactPreset'
-import type { ProductionFixtureKind } from './LaserDmxProductionRig'
 import { isSelectableReactEngineId, REACT_ENGINE_CATALOG } from './reactEngineCatalog'
 import { resolveReactPresetProvenance } from './ReactPresetProvenance'
 import { usePixGridDeckCompilerStore } from './pixGrid/PixGridDeckCompilerRuntime'
@@ -83,11 +64,6 @@ function isCinematicPresetModified(
   if (!preset || preset.engine !== 'cinematicPortal' || !overrides[preset.id]) return false
   return JSON.stringify(resolveCinematicConfigForPreset(preset, overrides)) !==
     JSON.stringify(resolveCinematicConfigForPreset(preset, {}))
-}
-
-const FIXTURE_BADGE_LABELS: Record<ProductionFixtureKind, string> = {
-  laserProjector: 'Laser', movingHeadBeam: 'Beam', movingHeadSpot: 'Spot', movingHeadWash: 'Wash', staticWash: 'Static Wash',
-  strobe: 'Strobe', blinder: 'Blinder', ledBar: 'LED Bar', hazer: 'Haze', fogger: 'Fog', cryoJet: 'Cryo',
 }
 
 function createCanvasPresetCardPreset(preset: CanvasPresetDefinition): ReactPreset {
@@ -168,7 +144,6 @@ function StandardReactPresetCard({
   const transitionStatus = usePixGridDeckCompilerStore(state => deck ? state.transitionStatuses[deck.id] : undefined)
   if (!isSelectableReactEngineId(preset.engine)) return null
   const modeHint = modeHintOverride ?? getModeHint(preset)
-  const production = preset.productionPreset
   const switchesContext = preset.engine !== activeEngineId
   const destinationLabel = REACT_ENGINE_CATALOG[preset.engine].label
   const chips: ReactPresetCardChip[] = [
@@ -202,24 +177,6 @@ function StandardReactPresetCard({
       onActivate={() => onSelect(preset.id)}
       disabled={disabled}
       onToggleFavorite={onToggleFavorite ? () => onToggleFavorite(preset.id) : undefined}
-      contentBeforeDescription={detailsOpen => production ? (
-        <div className="rv-production-badges" aria-label={`${preset.name} fixture families`}>
-          {production.fixtureFamilyBadges.slice(0, detailsOpen ? 7 : 5).map(kind => (
-            <Badge key={kind} label={FIXTURE_BADGE_LABELS[kind]} tone="#4ac7db" />
-          ))}
-        </div>
-      ) : null}
-      expandedContent={production ? (
-        <div className="rv-preset-detail-panel">
-          <div className="rv-production-meta">
-            <span>Cost: {production.complexity}</span>
-            <span>{production.requiredCapabilities.map(item => item.label).join(' · ')}</span>
-          </div>
-          <div className="rv-production-tags">
-            {production.styleTags.map(tag => <TagPill key={tag} label={tag} />)}
-          </div>
-        </div>
-      ) : undefined}
       showMore={showMore}
     />
   )
@@ -256,7 +213,6 @@ function reactPresetDiscoveryMetadata(preset: ReactPreset) {
     preset,
     fallbackCategory,
     [
-      ...(preset.productionPreset?.styleTags ?? []),
       ...(constellationProfile ? [constellationProfile] : []),
     ],
   )
@@ -369,174 +325,12 @@ function CanvasPresetCollection({ thumbnailGenerationKey, query, scope, inScope 
   )
 }
 
-const SHOW_DIRECTOR_CATEGORY_LABELS: Record<LaserDmxShowDirectorTemplate['category'], string> = {
-  club: 'Club',
-  festival: 'Festival',
-  drop: 'Drop',
-  led: 'LED',
-  hits: 'Hits',
-  movement: 'Movement',
-  atmosphere: 'Atmosphere',
-}
-
-function getShowDirectorTemplateChips(template: LaserDmxShowDirectorTemplate): ReactPresetCardChip[] {
-  const triggerModes = Array.from(new Set(template.fixtures.map(fixture => fixture.trigger?.mode).filter(Boolean)))
-  const triggerLabel = triggerModes.length === 1
-    ? `${triggerModes[0]} trigger`
-    : triggerModes.length > 1
-      ? `${triggerModes.length} trigger types`
-      : 'Static layout'
-  return [
-    { label: `${template.fixtures.length} fixtures` },
-    { label: SHOW_DIRECTOR_CATEGORY_LABELS[template.category] },
-    { label: triggerLabel },
-    ...template.tags.slice(0, 2).map(tag => ({ label: tag })),
-  ]
-}
-
-/** The Performance Show and Rig Layout cards that match the search and the SYSTEM / USER sub-tab. */
-function getVisibleShowDirectorPerformanceShows(inScope: (presetKey: string) => boolean, sceneName: ReturnType<typeof useSceneDisplayNames>) {
-  return sortPresetsByName(LASER_DMX_SHOW_DIRECTOR_PERFORMANCE_PRESETS.filter(preset => inScope(preset.id)), preset => sceneName('laserDmx', preset.id, preset.name))
-}
-
-function getVisibleShowDirectorRigLayouts(inScope: (presetKey: string) => boolean, sceneName: ReturnType<typeof useSceneDisplayNames>) {
-  return sortPresetsByName(LASER_DMX_SHOW_DIRECTOR_TEMPLATES.filter(template => inScope(template.id)), template => sceneName('laserDmx', template.id, template.name))
-}
-
-function ShowDirectorPerformanceCards({ presets }: { presets: readonly (typeof LASER_DMX_SHOW_DIRECTOR_PERFORMANCE_PRESETS)[number][] }) {
-  const { performance, applyPerformancePreset } = useReactStore(useShallow(state => ({
-    performance: state.laserDmxShowDirectorPerformance,
-    applyPerformancePreset: state.applyLaserDmxShowDirectorPerformancePreset,
-  })))
-  const [favoriteIds, setFavoriteIds] = useState<string[]>(readLaserDmxShowDirectorPerformanceFavorites)
-
-  const toggleFavorite = (presetId: string) => {
-    setFavoriteIds(current => {
-      const next = current.includes(presetId) ? current.filter(id => id !== presetId) : [...current, presetId]
-      writeLaserDmxShowDirectorPerformanceFavorites(next)
-      return next
-    })
-  }
-
-  return (
-    <>
-      {presets.map(preset => {
-        const isActive = performance.activePresetId === preset.id
-        return (
-          <ReactPresetCard
-            key={preset.id}
-            id={preset.id}
-            engineId="laserDmx"
-            title={preset.name}
-            description={preset.description}
-            chips={[
-              { label: `${preset.fixtureCount} fixtures` },
-              { label: preset.effectCountLabel ?? `≈${preset.approximatePeakBeamDemand} beams` },
-              ...preset.genreTags.slice(0, 1).map(label => ({ label })),
-              ...preset.behaviorTags.slice(0, 1).map(label => ({ label })),
-              ...preset.musicIntelligenceCapabilities.slice(0, 1).map(label => ({ label, tone: 'mode' as const })),
-            ]}
-            palette={getShowDirectorPerformancePresetPalette(preset).map(color => ({ color }))}
-            isActive={isActive}
-            isModified={isActive && performance.presetDirty}
-            isFavorite={favoriteIds.includes(preset.id)}
-            activateLabel={`Load Show Director performance show ${preset.name}`}
-            onActivate={() => applyPerformancePreset(preset)}
-            onToggleFavorite={() => toggleFavorite(preset.id)}
-            expandedContent={(
-              <div className="rv-show-director-performance-card-details">
-                <span>Sections: {preset.supportedSectionRoles.join(', ')}</span>
-                <span>Music Intelligence: {preset.musicIntelligenceCapabilities.join(', ') || 'Optional'}</span>
-              </div>
-            )}
-            secondaryActions={isActive ? [{
-              id: performance.presetDirty ? 'restore' : 'reload',
-              label: performance.presetDirty ? 'Restore' : 'Reload',
-              ariaLabel: `${performance.presetDirty ? 'Restore' : 'Reload'} performance show ${preset.name}`,
-              onSelect: () => applyPerformancePreset(preset),
-            }] : []}
-            showMore
-          />
-        )
-      })}
-    </>
-  )
-}
-
-function ShowDirectorRigLayoutCards({ templates }: { templates: readonly LaserDmxShowDirectorTemplate[] }) {
-  const {
-    applyTemplate,
-    setAuthoringMode,
-    showDirector,
-    presetDirty,
-  } = useReactStore(useShallow(state => ({
-    applyTemplate: state.applyLaserDmxShowDirectorTemplate,
-    setAuthoringMode: state.setLaserDmxBeamMatrixAuthoringMode,
-    showDirector: state.laserDmxShowDirector,
-    presetDirty: state.laserDmxBeamMatrixPresetDirty,
-  })))
-
-  const handleApplyTemplate = (templateId: string) => {
-    if (applyTemplate(templateId)) setAuthoringMode('showDirector')
-  }
-
-  return (
-    <>
-      {templates.map(template => {
-        const isActive = showDirector.sourceTemplateId === template.id
-        const isModified = isActive && presetDirty
-        return (
-          <ReactPresetCard
-            key={template.id}
-            id={template.id}
-            engineId="laserDmx"
-            title={template.name}
-            description={template.description}
-            chips={getShowDirectorTemplateChips(template)}
-            palette={getShowDirectorTemplatePalette(template).map(color => ({ color }))}
-            isActive={isActive}
-            isModified={isModified}
-            activateLabel={`Load Show Director rig layout ${template.name}`}
-            onActivate={() => handleApplyTemplate(template.id)}
-            secondaryActions={isActive ? [{
-              id: isModified ? 'restore' : 'reload',
-              label: isModified ? 'Restore' : 'Reload',
-              ariaLabel: `${isModified ? 'Restore' : 'Reload'} Show Director rig layout ${template.name}`,
-              onSelect: () => handleApplyTemplate(template.id),
-            }] : []}
-            showMore={false}
-          />
-        )
-      })}
-    </>
-  )
-}
-
-/** Show Director mode: Performance Shows, then Rig Layouts, in one flat grid with no headings. */
-function ShowDirectorPresetGrid({ query, scope, inScope }: { query: string; scope: PresetScopeTab; inScope: (presetKey: string) => boolean }) {
-  const sceneName = useSceneDisplayNames()
-  const performanceShows = getVisibleShowDirectorPerformanceShows(inScope, sceneName)
-  const rigLayouts = getVisibleShowDirectorRigLayouts(inScope, sceneName)
-  return (
-    <div className="rv-preset-group-cards rv-preset-group-cards--current rv-preset-group-cards--poster" data-preset-grid data-preset-columns="2">
-      <ShowDirectorPerformanceCards presets={performanceShows} />
-      <ShowDirectorRigLayoutCards templates={rigLayouts} />
-      {performanceShows.length + rigLayouts.length === 0 && <div className="rv-ctrl-info">{emptyScopeMessage('LaserDMX', scope, query)}</div>}
-    </div>
-  )
-}
-
-function BeamMatrixRuntimePresets({ inScope }: { inScope: (presetKey: string) => boolean }) {
-  return <LaserDmxBeamMatrixPresetBrowser externalQuery="" presetFilter={inScope} showFilters={false} />
-}
-
 export function ReactPresetsPanel() {
   const activeBrandKit = useBrandKitStore(state => state.activeKit)
   const {
     reactPresets,
     activeReactPresetId,
     activeReactEngineId,
-    laserDmxBeamMatrixAuthoringMode,
     cinematicConfigsByPresetId,
     reactIntensity,
     reactMotion,
@@ -550,7 +344,6 @@ export function ReactPresetsPanel() {
     reactPresets: state.reactPresets,
     activeReactPresetId: state.activeReactPresetId,
     activeReactEngineId: state.activeReactEngineId,
-    laserDmxBeamMatrixAuthoringMode: state.laserDmxBeamMatrixAuthoringMode,
     cinematicConfigsByPresetId: state.cinematicConfigsByPresetId,
     reactIntensity: state.reactIntensity,
     reactMotion: state.reactMotion,
@@ -563,7 +356,6 @@ export function ReactPresetsPanel() {
   })))
   const [favoritePresetIds, setFavoritePresetIds] = useState<string[]>(readReactPresetFavorites)
   const [presetScope, setPresetScope] = useState<PresetScopeTab>('system')
-  const [pendingBeamPresetId, setPendingBeamPresetId] = useState<string | null>(null)
   const inScope = usePresetScopeFilter(activeReactEngineId, presetScope)
 
   const displayPresets = useMemo(
@@ -593,29 +385,15 @@ export function ReactPresetsPanel() {
     () => filterReactPresetLibrary(displayPresets, activeReactEngineId, 'current', favoriteIds),
     [displayPresets, activeReactEngineId, favoriteIds],
   )
-  const isShowDirectorLibrary = laserDmxBeamMatrixAuthoringMode === 'showDirector'
   const searchSources = activeReactEngineId === 'canvas'
     ? CANVAS_TAB_PRESETS.map(preset => ({ ...preset, ...resolvePresetDiscoveryMetadata(preset, preset.rendererKind) }))
-    : activeReactEngineId === 'laserDmx'
-      ? isShowDirectorLibrary
-        ? [...LASER_DMX_SHOW_DIRECTOR_PERFORMANCE_PRESETS.map(preset => ({ ...preset,
-          ...resolvePresetDiscoveryMetadata(preset, 'performance-show', [...preset.genreTags, ...preset.behaviorTags, ...preset.musicIntelligenceCapabilities]) })),
-          ...LASER_DMX_SHOW_DIRECTOR_TEMPLATES]
-        : LASER_DMX_BEAM_MATRIX_PRESETS
-      : visiblePresets.map(preset => ({ ...preset, ...reactPresetDiscoveryMetadata(preset) }))
-  const searchContext = `${activeReactEngineId}:${activeReactEngineId === 'laserDmx' ? laserDmxBeamMatrixAuthoringMode : ''}`
+    : visiblePresets.map(preset => ({ ...preset, ...reactPresetDiscoveryMetadata(preset) }))
+  const searchContext = activeReactEngineId
   const search = useVisualPresetSearch(activeReactEngineId, searchSources, presetScope, setPresetScope, inScope, searchContext, id => {
     const state = useReactStore.getState()
     // Use the same activation and safety rules as the existing preset cards.
     if (activeReactEngineId === 'canvas') {
       state.selectCanvasPreset(resolveCanvasPresetClick(id as CanvasPresetId, state.selectedCanvasPresetId))
-    } else if (activeReactEngineId === 'laserDmx') {
-      if (isShowDirectorLibrary) {
-        const show = LASER_DMX_SHOW_DIRECTOR_PERFORMANCE_PRESETS.find(item => item.id === id)
-        if (show) state.applyLaserDmxShowDirectorPerformancePreset(show)
-        else if (state.applyLaserDmxShowDirectorTemplate(id)) state.setLaserDmxBeamMatrixAuthoringMode('showDirector')
-      } else if (requiresBeamMatrixPresetConfirmation(id)) setPendingBeamPresetId(id)
-      else state.applyLaserDmxBeamMatrixPreset(id)
     } else {
       const preset = visiblePresets.find(item => item.id === id)
       if (!preset) return
@@ -627,7 +405,6 @@ export function ReactPresetsPanel() {
       state.selectReactPreset(id)
     }
   })
-  useEffect(() => { setPendingBeamPresetId(null) }, [searchContext])
   const presetQuery = search.query
   const matchesSearch = (id: string) => search.matchingIds.has(id)
   const filteredPresets = search.sortByName(visiblePresets.filter(preset => matchesSearch(preset.id)), preset => preset.id, preset => preset.name)
@@ -671,7 +448,6 @@ export function ReactPresetsPanel() {
     return ids
   }, [reactPresets, activePresetProvenance.status, activeReactPresetId, cinematicConfigsByPresetId])
   const activeEngine = REACT_ENGINE_CATALOG[activeReactEngineId]
-  const isLaserDmxCurrentLibrary = activeReactEngineId === 'laserDmx'
   const isCanvasCurrentLibrary = activeReactEngineId === 'canvas'
   const thumbnailGenerationKey = useMemo(
     () => `${activeReactEngineId}:${visiblePresets.map(preset => preset.id).join('|')}`,
@@ -698,18 +474,8 @@ export function ReactPresetsPanel() {
     thumbnailGenerationKey,
   }
 
-  // LaserDMX draws from three libraries (Beam Matrix presets, Performance Shows, Rig Layouts), shown one at a time by mode, each as a flat grid.
-  const laserScopeIsEmpty = presetScope === 'user' && !isShowDirectorLibrary
-    && !LASER_DMX_BEAM_MATRIX_PRESETS.some(preset => inScope(preset.id))
-
   const presetLibraryContent = isCanvasCurrentLibrary ? (
     <CanvasPresetCollection thumbnailGenerationKey={thumbnailGenerationKey} query={presetQuery} scope={presetScope} inScope={matchesSearch} />
-  ) : isLaserDmxCurrentLibrary ? (
-    isShowDirectorLibrary
-      ? <ShowDirectorPresetGrid query={presetQuery} scope={presetScope} inScope={matchesSearch} />
-      : laserScopeIsEmpty
-        ? <div className="rv-ctrl-info">No user scenes yet.</div>
-        : <BeamMatrixRuntimePresets inScope={matchesSearch} />
   ) : filteredPresets.length === 0 ? (
     presetScope === 'user' && !presetQuery.trim() ? (
       <div className="rv-ctrl-info">No user scenes yet.</div>
@@ -727,22 +493,13 @@ export function ReactPresetsPanel() {
 
   return (
     <div className="rv-presets-panel" data-preset-scope={presetScope}>
-      {pendingBeamPresetId && activeReactEngineId === 'laserDmx' && !isShowDirectorLibrary && <ConfirmDialog
-        title="Replace modified program?" message="Applying this scene will replace your unsaved Beam Matrix program changes."
-        confirmLabel="Replace" onCancel={() => setPendingBeamPresetId(null)} onConfirm={() => {
-          useReactStore.getState().applyLaserDmxBeamMatrixPreset(pendingBeamPresetId); setPendingBeamPresetId(null)
-        }} />}
       <VisualPresetSearch key={searchContext} {...search.searchProps} ariaLabel={`Search ${activeEngine.label} scenes`}
         renderArtwork={record => {
-          const preset = activeReactEngineId === 'canvas' || activeReactEngineId === 'laserDmx' ? undefined : visiblePresets.find(item => item.id === record.id)
+          const preset = activeReactEngineId === 'canvas' ? undefined : visiblePresets.find(item => item.id === record.id)
           return preset ? <ReactPresetThumbnail preset={preset} generationKey={thumbnailGenerationKey} /> : undefined
         }} />
       <div className="rv-preset-scroll">
-        {activeReactEngineId === 'laserDmx' ? (
-          <div className="rv-laser-presets-list">
-            {presetLibraryContent}
-          </div>
-        ) : activeReactEngineId === 'pixGrid' ? (
+        {activeReactEngineId === 'pixGrid' ? (
           <div className="rv-pix-grid-presets-list">
             {presetLibraryContent}
           </div>

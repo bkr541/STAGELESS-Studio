@@ -4412,9 +4412,9 @@ function xyScopePadDestination(presetId: string): ReactEngineDestination {
 export const DEFAULT_PERFORMANCE_PADS: ReactPerformancePad[] = [
   // Row 1 — Mixed live-performance presets
   { id: 'pad-1',  presetId: null, destination: xyScopePadDestination('osc1'), label: 'OSC 1', color: DVYDRM_GOLD,    keyBinding: '1', transitionTimeMs: 500 },
-  { id: 'pad-2',  presetId: LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID,    label: 'Drop Cage', color: DVYDRM_CYAN,    keyBinding: '2', transitionTimeMs: 400 },
+  { id: 'pad-2', presetId: null,                           label: 'Empty',    color: '#3a4650',      keyBinding: '2', transitionTimeMs: 400 },
   { id: 'pad-3',  presetId: null, destination: xyScopePadDestination('phase-portal'), label: 'PHASE PORTAL', color: DVYDRM_EMERALD, keyBinding: '3', transitionTimeMs: 600 },
-  { id: 'pad-4',  presetId: LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID, label: 'Tunnel',    color: '#ff8c42',      keyBinding: '4', transitionTimeMs: 300 },
+  { id: 'pad-4', presetId: null,                           label: 'Empty',    color: '#3a4650',      keyBinding: '4', transitionTimeMs: 300 },
   { id: 'pad-17', presetId: null,                            label: 'Empty',    color: '#3a4650',      keyBinding: '5', transitionTimeMs: 600 },
   // Row 2 — Cinematic / open slots
   { id: 'pad-5',  presetId: 'preset-singularity-crown',       label: 'Crown',    color: DVYDRM_CYAN,    keyBinding: 'q', transitionTimeMs: 800 },
@@ -4433,5 +4433,5 @@ export const DEFAULT_PERFORMANCE_PADS: ReactPerformancePad[] = [
   { id: 'pad-14', presetId: null, destination: xyScopePadDestination('textV2'), label: 'Text V2', color: '#b84fc9',      keyBinding: 'x', transitionTimeMs: 400 },
   { id: 'pad-15', presetId: null, destination: xyScopePadDestination('cubes'), label: 'CUBES', color: DVYDRM_GOLD,    keyBinding: 'c', transitionTimeMs: 250 },
   { id: 'pad-16', presetId: null, destination: xyScopePadDestination('solids'), label: 'SOLIDS', color: DVYDRM_CYAN,    keyBinding: 'v', transitionTimeMs: 400 },
-  { id: 'pad-20', presetId: LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID,      label: 'Laser Fan',color: '#00ffdc',      keyBinding: 'b', transitionTimeMs: 300 },
+  { id: 'pad-20', presetId: null,                           label: 'Empty',    color: '#3a4650',      keyBinding: 'b', transitionTimeMs: 300 },
 ]

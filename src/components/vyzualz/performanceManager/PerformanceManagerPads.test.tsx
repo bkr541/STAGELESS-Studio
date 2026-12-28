@@ -80,7 +80,7 @@ describe('Performance Manager shared pad workflow', () => {
     await click(button('Add pad link'))
     expect(host.querySelector('[role="alertdialog"]')?.textContent).toContain('Link scene')
   })
-  for (const engine of ['canvas', 'headliner', 'xyScope', 'laserDmx'] as const satisfies readonly ReactLiveEngineId[]) {
+  for (const engine of ['canvas', 'headliner', 'xyScope'] as const satisfies readonly ReactLiveEngineId[]) {
     it(`links and performs native ${engine} scenes without silently clearing the assignment`, async () => {
       const artwork = engine === 'xyScope' ? null : engine
       const entry = engine === 'xyScope' ? XY_SCOPE_PRESETS[0] : PRESET_MANAGER_PRESETS.find(p => p.artwork === artwork)!

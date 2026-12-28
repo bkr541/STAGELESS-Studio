@@ -4,7 +4,6 @@ import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDefaultLaserDmxShowDirectorFixture, createDefaultLaserDmxShowDirectorState, DEFAULT_REACT_PRESETS, type ReactEngineId, type ReactPreset } from '../ReactTypes'
-import { REACT_ENGINE_IDS } from '../reactEngineCatalog'
 import { useNotificationStore } from '../../../../stores/notificationStore'
 import {
   getReactLiveEngineOwnershipDiagnosticsForTests,
@@ -53,11 +52,8 @@ let rafCallbacks = new Map<number, FrameRequestCallback>()
 
 type LiveCanvasEngineId = Extract<ReactEngineId, 'cinematicPortal' | 'laserDmx'>
 
-// LaserDMX is the only live engine on this canvas; the retired Cinematic Worlds id still renders through it for compatibility.
-const LIVE_CANVAS_ENGINE_IDS: LiveCanvasEngineId[] = [
-  ...REACT_ENGINE_IDS.filter((engine): engine is 'laserDmx' => engine === 'laserDmx'),
-  'cinematicPortal',
-]
+// The canvas is no longer mounted by any view; these engine ids cover it until it is deleted with LaserDMX.
+const LIVE_CANVAS_ENGINE_IDS: LiveCanvasEngineId[] = ['laserDmx', 'cinematicPortal']
 
 function findPreset(engine: LiveCanvasEngineId): ReactPreset {
   const found = DEFAULT_REACT_PRESETS.find(preset => preset.engine === engine)

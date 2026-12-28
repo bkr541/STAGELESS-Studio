@@ -76,12 +76,10 @@ describe('legacy Visualizer stage retirement', () => {
     const reactView = readFileSync(join(SRC_ROOT, 'components/vyzualz/react/ReactView.tsx'), 'utf8')
     expect(reactView).toContain('<Cinema2Stage')
     expect(reactView).toContain('<CanvasEngineSurface')
-    expect(reactView).toContain('<ReactPlaceholderCanvas')
     expect(reactView).toContain('<OutputCastControl')
 
     const showManager = readFileSync(join(SRC_ROOT, 'components/vyzualz/showManager/ShowManagerView.tsx'), 'utf8')
     expect(showManager).toContain('<CanvasShowManagerStage')
     expect(showManager).toContain('<CanvasEngineSurface')
-    expect(showManager).toContain('<ReactPlaceholderCanvas')
   })
 })

@@ -83,7 +83,6 @@ import {
   coerceLaserDmxWorkspaceMode,
   coerceLaserDmxBeamMatrixAuthoringMode,
   resolveReactPresetLaserDmxWorkspace,
-  isRetiredLaserDmxPreset,
   LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID,
   RETIRED_LASER_DMX_PRESET_IDS,
   LASER_DMX_MATRIX_COLUMNS,
@@ -303,7 +302,6 @@ import {
   normalizeProductionFixtureColorPolicy,
   normalizeProductionLedBarSettings,
   normalizeProductionAtmosphericFixtureSettings,
-  normalizeProductionStageModel,
   normalizeProductionWashSettings,
   sanitizeLaserDmxBeamMatrixForPersistence,
   sanitizeLaserDmxSettingsForPersistence,
@@ -1506,51 +1504,10 @@ function clampMatrixBeam(beam: LaserDmxMatrixBeam): LaserDmxMatrixBeam {
 //
 export function buildPresetPatch(
   preset: ReactPreset,
-  currentLaserSettings?: LaserDmxSettings,
 ) {
   if (!isSelectableReactEngineId(preset.engine)) {
     throw new Error(`[STAGELESS] Preset "${preset.id}" belongs to retired engine "${preset.engine}" and must resolve through Cinema compatibility migration.`)
   }
-
-  const laserDmxWorkspaceMode = resolveReactPresetLaserDmxWorkspace(preset)
-  const safeLaserDmxWorkspaceMode = preset.engine === 'laserDmx'
-    ? coerceLaserDmxWorkspaceMode(laserDmxWorkspaceMode)
-    : null
-  const shouldApplyLaserDmxSettings = preset.laserDmxSettings != null
-    && preset.engine === 'laserDmx'
-    && !isRetiredLaserDmxPreset(preset)
-  let laserPatch: LaserDmxSettings | undefined
-  if (shouldApplyLaserDmxSettings) {
-    // Presets are complete looks, not deltas against live authored state.
-    const merged = normalizeLaserDmxSettings({
-      ...createDefaultLaserDmxSettings(),
-      ...preset.laserDmxSettings,
-    })
-    const adapted = merged
-    const resolved = currentLaserSettings
-      ? (() => {
-          const currentStage = normalizeProductionStageModel(currentLaserSettings.productionStage)
-          const nextStage = normalizeProductionStageModel(adapted.productionStage)
-          return normalizeLaserDmxSettings({
-            ...adapted,
-            // Presentation controls are workspace preferences rather than part
-            // of a fixture look. Keep them stable while DJs audition presets.
-            productionStage: {
-              ...nextStage,
-              previewZoom: currentStage.previewZoom,
-              editor: {
-                ...nextStage.editor,
-                guidesVisible: currentStage.editor.guidesVisible,
-              },
-            },
-            showFixtureOrigins: currentLaserSettings.showFixtureOrigins,
-            showPathPoints: currentLaserSettings.showPathPoints,
-          })
-        })()
-      : adapted
-    laserPatch = ensureProductionLookCompatibility(normalizeLaserDmxSettings(resolved), preset.name, 'authored')
-  }
-
 
   const renderSettings = {
     ...DEFAULT_REACT_PRESET_RENDER_SETTINGS,
@@ -1567,8 +1524,6 @@ export function buildPresetPatch(
     reactTrailDecay:      renderSettings.trailDecay,
     reactFogDensity:      renderSettings.fogDensity,
     reactParticleDensity: renderSettings.particleDensity,
-    ...(safeLaserDmxWorkspaceMode != null ? { laserDmxWorkspaceMode: safeLaserDmxWorkspaceMode } : {}),
-    ...(laserPatch        != null ? { laserDmxSettings:   laserPatch        } : {}),
     ...clearPerformanceActionPatch(),
   }
 }
@@ -1583,10 +1538,7 @@ function buildPresetPatchForState(
   const resolvedPreset = preset.engine === 'pixGrid'
     ? PIX_GRID_PRESET_BY_ID.get(preset.id) ?? preset
     : preset
-  const presetPatch = buildPresetPatch(
-    resolvedPreset,
-    state.laserDmxSettings,
-  )
+  const presetPatch = buildPresetPatch(resolvedPreset)
   const samePixGridPreset = resolvedPreset.engine === 'pixGrid'
     && state.pixGridState.selectedPresetId === resolvedPreset.id
   const patch = samePixGridPreset
@@ -3431,6 +3383,15 @@ function normalizeLockedLaserDmxPadAssignments(pads: ReactPerformancePad[]): Rea
     : pad)
 }
 
+/** LaserDMX is retired: a saved pad that points at it is emptied rather than left as a key that does nothing. */
+function clearLaserDmxPadAssignments(pads: ReactPerformancePad[], presets: readonly ReactPreset[]): ReactPerformancePad[] {
+  const laserPresetIds = new Set(presets.filter(preset => preset.engine === 'laserDmx').map(preset => preset.id))
+  return pads.map(pad => (pad.destination?.engineId as string | undefined) === 'laserDmx'
+    || (pad.presetId != null && laserPresetIds.has(pad.presetId))
+    ? { ...pad, presetId: null, destination: null, label: 'Empty', color: '#3a4650', colorAssigned: false }
+    : pad)
+}
+
 const VALID_REACT_ENGINE_IDS = new Set<ReactEngineId>(REACT_ENGINE_IDS)
 
 const STANDALONE_REACT_ENGINE_IDS = new Set<ReactEngineId>(['canvas', 'canvasV2', 'cinema2', 'headliner', 'xyScope'])
@@ -5152,9 +5113,9 @@ export function mergeReactStoreState(
       .map(preset => preset.id),
   )
   const mergedPerformancePads = migrateLegacyPerformancePadsToCinema2(
-    normalizeLockedLaserDmxPadAssignments(repairRetiredReactPresetPadAssignments(
+    clearLaserDmxPadAssignments(normalizeLockedLaserDmxPadAssignments(repairRetiredReactPresetPadAssignments(
       mergeCollectionsById(currentState.performancePads, persisted.performancePads),
-    )),
+    )), reactPresets),
     resolveCinema2SourceForLegacyComposition,
   )
   const mergedPresetAutomationCues = migrateLegacyPresetAutomationCuesToCinema2(

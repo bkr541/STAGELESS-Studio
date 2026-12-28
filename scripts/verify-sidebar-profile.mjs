@@ -27,7 +27,6 @@ const {HeaderControlGroup}=await import('/src/components/vyzualz/layout/HeaderCo
 const {HeaderIconKey}=await import('/src/components/vyzualz/layout/HeaderIconKey.tsx')
 const {AppIcon}=await import('/src/components/shared/icons/AppIcon.tsx')
 const {LyricManagerHeader}=await import('/src/features/lyrics/components/LyricManagerHeader.tsx')
-const {ReactGlobalOutputControls}=await import('/src/components/vyzualz/react/ReactGlobalOutputControls.tsx')
 const {ReactEngineBrowser}=await import('/src/components/vyzualz/react/ReactEngineBrowser.tsx')
 const {ReactHeaderStatusCluster}=await import('/src/components/vyzualz/react/ReactHeaderStatusCluster.tsx')
 const e=React.createElement,app=Client.createRoot(globalThis.document.querySelector('#root'))
@@ -36,8 +35,7 @@ if(view==='presetManager')return null
 if(view==='lyrics')return e(LyricManagerHeader,{isSaving:false,saveStatus:'saved',lyricsDisplayEnabled:false,hasDocument:true,dirty:false,onToggleLyricsDisplay:()=>{},onSave:()=>{},onSaveAndMakeActive:()=>{}})
 const headerClass={react:'vz-header',media:'mmv-header',showManager:'sm-topbar'}[view]
 let actions
-if(view==='react')actions=e(ReactGlobalOutputControls)
-else if(view==='media')actions=['save','delete'].map(kind=>e(HeaderIconKey,{key:kind,label:kind,icon:e(AppIcon,{kind}),onClick:()=>{}}))
+if(view==='react'||view==='media')actions=['save','delete'].map(kind=>e(HeaderIconKey,{key:kind,label:kind,icon:e(AppIcon,{kind}),onClick:()=>{}}))
 else actions=e('div',{className:'sm-header-show-actions'},...['fileAdd','folder','saveActive','pointer','move','grid'].map(kind=>e('button',{key:kind,className:'sm-header-icon-button',title:kind},e(AppIcon,{kind}))))
 return e('header',{className:headerClass},e(HeaderControlGroup,{label:`${view} controls`},actions),view==='react'?e(ReactEngineBrowser,{placement:'header',presetName:'Cathedral'}):null,e('span',{className:'az-spacer'}),view==='react'?e(ReactHeaderStatusCluster,{fps:60,frameTimeMs:16.7,qualityTier:'high'}):e(VyzualzHeaderActions,{page:{media:'media-manager',showManager:'show-manager'}[view]}))
 }

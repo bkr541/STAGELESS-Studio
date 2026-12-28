@@ -5,7 +5,7 @@ import { drawCinemaPortal, drawCanvasBloom, drawHeadlinerEchoes } from './AuthCi
  * Pre-auth ambient visualizer for the login / signup card’s right panel. A
  * self-driven 2D-canvas animation that cycles through stylized takes on the
  * React engines' signature looks — Sound Drawing scope, Cinema constellation,
- * CANVAS depth field, LaserDMX beam matrix, PixGrid, Headliner DJ/deck echoes
+ * CANVAS depth field, PixGrid, Headliner DJ/deck echoes
  * — on a synthetic 124 BPM
  * pulse. Layout Lab can select procedural Cinema Still interpretations for Cinema 2.0,
  * CANVAS and HEADLINER. No audio, no engine runtime.
@@ -17,15 +17,13 @@ const DEEP = '6, 120, 160'
 const MAGENTA = '184, 79, 201'
 const GREEN = '97, 214, 170'
 
-interface ScenePalette { ice: string; cyan: string; deep: string; magenta: string; lasers?: readonly string[] }
+interface ScenePalette { ice: string; cyan: string; deep: string; magenta: string }
 const DEFAULT_PALETTE: ScenePalette = { ice: ICE, cyan: CYAN, deep: DEEP, magenta: MAGENTA }
 // Layout Lab Cinema Still artwork palettes, in the same order as SCENES.
 const CINEMA_STILL_PALETTES: readonly ScenePalette[] = [
   { ice: '231,203,255', cyan: '175,100,248', deep: '94,40,167', magenta: '198,126,255' },
   { ice: '177,226,255', cyan: '80,189,255', deep: '36,86,157', magenta: '159,121,255' },
   { ice: '255,222,201', cyan: '244,157,132', deep: '143,65,55', magenta: '255,180,151' },
-  { ice: '191,241,255', cyan: '48,203,241', deep: '91,37,131', magenta: '245,66,181',
-    lasers: ['245,66,181','48,203,241','213,95,241','245,66,181','48,203,241','191,241,255','245,66,181','48,203,241','213,95,241','245,66,181','48,203,241','191,241,255'] },
   { ice: '255,221,155', cyan: '255,164,53', deep: '155,67,17', magenta: '255,191,99' },
   { ice: '160,241,242', cyan: '82,220,225', deep: '22,94,115', magenta: '58,171,187' },
 ]
@@ -79,7 +77,7 @@ function hash01(n: number): number {
 // locked and legible. Each engine flavours the unresolved glyphs: Sound
 // Drawing warbles them through waveform noise, Cinema gathers particles into
 // each letter, CANVAS shimmers them into focus through refraction blur,
-// LaserDMX runs a beat-quantised scanline strobe, PixGrid does a mosaic
+// PixGrid does a mosaic
 // block-dissolve, Headliner leaves delayed motion-echo glyphs.
 
 // Manrope is the app's secondary font, loaded through index.html.
@@ -226,24 +224,7 @@ function drawEngineLabel(
         ctx.fillText(ch, 0, 0)
         ctx.restore()
       }
-    } else if (mode === 3) {
-      // LaserDMX — beat-quantised glyph strobe with scanline gaps.
-      const g = GLYPHS[(beatSlot * 5 + i * 11) % GLYPHS.length]
-      const strobe = beatSlot % 2 === 0 ? 1 : 0.45
-      const skip = ((beatSlot * 4 + i) % 5) - 2
-      glyphHalo(ctx, g, (0.4 + lp * 0.5) * strobe * fade)
-      ctx.beginPath()
-      for (let b = -2; b <= 2; b++) {
-        if (b === skip) continue
-        ctx.rect(-15 * K, b * 5.5 * K - 2.25 * K, 30 * K, 4.5 * K)
-      }
-      ctx.clip()
-      ctx.globalCompositeOperation = 'lighter'
-      ctx.shadowBlur = 5 * K
-      ctx.shadowColor = `rgba(${ICE}, ${0.6 * fade})`
-      ctx.fillStyle = `rgba(${ICE}, ${(0.4 + lp * 0.5) * strobe * fade})`
-      ctx.fillText(g, 0, 0)
-    } else if (mode === 5) {
+    } else if (mode === 4) {
       // Headliner — temporal copies settle into the live letter's pose.
       const spread = (1 - lp) * K
       for (let echo = 3; echo >= 0; echo--) {
@@ -514,131 +495,6 @@ const drawTunnel: SceneFn = (ctx, w, h, s, alpha) => {
     ctx.fill()
   }
   ctx.globalAlpha = alpha
-  ctx.restore()
-}
-
-// ── Scene: LaserDMX — festival rig, cue-sequenced to the beat grid ───────────
-const LASER_COLS = [CYAN, ICE, MAGENTA, GREEN, CYAN, ICE, CYAN, GREEN, ICE, MAGENTA, CYAN, ICE]
-
-const drawBeams: SceneFn = (ctx, w, h, s, alpha, palette = DEFAULT_PALETTE) => {
-  const ICE = palette.ice
-  const colors = palette.lasers ?? LASER_COLS
-  const beat = s.t * (BPM / 60)
-  const bar = Math.floor(beat / 4)
-  const cue = bar % 5
-  const eighth = Math.floor(beat * 2)
-  const kick = s.beat
-  const beatInBar = beat % 4
-  // pre-drop blackout: last half beat of every 4th bar
-  const blackout = bar % 4 === 3 && beatInBar > 3.5
-  const N = colors.length
-  // Rig around the whole frame: 0-2 ceiling truss, 3-4 side walls, 5-6 floor.
-  const E: Array<[number, number]> = [
-    [w * 0.12, h * 0.05],
-    [w * 0.5, h * 0.03],
-    [w * 0.88, h * 0.05],
-    [w * 0.03, h * 0.52],
-    [w * 0.97, h * 0.52],
-    [w * 0.26, h * 0.97],
-    [w * 0.74, h * 0.97],
-  ]
-
-  ctx.save()
-  ctx.globalCompositeOperation = 'lighter'
-  ctx.globalAlpha = alpha
-
-  for (let i = 0; i < N; i++) {
-    let eIdx = i % 7
-    let tx = 0
-    let ty = 0
-    let on = true
-
-    if (cue === 0) {
-      // full cage — every emitter fires across to the opposite side
-      eIdx = i % 7
-      const [ex, ey] = E[eIdx]
-      tx = w - ex + Math.sin(s.t * 0.6 + i) * w * 0.22
-      ty = h - ey + Math.cos(s.t * 0.5 + i) * h * 0.16
-    } else if (cue === 1) {
-      // side-wall criss-cross — left↔right, sweeping the vertical
-      eIdx = i % 2 === 0 ? 3 : 4
-      tx = (eIdx === 3 ? w * 0.98 : w * 0.02) + Math.sin(s.t * 0.9 + i) * w * 0.12
-      ty = h * (0.15 + 0.7 * (0.5 + 0.5 * Math.sin(s.t * 0.7 + i * 0.6)))
-    } else if (cue === 2) {
-      // vertical strobe — ceiling AND floor, hard 8th-note chase
-      eIdx = i % 3 === 0 ? 5 : i % 3 === 1 ? 6 : 1
-      const [ex, ey] = E[eIdx]
-      tx = ex + (i / (N - 1) - 0.5) * w * 0.12
-      ty = ey < h / 2 ? h * 1.12 : h * -0.12
-      on = (eighth + i) % 2 === 0
-    } else if (cue === 3) {
-      // slow arcing sweep — a few from ceiling, a few from the floor
-      on = i < 5
-      eIdx = i % 2 === 0 ? 1 : i % 4 === 1 ? 5 : 6
-      const a = s.t * 0.7 + i * 0.55
-      tx = w * (0.5 + Math.cos(a) * 0.72)
-      ty = h * (0.5 + Math.sin(a) * 0.55)
-    } else {
-      // X-wall — fan up from the floor and down from the ceiling at once
-      eIdx = i % 4 === 0 ? 5 : i % 4 === 1 ? 6 : i % 4 === 2 ? 0 : 2
-      const [, ey] = E[eIdx]
-      const f = (i / (N - 1)) * 2 - 1
-      tx = w * 0.5 + f * w * 0.72 + Math.sin(s.t * 0.4) * w * 0.05
-      ty = ey < h / 2 ? h * 1.08 : h * -0.08
-    }
-    if (blackout) on = false
-    if (!on) continue
-
-    const [sx, sy] = E[eIdx]
-    const dx = tx - sx
-    const dy = ty - sy
-    const dist = Math.hypot(dx, dy) || 1
-    const nx = dx / dist
-    const ny = dy / dist
-    const perpX = -ny
-    const perpY = nx
-    const bl = dist * 1.02
-    const flick = 0.65 + 0.35 * Math.sin(s.t * 32 + i * 3.3)
-    const base = cue === 2 ? 0.5 : 0.16
-    const bright = clamp01(base + kick * 0.55 + 0.12 * Math.sin(s.t * 1.7 + i)) * flick
-    const hw = 1 + kick * 1.4
-    const col = colors[i]
-
-    const g = ctx.createLinearGradient(sx, sy, sx + nx * bl, sy + ny * bl)
-    g.addColorStop(0, `rgba(${col}, ${bright})`)
-    g.addColorStop(0.45, `rgba(${col}, ${bright * 0.3})`)
-    g.addColorStop(1, `rgba(${col}, 0)`)
-    ctx.fillStyle = g
-    ctx.beginPath()
-    ctx.moveTo(sx + perpX * hw, sy + perpY * hw)
-    ctx.lineTo(sx + nx * bl + perpX * hw * 3.4, sy + ny * bl + perpY * hw * 3.4)
-    ctx.lineTo(sx + nx * bl - perpX * hw * 3.4, sy + ny * bl - perpY * hw * 3.4)
-    ctx.lineTo(sx - perpX * hw, sy - perpY * hw)
-    ctx.closePath()
-    ctx.fill()
-
-    // hot core + landing splash where it hits
-    ctx.strokeStyle = `rgba(${ICE}, ${bright * 0.5})`
-    ctx.lineWidth = 0.8
-    ctx.beginPath()
-    ctx.moveTo(sx, sy)
-    ctx.lineTo(sx + nx * bl, sy + ny * bl)
-    ctx.stroke()
-    ctx.fillStyle = `rgba(${ICE}, ${bright * 0.7})`
-    ctx.beginPath()
-    ctx.arc(tx, ty, 1.4 + kick * 3, 0, Math.PI * 2)
-    ctx.fill()
-  }
-
-  // emitter housings
-  ctx.shadowColor = `rgba(${ICE}, ${alpha})`
-  for (const [ex, ey] of E) {
-    ctx.shadowBlur = 10 + kick * 20
-    ctx.fillStyle = `rgba(${ICE}, ${clamp01(0.28 + kick * 0.5)})`
-    ctx.beginPath()
-    ctx.arc(ex, ey, 2.4 + kick * 3, 0, Math.PI * 2)
-    ctx.fill()
-  }
   ctx.restore()
 }
 
@@ -953,8 +809,8 @@ const drawHeadliner: SceneFn = (ctx, w, h, s, alpha) => {
   ctx.restore()
 }
 
-const SCENES: SceneFn[] = [drawScope, drawConstellation, drawTunnel, drawBeams, drawPixGrid, drawHeadliner]
-const SCENE_NAMES = ['SOUND DRAWING', 'CINEMA', 'CANVAS', 'LASERDMX', 'PIXGRID', 'HEADLINER']
+const SCENES: SceneFn[] = [drawScope, drawConstellation, drawTunnel, drawPixGrid, drawHeadliner]
+const SCENE_NAMES = ['SOUND DRAWING', 'CINEMA', 'CANVAS', 'PIXGRID', 'HEADLINER']
 const LABEL_IN_MS = 900
 
 /** One centered engine identity, retaining the scene-specific decode animation. */
@@ -1008,7 +864,7 @@ export function AuthVisualizer({ cinemaStillScenes = false }: { cinemaStillScene
     if (cinemaStillScenes) {
       scenes[1] = drawCinemaPortal
       scenes[2] = drawCanvasBloom
-      scenes[5] = drawHeadlinerEchoes
+      scenes[4] = drawHeadlinerEchoes
     }
 
     const frame = (now: number) => {
@@ -1050,7 +906,7 @@ export function AuthVisualizer({ cinemaStillScenes = false }: { cinemaStillScene
         scenes[nextIdx](ctx, width, height, s, k * k, palettes?.[nextIdx])
       }
 
-      if (!cinemaStillScenes || ![1, 2, 5].includes(idx)) drawDepthField(ctx, width, height, s, palettes?.[idx].ice)
+      if (!cinemaStillScenes || ![1, 2, 4].includes(idx)) drawDepthField(ctx, width, height, s, palettes?.[idx].ice)
       drawEngineLabels(ctx, width, height, s, elapsed, names, palettes)
       if (cinemaStillScenes && canvas.dataset.authScene !== names[idx]) canvas.dataset.authScene = names[idx]
 

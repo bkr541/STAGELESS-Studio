@@ -5,7 +5,7 @@ import { DreamVizTextInput } from '../react/controls/DreamVizTextInput'
 import { IconChipButton } from '../react/controls/IconChipButton'
 import { ConfirmDialog } from '../react/controls/ConfirmDialog'
 import { TagPill } from '../react/controls/TagPill'
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type MutableRefObject, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { loadSavedTrackIntoEngine, SavedTrackLoadCancelledError } from '../../../audio/savedTrackLoader'
 import { setShowManagerLinkedAudioTrackId } from '../../../audio/audioSourcePolicy'
 import { useSharedAudio } from '../../../context/AudioEngineContext'
@@ -19,53 +19,24 @@ import { useAudioStore, type SavedAudioTrack } from '../../../stores/audioStore'
 import { useVisualStore } from '../../../stores/visualStore'
 import { useMediaStore, type UploadedMedia } from '../../../stores/mediaStore'
 import { Dropdown } from '../../shared/Dropdown/Dropdown'
-import { ContextActionMenu } from '../context-menu/ContextActionMenu'
-import { Collapsible, ColorRow, NumberInputRow, SelectRow, SliderRow, TextInputRow, ToggleRow } from '../react/ReactControlRows'
+import { Collapsible, SelectRow, SliderRow, TextInputRow } from '../react/ReactControlRows'
 import { UnderlineTabs } from '../react/controls/UnderlineTabs'
 import { RailTabs, type RailTabOption } from '../layout/RailTabs'
 import { HeaderControlGroup } from '../layout/HeaderControlGroup'
 import { ApplicationHeaderControls } from '../layout/ApplicationWorkspaceFrame'
 import { DrawerNotice } from '../shared/DrawerNotice'
 import { DualRailCollapsible } from '../react/DualRailCollapsible'
-import { PanelSubtabs } from '../react/PanelSubtabs'
-import { MusicIntelligenceDiagnosticsPanel } from '../modulation/MusicIntelligenceDiagnosticsPanel'
-import { LaserDmxRoutingTriggersPanel } from './LaserDmxRoutingTriggersPanel'
 
 import { RailWindowHeader } from '../layout/RailWindowHeader'
 import { REACT_ENGINE_CATALOG, REACT_ENGINE_IDS } from '../react/reactEngineCatalog'
 import { PixGridDesignPanel } from '../react/pixGrid/PixGridDesignPanel'
 import { PixGridSurface } from '../react/pixGrid/PixGridSurface'
 import {
-  LASER_DMX_SHOW_DIRECTOR_FIXTURE_KINDS,
-  LASER_DMX_SHOW_DIRECTOR_FIXTURE_KIND_LABELS,
-  LASER_DMX_SHOW_DIRECTOR_DEPTH_LAYER_LABELS,
-  DEFAULT_REACT_PRESETS,
-  LASER_DMX_SHOW_DIRECTOR_RENDERER_OPTIONS,
-  type LaserDmxShowDirectorAudioBand,
-  type LaserDmxShowDirectorBeatDivision,
-  type LaserDmxShowDirectorDepthLayer,
-  type LaserDmxShowDirectorFixture,
-  type LaserDmxShowDirectorFixturePatch,
-  type LaserDmxShowDirectorFixtureKind,
-  type LaserDmxShowDirectorGoboPattern,
-  type LaserDmxShowDirectorLedDirection,
-  type LaserDmxShowDirectorMovingHeadPanTiltStyle,
-  type LaserDmxShowDirectorScannerConfig,
-  type LaserDmxShowDirectorScannerDirection,
-  type LaserDmxShowDirectorScannerPatternType,
-  type LaserDmxShowDirectorTriggerRetrigger,
   type ReactEngineId,
   type ReactPreset,
   type ReactSectionType,
   type ReactTrackSection,
 } from '../react/ReactTypes'
-import { FixtureIcon } from '../react/LaserDmxShowDirectorPalette'
-import {
-  LASER_DMX_SCANNER_PATTERN_OPTIONS,
-  createLaserDmxScannerPattern,
-  scannerPointsToBeamTargets,
-} from '../react/laserDmxScannerAuthoring'
-import { ReactPlaceholderCanvas } from '../react/ReactPlaceholderCanvas'
 import { CanvasEngineSurface } from '../react/ReactCanvasEngineShell'
 import { EditSectionForm, SectionTimeline, drawBeatGridCanvas } from '../react/ReactTrackMapStrip'
 import type { PixGridLayer } from '../react/pixGrid/PixGridTypes'
@@ -92,24 +63,6 @@ import {
   PixGridDeckPresetSummary,
   PixGridDeckSequenceStrip,
 } from './PixGridDeckBuilder'
-import {
-  LASER_DMX_SHOW_MANAGER_GRID_SIZE,
-  LASER_DMX_SHOW_MANAGER_QUALITY,
-  LASER_DMX_SHOW_MANAGER_TRIGGER_OPTIONS,
-  createLaserDmxShowManagerEmptyRuntimeShowDirector,
-  createLaserDmxShowManagerRuntimeSectionPrograms,
-  getEligibleLaserDmxShowManagerFixtureCopySources,
-  isLaserDmxShowManagerFixtureKindEnabled,
-  parseLaserDmxShowManagerFixtureKind,
-  resolveLaserDmxShowManagerGridCell,
-  resolveLaserDmxShowManagerTriggerOption,
-  describeLaserDmxShowManagerStoredTrigger,
-  triggerPatchForLaserDmxShowManagerOption,
-  type LaserDmxShowManagerTriggerOption,
-  type LaserDmxShowManagerGridCell,
-  type LaserDmxShowManagerSection,
-  type LaserDmxShowManagerWorkspaceSettingsPatch,
-} from './LaserDmxShowManagerDomain'
 import {
   getCanvasShowManagerSectionRanges,
   getCanvasShowManagerTotalDuration,
@@ -167,7 +120,7 @@ const SHOW_MANAGER_ENGINE_OPTIONS = REACT_ENGINE_IDS.map(engineId => ({
   value: engineId,
   label: REACT_ENGINE_CATALOG[engineId].label,
   description: REACT_ENGINE_CATALOG[engineId].description,
-  disabled: engineId !== 'pixGrid' && engineId !== 'laserDmx' && engineId !== 'canvas',
+  disabled: engineId !== 'pixGrid' && engineId !== 'canvas',
 }))
 
 const SHOW_MANAGER_PIX_GRID_DECK_BUILDER_MODE = 'showManager:pixGridDeckBuilder' as const
@@ -200,12 +153,8 @@ type PendingSectionEngineReplacement = {
   sectionId: string
   sectionLabel: string
   currentEngineId: ShowManagerEngineId
-  targetEngineId: Extract<ShowManagerEngineId, 'canvas' | 'laserDmx'>
-  action:
-    | { type: 'laserFixture'; kind: LaserDmxShowDirectorFixtureKind; cell: LaserDmxShowManagerGridCell }
-    | { type: 'laserSettings'; patch: LaserDmxShowManagerWorkspaceSettingsPatch }
-    | { type: 'laserFixtureCopy'; sourceSectionId: string }
-    | { type: 'canvasMedia'; mediaId: string; layer: CanvasShowManagerLayer }
+  targetEngineId: Extract<ShowManagerEngineId, 'canvas'>
+  action: { type: 'canvasMedia'; mediaId: string; layer: CanvasShowManagerLayer }
 }
 
 interface ShowBrowserDialogProps {
@@ -460,14 +409,12 @@ function ShowManagerSectionStrip({
   viewport,
   selectedSectionId = null,
   onSelect,
-  onContextMenu,
 }: {
   sections: readonly ShowManagerSectionSegment[]
   durationSec: number
   viewport: TimelineViewport
   selectedSectionId?: string | null
   onSelect?: (sectionId: string) => void
-  onContextMenu?: (event: MouseEvent<HTMLDivElement>, sectionId: string) => void
 }) {
   const sectionColor = useSectionColor()
   const safeDuration = Math.max(0.001, durationSec)
@@ -501,12 +448,6 @@ function ShowManagerSectionStrip({
               aria-label={`${section.label}, ${formatClock(startSec)} to ${formatClock(endSec)}`}
               aria-pressed={onSelect ? isSelected : undefined}
               onClick={selectSection}
-              onContextMenu={event => {
-                if (!onContextMenu) return
-                event.preventDefault()
-                event.stopPropagation()
-                onContextMenu(event, section.id)
-              }}
               onKeyDown={event => {
                 if (!onSelect || (event.key !== 'Enter' && event.key !== ' ')) return
                 event.preventDefault()
@@ -851,25 +792,6 @@ export function ShowManagerView() {
   const resetShowManagerSession = useReactStore(state => state.resetShowManagerSession)
   const reconcileShowManagerTrackMapFromAnalysis = useReactStore(state => state.reconcileShowManagerTrackMapFromAnalysis)
   const updateShowManagerTrackMapBoundary = useReactStore(state => state.updateShowManagerTrackMapBoundary)
-  const laserDmxShowManagerShows = useReactStore(state => state.laserDmxShowManagerShows)
-  const laserDmxShowManagerEditingShowId = useReactStore(state => state.laserDmxShowManagerEditingShowId)
-  const selectLaserDmxShowManagerShow = useReactStore(state => state.selectLaserDmxShowManagerShow)
-  const selectLaserDmxShowManagerSection = useReactStore(state => state.selectLaserDmxShowManagerSection)
-  const updateLaserDmxShowManagerSectionWorkspaceSettings = useReactStore(state => state.updateLaserDmxShowManagerSectionWorkspaceSettings)
-  const addLaserDmxShowManagerFixture = useReactStore(state => state.addLaserDmxShowManagerFixture)
-  const updateLaserDmxShowManagerFixture = useReactStore(state => state.updateLaserDmxShowManagerFixture)
-  const removeLaserDmxShowManagerFixture = useReactStore(state => state.removeLaserDmxShowManagerFixture)
-  const duplicateLaserDmxShowManagerFixture = useReactStore(state => state.duplicateLaserDmxShowManagerFixture)
-  const mirrorLaserDmxShowManagerFixture = useReactStore(state => state.mirrorLaserDmxShowManagerFixture)
-  const copyLaserDmxShowManagerFixturesFromSection = useReactStore(state => state.copyLaserDmxShowManagerFixturesFromSection)
-  const undoLaserDmxShowManagerEdit = useReactStore(state => state.undoLaserDmxShowManagerEdit)
-  const redoLaserDmxShowManagerEdit = useReactStore(state => state.redoLaserDmxShowManagerEdit)
-  const beginLaserDmxShowManagerHistoryTransaction = useReactStore(state => state.beginLaserDmxShowManagerHistoryTransaction)
-  const commitLaserDmxShowManagerHistoryTransaction = useReactStore(state => state.commitLaserDmxShowManagerHistoryTransaction)
-  const cancelLaserDmxShowManagerHistoryTransaction = useReactStore(state => state.cancelLaserDmxShowManagerHistoryTransaction)
-  const laserShowUndoDepth = useReactStore(state => state.showManagerUndoStack.length)
-  const laserShowRedoDepth = useReactStore(state => state.showManagerRedoStack.length)
-  const saveLaserDmxShowManagerShow = useReactStore(state => state.saveLaserDmxShowManagerShow)
   const canvasShowManagerShows = useReactStore(state => state.canvasShowManagerShows)
   const canvasShowManagerActiveShowId = useReactStore(state => state.canvasShowManagerActiveShowId)
   const canvasShowManagerEditingShowId = useReactStore(state => state.canvasShowManagerEditingShowId)
@@ -897,20 +819,9 @@ export function ShowManagerView() {
   const waveformZoom = useVisualStore(state => state.waveformZoom)
   const [showManagerSessionReady, setShowManagerSessionReady] = useState(false)
   const [rightInspectorTab, setRightInspectorTab] = useState<ShowManagerRightInspectorTab>('inspector')
-  const [rightReactTabSurface, setRightReactTabSurface] = useState<'routing' | 'analysis'>('routing')
   const [selectedEngineId, setSelectedEngineId] = useState<ReactEngineId>('pixGrid')
   const [selectedShowManagerSectionId, setSelectedShowManagerSectionId] = useState<string | null>(null)
-  const [selectedLightingComponentKind, setSelectedLightingComponentKind] = useState<LaserDmxShowDirectorFixtureKind | null>(null)
-  const [selectedLaserFixtureId, setSelectedLaserFixtureId] = useState<string | null>(null)
-  const [laserFixtureContextMenu, setLaserFixtureContextMenu] = useState<{ fixtureId: string; x: number; y: number } | null>(null)
-  const [laserSectionContextMenu, setLaserSectionContextMenu] = useState<{ sectionId: string; x: number; y: number } | null>(null)
-  const [laserSectionCopyMenu, setLaserSectionCopyMenu] = useState<{ sectionId: string; x: number; y: number } | null>(null)
-  const [laserEndpointTargetingFixtureId, setLaserEndpointTargetingFixtureId] = useState<string | null>(null)
-  const [copyLaserFixturesEnabled, setCopyLaserFixturesEnabled] = useState(false)
-  const [copyLaserFixturesSourceSectionId, setCopyLaserFixturesSourceSectionId] = useState<string | null>(null)
   const [previewPresetId, setPreviewPresetId] = useState<string | null>(null)
-  const [laserSavePending, setLaserSavePending] = useState<'save' | 'active' | null>(null)
-  const [laserSaveStatus, setLaserSaveStatus] = useState<string | null>(null)
   const [canvasSavePending, setCanvasSavePending] = useState<'save' | 'active' | null>(null)
   const [canvasSaveStatus, setCanvasSaveStatus] = useState<string | null>(null)
   const [showBrowserOpen, setShowBrowserOpen] = useState(false)
@@ -952,12 +863,6 @@ export function ShowManagerView() {
       && engine.currentAudioTrackId === activeShowManagerShow.linkedAudioTrackId,
   )
   const hasOpenShow = activeShowManagerShow !== null
-  const activeLaserDmxShow = useMemo(
-    () => activeShowManagerShow
-      ? laserDmxShowManagerShows.find(show => show.id === activeShowManagerShow.id) ?? null
-      : null,
-    [activeShowManagerShow, laserDmxShowManagerShows],
-  )
   const activeCanvasShow = useMemo(
     () => activeShowManagerShow
       ? canvasShowManagerShows.find(show => show.id === activeShowManagerShow.id) ?? null
@@ -1008,44 +913,9 @@ export function ShowManagerView() {
     () => selectedCanvasElement ? sharedMediaItems.find(media => media.id === selectedCanvasElement.mediaId) ?? null : null,
     [selectedCanvasElement, sharedMediaItems],
   )
-  const activeLaserDmxSection = useMemo(
-    () => activeLaserDmxShow?.sections.find(section => section.id === selectedShowManagerSection?.id)
-      ?? activeLaserDmxShow?.sections[0]
-      ?? null,
-    [activeLaserDmxShow, selectedShowManagerSection?.id],
-  )
-  const laserDmxRuntimePrograms = useMemo(
-    () => createLaserDmxShowManagerRuntimeSectionPrograms(activeLaserDmxShow),
-    [activeLaserDmxShow],
-  )
-  const laserDmxEmptyRuntimeShowDirector = useMemo(
-    () => activeLaserDmxShow ? createLaserDmxShowManagerEmptyRuntimeShowDirector(activeLaserDmxShow) : null,
-    [activeLaserDmxShow],
-  )
-  const laserDmxRuntimePreset = useMemo(
-    () => reactPresets.find(preset => preset.engine === 'laserDmx')
-      ?? DEFAULT_REACT_PRESETS.find(preset => preset.engine === 'laserDmx')
-      ?? null,
-    [reactPresets],
-  )
-  const selectedLaserFixture = useMemo(
-    () => activeLaserDmxSection?.fixtures.find(fixture => fixture.id === selectedLaserFixtureId) ?? null,
-    [activeLaserDmxSection, selectedLaserFixtureId],
-  )
-  const eligibleLaserFixtureCopySources = useMemo(
-    () => activeLaserDmxShow && activeLaserDmxSection
-      ? getEligibleLaserDmxShowManagerFixtureCopySources(activeLaserDmxShow, activeLaserDmxSection.id)
-      : [],
-    [activeLaserDmxSection, activeLaserDmxShow],
-  )
-  const laserTimelineDuration = useMemo(
-    () => activeShowManagerShow?.trackMap?.durationSec ?? Math.max(1, ...(activeLaserDmxShow?.sections.map(section => section.endSec) ?? [1])),
-    [activeLaserDmxShow, activeShowManagerShow?.trackMap?.durationSec],
-  )
   useEffect(() => {
     resetShowManagerSession()
     setPreviewPresetId(null)
-    setSelectedLaserFixtureId(null)
     setCanvasLibraryMediaId(null)
     setShowManagerSessionReady(true)
     void loadShowManagerShowsFromCloud()
@@ -1167,11 +1037,8 @@ export function ShowManagerView() {
   useEffect(() => {
     if (!activeShowManagerShow || !selectedShowManagerSection) return
     selectCanvasShowManagerShow(activeShowManagerShow.id)
-    selectLaserDmxShowManagerShow(activeShowManagerShow.id)
     selectCanvasShowManagerSection(selectedShowManagerSection.id)
-    selectLaserDmxShowManagerSection(selectedShowManagerSection.id)
     if (selectedShowManagerSection.engineId === 'canvas'
-      || selectedShowManagerSection.engineId === 'laserDmx'
       || selectedShowManagerSection.engineId === 'pixGrid') {
       setSelectedEngineId(selectedShowManagerSection.engineId)
     }
@@ -1181,70 +1048,12 @@ export function ShowManagerView() {
     selectedShowManagerSection?.id,
     selectCanvasShowManagerSection,
     selectCanvasShowManagerShow,
-    selectLaserDmxShowManagerSection,
-    selectLaserDmxShowManagerShow,
   ])
 
   useEffect(() => {
     if (activeSectionEngineId !== 'canvas' || !showManagerLinkedAudioReady || !engine.isPlaying || canvasTotalDuration <= 0) return
     setCanvasPlayheadSec(engine.currentTime % canvasTotalDuration)
   }, [activeSectionEngineId, canvasTotalDuration, engine.currentTime, engine.isPlaying, showManagerLinkedAudioReady])
-
-  useEffect(() => {
-    if (activeSectionEngineId === 'laserDmx' && showManagerLinkedAudioReady && engine.isPlaying) return
-    if (useReactStore.getState().laserDmxShowManagerPlaybackSectionId !== null) {
-      useReactStore.setState({ laserDmxShowManagerPlaybackSectionId: null })
-    }
-  }, [activeSectionEngineId, engine.isPlaying, showManagerLinkedAudioReady])
-
-  useEffect(() => () => {
-    if (useReactStore.getState().laserDmxShowManagerPlaybackSectionId !== null) {
-      useReactStore.setState({ laserDmxShowManagerPlaybackSectionId: null })
-    }
-  }, [])
-
-  const handleLaserDmxPlaybackSectionChange = (sectionId: string | null) => {
-    const state = useReactStore.getState()
-    const sectionIsValid = sectionId == null
-      || activeLaserDmxShow?.sections.some(section => section.id === sectionId)
-    if (!sectionIsValid) return
-
-    const playbackIsAlreadyCurrent = state.laserDmxShowManagerPlaybackSectionId === sectionId
-    const editingIsAlreadyCurrent = sectionId == null || state.laserDmxShowManagerEditingSectionId === sectionId
-    if (!playbackIsAlreadyCurrent || !editingIsAlreadyCurrent) {
-      useReactStore.setState({
-        laserDmxShowManagerPlaybackSectionId: sectionId,
-        ...(sectionId == null ? {} : { laserDmxShowManagerEditingSectionId: sectionId }),
-      })
-    }
-
-    if (sectionId != null) {
-      setSelectedShowManagerSectionId(current => current === sectionId ? current : sectionId)
-    }
-  }
-
-  useEffect(() => {
-    if (selectedLaserFixtureId && !activeLaserDmxSection?.fixtures.some(fixture => fixture.id === selectedLaserFixtureId)) {
-      setSelectedLaserFixtureId(null)
-    }
-  }, [activeLaserDmxSection, selectedLaserFixtureId])
-
-  // Selecting a fixture surfaces its details in the Design tab, not Inspector.
-  useEffect(() => {
-    if (selectedLaserFixtureId) setRightInspectorTab('design')
-  }, [selectedLaserFixtureId])
-
-  useEffect(() => {
-    setCopyLaserFixturesEnabled(false)
-    setCopyLaserFixturesSourceSectionId(null)
-  }, [activeLaserDmxSection?.id, activeLaserDmxShow?.id])
-
-  useEffect(() => {
-    if (copyLaserFixturesSourceSectionId
-      && !eligibleLaserFixtureCopySources.some(section => section.id === copyLaserFixturesSourceSectionId)) {
-      setCopyLaserFixturesSourceSectionId(null)
-    }
-  }, [copyLaserFixturesSourceSectionId, eligibleLaserFixtureCopySources])
 
   const pixGridPresets = useMemo(
     () => reactPresets.filter(preset => preset.engine === 'pixGrid'),
@@ -1325,8 +1134,8 @@ export function ShowManagerView() {
   const showRuntimeAnalysis = showRuntimeAudioReady ? engine.currentAnalysis : null
 
   // Playback-follow belongs to the shared Track Map, not to whichever engine preview
-  // happens to be mounted. This lets playback enter a LaserDMX section from an
-  // unassigned/PixGrid/Canvas section and switch the authoring surface immediately.
+  // happens to be mounted. This lets playback enter a section owned by another
+  // engine and switch the authoring surface immediately.
   useEffect(() => {
     if (!showRuntimeIsPlaying || resolvedTrackSections.length === 0) return
     const playbackSection = resolveSectionAtTime(resolvedTrackSections, showRuntimeCurrentTime)
@@ -1346,17 +1155,10 @@ export function ShowManagerView() {
     () => computeWaveformViewport(durationSec, showRuntimeCurrentTime, waveformZoom),
     [durationSec, showRuntimeCurrentTime, waveformZoom],
   )
-  const laserTimelineViewport = useMemo<TimelineViewport>(
-    () => computeWaveformViewport(laserTimelineDuration, showRuntimeCurrentTime, waveformZoom),
-    [laserTimelineDuration, showRuntimeCurrentTime, waveformZoom],
-  )
-  const laserTimelineViewportRef = useRef<TimelineViewport>(laserTimelineViewport)
-  laserTimelineViewportRef.current = laserTimelineViewport
   const canvasTimelineViewport = useMemo<TimelineViewport>(
     () => computeWaveformViewport(resolvePositiveDuration(canvasTotalDuration, 1), showRuntimeCurrentTime, waveformZoom),
     [canvasTotalDuration, showRuntimeCurrentTime, waveformZoom],
   )
-  const activeLaserTrackSection = selectedShowManagerSection
   const showTrackMapStatusMessage = linkedAudioLoadError
     ?? (engine.currentAudioTrackId === activeShowManagerShow?.linkedAudioTrackId && engine.currentAnalysisStatus === 'failed'
       ? `Linked-track analysis is unavailable.${engine.currentAnalysisError ? ` ${engine.currentAnalysisError}` : ''}`
@@ -1404,61 +1206,6 @@ export function ShowManagerView() {
     }
   })
   const builderPreviewTime = deckBuilder.previewTimeFor(showRuntimeBpm, showRuntimeCurrentTime)
-
-  const undoLaserShowEdit = () => {
-    if (laserShowUndoDepth === 0) return
-    undoLaserDmxShowManagerEdit()
-    setSelectedLaserFixtureId(current => {
-      if (!current) return null
-      const state = useReactStore.getState()
-      const show = state.laserDmxShowManagerShows.find(candidate => candidate.id === state.laserDmxShowManagerEditingShowId)
-      const section = show?.sections.find(candidate => candidate.id === state.laserDmxShowManagerEditingSectionId)
-      return section?.fixtures.some(fixture => fixture.id === current) ? current : null
-    })
-  }
-
-  const redoLaserShowEdit = () => {
-    if (laserShowRedoDepth === 0) return
-    redoLaserDmxShowManagerEdit()
-    setSelectedLaserFixtureId(current => {
-      if (!current) return null
-      const state = useReactStore.getState()
-      const show = state.laserDmxShowManagerShows.find(candidate => candidate.id === state.laserDmxShowManagerEditingShowId)
-      const section = show?.sections.find(candidate => candidate.id === state.laserDmxShowManagerEditingSectionId)
-      return section?.fixtures.some(fixture => fixture.id === current) ? current : null
-    })
-  }
-
-  const commitLaserWorkspaceSettings = (patch: LaserDmxShowManagerWorkspaceSettingsPatch) => {
-    if (!activeLaserDmxShow || !activeLaserDmxSection || !selectedShowManagerSection) return
-    if (activeSectionEngineId && activeSectionEngineId !== 'laserDmx') {
-      setPendingSectionEngineReplacement({
-        sectionId: selectedShowManagerSection.id,
-        sectionLabel: selectedShowManagerSection.label,
-        currentEngineId: activeSectionEngineId as ShowManagerEngineId,
-        targetEngineId: 'laserDmx',
-        action: { type: 'laserSettings', patch },
-      })
-      return
-    }
-    // Display/renderer settings may be preconfigured on an empty section, but
-    // they do not claim engine ownership. The first placed component does that.
-    updateLaserDmxShowManagerSectionWorkspaceSettings(activeLaserDmxShow.id, activeLaserDmxSection.id, patch)
-  }
-
-  const commitLaserShowSave = async (makeActive: boolean) => {
-    if (!activeLaserDmxShow || laserSavePending) return
-    setLaserSavePending(makeActive ? 'active' : 'save')
-    setLaserSaveStatus(null)
-    try {
-      const saved = await saveLaserDmxShowManagerShow(activeLaserDmxShow.id, { makeActive })
-      setLaserSaveStatus(saved
-        ? (makeActive ? 'Saved and made active.' : 'Saved.')
-        : (makeActive ? 'Could not complete Save + Make Active.' : 'Could not save Show.'))
-    } finally {
-      setLaserSavePending(null)
-    }
-  }
 
   const commitCanvasRename = () => {
     if (!activeCanvasShow) return
@@ -1538,7 +1285,6 @@ export function ShowManagerView() {
     setSelectedEngineId(preferredEngine)
     selectShowManagerShow(show.id)
     selectCanvasShowManagerShow(show.id)
-    selectLaserDmxShowManagerShow(show.id)
     setPreviewPresetId(null)
     setShowBrowserOpen(false)
     return { ok: true }
@@ -1576,23 +1322,15 @@ export function ShowManagerView() {
     }
   }
 
-  const saveEngineId = activeSectionEngineId === 'canvas' || activeSectionEngineId === 'laserDmx'
-    ? activeSectionEngineId
-    : resolvedTrackSections.find(section => section.engineId === 'canvas' || section.engineId === 'laserDmx')?.engineId ?? null
+  const canSaveCanvas = activeSectionEngineId === 'canvas'
+    || resolvedTrackSections.some(section => section.engineId === 'canvas')
 
   const saveAndActivateSelectedShow = () => {
-    if (saveEngineId === 'canvas') void commitCanvasShowSave(true)
-    else if (saveEngineId === 'laserDmx') void commitLaserShowSave(true)
+    if (canSaveCanvas) void commitCanvasShowSave(true)
   }
 
-  const saveAndActivatePending = saveEngineId === 'canvas'
-    ? canvasSavePending === 'active'
-    : saveEngineId === 'laserDmx' && laserSavePending === 'active'
-  const saveAndActivateDisabled = saveEngineId === 'canvas'
-    ? !activeCanvasShow || canvasSavePending !== null
-    : saveEngineId === 'laserDmx'
-      ? !activeLaserDmxShow || laserSavePending !== null
-      : true
+  const saveAndActivatePending = canSaveCanvas && canvasSavePending === 'active'
+  const saveAndActivateDisabled = !canSaveCanvas || !activeCanvasShow || canvasSavePending !== null
 
   const performCanvasMediaPlacement = (mediaId: string, layer: CanvasShowManagerLayer) => {
     if (!activeCanvasShow || !selectedShowManagerSection) {
@@ -1670,212 +1408,21 @@ export function ShowManagerView() {
     }
   }
 
-  const activateLaserComponent = (kind: LaserDmxShowDirectorFixtureKind) => {
-    if (!isLaserDmxShowManagerFixtureKindEnabled(kind)) return
-    setSelectedLightingComponentKind(kind)
-  }
-
-  const beginLaserComponentDrag = (event: DragEvent<HTMLButtonElement>, kind: LaserDmxShowDirectorFixtureKind) => {
-    if (!isLaserDmxShowManagerFixtureKindEnabled(kind)) {
-      event.preventDefault()
-      return
-    }
-    setSelectedLightingComponentKind(kind)
-    event.dataTransfer.effectAllowed = 'copy'
-    event.dataTransfer.setData('application/x-drmvyz-laserdmx-fixture-kind', kind)
-    event.dataTransfer.setData('text/plain', kind)
-  }
-
-  const performLaserFixturePlacement = (
-    kind: LaserDmxShowDirectorFixtureKind,
-    cell: LaserDmxShowManagerGridCell,
-  ) => {
-    if (!activeLaserDmxShow || !selectedShowManagerSection) return false
-    const fixtureId = addLaserDmxShowManagerFixture(activeLaserDmxShow.id, selectedShowManagerSection.id, kind, cell)
-    if (!fixtureId) return false
-    setSelectedLaserFixtureId(fixtureId)
-    return true
-  }
-
-  const commitLaserFixtureDrop = (event: DragEvent<HTMLDivElement>) => {
-    event.preventDefault()
-    if (!activeLaserDmxShow || !selectedShowManagerSection) return
-    const rawKind = event.dataTransfer.getData('application/x-drmvyz-laserdmx-fixture-kind')
-      || event.dataTransfer.getData('text/plain')
-    const kind = parseLaserDmxShowManagerFixtureKind(rawKind)
-    if (!kind) return
-    const bounds = event.currentTarget.getBoundingClientRect()
-    const cell = resolveLaserDmxShowManagerGridCell(event.clientX, event.clientY, bounds)
-    if (!cell) return
-    if (activeSectionEngineId && activeSectionEngineId !== 'laserDmx') {
-      setPendingSectionEngineReplacement({
-        sectionId: selectedShowManagerSection.id,
-        sectionLabel: selectedShowManagerSection.label,
-        currentEngineId: activeSectionEngineId as ShowManagerEngineId,
-        targetEngineId: 'laserDmx',
-        action: { type: 'laserFixture', kind, cell },
-      })
-      return
-    }
-    performLaserFixturePlacement(kind, cell)
-  }
-
-  const commitLaserFixturePatch = (patch: LaserDmxShowDirectorFixturePatch) => {
-    if (!activeLaserDmxShow || !activeLaserDmxSection || !selectedLaserFixture) return
-    updateLaserDmxShowManagerFixture(
-      activeLaserDmxShow.id,
-      activeLaserDmxSection.id,
-      selectedLaserFixture.id,
-      patch,
-    )
-  }
-
-  const beginLaserFixtureReposition = (fixtureId: string) => {
-    if (!activeLaserDmxShow || !activeLaserDmxSection) return
-    if (!activeLaserDmxSection.fixtures.some(fixture => fixture.id === fixtureId)) return
-    setLaserFixtureContextMenu(null)
-    setLaserEndpointTargetingFixtureId(null)
-    setSelectedLaserFixtureId(fixtureId)
-    beginLaserDmxShowManagerHistoryTransaction()
-  }
-
-  const updateLaserFixtureReposition = (fixtureId: string, cell: LaserDmxShowManagerGridCell) => {
-    if (!activeLaserDmxShow || !activeLaserDmxSection) return
-    updateLaserDmxShowManagerFixture(activeLaserDmxShow.id, activeLaserDmxSection.id, fixtureId, cell)
-  }
-
-  const commitLaserFixtureReposition = () => commitLaserDmxShowManagerHistoryTransaction()
-  const cancelLaserFixtureReposition = () => cancelLaserDmxShowManagerHistoryTransaction()
-
-  const deleteSelectedLaserFixture = () => {
-    if (!activeLaserDmxShow || !activeLaserDmxSection || !selectedLaserFixture) return
-    removeLaserDmxShowManagerFixture(activeLaserDmxShow.id, activeLaserDmxSection.id, selectedLaserFixture.id)
-    setSelectedLaserFixtureId(null)
-  }
-
-  const handleLaserFixtureContextMenu = (event: MouseEvent<HTMLButtonElement>, fixtureId: string) => {
-    event.preventDefault()
-    event.stopPropagation()
-    setLaserEndpointTargetingFixtureId(null)
-    setSelectedLaserFixtureId(fixtureId)
-    setLaserFixtureContextMenu({ fixtureId, x: event.clientX, y: event.clientY })
-  }
-
-  const closeLaserFixtureContextMenu = () => setLaserFixtureContextMenu(null)
-
-  const duplicateFixtureFromContextMenu = (fixtureId: string) => {
-    if (!activeLaserDmxShow || !activeLaserDmxSection) return
-    const fixtureIdCopy = duplicateLaserDmxShowManagerFixture(activeLaserDmxShow.id, activeLaserDmxSection.id, fixtureId)
-    if (fixtureIdCopy) setSelectedLaserFixtureId(fixtureIdCopy)
-    closeLaserFixtureContextMenu()
-  }
-
-  const mirrorFixtureFromContextMenu = (fixtureId: string, axis: 'horizontal' | 'vertical') => {
-    if (!activeLaserDmxShow || !activeLaserDmxSection) return
-    mirrorLaserDmxShowManagerFixture(activeLaserDmxShow.id, activeLaserDmxSection.id, fixtureId, axis)
-    closeLaserFixtureContextMenu()
-  }
-
-  const deleteFixtureFromContextMenu = (fixtureId: string) => {
-    if (!activeLaserDmxShow || !activeLaserDmxSection) return
-    removeLaserDmxShowManagerFixture(activeLaserDmxShow.id, activeLaserDmxSection.id, fixtureId)
-    if (selectedLaserFixtureId === fixtureId) setSelectedLaserFixtureId(null)
-    closeLaserFixtureContextMenu()
-  }
-
-  const beginLaserEndpointTargeting = (fixtureId: string) => {
-    setLaserEndpointTargetingFixtureId(fixtureId)
-    closeLaserFixtureContextMenu()
-  }
-
-  const commitLaserEndpointTarget = (event: MouseEvent<HTMLDivElement>) => {
-    if (!laserEndpointTargetingFixtureId || !activeLaserDmxShow || !activeLaserDmxSection) return
-    const bounds = event.currentTarget.getBoundingClientRect()
-    const cell = resolveLaserDmxShowManagerGridCell(event.clientX, event.clientY, bounds)
-    if (!cell) return
-    updateLaserDmxShowManagerFixture(activeLaserDmxShow.id, activeLaserDmxSection.id, laserEndpointTargetingFixtureId, {
-      beam: { targetMode: 'fixed', targetX: cell.x, targetY: cell.y },
-    })
-    // Keep targeting active until after the authored endpoint is committed so the
-    // guide and the stopped runtime preview hand off on the same React update.
-    setLaserEndpointTargetingFixtureId(null)
-  }
-
-  const commitLaserFixtureCopyToSection = (sourceSectionId: string, destinationSectionId: string) => {
-    if (!activeLaserDmxShow || sourceSectionId === destinationSectionId) return
-    const sourceSection = activeLaserDmxShow.sections.find(section => section.id === sourceSectionId)
-    const destinationSection = activeLaserDmxShow.sections.find(section => section.id === destinationSectionId)
-    if (!sourceSection || sourceSection.fixtures.length === 0 || !destinationSection) return
-    const copiedFixtureIds = copyLaserDmxShowManagerFixturesFromSection(
-      activeLaserDmxShow.id,
-      sourceSectionId,
-      destinationSectionId,
-    )
-    if (copiedFixtureIds.length === 0) return
-    setSelectedShowManagerSectionId(destinationSectionId)
-    setSelectedEngineId('laserDmx')
-    selectLaserDmxShowManagerSection(destinationSectionId)
-    setSelectedLaserFixtureId(null)
-    setCopyLaserFixturesSourceSectionId(null)
-    setLaserSectionContextMenu(null)
-    setLaserSectionCopyMenu(null)
-  }
-
-  const commitLaserFixtureCopy = (sourceSectionId: string) => {
-    if (!activeLaserDmxSection) return
-    if (!eligibleLaserFixtureCopySources.some(section => section.id === sourceSectionId)) return
-    commitLaserFixtureCopyToSection(sourceSectionId, activeLaserDmxSection.id)
-  }
-
-  const handleLaserSectionContextMenu = (event: MouseEvent<HTMLDivElement>, sectionId: string) => {
-    if (!activeLaserDmxShow?.sections.some(section => section.fixtures.length > 0)) return
-    event.preventDefault()
-    event.stopPropagation()
-    setLaserSectionCopyMenu(null)
-    setLaserSectionContextMenu({ sectionId, x: event.clientX, y: event.clientY })
-  }
-
-  const openLaserSectionCopyMenu = (sectionId: string, x: number, y: number) => {
-    setLaserSectionCopyMenu({ sectionId, x: x + 196, y })
-  }
-
-  const requestLaserFixtureCopyToSection = (sourceSectionId: string, destinationSectionId: string) => {
-    if (!activeShowManagerShow) return
-    const destination = resolvedTrackSections.find(section => section.id === destinationSectionId)
-    if (!destination) return
-    if (destination.engineId === 'pixGrid' || destination.engineId === 'canvas') {
-      setPendingSectionEngineReplacement({
-        sectionId: destination.id,
-        sectionLabel: destination.label,
-        currentEngineId: destination.engineId,
-        targetEngineId: 'laserDmx',
-        action: { type: 'laserFixtureCopy', sourceSectionId },
-      })
-      setLaserSectionCopyMenu(null)
-      return
-    }
-    commitLaserFixtureCopyToSection(sourceSectionId, destinationSectionId)
-  }
-
   const selectShowManagerSectionForEditing = (sectionId: string | null) => {
     if (!sectionId) return
     if (sectionId === selectedShowManagerSectionId) {
       setSelectedShowManagerSectionId(null)
-      setSelectedLaserFixtureId(null)
       selectCanvasShowManagerMediaElement(null)
       selectCanvasShowManagerSection(null)
-      selectLaserDmxShowManagerSection(null)
       return
     }
     const section = resolvedTrackSections.find(candidate => candidate.id === sectionId)
     if (!section) return
     setSelectedShowManagerSectionId(sectionId)
-    setSelectedLaserFixtureId(null)
     selectCanvasShowManagerMediaElement(null)
     setCanvasPlayheadSec(section.startSec)
     selectCanvasShowManagerSection(sectionId)
-    selectLaserDmxShowManagerSection(sectionId)
-    if (section.engineId === 'canvas' || section.engineId === 'laserDmx' || section.engineId === 'pixGrid') {
+    if (section.engineId === 'canvas' || section.engineId === 'pixGrid') {
       setSelectedEngineId(section.engineId)
     }
   }
@@ -1894,39 +1441,8 @@ export function ShowManagerView() {
     }
     setPendingSectionEngineReplacement(null)
     setSelectedEngineId(pending.targetEngineId)
-    setSelectedLaserFixtureId(null)
     selectCanvasShowManagerMediaElement(null)
-    if (pending.action.type === 'laserFixture') {
-      performLaserFixturePlacement(pending.action.kind, pending.action.cell)
-    } else if (pending.action.type === 'laserSettings') {
-      updateLaserDmxShowManagerSectionWorkspaceSettings(
-        activeShowManagerShow.id,
-        pending.sectionId,
-        pending.action.patch,
-      )
-    } else if (pending.action.type === 'laserFixtureCopy') {
-      commitLaserFixtureCopyToSection(pending.action.sourceSectionId, pending.sectionId)
-    } else {
-      performCanvasMediaPlacement(pending.action.mediaId, pending.action.layer)
-    }
-  }
-
-  const commitLaserSectionBoundary = (
-    sectionId: string,
-    edge: 'start' | 'end',
-    newTime: number,
-    neighborId: string | null,
-    neighborTime: number | null,
-  ) => {
-    if (!activeLaserDmxShow) return
-    updateShowManagerTrackMapBoundary(
-      activeLaserDmxShow.id,
-      sectionId,
-      edge,
-      newTime,
-      neighborId,
-      neighborTime,
-    )
+    performCanvasMediaPlacement(pending.action.mediaId, pending.action.layer)
   }
 
   return (
@@ -1973,18 +1489,18 @@ export function ShowManagerView() {
           )}
 
           <div className="sm-stage-tools sm-stage-tools--header" aria-label="Show Manager stage tools">
-            {(activeSectionEngineId === 'laserDmx' || activeSectionEngineId === 'canvas') && workspaceMode === 'default' ? (
+            {activeSectionEngineId === 'canvas' && workspaceMode === 'default' ? (
               <>
                 <button
                   type="button"
-                  onClick={activeSectionEngineId === 'canvas' ? undoCanvasShowManagerEdit : undoLaserShowEdit}
-                  disabled={(activeSectionEngineId === 'canvas' ? canvasShowUndoDepth : laserShowUndoDepth) === 0}
+                  onClick={undoCanvasShowManagerEdit}
+                  disabled={canvasShowUndoDepth === 0}
                   title="Undo Show edit"
                 ><HeaderActionIcon action="undo" /></button>
                 <button
                   type="button"
-                  onClick={activeSectionEngineId === 'canvas' ? redoCanvasShowManagerEdit : redoLaserShowEdit}
-                  disabled={(activeSectionEngineId === 'canvas' ? canvasShowRedoDepth : laserShowRedoDepth) === 0}
+                  onClick={redoCanvasShowManagerEdit}
+                  disabled={canvasShowRedoDepth === 0}
                   title="Redo Show edit"
                 ><HeaderActionIcon action="redo" /></button>
                 {(['pointer', 'move', 'gridSnap', 'grid', 'split'] as const).map(tool => (
@@ -2003,20 +1519,15 @@ export function ShowManagerView() {
           <HeaderIconKey label="Show Lyrics" icon={<HeaderActionIcon action="lyrics" />} disabled onClick={() => {}} />
           <HeaderIconKey
             label="Save"
-            title={(saveEngineId === 'canvas' ? canvasSavePending : laserSavePending) === 'save' ? 'Saving…' : 'Save'}
+            title={canSaveCanvas && canvasSavePending === 'save' ? 'Saving…' : 'Save'}
             icon={<SaveGlyph />}
-            onClick={() => void (saveEngineId === 'canvas' ? commitCanvasShowSave(false) : commitLaserShowSave(false))}
-            disabled={(saveEngineId !== 'laserDmx' && saveEngineId !== 'canvas')
-              || (saveEngineId === 'canvas' ? !activeCanvasShow || canvasSavePending !== null : !activeLaserDmxShow || laserSavePending !== null)}
+            onClick={() => void commitCanvasShowSave(false)}
+            disabled={!canSaveCanvas || !activeCanvasShow || canvasSavePending !== null}
           />
-          {(activeSectionEngineId === 'laserDmx' || activeSectionEngineId === 'canvas' || activeSectionEngineId === 'pixGrid') && (
-            <>
-              {activeSectionEngineId !== 'pixGrid' && (activeSectionEngineId === 'canvas' ? canvasSaveStatus : laserSaveStatus) && (
-                <span className="sm-header-save-status" role="status">
-                  {activeSectionEngineId === 'canvas' ? canvasSaveStatus : laserSaveStatus}
-                </span>
-              )}
-            </>
+          {activeSectionEngineId === 'canvas' && canvasSaveStatus && (
+            <span className="sm-header-save-status" role="status">
+              {canvasSaveStatus}
+            </span>
           )}
         </HeaderControlGroup>
 
@@ -2125,89 +1636,6 @@ export function ShowManagerView() {
                 {selectedLayers.length === 0 && <div className="sm-library-empty">No layers in this scene.</div>}
               </LibrarySection>
             </>
-          ) : selectedEngineId === 'laserDmx' ? (
-            <div className="sm-laser-library-groups">
-              <Collapsible label="Lighting Components" defaultOpen bodyClassName="rv-show-director-lighting-body" headerAccessory={<small>{LASER_DMX_SHOW_DIRECTOR_FIXTURE_KINDS.length}</small>}>
-                {LASER_DMX_SHOW_DIRECTOR_FIXTURE_KINDS.map(kind => {
-                  const enabled = isLaserDmxShowManagerFixtureKindEnabled(kind)
-                  const active = enabled && selectedLightingComponentKind === kind
-                  return (
-                    <button
-                      key={kind}
-                      type="button"
-                      className={`sm-library-row sm-library-row--fixture${active ? ' is-active' : ''}${enabled ? '' : ' is-disabled'}`}
-                      disabled={!enabled}
-                      aria-disabled={!enabled}
-                      aria-pressed={enabled ? active : undefined}
-                      draggable={enabled}
-                      onClick={() => activateLaserComponent(kind)}
-                      onDragStart={event => beginLaserComponentDrag(event, kind)}
-                    >
-                      <span className="sm-library-grip" aria-hidden="true">⋮⋮</span>
-                      <span className="sm-library-icon sm-library-fixture-icon" aria-hidden="true"><FixtureIcon kind={kind} /></span>
-                      <span>{LASER_DMX_SHOW_DIRECTOR_FIXTURE_KIND_LABELS[kind]}</span>
-                      <small>{enabled ? 'Ready' : 'Disabled'}</small>
-                    </button>
-                  )
-                })}
-              </Collapsible>
-
-              <Collapsible label="Workspace" defaultOpen headerAccessory={<small>2</small>}>
-                <Collapsible label="Display Settings" defaultOpen headerAccessory={<small>4</small>}>
-                  <ToggleRow
-                    label="Show Grid"
-                    value={activeLaserDmxSection?.settings?.showGrid ?? true}
-                    disabled={!activeLaserDmxShow || !selectedShowManagerSection}
-                    onChange={showGrid => commitLaserWorkspaceSettings({ showGrid })}
-                  />
-                  <ToggleRow
-                    label="Show Labels"
-                    value={activeLaserDmxSection?.settings?.showLabels ?? true}
-                    disabled={!activeLaserDmxShow || !selectedShowManagerSection}
-                    onChange={showLabels => commitLaserWorkspaceSettings({ showLabels })}
-                  />
-                  <ToggleRow
-                    label="Show Beams"
-                    value={activeLaserDmxSection?.settings?.showBeams ?? true}
-                    disabled={!activeLaserDmxShow || !selectedShowManagerSection}
-                    onChange={showBeams => commitLaserWorkspaceSettings({ showBeams })}
-                  />
-                  <ToggleRow
-                    label="Highlight Grid"
-                    value={activeLaserDmxSection?.settings?.highlightGrid ?? true}
-                    disabled={!activeLaserDmxShow || !selectedShowManagerSection}
-                    onChange={highlightGrid => commitLaserWorkspaceSettings({ highlightGrid })}
-                  />
-                </Collapsible>
-
-                <Collapsible label="Render Settings" defaultOpen headerAccessory={<small>3</small>}>
-                  <SelectRow
-                    label="Grid Size"
-                    value="18x12"
-                    disabled
-                    onChange={() => undefined}
-                    options={[{ value: '18x12', label: '18 × 12' }]}
-                  />
-                  <SelectRow
-                    label="Lighting Renderer"
-                    value={activeLaserDmxSection?.settings?.rendererMode ?? 'auto'}
-                    disabled={!activeLaserDmxShow || !selectedShowManagerSection}
-                    onChange={value => {
-                      const option = LASER_DMX_SHOW_DIRECTOR_RENDERER_OPTIONS.find(candidate => candidate.value === value)
-                      if (option) commitLaserWorkspaceSettings({ rendererMode: option.value })
-                    }}
-                    options={LASER_DMX_SHOW_DIRECTOR_RENDERER_OPTIONS.map(option => ({ ...option }))}
-                  />
-                  <SelectRow
-                    label="Quality"
-                    value={LASER_DMX_SHOW_MANAGER_QUALITY}
-                    disabled
-                    onChange={() => undefined}
-                    options={[{ value: LASER_DMX_SHOW_MANAGER_QUALITY, label: 'High' }]}
-                  />
-                </Collapsible>
-              </Collapsible>
-            </div>
           ) : selectedEngineId === 'canvas' ? (
             <LibrarySection title="Components" count={1}>
               <div className="sm-canvas-media-library" data-testid="canvas-show-manager-media-library">
@@ -2244,10 +1672,10 @@ export function ShowManagerView() {
             onDragOver={event => {
               if (activeSectionEngineId !== 'pixGrid') return
               const types = Array.from(event.dataTransfer.types)
-              if (!types.includes('application/x-drmvyz-laserdmx-fixture-kind') && !types.includes('vz/mediaId')) return
+              if (!types.includes('vz/mediaId')) return
               event.preventDefault()
               event.dataTransfer.dropEffect = 'copy'
-              if (types.includes('vz/mediaId')) setPixGridCanvasDragActive(true)
+              setPixGridCanvasDragActive(true)
             }}
             onDragLeave={event => {
               if (activeSectionEngineId !== 'pixGrid') return
@@ -2256,79 +1684,8 @@ export function ShowManagerView() {
                 setPixGridHoveredCanvasLayer(null)
               }
             }}
-            onDrop={event => {
-              if (activeSectionEngineId !== 'pixGrid') return
-              if (!Array.from(event.dataTransfer.types).includes('application/x-drmvyz-laserdmx-fixture-kind')) return
-              commitLaserFixtureDrop(event)
-            }}
           >
-            {activeSectionEngineId === 'laserDmx' && workspaceMode === 'default' ? (
-              <>
-              <LaserDmxShowManagerStage
-                section={activeLaserDmxSection}
-                selectedFixtureId={selectedLaserFixtureId}
-                showGrid={activeLaserDmxSection?.settings?.showGrid ?? true}
-                showLabels={activeLaserDmxSection?.settings?.showLabels ?? true}
-                highlightGrid={activeLaserDmxSection?.settings?.highlightGrid ?? true}
-                runtimePreview={laserDmxRuntimePreset && activeLaserDmxShow ? (
-                  <ReactPlaceholderCanvas
-                    analyser={showRuntimeAnalyser}
-                    engine="laserDmx"
-                    activePreset={laserDmxRuntimePreset}
-                    intensity={reactIntensity}
-                    motion={reactMotion}
-                    glow={reactGlow}
-                    bassReactivity={reactBassReactivity}
-                    isPlaying={showRuntimeIsPlaying}
-                    analysisActive={showRuntimeIsPlaying}
-                    isPaused={!showRuntimeIsPlaying}
-                    trackSections={resolvedTrackSections}
-                    trackAnalysis={effectiveTrackAnalysis}
-                    laserDmxSectionRuntimePrograms={laserDmxRuntimePrograms}
-                    laserDmxEmptyRuntimeShowDirector={laserDmxEmptyRuntimeShowDirector}
-                    laserDmxAuthoringSectionId={activeLaserDmxSection?.id ?? null}
-                    onLaserDmxPlaybackSectionChange={handleLaserDmxPlaybackSectionChange}
-                    getAudioTime={showRuntimeAudioReady ? engine.getCurrentTime : () => 0}
-                    effectiveBpm={showRuntimeBpm ?? undefined}
-                    activeAudioTrackId={showRuntimeTrackId}
-                    durationSec={durationSec}
-                  />
-                ) : null}
-                onDropFixture={commitLaserFixtureDrop}
-                selectedCanvasMediaId={selectedEngineId === 'canvas' ? canvasLibraryMediaId : null}
-                onPlaceCanvasMedia={commitCanvasMediaPlacement}
-                onSelectFixture={setSelectedLaserFixtureId}
-                onFixtureRepositionStart={beginLaserFixtureReposition}
-                onFixtureReposition={updateLaserFixtureReposition}
-                onFixtureRepositionEnd={commitLaserFixtureReposition}
-                onFixtureRepositionCancel={cancelLaserFixtureReposition}
-                onFixtureContextMenu={handleLaserFixtureContextMenu}
-                endpointTargetingFixtureId={laserEndpointTargetingFixtureId}
-                onCommitEndpointTarget={commitLaserEndpointTarget}
-              />
-              {laserFixtureContextMenu && (() => {
-                const menuFixture = activeLaserDmxSection?.fixtures.find(fixture => fixture.id === laserFixtureContextMenu.fixtureId)
-                if (!menuFixture) return null
-                const supportsEndpoint = menuFixture.kind === 'laser' || menuFixture.kind === 'movingHead'
-                return (
-                  <ContextActionMenu
-                    x={laserFixtureContextMenu.x}
-                    y={laserFixtureContextMenu.y}
-                    ariaLabel={`${menuFixture.label} actions`}
-                    header={{ title: menuFixture.label }}
-                    onClose={closeLaserFixtureContextMenu}
-                    items={[
-                      { id: 'duplicate', label: 'Duplicate', onSelect: () => duplicateFixtureFromContextMenu(menuFixture.id) },
-                      { id: 'mirror-h', label: 'Mirror Horizontally', onSelect: () => mirrorFixtureFromContextMenu(menuFixture.id, 'horizontal') },
-                      { id: 'mirror-v', label: 'Mirror Vertically', onSelect: () => mirrorFixtureFromContextMenu(menuFixture.id, 'vertical') },
-                      ...(supportsEndpoint ? [{ id: 'set-endpoint', label: 'Set Endpoint', onSelect: () => beginLaserEndpointTargeting(menuFixture.id) }] : []),
-                      { id: 'delete', label: 'Delete', danger: true, dividerBefore: true, onSelect: () => deleteFixtureFromContextMenu(menuFixture.id) },
-                    ]}
-                  />
-                )
-              })()}
-              </>
-            ) : activeSectionEngineId === 'canvas' ? (
+            {activeSectionEngineId === 'canvas' ? (
               <CanvasShowManagerStage
                 show={activeCanvasShow}
                 selectedSectionId={activeCanvasSection?.id ?? null}
@@ -2338,7 +1695,6 @@ export function ShowManagerView() {
                 sectionRanges={canvasSectionRanges}
                 onSelectElement={selectCanvasShowManagerMediaElement}
                 onPlaceMedia={commitCanvasMediaPlacement}
-                onDropLaserFixture={commitLaserFixtureDrop}
                 onCreate={createSelectedShow}
                 runtimePreview={activeCanvasShow ? (
                   <CanvasEngineSurface
@@ -2381,7 +1737,6 @@ export function ShowManagerView() {
               <UnownedShowManagerStage
                 section={selectedShowManagerSection}
                 selectedCanvasMediaId={selectedEngineId === 'canvas' ? canvasLibraryMediaId : null}
-                onDropLaserFixture={commitLaserFixtureDrop}
                 onPlaceCanvasMedia={commitCanvasMediaPlacement}
               />
             )}
@@ -2435,20 +1790,6 @@ export function ShowManagerView() {
               transitionProgress={previewDeckTransitionProgress}
               onTransitionProgress={setPreviewDeckTransitionProgress}
             />
-          ) : activeSectionEngineId === 'laserDmx' ? (
-            <LaserDmxShowManagerTimeline
-              currentTime={showRuntimeCurrentTime}
-              sections={resolvedTrackSections}
-              selectedSectionId={selectedShowManagerSection?.id ?? null}
-              durationSec={laserTimelineDuration}
-              viewport={laserTimelineViewport}
-              viewportRef={laserTimelineViewportRef}
-              beatGrid={showRuntimeBeatGrid ?? showRuntimeAnalysis?.beatGrid ?? []}
-              effectiveBpm={showRuntimeBpm}
-              onSelect={selectShowManagerSectionForEditing}
-              onContextMenu={activeLaserDmxShow?.sections.some(section => section.fixtures.length > 0) ? handleLaserSectionContextMenu : undefined}
-              onCommitBoundary={commitLaserSectionBoundary}
-            />
           ) : activeSectionEngineId === 'canvas' ? (
             <CanvasShowManagerTimeline
               show={activeCanvasShow}
@@ -2461,7 +1802,6 @@ export function ShowManagerView() {
               beatGrid={showRuntimeBeatGrid ?? showRuntimeAnalysis?.beatGrid ?? []}
               playheadSec={canvasPlayheadSec}
               onSelect={selectShowManagerSectionForEditing}
-              onContextMenu={activeLaserDmxShow?.sections.some(section => section.fixtures.length > 0) ? handleLaserSectionContextMenu : undefined}
               onSelectElement={selectCanvasShowManagerMediaElement}
               onPatchElement={commitCanvasElementPatch}
             />
@@ -2475,7 +1815,6 @@ export function ShowManagerView() {
               effectiveBpm={showRuntimeBpm}
               selectedSectionId={selectedShowManagerSection?.id ?? null}
               onSelectSection={selectShowManagerSectionForEditing}
-              onContextMenu={activeLaserDmxShow?.sections.some(section => section.fixtures.length > 0) ? handleLaserSectionContextMenu : undefined}
               onCommitBoundary={(sectionId, edge, newTime, neighborId, neighborTime) => {
                 if (!activeShowManagerShow) return
                 updateShowManagerTrackMapBoundary(activeShowManagerShow.id, sectionId, edge, newTime, neighborId, neighborTime)
@@ -2602,75 +1941,6 @@ export function ShowManagerView() {
                 </section>
               </Collapsible>
             </div>
-          ) : activeSectionEngineId === 'laserDmx' ? (
-            <div className="sm-inspector-scroll sm-laser-section-inspector">
-              <div className="sm-inspector-context">
-                <div><span>Show</span><strong>{activeLaserDmxShow?.name ?? 'Untitled Show'}</strong></div>
-                <div><span>Grid</span><strong>{LASER_DMX_SHOW_MANAGER_GRID_SIZE.columns} × {LASER_DMX_SHOW_MANAGER_GRID_SIZE.rows}</strong></div>
-              </div>
-              {activeLaserDmxShow && activeLaserDmxSection ? (
-                <>
-                  <DrawerNotice tone="info" title="Show Track Map · linked audio">
-                    Section order and count come from this Show’s linked-track analysis. Edit labels, types, or shared boundaries below; the underlying audio analysis is not modified.
-                  </DrawerNotice>
-                  <section className="sm-laser-copy-fixtures" data-testid="laser-dmx-copy-fixtures-controls">
-                    <ToggleRow
-                      id="show-manager-laser-copy-fixtures"
-                      label="Copy Fixtures From Another Section"
-                      value={copyLaserFixturesEnabled}
-                      onChange={enabled => {
-                        setCopyLaserFixturesEnabled(enabled)
-                        if (!enabled) setCopyLaserFixturesSourceSectionId(null)
-                      }}
-                    />
-                    {copyLaserFixturesEnabled && (
-                      <div className="sm-laser-copy-fixtures-picker">
-                        <Dropdown
-                          id="show-manager-laser-copy-fixtures-source"
-                          ariaLabel="Copy fixtures source section"
-                          menuLabel="Sections with LaserDMX fixtures"
-                          value={copyLaserFixturesSourceSectionId}
-                          onChange={sourceSectionId => {
-                            setCopyLaserFixturesSourceSectionId(sourceSectionId)
-                            commitLaserFixtureCopy(sourceSectionId)
-                          }}
-                          options={eligibleLaserFixtureCopySources.map(section => ({
-                            value: section.id,
-                            label: section.label,
-                            description: `${section.fixtures.length} fixture${section.fixtures.length === 1 ? '' : 's'}`,
-                          }))}
-                          placeholder={eligibleLaserFixtureCopySources.length > 0 ? 'Choose source section' : 'No eligible sections'}
-                          emptyMessage="No other sections contain fixtures"
-                          disabled={eligibleLaserFixtureCopySources.length === 0}
-                          size="compact"
-                          className="sm-laser-copy-fixtures-dropdown"
-                        />
-                        {eligibleLaserFixtureCopySources.length === 0 && (
-                          <p>No other section in this Show currently contains LaserDMX fixtures.</p>
-                        )}
-                      </div>
-                    )}
-                  </section>
-                  {activeLaserTrackSection && (
-                    <ShowManagerTrackMapSectionEditor
-                      showId={activeLaserDmxShow.id}
-                      section={activeLaserTrackSection}
-                      durationSec={laserTimelineDuration}
-                      effectiveBpm={showRuntimeBpm}
-                    />
-                  )}
-                  <DrawerNotice tone="success" title="Section fixture ownership · READY">
-                    {activeLaserDmxSection.fixtures.length} fixture{activeLaserDmxSection.fixtures.length === 1 ? '' : 's'} owned by this section. Select a fixture on the grid to edit its Part 1 controls.
-                  </DrawerNotice>
-                </>
-              ) : activeLaserDmxShow ? (
-                <div className="sm-laser-empty-section">
-                  <p>{showTrackMapStatusMessage}</p>
-                </div>
-              ) : (
-                <div className="sm-panel-blank" />
-              )}
-            </div>
           ) : activeSectionEngineId === 'canvas' ? (
             <CanvasShowManagerInspector
               show={activeCanvasShow}
@@ -2710,92 +1980,16 @@ export function ShowManagerView() {
           )
           )}
           {rightInspectorTab === 'design' && (
-            activeSectionEngineId === 'laserDmx' && selectedLaserFixture ? (
-              <div className="sm-inspector-scroll sm-laser-section-inspector">
-                <LaserDmxShowManagerFixtureInspector
-                  fixture={selectedLaserFixture}
-                  onPatch={commitLaserFixturePatch}
-                  onInteractionStart={beginLaserDmxShowManagerHistoryTransaction}
-                  onInteractionEnd={commitLaserDmxShowManagerHistoryTransaction}
-                  onDelete={deleteSelectedLaserFixture}
-                />
-              </div>
-            ) : (
-              <div className="sm-panel-blank" data-testid="show-manager-inspector-design-empty" />
-            )
+            <div className="sm-panel-blank" data-testid="show-manager-inspector-design-empty" />
           )}
           {rightInspectorTab === 'react' && (
-            activeSectionEngineId === 'laserDmx' ? (
-              <div className="sm-inspector-scroll">
-                <PanelSubtabs
-                  value={rightReactTabSurface}
-                  onChange={setRightReactTabSurface}
-                  ariaLabel="Reactivity surfaces"
-                  options={[
-                    { id: 'routing', label: 'ROUTING' },
-                    { id: 'analysis', label: 'ANALYSIS' },
-                  ]}
-                />
-                {rightReactTabSurface === 'analysis' && (
-                  <>
-                    <MusicIntelligenceDiagnosticsPanel />
-                    <LaserDmxRoutingTriggersPanel />
-                  </>
-                )}
-              </div>
-            ) : (
-              <div className="sm-panel-blank" data-testid="show-manager-inspector-react-empty" />
-            )
+            <div className="sm-panel-blank" data-testid="show-manager-inspector-react-empty" />
           )}
         </aside>
         )}
           </>
         )}
       </div>
-
-      {laserSectionContextMenu && (() => {
-        const destination = resolvedTrackSections.find(section => section.id === laserSectionContextMenu.sectionId)
-        if (!destination || !activeLaserDmxShow) return null
-        const sources = getEligibleLaserDmxShowManagerFixtureCopySources(activeLaserDmxShow, destination.id)
-        return (
-          <ContextActionMenu
-            x={laserSectionContextMenu.x}
-            y={laserSectionContextMenu.y}
-            ariaLabel={`${destination.label} section actions`}
-            header={{ title: destination.label }}
-            onClose={() => setLaserSectionContextMenu(null)}
-            items={[{
-              id: 'copy-fixtures',
-              label: 'Copy Fixtures ›',
-              disabled: sources.length === 0,
-              onSelect: () => openLaserSectionCopyMenu(
-                destination.id,
-                laserSectionContextMenu.x,
-                laserSectionContextMenu.y,
-              ),
-            }]}
-          />
-        )
-      })()}
-      {laserSectionCopyMenu && (() => {
-        const destination = resolvedTrackSections.find(section => section.id === laserSectionCopyMenu.sectionId)
-        if (!destination || !activeLaserDmxShow) return null
-        const sources = getEligibleLaserDmxShowManagerFixtureCopySources(activeLaserDmxShow, destination.id)
-        return (
-          <ContextActionMenu
-            x={laserSectionCopyMenu.x}
-            y={laserSectionCopyMenu.y}
-            ariaLabel={`Copy fixtures into ${destination.label}`}
-            header={{ title: 'Copy Fixtures', subtitle: `Into ${destination.label}` }}
-            onClose={() => setLaserSectionCopyMenu(null)}
-            items={sources.map(source => ({
-              id: `copy-fixtures-${source.id}`,
-              label: `${source.label} (${source.fixtures.length} fixture${source.fixtures.length === 1 ? '' : 's'})`,
-              onSelect: () => requestLaserFixtureCopyToSection(source.id, destination.id),
-            }))}
-          />
-        )
-      })()}
 
       {/* Shared application Audio Dock. Loading or selecting a track here updates
           the same AudioEngineContext consumed by the Show Manager preview. */}
@@ -3033,18 +2227,15 @@ function CanvasShowManagerInspector({
 function UnownedShowManagerStage({
   section,
   selectedCanvasMediaId,
-  onDropLaserFixture,
   onPlaceCanvasMedia,
 }: {
   section: ReactTrackSection | null
   selectedCanvasMediaId: string | null
-  onDropLaserFixture: (event: DragEvent<HTMLDivElement>) => void
   onPlaceCanvasMedia: (mediaId: string, layer: CanvasShowManagerLayer) => boolean
 }) {
   const [mediaDragActive, setMediaDragActive] = useState(false)
   const mediaTargetsVisible = mediaDragActive || selectedCanvasMediaId != null
   const hasMediaPayload = (event: DragEvent<HTMLElement>) => Array.from(event.dataTransfer.types).includes('vz/mediaId')
-  const hasLaserPayload = (event: DragEvent<HTMLElement>) => Array.from(event.dataTransfer.types).includes('application/x-drmvyz-laserdmx-fixture-kind')
 
   return (
     <div className="sm-laser-stage sm-canvas-stage" aria-label="Unassigned Show section authoring surface">
@@ -3055,17 +2246,13 @@ function UnownedShowManagerStage({
           if (hasMediaPayload(event)) setMediaDragActive(true)
         }}
         onDragOver={event => {
-          if (!hasMediaPayload(event) && !hasLaserPayload(event)) return
+          if (!hasMediaPayload(event)) return
           event.preventDefault()
           event.dataTransfer.dropEffect = 'copy'
-          if (hasMediaPayload(event)) setMediaDragActive(true)
+          setMediaDragActive(true)
         }}
         onDragLeave={event => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setMediaDragActive(false)
-        }}
-        onDrop={event => {
-          if (!hasLaserPayload(event)) return
-          onDropLaserFixture(event)
         }}
       >
         <div className="sm-canvas-authored-elements" aria-hidden={mediaTargetsVisible}>
@@ -3116,7 +2303,6 @@ function CanvasShowManagerStage({
   sectionRanges,
   onSelectElement,
   onPlaceMedia,
-  onDropLaserFixture,
   onCreate,
   runtimePreview,
 }: {
@@ -3128,7 +2314,6 @@ function CanvasShowManagerStage({
   sectionRanges: readonly CanvasShowManagerSectionRange[]
   onSelectElement: (elementId: string | null) => void
   onPlaceMedia: (mediaId: string, layer: CanvasShowManagerLayer) => boolean
-  onDropLaserFixture: (event: DragEvent<HTMLDivElement>) => void
   onCreate: () => void
   runtimePreview?: ReactNode
 }) {
@@ -3174,17 +2359,6 @@ function CanvasShowManagerStage({
       <div
         className="sm-canvas-authoring-surface"
         data-testid="canvas-show-manager-authoring-surface"
-        onDragOver={event => {
-          if (!Array.from(event.dataTransfer.types).includes('application/x-drmvyz-laserdmx-fixture-kind')) return
-          event.preventDefault()
-          event.stopPropagation()
-          event.dataTransfer.dropEffect = 'copy'
-        }}
-        onDrop={event => {
-          if (!Array.from(event.dataTransfer.types).includes('application/x-drmvyz-laserdmx-fixture-kind')) return
-          event.stopPropagation()
-          onDropLaserFixture(event)
-        }}
       >
         {runtimePreview && <div className="sm-canvas-runtime-preview" data-testid="canvas-show-runtime-preview">{runtimePreview}</div>}
         <div
@@ -3323,7 +2497,6 @@ function CanvasShowManagerTimeline({
   beatGrid,
   playheadSec,
   onSelect,
-  onContextMenu,
   onSelectElement,
   onPatchElement,
 }: {
@@ -3337,7 +2510,6 @@ function CanvasShowManagerTimeline({
   beatGrid: readonly BeatMarkerMI[]
   playheadSec: number
   onSelect: (sectionId: string | null) => void
-  onContextMenu?: (event: MouseEvent<HTMLDivElement>, sectionId: string) => void
   onSelectElement: (elementId: string | null) => void
   onPatchElement: (elementId: string, patch: CanvasShowManagerMediaElementPatch) => boolean
 }) {
@@ -3405,7 +2577,6 @@ function CanvasShowManagerTimeline({
                 viewport={viewport}
                 selectedSectionId={selectedSectionId}
                 onSelect={onSelect}
-                onContextMenu={onContextMenu}
               />
             </TimelineRow>
             <ShowManagerTimeRow viewport={viewport} />
@@ -3558,844 +2729,6 @@ function CanvasShowManagerTimeline({
   )
 }
 
-// Same vocabulary/labels as the Beam Matrix fixture inspector's Audio band
-// and Beat division rows (LaserDmxShowDirectorInspector.tsx) — mirrored here
-// rather than reinvented so the two inspectors describe the same real
-// trigger fields the same way.
-const SHOW_MANAGER_AUDIO_BAND_OPTIONS: Array<{ value: LaserDmxShowDirectorAudioBand; label: string }> = [
-  { value: 'sub', label: 'Sub' },
-  { value: 'bass', label: 'Bass' },
-  { value: 'lowMid', label: 'Low-mid' },
-  { value: 'mid', label: 'Mid' },
-  { value: 'highMid', label: 'High-mid' },
-  { value: 'high', label: 'High' },
-]
-
-const SHOW_MANAGER_BEAT_DIVISION_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: '0.25', label: '1/4 beat' },
-  { value: '0.5', label: '1/2 beat' },
-  { value: '1', label: '1 beat' },
-  { value: '2', label: '2 beats' },
-  { value: '4', label: '4 beats' },
-  { value: '8', label: '8 beats' },
-]
-
-function parseShowManagerBeatDivision(value: string): LaserDmxShowDirectorBeatDivision {
-  const numeric = Number(value)
-  if (numeric === 0.25 || numeric === 0.5 || numeric === 2 || numeric === 4 || numeric === 8) return numeric
-  return 1
-}
-
-const SHOW_MANAGER_RETRIGGER_OPTIONS: Array<{ value: LaserDmxShowDirectorTriggerRetrigger; label: string }> = [
-  { value: 'allow', label: 'Always' },
-  { value: 'oncePerBeat', label: 'Once per Beat' },
-  { value: 'oncePerBar', label: 'Once per Bar' },
-  { value: 'oncePerPhrase', label: 'Once per Phrase' },
-]
-
-function LaserDmxShowManagerFixtureInspector({
-  fixture,
-  onPatch,
-  onInteractionStart,
-  onInteractionEnd,
-  onDelete,
-}: {
-  fixture: LaserDmxShowDirectorFixture
-  onPatch: (patch: LaserDmxShowDirectorFixturePatch) => void
-  onInteractionStart: () => void
-  onInteractionEnd: () => void
-  onDelete: () => void
-}) {
-  useEffect(() => () => onInteractionEnd(), [fixture.id, onInteractionEnd])
-  const [fixtureMenuAnchor, setFixtureMenuAnchor] = useState<{ x: number; y: number } | null>(null)
-  const triggerOption = resolveLaserDmxShowManagerTriggerOption(fixture.trigger)
-  const storedTriggerValue = `stored:${fixture.trigger.mode}`
-  const triggerSelectValue = triggerOption ?? storedTriggerValue
-  const triggerOptions = triggerOption == null
-    ? [
-        { value: storedTriggerValue, label: describeLaserDmxShowManagerStoredTrigger(fixture.trigger), disabled: true },
-        ...LASER_DMX_SHOW_MANAGER_TRIGGER_OPTIONS.map(option => ({ ...option })),
-      ]
-    : LASER_DMX_SHOW_MANAGER_TRIGGER_OPTIONS.map(option => ({ ...option }))
-  const sliderGesture = { onInteractionStart, onInteractionEnd }
-  const beamTargetOptions = [
-    { value: 'fixed', label: 'Fixed' },
-    { value: 'fan', label: 'Fan' },
-    { value: 'sweep', label: 'Sweep' },
-    { value: 'cross', label: 'Cross' },
-    { value: 'mirror', label: 'Mirror' },
-    { value: 'audioReactive', label: 'Audio Reactive' },
-  ]
-  const movingHeadStyleOptions: Array<{ value: LaserDmxShowDirectorMovingHeadPanTiltStyle; label: string }> = [
-    { value: 'locked', label: 'Locked aim' },
-    { value: 'smoothSweep', label: 'Smooth sweep' },
-    { value: 'snap', label: 'Snap turns' },
-    { value: 'figureEight', label: 'Figure eight' },
-    { value: 'audioReactive', label: 'Audio reactive' },
-  ]
-  const ledDirectionOptions: Array<{ value: LaserDmxShowDirectorLedDirection; label: string }> = [
-    { value: 'leftToRight', label: 'Left to right' },
-    { value: 'rightToLeft', label: 'Right to left' },
-    { value: 'centerOut', label: 'Center out' },
-    { value: 'edgesIn', label: 'Edges in' },
-    { value: 'chase', label: 'Chase' },
-  ]
-  const movingHeadGoboOptions: Array<{ value: LaserDmxShowDirectorGoboPattern; label: string }> = [
-    { value: 'open', label: 'Open' },
-    { value: 'circle', label: 'Circle' },
-    { value: 'dots', label: 'Dots' },
-    { value: 'bars', label: 'Bars' },
-    { value: 'triangle', label: 'Triangle' },
-    { value: 'star', label: 'Star' },
-    { value: 'breakup', label: 'Breakup' },
-    { value: 'radial', label: 'Radial' },
-    { value: 'grid', label: 'Grid' },
-  ]
-  const movingHeadPrismOptions = [
-    { value: '1', label: 'Open / single image' },
-    { value: '3', label: '3-facet prism' },
-    { value: '5', label: '5-facet prism' },
-  ]
-  const targetDepthOptions = (Object.entries(LASER_DMX_SHOW_DIRECTOR_DEPTH_LAYER_LABELS) as Array<[LaserDmxShowDirectorDepthLayer, string]>)
-    .map(([value, label]) => ({ value, label }))
-  const isLaser = fixture.kind === 'laser'
-  const isMovingHead = fixture.kind === 'movingHead'
-  const isLedBar = fixture.kind === 'ledBar'
-  const isStrobe = fixture.kind === 'strobe'
-  const manualTargetCoordinatesActive = fixture.beam.targetMode === 'fixed'
-  const scannerDirectionOptions: Array<{ value: LaserDmxShowDirectorScannerDirection; label: string }> = [
-    { value: 'forward', label: 'Forward' },
-    { value: 'reverse', label: 'Reverse' },
-    { value: 'alternating', label: 'Alternating' },
-  ]
-  const scannerPatternValue = fixture.scanner?.patternType ?? 'legacyTargetMode'
-  const scannerPatternOptions: Array<{ value: string; label: string; disabled?: boolean }> = fixture.scanner
-    ? LASER_DMX_SCANNER_PATTERN_OPTIONS.map(option => ({ ...option }))
-    : [
-        { value: 'legacyTargetMode', label: 'Legacy Target Mode', disabled: true },
-        ...LASER_DMX_SCANNER_PATTERN_OPTIONS.map(option => ({ ...option })),
-      ]
-
-  const commitScanner = (nextScanner: LaserDmxShowDirectorScannerConfig) => {
-    const targets = scannerPointsToBeamTargets(nextScanner)
-    const primary = targets[0]
-    onPatch({
-      scanner: nextScanner,
-      beam: {
-        targets,
-        ...(primary ? {
-          targetX: primary.x,
-          targetY: primary.y,
-          ...(primary.z == null ? {} : { targetZ: primary.z }),
-        } : {}),
-      },
-    })
-  }
-
-  const changeScannerPattern = (patternType: LaserDmxShowDirectorScannerPatternType) => {
-    const next = createLaserDmxScannerPattern(fixture, patternType, LASER_DMX_SHOW_MANAGER_GRID_SIZE)
-    if (fixture.scanner) {
-      next.scanRatePps = fixture.scanner.scanRatePps
-      next.durationBeats = fixture.scanner.durationBeats
-      next.phase = fixture.scanner.phase
-      next.depthLayer = fixture.scanner.depthLayer
-      next.advanced = { ...fixture.scanner.advanced }
-    }
-    commitScanner(next)
-  }
-
-  const patchScanner = (patch: Partial<LaserDmxShowDirectorScannerConfig>) => {
-    if (!fixture.scanner) return
-    commitScanner({ ...fixture.scanner, ...patch })
-  }
-
-  return (
-    <div className="sm-laser-fixture-inspector" data-testid="laser-dmx-fixture-inspector">
-      <div className="sm-inspector-fixture-card">
-        <span className="sm-inspector-fixture-icon" aria-hidden="true"><FixtureIcon kind={fixture.kind} /></span>
-        <div className="sm-inspector-fixture-copy">
-          <strong>{fixture.label}</strong>
-          <span>{LASER_DMX_SHOW_DIRECTOR_FIXTURE_KIND_LABELS[fixture.kind]}</span>
-        </div>
-        <span className="sm-inspector-fixture-dot" style={{ background: fixture.color }} title={fixture.color} aria-hidden="true" />
-        <IconChipButton
-          className="sm-inspector-fixture-menu"
-          aria-label={`${fixture.label} actions`}
-          onClick={event => {
-            const rect = event.currentTarget.getBoundingClientRect()
-            setFixtureMenuAnchor({ x: rect.right, y: rect.bottom })
-          }}
-        >
-          <AppIcon kind="moreVertical" size={14} color="currentColor" />
-        </IconChipButton>
-        {fixtureMenuAnchor && (
-          <ContextActionMenu
-            x={fixtureMenuAnchor.x}
-            y={fixtureMenuAnchor.y}
-            ariaLabel={`${fixture.label} actions`}
-            onClose={() => setFixtureMenuAnchor(null)}
-            items={[
-              {
-                id: 'delete',
-                label: 'Delete Fixture',
-                danger: true,
-                onSelect: () => {
-                  setFixtureMenuAnchor(null)
-                  onDelete()
-                },
-              },
-            ]}
-          />
-        )}
-      </div>
-
-      <Collapsible label="Appearance" defaultOpen>
-        <ColorRow label="Color" value={fixture.color} onChange={color => onPatch({ color })} />
-        <SelectRow
-          label="Color Mode"
-          value="fixed"
-          disabled
-          options={[{ value: 'fixed', label: 'Static' }]}
-          onChange={() => undefined}
-        />
-        <SliderRow label="Brightness" value={fixture.brightness} min={0} max={1} step={0.01} onChange={brightness => onPatch({ brightness })} {...sliderGesture} />
-      </Collapsible>
-
-      {isMovingHead ? (
-        <Collapsible label="Moving Head" defaultOpen>
-          <div className="sm-inspector-triple-row">
-            <NumberInputRow
-              label="X"
-              value={fixture.x}
-              min={0}
-              max={LASER_DMX_SHOW_MANAGER_GRID_SIZE.columns - 1}
-              step={1}
-              onChange={x => onPatch({ x })}
-            />
-            <NumberInputRow
-              label="Y"
-              value={fixture.y}
-              min={0}
-              max={LASER_DMX_SHOW_MANAGER_GRID_SIZE.rows - 1}
-              step={1}
-              onChange={y => onPatch({ y })}
-            />
-            <NumberInputRow label="Z" value={fixture.z} min={-1} max={1} step={0.05} onChange={z => onPatch({ z })} />
-          </div>
-          {(!isMovingHead || !manualTargetCoordinatesActive) && (
-            <NumberInputRow label="Rotation" value={fixture.rotation} min={-360} max={360} step={1} unit="°" onChange={rotation => onPatch({ rotation })} />
-          )}
-          <ToggleRow label="Beam Enabled" value={fixture.beam.beamEnabled} onChange={beamEnabled => onPatch({ beam: { beamEnabled } })} />
-          <SelectRow
-            label="Pan / tilt style"
-            value={fixture.component.movingHeadPanTiltStyle}
-            options={movingHeadStyleOptions}
-            onChange={movingHeadPanTiltStyle => onPatch({ component: { movingHeadPanTiltStyle: movingHeadPanTiltStyle as LaserDmxShowDirectorMovingHeadPanTiltStyle } })}
-          />
-          <SelectRow
-            label="Aiming Mode"
-            value={fixture.beam.targetMode}
-            options={beamTargetOptions}
-            onChange={targetMode => onPatch({ beam: { targetMode: targetMode as LaserDmxShowDirectorFixture['beam']['targetMode'] } })}
-          />
-          {manualTargetCoordinatesActive ? (
-            <>
-              <NumberInputRow
-                label="Target X"
-                value={fixture.beam.targetX ?? fixture.x}
-                min={0}
-                max={LASER_DMX_SHOW_MANAGER_GRID_SIZE.columns - 1}
-                step={1}
-                onChange={targetX => onPatch({ beam: { targetX } })}
-              />
-              <NumberInputRow
-                label="Target Y"
-                value={fixture.beam.targetY ?? fixture.y}
-                min={0}
-                max={LASER_DMX_SHOW_MANAGER_GRID_SIZE.rows - 1}
-                step={1}
-                onChange={targetY => onPatch({ beam: { targetY } })}
-              />
-            </>
-          ) : (
-            <NumberInputRow label="Beam Angle" value={fixture.beam.beamAngle} min={-360} max={360} step={1} unit="°" onChange={beamAngle => onPatch({ beam: { beamAngle } })} />
-          )}
-          <SelectRow
-            label="Target depth"
-            value={fixture.beam.targetDepthLayer ?? 'auto'}
-            options={targetDepthOptions}
-            onChange={targetDepthLayer => onPatch({ beam: { targetDepthLayer: targetDepthLayer as LaserDmxShowDirectorDepthLayer } })}
-          />
-          <SliderRow label="Zoom" value={fixture.optics.zoom} min={0} max={1} step={0.01} onChange={zoom => onPatch({ optics: { zoom } })} {...sliderGesture} />
-          <SliderRow label="Spread" value={fixture.beam.beamSpread} min={0} max={180} step={1} onChange={beamSpread => onPatch({ beam: { beamSpread } })} {...sliderGesture} />
-          <SliderRow label="Focus" value={fixture.beam.focus} min={0} max={1} step={0.01} onChange={focus => onPatch({ beam: { focus } })} {...sliderGesture} />
-          <SliderRow label="Iris" value={fixture.optics.iris} min={0} max={1} step={0.01} onChange={iris => onPatch({ optics: { iris } })} {...sliderGesture} />
-          <SliderRow label="Frost" value={fixture.optics.frost} min={0} max={1} step={0.01} onChange={frost => onPatch({ optics: { frost } })} {...sliderGesture} />
-          <SelectRow
-            label="Gobo pattern"
-            value={fixture.optics.goboPattern}
-            options={movingHeadGoboOptions}
-            onChange={goboPattern => onPatch({ optics: { goboPattern: goboPattern as LaserDmxShowDirectorGoboPattern } })}
-          />
-          <SliderRow label="Gobo amount" value={fixture.optics.goboAmount} min={0} max={1} step={0.01} onChange={goboAmount => onPatch({ optics: { goboAmount } })} {...sliderGesture} />
-          <NumberInputRow label="Gobo rotation" value={fixture.optics.goboRotation} min={-360} max={360} step={1} unit="°" onChange={goboRotation => onPatch({ optics: { goboRotation } })} />
-          <SelectRow
-            label="Prism"
-            value={String(fixture.optics.prismFacets)}
-            options={movingHeadPrismOptions}
-            onChange={value => onPatch({ optics: { prismFacets: value === '5' ? 5 : value === '3' ? 3 : 1 } })}
-          />
-        </Collapsible>
-      ) : isLaser ? (
-        <Collapsible label="Beam" defaultOpen>
-          <div className="sm-inspector-triple-row">
-            <NumberInputRow
-              label="X"
-              value={fixture.x}
-              min={0}
-              max={LASER_DMX_SHOW_MANAGER_GRID_SIZE.columns - 1}
-              step={1}
-              onChange={x => onPatch({ x })}
-            />
-            <NumberInputRow
-              label="Y"
-              value={fixture.y}
-              min={0}
-              max={LASER_DMX_SHOW_MANAGER_GRID_SIZE.rows - 1}
-              step={1}
-              onChange={y => onPatch({ y })}
-            />
-            <NumberInputRow label="Z" value={fixture.z} min={-1} max={1} step={0.05} onChange={z => onPatch({ z })} />
-          </div>
-          {!manualTargetCoordinatesActive && (
-            <NumberInputRow label="Yaw" value={fixture.rotation} min={-360} max={360} step={1} unit="°" onChange={rotation => onPatch({ rotation })} />
-          )}
-          <ToggleRow label="Beam Enabled" value={fixture.beam.beamEnabled} onChange={beamEnabled => onPatch({ beam: { beamEnabled } })} />
-          {!fixture.scanner && (
-            <SelectRow
-              label="Target Mode"
-              value={fixture.beam.targetMode}
-              options={beamTargetOptions}
-              description="Controls legacy endpoint generation. Choosing a Scanner Pattern below switches this fixture to the production scanner path."
-              onChange={targetMode => onPatch({ beam: { targetMode: targetMode as LaserDmxShowDirectorFixture['beam']['targetMode'] } })}
-            />
-          )}
-          {!fixture.scanner && !manualTargetCoordinatesActive && <NumberInputRow label="Beam Angle" value={fixture.beam.beamAngle} min={-360} max={360} step={1} unit="°" onChange={beamAngle => onPatch({ beam: { beamAngle } })} />}
-          {!fixture.scanner && manualTargetCoordinatesActive && (
-            <>
-              <NumberInputRow
-                label="Target X"
-                value={fixture.beam.targetX ?? fixture.x}
-                min={0}
-                max={LASER_DMX_SHOW_MANAGER_GRID_SIZE.columns - 1}
-                step={1}
-                onChange={targetX => onPatch({ beam: { targetX } })}
-              />
-              <NumberInputRow
-                label="Target Y"
-                value={fixture.beam.targetY ?? fixture.y}
-                min={0}
-                max={LASER_DMX_SHOW_MANAGER_GRID_SIZE.rows - 1}
-                step={1}
-                onChange={targetY => onPatch({ beam: { targetY } })}
-              />
-            </>
-          )}
-          <SliderRow label="Spread" value={fixture.beam.beamSpread} min={0} max={180} step={1} onChange={beamSpread => onPatch({ beam: { beamSpread } })} {...sliderGesture} />
-          <SliderRow label="Focus" value={fixture.beam.focus} min={0} max={1} step={0.01} onChange={focus => onPatch({ beam: { focus } })} {...sliderGesture} />
-        </Collapsible>
-      ) : isLedBar ? (
-        <Collapsible label="LED Bar" defaultOpen>
-          <div className="sm-inspector-triple-row">
-            <NumberInputRow
-              label="X"
-              value={fixture.x}
-              min={0}
-              max={LASER_DMX_SHOW_MANAGER_GRID_SIZE.columns - 1}
-              step={1}
-              onChange={x => onPatch({ x })}
-            />
-            <NumberInputRow
-              label="Y"
-              value={fixture.y}
-              min={0}
-              max={LASER_DMX_SHOW_MANAGER_GRID_SIZE.rows - 1}
-              step={1}
-              onChange={y => onPatch({ y })}
-            />
-            <NumberInputRow label="Z" value={fixture.z} min={-1} max={1} step={0.05} onChange={z => onPatch({ z })} />
-          </div>
-          <NumberInputRow label="Rotation" value={fixture.rotation} min={-360} max={360} step={1} unit="°" onChange={rotation => onPatch({ rotation })} />
-          <ToggleRow label="Beam enabled" value={fixture.beam.beamEnabled} onChange={beamEnabled => onPatch({ beam: { beamEnabled } })} />
-          <NumberInputRow
-            label="Cell count"
-            value={fixture.component.ledCellCount}
-            min={1}
-            max={64}
-            step={1}
-            onChange={ledCellCount => onPatch({ component: { ledCellCount: Math.max(1, Math.min(64, Math.round(ledCellCount))) } })}
-          />
-          <SelectRow
-            label="Direction"
-            value={fixture.component.ledDirection}
-            options={ledDirectionOptions}
-            onChange={ledDirection => onPatch({ component: { ledDirection: ledDirection as LaserDmxShowDirectorLedDirection } })}
-          />
-        </Collapsible>
-      ) : isStrobe ? (
-        <Collapsible label="Strobe" defaultOpen>
-          <div className="sm-inspector-triple-row">
-            <NumberInputRow
-              label="X"
-              value={fixture.x}
-              min={0}
-              max={LASER_DMX_SHOW_MANAGER_GRID_SIZE.columns - 1}
-              step={1}
-              onChange={x => onPatch({ x })}
-            />
-            <NumberInputRow
-              label="Y"
-              value={fixture.y}
-              min={0}
-              max={LASER_DMX_SHOW_MANAGER_GRID_SIZE.rows - 1}
-              step={1}
-              onChange={y => onPatch({ y })}
-            />
-            <NumberInputRow label="Z" value={fixture.z} min={-1} max={1} step={0.05} onChange={z => onPatch({ z })} />
-          </div>
-          <NumberInputRow label="Rotation" value={fixture.rotation} min={-360} max={360} step={1} unit="°" onChange={rotation => onPatch({ rotation })} />
-          <ToggleRow label="Beam enabled" value={fixture.beam.beamEnabled} onChange={beamEnabled => onPatch({ beam: { beamEnabled } })} />
-          <NumberInputRow
-            label="Strobe rate"
-            value={fixture.component.strobeRate}
-            min={0}
-            max={30}
-            step={0.5}
-            unit="Hz"
-            onChange={strobeRate => onPatch({ component: { strobeRate: Math.max(0, Math.min(30, strobeRate)) } })}
-          />
-        </Collapsible>
-      ) : null}
-
-      {isLaser && (
-        <Collapsible label="Scanner" defaultOpen>
-          <SelectRow
-            label="Scanner Pattern"
-            value={scannerPatternValue}
-            options={scannerPatternOptions}
-            description={fixture.scanner ? 'Uses the production physical-scanner path.' : 'Choose a scanner pattern to opt this legacy target-mode fixture into physical scanner authoring.'}
-            onChange={value => {
-              if (value === 'legacyTargetMode') return
-              changeScannerPattern(value as LaserDmxShowDirectorScannerPatternType)
-            }}
-          />
-          {fixture.scanner && (
-            <>
-              <NumberInputRow label="Scan Rate" value={fixture.scanner.scanRatePps} min={10} max={100000} step={100} unit="pps" onChange={scanRatePps => patchScanner({ scanRatePps })} />
-              <SelectRow label="Scan Direction" value={fixture.scanner.direction} options={scannerDirectionOptions} onChange={direction => patchScanner({ direction: direction as LaserDmxShowDirectorScannerDirection })} />
-            </>
-          )}
-        </Collapsible>
-      )}
-
-      <Collapsible label="Reactivity" defaultOpen>
-        <SelectRow
-          label="Trigger"
-          value={triggerSelectValue}
-          options={triggerOptions}
-          description={triggerOption == null ? 'This saved trigger is preserved as-is. Choose a supported Trigger value to convert it.' : undefined}
-          onChange={value => {
-            if (value === storedTriggerValue) return
-            onPatch({ trigger: triggerPatchForLaserDmxShowManagerOption(value as LaserDmxShowManagerTriggerOption) })
-          }}
-        />
-        <SelectRow
-          label="Audio band"
-          value={fixture.trigger.audioBand}
-          options={SHOW_MANAGER_AUDIO_BAND_OPTIONS}
-          description="Used when the Trigger is driven by a kick/snare hit or an audio band."
-          onChange={audioBand => onPatch({ trigger: { audioBand: audioBand as LaserDmxShowDirectorAudioBand } })}
-        />
-        <SelectRow
-          label="Beat division"
-          value={String(fixture.trigger.beatDivision)}
-          options={SHOW_MANAGER_BEAT_DIVISION_OPTIONS}
-          description="Applies when the Trigger is beat-quantized."
-          onChange={value => onPatch({ trigger: { beatDivision: parseShowManagerBeatDivision(value) } })}
-        />
-        <SliderRow
-          label="Threshold"
-          value={fixture.trigger.audioThreshold}
-          min={0}
-          max={1}
-          step={0.01}
-          description="How hard the source must hit to fire."
-          onChange={audioThreshold => onPatch({ trigger: { audioThreshold } })}
-          {...sliderGesture}
-        />
-        <NumberInputRow label="Fade in" value={fixture.trigger.fadeInMs} min={0} max={10000} step={25} unit="ms" onChange={fadeInMs => onPatch({ trigger: { fadeInMs: Math.max(0, Math.round(fadeInMs)) } })} />
-        <NumberInputRow label="Fade out" value={fixture.trigger.fadeOutMs} min={0} max={10000} step={25} unit="ms" onChange={fadeOutMs => onPatch({ trigger: { fadeOutMs: Math.max(0, Math.round(fadeOutMs)) } })} />
-        <SelectRow
-          label="Retrigger"
-          value={fixture.trigger.retrigger}
-          options={SHOW_MANAGER_RETRIGGER_OPTIONS}
-          onChange={retrigger => onPatch({ trigger: { retrigger: retrigger as LaserDmxShowDirectorTriggerRetrigger } })}
-        />
-      </Collapsible>
-
-      <p className="sm-inspector-hint">What should this fixture do, when, and how strong?</p>
-    </div>
-  )
-}
-
-function LaserDmxShowManagerStage({
-  section,
-  selectedFixtureId,
-  showGrid,
-  showLabels,
-  highlightGrid,
-  runtimePreview,
-  onDropFixture,
-  selectedCanvasMediaId,
-  onPlaceCanvasMedia,
-  onSelectFixture,
-  onFixtureRepositionStart,
-  onFixtureReposition,
-  onFixtureRepositionEnd,
-  onFixtureRepositionCancel,
-  onFixtureContextMenu,
-  endpointTargetingFixtureId,
-  onCommitEndpointTarget,
-}: {
-  section: LaserDmxShowManagerSection | null
-  selectedFixtureId: string | null
-  showGrid: boolean
-  showLabels: boolean
-  highlightGrid: boolean
-  runtimePreview: ReactNode
-  onDropFixture: (event: DragEvent<HTMLDivElement>) => void
-  selectedCanvasMediaId: string | null
-  onPlaceCanvasMedia: (mediaId: string, layer: CanvasShowManagerLayer) => boolean
-  onSelectFixture: (fixtureId: string | null) => void
-  onFixtureRepositionStart: (fixtureId: string) => void
-  onFixtureReposition: (fixtureId: string, cell: LaserDmxShowManagerGridCell) => void
-  onFixtureRepositionEnd: () => void
-  onFixtureRepositionCancel: () => void
-  onFixtureContextMenu: (event: MouseEvent<HTMLButtonElement>, fixtureId: string) => void
-  endpointTargetingFixtureId: string | null
-  onCommitEndpointTarget: (event: MouseEvent<HTMLDivElement>) => void
-}) {
-  const fixtures = section?.fixtures ?? []
-  const collisionOrdinals = new Map<string, number>()
-  const [canvasDragActive, setCanvasDragActive] = useState(false)
-  const [hoveredCanvasLayer, setHoveredCanvasLayer] = useState<CanvasShowManagerLayer | null>(null)
-  const [draggingFixtureId, setDraggingFixtureId] = useState<string | null>(null)
-  const [endpointTargetingHoverCell, setEndpointTargetingHoverCell] = useState<LaserDmxShowManagerGridCell | null>(null)
-  const gridSurfaceRef = useRef<HTMLDivElement>(null)
-  const fixtureDragRef = useRef<{ fixtureId: string; pointerId: number; x: number; y: number } | null>(null)
-  const canvasTargetsVisible = canvasDragActive || selectedCanvasMediaId != null
-  const targetingBeamFixture = endpointTargetingFixtureId
-    ? fixtures.find(fixture => fixture.id === endpointTargetingFixtureId) ?? null
-    : null
-  const targetingBeamTargetX = targetingBeamFixture
-    ? endpointTargetingHoverCell?.x ?? targetingBeamFixture.beam.targetX ?? targetingBeamFixture.x
-    : 0
-  const targetingBeamTargetY = targetingBeamFixture
-    ? endpointTargetingHoverCell?.y ?? targetingBeamFixture.beam.targetY ?? targetingBeamFixture.y
-    : 0
-  const laserDmxGridToPercent = (x: number, y: number) => ({
-    left: ((x + 0.5) / LASER_DMX_SHOW_MANAGER_GRID_SIZE.columns) * 100,
-    top: ((y + 0.5) / LASER_DMX_SHOW_MANAGER_GRID_SIZE.rows) * 100,
-  })
-
-  useEffect(() => {
-    setEndpointTargetingHoverCell(null)
-  }, [endpointTargetingFixtureId])
-
-  return (
-    <div className="sm-laser-stage" aria-label="LaserDMX Part 1 authoring grid">
-      {endpointTargetingFixtureId && (
-        <div className="sm-laser-stage-instruction">Click the grid to set the beam endpoint</div>
-      )}
-      <div
-        ref={gridSurfaceRef}
-        className={`sm-laser-stage-grid-surface${showGrid ? ' is-grid-visible' : ''}${highlightGrid ? ' is-highlighted' : ''}${endpointTargetingFixtureId ? ' is-targeting-endpoint' : ''}`}
-        data-testid="laser-dmx-authoring-grid"
-        onDragEnter={event => {
-          if (Array.from(event.dataTransfer.types).includes('vz/mediaId')) setCanvasDragActive(true)
-        }}
-        onDragOver={event => {
-          const types = Array.from(event.dataTransfer.types)
-          if (!types.includes('application/x-drmvyz-laserdmx-fixture-kind') && !types.includes('vz/mediaId')) return
-          event.preventDefault()
-          event.dataTransfer.dropEffect = 'copy'
-          if (types.includes('vz/mediaId')) setCanvasDragActive(true)
-        }}
-        onDragLeave={event => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-            setCanvasDragActive(false)
-            setHoveredCanvasLayer(null)
-          }
-        }}
-        onDrop={event => {
-          const transferTypes = event.dataTransfer.types ? Array.from(event.dataTransfer.types) : []
-          const hasLaserPayload = transferTypes.includes('application/x-drmvyz-laserdmx-fixture-kind')
-            || Boolean(event.dataTransfer.getData('application/x-drmvyz-laserdmx-fixture-kind'))
-          if (!hasLaserPayload) return
-          onDropFixture(event)
-        }}
-        onMouseMove={event => {
-          if (!endpointTargetingFixtureId) return
-          const bounds = event.currentTarget.getBoundingClientRect()
-          const cell = resolveLaserDmxShowManagerGridCell(event.clientX, event.clientY, bounds)
-          if (!cell) return
-          setEndpointTargetingHoverCell(previous => previous?.x === cell.x && previous.y === cell.y ? previous : cell)
-        }}
-        onMouseLeave={() => {
-          if (endpointTargetingFixtureId) setEndpointTargetingHoverCell(null)
-        }}
-        onClick={event => endpointTargetingFixtureId ? onCommitEndpointTarget(event) : onSelectFixture(null)}
-      >
-        {runtimePreview && (
-          <div className="sm-laser-runtime-preview" aria-hidden="true">
-            {runtimePreview}
-          </div>
-        )}
-        {targetingBeamFixture && (() => {
-          const origin = laserDmxGridToPercent(targetingBeamFixture.x, targetingBeamFixture.y)
-          const target = laserDmxGridToPercent(targetingBeamTargetX, targetingBeamTargetY)
-          return (
-            <svg className="sm-laser-beam-overlay" aria-hidden="true">
-              <line
-                x1={`${origin.left}%`}
-                y1={`${origin.top}%`}
-                x2={`${target.left}%`}
-                y2={`${target.top}%`}
-                stroke={targetingBeamFixture.color}
-              />
-              <circle
-                className="sm-laser-beam-target"
-                cx={`${target.left}%`}
-                cy={`${target.top}%`}
-                r={5}
-                fill={targetingBeamFixture.color}
-                stroke={targetingBeamFixture.color}
-              />
-            </svg>
-          )
-        })()}
-        {canvasTargetsVisible && section && (
-          <div className="sm-canvas-layer-targets" role="group" aria-label="Canvas media layer drop targets">
-            {([3, 2, 1, 0] as const).map(layer => (
-              <button
-                key={layer}
-                type="button"
-                className={hoveredCanvasLayer === layer ? 'is-hovered' : ''}
-                aria-label={`Clear ${section.label}, assign it to Canvas, and place media on Layer ${layer + 1}`}
-                onDragOver={event => {
-                  if (!Array.from(event.dataTransfer.types).includes('vz/mediaId')) return
-                  event.preventDefault()
-                  event.stopPropagation()
-                  setHoveredCanvasLayer(layer)
-                }}
-                onDragLeave={() => setHoveredCanvasLayer(current => current === layer ? null : current)}
-                onDrop={event => {
-                  if (!Array.from(event.dataTransfer.types).includes('vz/mediaId')) return
-                  event.preventDefault()
-                  event.stopPropagation()
-                  const mediaId = event.dataTransfer.getData('vz/mediaId')
-                  if (mediaId) onPlaceCanvasMedia(mediaId, layer)
-                  setCanvasDragActive(false)
-                  setHoveredCanvasLayer(null)
-                }}
-                onClick={event => {
-                  event.stopPropagation()
-                  if (selectedCanvasMediaId) onPlaceCanvasMedia(selectedCanvasMediaId, layer)
-                }}
-              >
-                <span>Layer {layer + 1}</span>
-                <strong>{layer === 3 ? 'TOP / FRONT' : layer === 0 ? 'BOTTOM / BACK' : `STACK ${layer + 1}`}</strong>
-                <small>Replace section with Canvas</small>
-              </button>
-            ))}
-          </div>
-        )}
-        {fixtures.map(fixture => {
-          const collisionKey = `${fixture.x}:${fixture.y}`
-          const collisionOrdinal = collisionOrdinals.get(collisionKey) ?? 0
-          collisionOrdinals.set(collisionKey, collisionOrdinal + 1)
-          const collisionOffset = collisionOrdinal % 4
-          const left = ((fixture.x + 0.5) / LASER_DMX_SHOW_MANAGER_GRID_SIZE.columns) * 100
-          const top = ((fixture.y + 0.5) / LASER_DMX_SHOW_MANAGER_GRID_SIZE.rows) * 100
-          const isSelected = fixture.id === selectedFixtureId
-          const showsOrientation = fixture.kind !== 'laser'
-            && (fixture.kind !== 'movingHead' || fixture.beam.targetMode !== 'fixed')
-          return (
-            <button
-              key={fixture.id}
-              type="button"
-              className={`sm-laser-fixture${isSelected ? ' is-selected' : ''}${draggingFixtureId === fixture.id ? ' is-dragging' : ''}`}
-              style={{
-                left: `${left}%`,
-                top: `${top}%`,
-                marginLeft: collisionOffset * 4,
-                marginTop: collisionOffset * 4,
-              }}
-              aria-pressed={isSelected}
-              aria-label={`${fixture.label} at column ${fixture.x + 1}, row ${fixture.y + 1}`}
-              data-fixture-id={fixture.id}
-              data-grid-x={fixture.x}
-              data-grid-y={fixture.y}
-              onPointerDown={event => {
-                if (endpointTargetingFixtureId || event.button !== 0) return
-                event.preventDefault()
-                event.stopPropagation()
-                fixtureDragRef.current = { fixtureId: fixture.id, pointerId: event.pointerId, x: fixture.x, y: fixture.y }
-                setDraggingFixtureId(fixture.id)
-                onSelectFixture(fixture.id)
-                onFixtureRepositionStart(fixture.id)
-                event.currentTarget.setPointerCapture?.(event.pointerId)
-              }}
-              onPointerMove={event => {
-                const drag = fixtureDragRef.current
-                if (!drag || drag.fixtureId !== fixture.id || drag.pointerId !== event.pointerId) return
-                const bounds = gridSurfaceRef.current?.getBoundingClientRect()
-                if (!bounds) return
-                const cell = resolveLaserDmxShowManagerGridCell(event.clientX, event.clientY, bounds)
-                if (!cell || (cell.x === drag.x && cell.y === drag.y)) return
-                event.preventDefault()
-                event.stopPropagation()
-                drag.x = cell.x
-                drag.y = cell.y
-                onFixtureReposition(fixture.id, cell)
-              }}
-              onPointerUp={event => {
-                const drag = fixtureDragRef.current
-                if (!drag || drag.fixtureId !== fixture.id || drag.pointerId !== event.pointerId) return
-                const bounds = gridSurfaceRef.current?.getBoundingClientRect()
-                const cell = bounds ? resolveLaserDmxShowManagerGridCell(event.clientX, event.clientY, bounds) : null
-                if (cell && (cell.x !== drag.x || cell.y !== drag.y)) onFixtureReposition(fixture.id, cell)
-                event.preventDefault()
-                event.stopPropagation()
-                fixtureDragRef.current = null
-                setDraggingFixtureId(null)
-                onFixtureRepositionEnd()
-              }}
-              onPointerCancel={event => {
-                const drag = fixtureDragRef.current
-                if (!drag || drag.fixtureId !== fixture.id || drag.pointerId !== event.pointerId) return
-                fixtureDragRef.current = null
-                setDraggingFixtureId(null)
-                onFixtureRepositionCancel()
-              }}
-              onLostPointerCapture={event => {
-                const drag = fixtureDragRef.current
-                if (!drag || drag.fixtureId !== fixture.id || drag.pointerId !== event.pointerId) return
-                fixtureDragRef.current = null
-                setDraggingFixtureId(null)
-                onFixtureRepositionCancel()
-              }}
-              onClick={event => {
-                event.stopPropagation()
-                onSelectFixture(fixture.id)
-              }}
-              onContextMenu={event => onFixtureContextMenu(event, fixture.id)}
-            >
-              <span
-                className={`sm-laser-fixture-icon${showsOrientation ? ' is-orientation-aware' : ''}`}
-                style={showsOrientation ? { transform: `rotate(${fixture.rotation}deg)` } : undefined}
-                data-orientation-deg={showsOrientation ? fixture.rotation : undefined}
-                aria-hidden="true"
-              ><FixtureIcon kind={fixture.kind} /></span>
-              {showLabels && <span className="sm-laser-fixture-label">{fixture.label}</span>}
-            </button>
-          )
-        })}
-        {fixtures.length === 0 && (
-          <div className="sm-laser-stage-empty" aria-hidden="true">
-            Drag a lighting component onto the grid
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-function LaserDmxShowManagerTimeline({
-  currentTime,
-  sections,
-  selectedSectionId,
-  durationSec,
-  viewport,
-  viewportRef,
-  beatGrid,
-  effectiveBpm,
-  onSelect,
-  onContextMenu,
-  onRemove,
-  onCommitBoundary,
-}: {
-  currentTime: number
-  sections: ReactTrackSection[]
-  selectedSectionId: string | null
-  durationSec: number
-  viewport: TimelineViewport
-  viewportRef: MutableRefObject<TimelineViewport>
-  beatGrid: BeatMarkerMI[]
-  effectiveBpm: number | null
-  onSelect: (sectionId: string) => void
-  onContextMenu?: (event: MouseEvent<HTMLDivElement>, sectionId: string) => void
-  onRemove?: (sectionId: string) => void
-  onCommitBoundary: (
-    sectionId: string,
-    edge: 'start' | 'end',
-    newTime: number,
-    neighborId: string | null,
-    neighborTime: number | null,
-  ) => void
-}) {
-  const viewportDurationSec = Math.max(0.001, viewport.endSec - viewport.startSec)
-  const playheadPercent = Math.max(0, Math.min(100, ((currentTime - viewport.startSec) / viewportDurationSec) * 100))
-  return (
-    <section className="sm-timeline sm-laser-timeline" aria-label="Show Manager LaserDMX section timeline">
-      <header className="sm-timeline-tabs">
-        <UnderlineTabs tabs={TRACK_MAP_TABS} activeTab="trackMap" onChange={() => undefined} ariaLabel="LaserDMX timeline surfaces" className="rv-lower-workspace-tabs" />
-        <span className="sm-timeline-meta">Linked Track Map · Show-specific</span>
-      </header>
-      <div className="sm-timeline-grid">
-        <TimelineRow label="Beats" className="sm-timeline-row--beats">
-          <ShowManagerBeatGrid beatGrid={beatGrid} durationSec={durationSec} viewport={viewport} />
-        </TimelineRow>
-        <TimelineRow label="Section" className="sm-timeline-row--sections">
-          {sections.length > 0 ? (
-            <SectionTimeline
-              sections={sections}
-              durationSec={durationSec}
-              viewport={viewport}
-              viewportRef={viewportRef}
-              beatGrid={beatGrid}
-              effectiveBpm={effectiveBpm}
-              snapMode={beatGrid.length > 0 ? 'beat' : 'free'}
-              allowSnapBypass={false}
-              selectedId={selectedSectionId}
-              onSelect={onSelect}
-              onContextMenu={onContextMenu}
-              onRemove={onRemove}
-              onCommitBoundary={onCommitBoundary}
-            />
-          ) : (
-            <div className="sm-laser-timeline-empty">No sections</div>
-          )}
-        </TimelineRow>
-        <ShowManagerTimeRow viewport={viewport} divisions={7} />
-        <div className="sm-playhead" style={{ left: `calc(${playheadPercent}% + ${76 * (1 - playheadPercent / 100)}px)` }}>
-          <span>{formatClock(currentTime)}</span>
-        </div>
-      </div>
-    </section>
-  )
-}
-
 function LibrarySection({
   title,
   count,
@@ -4430,7 +2763,6 @@ function ShowManagerTimeline({
   effectiveBpm,
   selectedSectionId,
   onSelectSection,
-  onContextMenu,
   onCommitBoundary,
   statusMessage,
 }: {
@@ -4442,7 +2774,6 @@ function ShowManagerTimeline({
   effectiveBpm?: number | null
   selectedSectionId: string | null
   onSelectSection: (id: string) => void
-  onContextMenu?: (event: MouseEvent<HTMLDivElement>, sectionId: string) => void
   onCommitBoundary: (sectionId: string, edge: 'start' | 'end', newTime: number, neighborId: string | null, neighborTime: number | null) => void
   statusMessage: string
 }) {
@@ -4473,7 +2804,6 @@ function ShowManagerTimeline({
               allowSnapBypass={false}
               selectedId={selectedSectionId}
               onSelect={onSelectSection}
-              onContextMenu={onContextMenu}
               onCommitBoundary={onCommitBoundary}
             />
           ) : (

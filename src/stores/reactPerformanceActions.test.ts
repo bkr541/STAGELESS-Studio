@@ -6,26 +6,26 @@ import {
 
 beforeEach(() => {
   useReactStore.getState().resetReactView()
-  useReactStore.getState().selectReactEngine('laserDmx')
+  useReactStore.getState().selectReactEngine('canvas')
 })
 
 describe('React performance action transient bus', () => {
   it('increments a monotonic sequence and includes target identity and timestamp', () => {
     const before = useReactStore.getState().performanceActionSeq
-    useReactStore.getState().triggerPerformanceAction('laserDmx.whiteHit')
+    useReactStore.getState().triggerPerformanceAction('canvas.bassBloom')
     const first = useReactStore.getState().performanceActionEvent!
-    useReactStore.getState().triggerPerformanceAction('laserDmx.fogBurst')
+    useReactStore.getState().triggerPerformanceAction('canvas.ghostEcho')
     const second = useReactStore.getState().performanceActionEvent!
 
     expect(first.sequence).toBe(before + 1)
     expect(second.sequence).toBe(first.sequence + 1)
-    expect(first.target).toEqual({ engineId: 'laserDmx' })
+    expect(first.target).toMatchObject({ engineId: 'canvas' })
     expect(Number.isFinite(first.triggeredAtMs)).toBe(true)
     expect(useReactStore.getState().performanceActionEvents.map(event => event.sequence)).toEqual([first.sequence, second.sequence])
   })
 
   it('keeps action events, sequence counters, and toggle state out of persistence', () => {
-    useReactStore.getState().triggerPerformanceAction('laserDmx.whiteHit')
+    useReactStore.getState().triggerPerformanceAction('canvas.bassBloom')
     const persisted = reactStorePartialize(useReactStore.getState()) as Record<string, unknown>
     expect(persisted).not.toHaveProperty('performanceActionEvent')
     expect(persisted).not.toHaveProperty('performanceActionEvents')
@@ -41,14 +41,15 @@ describe('React performance action transient bus', () => {
   })
 
   it('cleans transient actions on live engine changes without resetting the counter', () => {
-    useReactStore.getState().triggerPerformanceAction('laserDmx.whiteHit')
+    useReactStore.getState().triggerPerformanceAction('canvas.bassBloom')
     const sequence = useReactStore.getState().performanceActionSeq
-    useReactStore.getState().selectReactEngine('canvas')
+    useReactStore.getState().selectReactEngine('pixGrid')
     expect(useReactStore.getState().performanceActionEvent).toBeNull()
     expect(useReactStore.getState().performanceActionEvents).toEqual([])
     expect(useReactStore.getState().performanceActionToggleStates).toEqual({})
     expect(useReactStore.getState().performanceActionSeq).toBe(sequence)
 
+    useReactStore.getState().selectReactEngine('canvas')
     useReactStore.getState().triggerPerformanceAction('canvas.bassBloom')
     expect(useReactStore.getState().performanceActionEvent?.actionId).toBe('canvas.bassBloom')
     useReactStore.getState().selectReactEngine('oscilloscope')

@@ -174,9 +174,6 @@ describe('Preset Manager view', () => {
     expect(PRESET_MANAGER_PRESETS.find(preset => preset.name === 'Reactor' && preset.activation === 'cinema2')).toMatchObject({
       canIntegrateUserMedia: true,
     })
-    expect(PRESET_MANAGER_PRESETS.find(preset => preset.activation === 'laserDmxBeamMatrix')).toMatchObject({
-      canIntegrateUserMedia: false,
-    })
     expect(PRESET_MANAGER_PRESETS.every(preset => (
       typeof preset.canIntegrateUserMedia === 'boolean'
     ))).toBe(true)
@@ -202,7 +199,7 @@ describe('Preset Manager view', () => {
     expect(card?.querySelector('.pmv-card-main')?.getAttribute('aria-describedby')).toBe(metadata?.id)
     expect(container?.textContent).toContain('Cinema')
     expect(container?.textContent).toContain('CANVAS')
-    expect(container?.textContent).toContain('LaserDMX')
+    expect(container?.textContent).not.toContain('LaserDMX')
     expect(container?.textContent).toContain('PixGrid')
     expect(container?.textContent).toContain('HEADLINER')
     expect(container?.textContent).not.toMatch(/\d+ BPM|Reactivity/)

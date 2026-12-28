@@ -13,12 +13,9 @@ import {
   TextInputRow,
   ToggleRow,
 } from '../ReactControlRows'
-import { ReactFxPanel } from '../ReactFxPanel'
 import { ReactModulationPanel } from '../ReactModulationPanel'
 import { ReactPresetsPanel } from '../ReactPresetsPanel'
-import { ReactPlaceholderCanvas } from '../ReactPlaceholderCanvas'
 import { LaserDmxBeamMatrixPanel } from '../LaserDmxBeamMatrixPanel'
-import { DEFAULT_REACT_PRESETS } from '../ReactTypes'
 import { isSelectableReactEngineId } from '../reactEngineCatalog'
 import { useReactStore } from '../../../../stores/reactStore'
 
@@ -105,17 +102,6 @@ describe('React-view control accessibility', () => {
   })
 })
 
-describe('React right-rail groups', () => {
-  it('renders the two active LaserDMX React Master trims', async () => {
-    useReactStore.setState({ activeReactEngineId: 'laserDmx' })
-
-    await act(async () => root.render(<ReactFxPanel />))
-
-    const labels = [...container.querySelectorAll('.rv-ctrl-label')].map(node => node.textContent?.trim())
-    expect(labels).toEqual(expect.arrayContaining(['Preview Output Trim', 'Preview Glow Trim']))
-  })
-})
-
 describe('LaserDMX Beam Matrix accessibility', () => {
   it('exposes Beam Matrix editing actions without depending on retired fixture rows', async () => {
     await act(async () => root.render(<LaserDmxBeamMatrixPanel />))
@@ -163,30 +149,5 @@ describe('LaserDMX preset library', () => {
 
     await act(async () => root.render(<ReactPresetsPanel />))
 
-  })
-})
-
-describe('React visualization canvas accessibility', () => {
-  it('names the active non-shader visual and includes static fallback text', () => {
-    const preset = DEFAULT_REACT_PRESETS.find(candidate => candidate.engine === 'laserDmx')!
-    const markup = renderToStaticMarkup(
-      <ReactPlaceholderCanvas
-        analyser={null}
-        engine="laserDmx"
-        activePreset={preset}
-        intensity={1}
-        motion={1}
-        glow={0.5}
-        bassReactivity={0.7}
-        isPlaying={false}
-      />,
-    )
-    container.innerHTML = markup
-    const canvas = container.querySelector('canvas') as HTMLCanvasElement
-
-    expect(canvas.getAttribute('role')).toBe('img')
-    expect(canvas.getAttribute('aria-label')).toContain(preset.name)
-    expect(canvas.textContent).toContain('not described frame by frame')
-    expect(canvas.hasAttribute('aria-live')).toBe(false)
   })
 })

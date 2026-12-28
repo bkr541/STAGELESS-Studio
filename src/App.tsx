@@ -12,7 +12,6 @@ import { VyzualzErrorBoundary } from './components/vyzualz/VyzualzErrorBoundary'
 import { ActiveTrackLyricsBridge } from './features/lyrics/ActiveTrackLyricsBridge'
 import { useBrandKitStore } from './features/personalization/brandKitStore'
 import { applyBrandAppAccent, restoreStandardAppAccent } from './features/personalization/appAccentPersonalization'
-import { productionOutputController } from './components/vyzualz/react/output/ProductionOutput'
 import { startPixGridDeckCompilerRuntime } from './components/vyzualz/react/pixGrid/PixGridDeckCompilerRuntime'
 import { useMediaStore } from './stores/mediaStore'
 import { useCinema2TextLibraryStore } from './features/cinema2Text/cinema2TextStore'
@@ -82,19 +81,6 @@ export default function App() {
     applyBrandAppAccent(activeBrandKit)
     return () => restoreStandardAppAccent()
   }, [activeBrandKit])
-
-  useEffect(() => {
-    const handlePageExit = () => productionOutputController.shutdown('Application closing')
-    const heartbeatTimer = window.setInterval(() => productionOutputController.heartbeat(), 500)
-    window.addEventListener('beforeunload', handlePageExit)
-    window.addEventListener('pagehide', handlePageExit)
-    return () => {
-      window.clearInterval(heartbeatTimer)
-      window.removeEventListener('beforeunload', handlePageExit)
-      window.removeEventListener('pagehide', handlePageExit)
-      productionOutputController.shutdown('Application lifecycle disposed')
-    }
-  }, [])
 
   useEffect(() => {
     if (authGate !== 'authenticated') return
@@ -204,7 +190,6 @@ export default function App() {
       if (decision.kind === 'password-recovery') { holdPasswordRecovery(); return }
 
       if (activeUserId !== userId) {
-        productionOutputController.handleAuthChange()
         useMediaStore.getState().clear()
       }
       if (decision.kind === 'activate') {
@@ -220,7 +205,6 @@ export default function App() {
     return () => {
       completeRecoveryRef.current = null
       subscription.unsubscribe()
-      productionOutputController.shutdown('Authentication lifecycle disposed')
     }
   }, [])
 

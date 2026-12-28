@@ -18,7 +18,6 @@ import { useReactStore, buildPresetPatch } from './reactStore'
 import {
   DEFAULT_REACT_PRESETS,
   DEFAULT_PERFORMANCE_PADS,
-  LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID,
 } from '../components/vyzualz/react/ReactTypes'
 import type { ReactEngineId, ReactPreset } from '../components/vyzualz/react/ReactTypes'
 import { REACT_ENGINE_IDS } from '../components/vyzualz/react/reactEngineCatalog'
@@ -93,18 +92,11 @@ describe('selectReactEngine', () => {
     expect(useReactStore.getState().activeReactPresetId).toBeNull()
   })
 
-  it("applying params: intensity from a selectable preset-backed engine's first preset", () => {
-    useReactStore.getState().selectReactEngine('laserDmx')
-    const { reactIntensity, activeReactPresetId, reactPresets } = useReactStore.getState()
-    const preset = activePreset(reactPresets, activeReactPresetId)
-    expect(reactIntensity).toBe(preset?.params.intensity)
-  })
-
   it('invariant: selectable preset-backed engines keep the active preset in the same family', () => {
-    useReactStore.getState().selectReactEngine('laserDmx')
+    useReactStore.getState().selectReactEngine('pixGrid')
     const { activeReactEngineId, activeReactPresetId, reactPresets } = useReactStore.getState()
     const preset = activePreset(reactPresets, activeReactPresetId)
-    expect(activeReactEngineId).toBe('laserDmx')
+    expect(activeReactEngineId).toBe('pixGrid')
     expect(preset?.engine).toBe(activeReactEngineId)
   })
 
@@ -206,18 +198,18 @@ describe('setActivePadId', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('DEFAULT_PERFORMANCE_PADS remapped assignments', () => {
-  it('keeps the LaserDMX assignments, opens Sound Drawing XY presets and clears retired slots', () => {
+  it('opens Sound Drawing XY presets and empties retired slots', () => {
     expect(DEFAULT_PERFORMANCE_PADS.find(p => p.id === 'pad-1')?.destination)
       .toEqual({ schemaVersion: 1, engineId: 'xyScope', presetId: 'osc1' })
 
     expect(DEFAULT_PERFORMANCE_PADS.find(p => p.id === 'pad-2')?.presetId)
-      .toBe(LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID)
+      .toBeNull()
 
     expect(DEFAULT_PERFORMANCE_PADS.find(p => p.id === 'pad-3')?.destination)
       .toEqual({ schemaVersion: 1, engineId: 'xyScope', presetId: 'phase-portal' })
 
     expect(DEFAULT_PERFORMANCE_PADS.find(p => p.id === 'pad-4')?.presetId)
-      .toBe(LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID)
+      .toBeNull()
 
     expect(DEFAULT_PERFORMANCE_PADS.find(p => p.id === 'pad-13')?.presetId).toBeNull()
     expect(DEFAULT_PERFORMANCE_PADS.find(p => p.id === 'pad-18')?.presetId).toBeNull()

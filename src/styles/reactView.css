@@ -5945,135 +5945,9 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
-   React performance layout: input semantics, global output, four destinations,
+   React performance layout: input semantics, four destinations,
    compact lower workspace, and Stage Focus.
 ════════════════════════════════════════════════════════════════════════════ */
-
-.rv-header-output {
-  display: flex;
-  align-items: center;
-  flex: 0 0 auto;
-}
-
-/* ── Persistent global performance controls ───────────────────────────────── */
-.rv-global-output {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
-}
-
-.rv-global-output button {
-  position: relative;
-  width: 34px;
-  min-width: 34px;
-  height: 34px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border-radius: var(--radius-group);
-  font: 800 9px/1 var(--az-font);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease, opacity 140ms ease, transform 140ms ease;
-}
-
-.rv-global-output button:hover:not(:disabled) {
-  transform: translateY(-1px);
-}
-
-.rv-global-output button:disabled {
-  opacity: 0.32;
-  cursor: default;
-  box-shadow: none;
-  transform: none;
-}
-
-.rv-global-output-icon {
-  width: 17px;
-  height: 17px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.85;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 5px currentColor);
-}
-
-.rv-global-output-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.rv-global-output-status {
-  border: 1px solid rgba(74, 199, 219, 0.3);
-  background: rgba(74, 199, 219, 0.055);
-  color: rgba(104, 222, 240, 0.92);
-}
-
-.rv-global-output-status:hover:not(:disabled) {
-  border-color: rgba(103, 247, 255, 0.55);
-  background: rgba(74, 199, 219, 0.11);
-}
-
-.rv-global-output-status.is-armed {
-  border-color: rgba(97, 214, 170, 0.52);
-  background: rgba(97, 214, 170, 0.1);
-  color: rgba(126, 239, 194, 0.98);
-  box-shadow: 0 0 16px rgba(97, 214, 170, 0.11);
-}
-
-.rv-global-output-status.is-dark {
-  border-color: rgba(224, 80, 96, 0.42);
-  background: rgba(192, 49, 74, 0.09);
-  color: rgba(255, 137, 150, 0.94);
-}
-
-.rv-global-output-dot {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 5px;
-  height: 5px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 9px currentColor;
-}
-
-.rv-global-output-reveal {
-  border: 1px solid rgba(74, 199, 219, 0.36);
-  background: rgba(74, 199, 219, 0.045);
-  color: rgba(103, 247, 255, 0.9);
-}
-
-.rv-global-output-reveal:hover:not(:disabled) {
-  border-color: rgba(103, 247, 255, 0.66);
-  background: rgba(74, 199, 219, 0.12);
-  box-shadow: 0 0 14px rgba(74, 199, 219, 0.14);
-}
-
-.rv-global-output-blackout {
-  border: 1px solid rgba(224, 80, 96, 0.62);
-  background: rgba(192, 49, 74, 0.1);
-  color: rgba(255, 119, 134, 0.98);
-  box-shadow: inset 0 0 16px rgba(192, 49, 74, 0.05), 0 0 12px rgba(192, 49, 74, 0.08);
-}
-
-.rv-global-output-blackout:hover:not(:disabled) {
-  border-color: rgba(255, 100, 119, 0.88);
-  background: rgba(192, 49, 74, 0.18);
-  box-shadow: 0 0 17px rgba(192, 49, 74, 0.19);
-}
 
 /* ── Four-destination right rail with contextual sub-surfaces ─────────────── */
 .rv-workspace-panel {
@@ -7596,15 +7470,6 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   .rv-shell > .vz-transport-dock .vz-dock-card {
     transition: none;
   }
-}
-
-@media (max-width: 1180px) {
-  .rv-global-output { gap: 5px; }
-  .rv-global-output button { width: 32px; min-width: 32px; height: 32px; }
-}
-
-@media (max-width: 980px) {
-  .rv-global-output-status { display: none; }
 }
 
 /* ── Styling audit fixes: scroll ownership, controls, and LaserDMX surfaces ── */

@@ -31,7 +31,7 @@ describe('Layout Lab performance pads', () => {
   })
 
   it('selects a pad locally in each size, leaves empty slots disabled, and holds the strike until release', async () => {
-    const [reactor, dropCage] = DEFAULT_PERFORMANCE_PADS
+    const [reactor, , dropCage] = DEFAULT_PERFORMANCE_PADS // pad 2 is an empty slot
     expect(pad('full', reactor!.id).dataset.selected).toBe('true')
     await act(async () => pad('full', dropCage!.id).click())
     expect(pad('full', dropCage!.id).dataset.selected).toBe('true')

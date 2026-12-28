@@ -3,7 +3,7 @@ import type { ReactEngineId } from './ReactTypes'
 
 export type ReactLeftTab = 'workspace' | 'media' | 'layers' | 'pool'
 export type ReactLowerSurface = 'trackMap' | 'performancePads' | 'rekordboxDecks'
-export type ReactWorkspaceTabLabel = 'SETUP' | 'SOURCE' | 'RIG' | 'LAYOUT'
+export type ReactWorkspaceTabLabel = 'SETUP' | 'SOURCE' | 'LAYOUT'
 
 const REACT_LOWER_SURFACE_LABELS: Record<ReactLowerSurface, string> = {
   trackMap: 'Track Map',
@@ -14,8 +14,6 @@ const REACT_LOWER_SURFACE_LABELS: Record<ReactLowerSurface, string> = {
 export interface ReactWorkspaceComposition {
   showPerformancePads: boolean
   showTrackMap: boolean
-  showLaserBeamEditor: boolean
-  showLaserLayersTab: boolean
   leftTabs: ReactLeftTab[]
   /** Tabs shown in the strip but not usable yet (they cannot be opened or restored from preferences). */
   disabledLeftTabs: ReactLeftTab[]
@@ -28,19 +26,15 @@ export interface ReactWorkspaceComposition {
  */
 export function resolveReactWorkspaceComposition(
   engineId: ReactEngineId,
-  laserWorkspaceMode: unknown,
-  beamEditorVisible: boolean,
   cinema2PresetId?: string,
 ): ReactWorkspaceComposition {
   const isCinematic = engineId === 'cinematicPortal'
   const isCinema2 = engineId === 'cinema2'
-  const isLaser = engineId === 'laserDmx'
   const isCanvas = engineId === 'canvas'
   const isCanvasV2 = engineId === 'canvasV2'
   const isPixGrid = engineId === 'pixGrid'
   const isHeadliner = engineId === 'headliner'
   const isXyScope = engineId === 'xyScope'
-  void laserWorkspaceMode
 
   let leftTabs: ReactLeftTab[] = ['workspace']
   let disabledLeftTabs: ReactLeftTab[] = []
@@ -64,9 +58,6 @@ export function resolveReactWorkspaceComposition(
     // cards remain in the right rail. It does not consume generic media.
     leftTabs = ['workspace']
     workspaceTabLabel = 'SOURCE'
-  } else if (isLaser) {
-    leftTabs = ['workspace', 'layers']
-    workspaceTabLabel = 'RIG'
   } else if (isCanvas) {
     leftTabs = ['workspace', 'layers']
     workspaceTabLabel = 'SOURCE'
@@ -89,8 +80,6 @@ export function resolveReactWorkspaceComposition(
     // loaded track's audio-intelligence sections once, whichever engine is active, and feeds them to
     // the Track Map, the active renderer (Headliner included) and the music-intelligence engine.
     showTrackMap: true,
-    showLaserBeamEditor: isLaser && beamEditorVisible,
-    showLaserLayersTab: isLaser,
     leftTabs,
     disabledLeftTabs,
     workspaceTabLabel,

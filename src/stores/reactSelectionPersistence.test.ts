@@ -39,10 +39,10 @@ describe('repairReactEnginePresetSelection', () => {
 
   it('preserves the valid engine and replaces a preset from another engine', () => {
     const wrongPreset = firstFor('cinematicPortal')
-    const expected = firstFor('laserDmx')
-    expect(repairReactEnginePresetSelection(wrongPreset.id, 'laserDmx')).toEqual({
+    const expected = firstFor('pixGrid')
+    expect(repairReactEnginePresetSelection(wrongPreset.id, 'pixGrid')).toEqual({
       activeReactPresetId: expected.id,
-      activeReactEngineId: 'laserDmx',
+      activeReactEngineId: 'pixGrid',
     })
   })
 
@@ -96,8 +96,8 @@ describe('React selection persistence invariant', () => {
       activeReactEngineId: 'laserDmx',
     }, 19)
 
-    expect(result.activeReactEngineId).toBe('laserDmx')
-    expect(result.activeReactPresetId).toBe(firstFor('laserDmx').id)
+    expect(result.activeReactEngineId).toBe('cinema2')
+    expect(result.activeReactPresetId).toBeNull()
   })
 
   it('migrates a version-65 Cinema selection without retaining a legacy preset', () => {
@@ -178,13 +178,20 @@ describe('React selection persistence invariant', () => {
     expect(merged.activeReactPresetId).toBeNull()
   })
 
+  it('sends a saved LaserDMX selection to Cinema', () => {
+    expect(repairReactEnginePresetSelection(firstFor('laserDmx').id, 'laserDmx')).toEqual({
+      activeReactPresetId: null,
+      activeReactEngineId: 'cinema2',
+    })
+  })
+
   it('compatibility engine setter routes through the invariant-preserving selector', () => {
-    useReactStore.getState().setActiveReactEngineId('laserDmx')
+    useReactStore.getState().setActiveReactEngineId('pixGrid')
     const state = useReactStore.getState()
     const preset = state.reactPresets.find(p => p.id === state.activeReactPresetId)
 
-    expect(state.activeReactEngineId).toBe('laserDmx')
-    expect(preset?.engine).toBe('laserDmx')
+    expect(state.activeReactEngineId).toBe('pixGrid')
+    expect(preset?.engine).toBe('pixGrid')
   })
 
   it('compatibility preset setter also synchronizes the engine', () => {

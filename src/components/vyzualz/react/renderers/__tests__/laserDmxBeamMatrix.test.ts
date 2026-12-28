@@ -13,7 +13,6 @@ import {
   LASER_DMX_MATRIX_ROWS,
   LASER_DMX_MATRIX_MAX_BEAMS,
   DEFAULT_BEAM_MOTION,
-  LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID,
 } from '../../ReactTypes'
 
 // ── Snapshot the store factory for isolated per-test state ────────────────────
@@ -22,7 +21,6 @@ import {
 // For actions that require Zustand, we import the store and exercise its actions.
 
 import { useReactStore } from '../../../../../stores/reactStore'
-import { buildPresetPatch } from '../../../../../stores/reactStore'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -61,54 +59,6 @@ describe('persist migration', () => {
     const s = useReactStore.getState()
     expect(s.laserDmxBeamMatrix).toBeDefined()
     expect(s.laserDmxBeamMatrix.groups).toBeDefined()
-  })
-})
-
-// ── Preset application isolation ──────────────────────────────────────────────
-
-describe('preset application preserves the locked Beam Matrix workspace', () => {
-  it('buildPresetPatch coerces LaserDMX presets to the Beam Matrix workspace', () => {
-    const { reactPresets, laserDmxSettings } = useReactStore.getState()
-    const ldxPreset = reactPresets.find(p => p.engine === 'laserDmx')!
-    const patch = buildPresetPatch(ldxPreset, laserDmxSettings)
-    expect(patch.laserDmxWorkspaceMode).toBe('beamMatrix')
-  })
-
-  it('buildPresetPatch does not include laserDmxBeamMatrix', () => {
-    const { reactPresets, laserDmxSettings } = useReactStore.getState()
-    const ldxPreset = reactPresets.find(p => p.engine === 'laserDmx')!
-    const patch = buildPresetPatch(ldxPreset, laserDmxSettings)
-    expect(patch).not.toHaveProperty('laserDmxBeamMatrix')
-  })
-
-  it('selectReactPreset cannot switch LaserDMX out of Beam Matrix', () => {
-    const store = useReactStore.getState()
-    const ldxPreset = store.reactPresets.find(p => p.engine === 'laserDmx')!
-    // Set to beamMatrix first
-    store.setLaserDmxWorkspaceMode('beamMatrix')
-    store.selectReactPreset(ldxPreset.id)
-    expect(useReactStore.getState().laserDmxWorkspaceMode).toBe('beamMatrix')
-  })
-
-  it('maps retired LaserDMX preset IDs to the Beam Matrix launcher', () => {
-    const store = useReactStore.getState()
-    store.setLaserDmxWorkspaceMode('beamMatrix')
-    store.selectReactPreset('preset-laser-dmx-default')
-    const selected = useReactStore.getState()
-    expect(selected.activeReactEngineId).toBe('laserDmx')
-    expect(selected.activeReactPresetId).toBe(LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID)
-    expect(selected.laserDmxWorkspaceMode).toBe('beamMatrix')
-  })
-
-  it('selectReactPreset does not replace beam matrix beams', () => {
-    const store = useReactStore.getState()
-    store.addLaserDmxMatrixBeam()
-    const beforeCount = useReactStore.getState().laserDmxBeamMatrix.beams.length
-    const ldxPreset = store.reactPresets.find(p => p.engine === 'laserDmx')!
-    store.selectReactPreset(ldxPreset.id)
-    expect(useReactStore.getState().laserDmxBeamMatrix.beams.length).toBe(beforeCount)
-    // Clean up
-    useReactStore.getState().resetLaserDmxBeamMatrix()
   })
 })
 

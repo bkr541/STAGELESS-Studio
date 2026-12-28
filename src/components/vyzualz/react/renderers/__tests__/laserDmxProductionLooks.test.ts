@@ -8,8 +8,6 @@ import {
   type ProductionLook,
 } from '../../LaserDmxProductionRig'
 import {
-  DEFAULT_REACT_PRESETS,
-  LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID,
   createDefaultLaserDmxBeamMatrixSettings,
   createDefaultLaserDmxSettings,
   type LaserDmxFixture,
@@ -22,7 +20,7 @@ import {
   interpolateProductionLookSettings,
 } from '../LaserDmxProductionLookEngine'
 import { compileLaserDmxFrame, resetLaserDmxCompilerState } from '../LaserDmxCompiler'
-import { buildPresetPatch, mergeReactStoreState, migrateReactStore, useReactStore } from '../../../../../stores/reactStore'
+import { mergeReactStoreState, migrateReactStore, useReactStore } from '../../../../../stores/reactStore'
 
 const MI = { rhythm: { bpm: 120 } } as MusicIntelligenceFrame
 
@@ -456,18 +454,5 @@ describe('LaserDMX production Looks', () => {
     expect(settings.productionLooks).toHaveLength(1)
     expect(settings.productionLooks?.[0]).toMatchObject({ source: 'migration', name: 'Migrated LaserDMX Look' })
     expect(settings.activeProductionLookId).toBe(settings.productionLooks?.[0].id)
-  })
-
-  it('ignores retired LaserDMX preset settings during Beam Matrix-only selection', () => {
-    const base = DEFAULT_REACT_PRESETS.find(candidate => candidate.id === LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID)!
-    const preset = {
-      ...base,
-      id: 'preset-laser-dmx-default',
-      laserDmxWorkspace: 'retiredFixtureRig' as never,
-      laserDmxSettings: createDefaultLaserDmxSettings(),
-    }
-    const patch = buildPresetPatch(preset)
-    expect(patch.laserDmxWorkspaceMode).toBe('beamMatrix')
-    expect(patch.laserDmxSettings).toBeUndefined()
   })
 })

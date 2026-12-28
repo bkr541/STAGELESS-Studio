@@ -12,7 +12,6 @@ import { useReactStore } from '../../../stores/reactStore'
 import { useVisualStore } from '../../../stores/visualStore'
 import { useMediaStore } from '../../../stores/mediaStore'
 import { ReactPresetsPanel, ReactEnginePanel } from './panels/ReactRightPanels'
-import { ReactPlaceholderCanvas } from './ReactPlaceholderCanvas'
 import { CanvasEngineSurface, CanvasLayersPanel } from './ReactCanvasEngineShell'
 import { PixGridSurface } from './pixGrid/PixGridSurface'
 import {
@@ -41,7 +40,6 @@ import { PixGridLayersPanel } from './pixGrid/PixGridAuthoringPanel'
 import { isReactTransportPaused }  from './reactTransportState'
 import { resolvePositiveDuration } from '../../../features/timeline/timelineViewport'
 import { ReactPerformancePads } from './ReactPerformancePads'
-import { ReactGlobalOutputControls } from './ReactGlobalOutputControls'
 import { OutputCastControl } from './output/OutputCastControl'
 import { PerformanceViewport } from './output/PerformanceViewport'
 import { useStagePanelFit } from './output/useStagePanelFit'
@@ -51,23 +49,14 @@ import {
   ReactOutputWorkspacePanel,
   ReactReactivityWorkspacePanel,
 } from './panels/ReactWorkspacePanels'
-import { LaserDmxBeamMatrixEditorOverlay } from './LaserDmxBeamMatrixEditorOverlay'
-import { LaserDmxShowDirectorCanvas } from './LaserDmxShowDirectorCanvas'
-import { LaserDmxRendererNotice } from './LaserDmxRendererDiagnosticsPanel'
-import { resolveLaserDmxAuthoringOverlayVisibility } from './renderers/laserDmx/LaserDmxRendererBackend'
 import { VyzualzAudioDock } from '../shared/VyzualzAudioDock'
 import { VyzualzHeaderActions } from '../shared/VyzualzHeaderActions'
 import { useSharedDataActivity } from '../../../stores/useSharedDataActivity'
-import {
-  createLaserDmxShowManagerEmptyRuntimeShowDirector,
-  createLaserDmxShowManagerRuntimeSectionPrograms,
-} from '../showManager/LaserDmxShowManagerDomain'
 import { useRgbWaveformStore } from '../../../features/waveform/rgbWaveformStorage'
 import { useStagelessLinkIntegrationEnabled, useShowRekordboxDecks } from '../../../features/stagelessLink/stagelessLinkSettings'
 import { TrackTimelineIcon } from './trackTimeline/TrackTimelineIcon'
 import { resolveTrackTimelineAvailability } from './trackTimeline/trackTimelineAvailability'
 import { RailTabs } from '../layout/RailTabs'
-import { HeaderControlGroup } from '../layout/HeaderControlGroup'
 import { TopEdgeResizeHandle } from '../../shared/TopEdgeResizeHandle/TopEdgeResizeHandle'
 import type { RailTabOption } from '../layout/RailTabs'
 import { ApplicationHeaderControls } from '../layout/ApplicationWorkspaceFrame'
@@ -117,7 +106,6 @@ import {
   type ReactLeftTab,
 } from './reactWorkspaceComposition'
 import { useBrandKitStore } from '../../../features/personalization/brandKitStore'
-import { useActiveBrandOverlay } from '../../../features/personalization/useActiveBrandOverlay'
 import { useReactWorkspacePreferences } from './reactWorkspacePreferences'
 import {
   getReactMediaDisabledReason,
@@ -142,11 +130,6 @@ import {
 const ReactTrackMapStrip = lazy(() =>
   import('./ReactTrackMapStrip').then((module) => ({
     default: module.ReactTrackMapStrip,
-  })),
-)
-const LaserDmxLayersPanel = lazy(() =>
-  import('./LaserDmxLayersPanel').then((module) => ({
-    default: module.LaserDmxLayersPanel,
   })),
 )
 const RekordboxDecksPanel = lazy(() =>
@@ -225,24 +208,10 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
     activeReactEngineId,
     selectedCanvasPresetId,
     selectedCanvasLayerId,
-    laserDmxWorkspaceMode,
     reactIntensity,
     reactMotion,
     reactGlow,
     reactBassReactivity,
-    reactTrailDecay,
-    reactFogDensity,
-    reactParticleDensity,
-    performancePadTransition,
-    performanceActionEvent,
-    performanceActionEvents,
-    performanceActionToggleStates,
-    beamEditorVisible,
-    laserDmxBeamMatrix,
-    laserDmxBeamMatrixAuthoringMode,
-    laserDmxShowDirector,
-    laserDmxShowManagerShows,
-    laserDmxShowManagerActiveShowId,
     pixGridState,
     pixGridDecks,
     pixGridActionCuesByTrackId,
@@ -259,24 +228,10 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
     activeReactEngineId:    s.activeReactEngineId,
     selectedCanvasPresetId: s.selectedCanvasPresetId,
     selectedCanvasLayerId:  s.selectedCanvasLayerId,
-    laserDmxWorkspaceMode:  s.laserDmxWorkspaceMode,
     reactIntensity:         s.reactIntensity,
     reactMotion:            s.reactMotion,
     reactGlow:              s.reactGlow,
     reactBassReactivity:    s.reactBassReactivity,
-    reactTrailDecay:        s.reactTrailDecay,
-    reactFogDensity:        s.reactFogDensity,
-    reactParticleDensity:   s.reactParticleDensity,
-    performancePadTransition: s.performancePadTransition,
-    performanceActionEvent:         s.performanceActionEvent,
-    performanceActionEvents:        s.performanceActionEvents,
-    performanceActionToggleStates:  s.performanceActionToggleStates,
-    beamEditorVisible:              s.laserDmxBeamMatrix.editor.beamEditorVisible,
-    laserDmxBeamMatrix:             s.laserDmxBeamMatrix,
-    laserDmxBeamMatrixAuthoringMode: s.laserDmxBeamMatrixAuthoringMode,
-    laserDmxShowDirector:           s.laserDmxShowDirector,
-    laserDmxShowManagerShows:        s.laserDmxShowManagerShows,
-    laserDmxShowManagerActiveShowId: s.laserDmxShowManagerActiveShowId,
     pixGridState:                    s.pixGridState,
     pixGridDecks:                    s.pixGridDecks,
     pixGridActionCuesByTrackId:       s.pixGridActionCuesByTrackId,
@@ -290,23 +245,6 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
   const bpmSync = useVisualStore((s) => s.bpmSync)
   const activeShaderId = useShaderPanelStore((s) => s.activeShaderId)
   const activeBrandKit = useBrandKitStore((s) => s.activeKit)
-  const activeLaserDmxManagedShow = useMemo(
-    () => laserDmxShowManagerShows.find(show => show.id === laserDmxShowManagerActiveShowId) ?? null,
-    [laserDmxShowManagerActiveShowId, laserDmxShowManagerShows],
-  )
-  const activeLaserDmxSectionRuntimePrograms = useMemo(
-    () => activeLaserDmxManagedShow
-      ? createLaserDmxShowManagerRuntimeSectionPrograms(activeLaserDmxManagedShow)
-      : [],
-    [activeLaserDmxManagedShow],
-  )
-  const activeLaserDmxEmptyRuntimeShowDirector = useMemo(
-    () => activeLaserDmxManagedShow
-      ? createLaserDmxShowManagerEmptyRuntimeShowDirector(activeLaserDmxManagedShow)
-      : null,
-    [activeLaserDmxManagedShow],
-  )
-  const { overlay: activeBrandOverlay } = useActiveBrandOverlay()
 
   const [cinema2Runtime, setCinema2Runtime] = useState<Cinema2Runtime | null>(null)
   const [cinema2RuntimeSnapshot, setCinema2RuntimeSnapshot] = useState<Cinema2RuntimeSnapshot | null>(null)
@@ -317,8 +255,8 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
   })
   const cinema2PresetId = cinema2Workspace.activePresetId ?? cinema2InitialPresetId
   const workspaceComposition = useMemo(
-    () => resolveReactWorkspaceComposition(activeReactEngineId, laserDmxWorkspaceMode, beamEditorVisible, cinema2PresetId),
-    [activeReactEngineId, laserDmxWorkspaceMode, beamEditorVisible, cinema2PresetId],
+    () => resolveReactWorkspaceComposition(activeReactEngineId, cinema2PresetId),
+    [activeReactEngineId, cinema2PresetId],
   )
   const stagelessLinkEnabled = useStagelessLinkIntegrationEnabled()
   const showDecksPreference = useShowRekordboxDecks()
@@ -499,13 +437,11 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
   }, [])
   useEffect(() => {
     retainSharedPerformanceDiagnosticsEngine(
-      activeReactEngineId === 'laserDmx'
-        ? 'laserDmx'
-        : activeReactEngineId === 'canvas'
-          ? 'canvas'
-          : activeReactEngineId === 'pixGrid'
-            ? 'pixGrid'
-            : null,
+      activeReactEngineId === 'canvas'
+        ? 'canvas'
+        : activeReactEngineId === 'pixGrid'
+          ? 'pixGrid'
+          : null,
     )
   }, [activeReactEngineId])
 
@@ -549,10 +485,8 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
       activeReactEngineId,
       activeShaderId,
       selectedCanvasLayerId,
-        laserDmxWorkspaceMode,
-      laserDmxBeamMatrix,
     }),
-    [activeReactEngineId, activeShaderId, selectedCanvasLayerId, laserDmxWorkspaceMode, laserDmxBeamMatrix],
+    [activeReactEngineId, activeShaderId, selectedCanvasLayerId],
   )
 
   const rightTabs: RailTabOption<ReactRightPanel>[] = REACT_RIGHT_BASE_TABS
@@ -633,22 +567,6 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
     if (!trackTimelineAvailability.enabled) setTrackTimelineOpen(false)
   }, [trackTimelineAvailability.enabled])
 
-  const laserDmxAuthoringOverlayVisibility = useMemo(
-    () =>
-      resolveLaserDmxAuthoringOverlayVisibility({
-        showDirectorModeActive:
-          activeReactEngineId === 'laserDmx' && laserDmxBeamMatrixAuthoringMode === 'showDirector',
-      beamMatrixEditorRequested: workspaceComposition.showLaserBeamEditor,
-      presentationMode: laserDmxShowDirector.settings.presentationMode,
-    }),
-    [
-      activeReactEngineId,
-      laserDmxBeamMatrixAuthoringMode,
-      laserDmxShowDirector.settings.presentationMode,
-      workspaceComposition.showLaserBeamEditor,
-    ],
-  )
-  const showDirectorStageEditorVisible = laserDmxAuthoringOverlayVisibility.showDirectorStageEditor
   const cinema2FrameTimeMs = activeReactEngineId === 'cinema2'
     ? cinema2RuntimeSnapshot?.performance?.cpuFrameTimeAverageMs ?? null
     : null
@@ -660,13 +578,8 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
 
   return (
     <div className="rv-shell rv-shell--floating" data-help-engine={activeReactEngineId} data-stage-focus={stageFocus ? 'true' : undefined}>
-      {activeReactEngineId === 'laserDmx' && <LaserDmxRendererNotice />}
       {!backgrounded && <ApplicationHeaderControls>
         <div className="vz-header" data-react-header-controls>
-          <HeaderControlGroup label="React controls">
-            <ReactGlobalOutputControls />
-          </HeaderControlGroup>
-
           <span className="az-spacer" />
           <VyzualzHeaderActions
             page="react"
@@ -766,9 +679,7 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
                       getDisabledReason={getMediaDisabledReason}
                     />
                   )}
-                  {leftTab === 'layers' && (activeReactEngineId === 'cinema2' ? <Cinema2LayersPanel runtime={cinema2Runtime} /> : activeReactEngineId === 'canvas' ? <CanvasLayersPanel /> : activeReactEngineId === 'canvasV2' ? <CanvasV2LayersPanel /> : activeReactEngineId === 'pixGrid' ? <PixGridLayersPanel /> : workspaceComposition.showLaserLayersTab ? (
-                    <Suspense fallback={<LazyWorkspaceFallback label="LaserDMX layers" />}><LaserDmxLayersPanel /></Suspense>
-                  ) : null)}
+                  {leftTab === 'layers' && (activeReactEngineId === 'cinema2' ? <Cinema2LayersPanel runtime={cinema2Runtime} /> : activeReactEngineId === 'canvas' ? <CanvasLayersPanel /> : activeReactEngineId === 'canvasV2' ? <CanvasV2LayersPanel /> : activeReactEngineId === 'pixGrid' ? <PixGridLayersPanel /> : null)}
                   {leftTab === 'pool' && activeReactEngineId === 'cinema2' && <Cinema2TextLibraryPanel runtime={cinema2Runtime} mode="pool" />}
                 </div>
               </div>
@@ -874,38 +785,6 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
                   durationSec: audioDurationSec,
                 }}
               />
-            ) : activeReactEngineId === 'laserDmx' ? (
-              <ReactPlaceholderCanvas
-                key={`react-live-${activeReactEngineId}`}
-                analyser={analyser}
-                engine={activeReactEngineId}
-                activePreset={renderPreset}
-                intensity={reactIntensity}
-                motion={reactMotion}
-                glow={reactGlow}
-                bassReactivity={reactBassReactivity}
-                trailDecay={reactTrailDecay}
-                fogDensity={reactFogDensity}
-                particleDensity={reactParticleDensity}
-                performancePadTransition={performancePadTransition}
-                performanceActionEvent={performanceActionEvent}
-                performanceActionEvents={performanceActionEvents}
-                performanceActionToggleStates={performanceActionToggleStates}
-                isPlaying={engine.isPlaying}
-                analysisActive={engine.analysisActive}
-                isPaused={transportPaused}
-                trackSections={resolvedTrackSections}
-                trackAnalysis={effectiveTrackAnalysis}
-                getAudioTime={engine.getCurrentTime}
-                effectiveBpm={engine.currentEffectiveBpm}
-                onCanvasReady={setOutputCanvas}
-                onLiveFps={setLiveFps}
-                brandOverlay={activeBrandOverlay}
-                durationSec={audioDurationSec}
-                activeAudioTrackId={engine.currentAudioTrackId}
-                laserDmxSectionRuntimePrograms={activeReactEngineId === 'laserDmx' ? activeLaserDmxSectionRuntimePrograms : undefined}
-                laserDmxEmptyRuntimeShowDirector={activeReactEngineId === 'laserDmx' ? activeLaserDmxEmptyRuntimeShowDirector : null}
-              />
             ) : null}
             <StageTransitionLayer
               sourceCanvas={outputCanvas}
@@ -918,18 +797,6 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
               <PixGridEditorOverlay liveCanvas={pixGridOutputCanvas} />
             )}
             </PerformanceViewport>
-            {!backgrounded && showDirectorStageEditorVisible && (
-              <div className="rv-show-director-stage-overlay" aria-label="Show Director center visualizer editor">
-                <LaserDmxShowDirectorCanvas
-                  fixtures={laserDmxShowDirector.fixtures}
-                  selectedFixtureId={laserDmxShowDirector.selectedFixtureId}
-                  selectedFixtureIds={laserDmxShowDirector.selectedFixtureIds}
-                  settings={laserDmxShowDirector.settings}
-                  variant="stage"
-                />
-              </div>
-            )}
-            {!backgrounded && laserDmxAuthoringOverlayVisibility.showBeamMatrixEditor && <LaserDmxBeamMatrixEditorOverlay />}
             {!backgrounded && ReviewNotesScene && (
               <Suspense fallback={null}>
                 <ReviewNotesScene engine={activeReactEngineId} presetId={reviewNotesPresetId} presetName={activeEnginePresetName ?? reviewNotesPresetId ?? ''} getContext={getReviewNotesContext} />

@@ -124,16 +124,6 @@ describe('Brand Kit Settings states and accessibility', () => {
     await act(async () => switches[0].click())
     expect(updateKit).toHaveBeenCalledWith(kit.id, { autoApply: false })
 
-    await clickTab('Engines')
-    expect(container.querySelector('.bk-engine-list .dv-underline-dropdown')).toBeTruthy()
-    // The engine is a parent group like every other: icon in its header, and each setting is a labelled row.
-    expect(container.querySelector('.bk-engine-list > .drc-group[data-drc-depth="0"] > .drc-header .drc-header-icon')).not.toBeNull()
-    const triggerSwitch = [...container.querySelectorAll<HTMLElement>('button[role="switch"]')]
-      .find(button => document.getElementById(button.getAttribute('aria-labelledby')!)?.textContent === 'Color by Trigger')
-    expect(triggerSwitch?.getAttribute('aria-checked')).toBe('true')
-    expect([...container.querySelectorAll('.bk-trigger-color')].map(value => value.textContent)).toEqual(['Primary', 'Secondary', 'Accent', 'Highlight'])
-    await act(async () => triggerSwitch!.click())
-    expect(updateKit).toHaveBeenCalledWith(kit.id, expect.objectContaining({ engineRules: expect.objectContaining({ laserDmx: expect.objectContaining({ preserveTriggerSemantics: false }) }) }))
     await clickTab('Assets')
     const displayAssetLabel = [...container.querySelectorAll('label')].find(label => label.textContent === 'Display Asset') as HTMLLabelElement
     expect(displayAssetLabel.control?.id).toBe('bk-display-asset')
@@ -143,79 +133,15 @@ describe('Brand Kit Settings states and accessibility', () => {
     expect(container.querySelector('.bk-diagnostics-panel')?.textContent).toContain('Effective mode')
   })
 
-  it('lists every kit, edits the selected one without activating it, and activates only on request', async () => {
-    const kits = Array.from({ length: 10 }, (_, index) => ({ ...makeKit(), id: `kit-${index}`, name: `Brand ${index + 1}` }))
-    const updateKit = vi.fn(async (id: string, patch: Partial<BrandKit>) => ({ ...kits.find(kit => kit.id === id)!, ...patch }))
-    const activateKit = vi.fn(async () => true)
-    useBrandKitStore.setState({
-      currentUserId: 'user-a', kits, activeKit: kits[0], activeAssets: [], assetsByKitId: {},
-      loading: false, syncing: false, error: null, updateKit, activateKit, loadAssetsForKit: vi.fn(async () => []),
-      kitSync: { 'kit-9': { status: 'error', lastSyncedAt: null, error: 'Offline' } },
-    })
-    await render(<BrandKitSettingsPanel />)
-    const cards = [...container.querySelectorAll<HTMLButtonElement>('.bk-kit-nav')]
-    expect(cards).toHaveLength(10)
-    // The active kit is marked by a single dot after its name; the rest are plain nav items.
-    expect(cards[0].querySelector('[aria-label="Active kit"]')).not.toBeNull()
-    expect(container.querySelectorAll('[aria-label="Active kit"]')).toHaveLength(1)
-    expect(cards[9].title).toContain('Sync failed')
-
-    await act(async () => cards[9].click())
-    expect(cards[9].getAttribute('aria-current')).toBe('true')
-    expect(container.querySelector('#bk-detail-heading')?.textContent).toBe('Brand 10')
-    expect(container.querySelector('.bk-preview')?.textContent).toContain('not active in your performance')
-    expect(container.querySelector('.bk-detail .bk-sync-status')?.textContent).toContain('Offline')
-
-    await clickTab('Palette')
-    const reset = container.querySelector<HTMLButtonElement>('[aria-label="Reset Primary color"]')!
-    await act(async () => reset.click())
-    expect(updateKit).toHaveBeenCalledWith('kit-9', { palette: { ...BRAND, primary: expect.any(String) } })
-    expect(activateKit).not.toHaveBeenCalled()
-
-    await chooseMenuItem('Brand 10', 'Rename')
-    const rename = container.querySelector<HTMLInputElement>('#bk-kit-name')!
-    expect(rename.value).toBe('Brand 10')
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(rename, 'Renamed')
-      rename.dispatchEvent(new Event('input', { bubbles: true }))
-    })
-    await act(async () => rename.form!.requestSubmit())
-    expect(updateKit).toHaveBeenCalledWith('kit-9', { name: 'Renamed' })
-    expect(activateKit).not.toHaveBeenCalled()
-
-    await chooseMenuItem('Brand 10', 'Set as Active')
-    expect(activateKit).toHaveBeenCalledWith('kit-9')
-  })
-
-  it('puts Delete, Rename, Duplicate and Export in the overflow menu and confirms deletion', async () => {
-    const kit = makeKit()
-    const duplicateKit = vi.fn(async () => ({ ...kit, id: 'kit-copy', name: 'DVYDRM Brand Kit copy' }))
-    const deleteKit = vi.fn(async () => true)
-    useBrandKitStore.setState({ currentUserId: 'user-a', kits: [kit], activeKit: kit, assetsByKitId: { [kit.id]: [] }, loading: false, syncing: false, duplicateKit, deleteKit, loadAssetsForKit: vi.fn(async () => []) })
-    await render(<BrandKitSettingsPanel />)
-    await openMenu(kit.name)
-    const labels = [...document.body.querySelectorAll('[role="menuitem"]')].map(item => item.textContent)
-    expect(labels).toEqual(expect.arrayContaining(['Rename', 'Duplicate', 'Export', 'Delete']))
-    expect(labels).not.toContain('Set as Active')
-    await act(async () => ([...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(item => item.textContent === 'Duplicate')!).click())
-    expect(duplicateKit).toHaveBeenCalledWith(kit.id)
-
-    await chooseMenuItem(kit.name, 'Delete')
-    expect(deleteKit).not.toHaveBeenCalled()
-    const confirm = container.querySelector<HTMLButtonElement>('.bk-delete-confirm .dv-icon-chip--danger')!
-    await act(async () => confirm.click())
-    expect(deleteKit).toHaveBeenCalledWith(kit.id)
-  })
-
   it('uses tabs for the kit sections with nested asset disclosures', async () => {
     const kit = makeKit()
     useBrandKitStore.setState({ currentUserId: 'user-a', kits: [kit], activeKit: kit, assetsByKitId: { [kit.id]: [] }, loading: false, syncing: false, loadAssetsForKit: vi.fn(async () => []) })
     await render(<BrandKitSettingsPanel />)
-    expect([...container.querySelectorAll('[role="tab"]')].map(tab => tab.textContent)).toEqual(['Overview', 'Assets', 'Palette', 'Engines'])
-    expect([...container.querySelectorAll('.bk-tab-panel > .bk-overview-group .drc-header')].map(header => header.textContent)).toEqual(['Personalization', 'Brand Assets', 'Engine Configuration'])
+    expect([...container.querySelectorAll('[role="tab"]')].map(tab => tab.textContent)).toEqual(['Overview', 'Assets', 'Palette'])
+    expect([...container.querySelectorAll('.bk-tab-panel > .bk-overview-group .drc-header')].map(header => header.textContent)).toEqual(['Personalization', 'Brand Assets'])
     // Parent groups, like the Inspector's: depth 0 with a header icon.
-    expect([...container.querySelectorAll('.bk-tab-panel > .bk-overview-group')].map(group => group.getAttribute('data-drc-depth'))).toEqual(['0', '0', '0'])
-    expect(container.querySelectorAll('.bk-tab-panel > .bk-overview-group > .drc-header .drc-header-icon')).toHaveLength(3)
+    expect([...container.querySelectorAll('.bk-tab-panel > .bk-overview-group')].map(group => group.getAttribute('data-drc-depth'))).toEqual(['0', '0'])
+    expect(container.querySelectorAll('.bk-tab-panel > .bk-overview-group > .drc-header .drc-header-icon')).toHaveLength(2)
     expect(container.querySelector('.bk-assets-editor')).toBeNull()
     await clickTab('Assets')
     const editor = container.querySelector('.bk-assets-editor')!

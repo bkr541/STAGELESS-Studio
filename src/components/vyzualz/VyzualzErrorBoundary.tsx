@@ -1,5 +1,4 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
-import { productionOutputController } from './react/output/ProductionOutput'
 import { createLogger } from '../../lib/logger'
 import { isChunkLoadError } from '../../lib/chunkLoadError'
 
@@ -28,7 +27,6 @@ export class VyzualzErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    productionOutputController.handleRendererCrash(this.props.section)
     log.error(`${this.props.section ?? 'VyzualzView'} crashed: ${error.message}`, {
       section: this.props.section ?? 'VyzualzView',
       stack: error.stack,

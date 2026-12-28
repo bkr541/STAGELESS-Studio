@@ -54,8 +54,7 @@
 .vz-header-group > *:last-child { border-radius: 0 7px 7px 0; }
 .vz-header-group > *:only-child { border-radius: var(--radius-group); }
 
-/* Nested wrappers (output controls, show actions, stage tools) just pass the height through. */
-.vz-header-group .rv-global-output,
+/* Nested wrappers (show actions, stage tools) just pass the height through. */
 .vz-header-group .sm-header-show-actions,
 .vz-header-group .sm-stage-tools {
   display: flex;
@@ -127,8 +126,7 @@
 
 /* Toggles (role="switch" / aria-pressed): the same key, but "on" is shown by an indicator light rather than a bar.
    The light's space is always reserved so the deck never changes width when a toggle flips. */
-.vz-header-light,
-.vz-header-group .rv-global-output-dot {
+.vz-header-light {
   display: inline-block;
   flex: 0 0 8px;
   width: 8px;
@@ -142,8 +140,7 @@
   transition: opacity 140ms ease, transform 140ms ease;
 }
 
-.vz-header-group button[aria-checked='true'] .vz-header-light,
-.vz-header-group button[aria-pressed='true'] .rv-global-output-dot {
+.vz-header-group button[aria-checked='true'] .vz-header-light {
   opacity: 1;
   transform: scale(1);
 }
@@ -179,8 +176,6 @@
 .vz-header-group .vz-header-icon-key:focus-visible { outline: 2px solid rgba(103, 247, 255, 0.6); outline-offset: -2px; }
 .vz-header-glyph-mark { fill: currentColor; stroke: none; }
 
-.vz-header-group .rv-global-output button { position: relative; width: 38px; padding: 0; gap: 0; }
-.vz-header-group .rv-global-output-dot { position: absolute; top: 3px; right: 1px; }
 .vz-header-group button:focus-visible { outline: 1px solid var(--az-cyan, #4ac7db); outline-offset: -2px; }
 
 .vz-header-group .sm-header-icon-button,
@@ -188,14 +183,14 @@
 
 /* One toolbar style for every workspace header, taken from the Lyric Manager's: a 32px row of 28px borderless
    keys, 2px apart, with a 12px glyph in muted ink that lifts on hover and tints cyan when pressed. The doubled
-   class outranks each workspace's own boxed button rules (output controls, Show Manager file and stage keys). */
+   class outranks each workspace's own boxed button rules (Show Manager file and stage keys). */
 .vz-header-group.vz-header-group,
-.vz-header-group.vz-header-group :is(.rv-global-output, .sm-header-show-actions, .sm-stage-tools, .rv-header-output) {
+.vz-header-group.vz-header-group :is(.sm-header-show-actions, .sm-stage-tools) {
   gap: 2px;
 }
 .vz-header-group.vz-header-group { height: 32px; }
 
-.vz-header-group.vz-header-group :is(button.vz-header-icon-key, .sm-header-icon-button, .sm-stage-tools button, .rv-global-output button):not(.drm-help-info-trigger):not(.dv-icon-morph-toggle) {
+.vz-header-group.vz-header-group :is(button.vz-header-icon-key, .sm-header-icon-button, .sm-stage-tools button):not(.drm-help-info-trigger):not(.dv-icon-morph-toggle) {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -214,18 +209,18 @@
   color: #b8c5ca;
   transition: background 120ms ease, color 120ms ease;
 }
-.vz-header-group.vz-header-group :is(button.vz-header-icon-key, .sm-header-icon-button, .sm-stage-tools button, .rv-global-output button):not(.drm-help-info-trigger):not(.dv-icon-morph-toggle):hover:not(:disabled),
+.vz-header-group.vz-header-group :is(button.vz-header-icon-key, .sm-header-icon-button, .sm-stage-tools button):not(.drm-help-info-trigger):not(.dv-icon-morph-toggle):hover:not(:disabled),
 .vz-header-group.vz-header-group .sm-header-icon-button:focus-visible {
   background: rgba(196, 207, 211, 0.1);
   color: #edf5f7;
   box-shadow: none;
   transform: none;
 }
-.vz-header-group.vz-header-group :is(button.vz-header-icon-key, .sm-header-icon-button, .sm-stage-tools button, .rv-global-output button):not(.drm-help-info-trigger):not(.dv-icon-morph-toggle):is([aria-pressed='true'], .sm-header-icon-button--primary) {
+.vz-header-group.vz-header-group :is(button.vz-header-icon-key, .sm-header-icon-button, .sm-stage-tools button):not(.drm-help-info-trigger):not(.dv-icon-morph-toggle):is([aria-pressed='true'], .sm-header-icon-button--primary) {
   background: rgba(74, 199, 219, 0.13);
   color: #79deed;
 }
-.vz-header-group.vz-header-group :is(button.vz-header-icon-key, .sm-header-icon-button, .sm-stage-tools button, .rv-global-output button):not(.drm-help-info-trigger):not(.dv-icon-morph-toggle):disabled {
+.vz-header-group.vz-header-group :is(button.vz-header-icon-key, .sm-header-icon-button, .sm-stage-tools button):not(.drm-help-info-trigger):not(.dv-icon-morph-toggle):disabled {
   opacity: 0.32;
   box-shadow: none;
 }
@@ -233,14 +228,13 @@
   background: rgba(248, 113, 113, 0.12);
   color: #f87171;
 }
-.vz-header-group.vz-header-group :is(button.vz-header-icon-key, .sm-header-icon-button, .sm-stage-tools button, .rv-global-output button):not(.drm-help-info-trigger):not(.dv-icon-morph-toggle) svg {
+.vz-header-group.vz-header-group :is(button.vz-header-icon-key, .sm-header-icon-button, .sm-stage-tools button):not(.drm-help-info-trigger):not(.dv-icon-morph-toggle) svg {
   width: 12px;
   height: 12px;
   filter: none;
 }
 
 /* React's output keys use the same ink, glyph weight and states as every other header key (armed = the pressed look). */
-.vz-header-group.vz-header-group .rv-global-output-dot { top: 4px; right: 3px; }
 
 /* Brand cluster: logo, page name and a divider before the page's controls. */
 .vz-header-brand {

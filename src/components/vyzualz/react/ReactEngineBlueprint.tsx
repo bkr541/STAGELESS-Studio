@@ -105,19 +105,6 @@ export function ReactEngineBlueprint({ engineId }: { engineId: ReactEngineId }) 
           <path d="M13 24 13 18 24 14M108 14 118 21 118 27M18 113 28 120 38 117M108 113 119 109 119 103" opacity=".45" />
           <path d="M19 130 54 142 123 119M54 138V146" opacity=".2" />
         </>}
-        {engineId === 'laserDmx' && <>
-          {/* A measured light frustum projected from a gimballed optical assembly. */}
-          <path d="M8 10 132 10 114 38 26 38Z" fill="currentColor" fillOpacity=".045" />
-          <path d="M8 10 70 100 132 10M26 38 70 100 114 38M39 10 70 100 101 10M70 10V100" opacity=".7" />
-          <path d="M19 26H121M35 52H105M48 72H92" opacity=".25" />
-          <path d="M8 10 8 2M132 10V2M3 5H137M70 2V18" strokeDasharray="3 3" opacity=".35" />
-          <ellipse cx="70" cy="99" rx="20" ry="9" fill="currentColor" fillOpacity=".08" />
-          <ellipse cx="70" cy="99" rx="12" ry="5" />
-          <path d="M50 99V111C50 123 90 123 90 111V99M58 106V115M82 106V115" opacity=".7" />
-          <path d="M40 94V120L70 137 100 120V94M40 94 47 90M100 94 93 90M40 120 70 104 100 120" opacity=".55" />
-          <path d="M70 137V148M44 145 70 131 96 145 70 159Z" opacity=".3" />
-          <path d="M18 50 18 110M14 55H22M14 105H22M118 50V110M114 55H122M114 105H122" opacity=".2" />
-        </>}
         {engineId === 'pixGrid' && <>
           {/* An isometric addressable lattice with individual pixels lifted out. */}
           <path d="M70 12 138 50 70 88 2 50Z" fill="currentColor" fillOpacity=".035" />

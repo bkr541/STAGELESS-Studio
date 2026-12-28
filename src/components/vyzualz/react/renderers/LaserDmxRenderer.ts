@@ -29,7 +29,6 @@ import {
   type LaserDmxRendererResetReason,
 } from './LaserDmxRendererLifecycle'
 import { createShowDirectorRuntime, evaluateShowDirector, resetShowDirectorRuntime, type ShowDirectorRuntime } from './LaserDmxShowDirector'
-import { productionOutputController } from '../output/ProductionOutput'
 import { applyLaserDmxPerformanceActions } from './LaserDmxPerformanceActionEngine'
 import {
   createLaserDmxSceneFrame,
@@ -504,9 +503,6 @@ function resetLaserDmxRuntimeState(
       clearLaserDmxShowDirectorPerformanceRuntimeStatus()
     }
   }
-  if (reason === 'contextLost' && affectProductionOutput) {
-    productionOutputController.handleRendererCrash('LaserDMX canvas context lost')
-  }
 }
 
 /**
@@ -526,9 +522,6 @@ export function clearLaserDmxVisualState(
   ctx.clearRect(0, 0, W, H)
   ctx.restore()
   getLaserDmxRendererLifecycle(ctx, reason => resetLaserDmxRuntimeState(reason, ctx, options.affectProductionOutput !== false)).pause()
-  if (options.affectProductionOutput !== false) {
-    productionOutputController.transportStopped('LaserDMX rendering stopped')
-  }
   resetLaserDmxRuntimeState(undefined, ctx, options.affectProductionOutput !== false)
   if (options.affectProductionOutput !== false) clearLaserDmxRendererDiagnostics()
 }
@@ -551,7 +544,6 @@ export function pauseLaserDmxRenderer(
   pausedAudioTimeByContext.set(ctx, canonicalAudioTime)
   getLaserDmxRendererLifecycle(ctx, reason => resetLaserDmxRuntimeState(reason, ctx, options.affectProductionOutput !== false)).pause()
   if (options.affectProductionOutput !== false) {
-    productionOutputController.transportStopped('LaserDMX playback paused')
     clearLaserDmxRendererDiagnostics()
   }
 }
@@ -572,9 +564,6 @@ export function disposeLaserDmxRenderer(
   ctx: CanvasRenderingContext2D,
   options: LaserDmxRendererBoundaryOptions = {},
 ): void {
-  if (options.affectProductionOutput !== false) {
-    productionOutputController.transportStopped('LaserDMX renderer disposed')
-  }
   disposeLaserDmxRendererLifecycle(ctx)
   resetLaserDmxRuntimeState(undefined, ctx, options.affectProductionOutput !== false)
   disposeLaserDmxWebGLRuntime(ctx)
@@ -800,10 +789,6 @@ export function renderLaserDmx(
   if (director.timingDiscontinuity) resetLaserDmxTransientRuntimeState()
   const finalBeamMatrix = enforceLaserDmxFinalBlackoutAuthority(renderBeamMatrix, director.beamMatrix)
   const personalization = resolveLaserDmxPersonalization(useBrandKitStore.getState().activeKit, preset.id)
-
-  if (affectProductionOutput) {
-    productionOutputController.transportStopped('Beam Matrix has no patched production output frame')
-  }
 
   // Compile once before backend selection. The compiler owns authored global
   // routes, gates, strobes, per-beam values, and safety, so WebGL and Canvas2D

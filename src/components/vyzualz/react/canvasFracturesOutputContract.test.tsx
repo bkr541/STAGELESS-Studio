@@ -20,10 +20,6 @@ vi.mock('./ReactRecordingPanel', () => ({
   ReactRecordingPanel: ({ canvas }: { canvas: HTMLCanvasElement | null }) => <div aria-label="standard recording controls"><button disabled={!canvas}>Start Recording</button></div>,
 }))
 
-vi.mock('./output/ProductionOutputPanel', () => ({
-  ProductionOutputPanel: () => <div>Production output controls</div>,
-}))
-
 const recorder: Recorder = {
   recorderState: 'idle',
   recordingMode: null,

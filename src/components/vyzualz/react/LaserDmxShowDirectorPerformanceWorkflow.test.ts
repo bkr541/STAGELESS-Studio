@@ -216,15 +216,6 @@ describe('Show Director performance UI architecture', () => {
   const rendererSource = readFileSync(new URL('./renderers/LaserDmxRenderer.ts', import.meta.url), 'utf8')
   const thumbnailSource = readFileSync(new URL('./LaserDmxPresetThumbnail.tsx', import.meta.url), 'utf8')
 
-  it('keeps Performance Shows, Rig Layouts, and Matrix looks in flat card grids with no headings, reusing canonical preset cards', () => {
-    expect(presetsSource).toContain('ShowDirectorPerformanceCards')
-    expect(presetsSource).toContain('ShowDirectorRigLayoutCards')
-    expect(presetsSource).toContain('BeamMatrixRuntimePresets')
-    expect(presetsSource).not.toContain('Collapsible')
-    expect(presetsSource).toContain('<ReactPresetCard')
-    expect(presetsSource).not.toContain('function PerformancePresetCard')
-  })
-
   it('reuses canonical control rows and exposes missing-analysis fallback status', () => {
     expect(controlsSource).toContain('ToggleRow')
     expect(controlsSource).toContain('SliderRow')

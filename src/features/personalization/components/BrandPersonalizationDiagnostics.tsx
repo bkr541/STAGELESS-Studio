@@ -4,7 +4,6 @@ import { useShallow } from 'zustand/react/shallow'
 import { useBrandKitStore } from '../brandKitStore'
 import { useReactStore } from '../../../stores/reactStore'
 import { getBrandAssetCacheSnapshot, subscribeBrandAssetRuntime } from '../brandAssetRuntime'
-import { resolveLaserDmxPersonalization } from '../laserDmxPersonalization'
 
 function paletteFingerprint(values: readonly string[]): string {
   let hash = 2166136261
@@ -31,13 +30,12 @@ export function BrandPersonalizationDiagnostics({ defaultOpen = false }: { defau
   const userCache = cache.filter(entry => entry.userId === currentUserId)
   const overlay = activeAssets.find(asset => asset.presentation?.enabled) ?? null
   const overlayCache = overlay ? userCache.find(entry => entry.mediaItemId === overlay.mediaItemId) ?? null : null
-  const laser = resolveLaserDmxPersonalization(activeKit, activePresetId)
   const presetRule = activeKit && activePresetId ? activeKit.presetRules[activePresetId] : undefined
   const engineRule = activeKit?.engineRules[activeEngineId]
   const engineSupported = true
   const effectiveMode = !activeKit || activeKit.autoApply === false || !engineSupported || presetRule?.enabled === false
     ? 'original'
-    : (activeEngineId === 'laserDmx' ? laser?.mode ?? 'original' : presetRule?.mode ?? engineRule?.mode ?? 'hybrid')
+    : presetRule?.mode ?? engineRule?.mode ?? 'hybrid'
   const effectiveStrength = effectiveMode === 'original'
     ? 0
     : Math.max(0, Math.min(1, presetRule?.strength ?? engineRule?.strength ?? activeKit?.defaultStrength ?? 0))
@@ -50,7 +48,6 @@ export function BrandPersonalizationDiagnostics({ defaultOpen = false }: { defau
         <div><dt>Current engine</dt><dd>{activeEngineId}</dd></div>
         <div><dt>Effective mode</dt><dd>{effectiveMode}</dd></div>
         <div><dt>Effective strength</dt><dd>{Math.round(effectiveStrength * 100)}%</dd></div>
-        <div><dt>LaserDMX mode</dt><dd>{laser ? `${laser.mode} · ${Math.round(laser.strength * 100)}%` : 'Original'}</dd></div>
         <div><dt>Overlay asset</dt><dd>{overlay?.media?.name ?? (overlay ? overlay.mediaItemId : 'Disabled')}</dd></div>
         <div><dt>Asset load</dt><dd>{overlayCache?.status ?? 'idle'}{overlayCache?.source ? ` · ${overlayCache.source}` : ''}</dd></div>
         <div><dt>Cache</dt><dd>{userCache.length} account-scoped entr{userCache.length === 1 ? 'y' : 'ies'}</dd></div>

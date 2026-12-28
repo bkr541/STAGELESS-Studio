@@ -41,7 +41,7 @@ export function ReactResetActionsControls({
       {confirmProjectClear ? (
         <ConfirmDialog
           title="Clear authored React project content?"
-          message="Permanently clear manual track sections, suppressed automatic sections, scene automation cues, Sound Drawing layers and clips, performance-pad edits, editable scenes, and LaserDMX programs?"
+          message="Permanently clear manual track sections, suppressed automatic sections, scene automation cues, Sound Drawing layers and clips, performance-pad edits, and editable scenes?"
           confirmLabel="Clear Content"
           onConfirm={handleConfirmProjectClear}
           onCancel={() => setConfirmProjectClear(false)}

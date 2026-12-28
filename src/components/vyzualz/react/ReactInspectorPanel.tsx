@@ -8,8 +8,6 @@ import {
 } from './ReactTypes'
 import { ShaderInspectorPanel } from './shaders/ui/ShaderInspectorPanel'
 import { useShaderPanelStore } from './shaders/ui/shaderPanelStore'
-import { LaserDmxBeamInspector } from './LaserDmxBeamInspector'
-import { LaserDmxReactionGroupInspector } from './LaserDmxReactionGroupInspector'
 import { ReactResetActions } from './ReactResetActions'
 import { resolveReactInspectorSelection } from './reactInspectorSelection'
 import { REACT_ENGINE_CATALOG } from './reactEngineCatalog'
@@ -54,8 +52,6 @@ export function ReactInspectorPanel() {
     activeReactPresetId,
     activeReactEngineId,
     reactPresets,
-    laserDmxWorkspaceMode,
-    laserDmxBeamMatrix,
     canvasMediaItems,
     activeCanvasMediaId,
     canvasOrchestrationSettings,
@@ -65,8 +61,6 @@ export function ReactInspectorPanel() {
     activeReactPresetId:       s.activeReactPresetId,
     activeReactEngineId:       s.activeReactEngineId,
     reactPresets:              s.reactPresets,
-    laserDmxWorkspaceMode:     s.laserDmxWorkspaceMode,
-    laserDmxBeamMatrix:        s.laserDmxBeamMatrix,
     canvasMediaItems:          s.canvasMediaItems,
     activeCanvasMediaId:       s.activeCanvasMediaId,
     canvasOrchestrationSettings: s.canvasOrchestrationSettings,
@@ -83,8 +77,6 @@ export function ReactInspectorPanel() {
     activeReactEngineId,
     activeShaderId,
     selectedCanvasLayerId,
-    laserDmxWorkspaceMode,
-    laserDmxBeamMatrix,
   })
 
   const activePresetName = activeReactEngineId === 'canvas'
@@ -169,57 +161,13 @@ export function ReactInspectorPanel() {
     )
   }
 
-  if (!inspectableSelection) {
-    return (
-      <>
-        {engineSummary}
-        <div className="rv-ctrl-group">
-          <div className="rv-ctrl-info">
-            Select a LaserDMX fixture, beam, or reaction group to inspect it.
-            Active scenes are shown above as engine context and do not count as object selections.
-          </div>
-        </div>
-      </>
-    )
-  }
-
-  const selectedBeam = inspectableSelection.kind === 'laserBeam'
-    ? laserDmxBeamMatrix.beams.find(beam => beam.id === inspectableSelection.id) ?? null
-    : null
-  const selectedGroup = inspectableSelection.kind === 'laserGroup'
-    ? laserDmxBeamMatrix.groups.find(group => group.id === inspectableSelection.id) ?? null
-    : null
-
   return (
     <>
       {engineSummary}
       <div className="rv-ctrl-group">
-        <CtrlSection label="Selected Object" />
-
-        {selectedBeam && (
-          <>
-            <KvRow label="Type" value="Beam Matrix Beam" />
-            <KvRow label="Name" value={selectedBeam.name} />
-            <KvRow label="Group" value={selectedBeam.groupId ?? 'None'} />
-            <KvRow label="Enabled" value={selectedBeam.enabled ? 'Yes' : 'No'} />
-          </>
-        )}
-
-        {selectedGroup && (
-          <>
-            <KvRow label="Type" value="Beam Matrix Reaction Group" />
-            <KvRow label="Name" value={selectedGroup.name} />
-            <KvRow label="Beams" value={String(laserDmxBeamMatrix.beams.filter(beam => beam.groupId === selectedGroup.id).length)} />
-            <KvRow label="Enabled" value={selectedGroup.enabled ? 'Yes' : 'No'} />
-          </>
-        )}
-      </div>
-
-      {selectedBeam && <div className="rv-ctrl-group"><LaserDmxBeamInspector /></div>}
-      {selectedGroup && <div className="rv-ctrl-group"><LaserDmxReactionGroupInspector /></div>}
-
-      <div className="rv-ctrl-footer">
-        <ReactResetActions />
+        <div className="rv-ctrl-info">
+          This engine has no selectable objects. Active scenes are shown above as engine context and do not count as object selections.
+        </div>
       </div>
     </>
   )

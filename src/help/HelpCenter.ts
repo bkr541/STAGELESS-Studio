@@ -146,31 +146,6 @@ export const PRIORITY_ONE_HELP_ENTRIES = [
     "tip": "Load a track or select a Live Input device to drive audio-reactive visuals."
   },
   {
-    "id": "react.shared.header.productionOutput",
-    "priority": 1,
-    "view": "react",
-    "engine": "shared",
-    "group": "Main app header",
-    "title": "Production Output",
-    "componentType": "group",
-    "summary": "Provides always-visible safety controls for arming, revealing, or blacking out the active LaserDMX production output.",
-    "whatItDoes": [
-      "Power arms or disarms the selected production-output adapter when LaserDMX is active and the adapter is available.",
-      "Reveal clears visual and emergency blackout state, and can restore an output that was armed before blackout.",
-      "Blackout immediately darkens the LaserDMX output and engages the emergency-blackout path."
-    ],
-    "whenToUse": "Use these controls while preparing or running LaserDMX output when a fast, persistent safety action must remain available from any React workspace.",
-    "affects": [
-      "LaserDMX production-output armed state",
-      "LaserDMX visual and emergency blackout state"
-    ],
-    "doesNotAffect": [
-      "non-LaserDMX engine rendering",
-      "the selected scene or authored show data"
-    ],
-    "tip": "Keep output disarmed while configuring the rig, then arm only after the destination and safety state have been verified."
-  },
-  {
     "id": "react.shared.trackMap.overview",
     "priority": 1,
     "view": "react",

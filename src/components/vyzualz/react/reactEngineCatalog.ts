@@ -1,7 +1,7 @@
 import type { AppIconKind } from '../../shared/icons/AppIcon'
 import type { ReactEngineId } from './ReactTypes'
 
-export type ReactLiveEngineId = Exclude<ReactEngineId, 'shaderPads' | 'cinematicPortal' | 'cinema' | 'oscilloscope'>
+export type ReactLiveEngineId = Exclude<ReactEngineId, 'shaderPads' | 'cinematicPortal' | 'cinema' | 'oscilloscope' | 'laserDmx'>
 
 export interface ReactEngineCatalogEntry {
   id: ReactEngineId
@@ -31,7 +31,6 @@ export const REACT_ENGINE_IDS: ReactLiveEngineId[] = [
   'xyScope',
   'canvas',
   'canvasV2',
-  'laserDmx',
   'pixGrid',
   'headliner',
 ]

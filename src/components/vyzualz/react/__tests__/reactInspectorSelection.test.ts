@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import {
-  createDefaultLaserDmxBeamMatrixSettings,
-} from '../ReactTypes'
 import { resolveReactInspectorSelection } from '../reactInspectorSelection'
-import type { LaserDmxMatrixBeam } from '../ReactTypes'
 
 function baseArgs() {
   return {
     activeReactEngineId: 'cinematicPortal' as const,
     activeShaderId: null,
     selectedCanvasLayerId: null,
-    laserDmxWorkspaceMode: 'retiredFixtureRig',
-    laserDmxBeamMatrix: createDefaultLaserDmxBeamMatrixSettings(),
   }
 }
 
@@ -45,35 +39,5 @@ describe('resolveReactInspectorSelection', () => {
       activeReactEngineId: 'canvas',
       selectedCanvasLayerId: 'canvas-layer-1',
     })).toEqual({ kind: 'canvasLayer', id: 'canvas-layer-1' })
-  })
-
-  it('does not expose retired fixture selections when LaserDMX is locked to Beam Matrix', () => {
-    const args = baseArgs()
-    expect(resolveReactInspectorSelection({ ...args, activeReactEngineId: 'laserDmx' }))
-      .toBeNull()
-  })
-
-  it('uses a valid selected beam before a selected reaction group', () => {
-    const args = baseArgs()
-    const beam = { id: 'beam-1', name: 'Beam 1' } as LaserDmxMatrixBeam
-    const matrix = {
-      ...args.laserDmxBeamMatrix,
-      beams: [beam],
-      selectedBeamIds: [beam.id],
-      selectedGroupId: args.laserDmxBeamMatrix.groups[0].id,
-    }
-    expect(resolveReactInspectorSelection({
-      ...args,
-      activeReactEngineId: 'laserDmx',
-      laserDmxWorkspaceMode: 'beamMatrix',
-      laserDmxBeamMatrix: matrix,
-    })).toEqual({ kind: 'laserBeam', id: beam.id })
-
-    expect(resolveReactInspectorSelection({
-      ...args,
-      activeReactEngineId: 'laserDmx',
-      laserDmxWorkspaceMode: 'beamMatrix',
-      laserDmxBeamMatrix: { ...matrix, selectedBeamIds: [] },
-    })).toEqual({ kind: 'laserGroup', id: matrix.selectedGroupId })
   })
 })

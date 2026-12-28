@@ -31,7 +31,6 @@ const ENGINE_ART: Record<ReactLiveEngineId, { src: string; accent: string; posit
   xyScope: { src: '/layout-lab/sound-drawing-xy.jpg', accent: '#cba7ff', position: '83% 49%' },
   canvas: { src: '/preset-artwork/canvas-fluidity.webp', accent: '#ffb1bb', position: '66% 55%' },
   canvasV2: { src: '/preset-artwork/canvas-clean-playback.webp', accent: '#e6a6dc', position: '66% 55%' },
-  laserDmx: { src: '/preset-artwork/dubstep-drop-lasers.webp', accent: '#f7a6e9', position: '69% 52%' },
   pixGrid: { src: '/layout-lab/pixgrid.jpg', accent: '#ffb366', position: '83% 68%' },
   headliner: { src: '/layout-lab/headliner.png', accent: '#52eef1', position: '75% 32%' },
 }
@@ -42,7 +41,6 @@ const CINEMA_STILL_ART: typeof ENGINE_ART = {
   cinema2: { ...ENGINE_ART.cinema2, src: CINEMA_STILL_ARTWORK.cinema2, position: '50% 50%' },
   xyScope: { ...ENGINE_ART.xyScope, src: CINEMA_STILL_ARTWORK.xyScope, position: '50% 50%' },
   canvas: { ...ENGINE_ART.canvas, src: CINEMA_STILL_ARTWORK.canvas, position: '50% 50%' },
-  laserDmx: { ...ENGINE_ART.laserDmx, src: CINEMA_STILL_ARTWORK.laserDmx, position: '50% 50%' },
   headliner: { ...ENGINE_ART.headliner, position: '100% 50%' },
 }
 

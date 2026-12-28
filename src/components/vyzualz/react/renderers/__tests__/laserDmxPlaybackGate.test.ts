@@ -8,7 +8,6 @@ import {
   shouldRenderLaserDmx,
   shouldRenderLaserDmxFrame,
 } from '../LaserDmxRenderer'
-import { productionOutputController } from '../../output/ProductionOutput'
 
 // Minimal CanvasRenderingContext2D stub covering every property clearLaserDmxVisualState touches.
 function makeMockCtx() {
@@ -131,39 +130,22 @@ describe('clearLaserDmxVisualState', () => {
 })
 
 describe('pauseLaserDmxRenderer', () => {
-  it('holds the canvas frame while stopping the output boundary', () => {
+  it('holds the canvas frame', () => {
     const ctx = makeMockCtx()
-    const stop = vi.spyOn(productionOutputController, 'transportStopped').mockImplementation(() => {})
 
     pauseLaserDmxRenderer(ctx, 12.5)
 
     expect(ctx.clearRect).not.toHaveBeenCalled()
-    expect(stop).toHaveBeenCalledWith('LaserDMX playback paused')
-    stop.mockRestore()
   })
-
 
   it('retains a seek observed while paused until the first resumed frame', () => {
     const ctx = makeMockCtx()
-    const stop = vi.spyOn(productionOutputController, 'transportStopped').mockImplementation(() => {})
 
     pauseLaserDmxRenderer(ctx, 12.5)
     pauseLaserDmxRenderer(ctx, 38.25)
 
     expect(consumeLaserDmxTimingDiscontinuity(ctx, false)).toBe(true)
     expect(consumeLaserDmxTimingDiscontinuity(ctx, false)).toBe(false)
-    stop.mockRestore()
-  })
-
-  it('does not touch the physical output boundary for an offscreen preview', () => {
-    const ctx = makeMockCtx()
-    const stop = vi.spyOn(productionOutputController, 'transportStopped').mockImplementation(() => {})
-
-    pauseLaserDmxRenderer(ctx, 3, { affectProductionOutput: false })
-    clearLaserDmxVisualState(ctx, 320, 180, { affectProductionOutput: false })
-
-    expect(stop).not.toHaveBeenCalled()
-    stop.mockRestore()
   })
 })
 

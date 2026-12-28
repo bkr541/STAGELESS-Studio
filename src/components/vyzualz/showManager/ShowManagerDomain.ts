@@ -340,7 +340,7 @@ export function isSupportedShowManagerAudioLibraryItem(value: {
 }
 
 export function isShowManagerEngineId(value: unknown): value is ShowManagerEngineId {
-  return value === 'pixGrid' || value === 'laserDmx' || value === 'canvas'
+  return value === 'pixGrid' || value === 'canvas'
 }
 
 export function normalizeShowManagerEngineIds(value: unknown): ShowManagerEngineId[] {

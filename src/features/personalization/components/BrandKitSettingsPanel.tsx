@@ -27,7 +27,6 @@ import {
 } from '../paletteExtraction'
 import { BRAND_ASSET_ROLE_LABELS, BrandKitAssetsEditor } from './BrandKitAssetsEditor'
 import { BrandPersonalizationDiagnostics } from './BrandPersonalizationDiagnostics'
-import { BRAND_KIT_ENGINES, BRAND_KIT_MODE_LABELS, BrandKitEngineControls, effectiveBrandKitEngineRule } from './BrandKitEngineControls'
 import { BrandKitPaletteEditor } from './BrandKitPaletteEditor'
 
 const CANDIDATE_LABELS: Record<BrandPaletteCandidateId, string> = {
@@ -134,12 +133,11 @@ function ExtractedPaletteGroup({
 }
 
 
-type BrandKitTab = 'overview' | 'assets' | 'palette' | 'engines'
+type BrandKitTab = 'overview' | 'assets' | 'palette'
 const BRAND_KIT_TABS: ReadonlyArray<{ id: BrandKitTab; label: string }> = [
   { id: 'overview', label: 'Overview' },
   { id: 'assets', label: 'Assets' },
   { id: 'palette', label: 'Palette' },
-  { id: 'engines', label: 'Engines' },
 ]
 
 /** This kit's own cloud state; the library cards and the detail footer read it independently of every other kit. */
@@ -576,21 +574,6 @@ export function BrandKitSettingsPanel() {
                       : assets.map(asset => `${BRAND_ASSET_ROLE_LABELS[asset.role]}: ${items.find(item => item.dbId === asset.mediaItemId)?.name ?? asset.media?.name ?? 'Missing media'}`).join(' · ')}
                 />
               </DualRailCollapsible>
-              <DualRailCollapsible label="Engine Configuration" className="bk-overview-group" bodyClassName="vsm-settings-columns" defaultOpen={false}>
-                {BRAND_KIT_ENGINES.map(engine => {
-                  const rule = effectiveBrandKitEngineRule(kit, engine.id)
-                  return (
-                    <SettingsActionRow
-                      key={engine.id}
-                      label={engine.label}
-                      icon={<AppIcon kind="settings" size={16} />}
-                      title={`Configure ${engine.label}`}
-                      onClick={() => setTab('engines')}
-                      description={`${BRAND_KIT_MODE_LABELS[rule.mode]} mode · ${Math.round(rule.strength * 100)}% strength.`}
-                    />
-                  )
-                })}
-              </DualRailCollapsible>
             </>
           )}
 
@@ -641,7 +624,6 @@ export function BrandKitSettingsPanel() {
             </div>
           )}
 
-          {tab === 'engines' && <BrandKitEngineControls kit={kit} onChange={engineRules => void patchKit({ engineRules })} />}
           <KitSyncStatus kit={kit} isActive={isActive} />
         </div>
       </section>

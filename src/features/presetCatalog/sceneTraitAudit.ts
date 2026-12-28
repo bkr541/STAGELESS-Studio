@@ -27,7 +27,7 @@ const fromKey = (key: string): SceneTrait => { const [engine, scene, trait] = ke
 /** The input traits a scene's own code shows it takes. */
 export function detectedSceneTraits(record: Readonly<PresetManagerRecord>): string[] {
   if (record.artwork === 'canvas') return record.canIntegrateUserMedia ? ['custom-image'] : []
-  // PixGrid, Headliner and LaserDMX media inputs differ per scene, so they are declared in sceneTraits.json.
+  // PixGrid and Headliner media inputs differ per scene, so they are declared in sceneTraits.json.
   if (record.artwork !== 'cinema2') return []
   const manifest = record.sourceData as unknown as Readonly<Cinema2NativePresetManifest>
   const takesText = isCinema2TextPreset(manifest.id) || (manifest.parameters ?? []).some(parameter =>

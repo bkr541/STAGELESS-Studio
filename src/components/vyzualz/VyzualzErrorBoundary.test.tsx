@@ -6,7 +6,6 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { VyzualzErrorBoundary } from './VyzualzErrorBoundary'
 
-vi.mock('./react/output/ProductionOutput', () => ({ productionOutputController: { handleRendererCrash: vi.fn() } }))
 vi.mock('../../lib/logger', () => ({ createLogger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }) }))
 
 let container: HTMLDivElement

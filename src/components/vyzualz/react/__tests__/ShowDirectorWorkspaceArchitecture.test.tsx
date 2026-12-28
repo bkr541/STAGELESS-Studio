@@ -53,28 +53,6 @@ describe('LaserDMX workspace architecture', () => {
     expect(container.textContent).not.toContain('Fixture Tools')
   })
 
-  it('keeps Beam Matrix visualizer guides in the left engine panel and out of the right FX rail', async () => {
-    useReactStore.getState().setActiveReactEngineId('laserDmx')
-
-    await render(<LaserDmxBeamMatrixPanel />)
-
-    expect(container.textContent).toContain('Beam Matrix Design')
-    expect(container.textContent).toContain('Canvas')
-    expect(container.textContent).toContain('Show Beam Editor')
-    expect(container.textContent).toContain('Snap to Grid')
-    expect(container.textContent).toContain('Show Grid')
-    expect(container.textContent).toContain('Show Beam Paths')
-
-    await render(<ReactFxPanel />)
-
-    expect(container.textContent).toContain('React Master')
-    expect(container.textContent).not.toContain('Beam Matrix Design')
-    expect(container.textContent).not.toContain('Show Beam Editor')
-    expect(container.textContent).not.toContain('Snap to Grid')
-    expect(container.textContent).not.toContain('Show Grid')
-    expect(container.textContent).not.toContain('Show Beam Paths')
-  })
-
   it('keeps only selected-fixture tools and inspection in the right DESIGN rail', async () => {
     await render(<LaserDmxShowDirectorControls />)
 

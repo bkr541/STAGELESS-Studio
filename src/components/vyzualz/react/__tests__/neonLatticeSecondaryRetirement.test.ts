@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeBrandKitEngineRules } from '../../../../features/personalization/brandKitNormalization'
-import { BrandKitEngineControls } from '../../../../features/personalization/components/BrandKitEngineControls'
 import { useReactStore } from '../../../../stores/reactStore'
 import { REACT_VISUAL_PERFORMANCE_ACTIONS } from '../ReactPerformanceActions'
 import { DEFAULT_REACT_PRESETS, type ReactEngineId, type ReactPreset } from '../ReactTypes'
@@ -104,12 +103,9 @@ describe('Neon Lattice secondary integration retirement', () => {
     }
   })
 
-  it('preserves LaserDMX, CANVAS, and Reactive Constellation action IDs while excluding retired Neon actions', () => {
+  it('preserves CANVAS and Reactive Constellation action IDs while excluding retired Neon actions', () => {
     expect(REACT_VISUAL_PERFORMANCE_ACTIONS.map(action => action.id)).toEqual([
-      'laserDmx.blackout', 'laserDmx.reveal', 'laserDmx.whiteHit', 'laserDmx.blinderHit',
-      'laserDmx.laserStarburst', 'laserDmx.fanOpen', 'laserDmx.fanClose', 'laserDmx.movementVariation',
-      'laserDmx.strobeBurst', 'laserDmx.fogBurst', 'laserDmx.cryoBurst', 'laserDmx.previousLook',
-      'laserDmx.nextLook', 'canvas.cleanPlayback', 'canvas.bassBloom', 'canvas.ghostEcho',
+      'canvas.cleanPlayback', 'canvas.bassBloom', 'canvas.ghostEcho',
       'canvas.glitchPulse', 'canvas.lumaMelt', 'canvas.frameStutter', 'canvas.particleAura',
       'canvas.restartClip', 'reactiveConstellation.collapse', 'reactiveConstellation.burst',
       'reactiveConstellation.reseed', 'reactiveConstellation.freeze', 'reactiveConstellation.beamFan',
@@ -139,7 +135,6 @@ describe('Neon Lattice secondary integration retirement', () => {
     })
 
     expect(Object.keys(normalized).sort()).toEqual(['laserDmx', 'oscilloscope', 'reactiveConstellation'])
-    expect(String(BrandKitEngineControls)).not.toContain('neonLattice')
   })
 
   it('keeps favorites, preset filters, and preset labels free of retired Neon presentation residue', () => {

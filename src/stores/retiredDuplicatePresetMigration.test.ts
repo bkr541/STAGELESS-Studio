@@ -55,7 +55,7 @@ describe('retired React presets', () => {
     expect(repairReactEnginePresetSelection('preset-placid-veil', 'cinematicPortal'))
       .toEqual({ activeReactPresetId: null, activeReactEngineId: 'cinema2' })
     expect(repairReactEnginePresetSelection('preset-white-fog-cathedral', 'laserDmx'))
-      .toEqual({ activeReactPresetId: LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID, activeReactEngineId: 'laserDmx' })
+      .toEqual({ activeReactPresetId: null, activeReactEngineId: 'cinema2' })
   })
 
   it('prunes retired definitions and every keyed reference from persisted state', () => {

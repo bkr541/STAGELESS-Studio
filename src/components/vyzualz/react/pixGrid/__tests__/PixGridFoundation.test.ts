@@ -84,11 +84,10 @@ describe('PixGrid engine foundation', () => {
   })
 
   it('uses the native setup, Media Library, presets, Track Map, and Performance Pads composition', () => {
-    const composition = resolveReactWorkspaceComposition('pixGrid', 'beamMatrix', false)
+    const composition = resolveReactWorkspaceComposition('pixGrid')
     expect(composition.leftTabs).toEqual(['workspace', 'media'])
     expect(composition.workspaceTabLabel).toBe('SETUP')
     expect(composition.showTrackMap).toBe(true)
     expect(composition.showPerformancePads).toBe(true)
-    expect(composition.showLaserBeamEditor).toBe(false)
   })
 })

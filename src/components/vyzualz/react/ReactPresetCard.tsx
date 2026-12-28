@@ -12,7 +12,6 @@ import type { ReactEngineId } from './ReactTypes'
 import { isSelectableReactEngineId, REACT_ENGINE_CATALOG, type ReactLiveEngineId } from './reactEngineCatalog'
 import cinema2Icon from '../../../assets/preset-engine-icons/icon_Cinema20.svg'
 import canvasIcon from '../../../assets/preset-engine-icons/icon_canvas.svg'
-import laserDmxIcon from '../../../assets/preset-engine-icons/icon_laserdmx.svg'
 import pixGridIcon from '../../../assets/preset-engine-icons/icon_pixgrid.svg'
 import headlinerIcon from '../../../assets/preset-engine-icons/icon_headliner.svg'
 import soundDrawingIcon from '../../../assets/preset-engine-icons/icon_sounddrawing.svg'
@@ -23,7 +22,6 @@ const PRESET_ENGINE_ICONS: Record<ReactLiveEngineId, string> = {
   xyScope: soundDrawingIcon,
   canvas: canvasIcon,
   canvasV2: canvasIcon,
-  laserDmx: laserDmxIcon,
   pixGrid: pixGridIcon,
   headliner: headlinerIcon,
 }

@@ -234,56 +234,6 @@ describe('canonical React preset card architecture', () => {
     expect(document.activeElement).toBe(second)
   })
 
-  it('renders Beam Matrix presets through the shared card and preserves apply, modified, restore, search, and filters', async () => {
-    useReactStore.getState().resetLaserDmxBeamMatrix()
-    await render(<LaserDmxBeamMatrixPresetBrowser />)
-
-    const card = container.querySelector('[data-preset-card-id="minimal-crossfire"][data-preset-card]')!
-    expect(card.querySelector('[data-preset-engine-badge="laserDmx"]')).not.toBeNull()
-    expect(card.classList.contains('rv-preset-card')).toBe(true)
-    expect(card.className).not.toContain('rv-laser-dmx-preset-card')
-    // The shared poster uses a preset-specific renderer frame behind its centered title.
-    expect(card.classList.contains('rv-preset-spotlight-card--poster')).toBe(true)
-    expect(card.querySelector('[data-thumbnail-kind="blueprint"]')).not.toBeNull()
-
-    await click(card)
-    expect(useReactStore.getState().activeLaserDmxBeamMatrixPresetId).toBe('minimal-crossfire')
-    expect(card.getAttribute('aria-pressed')).toBe('true')
-
-    const beamId = useReactStore.getState().laserDmxBeamMatrix.beams[0].id
-    await act(async () => {
-      useReactStore.getState().updateLaserDmxMatrixBeam(beamId, { name: 'Edited Beam' })
-    })
-    expect(container.querySelector('[data-preset-card-id="minimal-crossfire"][data-preset-card-shell]')?.textContent).toContain('Modified')
-
-    await click(container.querySelector('[aria-label="Restore Beam Matrix scene Minimal Crossfire"]')!)
-    expect(useReactStore.getState().laserDmxBeamMatrixPresetDirty).toBe(false)
-    expect(useReactStore.getState().activeLaserDmxBeamMatrixPresetId).toBe('minimal-crossfire')
-
-    const search = container.querySelector<HTMLInputElement>('[aria-label="Search Beam Matrix scenes"]')!
-    await input(search, 'cathedral')
-    expect(container.querySelectorAll('[data-preset-card]')).toHaveLength(1)
-    expect(container.textContent).toContain('Fog Cathedral')
-
-    const filtered = filterLaserDmxBeamMatrixPresets(
-      LASER_DMX_BEAM_MATRIX_PRESETS,
-      '',
-      'drop',
-      new Set(['volumetric']),
-    )
-    expect(filtered.length).toBeGreaterThan(0)
-    expect(filtered.every(preset => preset.category === 'drop' && preset.tags.includes('volumetric'))).toBe(true)
-
-    const categorySearch = filterLaserDmxBeamMatrixPresets(
-      LASER_DMX_BEAM_MATRIX_PRESETS,
-      'atmospheric',
-      null,
-      new Set(),
-    )
-    expect(categorySearch.length).toBeGreaterThan(0)
-    expect(categorySearch.some(preset => preset.category === 'atmospheric')).toBe(true)
-  })
-
   it('keeps legacy CANVAS effect recipes available internally but removes them from the visible preset catalog', async () => {
     await act(async () => {
       useReactStore.getState().selectReactEngine('canvas')
@@ -323,74 +273,6 @@ describe('canonical React preset card architecture', () => {
     await act(async () => { card!.click() })
     expect(useReactStore.getState().selectedCanvasPresetId).toBe('canvas-cutbank')
     expect(useReactStore.getState().canvasPresetSettings.cutbank.paletteMode).toBe('monochrome')
-  })
-
-  it('renders Show Director templates through the shared card with persistent selected and modified state', async () => {
-    await act(async () => {
-      useReactStore.setState({
-        activeReactEngineId: 'laserDmx',
-        laserDmxBeamMatrixAuthoringMode: 'showDirector',
-      })
-    })
-    await render(<ReactPresetsPanel />)
-
-    const laserCards = [...container.querySelectorAll('[data-preset-card]')]
-    expect(laserCards.length).toBeGreaterThan(0)
-    expect(laserCards.every(card => card.querySelector('[data-preset-engine-badge="laserDmx"]'))).toBe(true)
-    const card = container.querySelector('[data-preset-card-id="small-club-rig"][data-preset-card]')!
-    expect(card.querySelector('[data-preset-engine-badge="laserDmx"]')).not.toBeNull()
-    expect(card.classList.contains('rv-preset-card')).toBe(true)
-    expect(card.className).not.toContain('rv-show-director-template-preset-card')
-    expect(card.classList.contains('rv-preset-spotlight-card--poster')).toBe(true)
-    expect(card.querySelector('[data-thumbnail-kind="blueprint"]')).not.toBeNull()
-
-    await click(card)
-    expect(useReactStore.getState().laserDmxShowDirector.sourceTemplateId).toBe('small-club-rig')
-    expect(useReactStore.getState().laserDmxBeamMatrixPresetDirty).toBe(false)
-    expect(card.getAttribute('aria-pressed')).toBe('true')
-
-    await act(async () => {
-      useReactStore.getState().updateLaserDmxShowDirectorSettings({
-        snapEnabled: false,
-        showGrid: false,
-        showLabels: false,
-        showBeams: false,
-        highlightFixtures: false,
-      })
-    })
-    expect(useReactStore.getState().laserDmxBeamMatrixPresetDirty).toBe(false)
-    expect(container.querySelector('[data-preset-card-id="small-club-rig"][data-preset-card-shell]')?.textContent).not.toContain('Modified')
-
-    await act(async () => {
-      useReactStore.getState().applyLaserDmxShowDirectorTemplate('festival-front-beams')
-    })
-    expect(useReactStore.getState().laserDmxShowDirector.settings).toMatchObject({
-      snapEnabled: false,
-      showGrid: false,
-      showLabels: false,
-      showBeams: false,
-      highlightFixtures: false,
-    })
-    expect(useReactStore.getState().laserDmxBeamMatrixPresetDirty).toBe(false)
-
-    await act(async () => {
-      useReactStore.getState().applyLaserDmxShowDirectorTemplate('small-club-rig')
-    })
-    await act(async () => {
-      useReactStore.getState().updateLaserDmxShowDirectorSettings({ zoom: 1.2 })
-    })
-    expect(container.querySelector('[data-preset-card-id="small-club-rig"][data-preset-card-shell]')?.textContent).toContain('Modified')
-
-    await click(container.querySelector('[aria-label="Restore Show Director rig layout Small Club Rig"]')!)
-    expect(useReactStore.getState().laserDmxShowDirector.sourceTemplateId).toBe('small-club-rig')
-    expect(useReactStore.getState().laserDmxBeamMatrixPresetDirty).toBe(false)
-    expect(useReactStore.getState().laserDmxShowDirector.settings).toMatchObject({
-      snapEnabled: false,
-      showGrid: false,
-      showLabels: false,
-      showBeams: false,
-      highlightFixtures: false,
-    })
   })
 
   it('labels every visible PixGrid preset using its owning engine', async () => {

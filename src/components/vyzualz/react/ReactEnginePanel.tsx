@@ -1,6 +1,5 @@
 import { AppIcon } from '../../shared/icons/AppIcon'
 import React, { useMemo } from 'react'
-import { LaserDmxEnginePanel } from './LaserDmxEnginePanel'
 import { CanvasEnginePanel } from './ReactCanvasEngineShell'
 import { CanvasV2SourcePanel } from './canvasV2/CanvasV2Workspace'
 import { PixGridEnginePanel } from './pixGrid/PixGridEnginePanel'
@@ -249,9 +248,6 @@ export function ReactEnginePanel({
 
       {/* ── Engine Mode: Sound Drawing XY ─────────────────────────────── */}
       {activeReactEngineId === 'xyScope' && <XyScopeEnginePanel />}
-
-      {/* ── Engine Mode: LaserDMX ─────────────────────────────────────── */}
-      {activeReactEngineId === 'laserDmx' && <LaserDmxEnginePanel />}
 
     </div>
   )

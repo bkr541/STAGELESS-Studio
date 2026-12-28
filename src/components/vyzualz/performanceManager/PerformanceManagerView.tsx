@@ -5,7 +5,6 @@ import { usePerformancePadActions } from './usePerformancePadActions'
 import { PerformancePadEditor } from './PerformancePadEditor'
 import { DrawerNotice } from '../shared/DrawerNotice'
 import { PERFORMANCE_PRESET_MIME, usePerformanceManagerPads } from './usePerformanceManagerPads'
-import { useShallow } from 'zustand/react/shallow'
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { useReactStore } from '../../../stores/reactStore'
 import { ApplicationHeaderControls } from '../layout/ApplicationWorkspaceFrame'
@@ -39,8 +38,8 @@ export function PerformanceManagerView() {
   const [scope, setScope] = useState<'system' | 'user'>('system')
   const [selectedPreset, setSelectedPreset] = useState<string | null>(null)
   const inScope = usePresetScopeFilter(engine, scope)
-  const { livePresets, laserMode } = useReactStore(useShallow(state => ({ livePresets: state.reactPresets, laserMode: state.laserDmxBeamMatrixAuthoringMode })))
-  const presets = getPerformanceManagerPresets(engine, livePresets, laserMode)
+  const livePresets = useReactStore(state => state.reactPresets)
+  const presets = getPerformanceManagerPresets(engine, livePresets)
   // Alphabetical, like every Presets tab (presetOrder.ts).
   const sceneName = useSceneDisplayNames()
   const needle = query.trim().toLowerCase()

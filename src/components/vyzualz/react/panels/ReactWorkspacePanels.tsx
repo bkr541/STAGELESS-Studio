@@ -8,8 +8,6 @@ import { ReactAudioPanel } from '../ReactAudioPanel'
 import { ReactRecordingPanel } from '../ReactRecordingPanel'
 import { Cinema2RuntimeDiagnostics } from '../Cinema2RuntimeDiagnostics'
 import type { Cinema2Runtime, Cinema2RuntimeSnapshot } from '../../cinema2'
-import { LaserDmxShowDirectorControls } from '../LaserDmxShowDirectorControls'
-import { ProductionOutputPanel } from '../output/ProductionOutputPanel'
 import { PixGridDesignPanel } from '../pixGrid/PixGridDesignPanel'
 import { PixGridReactivityWorkspace, type PixGridReactivitySurface } from '../pixGrid/PixGridReactivityWorkspace'
 import { PanelSubtabs } from '../PanelSubtabs'
@@ -26,12 +24,9 @@ import { fracturesNotRecordableNotice, nothingToCaptureNotice } from '../output/
 
 type DesignSurface = 'engine' | 'selection'
 type ReactivitySurface = 'routing' | 'analysis'
-type OutputSurface = 'recording' | 'production'
 
 export function ReactDesignWorkspacePanel({ hasSelection }: { hasSelection: boolean }) {
   const activeReactEngineId = useReactStore(state => state.activeReactEngineId)
-  const laserDmxBeamMatrixAuthoringMode = useReactStore(state => state.laserDmxBeamMatrixAuthoringMode)
-  const showDirectorDesign = activeReactEngineId === 'laserDmx' && laserDmxBeamMatrixAuthoringMode === 'showDirector'
   const pixGridDesign = activeReactEngineId === 'pixGrid'
   const [surface, setSurface] = useState<DesignSurface>(
     hasSelection ? 'selection' : 'engine',
@@ -47,18 +42,6 @@ export function ReactDesignWorkspacePanel({ hasSelection }: { hasSelection: bool
         <div className="rv-workspace-panel-body">
           <div className="rv-inspector rv-inspector-scroll">
             <PixGridDesignPanel />
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  if (showDirectorDesign) {
-    return (
-      <div className="rv-workspace-panel">
-        <div className="rv-workspace-panel-body">
-          <div className="rv-inspector rv-inspector-scroll">
-            <LaserDmxShowDirectorControls />
           </div>
         </div>
       </div>
@@ -86,7 +69,6 @@ export function ReactDesignWorkspacePanel({ hasSelection }: { hasSelection: bool
 }
 
 export function ReactReactivityWorkspacePanel() {
-  const activeReactEngineId = useReactStore(state => state.activeReactEngineId)
   const pixGridActive = useReactStore(state => state.activeReactEngineId === 'pixGrid')
   const [surface, setSurface] = useState<ReactivitySurface>('routing')
   const [pixGridSurface, setPixGridSurface] = useState<PixGridReactivitySurface>(
@@ -157,50 +139,31 @@ export function ReactOutputWorkspacePanel({
   cinema2RuntimeSnapshot = null,
 }: ReactOutputWorkspacePanelProps) {
   const activeReactEngineId = useReactStore(state => state.activeReactEngineId)
-  const isLaserDmx = activeReactEngineId === 'laserDmx'
   const isCinema2 = activeReactEngineId === 'cinema2'
   const fracturesOutputDeferred = isCanvasFracturesOutputDeferred(outputCapability)
-  const [surface, setSurface] = useState<OutputSurface>('recording')
-
-  useEffect(() => {
-    if (!isLaserDmx && surface === 'production') setSurface('recording')
-  }, [isLaserDmx, surface])
 
   return (
     <div className="rv-workspace-panel">
-      {isLaserDmx && <PanelSubtabs
-        value={surface}
-        onChange={value => setSurface(value)}
-        ariaLabel="Output surfaces"
-        options={[
-          { id: 'recording', label: 'RECORDING' },
-          { id: 'production', label: 'PRODUCTION' },
-        ]}
-      />}
       <div className="rv-workspace-panel-body">
         <div className="rv-inspector rv-inspector-scroll">
           <div className="rv-ctrl-group">
-            {surface === 'production' && isLaserDmx ? (
-              <ProductionOutputPanel />
-            ) : <>
-              <ReactRecordingPanel
-                canvas={isCanvasOutputAvailable(outputCapability) ? canvas : null}
-                recorder={recorder}
-                liveFps={liveFps}
-                hasActiveProgramAudio={hasActiveProgramAudio}
-                onStartRecording={onStartRecording}
-              />
-              {fracturesOutputDeferred ? (
-                <DrawerNotice tone="info" title={fracturesNotRecordableNotice().title} ariaLabel="Fractures recording unavailable">
-                  <p>{fracturesNotRecordableNotice().message}</p>
-                </DrawerNotice>
-              ) : !isCanvasOutputAvailable(outputCapability) ? (
-                <MediaNoticeCard role="status" notice={nothingToCaptureNotice()} />
-              ) : null}
-              {isCinema2 && <DualRailCollapsible label="Runtime Diagnostics" defaultOpen={false}>
-                <Cinema2RuntimeDiagnostics runtime={cinema2Runtime} snapshot={cinema2RuntimeSnapshot} />
-              </DualRailCollapsible>}
-            </>}
+            <ReactRecordingPanel
+              canvas={isCanvasOutputAvailable(outputCapability) ? canvas : null}
+              recorder={recorder}
+              liveFps={liveFps}
+              hasActiveProgramAudio={hasActiveProgramAudio}
+              onStartRecording={onStartRecording}
+            />
+            {fracturesOutputDeferred ? (
+              <DrawerNotice tone="info" title={fracturesNotRecordableNotice().title} ariaLabel="Fractures recording unavailable">
+                <p>{fracturesNotRecordableNotice().message}</p>
+              </DrawerNotice>
+            ) : !isCanvasOutputAvailable(outputCapability) ? (
+              <MediaNoticeCard role="status" notice={nothingToCaptureNotice()} />
+            ) : null}
+            {isCinema2 && <DualRailCollapsible label="Runtime Diagnostics" defaultOpen={false}>
+              <Cinema2RuntimeDiagnostics runtime={cinema2Runtime} snapshot={cinema2RuntimeSnapshot} />
+            </DualRailCollapsible>}
           </div>
         </div>
       </div>

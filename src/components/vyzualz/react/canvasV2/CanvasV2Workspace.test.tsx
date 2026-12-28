@@ -41,7 +41,7 @@ describe('Canvas V2 engine', () => {
   })
 
   it('gives the left window Source and Layers, and keeps the shared lower workspace', () => {
-    const composition = resolveReactWorkspaceComposition('canvasV2', null, false)
+    const composition = resolveReactWorkspaceComposition('canvasV2')
     expect(getReactLeftTabs(composition).map(tab => getReactLeftTabLabel(tab, composition))).toEqual(['SOURCE', 'LAYERS'])
     expect(getReactLeftTabs(composition).some(tab => isReactLeftTabDisabled(tab, composition))).toBe(false)
     expect(getReactLowerSurfaces(composition)).toEqual(['trackMap', 'performancePads'])

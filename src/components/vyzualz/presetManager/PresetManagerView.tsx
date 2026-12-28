@@ -36,7 +36,6 @@ import {
   HeadlinerReactivityPanel,
 } from '../react/headliner/HeadlinerWorkspace'
 import type { HeadlinerPresetId } from '../react/headliner/HeadlinerEffectCatalog'
-import { LASER_DMX_SHOW_DIRECTOR_PERFORMANCE_PRESETS } from '../react/LaserDmxShowDirectorPerformancePresets'
 import {
   ReactDesignWorkspacePanel,
   ReactOutputWorkspacePanel,
@@ -265,20 +264,12 @@ export function PresetManagerView() {
     activeReactEngineId,
     activeReactPresetId,
     selectedCanvasPresetId,
-    activeLaserDmxBeamMatrixPresetId,
-    laserDmxBeamMatrixAuthoringMode,
-    laserDmxShowDirectorSourceTemplateId,
-    laserDmxShowDirectorPerformancePresetId,
     headlinerPresetId,
     cinema2Workspace,
   } = useReactStore(useShallow(state => ({
     activeReactEngineId: state.activeReactEngineId,
     activeReactPresetId: state.activeReactPresetId,
     selectedCanvasPresetId: state.selectedCanvasPresetId,
-    activeLaserDmxBeamMatrixPresetId: state.activeLaserDmxBeamMatrixPresetId,
-    laserDmxBeamMatrixAuthoringMode: state.laserDmxBeamMatrixAuthoringMode,
-    laserDmxShowDirectorSourceTemplateId: state.laserDmxShowDirector.sourceTemplateId,
-    laserDmxShowDirectorPerformancePresetId: state.laserDmxShowDirectorPerformance.activePresetId,
     headlinerPresetId: state.headlinerSettings.presetId,
     cinema2Workspace: state.cinema2Workspace,
   })))
@@ -336,19 +327,6 @@ export function PresetManagerView() {
         state.selectReactEngine('canvas')
         state.selectCanvasPreset(preset.sourceId as Parameters<typeof state.selectCanvasPreset>[0])
         break
-      case 'laserDmxBeamMatrix':
-        state.applyLaserDmxBeamMatrixPreset(preset.sourceId)
-        break
-      case 'laserDmxPerformance': {
-        const definition = LASER_DMX_SHOW_DIRECTOR_PERFORMANCE_PRESETS.find(candidate => candidate.id === preset.sourceId)
-        if (definition) state.applyLaserDmxShowDirectorPerformancePreset(definition)
-        break
-      }
-      case 'laserDmxTemplate':
-        state.selectReactEngine('laserDmx')
-        state.applyLaserDmxShowDirectorTemplate(preset.sourceId)
-        state.setLaserDmxBeamMatrixAuthoringMode('showDirector')
-        break
       case 'headliner':
         state.selectReactEngine('headliner')
         state.setHeadlinerSettings({ presetId: preset.sourceId as HeadlinerPresetId })
@@ -374,14 +352,6 @@ export function PresetManagerView() {
     } else if (activeReactEngineId === 'headliner') {
       sourceId = headlinerPresetId
       activation = 'headliner'
-    } else if (activeReactEngineId === 'laserDmx') {
-      if (laserDmxBeamMatrixAuthoringMode === 'showDirector') {
-        sourceId = laserDmxShowDirectorPerformancePresetId ?? laserDmxShowDirectorSourceTemplateId ?? null
-        activation = laserDmxShowDirectorPerformancePresetId ? 'laserDmxPerformance' : 'laserDmxTemplate'
-      } else {
-        sourceId = activeLaserDmxBeamMatrixPresetId
-        activation = 'laserDmxBeamMatrix'
-      }
     } else {
       sourceId = activeReactPresetId
       activation = 'react'
@@ -392,14 +362,10 @@ export function PresetManagerView() {
     ))
     if (matchingPreset && matchingPreset.id !== selectedId) setSelectedId(matchingPreset.id)
   }, [
-    activeLaserDmxBeamMatrixPresetId,
     activeReactEngineId,
     activeReactPresetId,
     cinema2Workspace.activePresetId,
     headlinerPresetId,
-    laserDmxBeamMatrixAuthoringMode,
-    laserDmxShowDirectorPerformancePresetId,
-    laserDmxShowDirectorSourceTemplateId,
     presetList,
     selectedCanvasPresetId,
     selectedId,

@@ -15,10 +15,4 @@ describe('getReactFxMasterControls', () => {
     ])
   })
 
-  it('shows only controls consumed by Beam Matrix for LaserDMX', () => {
-    expect(getReactFxMasterControls('laserDmx')).toEqual([
-      'intensity',
-      'glow',
-    ])
-  })
 })

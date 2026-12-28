@@ -26,7 +26,7 @@ describe('CANVAS final-pass store and workspace contract', () => {
     expect(isSelectableReactEngineId('canvas')).toBe(true)
     expect(REACT_ENGINE_CATALOG.canvas.label).toBe('CANVAS')
 
-    const composition = resolveReactWorkspaceComposition('canvas', 'beamMatrix', false)
+    const composition = resolveReactWorkspaceComposition('canvas')
     expect(getReactLeftTabs(composition)).toEqual(['workspace', 'layers'])
     expect(getReactLeftTabLabel('workspace', composition)).toBe('SOURCE')
     expect(getReactLeftTabLabel('layers', composition)).toBe('LAYERS')

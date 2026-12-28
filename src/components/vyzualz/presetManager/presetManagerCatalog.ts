@@ -6,19 +6,13 @@ import {
   type ReactPreset,
 } from '../react/ReactTypes'
 import { HEADLINER_PRESETS } from '../react/headliner/HeadlinerEffectCatalog'
-import { LASER_DMX_BEAM_MATRIX_PRESETS } from '../react/laserDmxBeamMatrixPresets'
-import { LASER_DMX_SHOW_DIRECTOR_PERFORMANCE_PRESETS } from '../react/LaserDmxShowDirectorPerformancePresets'
-import { LASER_DMX_SHOW_DIRECTOR_TEMPLATES } from '../react/laserDmxShowDirectorTemplates'
 import { resolvePresetDiscoveryMetadata } from '../react/presetDiscovery'
 
-export type PresetManagerArtwork = 'cinema2' | 'canvas' | 'laserDmx' | 'pixGrid' | 'headliner'
+export type PresetManagerArtwork = 'cinema2' | 'canvas' | 'pixGrid' | 'headliner'
 export type PresetManagerActivation =
   | 'cinema2'
   | 'react'
   | 'canvas'
-  | 'laserDmxBeamMatrix'
-  | 'laserDmxPerformance'
-  | 'laserDmxTemplate'
   | 'headliner'
 
 export interface PresetManagerRecord {
@@ -38,7 +32,7 @@ export interface PresetManagerRecord {
 }
 
 function record(
-  source: 'cinema2' | 'canvas' | 'laserDmx' | 'pixGrid' | 'headliner',
+  source: 'cinema2' | 'canvas' | 'pixGrid' | 'headliner',
   sourceId: string,
   name: string,
   description: string,
@@ -108,27 +102,6 @@ const canvasPresets = CANVAS_VISIBLE_PRESETS
     })
   })
 
-const laserDmxPresets = [
-  ...LASER_DMX_BEAM_MATRIX_PRESETS.map(preset => record(
-    'laserDmx', preset.id, preset.name, preset.description, 'LaserDMX', preset.category, preset.tags, 'laserDmxBeamMatrix', preset as unknown as Readonly<Record<string, unknown>>,
-  )),
-  ...LASER_DMX_SHOW_DIRECTOR_PERFORMANCE_PRESETS.map(preset => {
-    const discovery = resolvePresetDiscoveryMetadata(
-      preset,
-      'performance-show',
-      [...preset.genreTags, ...preset.behaviorTags, ...preset.musicIntelligenceCapabilities],
-    )
-    return record('laserDmx', preset.id, preset.name, preset.description, 'LaserDMX', discovery.category, discovery.tags, 'laserDmxPerformance', preset as unknown as Readonly<Record<string, unknown>>, {
-      canIntegrateUserMedia: true,
-    })
-  }),
-  ...LASER_DMX_SHOW_DIRECTOR_TEMPLATES.map(preset => record(
-    'laserDmx', preset.id, preset.name, preset.description, 'LaserDMX', preset.category, preset.tags, 'laserDmxTemplate', preset as unknown as Readonly<Record<string, unknown>>, {
-      canIntegrateUserMedia: true,
-    },
-  )),
-]
-
 const pixGridPresets = currentReactPresets
   .filter(preset => preset.engine === 'pixGrid')
   .map(preset => {
@@ -162,7 +135,6 @@ const headlinerPresets = HEADLINER_PRESETS.map(preset => {
 export const PRESET_MANAGER_PRESETS: readonly PresetManagerRecord[] = Object.freeze([
   ...cinema2Presets,
   ...canvasPresets,
-  ...laserDmxPresets,
   ...pixGridPresets,
   ...headlinerPresets,
 ])

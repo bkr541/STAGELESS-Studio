@@ -1,12 +1,9 @@
 import { useShallow } from 'zustand/react/shallow'
 import { useReactStore } from '../../../stores/reactStore'
 import {
-  SliderRow, SelectRow, ToggleRow,
+  SliderRow,
   Collapsible,
 } from './ReactControlRows'
-import {
-  type LaserDmxFogSettings,
-} from './ReactTypes'
 import { ShaderParameterPanel } from './shaders/ui/ShaderParameterPanel'
 import { useShaderPanelStore } from './shaders/ui/shaderPanelStore'
 import { shaderRegistry } from './shaders/registry'
@@ -26,7 +23,6 @@ export function ReactFxPanel() {
     reactGlow,            setReactGlow,
     reactBassReactivity,  setReactBassReactivity,
     activeReactEngineId,
-    laserDmxBeamMatrix,   setLaserDmxBeamMatrixSettings,
   } = useReactStore(useShallow(s => ({
     reactIntensity:              s.reactIntensity,
     setReactIntensity:           s.setReactIntensity,
@@ -37,16 +33,12 @@ export function ReactFxPanel() {
     reactBassReactivity:         s.reactBassReactivity,
     setReactBassReactivity:      s.setReactBassReactivity,
     activeReactEngineId:         s.activeReactEngineId,
-    laserDmxBeamMatrix:            s.laserDmxBeamMatrix,
-    setLaserDmxBeamMatrixSettings: s.setLaserDmxBeamMatrixSettings,
   })))
 
   const isShader        = activeReactEngineId === 'shaderPads'
   const isCinematic     = activeReactEngineId === 'cinematicPortal'
-  const isLaserDmx      = activeReactEngineId === 'laserDmx'
   const isCanvas        = activeReactEngineId === 'canvas'
   const isPixGrid       = activeReactEngineId === 'pixGrid'
-  const isBeamMatrix    = isLaserDmx
   const activeShaderId = useShaderPanelStore(state => state.activeShaderId)
   const shaderMasterCapabilities = isShader && activeShaderId
     ? shaderRegistry.get(activeShaderId)?.masterCapabilities
@@ -61,30 +53,20 @@ export function ReactFxPanel() {
   const masterControlRows = (
     <>
       {showMasterIntensity && (
-        isLaserDmx ? (
-          <SliderRow
-            label="Preview Output Trim"
-            value={reactIntensity}
-            onChange={setReactIntensity}
-            color="#4ac7db"
-            description="Preview-only trim applied consistently to WebGL and Canvas2D. It never changes production hardware output."
-          />
-        ) : (
-          <SliderRow
-            label={isPixGrid ? 'Authored Performance Trim' : 'Intensity'}
-            value={reactIntensity}
-            onChange={setReactIntensity}
-            disabled={isShader && shaderMasterCapabilities?.intensity === false}
-            color="#4ac7db"
-            description={isPixGrid
-              ? 'Trims the authored React performance output after PixGrid Output Intensity. Kept separate for automation and legacy scene compatibility.'
-              : isShader && shaderMasterCapabilities?.intensity === false
-                ? 'Not used by this scene.'
-                : isShader
-                  ? 'Global scene output intensity. Scene-local brightness controls retain their authored scope.'
-                  : undefined}
-          />
-        )
+        <SliderRow
+          label={isPixGrid ? 'Authored Performance Trim' : 'Intensity'}
+          value={reactIntensity}
+          onChange={setReactIntensity}
+          disabled={isShader && shaderMasterCapabilities?.intensity === false}
+          color="#4ac7db"
+          description={isPixGrid
+            ? 'Trims the authored React performance output after PixGrid Output Intensity. Kept separate for automation and legacy scene compatibility.'
+            : isShader && shaderMasterCapabilities?.intensity === false
+              ? 'Not used by this scene.'
+              : isShader
+                ? 'Global scene output intensity. Scene-local brightness controls retain their authored scope.'
+                : undefined}
+        />
       )}
       {showMasterMotion && (
         <SliderRow
@@ -101,30 +83,20 @@ export function ReactFxPanel() {
         />
       )}
       {showMasterGlow && (
-        isLaserDmx ? (
-          <SliderRow
-            label="Preview Glow Trim"
-            value={reactGlow}
-            onChange={setReactGlow}
-            color="#b84fc9"
-            description="Preview-only glow trim applied after Authored Show Glow. Production hardware output never inherits it."
-          />
-        ) : (
-          <SliderRow
-            label={isPixGrid ? 'Halo Radius' : 'Glow'}
-            value={reactGlow}
-            onChange={setReactGlow}
-            disabled={isShader && shaderMasterCapabilities?.glow === false}
-            color="#b84fc9"
-            description={isPixGrid
-              ? 'Controls the spatial radius of the PixGrid halo. Emitter Glow controls halo strength.'
-              : isShader && shaderMasterCapabilities?.glow === false
-                ? 'Not used by this scene.'
-                : isShader
-                  ? 'Global post or scene glow trim. Scene-local glow controls remain independent.'
-                  : undefined}
-          />
-        )
+        <SliderRow
+          label={isPixGrid ? 'Halo Radius' : 'Glow'}
+          value={reactGlow}
+          onChange={setReactGlow}
+          disabled={isShader && shaderMasterCapabilities?.glow === false}
+          color="#b84fc9"
+          description={isPixGrid
+            ? 'Controls the spatial radius of the PixGrid halo. Emitter Glow controls halo strength.'
+            : isShader && shaderMasterCapabilities?.glow === false
+              ? 'Not used by this scene.'
+              : isShader
+                ? 'Global post or scene glow trim. Scene-local glow controls remain independent.'
+                : undefined}
+        />
       )}
       {showMasterBassReactivity && (
         <SliderRow
@@ -142,17 +114,6 @@ export function ReactFxPanel() {
       )}
     </>
   )
-
-  const bm     = laserDmxBeamMatrix
-  const bmOut  = bm.output
-  const bmFog  = bm.fog
-
-  function setOutput(patch: Partial<typeof bmOut>) {
-    setLaserDmxBeamMatrixSettings({ output: { ...bmOut, ...patch } })
-  }
-  function setFog(patch: Partial<LaserDmxFogSettings>) {
-    setLaserDmxBeamMatrixSettings({ fog: { ...bmFog, ...patch } })
-  }
 
   // Shader scenes consume the same React-wide master values passed into the
   // renderer, so keep them visible above the scene-specific parameter controls.
@@ -186,53 +147,10 @@ export function ReactFxPanel() {
     <>
       <div className="rv-ctrl-group">
         {/* ── Master ──────────────────────────────────────────────────── */}
-        <Collapsible label={isLaserDmx ? 'React Master' : 'Master'} defaultOpen>
+        <Collapsible label="Master" defaultOpen>
           {masterControlRows}
         </Collapsible>
 
-
-        {/* ── Engine Appearance: LaserDMX Beam Matrix ──────────────────── */}
-        {isBeamMatrix && (
-          <>
-            <Collapsible label="Output Styling" defaultOpen>
-              <SliderRow label="Authored Show Dimmer"  value={bmOut.masterDimmer}    onChange={v => setOutput({ masterDimmer: v })}    color="#4ac7db" />
-              <SliderRow label="Safety Clamp"   value={bmOut.safetyClamp}     onChange={v => setOutput({ safetyClamp: v })}     color="#c0314a" />
-              <SliderRow label="Bg Fade"        value={bmOut.backgroundFade}  onChange={v => setOutput({ backgroundFade: v })}  color="#d8b95a" />
-              <SliderRow label="Persistence"    value={bmOut.beamPersistence} onChange={v => setOutput({ beamPersistence: v })} color="#4ac7db" />
-            </Collapsible>
-
-            <Collapsible label="Global Beam" defaultOpen>
-              <SliderRow label="Beam Width"   value={bmOut.globalBeamWidth}  onChange={v => setOutput({ globalBeamWidth: v })}  min={0.1} max={6} step={0.05} color="#61d6aa" />
-              <SliderRow label="Authored Show Glow"  value={bmOut.globalGlow}       onChange={v => setOutput({ globalGlow: v })}       color="#b84fc9" />
-              <SliderRow label="Strobe Rate"  value={bmOut.globalStrobeRate} onChange={v => setOutput({ globalStrobeRate: v })} color="#c0314a" />
-            </Collapsible>
-
-            <Collapsible label="Fog" defaultOpen={false}>
-              <ToggleRow label="Fog Enabled"      value={bmFog.enabled}        onChange={v => setFog({ enabled: v })} />
-              <SliderRow label="Density"          value={bmFog.density}        onChange={v => setFog({ density: v })}        color="#61d6aa" />
-              <SliderRow label="Opacity"          value={bmFog.opacity}        onChange={v => setFog({ opacity: v })}        color="#4ac7db" />
-              <SliderRow label="Noise Scale"      value={bmFog.noiseScale}     onChange={v => setFog({ noiseScale: v })}     min={0.1} max={4} step={0.05} color="#d8b95a" />
-              <SliderRow label="Drift Speed"      value={bmFog.driftSpeed}     onChange={v => setFog({ driftSpeed: v })}     color="#61d6aa" />
-              <SliderRow label="Drift Direction"  value={bmFog.driftDirection} onChange={v => setFog({ driftDirection: v })} color="#d8b95a" />
-              <SliderRow label="Turbulence"       value={bmFog.turbulence}     onChange={v => setFog({ turbulence: v })}     color="#b84fc9" />
-              <SliderRow label="Diffusion"        value={bmFog.diffusion}      onChange={v => setFog({ diffusion: v })}      color="#4ac7db" />
-              <SliderRow label="Dissipation"      value={bmFog.dissipation}    onChange={v => setFog({ dissipation: v })}    color="#61d6aa" />
-              <SliderRow label="Beam Scatter"     value={bmFog.beamScatter}    onChange={v => setFog({ beamScatter: v })}    color="#4ac7db" />
-              <SliderRow label="Color Absorption" value={bmFog.colorAbsorption}onChange={v => setFog({ colorAbsorption: v })}color="#d8b95a" />
-              <SelectRow
-                label="Quality"
-                value={bmFog.quality}
-                onChange={v => setFog({ quality: v as LaserDmxFogSettings['quality'] })}
-                options={[
-                  { value: 'low',    label: 'Low'    },
-                  { value: 'medium', label: 'Medium' },
-                  { value: 'high',   label: 'High'   },
-                ]}
-              />
-            </Collapsible>
-
-          </>
-        )}
       </div>
 
       {/* ── Scoped reset actions ─────────────────────────────────────────── */}

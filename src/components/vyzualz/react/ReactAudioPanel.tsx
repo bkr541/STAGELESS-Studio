@@ -4,8 +4,6 @@ import { useRgbWaveformStore } from '../../../features/waveform/rgbWaveformStora
 import { useSharedAudio } from '../../../context/AudioEngineContext'
 import { LIVE_INPUT_DEFAULT_NOISE_GATE, LIVE_INPUT_DEFAULT_SENSITIVITY } from '../../../hooks/useAudioEngine'
 import { MusicIntelligenceDiagnosticsPanel } from '../modulation/MusicIntelligenceDiagnosticsPanel'
-import { LaserDmxRendererDiagnosticsPanel } from './LaserDmxRendererDiagnosticsPanel'
-import { LaserDmxRuntimeCueInspectorPanel } from './LaserDmxRuntimeCueInspectorPanel'
 import { SharedPerformanceDiagnosticsPanel } from './SharedPerformanceDiagnosticsPanel'
 import { SliderRow } from './ReactControlRows'
 import { XyScopeInstrumentIntelligencePanel } from './xyScope/XyScopeInstrumentIntelligencePanel'
@@ -15,7 +13,6 @@ import { useCurrentTrackAnalysis } from './useCurrentTrackAnalysis'
 
 export function ReactAudioPanel() {
   const audio = useSharedAudio()
-  const isLaserDmx = useReactStore(state => state.activeReactEngineId === 'laserDmx')
   const isCanvas = useReactStore(state => state.activeReactEngineId === 'canvas')
   const isXyScope = useReactStore(state => state.activeReactEngineId === 'xyScope')
   const liveInputActive = audio.source === 'microphone' && audio.liveInputActive
@@ -85,9 +82,6 @@ export function ReactAudioPanel() {
       />
       {isCanvas && <SharedPerformanceDiagnosticsPanel engine="canvas" variant="audioIntelligence" />}
       {isXyScope && <XyScopeInstrumentIntelligencePanel />}
-      {isLaserDmx && <SharedPerformanceDiagnosticsPanel engine="laserDmx" label="Shared Core Diagnostics" variant="audioIntelligence" twoColumn />}
-      {isLaserDmx && <LaserDmxRuntimeCueInspectorPanel />}
-      {isLaserDmx && <LaserDmxRendererDiagnosticsPanel />}
     </div>
   )
 }

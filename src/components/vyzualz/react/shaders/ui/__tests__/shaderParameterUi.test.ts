@@ -477,7 +477,7 @@ describe('J: Other engine branches not affected', () => {
     expect(REACT_ENGINE_IDS).not.toContain('oscilloscope')
     expect(REACT_KNOWN_ENGINE_IDS).toContain('oscilloscope')
     expect(REACT_ENGINE_IDS).toContain('xyScope')
-    expect(REACT_ENGINE_IDS).toContain('laserDmx')
+    expect(REACT_ENGINE_IDS).not.toContain('laserDmx')
     expect(REACT_ENGINE_IDS).toContain('canvas')
     expect(REACT_ENGINE_IDS).toContain('pixGrid')
     expect(REACT_ENGINE_IDS).not.toContain('neonLattice')

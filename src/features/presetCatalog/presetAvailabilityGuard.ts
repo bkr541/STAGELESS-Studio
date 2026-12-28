@@ -1,7 +1,5 @@
 import { cinema2NativePresetRegistry } from '../../components/vyzualz/cinema2'
 import { DEFAULT_CANVAS_PRESET_ID } from '../../components/vyzualz/react/ReactTypes'
-import { LASER_DMX_BEAM_MATRIX_PRESETS } from '../../components/vyzualz/react/laserDmxBeamMatrixPresets'
-import { LASER_DMX_SHOW_DIRECTOR_PERFORMANCE_PRESETS } from '../../components/vyzualz/react/LaserDmxShowDirectorPerformancePresets'
 import { useReactStore } from '../../stores/reactStore'
 import { catalogEngineFor } from './presetAvailability'
 import { reportUnavailablePreset } from './presetAvailabilityNotice'
@@ -24,12 +22,6 @@ const firstUsable = (engine: string, current: string, candidates: readonly (stri
   candidates.find((candidate): candidate is string => !!candidate && candidate !== current && usable(engine, candidate)) ?? null
 
 const cinema2Order = () => cinema2NativePresetRegistry.list().filter(manifest => !manifest.metadata.tags?.includes('internal')).map(manifest => manifest.id as string)
-
-/** The Show Director performance preset whose program is running (programs are created once per preset and cached). */
-function performancePresetFor(programId: string | null | undefined) {
-  if (!programId) return null
-  return LASER_DMX_SHOW_DIRECTOR_PERFORMANCE_PRESETS.find(preset => preset.createProgram().id === programId) ?? null
-}
 
 const SLOTS: readonly GuardSlot[] = [
   {
@@ -62,31 +54,6 @@ const SLOTS: readonly GuardSlot[] = [
       ? { engine: 'canvas', id: state.selectedCanvasPresetId, name: state.selectedCanvasPresetId }
       : null,
     replace: (state, current, lastGood) => state.selectCanvasPreset((firstUsable('canvas', current.id, [lastGood]) ?? DEFAULT_CANVAS_PRESET_ID) as typeof DEFAULT_CANVAS_PRESET_ID),
-  },
-  {
-    id: 'laserDmx:beamMatrix',
-    active: state => state.activeLaserDmxBeamMatrixPresetId
-      ? { engine: 'laserDmx', id: state.activeLaserDmxBeamMatrixPresetId, name: LASER_DMX_BEAM_MATRIX_PRESETS.find(preset => preset.id === state.activeLaserDmxBeamMatrixPresetId)?.name ?? state.activeLaserDmxBeamMatrixPresetId }
-      : null,
-    replace: (state, current, lastGood) => {
-      // Only swap the beams while LaserDMX is on stage; otherwise just let go of the preset, so another engine is not pulled away.
-      const target = state.activeReactEngineId === 'laserDmx'
-        ? firstUsable('laserDmx', current.id, [lastGood, ...LASER_DMX_BEAM_MATRIX_PRESETS.map(preset => preset.id)])
-        : null
-      if (target) state.applyLaserDmxBeamMatrixPreset(target)
-      else state.clearActiveLaserDmxBeamMatrixPreset()
-    },
-  },
-  {
-    id: 'laserDmx:showDirector',
-    active: state => {
-      const performance = state.laserDmxShowDirectorPerformance
-      if (!performance.enabled) return null
-      const preset = performancePresetFor(performance.activeProgramId)
-      return preset ? { engine: 'laserDmx', id: preset.id, name: preset.name } : null
-    },
-    // A running Show Director performance stops (the rig stays as it is) rather than starting a different show on its own.
-    replace: state => useReactStore.setState({ laserDmxShowDirectorPerformance: { ...state.laserDmxShowDirectorPerformance, enabled: false } }),
   },
   {
     id: 'headliner',

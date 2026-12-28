@@ -46,12 +46,12 @@ describe('performance pads from every loaded engine', () => {
   })
 
   it('keeps the pads mounted for the retired Shader engine id too, so no engine value can hide them', () => {
-    expect(getReactLowerSurfaces(resolveReactWorkspaceComposition('shaderPads', 'beamMatrix', false))).toContain('performancePads')
+    expect(getReactLowerSurfaces(resolveReactWorkspaceComposition('shaderPads'))).toContain('performancePads')
   })
 
   for (const engine of LOADED_ENGINES) {
     it(`mounts the pads and jumps to the pad's preset by key and by click while ${engine} is loaded`, async () => {
-      expect(getReactLowerSurfaces(resolveReactWorkspaceComposition(engine, 'beamMatrix', false))).toContain('performancePads')
+      expect(getReactLowerSurfaces(resolveReactWorkspaceComposition(engine))).toContain('performancePads')
       await act(async () => useReactStore.getState().selectReactEngine(engine))
       expect(useReactStore.getState().activeReactEngineId).toBe(engine)
 

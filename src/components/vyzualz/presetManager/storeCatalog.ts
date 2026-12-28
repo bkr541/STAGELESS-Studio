@@ -89,7 +89,7 @@ const BASE_ITEMS: readonly StoreItemBase[] = [
   {
     id: 'pack-afterglow-district', kind: 'pack', name: 'Afterglow District', subtitle: 'Expansion Pack',
     description: 'Rain-slick streets and sodium haze. A neon-noir city block that follows the beat.',
-    engines: ['Cinema', 'LaserDMX'], presetCount: 10, priceCents: 2800, bannerRank: 4, featuredRank: 4,
+    engines: ['Cinema'], presetCount: 10, priceCents: 2800, bannerRank: 4, featuredRank: 4,
     releasedAt: '2026-09-14', art: { motif: 'frame', hue: 330, accentHue: 190 },
   },
   {
@@ -190,8 +190,8 @@ const PACK_RECORDS: Readonly<Record<string, readonly (readonly [string, string, 
     ['Neon Alley', 'A narrow alley of flickering color.', 'Cinema'],
     ['Late Diner', 'Warm window light and cold street blue.', 'Cinema'],
     ['Underpass', 'Echoing light under a concrete span.', 'Cinema'],
-    ['Laser Skyline', 'Beams sweep a distant skyline.', 'LaserDMX'],
-    ['Beam Matrix', 'A crossing matrix of colored beams.', 'LaserDMX'],
+    ['Laser Skyline', 'Beams sweep a distant skyline.', 'Cinema'],
+    ['Light Lattice', 'A crossing lattice of colored beams.', 'Cinema'],
   ],
 }
 

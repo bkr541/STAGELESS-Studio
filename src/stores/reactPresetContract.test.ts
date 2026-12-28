@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import {
   DEFAULT_REACT_PRESET_RENDER_SETTINGS,
   DEFAULT_REACT_PRESETS,
-  createDefaultLaserDmxSettings,
 } from '../components/vyzualz/react/ReactTypes'
 import { resolveReactPresetProvenance } from '../components/vyzualz/react/ReactPresetProvenance'
 import {
@@ -13,7 +12,8 @@ import {
   useReactStore,
 } from './reactStore'
 
-const laserPreset = DEFAULT_REACT_PRESETS.find(p => p.engine === 'laserDmx')!
+// Not the first PixGrid scene: that one is already the grid's selection, and re-selecting it keeps the current controls.
+const scenePreset = DEFAULT_REACT_PRESETS.filter(p => p.engine === 'pixGrid')[1]
 const cinematicPreset = DEFAULT_REACT_PRESETS.find(p => p.engine === 'cinematicPortal')!
 
 describe('React preset contracts', () => {
@@ -21,30 +21,16 @@ describe('React preset contracts', () => {
     useReactStore.getState().resetReactView()
   })
 
-  it('resolves LaserDMX presets independently of the previously edited live state', () => {
-    const liveA = createDefaultLaserDmxSettings()
-    liveA.masterDimmer = 0.01
-    liveA.fixtures = []
-
-    const liveB = createDefaultLaserDmxSettings()
-    liveB.masterDimmer = 1
-    liveB.blackout = true
-
-    const patchA = buildPresetPatch(laserPreset, liveA)
-    const patchB = buildPresetPatch(laserPreset, liveB)
-
-    expect(patchA.laserDmxSettings).toEqual(patchB.laserDmxSettings)
-  })
-
   it('resets every global render control when a preset is selected', () => {
-    const patch = buildPresetPatch(laserPreset, createDefaultLaserDmxSettings())
-    expect(patch.reactTrailDecay).toBe(DEFAULT_REACT_PRESET_RENDER_SETTINGS.trailDecay)
-    expect(patch.reactFogDensity).toBe(DEFAULT_REACT_PRESET_RENDER_SETTINGS.fogDensity)
-    expect(patch.reactParticleDensity).toBe(DEFAULT_REACT_PRESET_RENDER_SETTINGS.particleDensity)
+    const patch = buildPresetPatch(scenePreset)
+    const expected = { ...DEFAULT_REACT_PRESET_RENDER_SETTINGS, ...scenePreset.renderSettings }
+    expect(patch.reactTrailDecay).toBe(expected.trailDecay)
+    expect(patch.reactFogDensity).toBe(expected.fogDensity)
+    expect(patch.reactParticleDensity).toBe(expected.particleDensity)
   })
 
   it('keeps stable preset provenance while manual masters diverge', () => {
-    useReactStore.getState().selectReactPreset(laserPreset.id)
+    useReactStore.getState().selectReactPreset(scenePreset.id)
     const selectedId = useReactStore.getState().activeReactPresetId
     useReactStore.getState().setReactIntensity(0.11)
     useReactStore.getState().setReactMotion(0.22)
@@ -55,14 +41,15 @@ describe('React preset contracts', () => {
     useReactStore.getState().setReactParticleDensity(0.77)
     expect(useReactStore.getState().activeReactPresetId).toBe(selectedId)
 
-    useReactStore.getState().selectReactPreset(laserPreset.id)
-    expect(useReactStore.getState().activeReactPresetId).toBe(laserPreset.id)
-    expect(useReactStore.getState().reactIntensity).toBe(laserPreset.params.intensity)
+    // Re-selecting the same PixGrid scene keeps the hand-set masters.
+    useReactStore.getState().selectReactPreset(scenePreset.id)
+    expect(useReactStore.getState().activeReactPresetId).toBe(scenePreset.id)
+    expect(useReactStore.getState().reactIntensity).toBe(0.11)
   })
 
 
   it('preserves modified preset provenance across save and reload', () => {
-    useReactStore.getState().selectReactPreset(laserPreset.id)
+    useReactStore.getState().selectReactPreset(scenePreset.id)
     useReactStore.getState().setReactGlow(0.19)
     const saved = reactStorePartialize(useReactStore.getState())
     const merged = mergeReactStoreState(saved, useReactStore.getState())
@@ -80,9 +67,23 @@ describe('React preset contracts', () => {
         particleDensity: merged.reactParticleDensity,
       },
     })
-    expect(merged.activeReactPresetId).toBe(laserPreset.id)
+    expect(merged.activeReactPresetId).toBe(scenePreset.id)
     expect(provenance.status).toBe('modified')
     expect(provenance.changedFields).toContain('glow')
+  })
+
+  it('empties a saved pad that points at a retired LaserDMX scene and keeps the others', () => {
+    const laserPreset = DEFAULT_REACT_PRESETS.find(p => p.engine === 'laserDmx')!
+    const current = useReactStore.getState()
+    const saved = reactStorePartialize(current)
+    const performancePads = current.performancePads.map(pad => pad.id === 'pad-2'
+      ? { ...pad, presetId: laserPreset.id, label: 'Old laser scene' }
+      : pad)
+    const merged = mergeReactStoreState({ ...saved, performancePads }, current)
+
+    expect(merged.performancePads.find(pad => pad.id === 'pad-2')).toMatchObject({ presetId: null, destination: null, label: 'Empty' })
+    const pad1 = current.performancePads.find(pad => pad.id === 'pad-1')!
+    expect(merged.performancePads.find(pad => pad.id === 'pad-1')?.label).toBe(pad1.label)
   })
 
   it('creates a transient visual transition from the pad transitionTimeMs', () => {
@@ -95,7 +96,8 @@ describe('React preset contracts', () => {
     store.setReactFogDensity(0.66)
     store.setReactParticleDensity(0.77)
 
-    const pad = useReactStore.getState().performancePads.find(p => p.presetId != null)!
+    store.updatePerformancePad('pad-1', { presetId: scenePreset.id, destination: null })
+    const pad = useReactStore.getState().performancePads.find(p => p.id === 'pad-1')!
     useReactStore.getState().setActivePadId(pad.id)
 
     const state = useReactStore.getState()
