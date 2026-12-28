@@ -4,8 +4,6 @@ import type { ReactLeftTab, ReactLowerSurface } from './reactWorkspaceCompositio
 export interface ReactWorkspacePreferences {
   leftCollapsed: boolean
   rightCollapsed: boolean
-  lowerWorkspaceCollapsed: boolean
-  lowerSurface: ReactLowerSurface
   leftTab: ReactLeftTab
 }
 
@@ -13,8 +11,6 @@ const STORAGE_KEY = 'drmvyz:react:workspace-preferences:v1'
 const DEFAULTS: ReactWorkspacePreferences = {
   leftCollapsed: false,
   rightCollapsed: false,
-  lowerWorkspaceCollapsed: true,
-  lowerSurface: 'trackMap',
   leftTab: 'workspace',
 }
 
@@ -26,13 +22,6 @@ export function readReactWorkspacePreferences(): ReactWorkspacePreferences {
     return {
       leftCollapsed: typeof parsed.leftCollapsed === 'boolean' ? parsed.leftCollapsed : DEFAULTS.leftCollapsed,
       rightCollapsed: typeof parsed.rightCollapsed === 'boolean' ? parsed.rightCollapsed : DEFAULTS.rightCollapsed,
-      lowerWorkspaceCollapsed: typeof parsed.lowerWorkspaceCollapsed === 'boolean'
-        ? parsed.lowerWorkspaceCollapsed
-        : DEFAULTS.lowerWorkspaceCollapsed,
-      lowerSurface:
-        parsed.lowerSurface === 'performancePads' || parsed.lowerSurface === 'rekordboxDecks'
-          ? parsed.lowerSurface
-          : 'trackMap',
       leftTab: parsed.leftTab === 'media' || parsed.leftTab === 'layers'
         ? parsed.leftTab
         : 'workspace',
@@ -54,27 +43,23 @@ export function useReactWorkspacePreferences() {
   const initial = readReactWorkspacePreferences()
   const [leftCollapsed, setLeftCollapsed] = useState(initial.leftCollapsed)
   const [rightCollapsed, setRightCollapsed] = useState(initial.rightCollapsed)
-  const [lowerWorkspaceCollapsed, setLowerWorkspaceCollapsed] = useState(initial.lowerWorkspaceCollapsed)
-  const [lowerSurface, setLowerSurface] = useState<ReactLowerSurface>(initial.lowerSurface)
+  // Not saved: STAGELESS always launches on the Track Map.
+  const [lowerSurface, setLowerSurface] = useState<ReactLowerSurface>('trackMap')
   const [leftTab, setLeftTab] = useState<ReactLeftTab>(initial.leftTab)
 
   useEffect(() => {
     writeReactWorkspacePreferences({
       leftCollapsed,
       rightCollapsed,
-      lowerWorkspaceCollapsed,
-      lowerSurface,
       leftTab,
     })
-  }, [leftCollapsed, leftTab, lowerSurface, lowerWorkspaceCollapsed, rightCollapsed])
+  }, [leftCollapsed, leftTab, rightCollapsed])
 
   return {
     leftCollapsed,
     setLeftCollapsed,
     rightCollapsed,
     setRightCollapsed,
-    lowerWorkspaceCollapsed,
-    setLowerWorkspaceCollapsed,
     lowerSurface,
     setLowerSurface,
     leftTab,

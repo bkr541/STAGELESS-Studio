@@ -173,10 +173,6 @@ function LazyWorkspaceFallback({ label }: { label: string }) {
   )
 }
 
-function LowerWorkspaceChevron({ expanded }: { expanded: boolean }) {
-  return <AppIcon kind={expanded ? 'chevronUp' : 'chevronDown'} />
-}
-
 function StageFocusIcon() {
   return (
     <AppIcon kind="cameraFocus" />
@@ -349,8 +345,6 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
     setRightCollapsed,
     lowerSurface,
     setLowerSurface,
-    lowerWorkspaceCollapsed,
-    setLowerWorkspaceCollapsed,
     leftTab: preferredLeftTab,
     setLeftTab,
   } = useReactWorkspacePreferences()
@@ -380,7 +374,7 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
   // The Visualizer panel stays 16:9 and the timeline workspace takes the rest. Off while hidden: the cast keeps its locked size then.
   useStagePanelFit(centerColumnRef, {
     enabled: !backgrounded,
-    expanded: !lowerWorkspaceCollapsed && !stageFocus,
+    expanded: !stageFocus,
     surfaceHeight: lowerSurfaceHeight,
     hasWorkspace: lowerSurfaces.length > 0,
   })
@@ -947,12 +941,11 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
               ref={lowerWorkspaceRef}
               className="rv-lower-workspace"
               data-rekordbox-decks={showRekordboxDecks ? 'true' : undefined}
-              data-collapsed={lowerWorkspaceCollapsed ? 'true' : undefined}
               data-resized={lowerSurfaceHeight != null ? 'true' : undefined}
               style={lowerSurfaceHeight != null ? ({ '--rv-lower-surface-height': `${lowerSurfaceHeight}px` } as CSSProperties) : undefined}
               aria-label="Performance timeline workspace"
             >
-              {!backgrounded && !lowerWorkspaceCollapsed && !stageFocus && (
+              {!backgrounded && !stageFocus && (
                 <TopEdgeResizeHandle
                   label="Resize timeline workspace"
                   value={lowerSurfaceHeight ?? DEFAULT_LOWER_SURFACE_HEIGHT}
@@ -963,17 +956,6 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
                 />
               )}
               <div className="rv-lower-workspace-toolbar">
-                <button
-                  type="button"
-                  className="rv-lower-workspace-row-toggle"
-                  aria-expanded={!lowerWorkspaceCollapsed}
-                  aria-label={
-                    lowerWorkspaceCollapsed
-                      ? 'Expand lower workspace'
-                      : 'Collapse lower workspace'
-                  }
-                  onClick={() => setLowerWorkspaceCollapsed((value) => !value)}
-                />
                 {!backgrounded && <div className={`rv-lower-workspace-tabs dv-underline-tabs${showRekordboxDecks ? ' dv-underline-tabs--wrap' : ''}`} role="tablist" aria-label="Timeline surfaces">
                   {lowerSurfaces.map((surface) => (
                     <span key={surface} className="rv-lower-workspace-tab-wrap">
@@ -982,10 +964,7 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
                         role="tab"
                         aria-selected={activeLowerSurface === surface}
                         className={`dv-underline-tab${activeLowerSurface === surface ? ' is-active' : ''}`}
-                        onClick={() => {
-                          setLowerSurface(surface)
-                          setLowerWorkspaceCollapsed(false)
-                        }}
+                        onClick={() => setLowerSurface(surface)}
                       >
                         {getReactLowerSurfaceLabel(surface)}
                       </button>
@@ -1019,15 +998,12 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
                       <StageFocusIcon />
                     </button>
                   </div>
-                  <span className="rv-lower-workspace-chevron" aria-hidden="true">
-                    <LowerWorkspaceChevron expanded={!lowerWorkspaceCollapsed} />
-                  </span>
                 </div>
               </div>
 
               {!backgrounded && <>
               <div
-                hidden={activeLowerSurface !== 'trackMap' || lowerWorkspaceCollapsed || stageFocus}
+                hidden={activeLowerSurface !== 'trackMap' || stageFocus}
                 className="rv-lower-workspace-surface rv-lower-workspace-surface--track-map"
               >
                 {workspaceComposition.showTrackMap && (
@@ -1044,13 +1020,13 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
 
               {workspaceComposition.showPerformancePads && (
                 <div
-                  hidden={activeLowerSurface !== 'performancePads' || lowerWorkspaceCollapsed || stageFocus}
+                  hidden={activeLowerSurface !== 'performancePads' || stageFocus}
                   className="rv-lower-workspace-surface"
                 >
                   <ReactPerformancePads embedded />
                 </div>
               )}
-              {showRekordboxDecks && activeLowerSurface === 'rekordboxDecks' && !lowerWorkspaceCollapsed && !stageFocus && (
+              {showRekordboxDecks && activeLowerSurface === 'rekordboxDecks' && !stageFocus && (
                 <div className="rv-lower-workspace-surface rv-lower-workspace-surface--rekordbox-decks">
                   <Suspense fallback={<LazyWorkspaceFallback label="Rekordbox Decks" />}>
                     <RekordboxDecksPanel />
@@ -1145,7 +1121,6 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
         compactLayout
         unifiedTimeline={
           activeLowerSurface === 'trackMap' &&
-          !lowerWorkspaceCollapsed &&
           !stageFocus
         }
         waveformAppearance="deck"

@@ -59,14 +59,21 @@
   font-display: swap;
 }
 
-/* Library cards share the artist/engine eyebrow and item title hierarchy. */
-.lmv-left-rail .lmv-track-grid .vz-track-row--list .vz-track-row-artist,
-.pmv-card-type {
+/* Track cards share the artist eyebrow and item title hierarchy. */
+.lmv-left-rail .lmv-track-grid .vz-track-row--list .vz-track-row-artist {
   font: 600 11px/1.2 var(--type-tab-family);
 }
-.lmv-left-rail .lmv-track-grid .vz-track-row--list .vz-track-row-title,
-.pmv-card-copy strong {
+.lmv-left-rail .lmv-track-grid .vz-track-row--list .vz-track-row-title {
   font: 700 12.5px/1.2 var(--type-tab-family);
+}
+/* Scene cards sit on artwork: spaced capitals in the preset name face, over a plain engine line. */
+.pmv-card-type {
+  font: 400 11px/1.3 var(--font-ui, 'Space Grotesk', sans-serif);
+}
+.pmv-card-copy strong {
+  font: 700 12px/1.2 var(--type-preset-name-family);
+  letter-spacing: .08em;
+  text-transform: uppercase;
 }
 
 /* Shared UI typography. Change a role here, never in a workspace override.

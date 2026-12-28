@@ -4,6 +4,7 @@ import { HeaderActionIcon } from '../../components/vyzualz/layout/HeaderActionIc
 import { HeaderIconKey } from '../../components/vyzualz/layout/HeaderIconKey'
 import { ConfirmDialog } from '../../components/vyzualz/react/controls/ConfirmDialog'
 import { ReactPresetArtwork } from '../../components/vyzualz/react/ReactPresetCard'
+import { SceneCardFace } from '../../components/vyzualz/presetManager/PresetLibraryCard'
 import { notify } from '../../stores/notificationStore'
 import { captureSceneThumbnail } from './captureSceneThumbnail'
 import { useSceneThumbnail, useSceneThumbnailStore } from './sceneThumbnailStore'
@@ -74,9 +75,12 @@ export function SceneThumbnailCapture({ scene, preview, available }: {
           </figure>
           <figure>
             {/* No scene id: this draws the new capture, not the image already saved for the scene. */}
-            <div className="scene-capture-card">
-              <strong>{captured.scene.name}</strong>
-              <ReactPresetArtwork id="" className="pmv-thumbnail" backdrop={<img className="rv-preset-blueprint-image" src={captured.dataUrl} alt="" />} />
+            {/* Drawn as selected: the scene being captured is the one selected in the library. */}
+            <div className="pmv-card is-active scene-capture-card">
+              <div className="pmv-card-main">
+                <SceneCardFace artwork={<ReactPresetArtwork id="" appearance="frame" className="pmv-thumbnail" backdrop={<img className="rv-preset-blueprint-image" src={captured.dataUrl} alt="" />} />} />
+                <span className="pmv-card-copy"><strong>{captured.scene.name}</strong></span>
+              </div>
             </div>
             <figcaption>On the scene card</figcaption>
           </figure>

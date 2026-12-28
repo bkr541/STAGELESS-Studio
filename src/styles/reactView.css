@@ -6297,39 +6297,22 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   transition: background 120ms ease;
 }
 
-.rv-lower-workspace-toolbar:hover {
-  background: rgba(74, 199, 219, 0.018);
-}
-
-/* One inset on every side: the 10px the row already keeps below its tabs and buttons. The shared tab-row top gap
-   (tabRows.css, 25px) is not wanted inside this toolbar, so it is cancelled here and the row's own padding rules. */
+/* This row is as tall as a rail window header (RailWindowHeader.css: 42px, 14px side padding), with its tab names and keys centred. The
+   tabs fill its height so the active underline lands on the row's bottom edge. The shared tab-row top gap (tabRows.css) is cancelled. */
 :root body .rv-lower-workspace-toolbar {
-  padding: 10px;
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 0 14px;
+  align-items: stretch;
 }
 :root body .rv-lower-workspace-toolbar > .rv-lower-workspace-tabs {
+  align-items: stretch;
   padding-top: 0;
   margin-top: 0;
+  border-bottom: 0;
 }
-
-.rv-lower-workspace[data-collapsed='true'] .rv-lower-workspace-toolbar {
-  border-bottom-color: transparent;
-}
-
-.rv-lower-workspace-row-toggle {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  outline: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.rv-lower-workspace-row-toggle:focus-visible {
-  outline: 2px solid rgba(103, 247, 255, 0.58);
-  outline-offset: -3px;
+:root body .rv-lower-workspace-toolbar > .rv-lower-workspace-actions {
+  align-self: center;
 }
 
 .rv-lower-workspace-tabs {
@@ -6347,7 +6330,7 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 .rv-lower-workspace-tab-wrap {
   position: relative;
   display: inline-flex;
-  align-items: center;
+  align-items: stretch;
   min-width: 0;
 }
 
@@ -6404,26 +6387,6 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   cursor: not-allowed;
 }
 
-.rv-lower-workspace-chevron {
-  width: 17px;
-  height: 26px;
-  display: grid;
-  place-items: center;
-  color: rgba(103, 247, 255, 0.78);
-  pointer-events: none;
-}
-
-.rv-lower-workspace-chevron svg {
-  width: 17px;
-  height: 17px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 5px rgba(103, 247, 255, 0.18));
-}
-
 .rv-lower-workspace-tabs button.is-active {
   color: #67f7ff;
   border-color: rgba(103, 247, 255, 0.46);
@@ -6441,8 +6404,8 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 }
 
 .rv-lower-workspace-tabs .dv-underline-tab {
-  min-height: 0;
-  padding: 0 0 10px;
+  min-height: 30px;
+  padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -6520,7 +6483,7 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 }
 
 /* Fitted centre column (useStagePanelFit): the Visualizer panel is 16:9 and the timeline workspace fills what is left.
-   With nothing to fill (collapsed or Stage Focus) the panel is centred above the bar. */
+   With nothing to fill (Stage Focus) the panel is centred above the bar. */
 .rv-center-col[data-stage-fit] > .rv-canvas-wrap {
   box-sizing: border-box;
   flex: 0 0 auto;

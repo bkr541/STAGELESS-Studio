@@ -212,29 +212,32 @@
   grid-column: 1 / -1;
 }
 
+/* Scene card ("Glass Cut"): the whole picture, tinted cyan until the scene is selected, under a slanted
+   dark panel. The card is dark in every theme because its text sits on the picture. */
 .pmv-card {
-  --pmv-art-width: 52%;
   position: relative;
+  isolation: isolate;
   flex-shrink: 0;
   box-sizing: border-box;
   overflow: hidden;
   border: 1px solid rgba(126, 218, 232, 0.14);
   border-radius: var(--radius-group);
-  background: rgba(154, 178, 188, 0.05);
-  box-shadow: none;
+  background: #10171b;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
-.pmv-card:hover { border-color: rgba(126, 218, 232, 0.24); background: rgba(154, 178, 188, 0.08); }
+.pmv-card:hover { border-color: rgba(126, 218, 232, 0.36); }
 .pmv-card.is-active {
-  border-color: rgba(74, 199, 219, 0.44);
-  background: rgba(74, 199, 219, 0.08);
-  box-shadow: inset 2px 0 0 var(--color-primary, #4ac7db);
+  border-color: var(--color-primary, #4ac7db);
+  box-shadow: 0 0 0 1px rgba(74, 199, 219, 0.2), 0 0 14px rgba(74, 199, 219, 0.15);
 }
+.pmv-card:has(> .pmv-card-main:focus-visible) { outline: 2px solid var(--color-primary, #4ac7db); outline-offset: 1px; }
 .pmv-card-main {
+  box-sizing: border-box;
   width: 100%;
-  min-height: 76px;
+  height: 94px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: center;
+  align-items: end;
   padding: 0;
   border: 0;
   color: inherit;
@@ -242,32 +245,43 @@
   text-align: left;
   cursor: pointer;
 }
-.pmv-card-main:focus-visible { outline: 1px solid #4ac7db; outline-offset: -3px; border-radius: inherit; }
+.pmv-card-main:focus-visible { outline: none; }
+
 .pmv-thumbnail.rv-preset-spotlight-thumb {
   position: absolute;
-  inset: 0 0 0 auto;
-  width: var(--pmv-art-width);
+  inset: 0;
+  isolation: isolate;
+  width: auto;
   height: auto;
   border-radius: 0;
-  mask-image: linear-gradient(to right, transparent 4%, #000 70%);
 }
-.pmv-thumbnail .rv-preset-blueprint-scene {
-  inset: -34% -4% -18% 0;
-  mask-image: none;
-}
+.pmv-thumbnail.rv-preset-spotlight-thumb::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(0deg, rgba(4, 18, 26, 0.7), transparent 55%); }
+.pmv-thumbnail.rv-preset-spotlight-thumb::after { content: ''; position: absolute; inset: 0; background: #2aa7bd; mix-blend-mode: color; }
+.pmv-thumbnail .rv-preset-frame-scene { filter: grayscale(1) contrast(1.15) brightness(1.05); transition: transform 0.35s ease; }
+.pmv-card:hover .pmv-thumbnail .rv-preset-frame-scene { transform: scale(1.05); }
+.pmv-card.is-active .pmv-thumbnail .rv-preset-frame-scene { filter: none; }
+.pmv-card.is-active .pmv-thumbnail.rv-preset-spotlight-thumb::after { display: none; }
+
+.pmv-card-panel,
+.pmv-card-seam { position: absolute; top: 0; bottom: 0; pointer-events: none; }
+.pmv-card-panel { left: 0; width: 53%; background: rgba(7, 20, 26, 0.85); clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 100%, 0 100%); }
+.pmv-card-seam { left: calc(53% - 30px); width: 32px; background: rgba(74, 199, 219, 0.55); clip-path: polygon(30px 0, 32px 0, 2px 100%, 0 100%); }
+.pmv-card.is-active .pmv-card-seam { width: 34px; background: #67f7ff; clip-path: polygon(30px 0, 34px 0, 4px 100%, 0 100%); }
+
+/* The text sits low, so the trait icons' centre line matches the capability badges'. Long names run on past the panel, clear of the star. */
 .pmv-card-copy {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin: 8px 31% 8px 14px;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 0 34px 11px 13px;
   z-index: 1;
 }
-/* Assigned scene traits sit beside the engine name, drawn by the same icon component as the poster cards. */
-.pmv-card-meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pmv-card-copy::before { content: ''; width: 22px; height: 2px; flex: none; background: #67f7ff; }
+.pmv-card-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
 .pmv-card-traits { display: flex; flex-wrap: wrap; gap: 2px 4px; min-width: 0; }
-/* The shared icons are white for use over artwork; the Light theme's card is pale, so they get the capability badges' backing there. */
-[data-theme='light'] .pmv-card-traits .preset-trait-icon { border-radius: 4px; background: rgba(7, 14, 17, 0.68); }
+.pmv-card-copy .pmv-card-traits { min-height: 14px; }
 .pmv-card-capabilities {
   position: absolute;
   right: 10px;
@@ -285,8 +299,8 @@
   background: rgba(7, 14, 17, 0.68);
   --app-icon-accent: currentColor;
 }
-.pmv-card-copy strong { overflow: hidden; color: var(--color-text-strong, #f5f8fa); text-overflow: ellipsis; white-space: nowrap; }
-.pmv-card-type { display: block; overflow: hidden; color: var(--color-text-muted, #9aacb3); text-overflow: ellipsis; white-space: nowrap; }
+.pmv-card-copy strong { max-width: 100%; overflow: hidden; color: #f5f8fa; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); text-overflow: ellipsis; white-space: nowrap; }
+.pmv-card-type { display: block; max-width: 100%; overflow: hidden; color: #9aacb3; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); text-overflow: ellipsis; white-space: nowrap; }
 .pmv-card > .vz-media-star {
   z-index: 2;
   top: 6px;

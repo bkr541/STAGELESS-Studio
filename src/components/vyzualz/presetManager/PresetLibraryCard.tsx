@@ -25,8 +25,17 @@ export function presetArtworkBackdrop(preset: PresetManagerRecord): ReactNode | 
   return undefined
 }
 
-export function PresetLibraryArtwork({ preset, className }: { preset: PresetManagerRecord; className: string }) {
-  return <ReactPresetArtwork id={preset.sourceId} className={className} backdrop={presetArtworkBackdrop(preset)} />
+export function PresetLibraryArtwork({ preset, className, appearance }: { preset: PresetManagerRecord; className: string; appearance?: 'blueprint' | 'frame' }) {
+  return <ReactPresetArtwork id={preset.sourceId} className={className} appearance={appearance} backdrop={presetArtworkBackdrop(preset)} />
+}
+
+/** The scene card's face: its full picture, the slanted dark panel and the cyan edge. The thumbnail preview pop-up draws it too. */
+export function SceneCardFace({ artwork }: { artwork: ReactNode }) {
+  return <>
+    {artwork}
+    <span className="pmv-card-panel" aria-hidden="true" />
+    <span className="pmv-card-seam" aria-hidden="true" />
+  </>
 }
 
 export function PresetLibraryCard({ preset, active, favorite, onSelect, onToggleFavorite }: { preset: PresetManagerRecord; active: boolean; favorite: boolean; onSelect: () => void; onToggleFavorite: () => void }) {
@@ -40,14 +49,15 @@ export function PresetLibraryCard({ preset, active, favorite, onSelect, onToggle
   return (
     <article className={`pmv-card${active ? ' is-active' : ''}`} data-preset-id={preset.sourceId} data-preset-engine={preset.engineName}>
       <button className="pmv-card-main" type="button" onClick={onSelect} aria-label={`Select ${preset.name}`} aria-describedby={metadataId} aria-pressed={active}>
-        <PresetLibraryArtwork preset={preset} className="pmv-thumbnail" />
+        <SceneCardFace artwork={<PresetLibraryArtwork preset={preset} className="pmv-thumbnail" appearance="frame" />} />
         <span className="pmv-card-copy">
           <strong>{preset.name}</strong>
           <span className="pmv-card-meta" id={metadataId}>
             <span className="pmv-card-type">{preset.engineName}</span>
-            {traits.length > 0 && <span className="pmv-card-traits">
+            {/* Kept when empty, so names line up from card to card. */}
+            <span className="pmv-card-traits">
               {traits.map(trait => <PresetTraitIcon key={trait.id} iconKey={trait.icon_key} label={trait.label} />)}
-            </span>}
+            </span>
             <span className="pmv-card-capabilities">
               {capabilities.filter(capability => capability.available).map(({ label, icon }) => (
                 <span key={label} className="pmv-capability-badge" role="img" aria-label={label} title={label}>

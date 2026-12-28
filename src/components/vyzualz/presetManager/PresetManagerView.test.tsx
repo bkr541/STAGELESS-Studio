@@ -12,7 +12,6 @@ import { useReactStore } from '../../../stores/reactStore'
 import { usePresetMetadataStore } from '../../../features/presetCatalog/presetMetadataStore'
 import { cinema2NativePresetRegistry } from '../cinema2'
 import { DEFAULT_REACT_PRESETS, type ReactPreset } from '../react/ReactTypes'
-import { hasPresetBlueprintArtwork } from '../react/PresetBlueprintArtwork'
 import presetCss from '../../../styles/presetManager.css?raw'
 
 vi.mock('../react/ReactPresetThumbnail', () => ({
@@ -72,11 +71,9 @@ describe('Preset Manager view', () => {
       const thumbnail = container!.querySelector(
         `.pmv-card[data-preset-id="${preset.sourceId}"][data-preset-engine="${preset.engineName}"] .pmv-thumbnail`,
       )
-      expect(thumbnail?.classList.contains('rv-preset-spotlight-thumb--blueprint'), preset.id).toBe(true)
+      expect(thumbnail?.classList.contains('rv-preset-spotlight-thumb--frame'), preset.id).toBe(true)
       if (preset.activation === 'react') {
         expect(thumbnail?.querySelector('[data-live-artwork]')?.getAttribute('data-live-artwork')).toBe(preset.sourceId)
-      } else if (hasPresetBlueprintArtwork(preset.sourceId)) {
-        expect(thumbnail?.querySelector('[data-artwork-preset]')?.getAttribute('data-artwork-preset')).toBe(preset.sourceId)
       } else {
         const asset = `preset-artwork/${encodeURIComponent(preset.sourceId)}.webp`
         expect(thumbnail?.querySelector('img')?.getAttribute('src')).toBe(`${import.meta.env.BASE_URL}${asset}`)

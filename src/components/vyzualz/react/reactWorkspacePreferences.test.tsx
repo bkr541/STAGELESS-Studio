@@ -4,7 +4,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { readReactWorkspacePreferences, writeReactWorkspacePreferences, useReactWorkspacePreferences } from './reactWorkspacePreferences'
+import { readReactWorkspacePreferences, useReactWorkspacePreferences } from './reactWorkspacePreferences'
 
 function Harness() {
   const preferences = useReactWorkspacePreferences()
@@ -12,13 +12,11 @@ function Harness() {
     <div
       data-left={String(preferences.leftCollapsed)}
       data-right={String(preferences.rightCollapsed)}
-      data-lower={String(preferences.lowerWorkspaceCollapsed)}
       data-surface={preferences.lowerSurface}
       data-tab={preferences.leftTab}
     >
       <button onClick={() => preferences.setLeftCollapsed(value => !value)}>left</button>
       <button onClick={() => preferences.setRightCollapsed(value => !value)}>right</button>
-      <button onClick={() => preferences.setLowerWorkspaceCollapsed(value => !value)}>lower</button>
       <button onClick={() => preferences.setLowerSurface('performancePads')}>pads</button>
       <button onClick={() => preferences.setLeftTab('media')}>media tab</button>
     </div>
@@ -48,19 +46,22 @@ afterEach(() => {
 })
 
 describe('React workspace preferences', () => {
-  it('restores the Rekordbox Decks surface when saved', () => {
-    writeReactWorkspacePreferences({ ...readReactWorkspacePreferences(), lowerSurface: 'rekordboxDecks' })
-    expect(readReactWorkspacePreferences().lowerSurface).toBe('rekordboxDecks')
+  it('launches on the Track Map, whatever an earlier version saved', () => {
+    act(() => root?.unmount())
+    root = null
+    localStorage.setItem('drmvyz:react:workspace-preferences:v1', JSON.stringify({ lowerWorkspaceCollapsed: true, lowerSurface: 'performancePads' }))
+    mount()
+    expect((container?.firstElementChild as HTMLElement).dataset.surface).toBe('trackMap')
+    expect(readReactWorkspacePreferences()).not.toHaveProperty('lowerWorkspaceCollapsed')
   })
 
-  it('survives React View unmount and remount', () => {
+  it('keeps the rails and left tab across a React View remount, but not the lower tab', () => {
     const buttons = [...(container?.querySelectorAll<HTMLButtonElement>('button') ?? [])]
     act(() => buttons.forEach(button => button.click()))
 
     const first = container?.firstElementChild as HTMLElement
     expect(first.dataset.left).toBe('true')
     expect(first.dataset.right).toBe('true')
-    expect(first.dataset.lower).toBe('false')
     expect(first.dataset.surface).toBe('performancePads')
     expect(first.dataset.tab).toBe('media')
 
@@ -71,8 +72,7 @@ describe('React workspace preferences', () => {
     const remounted = container?.firstElementChild as HTMLElement
     expect(remounted.dataset.left).toBe('true')
     expect(remounted.dataset.right).toBe('true')
-    expect(remounted.dataset.lower).toBe('false')
-    expect(remounted.dataset.surface).toBe('performancePads')
+    expect(remounted.dataset.surface).toBe('trackMap')
     expect(remounted.dataset.tab).toBe('media')
   })
 })

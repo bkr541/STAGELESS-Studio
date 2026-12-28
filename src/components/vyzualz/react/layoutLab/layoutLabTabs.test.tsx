@@ -86,7 +86,7 @@ describe('persistent Layout Lab tabs', () => {
     expect(models.querySelectorAll('.mm-model-card')).toHaveLength(4)
     await act(async () => presets.querySelector<HTMLButtonElement>('[aria-label="Grid view"]')!.click())
     expect(presets.getAttribute('data-view')).toBe('grid')
-    expect(presets.querySelectorAll('.pmv-thumbnail.rv-preset-spotlight-thumb--blueprint')).toHaveLength(4)
+    expect(presets.querySelectorAll('.pmv-thumbnail.rv-preset-spotlight-thumb--frame')).toHaveLength(4)
     expect(presets.querySelector('.rv-preset-card')).toBeNull()
     expect(presets.querySelector('.pmv-card-copy strong')?.textContent).toBe('Afterhours')
     expect(presets.querySelector('[aria-label="3D Environment"]')).not.toBeNull()
