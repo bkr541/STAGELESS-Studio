@@ -218,10 +218,8 @@ describe('Neon Lattice persisted-data retirement', () => {
       NEON_LATTICE: { mode: 'custom', strength: 0.9 },
       'Neon Lattice': { mode: 'original', strength: 0.2 },
       oscilloscope: { mode: 'hybrid', strength: 0.6 },
-      laserDmx: { mode: 'brand', strength: 0.7, preserveTriggerSemantics: true },
     })).toEqual({
       oscilloscope: { mode: 'hybrid', strength: 0.6 },
-      laserDmx: { mode: 'brand', strength: 0.7, preserveTriggerSemantics: true },
     })
   })
 

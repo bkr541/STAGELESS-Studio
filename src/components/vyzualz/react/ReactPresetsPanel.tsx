@@ -35,7 +35,6 @@ import { resolvePixGridDeckPresetReadiness } from './pixGrid/PixGridDeckPreset'
 import { resolveCanvasPresetProvenance } from './canvasPerformance/CanvasPresetProvenance'
 import {
   filterReactPresetLibrary,
-  isReactPresetVisibleForLockedLaserDmx,
   readReactPresetFavorites,
   sanitizeReactPresetFavorites,
   writeReactPresetFavorites,
@@ -368,7 +367,7 @@ export function ReactPresetsPanel() {
   )
 
   useEffect(() => {
-    const sanitized = sanitizeReactPresetFavorites(reactPresets.filter(isReactPresetVisibleForLockedLaserDmx).map(preset => preset.id))
+    const sanitized = sanitizeReactPresetFavorites(reactPresets.map(preset => preset.id))
     setFavoritePresetIds(current => (
       current.length === sanitized.length && current.every((presetId, index) => presetId === sanitized[index])
         ? current

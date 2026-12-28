@@ -41,7 +41,6 @@ try {
       ['canvas-fractures', 'Fractures', 'CANVAS'],
       ['canvas-particle-aura', 'Particle Aura', 'CANVAS'],
       ['motion-echo', 'Motion Echo', 'Headliner'],
-      ['minimal-crossfire', 'Minimal Crossfire', 'LaserDMX'],
       ['drmvyz.cinema2.afterhours', 'A very long preset name that wraps across several lines', 'Long title'],
     ]
     const { ReactPresetThumbnail } = await import('/src/components/vyzualz/react/ReactPresetThumbnail.tsx')

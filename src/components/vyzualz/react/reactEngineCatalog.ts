@@ -20,7 +20,6 @@ export const REACT_KNOWN_ENGINE_IDS: ReactEngineId[] = [
   'xyScope',
   'canvas',
   'canvasV2',
-  'laserDmx',
   'pixGrid',
   'headliner',
 ]
@@ -91,13 +90,6 @@ export const REACT_ENGINE_CATALOG: Record<ReactEngineId, ReactEngineCatalogEntry
     shortLabel: 'Canvas V2',
     icon: 'canvas',
     description: 'The next CANVAS engine, built to replace the current CANVAS once it is complete.',
-  },
-  laserDmx: {
-    id: 'laserDmx',
-    label: 'LaserDMX',
-    shortLabel: 'Laser',
-    icon: 'laser',
-    description: 'DMX Beam Matrix control with cues, fog, and audio-reactive looks.',
   },
   pixGrid: {
     id: 'pixGrid',

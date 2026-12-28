@@ -20,7 +20,7 @@ export function SharedPerformanceDiagnosticsPanel({
   variant?: 'grid' | 'audioIntelligence'
   /** 'audioIntelligence' only. Lays fields out in a fixed-height two-column
    *  grid (value always under label) instead of one flowing row per field,
-   *  matching LaserDMX's Renderer Diagnostics treatment. */
+   *  matching the renderer diagnostics treatment. */
   twoColumn?: boolean
 }) {
   const diagnostics = useSharedPerformanceDiagnostics(engine)

@@ -73,7 +73,7 @@ describe('Show Manager Supabase repository', () => {
       error: null,
     })
 
-    const result = await saveShowManagerCloudBundle({ show, canvas, laserDmx: null }, 2)
+    const result = await saveShowManagerCloudBundle({ show, canvas }, 2)
 
     expect(result).toEqual(expect.objectContaining({ ok: true, mode: 'cloud' }))
     if (result.ok && result.mode === 'cloud') expect(result.bundle.revision).toBe(3)
@@ -107,7 +107,7 @@ describe('Show Manager Supabase repository', () => {
       error: null,
     })
 
-    const result = await saveShowManagerCloudBundle({ show, canvas, laserDmx: null }, 8)
+    const result = await saveShowManagerCloudBundle({ show, canvas }, 8)
 
     expect(result).toEqual(expect.objectContaining({
       ok: false,

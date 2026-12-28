@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_PERFORMANCE_PADS,
   DEFAULT_REACT_PRESETS,
-  LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID,
   type ReactPerformancePad,
   type ReactPreset,
 } from '../components/vyzualz/react/ReactTypes'
@@ -45,7 +44,6 @@ describe('retired React presets', () => {
     expect(DEFAULT_REACT_PRESETS.some(preset => preset.cinematicConfig?.worldMode === 'monolithGate')).toBe(false)
     expect(DEFAULT_REACT_PRESETS.some(preset => preset.cinematicConfig?.worldMode === 'liquidMembrane')).toBe(false)
     expect(DEFAULT_REACT_PRESETS.some(preset => preset.cinematicConfig?.worldMode === 'celestialCathedral')).toBe(false)
-    expect(ids.has(LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID)).toBe(true)
     for (const id of RETIRED_IDS) expect(ids.has(id), id).toBe(false)
   })
 
@@ -60,14 +58,14 @@ describe('retired React presets', () => {
 
   it('prunes retired definitions and every keyed reference from persisted state', () => {
     const liveCinematic = DEFAULT_REACT_PRESETS.find(preset => preset.id === 'preset-singularity-crown')!
-    const beamMatrix = DEFAULT_REACT_PRESETS.find(preset => preset.id === LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID)!
     const retiredCinematic: ReactPreset = {
       ...structuredClone(liveCinematic),
       id: 'preset-placid-veil',
       name: 'Placid Veil',
     }
     const retiredLaserDmxRig: ReactPreset = {
-      ...structuredClone(beamMatrix),
+      ...structuredClone(liveCinematic),
+      engine: 'laserDmx' as ReactPreset['engine'],
       id: 'preset-white-fog-cathedral',
       name: 'White Fog Cathedral',
     }

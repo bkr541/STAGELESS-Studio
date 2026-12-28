@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { validateLaserDmxShowDirectorPerformancePrograms } from './LaserDmxShowDirectorPerformanceValidation'
-import { LASER_DMX_SHOW_DIRECTOR_BUILT_IN_PERFORMANCE_REGISTRY } from './LaserDmxShowDirectorPerformanceProgram'
 import { validateCanvasPerformanceShows } from './canvasPerformance/CanvasPerformanceValidation'
 import { CANVAS_PERFORMANCE_SHOWS } from './canvasPerformance/CanvasPerformanceShows'
 import {
@@ -10,7 +8,7 @@ import {
   retainSharedPerformanceDiagnosticsEngine,
 } from './SharedPerformanceDiagnosticsStore'
 
-const snapshot = (engine: 'laserDmx' | 'canvas') => ({
+const snapshot = (engine: 'pixGrid' | 'canvas') => ({
   engine,
   active: true,
   performanceShow: 'Show',
@@ -41,19 +39,16 @@ const snapshot = (engine: 'laserDmx' | 'canvas') => ({
 
 describe('final authored performance validation', () => {
   it('keeps every built-in show uniquely identified and free of validation errors', () => {
-    const laserPrograms = Object.values(LASER_DMX_SHOW_DIRECTOR_BUILT_IN_PERFORMANCE_REGISTRY)
-    expect(new Set(laserPrograms.map(entry => entry.id)).size).toBe(laserPrograms.length)
     expect(new Set(CANVAS_PERFORMANCE_SHOWS.map(show => show.id)).size).toBe(CANVAS_PERFORMANCE_SHOWS.length)
-    expect(validateLaserDmxShowDirectorPerformancePrograms().filter(issue => issue.severity === 'error')).toEqual([])
     expect(validateCanvasPerformanceShows().filter(issue => issue.severity === 'error')).toEqual([])
   })
 
   it('drops inactive-engine diagnostics on engine switches', () => {
     clearAllSharedPerformanceDiagnostics()
-    publishSharedPerformanceDiagnostics(snapshot('laserDmx'))
+    publishSharedPerformanceDiagnostics(snapshot('pixGrid'))
     publishSharedPerformanceDiagnostics(snapshot('canvas'))
     retainSharedPerformanceDiagnosticsEngine('canvas')
-    expect(getSharedPerformanceDiagnostics('laserDmx')).toBeNull()
+    expect(getSharedPerformanceDiagnostics('pixGrid')).toBeNull()
     expect(getSharedPerformanceDiagnostics('canvas')?.active).toBe(true)
     retainSharedPerformanceDiagnosticsEngine(null)
     expect(getSharedPerformanceDiagnostics('canvas')).toBeNull()

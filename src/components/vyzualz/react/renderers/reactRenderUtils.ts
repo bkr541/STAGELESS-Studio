@@ -1,8 +1,6 @@
 import type {
   ReactTrackSection,
   ReactSectionType,
-  LaserDmxSettings,
-  LaserDmxShowDirectorState,
 } from '../ReactTypes'
 import type { MusicIntelligenceFrame, TrackIntelligenceAnalysis } from '../../../../features/musicIntelligence/types'
 import type { ReactPerformanceActionEvent } from '../ReactPerformanceActions'
@@ -89,10 +87,6 @@ export interface ReactRenderParams {
   trailDecay:      number  // 0–1 trail fade speed (0=long, 1=instant)
   fogDensity:            number  // 0–1 fog/particle density
   particleDensity:       number  // 0–1 particle count scale
-  /** Isolated preset-preview override. Never persisted and never read by the live control surface. */
-  thumbnailLaserDmxSettings?: LaserDmxSettings
-  /** Isolated Show Manager runtime preview rig. Never persisted and never allowed to affect physical output. */
-  laserDmxPreviewShowDirector?: LaserDmxShowDirectorState
   /** Generic transient event. Renderers consume each sequence at most once. */
   performanceActionEvent?: ReactPerformanceActionEvent | null
   /** Bounded transient event buffer so rapid pad hits are not collapsed between frames. */

@@ -47,17 +47,10 @@ export interface BrandPaletteAnalysis {
   metadata: PaletteExtractionMetadata
 }
 
-export const LASER_DMX_SEMANTIC_SOURCES = ['bass', 'snare', 'beat', 'other', 'white'] as const
-export type LaserDmxSemanticSource = typeof LASER_DMX_SEMANTIC_SOURCES[number]
-
 export interface BrandKitEngineRule {
   mode: BrandPersonalizationMode
   strength: number
   customPalette?: BrandPalette
-  /** LaserDMX only. Keeps kick/snare/pulse/fill distinctions recognizable. */
-  preserveTriggerSemantics?: boolean
-  /** Optional LaserDMX semantic source to palette-role remapping. */
-  semanticRoleMapping?: Partial<Record<LaserDmxSemanticSource, BrandPaletteRole>>
 }
 
 export type BrandKitEngineRules = Partial<Record<BrandKitEngineTarget, BrandKitEngineRule>>

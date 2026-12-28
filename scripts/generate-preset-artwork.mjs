@@ -1,4 +1,4 @@
-/* global document, Image, XMLSerializer, requestAnimationFrame */
+/* global document, requestAnimationFrame */
 // Run against the Vite dev server. System artwork uses the production renderers;
 // no camera, user media, transport, or production output is accessed.
 import { access, mkdir, writeFile } from 'node:fs/promises'
@@ -29,16 +29,10 @@ try {
     if (cinemaOnly) return cinemaItems
     const headliner = await import('/src/components/vyzualz/react/headliner/HeadlinerEffectCatalog.ts')
     const types = await import('/src/components/vyzualz/react/ReactTypes.ts')
-    const beams = await import('/src/components/vyzualz/react/laserDmxBeamMatrixPresets.ts')
-    const shows = await import('/src/components/vyzualz/react/LaserDmxShowDirectorPerformancePresets.ts')
-    const rigs = await import('/src/components/vyzualz/react/laserDmxShowDirectorTemplates.ts')
     return [
       ...cinemaItems,
       ...headliner.HEADLINER_PRESETS.map(p => ({ id: p.id, kind: 'headliner' })),
       ...types.CANVAS_VISIBLE_PRESETS.map(p => ({ id: p.id, kind: 'canvas' })),
-      ...beams.LASER_DMX_BEAM_MATRIX_PRESETS.map(p => ({ id: p.id, kind: 'beam' })),
-      ...shows.LASER_DMX_SHOW_DIRECTOR_PERFORMANCE_PRESETS.map(p => ({ id: p.id, kind: 'show' })),
-      ...rigs.LASER_DMX_SHOW_DIRECTOR_TEMPLATES.map(p => ({ id: p.id, kind: 'rig' })),
     ]
   }, cinemaOnly)
   const missingOnly = process.argv.includes('--missing')
@@ -126,28 +120,6 @@ try {
               await new Promise(resolve => requestAnimationFrame(() => { ctx.drawImage(rendered, 0, 0, width, height); resolve() }))
             } finally { root.unmount() }
           }
-        } else {
-          const { default: React } = await import('/node_modules/.vite/deps/react.js')
-          const { default: { createRoot } } = await import('/node_modules/.vite/deps/react-dom_client.js')
-          const art = await import('/src/components/vyzualz/react/LaserDmxPresetThumbnail.tsx')
-          const host = document.getElementById('root')
-          const root = createRoot(host)
-          const { LASER_DMX_BEAM_MATRIX_PRESETS: beams } = await import('/src/components/vyzualz/react/laserDmxBeamMatrixPresets.ts')
-          const { LASER_DMX_SHOW_DIRECTOR_PERFORMANCE_PRESETS: shows } = await import('/src/components/vyzualz/react/LaserDmxShowDirectorPerformancePresets.ts')
-          const { LASER_DMX_SHOW_DIRECTOR_TEMPLATES: rigs } = await import('/src/components/vyzualz/react/laserDmxShowDirectorTemplates.ts')
-          try {
-            root.render(kind === 'beam' ? React.createElement(art.BeamMatrixPresetThumbnail, { preset: beams.find(p => p.id === id) })
-              : kind === 'show' ? React.createElement(art.ShowDirectorPerformanceThumbnail, { preset: shows.find(p => p.id === id) })
-                : React.createElement(art.ShowDirectorTemplateThumbnail, { template: rigs.find(p => p.id === id) }))
-            await delay(20)
-            const svg = host.querySelector('svg').cloneNode(true)
-            svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
-            svg.setAttribute('preserveAspectRatio', 'xMidYMid meet')
-            const image = new Image()
-            image.src = `data:image/svg+xml;base64,${btoa(new XMLSerializer().serializeToString(svg))}`
-            await image.decode()
-            ctx.drawImage(image, 0, 0, width, height)
-          } finally { root.unmount() }
         }
         const pixels = ctx.getImageData(0, 0, width, height).data
         const lit = pixels.reduce((sum, value, index) => sum + (index % 4 !== 3 && value > 40 ? 1 : 0), 0)

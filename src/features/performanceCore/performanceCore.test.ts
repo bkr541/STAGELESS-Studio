@@ -12,7 +12,6 @@ import {
   selectSharedPerformanceWeightedVariation,
   smoothSharedPerformanceModulation,
 } from '.'
-import { buildLaserDmxShowDirectorPerformanceContext } from '../../components/vyzualz/react/LaserDmxShowDirectorPerformanceContext'
 
 function frame(timeSec: number, overrides: Partial<MusicIntelligenceFrame> = {}): MusicIntelligenceFrame {
   const absoluteBeat = timeSec * 2
@@ -243,10 +242,5 @@ describe('shared musical Performance Core', () => {
     const direct = selectSharedPerformanceWeightedVariation([{ id: 'a', weight: 1 }, { id: 'b', weight: 2 }], [77, 'scene', 'section', 2, 3])
     const repeated = selectSharedPerformanceWeightedVariation([{ id: 'a', weight: 1 }, { id: 'b', weight: 2 }], [77, 'scene', 'section', 2, 3])
     expect(repeated).toEqual(direct)
-  })
-
-  it('keeps the legacy LaserDMX context facade equivalent to the shared implementation', () => {
-    const input = { audioTimeSec: 10, frame: frame(10), resolvedSections: sections, trackIdentity: 'track-a' }
-    expect(JSON.stringify(buildLaserDmxShowDirectorPerformanceContext(input))).toBe(JSON.stringify(buildSharedPerformanceContext(input)))
   })
 })

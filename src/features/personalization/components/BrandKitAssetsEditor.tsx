@@ -1,4 +1,4 @@
-import { Collapsible, SelectRow, SliderRow, ToggleRow } from '../../../components/vyzualz/react/ReactControlRows'
+import { Collapsible } from '../../../components/vyzualz/react/ReactControlRows'
 import { IconChipButton } from '../../../components/vyzualz/react/controls/IconChipButton'
 import { AppIcon } from '../../../components/shared/icons/AppIcon'
 import { SettingsActionRow } from '../../../components/vyzualz/settings/SettingsActionRow'
@@ -9,9 +9,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { MediaUploadModal } from '../../../components/vyzualz/MediaUploadModal'
 import { useMediaStore, type UploadedMedia } from '../../../stores/mediaStore'
-import type { BrandAssetPresentation, BrandAssetRole, BrandKitAssetWithMedia, BrandPaletteAnalysis } from '../BrandKitTypes'
-import { BRAND_ASSET_BLEND_MODES, BRAND_ASSET_GLOW_MODES, BRAND_ASSET_PLACEMENTS, BRAND_ASSET_ROLES, BRAND_ASSET_VISIBILITY_MODES } from '../BrandKitTypes'
-import { DEFAULT_BRAND_ASSET_PRESENTATION } from '../brandKitNormalization'
+import type { BrandAssetRole, BrandKitAssetWithMedia, BrandPaletteAnalysis } from '../BrandKitTypes'
+import { BRAND_ASSET_ROLES } from '../BrandKitTypes'
 import { useBrandKitStore } from '../brandKitStore'
 import { DialogTitleIcon } from '../../../components/shared/DialogTitleIcon'
 
@@ -185,9 +184,8 @@ export function BrandKitAssetsEditor({
     storageAvailable: state.storageAvailable,
     authRequired: state.authRequired,
   })))
-  const { addAsset, updateAsset, removeAsset, syncing } = useBrandKitStore(useShallow(state => ({
+  const { addAsset, removeAsset, syncing } = useBrandKitStore(useShallow(state => ({
     addAsset: state.addAsset,
-    updateAsset: state.updateAsset,
     removeAsset: state.removeAsset,
     syncing: state.syncing,
   })))
@@ -226,44 +224,8 @@ export function BrandKitAssetsEditor({
     setPickerRole(null)
   }
 
-
-  const displayAssets = assets.filter(asset => ['primaryLogo', 'secondaryLogo', 'wordmark', 'monogram', 'watermark', 'keyArt'].includes(asset.role))
-  const activeDisplayAsset = displayAssets.find(asset => asset.presentation?.enabled) ?? null
-  const activePresentation = activeDisplayAsset?.presentation ?? DEFAULT_BRAND_ASSET_PRESENTATION
-
-  async function selectDisplayAsset(assetId: string) {
-    await Promise.all(displayAssets.map(asset => updateAsset(asset.id, {
-      presentation: asset.id === assetId
-        ? { ...(asset.presentation ?? DEFAULT_BRAND_ASSET_PRESENTATION), enabled: true }
-        : asset.presentation ? { ...asset.presentation, enabled: false } : null,
-    })))
-  }
-
-  async function patchDisplayPresentation(patch: Partial<BrandAssetPresentation>) {
-    if (!activeDisplayAsset) return
-    await updateAsset(activeDisplayAsset.id, {
-      presentation: { ...activePresentation, ...patch, enabled: true },
-    })
-  }
-
   return (
     <div className="bk-assets-editor">
-      <Collapsible label="Canvas branding" bodyClassName="vsm-settings-columns">
-        <SelectRow id="bk-display-asset" label="Display Asset" value={activeDisplayAsset?.id ?? ''} disabled={syncing || displayAssets.length === 0} description={displayAssets.length === 0 ? 'Link a logo, wordmark, monogram, watermark, or key art asset to enable canvas branding.' : 'The artwork drawn over the visuals.'} onChange={value => void selectDisplayAsset(value)} options={[{value:'',label:'Disabled'}, ...displayAssets.map(asset => ({value:asset.id,label:`${BRAND_ASSET_ROLE_LABELS[asset.role]} · ${mediaByDbId.get(asset.mediaItemId)?.name ?? asset.media?.name ?? 'Missing media'}`}))]} />
-        {activeDisplayAsset && (
-          <>
-            <SelectRow label="Placement" value={activePresentation.placement} onChange={value => void patchDisplayPresentation({placement:value as BrandAssetPresentation['placement']})} options={BRAND_ASSET_PLACEMENTS.map(value=>({value,label:value.replace('-',' ')}))} />
-            <SelectRow label="Blend" value={activePresentation.blendMode} onChange={value=>void patchDisplayPresentation({blendMode:value as BrandAssetPresentation['blendMode']})} options={BRAND_ASSET_BLEND_MODES.map(value=>({value,label:value}))} />
-            <SelectRow label="Visibility" value={activePresentation.visibility} onChange={value=>void patchDisplayPresentation({visibility:value as BrandAssetPresentation['visibility']})} options={BRAND_ASSET_VISIBILITY_MODES.map(value=>({value,label:value==='always'?'Always':value==='introOnly'?'Intro only':'Outro only'}))} />
-            <SelectRow label="Glow" value={activePresentation.glowMode} onChange={value=>void patchDisplayPresentation({glowMode:value as BrandAssetPresentation['glowMode']})} options={BRAND_ASSET_GLOW_MODES.map(value=>({value,label:value==='audioReactive'?'Audio-reactive':value}))} />
-            <SliderRow label="Scale" min={.04} max={.6} value={activePresentation.scale} onChange={scale=>void patchDisplayPresentation({scale})} />
-            <SliderRow label="Opacity" value={activePresentation.opacity} onChange={opacity=>void patchDisplayPresentation({opacity})} />
-            <SliderRow label="Safe-Area Inset" min={0} max={.2} value={activePresentation.margin} onChange={margin=>void patchDisplayPresentation({margin})} />
-            <ToggleRow label="Preserve Original Artwork Colors" value={activePresentation.preserveOriginalColors} onChange={preserveOriginalColors=>void patchDisplayPresentation({preserveOriginalColors})} />
-            <SettingsActionRow label="Disable Logo Compositor" icon={<AppIcon kind="eyeOff" size={16} />} description="Stop drawing this artwork over the visuals." onClick={() => void updateAsset(activeDisplayAsset.id, { presentation: { ...activePresentation, enabled: false } })} />
-          </>
-        )}
-      </Collapsible>
       {/* Every asset role lives in this one group, as rows, instead of a collapsible group per role. */}
       <Collapsible label="Linked assets" bodyClassName="vsm-settings-columns">
         {BRAND_ASSET_ROLES.map(role => {

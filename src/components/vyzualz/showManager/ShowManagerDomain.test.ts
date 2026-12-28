@@ -63,26 +63,26 @@ describe('ShowManagerDomain audio-bound Stage 1 contract', () => {
       linkedAudioTrackId: ' audio-db-1 ',
       tags: ['Peak', ' peak ', 'Night'],
       groupId: ' collection-1 ',
-      initialEngineId: 'laserDmx',
+      initialEngineId: 'pixGrid',
     })!
 
     expect(show.name).toBe('Main Show')
     expect(show.linkedAudioTrackId).toBe('audio-db-1')
     expect(show.tags).toEqual(['Peak', 'Night'])
     expect(show.groupId).toBe('collection-1')
-    expect(show.engineIds).toEqual(['laserDmx'])
+    expect(show.engineIds).toEqual(['pixGrid'])
   })
 
   it('migrates legacy engine Shows without inventing an audio association', () => {
     const migrated = mergeLegacyShowManagerRecords(undefined, [
       { id: 'canvas-legacy-1', name: 'Legacy Visuals', engineId: 'canvas' },
-      { id: 'laser-legacy-1', name: 'Legacy Lasers', engineId: 'laserDmx' },
+      { id: 'laser-legacy-1', name: 'Legacy Lasers', engineId: 'pixGrid' },
     ])
 
     expect(migrated).toHaveLength(2)
     expect(migrated.map(show => show.linkedAudioTrackId)).toEqual([null, null])
     expect(migrated[0].engineIds).toEqual(['canvas'])
-    expect(migrated[1].engineIds).toEqual(['laserDmx'])
+    expect(migrated[1].engineIds).toEqual(['pixGrid'])
   })
 
   it('normalizes malformed persisted metadata without persisting transient values', () => {

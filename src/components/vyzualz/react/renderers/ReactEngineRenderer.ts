@@ -3,13 +3,6 @@ import { PixGridStructuralChoreographer } from '../pixGrid/PixGridStructuralChor
 import type { ReactFrameContext, ReactRenderParams } from './reactRenderUtils'
 import { resolveSectionAtTime, effectiveSectionIntensity, DEFAULT_REACT_RENDER_PARAMS } from './reactRenderUtils'
 import { disposeCinematicPortalRenderer, renderCinematicPortal } from './CinematicPortalRenderer'
-import {
-  clearLaserDmxVisualState,
-  disposeLaserDmxRenderer,
-  pauseLaserDmxRenderer,
-  renderLaserDmx,
-  shouldAffectLaserDmxProductionOutput,
-} from './LaserDmxRenderer'
 import type { WebGLContextLifetime } from '../shaders/runtime/WebGLContextLifecycle'
 import { createPixGridStateForPreset, disposePixGridBaselineRenderer, renderPixGridBaseline } from './pixGrid/PixGridBaselineRenderer'
 
@@ -155,11 +148,6 @@ export function renderReactEngine(
   // A user pause is a true frame hold across every React engine. Do not clear
   // gated engines and do not let idle/random animation mutate the last frame.
   if (frame.isPaused === true) {
-    if (preset.engine === 'laserDmx') {
-      pauseLaserDmxRenderer(ctx, frame.audioTime, {
-        affectProductionOutput: shouldAffectLaserDmxProductionOutput(params),
-      })
-    }
     return
   }
 
@@ -245,19 +233,6 @@ export function renderReactEngine(
       )
       break
     }
-    case 'laserDmx': {
-      const analysisActive = frame.analysisActive ?? frame.isPlaying
-      // Live Input may drive realtime LaserDMX analysis while file transport remains stopped.
-      // clearLaserDmxVisualState still owns the true no-analysis path.
-      if (analysisActive === false) {
-        clearLaserDmxVisualState(ctx, frame.W, frame.H, {
-          affectProductionOutput: shouldAffectLaserDmxProductionOutput(effectiveParams),
-        })
-      } else {
-        renderLaserDmx(ctx, frame, preset, effectiveParams, sectionType)
-      }
-      break
-    }
     default:
       // Unknown engine — draw a placeholder so the frame is never blank
       ctx.clearRect(0, 0, frame.W, frame.H)
@@ -267,12 +242,6 @@ export function renderReactEngine(
 }
 
 
-export interface ReactEngineDisposalOptions {
-  width?: number
-  height?: number
-  affectProductionOutput?: boolean
-}
-
 /**
  * Retires resources owned by one non-shader React engine family. The parent
  * canvas owns the animation loop; this function owns family-specific caches,
@@ -281,21 +250,10 @@ export interface ReactEngineDisposalOptions {
 export function disposeReactEngineRenderer(
   ctx: CanvasRenderingContext2D,
   engine: ReactEngineId,
-  options: ReactEngineDisposalOptions = {},
 ): void {
-  const width = options.width ?? ctx.canvas.width
-  const height = options.height ?? ctx.canvas.height
   switch (engine) {
     case 'cinematicPortal':
       disposeCinematicPortalRenderer(ctx, 'release-resources')
-      break
-    case 'laserDmx':
-      clearLaserDmxVisualState(ctx, width, height, {
-        affectProductionOutput: options.affectProductionOutput,
-      })
-      disposeLaserDmxRenderer(ctx, {
-        affectProductionOutput: options.affectProductionOutput,
-      })
       break
     case 'shaderPads':
       // Shader Pads owns a dedicated canvas and ShaderEngineRenderer lifecycle.

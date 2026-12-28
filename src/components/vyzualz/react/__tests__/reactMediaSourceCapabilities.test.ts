@@ -37,7 +37,6 @@ describe('React media-source capabilities', () => {
     expect(getReactMediaSourceCapability('xyScope')).toBeNull()
     expect(getReactMediaSourceCapability('cinematicPortal')).toBeNull()
     expect(getReactMediaSourceCapability('shaderPads')).toBeNull()
-    expect(getReactMediaSourceCapability('laserDmx')).toBeNull()
     expect(getReactMediaSourceCapability('canvas')).toBeNull()
     expect(getReactMediaSourceCapability('pixGrid')).toBe('pixGridStill')
   })

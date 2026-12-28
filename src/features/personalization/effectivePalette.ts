@@ -12,7 +12,6 @@ const HEX_COLOR = /^#[0-9A-F]{6}$/i
 export const PALETTE_NATIVE_REACT_ENGINES: ReadonlySet<ReactEngineId> = new Set([
   'oscilloscope',
   'cinematicPortal',
-  'laserDmx',
   'shaderPads',
   'pixGrid',
 ])

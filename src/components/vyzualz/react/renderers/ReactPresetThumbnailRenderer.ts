@@ -1,13 +1,11 @@
 import {
   DEFAULT_REACT_PRESET_RENDER_SETTINGS,
-  createDefaultLaserDmxSettings,
   type ReactPreset,
   type ReactSectionType,
 } from '../ReactTypes'
 import { renderReactEngine } from './ReactEngineRenderer'
 import type { ReactFrameContext, ReactRenderParams } from './reactRenderUtils'
 import { DEFAULT_REACT_RENDER_PARAMS } from './reactRenderUtils'
-import { clearLaserDmxVisualState, disposeLaserDmxRenderer } from './LaserDmxRenderer'
 import {
   disposeCinematicPortalRenderer,
   resetCinematicPortalRenderer,
@@ -155,8 +153,6 @@ export function fingerprintReactPresetThumbnail(preset: ReactPreset): string {
     palette: preset.palette,
     params: preset.params,
     renderSettings: preset.renderSettings ?? null,
-    laserDmxSettings: preset.laserDmxSettings ?? null,
-    productionPreset: preset.productionPreset ?? null,
     cinematicConfig: preset.cinematicConfig ?? null,
     pixGridSettings: preset.pixGridSettings ?? null,
     pixGridDeck: preset.pixGridDeck ?? null,
@@ -599,16 +595,12 @@ function prepareThumbnailRendererPool(
   if (canvas.height !== height) canvas.height = height
   resetCanvas2DState(context)
   resetCinematicPortalRenderer(context, 'thumbnailReuse')
-  clearLaserDmxVisualState(context, width, height, { affectProductionOutput: false })
-  disposeLaserDmxRenderer(context, { affectProductionOutput: false })
   context.clearRect(0, 0, width, height)
 }
 
 function resetThumbnailRendererPoolAfterJob(pool: ThumbnailRendererPool): void {
   if (thumbnailRendererPool !== pool) return
   resetCinematicPortalRenderer(pool.context, 'thumbnailReuse')
-  clearLaserDmxVisualState(pool.context, pool.canvas.width, pool.canvas.height, { affectProductionOutput: false })
-  disposeLaserDmxRenderer(pool.context, { affectProductionOutput: false })
   resetCanvas2DState(pool.context)
 }
 
@@ -621,8 +613,6 @@ function retireIncompatibleThumbnailFamily(pool: ThumbnailRendererPool): void {
   } else {
     resetCinematicPortalRenderer(pool.context, 'thumbnailReuse')
   }
-  clearLaserDmxVisualState(pool.context, pool.canvas.width, pool.canvas.height, { affectProductionOutput: false })
-  disposeLaserDmxRenderer(pool.context, { affectProductionOutput: false })
   resetCanvas2DState(pool.context)
 }
 
@@ -638,10 +628,6 @@ function terminallyDisposeThumbnailRendererPool(expectedPool: ThumbnailRendererP
     return
   }
   try { disposeCinematicPortalRenderer(pool.context, 'terminal-retire') } catch { /* Best effort. */ }
-  try {
-    clearLaserDmxVisualState(pool.context, pool.canvas.width, pool.canvas.height, { affectProductionOutput: false })
-    disposeLaserDmxRenderer(pool.context, { affectProductionOutput: false })
-  } catch { /* Best effort. */ }
   releaseDrmvyzThumbnailWebGLContext(pool.webglLease)
   pool.webglLease = null
   releaseCanvas(pool.canvas)
@@ -680,36 +666,12 @@ function createLowCostThumbnailPreset(preset: ReactPreset): ReactPreset {
       pixGridSettings: { ...preset.pixGridSettings, quality: 'low' },
     }
   }
-  if (preset.laserDmxSettings) {
-    const productionStage = preset.laserDmxSettings.productionStage
-    const atmosphere = preset.laserDmxSettings.atmosphere
-    thumbnailPreset = {
-      ...thumbnailPreset,
-      laserDmxSettings: {
-        ...preset.laserDmxSettings,
-        ...(productionStage ? {
-          productionStage: {
-            ...productionStage,
-            editor: { ...productionStage.editor, qualityTier: 'low' },
-          },
-        } : {}),
-        ...(atmosphere ? {
-          atmosphere: {
-            ...atmosphere,
-            qualityTier: 'low',
-            maxParticleBudget: Math.min(atmosphere.maxParticleBudget, 80),
-          },
-        } : {}),
-      },
-    }
-  }
   return thumbnailPreset
 }
 
 function resolveThumbnailFrameBudget(preset: ReactPreset): number {
   switch (preset.engine) {
     case 'shaderPads': return 1
-    case 'laserDmx': return 5
     case 'pixGrid': return 3
     case 'cinematicPortal':
       if (preset.cinematicConfig?.worldMode === 'reactiveConstellation') return 10
@@ -751,15 +713,6 @@ function buildRenderParams(preset: ReactPreset): ReactRenderParams {
     trailDecay: renderSettings.trailDecay,
     fogDensity: renderSettings.fogDensity,
     particleDensity: renderSettings.particleDensity,
-    thumbnailLaserDmxSettings: preset.laserDmxSettings
-      ? {
-          ...createDefaultLaserDmxSettings(),
-          ...preset.laserDmxSettings,
-          ...(preset.productionPreset?.thumbnail.activeLookId
-            ? { activeProductionLookId: preset.productionPreset.thumbnail.activeLookId }
-            : {}),
-        }
-      : undefined,
   }
 }
 

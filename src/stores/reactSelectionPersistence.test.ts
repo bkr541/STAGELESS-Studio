@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
-  isLaserDmxBeamMatrixPresetDirty,
   mergeReactStoreState,
   migrateReactStore,
   REACT_PROJECT_STATE_KEYS,
@@ -11,11 +10,7 @@ import {
 import {
   DEFAULT_PERFORMANCE_PADS,
   DEFAULT_REACT_PRESETS,
-  createDefaultLaserDmxBeamMatrixSettings,
-  createDefaultLaserDmxSettings,
-  type LaserDmxSettings,
 } from '../components/vyzualz/react/ReactTypes'
-import { LASER_DMX_BEAM_MATRIX_PRESETS } from '../components/vyzualz/react/laserDmxBeamMatrixPresets'
 import { splitStorageValue } from '../lib/splitPersistStorage'
 
 const firstFor = (engine: (typeof DEFAULT_REACT_PRESETS)[number]['engine']) =>
@@ -179,7 +174,7 @@ describe('React selection persistence invariant', () => {
   })
 
   it('sends a saved LaserDMX selection to Cinema', () => {
-    expect(repairReactEnginePresetSelection(firstFor('laserDmx').id, 'laserDmx')).toEqual({
+    expect(repairReactEnginePresetSelection('preset-laser-dmx-beam-matrix', 'laserDmx')).toEqual({
       activeReactPresetId: null,
       activeReactEngineId: 'cinema2',
     })
@@ -209,17 +204,15 @@ describe('React authored-state persistence', () => {
     useReactStore.getState().resetReactView()
   })
 
-  it('includes editable preset definitions, performance pads, and Beam Matrix dirty state', () => {
+  it('includes editable preset definitions, and performance pads', () => {
     const preset = DEFAULT_REACT_PRESETS[0]
     const pad = DEFAULT_PERFORMANCE_PADS[0]
     useReactStore.getState().updateReactPresetParams(preset.id, { glow: 0.123 })
     useReactStore.getState().updatePerformancePad(pad.id, { label: 'Edited Pad' })
-    useReactStore.setState({ laserDmxBeamMatrixPresetDirty: true })
 
     const persisted = reactStorePartialize(useReactStore.getState())
     expect(persisted.reactPresets.find(p => p.id === preset.id)?.params.glow).toBe(0.123)
     expect(persisted.performancePads.find(p => p.id === pad.id)?.label).toBe('Edited Pad')
-    expect(persisted.laserDmxBeamMatrixPresetDirty).toBe(true)
   })
 
   it('routes project-sized fields away from the localStorage envelope', () => {
@@ -227,105 +220,24 @@ describe('React authored-state persistence', () => {
     const split = splitStorageValue({ state: persisted, version: 21 }, REACT_PROJECT_STATE_KEYS)
 
     expect(split.local.state.performancePads).toBeDefined()
-    expect(split.local.state.laserDmxBeamMatrixPresetDirty).toBeDefined()
-    expect(split.local.state.laserDmxBeamMatrix).toBeUndefined()
 
     expect(split.project.state.reactPresets).toBeDefined()
-    expect(split.project.state.laserDmxBeamMatrix).toBeDefined()
   })
 
-  it('derives Beam Matrix dirty state by comparing authored content with the named preset', () => {
-    const preset = LASER_DMX_BEAM_MATRIX_PRESETS[0]
-    const clean = preset.createSettings()
-    expect(isLaserDmxBeamMatrixPresetDirty(clean, preset.id)).toBe(false)
-
-    const dirty = {
-      ...clean,
-      output: { ...clean.output, masterDimmer: clean.output.masterDimmer * 0.5 },
-    }
-    expect(isLaserDmxBeamMatrixPresetDirty(dirty, preset.id)).toBe(true)
-  })
-
-  it('merges persisted edits with current built-ins and repairs legacy clean flags', () => {
+  it('merges persisted edits with current built-ins', () => {
     const current = useReactStore.getState()
     const editedPreset = {
       ...current.reactPresets[0],
       params: { ...current.reactPresets[0].params, motion: 0.111 },
     }
-    const beamPreset = LASER_DMX_BEAM_MATRIX_PRESETS[0]
-    const changedMatrix = beamPreset.createSettings()
-    changedMatrix.output = { ...changedMatrix.output, masterDimmer: 0.25 }
-
     const merged = mergeReactStoreState({
       reactPresets: [editedPreset],
       performancePads: [{ ...current.performancePads[0], label: 'Persisted' }],
-      activeLaserDmxBeamMatrixPresetId: beamPreset.id,
-      laserDmxBeamMatrix: changedMatrix,
-      laserDmxBeamMatrixPresetDirty: false,
     }, current)
 
     expect(merged.reactPresets.find(p => p.id === editedPreset.id)?.params.motion).toBe(0.111)
     expect(merged.reactPresets.length).toBe(current.reactPresets.length)
     expect(merged.performancePads[0].label).toBe('Persisted')
     expect(merged.performancePads.length).toBe(current.performancePads.length)
-    expect(merged.laserDmxBeamMatrixPresetDirty).toBe(true)
-  })
-})
-
-
-describe('LaserDMX Show Director persistence and migration', () => {
-  beforeEach(() => {
-    useReactStore.getState().resetReactView()
-  })
-
-  it('migrates v33 Beam Matrix gate and trigger cues without deleting the legacy list', () => {
-    const matrix = createDefaultLaserDmxBeamMatrixSettings()
-    matrix.cues = [{
-      id: 'legacy-gate',
-      name: 'Legacy Gate',
-      enabled: true,
-      targetType: 'group',
-      targetId: 'grp-bass',
-      timingMode: 'absolute',
-      action: 'gate',
-      startMs: 1000,
-      endMs: 2000,
-    }]
-    const migrated = migrateReactStore({
-      laserDmxSettings: createDefaultLaserDmxSettings(),
-      laserDmxBeamMatrix: matrix,
-    }, 33)
-    const legacyRig = migrated.laserDmxSettings as LaserDmxSettings
-    expect(legacyRig.productionCues).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: 'production-cue:legacy:legacy-gate', source: 'legacyBeamMigration' }),
-    ]))
-    expect((migrated.laserDmxBeamMatrix as typeof matrix).cues).toEqual(matrix.cues)
-  })
-
-  it('does not persist cue selection or transient manual Fire requests', () => {
-    const cueId = useReactStore.getState().addLaserDmxProductionCue()
-    useReactStore.getState().fireLaserDmxProductionCue(cueId)
-    const persisted = reactStorePartialize(useReactStore.getState()) as Record<string, unknown>
-    const laserDmxSettings = persisted.laserDmxSettings as LaserDmxSettings
-    expect(persisted.selectedLaserDmxProductionCueId).toBeUndefined()
-    expect(laserDmxSettings.runtime).toBeUndefined()
-    expect(laserDmxSettings.productionCues?.some(cue => cue.id === cueId)).toBe(true)
-  })
-
-  it('migrates newly loaded legacy cue lists exactly once', () => {
-    const cue = {
-      id: 'runtime-legacy-trigger',
-      name: 'Runtime Trigger',
-      enabled: true,
-      targetType: 'group' as const,
-      targetId: 'grp-bass',
-      timingMode: 'absolute' as const,
-      action: 'trigger' as const,
-      startMs: 750,
-    }
-    useReactStore.getState().setLaserDmxBeamMatrixSettings({ cues: [cue] })
-    useReactStore.getState().setLaserDmxBeamMatrixSettings({ cues: [cue] })
-    const migrated = useReactStore.getState().laserDmxSettings.productionCues?.filter(item => item.id === 'production-cue:legacy:runtime-legacy-trigger') ?? []
-    expect(migrated).toHaveLength(1)
   })
 })

@@ -12,18 +12,12 @@ import {
 
 const mocks = vi.hoisted(() => ({
   renderReactEngine: vi.fn(),
-  clearLaserDmxVisualState: vi.fn(),
-  disposeLaserDmxRenderer: vi.fn(),
   disposeCinematicPortalRenderer: vi.fn(),
   resetCinematicPortalRenderer: vi.fn(),
   resolveCinematicPortalBackend: vi.fn(() => 'webgl2'),
 }))
 
 vi.mock('../ReactEngineRenderer', () => ({ renderReactEngine: mocks.renderReactEngine }))
-vi.mock('../LaserDmxRenderer', () => ({
-  clearLaserDmxVisualState: mocks.clearLaserDmxVisualState,
-  disposeLaserDmxRenderer: mocks.disposeLaserDmxRenderer,
-}))
 vi.mock('../CinematicPortalRenderer', () => ({
   disposeCinematicPortalRenderer: mocks.disposeCinematicPortalRenderer,
   resetCinematicPortalRenderer: mocks.resetCinematicPortalRenderer,
@@ -122,8 +116,6 @@ describe('React preset thumbnail renderer scheduling', () => {
     setReactPresetThumbnailSchedulerForTests(immediateScheduler)
     canvases.length = 0
     mocks.renderReactEngine.mockClear()
-    mocks.clearLaserDmxVisualState.mockClear()
-    mocks.disposeLaserDmxRenderer.mockClear()
     mocks.disposeCinematicPortalRenderer.mockClear()
     mocks.resetCinematicPortalRenderer.mockClear()
     mocks.resolveCinematicPortalBackend.mockClear()
@@ -180,7 +172,6 @@ describe('React preset thumbnail renderer scheduling', () => {
   it('uses a bounded engine-aware warm-up and low-cost thumbnail quality without mutating the live preset', async () => {
     const source = preset('preset-cyan-reverie')
     const originalQuality = source.cinematicConfig?.qualityTier
-    const laserBefore = useReactStore.getState().laserDmxSettings
     const budget = getReactPresetThumbnailFrameBudgetForTests(source)
 
     await expect(renderReactPresetThumbnail(source, { width: 240, height: 135 }))
@@ -198,8 +189,6 @@ describe('React preset thumbnail renderer scheduling', () => {
     expect(source.cinematicConfig?.qualityTier).toBe(originalQuality)
     expect(mocks.disposeCinematicPortalRenderer).not.toHaveBeenCalled()
     expect(mocks.resetCinematicPortalRenderer).toHaveBeenCalled()
-    expect(mocks.disposeLaserDmxRenderer).toHaveBeenCalled()
-    expect(useReactStore.getState().laserDmxSettings).toBe(laserBefore)
     expect(canvases[0]).toMatchObject({ width: 240, height: 135 })
     expect(getReactPresetThumbnailDiagnosticsForTests()).toMatchObject({
       pooledCanvasActive: true,
@@ -335,7 +324,6 @@ describe('React preset thumbnail renderer scheduling', () => {
     expect(mocks.renderReactEngine).toHaveBeenCalledTimes(1)
     expect(readCachedReactPresetThumbnail(source)).toBeNull()
     expect(mocks.disposeCinematicPortalRenderer).toHaveBeenCalledWith(expect.anything(), 'terminal-retire')
-    expect(mocks.disposeLaserDmxRenderer).toHaveBeenCalled()
     expect(canvases[0]).toMatchObject({ width: 0, height: 0 })
   })
 
@@ -473,7 +461,6 @@ describe('React preset thumbnail renderer scheduling', () => {
 
     await expect(renderReactPresetThumbnail(source)).resolves.toBeNull()
     expect(mocks.disposeCinematicPortalRenderer).toHaveBeenCalledWith(expect.anything(), 'terminal-retire')
-    expect(mocks.disposeLaserDmxRenderer).toHaveBeenCalled()
     expect(canvases[0]).toMatchObject({ width: 0, height: 0 })
     expect(getReactPresetThumbnailDiagnosticsForTests().cacheEntries).toBe(0)
   })

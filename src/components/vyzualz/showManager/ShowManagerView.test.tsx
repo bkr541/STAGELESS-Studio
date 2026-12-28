@@ -2,13 +2,11 @@
 ;(globalThis as Record<string, unknown>)['IS_REACT_ACT_ENVIRONMENT'] = true
 
 import type { ShowManagerShowRecord } from './ShowManagerDomain'
-import type { LaserDmxShowManagerShow } from './LaserDmxShowManagerDomain'
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const fixture = vi.hoisted(() => ({
-  laserRuntimePreviewProps: [] as Array<Record<string, unknown>>,
   audioLibrary: {
     savedTracks: [{
       id: 'audio-audio-db-1',
@@ -130,7 +128,7 @@ const fixture = vi.hoisted(() => ({
       linkedAudioTrackId: 'audio-db-1',
       tags: [],
       groupId: null,
-      engineIds: ['pixGrid', 'laserDmx'],
+      engineIds: ['pixGrid'],
       trackMap: {
         schemaVersion: 1,
         linkedAudioTrackId: 'audio-db-1',
@@ -162,72 +160,6 @@ const fixture = vi.hoisted(() => ({
     reconcileShowManagerTrackMapFromAnalysis: vi.fn(),
     updateShowManagerTrackMapSection: vi.fn(),
     updateShowManagerTrackMapBoundary: vi.fn(),
-    laserDmxShowManagerShows: [{
-      schemaVersion: 3,
-      id: 'laser-show-1',
-      name: 'Untitled Show',
-      settings: {
-        showGrid: true,
-        showLabels: true,
-        showBeams: true,
-        highlightGrid: true,
-        rendererMode: 'auto',
-      },
-      sections: [
-        ['intro', 'Intro'],
-        ['verse', 'Verse'],
-        ['build', 'Build'],
-        ['preDrop', 'Pre-Drop'],
-        ['drop', 'Drop'],
-        ['breakdown', 'Breakdown'],
-        ['outro', 'Outro'],
-      ].map(([type, label], index) => ({
-        id: `laser-show-1:section:${type}:${index + 1}`,
-        type,
-        label,
-        startSec: index,
-        endSec: index + 1,
-        intensity: 0.5,
-        engineId: 'laserDmx',
-        source: 'user-created',
-        fixtures: [],
-        settings: {
-          showGrid: true,
-          showLabels: true,
-          showBeams: true,
-          highlightGrid: true,
-          rendererMode: 'auto',
-        },
-      })),
-    }] as LaserDmxShowManagerShow[],
-    laserDmxShowManagerEditingShowId: 'laser-show-1' as string | null,
-    laserDmxShowManagerEditingSectionId: 'laser-show-1:section:intro:1' as string | null,
-    laserDmxShowManagerPlaybackSectionId: null as string | null,
-    laserDmxShowManagerActiveShowId: null as string | null,
-    showManagerUndoStack: [] as unknown[],
-    showManagerRedoStack: [] as unknown[],
-    laserDmxShowManagerHistoryTransaction: null as unknown,
-    createLaserDmxShowManagerShow: vi.fn(() => 'laser-show-2'),
-    ensureLaserDmxShowManagerShow: vi.fn(() => 'laser-show-1'),
-    selectLaserDmxShowManagerShow: vi.fn(),
-    selectLaserDmxShowManagerSection: vi.fn(),
-    updateLaserDmxShowManagerSection: vi.fn(),
-    updateLaserDmxShowManagerWorkspaceSettings: vi.fn(),
-    updateLaserDmxShowManagerSectionWorkspaceSettings: vi.fn(),
-    addLaserDmxShowManagerSection: vi.fn(),
-    removeLaserDmxShowManagerSection: vi.fn(),
-    reorderLaserDmxShowManagerSection: vi.fn(),
-    addLaserDmxShowManagerFixture: vi.fn(() => 'laser-fixture-new'),
-    updateLaserDmxShowManagerFixture: vi.fn(),
-    removeLaserDmxShowManagerFixture: vi.fn(),
-    copyLaserDmxShowManagerFixturesFromSection: vi.fn((_showId: string, _sourceSectionId: string, _destinationSectionId: string) => [] as string[]),
-    updateLaserDmxShowManagerSectionBoundary: vi.fn(),
-    undoLaserDmxShowManagerEdit: vi.fn(),
-    redoLaserDmxShowManagerEdit: vi.fn(),
-    beginLaserDmxShowManagerHistoryTransaction: vi.fn(),
-    commitLaserDmxShowManagerHistoryTransaction: vi.fn(),
-    cancelLaserDmxShowManagerHistoryTransaction: vi.fn(),
-    saveLaserDmxShowManagerShow: vi.fn(async () => true),
     canvasShowManagerShows: [],
     canvasShowManagerActiveShowId: null as string | null,
     canvasShowManagerEditingShowId: null as string | null,
@@ -382,22 +314,6 @@ vi.mock('../react/pixGrid/PixGridDeckMediaService', () => ({
   ingestPixGridDeckSourceFiles: vi.fn(),
 }))
 
-vi.mock('../react/ReactPlaceholderCanvas', () => ({
-  ReactPlaceholderCanvas: (props: Record<string, unknown>) => {
-    fixture.laserRuntimePreviewProps.push(props)
-    const programs = Array.isArray(props.laserDmxSectionRuntimePrograms)
-      ? props.laserDmxSectionRuntimePrograms as Array<{ section: { id: string }; showDirector: { fixtures: Array<{ id: string }> } }>
-      : []
-    return (
-      <div
-        data-testid="laser-dmx-runtime-preview"
-        data-program-count={programs.length}
-        data-runtime-section-ids={programs.map(program => program.section.id).join(',')}
-      />
-    )
-  },
-}))
-
 vi.mock('../react/ReactCanvasEngineShell', () => ({
   CanvasEngineSurface: ({ previewSelectedElementId, showRuntimeStatus }: { previewSelectedElementId?: string | null; showRuntimeStatus?: boolean }) => (
     <canvas
@@ -443,45 +359,13 @@ vi.mock('../shared/VyzualzHeaderActions', () => ({
   ),
 }))
 
-import { createDefaultLaserDmxShowDirectorFixture } from '../react/ReactTypes'
-import { createLaserDmxScannerPattern } from '../react/laserDmxScannerAuthoring'
 import type { CanvasShowManagerShow } from './CanvasShowManagerDomain'
-import {
-  copyLaserDmxShowManagerFixturesBetweenSections,
-  removeLaserDmxShowManagerFixtureFromSection,
-  triggerPatchForLaserDmxShowManagerOption,
-} from './LaserDmxShowManagerDomain'
 import { ApplicationWorkspaceFrame } from '../layout/ApplicationWorkspaceFrame'
 import { VyzualzView } from '../VyzualzView'
 import { ShowManagerView } from './ShowManagerView'
 
 let container: HTMLDivElement | null = null
 let root: ReturnType<typeof createRoot> | null = null
-
-function setSharedShowToLaserAuthoredSections() {
-  const shared = fixture.state.showManagerShows.find(show => show.id === 'laser-show-1')
-  const laser = fixture.state.laserDmxShowManagerShows.find(show => show.id === 'laser-show-1')
-  if (!shared || !laser) return
-  shared.engineIds = ['laserDmx']
-  shared.trackMap = {
-    schemaVersion: 1,
-    linkedAudioTrackId: 'audio-db-1',
-    baseAnalysisVersion: 'analysis-v3',
-    baseTimelineRevision: 'laser-authored-test',
-    durationSec: 240,
-    sections: laser.sections.map(section => ({
-      id: section.id,
-      label: section.label,
-      type: section.type,
-      startSec: section.startSec,
-      endSec: section.endSec,
-      intensity: section.intensity,
-      source: section.source,
-      engineId: 'laserDmx' as const,
-    })),
-    edited: false,
-  }
-}
 
 function setSharedShowToCanvasAuthoredSections(showId: string) {
   const shared = fixture.state.showManagerShows.find(show => show.id === showId)
@@ -517,19 +401,6 @@ function setSharedShowToCanvasAuthoredSections(showId: string) {
 }
 
 afterEach(() => {
-  fixture.laserRuntimePreviewProps.length = 0
-  fixture.state.laserDmxShowManagerPlaybackSectionId = null
-  fixture.state.showManagerUndoStack = []
-  fixture.state.showManagerRedoStack = []
-  fixture.state.undoLaserDmxShowManagerEdit.mockClear()
-  fixture.state.redoLaserDmxShowManagerEdit.mockClear()
-  fixture.state.beginLaserDmxShowManagerHistoryTransaction.mockClear()
-  fixture.state.commitLaserDmxShowManagerHistoryTransaction.mockClear()
-  fixture.state.cancelLaserDmxShowManagerHistoryTransaction.mockClear()
-  fixture.state.saveLaserDmxShowManagerShow.mockClear()
-  fixture.state.updateLaserDmxShowManagerSectionWorkspaceSettings.mockClear()
-  fixture.state.ensureLaserDmxShowManagerShow.mockClear()
-  fixture.state.selectLaserDmxShowManagerShow.mockClear()
   fixture.state.selectReactPreset.mockClear()
   fixture.state.selectReactEngine.mockClear()
   fixture.state.createCanvasShowManagerShow.mockClear()
@@ -545,7 +416,7 @@ afterEach(() => {
     linkedAudioTrackId: 'audio-db-1',
     tags: [],
     groupId: null,
-    engineIds: ['pixGrid', 'laserDmx'],
+    engineIds: ['pixGrid'],
     trackMap: {
       schemaVersion: 1,
       linkedAudioTrackId: 'audio-db-1',
@@ -593,15 +464,11 @@ describe('ShowManagerView production shell', () => {
   it('enters a true empty workspace even when persisted Shows and stale editing selections exist', async () => {
     fixture.state.showManagerEditingShowId = 'laser-show-1'
     fixture.state.canvasShowManagerEditingShowId = 'stale-canvas-show'
-    fixture.state.laserDmxShowManagerEditingShowId = 'laser-show-1'
     fixture.state.resetShowManagerSession.mockImplementationOnce(() => {
       fixture.state.showManagerEditingShowId = null
       fixture.state.canvasShowManagerEditingShowId = null
       fixture.state.canvasShowManagerEditingSectionId = null
       fixture.state.canvasShowManagerEditingElementId = null
-      fixture.state.laserDmxShowManagerEditingShowId = null
-      fixture.state.laserDmxShowManagerEditingSectionId = null
-      fixture.state.laserDmxShowManagerPlaybackSectionId = null
     })
 
     container = document.createElement('div')
@@ -619,7 +486,6 @@ describe('ShowManagerView production shell', () => {
     expect(container.querySelector('[data-testid="show-manager-empty-track-map"]')).not.toBeNull()
     expect(container.querySelector('[data-testid="show-manager-empty-inspector"]')).not.toBeNull()
     expect(container.querySelector('[data-testid="pix-grid-surface"]')).toBeNull()
-    expect(container.querySelector('[data-testid="laser-dmx-runtime-preview"]')).toBeNull()
     expect(container.querySelector('[data-testid="canvas-runtime-preview-surface"]')).toBeNull()
   })
 
@@ -727,10 +593,8 @@ describe('ShowManagerView production shell', () => {
     const options = [...(engineMenu?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])]
     expect(options).toHaveLength(5)
     expect(options.find(option => option.textContent?.includes('PixGrid'))?.getAttribute('aria-disabled')).toBeNull()
-    expect(options.find(option => option.textContent?.includes('LaserDMX'))?.getAttribute('aria-disabled')).toBeNull()
     expect(options.find(option => option.textContent?.includes('CANVAS'))?.getAttribute('aria-disabled')).toBeNull()
     expect(options.filter(option => !option.textContent?.includes('PixGrid')
-      && !option.textContent?.includes('LaserDMX')
       && !option.textContent?.includes('CANVAS'))
       .every(option => option.getAttribute('aria-disabled') === 'true')).toBe(true)
     expect(container.querySelector('[data-testid="pix-grid-surface"]')).not.toBeNull()
@@ -738,7 +602,7 @@ describe('ShowManagerView production shell', () => {
     expect(container.querySelector('[aria-label="Show Manager track map preview"]')).not.toBeNull()
   })
 
-  it('gives PixGrid the shared file actions and LaserDMX section-strip styling', async () => {
+  it('gives PixGrid the shared file actions and the section-strip styling', async () => {
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -1244,7 +1108,7 @@ describe('ShowManagerView production shell', () => {
     expect(fixture.state.selectShowManagerShow).not.toHaveBeenCalled()
   })
 
-  it('mirrors the LaserDMX Canvas stage and Track Map layout without Canvas-only playhead controls', async () => {
+  it('mirrors the Canvas stage and Track Map layout without Canvas-only playhead controls', async () => {
     const sections = [
       ['intro', 'Intro'], ['verse', 'Verse'], ['build', 'Build'], ['preDrop', 'Pre-Drop'],
       ['drop', 'Drop'], ['breakdown', 'Breakdown'], ['outro', 'Outro'],
@@ -1487,816 +1351,6 @@ describe('ShowManagerView production shell', () => {
       { showStartSec: 0.1 },
       8,
     )
-  })
-
-  it('keeps the visible LaserDMX authoring section synchronized with the real runtime across playback boundaries and seeks', async () => {
-    setSharedShowToLaserAuthoredSections()
-    const intro = fixture.state.laserDmxShowManagerShows[0]!.sections[0]!
-    const drop = fixture.state.laserDmxShowManagerShows[0]!.sections[4]!
-    const originalIntroFixtures = intro.fixtures
-    const originalDropFixtures = drop.fixtures
-    const originalCurrentTime = fixture.audio.currentTime
-    const originalGetCurrentTime = fixture.audio.getCurrentTime
-    const editingFixture = { ...createDefaultLaserDmxShowDirectorFixture('laser', 'fixture-editing'), label: 'Editing Laser' }
-    const playbackFixture = { ...createDefaultLaserDmxShowDirectorFixture('strobe', 'fixture-playback'), label: 'Playback Strobe' }
-    intro.fixtures = [editingFixture] as never[]
-    drop.fixtures = [playbackFixture] as never[]
-    fixture.audio.currentTime = 4.25
-    fixture.audio.getCurrentTime = () => 4.25
-    fixture.audio.isPlaying = true
-
-    try {
-      container = document.createElement('div')
-      document.body.appendChild(container)
-      root = createRoot(container)
-
-      await act(async () => {
-        root?.render(<ShowManagerView />)
-        await Promise.resolve()
-      })
-      const engineTrigger = container.querySelector<HTMLButtonElement>('button[aria-label="Show Manager engine"]')
-      await act(async () => {
-        engineTrigger?.click()
-        await Promise.resolve()
-      })
-      const laserOption = [...document.body.querySelectorAll<HTMLElement>('.drm-dropdown__menu [role="option"]')]
-        .find(option => option.textContent?.includes('LaserDMX'))
-      await act(async () => {
-        laserOption?.click()
-        await Promise.resolve()
-      })
-
-      expect(container.querySelector('[data-testid="laser-dmx-runtime-preview"]')?.getAttribute('data-program-count')).toBe('7')
-      expect(container.querySelector('[data-fixture-id="fixture-editing"]')).not.toBeNull()
-      expect(container.querySelector('[data-fixture-id="fixture-playback"]')).toBeNull()
-      expect(fixture.state.laserDmxShowManagerEditingSectionId).toBe(intro.id)
-
-      const editingFixtureButton = container.querySelector<HTMLButtonElement>('[data-fixture-id="fixture-editing"]')
-      await act(async () => {
-        editingFixtureButton?.click()
-        await Promise.resolve()
-      })
-      expect(editingFixtureButton?.getAttribute('aria-pressed')).toBe('true')
-
-      const previewProps = fixture.laserRuntimePreviewProps[fixture.laserRuntimePreviewProps.length - 1]!
-      const programs = previewProps.laserDmxSectionRuntimePrograms as Array<{
-        section: { id: string }
-        showDirector: { fixtures: Array<{ id: string; label: string }> }
-      }>
-      expect(programs.find(program => program.section.id === intro.id)?.showDirector.fixtures.map(item => item.id))
-        .toEqual(['fixture-editing'])
-      expect(programs.find(program => program.section.id === drop.id)?.showDirector.fixtures.map(item => item.id))
-        .toEqual(['fixture-playback'])
-      expect((previewProps.getAudioTime as () => number)()).toBe(4.25)
-
-      await act(async () => {
-        ;(previewProps.onLaserDmxPlaybackSectionChange as (sectionId: string | null) => void)(drop.id)
-        root?.render(<ShowManagerView />)
-        await Promise.resolve()
-      })
-      expect(fixture.state.laserDmxShowManagerPlaybackSectionId).toBe(drop.id)
-      expect(fixture.state.laserDmxShowManagerEditingSectionId).toBe(drop.id)
-      expect(container.querySelector('.sm-laser-stage-heading')).toBeNull()
-      expect(container.querySelector('.sm-stage-status')).toBeNull()
-      expect(container.querySelector('[aria-label="Show Manager stage scale"]')).toBeNull()
-      expect(container.querySelector('[data-fixture-id="fixture-editing"]')).toBeNull()
-      expect(container.querySelector('[data-fixture-id="fixture-playback"]')).not.toBeNull()
-      expect(container.querySelector('[aria-label^="Drop,"]')?.getAttribute('aria-pressed')).toBe('true')
-
-      await act(async () => {
-        ;(previewProps.onLaserDmxPlaybackSectionChange as (sectionId: string | null) => void)(intro.id)
-        root?.render(<ShowManagerView />)
-        await Promise.resolve()
-      })
-      expect(fixture.state.laserDmxShowManagerPlaybackSectionId).toBe(intro.id)
-      expect(fixture.state.laserDmxShowManagerEditingSectionId).toBe(intro.id)
-      expect(container.querySelector('.sm-laser-stage-heading')).toBeNull()
-      expect(container.querySelector('[data-fixture-id="fixture-editing"]')).not.toBeNull()
-      expect(container.querySelector('[data-fixture-id="fixture-playback"]')).toBeNull()
-      expect(container.querySelector('[aria-label^="Intro,"]')?.getAttribute('aria-pressed')).toBe('true')
-    } finally {
-      intro.fixtures = originalIntroFixtures
-      drop.fixtures = originalDropFixtures
-      fixture.audio.currentTime = originalCurrentTime
-      fixture.audio.getCurrentTime = originalGetCurrentTime
-      fixture.audio.isPlaying = false
-      fixture.state.laserDmxShowManagerEditingSectionId = intro.id
-      fixture.state.laserDmxShowManagerPlaybackSectionId = null
-    }
-  })
-
-  it('repositions every placed LaserDMX fixture kind through the real grid pointer path without creating duplicates', async () => {
-    setSharedShowToLaserAuthoredSections()
-    const intro = fixture.state.laserDmxShowManagerShows[0]!.sections[0]!
-    const originalFixtures = intro.fixtures
-    intro.fixtures = [
-      { ...createDefaultLaserDmxShowDirectorFixture('laser', 'fixture-drag-laser'), x: 1, y: 1 },
-      { ...createDefaultLaserDmxShowDirectorFixture('movingHead', 'fixture-drag-moving-head'), x: 3, y: 2 },
-      { ...createDefaultLaserDmxShowDirectorFixture('ledBar', 'fixture-drag-led-bar'), x: 5, y: 3 },
-      { ...createDefaultLaserDmxShowDirectorFixture('strobe', 'fixture-drag-strobe'), x: 7, y: 4 },
-    ] as never[]
-    fixture.state.updateLaserDmxShowManagerFixture.mockClear()
-    fixture.state.addLaserDmxShowManagerFixture.mockClear()
-    fixture.state.beginLaserDmxShowManagerHistoryTransaction.mockClear()
-    fixture.state.commitLaserDmxShowManagerHistoryTransaction.mockClear()
-
-    const pointerEvent = (type: string, pointerId: number, clientX: number, clientY: number) => {
-      const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX, clientY })
-      Object.defineProperty(event, 'pointerId', { configurable: true, value: pointerId })
-      return event
-    }
-
-    try {
-      container = document.createElement('div')
-      document.body.appendChild(container)
-      root = createRoot(container)
-
-      await act(async () => {
-        root?.render(<ShowManagerView />)
-        await Promise.resolve()
-      })
-      const engineTrigger = container.querySelector<HTMLButtonElement>('button[aria-label="Show Manager engine"]')
-      await act(async () => {
-        engineTrigger?.click()
-        await Promise.resolve()
-      })
-      const laserOption = [...document.body.querySelectorAll<HTMLElement>('.drm-dropdown__menu [role="option"]')]
-        .find(option => option.textContent?.includes('LaserDMX'))
-      await act(async () => {
-        laserOption?.click()
-        await Promise.resolve()
-      })
-
-      const grid = container.querySelector<HTMLElement>('[data-testid="laser-dmx-authoring-grid"]')
-      expect(grid).not.toBeNull()
-      if (!grid) return
-      Object.defineProperty(grid, 'getBoundingClientRect', {
-        configurable: true,
-        value: () => ({ left: 0, top: 0, width: 180, height: 120, right: 180, bottom: 120, x: 0, y: 0, toJSON: () => ({}) }),
-      })
-
-      const fixtureIds = ['fixture-drag-laser', 'fixture-drag-moving-head', 'fixture-drag-led-bar', 'fixture-drag-strobe']
-      for (const [index, fixtureId] of fixtureIds.entries()) {
-        const button = container.querySelector<HTMLButtonElement>(`button[data-fixture-id="${fixtureId}"]`)
-        expect(button).not.toBeNull()
-        if (!button) continue
-        await act(async () => {
-          button.dispatchEvent(pointerEvent('pointerdown', index + 1, 10, 10))
-          button.dispatchEvent(pointerEvent('pointermove', index + 1, 95, 65))
-          button.dispatchEvent(pointerEvent('pointerup', index + 1, 250, -20))
-          await Promise.resolve()
-        })
-      }
-
-      expect(fixture.state.beginLaserDmxShowManagerHistoryTransaction).toHaveBeenCalledTimes(4)
-      expect(fixture.state.commitLaserDmxShowManagerHistoryTransaction).toHaveBeenCalledTimes(4)
-      for (const fixtureId of fixtureIds) {
-        expect(fixture.state.updateLaserDmxShowManagerFixture).toHaveBeenCalledWith(
-          'laser-show-1',
-          'laser-show-1:section:intro:1',
-          fixtureId,
-          { x: 17, y: 0 },
-        )
-      }
-      expect(fixture.state.addLaserDmxShowManagerFixture).not.toHaveBeenCalled()
-    } finally {
-      intro.fixtures = originalFixtures
-    }
-  })
-
-  it('wraps continuous LaserDMX Inspector sliders in one shared history interaction transaction', async () => {
-    setSharedShowToLaserAuthoredSections()
-    const intro = fixture.state.laserDmxShowManagerShows[0]!.sections[0]!
-    const originalFixtures = intro.fixtures
-    intro.fixtures = [{
-      ...createDefaultLaserDmxShowDirectorFixture('laser', 'fixture-slider-transaction'),
-      brightness: 0.4,
-    }] as never[]
-    fixture.state.updateLaserDmxShowManagerFixture.mockClear()
-    fixture.state.beginLaserDmxShowManagerHistoryTransaction.mockClear()
-    fixture.state.commitLaserDmxShowManagerHistoryTransaction.mockClear()
-
-    try {
-      container = document.createElement('div')
-      document.body.appendChild(container)
-      root = createRoot(container)
-
-      await act(async () => {
-        root?.render(<ShowManagerView />)
-        await Promise.resolve()
-      })
-      const engineTrigger = container.querySelector<HTMLButtonElement>('button[aria-label="Show Manager engine"]')
-      await act(async () => {
-        engineTrigger?.click()
-        await Promise.resolve()
-      })
-      const laserOption = [...document.body.querySelectorAll<HTMLElement>('.drm-dropdown__menu [role="option"]')]
-        .find(option => option.textContent?.includes('LaserDMX'))
-      await act(async () => {
-        laserOption?.click()
-        await Promise.resolve()
-      })
-      const fixtureButton = container.querySelector<HTMLButtonElement>('button[data-fixture-id="fixture-slider-transaction"]')
-      await act(async () => {
-        fixtureButton?.click()
-        await Promise.resolve()
-      })
-
-      const inspector = container.querySelector<HTMLElement>('[data-testid="laser-dmx-fixture-inspector"]')
-      const brightnessLabel = [...(inspector?.querySelectorAll<HTMLLabelElement>('label') ?? [])]
-        .find(label => label.textContent?.trim() === 'Brightness')
-      const brightnessInput = brightnessLabel?.htmlFor
-        ? inspector?.querySelector<HTMLInputElement>(`#${brightnessLabel.htmlFor}`)
-        : null
-      expect(brightnessInput).not.toBeNull()
-      if (!brightnessInput) return
-
-      const pointerDown = new MouseEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 })
-      Object.defineProperty(pointerDown, 'pointerId', { configurable: true, value: 41 })
-      const pointerUp = new MouseEvent('pointerup', { bubbles: true, cancelable: true, button: 0 })
-      Object.defineProperty(pointerUp, 'pointerId', { configurable: true, value: 41 })
-      await act(async () => {
-        brightnessInput.dispatchEvent(pointerDown)
-        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-        setter?.call(brightnessInput, '0.72')
-        brightnessInput.dispatchEvent(new Event('input', { bubbles: true }))
-        brightnessInput.dispatchEvent(new Event('change', { bubbles: true }))
-        brightnessInput.dispatchEvent(pointerUp)
-        await Promise.resolve()
-      })
-
-      expect(fixture.state.beginLaserDmxShowManagerHistoryTransaction).toHaveBeenCalledTimes(1)
-      expect(fixture.state.commitLaserDmxShowManagerHistoryTransaction).toHaveBeenCalledTimes(1)
-      expect(fixture.state.updateLaserDmxShowManagerFixture).toHaveBeenCalledWith(
-        'laser-show-1',
-        'laser-show-1:section:intro:1',
-        'fixture-slider-transaction',
-        { brightness: 0.72 },
-      )
-    } finally {
-      intro.fixtures = originalFixtures
-    }
-  })
-
-  it('binds the Part 1 fixture Inspector to the selected production fixture and exposes only the approved trigger list', async () => {
-    setSharedShowToLaserAuthoredSections()
-    const intro = fixture.state.laserDmxShowManagerShows[0]!.sections[0]!
-    const originalFixtures = intro.fixtures
-    intro.fixtures = [{
-      ...createDefaultLaserDmxShowDirectorFixture('laser', 'fixture-inspector'),
-      x: 4,
-      y: 5,
-      label: 'Inspector Laser',
-      trigger: {
-        ...createDefaultLaserDmxShowDirectorFixture('laser', 'fixture-inspector-trigger').trigger,
-        ...triggerPatchForLaserDmxShowManagerOption('none'),
-      },
-    }] as never[]
-    fixture.state.updateLaserDmxShowManagerFixture.mockClear()
-
-    try {
-      container = document.createElement('div')
-      document.body.appendChild(container)
-      root = createRoot(container)
-
-      await act(async () => {
-        root?.render(<ShowManagerView />)
-        await Promise.resolve()
-      })
-      const engineTrigger = container.querySelector<HTMLButtonElement>('button[aria-label="Show Manager engine"]')
-      await act(async () => {
-        engineTrigger?.click()
-        await Promise.resolve()
-      })
-      const laserOption = [...document.body.querySelectorAll<HTMLElement>('.drm-dropdown__menu [role="option"]')]
-        .find(option => option.textContent?.includes('LaserDMX'))
-      await act(async () => {
-        laserOption?.click()
-        await Promise.resolve()
-      })
-
-      const fixtureButton = container.querySelector<HTMLButtonElement>('button[data-fixture-id="fixture-inspector"]')
-      await act(async () => {
-        fixtureButton?.click()
-        await Promise.resolve()
-      })
-
-      const inspector = container.querySelector<HTMLElement>('[data-testid="laser-dmx-fixture-inspector"]')
-      expect(inspector).not.toBeNull()
-      expect(inspector?.textContent).toContain('Inspector Laser')
-      for (const approved of [
-        'X', 'Y', 'Z', 'Appearance', 'Color', 'Color Mode', 'Brightness', 'Beam', 'Beam Enabled', 'Target Mode', 'Beam Angle', 'Spread', 'Focus', 'Scanner', 'Scanner Pattern',
-        'Reactivity', 'Audio band', 'Beat division', 'Threshold', 'Fade in', 'Fade out', 'Retrigger',
-      ]) {
-        expect(inspector?.textContent).toContain(approved)
-      }
-      for (const misleadingOrDeferred of ['Rotation', 'Beam Type / Pattern', 'Width', 'Gobo', 'Prism', 'Diffraction', 'Modulation']) {
-        expect(inspector?.textContent).not.toContain(misleadingOrDeferred)
-      }
-      expect(inspector?.textContent).not.toContain('Target X')
-      expect(inspector?.textContent).not.toContain('Target Y')
-      expect(inspector?.textContent).toContain('Legacy Target Mode')
-
-      const colorMode = inspector?.querySelector<HTMLButtonElement>('button[aria-label="Color Mode"]')
-      expect(colorMode?.disabled).toBe(true)
-      expect(colorMode?.textContent).toContain('Static')
-
-      const trigger = inspector?.querySelector<HTMLButtonElement>('button[aria-label="Trigger"]')
-      await act(async () => {
-        trigger?.click()
-        await Promise.resolve()
-      })
-      const triggerOptions = [...document.body.querySelectorAll<HTMLElement>('.drm-dropdown__menu [role="option"]')]
-        .map(option => option.textContent?.trim())
-      expect(triggerOptions).toEqual([
-        'None', 'Beat', 'Downbeat', '4 Bars', '8 Bars', '16 Bars', '24 Bars', 'Kick Hit', 'Snare Hit',
-      ])
-
-      const xLabel = [...(inspector?.querySelectorAll<HTMLLabelElement>('label') ?? [])]
-        .find(label => label.textContent?.trim() === 'X')
-      const xInput = xLabel?.htmlFor ? inspector?.querySelector<HTMLInputElement>(`#${xLabel.htmlFor}`) : null
-      expect(xInput).not.toBeNull()
-      await act(async () => {
-        if (!xInput) return
-        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-        setter?.call(xInput, '17')
-        xInput.dispatchEvent(new Event('input', { bubbles: true }))
-        xInput.dispatchEvent(new Event('change', { bubbles: true }))
-        await Promise.resolve()
-      })
-      expect(fixture.state.updateLaserDmxShowManagerFixture).toHaveBeenCalledWith(
-        'laser-show-1',
-        'laser-show-1:section:intro:1',
-        'fixture-inspector',
-        { x: 17 },
-      )
-    } finally {
-      intro.fixtures = originalFixtures
-    }
-  })
-
-  it('shows truthful LED Bar and Strobe fixture-specific controls and hides ignored generic beam controls', async () => {
-    setSharedShowToLaserAuthoredSections()
-    const intro = fixture.state.laserDmxShowManagerShows[0]!.sections[0]!
-    const originalFixtures = intro.fixtures
-    const ledBar = createDefaultLaserDmxShowDirectorFixture('ledBar', 'fixture-led-bar-contract')
-    ledBar.label = 'Inspector LED Bar'
-    ledBar.rotation = 24
-    ledBar.component.ledCellCount = 12
-    ledBar.component.ledDirection = 'rightToLeft'
-    const strobe = createDefaultLaserDmxShowDirectorFixture('strobe', 'fixture-strobe-contract')
-    strobe.label = 'Inspector Strobe'
-    strobe.rotation = -35
-    strobe.component.strobeRate = 8
-    intro.fixtures = [ledBar, strobe] as never[]
-    fixture.state.updateLaserDmxShowManagerFixture.mockClear()
-
-    const numberInputFor = (inspector: HTMLElement | null, labelText: string) => {
-      const label = [...(inspector?.querySelectorAll<HTMLLabelElement>('label') ?? [])]
-        .find(candidate => candidate.textContent?.trim() === labelText)
-      return label?.htmlFor ? inspector?.querySelector<HTMLInputElement>(`#${label.htmlFor}`) ?? null : null
-    }
-
-    try {
-      container = document.createElement('div')
-      document.body.appendChild(container)
-      root = createRoot(container)
-
-      await act(async () => {
-        root?.render(<ShowManagerView />)
-        await Promise.resolve()
-      })
-      const engineTrigger = container.querySelector<HTMLButtonElement>('button[aria-label="Show Manager engine"]')
-      await act(async () => {
-        engineTrigger?.click()
-        await Promise.resolve()
-      })
-      const laserOption = [...document.body.querySelectorAll<HTMLElement>('.drm-dropdown__menu [role="option"]')]
-        .find(option => option.textContent?.includes('LaserDMX'))
-      await act(async () => {
-        laserOption?.click()
-        await Promise.resolve()
-      })
-
-      await act(async () => {
-        container?.querySelector<HTMLButtonElement>('button[data-fixture-id="fixture-led-bar-contract"]')?.click()
-        await Promise.resolve()
-      })
-      let inspector = container.querySelector<HTMLElement>('[data-testid="laser-dmx-fixture-inspector"]')
-      expect(inspector?.textContent).toContain('Inspector LED Bar')
-      for (const supported of ['X', 'Y', 'Z', 'Rotation', 'Appearance', 'Brightness', 'LED Bar', 'Beam enabled', 'Cell count', 'Direction', 'Reactivity']) {
-        expect(inspector?.textContent).toContain(supported)
-      }
-      for (const ignored of ['Beam Configuration', 'Beam Type / Pattern', 'Target X', 'Target Y', 'Width', 'Spread', 'Focus']) {
-        expect(inspector?.textContent).not.toContain(ignored)
-      }
-      expect(numberInputFor(inspector, 'Cell count')?.value).toBe('12')
-      expect(inspector?.querySelector<HTMLButtonElement>('button[aria-label="Direction"]')?.textContent).toContain('Right to left')
-      const ledOrientation = container.querySelector<HTMLElement>('button[data-fixture-id="fixture-led-bar-contract"] .sm-laser-fixture-icon')
-      expect(ledOrientation?.getAttribute('data-orientation-deg')).toBe('24')
-      expect(ledOrientation?.style.transform).toBe('rotate(24deg)')
-
-      const cellCount = numberInputFor(inspector, 'Cell count')
-      await act(async () => {
-        if (!cellCount) return
-        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-        setter?.call(cellCount, '24')
-        cellCount.dispatchEvent(new Event('input', { bubbles: true }))
-        cellCount.dispatchEvent(new Event('change', { bubbles: true }))
-        await Promise.resolve()
-      })
-      expect(fixture.state.updateLaserDmxShowManagerFixture).toHaveBeenCalledWith(
-        'laser-show-1',
-        'laser-show-1:section:intro:1',
-        'fixture-led-bar-contract',
-        { component: { ledCellCount: 24 } },
-      )
-
-      const direction = inspector?.querySelector<HTMLButtonElement>('button[aria-label="Direction"]')
-      await act(async () => {
-        direction?.click()
-        await Promise.resolve()
-      })
-      const centerOut = [...document.body.querySelectorAll<HTMLElement>('.drm-dropdown__menu [role="option"]')]
-        .find(option => option.textContent?.trim() === 'Center out')
-      await act(async () => {
-        centerOut?.click()
-        await Promise.resolve()
-      })
-      expect(fixture.state.updateLaserDmxShowManagerFixture).toHaveBeenCalledWith(
-        'laser-show-1',
-        'laser-show-1:section:intro:1',
-        'fixture-led-bar-contract',
-        { component: { ledDirection: 'centerOut' } },
-      )
-
-      await act(async () => {
-        container?.querySelector<HTMLButtonElement>('button[data-fixture-id="fixture-strobe-contract"]')?.click()
-        await Promise.resolve()
-      })
-      inspector = container.querySelector<HTMLElement>('[data-testid="laser-dmx-fixture-inspector"]')
-      expect(inspector?.textContent).toContain('Inspector Strobe')
-      for (const supported of ['X', 'Y', 'Z', 'Rotation', 'Appearance', 'Brightness', 'Strobe', 'Beam enabled', 'Strobe rate', 'Reactivity']) {
-        expect(inspector?.textContent).toContain(supported)
-      }
-      for (const ignored of ['Beam Configuration', 'Beam Type / Pattern', 'Target X', 'Target Y', 'Width', 'Spread', 'Focus', 'Cell count', 'Direction']) {
-        expect(inspector?.textContent).not.toContain(ignored)
-      }
-      const strobeRate = numberInputFor(inspector, 'Strobe rate')
-      expect(strobeRate?.value).toBe('8')
-      expect(strobeRate?.getAttribute('min')).toBe('0')
-      expect(strobeRate?.getAttribute('max')).toBe('30')
-      expect(strobeRate?.getAttribute('step')).toBe('0.5')
-      const strobeOrientation = container.querySelector<HTMLElement>('button[data-fixture-id="fixture-strobe-contract"] .sm-laser-fixture-icon')
-      expect(strobeOrientation?.getAttribute('data-orientation-deg')).toBe('-35')
-      expect(strobeOrientation?.style.transform).toBe('rotate(-35deg)')
-      await act(async () => {
-        if (!strobeRate) return
-        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-        setter?.call(strobeRate, '12.5')
-        strobeRate.dispatchEvent(new Event('input', { bubbles: true }))
-        strobeRate.dispatchEvent(new Event('change', { bubbles: true }))
-        await Promise.resolve()
-      })
-      expect(fixture.state.updateLaserDmxShowManagerFixture).toHaveBeenCalledWith(
-        'laser-show-1',
-        'laser-show-1:section:intro:1',
-        'fixture-strobe-contract',
-        { component: { strobeRate: 12.5 } },
-      )
-    } finally {
-      intro.fixtures = originalFixtures
-    }
-  })
-
-  it('exposes persisted production scanner rate and direction without presenting inactive target-mode controls', async () => {
-    setSharedShowToLaserAuthoredSections()
-    const intro = fixture.state.laserDmxShowManagerShows[0]!.sections[0]!
-    const originalFixtures = intro.fixtures
-    const laser = createDefaultLaserDmxShowDirectorFixture('laser', 'fixture-scanner-existing')
-    laser.scanner = createLaserDmxScannerPattern(laser, 'circle', { columns: 18, rows: 12 })
-    laser.scanner.scanRatePps = 18000
-    laser.scanner.direction = 'reverse'
-    intro.fixtures = [laser] as never[]
-
-    try {
-      container = document.createElement('div')
-      document.body.appendChild(container)
-      root = createRoot(container)
-      await act(async () => {
-        root?.render(<ShowManagerView />)
-        await Promise.resolve()
-      })
-      const engineTrigger = container.querySelector<HTMLButtonElement>('button[aria-label="Show Manager engine"]')
-      await act(async () => {
-        engineTrigger?.click()
-        await Promise.resolve()
-      })
-      const laserOption = [...document.body.querySelectorAll<HTMLElement>('.drm-dropdown__menu [role="option"]')]
-        .find(option => option.textContent?.includes('LaserDMX'))
-      await act(async () => {
-        laserOption?.click()
-        await Promise.resolve()
-      })
-      await act(async () => {
-        container?.querySelector<HTMLButtonElement>('button[data-fixture-id="fixture-scanner-existing"]')?.click()
-        await Promise.resolve()
-      })
-
-      const inspector = container.querySelector<HTMLElement>('[data-testid="laser-dmx-fixture-inspector"]')
-      expect(inspector?.querySelector('button[aria-label="Scanner Pattern"]')?.textContent).toContain('Circle')
-      expect(inspector?.querySelector('button[aria-label="Scan Direction"]')?.textContent).toContain('Reverse')
-      const scanRateLabel = [...(inspector?.querySelectorAll<HTMLLabelElement>('label') ?? [])]
-        .find(label => label.textContent?.includes('Scan Rate'))
-      const scanRateInput = scanRateLabel?.htmlFor ? inspector?.querySelector<HTMLInputElement>(`#${scanRateLabel.htmlFor}`) : null
-      expect(scanRateInput?.value).toBe('18000')
-      expect(inspector?.querySelector('button[aria-label="Target Mode"]')).toBeNull()
-      expect(inspector?.textContent).not.toContain('Beam Angle')
-      expect(inspector?.textContent).not.toContain('Target X')
-      expect(inspector?.textContent).not.toContain('Target Y')
-      expect(inspector?.textContent).not.toContain('Beam Type / Pattern')
-    } finally {
-      intro.fixtures = originalFixtures
-    }
-  })
-
-  it('deletes only the selected fixture and routes Undo/Redo through the shared Show Manager history', async () => {
-    setSharedShowToLaserAuthoredSections()
-    const show = fixture.state.laserDmxShowManagerShows[0]!
-    const intro = show.sections[0]!
-    const originalFixtures = intro.fixtures
-    intro.fixtures = [
-      { ...createDefaultLaserDmxShowDirectorFixture('laser', 'fixture-delete'), x: 4, y: 5 },
-      { ...createDefaultLaserDmxShowDirectorFixture('strobe', 'fixture-neighbor'), x: 4, y: 5 },
-    ] as never[]
-    fixture.state.showManagerUndoStack = [{}]
-    fixture.state.showManagerRedoStack = [{}]
-    fixture.state.removeLaserDmxShowManagerFixture.mockReset()
-    fixture.state.removeLaserDmxShowManagerFixture.mockImplementation((showId: string, sectionId: string, fixtureId: string) => {
-      fixture.state.laserDmxShowManagerShows = fixture.state.laserDmxShowManagerShows.map((candidate: typeof fixture.state.laserDmxShowManagerShows[number]) => (
-        candidate.id === showId
-          ? removeLaserDmxShowManagerFixtureFromSection(candidate, sectionId, fixtureId)
-          : candidate
-      )) as typeof fixture.state.laserDmxShowManagerShows
-    })
-
-    try {
-      container = document.createElement('div')
-      document.body.appendChild(container)
-      root = createRoot(container)
-
-      await act(async () => {
-        root?.render(<ShowManagerView />)
-        await Promise.resolve()
-      })
-      const engineTrigger = container.querySelector<HTMLButtonElement>('button[aria-label="Show Manager engine"]')
-      await act(async () => {
-        engineTrigger?.click()
-        await Promise.resolve()
-      })
-      const laserOption = [...document.body.querySelectorAll<HTMLElement>('.drm-dropdown__menu [role="option"]')]
-        .find(option => option.textContent?.includes('LaserDMX'))
-      await act(async () => {
-        laserOption?.click()
-        await Promise.resolve()
-      })
-      const selected = container.querySelector<HTMLButtonElement>('button[data-fixture-id="fixture-delete"]')
-      await act(async () => {
-        selected?.click()
-        await Promise.resolve()
-      })
-      const fixtureMenuTrigger = container.querySelector<HTMLButtonElement>('.sm-inspector-fixture-menu')
-      await act(async () => {
-        fixtureMenuTrigger?.click()
-        await Promise.resolve()
-      })
-      const deleteButton = [...document.body.querySelectorAll<HTMLButtonElement>('[role="menu"] button[role="menuitem"]')]
-        .find(button => button.textContent?.trim() === 'Delete Fixture')
-      await act(async () => {
-        deleteButton?.click()
-        await Promise.resolve()
-      })
-
-      expect(fixture.state.removeLaserDmxShowManagerFixture).toHaveBeenCalledWith(
-        'laser-show-1',
-        'laser-show-1:section:intro:1',
-        'fixture-delete',
-      )
-      expect(container.querySelector('button[data-fixture-id="fixture-delete"]')).toBeNull()
-      expect(container.querySelector('button[data-fixture-id="fixture-neighbor"]')).not.toBeNull()
-
-      const undo = container.querySelector<HTMLButtonElement>('button[title="Undo section edit"]')
-      await act(async () => {
-        undo?.click()
-        await Promise.resolve()
-      })
-      expect(fixture.state.undoLaserDmxShowManagerEdit).toHaveBeenCalledTimes(1)
-
-      const redo = container.querySelector<HTMLButtonElement>('button[title="Redo section edit"]')
-      await act(async () => {
-        redo?.click()
-        await Promise.resolve()
-      })
-      expect(fixture.state.redoLaserDmxShowManagerEdit).toHaveBeenCalledTimes(1)
-    } finally {
-      const currentIntro = fixture.state.laserDmxShowManagerShows[0]!.sections[0]!
-      currentIntro.fixtures = originalFixtures
-      fixture.state.removeLaserDmxShowManagerFixture.mockReset()
-    }
-  })
-
-  it('copies fixtures through the production section toggle/dropdown and treats the entire copy as one Undo/Redo action', async () => {
-    setSharedShowToLaserAuthoredSections()
-    const originalShows = fixture.state.laserDmxShowManagerShows
-    const originalEditingSectionId = fixture.state.laserDmxShowManagerEditingSectionId
-    const testShow = structuredClone(originalShows[0]!)
-    const intro = testShow.sections[0]!
-    const verse = testShow.sections[1]!
-    type TestShow = typeof testShow
-    type TestSection = typeof verse
-    type TestFixture = typeof verse.fixtures[number]
-    intro.fixtures = [{
-      ...createDefaultLaserDmxShowDirectorFixture('laser', 'copy-source-laser'),
-      label: 'Source Laser',
-      x: 8,
-      y: 6,
-      brightness: 0.41,
-    }]
-    verse.fixtures = [{
-      ...createDefaultLaserDmxShowDirectorFixture('strobe', 'copy-destination-strobe'),
-      label: 'Destination Strobe',
-      x: 8,
-      y: 6,
-    }]
-    fixture.state.laserDmxShowManagerShows = [testShow] as typeof fixture.state.laserDmxShowManagerShows
-    fixture.state.laserDmxShowManagerEditingSectionId = verse.id
-    fixture.state.showManagerUndoStack = [{}]
-    fixture.state.showManagerRedoStack = [{}]
-    fixture.state.copyLaserDmxShowManagerFixturesFromSection.mockReset()
-    fixture.state.copyLaserDmxShowManagerFixturesFromSection.mockImplementation((showId: string, sourceSectionId: string, destinationSectionId: string) => {
-      let copiedIds: string[] = []
-      fixture.state.laserDmxShowManagerShows = fixture.state.laserDmxShowManagerShows.map((candidate: TestShow) => {
-        if (candidate.id !== showId) return candidate
-        const result = copyLaserDmxShowManagerFixturesBetweenSections(candidate, sourceSectionId, destinationSectionId)
-        copiedIds = result.fixtureIds
-        return result.show
-      }) as typeof fixture.state.laserDmxShowManagerShows
-      return copiedIds
-    })
-
-    try {
-      container = document.createElement('div')
-      document.body.appendChild(container)
-      root = createRoot(container)
-
-      await act(async () => {
-        root?.render(<ShowManagerView />)
-        await Promise.resolve()
-      })
-      const engineTrigger = container.querySelector<HTMLButtonElement>('button[aria-label="Show Manager engine"]')
-      await act(async () => {
-        engineTrigger?.click()
-        await Promise.resolve()
-      })
-      const laserOption = [...document.body.querySelectorAll<HTMLElement>('.drm-dropdown__menu [role="option"]')]
-        .find(option => option.textContent?.includes('LaserDMX'))
-      await act(async () => {
-        laserOption?.click()
-        await Promise.resolve()
-      })
-
-      const verseRegion = [...container.querySelectorAll<HTMLButtonElement>('.rv-section-region')]
-        .find(region => region.textContent?.includes('Verse'))
-      await act(async () => {
-        verseRegion?.click()
-        await Promise.resolve()
-      })
-
-      expect(container.querySelector('button[aria-label="Copy fixtures source section"]')).toBeNull()
-      const toggle = container.querySelector<HTMLButtonElement>('#show-manager-laser-copy-fixtures')
-      await act(async () => {
-        toggle?.click()
-        await Promise.resolve()
-      })
-
-      const sourceTrigger = container.querySelector<HTMLButtonElement>('button[aria-label="Copy fixtures source section"]')
-      expect(sourceTrigger?.disabled).toBe(false)
-      await act(async () => {
-        sourceTrigger?.click()
-        await Promise.resolve()
-      })
-      const sourceOptions = [...document.body.querySelectorAll<HTMLElement>('.drm-dropdown__menu [role="option"]')]
-      expect(sourceOptions).toHaveLength(1)
-      expect(sourceOptions[0]?.textContent).toContain('Intro')
-      expect(sourceOptions[0]?.textContent).not.toContain('Verse')
-      expect(sourceOptions[0]?.textContent).not.toContain('Build')
-
-      await act(async () => {
-        sourceOptions[0]?.click()
-        await Promise.resolve()
-      })
-      expect(fixture.state.copyLaserDmxShowManagerFixturesFromSection).toHaveBeenCalledWith(
-        'laser-show-1',
-        intro.id,
-        verse.id,
-      )
-      let currentVerse = fixture.state.laserDmxShowManagerShows[0]!.sections.find((section: TestSection) => section.id === verse.id)!
-      expect(currentVerse.fixtures).toHaveLength(2)
-      const copiedId = currentVerse.fixtures[1]!.id
-      expect(copiedId).not.toBe('copy-source-laser')
-      expect(currentVerse.fixtures[1]).toMatchObject({ label: 'Source Laser', x: 8, y: 6, brightness: 0.41 })
-
-      const undo = container.querySelector<HTMLButtonElement>('button[title="Undo section edit"]')
-      await act(async () => {
-        undo?.click()
-        await Promise.resolve()
-      })
-      expect(fixture.state.undoLaserDmxShowManagerEdit).toHaveBeenCalledTimes(1)
-
-      const redo = container.querySelector<HTMLButtonElement>('button[title="Redo section edit"]')
-      await act(async () => {
-        redo?.click()
-        await Promise.resolve()
-      })
-      expect(fixture.state.redoLaserDmxShowManagerEdit).toHaveBeenCalledTimes(1)
-      currentVerse = fixture.state.laserDmxShowManagerShows[0]!.sections.find((section: TestSection) => section.id === verse.id)!
-      expect(currentVerse.fixtures.map((item: TestFixture) => item.id)).toEqual(['copy-destination-strobe', copiedId])
-    } finally {
-      fixture.state.laserDmxShowManagerShows = originalShows
-      fixture.state.laserDmxShowManagerEditingSectionId = originalEditingSectionId
-      fixture.state.copyLaserDmxShowManagerFixturesFromSection.mockReset()
-      fixture.state.copyLaserDmxShowManagerFixturesFromSection.mockReturnValue([])
-    }
-  })
-
-  it('routes LaserDMX section edits through the shared Show Track Map and history controls', async () => {
-    setSharedShowToLaserAuthoredSections()
-    fixture.state.showManagerUndoStack = [{}]
-    fixture.state.showManagerRedoStack = [{}]
-    container = document.createElement('div')
-    document.body.appendChild(container)
-    root = createRoot(container)
-
-    await act(async () => {
-      root?.render(<ShowManagerView />)
-      await Promise.resolve()
-    })
-
-    const engineTrigger = container.querySelector<HTMLButtonElement>('button[aria-label="Show Manager engine"]')
-    await act(async () => {
-      engineTrigger?.click()
-      await Promise.resolve()
-    })
-    const laserOption = [...(document.body.querySelectorAll<HTMLElement>('.drm-dropdown__menu [role="option"]'))]
-      .find(option => option.textContent?.includes('LaserDMX'))
-    await act(async () => {
-      laserOption?.click()
-      await Promise.resolve()
-    })
-
-    const compactSectionEditor = container.querySelector<HTMLElement>('.rv-add-section-form--compact')
-    expect(compactSectionEditor?.textContent).not.toContain('Intensity')
-    expect(compactSectionEditor?.textContent).not.toContain('Snap')
-
-    const labelInput = [...container.querySelectorAll<HTMLInputElement>('input[type="text"]')]
-      .find(input => input.value === 'Intro')
-    expect(labelInput).toBeDefined()
-    await act(async () => {
-      if (!labelInput) return
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-      setter?.call(labelInput, 'Opening')
-      labelInput.dispatchEvent(new Event('input', { bubbles: true }))
-      await Promise.resolve()
-    })
-
-    const saveChanges = [...container.querySelectorAll<HTMLButtonElement>('button')]
-      .find(button => button.textContent?.trim() === 'Save Changes')
-    await act(async () => {
-      saveChanges?.click()
-      await Promise.resolve()
-    })
-
-    expect(fixture.state.updateShowManagerTrackMapSection).toHaveBeenCalledWith(
-      'laser-show-1',
-      'laser-show-1:section:intro:1',
-      expect.objectContaining({ label: 'Opening' }),
-    )
-    const sectionEditCalls = fixture.state.updateShowManagerTrackMapSection.mock.calls
-    const sectionPatch = sectionEditCalls[sectionEditCalls.length - 1]?.[2]
-    expect(sectionPatch).not.toHaveProperty('intensity')
-    expect(fixture.state.updateLaserDmxShowManagerSection).not.toHaveBeenCalled()
-    const undo = container.querySelector<HTMLButtonElement>('button[title="Undo section edit"]')
-    const redo = container.querySelector<HTMLButtonElement>('button[title="Redo section edit"]')
-    await act(async () => {
-      undo?.click()
-      await Promise.resolve()
-    })
-    expect(fixture.state.undoLaserDmxShowManagerEdit).toHaveBeenCalled()
-    await act(async () => {
-      redo?.click()
-      await Promise.resolve()
-    })
-    expect(fixture.state.redoLaserDmxShowManagerEdit).toHaveBeenCalled()
   })
 
   it('mounts the shared Audio Dock and feeds the selected track into Show Manager rendering', async () => {

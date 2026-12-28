@@ -1,4 +1,3 @@
-import { isRetiredLaserDmxPreset } from './ReactTypes'
 import type { ReactEngineId, ReactPreset } from './ReactTypes'
 
 export type ReactPresetLibraryView = 'current' | 'favorites' | 'all'
@@ -63,20 +62,15 @@ export function sanitizeReactPresetFavorites(
   return cleaned
 }
 
-export function isReactPresetVisibleForLockedLaserDmx(preset: ReactPreset): boolean {
-  return !isRetiredLaserDmxPreset(preset)
-}
-
 export function filterReactPresetLibrary(
   presets: ReactPreset[],
   activeEngineId: ReactEngineId,
   view: ReactPresetLibraryView,
   favoriteIds: ReadonlySet<string>,
 ): ReactPreset[] {
-  const visiblePresets = presets.filter(isReactPresetVisibleForLockedLaserDmx)
   if (view === 'current') {
-    return visiblePresets.filter(preset => preset.engine === activeEngineId)
+    return presets.filter(preset => preset.engine === activeEngineId)
   }
-  if (view === 'favorites') return visiblePresets.filter(preset => favoriteIds.has(preset.id))
-  return visiblePresets
+  if (view === 'favorites') return presets.filter(preset => favoriteIds.has(preset.id))
+  return presets
 }

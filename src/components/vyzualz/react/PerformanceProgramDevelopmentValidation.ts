@@ -1,5 +1,4 @@
 import type { SharedPerformanceProgramValidationIssue } from '../../../features/performanceCore'
-import { validateLaserDmxShowDirectorPerformancePrograms } from './LaserDmxShowDirectorPerformanceValidation'
 import { validateCanvasPerformanceShows } from './canvasPerformance'
 
 let validationHasRun = false
@@ -9,10 +8,7 @@ export function runPerformanceProgramDevelopmentValidation(): readonly SharedPer
   if (validationHasRun || !import.meta.env.DEV) return []
   validationHasRun = true
   try {
-    const issues = [
-      ...validateLaserDmxShowDirectorPerformancePrograms(),
-      ...validateCanvasPerformanceShows(),
-    ]
+    const issues = validateCanvasPerformanceShows()
     const errors = issues.filter(issue => issue.severity === 'error')
     if (errors.length) console.warn('[Performance Programs] Authoring validation found errors.', errors)
     return issues

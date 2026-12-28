@@ -31,25 +31,25 @@ describe('Brand Kit normalization and cache', () => {
       id: 'kit-1', user_id: 'user-a', name: '',
       palette: { primary: 'bad', background: '#fff' },
       extracted_palette: ['invalid'], extraction_metadata: null,
-      default_strength: 9, engine_rules: { laserDmx: { mode: 'nonsense', strength: -3 } },
+      default_strength: 9, engine_rules: { canvas: { mode: 'nonsense', strength: -3 } },
       preset_rules: 'bad', use_for_app_accent: true, auto_apply: true,
       created_at: '', updated_at: '',
     })
     expect(kit.name).toBe('Brand Kit')
     expect(kit.palette.background).toBe('#FFFFFF')
     expect(kit.defaultStrength).toBe(1)
-    expect(kit.engineRules.laserDmx).toEqual({ mode: 'hybrid', strength: 0 })
+    expect(kit.engineRules.canvas).toEqual({ mode: 'hybrid', strength: 0 })
     expect(kit.extractedPalette).toBeNull()
   })
 
   it('drops unknown engine rules and clamps valid rules', () => {
     expect(normalizeBrandKitEngineRules({
-      laserDmx: { mode: 'brand', strength: 0.4, preserveTriggerSemantics: false, semanticRoleMapping: { bass: 'accent', invalid: 'primary' } },
+      canvas: { mode: 'brand', strength: 0.4 },
       cinema: { mode: 'hybrid', strength: 0.65 },
       reactiveConstellation: { mode: 'custom', strength: 2, customPalette: { primary: '#abc' } },
       unknownEngine: { mode: 'brand', strength: 1 },
     })).toEqual({
-      laserDmx: { mode: 'brand', strength: 0.4, preserveTriggerSemantics: false, semanticRoleMapping: { bass: 'accent' } },
+      canvas: { mode: 'brand', strength: 0.4 },
       cinema2: { mode: 'hybrid', strength: 0.65 },
       reactiveConstellation: {
         mode: 'custom', strength: 1,

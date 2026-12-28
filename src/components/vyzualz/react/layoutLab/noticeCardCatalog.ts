@@ -15,7 +15,7 @@ import {
   sceneModelNotShownNotice, surfaceNotAppliedNotice, viewportNotice,
 } from '../../media/modelNotices'
 import {
-  settingRejectedNotice, actionRejectedNotice, cinemaMediaNotice, cinemaPoolNotice, savedMediaNotice, cinemaStageNotice, ultraQualityNotice, unlinkedEffectsNotice, sourceNoDataNotice, viewNotSavedNotice, cameraNotice, notAddedNotice, imageNotPastedNotice, notAddedToPoolNotice, layerActionNotice, canvasMediaLoadNotice, canvasSceneNotice, particlesImageNotice, showMediaNotice, shiftgridLoadingNotice, shiftgridSkippedNotice, shiftgridStillImageNotice, shiftgridNoImageNotice, shiftgridFailedNotice, mediaBankNotice, shaderNotSavedNotice, shaderCodeNotice, shaderInputNotice, laserSimplerNotice, svgNotDrawnNotice, pixGridMediaNotice, pixGridStoppedNotice, pixGridSimplerNotice, rekordboxNotice, rekordboxLayoutNotice,
+  settingRejectedNotice, actionRejectedNotice, cinemaMediaNotice, cinemaPoolNotice, savedMediaNotice, cinemaStageNotice, ultraQualityNotice, unlinkedEffectsNotice, sourceNoDataNotice, viewNotSavedNotice, cameraNotice, notAddedNotice, imageNotPastedNotice, notAddedToPoolNotice, layerActionNotice, canvasMediaLoadNotice, canvasSceneNotice, particlesImageNotice, showMediaNotice, shiftgridLoadingNotice, shiftgridSkippedNotice, shiftgridStillImageNotice, shiftgridNoImageNotice, shiftgridFailedNotice, mediaBankNotice, shaderNotSavedNotice, shaderCodeNotice, shaderInputNotice, svgNotDrawnNotice, pixGridMediaNotice, pixGridStoppedNotice, pixGridSimplerNotice, rekordboxNotice, rekordboxLayoutNotice,
 } from '../reactNotices'
 import {
   pictureNotReadyNotice, providerNotice, castRequestNotice, castSessionNotice, webCastNotice, videoRecordingUnavailableNotice, choppyRecordingNotice, recordingErrorNotice, emptyRecordingNotice, recordingNotSavedNotice, recordingWrongFormatNotice, fracturesNotRecordableNotice, nothingToCaptureNotice, screenshotNotice,
@@ -247,12 +247,6 @@ export const NOTICE_CATALOG: NoticeEntry[] = [
   MR('react', 'CinematicWorldsControls.tsx:507', 'Ultra quality is requested but unsupported', ultraQualityNotice()),
   MR('react', 'CinematicWorldsControls.tsx:570', 'Some audio links have no data', unlinkedEffectsNotice(1, 3, 'Stem analysis unavailable.'), { subject: 'Scene “Nebula” · Track “Night Drive”' }),
   MR('react', 'CinematicWorldsControls.tsx:594', 'One audio link has no data', sourceNoDataNotice('Beat', 'BPM or beat grid unavailable.'), { subject: 'Scene “Nebula” · Track “Night Drive”' }),
-  MR('react', 'LaserDmxRendererDiagnosticsPanel.tsx:35', 'LaserDMX is using its simpler renderer', laserSimplerNotice('WebGL2 is unavailable; Canvas2D compatibility rendering is active.', 0, false)),
-  MR('react', 'LaserDmxRendererDiagnosticsPanel.tsx:35', 'LaserDMX lost its graphics and can retry', laserSimplerNotice('The WebGL context was lost repeatedly; Canvas2D is locked for this renderer session.', 2, true), { chips: ['Retry WebGL'] }),
-  R('react', 'LaserDmxShowDirectorInspector.tsx:770, :996', 'A scanner conversion is ready to review (diagram omitted here)', 'warning', 'Scanner conversion preview', 'Looks like a ring scanner · 82% confidence', { subject: "Fixture “Front laser”", more: ['14 visible · 3 blanked segments'], chips: ['Apply Conversion'], sample: true, layout: 'paragraphs', tight: true }),
-  R('react', 'LaserDmxShowDirectorInspector.tsx:770, :996', 'The scanner conversion is ambiguous', 'warning', 'Scanner conversion preview', 'Looks like a ring scanner · 48% confidence', { subject: "Fixture “Front laser”", more: ['14 visible · 3 blanked segments', 'Review required: conversion is ambiguous.'], chips: ['Apply Conversion'], sample: true, layout: 'paragraphs', tight: true }),
-  R('react', 'LaserDmxShowDirectorInspector.tsx:976', 'Scanner diagnostics were found', 'warning', 'Scanner diagnostics', 'WARNING: Point 4 overlaps point 5.', { more: ['ERROR: Point 9 is outside the scan range.'], sample: true, layout: 'rows' }),
-  R('react', 'LaserDmxShowDirectorInspector.tsx:1057', 'A trigger has timing requirements', 'warning', 'Timing requirements', 'Beat triggers need a track with a beat grid.', { subject: "Fixture “Front laser”", sample: true, layout: 'rows' }),
   R('react', 'ReactCanvasEngineShell.tsx:248', 'CANVAS media is locked while Auto Select runs', 'warning', 'Media Lock', 'Auto Select can change scenes, but this source stays selected.', { subject: "Media “Spectrum backdrop.mp4”", sample: true, chips: ['Clear'], layout: 'overrideFlag' }),
   MR('react', 'ReactCanvasEngineShell.tsx:665', 'A file cannot be added as a layer', notAddedNotice(BACKDROP, 'Only SVG files and transparent PNG images can be added as layers.'), { dismiss: true }),
   MR('react', 'ReactCanvasEngineShell.tsx:665', 'An image could not be pasted', imageNotPastedNotice(new Error('Clipboard does not contain an image. Copy a logo or screenshot first.')), { dismiss: true }),
@@ -291,7 +285,7 @@ export const NOTICE_CATALOG: NoticeEntry[] = [
   MR('react', 'OutputCastControl.tsx:1387', 'Casting could not start', castRequestNotice('start', '“Projector”', 'The output receiver did not answer in time')),
   MR('react', 'OutputCastControl.tsx:1389', 'An output session failed', castSessionNotice('“Projector”', true, 'The output session ended unexpectedly.', false)),
   MR('react', 'OutputCastControl.tsx:1389', 'A display session has a problem', castSessionNotice('“Projector”', false, 'The output session dropped some frames.', true)),
-  MR('react', 'ReactWorkspacePanels.tsx:192', 'LaserDMX Fractures capture is deferred', fracturesNotRecordableNotice()),
+  MR('react', 'ReactWorkspacePanels.tsx:192', 'Fractures capture is deferred', fracturesNotRecordableNotice()),
   MR('react', 'ReactWorkspacePanels.tsx:196', 'There is no capture surface', nothingToCaptureNotice()),
   R('react', 'PixGridReactivityWorkspace.tsx:828', 'PixGrid configuration is valid', 'success', 'VALID', 'All routes and groups are structurally valid.', { sample: true }),
   R('react', 'PixGridReactivityWorkspace.tsx:828', 'PixGrid configuration needs changes', 'warning', 'ACTION REQUIRED', '2 issues must be resolved before this configuration can run.', { sample: true }),
@@ -355,14 +349,11 @@ export const NOTICE_CATALOG: NoticeEntry[] = [
   E('react', 'presetAvailabilityNotice.ts:12', 'A scene has been switched off (no note)', 'warning', 'Scene unavailable', 'Spectrum has been switched off for now.', { sample: true }),
   E('react', 'presetAvailabilityNotice.ts:12', 'A scene has been retired', 'warning', 'Scene unavailable', 'Spectrum has been retired and is no longer available.', { sample: true }),
   E('react', 'presetAvailabilityNotice.ts:12', 'A scene is not released yet', 'warning', 'Scene unavailable', 'Spectrum is not available yet.', { sample: true }),
-  E('react', 'reactStore.ts:1434', 'The LaserDMX beam limit was reached', 'warning', 'Beam limit reached', 'A LaserDMX Beam Matrix holds at most 16 beams. Delete a beam before adding another.', { sample: true }),
 
   // ── Show Manager ──────────────────────────────────────────────────────────────────
   R('show', 'ShowManagerView.tsx:2432', 'CANVAS authoring failed', 'error', 'Canvas authoring failed', 'The CANVAS section could not be created.', { subject: "Show “Friday Set”", sample: true }),
   R('show', 'ShowManagerView.tsx:2600', 'PixGrid document passes validation', 'success', 'PixGrid document · OK', 'No blocking PixGrid issues detected.', { more: ['Scene controls are connected to the existing PixGrid state.'], layout: 'paragraphs' }),
   R('show', 'ShowManagerView.tsx:2621', 'The Show Track Map comes from linked audio', 'info', 'Show Track Map · linked audio', 'Section order and count come from this Show’s linked-track analysis. Edit labels, types, or shared boundaries below; the underlying audio analysis is not modified.'),
-  R('show', 'ShowManagerView.tsx:2670', 'A LaserDMX section owns fixtures (one)', 'success', 'Section fixture ownership · READY', '1 fixture owned by this section. Select a fixture on the grid to edit its Part 1 controls.'),
-  R('show', 'ShowManagerView.tsx:2670', 'A LaserDMX section owns fixtures (several)', 'success', 'Section fixture ownership · READY', '4 fixtures owned by this section. Select a fixture on the grid to edit its Part 1 controls.'),
   R('show', 'ShowManagerView.tsx:3034', 'The CANVAS Show Track Map has a status', 'info', 'Show Track Map', 'Select a track section to edit its CANVAS scene.', { sample: true }),
   R('show', 'PixGridDeckBuilder.tsx:159', 'A Deck upload failed', 'error', 'Deck upload failed', "Image “cover.png”: The image is larger than 20 MB.", { subject: "Deck “Opening set”", sample: true }),
   R('show', 'PixGridDeckBuilder.tsx:160', 'A Deck upload produced a warning', 'warning', 'Deck upload warning', "cover.png: One image was resized to fit the grid.", { sample: true }),

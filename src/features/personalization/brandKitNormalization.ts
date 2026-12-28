@@ -3,7 +3,6 @@ import type {
   ActiveBrandKitData,
   BrandAssetPresentation,
   BrandAssetRole,
-  BrandPaletteRole,
   BrandKit,
   BrandKitAssetWithMedia,
   BrandKitEngineRule,
@@ -20,14 +19,12 @@ import {
   BRAND_ASSET_PLACEMENTS,
   BRAND_ASSET_ROLES,
   BRAND_ASSET_VISIBILITY_MODES,
-  BRAND_PALETTE_ROLES,
   BRAND_PERSONALIZATION_MODES,
-  LASER_DMX_SEMANTIC_SOURCES,
 } from './BrandKitTypes'
 import { normalizeHexColor } from './paletteColorSpace'
 
 const ENGINE_TARGETS = new Set<BrandKitEngineTarget>([
-  'shaderPads', 'cinematicPortal', 'cinema2', 'oscilloscope', 'canvas', 'laserDmx', 'pixGrid', 'reactiveConstellation',
+  'shaderPads', 'cinematicPortal', 'cinema2', 'oscilloscope', 'canvas', 'pixGrid', 'reactiveConstellation',
 ])
 const RETIRED_NEON_LATTICE_ENGINE_ID = 'neonLattice'
 
@@ -77,22 +74,10 @@ export function normalizeEngineRule(value: unknown): BrandKitEngineRule {
   const mode = BRAND_PERSONALIZATION_MODES.includes(input.mode as never)
     ? input.mode as BrandKitEngineRule['mode']
     : 'hybrid'
-  const semanticRoleMapping = isRecord(input.semanticRoleMapping)
-    ? Object.fromEntries(Object.entries(input.semanticRoleMapping).flatMap(([source, role]) => (
-        LASER_DMX_SEMANTIC_SOURCES.includes(source as never)
-        && BRAND_PALETTE_ROLES.includes(role as BrandPaletteRole)
-          ? [[source, role]]
-          : []
-      ))) as BrandKitEngineRule['semanticRoleMapping']
-    : undefined
   return {
     mode,
     strength: clampStrength(input.strength),
     ...(input.customPalette ? { customPalette: normalizeBrandPalette(input.customPalette) } : {}),
-    ...(typeof input.preserveTriggerSemantics === 'boolean'
-      ? { preserveTriggerSemantics: input.preserveTriggerSemantics }
-      : {}),
-    ...(semanticRoleMapping && Object.keys(semanticRoleMapping).length ? { semanticRoleMapping } : {}),
   }
 }
 

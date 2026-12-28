@@ -4,11 +4,6 @@ import type { CanvasPresetId, ReactEngineId } from './ReactTypes'
 
 export type ReactPerformanceActionBehavior = 'momentary' | 'toggle' | 'oneShot'
 
-export type LaserDmxPerformanceActionId =
-  | 'blackout' | 'reveal' | 'whiteHit' | 'blinderHit' | 'laserStarburst'
-  | 'fanOpen' | 'fanClose' | 'movementVariation' | 'strobeBurst'
-  | 'fogBurst' | 'cryoBurst' | 'nextLook' | 'previousLook'
-
 export type CanvasPerformanceActionId = 'selectPreset' | 'restartClip'
 
 export interface ReactPerformanceActionEnvelope {
@@ -33,8 +28,6 @@ export interface ReactPerformanceActionDefinition {
   target: ReactPerformanceActionTarget
   envelope?: ReactPerformanceActionEnvelope
   exclusiveGroup?: string
-  /** Generic production-rig command consumed by the LaserDMX action adapter. */
-  productionAction?: LaserDmxPerformanceActionId
   /** CANVAS command consumed directly by the React store for live pad triggering. */
   canvasAction?: CanvasPerformanceActionId
   /** CANVAS preset recipe to load when canvasAction is 'selectPreset'. */

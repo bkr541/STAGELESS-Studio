@@ -5,7 +5,7 @@ import { clampEdgeAgainstTimeline, computeMinDuration, findSharedBoundaryNeighbo
 export const SHOW_MANAGER_SHOW_SCHEMA_VERSION = 2 as const
 export const SHOW_MANAGER_TRACK_MAP_SCHEMA_VERSION = 1 as const
 
-export type ShowManagerEngineId = Extract<ReactEngineId, 'pixGrid' | 'laserDmx' | 'canvas'>
+export type ShowManagerEngineId = Extract<ReactEngineId, 'pixGrid' | 'canvas'>
 
 export interface ShowManagerTrackMap {
   schemaVersion: typeof SHOW_MANAGER_TRACK_MAP_SCHEMA_VERSION

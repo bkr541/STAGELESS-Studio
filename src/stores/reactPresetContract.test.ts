@@ -73,11 +73,10 @@ describe('React preset contracts', () => {
   })
 
   it('empties a saved pad that points at a retired LaserDMX scene and keeps the others', () => {
-    const laserPreset = DEFAULT_REACT_PRESETS.find(p => p.engine === 'laserDmx')!
     const current = useReactStore.getState()
     const saved = reactStorePartialize(current)
     const performancePads = current.performancePads.map(pad => pad.id === 'pad-2'
-      ? { ...pad, presetId: laserPreset.id, label: 'Old laser scene' }
+      ? { ...pad, presetId: 'preset-laser-dmx-beam-matrix', label: 'Old laser scene' }
       : pad)
     const merged = mergeReactStoreState({ ...saved, performancePads }, current)
 

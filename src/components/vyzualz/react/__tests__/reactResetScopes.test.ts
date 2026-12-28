@@ -1,18 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useReactStore } from '../../../../stores/reactStore'
-import {
-  DEFAULT_PERFORMANCE_PADS,
-  DEFAULT_REACT_PRESETS,
-  createDefaultLaserDmxBeamMatrixSettings,
-  createDefaultLaserDmxSettings,
-} from '../ReactTypes'
-import type {
-  LaserDmxBeamMatrixCue,
-  LaserDmxMatrixBeam,
-  ReactPreset,
-  ReactPresetAutomationCue,
-  ReactTrackSection,
-} from '../ReactTypes'
+import { DEFAULT_PERFORMANCE_PADS, DEFAULT_REACT_PRESETS } from '../ReactTypes'
+import type { ReactPreset, ReactPresetAutomationCue, ReactTrackSection } from '../ReactTypes'
 
 const manualSection = {
   id: 'manual-1',
@@ -31,45 +20,15 @@ const automationCue = {
   presetId: DEFAULT_REACT_PRESETS[0].id,
 } as ReactPresetAutomationCue
 
-const matrixBeam = {
-  id: 'beam-1',
-  name: 'Authored Beam',
-  enabled: true,
-  groupId: 'grp-bass',
-} as unknown as LaserDmxMatrixBeam
-
-const matrixCue = {
-  id: 'matrix-cue-1',
-  name: 'Drop Beam',
-  enabled: true,
-  targetType: 'beam',
-  targetId: matrixBeam.id,
-  timingMode: 'musical',
-  action: 'gate',
-  startBar: 9,
-} as LaserDmxBeamMatrixCue
-
 function seedAuthoredState() {
   const customPreset: ReactPreset = {
     ...DEFAULT_REACT_PRESETS[0],
     id: 'custom-preset',
     name: 'Custom Preset',
   }
-  const legacyRig = createDefaultLaserDmxSettings()
-  legacyRig.fixtures = legacyRig.fixtures.map((fixture, index) =>
-    index === 0 ? { ...fixture, name: 'Authored Fixture' } : fixture,
-  )
-  const matrix = createDefaultLaserDmxBeamMatrixSettings()
-  matrix.beams = [matrixBeam]
-  matrix.cues = [matrixCue]
-  matrix.selectedBeamIds = [matrixBeam.id]
-  matrix.editor = { ...matrix.editor, guidesVisible: false, overscanAmount: 0.33 }
-  matrix.output = { ...matrix.output, masterDimmer: 0.12 }
-  matrix.fog = { ...matrix.fog, enabled: true, density: 0.92 }
-
   useReactStore.setState({
     activeReactPresetId: customPreset.id,
-    activeReactEngineId: 'laserDmx',
+    activeReactEngineId: 'cinematicPortal',
     reactPresets: [...DEFAULT_REACT_PRESETS, customPreset],
     manualTrackSectionsByTrackId: { 'track-1': [manualSection] },
     selectedSectionId: manualSection.id,
@@ -80,11 +39,6 @@ function seedAuthoredState() {
       index === 0 ? { ...pad, label: 'Edited Pad', transitionTimeMs: 1337 } : pad,
     ),
     activePadId: DEFAULT_PERFORMANCE_PADS[0].id,
-    laserDmxSettings: legacyRig,
-    laserDmxWorkspaceMode: 'beamMatrix',
-    laserDmxBeamMatrix: matrix,
-    activeLaserDmxBeamMatrixPresetId: 'matrix-rising-crown',
-    laserDmxBeamMatrixPresetDirty: true,
     reactIntensity: 0.11,
     reactMotion: 0.22,
     reactGlow: 0.33,
@@ -107,72 +61,23 @@ beforeEach(() => {
     presetAutomationCuesByTrackId: {},
     performancePads: DEFAULT_PERFORMANCE_PADS,
     activePadId: null,
-    laserDmxSettings: createDefaultLaserDmxSettings(),
-    laserDmxWorkspaceMode: 'beamMatrix',
-    laserDmxBeamMatrix: createDefaultLaserDmxBeamMatrixSettings(),
-    activeLaserDmxBeamMatrixPresetId: null,
-    laserDmxBeamMatrixPresetDirty: false,
   })
 })
 
 describe('scoped React reset actions', () => {
-  it('resets current Beam Matrix live settings while preserving authored program content', () => {
-    seedAuthoredState()
-    const before = useReactStore.getState()
-    const authored = {
-      reactPresets: before.reactPresets,
-      manual: before.manualTrackSectionsByTrackId,
-      suppressed: before.suppressedAutoSectionsByTrackId,
-      automation: before.presetAutomationCuesByTrackId,
-      pads: before.performancePads,
-      fixtures: before.laserDmxSettings.fixtures,
-      beams: before.laserDmxBeamMatrix.beams,
-      groups: before.laserDmxBeamMatrix.groups,
-      routes: before.laserDmxBeamMatrix.globalModulationRoutes,
-      cues: before.laserDmxBeamMatrix.cues,
-    }
-
-    before.resetCurrentEngineSettings()
-    const after = useReactStore.getState()
-    const matrixDefaults = createDefaultLaserDmxBeamMatrixSettings()
-
-    expect(after.laserDmxBeamMatrix.output).toEqual(matrixDefaults.output)
-    expect(after.laserDmxBeamMatrix.fog).toEqual(matrixDefaults.fog)
-    expect(after.reactIntensity).toBe(0.7)
-    expect(after.reactMotion).toBe(0.5)
-    expect(after.reactPresets).toEqual(authored.reactPresets)
-    expect(after.manualTrackSectionsByTrackId).toEqual(authored.manual)
-    expect(after.suppressedAutoSectionsByTrackId).toEqual(authored.suppressed)
-    expect(after.presetAutomationCuesByTrackId).toEqual(authored.automation)
-    expect(after.performancePads).toEqual(authored.pads)
-    expect(after.laserDmxSettings.fixtures).toEqual(authored.fixtures)
-    expect(after.laserDmxBeamMatrix.beams).toEqual(authored.beams)
-    expect(after.laserDmxBeamMatrix.groups).toEqual(authored.groups)
-    expect(after.laserDmxBeamMatrix.globalModulationRoutes).toEqual(authored.routes)
-    expect(after.laserDmxBeamMatrix.cues).toEqual(authored.cues)
-  })
 
   it('resets React-view preferences while preserving authored content and engine programs', () => {
     seedAuthoredState()
     const before = useReactStore.getState()
-    const authoredMatrix = before.laserDmxBeamMatrix
-    const authoredLegacyRig = before.laserDmxSettings
 
     before.resetReactViewPreferences()
     const after = useReactStore.getState()
 
     expect(after.activeReactPresetId).toBeNull()
     expect(after.activeReactEngineId).toBe('cinema2')
-    expect(after.laserDmxWorkspaceMode).toBe('beamMatrix')
     expect(after.selectedSectionId).toBeNull()
     expect(after.selectedSectionByTrackId).toEqual({})
     expect(after.activePadId).toBeNull()
-    expect(after.laserDmxBeamMatrix.selectedBeamIds).toEqual([])
-    expect(after.laserDmxBeamMatrix.selectedGroupId).toBeNull()
-    expect(after.laserDmxBeamMatrix.beams).toEqual(authoredMatrix.beams)
-    expect(after.laserDmxBeamMatrix.groups).toEqual(authoredMatrix.groups)
-    expect(after.laserDmxBeamMatrix.cues).toEqual(authoredMatrix.cues)
-    expect(after.laserDmxSettings.fixtures).toEqual(authoredLegacyRig.fixtures)
     expect(after.manualTrackSectionsByTrackId).toEqual(before.manualTrackSectionsByTrackId)
     expect(after.suppressedAutoSectionsByTrackId).toEqual(before.suppressedAutoSectionsByTrackId)
     expect(after.presetAutomationCuesByTrackId).toEqual(before.presetAutomationCuesByTrackId)
@@ -192,10 +97,6 @@ describe('scoped React reset actions', () => {
     expect(after.suppressedAutoSectionsByTrackId).toEqual({})
     expect(after.presetAutomationCuesByTrackId).toEqual({})
     expect(after.performancePads).toEqual(DEFAULT_PERFORMANCE_PADS)
-    expect(after.laserDmxSettings).toEqual(createDefaultLaserDmxSettings())
-    expect(after.laserDmxBeamMatrix).toEqual(createDefaultLaserDmxBeamMatrixSettings())
-    expect(after.activeLaserDmxBeamMatrixPresetId).toBeNull()
-    expect(after.laserDmxBeamMatrixPresetDirty).toBe(false)
     expect(after.reactIntensity).toBe(0.11)
   })
 })

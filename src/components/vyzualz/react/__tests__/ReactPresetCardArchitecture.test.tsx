@@ -7,15 +7,9 @@ import { ReactPresetCard } from '../ReactPresetCard'
 import { REACT_ENGINE_IDS, REACT_ENGINE_CATALOG } from '../reactEngineCatalog'
 import cinema2Icon from '../../../../assets/preset-engine-icons/icon_Cinema20.svg'
 import canvasIcon from '../../../../assets/preset-engine-icons/icon_canvas.svg'
-import laserDmxIcon from '../../../../assets/preset-engine-icons/icon_laserdmx.svg'
 import pixGridIcon from '../../../../assets/preset-engine-icons/icon_pixgrid.svg'
 import headlinerIcon from '../../../../assets/preset-engine-icons/icon_headliner.svg'
 import soundDrawingIcon from '../../../../assets/preset-engine-icons/icon_sounddrawing.svg'
-import {
-  filterLaserDmxBeamMatrixPresets,
-  LaserDmxBeamMatrixPresetBrowser,
-} from '../LaserDmxBeamMatrixPresetBrowser'
-import { LASER_DMX_BEAM_MATRIX_PRESETS } from '../laserDmxBeamMatrixPresets'
 import { ReactPresetsPanel } from '../ReactPresetsPanel'
 import { usePresetMetadataStore } from '../../../../features/presetCatalog/presetMetadataStore'
 import type { PresetTrait } from '../../../../features/presetCatalog/presetTraits'
@@ -135,7 +129,7 @@ describe('canonical React preset card architecture', () => {
 
   it('maps every live engine to its supplied SVG, independently of preset identity or selection', async () => {
     const expectedIcons = {
-      cinema2: cinema2Icon, canvas: canvasIcon, canvasV2: canvasIcon, laserDmx: laserDmxIcon,
+      cinema2: cinema2Icon, canvas: canvasIcon, canvasV2: canvasIcon,
       pixGrid: pixGridIcon, headliner: headlinerIcon,
       oscilloscope: soundDrawingIcon, xyScope: soundDrawingIcon,
     }

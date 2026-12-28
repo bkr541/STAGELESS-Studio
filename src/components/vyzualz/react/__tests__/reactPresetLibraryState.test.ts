@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_REACT_PRESETS, LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID } from '../ReactTypes'
+import { DEFAULT_REACT_PRESETS } from '../ReactTypes'
 import {
   filterReactPresetLibrary,
   readReactPresetFavorites,
@@ -20,51 +20,15 @@ function createMemoryStorage(): Storage {
 }
 
 describe('React preset library state', () => {
-  it('hides retired LaserDMX presets from the locked LaserDMX default view', () => {
-    const filtered = filterReactPresetLibrary(
-      DEFAULT_REACT_PRESETS,
-      'laserDmx',
-      'current',
-      new Set(),
-    )
-
-    expect(filtered.map(preset => preset.id)).toEqual([LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID])
-  })
-
-  it('keeps Beam Matrix presets visible while hiding retired LaserDMX presets', () => {
-    const base = DEFAULT_REACT_PRESETS.find(preset => preset.id === LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID)!
-    const retired = {
-      ...base,
-      id: 'test-retired-laser-dmx-react-preset',
-      name: 'Retired LaserDMX Test',
-      laserDmxWorkspace: 'retiredFixtureRig' as never,
-      laserDmxSettings: undefined,
-    }
-    const beamMatrix = {
-      ...base,
-      id: 'test-beam-matrix-react-preset',
-      name: 'Beam Matrix Test',
-      laserDmxWorkspace: 'beamMatrix' as const,
-      laserDmxSettings: undefined,
-    }
-
-    expect(filterReactPresetLibrary(
-      [...DEFAULT_REACT_PRESETS, retired, beamMatrix],
-      'laserDmx',
-      'current',
-      new Set(),
-    ).map(preset => preset.id)).toEqual([LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID, beamMatrix.id])
-  })
 
   it('keeps all-engine browsing explicit and favorites engine-agnostic', () => {
     const cinematic = DEFAULT_REACT_PRESETS.find(preset => preset.engine === 'cinematicPortal')!
     const pixGrid = DEFAULT_REACT_PRESETS.find(preset => preset.engine === 'pixGrid')!
     const favorites = new Set([cinematic.id, pixGrid.id])
 
-    const visibleDefaultPresets = DEFAULT_REACT_PRESETS.filter(preset => preset.engine !== 'laserDmx' || preset.id === LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID)
-    expect(filterReactPresetLibrary(DEFAULT_REACT_PRESETS, 'laserDmx', 'all', favorites))
-      .toHaveLength(visibleDefaultPresets.length)
-    expect(filterReactPresetLibrary(DEFAULT_REACT_PRESETS, 'laserDmx', 'favorites', favorites).map(preset => preset.id))
+    expect(filterReactPresetLibrary(DEFAULT_REACT_PRESETS, 'pixGrid', 'all', favorites))
+      .toHaveLength(DEFAULT_REACT_PRESETS.length)
+    expect(filterReactPresetLibrary(DEFAULT_REACT_PRESETS, 'pixGrid', 'favorites', favorites).map(preset => preset.id))
       .toEqual([cinematic.id, pixGrid.id])
   })
 

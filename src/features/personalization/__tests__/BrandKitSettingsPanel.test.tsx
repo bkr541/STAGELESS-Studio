@@ -125,8 +125,6 @@ describe('Brand Kit Settings states and accessibility', () => {
     expect(updateKit).toHaveBeenCalledWith(kit.id, { autoApply: false })
 
     await clickTab('Assets')
-    const displayAssetLabel = [...container.querySelectorAll('label')].find(label => label.textContent === 'Display Asset') as HTMLLabelElement
-    expect(displayAssetLabel.control?.id).toBe('bk-display-asset')
     // Diagnostics are contextual: hidden until asked for from the overflow menu.
     expect(container.textContent).not.toContain('Personalization diagnostics')
     await chooseMenuItem(kit.name, 'Personalization diagnostics')
@@ -145,11 +143,10 @@ describe('Brand Kit Settings states and accessibility', () => {
     expect(container.querySelector('.bk-assets-editor')).toBeNull()
     await clickTab('Assets')
     const editor = container.querySelector('.bk-assets-editor')!
-    // Two groups: Canvas branding, and one Linked assets group holding a row for each of the nine asset roles.
-    expect([...editor.querySelectorAll(':scope > .drc-group[data-drc-depth="0"] > .drc-header')].map(header => header.textContent)).toEqual(['Canvas branding', 'Linked assets'])
+    // One Linked assets group holding a row for each of the nine asset roles.
+    expect([...editor.querySelectorAll(':scope > .drc-group[data-drc-depth="0"] > .drc-header')].map(header => header.textContent)).toEqual(['Linked assets'])
     expect([...editor.querySelectorAll('.bk-asset-row')].map(row => row.getAttribute('data-asset-role'))).toEqual(['primaryLogo', 'secondaryLogo', 'wordmark', 'monogram', 'keyArt', 'watermark', 'texture', 'background', 'paletteSource'])
     expect(editor.querySelectorAll('.bk-asset-row .drc-group')).toHaveLength(0)
-    expect(container.querySelector('#bk-display-asset')?.closest('.dv-underline-dropdown')).toBeTruthy()
   })
 
   it('shows each file in the media picker, with the filter beside the search', async () => {

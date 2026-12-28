@@ -15,7 +15,6 @@ import {
 } from '../ReactControlRows'
 import { ReactModulationPanel } from '../ReactModulationPanel'
 import { ReactPresetsPanel } from '../ReactPresetsPanel'
-import { LaserDmxBeamMatrixPanel } from '../LaserDmxBeamMatrixPanel'
 import { isSelectableReactEngineId } from '../reactEngineCatalog'
 import { useReactStore } from '../../../../stores/reactStore'
 
@@ -102,18 +101,6 @@ describe('React-view control accessibility', () => {
   })
 })
 
-describe('LaserDMX Beam Matrix accessibility', () => {
-  it('exposes Beam Matrix editing actions without depending on retired fixture rows', async () => {
-    await act(async () => root.render(<LaserDmxBeamMatrixPanel />))
-
-    expect(container.querySelector('.rv-fixture-list-item')).toBeNull()
-    expect(container.querySelector<HTMLButtonElement>('button[aria-label="Add beam"]')).not.toBeNull()
-    expect(container.querySelector<HTMLButtonElement>('button[aria-label="Select all beams"]')).not.toBeNull()
-    expect(container.querySelector<HTMLButtonElement>('button[aria-label="Reset Beam Matrix"]')).not.toBeNull()
-
-  })
-})
-
 describe('React preset accessibility', () => {
   it('exposes the selected preset in button semantics without adding a badge', async () => {
     const state = useReactStore.getState()
@@ -137,17 +124,5 @@ describe('React preset accessibility', () => {
 
     expect(activeButton.firstElementChild?.classList.contains('rv-preset-spotlight-thumb')).toBe(true)
     expect(activeButton.lastElementChild?.classList.contains('rv-preset-spotlight-caption')).toBe(true)
-  })
-})
-
-describe('LaserDMX preset library', () => {
-  it('renders the active LaserDMX collection without a contextual-help icon', async () => {
-    useReactStore.setState({
-      activeReactEngineId: 'laserDmx',
-      laserDmxBeamMatrixAuthoringMode: 'manual',
-    })
-
-    await act(async () => root.render(<ReactPresetsPanel />))
-
   })
 })

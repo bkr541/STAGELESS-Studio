@@ -23,8 +23,6 @@ import {
 import { handleReactPersistenceStatus, useReactPersistenceStatusStore } from './reactPersistenceStatusStore'
 import { createLegacyPortalCinematicConfig, normalizeCinematicWorldConfig } from '../components/vyzualz/react/CinematicWorldConfig'
 import { resolveCinematicPresetBaseConfig, resolveCinematicPresetProvenance } from '../components/vyzualz/react/CinematicPresetProvenance'
-import { isLaserDmxBeamMatrixPresetModified } from '../components/vyzualz/react/LaserDmxBeamMatrixPresetProvenance'
-import { getLaserDmxBeamMatrixPreset } from '../components/vyzualz/react/laserDmxBeamMatrixPresets'
 import {
   DEFAULT_HEADLINER_SETTINGS,
   normalizeHeadlinerSettings,
@@ -68,27 +66,7 @@ import {
   DEFAULT_CANVAS_VIDEO_TIMING_SETTINGS,
   CANVAS_PRESET_BY_ID,
   isCanvasLegacyEffectPresetId,
-  DEFAULT_BEAM_MOTION,
-  DEFAULT_BEAM_SEQUENCE,
-  DEFAULT_LAUNCH_SETTINGS,
   DEFAULT_REACT_PRESET_RENDER_SETTINGS,
-  DEFAULT_LASER_DMX_BEAM_MATRIX_AUTHORING_MODE,
-  createDefaultLaserDmxSettings,
-  createDefaultLaserDmxBeamMatrixSettings,
-  createDefaultLaserDmxShowDirectorFixture,
-  createDefaultLaserDmxShowDirectorState,
-  normalizeLaserDmxShowDirectorFixture,
-  normalizeLaserDmxShowDirectorSettings,
-  normalizeLaserDmxShowDirectorState,
-  coerceLaserDmxWorkspaceMode,
-  coerceLaserDmxBeamMatrixAuthoringMode,
-  resolveReactPresetLaserDmxWorkspace,
-  LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID,
-  RETIRED_LASER_DMX_PRESET_IDS,
-  LASER_DMX_MATRIX_COLUMNS,
-  LASER_DMX_MATRIX_ROWS,
-  LASER_DMX_MATRIX_MAX_BEAMS,
-  LASER_DMX_SHOW_DIRECTOR_MAX_BEAM_TARGETS,
 } from '../components/vyzualz/react/ReactTypes'
 import type {
   ReactEngineId,
@@ -124,51 +102,7 @@ import type {
   CanvasTriggerOn,
   CanvasVideoTimingSettings,
   OscillatorFontAsset,
-  LaserDmxSettings,
-  LaserDmxFixture,
-  LaserDmxProfileId,
-  LaserDmxModulationRoute,
-  LaserDmxWorkspaceMode,
-  LaserDmxBeamMatrixAuthoringMode,
-  LaserDmxBeamMatrixSettings,
-  LaserDmxBeamMatrixEditorSettings,
-  LaserDmxBeamMatrixCue,
-  LaserDmxMatrixBeam,
-  LaserDmxReactionGroup,
-  LaserDmxShowDirectorFixture,
-  LaserDmxShowDirectorGroup,
-  LaserDmxShowDirectorFixtureKind,
-  LaserDmxShowDirectorFixturePatch,
-  LaserDmxShowDirectorSettings,
-  LaserDmxShowDirectorSettingsPatch,
-  LaserDmxShowDirectorState,
-  LaserDmxShowDirectorMirrorAxis,
 } from '../components/vyzualz/react/ReactTypes'
-import {
-  DEFAULT_LASER_DMX_SHOW_MANAGER_WORKSPACE_SETTINGS,
-  addLaserDmxShowManagerFixtureToSection,
-  addLaserDmxShowManagerSection,
-  copyLaserDmxShowManagerFixturesBetweenSections,
-  cloneLaserDmxShowManagerShow,
-  createLaserDmxShowManagerShow,
-  duplicateLaserDmxShowManagerShow,
-  duplicateLaserDmxShowManagerFixtureInSection,
-  mirrorLaserDmxShowManagerFixtureInSection,
-  normalizeLaserDmxShowManagerShows,
-  isLaserDmxShowManagerGeneratedDefaultTimeline,
-  syncLaserDmxShowManagerSectionsToTrackMap,
-  removeLaserDmxShowManagerFixtureFromSection,
-  removeLaserDmxShowManagerSection,
-  reorderLaserDmxShowManagerSection,
-  updateLaserDmxShowManagerFixtureInSection,
-  updateLaserDmxShowManagerSection,
-  updateLaserDmxShowManagerSectionWorkspaceSettings,
-  updateLaserDmxShowManagerWorkspaceSettings,
-  type LaserDmxShowManagerMirrorAxis,
-  type LaserDmxShowManagerSectionPatch,
-  type LaserDmxShowManagerWorkspaceSettingsPatch,
-  type LaserDmxShowManagerShow,
-} from '../components/vyzualz/showManager/LaserDmxShowManagerDomain'
 import {
   cloneCanvasShowManagerShow,
   createCanvasShowManagerMediaElement,
@@ -280,60 +214,6 @@ import { normalizeCanvasShiftgridSettings } from '../components/vyzualz/react/re
 import { CANVAS_COMPOSITION_TEMPLATES } from '../components/vyzualz/react/canvasPerformance/CanvasCompositionTemplates'
 import { CANVAS_TRANSITIONS } from '../components/vyzualz/react/canvasPerformance/CanvasTransitions'
 import { normalizeCanvasFracturesOverrideProfile } from '../components/vyzualz/react/canvasPerformance/CanvasFracturesPerformance'
-import { resetBeamMatrixCompilerState } from '../components/vyzualz/react/renderers/LaserDmxBeamMatrixCompiler'
-import { resetFogState } from '../components/vyzualz/react/renderers/LaserDmxFogRenderer'
-import {
-  DEFAULT_PRODUCTION_FIXTURE_COLOR_POLICY,
-  DEFAULT_PRODUCTION_FLASH_PATTERN,
-  DEFAULT_PRODUCTION_LED_BAR_SETTINGS,
-  DEFAULT_PRODUCTION_MOVING_HEAD_SETTINGS,
-  DEFAULT_PRODUCTION_ATMOSPHERIC_FIXTURE_SETTINGS,
-  DEFAULT_PRODUCTION_WASH_SETTINGS,
-  LASER_DMX_FIXTURE_SCHEMA_VERSION,
-  applyProductionVenueTemplate,
-  getLaserDmxFixtureProfile,
-  isMovingHeadFixtureKind,
-  isPersistedLaserDmxBeamMatrixDocument,
-  isPersistedLaserDmxSettingsDocument,
-  normalizeLaserDmxBeamMatrixSettings,
-  normalizeLaserDmxSettings,
-  normalizeLegacyLaserDmxFixture,
-  normalizeProductionFlashPattern,
-  normalizeProductionFixtureColorPolicy,
-  normalizeProductionLedBarSettings,
-  normalizeProductionAtmosphericFixtureSettings,
-  normalizeProductionWashSettings,
-  sanitizeLaserDmxBeamMatrixForPersistence,
-  sanitizeLaserDmxSettingsForPersistence,
-  type ProductionLook,
-  type ProductionLookTransitionSettings,
-  type ProductionCompoundCue,
-  type ProductionCueAction,
-  normalizeProductionCompoundCue,
-} from '../components/vyzualz/react/LaserDmxProductionRig'
-import {
-  beginProductionLookTransition,
-  captureProductionLook,
-  ensureProductionLookCompatibility,
-} from '../components/vyzualz/react/renderers/LaserDmxProductionLookEngine'
-import { migrateLegacyBeamMatrixCues } from '../components/vyzualz/react/renderers/LaserDmxShowDirector'
-import { createLaserDmxShowDirectorTemplateState } from '../components/vyzualz/react/laserDmxShowDirectorTemplates'
-import {
-  applyLaserDmxShowDirectorPerformanceProgramState,
-  clearLaserDmxShowDirectorPerformanceProgramState,
-  createDefaultLaserDmxShowDirectorPerformanceState,
-  nextLaserDmxShowDirectorPerformanceInvalidationId,
-  normalizeLaserDmxShowDirectorPerformanceState,
-  normalizeLaserDmxShowDirectorPerformanceTuning,
-  type LaserDmxShowDirectorPerformanceProgram,
-  type LaserDmxShowDirectorPerformanceFallbackBehavior,
-  type LaserDmxShowDirectorPerformanceProgramTuning,
-  type LaserDmxShowDirectorPerformanceState,
-} from '../components/vyzualz/react/LaserDmxShowDirectorPerformanceProgram'
-import {
-  createLaserDmxShowDirectorPerformancePresetLoadResult,
-  type LaserDmxShowDirectorPerformancePresetDefinition,
-} from '../components/vyzualz/react/LaserDmxShowDirectorPerformancePresets'
 import {
   readReactPresetFavorites,
   sanitizeReactPresetFavorites,
@@ -404,7 +284,6 @@ import {
   type Cinema2LegacySelectionMigration,
   type Cinema2LegacySourceIdentity,
 } from '../components/vyzualz/cinema2/migration/Cinema2LegacyStateMigration'
-import { notify } from './notificationStore'
 import { normalizeTags } from '../lib/mediaOrganization'
 import {
   evictFontFromCache,
@@ -420,609 +299,6 @@ const SAFE_FONT_FILENAME: Record<string, string> = {
   'font/ttf': 'font.ttf',
   'font/otf': 'font.otf',
 }
-
-// ── LaserDMX local helpers ────────────────────────────────────────────────────
-
-function makeNewLaserFixture(existingFixtures: LaserDmxFixture[], profileId: LaserDmxProfileId = 'genericRgbLaser'): LaserDmxFixture {
-  const maxAddr = existingFixtures.reduce((m, f) => Math.max(m, f.dmx.startAddress), 0)
-  const nextAddr = Math.min(497, maxAddr + 16)  // keep within 512-channel universe
-  const profile = getLaserDmxFixtureProfile(profileId)
-  const fixtureKind = profile?.fixtureKind ?? 'laserProjector'
-  const isMovingHead = isMovingHeadFixtureKind(fixtureKind)
-  const isLaser = fixtureKind === 'laserProjector'
-  const capabilities = profile?.capabilities
-  const colorSystem = capabilities?.color
-  const isFixedWhite = colorSystem?.mode === 'fixedWhite'
-  const fixedColor = colorSystem?.mode === 'fixedColor' ? colorSystem.color : null
-  const fixedRgb = fixedColor && /^#[0-9a-f]{6}$/i.test(fixedColor)
-    ? {
-        red: Number.parseInt(fixedColor.slice(1, 3), 16),
-        green: Number.parseInt(fixedColor.slice(3, 5), 16),
-        blue: Number.parseInt(fixedColor.slice(5, 7), 16),
-      }
-    : null
-  const defaultFlash = normalizeProductionFlashPattern({
-    ...DEFAULT_PRODUCTION_FLASH_PATTERN,
-    enabled: fixtureKind === 'strobe',
-    pattern: fixtureKind === 'strobe' ? 'sustainedStrobe' : 'singleHit',
-    durationBeats: fixtureKind === 'strobe' ? 4 : 1,
-    repeat: fixtureKind === 'strobe'
-      ? { mode: 'loop', count: 1, intervalBeats: 4 }
-      : DEFAULT_PRODUCTION_FLASH_PATTERN.repeat,
-  })
-  return {
-    schemaVersion: LASER_DMX_FIXTURE_SCHEMA_VERSION,
-    fixtureKind,
-    id:      crypto.randomUUID(),
-    name:    `${profile?.label ?? (isMovingHead ? 'Moving Head' : isLaser ? 'Laser' : 'Fixture')} ${existingFixtures.length + 1}`,
-    enabled: true,
-    dmx: { universe: 1, startAddress: nextAddr, profileId, channelMode: profileId === 'genericRgbLaser' ? 'basic' : 'extended' },
-    position: { originX: 0.5, originY: 0.85, originZ: 0, targetX: 0.5, targetY: 0.5, targetZ: 0, pan: 0, tilt: 0, rotation: 0, mirrorX: false, mirrorY: false },
-    color: {
-      mode: 'fixed',
-      red: fixedRgb?.red ?? (isFixedWhite ? 255 : 0),
-      green: fixedRgb?.green ?? (isFixedWhite ? 255 : 255),
-      blue: fixedRgb?.blue ?? (isFixedWhite ? 255 : 220),
-      white: capabilities?.color?.mode === 'rgbw' || isFixedWhite ? 255 : 0,
-      alpha: 1,
-      paletteId: '',
-      colorCycleSpeed: isLaser || isMovingHead ? 0.5 : 0,
-    },
-    colorPolicy: normalizeProductionFixtureColorPolicy(DEFAULT_PRODUCTION_FIXTURE_COLOR_POLICY),
-    beam: { dimmer: 1, shutterOpen: true, width: 1, zoom: 1, focus: 1, strobeRate: 0, flickerAmount: 0 },
-    path: { kind: isLaser ? 'fan' : 'staticBeam', scale: 1, rotation: 0, offsetX: 0, offsetY: 0, scanSpeed: isLaser ? 0.45 : 0, phaseOffset: 0, pointCount: isLaser ? 18 : 1, spread: 0.6, radius: 0.4, complexity: 0.4, smoothing: 0, pathProgress: isLaser ? 0 : 1 },
-    ...(isMovingHead ? { movingHead: { ...DEFAULT_PRODUCTION_MOVING_HEAD_SETTINGS } } : {}),
-    ...(capabilities?.strobe ? { flashPattern: defaultFlash } : {}),
-    ...(capabilities?.wash ? { wash: normalizeProductionWashSettings(DEFAULT_PRODUCTION_WASH_SETTINGS) } : {}),
-    ...(capabilities?.pixels ? { ledBar: normalizeProductionLedBarSettings(DEFAULT_PRODUCTION_LED_BAR_SETTINGS, capabilities.pixels.maxSegments) } : {}),
-    ...(capabilities?.atmosphericOutput ? { atmospheric: normalizeProductionAtmosphericFixtureSettings(DEFAULT_PRODUCTION_ATMOSPHERIC_FIXTURE_SETTINGS, capabilities.atmosphericOutput.medium) } : {}),
-    modulationRoutes: [],
-  }
-}
-
-function makeNewModulationRoute(): LaserDmxModulationRoute {
-  return {
-    id:        crypto.randomUUID(),
-    enabled:   false,
-    source:    'bass',
-    target:    'masterDimmer',
-    amount:    0.5,
-    min:       0,
-    max:       1,
-    curve:     'linear',
-    mode:      'add',
-    smoothing: 0,
-    attack:    0,
-    release:   0,
-    invert:    false,
-  }
-}
-
-function makeNewGroupRoute(): LaserDmxModulationRoute {
-  return { ...makeNewModulationRoute(), target: 'dimmer' }
-}
-
-function makeNewBeamRoute(): LaserDmxModulationRoute {
-  return { ...makeNewModulationRoute(), target: 'dimmer' }
-}
-
-function mergeLaserDmxShowDirectorSettingsPatch(
-  current: LaserDmxShowDirectorState,
-  patch: LaserDmxShowDirectorSettingsPatch,
-): LaserDmxShowDirectorState {
-  const settings = normalizeLaserDmxShowDirectorSettings({
-    ...current.settings,
-    ...patch,
-    gridSize: patch.gridSize
-      ? { ...current.settings.gridSize, ...patch.gridSize }
-      : current.settings.gridSize,
-  })
-  const gridChanged = settings.gridSize.columns !== current.settings.gridSize.columns
-    || settings.gridSize.rows !== current.settings.gridSize.rows
-  return normalizeLaserDmxShowDirectorState({
-    ...current,
-    settings,
-    fixtures: gridChanged
-      ? current.fixtures.map((fixture, index) => clampLaserDmxShowDirectorFixtureToSettings(fixture, settings, index))
-      : current.fixtures,
-  })
-}
-
-const LASER_DMX_SHOW_DIRECTOR_GLOBAL_SETTING_KEYS = [
-  'snapEnabled',
-  'showLabels',
-  'showBeams',
-  'showGrid',
-  'highlightFixtures',
-  'presentationMode',
-  'rendererMode',
-  'webglQuality',
-  'webglAtmosphereQuality',
-  'webglRenderScale',
-] as const
-
-type LaserDmxShowDirectorGlobalSettingKey = typeof LASER_DMX_SHOW_DIRECTOR_GLOBAL_SETTING_KEYS[number]
-
-function preserveLaserDmxShowDirectorGlobalSettings(
-  next: LaserDmxShowDirectorState,
-  currentSettings: LaserDmxShowDirectorSettings,
-): LaserDmxShowDirectorState {
-  return normalizeLaserDmxShowDirectorState({
-    ...next,
-    settings: {
-      ...next.settings,
-      snapEnabled: currentSettings.snapEnabled,
-      showLabels: currentSettings.showLabels,
-      showBeams: currentSettings.showBeams,
-      showGrid: currentSettings.showGrid,
-      highlightFixtures: currentSettings.highlightFixtures,
-      presentationMode: currentSettings.presentationMode,
-      rendererMode: currentSettings.rendererMode,
-      webglQuality: currentSettings.webglQuality,
-      webglAtmosphereQuality: currentSettings.webglAtmosphereQuality,
-      webglRenderScale: currentSettings.webglRenderScale,
-    },
-  })
-}
-
-function isLaserDmxShowDirectorGlobalSettingsPatch(
-  patch: LaserDmxShowDirectorSettingsPatch,
-): boolean {
-  const keys = Object.keys(patch)
-  return keys.length > 0 && keys.every(key => (
-    LASER_DMX_SHOW_DIRECTOR_GLOBAL_SETTING_KEYS.includes(key as LaserDmxShowDirectorGlobalSettingKey)
-  ))
-}
-
-function mergeLaserDmxShowDirectorFixturePatch(
-  fixture: LaserDmxShowDirectorFixture,
-  patch: LaserDmxShowDirectorFixturePatch,
-  index: number,
-): LaserDmxShowDirectorFixture {
-  return normalizeLaserDmxShowDirectorFixture({
-    ...fixture,
-    ...patch,
-    id: patch.id ?? fixture.id,
-    beam: patch.beam ? { ...fixture.beam, ...patch.beam } : fixture.beam,
-    trigger: patch.trigger ? { ...fixture.trigger, ...patch.trigger } : fixture.trigger,
-    component: patch.component ? { ...fixture.component, ...patch.component } : fixture.component,
-    optics: patch.optics ? { ...fixture.optics, ...patch.optics } : fixture.optics,
-  }, index)
-}
-
-
-function createLaserDmxShowDirectorId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
-  return `show-director-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`
-}
-
-function normalizeDegrees(value: number): number {
-  const normalized = ((value % 360) + 360) % 360
-  return normalized > 180 ? normalized - 360 : normalized
-}
-
-function clampShowDirectorGrid(value: number, max: number): number {
-  return Math.max(0, Math.min(max, Number.isFinite(value) ? value : 0))
-}
-
-function createLaserDmxShowDirectorDefaultEndpoint(
-  fixture: Pick<LaserDmxShowDirectorFixture, 'kind' | 'x' | 'y' | 'rotation' | 'beam'>,
-  settings: LaserDmxShowDirectorState['settings'],
-): { targetX: number; targetY: number } {
-  const columns = Math.max(1, Math.round(settings.gridSize.columns || 1))
-  const rows = Math.max(1, Math.round(settings.gridSize.rows || 1))
-  const maxX = Math.max(0, columns - 1)
-  const maxY = Math.max(0, rows - 1)
-  const distance = Math.max(2, Math.min(columns, rows) * 0.32)
-  const rotation = Number.isFinite(fixture.rotation) ? fixture.rotation : 0
-  const beamAngle = Number.isFinite(fixture.beam.beamAngle) ? fixture.beam.beamAngle : 0
-  const radians = (rotation + beamAngle) * Math.PI / 180
-  const targetX = clampShowDirectorGrid(fixture.x + Math.cos(radians) * distance, maxX)
-  const targetY = clampShowDirectorGrid(fixture.y + Math.sin(radians) * distance, maxY)
-  return {
-    targetX: settings.snapEnabled ? Math.round(targetX) : targetX,
-    targetY: settings.snapEnabled ? Math.round(targetY) : targetY,
-  }
-}
-
-function clampLaserDmxShowDirectorBeamTargets(
-  fixture: LaserDmxShowDirectorFixture,
-  maxX: number,
-  maxY: number,
-): NonNullable<LaserDmxShowDirectorFixture['beam']['targets']> {
-  const fallbackX = fixture.beam.targetX == null ? fixture.x : fixture.beam.targetX
-  const fallbackY = fixture.beam.targetY == null ? fixture.y : fixture.beam.targetY
-  const sourceTargets = Array.isArray(fixture.beam.targets) && fixture.beam.targets.length > 0
-    ? fixture.beam.targets
-    : [{ id: `${fixture.id}-target-1`, x: fallbackX, y: fallbackY }]
-
-  return sourceTargets
-    .slice(0, LASER_DMX_SHOW_DIRECTOR_MAX_BEAM_TARGETS)
-    .map((target, index) => ({
-      ...target,
-      id: typeof target.id === 'string' && target.id.trim().length > 0 ? target.id : `${fixture.id}-target-${index + 1}`,
-      x:  clampShowDirectorGrid(target.x, maxX),
-      y:  clampShowDirectorGrid(target.y, maxY),
-    }))
-}
-
-function clampLaserDmxShowDirectorFixtureToSettings(
-  fixture: LaserDmxShowDirectorFixture,
-  settings: LaserDmxShowDirectorState['settings'],
-  index: number,
-): LaserDmxShowDirectorFixture {
-  const maxX = Math.max(0, Math.round(settings.gridSize.columns) - 1)
-  const maxY = Math.max(0, Math.round(settings.gridSize.rows) - 1)
-  const targets = clampLaserDmxShowDirectorBeamTargets(fixture, maxX, maxY)
-  const primaryTarget = targets[0]
-  return normalizeLaserDmxShowDirectorFixture({
-    ...fixture,
-    x: clampShowDirectorGrid(fixture.x, maxX),
-    y: clampShowDirectorGrid(fixture.y, maxY),
-    beam: {
-      ...fixture.beam,
-      targetX: primaryTarget?.x ?? (fixture.beam.targetX == null ? fixture.beam.targetX : clampShowDirectorGrid(fixture.beam.targetX, maxX)),
-      targetY: primaryTarget?.y ?? (fixture.beam.targetY == null ? fixture.beam.targetY : clampShowDirectorGrid(fixture.beam.targetY, maxY)),
-      targets,
-    },
-  }, index)
-}
-
-function findLaserDmxShowDirectorOpenSlot(state: LaserDmxShowDirectorState): { x: number; y: number } {
-  const columns = Math.max(1, Math.round(state.settings.gridSize.columns || 1))
-  const rows = Math.max(1, Math.round(state.settings.gridSize.rows || 1))
-  const centerX = Math.floor((columns - 1) / 2)
-  const centerY = Math.floor((rows - 1) / 2)
-  const occupied = new Set(
-    state.fixtures.map(fixture => {
-      const x = clampShowDirectorGrid(Math.round(fixture.x), columns - 1)
-      const y = clampShowDirectorGrid(Math.round(fixture.y), rows - 1)
-      return `${x}:${y}`
-    }),
-  )
-
-  const candidates: Array<{ x: number; y: number; distance: number }> = []
-  for (let y = 0; y < rows; y += 1) {
-    for (let x = 0; x < columns; x += 1) {
-      candidates.push({
-        x,
-        y,
-        distance: ((x - centerX) ** 2) + ((y - centerY) ** 2),
-      })
-    }
-  }
-
-  candidates.sort((a, b) => a.distance - b.distance || a.y - b.y || a.x - b.x)
-  return candidates.find(candidate => !occupied.has(`${candidate.x}:${candidate.y}`)) ?? { x: centerX, y: centerY }
-}
-
-function mirrorLaserDmxShowDirectorFixtureAcrossGrid(
-  fixture: LaserDmxShowDirectorFixture,
-  state: LaserDmxShowDirectorState,
-  axis: 'horizontal' | 'vertical',
-  index: number,
-): LaserDmxShowDirectorFixture {
-  const maxX = Math.max(0, Math.round(state.settings.gridSize.columns) - 1)
-  const maxY = Math.max(0, Math.round(state.settings.gridSize.rows) - 1)
-  const mirroredX = maxX - clampShowDirectorGrid(fixture.x, maxX)
-  const mirroredY = maxY - clampShowDirectorGrid(fixture.y, maxY)
-  const mirroredTargets = (fixture.beam.targets ?? []).slice(0, LASER_DMX_SHOW_DIRECTOR_MAX_BEAM_TARGETS).map(target => ({
-    ...target,
-    x: axis === 'horizontal' ? maxX - clampShowDirectorGrid(target.x, maxX) : clampShowDirectorGrid(target.x, maxX),
-    y: axis === 'vertical' ? maxY - clampShowDirectorGrid(target.y, maxY) : clampShowDirectorGrid(target.y, maxY),
-  }))
-  const mirroredPrimaryTarget = mirroredTargets[0]
-  const mirroredTargetX = mirroredPrimaryTarget?.x ?? (fixture.beam.targetX == null
-    ? fixture.beam.targetX
-    : axis === 'horizontal'
-      ? maxX - clampShowDirectorGrid(fixture.beam.targetX, maxX)
-      : clampShowDirectorGrid(fixture.beam.targetX, maxX))
-  const mirroredTargetY = mirroredPrimaryTarget?.y ?? (fixture.beam.targetY == null
-    ? fixture.beam.targetY
-    : axis === 'vertical'
-      ? maxY - clampShowDirectorGrid(fixture.beam.targetY, maxY)
-      : clampShowDirectorGrid(fixture.beam.targetY, maxY))
-  const rotation = Number.isFinite(fixture.rotation) ? fixture.rotation : 0
-  const beamAngle = Number.isFinite(fixture.beam.beamAngle) ? fixture.beam.beamAngle : 0
-  const mirroredRotation = axis === 'horizontal'
-    ? normalizeDegrees(180 - rotation)
-    : normalizeDegrees(-rotation)
-  const effectiveAngle = normalizeDegrees(rotation + beamAngle)
-  const mirroredEffectiveAngle = axis === 'horizontal'
-    ? normalizeDegrees(180 - effectiveAngle)
-    : normalizeDegrees(-effectiveAngle)
-  const mirroredBeamAngle = normalizeDegrees(mirroredEffectiveAngle - mirroredRotation)
-  const mirroredScanner = fixture.scanner
-    ? {
-      ...fixture.scanner,
-      direction: fixture.scanner.direction,
-      reversePath: !fixture.scanner.reversePath,
-      path: {
-        ...fixture.scanner.path,
-        points: fixture.scanner.path.points.map(point => ({
-          ...point,
-          x: axis === 'horizontal' ? maxX - clampShowDirectorGrid(point.x, maxX) : clampShowDirectorGrid(point.x, maxX),
-          y: axis === 'vertical' ? maxY - clampShowDirectorGrid(point.y, maxY) : clampShowDirectorGrid(point.y, maxY),
-        })),
-      },
-      migration: {
-        ...fixture.scanner.migration,
-        sourceTargetIds: [...fixture.scanner.migration.sourceTargetIds],
-        warnings: [...fixture.scanner.migration.warnings],
-      },
-    }
-    : undefined
-
-  return normalizeLaserDmxShowDirectorFixture({
-    ...fixture,
-    x: axis === 'horizontal' ? mirroredX : fixture.x,
-    y: axis === 'vertical' ? mirroredY : fixture.y,
-    rotation: mirroredRotation,
-    beam: {
-      ...fixture.beam,
-      beamAngle: mirroredBeamAngle,
-      targetX: mirroredPrimaryTarget ? mirroredPrimaryTarget.x : (axis === 'horizontal' ? mirroredTargetX : fixture.beam.targetX),
-      targetY: mirroredPrimaryTarget ? mirroredPrimaryTarget.y : (axis === 'vertical' ? mirroredTargetY : fixture.beam.targetY),
-      targets: mirroredTargets,
-    },
-    ...(mirroredScanner ? { scanner: mirroredScanner } : {}),
-  }, index)
-}
-
-function normalizeLaserDmxShowDirectorSelectionState(
-  current: LaserDmxShowDirectorState,
-  selectedFixtureIds: string[],
-  primaryFixtureId?: string | null,
-): LaserDmxShowDirectorState {
-  const fixtureIds = new Set(current.fixtures.map(fixture => fixture.id))
-  const uniqueSelectedFixtureIds = Array.from(new Set(selectedFixtureIds.filter(id => fixtureIds.has(id))))
-  const selectedFixtureId = primaryFixtureId && fixtureIds.has(primaryFixtureId)
-    ? primaryFixtureId
-    : uniqueSelectedFixtureIds[0] ?? null
-  const normalizedSelectedFixtureIds = selectedFixtureId
-    ? [selectedFixtureId, ...uniqueSelectedFixtureIds.filter(id => id !== selectedFixtureId)]
-    : uniqueSelectedFixtureIds
-
-  return normalizeLaserDmxShowDirectorState({
-    ...current,
-    selectedFixtureId,
-    selectedFixtureIds: normalizedSelectedFixtureIds,
-  })
-}
-
-function getLaserDmxShowDirectorSelectedFixtureIds(state: LaserDmxShowDirectorState): string[] {
-  if (state.selectedFixtureIds.length > 0) return state.selectedFixtureIds
-  return state.selectedFixtureId ? [state.selectedFixtureId] : []
-}
-
-function sanitizeLaserDmxShowDirectorGroupLabel(label: string | null | undefined, fallback: string): string {
-  const trimmed = typeof label === 'string' ? label.trim() : ''
-  return (trimmed || fallback).slice(0, 48)
-}
-
-function createLaserDmxShowDirectorGroupLabel(state: LaserDmxShowDirectorState): string {
-  const usedLabels = new Set(state.groups.map(group => group.label.trim().toLowerCase()))
-  let index = 1
-  while (usedLabels.has(`group ${index}`)) index += 1
-  return `Group ${index}`
-}
-
-function findLaserDmxShowDirectorGroup(state: LaserDmxShowDirectorState, groupId: string | null | undefined): LaserDmxShowDirectorGroup | null {
-  if (!groupId) return null
-  return state.groups.find(group => group.id === groupId) ?? null
-}
-
-function createOffsetLaserDmxShowDirectorFixtureCopy(
-  source: LaserDmxShowDirectorFixture,
-  state: LaserDmxShowDirectorState,
-  id: string,
-  index: number,
-  offset: number,
-): LaserDmxShowDirectorFixture {
-  const maxX = Math.max(0, Math.round(state.settings.gridSize.columns) - 1)
-  const maxY = Math.max(0, Math.round(state.settings.gridSize.rows) - 1)
-  const offsetTargets = (source.beam.targets ?? []).slice(0, LASER_DMX_SHOW_DIRECTOR_MAX_BEAM_TARGETS).map((target, targetIndex) => ({
-    ...target,
-    id: `${id}-target-${targetIndex + 1}`,
-    x: Math.max(0, Math.min(maxX, target.x + offset)),
-    y: Math.max(0, Math.min(maxY, target.y + offset)),
-  }))
-  const offsetScanner = source.scanner
-    ? {
-      ...source.scanner,
-      path: {
-        ...source.scanner.path,
-        points: source.scanner.path.points.map((point, pointIndex) => ({
-          ...point,
-          id: `${id}-scan-point-${pointIndex + 1}`,
-          x: Math.max(0, Math.min(maxX, point.x + offset)),
-          y: Math.max(0, Math.min(maxY, point.y + offset)),
-        })),
-      },
-      migration: {
-        ...source.scanner.migration,
-        sourceTargetIds: [...source.scanner.migration.sourceTargetIds],
-        warnings: [...source.scanner.migration.warnings],
-      },
-    }
-    : undefined
-
-  return normalizeLaserDmxShowDirectorFixture({
-    ...source,
-    id,
-    semanticKey: undefined,
-    label: `${source.label} Copy`,
-    linkedPairId: null,
-    mirrorAxis: null,
-    x: Math.max(0, Math.min(maxX, source.x + offset)),
-    y: Math.max(0, Math.min(maxY, source.y + offset)),
-    beam: {
-      ...source.beam,
-      targetX: offsetTargets[0]?.x ?? (source.beam.targetX == null ? source.beam.targetX : Math.max(0, Math.min(maxX, source.beam.targetX + offset))),
-      targetY: offsetTargets[0]?.y ?? (source.beam.targetY == null ? source.beam.targetY : Math.max(0, Math.min(maxY, source.beam.targetY + offset))),
-      targets: offsetTargets,
-    },
-    ...(offsetScanner ? { scanner: offsetScanner } : {}),
-  }, index)
-}
-
-function clampLaserDmxShowDirectorDelta(
-  fixtures: LaserDmxShowDirectorFixture[],
-  settings: LaserDmxShowDirectorState['settings'],
-  deltaX: number,
-  deltaY: number,
-): { deltaX: number; deltaY: number } {
-  if (fixtures.length === 0) return { deltaX: 0, deltaY: 0 }
-  const maxX = Math.max(0, Math.round(settings.gridSize.columns) - 1)
-  const maxY = Math.max(0, Math.round(settings.gridSize.rows) - 1)
-  const minFixtureX = Math.min(...fixtures.map(fixture => fixture.x))
-  const maxFixtureX = Math.max(...fixtures.map(fixture => fixture.x))
-  const minFixtureY = Math.min(...fixtures.map(fixture => fixture.y))
-  const maxFixtureY = Math.max(...fixtures.map(fixture => fixture.y))
-
-  return {
-    deltaX: Math.max(-minFixtureX, Math.min(maxX - maxFixtureX, Number.isFinite(deltaX) ? deltaX : 0)),
-    deltaY: Math.max(-minFixtureY, Math.min(maxY - maxFixtureY, Number.isFinite(deltaY) ? deltaY : 0)),
-  }
-}
-
-
-function clampLaserDmxShowDirectorOrphanedMirrorLinks(fixtures: LaserDmxShowDirectorFixture[]): LaserDmxShowDirectorFixture[] {
-  const counts = fixtures.reduce((map, fixture) => {
-    if (fixture.linkedPairId && fixture.mirrorAxis) map.set(fixture.linkedPairId, (map.get(fixture.linkedPairId) ?? 0) + 1)
-    return map
-  }, new Map<string, number>())
-
-  return fixtures.map(fixture => (
-    fixture.linkedPairId && fixture.mirrorAxis && (counts.get(fixture.linkedPairId) ?? 0) >= 2
-      ? fixture
-      : { ...fixture, linkedPairId: null, mirrorAxis: null }
-  ))
-}
-
-function createLaserDmxShowDirectorMirrorPairCopy(
-  source: LaserDmxShowDirectorFixture,
-  state: LaserDmxShowDirectorState,
-  id: string,
-  pairId: string,
-  axis: LaserDmxShowDirectorMirrorAxis,
-  index: number,
-): LaserDmxShowDirectorFixture {
-  const mirrored = mirrorLaserDmxShowDirectorFixtureAcrossGrid(source, state, axis, index)
-  const targets = (mirrored.beam.targets ?? []).slice(0, LASER_DMX_SHOW_DIRECTOR_MAX_BEAM_TARGETS).map((target, targetIndex) => ({
-    ...target,
-    id: `${id}-target-${targetIndex + 1}`,
-  }))
-  return normalizeLaserDmxShowDirectorFixture({
-    ...mirrored,
-    id,
-    semanticKey: undefined,
-    label: `${source.label} Mirror`,
-    linkedPairId: pairId,
-    mirrorAxis: axis,
-    beam: {
-      ...mirrored.beam,
-      targetX: targets[0]?.x ?? mirrored.beam.targetX,
-      targetY: targets[0]?.y ?? mirrored.beam.targetY,
-      targets,
-    },
-  }, index)
-}
-
-function syncLaserDmxShowDirectorLinkedMirrors(
-  fixtures: LaserDmxShowDirectorFixture[],
-  state: LaserDmxShowDirectorState,
-  changedFixtureIds: string[],
-): LaserDmxShowDirectorFixture[] {
-  if (changedFixtureIds.length === 0) return fixtures
-  const changedSet = new Set(changedFixtureIds)
-  const byId = new Map(fixtures.map(fixture => [fixture.id, fixture]))
-  let nextFixtures = fixtures
-
-  changedFixtureIds.forEach(sourceId => {
-    const source = byId.get(sourceId)
-    if (!source?.linkedPairId || !source.mirrorAxis) return
-    const follower = nextFixtures.find(fixture => fixture.id !== source.id && fixture.linkedPairId === source.linkedPairId)
-    if (!follower || changedSet.has(follower.id)) return
-    const followerIndex = nextFixtures.findIndex(fixture => fixture.id === follower.id)
-    if (followerIndex < 0) return
-    const mirrored = mirrorLaserDmxShowDirectorFixtureAcrossGrid(source, { ...state, fixtures: nextFixtures }, source.mirrorAxis, followerIndex)
-    const remappedTargets = (mirrored.beam.targets ?? []).slice(0, LASER_DMX_SHOW_DIRECTOR_MAX_BEAM_TARGETS).map((target, targetIndex) => ({
-      ...target,
-      id: `${follower.id}-target-${targetIndex + 1}`,
-    }))
-    const primary = remappedTargets[0]
-    const nextFollower = normalizeLaserDmxShowDirectorFixture({
-      ...mirrored,
-      id: follower.id,
-      semanticKey: follower.semanticKey,
-      label: follower.label,
-      groupId: follower.groupId,
-      linkedPairId: source.linkedPairId,
-      mirrorAxis: source.mirrorAxis,
-      beam: {
-        ...mirrored.beam,
-        targetX: primary?.x ?? mirrored.beam.targetX,
-        targetY: primary?.y ?? mirrored.beam.targetY,
-        targets: remappedTargets,
-      },
-    }, followerIndex)
-    nextFixtures = nextFixtures.map(fixture => fixture.id === follower.id ? nextFollower : fixture)
-    byId.set(follower.id, nextFollower)
-  })
-
-  return nextFixtures
-}
-
-const SHOW_DIRECTOR_HISTORY_LIMIT = 48
-
-function normalizeShowDirectorSnapshot(state: LaserDmxShowDirectorState): LaserDmxShowDirectorState {
-  return normalizeLaserDmxShowDirectorState(state)
-}
-
-function showDirectorSnapshotsEqual(a: LaserDmxShowDirectorState, b: LaserDmxShowDirectorState): boolean {
-  return JSON.stringify(a) === JSON.stringify(b)
-}
-
-function trimShowDirectorHistory(stack: LaserDmxShowDirectorState[]): LaserDmxShowDirectorState[] {
-  return stack.slice(Math.max(0, stack.length - SHOW_DIRECTOR_HISTORY_LIMIT))
-}
-
-function buildLaserDmxShowDirectorHistoryPatch(
-  storeState: Pick<ReactStoreState, 'laserDmxShowDirector' | 'laserDmxShowDirectorPerformance' | 'laserDmxShowDirectorUndoStack' | 'laserDmxShowDirectorRedoStack' | 'laserDmxShowDirectorHistoryTransaction'>,
-  nextState: LaserDmxShowDirectorState,
-) {
-  const current = normalizeShowDirectorSnapshot(storeState.laserDmxShowDirector)
-  const next = normalizeShowDirectorSnapshot(nextState)
-  if (showDirectorSnapshotsEqual(current, next)) return {}
-  const performance = normalizeLaserDmxShowDirectorPerformanceState(storeState.laserDmxShowDirectorPerformance)
-  const invalidatedPerformance = {
-    ...performance,
-    presetDirty: performance.activePresetId != null ? true : performance.presetDirty,
-    runtimeInvalidationId: nextLaserDmxShowDirectorPerformanceInvalidationId(
-      performance.runtimeInvalidationId,
-      performance.activeProgramId,
-    ),
-  }
-  if (storeState.laserDmxShowDirectorHistoryTransaction) {
-    return {
-      laserDmxBeamMatrixPresetDirty: true,
-      laserDmxShowDirector: next,
-      laserDmxShowDirectorPerformance: invalidatedPerformance,
-    }
-  }
-  return {
-    laserDmxBeamMatrixPresetDirty: true,
-    laserDmxShowDirector: next,
-    laserDmxShowDirectorPerformance: invalidatedPerformance,
-    laserDmxShowDirectorUndoStack: trimShowDirectorHistory([
-      ...storeState.laserDmxShowDirectorUndoStack,
-      current,
-    ]),
-    laserDmxShowDirectorRedoStack: [],
-  }
-}
-
 
 function pixGridSnapshotsEqual(a: PixGridState, b: PixGridState): boolean {
   return JSON.stringify(normalizePixGridState(a)) === JSON.stringify(normalizePixGridState(b))
@@ -1421,79 +697,6 @@ function firstPixGridDeckValidationError(
   return rejected ?? issues[0] ?? fallback
 }
 
-// ── Beam Matrix local helpers ─────────────────────────────────────────────────
-
-function clampCol(v: number): number { return Math.max(1, Math.min(LASER_DMX_MATRIX_COLUMNS, Math.round(v))) }
-function clampRow(v: number): number { return Math.max(1, Math.min(LASER_DMX_MATRIX_ROWS, Math.round(v))) }
-function clamp01bm(v: number): number { return Math.max(0, Math.min(1, v)) }
-function clampC255(v: number): number { return Math.max(0, Math.min(255, Math.round(v))) }
-
-/** The Beam Matrix holds a fixed number of beams; adding past it is refused, and the user is told why. */
-function notifyLaserDmxBeamLimit(): void {
-  notify('react', {
-    tone: 'warning',
-    title: 'Beam limit reached',
-    message: `A LaserDMX Beam Matrix holds at most ${LASER_DMX_MATRIX_MAX_BEAMS} beams. Delete a beam before adding another.`,
-  })
-}
-
-function makeDefaultMatrixBeam(existing: LaserDmxMatrixBeam[]): LaserDmxMatrixBeam {
-  return {
-    id:            crypto.randomUUID(),
-    name:          `Beam ${existing.length + 1}`,
-    enabled:       true,
-    sequenceIndex: existing.length,
-    origin:  { column: 8, row: 5, z: 0 },
-    target:  { kind: 'grid', column: 8, row: 1, z: 0 },
-    groupId:       null,
-    useGroupColor: false,
-    color:      { red: 0, green: 255, blue: 220, white: 0, alpha: 1 },
-    appearance: {
-      dimmer: 1, shutterOpen: true, width: 1, focus: 1,
-      strobeRate: 0, flickerAmount: 0, divergence: 0.15, glow: 0.65,
-      geometry: 'line',
-    },
-    motion:           DEFAULT_BEAM_MOTION,
-    modulationRoutes: [],
-  }
-}
-
-function clampMatrixBeam(beam: LaserDmxMatrixBeam): LaserDmxMatrixBeam {
-  const o = beam.origin
-  const t = beam.target
-  const clampedTarget = t.kind === 'grid'
-    ? { ...t, column: clampCol(t.column), row: clampRow(t.row), z: Math.max(-1, Math.min(1, t.z)) }
-    : {
-        ...t,
-        // Stage targets: NOT clamped to 0–1; range is −1 to 2
-        x: Math.max(-1, Math.min(2, t.x)),
-        y: Math.max(-1, Math.min(2, t.y)),
-        z: Math.max(-1, Math.min(2, t.z)),
-      }
-  return {
-    ...beam,
-    origin: { column: clampCol(o.column), row: clampRow(o.row), z: Math.max(-1, Math.min(1, o.z)) },
-    target: clampedTarget,
-    color: {
-      red:   clampC255(beam.color.red),
-      green: clampC255(beam.color.green),
-      blue:  clampC255(beam.color.blue),
-      white: clampC255(beam.color.white),
-      alpha: clamp01bm(beam.color.alpha),
-    },
-    appearance: {
-      ...beam.appearance,
-      dimmer:        clamp01bm(beam.appearance.dimmer),
-      width:         Math.max(0.1, Math.min(8, beam.appearance.width)),
-      focus:         clamp01bm(beam.appearance.focus),
-      strobeRate:    clamp01bm(beam.appearance.strobeRate),
-      flickerAmount: clamp01bm(beam.appearance.flickerAmount),
-      divergence:    clamp01bm(beam.appearance.divergence),
-      glow:          clamp01bm(beam.appearance.glow),
-    },
-  }
-}
-
 // ── buildPresetPatch ──────────────────────────────────────────────────────────
 // Pure helper — returns the state slice that must change whenever a preset is
 // applied.  Shared by selectReactPreset, setActivePadId, and selectReactEngine
@@ -1647,12 +850,6 @@ function normalizeCinematicSeedLocks(
 }
 
 // Show Manager history snapshots canonical authored project state only; renderer/runtime state stays derived.
-interface ShowManagerHistorySnapshot {
-  showManagerShows: ShowManagerShowRecord[]
-  laserDmxShowManagerShows: LaserDmxShowManagerShow[]
-  laserDmxShowManagerEditingShowId: string | null
-  laserDmxShowManagerEditingSectionId: string | null
-}
 
 interface CanvasShowManagerHistorySnapshot {
   showManagerShows: ShowManagerShowRecord[]
@@ -1891,17 +1088,6 @@ export interface ReactStoreState {
   /** Per-track suppressed auto section IDs. Suppressed sections are hidden from the timeline. */
   suppressedAutoSectionsByTrackId: Record<string, string[]>
 
-  // Show Manager LaserDMX authoring. Shows and active identity persist; editing/playback selection and history are transient.
-  laserDmxShowManagerShows: LaserDmxShowManagerShow[]
-  laserDmxShowManagerActiveShowId: string | null
-  laserDmxShowManagerEditingShowId: string | null
-  laserDmxShowManagerEditingSectionId: string | null
-  /** Runtime-derived section under the playhead. Transient and independent of editing selection. */
-  laserDmxShowManagerPlaybackSectionId: string | null
-  showManagerUndoStack: ShowManagerHistorySnapshot[]
-  showManagerRedoStack: ShowManagerHistorySnapshot[]
-  laserDmxShowManagerHistoryTransaction: ShowManagerHistorySnapshot | null
-
   // React preset automation cues — stored per stable track ID.
   // `presetId` is the authoritative assignment; no Engine ID is stored here.
   presetAutomationCuesByTrackId: Record<string, ReactPresetAutomationCue[]>
@@ -1971,52 +1157,6 @@ export interface ReactStoreState {
   updateManualSection: (trackId: string, id: string, patch: Partial<ReactTrackSection>) => void
   removeManualSection: (trackId: string, id: string) => void
   clearManualSectionsForTrack: (trackId: string) => void
-
-  createLaserDmxShowManagerShow: (name?: string) => string
-  ensureLaserDmxShowManagerShow: () => string
-  selectLaserDmxShowManagerShow: (showId: string | null) => void
-  selectLaserDmxShowManagerSection: (sectionId: string | null) => void
-  updateLaserDmxShowManagerSection: (showId: string, sectionId: string, patch: LaserDmxShowManagerSectionPatch) => void
-  updateLaserDmxShowManagerWorkspaceSettings: (showId: string, patch: LaserDmxShowManagerWorkspaceSettingsPatch) => void
-  updateLaserDmxShowManagerSectionWorkspaceSettings: (showId: string, sectionId: string, patch: LaserDmxShowManagerWorkspaceSettingsPatch) => void
-  addLaserDmxShowManagerSection: (showId: string, seed?: Partial<ReactTrackSection>) => string | null
-  removeLaserDmxShowManagerSection: (showId: string, sectionId: string) => void
-  reorderLaserDmxShowManagerSection: (showId: string, sectionId: string, direction: -1 | 1) => void
-  addLaserDmxShowManagerFixture: (
-    showId: string,
-    sectionId: string,
-    kind: LaserDmxShowDirectorFixtureKind,
-    initial?: LaserDmxShowDirectorFixturePatch,
-  ) => string | null
-  updateLaserDmxShowManagerFixture: (
-    showId: string,
-    sectionId: string,
-    fixtureId: string,
-    patch: LaserDmxShowDirectorFixturePatch,
-  ) => void
-  removeLaserDmxShowManagerFixture: (showId: string, sectionId: string, fixtureId: string) => void
-  duplicateLaserDmxShowManagerFixture: (showId: string, sectionId: string, fixtureId: string) => string | null
-  mirrorLaserDmxShowManagerFixture: (showId: string, sectionId: string, fixtureId: string, axis: LaserDmxShowManagerMirrorAxis) => void
-  copyLaserDmxShowManagerFixturesFromSection: (
-    showId: string,
-    sourceSectionId: string,
-    destinationSectionId: string,
-  ) => string[]
-  updateLaserDmxShowManagerSectionBoundary: (
-    showId: string,
-    sectionId: string,
-    edge: 'start' | 'end',
-    newTime: number,
-    neighborId: string | null,
-    neighborTime: number | null,
-  ) => void
-  undoLaserDmxShowManagerEdit: () => void
-  redoLaserDmxShowManagerEdit: () => void
-  clearShowManagerHistory: () => void
-  beginLaserDmxShowManagerHistoryTransaction: () => void
-  commitLaserDmxShowManagerHistoryTransaction: () => void
-  cancelLaserDmxShowManagerHistoryTransaction: () => void
-  saveLaserDmxShowManagerShow: (showId: string, options?: { makeActive?: boolean }) => Promise<boolean>
 
   /** Returns cues for a track sorted ascending by timeSec. Empty array if none. */
   getPresetAutomationCuesForTrack: (trackId: string) => ReactPresetAutomationCue[]
@@ -2096,296 +1236,10 @@ export interface ReactStoreState {
   performanceActionToggleStates: Record<string, boolean>
   triggerPerformanceAction: (actionId: string, toggleState?: boolean) => void
   clearPerformanceActions: () => void
-
-  // LaserDMX compatibility settings retained for old projects and Show Director cues
-  laserDmxSettings: LaserDmxSettings
-  setLaserDmxSettings: (partial: Partial<LaserDmxSettings>) => void
-  resetLaserDmxSettings: () => void
-  selectLaserFixture: (fixtureId: string) => void
-  addLaserFixture: (profileId?: LaserDmxProfileId) => void
-  duplicateLaserFixture: (fixtureId: string) => void
-  removeLaserFixture: (fixtureId: string) => void
-  updateLaserFixture: (fixtureId: string, patch: Partial<LaserDmxFixture>) => void
-  addLaserModulationRoute: (fixtureId: string) => void
-  updateLaserModulationRoute: (fixtureId: string, routeId: string, patch: Partial<LaserDmxModulationRoute>) => void
-  removeLaserModulationRoute: (fixtureId: string, routeId: string) => void
-  applyLaserDmxVenueTemplate: (templateId: string) => void
-  triggerLaserAtmosphericFixture: (fixtureId: string) => void
-  clearLaserAtmosphericBursts: () => void
-  triggerLaserAtmosphericGroup: (groupId: string) => void
-  createLaserDmxProductionLook: (name?: string) => string
-  duplicateLaserDmxProductionLook: (lookId: string) => string | null
-  updateLaserDmxProductionLook: (lookId: string, patch: Partial<ProductionLook>) => void
-  updateLaserDmxProductionLookFromCurrent: (lookId: string) => void
-  reorderLaserDmxProductionLook: (lookId: string, direction: -1 | 1) => void
-  deleteLaserDmxProductionLook: (lookId: string) => void
-  activateLaserDmxProductionLook: (lookId: string, transition?: Partial<ProductionLookTransitionSettings>) => void
-  setLaserDmxBlackout: (enabled: boolean) => void
-
-  // Generalized Show Director cue stack. Selection and Fire requests are transient.
-  selectedLaserDmxProductionCueId: string | null
-  selectLaserDmxProductionCue: (cueId: string | null) => void
-  addLaserDmxProductionCue: () => string
-  duplicateLaserDmxProductionCue: (cueId: string) => string | null
-  updateLaserDmxProductionCue: (cueId: string, patch: Partial<ProductionCompoundCue>) => void
-  reorderLaserDmxProductionCue: (cueId: string, direction: -1 | 1) => void
-  deleteLaserDmxProductionCue: (cueId: string) => void
-  fireLaserDmxProductionCue: (cueId?: string) => void
-
-  // LaserDMX workspace mode (persisted, never changed by preset application)
-  laserDmxWorkspaceMode: LaserDmxWorkspaceMode
-  setLaserDmxWorkspaceMode: (mode: LaserDmxWorkspaceMode) => void
-  laserDmxBeamMatrixAuthoringMode: LaserDmxBeamMatrixAuthoringMode
-  setLaserDmxBeamMatrixAuthoringMode: (mode: LaserDmxBeamMatrixAuthoringMode) => void
-
-  // LaserDMX Beam Matrix (persisted, never changed by preset application)
-  laserDmxBeamMatrix: LaserDmxBeamMatrixSettings
-  setLaserDmxBeamMatrixSettings: (partial: Partial<LaserDmxBeamMatrixSettings>) => void
-  resetLaserDmxBeamMatrix: () => void
-
-  // Beam Matrix preset tracking
-  activeLaserDmxBeamMatrixPresetId: string | null
-  /** True when the matrix has been structurally edited since the last preset load. */
-  laserDmxBeamMatrixPresetDirty: boolean
-  applyLaserDmxBeamMatrixPreset: (presetId: string) => void
-  clearActiveLaserDmxBeamMatrixPreset: () => void
-
-  addLaserDmxMatrixBeam: (initial?: Partial<LaserDmxMatrixBeam>) => void
-  duplicateLaserDmxMatrixBeam: (beamId: string) => void
-  removeLaserDmxMatrixBeam: (beamId: string) => void
-  removeSelectedLaserDmxMatrixBeams: () => void
-  updateLaserDmxMatrixBeam: (beamId: string, patch: Partial<LaserDmxMatrixBeam>) => void
-  selectLaserDmxMatrixBeam: (beamId: string, additive?: boolean) => void
-  setSelectedLaserDmxMatrixBeams: (ids: string[]) => void
-  clearLaserDmxMatrixSelection: () => void
-
-  addLaserDmxReactionGroup: () => void
-  duplicateLaserDmxReactionGroup: (groupId: string) => void
-  removeLaserDmxReactionGroup: (groupId: string) => void
-  updateLaserDmxReactionGroup: (groupId: string, patch: Partial<LaserDmxReactionGroup>) => void
-  selectLaserDmxReactionGroup: (groupId: string | null) => void
-
-  addLaserDmxMatrixGlobalRoute: () => void
-  updateLaserDmxMatrixGlobalRoute: (routeId: string, patch: Partial<LaserDmxModulationRoute>) => void
-  removeLaserDmxMatrixGlobalRoute: (routeId: string) => void
-
-  addLaserDmxReactionGroupRoute: (groupId: string) => void
-  updateLaserDmxReactionGroupRoute: (groupId: string, routeId: string, patch: Partial<LaserDmxModulationRoute>) => void
-  removeLaserDmxReactionGroupRoute: (groupId: string, routeId: string) => void
-
-  addLaserDmxMatrixBeamRoute: (beamId: string) => void
-  updateLaserDmxMatrixBeamRoute: (beamId: string, routeId: string, patch: Partial<LaserDmxModulationRoute>) => void
-  removeLaserDmxMatrixBeamRoute: (beamId: string, routeId: string) => void
-
-  setLaserDmxReactionGroupMuted: (groupId: string, muted: boolean) => void
-  setLaserDmxReactionGroupSoloed: (groupId: string, soloed: boolean) => void
-  /** Duplicates beamIds with grid col/row offsets. Returns count actually created (may be < beamIds.length at 300-beam limit). */
-  duplicateLaserDmxMatrixBeamsWithOffset: (
-    beamIds: string[],
-    colOffset: number,
-    rowOffset: number,
-    opts?: { targetColOffset?: number; targetRowOffset?: number; preserveGroups?: boolean }
-  ) => number
   /** Restores the 4 starter reaction groups without deleting user-created beams or custom groups. */
-  restoreStarterReactionGroups: () => void
-  setLaserDmxBeamMatrixEditorSettings: (patch: Partial<LaserDmxBeamMatrixEditorSettings>) => void
-
-  // Beam Matrix cue list
-  addLaserDmxBeamMatrixCue: () => void
-  duplicateLaserDmxBeamMatrixCue: (cueId: string) => void
-  removeLaserDmxBeamMatrixCue: (cueId: string) => void
-  updateLaserDmxBeamMatrixCue: (cueId: string, patch: Partial<LaserDmxBeamMatrixCue>) => void
-
-  // LaserDMX Show Director layout model. Compiles into Beam Matrix when Show Director preview is selected.
-  laserDmxShowDirector: LaserDmxShowDirectorState
-  /** Performance state is independent from the authored fixture rig. */
-  laserDmxShowDirectorPerformance: LaserDmxShowDirectorPerformanceState
-  applyLaserDmxShowDirectorPerformanceProgram: (program: LaserDmxShowDirectorPerformanceProgram) => boolean
-  applyLaserDmxShowDirectorPerformancePreset: (preset: LaserDmxShowDirectorPerformancePresetDefinition) => boolean
-  clearLaserDmxShowDirectorPerformanceProgram: () => void
-  setLaserDmxShowDirectorPerformanceEnabled: (enabled: boolean) => void
-  updateLaserDmxShowDirectorPerformanceTuning: (patch: Partial<LaserDmxShowDirectorPerformanceProgramTuning>) => void
-  setLaserDmxShowDirectorPerformanceAudioIntelligenceEnabled: (enabled: boolean) => void
-  setLaserDmxShowDirectorPerformanceFallbackBehavior: (fallback: LaserDmxShowDirectorPerformanceFallbackBehavior) => void
-  setLaserDmxShowDirectorPerformanceSeed: (seed: number) => void
-  laserDmxShowDirectorUndoStack: LaserDmxShowDirectorState[]
-  laserDmxShowDirectorRedoStack: LaserDmxShowDirectorState[]
-  laserDmxShowDirectorHistoryTransaction: LaserDmxShowDirectorState | null
-  addLaserDmxShowDirectorFixture: (kind: LaserDmxShowDirectorFixtureKind, initial?: LaserDmxShowDirectorFixturePatch) => string
-  updateLaserDmxShowDirectorFixture: (fixtureId: string, patch: LaserDmxShowDirectorFixturePatch) => void
-  deleteLaserDmxShowDirectorFixture: (fixtureId: string) => void
-  duplicateLaserDmxShowDirectorFixture: (fixtureId: string) => string | null
-  duplicateLaserDmxShowDirectorLayout: () => void
-  mirrorLaserDmxShowDirectorFixture: (fixtureId: string, axis: LaserDmxShowDirectorMirrorAxis) => void
-  mirrorLaserDmxShowDirectorLayout: (axis: LaserDmxShowDirectorMirrorAxis) => void
-  createLinkedLaserDmxShowDirectorMirrorPair: (fixtureId: string, axis?: LaserDmxShowDirectorMirrorAxis) => string | null
-  unlinkLaserDmxShowDirectorMirrorPair: (fixtureId: string) => void
-  undoLaserDmxShowDirectorEdit: () => void
-  redoLaserDmxShowDirectorEdit: () => void
-  beginLaserDmxShowDirectorHistoryTransaction: () => void
-  commitLaserDmxShowDirectorHistoryTransaction: () => void
-  clearLaserDmxShowDirectorHistory: () => void
-  selectLaserDmxShowDirectorFixture: (fixtureId: string | null) => void
-  toggleLaserDmxShowDirectorFixtureSelection: (fixtureId: string) => void
-  selectLaserDmxShowDirectorFixtures: (fixtureIds: string[], primaryFixtureId?: string | null) => void
-  clearLaserDmxShowDirectorSelection: () => void
-  deleteSelectedLaserDmxShowDirectorFixtures: () => void
-  moveSelectedLaserDmxShowDirectorFixtures: (deltaX: number, deltaY: number) => void
-  duplicateSelectedLaserDmxShowDirectorFixtures: () => string[]
-  groupSelectedLaserDmxShowDirectorFixtures: (label?: string) => string | null
-  ungroupSelectedLaserDmxShowDirectorFixtures: () => void
-  selectLaserDmxShowDirectorGroup: (groupId: string) => void
-  renameLaserDmxShowDirectorGroup: (groupId: string, label: string) => void
-  duplicateLaserDmxShowDirectorGroup: (groupId: string) => string[]
-  ungroupLaserDmxShowDirectorGroup: (groupId: string) => void
-  clearLaserDmxShowDirectorFixtures: () => void
-  resetLaserDmxShowDirectorLayout: () => void
-  applyLaserDmxShowDirectorTemplate: (templateId: string) => boolean
-  updateLaserDmxShowDirectorSettings: (patch: LaserDmxShowDirectorSettingsPatch) => void
-
 }
 
 const SHOW_MANAGER_HISTORY_LIMIT = 50
-
-function cloneLaserDmxShowManagerShows(shows: readonly LaserDmxShowManagerShow[]): LaserDmxShowManagerShow[] {
-  return shows.map(show => cloneLaserDmxShowManagerShow(show))
-}
-
-function captureShowManagerHistorySnapshot(
-  state: Pick<ReactStoreState, 'showManagerShows' | 'laserDmxShowManagerShows' | 'laserDmxShowManagerEditingShowId' | 'laserDmxShowManagerEditingSectionId'>,
-): ShowManagerHistorySnapshot {
-  return {
-    showManagerShows: normalizeShowManagerShows(state.showManagerShows),
-    laserDmxShowManagerShows: cloneLaserDmxShowManagerShows(state.laserDmxShowManagerShows),
-    laserDmxShowManagerEditingShowId: state.laserDmxShowManagerEditingShowId,
-    laserDmxShowManagerEditingSectionId: state.laserDmxShowManagerEditingSectionId,
-  }
-}
-
-function trimShowManagerHistory(stack: ShowManagerHistorySnapshot[]): ShowManagerHistorySnapshot[] {
-  return stack.slice(Math.max(0, stack.length - SHOW_MANAGER_HISTORY_LIMIT))
-}
-
-function laserDmxShowManagerShowsEqual(
-  left: readonly LaserDmxShowManagerShow[],
-  right: readonly LaserDmxShowManagerShow[],
-): boolean {
-  return JSON.stringify(left) === JSON.stringify(right)
-}
-
-function showManagerHistorySnapshotsEqual(
-  left: ShowManagerHistorySnapshot,
-  right: ShowManagerHistorySnapshot,
-): boolean {
-  return JSON.stringify(left.showManagerShows) === JSON.stringify(right.showManagerShows)
-    && laserDmxShowManagerShowsEqual(left.laserDmxShowManagerShows, right.laserDmxShowManagerShows)
-}
-
-function buildLaserDmxShowManagerActivationPatch(
-  state: ReactStoreState,
-): Partial<ReactStoreState> | null {
-  const pixGridCleanup = {
-    pixGridState: normalizePixGridState({
-      ...state.pixGridState,
-      authoringOverlayVisible: false,
-    }),
-    pixGridHistoryTransaction: null,
-  }
-  const current = state.activeReactPresetId
-    ? state.reactPresets.find(
-        preset => preset.id === state.activeReactPresetId && isSelectableReactEngineId(preset.engine),
-      )
-    : null
-  if (current?.engine === 'laserDmx') {
-    return {
-      activeReactEngineId: 'laserDmx',
-      performancePadTransition: null,
-      ...pixGridCleanup,
-    }
-  }
-
-  const preset = state.reactPresets.find(
-    candidate => candidate.engine === 'laserDmx' && isSelectableReactEngineId(candidate.engine),
-  )
-  if (!preset) return null
-  return {
-    ...buildPresetPatchForState(preset, state),
-    performancePadTransition: null,
-    ...pixGridCleanup,
-  }
-}
-
-function buildShowManagerHistoryMutationPatch(
-  state: Pick<ReactStoreState,
-    | 'showManagerShows'
-    | 'canvasShowManagerShows'
-    | 'laserDmxShowManagerShows'
-    | 'laserDmxShowManagerEditingShowId'
-    | 'laserDmxShowManagerEditingSectionId'
-    | 'showManagerUndoStack'
-    | 'showManagerRedoStack'
-    | 'laserDmxShowManagerHistoryTransaction'
-  >,
-  patch: Partial<Pick<ReactStoreState,
-    | 'showManagerShows'
-    | 'laserDmxShowManagerShows'
-    | 'laserDmxShowManagerEditingShowId'
-    | 'laserDmxShowManagerEditingSectionId'
-  >>,
-) {
-  const nextShows = patch.laserDmxShowManagerShows ?? state.laserDmxShowManagerShows
-  if (laserDmxShowManagerShowsEqual(state.laserDmxShowManagerShows, nextShows)) return patch
-  if (state.laserDmxShowManagerHistoryTransaction) return patch
-  return {
-    ...patch,
-    showManagerUndoStack: trimShowManagerHistory([
-      ...state.showManagerUndoStack,
-      captureShowManagerHistorySnapshot(state),
-    ]),
-    showManagerRedoStack: [],
-  }
-}
-
-function normalizeLaserDmxShowManagerActiveShowId(
-  raw: unknown,
-  shows: readonly LaserDmxShowManagerShow[],
-): string | null {
-  return typeof raw === 'string' && shows.some(show => show.id === raw) ? raw : null
-}
-
-function restoreShowManagerHistorySnapshot(
-  state: Pick<ReactStoreState,
-    | 'canvasShowManagerShows'
-    | 'canvasShowManagerEditingShowId'
-    | 'canvasShowManagerEditingSectionId'
-    | 'laserDmxShowManagerActiveShowId'
-  >,
-  snapshot: ShowManagerHistorySnapshot,
-) {
-  const sharedShows = normalizeShowManagerShows(snapshot.showManagerShows)
-  const shows = cloneLaserDmxShowManagerShows(snapshot.laserDmxShowManagerShows)
-  const canvasShows = syncCanvasShowManagerMirrorsToSharedTrackMaps(state.canvasShowManagerShows, sharedShows)
-  const editingShow = shows.find(show => show.id === snapshot.laserDmxShowManagerEditingShowId) ?? null
-  const editingSectionId = editingShow?.sections.some(section => section.id === snapshot.laserDmxShowManagerEditingSectionId)
-    ? snapshot.laserDmxShowManagerEditingSectionId
-    : editingShow?.sections[0]?.id ?? null
-  const canvasEditingShow = canvasShows.find(show => show.id === state.canvasShowManagerEditingShowId) ?? null
-  const canvasEditingSectionId = canvasEditingShow?.sections.some(section => section.id === state.canvasShowManagerEditingSectionId)
-    ? state.canvasShowManagerEditingSectionId
-    : canvasEditingShow?.sections[0]?.id ?? null
-  return {
-    showManagerShows: sharedShows,
-    canvasShowManagerShows: canvasShows,
-    canvasShowManagerEditingSectionId: canvasEditingSectionId,
-    laserDmxShowManagerShows: shows,
-    laserDmxShowManagerActiveShowId: shows.some(show => show.id === state.laserDmxShowManagerActiveShowId)
-      ? state.laserDmxShowManagerActiveShowId
-      : null,
-    laserDmxShowManagerEditingShowId: editingShow?.id ?? null,
-    laserDmxShowManagerEditingSectionId: editingSectionId,
-    laserDmxShowManagerPlaybackSectionId: null,
-  }
-}
 
 function cloneCanvasShowManagerShows(shows: readonly CanvasShowManagerShow[]): CanvasShowManagerShow[] {
   return shows.map(show => cloneCanvasShowManagerShow(show))
@@ -2435,7 +1289,6 @@ function buildCanvasShowManagerHistoryMutationPatch(
   state: Pick<ReactStoreState,
     | 'showManagerShows'
     | 'canvasShowManagerShows'
-    | 'laserDmxShowManagerShows'
     | 'canvasShowManagerActiveShowId'
     | 'canvasShowManagerEditingShowId'
     | 'canvasShowManagerEditingSectionId'
@@ -2466,16 +1319,10 @@ function buildCanvasShowManagerHistoryMutationPatch(
 }
 
 function restoreCanvasShowManagerHistorySnapshot(
-  state: Pick<ReactStoreState,
-    | 'laserDmxShowManagerShows'
-    | 'laserDmxShowManagerEditingShowId'
-    | 'laserDmxShowManagerEditingSectionId'
-  >,
   snapshot: CanvasShowManagerHistorySnapshot,
 ) {
   const sharedShows = normalizeShowManagerShows(snapshot.showManagerShows)
   const shows = cloneCanvasShowManagerShows(snapshot.canvasShowManagerShows)
-  const laserShows = syncLaserDmxShowManagerMirrorsToSharedTrackMaps(state.laserDmxShowManagerShows, sharedShows)
   const activeShowId = normalizeCanvasShowManagerActiveShowId(
     snapshot.canvasShowManagerActiveShowId,
     shows,
@@ -2487,15 +1334,9 @@ function restoreCanvasShowManagerHistorySnapshot(
   const editingElementId = editingShow?.mediaElements.some(element => element.id === snapshot.canvasShowManagerEditingElementId)
     ? snapshot.canvasShowManagerEditingElementId
     : null
-  const laserEditingShow = laserShows.find(show => show.id === state.laserDmxShowManagerEditingShowId) ?? null
-  const laserEditingSectionId = laserEditingShow?.sections.some(section => section.id === state.laserDmxShowManagerEditingSectionId)
-    ? state.laserDmxShowManagerEditingSectionId
-    : laserEditingShow?.sections[0]?.id ?? null
   return {
     showManagerShows: sharedShows,
     canvasShowManagerShows: shows,
-    laserDmxShowManagerShows: laserShows,
-    laserDmxShowManagerEditingSectionId: laserEditingSectionId,
     canvasShowManagerActiveShowId: activeShowId,
     canvasShowManagerEditingShowId: editingShow?.id ?? null,
     canvasShowManagerEditingSectionId: editingSectionId,
@@ -2520,21 +1361,11 @@ function canvasShowManagerSectionsToTrackSections(show: CanvasShowManagerShow): 
 }
 
 function resolveLegacyShowManagerTrackMap(
-  state: Pick<ReactStoreState, 'canvasShowManagerShows' | 'laserDmxShowManagerShows'>,
+  state: Pick<ReactStoreState, 'canvasShowManagerShows'>,
   show: ShowManagerShowRecord,
   canonical: ShowManagerTrackMap,
 ): ShowManagerTrackMap | null {
   for (const engineId of show.engineIds) {
-    if (engineId === 'laserDmx') {
-      const laserShow = state.laserDmxShowManagerShows.find(candidate => candidate.id === show.id)
-      if (laserShow && laserShow.sections.length > 0 && !isLaserDmxShowManagerGeneratedDefaultTimeline(laserShow)) {
-        return createLegacyAuthoredShowManagerTrackMap({
-          linkedAudioTrackId: show.linkedAudioTrackId!,
-          sections: laserShow.sections,
-          durationSec: canonical.durationSec,
-        })
-      }
-    }
     if (engineId === 'canvas') {
       const canvasShow = state.canvasShowManagerShows.find(candidate => candidate.id === show.id)
       if (canvasShow && canvasShow.sections.length > 0 && !isCanvasShowManagerGeneratedDefaultTimeline(canvasShow)) {
@@ -2549,42 +1380,11 @@ function resolveLegacyShowManagerTrackMap(
   return null
 }
 
-function syncCanvasShowManagerMirrorsToSharedTrackMaps(
-  shows: readonly CanvasShowManagerShow[],
-  sharedShows: readonly ShowManagerShowRecord[],
-): CanvasShowManagerShow[] {
-  let next = cloneCanvasShowManagerShows(shows)
-  for (const sharedShow of sharedShows) {
-    if (!sharedShow.trackMap) continue
-    next = next.map(show => show.id === sharedShow.id
-      ? syncCanvasShowManagerSectionsToTrackMap(show, sharedShow.trackMap!.sections)
-      : show)
-  }
-  return next
-}
-
-function syncLaserDmxShowManagerMirrorsToSharedTrackMaps(
-  shows: readonly LaserDmxShowManagerShow[],
-  sharedShows: readonly ShowManagerShowRecord[],
-): LaserDmxShowManagerShow[] {
-  let next = cloneLaserDmxShowManagerShows(shows)
-  for (const sharedShow of sharedShows) {
-    if (!sharedShow.trackMap) continue
-    next = next.map(show => show.id === sharedShow.id
-      ? syncLaserDmxShowManagerSectionsToTrackMap(show, sharedShow.trackMap!.sections)
-      : show)
-  }
-  return next
-}
-
 function buildShowManagerTrackMapMirrorPatch(
   state: Pick<ReactStoreState,
     | 'canvasShowManagerShows'
-    | 'laserDmxShowManagerShows'
     | 'canvasShowManagerEditingShowId'
     | 'canvasShowManagerEditingSectionId'
-    | 'laserDmxShowManagerEditingShowId'
-    | 'laserDmxShowManagerEditingSectionId'
   >,
   showId: string,
   trackMap: ShowManagerTrackMap,
@@ -2592,21 +1392,12 @@ function buildShowManagerTrackMapMirrorPatch(
   const canvasShows = state.canvasShowManagerShows.map(show => show.id === showId
     ? syncCanvasShowManagerSectionsToTrackMap(show, trackMap.sections)
     : show)
-  const laserShows = state.laserDmxShowManagerShows.map(show => show.id === showId
-    ? syncLaserDmxShowManagerSectionsToTrackMap(show, trackMap.sections)
-    : show)
   const canvasShow = canvasShows.find(show => show.id === showId) ?? null
-  const laserShow = laserShows.find(show => show.id === showId) ?? null
   const canvasSelectionValid = canvasShow?.sections.some(section => section.id === state.canvasShowManagerEditingSectionId) ?? false
-  const laserSelectionValid = laserShow?.sections.some(section => section.id === state.laserDmxShowManagerEditingSectionId) ?? false
   return {
     canvasShowManagerShows: canvasShows,
-    laserDmxShowManagerShows: laserShows,
     ...(state.canvasShowManagerEditingShowId === showId && !canvasSelectionValid
       ? { canvasShowManagerEditingSectionId: canvasShow?.sections[0]?.id ?? null }
-      : {}),
-    ...(state.laserDmxShowManagerEditingShowId === showId && !laserSelectionValid
-      ? { laserDmxShowManagerEditingSectionId: laserShow?.sections[0]?.id ?? null }
       : {}),
   }
 }
@@ -2626,26 +1417,13 @@ function ensureShowManagerAuthoringMirrorsPatch(
     canvasShows = [...canvasShows, canvasShow]
   }
 
-  let laserShows = state.laserDmxShowManagerShows
-  if (!laserShows.some(show => show.id === showId)) {
-    let laserShow: LaserDmxShowManagerShow = { ...createLaserDmxShowManagerShow(sharedShow.name, showId), sections: [] }
-    if (trackSections.length > 0) laserShow = syncLaserDmxShowManagerSectionsToTrackMap(laserShow, trackSections)
-    laserShows = [...laserShows, laserShow]
-  }
-
   const canvasShow = canvasShows.find(show => show.id === showId) ?? null
-  const laserShow = laserShows.find(show => show.id === showId) ?? null
   const preferredSectionId = sharedShow.trackMap?.sections[0]?.id ?? null
   return {
     ...(canvasShows !== state.canvasShowManagerShows ? { canvasShowManagerShows: canvasShows } : {}),
-    ...(laserShows !== state.laserDmxShowManagerShows ? { laserDmxShowManagerShows: laserShows } : {}),
     canvasShowManagerEditingShowId: showId,
     canvasShowManagerEditingSectionId: canvasShow?.sections.some(section => section.id === state.canvasShowManagerEditingSectionId)
       ? state.canvasShowManagerEditingSectionId
-      : preferredSectionId,
-    laserDmxShowManagerEditingShowId: showId,
-    laserDmxShowManagerEditingSectionId: laserShow?.sections.some(section => section.id === state.laserDmxShowManagerEditingSectionId)
-      ? state.laserDmxShowManagerEditingSectionId
       : preferredSectionId,
   }
 }
@@ -2671,7 +1449,7 @@ function assignShowManagerSectionEngine(
 
 function engineIdsForShowManagerTrackMap(trackMap: ShowManagerTrackMap): ShowManagerEngineId[] {
   return Array.from(new Set(trackMap.sections.flatMap(section => (
-    section.engineId === 'pixGrid' || section.engineId === 'laserDmx' || section.engineId === 'canvas'
+    section.engineId === 'pixGrid' || section.engineId === 'canvas'
       ? [section.engineId]
       : []
   ))))
@@ -2685,11 +1463,6 @@ function buildSharedShowManagerTrackMapHistoryPatch(
   if (JSON.stringify(nextShowManagerShows) === JSON.stringify(state.showManagerShows)) return patch
   return {
     ...patch,
-    showManagerUndoStack: trimShowManagerHistory([
-      ...state.showManagerUndoStack,
-      captureShowManagerHistorySnapshot(state),
-    ]),
-    showManagerRedoStack: [],
     ...(state.canvasShowManagerHistoryTransaction ? {} : {
       canvasShowManagerUndoStack: trimCanvasShowManagerHistory([
         ...state.canvasShowManagerUndoStack,
@@ -3121,6 +1894,53 @@ export function sanitizeRetiredNeonLatticeReactState(persistedState: unknown): R
   return state
 }
 
+/** LaserDMX was removed. Frozen here so old projects and imports can still be recognized. */
+const RETIRED_LASER_DMX_ENGINE_ID = 'laserDmx'
+const RETIRED_LASER_DMX_BUILT_IN_PRESET_IDS = [
+  'preset-laser-dmx-beam-matrix',
+  'preset-laser-dmx-default',
+  'preset-laser-dmx-fan-sweep',
+  'preset-laser-dmx-drop-cage',
+  'preset-laser-dmx-constellation',
+  'preset-laser-dmx-build-tunnel',
+  'preset-laser-dmx-vocal-skywriter',
+  'preset-red-club-crossfire',
+]
+
+/** Drops saved LaserDMX settings, presets, pads and cues. Safe to run on every load. */
+export function sanitizeRetiredLaserDmxState(persistedState: unknown): Record<string, unknown> {
+  const state = Object.fromEntries(
+    Object.entries(isRecord(persistedState) ? persistedState : {}).filter(([key]) => !/laserDmx/i.test(key)),
+  )
+  const retiredPresetIds = new Set(RETIRED_LASER_DMX_BUILT_IN_PRESET_IDS)
+  const isRetired = (value: unknown): boolean => {
+    if (!isRecord(value)) return false
+    return value.engine === RETIRED_LASER_DMX_ENGINE_ID
+      || (isRecord(value.destination) && value.destination.engineId === RETIRED_LASER_DMX_ENGINE_ID)
+      || (typeof value.presetId === 'string' && retiredPresetIds.has(value.presetId))
+  }
+  if (Array.isArray(state.reactPresets)) {
+    state.reactPresets = state.reactPresets.filter((preset) => {
+      if (!isRecord(preset) || typeof preset.id !== 'string') return true
+      if (preset.engine === RETIRED_LASER_DMX_ENGINE_ID) retiredPresetIds.add(preset.id)
+      return !retiredPresetIds.has(preset.id)
+    })
+  }
+  if (Array.isArray(state.performancePads)) {
+    state.performancePads = state.performancePads.map(pad => isRetired(pad)
+      ? { ...(pad as object), presetId: null, destination: null, label: 'Empty', color: '#3a4650', colorAssigned: false }
+      : pad)
+  }
+  if (isRecord(state.presetAutomationCuesByTrackId)) {
+    state.presetAutomationCuesByTrackId = Object.fromEntries(
+      Object.entries(state.presetAutomationCuesByTrackId).map(([trackId, cues]) => (
+        [trackId, Array.isArray(cues) ? cues.filter(cue => !isRetired(cue)) : cues]
+      )),
+    )
+  }
+  return state
+}
+
 function replaceRetiredReactPresetId(value: unknown): string | null {
   if (typeof value !== 'string') return null
   return RETIRED_REACT_PRESET_REPLACEMENTS.get(value) ?? value
@@ -3367,29 +2187,6 @@ export function sanitizeRetiredReactPresetState(persistedState: unknown): Record
         }
       : {}),
   }
-}
-
-function replaceLockedLaserDmxPresetId(value: unknown): string | null {
-  const presetId = replaceRetiredReactPresetId(value)
-  if (presetId == null) return null
-  return RETIRED_LASER_DMX_PRESET_IDS.has(presetId)
-    ? LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID
-    : presetId
-}
-
-function normalizeLockedLaserDmxPadAssignments(pads: ReactPerformancePad[]): ReactPerformancePad[] {
-  return pads.map(pad => pad.presetId && RETIRED_LASER_DMX_PRESET_IDS.has(pad.presetId)
-    ? { ...pad, presetId: LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID, label: 'Beam Matrix', color: '#00ffdc' }
-    : pad)
-}
-
-/** LaserDMX is retired: a saved pad that points at it is emptied rather than left as a key that does nothing. */
-function clearLaserDmxPadAssignments(pads: ReactPerformancePad[], presets: readonly ReactPreset[]): ReactPerformancePad[] {
-  const laserPresetIds = new Set(presets.filter(preset => preset.engine === 'laserDmx').map(preset => preset.id))
-  return pads.map(pad => (pad.destination?.engineId as string | undefined) === 'laserDmx'
-    || (pad.presetId != null && laserPresetIds.has(pad.presetId))
-    ? { ...pad, presetId: null, destination: null, label: 'Empty', color: '#3a4650', colorAssigned: false }
-    : pad)
 }
 
 const VALID_REACT_ENGINE_IDS = new Set<ReactEngineId>(REACT_ENGINE_IDS)
@@ -4077,7 +2874,7 @@ export function repairReactEnginePresetSelection(
   activeReactEngineId: unknown,
   presets: ReactPreset[] = DEFAULT_REACT_PRESETS,
 ): RepairedReactSelection {
-  const presetId = replaceLockedLaserDmxPresetId(activeReactPresetId)
+  const presetId = replaceRetiredReactPresetId(activeReactPresetId)
   const selectedPreset = presetId
     ? presets.find(p => p.id === presetId && isSelectableReactEngineId(p.engine)) ?? null
     : null
@@ -4115,17 +2912,6 @@ export function repairReactEnginePresetSelection(
     activeReactPresetId: INITIAL_PRESET_ID,
     activeReactEngineId: INITIAL_ENGINE_ID,
   }
-}
-
-/**
- * Recomputes Beam Matrix dirty state from authored content. Selection, editor
- * chrome, and temporary mute/solo performance state intentionally do not count.
- */
-export function isLaserDmxBeamMatrixPresetDirty(
-  settings: LaserDmxBeamMatrixSettings,
-  activePresetId: string | null,
-): boolean {
-  return isLaserDmxBeamMatrixPresetModified(settings, activePresetId)
 }
 
 function mergeCollectionsById<T extends { id: string }>(
@@ -4191,14 +2977,10 @@ export function normalizeCinematicPresetConfiguration(preset: ReactPreset): Reac
 }
 
 export function normalizeReactPresetWorkspaceConfiguration(preset: ReactPreset): ReactPreset {
-  const workspace = resolveReactPresetLaserDmxWorkspace(preset)
-  const workspaceNormalized = workspace == null || preset.laserDmxWorkspace === workspace
-    ? preset
-    : { ...preset, laserDmxWorkspace: workspace }
-  if (workspaceNormalized.engine !== 'pixGrid') return workspaceNormalized
+  if (preset.engine !== 'pixGrid') return preset
   return {
-    ...workspaceNormalized,
-    pixGridSettings: normalizePixGridPresetSettings(workspaceNormalized.pixGridSettings) ?? { pattern: 'bassBeacon' },
+    ...preset,
+    pixGridSettings: normalizePixGridPresetSettings(preset.pixGridSettings) ?? { pattern: 'bassBeacon' },
   }
 }
 
@@ -4211,8 +2993,8 @@ export function normalizeCinematicPresetCollection(presets: ReactPreset[]): Reac
 // ── Exported migration function (for testing) ─────────────────────────────────
 export function migrateReactStore(persistedState: unknown, version: number): Record<string, unknown> {
   // Retire Sound Drawing first, so older numbered steps never see (and reset) its selection.
-  const rawState = retireSoundDrawingEngineState(persistedState ?? {})
-  const normalizedOriginalPresetId = replaceLockedLaserDmxPresetId(rawState.activeReactPresetId)
+  const rawState = sanitizeRetiredLaserDmxState(retireSoundDrawingEngineState(persistedState ?? {}))
+  const normalizedOriginalPresetId = replaceRetiredReactPresetId(rawState.activeReactPresetId)
   const originalPreset = normalizedOriginalPresetId
     ? DEFAULT_REACT_PRESETS.find(preset => preset.id === normalizedOriginalPresetId) ?? null
     : null
@@ -4231,62 +3013,6 @@ export function migrateReactStore(persistedState: unknown, version: number): Rec
       ? { pixGridActionCuesByTrackId: sanitizeRetiredPixGridMarqueeActionCueMap(rawState.pixGridActionCuesByTrackId) }
       : {}),
   }
-  if (version < 1) {
-    state = {
-      ...state,
-      laserDmxWorkspaceMode: 'beamMatrix' as LaserDmxWorkspaceMode,
-      laserDmxBeamMatrixAuthoringMode: DEFAULT_LASER_DMX_BEAM_MATRIX_AUTHORING_MODE,
-      laserDmxBeamMatrix:    createDefaultLaserDmxBeamMatrixSettings(),
-    }
-  }
-  if (version < 3) {
-    const bm = state.laserDmxBeamMatrix as Record<string, unknown> | undefined
-    if (bm) {
-      const beams  = (bm.beams  as unknown[] | undefined) ?? []
-      const groups = (bm.groups as unknown[] | undefined) ?? []
-      state = {
-        ...state,
-        laserDmxBeamMatrix: {
-          ...bm,
-          beams:  beams.map((b, i) => { const beam = b as Record<string, unknown>; return { ...beam, sequenceIndex: beam.sequenceIndex ?? i, motion: beam.motion ?? DEFAULT_BEAM_MOTION } }),
-          groups: groups.map((g) => { const group = g as Record<string, unknown>; return { ...group, sequence: group.sequence ?? DEFAULT_BEAM_SEQUENCE } }),
-        },
-      }
-    }
-  }
-  if (version < 4) {
-    const bm = state.laserDmxBeamMatrix as Record<string, unknown> | undefined
-    if (bm) {
-      const groups = (bm.groups as unknown[] | undefined) ?? []
-      const beams  = (bm.beams  as unknown[] | undefined) ?? []
-      const coordTargets = new Set(['originOffsetX', 'originOffsetY', 'targetOffsetX', 'targetOffsetY'])
-      const migrateRoutes = (routes: unknown[]): unknown[] =>
-        routes.map((r) => {
-          const route = r as Record<string, unknown>
-          if (!coordTargets.has(route.target as string)) return route
-          const oldMin = typeof route.min === 'number' ? route.min : 0
-          const oldMax = typeof route.max === 'number' ? route.max : 0
-          if (Math.abs(oldMin) <= 2 && Math.abs(oldMax) <= 2) return { ...route, min: oldMin * 200, max: oldMax * 200 }
-          return route
-        })
-      state = {
-        ...state,
-        laserDmxBeamMatrix: {
-          ...bm,
-          groups: groups.map((g) => {
-            const group = g as Record<string, unknown>
-            const existingRoutes = (group.modulationRoutes as unknown[] | undefined) ?? []
-            return { ...group, launch: group.launch ?? DEFAULT_LAUNCH_SETTINGS, maxActiveBeams: group.maxActiveBeams ?? 0, modulationRoutes: migrateRoutes(existingRoutes) }
-          }),
-          beams: beams.map((b) => {
-            const beam = b as Record<string, unknown>
-            const existingRoutes = (beam.modulationRoutes as unknown[] | undefined) ?? []
-            return { ...beam, modulationRoutes: migrateRoutes(existingRoutes) }
-          }),
-        },
-      }
-    }
-  }
   if (version < 5) {
     const legacy = (state as Record<string, unknown>).manualTrackSections as ReactTrackSection[] | undefined
     if (Array.isArray(legacy) && legacy.length > 0) {
@@ -4297,69 +3023,6 @@ export function migrateReactStore(persistedState: unknown, version: number): Rec
     const { manualTrackSections: _mts, ...rest } = state as Record<string, unknown>
     void _mts
     state = rest
-  }
-  if (version < 6) {
-    const bm = state.laserDmxBeamMatrix as Record<string, unknown> | undefined
-    if (bm) {
-      const editor = (bm.editor as Record<string, unknown> | undefined) ?? {}
-      state = {
-        ...state,
-        laserDmxBeamMatrix: {
-          ...bm,
-          editor: {
-            ...editor,
-            beamEditorVisible: editor.beamEditorVisible ?? true,
-            beamPathsVisible:  editor.beamPathsVisible  ?? true,
-          },
-        },
-      }
-    }
-  }
-  if (version < 7) {
-    // The v4 migration converted normalized offset values (|val| ≤ 2) to pixels
-    // by multiplying by 200 (e.g. -0.12 → -24). The compiler now uses normalized
-    // values and multiplies by canvas size itself, so any stored pixel-range values
-    // must be divided back by 200. Values already in normalized range (|val| ≤ 2)
-    // are left unchanged.
-    const bm = state.laserDmxBeamMatrix as Record<string, unknown> | undefined
-    if (bm) {
-      const coordTargets = new Set(['originOffsetX', 'originOffsetY', 'targetOffsetX', 'targetOffsetY'])
-      const normalizeRoutes = (routes: unknown[]): unknown[] =>
-        routes.map((r) => {
-          const route = r as Record<string, unknown>
-          if (!coordTargets.has(route.target as string)) return route
-          const min = typeof route.min === 'number' ? route.min : 0
-          const max = typeof route.max === 'number' ? route.max : 0
-          if (Math.abs(min) > 2 || Math.abs(max) > 2) {
-            return { ...route, min: min / 200, max: max / 200 }
-          }
-          return route
-        })
-      const groups = (bm.groups as unknown[] | undefined) ?? []
-      const beams  = (bm.beams  as unknown[] | undefined) ?? []
-      state = {
-        ...state,
-        laserDmxBeamMatrix: {
-          ...bm,
-          groups: groups.map((g) => {
-            const group = g as Record<string, unknown>
-            const existingRoutes = (group.modulationRoutes as unknown[] | undefined) ?? []
-            return { ...group, modulationRoutes: normalizeRoutes(existingRoutes) }
-          }),
-          beams: beams.map((b) => {
-            const beam = b as Record<string, unknown>
-            const existingRoutes = (beam.modulationRoutes as unknown[] | undefined) ?? []
-            return { ...beam, modulationRoutes: normalizeRoutes(existingRoutes) }
-          }),
-        },
-      }
-    }
-  }
-  if (version < 8) {
-    const bm = state.laserDmxBeamMatrix as Record<string, unknown> | undefined
-    if (bm && !('cues' in bm)) {
-      state = { ...state, laserDmxBeamMatrix: { ...bm, cues: [] } }
-    }
   }
   if (version < 9) {
     state = {
@@ -4396,15 +3059,7 @@ export function migrateReactStore(persistedState: unknown, version: number): Rec
     const persistedPresetId = state.activeReactPresetId as string | null | undefined
     const persistedEngineId = state.activeReactEngineId as string | undefined
 
-    if (persistedPresetId != null && RETIRED_LASER_DMX_PRESET_IDS.has(persistedPresetId)) {
-      // Retired LaserDMX selections predate the Shader Pads removal and must keep
-      // their engine family instead of being mistaken for an unknown Shader preset.
-      state = {
-        ...state,
-        activeReactPresetId: LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID,
-        activeReactEngineId: 'laserDmx',
-      }
-    } else if (persistedPresetId != null && LEGACY_SHADER_PRESET_IDS.has(persistedPresetId)) {
+    if (persistedPresetId != null && LEGACY_SHADER_PRESET_IDS.has(persistedPresetId)) {
       // Case A: active preset ID is one of the five removed legacy presets.
       state = { ...state, activeReactPresetId: INITIAL_PRESET_ID, activeReactEngineId: INITIAL_ENGINE_ID }
     } else {
@@ -4434,24 +3089,10 @@ export function migrateReactStore(persistedState: unknown, version: number): Rec
     state = { ...state, ...repaired }
   }
   if (version < 21) {
-    const persistedPresets = Array.isArray(state.reactPresets)
-      ? state.reactPresets as ReactPreset[]
-      : DEFAULT_REACT_PRESETS
-    const persistedPads = Array.isArray(state.performancePads)
-      ? state.performancePads as ReactPerformancePad[]
-      : DEFAULT_PERFORMANCE_PADS
-    const beamMatrix = state.laserDmxBeamMatrix as LaserDmxBeamMatrixSettings | undefined
-    const activeBeamPresetId = typeof state.activeLaserDmxBeamMatrixPresetId === 'string'
-      ? state.activeLaserDmxBeamMatrixPresetId
-      : null
-
     state = {
       ...state,
-      reactPresets: persistedPresets,
-      performancePads: persistedPads,
-      laserDmxBeamMatrixPresetDirty: beamMatrix
-        ? isLaserDmxBeamMatrixPresetDirty(beamMatrix, activeBeamPresetId)
-        : Boolean(state.laserDmxBeamMatrixPresetDirty),
+      reactPresets: Array.isArray(state.reactPresets) ? state.reactPresets : DEFAULT_REACT_PRESETS,
+      performancePads: Array.isArray(state.performancePads) ? state.performancePads : DEFAULT_PERFORMANCE_PADS,
     }
   }
   if (version < 22) {
@@ -4527,62 +3168,6 @@ export function migrateReactStore(persistedState: unknown, version: number): Rec
       cinematicSeedLocksByPresetId: normalizeCinematicSeedLocks(state.cinematicSeedLocksByPresetId, presets),
     }
   }
-  if (version < 29) {
-    // Introduce explicit LaserDMX schema versions and normalize legacy rig
-    // data without dropping unknown authored fields. Beam Matrix receives a
-    // version marker only; its established document shape remains unchanged.
-    state = {
-      ...state,
-      ...(isPersistedLaserDmxSettingsDocument(state.laserDmxSettings)
-        ? { laserDmxSettings: normalizeLaserDmxSettings(state.laserDmxSettings) }
-        : {}),
-      ...(isPersistedLaserDmxBeamMatrixDocument(state.laserDmxBeamMatrix)
-        ? { laserDmxBeamMatrix: normalizeLaserDmxBeamMatrixSettings(state.laserDmxBeamMatrix) }
-        : {}),
-    }
-  }
-  if (version < 30 && isPersistedLaserDmxSettingsDocument(state.laserDmxSettings)) {
-    // Backfill the shared metre-based stage and canonical fixture transforms.
-    state = { ...state, laserDmxSettings: normalizeLaserDmxSettings(state.laserDmxSettings) }
-  }
-  if (version < 31 && isPersistedLaserDmxSettingsDocument(state.laserDmxSettings)) {
-    // Backfill capability-gated moving-head state and normalized group movement
-    // documents without touching Beam Matrix travel or reaction-group data.
-    state = { ...state, laserDmxSettings: normalizeLaserDmxSettings(state.laserDmxSettings) }
-  }
-  if (version < 32 && isPersistedLaserDmxSettingsDocument(state.laserDmxSettings)) {
-    // Backfill production-fixture profiles, typed flash patterns,
-    // visual-comfort limits, wash/pixel state, and group chase documents.
-    state = { ...state, laserDmxSettings: normalizeLaserDmxSettings(state.laserDmxSettings) }
-  }
-  if (version < 33 && isPersistedLaserDmxSettingsDocument(state.laserDmxSettings)) {
-    // Preserve pre-Look LaserDMX rig data as one complete compatibility Look.
-    state = {
-      ...state,
-      laserDmxSettings: ensureProductionLookCompatibility(
-        normalizeLaserDmxSettings(state.laserDmxSettings),
-        'Migrated LaserDMX Look',
-        'migration',
-      ),
-    }
-  }
-  if (version < 34) {
-    const legacyRig = isPersistedLaserDmxSettingsDocument(state.laserDmxSettings)
-      ? normalizeLaserDmxSettings(state.laserDmxSettings)
-      : null
-    const matrix = isPersistedLaserDmxBeamMatrixDocument(state.laserDmxBeamMatrix)
-      ? normalizeLaserDmxBeamMatrixSettings(state.laserDmxBeamMatrix)
-      : null
-    if (legacyRig && matrix) {
-      state = {
-        ...state,
-        laserDmxSettings: normalizeLaserDmxSettings({
-          ...legacyRig,
-          productionCues: migrateLegacyBeamMatrixCues(matrix.cues ?? [], legacyRig.productionCues ?? []),
-        }),
-      }
-    }
-  }
   if (version < 35) {
     const presets = Array.isArray(state.reactPresets)
       ? state.reactPresets as ReactPreset[]
@@ -4590,9 +3175,6 @@ export function migrateReactStore(persistedState: unknown, version: number): Rec
     state = {
       ...state,
       reactPresets: normalizeCinematicPresetCollection(presets),
-      ...(isPersistedLaserDmxSettingsDocument(state.laserDmxSettings)
-        ? { laserDmxSettings: normalizeLaserDmxSettings(state.laserDmxSettings) }
-        : {}),
     }
   }
   if (version < 36) {
@@ -4608,7 +3190,7 @@ export function migrateReactStore(persistedState: unknown, version: number): Rec
     )
     state = {
       ...state,
-      activeReactPresetId: replaceLockedLaserDmxPresetId(state.activeReactPresetId),
+      activeReactPresetId: replaceRetiredReactPresetId(state.activeReactPresetId),
       reactPresets: normalizeCinematicPresetCollection(presets),
       performancePads: pads,
       cinematicConfigsByPresetId: normalizeCinematicConfigOverrides(state.cinematicConfigsByPresetId, presets),
@@ -4621,42 +3203,11 @@ export function migrateReactStore(persistedState: unknown, version: number): Rec
   if (version < 39) {
     state = {
       ...state,
-      activeReactPresetId: replaceLockedLaserDmxPresetId(state.activeReactPresetId),
-      laserDmxWorkspaceMode: 'beamMatrix' as const,
-      ...(Array.isArray(state.performancePads)
-        ? { performancePads: normalizeLockedLaserDmxPadAssignments(state.performancePads as ReactPerformancePad[]) }
-        : {}),
-    }
-  }
-  if (version < 40) {
-    state = {
-      ...state,
-      laserDmxShowDirector: normalizeLaserDmxShowDirectorState(state.laserDmxShowDirector),
-    }
-  }
-  if (version < 41) {
-    state = {
-      ...state,
-      laserDmxBeamMatrixAuthoringMode: DEFAULT_LASER_DMX_BEAM_MATRIX_AUTHORING_MODE,
+      activeReactPresetId: replaceRetiredReactPresetId(state.activeReactPresetId),
     }
   }
   if (version < 43) {
     state = sanitizeRetiredReactPresetState(state)
-  }
-  if (version < 44) {
-    state = {
-      ...state,
-      laserDmxShowDirector: normalizeLaserDmxShowDirectorState(state.laserDmxShowDirector),
-      laserDmxShowDirectorPerformance: normalizeLaserDmxShowDirectorPerformanceState(state.laserDmxShowDirectorPerformance),
-    }
-  }
-  if (version < 47) {
-    // Backfill deterministic Show Director depth layers while preserving legacy
-    // X/Y composition and the existing Beam Matrix compatibility document.
-    state = {
-      ...state,
-      laserDmxShowDirector: normalizeLaserDmxShowDirectorState(state.laserDmxShowDirector),
-    }
   }
   if (version < 48) {
     state = {
@@ -4684,25 +3235,6 @@ export function migrateReactStore(persistedState: unknown, version: number): Rec
       pixGridState: normalizePixGridState(state.pixGridState),
     }
   }
-  if (version < 52) {
-    // Backfill the versioned LaserDMX macro/cue programming document through
-    // the non-destructive legacy adapter while preserving authored scene data.
-    state = {
-      ...state,
-      laserDmxShowDirector: normalizeLaserDmxShowDirectorState(state.laserDmxShowDirector),
-      laserDmxShowDirectorPerformance: normalizeLaserDmxShowDirectorPerformanceState(state.laserDmxShowDirectorPerformance),
-    }
-  }
-  if (version < 54) {
-    // Patch 1 of the finite-cue architecture re-normalizes every persisted
-    // performance definition so v1 programming documents gain bounded cue
-    // lifecycles, parameter ownership, output gates, and safe blackout defaults.
-    state = {
-      ...state,
-      laserDmxShowDirector: normalizeLaserDmxShowDirectorState(state.laserDmxShowDirector),
-      laserDmxShowDirectorPerformance: normalizeLaserDmxShowDirectorPerformanceState(state.laserDmxShowDirectorPerformance),
-    }
-  }
   if (version < 55) {
     // Structural normalization only. Canonical PixGrid preset infrastructure
     // is merged later, after the current and persisted preset registries have
@@ -4713,15 +3245,11 @@ export function migrateReactStore(persistedState: unknown, version: number): Rec
     }
   }
   if (version < 57) {
-    // Patch 3 versions CANVAS Dry Source Mix semantics and the LaserDMX
-    // authored-versus-preview output scopes. Both normalizers are idempotent,
+    // Patch 3 versions CANVAS Dry Source Mix semantics. The normalizer is idempotent,
     // so imported current-version documents also remain safe below.
     state = {
       ...state,
       canvasPresetSettings: normalizeCanvasPresetSettings(state.canvasPresetSettings),
-      laserDmxBeamMatrix: isPersistedLaserDmxBeamMatrixDocument(state.laserDmxBeamMatrix)
-        ? normalizeLaserDmxBeamMatrixSettings(state.laserDmxBeamMatrix)
-        : state.laserDmxBeamMatrix,
     }
   }
   if (version < 61) {
@@ -4781,28 +3309,6 @@ export function migrateReactStore(persistedState: unknown, version: number): Rec
     // move their selection and performance destinations to Cinema 2.0.
     state = retireLegacyReactEngineState(state, originalLegacySelection)
   }
-  if (version < 68) {
-    // LaserDMX Show Manager Part 1 introduces persisted Show-owned sections.
-    // Missing legacy state remains an empty collection; a default Show is only
-    // seeded when the user enters/creates the LaserDMX Show Manager workflow.
-    state = {
-      ...state,
-      laserDmxShowManagerShows: normalizeLaserDmxShowManagerShows(state.laserDmxShowManagerShows),
-    }
-  }
-  if (version < 69) {
-    // Stage 7 persists only the canonical active Show identity. Editing and
-    // playback selection remain transient and are reconstructed on entry.
-    const shows = normalizeLaserDmxShowManagerShows(state.laserDmxShowManagerShows)
-    state = {
-      ...state,
-      laserDmxShowManagerShows: shows,
-      laserDmxShowManagerActiveShowId: normalizeLaserDmxShowManagerActiveShowId(
-        state.laserDmxShowManagerActiveShowId,
-        shows,
-      ),
-    }
-  }
   if (version < 70) {
     // Canvas Show Manager Stage 1 adds a dedicated authored Show collection.
     // Existing global Canvas runtime and preset state remains independent.
@@ -4846,12 +3352,10 @@ export function migrateReactStore(persistedState: unknown, version: number): Rec
     // Audio-bound Show Manager Stage 1 introduces one engine-independent Show registry.
     // Legacy engine Shows remain representable without fabricating an audio association.
     const canvasShows = normalizeCanvasShowManagerShows(state.canvasShowManagerShows)
-    const laserShows = normalizeLaserDmxShowManagerShows(state.laserDmxShowManagerShows)
     state = {
       ...state,
       showManagerShows: mergeLegacyShowManagerRecords(state.showManagerShows, [
         ...canvasShows.map(show => ({ id: show.id, name: show.name, engineId: 'canvas' as const })),
-        ...laserShows.map(show => ({ id: show.id, name: show.name, engineId: 'laserDmx' as const })),
       ]),
     }
   }
@@ -4908,17 +3412,9 @@ export function migrateReactStore(persistedState: unknown, version: number): Rec
       reactPresets: normalizeCinematicPresetCollection(state.reactPresets as ReactPreset[]),
     }
   }
-  if (isPersistedLaserDmxSettingsDocument(state.laserDmxSettings)) {
-    state = { ...state, laserDmxSettings: normalizeLaserDmxSettings(state.laserDmxSettings) }
-  }
-  if (isPersistedLaserDmxBeamMatrixDocument(state.laserDmxBeamMatrix)) {
-    state = { ...state, laserDmxBeamMatrix: normalizeLaserDmxBeamMatrixSettings(state.laserDmxBeamMatrix) }
-  }
-  const normalizedLaserDmxShowManagerShows = normalizeLaserDmxShowManagerShows(state.laserDmxShowManagerShows)
   const normalizedCanvasShowManagerShows = normalizeCanvasShowManagerShows(state.canvasShowManagerShows)
   const normalizedShowManagerShows = mergeLegacyShowManagerRecords(state.showManagerShows, [
     ...normalizedCanvasShowManagerShows.map(show => ({ id: show.id, name: show.name, engineId: 'canvas' as const })),
-    ...normalizedLaserDmxShowManagerShows.map(show => ({ id: show.id, name: show.name, engineId: 'laserDmx' as const })),
   ])
   state = {
     ...state,
@@ -4931,19 +3427,12 @@ export function migrateReactStore(persistedState: unknown, version: number): Rec
       state.canvasShowManagerActiveShowId,
       normalizedCanvasShowManagerShows,
     ),
-    laserDmxShowManagerShows: normalizedLaserDmxShowManagerShows,
-    laserDmxShowManagerActiveShowId: normalizeLaserDmxShowManagerActiveShowId(
-      state.laserDmxShowManagerActiveShowId,
-      normalizedLaserDmxShowManagerShows,
-    ),
     selectedCanvasPresetId: normalizeCanvasPresetId(state.selectedCanvasPresetId),
     canvasPresetSettings: normalizeCanvasPresetSettings(state.canvasPresetSettings),
     canvasPresetOverride: normalizeCanvasPresetOverride(
       state.canvasPresetOverride,
       normalizeCanvasPresetId(state.selectedCanvasPresetId),
     ),
-    laserDmxShowDirector: normalizeLaserDmxShowDirectorState(state.laserDmxShowDirector),
-    laserDmxShowDirectorPerformance: normalizeLaserDmxShowDirectorPerformanceState(state.laserDmxShowDirectorPerformance),
     pixGridState: ensurePixGridCanonicalPresetIntegrity(state.pixGridState),
     pixGridDecks: normalizePixGridDeckCollection(state.pixGridDecks),
     pixGridActionCuesByTrackId: normalizePixGridActionCueMap(state.pixGridActionCuesByTrackId),
@@ -5018,19 +3507,6 @@ export function reactStorePartialize(s: ReactStoreState) {
     pixGridActionCuesByTrackId:          normalizePixGridActionCueMap(
       sanitizeRetiredPixGridMarqueeActionCueMap(s.pixGridActionCuesByTrackId),
     ),
-    laserDmxSettings:                   sanitizeLaserDmxSettingsForPersistence(s.laserDmxSettings),
-    laserDmxWorkspaceMode:              coerceLaserDmxWorkspaceMode(s.laserDmxWorkspaceMode),
-    laserDmxBeamMatrixAuthoringMode:    coerceLaserDmxBeamMatrixAuthoringMode(s.laserDmxBeamMatrixAuthoringMode),
-    laserDmxBeamMatrix:                 sanitizeLaserDmxBeamMatrixForPersistence(s.laserDmxBeamMatrix),
-    laserDmxShowDirector:               normalizeLaserDmxShowDirectorState(s.laserDmxShowDirector),
-    laserDmxShowDirectorPerformance:    normalizeLaserDmxShowDirectorPerformanceState(s.laserDmxShowDirectorPerformance),
-    laserDmxShowManagerShows:           normalizeLaserDmxShowManagerShows(s.laserDmxShowManagerShows),
-    laserDmxShowManagerActiveShowId:    normalizeLaserDmxShowManagerActiveShowId(
-      s.laserDmxShowManagerActiveShowId,
-      s.laserDmxShowManagerShows,
-    ),
-    activeLaserDmxBeamMatrixPresetId:   s.activeLaserDmxBeamMatrixPresetId,
-    laserDmxBeamMatrixPresetDirty:      s.laserDmxBeamMatrixPresetDirty,
     reactIntensity:       s.reactIntensity,
     reactMotion:          s.reactMotion,
     reactGlow:            s.reactGlow,
@@ -5075,19 +3551,13 @@ export const REACT_PROJECT_STATE_KEYS = [
   'suppressedAutoSectionsByTrackId',
   'presetAutomationCuesByTrackId',
   'pixGridActionCuesByTrackId',
-  'laserDmxSettings',
-  'laserDmxBeamMatrix',
-  'laserDmxShowDirector',
-  'laserDmxShowDirectorPerformance',
-  'laserDmxShowManagerShows',
-  'laserDmxShowManagerActiveShowId',
 ] as const satisfies readonly (keyof ReactPersistedState)[]
 
 export function mergeReactStoreState(
   persistedState: unknown,
   currentState: ReactStoreState,
 ): ReactStoreState {
-  const rawPersisted = isRecord(persistedState) ? persistedState : {}
+  const rawPersisted = sanitizeRetiredLaserDmxState(persistedState)
   const importedLegacySelection = normalizeCinema2LegacySelectionMigration(
     rawPersisted.activeReactEngineId,
     rawPersisted.activeReactPresetId,
@@ -5113,9 +3583,9 @@ export function mergeReactStoreState(
       .map(preset => preset.id),
   )
   const mergedPerformancePads = migrateLegacyPerformancePadsToCinema2(
-    clearLaserDmxPadAssignments(normalizeLockedLaserDmxPadAssignments(repairRetiredReactPresetPadAssignments(
+    repairRetiredReactPresetPadAssignments(
       mergeCollectionsById(currentState.performancePads, persisted.performancePads),
-    )), reactPresets),
+    ),
     resolveCinema2SourceForLegacyComposition,
   )
   const mergedPresetAutomationCues = migrateLegacyPresetAutomationCuesToCinema2(
@@ -5190,43 +3660,12 @@ export function mergeReactStoreState(
       persisted.canvasPresetOverride ?? currentState.canvasPresetOverride,
       normalizeCanvasPresetId(persisted.selectedCanvasPresetId ?? currentState.selectedCanvasPresetId),
     ),
-    laserDmxSettings: (() => {
-      const legacyRig = normalizeLaserDmxSettings(persisted.laserDmxSettings ?? currentState.laserDmxSettings)
-      const matrix = normalizeLaserDmxBeamMatrixSettings(persisted.laserDmxBeamMatrix ?? currentState.laserDmxBeamMatrix)
-      return normalizeLaserDmxSettings({
-        ...legacyRig,
-        productionCues: migrateLegacyBeamMatrixCues(matrix.cues ?? [], legacyRig.productionCues ?? []),
-      })
-    })(),
-    laserDmxWorkspaceMode: coerceLaserDmxWorkspaceMode(persisted.laserDmxWorkspaceMode ?? currentState.laserDmxWorkspaceMode),
-    laserDmxBeamMatrixAuthoringMode: coerceLaserDmxBeamMatrixAuthoringMode(
-      persisted.laserDmxBeamMatrixAuthoringMode ?? currentState.laserDmxBeamMatrixAuthoringMode,
-    ),
-    laserDmxBeamMatrix: normalizeLaserDmxBeamMatrixSettings(
-      persisted.laserDmxBeamMatrix ?? currentState.laserDmxBeamMatrix,
-    ),
-    laserDmxShowDirector: normalizeLaserDmxShowDirectorState(
-      persisted.laserDmxShowDirector ?? currentState.laserDmxShowDirector,
-    ),
-    laserDmxShowDirectorPerformance: normalizeLaserDmxShowDirectorPerformanceState(
-      persisted.laserDmxShowDirectorPerformance ?? currentState.laserDmxShowDirectorPerformance,
-    ),
-    laserDmxShowManagerShows: normalizeLaserDmxShowManagerShows(
-      persisted.laserDmxShowManagerShows ?? currentState.laserDmxShowManagerShows,
-    ),
-    laserDmxShowManagerActiveShowId: null,
   } as ReactStoreState
   const repairedSelection = repairReactEnginePresetSelection(
     merged.activeReactPresetId,
     merged.activeReactEngineId,
     reactPresets,
   )
-  const dirty = merged.activeLaserDmxBeamMatrixPresetId
-    ? isLaserDmxBeamMatrixPresetDirty(
-        merged.laserDmxBeamMatrix,
-        merged.activeLaserDmxBeamMatrixPresetId,
-      )
-    : merged.laserDmxBeamMatrixPresetDirty
   const activePixGridPreset = repairedSelection.activeReactEngineId === 'pixGrid'
     ? reactPresets.find(preset => preset.id === repairedSelection.activeReactPresetId && preset.engine === 'pixGrid') ?? null
     : null
@@ -5273,17 +3712,11 @@ export function mergeReactStoreState(
     pixGridState,
     showManagerShows: mergeLegacyShowManagerRecords(persisted.showManagerShows, [
       ...merged.canvasShowManagerShows.map(show => ({ id: show.id, name: show.name, engineId: 'canvas' as const })),
-      ...merged.laserDmxShowManagerShows.map(show => ({ id: show.id, name: show.name, engineId: 'laserDmx' as const })),
     ]),
     canvasShowManagerActiveShowId: normalizeCanvasShowManagerActiveShowId(
       persisted.canvasShowManagerActiveShowId,
       merged.canvasShowManagerShows,
     ),
-    laserDmxShowManagerActiveShowId: normalizeLaserDmxShowManagerActiveShowId(
-      persisted.laserDmxShowManagerActiveShowId,
-      merged.laserDmxShowManagerShows,
-    ),
-    laserDmxBeamMatrixPresetDirty: dirty,
     canvasEngineSettings: createCanvasEngineSettingsForPersistence(merged.canvasEngineSettings),
     canvasOrchestrationSettings,
     cinema2Workspace: reconcileCinema2PoolReferences(merged.cinema2Workspace, canvasOrchestrationSettings.mediaPools),
@@ -5304,15 +3737,6 @@ export function mergeReactStoreState(
     canvasShowManagerUndoStack: [],
     canvasShowManagerRedoStack: [],
     canvasShowManagerHistoryTransaction: null,
-    laserDmxShowDirectorUndoStack: [],
-    laserDmxShowDirectorRedoStack: [],
-    laserDmxShowDirectorHistoryTransaction: null,
-    laserDmxShowManagerEditingShowId: null,
-    laserDmxShowManagerEditingSectionId: null,
-    laserDmxShowManagerPlaybackSectionId: null,
-    showManagerUndoStack: [],
-    showManagerRedoStack: [],
-    laserDmxShowManagerHistoryTransaction: null,
     pixGridUndoStack: [],
     pixGridRedoStack: [],
     pixGridHistoryTransaction: null,
@@ -5370,7 +3794,7 @@ function setShowManagerCloudMigrationState(
 }
 
 function buildShowManagerCloudBundleFromState(
-  state: Pick<ReactStoreState, 'showManagerShows' | 'canvasShowManagerShows' | 'laserDmxShowManagerShows'>,
+  state: Pick<ReactStoreState, 'showManagerShows' | 'canvasShowManagerShows'>,
   showId: string,
 ): Omit<ShowManagerCloudBundle, 'revision'> | null {
   const show = state.showManagerShows.find(candidate => candidate.id === showId) ?? null
@@ -5378,15 +3802,10 @@ function buildShowManagerCloudBundleFromState(
   const canvas = show.engineIds.includes('canvas')
     ? state.canvasShowManagerShows.find(candidate => candidate.id === showId) ?? null
     : null
-  const laserDmx = show.engineIds.includes('laserDmx')
-    ? state.laserDmxShowManagerShows.find(candidate => candidate.id === showId) ?? null
-    : null
   if (show.engineIds.includes('canvas') && !canvas) return null
-  if (show.engineIds.includes('laserDmx') && !laserDmx) return null
   return {
     show,
     canvas: canvas ? { ...canvas, id: show.id, name: show.name } : null,
-    laserDmx: laserDmx ? { ...laserDmx, id: show.id, name: show.name } : null,
   }
 }
 
@@ -5399,15 +3818,6 @@ function normalizeShowManagerCloudBundleForStore(bundle: ShowManagerCloudBundle)
           ...(trackSections.length > 0
             ? syncCanvasShowManagerSectionsToTrackMap(bundle.canvas, trackSections)
             : bundle.canvas),
-          id: bundle.show.id,
-          name: bundle.show.name,
-        }
-      : null,
-    laserDmx: bundle.laserDmx
-      ? {
-          ...(trackSections.length > 0
-            ? syncLaserDmxShowManagerSectionsToTrackMap(bundle.laserDmx, trackSections)
-            : bundle.laserDmx),
           id: bundle.show.id,
           name: bundle.show.name,
         }
@@ -5553,14 +3963,6 @@ export const useReactStore = create<ReactStoreState>()(
       selectedSectionId: null,
       selectedSectionByTrackId: {},
       suppressedAutoSectionsByTrackId: {},
-      laserDmxShowManagerShows: [],
-      laserDmxShowManagerActiveShowId: null,
-      laserDmxShowManagerEditingShowId: null,
-      laserDmxShowManagerEditingSectionId: null,
-      laserDmxShowManagerPlaybackSectionId: null,
-      showManagerUndoStack: [],
-      showManagerRedoStack: [],
-      laserDmxShowManagerHistoryTransaction: null,
       presetAutomationCuesByTrackId: {},
       pixGridActionCuesByTrackId: {},
       performancePads: migrateLegacyPerformancePadsToCinema2(DEFAULT_PERFORMANCE_PADS),
@@ -5577,18 +3979,6 @@ export const useReactStore = create<ReactStoreState>()(
       performanceActionEvents:        [],
       performanceActionSeq:           0,
       performanceActionToggleStates:  {},
-      laserDmxSettings:               ensureProductionLookCompatibility(createDefaultLaserDmxSettings()),
-      selectedLaserDmxProductionCueId: null,
-      laserDmxWorkspaceMode:  'beamMatrix',
-      laserDmxBeamMatrixAuthoringMode: DEFAULT_LASER_DMX_BEAM_MATRIX_AUTHORING_MODE,
-      laserDmxBeamMatrix:     createDefaultLaserDmxBeamMatrixSettings(),
-      laserDmxShowDirector:   createDefaultLaserDmxShowDirectorState(),
-      laserDmxShowDirectorPerformance: createDefaultLaserDmxShowDirectorPerformanceState(),
-      laserDmxShowDirectorUndoStack: [],
-      laserDmxShowDirectorRedoStack: [],
-      laserDmxShowDirectorHistoryTransaction: null,
-      activeLaserDmxBeamMatrixPresetId: null,
-      laserDmxBeamMatrixPresetDirty:    false,
       reactIntensity:       0.7,
       reactMotion:          0.5,
       reactGlow:            0.65,
@@ -7422,7 +5812,6 @@ export const useReactStore = create<ReactStoreState>()(
         const initialLibraryFingerprint = JSON.stringify({
           shows: state.showManagerShows,
           canvas: state.canvasShowManagerShows,
-          laserDmx: state.laserDmxShowManagerShows,
         })
         const listed = await listShowManagerCloudBundles()
         if (!listed.ok) {
@@ -7476,7 +5865,6 @@ export const useReactStore = create<ReactStoreState>()(
         const currentLibraryFingerprint = JSON.stringify({
           shows: currentBeforeApply.showManagerShows,
           canvas: currentBeforeApply.canvasShowManagerShows,
-          laserDmx: currentBeforeApply.laserDmxShowManagerShows,
         })
         if (currentLibraryFingerprint !== initialLibraryFingerprint) return false
 
@@ -7487,12 +5875,8 @@ export const useReactStore = create<ReactStoreState>()(
         const patch: Partial<ReactStoreState> = {
           showManagerShows: bundles.map(bundle => bundle.show),
           canvasShowManagerShows: bundles.flatMap(bundle => bundle.canvas ? [bundle.canvas] : []),
-          laserDmxShowManagerShows: bundles.flatMap(bundle => bundle.laserDmx ? [bundle.laserDmx] : []),
           canvasShowManagerActiveShowId: currentBeforeApply.canvasShowManagerActiveShowId && cloudShowIds.has(currentBeforeApply.canvasShowManagerActiveShowId)
             ? currentBeforeApply.canvasShowManagerActiveShowId
-            : null,
-          laserDmxShowManagerActiveShowId: currentBeforeApply.laserDmxShowManagerActiveShowId && cloudShowIds.has(currentBeforeApply.laserDmxShowManagerActiveShowId)
-            ? currentBeforeApply.laserDmxShowManagerActiveShowId
             : null,
           showManagerEditingShowId: null,
           canvasShowManagerEditingShowId: null,
@@ -7501,12 +5885,6 @@ export const useReactStore = create<ReactStoreState>()(
           canvasShowManagerUndoStack: [],
           canvasShowManagerRedoStack: [],
           canvasShowManagerHistoryTransaction: null,
-          laserDmxShowManagerEditingShowId: null,
-          laserDmxShowManagerEditingSectionId: null,
-          laserDmxShowManagerPlaybackSectionId: null,
-          showManagerUndoStack: [],
-          showManagerRedoStack: [],
-          laserDmxShowManagerHistoryTransaction: null,
         }
         set(patch)
         await persistShowManagerLocalCache(
@@ -7528,7 +5906,6 @@ export const useReactStore = create<ReactStoreState>()(
           // Engine mirrors are supporting authoring containers, not Show/section ownership.
           // Seed both silently so browsing an engine never has to create a second "Show".
           const canvasShow: CanvasShowManagerShow = { ...createCanvasShowManagerShow(show.name, show.id), sections: [] }
-          const laserShow: LaserDmxShowManagerShow = { ...createLaserDmxShowManagerShow(show.name, show.id), sections: [] }
           const patch: Partial<ReactStoreState> = {
             showManagerShows: [...state.showManagerShows, show],
             showManagerEditingShowId: show.id,
@@ -7539,13 +5916,6 @@ export const useReactStore = create<ReactStoreState>()(
             canvasShowManagerUndoStack: [],
             canvasShowManagerRedoStack: [],
             canvasShowManagerHistoryTransaction: null,
-            laserDmxShowManagerShows: [...state.laserDmxShowManagerShows, laserShow],
-            laserDmxShowManagerEditingShowId: show.id,
-            laserDmxShowManagerEditingSectionId: laserShow.sections[0]?.id ?? null,
-            laserDmxShowManagerPlaybackSectionId: null,
-            showManagerUndoStack: [],
-            showManagerRedoStack: [],
-            laserDmxShowManagerHistoryTransaction: null,
           }
           const candidate = { ...state, ...patch } as ReactStoreState
           const bundle = buildShowManagerCloudBundleFromState(candidate, show.id)
@@ -7584,22 +5954,14 @@ export const useReactStore = create<ReactStoreState>()(
           const duplicate = duplicateShowManagerShowRecord(source, input)
           if (!duplicate) return null
           const sourceCanvas = state.canvasShowManagerShows.find(show => show.id === sourceShowId) ?? null
-          const sourceLaser = state.laserDmxShowManagerShows.find(show => show.id === sourceShowId) ?? null
           if (source.engineIds.includes('canvas') && !sourceCanvas) return null
-          if (source.engineIds.includes('laserDmx') && !sourceLaser) return null
 
           const rawCanvasCopy = sourceCanvas
             ? duplicateCanvasShowManagerShow(sourceCanvas, duplicate.id, duplicate.name)
             : null
-          const rawLaserCopy = sourceLaser
-            ? duplicateLaserDmxShowManagerShow(sourceLaser, duplicate.id, duplicate.name)
-            : null
           const canvasCopy = rawCanvasCopy && duplicate.trackMap
             ? syncCanvasShowManagerSectionsToTrackMap(rawCanvasCopy, duplicate.trackMap.sections)
             : rawCanvasCopy
-          const laserCopy = rawLaserCopy && duplicate.trackMap
-            ? syncLaserDmxShowManagerSectionsToTrackMap(rawLaserCopy, duplicate.trackMap.sections)
-            : rawLaserCopy
           const primaryEngineId = duplicate.engineIds[0] ?? null
           const patch: Partial<ReactStoreState> = {
             showManagerShows: [...state.showManagerShows, duplicate],
@@ -7610,14 +5972,7 @@ export const useReactStore = create<ReactStoreState>()(
             canvasShowManagerUndoStack: [],
             canvasShowManagerRedoStack: [],
             canvasShowManagerHistoryTransaction: null,
-            laserDmxShowManagerEditingShowId: primaryEngineId === 'laserDmx' && laserCopy ? duplicate.id : null,
-            laserDmxShowManagerEditingSectionId: primaryEngineId === 'laserDmx' ? laserCopy?.sections[0]?.id ?? null : null,
-            laserDmxShowManagerPlaybackSectionId: null,
-            showManagerUndoStack: [],
-            showManagerRedoStack: [],
-            laserDmxShowManagerHistoryTransaction: null,
             ...(canvasCopy ? { canvasShowManagerShows: [...state.canvasShowManagerShows, canvasCopy] } : {}),
-            ...(laserCopy ? { laserDmxShowManagerShows: [...state.laserDmxShowManagerShows, laserCopy] } : {}),
           }
           const candidate = { ...state, ...patch } as ReactStoreState
           const bundle = buildShowManagerCloudBundleFromState(candidate, duplicate.id)
@@ -7657,13 +6012,10 @@ export const useReactStore = create<ReactStoreState>()(
 
           const deletingOpenShow = state.showManagerEditingShowId === showId
           const deletingCanvasEditingShow = state.canvasShowManagerEditingShowId === showId
-          const deletingLaserEditingShow = state.laserDmxShowManagerEditingShowId === showId
           const patch: Partial<ReactStoreState> = {
             showManagerShows: state.showManagerShows.filter(show => show.id !== showId),
             canvasShowManagerShows: state.canvasShowManagerShows.filter(show => show.id !== showId),
-            laserDmxShowManagerShows: state.laserDmxShowManagerShows.filter(show => show.id !== showId),
             canvasShowManagerActiveShowId: state.canvasShowManagerActiveShowId === showId ? null : state.canvasShowManagerActiveShowId,
-            laserDmxShowManagerActiveShowId: state.laserDmxShowManagerActiveShowId === showId ? null : state.laserDmxShowManagerActiveShowId,
             ...(deletingOpenShow ? { showManagerEditingShowId: null } : {}),
             ...(deletingOpenShow || deletingCanvasEditingShow ? {
               canvasShowManagerEditingShowId: null,
@@ -7672,14 +6024,6 @@ export const useReactStore = create<ReactStoreState>()(
               canvasShowManagerUndoStack: [],
               canvasShowManagerRedoStack: [],
               canvasShowManagerHistoryTransaction: null,
-            } : {}),
-            ...(deletingOpenShow || deletingLaserEditingShow ? {
-              laserDmxShowManagerEditingShowId: null,
-              laserDmxShowManagerEditingSectionId: null,
-              laserDmxShowManagerPlaybackSectionId: null,
-              showManagerUndoStack: [],
-              showManagerRedoStack: [],
-              laserDmxShowManagerHistoryTransaction: null,
             } : {}),
           }
           const candidate = { ...state, ...patch } as ReactStoreState
@@ -7722,7 +6066,6 @@ export const useReactStore = create<ReactStoreState>()(
           }
 
           let canvasShows = s.canvasShowManagerShows
-          let laserShows = s.laserDmxShowManagerShows
           if (currentSection.engineId === 'canvas') {
             canvasShows = canvasShows.map(show => {
               if (show.id !== showId) return show
@@ -7735,21 +6078,11 @@ export const useReactStore = create<ReactStoreState>()(
                 )),
               }
             })
-          } else if (currentSection.engineId === 'laserDmx') {
-            laserShows = laserShows.map(show => show.id === showId
-              ? updateLaserDmxShowManagerSection(show, sectionId, {
-                  fixtures: [],
-                  settings: { ...DEFAULT_LASER_DMX_SHOW_MANAGER_WORKSPACE_SETTINGS },
-                })
-              : show)
           }
 
           const nextTrackMap = setShowManagerTrackMapSectionEngine(sharedShow.trackMap, sectionId, engineId)
           canvasShows = canvasShows.map(show => show.id === showId
             ? syncCanvasShowManagerSectionsToTrackMap(show, nextTrackMap.sections)
-            : show)
-          laserShows = laserShows.map(show => show.id === showId
-            ? syncLaserDmxShowManagerSectionsToTrackMap(show, nextTrackMap.sections)
             : show)
           const nextSharedShow: ShowManagerShowRecord = {
             ...sharedShow,
@@ -7760,7 +6093,6 @@ export const useReactStore = create<ReactStoreState>()(
           return buildSharedShowManagerTrackMapHistoryPatch(s, {
             showManagerShows: s.showManagerShows.map(show => show.id === showId ? nextSharedShow : show),
             canvasShowManagerShows: canvasShows,
-            laserDmxShowManagerShows: laserShows,
             canvasShowManagerEditingElementId: currentSection.engineId === 'canvas' ? null : s.canvasShowManagerEditingElementId,
           })
         })
@@ -7775,12 +6107,6 @@ export const useReactStore = create<ReactStoreState>()(
         canvasShowManagerUndoStack: [],
         canvasShowManagerRedoStack: [],
         canvasShowManagerHistoryTransaction: null,
-        laserDmxShowManagerEditingShowId: null,
-        laserDmxShowManagerEditingSectionId: null,
-        laserDmxShowManagerPlaybackSectionId: null,
-        showManagerUndoStack: [],
-        showManagerRedoStack: [],
-        laserDmxShowManagerHistoryTransaction: null,
       }),
 
       reconcileShowManagerTrackMapFromAnalysis: (input) =>
@@ -7800,7 +6126,6 @@ export const useReactStore = create<ReactStoreState>()(
           const nextSerialized = JSON.stringify(nextTrackMap)
           const mirrorPatch = buildShowManagerTrackMapMirrorPatch(s, show.id, nextTrackMap)
           const mirrorsChanged = JSON.stringify(mirrorPatch.canvasShowManagerShows) !== JSON.stringify(s.canvasShowManagerShows)
-            || JSON.stringify(mirrorPatch.laserDmxShowManagerShows) !== JSON.stringify(s.laserDmxShowManagerShows)
           if (currentSerialized === nextSerialized && !mirrorsChanged) return {}
           return {
             showManagerShows: s.showManagerShows.map(candidate => candidate.id === show.id
@@ -8089,7 +6414,7 @@ export const useReactStore = create<ReactStoreState>()(
           if (!previous) return {}
           const current = captureCanvasShowManagerHistorySnapshot(s)
           return {
-            ...restoreCanvasShowManagerHistorySnapshot(s, previous),
+            ...restoreCanvasShowManagerHistorySnapshot(previous),
             canvasShowManagerUndoStack: s.canvasShowManagerUndoStack.slice(0, -1),
             canvasShowManagerRedoStack: trimCanvasShowManagerHistory([
               ...s.canvasShowManagerRedoStack,
@@ -8105,7 +6430,7 @@ export const useReactStore = create<ReactStoreState>()(
           if (!next) return {}
           const current = captureCanvasShowManagerHistorySnapshot(s)
           return {
-            ...restoreCanvasShowManagerHistorySnapshot(s, next),
+            ...restoreCanvasShowManagerHistorySnapshot(next),
             canvasShowManagerUndoStack: trimCanvasShowManagerHistory([
               ...s.canvasShowManagerUndoStack,
               current,
@@ -8140,7 +6465,7 @@ export const useReactStore = create<ReactStoreState>()(
 
       cancelCanvasShowManagerHistoryTransaction: () => set(s => s.canvasShowManagerHistoryTransaction
         ? {
-            ...restoreCanvasShowManagerHistorySnapshot(s, s.canvasShowManagerHistoryTransaction),
+            ...restoreCanvasShowManagerHistorySnapshot(s.canvasShowManagerHistoryTransaction),
             canvasShowManagerHistoryTransaction: null,
           }
         : {}),
@@ -8316,7 +6641,7 @@ export const useReactStore = create<ReactStoreState>()(
 
       selectReactPreset: (id) =>
         requestTextSceneNavigation(() => set((s) => {
-          const safePresetId = replaceLockedLaserDmxPresetId(id) ?? id
+          const safePresetId = replaceRetiredReactPresetId(id) ?? id
           const selected = s.reactPresets.find((p) => p.id === safePresetId)
           if (!selected) return {}
           if (!presetUsableOrReport(selected.engine, selected.id, selected.name)) return {}
@@ -8451,367 +6776,6 @@ export const useReactStore = create<ReactStoreState>()(
           return { manualTrackSectionsByTrackId: rest }
         }),
 
-      createLaserDmxShowManagerShow: (name = 'Untitled Show') => {
-        const show = createLaserDmxShowManagerShow(name)
-        set(s => ({
-          laserDmxShowManagerShows: [...s.laserDmxShowManagerShows, show],
-          laserDmxShowManagerEditingShowId: show.id,
-          laserDmxShowManagerEditingSectionId: show.sections[0]?.id ?? null,
-          laserDmxShowManagerPlaybackSectionId: null,
-          showManagerUndoStack: [],
-          showManagerRedoStack: [],
-          laserDmxShowManagerHistoryTransaction: null,
-        }))
-        return show.id
-      },
-
-      ensureLaserDmxShowManagerShow: () => {
-        const state = get()
-        const selected = state.laserDmxShowManagerShows.find(show => show.id === state.laserDmxShowManagerEditingShowId)
-        if (selected) return selected.id
-        const existing = state.laserDmxShowManagerShows[0]
-        if (existing) {
-          set({
-            laserDmxShowManagerEditingShowId: existing.id,
-            laserDmxShowManagerEditingSectionId: existing.sections[0]?.id ?? null,
-            laserDmxShowManagerPlaybackSectionId: null,
-          })
-          return existing.id
-        }
-        return get().createLaserDmxShowManagerShow()
-      },
-
-      selectLaserDmxShowManagerShow: (showId) =>
-        set(s => {
-          if (showId == null) {
-            return {
-              laserDmxShowManagerEditingShowId: null,
-              laserDmxShowManagerEditingSectionId: null,
-            }
-          }
-          const show = s.laserDmxShowManagerShows.find(candidate => candidate.id === showId)
-          if (!show) return {}
-          const currentSectionIsValid = show.sections.some(section => section.id === s.laserDmxShowManagerEditingSectionId)
-          return {
-            laserDmxShowManagerEditingShowId: show.id,
-            laserDmxShowManagerEditingSectionId: currentSectionIsValid
-              ? s.laserDmxShowManagerEditingSectionId
-              : show.sections[0]?.id ?? null,
-          }
-        }),
-
-      selectLaserDmxShowManagerSection: (sectionId) =>
-        set(s => {
-          const show = s.laserDmxShowManagerShows.find(candidate => candidate.id === s.laserDmxShowManagerEditingShowId)
-          if (!show) return { laserDmxShowManagerEditingSectionId: null }
-          if (sectionId == null) return { laserDmxShowManagerEditingSectionId: null }
-          return show.sections.some(section => section.id === sectionId)
-            ? { laserDmxShowManagerEditingSectionId: sectionId }
-            : { laserDmxShowManagerEditingSectionId: show.sections[0]?.id ?? null }
-        }),
-
-      updateLaserDmxShowManagerSection: (showId, sectionId, patch) => {
-        const sharedShow = get().showManagerShows.find(show => show.id === showId)
-        if (sharedShow?.linkedAudioTrackId) {
-          if (!sharedShow.trackMap) return
-          const { fixtures, ...trackPatch } = patch
-          if (Object.keys(trackPatch).length > 0) {
-            get().updateShowManagerTrackMapSection(showId, sectionId, trackPatch)
-          }
-          if (fixtures) {
-            set(s => buildShowManagerHistoryMutationPatch(s, {
-              laserDmxShowManagerShows: s.laserDmxShowManagerShows.map(show => show.id === showId
-                ? updateLaserDmxShowManagerSection(show, sectionId, { fixtures })
-                : show),
-            }))
-          }
-          return
-        }
-        set(s => buildShowManagerHistoryMutationPatch(s, {
-          laserDmxShowManagerShows: s.laserDmxShowManagerShows.map(show => show.id === showId
-            ? updateLaserDmxShowManagerSection(show, sectionId, patch)
-            : show),
-        }))
-      },
-
-      updateLaserDmxShowManagerWorkspaceSettings: (showId, patch) =>
-        set(s => buildShowManagerHistoryMutationPatch(s, {
-          laserDmxShowManagerShows: s.laserDmxShowManagerShows.map(show => show.id === showId
-            ? updateLaserDmxShowManagerWorkspaceSettings(show, patch)
-            : show),
-        })),
-
-      updateLaserDmxShowManagerSectionWorkspaceSettings: (showId, sectionId, patch) =>
-        set(s => buildShowManagerHistoryMutationPatch(s, {
-          laserDmxShowManagerShows: s.laserDmxShowManagerShows.map(show => show.id === showId
-            ? updateLaserDmxShowManagerSectionWorkspaceSettings(show, sectionId, patch)
-            : show),
-        })),
-
-      addLaserDmxShowManagerSection: (showId, seed = {}) => {
-        // Shared audio-bound section structure comes only from the Show Track Map.
-        if (get().showManagerShows.some(show => show.id === showId && show.linkedAudioTrackId)) return null
-        let sectionId: string | null = null
-        set(s => {
-          const shows = s.laserDmxShowManagerShows.map(show => {
-            if (show.id !== showId) return show
-            const result = addLaserDmxShowManagerSection(show, seed)
-            sectionId = result.sectionId
-            return result.show
-          })
-          return buildShowManagerHistoryMutationPatch(s, {
-            laserDmxShowManagerShows: shows,
-            ...(sectionId ? { laserDmxShowManagerEditingSectionId: sectionId } : {}),
-          })
-        })
-        return sectionId
-      },
-
-      removeLaserDmxShowManagerSection: (showId, sectionId) => {
-        if (get().showManagerShows.some(show => show.id === showId && show.linkedAudioTrackId)) return
-        set(s => {
-          const currentShow = s.laserDmxShowManagerShows.find(show => show.id === showId)
-          if (!currentShow || !currentShow.sections.some(section => section.id === sectionId)) return {}
-          const nextShow = removeLaserDmxShowManagerSection(currentShow, sectionId)
-          const nextSelectedSectionId = s.laserDmxShowManagerEditingShowId === showId
-            && s.laserDmxShowManagerEditingSectionId === sectionId
-            ? nextShow.sections[0]?.id ?? null
-            : s.laserDmxShowManagerEditingSectionId
-          return buildShowManagerHistoryMutationPatch(s, {
-            laserDmxShowManagerShows: s.laserDmxShowManagerShows.map(show => show.id === showId ? nextShow : show),
-            laserDmxShowManagerEditingSectionId: nextSelectedSectionId,
-          })
-        })
-      },
-
-      reorderLaserDmxShowManagerSection: (showId, sectionId, direction) => {
-        if (get().showManagerShows.some(show => show.id === showId && show.linkedAudioTrackId)) return
-        set(s => buildShowManagerHistoryMutationPatch(s, {
-          laserDmxShowManagerShows: s.laserDmxShowManagerShows.map(show => show.id === showId
-            ? reorderLaserDmxShowManagerSection(show, sectionId, direction)
-            : show),
-        }))
-      },
-
-      addLaserDmxShowManagerFixture: (showId, sectionId, kind, initial = {}) => {
-        get().ensureShowManagerAuthoringMirrors(showId)
-        let fixtureId: string | null = null
-        set(s => {
-          const sharedShow = s.showManagerShows.find(candidate => candidate.id === showId) ?? null
-          const sharedSection = sharedShow?.trackMap?.sections.find(candidate => candidate.id === sectionId) ?? null
-          if (sharedSection?.engineId && sharedSection.engineId !== 'laserDmx') return {}
-          const shows = s.laserDmxShowManagerShows.map(show => {
-            if (show.id !== showId) return show
-            const result = addLaserDmxShowManagerFixtureToSection(show, sectionId, kind, initial)
-            fixtureId = result.fixtureId
-            return result.show
-          })
-          if (!fixtureId) return {}
-          const nextSharedShow = sharedShow
-            ? assignShowManagerSectionEngine(sharedShow, sectionId, 'laserDmx')
-            : null
-          if (sharedShow && !nextSharedShow) {
-            fixtureId = null
-            return {}
-          }
-          if (nextSharedShow && nextSharedShow !== sharedShow) {
-            return buildSharedShowManagerTrackMapHistoryPatch(s, {
-              showManagerShows: s.showManagerShows.map(show => show.id === showId ? nextSharedShow : show),
-              laserDmxShowManagerShows: shows,
-            })
-          }
-          return buildShowManagerHistoryMutationPatch(s, { laserDmxShowManagerShows: shows })
-        })
-        return fixtureId
-      },
-
-      updateLaserDmxShowManagerFixture: (showId, sectionId, fixtureId, patch) =>
-        set(s => buildShowManagerHistoryMutationPatch(s, {
-          laserDmxShowManagerShows: s.laserDmxShowManagerShows.map(show => show.id === showId
-            ? updateLaserDmxShowManagerFixtureInSection(show, sectionId, fixtureId, patch)
-            : show),
-        })),
-
-      removeLaserDmxShowManagerFixture: (showId, sectionId, fixtureId) =>
-        set(s => buildShowManagerHistoryMutationPatch(s, {
-          laserDmxShowManagerShows: s.laserDmxShowManagerShows.map(show => show.id === showId
-            ? removeLaserDmxShowManagerFixtureFromSection(show, sectionId, fixtureId)
-            : show),
-        })),
-
-      duplicateLaserDmxShowManagerFixture: (showId, sectionId, fixtureId) => {
-        let duplicatedFixtureId: string | null = null
-        set(s => {
-          const shows = s.laserDmxShowManagerShows.map(show => {
-            if (show.id !== showId) return show
-            const result = duplicateLaserDmxShowManagerFixtureInSection(show, sectionId, fixtureId)
-            duplicatedFixtureId = result.fixtureId
-            return result.show
-          })
-          return buildShowManagerHistoryMutationPatch(s, { laserDmxShowManagerShows: shows })
-        })
-        return duplicatedFixtureId
-      },
-
-      mirrorLaserDmxShowManagerFixture: (showId, sectionId, fixtureId, axis) =>
-        set(s => buildShowManagerHistoryMutationPatch(s, {
-          laserDmxShowManagerShows: s.laserDmxShowManagerShows.map(show => show.id === showId
-            ? mirrorLaserDmxShowManagerFixtureInSection(show, sectionId, fixtureId, axis)
-            : show),
-        })),
-
-      copyLaserDmxShowManagerFixturesFromSection: (showId, sourceSectionId, destinationSectionId) => {
-        get().ensureShowManagerAuthoringMirrors(showId)
-        let copiedFixtureIds: string[] = []
-        set(s => {
-          const sharedShow = s.showManagerShows.find(candidate => candidate.id === showId) ?? null
-          const sharedSection = sharedShow?.trackMap?.sections.find(candidate => candidate.id === destinationSectionId) ?? null
-          if (sharedSection?.engineId && sharedSection.engineId !== 'laserDmx') return {}
-          const shows = s.laserDmxShowManagerShows.map(show => {
-            if (show.id !== showId) return show
-            const result = copyLaserDmxShowManagerFixturesBetweenSections(show, sourceSectionId, destinationSectionId)
-            copiedFixtureIds = result.fixtureIds
-            return result.show
-          })
-          if (copiedFixtureIds.length === 0) return {}
-          const nextSharedShow = sharedShow
-            ? assignShowManagerSectionEngine(sharedShow, destinationSectionId, 'laserDmx')
-            : null
-          if (sharedShow && !nextSharedShow) {
-            copiedFixtureIds = []
-            return {}
-          }
-          if (nextSharedShow && nextSharedShow !== sharedShow) {
-            return buildSharedShowManagerTrackMapHistoryPatch(s, {
-              showManagerShows: s.showManagerShows.map(show => show.id === showId ? nextSharedShow : show),
-              laserDmxShowManagerShows: shows,
-            })
-          }
-          return buildShowManagerHistoryMutationPatch(s, { laserDmxShowManagerShows: shows })
-        })
-        return copiedFixtureIds
-      },
-
-      updateLaserDmxShowManagerSectionBoundary: (showId, sectionId, edge, newTime, neighborId, neighborTime) => {
-        const sharedShow = get().showManagerShows.find(show => show.id === showId)
-        if (sharedShow?.linkedAudioTrackId) {
-          if (!sharedShow.trackMap) return
-          get().updateShowManagerTrackMapBoundary(showId, sectionId, edge, newTime, neighborId, neighborTime)
-          return
-        }
-        set(s => {
-          const shows = s.laserDmxShowManagerShows.map(show => {
-            if (show.id !== showId) return show
-            let next = updateLaserDmxShowManagerSection(show, sectionId, {
-              [edge === 'start' ? 'startSec' : 'endSec']: newTime,
-            })
-            if (neighborId && neighborTime != null) {
-              next = updateLaserDmxShowManagerSection(next, neighborId, {
-                [edge === 'start' ? 'endSec' : 'startSec']: neighborTime,
-              })
-            }
-            return next
-          })
-          return buildShowManagerHistoryMutationPatch(s, { laserDmxShowManagerShows: shows })
-        })
-      },
-
-      undoLaserDmxShowManagerEdit: () =>
-        set(s => {
-          const previous = s.showManagerUndoStack[s.showManagerUndoStack.length - 1]
-          if (!previous) return {}
-          const current = captureShowManagerHistorySnapshot(s)
-          return {
-            ...restoreShowManagerHistorySnapshot(s, previous),
-            showManagerUndoStack: s.showManagerUndoStack.slice(0, -1),
-            showManagerRedoStack: trimShowManagerHistory([...s.showManagerRedoStack, current]),
-            laserDmxShowManagerHistoryTransaction: null,
-          }
-        }),
-
-      redoLaserDmxShowManagerEdit: () =>
-        set(s => {
-          const next = s.showManagerRedoStack[s.showManagerRedoStack.length - 1]
-          if (!next) return {}
-          const current = captureShowManagerHistorySnapshot(s)
-          return {
-            ...restoreShowManagerHistorySnapshot(s, next),
-            showManagerUndoStack: trimShowManagerHistory([...s.showManagerUndoStack, current]),
-            showManagerRedoStack: s.showManagerRedoStack.slice(0, -1),
-            laserDmxShowManagerHistoryTransaction: null,
-          }
-        }),
-
-      clearShowManagerHistory: () => set({
-        showManagerUndoStack: [],
-        showManagerRedoStack: [],
-        laserDmxShowManagerHistoryTransaction: null,
-      }),
-
-      beginLaserDmxShowManagerHistoryTransaction: () => set(s => s.laserDmxShowManagerHistoryTransaction
-        ? {}
-        : { laserDmxShowManagerHistoryTransaction: captureShowManagerHistorySnapshot(s) }),
-
-      commitLaserDmxShowManagerHistoryTransaction: () => set(s => {
-        const base = s.laserDmxShowManagerHistoryTransaction
-        if (!base) return {}
-        const current = captureShowManagerHistorySnapshot(s)
-        if (showManagerHistorySnapshotsEqual(base, current)) {
-          return { laserDmxShowManagerHistoryTransaction: null }
-        }
-        return {
-          showManagerUndoStack: trimShowManagerHistory([...s.showManagerUndoStack, base]),
-          showManagerRedoStack: [],
-          laserDmxShowManagerHistoryTransaction: null,
-        }
-      }),
-
-      cancelLaserDmxShowManagerHistoryTransaction: () => set(s => s.laserDmxShowManagerHistoryTransaction
-        ? {
-            ...restoreShowManagerHistorySnapshot(s, s.laserDmxShowManagerHistoryTransaction),
-            laserDmxShowManagerPlaybackSectionId: s.laserDmxShowManagerPlaybackSectionId,
-            laserDmxShowManagerHistoryTransaction: null,
-          }
-        : {}),
-
-      saveLaserDmxShowManagerShow: async (showId, options = {}) => {
-        const stateAtSave = get()
-        if (!stateAtSave.laserDmxShowManagerShows.some(show => show.id === showId)) return false
-
-        if (!options.makeActive) {
-          return persistShowManagerAuthoredBundle(
-            stateAtSave,
-            showId,
-            'The LaserDMX Show was saved to Supabase, but its local recovery cache could not be updated.',
-          )
-        }
-
-        const activationPatch = buildLaserDmxShowManagerActivationPatch(stateAtSave)
-        if (!activationPatch || activationPatch.activeReactEngineId !== 'laserDmx') return false
-        const persistedCandidate: ReactStoreState = {
-          ...stateAtSave,
-          ...activationPatch,
-          laserDmxShowManagerActiveShowId: showId,
-        }
-        if (!(await persistShowManagerAuthoredBundle(
-          persistedCandidate,
-          showId,
-          'The LaserDMX Show was saved to Supabase, but its local recovery cache could not be updated.',
-        ))) return false
-
-        // The persisted activation must describe the same canonical Show snapshot
-        // that is about to become live. If authoring changed while Supabase was
-        // pending, leave live state untouched; the newer draft remains local.
-        const current = get()
-        if (!current.laserDmxShowManagerShows.some(show => show.id === showId)) return false
-        if (!laserDmxShowManagerShowsEqual(
-          stateAtSave.laserDmxShowManagerShows,
-          current.laserDmxShowManagerShows,
-        )) return false
-
-        set({ ...activationPatch, laserDmxShowManagerActiveShowId: showId })
-        return true
-      },
 
       commitAutomaticSectionOverride: (trackId, originalSection, patch) =>
         set((s) => {
@@ -8891,7 +6855,7 @@ export const useReactStore = create<ReactStoreState>()(
               : {}
           }
           if (!pad?.presetId) return { activePadId: id }
-          const safePresetId = replaceLockedLaserDmxPresetId(pad.presetId) ?? pad.presetId
+          const safePresetId = replaceRetiredReactPresetId(pad.presetId) ?? pad.presetId
           const preset = s.reactPresets.find((p) => p.id === safePresetId && isSelectableReactEngineId(p.engine))
           if (!preset) return { activePadId: id, performancePadTransition: null }
           const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now()
@@ -8928,7 +6892,7 @@ export const useReactStore = create<ReactStoreState>()(
               : { ...safePatch, presetId: null, destination: null, label: 'Empty', color: '#3a4650' }
           } else if ('presetId' in patch) {
             const requestedPresetId = patch.presetId
-              ? replaceLockedLaserDmxPresetId(patch.presetId) ?? patch.presetId
+              ? replaceRetiredReactPresetId(patch.presetId) ?? patch.presetId
               : null
             const legacyDestination = requestedPresetId
               ? resolveCinema2LegacyDestination('cinematicPortal', requestedPresetId)
@@ -9241,1593 +7205,6 @@ export const useReactStore = create<ReactStoreState>()(
 
       clearPerformanceActions: () => set(clearPerformanceActionPatch()),
 
-      // ── LaserDMX actions ────────────────────────────────────────────────────
-
-      setLaserDmxSettings: (partial) =>
-        set(s => ({ laserDmxSettings: normalizeLaserDmxSettings({ ...s.laserDmxSettings, ...partial }) })),
-
-      resetLaserDmxSettings: () =>
-        set({
-          laserDmxSettings: ensureProductionLookCompatibility(createDefaultLaserDmxSettings()),
-          selectedLaserDmxProductionCueId: null,
-        }),
-
-      selectLaserFixture: (fixtureId) =>
-        set(s => ({ laserDmxSettings: { ...s.laserDmxSettings, selectedFixtureId: fixtureId } })),
-
-      addLaserFixture: (profileId) =>
-        set(s => {
-          const fixture = makeNewLaserFixture(s.laserDmxSettings.fixtures, profileId)
-          return {
-            laserDmxSettings: {
-              ...s.laserDmxSettings,
-              fixtures:          [...s.laserDmxSettings.fixtures, fixture],
-              selectedFixtureId: fixture.id,
-            },
-          }
-        }),
-
-      duplicateLaserFixture: (fixtureId) =>
-        set(s => {
-          const src = s.laserDmxSettings.fixtures.find(f => f.id === fixtureId)
-          if (!src) return {}
-          const maxAddr = s.laserDmxSettings.fixtures.reduce((m, f) => Math.max(m, f.dmx.startAddress), 0)
-          const nextAddr = Math.min(497, maxAddr + 16)
-          const copy: LaserDmxFixture = {
-            ...src,
-            id:   crypto.randomUUID(),
-            name: `${src.name} Copy`,
-            dmx:  { ...src.dmx, startAddress: nextAddr },
-            ...(src.movingHead ? { movingHead: { ...src.movingHead } } : {}),
-            ...(src.colorPolicy ? { colorPolicy: { ...src.colorPolicy } } : {}),
-            ...(src.flashPattern ? {
-              flashPattern: {
-                ...src.flashPattern,
-                envelope: { ...src.flashPattern.envelope },
-                repeat: { ...src.flashPattern.repeat },
-              },
-            } : {}),
-            ...(src.wash ? { wash: { ...src.wash } } : {}),
-            ...(src.atmospheric ? { atmospheric: { ...src.atmospheric } } : {}),
-            ...(src.ledBar ? {
-              ledBar: {
-                ...src.ledBar,
-                secondaryColor: { ...src.ledBar.secondaryColor },
-                chase: { ...src.ledBar.chase },
-              },
-            } : {}),
-            ...(src.stageTransform ? {
-              stageTransform: {
-                position: { ...src.stageTransform.position },
-                orientation: { ...src.stageTransform.orientation },
-              },
-            } : {}),
-            modulationRoutes: src.modulationRoutes.map(r => ({ ...r, id: crypto.randomUUID() })),
-          }
-          return {
-            laserDmxSettings: {
-              ...s.laserDmxSettings,
-              fixtures:          [...s.laserDmxSettings.fixtures, copy],
-              selectedFixtureId: copy.id,
-            },
-          }
-        }),
-
-      removeLaserFixture: (fixtureId) =>
-        set(s => {
-          const remaining = s.laserDmxSettings.fixtures.filter(f => f.id !== fixtureId)
-          const wasSelected = s.laserDmxSettings.selectedFixtureId === fixtureId
-          const nextSelected = wasSelected
-            ? (remaining[0]?.id ?? null)
-            : s.laserDmxSettings.selectedFixtureId
-          return {
-            laserDmxSettings: {
-              ...s.laserDmxSettings,
-              fixtures:          remaining,
-              selectedFixtureId: nextSelected,
-              productionGroups: (s.laserDmxSettings.productionGroups ?? []).map(group => ({
-                ...group,
-                fixtureIds: group.fixtureIds.filter(id => id !== fixtureId),
-              })),
-            },
-          }
-        }),
-
-      updateLaserFixture: (fixtureId, patch) =>
-        set(s => ({
-          laserDmxSettings: {
-            ...s.laserDmxSettings,
-            fixtures: s.laserDmxSettings.fixtures.map((f, index) =>
-              f.id === fixtureId ? normalizeLegacyLaserDmxFixture({ ...f, ...patch }, index) : f
-            ),
-          },
-        })),
-
-      triggerLaserAtmosphericFixture: (fixtureId) =>
-        set(s => ({
-          laserDmxSettings: {
-            ...s.laserDmxSettings,
-            fixtures: s.laserDmxSettings.fixtures.map(fixture => fixture.id === fixtureId && fixture.atmospheric?.armed
-              ? { ...fixture, atmospheric: { ...fixture.atmospheric, triggerRequestId: fixture.atmospheric.triggerRequestId + 1 } }
-              : fixture),
-          },
-        })),
-
-      triggerLaserAtmosphericGroup: (groupId) =>
-        set(s => {
-          const ids = new Set((s.laserDmxSettings.productionGroups ?? []).find(group => group.id === groupId)?.fixtureIds ?? [])
-          return {
-            laserDmxSettings: {
-              ...s.laserDmxSettings,
-              fixtures: s.laserDmxSettings.fixtures.map(fixture => ids.has(fixture.id) && fixture.fixtureKind !== 'hazer' && fixture.atmospheric?.armed
-                ? { ...fixture, atmospheric: { ...fixture.atmospheric, triggerRequestId: fixture.atmospheric.triggerRequestId + 1 } }
-                : fixture),
-            },
-          }
-        }),
-
-      clearLaserAtmosphericBursts: () =>
-        set(s => ({
-          laserDmxSettings: {
-            ...s.laserDmxSettings,
-            runtime: {
-              ...s.laserDmxSettings.runtime,
-              atmosphereClearRequestId: (s.laserDmxSettings.runtime?.atmosphereClearRequestId ?? 0) + 1,
-            },
-          },
-        })),
-
-      createLaserDmxProductionLook: (name) => {
-        const id = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID()
-          : `production-look:${Date.now()}`
-        set(s => {
-          const look = captureProductionLook(s.laserDmxSettings, {
-            id,
-            name: name?.trim() || `Look ${(s.laserDmxSettings.productionLooks?.length ?? 0) + 1}`,
-          })
-          return {
-            laserDmxSettings: normalizeLaserDmxSettings({
-              ...s.laserDmxSettings,
-              productionLooks: [...(s.laserDmxSettings.productionLooks ?? []), look],
-              activeProductionLookId: look.id,
-            }),
-          }
-        })
-        return id
-      },
-
-      duplicateLaserDmxProductionLook: (lookId) => {
-        const source = get().laserDmxSettings.productionLooks?.find(look => look.id === lookId)
-        if (!source) return null
-        const now = new Date().toISOString()
-        const id = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID()
-          : `production-look:${Date.now()}`
-        const copy: ProductionLook = {
-          ...JSON.parse(JSON.stringify(source)) as ProductionLook,
-          id,
-          name: `${source.name} Copy`,
-          source: 'authored',
-          createdAt: now,
-          updatedAt: now,
-        }
-        set(s => ({
-          laserDmxSettings: normalizeLaserDmxSettings({
-            ...s.laserDmxSettings,
-            productionLooks: [...(s.laserDmxSettings.productionLooks ?? []), copy],
-            activeProductionLookId: id,
-          }),
-        }))
-        return id
-      },
-
-      updateLaserDmxProductionLook: (lookId, patch) =>
-        set(s => ({
-          laserDmxSettings: normalizeLaserDmxSettings({
-            ...s.laserDmxSettings,
-            productionLooks: (s.laserDmxSettings.productionLooks ?? []).map(look => look.id === lookId ? {
-              ...look,
-              ...patch,
-              id: look.id,
-              updatedAt: new Date().toISOString(),
-            } : look),
-          }),
-        })),
-
-      updateLaserDmxProductionLookFromCurrent: (lookId) =>
-        set(s => {
-          const source = s.laserDmxSettings.productionLooks?.find(look => look.id === lookId)
-          if (!source) return {}
-          const replacement = captureProductionLook(s.laserDmxSettings, {
-            id: source.id,
-            name: source.name,
-            description: source.description,
-            scope: source.scope,
-            transition: source.transition,
-            omissionMode: source.omissionMode,
-            source: source.source,
-            createdAt: source.createdAt,
-          })
-          replacement.updatedAt = new Date().toISOString()
-          return {
-            laserDmxSettings: normalizeLaserDmxSettings({
-              ...s.laserDmxSettings,
-              productionLooks: (s.laserDmxSettings.productionLooks ?? []).map(look => look.id === lookId ? replacement : look),
-              activeProductionLookId: lookId,
-            }),
-          }
-        }),
-
-      reorderLaserDmxProductionLook: (lookId, direction) =>
-        set(s => {
-          const looks = [...(s.laserDmxSettings.productionLooks ?? [])]
-          const index = looks.findIndex(look => look.id === lookId)
-          const target = index + direction
-          if (index < 0 || target < 0 || target >= looks.length) return {}
-          const [look] = looks.splice(index, 1)
-          looks.splice(target, 0, look)
-          return { laserDmxSettings: { ...s.laserDmxSettings, productionLooks: looks } }
-        }),
-
-      deleteLaserDmxProductionLook: (lookId) =>
-        set(s => {
-          const looks = (s.laserDmxSettings.productionLooks ?? []).filter(look => look.id !== lookId)
-          return {
-            laserDmxSettings: normalizeLaserDmxSettings({
-              ...s.laserDmxSettings,
-              productionLooks: looks,
-              activeProductionLookId: s.laserDmxSettings.activeProductionLookId === lookId
-                ? (looks[0]?.id ?? null)
-                : s.laserDmxSettings.activeProductionLookId,
-            }),
-          }
-        }),
-
-      activateLaserDmxProductionLook: (lookId, transition) =>
-        set(s => {
-          const look = s.laserDmxSettings.productionLooks?.find(candidate => candidate.id === lookId)
-          if (!look) return {}
-          return { laserDmxSettings: beginProductionLookTransition(s.laserDmxSettings, look, transition).settings }
-        }),
-
-      setLaserDmxBlackout: (enabled) =>
-        set(s => {
-          const runtime = { ...s.laserDmxSettings.runtime }
-          delete runtime.lookTransition
-          return {
-            laserDmxSettings: normalizeLaserDmxSettings({
-              ...s.laserDmxSettings,
-              blackout: enabled,
-              runtime,
-            }),
-            laserDmxBeamMatrix: {
-              ...s.laserDmxBeamMatrix,
-              output: { ...s.laserDmxBeamMatrix.output, blackout: enabled },
-            },
-          }
-        }),
-
-      selectLaserDmxProductionCue: (cueId) => set({ selectedLaserDmxProductionCueId: cueId }),
-
-      addLaserDmxProductionCue: () => {
-        const id = crypto.randomUUID()
-        set(s => {
-          const groupId = s.laserDmxSettings.productionGroups?.[0]?.id ?? ''
-          const action: ProductionCueAction = groupId
-            ? { id: crypto.randomUUID(), type: 'gateFixtureGroup', execution: 'simultaneous', groupId, open: true }
-            : { id: crypto.randomUUID(), type: 'reveal', execution: 'simultaneous' }
-          const cue = normalizeProductionCompoundCue({
-            id,
-            label: 'New Show Cue',
-            enabled: true,
-            timing: { mode: 'musical', bar: 1, beat: 1, subdivision: 1, subdivisionIndex: 0 },
-            quantize: 'beat',
-            priority: 0,
-            retriggerPolicy: 'oncePerPass',
-            cancellationBehavior: 'restoreOnExit',
-            fixtureGroupIds: groupId ? [groupId] : [],
-            manualOnly: false,
-            actions: [action],
-            source: 'authored',
-          }, s.laserDmxSettings.productionCues?.length ?? 0)
-          return {
-            selectedLaserDmxProductionCueId: id,
-            laserDmxSettings: normalizeLaserDmxSettings({
-              ...s.laserDmxSettings,
-              productionCues: [...(s.laserDmxSettings.productionCues ?? []), cue],
-            }),
-          }
-        })
-        return id
-      },
-
-      duplicateLaserDmxProductionCue: (cueId) => {
-        const source = get().laserDmxSettings.productionCues?.find(cue => cue.id === cueId)
-        if (!source) return null
-        const id = crypto.randomUUID()
-        const copy = JSON.parse(JSON.stringify(source)) as ProductionCompoundCue
-        copy.id = id
-        copy.label = `${source.label} Copy`
-        copy.source = 'authored'
-        copy.actions = copy.actions.map(action => ({ ...action, id: crypto.randomUUID() }))
-        set(s => ({
-          selectedLaserDmxProductionCueId: id,
-          laserDmxSettings: normalizeLaserDmxSettings({
-            ...s.laserDmxSettings,
-            productionCues: [...(s.laserDmxSettings.productionCues ?? []), copy],
-          }),
-        }))
-        return id
-      },
-
-      updateLaserDmxProductionCue: (cueId, patch) => set(s => ({
-        laserDmxSettings: normalizeLaserDmxSettings({
-          ...s.laserDmxSettings,
-          productionCues: (s.laserDmxSettings.productionCues ?? []).map((cue, index) => cue.id === cueId
-            ? normalizeProductionCompoundCue({ ...cue, ...patch, id: cue.id }, index)
-            : cue),
-        }),
-      })),
-
-      reorderLaserDmxProductionCue: (cueId, direction) => set(s => {
-        const cues = [...(s.laserDmxSettings.productionCues ?? [])]
-        const index = cues.findIndex(cue => cue.id === cueId)
-        const target = index + direction
-        if (index < 0 || target < 0 || target >= cues.length) return {}
-        ;[cues[index], cues[target]] = [cues[target], cues[index]]
-        return { laserDmxSettings: { ...s.laserDmxSettings, productionCues: cues } }
-      }),
-
-      deleteLaserDmxProductionCue: (cueId) => set(s => ({
-        selectedLaserDmxProductionCueId: s.selectedLaserDmxProductionCueId === cueId ? null : s.selectedLaserDmxProductionCueId,
-        laserDmxSettings: {
-          ...s.laserDmxSettings,
-          productionCues: (s.laserDmxSettings.productionCues ?? []).filter(cue => cue.id !== cueId),
-        },
-      })),
-
-      fireLaserDmxProductionCue: (cueId) => set(s => {
-        const selected = cueId ?? s.selectedLaserDmxProductionCueId
-        if (!selected || !(s.laserDmxSettings.productionCues ?? []).some(cue => cue.id === selected)) return {}
-        const previous = s.laserDmxSettings.runtime?.showDirectorManualRequest as { sequence?: number } | undefined
-        return {
-          selectedLaserDmxProductionCueId: selected,
-          laserDmxSettings: {
-            ...s.laserDmxSettings,
-            runtime: {
-              ...s.laserDmxSettings.runtime,
-              showDirectorManualRequest: { cueId: selected, sequence: (previous?.sequence ?? 0) + 1 },
-            },
-          },
-        }
-      }),
-
-      addLaserModulationRoute: (fixtureId) =>
-        set(s => ({
-          laserDmxSettings: {
-            ...s.laserDmxSettings,
-            fixtures: s.laserDmxSettings.fixtures.map(f =>
-              f.id === fixtureId
-                ? { ...f, modulationRoutes: [...f.modulationRoutes, makeNewModulationRoute()] }
-                : f
-            ),
-          },
-        })),
-
-      updateLaserModulationRoute: (fixtureId, routeId, patch) =>
-        set(s => ({
-          laserDmxSettings: {
-            ...s.laserDmxSettings,
-            fixtures: s.laserDmxSettings.fixtures.map(f =>
-              f.id !== fixtureId ? f : {
-                ...f,
-                modulationRoutes: f.modulationRoutes.map(r =>
-                  r.id === routeId ? { ...r, ...patch } : r
-                ),
-              }
-            ),
-          },
-        })),
-
-      removeLaserModulationRoute: (fixtureId, routeId) =>
-        set(s => ({
-          laserDmxSettings: {
-            ...s.laserDmxSettings,
-            fixtures: s.laserDmxSettings.fixtures.map(f =>
-              f.id !== fixtureId ? f : {
-                ...f,
-                modulationRoutes: f.modulationRoutes.filter(r => r.id !== routeId),
-              }
-            ),
-          },
-        })),
-
-      applyLaserDmxVenueTemplate: (templateId) =>
-        set(s => ({ laserDmxSettings: applyProductionVenueTemplate(s.laserDmxSettings, templateId) })),
-
-      // ── LaserDMX workspace mode ─────────────────────────────────────────────
-
-      setLaserDmxWorkspaceMode: (mode) => set({ laserDmxWorkspaceMode: coerceLaserDmxWorkspaceMode(mode) }),
-      setLaserDmxBeamMatrixAuthoringMode: (mode) => set(s => {
-        const nextMode = coerceLaserDmxBeamMatrixAuthoringMode(mode)
-        if (nextMode === s.laserDmxBeamMatrixAuthoringMode) return {}
-        const performance = normalizeLaserDmxShowDirectorPerformanceState(s.laserDmxShowDirectorPerformance)
-        return {
-          laserDmxBeamMatrixAuthoringMode: nextMode,
-          laserDmxShowDirectorPerformance: {
-            ...performance,
-            runtimeInvalidationId: nextLaserDmxShowDirectorPerformanceInvalidationId(
-              performance.runtimeInvalidationId,
-              performance.activeProgramId,
-            ),
-          },
-        }
-      }),
-
-      // ── LaserDMX Beam Matrix ────────────────────────────────────────────────
-
-      setLaserDmxBeamMatrixSettings: (partial) =>
-        set(s => {
-          const matrix = normalizeLaserDmxBeamMatrixSettings({ ...s.laserDmxBeamMatrix, ...partial })
-          return {
-            laserDmxBeamMatrix: matrix,
-            ...(partial.cues ? {
-              laserDmxSettings: normalizeLaserDmxSettings({
-                ...s.laserDmxSettings,
-                productionCues: migrateLegacyBeamMatrixCues(matrix.cues ?? [], s.laserDmxSettings.productionCues ?? []),
-              }),
-            } : {}),
-          }
-        }),
-
-      resetLaserDmxBeamMatrix: () =>
-        set({ laserDmxBeamMatrix: createDefaultLaserDmxBeamMatrixSettings() }),
-
-      addLaserDmxMatrixBeam: (initial) => {
-        if (get().laserDmxBeamMatrix.beams.length >= LASER_DMX_MATRIX_MAX_BEAMS) {
-          notifyLaserDmxBeamLimit()
-          return
-        }
-        set(s => {
-          if (s.laserDmxBeamMatrix.beams.length >= LASER_DMX_MATRIX_MAX_BEAMS) return {}
-          const base = makeDefaultMatrixBeam(s.laserDmxBeamMatrix.beams)
-          const beam = clampMatrixBeam(initial ? { ...base, ...initial, id: crypto.randomUUID() } : base)
-          return {
-            laserDmxBeamMatrixPresetDirty: true,
-            laserDmxBeamMatrix: {
-              ...s.laserDmxBeamMatrix,
-              beams: [...s.laserDmxBeamMatrix.beams, beam],
-              selectedBeamIds: [beam.id],
-            },
-          }
-        })
-      },
-
-      duplicateLaserDmxMatrixBeam: (beamId) => {
-        if (get().laserDmxBeamMatrix.beams.length >= LASER_DMX_MATRIX_MAX_BEAMS) {
-          notifyLaserDmxBeamLimit()
-          return
-        }
-        set(s => {
-          if (s.laserDmxBeamMatrix.beams.length >= LASER_DMX_MATRIX_MAX_BEAMS) return {}
-          const src = s.laserDmxBeamMatrix.beams.find(b => b.id === beamId)
-          if (!src) return {}
-          const copy: LaserDmxMatrixBeam = {
-            ...src,
-            id:            crypto.randomUUID(),
-            name:          `${src.name} Copy`,
-            sequenceIndex: s.laserDmxBeamMatrix.beams.length,
-            modulationRoutes: src.modulationRoutes.map(r => ({ ...r, id: crypto.randomUUID() })),
-          }
-          return {
-            laserDmxBeamMatrixPresetDirty: true,
-            laserDmxBeamMatrix: {
-              ...s.laserDmxBeamMatrix,
-              beams: [...s.laserDmxBeamMatrix.beams, copy],
-              selectedBeamIds: [copy.id],
-            },
-          }
-        })
-      },
-
-      removeLaserDmxMatrixBeam: (beamId) =>
-        set(s => {
-          const remaining = s.laserDmxBeamMatrix.beams.filter(b => b.id !== beamId)
-          return {
-            laserDmxBeamMatrixPresetDirty: true,
-            laserDmxBeamMatrix: {
-              ...s.laserDmxBeamMatrix,
-              beams:           remaining,
-              selectedBeamIds: s.laserDmxBeamMatrix.selectedBeamIds.filter(id => id !== beamId),
-            },
-          }
-        }),
-
-      removeSelectedLaserDmxMatrixBeams: () =>
-        set(s => {
-          const ids = new Set(s.laserDmxBeamMatrix.selectedBeamIds)
-          return {
-            laserDmxBeamMatrixPresetDirty: true,
-            laserDmxBeamMatrix: {
-              ...s.laserDmxBeamMatrix,
-              beams:           s.laserDmxBeamMatrix.beams.filter(b => !ids.has(b.id)),
-              selectedBeamIds: [],
-            },
-          }
-        }),
-
-      updateLaserDmxMatrixBeam: (beamId, patch) =>
-        set(s => ({
-          laserDmxBeamMatrixPresetDirty: true,
-          laserDmxBeamMatrix: {
-            ...s.laserDmxBeamMatrix,
-            beams: s.laserDmxBeamMatrix.beams.map(b =>
-              b.id === beamId ? clampMatrixBeam({ ...b, ...patch }) : b
-            ),
-          },
-        })),
-
-      selectLaserDmxMatrixBeam: (beamId, additive = false) =>
-        set(s => {
-          const exists = s.laserDmxBeamMatrix.beams.some(b => b.id === beamId)
-          if (!exists) return {}
-          const next = additive
-            ? (s.laserDmxBeamMatrix.selectedBeamIds.includes(beamId)
-                ? s.laserDmxBeamMatrix.selectedBeamIds.filter(id => id !== beamId)
-                : [...s.laserDmxBeamMatrix.selectedBeamIds, beamId])
-            : [beamId]
-          return { laserDmxBeamMatrix: { ...s.laserDmxBeamMatrix, selectedBeamIds: next } }
-        }),
-
-      setSelectedLaserDmxMatrixBeams: (ids) =>
-        set(s => {
-          const valid = new Set(s.laserDmxBeamMatrix.beams.map(b => b.id))
-          return {
-            laserDmxBeamMatrix: {
-              ...s.laserDmxBeamMatrix,
-              selectedBeamIds: ids.filter(id => valid.has(id)),
-            },
-          }
-        }),
-
-      clearLaserDmxMatrixSelection: () =>
-        set(s => ({ laserDmxBeamMatrix: { ...s.laserDmxBeamMatrix, selectedBeamIds: [] } })),
-
-      addLaserDmxReactionGroup: () =>
-        set(s => {
-          const grp: LaserDmxReactionGroup = {
-            id:      crypto.randomUUID(),
-            name:    `Group ${s.laserDmxBeamMatrix.groups.length + 1}`,
-            enabled: true,
-            muted:   false,
-            soloed:  false,
-            colorOverrideEnabled: false,
-            color:    { red: 255, green: 255, blue: 255, white: 0, alpha: 1 },
-            sequence:       DEFAULT_BEAM_SEQUENCE,
-            launch:         DEFAULT_LAUNCH_SETTINGS,
-            maxActiveBeams: 0,
-            modulationRoutes: [],
-          }
-          return {
-            laserDmxBeamMatrixPresetDirty: true,
-            laserDmxBeamMatrix: {
-              ...s.laserDmxBeamMatrix,
-              groups:          [...s.laserDmxBeamMatrix.groups, grp],
-              selectedGroupId: grp.id,
-            },
-          }
-        }),
-
-      duplicateLaserDmxReactionGroup: (groupId) =>
-        set(s => {
-          const src = s.laserDmxBeamMatrix.groups.find(g => g.id === groupId)
-          if (!src) return {}
-          const copy: LaserDmxReactionGroup = {
-            ...src,
-            id:   crypto.randomUUID(),
-            name: `${src.name} Copy`,
-            modulationRoutes: src.modulationRoutes.map(r => ({ ...r, id: crypto.randomUUID() })),
-          }
-          return {
-            laserDmxBeamMatrixPresetDirty: true,
-            laserDmxBeamMatrix: {
-              ...s.laserDmxBeamMatrix,
-              groups:          [...s.laserDmxBeamMatrix.groups, copy],
-              selectedGroupId: copy.id,
-            },
-          }
-        }),
-
-      removeLaserDmxReactionGroup: (groupId) =>
-        set(s => {
-          const beams = s.laserDmxBeamMatrix.beams.map(b =>
-            b.groupId === groupId ? { ...b, groupId: null } : b
-          )
-          return {
-            laserDmxBeamMatrixPresetDirty: true,
-            laserDmxBeamMatrix: {
-              ...s.laserDmxBeamMatrix,
-              groups:          s.laserDmxBeamMatrix.groups.filter(g => g.id !== groupId),
-              beams,
-              selectedGroupId: s.laserDmxBeamMatrix.selectedGroupId === groupId
-                ? null
-                : s.laserDmxBeamMatrix.selectedGroupId,
-            },
-          }
-        }),
-
-      updateLaserDmxReactionGroup: (groupId, patch) =>
-        set(s => ({
-          laserDmxBeamMatrixPresetDirty: true,
-          laserDmxBeamMatrix: {
-            ...s.laserDmxBeamMatrix,
-            groups: s.laserDmxBeamMatrix.groups.map(g =>
-              g.id === groupId ? { ...g, ...patch } : g
-            ),
-          },
-        })),
-
-      selectLaserDmxReactionGroup: (groupId) =>
-        set(s => ({ laserDmxBeamMatrix: { ...s.laserDmxBeamMatrix, selectedGroupId: groupId } })),
-
-      addLaserDmxMatrixGlobalRoute: () =>
-        set(s => ({
-          laserDmxBeamMatrixPresetDirty: true,
-          laserDmxBeamMatrix: {
-            ...s.laserDmxBeamMatrix,
-            globalModulationRoutes: [...s.laserDmxBeamMatrix.globalModulationRoutes, makeNewModulationRoute()],
-          },
-        })),
-
-      updateLaserDmxMatrixGlobalRoute: (routeId, patch) =>
-        set(s => ({
-          laserDmxBeamMatrixPresetDirty: true,
-          laserDmxBeamMatrix: {
-            ...s.laserDmxBeamMatrix,
-            globalModulationRoutes: s.laserDmxBeamMatrix.globalModulationRoutes.map(r =>
-              r.id === routeId ? { ...r, ...patch } : r
-            ),
-          },
-        })),
-
-      removeLaserDmxMatrixGlobalRoute: (routeId) =>
-        set(s => ({
-          laserDmxBeamMatrixPresetDirty: true,
-          laserDmxBeamMatrix: {
-            ...s.laserDmxBeamMatrix,
-            globalModulationRoutes: s.laserDmxBeamMatrix.globalModulationRoutes.filter(r => r.id !== routeId),
-          },
-        })),
-
-      addLaserDmxReactionGroupRoute: (groupId) =>
-        set(s => ({
-          laserDmxBeamMatrixPresetDirty: true,
-          laserDmxBeamMatrix: {
-            ...s.laserDmxBeamMatrix,
-            groups: s.laserDmxBeamMatrix.groups.map(g =>
-              g.id === groupId
-                ? { ...g, modulationRoutes: [...g.modulationRoutes, makeNewGroupRoute()] }
-                : g
-            ),
-          },
-        })),
-
-      updateLaserDmxReactionGroupRoute: (groupId, routeId, patch) =>
-        set(s => ({
-          laserDmxBeamMatrixPresetDirty: true,
-          laserDmxBeamMatrix: {
-            ...s.laserDmxBeamMatrix,
-            groups: s.laserDmxBeamMatrix.groups.map(g =>
-              g.id !== groupId ? g : {
-                ...g,
-                modulationRoutes: g.modulationRoutes.map(r =>
-                  r.id === routeId ? { ...r, ...patch } : r
-                ),
-              }
-            ),
-          },
-        })),
-
-      removeLaserDmxReactionGroupRoute: (groupId, routeId) =>
-        set(s => ({
-          laserDmxBeamMatrixPresetDirty: true,
-          laserDmxBeamMatrix: {
-            ...s.laserDmxBeamMatrix,
-            groups: s.laserDmxBeamMatrix.groups.map(g =>
-              g.id !== groupId ? g : {
-                ...g,
-                modulationRoutes: g.modulationRoutes.filter(r => r.id !== routeId),
-              }
-            ),
-          },
-        })),
-
-      addLaserDmxMatrixBeamRoute: (beamId) =>
-        set(s => ({
-          laserDmxBeamMatrixPresetDirty: true,
-          laserDmxBeamMatrix: {
-            ...s.laserDmxBeamMatrix,
-            beams: s.laserDmxBeamMatrix.beams.map(b =>
-              b.id === beamId
-                ? { ...b, modulationRoutes: [...b.modulationRoutes, makeNewBeamRoute()] }
-                : b
-            ),
-          },
-        })),
-
-      updateLaserDmxMatrixBeamRoute: (beamId, routeId, patch) =>
-        set(s => ({
-          laserDmxBeamMatrixPresetDirty: true,
-          laserDmxBeamMatrix: {
-            ...s.laserDmxBeamMatrix,
-            beams: s.laserDmxBeamMatrix.beams.map(b =>
-              b.id !== beamId ? b : {
-                ...b,
-                modulationRoutes: b.modulationRoutes.map(r =>
-                  r.id === routeId ? { ...r, ...patch } : r
-                ),
-              }
-            ),
-          },
-        })),
-
-      removeLaserDmxMatrixBeamRoute: (beamId, routeId) =>
-        set(s => ({
-          laserDmxBeamMatrixPresetDirty: true,
-          laserDmxBeamMatrix: {
-            ...s.laserDmxBeamMatrix,
-            beams: s.laserDmxBeamMatrix.beams.map(b =>
-              b.id !== beamId ? b : {
-                ...b,
-                modulationRoutes: b.modulationRoutes.filter(r => r.id !== routeId),
-              }
-            ),
-          },
-        })),
-
-      setLaserDmxReactionGroupMuted: (groupId, muted) =>
-        set(s => ({
-          laserDmxBeamMatrix: {
-            ...s.laserDmxBeamMatrix,
-            groups: s.laserDmxBeamMatrix.groups.map(g =>
-              g.id === groupId ? { ...g, muted } : g
-            ),
-          },
-        })),
-
-      setLaserDmxReactionGroupSoloed: (groupId, soloed) =>
-        set(s => ({
-          laserDmxBeamMatrix: {
-            ...s.laserDmxBeamMatrix,
-            groups: s.laserDmxBeamMatrix.groups.map(g =>
-              g.id === groupId ? { ...g, soloed } : g
-            ),
-          },
-        })),
-
-      duplicateLaserDmxMatrixBeamsWithOffset: (beamIds, colOffset, rowOffset, opts = {}) => {
-        const { targetColOffset = 0, targetRowOffset = 0, preserveGroups = true } = opts
-        let created = 0
-        set(s => {
-          const available = LASER_DMX_MATRIX_MAX_BEAMS - s.laserDmxBeamMatrix.beams.length
-          const toCreate = beamIds.slice(0, Math.max(0, available))
-          const newBeams: LaserDmxMatrixBeam[] = []
-          const baseSeqIndex = s.laserDmxBeamMatrix.beams.length
-          for (const id of toCreate) {
-            const src = s.laserDmxBeamMatrix.beams.find(b => b.id === id)
-            if (!src) continue
-            const newOrigin = {
-              ...src.origin,
-              column: clampCol(src.origin.column + colOffset),
-              row:    clampRow(src.origin.row    + rowOffset),
-            }
-            let newTarget = src.target
-            if (src.target.kind === 'grid') {
-              newTarget = {
-                ...src.target,
-                column: clampCol(src.target.column + (targetColOffset || colOffset)),
-                row:    clampRow(src.target.row    + (targetRowOffset || rowOffset)),
-              }
-            }
-            newBeams.push(clampMatrixBeam({
-              ...src,
-              id:            crypto.randomUUID(),
-              name:          `${src.name} Copy`,
-              sequenceIndex: baseSeqIndex + newBeams.length,
-              modulationRoutes: src.modulationRoutes.map(r => ({ ...r, id: crypto.randomUUID() })),
-              groupId: preserveGroups ? src.groupId : null,
-              origin: newOrigin,
-              target: newTarget,
-            }))
-          }
-          created = newBeams.length
-          if (newBeams.length === 0) return {}
-          return {
-            laserDmxBeamMatrixPresetDirty: true,
-            laserDmxBeamMatrix: {
-              ...s.laserDmxBeamMatrix,
-              beams:           [...s.laserDmxBeamMatrix.beams, ...newBeams],
-              selectedBeamIds: newBeams.map(b => b.id),
-            },
-          }
-        })
-        if (created < beamIds.length && get().laserDmxBeamMatrix.beams.length >= LASER_DMX_MATRIX_MAX_BEAMS) notifyLaserDmxBeamLimit()
-        return created
-      },
-
-      restoreStarterReactionGroups: () =>
-        set(s => {
-          const STARTER_IDS = ['grp-bass', 'grp-snare', 'grp-beat', 'grp-custom']
-          const defaults = createDefaultLaserDmxBeamMatrixSettings()
-          const starterDefaults = defaults.groups // 4 default groups
-          const existing = s.laserDmxBeamMatrix.groups
-          const nonStarter = existing.filter(g => !STARTER_IDS.includes(g.id))
-          // For each starter group: restore if missing, keep if present (preserve user edits)
-          const restoredStarters = starterDefaults.map(def => {
-            const found = existing.find(g => g.id === def.id)
-            return found ?? def
-          })
-          return {
-            laserDmxBeamMatrix: {
-              ...s.laserDmxBeamMatrix,
-              groups: [...restoredStarters, ...nonStarter],
-            },
-          }
-        }),
-
-      setLaserDmxBeamMatrixEditorSettings: (patch) =>
-        set(s => ({
-          laserDmxBeamMatrix: {
-            ...s.laserDmxBeamMatrix,
-            editor: { ...s.laserDmxBeamMatrix.editor, ...patch },
-          },
-        })),
-
-      // ── Beam Matrix cue list ─────────────────────────────────────────────────
-
-      addLaserDmxBeamMatrixCue: () =>
-        set(s => {
-          const firstBeam = s.laserDmxBeamMatrix.beams[0]
-          const newCue: LaserDmxBeamMatrixCue = {
-            id:         crypto.randomUUID(),
-            name:       'New Cue',
-            enabled:    true,
-            targetType: firstBeam ? 'beam' : 'group',
-            targetId:   firstBeam?.id ?? (s.laserDmxBeamMatrix.groups[0]?.id ?? ''),
-            timingMode: 'musical',
-            action:     'gate',
-            startBar:   1,
-            startBeat:  1,
-          }
-          return {
-            laserDmxBeamMatrixPresetDirty: true,
-            laserDmxBeamMatrix: {
-              ...s.laserDmxBeamMatrix,
-              cues: [...(s.laserDmxBeamMatrix.cues ?? []), newCue],
-            },
-          }
-        }),
-
-      duplicateLaserDmxBeamMatrixCue: (cueId) =>
-        set(s => {
-          const src = (s.laserDmxBeamMatrix.cues ?? []).find(c => c.id === cueId)
-          if (!src) return {}
-          const copy: LaserDmxBeamMatrixCue = { ...src, id: crypto.randomUUID(), name: `${src.name} Copy` }
-          return {
-            laserDmxBeamMatrixPresetDirty: true,
-            laserDmxBeamMatrix: {
-              ...s.laserDmxBeamMatrix,
-              cues: [...(s.laserDmxBeamMatrix.cues ?? []), copy],
-            },
-          }
-        }),
-
-      removeLaserDmxBeamMatrixCue: (cueId) =>
-        set(s => ({
-          laserDmxBeamMatrixPresetDirty: true,
-          laserDmxBeamMatrix: {
-            ...s.laserDmxBeamMatrix,
-            cues: (s.laserDmxBeamMatrix.cues ?? []).filter(c => c.id !== cueId),
-          },
-        })),
-
-      updateLaserDmxBeamMatrixCue: (cueId, patch) =>
-        set(s => ({
-          laserDmxBeamMatrixPresetDirty: true,
-          laserDmxBeamMatrix: {
-            ...s.laserDmxBeamMatrix,
-            cues: (s.laserDmxBeamMatrix.cues ?? []).map(c => c.id === cueId ? { ...c, ...patch } : c),
-          },
-        })),
-
-      // ── LaserDMX Show Director layout model ────────────────────────────────
-
-      applyLaserDmxShowDirectorPerformanceProgram: (program) => {
-        const normalized = applyLaserDmxShowDirectorPerformanceProgramState(
-          get().laserDmxShowDirectorPerformance,
-          program,
-        )
-        if (!normalized.activeProgramDefinition) return false
-        set({ laserDmxShowDirectorPerformance: normalized })
-        return true
-      },
-
-      applyLaserDmxShowDirectorPerformancePreset: (preset) => {
-        if (!presetUsableOrReport('laserDmx', preset.id, preset.name)) return false
-        const current = get()
-        const loaded = createLaserDmxShowDirectorPerformancePresetLoadResult(
-          current.laserDmxShowDirector,
-          current.laserDmxShowDirectorPerformance,
-          preset,
-        )
-        if (!loaded) return false
-        set({
-          activeReactEngineId: 'laserDmx',
-          laserDmxWorkspaceMode: 'beamMatrix',
-          laserDmxBeamMatrixAuthoringMode: 'showDirector',
-          activeLaserDmxBeamMatrixPresetId: null,
-          laserDmxBeamMatrixPresetDirty: false,
-          laserDmxShowDirector: loaded.rig,
-          laserDmxShowDirectorPerformance: loaded.performance,
-          laserDmxShowDirectorUndoStack: [],
-          laserDmxShowDirectorRedoStack: [],
-          laserDmxShowDirectorHistoryTransaction: null,
-        })
-        resetBeamMatrixCompilerState()
-        resetFogState()
-        return true
-      },
-
-      clearLaserDmxShowDirectorPerformanceProgram: () =>
-        set(s => ({
-          laserDmxShowDirectorPerformance: clearLaserDmxShowDirectorPerformanceProgramState(
-            s.laserDmxShowDirectorPerformance,
-          ),
-        })),
-
-      setLaserDmxShowDirectorPerformanceEnabled: (enabled) =>
-        set(s => {
-          const current = normalizeLaserDmxShowDirectorPerformanceState(s.laserDmxShowDirectorPerformance)
-          const canEnable = current.activeProgramDefinition !== null
-          const nextEnabled = enabled && canEnable
-          if (nextEnabled === current.enabled) return {}
-          return {
-            laserDmxShowDirectorPerformance: {
-              ...current,
-              enabled: nextEnabled,
-              presetDirty: current.activePresetId != null ? true : current.presetDirty,
-              runtimeInvalidationId: nextLaserDmxShowDirectorPerformanceInvalidationId(
-                current.runtimeInvalidationId,
-                current.activeProgramId,
-              ),
-            },
-          }
-        }),
-
-      updateLaserDmxShowDirectorPerformanceTuning: (patch) =>
-        set(s => {
-          const current = normalizeLaserDmxShowDirectorPerformanceState(s.laserDmxShowDirectorPerformance)
-          return {
-            laserDmxShowDirectorPerformance: {
-              ...current,
-              tuning: normalizeLaserDmxShowDirectorPerformanceTuning({ ...current.tuning, ...patch }),
-              presetDirty: current.activePresetId != null ? true : current.presetDirty,
-              runtimeInvalidationId: nextLaserDmxShowDirectorPerformanceInvalidationId(
-                current.runtimeInvalidationId,
-                current.activeProgramId,
-              ),
-            },
-          }
-        }),
-
-      setLaserDmxShowDirectorPerformanceAudioIntelligenceEnabled: (enabled) =>
-        set(s => {
-          const current = normalizeLaserDmxShowDirectorPerformanceState(s.laserDmxShowDirectorPerformance)
-          return {
-            laserDmxShowDirectorPerformance: {
-              ...current,
-              audioIntelligenceEnabled: enabled,
-              presetDirty: current.activePresetId != null ? true : current.presetDirty,
-              runtimeInvalidationId: nextLaserDmxShowDirectorPerformanceInvalidationId(
-                current.runtimeInvalidationId,
-                current.activeProgramId,
-              ),
-            },
-          }
-        }),
-
-      setLaserDmxShowDirectorPerformanceFallbackBehavior: (fallbackBehavior) =>
-        set(s => {
-          const current = normalizeLaserDmxShowDirectorPerformanceState(s.laserDmxShowDirectorPerformance)
-          if (fallbackBehavior === current.fallbackBehavior) return {}
-          return {
-            laserDmxShowDirectorPerformance: {
-              ...current,
-              fallbackBehavior,
-              presetDirty: current.activePresetId != null ? true : current.presetDirty,
-              runtimeInvalidationId: nextLaserDmxShowDirectorPerformanceInvalidationId(
-                current.runtimeInvalidationId,
-                current.activeProgramId,
-              ),
-            },
-          }
-        }),
-
-      setLaserDmxShowDirectorPerformanceSeed: (seed) =>
-        set(s => {
-          const current = normalizeLaserDmxShowDirectorPerformanceState(s.laserDmxShowDirectorPerformance)
-          const deterministicSeed = Math.max(0, Math.min(0x7fffffff, Math.round(Number.isFinite(seed) ? seed : 0)))
-          return {
-            laserDmxShowDirectorPerformance: {
-              ...current,
-              deterministicSeed,
-              presetDirty: current.activePresetId != null ? true : current.presetDirty,
-              runtimeInvalidationId: nextLaserDmxShowDirectorPerformanceInvalidationId(
-                current.runtimeInvalidationId,
-                current.activeProgramId,
-              ),
-            },
-          }
-        }),
-
-      addLaserDmxShowDirectorFixture: (kind, initial) => {
-        const id = createLaserDmxShowDirectorId()
-        set(s => {
-          const current = s.laserDmxShowDirector
-          const base = createDefaultLaserDmxShowDirectorFixture(kind, id, current.fixtures.length)
-          const openSlot = findLaserDmxShowDirectorOpenSlot(current)
-          const x = initial?.x ?? openSlot.x
-          const y = initial?.y ?? openSlot.y
-          const beam = initial?.beam ? { ...base.beam, ...initial.beam } : base.beam
-          const defaultEndpoint = createLaserDmxShowDirectorDefaultEndpoint({ ...base, ...initial, kind, x, y, beam }, current.settings)
-          const fixture = normalizeLaserDmxShowDirectorFixture({
-            ...base,
-            ...initial,
-            id,
-            kind,
-            x,
-            y,
-            linkedPairId: null,
-            mirrorAxis: null,
-            beam: {
-              ...beam,
-              targetX: initial?.beam?.targetX ?? defaultEndpoint.targetX,
-              targetY: initial?.beam?.targetY ?? defaultEndpoint.targetY,
-            },
-            trigger: initial?.trigger ? { ...base.trigger, ...initial.trigger } : base.trigger,
-            component: initial?.component ? { ...base.component, ...initial.component } : base.component,
-            optics: initial?.optics ? { ...base.optics, ...initial.optics } : base.optics,
-          }, current.fixtures.length)
-          const next = normalizeLaserDmxShowDirectorState({
-            ...current,
-            fixtures: [...current.fixtures, fixture],
-            selectedFixtureId: fixture.id,
-            selectedFixtureIds: [fixture.id],
-          })
-          return {
-            laserDmxBeamMatrixAuthoringMode: 'showDirector' as const,
-            ...buildLaserDmxShowDirectorHistoryPatch(s, next),
-          }
-        })
-        return id
-      },
-
-      updateLaserDmxShowDirectorFixture: (fixtureId, patch) =>
-        set(s => {
-          const current = s.laserDmxShowDirector
-          if (!current.fixtures.some(fixture => fixture.id === fixtureId)) return {}
-          const patchedFixtures = current.fixtures.map((fixture, index) => fixture.id === fixtureId
-            ? mergeLaserDmxShowDirectorFixturePatch(fixture, patch, index)
-            : fixture)
-          const syncedFixtures = syncLaserDmxShowDirectorLinkedMirrors(patchedFixtures, current, [fixtureId])
-          return buildLaserDmxShowDirectorHistoryPatch(s, {
-            ...current,
-            fixtures: clampLaserDmxShowDirectorOrphanedMirrorLinks(syncedFixtures),
-          })
-        }),
-
-      deleteLaserDmxShowDirectorFixture: (fixtureId) =>
-        set(s => {
-          const current = s.laserDmxShowDirector
-          const remaining = clampLaserDmxShowDirectorOrphanedMirrorLinks(current.fixtures.filter(fixture => fixture.id !== fixtureId))
-          if (remaining.length === current.fixtures.length) return {}
-          return buildLaserDmxShowDirectorHistoryPatch(s, {
-            ...current,
-            fixtures: remaining,
-            selectedFixtureId: current.selectedFixtureId === fixtureId ? null : current.selectedFixtureId,
-            selectedFixtureIds: current.selectedFixtureIds.filter(id => id !== fixtureId),
-          })
-        }),
-
-      duplicateLaserDmxShowDirectorFixture: (fixtureId) => {
-        const state = get().laserDmxShowDirector
-        const source = state.fixtures.find(fixture => fixture.id === fixtureId)
-        if (!source) return null
-        const id = createLaserDmxShowDirectorId()
-        const copy = createOffsetLaserDmxShowDirectorFixtureCopy(
-          source,
-          state,
-          id,
-          state.fixtures.length,
-          state.settings.snapEnabled ? 1 : 0.8,
-        )
-        set(s => buildLaserDmxShowDirectorHistoryPatch(s, {
-          ...s.laserDmxShowDirector,
-          fixtures: [...s.laserDmxShowDirector.fixtures, copy],
-          selectedFixtureId: id,
-          selectedFixtureIds: [id],
-        }))
-        return id
-      },
-
-      duplicateLaserDmxShowDirectorLayout: () =>
-        set(s => {
-          const current = s.laserDmxShowDirector
-          if (current.fixtures.length === 0) return {}
-          const offset = current.settings.snapEnabled ? 1 : 0.8
-          const copies = current.fixtures.map((source, index) => createOffsetLaserDmxShowDirectorFixtureCopy(
-            source,
-            current,
-            createLaserDmxShowDirectorId(),
-            current.fixtures.length + index,
-            offset,
-          ))
-          return buildLaserDmxShowDirectorHistoryPatch(s, {
-            ...current,
-            fixtures: [...current.fixtures, ...copies],
-            selectedFixtureId: copies[0]?.id ?? current.selectedFixtureId,
-            selectedFixtureIds: copies.length > 0 ? copies.map(copy => copy.id) : current.selectedFixtureIds,
-          })
-        }),
-
-      mirrorLaserDmxShowDirectorFixture: (fixtureId, axis) =>
-        set(s => {
-          const current = s.laserDmxShowDirector
-          if (!current.fixtures.some(fixture => fixture.id === fixtureId)) return {}
-          return buildLaserDmxShowDirectorHistoryPatch(s, {
-            ...current,
-            fixtures: current.fixtures.map((fixture, index) => fixture.id === fixtureId
-              ? mirrorLaserDmxShowDirectorFixtureAcrossGrid(fixture, current, axis, index)
-              : fixture),
-          })
-        }),
-
-      mirrorLaserDmxShowDirectorLayout: (axis) =>
-        set(s => {
-          const current = s.laserDmxShowDirector
-          if (current.fixtures.length === 0) return {}
-          return buildLaserDmxShowDirectorHistoryPatch(s, {
-            ...current,
-            fixtures: current.fixtures.map((fixture, index) => mirrorLaserDmxShowDirectorFixtureAcrossGrid(fixture, current, axis, index)),
-          })
-        }),
-
-      createLinkedLaserDmxShowDirectorMirrorPair: (fixtureId, axis = 'horizontal') => {
-        const currentState = get().laserDmxShowDirector
-        if (!currentState.fixtures.some(fixture => fixture.id === fixtureId)) return null
-        const copyId = createLaserDmxShowDirectorId()
-        const pairId = createLaserDmxShowDirectorId()
-        set(s => {
-          const current = s.laserDmxShowDirector
-          const source = current.fixtures.find(fixture => fixture.id === fixtureId)
-          if (!source) return {}
-          const copy = createLaserDmxShowDirectorMirrorPairCopy(source, current, copyId, pairId, axis, current.fixtures.length)
-          const nextFixtures = clampLaserDmxShowDirectorOrphanedMirrorLinks(current.fixtures.map((fixture, index) => fixture.id === fixtureId
-            ? mergeLaserDmxShowDirectorFixturePatch(fixture, { linkedPairId: pairId, mirrorAxis: axis }, index)
-            : fixture))
-          return buildLaserDmxShowDirectorHistoryPatch(s, {
-            ...current,
-            fixtures: [...nextFixtures, copy],
-            selectedFixtureId: fixtureId,
-            selectedFixtureIds: [fixtureId, copyId],
-          })
-        })
-        return copyId
-      },
-
-      unlinkLaserDmxShowDirectorMirrorPair: (fixtureId) =>
-        set(s => {
-          const current = s.laserDmxShowDirector
-          const source = current.fixtures.find(fixture => fixture.id === fixtureId)
-          if (!source?.linkedPairId) return {}
-          const pairId = source.linkedPairId
-          return buildLaserDmxShowDirectorHistoryPatch(s, {
-            ...current,
-            fixtures: current.fixtures.map((fixture, index) => fixture.linkedPairId === pairId
-              ? mergeLaserDmxShowDirectorFixturePatch(fixture, { linkedPairId: null, mirrorAxis: null }, index)
-              : fixture),
-          })
-        }),
-
-      undoLaserDmxShowDirectorEdit: () =>
-        set(s => {
-          const previous = s.laserDmxShowDirectorUndoStack[s.laserDmxShowDirectorUndoStack.length - 1]
-          if (!previous) return {}
-          const current = normalizeShowDirectorSnapshot(s.laserDmxShowDirector)
-          const previousWithGlobalSettings = preserveLaserDmxShowDirectorGlobalSettings(
-            normalizeShowDirectorSnapshot(previous),
-            current.settings,
-          )
-          const performance = normalizeLaserDmxShowDirectorPerformanceState(s.laserDmxShowDirectorPerformance)
-          return {
-            laserDmxBeamMatrixPresetDirty: true,
-            laserDmxShowDirector: previousWithGlobalSettings,
-            laserDmxShowDirectorPerformance: {
-              ...performance,
-              presetDirty: performance.activePresetId != null ? true : performance.presetDirty,
-              runtimeInvalidationId: nextLaserDmxShowDirectorPerformanceInvalidationId(
-                performance.runtimeInvalidationId,
-                performance.activeProgramId,
-              ),
-            },
-            laserDmxShowDirectorUndoStack: s.laserDmxShowDirectorUndoStack.slice(0, -1),
-            laserDmxShowDirectorRedoStack: trimShowDirectorHistory([...s.laserDmxShowDirectorRedoStack, current]),
-            laserDmxShowDirectorHistoryTransaction: null,
-          }
-        }),
-
-      redoLaserDmxShowDirectorEdit: () =>
-        set(s => {
-          const next = s.laserDmxShowDirectorRedoStack[s.laserDmxShowDirectorRedoStack.length - 1]
-          if (!next) return {}
-          const current = normalizeShowDirectorSnapshot(s.laserDmxShowDirector)
-          const nextWithGlobalSettings = preserveLaserDmxShowDirectorGlobalSettings(
-            normalizeShowDirectorSnapshot(next),
-            current.settings,
-          )
-          const performance = normalizeLaserDmxShowDirectorPerformanceState(s.laserDmxShowDirectorPerformance)
-          return {
-            laserDmxBeamMatrixPresetDirty: true,
-            laserDmxShowDirector: nextWithGlobalSettings,
-            laserDmxShowDirectorPerformance: {
-              ...performance,
-              presetDirty: performance.activePresetId != null ? true : performance.presetDirty,
-              runtimeInvalidationId: nextLaserDmxShowDirectorPerformanceInvalidationId(
-                performance.runtimeInvalidationId,
-                performance.activeProgramId,
-              ),
-            },
-            laserDmxShowDirectorUndoStack: trimShowDirectorHistory([...s.laserDmxShowDirectorUndoStack, current]),
-            laserDmxShowDirectorRedoStack: s.laserDmxShowDirectorRedoStack.slice(0, -1),
-            laserDmxShowDirectorHistoryTransaction: null,
-          }
-        }),
-
-      beginLaserDmxShowDirectorHistoryTransaction: () =>
-        set(s => s.laserDmxShowDirectorHistoryTransaction
-          ? {}
-          : {
-              laserDmxShowDirectorHistoryTransaction: normalizeShowDirectorSnapshot(s.laserDmxShowDirector),
-            }),
-
-      commitLaserDmxShowDirectorHistoryTransaction: () =>
-        set(s => {
-          const base = s.laserDmxShowDirectorHistoryTransaction
-          if (!base) return {}
-          const current = normalizeShowDirectorSnapshot(s.laserDmxShowDirector)
-          if (showDirectorSnapshotsEqual(base, current)) {
-            return { laserDmxShowDirectorHistoryTransaction: null }
-          }
-          return {
-            laserDmxShowDirectorUndoStack: trimShowDirectorHistory([...s.laserDmxShowDirectorUndoStack, base]),
-            laserDmxShowDirectorRedoStack: [],
-            laserDmxShowDirectorHistoryTransaction: null,
-          }
-        }),
-
-      clearLaserDmxShowDirectorHistory: () =>
-        set({
-          laserDmxShowDirectorUndoStack: [],
-          laserDmxShowDirectorRedoStack: [],
-          laserDmxShowDirectorHistoryTransaction: null,
-        }),
-
-      selectLaserDmxShowDirectorFixture: (fixtureId) =>
-        set(s => {
-          const selectedFixtureId = fixtureId && s.laserDmxShowDirector.fixtures.some(fixture => fixture.id === fixtureId)
-            ? fixtureId
-            : null
-          return {
-            laserDmxShowDirector: normalizeLaserDmxShowDirectorSelectionState(
-              s.laserDmxShowDirector,
-              selectedFixtureId ? [selectedFixtureId] : [],
-              selectedFixtureId,
-            ),
-          }
-        }),
-
-      toggleLaserDmxShowDirectorFixtureSelection: (fixtureId) =>
-        set(s => {
-          const current = s.laserDmxShowDirector
-          if (!current.fixtures.some(fixture => fixture.id === fixtureId)) return {}
-          const selectedFixtureIds = getLaserDmxShowDirectorSelectedFixtureIds(current)
-          const isSelected = selectedFixtureIds.includes(fixtureId)
-          const nextSelectedFixtureIds = isSelected
-            ? selectedFixtureIds.filter(id => id !== fixtureId)
-            : [...selectedFixtureIds, fixtureId]
-          const nextPrimaryId = isSelected && current.selectedFixtureId === fixtureId
-            ? nextSelectedFixtureIds[0] ?? null
-            : current.selectedFixtureId ?? fixtureId
-          return {
-            laserDmxShowDirector: normalizeLaserDmxShowDirectorSelectionState(current, nextSelectedFixtureIds, nextPrimaryId),
-          }
-        }),
-
-      selectLaserDmxShowDirectorFixtures: (fixtureIds, primaryFixtureId) =>
-        set(s => ({
-          laserDmxShowDirector: normalizeLaserDmxShowDirectorSelectionState(
-            s.laserDmxShowDirector,
-            fixtureIds,
-            primaryFixtureId,
-          ),
-        })),
-
-      clearLaserDmxShowDirectorSelection: () =>
-        set(s => ({
-          laserDmxShowDirector: normalizeLaserDmxShowDirectorSelectionState(s.laserDmxShowDirector, [], null),
-        })),
-
-      deleteSelectedLaserDmxShowDirectorFixtures: () =>
-        set(s => {
-          const current = s.laserDmxShowDirector
-          const selectedFixtureIds = getLaserDmxShowDirectorSelectedFixtureIds(current)
-          if (selectedFixtureIds.length === 0) return {}
-          const selectedSet = new Set(selectedFixtureIds)
-          const fixtures = clampLaserDmxShowDirectorOrphanedMirrorLinks(current.fixtures.filter(fixture => !selectedSet.has(fixture.id)))
-          if (fixtures.length === current.fixtures.length) return {}
-          return buildLaserDmxShowDirectorHistoryPatch(s, {
-            ...current,
-            fixtures,
-            selectedFixtureId: null,
-            selectedFixtureIds: [],
-          })
-        }),
-
-      moveSelectedLaserDmxShowDirectorFixtures: (deltaX, deltaY) =>
-        set(s => {
-          const current = s.laserDmxShowDirector
-          const selectedFixtureIds = getLaserDmxShowDirectorSelectedFixtureIds(current)
-          if (selectedFixtureIds.length === 0) return {}
-          const selectedSet = new Set(selectedFixtureIds)
-          const drivenPairIds = new Set<string>()
-          const drivenFixtureIds = selectedFixtureIds.filter(fixtureId => {
-            const fixture = current.fixtures.find(candidate => candidate.id === fixtureId)
-            if (!fixture?.linkedPairId) return true
-            if (drivenPairIds.has(fixture.linkedPairId)) return false
-            drivenPairIds.add(fixture.linkedPairId)
-            return true
-          })
-          const drivenSet = new Set(drivenFixtureIds)
-          const selectedFixtures = current.fixtures.filter(fixture => drivenSet.has(fixture.id))
-          const clampedDelta = clampLaserDmxShowDirectorDelta(selectedFixtures, current.settings, deltaX, deltaY)
-          if (clampedDelta.deltaX === 0 && clampedDelta.deltaY === 0) return {}
-          const movedFixtures = current.fixtures.map((fixture, index) => drivenSet.has(fixture.id)
-            ? clampLaserDmxShowDirectorFixtureToSettings({
-                ...fixture,
-                x: fixture.x + clampedDelta.deltaX,
-                y: fixture.y + clampedDelta.deltaY,
-              }, current.settings, index)
-            : fixture)
-          const syncedFixtures = syncLaserDmxShowDirectorLinkedMirrors(movedFixtures, current, drivenFixtureIds)
-          return buildLaserDmxShowDirectorHistoryPatch(s, {
-            ...current,
-            fixtures: clampLaserDmxShowDirectorOrphanedMirrorLinks(syncedFixtures),
-            selectedFixtureId: current.selectedFixtureId,
-            selectedFixtureIds: current.selectedFixtureIds.filter(id => selectedSet.has(id)),
-          })
-        }),
-
-      duplicateSelectedLaserDmxShowDirectorFixtures: () => {
-        const state = get().laserDmxShowDirector
-        const selectedFixtureIds = getLaserDmxShowDirectorSelectedFixtureIds(state)
-        if (selectedFixtureIds.length === 0) return []
-        const selectedSet = new Set(selectedFixtureIds)
-        const offset = state.settings.snapEnabled ? 1 : 0.8
-        const copies = state.fixtures
-          .filter(fixture => selectedSet.has(fixture.id))
-          .map((source, index) => createOffsetLaserDmxShowDirectorFixtureCopy(
-            source,
-            state,
-            createLaserDmxShowDirectorId(),
-            state.fixtures.length + index,
-            offset,
-          ))
-        if (copies.length === 0) return []
-        const copyIds = copies.map(copy => copy.id)
-        set(s => buildLaserDmxShowDirectorHistoryPatch(s, {
-          ...s.laserDmxShowDirector,
-          fixtures: [...s.laserDmxShowDirector.fixtures, ...copies],
-          selectedFixtureId: copyIds[0] ?? null,
-          selectedFixtureIds: copyIds,
-        }))
-        return copyIds
-      },
-
-      groupSelectedLaserDmxShowDirectorFixtures: (label) => {
-        const state = get().laserDmxShowDirector
-        const selectedFixtureIds = getLaserDmxShowDirectorSelectedFixtureIds(state)
-        if (selectedFixtureIds.length < 2) return null
-        const groupId = createLaserDmxShowDirectorId()
-        const groupLabel = sanitizeLaserDmxShowDirectorGroupLabel(label, createLaserDmxShowDirectorGroupLabel(state))
-        const group: LaserDmxShowDirectorGroup = {
-          schemaVersion: state.schemaVersion,
-          id: groupId,
-          label: groupLabel,
-        }
-        const selectedSet = new Set(selectedFixtureIds)
-        set(s => {
-          const current = s.laserDmxShowDirector
-          return buildLaserDmxShowDirectorHistoryPatch(s, {
-            ...current,
-            groups: [...current.groups, group],
-            fixtures: current.fixtures.map((fixture, index) => selectedSet.has(fixture.id)
-              ? mergeLaserDmxShowDirectorFixturePatch(fixture, { groupId }, index)
-              : fixture),
-            selectedFixtureIds,
-            selectedFixtureId: selectedFixtureIds[0] ?? null,
-          })
-        })
-        return groupId
-      },
-
-      ungroupSelectedLaserDmxShowDirectorFixtures: () =>
-        set(s => {
-          const current = s.laserDmxShowDirector
-          const selectedFixtureIds = getLaserDmxShowDirectorSelectedFixtureIds(current)
-          if (selectedFixtureIds.length === 0) return {}
-          const selectedSet = new Set(selectedFixtureIds)
-          const hasGroupedSelection = current.fixtures.some(fixture => selectedSet.has(fixture.id) && fixture.groupId)
-          if (!hasGroupedSelection) return {}
-          return buildLaserDmxShowDirectorHistoryPatch(s, {
-            ...current,
-            fixtures: current.fixtures.map((fixture, index) => selectedSet.has(fixture.id)
-              ? mergeLaserDmxShowDirectorFixturePatch(fixture, { groupId: null }, index)
-              : fixture),
-          })
-        }),
-
-      selectLaserDmxShowDirectorGroup: (groupId) =>
-        set(s => {
-          const fixtureIds = s.laserDmxShowDirector.fixtures
-            .filter(fixture => fixture.groupId === groupId)
-            .map(fixture => fixture.id)
-          if (fixtureIds.length === 0) return {}
-          return {
-            laserDmxShowDirector: normalizeLaserDmxShowDirectorSelectionState(
-              s.laserDmxShowDirector,
-              fixtureIds,
-              fixtureIds[0] ?? null,
-            ),
-          }
-        }),
-
-      renameLaserDmxShowDirectorGroup: (groupId, label) =>
-        set(s => {
-          const current = s.laserDmxShowDirector
-          const group = findLaserDmxShowDirectorGroup(current, groupId)
-          if (!group) return {}
-          const nextLabel = sanitizeLaserDmxShowDirectorGroupLabel(label, group.label)
-          if (nextLabel === group.label) return {}
-          return buildLaserDmxShowDirectorHistoryPatch(s, {
-            ...current,
-            groups: current.groups.map(candidate => candidate.id === groupId ? { ...candidate, label: nextLabel } : candidate),
-          })
-        }),
-
-      duplicateLaserDmxShowDirectorGroup: (groupId) => {
-        const state = get().laserDmxShowDirector
-        const group = findLaserDmxShowDirectorGroup(state, groupId)
-        if (!group) return []
-        const sourceFixtures = state.fixtures.filter(fixture => fixture.groupId === groupId)
-        if (sourceFixtures.length === 0) return []
-        const offset = state.settings.snapEnabled ? 1 : 0.8
-        const newGroup: LaserDmxShowDirectorGroup = {
-          schemaVersion: state.schemaVersion,
-          id: createLaserDmxShowDirectorId(),
-          semanticKey: undefined,
-          label: sanitizeLaserDmxShowDirectorGroupLabel(`${group.label} Copy`, `${group.label} Copy`),
-        }
-        const copies = sourceFixtures.map((source, index) => ({
-          ...createOffsetLaserDmxShowDirectorFixtureCopy(
-            source,
-            state,
-            createLaserDmxShowDirectorId(),
-            state.fixtures.length + index,
-            offset,
-          ),
-          groupId: newGroup.id,
-        }))
-        const copyIds = copies.map(copy => copy.id)
-        set(s => buildLaserDmxShowDirectorHistoryPatch(s, {
-          ...s.laserDmxShowDirector,
-          groups: [...s.laserDmxShowDirector.groups, newGroup],
-          fixtures: [...s.laserDmxShowDirector.fixtures, ...copies],
-          selectedFixtureId: copyIds[0] ?? null,
-          selectedFixtureIds: copyIds,
-        }))
-        return copyIds
-      },
-
-      ungroupLaserDmxShowDirectorGroup: (groupId) =>
-        set(s => {
-          const current = s.laserDmxShowDirector
-          if (!current.fixtures.some(fixture => fixture.groupId === groupId)) return {}
-          return buildLaserDmxShowDirectorHistoryPatch(s, {
-            ...current,
-            fixtures: current.fixtures.map((fixture, index) => fixture.groupId === groupId
-              ? mergeLaserDmxShowDirectorFixturePatch(fixture, { groupId: null }, index)
-              : fixture),
-          })
-        }),
-
-      clearLaserDmxShowDirectorFixtures: () =>
-        set(s => buildLaserDmxShowDirectorHistoryPatch(s, {
-          ...s.laserDmxShowDirector,
-          fixtures: [],
-          selectedFixtureId: null,
-          selectedFixtureIds: [],
-        })),
-
-      resetLaserDmxShowDirectorLayout: () =>
-        set(s => ({
-          laserDmxBeamMatrixAuthoringMode: 'showDirector' as const,
-          laserDmxBeamMatrixPresetDirty: true,
-          laserDmxShowDirector: preserveLaserDmxShowDirectorGlobalSettings(
-            createDefaultLaserDmxShowDirectorState(),
-            s.laserDmxShowDirector.settings,
-          ),
-          laserDmxShowDirectorUndoStack: [],
-          laserDmxShowDirectorRedoStack: [],
-          laserDmxShowDirectorHistoryTransaction: null,
-          laserDmxShowDirectorPerformance: {
-            ...normalizeLaserDmxShowDirectorPerformanceState(s.laserDmxShowDirectorPerformance),
-            presetDirty: s.laserDmxShowDirectorPerformance.activePresetId != null ? true : s.laserDmxShowDirectorPerformance.presetDirty,
-            runtimeInvalidationId: nextLaserDmxShowDirectorPerformanceInvalidationId(
-              s.laserDmxShowDirectorPerformance.runtimeInvalidationId,
-              s.laserDmxShowDirectorPerformance.activeProgramId,
-            ),
-          },
-        })),
-
-      applyLaserDmxShowDirectorTemplate: (templateId) => {
-        if (!presetUsableOrReport('laserDmx', templateId)) return false
-        const next = createLaserDmxShowDirectorTemplateState(templateId, createLaserDmxShowDirectorId)
-        if (!next) return false
-        set(s => {
-          const nextWithGlobalSettings = preserveLaserDmxShowDirectorGlobalSettings(
-            next,
-            s.laserDmxShowDirector.settings,
-          )
-          return {
-            laserDmxBeamMatrixAuthoringMode: 'showDirector' as const,
-            ...buildLaserDmxShowDirectorHistoryPatch(s, nextWithGlobalSettings),
-            laserDmxBeamMatrixPresetDirty: false,
-            // A normal Rig Layout is an authored static rig. Do not silently keep an
-            // incompatible full-song Performance Show active against different keys.
-            laserDmxShowDirectorPerformance: clearLaserDmxShowDirectorPerformanceProgramState(
-              normalizeLaserDmxShowDirectorPerformanceState(s.laserDmxShowDirectorPerformance),
-            ),
-          }
-        })
-        resetBeamMatrixCompilerState()
-        resetFogState()
-        return true
-      },
-
-      updateLaserDmxShowDirectorSettings: (patch) =>
-        set(s => {
-          const next = mergeLaserDmxShowDirectorSettingsPatch(s.laserDmxShowDirector, patch)
-          if (isLaserDmxShowDirectorGlobalSettingsPatch(patch)) {
-            return showDirectorSnapshotsEqual(
-              normalizeShowDirectorSnapshot(s.laserDmxShowDirector),
-              normalizeShowDirectorSnapshot(next),
-            )
-              ? {}
-              : { laserDmxShowDirector: next }
-          }
-          return buildLaserDmxShowDirectorHistoryPatch(s, next)
-        }),
 
       // ── React preset automation cues ────────────────────────────────────────
 
@@ -10981,48 +7358,6 @@ export const useReactStore = create<ReactStoreState>()(
           return { pixGridActionCuesByTrackId: rest }
         }),
 
-      // ── Sound Drawing layers ─────────────────────────────────────────────────
-
-      applyLaserDmxBeamMatrixPreset: (presetId) => {
-        const preset = getLaserDmxBeamMatrixPreset(presetId)
-        if (!preset) return
-        if (!presetUsableOrReport('laserDmx', preset.id, preset.name)) return
-        const fresh = preset.createSettings()
-        const clampedBeams = fresh.beams
-          .slice(0, LASER_DMX_MATRIX_MAX_BEAMS)
-          .map(clampMatrixBeam)
-        // Reset ephemeral renderer state so old trigger tails don't bleed in.
-        resetBeamMatrixCompilerState()
-        resetFogState()
-        set(s => ({
-          laserDmxWorkspaceMode:              'beamMatrix' as const,
-          laserDmxBeamMatrixAuthoringMode:    'manual' as const,
-          activeReactEngineId:                'laserDmx' as const,
-          ...clearPerformanceActionPatch(),
-          activeLaserDmxBeamMatrixPresetId:   presetId,
-          laserDmxBeamMatrixPresetDirty:      false,
-          laserDmxSettings: normalizeLaserDmxSettings({
-            ...s.laserDmxSettings,
-            productionCues: migrateLegacyBeamMatrixCues(fresh.cues ?? [], s.laserDmxSettings.productionCues ?? []),
-          }),
-          laserDmxBeamMatrix: {
-            ...s.laserDmxBeamMatrix,
-            beams:                  clampedBeams,
-            groups:                 fresh.groups,
-            globalModulationRoutes: fresh.globalModulationRoutes,
-            output:                 fresh.output,
-            fog:                    fresh.fog,
-            cues:                   fresh.cues ?? [],
-            selectedBeamIds:        [],
-            selectedGroupId:        null,
-            // editor settings survive preset changes
-          },
-        }))
-      },
-
-      clearActiveLaserDmxBeamMatrixPreset: () =>
-        set({ activeLaserDmxBeamMatrixPresetId: null }),
-
       resetCurrentEngineSettings: () =>
         set((s) => {
           const sharedDefaults = {
@@ -11044,24 +7379,6 @@ export const useReactStore = create<ReactStoreState>()(
           }
 
 
-          if (s.activeReactEngineId === 'laserDmx') {
-            const defaults = createDefaultLaserDmxBeamMatrixSettings()
-            const laserDmxBeamMatrix = {
-              ...s.laserDmxBeamMatrix,
-              output: defaults.output,
-              fog: defaults.fog,
-            }
-            return {
-              ...sharedDefaults,
-              laserDmxWorkspaceMode: 'beamMatrix' as const,
-              laserDmxBeamMatrixAuthoringMode: 'manual' as const,
-              laserDmxBeamMatrix,
-              laserDmxBeamMatrixPresetDirty: isLaserDmxBeamMatrixPresetDirty(
-                laserDmxBeamMatrix,
-                s.activeLaserDmxBeamMatrixPresetId,
-              ),
-            }
-          }
 
           if (s.activeReactEngineId === 'pixGrid') {
             return {
@@ -11110,12 +7427,6 @@ export const useReactStore = create<ReactStoreState>()(
 
       resetReactViewPreferences: () =>
         requestTextSceneNavigation(() => set((s) => {
-          const defaultMatrix = createDefaultLaserDmxBeamMatrixSettings()
-          const selectedFixtureId = s.laserDmxSettings.fixtures.some(
-            fixture => fixture.id === s.laserDmxSettings.selectedFixtureId,
-          )
-            ? s.laserDmxSettings.selectedFixtureId
-            : (s.laserDmxSettings.fixtures[0]?.id ?? null)
           const startupPatch = {
             activeReactPresetId: INITIAL_PRESET_ID,
             activeReactEngineId: INITIAL_ENGINE_ID,
@@ -11124,8 +7435,6 @@ export const useReactStore = create<ReactStoreState>()(
 
           return {
             ...startupPatch,
-            laserDmxWorkspaceMode: 'beamMatrix' as const,
-            laserDmxBeamMatrixAuthoringMode: 'manual' as const,
             selectedSectionId: null,
             selectedSectionByTrackId: {},
             showManagerEditingShowId: null,
@@ -11135,27 +7444,9 @@ export const useReactStore = create<ReactStoreState>()(
             canvasShowManagerUndoStack: [],
             canvasShowManagerRedoStack: [],
             canvasShowManagerHistoryTransaction: null,
-            laserDmxShowManagerEditingShowId: null,
-            laserDmxShowManagerEditingSectionId: null,
-            laserDmxShowManagerPlaybackSectionId: null,
             activePadId: null,
             glyphLostNotice: null,
             performancePadTransition: null,
-            activeLaserDmxBeamMatrixPresetId: null,
-            laserDmxSettings: {
-              ...s.laserDmxSettings,
-              selectedFixtureId,
-            },
-            laserDmxBeamMatrix: {
-              ...s.laserDmxBeamMatrix,
-              selectedBeamIds: [],
-              selectedGroupId: null,
-              editor: defaultMatrix.editor,
-            },
-            laserDmxShowDirector: normalizeLaserDmxShowDirectorState({
-              ...s.laserDmxShowDirector,
-              selectedFixtureId: null,
-            }),
           }
         })),
 
@@ -11166,8 +7457,6 @@ export const useReactStore = create<ReactStoreState>()(
             s.activeReactEngineId,
             DEFAULT_REACT_PRESETS,
           )
-          resetBeamMatrixCompilerState()
-          resetFogState()
           revokeCanvasMediaObjectUrls(s.canvasMediaItems)
           return {
             ...repairedSelection,
@@ -11220,22 +7509,6 @@ export const useReactStore = create<ReactStoreState>()(
             soundDrawingClipsByTrackId: {},
             performancePads: migrateLegacyPerformancePadsToCinema2(DEFAULT_PERFORMANCE_PADS),
             activePadId: null,
-            laserDmxSettings: createDefaultLaserDmxSettings(),
-            selectedLaserDmxProductionCueId: null,
-            laserDmxBeamMatrixAuthoringMode: DEFAULT_LASER_DMX_BEAM_MATRIX_AUTHORING_MODE,
-            laserDmxBeamMatrix: createDefaultLaserDmxBeamMatrixSettings(),
-            laserDmxShowDirector: createDefaultLaserDmxShowDirectorState(),
-            laserDmxShowDirectorPerformance: createDefaultLaserDmxShowDirectorPerformanceState(),
-            laserDmxShowManagerShows: [],
-            laserDmxShowManagerActiveShowId: null,
-            laserDmxShowManagerEditingShowId: null,
-            laserDmxShowManagerEditingSectionId: null,
-            laserDmxShowManagerPlaybackSectionId: null,
-            showManagerUndoStack: [],
-            showManagerRedoStack: [],
-            laserDmxShowManagerHistoryTransaction: null,
-            activeLaserDmxBeamMatrixPresetId: null,
-            laserDmxBeamMatrixPresetDirty: false,
             performancePadTransition: null,
             ...clearPerformanceActionPatch(),
           }
@@ -11290,14 +7563,6 @@ export const useReactStore = create<ReactStoreState>()(
           manualTrackSectionsByTrackId: {},
           selectedSectionId:            null,
           selectedSectionByTrackId:     {},
-          laserDmxShowManagerShows:      [],
-          laserDmxShowManagerActiveShowId:  null,
-          laserDmxShowManagerEditingShowId: null,
-          laserDmxShowManagerEditingSectionId: null,
-          laserDmxShowManagerPlaybackSectionId: null,
-          showManagerUndoStack:          [],
-          showManagerRedoStack:          [],
-          laserDmxShowManagerHistoryTransaction: null,
           suppressedAutoSectionsByTrackId: {},
           presetAutomationCuesByTrackId: {},
           pixGridActionCuesByTrackId: {},
@@ -11306,18 +7571,6 @@ export const useReactStore = create<ReactStoreState>()(
           performanceActionEvent:           null,
           performanceActionEvents:          [],
           performanceActionToggleStates:    {},
-          laserDmxSettings:                 ensureProductionLookCompatibility(createDefaultLaserDmxSettings()),
-          selectedLaserDmxProductionCueId:   null,
-          laserDmxWorkspaceMode:            'beamMatrix',
-          laserDmxBeamMatrixAuthoringMode:  DEFAULT_LASER_DMX_BEAM_MATRIX_AUTHORING_MODE,
-          laserDmxBeamMatrix:               createDefaultLaserDmxBeamMatrixSettings(),
-          laserDmxShowDirector:             createDefaultLaserDmxShowDirectorState(),
-          laserDmxShowDirectorPerformance:  createDefaultLaserDmxShowDirectorPerformanceState(),
-          laserDmxShowDirectorUndoStack:    [],
-          laserDmxShowDirectorRedoStack:    [],
-          laserDmxShowDirectorHistoryTransaction: null,
-          activeLaserDmxBeamMatrixPresetId: null,
-          laserDmxBeamMatrixPresetDirty:    false,
           reactIntensity:       0.7,
           reactMotion:          0.5,
           reactGlow:            0.65,

@@ -56,7 +56,7 @@ describe('React live engine ownership', () => {
 
   it('makes cleanup idempotent for Strict Mode-style double retirement', () => {
     const retire = vi.fn()
-    const owner = acquireReactLiveEngineOwnership('laserDmx', retire)
+    const owner = acquireReactLiveEngineOwnership('pixGrid', retire)
 
     owner.retire('unmount')
     owner.retire('unmount')
@@ -67,7 +67,7 @@ describe('React live engine ownership', () => {
   })
 
   it('blocks background work until the current owner is stable', async () => {
-    const owner = acquireReactLiveEngineOwnership('laserDmx', vi.fn())
+    const owner = acquireReactLiveEngineOwnership('pixGrid', vi.fn())
     let settled = false
     const waiting = waitForReactLiveEngineStable().then(() => { settled = true })
 

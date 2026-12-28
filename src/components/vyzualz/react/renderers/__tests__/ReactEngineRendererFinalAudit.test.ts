@@ -7,12 +7,6 @@ import type { ReactFrameContext } from '../reactRenderUtils'
 const rendererMocks = vi.hoisted(() => ({
   renderCinematicPortal: vi.fn(),
   disposeCinematicPortalRenderer: vi.fn(),
-  renderLaserDmx: vi.fn(),
-  clearLaserDmxVisualState: vi.fn(),
-  disposeLaserDmxRenderer: vi.fn(),
-  pauseLaserDmxRenderer: vi.fn(),
-  shouldAffectLaserDmxProductionOutput: vi.fn((params: { thumbnailLaserDmxSettings?: unknown; laserDmxPreviewShowDirector?: unknown }) =>
-    params.thumbnailLaserDmxSettings == null && params.laserDmxPreviewShowDirector == null),
   renderPixGridBaseline: vi.fn(),
   disposePixGridBaselineRenderer: vi.fn(),
 }))
@@ -20,13 +14,6 @@ const rendererMocks = vi.hoisted(() => ({
 vi.mock('../CinematicPortalRenderer', () => ({
   renderCinematicPortal: rendererMocks.renderCinematicPortal,
   disposeCinematicPortalRenderer: rendererMocks.disposeCinematicPortalRenderer,
-}))
-vi.mock('../LaserDmxRenderer', () => ({
-  renderLaserDmx: rendererMocks.renderLaserDmx,
-  clearLaserDmxVisualState: rendererMocks.clearLaserDmxVisualState,
-  disposeLaserDmxRenderer: rendererMocks.disposeLaserDmxRenderer,
-  pauseLaserDmxRenderer: rendererMocks.pauseLaserDmxRenderer,
-  shouldAffectLaserDmxProductionOutput: rendererMocks.shouldAffectLaserDmxProductionOutput,
 }))
 vi.mock('../pixGrid/PixGridBaselineRenderer', () => ({
   renderPixGridBaseline: rendererMocks.renderPixGridBaseline,
@@ -64,7 +51,7 @@ function mockContext(): CanvasRenderingContext2D {
   } as unknown as CanvasRenderingContext2D
 }
 
-const INTERNAL_COMPAT_RENDERER_ENGINE_IDS: ReactEngineId[] = ['shaderPads', 'cinematicPortal', 'oscilloscope', 'canvas', 'laserDmx', 'pixGrid']
+const INTERNAL_COMPAT_RENDERER_ENGINE_IDS: ReactEngineId[] = ['shaderPads', 'cinematicPortal', 'oscilloscope', 'canvas', 'pixGrid']
 
 function samplePreset(engine: ReactEngineId): ReactPreset {
   const preset = DEFAULT_REACT_PRESETS.find(candidate => candidate.engine === engine)
@@ -85,54 +72,17 @@ function samplePreset(engine: ReactEngineId): ReactPreset {
 }
 
 describe('React engine renderer final audit', () => {
-  it('keeps Show Manager LaserDMX preview stop and pause gates isolated from production output', () => {
-    const ctx = mockContext()
-    const previewParams = {
-      ...DEFAULT_REACT_RENDER_PARAMS,
-      laserDmxPreviewShowDirector: {} as never,
-    }
-
-    renderReactEngine(
-      ctx,
-      { ...frame, isPaused: true, isPlaying: false },
-      samplePreset('laserDmx'),
-      previewParams,
-    )
-    expect(rendererMocks.pauseLaserDmxRenderer).toHaveBeenCalledWith(
-      ctx,
-      0,
-      expect.objectContaining({ affectProductionOutput: false }),
-    )
-
-    renderReactEngine(
-      ctx,
-      { ...frame, isPaused: false, isPlaying: false },
-      samplePreset('laserDmx'),
-      previewParams,
-    )
-    expect(rendererMocks.clearLaserDmxVisualState).toHaveBeenCalledWith(
-      ctx,
-      frame.W,
-      frame.H,
-      expect.objectContaining({ affectProductionOutput: false }),
-    )
-  })
 
   it('dispatches and disposes every currently registered engine family', () => {
     for (const engine of INTERNAL_COMPAT_RENDERER_ENGINE_IDS) {
       const ctx = mockContext()
       expect(() => renderReactEngine(ctx, frame, samplePreset(engine), DEFAULT_REACT_RENDER_PARAMS)).not.toThrow()
-      expect(() => disposeReactEngineRenderer(ctx, engine, { affectProductionOutput: true })).not.toThrow()
+      expect(() => disposeReactEngineRenderer(ctx, engine)).not.toThrow()
     }
 
     expect(rendererMocks.renderCinematicPortal).toHaveBeenCalledTimes(1)
-    expect(rendererMocks.renderLaserDmx).toHaveBeenCalledTimes(1)
     expect(rendererMocks.renderPixGridBaseline).toHaveBeenCalledTimes(1)
     expect(rendererMocks.disposeCinematicPortalRenderer).toHaveBeenCalledWith(expect.anything(), 'release-resources')
     expect(rendererMocks.disposePixGridBaselineRenderer).toHaveBeenCalledTimes(1)
-    expect(rendererMocks.disposeLaserDmxRenderer).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ affectProductionOutput: true }),
-    )
   })
 })

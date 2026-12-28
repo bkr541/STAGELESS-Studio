@@ -1,9 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  addLaserDmxShowManagerFixtureToSection,
-  createLaserDmxShowManagerShow,
-  updateLaserDmxShowManagerSection,
-} from '../components/vyzualz/showManager/LaserDmxShowManagerDomain'
+import { createCanvasShowManagerShow } from '../components/vyzualz/showManager/CanvasShowManagerDomain'
 import { createShowManagerShow } from '../components/vyzualz/showManager/ShowManagerDomain'
 import type { ReactTrackSection } from '../components/vyzualz/react/ReactTypes'
 import { adaptMIAnalysis } from '../features/trackIntelligence/trackMapAdapter'
@@ -43,13 +39,6 @@ describe('Show Manager linked-track Track Map integration', () => {
       canvasShowManagerUndoStack: [],
       canvasShowManagerRedoStack: [],
       canvasShowManagerHistoryTransaction: null,
-      laserDmxShowManagerShows: [],
-      laserDmxShowManagerActiveShowId: null,
-      laserDmxShowManagerEditingShowId: null,
-      laserDmxShowManagerEditingSectionId: null,
-      laserDmxShowManagerPlaybackSectionId: null,
-      showManagerUndoStack: [],
-      showManagerRedoStack: [],
     })
   })
 
@@ -57,18 +46,18 @@ describe('Show Manager linked-track Track Map integration', () => {
     const showId = await useReactStore.getState().createShowManagerShow({
       name: 'Analysis Pending',
       linkedAudioTrackId: 'audio-db-shared',
-      initialEngineId: 'laserDmx',
+      initialEngineId: 'canvas',
     })
     expect(showId).toBeTruthy()
 
     let state = useReactStore.getState()
     expect(state.showManagerShows.find(show => show.id === showId)?.trackMap).toBeNull()
-    expect(state.laserDmxShowManagerShows.find(show => show.id === showId)?.sections).toEqual([])
+    expect(state.canvasShowManagerShows.find(show => show.id === showId)?.sections).toEqual([])
 
     reconcile(showId!)
     state = useReactStore.getState()
     expect(state.showManagerShows.find(show => show.id === showId)?.trackMap?.sections.map(section => section.endSec)).toEqual([12, 24, 48])
-    expect(state.laserDmxShowManagerShows.find(show => show.id === showId)?.sections.map(section => section.endSec)).toEqual([12, 24, 48])
+    expect(state.canvasShowManagerShows.find(show => show.id === showId)?.sections.map(section => section.durationSec)).toEqual([12, 12, 24])
   })
 
 
@@ -115,7 +104,7 @@ describe('Show Manager linked-track Track Map integration', () => {
     const showA = await useReactStore.getState().createShowManagerShow({
       name: 'Show A',
       linkedAudioTrackId: 'audio-db-shared',
-      initialEngineId: 'laserDmx',
+      initialEngineId: 'pixGrid',
     })
     const showB = await useReactStore.getState().createShowManagerShow({
       name: 'Show B',
@@ -172,41 +161,15 @@ describe('Show Manager linked-track Track Map integration', () => {
     expect(reloaded.showManagerShows.find(show => show.id === showB)?.trackMap?.sections[0]!.endSec).toBe(12)
   })
 
-  it('migrates provable generated LaserDMX timing to canonical sections while preserving fixtures', () => {
-    const shared = createShowManagerShow({
-      name: 'Legacy Generated',
-      linkedAudioTrackId: 'audio-db-shared',
-      initialEngineId: 'laserDmx',
-    })!
-    let laser = createLaserDmxShowManagerShow(shared.name, shared.id)
-    const introId = laser.sections[0]!.id
-    const outroId = laser.sections[laser.sections.length - 1]!.id
-    laser = addLaserDmxShowManagerFixtureToSection(laser, introId, 'laser', { label: 'Legacy Laser' }).show
-    laser = addLaserDmxShowManagerFixtureToSection(laser, outroId, 'laser', { label: 'Legacy Outro Laser' }).show
-    useReactStore.setState({ showManagerShows: [shared], laserDmxShowManagerShows: [laser] })
-
-    reconcile(shared.id)
-    const state = useReactStore.getState()
-    const migrated = state.showManagerShows[0]!.trackMap!
-    const laserMigrated = state.laserDmxShowManagerShows[0]!
-    expect(migrated.edited).toBe(false)
-    expect(migrated.sections.map(section => section.endSec)).toEqual([12, 24, 48])
-    expect(laserMigrated.sections[0]!.fixtures[0]!.label).toBe('Legacy Laser')
-    expect(laserMigrated.sections.flatMap(section => section.fixtures).map(fixture => fixture.label)).toContain('Legacy Outro Laser')
-  })
-
   it('does not overwrite ambiguous legacy-authored timing when canonical analysis arrives', () => {
     const shared = createShowManagerShow({
       name: 'Legacy Authored',
       linkedAudioTrackId: 'audio-db-shared',
-      initialEngineId: 'laserDmx',
+      initialEngineId: 'canvas',
     })!
-    let laser = createLaserDmxShowManagerShow(shared.name, shared.id)
-    const first = laser.sections[0]!
-    const second = laser.sections[1]!
-    laser = updateLaserDmxShowManagerSection(laser, first.id, { endSec: 1.5 })
-    laser = updateLaserDmxShowManagerSection(laser, second.id, { startSec: 1.5 })
-    useReactStore.setState({ showManagerShows: [shared], laserDmxShowManagerShows: [laser] })
+    const canvas = createCanvasShowManagerShow(shared.name, shared.id)
+    const authored = { ...canvas, sections: canvas.sections.map((section, index) => index === 0 ? { ...section, durationSec: 1.5 } : section) }
+    useReactStore.setState({ showManagerShows: [shared], canvasShowManagerShows: [authored] })
 
     reconcile(shared.id)
     const map = useReactStore.getState().showManagerShows[0]!.trackMap!
@@ -226,24 +189,22 @@ describe('Show Manager linked-track Track Map integration', () => {
     useReactStore.getState().ensureShowManagerAuthoringMirrors(showId)
     reconcile(showId)
 
-    const introFixture = useReactStore.getState().addLaserDmxShowManagerFixture(showId, 'analysis-intro', 'laser', { label: 'Intro Laser' })
-    const buildFixture = useReactStore.getState().addLaserDmxShowManagerFixture(showId, 'analysis-build', 'strobe', { label: 'Build Strobe' })
-    expect(introFixture).toBeTruthy()
-    expect(buildFixture).toBeTruthy()
-    useReactStore.getState().updateLaserDmxShowManagerSectionWorkspaceSettings(showId, 'analysis-intro', { showLabels: false })
+    for (const [sectionId, mediaId] of [['analysis-intro', 'intro-media'], ['analysis-build', 'build-media']]) {
+      expect(useReactStore.getState().replaceShowManagerSectionEngine(showId, sectionId!, 'canvas')).toBe(true)
+      expect(useReactStore.getState().addCanvasShowManagerMediaElement({
+        showId, sectionId: sectionId!, mediaId: mediaId!, layer: 0, timedVideo: false,
+      }).ok).toBe(true)
+    }
 
-    expect(useReactStore.getState().replaceShowManagerSectionEngine(showId, 'analysis-intro', 'canvas')).toBe(true)
+    expect(useReactStore.getState().replaceShowManagerSectionEngine(showId, 'analysis-intro', 'pixGrid')).toBe(true)
 
     const state = useReactStore.getState()
     const shared = state.showManagerShows.find(show => show.id === showId)!
-    const laser = state.laserDmxShowManagerShows.find(show => show.id === showId)!
-    expect(shared.trackMap?.sections.find(section => section.id === 'analysis-intro')?.engineId).toBe('canvas')
-    expect(shared.trackMap?.sections.find(section => section.id === 'analysis-build')?.engineId).toBe('laserDmx')
-    expect(shared.engineIds).toEqual(['canvas', 'laserDmx'])
-    expect(laser.sections.find(section => section.id === 'analysis-intro')?.fixtures).toEqual([])
-    expect(laser.sections.find(section => section.id === 'analysis-intro')?.settings.showLabels).toBe(true)
-    expect(laser.sections.find(section => section.id === 'analysis-build')?.fixtures.map(fixture => fixture.label)).toEqual(['Build Strobe'])
-    expect(useReactStore.getState().addLaserDmxShowManagerFixture(showId, 'analysis-intro', 'movingHead')).toBeNull()
+    const canvas = state.canvasShowManagerShows.find(show => show.id === showId)!
+    expect(shared.trackMap?.sections.find(section => section.id === 'analysis-intro')?.engineId).toBe('pixGrid')
+    expect(shared.trackMap?.sections.find(section => section.id === 'analysis-build')?.engineId).toBe('canvas')
+    expect(shared.engineIds).toEqual(['pixGrid', 'canvas'])
+    expect(canvas.mediaElements.map(element => element.mediaId)).toEqual(['build-media'])
   })
 
   it('blocks legacy engine timing mutation APIs while an audio-bound Show is waiting for analysis', async () => {
@@ -252,20 +213,9 @@ describe('Show Manager linked-track Track Map integration', () => {
       linkedAudioTrackId: 'audio-db-shared',
       initialEngineId: 'canvas',
     })
-    const laserId = await useReactStore.getState().createShowManagerShow({
-      name: 'Pending Laser',
-      linkedAudioTrackId: 'audio-db-shared',
-      initialEngineId: 'laserDmx',
-    })
     expect(canvasId).toBeTruthy()
-    expect(laserId).toBeTruthy()
     expect(useReactStore.getState().updateCanvasShowManagerSectionDuration(canvasId!, 'made-up', 9)).toBeNull()
-    expect(useReactStore.getState().addLaserDmxShowManagerSection(laserId!, { startSec: 0, endSec: 1 })).toBeNull()
-    useReactStore.getState().removeLaserDmxShowManagerSection(laserId!, 'made-up')
-    useReactStore.getState().reorderLaserDmxShowManagerSection(laserId!, 'made-up', 1)
-    useReactStore.getState().updateLaserDmxShowManagerSectionBoundary(laserId!, 'made-up', 'end', 1, null, null)
     const state = useReactStore.getState()
     expect(state.canvasShowManagerShows.find(show => show.id === canvasId)?.sections).toEqual([])
-    expect(state.laserDmxShowManagerShows.find(show => show.id === laserId)?.sections).toEqual([])
   })
 })

@@ -9,7 +9,6 @@
 import { expect, test } from '@playwright/test'
 import { shaderRegistry } from '../../components/vyzualz/react/shaders/registry'
 import { getShaderSourceUnits } from '../../components/vyzualz/react/shaders/registry/ShaderSourceValidator'
-import { getLaserDmxWebGLShaderProgramSources } from '../../components/vyzualz/react/renderers/laserDmx/LaserDmxWebGLShaderSources'
 import { getPixGridGpuShaderProgramSources } from '../../components/vyzualz/react/renderers/pixGrid/PixGridGpuShaderSources'
 import { getCinema2EchoformShaderProgramSources } from '../../components/vyzualz/cinema2/modules/echoform/Cinema2EchoformRenderer'
 
@@ -59,11 +58,6 @@ test('all registered Shader scenes compile and link in WebGL2', async ({ page })
       [SingularityShaders.SINGULARITY_QUAD, SingularityShaders.SINGULARITY_BLUR],
       [SingularityShaders.SINGULARITY_QUAD, SingularityShaders.SINGULARITY_COMPOSITE],
     ].map(([vertSrc, fragSrc], index) => ({ sceneId: 'canvas-singularity', sceneName: 'CANVAS Singularity', label: ['atmosphere', 'fragments', 'media', 'particles', 'bloom', 'composite'][index], vertSrc, fragSrc })),
-    ...getLaserDmxWebGLShaderProgramSources().map(program => ({
-      sceneId: 'laser-dmx-webgl',
-      sceneName: 'LaserDMX Show Director WebGL',
-      ...program,
-    })),
     ...getPixGridGpuShaderProgramSources().map(program => ({
       sceneId: 'pix-grid-gpu',
       sceneName: 'PixGrid GPU LED Renderer',

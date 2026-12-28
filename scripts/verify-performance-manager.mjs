@@ -45,7 +45,7 @@ try{
  assert.equal(await page.locator('.pfm-center canvas').count(),0,'No visualizer is mounted');
  assert.equal(await page.locator('.pfm-root .vz-transport-dock').count(),1);
  const dock=await page.locator('.pfm-root .vz-transport-dock').elementHandle();
- for(const label of ['Cinema 2.0','Sound Drawing','Sound Drawing XY','CANVAS','LaserDMX','PixGrid','HEADLINER']){
+ for(const label of ['Cinema 2.0','Sound Drawing','Sound Drawing XY','CANVAS','PixGrid','HEADLINER']){
   await page.getByRole('button',{name:label,exact:true}).click();
   const search=page.getByRole('textbox',{name:'Search '+label+' scenes',exact:true});await expect(search).toBeVisible();
   const count=await page.locator('.pfm-root [data-preset-card]').count();assert(count>0,label+' has presets');

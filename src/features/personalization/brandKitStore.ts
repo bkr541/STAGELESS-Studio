@@ -20,7 +20,6 @@ import {
   updateBrandKit,
   updateBrandKitAsset,
 } from './brandKitDb'
-import { clearAllBrandAssetRuntime, clearBrandAssetRuntimeForUser } from './brandAssetRuntime'
 import {
   DEFAULT_BRAND_PALETTE,
   clampStrength,
@@ -333,8 +332,6 @@ export const useBrandKitStore = create<BrandKitState>((set, get) => ({
   kitSync: {},
 
   async initializeForUser(userId) {
-    const previousUserId = get().currentUserId
-    if (previousUserId && previousUserId !== userId) clearBrandAssetRuntimeForUser(previousUserId)
     const generation = ++initializationGeneration
     const changedUser = get().currentUserId !== userId
     const cached = readBrandKitCache(userId)
@@ -399,7 +396,6 @@ export const useBrandKitStore = create<BrandKitState>((set, get) => ({
 
   clearForSignedOut() {
     initializationGeneration += 1
-    clearAllBrandAssetRuntime()
     set({
       currentUserId: null,
       kits: [],
@@ -498,7 +494,6 @@ export const useBrandKitStore = create<BrandKitState>((set, get) => ({
     if (result.error) { set(state => ({ syncing: false, error: result.error, kitSync: withKitSync(state.kitSync, id, 'error', result.error) })); return false }
     set(state => {
       const wasActive = state.activeKit?.id === id
-      if (wasActive) clearBrandAssetRuntimeForUser(userId)
       if (wasActive) cacheActiveState(userId, null, [])
       const assetsByKitId = { ...state.assetsByKitId }
       delete assetsByKitId[id]
@@ -559,7 +554,6 @@ export const useBrandKitStore = create<BrandKitState>((set, get) => ({
     if (get().currentUserId !== userId) return false
     if (result.error) { set({ syncing: false, error: result.error }); return false }
     if (!id) {
-      clearBrandAssetRuntimeForUser(userId)
       cacheActiveState(userId, null, [])
       set({
         activeKit: null,

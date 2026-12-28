@@ -7,10 +7,6 @@ import {
   normalizeCanvasShowManagerShows,
   type CanvasShowManagerShow,
 } from '../components/vyzualz/showManager/CanvasShowManagerDomain'
-import {
-  normalizeLaserDmxShowManagerShows,
-  type LaserDmxShowManagerShow,
-} from '../components/vyzualz/showManager/LaserDmxShowManagerDomain'
 import { supabase, supabaseConfigured } from './supabase'
 import type { Json, ShowEngineConfigRow, ShowRow } from '../types/database'
 
@@ -73,7 +69,6 @@ function forgetRevision(userId: string, showId: string): void {
 export interface ShowManagerCloudBundle {
   show: ShowManagerShowRecord
   canvas: CanvasShowManagerShow | null
-  laserDmx: LaserDmxShowManagerShow | null
   revision: number
 }
 
@@ -203,14 +198,11 @@ function assembleBundles(rows: ShowRow[], configRows: ShowEngineConfigRow[]): Sh
     if (!parsed) return null
     const configs = configsByShow.get(parsed.show.id) ?? []
     const canvasRow = configs.find(config => config.engine_id === 'canvas') ?? null
-    const laserRow = configs.find(config => config.engine_id === 'laserDmx') ?? null
     const canvas = canvasRow ? parseEnginePayload(canvasRow, normalizeCanvasShowManagerShows) : null
-    const laserDmx = laserRow ? parseEnginePayload(laserRow, normalizeLaserDmxShowManagerShows) : null
 
     if (parsed.show.engineIds.includes('canvas') && (!canvas || canvas.id !== parsed.show.id)) return null
-    if (parsed.show.engineIds.includes('laserDmx') && (!laserDmx || laserDmx.id !== parsed.show.id)) return null
 
-    bundles.push({ ...parsed, canvas, laserDmx })
+    bundles.push({ ...parsed, canvas })
   }
   return bundles
 }
@@ -280,10 +272,6 @@ export async function saveShowManagerCloudBundle(
   if (show.engineIds.includes('canvas') && !bundle.canvas) {
     return { ok: false, kind: 'validation', message: 'The Show references Canvas but its Canvas authoring payload is unavailable.' }
   }
-  if (show.engineIds.includes('laserDmx') && !bundle.laserDmx) {
-    return { ok: false, kind: 'validation', message: 'The Show references LaserDMX but its LaserDMX authoring payload is unavailable.' }
-  }
-
   const engineConfigs: Json[] = []
   if (bundle.canvas) {
     const canvas = { ...bundle.canvas, id: show.id, name: show.name }
@@ -291,14 +279,6 @@ export async function saveShowManagerCloudBundle(
       engine_id: 'canvas',
       schema_version: canvas.schemaVersion,
       payload: canvas,
-    }))
-  }
-  if (bundle.laserDmx) {
-    const laserDmx = { ...bundle.laserDmx, id: show.id, name: show.name }
-    engineConfigs.push(toJson({
-      engine_id: 'laserDmx',
-      schema_version: laserDmx.schemaVersion,
-      payload: laserDmx,
     }))
   }
 

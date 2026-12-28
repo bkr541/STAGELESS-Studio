@@ -116,12 +116,6 @@ describe('effective Brand Kit palette resolution', () => {
     expect(resolve(kit)).toEqual(enginePalette)
   })
 
-  it('applies Brand Kit palette resolution to LaserDMX in brand mode', () => {
-    const kit = makeKit({ engineRules: { laserDmx: { mode: 'brand', strength: 1 } } })
-    const result = resolve(kit, { engineId: 'laserDmx' })
-    expect(result).toEqual(BRAND)
-  })
-
 
   it('applies native Brand Kit palette resolution to the Shader ENGINE', () => {
     const kit = makeKit({ engineRules: { shaderPads: { mode: 'brand', strength: 1 } } })

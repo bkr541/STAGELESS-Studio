@@ -1,9 +1,7 @@
 import { DualRailCollapsible } from '../../../components/vyzualz/react/DualRailCollapsible'
-import { useSyncExternalStore } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useBrandKitStore } from '../brandKitStore'
 import { useReactStore } from '../../../stores/reactStore'
-import { getBrandAssetCacheSnapshot, subscribeBrandAssetRuntime } from '../brandAssetRuntime'
 
 function paletteFingerprint(values: readonly string[]): string {
   let hash = 2166136261
@@ -15,10 +13,8 @@ function paletteFingerprint(values: readonly string[]): string {
 }
 
 export function BrandPersonalizationDiagnostics({ defaultOpen = false }: { defaultOpen?: boolean } = {}) {
-  const { activeKit, activeAssets, currentUserId, activeMetadata, error } = useBrandKitStore(useShallow(state => ({
+  const { activeKit, activeMetadata, error } = useBrandKitStore(useShallow(state => ({
     activeKit: state.activeKit,
-    activeAssets: state.activeAssets,
-    currentUserId: state.currentUserId,
     activeMetadata: state.activeMetadata,
     error: state.error,
   })))
@@ -26,10 +22,6 @@ export function BrandPersonalizationDiagnostics({ defaultOpen = false }: { defau
     activeEngineId: state.activeReactEngineId,
     activePresetId: state.activeReactPresetId,
   })))
-  const cache = useSyncExternalStore(subscribeBrandAssetRuntime, getBrandAssetCacheSnapshot, () => [])
-  const userCache = cache.filter(entry => entry.userId === currentUserId)
-  const overlay = activeAssets.find(asset => asset.presentation?.enabled) ?? null
-  const overlayCache = overlay ? userCache.find(entry => entry.mediaItemId === overlay.mediaItemId) ?? null : null
   const presetRule = activeKit && activePresetId ? activeKit.presetRules[activePresetId] : undefined
   const engineRule = activeKit?.engineRules[activeEngineId]
   const engineSupported = true
@@ -48,11 +40,8 @@ export function BrandPersonalizationDiagnostics({ defaultOpen = false }: { defau
         <div><dt>Current engine</dt><dd>{activeEngineId}</dd></div>
         <div><dt>Effective mode</dt><dd>{effectiveMode}</dd></div>
         <div><dt>Effective strength</dt><dd>{Math.round(effectiveStrength * 100)}%</dd></div>
-        <div><dt>Overlay asset</dt><dd>{overlay?.media?.name ?? (overlay ? overlay.mediaItemId : 'Disabled')}</dd></div>
-        <div><dt>Asset load</dt><dd>{overlayCache?.status ?? 'idle'}{overlayCache?.source ? ` · ${overlayCache.source}` : ''}</dd></div>
-        <div><dt>Cache</dt><dd>{userCache.length} account-scoped entr{userCache.length === 1 ? 'y' : 'ies'}</dd></div>
         <div><dt>Last sync</dt><dd>{activeMetadata.lastSyncedAt ?? 'Not synchronized'}</dd></div>
-        <div><dt>Last error</dt><dd>{overlayCache?.lastError ?? error ?? 'None'}</dd></div>
+        <div><dt>Last error</dt><dd>{error ?? 'None'}</dd></div>
       </dl>
     </DualRailCollapsible>
   )

@@ -13,7 +13,7 @@ import { BRAND_KIT_EXPORT_FORMAT, duplicateBrandKitName, serializeBrandKitExport
 
 const kit: BrandKit = {
   id: 'kit-a', userId: 'user-a', name: 'DVYDRM', palette: { primary: '#ff3366', secondary: '#20d6a7', accent: '#7c5cff', background: '#05070a', highlight: '#ffe66d', text: '#f7fafc' },
-  extractedPalette: null, extractionMetadata: null, defaultStrength: .8, engineRules: { laserDmx: { mode: 'brand', strength: .5 } },
+  extractedPalette: null, extractionMetadata: null, defaultStrength: .8, engineRules: { canvas: { mode: 'brand', strength: .5 } },
   presetRules: {}, useForAppAccent: true, autoApply: false, createdAt: '', updatedAt: '',
 }
 const asset: BrandKitAssetWithMedia = {

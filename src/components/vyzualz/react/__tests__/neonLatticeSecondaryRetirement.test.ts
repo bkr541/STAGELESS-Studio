@@ -129,12 +129,11 @@ describe('Neon Lattice secondary integration retirement', () => {
     const normalized = normalizeBrandKitEngineRules({
       neonLattice: { mode: 'brand', strength: 1 },
       oscilloscope: { mode: 'hybrid', strength: 0.5 },
-      laserDmx: { mode: 'brand', strength: 0.8, preserveTriggerSemantics: true },
       reactiveConstellation: { mode: 'custom', strength: 0.7 },
       unknownEngine: { mode: 'brand', strength: 1 },
     })
 
-    expect(Object.keys(normalized).sort()).toEqual(['laserDmx', 'oscilloscope', 'reactiveConstellation'])
+    expect(Object.keys(normalized).sort()).toEqual(['oscilloscope', 'reactiveConstellation'])
   })
 
   it('keeps favorites, preset filters, and preset labels free of retired Neon presentation residue', () => {

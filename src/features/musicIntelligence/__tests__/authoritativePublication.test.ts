@@ -6,7 +6,6 @@ import type { TrackIntelligenceAnalysis } from '../types'
 import { CURRENT_ANALYSIS_VERSION } from '../analysisVersion'
 import type { ReactFrameContext } from '../../../components/vyzualz/react/renderers/reactRenderUtils'
 import { resolveAuthoritativeFrameSection } from '../../../components/vyzualz/react/renderers/reactRenderUtils'
-import { resolveLaserDmxMusicIntelligenceFrame } from '../../../components/vyzualz/react/renderers/LaserDmxRenderer'
 import { DEFAULT_REACT_RENDER_PARAMS, resolveCurrentSection } from '../../../components/vyzualz/react/renderers/ReactEngineRenderer'
 import { cinematicInputFromReactFrame } from '../../../components/vyzualz/react/renderers/CinematicWorldRenderer'
 import { createCinematicWorldConfig } from '../../../components/vyzualz/react/CinematicWorldConfig'
@@ -191,15 +190,11 @@ describe('authoritative Music Intelligence publication', () => {
     expect(AudioFeatureBus.getFrame().resolvedSections).toEqual([])
   })
 
-  it('feeds the same resolved section to LaserDMX, Cinematic Worlds, and Sound Drawing', () => {
+  it('feeds the same resolved section to Cinematic Worlds and Sound Drawing', () => {
     const timeline = resolvedTimeline()
     engine.setAuthoritativeTrackState({ analysis: makeAnalysis(), resolvedSections: timeline, trackId: 'track-a', sourceId: 'track-a' })
     const resolved = resolveAuthoritativeFrameSection({ musicIntelligence: AudioFeatureBus.getFrame(), trackSections: timeline, audioTime: 10 })
     const frame = reactFrame(10, resolved)
-
-    const laser = resolveLaserDmxMusicIntelligenceFrame(frame, AudioFeatureBus.getFrame())
-    expect(laser.section.type).toBe('build')
-    expect(laser.currentResolvedSection?.id).toBe('manual-build')
 
     const cinematicPreset = DEFAULT_REACT_PRESETS.find(preset => preset.engine === 'cinematicPortal')!
     const cinematic = cinematicInputFromReactFrame(

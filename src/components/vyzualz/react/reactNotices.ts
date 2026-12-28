@@ -148,7 +148,7 @@ export const mediaBankNotice = (reason: 'duplicate' | 'full', name: string, capa
   ? notice('warning', 'Already in the Media Bank', `${name} is already in the Media Bank.`)
   : notice('warning', 'The Media Bank is full', `The Media Bank is full (${capacity} items). Nothing was added.`)
 
-/* Shaders, LaserDMX, Sound Drawing */
+/* Shaders, Sound Drawing */
 
 export function shaderNotSavedNotice(name: string, error: string): ReactNotice {
   // Anything else is the shader check's own sentence, which already says what is wrong.
@@ -164,11 +164,6 @@ export const shaderCodeNotice = (name: string, compileError: string) =>
 
 export const shaderInputNotice = (input: string, warning: string) =>
   notice('warning', 'A shader input is not working', `The “${input}” input is not set up. Choose another source for it.`, warning)
-
-export function laserSimplerNotice(reason: string, contextLosses: number, canRetry: boolean): ReactNotice {
-  const reported = sentences(reason, contextLosses > 0 ? `The graphics context was lost ${contextLosses} time${contextLosses === 1 ? '' : 's'}.` : '')
-  return notice('warning', 'LaserDMX is running in a simpler mode', sentences('Beams look less detailed.', canRetry ? 'Press Retry WebGL.' : ''), reported)
-}
 
 export function svgNotDrawnNotice(name: string, reason: string): ReactNotice {
   const own = /SVG (library|file) (could not|is)|uploaded SVG is|selected SVG is|This SVG (is too|has)|Choose a vector SVG|SVG has no/i.test(reason)

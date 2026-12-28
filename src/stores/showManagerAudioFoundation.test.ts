@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCanvasShowManagerShow } from '../components/vyzualz/showManager/CanvasShowManagerDomain'
-import { createLaserDmxShowManagerShow } from '../components/vyzualz/showManager/LaserDmxShowManagerDomain'
 import { mergeReactStoreState, migrateReactStore, reactPersistStorage, reactStorePartialize, useReactStore } from './reactStore'
 import { useAudioStore, type SavedAudioTrack } from './audioStore'
 import { useReactPersistenceStatusStore } from './reactPersistenceStatusStore'
@@ -16,10 +15,6 @@ describe('Show Manager audio-bound Stage 1 store integration', () => {
       canvasShowManagerEditingShowId: null,
       canvasShowManagerEditingSectionId: null,
       canvasShowManagerEditingElementId: null,
-      laserDmxShowManagerShows: [],
-      laserDmxShowManagerEditingShowId: null,
-      laserDmxShowManagerEditingSectionId: null,
-      laserDmxShowManagerPlaybackSectionId: null,
     })
   })
 
@@ -49,7 +44,6 @@ describe('Show Manager audio-bound Stage 1 store integration', () => {
     expect(state.showManagerEditingShowId).toBe(showId)
     expect(state.canvasShowManagerShows[0]?.id).toBe(showId)
     expect(state.canvasShowManagerEditingShowId).toBe(showId)
-    expect(state.laserDmxShowManagerShows).toEqual([])
   })
 
   it('rejects normalized duplicate names and missing audio before persistence/state mutation', async () => {
@@ -57,7 +51,7 @@ describe('Show Manager audio-bound Stage 1 store integration', () => {
     await useReactStore.getState().createShowManagerShow({
       name: 'Festival Main',
       linkedAudioTrackId: 'audio-db-1',
-      initialEngineId: 'laserDmx',
+      initialEngineId: 'pixGrid',
     })
     const callCount = persist.mock.calls.length
 
@@ -106,12 +100,12 @@ describe('Show Manager audio-bound Stage 1 store integration', () => {
     await expect(useReactStore.getState().createShowManagerShow({
       name: 'Persistence Failure',
       linkedAudioTrackId: 'audio-db-3',
-      initialEngineId: 'laserDmx',
+      initialEngineId: 'pixGrid',
     })).resolves.toBeNull()
 
     const state = useReactStore.getState()
     expect(state.showManagerShows).toEqual([])
-    expect(state.laserDmxShowManagerShows).toEqual([])
+    expect(state.canvasShowManagerShows).toEqual([])
     expect(state.showManagerEditingShowId).toBeNull()
   })
 
@@ -178,29 +172,24 @@ describe('Show Manager audio-bound Stage 1 store integration', () => {
     const showId = await useReactStore.getState().createShowManagerShow({
       name: 'Session Reset',
       linkedAudioTrackId: 'audio-db-5',
-      initialEngineId: 'laserDmx',
+      initialEngineId: 'pixGrid',
     })
 
     useReactStore.getState().resetShowManagerSession()
     const state = useReactStore.getState()
     expect(state.showManagerShows[0]?.id).toBe(showId)
     expect(state.showManagerEditingShowId).toBeNull()
-    expect(state.laserDmxShowManagerEditingShowId).toBeNull()
-    expect(state.laserDmxShowManagerEditingSectionId).toBeNull()
   })
 
   it('migrates existing engine Shows into safe legacy registry records with no fabricated audio ID', () => {
     const canvas = createCanvasShowManagerShow('Legacy Canvas', 'canvas-legacy')
-    const laser = createLaserDmxShowManagerShow('Legacy Laser', 'laser-legacy')
     const migrated = migrateReactStore({
       canvasShowManagerShows: [canvas],
-      laserDmxShowManagerShows: [laser],
     }, 72)
     const shared = migrated.showManagerShows as Array<{ id: string; linkedAudioTrackId: string | null; engineIds: string[] }>
 
     expect(shared).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: 'canvas-legacy', linkedAudioTrackId: null, engineIds: ['canvas'] }),
-      expect.objectContaining({ id: 'laser-legacy', linkedAudioTrackId: null, engineIds: ['laserDmx'] }),
     ]))
   })
   it('deep-copies Canvas authored state while retaining the linked audio identity and requiring a unique copy name', async () => {
@@ -257,52 +246,6 @@ describe('Show Manager audio-bound Stage 1 store integration', () => {
     expect(copyShow.mediaElements[0]).not.toBe(sourceShow.mediaElements[0])
     expect(copyShow.mediaElements[0]?.id).not.toBe(sourceShow.mediaElements[0]?.id)
     expect(copyShow.mediaElements[0]?.mediaId).toBe('media-shared-1')
-  })
-
-  it('deep-copies LaserDMX fixtures with regenerated Show-owned identities and coherent linked-pair references', async () => {
-    vi.spyOn(reactPersistStorage, 'setItem').mockResolvedValue()
-    const sourceId = await useReactStore.getState().createShowManagerShow({
-      name: 'Laser Source',
-      linkedAudioTrackId: 'audio-db-laser-copy',
-      initialEngineId: 'laserDmx',
-    })
-    expect(sourceId).toBeTruthy()
-    const sectionId = useReactStore.getState().laserDmxShowManagerShows[0]!.sections[0]!.id
-    const firstFixtureId = useReactStore.getState().addLaserDmxShowManagerFixture(sourceId!, sectionId, 'laser')
-    const secondFixtureId = useReactStore.getState().addLaserDmxShowManagerFixture(sourceId!, sectionId, 'laser')
-    expect(firstFixtureId).toBeTruthy()
-    expect(secondFixtureId).toBeTruthy()
-
-    useReactStore.setState(state => ({
-      laserDmxShowManagerShows: state.laserDmxShowManagerShows.map(show => show.id !== sourceId ? show : {
-        ...show,
-        sections: show.sections.map(section => section.id !== sectionId ? section : {
-          ...section,
-          fixtures: section.fixtures.map(fixture => ({
-            ...fixture,
-            linkedPairId: 'source-mirror-pair',
-            mirrorAxis: 'horizontal',
-          })),
-        }),
-      }),
-    }))
-
-    const copyId = await useReactStore.getState().duplicateShowManagerShow(sourceId!, { name: 'Laser Copy' })
-    expect(copyId).toBeTruthy()
-    const state = useReactStore.getState()
-    const sourceShow = state.laserDmxShowManagerShows.find(show => show.id === sourceId)!
-    const copyShow = state.laserDmxShowManagerShows.find(show => show.id === copyId)!
-    const sourceFixtures = sourceShow.sections[0]!.fixtures
-    const copyFixtures = copyShow.sections[0]!.fixtures
-
-    expect(copyShow.sections[0]?.id).not.toBe(sourceShow.sections[0]?.id)
-    expect(copyFixtures).toHaveLength(2)
-    expect(copyFixtures[0]).not.toBe(sourceFixtures[0])
-    expect(copyFixtures.map(fixture => fixture.id)).not.toEqual(sourceFixtures.map(fixture => fixture.id))
-    expect(copyFixtures[0]?.linkedPairId).toBe(copyFixtures[1]?.linkedPairId)
-    expect(copyFixtures[0]?.linkedPairId).toBeTruthy()
-    expect(copyFixtures[0]?.linkedPairId).not.toBe('source-mirror-pair')
-    expect(state.showManagerShows.find(show => show.id === copyId)?.linkedAudioTrackId).toBe('audio-db-laser-copy')
   })
 
   it('deletes only Show-owned data, preserves linked audio, and clears an open Show back to the empty session', async () => {

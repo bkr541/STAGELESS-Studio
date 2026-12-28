@@ -8,8 +8,8 @@ beforeEach(() => { useNotificationStore.setState({ events: { ...useNotificationS
 
 describe('reportReactEngineFailure', () => {
   it('names the engine and the reason when the preview cannot be set up', () => {
-    reportReactEngineFailure('laserDmx', 'setup-failed', new Error('WebGL2 is not available'))
-    expect(cards()[0]).toMatchObject({ tone: 'error', title: 'LaserDMX could not start' })
+    reportReactEngineFailure('pixGrid', 'setup-failed', new Error('WebGL2 is not available'))
+    expect(cards()[0]).toMatchObject({ tone: 'error', title: 'PixGrid could not start' })
     expect(cards()[0]!.reported).toContain('WebGL2 is not available')
   })
 

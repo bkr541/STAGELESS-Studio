@@ -1,18 +1,18 @@
 import type { AfterhoursPattern } from '../../../CinematicWorldSettings'
 import {
-  evaluateLaserDmxScannerAtTime,
-  type LaserDmxScanPath,
-  type LaserDmxScanPoint,
-  type LaserDmxScanRepeatMode,
-  type LaserDmxScannerHead,
-} from '../../laserDmx/LaserDmxScannerDomain'
+  evaluateScannerAtTime,
+  type ScanPath,
+  type ScanPoint,
+  type ScanRepeatMode,
+  type ScannerHead,
+} from './AfterhoursScannerCore'
 import { getAfterhoursSceneDefinition } from './AfterhoursSceneCatalog'
 
 /**
  * Stage 5 scanner-motion adapter.
  *
  * Afterhours keeps its own 2D ray/topology vocabulary, but delegates temporal
- * traversal to the production Laser/DMX scanner domain. That gives this world
+ * traversal to the scanner core. That gives this world
  * the same acceleration-bounded interpolation, dwell, loop/ping-pong behavior,
  * and retrace blanking semantics without creating a second scanner clock.
  */
@@ -97,7 +97,7 @@ function aimPoint(
   return { x: origin.x + rotated.x * distance, y: origin.y + rotated.y * distance }
 }
 
-function scanPoint(id: string, position: AfterhoursScannerVec2, dwellMicros: number): LaserDmxScanPoint {
+function scanPoint(id: string, position: AfterhoursScannerVec2, dwellMicros: number): ScanPoint {
   return {
     id,
     position: { x: position.x, y: position.y, z: 0 },
@@ -155,9 +155,9 @@ function phaseOffset(input: AfterhoursScannerMotionInput): number {
 function anglePath(
   input: AfterhoursScannerMotionInput,
   angles: readonly number[],
-  repeatMode: LaserDmxScanRepeatMode,
+  repeatMode: ScanRepeatMode,
   dwellMicros: number,
-): { points: LaserDmxScanPoint[]; repeatMode: LaserDmxScanRepeatMode } {
+): { points: ScanPoint[]; repeatMode: ScanRepeatMode } {
   const origin = fieldOrigin(input.origin, input.aspect)
   const mirror = input.symmetrySide === 'right' ? -1 : 1
   return {
@@ -172,7 +172,7 @@ function anglePath(
 
 function geometricPath(
   input: AfterhoursScannerMotionInput,
-): { points: LaserDmxScanPoint[]; repeatMode: LaserDmxScanRepeatMode } | null {
+): { points: ScanPoint[]; repeatMode: ScanRepeatMode } | null {
   const authored = getAfterhoursSceneDefinition(input.pattern).scanPath?.points
   if (!authored || authored.length < 2) return null
 
@@ -199,7 +199,7 @@ function geometricPath(
   }
 }
 
-function createScannerHead(input: AfterhoursScannerMotionInput): LaserDmxScannerHead {
+function createScannerHead(input: AfterhoursScannerMotionInput): ScannerHead {
   return {
     schemaVersion: 1,
     id: `afterhours-scanner-head-${input.slot}`,
@@ -219,9 +219,9 @@ function createScannerHead(input: AfterhoursScannerMotionInput): LaserDmxScanner
 
 function createScannerPath(
   input: AfterhoursScannerMotionInput,
-  points: LaserDmxScanPoint[],
-  repeatMode: LaserDmxScanRepeatMode,
-): LaserDmxScanPath {
+  points: ScanPoint[],
+  repeatMode: ScanRepeatMode,
+): ScanPath {
   return {
     schemaVersion: 1,
     id: `afterhours-scanner-path-${input.pattern}-${input.slot}`,
@@ -244,8 +244,8 @@ function createScannerPath(
 }
 
 function motionPath(input: AfterhoursScannerMotionInput): {
-  points: LaserDmxScanPoint[]
-  repeatMode: LaserDmxScanRepeatMode
+  points: ScanPoint[]
+  repeatMode: ScanRepeatMode
 } {
   const amplitude = authoritySweepDegrees(input.motionAuthority)
   switch (input.pattern) {
@@ -299,7 +299,7 @@ export function resolveAfterhoursScannerMotion(
   const { points, repeatMode } = motionPath({ ...input, baseDirection: base })
   const head = createScannerHead(input)
   const path = createScannerPath(input, points, repeatMode)
-  const evaluation = evaluateLaserDmxScannerAtTime(
+  const evaluation = evaluateScannerAtTime(
     head,
     path,
     Math.max(0, Number.isFinite(input.motionPhase) ? input.motionPhase : 0),

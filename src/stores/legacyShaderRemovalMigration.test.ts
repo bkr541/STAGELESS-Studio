@@ -5,7 +5,7 @@
  *   - Each of the 5 removed preset IDs falls back to Singularity Crown
  *   - shaderPads engine with null / unknown preset falls back to Singularity Crown
  *   - Valid non-Shader preset with stale shaderPads engine is repaired
- *   - Valid Sound Drawing / LaserDMX / Cinematic Portal states are untouched
+ *   - Valid Sound Drawing / Cinematic Portal states are untouched
  *   - Historical Neon Lattice selections and settings are retired by the latest migration
  *   - All unrelated state fields survive migration unchanged
  *   - Version 19 is idempotent (no second-pass changes)
@@ -15,7 +15,7 @@
 
 import { describe, it, expect, beforeEach } from 'vitest'
 import { migrateReactStore, useReactStore } from './reactStore'
-import { DEFAULT_REACT_PRESETS, LASER_DMX_BEAM_MATRIX_REACT_PRESET_ID } from '../components/vyzualz/react/ReactTypes'
+import { DEFAULT_REACT_PRESETS } from '../components/vyzualz/react/ReactTypes'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -100,15 +100,6 @@ describe('valid preset with stale shaderPads engine → engine repaired', () => 
     expect(result.activeReactPresetId).toBeNull()
     expect(result.activeReactEngineId).toBe('xyScope')
   })
-
-  it('legacy LaserDMX preset with shaderPads engine → repaired to Beam Matrix', () => {
-    const result = migrate18({
-      activeReactPresetId: 'preset-laser-dmx-default',
-      activeReactEngineId: 'shaderPads',
-    })
-    expect(result.activeReactPresetId).toBeNull()
-    expect(result.activeReactEngineId).toBe('cinema2')
-  })
 })
 
 // ── Valid state remains unchanged ─────────────────────────────────────────────
@@ -155,16 +146,6 @@ describe('valid non-Shader state is not modified', () => {
 
 describe('unrelated state fields survive migration unchanged', () => {
   it('all representative nested values are deeply equal after migration', () => {
-    const laserDmxSettings = {
-      masterDimmer: 0.75,
-      blackout: false,
-      fixtures: [{ id: 'fix-1', name: 'Test' }],
-    }
-    const laserDmxBeamMatrix = {
-      beams: [{ id: 'beam-1', name: 'B1' }],
-      groups: [],
-      output: { masterDimmer: 0.9 },
-    }
     const neonLatticeSettings = {
       railDensity: 0.88,
       bloom: 0.77,
@@ -177,8 +158,6 @@ describe('unrelated state fields survive migration unchanged', () => {
     const input: Record<string, unknown> = {
       activeReactPresetId: 'preset-neon-energy-cloud',
       activeReactEngineId: 'shaderPads',
-      laserDmxSettings,
-      laserDmxBeamMatrix,
       neonLatticeSettings,
       presetAutomationCuesByTrackId,
       futureField,
@@ -191,8 +170,6 @@ describe('unrelated state fields survive migration unchanged', () => {
     expect(result.activeReactEngineId).toBe('cinema2')
 
     // Unrelated values are preserved.
-    expect(result.laserDmxSettings).toEqual(laserDmxSettings)
-    expect(result.laserDmxBeamMatrix).toEqual(laserDmxBeamMatrix)
     expect(result).not.toHaveProperty('neonLatticeSettings')
     expect(result.presetAutomationCuesByTrackId).toMatchObject({
       'track-1': [{
