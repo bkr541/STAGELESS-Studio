@@ -5,6 +5,7 @@ import { useSceneThumbnail } from '../../../features/sceneThumbnails/sceneThumbn
 import { hasPresetBlueprintArtwork, PresetBlueprintArtwork } from './PresetBlueprintArtwork'
 import { PresetTraitIcon, resolvePresetTraitIcon } from '../../../features/presetCatalog/PresetTraitIcon'
 import { usePresetTraits } from '../../../features/presetCatalog/presetMetadataStore'
+import { useSceneDisplayNames } from '../../../features/presetOrganization/presetOrganizationStore'
 
 import { Badge } from './controls/Badge'
 import type { ReactEngineId } from './ReactTypes'
@@ -168,7 +169,7 @@ export function ReactPresetArtwork({ id, backdrop, className = '', appearance = 
 export function ReactPresetCard({
   id,
   engineId,
-  title,
+  title: sceneTitle,
   thumbnail,
   backdrop,
   layout = 'poster',
@@ -178,7 +179,7 @@ export function ReactPresetCard({
   isActive = false,
   isModified = false,
   isFavorite = false,
-  activateLabel,
+  activateLabel: sceneActivateLabel,
   onActivate,
   onToggleFavorite,
   secondaryActions = [],
@@ -186,6 +187,9 @@ export function ReactPresetCard({
   shellClassName = '',
   disabled = false,
 }: ReactPresetCardProps) {
+  // The signed-in user's display name, when they set one in Scene Manager, is what the card shows and announces.
+  const title = useSceneDisplayNames()(engineId, id, sceneTitle)
+  const activateLabel = title === sceneTitle ? sceneActivateLabel : sceneActivateLabel.replace(sceneTitle, title)
   const poster = layout === 'poster'
   const hasThumbnail = !poster && Boolean(thumbnail)
   const visibleChips = chips.slice(0, 2)

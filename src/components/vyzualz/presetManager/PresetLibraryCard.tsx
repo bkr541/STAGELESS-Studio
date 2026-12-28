@@ -38,16 +38,16 @@ export function SceneCardFace({ artwork }: { artwork: ReactNode }) {
   </>
 }
 
-export function PresetLibraryCard({ preset, active, favorite, onSelect, onToggleFavorite }: { preset: PresetManagerRecord; active: boolean; favorite: boolean; onSelect: () => void; onToggleFavorite: () => void }) {
+export function PresetLibraryCard({ preset, title = preset.name, active, favorite, onSelect, onToggleFavorite }: { preset: PresetManagerRecord; /** The viewer's display name for the scene, when they set one. */ title?: string; active: boolean; favorite: boolean; onSelect: () => void; onToggleFavorite: () => void }) {
   const metadataId = useId()
   const traits = usePresetTraits(preset.artwork, preset.sourceId).filter(trait => resolvePresetTraitIcon(trait.icon_key, trait.label))
 
   return (
     <article className={`pmv-card${active ? ' is-active' : ''}`} data-preset-id={preset.sourceId} data-preset-engine={preset.engineName}>
-      <button className="pmv-card-main" type="button" onClick={onSelect} aria-label={`Select ${preset.name}`} aria-describedby={metadataId} aria-pressed={active}>
+      <button className="pmv-card-main" type="button" onClick={onSelect} aria-label={`Select ${title}`} aria-describedby={metadataId} aria-pressed={active}>
         <SceneCardFace artwork={<PresetLibraryArtwork preset={preset} className="pmv-thumbnail" appearance="frame" />} />
         <span className="pmv-card-copy">
-          <strong>{preset.name}</strong>
+          <strong>{title}</strong>
           <span className="pmv-card-meta" id={metadataId}>
             <span className="pmv-card-type">{preset.engineName}</span>
             {/* Kept when empty, so names line up from card to card. */}
@@ -57,7 +57,7 @@ export function PresetLibraryCard({ preset, active, favorite, onSelect, onToggle
           </span>
         </span>
       </button>
-      <button className={`vz-media-star${favorite ? ' vz-media-star--active' : ''}`} type="button" onClick={onToggleFavorite} aria-label={`${favorite ? 'Remove' : 'Add'} ${preset.name} ${favorite ? 'from' : 'to'} favorites`}>
+      <button className={`vz-media-star${favorite ? ' vz-media-star--active' : ''}`} type="button" onClick={onToggleFavorite} aria-label={`${favorite ? 'Remove' : 'Add'} ${title} ${favorite ? 'from' : 'to'} favorites`}>
         <AppIcon kind={favorite ? 'star' : 'starOff'} size={13} color="currentColor" />
       </button>
     </article>

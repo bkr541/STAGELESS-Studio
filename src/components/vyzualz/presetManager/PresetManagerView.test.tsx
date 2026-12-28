@@ -253,10 +253,11 @@ describe('Preset Manager view', () => {
     expect(container?.querySelector('.pmv-info-panel .rv-ctrl-group > .drc-group > .drc-header')?.textContent).toContain('Scene Info')
     expect(container?.querySelector('.pmv-info-panel .rv-ctrl-section-label')).toBeNull()
     expect(container?.querySelector('.pmv-info-grid')).not.toBeNull()
-    expect([...(container?.querySelectorAll('.pmv-info-wide .rv-ctrl-label') ?? [])].map(row => row.textContent)).toEqual(['Name', 'Description'])
+    expect([...(container?.querySelectorAll('.pmv-info-wide .rv-ctrl-label') ?? [])].map(row => row.textContent)).toEqual(['Name', 'Display Name', 'Description'])
     expect(container?.querySelector('.pmv-info-panel .rv-ctrl-row input[readonly]')).not.toBeNull()
     expect([...(container?.querySelectorAll('.pmv-info-panel .pmv-info-grid .rv-ctrl-label') ?? [])].map(row => row.textContent)).toEqual([
       'Name',
+      'Display Name',
       'Description',
       'Engine',
       'OWNER',
@@ -277,4 +278,24 @@ describe('Preset Manager view', () => {
     expect(container?.textContent).toContain('ROUTING')
     expect(container?.textContent).toContain('ANALYSIS')
   })
+
+  it('shows the display name on the scene card, finds it by search and keeps the scene name', async () => {
+    const scene = PRESET_MANAGER_PRESETS.find(preset => preset.name === 'Constellation')!
+    usePresetOrganizationStore.setState({ status: 'ready', records: { [scene.id]: { tags: [], collectionIds: [], displayName: 'Opening Number' } } })
+    renderView()
+    const card = () => container!.querySelector(`.pmv-card[data-preset-id="${scene.sourceId}"]`)
+    expect(card()?.querySelector('.pmv-card-copy strong')?.textContent).toBe('Opening Number')
+    expect(card()?.querySelector('.pmv-card-main')?.getAttribute('aria-label')).toBe('Select Opening Number')
+    const search = container!.querySelector<HTMLInputElement>('.pmv-search input')!
+    const type = (value: string) => act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(search, value)
+      search.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    type('opening numb')
+    expect([...container!.querySelectorAll('.pmv-card')]).toHaveLength(1)
+    type('constellation')
+    expect(card()).not.toBeNull()
+    usePresetOrganizationStore.setState({ records: {} })
+  })
 })
+

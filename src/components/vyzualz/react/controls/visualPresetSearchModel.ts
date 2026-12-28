@@ -14,7 +14,9 @@ export function buildVisualPresetRecords(engineId: string, sources: readonly Vis
     description: source.description ?? '', ...resolvePresetDiscoveryMetadata(source, engineId) }))
   return applyPresetMetadata(shipped, metadata).map(preset => {
     const organization = organizations[preset.id]
+    const displayName = organization?.displayName
     return { ...preset, id: preset.artworkId, favorite: false,
+      ...(displayName ? { name: displayName, sceneName: preset.name } : {}),
       tags: [...new Set([...preset.tags, ...(organization?.tags ?? [])])],
       collections: (organization?.collectionIds ?? []).flatMap(id => byId.has(id) ? [{ id, name: byId.get(id)! }] : []) }
   })

@@ -42,7 +42,7 @@ export function Cinema2PresetsPanel({ activePresetId, onSelectPreset, catalog }:
               description={manifest.metadata.description ?? manifest.metadata.name}
               palette={[{ color: CINEMA2_PRESET_TONES[index % CINEMA2_PRESET_TONES.length] }]}
               isActive={manifest.id === activePresetId}
-              activateLabel={`Load ${manifest.metadata.name}`}
+              activateLabel={`Load ${search.recordsById.get(manifest.id)?.name ?? manifest.metadata.name}`}
               onActivate={() => onSelectPreset(manifest.id)}
               dataAttributes={{ 'data-cinema2-preset-id': manifest.id }}
             />

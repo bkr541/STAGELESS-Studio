@@ -272,7 +272,7 @@ export function CanvasV2ScenesPanel() {
               // CLEAN uses the CLEAN PLAYBACK artwork already shipped for the current CANVAS.
               backdrop={<img className="rv-preset-blueprint-image" src={`${import.meta.env.BASE_URL}preset-artwork/canvas-clean-playback.webp`} alt="" loading="lazy" decoding="async" width={480} height={270} />}
               isActive={scene.id === activeSceneId}
-              activateLabel={`Load ${scene.name}`}
+              activateLabel={`Load ${search.recordsById.get(scene.id)?.name ?? scene.name}`}
               onActivate={() => selectScene(scene.id)}
               dataAttributes={{ 'data-canvas-v2-scene-id': scene.id }}
             />

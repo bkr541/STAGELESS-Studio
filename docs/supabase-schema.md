@@ -109,6 +109,12 @@ Rows 1–26 were seeded by `0008_effect_chain_options.sql`. Rows 27–28 added b
 
 The marketplace tables (`preset_releases`, `preset_release_publications`, `preset_packs`, `preset_pack_editions`, `preset_pack_items`, `store_products`, `store_product_prices`, `store_product_provider_refs`, `store_orders`, `store_order_items`, `store_payment_events`, `preset_entitlement_grants`, `marketplace_holding_projections`, `user_preset_preferences`) are documented in [preset-store/SCHEMA.md](preset-store/SCHEMA.md): relationships, RLS and privilege matrix, server functions, local execution and rollback. They sit beside `presets`, `user_presets` and `preset_organization` and do not alter them.
 
+### Scene details (migrations 0039 and 0080)
+
+`preset_organization` holds what one user has added to a scene, keyed by `<engine>:<scene id>`: tags, collection memberships and, from 0080,
+`display_name`. A display name (1 to 80 characters) is what that user's scene cards show and what they can search for, set in Scene Manager's
+Info tab. NULL means the scene's own name. Rows are readable and writable by their owner only.
+
 ### User-created model assets (migrations 0047–0048)
 
 `model_assets`, `model_asset_versions`, `model_version_operations` and

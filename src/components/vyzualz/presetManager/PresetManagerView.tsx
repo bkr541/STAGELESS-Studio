@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useRecorder } from '../../../hooks/useRecorder'
 import { SceneThumbnailCapture } from '../../../features/sceneThumbnails/SceneThumbnailCapture'
-import { EMPTY_PRESET_ORGANIZATION, usePresetOrganizationStore } from '../../../features/presetOrganization/presetOrganizationStore'
+import { EMPTY_PRESET_ORGANIZATION, normalizeSceneDisplayName, SCENE_DISPLAY_NAME_MAX, useSceneDisplayNames, usePresetOrganizationStore } from '../../../features/presetOrganization/presetOrganizationStore'
 import { usePresetCatalogStore, usePresetScopeFilter } from '../../../features/presetCatalog/presetCatalogStore'
 import { applyPresetMetadata } from '../../../features/presetCatalog/presetMetadata'
 import { usePresetMetadata, usePresetMetadataStore } from '../../../features/presetCatalog/presetMetadataStore'
@@ -44,7 +44,8 @@ import {
 } from '../react/panels/ReactWorkspacePanels'
 import { CANVAS_OUTPUT_AVAILABLE } from '../react/canvasFracturesOutputContract'
 import { useCinema2WorkspaceRestoreState } from '../react/useCinema2WorkspaceRestoreState'
-import { Collapsible } from '../react/ReactControlRows'
+import { Collapsible, TextInputRow } from '../react/ReactControlRows'
+import { DrawerNotice } from '../shared/DrawerNotice'
 import { InfoRow } from '../react/controls/InfoRow'
 import { IconChipButton } from '../react/controls/IconChipButton'
 import { isPixGridDeckGeneratedPreset } from '../react/pixGrid/PixGridDeckPreset'
@@ -106,6 +107,27 @@ function deckIdOf(preset: PresetManagerRecord): string | null {
   return (preset.sourceData as { pixGridDeck?: { deckId?: string } }).pixGridDeck?.deckId ?? null
 }
 
+/** The name the user's scene cards show. It starts as the scene's name and saves when the field is left or Enter is pressed. */
+function SceneDisplayNameField({ sceneName, value, disabled, onSave }: { sceneName: string; value: string | null; disabled: boolean; onSave: (value: string | null) => void }) {
+  const saved = value ?? sceneName
+  const [draft, setDraft] = useState(saved)
+  useEffect(() => { setDraft(saved) }, [saved])
+  const commit = () => {
+    const next = normalizeSceneDisplayName(draft, sceneName)
+    setDraft(next ?? sceneName)
+    if (next !== value) onSave(next)
+  }
+  return (
+    <div className="pmv-info-wide" onKeyDown={event => {
+      if (event.key === 'Enter') commit()
+      else if (event.key === 'Escape') setDraft(saved)
+    }}>
+      <TextInputRow label="Display Name" value={draft} onChange={setDraft} onBlur={commit} maxLength={SCENE_DISPLAY_NAME_MAX} disabled={disabled}
+        description="Shown on your scene cards and found by search. Clear it to use the scene name." />
+    </div>
+  )
+}
+
 function PresetInfoPanel({ preset, onEditDeck }: {
   preset: PresetManagerRecord
   onEditDeck: (deckId: string) => void
@@ -115,6 +137,8 @@ function PresetInfoPanel({ preset, onEditDeck }: {
   const organization = usePresetOrganizationStore(state => state.records[preset.id]) ?? EMPTY_PRESET_ORGANIZATION
   const loadOrganization = usePresetOrganizationStore(state => state.load)
   const updateOrganization = usePresetOrganizationStore(state => state.update)
+  const organizationReady = usePresetOrganizationStore(state => state.status === 'ready')
+  const organizationError = usePresetOrganizationStore(state => state.error)
   const loadCollections = useMediaStore(state => state.loadCollections)
 
   useEffect(() => {
@@ -124,12 +148,15 @@ function PresetInfoPanel({ preset, onEditDeck }: {
 
   return (
     <div className="rv-workspace-panel pmv-info-panel" aria-label={`${preset.name} scene information`}>
+      {organizationError && <DrawerNotice tone="error" title="Scene details were not saved" role="alert">{organizationError}</DrawerNotice>}
       <div className="rv-workspace-panel-body">
         <div className="rv-inspector rv-inspector-scroll">
           <div className="rv-ctrl-group">
             <Collapsible label="Scene Info">
               <div className="pmv-info-grid">
                 <InfoRow label="Name" value={preset.name} wide />
+                <SceneDisplayNameField key={preset.id} sceneName={preset.name} value={organization.displayName ?? null} disabled={!organizationReady}
+                  onSave={displayName => { void updateOrganization(preset.id, { ...organization, displayName }) }} />
                 <InfoRow label="Description" value={preset.description} wide />
                 <InfoRow label="Engine" value={preset.engineName} />
                 <InfoRow label="OWNER" value={owner} />
@@ -268,15 +295,16 @@ export function PresetManagerView() {
     cinema2Workspace.activationRevision,
   )
 
+  const sceneName = useSceneDisplayNames()
   const visiblePresets = useMemo(() => {
     const needle = normalizeEngineSearchQuery(query).trim().toLowerCase()
     return presetList.filter(preset => {
       if (tab === 'favorites' && !favoriteIds.has(preset.id)) return false
       if (tab === 'custom' && !preset.custom) return false
       if (category !== 'all' && preset.category.toLowerCase() !== category) return false
-      return !needle || [preset.name, preset.description, preset.engineName, preset.category, ...preset.tags].some(value => normalizeEngineSearchQuery(value).toLowerCase().includes(needle))
+      return !needle || [sceneName(preset.artwork, preset.sourceId, preset.name), preset.name, preset.description, preset.engineName, preset.category, ...preset.tags].some(value => normalizeEngineSearchQuery(value).toLowerCase().includes(needle))
     })
-  }, [category, favoriteIds, presetList, query, tab])
+  }, [category, favoriteIds, presetList, query, sceneName, tab])
 
   const showsCinema2Preview = selectedPreset?.activation === 'cinema2' && Boolean(selectedCinema2PresetId) && CAN_HOST_CINEMA2_STAGE
   const hasLivePreview = stageTab === 'visualizer' && !deckBuilder.active && (showsCinema2Preview || Boolean(selectedReactPreset))
@@ -480,7 +508,7 @@ export function PresetManagerView() {
               />
               <div className="vz-media-scroll pmv-list" aria-live="polite">
                 <div className="pmv-card-list">
-                  {visiblePresets.map(preset => <PresetCard key={preset.id} preset={preset} active={preset.id === selectedId} favorite={favoriteIds.has(preset.id)} onSelect={() => activatePreset(preset)} onToggleFavorite={() => toggleFavorite(preset.id)} />)}
+                  {visiblePresets.map(preset => <PresetCard key={preset.id} preset={preset} title={sceneName(preset.artwork, preset.sourceId, preset.name)} active={preset.id === selectedId} favorite={favoriteIds.has(preset.id)} onSelect={() => activatePreset(preset)} onToggleFavorite={() => toggleFavorite(preset.id)} />)}
                   {visiblePresets.length === 0 && <div className="pmv-empty">No scenes match this view.</div>}
                 </div>
               </div>

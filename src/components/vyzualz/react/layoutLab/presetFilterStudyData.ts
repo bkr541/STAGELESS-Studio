@@ -8,6 +8,8 @@ export interface FilterPreset {
   id: string
   artworkId: string
   name: string
+  /** Set only when `name` is the user's display name: the scene's own name, which still finds it. */
+  sceneName?: string
   description: string
   category: string
   tags: readonly string[]
@@ -104,7 +106,7 @@ export function searchStudyPresets(presets: readonly FilterPreset[], query: stri
   const patterns = searchTokens(query).map(token => new RegExp(token, 'iu'))
   return presets.flatMap(preset => {
     const name = normalizeEngineSearchQuery(preset.name).toLowerCase()
-    const fields = [preset.name, ...metadataValues(preset)]
+    const fields = [preset.name, ...(preset.sceneName ? [preset.sceneName] : []), ...metadataValues(preset)]
     if (!patterns.every(pattern => fields.some(field => pattern.test(normalizeEngineSearchQuery(field))))) return []
     const rank = name === needle ? 0 : name.startsWith(needle) ? 1 : name.includes(needle) ? 2 : 3
     return [{ preset, rank }]

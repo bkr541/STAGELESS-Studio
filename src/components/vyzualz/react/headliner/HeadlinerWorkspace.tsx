@@ -387,7 +387,7 @@ export function HeadlinerPresetsPanel() {
               description={preset.description}
               palette={[{ color: preset.tone }]}
               isActive={preset.id === activePresetId}
-              activateLabel={`Load ${preset.name}`}
+              activateLabel={`Load ${search.recordsById.get(preset.id)?.name ?? preset.name}`}
               onActivate={() => setHeadlinerSettings({ presetId: resolveHeadlinerPresetClick(preset.id, activePresetId) })}
               dataAttributes={{ 'data-headliner-preset-id': preset.id }}
             />

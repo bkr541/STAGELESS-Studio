@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { sortPresetsByName } from './presetOrder'
+import { useSceneDisplayNames } from '../../../features/presetOrganization/presetOrganizationStore'
 import { useShallow } from 'zustand/react/shallow'
 import {
   resolveCinematicConfigForPreset,
@@ -337,7 +338,8 @@ function CanvasPresetCollection({ thumbnailGenerationKey, query, scope, inScope 
     () => `${thumbnailGenerationKey}:canvas:${CANVAS_TAB_PRESETS.map(item => item.id).join('|')}`,
     [thumbnailGenerationKey],
   )
-  const visibleCanvasPresets = sortPresetsByName(CANVAS_TAB_PRESETS.filter(canvasPreset => inScope(canvasPreset.id)), canvasPreset => cardById.get(canvasPreset.id)?.name ?? canvasPreset.name)
+  const sceneName = useSceneDisplayNames()
+  const visibleCanvasPresets = sortPresetsByName(CANVAS_TAB_PRESETS.filter(canvasPreset => inScope(canvasPreset.id)), canvasPreset => sceneName('canvas', canvasPreset.id, cardById.get(canvasPreset.id)?.name ?? canvasPreset.name))
 
   return (
     <div className="rv-preset-group-cards rv-preset-group-cards--current rv-preset-group-cards--poster" data-preset-grid data-preset-columns="2">
@@ -393,12 +395,12 @@ function getShowDirectorTemplateChips(template: LaserDmxShowDirectorTemplate): R
 }
 
 /** The Performance Show and Rig Layout cards that match the search and the SYSTEM / USER sub-tab. */
-function getVisibleShowDirectorPerformanceShows(inScope: (presetKey: string) => boolean) {
-  return sortPresetsByName(LASER_DMX_SHOW_DIRECTOR_PERFORMANCE_PRESETS.filter(preset => inScope(preset.id)), preset => preset.name)
+function getVisibleShowDirectorPerformanceShows(inScope: (presetKey: string) => boolean, sceneName: ReturnType<typeof useSceneDisplayNames>) {
+  return sortPresetsByName(LASER_DMX_SHOW_DIRECTOR_PERFORMANCE_PRESETS.filter(preset => inScope(preset.id)), preset => sceneName('laserDmx', preset.id, preset.name))
 }
 
-function getVisibleShowDirectorRigLayouts(inScope: (presetKey: string) => boolean) {
-  return sortPresetsByName(LASER_DMX_SHOW_DIRECTOR_TEMPLATES.filter(template => inScope(template.id)), template => template.name)
+function getVisibleShowDirectorRigLayouts(inScope: (presetKey: string) => boolean, sceneName: ReturnType<typeof useSceneDisplayNames>) {
+  return sortPresetsByName(LASER_DMX_SHOW_DIRECTOR_TEMPLATES.filter(template => inScope(template.id)), template => sceneName('laserDmx', template.id, template.name))
 }
 
 function ShowDirectorPerformanceCards({ presets }: { presets: readonly (typeof LASER_DMX_SHOW_DIRECTOR_PERFORMANCE_PRESETS)[number][] }) {
@@ -512,8 +514,9 @@ function ShowDirectorRigLayoutCards({ templates }: { templates: readonly LaserDm
 
 /** Show Director mode: Performance Shows, then Rig Layouts, in one flat grid with no headings. */
 function ShowDirectorPresetGrid({ query, scope, inScope }: { query: string; scope: PresetScopeTab; inScope: (presetKey: string) => boolean }) {
-  const performanceShows = getVisibleShowDirectorPerformanceShows(inScope)
-  const rigLayouts = getVisibleShowDirectorRigLayouts(inScope)
+  const sceneName = useSceneDisplayNames()
+  const performanceShows = getVisibleShowDirectorPerformanceShows(inScope, sceneName)
+  const rigLayouts = getVisibleShowDirectorRigLayouts(inScope, sceneName)
   return (
     <div className="rv-preset-group-cards rv-preset-group-cards--current rv-preset-group-cards--poster" data-preset-grid data-preset-columns="2">
       <ShowDirectorPerformanceCards presets={performanceShows} />

@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useReactStore } from '../../../stores/reactStore'
 import { ReactPresetCard, type ReactPresetCardChip } from './ReactPresetCard'
+import { useSceneDisplayNames } from '../../../features/presetOrganization/presetOrganizationStore'
 import { presetMatchesDiscoveryQuery } from './presetDiscovery'
 import { resolveLaserDmxBeamMatrixPresetProvenance } from './LaserDmxBeamMatrixPresetProvenance'
 import { getBeamMatrixPresetPalette } from './LaserDmxPresetThumbnail'
@@ -142,14 +143,15 @@ export function LaserDmxBeamMatrixPresetBrowser({ externalQuery, presetFilter, s
   }, [])
 
   // Alphabetical, like every Presets tab (presetOrder.ts); Previous and Next follow the same order.
+  const sceneName = useSceneDisplayNames()
   const filtered = useMemo(
     () => sortPresetsByName(filterLaserDmxBeamMatrixPresets(
       presetFilter ? LASER_DMX_BEAM_MATRIX_PRESETS.filter(preset => presetFilter(preset.id)) : LASER_DMX_BEAM_MATRIX_PRESETS,
       effectiveQuery,
       activeCategory,
       activeTags,
-    ), preset => preset.name),
-    [presetFilter, effectiveQuery, activeCategory, activeTags],
+    ), preset => sceneName('laserDmx', preset.id, preset.name)),
+    [presetFilter, effectiveQuery, activeCategory, activeTags, sceneName],
   )
 
   const grouped = useMemo(() => {

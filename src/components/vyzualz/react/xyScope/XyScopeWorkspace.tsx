@@ -304,7 +304,7 @@ export function XyScopePresetsPanel() {
               palette={[{ color: String(beamColor) }]}
               isActive={preset.id === activePresetId}
               isModified={preset.id === activePresetId && Object.entries(preset.parameters).some(([id, value]) => parameters[id] !== value)}
-              activateLabel={`Load ${preset.name}`}
+              activateLabel={`Load ${search.recordsById.get(preset.id)?.name ?? preset.name}`}
               onActivate={() => setXyScopeSettings(applyXyScopePreset(useReactStore.getState().xyScopeSettings, preset.id))}
               dataAttributes={{ 'data-xyscope-preset-id': preset.id }}
             />
