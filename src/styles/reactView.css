@@ -24277,17 +24277,17 @@ button.llhr-chip { cursor: pointer; }
 }
 
 /* The right card is exactly as wide as the rail above it, so the waveform ends where the Track Map does. BPM, metronome and
-   volume sit in the middle of it, with the action keys in a 2x2 block at its right. */
+   volume start on the rail's left edge, with the action keys in a 2x2 block at the card's right. */
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-right {
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px;
+  padding: 6px 10px 6px 0;
 }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-right-main {
   flex: 1 1 0;
-  justify-content: center;
+  justify-content: flex-start;
   display: flex;
   flex-direction: row;
   align-items: center;
