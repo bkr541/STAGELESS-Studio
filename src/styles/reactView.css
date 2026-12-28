@@ -6493,6 +6493,33 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   min-height: 0;
 }
 
+/* Fitted centre column (useStagePanelFit): the Visualizer panel is 16:9 and the timeline workspace fills what is left.
+   With nothing to fill (collapsed or Stage Focus) the panel is centred above the bar. */
+.rv-center-col[data-stage-fit] > .rv-canvas-wrap {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  align-self: center;
+  margin-block: auto;
+  width: var(--rv-stage-fit-width);
+  height: var(--rv-stage-fit-height);
+}
+
+.rv-center-col[data-stage-fit='fill'] > .rv-lower-workspace {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.rv-center-col[data-stage-fit='fill'] > .rv-lower-workspace > .rv-lower-workspace-toolbar {
+  flex: none;
+}
+
+.rv-center-col[data-stage-fit='fill'] .rv-lower-workspace-surface {
+  flex: 1 1 0;
+  height: auto;
+  max-height: none;
+}
+
 .rv-lower-workspace-surface--sound-drawing .rv-sd-lane {
   min-height: 100%;
   border-top: 0;
@@ -21805,22 +21832,26 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 }
 
 .rv-lower-workspace-surface--track-map .rv-section-header {
-  top: 0;
+  top: calc(3 * var(--rv-u));
   bottom: auto;
   height: calc(14 * var(--rv-u));
 }
 
+/* Sections as in the Track Timeline Visualizer: a 10px name in the section colour over a flat 5px bar. */
 .rv-lower-workspace-surface--track-map .rv-section-color-bar {
   top: calc(18 * var(--rv-u));
   bottom: auto;
-  height: calc(5 * var(--rv-u));
+  height: min(5px, calc(5 * var(--rv-u)));
+  border-radius: 1.5px;
+  box-shadow: none;
 }
 
-.rv-lower-workspace-surface--track-map .rv-section-region--selected .rv-section-color-bar,
-.rv-lower-workspace-surface--track-map .rv-section-region:hover .rv-section-color-bar { height: calc(6 * var(--rv-u)); }
-
-/* Section names get less growth than marker labels: short sections are the narrowest text boxes in the map. */
-.rv-lower-workspace-surface--track-map .rv-section-label { font-size: calc(9 * min(var(--rv-u), 1.25px)); }
+.rv-lower-workspace-surface--track-map .rv-section-label {
+  font-size: min(10px, calc(10 * var(--rv-u)));
+  font-weight: 700;
+  letter-spacing: normal;
+  text-shadow: none;
+}
 .rv-lower-workspace-surface--track-map .rv-section-preset-dot { font-size: calc(7 * var(--rv-text-u)); }
 .rv-lower-workspace-surface--track-map .rv-timeline-lane-empty { font-size: calc(8.5 * var(--rv-text-u)); }
 
@@ -21830,14 +21861,6 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   min-height: 0;
 }
 
-.rv-lower-workspace-surface--track-map .rv-timeline-cue-row .rv-timeline-cue {
-  height: calc(17 * var(--rv-u));
-  max-width: calc(130 * var(--rv-text-u));
-  font-size: calc(9.5 * var(--rv-text-u));
-}
-
-.rv-lower-workspace-surface--track-map .rv-timeline-cue-row .rv-timeline-cue.is-high { top: calc(3 * var(--rv-u)); }
-.rv-lower-workspace-surface--track-map .rv-timeline-cue-row .rv-timeline-cue.is-low { bottom: calc(3 * var(--rv-u)); }
 .rv-lower-workspace-surface--track-map .rv-timeline-cue-row-empty { font-size: calc(9 * var(--rv-text-u)); }
 
 /* ── Audio dock: one flat strip ─────────────────────────────────────────────
@@ -22963,66 +22986,142 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   pointer-events: none;
 }
 .rv-timeline-cue-row:first-child { border-top: 0; }
+/* Markers take the Track Timeline Visualizer's shapes and sizes (trackTimeline/trackTimelineStyle.ts): a 19px tag with a
+   10px name, and a segmented block for phrases. They only shrink when the lanes are shorter than their base height. */
+.rv-timeline-cue-row {
+  --tag-h: min(19px, calc(19 * var(--rv-u, 1px)));
+  --tag-font: min(10px, calc(10 * var(--rv-u, 1px)));
+}
 .rv-timeline-cue-row .rv-timeline-cue {
   top: auto;
   bottom: auto;
   display: flex;
   align-items: center;
   box-sizing: border-box;
-  height: 17px;
-  padding: 0 6px;
-  gap: 0;
-  max-width: 130px;
+  width: max-content;
+  min-width: 3px;
+  max-width: min(155px, var(--cue-room, 100%));
+  height: var(--tag-h);
+  padding: 0 5px;
+  gap: 4px;
   transform: none;
   overflow: visible;
-  border: 1px solid color-mix(in srgb, var(--cue-color, #4ac7db) 70%, transparent);
-  border-left: 6px solid var(--cue-color, #4ac7db);
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--cue-color, #4ac7db) 18%, #071018);
-  color: #fff;
-  font: 700 9.5px/1 var(--az-font-data, Inter, system-ui, sans-serif);
+  border: 1px solid color-mix(in srgb, var(--cue-color, #e2364f) 42%, transparent);
+  border-radius: 2px;
+  background: #20262b;
+  color: var(--cue-color, #e2364f);
+  font-family: inherit;
+  font-size: var(--tag-font);
+  font-weight: 700;
+  line-height: 1;
   white-space: nowrap;
   opacity: 1;
   z-index: 2;
 }
+.rv-timeline-cue-row .rv-timeline-cue.is-high { top: calc(3 * var(--rv-u, 1px)); }
+/* A lower tag sits over the stem of the tag above it. */
+.rv-timeline-cue-row .rv-timeline-cue.is-low { top: calc(6 * var(--rv-u, 1px) + var(--tag-h)); z-index: 3; }
+.rv-timeline-cue-row .rv-timeline-cue:hover {
+  border-color: color-mix(in srgb, var(--cue-color, #e2364f) 82%, transparent);
+}
 .rv-timeline-cue-row .rv-timeline-cue--disabled { opacity: 0.35; }
-.rv-timeline-cue-row .rv-timeline-cue.is-high { top: 3px; }
-.rv-timeline-cue-row .rv-timeline-cue.is-low { bottom: 3px; }
+
+/* Hot cue: a tinted tag with a stem and dot down to the row's baseline. */
+.rv-timeline-cue-row .rv-timeline-cue--cue,
+.rv-timeline-cue-row .rv-timeline-cue--cue:hover {
+  background: color-mix(in srgb, var(--cue-color, #e2364f) 10%, #20262b);
+}
+.rv-timeline-cue-row .rv-timeline-cue--cue:hover { border: 1px solid var(--cue-color, #e2364f); }
+.rv-timeline-cue-row .rv-timeline-cue--cue { --stem: max(4px, calc(43 * var(--rv-u, 1px) - var(--tag-h))); }
+.rv-timeline-cue-row .rv-timeline-cue--cue.is-low { --stem: max(4px, calc(40 * var(--rv-u, 1px) - 2 * var(--tag-h))); }
+.rv-timeline-cue-row .rv-timeline-cue--cue::before,
+.rv-timeline-cue-row .rv-timeline-cue--cue::after,
+.rv-timeline-cue-row .rv-timeline-cue--cue:hover::before {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: -1px;
+  width: 1px;
+  height: var(--stem);
+  transform: none;
+  border: 0;
+  background: var(--cue-color, #e2364f);
+  box-shadow: none;
+  filter: none;
+  pointer-events: none;
+}
+.rv-timeline-cue-row .rv-timeline-cue--cue::after {
+  top: calc(100% + var(--stem) - 2px);
+  left: -2px;
+  width: 3.6px;
+  height: 3.6px;
+  border-radius: 50%;
+}
+
+/* Moment (and action) tags carry a small diamond before the name. */
+.rv-timeline-cue-row .rv-timeline-cue-diamond { display: none; }
+.rv-timeline-cue-row .rv-timeline-cue:is(.rv-timeline-cue--moment, .rv-timeline-cue--preset, .rv-timeline-cue--pixgrid) .rv-timeline-cue-diamond {
+  display: block;
+  flex: 0 0 4px;
+  width: 4px;
+  height: 4px;
+  border: 0;
+  background: var(--cue-color, #e2364f);
+  box-shadow: none;
+}
+
+/* Phrase: a neutral block spanning the phrase, its length in the middle and one segment per bar along the bottom. */
+.rv-timeline-cue-row .rv-timeline-cue--phrase,
+.rv-timeline-cue-row .rv-timeline-cue--phrase:hover {
+  justify-content: center;
+  width: var(--cue-room, 100%);
+  max-width: none;
+  height: min(24px, calc(24 * var(--rv-u, 1px)));
+  margin-left: 1.5px;
+  padding: 0 4px 5px;
+  overflow: hidden;
+  border: 1px solid #343d43;
+  border-radius: 3px;
+  background: #20262b;
+  color: #e6e9ec;
+  font-size: min(12px, calc(12 * var(--rv-u, 1px)));
+}
+.rv-timeline-cue-row .rv-timeline-cue--phrase:hover { border-color: #8295a1; }
+.rv-timeline-cue-row .rv-timeline-cue--phrase.is-high { top: calc(23 * var(--rv-u, 1px) - min(12px, calc(12 * var(--rv-u, 1px)))); }
+.rv-timeline-cue-row .rv-timeline-cue--phrase::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  left: 3px;
+  height: 3px;
+  background-image: linear-gradient(90deg, #8295a1 calc(100% - 2px), transparent 0);
+  background-size: calc((100% + 2px) / var(--bars, 8)) 100%;
+  pointer-events: none;
+}
+
+/* A tag at the right edge folds to a flag, and opens on hover or focus. */
 .rv-timeline-cue-row .rv-timeline-cue.is-hover-reveal {
   width: 6px !important;
   transform: translateX(-100%);
   padding: 0;
-  border-left: 0;
+  overflow: hidden;
   border-right: 6px solid var(--cue-color, #4ac7db);
-  background: transparent;
-}
-.rv-timeline-cue-row .rv-timeline-cue::before,
-.rv-timeline-cue-row .rv-timeline-cue::after { content: none; }
-.rv-timeline-cue-row .rv-timeline-cue:hover {
-  border-color: color-mix(in srgb, var(--cue-color, #4ac7db) 82%, transparent);
-  border-left-color: var(--cue-color, #4ac7db);
-  background: color-mix(in srgb, var(--cue-color, #4ac7db) 24%, #071018);
 }
 .rv-timeline-cue-row .rv-timeline-cue.is-hover-reveal:hover,
 .rv-timeline-cue-row .rv-timeline-cue.is-hover-reveal:focus-visible {
-  width: 130px !important;
-  max-width: calc(100% - 6px);
-  padding: 0 7px;
-  border-left: 1px solid color-mix(in srgb, var(--cue-color, #4ac7db) 82%, transparent);
-  border-right-color: var(--cue-color, #4ac7db);
-  background: color-mix(in srgb, var(--cue-color, #4ac7db) 24%, #071018);
+  width: max-content !important;
+  max-width: 155px;
+  padding: 0 5px;
+  border-right-width: 1px;
 }
-.rv-timeline-cue-row .rv-timeline-cue.is-hover-reveal .rv-timeline-cue-label {
-  display: none;
-}
+.rv-timeline-cue-row .rv-timeline-cue.is-hover-reveal > span { display: none; }
 .rv-timeline-cue-row .rv-timeline-cue.is-hover-reveal:hover .rv-timeline-cue-label,
 .rv-timeline-cue-row .rv-timeline-cue.is-hover-reveal:focus-visible .rv-timeline-cue-label {
   display: block;
 }
-.rv-timeline-cue-row .rv-timeline-cue-diamond { display: none; }
 .rv-timeline-cue-row .rv-timeline-cue-label {
   position: static;
-  width: 100%;
   min-width: 0;
   max-width: 100%;
   padding: 0;
@@ -23037,7 +23136,7 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   pointer-events: none;
   text-overflow: ellipsis;
   text-transform: none;
-  white-space: nowrap;
+  white-space: pre;
 }
 /* ── Track Map Marker Style Gallery (Layout Lab / Template, middle section) ── */
 /* Six concepts for the Track Map's Cues / Phrases / Moments / Actions rows. Each draws the same four rows (the production lane + a 72px

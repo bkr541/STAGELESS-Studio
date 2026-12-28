@@ -5,6 +5,9 @@ import { DreamVizTextInput } from './controls/DreamVizTextInput'
 import { IconChipButton } from './controls/IconChipButton'
 import { Collapsible, NumberInputRow, SelectRow, SliderRow, TextInputRow } from './ReactControlRows'
 import { forwardRef, useState, useCallback, useRef, useEffect, useLayoutEffect, useId, useImperativeHandle, useMemo, type MutableRefObject } from 'react'
+import { formatTime as formatTagTime } from './trackTimeline/trackTimelineCanvas'
+import { MOMENT_COLORS, cueTagName } from './trackTimeline/trackTimelineSources'
+import { TTV } from './trackTimeline/trackTimelineStyle'
 import { createPortal } from 'react-dom'
 import { DEFAULT_SECTION_COLORS, useSectionColor } from '../../../features/appearance/sectionColors'
 import { useShallow } from 'zustand/react/shallow'
@@ -191,6 +194,11 @@ interface TimelineCueItem {
   id: string
   timeSec: number
   label: string
+  /** What the marker reads, when that differs from its name. */
+  text?: string
+  /** Phrases only: their length, drawn as one segment per bar and as the block's span. */
+  bars?: number
+  endSec?: number
   color: string
   kind: TimelineCueKind
   enabled: boolean
@@ -664,7 +672,8 @@ function TrackMapCueLaneIcons({ rows }: { rows: ReadonlyArray<{ id: TimelineCueR
 
 function applyTimelineCueViewport(container: HTMLDivElement, viewport: TimelineViewport): void {
   container.querySelectorAll<HTMLElement>('[data-timeline-cue]').forEach(marker => {
-    const timeSec = Number(marker.dataset.cueTime)
+    const endValue = marker.dataset.cueEnd
+    const timeSec = timelineCueFrom(Number(marker.dataset.cueTime), endValue == null ? undefined : Number(endValue), viewport)
     const nextTimeValue = marker.dataset.cueNextTime
     const nextSameLevelTimeSec = nextTimeValue == null ? null : Number(nextTimeValue)
     const layout = computeStaggeredTimelineCueLayout(timeSec, nextSameLevelTimeSec, viewport)
@@ -672,9 +681,14 @@ function applyTimelineCueViewport(container: HTMLDivElement, viewport: TimelineV
     marker.classList.toggle('is-hover-reveal', layout.hoverReveal)
     if (layout.visible) {
       marker.style.left = `${layout.leftPct}%`
-      marker.style.width = `${layout.widthPct}%`
+      marker.style.setProperty('--cue-room', `${layout.widthPct}%`)
     }
   })
+}
+
+/** A phrase whose start has scrolled off still spans the left edge until it ends. */
+function timelineCueFrom(timeSec: number, endSec: number | undefined, viewport: TimelineViewport): number {
+  return endSec != null && timeSec < viewport.startSec && endSec > viewport.startSec ? viewport.startSec : timeSec
 }
 
 // ── Section editor mode ───────────────────────────────────────────────────────
@@ -1803,7 +1817,8 @@ export function ReactTrackMapStrip({ audioDurationSec = 180, embedded = false, l
       id: `${cue.source === 'rekordbox' ? 'rekordbox' : 'transport'}:${cue.id}`,
       timeSec: cue.time,
       label: cue.label,
-      color: cue.color ?? '#e2364f',
+      text: `${cueTagName(cue.label)}  ${formatTagTime(cue.time, false)}`,
+      color: cue.color ?? TTV.gold,
       kind: 'cue' as const,
       enabled: true,
       title: buildTimelineCueTitle(cue),
@@ -1816,7 +1831,10 @@ export function ReactTrackMapStrip({ audioDurationSec = 180, embedded = false, l
         id: `phrase:${phrase.id ?? Math.round(phrase.timeSec * 1000)}`,
         timeSec: phrase.timeSec,
         label: `${phrase.lengthBars ?? phrase.phraseLength}-bar phrase`,
-        color: '#5b8def',
+        text: `${phrase.lengthBars ?? phrase.phraseLength} BARS`,
+        bars: phrase.lengthBars ?? phrase.phraseLength,
+        endSec: currentEffectiveBpm ? phrase.timeSec + (phrase.lengthBars ?? phrase.phraseLength) * 4 * 60 / currentEffectiveBpm : undefined,
+        color: TTV.segment,
         kind: 'phrase' as const,
         enabled: true,
         title: `${phrase.reason ?? 'Structural phrase boundary'} · ${Math.round(phrase.confidence * 100)}% confidence`,
@@ -1828,12 +1846,12 @@ export function ReactTrackMapStrip({ audioDurationSec = 180, embedded = false, l
         id: `moment:${moment.id ?? `${moment.type}-${Math.round(moment.timeSec * 1000)}`}`,
         timeSec: moment.timeSec,
         label: moment.label ?? moment.type.replace(/_/g, ' '),
-        color: moment.type === 'drop_impact' || moment.type === 'major_impact' ? '#c0314a' : '#d8b95a',
+        color: MOMENT_COLORS[moment.type] ?? TTV.muted,
         kind: 'moment' as const,
         enabled: true,
         title: `${moment.label ?? moment.type.replace(/_/g, ' ')} · ${Math.round(moment.confidence * 100)}% confidence${moment.supportingSignals?.length ? ` · ${moment.supportingSignals.slice(0, 3).join(', ')}` : ''}`,
       })),
-  ].filter(cue => Number.isFinite(cue.timeSec)), [activeCueMarkers, currentAnalysis?.phrases, currentAnalysis?.semanticMoments, reactPresets, trackCues, trackPixGridCues])
+  ].filter(cue => Number.isFinite(cue.timeSec)), [activeCueMarkers, currentAnalysis?.phrases, currentAnalysis?.semanticMoments, currentEffectiveBpm, reactPresets, trackCues, trackPixGridCues])
   const timelineCueRows = useMemo(() => {
     const rowLayout = buildTimelineCueRowLayout(timelineCueItems.map(cue => cue.kind))
     const rows = rowLayout.map(row => ({
@@ -2699,10 +2717,15 @@ export function ReactTrackMapStrip({ audioDurationSec = 180, embedded = false, l
                           style={{ '--rv-cue-row-h': row.heightPx } as React.CSSProperties}
                         >
                           {row.items.map((cue, index) => {
-                            const nextSameLevelCue = row.items[index + 2] ?? null
+                            // Phrases are one run of blocks; the other rows alternate between two levels so close tags stay readable.
+                            const oneLevel = cue.kind === 'phrase'
+                            const nextSameLevelCue = row.items[index + (oneLevel ? 1 : 2)] ?? null
+                            const nextSec = cue.endSec != null
+                              ? Math.min(cue.endSec, nextSameLevelCue?.timeSec ?? cue.endSec)
+                              : nextSameLevelCue?.timeSec ?? null
                             const layout = computeStaggeredTimelineCueLayout(
-                              cue.timeSec,
-                              nextSameLevelCue?.timeSec ?? null,
+                              timelineCueFrom(cue.timeSec, cue.endSec, viewportRef.current),
+                              nextSec,
                               viewportRef.current,
                             )
                             return (
@@ -2711,13 +2734,15 @@ export function ReactTrackMapStrip({ audioDurationSec = 180, embedded = false, l
                                   type="button"
                                   data-timeline-cue
                                   data-cue-time={cue.timeSec}
-                                  data-cue-next-time={nextSameLevelCue?.timeSec}
-                                  className={`rv-timeline-cue rv-timeline-cue--${cue.kind} ${index % 2 ? 'is-low' : 'is-high'}${layout.hoverReveal ? ' is-hover-reveal' : ''}${cue.enabled ? '' : ' rv-timeline-cue--disabled'}`}
+                                  data-cue-next-time={nextSec ?? undefined}
+                                  data-cue-end={cue.endSec}
+                                  className={`rv-timeline-cue rv-timeline-cue--${cue.kind} ${!oneLevel && index % 2 ? 'is-low' : 'is-high'}${layout.hoverReveal ? ' is-hover-reveal' : ''}${cue.enabled ? '' : ' rv-timeline-cue--disabled'}`}
                                   style={{
                                     display: layout.visible ? undefined : 'none',
                                     left: `${layout.leftPct}%`,
-                                    width: `${layout.widthPct}%`,
+                                    '--cue-room': `${layout.widthPct}%`,
                                     '--cue-color': cue.color,
+                                    '--bars': cue.bars,
                                   } as React.CSSProperties}
                                   onPointerDown={cue.pixGridCue ? event => handlePixGridCuePointerDown(event, cue.pixGridCue!) : undefined}
                                   onClick={cue.pixGridCue ? undefined : () => engine.seek(cue.timeSec)}
@@ -2748,7 +2773,7 @@ export function ReactTrackMapStrip({ audioDurationSec = 180, embedded = false, l
                                   title={cue.title ?? `${cue.label} · ${formatTimePrecise(cue.timeSec)}`}
                                 >
                                   <span className="rv-timeline-cue-diamond" aria-hidden="true" />
-                                  <span className="rv-timeline-cue-label">{cue.label}</span>
+                                  <span className="rv-timeline-cue-label">{cue.text ?? cue.label}</span>
                                 </button>
                             )
                           })}

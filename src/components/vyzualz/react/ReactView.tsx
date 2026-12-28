@@ -44,6 +44,7 @@ import { ReactPerformancePads } from './ReactPerformancePads'
 import { ReactGlobalOutputControls } from './ReactGlobalOutputControls'
 import { OutputCastControl } from './output/OutputCastControl'
 import { PerformanceViewport } from './output/PerformanceViewport'
+import { useStagePanelFit } from './output/useStagePanelFit'
 import type { OutputAspectRatio } from '../../../native/outputBridge'
 import {
   ReactDesignWorkspacePanel,
@@ -375,6 +376,14 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
   const [castAspectRatio, setCastAspectRatio] = useState<OutputAspectRatio | null>(null)
   const [trackMapLaneIconsExpanded, setTrackMapLaneIconsExpanded] = useState(false)
   const [trackTimelineOpen, setTrackTimelineOpen] = useState(false)
+  const centerColumnRef = useRef<HTMLDivElement>(null)
+  // The Visualizer panel stays 16:9 and the timeline workspace takes the rest. Off while hidden: the cast keeps its locked size then.
+  useStagePanelFit(centerColumnRef, {
+    enabled: !backgrounded,
+    expanded: !lowerWorkspaceCollapsed && !stageFocus,
+    surfaceHeight: lowerSurfaceHeight,
+    hasWorkspace: lowerSurfaces.length > 0,
+  })
   const [stagelessLinkRequested, setStagelessLinkOpen] = useState(false)
   // Turning the integration off closes the window and removes the dock key.
   const stagelessLinkOpen = stagelessLinkEnabled && stagelessLinkRequested
@@ -775,7 +784,7 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
         </WorkspaceRail>
 
         {/* Center — canvas + pads + track map */}
-        <div className="rv-center-col">
+        <div ref={centerColumnRef} className="rv-center-col">
           <div className="rv-canvas-wrap">
             <PerformanceViewport aspectRatio={performanceAspectRatio}>
             {activeReactEngineId === 'cinema2' ? (
