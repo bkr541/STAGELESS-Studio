@@ -17,6 +17,7 @@ import { CastReconnector } from '../../../../lib/castSelfHealing'
 import { useReactBackgrounded } from '../reactBackground'
 import { setPerformancePressure } from '../../../../lib/performancePressure'
 import { AppIcon } from '../../../shared/icons/AppIcon'
+import { DreamVizTextInput } from '../controls/DreamVizTextInput'
 import {
   useCallback,
   useId,
@@ -616,7 +617,7 @@ function WebCastSection({ controller, aspect, canvasReady, nativeBusy, hidden }:
             {copyFailed && <small role="alert" className="rv-webcast-error">Could not copy the session code. Select the code to copy it manually.</small>}
           </div>
         </div>
-        {showLink && <input id={linkId} className="rv-webcast-link" aria-label="Secure cast link" readOnly value={link} onFocus={event => event.currentTarget.select()} />}
+        {showLink && <DreamVizTextInput id={linkId} aria-label="Secure cast link" readOnly value={link} onFocus={event => event.currentTarget.select()} />}
         <p className="rv-webcast-status" role="status">{view.status} · {view.aspect} · up to 60 fps</p>
         {view.status === 'Receiver requests access' && <div className="rv-webcast-actions"><button type="button" className="rv-webcast-action" onClick={()=>void controller.decide(true)}>Approve receiver</button><button type="button" className="rv-cast-stop" onClick={()=>void controller.decide(false)}>Deny</button></div>}
         {view.receiverId && view.status !== 'Receiver requests access' && <button type="button" className="rv-webcast-action" onClick={()=>void controller.decide(false)}>Disconnect receiver</button>}

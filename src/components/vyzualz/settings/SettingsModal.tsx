@@ -202,7 +202,7 @@ export function AccountPanelView(props: {
         <div className="vsm-acct-field">
           <label className="vsm-acct-label">Email</label>
           <DreamVizTextInput
-            className="vsm-acct-input vsm-acct-input--readonly"
+            className="vsm-acct-input"
             type="email"
             value={email}
             readOnly

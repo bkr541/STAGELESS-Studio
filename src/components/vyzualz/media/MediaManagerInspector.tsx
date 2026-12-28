@@ -391,9 +391,9 @@ function VisualMediaInspector({ media, onMediaCreated, onHeaderActions }: { medi
 
       <Collapsible label="Additional Info" defaultOpen={false}>
         {isVideo && (
-          <div className="rv-ctrl-row"><span className="rv-ctrl-label-cluster"><span className="rv-ctrl-label">Duration</span></span><span className="mmi-readonly">{media.metadata.duration != null ? `${media.metadata.duration.toFixed(2)}s` : '—'}</span></div>
+          <TextInputRow id="mmi-duration" label="Duration" value={media.metadata.duration != null ? `${media.metadata.duration.toFixed(2)}s` : '—'} onChange={() => {}} readOnly />
         )}
-        <div className="rv-ctrl-row"><span className="rv-ctrl-label-cluster"><span className="rv-ctrl-label">Resolution</span></span><span className="mmi-readonly">{media.metadata.width && media.metadata.height ? `${media.metadata.width} × ${media.metadata.height}` : '—'}</span></div>
+        <TextInputRow id="mmi-resolution" label="Resolution" value={media.metadata.width && media.metadata.height ? `${media.metadata.width} × ${media.metadata.height}` : '—'} onChange={() => {}} readOnly />
         {isVideo && (
           <NumberInputRow id="mmi-fps" label="FPS" value={fps === '' ? '' : Number(fps)} min={1} max={240} step={1} placeholder="e.g. 30" onChange={value => setFps(String(value))} onEmpty={() => setFps('')} />
         )}

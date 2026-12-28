@@ -279,6 +279,21 @@ describe('Preset Manager view', () => {
     expect(container?.textContent).toContain('ANALYSIS')
   })
 
+  it('names the scene and the reason when its details fail to load, and locks them', () => {
+    const load = usePresetOrganizationStore.getState().load
+    usePresetOrganizationStore.setState({ status: 'failed', error: { action: 'load', reason: 'column display_name does not exist' }, load: vi.fn(async () => {}) })
+    renderView()
+    const notice = container!.querySelector('.pmv-info-panel [role="alert"]')!
+    const sceneName = container!.querySelector('.pmv-info-panel')!.getAttribute('aria-label')!.replace(' scene information', '')
+    expect(notice.textContent).toContain('Scene details could not be loaded')
+    expect(notice.querySelector('.dv-notice-subject')?.textContent).toBe(`${sceneName}: `)
+    expect(notice.textContent).toContain('column display_name does not exist')
+    expect(container!.querySelector<HTMLInputElement>('#pmv-preset-tags')!.disabled).toBe(true)
+    const displayName = [...container!.querySelectorAll('.pmv-info-panel .rv-ctrl-row')].find(row => row.querySelector('.rv-ctrl-label')?.textContent === 'Display Name')!
+    expect(displayName.querySelector('input')!.disabled).toBe(true)
+    act(() => usePresetOrganizationStore.setState({ status: 'ready', error: null, load }))
+  })
+
   it('shows the display name on the scene card, finds it by search and keeps the scene name', async () => {
     const scene = PRESET_MANAGER_PRESETS.find(preset => preset.name === 'Constellation')!
     usePresetOrganizationStore.setState({ status: 'ready', records: { [scene.id]: { tags: [], collectionIds: [], displayName: 'Opening Number' } } })

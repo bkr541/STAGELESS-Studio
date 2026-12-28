@@ -51,5 +51,6 @@ export async function savePresetOrganization(
     collection_ids: organization.collectionIds,
     display_name: organization.displayName ?? null,
   }, { onConflict: 'user_id,preset_key' })
-  return !error
+  if (error) throw error
+  return true
 }

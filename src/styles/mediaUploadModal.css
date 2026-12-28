@@ -424,6 +424,16 @@
   box-shadow: none !important;
 }
 
+/* Read-only fields drop the line, as everywhere else (canonicalControls.css). The ID rules above outrank the shared
+   rule, so it is restated here. */
+:is(#mum-duration, #mum-resolution, #mum-model-type, #mum-font-type, .mum-addinfo-input)[readonly],
+:is(#mum-duration, #mum-resolution, #mum-model-type, #mum-font-type, .mum-addinfo-input)[readonly]:hover {
+  border-bottom-color: transparent !important;
+}
+:is(#mum-duration, #mum-resolution, #mum-model-type, #mum-font-type, .mum-addinfo-input)[readonly]:focus {
+  border-bottom-color: rgba(154, 178, 188, 0.22) !important;
+}
+
 /* Validation errors remain visible in the underline treatment. */
 #mum-track-bpm.mum-input--error,
 #mum-font-name.mum-input--error,
@@ -549,7 +559,6 @@
   transition: border-color 0.12s;
 }
 .mum-addinfo-input:focus { border-color: rgba(74,199,219,0.35); }
-.mum-addinfo-input[readonly] { color: rgba(245,248,250,0.45); cursor: default; }
 
 /* Toggle switch */
 .mum-toggle {

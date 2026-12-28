@@ -136,19 +136,25 @@ function PresetInfoPanel({ preset, onEditDeck }: {
   const owner = usePresetOwnerLabel(preset)
   const organization = usePresetOrganizationStore(state => state.records[preset.id]) ?? EMPTY_PRESET_ORGANIZATION
   const loadOrganization = usePresetOrganizationStore(state => state.load)
-  const updateOrganization = usePresetOrganizationStore(state => state.update)
+  const saveOrganization = usePresetOrganizationStore(state => state.update)
+  const updateOrganization = (next: typeof organization) => saveOrganization(preset.id, next, preset.name)
   const organizationReady = usePresetOrganizationStore(state => state.status === 'ready')
   const organizationError = usePresetOrganizationStore(state => state.error)
   const loadCollections = useMediaStore(state => state.loadCollections)
 
-  useEffect(() => {
-    void loadOrganization()
-    void loadCollections()
-  }, [loadCollections, loadOrganization])
+  // Selecting another scene tries a failed load again.
+  useEffect(() => { void loadOrganization() }, [loadOrganization, preset.id])
+  useEffect(() => { void loadCollections() }, [loadCollections])
 
   return (
     <div className="rv-workspace-panel pmv-info-panel" aria-label={`${preset.name} scene information`}>
-      {organizationError && <DrawerNotice tone="error" title="Scene details were not saved" role="alert">{organizationError}</DrawerNotice>}
+      {organizationError && (
+        <DrawerNotice tone="error" role="alert" subject={organizationError.sceneName ?? preset.name}
+          title={organizationError.action === 'load' ? 'Scene details could not be loaded' : 'Scene details were not saved'}>
+          {organizationError.reason}
+          {organizationError.action === 'load' && <div>Display name, tags and collections are locked until they load.</div>}
+        </DrawerNotice>
+      )}
       <div className="rv-workspace-panel-body">
         <div className="rv-inspector rv-inspector-scroll">
           <div className="rv-ctrl-group">
@@ -156,7 +162,7 @@ function PresetInfoPanel({ preset, onEditDeck }: {
               <div className="pmv-info-grid">
                 <InfoRow label="Name" value={preset.name} wide />
                 <SceneDisplayNameField key={preset.id} sceneName={preset.name} value={organization.displayName ?? null} disabled={!organizationReady}
-                  onSave={displayName => { void updateOrganization(preset.id, { ...organization, displayName }) }} />
+                  onSave={displayName => { void updateOrganization({ ...organization, displayName }) }} />
                 <InfoRow label="Description" value={preset.description} wide />
                 <InfoRow label="Engine" value={preset.engineName} />
                 <InfoRow label="OWNER" value={owner} />
@@ -175,10 +181,11 @@ function PresetInfoPanel({ preset, onEditDeck }: {
             )}
             <TagsCollectionsGroup
               idPrefix="pmv-preset"
+              disabled={!organizationReady}
               tags={[...organization.tags]}
-              onTagsChange={tags => { void updateOrganization(preset.id, { ...organization, tags }) }}
+              onTagsChange={tags => { void updateOrganization({ ...organization, tags }) }}
               collectionIds={[...organization.collectionIds]}
-              onCollectionIdsChange={collectionIds => { void updateOrganization(preset.id, { ...organization, collectionIds }) }}
+              onCollectionIdsChange={collectionIds => { void updateOrganization({ ...organization, collectionIds }) }}
             />
           </div>
         </div>

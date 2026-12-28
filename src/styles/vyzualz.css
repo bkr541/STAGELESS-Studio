@@ -6167,11 +6167,6 @@ input[type='range'].vz-slider::-webkit-slider-thumb {
 .vsm-acct-input:focus {
   border-color: rgba(74,199,219,0.45);
 }
-.vsm-acct-input--readonly {
-  color: rgba(245,248,250,0.35);
-  background: rgba(255,255,255,0.02);
-  cursor: default;
-}
 
 /* Footer */
 .vsm-acct-footer {

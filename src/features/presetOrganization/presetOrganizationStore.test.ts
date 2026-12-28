@@ -33,12 +33,39 @@ describe('preset organization store', () => {
   })
 
   it('optimistically updates and persists organization by preset key', async () => {
+    usePresetOrganizationStore.setState({ status: 'ready' })
     const organization = { tags: ['laser'], collectionIds: ['collection-2'] }
 
     await expect(usePresetOrganizationStore.getState().update('cinema2:afterhours', organization)).resolves.toBe(true)
 
     expect(usePresetOrganizationStore.getState().records['cinema2:afterhours']).toEqual(organization)
     expect(dbMocks.save).toHaveBeenCalledWith('cinema2:afterhours', organization)
+  })
+
+  it('reports why a load failed, saves nothing until it loads, and retries on its own', async () => {
+    vi.useFakeTimers()
+    // The shape Supabase returns for a failed query: a plain object, not an Error.
+    dbMocks.load.mockRejectedValueOnce({ code: '42703', message: 'column display_name does not exist' })
+
+    await usePresetOrganizationStore.getState().load()
+
+    expect(usePresetOrganizationStore.getState()).toMatchObject({ status: 'failed', error: { action: 'load', reason: 'column display_name does not exist' } })
+    await expect(usePresetOrganizationStore.getState().update('cinema2:afterburn', { tags: [], collectionIds: [] })).resolves.toBe(false)
+    expect(dbMocks.save).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(2_000)
+
+    expect(usePresetOrganizationStore.getState()).toMatchObject({ status: 'ready', error: null })
+    vi.useRealTimers()
+  })
+
+  it('reports the scene and the reason when a save fails', async () => {
+    usePresetOrganizationStore.setState({ status: 'ready' })
+    dbMocks.save.mockRejectedValue({ message: 'permission denied' })
+
+    await expect(usePresetOrganizationStore.getState().update('cinema2:afterburn', { tags: [], collectionIds: [] }, 'AFTERBURN')).resolves.toBe(false)
+
+    expect(usePresetOrganizationStore.getState().error).toEqual({ action: 'save', sceneName: 'AFTERBURN', reason: 'permission denied' })
   })
 })
 
@@ -51,6 +78,7 @@ describe('scene display names', () => {
   })
 
   it('keeps the display name when it is saved with the tags and collections', async () => {
+    usePresetOrganizationStore.setState({ status: 'ready' })
     const organization = { tags: ['club'], collectionIds: [], displayName: 'My Opener' }
     await usePresetOrganizationStore.getState().update('cinema2:afterburn', organization)
     expect(usePresetOrganizationStore.getState().records['cinema2:afterburn']).toEqual(organization)

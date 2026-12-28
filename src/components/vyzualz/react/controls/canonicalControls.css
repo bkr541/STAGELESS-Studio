@@ -234,6 +234,19 @@
   opacity: 0.46;
 }
 
+/* Read-only: no underline, because the underline means "you can type here". The text stays selectable, and a faint
+   line on focus keeps keyboard users oriented. A stylesheet that draws the line by ID has to restate this. */
+.dv-text-input[readonly] {
+  border-bottom-color: transparent !important;
+  cursor: default;
+}
+.dv-text-input[readonly]:focus {
+  border-bottom-color: rgba(154, 178, 188, 0.22) !important;
+}
+textarea.dv-text-input[readonly] {
+  resize: none;
+}
+
 /* Numeric fields: the browser's own up/down spinner is redrawn as a plus (top half) and a minus (bottom half) with no
    fill behind either. It is still the native control, so a click on the top half steps up, the bottom half steps down,
    and the keyboard and wheel behave as before. Hidden until the field is hovered or focused. */
