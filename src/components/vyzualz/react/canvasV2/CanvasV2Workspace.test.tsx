@@ -13,6 +13,7 @@ import {
 } from '../reactWorkspaceComposition'
 import { useMediaStore } from '../../../../stores/mediaStore'
 import { CANVAS_V2_DEFAULT_SCENE_ID } from './CanvasV2Scenes'
+import { CANVAS_V2_MEDIA_LOAD_TIMEOUT_MS } from './CanvasV2MediaWatch'
 import { CANVAS_V2_MEDIA_BANK_CAPACITY, addToMediaBankIds, normalizeCanvasV2Persisted, useCanvasV2Store } from './canvasV2Store'
 import { CanvasV2DesignPanel, CanvasV2LayersPanel, CanvasV2ReactivityPanel, CanvasV2ScenesPanel, CanvasV2SourcePanel, CanvasV2Surface } from './CanvasV2Workspace'
 
@@ -139,6 +140,91 @@ describe('Canvas V2 panels', () => {
     expect(onCanvasReady).toHaveBeenLastCalledWith(host.querySelector('[data-canvas-v2-output-canvas]'))
     await act(async () => root.render(<div />))
     expect(onCanvasReady).toHaveBeenLastCalledWith(null)
+  })
+})
+
+describe('Canvas V2 Media Bank loading', () => {
+  const actions = (({ loadMediaRecords, ensureMediaSigned, retryMediaAsset }) => ({ loadMediaRecords, ensureMediaSigned, retryMediaAsset }))(useMediaStore.getState())
+  const record = (id: string, extra: object = {}) => ({ id, name: `${id}.png`, title: 'Alpha', type: 'image', url: `signed:${id}`, thumbnailUrl: 'thumb', storagePath: `u/${id}.png`, meta: '', favorite: false, mediaRole: 'background', tags: [], collectionIds: [], metadata: {}, ...extra })
+  let images: EventTarget[]
+
+  beforeEach(() => {
+    images = []
+    vi.stubGlobal('Image', class extends EventTarget { src = ''; constructor() { super(); images.push(this) } })
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    useCanvasV2Store.setState({ mediaBankIds: ['db-1'], mediaProblems: {} })
+    useMediaStore.setState({ items: [], ensureMediaSigned: vi.fn(async () => undefined), loadMediaRecords: vi.fn(async () => ({ missing: [], error: null })), retryMediaAsset: vi.fn(async () => false) } as never)
+  })
+  // Unmounted before the real actions come back, or the watchers would run them against the network.
+  afterEach(async () => { await act(async () => root.unmount()); useMediaStore.setState({ ...actions, items: [] }); vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers() })
+
+  const render = () => act(async () => root.render(<><CanvasV2SourcePanel /><CanvasV2Surface /></>))
+  const tile = () => host.querySelector('[data-canvas-v2-media-bank-item="db-1"]')
+  const stageText = () => host.querySelector('.rv-canvas-v2-surface-placeholder')?.textContent
+  const chip = (label: string) => [...host.querySelectorAll<HTMLButtonElement>('.dv-notice button')].find(button => button.textContent === label)
+
+  it('says when a bank item no longer exists, and removes it from the bank', async () => {
+    useMediaStore.setState({ loadMediaRecords: async () => ({ missing: ['db-1'], error: null }) } as never)
+    await render()
+    expect(host.querySelector('.dv-notice')?.textContent).toContain('Media Bank item not found')
+    expect(tile()?.textContent).toBe('Not found')
+    expect(stageText()).toContain('Media unavailable')
+    expect(chip('Retry')).toBeUndefined()
+    await act(async () => chip('Remove from Media Bank')!.click())
+    expect(useCanvasV2Store.getState().mediaBankIds).toEqual([])
+    expect(useCanvasV2Store.getState().mediaProblems).toEqual({})
+    expect(host.querySelector('.dv-notice')).toBeNull()
+  })
+
+  it('signs a record that arrives after the bank asked for it', async () => {
+    const ensureMediaSigned = vi.fn(async () => undefined)
+    useMediaStore.setState({ ensureMediaSigned, loadMediaRecords: async () => { useMediaStore.setState({ items: [record('db-1', { url: '' })] as never }); return { missing: [], error: null } } } as never)
+    ensureMediaSigned.mockClear()
+    await render()
+    expect(tile()?.textContent).toContain('Alpha')
+    expect(ensureMediaSigned.mock.calls.length).toBeGreaterThan(0)
+    expect(host.querySelector('.dv-notice')).toBeNull()
+  })
+
+  it('offers a retry when the library cannot be asked', async () => {
+    const loadMediaRecords = vi.fn(async () => ({ missing: [] as string[], error: 'Failed to fetch' as string | null }))
+    useMediaStore.setState({ loadMediaRecords } as never)
+    await render()
+    expect(host.querySelector('.dv-notice')?.textContent).toContain('Media could not be looked up')
+    const calls = loadMediaRecords.mock.calls.length
+    await act(async () => chip('Retry')!.click())
+    expect(loadMediaRecords.mock.calls.length).toBe(calls + 1)
+  })
+
+  it('gives up waiting after the time limit, and recovers if the picture then arrives', async () => {
+    vi.useFakeTimers()
+    useMediaStore.setState({ items: [record('db-1')] as never })
+    await render()
+    await act(async () => { vi.advanceTimersByTime(CANVAS_V2_MEDIA_LOAD_TIMEOUT_MS - 1) })
+    expect(host.querySelector('.dv-notice')).toBeNull()
+    await act(async () => { vi.advanceTimersByTime(1) })
+    expect(host.querySelector('.dv-notice')?.textContent).toContain('Media took too long to load')
+    expect(tile()?.textContent).toContain('Timed out')
+    await act(async () => { images.at(-1)!.dispatchEvent(new Event('load')) })
+    expect(host.querySelector('.dv-notice')).toBeNull()
+  })
+
+  it('reports a file the stage cannot open once signing it again has failed', async () => {
+    const retryMediaAsset = vi.fn(async () => false)
+    useMediaStore.setState({ items: [record('db-1')] as never, retryMediaAsset } as never)
+    await render()
+    await act(async () => { images.at(-1)!.dispatchEvent(new Event('error')) })
+    expect(retryMediaAsset).toHaveBeenCalledWith('db-1', 'original')
+    expect(host.querySelector('.dv-notice')?.textContent).toContain('Media file could not be loaded')
+    expect(stageText()).toContain('Media unavailable')
+  })
+
+  it('reports a file that storage cannot sign, on any bank item', async () => {
+    useCanvasV2Store.setState({ mediaBankIds: ['db-0', 'db-1'] })
+    useMediaStore.setState({ items: [record('db-0'), record('db-1', { url: '', originalSigningError: 'Object not found' })] as never })
+    await render()
+    expect(tile()?.textContent).toContain('File error')
+    expect(host.querySelector('.dv-notice')?.textContent).toContain('Media file could not be loaded')
   })
 })
 

@@ -2,6 +2,7 @@ import { noticeObject, noticeMessage } from '../lib/noticeIdentity'
 import { create } from 'zustand'
 import { supabase, supabaseConfigured } from '../lib/supabase'
 import {
+  listMediaItemsByIds,
   listMediaItemsPage,
   saveMediaItemAtomic,
   reorderMediaCollectionAtomic,
@@ -1297,6 +1298,11 @@ interface MediaState {
   refreshLibrary(): Promise<void>
   invalidateLibrary(): void
   ensureMediaSigned(itemIds: string[], priority: MediaSigningPriority): Promise<void>
+  /**
+   * Brings in the records for media saved by id (a Media Bank) that no library page has loaded. `missing` holds the ids
+   * that have no record any more; `error` means the library could not be asked, so nothing is known about them.
+   */
+  loadMediaRecords(itemIds: string[]): Promise<{ missing: string[]; error: string | null }>
   retryMediaAsset(itemId: string, variant: 'original' | 'thumbnail'): Promise<boolean>
   markMediaAssetLoaded(itemId: string, variant: 'original' | 'thumbnail'): void
 
@@ -2204,6 +2210,25 @@ export const useMediaStore = create<MediaState>((set, get) => ({
   },
 
   invalidateLibrary() { set({ invalidated: true }) },
+
+  async loadMediaRecords(itemIds) {
+    const wanted = Array.from(new Set(itemIds)).filter(id => !get().items.some(item => item.id === id))
+    if (!wanted.length) return { missing: [], error: null }
+    if (!supabaseConfigured) return { missing: [], error: 'Storage is not configured.' }
+    const userId = get().accountId ?? await getCurrentUserId()
+    if (!userId) return { missing: [], error: 'Session expired — sign in again' }
+    // An id without the library prefix only ever lived in one session, so it has nothing to look up.
+    const saved = wanted.filter(id => id.startsWith('db-'))
+    const result = saved.length ? await listMediaItemsByIds(userId, saved.map(id => id.slice(3))) : { items: [], error: null }
+    if (result.error) return { missing: [], error: interpretError(result.error) }
+    const accountId = get().accountId
+    if (accountId && accountId !== userId) return { missing: [], error: null }
+    const deleted = get().deletionStates
+    const found = result.items.filter(item => !deleted[`db-${item.id}`])
+    if (found.length) set(state => ({ accountId: userId, items: reconcileLibraryItems(state.items, found, state.mutationStates) }))
+    const foundIds = new Set(found.map(item => `db-${item.id}`))
+    return { missing: wanted.filter(id => !foundIds.has(id)), error: null }
+  },
 
   async ensureMediaSigned(itemIds, priority) {
     const state = get()

@@ -15,12 +15,19 @@ export function addToMediaBankIds(ids: readonly string[], mediaId: string): { re
   return { result: { ok: true }, ids: [...ids, mediaId] }
 }
 
+/** Why a Media Bank item is not showing: deleted, the library could not be asked, a bad file, or too slow. */
+export type CanvasV2MediaProblem = 'missing' | 'unreachable' | 'file' | 'timeout'
+
 export interface CanvasV2State {
   activeSceneId: CanvasV2SceneId
   /** Library media ids in the Media Bank, in the order they were added. */
   mediaBankIds: string[]
+  /** What is wrong with bank items right now, by id. Never saved: it is found again on each load. */
+  mediaProblems: Record<string, CanvasV2MediaProblem>
   selectScene: (sceneId: CanvasV2SceneId) => void
   addToMediaBank: (mediaId: string) => AddToMediaBankResult
+  removeFromMediaBank: (mediaId: string) => void
+  setMediaProblem: (mediaId: string, problem: CanvasV2MediaProblem | null) => void
 }
 
 export function normalizeCanvasV2Persisted(value: unknown): Pick<CanvasV2State, 'activeSceneId' | 'mediaBankIds'> {
@@ -42,7 +49,14 @@ export const useCanvasV2Store = create<CanvasV2State>()(
     (set, get) => ({
       activeSceneId: CANVAS_V2_DEFAULT_SCENE_ID,
       mediaBankIds: [],
+      mediaProblems: {},
       selectScene: activeSceneId => set({ activeSceneId }),
+      removeFromMediaBank: mediaId => set({ mediaBankIds: get().mediaBankIds.filter(id => id !== mediaId) }),
+      setMediaProblem: (mediaId, problem) => {
+        const { [mediaId]: current, ...others } = get().mediaProblems
+        if ((current ?? null) === problem) return
+        set({ mediaProblems: problem ? { ...others, [mediaId]: problem } : others })
+      },
       addToMediaBank: mediaId => {
         const { result, ids } = addToMediaBankIds(get().mediaBankIds, mediaId)
         if (result.ok) set({ mediaBankIds: ids })

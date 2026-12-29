@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mediaDbMocks = vi.hoisted(() => ({
   listMediaItems: vi.fn(),
+  listMediaItemsByIds: vi.fn(),
   listMediaItemsPage: vi.fn(),
   createMediaItem: vi.fn(),
   saveMediaItemAtomic: vi.fn(),
@@ -1290,4 +1291,28 @@ describe('Media Manager canonical workflows', () => {
     })
   })
 
+})
+
+describe('media saved by id', () => {
+  it('brings in a record no library page loaded, and names the ids that no longer exist', async () => {
+    useMediaStore.setState({ items: [], accountId: 'user-1', deletionStates: {} })
+    mediaDbMocks.listMediaItemsByIds.mockResolvedValue({ items: [canonical({ mediaItemId: 'media-9', patch: {}, tagNames: ['kept'], collectionIds: ['collection-1'] } as unknown as SaveMediaItemAtomicInput, { tags: ['kept'], collection_ids: ['collection-1'] })], error: null })
+
+    const result = await useMediaStore.getState().loadMediaRecords(['db-media-9', 'db-gone', 'local-only'])
+
+    expect(mediaDbMocks.listMediaItemsByIds).toHaveBeenLastCalledWith('user-1', ['media-9', 'gone'])
+    expect(result).toEqual({ missing: ['db-gone', 'local-only'], error: null })
+    expect(useMediaStore.getState().items.map(item => item.id)).toEqual(['db-media-9'])
+    expect(useMediaStore.getState().items[0]).toMatchObject({ tags: ['kept'], collectionIds: ['collection-1'] })
+  })
+
+  it('reports a failed lookup without calling anything missing', async () => {
+    useMediaStore.setState({ items: [], accountId: 'user-1' })
+    mediaDbMocks.listMediaItemsByIds.mockResolvedValue({ items: [], error: 'Failed to fetch' })
+
+    const result = await useMediaStore.getState().loadMediaRecords(['db-media-9'])
+
+    expect(result.missing).toEqual([])
+    expect(result.error).toBeTruthy()
+  })
 })

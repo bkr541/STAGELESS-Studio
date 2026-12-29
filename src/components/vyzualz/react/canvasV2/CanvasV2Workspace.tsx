@@ -16,8 +16,9 @@ import { Collapsible, CtrlSection } from '../ReactControlRows'
 import { NothingToSyncRow } from '../controls/MasterControlsGroup'
 import { VisualPresetSearch } from '../controls/VisualPresetSearch'
 import { useVisualPresetSearch } from '../controls/useVisualPresetSearch'
+import { CanvasV2MediaWatch, type CanvasV2StageLoad } from './CanvasV2MediaWatch'
 import { CANVAS_V2_SCENES, type CanvasV2SceneId } from './CanvasV2Scenes'
-import { CANVAS_V2_MEDIA_BANK_CAPACITY, useCanvasV2Store } from './canvasV2Store'
+import { CANVAS_V2_MEDIA_BANK_CAPACITY, useCanvasV2Store, type CanvasV2MediaProblem } from './canvasV2Store'
 import { MediaNoticeCard } from '../../media/MediaNoticeCard'
 import type { MediaNotice } from '../../media/mediaNotices'
 import { noticeName } from '../../shared/noticeCause'
@@ -55,11 +56,15 @@ export function CanvasV2Surface({ onCanvasReady, onLiveFps }: {
   onLiveFps?: (fps: number) => void
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const [stageLoad, setStageLoad] = useState<CanvasV2StageLoad | null>(null)
+  const [stageAttempt, setStageAttempt] = useState(0)
   const loaderRef = useRef<HeadlinerBackdropLoader | null>(null)
-  if (!loaderRef.current) loaderRef.current = new HeadlinerBackdropLoader()
+  if (!loaderRef.current) loaderRef.current = new HeadlinerBackdropLoader((mediaId, opened) => setStageLoad({ mediaId, opened }))
   const loader = loaderRef.current
   const sceneId = useCanvasV2Store(state => state.activeSceneId)
-  const sourceId = useCanvasV2Store(state => state.mediaBankIds[0] ?? null)
+  const mediaBankIds = useCanvasV2Store(state => state.mediaBankIds)
+  const sourceId = mediaBankIds[0] ?? null
+  const sourceProblem = useCanvasV2Store(state => sourceId ? state.mediaProblems[sourceId] : undefined)
   const source = useMediaStore(state => sourceId ? state.items.find(item => item.id === sourceId) : undefined)
   const ensureMediaSigned = useMediaStore(state => state.ensureMediaSigned)
   const [showingMedia, setShowingMedia] = useState(false)
@@ -68,7 +73,9 @@ export function CanvasV2Surface({ onCanvasReady, onLiveFps }: {
 
   useEffect(() => { if (sourceId) void ensureMediaSigned([sourceId], 'visible') }, [ensureMediaSigned, sourceId])
   const media = useMemo(() => resolveSceneMedia(source), [source])
-  useEffect(() => { loader.setMedia(media) }, [loader, media])
+  // A retry drops what the loader holds first, so the same address is asked for again.
+  useEffect(() => { if (stageAttempt) { setStageLoad(null); loader.setMedia(null) } }, [loader, stageAttempt])
+  useEffect(() => { loader.setMedia(media) }, [loader, media, stageAttempt])
   useEffect(() => () => loader.dispose(), [loader])
 
   useEffect(() => {
@@ -103,9 +110,17 @@ export function CanvasV2Surface({ onCanvasReady, onLiveFps }: {
         <div className="rv-canvas-v2-surface-placeholder">
           <span className="rv-canvas-v2-surface-icon" aria-hidden="true"><AppIcon kind="canvas" /></span>
           <strong>Canvas V2</strong>
-          <span>{sourceId ? 'Loading media…' : 'Add media to the Media Bank.'}</span>
+          <span>{!sourceId ? 'Add media to the Media Bank.' : sourceProblem ? 'Media unavailable. See Notifications.' : 'Loading media…'}</span>
         </div>
       )}
+      {mediaBankIds.map((mediaId, index) => (
+        <CanvasV2MediaWatch
+          key={mediaId}
+          mediaId={mediaId}
+          stage={index === 0 ? stageLoad : undefined}
+          onRetryStage={() => setStageAttempt(attempt => attempt + 1)}
+        />
+      ))}
     </section>
   )
 }
@@ -117,16 +132,21 @@ function mediaKind(media: UploadedMedia): 'video' | 'svg' | 'image' {
   return media.type === 'video' ? 'video' : isUnifiedSvgMediaItem(media) ? 'svg' : 'image'
 }
 
+const BANK_PROBLEM_LABELS: Record<CanvasV2MediaProblem, string> = { missing: 'Not found', unreachable: 'Not loaded', file: 'File error', timeout: 'Timed out' }
+
 /** One Media Bank tile: the library's own tile look (picture with the name on its foot). */
 function MediaBankTile({ mediaId, media }: { mediaId: string; media: UploadedMedia | undefined }) {
+  const problem = useCanvasV2Store(state => state.mediaProblems[mediaId])
   const thumbnail = media ? media.localThumbnailObjectUrl ?? media.thumbnailUrl : null
   return (
     <div
       className={`vz-media-card vz-media-card--sheet vz-media-card--${media ? mediaKind(media) : 'image'}`}
       data-canvas-v2-media-bank-item={mediaId}
-      title={media ? [media.title ?? media.name, media.meta].filter(Boolean).join(' · ') : 'This media is not loaded yet'}
+      title={problem ? `${BANK_PROBLEM_LABELS[problem]}. See Notifications.` : media ? [media.title ?? media.name, media.meta].filter(Boolean).join(' · ') : 'This media is not loaded yet'}
     >
-      {thumbnail ? (
+      {problem ? (
+        <div className="vz-media-signing-placeholder vz-media-signing-placeholder--error">{BANK_PROBLEM_LABELS[problem]}</div>
+      ) : thumbnail ? (
         <img className="vz-media-sheet-picture" src={thumbnail} alt={media?.name ?? ''} />
       ) : (
         <div className="vz-media-signing-placeholder">{media ? 'Preview pending' : 'Loading…'}</div>

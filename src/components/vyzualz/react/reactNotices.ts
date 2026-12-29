@@ -148,6 +148,13 @@ export const mediaBankNotice = (reason: 'duplicate' | 'full', name: string, capa
   ? notice('warning', 'Already in the Media Bank', `${name} is already in the Media Bank.`)
   : notice('warning', 'The Media Bank is full', `The Media Bank is full (${capacity} items). Nothing was added.`)
 
+export function mediaBankLoadNotice(problem: 'missing' | 'unreachable' | 'file' | 'timeout', name: string, seconds: number, reported?: string | null): ReactNotice {
+  if (problem === 'missing') return notice('error', 'Media Bank item not found', `${name} is no longer in your Media Library. It may have been deleted. Remove it from the Media Bank.`)
+  if (problem === 'unreachable') return notice('error', 'Media could not be looked up', `STAGELESS could not ask your Media Library for ${name}. Check your connection, then try again.`, reported ?? undefined)
+  if (problem === 'file') return notice('error', 'Media file could not be loaded', `${name} has a file that is missing, damaged or unreadable. Try again, or upload it again.`, reported ?? undefined)
+  return notice('error', 'Media took too long to load', `${name} had not loaded after ${seconds} seconds. Check your connection, then try again.`)
+}
+
 /* Shaders, Sound Drawing */
 
 export function shaderNotSavedNotice(name: string, error: string): ReactNotice {

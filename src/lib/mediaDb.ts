@@ -255,6 +255,34 @@ export async function listMediaItemsPage(
 }
 
 
+/**
+ * The finished records for these ids, with their tags and collections, in the shape a library page returns. An id with
+ * no record for this user (deleted, or never saved) is simply left out; `error` means the lookup itself failed.
+ */
+export async function listMediaItemsByIds(userId: string, ids: string[]): Promise<{ items: CanonicalMediaItem[]; error: string | null }> {
+  try {
+    const [rows, tags, collections] = await Promise.all([
+      db.from('media_items').select('*').eq('user_id', userId).eq('lifecycle_status', 'complete').in('id', ids),
+      db.from('media_item_tags').select('media_item_id, media_tags!inner(name, user_id)').eq('media_tags.user_id', userId).in('media_item_id', ids),
+      db.from('media_collection_items').select('media_item_id, collection_id, media_collections!inner(user_id)').eq('media_collections.user_id', userId).in('media_item_id', ids),
+    ])
+    const error = rows.error ?? tags.error ?? collections.error
+    if (error) return { items: [], error: error.message }
+    const tagRows = (tags.data ?? []) as unknown as { media_item_id: string; media_tags: { name: string } }[]
+    const collectionRows = (collections.data ?? []) as unknown as { media_item_id: string; collection_id: string }[]
+    return {
+      items: ((rows.data ?? []) as unknown as CanonicalMediaItem[]).map(row => ({
+        ...row,
+        tags: tagRows.filter(tag => tag.media_item_id === row.id).map(tag => tag.media_tags.name),
+        collection_ids: collectionRows.filter(link => link.media_item_id === row.id).map(link => link.collection_id),
+      })),
+      error: null,
+    }
+  } catch (error) {
+    return { items: [], error: error instanceof Error ? error.message : 'Unexpected media lookup failure.' }
+  }
+}
+
 export async function listMediaItems(userId: string): Promise<DbListResult<MediaItemRow>> {
   const { data, error } = await db
     .from('media_items')

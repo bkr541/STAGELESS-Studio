@@ -27,6 +27,9 @@ interface LoadedBackdrop {
 export class HeadlinerBackdropLoader {
   private current: LoadedBackdrop | null = null
 
+  /** `onSettled` hears once whether the chosen item opened or could not be opened. */
+  constructor(private readonly onSettled?: (mediaId: string, opened: boolean) => void) {}
+
   /** Loads `media` (or clears with null). Calling again with the same item and revision does nothing. */
   setMedia(media: HeadlinerBackdropMedia | null): void {
     const key = media ? `${media.id}|${media.revision}|${media.url}` : ''
@@ -46,7 +49,9 @@ export class HeadlinerBackdropLoader {
         if (this.current !== entry) return
         entry.ready = true
         void video.play().catch(() => undefined)
+        this.onSettled?.(media.id, true)
       }, { once: true })
+      video.addEventListener('error', () => { if (this.current === entry) this.onSettled?.(media.id, false) }, { once: true })
       this.current = entry
       video.src = media.url
       return
@@ -56,7 +61,12 @@ export class HeadlinerBackdropLoader {
     image.crossOrigin = 'anonymous'
     image.decoding = 'async'
     const entry: LoadedBackdrop = { key, element: image, ready: false }
-    image.addEventListener('load', () => { if (this.current === entry) entry.ready = true }, { once: true })
+    image.addEventListener('load', () => {
+      if (this.current !== entry) return
+      entry.ready = true
+      this.onSettled?.(media.id, true)
+    }, { once: true })
+    image.addEventListener('error', () => { if (this.current === entry) this.onSettled?.(media.id, false) }, { once: true })
     this.current = entry
     image.src = media.url
   }
