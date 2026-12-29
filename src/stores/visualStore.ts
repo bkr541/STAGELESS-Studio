@@ -777,6 +777,7 @@ export const useVisualStore = create<VisualState>()(
 
           return {
             activeMediaId: s.activeMediaId === mediaId ? null : s.activeMediaId,
+            layerConfigs: s.layerConfigs.map(config => config.mediaId === mediaId ? { ...config, mediaId: null } : config),
             timelineClips: s.timelineClips.filter(clip => clip.mediaId !== mediaId),
             timelineOverlayClips: s.timelineOverlayClips.filter(clip => clip.mediaId !== mediaId),
             layerItems: s.layerItems.filter(item => item.mediaId !== mediaId),

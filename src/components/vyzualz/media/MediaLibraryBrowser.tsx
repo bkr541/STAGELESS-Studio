@@ -34,6 +34,7 @@ import { MediaStatusBar } from './MediaStatusBar'
 import { useTransparentBackground } from './mediaTransparency'
 import { CollectionEditorModal } from './CollectionEditorModal'
 import { MediaDeleteConfirmDialog } from './MediaDeleteConfirmDialog'
+import { findPixGridDecksDeletedWithMedia } from '../react/pixGrid/PixGridDeckMediaDeletion'
 import { ConfirmDialog } from '../react/controls/ConfirmDialog'
 import { MEDIA_ROLE_LABELS } from '../../../lib/mediaRoles'
 import { isUnifiedSvgMediaItem } from '../../../lib/svgMediaEligibility'
@@ -766,6 +767,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
   })))
 
   const mediaPools = useReactStore(state => state.canvasOrchestrationSettings.mediaPools)
+  const pixGridDecks = useReactStore(state => state.pixGridDecks)
   const notifyPage = useNotifyCurrentPage()
   const deleteCanvasMediaPool = useReactStore(state => state.deleteCanvasMediaPool)
   const createCanvasMediaPool = useReactStore(state => state.createCanvasMediaPool)
@@ -1227,11 +1229,13 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
 
   const handleConfirmBulkDelete = useCallback(async (ids: string[]) => {
     setBulkDeleting(true)
+    // The dialog named any Deck these deletions take with them, so confirming it covers those too.
+    const deletesDecks = findPixGridDecksDeletedWithMedia(pixGridDecks ?? [], ids).length > 0
     let deletedCount = 0
     const failedItems: { id: string; name?: string; title?: string | null }[] = []
     for (const id of ids) {
       const item = useMediaStore.getState().items.find(item => item.id === id)
-      if (await removeItem(id)) deletedCount += 1
+      if (await (deletesDecks ? removeItem(id, { confirmation: 'delete-affected-decks' }) : removeItem(id))) deletedCount += 1
       else failedItems.push(item ?? { id })
     }
     setBulkDeleting(false)
@@ -1255,7 +1259,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
       ids.forEach(id => next.delete(id))
       return next
     })
-  }, [removeItem])
+  }, [removeItem, pixGridDecks])
 
   const handleConfirmDeleteCollection = useCallback(async (id: string, name: string) => {
     setDeletingCollection(true)
@@ -1892,6 +1896,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
       {deleteConfirm && (
         <MediaDeleteConfirmDialog
           count={deleteConfirm.ids.length}
+          deletedDeckNames={findPixGridDecksDeletedWithMedia(pixGridDecks ?? [], deleteConfirm.ids).map(deck => deck.name)}
           busy={bulkDeleting}
           onCancel={() => setDeleteConfirm(null)}
           onConfirm={() => { void handleConfirmBulkDelete(deleteConfirm.ids) }}

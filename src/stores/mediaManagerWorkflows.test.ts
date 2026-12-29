@@ -743,7 +743,7 @@ describe('Media Manager canonical workflows', () => {
     expect(useMediaStore.getState().items.map(item => item.dbId)).toEqual(['uploaded-media'])
   })
 
-  it('enters Deck reference protection through the real media-store deletion action', async () => {
+  it('takes a deleted image out of a Deck that can spare it, without a second confirmation', async () => {
     const source = mediaItem()
     useMediaStore.setState({ items: [source] })
     const makeItem = (id: string, mediaId: string, order: number) => ({
@@ -785,13 +785,7 @@ describe('Media Manager canonical workflows', () => {
     })
     const unregister = registerMediaDeletionGuard(createPixGridDeckMediaDeletionGuard(fakeStore))
     try {
-      expect(await useMediaStore.getState().removeItem(source.id)).toBe(false)
-      expect(useMediaStore.getState().pendingDeletionWarning).toMatchObject({
-        action: 'confirm-reference-removal', affectedDecks: [{ id: 'deck-1', remainingItemCount: 2 }],
-      })
-      expect(mediaDbMocks.requestMediaDeletion).not.toHaveBeenCalled()
-
-      expect(await useMediaStore.getState().removeItem(source.id, { confirmation: 'remove-deck-references' })).toBe(true)
+      expect(await useMediaStore.getState().removeItem(source.id)).toBe(true)
       expect(decks[0].items.map(item => item.mediaId)).toEqual(['db-other-1', 'db-other-2'])
       expect(commits).toBe(1)
       expect(mediaDbMocks.requestMediaDeletion).toHaveBeenCalledWith(source.dbId)

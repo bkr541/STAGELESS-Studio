@@ -297,6 +297,8 @@ interface BrandKitState {
   addAsset(input: BrandKitAssetInsert): Promise<BrandKitAssetWithMedia | null>
   updateAsset(id: string, update: BrandKitAssetUpdate): Promise<BrandKitAssetWithMedia | null>
   removeAsset(id: string): Promise<boolean>
+  /** Drops a deleted library item from every kit held here; the database removes its own rows with the media. */
+  removeMediaReferences(mediaItemId: string): void
   clearError(): void
 }
 
@@ -647,6 +649,18 @@ export const useBrandKitStore = create<BrandKitState>((set, get) => ({
       }
     })
     return result.value
+  },
+
+  removeMediaReferences(mediaItemId) {
+    const { activeAssets, assetsByKitId, activeKit, currentUserId } = get()
+    const uses = (asset: BrandKitAssetWithMedia) => asset.mediaItemId === mediaItemId
+    if (!activeAssets.some(uses) && !Object.values(assetsByKitId).some(assets => assets.some(uses))) return
+    const nextActive = activeAssets.filter(asset => !uses(asset))
+    if (currentUserId && activeKit) cacheActiveState(currentUserId, activeKit, nextActive)
+    set({
+      activeAssets: nextActive,
+      assetsByKitId: Object.fromEntries(Object.entries(assetsByKitId).map(([kitId, assets]) => [kitId, assets.filter(asset => !uses(asset))])),
+    })
   },
 
   async removeAsset(id) {

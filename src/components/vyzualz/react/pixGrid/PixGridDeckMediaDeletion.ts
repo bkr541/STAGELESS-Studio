@@ -35,6 +35,13 @@ function affectedDecks(state: PixGridDeckDeletionStoreState, mediaId: string): A
   })
 }
 
+/** The Decks that would drop below the minimum, and so be deleted with their Scenes, if all of `mediaIds` were deleted. */
+export function findPixGridDecksDeletedWithMedia(decks: readonly PixGridDeckDefinition[], mediaIds: readonly string[]): PixGridDeckDefinition[] {
+  const deleted = new Set(mediaIds)
+  return decks.filter(deck => deck.items.some(item => deleted.has(item.mediaId))
+    && deck.items.filter(item => !deleted.has(item.mediaId)).length < PIX_GRID_DECK_MIN_ITEMS)
+}
+
 function warningFor(item: UploadedMedia, affected: readonly AffectedDeck[]): MediaDeletionWarning {
   const requiresDeckDeletion = affected.some(entry => entry.remainingItems.length < PIX_GRID_DECK_MIN_ITEMS)
   const deckNames = affected.map(entry => entry.deck.name).join(', ')
@@ -77,10 +84,9 @@ export function createPixGridDeckMediaDeletionGuard(
     if (affected.length === 0) return { allowed: true }
 
     const requiresDeckDeletion = affected.some(entry => entry.remainingItems.length < PIX_GRID_DECK_MIN_ITEMS)
-    const confirmed = requiresDeckDeletion
-      ? confirmation === 'delete-affected-decks'
-      : confirmation === 'remove-deck-references' || confirmation === 'delete-affected-decks'
-    if (!confirmed) return { allowed: false, warning: warningFor(item, affected) }
+    // Taking the image out of a Deck is what the delete dialog already says will happen. Losing a whole Deck and its
+    // Scene needs its own yes.
+    if (requiresDeckDeletion && confirmation !== 'delete-affected-decks') return { allowed: false, warning: warningFor(item, affected) }
 
     let applied = false
     return {

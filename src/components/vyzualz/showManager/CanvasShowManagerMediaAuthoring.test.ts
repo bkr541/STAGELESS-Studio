@@ -12,8 +12,6 @@ import {
   updateCanvasShowManagerMediaElement,
   updateCanvasShowManagerSectionDuration,
 } from './CanvasShowManagerDomain'
-import { createCanvasShowManagerMediaDeletionGuard } from './CanvasShowManagerMediaDeletion'
-import { registerMediaDeletionGuard, useMediaStore, type UploadedMedia } from '../../../stores/mediaStore'
 
 function addElement(
   show: ReturnType<typeof createCanvasShowManagerShow>,
@@ -189,36 +187,5 @@ describe('Canvas Show Manager Stage 2 media domain', () => {
       mediaId: 'unknown-video', layer: 2, showStartSec: 0, showEndSec: 8, timedVideo: true,
     })
     expect(created.element).toMatchObject({ sourceInSec: 0, sourceOutSec: null })
-  })
-
-  it('refuses canonical shared-media deletion while a Canvas Show still references it', () => {
-    const created = addElement(createCanvasShowManagerShow('Protected'), {
-      mediaId: 'protected-media', layer: 0, showStartSec: 0, showEndSec: 8, timedVideo: false,
-    })
-    const guard = createCanvasShowManagerMediaDeletionGuard(() => ({ canvasShowManagerShows: [created.show] }))
-    const media = { id: 'protected-media', name: 'protected.png' } as UploadedMedia
-    expect(guard(media)).toMatchObject({
-      allowed: false,
-      warning: { itemId: 'protected-media', action: 'confirm-reference-removal' },
-    })
-  })
-
-  it('blocks the production shared-media removal action before it can leave a stale Show reference', async () => {
-    const created = addElement(createCanvasShowManagerShow('Protected production path'), {
-      mediaId: 'protected-production-media', layer: 0, showStartSec: 0, showEndSec: 8, timedVideo: false,
-    })
-    const media = { id: 'protected-production-media', name: 'protected.png' } as UploadedMedia
-    useMediaStore.setState({ items: [media], pendingDeletionWarning: null, deleteError: null })
-    const unregister = registerMediaDeletionGuard(createCanvasShowManagerMediaDeletionGuard(() => ({
-      canvasShowManagerShows: [created.show],
-    })))
-    try {
-      await expect(useMediaStore.getState().removeItem(media.id)).resolves.toBe(false)
-      expect(useMediaStore.getState().items).toContain(media)
-      expect(useMediaStore.getState().pendingDeletionWarning).toMatchObject({ itemId: media.id })
-    } finally {
-      unregister()
-      useMediaStore.setState({ items: [], pendingDeletionWarning: null, deleteError: null })
-    }
   })
 })

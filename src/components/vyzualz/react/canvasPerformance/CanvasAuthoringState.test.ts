@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { createCanvasAuthoringMediaDeletionGuard } from './CanvasAuthoringMediaDeletion'
 import {
   CANVAS_LEGACY_COMPATIBILITY_POOL_ID,
   hasAnyCanvasLayerEngineOverrides,
@@ -18,7 +17,7 @@ import {
   setCanvasAuthoredLayerSoloState,
   updateCanvasLayerEngineOverridesState,
 } from './CanvasAuthoringState'
-import { MAX_CANVAS_AUTHORED_LAYERS, MAX_CANVAS_PERFORMANCE_LAYERS, type CanvasAuthoredLayer, type CanvasMediaPool } from './CanvasPerformanceTypes'
+import { MAX_CANVAS_AUTHORED_LAYERS, MAX_CANVAS_PERFORMANCE_LAYERS, type CanvasAuthoredLayer } from './CanvasPerformanceTypes'
 
 function makeLayer(overrides: Partial<CanvasAuthoredLayer> & { id: string; mediaId: string }): CanvasAuthoredLayer {
   return {
@@ -86,44 +85,6 @@ describe('CANVAS canonical authoring state', () => {
     expect(isCanvasAuthoredLayerRenderEligible(unsoloed ?? [], 'layer-a')).toBe(true)
     expect(isCanvasAuthoredLayerRenderEligible(unsoloed ?? [], 'layer-b')).toBe(false)
     expect(resolveCanvasEffectiveAuthoredLayers(unsoloed ?? []).map(layer => layer.id)).toEqual(['layer-a', 'layer-c'])
-  })
-
-  it('blocks shared-library deletion for layer references while pool-only references clean transactionally', () => {
-    const layerGuard = createCanvasAuthoringMediaDeletionGuard(() => ({
-      canvasOrchestrationSettings: {
-        authoredLayers: [
-          { id: 'layer-a', mediaId: 'media-a', effects: [], order: 0, enabled: true, solo: false, ownership: 'manual', pinned: true },
-          { id: 'layer-b', mediaId: 'media-a', effects: [], order: 1, enabled: true, solo: false, ownership: 'manual', pinned: true },
-        ],
-        mediaPools: [{ id: 'pool-a', name: 'Main', mediaIds: ['media-a'], textItems: [] }],
-        activeMediaPoolId: 'pool-a',
-      },
-    }))
-
-    const referenced = layerGuard({ id: 'media-a' } as Parameters<typeof layerGuard>[0])
-    expect(referenced.allowed).toBe(false)
-    if (referenced.allowed) throw new Error('Expected CANVAS authoring deletion refusal')
-    expect(referenced.warning.message).toContain('2 CANVAS layers and 1 Media Pool')
-
-    let mediaPools: CanvasMediaPool[] = [
-      { id: 'pool-a', name: 'Main', mediaIds: ['media-a', 'media-b'], textItems: [] },
-      { id: 'pool-b', name: 'Drop', mediaIds: ['media-a'], textItems: [] },
-    ]
-    const poolGuard = createCanvasAuthoringMediaDeletionGuard(() => ({
-      canvasOrchestrationSettings: { authoredLayers: [], mediaPools, activeMediaPoolId: 'pool-a' },
-      setCanvasOrchestrationSettings: patch => {
-        if (patch.mediaPools) mediaPools = patch.mediaPools
-      },
-    }))
-    const cleanup = poolGuard({ id: 'media-a' } as Parameters<typeof poolGuard>[0])
-    expect(cleanup.allowed).toBe(true)
-    if (!cleanup.allowed) throw new Error(cleanup.warning.message)
-    expect(cleanup.apply?.()).toBe(true)
-    expect(mediaPools.map(pool => pool.mediaIds)).toEqual([['media-b'], []])
-    cleanup.rollback?.()
-    expect(mediaPools.map(pool => pool.mediaIds)).toEqual([['media-a', 'media-b'], ['media-a']])
-
-    expect(poolGuard({ id: 'media-c' } as Parameters<typeof poolGuard>[0])).toEqual({ allowed: true })
   })
 
   it('resolves the canonical active Pool and applies case-insensitive name availability without conflating ids', () => {

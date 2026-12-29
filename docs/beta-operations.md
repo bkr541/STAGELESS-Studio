@@ -24,6 +24,7 @@ Beta remediation packages 05 (authentication and beta access) and 06 (performanc
    | `0077_section_colors_sync` | Syncs Track Section colors across a user's devices | yes |
    | `0081_remove_laser_dmx` | Removes LaserDMX data. **Deletes rows; deploy the app first.** | no |
    | `0082_upload_details` | Adds description, tags and collections to audio tracks and a description to fonts, for the upload dialog. Adds columns only. | no |
+   | `0083_delete_media_from_shows` | Deleting media now takes it out of the owner's Canvas Shows instead of being refused. Changes a trigger; no rows change until media is deleted. | no |
 
    Where there is no rollback, undo by writing a new forward migration. A migration that is already applied is also a deployment step: **Edge Functions** (`admin-delete-user`, `lyric-transcription`, `stage-link`, `web-cast`) are deployed separately with `supabase functions deploy <name>`.
 2. **Supabase dashboard › Authentication:**

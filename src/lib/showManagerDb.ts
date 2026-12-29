@@ -14,6 +14,19 @@ import type { Json, ShowEngineConfigRow, ShowRow } from '../types/database'
 const db = supabase as unknown as SupabaseClient
 const SHOW_MANAGER_CLOUD_REVISION_CACHE_PREFIX = 'drmvyz:show-manager-cloud-revisions:v1:'
 
+/**
+ * The app names library media "db-<row id>", while the Show tables take the row id itself. Shows are translated on the
+ * way out and back, so nothing above this file sees the difference.
+ */
+const LIBRARY_ID_PREFIX = 'db-'
+
+function withMediaIds(canvas: CanvasShowManagerShow, translate: (mediaId: string) => string): CanvasShowManagerShow {
+  return { ...canvas, mediaElements: canvas.mediaElements.map(element => ({ ...element, mediaId: translate(element.mediaId) })) }
+}
+
+const toRowId = (mediaId: string) => mediaId.startsWith(LIBRARY_ID_PREFIX) ? mediaId.slice(LIBRARY_ID_PREFIX.length) : mediaId
+const toLibraryId = (mediaId: string) => `${LIBRARY_ID_PREFIX}${toRowId(mediaId)}`
+
 function revisionCacheKey(userId: string): string {
   return `${SHOW_MANAGER_CLOUD_REVISION_CACHE_PREFIX}${userId}`
 }
@@ -202,7 +215,7 @@ function assembleBundles(rows: ShowRow[], configRows: ShowEngineConfigRow[]): Sh
 
     if (parsed.show.engineIds.includes('canvas') && (!canvas || canvas.id !== parsed.show.id)) return null
 
-    bundles.push({ ...parsed, canvas })
+    bundles.push({ ...parsed, canvas: canvas ? withMediaIds(canvas, toLibraryId) : null })
   }
   return bundles
 }
@@ -274,7 +287,7 @@ export async function saveShowManagerCloudBundle(
   }
   const engineConfigs: Json[] = []
   if (bundle.canvas) {
-    const canvas = { ...bundle.canvas, id: show.id, name: show.name }
+    const canvas = withMediaIds({ ...bundle.canvas, id: show.id, name: show.name }, toRowId)
     engineConfigs.push(toJson({
       engine_id: 'canvas',
       schema_version: canvas.schemaVersion,

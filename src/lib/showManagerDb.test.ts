@@ -16,6 +16,7 @@ vi.mock('./supabase', () => ({
 }))
 
 import { saveShowManagerCloudBundle } from './showManagerDb'
+import { createCanvasShowManagerMediaElement, createCanvasShowManagerShow } from '../components/vyzualz/showManager/CanvasShowManagerDomain'
 
 const show: ShowManagerShowRecord = {
   schemaVersion: 2,
@@ -95,6 +96,30 @@ describe('Show Manager Supabase repository', () => {
         payload: canvas,
       }],
     })
+  })
+
+  it('sends library media by row id and reads it back under the app id', async () => {
+    const rowId = '22222222-2222-4222-8222-222222222222'
+    const empty = { ...createCanvasShowManagerShow(show.name, show.id) }
+    const added = createCanvasShowManagerMediaElement(empty, { mediaId: `db-${rowId}`, layer: 0, showStartSec: 0, showEndSec: 4, timedVideo: false })
+    if (!added.ok) throw new Error(added.message)
+    // The database answers with what it was sent.
+    mocks.rpc.mockImplementation(async (_name: string, args: { p_engine_configs: Array<{ payload: unknown }> }) => ({
+      data: {
+        status: 'success',
+        show: { id: show.id, name: show.name, linked_audio_track_id: show.linkedAudioTrackId, tags: [], group_id: null, engine_ids: ['canvas'], track_map: null, schema_version: 2, revision: 1 },
+        engine_configs: [{ show_id: show.id, engine_id: 'canvas', schema_version: 4, payload: args.p_engine_configs[0]!.payload, revision: 1 }],
+      },
+      error: null,
+    }))
+
+    const result = await saveShowManagerCloudBundle({ show, canvas: added.show }, null, 'create')
+
+    const sent = mocks.rpc.mock.calls[0]![1].p_engine_configs[0].payload
+    expect(sent.mediaElements.map((element: { mediaId: string }) => element.mediaId)).toEqual([rowId])
+    if (!result.ok || result.mode !== 'cloud') throw new Error('expected a cloud save')
+    expect(result.bundle.canvas?.mediaElements.map(element => element.mediaId)).toEqual([`db-${rowId}`])
+    expect(added.show.mediaElements[0]!.mediaId).toBe(`db-${rowId}`)
   })
 
   it('surfaces optimistic-concurrency conflicts returned by Supabase', async () => {

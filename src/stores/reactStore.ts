@@ -225,6 +225,7 @@ import { createDefaultPixGridState, DEFAULT_PIX_GRID_PRESET_ID } from '../compon
 import { applyPixGridPresetSettings, resetPixGridStatePreservingSelection } from '../components/vyzualz/react/pixGrid/PixGridState'
 import type { PixGridPerformanceProgramId, PixGridQualityMode, PixGridQualityTier, PixGridState } from '../components/vyzualz/react/pixGrid/PixGridTypes'
 import { normalizePixGridPresetSettings, normalizePixGridState } from '../components/vyzualz/react/pixGrid/PixGridValidation'
+import { removeMediaFromCanvasShows, removeMediaFromPixGridPresets, removeMediaFromPixGridState } from './libraryMediaRemoval'
 import { ensurePixGridCanonicalPresetIntegrity, markPixGridStateCustomized } from '../components/vyzualz/react/pixGrid/PixGridStateMigration'
 import {
   applyPixGridPerformancePatch,
@@ -1017,6 +1018,8 @@ export interface ReactStoreState {
   updateCanvasPoolText: (poolId: string, textId: string, text: string) => CanvasMediaPoolMutationResult
   removeCanvasPoolText: (poolId: string, textId: string) => CanvasMediaPoolMutationResult
   removeCanvasMediaFromPool: (poolId: string, mediaId: string) => CanvasMediaPoolMutationResult
+  /** Takes a deleted library item out of every layer, pool, show, scene and engine setting that used it. */
+  removeLibraryMediaReferences: (mediaId: string) => void
   toggleCanvasMediaPoolItem: (mediaId: string, selected?: boolean) => void
   setCanvasMediaRoles: (mediaId: string, roles: CanvasMediaRole[]) => void
   setCanvasLayerLock: (role: CanvasLayerRole, locked: boolean) => void
@@ -5701,6 +5704,90 @@ export const useReactStore = create<ReactStoreState>()(
             item.id === mediaId ? { ...item, timing } : item
           )),
         }
+      }),
+
+      removeLibraryMediaReferences: (mediaId) => set((state) => {
+        const patch: Partial<ReactStoreState> = {}
+        const orchestration = state.canvasOrchestrationSettings
+        const engine = state.canvasEngineSettings
+        const detached = orchestration.primaryLayer?.kind === 'detached' ? orchestration.primaryLayer.layer.mediaId : null
+        const inCanvas = detached === mediaId
+          || orchestration.authoredLayers.some(layer => layer.mediaId === mediaId)
+          || orchestration.mediaPools.some(pool => pool.mediaIds.includes(mediaId))
+          || mediaId in orchestration.mediaRolesById
+          || Object.values(orchestration.mediaLocksByLayer).includes(mediaId)
+          || mediaId in state.canvasMediaTimingById
+          || engine.mediaIds.includes(mediaId)
+          || [engine.selectedMediaId, engine.manualMediaOverrideId, state.selectedCanvasMediaId, state.activeCanvasMediaId].includes(mediaId)
+
+        if (inCanvas) {
+          const without = <T,>(record: Record<string, T>) => Object.fromEntries(Object.entries(record).filter(([id]) => id !== mediaId))
+          const keep = (id: string | null) => (id === mediaId ? null : id)
+          const authoredLayers = normalizeCanvasAuthoredLayers(orchestration.authoredLayers.filter(layer => layer.mediaId !== mediaId))
+          const activeCanvasMediaId = keep(state.activeCanvasMediaId)
+          let next = normalizeCanvasOrchestrationSettings({
+            ...orchestration,
+            renderMode: authoredLayers.length > 0 ? orchestration.renderMode : 'single',
+            authoredLayers,
+            primaryLayer: detached === mediaId ? null : orchestration.primaryLayer,
+            mediaPools: orchestration.mediaPools.map(pool => ({ ...pool, mediaIds: pool.mediaIds.filter(id => id !== mediaId) })),
+            mediaRolesById: without(orchestration.mediaRolesById),
+            mediaLocksByLayer: Object.fromEntries(Object.entries(orchestration.mediaLocksByLayer).filter(([, id]) => id !== mediaId)),
+            poolRevision: orchestration.poolRevision + 1,
+          })
+          if (next.renderMode === 'single') {
+            next = normalizeCanvasOrchestrationSettings({ ...next, primaryLayer: retargetCanvasPrimaryLayerForMedia(next, activeCanvasMediaId) })
+          }
+          const selectedLayerId = authoredLayers.some(layer => layer.id === state.selectedCanvasLayerId) ? state.selectedCanvasLayerId : null
+          Object.assign(patch, {
+            canvasOrchestrationSettings: next,
+            selectedCanvasLayerId: selectedLayerId,
+            canvasControlScope: normalizeCanvasControlScope(state.canvasControlScope, authoredLayers),
+            canvasMediaItems: state.canvasMediaItems.filter(item => item.id !== mediaId),
+            canvasMediaTimingById: without(state.canvasMediaTimingById),
+            selectedCanvasMediaId: keep(state.selectedCanvasMediaId),
+            activeCanvasMediaId,
+            canvasEngineSettings: normalizeCanvasEngineSettings({
+              ...engine,
+              mediaIds: engine.mediaIds.filter(id => id !== mediaId),
+              selectedMediaId: keep(engine.selectedMediaId),
+              manualMediaOverrideId: keep(engine.manualMediaOverrideId),
+            }),
+          })
+        }
+
+        // Undo and redo snapshots are cleaned too, or undoing would bring the deleted media back.
+        const cleanSnapshot = (snapshot: CanvasShowManagerHistorySnapshot) => {
+          const shows = removeMediaFromCanvasShows(snapshot.canvasShowManagerShows, mediaId)
+          return shows === snapshot.canvasShowManagerShows ? snapshot : { ...snapshot, canvasShowManagerShows: shows }
+        }
+        const shows = removeMediaFromCanvasShows(state.canvasShowManagerShows, mediaId)
+        if (shows !== state.canvasShowManagerShows) {
+          patch.canvasShowManagerShows = shows
+          if (!shows.some(show => show.mediaElements.some(element => element.id === state.canvasShowManagerEditingElementId))) {
+            patch.canvasShowManagerEditingElementId = null
+          }
+        }
+        patch.canvasShowManagerUndoStack = state.canvasShowManagerUndoStack.map(cleanSnapshot)
+        patch.canvasShowManagerRedoStack = state.canvasShowManagerRedoStack.map(cleanSnapshot)
+        if (state.canvasShowManagerHistoryTransaction) {
+          patch.canvasShowManagerHistoryTransaction = cleanSnapshot(state.canvasShowManagerHistoryTransaction)
+        }
+
+        const pixGridState = removeMediaFromPixGridState(state.pixGridState, mediaId)
+        if (pixGridState !== state.pixGridState) patch.pixGridState = pixGridState
+        const reactPresets = removeMediaFromPixGridPresets(state.reactPresets, mediaId)
+        if (reactPresets !== state.reactPresets) patch.reactPresets = reactPresets
+
+        if (state.xyScopeSettings.svgMediaId === mediaId) patch.xyScopeSettings = { ...state.xyScopeSettings, svgMediaId: null }
+        if (state.headlinerSettings.backdropMediaId === mediaId) patch.headlinerSettings = { ...state.headlinerSettings, backdropMediaId: null }
+        if (state.canvasPresetSettings.shiftgrid.primaryTargetMediaId === mediaId) {
+          patch.canvasPresetSettings = {
+            ...state.canvasPresetSettings,
+            shiftgrid: { ...state.canvasPresetSettings.shiftgrid, primaryTargetMediaId: null },
+          }
+        }
+        return patch
       }),
 
       removeCanvasMediaItem: (id) => set((state) => {

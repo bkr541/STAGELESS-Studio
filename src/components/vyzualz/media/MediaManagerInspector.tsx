@@ -15,6 +15,7 @@ import type { UploadedMedia } from '../../../stores/mediaStore'
 import { useAudioStore } from '../../../stores/audioStore'
 import type { SavedAudioTrack } from '../../../stores/audioStore'
 import { MediaDeleteConfirmDialog } from './MediaDeleteConfirmDialog'
+import { findPixGridDecksDeletedWithMedia } from '../react/pixGrid/PixGridDeckMediaDeletion'
 import { notify } from '../../../stores/notificationStore'
 import { MediaEditPanel } from './MediaEditPanel'
 import { selectMediaEditCanSave, selectMediaEditDirty, useMediaEditStore } from '../../../stores/mediaEditStore'
@@ -224,6 +225,8 @@ function VisualMediaInspector({ media, onMediaCreated, onHeaderActions }: { medi
   })))
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const pixGridDecks = useReactStore(state => state.pixGridDecks)
+  const decksDeleted = findPixGridDecksDeletedWithMedia(pixGridDecks ?? [], [media.id])
 
   // Additional Info fields only make sense for certain media types: FPS and
   // Loopable describe video playback, so images and SVGs never show them.
@@ -306,7 +309,7 @@ function VisualMediaInspector({ media, onMediaCreated, onHeaderActions }: { medi
 
   const handleConfirmDelete = async () => {
     setDeleting(true)
-    const deleted = await removeItem(media.id)
+    const deleted = await (decksDeleted.length > 0 ? removeItem(media.id, { confirmation: 'delete-affected-decks' }) : removeItem(media.id))
     setDeleting(false)
     setConfirmingDelete(false)
     if (deleted) notify('media-manager', { tone: 'success', title: 'Media deleted', message: `"${media.title ?? media.name}" was deleted from your media library.` })
@@ -420,6 +423,7 @@ function VisualMediaInspector({ media, onMediaCreated, onHeaderActions }: { medi
       {confirmingDelete && (
         <MediaDeleteConfirmDialog
           count={1}
+          deletedDeckNames={decksDeleted.map(deck => deck.name)}
           busy={deleting}
           onCancel={() => setConfirmingDelete(false)}
           onConfirm={() => { void handleConfirmDelete() }}
