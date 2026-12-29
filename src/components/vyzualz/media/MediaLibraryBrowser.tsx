@@ -1926,14 +1926,14 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
         onDrop={canUpload ? e => { e.preventDefault(); setDragOver(false); handleQuickDrop(Array.from(e.dataTransfer.files)) } : undefined}
       >
         {isCanvasMode ? (
-          <Collapsible label={title} defaultOpen bodyClassName="vz-media-browser-collapsible-body">
+          <Collapsible label={title} icon={title === 'Media Library' ? <AppIcon kind="mediaLibrary" size={15} color="currentColor" /> : undefined} defaultOpen bodyClassName="vz-media-browser-collapsible-body">
             {libraryBody}
           </Collapsible>
         ) : (
           <>
             {!hideInternalHeader && (
               <div className="vz-panel-header">
-                <AppIcon kind="layers" size={14} color="currentColor" style={{ flexShrink: 0 }} />
+                <AppIcon kind="mediaLibrary" size={14} color="currentColor" style={{ flexShrink: 0 }} />
                 <span className="vz-panel-title" title={title}>{title}</span>
                 {isManager && (
                   <>

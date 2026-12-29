@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { AppIcon, APP_ICON_KINDS, UNUSED_APP_ICON_KINDS } from '../../../components/shared/icons/AppIcon'
 import { LINE_GLYPHS } from '../../../components/shared/icons/lineGlyphs'
+import { SUPPLIED_GLYPHS } from '../../../components/shared/icons/suppliedGlyphs'
 import { MediaTypeIcon } from '../../../components/shared/icons/MediaTypeIcon'
 import { MEDIA_TYPE_LETTERS, type MediaTypeCode } from '../../../components/shared/icons/mediaTypeGlyphs'
 import { QualityReadoutIcon, RecordDotIcon, RenderReadoutIcon, ReviewNotesIcon, ScreenshotIcon, SystemHealthIcon, TrackLoadingIcon } from '../../../components/shared/icons/standaloneIcons'
@@ -92,7 +93,7 @@ const MEDIA_NAMES: Record<MediaTypeCode, string> = {
 }
 
 const entries: IconEntry[] = [
-  ...APP_ICON_KINDS.filter(kind => !UNUSED_APP_ICON_KINDS.includes(kind)).map(kind => entry('Interface', kind, title(kind), `${SHARED}/${kind in LINE_GLYPHS ? 'lineGlyphs.ts' : 'AppIcon.tsx'}`, () => <AppIcon kind={kind} size={32} />)),
+  ...APP_ICON_KINDS.filter(kind => !UNUSED_APP_ICON_KINDS.includes(kind)).map(kind => entry('Interface', kind, title(kind), `${SHARED}/${kind in SUPPLIED_GLYPHS ? 'suppliedGlyphs.ts' : kind in LINE_GLYPHS ? 'lineGlyphs.ts' : 'AppIcon.tsx'}`, () => <AppIcon kind={kind} size={32} />)),
   entry('Interface', 'notificationBell', 'Notification Bell', 'src/components/vyzualz/shared/NotificationDrawer.tsx', () => <NotificationBellIcon />),
   entry('Interface', 'cart', 'Cart', 'src/components/vyzualz/presetManager/PresetStore.tsx', () => <CartIcon size={32} />),
   entry('Interface', 'render', 'Render Readout', `${SHARED}/standaloneIcons.tsx`, () => <RenderReadoutIcon />),

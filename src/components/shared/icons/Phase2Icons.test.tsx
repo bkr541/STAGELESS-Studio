@@ -33,7 +33,7 @@ describe('phase 2 production icon integration', () => {
 
   it('retains the timeline wrapper while replacing the raw SVG asset with approved artwork', async () => {
     await act(async () => root.render(<TrackTimelineIcon />))
-    expect(container.querySelector('.track-timeline-icon [data-app-icon="timeline"]')).not.toBeNull()
+    expect(container.querySelector('.track-timeline-icon [data-app-icon="trackTimeline"]')).not.toBeNull()
     expect(container.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 32 32')
   })
 })

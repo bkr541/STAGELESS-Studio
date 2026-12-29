@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppIcon, AppIconAppearanceContext } from './AppIcon'
 import { APP_ICON_INVENTORY } from './__fixtures__/appIconInventory'
 import { LINE_GLYPHS, type LineGlyphKind } from './lineGlyphs'
+import { SUPPLIED_GLYPHS, type SuppliedGlyphKind } from './suppliedGlyphs'
 
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
@@ -43,7 +44,7 @@ describe('approved production icons', () => {
       expect(gallery.getAttribute('width')).toBe('36')
       expect([...production.querySelectorAll('path')].map(path => path.getAttribute('d')))
         .toEqual([...gallery.querySelectorAll('path')].map(path => path.getAttribute('d')))
-      const glyph = production.classList.contains('app-icon--carbon') || production.classList.contains('app-icon--line')
+      const glyph = ['app-icon--carbon', 'app-icon--line', 'app-icon--supplied'].some(name => production.classList.contains(name))
       expect(production.querySelector(glyph ? '.app-icon__glyph path' : '.app-icon__signal')?.getAttribute('d')).toBeTruthy()
     }
   })
@@ -71,6 +72,19 @@ describe('approved production icons', () => {
     expect(svg.style.strokeWidth).toBe('3.35')
     expect(svg.style.fill).toBe('none')
     expect(svg.querySelector('.app-icon__glyph.header-spin path')).not.toBeNull()
+  })
+
+  it('draws the supplied artwork in the control\'s ink, keeping each part\'s own fill and line weight', async () => {
+    const kinds = Object.keys(SUPPLIED_GLYPHS) as SuppliedGlyphKind[]
+    await act(async () => root.render(<>{kinds.map(kind => <AppIcon key={kind} kind={kind} size={16} />)}</>))
+    const drawn = [...container.querySelectorAll('svg')]
+    expect(drawn.map(svg => svg.querySelectorAll('path').length)).toEqual(kinds.map(kind => SUPPLIED_GLYPHS[kind].length))
+    for (const path of container.querySelectorAll('path')) {
+      expect(['currentcolor', 'none']).toContain(path.style.fill.toLowerCase())
+      expect(['currentcolor', 'none']).toContain(path.style.stroke.toLowerCase())
+    }
+    const timeline = container.querySelector('[data-app-icon="trackTimeline"]')!
+    expect(new Set([...timeline.querySelectorAll('path')].map(path => path.style.strokeWidth))).toEqual(new Set(['3.35', '', '2.8']))
   })
 
   it('fills the favourite star and leaves the unfavourite one an outline', async () => {

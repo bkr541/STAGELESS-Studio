@@ -1,14 +1,12 @@
 import { createContext, useContext, type SVGProps } from 'react'
 import { OUTLINE_GLYPHS } from './outlineGlyphs'
 import './appIcon.css'
-import { STAGELESS_LINK_GLYPH_BODY, STAGELESS_LINK_GLYPH_DETAIL } from './stagelessLinkGlyph'
+import { SUPPLIED_GLYPHS, type SuppliedGlyphKind, type SuppliedGlyphPart } from './suppliedGlyphs'
 import { CARBON_GLYPHS, type CarbonGlyphKind } from './carbonGlyphs'
 import { FILLED_LINE_GLYPHS, LINE_GLYPHS, LINE_GLYPH_WIDTH, type LineGlyphKind } from './lineGlyphs'
 
 /** Custom 32px artwork for icons Carbon has no equivalent for (brand, workspace, lighting and effect icons): 1.5px round strokes, subdued structural lines and cyan functional details. */
 const DRAWINGS = {
-  // User-supplied metronome1.svg (SVG Repo export), original 512px filled artwork.
-  metronome: ['M447.123,152.107c-6.42-6.42-16.83-6.42-23.251,0l-31.036,31.036l-1.53-1.53c-6.42-6.422-16.83-6.42-23.251,0 c-6.421,6.421-6.421,16.83,0,23.251l1.53,1.53L248.013,327.966V133.354c0-9.08-7.361-16.441-16.441-16.441 s-16.441,7.361-16.441,16.441v218.453H109.311L140.075,118.4c0.09-0.68,0.417-1.313,0.916-1.781l89.047-83.17 c0.86-0.803,2.209-0.801,3.067-0.001l89.048,83.172c0.502,0.468,0.828,1.1,0.917,1.781l5.633,42.733 c1.186,9.002,9.435,15.344,18.448,14.152c9.002-1.186,15.339-9.446,14.152-18.448l-5.633-42.732 c-1.082-8.218-5.015-15.86-11.074-21.517L255.549,9.416c-13.446-12.553-34.508-12.557-47.954,0.001l-89.05,83.172 c-6.056,5.658-9.988,13.3-11.07,21.515L60.373,471.465C57.544,492.938,74.28,512,95.917,512h271.311 c21.661,0,38.373-19.087,35.544-40.535l-22.349-169.565c-1.185-9.002-9.436-15.339-18.448-14.152 c-9.002,1.186-15.339,9.446-14.152,18.448l6.012,45.611h-83.159l122.161-122.162l1.531,1.531c6.419,6.421,16.829,6.422,23.251,0 c6.421-6.421,6.421-16.83,0-23.251l-1.531-1.531l31.036-31.036C453.544,168.938,453.544,158.528,447.123,152.107z M358.167,384.689l12.004,91.074c0.112,0.846-0.148,1.701-0.708,2.341c-0.566,0.645-1.38,1.014-2.235,1.014H95.917 c-0.855,0-1.668-0.369-2.231-1.011c-0.564-0.643-0.824-1.499-0.712-2.347l12.003-91.072H358.167z', ''],
   clearAll: ['M4 6h24M4 14h14M4 22h10', 'M21 19l8 8M29 19l-8 8'],
   // Circular profile badge, distinct from the standing user glyph.
   userProfile: ['M16 3a13 13 0 1 0 0 26 13 13 0 1 0 0-26M16 8a4.5 4.5 0 1 0 0 9 4.5 4.5 0 1 0 0-9M7.5 25.8C8.3 21.9 11.8 20 16 20s7.7 1.9 8.5 5.8', ''],
@@ -63,9 +61,9 @@ const DRAWINGS = {
 } as const
 
 export type AppIconDrawing = keyof typeof DRAWINGS
-export type AppIconKind = AppIconDrawing | CarbonGlyphKind | LineGlyphKind | 'stagelessLink'
+export type AppIconKind = AppIconDrawing | CarbonGlyphKind | LineGlyphKind | SuppliedGlyphKind
 /** Every kind AppIcon can draw, for the Admin icon catalog. */
-export const APP_ICON_KINDS: readonly AppIconKind[] = [...new Set(['stagelessLink', ...Object.keys(DRAWINGS), ...Object.keys(CARBON_GLYPHS), ...Object.keys(LINE_GLYPHS)])] as AppIconKind[]
+export const APP_ICON_KINDS: readonly AppIconKind[] = [...new Set([...Object.keys(SUPPLIED_GLYPHS), ...Object.keys(DRAWINGS), ...Object.keys(CARBON_GLYPHS), ...Object.keys(LINE_GLYPHS)])] as AppIconKind[]
 /** Kinds no screen draws; the catalog leaves them out (a test holds this list to the source). */
 export const UNUSED_APP_ICON_KINDS: readonly AppIconKind[] = ['devices', 'panelRight', 'panelRightFilled', 'tap']
 export const AppIconAppearanceContext = createContext<'default' | 'outline'>('default')
@@ -85,21 +83,22 @@ function isLineGlyph(kind: AppIconKind): kind is LineGlyphKind {
   return Object.prototype.hasOwnProperty.call(LINE_GLYPHS, kind)
 }
 
-/** Shared production renderer: the redrawn line icons first, then Carbon glyphs where Carbon has an equivalent, custom linework otherwise. */
+function isSuppliedGlyph(kind: AppIconKind): kind is SuppliedGlyphKind {
+  return Object.prototype.hasOwnProperty.call(SUPPLIED_GLYPHS, kind)
+}
+
+/** Shared production renderer: the owner's supplied artwork, then the redrawn line icons, then Carbon glyphs where Carbon has an equivalent, custom linework otherwise. */
 export function AppIcon({ kind, size = 18, className, signalClassName, style, viewBox, ...props }: AppIconProps) {
   const appearance = useContext(AppIconAppearanceContext)
-  // The user-supplied STAGELESS Link artwork is wide: it is drawn 1.375 times `size` across, and the side margins give that back
-  // so it takes the same room as its neighbours. Body in the control's ink, details in the app's cyan; the 16-unit stroke
-  // brings its lines up to the weight of the line icons.
-  if (kind === 'stagelessLink') return (
-    <svg {...props} className={`app-icon app-icon--art${className ? ` ${className}` : ''}`} data-app-icon={kind}
-      viewBox={viewBox ?? '-6 0 44 32'} width={Number(size) * 1.375} height={size} aria-hidden="true"
-      style={{ marginInline: Number(size) * -0.1875, ...style }}>
+  // The owner's finished artwork, on the same 64-unit grid at half scale. Each part's paint is set inline so a control's
+  // own svg rules cannot turn a filled shape into an outline or thicken its lines.
+  if (isSuppliedGlyph(kind)) return (
+    <svg {...props} className={`app-icon app-icon--supplied${className ? ` ${className}` : ''}`} data-app-icon={kind}
+      viewBox={viewBox ?? '0 0 32 32'} width={size} height={size} aria-hidden="true" style={style}>
       <g className={`app-icon__glyph${signalClassName ? ` ${signalClassName}` : ''}`}>
-        <g transform="translate(16 16) scale(0.02764) translate(-1024 -1024)">
-          <g fill="currentColor" stroke="currentColor" strokeWidth={16} strokeLinejoin="round">{STAGELESS_LINK_GLYPH_BODY.map(d => <path key={d} d={d} />)}</g>
-          <g style={{ fill: 'var(--az-cyan, #4ac7db)' }}>{STAGELESS_LINK_GLYPH_DETAIL.map(d => <path key={d} d={d} />)}</g>
-        </g>
+        <g transform="scale(0.5)">{(SUPPLIED_GLYPHS[kind] as readonly SuppliedGlyphPart[]).map(part => <path key={part.d} d={part.d}
+          style={{ fill: part.fill ? 'currentColor' : 'none', fillRule: part.evenodd ? 'evenodd' : undefined,
+            stroke: part.width ? 'currentColor' : 'none', strokeWidth: part.width, strokeLinecap: 'round', strokeLinejoin: 'round' }} />)}</g>
       </g>
     </svg>
   )

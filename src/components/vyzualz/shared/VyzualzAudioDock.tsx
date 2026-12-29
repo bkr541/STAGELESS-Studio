@@ -1193,7 +1193,7 @@ export function VyzualzAudioDock({
             disabled={!hasTrack || !transportReady}
             aria-label={engine.isPlaying ? 'Set cue point here' : `Jump to cue (${fmtPlayTime(cuePoint)})`}
           >
-            <span className="vz-dock-action-icon vz-dock-cue-icon" aria-hidden="true"><AppIcon kind="cue" size="100%" /></span>
+            <span className="vz-dock-action-icon vz-dock-cue-icon" aria-hidden="true"><AppIcon kind="cuePoint" size="100%" /></span>
           </button>
   )
   const blankGroupEl = (
