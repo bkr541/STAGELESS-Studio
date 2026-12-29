@@ -304,7 +304,7 @@ export function MediaManagerView({ onOpenLyricManager }: MediaManagerViewProps) 
           >
             <RailWindowHeader
               side="left"
-              icon={<AppIcon kind="mediaLibrary" size={15} color="currentColor" aria-hidden="true" />}
+              icon={<AppIcon kind="layers" size={15} color="currentColor" aria-hidden="true" />}
               label="Media Library"
             />
             <MediaLibraryBrowser

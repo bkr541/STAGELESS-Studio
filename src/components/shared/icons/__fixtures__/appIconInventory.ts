@@ -53,7 +53,7 @@ export const APP_ICON_INVENTORY: readonly AppIconEntry[] = [
     'src/components/vyzualz/media/AudioTrackCard.tsx', 'src/components/vyzualz/media/PoolTextEntries.tsx',
     'src/components/vyzualz/media/MediaEditPanel.tsx',
   ], [
-    ['Media Library', 'mediaLibrary'], ['New Collection', 'folderAdd'], ['New Media', 'imageAdd'],
+    ['Media Library', 'layers'], ['New Collection', 'folderAdd'], ['New Media', 'imageAdd'],
     ['Media Details', 'info'], ['Save Changes', 'save'], ['Delete Media', 'delete'],
     ['Edit collection', 'edit'], ['Delete collection', 'delete'], ['Delete pool', 'delete'],
     ['[collection name]', 'folder'], ['[pool name]', 'folder'], ['Preview media', 'eye'],

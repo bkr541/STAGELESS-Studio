@@ -97,7 +97,7 @@ export function AppIcon({ kind, size = 18, className, signalClassName, style, vi
       viewBox={viewBox ?? '0 0 32 32'} width={size} height={size} aria-hidden="true" style={style}>
       <g className={`app-icon__glyph${signalClassName ? ` ${signalClassName}` : ''}`}>
         <g transform="scale(0.5)">{(SUPPLIED_GLYPHS[kind] as readonly SuppliedGlyphPart[]).map(part => <path key={part.d} d={part.d}
-          style={{ fill: part.fill ? 'currentColor' : 'none', fillRule: part.evenodd ? 'evenodd' : undefined,
+          style={{ fill: part.fill ? 'currentColor' : 'none',
             stroke: part.width ? 'currentColor' : 'none', strokeWidth: part.width, strokeLinecap: 'round', strokeLinejoin: 'round' }} />)}</g>
       </g>
     </svg>
