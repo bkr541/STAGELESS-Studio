@@ -48,7 +48,8 @@
 .sl-map { position: relative; display: flex; flex: 1 0 auto; flex-direction: column; gap: 5px; min-width: 0; }
 .sl-map--empty { align-items: center; justify-content: center; gap: 10px; min-height: 120px; border-radius: 6px; background: #0e1215; text-align: center; }
 .sl-map--empty .sl-progress { width: 60%; }
-.sl-map--compact { flex: 1 1 0; min-height: 28px; }
+/* Kept well under the focused waveform's height, however much room the compact card has. */
+.sl-map--compact { flex: 0 1 72px; min-height: 28px; margin-block: auto; }
 .sl-map--compact.sl-map--empty { min-height: 34px; gap: 6px; }
 .sl-map-ruler { position: relative; height: 11px; flex-shrink: 0; }
 .sl-map-ruler span { position: absolute; top: 0; font: 400 9px/1 var(--type-dock-family, sans-serif); font-variant-numeric: tabular-nums; color: rgba(196, 207, 211, .5); }
@@ -77,6 +78,9 @@
 .sl-cues b { font: 700 18px/1 var(--type-dock-family, sans-serif); color: rgba(196, 207, 211, .72); }
 .sl-cues span { font: 400 14px/1 var(--type-dock-family, sans-serif); font-variant-numeric: tabular-nums; color: rgba(230, 238, 241, .82); }
 .sl-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px 14px; flex-shrink: 0; margin: 0; }
+/* The deck's live facts share one row where the window allows, leaving the height to the waveform. */
+.sl-deck-body > .sl-facts { display: flex; flex-wrap: wrap; }
+.sl-deck-body > .sl-facts > .sl-fact { flex: 1 0 auto; }
 .sl-fact { min-width: 0; }
 .sl-fact dt { font: 400 9px/1 var(--type-dock-family, sans-serif); letter-spacing: .1em; text-transform: uppercase; color: rgba(196, 207, 211, .58); }
 .sl-fact dd { margin: 4px 0 0; overflow-wrap: anywhere; font: 700 12px/1.25 var(--type-dock-family, sans-serif); font-variant-numeric: tabular-nums; color: #e8f4f8; }
