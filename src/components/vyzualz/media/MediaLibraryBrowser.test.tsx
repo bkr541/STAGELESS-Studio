@@ -1146,16 +1146,17 @@ describe('MediaLibraryBrowser manager: success cards', () => {
 
 
 describe('MediaLibraryBrowser visual-media skeleton loader', () => {
-  it('shows eight grid skeletons per media group while loading and replaces them with loaded media', async () => {
+  beforeEach(() => localStorage.clear())
+  it('shows two rows of grid skeletons per media group while loading and replaces them with loaded media', async () => {
     mocks.mediaState.items = []
     mocks.mediaState.loading = true
     await renderBrowser({ context: 'manager', capabilities: MEDIA_MANAGER_CAPABILITIES, activeMediaId: null, onSelect: vi.fn() })
-    expect(container?.querySelector('[aria-label="Loading images and videos"]')?.getAttribute('aria-busy')).toBe('true')
-    expect(container?.querySelectorAll('.vz-media-card--skeleton')).toHaveLength(16)
+    expect(container?.querySelectorAll('[aria-busy="true"]')).toHaveLength(2)
+    expect(container?.querySelectorAll('.vz-media-card--skeleton')).toHaveLength(12)
     mocks.mediaState.items = [visual]
     mocks.mediaState.loading = false
     await act(async () => root?.render(<MediaLibraryBrowser context="manager" capabilities={MEDIA_MANAGER_CAPABILITIES} activeMediaId={visual.id} onSelect={vi.fn()} />))
-    expect(container?.querySelector('.vz-media-loading')).toBeNull()
+    expect(container?.querySelector('[aria-busy="true"]')).toBeNull()
     expect(container?.querySelectorAll('.vz-media-card--sheet')).toHaveLength(1)
   })
   it('uses row skeletons when the user switches to list view', async () => {
@@ -1164,7 +1165,7 @@ describe('MediaLibraryBrowser visual-media skeleton loader', () => {
     await renderBrowser({ context: 'manager', capabilities: MEDIA_MANAGER_CAPABILITIES, activeMediaId: null, onSelect: vi.fn() })
     await act(async () => groupToggle('Images', 'List view')!.click())
     await act(async () => groupToggle('Videos', 'List view')!.click())
-    expect(container?.querySelectorAll('.vz-media-skeleton-row')).toHaveLength(16)
+    expect(container?.querySelectorAll('.vz-media-skeleton-row')).toHaveLength(12)
     expect(container?.querySelectorAll('.vz-media-card--skeleton')).toHaveLength(0)
   })
   it('keeps the grid/list choice of each group separate', async () => {
@@ -1172,10 +1173,10 @@ describe('MediaLibraryBrowser visual-media skeleton loader', () => {
     mocks.mediaState.loading = true
     await renderBrowser({ context: 'manager', capabilities: MEDIA_MANAGER_CAPABILITIES, activeMediaId: null, onSelect: vi.fn() })
     await act(async () => groupToggle('Images', 'List view')!.click())
-    expect(container?.querySelectorAll('[aria-label="Images"] .vz-media-skeleton-row')).toHaveLength(8)
+    expect(container?.querySelectorAll('[aria-label="Images"] .vz-media-skeleton-row')).toHaveLength(6)
     expect(container?.querySelectorAll('[aria-label="Images"] .vz-media-card--skeleton')).toHaveLength(0)
     expect(container?.querySelectorAll('[aria-label="Videos"] .vz-media-skeleton-row')).toHaveLength(0)
-    expect(container?.querySelectorAll('[aria-label="Videos"] .vz-media-card--skeleton')).toHaveLength(8)
+    expect(container?.querySelectorAll('[aria-label="Videos"] .vz-media-card--skeleton')).toHaveLength(6)
     expect(groupToggle('Videos', 'List view')).not.toBeNull()
     expect(groupToggle('Images', 'Grid view')).not.toBeNull()
   })
@@ -1187,7 +1188,7 @@ describe('MediaLibraryBrowser visual-media skeleton loader', () => {
     expect(models).not.toBeNull()
     await act(async () => models.click())
     expect(container?.querySelector('[aria-label="Images"] .vz-media-skeleton-row')).toBeNull()
-    expect(container?.querySelectorAll('[aria-label="Images"] .vz-media-card--skeleton')).toHaveLength(8)
+    expect(container?.querySelectorAll('[aria-label="Images"] .vz-media-card--skeleton')).toHaveLength(6)
     expect(groupToggle('Images', 'List view')).not.toBeNull()
     expect(groupToggle('Videos', 'List view')).not.toBeNull()
   })
@@ -1195,12 +1196,29 @@ describe('MediaLibraryBrowser visual-media skeleton loader', () => {
     mocks.mediaState.items = []
     mocks.mediaState.refreshing = true
     await renderBrowser({ context: 'manager', capabilities: MEDIA_MANAGER_CAPABILITIES, activeMediaId: null, onSelect: vi.fn() })
-    expect(container?.querySelector('.vz-media-loading')).not.toBeNull()
+    expect(container?.querySelector('[aria-busy="true"]')).not.toBeNull()
     mocks.mediaState.items = [visual]
     await act(async () => root?.render(<MediaLibraryBrowser context="manager" capabilities={MEDIA_MANAGER_CAPABILITIES} activeMediaId={visual.id} onSelect={vi.fn()} />))
-    expect(container?.querySelector('[aria-label="Images"] .vz-media-loading')).toBeNull()
-    expect(container?.querySelector('[aria-label="Videos"] .vz-media-loading')).not.toBeNull()
+    expect(container?.querySelector('[aria-label="Images"] [aria-busy="true"]')).toBeNull()
+    expect(container?.querySelector('[aria-label="Videos"] [aria-busy="true"]')).not.toBeNull()
     expect(container?.querySelectorAll('[aria-label="Images"] .vz-media-card--sheet')).toHaveLength(1)
+  })
+  it('reserves the room each group took last time, including its closing line, until the media arrives', async () => {
+    const images = [1, 2, 3, 4].map(n => ({ ...visual, id: `image-${n}` }))
+    const props = { context: 'manager' as const, capabilities: MEDIA_MANAGER_CAPABILITIES, activeMediaId: null, onSelect: vi.fn() }
+    const inImages = (selector: string) => container!.querySelectorAll(`[aria-label="Images"] ${selector}`)
+    mocks.mediaState.items = images
+    await renderBrowser(props)
+    act(() => root?.unmount()); container?.remove()
+
+    mocks.mediaState.items = []
+    mocks.mediaState.loading = true
+    mocks.mediaState.hasMore = true
+    await renderBrowser(props)
+    expect(inImages('.vz-media-card--skeleton')).toHaveLength(4)
+    // One blank line stands where "End of library" will be, and no "Load more media" button that would vanish again.
+    expect(inImages('.vz-media-page-state')).toHaveLength(1)
+    expect(container!.querySelector('[aria-label="Images"] [title="Load more media"], [aria-label="Images"] [aria-label="Load more media"]')).toBeNull()
   })
 })
 

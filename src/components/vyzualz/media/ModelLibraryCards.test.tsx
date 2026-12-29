@@ -13,7 +13,7 @@ const asset = (id: string, favorite = false) => ({ id, name: `Model ${id}`, curr
 let host: HTMLDivElement, root: ReturnType<typeof createRoot>
 const props = { search: '', favorites: false, viewMode: 'grid' as const, activeId: null, onSelect: vi.fn() }
 async function render(overrides: Partial<React.ComponentProps<typeof ModelLibraryCards>> = {}) { await act(async () => root.render(<ModelLibraryCards {...props} {...overrides} />)) }
-beforeEach(() => { vi.clearAllMocks(); mocks.list.mockResolvedValue({ items: [asset('shared-id')], nextCursor: null }); mocks.sign.mockRejectedValue(new Error('No thumbnail')); mocks.collectionBuiltins.mockResolvedValue([]); host = document.createElement('div'); document.body.append(host); root = createRoot(host) })
+beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); mocks.list.mockResolvedValue({ items: [asset('shared-id')], nextCursor: null }); mocks.sign.mockRejectedValue(new Error('No thumbnail')); mocks.collectionBuiltins.mockResolvedValue([]); host = document.createElement('div'); document.body.append(host); root = createRoot(host) })
 afterEach(() => { act(() => root.unmount()); host.remove(); useModelEditorStore.getState().reset() })
 describe('model card paging and interactions', () => {
   it('selects a typed model identity and persists favorites with no image adapter', async () => {
@@ -88,4 +88,42 @@ it('shows the shipped test model in the model library and keeps it out of unrela
  await render({onSelectBuiltin:select,collectionId:'assigned-collection'})
  expect(host.textContent).toContain('Test Model')
  expect(mocks.collectionBuiltins).toHaveBeenLastCalledWith('assigned-collection')
+})
+describe('loading placeholders', () => {
+  const page = (count: number) => ({ items: Array.from({ length: count }, (_, i) => asset(String(i))), nextCursor: null })
+  const placeholders = () => host.querySelectorAll('.vz-media-card--skeleton, .vz-media-skeleton-row').length
+  async function renderPending(overrides: Partial<React.ComponentProps<typeof ModelLibraryCards>> = {}) {
+    let resolve!: (value: unknown) => void
+    mocks.list.mockReturnValueOnce(new Promise(done => { resolve = done }))
+    await render(overrides)
+    return (count: number) => act(async () => resolve(page(count)))
+  }
+  const remount = async () => { await act(async () => root.unmount()); root = createRoot(host) }
+
+  it('holds two grid rows until the first page arrives, without claiming the library is empty', async () => {
+    const arrive = await renderPending()
+    expect(placeholders()).toBe(6)
+    expect(host.querySelector('[role="status"]')?.textContent).toBe('Loading models…')
+    expect(host.textContent).not.toContain('No saved models.')
+    await arrive(2)
+    expect(placeholders()).toBe(0)
+    expect(host.querySelectorAll('.mm-model-card')).toHaveLength(2)
+  })
+  it('reserves as many cards as the library held last time, in both layouts', async () => {
+    await (await renderPending())(2)
+    await remount()
+    const arrive = await renderPending()
+    expect(placeholders()).toBe(2)
+    await arrive(2)
+    await remount()
+    await renderPending({ viewMode: 'list' })
+    expect(host.querySelectorAll('.vz-media-skeleton-row')).toHaveLength(2)
+  })
+  it('keeps a filtered result from changing what is remembered for the whole library', async () => {
+    await (await renderPending())(5)
+    await (await renderPending({ search: 'one' }))(1)
+    await remount()
+    await renderPending()
+    expect(placeholders()).toBe(5)
+  })
 })

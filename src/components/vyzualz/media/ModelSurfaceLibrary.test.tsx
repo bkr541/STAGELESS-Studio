@@ -17,7 +17,7 @@ let host: HTMLDivElement, root: ReturnType<typeof createRoot>
 const group = (search = '') => ({ search, viewMode: 'grid' as const, searchControl: null })
 const names = (label: string) => [...host.querySelectorAll(`[aria-label="${label}"] .vz-media-sheet-name`)].map(node => node.textContent)
 beforeEach(() => {
-  vi.clearAllMocks(); mocks.list.mockResolvedValue([]); mocks.render.mockResolvedValue(new Blob(['png']))
+  vi.clearAllMocks(); localStorage.clear(); mocks.list.mockResolvedValue([]); mocks.render.mockResolvedValue(new Blob(['png']))
   URL.createObjectURL = vi.fn(() => 'blob:swatch')
   host = document.createElement('div'); document.body.append(host); root = createRoot(host)
 })
@@ -48,5 +48,14 @@ describe('model surface library', () => {
     await vi.waitFor(() => expect(host.querySelector('img[src="blob:swatch"]')).not.toBeNull())
     expect(mocks.render).toHaveBeenCalledWith({ material: 'abc:0' })
     expect(names('Materials')).toEqual(['My Foil'])
+  })
+  it('holds a place for each imported material it had last time, so Surface Texture stays put', async () => {
+    mocks.list.mockResolvedValue([{ id: 'abc:0', name: 'My Foil', warnings: [] }])
+    await act(async () => root.render(<ModelSurfaceLibrary materials={group()} textures={group()} />))
+    act(() => root.unmount())
+    root = createRoot(host)
+    mocks.list.mockReturnValue(new Promise(() => {}))
+    await act(async () => root.render(<ModelSurfaceLibrary materials={group()} textures={group()} />))
+    expect(host.querySelectorAll('[aria-label="Materials"] .vz-media-card--skeleton')).toHaveLength(1)
   })
 })

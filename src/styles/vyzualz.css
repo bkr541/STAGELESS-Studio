@@ -6946,7 +6946,7 @@ input[type='range'].vz-slider::-webkit-slider-thumb {
 .vz-media-skeleton-row .vz-media-skeleton-name { width: 52%; }
 .vz-media-skeleton-thumb { width: 42px; height: 42px; flex: 0 0 auto; border-radius: 4px; background: rgba(154, 178, 188, .09); }
 @media (prefers-reduced-motion: reduce) {
-  .vz-media-loading .vz-media-card--skeleton, .vz-media-skeleton-row { animation: none; }
+  .vz-media-card--sheet.vz-media-card--skeleton, .vz-media-skeleton-row { animation: none; }
 }
 
 /* STAGELESS Link reuses Brand Kit's two-column layout (bk-settings), but its primary buttons are the app's standard primary chip, not

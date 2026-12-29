@@ -8,6 +8,7 @@ import { useMediaStore } from '../../../stores/mediaStore'
 import { AppIcon } from '../../shared/icons/AppIcon'
 import { Collapsible } from '../react/ReactControlRows'
 import { computeVirtualMediaWindow, MEDIA_SHEET_GAP } from './mediaLibraryWindow'
+import { readGroupSize, rememberGroupSize } from './libraryGroupReservation'
 
 // Imported materials exist only on this device, so they are drawn here, one at a time, and kept for the session.
 const importedSwatches = new Map<string, Promise<string>>()
@@ -40,7 +41,7 @@ export interface SurfaceSelection { key: string; name: string; surface: ModelSur
 interface Picking { activeKey?: string | null; onSelect?: (selection: SurfaceSelection) => void }
 interface Swatch extends SurfaceSelection { type: string; preview: ReactNode }
 
-function SwatchSheet({ items, viewMode, empty, activeKey, onSelect }: { items: Swatch[]; viewMode: 'grid' | 'list'; empty: string } & Picking) {
+function SwatchSheet({ items, placeholders = 0, viewMode, empty, activeKey, onSelect }: { items: Swatch[]; placeholders?: number; viewMode: 'grid' | 'list'; empty: string } & Picking) {
   const root = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(280)
   useEffect(() => {
@@ -71,7 +72,13 @@ function SwatchSheet({ items, viewMode, empty, activeKey, onSelect }: { items: S
           </span>}
         </button>
       </li>)}
+      {Array.from({ length: placeholders }, (_, index) => <li key={`placeholder:${index}`} aria-hidden="true"
+        className={grid ? 'vz-media-card vz-media-card--sheet vz-media-card--skeleton' : 'mm-model-card--list vz-media-skeleton-row'}>
+        {!grid && <span className="vz-media-skeleton-thumb" />}
+        <span className="vz-media-skeleton-name" />
+      </li>)}
     </ul>
+    {placeholders > 0 && <span role="status" className="sr-only">Loading imported materials…</span>}
   </div>
 }
 
@@ -82,21 +89,26 @@ interface GroupProps { search: string; viewMode: 'grid' | 'list'; searchControl:
 
 function MaterialsGroup({ search, viewMode, searchControl, activeKey, onSelect }: GroupProps & Picking) {
   const account = useMediaStore(state => state.accountId)
-  const [imported, setImported] = useState<ModelLibraryMaterial[]>([])
+  // null until the first list arrives.
+  const [imported, setImported] = useState<ModelLibraryMaterial[] | null>(null)
   useEffect(() => {
-    let active = true; setImported([])
-    const refresh = () => { void listModelLibraryMaterials().then(list => { if (active) setImported(list) }).catch(() => {}) }
+    let active = true; setImported(null)
+    const refresh = () => { void listModelLibraryMaterials().then(list => {
+      if (!active) return
+      setImported(list)
+      rememberGroupSize('materials', { cards: list.length, more: false })
+    }).catch(() => { if (active) setImported(current => current ?? []) }) }
     refresh(); window.addEventListener('stageless-material-library', refresh)
     return () => { active = false; window.removeEventListener('stageless-material-library', refresh) }
   }, [account])
   const items: Swatch[] = [
     ...Object.keys(MODEL_MATERIAL_PRESETS).map(name => ({ key: `materials:${name}`, name, surface: { material: name }, type: 'Built-in', preview: builtinPreview('materials', name) })),
-    ...imported.map(item => ({ key: `materials:${item.id}`, name: item.name, surface: { material: item.id }, type: 'Imported', preview: <ImportedSwatch id={item.id} /> })),
+    ...(imported ?? []).map(item => ({ key: `materials:${item.id}`, name: item.name, surface: { material: item.id }, type: 'Imported', preview: <ImportedSwatch id={item.id} /> })),
   ]
   return <section className="mm-visual-library-group" aria-label="Materials">
     <Collapsible label="Materials" icon={<AppIcon kind="layers" size={15} />}>
       {searchControl}
-      <SwatchSheet items={matching(items, search)} viewMode={viewMode} empty="No materials match this search." activeKey={activeKey} onSelect={onSelect} />
+      <SwatchSheet items={matching(items, search)} placeholders={imported || search ? 0 : readGroupSize('materials')?.cards ?? 0} viewMode={viewMode} empty="No materials match this search." activeKey={activeKey} onSelect={onSelect} />
     </Collapsible>
   </section>
 }

@@ -10,11 +10,14 @@ import { AppIcon } from '../../shared/icons/AppIcon'
 import { IconChipButton } from '../react/controls/IconChipButton'
 import { Collapsible } from '../react/ReactControlRows'
 import { computeVirtualMediaWindow, MEDIA_SHEET_GAP } from './mediaLibraryWindow'
+import { readGroupSize, rememberGroupSize } from './libraryGroupReservation'
 import { ModelLibraryCard } from './ModelLibraryCard'
 import { MediaNoticeCard } from './MediaNoticeCard'
 import { modelLibraryNotice, type ModelLibraryStep } from './modelNotices'
 
 const MODEL_LIST_ROW_HEIGHT = 64
+/** Enough list rows to fill the sectioned group's 300px cap. */
+const MODEL_LIST_PLACEHOLDER_ROWS = 6
 
 function ModelThumbnail({ asset }: { asset: ModelAsset }) {
   const [url, setUrl] = useState<string | null>(null), [retry, setRetry] = useState(0)
@@ -40,6 +43,10 @@ export function ModelLibraryCards({ search, favorites, viewMode, activeId, onSel
   const [expanded, setExpanded] = useState(true)
   const root = useRef<HTMLDivElement>(null), generation = useRef(0), inFlight = useRef(false)
   const items = page.key === key ? page.items : []
+  // True until this view's first page arrives, including the render before the fetch starts.
+  const pending = page.key !== key
+  const sizeView = `models:${favorites ? 'favorites' : collectionId ?? 'all'}`
+  const lastCardCount = useRef<number | null>(null)
   useEffect(() => {
     const token = ++generation.current; inFlight.current = true; setLoading(true); setError(null)
     if (root.current) root.current.scrollTop = 0
@@ -80,6 +87,16 @@ export function ModelLibraryCards({ search, favorites, viewMode, activeId, onSel
   const windowed = computeVirtualMediaWindow({
     itemCount: rows.length, ...metrics, viewMode, manager: true, listRowHeight: MODEL_LIST_ROW_HEIGHT,
   })
+  useEffect(() => {
+    if (pending || error) return
+    lastCardCount.current = rows.length
+    if (!search) rememberGroupSize(sizeView, { cards: rows.length, more: false })
+  }, [pending, error, search, sizeView, rows.length])
+  // Two grid rows is the most the sectioned grid shows, so it is also the reservation when nothing is remembered yet.
+  const placeholderCapacity = grid ? windowed.columns * 2 : MODEL_LIST_PLACEHOLDER_ROWS
+  // A search keeps the size the list had a moment ago; a fresh view takes the size it had last time.
+  const expectedCards = pending ? (search ? lastCardCount.current : null) ?? readGroupSize(sizeView)?.cards ?? placeholderCapacity : 0
+  const placeholderCount = Math.max(0, Math.min(expectedCards, placeholderCapacity) - rows.length)
   const cardLayout = grid ? {
     '--vz-sheet-tile': `${windowed.tileSize}px`,
   } : { '--mm-model-list-card-height': `${windowed.rowHeight - MEDIA_SHEET_GAP}px` }
@@ -107,7 +124,7 @@ export function ModelLibraryCards({ search, favorites, viewMode, activeId, onSel
     <div className="mm-model-card-scroll" ref={root} style={cardLayout as CSSProperties}>
       {draftId && !favorites && !collectionId && draftName.toLowerCase().includes(search.toLowerCase()) && <div className="mm-model-draft-card" role="status"><AppIcon kind="layers" size={14} /> {draftName} · Draft / Unsaved</div>}
       {error && <MediaNoticeCard notice={modelLibraryNotice(error.step, error.reason)}><IconChipButton onClick={() => setRefresh(n => n + 1)}>Retry models</IconChipButton></MediaNoticeCard>}
-      {!loading && !error && !rows.length && <div className="vz-media-page-state">{search ? 'No models match this search.' : 'No saved models.'}</div>}
+      {!pending && !loading && !error && !rows.length && <div className="vz-media-page-state">{search ? 'No models match this search.' : 'No saved models.'}</div>}
       {windowed.topSpacer > 0 && <div style={{ height: windowed.topSpacer }} aria-hidden="true" />}
       <div className={grid ? 'vz-media-sheet' : 'vz-media-list mm-model-card-list'}>
         {rows.slice(windowed.startIndex, windowed.endIndex).map(row => {
@@ -120,9 +137,15 @@ export function ModelLibraryCards({ search, favorites, viewMode, activeId, onSel
             favorite={asset?.favorite} favoriteDisabled={!!asset && (busy === asset.id || asset.status === 'deletion_pending')}
             onToggleFavorite={asset ? () => { void favorite(asset) } : undefined} />
         })}
+        {Array.from({ length: placeholderCount }, (_, index) => <div key={`placeholder:${index}`} aria-hidden="true"
+          className={grid ? 'vz-media-card vz-media-card--sheet vz-media-card--skeleton' : 'mm-model-card--list vz-media-skeleton-row'}>
+          {!grid && <span className="vz-media-skeleton-thumb" />}
+          <span className="vz-media-skeleton-name" />
+        </div>)}
       </div>
       {windowed.bottomSpacer > 0 && <div style={{ height: windowed.bottomSpacer }} aria-hidden="true" />}
-      {loading && <div role="status" className="vz-media-page-state">Loading models…</div>}
+      {placeholderCount > 0 && <span role="status" className="sr-only">Loading models…</span>}
+      {(pending || loading) && !placeholderCount && <div role="status" className="vz-media-page-state">Loading models…</div>}
       {page.key === key && page.cursor && <IconChipButton disabled={loading} onClick={() => { void loadMore() }}>Load more models</IconChipButton>}
     </div>
     </Collapsible>

@@ -56,6 +56,7 @@ type ViewMode = 'grid' | 'list'
 type LibraryViewGroup = 'library' | 'models' | 'materials' | 'textures' | 'images' | 'videos'
 
 import { computeVirtualMediaWindow } from './mediaLibraryWindow'
+import { useMediaGroupReservation } from './libraryGroupReservation'
 import { noticeName } from '../shared/noticeCause'
 import { MediaNoticeCard } from './MediaNoticeCard'
 import { downloadFailedNotice, fontsNotLoadedNotice, groupNotLoadedNotice, libraryNotLoadedNotice, type MediaNotice } from './mediaNotices'
@@ -85,6 +86,8 @@ const VirtualizedMediaCards = memo(function VirtualizedMediaCards({
   onNearEnd,
   hasMore,
   loadingMore,
+  placeholders = 0,
+  reserveEndLine = false,
 }: {
   items: UploadedMedia[]
   viewMode: ViewMode
@@ -96,9 +99,12 @@ const VirtualizedMediaCards = memo(function VirtualizedMediaCards({
   onNearEnd?: () => void
   hasMore?: boolean
   loadingMore?: boolean
+  /** Cards still on their way, drawn after the loaded ones. */
+  placeholders?: number
+  reserveEndLine?: boolean
 }) {
   const virtualRoot = useRef<HTMLDivElement>(null)
-  const [metrics, setMetrics] = useState({ width: manager ? 900 : 320, height: 600, scrollTop: 0 })
+  const [metrics, setMetrics] = useState({ width: manager ? 900 : 320, height: 600, scrollTop: 0, measured: false })
 
   useEffect(() => {
     const element = scrollRef.current
@@ -107,6 +113,7 @@ const VirtualizedMediaCards = memo(function VirtualizedMediaCards({
       const style = getComputedStyle(element)
       const paddingX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
       setMetrics({
+        measured: true,
         width: virtualRoot.current?.clientWidth || Math.max(0, element.clientWidth - paddingX) || (manager ? 900 : 320),
         height: element.clientHeight || 600,
         scrollTop: Math.max(0, element.scrollTop - ((virtualRoot.current?.getBoundingClientRect().top ?? element.getBoundingClientRect().top) - element.getBoundingClientRect().top + element.scrollTop)),
@@ -142,22 +149,59 @@ const VirtualizedMediaCards = memo(function VirtualizedMediaCards({
     if (windowed.endIndex >= Math.max(0, items.length - windowed.columns * 3)) onNearEnd?.()
   }, [hasMore, items.length, loadingMore, onNearEnd, windowed.columns, windowed.endIndex])
 
+  const placeholderCards = Array.from({ length: placeholders }, (_, index) => <div key={`placeholder:${index}`} aria-hidden="true"
+    className={viewMode === 'list' ? 'vz-media-skeleton-row' : 'vz-media-card vz-media-card--sheet vz-media-card--skeleton'}
+    style={viewMode === 'list' ? { boxSizing: 'border-box', height: 54, minHeight: 54 } : undefined}>
+    {viewMode === 'list' && <span className="vz-media-skeleton-thumb" />}
+    <span className="vz-media-skeleton-name" />
+  </div>)
+
   return (
-    <div ref={virtualRoot} className={`vz-media-virtual${compact ? ' vz-media-virtual--compact' : ''}`} data-rendered-cards={visibleItems.length}>
+    <div ref={virtualRoot} className={`vz-media-virtual${compact ? ' vz-media-virtual--compact' : ''}`} data-rendered-cards={visibleItems.length} aria-busy={placeholders > 0 || undefined}>
       {windowed.topSpacer > 0 && <div className="vz-media-virtual-spacer" style={{ height: windowed.topSpacer }} aria-hidden="true" />}
       {viewMode === 'list' ? (
-        <div className="vz-media-list">{visibleItems.map(renderCard)}</div>
+        <div className="vz-media-list">{visibleItems.map(renderCard)}{placeholderCards}</div>
       ) : (
-        <div className="vz-media-sheet" style={{ '--vz-sheet-tile': `${windowed.tileSize}px` } as CSSProperties}>
+        // Until the width is measured the tiles size themselves square, so no frame shows rows of the wrong height.
+        <div className="vz-media-sheet" style={metrics.measured ? { '--vz-sheet-tile': `${windowed.tileSize}px` } as CSSProperties : undefined}>
           {visibleItems.map(renderCard)}
+          {placeholderCards}
         </div>
       )}
       {windowed.bottomSpacer > 0 && <div className="vz-media-virtual-spacer" style={{ height: windowed.bottomSpacer }} aria-hidden="true" />}
       {loadingMore && <div className="vz-media-page-state" role="status">Loading more media…</div>}
       {!hasMore && items.length > 0 && <div className="vz-media-page-state">End of library</div>}
+      {reserveEndLine && <div className="vz-media-page-state" aria-hidden="true" />}
     </div>
   )
 })
+
+/** Default reservation for a group with no remembered size: two rows of the three-across sheet. */
+const DEFAULT_GROUP_CARDS = 6
+/** One library page: more placeholders than that could never be filled by a first load. */
+const MAX_GROUP_PLACEHOLDERS = 48
+
+function VisualGroupBody({ view, label, render, moreButton, emptyState, ...state }: {
+  view: string
+  label: string
+  count: number
+  awaitingFirst: boolean
+  fetchingMore: boolean
+  hasMore: boolean
+  remember: boolean
+  render: (placeholders: number, reserveEndLine: boolean) => ReactNode
+  moreButton: (disabled: boolean) => ReactNode
+  emptyState: ReactNode
+}) {
+  const { settling, placeholders, showMore, reserveEndLine } = useMediaGroupReservation(view, { ...state, defaultCards: DEFAULT_GROUP_CARDS, maxCards: MAX_GROUP_PLACEHOLDERS })
+  return <>
+    {state.count || placeholders ? render(placeholders, reserveEndLine)
+      : settling ? <div className="vz-media-page-state" role="status">Loading {label.toLowerCase()}…</div>
+      : emptyState}
+    {placeholders > 0 && <span className="sr-only" role="status">Loading {label.toLowerCase()}…</span>}
+    {showMore && moreButton(settling)}
+  </>
+}
 
 function toServerFilter(filter: MediaLibraryFilter): MediaLibraryServerFilter {
   if (filter === 'models' || filter === 'tracks' || filter === 'fonts' || filter === 'collections' || filter === 'pools') return 'all'
@@ -724,7 +768,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
   const {
     items, queryItemIds, addFilesToUploadQueue, clearUploadQueue, removeItem, retryUpload, toggleFavorite,
     loadFromSupabase, setLibraryQuery, ensureLibraryLoaded, loadNextPage, refreshLibrary,
-    ensureMediaSigned, retryMediaAsset, markMediaAssetLoaded, loading, nextPageLoading, refreshing, hasMore, queryError, invalidated,
+    ensureMediaSigned, retryMediaAsset, markMediaAssetLoaded, loading, nextPageLoading, refreshing, hasMore, queryError, invalidated, authRequired,
     collections, collectionsLoading, loadCollections, removeCollection, createCollection,
     importModalOpen, openImportMediaModal, closeImportMediaModal,
     collectionEditorOpen, collectionEditorTarget, openCollectionEditor, closeCollectionEditor,
@@ -751,6 +795,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
     hasMore: state.hasMore,
     queryError: state.queryError,
     invalidated: state.invalidated,
+    authRequired: state.authRequired,
     collections: state.collections,
     collectionsLoading: state.collectionsLoading,
     loadCollections: state.loadCollections,
@@ -1320,7 +1365,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
     void loadNextPage?.()
   }, [loadNextPage])
 
-  const renderGrid = (mediaList: UploadedMedia[], ownsSelectionOrder = true, mode: ViewMode = viewMode) => {
+  const renderGrid = (mediaList: UploadedMedia[], ownsSelectionOrder = true, mode: ViewMode = viewMode, placeholders = 0, reserveEndLine = false) => {
     // Written directly during render (not a dependency-tracked effect) so
     // shift-click range-select always resolves against whichever list is
     // actually on screen right now -- the flat filtered grid or one expanded
@@ -1339,6 +1384,8 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
         onNearEnd={handleNearEnd}
         hasMore={hasMore ?? false}
         loadingMore={nextPageLoading ?? false}
+        placeholders={placeholders}
+        reserveEndLine={reserveEndLine}
       />
     )
   }
@@ -1367,8 +1414,19 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
       <Collapsible label={group.label} icon={<AppIcon kind={group.icon} size={15} />}>
         {renderGroupSearch(group.query, group.setQuery, `Search ${group.label.toLowerCase()}`, group.view)}
         {queryError ? <MediaNoticeCard notice={groupNotLoadedNotice(group.label, queryError)}><IconChipButton onClick={() => { void refreshLibrary?.() }}>Retry</IconChipButton></MediaNoticeCard> : null}
-        {(loading || refreshing) && !group.media.length ? <MediaLibrarySkeleton viewMode={viewModes[group.view]} /> : group.media.length ? renderGrid(group.media, false, viewModes[group.view]) : <div className="vz-media-page-state">{group.query ? `No ${group.label.toLowerCase()} match "${group.query}".` : `No ${group.label.toLowerCase()} yet.`}</div>}
-        {hasMore && <IconChipButton disabled={nextPageLoading} onClick={() => { void loadNextPage?.() }}>{nextPageLoading ? 'Loading media…' : 'Load more media'}</IconChipButton>}
+        <VisualGroupBody
+          key={`${libraryFilter}:${openCollectionId ?? ''}:${group.type}`}
+          view={`${libraryFilter}:${openCollectionId ?? ''}:${group.type}`}
+          label={group.label}
+          count={group.media.length}
+          awaitingFirst={!queryError && !authRequired && Boolean(invalidated || loading || refreshing || hasMore)}
+          fetchingMore={Boolean(nextPageLoading)}
+          hasMore={Boolean(hasMore)}
+          remember={!queryError && !authRequired && !group.query.trim()}
+          render={(placeholders, reserveEndLine) => renderGrid(group.media, false, viewModes[group.view], placeholders, reserveEndLine)}
+          moreButton={settling => <IconChipButton disabled={nextPageLoading || settling} onClick={() => { void loadNextPage?.() }}>{nextPageLoading ? 'Loading media…' : 'Load more media'}</IconChipButton>}
+          emptyState={<div className="vz-media-page-state">{group.query ? `No ${group.label.toLowerCase()} match "${group.query}".` : `No ${group.label.toLowerCase()} yet.`}</div>}
+        />
       </Collapsible>
     </section>)
   }
