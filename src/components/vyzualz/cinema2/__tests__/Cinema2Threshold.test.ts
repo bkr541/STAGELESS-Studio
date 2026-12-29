@@ -302,9 +302,9 @@ describe('Threshold reactive state', () => {
   it('locks sweep speed to the track tempo only when BPM Sync is on', () => {
     const front = (bpmSync: boolean) => {
       const { step } = reactiveHarness()
-      step(0, {}, { bpmSync, bpm: 180, transport: { bpmSync } })
-      step(4, {}, { bpmSync, bpm: 180, transport: { bpmSync } })
-      return step(5, {}, { bpmSync, bpm: 180, transport: { bpmSync } })
+      step(0, {}, { bpmSync, bpm: 180, transport: { } })
+      step(4, {}, { bpmSync, bpm: 180, transport: { } })
+      return step(5, {}, { bpmSync, bpm: 180, transport: { } })
     }
     const synced = front(true)
     const free = front(false)
@@ -417,8 +417,8 @@ describe('Threshold reactive state', () => {
   it('BPM Sync is Threshold\'s own switch: the host dock Sync neither enables nor disables it', () => {
     const state = (presetSync: boolean, dockSync: boolean) => {
       const { step } = reactiveHarness()
-      step(0, {}, { bpmSync: presetSync, bpm: 150, transport: { bpmSync: dockSync } })
-      return step(1, {}, { bpmSync: presetSync, bpm: 150, transport: { bpmSync: dockSync } })
+      step(0, {}, { bpmSync: presetSync, bpm: 150, transport: { } })
+      return step(1, {}, { bpmSync: presetSync, bpm: 150, transport: { } })
     }
     expect(state(true, false)).toMatchObject({ syncEnabled: true, locked: true })
     expect(state(true, true)).toMatchObject({ syncEnabled: true, locked: true })

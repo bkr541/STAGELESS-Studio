@@ -53,7 +53,7 @@ const toggle = (key: keyof typeof P, label: string, value: boolean, parent: 'mas
 const parameters: Cinema2ParameterManifest[] = [
   CINEMA2_QUALITY_MODE_PARAMETER,
   float('master', 'Master Intensity', VACANCY_DEFAULTS.master, 'master-controls', 1),
-  { ...toggle('bpmSync', 'BPM Sync', true, 'master-controls', 2), description: 'Locks screen programs and band roll to shared BPM. Off free-runs at 100 BPM. Independent of Audio Dock BPM Sync and event triggers.' },
+  { ...toggle('bpmSync', 'BPM Sync', true, 'master-controls', 2), description: 'Locks screen programs and band roll to shared BPM. Off free-runs at 100 BPM. Independent of the event triggers.' },
   float('musicResponse', 'Music Response', VACANCY_DEFAULTS.musicResponse, 'master-controls', 3),
   float('bassRattle', 'Bass Rattle', VACANCY_DEFAULTS.bassRattle, 'master-controls', 4),
   { ...float('cameraMotion', 'Camera Motion', VACANCY_DEFAULTS.cameraMotion, 'master-controls', 5), description: 'Controlled handheld drift, build push and drop recoil. Zero locks the authored view at the selected orbit angle.' },

@@ -32,7 +32,7 @@ Idle uses slow authored motion. Playback adds energy-dependent pool reach, bass 
 | Property / controls | Manual base and visible output | Audio / Creative Designer | Manual edit |
 |---|---|---|---|
 | Auto Performance | Off by default; grants mood drives, shared numeric-control coverage and temporary patterns | Shared Mood Conductor and pattern policy | Always editable |
-| BPM Sync | On; fixture traversal uses shared timing when Audio Dock Sync is on; off uses authored 90 BPM, keeping audio response. Walking pace remains independent | Shared beat clock only | Always editable |
+| BPM Sync | On; fixture traversal uses shared timing; off uses authored 90 BPM, keeping audio response. Walking pace remains independent | Shared beat clock only | Always editable |
 | Master Intensity | .72, all emitters and spill; zero is blackout, including under shared numeric-control coverage | Baseline-relative shared numeric-control coverage plus bounded rhythmic reactions; final master is clamped 0..1 | Locked during Auto Performance |
 | Music Reactivity | .75; strength of audio and mood contributions, zero removes both | Strength control only | Locked during Auto Performance |
 | Pattern / Pattern Change / Trigger | Last Light / Off / Every 4 Bars; eight programs and exact 11 shared triggers | Effective policy from shared resolver; base advances only on new events; build Closing In and drop Breach are temporary (8 beats) | Locked during Auto Performance; otherwise immediate manual base, change stays on, held event suppressed |

@@ -6487,7 +6487,6 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   font-size: 8px;
 }
 
-.rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-sync-master-btn,
 .rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-blank-btn {
   width: 100%;
   margin: 0;
@@ -6498,19 +6497,12 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   height: 100%;
 }
 
-.rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-sync-master-btn,
 .rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-blank-btn {
   grid-column: 3;
 }
 
-.rv-shell > .vz-transport-dock--collapsed .vz-dock-sync-master-btn,
 .rv-shell > .vz-transport-dock--collapsed .vz-dock-blank-btn {
   grid-column: 2;
-}
-
-.rv-shell > .vz-transport-dock .vz-dock-sync-master-btn {
-  grid-row: 1;
-  height: 100%;
 }
 
 .rv-shell > .vz-transport-dock .vz-dock-blank-btn {
@@ -6538,7 +6530,6 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   width: 100%;
   margin: 0;
 }
-.rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-sync-master-btn,
 .rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-source-trigger {
   grid-column: 4;
   width: 100%;
@@ -6694,22 +6685,22 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 
 .rv-shell > .vz-transport-dock--collapsed .vz-dock-right-btns {
   display: grid;
-  grid-template-columns: repeat(2, 34px);
+  grid-auto-flow: column;
+  grid-auto-columns: 34px;
+  grid-template-columns: none;
   flex: 0 0 auto;
   height: 34px;
   gap: 5px;
 }
 
-/* Cue and Sync share one row in the compact dock. */
-.rv-shell > .vz-transport-dock--collapsed .vz-dock-cue-btn,
-.rv-shell > .vz-transport-dock--collapsed .vz-dock-sync-master-btn {
+/* Cue sits in the row of the compact dock. */
+.rv-shell > .vz-transport-dock--collapsed .vz-dock-cue-btn {
   grid-column: auto;
   grid-row: 1;
   margin: 0;
 }
 
-.rv-shell > .vz-transport-dock--collapsed .vz-dock-cue-btn,
-.rv-shell > .vz-transport-dock--collapsed .vz-dock-sync-master-btn {
+.rv-shell > .vz-transport-dock--collapsed .vz-dock-cue-btn {
   width: 100%;
   height: 100%;
   min-width: 0;
@@ -6717,12 +6708,6 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   gap: 0;
   border-radius: 6px;
   overflow: hidden;
-}
-
-.rv-shell > .vz-transport-dock--collapsed .vz-dock-sync-dot {
-  position: absolute;
-  top: 4px;
-  right: 4px;
 }
 
 @media (max-width: 1320px) {
@@ -10478,6 +10463,12 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 .rv-ctrl-toggle-line .rv-ctrl-label-cluster {
   min-width: 0;
   margin-right: auto;
+}
+
+/* Why a greyed-out control is greyed out, beside its label. */
+.rv-ctrl-note {
+  font: italic 400 9px/1.2 var(--az-font-data, Inter, system-ui, sans-serif);
+  color: rgba(245, 248, 250, 0.45);
 }
 
 /* ── Visual-output casting ─────────────────────────────────────────────────── */
@@ -17903,7 +17894,6 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 }
 
 .rv-shell > .vz-transport-dock .vz-dock-cue-btn,
-.rv-shell > .vz-transport-dock .vz-dock-sync-master-btn,
 .rv-shell > .vz-transport-dock .vz-dock-source-trigger {
   background: rgb(33, 39, 46);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -18776,7 +18766,6 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 
 /* Slate keys beside the BPM group. */
 .rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-cue-btn,
-.rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-sync-master-btn,
 .rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-source-trigger,
 .rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-track-timeline-btn,
 .rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-link-btn {
@@ -18798,7 +18787,6 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 }
 
 .rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-cue-btn:hover:not(:disabled),
-.rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-sync-master-btn:hover:not(:disabled),
 .rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-source-trigger:hover,
 .rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-track-timeline-btn:hover:not(:disabled),
 .rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-link-btn:hover:not(:disabled) {
@@ -18824,22 +18812,10 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   color: var(--az-red);
 }
 
-.rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-sync-master-btn--on,
 .rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-source-trigger[aria-expanded='true'] {
   border-color: rgba(74, 199, 219, 0.55);
   background: rgba(74, 199, 219, 0.14);
   color: var(--dock-cyan-bright);
-}
-
-.rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-sync-dot {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--dock-cyan-bright);
-  box-shadow: 0 0 6px rgba(103, 247, 255, 0.8);
 }
 
 .rv-shell > .vz-transport-dock:not(.vz-transport-dock--collapsed) .vz-dock-blank-btn {
@@ -19919,7 +19895,7 @@ button.llhr-chip { cursor: pointer; }
 .rv-shell > .az-dock.vz-transport-dock .vz-dock-region :is(
   .vz-dock-addtrack-btn, .vz-dock-playlist-trigger, .vz-dock-track-nav-btn,
   .az-play-btn, .vz-dock-tap-btn, .vz-dock-bpm-reset-btn, .vz-dock-cue-btn,
-  .vz-dock-sync-master-btn, .vz-dock-source-trigger, .vz-dock-track-timeline-btn, .vz-dock-link-btn,
+  .vz-dock-source-trigger, .vz-dock-track-timeline-btn, .vz-dock-link-btn,
   .vz-live-dock-transport, .vz-dock-bpm-stale-btn, .vz-dock-bpm-failed
 ) {
   background: transparent !important;
@@ -19930,11 +19906,11 @@ button.llhr-chip { cursor: pointer; }
 .rv-shell > .az-dock.vz-transport-dock .vz-dock-region :is(
   .vz-dock-addtrack-btn, .vz-dock-playlist-trigger, .vz-dock-track-nav-btn,
   .az-play-btn, .vz-dock-tap-btn, .vz-dock-bpm-reset-btn, .vz-dock-cue-btn,
-  .vz-dock-sync-master-btn, .vz-dock-source-trigger, .vz-dock-track-timeline-btn, .vz-dock-link-btn,
+  .vz-dock-source-trigger, .vz-dock-track-timeline-btn, .vz-dock-link-btn,
   .vz-live-dock-transport, .vz-dock-bpm-stale-btn, .vz-dock-bpm-failed
 ):hover:not(:disabled):not([aria-disabled='true']),
 .rv-shell > .az-dock.vz-transport-dock .vz-dock-region :is(
-  .vz-dock-sync-master-btn--on, .vz-dock-source-trigger[aria-expanded='true'],
+  .vz-dock-source-trigger[aria-expanded='true'],
   .vz-dock-playlist-trigger[aria-expanded='true'], .vz-dock-track-timeline-btn[data-state='active'], .vz-dock-link-btn[data-state='active'],
   .vz-live-dock-transport.dv-icon-chip--primary
 ) {
@@ -19943,7 +19919,7 @@ button.llhr-chip { cursor: pointer; }
 .rv-shell > .az-dock.vz-transport-dock .vz-dock-region :is(
   .vz-dock-addtrack-btn, .vz-dock-playlist-trigger, .vz-dock-track-nav-btn,
   .az-play-btn, .vz-dock-tap-btn, .vz-dock-bpm-reset-btn, .vz-dock-cue-btn,
-  .vz-dock-sync-master-btn, .vz-dock-source-trigger, .vz-dock-track-timeline-btn, .vz-dock-link-btn,
+  .vz-dock-source-trigger, .vz-dock-track-timeline-btn, .vz-dock-link-btn,
   .vz-live-dock-transport, .vz-dock-bpm-stale-btn, .vz-dock-bpm-failed
 ):focus-visible {
   outline: 1px solid var(--dock-cyan-bright, var(--az-cyan));
@@ -20220,7 +20196,9 @@ button.llhr-chip { cursor: pointer; }
 .rv-shell > .vz-transport-dock.vz-transport-dock--compact:not(.vz-transport-dock--collapsed) .vz-dock-right-btns {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(2, 28px);
+  grid-auto-flow: column;
+  grid-auto-columns: 28px;
+  grid-template-columns: none;
   gap: 4px;
   align-content: center;
 }

@@ -13,7 +13,7 @@ Standard eleven shared triggers, manual base pattern, temporary Auto Performance
 | Domain / controls | Manual base / permission | Ordinary audio / Director | Auto Performance / manual behavior |
 |---|---|---|---|
 | Master intensity, music reactivity, motion amount, motion safety, flash accents | Gain, response, spatial movement and permission | Gain and motion scale bounded envelopes; motion safety and flash permissions absolute | Shared mood drives; numeric controls locked in Auto, BPM and Auto remain editable |
-| BPM Sync | Native Beat Clock requires preset and dock sync; shared camera follows its existing preset tempo control | Confirmed tempo and phase; authored free-running 100 BPM without sync | Editable, never overwritten |
+| BPM Sync | Native Beat Clock follows preset sync; shared camera follows its existing preset tempo control | Confirmed tempo and phase; authored free-running 100 BPM without sync | Editable, never overwritten |
 | Pattern, Pattern Change, Trigger | Immediate authored choice, default OFF, trigger conditional | Shared qualified event identity advances runtime only | Shared resolver and temporary build/drop override, restored on expiry or takeover; saved values untouched, locked during Auto |
 | Reach, bend, growth, motion rate, strand thickness, core scale | Branch reach, curl, child extension, phase rate, actual solid width, cage size | Sub/bass breath, mids branching, kick travel, snare contraction, Director build/impact | Shared mood contributions; locked during Auto |
 | Projection intensity, light distance, projection speed, shadow softness | Fixture energy, magnification, orbital drift, PCF radius | Phrase and downbeat accent, bounded impact | Shared mood contributions; locked during Auto |

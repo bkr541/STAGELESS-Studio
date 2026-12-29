@@ -18,10 +18,10 @@ export function createCinema2ParticleDustNativeModuleDefinition(options: Typogra
       let bridge: Cinema2ParticleDustBridge | null = null
       let look: ParticleDustPerformance = { content: 'text', model: 'default-model', active: false, source: '', motion: 0.8, period: 12, spread: 0.8, turbulence: 0.5,
         density: 0.8, size: 0.024, storm: 0.22, lightning: [0.56, 0.72, 1], energy: 0, vocal: 0, kick: 0, snare: 0, build: 0, drop: 0 }
-      const adapt = (parameters: Cinema2ModuleParameterReadFacet, hostSync = true): Cinema2ModuleParameterReadFacet => ({
+      const adapt = (parameters: Cinema2ModuleParameterReadFacet): Cinema2ModuleParameterReadFacet => ({
         ...parameters, get(name) {
           if (name === 'motionAmount') return 0 // The grains, rather than whole glyphs, move.
-          if (name === 'bpmSync') return hostSync && parameters.get(name) !== false
+          if (name === 'bpmSync') return parameters.get(name) !== false
           if (name === 'pattern') return CINEMA2_SAY_IT_PATTERN_IDS[Math.max(0, PARTICLE_DUST_PATTERNS.findIndex(pattern => pattern.value === parameters.get(name)))]
           return parameters.get(name)
         },
@@ -51,7 +51,7 @@ export function createCinema2ParticleDustNativeModuleDefinition(options: Typogra
             lightning: Array.isArray(color) ? color.slice(0, 3) as [number, number, number] : [0.56, 0.72, 1],
             energy: signal('energy'), vocal: signal('vocal'), kick: signal('ledKick'), snare: signal('ledSnare'),
             build: signal('buildAmount'), drop: signal('dropAccent') }
-          core.lifecycle.update({ ...update, frame: { ...frame, elapsedTimeSec: frame.transport?.sourcePresent ? Math.max(0, frame.transport.timeSec ?? 0) : 0 }, parameters: adapt(p, frame.transport?.bpmSync !== false) })
+          core.lifecycle.update({ ...update, frame: { ...frame, elapsedTimeSec: frame.transport?.sourcePresent ? Math.max(0, frame.transport.timeSec ?? 0) : 0 }, parameters: adapt(p) })
         }, dispose: () => core.lifecycle.dispose(),
       },
       getDiagnostics: () => {

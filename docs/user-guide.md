@@ -586,7 +586,7 @@ Current settings destinations include **Account, Appearance, Brand Kit, System S
 - **Account:** identity/session-related settings and account workflows.
 - **Appearance:** the **Theme** group (Dark, Light or CDJ) and **Track Section Colors**. Each name has a color block beside it; click the block to pick from 64 preset colors. STAGELESS's own section names are fixed, and the add button adds a row for a name of your own. A section whose name matches one of them takes that color, with or without a number ("Drop 8" is a Drop); any other section keeps its type's color. The colors apply to the Track Map, Track Timeline, Show Manager, Track Manager, Lyric Manager and STAGELESS Link, and sync with your account across devices and sessions (another open device picks up a change when its window is next focused). If two devices were changed while offline, the later change replaces the earlier one.
 - **Brand Kit:** reusable branding assets and palette authority.
-- **System Settings:** application/device behavior exposed by the current build, in the same collapsible groups, rows and toggles as React's windows: **Rendering** (one **Quality** choice for Cinema scenes: Auto, the default, adjusts detail to keep frames smooth; High, Medium and Low hold that level. Other engines are not affected. Quality is saved on each device, not synced with your account; a phone has its own control behind the settings button in its header), **Performance** (Auto Performance default, Arrangement Choreography, BPM Sync), **Transitions**, **Reset & Diagnostics** (icon buttons on the right of each row) and **Keyboard Shortcuts**.
+- **System Settings:** application/device behavior exposed by the current build, in the same collapsible groups, rows and toggles as React's windows: **Rendering** (one **Quality** choice for Cinema scenes: Auto, the default, adjusts detail to keep frames smooth; High, Medium and Low hold that level. Other engines are not affected. Quality is saved on each device, not synced with your account; a phone has its own control behind the settings button in its header), **Performance** (Auto Performance default, Arrangement Choreography, Auto-enable BPM Sync), **Transitions**, **Reset & Diagnostics** (icon buttons on the right of each row) and **Keyboard Shortcuts**.
 - **Arrangement Choreography** in System Settings → Performance enhances every Cinema preset's Auto Performance with loaded-track motifs, arrangement progression, rests, and impacts. It defaults to Off and requires the preset's Auto Performance to be on. Existing performance continues while analysis is unavailable. See [arrangement choreography](cinema2-arrangement-choreography.md).
 - **DJ Software:** supported DJ integration setup and status.
 - **Developer:** diagnostics and logging tools for investigation.
@@ -878,6 +878,10 @@ Pattern selects a routine. Pattern Change allows supported event-driven selectio
 
 <details>
 <summary><strong>BPM Sync</strong></summary>
+
+Every scene has its own BPM Sync toggle in the Design tab's Master Controls group. A scene with nothing that moves to a tempo (Clean Playback, Canvas V2, War Of Worlds) shows it greyed out.
+
+**Settings > System Settings > Auto-enable BPM Sync** (on by default) decides how that toggle starts. On: each scene starts as it was designed. Off: no scene turns BPM Sync on by itself, including when you select or reset it; you can still turn it on in the scene. Turning the setting back on restores the designed toggles. The Audio Dock has no BPM Sync button.
 
 Relates supported animation/performance timing to shared musical timing. Some implementations use a fixed 120 BPM reference when off; that fallback does not represent analyzed music. Inspect the selected engine's definition before expecting identical unsynced behavior everywhere.
 

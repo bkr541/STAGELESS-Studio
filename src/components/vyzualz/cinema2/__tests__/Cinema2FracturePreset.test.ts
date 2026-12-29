@@ -50,7 +50,7 @@ describe('FRACTURE native preset',()=>{
     const resolver=new Cinema2FinalValueResolver(compiled.plan.targets,{resolveBaseValue:target=>target.parameterId==null?target.authoredBaseValue:state.getValue(target.parameterId)})
     const spatial=new Cinema2SpatialRuntime(compiled.plan.scene,compiled.plan.targets.targets,resolver)
     const camera=new Cinema2CameraRuntime(compiled.plan,state,resolver,spatial)
-    const frame=(t:number,playing=true)=>({frameId:Math.round(t*10)+1,timestampMs:t*1000,deltaTimeSec:.1,elapsedTimeSec:t,viewport:{width:1600,height:900,dpr:1},contextGeneration:1,audio:null,director:null,transport:{trackId:'test',timeSec:t,playing,paused:!playing,animationActive:playing,bpmSync:true,bpm:120,sourcePresent:true}} as Cinema2ModuleUpdateContext['frame'])
+    const frame=(t:number,playing=true)=>({frameId:Math.round(t*10)+1,timestampMs:t*1000,deltaTimeSec:.1,elapsedTimeSec:t,viewport:{width:1600,height:900,dpr:1},contextGeneration:1,audio:null,director:null,transport:{trackId:'test',timeSec:t,playing,paused:!playing,animationActive:playing,bpm:120,sourcePresent:true}} as Cinema2ModuleUpdateContext['frame'])
     const positions=Array.from({length:421},(_,i)=>camera.update(frame(i*.1)).position)
     for(const axis of [0,2] as const){expect(Math.min(...positions.map(p=>p[axis]))).toBeLessThan(-8);expect(Math.max(...positions.map(p=>p[axis]))).toBeGreaterThan(8)}
     expect(camera.update(frame(42,false)).position).toEqual(camera.update(frame(42,false)).position)

@@ -29,7 +29,7 @@ The shared Inspector uses exactly four parent groups. Seam Width and Seam Glow w
 | --- | --- |
 | Master Controls / Master Intensity | 0 / 1 / 1.5 scales subject, mask, eyes, seam and column illumination. Palette background remains independent. |
 | Master Controls / Motion Speed | 0 holds / 1 authored cadence / 2 double cadence; fixed split remains fixed. |
-| Master Controls / BPM Sync | ON follows a valid shared tempo when host Sync BPM also permits it; OFF uses the authored free cadence. |
+| Master Controls / BPM Sync | ON follows a valid shared tempo whenever the toggle is on; OFF uses the authored free cadence. |
 | Design / Pattern | Six different native programs listed above. Manual edits affect the base without turning Pattern Change OFF. |
 | Design / Pattern Change | OFF holds the selected base; ON advances on a new canonical selected event. Default OFF. |
 | Design / Trigger | All 11 existing shared options, visible only when Pattern Change is ON. No locally synthesized beats or drop events. |
@@ -64,7 +64,7 @@ A 512px silhouette projected from the supplied triangles is blurred by 4px and o
 
 The engine owns the camera at (0,0,5), looking at (0,0,0), orthographic height 2.8. No camera animation or alternate camera controller is introduced. The portrait geometry scales by `min(1, viewportAspect)` on narrow canvases so the horizontal composition remains visible. Square/landscape framing preserves the approved portrait; at enlarged sizes horn tips may reach the frame edges.
 
-`Cinema2BeatClock` remains the shared timing authority. One cycle spans four shared beats at Motion Speed 1. Free timing, or missing valid tempo, uses a deliberate 2.25-second cycle. Effective lock requires preset BPM Sync AND host Sync BPM. Mode changes retain integrated phase; the clock slews toward a valid grid rather than resetting the pose.
+`Cinema2BeatClock` remains the shared timing authority. One cycle spans four shared beats at Motion Speed 1. Free timing, or missing valid tempo, uses a deliberate 2.25-second cycle. Effective lock requires preset BPM Sync. Mode changes retain integrated phase; the clock slews toward a valid grid rather than resetting the pose.
 
 Authored motion follows actual playback even if analysis is temporarily unavailable; that is a visual fallback, not a claim that musical facts exist. Pause freezes pose, Speed 0 freezes cycle progress, and no-track playback remains static. Manual edits remain visible while paused. Track changes, seeks/loops and context restoration rebase to the selected program's deterministic baseline. Pattern handoffs blend signed reveal fields and facet poses over 240 ms, including interrupted manual edits.
 

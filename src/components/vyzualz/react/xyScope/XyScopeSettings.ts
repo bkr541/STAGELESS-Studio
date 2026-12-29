@@ -7,6 +7,8 @@
 // Pacing follows the Cinema 2.0 choreography contract: Pattern, Pattern Change (a toggle) and Trigger (the
 // canonical eleven musical events, imported unchanged), with Transition Length in beats.
 
+import { getBpmSyncAutoEnable } from '../../../../lib/bpmSyncDefault'
+import { withXyScopeBpmSync } from '../../../../stores/bpmSyncDefaultReact'
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from '../../cinema2/presets/Cinema2AfterhoursPreset'
 import { CINEMA2_AFTERHOURS_TRIGGER_IDS, type Cinema2AfterhoursTriggerId } from '../../cinema2/modules/Cinema2AfterhoursNativeModule'
 import { DEFAULT_TEXT_V2_SETTINGS, normalizeTextV2Settings, type XyScopeTextV2Settings } from './XyScopeTextV2Settings'
@@ -461,7 +463,8 @@ export function applyXyScopePreset(settings: XyScopeSettings, presetId: string):
   const sourceMode: XyScopeSourceMode = instrument ?? getXyScopeSourceCategory(settings.sourceMode)
   // A WIREFRAME preset chooses the figure it draws, the background around it and how it changes figure; the rest of the user's WIREFRAME settings are kept.
   const wire = figure ? { ...settings.wire, values: { ...settings.wire.values, ...WIRE_PRESET_LOOKS[preset.id] } } : settings.wire
-  return normalizeXyScopeSettings({ ...settings, wire, sourceMode, presetId: preset.id, parameters: { ...settings.parameters, ...preset.parameters } })
+  const next = normalizeXyScopeSettings({ ...settings, wire, sourceMode, presetId: preset.id, parameters: { ...settings.parameters, ...preset.parameters } })
+  return getBpmSyncAutoEnable() ? next : withXyScopeBpmSync(next, false)
 }
 
 // ── Typed values for the runtime ──────────────────────────────────────────────

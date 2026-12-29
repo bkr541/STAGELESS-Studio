@@ -30,7 +30,7 @@ export class SpectrumPerformance {
     const time=frame.transport?.timeSec??frame.audio?.upstream.timeSec??frame.elapsedTimeSec,identity=JSON.stringify([frame.contextGeneration,frame.transport?.trackId,frame.audio?.upstream.sourceId,frame.audio?.upstream.publisherId,frame.audio?.discontinuity.generation,frame.audio?.upstream.analysisRevision,frame.audio?.upstream.timelineRevision])
     const reset=identity!==this.identity||(this.lastTime!=null&&(time<this.lastTime-.035||time-this.lastTime>Math.max(1,frame.deltaTimeSec*6)))
     if(reset){this.clock.reset();this.policy.reset();this.controller.reset();this.lastBeat=null;this.phase=0}
-    const sync=parameters.get('bpm-sync')!==false&&frame.transport?.bpmSync!==false
+    const sync=parameters.get('bpm-sync')!==false
     const beat=this.clock.update(frame,sync,120).beats
     const active=frame.transport?.playing===true&&frame.transport.animationActive&&!frame.transport.paused,paused=frame.transport?.paused===true,auto=parameters.get('auto-performance')===true&&frame.transport?.sourcePresent===true
     const silent=(frame.mood?.silence??0)>.5,authored=SPECTRUM_PATTERNS.find(p=>p.value===parameters.get('pattern'))?.value??'panorama',trigger=CINEMA2_AFTERHOURS_TRIGGER_IDS.find(v=>v===parameters.get('trigger'))??'bar4'

@@ -1,6 +1,7 @@
 import type { SharedPerformanceContext } from '../../../../../features/performanceCore'
 import { resolveSharedPerformanceTransportTransition } from '../../../../../features/performanceCore/transport'
 import { resolveMutagenMusicalEvents, resolveMutagenTriggerEventIdentity } from '../mutagen/MutagenPerformanceController'
+import { resolveCanvasTempoRate } from '../canvasTempoRate'
 import { SINGULARITY_PATTERNS, type CanvasSingularitySettings } from './SingularitySettings'
 const clamp = (x: number) => Math.min(1, Math.max(0, Number.isFinite(x) ? x : 0))
 const qualified = (c: SharedPerformanceContext | null): c is SharedPerformanceContext => Boolean(c?.capabilities.sections && Math.max(c.sectionConfidence, c.confidence.section) > .15)
@@ -59,7 +60,8 @@ export class SingularityPerformance {
     if (events.drop) this.hit = 1
     if ((events.snare || events.transient) && c) this.accent = Math.max(this.accent, clamp(Math.max(c.snareStrength, c.transient)))
     const pattern = SINGULARITY_PATTERNS.indexOf(this.pattern), p = profiles[pattern]
-    this.motion += dt * s.speed * 2 * p[2] * (1 + this.energy * .6); this.age += dt
+    const tempo = s.bpmSync && audioActive ? resolveCanvasTempoRate(c) : 1
+    this.motion += dt * tempo * s.speed * 2 * p[2] * (1 + this.energy * .6); this.age += dt * tempo
     const pulse = Math.pow(.5 + .5 * Math.sin(this.age * (1 + s.recovery) * (pattern === 3 || pattern === 7 ? 2.3 : .85) - 1.57), 3)
     const hit = clamp(this.hit * response * s.impactStrength)
     let dissolve = clamp((pulse * p[0] + hit * .75 + this.energy * .2) * (1 - s.identity) * 1.45)

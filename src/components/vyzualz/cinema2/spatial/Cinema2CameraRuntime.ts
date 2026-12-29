@@ -224,7 +224,8 @@ export class Cinema2CameraRuntime {
 
   update(frame: Readonly<Cinema2ModuleFrameReadContext>): Readonly<Cinema2CameraFrame> {
     if (this.disposed) return this.currentFrame
-    const musical = resolveMusicalPerformance(frame, this.musicalAuthoring, this.musicalPresetId, !!this.musicalAuthoring && this.parameters.getValue(this.musicalAuthoring.autoPerformanceParameterId as Cinema2ParameterId) === true)?.performance ?? null
+    const musical = resolveMusicalPerformance(frame, this.musicalAuthoring, this.musicalPresetId, !!this.musicalAuthoring && this.parameters.getValue(this.musicalAuthoring.autoPerformanceParameterId as Cinema2ParameterId) === true,
+      !this.authoredCamera?.controls?.tempoSync || readToggleControl(this.authoredCamera.controls, 'tempoSync', this.parameters))?.performance ?? null
     if (musical && (this.nativeMusicalCamera || musical.rest)) {
       const mediaTime = musical.restStartSec ?? frame.transport!.timeSec
       frame = { ...frame, elapsedTimeSec: mediaTime }
@@ -518,7 +519,7 @@ export class Cinema2CameraRuntime {
       // Manual gait modes respect the saved speed; Adaptive uses the shared resolved mood drives.
       const speedControl = pace === 'adaptive' ? speed : readNumberControl(camera.controls,'motionSpeed',this.parameters) ?? 1
       const factor = pace === 'run' ? 3 : pace === 'jog' ? 1.95 : .95
-      const bpmRate = locked && frame.transport?.bpmSync !== false && tempo.flightSpeed !== false ? clamp(bpm! / referenceBpm, .65, 1.4) : 1
+      const bpmRate = locked && tempo.flightSpeed !== false ? clamp(bpm! / referenceBpm, .65, 1.4) : 1
       const target = clamp(speedControl * factor * bpmRate * master * safety.travelScale,0, 5.5 / positive(camera.rig && (camera.rig.kind==='path'||camera.rig.kind==='fly') ? camera.rig.speed : undefined,1))
       if (!this.tempoInitialized) {this.tempoInitialized=true;this.flightTimeSec=0;this.flightRate=0}
       else if (!active || speedControl <= 0) this.flightRate=0

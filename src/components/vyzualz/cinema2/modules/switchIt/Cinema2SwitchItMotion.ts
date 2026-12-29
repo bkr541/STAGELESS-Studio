@@ -112,7 +112,7 @@ export class Cinema2SwitchItMotion {
       (audio?.discontinuity.occurred===true&&audio.discontinuity.reason!=='activation'&&audio.discontinuity.generation!==this.audioGeneration)
     if(reset){this.controls.reset();this.clock.reset();this.previousBeats=0;this.phase=0;this.cycles=0;this.epoch++;this.patterns.reset();this.transition=1;this.events.clear()}
     const dt=reset||!active?0:elapsed
-    const beat=this.clock.update({...frame,deltaTimeSec:dt,elapsedTimeSec:0,transport:frame.transport?{...frame.transport,animationActive:active}:undefined},p.get('bpmSync')!==false&&frame.transport?.bpmSync!==false,60/2.25*4)
+    const beat=this.clock.update({...frame,deltaTimeSec:dt,elapsedTimeSec:0,transport:frame.transport?{...frame.transport,animationActive:active}:undefined},p.get('bpmSync')!==false,60/2.25*4)
     const advance=(Math.max(0,beat.beats-this.previousBeats)/4)*switchItNumber(p,'speed',1,0,2)
     this.phase+=advance;this.cycles+=advance
     this.previousBeats=beat.beats

@@ -26,7 +26,7 @@ function setup() {
     const frame: Cinema2ModuleFrameReadContext = {
       frameId: Math.round(elapsed * 100) + 1, timestampMs: elapsed * 1000, elapsedTimeSec: elapsed, deltaTimeSec: seconds,
       viewport: { width: 1440, height: 810, dpr: 1 }, contextGeneration: 1, audio: null, director: null,
-      transport: { sourcePresent, playing: !paused, paused, animationActive: !paused, analysisActive: false, trackId: sourcePresent ? 'fixture' : null, timeSec: elapsed, bpm, bpmSync: false },
+      transport: { sourcePresent, playing: !paused, paused, animationActive: !paused, analysisActive: false, trackId: sourcePresent ? 'fixture' : null, timeSec: elapsed, bpm },
     }
     return camera.update(frame)
   }

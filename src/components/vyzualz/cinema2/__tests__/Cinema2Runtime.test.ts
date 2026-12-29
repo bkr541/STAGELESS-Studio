@@ -484,7 +484,7 @@ describe('Cinema2Runtime sibling foundation', () => {
     runtime.dispose()
   })
 
-  it('samples global BPM Sync/BPM per frame with backward-compatible defaults', () => {
+  it('samples the host BPM per frame with backward-compatible defaults', () => {
     const raf = createRafHarness()
     const canvas = new FakeCanvas(createMockWebGL())
     const transport: {
@@ -494,7 +494,6 @@ describe('Cinema2Runtime sibling foundation', () => {
       paused: boolean
       trackId: string | null
       timeSec: number
-      bpmSync?: boolean
       bpm?: number | null
     } = {
       sourcePresent: true,
@@ -513,17 +512,16 @@ describe('Cinema2Runtime sibling foundation', () => {
 
     result.runtime.start()
     raf.runNext(16.67)
-    expect(result.runtime.getTransportFrameState()).toMatchObject({ bpmSync: false, bpm: null })
+    expect(result.runtime.getTransportFrameState()).toMatchObject({ bpm: null })
 
-    transport.bpmSync = true
     transport.bpm = 150
     transport.timeSec = 0.4
     raf.runNext(33.34)
-    expect(result.runtime.getTransportFrameState()).toMatchObject({ bpmSync: true, bpm: 150 })
+    expect(result.runtime.getTransportFrameState()).toMatchObject({ bpm: 150 })
 
     transport.bpm = Number.NaN
     raf.runNext(50.01)
-    expect(result.runtime.getTransportFrameState()).toMatchObject({ bpmSync: true, bpm: null })
+    expect(result.runtime.getTransportFrameState()).toMatchObject({ bpm: null })
     result.runtime.dispose()
   })
 

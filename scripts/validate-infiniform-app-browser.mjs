@@ -59,7 +59,7 @@ try {
     await until(ready, 'INFINIFORM live output')
     check('layer mounts in the real shell and publishes a canvas', ready(), `${published.width}x${published.height}`)
     await until(() => controls.textContent.includes('Floor & Ceiling') && controls.textContent.includes('Reduced Flash'), 'INFINIFORM controls')
-    for (const label of ['Transformation', 'Walls', 'Floor & Ceiling', 'Hero', 'Frames & Slabs', 'Palette', 'Style', 'Placement', 'Camera', 'Fit Mode', 'Zoom', 'Angle', 'Tilt', 'Shift Left / Right', 'Shift Up / Down', 'Audio Reactivity', 'Pattern Change', 'Auto Performance', 'Sync BPM', 'Transition', 'Reduced Flash'])
+    for (const label of ['Transformation', 'Walls', 'Floor & Ceiling', 'Hero', 'Frames & Slabs', 'Palette', 'Style', 'Placement', 'Camera', 'Fit Mode', 'Zoom', 'Angle', 'Tilt', 'Shift Left / Right', 'Shift Up / Down', 'Audio Reactivity', 'Pattern Change', 'Auto Performance', 'BPM Sync', 'Transition', 'Reduced Flash'])
       check(`control present: ${label}`, controls.textContent.includes(label))
     for (const label of ['Source Mix', 'Depth Shading', 'Quality', 'Seed', 'Impact Strength', 'Travel', 'Field of View', 'Horizontal Offset', 'Pitch', 'Transition Duration', 'Quantize to Beat', 'Tile Density', 'UV Flow', 'Hero Protection', 'Position X', 'Position Y', 'Rotation', 'Canvas Output Opacity'])
       check(`control removed: ${label}`, !controls.textContent.includes(label))

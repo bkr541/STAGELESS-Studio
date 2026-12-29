@@ -12,6 +12,8 @@ import {
 import { cinema2PresetDefaultsVersion, migrateCinema2PresetDefaults } from './Cinema2PresetDefaultsMigration'
 import { isRetiredCinema2ModelPreviewParameter } from './Cinema2ModelPreviewParameterMigration'
 import { getCinema2AutoPerformanceUserDefault, isCinema2AutoPerformanceToggle } from './Cinema2AutoPerformanceDefault'
+import { isCinema2BpmSyncToggle } from './Cinema2BpmSyncToggle'
+import { getBpmSyncAutoEnable } from '../../../../lib/bpmSyncDefault'
 
 export const CINEMA2_PARAMETER_STATE_SCHEMA_ID = 'drmvyz.cinema2.parameter-state' as const
 export const CINEMA2_PARAMETER_STATE_SCHEMA_VERSION = 1 as const
@@ -69,7 +71,17 @@ export class Cinema2ParameterState {
   }
 
   /** The plan's authored defaults, with the Auto Performance toggle replaced by the user's own default when they have set one. */
-  private readonly authoredDefaults: Readonly<Record<string, Cinema2JsonValue>>
+  private readonly baseDefaults: Readonly<Record<string, Cinema2JsonValue>>
+  private readonly bpmSyncToggleIds: readonly Cinema2ParameterId[]
+
+  /** What a load or reset gives: BPM Sync starts off while the user's "Auto-enable BPM Sync" is off. */
+  private get authoredDefaults(): Readonly<Record<string, Cinema2JsonValue>> {
+    if (getBpmSyncAutoEnable()) return this.baseDefaults
+    const defaults = { ...this.baseDefaults }
+    for (const id of this.bpmSyncToggleIds) defaults[id] = false
+    return defaults
+  }
+
   private readonly autoPerformanceToggleIds: readonly Cinema2ParameterId[]
 
   constructor(private readonly plan: Readonly<Cinema2CompiledParameterPlan>) {
@@ -78,7 +90,8 @@ export class Cinema2ParameterState {
     const userDefault = getCinema2AutoPerformanceUserDefault()
     const defaults: Record<string, Cinema2JsonValue> = { ...plan.authoredDefaults }
     if (userDefault !== null) for (const id of this.autoPerformanceToggleIds) defaults[id] = userDefault
-    this.authoredDefaults = defaults
+    this.baseDefaults = defaults
+    this.bpmSyncToggleIds = plan.definitions.filter(isCinema2BpmSyncToggle).map(definition => definition.id)
     this.resetAll()
   }
 
@@ -89,6 +102,16 @@ export class Cinema2ParameterState {
   applyAutoPerformanceDefault(value: boolean): void {
     const patch: Record<string, boolean> = {}
     for (const id of this.autoPerformanceToggleIds) if (this.persistentValues[id] !== value) patch[id] = value
+    if (Object.keys(patch).length > 0) this.setPersistentValues(patch)
+  }
+
+  /** The "Auto-enable BPM Sync" setting changed while the preset is running: off switches its toggle off, on puts it back as authored. */
+  applyBpmSyncAutoEnable(enabled: boolean): void {
+    const patch: Record<string, boolean> = {}
+    for (const id of this.bpmSyncToggleIds) {
+      const value = enabled && this.baseDefaults[id] === true
+      if (this.persistentValues[id] !== value) patch[id] = value
+    }
     if (Object.keys(patch).length > 0) this.setPersistentValues(patch)
   }
 
@@ -208,10 +231,18 @@ export class Cinema2ParameterState {
       schemaVersion: CINEMA2_PARAMETER_STATE_SCHEMA_VERSION,
       presetId: this.plan.presetId,
       presetRevision: this.plan.presetRevision,
-      values: sortRecord(this.persistentValues),
+      values: sortRecord(this.valuesToSave()),
       ...(cinema2PresetDefaultsVersion(this.plan.presetId,this.plan.presetRevision)>0?{presetDefaultsVersion:cinema2PresetDefaultsVersion(this.plan.presetId,this.plan.presetRevision)}:{}),
     }
     return JSON.stringify(payload)
+  }
+
+  /** An "off" that only came from the user's setting is not saved, so turning the setting back on restores the authored toggle. */
+  private valuesToSave(): Record<string, Cinema2JsonValue> {
+    if (getBpmSyncAutoEnable()) return this.persistentValues
+    const values = { ...this.persistentValues }
+    for (const id of this.bpmSyncToggleIds) if (values[id] === false) delete values[id]
+    return values
   }
 
   restore(serialized: string | Cinema2SerializedParameterState): Cinema2ParameterStateMutationResult {
@@ -247,6 +278,8 @@ export class Cinema2ParameterState {
       }
       // The user's own Auto Performance default decides the toggle every time a preset loads; a value saved earlier does not override it.
       if (followUserAutoPerformanceDefault && isCinema2AutoPerformanceToggle(definition)) continue
+      // With "Auto-enable BPM Sync" off, a saved "on" does not switch the toggle back on when the preset loads.
+      if (!getBpmSyncAutoEnable() && this.bpmSyncToggleIds.includes(definition.id)) continue
       // Motion Safety (Full / Reduced / Lock Off) is hidden from the UI and always plays Full; a value saved before it was hidden cannot be changed back, so it never overrides the authored default.
       if (definition.exposure === 'hidden' && isCinema2MotionSafetyEnum(definition)) continue
       if (definition.persistence === 'runtime-only' || definition.readOnly || definition.type === 'trigger') {

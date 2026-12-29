@@ -2,6 +2,7 @@
 // parameters each one exposes. The catalog is data only: the Design panel renders it with the standard
 // rows and the effect processors read the resolved values, so a control cannot exist without a reader.
 
+import { getBpmSyncAutoEnable } from '../../../../lib/bpmSyncDefault'
 import { HEADLINER_ISOLATION_OPTIONS } from './HeadlinerIsolation'
 import type { HeadlinerTriggerId } from './HeadlinerTriggers'
 import type { PresetDiscoveryFields } from '../presetDiscovery'
@@ -1555,7 +1556,9 @@ export function resolveHeadlinerParameters(presetId: unknown, overrides?: unknow
   const values: Record<string, HeadlinerParameterValue> = {}
   for (const definition of getHeadlinerPreset(presetId).parameters) {
     if (definition.kind === 'button') continue
-    values[definition.id] = coerceValue(definition, record[definition.id])
+    // With "Auto-enable BPM Sync" off, a preset the user has not set by hand starts with BPM Sync off.
+    const startsUnsynced = definition.id === 'bpmSync' && !getBpmSyncAutoEnable()
+    values[definition.id] = coerceValue(definition, record[definition.id] ?? (startsUnsynced ? false : undefined))
   }
   return values
 }

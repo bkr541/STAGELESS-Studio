@@ -25,7 +25,7 @@ function harness() {
     const input: Cinema2ModuleFrameReadContext = { frameId: sequence, timestampMs: timestamp * 1000, elapsedTimeSec: timestamp, deltaTimeSec: .1,
       viewport: { width: 1280, height: 720, dpr: 1 }, contextGeneration: 1, audio, director: audio ? director.capture(audio) : null,
       transport: { sourcePresent: !state.absent, playing: !state.paused && !state.absent, paused: !!state.paused, analysisActive: !state.absent,
-        animationActive: !state.paused, trackId: upstream.trackId, timeSec: time, bpm: state.bpm ?? 120, bpmSync: false } }
+        animationActive: !state.paused, trackId: upstream.trackId, timeSec: time, bpm: state.bpm ?? 120 } }
     return performance.update(input, readVacancyControls(parameters), parameters)
   }
   return { values, frame, edit: () => { edit += 1 }, tick: (n: number) => { let result = frame(); for (let i = 1; i < n; i += 1) result = frame(); return result } }

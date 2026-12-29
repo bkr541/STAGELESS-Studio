@@ -312,7 +312,7 @@ function buildDiagnosticsReport(): string {
 
 function SystemSettingsPanel() {
   const {
-    renderQuality, setRenderQuality, bpmSync, toggleBpmSync, bpm,
+    renderQuality, setRenderQuality, autoEnableBpmSync, setAutoEnableBpmSync,
     resetEffects, resetModulationRoutes,
     autoPerformanceDefault, setAutoPerformanceDefault,
     arrangementChoreographyEnabled, setArrangementChoreographyEnabled,
@@ -346,9 +346,8 @@ function SystemSettingsPanel() {
       onAutoPerformanceDefaultChange={setAutoPerformanceDefault}
       arrangementChoreographyEnabled={arrangementChoreographyEnabled}
       onArrangementChoreographyEnabledChange={setArrangementChoreographyEnabled}
-      bpmSync={bpmSync}
-      onToggleBpmSync={toggleBpmSync}
-      bpm={bpm}
+      autoEnableBpmSync={autoEnableBpmSync}
+      onAutoEnableBpmSyncChange={setAutoEnableBpmSync}
       transitionsEnabled={transitionsEnabled}
       onTransitionsEnabledChange={setTransitionsEnabled}
       transitionStyle={transitionStyle}
@@ -394,7 +393,7 @@ function AppearancePanel() {
  */
 export function SystemSettingsView({
   renderQuality, onRenderQualityChange,
-  autoPerformanceDefault, onAutoPerformanceDefaultChange, bpmSync, onToggleBpmSync, bpm,
+  autoPerformanceDefault, onAutoPerformanceDefaultChange, autoEnableBpmSync, onAutoEnableBpmSyncChange,
   transitionsEnabled, onTransitionsEnabledChange, transitionStyle, onTransitionStyleChange,
   textInputPauseEnabled, onTextInputPauseEnabledChange, textTransitionsEnabled, onTextTransitionsEnabledChange,
   arrangementChoreographyEnabled, onArrangementChoreographyEnabledChange,
@@ -406,9 +405,8 @@ export function SystemSettingsView({
   onAutoPerformanceDefaultChange: (enabled: boolean) => void
   arrangementChoreographyEnabled: boolean
   onArrangementChoreographyEnabledChange: (enabled: boolean) => void
-  bpmSync: boolean
-  onToggleBpmSync: () => void
-  bpm: number
+  autoEnableBpmSync: boolean
+  onAutoEnableBpmSyncChange: (enabled: boolean) => void
   transitionsEnabled: boolean
   onTransitionsEnabledChange: (enabled: boolean) => void
   transitionStyle: PresetTransitionChoice
@@ -448,10 +446,10 @@ export function SystemSettingsView({
           description="Adds track arrangement, recurring motifs, musical rests and progression to Auto Performance. Each scene keeps its visual identity and manual settings."
         />
         <ToggleRow
-          label="BPM Sync"
-          value={bpmSync}
-          onChange={() => onToggleBpmSync()}
-          description={bpmSync ? `Locked to ${bpm} BPM.` : 'Free-running beat phase.'}
+          label="Auto-enable BPM Sync"
+          value={autoEnableBpmSync}
+          onChange={onAutoEnableBpmSyncChange}
+          description={autoEnableBpmSync ? 'Scenes start with BPM Sync as they are designed.' : 'Scenes start with BPM Sync off. You can still turn it on in a scene.'}
         />
       </Collapsible>
 

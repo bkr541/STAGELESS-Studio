@@ -61,7 +61,7 @@ export class TypepopPerformance {
     this.delta = (active || idle) && this.safety > 0 ? delta : 0
     const reset = identity !== this.identity || (this.lastTime != null && (time < this.lastTime - .035 || time - this.lastTime > Math.max(1, frame.deltaTimeSec * 6)))
     if (reset) { this.clock.reset(); this.resolver.reset(); this.controller.reset(); this.auto.reset(); this.lastBeat = null; this.switchBeat = 0; this.phase = 0; this.suppressEvent = null; this.patternBlend = 1; this.fromWeights = undefined; this.manualChapter = null }
-    const bpmSync = parameters.get('bpm-sync') !== false && frame.transport?.bpmSync !== false
+    const bpmSync = parameters.get('bpm-sync') !== false
     const timingFrame = { ...frame, deltaTimeSec: active || idle ? delta : 0, ...(frame.transport ? { transport: { ...frame.transport, animationActive: active || idle } } : {}) }
     const beat = this.clock.update(timingFrame, bpmSync, 100).beats
     const authored = TYPEPOP_PATTERNS.find(p => p.value === parameters.get('pattern'))?.value ?? 'pistons'

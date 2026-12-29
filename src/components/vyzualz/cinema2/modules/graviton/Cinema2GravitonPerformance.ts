@@ -61,7 +61,7 @@ export class Cinema2GravitonPerformance {
     const paused = frame.transport?.paused === true && !reset
     const active = frame.transport?.playing === true && frame.transport.animationActive && !paused
     this.moving = active
-    const beat = this.clock.update(frame, parameters.get('bpmSync') !== false && frame.transport?.bpmSync !== false).beats
+    const beat = this.clock.update(frame, parameters.get('bpmSync') !== false).beats
     const dt = paused ? 0 : Math.min(.25, Math.max(0, frame.deltaTimeSec))
     const auto = parameters.get('autoPerformance') === true && frame.transport?.sourcePresent === true
     const controls = this.policy.update({ saved: { patternChange: parameters.get('patternChange') === true,

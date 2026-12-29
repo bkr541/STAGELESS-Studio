@@ -199,6 +199,7 @@ export function createDefaultPixGridState(): PixGridState {
     glowAmount: 0.34,
     diffusion: 0.12,
     rgbSubpixelMode: false,
+    bpmSync: true,
     stoppedBehavior: 'baseline',
     selectedPresetId: DEFAULT_PIX_GRID_PRESET_ID,
     selectedSceneId: DEFAULT_PIX_GRID_SCENE_ID,

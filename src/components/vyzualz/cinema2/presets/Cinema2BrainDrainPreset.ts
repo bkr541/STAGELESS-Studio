@@ -23,7 +23,7 @@ const choice=(name:string,label:string,parent:Cinema2DesignParentGroup,group:str
 const parameters:readonly Cinema2ParameterManifest[]=[
  CINEMA2_QUALITY_MODE_PARAMETER,
  toggle('auto-performance','Auto Performance','master-controls','Playback',1,false,'Use shared mood and musical pattern authority.'),
- toggle('bpm-sync','BPM Sync','master-controls','Playback',2,true,'Lock rig, cable and light programs to shared timing when Audio Dock Sync is on.'),
+ toggle('bpm-sync','BPM Sync','master-controls','Playback',2,true,'Lock rig, cable and light programs to shared timing.'),
  slider('intensity','Master Intensity','master-controls','Playback',3,.72,0,1,'Ceiling for the selective energy sources.'),
  slider('reactivity','Music Reactivity','master-controls','Playback',4,.75,0,1,'Strength of musical and mood contributions.',true),
  {...choice('motion-safety','Motion Safety','master-controls','Playback',5,'full',[{value:'full',label:'Full Motion'},{value:'reduced',label:'Reduced Motion'},{value:'lockoff',label:'Lock Off'}],'Bound or hold the rig, cables and camera.'),exposure:'hidden' as const},

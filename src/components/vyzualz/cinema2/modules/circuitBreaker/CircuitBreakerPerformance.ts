@@ -77,7 +77,7 @@ export class CircuitBreakerPerformance {
     const n = (key: string, fallback: number) => { const v = parameters.get(key); return typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : fallback }
     const color = (key: string, fallback: Cinema2Color): Cinema2Color => { const v = parameters.get(key); return Array.isArray(v) && v.length === 4 && v.every(c => typeof c === 'number' && Number.isFinite(c)) ? [v[0], v[1], v[2], v[3]] as unknown as Cinema2Color : fallback }
 
-    const beat = this.clock.update(frame, parameters.get('bpmSync') !== false && frame.transport?.bpmSync !== false).beats
+    const beat = this.clock.update(frame, parameters.get('bpmSync') !== false).beats
     const active = frame.transport?.playing === true && frame.transport.animationActive && !frame.transport.paused
     const paused = frame.transport?.paused === true && !reset
     const autoOn = parameters.get('autoPerformance') === true && frame.transport?.sourcePresent === true

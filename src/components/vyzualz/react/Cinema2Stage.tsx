@@ -42,7 +42,6 @@ export interface Cinema2StageProps {
   audioIntelligenceTrackId?: string | null
   /** Persisted audio-record id used by transport/storage integrations. */
   activeAudioTrackId?: string | null
-  bpmSync?: boolean
   bpm?: number | null
   getAudioTime?: () => number
   onCanvasReady?: (canvas: HTMLCanvasElement | null) => void
@@ -71,7 +70,6 @@ export function Cinema2Stage({
   analyser,
   audioIntelligenceTrackId,
   activeAudioTrackId,
-  bpmSync,
   bpm,
   getAudioTime,
   onCanvasReady,
@@ -90,7 +88,6 @@ export function Cinema2Stage({
     isPaused: isPaused ?? false,
     analyser: analyser ?? null,
     activeAudioTrackId: resolveCinema2StageTransportTrackId(audioIntelligenceTrackId, activeAudioTrackId),
-    bpmSync: bpmSync === true,
     bpm: typeof bpm === 'number' && Number.isFinite(bpm) && bpm > 0 ? bpm : null,
     getAudioTime,
   })
@@ -110,7 +107,6 @@ export function Cinema2Stage({
     isPaused: isPaused ?? false,
     analyser: analyser ?? null,
     activeAudioTrackId: resolveCinema2StageTransportTrackId(audioIntelligenceTrackId, activeAudioTrackId),
-    bpmSync: bpmSync === true,
     bpm: typeof bpm === 'number' && Number.isFinite(bpm) && bpm > 0 ? bpm : null,
     getAudioTime,
   }
@@ -227,7 +223,6 @@ export function Cinema2Stage({
             paused: transport.isPaused,
             trackId: transport.activeAudioTrackId,
             timeSec: safeTimeSec,
-            bpmSync: transport.bpmSync,
             bpm: transport.bpm,
             textTransitions: useVisualStore.getState().textTransitionsEnabled,
           }

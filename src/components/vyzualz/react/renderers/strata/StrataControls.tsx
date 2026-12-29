@@ -37,7 +37,6 @@ export function StrataControls(){
    {s.patternChange&&<SelectRow label="Trigger" value={s.trigger} options={options(STRATA_TRIGGERS)} onChange={v=>set({trigger:v as CanvasStrataSettings['trigger']})}/>}
    <ToggleRow label="Auto Performance" value={s.autoPerformance} onChange={autoPerformance=>set({autoPerformance,...(autoPerformance?{patternChange:false}:{})})}/>
    <ToggleRow label="Palette Cycling" description="Palette cuts on the trigger, every bar in Palette Swap and Surge, and on a drop." value={s.paletteCycling} onChange={paletteCycling=>set({paletteCycling})}/>
-   <ToggleRow label="Sync BPM" value={s.bpmSync} onChange={bpmSync=>set({bpmSync})}/>
    {slider('transitionDuration','Transition Duration',0,3,.05)}
   </Collapsible>
   <div className="rv-ctrl-action-row"><button type="button" className="rv-ctrl-toggle rv-canvas-recipe-reset" aria-label="Reset Strata settings" onClick={()=>update({strata:{...DEFAULT_CANVAS_STRATA_SETTINGS}})}>Reset</button></div>

@@ -248,7 +248,6 @@ body,
   .rv-cinematic-mode-btn:is(.rv-cinematic-mode-btn--active, [aria-pressed='true']),
   .rv-show-director-mode-toggle__button:is(.rv-show-director-mode-toggle__button--active, [aria-pressed='true']),
   .rv-pix-grid-edit-toggle:is(.is-active, [aria-pressed='true']),
-  .vz-dock-sync-master-btn.vz-dock-sync-master-btn--on,
   button[role='switch'][aria-checked='true']
 ) {
   background-color: rgba(var(--color-primary-rgb), 0.22);

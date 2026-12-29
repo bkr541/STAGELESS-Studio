@@ -16,7 +16,7 @@ const palette=(name:string,label:string,value:readonly number[],order:number,des
 const parameters: Cinema2ParameterManifest[]=[
   numeric('master','Master Intensity',1,0,1.5,'master-controls','Playback',1,'Scales the character, mask, eyes and projection column. Zero removes all subject light.'),
   numeric('speed','Motion Speed',1,0,2,'master-controls','Playback',2,'Rate of the authored cycle. Zero freezes its current pose; Split Portrait always holds its authored reveal.'),
-  toggle('bpmSync','BPM Sync',true,'master-controls','Playback',3,'Four shared beats per cycle when both this toggle and host Sync BPM permit it. OFF or unavailable tempo uses a 2.25-second authored cycle.'),
+  toggle('bpmSync','BPM Sync',true,'master-controls','Playback',3,'Four shared beats per cycle while BPM Sync is on. OFF or unavailable tempo uses a 2.25-second authored cycle.'),
   {...base,id:switchItParameter('pattern'),label:'Pattern',type:'enum',defaultValue:'switch-cycle',options:SWITCH_IT_PATTERNS,designParentGroup:'design',group:'Pattern',order:1,description:'Six native portrait programs; no camera or palette takeover.'},
   toggle('patternChange','Pattern Change',false,'design','Pattern',2,'Advances the runtime base on a fresh shared selected event. Manual Pattern edits remain authoritative until the next new event.'),
   {...base,id:switchItParameter('trigger'),label:'Trigger',type:'enum',defaultValue:'bar4',options:CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,designParentGroup:'design',group:'Pattern',order:3,visibleWhen:[{kind:'parameter-equals',parameterId:switchItParameter('patternChange'),value:true}],description:'Uses the existing canonical shared event contract. Unavailable musical facts cause no automatic change.'},

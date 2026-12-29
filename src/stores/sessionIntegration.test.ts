@@ -84,7 +84,6 @@ describe('session save → load roundtrip', () => {
       layerItems:           [],
       cueMarkers:           [],
       bpm:                  120,
-      bpmSync:              false,
       quality:              'High',
       effects:              { ...DEFAULT_EFFECTS },
       enabledFxArr:         [],
@@ -112,26 +111,17 @@ describe('session save → load roundtrip', () => {
     expect(sessions[0].id).not.toBe(sessions[1].id)
   })
 
-  it('toggleBpmSync mutates the canonical persisted Sync preference without a preset-local copy', () => {
-    expect(useVisualStore.getState().bpmSync).toBe(false)
-    useVisualStore.getState().toggleBpmSync()
-    expect(useVisualStore.getState().bpmSync).toBe(true)
-    useVisualStore.getState().toggleBpmSync()
-    expect(useVisualStore.getState().bpmSync).toBe(false)
-  })
-
-  it('loadSession restores BPM, quality, and bpmSync', () => {
-    useVisualStore.setState({ bpm: 140, bpmSync: true, quality: 'Low' })
+  it('loadSession restores BPM and quality', () => {
+    useVisualStore.setState({ bpm: 140, quality: 'Low' })
     useVisualStore.getState().saveSession('BPM test', 'file', [])
     const sessionId = useVisualStore.getState().sessions[0].id
 
     // Mutate state away from saved values
-    useVisualStore.setState({ bpm: 90, bpmSync: false, quality: 'Medium' })
+    useVisualStore.setState({ bpm: 90, quality: 'Medium' })
 
     useVisualStore.getState().loadSession(sessionId)
     const s = useVisualStore.getState()
     expect(s.bpm).toBe(140)
-    expect(s.bpmSync).toBe(true)
     expect(s.quality).toBe('Low')
   })
 
@@ -275,7 +265,6 @@ describe('loadSession — legacy clip migration', () => {
       effects: { ...DEFAULT_EFFECTS },
       enabledFx: [],
       bpm: 120,
-      bpmSync: false,
       quality: 'High',
       audioSource: 'file',
       // Intentionally omit `lane` to simulate legacy format
@@ -306,7 +295,6 @@ describe('loadSession — legacy clip migration', () => {
       effects: { ...DEFAULT_EFFECTS },
       enabledFx: [],
       bpm: 120,
-      bpmSync: false,
       quality: 'High',
       audioSource: 'file',
       timelineClips: [

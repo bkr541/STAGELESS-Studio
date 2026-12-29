@@ -35,7 +35,6 @@ export function RiftControls(){
    <ToggleRow label="Pattern Change" value={s.patternChange} onChange={patternChange=>set({patternChange,...(patternChange?{autoPerformance:false}:{})})}/>
    {s.patternChange&&<SelectRow label="Trigger" value={s.trigger} options={RIFT_TRIGGERS.map(value=>({value,label:label(value)}))} onChange={v=>set({trigger:v as CanvasRiftSettings['trigger']})}/>}
    <ToggleRow label="Auto Performance" value={s.autoPerformance} onChange={autoPerformance=>set({autoPerformance,...(autoPerformance?{patternChange:false}:{})})}/>
-   <ToggleRow label="Sync BPM" value={s.bpmSync} onChange={bpmSync=>set({bpmSync})}/>
    {slider('transitionDuration','Transition Duration',0,3,.05)}
   </Collapsible>
   <div className="rv-ctrl-action-row"><button type="button" className="rv-ctrl-toggle rv-canvas-recipe-reset" aria-label="Reset Rift settings" onClick={()=>update({rift:{...DEFAULT_CANVAS_RIFT_SETTINGS}})}>Reset</button></div>

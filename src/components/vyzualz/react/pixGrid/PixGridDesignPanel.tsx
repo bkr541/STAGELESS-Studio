@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useReactStore } from '../../../../stores/reactStore'
 import { IconChipButton } from '../controls/IconChipButton'
+import { MasterControlsGroup } from '../controls/MasterControlsGroup'
 import { Collapsible, ColorRow, CtrlSection, SelectRow, SliderRow, TextInputRow, ToggleRow } from '../ReactControlRows'
 import {
   applyPixGridPoints,
@@ -49,7 +50,7 @@ function DesignSection({ label, defaultOpen = true, children }: { label: string;
 }
 
 /**
- * Design tab: Editing Context, Grid Presentation, Scene, then Layer and Selection while something is selected, then Tool Settings, as collapsible
+ * Design tab: Master Controls, Editing Context, Grid Presentation, Scene, then Layer and Selection while something is selected, then Tool Settings, as collapsible
  * groups in one scroll (no inner tab strip). `groupedSections` is accepted for older callers; every host now gets the groups.
  */
 export function PixGridDesignPanel(_props: { groupedSections?: boolean } = {}) {
@@ -85,6 +86,8 @@ export function PixGridDesignPanel(_props: { groupedSections?: boolean } = {}) {
   ]
   return (
     <div className="rv-ctrl-group rv-pix-grid-design-panel">
+      <MasterControlsGroup bpmSync={{ value: state.bpmSync, onChange: bpmSync => setState({ bpmSync }) }} />
+
       <DesignSection label="Editing Context">
         <SelectRow
           label="Active Scene"

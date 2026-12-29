@@ -16,7 +16,7 @@ import { Cinema2SyncedMotionClockResolver } from '../Cinema2SyncedMotionClock'
  *   highs           -> LED grid shimmer
  *   vocal presence  -> support screens step back to leave room
  *
- * BPM Sync (the preset toggle, the single authority: the host's Audio Dock Sync does not also gate it) chooses how Threshold follows the beat:
+ * BPM Sync (the preset toggle) chooses how Threshold follows the beat:
  *   ON  -> beat-locked: every beat of the track's beat grid pulses the screens (alternating rows, bar accent), a light sweep runs every bar,
  *          and the breathing / shimmer / sweep clocks run at the track's tempo (the camera flight and sway lock to it too);
  *   OFF -> free-running: the screens react only to the detected kick / snare / beat / downbeat events, at a fixed 120 BPM clock.
@@ -124,8 +124,7 @@ export class ThresholdReactiveState {
   }
 
   update(frame: Readonly<Cinema2ModuleFrameReadContext>, reactivity: number, bpmSync: boolean): Readonly<ThresholdReactiveFrame> {
-    // BPM Sync is Threshold's own switch: it does not also wait for the host's dock Sync (see the class doc).
-    const clock = this.clock.resolve(frame, bpmSync, { requireHostSync: false })
+    const clock = this.clock.resolve(frame, bpmSync)
     const audio = frame.audio
     const gate = clamp01(reactivity)
     const dt = Number.isFinite(frame.deltaTimeSec) ? clamp(frame.deltaTimeSec, 0, 0.25) : 0

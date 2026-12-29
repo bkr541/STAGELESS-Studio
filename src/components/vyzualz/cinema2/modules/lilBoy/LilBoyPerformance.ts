@@ -52,7 +52,7 @@ export class LilBoyPerformance {
     const reset=identity!==this.identity||(this.lastTime!=null&&(time<this.lastTime-.035||time-this.lastTime>Math.max(1,frame.deltaTimeSec*6)))
     if(reset){this.epoch++;this.clock.reset();this.resolver.reset();this.controller.reset();this.auto.reset();this.lastBeat=null;this.phase=0;this.time=0;this.routePhase=0;this.suppressEvent=null;this.patternBlend=1;this.fromWeights=undefined;this.since.clear()}
     const timingFrame={...frame,deltaTimeSec:active?delta:0,...(frame.transport?{transport:{...frame.transport,animationActive:active}}:{})}
-    const beat=this.clock.update(timingFrame,parameters.get('bpm-sync')!==false&&frame.transport?.bpmSync!==false,100).beats
+    const beat=this.clock.update(timingFrame,parameters.get('bpm-sync')!==false,100).beats
     const authored=LIL_BOY_PATTERNS.find(p=>p.value===parameters.get('pattern'))?.value??'patrol'
     const revision=parameters.getEditRevision?.('pattern')??0
     const changed=this.lastPattern!==null&&(authored!==this.lastPattern||revision!==this.lastRevision)

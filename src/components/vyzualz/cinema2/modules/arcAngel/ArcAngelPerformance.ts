@@ -54,7 +54,7 @@ export class ArcAngelPerformance {
     this.choreographyRunning=active||(!reset&&frame.transport?.sourcePresent===true&&frame.transport.paused===true&&this.choreographyRunning)
     if(reset){this.epoch++;this.clock.reset();this.resolver.reset();this.controller.reset();this.auto.reset();this.lastBeat=null;this.body.reset();this.spin=0;this.phase=0;this.routePhase=0;this.suppressEvent=null;this.patternBlend=1;this.fromWeights=undefined}
     const timingFrame={...frame,deltaTimeSec:active||idle?delta:0,...(frame.transport?{transport:{...frame.transport,animationActive:active||idle}}:{})}
-    const beat=this.clock.update(timingFrame,parameters.get('bpm-sync')!==false&&frame.transport?.bpmSync!==false,90).beats
+    const beat=this.clock.update(timingFrame,parameters.get('bpm-sync')!==false,90).beats
     const authored=ARC_ANGEL_PATTERNS.find(p=>p.value===parameters.get('pattern'))?.value??'awakening'
     const revision=parameters.getEditRevision?.('pattern')??0
     const changed=this.lastPattern!==null&&(authored!==this.lastPattern||revision!==this.lastRevision)

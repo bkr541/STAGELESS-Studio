@@ -172,7 +172,7 @@ export class ThornwakePerformance {
     const present = transport?.sourcePresent === true
     const paused = transport?.paused === true
     const active = transport?.playing === true && transport.animationActive && !paused
-    const bpmSync = parameters.get('bpm-sync') !== false && transport?.bpmSync !== false
+    const bpmSync = parameters.get('bpm-sync') !== false
     const beat = this.clock.update(frame, bpmSync).beats
 
     for (const key of Object.keys(this.palette) as (keyof ThornwakePalette)[]) {

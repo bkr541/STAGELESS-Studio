@@ -43,7 +43,7 @@ export class OpticalPerformance {
     const reset=identity!==this.identity||(this.lastTime!=null&&(time<this.lastTime-.035||time-this.lastTime>Math.max(1,frame.deltaTimeSec*6)))
     if(reset){this.epoch++;this.clock.reset();this.resolver.reset();this.controller.reset();this.auto.reset();this.lastBeat=null;this.phase=0;this.routePhase=0;this.suppressEvent=null;this.patternBlend=1;this.fromWeights=undefined}
     const timingFrame={...frame,deltaTimeSec:active||idle?delta:0,...(frame.transport?{transport:{...frame.transport,animationActive:active||idle}}:{})}
-    const beat=this.clock.update(timingFrame,parameters.get('bpm-sync')!==false&&frame.transport?.bpmSync!==false,90).beats
+    const beat=this.clock.update(timingFrame,parameters.get('bpm-sync')!==false,90).beats
     const authored=OPTICAL_PATTERNS.find(p=>p.value===parameters.get('pattern'))?.value??'radial-bloom'
     const revision=parameters.getEditRevision?.('pattern')??0
     const changed=this.lastPattern!==null&&(authored!==this.lastPattern||revision!==this.lastRevision)

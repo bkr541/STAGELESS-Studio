@@ -13,7 +13,7 @@ import type { Cinema2ModuleFrameReadContext } from '../modules/Cinema2ModuleCont
 function frame(index: number, paused = false): Cinema2ModuleFrameReadContext {
   return { frameId: index + 1, timestampMs: index * 100, deltaTimeSec: 0.1, elapsedTimeSec: index * 0.1, contextGeneration: 1,
     viewport: { width: 960, height: 540, dpr: 1 }, audio: null, director: null,
-    transport: { sourcePresent: true, playing: !paused, paused, animationActive: !paused, analysisActive: true, trackId: 'p4-test', timeSec: index * 0.1, bpmSync: false, bpm: 120 } }
+    transport: { sourcePresent: true, playing: !paused, paused, animationActive: !paused, analysisActive: true, trackId: 'p4-test', timeSec: index * 0.1, bpm: 120 } }
 }
 function safe(blocks: readonly Readonly<Cinema2BlockshiftInstance>[]) {
   expect(blocks).toHaveLength(15)

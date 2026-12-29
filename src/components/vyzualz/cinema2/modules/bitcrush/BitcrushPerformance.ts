@@ -160,7 +160,7 @@ export class BitcrushPerformance {
     const present = transport?.sourcePresent === true
     const paused = transport?.paused === true
     const active = transport?.playing === true && transport.animationActive && !paused
-    const bpmSync = parameters.get('bpm-sync') !== false && transport?.bpmSync !== false
+    const bpmSync = parameters.get('bpm-sync') !== false
     const beatState = this.clock.update(frame, bpmSync)
     const beat = beatState.beats
 

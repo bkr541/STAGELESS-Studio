@@ -32,6 +32,7 @@ import {
   type Cinema2SerializedParameterState,
 } from '../parameters/Cinema2ParameterState'
 import { subscribeCinema2AutoPerformanceUserDefault } from '../parameters/Cinema2AutoPerformanceDefault'
+import { subscribeBpmSyncAutoEnable } from '../../../../lib/bpmSyncDefault'
 import {
   Cinema2FinalValueResolver,
 } from '../parameters/Cinema2TargetRuntime'
@@ -145,7 +146,6 @@ export interface Cinema2RuntimeTransportSnapshot {
   trackId: string | null
   timeSec: number
   /** Optional for backward-compatible test/legacy hosts; omitted means Sync OFF. */
-  bpmSync?: boolean
   /** Optional canonical host BPM fallback for visual timing. */
   bpm?: number | null
   /** System Settings → Transitions → Animate text changes. Omitted means typed text changes at once. */
@@ -264,7 +264,6 @@ const AUTONOMOUS_TRANSPORT_STATE: Readonly<Cinema2TransportFrameState> = Object.
   animationActive: true,
   trackId: null,
   timeSec: 0,
-  bpmSync: false,
   bpm: null,
 })
 
@@ -284,7 +283,6 @@ function normalizeTransportState(
       animationActive: false,
       trackId: null,
       timeSec: 0,
-      bpmSync: false,
       bpm: null,
     })
   }
@@ -298,7 +296,6 @@ function normalizeTransportState(
     animationActive: analysisActive && !paused,
     trackId: state.trackId ?? null,
     timeSec: Number.isFinite(state.timeSec) ? Math.max(0, state.timeSec) : 0,
-    bpmSync: state.bpmSync === true,
     bpm: typeof state.bpm === 'number' && Number.isFinite(state.bpm) && state.bpm > 0 ? state.bpm : null,
     textTransitions: state.textTransitions === true,
   })
@@ -413,6 +410,7 @@ export class Cinema2Runtime {
   }
 
   private readonly unsubscribeAutoPerformanceDefault: () => void
+  private readonly unsubscribeBpmSyncAutoEnable: () => void
   private readonly requestFrame: typeof requestAnimationFrame
   private readonly cancelFrame: typeof cancelAnimationFrame
   private readonly onSnapshot: ((snapshot: Cinema2RuntimeSnapshot) => void) | null
@@ -479,6 +477,7 @@ export class Cinema2Runtime {
   ) {
     // The user's Auto Performance default (System Settings) reaches a preset that is already running.
     this.unsubscribeAutoPerformanceDefault = subscribeCinema2AutoPerformanceUserDefault(value => parameterState.applyAutoPerformanceDefault(value))
+    this.unsubscribeBpmSyncAutoEnable = subscribeBpmSyncAutoEnable(value => parameterState.applyBpmSyncAutoEnable(value))
     this.requestFrame = options.requestAnimationFrame ?? (callback => window.requestAnimationFrame(callback))
     this.cancelFrame = options.cancelAnimationFrame ?? (handle => window.cancelAnimationFrame(handle))
     this.onSnapshot = options.onSnapshot ?? null
@@ -881,6 +880,7 @@ export class Cinema2Runtime {
     if (this.disposed) return
     this.disposed = true
     this.unsubscribeAutoPerformanceDefault()
+    this.unsubscribeBpmSyncAutoEnable()
     this.runningRequested = false
     this.cancelScheduledFrame()
 

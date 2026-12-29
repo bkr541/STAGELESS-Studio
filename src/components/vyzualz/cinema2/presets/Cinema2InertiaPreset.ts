@@ -75,7 +75,7 @@ const parameters: Cinema2ParameterManifest[] = [
   { ...primary, id: inertiaParameterId('intensity'), label: 'Intensity', type: 'float', defaultValue: 0.7,
     min: 0, max: 1, step: 0.01, group: 'Master', designParentGroup: 'master-controls', order: 0 },
   { ...primary, id: inertiaParameterId('bpm-sync'), label: 'BPM Sync', type: 'boolean', defaultValue: true,
-    description: 'Locks native motion to shared timing when host Sync is also enabled. OFF uses authored seconds. Missing timing uses an unsynchronized visual fallback.',
+    description: 'Locks native motion to shared timing. OFF uses authored seconds. Missing timing uses an unsynchronized visual fallback.',
     group: 'Master', designParentGroup: 'master-controls', order: 1 },
   { ...primary, id: inertiaParameterId('audio-response'), label: 'Audio Response', type: 'float', defaultValue: 0.65,
     min: 0, max: 1, step: 0.01, group: 'Master', designParentGroup: 'master-controls', order: 2,

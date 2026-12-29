@@ -17,7 +17,6 @@ export interface SessionDbRow {
   id: string
   name: string | null
   bpm: number
-  bpm_sync: boolean
   effects: Record<string, unknown>
   enabled_fx: string[]
   media_order: string[]
@@ -49,7 +48,6 @@ export function rowToSession(row: SessionDbRow): VzSession {
     enabledFx:     s.enabledFx ?? [],
     effectParams:  s.effectParams,
     bpm:           row.bpm ?? s.bpm ?? 120,
-    bpmSync:       row.bpm_sync ?? s.bpmSync ?? false,
     quality:       (row.quality as Quality) ?? s.quality ?? 'High',
     audioSource:   (row.audio_source as VzSession['audioSource']) ?? s.audioSource ?? 'file',
     timelineEnabled:       s.timelineEnabled ?? false,
@@ -72,7 +70,6 @@ export function sessionToInsert(userId: string, session: VzSession) {
     user_id:      userId,
     name:         session.name,
     bpm:          session.bpm,
-    bpm_sync:     session.bpmSync,
     effects:      session.effects as unknown as Record<string, unknown>,
     enabled_fx:   session.enabledFx,
     media_order:  session.mediaOrder,
@@ -98,7 +95,7 @@ export async function dbListSessions(userId: string): Promise<{
 }> {
   const { data, error } = await db
     .from('visual_sessions')
-    .select('id, name, bpm, bpm_sync, effects, enabled_fx, media_order, quality, audio_source, state, created_at, updated_at')
+    .select('id, name, bpm, effects, enabled_fx, media_order, quality, audio_source, state, created_at, updated_at')
     .eq('user_id', userId)
     .order('updated_at', { ascending: false })
 

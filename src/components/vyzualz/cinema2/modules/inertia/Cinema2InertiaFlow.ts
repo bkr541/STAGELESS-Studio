@@ -26,7 +26,7 @@ export class Cinema2InertiaFlow {
     if (transport?.sourcePresent && transport.paused) return this.clock
     const raw = transport?.sourcePresent ? frame.deltaTimeSec : idleDelta
     const delta = Math.max(0, Math.min(0.1, Number.isFinite(raw) ? raw : 0))
-    const effective = sync && transport?.bpmSync !== false
+    const effective = sync
     const clock = effective ? resolveRawCinema2MainframeBeatClock(frame, true) : null
     const bpm = clock && clock.source !== 'visual-fallback-120' ? clampBpm(clock.bpm) : AMBIENT_BPM
     this.clock += delta * bpm / 60 * Math.max(0, speed)

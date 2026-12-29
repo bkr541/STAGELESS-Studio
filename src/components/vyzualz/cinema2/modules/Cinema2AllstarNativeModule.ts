@@ -42,7 +42,7 @@ export const cinema2AllstarNativeModuleDefinition:Readonly<Cinema2ModuleTypeDefi
           const nextIdentity=JSON.stringify([frame.contextGeneration,transport?.trackId,audio?.upstream.sourceId,audio?.upstream.trackId,audio?.upstream.analysisRevision,audio?.upstream.timelineRevision,audio?.discontinuity.generation])
           const reset=nextIdentity!==identity||(previousTime!=null&&time<previousTime-.001)
           if(reset){clock.reset();selection.reset();patternControls.reset();travel=geometryTravel=spin=morphPhase=chase=wave=showTime=rollPhase=lastBeat=0;lastPublication=null;seen.clear();previousTime=null;identity=nextIdentity}
-          const beat=clock.update(frame,enabled('bpmSync')&&transport?.bpmSync!==false).beats
+          const beat=clock.update(frame,enabled('bpmSync')).beats
           const step=animating&&!reset?clamp(beat-lastBeat,0,1):0;lastBeat=beat
           const dt=animating&&!reset?clamp(frame.deltaTimeSec,0,.1):0;showTime+=dt
           const automatic=read('autoPerformance')===true

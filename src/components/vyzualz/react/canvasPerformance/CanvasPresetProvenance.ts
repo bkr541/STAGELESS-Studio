@@ -4,6 +4,8 @@ import {
   type CanvasPresetSettings,
 } from '../ReactTypes'
 import { resolveEnginePresetProvenance } from '../ReactPresetProvenance'
+import { getBpmSyncAutoEnable } from '../../../../lib/bpmSyncDefault'
+import { withCanvasBpmSyncOff } from '../../../../stores/bpmSyncDefaultReact'
 
 const CANONICAL_CANVAS_PRESET_FIELDS: ReadonlyArray<keyof CanvasPresetSettings> = [
   'sourceMixMode', 'drySourceMix', 'intensity', 'bassReactivity', 'beatPulse', 'glow', 'trailAmount',
@@ -58,7 +60,8 @@ export function resolveCanvasPresetProvenance(
   return resolveEnginePresetProvenance({
     presetId: preset.id,
     presetName: preset.name,
-    expectedValues: canonicalValues(preset.settings),
+    // With "Auto-enable BPM Sync" off a scene starts unsynced, which is not the user modifying it.
+    expectedValues: getBpmSyncAutoEnable() ? canonicalValues(preset.settings) : withCanvasBpmSyncOff(canonicalValues(preset.settings)),
     actualValues: canonicalValues(actual),
   })
 }

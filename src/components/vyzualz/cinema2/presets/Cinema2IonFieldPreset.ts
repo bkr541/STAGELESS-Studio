@@ -26,7 +26,7 @@ const choice=(name:string,label:string,parent:Cinema2DesignParentGroup,group:str
 const parameters:readonly Cinema2ParameterManifest[]=[
   CINEMA2_QUALITY_MODE_PARAMETER,
   toggle('auto-performance','Auto Performance','master-controls','Playback',1,false,'Use shared musical mood and pattern authority.'),
-  toggle('bpm-sync','BPM Sync','master-controls','Playback',2,true,'Synchronize to the shared clock when enabled by the Audio Dock.'),
+  toggle('bpm-sync','BPM Sync','master-controls','Playback',2,true,'Synchronize to the shared clock.'),
   slider('intensity','Master Intensity','master-controls','Playback',3,.75,0,1,'Scales filament, arc and light levels.'),
   slider('reactivity','Music Reactivity','master-controls','Playback',4,.75,0,1,'Strength of musical modulation.',true),
   {...choice('motion-safety','Motion Safety','master-controls','Playback',5,'full',[{value:'full',label:'Full Motion'},{value:'reduced',label:'Reduced Motion'},{value:'lockoff',label:'Lock Off'}],'Reduced softens and halves arcs and motion; Lock Off removes arcs and freezes motion. Arcs never exceed three per second in any setting.'),exposure:'hidden' as const},

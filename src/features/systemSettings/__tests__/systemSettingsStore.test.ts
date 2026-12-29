@@ -11,7 +11,7 @@ vi.mock('../systemSettingsDb', () => ({
 import { useVisualStore } from '../../../stores/visualStore'
 import { readLocalSystemSettings, useSystemSettingsStore } from '../systemSettingsStore'
 
-const LOCAL: SystemSettings = { autoPerformanceDefault: false, arrangementChoreographyEnabled: false, bpmSync: false, transitionsEnabled: false, transitionStyle: 'dissolve', textInputPauseEnabled: true, textTransitionsEnabled: true }
+const LOCAL: SystemSettings = { autoPerformanceDefault: false, arrangementChoreographyEnabled: false, autoEnableBpmSync: false, transitionsEnabled: false, transitionStyle: 'dissolve', textInputPauseEnabled: true, textTransitionsEnabled: true }
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -30,7 +30,7 @@ describe('System Settings account sync', () => {
   })
 
   it('applies the account\'s values on sign-in and uploads nothing when every setting is saved', async () => {
-    const remote: SystemSettings = { autoPerformanceDefault: true, arrangementChoreographyEnabled: true, bpmSync: true, transitionsEnabled: true, transitionStyle: 'random', textInputPauseEnabled: false, textTransitionsEnabled: false }
+    const remote: SystemSettings = { autoPerformanceDefault: true, arrangementChoreographyEnabled: true, autoEnableBpmSync: true, transitionsEnabled: true, transitionStyle: 'random', textInputPauseEnabled: false, textTransitionsEnabled: false }
     readSystemSettings.mockResolvedValue({ settings: remote, error: null })
     await useSystemSettingsStore.getState().initializeForUser('u1')
     expect(readLocalSystemSettings()).toEqual(remote)
@@ -38,14 +38,14 @@ describe('System Settings account sync', () => {
   })
 
   it('uploads this device\'s value for a setting the account has never saved, and keeps the account\'s other values', async () => {
-    useVisualStore.setState({ bpmSync: true, renderQuality: 'Medium' })
+    useVisualStore.setState({ autoEnableBpmSync: true, renderQuality: 'Medium' })
     readSystemSettings.mockResolvedValue({ settings: { transitionStyle: 'random' }, error: null })
     await useSystemSettingsStore.getState().initializeForUser('u1')
     expect(useVisualStore.getState().transitionStyle).toBe('random')
     // Quality belongs to this device: it is neither replaced by the account nor uploaded.
     expect(useVisualStore.getState().renderQuality).toBe('Medium')
     expect(saveSystemSettings).toHaveBeenCalledTimes(1)
-    expect(saveSystemSettings).toHaveBeenCalledWith('u1', { ...LOCAL, transitionStyle: 'random', bpmSync: true })
+    expect(saveSystemSettings).toHaveBeenCalledWith('u1', { ...LOCAL, transitionStyle: 'random', autoEnableBpmSync: true })
   })
 
   it('saves each later change to the account, once, after a short pause', async () => {

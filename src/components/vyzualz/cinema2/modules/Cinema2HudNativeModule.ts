@@ -49,7 +49,7 @@ export class Cinema2HudMotion {
     const autoReleased=this.priorAuto&&!auto;this.priorAuto=auto
     const effective=this.policy.update({saved:{patternChange:parameters.get('patternChange')===true,trigger},mood:frame.mood,autoPerformance:auto})
     const animate=active||!present
-    const clock=this.clock.update({...frame,elapsedTimeSec:reset?0:frame.elapsedTimeSec,deltaTimeSec:animate?frame.deltaTimeSec:0,...(!present?{transport:undefined}:{})},present&&parameters.get('bpmSync')!==false&&frame.transport?.bpmSync!==false)
+    const clock=this.clock.update({...frame,elapsedTimeSec:reset?0:frame.elapsedTimeSec,deltaTimeSec:animate?frame.deltaTimeSec:0,...(!present?{transport:undefined}:{})},present&&parameters.get('bpmSync')!==false)
     const beat=clock.beats
     const event=active?resolveCinema2AfterhoursTriggerEventIdentity(frame,effective.trigger,reset||!this.wasActive?null:this.lastTime):null
     const fresh=event!==null&&event!==this.observed.get(effective.trigger)

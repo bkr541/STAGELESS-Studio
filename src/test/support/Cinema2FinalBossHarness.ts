@@ -18,7 +18,6 @@ export interface FinalBossFrameOptions {
   readonly paused?: boolean
   readonly noSource?: boolean
   readonly track?: string
-  readonly bpmSync?: boolean
   /** Seconds the host clock advances; defaults to a 60 FPS frame. */
   readonly delta?: number
   /** The music time the host reports. Defaults to continuing from the last frame by `delta`. */
@@ -121,7 +120,6 @@ export function finalBossHarness(initial: Readonly<Record<string, number | strin
         trackId: options.noSource ? null : source.trackId!,
         timeSec: time,
         bpm,
-        bpmSync: options.bpmSync ?? true,
       },
     }
     choreography.update(read)

@@ -20,6 +20,7 @@ import { notify } from '../../../stores/notificationStore'
 import type { Cinema2JsonValue } from '../cinema2/contracts/Cinema2NativePresetManifest'
 import type { Cinema2Runtime } from '../cinema2/runtime/Cinema2Runtime'
 import { Collapsible, ColorRow, CtrlSection, NumberInputRow, PaletteColorRow, SelectRow, SliderRow, TextInputRow, ToggleRow } from './ReactControlRows'
+import { NothingToSyncRow } from './controls/MasterControlsGroup'
 import { IconChipButton } from './controls/IconChipButton'
 import { findCinema2PolicyControls, Cinema2LivePolicyProvider, type Cinema2LivePolicyChoice, Cinema2LiveValuesProvider, resolveCinema2LiveCameraView, resolveCinema2LivePolicy, resolveCinema2LiveValues, useCinema2LivePolicies, useCinema2LivePolicy, useCinema2LiveValue, useCinema2LiveValues, } from './Cinema2LiveValues'
 import { PanelSubtabs } from './PanelSubtabs'
@@ -585,6 +586,13 @@ function Cinema2SchemaControlBody({
       )
     }
     case 'boolean': {
+      if (definition.metadata?.nothingToSync === true) {
+        return (
+          <div data-cinema2-control-id={definition.id} data-cinema2-control-type={definition.type}>
+            <NothingToSyncRow />
+          </div>
+        )
+      }
       // While Auto Performance is on, the toggle shows the music's live choice; the saved value and the reason are in the tooltip.
       const live = hasLivePolicy && livePolicy ? livePolicy : null
       return (

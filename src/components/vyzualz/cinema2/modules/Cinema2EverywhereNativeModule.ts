@@ -60,7 +60,7 @@ export class Cinema2EverywherePerformance {
       return Array.isArray(value) && value.length===4 && value.every(c=>typeof c==='number' && Number.isFinite(c))
         ? [value[0],value[1],value[2],value[3]] : EVERYWHERE_COLORS[key]
     }
-    const beat = this.clock.update(frame,parameters.get('bpmSync')!==false && frame.transport?.bpmSync!==false).beats
+    const beat = this.clock.update(frame,parameters.get('bpmSync')!==false).beats
     const active = frame.transport?.playing===true && frame.transport.animationActive && !frame.transport.paused
     const paused = frame.transport?.paused===true && !reset
     const auto = parameters.get('autoPerformance')===true && frame.transport?.sourcePresent===true

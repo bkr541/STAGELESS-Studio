@@ -24,7 +24,7 @@ const choice=(name:string,label:string,parent:Cinema2DesignParentGroup,group:str
 const parameters:readonly Cinema2ParameterManifest[]=[
  CINEMA2_QUALITY_MODE_PARAMETER,
  toggle('auto-performance','Auto Performance','master-controls','Playback',1,false,'Use the shared Mood Conductor and musical pattern authority.'),
- toggle('bpm-sync','BPM Sync','master-controls','Playback',2,true,'Lock fixture and chase phase to shared timing when Audio Dock Sync is also on.'),
+ toggle('bpm-sync','BPM Sync','master-controls','Playback',2,true,'Lock fixture and chase phase to shared timing.'),
  slider('intensity','Master Intensity','master-controls','Playback',3,.75,0,1,'LED emission ceiling.'),
  slider('reactivity','Music Reactivity','master-controls','Playback',4,.75,0,1,'Strength of music and mood contributions.',true),
  {...choice('motion-safety','Motion Safety','master-controls','Playback',5,'full',[{value:'full',label:'Full Motion'},{value:'reduced',label:'Reduced Motion'},{value:'lockoff',label:'Lock Off'}],'Bound or freeze fixture and camera movement.'),exposure:'hidden' as const},

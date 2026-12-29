@@ -49,7 +49,7 @@ describe('MARQUEE shared pedestrian camera', () => {
     let time = 0
     const tick = (paused = false) => {
       time += .033
-      return camera.update({ frameId: Math.round(time * 1000), timestampMs: time * 1000, elapsedTimeSec: time, deltaTimeSec: .033, viewport: { width: 1600, height: 900, dpr: 1 }, contextGeneration: 1, audio: null, director: null, transport: { sourcePresent: true, playing: !paused, paused, animationActive: !paused, analysisActive: false, trackId: 'red-carpet-test', timeSec: time, bpm: 120, bpmSync: false } })
+      return camera.update({ frameId: Math.round(time * 1000), timestampMs: time * 1000, elapsedTimeSec: time, deltaTimeSec: .033, viewport: { width: 1600, height: 900, dpr: 1 }, contextGeneration: 1, audio: null, director: null, transport: { sourcePresent: true, playing: !paused, paused, animationActive: !paused, analysisActive: false, trackId: 'red-carpet-test', timeSec: time, bpm: 120 } })
     }
     let previous = tick(), minZ = previous.position[2], maxZ = previous.position[2]
     for (let i = 0; i < 1800; i++) {

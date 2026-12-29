@@ -29,7 +29,7 @@ export class RefractionPerformance {
     const time=frame.transport?.timeSec??frame.audio?.upstream.timeSec??frame.elapsedTimeSec,identity=JSON.stringify([frame.contextGeneration,frame.transport?.trackId,frame.audio?.upstream.sourceId,frame.audio?.upstream.publisherId,frame.audio?.discontinuity.generation,frame.audio?.upstream.analysisRevision,frame.audio?.upstream.timelineRevision])
     const reset=identity!==this.identity||(this.lastTime!=null&&(time<this.lastTime-.035||time-this.lastTime>Math.max(1,frame.deltaTimeSec*6)))
     if(reset){this.clock.reset();this.policy.reset();this.controller.reset();this.lastBeat=null;this.phase=0}
-    const beat=this.clock.update(frame,parameters.get('bpm-sync')!==false&&frame.transport?.bpmSync!==false,120).beats
+    const beat=this.clock.update(frame,parameters.get('bpm-sync')!==false,120).beats
     const active=frame.transport?.playing===true&&frame.transport.animationActive&&!frame.transport.paused,paused=frame.transport?.paused===true,auto=parameters.get('auto-performance')===true&&frame.transport?.sourcePresent===true
     const silent=(frame.mood?.silence??0)>.5,authored=REFRACTION_PATTERNS.find(p=>p.value===parameters.get('pattern'))?.value??'prism-rotation',trigger=CINEMA2_AFTERHOURS_TRIGGER_IDS.find(v=>v===parameters.get('trigger'))??'bar4'
     const controls=this.policy.update({saved:{patternChange:parameters.get('pattern-change')===true,trigger},mood:frame.mood,autoPerformance:auto&&n('reactivity',.75)>0&&(active||paused)})

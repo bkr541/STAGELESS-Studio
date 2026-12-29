@@ -19,11 +19,11 @@ export function createCinema2LivewireNativeModuleDefinition(options: TypographyO
         coverage: 0.45, intensity: 1, period: 4, motion: 0.8, playing: false, layout: 'unified',
         energy: 0, vocal: 0, kick: 0, snare: 0, transient: 0, build: 0, drop: 0, silence: 0,
       }
-      const adapt = (parameters: Cinema2ModuleParameterReadFacet, hostSync = true): Cinema2ModuleParameterReadFacet => ({
+      const adapt = (parameters: Cinema2ModuleParameterReadFacet): Cinema2ModuleParameterReadFacet => ({
         ...parameters,
         get(name) {
           if (name === 'motionAmount') return 0
-          if (name === 'bpmSync') return hostSync && parameters.get(name) !== false
+          if (name === 'bpmSync') return parameters.get(name) !== false
           if (name === 'pattern') {
             const value = parameters.get(name)
             const index = LIVEWIRE_PATTERNS.findIndex(pattern => pattern.value === value)
@@ -73,7 +73,7 @@ export function createCinema2LivewireNativeModuleDefinition(options: TypographyO
               drop: signal('dropAccent'),
               silence: active ? frame.mood?.silence ?? 0 : 0,
             }
-            core.lifecycle.update({ ...update, parameters: adapt(parameters, frame.transport?.bpmSync !== false) })
+            core.lifecycle.update({ ...update, parameters: adapt(parameters) })
           },
           dispose: () => core.lifecycle.dispose(),
         },

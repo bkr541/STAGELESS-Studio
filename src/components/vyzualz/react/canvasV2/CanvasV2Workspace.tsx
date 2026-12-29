@@ -13,6 +13,7 @@ import { ReactPresetCard } from '../ReactPresetCard'
 import { ReactAudioPanel } from '../ReactAudioPanel'
 import { PanelSubtabs } from '../PanelSubtabs'
 import { Collapsible, CtrlSection } from '../ReactControlRows'
+import { NothingToSyncRow } from '../controls/MasterControlsGroup'
 import { VisualPresetSearch } from '../controls/VisualPresetSearch'
 import { useVisualPresetSearch } from '../controls/useVisualPresetSearch'
 import { CANVAS_V2_SCENES, type CanvasV2SceneId } from './CanvasV2Scenes'
@@ -285,7 +286,7 @@ export function CanvasV2DesignPanel() {
           <div className="rv-ctrl-group">
             {CANVAS_V2_DESIGN_GROUPS.map(label => (
               <Collapsible key={label} label={label}>
-                <div className="rv-ctrl-info">No controls yet.</div>
+                {label === 'Master Controls' ? <NothingToSyncRow /> : <div className="rv-ctrl-info">No controls yet.</div>}
               </Collapsible>
             ))}
           </div>

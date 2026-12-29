@@ -71,7 +71,6 @@ function makeFullSession(): VzSession {
       strobe: { beatDivision: 2, duration: 0.1, threshold: 0.7, safetyCap: 5 },
     },
     bpm:    128,
-    bpmSync: true,
     quality: 'High',
     audioSource: 'file',
     timelineEnabled: true,
@@ -128,7 +127,6 @@ function makeDbRow(session: VzSession): SessionDbRow {
     id:           DB_ID,
     name:         insert.name,
     bpm:          insert.bpm,
-    bpm_sync:     insert.bpm_sync,
     effects:      insert.effects,
     enabled_fx:   insert.enabled_fx,
     media_order:  insert.media_order as string[],
@@ -242,13 +240,11 @@ describe('rowToSession', () => {
     expect(out.id).toBe(DB_ID)
   })
 
-  it('uses DB column bpm / bpm_sync over state fallback', () => {
+  it('uses DB column bpm over state fallback', () => {
     const row = makeDbRow(makeFullSession())
     row.bpm      = 140
-    row.bpm_sync = false
     const out = rowToSession(row)
     expect(out.bpm).toBe(140)
-    expect(out.bpmSync).toBe(false)
   })
 
   it('prefers non-empty media_order column over state.mediaOrder', () => {
@@ -330,7 +326,6 @@ describe('legacy sessions with missing optional fields', () => {
       id:           'old-db-id',
       name:         'Old Show',
       bpm:          120,
-      bpm_sync:     false,
       effects:      {},
       enabled_fx:   [],
       media_order:  [],
@@ -343,7 +338,6 @@ describe('legacy sessions with missing optional fields', () => {
         effects:        {},
         enabledFx:      [],
         bpm:            120,
-        bpmSync:        false,
         quality:        'High',
         audioSource:    'file',
         timelineEnabled: false,

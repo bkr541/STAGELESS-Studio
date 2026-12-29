@@ -99,7 +99,7 @@ export class AcceleratorPerformance {
     const artifact=melodic?getMelodicArtifact(melodic.trackId,melodic.sourceId):null
     const history=melodic&&artifact?.revision===melodic.revision?queryMelodicRange(melodic.trackId,melodic.sourceId,Math.max(0,melodic.timeSec-ACCELERATOR_FLIGHT_SEC-ACCELERATOR_RELEASE_SEC),melodic.timeSec,ACCELERATOR_NOTE_LIMIT*2):[]
     projectAcceleratorNotes((active || paused) && transport?.sourcePresent ? melodic : null, this.notes, this.notePool, this.noteSlots,history)
-    const bpmSync = parameters.get('bpmSync') !== false && transport?.bpmSync !== false
+    const bpmSync = parameters.get('bpmSync') !== false
     const beat = this.clock.update(frame, bpmSync).beats
     const reactivity = read('reactivity', 0.8)
     this.selective = read('selective', 0.8)

@@ -105,7 +105,7 @@ export class Cinema2InertiaMotion {
     const reset = this.lastTime == null || identity !== this.identity || delta < -1e-6
       || delta > Math.max(0.5, frame.deltaTimeSec * 2)
       || !!(frame.audio?.discontinuity.occurred && frame.audio.discontinuity.reason !== 'activation')
-    const effective = settings.sync && transport?.bpmSync !== false
+    const effective = settings.sync
     // The stateful Mainframe resolver requires analyzed audio playback; native Inertia
     // motion also works from an explicit playing host transport before analysis exists.
     const clock = resolveRawCinema2MainframeBeatClock(frame, effective)

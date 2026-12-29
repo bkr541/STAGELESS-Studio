@@ -28,7 +28,7 @@ function harness(){
   wall+=dt;if(playing)time+=dt;sequence++
   upstream=nightshiftMusicFixture({timeSec:time,frameId:sequence,trackId:track,energy:0,...options})
   if(options.transient)upstream={...upstream,rhythm:{...upstream.rhythm,transient:1,transientConfidence:.95}}
-  const frame:Cinema2ModuleFrameReadContext={frameId:++frameId,timestampMs:wall*1000,elapsedTimeSec:time,deltaTimeSec:playing?dt:0,contextGeneration:generation,viewport:{width:640,height:640,dpr:1},audio:options.none?null:bridge.capture(frameId),director:null,transport:{sourcePresent:true,playing,paused:!playing,animationActive:playing,analysisActive:!options.none,trackId:track,timeSec:time,bpm:120,bpmSync:false}}
+  const frame:Cinema2ModuleFrameReadContext={frameId:++frameId,timestampMs:wall*1000,elapsedTimeSec:time,deltaTimeSec:playing?dt:0,contextGeneration:generation,viewport:{width:640,height:640,dpr:1},audio:options.none?null:bridge.capture(frameId),director:null,transport:{sourcePresent:true,playing,paused:!playing,animationActive:playing,analysisActive:!options.none,trackId:track,timeSec:time,bpm:120 }}
   choreography.update(frame)
   const drive=adapter.update({frame,parameters,targets:null as never}),base=readSwitchItVisualControls(parameters)
   return{drive,base,visual:applySwitchItAudio(base,drive,parameters.get('response') as number),frame,raw:(name:string)=>parameters.get(name)}

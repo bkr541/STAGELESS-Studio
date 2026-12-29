@@ -141,7 +141,7 @@ export class RawrPerformance {
     const present = transport?.sourcePresent === true
     const paused = transport?.paused === true
     const active = transport?.playing === true && transport.animationActive && !paused
-    const bpmSync = parameters.get('bpm-sync') !== false && transport?.bpmSync !== false
+    const bpmSync = parameters.get('bpm-sync') !== false
     const beat = this.clock.update(frame, bpmSync).beats
     const beatSec = 60 / ((bpmSync ? resolveCinema2EffectiveBpm(frame) : null) ?? 120)
 

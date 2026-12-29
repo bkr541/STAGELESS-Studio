@@ -4,7 +4,7 @@ export const SINGULARITY_MODES = ['emissive', 'original color', 'holographic', '
 export const SINGULARITY_PALETTES = ['cryogenic', 'inferno', 'ultraviolet', 'void', 'toxic', 'solar', 'source color'] as const
 export const SINGULARITY_QUALITIES = ['auto', 'low', 'balanced', 'high'] as const
 export const DEFAULT_CANVAS_SINGULARITY_SETTINGS = {
-  version: 1 as const, sourceMode: 'single' as 'single' | 'pool' | 'default', poolId: null as string | null,
+  version: 1 as const, bpmSync: false, sourceMode: 'single' as 'single' | 'pool' | 'default', poolId: null as string | null,
   pattern: 'origin' as typeof SINGULARITY_PATTERNS[number], trigger: 'phrase' as typeof SINGULARITY_TRIGGERS[number],
   mode: 'emissive' as typeof SINGULARITY_MODES[number], palette: 'cryogenic' as typeof SINGULARITY_PALETTES[number],
   quality: 'auto' as typeof SINGULARITY_QUALITIES[number], patternChange: false, autoPerformance: true,
@@ -22,7 +22,7 @@ export function normalizeCanvasSingularitySettings(value: unknown): CanvasSingul
     pattern: SINGULARITY_PATTERNS.find(x => x === v.pattern) ?? d.pattern, trigger: SINGULARITY_TRIGGERS.find(x => x === v.trigger) ?? d.trigger,
     mode: SINGULARITY_MODES.find(x => x === v.mode) ?? d.mode, palette: SINGULARITY_PALETTES.find(x => x === v.palette) ?? d.palette,
     quality: SINGULARITY_QUALITIES.find(x => x === v.quality) ?? d.quality,
-    patternChange: v.patternChange === true, autoPerformance: v.patternChange !== true && v.autoPerformance !== false,
+    bpmSync: v.bpmSync === true, patternChange: v.patternChange === true, autoPerformance: v.patternChange !== true && v.autoPerformance !== false,
     preserveColors: v.preserveColors === true, fragmentDensity: n('fragmentDensity'), fragmentSize: n('fragmentSize'), depth: n('depth'),
     particleDensity: n('particleDensity'), sourceScale: n('sourceScale'), identity: n('identity'), speed: n('speed'), turbulence: n('turbulence'),
     camera: n('camera'), recovery: n('recovery'), glow: n('glow'), bloomRadius: n('bloomRadius'), trails: n('trails'), glitch: n('glitch'), background: n('background'), audioReactivity: n('audioReactivity'),

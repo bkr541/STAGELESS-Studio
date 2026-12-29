@@ -9,11 +9,11 @@ import { createCinema2DesignParentGroupModel } from '../parameters/Cinema2Inspec
 
 const defaults: InertiaMotionSettings = { pattern: 'reference-cycle', sync: true, speed: 1, amount: 0.65, deformation: 0.45, damping: 0.65, patternChange: false, trigger: 'bar4', editRevision: 0 }
 let frameId = 0
-function frame(time: number, options: { paused?: boolean; present?: boolean; hostSync?: boolean; bpm?: number | null; track?: string } = {}): Cinema2ModuleFrameReadContext {
+function frame(time: number, options: { paused?: boolean; present?: boolean; bpm?: number | null; track?: string } = {}): Cinema2ModuleFrameReadContext {
   return { frameId: ++frameId, timestampMs: time * 1000, elapsedTimeSec: time, deltaTimeSec: 0.1, contextGeneration: 1,
     viewport: { width: 954, height: 954, dpr: 1 }, audio: null, director: null,
     transport: { sourcePresent: options.present ?? true, playing: !options.paused, paused: !!options.paused, animationActive: !options.paused, analysisActive: false,
-      timeSec: time, bpm: options.bpm === undefined ? 120 : options.bpm, bpmSync: options.hostSync ?? true, trackId: options.track ?? 'motion-unit' } }
+      timeSec: time, bpm: options.bpm === undefined ? 120 : options.bpm, trackId: options.track ?? 'motion-unit' } }
 }
 function run(settings = defaults, options: Parameters<typeof frame>[1] = {}, end = 1.4) {
   const runtime = new Cinema2InertiaMotion()
@@ -30,9 +30,8 @@ describe('Inertia native motion and controls', () => {
       expect(inertiaPatternPose(pattern, 0.2, 0.65, 0.45, 0.65)).not.toEqual(inertiaPatternPose(pattern, 0.4, 0.65, 0.45, 0.65))
     }
   })
-  it('honors the host/preset Sync truth table and missing-tempo seconds fallback', () => {
+  it('follows its BPM Sync toggle and falls back to seconds without a tempo', () => {
     const off = run({ ...defaults, sync: false }).output
-    expect(run(defaults, { hostSync: false }).output).toEqual(off)
     expect(run(defaults, { bpm: null }).output).toEqual(off)
     expect(run({ ...defaults, sync: false }, { bpm: 90 }).output).toEqual(run({ ...defaults, sync: false }, { bpm: 150 }).output)
     expect(run(defaults, { bpm: 90 }).output).not.toEqual(run(defaults, { bpm: 150 }).output)

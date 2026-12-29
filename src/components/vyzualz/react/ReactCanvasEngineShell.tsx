@@ -102,6 +102,8 @@ import { CanvasFracturesRendererLayer } from './renderers/CanvasFracturesRendere
 import { CanvasLaserImageFxLayer } from './renderers/laserImageFx/CanvasLaserImageFxLayer'
 import { CanvasCutbankLayer } from './renderers/cutbank/CanvasCutbankLayer'
 import { CutbankDesignControls } from './renderers/cutbank/CutbankDesignControls'
+import { CanvasMasterControls } from './CanvasMasterControls'
+import { resolveCanvasTempoRate } from './renderers/canvasTempoRate'
 import { isCanvasDirectImageOwnerPending, resolveCanvasDirectImageCapability, resolveCanvasDirectImageAlpha } from './canvasDirectImageOutputContract'
 import { CanvasVhsLayer } from './renderers/vhs/CanvasVhsLayer'
 import { VhsControls } from './renderers/vhs/VhsControls'
@@ -954,6 +956,7 @@ function CanvasParticleAuraLayer({
   const settingsRef = useRef(settings)
   const fitModeRef = useRef(fitMode)
   const sourceTransformRef = useRef(sourceTransform)
+  const motionClockRef = useRef<{ motionSec: number; wallSec: number } | null>(null)
   const [rendererMode, setRendererMode] = useState<CanvasParticleRendererMode>('webgl')
 
   useEffect(() => {
@@ -1060,6 +1063,15 @@ function CanvasParticleAuraLayer({
       }
     }
 
+    // Particle motion runs on wall time; BPM Sync scales how fast it advances with the track tempo.
+    const readMotionTime = (now: number) => {
+      const clock = motionClockRef.current ??= { motionSec: now, wallSec: now }
+      const rate = settingsRef.current.particleBpmSync && isPlaying && !isPaused ? resolveCanvasTempoRate(performanceContextRef.current) : 1
+      clock.motionSec += Math.max(0, now - clock.wallSec) * rate
+      clock.wallSec = now
+      return clock.motionSec
+    }
+
     const updateAdaptiveQuality = (nowMs: number) => {
       fpsFrames += 1
       if (nowMs - fpsLastAt < 1200) return false
@@ -1133,7 +1145,7 @@ function CanvasParticleAuraLayer({
           fitMode: fitModeRef.current,
           sourceTransform: sourceTransformRef.current,
           qualityProfile: profile,
-          timeSec: now,
+          timeSec: readMotionTime(now),
           pixelRatio: dpr,
         })
 
@@ -1212,7 +1224,7 @@ function CanvasParticleAuraLayer({
         lastSampleAt = nowMs
       }
 
-      drawCanvas2dParticleFrame({ context, canvas, points, settings: liveSettings, audio, timeSec: now, pixelRatio: dpr })
+      drawCanvas2dParticleFrame({ context, canvas, points, settings: liveSettings, audio, timeSec: readMotionTime(now), pixelRatio: dpr })
       if (updateAdaptiveQuality(nowMs)) points = []
       frameId = window.requestAnimationFrame(tick)
     }
@@ -4473,12 +4485,6 @@ export function FracturesReactControls() {
         <SliderRow label="Motion" value={settings.fractureMotionAmount} onChange={fractureMotionAmount => setSettings({ fractureMotionAmount })} min={0} max={1} step={0.01} color="#61d6aa" />
         <CanvasSelectRow label="Transition" value={settings.fractureTransitionMode} onChange={value => setSettings({ fractureTransitionMode: value as CanvasFractureTransitionMode })} options={CANVAS_FRACTURE_TRANSITION_OPTIONS} />
         <SliderRow label="Transition Speed" value={settings.fractureTransitionSpeed} onChange={fractureTransitionSpeed => setSettings({ fractureTransitionSpeed })} min={0} max={1} step={0.01} color="#4ac7db" />
-        <ToggleRow
-          label="BPM Sync"
-          value={settings.fractureBpmSync}
-          onChange={fractureBpmSync => setSettings({ fractureBpmSync })}
-          description="Locks Fractures transition timing to the canonical musical BPM while preserving deterministic seek and loop reconstruction."
-        />
         <SliderRow label="Stagger" value={settings.fractureStaggerAmount} onChange={fractureStaggerAmount => setSettings({ fractureStaggerAmount })} min={0} max={1} step={0.01} color="#d8b95a" />
         <SliderRow label="Zoom" value={settings.fractureZoomAmount} onChange={fractureZoomAmount => setSettings({ fractureZoomAmount })} min={0} max={1} step={0.01} color="#ff4fd8" />
         <CanvasSelectRow label="Topology Change" value={settings.fractureTopologyInterval} onChange={value => setSettings({ fractureTopologyInterval: value as CanvasFractureQuantizeInterval })} options={CANVAS_FRACTURE_TOPOLOGY_INTERVAL_OPTIONS} />
@@ -4656,12 +4662,6 @@ export function LaserImageFxReactControls() {
       <Collapsible label="Animation" defaultOpen>
         <SliderRow label="Intensity" value={settings.intensity} onChange={intensity => setSettings({ intensity })} min={0} max={1} step={0.01} color="#72fff0" />
         <SliderRow label="Speed" value={settings.laserSpeed} onChange={laserSpeed => setSettings({ laserSpeed })} min={0} max={4} step={0.01} color="#9ddcff" />
-        <ToggleRow
-          label="BPM Sync"
-          value={settings.laserBpmSync}
-          onChange={laserBpmSync => setSettings({ laserBpmSync })}
-          description="Uses the canonical musical beat grid when available; otherwise animation uses deterministic transport time."
-        />
       </Collapsible>
 
       <Collapsible label="Laser FX" defaultOpen>
@@ -5520,6 +5520,8 @@ export function CanvasEngineFxPanel() {
 
   return (
     <div className="rv-ctrl-group">
+      {!layerScopeActive && <CanvasMasterControls />}
+
       <Collapsible label="Display" defaultOpen>
         <CanvasSelectRow
           label="Fit Mode"

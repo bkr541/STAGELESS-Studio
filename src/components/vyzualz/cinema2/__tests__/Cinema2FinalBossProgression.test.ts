@@ -250,10 +250,10 @@ describe('FINAL BOSS pacing on the module', () => {
 
   it('without a beat grid (BPM Sync off) it counts seconds and still needs a fresh strong event after the cycle', () => {
     const h = finalBossHarness({ pattern: 'lock-on', bpmSync: false })
-    h.frame('verse', { bpm: 120, delta: 1 / 30, bpmSync: false })
+    h.frame('verse', { bpm: 120, delta: 1 / 30 })
     let defeatedAtSec: number | null = null
     let basis = ''
-    finalBossScore(h, { bpm: 120, seconds: 60, frameOptions: { bpmSync: false }, each: inspection => { basis = inspection.progression!.basis; if (inspection.phase === 'defeated') { defeatedAtSec = inspection.progression!.ageSec; return false } return true } })
+    finalBossScore(h, { bpm: 120, seconds: 60, each: inspection => { basis = inspection.progression!.basis; if (inspection.phase === 'defeated') { defeatedAtSec = inspection.progression!.ageSec; return false } return true } })
     expect(basis).toBe('seconds')
     expect(defeatedAtSec).not.toBeNull()
     expect(defeatedAtSec!).toBeGreaterThanOrEqual(FINAL_BOSS_PROGRESSION.cycleSec)

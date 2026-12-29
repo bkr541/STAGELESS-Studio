@@ -80,7 +80,7 @@ function makeSession(mediaId: string): VzSession {
     activePresetId: 'dream-theft',
     effects: useVisualStore.getState().effects,
     enabledFx: [],
-    bpm: 120, bpmSync: false,
+    bpm: 120,
     quality: 'High', audioSource: 'file',
     timelineEnabled: true,
     timelineClips: [makeBgClip(mediaId)],

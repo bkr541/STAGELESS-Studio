@@ -74,20 +74,19 @@ describe('WORD SALAD Cinema scene', () => {
     expect(target.getValue(wordSaladParameterId('speed'))).toBe(1.5)
   })
 
-  it('freezes pause and zero motion, responds to tempo permissions, and clears stale motion on source/seek discontinuities', () => {
-    const run = (bpm: number, sync = true, hostSync = true) => {
+  it('freezes pause and zero motion, follows its BPM Sync toggle, and clears stale motion on source/seek discontinuities', () => {
+    const run = (bpm: number, sync = true) => {
       const p = new WordSaladPerformance(i => i / 10)
       const values: Record<string, unknown> = { pattern: 'globe', 'bpm-sync': sync, motion: .65 }
       const update = (time: number, paused = false, trackId = 'track') => p.update({ parameters: { get: (key: string) => values[key] }, frame: {
         frameId: Math.round(time * 60), contextGeneration: 1, timestampMs: time * 1000, elapsedTimeSec: time, deltaTimeSec: 1 / 30,
-        audio: null, director: null, mood: null, transport: { trackId, timeSec: time, sourcePresent: true, playing: !paused, paused, animationActive: !paused, bpmSync: hostSync, bpm },
+        audio: null, director: null, mood: null, transport: { trackId, timeSec: time, sourcePresent: true, playing: !paused, paused, animationActive: !paused, bpm },
       } } as unknown as Cinema2ModuleUpdateContext)
       for (let i = 0; i <= 30; i++) update(i / 30)
       return { p, update, values }
     }
     expect(run(180).p.phase).toBeGreaterThan(run(60).p.phase * 2)
     expect(run(60, false).p.phase).toBeCloseTo(run(180, false).p.phase)
-    expect(run(60, true, false).p.phase).toBeCloseTo(run(180, false).p.phase)
     const { p, update, values } = run(120), held = p.phase
     update(1.04, true); expect(p.phase).toBe(held)
     values.motion = 0; update(1.08); expect(p.phase).toBe(held)
@@ -104,7 +103,7 @@ describe('WORD SALAD Cinema scene', () => {
       const hit = event ? { id: event } : null
       const frame = {
         contextGeneration: 1, frameId: Math.round(time * 60), timestampMs: time * 1000, elapsedTimeSec: time, deltaTimeSec: .1,
-        transport: { trackId: 'track', timeSec: time, sourcePresent: true, playing: true, paused: false, animationActive: true, bpmSync: false },
+        transport: { trackId: 'track', timeSec: time, sourcePresent: true, playing: true, paused: false, animationActive: true },
         director: null, mood: null,
         audio: { upstream: { sourceId: 'source', publisherId: 'publisher', timeSec: time }, discontinuity: { generation: 0 },
           rhythm: { beat: hit, kick: hit, snare: hit, downbeat: hit, beatIndex: { available: true, value: 32 }, barIndex: { available: true, value: 8 },

@@ -48,7 +48,6 @@ export function MorphControls() {
       <ToggleRow label="Pattern Change" value={settings.patternChange} onChange={patternChange => set({ patternChange, ...(patternChange ? { autoPerformance: false } : {}) })} />
       {settings.patternChange && <SelectRow label="Trigger" value={settings.trigger} options={MORPH_TRIGGERS.map(value => ({ value, label: value === 'beat2' ? 'Every 2 Beats' : value === 'beat4' ? 'Every 4 Beats' : value === 'bar4' ? 'Every 4 Bars' : value === 'bar8' ? 'Every 8 Bars' : value[0].toUpperCase() + value.slice(1) }))} onChange={trigger => set({ trigger: trigger as CanvasMorphSettings['trigger'] })} />}
       <SliderRow label="Mode Transition" value={settings.transitionDuration} onChange={transitionDuration => set({ transitionDuration })} min={0} max={3} step={0.05} />
-      <ToggleRow label="Sync BPM" value={settings.bpmSync} onChange={bpmSync => set({ bpmSync })} />
       <ToggleRow label="Auto Performance" value={settings.autoPerformance} onChange={autoPerformance => set({ autoPerformance, ...(autoPerformance ? { patternChange: false } : {}) })} />
     </Collapsible>
     <div className="rv-ctrl-action-row"><button type="button" className="rv-ctrl-toggle rv-canvas-recipe-reset" aria-label="Reset Morph settings" onClick={() => update({ morph: { ...DEFAULT_CANVAS_MORPH_SETTINGS } })}>Reset</button></div>

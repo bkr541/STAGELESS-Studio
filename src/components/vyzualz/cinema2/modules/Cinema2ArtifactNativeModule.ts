@@ -44,7 +44,7 @@ export function createArtifactNativeModuleDefinition(spec:ArtifactSpec,createRen
         const raw=read(key);state.palette[key]=Array.isArray(raw)&&raw.length===4&&raw.every(c=>typeof c==='number'&&Number.isFinite(c))?raw as unknown as Color:spec.palette[key]
       }
       const dt=animating&&!discontinuity?(idle?idleDt:clamp(frame.deltaTimeSec,0,.1)):0
-      const beat=clock.update({...frame,elapsedTimeSec:0,deltaTimeSec:dt,...(transport?{transport:{...transport,animationActive:animating}}:{})},read('bpmSync')!==false&&transport?.bpmSync!==false&&!idle,100).beats
+      const beat=clock.update({...frame,elapsedTimeSec:0,deltaTimeSec:dt,...(transport?{transport:{...transport,animationActive:animating}}:{})},read('bpmSync')!==false&&!idle,100).beats
       const step=animating&&!discontinuity?clamp(beat-priorBeat,0,.8):0;priorBeat=beat
       elapsed+=dt
       const automatic=read('autoPerformance')===true&&transport?.sourcePresent!==false&&values.reactivity>0

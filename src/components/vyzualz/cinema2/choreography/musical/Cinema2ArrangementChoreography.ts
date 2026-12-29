@@ -130,7 +130,7 @@ export class Cinema2ArrangementChoreography {
     const syncId = this.plan.manifest.choreography?.tempoSyncParameter?.$ref
       ?? this.plan.parameters.definitions.find(value => value.type === 'boolean' && /^bpm sync$/i.test(value.label ?? ''))?.id
     const musical = resolveMusicalPerformance(frame, authoring, this.plan.presetId, !!auto,
-      frame.transport?.bpmSync !== false && (!syncId || this.parameters.getValue(syncId) !== false))
+      (!syncId || this.parameters.getValue(syncId) !== false))
     if (!musical) { this.reset(); return [] }
     publishMusicalPerformance(musical)
     const performance = musical.performance

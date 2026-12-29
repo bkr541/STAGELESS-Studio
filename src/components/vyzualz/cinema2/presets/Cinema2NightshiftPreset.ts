@@ -53,7 +53,7 @@ const parameters: Cinema2ParameterManifest[] = [
   CINEMA2_QUALITY_MODE_PARAMETER,
   float(P.master, 'Master Intensity', .85, 'master-controls', 1),
   { ...base, id: P.bpmSync, label: 'BPM Sync', type: 'boolean', defaultValue: true, designParentGroup: 'master-controls', group: 'Performance', order: 2,
-    description: 'Locks floor timing, ball rotation and Pan Room to shared BPM. Off uses an authored 100-BPM rate; it does not disable musical event triggers. This local control is independent of Audio Dock BPM Sync.' },
+    description: 'Locks floor timing, ball rotation and Pan Room to shared BPM. Off uses an authored 100-BPM rate; it does not disable musical event triggers.' },
   float(P.motion, 'Motion Amount', .35, 'master-controls', 3),
   { ...float(P.camera, 'Camera Motion', .5, 'master-controls', 4), description: 'Camera drift around the installation. Zero restores the reference shot.' },
   { ...float(P.musicResponse, 'Music Response', .8, 'master-controls', 5), description: 'Scales musical lighting and motion gains. Zero removes these reactions; Pattern Change, Auto Performance and BPM Sync remain independent.' },

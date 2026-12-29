@@ -16,7 +16,7 @@ Dormant Circuit: narrow crown, isolated slow packets and a quiet core. Neural Pu
 
 ## Timing, musical routes and authority
 
-Shared `Cinema2BeatClock` governs body gestures, cable curves, packet travel and ring programs. BPM Sync requires both preset and Audio Dock authorization; OFF uses a deliberate shared 90-BPM-equivalent free pace, without disabling band/event reactions. No local beat, mood, silence or build detector. Idle has restrained drift; loaded pause holds; seeks/loops/source changes reset transient state; re-entry reconstructs safely. Motion Safety and zero movement hold the rig/curve rest pose while lighting may still respond.
+Shared `Cinema2BeatClock` governs body gestures, cable curves, packet travel and ring programs. BPM Sync is decided by the preset toggle alone; OFF uses a deliberate shared 90-BPM-equivalent free pace, without disabling band/event reactions. No local beat, mood, silence or build detector. Idle has restrained drift; loaded pause holds; seeks/loops/source changes reset transient state; re-entry reconstructs safely. Motion Safety and zero movement hold the rig/curve rest pose while lighting may still respond.
 
 Pattern / Pattern Change / Trigger are together under Design, default Change OFF and canonical eleven shared events. The shared fresh-event identity and pattern controller prevent duplicate/stale switching; manual selection with Change ON holds until the next new event. Auto Performance uses `withCinema2MoodDrives` and `Cinema2PatternControlResolver`; temporary Cortex Bloom build and Reboot drop programs restore the advancing base afterward and never persist choices.
 

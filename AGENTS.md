@@ -34,6 +34,10 @@ If a clean handoff cannot be reached because of a blocker or usage constraint, s
 
 Keep progress updates concise. Lead with completed outcomes and concrete blockers rather than lengthy process narration.
 
+## Master Controls
+
+Every scene in every engine has a Master Controls group on the Design tab with its own `BPM Sync` toggle. The toggle must work by itself: on follows the track tempo, off runs at a fixed speed, and audio reactivity works either way. A scene with nothing that moves shows the toggle greyed out ("Nothing to sync"). The toggle must also start off while Settings > `Auto-enable BPM Sync` is off (`src/lib/bpmSyncDefault.ts`); Cinema does this itself for a master-controls boolean labelled `BPM Sync`. Use `src/components/vyzualz/react/controls/MasterControlsGroup.tsx` where the panel is not built from scene parameters. `src/components/vyzualz/react/masterBpmSyncCoverage.test.tsx` fails when a scene or engine is not covered; run it when adding either.
+
 ## Scene traits
 
 Whenever a scene is created, or its text, 3D model or media inputs change, do this before the handoff:

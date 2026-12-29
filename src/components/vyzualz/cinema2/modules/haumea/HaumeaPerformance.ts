@@ -82,7 +82,7 @@ export class HaumeaPerformance {
             this.fromWeights = undefined;
         }
         const timingFrame = { ...frame, deltaTimeSec: active || idle ? delta : 0, ...(frame.transport ? { transport: { ...frame.transport, animationActive: active || idle } } : {}) };
-        const beat = this.clock.update(timingFrame, parameters.get('bpm-sync') !== false && frame.transport?.bpmSync !== false, 120).beats;
+        const beat = this.clock.update(timingFrame, parameters.get('bpm-sync') !== false, 120).beats;
         const authored = HAUMEA_PATTERNS.find(p => p.value === parameters.get('pattern'))?.value ?? 'axial-drift';
         const revision = parameters.getEditRevision?.('pattern') ?? 0;
         const changed = this.lastPattern !== null && (authored !== this.lastPattern || revision !== this.lastRevision);

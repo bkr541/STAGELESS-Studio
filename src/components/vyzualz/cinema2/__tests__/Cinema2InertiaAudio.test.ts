@@ -32,7 +32,7 @@ function harness() {
       frameId: visual, timestampMs: time * 1000, elapsedTimeSec: time, deltaTimeSec: 0.05, contextGeneration: 1,
       viewport: { width: 954, height: 954, dpr: 1 }, audio: bridge.capture(visual), director: null,
       transport: { sourcePresent: true, playing: !flags.paused, paused: !!flags.paused, analysisActive: true, animationActive: !flags.paused,
-        timeSec: time, bpm: 120, bpmSync: false, trackId: flags.track ?? 'audio-test' },
+        timeSec: time, bpm: 120, trackId: flags.track ?? 'audio-test' },
     }
     if (flags.director) frame.director = director.capture(frame.audio!)
     choreography.update(frame)

@@ -113,7 +113,7 @@ export class PopPerformance {
     const active = present && transport.playing === true && transport.animationActive && !paused
     const delta = Math.max(0, Math.min(0.1, frame.deltaTimeSec || 0))
     if (!paused) this.time += delta
-    const bpmSync = parameters.get('bpm-sync') !== false && transport?.bpmSync !== false
+    const bpmSync = parameters.get('bpm-sync') !== false
     const beat = this.clock.update(frame, bpmSync).beats
     this.beat = beat
 

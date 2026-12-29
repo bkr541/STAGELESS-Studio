@@ -373,9 +373,9 @@ describe('CANVAS right-panel control contract', () => {
     expect(groupLabelsIn(designSnapshot.host)).not.toContain('Fractures Controls')
     const designControls = controlLabelsIn(designSnapshot.host)
     expect(designControls).toEqual(expect.arrayContaining([
-      'Image Effect', 'Warp Amount', 'Perspective', 'Dry Source Mix',
+      'BPM Sync', 'Image Effect', 'Warp Amount', 'Perspective', 'Dry Source Mix',
     ]))
-    for (const label of ['Color Effect', 'Intensity', 'Speed', 'Color Amount', 'Bloom', 'BPM Sync', 'Laserize']) {
+    for (const label of ['Color Effect', 'Intensity', 'Speed', 'Color Amount', 'Bloom', 'Laserize']) {
       expect(designControls).not.toContain(label)
     }
     designSnapshot.unmount()
@@ -386,8 +386,9 @@ describe('CANVAS right-panel control contract', () => {
     expect(groupLabelsIn(reactSnapshot.host)).toEqual(expect.arrayContaining(['Animation', 'Laser FX']))
     const reactControls = controlLabelsIn(reactSnapshot.host)
     expect(reactControls).toEqual(expect.arrayContaining([
-      'Intensity', 'Speed', 'BPM Sync', 'Color Effect', 'Bloom', 'Laserize',
+      'Intensity', 'Speed', 'Color Effect', 'Bloom', 'Laserize',
     ]))
+    expect(reactControls).not.toContain('BPM Sync')
     expect(reactControls).not.toContain('Color Amount')
     for (const label of ['Image Effect', 'Warp Amount', 'Perspective', 'Dry Source Mix']) {
       expect(reactControls).not.toContain(label)
@@ -684,7 +685,9 @@ describe('CANVAS right-panel control contract', () => {
     const sourceReactivityIndex = labels.indexOf('Source + Reactivity')
     const timingIndex = labels.indexOf('Video Timing')
 
-    expect(displayIndex).toBe(0)
+    // Master Controls (BPM Sync) heads every scene's Design tab.
+    expect(labels.indexOf('Master Controls')).toBe(0)
+    expect(displayIndex).toBe(1)
     // Auto Role is the sole toggle-headed group covering what used to be a
     // separate plain "Composition" group -- the pooled-source summary,
     // Composition template picker, Locks, and Reset Authored State all live

@@ -64,7 +64,7 @@ export class CentrifugePerformance {
   this.running=frame.transport?.sourcePresent===true&&frame.transport?.playing===true&&frame.transport.animationActive&&!frame.transport.paused
   this.paused=frame.transport?.paused===true&&!reset
   const dt=this.running?clamp(frame.deltaTimeSec,0,.25):0
-  const beat=this.clock.update(frame,parameters.get('bpmSync')!==false&&frame.transport?.bpmSync!==false).beats
+  const beat=this.clock.update(frame,parameters.get('bpmSync')!==false).beats
   const db=this.running&&this.previousBeat!==null?clamp(beat-this.previousBeat,0,2):0
   if(!this.paused){const c=readCinema2MainframeContinuous(this.running?frame.audio:null,this.running?frame.director:null);this.energy=c.overall;this.vocal=c.vocal;this.high=c.high;this.build=frame.director?.context.build.available?clamp(frame.director.context.build.value??0):0;this.silence=this.running?frame.mood?.silence??0:0}
   const desired=CENTRIFUGE_PATTERNS.find(p=>p.value===parameters.get('pattern'))?.value??'counter-rotation'

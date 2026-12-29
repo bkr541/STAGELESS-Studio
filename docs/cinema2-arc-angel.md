@@ -45,7 +45,7 @@ The existing twelve native programs and canonical eleven Pattern Change triggers
 
 Shared Audio Intelligence reaches existing choreography targets. Bass/sub lift the wing roots and torso; kick adds a short arm gesture; snare accents elbows, wrists and feather sweep; high energy adds secondary feather movement; build contracts and charges the composition; drop releases the arms and wings; vocals reduce travel. Pattern weights crossfade joint targets. There is no preset-local beat detector, mood analyzer or alternate musical clock.
 
-BPM Sync uses the shared clock and Audio Dock permission. Sync off uses the shared 90-BPM reference pace. Animation Rate scales beat-space movement. Pause holds the pose; seeks, source changes and preset re-entry reset transient history. Lock Off and zero Movement/Articulation hold a connected rest pose; zero Wing Motion holds the wings. Flash Accents bounds event lighting independently.
+BPM Sync uses the shared clock; the scene toggle alone decides. Sync off uses the shared 90-BPM reference pace. Animation Rate scales beat-space movement. Pause holds the pose; seeks, source changes and preset re-entry reset transient history. Lock Off and zero Movement/Articulation hold a connected rest pose; zero Wing Motion holds the wings. Flash Accents bounds event lighting independently.
 
 ## Authority matrix
 

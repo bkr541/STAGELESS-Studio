@@ -43,7 +43,7 @@ export function hudRuntimeFixture(useMood=false){
     const canonical=audio?director.capture(audio):null
     const directorFrame=canonical&&adjustDirector?adjustDirector(canonical):canonical
     const mood=useMood?conductor.capture(audio,directorFrame,paused?0:dt):null
-    const frame:Cinema2ModuleFrameReadContext={frameId,timestampMs:frameId*dt*1000,elapsedTimeSec:frameId*dt,deltaTimeSec:paused?0:dt,viewport:{width:960,height:540,dpr:1},contextGeneration:generation,audio,director:directorFrame,mood,transport:{sourcePresent:present,playing:present&&!paused,animationActive:present&&!paused,analysisActive:present,paused,trackId:present?source.trackId:null,timeSec:source.timeSec,bpm:source.rhythm.bpm,bpmSync:sync}}
+    const frame:Cinema2ModuleFrameReadContext={frameId,timestampMs:frameId*dt*1000,elapsedTimeSec:frameId*dt,deltaTimeSec:paused?0:dt,viewport:{width:960,height:540,dpr:1},contextGeneration:generation,audio,director:directorFrame,mood,transport:{sourcePresent:present,playing:present&&!paused,animationActive:present&&!paused,analysisActive:present,paused,trackId:present?source.trackId:null,timeSec:source.timeSec,bpm:source.rhythm.bpm }}
     choreography.update(frame);instance.lifecycle.update({frame,parameters,targets:context.targets})
     instance.render!.providers[0]!.execute({frame,target:null,width:960,height:540,depthAvailable:true,camera:camera.update(frame)})
     return {geometry,frame,inspection:instance.inspect(),choreography:choreography.getSnapshot()}

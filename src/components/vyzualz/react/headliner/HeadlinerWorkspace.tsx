@@ -7,6 +7,7 @@ import { MediaLibraryBrowser } from '../../media/MediaLibraryBrowser'
 import { CANVAS_MEDIA_LIBRARY_CAPABILITIES } from '../../media/mediaLibraryCapabilities'
 import { HeadlinerBackdropLoader, type HeadlinerBackdropMedia } from './HeadlinerBackdrop'
 import { Collapsible, CtrlSection, PaletteColorRow, SelectRow, SliderRow, ToggleRow } from '../ReactControlRows'
+import { NothingToSyncRow } from '../controls/MasterControlsGroup'
 import { ReactAudioPanel } from '../ReactAudioPanel'
 import { ConfirmDialog } from '../controls/ConfirmDialog'
 import { IconChipButton } from '../controls/IconChipButton'
@@ -508,7 +509,7 @@ export function HeadlinerDesignPanel() {
               return (
                 <Collapsible key={group} label={HEADLINER_GROUP_LABELS[group]}>
                   {controls.length === 0 ? (
-                    <div className="rv-ctrl-info">No controls yet.</div>
+                    !preset && group === 'master' ? <NothingToSyncRow /> : <div className="rv-ctrl-info">No controls yet.</div>
                   ) : controls.map((definition, index) => {
                     if (definition.kind === 'button' && index > 0 && controls[index - 1]?.kind === 'button') return null
                     if (definition.kind === 'button') {

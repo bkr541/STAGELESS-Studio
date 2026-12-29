@@ -10,7 +10,7 @@ import type { Cinema2JsonValue } from '../contracts/Cinema2NativePresetManifest'
 
 function harness(){
  const motion=new Cinema2SwitchItMotion(),values={...SWITCH_IT_PHASE2_MANIFEST.modules![0].parameters} as Record<string,Cinema2JsonValue>,revisions=new Map<string,number>()
- let wall=0,time=0,playing=true,bpm:number|null=120,hostSync=true,track='nightshift-audio-fixture',generation=1,index=0
+ let wall=0,time=0,playing=true,bpm:number|null=120,track='nightshift-audio-fixture',generation=1,index=0
  let upstream=nightshiftMusicFixture({timeSec:0,frameId:0})
  const bridge=new Cinema2AudioIntelligenceBridge({getFrame:()=>upstream,getPublicationMeta:()=>({sequence:index,publisherId:'switch-it-test',kind:'frame',publishedAtMs:0})})
  const parameters:Cinema2ModuleParameterReadFacet={get:name=>values[name],getAuthored:name=>values[name],getEditRevision:name=>revisions.get(name)??0,resolve:()=>null}
@@ -18,10 +18,10 @@ function harness(){
   wall+=dt;if(playing)time+=dt
   let audio=null
   if(music){index++;upstream=nightshiftMusicFixture({timeSec:time,frameId:index,trackId:track,...music});audio=bridge.capture(index)}
-  const frame:Cinema2ModuleFrameReadContext={frameId:++index,timestampMs:wall*1000,deltaTimeSec:dt,elapsedTimeSec:wall,viewport:{width:640,height:640,dpr:1},contextGeneration:generation,audio,director:null,transport:{sourcePresent:true,playing,paused:!playing,animationActive:playing&&!!audio,analysisActive:!!audio,trackId:track,timeSec:time,bpm,bpmSync:hostSync}}
+  const frame:Cinema2ModuleFrameReadContext={frameId:++index,timestampMs:wall*1000,deltaTimeSec:dt,elapsedTimeSec:wall,viewport:{width:640,height:640,dpr:1},contextGeneration:generation,audio,director:null,transport:{sourcePresent:true,playing,paused:!playing,animationActive:playing&&!!audio,analysisActive:!!audio,trackId:track,timeSec:time,bpm }}
   motion.update({frame,parameters,targets:null as never});return motion.state
  }
- return{motion,parameters,values,step,set(name:string,value:Cinema2JsonValue){values[name]=value;revisions.set(name,(revisions.get(name)??0)+1)},run(n:number){for(let i=0;i<n;i++)step()},pause(value:boolean){playing=!value},tempo(value:number|null,sync=true){bpm=value;hostSync=sync},seek(value:number){time=value},track(value:string){track=value},restore(){generation++}}
+ return{motion,parameters,values,step,set(name:string,value:Cinema2JsonValue){values[name]=value;revisions.set(name,(revisions.get(name)??0)+1)},run(n:number){for(let i=0;i<n;i++)step()},pause(value:boolean){playing=!value},tempo(value:number|null){bpm=value},seek(value:number){time=value},track(value:string){track=value},restore(){generation++}}
 }
 describe('Switch It Phase 2 authored motion and controls',()=>{
  it('compiles privately with four generic parent groups, six colors and the complete canonical pattern trio',()=>{
@@ -44,10 +44,9 @@ describe('Switch It Phase 2 authored motion and controls',()=>{
  it('holds the authored split at every phase',()=>{
   for(let i=0;i<120;i++)expect(sampleSwitchItProgram('split-portrait',i/53,.37)).toEqual(sampleSwitchItProgram('split-portrait',0,.37))
  })
- it('uses four shared beats or a 2.25-second free cycle and composes host sync permission',()=>{
-  const run=(sync:boolean,bpm:number|null,host=true)=>{const h=harness();h.set('bpmSync',sync);h.tempo(bpm,host);h.step(0);h.run(60);return h.motion.state}
+ it('uses four shared beats with BPM Sync on, or a 2.25-second free cycle',()=>{
+  const run=(sync:boolean,bpm:number|null)=>{const h=harness();h.set('bpmSync',sync);h.tempo(bpm);h.step(0);h.run(60);return h.motion.state}
   expect(run(true,60).phase).toBeCloseTo(.25,4);expect(run(false,60).phase).toBeCloseTo(1/2.25,4)
-  expect(run(true,60,false).phase).toBeCloseTo(run(false,60).phase,5)
   expect(run(true,null).locked).toBe(false);expect(run(true,null).phase).toBeCloseTo(1/2.25,4)
  })
  it('freezes native motion on pause and speed zero, but honors manual edits while paused',()=>{

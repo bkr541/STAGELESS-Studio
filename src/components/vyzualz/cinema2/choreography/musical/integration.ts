@@ -13,7 +13,7 @@ export function publishMusicalPerformance(value: typeof active) {
   active = value
   if (changed) for (const listener of listeners) listener()
 }
-export function resolveMusicalPerformance(frame: Readonly<Cinema2ModuleFrameReadContext>, authoring: MusicalChoreographyAuthoring | null, presetId: string, enabled: boolean, allowScheduled = frame.transport?.bpmSync !== false) {
+export function resolveMusicalPerformance(frame: Readonly<Cinema2ModuleFrameReadContext>, authoring: MusicalChoreographyAuthoring | null, presetId: string, enabled: boolean, allowScheduled: boolean) {
   if (!getArrangementChoreographyEnabled() || !enabled || !authoring || !validMusicalAuthoring(authoring) || !frame.transport?.sourcePresent || (!frame.transport.playing && !frame.transport.paused) || !frame.audio?.arrangement) return null
   const artifact = getArrangementArtifact(frame.transport.trackId, frame.audio.upstream.analysisRevision)
   if (!artifact || artifact.revision !== frame.audio.arrangement.revision) return null

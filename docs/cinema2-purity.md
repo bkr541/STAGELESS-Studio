@@ -59,7 +59,7 @@ Auto Performance off: authored controls are editable, Pattern Change/Trigger use
 
 ## Timing, music and mood
 
-`Cinema2BeatClock` supplies lighting phase; shared camera runtime integrates world traversal. With BPM Sync and host sync both on it locks to shared analysed/host tempo; otherwise uses its 120 BPM reference timing. Host paused/inactive transport freezes motion; activation/seek/track, publisher, analysis or discontinuity generation changes clear event identity, overrides and travel. The module does not infer beats from wall-clock time. Camera controls remain on the shared camera path.
+`Cinema2BeatClock` supplies lighting phase; shared camera runtime integrates world traversal. With BPM Sync on it locks to shared analysed/host tempo; otherwise uses its 120 BPM reference timing. Host paused/inactive transport freezes motion; activation/seek/track, publisher, analysis or discontinuity generation changes clear event identity, overrides and travel. The module does not infer beats from wall-clock time. Camera controls remain on the shared camera path.
 
 | Shared signal | Resolved target and visible contribution |
 | --- | --- |

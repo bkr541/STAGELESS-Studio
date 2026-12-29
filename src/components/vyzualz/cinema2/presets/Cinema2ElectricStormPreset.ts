@@ -116,7 +116,7 @@ const CINEMA2_ELECTRIC_STORM_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePre
       id: CINEMA2_ELECTRIC_STORM_BPM_SYNC_ID,
       label: 'BPM Sync',
       type: 'boolean' as const, defaultValue: true,
-      description: 'Locks the storm\'s continuous motion (haze drift, impact shake) to the analyzed or global Audio Dock Sync tempo instead of raw elapsed time.',
+      description: 'Locks the storm\'s continuous motion (haze drift, impact shake) to the track tempo instead of raw elapsed time.',
       section: 'Design', group: 'Lightning', designParentGroup: 'master-controls' as const, order: 12,
       exposure: 'primary' as const, persistence: 'preset' as const, reset: 'authored-default' as const,
     }),

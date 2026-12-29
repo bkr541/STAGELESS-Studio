@@ -23,7 +23,7 @@ const choice=(name:string,label:string,parent:Cinema2DesignParentGroup,group:str
 const parameters:readonly Cinema2ParameterManifest[]=[
  CINEMA2_QUALITY_MODE_PARAMETER,
  toggle('auto-performance','Auto Performance','master-controls','Playback',1,false,'Use shared mood and musical pattern authority.'),
- toggle('bpm-sync','BPM Sync','master-controls','Playback',2,true,'Lock fixture programs to shared timing when Audio Dock Sync is on. Walking keeps a steady human pace.'),
+ toggle('bpm-sync','BPM Sync','master-controls','Playback',2,true,'Lock fixture programs to shared timing. Walking keeps a steady human pace.'),
  slider('intensity','Master Intensity','master-controls','Playback',3,.72,0,1,'Ceiling for the selective energy sources.'),
  slider('reactivity','Music Reactivity','master-controls','Playback',4,.75,0,1,'Strength of musical and mood contributions.',true),
  choice('pattern','Pattern','design','Pattern',1,'last-light',BACKROOMS_PATTERNS,'Select a native spatial and lighting program.'),

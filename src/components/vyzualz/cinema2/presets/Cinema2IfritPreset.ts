@@ -77,7 +77,7 @@ function enhancementParameters(): Cinema2ParameterManifest[] {
 const parameters: Cinema2ParameterManifest[] = [
   ...Object.entries(IFRIT_NUMBERS).map(([key,[min,defaultValue,max]],order)=>({ ...base,id:pid(key),label:labels[key],description:descriptions[key],type:key==='count'?'integer' as const:'float' as const,min,defaultValue,max,step:key==='count'?1:0.01,
     designParentGroup:key==='intensity'||key==='reactivity'?'master-controls' as const:key==='bloom'?'effects' as const:'design' as const,group:key==='bloom'?'Finishing':'Geometry',order:10+order })),
-  { ...base,id:pid('bpm-sync'),label:'BPM Sync',description:'Locks movement to shared musical timing. OFF uses seconds-based rates; host Sync does not veto this setting.',type:'boolean',defaultValue:true,designParentGroup:'master-controls',group:'Timing',order:1 },
+  { ...base,id:pid('bpm-sync'),label:'BPM Sync',description:'Locks movement to shared musical timing. OFF uses seconds-based rates.',type:'boolean',defaultValue:true,designParentGroup:'master-controls',group:'Timing',order:1 },
   { ...base,id:pid('auto-performance'),label:'Auto Performance',description:'Permits temporary build/drop pattern substitutions. Manual Pattern selection takes effect immediately.',type:'boolean',defaultValue:false,designParentGroup:'master-controls',group:'Timing',order:2 },
   { ...base,id:pid('pattern'),label:'Pattern',type:'enum',defaultValue:'infernalPassage',options:IFRIT_PATTERNS.map((value,i)=>({value,label:IFRIT_PATTERN_LABELS[i]})),designParentGroup:'design',group:'Pattern',order:0 },
   { ...base,id:pid('pattern-change'),label:'Pattern Change',type:'boolean',defaultValue:false,designParentGroup:'design',group:'Pattern',order:1 },

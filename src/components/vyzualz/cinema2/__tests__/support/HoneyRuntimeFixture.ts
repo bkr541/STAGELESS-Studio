@@ -35,7 +35,7 @@ export function honeyRuntimeFixture(useMood=false){
   const choreography=new Cinema2ChoreographyRuntime(plan,state,resolver),director=new Cinema2VisualDirector(),conductor=new Cinema2MoodConductor()
   const spatial=new Cinema2SpatialRuntime(plan.scene,plan.targets.targets,resolver),camera=new Cinema2CameraRuntime(plan,state,resolver,spatial)
   let source:MusicIntelligenceFrame={...DEFAULT_MI_FRAME,sourceId:'honey-fixture',trackId:'track',frameId:1,timeSec:1,capabilities:{...DEFAULT_MI_FRAME.capabilities!,liveBands:true,rhythmEvents:true,beatGrid:true,stemCurves:true,sections:true},rhythm:{...DEFAULT_MI_FRAME.rhythm,bpm:120,bpmConfidence:1,transientConfidence:1},confidence:{...DEFAULT_MI_FRAME.confidence,overall:1,rhythm:1,section:1}}
-  let sequence=1,frameId=0,paused=false,sync=true,present=true,generation=1
+  let sequence=1,frameId=0,paused=false,present=true,generation=1
   const bridge=new Cinema2AudioIntelligenceBridge({getFrame:()=>source,getPublicationMeta:()=>({sequence,publishedAtMs:source.timeSec*1000,publisherId:'honey-fixture',kind:'frame'})})
   function tick(patch:Partial<MusicIntelligenceFrame>={},hold=false,dt=1/30,adjustDirector?:(director:Readonly<Cinema2VisualDirectorFrame>)=>Readonly<Cinema2VisualDirectorFrame>){
     if(!hold){source={...source,frameId:source.frameId+1,timeSec:source.timeSec+dt,...patch};sequence++}
@@ -43,12 +43,12 @@ export function honeyRuntimeFixture(useMood=false){
     const canonical=audio?director.capture(audio):null
     const directorFrame=canonical&&adjustDirector?adjustDirector(canonical):canonical
     const mood=useMood?conductor.capture(audio,directorFrame,paused?0:dt):null
-    const frame:Cinema2ModuleFrameReadContext={frameId,timestampMs:frameId*dt*1000,elapsedTimeSec:frameId*dt,deltaTimeSec:paused?0:dt,viewport:{width:960,height:540,dpr:1},contextGeneration:generation,audio,director:directorFrame,mood,transport:{sourcePresent:present,playing:present&&!paused,animationActive:present&&!paused,analysisActive:present,paused,trackId:present?source.trackId:null,timeSec:source.timeSec,bpm:120,bpmSync:sync}}
+    const frame:Cinema2ModuleFrameReadContext={frameId,timestampMs:frameId*dt*1000,elapsedTimeSec:frameId*dt,deltaTimeSec:paused?0:dt,viewport:{width:960,height:540,dpr:1},contextGeneration:generation,audio,director:directorFrame,mood,transport:{sourcePresent:present,playing:present&&!paused,animationActive:present&&!paused,analysisActive:present,paused,trackId:present?source.trackId:null,timeSec:source.timeSec,bpm:120 }}
     choreography.update(frame);instance.lifecycle.update({frame,parameters,targets:context.targets})
     const cameraFrame=camera.update(frame)
     instance.render!.providers[0]!.execute({frame,target:null,width:960,height:540,depthAvailable:true,camera:cameraFrame})
     return {cells,frame,camera:cameraFrame,inspection:instance.inspect(),choreography:choreography.getSnapshot()}
   }
   const set=(key:string,v:unknown)=>{if(!state.setPersistentValue(honeyParameterId(key),v).ok)throw Error(`Invalid fixture parameter ${key}`)}
-  return {tick,set,state,parameters,plan,resolver,getSource:()=>source,pause:(v:boolean)=>{paused=v},sync:(v:boolean)=>{sync=v},present:(v:boolean)=>{present=v},reenter:()=>{instance.lifecycle.dispose();instance=native.create(context) as Cinema2HoneyModuleInstance;generation++}}
+  return {tick,set,state,parameters,plan,resolver,getSource:()=>source,pause:(v:boolean)=>{paused=v},present:(v:boolean)=>{present=v},reenter:()=>{instance.lifecycle.dispose();instance=native.create(context) as Cinema2HoneyModuleInstance;generation++}}
 }

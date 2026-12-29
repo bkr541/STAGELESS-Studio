@@ -35,7 +35,7 @@ export class RoboticBirthPerformance {
     const delta = Math.min(.1, Math.max(0, idle && this.lastTimestamp !== null ? (frame.timestampMs - this.lastTimestamp) / 1000 : frame.deltaTimeSec))
     this.lastTimestamp = frame.timestampMs
     const timing = { ...frame, deltaTimeSec: active || idle ? delta : 0, ...(transport ? { transport: { ...transport, animationActive: active || idle } } : {}) }
-    const beat = this.clock.update(timing, parameters.get('bpm-sync') !== false && transport?.bpmSync !== false, 90).beats
+    const beat = this.clock.update(timing, parameters.get('bpm-sync') !== false, 90).beats
     if (this.lastBeat !== null && (active || idle)) {
       this.phase += Math.max(0, Math.min(1, beat - this.lastBeat)) * this.n('animation-rate', 1, .25, 2) * (active ? 1 : .6)
       this.time += delta

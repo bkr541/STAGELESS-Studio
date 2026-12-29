@@ -223,7 +223,7 @@ function canonicalPlaceholderState(): PixGridState {
     version: 19,
     configuration: {} as PixGridState['configuration'], quality: 'high', qualityMode: 'fixed', matrixWidth: 160, matrixHeight: 90,
     backgroundMode: 'preset', backgroundColor: '#000000', backgroundBrightness: 0, cellGap: 0, cellRoundness: 0, cellBrightness: 1,
-    globalIntensity: 1, glowAmount: 0, diffusion: 0, rgbSubpixelMode: false, stoppedBehavior: 'baseline', selectedPresetId: null,
+    globalIntensity: 1, glowAmount: 0, diffusion: 0, rgbSubpixelMode: false, bpmSync: true, stoppedBehavior: 'baseline', selectedPresetId: null,
     selectedSceneId: 'deck-canonical-scene', authoringOverlayVisible: false, editorTool: 'select',
     editor: { hasEnteredAuthoring: false, scenePreviewMode: 'followTrack', guidesVisible: false, zoom: 1, panX: 0, panY: 0, paintColor: '#ffffff', paintOpacity: 1, eraserMode: 'off', selectedLayerId: null, selectedGroupId: null, previewReactionAssignmentId: null, selection: null },
     scenes: [{ id: 'deck-canonical-scene', name: 'Deck', layerIds: [layerId], pixelOverrides: [] }],

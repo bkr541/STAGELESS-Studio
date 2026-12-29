@@ -40,7 +40,7 @@ The standard four Design parent groups are used. All editable controls persist a
 | LOCK ON | angular quadrant alignment, contracting shutters and targeting brackets |
 | OVERLOAD | widened meter travel, offset alternating banks and dense illumination |
 
-Program transitions interpolate matching primitive roles; paused/manual selection is immediate. No separate beat grid. When sync is on and the host permits it, `Cinema2BeatClock` follows the shared BPM/grid; otherwise it free-runs at the reference tempo. No-source idle remains animated; paused playback freezes phase. Seek, track change and context generation reset transient state. Shared event IDs are consumed once, including across manual changes and resume.
+Program transitions interpolate matching primitive roles; paused/manual selection is immediate. No separate beat grid. When sync is on, `Cinema2BeatClock` follows the shared BPM/grid; otherwise it free-runs at the reference tempo. No-source idle remains animated; paused playback freezes phase. Seek, track change and context generation reset transient state. Shared event IDs are consumed once, including across manual changes and resume.
 
 ## Audio mapping
 

@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import { registerAccountScopedStore, scopeStorageToAccount } from '../lib/accountScopedPersistence'
 import { supabaseConfigured } from '../lib/supabase'
 import { setAutoPerformanceUserDefault } from '../lib/autoPerformanceDefault'
+import { setBpmSyncAutoEnable } from '../lib/bpmSyncDefault'
 import { setArrangementChoreographyEnabled } from '../lib/arrangementChoreography'
 import { DEFAULT_PRESET_TRANSITION_CHOICE, isPresetTransitionChoice, type PresetTransitionChoice } from '../lib/presetTransitions'
 import {
@@ -129,7 +130,6 @@ export interface PresetScope {
   mediaOrder?:  boolean  // order of media deck items
   audioSource?: boolean  // file | microphone | demo
   bpm?:         boolean
-  bpmSync?:     boolean
   quality?:     boolean
   timeline?:    boolean  // timelineEnabled + timelineClips + timelineLoop
 }
@@ -141,7 +141,7 @@ export const LOOK_SCOPE: PresetScope = { effects: true, enabledFx: true }
 export const SCENE_SCOPE: PresetScope = {
   effects: true, enabledFx: true, modulation: true,
   activeMedia: true, mediaOrder: true, audioSource: true,
-  bpm: true, bpmSync: true, quality: true, timeline: true,
+  bpm: true, quality: true, timeline: true,
 }
 
 // ── Preset: reusable visual look/effect template ──────────────────────────────
@@ -166,7 +166,6 @@ export interface VzPreset {
   mediaOrder?: string[]
   audioSource?: 'file' | 'microphone' | 'demo'
   bpm?: number
-  bpmSync?: boolean
   quality?: Quality
   timelineEnabled?: boolean
   // Legacy field — kept for backwards-compat with presets saved before Phase 1A.
@@ -196,7 +195,6 @@ export interface VzSession {
   effectParams?: VzEffectParams
   // Timing
   bpm: number
-  bpmSync: boolean
   // Output
   quality: Quality
   audioSource: 'file' | 'microphone' | 'demo'
@@ -390,7 +388,6 @@ interface VisualState {
   activePresetId: string
   activeMediaId: string | null
   bpm: number
-  bpmSync: boolean
   isPlaying: boolean
   quality: Quality
 
@@ -415,7 +412,6 @@ interface VisualState {
   // Removes every runtime and saved-snapshot reference to a deleted media item.
   removeMediaReferences(mediaId: string): void
   setBpm(v: number): void
-  toggleBpmSync(): void
   setPlaying(v: boolean): void
   setQuality(q: Quality): void
 
@@ -561,7 +557,10 @@ interface VisualState {
   // ── Auto Performance default ──────────────────────────────────────────────
   /** System Settings > Auto Performance: the value every Cinema 2.0 preset's Auto Performance toggle starts, loads and resets with. */
   autoPerformanceDefault: boolean
+  /** Settings > System Settings > Auto-enable BPM Sync: whether scenes start with BPM Sync as authored (on) or off. */
+  autoEnableBpmSync: boolean
   setAutoPerformanceDefault(v: boolean): void
+  setAutoEnableBpmSync(value: boolean): void
   /** Enhances Cinema 2.0 Auto Performance using loaded-track arrangement analysis. */
   arrangementChoreographyEnabled: boolean
   setArrangementChoreographyEnabled(v: boolean): void
@@ -658,7 +657,6 @@ export const useVisualStore = create<VisualState>()(
       activePresetId:          DEFAULT_PRESETS[0].id,         // 'clean-playback'
       activeMediaId:     null,
       bpm:               120,
-      bpmSync:           false,
       isPlaying:         false,
       quality:           'High',
       presets:           DEFAULT_PRESETS,
@@ -683,6 +681,7 @@ export const useVisualStore = create<VisualState>()(
       cueMarkers:        [],
       renderQuality:     'Auto',
       autoPerformanceDefault: false,
+      autoEnableBpmSync: true,
       arrangementChoreographyEnabled: false,
       transitionsEnabled: false,
       transitionStyle: DEFAULT_PRESET_TRANSITION_CHOICE,
@@ -808,7 +807,6 @@ export const useVisualStore = create<VisualState>()(
       },
 
       setBpm(v)          { set({ bpm: Math.max(40, Math.min(300, v)) }) },
-      toggleBpmSync()    { set(s => ({ bpmSync: !s.bpmSync })) },
       setPlaying(v)      { set({ isPlaying: v }) },
       setQuality(q)      { set({ quality: q }) },
 
@@ -836,7 +834,6 @@ export const useVisualStore = create<VisualState>()(
         }
         if (scope.activeMedia !== undefined) patch.activeMediaId = preset.activeMediaId ?? null
         if (scope.bpm   && preset.bpm   !== undefined) patch.bpm   = preset.bpm
-        if (scope.bpmSync !== undefined) patch.bpmSync = preset.bpmSync ?? false
         if (scope.quality && preset.quality) patch.quality = preset.quality
         if (scope.timeline && preset.timelineEnabled !== undefined) {
           patch.timelineEnabled = preset.timelineEnabled
@@ -861,7 +858,7 @@ export const useVisualStore = create<VisualState>()(
         return Object.keys(scene).length ? scene : null
       },
       savePreset(name, opts) {
-        const { effects, enabledFxArr, modulationRoutes, activeMediaId, bpm, bpmSync, quality } = get()
+        const { effects, enabledFxArr, modulationRoutes, activeMediaId, bpm, quality } = get()
         const scope = opts?.scope ?? LOOK_SCOPE
         const id = `custom-${Date.now().toString(36)}`
         const newPreset: VzPreset = {
@@ -884,7 +881,6 @@ export const useVisualStore = create<VisualState>()(
         if (scope.mediaOrder && opts?.mediaOrder) newPreset.mediaOrder = [...opts.mediaOrder]
         if (scope.audioSource && opts?.audioSource) newPreset.audioSource = opts.audioSource
         if (scope.bpm)     newPreset.bpm     = bpm
-        if (scope.bpmSync) newPreset.bpmSync = bpmSync
         if (scope.quality) newPreset.quality = quality
         if (scope.timeline) {
           const { timelineEnabled, timelineClips, timelineLoop, timelineOverlayClips, timelineEffectRegions } = get()
@@ -923,7 +919,6 @@ export const useVisualStore = create<VisualState>()(
           enabledFx:     [...s.enabledFxArr],
           effectParams:  { ...s.effectParams },
           bpm:           s.bpm,
-          bpmSync:       s.bpmSync,
           quality:       s.quality,
           audioSource,
           timelineEnabled:       s.timelineEnabled,
@@ -967,7 +962,6 @@ export const useVisualStore = create<VisualState>()(
           enabledFxArr:    [...session.enabledFx],
           effectParams:    session.effectParams ?? DEFAULT_EFFECT_PARAMS,
           bpm:             session.bpm,
-          bpmSync:         session.bpmSync,
           quality:         session.quality,
           timelineEnabled: session.timelineEnabled ?? false,
           // Migrate legacy VzTimelineClip[] → VzTimelineMediaClip[] (video-background lane).
@@ -1496,6 +1490,7 @@ export const useVisualStore = create<VisualState>()(
 
       // ── Auto Performance default ──────────────────────────────────────────
       setAutoPerformanceDefault(v) { set({ autoPerformanceDefault: v }) },
+      setAutoEnableBpmSync(v) { set({ autoEnableBpmSync: v }) },
       setArrangementChoreographyEnabled(v) { set({ arrangementChoreographyEnabled: v === true }) },
 
       // ── Transitions in React ──────────────────────────────────────────────
@@ -1536,7 +1531,6 @@ export const useVisualStore = create<VisualState>()(
         presets:           s.presets.filter(p => !p.isDefault),
         sessions:          s.sessions,
         bpm:               s.bpm,
-        bpmSync:           s.bpmSync,
         quality:           s.quality,
         modulationRoutes:  s.modulationRoutes,
         layerConfigs:      s.layerConfigs,
@@ -1544,6 +1538,7 @@ export const useVisualStore = create<VisualState>()(
         cueMarkers:         s.cueMarkers,
         renderQuality:      s.renderQuality,
         autoPerformanceDefault: s.autoPerformanceDefault,
+        autoEnableBpmSync: s.autoEnableBpmSync,
         arrangementChoreographyEnabled: s.arrangementChoreographyEnabled,
         transitionsEnabled: s.transitionsEnabled,
         transitionStyle: s.transitionStyle,
@@ -1608,6 +1603,8 @@ export const useVisualStore = create<VisualState>()(
           cueMarkers:         (p.cueMarkers ?? []) as VzCueMarker[],
           renderQuality: isRenderQuality(p.renderQuality) ? p.renderQuality : 'Auto',
           autoPerformanceDefault: (p as Partial<VisualState>).autoPerformanceDefault ?? false,
+          // On unless the user turned it off; the dock's old BPM Sync switch is not carried over.
+          autoEnableBpmSync: (p as Partial<VisualState>).autoEnableBpmSync !== false,
           arrangementChoreographyEnabled: p.arrangementChoreographyEnabled === true,
           transitionsEnabled: (p as Partial<VisualState>).transitionsEnabled === true,
           transitionStyle: isPresetTransitionChoice((p as Partial<VisualState>).transitionStyle) ? (p as Partial<VisualState>).transitionStyle as PresetTransitionChoice : DEFAULT_PRESET_TRANSITION_CHOICE,
@@ -1651,5 +1648,7 @@ registerAccountScopedStore('drmvyz-visual-store', useVisualStore)
 // Every engine with an Auto Performance toggle reads the user's default through this tiny module, so none of them imports the store.
 setAutoPerformanceUserDefault(useVisualStore.getState().autoPerformanceDefault)
 useVisualStore.subscribe(state => setAutoPerformanceUserDefault(state.autoPerformanceDefault))
+setBpmSyncAutoEnable(useVisualStore.getState().autoEnableBpmSync)
+useVisualStore.subscribe(state => setBpmSyncAutoEnable(state.autoEnableBpmSync))
 setArrangementChoreographyEnabled(useVisualStore.getState().arrangementChoreographyEnabled)
 useVisualStore.subscribe(state => setArrangementChoreographyEnabled(state.arrangementChoreographyEnabled))

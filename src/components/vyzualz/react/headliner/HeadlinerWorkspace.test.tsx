@@ -410,7 +410,9 @@ describe('Headliner production workspace controls', () => {
     await act(async () => root.render(<HeadlinerDesignPanel />))
     expect(container.querySelector('[data-headliner-design-preset="clean-playback"]')).not.toBeNull()
     expect(container.textContent).not.toContain('Master Intensity')
-    expect(container.querySelectorAll('.rv-ctrl-info')).toHaveLength(4)
+    // Master Controls still carries BPM Sync, greyed out: there is no effect to time.
+    expect(container.querySelectorAll('.rv-ctrl-info')).toHaveLength(3)
+    expect(container.textContent).toContain('Nothing to sync')
 
     // Picking a preset again loads it.
     await act(async () => root.render(<HeadlinerPresetsPanel />))

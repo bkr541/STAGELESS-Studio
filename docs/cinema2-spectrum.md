@@ -43,7 +43,7 @@ Front Arc covers approximately one third of bays, Wide Arc two thirds, Full Wrap
 | Circumference Relay | Narrow sequential bay-to-bay light packets |
 | Surround | Side-weighted extension and tilt, staged upper and floor light |
 
-Uses `Cinema2BeatClock`, `Cinema2MainframePatternController`, `Cinema2PatternControlResolver` and `Cinema2PatternAutoPerformance`; no additional analyzer. Pattern Change uses the canonical eleven Afterhours events, resolved once per update. Manual pattern edits, trigger changes and resets suppress current event identity through the controller. Mood choices use the shared boundary policy; temporary build/drop choices are Radial Sweep/Surround, drop hold four beats. Calm Panorama/Orbit; driving Circumference Relay/Arena Pulse; tense Radial Sweep/Orbit; peak Surround/Arena Pulse. The host and preset BPM Sync must both allow sync. At sync on, phase advances pi/4 per shared beat (eight beats per revolution); doubled phase gives a four-beat floor cycle. Sync off uses pi/4 radians/sec before Orbit Rate multiplier (eight-second nominal cycle). Idle uses 18% of the free rate; paused phase is held. Identity includes track, publisher, analysis/timeline revision and context/discontinuity generation. Pool timing uses the existing pool choices independently, with fresh beat/kick/snare/section or qualifying bar events, and shared runtime channel ordering. Saved parameters are not mutated.
+Uses `Cinema2BeatClock`, `Cinema2MainframePatternController`, `Cinema2PatternControlResolver` and `Cinema2PatternAutoPerformance`; no additional analyzer. Pattern Change uses the canonical eleven Afterhours events, resolved once per update. Manual pattern edits, trigger changes and resets suppress current event identity through the controller. Mood choices use the shared boundary policy; temporary build/drop choices are Radial Sweep/Surround, drop hold four beats. Calm Panorama/Orbit; driving Circumference Relay/Arena Pulse; tense Radial Sweep/Orbit; peak Surround/Arena Pulse. Preset BPM Sync decides. At sync on, phase advances pi/4 per shared beat (eight beats per revolution); doubled phase gives a four-beat floor cycle. Sync off uses pi/4 radians/sec before Orbit Rate multiplier (eight-second nominal cycle). Idle uses 18% of the free rate; paused phase is held. Identity includes track, publisher, analysis/timeline revision and context/discontinuity generation. Pool timing uses the existing pool choices independently, with fresh beat/kick/snare/section or qualifying bar events, and shared runtime channel ordering. Saved parameters are not mutated.
 
 ## Signal routes and authority
 
@@ -88,7 +88,7 @@ Manual edits are immediate when unlocked and saved values survive automation. `U
 |---|---|---|---|---|---|
 | Quality | User | None | None | None | shared tier, curved tessellation |
 | Auto Performance | User | None | None | Gate | shared mood/lock/override authorization |
-| BPM Sync | User | timing | None | None | beat clock/host sync, phase continuous |
+| BPM Sync | User | timing | None | None | beat clock, phase continuous |
 | Master Intensity | User | Mod | Mod | Mod | scales scene responses |
 | Music Reactivity | User | Gate | Gate | Gate | strength of shared rules |
 | Motion Safety | User | None | None | None | full/reduced/lockoff, shared camera and bay poses |

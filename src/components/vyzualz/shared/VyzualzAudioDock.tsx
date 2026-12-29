@@ -200,7 +200,7 @@ export interface VyzualzAudioDockProps {
   /** Header activity destination for this dock's track-analysis work. */
   activityPage?: AppPageId
   /** Reduced-height expanded layout (React, Performance Manager): title over one transport row (audio source, load,
-   *  playlist, previous / play / next) on the left; BPM over volume, then Sync / reserved key / Cue on the right. */
+   *  playlist, previous / play / next) on the left; BPM over volume, then reserved key / Cue on the right. */
   compactLayout?: boolean
 }
 
@@ -219,14 +219,12 @@ export function VyzualzAudioDock({
   activityPage = 'react',
 }: VyzualzAudioDockProps) {
   const {
-    presets, activePresetId, bpmSync, toggleBpmSync, setPlaying,
+    presets, activePresetId, setPlaying,
     cuePoint, setCuePoint,
     waveformZoom, setWaveformZoom, cueMarkers, addCueMarker, removeCueMarker, updateCueMarker,
   } = useVisualStore(useShallow(s => ({
     presets:            s.presets,
     activePresetId:     s.activePresetId,
-    bpmSync:            s.bpmSync,
-    toggleBpmSync:      s.toggleBpmSync,
     setPlaying:         s.setPlaying,
     cuePoint:           s.cuePoint,
     setCuePoint:        s.setCuePoint,
@@ -1198,18 +1196,6 @@ export function VyzualzAudioDock({
             <span className="vz-dock-action-icon vz-dock-cue-icon" aria-hidden="true"><AppIcon kind="cue" size="100%" /></span>
           </button>
   )
-  const syncBtnEl = (
-    <button
-            className={`vz-dock-sync-master-btn${bpmSync ? ' vz-dock-sync-master-btn--on' : ''}`}
-            onClick={toggleBpmSync}
-            title={bpmSync ? 'BPM Sync: ON' : 'BPM Sync: OFF'}
-            aria-label={bpmSync ? 'BPM Sync: ON' : 'BPM Sync: OFF'}
-            aria-pressed={bpmSync}
-          >
-            {bpmSync && <span className="vz-dock-sync-dot" />}
-            <AppIcon kind="sync" className="vz-dock-action-icon" size="16" />
-          </button>
-  )
   const blankGroupEl = (
     <div className="vz-dock-blank-group">
             {lowerReservedAction ?? <div className="vz-dock-blank-btn" />}
@@ -1479,8 +1465,8 @@ export function VyzualzAudioDock({
         </div>
 
         <div className="vz-dock-right-btns">
-          {/* React uses the reserved slot for Track Timeline. Compact order: Sync, reserved, Cue. */}
-          {compactDock ? <>{syncBtnEl}{blankGroupEl}{cueBtnEl}{lowerTrailingAction}</> : <>{cueBtnEl}{syncBtnEl}{blankGroupEl}{lowerTrailingAction}</>}
+          {/* React uses the reserved slot for Track Timeline. Compact order: reserved, Cue. */}
+          {compactDock ? <>{blankGroupEl}{cueBtnEl}{lowerTrailingAction}</> : <>{cueBtnEl}{blankGroupEl}{lowerTrailingAction}</>}
           <InfoPopover
             open={playlistPopoverOpen}
             anchorRef={playlistTriggerRef}

@@ -1038,6 +1038,7 @@ export function normalizePixGridState(value: unknown): PixGridState {
     glowAmount: clamp(input.glowAmount, 0, 1, defaults.glowAmount),
     diffusion: clamp(input.diffusion, 0, 1, defaults.diffusion),
     rgbSubpixelMode: input.rgbSubpixelMode === true,
+    bpmSync: input.bpmSync !== false,
     stoppedBehavior: STOPPED_BEHAVIORS.has(input.stoppedBehavior as string)
       ? (input.stoppedBehavior as PixGridState['stoppedBehavior'])
       : defaults.stoppedBehavior,

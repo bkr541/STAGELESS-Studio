@@ -1,3 +1,4 @@
+import { getBpmSyncAutoEnable } from '../../../../lib/bpmSyncDefault'
 import { clonePixGridLayer, createDefaultPixGridState } from './PixGridDefaults'
 import {
   PIX_GRID_AUDIO_ROUTE_CONFIGURATION_VERSION,
@@ -107,7 +108,7 @@ export function applyPixGridPresetSettings(
 }
 
 export function resetPixGridStatePreservingSelection(currentState: PixGridState): PixGridState {
-  const defaults = createDefaultPixGridState()
+  const defaults = { ...createDefaultPixGridState(), bpmSync: getBpmSyncAutoEnable() }
   const selectedPresetId = currentState.selectedPresetId ?? defaults.selectedPresetId
   const presetSettings = selectedPresetId ? PIX_GRID_PRESET_BY_ID.get(selectedPresetId)?.pixGridSettings : undefined
   const reset = applyPixGridPresetSettings(defaults, selectedPresetId ?? defaults.selectedPresetId ?? 'pix-grid-bass-beacon', presetSettings)

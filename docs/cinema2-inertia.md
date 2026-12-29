@@ -11,7 +11,7 @@ Open Cinema's **SYSTEM** preset list and select **Inertia**. Its stable manifest
 
 The default appearance preserves the approved black-and-white dotted sphere and surrounding lattice. With no active track it stays in its authored static pose. During playback, native motion follows the selected Pattern and shared music provides bounded force/recovery. Palette, sizes, density, camera framing, and user ceilings remain authored state.
 
-- **BPM Sync:** locks native timing only when host Sync is also enabled. OFF uses authored seconds while musical response remains available. Missing usable shared timing falls back to seconds.
+- **BPM Sync:** locks native timing. OFF uses authored seconds while musical response remains available. Missing usable shared timing falls back to seconds.
 - **Motion Amount:** geometric motion allowance; zero stops geometric motion, including musical recoil. **Deformation** limits nonrigid cage behavior. **Damping** reduces recoil and shapes native follow-through.
 - **Audio Response:** musical modulation strength; zero preserves native motion and does not turn Pattern Change off.
 - **Pattern Change:** OFF by default. When ON, the selected canonical Trigger advances the runtime base among the six authored Patterns. Manual Pattern selection takes effect immediately, leaves Pattern Change ON, and holds until the next fresh qualifying event.

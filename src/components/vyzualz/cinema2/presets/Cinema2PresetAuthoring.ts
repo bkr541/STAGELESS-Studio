@@ -126,6 +126,8 @@ export function validateCinema2PresetAuthoringConventions(
     if (parameter.id === CINEMA2_QUALITY_MODE_PARAMETER_ID) continue
     if (parameter.type === 'media' && parameter.mediaSlot != null) continue
     if (consumers.has(parameter.id)) continue
+    // A scene with nothing to sync shows BPM Sync greyed out, so by design nothing reads it.
+    if (parameter.metadata?.nothingToSync === true && parameter.type === 'boolean') continue
     diagnostics.push(error(
       'CINEMA2_PRESET_AUTHORING_CONTROL_UNCONSUMED',
       `User-facing parameter "${parameter.id}" is not connected through a schema binding, control binding, choreography route, authored target, or registered runtime parameter consumer.`,

@@ -7,12 +7,13 @@ export type RenderQuality = typeof RENDER_QUALITY_OPTIONS[number]
 /**
  * Every setting on Settings > System Settings that belongs to the user and survives a restart.
  * Not included on purpose: Quality (it belongs to the device, because a phone and a computer need different levels), Reset Effects / Reset Modulation / Copy Diagnostics (actions), Keyboard Shortcuts (a fixed list),
- * Media Sync (status), and the tempo number beside BPM Sync (it follows the track).
+ * and Media Sync (status).
  */
 export interface SystemSettings {
   autoPerformanceDefault: boolean
   arrangementChoreographyEnabled: boolean
-  bpmSync: boolean
+  /** Settings > System Settings > Auto-enable BPM Sync. */
+  autoEnableBpmSync: boolean
   /** Settings > System Settings > Transitions in React: blend between presets (and engines) instead of cutting. */
   transitionsEnabled: boolean
   /** The style used for those transitions, or Random. A per-pad or per-cue override can replace it later (see lib/presetTransitions.ts). */
@@ -23,7 +24,7 @@ export interface SystemSettings {
   textTransitionsEnabled: boolean
 }
 
-export const SYSTEM_SETTING_KEYS = ['autoPerformanceDefault', 'arrangementChoreographyEnabled', 'bpmSync', 'transitionsEnabled', 'transitionStyle', 'textInputPauseEnabled', 'textTransitionsEnabled'] as const satisfies readonly (keyof SystemSettings)[]
+export const SYSTEM_SETTING_KEYS = ['autoPerformanceDefault', 'arrangementChoreographyEnabled', 'autoEnableBpmSync', 'transitionsEnabled', 'transitionStyle', 'textInputPauseEnabled', 'textTransitionsEnabled'] as const satisfies readonly (keyof SystemSettings)[]
 
 export function isRenderQuality(value: unknown): value is RenderQuality {
   return typeof value === 'string' && (RENDER_QUALITY_OPTIONS as readonly string[]).includes(value)
@@ -32,7 +33,7 @@ export function isRenderQuality(value: unknown): value is RenderQuality {
 const VALIDATORS: { [K in keyof SystemSettings]: (value: unknown) => value is SystemSettings[K] } = {
   autoPerformanceDefault: (value): value is boolean => typeof value === 'boolean',
   arrangementChoreographyEnabled: (value): value is boolean => typeof value === 'boolean',
-  bpmSync: (value): value is boolean => typeof value === 'boolean',
+  autoEnableBpmSync: (value): value is boolean => typeof value === 'boolean',
   transitionsEnabled: (value): value is boolean => typeof value === 'boolean',
   transitionStyle: isPresetTransitionChoice,
   textInputPauseEnabled: (value): value is boolean => typeof value === 'boolean',

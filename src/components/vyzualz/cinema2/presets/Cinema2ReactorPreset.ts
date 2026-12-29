@@ -228,7 +228,7 @@ const CINEMA2_REACTOR_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMani
       label: 'BPM Sync',
       type: 'boolean' as const,
       defaultValue: true,
-      description: 'Locks the reactor\'s continuous motion (spin, wobble, turbulence) to the analyzed or global Audio Dock Sync tempo instead of raw elapsed time.',
+      description: 'Locks the reactor\'s continuous motion (spin, wobble, turbulence) to the track tempo instead of raw elapsed time.',
       section: 'Design', group: 'Response', designParentGroup: 'master-controls' as const, order: 12,
       exposure: 'primary' as const, persistence: 'preset' as const, reset: 'authored-default' as const,
     }),

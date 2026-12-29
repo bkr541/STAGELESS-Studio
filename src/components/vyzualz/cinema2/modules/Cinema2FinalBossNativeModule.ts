@@ -308,7 +308,7 @@ export const cinema2FinalBossNativeModuleDefinition: Readonly<Cinema2ModuleTypeD
           if (source !== 'music') { dropEncounter(); encounter = attach(new FinalBossEncounter()); source = 'music' }
           const live = encounter!
           const layout = layoutOf(controls)
-          const gridAllowed = parameters.get('bpmSync') !== false && frame.transport?.bpmSync !== false
+          const gridAllowed = parameters.get('bpmSync') !== false
           const accepting = view.mode === 'live' && controls.musicReactivity > 0
           signals = readFinalBossSignals(name => parameters.get(name), controls.musicReactivity, view.mode === 'live')
           const build = controls.musicReactivity <= 0 ? 0 : view.mode === 'paused' ? look?.buildCharge ?? 0 : resolveFinalBossBuild(frame, signals, controls.musicReactivity, view.mode === 'live')

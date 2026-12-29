@@ -32,7 +32,7 @@ function harness(){
   wall+=dt;if(playing)time+=dt;sequence++
   upstream=nightshiftMusicFixture({timeSec:time,frameId:sequence,trackId:track,energy:0,...options})
   if(options.transient)upstream={...upstream,rhythm:{...upstream.rhythm,transient:1,transientConfidence:.95}}
-  let frame:Cinema2ModuleFrameReadContext={frameId:++frameId,timestampMs:wall*1000,elapsedTimeSec:time,deltaTimeSec:playing&&!options.inactiveAnimation?dt:0,contextGeneration:generation,viewport:{width:640,height:640,dpr:1},audio:options.none?null:bridge.capture(frameId),director:options.none?null:director.capture(bridge.capture(frameId)),transport:{sourcePresent:true,playing,paused:!playing,animationActive:playing,analysisActive:!options.none,trackId:track,timeSec:time,bpm:120,bpmSync:false}}
+  let frame:Cinema2ModuleFrameReadContext={frameId:++frameId,timestampMs:wall*1000,elapsedTimeSec:time,deltaTimeSec:playing&&!options.inactiveAnimation?dt:0,contextGeneration:generation,viewport:{width:640,height:640,dpr:1},audio:options.none?null:bridge.capture(frameId),director:options.none?null:director.capture(bridge.capture(frameId)),transport:{sourcePresent:true,playing,paused:!playing,animationActive:playing,analysisActive:!options.none,trackId:track,timeSec:time,bpm:120 }}
   if(options.directorMismatch&&frame.director)frame={...frame,director:{...frame.director,visualFrameId:-1}}
   choreography.update(frame)
   const update={frame,parameters,targets:null as never};motion.update(update);const drive=adapter.update(update),base=readSwitchItVisualControls(parameters),visual=performance.update(update,motion,drive,applySwitchItAudio(base,drive,parameters.get('response') as number))

@@ -37,7 +37,7 @@ const choice = (name: string, label: string, group: string, order: number, defau
 const parameters: readonly Cinema2ParameterManifest[] = [
   CINEMA2_QUALITY_MODE_PARAMETER,
   toggle('auto-performance', 'Auto Performance', 'master-controls', 'Playback', 1, false, 'Let shared musical mood direct bounded motion and pattern changes.'),
-  toggle('bpm-sync', 'BPM Sync', 'master-controls', 'Playback', 2, true, 'Follow shared musical timing when Audio Dock BPM Sync is enabled. Off uses a free 90 BPM reference rate.'),
+  toggle('bpm-sync', 'BPM Sync', 'master-controls', 'Playback', 2, true, 'Follow shared musical timing. Off uses a free 90 BPM reference rate.'),
   slider('intensity', 'Master Intensity', 'master-controls', 'Playback', 3, 1, 0, 2, 'Brightness of the text sculpture.'),
   { ...slider('reactivity', 'Music Reactivity', 'master-controls', 'Playback', 4, .75, 0, 1, 'Strength of audio response and automatic direction. Zero removes musical contributions.'), modulatable: false, choreographable: false },
   choice('pattern', 'Pattern', 'Pattern', 1, 'globe', WORD_SALAD_PATTERNS, 'Choose the construction and motion of the text sculpture.'),

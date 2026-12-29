@@ -23,7 +23,6 @@ export function DataBleedControls() {
     <div className="rv-ctrl-action-row"><button type="button" className="rv-ctrl-toggle rv-canvas-recipe-reset" onClick={clearDataBleedHistory}>Clear History</button></div>
     <SliderRow label="Source Reconstruction" value={settings.sourceMix} onChange={sourceMix => set({ sourceMix })} min={0} max={1} step={0.01} />
     <SliderRow label="Audio Reactivity" value={settings.audioReactivity} onChange={audioReactivity => set({ audioReactivity })} min={0} max={1} step={0.01} />
-    <ToggleRow label="BPM Sync" value={settings.bpmSync} onChange={bpmSync => set({ bpmSync })} />
     <ToggleRow label="Auto Performance" value={settings.autoPerformance} onChange={autoPerformance => set({ autoPerformance })} />
     <NumberInputRow label="Deterministic Seed" value={settings.deterministicSeed} onChange={deterministicSeed => set({ deterministicSeed })} min={0} max={0x7fffffff} step={1} />
     <SelectRow label="Quality" value={settings.quality} options={['auto', 'low', 'balanced', 'high'].map(value => ({ value, label: value === 'auto' ? 'Auto' : value[0].toUpperCase() + value.slice(1) }))} onChange={quality => set({ quality: quality as CanvasDataBleedSettings['quality'] })} />

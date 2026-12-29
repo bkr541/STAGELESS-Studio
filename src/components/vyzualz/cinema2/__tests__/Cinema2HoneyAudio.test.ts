@@ -58,7 +58,7 @@ describe('HONEY canonical audio choreography',()=>{
     }
   })
   it('keeps pattern switching independent of cue dispatch and both sync switches',()=>{
-    const h=fixture();h.set('pattern-change',true);h.set('trigger','kick');h.set('bpm-sync',false);h.sync(false);h.tick();const saved=h.state.serialize()
+    const h=fixture();h.set('pattern-change',true);h.set('trigger','kick');h.set('bpm-sync',false);h.tick();const saved=h.state.serialize()
     const s=h.getSource(),r=h.tick({rhythm:{...s.rhythm,kickHit:true,kickStrength:1}})
     expect(r.inspection).toMatchObject({activePattern:'shockwave',locked:false,transitioning:true});expect(r.inspection.audio.consumed).toBe(1);expect(h.state.serialize()).toBe(saved)
     expect(h.tick({},true).inspection.audio.consumed).toBe(1)

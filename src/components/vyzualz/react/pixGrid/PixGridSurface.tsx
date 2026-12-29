@@ -15,6 +15,7 @@ import {
 import { PixGridGpuRenderer } from '../renderers/pixGrid/PixGridGpuRenderer'
 import { resolvePixGridFallbackResolution } from '../renderers/pixGrid/PixGridRenderMath'
 import { createPixGridRendererLifecycle } from '../renderers/pixGrid/PixGridRendererLifecycle'
+import { resolvePixGridTempoSource } from './PixGridFixedTempo'
 import type { PixGridAudioFrame, PixGridDiscreteAudioSource, PixGridQualityTier, PixGridRendererDiagnostics, PixGridState } from './PixGridTypes'
 import { pixGridPreparedAssetCache, preparePixGridMediaAsset, type PixGridPreparedAsset } from './PixGridAssetPreparation'
 import { inspectPixGridMediaCapability, resolvePixGridMediaRevision } from './PixGridMediaCapabilities'
@@ -876,16 +877,18 @@ export function PixGridSurface(props: PixGridSurfaceProps) {
         && intelligenceFrame.frameId > 0
       const deltaTimeSec = reactivityActive ? Math.max(0, Math.min(0.25, audioTime - lastAudioTime)) : 0
       const priorPerformanceContext = previousPerformanceContext
+      const bpmSync = current.pixGridState.bpmSync
+      const tempo = resolvePixGridTempoSource(bpmSync, intelligenceFrame, current.trackAnalysis ?? null)
       const context = buildSharedPerformanceContext({
         audioTimeSec: audioTime,
-        frame: intelligenceFrame,
-        analysis: current.trackAnalysis ?? null,
+        frame: tempo.frame,
+        analysis: tempo.analysis,
         resolvedSections: current.trackSections ?? intelligenceFrame.resolvedSections ?? null,
         durationSec: current.durationSec,
         trackIdentity: current.trackIdentity ?? intelligenceFrame.trackId ?? intelligenceFrame.sourceId,
         seekIdentity: `pix-grid-seek:${seekIdentityRevision}`,
         loopIdentity: `pix-grid-loop:${loopIdentityRevision}`,
-        timingDiscontinuityIdentity: `pix-grid-timing:${timingDiscontinuityRevision}`,
+        timingDiscontinuityIdentity: `pix-grid-timing:${timingDiscontinuityRevision}:${bpmSync}`,
         previous: priorPerformanceContext,
       })
       previousPerformanceContext = context

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { AppIcon, type AppIconKind } from '../../../shared/icons/AppIcon'
 import { useReactStore } from '../../../../stores/reactStore'
+import { getBpmSyncAutoEnable } from '../../../../lib/bpmSyncDefault'
 import { Collapsible, PaletteColorRow, SelectRow, SliderRow, TextInputRow, ToggleRow, type SelectOption } from '../ReactControlRows'
 import { ReactAudioPanel } from '../ReactAudioPanel'
 import { IconChipButton } from '../controls/IconChipButton'
@@ -303,7 +304,7 @@ export function XyScopePresetsPanel() {
               description={preset.description}
               palette={[{ color: String(beamColor) }]}
               isActive={preset.id === activePresetId}
-              isModified={preset.id === activePresetId && Object.entries(preset.parameters).some(([id, value]) => parameters[id] !== value)}
+              isModified={preset.id === activePresetId && Object.entries(preset.parameters).some(([id, value]) => (id !== 'bpmSync' || getBpmSyncAutoEnable()) && parameters[id] !== value)}
               activateLabel={`Load ${search.recordsById.get(preset.id)?.name ?? preset.name}`}
               onActivate={() => setXyScopeSettings(applyXyScopePreset(useReactStore.getState().xyScopeSettings, preset.id))}
               dataAttributes={{ 'data-xyscope-preset-id': preset.id }}
@@ -325,7 +326,7 @@ export function XyScopeDesignPanel() {
   const isOscillator = settings.sourceMode === 'oscillator'
   const defaults = getXyScopeDefaultParameters()
   const preset = getXyScopePreset(settings.presetId)
-  const baseline = { ...defaults, ...(preset?.parameters ?? {}) }
+  const baseline: typeof defaults = { ...defaults, ...(preset?.parameters ?? {}), ...(getBpmSyncAutoEnable() ? {} : { bpmSync: false }) }
   const isModified = XY_SCOPE_PARAMETERS.some(definition => values[definition.id] !== baseline[definition.id])
 
   const setValue = (id: string, value: XyScopeParameterValue) => {

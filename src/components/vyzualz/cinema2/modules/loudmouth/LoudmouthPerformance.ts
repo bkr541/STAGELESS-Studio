@@ -54,7 +54,7 @@ export class LoudmouthPerformance {
     const n = (key: string, fallback: number, min = 0, max = 1) => { const v = parameters.get(key); return typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : fallback }
     const str = (key: string, fallback: string) => { const v = parameters.get(key); return typeof v === 'string' ? v : fallback }
     const rgba = (key: keyof typeof OVERDRIVE_COLORS): Cinema2Color => { const v = parameters.get(key); return Array.isArray(v) && v.length === 4 && v.every(c => typeof c === 'number' && Number.isFinite(c)) ? [v[0], v[1], v[2], v[3]] : OVERDRIVE_COLORS[key] }
-    const beat = this.clock.update(frame, parameters.get('bpmSync') !== false && frame.transport?.bpmSync !== false).beats
+    const beat = this.clock.update(frame, parameters.get('bpmSync') !== false).beats
     const active = frame.transport?.playing === true && frame.transport.animationActive && !frame.transport.paused
     const paused = frame.transport?.paused === true && !reset
     const auto = parameters.get('autoPerformance') === true && frame.transport?.sourcePresent === true

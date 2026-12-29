@@ -72,7 +72,6 @@ export function InfiniFormControls(){
    <ToggleRow label="Auto Performance" value={s.autoPerformance} onChange={autoPerformance=>set({autoPerformance,...(autoPerformance?{patternChange:false}:{})})}/>
    <ToggleRow label="Pattern Change" value={s.patternChange} onChange={patternChange=>set({patternChange,...(patternChange?{autoPerformance:false}:{})})}/>
    {s.patternChange&&<SelectRow label="Trigger" value={s.trigger} options={options(INFINIFORM_TRIGGERS)} onChange={v=>set({trigger:v as CanvasInfiniFormSettings['trigger']})}/>}
-   <ToggleRow label="Sync BPM" value={s.bpmSync} onChange={bpmSync=>set({bpmSync})}/>
    <SelectRow label="Transition" value={s.transition} options={options(INFINIFORM_TRANSITIONS,TRANSITION_LABELS)} onChange={v=>set({transition:v as CanvasInfiniFormSettings['transition']})}/>
    <ToggleRow label="Reduced Flash" description="Softens flashes and swaps luminance-flipping transitions for Perspective Slam." value={s.reducedFlash} onChange={reducedFlash=>set({reducedFlash})}/>
   </Collapsible>

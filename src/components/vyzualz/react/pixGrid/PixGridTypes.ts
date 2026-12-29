@@ -582,6 +582,8 @@ export interface PixGridState {
   glowAmount: number
   diffusion: number
   rgbSubpixelMode: boolean
+  /** Master Controls BPM Sync. Off, the beat runs at a fixed tempo instead of following the track. */
+  bpmSync: boolean
   stoppedBehavior: PixGridStoppedBehavior
   selectedPresetId: string | null
   selectedSceneId: string | null

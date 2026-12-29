@@ -61,8 +61,6 @@ const fixture = vi.hoisted(() => ({
   visualState: {
     presets: [{ id: 'preset-a', name: 'Preset A', color: '#ffffff' }],
     activePresetId: 'preset-a',
-    bpmSync: false,
-    toggleBpmSync: vi.fn(),
     setPlaying: vi.fn(),
     cuePoint: 0,
     setCuePoint: vi.fn(),
@@ -253,8 +251,6 @@ beforeEach(() => {
   fixture.nativeRekordbox.lookup.mockReset()
   fixture.nativeRekordbox.lookup.mockResolvedValue(null)
   fixture.nativeRekordbox.scan.mockReset()
-  fixture.visualState.bpmSync = false
-  fixture.visualState.toggleBpmSync.mockClear()
 })
 
 afterEach(() => {
@@ -586,13 +582,11 @@ describe('Show Manager Audio Dock source lock integration', () => {
     expect(await drawerText('react')).toMatch(/Rekordbox metadata applied|No Rekordbox match/)
   })
 
-  it('routes the real Audio Dock SYNC button through the canonical toggle action', async () => {
+  it('has no BPM Sync button in the Audio Dock', async () => {
     await renderView('react')
 
-    const sync = container?.querySelector<HTMLButtonElement>('.vz-dock-sync-master-btn')
-    expect(sync?.getAttribute('aria-label')).toBe('BPM Sync: OFF')
-    await act(async () => sync?.click())
-    expect(fixture.visualState.toggleBpmSync).toHaveBeenCalledTimes(1)
+    expect(container?.querySelector('.vz-dock-right-btns')).not.toBeNull()
+    expect(container?.querySelector('[aria-label^="BPM Sync"]')).toBeNull()
   })
 
   it('reserves the loaded BPM scrub-bar space when no track is loaded', async () => {

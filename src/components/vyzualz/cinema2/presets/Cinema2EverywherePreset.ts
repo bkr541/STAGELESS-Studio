@@ -47,7 +47,7 @@ const swatch = (name: keyof typeof EVERYWHERE_COLORS,label: string,order: number
 const parameters: readonly Cinema2ParameterManifest[] = [
   CINEMA2_QUALITY_MODE_PARAMETER,
   slider('motion','Motion Amount','master-controls','Playback',1,.72,0,1,'Controls screen timing, wall movement and musical accents.'),
-  {...base('bpm-sync','BPM Sync','master-controls','Playback',2,'Locks the screen program to the shared track tempo when Audio Dock sync is on.'),type:'boolean',defaultValue:true},
+  {...base('bpm-sync','BPM Sync','master-controls','Playback',2,'Locks the screen program to the shared track tempo.'),type:'boolean',defaultValue:true},
   {...base('auto-performance','Auto Performance','master-controls','Playback',3,'Lets the music drive the wall and follows System Settings on preset load.'),type:'boolean',defaultValue:false},
   slider('coverage','Screen Coverage','design','Cabinets',2,.96,.18,1,'Adjusts how many surrounding screens stay fully lit.'),
   slider('angle','Cabinet Angle','design','Cabinets',3,.84,0,1.25,'Varies the authored inward-facing cabinet angles without flattening the installation.'),

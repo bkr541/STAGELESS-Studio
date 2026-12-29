@@ -54,7 +54,7 @@ Dust released from the letters, and the dissolving edge, use **Letter Color** ex
 
 Audio Intelligence owns facts, the Music Synchronizer supplies transport/beat position, the shared Creative Designer director/conductor/choreography resolves temporary targets, and the native module consumes those resolved values. No local audio, mood, beat or section detector.
 
-BPM Sync follows both the scene toggle and host permission. The existing BeatClock drives dust cycles; the shared camera owns its orbit clock. Sync off runs at the authored 120 BPM reference without disabling reactive envelopes. Pause holds; seek/loop/track/context changes reset transient storm and shared pattern state. Re-entry releases generated geometry/materials and returns through the normal typography prewarm lifecycle.
+BPM Sync follows the scene toggle. The existing BeatClock drives dust cycles; the shared camera owns its orbit clock. Sync off runs at the authored 120 BPM reference without disabling reactive envelopes. Pause holds; seek/loop/track/context changes reset transient storm and shared pattern state. Re-entry releases generated geometry/materials and returns through the normal typography prewarm lifecycle.
 
 The catalog's standard Auto Coverage also modulates curl (activity +18%, calm −10%), density (activity +12%, peak +12%, calm −8%), grain size and finish (activity −12%, shock −20%). Zero-minimum drives multiply so authored off states stay off; generated drives remain strength-scaled and range-clamped. Tracking, line spacing and Text Scale are explicitly exempt because live modulation would rebuild the glyphs every frame. The camera gate and palette are never automated.
 

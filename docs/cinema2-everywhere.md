@@ -27,7 +27,7 @@ Geometry acceptance checks use actual merged cabinet bounds, the convex glass ex
 
 The canonical Pattern Change toggle starts off. Trigger offers the shared eleven choices and is visible when the saved toggle is on. Manual selection takes effect immediately, leaves Pattern Change at its saved setting and ignores the event already present on the edit frame. Auto Performance uses the shared Mood Conductor's effective choices while the music has a beat grid. Music never edits the manually assigned media, named pool contents, manual Pattern, colors or saved toggle. Build and drop envelopes modulate the current pattern.
 
-BPM Sync uses the shared beat clock when host and preset sync are enabled. With sync off, picture programs use the clock's 120 BPM reference rate. Pattern triggers retain their musical identities. Idle has a stable readable image. Playing music brings progressive exposure motion. Pause holds motion and audio accents. Track changes, seeks, context restoration and re-entry reset transient state using shared transport sources.
+BPM Sync uses the shared beat clock when preset sync is enabled. With sync off, picture programs use the clock's 120 BPM reference rate. Pattern triggers retain their musical identities. Idle has a stable readable image. Playing music brings progressive exposure motion. Pause holds motion and audio accents. Track changes, seeks, context restoration and re-entry reset transient state using shared transport sources.
 
 ## Default eye choreography
 

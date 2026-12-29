@@ -28,7 +28,7 @@ function frame(timeSec: number, options: { paused?: boolean; stopped?: boolean; 
   return {
     frameId: published.frameId, timestampMs: timeSec * 1000, deltaTimeSec: options.paused ? 0 : 1 / 60, elapsedTimeSec: timeSec,
     viewport: { width: 1280, height: 720, dpr: 1 }, contextGeneration: 1,
-    transport: { sourcePresent: true, playing: !options.paused && !options.stopped, paused: !!options.paused, animationActive: !options.paused && !options.stopped, analysisActive: true, trackId: artifact.trackId, timeSec, bpm: 120, bpmSync: options.sync !== false },
+    transport: { sourcePresent: true, playing: !options.paused && !options.stopped, paused: !!options.paused, animationActive: !options.paused && !options.stopped, analysisActive: true, trackId: artifact.trackId, timeSec, bpm: 120 },
     audio: bridge.capture(published.frameId), director: null, mood: null,
   }
 }

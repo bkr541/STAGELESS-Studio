@@ -39,7 +39,6 @@ interface Rect { left: number; top: number; width: number; height: number }
  */
 export function MobileApp() {
   const engine = useSharedAudio()
-  const bpmSync = useVisualStore(state => state.bpmSync)
   const { cinema2Workspace, storeCinema2WorkspacePresetState, activeReactEngineId, selectReactEngine } = useReactStore(useShallow(state => ({
     cinema2Workspace: state.cinema2Workspace,
     storeCinema2WorkspacePresetState: state.storeCinema2WorkspacePresetState,
@@ -138,7 +137,6 @@ export function MobileApp() {
         analyser={engine.analyserMaster}
         audioIntelligenceTrackId={engine.currentTrackId}
         activeAudioTrackId={engine.currentAudioTrackId ?? engine.currentTrackId}
-        bpmSync={engine.source !== 'microphone' && bpmSync}
         bpm={engine.currentEffectiveBpm}
         getAudioTime={engine.getCurrentTime}
         onRuntimeReady={setRuntime}

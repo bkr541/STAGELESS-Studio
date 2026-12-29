@@ -16,9 +16,9 @@ function fixture(){
   const engine=new Cinema2HoneyOrchestration(visible)
   const values:Record<string,Cinema2JsonValue>={...HONEY_MOTION_DEFAULTS,pattern:'cascade',patternChange:false,trigger:'bar4',bpmSync:true,autoPerformance:false}
   let time=0,patternRevision=0
-  function tick(dt=1/60,overrides:Partial<Cinema2ModuleFrameReadContext>={},bpm=150,global=true){
+  function tick(dt=1/60,overrides:Partial<Cinema2ModuleFrameReadContext>={},bpm=150){
     time+=dt
-    const frame:Cinema2ModuleFrameReadContext={frameId:Math.round(time*120),timestampMs:time*1000,elapsedTimeSec:time,deltaTimeSec:dt,viewport:{width:960,height:540,dpr:1},contextGeneration:1,audio:null,director:null,transport:{sourcePresent:true,playing:true,animationActive:true,analysisActive:true,paused:false,trackId:'track',timeSec:time,bpm,bpmSync:global},...overrides}
+    const frame:Cinema2ModuleFrameReadContext={frameId:Math.round(time*120),timestampMs:time*1000,elapsedTimeSec:time,deltaTimeSec:dt,viewport:{width:960,height:540,dpr:1},contextGeneration:1,audio:null,director:null,transport:{sourcePresent:true,playing:true,animationActive:true,analysisActive:true,paused:false,trackId:'track',timeSec:time,bpm },...overrides}
     engine.update({frame,parameters:{get:key=>values[key],getAuthored:key=>values[key],getEditRevision:key=>key==='pattern'?patternRevision:0,resolve:()=>null},targets:{} as Cinema2ModuleUpdateContext['targets']})
     return frame
   }
@@ -60,12 +60,11 @@ describe('HONEY motion and patterns',()=>{
     const results=[30,60,120].map(rate=>{const state=createHoneyCellState(cell);for(let i=0;i<rate;i++)advanceHoneyCell(state,target,1/rate,maxima);return state.current.elevation})
     expect(Math.max(...results)-Math.min(...results)).toBeLessThan(1e-8)
   })
-  it('holds on pause and zero motion, resets on seek, and composes both BPM permissions',()=>{
+  it('holds on pause and zero motion, resets on seek, and follows its own BPM Sync toggle',()=>{
     const f=fixture();for(let i=0;i<60;i++)f.tick();const before=f.engine.cells.map(c=>c.pose),phase=f.engine.inspect().phase
     const paused=f.tick(0).transport!;f.tick(1/60,{transport:{...paused,paused:true,playing:false,animationActive:false}})
     expect(f.engine.inspect().phase).toBe(phase);expect(f.engine.cells.map(c=>c.pose)).toEqual(before)
     f.values.motion=0;f.tick();expect(f.engine.cells.map(c=>c.pose)).toEqual(before)
-    f.tick(1/60,{},150,false);expect(f.engine.inspect().locked).toBe(false)
     f.values.bpmSync=false;f.tick();expect(f.engine.inspect().locked).toBe(false)
     f.values.bpmSync=true;const current=f.tick();expect(f.engine.inspect().locked).toBe(true)
     f.tick(1/60,{transport:{...current.transport!,timeSec:0}});expect(f.engine.inspect().phase).toBe(0)
@@ -95,13 +94,12 @@ describe('HONEY motion and patterns',()=>{
     expect(f.engine.inspect().activePattern).toBe('shockwave')
     expect(f.values.patternChange).toBe(true);expect(f.values.pattern).toBe('cascade')
   })
-  it('uses both sync permissions at 90, 128, 140 and 150 BPM without changing the authored rate',()=>{
+  it('locks to 90, 128, 140 and 150 BPM with BPM Sync on, without changing the authored rate',()=>{
     for(const bpm of [90,128,140,150]){
-      const locked=fixture(),hostOff=fixture(),presetOff=fixture();presetOff.values.bpmSync=false
-      for(let i=0;i<=60;i++){locked.tick(1/60,{},bpm);hostOff.tick(1/60,{},bpm,false);presetOff.tick(1/60,{},bpm)}
+      const locked=fixture(),presetOff=fixture();presetOff.values.bpmSync=false
+      for(let i=0;i<=60;i++){locked.tick(1/60,{},bpm);presetOff.tick(1/60,{},bpm)}
       expect(locked.engine.inspect().locked).toBe(true)
       expect(locked.engine.inspect().phase).toBeCloseTo(bpm/60,6)
-      expect(hostOff.engine.inspect().phase).toBeCloseTo(2,6)
       expect(presetOff.engine.inspect().phase).toBeCloseTo(2,6)
       expect(locked.values.rate).toBe(HONEY_MOTION_DEFAULTS.rate)
     }

@@ -42,7 +42,7 @@ function harness() {
     else if (!options.repeat) { source = blockshiftAudioFixture(profile, time, source.frameId + 1, options.track); sequence++ }
     const audio = bridge.capture(++visualId)
     const frame: Cinema2ModuleFrameReadContext = { frameId: visualId, timestampMs: time * 1000, elapsedTimeSec: time, deltaTimeSec: 0.1, contextGeneration: 1, viewport: { width: 960, height: 540, dpr: 1 }, audio: options.noSource ? null : audio, director: director.capture(audio),
-      transport: { sourcePresent: !options.noSource, playing: !options.paused, paused: !!options.paused, animationActive: !options.paused, analysisActive: true, trackId: source.trackId!, timeSec: time, bpm: 120, bpmSync: false } }
+      transport: { sourcePresent: !options.noSource, playing: !options.paused, paused: !!options.paused, animationActive: !options.paused, analysisActive: true, trackId: source.trackId!, timeSec: time, bpm: 120 } }
     choreography.update(frame); instance.lifecycle.update({ frame, parameters: context.parameters, targets: context.targets })
     return instance.inspect()
   }

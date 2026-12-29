@@ -242,6 +242,7 @@ export interface CanvasPresetSettings {
   laserColorAmount: number
   laserBloom: number
   laserBpmSync: boolean
+  particleBpmSync: boolean
   laserize: number
   fractureIntensity: number
   fractureMode: CanvasFractureMode
@@ -432,6 +433,7 @@ export const DEFAULT_CANVAS_PRESET_SETTINGS: CanvasPresetSettings = {
   laserColorAmount: 0.72,
   laserBloom: 0.8,
   laserBpmSync: true,
+  particleBpmSync: false,
   laserize: 0,
   fractureIntensity: 0.34,
   fractureMode: 'mixed',

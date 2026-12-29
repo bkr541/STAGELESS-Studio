@@ -57,7 +57,7 @@ function TimingFixture() {
   resumeTiming = () => setPaused(false)
   return <Cinema2Stage key={generation} presetId={CINEMA2_BLOCKSHIFT_PRESET_ID}
     isPlaying={!paused} isPaused={paused} analysisActive activeAudioTrackId="blockshift-host-transport-fixture"
-    bpm={options.bpm} bpmSync={options.hostSync} getAudioTime={() => performance.now() / 1000}
+    bpm={options.bpm} getAudioTime={() => performance.now() / 1000}
     onRuntimeReady={runtime => {
       timingRuntime = runtime
       if (!runtime) return

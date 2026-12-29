@@ -242,7 +242,6 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
     storeCinema2WorkspacePresetState: s.storeCinema2WorkspacePresetState,
     })),
   )
-  const bpmSync = useVisualStore((s) => s.bpmSync)
   const activeShaderId = useShaderPanelStore((s) => s.activeShaderId)
   const activeBrandKit = useBrandKitStore((s) => s.activeKit)
 
@@ -702,7 +701,6 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
                 analyser={analyser}
                 audioIntelligenceTrackId={engine.currentTrackId}
                 activeAudioTrackId={engine.currentAudioTrackId ?? engine.currentTrackId}
-                bpmSync={engine.source !== 'microphone' && bpmSync}
                 bpm={engine.currentEffectiveBpm}
                 getAudioTime={engine.getCurrentTime}
                 onCanvasReady={setOutputCanvas}

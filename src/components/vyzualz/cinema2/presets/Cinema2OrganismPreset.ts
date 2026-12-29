@@ -138,7 +138,7 @@ const scalar=(name:string,label:string,description:string,value:number,min:numbe
 const parameters:readonly Cinema2ParameterManifest[]=[
   CINEMA2_QUALITY_MODE_PARAMETER,
   toggle('autoPerformance','Auto Performance','Let the shared Mood Conductor control the show.',false,'master-controls','Playback',1),
-  toggle('bpmSync','BPM Sync','Lock organism motion when the Audio Dock permits it; camera uses the shared tempo control.',true,'master-controls','Playback',2),
+  toggle('bpmSync','BPM Sync','Lock organism motion to the track tempo; camera uses the shared tempo control.',true,'master-controls','Playback',2),
   {...choice('motionSafety','Motion Safety','Limit or freeze spatial animation.','full',[{value:'full',label:'Full Motion'},{value:'reduced',label:'Reduced Motion'},{value:'lockoff',label:'Lock Off'}],'master-controls','Playback',3),exposure:'hidden' as const},
   choice('flashAccents','Flash Accents','Restrict direct transient illumination.','full',[{value:'off',label:'Off'},{value:'reduced',label:'Reduced'},{value:'full',label:'Full'}],'master-controls','Playback',4),
   scalar('reactivity','Music Reactivity','Shared audio envelopes and mood response.',1,0,1,.01,'master-controls','Playback',5),

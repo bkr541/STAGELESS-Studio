@@ -38,7 +38,7 @@ Audio Response, Auto Performance, bloom, and trails are intentionally not expose
 
 ## Timing and authority
 
-- Effective synchronization is preset BPM Sync AND the host preference when that preference is explicitly supplied. An omitted host preference leaves authority with the preset control.
+- Effective synchronization is preset BPM Sync alone. An omitted host preference leaves authority with the preset control.
 - Use the existing shared raw timing snapshot: confirmed grid first, then shared analyzed/transport BPM estimates. The small shared-source change is exporting the existing `resolveRawCinema2MainframeBeatClock` function; its behavior and Mainframe's existing consumers are unchanged.
 - The stateful Mainframe continuity resolver requires analyzed audio, so it is unsuitable as the sole source for native motion before analysis is available. Inertia accumulates visual phase from the shared snapshot and real transport delta, without creating beats or musical facts.
 - With Sync OFF or unavailable usable tempo, motion uses authored seconds independently of BPM. Initial durations are 8 beats/5 seconds for Reference Cycle, Countertwist, Torsion Wave, and Collapse / Release; 4 beats/3 seconds for Breathing Cage and Slice Shear, at Speed 1.

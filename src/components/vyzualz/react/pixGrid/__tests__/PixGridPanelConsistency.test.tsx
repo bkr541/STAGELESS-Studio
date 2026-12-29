@@ -50,7 +50,7 @@ describe('PixGrid panel consistency', () => {
     expect(panel.classList.contains('rv-ctrl-group')).toBe(true)
     expect(host.querySelector('[role="tablist"]')).toBeNull()
     const groups = [...host.querySelectorAll('.drc-group > .drc-header')].map(header => header.textContent ?? '')
-    expect(groups.map(label => label.toLowerCase())).toEqual(['editing context', 'grid presentation', 'scene', 'layer', 'tool settings'])
+    expect(groups.map(label => label.toLowerCase())).toEqual(['master controls', 'editing context', 'grid presentation', 'scene', 'layer', 'tool settings'])
     for (const label of ['Editing Context', 'Grid Presentation', 'Scene', 'Tool Settings']) expect(host.textContent).toContain(label)
     // Layer appears while a layer is selected (one is by default) and Selection only with a cell selection.
     expect(host.querySelector('.rv-ctrl-action-row')).not.toBeNull()

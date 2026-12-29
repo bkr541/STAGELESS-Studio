@@ -32,8 +32,7 @@ function ShortcutPanel() {
 
 function SystemSettingsPanel() {
   const {
-    quality, setQuality, bpmSync, toggleBpmSync, bpm,
-    resetEffects, resetModulationRoutes,
+    quality, setQuality, resetEffects, resetModulationRoutes,
   } = useVisualStore()
   const { storageAvailable, authRequired } = useMediaStore(useShallow(state => ({
     storageAvailable: state.storageAvailable,
@@ -52,21 +51,6 @@ function SystemSettingsPanel() {
               onClick={() => setQuality(q)}
             >{q}</button>
           ))}
-        </div>
-      </div>
-
-      <div>
-        <div className="az-popover-section-title">BPM Sync</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <IconMorphToggle
-            checked={bpmSync}
-            onCheckedChange={() => toggleBpmSync()}
-            className="vz-settings-seg-btn"
-            aria-label="BPM Sync"
-          />
-          <span style={{ fontSize: 11, color: 'rgba(245,248,250,0.45)', fontFamily: 'var(--az-font-data)' }}>
-            {bpmSync ? `Locked to ${bpm} BPM` : 'Free-running beat phase'}
-          </span>
         </div>
       </div>
 

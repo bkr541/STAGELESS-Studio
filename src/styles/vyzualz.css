@@ -2943,19 +2943,6 @@ input[type='range'].vz-slider::-webkit-slider-thumb {
   box-shadow: 0 0 8px rgba(74,199,219,0.2);
 }
 
-.vz-dock-sync-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--az-cyan);
-  animation: vz-sync-dot-pulse 0.5s ease-in-out infinite alternate;
-  flex-shrink: 0;
-}
-@keyframes vz-sync-dot-pulse {
-  from { opacity: 0.4; transform: scale(0.8); }
-  to   { opacity: 1;   transform: scale(1.1); }
-}
-
 /* ── Layout CSS vars propagated at root so the dock can match inspector widths */
 .az-root {
   --vz-sidebar-width: 72px;
@@ -3343,44 +3330,6 @@ input[type='range'].vz-slider::-webkit-slider-thumb {
   height: 100%;
 }
 
-/* SYNC / MASTER button */
-.vz-dock-sync-master-btn {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 0 11px;
-  height: 36px;
-  min-width: 52px;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.14);
-  border-radius: 4px;
-  color: rgba(255,255,255,0.55);
-  font-family: var(--az-font);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: all 0.12s;
-  position: relative;
-}
-.vz-dock-sync-master-btn:hover {
-  background: rgba(74,199,219,0.1);
-  border-color: rgba(74,199,219,0.3);
-  color: rgba(255,255,255,0.85);
-}
-.vz-dock-sync-master-btn--on {
-  background: rgba(74,199,219,0.14);
-  border-color: rgba(74,199,219,0.55);
-  color: var(--az-cyan);
-  box-shadow: 0 0 10px rgba(74,199,219,0.2);
-}
-.vz-dock-sync-master-label {
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  line-height: 1;
-}
-
 /* BPM block */
 .vz-dock-bpm-block {
   display: flex;
@@ -3619,8 +3568,7 @@ input[type='range'].vz-slider::-webkit-slider-thumb {
   cursor: default;
 }
 
-.vz-dock-right-btns > .vz-dock-cue-btn,
-.vz-dock-right-btns > .vz-dock-sync-master-btn {
+.vz-dock-right-btns > .vz-dock-cue-btn {
   width: 100%;
   height: 100%;
   min-width: 0;

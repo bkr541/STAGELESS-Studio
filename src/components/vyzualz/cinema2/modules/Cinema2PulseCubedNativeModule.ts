@@ -45,7 +45,7 @@ export function createCinema2PulseCubedNativeModuleDefinition():Readonly<Cinema2
    const automatic=read('autoPerformance')===true&&transport?.sourcePresent!==false&&v.reactivity!>0
    state.silence=playing?clamp(frame.mood?.silence??0)*v.reactivity!:transport?.paused?state.silence:0
    const dt=animating&&!discontinuity?(idle?idleDt:clamp(frame.deltaTimeSec,0,.1)):0
-   const sync=read('bpmSync')!==false&&transport?.bpmSync!==false&&!idle
+   const sync=read('bpmSync')!==false&&!idle
    const beatState=clock.update({...frame,elapsedTimeSec:0,deltaTimeSec:dt,...(transport?{transport:{...transport,animationActive:animating}}:{})},sync,120)
    const beat=beatState.beats,step=animating&&!discontinuity?clamp(beat-priorBeat,0,.8):0;priorBeat=beat
    transitionClock+=step

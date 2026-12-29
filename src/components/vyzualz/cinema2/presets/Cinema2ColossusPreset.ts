@@ -27,7 +27,7 @@ const views=Object.keys(COLOSSUS_VIEWS) as ColossusView[]
 const parameters:readonly Cinema2ParameterManifest[]=[
   CINEMA2_QUALITY_MODE_PARAMETER,
   toggle('auto-performance','Auto Performance','master-controls','Playback',1,false,'Use shared musical mood and pattern authority.'),
-  toggle('bpm-sync','BPM Sync','master-controls','Playback',2,true,'Synchronize to the shared clock when enabled by the Audio Dock.'),
+  toggle('bpm-sync','BPM Sync','master-controls','Playback',2,true,'Synchronize to the shared clock.'),
   slider('intensity','Master Intensity','master-controls','Playback',3,.75,0,1,'Scales routed energy and impact.'),
   slider('reactivity','Music Reactivity','master-controls','Playback',4,.75,0,1,'Strength of musical modulation.',true),
   {...choice('motion-safety','Motion Safety','master-controls','Playback',5,'full',[{value:'full',label:'Full Motion'},{value:'reduced',label:'Reduced Motion'},{value:'lockoff',label:'Lock Off'}],'Bounds or freezes crowd, light and camera motion.'),exposure:'hidden' as const},

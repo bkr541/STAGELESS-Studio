@@ -48,7 +48,7 @@ function frame(options: {
   return {
     frameId: Math.round(time * 1000), timestampMs: time * 1000, deltaTimeSec: options.delta ?? 1 / 60, elapsedTimeSec: time,
     viewport: { width: 1920, height: 1080, dpr: 1 }, contextGeneration: 1,
-    transport: { sourcePresent: true, playing: !options.paused, paused: options.paused ?? false, analysisActive: true, animationActive: !options.paused, trackId: 'track', timeSec: time, bpmSync: true, bpm: 120 },
+    transport: { sourcePresent: true, playing: !options.paused, paused: options.paused ?? false, analysisActive: true, animationActive: !options.paused, trackId: 'track', timeSec: time, bpm: 120 },
     director: null,
     audio: {
       version: 1, visualFrameId: 1, smoothingOwnership: 'upstream-music-intelligence',

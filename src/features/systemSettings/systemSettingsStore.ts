@@ -31,7 +31,7 @@ export function readLocalSystemSettings(): SystemSettings {
   return {
     autoPerformanceDefault: state.autoPerformanceDefault,
     arrangementChoreographyEnabled: state.arrangementChoreographyEnabled,
-    bpmSync: state.bpmSync,
+    autoEnableBpmSync: state.autoEnableBpmSync,
     transitionsEnabled: state.transitionsEnabled,
     transitionStyle: state.transitionStyle,
     textInputPauseEnabled: state.textInputPauseEnabled,

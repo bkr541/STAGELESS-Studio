@@ -49,6 +49,8 @@ const CINEMA2_WAR_OF_WORLDS_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePres
     { id: 'lighting', requirement: 'required', purpose: 'Preserve imported unlit surfaces and provide ambient fill for lit materials.' },
   ],
   parameters: [
+    // A still scene: the toggle is drawn greyed out so every scene's Master Controls reads the same.
+    { ...base, id: parameter('bpm-sync'), label: 'BPM Sync', type: 'boolean', defaultValue: false, designParentGroup: 'master-controls', order: 0, metadata: { nothingToSync: true } },
     number('exposure', 'Exposure', 'master-controls', 1, .1, 3, 0),
     { ...number('distance', 'Camera Distance', 'design', 2.8, .8, 3.5, 10), group: 'Camera' },
     { ...number('heading', 'Camera Heading', 'design', 25, -180, 180, 11), group: 'Camera' },

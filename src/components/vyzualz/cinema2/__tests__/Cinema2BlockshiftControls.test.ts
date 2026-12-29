@@ -20,7 +20,7 @@ function compile() {
 const frame = (index: number, bpm = 120): Cinema2ModuleFrameReadContext => ({
   frameId: index + 1, timestampMs: index * 100, deltaTimeSec: 0.1, elapsedTimeSec: index * 0.1, contextGeneration: 1,
   viewport: { width: 960, height: 540, dpr: 1 }, audio: null, director: null,
-  transport: { sourcePresent: true, playing: true, analysisActive: false, paused: false, animationActive: true, trackId: 'clock-fixture', timeSec: index * 0.1, bpmSync: false, bpm },
+  transport: { sourcePresent: true, playing: true, analysisActive: false, paused: false, animationActive: true, trackId: 'clock-fixture', timeSec: index * 0.1, bpm },
 })
 function fixture() {
   const values: Record<string, Cinema2JsonValue> = { ...manifest.modules![0]!.parameters }

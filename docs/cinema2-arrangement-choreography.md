@@ -18,7 +18,7 @@ For presets without explicit native bindings, the adapter derives a reusable sco
 - The shared score compiler sequences actual detected attacks using recurring sound/motif identities. Concurrent lanes and family returns keep their independent sequencing, and secondary development follows arrangement chapters.
 - Qualified impacts use the existing score envelopes. Rests reduce compatible reactive targets while atmosphere stays readable. Multiplicative contributions preserve controls set to zero and compose through the existing final clamps.
 - Pattern progression selects only the preset's existing Pattern options and retains the score compiler's four-bar minimum hold. No new patterns, geometry, colors, or media are invented. A manual target or Pattern edit suppresses its arrangement contribution through the current arrangement chapter.
-- Per-preset and host BPM Sync switches gate scheduled subdivisions. Actual detected attacks remain available with BPM Sync off.
+- The preset BPM Sync switch gates scheduled subdivisions. Actual detected attacks remain available with BPM Sync off.
 - The existing authored camera holds during a visual rest. Generic presets retain their normal camera motion and smoothing outside rests; camera limits and manual motion permissions remain authoritative.
 
 The generic roles interpret each preset's existing controls. They do not give a preset independently addressable LED sectors when its renderer exposes only global controls. Native target authoring can provide finer spatial sequencing, as LIMIT BREAK already does.

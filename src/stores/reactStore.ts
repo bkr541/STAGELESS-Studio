@@ -199,6 +199,8 @@ import {
 } from '../components/vyzualz/react/canvasPerformance/CanvasAuthoringState'
 import { normalizeCanvasCutbankSettings } from '../components/vyzualz/react/renderers/cutbank/CutbankSettings'
 import { getAutoPerformanceUserDefault, subscribeAutoPerformanceUserDefault } from '../lib/autoPerformanceDefault'
+import { getBpmSyncAutoEnable, subscribeBpmSyncAutoEnable } from '../lib/bpmSyncDefault'
+import { applyBpmSyncDefaultToReactState, withCanvasBpmSyncOff } from './bpmSyncDefaultReact'
 import { applyAutoPerformanceDefaultToReactState } from './autoPerformanceDefaultReact'
 import { normalizeCanvasVhsSettings } from '../components/vyzualz/react/renderers/vhs/VhsSettings'
 import { normalizeCanvasInfiniFormSettings } from '../components/vyzualz/react/renderers/infiniform/InfiniFormSettings'
@@ -2732,6 +2734,7 @@ export function normalizeCanvasPresetSettings(value: unknown): CanvasPresetSetti
     particleSize: clampCanvasNumber(source.particleSize, DEFAULT_CANVAS_PRESET_SETTINGS.particleSize, 0.35, 8),
     particleColorMode: normalizeCanvasPresetColorMode(source.particleColorMode),
     particleQuality: normalizeCanvasParticleQuality(source.particleQuality),
+    particleBpmSync: source.particleBpmSync === true,
     laserImageEffect: normalizeCanvasLaserImageEffect(source.laserImageEffect),
     laserColorEffect: normalizeCanvasLaserColorEffect(source.laserColorEffect),
     laserSpeed: clampCanvasNumber(source.laserSpeed, DEFAULT_CANVAS_PRESET_SETTINGS.laserSpeed, 0, 4),
@@ -3883,6 +3886,12 @@ export const reactPersistStorage = scopeStorageToAccount(createSplitPersistStora
   projectKeys: REACT_PROJECT_STATE_KEYS,
   onStatusChange: handleReactPersistenceStatus,
 })) as ReturnType<typeof createSplitPersistStorage<Record<string, unknown>>>
+
+/** A CANVAS scene's recipe as it starts for this user: BPM Sync stays off when "Auto-enable BPM Sync" is off. */
+function sceneStartSettings(recipe: Parameters<typeof normalizeCanvasPresetSettings>[0]) {
+  const settings = normalizeCanvasPresetSettings(recipe)
+  return getBpmSyncAutoEnable() ? settings : withCanvasBpmSyncOff(settings)
+}
 
 export const useReactStore = create<ReactStoreState>()(
   persist(
@@ -5530,7 +5539,7 @@ export const useReactStore = create<ReactStoreState>()(
         const preset = CANVAS_PRESET_BY_ID[id] ?? CANVAS_PRESET_BY_ID[DEFAULT_CANVAS_PRESET_ID]
         return {
           selectedCanvasPresetId: preset.id,
-          canvasPresetSettings: normalizeCanvasPresetSettings(preset.settings),
+          canvasPresetSettings: sceneStartSettings(preset.settings),
           canvasPresetOverride: {
             source: 'manual' as const,
             presetId: preset.id,
@@ -5561,7 +5570,7 @@ export const useReactStore = create<ReactStoreState>()(
       resetCanvasPresetSettings: () => set((state) => {
         const preset = CANVAS_PRESET_BY_ID[state.selectedCanvasPresetId] ?? CANVAS_PRESET_BY_ID[DEFAULT_CANVAS_PRESET_ID]
         return {
-          canvasPresetSettings: normalizeCanvasPresetSettings(preset.settings),
+          canvasPresetSettings: sceneStartSettings(preset.settings),
           canvasPresetOverride: {
             source: 'manual' as const,
             presetId: preset.id,
@@ -7614,4 +7623,28 @@ useReactStore.subscribe((state, previous) => {
     || state.activeReactEngineId !== previous.activeReactEngineId
     || state.selectedCanvasPresetId !== previous.selectedCanvasPresetId
   if (selectionChanged) applyUserAutoPerformanceDefault()
+})
+
+// ── "Auto-enable BPM Sync" (Settings > System Settings) ──────────────────────
+// Off: no scene starts with BPM Sync on, whether it is loaded or chosen. Turning the setting back on puts every toggle back as authored.
+function applyUserBpmSyncDefault(enabled: boolean): void {
+  const state = useReactStore.getState()
+  const patch = applyBpmSyncDefaultToReactState(state, enabled, CANVAS_PRESET_BY_ID[state.selectedCanvasPresetId]?.settings)
+  // HEADLINER reads the setting when it resolves a preset, so it only needs telling that something changed.
+  useReactStore.setState({ ...patch, headlinerSettings: { ...state.headlinerSettings } } as Partial<ReactStoreState>)
+}
+function keepBpmSyncOffWhenNotAutoEnabled(): void {
+  if (!getBpmSyncAutoEnable()) applyUserBpmSyncDefault(false)
+}
+
+subscribeBpmSyncAutoEnable(applyUserBpmSyncDefault)
+useReactStore.persist.onFinishHydration(keepBpmSyncOffWhenNotAutoEnabled)
+if (useReactStore.persist.hasHydrated()) keepBpmSyncOffWhenNotAutoEnabled()
+useReactStore.subscribe((state, previous) => {
+  const sceneChanged = state.activeReactPresetId !== previous.activeReactPresetId
+    || state.activeReactEngineId !== previous.activeReactEngineId
+    || state.selectedCanvasPresetId !== previous.selectedCanvasPresetId
+    || state.xyScopeSettings.presetId !== previous.xyScopeSettings.presetId
+    || state.pixGridState.selectedPresetId !== previous.pixGridState.selectedPresetId
+  if (sceneChanged) keepBpmSyncOffWhenNotAutoEnabled()
 })

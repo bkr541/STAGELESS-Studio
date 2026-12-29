@@ -65,7 +65,7 @@ export class WordSaladPerformance {
     if (reset) this.reset()
     const timingFrame = { ...frame, deltaTimeSec: active || idle ? dt : 0,
       ...(frame.transport ? { transport: { ...frame.transport, animationActive: active || idle } } : {}) }
-    const beat = this.clock.update(timingFrame, parameters.get('bpm-sync') !== false && frame.transport?.bpmSync !== false, 90).beats
+    const beat = this.clock.update(timingFrame, parameters.get('bpm-sync') !== false, 90).beats
     const authored = WORD_SALAD_PATTERNS.find(p => p.value === parameters.get('pattern'))?.value ?? 'globe'
     const revision = parameters.getEditRevision?.('pattern') ?? 0
     const edited = this.lastPattern !== null && (authored !== this.lastPattern || revision !== this.lastRevision)

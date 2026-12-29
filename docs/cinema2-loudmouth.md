@@ -29,7 +29,7 @@ Audio Intelligence supplies shared bass/mid/high, energy, vocals and rhythmic fa
 
 Pattern Change defaults OFF; all eleven canonical Trigger options are reused. Manual selection establishes the base, leaves Pattern Change enabled and suppresses the already-present event. Automatic build (Screen Fold) and drop (Open Wide) overrides are temporary, do not write persistent state and return to the progressing base. Manual edits suppress an already-active override until a fresh qualifying event. Auto Performance follows the shared effective Pattern Change/Trigger policy and silence gate. Arrangement enhancement uses the generic catalog adapter.
 
-BPM Sync uses the shared beat clock when both host and preset sync permit it; either switch OFF uses the clock's authored 120-BPM free timing. Unrelated audio response stays enabled. Pause freezes phase and signal envelopes. Seek/loop/source/track changes and re-entry reset temporal state. No local detector, independent musical clock, frame randomness or wall-clock motion.
+BPM Sync uses the shared beat clock when preset sync is on; off uses the clock's authored 120-BPM free timing. Unrelated audio response stays enabled. Pause freezes phase and signal envelopes. Seek/loop/source/track changes and re-entry reset temporal state. No local detector, independent musical clock, frame randomness or wall-clock motion.
 
 | Property | Manual output | Audio / Director / Auto contribution | Manual authority |
 |---|---|---|---|

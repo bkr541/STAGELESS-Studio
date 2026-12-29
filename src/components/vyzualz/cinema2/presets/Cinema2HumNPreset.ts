@@ -128,7 +128,7 @@ const CINEMA2_HUMN_COMPOSITION_OUTPUT_PARAMETERS = Object.freeze([
   Object.freeze({
     id: CINEMA2_HUMN_BPM_SYNC_ID,
     label: 'BPM Sync',
-    description: 'On: the figure moves on the track\'s beat grid. Body sway, the head nod on every beat, the turnover of filled triangles and the scrolling color gradients all lock to the detected tempo and follow the track when it changes. Off: they run free at a steady 120 BPM and only the detected kicks, snares and downbeats react. This switch is HUM:N\'s own; the Audio Dock Sync does not also gate it.',
+    description: 'On: the figure moves on the track\'s beat grid. Body sway, the head nod on every beat, the turnover of filled triangles and the scrolling color gradients all lock to the detected tempo and follow the track when it changes. Off: they run free at a steady 120 BPM and only the detected kicks, snares and downbeats react. This switch is HUM:N\'s own.',
     type: 'boolean' as const,
     defaultValue: true,
     section: 'Design',

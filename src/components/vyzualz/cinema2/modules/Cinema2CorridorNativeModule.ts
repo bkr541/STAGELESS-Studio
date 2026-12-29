@@ -101,7 +101,7 @@ export class Cinema2CorridorPerformance {
       if (paused) return held
       return playing ? read(key, 0, 0, 1) * motion : 0
     }
-    const beat = this.clock.update(frame, parameters.get('bpmSync') !== false && frame.transport?.bpmSync !== false).beats
+    const beat = this.clock.update(frame, parameters.get('bpmSync') !== false).beats
     const delta = this.lastBeat == null ? 0 : Math.max(0, Math.min(1, beat - this.lastBeat))
     const desired = (this.program?.patterns ?? (this.goonz ? GOONZ_CORRIDOR_PATTERNS : CORRIDOR_PATTERNS)).find(pattern => pattern.value === parameters.get('pattern'))?.value ?? this.program?.initialPattern ?? 'night-transit'
     const savedTrigger = CINEMA2_AFTERHOURS_TRIGGER_IDS.find(trigger => trigger === parameters.get('trigger')) ?? 'bar4'

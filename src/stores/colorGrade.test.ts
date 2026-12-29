@@ -47,7 +47,6 @@ function resetStore() {
     layerItems:            [],
     cueMarkers:            [],
     bpm:                   120,
-    bpmSync:               false,
     quality:               'High',
     effects:               { ...DEFAULT_EFFECTS },
     enabledFxArr:          [],

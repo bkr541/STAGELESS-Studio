@@ -26,7 +26,7 @@ describe('BACKROOMS',()=>{
   const spatial=new Cinema2SpatialRuntime(plan.scene,plan.targets.targets,resolver),camera=new Cinema2CameraRuntime(plan,parameters,resolver,spatial)
   const set=(key:string,value:number|boolean)=>expect(parameters.setPersistentValue(`backrooms-${key}` as Cinema2ParameterId,value).ok).toBe(true)
   let time=0,paused=false,sourcePresent=false,offset=0,trackId='backrooms-walk'
-  const tick=()=>{time+=.05;return camera.update({frameId:Math.round(time*20)+1,timestampMs:time*1000,deltaTimeSec:.05,elapsedTimeSec:time,viewport:{width:1280,height:720,dpr:1},contextGeneration:1,audio:null,director:null,transport:{sourcePresent,analysisActive:sourcePresent,playing:sourcePresent&&!paused,paused,animationActive:!paused,timeSec:time+offset,trackId,bpm:120,bpmSync:true}})}
+  const tick=()=>{time+=.05;return camera.update({frameId:Math.round(time*20)+1,timestampMs:time*1000,deltaTimeSec:.05,elapsedTimeSec:time,viewport:{width:1280,height:720,dpr:1},contextGeneration:1,audio:null,director:null,transport:{sourcePresent,analysisActive:sourcePresent,playing:sourcePresent&&!paused,paused,animationActive:!paused,timeSec:time+offset,trackId,bpm:120 }})}
   set('camera-amount',1);set('walk-speed',1.6);set('head-bob',1)
   let last=tick(),travel=0,minX=100,maxX=-100,minZ=100,maxZ=-100,maxTurn=0
   const headings=new Set(),visited:number[][]=[]

@@ -47,7 +47,7 @@ return Object.freeze<Cinema2ModuleTypeDefinition>({
           const reset=nextIdentity!==identity||!!(audio?.discontinuity.occurred&&audio.discontinuity.reason!=='activation')||(previousTime!=null&&(time<previousTime-.035||(playing&&time-previousTime>Math.max(1,frame.deltaTimeSec*6))))
           if(reset){clock.reset();selection.reset();patternControls.reset();travel=velocity=zone=0;chase=wave=showTime=lastBeat=0;lastPublication=null;lastDrop=null;seen.clear();previousTime=null;identity=nextIdentity}
           // Reset the independent clock to zero on a source discontinuity, then re-lock smoothly.
-          const beat=clock.update(reset?{...frame,elapsedTimeSec:0}:frame,enabled('bpmSync')&&transport?.bpmSync!==false).beats
+          const beat=clock.update(reset?{...frame,elapsedTimeSec:0}:frame,enabled('bpmSync')).beats
           const step=animating&&!reset?clamp(beat-lastBeat,0,1):0;lastBeat=beat
           const dt=animating&&!reset?clamp(frame.deltaTimeSec,0,.25):0;showTime+=dt
           const automatic=read('autoPerformance')===true&&transport?.sourcePresent!==false&&n('reactivity')>0
