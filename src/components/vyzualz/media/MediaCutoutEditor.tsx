@@ -18,7 +18,7 @@ import {
   type PixelRect,
 } from '../../../features/media/edit/cutout/cutoutPixels'
 import { MAX_IMAGE_EXPORT_EDGE } from '../../../features/media/edit/mediaEditImageExport'
-import { useMediaEditStore, type MediaEditBackgroundRemoval } from '../../../stores/mediaEditStore'
+import { useMediaEditStore, type MediaEditBackgroundRemoval, registerCutoutCommit } from '../../../stores/mediaEditStore'
 import { useMediaStore, type UploadedMedia } from '../../../stores/mediaStore'
 import { noticeName } from '../shared/noticeCause'
 import { MediaNoticeCard } from './MediaNoticeCard'
@@ -61,7 +61,8 @@ const isTyping = (target: EventTarget | null) => target instanceof HTMLElement &
  * Select & Remove on the Media Manager stage: Magic Wand (click a colour area) and Lasso (draw around an area) remove or
  * restore pixels of the image, Photoshop-style. It edits the image as it is before rotation, crop and colour edits (those
  * still apply on Save), starting from the Remove Background result when there is one. Restore always brings back the
- * original upload's pixels. Apply hands the transparent PNG to the edit session; nothing is saved until Save.
+ * original upload's pixels. Apply hands the transparent PNG to the edit session; nothing is saved until Save,
+ * and Save or Save As apply an open selection themselves.
  */
 export function MediaCutoutEditor({ media, backgroundRemoval }: { media: UploadedMedia; backgroundRemoval: MediaEditBackgroundRemoval | null }) {
   const tool = useMediaEditStore(state => state.cutoutTool)
@@ -190,17 +191,25 @@ export function MediaCutoutEditor({ media, backgroundRemoval }: { media: Uploade
 
   const cancel = useCallback(() => useMediaEditStore.getState().setCutoutMode(false), [])
 
-  const apply = useCallback(() => {
+  const applyingRef = useRef<Promise<boolean> | null>(null)
+  const apply = useCallback((): Promise<boolean> => {
+    if (applyingRef.current) return applyingRef.current
     const canvas = canvasRef.current, pixels = pixelsRef.current
-    if (applying) return
-    if (!canvas || !pixels || historyIndexRef.current === 0) { cancel(); return }
+    if (!canvas || !pixels || historyIndexRef.current === 0) { cancel(); return Promise.resolve(true) }
     setApplying(true)
-    canvas.toBlob(blob => {
+    const applied = new Promise<boolean>(resolve => canvas.toBlob(blob => {
+      applyingRef.current = null
       setApplying(false)
-      if (!blob) { setLoadError('The edited image could not be prepared.'); return }
+      if (!blob) { setLoadError('The edited image could not be prepared.'); resolve(false); return }
       useMediaEditStore.getState().applyCutout({ blob, width: pixels.width, height: pixels.height })
-    }, 'image/png')
-  }, [applying, cancel])
+      resolve(!useMediaEditStore.getState().cutoutMode)
+    }, 'image/png'))
+    applyingRef.current = applied
+    return applied
+  }, [cancel])
+
+  // Save and Save As apply the selection before writing it.
+  useEffect(() => registerCutoutCommit(apply), [apply])
 
   /** Image pixel under a client point (the canvas rect includes the zoom transform). */
   const imagePoint = (clientX: number, clientY: number): CutoutPoint | null => {
@@ -258,7 +267,8 @@ export function MediaCutoutEditor({ media, backgroundRemoval }: { media: Uploade
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Alt') setAltHeld(true)
-      if (isTyping(event.target)) return
+      // A dialog over the editor owns the keys: Escape there must not throw the selection away.
+      if (isTyping(event.target) || document.querySelector('[role="alertdialog"]')) return
       const mod = event.metaKey || event.ctrlKey
       const key = event.key.toLowerCase()
       if (mod && key === 'z') { event.preventDefault(); if (event.shiftKey) redo(); else undo(); return }
@@ -270,7 +280,7 @@ export function MediaCutoutEditor({ media, backgroundRemoval }: { media: Uploade
       else if (event.key === '+' || event.key === '=') zoom.zoomIn()
       else if (event.key === '-') zoom.zoomOut()
       else if (event.key === '0') zoom.fit()
-      else if (event.key === 'Enter') { event.preventDefault(); apply() }
+      else if (event.key === 'Enter') { event.preventDefault(); void apply() }
       else if (event.key === 'Escape') {
         if (lassoRef.current) { lassoRef.current = null; setLasso(null) } else cancel()
       }
@@ -332,7 +342,7 @@ export function MediaCutoutEditor({ media, backgroundRemoval }: { media: Uploade
         <IconChipButton icon={<AppIcon kind="undo" size={14} />} disabled={!canUndo || applying} onClick={undo} title="Undo (⌘Z)" aria-label="Undo" />
         <IconChipButton icon={<AppIcon kind="redo" size={14} />} disabled={!canRedo || applying} onClick={redo} title="Redo (⇧⌘Z)" aria-label="Redo" />
         <IconChipButton onClick={cancel} disabled={applying}>Cancel</IconChipButton>
-        <IconChipButton tone="primary" onClick={apply} disabled={applying || !!loadError || !size}>{applying ? 'Applying…' : 'Apply'}</IconChipButton>
+        <IconChipButton tone="primary" onClick={() => { void apply() }} disabled={applying || !!loadError || !size}>{applying ? 'Applying…' : 'Apply'}</IconChipButton>
       </div>
     </div>
   )

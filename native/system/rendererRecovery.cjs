@@ -106,7 +106,7 @@ function createRendererRecovery({ log, buildUrl, now = Date.now, setTimer = setT
     },
 
     /** Wire to `app.on('before-quit')`: nothing is recovered while the app is quitting. */
-    setQuitting() { state.quitting = true; clearTimers() },
+    setQuitting(quitting = true) { state.quitting = quitting; if (quitting) clearTimers() },
 
     dispose() { clearTimers(); state.webContents = null },
   }

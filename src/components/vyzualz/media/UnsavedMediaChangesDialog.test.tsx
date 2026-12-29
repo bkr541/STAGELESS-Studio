@@ -57,6 +57,15 @@ describe('UnsavedMediaChangesDialog', () => {
       .toEqual(['Cancel', 'Discard', 'Save'])
   })
 
+  it('asks about a selection that has not been applied, instead of carrying on and losing it', async () => {
+    useMediaEditStore.getState().beginSession('db-1')
+    useMediaEditStore.setState({ cutoutMode: true, cutoutDirty: true })
+    await renderDialog()
+    expect(onProceed).not.toHaveBeenCalled()
+    await click('Discard')
+    expect(onProceed).toHaveBeenCalled()
+  })
+
   it('renders nothing while closed', async () => {
     makeDirty()
     await renderDialog(false)

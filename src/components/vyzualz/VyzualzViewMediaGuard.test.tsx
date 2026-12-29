@@ -209,6 +209,36 @@ describe('Media Manager unsaved-edit navigation guard', () => {
   })
 })
 
+describe('closing the app with unsaved work', () => {
+  let blocked: () => void = () => {}
+  const proceed = vi.fn()
+  beforeEach(() => {
+    proceed.mockClear()
+    window.drmvyzNative = { appClose: { onBlocked: (callback: () => void) => { blocked = callback; return () => {} }, proceed } } as never
+  })
+  afterEach(() => { delete window.drmvyzNative })
+
+  const unloadHeld = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+  const requestClose = async () => { await act(async () => { blocked() }); await flush() }
+
+  it.each([['media', makeMediaDirty], ['lyrics', async () => { await act(async () => { useLyricsStore.getState().markEditorDirty(true) }) }]] as const)(
+    'holds the close in %s, asks, and closes only after a decision', async (view, makeDirty) => {
+      await renderView(view)
+      expect(unloadHeld()).toBe(false)
+      await makeDirty()
+      expect(unloadHeld()).toBe(true)
+
+      await requestClose()
+      await press('Cancel')
+      expect(proceed).not.toHaveBeenCalled()
+
+      await requestClose()
+      await press('Discard')
+      expect(proceed).toHaveBeenCalledOnce()
+      expect(unloadHeld()).toBe(false)
+    })
+})
+
 describe('Lyric Manager unsaved guard (unchanged)', () => {
   it('still holds navigation and shows the lyric dialog when lyrics are unsaved', async () => {
     await renderView('lyrics')

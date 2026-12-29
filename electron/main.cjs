@@ -29,6 +29,7 @@ const { installSystemMetricsBridge } = require('../native/system/systemMetricsBr
 const { installCameraAccessBridge, readCameraAccessStatus } = require('../native/system/cameraAccessBridge.cjs')
 const { installRecordingBridge } = require('../native/recording/recordingBridge.cjs')
 const { createRendererRecovery } = require('../native/system/rendererRecovery.cjs')
+const { installCloseGuard } = require('../native/system/closeGuard.cjs')
 const { buildContentSecurityPolicy } = require('../native/security/contentSecurityPolicy.cjs')
 const { createTrustedIpcMain } = require('../native/security/trustedIpc.cjs')
 
@@ -196,6 +197,8 @@ function createMainWindow() {
   mainRecovery?.dispose()
   mainRecovery = createRendererRecovery({ log: log.scope('system:recovery'), buildUrl: pageUrl })
   mainRecovery.attach(wc)
+  // A quit held for unsaved work is not a quit yet, so recovery goes on.
+  installCloseGuard({ app, window, ipcMain, log: windowLog, onQuitCancelled: () => mainRecovery?.setQuitting(false) })
 
   window.webContents.setWindowOpenHandler(({ url, frameName }) => {
     // The renderer fills a named blank window with the running app in a 393 × 852 phone frame.

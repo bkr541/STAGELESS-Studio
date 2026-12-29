@@ -11,10 +11,12 @@ import { XY_SCOPE_PRESETS } from '../xyScope/XyScopeSettings'
 import appearance from '../../../../styles/appearance.css?inline'
 import mediaStyles from '../../../../styles/vyzualz.css?inline'
 import reactStyles from '../../../../styles/reactView.css?inline'
+import typography from '../../../../styles/typography.css?inline'
 import styles from './sceneThumbnailStudies.css?inline'
 
-// The real card CSS, held to this study.
-const productionStyles = '@scope (.ll-scene-thumbs) {' + [appearance, mediaStyles, reactStyles].join('\n').replaceAll(':root', ':scope') + '}'
+// The real card CSS, held to this study. typography.css sets the names' font, so it decides how long they are.
+const productionStyles = '@scope (.ll-scene-thumbs) {' + [appearance, mediaStyles, reactStyles, typography].join('\n')
+  .replaceAll(':root body ', ':scope ').replaceAll(':root', ':scope') + '}'
 
 interface LabScene {
   key: string

@@ -13,6 +13,14 @@ contextBridge.exposeInMainWorld('drmvyzNative', Object.freeze({
   ...(process.argv.includes('--stageless-review-notes') ? {
     reviewNotes: Object.freeze({ capturePage: () => ipcRenderer.invoke('drmvyz:review-notes:capture') }),
   } : {}),
+  appClose: Object.freeze({
+    onBlocked: callback => {
+      const listener = () => callback()
+      ipcRenderer.on('drmvyz:app-close:blocked', listener)
+      return () => ipcRenderer.removeListener('drmvyz:app-close:blocked', listener)
+    },
+    proceed: () => ipcRenderer.send('drmvyz:app-close:proceed'),
+  }),
   files: Object.freeze({
     getPathForFile: file => {
       try {

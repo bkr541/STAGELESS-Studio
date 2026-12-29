@@ -187,8 +187,8 @@ export function MediaEditPanel({ media }: { media: UploadedMedia }) {
             <IconChipButton role="radio" aria-checked={cutoutTool === 'lasso'} tone={cutoutTool === 'lasso' ? 'primary' : 'default'} icon={<AppIcon kind="paintBrush" size={14} />} title="Lasso (L): draw around an area" onClick={() => store.setCutoutTool('lasso')}>Lasso</IconChipButton>
           </div>
           <div className="mmi-cutout-choice" role="radiogroup" aria-label="Action">
-            <IconChipButton role="radio" aria-checked={cutoutAction === 'remove'} tone={cutoutAction === 'remove' ? 'primary' : 'default'} title="Make the selected area transparent" onClick={() => store.setCutoutAction('remove')}>Remove</IconChipButton>
-            <IconChipButton role="radio" aria-checked={cutoutAction === 'restore'} tone={cutoutAction === 'restore' ? 'primary' : 'default'} title="Bring back the original pixels in the selected area" onClick={() => store.setCutoutAction('restore')}>Restore</IconChipButton>
+            <IconChipButton role="radio" aria-checked={cutoutAction === 'remove'} tone={cutoutAction === 'remove' ? 'primary' : 'default'} icon={<AppIcon kind="selectionRemove" size={16} />} title="Remove: make the selected area transparent" onClick={() => store.setCutoutAction('remove')}>Remove</IconChipButton>
+            <IconChipButton role="radio" aria-checked={cutoutAction === 'restore'} tone={cutoutAction === 'restore' ? 'primary' : 'default'} icon={<AppIcon kind="selectionRestore" size={16} />} title="Restore: bring back the original pixels in the selected area" onClick={() => store.setCutoutAction('restore')}>Restore</IconChipButton>
           </div>
           {cutoutTool === 'wand' && (
             <>

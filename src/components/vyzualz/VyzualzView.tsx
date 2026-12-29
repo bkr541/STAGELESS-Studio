@@ -5,6 +5,7 @@ import { requestPixGridDeckBuilderOpen } from './react/pixGrid/PixGridDeckBuilde
 import { selectModelEditorNeedsGuard, useModelEditorStore } from '../../features/models/state/modelEditorStore'
 import { UnsavedModelChangesDialog } from './media/UnsavedModelChangesDialog'
 import { requestTextSceneNavigation } from '../../features/cinema2Text/textSceneNavigation'
+import { onAppCloseBlocked, proceedWithAppClose } from '../../native/appCloseBridge'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { useLyricsStore } from '../../stores/lyricsStore'
 import { LyricRuntimePreviewIndicator } from '../../features/lyrics/components/LyricRuntimePreviewIndicator'
@@ -121,6 +122,24 @@ export function VyzualzView({ initialAppView = DEFAULT_PERFORMANCE_VIEW }: Props
   const modelEditorNeedsGuard = useModelEditorStore(selectModelEditorNeedsGuard)
   const imageEditorNeedsGuard = useMediaEditStore(selectMediaEditNeedsGuard)
   const mediaEditorNeedsGuard = imageEditorNeedsGuard || modelEditorNeedsGuard
+
+  // Closing the app with unsaved work: the desktop shell holds the close (Electron would otherwise refuse it silently) and the same dialog as
+  // leaving the page asks. Once nothing is unsaved, the close or quit goes ahead.
+  const [closeRequested, setCloseRequested] = useState(false)
+  const unsavedHere = (appView === 'lyrics' && lyricEditorDirty) || (appView === 'media' && mediaEditorNeedsGuard)
+  useEffect(() => onAppCloseBlocked(() => requestTextSceneNavigation(() => setCloseRequested(true))), [])
+  useEffect(() => {
+    if (!unsavedHere) return
+    const hold = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
+    window.addEventListener('beforeunload', hold)
+    return () => window.removeEventListener('beforeunload', hold)
+  }, [unsavedHere])
+  useEffect(() => {
+    if (!closeRequested || unsavedHere) return
+    setCloseRequested(false)
+    proceedWithAppClose()
+  }, [closeRequested, unsavedHere])
+  const cancelLeaving = () => { setPendingAppView(null); setCloseRequested(false) }
 
   // Leaving the Admin view if admin access is lost (signing out, or the role being removed) while it is open.
   // Only a settled "denied" ends an Admin visit; the first check still being on its way, or a routine re-check, does not.
@@ -248,9 +267,9 @@ export function VyzualzView({ initialAppView = DEFAULT_PERFORMANCE_VIEW }: Props
             </NotificationPageProvider>
           </Suspense>
         </ManagedWorkspaceShell>
-        {modelEditorNeedsGuard ? <UnsavedModelChangesDialog open={pendingAppView !== null} onCancel={() => setPendingAppView(null)} onProceed={() => finishPendingNavigation(pendingAppView)} /> : <UnsavedMediaChangesDialog
-          open={pendingAppView !== null}
-          onCancel={() => setPendingAppView(null)}
+        {modelEditorNeedsGuard ? <UnsavedModelChangesDialog open={pendingAppView !== null || closeRequested} onCancel={cancelLeaving} onProceed={() => finishPendingNavigation(pendingAppView)} /> : <UnsavedMediaChangesDialog
+          open={pendingAppView !== null || closeRequested}
+          onCancel={cancelLeaving}
           onProceed={() => finishPendingNavigation(pendingAppView)}
         />}
       </>
@@ -274,10 +293,10 @@ export function VyzualzView({ initialAppView = DEFAULT_PERFORMANCE_VIEW }: Props
         </Suspense>
       </ManagedWorkspaceShell>
       <UnsavedLyricChangesDialog
-        open={pendingAppView !== null}
+        open={pendingAppView !== null || closeRequested}
         busy={lyricEditorSaving}
-        message="Save your changes before leaving Track Manager?"
-        onCancel={() => setPendingAppView(null)}
+        message={closeRequested ? 'Save your changes before closing STAGELESS?' : 'Save your changes before leaving Track Manager?'}
+        onCancel={cancelLeaving}
         onDiscard={() => {
           const next = pendingAppView
           useTrackDetailsGuard.getState().discard?.()

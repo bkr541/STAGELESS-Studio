@@ -10,6 +10,12 @@ const circle = (cx: number, cy: number, r: number) => `M${cx - r} ${cy}a${r} ${r
 const box = (x: number, y: number, width: number, height: number, r: number) =>
   `M${x + r} ${y}H${x + width - r}Q${x + width} ${y} ${x + width} ${y + r}V${y + height - r}Q${x + width} ${y + height} ${x + width - r} ${y + height}H${x + r}Q${x} ${y + height} ${x} ${y + height - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`
 
+// A dashed selection box: Select & Remove's Remove and Restore add a minus or a plus to it.
+const SELECTION_BOX = [
+  'M9 18V14Q9 9 14 9H18', 'M46 9H50Q55 9 55 14V18', 'M55 46V50Q55 55 50 55H46', 'M18 55H14Q9 55 9 50V46',
+  'M28 9H36', 'M55 28V36', 'M36 55H28', 'M9 36V28',
+]
+
 export const LINE_GLYPHS = {
   alignEnd: ['M55 8V56', box(23, 14, 23, 14, 3), box(9, 36, 37, 14, 3)],
   alignStart: ['M9 8V56', box(18, 14, 23, 14, 3), box(18, 36, 37, 14, 3)],
@@ -139,6 +145,8 @@ export const LINE_GLYPHS = {
   scissors: [circle(48, 16, 7), circle(48, 48, 7), 'M42.2 20L9 44', 'M42.2 44L9 20'],
   scope: [box(7, 9, 50, 36, 4), 'M32 45V55', 'M21 55H43', 'M14 29H21L26 18L35 37L41 24L44 29H50'],
   search: [circle(27, 27, 19), 'M41 41L55 55'],
+  selectionRemove: [...SELECTION_BOX, 'M21 32H43'],
+  selectionRestore: [...SELECTION_BOX, 'M21 32H43', 'M32 21V43'],
   settings: ['M50.3 26.8L56.7 28.1L56.7 35.9L50.3 37.2L48.6 41.2L52.2 46.7L46.7 52.2L41.2 48.6L37.2 50.3L35.9 56.7L28.1 56.7L26.8 50.3L22.8 48.6L17.3 52.2L11.8 46.7L15.4 41.2L13.7 37.2L7.3 35.9L7.3 28.1L13.7 26.8L15.4 22.8L11.8 17.3L17.3 11.8L22.8 15.4L26.8 13.7L28.1 7.3L35.9 7.3L37.2 13.7L41.2 15.4L46.7 11.8L52.2 17.3L48.6 22.8Z', circle(32, 32, 8)],
   shader: ['M32 6L54.5 18.5V45.5L32 58L9.5 45.5V18.5Z', 'M9.5 18.5L32 31L54.5 18.5', 'M32 31V58', 'M32 6V19', 'M20.5 25L32 19L43.5 25'],
   shape: ['M32 6L54.5 19V45L32 58L9.5 45V19Z', circle(32, 32, 10)],

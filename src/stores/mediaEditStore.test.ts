@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   items: [] as Array<Record<string, unknown>>,
@@ -30,7 +30,7 @@ vi.mock('../features/media/backgroundRemoval/removeImageBackground', () => ({
 }))
 
 import { createDefaultMediaEdit } from '../features/media/edit/mediaEditModel'
-import { selectMediaEditCanSave, selectMediaEditDirty, selectMediaEditNeedsGuard, useMediaEditStore } from './mediaEditStore'
+import { registerCutoutCommit, selectMediaEditCanSave, selectMediaEditDirty, selectMediaEditNeedsGuard, useMediaEditStore } from './mediaEditStore'
 
 function media(overrides: Record<string, unknown> = {}) {
   return {
@@ -175,13 +175,15 @@ describe('Select & Remove', () => {
     expect(store().cutoutMode).toBe(false)
   })
 
-  it('blocks Save while open, guards only once something changed, and Apply keeps the result as the transparent image', async () => {
+  it('saves nothing while open with no editor to apply it, guards only once something changed, and Apply keeps the result', async () => {
     URL.createObjectURL = vi.fn(() => 'blob:cutout')
     URL.revokeObjectURL = vi.fn()
     store().beginSession('db-1')
-    store().setSlider('brightness', 20)
     store().setCutoutMode(true)
+    // Nothing selected and nothing else changed: there is nothing to save.
     expect(selectMediaEditCanSave(store())).toBe(false)
+    store().setSlider('brightness', 20)
+    expect(selectMediaEditCanSave(store())).toBe(true)
     expect(await store().save()).toMatchObject({ ok: false, kind: 'invalid' })
     store().setSlider('brightness', 0)
     expect(selectMediaEditNeedsGuard(store())).toBe(false)
@@ -207,6 +209,42 @@ describe('Select & Remove', () => {
     store().beginSession('db-2')
     expect(store().cutoutTool).toBe('lasso')
     expect(store().cutoutTolerance).toBe(100)
+  })
+})
+
+describe('saving while Select & Remove is open', () => {
+  let unregister = () => {}
+  const openWithSelection = (commit: () => Promise<boolean>) => {
+    URL.createObjectURL = vi.fn(() => 'blob:cutout')
+    URL.revokeObjectURL = vi.fn()
+    mocks.items = [media()]
+    store().beginSession('db-1')
+    store().setCutoutMode(true)
+    store().setCutoutDirty(true)
+    unregister = registerCutoutCommit(commit)
+  }
+  const applySelection = async () => {
+    store().applyCutout({ blob: new Blob(['cut'], { type: 'image/png' }), width: 800, height: 600 })
+    return true
+  }
+  afterEach(() => unregister())
+
+  it.each([
+    ['Save', () => store().save(), { ok: true, mediaId: 'db-1' }],
+    ['Save As', () => store().saveAs('Cutout'), { ok: true, mediaId: 'db-2' }],
+  ])('%s is available, applies the selection, then writes it', async (_label, run, outcome) => {
+    openWithSelection(applySelection)
+    expect(selectMediaEditCanSave(store())).toBe(true)
+    expect(await run()).toEqual(outcome)
+    expect(mocks.renderEditedMedia).toHaveBeenCalledWith(expect.objectContaining({ url: 'blob:cutout' }), expect.anything(), expect.anything())
+    expect(store().cutoutMode).toBe(false)
+  })
+
+  it('writes nothing when the selection cannot be applied, and keeps it open', async () => {
+    openWithSelection(async () => false)
+    expect(await store().save()).toMatchObject({ ok: false, kind: 'failed' })
+    expect(mocks.replaceMediaContent).not.toHaveBeenCalled()
+    expect(store().cutoutMode).toBe(true)
   })
 })
 

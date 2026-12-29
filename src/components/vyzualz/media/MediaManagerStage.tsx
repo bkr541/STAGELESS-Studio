@@ -18,6 +18,7 @@ import { MediaEditCropOverlay } from './MediaEditCropOverlay'
 import { useTargetBox } from './useTargetBox'
 import { MediaCutoutEditor } from './MediaCutoutEditor'
 import { MediaZoomControls } from './MediaZoomControls'
+import { useTransparentBackground } from './mediaTransparency'
 import { useZoomPan } from './zoomPan'
 import {
   createDefaultMediaEdit,
@@ -148,7 +149,9 @@ function VisualMediaStage({ media }: { media: UploadedMedia }) {
   const areaRef = useRef<HTMLDivElement>(null)
   const zoomContentRef = useRef<HTMLDivElement>(null)
   // Media with transparency gets its checkerboard behind the picture only; the stage behind it is the same for everything.
-  const transparentClass = media.metadata?.hasAlpha === true || activeBackgroundRemoval ? ' mms-media--transparent' : ''
+  // Read from the file's pixels, as the library thumbnail's badge is: `hasAlpha` is only a guess from the item's role.
+  const transparentFile = useTransparentBackground(media)
+  const transparentClass = transparentFile || media.metadata?.hasAlpha === true || activeBackgroundRemoval ? ' mms-media--transparent' : ''
   const src = activeBackgroundRemoval?.url || media.url || null
   const editing = activeEdit !== null && (cropMode || !isMediaEditNeutral(activeEdit))
   // Untouched media is shown directly; the GPU preview only takes over while an edit is active.

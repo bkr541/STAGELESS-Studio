@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { ConfirmDialog } from '../react/controls/ConfirmDialog'
-import { selectMediaEditDirty, useMediaEditStore } from '../../../stores/mediaEditStore'
+import { selectMediaEditNeedsGuard, useMediaEditStore } from '../../../stores/mediaEditStore'
 
 interface UnsavedMediaChangesDialogProps {
   open: boolean
@@ -18,13 +18,14 @@ interface UnsavedMediaChangesDialogProps {
 export function UnsavedMediaChangesDialog({ open, onCancel, onProceed }: UnsavedMediaChangesDialogProps) {
   const busy = useMediaEditStore(state => state.busy !== 'idle')
   const error = useMediaEditStore(state => state.error)
-  const dirty = useMediaEditStore(selectMediaEditDirty)
+  // Counts an open Select & Remove with a selection: that is unsaved work too.
+  const unsaved = useMediaEditStore(selectMediaEditNeedsGuard)
 
   // A save that finished (from this dialog, or one that was already running)
   // leaves nothing to lose, so the requested navigation can go ahead.
   useEffect(() => {
-    if (open && !busy && !dirty) onProceed()
-  }, [open, busy, dirty, onProceed])
+    if (open && !unsaved) onProceed()
+  }, [open, unsaved, onProceed])
 
   if (!open) return null
   return (

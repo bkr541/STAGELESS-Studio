@@ -101,6 +101,14 @@ interface MediaEditSessionState {
 
 let inFlightAbort: AbortController | null = null
 
+let commitOpenCutout: (() => Promise<boolean>) | null = null
+
+/** The open Select & Remove editor registers its Apply here, so Save and Save As can apply the selection first. It resolves false if the image could not be prepared. */
+export function registerCutoutCommit(commit: () => Promise<boolean>): () => void {
+  commitOpenCutout = commit
+  return () => { if (commitOpenCutout === commit) commitOpenCutout = null }
+}
+
 function newSession(mediaId: string | null): Pick<MediaEditSessionState, 'mediaId' | 'baseline' | 'edit' | 'backgroundRemoval' | 'cropMode' | 'cutoutMode' | 'cutoutDirty' | 'errorFromBackgroundRemoval' | 'busy' | 'progress' | 'error'> {
   return {
     mediaId,
@@ -181,6 +189,16 @@ export const useMediaEditStore = create<MediaEditSessionState>((set, get) => {
     inFlightAbort = controller
     set({ busy: mode, error: null, errorFromBackgroundRemoval: false, progress: { stage: 'rendering', fraction: null } })
     return { media, edit: state.edit, backgroundRemoval: state.backgroundRemoval, signal: controller.signal }
+  }
+
+  /** Applies an open Select & Remove before a save. Returns why the save cannot go on, or null when it can. */
+  const applyOpenCutout = async (): Promise<MediaEditSaveOutcome | null> => {
+    const { mediaId, busy } = get()
+    if (busy !== 'idle' || !commitOpenCutout) return null
+    if (await commitOpenCutout() && get().mediaId === mediaId) return null
+    const error = 'Select & Remove could not be applied, so nothing was saved.'
+    if (get().mediaId === mediaId) set({ error })
+    return { ok: false, kind: 'failed', error }
   }
 
   const finish = (patch: Partial<MediaEditSessionState>) => {
@@ -298,6 +316,10 @@ export const useMediaEditStore = create<MediaEditSessionState>((set, get) => {
     clearError() { set({ error: null }) },
 
     async save() {
+      if (get().cutoutMode) {
+        const blocked = await applyOpenCutout()
+        if (blocked) return blocked
+      }
       const started = begin('saving')
       if ('ok' in started) return started
       const { media, edit, backgroundRemoval, signal } = started
@@ -326,6 +348,10 @@ export const useMediaEditStore = create<MediaEditSessionState>((set, get) => {
     async saveAs(rawName, organization) {
       const validation = validateMediaName(rawName)
       if (!validation.ok) return { ok: false, kind: 'invalid', error: validation.error }
+      if (get().cutoutMode) {
+        const blocked = await applyOpenCutout()
+        if (blocked) return blocked
+      }
       const started = begin('saving-as')
       if ('ok' in started) return started
       const { media, edit, backgroundRemoval, signal } = started
@@ -363,9 +389,14 @@ export function selectMediaEditDirty(state: Pick<MediaEditSessionState, 'edit' |
   return state.backgroundRemoval !== null || !mediaEditsEqual(state.edit, state.baseline)
 }
 
-/** Whether the session has edits worth writing: something changed, nothing is running, no crop is half-drawn, and the result differs from the original. */
-export function selectMediaEditCanSave(state: Pick<MediaEditSessionState, 'edit' | 'baseline' | 'backgroundRemoval' | 'busy' | 'cropMode' | 'cutoutMode'>): boolean {
-  return selectMediaEditDirty(state) && state.busy === 'idle' && !state.cropMode && !state.cutoutMode && (state.backgroundRemoval !== null || !isMediaEditNeutral(state.edit))
+/**
+ * Whether the session has edits worth writing: something changed, nothing is running, no crop is half-drawn, and the result differs from the
+ * original. An open Select & Remove with a selection counts: saving applies it first.
+ */
+export function selectMediaEditCanSave(state: Pick<MediaEditSessionState, 'edit' | 'baseline' | 'backgroundRemoval' | 'busy' | 'cropMode' | 'cutoutMode'> & Partial<Pick<MediaEditSessionState, 'cutoutDirty'>>): boolean {
+  if (state.busy !== 'idle' || state.cropMode) return false
+  if (state.cutoutMode && state.cutoutDirty === true) return true
+  return selectMediaEditDirty(state) && (state.backgroundRemoval !== null || !isMediaEditNeutral(state.edit))
 }
 
 /** True while leaving would lose work: unsaved edits, an open Select & Remove with changes, or a save that has not finished. */

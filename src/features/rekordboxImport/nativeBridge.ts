@@ -3,6 +3,7 @@ import type { NativeOutputBridge } from '../../native/outputBridge'
 import type { NativeDiagnosticsBridge } from '../../native/diagnosticsBridge'
 import type { NativeSystemBridge } from '../../native/systemMetricsBridge'
 import type { NativeCameraBridge } from '../../native/cameraAccessBridge'
+import type { NativeAppCloseBridge } from '../../native/appCloseBridge'
 import type { NativeRecoveryBridge } from '../../native/recoveryBridge'
 
 export interface NativeRekordboxUsbScanResult {
@@ -183,6 +184,7 @@ export interface DrmvyzNativeBridge {
   system?: NativeSystemBridge
   camera?: NativeCameraBridge
   recovery?: NativeRecoveryBridge
+  appClose?: NativeAppCloseBridge
   recording?: import('../../native/recordingBridge').NativeRecordingBridge
   reviewNotes?: { capturePage: () => Promise<string | null> }
 }

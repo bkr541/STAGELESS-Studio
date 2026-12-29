@@ -41,6 +41,8 @@ vi.mock('./MediaVideoTimeline', () => ({
   MediaVideoTimeline: (props: Record<string, unknown>) => { mocks.timeline(props); return <div data-testid="video-timeline" /> },
 }))
 
+vi.mock('./mediaTransparency', () => ({ useTransparentBackground: (item: { id: string }) => item.id === 'db-see-through' }))
+
 import { MediaManagerStage } from './MediaManagerStage'
 import { useMediaEditStore } from '../../../stores/mediaEditStore'
 import type { UploadedMedia } from '../../../stores/mediaStore'
@@ -78,6 +80,16 @@ afterEach(() => {
 })
 
 describe('Media Manager stage with the edit session', () => {
+  it('shows the checkerboard for a file whose pixels are see-through, even when its details do not say so', async () => {
+    await renderStage(media({ id: 'db-see-through', name: 'mark.svg', url: 'https://signed/mark.svg', mimeType: 'image/svg+xml' }))
+    expect(container?.querySelector('.mms-image')?.classList.contains('mms-media--transparent')).toBe(true)
+  })
+
+  it('shows no checkerboard for an opaque picture', async () => {
+    await renderStage(media())
+    expect(container?.querySelector('.mms-image')?.classList.contains('mms-media--transparent')).toBe(false)
+  })
+
   it('centers the selected font name in its uploaded typeface', async () => {
     const font: OscillatorFontAsset = {
       id: 'font-1',
