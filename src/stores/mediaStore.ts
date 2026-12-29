@@ -266,6 +266,8 @@ export interface UploadDraft {
   audioGenre: string
   audioBpm: string       // kept as string to match text/number input value
   audioMusicalKey: string
+  /** What decoding the file found, for the upload dialog to show. Absent until the analysis finishes. */
+  audioInfo?: { sampleRate: number; channels: number; peaks: number[] }
 }
 
 export type MediaFilter = 'all' | 'images' | 'videos' | 'favorites' | MediaRole
@@ -1444,11 +1446,12 @@ export const useMediaStore = create<MediaState>((set, get) => ({
             const audioArtist = current.audioArtist || result.artist || ''
             const audioBpm = current.audioBpm || (result.bpm === null ? '' : String(result.bpm))
             const audioMusicalKey = current.audioMusicalKey || result.musicalKey || ''
-            if (audioArtist === current.audioArtist && audioBpm === current.audioBpm && audioMusicalKey === current.audioMusicalKey) return {}
+            const audioInfo = result.peaks ? { sampleRate: result.sampleRate, channels: result.channels, peaks: result.peaks } : current.audioInfo
+            if (audioArtist === current.audioArtist && audioBpm === current.audioBpm && audioMusicalKey === current.audioMusicalKey && audioInfo === current.audioInfo) return {}
             return {
               uploadDrafts: {
                 ...state.uploadDrafts,
-                [item.tempId]: { ...current, audioArtist, audioBpm, audioMusicalKey },
+                [item.tempId]: { ...current, audioArtist, audioBpm, audioMusicalKey, ...(audioInfo ? { audioInfo } : {}) },
               },
             }
           })
@@ -1505,7 +1508,7 @@ export const useMediaStore = create<MediaState>((set, get) => ({
       const nextDrafts = { ...state.uploadDrafts }
       for (const item of state.uploadQueue) {
         const existing = nextDrafts[item.tempId] ?? DEFAULT_UPLOAD_DRAFT
-        nextDrafts[item.tempId] = { ...source, title: existing.title }
+        nextDrafts[item.tempId] = { ...existing, tags: [...source.tags], collectionIds: [...source.collectionIds] }
       }
       return { uploadDrafts: nextDrafts }
     })
@@ -1751,6 +1754,9 @@ export const useMediaStore = create<MediaState>((set, get) => ({
           userId,
           analysis,
           isRekordbox,
+          description: draft.description,
+          tags: draft.tags,
+          collectionIds: draft.collectionIds,
         })
         completed += 1
         if (!saved) {

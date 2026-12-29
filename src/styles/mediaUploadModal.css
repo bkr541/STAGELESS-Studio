@@ -77,25 +77,12 @@
 .mum-close:hover { color: rgba(245,248,250,0.85); }
 
 /* ── Body ─────────────────────────────────────────────────────────────── */
-/* Size to the form. The body can scroll when a short viewport or a large queue needs extra room. */
-.mum-modal--upload {
-  max-width: 864px;
-}
 .mum-body {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-}
-
-/* ── Drop zone panel ──────────────────────────────────────────────────── */
-.mum-left {
-  width: 100%;
-  border-bottom: 1px solid rgba(255,255,255,0.06);
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
 }
 
 /* Drop zone */
@@ -105,15 +92,8 @@
   border: 1.5px dashed rgba(255,255,255,0.15);
   border-radius: var(--radius-group);
   display: grid;
-  grid-template-rows: 1fr 0px;
-  transition: grid-template-rows 200ms ease, border-color 0.15s, background 0.15s;
+  transition: border-color 0.15s, background 0.15s;
 }
-.mum-dropzone--compact { grid-template-rows: 0fr 40px; }
-.mum-dropzone-panel {
-  min-height: 0;
-  overflow: hidden;
-}
-.mum-dropzone-panel[aria-hidden="true"] { visibility: hidden; }
 .mum-dropzone-full {
   display: flex;
   flex-direction: column;
@@ -121,23 +101,6 @@
   justify-content: center;
   padding: 20px 20px;
   gap: 6px;
-}
-.mum-dropzone-add {
-  width: 100%;
-  min-height: 40px;
-  padding: 8px 14px;
-  border: 0;
-  background: transparent;
-  color: rgba(245,248,250,0.85);
-  font: inherit;
-  cursor: pointer;
-}
-.mum-dropzone-add:focus-visible {
-  outline: 1px solid #4ac7db;
-  outline-offset: -3px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .mum-dropzone { transition: none; }
 }
 .mum-dropzone--over {
   border-color: #4ac7db;
@@ -170,130 +133,6 @@
   margin: 4px 0;
 }
 .mum-browse-btn:hover { background: rgba(74,199,219,0.1); }
-.mum-drop-hint {
-  font-size: 10px;
-  color: rgba(245,248,250,0.3);
-  font-family: var(--az-font);
-  text-align: center;
-  white-space: nowrap;
-}
-
-/* File list — scrolls with the rest of .mum-body rather than independently */
-.mum-filelist {
-  display: flex;
-  flex-direction: column;
-  margin: 0 16px 16px;
-}
-.mum-filelist-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 10px;
-  color: rgba(245,248,250,0.45);
-  font-family: var(--az-font);
-  margin-bottom: 8px;
-}
-.mum-filelist-items {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
-}
-.mum-filelist-items:has(> :nth-child(2)) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.mum-filelist-items:has(> :nth-child(3)) {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.mum-filelist-items:has(> :nth-child(2)) .mum-badge {
-  max-width: 40%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.mum-file-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.06);
-  border-radius: 6px;
-  padding: 6px 8px;
-  cursor: pointer;
-  transition: background 0.12s, border-color 0.12s;
-}
-@media (max-width: 720px) {
-  .mum-filelist-items:has(> :nth-child(2)) .mum-file-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px;
-  }
-  .mum-filelist-items:has(> :nth-child(2)) .mum-file-thumb { display: none; }
-  .mum-filelist-items:has(> :nth-child(2)) .mum-file-info { grid-column: 1 / -1; }
-  .mum-filelist-items:has(> :nth-child(2)) .mum-badge {
-    justify-self: start;
-    max-width: 100%;
-  }
-}
-.mum-file-row:hover { background: rgba(255,255,255,0.05); }
-.mum-file-row--selected {
-  background: rgba(74,199,219,0.1);
-  border-color: rgba(74,199,219,0.5);
-}
-.mum-file-thumb {
-  width: 52px;
-  height: 38px;
-  border-radius: 4px;
-  overflow: hidden;
-  background: #050a12;
-  flex-shrink: 0;
-}
-.mum-file-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.mum-file-thumb-placeholder { width: 100%; height: 100%; background: #0a1420; }
-.mum-file-info { flex: 1; min-width: 0; }
-.mum-file-name {
-  font-size: 11px;
-  font-weight: 500;
-  color: rgba(245,248,250,0.8);
-  font-family: var(--az-font);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.mum-file-meta {
-  font-size: 9px;
-  color: rgba(245,248,250,0.4);
-  font-family: var(--az-font);
-  margin-top: 2px;
-}
-.mum-file-remove {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: none;
-  color: #f87171;
-  cursor: pointer;
-  padding: 2px 4px;
-  line-height: 1;
-  flex-shrink: 0;
-  transition: color 0.12s;
-}
-.mum-file-remove:hover { color: #fca5a5; }
-
-/* Status badges */
-.mum-badge {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 2px 7px;
-  border-radius: 4px;
-  font-family: var(--az-font);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.mum-badge--ready     { background: rgba(255,255,255,0.06); color: rgba(245,248,250,0.5); }
-.mum-badge--uploading { background: rgba(74,199,219,0.12);  color: #4ac7db; }
-.mum-badge--done      { background: rgba(52,211,153,0.12);  color: #34d399; }
-.mum-badge--error     { background: rgba(248,113,113,0.12); color: #f87171; }
 
 /* ── Fields panel ─────────────────────────────────────────────────────── */
 .mum-right {
@@ -303,22 +142,6 @@
   flex-direction: column;
   gap: 14px;
 }
-
-.mum-editing-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 10px;
-  background: rgba(74,199,219,0.08);
-  border: 1px solid rgba(74,199,219,0.2);
-  border-radius: 6px;
-  font-size: 11px;
-  color: rgba(245,248,250,0.7);
-  font-family: var(--az-font);
-}
-.mum-editing-banner strong { color: #4ac7db; }
-.mum-apply-to-all { align-self: flex-end; }
 
 /* Fields */
 .mum-field { display: flex; flex-direction: column; gap: 5px; }
@@ -366,18 +189,10 @@
 #mum-resolution,
 #mum-fps,
 #mum-bpm,
-#mum-track-title,
 #mum-track-artist,
 #mum-track-genre,
 #mum-track-bpm,
-#mum-font-type,
-#mum-font-name,
-#mum-font-preview-text,
-#mum-model-type,
-#mum-model-name,
-#mum-model-description,
-.mum-font-details .mum-addinfo-input,
-.mum-model-details .mum-addinfo-input {
+#mum-font-preview-text {
   border: 0 !important;
   border-radius: 0 !important;
   border-bottom: 1px solid rgba(154, 178, 188, 0.22) !important;
@@ -393,14 +208,10 @@
 #mum-resolution:hover:not(:disabled),
 #mum-fps:hover:not(:disabled),
 #mum-bpm:hover:not(:disabled),
-#mum-track-title:hover:not(:disabled),
 #mum-track-artist:hover:not(:disabled),
 #mum-track-genre:hover:not(:disabled),
 #mum-track-bpm:hover:not(:disabled),
-#mum-font-name:hover:not(:disabled),
 #mum-font-preview-text:hover:not(:disabled),
-#mum-model-name:hover:not(:disabled),
-#mum-model-description:hover:not(:disabled),
 #mum-title:focus-visible,
 #mum-description:focus-visible,
 #mum-tags-input:focus-visible,
@@ -408,36 +219,27 @@
 #mum-resolution:focus-visible,
 #mum-fps:focus-visible,
 #mum-bpm:focus-visible,
-#mum-track-title:focus-visible,
 #mum-track-artist:focus-visible,
 #mum-track-genre:focus-visible,
 #mum-track-bpm:focus-visible,
-#mum-font-type:focus-visible,
-#mum-font-name:focus-visible,
-#mum-font-preview-text:focus-visible,
-#mum-model-type:focus-visible,
-#mum-model-name:focus-visible,
-#mum-model-description:focus-visible,
-.mum-font-details .mum-addinfo-input:focus-visible,
-.mum-model-details .mum-addinfo-input:focus-visible {
+#mum-font-preview-text:focus-visible {
   border-bottom-color: #4ac7db !important;
   box-shadow: none !important;
 }
 
 /* Read-only fields drop the line, as everywhere else (canonicalControls.css). The ID rules above outrank the shared
    rule, so it is restated here. */
-:is(#mum-duration, #mum-resolution, #mum-model-type, #mum-font-type, .mum-addinfo-input)[readonly],
-:is(#mum-duration, #mum-resolution, #mum-model-type, #mum-font-type, .mum-addinfo-input)[readonly]:hover {
+:is(#mum-duration, #mum-resolution, .mum-addinfo-input)[readonly],
+:is(#mum-duration, #mum-resolution, .mum-addinfo-input)[readonly]:hover {
   border-bottom-color: transparent !important;
 }
-:is(#mum-duration, #mum-resolution, #mum-model-type, #mum-font-type, .mum-addinfo-input)[readonly]:focus {
+:is(#mum-duration, #mum-resolution, .mum-addinfo-input)[readonly]:focus {
   border-bottom-color: rgba(154, 178, 188, 0.22) !important;
 }
 
 /* Validation errors remain visible in the underline treatment. */
 #mum-track-bpm.mum-input--error,
-#mum-font-name.mum-input--error,
-#mum-model-name.mum-input--error {
+#mum-title.mum-input--error {
   border-bottom-color: #f87171 !important;
 }
 
@@ -522,22 +324,13 @@
   gap: 10px 12px;
 }
 .mum-upload-grid > * { min-width: 0; }
-.mum-upload-grid--halves > *,
-.mum-upload-grid--identity > :nth-child(2) { grid-column: span 2; }
-.mum-upload-toggles {
-  display: flex;
-  gap: 12px;
-}
-.mum-upload-toggles .mum-addinfo-item { gap: 5px; }
 .mum-upload-metadata > * { min-width: 0; gap: 5px; }
-.mum-upload-metadata .mum-select-wrap--sm { max-width: none; }
 .mum-upload-metadata .mum-toggle { min-height: 30px; }
 .mum-modal--upload .mum-right :is(.mum-input, .mum-chip-input, .mum-addinfo-input, .dv-underline-dropdown .drm-dropdown__trigger, .mum-collections-dropdown .drm-dropdown__search-trigger) {
   box-sizing: border-box;
   height: 30px;
   min-height: 0;
 }
-.mum-modal--upload:has(.mum-upload-metadata) .mum-right { gap: 10px; }
 .mum-addinfo-label {
   font-size: 9px;
   font-weight: 700;
@@ -592,9 +385,7 @@
 .mum-toggle input:checked ~ .mum-toggle-track .mum-toggle-thumb { transform: translateX(16px); }
 
 /* ── Footer ───────────────────────────────────────────────────────────── */
-/* Upload-mode footer centers Cancel / Upload as one cluster; edit mode
-   (Cancel + Save Changes only) stays right-aligned. Both buttons share a
-   min-width so Cancel isn't narrower than the primary action next to it. */
+/* Buttons share a min-width so Cancel isn't narrower than the primary action next to it. */
 .mum-inline-error {
   flex-shrink: 0;
   margin: 0;
@@ -624,82 +415,16 @@
 .mum-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
 
 /* ── Mobile layout ────────────────────────────────────────────────────── */
-/* .mum-body / .mum-left / .mum-right are already a single stacked column
-   at every width — only the drop zone itself needs to shrink further here. */
+/* .mum-body / .mum-right are already a single stacked column at every width. */
 @media (max-width: 600px) {
   .mum-modal {
     max-height: 95vh;
-  }
-
-  /* Compact drop zone: slim horizontal strip */
-  .mum-dropzone { margin: 10px 12px; }
-  .mum-dropzone-full {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 14px;
-    gap: 10px;
-  }
-
-  /* Hide decorative / verbose elements in compact mode */
-  .mum-drop-or,
-  .mum-drop-hint { display: none; }
-
-  .mum-drop-label {
-    flex: 1;
-    font-size: 11px;
-    text-align: left;
-  }
-
-  .mum-browse-btn {
-    flex-shrink: 0;
-    margin: 0;
-    padding: 5px 14px;
-    font-size: 11px;
-  }
-
-  /* File list: allow it to grow below the compact drop zone */
-  .mum-filelist {
-    margin: 0 12px 10px;
   }
 
   /* Form fields panel: tighter padding */
   .mum-right {
     padding: 14px 16px;
   }
-}
-
-/* ── Audio upload — Track Details group ──────────────────────────────── */
-.mum-track-details {
-  margin-top: 6px;
-}
-
-.mum-track-detail-field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-}
-
-.mum-track-detail-label {
-  font-size: 10px;
-  font-weight: 600;
-  font-family: var(--az-font);
-  letter-spacing: 0.07em;
-  color: rgba(196,207,211,0.5);
-  white-space: nowrap;
-}
-
-.mum-track-detail-control {
-  width: 100%;
-  min-width: 0;
-}
-
-/* Compact input variant used by the Track Details grid. */
-.mum-input--sm {
-  padding: 7px 10px;
-  font-size: 12px;
-  min-height: 34px;
 }
 
 .mum-input--error {
@@ -738,8 +463,6 @@
   .mum-upload-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .mum-upload-grid--halves > *,
-  .mum-upload-grid--identity > :nth-child(2) { grid-column: auto; }
 }
 
 .mum-progress {
@@ -769,15 +492,11 @@
   font: 700 9px var(--az-font);
   letter-spacing: 0.08em;
 }
-.mum-file-row .mum-badge--error + .mum-file-remove { margin-left: 2px; }
-
 .mum-file-error {
-  margin-top: 3px;
-  overflow: hidden;
+  margin-top: 10px;
   color: #fca5a5;
-  font: 9px/1.35 var(--az-font);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font: 10px/1.4 var(--az-font);
+  overflow-wrap: anywhere;
 }
 
 .mum-conflict-panel {
@@ -792,12 +511,6 @@
 }
 
 /* ── Font upload ─────────────────────────────────────────────────────── */
-.mum-font-identity > :last-child { grid-column: span 2; }
-@media (max-width: 720px) {
-  .mum-font-identity > :first-child { grid-column: 1 / -1; }
-  .mum-font-identity > :last-child { grid-column: auto; }
-}
-
 .mum-font-preview {
   min-width: 0;
   min-height: 60px;
@@ -820,30 +533,15 @@
   font-family: var(--az-font);
 }
 
-.mum-file-thumb-font {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  font-size: 18px;
-  font-weight: 700;
-  color: rgba(245, 248, 250, 0.85);
-}
-
 /* Tags are stored as lowercase keys and shown in capitals everywhere, including while they are typed. */
 .mum-chip-input.dv-text-input, .mmi-chip-input.dv-text-input { text-transform: uppercase; }
 .mum-chip-input.dv-text-input::placeholder, .mmi-chip-input.dv-text-input::placeholder { text-transform: none; }
 
 /* 3D model import */
-.mum-file-thumb > svg { display: block; margin: auto; color: rgba(245, 248, 250, 0.7); }
 .mum-model-preview-frame {
   display: grid;
   grid-template: 100% / 100%;
   place-items: center;
-  height: clamp(120px, 18vh, 170px);
-  overflow: hidden;
-  border-radius: 6px;
-  background: #10181d;
 }
 .mum-model-preview-frame[aria-busy="true"] {
   background: linear-gradient(90deg, #10181d 25%, #1a2a32 50%, #10181d 75%) 0 0 / 200% 100%;
@@ -859,25 +557,161 @@
   gap: 6px;
   text-align: center;
 }
-.mum-model-summary {
+
+/* ── Upload dialog ────────────────────────────────────────────────────────
+   One size for every state. Left is what the file is, right is what you say about it, the strip holds the queue. */
+.mum-modal--upload { width: 880px; max-width: 100%; height: 600px; max-height: calc(100vh - 32px); }
+.mum-modal--upload, .mum-modal--upload *, .mum-modal--upload *::before, .mum-modal--upload *::after { box-sizing: border-box; }
+.mum-upload-heading { display: flex; align-items: center; gap: 12px; }
+.mum-upload-type {
+  padding: 2px 8px;
+  border: 1px solid rgba(74, 199, 219, 0.35);
+  border-radius: 4px;
+  color: #4ac7db;
+  font: 700 9px var(--az-font);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.mum-upload-body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.mum-upload-body--over { background: rgba(74, 199, 219, 0.05); box-shadow: inset 0 0 0 1px #4ac7db; }
+
+/* Empty state */
+.mum-upload-drop { flex: 1; min-height: 0; grid-template-rows: 1fr; overflow: auto; }
+.mum-upload-drop .mum-dropzone-full { gap: 8px; }
+.mum-upload-drop-glyph { color: #19bff2; animation: mum-upload-float 3s ease-in-out infinite; }
+.mum-upload-formats {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
-  gap: 12px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
 }
-.mum-model-form { min-width: 0; gap: 12px; }
-.mum-model-identity { grid-template-columns: minmax(0, .65fr) repeat(2, minmax(0, 1.675fr)); }
-.mum-model-details {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.65fr);
+.mum-upload-formats[data-count='1'] { max-width: 240px; }
+.mum-upload-formats li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 6px;
+  border-top: 1px solid rgba(154, 178, 188, 0.18);
+  color: rgba(245, 248, 250, 0.45);
+  font: 10px/1.4 var(--az-font);
+  text-align: center;
 }
-.mum-model-details .mum-addinfo-input { text-overflow: ellipsis; }
+.mum-upload-formats strong { color: rgba(245, 248, 250, 0.85); font-size: 11px; }
+.mum-upload-formats em { color: rgba(245, 248, 250, 0.3); font-style: normal; }
+
+/* Loaded state */
+.mum-upload-loaded { display: flex; flex: 1; flex-direction: column; min-height: 0; animation: mum-upload-fade 220ms ease both; }
+.mum-upload-main { display: grid; flex: 1; grid-template-columns: 280px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
+.mum-upload-file {
+  min-width: 0;
+  overflow-y: auto;
+  padding: 16px;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  animation: mum-upload-grow 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.mum-upload-preview { position: relative; display: grid; grid-template: 100% / 100%; place-items: center; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 6px; background: #070d18; }
+.mum-upload-art { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+.mum-upload-glyph { display: grid; place-items: center; color: rgba(245, 248, 250, 0.7); }
+.mum-upload-glyph--font { color: #e8f4f8; font-size: 48px; font-weight: 700; }
+.mum-upload-play svg, .mum-upload-play svg * { fill: currentColor; }
+.mum-upload-play { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: rgba(4, 8, 14, 0.75); color: #e8f4f8; transform: translate(-50%, -50%); }
+.mum-upload-filename {
+  margin: 10px 0;
+  overflow: hidden;
+  color: rgba(245, 248, 250, 0.85);
+  font: 600 11px var(--az-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mum-upload-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; margin: 0; }
+.mum-upload-facts > div { min-width: 0; }
+.mum-upload-facts dt { color: rgba(245, 248, 250, 0.4); font: 700 9px var(--az-font); letter-spacing: 0.08em; }
+.mum-upload-facts dd { margin: 2px 0 0; overflow: hidden; color: rgba(245, 248, 250, 0.8); font: 11px var(--az-font); text-overflow: ellipsis; white-space: nowrap; }
+.mum-upload-file .mum-font-note { margin-top: 10px; }
+.mum-upload-settings .mum-font-preview { flex-shrink: 0; max-height: 70px; }
+
+.mum-modal--upload .mum-upload-form { min-width: 0; gap: 12px; overflow-y: auto; }
+.mum-upload-form > * { flex-shrink: 0; animation: mum-upload-rise 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.mum-upload-form > :nth-child(2) { animation-delay: 40ms; }
+.mum-upload-form > :nth-child(3) { animation-delay: 80ms; }
+.mum-upload-form > :nth-child(4) { animation-delay: 120ms; }
+.mum-upload-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.mum-upload-row--identity { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.mum-upload-row > * { min-width: 0; }
+/* The chip row keeps its height while empty, so adding a tag moves nothing. */
+.mum-upload-chips { display: flex; gap: 5px; min-height: 22px; overflow-x: auto; }
+.mum-upload-settings { display: flex; flex-direction: column; gap: 10px; }
+.mum-upload-section { padding-top: 12px; border-top: 1px solid rgba(103, 247, 255, 0.16); }
+.mum-upload-none { margin: 0; color: rgba(245, 248, 250, 0.45); font: 11px var(--az-font); }
+
+/* File strip */
+.mum-upload-strip {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  animation: mum-upload-rise 300ms 120ms ease both;
+}
+.mum-upload-count { flex-shrink: 0; width: 52px; color: rgba(245, 248, 250, 0.45); font: 10px var(--az-font); }
+.mum-upload-thumbs { display: flex; flex: 1; gap: 8px; min-width: 0; overflow-x: auto; padding: 2px; }
+.mum-upload-thumb {
+  position: relative;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  flex: 0 0 62px;
+  height: 42px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 5px;
+  background: #070d18;
+  cursor: pointer;
+}
+.mum-upload-thumb .mum-upload-art { object-fit: cover; }
+.mum-upload-thumb .mum-upload-glyph--font { font-size: 18px; }
+.mum-upload-thumb .mum-upload-play { width: 18px; height: 18px; }
+.mum-upload-thumb[aria-pressed='true'] { border-color: #4ac7db; box-shadow: 0 0 0 1px #4ac7db; }
+.mum-upload-thumb--add { border-style: dashed; background: transparent; color: #4ac7db; }
+.mum-upload-thumb--add:disabled { opacity: 0.35; cursor: default; }
+.mum-upload-thumb[data-status='ready'] > :not(.mum-upload-mark) { opacity: 0.35; }
+.mum-upload-thumb[data-status='error'] { border-color: #f87171; }
+.mum-upload-thumb[data-status='uploading']::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #4ac7db, transparent) 0 0 / 200% 100%;
+  animation: mum-upload-sweep 1.1s linear infinite;
+}
+.mum-upload-mark { position: absolute; right: 2px; bottom: 2px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: #04110d; color: #34d399; }
+.mum-upload-mark--error { background: #1c0a0a; color: #f87171; }
+
+/* Footer: the actions never move; the lead slot holds "apply to all" or progress. */
+.mum-footer.mum-upload-footer { justify-content: flex-end; min-height: 62px; }
+.mum-upload-footer-lead { display: flex; flex: 1; min-width: 0; }
+.mum-upload-footer-lead .mum-progress { flex: 1; max-width: 320px; margin: 0; }
 
 @media (max-width: 720px) {
-  .mum-model-identity { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
-  .mum-model-identity > :last-child { grid-column: 1 / -1; }
+  .mum-upload-main { grid-template-columns: 180px minmax(0, 1fr); }
+  .mum-upload-row, .mum-upload-row--identity { grid-template-columns: minmax(0, 1fr); }
+  .mum-upload-formats { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 600px) {
-  .mum-model-summary { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 520px) {
-  .mum-model-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@keyframes mum-upload-fade { from { opacity: 0; } }
+@keyframes mum-upload-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes mum-upload-grow { from { opacity: 0; transform: scale(0.96); } }
+@keyframes mum-upload-float { 50% { transform: translateY(-5px); } }
+@keyframes mum-upload-sweep { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .mum-modal--upload *, .mum-modal--upload *::after { animation: none !important; transition: none !important; }
 }

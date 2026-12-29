@@ -131,6 +131,21 @@ describe('audioStore persistence safety', () => {
     expect(result).toMatchObject({ bpm: 128, musicalKey: 'C#m/Dbm' })
   })
 
+  it('stores a description, tags and collections, and names none of those columns when they are blank', async () => {
+    audioDbMocks.createAudioTrack.mockResolvedValue({ id: 'track-described', error: null })
+    const upload = (extra: { description?: string; tags?: string[]; collectionIds?: string[] }) => useAudioStore.getState().uploadAndSaveTrack({
+      file: new File(['audio'], 'track.wav', { type: 'audio/wav' }),
+      title: 'Track', artist: '', genre: '', bpmInput: '', musicalKey: '', userId: 'user-1', analysis: null, ...extra,
+    })
+
+    await upload({ description: ' Opener ', tags: ['peak'], collectionIds: ['collection-1'] })
+    expect(audioDbMocks.createAudioTrack).toHaveBeenLastCalledWith(expect.objectContaining({ description: 'Opener', tags: ['peak'], collection_ids: ['collection-1'] }))
+
+    await upload({ description: '', tags: [], collectionIds: [] })
+    const blank = audioDbMocks.createAudioTrack.mock.calls.at(-1)![0]
+    for (const column of ['description', 'tags', 'collection_ids']) expect(blank).not.toHaveProperty(column)
+  })
+
   it('keeps the track visible and its storage intact when database deletion fails', async () => {
     const track = savedTrack()
     useAudioStore.setState({ savedTracks: [track] })

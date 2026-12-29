@@ -1215,7 +1215,7 @@ export interface ReactStoreState {
    * collections in the same step (the media upload dialog uses this). Resolves with the new font's id, or null when the upload failed
    * (the reason is in `fontUploadError`).
    */
-  uploadOscillatorFont: (file: File, details?: { name?: string; tags?: string[]; collectionIds?: string[] }) => Promise<string | null>
+  uploadOscillatorFont: (file: File, details?: { name?: string; description?: string; tags?: string[]; collectionIds?: string[] }) => Promise<string | null>
   fontUploadPending: boolean
   fontUploadError: string | null
   loadOscillatorFonts: () => Promise<void>
@@ -7056,6 +7056,8 @@ export const useReactStore = create<ReactStoreState>()(
             file_size:         inspected.fileSize,
             tags:              tags,
             collection_ids:    collectionIds,
+            // Sent only when filled in, so a plain upload does not depend on migration 0082.
+            ...(details?.description?.trim() ? { description: details.description.trim() } : {}),
           })
 
           // 6. Roll back storage object on insert failure

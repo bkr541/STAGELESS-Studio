@@ -17,6 +17,7 @@ export interface FontQueueEntry {
   /** Why the file cannot be uploaded (wrong type, too large, unreadable). */
   fileError: string | null
   name: string
+  description: string
   tags: string[]
   collectionIds: string[]
   status: FontQueueStatus

@@ -60,6 +60,9 @@ export interface AudioUploadParams {
   analysis: AudioFileAnalysis | null
   /** Whether a matching Rekordbox library entry was found for the file. Flag only. */
   isRekordbox?: boolean
+  description?: string
+  tags?: string[]
+  collectionIds?: string[]
 }
 
 function rowToSaved(row: AudioTrack): SavedAudioTrack {
@@ -150,7 +153,7 @@ export const useAudioStore = create<AudioStoreState>((set, get) => ({
   },
 
   async uploadAndSaveTrack(params) {
-    const { file, title, artist, genre, bpmInput, musicalKey, userId, analysis, isRekordbox = false } = params
+    const { file, title, artist, genre, bpmInput, musicalKey, userId, analysis, isRekordbox = false, description, tags, collectionIds } = params
     let uploadedStoragePath: string | null = null
     let databaseTrackCreated = false
 
@@ -199,6 +202,10 @@ export const useAudioStore = create<AudioStoreState>((set, get) => ({
         genre:        genre.trim()    || null,
         bpm:          bpmValue,
         musical_key:  musicalKeyValue,
+        // Sent only when filled in, so a plain upload does not depend on migration 0082.
+        ...(description?.trim() ? { description: description.trim() } : {}),
+        ...(tags?.length ? { tags } : {}),
+        ...(collectionIds?.length ? { collection_ids: collectionIds } : {}),
       })
 
       if (dbErr || !dbId) {

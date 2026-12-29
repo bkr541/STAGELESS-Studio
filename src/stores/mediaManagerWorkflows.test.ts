@@ -517,6 +517,34 @@ describe('Media Manager canonical workflows', () => {
     expect(useMediaStore.getState().uploadQueue.map(item => item.file.name)).toEqual(['two.wav'])
   })
 
+  it('applies only tags and collections to the rest of the upload queue', () => {
+    const files = [new File(['one'], 'one.png', { type: 'image/png' }), new File(['two'], 'two.png', { type: 'image/png' })]
+    expect(useMediaStore.getState().addFilesToUploadQueue(files)).toBe(2)
+    const [first, second] = useMediaStore.getState().uploadQueue
+    useMediaStore.getState().setActiveUploadDraftKey(first!.tempId)
+    useMediaStore.getState().setUploadDraftTags(['live'])
+    useMediaStore.getState().setUploadDraftCollections(['collection-1'])
+    useMediaStore.getState().setUploadDraftDescription('Only for the first file')
+    const before = useMediaStore.getState().uploadDrafts[second!.tempId]!
+
+    useMediaStore.getState().applyUploadDraftToAllQueued()
+
+    expect(useMediaStore.getState().uploadDrafts[second!.tempId]).toEqual({ ...before, tags: ['live'], collectionIds: ['collection-1'] })
+  })
+
+  it('saves the description, tags and collections typed for an audio upload', async () => {
+    runtimeMocks.audio.uploadAndSaveTrack.mockResolvedValueOnce({ id: 'audio-one', dbId: 'one' })
+    expect(useMediaStore.getState().addFilesToUploadQueue([new File(['one'], 'one.wav', { type: 'audio/wav' })])).toBe(1)
+    useMediaStore.getState().setActiveUploadDraftKey(useMediaStore.getState().uploadQueue[0]!.tempId)
+    useMediaStore.getState().setUploadDraftDescription('Opener')
+    useMediaStore.getState().setUploadDraftTags(['peak'])
+    useMediaStore.getState().setUploadDraftCollections(['collection-1'])
+
+    await useMediaStore.getState().uploadQueuedMedia()
+
+    expect(runtimeMocks.audio.uploadAndSaveTrack).toHaveBeenCalledWith(expect.objectContaining({ description: 'Opener', tags: ['peak'], collectionIds: ['collection-1'] }))
+  })
+
   it('auto-populates artist, BPM, and musical key in each audio upload draft', async () => {
     const file = new File(['audio'], 'detected.wav', { type: 'audio/wav' })
     runtimeMocks.analyzeAudioFile.mockResolvedValueOnce({

@@ -11,6 +11,8 @@ export interface AudioFileAnalysis {
   keyNote: string | null
   keyMode: 'major' | 'minor' | null
   keyConfidence: number | null
+  /** Loudest sample in each slice of the track, scaled to 0–1. Absent when the file could not be decoded. */
+  peaks?: number[]
 }
 
 const ENHARMONIC_KEY_NAMES: Readonly<Record<string, string>> = {
@@ -170,6 +172,23 @@ export function formatDetectedMusicalKey(note: string | null, mode: 'major' | 'm
     : `${normalized}m`
 }
 
+const PEAK_SLICES = 36
+
+function waveformPeaks(buffer: AudioBuffer): number[] | undefined {
+  const samples = buffer.getChannelData?.(0)
+  if (!samples?.length) return undefined
+  const size = Math.max(1, Math.floor(samples.length / PEAK_SLICES))
+  // A few thousand samples per slice is plenty for a thumbnail-sized drawing.
+  const step = Math.max(1, Math.floor(size / 2048))
+  const peaks = Array.from({ length: PEAK_SLICES }, (_, slice) => {
+    let peak = 0
+    for (let index = slice * size; index < Math.min(samples.length, (slice + 1) * size); index += step) peak = Math.max(peak, Math.abs(samples[index]!))
+    return peak
+  })
+  const loudest = Math.max(...peaks)
+  return loudest > 0 ? peaks.map(peak => peak / loudest) : peaks
+}
+
 function getAudioDuration(file: File): Promise<number> {
   return new Promise(resolve => {
     const audio = new Audio()
@@ -197,6 +216,7 @@ export async function analyzeAudioFile(file: File): Promise<AudioFileAnalysis> {
   let keyNote: string | null = null
   let keyMode: 'major' | 'minor' | null = null
   let keyConfidence: number | null = null
+  let peaks: number[] | undefined
 
   try {
     const arrayBuffer = await file.arrayBuffer()
@@ -208,6 +228,7 @@ export async function analyzeAudioFile(file: File): Promise<AudioFileAnalysis> {
 
     sampleRate = audioBuffer.sampleRate
     channels   = audioBuffer.numberOfChannels
+    peaks      = waveformPeaks(audioBuffer)
 
     const [detectedBpm, detectedKey] = await Promise.all([
       analyzeBPM(audioBuffer).catch(() => null),
@@ -232,5 +253,6 @@ export async function analyzeAudioFile(file: File): Promise<AudioFileAnalysis> {
     keyNote,
     keyMode,
     keyConfidence,
+    ...(peaks ? { peaks } : {}),
   }
 }

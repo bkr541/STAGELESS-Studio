@@ -78,6 +78,8 @@ async function chooseFiles(files: File[]) {
   const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
   Object.defineProperty(input, 'files', { value: files, configurable: true })
   await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })) })
+  // The model loader is imported on first use and brings three.js with it, which takes longer than a few ticks.
+  await act(async () => { await vi.dynamicImportSettled() })
   for (let i = 0; i < 8; i++) await act(async () => { await Promise.resolve() })
 }
 
@@ -115,15 +117,14 @@ describe('media upload dialog with models', () => {
   it('accepts .glb in the picker and switches to model fields once a GLB is chosen', async () => {
     await act(async () => { root.render(<MediaUploadModal onClose={() => undefined} />) })
     expect(container.querySelector<HTMLInputElement>('input[type="file"]')!.accept).toContain('.glb')
-    expect(text()).toContain('Models: GLB, glTF, FBX, OBJ, STL, PLY · up to 64 MB')
+    expect(text()).toContain('GLB · glTF · FBX · OBJ · STL · PLY')
     await chooseFiles([glbFile()])
-    expect(text()).toContain('MODEL IMPORT')
-    expect(text()).toContain('MODEL NAME')
-    expect(text()).toContain('MODEL DETAILS')
-    expect(text()).not.toContain('MEDIA ROLE')
+    expect(container.querySelector('.mum-upload-type')!.textContent).toBe('3D Model')
+    expect(text()).toContain('MODEL SETTINGS')
+    expect(container.querySelector<HTMLButtonElement>('#mum-role')!.disabled).toBe(true)
     expect(mocks.addFilesToUploadQueue).not.toHaveBeenCalled()
-    expect(container.querySelector<HTMLInputElement>('#mum-model-name')!.value).toBe('DVYDRM Pure Diamond 3D')
-    const detail = (label: string) => container.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)?.value
+    expect(container.querySelector<HTMLInputElement>('#mum-title')!.value).toBe('DVYDRM Pure Diamond 3D')
+    const detail = (label: string) => [...container.querySelectorAll('.mum-upload-facts > div')].find(row => row.querySelector('dt')!.textContent === label)?.querySelector('dd')!.textContent
     expect(detail('TRIANGLES')).toBe('14,760'); expect(detail('MESHES')).toBe('9'); expect(detail('TEXTURES')).toBe('2 · up to 4096 px')
   })
 
@@ -152,9 +153,9 @@ describe('media upload dialog with models', () => {
     const onClose = vi.fn()
     await act(async () => { root.render(<MediaUploadModal onClose={onClose} />) })
     await chooseFiles([glbFile('DVYDRM_Logo_Pure_Diamond_3D.glb'), glbFile('DVYDRM_Pure_Diamond_3D.glb')])
-    expect(text()).toContain('2 models selected')
+    expect(text()).toContain('2 files')
     expect(mocks.inspect).toHaveBeenCalledTimes(2)
-    await act(async () => { button(/Import 2 Models/).click() })
+    await act(async () => { button(/Upload 2 files$/).click() })
     for (let i = 0; i < 10; i++) await act(async () => { await Promise.resolve() })
     expect(mocks.importModel).toHaveBeenCalledTimes(2)
     expect(mocks.importModel.mock.calls.map(call => call[1].name)).toEqual(['DVYDRM Logo Pure Diamond 3D', 'DVYDRM Pure Diamond 3D'])
@@ -169,8 +170,8 @@ describe('media upload dialog with models', () => {
     expect(text()).toContain('Draco-compressed geometry')
     expect(container.querySelector('[aria-label="Model preview"]')?.getAttribute('aria-busy')).toBe('false')
     expect(text()).toContain('Preview unavailable')
-    expect(button(/Import 1 Model$/)).toBeTruthy()
-    await act(async () => { button(/Import 1 Model$/).click() })
+    expect(button(/Upload 1 file$/)).toBeTruthy()
+    await act(async () => { button(/Upload 1 file$/).click() })
     for (let i = 0; i < 10; i++) await act(async () => { await Promise.resolve() })
     expect(mocks.importModel).toHaveBeenCalledTimes(1)
     expect(mocks.importModel.mock.calls[0]![1].name).toBe('good')
@@ -181,13 +182,13 @@ describe('media upload dialog with models', () => {
     mocks.importModel.mockRejectedValueOnce(new Error('Model version conflict')).mockResolvedValue({ id: 'model-1' })
     await act(async () => { root.render(<MediaUploadModal onClose={onClose} />) })
     await chooseFiles([glbFile('a.glb'), glbFile('b.glb')])
-    await act(async () => { button(/Import 2 Models/).click() })
+    await act(async () => { button(/Upload 2 files$/).click() })
     for (let i = 0; i < 10; i++) await act(async () => { await Promise.resolve() })
     expect(onClose).not.toHaveBeenCalled()
     expect(text()).toContain('1 model imported. 1 failed and can be retried.')
     expect(text()).toContain('Model version conflict')
     expect(mocks.setModelState).toHaveBeenCalledTimes(1)
-    await act(async () => { button(/Import 1 Model$/).click() })
+    await act(async () => { button(/Upload 1 file$/).click() })
     for (let i = 0; i < 10; i++) await act(async () => { await Promise.resolve() })
     expect(mocks.importModel).toHaveBeenCalledTimes(3)
     expect(onClose).toHaveBeenCalledTimes(1)
@@ -203,10 +204,10 @@ describe('media upload dialog with models', () => {
   it('requires a model name before it can be imported', async () => {
     await act(async () => { root.render(<MediaUploadModal onClose={() => undefined} />) })
     await chooseFiles([glbFile()])
-    const input = container.querySelector<HTMLInputElement>('#mum-model-name')!
+    const input = container.querySelector<HTMLInputElement>('#mum-title')!
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
     await act(async () => { setter.call(input, ''); input.dispatchEvent(new Event('input', { bubbles: true })) })
     expect(text()).toContain('A model name is required.')
-    expect((button(/Import/) as HTMLButtonElement).disabled).toBe(true)
+    expect((button(/^Upload$/) as HTMLButtonElement).disabled).toBe(true)
   })
 })

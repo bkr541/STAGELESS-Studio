@@ -10,7 +10,7 @@ import { TagPill } from './react/controls/TagPill'
 import { useState, useRef, useEffect, useCallback, useId } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { mediaMutationKey, useMediaStore, DEFAULT_UPLOAD_DRAFT } from '../../stores/mediaStore'
-import type { MediaCollection, UploadedMedia, UploadWorkflowPhase } from '../../stores/mediaStore'
+import type { MediaCollection, UploadDraft, UploadedMedia, UploadQueueItem, UploadWorkflowPhase } from '../../stores/mediaStore'
 import {
   VISUAL_MEDIA_ROLES,
   MEDIA_ROLE_LABELS,
@@ -33,12 +33,21 @@ import { Dropdown } from '../shared/Dropdown/Dropdown'
 import { useReactStore } from '../../stores/reactStore'
 import { notify, useNotificationPage } from '../../stores/notificationStore'
 import { describeFontFile } from './react/renderers/fontGlyphUtils'
-import { FontUploadFields } from './MediaUploadFontFields'
-import { ModelUploadFields } from './MediaUploadModelFields'
+import { detectCanvasImageTransparency } from './react/canvasMediaTransparency'
+import {
+  ModelUploadPreview,
+  UploadArt,
+  UploadEmptyState,
+  UploadFilePanel,
+  UploadFileStrip,
+  useFileUrls,
+  type UploadArtSource,
+  type UploadStripFile,
+} from './MediaUploadParts'
 import { useModelEditorStore } from '../../features/models/state/modelEditorStore'
 import {
+  FONT_PREVIEW_SAMPLE,
   FONT_UPLOAD_ACCEPT,
-  FONT_UPLOAD_LABEL,
   explainFontSelection,
   fontPreviewFamily,
   formatFontBytes,
@@ -48,7 +57,7 @@ import {
 } from './mediaUploadFonts'
 import {
   MODEL_UPLOAD_ACCEPT,
-  MODEL_UPLOAD_LABEL,
+  formatModelBytes,
   explainModelSelection,
   isModelEntryUploadable,
   isModelUploadFile,
@@ -67,6 +76,8 @@ interface EntryDisplay {
   height?: number
   duration?: number
   isAudio?: boolean
+  /** Whether a still image has see-through pixels; absent when that could not be checked. */
+  hasAlpha?: boolean
   status: 'ready' | 'uploading' | 'done' | 'error'
   phase?: UploadWorkflowPhase
   errorMsg?: string
@@ -83,8 +94,8 @@ function grabVideoThumb(url: string): Promise<string | null> {
     const draw = () => {
       try {
         const c = document.createElement('canvas')
-        c.width = 80; c.height = 45
-        c.getContext('2d')?.drawImage(v, 0, 0, 80, 45)
+        c.width = 320; c.height = 180
+        c.getContext('2d')?.drawImage(v, 0, 0, 320, 180)
         resolve(c.toDataURL('image/jpeg', 0.7))
       } catch { resolve(null) }
     }
@@ -93,24 +104,67 @@ function grabVideoThumb(url: string): Promise<string | null> {
   })
 }
 
-function getImgDims(url: string): Promise<{ w: number; h: number } | null> {
+function getImageFacts(url: string): Promise<{ width: number; height: number; hasAlpha?: boolean } | null> {
   return new Promise(resolve => {
     const img = new Image()
-    img.onload  = () => resolve({ w: img.naturalWidth, h: img.naturalHeight })
+    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight, hasAlpha: detectCanvasImageTransparency(img) ?? undefined })
     img.onerror = () => resolve(null)
     img.src = url
   })
 }
 
-function getVidDuration(url: string): Promise<number> {
+function getVideoFacts(url: string): Promise<{ duration: number; width?: number; height?: number }> {
   return new Promise(resolve => {
     const v = document.createElement('video')
     v.preload = 'metadata'; v.crossOrigin = 'anonymous'
-    v.onloadedmetadata = () => resolve(v.duration || 0)
-    v.onerror = () => resolve(0)
+    v.onloadedmetadata = () => resolve({ duration: v.duration || 0, width: v.videoWidth || undefined, height: v.videoHeight || undefined })
+    v.onerror = () => resolve({ duration: 0 })
     v.src = url
   })
 }
+
+const isVideoFile = (file: File) => file.type.startsWith('video/') || /\.(mp4|mov|webm)$/i.test(file.name)
+
+/** What the dialog can find out about a queued media file to show beside it. */
+async function readDisplayMeta(item: UploadQueueItem): Promise<EntryDisplay> {
+  if (item.isAudio) {
+    const audio = new Audio()
+    const duration = await new Promise<number>(resolve => {
+      audio.onloadedmetadata = () => resolve(audio.duration || 0)
+      audio.onerror = () => resolve(0)
+      audio.src = item.previewUrl
+    })
+    return { thumbnailUrl: null, isAudio: true, duration, status: 'ready' }
+  }
+  if (isVideoFile(item.file)) {
+    const [thumbnailUrl, facts] = await Promise.all([grabVideoThumb(item.previewUrl), getVideoFacts(item.previewUrl)])
+    return { thumbnailUrl, ...facts, status: 'ready' }
+  }
+  const facts = await getImageFacts(item.previewUrl)
+  return { thumbnailUrl: item.previewUrl, width: facts?.width, height: facts?.height, hasAlpha: facts?.hasAlpha, status: 'ready' }
+}
+
+type UploadFileKind = 'image' | 'gif' | 'video' | 'svg' | 'audio' | 'font' | 'model'
+
+const KIND_LABELS: Record<UploadFileKind, { chip: string; settings: string }> = {
+  image: { chip: 'Image', settings: 'IMAGE SETTINGS' },
+  gif: { chip: 'GIF', settings: 'GIF SETTINGS' },
+  video: { chip: 'Video', settings: 'VIDEO SETTINGS' },
+  svg: { chip: 'SVG', settings: 'SVG SETTINGS' },
+  audio: { chip: 'Audio', settings: 'TRACK SETTINGS' },
+  font: { chip: 'Font', settings: 'FONT SETTINGS' },
+  model: { chip: '3D Model', settings: 'MODEL SETTINGS' },
+}
+
+function mediaKind(item: UploadQueueItem): UploadFileKind {
+  if (item.isAudio) return 'audio'
+  if (isVideoFile(item.file)) return 'video'
+  if (item.file.type === 'image/gif' || /\.gif$/i.test(item.file.name)) return 'gif'
+  if (item.file.type === 'image/svg+xml' || isSvgFilename(item.file.name)) return 'svg'
+  return 'image'
+}
+
+const fileFormat = (name: string) => name.split('.').pop()?.toUpperCase() ?? '—'
 
 function fmtSize(bytes: number): string {
   if (bytes < 1024)            return `${bytes} B`
@@ -144,26 +198,18 @@ const ACCEPT = [
   '.mp3', '.wav', '.aif', '.aiff', '.m4a', '.ogg', '.flac',
 ].join(',')
 
-const MAX_FILE_LABEL = '5 GB'
+const PHASE_LABELS: Partial<Record<UploadWorkflowPhase, string>> = {
+  preparing: 'Preparing…',
+  uploading_original: 'Uploading original…',
+  preparing_derivative: 'Preparing derivative…',
+  saving_record: 'Saving record…',
+  applying_organization: 'Applying organization…',
+  finalizing: 'Finalizing…',
+  cleanup_pending: 'Cleanup pending',
+  cancelled: 'Cancelled',
+}
 
 // ── Sub-components ────────────────────────────────────────────────────────────
-
-function StatusBadge({ status, phase, errorMsg }: { status: EntryDisplay['status']; phase?: UploadWorkflowPhase; errorMsg?: string }) {
-  const phaseLabel: Partial<Record<UploadWorkflowPhase, string>> = {
-    preparing: 'Preparing…',
-    uploading_original: 'Uploading original…',
-    preparing_derivative: 'Preparing derivative…',
-    saving_record: 'Saving record…',
-    applying_organization: 'Applying organization…',
-    finalizing: 'Finalizing…',
-    cleanup_pending: 'Cleanup pending',
-    cancelled: 'Cancelled',
-  }
-  if (status === 'uploading') return <span className="mum-badge mum-badge--uploading">{phaseLabel[phase ?? 'preparing'] ?? 'Uploading…'}</span>
-  if (status === 'done')      return <span className="mum-badge mum-badge--done">Done</span>
-  if (status === 'error')     return <span className="mum-badge mum-badge--error" title={errorMsg}>Error</span>
-  return <span className="mum-badge mum-badge--ready">Ready</span>
-}
 
 function TagChips({ tags, onRemove }: { tags: string[]; onRemove: (t: string) => void }) {
   return (
@@ -305,6 +351,8 @@ export function MediaUploadModal({
   const [saving,    setSaving]    = useState(false)
   const [bpmError,  setBpmError]  = useState('')
   const [progress, setProgress] = useState({ completed: 0, total: 0 })
+  /** The media queue as it was when the upload began: finished files leave the store's queue but stay in the strip. */
+  const [batch, setBatch] = useState<{ items: UploadQueueItem[]; drafts: Record<string, UploadDraft> } | null>(null)
   const [rasterSvgWarning, setRasterSvgWarning] = useState<{ file: File } | null>(null)
 
   // Fonts queued in this dialog. They are not media records, so they live here instead of the media store's upload queue.
@@ -322,6 +370,12 @@ export function MediaUploadModal({
   const isFontQueue = !isEdit && fontQueue.length > 0
   const isModelQueue = !isEdit && modelQueue.length > 0
   const hasQueuedFiles = isFontQueue || isModelQueue || uploadQueue.length > 0
+  const mediaQueue = batch?.items ?? uploadQueue
+  // While uploading, looking at another file stays in the dialog: the store's selection must not land on a file it has already dropped.
+  const [viewedId, setViewedId] = useState<string | null>(null)
+  const shownKey = (batch ? viewedId : null) ?? activeUploadDraftKey
+  const selectedMedia = mediaQueue.find(item => item.tempId === shownKey) ?? mediaQueue[0] ?? null
+  const fileUrls = useFileUrls(isEdit ? [] : mediaQueue.filter(item => ['image', 'gif', 'svg'].includes(mediaKind(item))).map(item => item.file))
   const activeModel = modelQueue.find(entry => entry.id === activeModelId) ?? modelQueue[0] ?? null
   const activeFont = fontQueue.find(entry => entry.id === activeFontId) ?? fontQueue[0] ?? null
 
@@ -367,11 +421,6 @@ export function MediaUploadModal({
     modelQueueRef.current.forEach(entry => { if (entry.thumbnailUrl) URL.revokeObjectURL(entry.thumbnailUrl) })
   }, [])
 
-  // Whether the current queue is all audio files
-  const isAudioQueue = uploadQueue.length > 0 && uploadQueue.every(q => q.isAudio)
-  // Whether every queued file is an SVG (hides ADDITIONAL INFO which doesn't apply to vector glyphs)
-  const isSvgQueue   = !isEdit && uploadQueue.length > 0 && uploadQueue.every(q => q.suggestedRole === 'svg')
-
   useEffect(() => {
     clearLoadError()
     loadCollections()
@@ -392,32 +441,7 @@ export function MediaUploadModal({
   useEffect(() => {
     if (isEdit || !preserveQueuedFiles || uploadQueue.length === 0) return
     let cancelled = false
-    void Promise.all(uploadQueue.map(async (item): Promise<readonly [string, EntryDisplay]> => {
-      if (item.isAudio) {
-        const audio = new Audio()
-        const duration = await new Promise<number>(resolve => {
-          audio.onloadedmetadata = () => resolve(audio.duration || 0)
-          audio.onerror = () => resolve(0)
-          audio.src = item.previewUrl
-        })
-        return [item.tempId, { thumbnailUrl: null, isAudio: true, duration, status: 'ready' }] as const
-      }
-      const isVideo = item.file.type.startsWith('video/') || /\.(mp4|mov|webm)$/i.test(item.file.name)
-      if (isVideo) {
-        const [thumbnailUrl, duration] = await Promise.all([
-          grabVideoThumb(item.previewUrl),
-          getVidDuration(item.previewUrl),
-        ])
-        return [item.tempId, { thumbnailUrl, duration, status: 'ready' }] as const
-      }
-      const dimensions = await getImgDims(item.previewUrl)
-      return [item.tempId, {
-        thumbnailUrl: item.previewUrl,
-        width: dimensions?.w,
-        height: dimensions?.h,
-        status: 'ready',
-      }] as const
-    })).then(entries => {
+    void Promise.all(uploadQueue.map(async item => [item.tempId, await readDisplayMeta(item)] as const)).then(entries => {
       if (!cancelled) setDisplayMeta(new Map(entries))
     })
     return () => { cancelled = true }
@@ -456,6 +480,7 @@ export function MediaUploadModal({
       details: null,
       fileError: null,
       name: '',
+      description: '',
       tags: [],
       collectionIds: [],
       status: 'ready',
@@ -554,12 +579,9 @@ export function MediaUploadModal({
               const prevLen2 = uploadQueue.length
               addFilesToUploadQueue(safeFiles)
               const newMeta2 = new Map<string, EntryDisplay>()
-              await Promise.all(safeFiles.map(async (sf, i) => {
-                const q = useMediaStore.getState().uploadQueue
-                const item = q[prevLen2 + i]
-                if (!item) return
-                const dims = await getImgDims(item.previewUrl)
-                newMeta2.set(item.tempId, { thumbnailUrl: item.previewUrl, width: dims?.w, height: dims?.h, status: 'ready' })
+              await Promise.all(safeFiles.map(async (_, i) => {
+                const item = useMediaStore.getState().uploadQueue[prevLen2 + i]
+                if (item) newMeta2.set(item.tempId, await readDisplayMeta(item))
               }))
               setDisplayMeta(prev => {
                 const next = new Map(prev)
@@ -585,35 +607,9 @@ export function MediaUploadModal({
 
     // Build display metadata async
     const newMeta = new Map<string, EntryDisplay>()
-    await Promise.all(filesToQueue.map(async (file, i) => {
-      const queue = useMediaStore.getState().uploadQueue
-      const item = queue[prevLen + i]
-      if (!item) return
-
-      const objUrl  = item.previewUrl
-      const isVideo = file.type.startsWith('video/') || /\.(mp4|mov|webm)$/i.test(file.name)
-      const isAudio = item.isAudio
-
-      if (isAudio) {
-        // Audio: show a waveform placeholder, duration via Audio element
-        const audio = new Audio()
-        const dur = await new Promise<number>(res => {
-          audio.onloadedmetadata = () => res(audio.duration || 0)
-          audio.onerror = () => res(0)
-          audio.src = objUrl
-        })
-        newMeta.set(item.tempId, { thumbnailUrl: null, isAudio: true, duration: dur, status: 'ready' })
-      } else if (isVideo) {
-        const [thumb, duration] = await Promise.all([grabVideoThumb(objUrl), getVidDuration(objUrl)])
-        newMeta.set(item.tempId, { thumbnailUrl: thumb, duration, status: 'ready' })
-      } else {
-        const dims = await getImgDims(objUrl)
-        newMeta.set(item.tempId, {
-          thumbnailUrl: objUrl,
-          width: dims?.w, height: dims?.h,
-          status: 'ready',
-        })
-      }
+    await Promise.all(filesToQueue.map(async (_, i) => {
+      const item = useMediaStore.getState().uploadQueue[prevLen + i]
+      if (item) newMeta.set(item.tempId, await readDisplayMeta(item))
     }))
 
     setDisplayMeta(prev => {
@@ -744,6 +740,7 @@ export function MediaUploadModal({
       setFontQueue(prev => prev.map(item => (item.id === entry.id ? { ...item, status: 'uploading', uploadError: undefined } : item)))
       const id = await useReactStore.getState().uploadOscillatorFont(entry.file, {
         name: entry.name,
+        description: entry.description,
         tags: entry.tags,
         collectionIds: entry.collectionIds,
       })
@@ -830,6 +827,8 @@ export function MediaUploadModal({
     setUploadError(null)
     clearLoadError()
     setProgress({ completed: 0, total: uploadQueue.length })
+    setViewedId(null)
+    setBatch({ items: uploadQueue, drafts: uploadDrafts })
     setDisplayMeta(prev => {
       const next = new Map(prev)
       next.forEach((value, key) => next.set(key, { ...value, status: 'ready', errorMsg: undefined }))
@@ -881,6 +880,7 @@ export function MediaUploadModal({
     } finally {
       uploadAbortRef.current = null
       setUploading(false)
+      setBatch(null)
     }
   }
 
@@ -959,7 +959,7 @@ export function MediaUploadModal({
   // ── Additional Info item renderer ──────────────────────────────────────
   const adItem = (label: React.ReactNode, content: React.ReactNode, spanTwo = false) => (
     <div className={spanTwo ? 'mum-addinfo-item mum-addinfo-item--span2' : 'mum-addinfo-item'}>
-      <div className={isEdit ? "mum-addinfo-label" : "mum-field-label"}>{label}</div>
+      <div className="mum-addinfo-label">{label}</div>
       {content}
     </div>
   )
@@ -1019,96 +1019,6 @@ export function MediaUploadModal({
         : null
   const metadataFields = metadataFileSource ? getMediaMetadataFields(metadataFileSource.mimeType, metadataFileSource.name) : null
 
-  // ── Role / Title fields — shared between the edit-mode (stacked) and
-  // upload-mode (side-by-side row) layouts below ────────────────────────
-  const lockedAudioRole = isAudioQueue && !isEdit
-  const showVisualMetadata = !isEdit && !isSvgQueue && metadataFields !== null
-  const roleField = (
-    <div className="mum-field">
-      <label className="mum-field-label" htmlFor="mum-role">MEDIA ROLE<span className="mum-req">*</span></label>
-      <UnderlineDropdown
-        triggerId="mum-role"
-        value={lockedAudioRole ? 'audio_track' : uploadDraft.role}
-        disabled={lockedAudioRole}
-        onChange={value => handleRoleChange(value as MediaRole)}
-        options={(lockedAudioRole ? ['audio_track' as const] : compatibleRoles).map(r => ({ value: r, label: MEDIA_ROLE_LABELS[r] }))}
-        ariaLabel="Media Role"
-        menuLabel="Media Role"
-        size="compact"
-        showDescriptions={false}
-      />
-    </div>
-  )
-  const titleField = (
-    <div className="mum-field">
-      <label className="mum-field-label" htmlFor="mum-title">TITLE <span className="mum-opt">*</span></label>
-      <DreamVizTextInput
-        id="mum-title"
-        className="mum-input"
-        placeholder="e.g. Portal Loop Alpha"
-        maxLength={160}
-        value={uploadDraft.title}
-        onChange={e => setUploadDraftTitle(e.target.value)}
-      />
-    </div>
-  )
-
-  const tagsField = (
-    <div className="mum-field">
-      <label className="mum-field-label" htmlFor="mum-tags-input">TAGS</label>
-      <DreamVizTextInput
-        id="mum-tags-input"
-        className="mum-chip-input"
-        placeholder="Type to add tags…"
-        value={tagInput}
-        onChange={e => setTagInput(formatTagTyping(e.target.value))}
-        onKeyDown={handleTagKey}
-        onBlur={() => { if (tagInput.trim()) addTag(tagInput) }}
-      />
-      {currentTags.length > 0 && (
-        <div className="mum-chip-field">
-          <TagChips tags={currentTags} onRemove={removeTag} />
-        </div>
-      )}
-    </div>
-  )
-  const collectionsField = (
-    <div className="mum-field">
-      <label className="mum-field-label">COLLECTIONS</label>
-      <Dropdown
-        id="media-collections"
-        searchable
-        searchValue={collInput}
-        onSearchChange={setCollInput}
-        value={null}
-        options={collectionDropdownOptions}
-        onChange={value => { void handleCollectionDropdownChange(value) }}
-        placeholder="Type to search or create…"
-        ariaLabel="Collections"
-        menuLabel="Collections"
-        size="compact"
-        maxMenuHeight={260}
-        showDescriptions={false}
-        className="mum-collections-dropdown"
-      />
-      {currentCollectionIds.length > 0 && (
-        <div className="mum-chip-field">
-          <CollectionChips
-            ids={currentCollectionIds}
-            collections={collections}
-            onRemove={removeCollection}
-          />
-        </div>
-      )}
-    </div>
-  )
-  const tagsAndCollectionsRow = (
-    <div className="mum-fields-row">
-      {tagsField}
-      {collectionsField}
-    </div>
-  )
-
   // ── Raster SVG warning handler ──────────────────────────────────────────────
   const handleRasterSvgContinue = useCallback(async () => {
     if (!rasterSvgWarning) return
@@ -1119,522 +1029,512 @@ export function MediaUploadModal({
     const queue = useMediaStore.getState().uploadQueue
     const item  = queue[prevLen]
     if (item) {
-      const dims = await getImgDims(item.previewUrl)
-      setDisplayMeta(prev => new Map(prev).set(item.tempId, {
-        thumbnailUrl: item.previewUrl,
-        width: dims?.w, height: dims?.h,
-        status: 'ready',
-      }))
+      const meta = await readDisplayMeta(item)
+      setDisplayMeta(prev => new Map(prev).set(item.tempId, meta))
     }
   }, [rasterSvgWarning, uploadQueue.length, addFilesToUploadQueue])
 
+  const rasterDialog = rasterSvgWarning && (
+    <ConfirmDialog
+      title="SVG Contains Only a Raster Image"
+      message={<><strong>{rasterSvgWarning.file.name}</strong> wraps an embedded raster image rather than vector paths. It can still be uploaded and rendered as Original Artwork, but cannot be used as a Reactive Path glyph.</>}
+      confirmLabel="Continue Upload"
+      danger={false}
+      iconTone="neutral"
+      confirmTone="primary"
+      dismissible={false}
+      onConfirm={handleRasterSvgContinue}
+      onCancel={() => setRasterSvgWarning(null)}
+    />
+  )
+
+  const tagsControl = (
+    <>
+      <DreamVizTextInput
+        id="mum-tags-input"
+        className="mum-chip-input"
+        placeholder="Type to add tags…"
+        value={tagInput}
+        onChange={e => setTagInput(formatTagTyping(e.target.value))}
+        onKeyDown={handleTagKey}
+        onBlur={() => { if (tagInput.trim()) addTag(tagInput) }}
+      />
+    </>
+  )
+  const collectionsControl = (
+    <Dropdown
+      id="media-collections"
+      searchable
+      searchValue={collInput}
+      onSearchChange={setCollInput}
+      value={null}
+      options={collectionDropdownOptions}
+      onChange={value => { void handleCollectionDropdownChange(value) }}
+      placeholder={isEdit ? 'Type to search or create…' : 'Add to a collection…'}
+      ariaLabel="Collections"
+      menuLabel="Collections"
+      size="compact"
+      maxMenuHeight={260}
+      showDescriptions={false}
+      className="mum-collections-dropdown dv-underline-dropdown"
+    />
+  )
+  const tagChips = <TagChips tags={currentTags} onRemove={removeTag} />
+  const collectionChips = <CollectionChips ids={currentCollectionIds} collections={collections} onRemove={removeCollection} />
+
+  const dismiss = () => { if (!busy) onClose() }
+
+  // ── Edit mode: the saved record's details, without the file side ───────────
+  if (isEdit) {
+    return (
+      <div className="mum-backdrop" onClick={e => { if (e.target === e.currentTarget) dismiss() }}>
+        <div className="mum-modal" role="dialog" aria-modal="true" aria-label="Media Upload">
+          <div className="mum-header">
+            <div>
+              <div className="mum-title">
+                <AppIcon kind="upload" className="mum-title-icon" />
+                EDIT MEDIA
+              </div>
+            </div>
+            <button className="mum-close" onClick={dismiss} aria-label="Close"><AppIcon kind="close" size={14} /></button>
+          </div>
+
+          <div className="mum-body">
+            <div className="mum-right">
+              <div className="mum-field">
+                <label className="mum-field-label" htmlFor="mum-role">MEDIA ROLE<span className="mum-req">*</span></label>
+                <UnderlineDropdown
+                  triggerId="mum-role"
+                  value={uploadDraft.role}
+                  onChange={value => handleRoleChange(value as MediaRole)}
+                  options={compatibleRoles.map(r => ({ value: r, label: MEDIA_ROLE_LABELS[r] }))}
+                  ariaLabel="Media Role"
+                  menuLabel="Media Role"
+                  size="compact"
+                  showDescriptions={false}
+                />
+              </div>
+              <div className="mum-field">
+                <label className="mum-field-label" htmlFor="mum-title">TITLE <span className="mum-opt">*</span></label>
+                <DreamVizTextInput id="mum-title" className="mum-input" placeholder="e.g. Portal Loop Alpha" maxLength={160} value={uploadDraft.title} onChange={e => setUploadDraftTitle(e.target.value)} />
+              </div>
+              <div className="mum-field">
+                <label className="mum-field-label" htmlFor="mum-description">DESCRIPTION <span className="mum-opt">*</span></label>
+                <textarea id="mum-description" className="dv-text-input mum-textarea" rows={3} placeholder="Describe this media…" value={uploadDraft.description} onChange={e => setUploadDraftDescription(e.target.value)} />
+              </div>
+              <div className="mum-fields-row">
+                <div className="mum-field">
+                  <label className="mum-field-label" htmlFor="mum-tags-input">TAGS</label>
+                  {tagsControl}
+                  {currentTags.length > 0 && <div className="mum-chip-field">{tagChips}</div>}
+                </div>
+                <div className="mum-field">
+                  <label className="mum-field-label">COLLECTIONS</label>
+                  {collectionsControl}
+                  {currentCollectionIds.length > 0 && <div className="mum-chip-field">{collectionChips}</div>}
+                </div>
+              </div>
+              {metadataFields && (
+                <div className="mum-field">
+                  <label className="mum-field-label">ADDITIONAL INFO</label>
+                  <div className="mum-addinfo-grid mum-addinfo-grid--edit">
+                    {metadataFields.duration && adItem('DURATION (SEC)', durContent, true)}
+                    {metadataFields.resolution && adItem('RESOLUTION', resContent, true)}
+                    {metadataFields.fps && adItem(<>FPS <span className="mum-opt">*</span></>, fpsContent, true)}
+                    {metadataFields.bpm && adItem(<>BPM <span className="mum-opt">*</span></>, bpmContent, true)}
+                    {metadataFields.hasAlpha && adItem('HAS ALPHA', alphaContent)}
+                    {metadataFields.key && adItem(<>KEY <span className="mum-opt">*</span></>, keyContent)}
+                    {metadataFields.loopable && adItem('LOOPABLE', loopContent)}
+                    {metadataFields.energy && adItem('ENERGY', energyContent)}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {editMutation?.status === 'conflict' && (() => {
+            const notice = editConflictNotice(noticeName(canonicalEditItem?.title || canonicalEditItem?.name, 'Media', editItem?.id), editMutation.message)
+            return (
+              <DrawerNotice className="mum-conflict-panel" tone={notice.tone} role="alert" title={notice.title} details={reportedDetails(notice.reported)}>
+                <p>{notice.message}</p>
+                <div className="mum-conflict-actions">
+                  <IconChipButton labeled disabled={saving} onClick={handleUseServerVersion}>Use Server Version</IconChipButton>
+                  <IconChipButton labeled tone="primary" disabled={saving} onClick={handleReapplyEdit}>{saving ? 'Reapplying…' : 'Reapply My Changes'}</IconChipButton>
+                </div>
+              </DrawerNotice>
+            )
+          })()}
+          {editMutation?.status === 'failed' && (() => {
+            const notice = editNotSavedNotice(noticeName(canonicalEditItem?.title || canonicalEditItem?.name, 'Media', editItem?.id), editMutation.message?.trim())
+            return (
+              <DrawerNotice className="mum-conflict-panel" tone={notice.tone} role="alert" title={notice.title} details={reportedDetails(notice.reported)}>
+                <p>{notice.message}</p>
+                <div className="mum-conflict-actions">
+                  <IconChipButton labeled tone="primary" disabled={saving} onClick={handleRetryEdit}>{saving ? 'Retrying…' : 'Retry Save'}</IconChipButton>
+                </div>
+              </DrawerNotice>
+            )
+          })()}
+
+          {inlineError && <p className="mum-inline-error" role="alert">{inlineError}</p>}
+
+          <div className="mum-footer mum-footer--edit">
+            <IconChipButton labeled onClick={dismiss}>Cancel</IconChipButton>
+            <IconChipButton labeled tone="primary" disabled={!canSave} onClick={handleSave}>{saving ? 'Saving…' : 'Save Changes'}</IconChipButton>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Upload mode ────────────────────────────────────────────────────────────
+  // Whatever is queued, the dialog shows the same thing: the selected file on the left, the same fields on the right.
+  const mediaDraft = batch ? batch.drafts[selectedMedia?.tempId ?? ''] ?? DEFAULT_UPLOAD_DRAFT : uploadDraft
+  const selectedKind: UploadFileKind | null = isModelQueue ? 'model' : isFontQueue ? 'font' : selectedMedia ? mediaKind(selectedMedia) : null
+
+  const mediaArt = (item: UploadQueueItem): UploadArtSource => {
+    const kind = mediaKind(item)
+    if (kind === 'audio') return { kind: 'audio', peaks: (batch?.drafts ?? uploadDrafts)[item.tempId]?.audioInfo?.peaks }
+    if (kind === 'video') return { kind: 'video', url: displayMeta.get(item.tempId)?.thumbnailUrl ?? null }
+    return { kind: 'image', url: fileUrls.get(item.file) ?? null }
+  }
+  const fontArt = (entry: FontQueueEntry): UploadArtSource => ({ kind: 'font', family: fontPreviewReady.has(entry.id) ? fontPreviewFamily(entry.id) : undefined })
+  const modelArt = (entry: ModelQueueEntry): UploadArtSource => ({ kind: 'model', url: entry.thumbnailUrl })
+
+  const stripFiles: UploadStripFile[] = isModelQueue
+    ? modelQueue.map(entry => {
+      const error = entry.fileError ?? entry.uploadError
+      const checking = !error && entry.inspection === null && entry.status === 'ready'
+      return {
+        id: entry.id, name: entry.file.name, art: modelArt(entry),
+        status: error ? 'error' : checking ? 'uploading' : uploading || entry.status === 'done' ? entry.status : undefined,
+        statusLabel: error ?? (checking ? 'Checking…' : entry.status === 'done' ? 'Done' : undefined),
+      }
+    })
+    : isFontQueue
+    ? fontQueue.map(entry => {
+      const error = entry.fileError ?? entry.uploadError
+      return {
+        id: entry.id, name: entry.file.name, art: fontArt(entry),
+        status: error ? 'error' : uploading || entry.status === 'done' ? entry.status : undefined,
+        statusLabel: error ?? (entry.status === 'done' ? 'Done' : undefined),
+      }
+    })
+    : mediaQueue.map(item => {
+      const meta = displayMeta.get(item.tempId)
+      const status = meta?.status ?? 'ready'
+      return {
+        id: item.tempId, name: item.file.name, art: mediaArt(item),
+        status: uploading || status === 'error' || status === 'done' ? status : undefined,
+        statusLabel: status === 'error' ? meta?.errorMsg ?? 'Failed' : status === 'done' ? 'Done' : status === 'uploading' ? PHASE_LABELS[meta?.phase ?? 'preparing'] ?? 'Uploading…' : undefined,
+      }
+    })
+
+  const selectedId = isModelQueue ? activeModel?.id : isFontQueue ? activeFont?.id : selectedMedia?.tempId
+  const selectFile = (id: string) => {
+    setTagInput('')
+    if (isModelQueue) setActiveModelId(id)
+    else if (isFontQueue) setActiveFontId(id)
+    else if (batch) setViewedId(id)
+    else setActiveUploadDraftKey(id)
+  }
+  const removeSelected = () => {
+    if (!selectedId) return
+    if (isModelQueue) removeModelEntry(selectedId)
+    else if (isFontQueue) removeFontEntry(selectedId)
+    else removeEntry(selectedId)
+  }
+  const applyToAll = () => {
+    if (isModelQueue) { if (activeModel) setModelQueue(prev => prev.map(entry => ({ ...entry, tags: [...activeModel.tags], collectionIds: [...activeModel.collectionIds] }))) }
+    else if (isFontQueue) { if (activeFont) setFontQueue(prev => prev.map(entry => ({ ...entry, tags: [...activeFont.tags], collectionIds: [...activeFont.collectionIds] }))) }
+    else applyUploadDraftToAllQueued()
+  }
+
+  // What the file is.
+  let fileName = ''
+  let preview: React.ReactNode = null
+  let facts: Array<readonly [string, string]> = []
+  let problems: React.ReactNode = null
+  if (isModelQueue && activeModel) {
+    const stats = activeModel.inspection?.stats
+    const error = activeModel.fileError ?? activeModel.uploadError
+    fileName = activeModel.file.name
+    preview = <ModelUploadPreview key={activeModel.id} name={activeModel.name || activeModel.file.name} thumbnailUrl={activeModel.thumbnailUrl} checking={!activeModel.fileError && !activeModel.inspection} />
+    facts = [
+      ['FORMAT', fileFormat(activeModel.file.name)],
+      ['FILE SIZE', formatModelBytes(activeModel.file.size)],
+      ['TRIANGLES', stats ? stats.triangles.toLocaleString('en-US') : '—'],
+      ['VERTICES', stats ? stats.vertices.toLocaleString('en-US') : '—'],
+      ['MESHES', stats ? String(stats.meshes) : '—'],
+      ['MATERIALS', stats?.materialCount ? String(stats.materialCount) : '—'],
+      ['TEXTURES', stats?.imported ? (stats.imported.imageCount ? `${stats.imported.imageCount} · up to ${stats.imported.maxImageSide} px` : 'None') : '—'],
+      ['DIMENSIONS', stats ? stats.bounds.max.map((n, i) => (n - stats.bounds.min[i]!).toFixed(2)).join(' × ') : '—'],
+      ['GPU ESTIMATE', stats?.imported?.gpuBytesEstimate ? formatModelBytes(stats.imported.gpuBytesEstimate) : '—'],
+      ['QUALITY', stats ? (stats.triangles > 40000 || (stats.imported?.maxImageSide ?? 0) > 4096 ? 'Auto / Performance' : 'Auto') : '—'],
+    ]
+    // A file that was rejected has no measurements; the reason goes where they would have been.
+    if (activeModel.fileError) facts = facts.slice(0, 2)
+    problems = <>
+      {error && <div className="mum-file-error" role="alert">{error}</div>}
+      {activeModel.inspection?.warnings.map(warning => <div key={warning} className="mum-font-note">{warning}</div>)}
+    </>
+  } else if (isFontQueue && activeFont) {
+    const details = activeFont.details
+    const error = activeFont.fileError ?? activeFont.uploadError
+    fileName = activeFont.file.name
+    preview = <div className="mum-upload-preview"><UploadArt art={fontArt(activeFont)} /></div>
+    facts = [
+      ['FORMAT', details?.format ?? fileFormat(activeFont.file.name)],
+      ['FILE SIZE', formatFontBytes(details?.fileSize ?? activeFont.file.size)],
+      ['FAMILY', details?.fontFamilyName ?? '—'],
+      ['STYLE', details?.styleName ?? '—'],
+      ['GLYPHS', details ? details.glyphCount.toLocaleString('en-US') : '—'],
+    ]
+    problems = error && <div className="mum-file-error" role="alert">{error}</div>
+  } else if (selectedMedia && selectedKind) {
+    const meta = displayMeta.get(selectedMedia.tempId)
+    const audio = mediaDraft.audioInfo
+    const resolution = meta?.width && meta.height ? `${meta.width} × ${meta.height}` : '—'
+    const duration = meta?.duration ? fmtDur(meta.duration) : '—'
+    fileName = selectedMedia.file.name
+    preview = <div className="mum-upload-preview"><UploadArt art={mediaArt(selectedMedia)} /></div>
+    facts = [
+      ['FORMAT', fileFormat(selectedMedia.file.name)],
+      ['FILE SIZE', fmtSize(selectedMedia.file.size)],
+      ...(selectedKind === 'image' || selectedKind === 'gif'
+        ? [['RESOLUTION', resolution], ['ALPHA CHANNEL', meta?.hasAlpha === undefined ? '—' : meta.hasAlpha ? 'Yes' : 'No']] as const
+        : selectedKind === 'video'
+        ? [['RESOLUTION', resolution], ['DURATION', duration]] as const
+        : selectedKind === 'audio'
+        ? [['DURATION', duration], ['SAMPLE RATE', audio ? `${Number((audio.sampleRate / 1000).toFixed(1))} kHz` : '—'], ['CHANNELS', !audio ? '—' : audio.channels === 1 ? 'Mono' : audio.channels === 2 ? 'Stereo' : String(audio.channels)]] as const
+        : []),
+    ]
+    problems = meta?.status === 'error' && meta.errorMsg ? <div className="mum-file-error" role="alert">{meta.errorMsg}</div> : null
+  }
+
+  // What the user says about it.
+  const nameRequired = isModelQueue ? 'A model name is required.' : isFontQueue ? 'A font name is required.' : null
+  const title = isModelQueue ? activeModel?.name ?? '' : isFontQueue ? activeFont?.name ?? '' : mediaDraft.title
+  const setTitle = (value: string) => { if (isModelQueue) patchActiveModel({ name: value }); else if (isFontQueue) patchActiveFont({ name: value }); else setUploadDraftTitle(value) }
+  const description = isModelQueue ? activeModel?.description ?? '' : isFontQueue ? activeFont?.description ?? '' : mediaDraft.description
+  const setDescription = (value: string) => { if (isModelQueue) patchActiveModel({ description: value }); else if (isFontQueue) patchActiveFont({ description: value }); else setUploadDraftDescription(value) }
+  const titleMissing = nameRequired !== null && !title.trim()
+  const titlePlaceholder = isModelQueue ? 'e.g. Diamond logo'
+    : isFontQueue ? activeFont?.details?.name ?? 'e.g. Headline Display'
+    : selectedKind === 'audio' && selectedMedia ? getFilenameWithoutExt(selectedMedia.file.name)
+    : 'e.g. Portal Loop Alpha'
+  const titleLimit = isModelQueue ? 200 : selectedKind === 'audio' ? 120 : 160
+
+  const fixedRole = selectedKind === 'model' ? { value: 'model', label: '3D Model' }
+    : selectedKind === 'font' ? { value: 'font', label: 'Font' }
+    : selectedKind === 'audio' ? { value: 'audio_track', label: MEDIA_ROLE_LABELS.audio_track }
+    : null
+  const roleOptions = fixedRole ? [fixedRole] : compatibleRoles.map(r => ({ value: r, label: MEDIA_ROLE_LABELS[r] }))
+
+  const meta = mediaDraft.metadata
+  const field = (label: React.ReactNode, content: React.ReactNode, htmlFor?: string) => (
+    <div className="mum-field">
+      <label className="mum-field-label" htmlFor={htmlFor}>{label}</label>
+      {content}
+    </div>
+  )
+  const toggle = (label: string, ariaLabel: string, checked: boolean, onChange: (checked: boolean) => void) => (
+    <div className="mum-addinfo-item">
+      <div className="mum-field-label">{label}</div>
+      <label className="mum-toggle"><IconMorphCheckbox aria-label={ariaLabel} checked={checked} onChange={e => onChange(e.target.checked)} /></label>
+    </div>
+  )
+  const choice = (label: string, triggerId: string, value: string, options: readonly string[] | ReadonlyArray<{ value: string; label: string }>, onChange: (value: string) => void) => field(label,
+    <UnderlineDropdown
+      triggerId={triggerId}
+      value={value}
+      onChange={onChange}
+      options={[{ value: '', label: '—' }, ...options.map(option => typeof option === 'string' ? { value: option, label: option } : option)]}
+      ariaLabel={label === 'KEY' ? 'Key' : 'Energy'}
+      menuLabel={label === 'KEY' ? 'Key' : 'Energy'}
+      size="compact"
+      showDescriptions={false}
+    />)
+  const numberField = (label: string, id: string, value: number | undefined, key: 'bpm' | 'fps', min: number, max: number) => field(label,
+    <DreamVizTextInput id={id} className="mum-input" type="number" min={min} max={max} placeholder="—" value={value ?? ''} onChange={e => setUploadDraftMetadata({ [key]: parseFloat(e.target.value) || undefined })} />, id)
+
+  let settings: React.ReactNode = null
+  if (selectedKind === 'svg') settings = <p className="mum-upload-none">SVG files need no extra settings.</p>
+  else if (selectedKind === 'model') settings = <p className="mum-upload-none">3D models need no extra settings. Their measurements are listed beside the preview.</p>
+  else if (selectedKind === 'font' && activeFont) {
+    settings = <>
+      {field('PREVIEW TEXT', <DreamVizTextInput id="mum-font-preview-text" className="mum-input" placeholder="Type your own preview text…" maxLength={120} value={fontPreviewText} onChange={e => setFontPreviewText(e.target.value)} />, 'mum-font-preview-text')}
+      <div
+        className="mum-font-preview"
+        data-testid="mum-font-preview"
+        style={fontPreviewReady.has(activeFont.id) ? { fontFamily: `"${fontPreviewFamily(activeFont.id)}", sans-serif` } : undefined}
+        aria-live="polite"
+      >
+        {activeFont.fileError ? 'This file cannot be previewed.' : (fontPreviewText.trim() || FONT_PREVIEW_SAMPLE)}
+      </div>
+    </>
+  } else if (selectedKind === 'audio') {
+    settings = (
+      <div className="mum-upload-grid mum-upload-metadata">
+        {field('ARTIST', <DreamVizTextInput id="mum-track-artist" className="mum-input" placeholder="e.g. Artist Name" value={mediaDraft.audioArtist} onChange={e => setUploadDraftAudioArtist(e.target.value)} />, 'mum-track-artist')}
+        {field('GENRE', <DreamVizTextInput id="mum-track-genre" className="mum-input" placeholder="e.g. Electronic" value={mediaDraft.audioGenre} onChange={e => setUploadDraftAudioGenre(e.target.value)} />, 'mum-track-genre')}
+        {field('BPM', <>
+          <DreamVizTextInput
+            id="mum-track-bpm"
+            className={`mum-input${bpmError ? ' mum-input--error' : ''}`}
+            type="number" min="1" max="999" step="0.1"
+            placeholder={analyzingAudio ? 'Detecting…' : '—'}
+            value={mediaDraft.audioBpm}
+            onChange={e => handleBpmChange(e.target.value)}
+          />
+          {bpmError && <div className="mum-field-error">{bpmError}</div>}
+        </>, 'mum-track-bpm')}
+        {choice('KEY', 'mum-track-key', mediaDraft.audioMusicalKey, MUSICAL_KEYS, setUploadDraftAudioMusicalKey)}
+      </div>
+    )
+  } else if (metadataFields) {
+    settings = (
+      <div className="mum-upload-grid mum-upload-metadata">
+        {metadataFields.bpm && numberField('BPM', 'mum-bpm', meta.bpm, 'bpm', 20, 300)}
+        {metadataFields.key && choice('KEY', 'mum-key', meta.key ?? '', MUSICAL_KEYS, value => setUploadDraftMetadata({ key: value || undefined }))}
+        {metadataFields.fps && numberField('FPS', 'mum-fps', meta.fps, 'fps', 1, 240)}
+        {metadataFields.energy && choice('ENERGY', 'mum-energy', meta.energy ?? '', (Object.keys(ENERGY_LABELS) as MediaEnergy[]).map(k => ({ value: k, label: ENERGY_LABELS[k] })), value => setUploadDraftMetadata({ energy: (value as MediaEnergy) || undefined }))}
+        {metadataFields.loopable && toggle('LOOPABLE', 'Loopable', meta.loopable ?? false, checked => setUploadDraftMetadata({ loopable: checked }))}
+        {metadataFields.hasAlpha && toggle('HAS ALPHA', 'Has alpha', meta.hasAlpha ?? false, checked => setUploadDraftMetadata({ hasAlpha: checked }))}
+      </div>
+    )
+  }
+
+  const count = stripFiles.length
+  const uploadable = isModelQueue ? modelQueue.filter(isModelEntryUploadable).length
+    : isFontQueue ? fontQueue.filter(isFontEntryUploadable).length
+    : uploadQueue.length
+
   return (
     <>
-    {/* ── Raster SVG warning dialog ─────────────────────────────────── */}
-    {rasterSvgWarning && (
-      <ConfirmDialog
-        title="SVG Contains Only a Raster Image"
-        message={<><strong>{rasterSvgWarning.file.name}</strong> wraps an embedded raster image rather than vector paths. It can still be uploaded and rendered as Original Artwork, but cannot be used as a Reactive Path glyph.</>}
-        confirmLabel="Continue Upload"
-        danger={false}
-        iconTone="neutral"
-        confirmTone="primary"
-        dismissible={false}
-        onConfirm={handleRasterSvgContinue}
-        onCancel={() => setRasterSvgWarning(null)}
-      />
-    )}
+    {rasterDialog}
 
-    <div
-      className="mum-backdrop"
-      onClick={e => { if (e.target === e.currentTarget && !busy) onClose() }}
-    >
-      <div className={`mum-modal${isEdit ? '' : ' mum-modal--upload'}`} role="dialog" aria-modal="true" aria-label="Media Upload">
+    <div className="mum-backdrop" onClick={e => { if (e.target === e.currentTarget) dismiss() }}>
+      <div className="mum-modal mum-modal--upload" role="dialog" aria-modal="true" aria-label="Media Upload">
 
-        {/* ── Header ─────────────────────────────────────────────────── */}
         <div className="mum-header">
-          <div>
+          <div className="mum-upload-heading">
             <div className="mum-title">
               <AppIcon kind="upload" className="mum-title-icon" />
-              {isEdit ? 'EDIT MEDIA' : isModelQueue ? 'MODEL IMPORT' : isFontQueue ? 'FONT UPLOAD' : (audioOnly || isAudioQueue) ? 'AUDIO UPLOAD' : 'MEDIA UPLOAD'}
+              MEDIA UPLOAD
             </div>
+            {selectedKind && <span className="mum-upload-type">{KIND_LABELS[selectedKind].chip}</span>}
           </div>
-          <button className="mum-close" onClick={() => { if (!busy) onClose() }} aria-label="Close"><AppIcon kind="close" size={14} /></button>
+          <button type="button" className="mum-close" onClick={dismiss} aria-label="Close"><AppIcon kind="close" size={14} /></button>
         </div>
 
-        {/* ── Body ───────────────────────────────────────────────────── */}
-        <div className="mum-body">
+        {/* Files can be dropped anywhere on the body, with or without files already queued. */}
+        <div
+          className={`mum-upload-body${dragOver && selectedKind ? ' mum-upload-body--over' : ''}`}
+          onDragOver={e => { e.preventDefault(); if (!uploading) setDragOver(true) }}
+          onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragOver(false) }}
+          onDrop={e => { if (uploading) { e.preventDefault(); return } onDrop(e) }}
+        >
+          <input
+            ref={fileInputRef}
+            id={fileInputId}
+            type="file"
+            accept={audioOnly ? AUDIO_ACCEPT : `${ACCEPT},${FONT_UPLOAD_ACCEPT},${MODEL_UPLOAD_ACCEPT}`}
+            multiple
+            style={{ display: 'none' }}
+            onChange={e => { addFiles(Array.from(e.target.files ?? [])); e.target.value = '' }}
+          />
 
-          {/* Left: drop zone + file list (hidden in edit mode) */}
-          {!isEdit && <div className="mum-left">
-            <div
-              ref={dropRef}
-              className={`mum-dropzone${dragOver ? ' mum-dropzone--over' : ''}${hasQueuedFiles ? ' mum-dropzone--compact' : ''}`}
-              onDragOver={e => { e.preventDefault(); setDragOver(true) }}
-              onDragLeave={() => setDragOver(false)}
-              onDrop={onDrop}
-            >
-              <div className="mum-dropzone-panel" aria-hidden={hasQueuedFiles}>
-                <div className="mum-dropzone-full">
-                  <div className="mum-drop-label">Drag &amp; Drop Media Here</div>
-                  <div className="mum-drop-or">or</div>
-                  <label htmlFor={fileInputId} className="mum-browse-btn">Browse Files</label>
-                  <div className="mum-drop-hint">{audioOnly ? `Max file size: ${MAX_FILE_LABEL}` : `Media up to ${MAX_FILE_LABEL} · Fonts: ${FONT_UPLOAD_LABEL} · Models: ${MODEL_UPLOAD_LABEL}`}</div>
-                </div>
-              </div>
-              <div className="mum-dropzone-panel" aria-hidden={!hasQueuedFiles}>
-                <button type="button" className="mum-dropzone-add" onClick={() => fileInputRef.current?.click()}>
-                  Add more media
-                </button>
-              </div>
-              <input
-                ref={fileInputRef}
-                id={fileInputId}
-                type="file"
-                accept={audioOnly ? AUDIO_ACCEPT : `${ACCEPT},${FONT_UPLOAD_ACCEPT},${MODEL_UPLOAD_ACCEPT}`}
-                multiple
-                style={{ display: 'none' }}
-                onChange={e => { addFiles(Array.from(e.target.files ?? [])); e.target.value = '' }}
-              />
-            </div>
+          {!selectedKind ? (
+            <UploadEmptyState audioOnly={audioOnly} dragOver={dragOver} onBrowse={() => fileInputRef.current?.click()} />
+          ) : (
+            <div className="mum-upload-loaded">
+              <div className="mum-upload-main">
+                <UploadFilePanel key={selectedId} fileName={fileName} preview={preview} facts={facts}>{problems}</UploadFilePanel>
 
-            {/* 3D model list */}
-            {isModelQueue && (
-              <div className="mum-filelist">
-                <div className="mum-filelist-header">
-                  <span>{modelQueue.length} model{modelQueue.length !== 1 ? 's' : ''} selected</span>
-                  <IconChipButton labeled onClick={clearAll} disabled={uploading}>Clear All</IconChipButton>
-                </div>
-                <div className="mum-filelist-items">
-                  {modelQueue.map(entry => {
-                    const selected = entry.id === activeModel?.id
-                    const badgeStatus = entry.fileError ? 'error' : entry.inspection === null && entry.status === 'ready' ? 'uploading' : entry.status
-                    const stats = entry.inspection?.stats
-                    return (
-                      <div
-                        key={entry.id}
-                        className={`mum-file-row${selected ? ' mum-file-row--selected' : ''}`}
-                        role="button"
-                        tabIndex={0}
-                        aria-pressed={selected}
-                        aria-label={`Edit details for ${entry.file.name}`}
-                        onClick={() => setActiveModelId(entry.id)}
-                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveModelId(entry.id) } }}
-                      >
-                        <div className="mum-file-thumb">
-                          {entry.thumbnailUrl ? <img src={entry.thumbnailUrl} alt="" /> : <AppIcon kind="layers" size={20} color="currentColor" />}
-                        </div>
-                        <div className="mum-file-info">
-                          <div className="mum-file-name">{entry.name.trim() || entry.file.name}</div>
-                          <div className="mum-file-meta">
-                            {entry.file.name} · {stats ? `${stats.triangles.toLocaleString('en-US')} triangles · ${stats.meshes} mesh${stats.meshes === 1 ? '' : 'es'}` : entry.fileError ? 'Cannot be imported' : 'Checking…'}
-                          </div>
-                          {(entry.fileError || entry.uploadError) && <div className="mum-file-error" role="alert">{entry.fileError ?? entry.uploadError}</div>}
-                        </div>
-                        <StatusBadge status={badgeStatus} errorMsg={entry.fileError ?? entry.uploadError} />
-                        <button
-                          type="button"
-                          className="mum-file-remove"
-                          onClick={e => { e.stopPropagation(); removeModelEntry(entry.id) }}
-                          disabled={uploading}
-                          aria-label={`Remove ${entry.file.name}`}
-                        >
-                          <AppIcon kind="delete" size={13} color="currentColor" />
-                        </button>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Font list */}
-            {isFontQueue && (
-              <div className="mum-filelist">
-                <div className="mum-filelist-header">
-                  <span>{fontQueue.length} font{fontQueue.length !== 1 ? 's' : ''} selected</span>
-                  <IconChipButton labeled onClick={clearAll} disabled={uploading}>Clear All</IconChipButton>
-                </div>
-                <div className="mum-filelist-items">
-                  {fontQueue.map(entry => {
-                    const selected = entry.id === activeFont?.id
-                    const ready = fontPreviewReady.has(entry.id)
-                    const badgeStatus = entry.fileError ? 'error' : entry.status
-                    return (
-                      <div
-                        key={entry.id}
-                        className={`mum-file-row${selected ? ' mum-file-row--selected' : ''}`}
-                        role="button"
-                        tabIndex={0}
-                        aria-pressed={selected}
-                        aria-label={`Edit details for ${entry.file.name}`}
-                        onClick={() => setActiveFontId(entry.id)}
-                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveFontId(entry.id) } }}
-                      >
-                        <div className="mum-file-thumb">
-                          <div className="mum-file-thumb-font" style={ready ? { fontFamily: `"${fontPreviewFamily(entry.id)}", sans-serif` } : undefined}>Aa</div>
-                        </div>
-                        <div className="mum-file-info">
-                          <div className="mum-file-name">{entry.name.trim() || entry.file.name}</div>
-                          <div className="mum-file-meta">
-                            {entry.file.name} · {entry.details ? `${entry.details.format} · ${formatFontBytes(entry.details.fileSize)} · ${entry.details.glyphCount.toLocaleString('en-US')} glyphs` : formatFontBytes(entry.file.size)}
-                          </div>
-                          {(entry.fileError || entry.uploadError) && <div className="mum-file-error" role="alert">{entry.fileError ?? entry.uploadError}</div>}
-                        </div>
-                        <StatusBadge status={badgeStatus} errorMsg={entry.fileError ?? entry.uploadError} />
-                        <button
-                          type="button"
-                          className="mum-file-remove"
-                          onClick={e => { e.stopPropagation(); removeFontEntry(entry.id) }}
-                          disabled={uploading}
-                          aria-label={`Remove ${entry.file.name}`}
-                        >
-                          <AppIcon kind="delete" size={13} color="currentColor" />
-                        </button>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* File list */}
-            {!isFontQueue && !isModelQueue && uploadQueue.length > 0 && (
-              <div className="mum-filelist">
-                <div className="mum-filelist-header">
-                  <span>{uploadQueue.length} file{uploadQueue.length !== 1 ? 's' : ''} selected</span>
-                  <IconChipButton labeled onClick={clearAll} disabled={uploading}>Clear All</IconChipButton>
-                </div>
-                <div className="mum-filelist-items">
-                  {uploadQueue.map(q => {
-                    const dm = displayMeta.get(q.tempId)
-                    const selected = q.tempId === activeUploadDraftKey
-                    return (
-                      <div
-                        key={q.tempId}
-                        className={`mum-file-row${selected ? ' mum-file-row--selected' : ''}`}
-                        role="button"
-                        tabIndex={0}
-                        aria-pressed={selected}
-                        aria-label={`Edit details for ${q.file.name}`}
-                        onClick={() => setActiveUploadDraftKey(q.tempId)}
-                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveUploadDraftKey(q.tempId) } }}
-                      >
-                        <div className="mum-file-thumb">
-                          {dm?.isAudio ? (
-                            <div className="mum-file-thumb-audio">♪</div>
-                          ) : dm?.thumbnailUrl ? (
-                            <img src={dm.thumbnailUrl} alt="" />
-                          ) : (
-                            <div className="mum-file-thumb-placeholder" />
-                          )}
-                        </div>
-                        <div className="mum-file-info">
-                          <div className="mum-file-name">{q.file.name}</div>
-                          <div className="mum-file-meta">
-                            {fmtSize(q.file.size)}
-                            {(dm?.width && dm?.height) ? ` · ${dm.width}×${dm.height}` : ''}
-                            {dm?.duration !== undefined ? ` · ${fmtDur(dm.duration)}` : ''}
-                          </div>
-                          {dm?.status === 'error' && dm.errorMsg && (
-                            <div className="mum-file-error" role="alert">{dm.errorMsg}</div>
-                          )}
-                        </div>
-                        <StatusBadge status={dm?.status ?? 'ready'} phase={dm?.phase} errorMsg={dm?.errorMsg} />
-                        <button
-                          type="button"
-                          className="mum-file-remove"
-                          onClick={e => { e.stopPropagation(); removeEntry(q.tempId) }}
-                          disabled={uploading}
-                          aria-label={`Remove ${q.file.name}`}
-                        >
-                          <AppIcon kind="delete" size={13} color="currentColor" />
-                        </button>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-          </div>}
-
-          {/* Right: metadata form */}
-          <div className="mum-right">
-
-            {isModelQueue && modelQueue.length > 1 && (
-              <div className="mum-editing-banner">
-                <span>Editing <strong>{activeModel?.name.trim() || activeModel?.file.name || 'a model'}</strong></span>
-                <IconChipButton
-                  onClick={() => { if (activeModel) setModelQueue(prev => prev.map(entry => ({ ...entry, tags: [...activeModel.tags], collectionIds: [...activeModel.collectionIds] }))) }}
-                  disabled={!activeModel || uploading}
-                >
-                  Apply tags &amp; collections to all {modelQueue.length} models
-                </IconChipButton>
-              </div>
-            )}
-
-            {isFontQueue && fontQueue.length > 1 && (
-              <div className="mum-editing-banner">
-                <span>Editing <strong>{activeFont?.name.trim() || activeFont?.file.name || 'a font'}</strong></span>
-                <IconChipButton
-                  onClick={() => { if (activeFont) setFontQueue(prev => prev.map(entry => ({ ...entry, tags: [...activeFont.tags], collectionIds: [...activeFont.collectionIds] }))) }}
-                  disabled={!activeFont || uploading}
-                >
-                  Apply tags &amp; collections to all {fontQueue.length} fonts
-                </IconChipButton>
-              </div>
-            )}
-
-            {!isEdit && !isFontQueue && !isModelQueue && uploadQueue.length > 1 && (
-              <IconChipButton
-                className="mum-apply-to-all"
-                onClick={applyUploadDraftToAllQueued}
-                disabled={!activeQueueItem}
-              >
-                Apply To All
-              </IconChipButton>
-            )}
-
-            {/* ── Font queue: font name, preview, tags, collections and file details ─── */}
-            {isModelQueue && activeModel ? (
-              <ModelUploadFields
-                entry={activeModel}
-                onNameChange={name => patchActiveModel({ name })}
-                onDescriptionChange={description => patchActiveModel({ description })}
-                tagsAndCollections={tagsAndCollectionsRow}
-              />
-            ) : isFontQueue && activeFont ? (
-              <FontUploadFields
-                entry={activeFont}
-                previewText={fontPreviewText}
-                previewReady={fontPreviewReady.has(activeFont.id)}
-                onNameChange={name => patchActiveFont({ name })}
-                onPreviewTextChange={setFontPreviewText}
-                tagsField={tagsField}
-                collectionsField={collectionsField}
-              />
-            ) : lockedAudioRole ? (
-              <>
-                <div className="mum-upload-grid mum-upload-grid--halves">
-                  {roleField}
-                  <div className="mum-field">
-                    <label className="mum-field-label" htmlFor="mum-track-title">TRACK TITLE <span className="mum-opt">*</span></label>
-                    <DreamVizTextInput
-                      id="mum-track-title"
-                      className="mum-input"
-                      placeholder={activeQueueItem ? getFilenameWithoutExt(activeQueueItem.file.name) : 'e.g. My Track'}
-                      maxLength={120}
-                      value={uploadDraft.title}
-                      onChange={e => setUploadDraftTitle(e.target.value)}
-                    />
-                  </div>
-                </div>
-
-                {/* Track Details group */}
-                <div className="mum-field">
-                  <label className="mum-field-label">
-                    TRACK DETAILS
-                    {analyzingAudio && <span className="mum-analyzing"> — Analyzing…</span>}
-                  </label>
-                  <div className="mum-upload-grid mum-track-details">
-                    <div className="mum-track-detail-field">
-                      <label className="mum-track-detail-label" htmlFor="mum-track-artist">ARTIST <span className="mum-opt">*</span></label>
+                {/* The upload reads every draft when it starts, so the fields are locked until it ends. */}
+                <div className="mum-right mum-upload-form" {...(uploading ? ({ inert: '' } as object) : {})}>
+                  <div className="mum-upload-row mum-upload-row--identity">
+                    {field('TITLE', <>
                       <DreamVizTextInput
-                        id="mum-track-artist"
-                        className="mum-input mum-input--sm"
-                        placeholder="e.g. Artist Name"
-                        value={uploadDraft.audioArtist}
-                        onChange={e => setUploadDraftAudioArtist(e.target.value)}
+                        id="mum-title"
+                        className={`mum-input${titleMissing ? ' mum-input--error' : ''}`}
+                        placeholder={titlePlaceholder}
+                        maxLength={titleLimit}
+                        value={title}
+                        aria-invalid={titleMissing || undefined}
+                        onChange={e => setTitle(e.target.value)}
                       />
-                    </div>
-                    <div className="mum-track-detail-field">
-                      <label className="mum-track-detail-label" htmlFor="mum-track-genre">GENRE <span className="mum-opt">*</span></label>
-                      <DreamVizTextInput
-                        id="mum-track-genre"
-                        className="mum-input mum-input--sm"
-                        placeholder="e.g. Electronic"
-                        value={uploadDraft.audioGenre}
-                        onChange={e => setUploadDraftAudioGenre(e.target.value)}
-                      />
-                    </div>
-                    <div className="mum-track-detail-field">
-                      <label className="mum-track-detail-label" htmlFor="mum-track-bpm">BPM <span className="mum-opt">*</span></label>
-                      <div className="mum-track-detail-control">
-                        <DreamVizTextInput
-                          id="mum-track-bpm"
-                          className={`mum-input mum-input--sm${bpmError ? ' mum-input--error' : ''}`}
-                          type="number"
-                          min="1"
-                          max="999"
-                          step="0.1"
-                          placeholder={analyzingAudio ? 'Detecting…' : 'e.g. 128'}
-                          value={uploadDraft.audioBpm}
-                          onChange={e => handleBpmChange(e.target.value)}
-                        />
-                        {bpmError && <div className="mum-field-error">{bpmError}</div>}
-                      </div>
-                    </div>
-                    <div className="mum-track-detail-field">
-                      <label className="mum-track-detail-label" htmlFor="mum-track-key">KEY <span className="mum-opt">*</span></label>
-                      <div className="mum-track-detail-control">
-                        <UnderlineDropdown
-                          triggerId="mum-track-key"
-                          value={uploadDraft.audioMusicalKey}
-                          onChange={value => setUploadDraftAudioMusicalKey(value)}
-                          options={[{ value: '', label: '—' }, ...MUSICAL_KEYS.map(k => ({ value: k, label: k }))]}
-                          ariaLabel="Key"
-                          menuLabel="Key"
-                          size="compact"
-                          showDescriptions={false}
-                        />
-                      </div>
-                    </div>
+                      {titleMissing && <div className="mum-field-error">{nameRequired}</div>}
+                    </>, 'mum-title')}
+                    {field(<>MEDIA ROLE<span className="mum-req">*</span></>,
+                      <UnderlineDropdown
+                        triggerId="mum-role"
+                        value={fixedRole?.value ?? mediaDraft.role}
+                        disabled={roleOptions.length === 1}
+                        onChange={value => handleRoleChange(value as MediaRole)}
+                        options={roleOptions}
+                        ariaLabel="Media Role"
+                        menuLabel="Media Role"
+                        size="compact"
+                        showDescriptions={false}
+                      />, 'mum-role')}
                   </div>
+
+                  {field('DESCRIPTION',
+                    <textarea id="mum-description" className="dv-text-input mum-textarea" rows={2} maxLength={4000} placeholder="Describe this media…" value={description} onChange={e => setDescription(e.target.value)} />,
+                    'mum-description')}
+
+                  <div className="mum-upload-row">
+                    {field('TAGS', <>{tagsControl}<div className="mum-upload-chips">{tagChips}</div></>, 'mum-tags-input')}
+                    {field('COLLECTIONS', <>{collectionsControl}<div className="mum-upload-chips">{collectionChips}</div></>)}
+                  </div>
+
+                  <section className="mum-upload-settings" key={selectedKind} aria-label={KIND_LABELS[selectedKind].settings}>
+                    <div className="mum-field-label mum-upload-section">
+                      {KIND_LABELS[selectedKind].settings}
+                      {selectedKind === 'audio' && <span className="mum-analyzing">{analyzingAudio ? ' — Analyzing…' : ' — BPM and key detected from the file'}</span>}
+                    </div>
+                    {settings}
+                  </section>
                 </div>
-              </>
-            ) : (
-              <>
-                {/* ── Visual media fields (existing) ─────────────── */}
+              </div>
 
-                {isEdit ? (
-                  <>
-                    {roleField}
-                    {titleField}
-                  </>
-                ) : (
-                  <div className={`mum-upload-grid ${showVisualMetadata ? 'mum-upload-grid--identity' : 'mum-upload-grid--halves'}`}>
-                    {roleField}
-                    {titleField}
-                    {showVisualMetadata && collectionsField}
-                  </div>
-                )}
-
-                {/* Description */}
-                <div className="mum-field">
-                  <label className="mum-field-label" htmlFor="mum-description">DESCRIPTION <span className="mum-opt">*</span></label>
-                  <textarea
-                    id="mum-description"
-                    className="dv-text-input mum-textarea"
-                    rows={isEdit ? 3 : 2}
-                    placeholder="Describe this media…"
-                    value={uploadDraft.description}
-                    onChange={e => setUploadDraftDescription(e.target.value)}
-                  />
-                </div>
-
-                {showVisualMetadata ? (
-                  <div className="mum-upload-grid mum-upload-metadata">
-                    {tagsField}
-                    {metadataFields.resolution && adItem('RESOLUTION', resContent)}
-                    {metadataFields.energy && adItem('ENERGY', energyContent)}
-                    {(metadataFields.hasAlpha || metadataFields.loopable) && (
-                      <div className="mum-upload-toggles">
-                        {metadataFields.hasAlpha && adItem('HAS ALPHA', alphaContent)}
-                        {metadataFields.loopable && adItem('LOOPABLE', loopContent)}
-                      </div>
-                    )}
-                  </div>
-                ) : tagsAndCollectionsRow}
-
-                {showVisualMetadata && metadataFields.duration && (
-                  <div className="mum-upload-grid mum-upload-metadata">
-                    {metadataFields.duration && adItem('DURATION (SEC)', durContent)}
-                    {metadataFields.fps && adItem(<>FPS <span className="mum-opt">*</span></>, fpsContent)}
-                    {metadataFields.bpm && adItem(<>BPM <span className="mum-opt">*</span></>, bpmContent)}
-                    {metadataFields.key && adItem(<>KEY <span className="mum-opt">*</span></>, keyContent)}
-                  </div>
-                )}
-
-                {/* Edit mode retains its stacked metadata layout. */}
-                {!isSvgQueue && isEdit && metadataFields && (
-                  <div className="mum-field">
-                    <label className="mum-field-label">ADDITIONAL INFO</label>
-                    <div className="mum-addinfo-grid mum-addinfo-grid--edit">
-                      {metadataFields.duration && adItem('DURATION (SEC)', durContent, true)}
-                      {metadataFields.resolution && adItem('RESOLUTION', resContent, true)}
-                      {metadataFields.fps && adItem(<>FPS <span className="mum-opt">*</span></>, fpsContent, true)}
-                      {metadataFields.bpm && adItem(<>BPM <span className="mum-opt">*</span></>, bpmContent, true)}
-                      {metadataFields.hasAlpha && adItem('HAS ALPHA', alphaContent)}
-                      {metadataFields.key && adItem(<>KEY <span className="mum-opt">*</span></>, keyContent)}
-                      {metadataFields.loopable && adItem('LOOPABLE', loopContent)}
-                      {metadataFields.energy && adItem('ENERGY', energyContent)}
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-
-          </div>{/* /mum-right */}
-        </div>{/* /mum-body */}
-
-        {isEdit && editMutation?.status === 'conflict' && (() => {
-          const notice = editConflictNotice(noticeName(canonicalEditItem?.title || canonicalEditItem?.name, 'Media', editItem?.id), editMutation.message)
-          return (
-          <DrawerNotice className="mum-conflict-panel" tone={notice.tone} role="alert" title={notice.title} details={reportedDetails(notice.reported)}>
-            <p>{notice.message}</p>
-            <div className="mum-conflict-actions">
-              <IconChipButton labeled disabled={saving} onClick={handleUseServerVersion}>Use Server Version</IconChipButton>
-              <IconChipButton labeled tone="primary" disabled={saving} onClick={handleReapplyEdit}>{saving ? 'Reapplying…' : 'Reapply My Changes'}</IconChipButton>
+              <UploadFileStrip
+                files={stripFiles}
+                selectedId={selectedId}
+                uploading={uploading}
+                onSelect={selectFile}
+                onAdd={() => fileInputRef.current?.click()}
+                onRemove={removeSelected}
+                onClear={clearAll}
+              />
             </div>
-          </DrawerNotice>
-          )
-        })()}
-        {isEdit && editMutation?.status === 'failed' && (() => {
-          const notice = editNotSavedNotice(noticeName(canonicalEditItem?.title || canonicalEditItem?.name, 'Media', editItem?.id), editMutation.message?.trim())
-          return (
-          <DrawerNotice className="mum-conflict-panel" tone={notice.tone} role="alert" title={notice.title} details={reportedDetails(notice.reported)}>
-            <p>{notice.message}</p>
-            <div className="mum-conflict-actions">
-              <IconChipButton labeled tone="primary" disabled={saving} onClick={handleRetryEdit}>{saving ? 'Retrying…' : 'Retry Save'}</IconChipButton>
-            </div>
-          </DrawerNotice>
-          )
-        })()}
-
-        {uploading && progress.total > 0 && (
-          <div className="mum-progress" aria-label={`Uploaded ${progress.completed} of ${progress.total} files`}>
-            <div className="mum-progress-bar" style={{ width: `${Math.round((progress.completed / progress.total) * 100)}%` }} />
-            <span>{progress.completed} / {progress.total}</span>
-          </div>
-        )}
+          )}
+        </div>
 
         {inlineError && <p className="mum-inline-error" role="alert">{inlineError}</p>}
 
-        {/* ── Footer ─────────────────────────────────────────────────── */}
-        <div className={`mum-footer${isEdit ? ' mum-footer--edit' : ''}`}>
+        <div className="mum-footer mum-upload-footer">
+          <div className="mum-upload-footer-lead">
+            {uploading && progress.total > 0 ? (
+              <div className="mum-progress" aria-label={`Uploaded ${progress.completed} of ${progress.total} files`}>
+                <div className="mum-progress-bar" style={{ width: `${Math.round((progress.completed / progress.total) * 100)}%` }} />
+                <span>{progress.completed} / {progress.total}</span>
+              </div>
+            ) : count > 1 && <IconChipButton labeled onClick={applyToAll}>Apply tags &amp; collections to all</IconChipButton>}
+          </div>
           <IconChipButton labeled
             onClick={() => {
               if (uploading) uploadAbortRef.current?.abort()
-              else if (!busy) onClose()
+              else dismiss()
             }}
           >
             {uploading ? 'Cancel Upload' : 'Cancel'}
           </IconChipButton>
-          {isEdit ? (
-            <IconChipButton labeled
-              tone="primary"
-              disabled={!canSave}
-              onClick={handleSave}
-            >
-              {saving ? 'Saving…' : 'Save Changes'}
-            </IconChipButton>
-          ) : (
-            <IconChipButton labeled
-              tone="primary"
-              disabled={!canUpload}
-              onClick={handleUpload}
-            >
-              {uploading
-                ? `Uploading ${progress.completed}/${progress.total}…`
-                : isModelQueue
-                  ? `Import ${modelQueue.filter(isModelEntryUploadable).length || ''} Model${modelQueue.filter(isModelEntryUploadable).length === 1 ? '' : 's'}`.replace('  ', ' ')
-                : isFontQueue
-                  ? `Upload ${fontQueue.filter(isFontEntryUploadable).length || ''} Font${fontQueue.filter(isFontEntryUploadable).length === 1 ? '' : 's'}`.replace('  ', ' ')
-                  : isAudioQueue
-                  ? `Upload ${uploadQueue.length > 0 ? uploadQueue.length + ' ' : ''}Track${uploadQueue.length !== 1 ? 's' : ''}`
-                  : `Upload ${uploadQueue.length > 0 ? uploadQueue.length + ' ' : ''}Media`}
-            </IconChipButton>
-          )}
+          <IconChipButton labeled tone="primary" disabled={!canUpload} onClick={handleUpload}>
+            {uploading ? 'Uploading…' : count === 0 || uploadable === 0 ? 'Upload' : `Upload ${uploadable} file${uploadable === 1 ? '' : 's'}`}
+          </IconChipButton>
         </div>
 
       </div>

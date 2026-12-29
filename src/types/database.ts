@@ -165,6 +165,10 @@ export interface AudioTrack {
 
 export type AudioTrackInsert = Omit<AudioTrack, 'id' | 'created_at' | 'updated_at' | 'transcription_assets' | 'external_source' | 'external_track_id' | 'external_metadata' | 'lifecycle_status' | 'deletion_requested_at' | 'is_rekordbox'> & {
   is_rekordbox?: boolean
+  // Added in migration 0082
+  description?: string | null
+  tags?: string[]
+  collection_ids?: string[]
   transcription_assets?: PreparedTranscriptionAudioManifest | null
   external_source?: string | null
   external_track_id?: string | null
@@ -698,6 +702,8 @@ export interface FontAssetRow {
 }
 
 export interface FontAssetInsert {
+  /** Added in migration 0082. */
+  description?:      string | null
   user_id:           string
   name:              string
   file_name:         string

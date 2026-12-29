@@ -78,6 +78,9 @@ async function chooseFiles(files: File[]) {
 const fontFile = (name = 'Headline.ttf') => new File([new Uint8Array(8)], name, { type: 'font/ttf' })
 const text = () => container.textContent ?? ''
 const value = (id: string) => (container.querySelector<HTMLInputElement>(`#${id}`)?.value)
+/** The read-only file panel, as label → value. */
+const facts = () => Object.fromEntries([...container.querySelectorAll('.mum-upload-facts > div')].map(row => [row.querySelector('dt')!.textContent, row.querySelector('dd')!.textContent]))
+const uploadButton = (label: RegExp = /^Upload( \d+ files?)?$/) => [...container.querySelectorAll('button')].find(item => label.test((item.textContent ?? '').trim()))!
 
 describe('font helpers', () => {
   it('recognises fonts by extension or type and describes why a mixed selection cannot be queued', () => {
@@ -96,7 +99,7 @@ describe('font helpers', () => {
   })
 
   it('only allows uploading a parsed font that has a name', () => {
-    const base: FontQueueEntry = { id: 'a', file: fontFile(), details, fileError: null, name: 'X', tags: [], collectionIds: [], status: 'ready' }
+    const base: FontQueueEntry = { id: 'a', file: fontFile(), details, fileError: null, name: 'X', description: '', tags: [], collectionIds: [], status: 'ready' }
     expect(isFontEntryUploadable(base)).toBe(true)
     expect(isFontEntryUploadable({ ...base, name: '  ' })).toBe(false)
     expect(isFontEntryUploadable({ ...base, details: null })).toBe(false)
@@ -106,51 +109,45 @@ describe('font helpers', () => {
 })
 
 describe('media upload dialog with a font', () => {
-  it('collapses the drop zone, opens the picker from the compact row, and expands on clear', async () => {
+  it('opens on the drop target alone, then shows the file, its fields and the strip until the queue is cleared', async () => {
     await act(async () => { root.render(<MediaUploadModal onClose={() => undefined} />) })
-    const dropZone = container.querySelector('.mum-dropzone')!
-    const addMore = dropZone.querySelector<HTMLButtonElement>('.mum-dropzone-add')!
-    expect(addMore.closest('[aria-hidden="true"]')).not.toBeNull()
-
-    await chooseFiles([fontFile()])
-    expect(dropZone.classList.contains('mum-dropzone--compact')).toBe(true)
-    expect(dropZone.querySelector('.mum-browse-btn')?.closest('[aria-hidden="true"]')).toBeTruthy()
-    expect(addMore.closest('[aria-hidden="true"]')).toBeNull()
+    expect(container.querySelector('.mum-upload-drop')).not.toBeNull()
+    expect(container.querySelector('.mum-upload-form')).toBeNull()
     const picker = vi.spyOn(container.querySelector<HTMLInputElement>('input[type="file"]')!, 'click')
-    await act(async () => addMore.click())
+    await act(async () => container.querySelector<HTMLButtonElement>('.mum-browse-btn')!.click())
     expect(picker).toHaveBeenCalledOnce()
 
-    const clear = [...container.querySelectorAll('button')].find(button => button.textContent === 'Clear All')!
+    await chooseFiles([fontFile()])
+    expect(container.querySelector('.mum-upload-drop')).toBeNull()
+    expect(container.querySelector('.mum-upload-form')).not.toBeNull()
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Add more media"]')!.click())
+    expect(picker).toHaveBeenCalledTimes(2)
+
+    const clear = [...container.querySelectorAll('button')].find(button => button.textContent === 'Clear all files' || button.getAttribute('aria-label') === 'Clear all files')!
     await act(async () => clear.click())
-    expect(dropZone.classList.contains('mum-dropzone--compact')).toBe(false)
-    expect(addMore.closest('[aria-hidden="true"]')).not.toBeNull()
+    expect(container.querySelector('.mum-upload-drop')).not.toBeNull()
   })
 
-  it('offers fonts in the drop zone and switches the form to font fields once a font is chosen', async () => {
+  it('offers fonts in the drop zone and shows the shared fields once a font is chosen', async () => {
     await act(async () => { root.render(<MediaUploadModal onClose={() => undefined} />) })
     expect(text()).toContain('MEDIA UPLOAD')
     expect(text()).toContain('Drag & Drop Media Here')
+    expect(text()).toContain('TTF · OTF')
     expect(container.querySelector<HTMLInputElement>('input[type="file"]')!.accept).toContain('.ttf')
-    expect(text()).toContain('MEDIA ROLE')
+    expect(text()).not.toContain('MEDIA ROLE')
 
     await chooseFiles([fontFile()])
-    expect(text()).toContain('FONT UPLOAD')
-    expect(text()).toContain('FONT NAME')
-    expect(text()).toContain('FONT DETAILS')
-    const detail = (label: string) => container.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)?.value
-    expect(detail('FAMILY')).toBe('Headline Display')
-    expect(detail('STYLE')).toBe('Regular')
-    expect(detail('FORMAT')).toBe('TTF (font/ttf)')
-    expect(detail('FILE SIZE')).toBe('82 KB')
-    expect(detail('GLYPHS')).toBe('512')
-    expect(detail('FILE NAME')).toBe('Headline.ttf')
-    expect(container.querySelector<HTMLInputElement>('input[aria-label="FAMILY"]')!.readOnly).toBe(true)
-    expect(text()).toContain('TTF · 82 KB · 512 glyphs')
-    expect(value('mum-font-name')).toBe('Headline Display Regular')
-    // Media-only fields are gone.
-    for (const label of ['ADDITIONAL INFO', 'DESCRIPTION', 'DURATION', 'RESOLUTION', 'FPS', 'HAS ALPHA', 'LOOPABLE']) expect(text()).not.toContain(label)
-    expect(container.querySelector('#mum-role')).toBeNull()
-    expect(text()).toContain('Upload 1 Font')
+    expect(container.querySelector('.mum-upload-type')!.textContent).toBe('Font')
+    for (const label of ['TITLE', 'MEDIA ROLE', 'DESCRIPTION', 'TAGS', 'COLLECTIONS', 'FONT SETTINGS', 'PREVIEW TEXT']) expect(text()).toContain(label)
+    expect(facts()).toEqual({ FORMAT: 'TTF', 'FILE SIZE': '82 KB', FAMILY: 'Headline Display', STYLE: 'Regular', GLYPHS: '512' })
+    expect(container.querySelector('.mum-upload-filename')!.textContent).toBe('Headline.ttf')
+    expect(value('mum-title')).toBe('Headline Display Regular')
+    const role = container.querySelector<HTMLButtonElement>('#mum-role')!
+    expect(role.disabled).toBe(true)
+    expect(role.textContent).toContain('Font')
+    // Media-only fields are absent.
+    for (const label of ['DURATION', 'RESOLUTION', 'FPS', 'HAS ALPHA', 'LOOPABLE']) expect(text()).not.toContain(label)
+    expect(uploadButton().textContent).toContain('Upload 1 file')
     expect(mocks.addFilesToUploadQueue).not.toHaveBeenCalled()
   })
 
@@ -158,19 +155,23 @@ describe('media upload dialog with a font', () => {
     const onClose = vi.fn()
     await act(async () => { root.render(<MediaUploadModal onClose={onClose} />) })
     await chooseFiles([fontFile()])
-    const name = container.querySelector<HTMLInputElement>('#mum-font-name')!
+    const name = container.querySelector<HTMLInputElement>('#mum-title')!
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
       setter.call(name, 'Show Headline')
       name.dispatchEvent(new Event('input', { bubbles: true }))
     })
-    expect(value('mum-font-name')).toBe('Show Headline')
+    expect(value('mum-title')).toBe('Show Headline')
+    const description = container.querySelector<HTMLTextAreaElement>('#mum-description')!
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(description, 'Big show lettering')
+      description.dispatchEvent(new Event('input', { bubbles: true }))
+    })
 
-    const upload = [...container.querySelectorAll('button')].find(button => /Upload 1 Font/.test(button.textContent ?? ''))!
-    await act(async () => { upload.click() })
+    await act(async () => { uploadButton().click() })
     await act(async () => { await Promise.resolve() })
     expect(mocks.uploadOscillatorFont).toHaveBeenCalledTimes(1)
-    expect(mocks.uploadOscillatorFont.mock.calls[0]![1]).toEqual({ name: 'Show Headline', tags: [], collectionIds: [] })
+    expect(mocks.uploadOscillatorFont.mock.calls[0]![1]).toEqual({ name: 'Show Headline', description: 'Big show lettering', tags: [], collectionIds: [] })
     expect(onClose).toHaveBeenCalled()
   })
 
@@ -180,12 +181,11 @@ describe('media upload dialog with a font', () => {
     const onClose = vi.fn()
     await act(async () => { root.render(<MediaUploadModal onClose={onClose} />) })
     await chooseFiles([fontFile()])
-    const upload = [...container.querySelectorAll('button')].find(button => /Upload 1 Font/.test(button.textContent ?? ''))!
-    await act(async () => { upload.click() })
+    await act(async () => { uploadButton().click() })
     await act(async () => { await Promise.resolve() })
     expect(onClose).not.toHaveBeenCalled()
     expect(text()).toContain('Sign in to upload fonts')
-    expect(text()).toContain('Upload 1 Font')
+    expect(uploadButton().textContent).toContain('Upload 1 file')
   })
 
   it('shows why an unreadable font cannot be uploaded and disables the upload', async () => {
@@ -193,8 +193,7 @@ describe('media upload dialog with a font', () => {
     await act(async () => { root.render(<MediaUploadModal onClose={() => undefined} />) })
     await chooseFiles([fontFile('Huge.otf')])
     expect(text()).toContain('Font file too large (max 2 MB)')
-    const upload = [...container.querySelectorAll('button')].find(button => /Upload/.test(button.textContent ?? '') && /Font/.test(button.textContent ?? ''))!
-    expect(upload.disabled).toBe(true)
+    expect(uploadButton().disabled).toBe(true)
   })
 
   it('refuses to mix fonts with images in one batch', async () => {
@@ -241,7 +240,7 @@ describe('upload feedback', () => {
   it('posts a success card naming the font after it uploads', async () => {
     await renderInMediaManager()
     await chooseFiles([fontFile()])
-    await clickUpload(/Upload 1 Font/)
+    await clickUpload(/Upload 1 file$/)
     expect(events()).toHaveLength(1)
     expect(events()[0]).toMatchObject({ tone: 'success', title: 'Font uploaded', unread: true })
     expect(events()[0]!.message).toContain('was added to your font library')
@@ -251,7 +250,7 @@ describe('upload feedback', () => {
     mocks.uploadOscillatorFont.mockResolvedValue(null)
     await renderInMediaManager()
     await chooseFiles([fontFile()])
-    await clickUpload(/Upload 1 Font/)
+    await clickUpload(/Upload 1 file$/)
     expect(events()).toHaveLength(0)
     expect(container.querySelector('.mum-inline-error')?.textContent).toBe('The font could not be uploaded.')
   })
@@ -263,7 +262,7 @@ describe('upload feedback', () => {
     mocks.activeKey = 't-logo.png'
     state.uploadQueuedMedia.mockResolvedValue({ total: 1, succeeded: 1, failures: [] })
     await renderInMediaManager()
-    await clickUpload(/Upload 1 Media/)
+    await clickUpload(/Upload 1 file$/)
     expect(events()[0]).toMatchObject({ tone: 'success', title: 'Media uploaded', message: '"logo.png" was uploaded to your media library.' })
 
     act(() => root.unmount())
@@ -272,72 +271,100 @@ describe('upload feedback', () => {
     mocks.activeKey = 't-a.png'
     state.uploadQueuedMedia.mockResolvedValue({ total: 2, succeeded: 2, failures: [] })
     await renderInMediaManager()
-    expect(container.querySelector('.mum-editing-banner')).toBeNull()
-    expect(container.querySelector('.mum-file-row--selected')?.getAttribute('aria-label')).toBe('Edit details for a.png')
-    await clickUpload(/^Apply To All$/)
+    expect(container.querySelector('.mum-upload-thumb[aria-pressed="true"]')?.getAttribute('aria-label')).toBe('Edit details for a.png')
+    await clickUpload(/^Apply tags & collections to all$/)
     expect(useMediaStore.getState().applyUploadDraftToAllQueued).toHaveBeenCalled()
-    await clickUpload(/Upload 2 Media/)
+    await clickUpload(/Upload 2 files$/)
     expect(events()[0]).toMatchObject({ title: 'Media items uploaded', message: '2 media items were uploaded to your media library.' })
   })
 
   it('posts nothing when the dialog is not inside a page with a Notifications drawer', async () => {
     await act(async () => { root.render(<MediaUploadModal onClose={() => undefined} />) })
     await chooseFiles([fontFile()])
-    await clickUpload(/Upload 1 Font/)
+    await clickUpload(/Upload 1 file$/)
     expect(events()).toHaveLength(0)
   })
 })
 
-describe('Additional Info shows only fields that apply to the file', () => {
+describe('type settings show only fields that apply to the file', () => {
   const queued = (name: string, type: string) => ({
     tempId: `t-${name}`, file: new File([new Uint8Array(4)], name, { type }), previewUrl: `blob:${name}`, isAudio: type.startsWith('audio/'),
     suggestedRole: name.endsWith('.svg') ? 'svg' : name.match(/\.(mp4|mov|webm)$/) ? 'background_video' : 'background_image',
   })
-  const labelsFor = async (name: string, type: string) => {
+  const show = async (name: string, type: string) => {
     mocks.queue = [queued(name, type)]
     mocks.activeKey = `t-${name}`
     await act(async () => { root.render(<MediaUploadModal onClose={() => undefined} />) })
-    const labels = [...container.querySelectorAll('.mum-upload-metadata')].map(row =>
-      [...row.querySelectorAll('.mum-field-label')].map(node => (node.textContent ?? '').replace(/\s*\*$/, '').trim()),
-    )
+    const settings = container.querySelector('.mum-upload-settings')!
+    const result = {
+      chip: container.querySelector('.mum-upload-type')!.textContent,
+      section: settings.getAttribute('aria-label'),
+      fields: [...settings.querySelectorAll('.mum-upload-metadata .mum-field-label')].map(node => (node.textContent ?? '').trim()),
+      facts: Object.keys(facts()),
+      text: settings.textContent ?? '',
+    }
     act(() => root.unmount())
     root = createRoot(container)
-    return labels
+    return result
   }
 
-  it('gives a PNG resolution, alpha and energy, but no duration, FPS, loop, BPM or key', async () => {
-    expect(await labelsFor('logo.png', 'image/png')).toEqual([['TAGS', 'RESOLUTION', 'ENERGY', 'HAS ALPHA']])
+  it('gives a still image energy and alpha, and reports its size beside the preview', async () => {
+    expect(await show('logo.png', 'image/png')).toMatchObject({ chip: 'Image', section: 'IMAGE SETTINGS', fields: ['ENERGY', 'HAS ALPHA'], facts: ['FORMAT', 'FILE SIZE', 'RESOLUTION', 'ALPHA CHANNEL'] })
   })
 
   it('does not offer alpha for a JPEG', async () => {
-    expect(await labelsFor('photo.jpg', 'image/jpeg')).toEqual([['TAGS', 'RESOLUTION', 'ENERGY']])
+    expect((await show('photo.jpg', 'image/jpeg')).fields).toEqual(['ENERGY'])
   })
 
   it('adds loopable for a GIF', async () => {
-    expect(await labelsFor('spin.gif', 'image/gif')).toEqual([['TAGS', 'RESOLUTION', 'ENERGY', 'HAS ALPHA', 'LOOPABLE']])
+    expect(await show('spin.gif', 'image/gif')).toMatchObject({ chip: 'GIF', fields: ['ENERGY', 'LOOPABLE', 'HAS ALPHA'] })
   })
 
   it('gives a video the timing and music fields, with alpha only for formats that can carry it', async () => {
-    expect(await labelsFor('clip.mp4', 'video/mp4')).toEqual([['TAGS', 'RESOLUTION', 'ENERGY', 'LOOPABLE'], ['DURATION (SEC)', 'FPS', 'BPM', 'KEY']])
-    expect((await labelsFor('clip.webm', 'video/webm'))[0]).toEqual(['TAGS', 'RESOLUTION', 'ENERGY', 'HAS ALPHA', 'LOOPABLE'])
+    expect(await show('clip.mp4', 'video/mp4')).toMatchObject({ section: 'VIDEO SETTINGS', fields: ['BPM', 'KEY', 'FPS', 'ENERGY', 'LOOPABLE'], facts: ['FORMAT', 'FILE SIZE', 'RESOLUTION', 'DURATION'] })
+    expect((await show('clip.webm', 'video/webm')).fields).toContain('HAS ALPHA')
   })
 
-  it('uses a disabled Media Role dropdown and groups all four audio track details', async () => {
+  it('gives audio the track fields, a locked role and the same shared fields as everything else', async () => {
     mocks.queue = [queued('song.wav', 'audio/wav')]
     mocks.activeKey = 't-song.wav'
     await act(async () => { root.render(<MediaUploadModal onClose={() => undefined} />) })
     const role = container.querySelector<HTMLButtonElement>('#mum-role')!
     expect(role.disabled).toBe(true)
     expect(role.textContent).toContain('Audio Track')
-    const fields = [...container.querySelectorAll<HTMLLabelElement>('.mum-track-details label')].map(label => label.htmlFor)
-    expect(fields).toEqual(['mum-track-artist', 'mum-track-genre', 'mum-track-bpm', 'mum-track-key'])
+    for (const id of ['mum-title', 'mum-description', 'mum-tags-input', 'mum-track-artist', 'mum-track-genre', 'mum-track-bpm']) expect(container.querySelector(`#${id}`)).not.toBeNull()
+    expect(container.querySelector('#mum-track-key')).not.toBeNull()
+    expect(container.querySelector('.mum-upload-settings')!.getAttribute('aria-label')).toBe('TRACK SETTINGS')
+    expect(Object.keys(facts())).toEqual(['FORMAT', 'FILE SIZE', 'DURATION', 'SAMPLE RATE', 'CHANNELS'])
   })
 
-  it('hides the whole section for an SVG', async () => {
-    expect(await labelsFor('glyph.svg', 'image/svg+xml')).toEqual([])
+  it('has no extra settings for an SVG', async () => {
+    const svg = await show('glyph.svg', 'image/svg+xml')
+    expect(svg.fields).toEqual([])
+    expect(svg.text).toContain('SVG files need no extra settings.')
   })
 })
 
+
+describe('looking around during an upload', () => {
+  it('shows another file without moving the store selection', async () => {
+    const state = useMediaStore.getState() as unknown as { uploadQueuedMedia: ReturnType<typeof vi.fn>; setActiveUploadDraftKey: ReturnType<typeof vi.fn> }
+    const item = (name: string) => ({ tempId: `t-${name}`, file: new File([new Uint8Array(4)], name, { type: 'image/png' }), previewUrl: `blob:${name}`, isAudio: false, suggestedRole: 'logo' })
+    mocks.queue = [item('a.png'), item('b.png')]
+    mocks.activeKey = 't-a.png'
+    let finish!: (result: unknown) => void
+    state.uploadQueuedMedia.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    await act(async () => root.render(<MediaUploadModal preserveQueuedFiles onClose={() => {}} />))
+    await act(async () => uploadButton().click())
+    state.setActiveUploadDraftKey.mockClear()
+
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label^="Edit details for b.png"]')!.click())
+
+    expect(container.querySelector('.mum-upload-filename')!.textContent).toBe('b.png')
+    expect(state.setActiveUploadDraftKey).not.toHaveBeenCalled()
+    await act(async () => finish({ total: 2, succeeded: 2, failures: [] }))
+  })
+})
 
 describe('verified visual upload completion', () => {
   it('returns only completed image records from this upload operation', async () => {
@@ -350,7 +377,7 @@ describe('verified visual upload completion', () => {
     state.uploadQueuedMedia.mockImplementationOnce(async () => { state.items = [own, unrelated]; return { total: 1, succeeded: 1, failures: [] } })
     const onVisualUploaded = vi.fn()
     await act(async () => root.render(<MediaUploadModal preserveQueuedFiles onClose={() => {}} onVisualUploaded={onVisualUploaded} />))
-    const upload = [...container.querySelectorAll<HTMLButtonElement>('button')].find(button => /Upload 1 Media/.test(button.textContent ?? ''))!
+    const upload = [...container.querySelectorAll<HTMLButtonElement>('button')].find(button => /Upload 1 file$/.test(button.textContent ?? ''))!
     await act(async () => upload.click())
     expect(onVisualUploaded).toHaveBeenCalledWith([own])
     state.items = []
