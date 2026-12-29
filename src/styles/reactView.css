@@ -5704,6 +5704,21 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   max-height: none;
 }
 
+/* The pads take the whole lower surface, as the Track Map does: four rows share its height, never shorter than a compact pad. */
+.rv-lower-workspace-surface > .rv-pads-section--embedded {
+  height: 100%;
+}
+
+.rv-lower-workspace-surface > .rv-pads-section--embedded:not(.rv-pads-section--expanded) .rv-pads-grid {
+  height: 100%;
+  max-height: none;
+  grid-auto-rows: minmax(40px, 1fr);
+}
+
+.rv-lower-workspace-surface button.performance-pad[data-density='compact'] {
+  height: auto;
+}
+
 .rv-lower-workspace-surface--sound-drawing .rv-sd-lane {
   min-height: 100%;
   border-top: 0;
@@ -20285,4 +20300,10 @@ button.llhr-chip { cursor: pointer; }
 .rv-canvas-v2-media-bank-cell {
   aspect-ratio: 1;
   visibility: hidden;
+}
+
+/* The tile's hover trash sits top right: a bank tile has no favourite star there, and the name keeps the foot. */
+.rv-canvas-v2-media-bank .vz-media-card--sheet .vz-media-remove {
+  top: 2px;
+  bottom: auto;
 }

@@ -99,6 +99,20 @@ describe('Canvas V2 panels', () => {
     expect(host.querySelectorAll('.rv-canvas-v2-media-bank-cell')).toHaveLength(3)
   })
 
+  it('takes an item out of the bank with its trash button, and leaves it in the library', async () => {
+    const removeItem = vi.fn()
+    useMediaStore.setState({ items: ['a', 'b'].map(id => ({ id, name: `${id}.png`, type: 'image', url: 'x', thumbnailUrl: 'x', meta: '', favorite: false, mediaRole: 'background', tags: [], collectionIds: [], metadata: {} })) as never, ensureMediaSigned: async () => undefined, removeItem } as never)
+    useCanvasV2Store.setState({ mediaBankIds: ['a', 'b'] })
+    await act(async () => root.render(<CanvasV2SourcePanel />))
+    const trash = host.querySelector<HTMLButtonElement>('[aria-label="Remove a.png from Media Bank"]')!
+    expect(trash.title).toBe('Remove from Media Bank')
+    await act(async () => trash.click())
+    expect(useCanvasV2Store.getState().mediaBankIds).toEqual(['b'])
+    expect(host.querySelector('[data-canvas-v2-media-bank-item="a"]')).toBeNull()
+    expect(removeItem).not.toHaveBeenCalled()
+    expect(useMediaStore.getState().items.map(item => item.id)).toEqual(['a', 'b'])
+  })
+
   it('refuses a duplicate and a fifth item, saying why, and leaves the bank unchanged', async () => {
     useMediaStore.setState({ items: ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, name: `${id}.png`, type: 'image', url: 'x', thumbnailUrl: 'x', meta: '', favorite: false, mediaRole: 'background', tags: [], collectionIds: [], metadata: {} })) as never, ensureMediaSigned: async () => undefined } as never)
     const add = async (id: string) => {

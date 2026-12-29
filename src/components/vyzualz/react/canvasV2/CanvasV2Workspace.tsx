@@ -134,9 +134,13 @@ function mediaKind(media: UploadedMedia): 'video' | 'svg' | 'image' {
 
 const BANK_PROBLEM_LABELS: Record<CanvasV2MediaProblem, string> = { missing: 'Not found', unreachable: 'Not loaded', file: 'File error', timeout: 'Timed out' }
 
-/** One Media Bank tile: the library's own tile look (picture with the name on its foot). */
+/**
+ * One Media Bank tile: the library's own tile look (picture with the name on its foot) and its hover trash button, which
+ * only takes the item out of the bank. The media stays in the library.
+ */
 function MediaBankTile({ mediaId, media }: { mediaId: string; media: UploadedMedia | undefined }) {
   const problem = useCanvasV2Store(state => state.mediaProblems[mediaId])
+  const removeFromMediaBank = useCanvasV2Store(state => state.removeFromMediaBank)
   const thumbnail = media ? media.localThumbnailObjectUrl ?? media.thumbnailUrl : null
   return (
     <div
@@ -151,6 +155,15 @@ function MediaBankTile({ mediaId, media }: { mediaId: string; media: UploadedMed
       ) : (
         <div className="vz-media-signing-placeholder">{media ? 'Preview pending' : 'Loading…'}</div>
       )}
+      <button
+        type="button"
+        className="vz-media-remove"
+        onClick={() => removeFromMediaBank(mediaId)}
+        title="Remove from Media Bank"
+        aria-label={`Remove ${media ? media.title ?? media.name : 'this media'} from Media Bank`}
+      >
+        <AppIcon kind="delete" size={11} color="currentColor" />
+      </button>
       {media && <span className="vz-media-sheet-name">{media.title ?? media.name}</span>}
     </div>
   )

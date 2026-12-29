@@ -786,9 +786,10 @@
 }
 .vz-media-card--sheet.vz-media-card--video .vz-media-type-badge { color: #67f7ff; }
 .vz-media-card--sheet.vz-media-card--svg .vz-media-type-badge { color: #d8b95a; }
-.vz-media-card--sheet .vz-media-type-badge--icon { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border-radius: 50%; }
+/* The type icon sits on the Scene Manager card panel's dark blue, with 1px of room around it. */
+.vz-media-card--sheet .vz-media-type-badge--icon { display: grid; place-items: center; width: 20px; height: 20px; padding: 1px; border-radius: 50%; background: rgba(7, 20, 26, 0.85); }
 /* Inside the row's thumbnail, so its edge does not cut the circle flat. */
-.vz-media-row-thumb .vz-media-type-badge--icon { display: grid; place-items: center; left: 1px; width: 16px; height: 16px; padding: 0; border-radius: 50%; }
+.vz-media-row-thumb .vz-media-type-badge--icon { display: grid; place-items: center; left: 1px; width: 18px; height: 18px; padding: 1px; border-radius: 50%; background: rgba(7, 20, 26, 0.85); }
 /* Every type icon is white, whatever the tile's tone, including the accent strokes some icons draw in cyan. */
 .vz-media-card--sheet .vz-media-type-badge.vz-media-type-badge--icon,
 .vz-media-row-thumb .vz-media-type-badge.vz-media-type-badge--icon { color: #fff; --app-icon-accent: #fff; }
@@ -830,8 +831,8 @@
   -webkit-mask: url('../assets/media/transparent-background.svg') center / contain no-repeat;
   mask: url('../assets/media/transparent-background.svg') center / contain no-repeat;
 }
-.vz-media-card--sheet .vz-media-alpha-badge { top: 3px; left: 22px; width: 18px; height: 18px; background: rgba(4, 8, 12, 0.74); }
-.vz-media-row-thumb .vz-media-alpha-badge { top: 8px; left: 18px; width: 16px; height: 16px; background: var(--vz-media-tone); }
+.vz-media-card--sheet .vz-media-alpha-badge { top: 3px; left: 24px; width: 18px; height: 18px; background: rgba(4, 8, 12, 0.74); }
+.vz-media-row-thumb .vz-media-alpha-badge { top: 8px; left: 20px; width: 16px; height: 16px; background: var(--vz-media-tone); }
 /* A worded warning (sync, local, derivative) takes the icon's place; the mark sits under it so the words stay readable. */
 .vz-media-card--sheet .vz-media-type-badge:not(.vz-media-type-badge--icon) + .vz-media-alpha-badge { top: 18px; left: 3px; }
 

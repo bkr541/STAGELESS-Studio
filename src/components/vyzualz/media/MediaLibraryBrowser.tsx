@@ -57,6 +57,7 @@ type LibraryViewGroup = 'library' | 'models' | 'materials' | 'textures' | 'image
 
 import { computeVirtualMediaWindow } from './mediaLibraryWindow'
 import { useMediaGroupReservation } from './libraryGroupReservation'
+import { createPortal } from 'react-dom'
 import { noticeName } from '../shared/noticeCause'
 import { MediaNoticeCard } from './MediaNoticeCard'
 import { downloadFailedNotice, fontsNotLoadedNotice, groupNotLoadedNotice, libraryNotLoadedNotice, type MediaNotice } from './mediaNotices'
@@ -1908,9 +1909,7 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
 
   return (
     <>
-      {canUpload && importModalOpen && <MediaUploadModal preserveQueuedFiles={preserveQueuedFiles} initialFiles={quickDropFonts ?? undefined} onClose={() => { setPreserveQueuedFiles(false); setQuickDropFonts(null); closeImportMediaModal() }} />}
       {canPreview && !isManager && previewItem && <MediaPreviewModal media={previewItem} onClose={() => setPreviewItem(null)} />}
-      {isManager && collectionEditorOpen && <CollectionEditorModal collection={collectionEditorTarget ?? undefined} onClose={closeCollectionEditor} />}
       {cardContextMenu && (
         <ContextActionMenu
           x={cardContextMenu.x}
@@ -1951,36 +1950,41 @@ export const MediaLibraryBrowser = memo(function MediaLibraryBrowser({
       {bulkActionError && (
         <MediaNoticeCard notice={bulkActionError} onDismiss={() => setBulkActionError(null)} />
       )}
-      {deleteConfirm && (
-        <MediaDeleteConfirmDialog
-          count={deleteConfirm.ids.length}
-          deletedDeckNames={findPixGridDecksDeletedWithMedia(pixGridDecks ?? [], deleteConfirm.ids).map(deck => deck.name)}
-          busy={bulkDeleting}
-          onCancel={() => setDeleteConfirm(null)}
-          onConfirm={() => { void handleConfirmBulkDelete(deleteConfirm.ids) }}
-        />
-      )}
-      {deleteCollectionConfirm && (
-        <ConfirmDialog
-          title="Delete Collection"
-          message={`Delete collection “${deleteCollectionConfirm.name}”? Media files will remain in the library.`}
-          busy={deletingCollection}
-          onCancel={() => setDeleteCollectionConfirm(null)}
-          onConfirm={() => { void handleConfirmDeleteCollection(deleteCollectionConfirm.id, deleteCollectionConfirm.name) }}
-        />
-      )}
-      {deletePoolConfirm && (
-        <ConfirmDialog
-          title="Delete Pool"
-          message={`Delete pool “${deletePoolConfirm.name}”? Media files will remain in the library.`}
-          onCancel={() => setDeletePoolConfirm(null)}
-          onConfirm={() => {
-            const result = deleteCanvasMediaPool(deletePoolConfirm.id)
-            if (result.ok) notifyPage({ tone: 'success', title: 'Pool deleted', message: `"${deletePoolConfirm.name}" was deleted. Its media remains in your library.` })
-            setDeletePoolConfirm(null)
-          }}
-        />
-      )}
+      {/* Dialogs are drawn on the page body: left inside a side panel, the panels drawn after it cover them. */}
+      {createPortal(<>
+        {canUpload && importModalOpen && <MediaUploadModal preserveQueuedFiles={preserveQueuedFiles} initialFiles={quickDropFonts ?? undefined} onClose={() => { setPreserveQueuedFiles(false); setQuickDropFonts(null); closeImportMediaModal() }} />}
+        {isManager && collectionEditorOpen && <CollectionEditorModal collection={collectionEditorTarget ?? undefined} onClose={closeCollectionEditor} />}
+        {deleteConfirm && (
+          <MediaDeleteConfirmDialog
+            count={deleteConfirm.ids.length}
+            deletedDeckNames={findPixGridDecksDeletedWithMedia(pixGridDecks ?? [], deleteConfirm.ids).map(deck => deck.name)}
+            busy={bulkDeleting}
+            onCancel={() => setDeleteConfirm(null)}
+            onConfirm={() => { void handleConfirmBulkDelete(deleteConfirm.ids) }}
+          />
+        )}
+        {deleteCollectionConfirm && (
+          <ConfirmDialog
+            title="Delete Collection"
+            message={`Delete collection “${deleteCollectionConfirm.name}”? Media files will remain in the library.`}
+            busy={deletingCollection}
+            onCancel={() => setDeleteCollectionConfirm(null)}
+            onConfirm={() => { void handleConfirmDeleteCollection(deleteCollectionConfirm.id, deleteCollectionConfirm.name) }}
+          />
+        )}
+        {deletePoolConfirm && (
+          <ConfirmDialog
+            title="Delete Pool"
+            message={`Delete pool “${deletePoolConfirm.name}”? Media files will remain in the library.`}
+            onCancel={() => setDeletePoolConfirm(null)}
+            onConfirm={() => {
+              const result = deleteCanvasMediaPool(deletePoolConfirm.id)
+              if (result.ok) notifyPage({ tone: 'success', title: 'Pool deleted', message: `"${deletePoolConfirm.name}" was deleted. Its media remains in your library.` })
+              setDeletePoolConfirm(null)
+            }}
+          />
+        )}
+      </>, document.body)}
       <div
         className={`vz-panel vz-media-browser${isManager ? ' vz-media-browser--manager' : ''}`}
         style={{ flex: 1, minHeight: 0 }}

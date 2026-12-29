@@ -432,7 +432,7 @@ describe('MediaLibraryBrowser capability boundaries', () => {
       container?.querySelector<HTMLButtonElement>('.vz-media-remove')?.click()
     })
     expect(mocks.mediaState.removeItem).not.toHaveBeenCalled()
-    const confirmDialog = container?.querySelector<HTMLElement>('.dv-confirm-dialog[role="alertdialog"]')
+    const confirmDialog = document.querySelector<HTMLElement>('.dv-confirm-dialog[role="alertdialog"]')
     expect(confirmDialog).not.toBeNull()
     await act(async () => {
       const buttons = [...(confirmDialog?.querySelectorAll<HTMLButtonElement>('button') ?? [])]
@@ -441,7 +441,7 @@ describe('MediaLibraryBrowser capability boundaries', () => {
       await Promise.resolve()
     })
     expect(mocks.mediaState.removeItem).toHaveBeenCalledWith('media-1')
-    expect(container?.querySelector('.dv-confirm-dialog[role="alertdialog"]')).toBeNull()
+    expect(document.querySelector('.dv-confirm-dialog[role="alertdialog"]')).toBeNull()
 
     const dropEvent = new Event('drop', { bubbles: true, cancelable: true })
     Object.defineProperty(dropEvent, 'dataTransfer', {
@@ -479,7 +479,7 @@ describe('MediaLibraryBrowser capability boundaries', () => {
       container?.querySelector<HTMLButtonElement>('.vz-track-remove-btn')?.click()
     })
     expect(mocks.audioState.removeSavedTrack).not.toHaveBeenCalled()
-    const trackConfirmDialog = container?.querySelector<HTMLElement>('.dv-confirm-dialog[role="alertdialog"]')
+    const trackConfirmDialog = document.querySelector<HTMLElement>('.dv-confirm-dialog[role="alertdialog"]')
     expect(trackConfirmDialog).not.toBeNull()
     await act(async () => {
       const buttons = [...(trackConfirmDialog?.querySelectorAll<HTMLButtonElement>('button') ?? [])]
@@ -505,7 +505,7 @@ describe('MediaLibraryBrowser capability boundaries', () => {
     expect(current()?.count).toBe(2)
     act(() => { current()?.onDelete() })
     expect(mocks.mediaState.removeItem).not.toHaveBeenCalled()
-    let dialog = container!.querySelector<HTMLElement>('[role="alertdialog"]')!
+    let dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!
     expect(dialog.textContent).toContain('2')
     act(() => { [...dialog.querySelectorAll('button')].find(button => button.textContent === 'Cancel')!.click() })
     expect(current()?.count).toBe(2)
@@ -514,13 +514,13 @@ describe('MediaLibraryBrowser capability boundaries', () => {
     let finishDelete: (deleted: boolean) => void = () => {}
     removeItem.mockImplementationOnce(() => new Promise<boolean>(resolve => { finishDelete = resolve }))
     act(() => { current()?.onDelete() })
-    dialog = container!.querySelector<HTMLElement>('[role="alertdialog"]')!
+    dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!
     act(() => { [...dialog.querySelectorAll('button')].find(button => button.textContent === 'Delete')!.click() })
     expect(current()?.deleting).toBe(true)
     await act(async () => { finishDelete(true); await Promise.resolve(); await Promise.resolve() })
     expect(removeItem.mock.calls.map(call => call[0])).toEqual(['media-1', 'media-2'])
     expect(current()).toBeNull()
-    expect(container!.querySelector('[role="alertdialog"]')).toBeNull()
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull()
   })
 
   it('does not publish a toolbar delete action outside Media Manager', async () => {
@@ -1026,7 +1026,7 @@ describe('MediaLibraryBrowser manager: success cards', () => {
     .find(span => span.textContent === name)?.closest<HTMLButtonElement>('.vz-add-to-picker__option') ?? null
   const confirmDelete = async () => {
     await act(async () => {
-      const dialog = container?.querySelector<HTMLElement>('.dv-confirm-dialog[role="alertdialog"]')
+      const dialog = document.querySelector<HTMLElement>('.dv-confirm-dialog[role="alertdialog"]')
       ;[...(dialog?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(button => button.textContent === 'Delete')?.click()
       await Promise.resolve()
       await Promise.resolve()
@@ -1080,6 +1080,16 @@ describe('MediaLibraryBrowser manager: success cards', () => {
     act(() => container?.querySelector<HTMLButtonElement>('[title="Delete collection"]')?.click())
     await confirmDelete()
     expect(cards()).toHaveLength(1)
+  })
+
+  it('draws the pool delete prompt on the page body, above the panels around the library', async () => {
+    mocks.reactState.canvasOrchestrationSettings = { mediaPools: [{ id: 'pool-1', name: 'Warehouse Loop', mediaIds: [], textItems: [] }] }
+    await renderBrowser({ context: 'manager', capabilities: MEDIA_MANAGER_CAPABILITIES, activeMediaId: null, onSelect: vi.fn() })
+    act(() => findButton('Pools')?.click())
+    act(() => container?.querySelector<HTMLButtonElement>('.vz-media-remove')?.click())
+    const prompt = document.querySelector('.dv-confirm-backdrop')
+    expect(prompt?.parentElement).toBe(document.body)
+    expect(container?.contains(prompt)).toBe(false)
   })
 
   it('confirms a deleted pool', async () => {
