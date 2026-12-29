@@ -71,6 +71,13 @@ import { Cinema2MainframeBeatClockResolver, resolveCinema2MainframeTimeSec } fro
 import { resolveCinema2MainframeTriggerEventIdentity, type Cinema2MainframeTriggerId } from './mainframe/Cinema2MainframePatternController'
 import { shouldResetCinema2MainframeDropState } from './mainframe/Cinema2MainframeMusicAdapter'
 import { Cinema2AtlHoeMusicAdapter } from './atlHoe/Cinema2AtlHoeMusicAdapter'
+import {
+  arrangeCinema2AtlHoeFrame,
+  cinema2AtlHoeShapeTarget,
+  Cinema2AtlHoeShapeFollower,
+  Cinema2AtlHoeSignalFollower,
+  readCinema2AtlHoeSongRole,
+} from './atlHoe/Cinema2AtlHoeArrangement'
 import { Cinema2AtlHoeSignText } from './atlHoe/Cinema2AtlHoeSignText'
 import {
   CINEMA2_THREE_SEGMENT_ROLES,
@@ -230,6 +237,8 @@ export function createCinema2ThreeSceneModuleDefinition(options: Cinema2ThreeSce
       ) : null
       const atlHoeBeatClock = atlHoeRoles ? new Cinema2MainframeBeatClockResolver() : null
       const atlHoeMusic = atlHoeRoles ? new Cinema2AtlHoeMusicAdapter() : null
+      const atlHoeSignalFollower = new Cinema2AtlHoeSignalFollower()
+      const atlHoeShapeFollower = new Cinema2AtlHoeShapeFollower()
       let atlHoePreviousTimeSec: number | null = null
       let atlHoePreviousBeat: number | null = null
       let atlHoePreviousSourceIdentity: string | null = null
@@ -397,6 +406,8 @@ export function createCinema2ThreeSceneModuleDefinition(options: Cinema2ThreeSce
                 atlHoeController!.reset(pattern)
                 atlHoeBeatClock!.reset()
                 atlHoeMusic!.reset()
+                atlHoeSignalFollower.reset()
+                atlHoeShapeFollower.reset()
               }
               const timing = atlHoeBeatClock!.resolve(acceptedFrame, parameters.get('atlHoeBpmSync') !== false)
               const reactivity = readNumber(parameters.get('atlHoeMusicReactivity'), 0, 1) ?? 0.8
@@ -415,14 +426,14 @@ export function createCinema2ThreeSceneModuleDefinition(options: Cinema2ThreeSce
                   acceptedFrame, trigger as Cinema2MainframeTriggerId, atlHoePreviousTimeSec, music.dropEventId,
                   { previousBeat: atlHoePreviousBeat, current: timing },
                 )
-              const bar4EventId = resolveCinema2MainframeTriggerEventIdentity(
-                acceptedFrame, 'bar4', atlHoePreviousTimeSec, music.dropEventId,
+              const bar8EventId = resolveCinema2MainframeTriggerEventIdentity(
+                acceptedFrame, 'bar8', atlHoePreviousTimeSec, music.dropEventId,
                 { previousBeat: atlHoePreviousBeat, current: timing },
               )
-              const autoBoundaryId = reset ? null : music.dropEventId ?? music.eventIds.section ?? bar4EventId
+              const autoBoundaryId = reset ? null : music.dropEventId ?? music.eventIds.section ?? bar8EventId
               const autoPattern = resolveCinema2AtlHoeAutoPattern({
                 stage, energy, vocalPresence: continuous.vocal,
-                current: atlHoeController!.activePattern, boundaryOrdinal: Math.floor(timing.beats / 16),
+                current: atlHoeController!.activePattern, boundaryOrdinal: Math.floor(timing.beats / 32),
               })
               const selection = atlHoeController!.update({
                 authoredPattern: pattern,
@@ -466,10 +477,20 @@ export function createCinema2ThreeSceneModuleDefinition(options: Cinema2ThreeSce
                 build: qualifiedBuild * reactivity,
                 drop,
               })
+              const followed = atlHoeSignalFollower.update(signals, frame.deltaTimeSec)
+              let patternFrame = evaluateCinema2AtlHoePattern({ pattern: selection.pattern, beats: timing.beats, stage, signals: followed, transition: selection.transition })
+              // Stopped or idle keeps the program's own look: song structure only shapes a playing track.
+              if (playback === 'playing') {
+                const section = acceptedAudio?.structure.section.available ? acceptedAudio.structure.section.value : null
+                const role = readCinema2AtlHoeSongRole({ label: section?.type ?? section?.label, sectionProgress: continuous.sectionProgress,
+                  buildProgress: continuous.buildProgress, buildConfidence: continuous.buildConfidence })
+                const shape = atlHoeShapeFollower.update(cinema2AtlHoeShapeTarget(role, continuous.sectionProgress, continuous.buildProgress), role, frame.deltaTimeSec)
+                patternFrame = arrangeCinema2AtlHoeFrame(patternFrame, shape, role, followed)
+              }
               atlHoeDraw = {
                 strength: Math.max(readNumber(parameters.get('atlHoeTopologyStrength'), 0, 1) ?? 0, Math.min(1, reactivity * Math.min(1, master))),
                 diagnostic: readCinema2AtlHoeTopologyDiagnostic(parameters.get('atlHoeTopologyDiagnostic')),
-                patternFrame: evaluateCinema2AtlHoePattern({ pattern: selection.pattern, beats: timing.beats, stage, signals, transition: selection.transition }),
+                patternFrame,
               }
               atlHoePreviousTimeSec = timeSec
               atlHoePreviousBeat = timing.beats
@@ -487,6 +508,8 @@ export function createCinema2ThreeSceneModuleDefinition(options: Cinema2ThreeSce
             atlHoeController?.reset()
             atlHoeBeatClock?.reset()
             atlHoeMusic?.reset()
+            atlHoeSignalFollower.reset()
+            atlHoeShapeFollower.reset()
             // With a bridge, its resource disposer releases the assets after its own materials; otherwise release here.
             if (!bridge) releaseHeld()
           },

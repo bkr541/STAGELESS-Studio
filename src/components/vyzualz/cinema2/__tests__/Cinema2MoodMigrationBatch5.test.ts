@@ -66,6 +66,7 @@ const CASES: readonly MoodMigrationCase[] = [
     down: [['atl-hoe-scene', 'atlHoeMasterIntensity']],
     shock: [['atl-hoe-scene', 'atlHoeMasterIntensity']],
     minLive: 2,
+    cameraView: 'atl-hoe-camera-view',
   },
 ]
 describeMoodMigration('Batch 5', CASES)

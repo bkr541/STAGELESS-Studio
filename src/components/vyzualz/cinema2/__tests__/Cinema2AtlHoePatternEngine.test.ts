@@ -72,16 +72,16 @@ describe('ATL HOE full-scene pattern engine', () => {
     expect(drop).toBeGreaterThan(buildup)
   })
 
-  it('defines exactly six deterministic programs with distinct spatial selections', () => {
+  it('defines exactly nine deterministic programs with distinct spatial selections', () => {
     expect(CINEMA2_ATL_HOE_PATTERN_IDS).toEqual([
-      'city-pulse', 'waffle-marquee', 'interstate-flow', 'skyline-rise', 'neon-brownout', 'storm-takeover',
+      'city-pulse', 'waffle-marquee', 'interstate-flow', 'skyline-rise', 'neon-brownout', 'storm-takeover', 'union-swell', 'column-chase', 'zone-exchange',
     ])
     const outputs = CINEMA2_ATL_HOE_PATTERN_IDS.map(pattern => frame(pattern))
     const signatures = outputs.map(output => JSON.stringify({
       roles: output.roleGains, zones: output.zoneWeights, routes: output.routeWidths,
       building: output.buildingLevel, sign: output.signCellSelection, outages: output.outageMasks, sky: output.sky,
     }))
-    expect(new Set(signatures)).toHaveLength(6)
+    expect(new Set(signatures)).toHaveLength(9)
     expect(frame('neon-brownout')).toEqual(frame('neon-brownout'))
   })
 
@@ -160,7 +160,7 @@ describe('ATL HOE full-scene pattern engine', () => {
 
   it('gives every program an integrated, distinct sky state and reveals storm bolts top-to-bottom', () => {
     const skies = CINEMA2_ATL_HOE_PATTERN_IDS.map(pattern => frame(pattern).sky)
-    expect(new Set(skies.map(sky => JSON.stringify(sky)))).toHaveLength(6)
+    expect(new Set(skies.map(sky => JSON.stringify(sky)))).toHaveLength(9)
     const storm = frame('storm-takeover', 'drop', { ...SIGNALS, transient: 1, drop: 1 }).sky
     expect(storm.stormDarkness).toBeGreaterThan(0.8)
     expect(storm.lightningFlash).toBe(1)

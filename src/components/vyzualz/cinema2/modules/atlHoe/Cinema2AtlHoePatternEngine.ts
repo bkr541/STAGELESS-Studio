@@ -11,6 +11,9 @@ export const CINEMA2_ATL_HOE_PATTERN_IDS = Object.freeze([
   'skyline-rise',
   'neon-brownout',
   'storm-takeover',
+  'union-swell',
+  'column-chase',
+  'zone-exchange',
 ] as const)
 export type Cinema2AtlHoePatternId = typeof CINEMA2_ATL_HOE_PATTERN_IDS[number]
 export const CINEMA2_ATL_HOE_DEFAULT_PATTERN: Cinema2AtlHoePatternId = 'city-pulse'
@@ -22,6 +25,9 @@ export const CINEMA2_ATL_HOE_PATTERN_LABELS: Readonly<Record<Cinema2AtlHoePatter
   'skyline-rise': 'Skyline Rise',
   'neon-brownout': 'Neon Brownout',
   'storm-takeover': 'Storm Takeover',
+  'union-swell': 'Union Swell',
+  'column-chase': 'Column Chase',
+  'zone-exchange': 'Zone Exchange',
 })
 
 export type Cinema2AtlHoePerformanceStage = 'rest' | 'active' | 'buildup' | 'drop' | 'recovery'
@@ -258,6 +264,48 @@ function programState(pattern: Cinema2AtlHoePatternId, beats: number, stage: Cin
     lightningFlash = strike
     lightningRecovery = clamp01(Math.max(s.drop * 0.7, s.transient * 0.22))
     cityPowerResponse = clamp01(strike * (0.72 + 0.28 * s.drop))
+  } else if (pattern === 'union-swell') {
+    // Everything breathes together once a bar.
+    const swell = 0.5 - 0.5 * Math.cos(beats * Math.PI / 2)
+    const lift = clamp01(swell * (0.45 + 0.55 * s.bass) * (0.6 + 0.4 * active) + 0.12 * active)
+    roleGains = freeze10([
+      0.46 + 0.2 * lift + 0.2 * s.vocal, 0.18 + 0.52 * lift, 0.2 + 0.5 * lift, 0.18 + 0.48 * lift,
+      0.22 + 0.44 * lift, 0.24 + 0.42 * lift, 0.1 + 0.2 * s.high, 0.02, 0.08 + 0.24 * lift, 0.18 + 0.2 * lift,
+    ])
+    zoneWeights = freeze7([0.16, 0.5, 0.75, 0.85, 0.75, 0.5, 0.16])
+    routeWidths = freeze4([0.03, 0.03, 0.03, 0.03])
+    practicalLightGain = 0.3 + 0.3 * lift + 0.2 * active
+    gradientGain = 0.64 + 0.2 * lift
+    starDensity = 0.5
+  } else if (pattern === 'column-chase') {
+    // One column of windows crosses the skyline every two bars.
+    const travel = fract(beats / 8) * 7
+    buildingLevel = fract(beats / 8)
+    roleGains = freeze10([
+      0.4 + 0.3 * s.kick + 0.16 * s.vocal, 0.44 + 0.4 * s.mid + 0.14 * active, 0.3 + 0.44 * s.high,
+      0.22 + 0.4 * s.build, 0.28 + 0.4 * s.kick, 0.24 + 0.32 * s.bass, 0.12 + 0.24 * s.high, 0.02, 0.1 + 0.2 * s.transient, 0.18,
+    ])
+    zoneWeights = freeze7([0, 1, 2, 3, 4, 5, 6].map(zone => {
+      const distance = Math.abs(zone + 0.5 - travel)
+      return 0.12 + 0.88 * Math.max(0, 1 - Math.min(distance, 7 - distance) / 1.6)
+    }))
+    routeWidths = freeze4([0.07, 0.07, 0.07, 0.07])
+    practicalLightGain = 0.5 + 0.22 * s.bass
+    starDensity = 0.34
+  } else if (pattern === 'zone-exchange') {
+    // Two halves of the city answer each other over two bars; the street and the crowns trade the lead.
+    const turn = 0.5 + 0.5 * Math.cos(beats * Math.PI / 4)
+    roleGains = freeze10([
+      0.44 + 0.3 * s.kick + 0.2 * s.vocal, 0.2 + 0.36 * s.mid + 0.2 * (1 - turn) + 0.14 * active, 0.16 + 0.5 * (1 - turn) + 0.22 * s.high,
+      0.14 + 0.44 * (1 - turn) + 0.2 * s.build, 0.22 + 0.5 * turn + 0.2 * s.kick, 0.24 + 0.46 * turn + 0.2 * s.sub,
+      0.1 + 0.22 * s.high, 0.02, 0.1 + 0.2 * s.transient, 0.18,
+    ])
+    const near = 0.2 + 0.7 * turn, far = 0.9 - 0.7 * turn
+    zoneWeights = freeze7([0.14, near, far, 0.84, far, near, 0.14])
+    routeWidths = freeze4([0.09, 0.07, 0.09, 0.07])
+    practicalLightGain = 0.35 + 0.45 * turn
+    starDensity = 0.3
+    starZoneWeights = freeze7([turn, 1 - turn, turn, 1 - turn, turn, 1 - turn, turn])
   } else {
     // City Pulse: low-frequency weight stays in the foreground while mids and highs articulate the skyline.
     roleGains = freeze10([

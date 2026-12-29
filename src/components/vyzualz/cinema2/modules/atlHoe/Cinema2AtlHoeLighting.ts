@@ -107,6 +107,24 @@ export function resolveCinema2AtlHoeCityLighting(
     heroGains = packed(heroGains.map((gain, index) => gain * (index % 2 === Math.floor(beats * 2) % 2 ? 0.42 : 0.88)))
     streetlightGain *= 0.62
     roadGain *= 0.7
+  } else if (pattern === 'union-swell') {
+    const swell = 0.5 - 0.5 * Math.cos(beats * Math.PI / 2)
+    heroGains = packed(heroGains.map(gain => gain * (0.55 + 0.75 * swell)))
+    crownGain *= 0.55 + 0.75 * swell
+    streetlightWidth = 0.6
+    roadWidth = 0.6
+  } else if (pattern === 'column-chase') {
+    const front = fract(beats / 8)
+    horizontal = packed([front, front, front, front])
+    horizontalWidths = packed([0.1, 0.1, 0.1, 0.1])
+    const lead = front * 4
+    heroGains = packed(heroGains.map((gain, index) => gain * (0.45 + 0.8 * Math.max(0, 1 - Math.abs(index + 0.5 - lead) / 1.4))))
+  } else if (pattern === 'zone-exchange') {
+    const turn = 0.5 + 0.5 * Math.cos(beats * Math.PI / 4)
+    heroGains = packed(heroGains.map((gain, index) => gain * (0.4 + 0.85 * (index % 2 === 0 ? turn : 1 - turn))))
+    streetlightGain *= 0.6 + 0.6 * turn
+    roadGain *= 0.6 + 0.6 * turn
+    crownGain *= 0.6 + 0.6 * (1 - turn)
   } else if (pattern === 'storm-takeover') {
     const strike = clamp01(Math.max(signals.drop, signals.transient * 0.7, signals.downbeat * 0.5, signals.impact * 0.7))
     crownGain = 0.28 + 0.72 * strike + 0.3 * signals.high

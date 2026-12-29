@@ -7,6 +7,7 @@ import {
   type Cinema2ChoreographyRuleId,
   type Cinema2ChoreographyRuleManifest,
   type Cinema2ChoreographySourceManifest,
+  type Cinema2CameraId,
   type Cinema2Color,
   type Cinema2EffectId,
   type Cinema2ModuleId,
@@ -14,6 +15,8 @@ import {
   type Cinema2ParameterManifest,
   type Cinema2ParameterRef,
 } from '../contracts/Cinema2NativePresetManifest'
+import { cinema2CameraViewMetadata } from '../conductor/Cinema2MoodPolicy'
+import { CINEMA2_ATL_HOE_CAMERA_VIEWS } from './Cinema2AtlHoeCameraViews'
 import { CINEMA2_ATL_HOE_SIGN_LINES } from '../modules/atlHoe/Cinema2AtlHoeSignText'
 import atlHoeParts from './atlHoeParts.json'
 import atlHoeBolts from './atlHoeBolts.json'
@@ -41,6 +44,8 @@ export const CINEMA2_ATL_HOE_PARAMETER_IDS = Object.freeze({
   bpmSync: parameterId('atl-hoe-bpm-sync'),
   cameraMovement: parameterId('atl-hoe-camera-movement'),
   cameraImpacts: parameterId('atl-hoe-camera-impacts'),
+  cameraView: parameterId('atl-hoe-camera-view'),
+  cameraMotion: parameterId('atl-hoe-camera-motion'),
   musicReactivity: parameterId('atl-hoe-music-reactivity'),
   kickReaction: parameterId('atl-hoe-kick-reaction'),
   transientReaction: parameterId('atl-hoe-transient-reaction'),
@@ -103,7 +108,7 @@ const hiddenParameter = { ...baseParameter, exposure: 'hidden' as const, designP
 export const CINEMA2_ATL_HOE_DESIGN_PARAMETERS: readonly Cinema2ParameterManifest[] = Object.freeze([
   Object.freeze({
     ...baseParameter, id: P.autoPerformance, label: 'Auto Performance',
-    description: 'Lets the music direct the six full-scene programs: restrained city states for quiet and vocal passages, rising architecture through builds, high-energy route and marquee programs, and Storm Takeover only on a qualified drop.',
+    description: 'Lets the music direct the full-scene programs and the camera view: restrained city states for quiet and vocal passages, rising architecture through builds, high-energy route and marquee programs, and Storm Takeover only on a qualified drop.',
     type: 'boolean' as const, defaultValue: true, designParentGroup: 'master-controls' as const, order: 1,
   }),
   Object.freeze({
@@ -117,14 +122,20 @@ export const CINEMA2_ATL_HOE_DESIGN_PARAMETERS: readonly Cinema2ParameterManifes
     type: 'boolean' as const, defaultValue: true, designParentGroup: 'master-controls' as const, order: 3,
   }),
   Object.freeze({
-    ...baseParameter, id: P.cameraMovement, label: 'Camera Movement',
-    description: 'How much the camera creates depth through slow lateral parallax, target drift and phrase-scale lens breathing. The restrained default keeps every sign cell and skyline crown in frame.',
-    type: 'float' as const, defaultValue: 0.32, min: 0, max: 1, step: 0.01, designParentGroup: 'master-controls' as const, order: 4,
+    ...baseParameter, id: P.cameraMotion, label: 'Camera Motion',
+    description: 'Allow the camera to drift, sway with the beat and push on builds and drops. Off holds the chosen view exactly.',
+    type: 'boolean' as const, defaultValue: true, designParentGroup: 'master-controls' as const, group: 'Camera', order: 8,
+  }),
+  Object.freeze({
+    ...baseParameter, id: P.cameraMovement, label: 'Camera Motion Intensity',
+    visibleWhen: Object.freeze([Object.freeze({ kind: 'parameter-equals' as const, parameterId: P.cameraMotion, value: true })]),
+    description: 'How much the camera moves while Camera Motion is on: slow parallax, target drift, lens breathing and the push on builds and drops.',
+    type: 'float' as const, defaultValue: 0.32, min: 0, max: 1, step: 0.01, designParentGroup: 'master-controls' as const, group: 'Camera', order: 9,
   }),
   Object.freeze({
     ...baseParameter, id: P.cameraImpacts, label: 'Camera Impacts',
     description: 'Allows the small bounded lens punch on kick impacts. Turn this off to keep the default parallax and breathing while removing per-impact camera accents.',
-    type: 'boolean' as const, defaultValue: true, designParentGroup: 'master-controls' as const, order: 5,
+    type: 'boolean' as const, defaultValue: true, designParentGroup: 'master-controls' as const, group: 'Camera', order: 10,
   }),
   Object.freeze({
     ...baseParameter, id: P.musicReactivity, label: 'Music Reactivity',
@@ -147,8 +158,14 @@ export const CINEMA2_ATL_HOE_DESIGN_PARAMETERS: readonly Cinema2ParameterManifes
     type: 'float' as const, defaultValue: 0.92, min: 0, max: 1, step: 0.01, designParentGroup: 'master-controls' as const, group: 'Music', order: 7,
   }),
   Object.freeze({
+    ...baseParameter, id: P.cameraView, label: 'Camera View', description: 'Five authored views of the sign and the city.',
+    type: 'enum' as const, defaultValue: 'front', options: CINEMA2_ATL_HOE_CAMERA_VIEWS,
+    metadata: cinema2CameraViewMetadata({ calm: ['front', 'high'], driving: ['front', 'quarter', 'sign'], tense: ['street', 'sign', 'quarter'], peak: ['street', 'quarter', 'front'] }),
+    designParentGroup: 'design' as const, group: 'Camera', order: 1,
+  }),
+  Object.freeze({
     ...baseParameter, id: P.signPattern, label: 'Pattern',
-    description: 'Selects one of six authored full-scene lighting programs. Each program assigns different spatial paths and musical responsibilities to the sign, road, streetlights, skyline, crowns, foliage and sky.',
+    description: 'Selects one of nine authored full-scene lighting programs. Each program assigns different spatial paths and musical responsibilities to the sign, road, streetlights, skyline, crowns, foliage and sky.',
     type: 'enum' as const, defaultValue: 'city-pulse',
     options: Object.freeze(CINEMA2_ATL_HOE_SIGN_PATTERNS.map(value => Object.freeze({ value, label: CINEMA2_ATL_HOE_PATTERN_LABELS[value] }))),
     metadata: Object.freeze({ userEditSetParameters: Object.freeze({ [P.autoPerformance]: false }) }),
@@ -156,7 +173,7 @@ export const CINEMA2_ATL_HOE_DESIGN_PARAMETERS: readonly Cinema2ParameterManifes
   }),
   Object.freeze({
     ...baseParameter, id: P.patternChange, label: 'Pattern Change',
-    description: 'Advances through all six programs in a deterministic shuffled cycle when the selected Trigger occurs. Enabling it turns Auto Performance off.',
+    description: 'Advances through all nine programs in a deterministic shuffled cycle when the selected Trigger occurs. Enabling it turns Auto Performance off.',
     type: 'boolean' as const, defaultValue: false,
     metadata: Object.freeze({ userEditSetParameters: Object.freeze({ [P.autoPerformance]: false }) }),
     designParentGroup: 'design' as const, group: 'Lighting', order: 2,
@@ -267,6 +284,7 @@ export function atlHoeChoreographyRules(
   moduleId: Cinema2ModuleId,
   atmosphereEffectId: Cinema2EffectId,
   bloomEffectId: Cinema2EffectId,
+  cameraId: Cinema2CameraId,
 ): readonly Cinema2ChoreographyRuleManifest[] {
   const intensity = (part: string) => ({ kind: 'module' as const, ref: cinema2Ref(moduleId), property: `${part}.emissiveIntensity` })
   const rules: Cinema2ChoreographyRuleManifest[] = []
@@ -344,6 +362,22 @@ export function atlHoeChoreographyRules(
     { id: actionId('atl-hoe-atmosphere-density'), target: { kind: 'effect' as const, ref: cinema2Ref(atmosphereEffectId), property: 'density' }, operation: 'multiply' as const, value: 2.8 },
     { id: actionId('atl-hoe-atmosphere-fog'), target: { kind: 'environment' as const, property: 'fog.density' }, operation: 'multiply' as const, value: 2.8 },
   ])
+
+  // Camera: a slow push through a build and a step back on a drop, both behind Camera Motion and scaled by its intensity.
+  const cameraTarget = (property: string) => ({ kind: 'camera' as const, ref: cinema2Ref(cameraId), property })
+  const cameraMotion = { enabledParameter: cinema2Ref(P.cameraMotion), strengthParameter: cinema2Ref(P.cameraMovement) }
+  rules.push({
+    id: ruleId('atl-hoe-camera-build'), priority: 40, ...cameraMotion,
+    source: { signal: 'continuous', path: 'director.build', capability: 'visual-director.significance', clamp: [0, 1], smoothingMs: 400 },
+    conditions: [{ kind: 'not-silent' }],
+    actions: [{ id: actionId('atl-hoe-camera-approach'), target: cameraTarget('transform.position'), operation: 'add', value: [0, 0, -2] }],
+  }, {
+    id: ruleId('atl-hoe-camera-drop'), priority: 110, ...cameraMotion, source: DROP, conditions: [{ kind: 'once-per-event' }],
+    actions: [
+      { id: actionId('atl-hoe-camera-recoil'), target: cameraTarget('transform.position'), operation: 'envelope', composition: 'add', value: [0, 0, 2.4], envelope: { attack: 0.18, hold: 0.2, release: 1.7, unit: 'seconds' }, retrigger: 'restart' },
+      { id: actionId('atl-hoe-camera-lens'), target: cameraTarget('fovDegrees'), operation: 'envelope', composition: 'add', value: 2.2, envelope: { attack: 0.18, hold: 0.2, release: 1.7, unit: 'seconds' }, retrigger: 'restart' },
+    ],
+  })
 
   return Object.freeze(rules)
 }

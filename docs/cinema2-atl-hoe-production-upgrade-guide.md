@@ -552,3 +552,9 @@ The upgrade is complete only after the production gate passes and the owner appr
 ## Definition of done
 
 ATL HOE must no longer read as a static city with blinking material groups. At Stage size, a viewer should be able to follow energy moving through the sign, road, skyline, crowns, sky, atmosphere, and camera; recognize which of the six programs is active; and see the scene make different decisions during quiet passages, vocals, builds, impacts, drops, and recovery. That behavior must be deterministic, performant, visually approved, and verified with real tracks in the production application.
+
+## Camera views and song-structure choreography (2026-12-29)
+
+- **Camera View** (Design > Camera): Atlanta Night (the original composition), Sign Close-Up, Right Quarter, From The Street and Overlook. Views are authored in `presets/Cinema2AtlHoeCameraViews.ts`. With Auto Performance on, the shared mood chooses among them; **Camera Motion** off holds the view. The model is a layered stage set, so views stay in front of it.
+- **Arrangement** (`modules/atlHoe/Cinema2AtlHoeArrangement.ts`): shapes every program by intro, verse, build, pre-drop, drop, breakdown and outro, and by an 8-bar phrase (column fill on bar 8, chases reverse every other phrase, traffic never reverses). Band signals get asymmetric attack and release.
+- **Patterns:** Union Swell, Column Chase and Zone Exchange join the original six, for nine. Auto Performance changes program every 8 bars, and on drops and section changes.

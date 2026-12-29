@@ -32,6 +32,7 @@ import { CINEMA2_QUALITY_MODE_PARAMETER } from '../parameters/Cinema2Performance
 import { CINEMA2_ATL_HOE_SIGN_LINES } from '../modules/atlHoe/Cinema2AtlHoeSignText'
 import atlHoeParts from './atlHoeParts.json'
 import { cinema2CinematicMotion } from './Cinema2CameraMotionAuthoring'
+import { CINEMA2_ATL_HOE_CAMERA_BOUNDS, CINEMA2_ATL_HOE_CAMERA_RIGS } from './Cinema2AtlHoeCameraViews'
 import {
   atlHoeChoreographyRules,
   atlHoeModuleBindings,
@@ -180,7 +181,7 @@ const CINEMA2_ATL_HOE_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMani
     Object.freeze({ id: 'render.webgl2' as const, requirement: 'required' as const, purpose: 'Native Cinema HDR rendering of the complete night scene.' }),
     Object.freeze({ id: 'render.depth' as const, requirement: 'required' as const, purpose: 'Depth-tested sign, skyline layers, foliage and depth-aware atmospheric haze.' }),
     Object.freeze({ id: 'scene.3d' as const, requirement: 'required' as const, purpose: 'The sign, letterforms, towers, windows, freeway and trees are modeled geometry.' }),
-    Object.freeze({ id: 'camera.world' as const, requirement: 'required' as const, purpose: 'A locked cinematic camera composes the foreground sign against the Atlanta landmarks.' }),
+    Object.freeze({ id: 'camera.world' as const, requirement: 'required' as const, purpose: 'Five authored cinematic views compose the foreground sign against the Atlanta landmarks.' }),
     Object.freeze({ id: 'lighting' as const, requirement: 'required' as const, purpose: 'Moonlight, sign spill and skyline fill shape the modeled scene.' }),
     Object.freeze({ id: 'audio.features' as const, requirement: 'optional' as const, purpose: 'Track energy swells the skyscraper windows.' }),
     Object.freeze({ id: 'audio.bands' as const, requirement: 'optional' as const, purpose: 'Bass breathes the sign in the Pulse pattern.' }),
@@ -302,6 +303,7 @@ const CINEMA2_ATL_HOE_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMani
     transform: Object.freeze({ position: vec3(0, 5.9, 20) }),
     target: vec3(-0.4, 6.55, -8.4),
     rig: Object.freeze({ kind: 'static' as const }),
+    rigVariants: CINEMA2_ATL_HOE_CAMERA_RIGS,
     // The restrained default creates readable foreground/background parallax; safety bounds protect the sign, road and skyline crowns.
     // BPM Sync locks the phrase-scale breath to the track, while Camera Impacts owns the small kick punch independently.
     motion: cinema2CinematicMotion('gentle', {
@@ -311,17 +313,17 @@ const CINEMA2_ATL_HOE_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMani
         fovRateLimitDegreesPerSecond: 3.5,
       }),
     }),
-    controls: Object.freeze({ motionAmount: cinema2Ref(CINEMA2_ATL_HOE_PARAMETER_IDS.cameraMovement), tempoSync: cinema2Ref(CINEMA2_ATL_HOE_PARAMETER_IDS.bpmSync), kickZoom: cinema2Ref(CINEMA2_ATL_HOE_PARAMETER_IDS.cameraImpacts) }),
+    controls: Object.freeze({ rigMode: cinema2Ref(CINEMA2_ATL_HOE_PARAMETER_IDS.cameraView), motionEnabled: cinema2Ref(CINEMA2_ATL_HOE_PARAMETER_IDS.cameraMotion), motionAmount: cinema2Ref(CINEMA2_ATL_HOE_PARAMETER_IDS.cameraMovement), tempoSync: cinema2Ref(CINEMA2_ATL_HOE_PARAMETER_IDS.bpmSync), kickZoom: cinema2Ref(CINEMA2_ATL_HOE_PARAMETER_IDS.cameraImpacts) }),
     smoothingMs: 170,
     safety: Object.freeze({
-      minPosition: vec3(-0.85, 5.2, 19.1), maxPosition: vec3(0.85, 6.55, 20.9),
-      maxPositionOffset: vec3(0.7, 0.48, 0.75), maxTargetOffset: vec3(0.34, 0.3, 0.5),
-      minFovDegrees: 39.5, maxFovDegrees: 45, minNear: 0.08, maxFar: 96,
+      minPosition: vec3(...CINEMA2_ATL_HOE_CAMERA_BOUNDS.min), maxPosition: vec3(...CINEMA2_ATL_HOE_CAMERA_BOUNDS.max),
+      maxPositionOffset: vec3(0.9, 0.7, 2.6), maxTargetOffset: vec3(0.34, 0.3, 0.5),
+      minFovDegrees: 37, maxFovDegrees: 47, minNear: 0.08, maxFar: 96,
     }),
   })]),
   defaults: Object.freeze({ camera: cinema2Ref(CINEMA2_ATL_HOE_CAMERA_ID) }),
   // BPM Sync: the sign patterns' beat, bar and phrase timing follows the loaded track's tempo (on) or a steady 120 BPM (off), as the camera sway does.
-  choreography: Object.freeze({ rules: atlHoeChoreographyRules(CINEMA2_ATL_HOE_MODULE_ID, ATMOSPHERE_EFFECT_ID, BLOOM_EFFECT_ID), tempoSyncParameter: cinema2Ref(CINEMA2_ATL_HOE_PARAMETER_IDS.bpmSync) }),
+  choreography: Object.freeze({ rules: atlHoeChoreographyRules(CINEMA2_ATL_HOE_MODULE_ID, ATMOSPHERE_EFFECT_ID, BLOOM_EFFECT_ID, CINEMA2_ATL_HOE_CAMERA_ID), tempoSyncParameter: cinema2Ref(CINEMA2_ATL_HOE_PARAMETER_IDS.bpmSync) }),
   lighting: Object.freeze({
     lights: Object.freeze([
       spot(MOON_LIGHT_ID, vec3(-10, 18, 12), SKYLINE_TARGET_ID, 1.25, color(0.34, 0.49, 0.72), 48),

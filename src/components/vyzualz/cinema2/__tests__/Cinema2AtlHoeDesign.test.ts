@@ -10,6 +10,8 @@ import {
 } from '../presets/Cinema2AtlHoeDesign'
 import { CINEMA2_ATL_HOE_TRIGGER_IDS } from '../modules/atlHoe/Cinema2AtlHoePatternController'
 import { CINEMA2_ATL_HOE_PRESET_MANIFEST as manifest } from '../presets/Cinema2AtlHoePreset'
+import { readCinema2MoodPolicy } from '../conductor/Cinema2MoodPolicy'
+import { CINEMA2_ATL_HOE_CAMERA_VIEWS, CINEMA2_ATL_HOE_VIEWS } from '../presets/Cinema2AtlHoeCameraViews'
 import { Cinema2CameraRuntime } from '../spatial/Cinema2CameraRuntime'
 import { Cinema2SpatialRuntime } from '../spatial/Cinema2SpatialRuntime'
 
@@ -25,7 +27,8 @@ describe('ATL HOE Design tab', () => {
     expect(parameters.get(IDS.autoPerformance)).toMatchObject({ label: 'Auto Performance', type: 'boolean', defaultValue: true, designParentGroup: 'master-controls' })
     expect(parameters.get(IDS.masterIntensity)).toMatchObject({ label: 'Master Intensity', defaultValue: 1, designParentGroup: 'master-controls' })
     expect(parameters.get(IDS.bpmSync)).toMatchObject({ label: 'BPM Sync', type: 'boolean', defaultValue: true })
-    expect(parameters.get(IDS.cameraMovement)).toMatchObject({ label: 'Camera Movement', defaultValue: 0.32, min: 0, max: 1 })
+    expect(parameters.get(IDS.cameraMovement)).toMatchObject({ label: 'Camera Motion Intensity', defaultValue: 0.32, min: 0, max: 1 })
+    expect(parameters.get(IDS.cameraMotion)).toMatchObject({ label: 'Camera Motion', type: 'boolean', defaultValue: true })
     expect(parameters.get(IDS.cameraImpacts)).toMatchObject({ label: 'Camera Impacts', type: 'boolean', defaultValue: true })
     expect(parameters.get(IDS.musicReactivity)).toMatchObject({ label: 'Music Reactivity', defaultValue: 0.8 })
     expect(parameters.get(IDS.kickReaction)).toMatchObject({ label: 'Kick Reactivity', defaultValue: 0.72 })
@@ -33,11 +36,11 @@ describe('ATL HOE Design tab', () => {
     expect(parameters.get(IDS.dropReaction)).toMatchObject({ label: 'Drop Reaction', defaultValue: 0.92 })
   })
 
-  it('offers exactly six full-scene programs, Flicker and City Atmosphere', () => {
+  it('offers exactly nine full-scene programs, Flicker and City Atmosphere', () => {
     const pattern = parameters.get(IDS.signPattern)
     expect(pattern).toMatchObject({ label: 'Pattern', type: 'enum', defaultValue: 'city-pulse', designParentGroup: 'design' })
     expect((pattern as { options: readonly { value: string }[] }).options.map(option => option.value)).toEqual([...CINEMA2_ATL_HOE_SIGN_PATTERNS])
-    expect(CINEMA2_ATL_HOE_SIGN_PATTERNS).toHaveLength(6)
+    expect(CINEMA2_ATL_HOE_SIGN_PATTERNS).toHaveLength(9)
     expect((pattern?.metadata as { userEditSetParameters?: Record<string, boolean> }).userEditSetParameters).toEqual({ [IDS.autoPerformance]: false })
     expect(parameters.get(IDS.patternChange)).toMatchObject({ label: 'Pattern Change', type: 'boolean', defaultValue: false })
     const trigger = parameters.get(IDS.trigger)
@@ -112,7 +115,7 @@ describe('ATL HOE Design tab', () => {
     expect(camera?.controls?.tempoSync?.$ref).toBe(IDS.bpmSync)
     expect(camera?.controls?.kickZoom?.$ref).toBe(IDS.cameraImpacts)
     expect(camera?.motion).toBeDefined()
-    expect(camera?.safety?.maxPositionOffset).toEqual([0.7, 0.48, 0.75])
+    expect(camera?.safety?.maxPositionOffset).toEqual([0.9, 0.7, 2.6])
   })
 
   it('keeps a 30-second default camera path inside the authored safe envelope at Stage and 16:9 aspects', () => {
@@ -143,6 +146,33 @@ describe('ATL HOE Design tab', () => {
     expect(manifest.cameras?.[0]?.minAspect).toBe(16 / 9)
   })
 
+  it('offers five Camera Views the music can choose from, each held near its authored position with the sign in front of it', () => {
+    const view = parameters.get(IDS.cameraView)
+    expect(view).toMatchObject({ label: 'Camera View', type: 'enum', defaultValue: 'front', designParentGroup: 'design', group: 'Camera' })
+    expect(readCinema2MoodPolicy(view?.metadata)).toBe('cameraView')
+    const camera = manifest.cameras?.[0]
+    expect(camera?.controls?.rigMode?.$ref).toBe(IDS.cameraView)
+    expect(camera?.controls?.motionEnabled?.$ref).toBe(IDS.cameraMotion)
+    const values = CINEMA2_ATL_HOE_CAMERA_VIEWS.map(option => option.value)
+    expect((view as { options: readonly { value: string }[] }).options.map(option => option.value)).toEqual(values)
+    expect(Object.keys(camera?.rigVariants ?? {})).toEqual(values)
+
+    const compiled = compileCinema2NativePreset(manifest, { availableCapabilities: ['render.webgl2', 'render.depth', 'scene.3d', 'camera.world', 'lighting'] })
+    if (!compiled.ok) throw new Error(compiled.diagnostics.map(diagnostic => diagnostic.message).join('; '))
+    for (const value of values) {
+      const state = new Cinema2ParameterState(compiled.plan.parameters)
+      expect(state.setPersistentValue(IDS.autoPerformance, false)).toMatchObject({ ok: true })
+      expect(state.setPersistentValue(IDS.cameraView, value)).toMatchObject({ ok: true })
+      const resolver = new Cinema2FinalValueResolver(compiled.plan.targets, {
+        resolveBaseValue: target => target.parameterId == null ? target.authoredBaseValue : state.getValue(target.parameterId),
+      })
+      const runtime = new Cinema2CameraRuntime(compiled.plan, state, resolver, new Cinema2SpatialRuntime(compiled.plan.scene, compiled.plan.targets.targets, resolver))
+      const authored = CINEMA2_ATL_HOE_VIEWS[value]
+      const frame = runtime.update({ frameId: 1, timestampMs: 0, deltaTimeSec: 0, elapsedTimeSec: 0, viewport: { width: 1920, height: 1080, dpr: 1 }, contextGeneration: 1, audio: null, director: null } as never)
+      authored.position.forEach((axis, index) => expect(Math.abs(frame.position[index]! - axis), `${value} axis ${index}`).toBeLessThan(0.6))
+    }
+  })
+
   it('moves the haze with City Atmosphere without changing it at the default', () => {
     const atmosphere = rules.find(rule => rule.id === 'atl-hoe-atmosphere')
     expect(atmosphere?.source).toMatchObject({ signal: 'parameter', offset: -0.5 })
@@ -160,12 +190,12 @@ describe('ATL HOE Design tab', () => {
 
     expect(labels()).toEqual({
       // BPM Sync and Auto Performance take the final positions in the standard Master Controls group (docs/user-guide.md).
-      'master-controls': ['Master Intensity', 'Camera Movement', 'Music Reactivity', 'Camera Impacts', 'Kick Reactivity', 'Transient Reaction', 'Drop Reaction', 'BPM Sync', 'Auto Performance'],
-      design: ['Pattern', 'Pattern Change'],
+      'master-controls': ['Master Intensity', 'Music Reactivity', 'Kick Reactivity', 'Transient Reaction', 'Drop Reaction', 'Camera Motion', 'Camera Motion Intensity', 'Camera Impacts', 'BPM Sync', 'Auto Performance'],
+      design: ['Camera View', 'Pattern', 'Pattern Change'],
       effects: ['Flicker', 'City Atmosphere'],
       palette: ['Sign Color', 'Letter Color', 'Architecture Color'],
     })
     expect(state.setPersistentValue(IDS.patternChange, true)).toMatchObject({ ok: true })
-    expect(labels().design).toEqual(['Pattern', 'Pattern Change', 'Trigger'])
+    expect(labels().design).toEqual(['Camera View', 'Pattern', 'Pattern Change', 'Trigger'])
   })
 })

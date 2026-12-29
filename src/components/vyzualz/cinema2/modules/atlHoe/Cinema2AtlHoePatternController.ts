@@ -48,12 +48,12 @@ export function resolveCinema2AtlHoeAutoPattern(input: Readonly<{
   const candidates: readonly Cinema2AtlHoePatternId[] = input.stage === 'drop'
     ? ['storm-takeover']
     : input.stage === 'buildup'
-      ? ['skyline-rise', 'interstate-flow']
+      ? ['skyline-rise', 'interstate-flow', 'column-chase']
       : input.stage === 'rest' || input.vocalPresence > 0.58 || input.energy < 0.22
-        ? ['city-pulse', 'neon-brownout']
+        ? ['city-pulse', 'union-swell', 'neon-brownout']
         : input.energy > 0.68
-          ? ['waffle-marquee', 'interstate-flow', 'skyline-rise', 'city-pulse']
-          : ['city-pulse', 'waffle-marquee', 'interstate-flow']
+          ? ['waffle-marquee', 'zone-exchange', 'interstate-flow', 'column-chase', 'skyline-rise', 'city-pulse']
+          : ['city-pulse', 'waffle-marquee', 'zone-exchange', 'interstate-flow', 'column-chase']
   let candidate = candidates[Math.abs(input.boundaryOrdinal) % candidates.length]
   if (candidate === input.current && candidates.length > 1) candidate = candidates[(Math.abs(input.boundaryOrdinal) + 1) % candidates.length]
   return candidate

@@ -22,6 +22,8 @@ export interface MoodMigrationCase {
   minLive?: number
   /** Presets with a Pattern Change and a Trigger: their ids, so the music can choose them while Auto Performance is on. */
   pattern?: { patternChange: string; trigger: string }
+  /** Presets with authored Camera Views the music chooses among: the dropdown's id. */
+  cameraView?: string
 }
 const asId = (value: string) => value as Cinema2ParameterId
 
@@ -30,10 +32,11 @@ const asId = (value: string) => value as Cinema2ParameterId
  * a drop, identical with Auto Performance off and at zero reactivity, quiet in a silent stop, saved values untouched, and live values shown.
  */
 export function describeMoodMigration(batch: string, cases: readonly MoodMigrationCase[]) {
-  describe.each(cases)(`${batch}: $name with the shared Mood Conductor`, ({ name, manifest, auto, strength, up, down, shock, minLive = 3, pattern }) => {
+  describe.each(cases)(`${batch}: $name with the shared Mood Conductor`, ({ name, manifest, auto, strength, up, down, shock, minLive = 3, pattern, cameraView }) => {
   it('tags its Auto Performance toggle (and its Pattern Change and Trigger, when it has them), compiles, and gates every mood rule by that toggle and its reactivity control', () => {
     const tagged = manifest.parameters!.filter(p => readCinema2MoodPolicy(p.metadata) != null)
     const expected = pattern ? [[auto, 'autoPerformance'], [pattern.patternChange, 'patternChange'], [pattern.trigger, 'trigger']] : [[auto, 'autoPerformance']]
+    if (cameraView) expected.push([cameraView, 'cameraView'])
     expect(tagged.map(p => [String(p.id), readCinema2MoodPolicy(p.metadata)]).sort()).toEqual([...expected].sort())
     const rules = manifest.choreography!.rules.filter(rule => String(rule.id).includes('-mood-'))
     expect(rules.length).toBeGreaterThan(0)
