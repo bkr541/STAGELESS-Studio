@@ -1,104 +1,136 @@
 import './stagelessLink.css'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useRekordboxLinkStore, type RekordboxLinkDeck, type RekordboxLinkState } from '../../../../features/stagelessLink/rekordboxLinkStore'
 import { useLinkDeckView } from './useLinkDeckView'
-import { LinkTrackTimeline } from './LinkTrackTimeline'
+import { LinkDeckLanes } from './LinkDeckLanes'
 import { HOT_FALLBACK } from '../../../../features/trackManager/TrackOverviewWorkstation'
+import { DASH, NO_TIME, clock, signed, fixed, level, onOff, linkStatusText } from './linkTelemetryDisplay'
 
 /**
  * STAGELESS Link: a live mirror of a Rekordbox session (Rekordbox 7, Performance mode, 2Deck Horizontal), with each deck's track looked up in
- * the user's imported library. Live values come from the reader and are updated as it updates; waveform, grid, phrases, cues and lyrics come
- * from the library, and the bar counter is worked out from the library's beat grid. Nothing is sampled or filled in: a value that is not known
- * is shown as a dash. Play/pause is inferred from the time moving. Rekordbox does not show which deck is master.
+ * the user's imported library. The deck the user is monitoring is focused and takes most of the window; the other stays in a compact state.
+ * The user picks the focused deck: Rekordbox does not show which deck is master or on air, so nothing follows it automatically.
+ * Live values come from the reader and are updated as it updates; waveform, grid, sections, cues and lyrics come from the library, and the
+ * bar counter is worked out from the library's beat grid. Nothing is sampled or filled in: a value that is not known is shown as a dash.
+ * Play/pause is inferred from the time moving.
  */
 
-import { DASH, NO_TIME, clock, signed, fixed, level, onOff, linkStatusText } from './linkTelemetryDisplay'
+type DeckNumber = 1 | 2
+const FOCUSED_DECK_KEY = 'stageless.link.focusedDeck'
 
-function Bar({ value }: { value: number | null | undefined }) {
-  return <span className="sl-bar" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, value ?? 0))}%` }} /></span>
+function rememberedFocus(): DeckNumber {
+  try { return localStorage.getItem(FOCUSED_DECK_KEY) === '2' ? 2 : 1 } catch { return 1 }
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return <div className="sl-fact"><dt>{label}</dt><dd>{children}</dd></div>
 }
 
-const emptyDeck = (deck: 1 | 2): RekordboxLinkDeck => ({ deck, loaded: false, playing: false, title: '', artist: '', elapsed: null, remaining: null, trackBpm: null, currentBpm: null, key: '', pitchPercent: null, pitchRange: '', beatSync: null })
+const emptyDeck = (deck: DeckNumber): RekordboxLinkDeck => ({ deck, loaded: false, playing: false, title: '', artist: '', elapsed: null, remaining: null, trackBpm: null, currentBpm: null, key: '', pitchPercent: null, pitchRange: '', beatSync: null })
 
-function Deck({ deck }: { deck: RekordboxLinkDeck }) {
-  const { analysis, track, position, barBeat, progress: liveProgress, hotCues, message } = useLinkDeckView(deck)
-  const progress = liveProgress ?? 0
+function Deck({ deck, focused, onFocus }: { deck: RekordboxLinkDeck; focused: boolean; onFocus: () => void }) {
+  const { analysis, track, position, barBeat, progress, hotCues, message } = useLinkDeckView(deck)
   const state = !deck.loaded ? 'EMPTY' : deck.playing ? 'PLAYING' : 'PAUSED'
   const mixer = deck.mixer
   const kills = mixer ? ([['HIGH', mixer.killHigh], ['MID', mixer.killMid], ['LOW', mixer.killLow]] as const).filter(([, on]) => on).map(([band]) => band) : []
+  const title = deck.loaded ? deck.title : 'No track loaded'
+  const artist = deck.loaded ? deck.artist || track?.artist || '' : ''
+  const elapsed = deck.loaded && deck.elapsed !== null ? clock(deck.elapsed) : NO_TIME
+  const remaining = deck.loaded && deck.remaining !== null ? `-${clock(deck.remaining)}` : NO_TIME
+  const bpm = deck.loaded && deck.currentBpm !== null ? deck.currentBpm.toFixed(1) : DASH
+  const counter = `BAR ${barBeat?.bar ?? DASH} / BEAT ${barBeat?.beat ?? DASH}`
+  const litBeat = barBeat ? (barBeat.beat - 1) % 4 : -1
+  const syncLabel = deck.syncMode === 'bpm' ? 'BPM sync' : 'Beat sync'
+  const lanes = <LinkDeckLanes analysis={analysis} positionSec={position} progress={progress} message={message} deckNumber={deck.deck} compact={!focused} />
+  const playState = <span className="sl-state" title="Rekordbox does not show play state; it is inferred from the time moving.">{state}</span>
+
   return (
-    <section className="sl-panel sl-deck" aria-label={`Deck ${deck.deck}`} data-state={state.toLowerCase()}>
-      <header className="sl-panel-head"><h2 className="sl-panel-title">DECK {deck.deck}</h2></header>
-      <div className="sl-panel-body">
-        <span className="sl-track-title" title={deck.loaded ? deck.title : undefined}>{deck.loaded ? deck.title : 'No track loaded'}</span>
-        <div className="sl-readout">
-          <span className="sl-time-value" aria-label="Elapsed">{deck.loaded && deck.elapsed !== null ? clock(deck.elapsed) : NO_TIME}</span>
-          <span className="sl-bpm-value" aria-label="Playing BPM">{deck.loaded && deck.currentBpm !== null ? deck.currentBpm.toFixed(1) : DASH}</span>
-        </div>
-        <div className="sl-progress" role="progressbar" aria-label={`Deck ${deck.deck} position`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}><i style={{ width: `${progress * 100}%` }} /></div>
-        <LinkTrackTimeline analysis={analysis} positionSec={position} message={message} />
-        <span className="sl-barbeat">BAR {barBeat?.bar ?? DASH} / BEAT {barBeat?.beat ?? DASH}</span>
-        <span className="sl-metric-label">MIXER CHANNEL</span>
-        <Bar value={mixer?.fader} />
-        <ul className="sl-cues" aria-label="Hot cues">
-          {hotCues.map(cue => {
-            // Rekordbox's own colour for the slot, from the imported library; an empty slot has an outlined swatch.
-            const color = analysis?.detail.cues.find(item => item.kind === 'hot_cue' && item.slot === cue.slot)?.color || HOT_FALLBACK
-            return (
-              <li key={cue.slot} className="tmv-cue-chip" data-set={cue.time ? 'true' : undefined}>
-                <span className="tmv-swatch" style={cue.time ? { background: color } : undefined} aria-hidden="true" />
-                <span className="tmv-cue-chip-slot">{cue.slot}</span>
-                {cue.time && <span className="tmv-cue-chip-time">{cue.time}</span>}
-              </li>
-            )
-          })}
-        </ul>
-        <details className="sl-metadata">
-          <summary>TRACK METADATA</summary>
-          <dl>
-            <Fact label="State"><span title="Rekordbox does not show play state; it is inferred from the time moving.">{state}</span></Fact>
-            <Fact label="Artist">{(deck.loaded && (deck.artist || track?.artist)) || DASH}</Fact>
-            <Fact label="Remaining">{deck.loaded && deck.remaining !== null ? `-${clock(deck.remaining)}` : NO_TIME}</Fact>
-            <Fact label="Track BPM">{fixed(deck.loaded ? deck.trackBpm : null)}</Fact>
+    <section className="sl-deck" aria-label={`Deck ${deck.deck}`} data-state={state.toLowerCase()} data-focused={focused ? 'true' : 'false'}>
+      {focused ? (
+        <div className="sl-deck-body" key="focused">
+          <header className="sl-deck-head">
+            <h2 className="sl-deck-chip">DECK {deck.deck}</h2>
+            <span className="sl-selected">Selected</span>
+            {playState}
+            <span className="sl-bpm"><span>BPM</span><b aria-label="Playing BPM">{bpm}</b></span>
+          </header>
+          <div className="sl-deck-name">
+            <span className="sl-track-title" title={deck.loaded ? deck.title : undefined}>{title}</span>
+            {artist && <span className="sl-artist">{artist}</span>}
+            <span className="sl-track-bpm">Track BPM {fixed(deck.loaded ? deck.trackBpm : null)}</span>
+          </div>
+          <div className="sl-readout">
+            <span className="sl-time-value" aria-label="Elapsed">{elapsed}</span>
+            <span className="sl-remaining" aria-label="Remaining">{remaining}</span>
+            <span className="sl-barbeat">{counter}</span>
+            <span className="sl-beats" aria-hidden="true">{[0, 1, 2, 3].map(beat => <i key={beat} data-on={beat === litBeat || undefined} />)}</span>
+          </div>
+          {lanes}
+          <ul className="sl-cues" aria-label="Hot cues">
+            {hotCues.map(cue => {
+              // Rekordbox's own colour for the slot, from the imported library.
+              const color = analysis?.detail.cues.find(item => item.kind === 'hot_cue' && item.slot === cue.slot)?.color || HOT_FALLBACK
+              return (
+                <li key={cue.slot} data-set={cue.time ? 'true' : undefined}>
+                  <b style={cue.time ? { color } : undefined}>{cue.slot}</b>
+                  <span>{cue.time ?? DASH}</span>
+                </li>
+              )
+            })}
+          </ul>
+          <dl className="sl-facts">
             <Fact label="Key">{(deck.loaded && deck.key) || DASH}</Fact>
             <Fact label="Pitch">{deck.loaded && deck.pitchPercent !== null ? signed(deck.pitchPercent) : DASH}</Fact>
             <Fact label="Pitch range">{deck.pitchRange || DASH}</Fact>
-            <Fact label={deck.syncMode === 'bpm' ? 'BPM sync' : 'Beat sync'}>{onOff(deck.beatSync)}</Fact>
+            <Fact label={syncLabel}>{onOff(deck.beatSync)}</Fact>
             <Fact label="Key sync">{onOff(deck.keySync)}</Fact>
             <Fact label="Slip">{onOff(deck.slip)}</Fact>
             <Fact label="Headphone cue">{onOff(deck.headphoneCue)}</Fact>
-            <Fact label="Channel fader">{level(mixer?.fader)}</Fact>
+            <Fact label="Channel fader">{level(mixer?.fader)}<span className="sl-bar" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, mixer?.fader ?? 0))}%` }} /></span></Fact>
             <Fact label="Trim">{level(mixer?.trim)}</Fact>
             <Fact label="EQ high">{level(mixer?.eqHigh)}</Fact>
             <Fact label="EQ mid">{level(mixer?.eqMid)}</Fact>
             <Fact label="EQ low">{level(mixer?.eqLow)}</Fact>
             <Fact label="Kill switches">{mixer ? (kills.length ? kills.join(' · ') : 'NONE') : DASH}</Fact>
-            <Fact label="Album">{track?.album || DASH}</Fact>
-            <Fact label="Genre">{track?.genre || DASH}</Fact>
-            <Fact label="Library key">{track?.musicalKey || DASH}</Fact>
-            <Fact label="Memory cues">{analysis ? analysis.detail.cues.filter(cue => cue.kind === 'memory_cue').length : DASH}</Fact>
-            <Fact label="Loops">{analysis ? analysis.detail.cues.filter(cue => cue.kind === 'loop').length : DASH}</Fact>
-            <Fact label="Lyric cues">{analysis ? analysis.lyrics.length : DASH}</Fact>
-            <Fact label="USB">{track?.sources.join(', ') || DASH}</Fact>
-            <Fact label="File">{track?.fileName || DASH}</Fact>
           </dl>
-        </details>
-      </div>
+          <details className="sl-metadata">
+            <summary>TRACK METADATA</summary>
+            <dl className="sl-facts">
+              <Fact label="Album">{track?.album || DASH}</Fact>
+              <Fact label="Genre">{track?.genre || DASH}</Fact>
+              <Fact label="Library key">{track?.musicalKey || DASH}</Fact>
+              <Fact label="Memory cues">{analysis ? analysis.detail.cues.filter(cue => cue.kind === 'memory_cue').length : DASH}</Fact>
+              <Fact label="Loops">{analysis ? analysis.detail.cues.filter(cue => cue.kind === 'loop').length : DASH}</Fact>
+              <Fact label="Lyric cues">{analysis ? analysis.lyrics.length : DASH}</Fact>
+              <Fact label="USB">{track?.sources.join(', ') || DASH}</Fact>
+              <Fact label="File">{track?.fileName || DASH}</Fact>
+            </dl>
+          </details>
+        </div>
+      ) : (
+        <div className="sl-deck-body" key="compact">
+          <header className="sl-deck-head">
+            <h2 className="sl-deck-label">DECK {deck.deck}</h2>
+            <span className="sl-track-title">{title}</span>
+            {artist && <span className="sl-artist">{artist}</span>}
+            {playState}
+            <span className="sl-time-value" aria-label="Elapsed">{elapsed}</span>
+            <b className="sl-bpm-value" aria-label="Playing BPM">{bpm}</b>
+          </header>
+          {lanes}
+          <p className="sl-compact-facts">
+            <span aria-label="Remaining">{remaining}</span>
+            <span>Key <b>{(deck.loaded && deck.key) || DASH}</b></span>
+            <span>Pitch <b>{deck.loaded && deck.pitchPercent !== null ? signed(deck.pitchPercent) : DASH}</b></span>
+            <span>{syncLabel} <b>{onOff(deck.beatSync)}</b></span>
+            <span>Cue <b>{onOff(deck.headphoneCue)}</b></span>
+            <span>Fader <b>{level(mixer?.fader)}</b></span>
+            <span className="sl-barbeat">{counter}</span>
+          </p>
+        </div>
+      )}
+      {!focused && <button type="button" className="sl-focus-target" aria-label={`Focus Deck ${deck.deck}`} title={`Focus Deck ${deck.deck}`} onClick={onFocus} />}
     </section>
-  )
-}
-
-/** One shared mixer control: its number, and a bar for the volumes (which read 0 to 100). */
-function Control({ label, value, bar }: { label: string; value: number | null | undefined; bar?: boolean }) {
-  return (
-    <div className="sl-control">
-      <div className="sl-control-row"><span className="sl-metric-label">{label}</span><span className="sl-metric-value">{level(value)}</span></div>
-      {bar && <Bar value={value} />}
-    </div>
   )
 }
 
@@ -106,18 +138,13 @@ function Master({ link }: { link: RekordboxLinkState }) {
   const master = link.master
   const matches = link.status === 'connected' ? link.decks.filter(deck => deck.loaded && deck.libraryTrackId).length : 0
   return (
-    <section className="sl-panel sl-master" aria-label="Master">
-      <header className="sl-panel-head"><h2 className="sl-panel-title">MASTER</h2></header>
-      <div className="sl-panel-body">
-        <Control label="MASTER VOLUME" value={master?.volume} bar />
-        <Control label="CROSSFADER" value={master?.crossfader} />
-        <Control label="HEADPHONE MIX" value={master?.headphoneMix} />
-        <Control label="HEADPHONE LEVEL" value={master?.headphoneLevel} bar />
-        <h3 className="sl-subhead">SESSION</h3>
-        <span className="sl-session">{link.layout || DASH}</span>
-        <span className="sl-session">{link.mode || DASH}</span>
-        <span className="sl-matches">LIBRARY MATCHES · {matches}</span>
-      </div>
+    <section className="sl-master" aria-label="Master">
+      <span>MASTER <b>{level(master?.volume)}</b></span>
+      <span>CROSSFADER <b>{level(master?.crossfader)}</b></span>
+      <span>HEADPHONE MIX <b>{level(master?.headphoneMix)}</b></span>
+      <span>HP LEVEL <b>{level(master?.headphoneLevel)}</b></span>
+      <span className="sl-session">{[link.layout || DASH, link.mode || DASH].join(' · ')}</span>
+      <span className="sl-matches">LIBRARY MATCHES · {matches}</span>
     </section>
   )
 }
@@ -125,6 +152,11 @@ function Master({ link }: { link: RekordboxLinkState }) {
 export function StagelessLinkWindow() {
   const link = useRekordboxLinkStore(store => store.state)
   const testLogActive = useRekordboxLinkStore(store => store.testLogActive)
+  const [focused, setFocused] = useState<DeckNumber>(rememberedFocus)
+  const focus = (deck: DeckNumber) => {
+    setFocused(deck)
+    try { localStorage.setItem(FOCUSED_DECK_KEY, String(deck)) } catch { /* The choice then lasts only while the window is open. */ }
+  }
   const connected = link.status === 'connected'
   const [one, two] = connected && link.decks.length === 2 ? link.decks : [emptyDeck(1), emptyDeck(2)]
   const statusText = connected ? 'Connected' : linkStatusText(link)
@@ -141,10 +173,10 @@ export function StagelessLinkWindow() {
         <p className="sl-warning" role="status">Rekordbox is set to “{link.layout || 'an unknown layout'}”. Only the 2Deck Horizontal layout has been tested, so these values may be wrong.</p>
       )}
       <div className="sl-decks">
-        <Deck deck={one!} />
-        <Deck deck={two!} />
-        <Master link={connected ? link : { ...link, master: null, layout: '', mode: '' }} />
+        <Deck deck={one!} focused={focused === 1} onFocus={() => focus(1)} />
+        <Deck deck={two!} focused={focused === 2} onFocus={() => focus(2)} />
       </div>
+      <Master link={connected ? link : { ...link, master: null, layout: '', mode: '' }} />
     </div>
   )
 }

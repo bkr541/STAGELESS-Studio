@@ -5650,6 +5650,13 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
   outline-offset: 1px;
 }
 
+/* Each key is a button about 8px wider on each side than its glyph. Taking that slack back puts the last glyph 14px from the edge, as
+   the first tab name is, and the glyphs 20px apart, as the tab names are. */
+:root body .rv-lower-workspace-toolbar .rv-lower-workspace-output-actions {
+  gap: 4px;
+  margin-right: -8px;
+}
+
 .rv-lower-workspace-surface {
   height: 205px;
   max-height: 205px;

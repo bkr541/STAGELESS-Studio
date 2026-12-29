@@ -1,34 +1,108 @@
 /* STAGELESS Link window. Built from the app's own tokens, type families and the audio dock's colours. */
 .sl-popup-root { height: 100%; }
-.sl-root { box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; height: 100%; padding: 18px 20px; overflow: auto; background: var(--color-background, #090d0f); color: #e6eef1; font-family: var(--type-dock-family, var(--az-font, system-ui, sans-serif)); }
+.sl-root { box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; height: 100%; padding: 16px 20px; overflow: auto; background: var(--color-background, #090d0f); color: #e6eef1; font-family: var(--type-dock-family, var(--az-font, system-ui, sans-serif)); }
 .sl-root *, .sl-root *::before, .sl-root *::after { box-sizing: border-box; }
-.sl-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid rgba(154, 178, 188, .3); border-radius: 8px; background: rgba(255, 255, 255, .015); }
-.sl-title { margin: 0; font: 700 12px/1 var(--type-dock-family, sans-serif); letter-spacing: .22em; color: #4ac7db; }
-.sl-status { display: inline-flex; align-items: center; gap: 7px; margin-right: 40px; font: 400 11px/1 var(--type-dock-family, sans-serif); color: rgba(196, 207, 211, .82); }
-.sl-led { width: 8px; height: 8px; border-radius: 50%; background: #777984; }
+.sl-root > * { flex-shrink: 0; }
+.sl-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px; }
+.sl-title { margin: 0; font: 700 12px/1 var(--type-dock-family, sans-serif); letter-spacing: .32em; color: #4ac7db; }
+.sl-status { display: inline-flex; align-items: center; gap: 7px; font: 400 13px/1 var(--type-dock-family, sans-serif); color: rgba(196, 207, 211, .9); }
+.sl-led { width: 9px; height: 9px; border-radius: 50%; background: #777984; }
 .sl-status[data-connected='true'] .sl-led { background: #7fd4ab; }
 .sl-recording { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; margin-left: 16px; font: 700 9px/1 var(--type-dock-family, sans-serif); letter-spacing: .1em; text-transform: uppercase; color: #f98b7d; }
 .sl-recording i { width: 6px; height: 6px; border-radius: 50%; background: #f98b7d; }
 .sl-warning { margin: 0; padding: 8px 10px; border: 1px solid rgba(228, 182, 106, .4); border-radius: 6px; font: 400 11px/1.4 var(--type-dock-family, sans-serif); color: #e4b66a; }
-/* The two decks side by side, one height; Master on its own row beneath them, centred. */
-.sl-root > * { flex-shrink: 0; }
-.sl-decks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-@media (max-width: 900px) { .sl-decks { grid-template-columns: minmax(0, 1fr); } }
-.sl-panel { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid rgba(154, 178, 188, .3); border-radius: 8px; background: #151a1d; }
-.sl-panel-head { padding: 13px 18px; background: #252b32; }
-.sl-panel-title { margin: 0; font: 700 12px/1 var(--type-dock-family, sans-serif); letter-spacing: .04em; color: #e8f4f8; }
-.sl-panel-body { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 18px; }
-.sl-track-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 17px/1.2 var(--type-dock-family, sans-serif); color: var(--ui-text-primary, #e8f4f8); }
-.sl-readout { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: -6px; padding-right: 20px; font-variant-numeric: tabular-nums; }
-.sl-time-value { font: 700 28px/1 var(--type-dock-family, sans-serif); color: #e8f4f8; }
-.sl-bpm-value { font: 700 28px/1 var(--type-dock-family, sans-serif); color: #5fc3da; }
+
+/* The two decks stay in their own places; the focused one takes 70% of the room between header and footer. */
+.sl-root > .sl-decks { display: flex; flex-direction: column; flex: 1 0 0; gap: 12px; min-height: 560px; }
+.sl-deck { position: relative; display: flex; flex-direction: column; flex: 3 1 0; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid rgba(154, 178, 188, .16); border-radius: 8px; background: #151a1d; transition: flex-grow .24s ease; }
+.sl-deck[data-focused='true'] { flex-grow: 7; overflow-y: auto; background: #1a1f23; }
+.sl-deck-body { display: flex; flex-direction: column; flex: 1; gap: 10px; min-height: 0; padding: 14px 18px; animation: sl-deck-in .2s ease; }
+.sl-deck[data-focused='false'] .sl-deck-body { gap: 8px; padding: 10px 14px; }
+@keyframes sl-deck-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sl-deck { transition: none; } .sl-deck-body { animation: none; } }
+/* A compact deck is one target: clicking it anywhere focuses it. */
+.sl-root .sl-focus-target { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; cursor: pointer; }
+.sl-root .sl-focus-target:hover { border-color: rgba(74, 199, 219, .5); background: rgba(74, 199, 219, .04); }
+.sl-root .sl-focus-target:focus-visible { outline: 2px solid #8ef4ff; outline-offset: -3px; }
+
+.sl-deck-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.sl-deck-chip { margin: 0; padding: 6px 11px; border-radius: 999px; background: rgba(93, 156, 236, .16); font: 700 12px/1 var(--type-dock-family, sans-serif); letter-spacing: .03em; color: #6fb0ff; }
+.sl-selected { font: 400 14px/1 var(--type-dock-family, sans-serif); color: rgba(230, 238, 241, .86); }
+.sl-state { font: 700 9px/1 var(--type-dock-family, sans-serif); letter-spacing: .12em; color: rgba(196, 207, 211, .58); }
+.sl-deck[data-state='playing'] .sl-state { color: #7fd4ab; }
+.sl-bpm { display: inline-flex; align-items: baseline; gap: 9px; margin-left: auto; font: 400 13px/1 var(--type-dock-family, sans-serif); color: rgba(196, 207, 211, .86); }
+.sl-bpm b, .sl-bpm-value { font: 700 24px/1 var(--type-dock-family, sans-serif); font-variant-numeric: tabular-nums; color: #7cc4d8; }
+.sl-deck-name { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.sl-track-title { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; font: 700 22px/1.25 var(--type-dock-family, sans-serif); color: var(--ui-text-primary, #e8f4f8); }
+.sl-artist { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; font: 400 13px/1.25 var(--type-dock-family, sans-serif); color: rgba(196, 207, 211, .72); }
+.sl-track-bpm { flex-shrink: 0; margin-left: auto; font: 400 11px/1 var(--type-dock-family, sans-serif); font-variant-numeric: tabular-nums; color: rgba(196, 207, 211, .58); }
+.sl-readout { display: flex; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+.sl-time-value { font: 700 30px/1 var(--type-dock-family, sans-serif); color: #e8f4f8; }
+.sl-remaining { font: 400 13px/1 var(--type-dock-family, sans-serif); color: rgba(196, 207, 211, .62); }
+.sl-barbeat { margin-left: auto; font: 400 13px/1 var(--type-dock-family, sans-serif); letter-spacing: .02em; color: rgba(230, 238, 241, .82); font-variant-numeric: tabular-nums; }
+.sl-beats { display: inline-flex; gap: 6px; }
+.sl-beats i { width: 10px; height: 10px; border-radius: 50%; background: rgba(154, 178, 188, .26); }
+.sl-beats i[data-on] { background: #7fd4ab; }
+
+/* The focused deck's lanes, top to bottom; the waveform takes whatever height is left. One playhead crosses them all. */
+.sl-map { position: relative; display: flex; flex: 1 0 auto; flex-direction: column; gap: 5px; min-width: 0; }
+.sl-map--empty { align-items: center; justify-content: center; gap: 10px; min-height: 120px; border-radius: 6px; background: #0e1215; text-align: center; }
+.sl-map--empty .sl-progress { width: 60%; }
+.sl-map--compact { flex: 1 1 0; min-height: 28px; }
+.sl-map--compact.sl-map--empty { min-height: 34px; gap: 6px; }
+.sl-map-ruler { position: relative; height: 11px; flex-shrink: 0; }
+.sl-map-ruler span { position: absolute; top: 0; font: 400 9px/1 var(--type-dock-family, sans-serif); font-variant-numeric: tabular-nums; color: rgba(196, 207, 211, .5); }
+.sl-map-grid { position: relative; height: 22px; flex-shrink: 0; }
+.sl-map-grid i { position: absolute; top: 0; width: 2px; height: 16px; background: rgba(127, 212, 171, .7); }
+.sl-map-grid i[data-major] { height: 22px; background: #c8697a; }
+.sl-map-lane { position: relative; flex-shrink: 0; }
+.sl-map-sections { height: 26px; }
+.sl-map-sections span { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; min-width: 1px; border-radius: 4px; white-space: nowrap; background: color-mix(in srgb, var(--section-color) 32%, #151a1d); font: 700 11px/1 var(--type-dock-family, sans-serif); letter-spacing: .04em; color: color-mix(in srgb, var(--section-color) 45%, #e8f4f8); }
+.sl-map-wave { position: relative; display: flex; flex: 1 0 44px; align-items: center; justify-content: center; }
+.sl-map-wave svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sl-map-played { fill: #b9c9d0; }
+.sl-map-ahead { fill: #6b7880; }
+.sl-map-hot { height: 17px; }
+.sl-map-hot span { position: absolute; top: 0; display: flex; align-items: center; justify-content: center; width: 20px; height: 17px; margin-left: -10px; border-radius: 3px; font: 700 11px/1 var(--type-dock-family, sans-serif); color: #0b1012; }
+.sl-map-memory { height: 7px; }
+.sl-map-memory i { position: absolute; top: 0; width: 3px; height: 7px; margin-left: -1.5px; border-radius: 1px; background: #d8b95a; }
+.sl-map-memory i[data-kind='loop'] { width: 8px; margin-left: 0; }
+.sl-map-lyrics { height: 16px; }
+.sl-map-lyrics span { position: absolute; top: 0; bottom: 0; overflow: hidden; min-width: 1px; padding: 0 3px; border-radius: 2px; white-space: nowrap; background: #5e3a6c; font: 400 9px/16px var(--type-dock-family, sans-serif); color: #e8f4f8; }
+.sl-map-playhead { position: absolute; top: 14px; bottom: 0; width: 2px; margin-left: -1px; background: #f1f7f9; pointer-events: none; }
+.sl-map--compact .sl-map-playhead { top: 0; }
+
+.sl-cues { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; flex-shrink: 0; margin: 0; padding: 0; list-style: none; }
+.sl-cues li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; height: 46px; padding: 0 14px; border-radius: 6px; background: #262d31; }
+.sl-cues b { font: 700 18px/1 var(--type-dock-family, sans-serif); color: rgba(196, 207, 211, .72); }
+.sl-cues span { font: 400 14px/1 var(--type-dock-family, sans-serif); font-variant-numeric: tabular-nums; color: rgba(230, 238, 241, .82); }
+.sl-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px 14px; flex-shrink: 0; margin: 0; }
+.sl-fact { min-width: 0; }
+.sl-fact dt { font: 400 9px/1 var(--type-dock-family, sans-serif); letter-spacing: .1em; text-transform: uppercase; color: rgba(196, 207, 211, .58); }
+.sl-fact dd { margin: 4px 0 0; overflow-wrap: anywhere; font: 700 12px/1.25 var(--type-dock-family, sans-serif); font-variant-numeric: tabular-nums; color: #e8f4f8; }
 .sl-progress, .sl-bar { display: block; height: 5px; flex-shrink: 0; background: rgba(154, 178, 188, .24); overflow: hidden; }
 .sl-progress i, .sl-bar i { display: block; height: 100%; background: #5fc3da; }
-/* Track Manager's Track Timeline on a deck. Nothing on it seeks or opens, so it takes no pointer cursor. The empty state is the same height. */
-.sl-timeline { --az-font: var(--font-ui); min-width: 0; }
-.sl-timeline .lmv-track-timeline-lanes { margin-top: 0; }
-.sl-timeline .lmv-track-timeline-reference-lanes, .sl-timeline .tmv-hot-cue, .sl-timeline .tmv-memory-cue { cursor: default; }
-.sl-timeline--empty { display: flex; align-items: center; justify-content: center; height: 200px; border-radius: 6px; background: #090d0f; text-align: center; }
+.sl-fact .sl-bar { width: 100%; margin-top: 3px; }
+.sl-metadata { flex-shrink: 0; }
+.sl-metadata summary { width: max-content; list-style: none; cursor: pointer; font: 400 11px/1 var(--type-dock-family, sans-serif); letter-spacing: .03em; color: rgba(196, 207, 211, .82); }
+.sl-metadata summary::-webkit-details-marker { display: none; }
+.sl-metadata summary::after { content: ' +'; }
+.sl-metadata[open] summary::after { content: ' −'; }
+.sl-metadata dl { margin-top: 10px; }
+
+.sl-deck-label { margin: 0; flex-shrink: 0; font: 400 13px/1 var(--type-dock-family, sans-serif); letter-spacing: .02em; color: rgba(196, 207, 211, .82); }
+.sl-deck[data-focused='false'] .sl-track-title { font-size: 14px; }
+.sl-deck[data-focused='false'] .sl-state { margin-left: auto; }
+.sl-deck[data-focused='false'] .sl-time-value { font: 400 13px/1 var(--type-dock-family, sans-serif); font-variant-numeric: tabular-nums; }
+.sl-deck[data-focused='false'] .sl-bpm-value { font-size: 14px; }
+.sl-compact-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; flex-shrink: 0; margin: 0; font: 400 11px/1 var(--type-dock-family, sans-serif); font-variant-numeric: tabular-nums; color: rgba(196, 207, 211, .68); }
+.sl-compact-facts b { color: #e8f4f8; }
+.sl-compact-facts .sl-barbeat { font-size: 11px; }
+
+.sl-master { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 12px 14px; border-radius: 8px; background: #191e22; font: 400 13px/1 var(--type-dock-family, sans-serif); letter-spacing: .02em; color: rgba(196, 207, 211, .86); }
+.sl-master b { font-weight: 700; font-variant-numeric: tabular-nums; color: #e8f4f8; }
+.sl-session { font-size: 11px; color: rgba(196, 207, 211, .62); }
+.sl-matches { font-size: 11px; color: #7fd4ab; }
 /* The condensed whole-track view of the React view's Rekordbox Decks tab. */
 .sl-visual { height: 192px; padding: 8px 10px 14px; border-radius: 6px; background: #090d0f; }
 .sl-visual--empty { display: flex; align-items: center; justify-content: center; text-align: center; }
@@ -48,30 +122,4 @@
 .sl-lyric { background: #5e3a6c; }
 .sl-lyric--none { background: #242c2f; }
 .sl-playhead { position: absolute; top: 0; bottom: -6px; width: 1.5px; background: #f1f7f9; pointer-events: none; }
-.sl-barbeat { font: 400 11px/1 var(--type-dock-family, sans-serif); letter-spacing: .03em; color: #7fd4ab; font-variant-numeric: tabular-nums; }
-.sl-metric-label { font: 400 11px/1 var(--type-dock-family, sans-serif); letter-spacing: .03em; color: rgba(196, 207, 211, .78); }
-.sl-metric-value { font: 700 13px/1 var(--type-dock-family, sans-serif); font-variant-numeric: tabular-nums; color: #e8f4f8; }
-.sl-cues { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-/* Track Manager's cue chips (.tmv-cue-chip), four across; they show Rekordbox's values and are not clickable here. */
-.sl-cues .tmv-cue-chip { min-width: 0; cursor: default; }
-.sl-cues .tmv-cue-chip:hover { background: rgba(255, 255, 255, .02); }
-.sl-cues .tmv-cue-chip-time { margin-left: auto; }
-.sl-cues .tmv-swatch { border: 1px solid rgba(154, 178, 188, .42); }
-.sl-cues [data-set] .tmv-swatch { border-color: transparent; }
-.sl-metadata summary { width: max-content; list-style: none; cursor: pointer; font: 400 11px/1 var(--type-dock-family, sans-serif); letter-spacing: .03em; color: rgba(196, 207, 211, .82); }
-.sl-metadata summary::-webkit-details-marker { display: none; }
-.sl-metadata summary::after { content: ' +'; }
-.sl-metadata[open] summary::after { content: ' −'; }
-.sl-metadata dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin: 14px 0 0; }
-.sl-fact { min-width: 0; }
-.sl-fact dt { font: 400 9px/1 var(--type-dock-family, sans-serif); letter-spacing: .1em; text-transform: uppercase; color: rgba(196, 207, 211, .58); }
-.sl-fact dd { margin: 4px 0 0; overflow-wrap: anywhere; font: 700 12px/1.25 var(--type-dock-family, sans-serif); font-variant-numeric: tabular-nums; color: #e8f4f8; }
-/* Master row: its controls two across, so it fits under the decks. */
-.sl-master { grid-column: 1 / -1; justify-self: center; width: max(360px, 28%); max-width: 100%; }
-.sl-master .sl-panel-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 8px 18px; padding: 12px 18px; }
-.sl-control { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin-bottom: 2px; }
-.sl-control-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.sl-subhead { grid-column: 1 / -1; margin: 0; padding-top: 10px; border-top: 1px solid rgba(154, 178, 188, .24); font: 700 11px/1 var(--type-dock-family, sans-serif); letter-spacing: .04em; color: #e8f4f8; }
-.sl-session { font: 400 11px/1 var(--type-dock-family, sans-serif); color: rgba(196, 207, 211, .82); }
-.sl-matches { grid-column: 1 / -1; font: 400 11px/1 var(--type-dock-family, sans-serif); letter-spacing: .03em; color: #7fd4ab; }
 .sl-none { margin: 0; font: 400 10px/1.4 var(--type-dock-family, sans-serif); color: rgba(196, 207, 211, .58); }
