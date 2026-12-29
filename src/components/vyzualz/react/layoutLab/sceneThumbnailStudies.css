@@ -1,0 +1,85 @@
+/* Scene Thumbnail study. Every card is React's production scene card (`ReactPresetCard`) in its two-column rail grid:
+   artwork, frame, centered name, engine badge, traits, selection check and star are all left to production CSS.
+   Mockups 01-05 each add one cue from the Scene Manager card; 06-11 combine its slanted panel with cues from 01, 03 and 04. The production CSS is `@scope`d, which wins ties, so the
+   overrides here name the column as well as the card. */
+
+.ll-scene-thumbs { display: flex; flex-direction: column; gap: 14px; height: 100%; min-height: 0; color: var(--color-text); font: 12px/normal var(--font-ui, Inter, system-ui, sans-serif); }
+.ll-scene-thumbs, .ll-scene-thumbs * { box-sizing: border-box; }
+.ll-st-engines { flex: none; max-width: 720px; }
+
+/* Rail-width columns, three to a row. */
+.ll-st-columns { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(246px, 354px)); grid-auto-rows: minmax(340px, 1fr); gap: 14px; overflow: auto; }
+.ll-st-column { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-group, 6px); background: var(--color-panel-alt); overflow: hidden; }
+.ll-st-heading { flex: none; padding: 10px 12px; border-bottom: 1px solid var(--color-border-subtle); background: var(--color-panel); }
+.ll-st-heading h2 { margin: 0 0 4px; font: var(--type-window-heading); letter-spacing: var(--type-window-heading-tracking); text-transform: uppercase; }
+.ll-st-heading p { margin: 0; color: rgba(196, 207, 211, .55); font-size: 10px; line-height: 1.35; }
+.ll-st-list { flex: 1; min-height: 0; overflow-y: auto; padding: 8px; }
+
+/* 01 · Accent Tick: the caption is a bottom-aligned grid, so its first item lands just above the name. */
+.ll-scene-thumbs [data-mockup='accent-tick'] .rv-preset-card.rv-preset-spotlight-card--poster[data-preset-card] > .rv-preset-spotlight-caption { row-gap: 3px; }
+.ll-scene-thumbs [data-mockup='accent-tick'] .rv-preset-spotlight-caption::before { content: ''; width: 22px; height: 2px; background: #67f7ff; }
+
+/* 02 · Slant Footer: the soft fade behind the name becomes a hard slanted panel. */
+.ll-scene-thumbs [data-mockup='slant-footer'] .rv-preset-card.rv-preset-spotlight-card--poster[data-preset-card] > .rv-preset-spotlight-caption { background: none; }
+.ll-scene-thumbs [data-mockup='slant-footer'] .rv-preset-spotlight-card--poster::before,
+.ll-scene-thumbs [data-mockup='slant-footer'] .rv-preset-spotlight-card--poster::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; pointer-events: none; }
+.ll-scene-thumbs [data-mockup='slant-footer'] .rv-preset-spotlight-card--poster::before { z-index: 1; background: rgba(7, 20, 26, 0.86); clip-path: polygon(0 12px, 100% 0, 100% 100%, 0 100%); }
+.ll-scene-thumbs [data-mockup='slant-footer'] .rv-preset-spotlight-card--poster::after { z-index: 1; background: rgba(74, 199, 219, 0.6); clip-path: polygon(0 12px, 100% 0, 100% 2px, 0 14px); }
+.ll-scene-thumbs [data-mockup='slant-footer'] .rv-preset-spotlight-card--active::after { background: #67f7ff; }
+
+/* 03 · Name Tab: an angled tab behind the centered name. */
+.ll-scene-thumbs [data-mockup='name-tab'] .rv-preset-card.rv-preset-spotlight-card--poster[data-preset-card] > .rv-preset-spotlight-caption { background: none; }
+.ll-scene-thumbs [data-mockup='name-tab'] .rv-preset-spotlight-card--poster::before,
+.ll-scene-thumbs [data-mockup='name-tab'] .rv-preset-spotlight-card--poster::after { content: ''; position: absolute; left: 4%; right: 4%; pointer-events: none; }
+.ll-scene-thumbs [data-mockup='name-tab'] .rv-preset-spotlight-card--poster::before { z-index: 1; bottom: 0; height: 40px; background: rgba(7, 20, 26, 0.88); clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%); }
+.ll-scene-thumbs [data-mockup='name-tab'] .rv-preset-spotlight-card--poster::after { z-index: 1; bottom: 39px; height: 2px; margin-inline: 14px; background: rgba(74, 199, 219, 0.7); }
+.ll-scene-thumbs [data-mockup='name-tab'] .rv-preset-spotlight-card--active::after { background: #67f7ff; }
+
+/* 04 · Cut Rule: a bottom rule that steps down on a slant. */
+.ll-scene-thumbs [data-mockup='cut-rule'] .rv-preset-spotlight-card--poster::after { content: ''; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 9px; background: rgba(74, 199, 219, 0.65); clip-path: polygon(0 0, 30% 0, calc(30% + 9px) calc(100% - 2px), 100% calc(100% - 2px), 100% 100%, 0 100%); pointer-events: none; }
+.ll-scene-thumbs [data-mockup='cut-rule'] .rv-preset-spotlight-card--active::after { background: #67f7ff; }
+
+/* 05 · Idle Tint: the Scene Manager's cyan color wash, lifted from the selected scene. */
+.ll-scene-thumbs [data-mockup='idle-tint'] .rv-preset-spotlight-card--poster:not(.rv-preset-spotlight-card--active) .rv-preset-frame-scene { filter: grayscale(1) contrast(1.15) brightness(1.05); }
+.ll-scene-thumbs [data-mockup='idle-tint'] .rv-preset-spotlight-card--poster:not(.rv-preset-spotlight-card--active) .rv-preset-spotlight-thumb::after { content: ''; position: absolute; inset: 0; background: #2aa7bd; mix-blend-mode: color; }
+
+/* 06-11 · shared: the Scene Manager card's bottom gradient takes over from the soft fade behind the name. */
+.ll-scene-thumbs [data-shape] .rv-preset-spotlight-thumb::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(4, 18, 26, 0.7), transparent 55%); }
+.ll-scene-thumbs [data-shape] .rv-preset-card.rv-preset-spotlight-card--poster[data-preset-card] > .rv-preset-spotlight-caption { z-index: 2; background: none; }
+.ll-scene-thumbs [data-shape] .rv-preset-spotlight-card--poster::before,
+.ll-scene-thumbs [data-shape] .rv-preset-spotlight-card--poster::after { content: ''; position: absolute; z-index: 1; left: 0; bottom: 0; pointer-events: none; }
+.ll-scene-thumbs [data-shape] .rv-preset-spotlight-card--poster::before { background: rgba(7, 20, 26, 0.85); }
+.ll-scene-thumbs [data-shape] .rv-preset-spotlight-card--poster::after { background: rgba(74, 199, 219, 0.55); }
+.ll-scene-thumbs [data-shape] .rv-preset-spotlight-card--active::after { background: #67f7ff; }
+
+/* Name against the left edge, as on the Scene Manager card. */
+.ll-scene-thumbs :is([data-shape='side'], [data-shape='corner']) .rv-preset-card.rv-preset-spotlight-card--poster[data-preset-card] > .rv-preset-spotlight-caption { justify-items: start; padding: 0 8px 7px 10px; text-align: left; }
+.ll-scene-thumbs :is([data-shape='side'], [data-shape='corner']) .rv-preset-card.rv-preset-spotlight-card .rv-preset-card-icons { justify-content: flex-start; }
+
+/* Side: the production panel and seam, same width and slant. */
+.ll-scene-thumbs [data-shape='side'] .rv-preset-spotlight-card--poster::before { top: 0; width: 53%; clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 100%, 0 100%); }
+.ll-scene-thumbs [data-shape='side'] .rv-preset-spotlight-card--poster::after { top: 0; left: calc(53% - 30px); width: 32px; clip-path: polygon(30px 0, 32px 0, 2px 100%, 0 100%); }
+.ll-scene-thumbs [data-shape='side'] .rv-preset-spotlight-card--active::after { width: 34px; clip-path: polygon(30px 0, 34px 0, 4px 100%, 0 100%); }
+
+/* Corner: the panel as a bottom-left tab, its edge drawn along the top and down the slant. */
+.ll-scene-thumbs [data-shape='corner'] .rv-preset-spotlight-card--poster::before,
+.ll-scene-thumbs [data-shape='corner'] .rv-preset-spotlight-card--poster::after { width: 70%; height: 50px; }
+.ll-scene-thumbs [data-shape='corner'] .rv-preset-spotlight-card--poster::before { clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 100%, 0 100%); }
+.ll-scene-thumbs [data-shape='corner'] .rv-preset-spotlight-card--poster::after { clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 100%, calc(100% - 2px) 100%, calc(100% - 23px) 2px, 0 2px); }
+
+/* Slant: centered name on a tab slanted the same way as the production seam. */
+.ll-scene-thumbs [data-shape='slant'] .rv-preset-spotlight-card--poster::before,
+.ll-scene-thumbs [data-shape='slant'] .rv-preset-spotlight-card--poster::after { left: 3%; right: 3%; height: 48px; }
+.ll-scene-thumbs [data-shape='slant'] .rv-preset-spotlight-card--poster::before { clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+.ll-scene-thumbs [data-shape='slant'] .rv-preset-spotlight-card--poster::after { clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, calc(100% - 18px) 100%, calc(100% - 3px) 2px, 16px 2px); }
+
+/* Tick from 01: first item of the bottom-aligned caption grid, so it lands above the name. */
+.ll-scene-thumbs [data-tick] .rv-preset-card.rv-preset-spotlight-card--poster[data-preset-card] > .rv-preset-spotlight-caption { row-gap: 3px; }
+.ll-scene-thumbs [data-tick] .rv-preset-spotlight-caption::before { content: ''; width: 22px; height: 2px; background: #67f7ff; }
+
+/* Rule from 04: thick up to the panel's slant, thin after it. */
+.ll-scene-thumbs [data-rule] .rv-preset-spotlight-caption::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: rgba(74, 199, 219, 0.65); }
+.ll-scene-thumbs [data-rule] .rv-preset-spotlight-card--active .rv-preset-spotlight-caption::after { background: #67f7ff; }
+.ll-scene-thumbs [data-rule][data-shape='side'] .rv-preset-spotlight-caption::after { clip-path: polygon(0 0, calc(53% - 28px) 0, calc(53% - 30px) calc(100% - 2px), 100% calc(100% - 2px), 100% 100%, 0 100%); }
+.ll-scene-thumbs [data-rule][data-shape='corner'] .rv-preset-spotlight-caption::after { clip-path: polygon(0 0, calc(70% - 3px) 0, 70% calc(100% - 2px), 100% calc(100% - 2px), 100% 100%, 0 100%); }
+.ll-scene-thumbs [data-rule][data-shape='slant'] .rv-preset-spotlight-caption::after { clip-path: polygon(0 0, 30% 0, calc(30% - 3px) calc(100% - 2px), 100% calc(100% - 2px), 100% 100%, 0 100%); }

@@ -141,6 +141,10 @@ These are original **code-authored SVG illustrations**, generated deterministica
 
 The rejected WebP runtime files were copied to ignored `artifacts/cinema-portals/rejected-raster/` and verified by SHA-256 before removal from runtime storage. Original PNGs and other review evidence remain preserved in ignored development storage. The SVGs add **180,486 bytes**; replacing the rejected rasters changes runtime storage by **-8,236,250 bytes**. Browser evidence is under ignored `artifacts/cinema-portals/`.
 
+## Scene Thumbnail
+
+The **Scene Thumbnail** tab (`layout-lab-tab-23`) compares React's current **Scenes** card with eleven variations. 01–05 are Accent Tick, Slant Footer, Name Tab, Cut Rule and Idle Tint. The tab opens on round 2; a switch brings back round 1 (01–05). 06–11 combine the Scene Manager card's slanted panel and bottom gradient with the tick, tab and rule from 01, 03 and 04. Every column renders the production `ReactPresetCard` in its two-column grid over the real scenes of the engine picked at the top; each variation is CSS over that card. Mode chips are not drawn. Selection and favorites stay in the lab; production cards are unchanged. Source: `SceneThumbnailStudies.tsx` and `sceneThumbnailStudies.css`.
+
 ## Notice Cards
 
 The **Notice Cards** tab (`layout-lab-tab-22`) shows every notice card the Notifications right-hand drawer can display: 328 cards, one per distinct rendering. Each card is the production `NoticeCard` inside the drawer's own card slot (`vz-notifications-card`, 352 px wide, `notificationDrawer.css`), so tone, icon, title role, dismiss, open, action, inline chips and Show Details are the real ones. Nothing is restyled; the tab adds only a caption above each card and `box-sizing: border-box`, which the app sets globally and this window does not.

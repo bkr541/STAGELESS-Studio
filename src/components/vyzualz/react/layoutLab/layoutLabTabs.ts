@@ -7,6 +7,7 @@ export const LAYOUT_LAB_LIVE_INPUT_TAB_ID = 'layout-lab-tab-15'
 export const LAYOUT_LAB_TRACK_MANAGER_TAB_ID = 'layout-lab-tab-19'
 export const LAYOUT_LAB_AUDIO_SOURCE_TAB_ID = 'layout-lab-tab-20'
 export const LAYOUT_LAB_NOTICE_CARDS_TAB_ID = 'layout-lab-tab-22'
+export const LAYOUT_LAB_SCENE_THUMBNAIL_TAB_ID = 'layout-lab-tab-23'
 /** The dedicated Brand Kit tab (layout-lab-tab-11) and the PixGrid Deck tab (layout-lab-tab-10) were removed; their ids are not reused. Brand Kit is slot 7 by default. */
 /** The empty slots a person may rename "Brand Kit" themselves; a slot with that name shows the Brand Kit too. */
 export const LAYOUT_LAB_BRAND_KIT_PLACEHOLDER_IDS: readonly string[] = ['layout-lab-tab-06', 'layout-lab-tab-07']
@@ -26,6 +27,7 @@ const DEFAULT_TABS = [
   { id: LAYOUT_LAB_TRACK_MANAGER_TAB_ID, name: 'Track Manager' },
   { id: LAYOUT_LAB_AUDIO_SOURCE_TAB_ID, name: 'Audio Source' },
   { id: LAYOUT_LAB_NOTICE_CARDS_TAB_ID, name: 'Notice Cards' },
+  { id: LAYOUT_LAB_SCENE_THUMBNAIL_TAB_ID, name: 'Scene Thumbnail' },
 ]
 
 export interface LayoutLabTabsState {

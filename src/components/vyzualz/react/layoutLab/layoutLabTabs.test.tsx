@@ -50,6 +50,16 @@ describe('persistent Layout Lab tabs', () => {
     expect(host.querySelector('#layout-lab-tab-22-panel')).not.toBeNull()
   })
 
+  it('adds the Scene Thumbnail tab opening on the current card and the six second-round mockups', async () => {
+    await render()
+    expect(tab(23).textContent).toBe('Scene Thumbnail')
+    const columns = [...host.querySelectorAll('#layout-lab-tab-23-panel .ll-st-column')]
+    expect(columns).toHaveLength(7)
+    const counts = columns.map(column => column.querySelectorAll('[data-preset-card]').length)
+    expect(counts[0]).toBeGreaterThan(0)
+    expect(new Set(counts).size).toBe(1)
+  })
+
   it.each([16, 17, 18, 21])('retires slot %s and migrates its saved selection without changing remaining names or IDs', async slot => {
     const retiredIds = [16,17,18,21].map(id => `layout-lab-tab-${id}`)
     window.localStorage.setItem(LAYOUT_LAB_STORAGE_KEY, JSON.stringify({
@@ -121,8 +131,8 @@ describe('persistent Layout Lab tabs', () => {
 
   it('keeps content identity through renaming, switching tabs and reopening', async () => {
     await render()
-    expect(host.querySelectorAll('[aria-label="Layout Lab tabs"] [role="tab"]')).toHaveLength(11)
-    expect(host.querySelectorAll('[role="tabpanel"][id$="-panel"]')).toHaveLength(11)
+    expect(host.querySelectorAll('[aria-label="Layout Lab tabs"] [role="tab"]')).toHaveLength(12)
+    expect(host.querySelectorAll('[role="tabpanel"][id$="-panel"]')).toHaveLength(12)
     const panel = host.querySelector<HTMLElement>('#layout-lab-tab-03-panel')!
     const studies = panel.querySelector('.ll-eng-studies')
     expect(studies).not.toBeNull()
@@ -160,11 +170,11 @@ describe('persistent Layout Lab tabs', () => {
     await key('Enter')
     expect(tab(3).textContent).toBe('Engine dropdown')
     await act(async () => tab(3).dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })))
-    expect(tab(22).getAttribute('aria-selected')).toBe('true')
-    await act(async () => tab(22).dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true })))
+    expect(tab(23).getAttribute('aria-selected')).toBe('true')
+    await act(async () => tab(23).dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true })))
     await type('Geometry')
     await act(async () => input().blur())
-    expect(tab(22).textContent).toBe('Geometry')
+    expect(tab(23).textContent).toBe('Geometry')
   })
 
   it('adds the UI Preview tab, with its own permanent id and one window frame', async () => {
@@ -320,7 +330,7 @@ describe('persistent Layout Lab tabs', () => {
     expect([...host.querySelectorAll('[role="tab"]')].map(item => item.textContent)).not.toContain('PixGrid Deck')
     expect(host.querySelector('#layout-lab-tab-10')).toBeNull()
     expect(host.querySelector('[aria-label="PixGrid Deck popover studies"]')).toBeNull()
-    expect(host.querySelectorAll('[aria-label="Layout Lab tabs"] [role="tab"]')).toHaveLength(11)
+    expect(host.querySelectorAll('[aria-label="Layout Lab tabs"] [role="tab"]')).toHaveLength(12)
     expect(tab(3).getAttribute('aria-selected')).toBe('true')
   })
 
@@ -346,7 +356,7 @@ describe('persistent Layout Lab tabs', () => {
     window.localStorage.setItem(LAYOUT_LAB_STORAGE_KEY, 'broken json')
     vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => { throw new Error('Storage blocked') })
     await render()
-    expect(host.querySelectorAll('[aria-label="Layout Lab tabs"] [role="tab"]')).toHaveLength(11)
+    expect(host.querySelectorAll('[aria-label="Layout Lab tabs"] [role="tab"]')).toHaveLength(12)
     expect(host.querySelector('[role="status"]')?.textContent).toContain('could not be saved')
     await act(async () => tab(3).click())
     expect(tab(3).getAttribute('aria-selected')).toBe('true')
