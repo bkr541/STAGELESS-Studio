@@ -63,6 +63,17 @@ export function nameSections(input: {
   const held = (bar: number, against: Levels) => levels.bass[bar]! < TUNING.heldBass * against.bass ||
     levels.highs[bar]! < TUNING.heldHighs * against.highs ||
     levels.energy[bar]! < TUNING.heldEnergy * against.energy
+  /** Whether bass or loudness is pulled out of a bar. Lighter highs alone are not a build-up. */
+  const pulled = (bar: number, against: Levels) => levels.bass[bar]! < TUNING.heldBass * against.bass ||
+    levels.energy[bar]! < TUNING.heldEnergy * against.energy
+  /**
+   * A build-up that never thins out: it climbs, one bar drops both bass and
+   * loudness, and the full sound follows.
+   */
+  const loudBuild = (bar: number, ahead: Levels) => bar - 8 >= introEnd &&
+    levels.bass[bar - 1]! < TUNING.heldBass * ahead.bass && levels.energy[bar - 1]! < TUNING.heldEnergy * ahead.energy &&
+    !pulled(bar - 2, ahead) && !pulled(bar, ahead) &&
+    mean('energy', bar - 3, bar - 1) - mean('energy', bar - 8, bar - 6) >= TUNING.buildClimb
   /** Whether a stretch has moved far enough from a Drop to be something else. */
   const leftDrop = (start: number, drop: Levels) => {
     const now = span(start, start + 4)
@@ -73,25 +84,53 @@ export function nameSections(input: {
 
   let introEnd = 0
   while (introEnd < count && input.baseTypes[introEnd] === 'intro') introEnd++
+  // A track whose build-ups stay loud is read differently below. Every other
+  // track keeps the names it had without these rules.
+  let loudTrack = false
+  for (let bar = 8; bar < count - 3 && !loudTrack; bar++) {
+    const ahead = span(bar, bar + 4)
+    loudTrack = ahead.bass >= 0.7 && ahead.energy >= 0.75 && loudBuild(bar, ahead)
+  }
+  // There, the Intro is over once the bass arrives on a phrase line.
+  for (let bar = 8; loudTrack && bar < introEnd; bar += 4) {
+    const arrived = mean('bass', bar, bar + 4)
+    if (arrived < TUNING.introEndBass || mean('bass', 0, bar) >= TUNING.heldBass * arrived ||
+      levels.bass[bar]! < TUNING.heldBass * arrived) continue
+    introEnd = bar
+    cuts.add(bar)
+  }
   let outroStart = count
   while (outroStart > 0 && input.baseTypes[outroStart - 1] === 'outro') outroStart--
 
   // A Drop needs a build-up before it, and is never straight after the Intro.
   // Once one is running, a short cut and return is the same Drop coming back.
   const entries: number[] = []
+  const loudEntries = new Set<number>()
   let running: Levels | null = null
   for (let bar = 2; bar < count - 3; bar++) {
     const last = entries[entries.length - 1]
     if (running && (cuts.has(bar) || (bar - last!) % 4 === 0) && leftDrop(bar, running)) running = null
     const ahead = span(bar, bar + 4)
-    if (ahead.bass < 0.7 || ahead.energy < 0.75 || held(bar, ahead)) continue
+    if (ahead.bass < 0.7 || ahead.energy < 0.75) continue
+    const apart = last == null || bar - last >= 6
+    if (!running && apart && loudBuild(bar, ahead)) {
+      entries.push(bar)
+      loudEntries.add(bar)
+      running = span(bar, bar + 8)
+      continue
+    }
+    if (held(bar, ahead)) continue
     const cutBefore = held(bar - 1, ahead)
     let heldBars = 0
-    for (let before = Math.max(introEnd, bar - 5); before < bar; before++) if (held(before, ahead)) heldBars++
-    if (heldBars >= TUNING.buildUpBars && (cuts.has(bar) || cutBefore) && bar > introEnd && (last == null || bar - last >= 6)) {
+    let pulledBars = 0
+    for (let before = Math.max(introEnd, bar - 5); before < bar; before++) {
+      if (held(before, ahead)) heldBars++
+      if (pulled(before, ahead)) pulledBars++
+    }
+    if (heldBars >= TUNING.buildUpBars && (!loudTrack || pulledBars > 0) && (cuts.has(bar) || cutBefore) && bar > introEnd && apart) {
       entries.push(bar)
       running = span(bar, bar + 8)
-    } else if (running && cutBefore && bar - last! >= 4) {
+    } else if (running && cutBefore && (!loudTrack || pulled(bar - 1, ahead)) && bar - last! >= 4) {
       entries.push(bar)
     }
   }
@@ -141,6 +180,13 @@ export function nameSections(input: {
   for (const entry of entries) {
     const ahead = span(entry, entry + 4)
     const end = entry - preDropBars.get(entry)!
+    if (loudEntries.has(entry)) {
+      // Nothing is held back here, so the Build starts at the first boundary within reach.
+      const earliest = Math.max(introEnd, end - TUNING.buildMaxBars)
+      const boundary = [...cuts].filter(cut => cut >= earliest && cut <= end - 3).sort((a, b) => a - b)[0]
+      fill(boundary ?? earliest, end, 'build')
+      continue
+    }
     let start = end
     while (start > introEnd && end - start < 8 && names[start - 1] !== 'drop' && held(start - 1, ahead)) {
       start--
@@ -153,10 +199,14 @@ export function nameSections(input: {
   const ordered = [...cuts].filter(cut => cut >= 0 && cut <= count).sort((a, b) => a - b)
   const spans = ordered.slice(0, -1).map((start, index) => [start, ordered[index + 1]!] as const)
 
-  // Anything else that is held back is a Breakdown.
+  // Anything else that is held back is a Breakdown. With loud build-ups, only once
+  // the track has been full: before that there is nothing to break down from.
+  let beenFull = false
   for (const [start, end] of spans) {
-    if (names[start] === 'verse' && (mean('bass', start, end) < TUNING.breakdownLevel ||
-      mean('energy', start, end) < TUNING.breakdownLevel)) fill(start, end, 'breakdown')
+    if (names[start] === 'drop') beenFull = true
+    if (names[start] !== 'verse') continue
+    if (mean('bass', start, end) >= TUNING.breakdownLevel && mean('energy', start, end) >= TUNING.breakdownLevel) beenFull = true
+    else if (beenFull || !loudTrack) fill(start, end, 'breakdown')
   }
   // A Breakdown falls to a quietest point. The climb out of it is the Build,
   // whether or not a Drop follows straight away.
@@ -177,7 +227,9 @@ export function nameSections(input: {
       const earliest = Math.max(quietest, end - TUNING.buildMaxBars)
       const start = marks.find(mark => mark >= earliest && mark <= end - 3) ?? earliest
       fill(bar, quietest, 'breakdown')
-      fill(quietest, start, 'verse')
+      // What lies between is a Verse, unless it is still about as quiet as the floor.
+      if (!loudTrack || mean('energy', quietest, start) > floor + TUNING.buildClimb) fill(quietest, start, 'verse')
+      else fill(quietest, start, 'breakdown')
       fill(start, end, 'build')
       ordered.push(start)
     }
@@ -190,10 +242,16 @@ export function nameSections(input: {
       end - start <= 4) fill(start, end, 'down')
   }
 
-  // A Pre-Drop is one moment, however many boundaries fell inside it.
-  return {
-    names,
-    cuts: [...new Set(ordered)].sort((a, b) => a - b)
-      .filter(cut => !(names[cut] === 'preDrop' && names[cut - 1] === 'preDrop')),
-  }
+  // A Pre-Drop is one moment, however many boundaries fell inside it. A sliver of
+  // under four bars joins the neighbour that shares its name.
+  const boundaries = [...new Set(ordered)].sort((a, b) => a - b)
+    .filter(cut => !(names[cut] === 'preDrop' && names[cut - 1] === 'preDrop'))
+  const kept: number[] = []
+  boundaries.forEach((cut, index) => {
+    const next = boundaries[index + 1]
+    const sliver = loudTrack && next != null && kept.length > 0 && names[cut] === names[cut - 1] &&
+      (cut - kept[kept.length - 1]! < TUNING.minSectionBars || next - cut < TUNING.minSectionBars)
+    if (!sliver) kept.push(cut)
+  })
+  return { names, cuts: kept }
 }

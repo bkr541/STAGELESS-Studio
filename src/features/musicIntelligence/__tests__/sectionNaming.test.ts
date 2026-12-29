@@ -56,6 +56,24 @@ describe('sequence section naming', () => {
     expect(run(names, 16, 32)).toEqual(['drop'])
   })
 
+  it('finds the Drop after a build-up that stays loud until a one-bar pull-out', () => {
+    const climbing: Level = { energy: 0.72 }
+    const names = named(bars([QUIET, 8], [climbing, 4], [FULL, 3], [CUT, 1], [FULL, 16]), 8, [8, 16])
+
+    expect(run(names, 8, 15)).toEqual(['build'])
+    expect(names[15]).toBe('preDrop')
+    expect(run(names, 16, 32)).toEqual(['drop'])
+  })
+
+  it('keeps a quiet stretch before the first full section a Verse when build-ups stay loud', () => {
+    const quietVerse: Level = { energy: 0.55 }
+    const climbing: Level = { energy: 0.72 }
+    const names = named(bars([QUIET, 8], [quietVerse, 16], [climbing, 4], [FULL, 3], [CUT, 1], [FULL, 16]), 8, [8, 24])
+
+    expect(run(names, 8, 24)).toEqual(['verse'])
+    expect(run(names, 32, 48)).toEqual(['drop'])
+  })
+
   it('never puts a Drop straight after the Intro', () => {
     const names = named(bars([CUT, 8], [FULL, 16]), 8, [8])
 

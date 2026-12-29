@@ -73,7 +73,8 @@ export const ANALYSIS_TUNING = Object.freeze({
   }),
   /**
    * Sequence naming for STAGELESS's own analysis. Feature levels are each
-   * measured against the track's own loud end. Set from six performed tracks.
+   * measured against the track's own loud end. Set from six performed tracks
+   * and one produced track with a loud build-up.
    */
   naming: Object.freeze({
     /** A bar is held back when a feature is under this share of what follows. */
@@ -89,6 +90,10 @@ export const ANALYSIS_TUNING = Object.freeze({
     preDropRatio: 0.7,
     preDropStartRatio: 0.9,
     breakdownLevel: 0.65,
+    /** Bass level that, arriving on a phrase line, ends the Intro. */
+    introEndBass: 0.6,
+    /** Shorter same-named stretches are joined to their neighbour. */
+    minSectionBars: 4,
     /** Rise in loudness from a held-back stretch's quietest point that makes it a Build. */
     buildClimb: 0.09,
     buildMaxBars: 8,
