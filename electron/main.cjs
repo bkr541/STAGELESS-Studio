@@ -64,6 +64,9 @@ function pageUrl(recoveryReason) {
 // names are set in applyStagelessProfile above.
 app.setName(BRAND_NAME)
 
+// After a graphics process crash Chromium can block WebGL for the page until the app restarts, so the engines' own recovery cannot redraw.
+app.disableDomainBlockingFor3DAPIs()
+
 protocol.registerSchemesAsPrivileged([
   {
     scheme: APP_SCHEME,

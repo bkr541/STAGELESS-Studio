@@ -184,7 +184,12 @@ export function CanvasCutbankLayer({
             canvas.height = height
             composeCanvas.width = width
             composeCanvas.height = height
-            pass.resize(width, height)
+          }
+          // Every frame (a no-op when unchanged): a new pass can inherit a canvas an earlier one already sized, and would otherwise draw at 0 × 0.
+          pass.resize(width, height)
+          if (composeCanvas.width !== width || composeCanvas.height !== height) {
+            composeCanvas.width = width
+            composeCanvas.height = height
           }
 
           const context = performanceContextRef.current ?? fallbackContext

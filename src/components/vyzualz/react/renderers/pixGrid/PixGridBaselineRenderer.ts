@@ -45,6 +45,7 @@ function resolveBackground(preset: ReactPreset, state: PixGridState): string {
 }
 
 let fallbackImageDataCache = new WeakMap<HTMLCanvasElement, ImageData>()
+let cellLayer: HTMLCanvasElement | null = null
 
 function fallbackImageData(
   canvas: HTMLCanvasElement,
@@ -57,6 +58,26 @@ function fallbackImageData(
   const created = context.createImageData(width, height)
   fallbackImageDataCache.set(canvas, created)
   return created
+}
+
+/**
+ * A layer the size of `ctx`'s canvas with the same transform, for drawing cells that are then blurred together. A canvas filter gives every
+ * draw it applies to a full-size GPU buffer of its own, so a blur set while filling thousands of cells exhausts graphics memory (measured: a
+ * 3–5 GB spike per set of PixGrid thumbnails, and a GPU process out-of-memory crash in the app). Null where no second canvas is available.
+ */
+function diffusionLayer(ctx: CanvasRenderingContext2D): CanvasRenderingContext2D | null {
+  if (!ctx.canvas || typeof document === 'undefined' || typeof ctx.getTransform !== 'function') return null
+  cellLayer ??= document.createElement('canvas')
+  const { width, height } = ctx.canvas
+  if (cellLayer.width !== width) cellLayer.width = width
+  if (cellLayer.height !== height) cellLayer.height = height
+  const layer = cellLayer.getContext('2d')
+  if (!layer) return null
+  layer.setTransform(1, 0, 0, 1, 0, 0)
+  layer.clearRect(0, 0, width, height)
+  layer.setTransform(ctx.getTransform())
+  layer.imageSmoothingEnabled = false
+  return layer
 }
 
 function roundedCellPath(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number): void {
@@ -128,9 +149,8 @@ export function renderPixGridBaseline(
   ctx.globalAlpha = state.backgroundBrightness
   ctx.fillRect(0, 0, W, H)
   ctx.globalAlpha = 1
-  ctx.filter = presentation.diffusion > 0.01
-    ? `blur(${Math.max(0.1, presentation.diffusion * Math.min(cellWidth, cellHeight) * 0.7)}px)`
-    : 'none'
+  const layer = presentation.diffusion > 0.01 ? diffusionLayer(ctx) : null
+  const cells = layer ?? ctx
 
   for (let y = 0; y < state.matrixHeight; y += 1) {
     for (let x = 0; x < state.matrixWidth; x += 1) {
@@ -143,18 +163,26 @@ export function renderPixGridBaseline(
       const px = offsetX + x * cellWidth + gapX
       const py = offsetY + y * cellHeight + gapY
       if (presentation.glow > 0.02 && alpha > 0.45) {
-        ctx.shadowColor = `rgba(${r},${g},${b},${presentation.glow})`
-        ctx.shadowBlur = Math.min(18, Math.max(cellWidth, cellHeight) * (1 + presentation.haloRadius * 4.5))
+        cells.shadowColor = `rgba(${r},${g},${b},${presentation.glow})`
+        cells.shadowBlur = Math.min(18, Math.max(cellWidth, cellHeight) * (1 + presentation.haloRadius * 4.5))
       } else {
-        ctx.shadowBlur = 0
+        cells.shadowBlur = 0
       }
-      ctx.beginPath()
-      roundedCellPath(ctx, px, py, pixelWidth, pixelHeight, radius)
-      ctx.fillStyle = `rgba(${r},${g},${b},${clamp01(alpha)})`
-      ctx.fill()
+      cells.beginPath()
+      roundedCellPath(cells, px, py, pixelWidth, pixelHeight, radius)
+      cells.fillStyle = `rgba(${r},${g},${b},${clamp01(alpha)})`
+      cells.fill()
     }
   }
 
+  if (layer) {
+    layer.shadowBlur = 0
+    ctx.filter = `blur(${Math.max(0.1, presentation.diffusion * Math.min(cellWidth, cellHeight) * 0.7)}px)`
+    ctx.save()
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.drawImage(layer.canvas, 0, 0)
+    ctx.restore()
+  }
   ctx.shadowBlur = 0
   ctx.filter = 'none'
   if (state.diagnostics.showMatrixBounds) {
@@ -168,6 +196,7 @@ export function renderPixGridBaseline(
 
 export function disposePixGridBaselineRenderer(): void {
   fallbackImageDataCache = new WeakMap<HTMLCanvasElement, ImageData>()
+  cellLayer = null
 }
 
 export interface PixGridCanvasFallbackTarget {

@@ -110,9 +110,10 @@ export function canvasSceneNotice(scene: string, status: string): ReactNotice {
   const reduced = (message: string, reported?: string) => notice('warning', `${scene} is running with reduced effects`, message, reported)
   if (/compatibility renderer|Canvas2D surface/i.test(status)) return reduced('It is using a simpler drawing mode, so some detail is missing.', status)
   if (/supports still images|^Video|^Dynamic sources|^Opaque source|island\(s\)|small region\(s\)|No stable boundary/i.test(status)) return reduced(status)
+  if (/entries in this Pool — using all Pool content/.test(status)) return reduced(status)
   if (/brightness stand-in/i.test(status)) return reduced('It is using brightness in place of depth.', status)
   const couldNotDraw = (message: string, reported?: string) => notice('warning', `${scene} could not draw`, message, reported)
-  if (/^(No shapes found|No outline found|The selected (geometry )?mask|The source mask|This (image|source) cannot be analyzed)/.test(status)) return couldNotDraw(status)
+  if (/^(No shapes found|No outline found|The selected (geometry )?mask|The source mask|This (image|source) cannot be analyzed|CUTBANK needs a Media Pool|This Media Pool is empty|None of this Pool's media)/.test(status)) return couldNotDraw(status)
   const seeing = /original source|showing the original|dry source/i.test(status) ? 'You are seeing your picture without the effect.' : 'The effect is not showing.'
   return couldNotDraw(sentences(seeing, 'Switch to another scene and back to try again.'), status)
 }

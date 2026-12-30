@@ -27,6 +27,8 @@ Electron's main process used to only log `renderer unresponsive`, `render-proces
 - the GPU process dies while the renderer is unresponsive -> the window loads again at once;
 - the GPU process dies and the renderer is fine -> nothing is reloaded (the engines recover their own graphics contexts); the renderer is told and holds level 1 for 60 s.
 
+For that recovery to work, `electron/main.cjs` calls `app.disableDomainBlockingFor3DAPIs()`: otherwise Chromium can refuse the page any new WebGL context until the app restarts (probed by killing a hidden window's GPU process: blocked from the second crash without the call, from the third with it).
+
 A recovery load adds `?recovery=<reason>` to the page address. The renderer reads it once, removes it (a manual reload is a normal start), and starts safely: it opens **Inertia** (the cheapest Cinema preset in the app's own render telemetry, about 2 ms a frame against 5-6 ms for the default) and holds level 2 for 2 minutes, then posts a notice on the React page. The previous preset is not deleted; it is one click away in the Preset Manager. If Inertia is ever renamed, `recoverySafePresetIsAvailable()` (tested) fails and a recovery start falls back to reduced quality on the current preset.
 
 Safeguards: at most 3 recoveries in 5 minutes (after that the window is left as it is and one error is logged); nothing is recovered while the app is quitting; `DRMVYZ_RENDERER_RECOVERY=off` turns recovery off. Recovery and its reasons are logged under `system:recovery`.

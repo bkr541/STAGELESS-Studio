@@ -319,7 +319,8 @@ export class CutbankTreatPass {
     this.height = h
     const gl = this.gl
     gl.bindTexture(gl.TEXTURE_2D, this.historyTexture)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+    // RGB, like the canvas (alpha: false): WebGL refuses to copy its pixels into a texture with an alpha channel.
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, w, h, 0, gl.RGB, gl.UNSIGNED_BYTE, null)
     gl.bindTexture(gl.TEXTURE_2D, null)
     this.historyValid = false
   }

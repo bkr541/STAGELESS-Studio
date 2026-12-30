@@ -111,6 +111,22 @@ describe('CanvasCutbankLayer lifecycle', () => {
     act(() => view.root.unmount())
   })
 
+  it('sizes a new pass even when the canvas already has the right size, as React Strict Mode leaves it', () => {
+    const host = document.createElement('div')
+    const root = createRoot(host)
+    act(() => {
+      root.render(
+        <React.StrictMode>
+          <CanvasCutbankLayer active settings={DEFAULT_CANVAS_PRESET_SETTINGS} pool={pool} poolRevision={1} mediaItems={media} trackIdentity="track-a" performanceContextRef={contextRef} audioActive={false} />
+        </React.StrictMode>,
+      )
+    })
+    runFrames(2)
+    expect(passes).toHaveLength(2)
+    expect(passes[1].resize).toHaveBeenCalled()
+    act(() => root.unmount())
+  })
+
   it('does nothing while inactive', () => {
     const view = mount({ active: false })
     expect(view.host.querySelector('canvas')).toBeNull()
