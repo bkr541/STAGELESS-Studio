@@ -3,6 +3,7 @@
  * floor at the origin; here it is scaled and lowered so the android floats above the platform. The caller owns disposal through `geo` and `mat`.
  */
 import type * as Three from 'three'
+import { createBrainDrainArms } from './BrainDrainArms'
 import { BRAIN_DRAIN_HERO_LIFT } from './BrainDrainDomain'
 
 export const BRAIN_DRAIN_CHAMBER_SCALE = 2.75
@@ -77,6 +78,8 @@ export function createBrainDrainChamber(T: typeof Three, model: Three.Object3D, 
     else material.color.multiplyScalar(.36)
   })
   if (!meshes) throw Error('BRAIN DRAIN requires its prepared activation chamber.')
+  // Cut after the materials are prepared, so an arm shares the look of the mesh it came from.
+  const arms = createBrainDrainArms(T, model, geo)
 
   const lamp = (x: number, y: number, z: number, distance: number) => {
     const light = new T.PointLight(0xffffff, 0, distance, 1.7); light.position.set(x, y, z); group.add(light); return light
@@ -134,7 +137,7 @@ export function createBrainDrainChamber(T: typeof Three, model: Three.Object3D, 
   motes.frustumCulled = false; group.add(motes)
 
   return {
-    group, meshes,
+    group, meshes, arms,
     /** `tint` copies a palette color into the target. */
     update(drive: BrainDrainChamberDrive, tint: (target: Three.Color, tone: Tone) => void) {
       const { gain, light, charge, release, hit, energy, bass, mid, high, time } = drive

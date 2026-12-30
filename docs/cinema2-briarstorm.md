@@ -1,8 +1,8 @@
 # BRIARSTORM (Cinema 2.0)
 
-Preset `drmvyz.cinema2.briarstorm`, native module `briarstorm-native`, category Environment, catalogued as `role: 'reference'` (human visual acceptance pending). A forest clearing occupied by immense thorned vines, with no central object: they cross on the kick, throw splinters on the snare and close over on a drop.
+Preset `drmvyz.cinema2.briarstorm`, native module `briarstorm-native`, category Environment, catalogued as `role: 'reference'` (human visual acceptance pending). A packed, nearly black wood where immense thorned vines cross in front of the watcher, with no central object: they cross on the kick, throw splinters on the snare and close over on a drop. Briers wrap the edges of every view.
 
-Source files: `presets/Cinema2BriarstormPreset.ts`, `modules/Cinema2BriarstormNativeModule.ts`, `modules/briarstorm/` (`Domain` views, patterns, phases, palette and floor; `Performance` audio response, director and pose; `Vines` the twelve vines, hooks, sap, roots, floor thorns, splinters and spores; `Scene` lights and fog; `MusicalAuthoring`). The forest and air are BLACKBLOOM's (`BlackbloomForest`, `BlackbloomEffects`) with BRIARSTORM's own layout and floor; the forest layout gained a `litter` option so this scene can leave fallen leaves out. The bending tubes are ROOTMAW's (`RootmawSweep`, `RootmawTextures`); geometry builders are shared with HOLLOWKING. Test: `__tests__/Cinema2BriarstormPreset.test.ts`.
+Source files: `presets/Cinema2BriarstormPreset.ts`, `modules/Cinema2BriarstormNativeModule.ts`, `modules/briarstorm/` (`Domain` views, patterns, phases, palette and floor; `Performance` audio response, director and pose; `Vines` the twelve vines, hooks, sap, roots, floor thorns, splinters and spores; `Thicket` floor briers, dead trunks and hanging strands; `Wrap` the briers round the lens; `Mesher` their geometry; `Scene` lights and fog; `MusicalAuthoring`). The forest and air are BLACKBLOOM's (`BlackbloomForest`, `BlackbloomEffects`) with BRIARSTORM's own layout and floor; the forest layout gained a `litter` option so this scene can leave fallen leaves out, and a `density` option so it can plant closer and drop the open wood's brambles. The bending tubes are ROOTMAW's (`RootmawSweep`, `RootmawTextures`); geometry builders are shared with HOLLOWKING. Test: `__tests__/Cinema2BriarstormPreset.test.ts`.
 
 The design came from an owner-supplied reference package (one render and a written specification, no model or textures), so the vines and clearing are built procedurally in code.
 
@@ -13,6 +13,14 @@ No new shipped textures or models. Bark and forest floor reuse the CC0 Poly Have
 ## The vines
 
 Twelve vines in six groups of two: G0 left front, G1 right front, G2 left middle, G3 right middle, G4 left rear, G5 right rear. Each is anchored below the floor at its own side, carries 14 hooked thorns and a broken violet sap line, and grows from a knotted foot with surface roots. Forty-five thorns stand in five staggered lanes in the floor, with twelve large spines in the foreground.
+
+## The wood and the wrap (2026-12-29)
+
+The owner asked for less empty space, a dark horror-like forest and briers that wrap the view. This departs from the first reference package's open clearing.
+
+- **Thicket:** 190 thorn clumps crowd the floor, 120 low mats cover the ground under the vines, 440 thin dead trunks fill the gaps between the great trees and 96 brier clusters hang from the canopy. They are instanced from a few shapes; Low and Medium thin them.
+- **Darkness:** the sky, key and fill lights are lower, the background and fog are nearly black, and the fog is denser.
+- **Wrap:** one mesh of thorned canes, tendrils and twigs, placed in camera space each draw so it frames any view and aspect ratio. A 16:9 frame's middle stays open for the vines. It writhes slowly, shivers on strikes and draws inward as the forest closes; a little of the camera's drift shows as parallax against it. It has no control of its own.
 
 ## Camera views
 
@@ -75,10 +83,10 @@ A drop or a strong phrase brings the Forest Closure on top of whichever pattern 
 
 | Quality | Measured triangles | Specification |
 |---|---|---|
-| High | about 688,000 | 750,000 |
-| Low | about 460,000 | 200,000 |
+| High | about 747,000 | 750,000 |
+| Low | about 387,000 | 200,000 |
 
-The vines, thorns and splinters are about 70,000 triangles at every quality (the specification asks for at most 130,000 on High, 75,000 on Standard and 35,000 on Low). Low and Medium thin the scattered forest only; the Standard tier's 400,000 total is very likely exceeded as well (not measured).
+The vines, thorns and splinters are about 70,000 triangles at every quality (the specification asks for at most 130,000 on High, 75,000 on Standard and 35,000 on Low). Low and Medium thin the scattered forest and thicket only; the Standard tier's 400,000 total is very likely exceeded as well (not measured).
 
 ## Not implemented from the specification
 
@@ -90,3 +98,5 @@ The vines, thorns and splinters are about 70,000 triangles at every quality (the
 ## Review status
 
 Unit tests pass. Two browser render passes were reviewed during the build. All five views were seen in the first; Establishing, Oblique Attack and Thorn Line again after the sap, thorn, vine shape and floor changes, so Low Rake and Overhead Reveal have not been seen since. A final brightness lift shows only in the thumbnail frame. Not yet seen rendered: Dormant Forest and Aftershock Drift, which are checked by the tests only. Still open: review with a real track, frame rate and GPU cost, Low and Medium quality, ultrawide and portrait.
+
+The 2026-12-29 wood and wrap were reviewed in two browser render passes at 1280 × 720: all five views and Forest Closure. Not seen: the wrap moving in real time, portrait and ultrawide (the wrap's framing there is checked by a test), Low and Medium quality, and frame rate. The catalog thumbnail predates this change.

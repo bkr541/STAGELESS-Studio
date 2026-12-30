@@ -245,6 +245,34 @@ describe('BRIARSTORM scene', () => {
     scene.dispose()
   })
 
+  it('wraps every view in briers, leaving the middle open, on wide and tall stages', () => {
+    const scene = new BriarstormScene({ THREE } as never, new THREE.Group())
+    expect(scene.wrap.mesh.visible).toBe(false)
+    const position = scene.wrap.mesh.geometry.getAttribute('position'), at = new THREE.Vector3()
+    for (const aspect of [16 / 9, 21 / 9, 9 / 16]) for (const key of BRIARSTORM_VIEW_KEYS) {
+      const view = BRIARSTORM_VIEWS[key], camera = new THREE.PerspectiveCamera(view.fovDegrees, aspect, 0.3, 260)
+      camera.position.set(...(view.position as unknown as [number, number, number]))
+      camera.lookAt(new THREE.Vector3(...view.target))
+      camera.updateMatrixWorld()
+      scene.prepare({ shadowMap: {} } as never, new THREE.Scene(), camera)
+      scene.wrap.mesh.updateMatrixWorld()
+      expect(scene.wrap.mesh.visible).toBe(true)
+      // Twelve cells round the edge of the picture, each with briers in it.
+      const rim = new Set<string>()
+      let middle = 0
+      for (let i = 0; i < position.count; i++) {
+        at.fromBufferAttribute(position, i).applyMatrix4(scene.wrap.mesh.matrixWorld).project(camera)
+        const x = Math.abs(at.x), y = Math.abs(at.y)
+        if (x > 1 || y > 1) continue
+        if (Math.max(x, y) < 0.35) middle++
+        else if (Math.max(x, y) > 0.8) rim.add(`${Math.min(3, Math.floor((at.x + 1) * 2))},${Math.min(3, Math.floor((at.y + 1) * 2))}`)
+      }
+      expect(rim.size, `${key} ${aspect}`).toBe(12)
+      expect(middle, `${key} ${aspect}`).toBe(0)
+    }
+    scene.dispose()
+  })
+
   it('builds within budget, poses every pattern with finite geometry and disposes', () => {
     const parent = new THREE.Group()
     const scene = new BriarstormScene({ THREE } as never, parent)

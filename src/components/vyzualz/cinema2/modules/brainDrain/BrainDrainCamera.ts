@@ -4,22 +4,22 @@ const camera=cinema2StableId<Cinema2CameraId>('brain-drain-camera')
 const bind=(key:string)=>cinema2Ref(cinema2StableId<Cinema2ParameterId>(`brain-drain-${key}`))
 export const BRAIN_DRAIN_CAMERA_SHOTS=[{value:'music-directed',label:'Music Directed'},{value:'hero',label:'Frontal Hero'},{value:'orbit',label:'Three-Quarter Orbit'},{value:'face',label:'Face Study'}] as const
 const shot=(position:Cinema2Vector3,target:Cinema2Vector3,fovDegrees:number)=>({position,target,fovDegrees})
-// Far enough back to show the android floating clear of the platform, inside the chamber's entry bulkhead.
-const HERO=shot([0,.3,14.5],[0,.6,0],46)
+// Every shot but Face Study holds the whole android in all of its poses, down to its feet and up to its hands raised overhead.
+const HERO=shot([0,.6,17],[0,1.5,0],55)
 const hold=(point:ReturnType<typeof shot>):Cinema2CameraRigManifest=>({kind:'path',points:[point,point],durationSeconds:32,loop:true})
 export const BRAIN_DRAIN_CAMERA: Cinema2CameraManifest={
- id:camera,label:'Neural chamber cinematic camera',projection:'perspective',fovDegrees:46,minAspect:16/9,near:.08,far:90,
+ id:camera,label:'Neural chamber cinematic camera',projection:'perspective',fovDegrees:HERO.fovDegrees,minAspect:16/9,near:.08,far:90,
  transform:{position:[...HERO.position]},target:[...HERO.target],rig:hold(HERO),
  rigVariants:{
   'music-directed':hold(HERO),
   hero:hold(HERO),
-  orbit:{kind:'path',durationSeconds:32,loop:true,points:[HERO,shot([8,1.4,12.5],[0,.6,0],46),HERO,shot([-8,1.4,12.5],[0,.6,0],46)]},
+  orbit:{kind:'path',durationSeconds:32,loop:true,points:[HERO,shot([9,1.5,14.8],[0,1.5,0],55),HERO,shot([-9,1.5,14.8],[0,1.5,0],55)]},
   face:hold(shot([0,3.75,4.6],[0,5.05,.09],43)),
  },
  motion:{idleMotion:true,preservePoseOnDiscontinuity:true,interpolation:'spline',constantSpeed:true,tempo:{referenceBpm:120,flightSpeed:true,weave:.11,bob:.012,fov:.12},drift:{position:.025,target:.008,rollDegrees:.12,fovDegrees:.15,speed:.045,seed:918},fovRateLimitDegreesPerSecond:7},
  smoothingMs:850,
  controls:{rigMode:bind('camera-shot'),motionEnabled:bind('camera-motion'),masterMotionAmount:bind('camera-amount'),motionAmount:bind('camera-amount'),motionSafety:bind('motion-safety'),tempoSync:bind('bpm-sync')},
- safety:{minPosition:[-10,-2.5,2.4],maxPosition:[10,7,16.4],maxPositionOffset:[8,5,13],maxTargetOffset:[.6,5.4,.5],minFovDegrees:29,maxFovDegrees:49},
+ safety:{minPosition:[-10,-2.5,2.4],maxPosition:[10,7,18.5],maxPositionOffset:[9,5,13],maxTargetOffset:[.6,5.4,.5],minFovDegrees:29,maxFovDegrees:60},
 }
 const enabledWhen=[{kind:'parameter-equals' as const,parameterId:bind('camera-shot').$ref,value:'music-directed'}]
 const action=(name:string,property:string,value:number|Cinema2Vector3)=>({id:cinema2StableId<Cinema2ChoreographyActionId>(`brain-drain-camera-${name}`),target:{kind:'camera' as const,ref:cinema2Ref(camera),property},operation:'add' as const,value})
@@ -29,19 +29,19 @@ export const BRAIN_DRAIN_CAMERA_RULES:readonly Cinema2ChoreographyRuleManifest[]
   id:cinema2StableId<Cinema2ChoreographyRuleId>('brain-drain-camera-build'),priority:40,enabledWhen,enabledParameter:bind('camera-motion'),strengthParameter:bind('reactivity'),
   source:{signal:'continuous',path:'director.build',capability:'visual-director.significance',clamp:[0,1],smoothingMs:900},
   conditions:[{kind:'not-silent'},{kind:'director-phase',phases:['rising','building']}],
-  actions:[action('build-push','transform.position',[0,4.5,-10.9]),action('build-look','target',[0,4.7,0]),action('build-lens','fovDegrees',-17)],
+  actions:[action('build-push','transform.position',[0,-1.8,-.6]),action('build-look','target',[0,.1,0])],
  },
  {
   id:cinema2StableId<Cinema2ChoreographyRuleId>('brain-drain-camera-vocal'),priority:40,enabledWhen,enabledParameter:bind('camera-motion'),strengthParameter:bind('reactivity'),
   source:{signal:'continuous',path:'audio.features.vocalPresence',capability:'audio.features',clamp:[0,1],smoothingMs:1200},
   conditions:[{kind:'not-silent'},{kind:'director-phase',phases:['low','release']}],
-  actions:[action('vocal-push','transform.position',[0,4.75,-11.8]),action('vocal-look','target',[0,5.2,0]),action('vocal-lens','fovDegrees',-18)],
+  actions:[action('vocal-push','transform.position',[0,.4,-.8]),action('vocal-look','target',[0,.1,0]),action('vocal-lens','fovDegrees',-2)],
  },
  {
   id:cinema2StableId<Cinema2ChoreographyRuleId>('brain-drain-camera-groove'),priority:30,enabledWhen,enabledParameter:bind('camera-motion'),strengthParameter:bind('reactivity'),
   source:{signal:'continuous',path:'audio.features.overallEnergy',capability:'audio.features',clamp:[0,1],smoothingMs:1600},
   conditions:[{kind:'not-silent'},{kind:'director-phase',phases:['steady','peak']}],
-  actions:[action('groove-orbit','transform.position',[7.5,.8,-2])],
+  actions:[action('groove-orbit','transform.position',[7.5,.8,-1.6])],
  },
  {
   id:cinema2StableId<Cinema2ChoreographyRuleId>('brain-drain-camera-phrase'),priority:45,enabledWhen,enabledParameter:bind('camera-motion'),strengthParameter:bind('reactivity'),
@@ -50,6 +50,6 @@ export const BRAIN_DRAIN_CAMERA_RULES:readonly Cinema2ChoreographyRuleManifest[]
  },
  {
   id:cinema2StableId<Cinema2ChoreographyRuleId>('brain-drain-camera-drop'),priority:110,enabledWhen,enabledParameter:bind('camera-motion'),strengthParameter:bind('reactivity'),source:{signal:'drop',capability:'music.drop'},conditions:[{kind:'once-per-event'}],
-  actions:[{...action('drop-reveal','transform.position',[0,-.3,1.8]),operation:'envelope',composition:'add',envelope:{attack:1.5,hold:2,release:5,unit:'beats'},retrigger:'restart'},{...action('drop-lens','fovDegrees',3),operation:'envelope',composition:'add',envelope:{attack:1.5,hold:2,release:5,unit:'beats'},retrigger:'restart'}],
+  actions:[{...action('drop-reveal','transform.position',[0,-.3,.8]),operation:'envelope',composition:'add',envelope:{attack:1.5,hold:2,release:5,unit:'beats'},retrigger:'restart'},{...action('drop-lens','fovDegrees',3),operation:'envelope',composition:'add',envelope:{attack:1.5,hold:2,release:5,unit:'beats'},retrigger:'restart'}],
  },
 ]

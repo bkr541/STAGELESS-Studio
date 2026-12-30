@@ -12,17 +12,17 @@ function setup(){
  const play=(options:Parameters<typeof music.next>[0],seconds=6)=>{let pose;for(let i=0;i<seconds*30;i++){const frame=music.next(options);stage.choreography.update(frame);pose=camera.update(frame)}return pose!}
  return {...stage,camera,music,play,set:(key:string,value:unknown)=>stage.state.setPersistentValue(pid(key),value)}
 }
-it('uses Audio Intelligence for distinct groove orbit, build approach and quiet vocal framing without changing saved values',()=>{
+it('uses Audio Intelligence for distinct groove orbit, low build angle and quiet vocal framing without changing saved values',()=>{
  const s=setup(),saved=s.state.serialize()
  const quiet=s.play({energy:.08,vocal:0,section:'intro'})
  const groove=s.play({energy:.9,bass:.7,section:'chorus'})
  const build=s.play({energy:.7,build:.95,section:'build'})
  const vocal=s.play({energy:.08,vocal:1,build:0,section:'breakdown'},10)
  expect(Math.abs(groove.position[0]-quiet.position[0])).toBeGreaterThan(.5)
- expect(build.position[2]).toBeLessThan(quiet.position[2]-2)
- expect(build.target[1]).toBeGreaterThan(quiet.target[1]+.6)
- expect(vocal.position[2]).toBeLessThan(quiet.position[2]-2)
- expect(vocal.fovDegrees).toBeLessThan(quiet.fovDegrees-3)
+ // The build drops low and looks up at it; the vocal eases in. Neither crops the android.
+ expect(build.position[1]).toBeLessThan(quiet.position[1]-.8)
+ expect(vocal.position[2]).toBeLessThan(quiet.position[2]-.4)
+ expect(vocal.fovDegrees).toBeLessThan(quiet.fovDegrees-1)
  expect(s.state.serialize()).toBe(saved)
  for(const p of [quiet,groove,build,vocal]){expect(p.viewMatrix.every(Number.isFinite)).toBe(true);expect(p.position[2]).toBeGreaterThanOrEqual(2.4)}
  s.camera.dispose()

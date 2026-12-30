@@ -22,6 +22,7 @@ try{
  assert.deepEqual(material.surfacePalette,{titanium:'a8b4b8',gunmetal:'252c30',void:'030504'})
  assert(material.tubeTransmission>.3&&material.tubeTransmission<.8,'Tubes transmit light')
  assert.equal(material.chamberMeshes,13,'The activation chamber is present')
+ assert.equal(material.armPieces,12,'All four mechanical arms are jointed')
  assert.equal(material.hoseMount,'back')
  assert(material.hoseRoutes.every(route=>route.every(p=>p[2]<-.55)),'Every hose is rear-mounted')
  await set('camera-shot','orbit');await advance(6);await capture('orbit')
@@ -36,9 +37,8 @@ try{
  const build=await passage('build',{energy:.7,build:.95,sectionType:'build'},6)
  const vocal=await passage('vocal',{energy:.08,bass:0,build:0,vocal:1,sectionType:'breakdown'},10)
  assert(Math.abs(groove.position[0]-quiet.position[0])>.5,'Music produces a three-quarter view')
- assert(build.position[2]<quiet.position[2]-2,'Build approaches the android')
- assert(vocal.position[2]<quiet.position[2]-2,'Quiet vocal passage produces an intimate view')
- assert(vocal.target[1]>quiet.target[1]+.6,'Close camera reframes toward the face')
+ assert(build.position[1]<quiet.position[1]-.8,'Build looks up at the android from low down')
+ assert(vocal.position[2]<quiet.position[2]-.4&&vocal.fovDegrees<quiet.fovDegrees-1,'Quiet vocal passage eases in')
  await api('music',{energy:.95,bass:.9,build:0,vocal:0,sectionType:'drop'});await api('event','drop');await advance(1.2)
  assert.equal((await snapshot()).modules.modules[0].inspection.activePattern,'reboot')
  await set('auto-performance',false);await set('movement',0);await advance(.2)
@@ -49,6 +49,7 @@ try{
  await api('music',{energy:.9,bass:.9,vocal:0,build:.9,sectionType:'build'});await advance(.6)
  const expressive=(await snapshot()).modules.modules[0].inspection
  assert(expressive.jointPose.some((v,i)=>Math.abs(v-relaxed.jointPose[i])>.02),'Audio choreographs the physical humanoid')
+ assert(expressive.armPose.some((v,i)=>Math.abs(v-relaxed.armPose[i])>.02),'Audio choreographs the chamber arms')
  assert(expressive.reactorRadii.some((v,i)=>Math.abs(v-relaxed.reactorRadii[i])>.005),'Concentric reactor rings animate')
  const pausedBefore=(await snapshot()).camera
  await api('timing',{paused:true});await advance(.2);const paused=(await snapshot()).camera;await advance(.5)

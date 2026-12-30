@@ -60,7 +60,7 @@ export const cinema2BriarstormNativeModuleDefinition: Readonly<Cinema2ModuleType
                 modelController: {
                   attach: parent => { scene = new BriarstormScene(loaded, parent, maps) },
                   beforeDraw: quality => { scene?.apply(performance, quality) },
-                  prepareRender: (renderer, world) => { scene?.prepare(renderer, world) },
+                  prepareRender: (renderer, world, camera) => { scene?.prepare(renderer, world, camera) },
                   inspect: () => ({ triangles: scene?.triangles() ?? 0 }),
                   dispose: () => { scene?.dispose(); scene = null },
                 },

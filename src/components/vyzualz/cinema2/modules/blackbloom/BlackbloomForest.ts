@@ -38,7 +38,24 @@ export interface BlackbloomForestLayout {
   readonly caps: number
   /** False leaves the floor without fallen leaves. */
   readonly litter?: boolean
+  /** How much grows here, where a scene wants other than the bloom's open wood. */
+  readonly density?: Partial<WoodlandDensity>
 }
+
+export interface WoodlandDensity {
+  /** Great trees, and the radii they stand between. */
+  trees: number
+  ring: readonly [number, number]
+  /** How far trunks keep off a camera's line, in front of the middle and behind it. */
+  lineClear: readonly [number, number]
+  /** Sprays of foliage per tree. */
+  leaves: number
+  ferns: number
+  tufts: number
+  brambles: number
+}
+
+const WOODLAND_DENSITY: WoodlandDensity = { trees: 128, ring: [10.5, 62], lineClear: [7, 4.5], leaves: 18, ferns: 460, tufts: 3400, brambles: 48 }
 
 const BLACKBLOOM_LAYOUT: BlackbloomForestLayout = {
   views: BLACKBLOOM_VIEW_KEYS.map(key => BLACKBLOOM_VIEWS[key].position),
@@ -73,6 +90,7 @@ export interface BlackbloomForestMaterials {
 /** The corrupted wood round the bloom. Laid out once from fixed seeds; only wind and impacts move it. */
 export class BlackbloomForest {
   readonly root: Three.Group
+  private readonly density: WoodlandDensity
   private readonly geometries: Three.BufferGeometry[] = []
   private readonly owned: (Three.Material | Three.Texture)[] = []
   private readonly scaled: { mesh: Three.InstancedMesh; count: number; fixed: boolean }[] = []
@@ -84,6 +102,7 @@ export class BlackbloomForest {
 
   constructor(private readonly library: Cinema2ThreeLibrary, parent: Three.Object3D, private readonly surfaces: BlackbloomForestMaterials, private readonly layout: BlackbloomForestLayout = BLACKBLOOM_LAYOUT) {
     const T = library.THREE
+    this.density = { ...WOODLAND_DENSITY, ...layout.density }
     this.root = new T.Group(); this.root.name = 'blackbloom-forest'
     parent.add(this.root)
     this.uniforms = { uTime: { value: 0 }, uWind: { value: 0.4 }, uPush: { value: 0 } }
@@ -194,8 +213,9 @@ export class BlackbloomForest {
     const variants = Array.from({ length: 5 }, (_, v) => this.tree(v))
     // Kept off every camera's line.
     const { views, ground, open: unblocked } = this.layout
-    const open = (x: number, z: number) => woodlandSightClearance(views, x, z) > (z > 0 ? 7 : 4.5) && unblocked(x, z)
-    const spots = scatter(ground, 128, 721, 10.5, 62, open, i => 0.7 + hollowkingHash(i, 725) * 0.75, variants.length)
+    const { lineClear, ring, trees, leaves: sprays } = this.density
+    const open = (x: number, z: number) => woodlandSightClearance(views, x, z) > lineClear[z > 0 ? 0 : 1] && unblocked(x, z)
+    const spots = scatter(ground, trees, 721, ring[0], ring[1], open, i => 0.7 + hollowkingHash(i, 725) * 0.75, variants.length)
     // Great dark trunks that frame the establishing shot, as in the reference.
     for (const [x, z, turn, size, variant] of this.layout.frames) spots.unshift({ x, z, y: ground(x, z), turn, size, variant })
     this.treeSpots.push(...spots)
@@ -212,8 +232,8 @@ export class BlackbloomForest {
     const leaves: Spot[] = []
     spots.forEach((tree, n) => {
       const variant = variants[tree.variant]!
-      for (let k = 0; k < 18; k++) {
-        const i = n * 18 + k, t = 0.55 + hollowkingHash(i, 731) * 0.45, at = variant.path(t)
+      for (let k = 0; k < sprays; k++) {
+        const i = n * sprays + k, t = 0.55 + hollowkingHash(i, 731) * 0.45, at = variant.path(t)
         const a = hollowkingHash(i, 732) * Math.PI * 2, out = hollowkingHash(i, 733) * 3.2
         const c = Math.cos(tree.turn), s = Math.sin(tree.turn)
         const x = tree.x + (at.x * c + at.z * s) * tree.size + Math.sin(a) * out, z = tree.z + (-at.x * s + at.z * c) * tree.size + Math.cos(a) * out
@@ -264,23 +284,25 @@ export class BlackbloomForest {
         tri([x - sx, 0, z - sz], [x + sx, 0, z + sz], [x + Math.sin(a) * lean, h, z + Math.cos(a) * lean], [0.12, 0.23, 0.15])
       }
     })
-    this.instances(fern, this.growth, scatter(ground, 460, 761, 6.5, 32, (x, z, i) => clear(x, z) && this.clearOfLens(x, z) && (hollowkingNoise(x * 0.3 + 4, z * 0.3) > 0.44 || hollowkingHash(i, 762) > 0.82), i => 0.55 + hollowkingHash(i, 763) * 0.95), { tilt: 0.2 })
-    this.instances(tuft, this.growth, scatter(ground, 3400, 771, 3.2, 32, (x, z) => clear(x, z) && hollowkingNoise(x * 0.42 + 5, z * 0.42) > 0.4, i => 0.6 + hollowkingHash(i, 773) * 1.1), { tilt: 0.3 })
+    this.instances(fern, this.growth, scatter(ground, this.density.ferns, 761, 6.5, 32, (x, z, i) => clear(x, z) && this.clearOfLens(x, z) && (hollowkingNoise(x * 0.3 + 4, z * 0.3) > 0.44 || hollowkingHash(i, 762) > 0.82), i => 0.55 + hollowkingHash(i, 763) * 0.95), { tilt: 0.2 })
+    this.instances(tuft, this.growth, scatter(ground, this.density.tufts, 771, 3.2, 32, (x, z) => clear(x, z) && hollowkingNoise(x * 0.42 + 5, z * 0.42) > 0.4, i => 0.6 + hollowkingHash(i, 773) * 1.1), { tilt: 0.3 })
 
     // Hooked brambles coiling out of the floor.
-    const bramble = hollowkingMerge(T, Array.from({ length: 4 }, (_, k) => {
-      const a = k * 1.7 + 0.4, r = 0.9 + hollowkingHash(k, 781) * 0.8, h = 0.5 + hollowkingHash(k, 782) * 0.8
-      const path = hollowkingCurve(T, [[0, -0.1, 0], [Math.sin(a) * r * 0.35, h, Math.cos(a) * r * 0.35], [Math.sin(a + 0.4) * r * 0.8, h * 0.9, Math.cos(a + 0.4) * r * 0.8], [Math.sin(a + 0.9) * r, h * 0.3, Math.cos(a + 0.9) * r]])
-      const parts = [hollowkingTube(T, { path, segments: 22, sides: 6, capEnd: true, radius: t => 0.055 * (1 - t) + 0.008, color: () => [0.5, 0.3, 0.32] })]
-      for (let i = 1; i < 8; i++) {
-        const t = i / 8.5, from = path(t)
-        const thorn = hollowkingSpike(T, 0.17, 0.028, [Math.sin(i * 2.6), 0.7, Math.cos(i * 2.6)], [0, -0.25, 0], [0.5, 0.3, 0.3], [1.1, 0.6, 0.5], i, 5)
-        thorn.translate(from.x, from.y, from.z)
-        parts.push(thorn)
-      }
-      return hollowkingMerge(T, parts)
-    }))
-    this.instances(bramble, this.surfaces.bark, scatter(ground, 48, 783, 6.5, 24, (x, z) => clear(x, z) && woodlandSightClearance(views, x, z) > 2.2 && this.clearOfLens(x, z, 5), i => 0.6 + hollowkingHash(i, 784) * 0.8), { shadow: true, fixed: true })
+    if (this.density.brambles) {
+      const bramble = hollowkingMerge(T, Array.from({ length: 4 }, (_, k) => {
+        const a = k * 1.7 + 0.4, r = 0.9 + hollowkingHash(k, 781) * 0.8, h = 0.5 + hollowkingHash(k, 782) * 0.8
+        const path = hollowkingCurve(T, [[0, -0.1, 0], [Math.sin(a) * r * 0.35, h, Math.cos(a) * r * 0.35], [Math.sin(a + 0.4) * r * 0.8, h * 0.9, Math.cos(a + 0.4) * r * 0.8], [Math.sin(a + 0.9) * r, h * 0.3, Math.cos(a + 0.9) * r]])
+        const parts = [hollowkingTube(T, { path, segments: 22, sides: 6, capEnd: true, radius: t => 0.055 * (1 - t) + 0.008, color: () => [0.5, 0.3, 0.32] })]
+        for (let i = 1; i < 8; i++) {
+          const t = i / 8.5, from = path(t)
+          const thorn = hollowkingSpike(T, 0.17, 0.028, [Math.sin(i * 2.6), 0.7, Math.cos(i * 2.6)], [0, -0.25, 0], [0.5, 0.3, 0.3], [1.1, 0.6, 0.5], i, 5)
+          thorn.translate(from.x, from.y, from.z)
+          parts.push(thorn)
+        }
+        return hollowkingMerge(T, parts)
+      }))
+      this.instances(bramble, this.surfaces.bark, scatter(ground, this.density.brambles, 783, 6.5, 24, (x, z) => clear(x, z) && woodlandSightClearance(views, x, z) > 2.2 && this.clearOfLens(x, z, 5), i => 0.6 + hollowkingHash(i, 784) * 0.8), { shadow: true, fixed: true })
+    }
 
     // Dead leaves on the floor.
     if (this.layout.litter === false) return

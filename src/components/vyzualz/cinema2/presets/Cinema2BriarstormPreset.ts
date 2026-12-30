@@ -223,7 +223,7 @@ const authored: Cinema2NativePresetManifest = {
   cameras: [camera],
   defaults: { camera: cinema2Ref(CINEMA2_BRIARSTORM_CAMERA_ID) },
   lighting: { lights: [] },
-  environment: { backgroundColor: [0.11, 0.12, 0.22, 1], exposure: 1 },
+  environment: { backgroundColor: [0.025, 0.022, 0.045, 1], exposure: 1 },
   effects: [
     { id: BLOOM, typeId: CINEMA2_HDR_BLOOM_EFFECT_TYPE_ID, version: 1, enabled: true, order: 0, scope: 'output', parameters: { mix: 1, threshold: 1, knee: 0.35, intensity: 0.55, spread: 0.55, levels: 5, clampMax: 8 }, parameterBindings: { intensity: ref('bloom') } },
     { id: FINISH, typeId: CINEMA2_CINEMATIC_FINISH_EFFECT_TYPE_ID, version: 1, enabled: true, order: 1, scope: 'output', parameters: { mix: 0.6, exposure: 1, contrast: 1.14, saturation: 1.06, vignette: 0.3, grain: 0, aberration: 0 }, parameterBindings: { mix: ref('finish') } },
