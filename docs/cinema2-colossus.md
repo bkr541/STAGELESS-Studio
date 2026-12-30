@@ -15,7 +15,7 @@ Redesigned 2026-12-25. The hero hangs over the centre stage of a colossal stadiu
 
 ## World
 
-Y up, hero at the origin, pitch at -5.25, long axis on X. The bowl is a rounded rectangle around the pitch with a 16-row lower tier, a 20-row upper tier, a ribbed roof and a floodlight mast at each corner. About 29,000 people are placed once and animated in shaders; 28 stair aisles stay clear, and there is room left around the camera that stands on the floor.
+Y up, hero at the origin, pitch at -5.25, long axis on X. The bowl is a rounded rectangle around the pitch with a 16-row lower tier, a 20-row upper tier, a ribbed roof and a floodlight mast at each corner. About 20,800 people fill the stands, placed once and animated in shaders; 28 stair aisles stay clear. The floor has no people on it.
 
 ## Camera views
 
@@ -24,7 +24,7 @@ One shared camera with five `rigVariants`, chosen by the Camera View control, as
 | View | What it shows |
 |---|---|
 | From the Pitch | Low on the walkway, looking up at the hero and the far stand |
-| In the Crowd | Standing among the floor crowd, heads and phones in the foreground |
+| In the Crowd | Standing at floor level near the stage, looking up at the hero with the stands behind |
 | Upper Deck | From the end stand, straight down the length of the stadium |
 | Floodlight Tower | High over one corner, looking down across the bowl |
 | Straight Overhead | Above the pitch; the hero is hung larger and tipped up to the lens |
@@ -60,4 +60,4 @@ Low draws 45% of the crowd, one beam per mast and less confetti; Medium draws 72
 
 ## Verification
 
-`npx vitest run src/components/vyzualz/cinema2/__tests__/Cinema2ColossusPreset.test.ts` covers pattern separation, the five views through the shared camera runtime, drop and Auto Performance authority, hero framing and clearance, crowd size, confetti and private models. Rendered stills of the views were checked in the quality-review harness at 1379x811, High. Not checked: motion with a real track, Low and Medium, portrait and square framing, imported models on screen.
+`npx vitest run src/components/vyzualz/cinema2/__tests__/Cinema2ColossusPreset.test.ts` covers pattern separation, the five views through the shared camera runtime, drop and Auto Performance authority, hero framing, size and clearance, crowd size, confetti and private models. Rendered stills of the views were checked in the quality-review harness at 1379x811, High. Not checked: motion with a real track, Low and Medium, portrait and square framing, imported models on screen.

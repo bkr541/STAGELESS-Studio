@@ -16,13 +16,36 @@ import type { CardstormPerformance } from './CardstormPerformance'
 const EDGE_COUNT = CS_EDGE_KEYS.length
 /** How far the halo reaches outside a card, in card units. */
 const HALO_REACH = 0.42
-/** Drifting fog that belongs to no card: centre x, y, z, radius x, y, opacity and palette color. */
+/** Loose wisps of colored fog, each on a path of its own through the deck. */
+const WISP_COUNT = 30
+
+/** A fixed, repeatable number from 0 to 1 for wisp `i`. */
+const wispRoll = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v) }
+
+/**
+ * Where wisp `i` is at fog time `time`. It drifts across the picture at its own depth, height and pace, bobbing as it goes, and fades out
+ * at one side before coming back in at the other. Nothing here depends on the cards.
+ */
+export function cardstormWisp(i: number, time: number) {
+  const depth = 6 + wispRoll(i, 1) * 11 + Math.sin(time * 0.09 + i * 2.1) * 0.8
+  const speed = (0.022 + wispRoll(i, 2) * 0.034) * (i % 3 ? 1 : -1)
+  // -1 to 1 across the picture, wrapping.
+  const across = ((wispRoll(i, 3) + time * speed / 2) % 1 + 1) % 1 * 2 - 1
+  const height = wispRoll(i, 4) * 2 - 1 + Math.sin(time * (0.07 + wispRoll(i, 5) * 0.09) + i) * 0.3
+  return {
+    x: across * depth * 0.68, y: height * depth * 0.28, z: -depth,
+    rx: 1.3 + wispRoll(i, 6) * 1.6, ry: 0.8 + wispRoll(i, 7) * 1,
+    fade: Math.min(1, (1 - Math.abs(across)) * 3.5),
+  }
+}
+
+/** The far banks of fog: centre x, y, z, radius x, y, opacity and palette color. */
 const FOG_BANKS = [
   [-6, -2.8, -15, 5, 2.6, 0.2, 'violet'], [5.5, -3, -16, 5, 2.6, 0.2, 'blue'], [0, -3.6, -13, 4.5, 2, 0.18, 'cyan'],
   [-4.5, 2.6, -18, 5, 3, 0.16, 'cyan'], [4.8, 2.8, -17, 5, 3, 0.16, 'pink'], [0, 0.2, -22, 8, 4.5, 0.13, 'violet'],
   [-8, 0, -20, 5, 4, 0.15, 'mint'], [8, -0.5, -19, 5, 4, 0.15, 'amber'], [1.8, -2.2, -8.5, 2.6, 1.2, 0.09, 'violet'], [-2.6, 1.7, -9, 2.4, 1.3, 0.08, 'blue'],
 ] as const
-const FOG_COUNT = CS_MAX_CARDS + FOG_BANKS.length
+const FOG_COUNT = WISP_COUNT + FOG_BANKS.length
 const NOISE_SIDE = 128
 
 /** How much of a card the fog takes, 0 to 0.8, by its distance behind the front of the deck. Haze 0 turns it off. */
@@ -436,21 +459,22 @@ export class CardstormScene {
       this.cards.setMatrixAt(i, this.matrix)
       this.halos.setMatrixAt(i, this.matrix)
       this.cardGlow.setX(i, look.edge[i]!)
-      // Each card trails a puff of its own color just behind it.
-      const tint = palette[CS_EDGE_KEYS[CARDSTORM_CARDS[i]!.color]!]
-      this.puff(i, look.position[i * 3]! + Math.sin(i * 2.4) * 0.45 * size, look.position[i * 3 + 1]! + 0.15 * size, look.position[i * 3 + 2]! - 0.6 * size,
-        CS_CARD_W * 1.25 * size, CS_CARD_H * size, tint, 0.34 * (0.55 + 0.45 * Math.min(2.5, look.edge[i]!)))
     }
     // The fade is measured from the front of the deck (its nearer cards), so a formation that stands far back is not washed out as a whole.
     let visible = 0
     for (let i = 0; i < CS_MAX_CARDS; i++) if (look.scale[i]! > 0) this.depths[visible++] = -look.position[i * 3 + 2]!
     this.depths.subarray(0, visible).sort()
     card.uFadeStart!.value = Math.max(9, Math.min(20, this.depths[Math.floor(visible * 0.15)]!))
-    const drift = look.travel * 0.012
+    const time = look.fogTime
+    for (let i = 0; i < WISP_COUNT; i++) {
+      const wisp = cardstormWisp(i, time)
+      this.puff(i, wisp.x, wisp.y, wisp.z, wisp.rx, wisp.ry, palette[CS_EDGE_KEYS[i % EDGE_COUNT]!], 0.3 * wisp.fade * (0.8 + look.voidLift))
+    }
     FOG_BANKS.forEach(([x, y, z, rx, ry, opacity, color], i) => {
-      this.puff(CS_MAX_CARDS + i, x + Math.sin(drift * 4 + i * 1.7) * 0.8, y + Math.cos(drift * 3 + i) * 0.25, z, rx, ry, palette[color], opacity * 1.05 * (0.8 + look.voidLift))
+      this.puff(WISP_COUNT + i, x + Math.sin(time * 0.11 + i * 1.7) * 1.6, y + Math.cos(time * 0.08 + i) * 0.55, z, rx, ry, palette[color], opacity * 1.05 * (0.8 + look.voidLift))
     })
-    this.fogMaterial.uniforms.uDrift!.value = drift
+    // The smoke inside each puff keeps churning.
+    this.fogMaterial.uniforms.uDrift!.value = time * 0.022
     this.fog.instanceMatrix.needsUpdate = true; this.halos.instanceMatrix.needsUpdate = true
     this.fogTint.needsUpdate = true; this.fogOpacity.needsUpdate = true
     for (let i = 0; i < CARDSTORM_GLYPHS.length; i++) {

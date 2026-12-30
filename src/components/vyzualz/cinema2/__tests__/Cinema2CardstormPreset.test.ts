@@ -13,7 +13,7 @@ import {
 } from '../modules/cardstorm/CardstormDomain'
 import { CARDSTORM_MUSICAL_AUTHORING } from '../modules/cardstorm/CardstormMusicalAuthoring'
 import { CardstormPerformance } from '../modules/cardstorm/CardstormPerformance'
-import { CardstormScene } from '../modules/cardstorm/CardstormScene'
+import { CardstormScene, cardstormWisp } from '../modules/cardstorm/CardstormScene'
 
 const label = (name: string) => manifest.parameters!.find(p => p.label === name)!
 const pose = (): CardstormPose => ({ x: 0, y: 0, z: 0, q: [0, 0, 0, 1], scale: 1 })
@@ -139,6 +139,25 @@ describe('CARDSTORM performance', () => {
 })
 
 describe('CARDSTORM scene', () => {
+  it('drifts the fog on its own clock, whatever the cards are doing, and holds it on pause', () => {
+    const fog = (performance: CardstormPerformance) => { const scene = new CardstormScene({ THREE } as never, new THREE.Group()); scene.apply(performance, null); const out = Array.from(scene.fog.instanceMatrix.array); scene.dispose(); return out }
+    const drifted = engaged({ pattern: 'void-drift' }), walled = engaged({ pattern: 'dealer-wall', 'flow-speed': 2.5 })
+    expect(walled.travel).not.toBeCloseTo(drifted.travel, 1)
+    expect(walled.fogTime).toBeCloseTo(drifted.fogTime, 5)
+    expect(fog(walled)).toEqual(fog(drifted))
+    const before = fog(drifted)
+    run(drifted, 3)
+    expect(fog(drifted).filter((v, i) => Math.abs(v - before[i]!) > 0.05).length).toBeGreaterThan(30)
+    const held = drifted.fogTime
+    run(drifted, 1, { playing: false, paused: true })
+    expect(drifted.fogTime).toBe(held)
+    for (let i = 0; i < 30; i++) for (let time = 0; time < 200; time += 0.5) {
+      const now = cardstormWisp(i, time), next = cardstormWisp(i, time + 0.5)
+      // A wisp only ever jumps across the picture while it is faded out.
+      if (Math.abs(next.x - now.x) > 2) expect(Math.min(now.fade, next.fade)).toBeLessThan(0.2)
+    }
+  })
+
   it('draws the void, deck, glyphs, fog and halos in five meshes, swaps the suit for the user artwork and back, and releases everything', () => {
     const parent = new THREE.Group()
     const scene = new CardstormScene({ THREE } as never, parent)

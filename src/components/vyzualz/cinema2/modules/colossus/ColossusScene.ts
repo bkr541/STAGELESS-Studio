@@ -1,10 +1,10 @@
 import type * as T from 'three'
 import type { Cinema2ThreeLibrary } from '../three/Cinema2ThreeLibrary'
 import { createColossusStadium } from './ColossusStadium'
-import { COLOSSUS_PALETTE, HERO_RADIUS, HERO_OFFSET, colossusShowPose, type ColossusInput } from './ColossusGeometry'
+import { COLOSSUS_PALETTE, HERO_CENTER_Y, HERO_FLOOR_Y, HERO_OFFSET, HERO_SIZE, colossusShowPose, type ColossusInput } from './ColossusGeometry'
 
 type Read = { n(key:string,fallback:number,min?:number,max?:number):number; text(key:string,fallback:string):string; on(key:string):boolean; color(key:keyof typeof COLOSSUS_PALETTE):readonly number[] }
-interface Hero { root:T.Object3D; matrix:T.Matrix4; center:T.Vector3; fit:number; materials:{material:T.MeshStandardMaterial; metalness:number; roughness:number; emissive:T.Color; emission:number}[] }
+interface Hero { root:T.Object3D; matrix:T.Matrix4; center:T.Vector3; fit:number; /** Height once fitted. */ height:number; materials:{material:T.MeshStandardMaterial; metalness:number; roughness:number; emissive:T.Color; emission:number}[] }
 export type ColossusCameraPosition = readonly [number,number,number]
 export interface ColossusClock { time:number; confettiAge:number; camera?:ColossusCameraPosition }
 /** The hero and the stadium around it. Stadium geometry and materials are owned here; imported geometry/textures remain lease-owned. */
@@ -39,19 +39,20 @@ export class ColossusScene {
   private geometry<G extends T.BufferGeometry>(geo:G):G{this.geometries.add(geo);return geo}
   private material(color:number,metalness:number,roughness:number){const m=new this.library.THREE.MeshStandardMaterial({color:new this.library.THREE.Color().setScalar(color),metalness,roughness});this.materials.add(m);return m}
   private prepareHero(root:T.Object3D):Hero{
-    const {THREE}=this.library;if(root.matrixAutoUpdate)root.updateMatrix();root.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());const radius=size.length()/2
-    const fit=Number.isFinite(radius)&&radius>1e-6?Math.min(HERO_RADIUS/radius,5.7/Math.max(size.x,1e-6),4.8/Math.max(size.y,1e-6)):1
+    const {THREE}=this.library;if(root.matrixAutoUpdate)root.updateMatrix();root.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+    const largest=Math.max(size.x,size.y,size.z),usable=Number.isFinite(largest)&&largest>1e-6
+    const fit=usable?Math.min(HERO_SIZE.width/Math.max(size.x,1e-6),HERO_SIZE.height/Math.max(size.y,1e-6),HERO_SIZE.depth/Math.max(size.z,1e-6)):1
     const materials:Hero['materials']=[];const seen=new Set<T.Material>()
     root.traverse((object:T.Object3D)=>{const mesh=object as T.Mesh;if(!mesh.isMesh)return;mesh.castShadow=true;mesh.receiveShadow=true;for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material]){const m=material as T.MeshStandardMaterial;if(m.isMeshStandardMaterial&&!seen.has(m)){seen.add(m);materials.push({material:m,metalness:m.metalness,roughness:m.roughness,emissive:m.emissive.clone(),emission:m.emissiveIntensity})}}})
-    const matrix=root.matrix.clone();root.matrixAutoUpdate=false;return {root,matrix,center,fit,materials}
+    const matrix=root.matrix.clone();root.matrixAutoUpdate=false;return {root,matrix,center,fit,height:usable?size.y*fit:0,materials}
   }
   attachModel(root:T.Object3D){this.imported=this.prepareHero(root)}
   detachModel(root:T.Object3D){if(this.imported?.root===root)this.imported=null}
   private poseHero(hero:Hero,p:Read,phase:number,safety:number,energy:number,face:{yaw:number;pitch:number;scale:number}){
-    const {THREE}=this.library;const motion=p.n('hero-motion',.2)*safety*(.7+.3*energy),f=hero.fit*p.n('model-scale',1,.5,1.2)*face.scale,rad=Math.PI/180
+    const {THREE}=this.library;const motion=p.n('hero-motion',.2)*safety*(.7+.3*energy),grow=p.n('model-scale',1,.5,1.2)*face.scale,f=hero.fit*grow,rad=Math.PI/180
     // Idle motion is a slight left-right sway (yaw) only: no pitch, roll or vertical bob.
     this.rotation.set(face.pitch+p.n('model-pitch',0,-25,25)*rad,face.yaw+p.n('model-yaw',0,-180,180)*rad+.04*motion*Math.sin(phase*.4),p.n('model-roll',0,-20,20)*rad,'YXZ');this.quaternion.setFromEuler(this.rotation)
-    this.v.set(p.n('model-x',0,-.2,.2)*HERO_OFFSET/.2,p.n('model-y',0,-.2,.2)*HERO_OFFSET/.2,p.n('model-z',0,-.2,.2)*HERO_OFFSET/.2);this.scale.setScalar(f)
+    this.v.set(p.n('model-x',0,-.2,.2)*HERO_OFFSET/.2,Math.max(HERO_CENTER_Y,HERO_FLOOR_Y+hero.height*grow/2)+p.n('model-y',0,-.2,.2)*HERO_OFFSET/.2,p.n('model-z',0,-.2,.2)*HERO_OFFSET/.2);this.scale.setScalar(f)
     this.transform.compose(this.v,this.quaternion,this.scale).multiply(this.translation.makeTranslation(-hero.center.x,-hero.center.y,-hero.center.z)).multiply(hero.matrix);hero.root.matrix.copy(this.transform);hero.root.matrixWorldNeedsUpdate=true
     const mode=p.text('material-mode','original'),accent=p.color('accent')
     for(const item of hero.materials){const m=item.material;m.metalness=mode==='brushed'?Math.max(.8,item.metalness):item.metalness;m.roughness=mode==='brushed'?.32:item.roughness;m.emissive.copy(item.emissive);m.emissiveIntensity=item.emission;if(mode==='edge'){m.emissive.setRGB(accent[0]!,accent[1]!,accent[2]!,THREE.SRGBColorSpace);m.emissiveIntensity=.25*p.n('hero-emission',.2)}}

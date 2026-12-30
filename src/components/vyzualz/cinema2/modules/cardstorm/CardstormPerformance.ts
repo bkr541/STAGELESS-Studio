@@ -48,6 +48,8 @@ export class CardstormPerformance {
   flips = 0
   bursts = 0
   travel = 0
+  /** The fog's own clock, in seconds: it owes nothing to the cards' travel or the tempo, holds on pause and is never rewound. */
+  fogTime = 0
 
   private readonly clock = new Cinema2BeatClock()
   private readonly policy = new Cinema2PatternControlResolver<Cinema2AfterhoursTriggerId>()
@@ -177,6 +179,7 @@ export class CardstormPerformance {
       ? beatDelta * (0.75 + 0.5 * energy * reactivity + 0.9 * this.build) * (1 - 0.3 * vocal * reactivity)
       : paused ? 0 : idleDelta * 0.3
     this.travel += rate * flow
+    this.fogTime += stepSec
 
     this.intensity = number('intensity', 0.9)
     this.neon = number('edge-glow', 1, 0, 2)

@@ -13,7 +13,7 @@ Source files: `presets/Cinema2CardstormPreset.ts`, `modules/Cinema2CardstormNati
 
 ## Geometry and budget
 
-World space, camera at the origin looking down -Z, vertical lens 31.4 degrees with a 16:9 minimum aspect. Five draw calls: the void, instanced card bodies (rim, inset frame and reverse diamond drawn analytically), instanced rank and pip quads, instanced fog puffs and instanced halos. Each card has an exterior glow in its edge color (Neon Edge Glow) and a puff of colored fog behind it; ten larger banks drift through the depth (Haze). The fog is kept muted so dark space stays between the cards. Haze also fades cards that sit behind the front of the deck: less color, less contrast and a weaker halo. Fog and halos add light and are hidden behind nearer cards. Cards never come nearer than 3.6 units.
+World space, camera at the origin looking down -Z, vertical lens 31.4 degrees with a 16:9 minimum aspect. Five draw calls: the void, instanced card bodies (rim, inset frame and reverse diamond drawn analytically), instanced rank and pip quads, instanced fog puffs and instanced halos. Each card has an exterior glow in its edge color (Neon Edge Glow). The fog belongs to no card (Haze): thirty wisps in the neon colors drift across the deck at their own depths and paces, and ten larger banks sway far behind. It runs on its own clock in real seconds, so card patterns, Flow Speed, Motion Amount and tempo do not move it; pause holds it. The fog is kept muted so dark space stays between the cards. Haze also fades cards that sit behind the front of the deck: less color, less contrast and a weaker halo. Fog and halos add light and are hidden behind nearer cards. Cards never come nearer than 3.6 units.
 
 ## Suit artwork
 

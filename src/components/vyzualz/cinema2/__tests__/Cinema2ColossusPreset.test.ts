@@ -13,7 +13,7 @@ import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { validateCinema2PresetAuthoringConventions } from '../presets/Cinema2PresetAuthoring'
 import { withCinema2AutoCoverage } from '../presets/Cinema2AutoCoverage'
 import { CINEMA2_AUTO_COVERAGE_EXEMPT } from '../presets/Cinema2AutoCoverageExemptions'
-import { COLOSSUS_PALETTE, COLOSSUS_PATTERNS, COLOSSUS_VIEWS, HERO_RADIUS, colossusShowPose, type ColossusView } from '../modules/colossus/ColossusGeometry'
+import { COLOSSUS_PALETTE, COLOSSUS_PATTERNS, COLOSSUS_VIEWS, HERO_RADIUS, colossusShowPose, COLOSSUS_FLOOR_Y, type ColossusView } from '../modules/colossus/ColossusGeometry'
 import { colossusCrowdSeats } from '../modules/colossus/ColossusCrowd'
 import { checkColossusProgramSeparation, checkColossusCamera, checkColossusTriggerAuthority, checkColossusAutoPerformance, colossusInput } from './support/ColossusMotionChecks'
 import { ColossusPerformance } from '../modules/colossus/ColossusPerformance'
@@ -47,16 +47,15 @@ describe('COLOSSUS',()=>{
     expect(Object.keys(manifest.cameras![0]!.rigVariants!)).toEqual(Object.keys(COLOSSUS_VIEWS))
     expect(param('camera-view').metadata?.moodPolicy).toBe('cameraView')
   })
-  it('sells out the house with tens of thousands of people, clear of the hero and of the camera among them',()=>{
+  it('sells out the stands with tens of thousands of people, clear of the hero, and leaves the floor empty',()=>{
     const {count,position}=colossusCrowdSeats()
     expect(count).toBeGreaterThan(20000)
-    const crowd=COLOSSUS_VIEWS.crowd.position
-    let nearHero=Infinity,nearCamera=Infinity
+    let nearHero=Infinity,lowest=Infinity
     for(let i=0;i<count;i++){
       const x=position[i*3]!,y=position[i*3+1]!,z=position[i*3+2]!
-      nearHero=Math.min(nearHero,Math.hypot(x,y,z));nearCamera=Math.min(nearCamera,Math.hypot(x-crowd[0],z-crowd[2]))
+      nearHero=Math.min(nearHero,Math.hypot(x,y,z));lowest=Math.min(lowest,y)
     }
-    expect(nearHero).toBeGreaterThan(HERO_RADIUS+1);expect(nearCamera).toBeGreaterThan(1)
+    expect(nearHero).toBeGreaterThan(HERO_RADIUS+1);expect(lowest).toBeGreaterThan(COLOSSUS_FLOOR_Y+1)
   })
   it('keeps the whole stadium outside the space the hero hangs in',()=>{
     const root=new THREE.Group(),scene=new ColossusScene({THREE} as Cinema2ThreeLibrary,root)
@@ -95,6 +94,25 @@ describe('COLOSSUS',()=>{
       scene.detachModel(model);root.remove(model);geometry.dispose();material.dispose()
     }
     scene.apply(read(),colossusInput,0,'low');expect(defaultHero.visible).toBe(true);scene.dispose();scene.dispose()
+  })
+  it('grows a small model to fill the space over the stage, whatever its own size',()=>{
+    const root=new THREE.Group(),scene=new ColossusScene({THREE} as Cinema2ThreeLibrary,root)
+    const {position,target,fovDegrees}=COLOSSUS_VIEWS.pitch,camera=new THREE.PerspectiveCamera(fovDegrees,1547/854,.2,400)
+    camera.position.set(...position);camera.lookAt(...target);camera.updateMatrixWorld(true)
+    // A wide, shallow logo, authored tiny and authored huge.
+    for(const units of [.01,40]){
+      const geometry=new THREE.BoxGeometry(1.64*units,units,.15*units),material=new THREE.MeshStandardMaterial(),model=new THREE.Mesh(geometry,material)
+      root.add(model);scene.attachModel(model)
+      scene.apply(read(),colossusInput,0,'high',{time:0,confettiAge:-1,camera:position});model.updateMatrixWorld(true)
+      // The model's own corners, not a world-aligned box, which overstates a shape tilted toward the camera.
+      geometry.computeBoundingBox();const box=geometry.boundingBox!,seen=new THREE.Box2()
+      for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){const at=new THREE.Vector3(x,y,z).applyMatrix4(model.matrixWorld).project(camera);seen.expandByPoint(new THREE.Vector2(at.x,at.y))}
+      // The owner's marked area: about 36% of the picture's width, between 36% and 80% of the way down.
+      expect(seen.max.x-seen.min.x).toBeGreaterThan(.66);expect(seen.max.x-seen.min.x).toBeLessThan(.75)
+      expect(seen.max.y).toBeLessThan(.3);expect(seen.min.y).toBeGreaterThan(-.62)
+      scene.detachModel(model);root.remove(model);geometry.dispose();material.dispose()
+    }
+    scene.dispose()
   })
   it('fires confetti only when a drop has happened and never at zero',()=>{
     const root=new THREE.Group(),scene=new ColossusScene({THREE} as Cinema2ThreeLibrary,root),confetti=root.getObjectByName('colossus-confetti')!

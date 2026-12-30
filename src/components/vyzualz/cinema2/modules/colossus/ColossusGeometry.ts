@@ -13,7 +13,15 @@ export const COLOSSUS_PALETTE = {
   background: [6/255,9/255,22/255,1], structural: [62/255,70/255,92/255,1],
   primary: [0,216/255,229/255,1], secondary: [1,46/255,142/255,1], accent: [240/255,247/255,1,1],
 } as const
-export const HERO_RADIUS = 2.85
+/**
+ * The space every hero is scaled to fill, whatever its shape: from From the Pitch, a little over a third of the picture wide and under half
+ * of it tall. A model grows until its width, height or depth reaches this.
+ */
+export const HERO_SIZE = { width: 8.2, height: 5.8, depth: 4.8 } as const
+/** Where the hero's middle hangs, and the height its underside is lifted to stay above. */
+export const HERO_CENTER_Y = -.5
+export const HERO_FLOOR_Y = -4.1
+export const HERO_RADIUS = Math.hypot(HERO_SIZE.width,HERO_SIZE.height)/2
 export const HERO_OFFSET = .4
 export const COLOSSUS_FLOOR_Y = -5.25
 

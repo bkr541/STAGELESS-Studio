@@ -1,11 +1,11 @@
 /**
- * The house: every person in the stands and on the floor, placed once and animated entirely on the GPU. Each is a screen-facing silhouette,
+ * The house: every person in the stands, placed once and animated entirely on the GPU; the floor is left empty. Each is a screen-facing silhouette,
  * and a share of them hold a phone light. The wave, card stunt, ripple and jump are all computed from the seat's place in the bowl.
  */
 import type * as T from 'three'
-import { COLOSSUS_AISLES, COLOSSUS_FLOOR_Y, COLOSSUS_PITCH, COLOSSUS_STAGE, COLOSSUS_TIERS, COLOSSUS_VIEWS, colossusBowlPerimeter, colossusBowlPoint } from './ColossusGeometry'
+import { COLOSSUS_AISLES, COLOSSUS_TIERS, colossusBowlPerimeter, colossusBowlPoint } from './ColossusGeometry'
 
-export interface ColossusSeats { count:number; position:Float32Array; /** u around the bowl, colour section, random, 1 on the floor. */ data:Float32Array }
+export interface ColossusSeats { count:number; position:Float32Array; /** u around the bowl, colour section, random. */ data:Float32Array }
 
 const SEAT_SPACING=.23,SECTIONS=36
 
@@ -20,23 +20,13 @@ export function colossusCrowdSeats():ColossusSeats{
       // Stairs are kept clear.
       if(aisle<.24)continue
       const p=colossusBowlPoint(u,offset)
-      seats.push([p.x,tier.height+row*tier.rise,p.z,u,Math.floor(u*SECTIONS)+(tier===COLOSSUS_TIERS[0]?0:1),random(),0])
+      seats.push([p.x,tier.height+row*tier.rise,p.z,u,Math.floor(u*SECTIONS)+(tier===COLOSSUS_TIERS[0]?0:1),random()])
     }
-  }
-  const {halfWidth:a,halfDepth:b}=COLOSSUS_PITCH
-  for(let gx=-a+1.4;gx<a-1.4;gx+=.34)for(let gz=-b+1.2;gz<b-1.2;gz+=.36){
-    const x=gx+(random()-.5)*.16,z=gz+(random()-.5)*.16
-    // Grass is left around the stage, down the walkway to the near side and between the floor blocks.
-    if(Math.hypot(x,z)<COLOSSUS_STAGE.radius+2.4||(Math.abs(x)<2&&z>0)||Math.abs(x-Math.round(x/6.2)*6.2-3.1)<.34||Math.abs(z+4.6)<.32||Math.abs(z-4.6)<.32)continue
-    // Room for the camera that stands among them.
-    const [cx,,cz]=COLOSSUS_VIEWS.crowd.position;if(Math.hypot(x-cx,z-cz)<1.05)continue
-    const u=(Math.atan2(x,z)/(Math.PI*2)+1)%1
-    seats.push([x,COLOSSUS_FLOOR_Y,z,u,Math.floor((x+a)/6.2)+Math.floor((z+b)/4.6)*3,random(),1])
   }
   // Shuffled, so that drawing fewer on a lower tier thins the house evenly.
   for(let i=seats.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[seats[i],seats[j]]=[seats[j]!,seats[i]!]}
-  const position=new Float32Array(seats.length*3),data=new Float32Array(seats.length*4)
-  seats.forEach((s,i)=>{position.set(s.slice(0,3),i*3);data.set(s.slice(3),i*4)})
+  const position=new Float32Array(seats.length*3),data=new Float32Array(seats.length*3)
+  seats.forEach((s,i)=>{position.set(s.slice(0,3),i*3);data.set(s.slice(3),i*3)})
   return {count:seats.length,position,data}
 }
 
@@ -52,10 +42,10 @@ export type ColossusCrowdUniforms=ReturnType<typeof createColossusCrowdUniforms>
 const MOTION=`
 uniform float uPhase,uTime,uLights,uWave,uWaveAt,uStunt,uRipple,uBounce,uFlash,uBright;
 uniform vec3 uPrimary,uSecondary,uAccent,uHaze;
-attribute vec3 aSeat;attribute vec4 aData;
+attribute vec3 aSeat;attribute vec3 aData;
 float crowdWave(){float d=abs(fract(aData.x-uWaveAt+.5)-.5);float e=abs(fract(aData.x-uWaveAt)-.5);return uWave*(exp(-d*d*520.)+exp(-e*e*520.));}
 float crowdRipple(){float r=fract(uPhase*.5)*34.;float d=length(aSeat.xz)-r;return uRipple*exp(-d*d*.55)*(1.-smoothstep(24.,34.,r));}
-float crowdHop(){float beat=fract(uPhase+aData.z*.09);return abs(sin(3.14159*beat))*uBounce*(.55+.45*fract(aData.z*7.3))*(aData.w>.5?1.25:1.);}
+float crowdHop(){float beat=fract(uPhase+aData.z*.09);return abs(sin(3.14159*beat))*uBounce*(.55+.45*fract(aData.z*7.3));}
 vec3 crowdCard(){float k=mod(aData.y+floor(uPhase),3.);return k<.5?uPrimary:(k<1.5?uSecondary:uAccent*.7);}
 float crowdFog(float depth){return 1.-exp(-depth*.0065);}
 `
@@ -64,7 +54,7 @@ export function createColossusCrowd(THREE:typeof T,uniforms:ColossusCrowdUniform
   const quad=new THREE.PlaneGeometry(.32,.64)
   const bodies=new THREE.InstancedBufferGeometry()
   bodies.index=quad.index;bodies.setAttribute('position',quad.getAttribute('position'));bodies.setAttribute('uv',quad.getAttribute('uv'))
-  const seatAttribute=new THREE.InstancedBufferAttribute(seats.position,3),dataAttribute=new THREE.InstancedBufferAttribute(seats.data,4)
+  const seatAttribute=new THREE.InstancedBufferAttribute(seats.position,3),dataAttribute=new THREE.InstancedBufferAttribute(seats.data,3)
   bodies.setAttribute('aSeat',seatAttribute);bodies.setAttribute('aData',dataAttribute);bodies.instanceCount=seats.count
   const bodyMaterial=new THREE.ShaderMaterial({uniforms:uniforms as unknown as Record<string,T.IUniform>,
     vertexShader:`${MOTION}
@@ -104,7 +94,7 @@ export function createColossusCrowd(THREE:typeof T,uniforms:ColossusCrowdUniform
   const phones=new THREE.BufferGeometry()
   // Three needs a `position` attribute to size the draw; the seat is that position.
   phones.setAttribute('position',new THREE.BufferAttribute(seats.position,3))
-  phones.setAttribute('aSeat',new THREE.BufferAttribute(seats.position,3));phones.setAttribute('aData',new THREE.BufferAttribute(seats.data,4))
+  phones.setAttribute('aSeat',new THREE.BufferAttribute(seats.position,3));phones.setAttribute('aData',new THREE.BufferAttribute(seats.data,3))
   const phoneMaterial=new THREE.ShaderMaterial({uniforms:{...(uniforms as unknown as Record<string,T.IUniform>),uDot:{value:dot}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
     vertexShader:`${MOTION}
       uniform float uPointScale;varying vec3 vColour;varying float vFog;
