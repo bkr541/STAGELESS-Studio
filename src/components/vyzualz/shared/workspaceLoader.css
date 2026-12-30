@@ -54,3 +54,14 @@
   color: rgb(142, 244, 255);
   text-shadow: 0 0 14px rgba(74, 199, 219, 0.55), 0 1px 0 rgba(3, 5, 8, 0.9);
 }
+
+/* Inside a panel: the panel's own background, and small enough for the shortest timeline workspace. */
+.wl-root--inline {
+  min-height: 0;
+  background: transparent;
+}
+
+.wl-root--inline .wl-canvas {
+  width: 160px;
+  height: 160px;
+}

@@ -63,6 +63,7 @@ import {
   restoreTrackSectionUndoSnapshot,
   type TrackSectionUndoSnapshot,
 } from '../../../features/trackIntelligence/trackSectionUndo'
+import { WorkspaceLoader } from '../shared/WorkspaceLoader'
 import { DropdownSelect } from '../../shared/Dropdown/Dropdown'
 
 // ── Engine display labels ─────────────────────────────────────────────────────
@@ -2462,7 +2463,7 @@ export function ReactTrackMapStrip({ audioDurationSec = 180, embedded = false, l
   }
 
   return (
-    <div className={`rv-track-map-strip${embedded ? ' rv-track-map-strip--embedded' : ''}`} ref={stripRef}>
+    <div className={`rv-track-map-strip${embedded ? ' rv-track-map-strip--embedded' : ''}${hasTrack && isWorking ? ' rv-track-map-strip--loading' : ''}`} ref={stripRef}>
       {!embedded && (
       <div
         className="rv-strip-header rv-strip-header--toggle"
@@ -2518,10 +2519,7 @@ export function ReactTrackMapStrip({ audioDurationSec = 180, embedded = false, l
             <div className="rv-strip-empty">Track loaded — analysis will begin shortly.</div>
           )}
           {hasTrack && isWorking && (
-            <div className="rv-strip-analyzing">
-              <span className="rv-analyzing-spinner"><AppIcon kind="loading" size={14} className="app-icon--spinning" /></span>
-              <span className="rv-analyzing-label">{STATUS_LABELS[currentAnalysisStatus]}</span>
-            </div>
+            <WorkspaceLoader inline kicker={STATUS_LABELS[currentAnalysisStatus].replace('…', '')} label="Track" />
           )}
           {hasTrack && currentAnalysisStatus === 'failed' && (
             <div className="rv-strip-failed">

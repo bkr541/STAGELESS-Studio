@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import './workspaceLoader.css'
 
 /**
- * Full-workspace loading state shown while a lazy view's code loads. Same
+ * Full-workspace loading state shown while a lazy view's code loads; `inline` fits it inside a panel. Same
  * vocabulary as the login / signup emblem panel: dark field, ice/cyan additive
  * glow, orbital rings, and a synthetic 124 BPM pulse — here a ring-shaped
  * waveform inside orbiting arcs. No audio, no engine runtime.
@@ -84,7 +84,7 @@ function drawFrame(ctx: CanvasRenderingContext2D, t: number, beat: number) {
   ctx.restore()
 }
 
-export function WorkspaceLoader({ label }: { label: string }) {
+export function WorkspaceLoader({ label, kicker = 'Loading', inline = false }: { label: string; kicker?: string; inline?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -123,11 +123,11 @@ export function WorkspaceLoader({ label }: { label: string }) {
   }, [])
 
   return (
-    <div className="wl-root" role="status" aria-live="polite" aria-label={`Loading ${label}`}>
+    <div className={`wl-root${inline ? ' wl-root--inline' : ''}`} role="status" aria-live="polite" aria-label={`${kicker} ${label}`}>
       <div className="wl-stack">
         <canvas ref={canvasRef} className="wl-canvas" aria-hidden="true" />
         <div className="wl-caption" aria-hidden="true">
-          <span className="wl-caption-kicker">Loading</span>
+          <span className="wl-caption-kicker">{kicker}</span>
           <span className="wl-caption-name">{label}</span>
         </div>
       </div>

@@ -2257,32 +2257,6 @@
   color: rgba(232, 244, 248, 0.85);
 }
 
-/* ── Analyzing state ─────────────────────────────────────────────────────────── */
-.rv-strip-analyzing {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  color: #4ac7db;
-}
-
-.rv-analyzing-spinner {
-  font-size: 14px;
-  animation: rv-spin 1.2s linear infinite;
-  display: inline-block;
-  line-height: 1;
-}
-
-@keyframes rv-spin {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
-}
-
-.rv-analyzing-label {
-  font-size: 11px;
-  color: rgba(74, 199, 219, 0.8);
-}
-
 /* ── Failed / warning state ──────────────────────────────────────────────────── */
 .rv-strip-failed {
   display: flex;
@@ -5682,6 +5656,11 @@ div.rv-preset-group-hdr > .rv-preset-group-hdr-label {
 
 .rv-lower-workspace-surface--track-map .rv-track-map-strip--embedded {
   min-height: 0;
+}
+
+/* While a track is analysed the strip takes the whole surface, so the loader sits in its middle. */
+.rv-lower-workspace-surface--track-map .rv-track-map-strip--embedded.rv-track-map-strip--loading {
+  height: 100%;
 }
 
 /* Fitted centre column (useStagePanelFit): the Visualizer panel is 16:9 and the timeline workspace fills what is left.
