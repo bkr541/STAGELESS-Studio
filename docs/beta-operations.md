@@ -56,7 +56,7 @@ Where each statement comes from: avatars are a public bucket (`0007_avatars_buck
 
 ## Offline sign-in (AUTH-03)
 
-Offline, the app opens only as the account the server last confirmed on this computer, and only for 14 days after that confirmation (`src/lib/offlineSessionFallback.ts`). Only a sign-in, token refresh or account update that the server issued renews it; a session read back from the saved copy at startup does not, because it may never have contacted the server. Signing out clears it. A tester who opens the app with a still-valid saved session is confirmed at the next token refresh, which happens while the app stays open online.
+Offline, the app opens only as the account the server last confirmed on this computer, and only for 14 days after that confirmation (`src/lib/offlineSessionFallback.ts`). Only a sign-in, token refresh or account update that the server issued renews it; a session read back from the saved copy at startup does not, because it may never have contacted the server. Signing out clears it. A tester who opens the app with a still-valid saved session is confirmed at the next token refresh, which happens while the app stays open online. At startup the app opens that account from this computer at once when the system reports no network, or after 4 seconds when Supabase has not answered (a network with no internet), instead of holding a blank screen while the token refresh retries.
 
 A password reset (verifying the emailed code) leads only to **Set New Password** until the new password is saved or the user chooses **Cancel and sign out**; returning to the window, a token refresh, a reload or a restart all come back to that screen (`src/lib/authGateDecision.ts`, `src/lib/passwordRecoveryState.ts`).
 

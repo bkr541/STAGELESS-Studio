@@ -43,4 +43,9 @@ describe('password recovery holds until the new password is saved (audit AUTH-01
     // getSession() can return the cached session without contacting the server, so a startup session is not a confirmation.
     expect(decideStartupSession('user-a')).toEqual({ kind: 'activate', userId: 'user-a', confirmed: false })
   })
+
+  it('leaves a startup without a session to the startup check, since a refresh with no network reports the same', () => {
+    expect(decideAuthEvent('INITIAL_SESSION', null)).toEqual({ kind: 'ignore' })
+    expect(decideAuthEvent('SIGNED_OUT', null)).toEqual({ kind: 'deactivate' })
+  })
 })

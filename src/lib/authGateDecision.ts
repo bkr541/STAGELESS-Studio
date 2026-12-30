@@ -12,6 +12,7 @@ export type AuthGateDecision =
   | { kind: 'password-recovery' }
   | { kind: 'activate'; userId: string; confirmed: boolean }
   | { kind: 'deactivate' }
+  | { kind: 'ignore' }
 
 const CONFIRMING_EVENTS = new Set(['SIGNED_IN', 'TOKEN_REFRESHED', 'USER_UPDATED'])
 
@@ -22,6 +23,8 @@ export function decideAuthEvent(event: string, userId: string | null): AuthGateD
   }
   if (isPasswordRecoveryPending(userId)) return { kind: 'password-recovery' }
   if (userId) return { kind: 'activate', userId, confirmed: CONFIRMING_EVENTS.has(event) }
+  // INITIAL_SESSION also carries no user when an expired session could not be refreshed for lack of network. The startup check decides that case.
+  if (event === 'INITIAL_SESSION') return { kind: 'ignore' }
   if (event === 'SIGNED_OUT') clearPasswordRecoveryPending()
   return { kind: 'deactivate' }
 }

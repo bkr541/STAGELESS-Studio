@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, useEffect, useRef } from 'react'
 import { supabase, supabaseConfigured } from './lib/supabase'
-import { clearVerifiedSession, isNetworkAuthError, offlineSessionUserId, recordVerifiedSession } from './lib/offlineSessionFallback'
+import { STARTUP_SESSION_WAIT_MS, clearVerifiedSession, isNetworkAuthError, offlineSessionUserId, recordVerifiedSession } from './lib/offlineSessionFallback'
 import { clearLogRingBuffer } from './lib/logger'
 import { clearPasswordRecoveryPending } from './lib/passwordRecoveryState'
 import { decideAuthEvent, decideStartupSession } from './lib/authGateDecision'
@@ -163,24 +163,29 @@ export default function App() {
       activateUser(userId)
     }
 
+    // Offline start: open the account confirmed on this computer (offlineSessionFallback.ts) without waiting for Supabase to give up.
+    function openFromThisComputer() {
+      const offline = decideStartupSession(offlineSessionUserId())
+      if (offline?.kind === 'password-recovery') holdPasswordRecovery()
+      else if (offline?.kind === 'activate') activateUser(offline.userId)
+    }
+    let disposed = false
+    if (navigator.onLine === false) openFromThisComputer()
+    const sessionWait = window.setTimeout(openFromThisComputer, STARTUP_SESSION_WAIT_MS)
+
     supabase.auth.getSession().then(({ data, error }) => {
-      const userId = data.session?.user.id ?? null
-      useMediaStore.getState().clear()
-      const startup = decideStartupSession(userId)
-      if (startup?.kind === 'password-recovery') { holdPasswordRecovery(); return }
+      window.clearTimeout(sessionWait)
+      if (disposed) return
+      // A refresh that failed purely because the network is down still leaves the cached refresh token in storage, so fall back to it
+      // instead of forcing a sign-out the user can't recover from while offline. Only an account confirmed online within the grace period.
+      const userId = data.session?.user.id ?? (isNetworkAuthError(error) ? offlineSessionUserId() : null)
+      // Keep what is loaded if the same account was already opened from this computer.
+      if (!userId || activeUserId !== userId) useMediaStore.getState().clear()
       // getSession() may return the cached session without asking the server, so it is not a confirmation: only SIGNED_IN, TOKEN_REFRESHED and USER_UPDATED below record one.
-      if (startup?.kind === 'activate') { activateUser(startup.userId); return }
-      // A refresh that failed purely because the network is down still
-      // leaves the cached refresh token in storage — fall back to it instead
-      // of forcing a sign-out the user can't recover from while offline.
-      if (isNetworkAuthError(error)) {
-        // Only an account confirmed online on this computer within the grace period (offlineSessionFallback.ts).
-        const cachedUserId = offlineSessionUserId()
-        const offline = decideStartupSession(cachedUserId)
-        if (offline?.kind === 'password-recovery') { holdPasswordRecovery(); return }
-        if (offline?.kind === 'activate') { activateUser(offline.userId); return }
-      }
-      deactivateUser()
+      const startup = decideStartupSession(userId)
+      if (startup?.kind === 'password-recovery') holdPasswordRecovery()
+      else if (startup?.kind === 'activate') activateUser(startup.userId)
+      else deactivateUser()
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -188,6 +193,7 @@ export default function App() {
       // Recovery holds, sign-in confirmation and sign-out rules live in authGateDecision.ts.
       const decision = decideAuthEvent(event, userId)
       if (decision.kind === 'password-recovery') { holdPasswordRecovery(); return }
+      if (decision.kind === 'ignore') return
 
       if (activeUserId !== userId) {
         useMediaStore.getState().clear()
@@ -203,6 +209,8 @@ export default function App() {
     })
 
     return () => {
+      disposed = true
+      window.clearTimeout(sessionWait)
       completeRecoveryRef.current = null
       subscription.unsubscribe()
     }

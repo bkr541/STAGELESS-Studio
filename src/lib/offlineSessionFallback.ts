@@ -36,6 +36,13 @@ export function isNetworkAuthError(error: unknown): boolean {
 export const OFFLINE_GRACE_PERIOD_MS = 14 * 24 * 60 * 60 * 1000
 const LAST_VERIFIED_KEY = 'drmvyz:auth:last-verified:v1'
 
+/**
+ * How long startup waits for Supabase before opening a recently confirmed account from this computer (at once when the system reports no
+ * network). Without internet, supabase-js retries an expired session's refresh for about 25 s per queued caller before getSession() answers,
+ * which left a blank screen for about a minute.
+ */
+export const STARTUP_SESSION_WAIT_MS = 4000
+
 /** Records that the server has just confirmed `userId`'s session (called on every confirmed session and token refresh). */
 export function recordVerifiedSession(userId: string, now = Date.now()): void {
   try { localStorage.setItem(LAST_VERIFIED_KEY, JSON.stringify({ userId, at: now })) } catch { /* Offline use is then simply unavailable. */ }
