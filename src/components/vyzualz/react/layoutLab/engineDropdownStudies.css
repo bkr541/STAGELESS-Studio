@@ -189,3 +189,52 @@
 [data-engine-study-source-row] .rv-engine-dropdown-copy { gap: 5px; max-width: 100%; text-shadow: 0 1px 5px rgba(0, 0, 0, .75); }
 [data-engine-study-source-row] .ll-eng-card:hover { border-color: rgba(74, 199, 219, .75); }
 [data-engine-study-source-row] .ll-eng-card[aria-selected='true'] { border-color: #4ac7db; box-shadow: inset 0 0 0 1px #4ac7db66; }
+
+/* Scene name studies: the live dropdown card (reactView.css is not loaded in this window, so its material rules are repeated here), each engine
+   in its standard colour, the engine name a step larger, and different treatments of the scene name. */
+[data-engine-study-scene-name] .ll-eng-card {
+  --color-text-muted: #f0f3f4; --color-text-strong: #f0f3f4;
+  display: flex; flex-direction: column; justify-content: center; width: 330px; height: 84px; min-height: 84px; padding: 12px 12px 4px;
+  background: #0b1012; border-color: color-mix(in srgb, var(--rv-engine-art-accent) 45%, transparent); box-shadow: none;
+}
+[data-engine-study-scene-name] [data-engine='xyScope'] { --rv-engine-art-accent: #58AEBB; }
+[data-engine-study-scene-name] [data-engine='cinema2'] { --rv-engine-art-accent: #658CC2; }
+[data-engine-study-scene-name] [data-engine='canvas'] { --rv-engine-art-accent: #D9B350; }
+[data-engine-study-scene-name] [data-engine='canvasV2'] { --rv-engine-art-accent: #C57BB8; }
+[data-engine-study-scene-name] [data-engine='pixGrid'] { --rv-engine-art-accent: #53B49A; }
+[data-engine-study-scene-name] [data-engine='headliner'] { --rv-engine-art-accent: #AEB9C3; }
+[data-engine-study-scene-name] .ll-eng-card:is(:hover, [aria-selected='true']) { border-color: var(--rv-engine-art-accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rv-engine-art-accent) 40%, transparent); }
+[data-engine-study-scene-name] .ll-eng-card:focus-visible { outline: 2px solid var(--rv-engine-art-accent); outline-offset: 2px; }
+[data-engine-study-scene-name] .rv-engine-dropdown-artwork { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+[data-engine-study-scene-name] .rv-engine-dropdown-artwork img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: right center; }
+[data-engine-study-scene-name] .rv-engine-dropdown-artwork::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(9, 14, 17, .22), transparent 70%); }
+[data-engine-study-scene-name] .rv-engine-dropdown-copy { width: 100%; gap: 3px; text-shadow: 0 1px 5px rgba(0, 0, 0, .75); }
+[data-engine-study-scene-name] .rv-engine-dropdown-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+[data-engine-study-scene-name] .rv-engine-dropdown-preset { display: block; position: relative; min-width: 0; padding-top: 4px; text-align: right; color: var(--rv-engine-art-accent); }
+[data-engine-study-scene-name] .rv-engine-dropdown-preset-value { position: relative; z-index: 1; display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+[data-engine-study-scene-name] .rv-engine-dropdown-preset-echoes { position: absolute; z-index: 0; inset: auto 0 0; height: 64px; pointer-events: none; -webkit-mask-image: linear-gradient(to top, #000, transparent 95%); mask-image: linear-gradient(to top, #000, transparent 95%); }
+[data-engine-study-scene-name] .rv-engine-dropdown-preset-echo { position: absolute; inset: auto 0 0; display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; transform: translate(-8px, -10px); opacity: .26; filter: blur(.15px); }
+[data-engine-study-scene-name] .rv-engine-dropdown-preset-echo:nth-child(2) { transform: translate(-16px, -20px); opacity: .16; filter: blur(.4px); }
+[data-engine-study-scene-name] .rv-engine-dropdown-preset-echo:nth-child(3) { transform: translate(-24px, -30px); opacity: .08; filter: blur(.7px); }
+
+/* The larger engine name (the live card is clamp(20px, 8cqi, 30px)); the first row keeps the live size. */
+:root body [data-engine-study-scene-name]:not(.ll-eng-row--scene-current) .rv-engine-card .rv-engine-dropdown-label { font-size: clamp(23px, 9.2cqi, 34px); line-height: 1.05; }
+
+/* Bright ink */
+:root body .ll-eng-row--scene-bright .rv-engine-card :is(.rv-engine-dropdown-preset, .rv-engine-dropdown-preset-echo) { font-size: 19px; font-weight: 700; letter-spacing: .09em; }
+.ll-eng-row--scene-bright .rv-engine-dropdown-preset-value { color: color-mix(in srgb, var(--rv-engine-art-accent) 55%, #fff); text-shadow: 0 0 2px #000, 0 1px 3px #000, 0 0 10px rgba(0, 0, 0, .85); }
+
+/* Accent underline: the rule is only as wide as the name. */
+:root body .ll-eng-row--scene-underline .rv-engine-card :is(.rv-engine-dropdown-preset, .rv-engine-dropdown-preset-echo) { font-size: 18px; font-weight: 600; letter-spacing: .09em; }
+.ll-eng-row--scene-underline .rv-engine-dropdown-preset-value { width: max-content; max-width: 100%; margin-left: auto; box-sizing: border-box; padding-bottom: 2px; border-bottom: 2px solid var(--rv-engine-art-accent); color: #fff; text-shadow: 0 0 2px #000, 0 1px 4px #000; box-shadow: 0 5px 8px -5px var(--rv-engine-art-accent); }
+
+/* Engine colour tag */
+:root body .ll-eng-row--scene-tag .rv-engine-card .rv-engine-dropdown-preset { font-size: 14px; font-weight: 800; letter-spacing: .1em; }
+.ll-eng-row--scene-tag .rv-engine-dropdown-preset-echoes { display: none; }
+.ll-eng-row--scene-tag .rv-engine-dropdown-preset-value { width: max-content; max-width: 100%; margin-left: auto; box-sizing: border-box; padding: 2px 8px; border-radius: 3px; background: var(--rv-engine-art-accent); color: #081014; text-shadow: none; box-shadow: 0 2px 8px rgba(0, 0, 0, .55); }
+
+/* Under the engine name, on the side the artwork leaves dark. */
+:root body .ll-eng-row--scene-left .rv-engine-card .rv-engine-dropdown-preset { font-size: 17px; font-weight: 700; letter-spacing: .09em; text-align: left; }
+.ll-eng-row--scene-left .rv-engine-dropdown-preset-echoes { display: none; }
+.ll-eng-row--scene-left .rv-engine-dropdown-preset-value { padding-left: 9px; color: #fff; text-shadow: 0 0 2px #000, 0 1px 4px #000; }
+.ll-eng-row--scene-left .rv-engine-dropdown-preset-value::before { content: ''; position: absolute; left: 0; top: .18em; bottom: .18em; width: 3px; border-radius: 2px; background: var(--rv-engine-art-accent); box-shadow: 0 0 7px var(--rv-engine-art-accent); }

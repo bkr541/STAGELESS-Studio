@@ -16,10 +16,16 @@ describe('Layout Lab engine dropdown studies', () => {
   it('shows the existing studies and the five selected HTML rows with every engine choice', async () => {
     await act(async () => root.render(<EngineDropdownStudies />))
     const rows = [...host.querySelectorAll<HTMLElement>('[data-engine-study]')]
-    expect(rows.map(row => row.dataset.engineStudy)).toEqual(['rail', 'tile', 'wash', 'grid', 'inset', 'cinema-still', 'film-gate', 'sleeve', 'lightbox',
+    expect(rows.map(row => row.dataset.engineStudy)).toEqual(['scene-current', 'scene-bright', 'scene-underline', 'scene-tag', 'scene-left', 'rail', 'tile', 'wash', 'grid', 'inset', 'cinema-still', 'film-gate', 'sleeve', 'lightbox',
       'luminous-performance-fields', 'engine-architecture-diagrams', 'minimal-dark-material-surfaces', 'branded-abstract-worlds', 'prismatic-optics', 'cinema-concepts', 'canvas-concepts', 'cinema-hybrids', 'cinema-portals', 'cinema-domes'])
     expect(rows.filter(row => row.dataset.engineStudySourceRow).map(row => row.dataset.engineStudySourceRow)).toEqual(['1', '2', '3', '5', '6'])
     for (const row of rows) {
+      if (row.dataset.engineStudySceneName !== undefined) {
+        const names = [...row.querySelectorAll('.rv-engine-dropdown-preset-value')].map(name => name.textContent)
+        expect(row.querySelectorAll('button[role="option"]')).toHaveLength(REACT_ENGINE_IDS.length)
+        expect(names.every(name => name?.trim())).toBe(true)
+        continue
+      }
       if (['cinema-concepts', 'canvas-concepts', 'cinema-hybrids', 'cinema-portals', 'cinema-domes'].includes(row.dataset.engineStudy!)) continue
       const cards = [...row.querySelectorAll<HTMLButtonElement>('button[role="option"]')]
       expect(cards.map(card => card.dataset.engine)).toEqual([...REACT_ENGINE_IDS])

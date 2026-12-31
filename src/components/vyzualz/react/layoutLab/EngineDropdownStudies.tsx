@@ -9,6 +9,7 @@ import { CanvasEngineConcepts } from './CanvasEngineConcepts'
 import { CinemaSculptureHybrids } from './CinemaSculptureHybrids'
 import { CinemaPortalConcepts } from './CinemaPortalConcepts'
 import { CinemaDomeConcepts } from './CinemaDomeConcepts'
+import { EngineSceneNameStudies } from './EngineSceneNameStudies'
 
 /**
  * Blueprint and image treatments use the production card dimensions and shared engine typography.
@@ -66,6 +67,7 @@ export function EngineDropdownStudies() {
         </filter>
       </defs>
     </svg>
+    <EngineSceneNameStudies />
     {ROWS.map(row => <section key={row.id} className={`ll-eng-row ll-eng-row--${row.id}`} data-engine-study={row.id}
       data-engine-study-source-row={'sourceRow' in row ? row.sourceRow : undefined}
       data-engine-study-artwork={'artwork' in row || undefined} aria-labelledby={`ll-eng-study-${row.id}`}>
