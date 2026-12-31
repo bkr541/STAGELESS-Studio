@@ -57,7 +57,7 @@ describe('Everywhere', () => {
       expect(controls.find(control => control.definition.id === 'everywhere-trigger')).toBeUndefined()
       for (const control of controls) {
         const editable = control.definition.designParentGroup === 'palette'
-          || ['everywhere-auto-performance','everywhere-bpm-sync'].includes(control.definition.id)
+          || ['everywhere-auto-performance','everywhere-bpm-sync','everywhere-kick-zoom'].includes(control.definition.id)
         expect(control.enabled, control.definition.label).toBe(!setting || editable)
       }
       expect(state.setPersistentValue(parameter('pattern-change').id,true).ok).toBe(true)

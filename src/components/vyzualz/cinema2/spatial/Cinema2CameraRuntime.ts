@@ -1,5 +1,7 @@
 import { resolveMusicalPerformance } from '../choreography/musical/integration'
 import { Cinema2CameraViewResolver } from '../conductor/Cinema2CameraView'
+import { cinema2CameraImpactScale } from '../parameters/Cinema2CameraImpact'
+import { isCinema2AutoPerformanceToggle } from '../parameters/Cinema2AutoPerformanceDefault'
 import { readCinema2AutoCameraViews, readCinema2MoodPolicy } from '../conductor/Cinema2MoodPolicy'
 import { getCinema2ArrangementBindings } from '../choreography/musical/Cinema2ArrangementChoreography'
 import type { MusicalChoreographyAuthoring } from '../choreography/musical/types'
@@ -151,6 +153,7 @@ export class Cinema2CameraRuntime {
   private readonly musicalPresetId: string
   private readonly nativeMusicalCamera: boolean
   private readonly authoredCamera: Readonly<Cinema2CameraManifest> | null
+  private readonly autoPerformanceId: Cinema2ParameterId | null
   private readonly targets: CameraTargetSet
   private previousPose: CameraPose | null = null
   /** Pre-drift position last frame: bank follows the rig's own heading, not the handheld wander. */
@@ -201,6 +204,7 @@ export class Cinema2CameraRuntime {
     this.nativeMusicalCamera = plan.manifest.musicalChoreography != null
     this.musicalPresetId = plan.presetId
     this.authoredCamera = selectAuthoredCamera(plan)
+    this.autoPerformanceId = plan.parameters.definitions.find(isCinema2AutoPerformanceToggle)?.id ?? null
     const rigModeId = this.authoredCamera?.controls?.rigMode?.$ref
     const rigDefinition = rigModeId ? plan.parameters.definitions.find(definition => definition.id === rigModeId) : undefined
     const autoDefinition = plan.parameters.definitions.find(definition => readCinema2MoodPolicy(definition.metadata) === 'autoPerformance')
@@ -220,6 +224,11 @@ export class Cinema2CameraRuntime {
     if (saved == null || !id) return saved
     const resolved = this.resolver.resolve(id)
     return resolved.ok && typeof resolved.value === 'number' && Number.isFinite(resolved.value) ? resolved.value : saved
+  }
+
+  /** Auto Performance sets how hard Camera Impact hits; with it off the authored punch is used. */
+  private cameraImpactScale(frame: Readonly<Cinema2ModuleFrameReadContext>): number {
+    return cinema2CameraImpactScale(this.autoPerformanceId != null && this.parameters.getValue(this.autoPerformanceId) === true, frame.mood)
   }
 
   update(frame: Readonly<Cinema2ModuleFrameReadContext>): Readonly<Cinema2CameraFrame> {
@@ -346,7 +355,7 @@ export class Cinema2CameraRuntime {
     if (motion?.drift) pose = applyDrift(pose, motion.drift, motionTimeSec, motionAmount)
     // A bound Zoom on Kick toggle is independent of the sway amount, not the hard motion permission.
     const kickZoom = camera.controls?.kickZoom
-      ? (readToggleControl(camera.controls, 'kickZoom', this.parameters) ? motionPermission : 0)
+      ? (readToggleControl(camera.controls, 'kickZoom', this.parameters) ? motionPermission * this.cameraImpactScale(frame) : 0)
       : motionAmount
     if (motion?.tempo && tempoState && !motion.povTraversal) pose = applyTempoSway(pose, motion.tempo, tempoState.beats, this.punchEnvelope, motionAmount, kickZoom)
     if (motion?.povTraversal && !hardMotionOff && camera.rig && (camera.rig.kind === 'path' || camera.rig.kind === 'fly')) {

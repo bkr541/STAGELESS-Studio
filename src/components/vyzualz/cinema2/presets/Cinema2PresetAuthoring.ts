@@ -1,3 +1,4 @@
+import { CINEMA2_FOLLOWS_PARAMETER_METADATA_KEY } from '../parameters/Cinema2FollowerParameters'
 import { validateCinema2RuntimeParameterConsumers } from './Cinema2RuntimeParameterConsumers'
 import { CINEMA2_DESIGN_PARENT_GROUP_IDS } from '../contracts/Cinema2NativePresetManifest'
 import type {
@@ -100,6 +101,11 @@ export function validateCinema2PresetAuthoringConventions(
   const runtime = validateCinema2RuntimeParameterConsumers(manifest)
   diagnostics.push(...runtime.diagnostics)
   const consumers = new Set([...collectParameterConsumers(manifest), ...runtime.consumers])
+  // A parameter that leads a follower is read through it.
+  for (const parameter of manifest.parameters ?? []) {
+    const leaderId = parameter.metadata?.[CINEMA2_FOLLOWS_PARAMETER_METADATA_KEY]
+    if (typeof leaderId === 'string') consumers.add(leaderId as Cinema2ParameterId)
+  }
   for (const [index, parameter] of (manifest.parameters ?? []).entries()) {
     if (!isUserFacingParameter(parameter.exposure)) continue
 

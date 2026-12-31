@@ -9,6 +9,7 @@ import {
 import { readCinema2MoodPolicy } from '../conductor/Cinema2MoodPolicy'
 import type { Cinema2CompiledPresetPlan } from '../presets/Cinema2PresetCompiler'
 import type { Cinema2CompiledParameterDefinition } from './Cinema2ParameterSchema'
+import { isCinema2CameraImpactToggle } from './Cinema2CameraImpact'
 import type { Cinema2ParameterStateSnapshot } from './Cinema2ParameterState'
 
 export type Cinema2InspectorSurface = 'design' | 'react'
@@ -53,7 +54,7 @@ const LOCKED_PARENT_GROUPS: ReadonlySet<Cinema2DesignParentGroup> = new Set<Cine
 export interface Cinema2AutoPerformanceLock {
   readonly active: boolean
   readonly autoParameterId: string | null
-  /** Controls that stay editable while locked (the toggle and BPM Sync). */
+  /** Controls that stay editable while locked (the toggle, BPM Sync and Camera Impact). */
   readonly exempt: ReadonlySet<string>
 }
 const NO_LOCK: Cinema2AutoPerformanceLock = Object.freeze({ active: false, autoParameterId: null, exempt: new Set<string>() })
@@ -68,6 +69,8 @@ export function resolveCinema2AutoPerformanceLock(
   if (tempo) exempt.add(tempo)
   for (const definition of plan.parameters.definitions) {
     if (definition.designParentGroup === 'master-controls' && definition.type === 'boolean' && definition.label === 'BPM Sync') exempt.add(definition.id)
+    // Auto Performance sets only how hard Camera Impact hits; whether the camera punches at all stays the user's choice.
+    if (isCinema2CameraImpactToggle(definition)) exempt.add(definition.id)
   }
   return { active: values[toggle.id] === true, autoParameterId: toggle.id, exempt }
 }

@@ -43,7 +43,7 @@ describe('CENTRIFUGE',()=>{
    const groups=createCinema2DesignParentGroupModel(result.plan,state.getSnapshot());expect(groups.map(g=>g.id)).toEqual(['master-controls','design','effects','palette'])
    const controls=groups.flatMap(g=>[...g.controls,...g.groups.flatMap(x=>x.controls)])
    expect(controls.some(c=>c.definition.id===parameter('trigger').id)).toBe(false)
-   for(const c of controls){const editable=c.definition.designParentGroup==='palette'||['centrifuge-auto-performance','centrifuge-bpm-sync'].includes(c.definition.id);expect(c.enabled,c.definition.label).toBe(!auto||editable)}
+   for(const c of controls){const editable=c.definition.designParentGroup==='palette'||['centrifuge-auto-performance','centrifuge-bpm-sync','centrifuge-zoom-on-kick'].includes(c.definition.id);expect(c.enabled,c.definition.label).toBe(!auto||editable)}
    expect(state.setPersistentValue(parameter('pattern-change').id,true).ok).toBe(true)
    expect(state.setPersistentValue(parameter('pattern').id,'torque').ok).toBe(true);expect(state.getValue(parameter('pattern-change').id)).toBe(true)
    const restored=new Cinema2ParameterState(result.plan.parameters);expect(restored.restore(state.serialize()).ok).toBe(true);expect(restored.getValue(parameter('pattern').id)).toBe('torque')

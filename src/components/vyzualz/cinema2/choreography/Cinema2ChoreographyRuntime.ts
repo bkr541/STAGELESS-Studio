@@ -28,6 +28,8 @@ import {
 import type { Cinema2CompiledPresetPlan } from '../presets/Cinema2PresetCompiler'
 import { Cinema2RandomService } from '../runtime/Cinema2RandomService'
 import { CINEMA2_MOOD_PATHS } from '../conductor/Cinema2MoodConductor'
+import { cinema2CameraImpactScale, resolveCinema2CameraImpactIds } from '../parameters/Cinema2CameraImpact'
+import { isCinema2AutoPerformanceToggle } from '../parameters/Cinema2AutoPerformanceDefault'
 
 export interface Cinema2ChoreographyDiagnostic {
   code: string
@@ -171,6 +173,10 @@ export class Cinema2ChoreographyRuntime {
   private probabilityDecisionCount = 0
   private probabilityRejectedCount = 0
   private resetCount = 0
+  private readonly autoPerformanceId: Cinema2ParameterId | null
+  private readonly impactStrengthIds: ReadonlySet<string>
+  private readonly impactToggleIds: ReadonlySet<string>
+  private impactScale = 1
 
   constructor(
     private readonly plan: Readonly<Cinema2CompiledPresetPlan>,
@@ -182,6 +188,10 @@ export class Cinema2ChoreographyRuntime {
       stateKey: parameterState.serialize(),
     }),
   ) {
+    this.autoPerformanceId = plan.parameters.definitions.find(isCinema2AutoPerformanceToggle)?.id ?? null
+    const impact = resolveCinema2CameraImpactIds(plan.parameters)
+    this.impactStrengthIds = impact.strengths
+    this.impactToggleIds = impact.toggles
     this.arrangement = new Cinema2ArrangementChoreography(plan, parameterState)
     this.modelAudio = Cinema2ModelAudioChoreography.create(plan, parameterState)
     for (const target of plan.targets.choreographyTargets) this.choreographyTargets.set(target.actionId, target)
@@ -198,6 +208,7 @@ export class Cinema2ChoreographyRuntime {
       this.resetTransientState('audio-discontinuity')
     }
 
+    this.impactScale = cinema2CameraImpactScale(this.autoPerformanceId != null && this.parameterState.getValue(this.autoPerformanceId) === true, frame.mood)
     this.updateTempo(frame)
     const submissions: Cinema2TargetContributionSubmission[] = []
     const rules = [...(this.plan.manifest.choreography?.rules ?? [])]
@@ -319,7 +330,18 @@ export class Cinema2ChoreographyRuntime {
   private routeStrength(rule: Readonly<Cinema2ChoreographyRuleManifest>): number {
     if (!rule.strengthParameter) return 1
     const value = this.parameterState.getValue(rule.strengthParameter.$ref)
-    return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0
+    if (typeof value !== 'number' || !Number.isFinite(value)) return 0
+    const strength = Math.max(0, value)
+    if (!this.isCameraImpactRule(rule)) return strength
+    // Auto Performance scales the hit, inside the strength's own range.
+    const max = this.parameterState.getDefinition(rule.strengthParameter.$ref)?.max ?? Number.MAX_VALUE
+    return Math.min(Math.max(max, strength), strength * this.impactScale)
+  }
+
+  /** A rule Camera Impact owns: its strength follows the toggle, or it only runs while the toggle is on. */
+  private isCameraImpactRule(rule: Readonly<Cinema2ChoreographyRuleManifest>): boolean {
+    return this.impactStrengthIds.has(String(rule.strengthParameter?.$ref))
+      || (rule.enabledWhen ?? []).some(condition => condition.kind !== 'capability-available' && this.impactToggleIds.has(String(condition.parameterId)))
   }
 
   private sampleSource(rule: Readonly<Cinema2ChoreographyRuleManifest>, frame: Readonly<Cinema2ModuleFrameReadContext>): SourceSample {
