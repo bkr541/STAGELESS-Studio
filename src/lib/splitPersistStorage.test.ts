@@ -125,4 +125,24 @@ describe('splitPersistStorage helpers', () => {
     expect(fakeDb.transaction).toHaveBeenCalledTimes(2)
   })
 
+
+  it('does not save again when a project field is rebuilt with the same contents', async () => {
+    const phases: string[] = []
+    const storage = createSplitPersistStorage<TestState>({
+      projectKeys: ['project', 'clips'],
+      onStatusChange: event => phases.push(event.phase),
+    })
+    const snapshot = (payload: string) => ({
+      version: 1,
+      state: { preference: 'presets', project: { payload }, clips: [{ id: 'clip-1' }] },
+    })
+
+    await storage.setItem('rebuilt-project', snapshot('one'))
+    phases.length = 0
+    await storage.setItem('rebuilt-project', snapshot('one'))
+    expect(phases).toEqual([])
+
+    await storage.setItem('rebuilt-project', snapshot('two'))
+    expect(phases).toEqual(['dirty', 'saving', 'saved'])
+  })
 })

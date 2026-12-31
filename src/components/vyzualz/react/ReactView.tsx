@@ -60,6 +60,8 @@ import { RailTabs } from '../layout/RailTabs'
 import { TopEdgeResizeHandle } from '../../shared/TopEdgeResizeHandle/TopEdgeResizeHandle'
 import type { RailTabOption } from '../layout/RailTabs'
 import { ApplicationHeaderControls } from '../layout/ApplicationWorkspaceFrame'
+import { HeaderControlGroup } from '../layout/HeaderControlGroup'
+import { APP_VIEW_LABELS } from '../appView'
 import { useReactBackgrounded } from './reactBackground'
 import { WorkspaceRail } from '../layout/WorkspaceRail'
 import { RailWindowHeader } from '../layout/RailWindowHeader'
@@ -579,6 +581,8 @@ export function ReactView({ onOpenMediaManager, onOpenLyricManager, onOpenPreset
     <div className="rv-shell rv-shell--floating" data-help-engine={activeReactEngineId} data-stage-focus={stageFocus ? 'true' : undefined}>
       {!backgrounded && <ApplicationHeaderControls>
         <div className="vz-header" data-react-header-controls>
+          {/* The group draws the logo and page name every page header starts with; React has no actions of its own here. */}
+          <HeaderControlGroup label={`${APP_VIEW_LABELS.react} controls`}>{null}</HeaderControlGroup>
           <span className="az-spacer" />
           <VyzualzHeaderActions
             page="react"

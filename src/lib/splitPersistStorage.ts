@@ -78,13 +78,36 @@ export function mergeStorageValues<S extends PersistableState>(
   }
 }
 
-function sameProjectReferences<S extends PersistableState>(
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== 'object') return false
+  const prototype = Object.getPrototypeOf(value)
+  return prototype === Object.prototype || prototype === null
+}
+
+/**
+ * Value equality for saved data: plain objects and arrays. Anything else is only equal to itself,
+ * so an unrecognised type errs towards saving.
+ */
+function sameSavedValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (Array.isArray(a)) {
+    return Array.isArray(b) && a.length === b.length && a.every((item, index) => sameSavedValue(item, b[index]))
+  }
+  if (!isPlainObject(a) || !isPlainObject(b)) return false
+  const keys = Object.keys(a)
+  return keys.length === Object.keys(b).length
+    && keys.every(key => Object.prototype.hasOwnProperty.call(b, key) && sameSavedValue(a[key], b[key]))
+}
+
+// Compared by value, not identity: a store's `partialize` can rebuild a field into an equal new
+// object on every update, and those updates must not rewrite the project.
+function sameProjectState<S extends PersistableState>(
   a: Partial<S> | undefined,
   b: Partial<S>,
   projectKeys: readonly (keyof S)[],
 ): boolean {
   if (!a) return false
-  return projectKeys.every(key => Object.is(a[key], b[key]))
+  return projectKeys.every(key => sameSavedValue(a[key], b[key]))
 }
 
 /**
@@ -230,9 +253,10 @@ export function createSplitPersistStorage<S extends PersistableState>({
   ): Promise<boolean> {
     if (announceDirty) reportFor(name, { phase: 'dirty' })
     reportFor(name, { phase: 'saving' })
+    // Recorded when queued, so later updates compare against the newest write, not the last finished one.
+    lastProjectState.set(name, value.state)
     const written = await queueProjectWrite(name, value)
     if (written) {
-      lastProjectState.set(name, value.state)
       reportFor(name, { phase: 'saved', lastSavedAt: Date.now() })
       return true
     }
@@ -348,7 +372,7 @@ export function createSplitPersistStorage<S extends PersistableState>({
         })
       }
 
-      if (sameProjectReferences(lastProjectState.get(name), split.project.state, projectKeys)) {
+      if (sameProjectState(lastProjectState.get(name), split.project.state, projectKeys)) {
         return
       }
 
