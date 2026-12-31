@@ -11,7 +11,7 @@ import { cinema2NativeModuleRegistry } from '../modules/Cinema2ModuleRegistry'
 import { createCinema2DesignParentGroupModel } from '../parameters/Cinema2InspectorModel'
 import { Cinema2ParameterState } from '../parameters/Cinema2ParameterState'
 import { CINEMA2_AFTERHOURS_TRIGGER_OPTIONS } from '../presets/Cinema2AfterhoursPreset'
-import { CINEMA2_ANCIENT_MACHINE_AUTO_PERFORMANCE_ID, CINEMA2_ANCIENT_MACHINE_CAMERA_ID, CINEMA2_ANCIENT_MACHINE_PATTERN_CHANGE_ID, CINEMA2_ANCIENT_MACHINE_PRESET_ID, CINEMA2_ANCIENT_MACHINE_PRESET_MANIFEST, CINEMA2_ANCIENT_MACHINE_ROCK_LIGHT_ID, CINEMA2_ANCIENT_MACHINE_TRIGGER_ID, CINEMA2_ANCIENT_MACHINE_PATTERN_ID, CINEMA2_ANCIENT_MACHINE_REACTIVITY_ID } from '../presets/Cinema2AncientMachinePreset'
+import { CINEMA2_ANCIENT_MACHINE_AUTO_PERFORMANCE_ID, CINEMA2_ANCIENT_MACHINE_CAMERA_ID, CINEMA2_ANCIENT_MACHINE_PATTERN_CHANGE_ID, CINEMA2_ANCIENT_MACHINE_PRESET_ID, CINEMA2_ANCIENT_MACHINE_PRESET_MANIFEST, CINEMA2_ANCIENT_MACHINE_ROCK_LIGHT_ID, CINEMA2_ANCIENT_MACHINE_TRIGGER_ID, CINEMA2_ANCIENT_MACHINE_PATTERN_ID, CINEMA2_ANCIENT_MACHINE_INTENSITY_ID } from '../presets/Cinema2AncientMachinePreset'
 import { CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS } from '../presets/Cinema2FirstPartyPresetCatalog'
 import { validateCinema2PresetAuthoringConventions } from '../presets/Cinema2PresetAuthoring'
 import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
@@ -190,14 +190,14 @@ describe('Cinema 2.0 Ancient Machine preset', () => {
       runtime.dispose()
     })
 
-    it('reacts to the music without any switch, scaled by Music Reactivity, alongside the manual rock brightness', () => {
+    it('reacts to the music without any switch, scaled by Master Intensity, alongside the manual rock brightness', () => {
       const { runtime, state, frame, uniform } = start()
       state.setPersistentValue(CINEMA2_ANCIENT_MACHINE_AUTO_PERFORMANCE_ID, false)
       state.setPersistentValue(CINEMA2_ANCIENT_MACHINE_ROCK_LIGHT_ID, 2.4)
       frame()
       expect(uniform('u_rockLightIntensity')).toBeCloseTo(2.4)
       expect(uniform('u_energy') as number).toBeGreaterThan(0)
-      state.setPersistentValue(CINEMA2_ANCIENT_MACHINE_REACTIVITY_ID, 0); frame()
+      state.setPersistentValue(CINEMA2_ANCIENT_MACHINE_INTENSITY_ID, 0); frame()
       expect(uniform('u_energy')).toBe(0)
       runtime.dispose()
     })

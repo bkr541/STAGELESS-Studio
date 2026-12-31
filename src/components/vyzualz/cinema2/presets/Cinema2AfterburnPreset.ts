@@ -29,7 +29,7 @@ const parameters: Cinema2ParameterManifest[]=[
   {...base('text','Text','design',0,'Editable metal typography, up to 64 Unicode characters. Unsupported glyphs use Anton or ?.'),type:'string',defaultValue:'AFTERBURN',metadata:{sourceInput:'text'},modulatable:false,choreographable:false},
   {...choice('font','Font','design',1,'progress',[{value:'progress',label:'Progress'},{value:'anton',label:'Anton'},{value:'moka',label:'Moka'}],'Select bundled font contours. Progress has a personal-use license; see scene documentation.'),metadata:{sourceInput:'font'}},
   {...choice('pattern','Pattern','design',0,'ignition',AFTERBURN_PATTERNS,'Authored thermal route. Manual selection establishes the base immediately.'),group:'Pattern'},
-  {...toggle('pattern-change','Pattern Change','design',1,false,'Advance on fresh shared musical events, independently of Music Reactivity.'),group:'Pattern'},
+  {...toggle('pattern-change','Pattern Change','design',1,false,'Advance on fresh shared musical events, independently of Master Intensity.'),group:'Pattern'},
   {...choice('trigger','Trigger','design',2,'bar4',CINEMA2_AFTERHOURS_TRIGGER_OPTIONS,'Shared event that advances the base pattern.'),group:'Pattern',visibleWhen:[{kind:'parameter-equals',parameterId:id('pattern-change'),value:true}]},
   {...toggle('camera-motion','Camera Motion','design',3,true,'Authorize shared camera drift and section shots.'),group:'Camera'},
   {...slider('camera-amount','Camera Amount','design',4,.28,'Scale all camera travel; zero restores the fitted authored view.'),group:'Camera',modulatable:false,choreographable:false},

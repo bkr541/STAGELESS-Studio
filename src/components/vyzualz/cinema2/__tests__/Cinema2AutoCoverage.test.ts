@@ -115,7 +115,7 @@ describe('what Auto Performance does not move, and why', () => {
       'pulse-cubed': ['Pulse Count (structural)', 'Visible Layer Count (structural)'],
       overdrive: ['Reactivity (authority)'],
       'limit-break': ['Reactivity (authority)'],
-      reactor: ['Reactivity (authority)'],
+      reactor: ['Master Intensity (authority)'],
       'say-it': ['Camera Motion (authority)', 'Glyph Scale (exempt)', 'Line Spacing (exempt)', 'Random Seed (structural)', 'Tracking (exempt)'],
       sixfold: ['Music Reactivity (authority)'],
       starters: ['Music Reactivity (authority)'],

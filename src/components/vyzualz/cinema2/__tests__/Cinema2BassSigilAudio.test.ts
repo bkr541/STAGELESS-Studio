@@ -28,19 +28,20 @@ function setup() {
   return {state,choreography,set,value,step,settle,get time(){return time}}
 }
 it('maps independent shared facts to geometry, motion, glow and vocal restraint without rewriting saved values',()=>{
-  const h=setup();h.set('reactivity',1);const saved=h.state.serialize()
+  // Reaction follows Master Intensity; at the authored 1 it sits at the scene's authored 0.65.
+  const h=setup();const saved=h.state.serialize()
   h.settle({energy:1,bass:1,high:1,vocal:1})
-  expect(h.value('membraneScale')).toBeCloseTo(1.12,3)
-  expect(h.value('motionRate')).toBeCloseTo(1.25,3)
-  expect(h.value('membraneOpacity')).toBeCloseTo(.8,3)
-  expect(h.value('particleDensity')).toBeCloseTo(.65,3)
+  expect(h.value('membraneScale')).toBeCloseTo(1+.12*.65,3)
+  expect(h.value('motionRate')).toBeCloseTo(1+.25*.65,3)
+  expect(h.value('membraneOpacity')).toBeCloseTo(1-.2*.65,3)
+  expect(h.value('particleDensity')).toBeCloseTo(1-.35*.65,3)
   expect(h.state.serialize()).toBe(saved)
   h.choreography.dispose()
 })
 it('zero reactivity, unavailable features and hard-disable controls retain their authored authority',()=>{
-  const h=setup();h.set('reactivity',0);h.settle({energy:1,bass:1,high:1,vocal:1})
+  const h=setup();h.set('intensity',0);h.settle({energy:1,bass:1,high:1,vocal:1})
   for(const name of ['membraneScale','motionRate','membraneOpacity','particleDensity'])expect(h.value(name)).toBe(1)
-  h.set('reactivity',1);h.set('coreTravel',0);h.set('glow',0);h.set('particleDensity',0)
+  h.set('intensity',1);h.set('coreTravel',0);h.set('glow',0);h.set('particleDensity',0)
   h.settle({energy:1,bass:1,high:1,vocal:1,event:'kick',eventId:1})
   expect(h.value('membraneScale')).toBeGreaterThan(1);expect(h.value('motionRate')).toBeGreaterThan(1)
   expect(h.value('coreTravel')).toBe(0);expect(h.value('glow')).toBe(0);expect(h.value('particleDensity')).toBe(0)
@@ -84,10 +85,10 @@ it('does not invent downbeat accents when shared musical features are unavailabl
 })
 
 it('drives the orb channels from the registers and hits, and not at all at zero reactivity',()=>{
-  const h=setup();h.set('reactivity',1);h.settle({energy:1,bass:1,high:1})
-  expect(h.value('orbBass')).toBeGreaterThan(.9);expect(h.value('orbHigh')).toBeGreaterThan(.9)
+  const h=setup();h.settle({energy:1,bass:1,high:1})
+  expect(h.value('orbBass')).toBeGreaterThan(.55);expect(h.value('orbHigh')).toBeGreaterThan(.55)
   h.settle({energy:1});expect(h.value('orbBass')).toBeLessThan(.05)
   let kick=0;h.step({energy:1,event:'kick',eventId:7});for(let i=0;i<3;i++){h.step({energy:1});kick=Math.max(kick,h.value('orbKick'))}
   expect(kick).toBeGreaterThan(.4)
-  h.set('reactivity',0);h.settle({energy:1,bass:1,high:1});expect(h.value('orbBass')).toBe(0)
+  h.set('intensity',0);h.settle({energy:1,bass:1,high:1});expect(h.value('orbBass')).toBe(0)
 })

@@ -47,7 +47,6 @@ export const CINEMA2_HYPNOTIZE_SPECTRUM_ID = pid('spectrum')
 export const CINEMA2_HYPNOTIZE_COUNTER_ROTATION_ID = pid('counter-rotation')
 export const CINEMA2_HYPNOTIZE_TRAVEL_ID = pid('travel')
 export const CINEMA2_HYPNOTIZE_FLASH_ACCENTS_ID = pid('flash-accents')
-export const CINEMA2_HYPNOTIZE_DROP_STRENGTH_ID = pid('drop-strength')
 export const CINEMA2_HYPNOTIZE_ATMOSPHERE_ID = pid('atmosphere')
 export const CINEMA2_HYPNOTIZE_IMPACT_ONLY_LED_GATING_ID = pid('impact-only-led-gating')
 export const CINEMA2_HYPNOTIZE_WIDTH_ID = pid('spread')
@@ -313,7 +312,6 @@ const CINEMA2_HYPNOTIZE_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMa
     floatParameter(CINEMA2_HYPNOTIZE_ATMOSPHERE_ID, 'Atmosphere', 'Subtle depth-aware air around the lit rings.', 0.006, 0, 0.12, 0.001, 'effects', 'Atmosphere', 1),
     floatParameter(CINEMA2_HYPNOTIZE_BLOOM_ID, 'Bloom', 'Contained HDR halo around bright strip cores.', 0.34, 0, 3, 0.01, 'effects', 'Post', 2),
     floatParameter(CINEMA2_HYPNOTIZE_FINISH_ID, 'Cinematic Finish', 'Tone curve, contrast, vignette and restrained grain.', 1, 0, 1, 0.01, 'effects', 'Post', 3),
-    floatParameter(CINEMA2_HYPNOTIZE_DROP_STRENGTH_ID, 'Drop Strength', 'Caps the discharge and speed-up a drop adds.', 0.75, 0, 1, 0.01, 'effects', 'Performance', 4),
     Object.freeze({
       ...parameterBase,
       id: CINEMA2_HYPNOTIZE_IMPACT_ONLY_LED_GATING_ID,
@@ -352,7 +350,6 @@ const CINEMA2_HYPNOTIZE_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMa
         drift: 0.55,
         edgeGlow: 1,
         flashAccents: 'full',
-        dropStrength: 0.75,
         impactOnlyLedGating: false,
         primaryColor: STRUCTURE,
         secondaryColor: LIGHT_A,
@@ -393,7 +390,6 @@ const CINEMA2_HYPNOTIZE_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMa
         drift: cinema2Ref(CINEMA2_HYPNOTIZE_PULSE_ID),
         edgeGlow: cinema2Ref(CINEMA2_HYPNOTIZE_LED_ID),
         flashAccents: cinema2Ref(CINEMA2_HYPNOTIZE_FLASH_ACCENTS_ID),
-        dropStrength: cinema2Ref(CINEMA2_HYPNOTIZE_DROP_STRENGTH_ID),
         impactOnlyLedGating: cinema2Ref(CINEMA2_HYPNOTIZE_IMPACT_ONLY_LED_GATING_ID),
         primaryColor: cinema2Ref(CINEMA2_HYPNOTIZE_STRUCTURE_ID),
         secondaryColor: cinema2Ref(CINEMA2_HYPNOTIZE_LIGHT_A_ID),
@@ -481,7 +477,6 @@ const CINEMA2_HYPNOTIZE_AUTHORED_PRESET_MANIFEST: Readonly<Cinema2NativePresetMa
       Object.freeze({
         id: choreographyRuleId('auto-camera-drop'), priority: 110,
         enabledParameter: cinema2Ref(CINEMA2_HYPNOTIZE_AUTO_PERFORMANCE_ID),
-        strengthParameter: cinema2Ref(CINEMA2_HYPNOTIZE_DROP_STRENGTH_ID),
         source: Object.freeze({ signal: 'drop' as const, capability: 'music.drop' as const }),
         conditions: Object.freeze([Object.freeze({ kind: 'once-per-event' as const })]),
         actions: Object.freeze([

@@ -220,7 +220,6 @@ const authored: Readonly<Cinema2NativePresetManifest> = {
     floatParameter(pid("contrast"), "Contrast", "Light/dark separation.", 1.2, 0.8, 1.5, 0.01, "effects", "Cinematic Finish", 2),
     floatParameter(pid("saturation"), "Saturation", "Overall color richness.", 1, 0, 1.5, 0.01, "effects", "Cinematic Finish", 3),
     floatParameter(pid("vignette"), "Vignette", "Peripheral darkening.", 0.25, 0, 0.8, 0.01, "effects", "Cinematic Finish", 4),
-    floatParameter(pid("drop-strength"), "Drop Strength", "Caps drop-specific responses.", 0.75, 0, 1, 0.01, "effects", "Cinematic Finish", 5),
     colorParameter(pid("background"), "Background", "Independent background color role.", color(0.023529, 0.011765, 0.043137, 1), 1),
     colorParameter(pid("metal"), "Structural Metal", "Independent structural metal color role.", color(0.145098, 0.12549, 0.172549, 1), 2),
     colorParameter(pid("panel"), "Panel Surface", "Independent panel surface color role.", color(0.25098, 0.2, 0.286275, 1), 3),
@@ -273,7 +272,6 @@ const authored: Readonly<Cinema2NativePresetManifest> = {
   "lightSpill": 0.65,
   "reflections": 0.55,
   "depthFalloff": 0.55,
-  "dropStrength": 0.75,
   "metal": [
     0.145098,
     0.12549,
@@ -370,7 +368,6 @@ const authored: Readonly<Cinema2NativePresetManifest> = {
       lightSpill: cinema2Ref(pid("light-spill")),
       reflections: cinema2Ref(pid("reflections")),
       depthFalloff: cinema2Ref(pid("depth-falloff")),
-      dropStrength: cinema2Ref(pid("drop-strength")),
       metal: cinema2Ref(pid("metal")),
       panel: cinema2Ref(pid("panel")),
       perimeter: cinema2Ref(pid("perimeter")),

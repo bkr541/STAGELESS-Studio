@@ -15,7 +15,7 @@ const scalarDefaults:Readonly<Record<string,number>>={
   intensity:1,reactivity:1,motionAmount:.75,tunnelWidth:4,tunnelDepth:1,frameThickness:.16,structuralDetail:.75,surfaceRoughness:.35,
 
   depthWave:.45,lightLocalization:.75,
-  perimeterIntensity:1,fixtureIntensity:.85,fixtureDensity:.65,lightingChaseSpeed:.6,lightingContrast:.8,blackoutDepth:.75,lightSpill:.65,reflections:.55,depthFalloff:.55,dropStrength:.75,
+  perimeterIntensity:1,fixtureIntensity:.85,fixtureDensity:.65,lightingChaseSpeed:.6,lightingContrast:.8,blackoutDepth:.75,lightSpill:.65,reflections:.55,depthFalloff:.55,
   overallEnergy:0,subAmount:0,bassPressure:0,lowMidAmount:0,midAmount:0,highsAmount:0,airAmount:0,fluxAmount:0,vocalPresence:0,
   directorIntensity:0,directorMomentum:0,buildAmount:0,directorImpact:0,variation:0,beatAccent:0,kickAccent:0,snareAccent:0,downbeatAccent:0,barAccent:0,phraseAccent:0,sectionAccent:0,dropAccent:0,
 }

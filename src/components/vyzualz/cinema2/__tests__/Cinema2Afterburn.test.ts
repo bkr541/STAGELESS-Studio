@@ -218,6 +218,6 @@ function lightLevels(event:'kick'|'snare',values:Record<string,boolean|number|st
 it('lifts the key light on a kick and the rim light on a snare, and holds both when accents are off',()=>{
   const kick=lightLevels('kick');expect(kick.hit.key).toBeGreaterThan(kick.rest.key*1.5);expect(kick.hit.rim).toBeCloseTo(kick.rest.rim,3)
   const snare=lightLevels('snare');expect(snare.hit.rim).toBeGreaterThan(snare.rest.rim*1.5);expect(snare.hit.key).toBeCloseTo(snare.rest.key,3)
-  const switches:Record<string,boolean|number|string>[]=[{'flash-accents':false},{'motion-safety':'lockoff'},{reactivity:0}]
+  const switches:Record<string,boolean|number|string>[]=[{'flash-accents':false},{'motion-safety':'lockoff'},{'master-intensity':0}]
   for(const off of switches){const held=lightLevels('kick',off);expect(held.hit.key).toBeCloseTo(held.rest.key,3)}
 })

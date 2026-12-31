@@ -37,7 +37,7 @@ export class AllstarGeometry {
     const t=clamp(s.transition); const p=(i:number)=>mix(previous[i]!,current[i]!,t*t*(3-2*t))
     const width=n('tunnelWidth'), spacing=2.2*n('tunnelDepth'), frame=n('frameThickness'), detail=n('structuralDetail')
     const base=n('intensity')*(1-.94*s.silence), rail=s.enabled('perimeterLighting')?n('perimeterIntensity'):0, fixtures=s.enabled('recessedFixtures')?n('fixtureIntensity'):0
-    const hit=n('dropAccent')*n('dropStrength'), accent=s.flash*(n('snareAccent')*.35+hit*.65), density=n('fixtureDensity'), contrast=n('lightingContrast')
+    const hit=n('dropAccent'), accent=s.flash*(n('snareAccent')*.35+hit*.65), density=n('fixtureDensity'), contrast=n('lightingContrast')
     const darkness=1-n('blackoutDepth')*(1-p(6)); const localSpill=n('lightSpill')
     for(let j=0;j<s.segments;j++) {
       const z=-1.3-j*spacing+wrap(s.travel,spacing), depthPhase=j*.63+s.wave

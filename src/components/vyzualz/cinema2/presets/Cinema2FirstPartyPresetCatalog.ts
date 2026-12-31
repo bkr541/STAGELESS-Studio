@@ -1,3 +1,4 @@
+import { withCinema2MasterIntensity } from './Cinema2MasterIntensityStandard'
 import { CINEMA2_BACKROOMS_PRESET_MANIFEST } from './Cinema2BackroomsPreset'
 import { CINEMA2_GRAVITON_PRESET_MANIFEST } from './Cinema2GravitonPreset'
 import { CINEMA2_OPENDECKS_PRESET_MANIFEST } from './Cinema2OpendecksReliefPreset'
@@ -371,9 +372,10 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
 /**
  * Every user-facing preset goes through the shared Auto Performance coverage step: a numeric control its authored drives did not reach gets a
  * continuous mood drive, so with Auto Performance on no Design or Effects control is left for the user to move (see Cinema2AutoCoverage).
+ * It then gets the shared Master Intensity control (see Cinema2MasterIntensityStandard), after coverage so the drives are unchanged.
  */
 export const CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS = Object.freeze(AUTHORED_PRESET_DECLARATIONS.map(declaration => (
   declaration.manifest.metadata.tags?.includes('internal')
     ? declaration
-    : defineCinema2FirstPartyPreset({ ...declaration, manifest: withCinema2AutoCoverage(declaration.manifest, { exempt: CINEMA2_AUTO_COVERAGE_EXEMPT[String(declaration.manifest.id).replace('drmvyz.cinema2.', '')] }) })
+    : defineCinema2FirstPartyPreset({ ...declaration, manifest: withCinema2MasterIntensity(withCinema2AutoCoverage(declaration.manifest, { exempt: CINEMA2_AUTO_COVERAGE_EXEMPT[String(declaration.manifest.id).replace('drmvyz.cinema2.', '')] })) })
 )))

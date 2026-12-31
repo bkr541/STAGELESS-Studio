@@ -180,7 +180,7 @@ describe('LIL BOY preset', () => {
     expect(twin.on.read('lil-boy-system', 'sentinel-motion')).toBeGreaterThan(calm)
     expect(twin.on.read('lil-boy-bloom', 'intensity')).toBeGreaterThan(twin.off.read('lil-boy-bloom', 'intensity'))
     for (const [entity, property] of [['lil-boy-system', 'sentinel-motion'], ['lil-boy-bloom', 'intensity']]) expect(twin.off.read(entity!, property!)).toBe(twin.stripped.read(entity!, property!))
-    const zero = moodTwin(runtimeManifest, 'lil-boy-auto-performance' as Cinema2ParameterId, 'lil-boy-reactivity' as Cinema2ParameterId, 0)
+    const zero = moodTwin(runtimeManifest, 'lil-boy-auto-performance' as Cinema2ParameterId, 'lil-boy-intensity' as Cinema2ParameterId, 0)
     zero.play(2, { energy: .95, build: .9, event: 'drop', eventId: 1 })
     for (const property of ['sentinel-motion', 'laser-power', 'energy', 'kick', 'drop']) expect(zero.on.read('lil-boy-system', property)).toBe(zero.off.read('lil-boy-system', property))
     expect(zero.on.read('lil-boy-system', 'energy')).toBe(0)

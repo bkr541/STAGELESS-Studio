@@ -13,6 +13,7 @@ import { cinema2PresetDefaultsVersion, migrateCinema2PresetDefaults } from './Ci
 import { isRetiredCinema2ModelPreviewParameter } from './Cinema2ModelPreviewParameterMigration'
 import { getCinema2AutoPerformanceUserDefault, isCinema2AutoPerformanceToggle } from './Cinema2AutoPerformanceDefault'
 import { isCinema2BpmSyncToggle } from './Cinema2BpmSyncToggle'
+import { applyCinema2FollowerValues, resolveCinema2FollowerParameters, type Cinema2FollowerParameter } from './Cinema2FollowerParameters'
 import { getBpmSyncAutoEnable } from '../../../../lib/bpmSyncDefault'
 
 export const CINEMA2_PARAMETER_STATE_SCHEMA_ID = 'drmvyz.cinema2.parameter-state' as const
@@ -84,7 +85,10 @@ export class Cinema2ParameterState {
 
   private readonly autoPerformanceToggleIds: readonly Cinema2ParameterId[]
 
+  private readonly followers: readonly Cinema2FollowerParameter[]
+
   constructor(private readonly plan: Readonly<Cinema2CompiledParameterPlan>) {
+    this.followers = resolveCinema2FollowerParameters(plan)
     for (const definition of plan.definitions) this.definitions.set(definition.id, definition)
     this.autoPerformanceToggleIds = plan.definitions.filter(isCinema2AutoPerformanceToggle).map(definition => definition.id)
     const userDefault = getCinema2AutoPerformanceUserDefault()
@@ -176,6 +180,7 @@ export class Cinema2ParameterState {
     }
 
     if (diagnostics.length > 0) return { ok: false, diagnostics: deepFreeze(diagnostics) }
+    applyCinema2FollowerValues(nextValues, this.followers)
     this.persistentValues = nextValues
     return success()
   }
@@ -203,7 +208,9 @@ export class Cinema2ParameterState {
     if (definition.persistence === 'runtime-only') {
       this.runtimeOnlyValues = { ...this.runtimeOnlyValues, [parameterId]: cloneJson(authoredDefault) }
     } else {
-      this.persistentValues = { ...this.persistentValues, [parameterId]: cloneJson(authoredDefault) }
+      const nextValues = { ...this.persistentValues, [parameterId]: cloneJson(authoredDefault) }
+      applyCinema2FollowerValues(nextValues, this.followers)
+      this.persistentValues = nextValues
       this.editRevisions.set(parameterId, this.getEditRevision(parameterId) + 1)
     }
     this.changed()
@@ -220,6 +227,7 @@ export class Cinema2ParameterState {
       if (definition.persistence === 'runtime-only') runtimeOnlyValues[definition.id] = cloneJson(authoredDefault)
       else persistentValues[definition.id] = cloneJson(authoredDefault)
     }
+    applyCinema2FollowerValues(persistentValues, this.followers)
     this.persistentValues = persistentValues
     this.runtimeOnlyValues = runtimeOnlyValues
     this.changed()
@@ -239,8 +247,9 @@ export class Cinema2ParameterState {
 
   /** An "off" that only came from the user's setting is not saved, so turning the setting back on restores the authored toggle. */
   private valuesToSave(): Record<string, Cinema2JsonValue> {
-    if (getBpmSyncAutoEnable()) return this.persistentValues
     const values = { ...this.persistentValues }
+    for (const follower of this.followers) delete values[follower.id]
+    if (getBpmSyncAutoEnable()) return values
     for (const id of this.bpmSyncToggleIds) if (values[id] === false) delete values[id]
     return values
   }
@@ -276,6 +285,8 @@ export class Cinema2ParameterState {
         diagnostics.push({ code: 'CINEMA2_PARAMETER_STATE_UNKNOWN_ID', message: `Serialized state contains unknown parameter "${key}".`, path: `$.values.${key}` })
         continue
       }
+      // A follower's value comes from its leader, so one saved before it followed is ignored.
+      if (this.followers.some(follower => follower.id === key)) continue
       // The user's own Auto Performance default decides the toggle every time a preset loads; a value saved earlier does not override it.
       if (followUserAutoPerformanceDefault && isCinema2AutoPerformanceToggle(definition)) continue
       // With "Auto-enable BPM Sync" off, a saved "on" does not switch the toggle back on when the preset loads.
@@ -292,6 +303,7 @@ export class Cinema2ParameterState {
     }
     if (diagnostics.length > 0) return { ok: false, diagnostics: deepFreeze(diagnostics) }
 
+    applyCinema2FollowerValues(nextValues, this.followers)
     this.persistentValues = nextValues
     this.changed()
     return success()
@@ -312,6 +324,7 @@ function isRetiredCinema2Parameter(presetId: string, revision: number, key: stri
   if (presetId === 'drmvyz.cinema2.mosaic' && ['mosaic-columns','mosaic-rows'].includes(key)) return true
   if (presetId === 'drmvyz.cinema2.particle-dust' && ['particle-dust-roughness', 'particle-dust-camera-motion'].includes(key)) return true
   if (presetId === 'drmvyz.cinema2.graviton' && ['graviton-font', 'graviton-text-depth', 'graviton-attraction-strength', 'graviton-repulsion-strength'].includes(key)) return true
+  if (['allstar','purity','hypnotize'].some(scene => presetId === `drmvyz.cinema2.${scene}` && key === `${scene}-drop-strength`)) return true
   return isRetiredCinema2ModelPreviewParameter(presetId, revision, key)
 }
 

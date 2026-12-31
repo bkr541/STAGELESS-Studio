@@ -395,7 +395,6 @@ describe('Cinema 2.0 Electric Storm production selection path', () => {
       CINEMA2_ELECTRIC_STORM_FLASH_DURATION_ID,
       CINEMA2_ELECTRIC_STORM_FLASH_INTENSITY_ID,
       CINEMA2_ELECTRIC_STORM_GLOW_ID,
-      CINEMA2_ELECTRIC_STORM_MUSIC_REACTIVITY_ID,
       CINEMA2_ELECTRIC_STORM_KICK_REACTION_ID,
       CINEMA2_ELECTRIC_STORM_TRANSIENT_REACTION_ID,
       CINEMA2_ELECTRIC_STORM_DROP_REACTION_ID,
@@ -404,6 +403,7 @@ describe('Cinema 2.0 Electric Storm production selection path', () => {
       CINEMA2_ELECTRIC_STORM_ZOOM_PUNCH_ID,
     ]) expect(host?.querySelector(`[data-cinema2-control-id="${id}"]`), id).not.toBeNull()
     expect(host?.querySelector(`[data-cinema2-control-id="${CINEMA2_ELECTRIC_STORM_STRUCTURE_REACTION_ID}"]`)).not.toBeNull()
+    expect(host?.querySelector(`[data-cinema2-control-id="${CINEMA2_ELECTRIC_STORM_MUSIC_REACTIVITY_ID}"]`)).toBeNull()
 
     await act(async () => raf.runNext())
     expect(activeRuntimeRef.current?.getRenderGraphExecutorSnapshot()).toMatchObject({ frameCount: 1, executedPassCount: 1, failedPassCount: 0 })

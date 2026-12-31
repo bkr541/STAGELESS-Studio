@@ -52,7 +52,7 @@ export class PurityGeometry {
     const camera=s.cameraPosition??PURITY_ROUTE[0]!.position
     this.routePosition=purityRouteAddress(camera[0],camera[2])*16
     const base=n('intensity')*(1-.94*s.silence),rail=s.enabled('perimeterLighting')?n('perimeterIntensity'):0,face=s.enabled('recessedFixtures')?n('fixtureIntensity'):0
-    const hit=n('dropAccent')*n('dropStrength'),bass=n('bassPressure'),energy=n('overallEnergy'),floor=PURITY_FLOOR
+    const hit=n('dropAccent'),bass=n('bassPressure'),energy=n('overallEnergy'),floor=PURITY_FLOOR
     const halo=base*(.76+.2*energy+.15*n('subAmount')),spill=n('lightSpill')*(.7+.2*bass+.2*n('midAmount'))
     const detailTier=s.segments>=16
     // Every edge connects two fixed square junction rooms. Walls have actual

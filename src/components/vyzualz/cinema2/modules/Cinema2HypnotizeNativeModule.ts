@@ -125,7 +125,6 @@ export function createCinema2HypnotizeNativeModuleDefinition(
           const motion = motionScale(parameters.get('motionSafety'))
           const travel = clamp(readNumber(parameters, 'travel', 0.45), 0, 1)
           const flashLevel = readFlashLevel(parameters.get('flashAccents'))
-          const dropStrength = clamp(readNumber(parameters, 'dropStrength', 0.75), 0, 1)
           const profile = patternFrame.profile
           const beatsStep = lastBeats == null ? 0 : Math.max(0, patternFrame.beats - lastBeats)
           lastBeats = patternFrame.beats
@@ -134,11 +133,11 @@ export function createCinema2HypnotizeNativeModuleDefinition(
           rotationEven = (rotationEven + beatsStep * profile.turbineRate * spin * SPIN_PER_BEAT) % (Math.PI * 2)
           rotationOdd = (rotationOdd + beatsStep * profile.conductorRate * (0.4 + 0.6 * counter) * spin * SPIN_PER_BEAT) % (Math.PI * 2)
           const ringsPerSecond = (SCROLL_BASE + travel * SCROLL_TRAVEL) * (bpmSync ? clamp(bpm / 120, 0.5, 1.6) : 1) * motion
-            * (1 + overallEnergy * 0.5 + dropAccent * 0.9 * dropStrength + buildAmount * 0.3)
+            * (1 + overallEnergy * 0.5 + dropAccent * 0.9 + buildAmount * 0.3)
           scroll += dt * ringsPerSecond
 
           // Flash Accents is the hard authorization for the bright drop discharge: Off keeps only a quarter of it, Reduced about half.
-          const accentGain = (0.25 + 0.75 * flashLevel) * (0.3 + 0.7 * dropStrength)
+          const accentGain = 0.25 + 0.75 * flashLevel
           const quality = execution.lightingEnvironment?.quality ?? 'high'
           updateCinema2HypnotizeTunnelFrame(layout, tunnelFrame, {
             patternFrame,
