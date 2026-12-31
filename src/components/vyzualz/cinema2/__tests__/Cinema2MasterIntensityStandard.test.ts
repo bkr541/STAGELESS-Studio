@@ -15,6 +15,15 @@ const scenes = CINEMA2_FIRST_PARTY_PRESET_DECLARATIONS
   })
 
 describe('one Master Intensity slider in every Cinema scene', () => {
+  it('gives every scene exactly one Master Intensity slider in Master Controls', () => {
+    const offenders = scenes.flatMap(scene => {
+      const sliders = scene.plan.definitions.filter(item => item.label === 'Master Intensity' && item.type === 'float'
+        && item.designParentGroup === 'master-controls' && item.exposure !== 'hidden' && item.exposure !== 'diagnostic')
+      return sliders.length === 1 ? [] : [`${scene.name}: ${sliders.length}`]
+    })
+    expect(offenders).toEqual([])
+  })
+
   it('shows no separate reactivity slider and no plain "Intensity" master slider', () => {
     const offenders = scenes.flatMap(scene => scene.plan.definitions
       .filter(item => item.designParentGroup === 'master-controls' && item.exposure !== 'hidden' && item.type === 'float')

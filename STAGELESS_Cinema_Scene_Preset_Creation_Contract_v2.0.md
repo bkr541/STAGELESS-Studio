@@ -492,7 +492,7 @@ For every parameter:
 
 The expected visual property must clearly change.
 
-In addition to legacy parity, every port must add and validate the mandatory shared Design controls defined in Section 9: **BPM Sync** under **Master Controls**, at least **four independently configurable color controls** under **Palette**, and **Pattern / Pattern Change / Trigger** together under **Design** with at least six native patterns, even when the legacy preset did not expose equivalent controls. Their authored defaults must preserve the approved baseline composition and behavior.
+In addition to legacy parity, every port must add and validate the mandatory shared Design controls defined in Section 9: **BPM Sync** and **Master Intensity** under **Master Controls**, at least **four independently configurable color controls** under **Palette**, and **Pattern / Pattern Change / Trigger** together under **Design** with at least six native patterns, even when the legacy preset did not expose equivalent controls. Their authored defaults must preserve the approved baseline composition and behavior.
 
 If the parameter value changes in state but the canvas does not visibly change, the parameter is broken.
 
@@ -614,7 +614,7 @@ Examples:
 - segment program
 - Pattern / Pattern Change / Trigger ownership, the music's choice of Pattern Change and Trigger while Auto Performance is on, and any temporary Auto Performance build/drop override
 - every property moved by a Mood Conductor drive (Section 15), with its baseline, drive source, direction and bound
-- the Auto Performance lock (Section 15): the Manual Edit Behavior column reads "locked while Auto Performance is on" for everything in Design, Effects and Master Controls except the Auto Performance toggle and BPM Sync, and "editable" for Palette
+- the Auto Performance lock (Section 15): the Manual Edit Behavior column reads "locked while Auto Performance is on" for everything in Design, Effects and Master Controls except the Auto Performance toggle, BPM Sync and Camera Impact, and "editable" for Palette
 - color
 - camera
 - trails
@@ -662,6 +662,34 @@ The BPM Sync control must:
 If an engine-wide or host-level BPM Sync state also exists, the preset must explicitly define how its BPM Sync control composes with that state. Two independent toggles must not silently fight each other, and the user-facing preset control must not imply synchronization that the rendered preset ignores.
 
 A preset with no meaningful tempo-aware behavior is not exempt. It must define at least one appropriate visual timing or motion domain for BPM Sync before it can be considered complete.
+
+### Master Intensity
+
+Every preset must expose one slider labelled exactly **Master Intensity** in the **Design** tab under the top-level **Master Controls** parent group. A slider labelled "Intensity", "Motion Amount" or "Exposure" does not satisfy this.
+
+Master Intensity:
+
+- sets the scene's overall strength **and** how strongly the scene reacts to music
+- must have a visible effect and must not be a placebo
+- must give the intended look at its authored default
+
+It is the only scene-wide strength slider. A preset must not add:
+
+- a separate scene-wide reactivity slider under any name, including **Music Reactivity**, **Audio Reactivity**, **Master Reactivity**, **Reactivity** or **Reactive Strength**
+- a separate **Transient Reaction** slider; Master Intensity covers transient response
+- a separate drop slider, such as **Drop Reaction**, **Drop Intensity**, **Drop Impact**, **Drop Release** or **Drop Strength**; Master Intensity covers drop response
+
+**Named exception: Electric Storm** keeps its Kick Reaction, Transient Reaction, Drop Reaction and Structure Reaction sliders.
+
+**Saved settings.** Removing or merging a control must not stop a user's saved settings for that scene from loading. Either keep the old parameter id as a hidden parameter that follows Master Intensity (`metadata.followsParameter`), or mark the id as retired in `Cinema2ParameterState`.
+
+### Camera Impact
+
+A preset whose camera punches on the music must control the punch with one toggle labelled exactly **Camera Impact**. Do not name it "Zoom on Kick" or "Kick Zoom", and do not add a slider for the punch strength.
+
+- With Auto Performance **on**, the music sets how hard the punch hits. With it **off**, the scene's authored strength applies.
+- The toggle decides only whether the camera punches. It stays editable while Auto Performance is on (Section 15).
+- Bind the toggle to the camera's `kickZoom` control, or gate the choreography rule with an `enabledWhen` condition on the toggle. The shared Camera Impact handling (`Cinema2CameraImpact.ts`) reaches the punch through those two routes.
 
 ### Palette minimum
 
@@ -836,6 +864,12 @@ Do not map every signal to brightness.
 
 Different musical information should influence different visual dimensions.
 
+## Reaction strength
+
+How strongly a scene reacts to music, including transients and drops, is set by **Master Intensity** (Section 9), not by separate reactivity, transient or drop sliders.
+
+Drop responses must not be capped: no separate drop-strength limit may hold a drop below its authored response. Control ranges and flash and motion safety limits still apply.
+
 ---
 
 # 11. Playback and Timing Contract
@@ -979,7 +1013,7 @@ A **drive** moves one of the preset's own targets by one conductor weight while 
 
 - Sources are the continuous `mood.*` paths: `mood.energy`, `.tension`, `.build`, `.momentum`, `.complexity`, `.brightness`, `.activity`, `.calm`, `.drive`, `.tense`, `.peak`, `.shock`, `.silence`.
 - A drive is `{ id, target, source, operation: 'add' | 'multiply', value }`. `add` contributes `value x source` (a negative value takes away); `multiply` scales from x1 to x`value`. The result is clamped to the control's own range.
-- Author drives with `withCinema2MoodDrives` (a manifest with its own Auto Performance toggle), or the `mood` list of a `withCinema2AutoPerformance` spec. Both produce rules gated by the preset's own Auto Performance toggle and scaled by its reactivity/intensity control (`strengthParameter`), so a control set to zero silences them and toggle-off removes them completely: with Auto Performance off the preset must be identical to one without the conductor.
+- Author drives with `withCinema2MoodDrives` (a manifest with its own Auto Performance toggle), or the `mood` list of a `withCinema2AutoPerformance` spec. Both produce rules gated by the preset's own Auto Performance toggle and scaled by **Master Intensity** (`strengthParameter`), so Master Intensity at zero silences them and toggle-off removes them completely: with Auto Performance off the preset must be identical to one without the conductor.
 - Drives must **span the preset's Design and Effects groups** where the preset has controls for the character of the show (rate, extent or density, light or glow, tone, bloom or atmosphere, master intensity), not only brightness. A high-energy passage must visibly differ from a calm one in more than one control. Bound every drive in the authority matrix.
 - The drive's target must be a module or effect target **bound to the user-facing control** it moves, so the inspector can show the live value (below). A drive on a property no control is bound to is invisible to the user and is not acceptable for a user-facing property.
 - Do not bump the preset revision for adding drives (saved state is bound to the revision); adding a parameter changes the serialized state the deterministic seed is derived from, so tests with a fixed seed may need another.
@@ -1000,8 +1034,8 @@ A stop in the music must quiet the show ("nearly off"). The conductor gates itse
 
 While Auto Performance is on, the Design tab shows what the music is doing and does not let the user fight it:
 
-- **Locked (disabled and grayed, in place):** every control in the **Design** and **Effects** parent groups, and every **Master Controls** control except the two named below. This includes sliders, toggles, dropdowns, number inputs, Pattern, Pattern Change and Trigger.
-- **Still editable:** the **Auto Performance** toggle (so the user can leave it), **BPM Sync**, and every control in the **Palette** parent group (the user can still choose the preset's colors).
+- **Locked (disabled and grayed, in place):** every control in the **Design**, **Effects** and **Master Controls** parent groups, except those named below as still editable. This includes sliders, toggles, dropdowns, number inputs, Pattern, Pattern Change and Trigger.
+- **Still editable:** the **Auto Performance** toggle (so the user can leave it), **BPM Sync**, **Camera Impact** (in whichever parent group it sits), and every control in the **Palette** parent group (the user can still choose the preset's colors).
 - **No collapse.** The groups stay open and in place, grayed, so the live readouts and yellow markers (below) remain visible while the music drives the controls. Group, row and window sizes must not change when the lock turns on or off.
 - **Reset Parameters is disabled** while the lock is on (it would change locked controls). Any reset that applies only to unlocked controls stays enabled.
 - A locked control keeps showing its **saved** value, with the live readout and marker where the music is moving it. Nothing about the lock rewrites a saved value.
@@ -1011,6 +1045,10 @@ While Auto Performance is on, the Design tab shows what the music is doing and d
 - **Where it shows.** Locked rows dim together (label, saved value, description and the control), while the live readout and the yellow marker keep their colour so the music's movement stays visible. A locked control carries a tooltip with the reason ("Auto Performance is on. Turn it off to edit this control."); no visible text is added. Group headers still open and close.
 - **Edits are refused as well as disabled:** the panel ignores a change to a locked control, and Reset Parameters does nothing while locked.
 - A preset that has not been migrated (not yet tagged) is not locked; the lock reaches each preset as its migration tags it. Until a preset is migrated it keeps its existing interim behavior (for example Depth's rule that editing its Pattern turns Auto Performance off).
+
+### Camera Impact under Auto Performance
+
+While Auto Performance is on, the music sets how hard the Camera Impact punch hits; with it off, the authored strength applies (Section 9). Auto Performance never turns the toggle on or off.
 
 ### Live value display in the Inspector
 
@@ -1046,7 +1084,7 @@ Document the authoring fields: `autoPerformanceParameterId`, `bindings`, `defaul
 
 The generic adapter submits bounded multiplicative contributions (zero stays zero) and temporary Pattern replacements through existing targets; it suppresses edited targets/patterns through the current arrangement chapter. Native adapters must preserve declared permissions, authored values, safe bounds, camera OFF/lockoff, Palette ownership, Auto Performance lock and existing Pattern/Trigger policy. Document precedence among underlying Trigger progression, temporary build/drop override, arrangement pattern score and manual selection; exercise conflicts rather than assuming all controllers agree. Do not alter the original 11 Trigger options to add motif names. Arrangement is an additional performance layer, not a second user-owned Pattern Change control. Where source behavior conflicts with these requirements, report the defect and scope a fix; do not claim compliance from the presence of a manifest field.
 
-Test global OFF/ON × scene Auto Performance OFF/ON, same fixture and settings; valid/stale/missing/late artifact, pause/seek/loop/stop, repeated family return, overlapping lanes, rest/impact, BPM Sync OFF/ON, reactivity zero where exposed, manual suppression, pattern hold/restore, camera permissions, bounds and saved-value preservation. Compare native and generic behavior where applicable; confirm score/Timeline inspection represents the active scene. `Cinema2ArrangementChoreography.test.ts` is a shared regression anchor; synthetic fixtures do not prove artistic quality on real music. Capture a real loaded track with actual arrangement availability and visually inspect the performance before approval.
+Test global OFF/ON × scene Auto Performance OFF/ON, same fixture and settings; valid/stale/missing/late artifact, pause/seek/loop/stop, repeated family return, overlapping lanes, rest/impact, BPM Sync OFF/ON, Master Intensity zero, manual suppression, pattern hold/restore, camera permissions, bounds and saved-value preservation. Compare native and generic behavior where applicable; confirm score/Timeline inspection represents the active scene. `Cinema2ArrangementChoreography.test.ts` is a shared regression anchor; synthetic fixtures do not prove artistic quality on real music. Capture a real loaded track with actual arrangement availability and visually inspect the performance before approval.
 
 ---
 
@@ -1101,6 +1139,8 @@ Before enabling automatic camera behavior:
 - verify screen-edge elements remain where intended
 
 Camera choreography should normally be subtle unless the preset concept specifically calls for large camera motion.
+
+A camera punch on the music is controlled by the **Camera Impact** toggle (Section 9). There is no punch strength slider: Auto Performance sets the strength while it is on, and the authored strength applies while it is off.
 
 ---
 
@@ -1169,6 +1209,7 @@ For discrete controls:
 Every preset must additionally prove on the production path that:
 
 - **BPM Sync** is present under **Design > Master Controls**, is user-editable, reaches a real timing consumer, and changes the governed motion/timing behavior between appropriate Sync ON and Sync OFF cases
+- **Master Intensity** is present under **Design > Master Controls**, visibly changes both the scene's overall strength and its reaction to music, and `src/components/vyzualz/cinema2/__tests__/Cinema2MasterIntensityStandard.test.ts` passes
 - at least **four independently configurable color controls** are present under **Design > Palette**
 - each required Palette color can be changed independently and visibly affects its documented visual role
 - no required Palette color is only a duplicate alias, hidden derived value, or unconsumed state
@@ -1210,8 +1251,8 @@ Prove that:
 
 With Auto Performance enabled (the Auto Performance lock, Section 15):
 
-1. verify every Design and Effects control, and every Master Controls control except Auto Performance and BPM Sync, is disabled and grayed, and that an attempted edit changes nothing (no value change, no visible change)
-2. verify Palette colors, the Auto Performance toggle and BPM Sync are still editable
+1. verify every Design, Effects and Master Controls control except Auto Performance, BPM Sync and Camera Impact is disabled and grayed, and that an attempted edit changes nothing (no value change, no visible change)
+2. verify Palette colors, the Auto Performance toggle, BPM Sync and Camera Impact are still editable
 3. verify Reset Parameters is disabled, and that group, row and window sizes do not change when the lock turns on or off
 4. turn Auto Performance off and verify every control is enabled again, shows the saved value it had before, and that a manual edit takes effect immediately
 5. with Auto Performance off, verify manual takeover of the properties it owns behaves as the preset's contract states (Section 9 for Pattern)
@@ -1224,7 +1265,7 @@ For every preset that offers Auto Performance, prove with a deterministic Audio 
 
 - **Differential.** The same music into the preset with Auto Performance on and off. On, a high-energy passage differs measurably from a calm one in the driven controls (and in more than one group); off, it matches a preset without the conductor.
 - **Bounds.** Driven values stay inside each control's range, are baseline-relative, and never rewrite the saved value.
-- **Strength control.** Setting the reactivity/intensity control to zero silences the drives.
+- **Strength control.** Setting Master Intensity to zero silences the drives.
 - **Drop.** A drop produces a shock that decays, and is never silence-gated.
 - **Silence.** A silent stop pulls the drives out (values go below authored), beat-grid accents wait for sound, and the music's Pattern Change turns off and holds the pattern; a drop or returning music restores them.
 - **No music.** With no analysed track or live features the preset behaves as if the conductor did not exist.
@@ -1331,6 +1372,8 @@ A preset must not be marked complete, merged as production-ready, or exposed as 
 - hero visual is incorrectly positioned
 - required geometry is missing
 - BPM Sync is missing, placed outside Design > Master Controls, or does not control a real synchronization/timing path
+- Master Intensity is missing, labelled differently, placed outside Design > Master Controls, or has no visible effect
+- a separate scene-wide reactivity, transient or drop slider exists (Electric Storm excepted)
 - any of the required Pattern / Pattern Change / Trigger controls is missing, is placed outside Design > Design, has the wrong type, or has no real runtime consumer
 - fewer than six distinct preset-specific working Pattern options are available, or pattern options are visually inert aliases
 - Trigger omits or alters any of the 11 canonical options, is not conditional on Pattern Change, or does not advance patterns at qualified shared musical events
@@ -1349,7 +1392,7 @@ A preset must not be marked complete, merged as production-ready, or exposed as 
 - music plays but the intended visual does not react
 - only brightness changes when richer behavior is required
 - Auto Performance prevents manual edits from taking effect while it is **off**, or the Auto Performance lock does not release when it is turned off
-- while Auto Performance is on, any Design, Effects or Master Controls control other than Auto Performance and BPM Sync can still be edited, or Palette, the Auto Performance toggle or BPM Sync is locked, or the lock changes group, row or window sizes
+- while Auto Performance is on, any Design, Effects or Master Controls control other than Auto Performance, BPM Sync and Camera Impact can still be edited, or Palette, the Auto Performance toggle, BPM Sync or Camera Impact is locked, or the lock changes group, row or window sizes
 - a preset with Auto Performance does not use the shared Mood Conductor
 - automation re-enables something the user explicitly disabled
 - movement exists only in code values but not visibly on canvas
@@ -1547,6 +1590,7 @@ A Cinema preset is complete only when all of the following are true.
 
 - [ ] Every primary control visibly works.
 - [ ] **BPM Sync** exists in **Design > Master Controls**, is user-editable, is wired to a real timing consumer, and has validated Sync ON/OFF behavior.
+- [ ] **Master Intensity** exists in **Design > Master Controls**, sets overall strength and music reaction, and there is no separate scene-wide reactivity, transient or drop slider (Electric Storm excepted).
 - [ ] **Pattern**, **Pattern Change**, and **Trigger** are correctly implemented together under **Design > Design**, with Trigger conditionally visible only when Pattern Change is ON.
 - [ ] **Pattern** contains at least six genuine, independently working preset-specific choices, with no imposed upper limit, pattern names, or choreography templates.
 - [ ] **Trigger** contains the exact 11 shared Cinema musical-event options and selects when to advance the pattern.
@@ -1583,10 +1627,10 @@ A Cinema preset is complete only when all of the following are true.
 - [ ] Manually selecting a Pattern while Pattern Change is ON updates the base immediately, leaves Pattern Change ON, and holds until the next fresh qualifying Trigger.
 - [ ] If Auto Performance supports build/drop pattern overrides, those overrides are bounded and temporary and resume the correctly maintained base selection afterward.
 - [ ] Auto Performance cannot silently fight the user.
-- [ ] The preset uses the shared Mood Conductor: drives are baseline-relative, bounded, span Design and Effects, bound to user-facing controls, gated by the Auto Performance toggle and scaled by the preset's reactivity/intensity control; Auto Performance off is identical to no conductor.
+- [ ] The preset uses the shared Mood Conductor: drives are baseline-relative, bounded, span Design and Effects, bound to user-facing controls, gated by the Auto Performance toggle and scaled by **Master Intensity**; Auto Performance off is identical to no conductor.
 - [ ] Silence quiets the show, beat-grid accents carry `not-silent`, and drops are never gated.
 - [ ] The `moodPolicy` tags are applied (all three through `withCinema2MoodDrives({ patternControls })` for a preset with patterns; `autoPerformance` alone for one without), the module acts on the effective values from `Cinema2PatternControlResolver` where it has patterns, the saved Pattern Change and Trigger are never written, and the preset compiles.
-- [ ] While Auto Performance is on, the Auto Performance lock applies: Design, Effects and Master Controls (except Auto Performance and BPM Sync) are disabled and grayed in place, Palette, Auto Performance and BPM Sync stay editable, Reset Parameters is disabled, nothing changes size, and turning Auto Performance off releases everything to the saved values.
+- [ ] While Auto Performance is on, the Auto Performance lock applies: Design, Effects and Master Controls (except Auto Performance, BPM Sync and Camera Impact) are disabled and grayed in place, Palette, Auto Performance, BPM Sync and Camera Impact stay editable, Reset Parameters is disabled, nothing changes size, and turning Auto Performance off releases everything to the saved values.
 - [ ] The Inspector shows live readouts and the yellow marker on driven controls and the "Auto Performance is choosing" note under Pattern Change and Trigger, using the shared `SliderRow` live display, and nothing changes size when they appear.
 - [ ] Hard-disable controls are respected.
 - [ ] Automation returns cleanly to authored values.

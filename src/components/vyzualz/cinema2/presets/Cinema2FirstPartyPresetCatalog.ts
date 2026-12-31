@@ -76,7 +76,6 @@ import { CINEMA2_REDLINE_PRESET_MANIFEST } from './Cinema2RedlinePreset'
 import { CINEMA2_LIMIT_BREAK_PRESET_MANIFEST } from './Cinema2LimitBreakPreset'
 import { CINEMA2_EVERYWHERE_PRESET_MANIFEST } from './Cinema2EverywherePreset'
 import { CINEMA2_PSYLO_PRESET_MANIFEST } from './Cinema2PsyloPreset'
-import { CINEMA2_WAR_OF_WORLDS_PRESET_MANIFEST } from './Cinema2WarOfWorldsPreset'
 import { CINEMA2_GLASSFALL_PRESET_MANIFEST } from './Cinema2GlassfallPreset'
 import { CINEMA2_SWITCH_IT_PRESET_MANIFEST } from './Cinema2SwitchItPreset'
 import { CINEMA2_IFRIT_PRESET_MANIFEST } from './Cinema2IfritPreset'
@@ -234,7 +233,6 @@ const AUTHORED_PRESET_DECLARATIONS = Object.freeze([
   // Final PSYLO acceptance granted by the user on 2026-11-02.
   defineCinema2FirstPartyPreset({ role: 'keeper', manifest: CINEMA2_PSYLO_PRESET_MANIFEST }),
   // Static imported scene for visual review; musical behavior is not authored yet.
-  defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_WAR_OF_WORLDS_PRESET_MANIFEST }),
   // Preview only: the supplied CDJ illustration as a layered 3D relief, for framing and visual review. No musical behavior is authored.
   // Full implementation and automated acceptance; human musical acceptance pending.
   defineCinema2FirstPartyPreset({ role: 'reference', manifest: CINEMA2_GLASSFALL_PRESET_MANIFEST }),

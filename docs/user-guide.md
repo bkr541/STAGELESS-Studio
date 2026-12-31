@@ -879,7 +879,7 @@ Pattern selects a routine. Pattern Change allows supported event-driven selectio
 <details>
 <summary><strong>BPM Sync</strong></summary>
 
-Every scene has its own BPM Sync toggle in the Design tab's Master Controls group. A scene with nothing that moves to a tempo (Clean Playback, Canvas V2, War Of Worlds) shows it greyed out.
+Every scene has its own BPM Sync toggle in the Design tab's Master Controls group. A scene with nothing that moves to a tempo (Clean Playback, Canvas V2) shows it greyed out.
 
 **Settings > System Settings > Auto-enable BPM Sync** (on by default) decides how that toggle starts. On: each scene starts as it was designed. Off: no scene turns BPM Sync on by itself, including when you select or reset it; you can still turn it on in the scene. Turning the setting back on restores the designed toggles. The Audio Dock has no BPM Sync button.
 

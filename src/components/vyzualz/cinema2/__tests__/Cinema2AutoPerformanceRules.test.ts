@@ -11,7 +11,6 @@ import { compileCinema2NativePreset } from '../presets/Cinema2PresetCompiler'
 import { CINEMA2_REACTOR_PRESET_MANIFEST } from '../presets/Cinema2ReactorPreset'
 import { CINEMA2_RELIQUARY_PRESET_MANIFEST } from '../presets/Cinema2ReliquaryPreset'
 import { CINEMA2_THRESHOLD_PRESET_MANIFEST } from '../presets/Cinema2ThresholdPreset'
-import { CINEMA2_WAR_OF_WORLDS_PRESET_MANIFEST } from '../presets/Cinema2WarOfWorldsPreset'
 import { ifritMusicFixture } from '../../../../test/support/IfritMusicFixture'
 
 const CAPABILITIES = [
@@ -27,7 +26,6 @@ const PRESETS = [
   { name: 'Reactor', manifest: CINEMA2_REACTOR_PRESET_MANIFEST, prefix: 'reactor', strength: 'reactor-reactivity' },
   { name: 'Threshold', manifest: CINEMA2_THRESHOLD_PRESET_MANIFEST, prefix: 'threshold', strength: 'threshold-master-reactivity' },
   { name: 'Reliquary', manifest: CINEMA2_RELIQUARY_PRESET_MANIFEST, prefix: 'reliquary', strength: 'reliquary-master-intensity' },
-  { name: 'War Of Worlds', manifest: CINEMA2_WAR_OF_WORLDS_PRESET_MANIFEST, prefix: 'war-of-worlds', strength: null },
 ] as const
 
 type Frame = Readonly<Cinema2ModuleFrameReadContext>

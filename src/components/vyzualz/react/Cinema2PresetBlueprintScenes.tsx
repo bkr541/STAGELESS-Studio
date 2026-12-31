@@ -43,7 +43,6 @@ export const ADDITIONAL_BLUEPRINT_MOTIFS = {
   'drmvyz.cinema2.threshold': ['Giant LED monoliths', 'Hanging field', 'Corridor perspective', 'Wet floor mirrors'],
   'drmvyz.cinema2.trippy-bro': ['Optical fan', 'Crossing neon lattice', 'Woven lens', 'Luminous ribbons'],
   'drmvyz.cinema2.vacancy': ['CRT pyramid', 'Rounded screen glass', 'Cabinet hardware', 'Empty brick room'],
-  'drmvyz.cinema2.war-of-worlds': ['Tripod invaders', 'Articulated legs', 'City blocks', 'Searchlight beams'],
 } as const
 
 type SceneId = keyof typeof ADDITIONAL_BLUEPRINT_MOTIFS
@@ -85,7 +84,6 @@ const SUBJECT_PLANES: Record<SceneId, readonly [string, string, string, string]>
   'drmvyz.cinema2.threshold': ['', 'translate(0 28)', '', 'translate(5 -18)'],
   'drmvyz.cinema2.trippy-bro': ['translate(-25 35)', 'translate(-10 25)', 'translate(-32 -5)', 'translate(10 -15)'],
   'drmvyz.cinema2.vacancy': ['translate(142 88) scale(.78) translate(-160 -75)', 'translate(10 -18)', 'translate(-15 -17)', 'translate(5 -10)'],
-  'drmvyz.cinema2.war-of-worlds': ['', '', 'translate(10 -23)', 'translate(-20 10)'],
 }
 
 function Scene({ id, children }: { id: SceneId; children: readonly [ReactNode, ReactNode, ReactNode, ReactNode] }) {
@@ -357,18 +355,6 @@ function Vacancy() {
     <g opacity=".35"><path d="M-10 153 112 118 253 153M-10 10H69M-10 37H79M-10 64H52M14 10V37M43 37V64M0 146H234M44 136H216" /></g>
   </Scene>
 }
-function Tripod({ x, y, size = 1, angle = 0 }: { x: number; y: number; size?: number; angle?: number }) {
-  return <g transform={`translate(${x} ${y}) rotate(${angle}) scale(${size})`}><path d="M-20 0Q-17-16 0-17Q17-16 20 0L10 8H-10ZM-20 0Q0-6 20 0M-12-6 0-12 12-6M-8 7-19 28-30 55M0 8 7 29 2 62M10 8 23 27 37 45M-19 28-14 31M7 29 12 30M23 27 28 27" fill="currentColor" fillOpacity=".085" /></g>
-}
-function WarOfWorlds() {
-  return <Scene id="drmvyz.cinema2.war-of-worlds">
-    <g><Tripod x={135} y={58} size={1.5} angle={9} /><Tripod x={45} y={47} size={.65} angle={-14} /></g>
-    <g opacity=".65"><path d="M152 27 123 49 108 97M180 25 214 53 231 106M53 37 24 66 18 91" /></g>
-    <g>{Array.from({ length: 7 }, (_, i) => <g key={i} transform={`translate(${i * 32 - 12} ${132 + i % 3 * 4})`}><path d="M0 0V-18L13-24 25-17V6L12 13 0 6ZM0-18 12-11 25-17M12-11V13" fill="currentColor" fillOpacity=".085" /><path d="M4-12V3M9-8V6M16-7V7M21-10V4" opacity=".4" /></g>)}</g>
-    <g opacity=".5"><path d="M163 25 172 25 113 151 89 144ZM48 37 53 37 31 109 20 105Z" fill="currentColor" fillOpacity=".085" /></g>
-  </Scene>
-}
-
 function Monument() {
   return <Scene id="drmvyz.cinema2.monument">
     <g opacity=".35">{[0,1,2,3].map(i=><path key={i} d={`M${28+i*17} 15V112L120 79 ${212-i*17} 112V15M${28+i*17} 112L${15+i*20} 146M${212-i*17} 112L${225-i*20} 146`}/>)}</g>
@@ -474,7 +460,6 @@ export const ADDITIONAL_BLUEPRINT_DRAWINGS = {
   'drmvyz.cinema2.sixfold': Sixfold, 'drmvyz.cinema2.starters': Starters,
   'drmvyz.cinema2.switch-it': SwitchIt, 'drmvyz.cinema2.threshold': Threshold,
   'drmvyz.cinema2.trippy-bro': TrippyBro, 'drmvyz.cinema2.vacancy': Vacancy,
-  'drmvyz.cinema2.war-of-worlds': WarOfWorlds,
 } satisfies Record<SceneId, () => JSX.Element>
 
 /** Small, distinct camera poses preserve hand-placed open title volumes. */
@@ -513,5 +498,4 @@ export const ADDITIONAL_BLUEPRINT_FRAMING = {
   'drmvyz.cinema2.threshold': 'translate(113 82) rotate(-6) scale(1.01) translate(-120 -75)',
   'drmvyz.cinema2.trippy-bro': 'translate(111 81) rotate(-5) scale(1.03) translate(-120 -75)',
   'drmvyz.cinema2.vacancy': 'translate(112 80) rotate(-7) scale(1.04) translate(-120 -75)',
-  'drmvyz.cinema2.war-of-worlds': 'translate(113 82) rotate(-8) scale(1.01) translate(-120 -75)',
 } satisfies Record<SceneId, string>

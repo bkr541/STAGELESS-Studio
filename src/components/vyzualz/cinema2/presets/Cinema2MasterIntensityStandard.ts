@@ -26,7 +26,15 @@ export const CINEMA2_SCENE_MASTER_FOLLOWERS: Readonly<Record<string, readonly st
 })
 /** Scenes whose main slider goes by a name of its own: the parameter that becomes Master Intensity. */
 export const CINEMA2_SCENE_MASTER_PARAMETERS: Readonly<Record<string, string>> = Object.freeze({
+  'corridor': 'corridor-motion',
   'everywhere': 'everywhere-motion',
+  'goonz-corridor': 'corridor-motion',
+  'livewire': 'livewire-motion',
+  'orbital': 'orbital-motion',
+  'particle-dust': 'particle-dust-motion',
+  'say-it': 'say-it-motion',
+  'submerge': 'submerge-motion',
+  'transit': 'transit-motion',
 })
 const REACTION_NOTE = 'Also sets how strongly the scene reacts to the music.'
 
@@ -54,7 +62,9 @@ export function withCinema2MasterIntensity(manifest: Readonly<Cinema2NativePrese
     ...manifest,
     parameters: Object.freeze(parameters.map(item => {
       if (item.id === master.id) {
-        const description = followers.size > 0 ? [item.description, REACTION_NOTE].filter(Boolean).join(' ') : item.description
+        // Said wherever the slider sets the reaction: through a follower, or as the strength of the scene's own music rules.
+        const reacts = followers.size > 0 || (named != null && (manifest.choreography?.rules ?? []).some(rule => rule.strengthParameter?.$ref === item.id))
+        const description = reacts ? [item.description, REACTION_NOTE].filter(Boolean).join(' ') : item.description
         return Object.freeze({ ...item, label: CINEMA2_MASTER_INTENSITY_LABEL, ...(description ? { description } : {}) })
       }
       if (!followers.has(item.id)) return item
